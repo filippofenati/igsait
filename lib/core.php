@@ -168,3 +168,38 @@ function prossimo_id_riga(): int
     $r = db()->query('SELECT GREATEST(COALESCE((SELECT MAX(id_riga) FROM cantieri),0), COALESCE((SELECT MAX(id_riga) FROM assunzioni),0)) AS m')->fetch();
     return (int)$r['m'] + 1;
 }
+
+/* aggiornamento automatico dello schema per installazioni già esistenti */
+const SCHEMA_VERSIONE = 2;
+function aggiorna_schema(): void
+{
+    if (($_SESSION['schema'] ?? 0) >= SCHEMA_VERSIONE) return;
+    db()->exec("CREATE TABLE IF NOT EXISTS attivita_extra (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      anno SMALLINT NOT NULL,
+      mese TINYINT NOT NULL,
+      cliente_id INT NULL,
+      cantiere VARCHAR(200) NOT NULL DEFAULT '',
+      dipendente VARCHAR(160) NOT NULL,
+      ore TEXT NOT NULL,
+      note VARCHAR(255) NOT NULL DEFAULT '',
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      KEY k_periodo (anno, mese),
+      CONSTRAINT fk_extra_cliente FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $_SESSION['schema'] = SCHEMA_VERSIONE;
+}
+
+function ore_mese_valide($v, int $giorni): string
+{
+    if (!is_array($v) || count($v) !== $giorni) errore("Le ore devono essere $giorni valori, uno per giorno del mese.");
+    $out = [];
+    foreach ($v as $x) {
+        if (!is_int($x) && !is_float($x) && !(is_string($x) && is_numeric($x))) errore('Valore di ore non numerico.');
+        $f = (float)$x;
+        if ($f < 0 || $f > 24) errore('Le ore giornaliere devono essere tra 0 e 24.');
+        $out[] = $f;
+    }
+    return json_encode($out, JSON_PRESERVE_ZERO_FRACTION);
+}

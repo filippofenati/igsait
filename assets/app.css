@@ -186,3 +186,48 @@ table.simple td.num{text-align:right;font-variant-numeric:tabular-nums}
 .ro .op-only{display:none!important}
 [hidden]{display:none!important}
 .frm label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+
+/* ---- v2: calendario compatto, filtri, righe extra ---- */
+.toolbar{gap:10px 16px;padding:10px 16px}
+.filters{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.filters label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);font-weight:500}
+.filters select{padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);max-width:220px;font-size:13px}
+.filters select.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+.opts{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.btn.small{padding:5px 9px;font-size:12.5px}
+.tiles{padding:8px 16px 0}
+.tile{padding:6px 12px;min-width:130px}
+.tile b{font-size:17px}
+.gridwrap{margin:8px 10px 10px}
+table.cal{table-layout:fixed;width:100%;min-width:1150px;font-size:11.5px}
+table.cal col.k-name{width:158px}
+table.cal col.k-tipo{width:34px}
+table.cal col.k-tot{width:54px}
+table.cal th,table.cal td{padding:2px 3px}
+table.cal td.d,table.cal th.d{min-width:0}
+table.cal .c-name{min-width:0;max-width:none;white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-overflow:clip}
+table.cal .c-tipo{left:158px;width:auto;min-width:0;padding:2px 1px}
+table.cal .c-tot{left:192px;min-width:0}
+tr.ra td.c-name{padding-left:10px}
+tr.ra td.c-name small{display:block;margin:1px 0 0}
+tr.bh td.c-name{font-size:12px}
+.clienteLbl{display:block;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--accent);margin-bottom:1px}
+tr.bh .clienteLbl.none{color:var(--muted)}
+tr.bh td.info{white-space:normal}
+tr.xh td{background:#efe8f7;border-top:10px solid var(--bg)}
+:root[data-theme="dark"] tr.xh td{background:#2a2238}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) tr.xh td{background:#2a2238}}
+tr.rx td{background:#faf7fd}
+:root[data-theme="dark"] tr.rx td{background:#1e1a26}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) tr.rx td{background:#1e1a26}}
+tr.rx td.c-name .sub{display:block;font-size:10.5px;color:var(--muted)}
+tr.rx td.c-name button.lnk{all:unset;cursor:pointer;font-weight:600;color:var(--ink)}
+tr.rx td.c-name button.lnk:hover,tr.rx td.c-name button.lnk:focus-visible{text-decoration:underline;outline:2px solid var(--accent)}
+table.cal td.d input.xin{width:100%;border:1px solid transparent;background:transparent;text-align:right;font:inherit;padding:1px 1px;border-radius:3px;color:inherit}
+table.cal td.d input.xin:hover{border-color:var(--line);background:var(--surface)}
+table.cal td.d input.xin:focus{border-color:var(--accent);background:var(--surface);outline:none}
+tr.gt.gx th{background:#efe8f7}
+:root[data-theme="dark"] tr.gt.gx th{background:#2a2238}
+.dipmode-note{font-size:12px;color:var(--muted);padding:0 16px}
+tr.xh td.c-name{font-weight:700;font-size:12px}
+.clienteLbl .chev{width:12px}

@@ -45,7 +45,7 @@ function ask(msg,yes="Conferma"){return new Promise(res=>{const d=$("dlg");$("dl
   const done=v=>{d.close();$("dlgYes").onclick=$("dlgNo").onclick=null;res(v)};$("dlgYes").onclick=()=>done(true);$("dlgNo").onclick=()=>done(false);d.oncancel=()=>done(false);d.showModal()})}
 
 /* ================= stato ================= */
-const S={user:null,csrf:"",cantieri:new Map(),assunzioni:new Map(),clienti:new Map(),festivi:new Map(),loaded:false,
+const S={user:null,csrf:"",cantieri:new Map(),assunzioni:new Map(),clienti:new Map(),festivi:new Map(),extra:new Map(),lastView:null,loaded:false,
   year:0,month:0,collapsed:new Set(),sel:null,draft:null,dirty:false,kSel:null,kDraft:null,kDirty:false,fy:0,lastCalc:null,utenti:[],uEdit:null};
 {const t=new Date();S.year=t.getFullYear();S.month=t.getMonth()+1;S.fy=S.year}
 const canEdit=()=>S.user&&S.user.ruolo!=="lettura";
@@ -73,6 +73,7 @@ async function caricaDati(){
     S.cantieri=new Map(d.cantieri.map(c=>[c.id,c]));
     S.assunzioni=new Map(d.assunzioni.map(a=>[a.id,a]));
     S.festivi=new Map(d.festivi.map(f=>[f.id,f]));
+    S.extra=new Map((d.extra||[]).map(e=>[e.id,e]));
     S.loaded=true;
     setSync("on","Aggiornato alle "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}));
     rerender();
@@ -120,10 +121,11 @@ function avviaSessione(){
   if(S.user.cambioPassword)apriPwd(true);
   caricaDati();
   clearInterval(pollTimer);
-  pollTimer=setInterval(()=>{if(S.user&&document.visibilityState==="visible"&&!S.dirty&&!S.kDirty)caricaDati()},60000);
+  pollTimer=setInterval(()=>{if(S.user&&document.visibilityState==="visible"&&!S.dirty&&!S.kDirty&&!staScrivendo())caricaDati()},60000);
   const v=location.hash.slice(1);if(VIEWS.includes(v))showView(v);
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.user&&!S.dirty&&!S.kDirty)caricaDati()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.user&&!S.dirty&&!S.kDirty&&!staScrivendo())caricaDati()});
+function staScrivendo(){const a=document.activeElement;return !!(a&&a.dataset&&a.dataset.xk)||$("exDlg").open}
 
 /* ================= festivi ================= */
 const natCache=new Map();
@@ -180,48 +182,184 @@ function calcolaMese(){
 }
 
 /* ================= vista Previsto ================= */
+const fmtC=v=>Math.abs(v)<0.005?"":nfC.format(v);   // celle giorno: senza zeri inutili
+const nfC=new Intl.NumberFormat("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});
+const norm=s=>String(s||"").trim().toUpperCase();
+function extraDelMese(y,m,nd){
+  return [...S.extra.values()].filter(e=>e.anno===y&&e.mese===m).map(e=>{
+    const v=new Array(nd).fill(0);(e.ore||[]).slice(0,nd).forEach((x,i)=>v[i]=+x||0);
+    const cli=e.clienteId?S.clienti.get(e.clienteId):null;
+    return {...e,v,cliente:cli?cli.ragione_sociale:""};
+  }).sort((a,b)=>(a.cliente||"~").localeCompare(b.cliente||"~","it")||a.cantiere.localeCompare(b.cantiere,"it")||a.dipendente.localeCompare(b.dipendente,"it"));
+}
+/* opzioni dei filtri, calcolate sui dati del mese */
+function aggiornaFiltri(R,X){
+  const keep=(sel,opts,ph)=>{const cur=sel.value;sel.innerHTML=`<option value="">${ph}</option>`+opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");
+    sel.value=opts.some(o=>o[0]===cur)?cur:"";sel.classList.toggle("on",!!sel.value)};
+  const cli=new Map();
+  for(const b of R.blocks)cli.set(String(b.c.clienteId),b.c.cliente);
+  for(const e of X)if(e.clienteId)cli.set(String(e.clienteId),e.cliente);
+  keep($("fCli"),[...cli].sort((a,b)=>a[1].localeCompare(b[1],"it")),"Tutti i clienti");
+  const fc=$("fCli").value;
+  const cant=new Map();
+  for(const b of R.blocks)if(!fc||String(b.c.clienteId)===fc)cant.set("c"+b.c.id,b.c.cantiere);
+  for(const e of X)if(!fc||String(e.clienteId)===fc){const real=R.blocks.find(b=>norm(b.c.cantiere)===norm(e.cantiere));if(!real)cant.set("x"+norm(e.cantiere),e.cantiere+" (extra)")}
+  keep($("fCant"),[...cant].sort((a,b)=>a[1].localeCompare(b[1],"it")),"Tutti i cantieri");
+  const dip=new Map();
+  for(const b of R.blocks)for(const r of b.rowsA)dip.set(norm(r.nome),r.nome);
+  for(const e of X)dip.set(norm(e.dipendente),e.dipendente);
+  keep($("fDip"),[...dip].sort((a,b)=>a[1].localeCompare(b[1],"it")),"Tutti i dipendenti");
+}
+/* applica i filtri: restituisce ciò che va mostrato e i totali */
+function vista(){
+  const R=calcolaMese(),nd=R.nd,X=extraDelMese(R.y,R.m,nd);
+  aggiornaFiltri(R,X);
+  const fc=$("fCli").value,fk=$("fCant").value,fd=$("fDip").value,onlyBad=$("fAlert").checked;
+  const dipMode=!!fd;
+  const cantNome=fk.startsWith("c")?norm((S.cantieri.get(+fk.slice(1))||{}).cantiere):fk.startsWith("x")?fk.slice(1):"";
+  const blocks=[];
+  for(const b of R.blocks){
+    if(fc&&String(b.c.clienteId)!==fc)continue;
+    if(fk&&!(fk==="c"+b.c.id))continue;
+    if(onlyBad&&b.over===0)continue;
+    const rows=dipMode?b.rowsA.filter(r=>norm(r.nome)===fd):b.rowsA;
+    if(dipMode&&!rows.length)continue;
+    blocks.push({...b,rows});
+  }
+  const extras=X.filter(e=>(!fc||String(e.clienteId)===fc)&&(!fk||norm(e.cantiere)===cantNome)&&(!fd||norm(e.dipendente)===fd));
+  const z=()=>new Array(nd).fill(0);
+  const gP=z(),gA=z(),gX=z();
+  for(const b of blocks){if(!dipMode)b.P.forEach((v,k)=>gP[k]+=v);b.rows.forEach(r=>r.v.forEach((v,k)=>gA[k]+=v))}
+  for(const e of extras)e.v.forEach((v,k)=>gX[k]+=v);
+  return {R,blocks,extras,dipMode,dipNome:fd?$("fDip").selectedOptions[0].textContent:"",gP,gA,gX,filtrato:!!(fc||fk||fd||onlyBad)};
+}
 function renderPrevisto(){
-  const R=calcolaMese();S.lastCalc=R;
-  const q=$("fText").value.trim().toLowerCase(),onlyBad=$("fAlert").checked;
-  const vis=R.blocks.filter(b=>(!onlyBad||b.over>0)&&(!q||[b.c.cliente,b.c.cantiere,...b.rowsA.map(r=>r.nome)].join(" ").toLowerCase().includes(q)));
-  const nd=R.nd,first=R.first,sum=a=>a.reduce((s,x)=>s+x,0);
-  const gP=new Array(nd).fill(0),gA=new Array(nd).fill(0);
-  for(const b of R.blocks){b.P.forEach((v,k)=>gP[k]+=v);b.totA.forEach((v,k)=>gA[k]+=v)}
-  const gD=gP.map((p,k)=>Math.round((p-gA[k])*100)/100);
-  const tP=sum(gP),tA=sum(gA),nBad=R.blocks.filter(b=>b.over>0).length;
-  $("tiles").innerHTML=`<div class="tile"><small>Budget P · ${esc(MESI[R.m-1])} ${R.y}</small><b>${nf.format(tP)} h</b></div>
-   <div class="tile"><small>Ore assunzione A</small><b>${nf.format(tA)} h</b></div>
-   <div class="tile ${tP-tA<-0.005?"bad":"good"}"><small>Differenza P − A</small><b>${nf.format(tP-tA)} h</b></div>
-   <div class="tile ${nBad?"bad":"good"}"><small>Cantieri con A &gt; P</small><b>${nBad} su ${R.blocks.length}</b></div>`;
+  const act=document.activeElement,focusKey=act&&act.dataset?act.dataset.xk:null;
+  const focusVal=focusKey?{v:act.value,s:act.selectionStart,e:act.selectionEnd}:null;
+  const V=vista(),R=V.R;S.lastView=V;S.lastCalc=R;
+  const nd=R.nd,first=R.first,sum=a=>a.reduce((s,x)=>s+x,0),r2=v=>Math.round(v*100)/100;
+  const tP=sum(V.gP),tA=sum(V.gA),tX=sum(V.gX),nBad=V.blocks.filter(b=>b.over>0).length;
+  const tiles=[];
+  if(V.dipMode){
+    tiles.push(`<div class="tile"><small>${esc(V.dipNome)} · ore assunzione</small><b>${nf.format(tA)} h</b></div>`,
+      `<div class="tile"><small>Ore extra</small><b>${nf.format(tX)} h</b></div>`,
+      `<div class="tile good"><small>Totale ore ${esc(MESI[R.m-1])}</small><b>${nf.format(tA+tX)} h</b></div>`,
+      `<div class="tile"><small>Cantieri</small><b>${V.blocks.length+new Set(V.extras.map(e=>norm(e.cantiere))).size}</b></div>`);
+  }else{
+    tiles.push(`<div class="tile"><small>Budget P · ${esc(MESI[R.m-1])} ${R.y}</small><b>${nf.format(tP)} h</b></div>`,
+      `<div class="tile"><small>Ore assunzione A</small><b>${nf.format(tA)} h</b></div>`,
+      `<div class="tile ${tP-tA<-0.005?"bad":"good"}"><small>Differenza P − A</small><b>${nf.format(tP-tA)} h</b></div>`,
+      `<div class="tile ${nBad?"bad":"good"}"><small>Cantieri con A &gt; P</small><b>${nBad} su ${V.blocks.length}</b></div>`,
+      `<div class="tile"><small>Ore extra (senza previsto)</small><b>${nf.format(tX)} h</b></div>`);
+  }
+  $("tiles").innerHTML=tiles.join("")+(V.filtrato?`<div class="tile" style="align-self:center;border-style:dashed"><small>Totali calcolati</small><b style="font-size:13px">solo sui filtri attivi</b></div>`:"");
   const colCls=[];
   for(let k=0;k<nd;k++){const d=first+k,c=[];if(wd(d)===0&&k>0)c.push("mon");if(festivoGenerale(d))c.push("hol");else if(wd(d)===6)c.push("sun");colCls.push(c.join(" "))}
-  const cells=(arr,neg)=>arr.map((v,k)=>`<td class="d ${colCls[k]}${neg&&v<0?" neg":""}">${fmt(v)}</td>`).join("");
+  const cells=(arr,neg)=>arr.map((v,k)=>`<td class="d ${colCls[k]}${neg&&v<0?" neg":""}">${fmtC(v)}</td>`).join("");
   const hrow=(cls,a,b,c,f)=>`<tr class="${cls}"><th class="c-name">${a}</th><th class="c-tipo">${b}</th><th class="c-tot">${c}</th>${Array.from({length:nd},(_,k)=>`<th class="d ${colCls[k]}">${f(k)}</th>`).join("")}</tr>`;
-  let h=`<table class="cal"><thead>`+
-    hrow("days","Cantiere / dipendente","Tipo","Totale",k=>k+1)+
+  let h=`<table class="cal"><colgroup><col class="k-name"><col class="k-tipo"><col class="k-tot">${"<col>".repeat(nd)}</colgroup><thead>`+
+    hrow("days","Cliente · cantiere / dipendente","Tipo","Totale",k=>k+1)+
     hrow("wd","","","",k=>GG[wd(first+k)])+
-    hrow("teo","giorno teorico","","",k=>teor(first+k))+
-    hrow("gt","Totale generale","P",fmt(tP),k=>fmt(gP[k]))+
-    hrow("gt","","A",fmt(tA),k=>fmt(gA[k]))+
-    `<tr class="gt"><th class="c-name"></th><th class="c-tipo">P−A</th><th class="c-tot${tP-tA<-0.005?" neg":""}">${fmt(Math.round((tP-tA)*100)/100)}</th>${gD.map((v,k)=>`<th class="d ${colCls[k]}${v<0?" neg":""}">${fmt(v)}</th>`).join("")}</tr></thead><tbody>`;
-  for(const b of vis){
-    const col=S.collapsed.has(b.id),tPb=sum(b.P),tAb=sum(b.totA);
-    h+=`<tr class="bh${col?" collapsed":""}" data-id="${b.id}"><td class="c-name" title="Mostra/nascondi dipendenti"><span class="chev">▾</span>${esc(b.c.cantiere)}<span class="cli">${esc(b.c.cliente)}</span></td>
-      <td class="info" colspan="${nd+2}">${b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`}<span class="pill rule">Festivi: ${esc(b.regola)}</span>${b.rowsA.length?"":`<span class="pill warn">Nessuna assunzione nel mese</span>`}</td></tr>`;
-    h+=`<tr class="rp"><td class="c-name">Budget previsto</td><td class="c-tipo">P</td><td class="c-tot">${fmt(tPb)}</td>${cells(b.P)}</tr>`;
-    if(!col)for(const r of b.rowsA)h+=`<tr class="ra"><td class="c-name" title="${esc(r.nome)}">${esc(r.nome)}${r.note?`<small>${esc(r.note)}</small>`:""}</td><td class="c-tipo">A</td><td class="c-tot">${fmt(sum(r.v))}</td>${cells(r.v)}</tr>`;
-    h+=`<tr class="rt"><td class="c-name">Totale assunzioni${col&&b.rowsA.length?` <span class="muted">(${b.rowsA.length})</span>`:""}</td><td class="c-tipo">Tot A</td><td class="c-tot">${fmt(tAb)}</td>${cells(b.totA)}</tr>`;
-    h+=`<tr class="rd"><td class="c-name">Differenza P − A</td><td class="c-tipo">P−A</td><td class="c-tot${tPb-tAb<-0.005?" neg":""}">${fmt(Math.round((tPb-tAb)*100)/100)}</td>${cells(b.diff,true)}</tr>`;
+    hrow("teo","giorno teorico","","",k=>teor(first+k));
+  const tot=V.filtrato?"Totale filtrato":"Totale generale";
+  if(!V.dipMode){
+    const gD=V.gP.map((p,k)=>r2(p-V.gA[k]));
+    h+=hrow("gt",tot,"P",fmt(tP),k=>fmtC(V.gP[k]))+hrow("gt","","A",fmt(tA),k=>fmtC(V.gA[k]))+
+      `<tr class="gt"><th class="c-name"></th><th class="c-tipo">P−A</th><th class="c-tot${tP-tA<-0.005?" neg":""}">${fmt(r2(tP-tA))}</th>${gD.map((v,k)=>`<th class="d ${colCls[k]}${v<0?" neg":""}">${fmtC(v)}</th>`).join("")}</tr>`;
+    if(tX)h+=hrow("gt gx","","Extra",fmt(tX),k=>fmtC(V.gX[k]));
+  }else{
+    h+=hrow("gt",esc(V.dipNome),"A",fmt(tA),k=>fmtC(V.gA[k]))+hrow("gt gx","","Extra",fmt(tX),k=>fmtC(V.gX[k]))+
+      hrow("gt","","Tot",fmt(tA+tX),k=>fmtC(V.gA[k]+V.gX[k]));
+  }
+  h+=`</thead><tbody>`;
+  for(const b of V.blocks){
+    const col=!V.dipMode&&S.collapsed.has(b.id),tPb=sum(b.P),tAb=sum(b.totA);
+    h+=`<tr class="bh${col?" collapsed":""}" data-id="${b.id}"><td class="c-name" title="Mostra/nascondi dipendenti"><span class="clienteLbl">${V.dipMode?"":`<span class="chev">▾</span>`}${esc(b.c.cliente)}</span>${esc(b.c.cantiere)}</td>
+      <td class="info" colspan="${nd+2}">${V.dipMode?"":(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`)}<span class="pill rule">Festivi: ${esc(b.regola)}</span>${!V.dipMode&&!b.rowsA.length?`<span class="pill warn">Nessuna assunzione nel mese</span>`:""}</td></tr>`;
+    if(!V.dipMode)h+=`<tr class="rp"><td class="c-name">Budget previsto</td><td class="c-tipo">P</td><td class="c-tot">${fmt(tPb)}</td>${cells(b.P)}</tr>`;
+    if(!col)for(const r of b.rows)h+=`<tr class="ra"><td class="c-name" title="${esc(r.nome)}">${esc(r.nome)}${r.note?`<small>${esc(r.note)}</small>`:""}</td><td class="c-tipo">A</td><td class="c-tot">${fmt(sum(r.v))}</td>${cells(r.v)}</tr>`;
+    if(!V.dipMode){
+      h+=`<tr class="rt"><td class="c-name">Totale assunzioni${col&&b.rowsA.length?` <span class="muted">(${b.rowsA.length})</span>`:""}</td><td class="c-tipo">Tot A</td><td class="c-tot">${fmt(tAb)}</td>${cells(b.totA)}</tr>`;
+      h+=`<tr class="rd"><td class="c-name">Differenza P − A</td><td class="c-tipo">P−A</td><td class="c-tot${tPb-tAb<-0.005?" neg":""}">${fmt(r2(tPb-tAb))}</td>${cells(b.diff,true)}</tr>`;
+    }
+  }
+  // attività extra
+  if(V.extras.length||(!V.filtrato&&canEdit())){
+    h+=`<tr class="xh"><td class="c-name"><span class="clienteLbl" style="color:#6a3fa0">Fuori previsto</span>Attività extra</td><td class="info" colspan="${nd+2}"><span class="pill rule">${V.extras.length} ${V.extras.length===1?"riga":"righe"} · ${nf.format(tX)} h</span>${canEdit()?`<button class="btn small" data-addex="1">+ Aggiungi riga extra</button>`:""}</td></tr>`;
+    const ed=canEdit();
+    for(const e of V.extras){
+      const dc=e.v.map((v,k)=>`<td class="d ${colCls[k]}">${ed?`<input class="xin" inputmode="decimal" data-xk="${e.id}:${k}" aria-label="${esc(e.dipendente)} giorno ${k+1}" value="${esc(fmtIn(v))}">`:fmtC(v)}</td>`).join("");
+      h+=`<tr class="rx" data-ex="${e.id}"><td class="c-name">${ed?`<button class="lnk" data-exedit="${e.id}" title="Modifica o elimina la riga">${esc(e.dipendente)}</button>`:esc(e.dipendente)}<span class="sub">${e.cliente?esc(e.cliente)+" · ":""}${esc(e.cantiere)}${e.note?" · "+esc(e.note):""}</span></td><td class="c-tipo">EX</td><td class="c-tot" data-extot="${e.id}">${fmt(sum(e.v))}</td>${dc}</tr>`;
+    }
   }
   h+=`</tbody></table>`;
-  if(!R.blocks.length)h=S.loaded?`<div class="empty">Nessun cantiere attivo a ${esc(MESI[R.m-1])} ${R.y}.${S.cantieri.size?"":" Importa il foglio DB dalla scheda Importa da Excel, oppure crea un cantiere."}</div>`:`<div class="empty">Caricamento…</div>`;
-  else if(!vis.length)h=h.replace("<tbody>",`<tbody><tr><td class="c-name muted" colspan="${nd+3}" style="text-align:left;padding:20px">Nessun cantiere corrisponde ai filtri.</td></tr>`);
-  $("calWrap").innerHTML=h;
+  if(!R.blocks.length&&!V.extras.length&&!canEdit())h=S.loaded?`<div class="empty">Nessun cantiere attivo a ${esc(MESI[R.m-1])} ${R.y}.</div>`:`<div class="empty">Caricamento…</div>`;
+  else if(!V.blocks.length&&!V.extras.length&&V.filtrato)h=h.replace("<tbody>",`<tbody><tr><td class="c-name muted" colspan="${nd+3}" style="text-align:left;padding:20px">Nessun risultato con i filtri scelti.</td></tr>`);
+  const wrap=$("calWrap"),st=wrap.scrollTop,sl=wrap.scrollLeft;
+  renderPrevisto.busy=true;wrap.innerHTML=h;wrap.scrollTop=st;wrap.scrollLeft=sl;
+  if(focusKey){const el=wrap.querySelector(`input[data-xk="${focusKey}"]`);if(el){el.value=focusVal.v;el.focus();try{el.setSelectionRange(focusVal.s,focusVal.e)}catch(e){}}}
+  renderPrevisto.busy=false;
 }
-$("calWrap").addEventListener("click",e=>{const tr=e.target.closest("tr.bh[data-id]");if(!tr||!e.target.closest(".c-name"))return;const id=+tr.dataset.id;S.collapsed.has(id)?S.collapsed.delete(id):S.collapsed.add(id);renderPrevisto()});
+$("calWrap").addEventListener("click",e=>{
+  const add=e.target.closest("[data-addex]");if(add){apriExtra(0);return}
+  const ed=e.target.closest("[data-exedit]");if(ed){apriExtra(+ed.dataset.exedit);return}
+  const tr=e.target.closest("tr.bh[data-id]");if(!tr||!e.target.closest(".c-name")||S.lastView?.dipMode)return;
+  const id=+tr.dataset.id;S.collapsed.has(id)?S.collapsed.delete(id):S.collapsed.add(id);renderPrevisto();
+});
+/* modifica ore extra direttamente nel calendario */
+$("calWrap").addEventListener("change",async e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.xk)return;
+  const [id,k]=t.dataset.xk.split(":").map(Number),ex=S.extra.get(id);if(!ex)return;
+  const v=parseNum(t.value);
+  if(isNaN(v)||v<0||v>24){toast("Valore non valido: un numero tra 0 e 24, es. 2,5");t.value=fmtIn((ex.ore||[])[k]||0);return}
+  const nd=daysIn(ex.anno,ex.mese),ore=new Array(nd).fill(0);(ex.ore||[]).slice(0,nd).forEach((x,i)=>ore[i]=+x||0);
+  if(Math.abs(ore[k]-v)<1e-9){t.value=fmtIn(v);return}
+  ore[k]=v;t.value=fmtIn(v);
+  const prev=ex.ore;ex.ore=ore;
+  setTimeout(renderPrevisto,0);
+  try{await api("extra_salva",{id,anno:ex.anno,mese:ex.mese,clienteId:ex.clienteId||0,cantiere:ex.cantiere,dipendente:ex.dipendente,ore,note:ex.note||""});setSync("on","Salvato alle "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}))}
+  catch(err){ex.ore=prev;toast(err.message);renderPrevisto()}
+});
+$("calWrap").addEventListener("focusin",e=>{if(e.target.dataset&&e.target.dataset.xk&&!renderPrevisto.busy)e.target.select()});
+$("calWrap").addEventListener("keydown",e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.xk||e.key!=="Enter")return;
+  e.preventDefault();const [id,k]=t.dataset.xk.split(":");const n=$("calWrap").querySelector(`input[data-xk="${id}:${+k+1}"]`);(n||t).blur();if(n)n.focus();
+});
+/* finestra riga extra */
+let exEdit=0;
+function apriExtra(id){
+  if(!canEdit())return;
+  exEdit=id;const e=id?S.extra.get(id):null;
+  $("exTitle").textContent=id?"Modifica riga extra":"Nuova riga extra";
+  $("exMese").textContent=`${MESI[S.month-1]} ${S.year}`;
+  const L=[...S.clienti.values()].filter(k=>k.attivo||(e&&k.id===e.clienteId)).sort((a,b)=>a.ragione_sociale.localeCompare(b.ragione_sociale,"it"));
+  const fc=+$("fCli").value||0;
+  $("exCli").innerHTML=`<option value="0">— nessuno —</option>`+L.map(k=>`<option value="${k.id}">${esc(k.ragione_sociale)}</option>`).join("");
+  $("exCli").value=String(e?e.clienteId||0:fc);
+  $("exCantList").innerHTML=[...new Set([...[...S.cantieri.values()].map(c=>c.cantiere),...[...S.extra.values()].map(x=>x.cantiere)])].sort().map(n=>`<option value="${esc(n)}"></option>`).join("");
+  $("exDipList").innerHTML=[...new Set([...[...S.assunzioni.values()].map(a=>a.dipendente),...[...S.extra.values()].map(x=>x.dipendente)])].sort().map(n=>`<option value="${esc(n)}"></option>`).join("");
+  $("exCant").value=e?e.cantiere:"";$("exDip").value=e?e.dipendente:"";$("exNote").value=e?e.note||"":"";
+  $("exDel").hidden=!id;
+  $("exDlg").showModal();(id?$("exDip"):$("exCant")).focus();
+}
+$("bAddEx").onclick=()=>apriExtra(0);
+$("exCancel").onclick=()=>$("exDlg").close();
+$("exForm").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const e=exEdit?S.extra.get(exEdit):null,anno=e?e.anno:S.year,mese=e?e.mese:S.month,nd=daysIn(anno,mese);
+  const ore=new Array(nd).fill(0);if(e)(e.ore||[]).slice(0,nd).forEach((x,i)=>ore[i]=+x||0);
+  try{await api("extra_salva",{id:exEdit||0,anno,mese,clienteId:+$("exCli").value||0,cantiere:$("exCant").value.trim(),dipendente:$("exDip").value.trim(),ore,note:$("exNote").value.trim()});
+    $("exDlg").close();toast(exEdit?"Riga aggiornata":"Riga extra aggiunta: inserisci le ore nel calendario");await caricaDati()}catch(err){toast(err.message)}
+});
+$("exDel").onclick=async()=>{
+  const e=S.extra.get(exEdit);$("exDlg").close();
+  if(!(await ask(`Eliminare la riga extra di ${e.dipendente} (${e.cantiere})?`,"Elimina")))return;
+  try{await api("extra_elimina",{id:exEdit});toast("Riga eliminata");await caricaDati()}catch(err){toast(err.message)}
+};
 $("bExpand").onclick=()=>{S.collapsed.clear();renderPrevisto()};
 $("bCollapse").onclick=()=>{for(const id of S.cantieri.keys())S.collapsed.add(id);renderPrevisto()};
-["fText","fAlert","fFestA"].forEach(id=>$(id).addEventListener("input",renderPrevisto));
+["fCli","fCant","fDip","fAlert","fFestA"].forEach(id=>$(id).addEventListener("change",renderPrevisto));
+$("bReset").onclick=()=>{$("fCli").value="";$("fCant").value="";$("fDip").value="";$("fAlert").checked=false;renderPrevisto()};
 function setMonth(y,m){if(m<1){m=12;y--}if(m>12){m=1;y++}S.year=y;S.month=m;$("mSel").value=m;$("ySel").value=y;renderPrevisto()}
 $("mSel").innerHTML=MESI.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("");
 $("mSel").onchange=()=>setMonth(S.year,+$("mSel").value);
@@ -230,22 +368,26 @@ $("mPrev").onclick=()=>setMonth(S.year,S.month-1);
 $("mNext").onclick=()=>setMonth(S.year,S.month+1);
 $("bExport").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
-  const R=S.lastCalc||calcolaMese(),nd=R.nd,first=R.first;
+  const V=S.lastView||vista(),R=V.R,nd=R.nd,first=R.first;
   const r2=v=>Math.abs(v)<0.005?null:Math.round(v*100)/100;
-  const aoa=[[`Previsto ${MESI[R.m-1]} ${R.y}`],[],["Cliente","Cantiere","Tipo","Dipendente / descrizione","Note","Totale",...Array.from({length:nd},(_,k)=>k+1)],
+  const filtri=[$("fCli").value&&"Cliente: "+$("fCli").selectedOptions[0].textContent,$("fCant").value&&"Cantiere: "+$("fCant").selectedOptions[0].textContent,$("fDip").value&&"Dipendente: "+V.dipNome,$("fAlert").checked&&"solo A>P"].filter(Boolean).join(" · ");
+  const aoa=[[`Previsto ${MESI[R.m-1]} ${R.y}`+(filtri?` — ${filtri}`:"")],[],["Cliente","Cantiere","Tipo","Dipendente / descrizione","Note","Totale",...Array.from({length:nd},(_,k)=>k+1)],
     ["","","","","giorno settimana","",...Array.from({length:nd},(_,k)=>GG[wd(first+k)]+(festivoGenerale(first+k)?" (fest.)":""))],
     ["","","","","giorno teorico","",...Array.from({length:nd},(_,k)=>teor(first+k))]];
   const row=(cli,can,tipo,desc,note,arr)=>aoa.push([cli,can,tipo,desc,note,r2(arr.reduce((s,x)=>s+x,0)),...arr.map(r2)]);
-  for(const b of R.blocks){
-    row(b.c.cliente,b.c.cantiere,"P","Budget previsto",b.regola+(b.over?` · A>P in ${b.over} gg`:""),b.P);
-    for(const r of b.rowsA)row(b.c.cliente,b.c.cantiere,"A",r.nome,r.note,r.v);
-    row(b.c.cliente,b.c.cantiere,"Tot A","Totale assunzioni","",b.totA);
-    row(b.c.cliente,b.c.cantiere,"P-A","Differenza P - A","",b.diff);
+  for(const b of V.blocks){
+    if(!V.dipMode)row(b.c.cliente,b.c.cantiere,"P","Budget previsto",b.regola+(b.over?` · A>P in ${b.over} gg`:""),b.P);
+    for(const r of b.rows)row(b.c.cliente,b.c.cantiere,"A",r.nome,r.note,r.v);
+    if(!V.dipMode){row(b.c.cliente,b.c.cantiere,"Tot A","Totale assunzioni","",b.totA);row(b.c.cliente,b.c.cantiere,"P-A","Differenza P - A","",b.diff)}
     aoa.push([]);
   }
+  for(const e of V.extras)row(e.cliente,e.cantiere,"EX",e.dipendente,e.note||"Attività extra",e.v);
+  aoa.push([]);
+  if(!V.dipMode)row("TOTALE","","P","","",V.gP);
+  row("TOTALE","","A","","",V.gA);row("TOTALE","","EX","","",V.gX);
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:20},{wch:40},{wch:6},{wch:28},{wch:26},{wch:9},...Array(nd).fill({wch:6})];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Previsto");
-  XLSX.writeFile(wb,`Previsto_${R.y}_${String(R.m).padStart(2,"0")}.xlsx`);
+  XLSX.writeFile(wb,`Previsto_${R.y}_${String(R.m).padStart(2,"0")}${V.dipMode?"_"+V.dipNome.replace(/\W+/g,"_"):""}.xlsx`);
 };
 
 /* ================= vista Cantieri ================= */

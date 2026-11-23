@@ -17,12 +17,13 @@ if (is_file(__DIR__ . '/install.php') && !is_file(__DIR__ . '/installato.lock'))
 
 avvia_sessione();
 $a = (string)($_GET['a'] ?? '');
+if (utente_corrente()) aggiorna_schema();
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
 
 $POST_ONLY = ['login', 'logout', 'cambia_password', 'cliente_salva', 'cliente_elimina', 'cantiere_salva', 'cantiere_elimina',
-    'festivo_aggiungi', 'festivo_elimina', 'importa', 'utente_salva', 'utente_elimina'];
+    'festivo_aggiungi', 'festivo_elimina', 'extra_salva', 'extra_elimina', 'importa', 'utente_salva', 'utente_elimina'];
 if (in_array($a, $POST_ONLY, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 switch ($a) {
@@ -100,7 +101,12 @@ case 'dati':
     $fest = db()->query("SELECT id, DATE_FORMAT(data,'%Y-%m-%d') AS data, descrizione, chiave_cantiere AS cantiere FROM festivi ORDER BY data")->fetchAll();
     foreach ($fest as &$f) $f['id'] = (int)$f['id'];
     unset($f);
-    json_out(['clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest]);
+    $extra = [];
+    foreach (db()->query('SELECT e.*, c.ragione_sociale FROM attivita_extra e LEFT JOIN clienti c ON c.id = e.cliente_id ORDER BY e.anno, e.mese, e.id') as $r) {
+        $extra[] = ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'mese' => (int)$r['mese'], 'clienteId' => $r['cliente_id'] === null ? 0 : (int)$r['cliente_id'],
+            'cliente' => $r['ragione_sociale'] ?? '', 'cantiere' => $r['cantiere'], 'dipendente' => $r['dipendente'], 'ore' => json_decode($r['ore'], true), 'note' => $r['note']];
+    }
+    json_out(['clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'extra' => $extra]);
 
 /* ================= clienti ================= */
 case 'cliente_salva':
@@ -236,6 +242,46 @@ case 'festivo_elimina':
     registra('festivo_elimina');
     json_out(['ok' => true]);
 
+/* ================= attività extra (senza previsto) ================= */
+case 'extra_salva':
+    $u = richiedi('operatore');
+    $in = input();
+    $anno = (int)($in['anno'] ?? 0);
+    $mese = (int)($in['mese'] ?? 0);
+    if ($anno < 2000 || $anno > 2100 || $mese < 1 || $mese > 12) errore('Mese non valido.');
+    $giorni = cal_days_in_month_safe($anno, $mese);
+    $dip = testo($in['dipendente'] ?? '', 160, true, 'Dipendente');
+    $cant = testo($in['cantiere'] ?? '', 200, true, 'Cantiere');
+    $note = testo($in['note'] ?? '', 255, false, 'Note');
+    $cli = (int)($in['clienteId'] ?? 0);
+    if ($cli) {
+        $st = db()->prepare('SELECT id FROM clienti WHERE id = ?');
+        $st->execute([$cli]);
+        if (!$st->fetch()) errore('Cliente non trovato.');
+    }
+    $ore = ore_mese_valide($in['ore'] ?? null, $giorni);
+    $id = (int)($in['id'] ?? 0);
+    if ($id) {
+        $st = db()->prepare('UPDATE attivita_extra SET cliente_id = ?, cantiere = ?, dipendente = ?, ore = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND anno = ? AND mese = ?');
+        $st->execute([$cli ?: null, $cant, $dip, $ore, $note, $u['username'], $id, $anno, $mese]);
+    } else {
+        db()->prepare('INSERT INTO attivita_extra (anno, mese, cliente_id, cantiere, dipendente, ore, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+            ->execute([$anno, $mese, $cli ?: null, $cant, $dip, $ore, $note, $u['username']]);
+        $id = (int)db()->lastInsertId();
+        registra('extra_nuova', "$dip - $cant ($mese/$anno)");
+    }
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'extra_elimina':
+    richiedi('operatore');
+    $id = (int)(input()['id'] ?? 0);
+    $st = db()->prepare('SELECT dipendente, cantiere, mese, anno FROM attivita_extra WHERE id = ?');
+    $st->execute([$id]);
+    $r = $st->fetch();
+    db()->prepare('DELETE FROM attivita_extra WHERE id = ?')->execute([$id]);
+    if ($r) registra('extra_elimina', "{$r['dipendente']} - {$r['cantiere']} ({$r['mese']}/{$r['anno']})");
+    json_out(['ok' => true]);
+
 /* ================= import da Excel (già letto dal browser) ================= */
 case 'importa':
     $in = input();
@@ -361,6 +407,11 @@ default:
 function pubblico(array $u): array
 {
     return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'], 'cambioPassword' => (int)$u['cambio_password'] === 1];
+}
+
+function cal_days_in_month_safe(int $y, int $m): int
+{
+    return (int)(new DateTime(sprintf('%04d-%02d-01', $y, $m)))->format('t');
 }
 
 function controlla_password(string $p): void

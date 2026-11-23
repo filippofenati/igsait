@@ -94,3 +94,18 @@ CREATE TABLE IF NOT EXISTS registro (
   dettaglio VARCHAR(255) NOT NULL DEFAULT '',
   KEY k_ts (ts)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS attivita_extra (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  anno SMALLINT NOT NULL,
+  mese TINYINT NOT NULL,
+  cliente_id INT NULL,
+  cantiere VARCHAR(200) NOT NULL DEFAULT '',
+  dipendente VARCHAR(160) NOT NULL,
+  ore TEXT NOT NULL,
+  note VARCHAR(255) NOT NULL DEFAULT '',
+  aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+  KEY k_periodo (anno, mese),
+  CONSTRAINT fk_extra_cliente FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

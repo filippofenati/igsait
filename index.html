@@ -56,12 +56,20 @@
         <input type="number" id="ySel" min="2000" max="2100" aria-label="Anno">
         <button class="iconbtn" id="mNext" aria-label="Mese successivo">›</button>
       </div>
-      <input class="search" id="fText" type="search" placeholder="Cerca cliente, cantiere o dipendente" aria-label="Cerca">
-      <label class="chk"><input type="checkbox" id="fAlert"> Solo cantieri con A &gt; P</label>
-      <label class="chk" title="Se attivo, le righe A seguono la stessa regola festivi del cantiere"><input type="checkbox" id="fFestA" checked> Regola festivi anche sulle righe A</label>
+      <div class="filters">
+        <label for="fCli">Cliente<select id="fCli"></select></label>
+        <label for="fCant">Cantiere<select id="fCant"></select></label>
+        <label for="fDip">Dipendente<select id="fDip"></select></label>
+        <button class="btn small" id="bReset" title="Togli tutti i filtri">Azzera filtri</button>
+      </div>
+      <div class="opts">
+        <label class="chk"><input type="checkbox" id="fAlert"> Solo cantieri con A &gt; P</label>
+        <label class="chk" title="Se attivo, le righe A seguono la stessa regola festivi del cantiere"><input type="checkbox" id="fFestA" checked> Festivi anche su righe A</label>
+      </div>
       <div class="actions" style="margin-left:auto">
-        <button class="btn" id="bExpand">Espandi tutti</button>
-        <button class="btn" id="bCollapse">Comprimi tutti</button>
+        <button class="btn op-only" id="bAddEx">+ Riga extra</button>
+        <button class="btn" id="bExpand" title="Mostra i dipendenti di tutti i cantieri">Espandi</button>
+        <button class="btn" id="bCollapse" title="Nascondi i dipendenti di tutti i cantieri">Comprimi</button>
         <button class="btn primary" id="bExport">Scarica Excel</button>
       </div>
     </div>
@@ -165,6 +173,20 @@
     <label for="pwNew">Nuova password (min. 10 caratteri, lettere e numeri)<input type="password" id="pwNew" autocomplete="new-password" required></label>
     <label for="pwNew2">Ripeti nuova password<input type="password" id="pwNew2" autocomplete="new-password" required></label>
     <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="pwCancel">Annulla</button><button class="btn primary" type="submit">Salva password</button></div>
+  </form>
+</dialog>
+<dialog id="exDlg">
+  <form id="exForm" class="frm" style="grid-template-columns:1fr;min-width:340px">
+    <h2 style="margin:0" id="exTitle">Riga extra</h2>
+    <p class="note" style="margin:0">Attività fuori previsto per <b id="exMese"></b>. Le ore si inseriscono direttamente nel calendario, giorno per giorno.</p>
+    <label for="exCli">Cliente (facoltativo)<select id="exCli"></select></label>
+    <label for="exCant">Cantiere<input id="exCant" list="exCantList" required placeholder="es. Pulizia straordinaria magazzino"></label>
+    <datalist id="exCantList"></datalist>
+    <label for="exDip">Dipendente<input id="exDip" list="exDipList" required></label>
+    <datalist id="exDipList"></datalist>
+    <label for="exNote">Note<input id="exNote" maxlength="255"></label>
+    <div class="actions" style="justify-content:space-between"><button class="btn danger" type="button" id="exDel">Elimina riga</button>
+      <span class="actions"><button class="btn" type="button" id="exCancel">Annulla</button><button class="btn primary" type="submit">Salva</button></span></div>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
