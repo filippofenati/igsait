@@ -1,0 +1,73 @@
+PREVISTO CANTIERI - IGSA
+Guida all'installazione su hosting PHP + MySQL (es. Aruba, Register, SiteGround)
+==============================================================================
+
+REQUISITI
+- PHP 8.0 o superiore (nel pannello dell'hosting, sezione "Versione PHP")
+- Un database MySQL o MariaDB
+- Certificato SSL attivo sul dominio (https), consigliato: le password viaggiano in rete
+
+DOVE METTERLA
+Due possibilità, scegline una:
+  a) in una cartella del sito:      https://www.igsasrl.it/previsto/
+  b) in un sottodominio dedicato:   https://previsto.igsasrl.it/
+     (il sottodominio si crea dal pannello dell'hosting e punta a una cartella)
+
+PASSI
+1. CREA IL DATABASE
+   Dal pannello dell'hosting crea un database MySQL. Annota:
+   host (spesso "localhost" oppure un indirizzo tipo "89.46.xxx.xxx"),
+   nome database, utente, password.
+
+2. PREPARA IL FILE config.php
+   Nella cartella "previsto" copia il file config.sample.php e rinominalo
+   config.php. Aprilo con un editor di testo (Blocco note va bene) e
+   inserisci i 4 dati del database. Salva.
+
+3. CARICA I FILE
+   Con un programma FTP (es. FileZilla) o il file manager dell'hosting,
+   carica TUTTO il contenuto della cartella "previsto" nella cartella
+   scelta al punto "DOVE METTERLA". Includi i file nascosti .htaccess.
+
+4. INSTALLA
+   Apri nel browser  https://www.igsasrl.it/previsto/install.php
+   (o l'indirizzo del sottodominio). Scegli nome utente e password
+   dell'amministratore e conferma: vengono create le tabelle.
+
+5. ELIMINA install.php
+   Subito dopo, cancella il file install.php dal server via FTP.
+
+6. ACCEDI E IMPORTA I DATI
+   Apri l'indirizzo dell'applicazione, accedi come amministratore,
+   vai su "Importa da Excel" e carica il tuo file con il foglio DB:
+   clienti, cantieri e assunzioni vengono caricati in automatico.
+
+7. CREA GLI UTENTI
+   Scheda "Utenti" > "Nuovo utente". Ruoli:
+   - Admin:     tutto, compresa la gestione utenti
+   - Operatore: modifica clienti, cantieri, assunzioni, festivi e importa
+   - Lettura:   consulta previsto e anagrafiche
+   Al primo accesso ogni utente deve cambiare la password ricevuta.
+
+8. FORZA HTTPS (consigliato)
+   Quando il certificato SSL è attivo, nel file .htaccess togli il
+   simbolo # dalle 3 righe sotto "Forza HTTPS".
+
+SICUREZZA GIÀ INCLUSA
+- Password salvate cifrate (bcrypt), mai in chiaro
+- Blocco per 15 minuti dopo 8 tentativi di accesso falliti
+- Protezione CSRF su tutte le modifiche
+- Sessione che scade dopo 4 ore di inattività (modificabile in config.php)
+- config.php, cartella lib e file .sql non accessibili dal browser
+- Registro di tutte le operazioni (scheda Utenti)
+- Se due persone modificano lo stesso cantiere o cliente, la seconda
+  riceve un avviso invece di sovrascrivere il lavoro dell'altra
+
+BACKUP
+Fai un backup periodico del database dal pannello dell'hosting
+(phpMyAdmin > Esporta). Tutti i dati stanno lì.
+
+SE QUALCOSA NON VA
+- "Connessione al database non riuscita": ricontrolla i dati in config.php
+- Pagina bianca o errore 500: verifica che la versione PHP sia almeno 8.0
+- "Installazione non completata": apri install.php e completa il passo 4

@@ -1,0 +1,7 @@
+# dati e credenziali del server: mai nel repository
+config.php
+installato.lock
+allegati/
+lib/sessioni/
+lib/email_inviate.log
+*.sql.gz

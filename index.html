@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Previsto Cantieri · IGSA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+</head>
+<body>
+<!-- LOGIN -->
+<div class="login" id="loginBox" hidden>
+  <form id="loginForm" autocomplete="on">
+    <div class="brand">IGSA · Previsto Cantieri</div>
+    <h2>Accedi</h2>
+    <label for="lgUser">Nome utente<input id="lgUser" name="username" autocomplete="username" required></label>
+    <label for="lgPass">Password<input id="lgPass" name="password" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="lgErr" role="alert"></div>
+    <button class="btn primary" type="submit" id="lgBtn">Entra</button>
+  </form>
+</div>
+
+<header class="top">
+  <h1 id="appName">Previsto Cantieri</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="previsto" aria-selected="true">Previsto del mese</button>
+    <button role="tab" data-view="cantieri" aria-selected="false">Cantieri e assunzioni</button>
+    <button role="tab" data-view="clienti" aria-selected="false">Clienti</button>
+    <button role="tab" data-view="festivi" aria-selected="false">Festivi</button>
+    <button role="tab" data-view="importa" aria-selected="false" class="op-only">Importa da Excel</button>
+    <button role="tab" data-view="utenti" aria-selected="false" id="tabUtenti" hidden>Utenti</button>
+  </nav>
+  <div class="sync">
+    <span class="dot" id="syncDot"></span><span id="syncTxt">Collegamento…</span>
+    <div class="usermenu">
+      <button id="umBtn" aria-haspopup="true" aria-expanded="false">Utente ▾</button>
+      <div class="menu" id="umMenu">
+        <div class="who" id="umWho"></div>
+        <button id="umPwd">Cambia password</button>
+        <button id="umOut">Esci</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <!-- PREVISTO -->
+  <section class="view active" id="v-previsto">
+    <div class="toolbar">
+      <div class="month">
+        <button class="iconbtn" id="mPrev" aria-label="Mese precedente">‹</button>
+        <select id="mSel" aria-label="Mese"></select>
+        <input type="number" id="ySel" min="2000" max="2100" aria-label="Anno">
+        <button class="iconbtn" id="mNext" aria-label="Mese successivo">›</button>
+      </div>
+      <input class="search" id="fText" type="search" placeholder="Cerca cliente, cantiere o dipendente" aria-label="Cerca">
+      <label class="chk"><input type="checkbox" id="fAlert"> Solo cantieri con A &gt; P</label>
+      <label class="chk" title="Se attivo, le righe A seguono la stessa regola festivi del cantiere"><input type="checkbox" id="fFestA" checked> Regola festivi anche sulle righe A</label>
+      <div class="actions" style="margin-left:auto">
+        <button class="btn" id="bExpand">Espandi tutti</button>
+        <button class="btn" id="bCollapse">Comprimi tutti</button>
+        <button class="btn primary" id="bExport">Scarica Excel</button>
+      </div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="gridwrap" id="calWrap"><div class="empty">Caricamento…</div></div>
+  </section>
+
+  <!-- CANTIERI -->
+  <section class="view" id="v-cantieri">
+    <div class="split">
+      <aside class="list">
+        <div class="lhead">
+          <input class="search" id="lText" type="search" placeholder="Cerca cantiere o cliente" aria-label="Cerca cantiere">
+          <button class="btn primary op-only" id="bNewC">+ Nuovo cantiere</button>
+        </div>
+        <ul id="cList"></ul>
+      </aside>
+      <div class="editor" id="editor"><div class="empty">Seleziona un cantiere dall'elenco.</div></div>
+    </div>
+  </section>
+
+  <!-- CLIENTI -->
+  <section class="view" id="v-clienti">
+    <div class="split">
+      <aside class="list">
+        <div class="lhead">
+          <input class="search" id="kText" type="search" placeholder="Cerca ragione sociale, P.IVA, città" aria-label="Cerca cliente">
+          <label class="chk"><input type="checkbox" id="kAttivi" checked> Solo clienti attivi</label>
+          <button class="btn primary op-only" id="bNewK">+ Nuovo cliente</button>
+        </div>
+        <ul id="kList"></ul>
+      </aside>
+      <div class="editor" id="kEditor"><div class="empty">Seleziona un cliente dall'elenco.</div></div>
+    </div>
+  </section>
+
+  <!-- FESTIVI -->
+  <section class="view" id="v-festivi">
+    <div class="page">
+      <div class="two">
+        <div class="card">
+          <div class="rowflex"><h2 style="margin:0">Festività nazionali</h2>
+            <div class="month"><button class="iconbtn" id="fyPrev" aria-label="Anno precedente">‹</button><b id="fyLbl"></b><button class="iconbtn" id="fyNext" aria-label="Anno successivo">›</button></div></div>
+          <p class="note">Calcolate in automatico, Pasqua compresa. Dal 2026 è festivo anche il 4 ottobre (San Francesco, L. 151/2025).</p>
+          <table class="simple" id="natTable"></table>
+        </div>
+        <div class="card">
+          <h2>Festività aggiuntive</h2>
+          <p class="note">Patroni o chiusure. Lascia vuoto il campo Cantiere per applicarla a tutti, oppure scrivi una parte del nome del cantiere (es. TORINO o (BO)).</p>
+          <form id="fForm" class="fields op-only" style="grid-template-columns:1fr 1fr">
+            <label for="fData">Data<input type="date" id="fData" required></label>
+            <label for="fDesc">Descrizione<input type="text" id="fDesc" placeholder="es. San Giovanni"></label>
+            <label for="fCant">Cantiere (facoltativo)<input type="text" id="fCant" placeholder="es. TORINO"></label>
+            <label>&nbsp;<button class="btn primary" type="submit">Aggiungi festività</button></label>
+          </form>
+          <table class="simple" id="extraTable"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPORTA -->
+  <section class="view" id="v-importa">
+    <div class="page">
+      <div class="card">
+        <h2>Importa il foglio DB da Excel</h2>
+        <p class="note">Carica il file Excel (.xlsx o .xlsm) con il foglio <b>DB</b>: righe P (cantieri) e A (assunzioni), giorni teorici 1–28 nelle colonne J–AK. I clienti che non sono ancora in anagrafica vengono creati in automatico. Se il file ha anche il foglio <b>Festivi</b>, vengono importate anche le festività aggiuntive.</p>
+        <div class="drop" id="drop">
+          <p>Trascina qui il file oppure</p>
+          <input type="file" id="fileIn" accept=".xlsx,.xlsm,.xls" aria-label="File Excel">
+        </div>
+        <div id="impPreview"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UTENTI -->
+  <section class="view" id="v-utenti">
+    <div class="page">
+      <div class="card">
+        <div class="rowflex"><h2 style="margin:0">Utenti</h2><button class="btn primary" id="bNewU">+ Nuovo utente</button></div>
+        <p class="note"><b>Admin</b>: tutto, compresa la gestione utenti. <b>Operatore</b>: modifica clienti, cantieri, assunzioni, festivi e importa. <b>Lettura</b>: consulta il previsto e le anagrafiche.</p>
+        <table class="simple" id="uTable"></table>
+      </div>
+      <div class="card" id="uForm" hidden></div>
+      <div class="card">
+        <h2>Registro attività</h2>
+        <p class="note">Ultime 300 operazioni.</p>
+        <div style="max-height:360px;overflow:auto"><table class="simple" id="logTable"></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><p id="dlgTxt"></p><div class="actions" style="justify-content:flex-end"><button class="btn" id="dlgNo">Annulla</button><button class="btn danger" id="dlgYes">Conferma</button></div></dialog>
+<dialog id="pwdDlg">
+  <form id="pwdForm" class="frm" style="grid-template-columns:1fr;min-width:300px">
+    <h2 style="margin:0" id="pwdTitle">Cambia password</h2>
+    <p class="note" id="pwdNote" style="margin:0"></p>
+    <label for="pwOld">Password attuale<input type="password" id="pwOld" autocomplete="current-password" required></label>
+    <label for="pwNew">Nuova password (min. 10 caratteri, lettere e numeri)<input type="password" id="pwNew" autocomplete="new-password" required></label>
+    <label for="pwNew2">Ripeti nuova password<input type="password" id="pwNew2" autocomplete="new-password" required></label>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="pwCancel">Annulla</button><button class="btn primary" type="submit">Salva password</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="assets/app.js"></script>
+</body>
+</html>
