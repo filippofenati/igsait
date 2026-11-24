@@ -22,7 +22,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica', 'costi_orari'];
+$GET_OK = ['paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica', 'costi_orari'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -173,7 +173,7 @@ case 'dati':
     unset($f);
     $aree = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll());
     $serv = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM servizi ORDER BY nome')->fetchAll());
-    $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo']],
+    $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'codicePaghe' => $r['codice_paghe'] ?? ''],
         db()->query('SELECT * FROM giustificativi ORDER BY codice')->fetchAll());
     if ($admin) {
         $dest = db()->query('SELECT d.*, (SELECT COUNT(*) FROM cantieri k WHERE k.destinazione_id = d.id) AS n_cantieri FROM destinazioni d ORDER BY nome')->fetchAll();
@@ -195,7 +195,7 @@ case 'dati':
     json_out(['clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'aree' => $aree, 'servizi' => $serv, 'giustificativi' => $giust,
         'destinazioni' => $dest, 'dipendenti' => $dip, 'articoli' => $art,
         'ruoli' => ruoli_tutti(),
-        'aziende' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM aziende ORDER BY nome')->fetchAll()),
+        'aziende' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'codicePaghe' => $r['codice_paghe'] ?? ''], db()->query('SELECT id, nome, codice_paghe FROM aziende ORDER BY nome')->fetchAll()),
         'frequenze' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'mesi' => (int)$r['mesi']], db()->query('SELECT * FROM frequenze_fatturazione ORDER BY mesi, nome')->fetchAll()),
         'pianoConti' => $admin ? array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'uso' => $r['uso']],
             db()->query('SELECT * FROM piano_conti ORDER BY tipo DESC, codice')->fetchAll()) : [],
@@ -522,7 +522,13 @@ case 'tabella_salva':
     richiedi_perm(($in['tabella'] ?? '') === 'articoli' ? 'anagrafiche' : 'impostazioni', 'M');
     $t = (string)($in['tabella'] ?? '');
     $id = (int)($in['id'] ?? 0);
-    if ($t === 'aree' || $t === 'servizi' || $t === 'aziende') {
+    if ($t === 'aziende') {
+        $nome = testo($in['nome'] ?? '', 100, true, 'Nome');
+        $cp = testo($in['codicePaghe'] ?? '', 20, false, 'Codice filiale paghe');
+        if ($id) db()->prepare('UPDATE aziende SET nome = ?, codice_paghe = ? WHERE id = ?')->execute([$nome, $cp, $id]);
+        else db()->prepare('INSERT INTO aziende (nome, codice_paghe) VALUES (?, ?)')->execute([$nome, $cp]);
+        registra('aziende_salva', $nome);
+    } elseif ($t === 'aree' || $t === 'servizi') {
         $nome = testo($in['nome'] ?? '', 100, true, 'Nome');
         if ($id) db()->prepare("UPDATE $t SET nome = ? WHERE id = ?")->execute([$nome, $id]);
         else db()->prepare("INSERT INTO $t (nome) VALUES (?)")->execute([$nome]);
@@ -581,8 +587,10 @@ case 'tabella_salva':
         if ($tipo !== 'giornata' && !ctype_alpha($cod[0])) errore('Un codice a ore deve iniziare con una lettera (es. RO, N).');
         $desc = testo($in['descrizione'] ?? '', 100, false, 'Descrizione');
         $att = empty($in['attivo']) ? 0 : 1;
-        if ($id) db()->prepare('UPDATE giustificativi SET codice = ?, descrizione = ?, tipo = ?, attivo = ? WHERE id = ?')->execute([$cod, $desc, $tipo, $att, $id]);
-        else db()->prepare('INSERT INTO giustificativi (codice, descrizione, tipo, attivo) VALUES (?, ?, ?, ?)')->execute([$cod, $desc, $tipo, $att]);
+        $cp = strtoupper(testo($in['codicePaghe'] ?? '', 4, false, 'Codice paghe'));
+        if ($cp !== '' && !preg_match('/^[A-Z0-9]{1,4}$/', $cp)) errore('Il codice paghe può contenere solo lettere e numeri (max 4).');
+        if ($id) db()->prepare('UPDATE giustificativi SET codice = ?, descrizione = ?, tipo = ?, attivo = ?, codice_paghe = ? WHERE id = ?')->execute([$cod, $desc, $tipo, $att, $cp, $id]);
+        else db()->prepare('INSERT INTO giustificativi (codice, descrizione, tipo, attivo, codice_paghe) VALUES (?, ?, ?, ?, ?)')->execute([$cod, $desc, $tipo, $att, $cp]);
         registra('giustificativo_salva', $cod);
     } else errore('Tabella non valida.');
     json_out(['ok' => true]);
@@ -1808,6 +1816,117 @@ case 'importa':
     json_out(['ok' => true, 'cantieri' => count($P), 'assunzioni' => $nA, 'festivi' => $nF, 'nuoviClienti' => $nuoviClienti, 'avvisi' => $avvisi]);
 
 /* ================= utenti (admin) ================= */
+/* ================= Ore paghe (ufficio del personale) ================= */
+case 'paghe':
+    // ore del mese per dipendente e cantiere, dai soli cantieri in stato Controllato dell'azienda scelta
+    $u = richiedi_perm('paghe', 'L');
+    $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0); $az = (int)($_GET['azienda'] ?? 0);
+    if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
+    if (!$az) errore('Scegli l\'azienda.');
+    $nd = (int)date('t', strtotime(sprintf('%04d-%02d-01', $y, $m)));
+    $primo = sprintf('%04d-%02d-01', $y, $m); $ultimo = sprintf('%04d-%02d-%02d', $y, $m, $nd);
+    $giust = []; foreach (db()->query('SELECT codice, tipo, codice_paghe, descrizione FROM giustificativi') as $g) $giust[$g['codice']] = $g;
+    $lav = codici_lavoro();
+    $leggi = function ($t) use ($giust, $lav) {   // token di cella -> [tipo, codice, ore]
+        if ($t === null || $t === '' || is_int($t) || is_float($t) || is_numeric($t)) return ['num', null, (float)$t];
+        $s = strtoupper((string)$t);
+        if (isset($giust[$s]) && $giust[$s]['tipo'] === 'giornata') return ['giornata', $s, 0.0];
+        $cand = array_map("strval", array_keys($giust)); usort($cand, fn($a, $b) => strlen($b) - strlen($a));
+        foreach ($cand as $c) if ($giust[$c]['tipo'] !== 'giornata' && str_starts_with($s, $c) && is_numeric(substr($s, strlen($c)))) return [$giust[$c]['tipo'], $c, (float)substr($s, strlen($c))];
+        return ['altro', $s, 0.0];
+    };
+    $dipDaKey = [];
+    foreach (db()->query('SELECT id, dipendente_id FROM assunzioni') as $a) $dipDaKey['a' . $a['id']] = (int)($a['dipendente_id'] ?? 0);
+    $st = db()->prepare('SELECT id, dipendente_id FROM righe_mese WHERE anno = ? AND mese = ?'); $st->execute([$y, $m]);
+    foreach ($st as $r) $dipDaKey['x' . $r['id']] = (int)($r['dipendente_id'] ?? 0);
+    $dipNome = []; $dipInfo = [];
+    foreach (db()->query('SELECT id, nominativo, nominativo_norm, codice_fiscale FROM dipendenti') as $d) { $dipNome[$d['nominativo_norm']] = (int)$d['id']; $dipInfo[(int)$d['id']] = $d; }
+    $st = db()->prepare("SELECT s.snapshot, k.id, k.nome, k.codice_project FROM stato_mese s JOIN cantieri k ON k.id = s.cantiere_id
+        WHERE s.anno = ? AND s.mese = ? AND s.stato = 'controllato' AND k.azienda_id = ? ORDER BY k.codice_project, k.nome");
+    $st->execute([$y, $m, $az]);
+    $D = [];
+    foreach ($st as $k) {
+        $snap = json_decode((string)$k['snapshot'], true);
+        foreach ($snap['righe'] ?? [] as $r) {
+            $did = $dipDaKey[$r['key'] ?? ''] ?? 0;
+            if (!$did) $did = $dipNome[norm_nome((string)($r['nome'] ?? ''))] ?? 0;
+            $kd = $did ?: 'n:' . norm_nome((string)$r['nome']);
+            $kc = (int)$k['id'];
+            if (!isset($D[$kd])) $D[$kd] = ['id' => $did, 'nome' => $did ? $dipInfo[$did]['nominativo'] : $r['nome'], 'cf' => $did ? ($dipInfo[$did]['codice_fiscale'] ?? '') : '', 'cantieri' => [], 'assenze' => []];
+            if (!isset($D[$kd]['cantieri'][$kc])) $D[$kd]['cantieri'][$kc] = ['cantiereId' => $kc, 'cantiere' => $k['nome'], 'project' => $k['codice_project'] ?? '',
+                'ord' => array_fill(0, $nd, 0.0), 'base' => array_fill(0, $nd, 0.0), 'giust' => []];
+            $C = &$D[$kd]['cantieri'][$kc];
+            for ($i = 0; $i < $nd; $i++) {
+                $base = (float)($r['base'][$i] ?? 0);
+                $C['base'][$i] += $base;
+                [$tipo, $cod, $ore] = $leggi($r['tok'][$i] ?? 0);
+                $v = (float)($r['v'][$i] ?? 0);
+                if ($tipo === 'num') { $C['ord'][$i] += $v; continue; }
+                if ($tipo === 'lavoro') { $C['giust'][$cod][$i] = ($C['giust'][$cod][$i] ?? 0) + $ore; continue; }   // es. notturno: resta nel suo giorno
+                if ($tipo === 'ore') { $C['ord'][$i] += $v; $C['giust'][$cod][$i] = ($C['giust'][$cod][$i] ?? 0) + $ore; continue; }   // permesso a ore
+                if ($tipo === 'giornata') { $D[$kd]['assenze'][$i] = $cod; if ($base > 0) $C['giust'][$cod][$i] = ($C['giust'][$cod][$i] ?? 0) + $base; continue; }   // ore giornaliere di contratto
+                $C['ord'][$i] += $v;
+            }
+            unset($C);
+        }
+    }
+    // giorni di assunzione e sabato abituale (dal modello di orario delle assunzioni)
+    foreach ($D as &$d) {
+        $d['attivo'] = array_fill(0, $nd, $d['id'] ? false : true);
+        $d['sabato'] = false;
+        if ($d['id']) {
+            $st = db()->prepare('SELECT inizio, fine, ore FROM assunzioni WHERE dipendente_id = ? AND (inizio IS NULL OR inizio <= ?) AND (fine IS NULL OR fine >= ?)');
+            $st->execute([$d['id'], $ultimo, $primo]);
+            $trovate = false;
+            foreach ($st as $a) {
+                $trovate = true;
+                $o = json_decode($a['ore'], true) ?: [];
+                for ($w = 0; $w < 4; $w++) if ((float)($o[$w * 7 + 5] ?? 0) > 0) $d['sabato'] = true;
+                for ($i = 0; $i < $nd; $i++) { $g = sprintf('%04d-%02d-%02d', $y, $m, $i + 1); if ((!$a['inizio'] || $a['inizio'] <= $g) && (!$a['fine'] || $a['fine'] >= $g)) $d['attivo'][$i] = true; }
+            }
+            if (!$trovate) $d['attivo'] = array_fill(0, $nd, true);   // solo righe aggiunte nel mese
+        }
+        $d['cantieri'] = array_values($d['cantieri']);
+        $d['assenze'] = (object)$d['assenze'];
+        foreach ($d['cantieri'] as &$c) foreach ($c['giust'] as $g => $arr) { $full = array_fill(0, $nd, 0.0); foreach ($arr as $i => $h) $full[$i] = $h; $c['giust'][$g] = $full; }
+        unset($c);
+    }
+    unset($d);
+    $L = array_values($D);
+    usort($L, fn($a, $b) => strcmp($a['nome'], $b['nome']));
+    // cantieri dell'azienda attivi nel mese ma non ancora Controllati
+    $st = db()->prepare("SELECT k.nome, COALESCE(s.stato, 'da_inserire') AS stato FROM cantieri k LEFT JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ?
+        WHERE k.azienda_id = ? AND (k.inizio IS NULL OR k.inizio <= ?) AND (k.fine IS NULL OR k.fine >= ?) AND COALESCE(s.stato, 'da_inserire') <> 'controllato'
+        AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id) OR EXISTS (SELECT 1 FROM righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ?)) ORDER BY k.nome");
+    $st->execute([$y, $m, $az, $ultimo, $primo, $y, $m]);
+    $nonC = $st->fetchAll();
+    $st = db()->prepare('SELECT * FROM paghe_mese WHERE anno = ? AND mese = ? AND azienda_id = ?');
+    $st->execute([$y, $m, $az]);
+    $sv = $st->fetch();
+    json_out(['giorni' => $nd, 'dipendenti' => $L, 'nonControllati' => $nonC,
+        'salvato' => $sv ? ['dati' => json_decode($sv['dati'], true), 'preparato' => $sv['preparato'], 'preparatoDa' => $sv['preparato_da']] : null]);
+
+case 'paghe_salva':
+    $u = richiedi_perm('paghe', 'M');
+    $in = input();
+    $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0); $az = id_o_null('aziende', $in['aziendaId'] ?? 0, 'Azienda');
+    if ($y < 2000 || $m < 1 || $m > 12 || !$az) errore('Dati non validi.');
+    $dati = $in['dati'] ?? null;
+    if (!is_array($dati)) errore('Dati non validi.');
+    $json = json_encode($dati);
+    if (strlen($json) > 8000000) errore('Dati troppo grandi.');
+    db()->prepare('INSERT INTO paghe_mese (anno, mese, azienda_id, dati, preparato, preparato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+        ON DUPLICATE KEY UPDATE dati = VALUES(dati), preparato = UTC_TIMESTAMP(), preparato_da = VALUES(preparato_da)')->execute([$y, $m, $az, $json, $u['username']]);
+    registra('paghe_salva', sprintf('%02d/%04d azienda %d', $m, $y, $az));
+    json_out(['ok' => true]);
+
+case 'paghe_elimina':
+    $u = richiedi_perm('paghe', 'M');
+    $in = input();
+    db()->prepare('DELETE FROM paghe_mese WHERE anno = ? AND mese = ? AND azienda_id = ?')->execute([(int)($in['anno'] ?? 0), (int)($in['mese'] ?? 0), (int)($in['aziendaId'] ?? 0)]);
+    registra('paghe_ripristina', json_encode($in));
+    json_out(['ok' => true]);
+
 /* ================= permessi per ruolo (solo admin) ================= */
 case 'permessi':
     richiedi($ADMIN);

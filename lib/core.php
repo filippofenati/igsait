@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 17;
+const SCHEMA_VERSIONE = 18;
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -139,6 +139,7 @@ const FUNZIONI = [
     'costi'                 => ['Contabilità: costi orari dipendenti', 'sezione'],
     'analitica'             => ['Contabilità: analitica', 'sezione'],
     'impostazioni'          => ['Impostazioni: festivi, importazioni, tabelle e parametri', 'sezione'],
+    'paghe'                 => ['Personale: Ore paghe (prepara ed esporta per le paghe)', 'sezione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
@@ -148,7 +149,7 @@ const PERMESSI_DEFAULT = [
     'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
                           'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'costi' => 'M', 'analitica' => 'M', 'impostazioni' => 'L'],
     'personale'       => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'N', 'rapportini' => 'N', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'costi' => 'L', 'analitica' => 'N', 'impostazioni' => 'N'],
+                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'costi' => 'L', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M'],
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
                           'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
 ];
@@ -633,6 +634,18 @@ function aggiorna_schema(): void
     $ins = $pdo->prepare('INSERT IGNORE INTO ruoli (codice, nome, ordine) VALUES (?, ?, ?)');
     $o = 0;
     foreach (RUOLI + ['personale' => 'Personale'] as $c => $n) $ins->execute([$c, $n, $o += 10]);
+
+    // ---------------- v18: Ore paghe (conversione giustificativi, codice filiale, versione preparata) ----------------
+    if (!colonna_esiste('giustificativi', 'codice_paghe')) {
+        $pdo->exec("ALTER TABLE giustificativi ADD codice_paghe VARCHAR(4) NOT NULL DEFAULT ''");
+        $pdo->exec("UPDATE giustificativi SET codice_paghe = 'M' WHERE codice = 'ML'");
+        $pdo->exec("UPDATE giustificativi SET codice_paghe = 'L' WHERE codice = '104'");
+        $pdo->exec("UPDATE giustificativi SET codice_paghe = 'N' WHERE codice = 'N'");
+    }
+    if (!colonna_esiste('aziende', 'codice_paghe')) $pdo->exec("ALTER TABLE aziende ADD codice_paghe VARCHAR(20) NOT NULL DEFAULT ''");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS paghe_mese (anno SMALLINT NOT NULL, mese TINYINT NOT NULL, azienda_id INT NOT NULL, dati MEDIUMTEXT NOT NULL,
+      preparato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, preparato_da VARCHAR(60) NOT NULL DEFAULT '', PRIMARY KEY (anno, mese, azienda_id),
+      CONSTRAINT fk_paghe_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE CASCADE) $T");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

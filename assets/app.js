@@ -67,7 +67,7 @@ const isAdmin=()=>S.user&&S.user.ruolo==="admin";
 /* permessi per funzione: N nessuno, L sola lettura, M modifica (dal server) */
 const perm=f=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.permessi||{})[f]||"N");
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
-const VIEW_FUNZ={previsto:"rilevazione",oredip:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
+const VIEW_FUNZ={paghe:"paghe",previsto:"rilevazione",oredip:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",costi:"costi",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
   utenti:"#admin",azzera:"#admin",permessi:"#admin"};
 const vedeVista=v=>{const f=VIEW_FUNZ[v];return f==="#admin"?isAdmin():puoV(f)};
@@ -896,21 +896,25 @@ function renderTabelle(){
     <tr><td><input class="tbin" data-t="${t}" data-id="0" placeholder="${ph}" aria-label="Nuovo"></td><td style="text-align:right"><button class="btn small primary" data-tsave="${t}|0">Aggiungi</button></td></tr></table>`;
   $("tbAree").innerHTML=semplice("aree",S.aree,"Nuova area, es. Torino Nord");
   $("tbServizi").innerHTML=semplice("servizi",S.servizi,"Nuovo tipo, es. Sanificazione");
-  $("tbAziende").innerHTML=semplice("aziende",S.aziende||[],"Nuova azienda");
+  const rAz=a=>`<tr><td><input class="tbin azn" value="${esc(a.nome)}" aria-label="Nome azienda" placeholder="Nuova azienda"></td><td><input class="tbin azc" value="${esc(a.codicePaghe||"")}" maxlength="20" style="width:90px" aria-label="Codice filiale paghe" placeholder="es. 25"></td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn small ${a.id?"":"primary"}" data-azs="${a.id}">${a.id?"Salva":"Aggiungi"}</button>${a.id?` <button class="btn small danger" data-tdel="aziende|${a.id}">Elimina</button>`:""}</td></tr>`;
+  $("tbAziende").innerHTML=`<table class="simple"><tr><th>Azienda</th><th>Codice filiale paghe</th><th></th></tr>${(S.aziende||[]).map(rAz).join("")}${rAz({id:0,nome:"",codicePaghe:""})}</table>`;
   const riga=g=>`<tr data-gid="${g.id}"><td><input class="tbin gc" value="${esc(g.codice)}" maxlength="8" style="width:70px" aria-label="Codice"></td><td><input class="tbin gd" value="${esc(g.descrizione)}" aria-label="Descrizione"></td>
     <td><select class="gt" aria-label="Tipo"><option value="giornata" ${g.tipo==="giornata"?"selected":""}>Giornata (tutti i cantieri)</option><option value="ore" ${g.tipo==="ore"?"selected":""}>A ore (solo il cantiere)</option><option value="lavoro" ${g.tipo==="lavoro"?"selected":""}>Ore lavorate (es. notturne)</option></select></td>
+    <td><input class="tbin gp" value="${esc(g.codicePaghe||"")}" maxlength="4" style="width:60px" aria-label="Codice paghe" placeholder="es. M"></td>
     <td><label class="chk"><input type="checkbox" class="ga" ${g.attivo?"checked":""}> attivo</label></td>
     <td style="text-align:right;white-space:nowrap"><button class="btn small ${g.id?"":"primary"}" data-gsave="${g.id}">${g.id?"Salva":"Aggiungi"}</button>${g.id?` <button class="btn small danger" data-gdel="${g.id}">Elimina</button>`:""}</td></tr>`;
-  $("tbGiust").innerHTML=`<table class="simple"><tr><th>Codice</th><th>Descrizione</th><th>Tipo</th><th>Stato</th><th></th></tr>${S.giust.map(riga).join("")}${riga({id:0,codice:"",descrizione:"",tipo:"giornata",attivo:1})}</table>`;
+  $("tbGiust").innerHTML=`<table class="simple"><tr><th>Codice</th><th>Descrizione</th><th>Tipo</th><th title="Codice da usare nel file per le paghe (conversione)">Codice paghe</th><th>Stato</th><th></th></tr>${S.giust.map(riga).join("")}${riga({id:0,codice:"",descrizione:"",tipo:"giornata",attivo:1})}</table>`;
 }
 $("v-tabelle").addEventListener("click",async e=>{
+  const azs=e.target.closest("[data-azs]");if(azs){const tr=azs.closest("tr");try{await api("tabella_salva",{tabella:"aziende",id:+azs.dataset.azs,nome:tr.querySelector(".azn").value.trim(),codicePaghe:tr.querySelector(".azc").value.trim()});toast("Azienda salvata");await caricaDati();renderTabelle()}catch(err){toast(err.message,6000)}return}
   const s=e.target.closest("[data-tsave]"),d=e.target.closest("[data-tdel]"),gs=e.target.closest("[data-gsave]"),gd=e.target.closest("[data-gdel]");
   try{
     if(s){const [t,id]=s.dataset.tsave.split("|");const nome=document.querySelector(`.tbin[data-t="${t}"][data-id="${id}"]`).value.trim();
       await api("tabella_salva",{tabella:t,id:+id,nome});toast("Salvato");await caricaDati();renderTabelle()}
     if(d){const [t,id]=d.dataset.tdel.split("|");if(!(await ask("Eliminare la voce? Cantieri e utenti collegati resteranno senza questo valore.","Elimina")))return;
       await api("tabella_elimina",{tabella:t,id:+id});toast("Eliminato");await caricaDati();renderTabelle()}
-    if(gs){const tr=gs.closest("tr");await api("tabella_salva",{tabella:"giustificativi",id:+gs.dataset.gsave,codice:tr.querySelector(".gc").value.trim(),descrizione:tr.querySelector(".gd").value.trim(),tipo:tr.querySelector(".gt").value,attivo:tr.querySelector(".ga").checked?1:0});
+    if(gs){const tr=gs.closest("tr");await api("tabella_salva",{tabella:"giustificativi",id:+gs.dataset.gsave,codice:tr.querySelector(".gc").value.trim(),descrizione:tr.querySelector(".gd").value.trim(),tipo:tr.querySelector(".gt").value,codicePaghe:tr.querySelector(".gp").value.trim(),attivo:tr.querySelector(".ga").checked?1:0});
       toast("Giustificativo salvato");await caricaDati();renderTabelle()}
     if(gd){if(!(await ask("Eliminare il giustificativo?","Elimina")))return;await api("tabella_elimina",{tabella:"giustificativi",id:+gd.dataset.gdel});toast("Eliminato");await caricaDati();renderTabelle()}
   }catch(err){toast(err.message,6000)}
@@ -1688,7 +1692,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["previsto","oredip","rapportini","permessi","azzera","articoli","listini","rate","analitica","costi","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["previsto","oredip","rapportini","paghe","permessi","azzera","articoli","listini","rate","analitica","costi","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","costi","analitica"];
 function showView(v){
@@ -1699,7 +1703,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="permessi")apriPermessi();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="costi")apriCosti();if(v==="tabelle")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="permessi")apriPermessi();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="costi")apriCosti();if(v==="tabelle")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -2193,3 +2197,158 @@ $("pmWrap").addEventListener("change",e=>{const t=e.target;if(!t.dataset.pr)retu
 $("pmSave").onclick=async()=>{try{await api("permessi_salva",{permessi:S.pmDraft});toast("Permessi salvati: valgono dal prossimo accesso (o ricaricando la pagina) degli utenti");S.pmDirty=false;apriPermessi()}catch(err){toast(err.message,6000)}};
 $("pmDef").onclick=async()=>{if(!(await ask("Riportare tutti i permessi ai valori predefiniti? Premi poi Salva permessi per confermare.","Ripristina")))return;
   for(const r of Object.keys(S.pmDraft))for(const f of Object.keys(S.pmDraft[r]))S.pmDraft[r][f]=(S.pm.predefiniti[r]||{})[f]||"N";S.pmDirty=true;renderPermessi()};
+
+
+/* ================= Personale → Ore paghe =================
+   Dati: dai soli cantieri Controllati dell'azienda. Ore ordinarie per cantiere e giorno; giustificativi (ore) e ore con codice (es. notturno N) restano nel loro giorno.
+   "Prepara per paghe": ridistribuisce le ore ordinarie del mese di ogni dipendente in modo omogeneo (a quarti d'ora), prima sui feriali
+   (sabato compreso per chi lo ha in orario), poi sabati, poi domeniche e festivi; massimo 12 ore al giorno; totali per cantiere invariati. */
+const PG_MAX=12,GG2=["Do","Lu","Ma","Me","Gi","Ve","Sa"];
+function apriPaghe(){
+  if(!$("pgAnno").value){const o=new Date();$("pgAnno").value=o.getFullYear();$("pgMese").innerHTML=MESI.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");$("pgMese").value=o.getMonth()+1}
+  const cur=$("pgAz").value;$("pgAz").innerHTML=(S.aziende||[]).map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join("");if(cur)$("pgAz").value=cur;
+  caricaPaghe();
+}
+async function caricaPaghe(){
+  if(S.pgDirty&&!(await ask("Ci sono modifiche non salvate alle ore paghe. Vuoi scartarle?","Scarta")))return;
+  if(!$("pgAz").value){$("pgWrap").innerHTML=`<div class="empty">Nessuna azienda: creala in Impostazioni → Tabelle e parametri → Aziende.</div>`;return}
+  try{S.pg=await api("paghe",undefined,`&anno=${+$("pgAnno").value}&mese=${+$("pgMese").value}&azienda=${+$("pgAz").value}`)}catch(err){toast(err.message);return}
+  S.pg.y=+$("pgAnno").value;S.pg.m=+$("pgMese").value;S.pgDirty=false;
+  // versione di lavoro: ore ordinarie preparate (se salvate) altrimenti originali
+  const sv=S.pg.salvato&&S.pg.salvato.dati||{};
+  for(const d of S.pg.dipendenti)for(const c of d.cantieri){const k=pgKey(d,c);c.pg=(sv[k]&&sv[k].length===S.pg.giorni)?sv[k].slice():c.ord.slice()}
+  renderPaghe();
+}
+const pgKey=(d,c)=>`${d.id||d.nome}|${c.cantiereId}`;
+function pgFest(i){const n=dn(S.pg.y,S.pg.m,i+1);return festivoGenerale(n)}
+function pgWd(i){return (wd(dn(S.pg.y,S.pg.m,i+1))+1)%7}   // 0 = domenica … 6 = sabato
+function pgTier(d,i){const w=pgWd(i);if(pgFest(i)||w===0)return 3;if(w===6&&!d.sabato)return 2;return 1}
+function pgGiorno(d){   // per ogni giorno: ore fisse (notturno, permessi), giornata di assenza, ore di contratto
+  const nd=S.pg.giorni,fix=new Array(nd).fill(0),ass=new Array(nd).fill(false),base=new Array(nd).fill(0),orig=new Array(nd).fill(0);
+  for(const i of Object.keys(d.assenze||{}))ass[+i]=true;
+  for(const c of d.cantieri){c.base.forEach((h,i)=>base[i]+=h);c.ord.forEach((h,i)=>orig[i]+=h);
+    for(const [g,arr] of Object.entries(c.giust)){const gi=giustDi(g);arr.forEach((h,i)=>{if(!h)return;if(gi&&gi.tipo==="giornata")ass[i]=true;else fix[i]+=h})}}
+  return {fix,ass,base,orig};
+}
+/* Ridistribuzione (in quarti d'ora):
+   1) le ore vanno sui giorni feriali di contratto (sabato compreso se è in orario) fino alle ore di contratto del giorno;
+   2) le ore in più si spalmano in modo uniforme sui feriali, prima quelli di contratto (max 12 h), poi sabati, poi domeniche/festivi;
+   chi non ha giorni feriali di contratto: le ore restano sui giorni lavorati e quelle di sabato/domenica/festivi passano al feriale più vicino.
+   Restano fermi notturni, permessi e giorni di assenza; il totale del mese di ogni cantiere non cambia. */
+function preparaDip(d){
+  const nd=S.pg.giorni,{fix,ass,base,orig}=pgGiorno(d),I=[...Array(nd).keys()];
+  const Q=c=>Math.round(sum(c.ord)*4);
+  let tot=sum(d.cantieri.map(Q));const g=new Array(nd).fill(0);
+  if(!tot){d.cantieri.forEach(c=>c.pg=new Array(nd).fill(0));return {avviso:""}}
+  const ok=i=>d.attivo[i]&&!ass[i],cap=i=>Math.max(0,PG_MAX*4-Math.round(fix[i]*4)),b4=i=>Math.round(base[i]*4);
+  const giorniContratto=I.filter(i=>ok(i)&&b4(i)>0);
+  // un quarto d'ora alla volta al giorno con il valore chiave più basso; un giorno ancora vuoto si apre con un blocco (blocco(i) quarti), non con uno spezzone
+  const lavorati=I.filter(i=>orig[i]>0),vic=i=>lavorati.length?Math.min(...lavorati.map(k=>Math.abs(k-i))):0;
+  const riempi=(G,limite,chiave,blocco)=>{
+    while(tot>0){
+      const nuovo=i=>g[i]===0&&blocco&&blocco(i)>1;
+      let C=G.filter(i=>g[i]<limite(i));if(!C.length)break;
+      if(C.some(i=>!nuovo(i)))C=C.filter(i=>!nuovo(i)||tot>=blocco(i));   // un resto piccolo va sui giorni già aperti, non apre un giorno nuovo
+      let b=C[0];for(const i of C){const a=chiave(i),c=chiave(b);if(a<c||(a===c&&(vic(i)<vic(b))))b=i}   // a parità: vicino ai giorni lavorati
+      const x=nuovo(b)?Math.max(1,Math.min(blocco(b),tot,limite(b))):1;g[b]+=x;tot-=x}};
+  let avviso="";
+  const C1=giorniContratto.filter(i=>pgTier(d,i)===1);
+  if(C1.length){
+    riempi(C1,i=>Math.min(b4(i),cap(i)),i=>g[i]/b4(i));          // 1) giorni feriali di contratto, fino alle ore di contratto (in proporzione)
+    // 2) eccedenza spalmata in modo uniforme sui feriali: prima i giorni di contratto; un feriale nuovo si apre solo quando
+    //    i giorni di contratto superano di una "giornata tipo" (media del contratto, almeno 2 ore) quelli vuoti: niente picchi e niente spezzoni
+    const P=Math.max(8,Math.round(sum(C1.map(b4))/C1.length)),T1=I.filter(i=>ok(i)&&pgTier(d,i)===1);
+    riempi(T1,cap,i=>g[i]+fix[i]*4+(C1.includes(i)?0:P),i=>C1.includes(i)?1:P);
+    for(const t of [2,3])riempi(I.filter(i=>ok(i)&&pgTier(d,i)===t),cap,i=>g[i]+fix[i]*4,()=>P);   // 3) sabati, poi domeniche/festivi: solo se non ci stanno
+  }else{
+    // nessun giorno feriale di contratto: si parte dai giorni lavorati e le ore di sabato/domenica/festivi vanno al feriale più vicino
+    for(const i of I)if(ok(i)){const q=Math.min(Math.round(orig[i]*4),tot);g[i]+=q;tot-=q}
+    for(const i of I){if(!g[i]||pgTier(d,i)===1)continue;
+      const vic=I.filter(k=>ok(k)&&pgTier(d,k)===1).sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)||g[a]-g[b]||a-b);
+      for(const k of vic){if(!g[i])break;const x=Math.min(g[i],cap(k)-g[k]);if(x>0){g[k]+=x;g[i]-=x}}}
+    for(const t of [1,2,3])riempi(I.filter(i=>ok(i)&&pgTier(d,i)===t),cap,i=>g[i]+fix[i]*4,()=>8);
+  }
+  if(tot>0){const L=I.filter(ok);const G=L.length?L:I;let j=0;while(tot>0){g[G[j%G.length]]++;tot--;j++}avviso="ore oltre il massimo di 12 al giorno"}
+  // ripartizione per cantiere: ogni giorno si attinge prima dal cantiere che aveva ore quel giorno, poi dagli altri; totali mensili invariati
+  const rest=d.cantieri.map(Q);d.cantieri.forEach(c=>c.pg=new Array(nd).fill(0));
+  for(const pass of [0,1])for(let i=0;i<nd;i++){
+    d.cantieri.forEach((c,ci)=>{let q=g[i]-Math.round(sum(d.cantieri.map(x=>x.pg[i]))*4);if(q<=0||!rest[ci])return;
+      if(pass===0&&!(c.ord[i]>0||c.base[i]>0))return;const x=Math.min(q,rest[ci],pass===0?Math.max(Math.round(Math.max(c.ord[i],c.base[i])*4),1):q);c.pg[i]+=x/4;rest[ci]-=x})}
+  if(rest.some(x=>x)){/* resti dovuti ai limiti per giorno: si mettono sul giorno con meno ore */for(let ci=0;ci<rest.length;ci++)while(rest[ci]>0){let b=-1;for(const i of I)if(ok(i)&&(b<0||g[i]<g[b]))b=i;if(b<0)b=0;d.cantieri[ci].pg[b]+=0.25;rest[ci]--}}
+  return {avviso};
+}
+function pgTotali(d,campo){const nd=S.pg.giorni,t=new Array(nd).fill(0);for(const c of d.cantieri){c[campo].forEach((h,i)=>t[i]+=h);for(const arr of Object.values(c.giust))arr.forEach((h,i)=>t[i]+=h)}return t}
+function renderPaghe(){
+  const P=S.pg,nd=P.giorni,q=$("pgTxt").value.trim().toLowerCase(),det=$("pgDett").checked,ed=puoM("paghe");
+  const L=P.dipendenti.filter(d=>!q||`${d.nome} ${d.cf}`.toLowerCase().includes(q));
+  const prep=P.salvato||S.pgPreparato;
+  const colCls=i=>{const c=[];if(pgFest(i))c.push("hol");else if(pgWd(i)===0)c.push("sun");return c.join(" ")};
+  const cella=(v,cls="")=>`<td class="d ${cls}">${v?fmtC(v):""}</td>`;
+  let h=`${P.nonControllati.length?`<div class="card avvisi"><b>${P.nonControllati.length} ${P.nonControllati.length===1?"cantiere":"cantieri"} dell'azienda non ancora Controllati</b> (ore escluse): ${P.nonControllati.map(k=>esc(k.nome)+" <span class='note'>("+esc(STATI[k.stato]||k.stato)+")</span>").join(", ")}</div>`:""}
+   <p class="note" style="margin:6px 0">${P.salvato?`Versione per paghe salvata il ${esc(itDateTime(P.salvato.preparato))} da ${esc(P.salvato.preparatoDa)}. Le celle in blu sono state spostate rispetto alla Rilevazione ore.`:S.pgDirty?"Versione preparata, non ancora salvata.":"Ore come registrate nella Rilevazione ore (non ancora preparate per le paghe)."}</p>
+   <div class="gridwrap" style="max-height:calc(100vh - 230px)"><table class="cal pg"><colgroup><col class="k-name"><col class="k-tipo"><col class="k-tot">${"<col>".repeat(nd)}<col class="k-dx"><col class="k-dx"></colgroup><thead><tr class="days"><th class="c-name">Dipendente / cantiere</th><th class="c-tipo">Cod.</th><th class="c-tot">Totale</th>${Array.from({length:nd},(_,i)=>`<th class="d ${colCls(i)}">${i+1}</th>`).join("")}<th class="c-dx">Contratto</th><th class="c-dx">Suppl.</th></tr>
+   <tr class="wd"><th class="c-name"></th><th class="c-tipo"></th><th class="c-tot"></th>${Array.from({length:nd},(_,i)=>`<th class="d ${colCls(i)}">${GG2[pgWd(i)]}</th>`).join("")}<th class="c-dx"></th><th class="c-dx"></th></tr></thead><tbody>`;
+  for(const d of L){
+    const T=pgTotali(d,"pg"),TO=pgTotali(d,"ord"),contr=sum(d.cantieri.map(c=>sum(c.base))),lav=sum(d.cantieri.map(c=>sum(c.pg)))+sum(d.cantieri.flatMap(c=>Object.entries(c.giust).filter(([g])=>(giustDi(g)||{}).tipo==="lavoro").map(([,a])=>sum(a))));
+    h+=`<tr class="bh pgd"><td class="c-name"><b>${esc(d.nome)}</b><span class="dest">${esc(d.cf||"codice fiscale mancante")}${d.sabato?" · sabato in orario":""}${d.avviso?` · <span class="over">${esc(d.avviso)}</span>`:""}</span></td><td class="c-tipo"></td><td class="c-tot">${fmt(sum(T))}</td>
+      ${T.map((v,i)=>`<td class="d ${colCls(i)}${v>PG_MAX+0.001?" neg":""}" title="${TO[i]!==v?"in Rilevazione: "+fmtC(TO[i]):""}"><b>${v?fmtC(v):""}</b></td>`).join("")}<td class="c-dx">${fmt(contr)}</td><td class="c-dx ${lav-contr>0.005?"neg":""}">${lav-contr>0.005?fmt(r2(lav-contr)):""}</td></tr>`;
+    if(det)for(const c of d.cantieri){
+      const diff=c.pg.map((v,i)=>Math.abs(v-c.ord[i])>0.001);
+      h+=`<tr><td class="c-name" style="padding-left:18px">${esc(c.cantiere)}</td><td class="c-tipo">${esc(c.project||"?")}</td><td class="c-tot">${fmt(sum(c.pg))}</td>
+        ${c.pg.map((v,i)=>ed&&prep?`<td class="d ${colCls(i)}${diff[i]?" pgmov":""}"><input data-pgk="${esc(pgKey(d,c))}" data-i="${i}" value="${esc(fmtIn(v)||"")}" title="${diff[i]?"in Rilevazione: "+fmtC(c.ord[i]):""}" aria-label="${esc(d.nome)} ${i+1}"></td>`:cella(v,colCls(i)+(diff[i]?" pgmov":""))).join("")}<td class="c-dx">${fmt(sum(c.base))}</td><td class="c-dx"></td></tr>`;
+      for(const [g,arr] of Object.entries(c.giust)){const gi=giustDi(g);
+        h+=`<tr class="pgg"><td class="c-name" style="padding-left:28px">${esc(gi?gi.descrizione||g:g)}</td><td class="c-tipo">${esc(g)}${gi&&gi.codicePaghe?"→"+esc(gi.codicePaghe):` <span class="over" title="Manca il codice paghe in Tabelle → Giustificativi">?</span>`}</td><td class="c-tot">${fmt(sum(arr))}</td>${arr.map((v,i)=>cella(v,colCls(i))).join("")}<td class="c-dx"></td><td class="c-dx"></td></tr>`}
+    }
+  }
+  h+=`</tbody></table></div>${L.length?"":`<div class="empty">Nessun dipendente: nessun cantiere dell'azienda è in stato Controllato in questo mese.</div>`}
+  <p class="note">Prepara per paghe: le ore ordinarie di ogni dipendente vengono ridistribuite nel mese in modo uniforme (a quarti d'ora), prima nei giorni feriali (sabato compreso per chi lo ha in orario), poi nei sabati, infine domeniche e festivi; massimo ${PG_MAX} ore al giorno; restano fermi i giorni di assenza, le ore notturne e i permessi; il totale del mese di ogni cantiere non cambia.</p>`;
+  $("pgWrap").innerHTML=h;
+  $("pgSave").disabled=!S.pgDirty;$("pgOrig").disabled=!P.salvato&&!S.pgDirty;
+}
+["pgAnno","pgMese","pgAz"].forEach(id=>$(id).addEventListener("change",()=>{S.pgPreparato=false;caricaPaghe()}));
+$("pgTxt").addEventListener("input",renderPaghe);$("pgDett").addEventListener("change",renderPaghe);
+$("pgPrep").onclick=async()=>{if(!S.pg)return;
+  if(!(await ask(`Preparare per le paghe le ore di ${MESI[S.pg.m-1]} ${S.pg.y} (${$("pgAz").selectedOptions[0].textContent})? Le ore ordinarie vengono ridistribuite nei giorni del mese; la Rilevazione ore non viene modificata. Poi controlla e premi Salva modifiche.`,"Prepara")))return;
+  let n=0;for(const d of S.pg.dipendenti){const r=preparaDip(d);d.avviso=r.avviso;n++}
+  S.pgPreparato=true;S.pgDirty=true;renderPaghe();toast(`${n} dipendenti preparati: controlla e salva`,5000)};
+$("pgOrig").onclick=async()=>{if(!(await ask("Tornare alle ore della Rilevazione ore? La versione preparata per le paghe viene eliminata.","Ripristina")))return;
+  try{await api("paghe_elimina",{anno:S.pg.y,mese:S.pg.m,aziendaId:+$("pgAz").value});S.pgDirty=false;S.pgPreparato=false;toast("Ripristinate le ore originali");caricaPaghe()}catch(err){toast(err.message)}};
+$("pgSave").onclick=async()=>{
+  // controllo: totale mensile per cantiere invariato
+  const bad=[];for(const d of S.pg.dipendenti)for(const c of d.cantieri)if(Math.abs(sum(c.pg)-sum(c.ord))>0.001)bad.push(`${d.nome} · ${c.cantiere}: ${fmt(sum(c.pg))} invece di ${fmt(sum(c.ord))}`);
+  if(bad.length&&!(await ask(`Attenzione: per ${bad.length} righe il totale del mese è diverso dalla Rilevazione ore (${bad.slice(0,3).join("; ")}${bad.length>3?"…":""}). Salvare comunque?`,"Salva comunque")))return;
+  const dati={};for(const d of S.pg.dipendenti)for(const c of d.cantieri)dati[pgKey(d,c)]=c.pg;
+  try{await api("paghe_salva",{anno:S.pg.y,mese:S.pg.m,aziendaId:+$("pgAz").value,dati});S.pgDirty=false;toast("Ore paghe salvate");caricaPaghe()}catch(err){toast(err.message,6000)}};
+$("pgWrap").addEventListener("change",e=>{const t=e.target;if(!t.dataset.pgk)return;const v=t.value.trim()===""?0:parseNum(t.value);
+  if(isNaN(v)||v<0||v>24){toast("Valore non valido");renderPaghe();return}
+  for(const d of S.pg.dipendenti)for(const c of d.cantieri)if(pgKey(d,c)===t.dataset.pgk)c.pg[+t.dataset.i]=r2(v);
+  S.pgDirty=true;renderPaghe()});
+/* esportazione nel formato dello studio paghe: un file per azienda */
+$("pgXls").onclick=()=>{
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const P=S.pg;if(!P||!P.dipendenti.length){toast("Nessun dato da esportare");return}
+  const nd=P.giorni,az=(S.aziende||[]).find(a=>a.id===+$("pgAz").value)||{},avvisi=new Set();
+  const head=["Cod Dipendente","","",...Array.from({length:nd},(_,i)=>`${i+1}\n${GG2[pgWd(i)]}`),"Ore","categoria","codice fiscale dipendenti","livello"];
+  const aoa=[head],righeNome=[],merges=[{s:{r:1,c:0},e:{r:1,c:2}}];
+  const tot=new Array(nd).fill(0);
+  const fila=(a,b,c,vals,cf)=>{const r=aoa.length+1;aoa.push([a,b,c,...vals.map(v=>r2(v)),{f:`SUM(D${r}:${XLSX.utils.encode_col(2+nd)}${r})`},"",cf," "])};
+  aoa.push(null);   // riga dei totali, riempita dopo
+  for(const d of P.dipendenti){
+    if(!d.cf)avvisi.add(`${d.nome}: codice fiscale mancante`);
+    const T=pgTotali(d,"pg");T.forEach((v,i)=>tot[i]+=v);
+    merges.push({s:{r:aoa.length,c:1},e:{r:aoa.length,c:2}});fila("",d.nome+" ","",T,d.cf||"");
+    for(const c of d.cantieri){
+      const pj=c.project||"";if(!pj)avvisi.add(`${c.cantiere}: codice project mancante`);
+      fila("","",`  Cod Costo: ${pj||"?"} `,c.pg,d.cf||"");
+      for(const [g,arr] of Object.entries(c.giust)){const gi=giustDi(g),cp=gi&&gi.codicePaghe;if(!cp)avvisi.add(`giustificativo ${g}: manca il codice paghe`);
+        fila("","",`  Cod Costo: ${(cp||"?")+pj.slice(1)} `,arr,d.cf||"")}
+    }
+  }
+  aoa[1]=[az.codicePaghe||"","","",...tot.map(v=>r2(v)),{f:`SUM(D2:${XLSX.utils.encode_col(2+nd)}2)`},"","",""];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:2}},...merges];
+  ws["!cols"]=[{wch:6},{wch:26},{wch:20},...Array.from({length:nd},()=>({wch:5})),{wch:7},{wch:9},{wch:20},{wch:7}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Foglio1");
+  XLSX.writeFile(wb,`Ore_paghe_${(az.nome||"azienda").replace(/\W+/g,"_")}_${P.y}_${String(P.m).padStart(2,"0")}.xlsx`);
+  if(avvisi.size)toast("File creato, ma controlla: "+[...avvisi].slice(0,4).join("; ")+(avvisi.size>4?"…":""),10000);
+  if(!P.salvato)toast("Attenzione: hai esportato le ore NON preparate (Rilevazione ore). Usa Prepara per paghe e Salva prima di esportare.",9000);
+};

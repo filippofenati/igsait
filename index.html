@@ -40,6 +40,8 @@
     <button data-view="oredip" aria-selected="false">Ore dipendenti</button>
     <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
       <button data-view="richieste">Richieste extra</button><button data-view="rapportini">Rapportini</button><button data-view="oreextra">Ore extra per cantiere</button></div></div>
+    <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
+      <button data-view="paghe">Ore paghe</button></div></div>
     <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-view="cantieri">Cantieri e assunzioni</button><button data-view="clienti">Clienti</button><button data-view="destinazioni">Destinazioni</button>
       <button data-view="dipendenti">Dipendenti</button><button data-view="articoli">Articoli</button><button data-view="budget">Budget Mat/Att</button></div></div>
@@ -402,6 +404,20 @@
   </section>
 
   <!-- UTENTI -->
+  <section class="view" id="v-paghe">
+    <div class="toolbar">
+      <div class="filters">
+        <label for="pgAnno">Anno<input id="pgAnno" type="number" min="2000" max="2100" style="width:80px"></label>
+        <label for="pgMese">Mese<select id="pgMese" data-nosearch="1"></select></label>
+        <label for="pgAz">Azienda<select id="pgAz" data-nosearch="1"></select></label>
+        <label for="pgTxt">Cerca dipendente<input id="pgTxt" type="search" class="search" style="min-width:180px;padding:5px 8px" placeholder="Nome o codice fiscale"></label>
+        <label class="chk" style="flex-direction:row;align-items:center;gap:6px;align-self:end"><input type="checkbox" id="pgDett" checked> Righe per cantiere</label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn primary" id="pgPrep">Prepara per paghe</button><button class="btn" id="pgOrig">Ripristina originale</button><button class="btn" id="pgSave" disabled>Salva modifiche</button><button class="btn" id="pgXls">Esporta per paghe</button></div>
+    </div>
+    <div class="page" id="pgWrap"></div>
+  </section>
+
   <section class="view" id="v-permessi">
     <div class="page">
       <div class="card" style="max-width:1200px">
