@@ -1061,15 +1061,15 @@ $("dEditor").addEventListener("click",async e=>{
 let pDirty=false;
 function renderPList(){
   const q=$("pText").value.trim().toLowerCase(),soloAtt=$("pAttivi").checked,today=Math.floor(Date.now()/DAY);
-  const L=[...S.dipendenti.values()].filter(p=>(!soloAtt||p.attivo)&&(!q||`${p.nominativo} ${p.codice_fiscale}`.toLowerCase().includes(q)));
+  const L=[...S.dipendenti.values()].filter(p=>(!soloAtt||p.attivo)&&(!q||`${p.nominativo} ${p.codice_fiscale} ${p.codice_project||""}`.toLowerCase().includes(q)));
   $("pList").innerHTML=L.map(p=>{const n=[...S.assunzioni.values()].filter(a=>a.dipendenteId===p.id&&overlap(a.inizio,a.fine,today,today)).length;
-    return `<li><button data-id="${p.id}" aria-current="${S.pSel===p.id}"><span class="t">${esc(p.nominativo)}${p.attivo?"":` <span class="badge-off">(non attivo)</span>`}</span><span class="s">${p.note?`<span class="pill nota" style="font-size:10px">Note</span> `:""}${p.codice_fiscale?esc(p.codice_fiscale):`<span class="pill warn" style="font-size:10px">CF mancante</span>`} · ${n} ${n===1?"cantiere attivo":"cantieri attivi"}</span></button></li>`}).join("")
+    return `<li><button data-id="${p.id}" aria-current="${S.pSel===p.id}"><span class="t">${esc(p.nominativo)}${p.attivo?"":` <span class="badge-off">(non attivo)</span>`}</span><span class="s">${p.note?`<span class="pill nota" style="font-size:10px">Note</span> `:""}${p.codice_project?"Project "+esc(p.codice_project)+" · ":""}${p.codice_fiscale?esc(p.codice_fiscale):`<span class="pill warn" style="font-size:10px">CF mancante</span>`} · ${n} ${n===1?"cantiere attivo":"cantieri attivi"}</span></button></li>`}).join("")
     ||`<li class="empty">Nessun dipendente.</li>`;
 }
 $("pText").addEventListener("input",renderPList);$("pAttivi").addEventListener("change",renderPList);
 $("pList").addEventListener("click",async e=>{const b=e.target.closest("button[data-id]");if(!b)return;if(pDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;apriDip(+b.dataset.id)});
 function apriDip(id){const p=S.dipendenti.get(id);if(!p)return;S.pSel=id;S.pDraft=clone(p);pDirty=false;renderPList();renderPEditor()}
-$("bNewP").onclick=async()=>{if(pDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;S.pSel=null;S.pDraft={id:0,nominativo:"",codice_fiscale:"",note:"",attivo:1};pDirty=false;renderPList();renderPEditor();$("p_nominativo")?.focus()};
+$("bNewP").onclick=async()=>{if(pDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;S.pSel=null;S.pDraft={id:0,nominativo:"",codice_fiscale:"",codice_project:"",note:"",attivo:1};pDirty=false;renderPList();renderPEditor();$("p_nominativo")?.focus()};
 function renderPEditor(){
   const p=S.pDraft;if(!p){$("pEditor").innerHTML=`<div class="empty">Seleziona un dipendente.</div>`;return}
   const ass=[...S.assunzioni.values()].filter(a=>a.dipendenteId===p.id&&p.id).map(a=>({a,c:S.cantieri.get(a.cantiereId)})).filter(x=>x.c);
@@ -1077,6 +1077,7 @@ function renderPEditor(){
     <form id="pForm" class="frm">
       <label for="p_nominativo">Cognome e nome *<input id="p_nominativo" data-pf="nominativo" required value="${esc(p.nominativo)}"></label>
       <label for="p_cf">Codice fiscale<input id="p_cf" data-pf="codice_fiscale" maxlength="16" style="text-transform:uppercase" value="${esc(p.codice_fiscale)}"></label>
+      <label for="p_proj">Codice project (codice di costo per le paghe)<input id="p_proj" data-pf="codice_project" maxlength="20" style="text-transform:uppercase" value="${esc(p.codice_project||"")}" placeholder="es. 01091"></label>
       <label class="wide" for="p_note">Note<textarea id="p_note" data-pf="note">${esc(p.note)}</textarea></label>
       <label class="chk wide"><input type="checkbox" data-pf="attivo" ${p.attivo?"checked":""}> Dipendente attivo</label>
       <p class="note wide" style="margin:0">Il nome è quello usato in tutti i cantieri e nei giustificativi: se lo correggi qui, si aggiorna ovunque.</p>
@@ -2290,14 +2291,14 @@ function renderPaghe(){
    <tr class="wd"><th class="c-name"></th><th class="c-tipo"></th><th class="c-tot"></th>${Array.from({length:nd},(_,i)=>`<th class="d ${colCls(i)}">${GG2[pgWd(i)]}</th>`).join("")}<th class="c-dx"></th><th class="c-dx"></th></tr></thead><tbody>`;
   for(const d of L){
     const T=pgTotali(d,"pg"),TO=pgTotali(d,"ord"),contr=sum(d.cantieri.map(c=>sum(c.base))),lav=sum(d.cantieri.map(c=>sum(c.pg)))+sum(d.cantieri.flatMap(c=>Object.entries(c.giust).filter(([g])=>(giustDi(g)||{}).tipo==="lavoro").map(([,a])=>sum(a))));
-    h+=`<tr class="bh pgd"><td class="c-name"><b>${esc(d.nome)}</b><span class="dest">${esc(d.cf||"codice fiscale mancante")}${d.sabato?" · sabato in orario":""}${d.avviso?` · <span class="over">${esc(d.avviso)}</span>`:""}</span></td><td class="c-tipo"></td><td class="c-tot">${fmt(sum(T))}</td>
+    h+=`<tr class="bh pgd"><td class="c-name"><b>${esc(d.nome)}</b><span class="dest">${d.codice?"Project "+esc(d.codice)+" · ":`<span class="over">codice project mancante</span> · `}${esc(d.cf||"codice fiscale mancante")}${d.sabato?" · sabato in orario":""}${d.avviso?` · <span class="over">${esc(d.avviso)}</span>`:""}</span></td><td class="c-tipo">${esc(d.codice||"?")}</td><td class="c-tot">${fmt(sum(T))}</td>
       ${T.map((v,i)=>`<td class="d ${colCls(i)}${v>PG_MAX+0.001?" neg":""}" title="${TO[i]!==v?"in Rilevazione: "+fmtC(TO[i]):""}"><b>${v?fmtC(v):""}</b></td>`).join("")}<td class="c-dx">${fmt(contr)}</td><td class="c-dx ${lav-contr>0.005?"neg":""}">${lav-contr>0.005?fmt(r2(lav-contr)):""}</td></tr>`;
     if(det)for(const c of d.cantieri){
       const diff=c.pg.map((v,i)=>Math.abs(v-c.ord[i])>0.001);
-      h+=`<tr><td class="c-name" style="padding-left:18px">${esc(c.cantiere)}</td><td class="c-tipo">${esc(c.project||"?")}</td><td class="c-tot">${fmt(sum(c.pg))}</td>
+      h+=`<tr><td class="c-name" style="padding-left:18px">${esc(c.cantiere)}</td><td class="c-tipo"></td><td class="c-tot">${fmt(sum(c.pg))}</td>
         ${c.pg.map((v,i)=>ed&&prep?`<td class="d ${colCls(i)}${diff[i]?" pgmov":""}"><input data-pgk="${esc(pgKey(d,c))}" data-i="${i}" value="${esc(fmtIn(v)||"")}" title="${diff[i]?"in Rilevazione: "+fmtC(c.ord[i]):""}" aria-label="${esc(d.nome)} ${i+1}"></td>`:cella(v,colCls(i)+(diff[i]?" pgmov":""))).join("")}<td class="c-dx">${fmt(sum(c.base))}</td><td class="c-dx"></td></tr>`;
       for(const [g,arr] of Object.entries(c.giust)){const gi=giustDi(g);
-        h+=`<tr class="pgg"><td class="c-name" style="padding-left:28px">${esc(gi?gi.descrizione||g:g)}</td><td class="c-tipo">${esc(g)}${gi&&gi.codicePaghe?"→"+esc(gi.codicePaghe):` <span class="over" title="Manca il codice paghe in Tabelle → Giustificativi">?</span>`}</td><td class="c-tot">${fmt(sum(arr))}</td>${arr.map((v,i)=>cella(v,colCls(i))).join("")}<td class="c-dx"></td><td class="c-dx"></td></tr>`}
+        h+=`<tr class="pgg"><td class="c-name" style="padding-left:28px">${esc(gi?gi.descrizione||g:g)}</td><td class="c-tipo" title="${esc(g)} → codice paghe">${gi&&gi.codicePaghe?esc(gi.codicePaghe+(d.codice||"?").slice(1)):`${esc(g)} <span class="over" title="Manca il codice paghe in Tabelle → Giustificativi">?</span>`}</td><td class="c-tot">${fmt(sum(arr))}</td>${arr.map((v,i)=>cella(v,colCls(i))).join("")}<td class="c-dx"></td><td class="c-dx"></td></tr>`}
     }
   }
   h+=`</tbody></table></div>${L.length?"":`<div class="empty">Nessun dipendente: nessun cantiere dell'azienda è in stato Controllato in questo mese.</div>`}
@@ -2337,12 +2338,12 @@ $("pgXls").onclick=()=>{
     if(!d.cf)avvisi.add(`${d.nome}: codice fiscale mancante`);
     const T=pgTotali(d,"pg");T.forEach((v,i)=>tot[i]+=v);
     merges.push({s:{r:aoa.length,c:1},e:{r:aoa.length,c:2}});fila("",d.nome+" ","",T,d.cf||"");
-    for(const c of d.cantieri){
-      const pj=c.project||"";if(!pj)avvisi.add(`${c.cantiere}: codice project mancante`);
-      fila("","",`  Cod Costo: ${pj||"?"} `,c.pg,d.cf||"");
-      for(const [g,arr] of Object.entries(c.giust)){const gi=giustDi(g),cp=gi&&gi.codicePaghe;if(!cp)avvisi.add(`giustificativo ${g}: manca il codice paghe`);
-        fila("","",`  Cod Costo: ${(cp||"?")+pj.slice(1)} `,arr,d.cf||"")}
-    }
+    const pj=d.codice||"";if(!pj)avvisi.add(`${d.nome}: codice project mancante`);
+    const ord=new Array(nd).fill(0),G={};
+    for(const c of d.cantieri){c.pg.forEach((v,i)=>ord[i]+=v);for(const [g,arr] of Object.entries(c.giust)){G[g]=G[g]||new Array(nd).fill(0);arr.forEach((v,i)=>G[g][i]+=v)}}
+    fila("","",`  Cod Costo: ${pj||"?"} `,ord,d.cf||"");
+    for(const [g,arr] of Object.entries(G)){const gi=giustDi(g),cp=gi&&gi.codicePaghe;if(!cp)avvisi.add(`giustificativo ${g}: manca il codice paghe`);
+      fila("","",`  Cod Costo: ${(cp||"?")+pj.slice(1)} `,arr,d.cf||"")}
   }
   aoa[1]=[az.codicePaghe||"","","",...tot.map(v=>r2(v)),{f:`SUM(D2:${XLSX.utils.encode_col(2+nd)}2)`},"","",""];
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:2}},...merges];

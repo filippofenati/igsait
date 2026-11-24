@@ -179,8 +179,8 @@ case 'dati':
         $dest = db()->query('SELECT d.*, (SELECT COUNT(*) FROM cantieri k WHERE k.destinazione_id = d.id) AS n_cantieri FROM destinazioni d ORDER BY nome')->fetchAll();
         foreach ($dest as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['n_cantieri'] = (int)$d['n_cantieri']; $d['note'] = $d['note'] ?? ''; }
         unset($d);
-        $dip = db()->query('SELECT d.id, d.nominativo, d.codice_fiscale, d.attivo, d.note, d.aggiornato, d.aggiornato_da FROM dipendenti d ORDER BY nominativo')->fetchAll();
-        foreach ($dip as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['codice_fiscale'] = $d['codice_fiscale'] ?? ''; $d['note'] = $d['note'] ?? ''; }
+        $dip = db()->query('SELECT d.id, d.nominativo, d.codice_fiscale, d.codice_project, d.attivo, d.note, d.aggiornato, d.aggiornato_da FROM dipendenti d ORDER BY nominativo')->fetchAll();
+        foreach ($dip as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['codice_fiscale'] = $d['codice_fiscale'] ?? ''; $d['codice_project'] = $d['codice_project'] ?? ''; $d['note'] = $d['note'] ?? ''; }
         unset($d);
         $art = db()->query('SELECT * FROM articoli ORDER BY codice')->fetchAll();
         foreach ($art as &$x) { $x['id'] = (int)$x['id']; $x['attivo'] = (int)$x['attivo']; $x['note'] = $x['note'] ?? ''; $x['contoId'] = (int)($x['conto_id'] ?? 0); }
@@ -1536,6 +1536,12 @@ case 'dipendente_salva':
     }
     $note = testo($in['note'] ?? '', 4000, false, 'Note');
     $att = empty($in['attivo']) ? 0 : 1;
+    $proj = strtoupper(str_replace(' ', '', testo($in['codice_project'] ?? '', 20, false, 'Codice project')));
+    if ($proj !== '') {
+        $st = db()->prepare('SELECT nominativo FROM dipendenti WHERE codice_project = ? AND id <> ?');
+        $st->execute([$proj, $id]);
+        if ($d = $st->fetch()) errore("Codice project $proj già assegnato a {$d['nominativo']}.");
+    }
     $pdo = db();
     $pdo->beginTransaction();
     if ($id) {
@@ -1543,8 +1549,8 @@ case 'dipendente_salva':
         $st->execute([$id]);
         $vecchio = $st->fetch()['nominativo_norm'] ?? null;
         if ($vecchio === null) errore('Dipendente non trovato.', 404);
-        $pdo->prepare('UPDATE dipendenti SET nominativo = ?, nominativo_norm = ?, codice_fiscale = ?, attivo = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
-            ->execute([$nome, $n, $cf ?: null, $att, $note, $u['username'], $id]);
+        $pdo->prepare('UPDATE dipendenti SET nominativo = ?, nominativo_norm = ?, codice_fiscale = ?, codice_project = ?, attivo = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
+            ->execute([$nome, $n, $cf ?: null, $proj ?: null, $att, $note, $u['username'], $id]);
         if ($vecchio !== $n) {   // il nome è cambiato: aggiorno righe, celle e assenze
             $pdo->prepare('UPDATE assunzioni SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
             $pdo->prepare('UPDATE righe_mese SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
@@ -1552,8 +1558,8 @@ case 'dipendente_salva':
             $pdo->prepare('UPDATE assenze_giornata SET dipendente = ? WHERE dipendente = ?')->execute([$n, $vecchio]);
         }
     } else {
-        $pdo->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, codice_fiscale, attivo, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?)')
-            ->execute([$nome, $n, $cf ?: null, $att, $note, $u['username']]);
+        $pdo->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, codice_fiscale, codice_project, attivo, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$nome, $n, $cf ?: null, $proj ?: null, $att, $note, $u['username']]);
         $id = (int)$pdo->lastInsertId();
     }
     $pdo->commit();
@@ -1840,7 +1846,7 @@ case 'paghe':
     $st = db()->prepare('SELECT id, dipendente_id FROM righe_mese WHERE anno = ? AND mese = ?'); $st->execute([$y, $m]);
     foreach ($st as $r) $dipDaKey['x' . $r['id']] = (int)($r['dipendente_id'] ?? 0);
     $dipNome = []; $dipInfo = [];
-    foreach (db()->query('SELECT id, nominativo, nominativo_norm, codice_fiscale FROM dipendenti') as $d) { $dipNome[$d['nominativo_norm']] = (int)$d['id']; $dipInfo[(int)$d['id']] = $d; }
+    foreach (db()->query('SELECT id, nominativo, nominativo_norm, codice_fiscale, codice_project FROM dipendenti') as $d) { $dipNome[$d['nominativo_norm']] = (int)$d['id']; $dipInfo[(int)$d['id']] = $d; }
     $st = db()->prepare("SELECT s.snapshot, k.id, k.nome, k.codice_project FROM stato_mese s JOIN cantieri k ON k.id = s.cantiere_id
         WHERE s.anno = ? AND s.mese = ? AND s.stato = 'controllato' AND k.azienda_id = ? ORDER BY k.codice_project, k.nome");
     $st->execute([$y, $m, $az]);
@@ -1852,7 +1858,7 @@ case 'paghe':
             if (!$did) $did = $dipNome[norm_nome((string)($r['nome'] ?? ''))] ?? 0;
             $kd = $did ?: 'n:' . norm_nome((string)$r['nome']);
             $kc = (int)$k['id'];
-            if (!isset($D[$kd])) $D[$kd] = ['id' => $did, 'nome' => $did ? $dipInfo[$did]['nominativo'] : $r['nome'], 'cf' => $did ? ($dipInfo[$did]['codice_fiscale'] ?? '') : '', 'cantieri' => [], 'assenze' => []];
+            if (!isset($D[$kd])) $D[$kd] = ['id' => $did, 'nome' => $did ? $dipInfo[$did]['nominativo'] : $r['nome'], 'cf' => $did ? ($dipInfo[$did]['codice_fiscale'] ?? '') : '', 'codice' => $did ? ($dipInfo[$did]['codice_project'] ?? '') : '', 'cantieri' => [], 'assenze' => []];
             if (!isset($D[$kd]['cantieri'][$kc])) $D[$kd]['cantieri'][$kc] = ['cantiereId' => $kc, 'cantiere' => $k['nome'], 'project' => $k['codice_project'] ?? '',
                 'ord' => array_fill(0, $nd, 0.0), 'base' => array_fill(0, $nd, 0.0), 'giust' => []];
             $C = &$D[$kd]['cantieri'][$kc];

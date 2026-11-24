@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 18;
+const SCHEMA_VERSIONE = 19;
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -646,6 +646,9 @@ function aggiorna_schema(): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS paghe_mese (anno SMALLINT NOT NULL, mese TINYINT NOT NULL, azienda_id INT NOT NULL, dati MEDIUMTEXT NOT NULL,
       preparato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, preparato_da VARCHAR(60) NOT NULL DEFAULT '', PRIMARY KEY (anno, mese, azienda_id),
       CONSTRAINT fk_paghe_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE CASCADE) $T");
+
+    // ---------------- v19: codice project del dipendente (codice di costo per le paghe) ----------------
+    if (!colonna_esiste('dipendenti', 'codice_project')) $pdo->exec("ALTER TABLE dipendenti ADD codice_project VARCHAR(20) NULL, ADD UNIQUE KEY uk_dip_proj (codice_project)");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
