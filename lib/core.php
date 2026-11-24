@@ -8,7 +8,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 13;
+const SCHEMA_VERSIONE = 14;
 const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -546,6 +546,16 @@ function aggiorna_schema(): void
         // richieste esistenti: cliente di fatturazione del cantiere, se indicato
         $pdo->exec("UPDATE richieste_extra q JOIN cantieri k ON k.id = q.cantiere_id SET q.cliente_fatt_id = COALESCE(k.cliente_fatt_id, k.cliente_id)");
     }
+
+    // ---------------- v14: azienda che eroga il servizio (IGSA / IGSA FM) ----------------
+    $pdo->exec("CREATE TABLE IF NOT EXISTS aziende (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(100) NOT NULL, UNIQUE KEY uk_az (nome)) $T");
+    if ((int)$pdo->query('SELECT COUNT(*) n FROM aziende')->fetch()['n'] === 0) $pdo->exec("INSERT INTO aziende (nome) VALUES ('IGSA'), ('IGSA FM')");
+    if (!colonna_esiste('cantieri', 'azienda_id'))
+        $pdo->exec("ALTER TABLE cantieri ADD azienda_id INT NULL, ADD CONSTRAINT fk_cant_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE RESTRICT");
+    if (!colonna_esiste('rate_fatturazione', 'azienda_id'))
+        $pdo->exec("ALTER TABLE rate_fatturazione ADD azienda_id INT NULL, ADD CONSTRAINT fk_rata_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE RESTRICT");
+    if (!colonna_esiste('movimenti_analitici', 'azienda_id'))
+        $pdo->exec("ALTER TABLE movimenti_analitici ADD azienda_id INT NULL, ADD CONSTRAINT fk_ma_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE RESTRICT");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

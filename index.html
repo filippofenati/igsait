@@ -103,6 +103,7 @@
             <select id="lGrp" aria-label="Raggruppa" data-nosearch="1"><option value="cli">Albero: cliente › destinazione › cantiere</option><option value="dest">Albero: destinazione › cantiere</option></select>
             <select id="lCli" aria-label="Cliente"><option value="">Tutti i clienti</option></select>
             <select id="lTip" aria-label="Tipologia"><option value="">Tutte le tipologie</option><option value="ordinario">Ordinari</option><option value="extra">Extra</option><option value="periodico">Periodici</option></select>
+            <select id="lAz" aria-label="Azienda"><option value="">Tutte le aziende</option></select>
             <select id="lAtt" aria-label="Stato"><option value="">Attivi e non attivi</option><option value="att">Solo attivi oggi</option></select>
           </div>
           <div class="actions"><button class="btn small" id="lApri" type="button">Apri tutto</button><button class="btn small" id="lChiudi" type="button">Chiudi tutto</button></div>
@@ -290,6 +291,7 @@
       <div class="two" style="max-width:1200px">
         <div class="card"><h2>Aree</h2><p class="note">Assegna un'area a cantieri e utenti: gestori e direttori con un'area vedono solo i cantieri di quell'area. Chi non ha area vede tutto.</p><div id="tbAree"></div></div>
         <div class="card"><h2>Tipi di servizio</h2><p class="note">Pulizie, facchinaggio, verde… da indicare sul cantiere.</p><div id="tbServizi"></div></div>
+        <div class="card"><h2>Aziende</h2><p class="note">Le aziende con cui viene erogato il servizio (es. IGSA, IGSA FM). Si indica su ogni cantiere e distingue fatturazione e contabilità analitica.</p><div id="tbAziende"></div></div>
       </div>
       <div class="two" style="max-width:1200px">
         <div class="card"><h2>Parametri</h2><p class="note">Indirizzo (o indirizzi separati da virgola) a cui arrivano le richieste di fatturazione dei rapportini.</p>
@@ -340,6 +342,7 @@
       <div class="filters">
         <label for="raAnno">Anno<input id="raAnno" type="number" min="2000" max="2100" style="width:80px"></label>
         <label for="raMese">Mese<select id="raMese"></select></label>
+        <label for="raAz">Azienda<select id="raAz"><option value="">Tutte</option></select></label>
         <label for="raCli">Cliente di fatturazione<select id="raCli"></select></label>
         <label class="chk" style="flex-direction:row;align-items:center;gap:6px;align-self:end"><input type="checkbox" id="raArr" checked> Includi rate arretrate non fatturate</label>
       </div>
@@ -368,11 +371,12 @@
       <div class="filters">
         <label for="anAnno">Anno<input id="anAnno" type="number" min="2000" max="2100" style="width:80px"></label>
         <label for="anMese">Mese<select id="anMese"></select></label>
+        <label for="anAz">Azienda<select id="anAz"></select></label>
         <label for="anCli">Cliente<select id="anCli"></select></label>
         <label for="anDest">Destinazione<select id="anDest"></select></label>
         <label for="anCant">Cantiere<select id="anCant"></select></label>
         <label for="anArea">Area<select id="anArea"></select></label>
-        <label for="anVista">Vista<select id="anVista"><option value="cant">Riepilogo per cantiere</option><option value="conti">Riepilogo per conto</option><option value="dip">Personale per dipendente</option><option value="mov">Movimenti</option></select></label>
+        <label for="anVista">Vista<select id="anVista"><option value="cant">Riepilogo per cantiere</option><option value="az">Riepilogo per azienda</option><option value="conti">Riepilogo per conto</option><option value="dip">Personale per dipendente</option><option value="mov">Movimenti</option></select></label>
       </div>
       <div class="actions" style="margin-left:auto"><button class="btn primary" id="anGen">Genera ricavi del mese</button><button class="btn primary" id="anPers">Genera costo personale</button><button class="btn" id="anMov">+ Movimento</button><button class="btn" id="anChiudi">Chiudi mese</button><button class="btn" id="anXls">Scarica Excel</button></div>
     </div>
@@ -484,7 +488,8 @@
     <h2 style="margin:0;grid-column:1/-1" id="mvTit">Movimento di analitica</h2>
     <label for="mvMese">Mese di competenza<input type="month" id="mvMese" required></label>
     <label for="mvConto">Conto<select id="mvConto" required></select></label>
-    <label for="mvCant" style="grid-column:1/-1">Cantiere<select id="mvCant"></select></label>
+    <label for="mvCant">Cantiere<select id="mvCant"></select></label>
+    <label for="mvAz">Azienda (se senza cantiere)<select id="mvAz"></select></label>
     <label for="mvImp">Importo €<input id="mvImp" inputmode="decimal" required></label>
     <label class="chk" style="align-self:end"><input type="checkbox" id="mvNeg"> Rettifica (importo negativo)</label>
     <label for="mvDesc" style="grid-column:1/-1">Descrizione<input id="mvDesc" maxlength="255"></label>
