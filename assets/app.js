@@ -88,6 +88,7 @@ async function caricaDati(){
     S.assunzioni=new Map(d.assunzioni.map(a=>[a.id,a]));
     S.festivi=new Map(d.festivi.map(f=>[f.id,f]));
     S.aree=d.aree;S.servizi=d.servizi;S.giust=d.giustificativi;
+    S.tipiAll=d.tipiAllegato||[];S.parametri=d.parametri||{};
     S.destinazioni=new Map(d.destinazioni.map(x=>[x.id,x]));S.dipendenti=new Map(d.dipendenti.map(x=>[x.id,x]));S.articoli=d.articoli||[];
     $("dipList").innerHTML=[...S.dipendenti.values()].filter(x=>x.attivo).map(x=>`<option value="${esc(x.nominativo)}"></option>`).join("");
     await caricaMese(true);
@@ -278,6 +279,7 @@ function calcolaMese(){
 }
 
 /* ================= vista Previsto ================= */
+function dipNote(nome){const n=norm(nome);for(const d of S.dipendenti.values())if(norm(d.nominativo)===n)return d.note||"";return ""}
 function aggiornaFiltri(R){
   const keep=(sel,opts,ph)=>{const cur=sel.value;sel.innerHTML=`<option value="">${ph}</option>`+opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");
     sel.value=opts.some(o=>o[0]===cur)?cur:"";sel.classList.toggle("on",!!sel.value)};
@@ -379,7 +381,7 @@ function renderPrevisto(){
     const col=!V.dipMode&&S.collapsed.has(b.c.clienteId),tPb=sum(b.P),tAb=sum(b.totA),tXb=sum(b.totX);
     const editabile=puoPrevisto()&&b.stato==="da_inserire";
     h+=`<tr class="bh st-row-${b.stato}" data-id="${b.id}"><td class="c-name">${esc(b.c.cantiere)}${b.c.destinazione&&norm(b.c.destinazione)!==norm(b.c.cantiere)?`<span class="dest">${esc(b.c.destinazione)}</span>`:""}</td>
-      <td class="info" colspan="${nd+2}"><span class="pill st st-${b.stato}" title="${b.aggDa?`da ${esc(b.aggDa)} il ${esc(itDateTime(b.aggIl))}`:""}">${STATI[b.stato]}</span>${b.extra?`<span class="pill tip">Extra</span>`:b.c.tipologia==="periodico"?`<span class="pill tip">Periodici</span>`:""}${!V.dipMode&&!b.extra?(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`):""}${b.extra?"":`<span class="pill rule">Festivi: ${esc(b.regola)}</span>`}${!V.dipMode&&!b.righe.length?`<span class="pill warn">Nessun dipendente nel mese</span>`:""}<span class="bh-act">${editabile&&b.extra&&b.righe.length?`<button class="btn small ${S.selMode&&S.selMode.cid===b.id?"primary":""}" data-selmode="${b.id}">${S.selMode&&S.selMode.cid===b.id?"Selezione attiva":"Collega ore a richiesta"}</button>`:""}${editabile?`<button class="btn small" data-addrow="${b.id}">+ Dipendente</button>`:""}${pulsantiStato(b)}</span></td></tr>`;
+      <td class="info" colspan="${nd+2}"><span class="pill st st-${b.stato}" title="${b.aggDa?`da ${esc(b.aggDa)} il ${esc(itDateTime(b.aggIl))}`:""}">${STATI[b.stato]}</span>${b.extra?`<span class="pill tip">Extra</span>`:b.c.tipologia==="periodico"?`<span class="pill tip">Periodici</span>`:""}${!V.dipMode&&!b.extra?(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`):""}${b.extra?"":`<span class="pill rule">Festivi: ${esc(b.regola)}</span>`}${b.c.note?`<span class="pill nota" title="${esc(b.c.note)}" tabindex="0">Note</span>`:""}${!V.dipMode&&!b.righe.length?`<span class="pill warn">Nessun dipendente nel mese</span>`:""}<span class="bh-act">${editabile&&b.extra&&b.righe.length?`<button class="btn small ${S.selMode&&S.selMode.cid===b.id?"primary":""}" data-selmode="${b.id}">${S.selMode&&S.selMode.cid===b.id?"Selezione attiva":"Collega ore a richiesta"}</button>`:""}${editabile?`<button class="btn small" data-addrow="${b.id}">+ Dipendente</button>`:""}${pulsantiStato(b)}</span></td></tr>`;
     if(!V.dipMode&&!b.extra)h+=`<tr class="rp"><td class="c-name">Budget previsto</td><td class="c-tipo">P</td><td class="c-tot">${fmt(tPb)}</td>${cells(b.P)}</tr>`;
     if(!col)for(const r of b.rows){
       const inSel=S.selMode&&S.selMode.cid===b.id;
@@ -393,7 +395,8 @@ function renderPrevisto(){
         return `<td class="d ${colCls[k]}${cls}">${esc(tokTesto(t))}</td>`;
       }).join("");
       const nome=r.aggiunta&&editabile?`<button class="lnk" data-rowedit="${b.id}|${r.rid}" title="Modifica o elimina la riga">${esc(r.nome)}</button>`:esc(r.nome);
-      h+=`<tr class="${r.tipo==="EX"?"rx":"ra"}"><td class="c-name" title="${esc(r.nome)}">${nome}${r.aggiunta?`<small class="agg">aggiunto nel mese${r.note?" · "+esc(r.note):""}</small>`:r.note?`<small>${esc(r.note)}</small>`:""}</td><td class="c-tipo">${r.tipo}</td><td class="c-tot">${fmt(sum(r.v))}</td>${dc}</tr>`;
+      const nd_=dipNote(r.nome);
+      h+=`<tr class="${r.tipo==="EX"?"rx":"ra"}"><td class="c-name" title="${esc(r.nome+(nd_?"\nNote: "+nd_:""))}">${nd_?`<span class="nota-dot" aria-label="Il dipendente ha delle note"></span>`:""}${nome}${r.aggiunta?`<small class="agg">aggiunto nel mese${r.note?" · "+esc(r.note):""}</small>`:r.note?`<small>${esc(r.note)}</small>`:""}</td><td class="c-tipo">${r.tipo}</td><td class="c-tot">${fmt(sum(r.v))}</td>${dc}</tr>`;
     }
     if(!V.dipMode&&b.extra)h+=`<tr class="rt"><td class="c-name">Totale extra${col&&b.righe.length?` <span class="muted">(${b.righe.length})</span>`:""}</td><td class="c-tipo">Tot EX</td><td class="c-tot">${fmt(tXb)}</td>${cells(b.totX)}</tr>`;
     if(!V.dipMode&&!b.extra){
@@ -613,6 +616,7 @@ function renderEditor(){
       <label for="e_inizio">Data inizio<input type="date" id="e_inizio" value="${esc(c.inizio)}"></label>
       <label for="e_fine">Data fine<input type="date" id="e_fine" value="${esc(c.fine)}"></label>
       <label for="e_gestione">Gestione festivi<select id="e_gestione">${REGOLE.map(r=>`<option ${regolaCode(c.gestione)===regolaCode(r)?"selected":""}>${r}</option>`).join("")}</select></label>
+      <label for="e_note" style="grid-column:1/-1">Note<textarea id="e_note" rows="3" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--ink);background:var(--surface)">${esc(c.note||"")}</textarea></label>
     </div>
     ${extra?`<p class="note">Cantiere di tipo <b>Extra</b>: non ha budget P. Le ore si registrano nel Previsto del mese, aggiungendo i dipendenti con "+ Riga extra" o "+ Dipendente".</p>`:
     `<div class="rowflex"><h3>Budget ore P · mese teorico (giorno 1 = lunedì, 28 = domenica)</h3><button class="btn" data-copy="P">Copia settimana 1 su tutte</button></div>${weekGrid("P",c.ore)}`}
@@ -645,7 +649,7 @@ $("editor").addEventListener("change",e=>{
     if(isNaN(v)||v<0||v>24){toast("Valore non valido: usa un numero tra 0 e 24, es. 1,5 oppure 10/6");t.value=fmtIn(ore[+t.dataset.i]);return}
     ore[+t.dataset.i]=v;t.value=fmtIn(v);refreshSums(t.dataset.k);markDirty();return}
   if(t.dataset.af){D.A[+t.dataset.j][t.dataset.af]=t.value;markDirty();return}
-  const map={e_cantiere:"cantiere",e_inizio:"inizio",e_fine:"fine",e_gestione:"gestione",e_project:"codiceProject"};
+  const map={e_cantiere:"cantiere",e_inizio:"inizio",e_fine:"fine",e_gestione:"gestione",e_project:"codiceProject",e_note:"note"};
   if(t.id==="e_dest"){D.c.destinazioneId=+t.value||0;markDirty();return}
   if(t.id==="e_cliente"){D.c.clienteId=+t.value||0;markDirty();return}
   if(t.id==="e_area"){D.c.areaId=+t.value||0;markDirty();return}
@@ -675,7 +679,7 @@ async function salvaCantiere(){
   const btn=$("bSave");btn.disabled=true;btn.textContent="Salvataggio…";
   try{
     const r=await api("cantiere_salva",{cantiere:{id:D.id||0,clienteId:c.clienteId,cantiere:c.cantiere,inizio:c.inizio||"",fine:c.fine||"",gestione:c.gestione,ore:c.ore,versione:c.versione||0,
-      tipologia:c.tipologia||"ordinario",areaId:c.areaId||0,servizioId:c.servizioId||0,destinazioneId:c.destinazioneId||0,codiceProject:c.codiceProject||""},
+      tipologia:c.tipologia||"ordinario",areaId:c.areaId||0,servizioId:c.servizioId||0,destinazioneId:c.destinazioneId||0,codiceProject:c.codiceProject||"",note:c.note||""},
       assunzioni:D.A.map(a=>({id:a.id||0,dipendente:a.dipendente,inizio:a.inizio||"",fine:a.fine||"",ore:a.ore})),eliminate:D.deleted});
     S.dirty=false;toast("Cantiere salvato");await caricaDati();openCantiere(r.id);
   }catch(err){toast(err.message);btn.disabled=false;btn.textContent="Salva cantiere"}
@@ -908,7 +912,7 @@ function renderPList(){
   const q=$("pText").value.trim().toLowerCase(),soloAtt=$("pAttivi").checked,today=Math.floor(Date.now()/DAY);
   const L=[...S.dipendenti.values()].filter(p=>(!soloAtt||p.attivo)&&(!q||`${p.nominativo} ${p.codice_fiscale}`.toLowerCase().includes(q)));
   $("pList").innerHTML=L.map(p=>{const n=[...S.assunzioni.values()].filter(a=>a.dipendenteId===p.id&&overlap(a.inizio,a.fine,today,today)).length;
-    return `<li><button data-id="${p.id}" aria-current="${S.pSel===p.id}"><span class="t">${esc(p.nominativo)}${p.attivo?"":` <span class="badge-off">(non attivo)</span>`}</span><span class="s">${p.codice_fiscale?esc(p.codice_fiscale):`<span class="pill warn" style="font-size:10px">CF mancante</span>`} · ${n} ${n===1?"cantiere attivo":"cantieri attivi"}</span></button></li>`}).join("")
+    return `<li><button data-id="${p.id}" aria-current="${S.pSel===p.id}"><span class="t">${esc(p.nominativo)}${p.attivo?"":` <span class="badge-off">(non attivo)</span>`}</span><span class="s">${p.note?`<span class="pill nota" style="font-size:10px">Note</span> `:""}${p.codice_fiscale?esc(p.codice_fiscale):`<span class="pill warn" style="font-size:10px">CF mancante</span>`} · ${n} ${n===1?"cantiere attivo":"cantieri attivi"}</span></button></li>`}).join("")
     ||`<li class="empty">Nessun dipendente.</li>`;
 }
 $("pText").addEventListener("input",renderPList);$("pAttivi").addEventListener("change",renderPList);
@@ -996,6 +1000,42 @@ $("bBudXls").onclick=async()=>{
   }catch(err){toast(err.message)}
 };
 
+/* ================= Tabelle: parametri e tipi di allegato ================= */
+function renderTipiAll(){
+  $("parEmail").value=(S.parametri&&S.parametri.emailFatturazione)||"";
+  const riga=t=>`<tr data-tid="${t.id}"><td><input class="tbin tn" value="${esc(t.nome)}" maxlength="60" aria-label="Nome"></td>
+    <td><label class="chk"><input type="checkbox" class="tf" ${t.inFatturazione?"checked":""}> in fatturazione</label></td><td><label class="chk"><input type="checkbox" class="ta" ${t.attivo?"checked":""}> attivo</label></td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn small ${t.id?"":"primary"}" data-tsv="${t.id}">${t.id?"Salva":"Aggiungi"}</button>${t.id?` <button class="btn small danger" data-tdl="${t.id}">Elimina</button>`:""}</td></tr>`;
+  $("tbTipiAll").innerHTML=`<table class="simple">${(S.tipiAll||[]).map(riga).join("")}${riga({id:0,nome:"",inFatturazione:1,attivo:1})}</table>`;
+}
+$("parForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("parametri_salva",{emailFatturazione:$("parEmail").value.trim()});toast("Parametri salvati");await caricaDati()}catch(err){toast(err.message)}});
+$("tbTipiAll").addEventListener("click",async e=>{
+  const sv=e.target.closest("[data-tsv]"),dl=e.target.closest("[data-tdl]");
+  try{
+    if(sv){const tr=sv.closest("tr");await api("tabella_salva",{tabella:"tipi_allegato",id:+sv.dataset.tsv,nome:tr.querySelector(".tn").value.trim(),in_fatturazione:tr.querySelector(".tf").checked?1:0,attivo:tr.querySelector(".ta").checked?1:0});toast("Salvato");await caricaDati();renderTipiAll()}
+    if(dl){if(!(await ask("Eliminare il tipo di allegato?","Elimina")))return;await api("tabella_elimina",{tabella:"tipi_allegato",id:+dl.dataset.tdl});toast("Eliminato");await caricaDati();renderTipiAll()}
+  }catch(err){toast(err.message,6000)}
+});
+
+/* ================= Azzera dati di prova (solo admin) ================= */
+async function apriAzzera(){
+  $("azForm").reset();$("azPrev").checked=$("azExtra").checked=true;
+  try{const c=await api("azzera_conteggio");
+    $("azCont").innerHTML=`<b>Previsto del mese:</b> ${c.previsto.stati} stati di cantieri, ${c.previsto.celle} celle modificate, ${c.previsto.righe} dipendenti aggiunti nel mese, ${c.previsto.assenze} giustificativi di giornata.<br>
+      <b>Extra:</b> ${c.extra.richieste} richieste, ${c.extra.rapportini} rapportini, ${c.extra.collegamenti} giorni collegati, ${c.extra.allegati} allegati.`}catch(err){$("azCont").textContent=err.message}
+}
+$("azForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if($("azTxt").value.trim()!=="AZZERA"){toast("Per confermare scrivi AZZERA in maiuscolo");return}
+  const cosa=[$("azPrev").checked&&"Previsto del mese",$("azExtra").checked&&"Extra"].filter(Boolean).join(" e ");
+  if(!cosa){toast("Scegli cosa azzerare");return}
+  if(!(await ask(`Ultima conferma: cancellare i dati inseriti di ${cosa}? Le anagrafiche non vengono toccate.`,"Azzera")))return;
+  $("azBtn").disabled=true;
+  try{const r=await api("azzera_dati",{conferma:"AZZERA",password:$("azPwd").value,previsto:$("azPrev").checked,extra:$("azExtra").checked});
+    const tot=Object.values(r.eliminati).reduce((a,b)=>a+b,0);toast(`Fatto: ${tot} righe eliminate. Copia di sicurezza: ${r.copia}`,8000);S.selMode=null;await caricaDati();await apriAzzera()}
+  catch(err){toast(err.message,6000)}finally{$("azBtn").disabled=false}
+});
+
 /* ================= Tabelle: articoli ================= */
 function renderArticoli(){
   const riga=a=>`<tr data-aid="${a.id}"><td><input class="tbin ac" value="${esc(a.codice)}" maxlength="40" style="width:110px" aria-label="Codice"></td><td><input class="tbin ad" value="${esc(a.descrizione)}" aria-label="Descrizione"></td>
@@ -1073,24 +1113,27 @@ $("impPreview2").addEventListener("click",async e=>{
 });
 
 /* ================= Extra: costanti e utilità ================= */
-const STATI_RAP={in_corso:"In corso",eseguito:"Lavoro eseguito",fatturato:"Fatturato"};
+const STATI_RAP={in_corso:"In corso",eseguito:"Lavoro eseguito",fatturazione_richiesta:"Fatturazione richiesta",fatturato:"Fatturato"};
+const RAP_BLOCCATI=["fatturazione_richiesta","fatturato"];
 const CAT_RIC={preventivo:"A preventivo",consuntivo:"A consuntivo"};
 const eur=v=>v===null||v===undefined||v===""?"":nf.format(v)+" €";
 const ore=v=>v===null||v===undefined||v===""?"":nfC.format(v)+" h";
 const dimF=b=>b>1048576?(b/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(b/1024))+" KB";
 const urlAll=id=>`api.php?a=allegato&id=${id}`;
-async function caricaFile(tipo,ref,files){
+async function caricaFile(tipo,ref,files,tipoAllegato){
   if(!files||!files.length)return 0;
-  const fd=new FormData();fd.append("tipo",tipo);fd.append("ref",ref);for(const f of files)fd.append("file[]",f);
+  const fd=new FormData();fd.append("tipo",tipo);fd.append("ref",ref);if(tipoAllegato)fd.append("tipoAllegato",tipoAllegato);for(const f of files)fd.append("file[]",f);
   const r=await fetch("api.php?a=allegato_carica",{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":S.csrf},body:fd});
   let d={};try{d=await r.json()}catch(e){}
   if(r.status===401){mostraLogin();throw new Error("Sessione scaduta.")}
   if(!r.ok)throw new Error(d.errore||("Errore "+r.status));
   return d.caricati;
 }
-function listaAllegati(L,puoEliminare){
+function listaAllegati(L,puoEliminare,classifica){
   if(!L.length)return `<p class="note">Nessun allegato.</p>`;
-  return `<div class="att">${L.map(a=>`<div class="row"><span><a href="${urlAll(a.id)}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">· ${dimF(a.dimensione)} · ${esc(a.caricatoDa)} ${esc(itDateTime(a.caricato))}</span></span>${puoEliminare?`<button class="btn small danger" data-adel="${a.id}" type="button">Elimina</button>`:""}</div>`).join("")}</div>`;
+  const tipo=a=>classifica?`<select data-aclass="${a.id}" aria-label="Tipo di allegato"><option value="0">— da classificare —</option>${(S.tipiAll||[]).filter(t=>t.attivo||t.id===a.tipoAllegatoId).map(t=>`<option value="${t.id}" ${t.id===a.tipoAllegatoId?"selected":""}>${esc(t.nome)}</option>`).join("")}</select>`
+    :(a.tipoAllegato?`<span class="pill tip">${esc(a.tipoAllegato)}</span>`:"");
+  return `<div class="att">${L.map(a=>`<div class="row"><span>${classifica?"":tipo(a)}<a href="${urlAll(a.id)}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">· ${dimF(a.dimensione)} · ${esc(a.caricatoDa)} ${esc(itDateTime(a.caricato))}</span></span><span class="actions">${classifica?tipo(a):""}${puoEliminare?`<button class="btn small danger" data-adel="${a.id}" type="button">Elimina</button>`:""}</span></div>`).join("")}</div>`;
 }
 function anniSelect(sel,anni){const cur=sel.value||String(S.year);const L=[...new Set([...anni,S.year,S.year-1,S.year+1])].sort((a,b)=>b-a);sel.innerHTML=`<option value="">Tutti</option>`+L.map(y=>`<option value="${y}">${y}</option>`).join("");sel.value=L.includes(+cur)||cur===""?cur:String(S.year)}
 function clientiSelect(sel,L){const cur=sel.value;const M=new Map(L.map(x=>[String(x.clienteId),x.cliente]));sel.innerHTML=`<option value="">Tutti i clienti</option>`+[...M].sort((a,b)=>a[1].localeCompare(b[1],"it")).map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");sel.value=M.has(cur)?cur:""}
@@ -1211,7 +1254,7 @@ function renderRichiesta(){
     <div class="actions wide"><button class="btn primary" type="submit">Salva richiesta</button></div>
    </form></div>
   <div class="card" style="max-width:1100px"><h2>Allegato cartaceo</h2>
-   ${q.id?`${listaAllegati(q.allegati,true)}<div class="actions"><input type="file" id="qFile" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-label="Allegati richiesta"><button class="btn" id="qUp" type="button">Carica</button></div><p class="note">PDF, JPG o PNG, massimo 20 MB per file.</p>`
+   ${q.id?`${listaAllegati(q.allegati,true,true)}<div class="actions"><select id="qTipoAll" aria-label="Tipo di allegato"><option value="">Tipo di allegato…</option>${(S.tipiAll||[]).filter(t=>t.attivo).map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join("")}</select><input type="file" id="qFile" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-label="Allegati richiesta"><button class="btn" id="qUp" type="button">Carica</button></div><p class="note">PDF, JPG o PNG, massimo 20 MB per file. Gli allegati di tipo ${(S.tipiAll||[]).filter(t=>t.inFatturazione&&t.attivo).map(t=>esc(t.nome)).join(" e ")||"—"} vengono inviati all'amministrazione con la richiesta di fatturazione.</p>`
      :`<p class="note">Salva la richiesta, poi potrai caricare la scansione della richiesta del cliente.</p>`}</div>
   ${q.id?`<div class="card" style="max-width:1100px"><h2>Ore e rapportini</h2>
    <div class="kv"><div><small>Ore collegate</small><b class="${q.budgetOre!=null&&q.oreCollegate>q.budgetOre+0.005?"over":""}">${esc(ore(q.oreCollegate)||"0 h")}</b></div><div><small>Budget ore</small><b>${esc(ore(q.budgetOre)||"—")}</b></div>
@@ -1219,8 +1262,9 @@ function renderRichiesta(){
    ${rap.length?`<table class="list"><thead><tr><th>Rapportino</th><th>Cantiere</th><th>Periodo</th><th class="num">Ore</th><th>PDF</th><th>Stato</th></tr></thead><tbody>${rap.map(r=>`<tr><td>${r.id}</td><td>${esc(r.cantiere)}</td><td>${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}</td><td class="num">${esc(ore(r.ore))}</td><td>${r.allegati.length}</td><td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td></tr>`).join("")}</tbody></table>`
      :`<p class="note">Nessuna ora collegata. Le ore si collegano dal Previsto del mese, nei cantieri extra, con “Collega ore a richiesta”.</p>`}</div>`:""}`;
 }
-$("qWrap").addEventListener("change",e=>{
+$("qWrap").addEventListener("change",async e=>{
   if(!S.qDet)return;const t=e.target,q=S.qDet;
+  if(t.dataset.aclass){try{await api("allegato_classifica",{id:+t.dataset.aclass,tipoAllegatoId:+t.value});toast("Allegato classificato")}catch(err){toast(err.message)}return}
   if(t.id==="q_cli"){q.clienteId=+t.value||0;q.cantiereId=0;leggiFormRichiesta();renderRichiesta()}
   if(t.id==="q_cant"){q.cantiereId=+t.value||0;const c=S.cantieri.get(q.cantiereId);if(c&&c.destinazioneId&&!+$("q_dest").value){$("q_dest").value=c.destinazioneId}if(c&&c.servizioId&&!+$("q_serv").value)$("q_serv").value=c.servizioId}
 });
@@ -1238,8 +1282,8 @@ $("qWrap").addEventListener("click",async e=>{
   const t=e.target;
   if(t.id==="qBack"){S.qDet=null;renderRichieste();return}
   if(t.id==="qDel"){if(!(await ask(`Eliminare la richiesta ${S.qDet.numero}?`,"Elimina")))return;try{await api("richiesta_elimina",{id:S.qDet.id});S.qDet=null;toast("Richiesta eliminata");await apriRichieste()}catch(err){toast(err.message,6000)}return}
-  if(t.id==="qUp"){const f=$("qFile").files;if(!f.length){toast("Scegli prima uno o più file");return}t.disabled=true;
-    try{await caricaFile("richiesta",S.qDet.id,f);toast("Allegato caricato");await apriRichieste();S.qDet=clone(S.richieste.find(x=>x.id===S.qDet.id));renderRichiesta()}catch(err){toast(err.message,6000);t.disabled=false}return}
+  if(t.id==="qUp"){const f=$("qFile").files;if(!f.length){toast("Scegli prima uno o più file");return}if(!$("qTipoAll").value){toast("Scegli il tipo di allegato (es. Preventivo)");return}t.disabled=true;
+    try{await caricaFile("richiesta",S.qDet.id,f,$("qTipoAll").value);toast("Allegato caricato");await apriRichieste();S.qDet=clone(S.richieste.find(x=>x.id===S.qDet.id));renderRichiesta()}catch(err){toast(err.message,6000);t.disabled=false}return}
   const d=t.closest("[data-adel]");if(d){if(!(await ask("Eliminare l'allegato?","Elimina")))return;try{await api("allegato_elimina",{id:+d.dataset.adel});await apriRichieste();S.qDet=clone(S.richieste.find(x=>x.id===S.qDet.id));renderRichiesta()}catch(err){toast(err.message,6000)}}
 });
 $("qXls").onclick=()=>{
@@ -1259,33 +1303,38 @@ async function apriRapportini(){
 }
 function rapportiniFiltrati(){
   const y=$("rAnno").value,c=$("rCli").value,st=$("rStato").value,t=$("rTxt").value.trim().toLowerCase();
-  return S.rapportini.filter(r=>(!y||String(r.dal||r.creato).startsWith(y))&&(!c||String(r.clienteId)===c)&&(!st||r.stato===st)&&(!t||`${r.id} ${r.numero} ${r.oggetto} ${r.cantiere} ${r.riferimentoFattura} ${r.cliente}`.toLowerCase().includes(t)));
+  return S.rapportini.filter(r=>(!y||String(r.dal||r.creato).startsWith(y))&&(!c||String(r.clienteId)===c)&&(!st||r.stato===st)&&(!t||`${r.id} ${r.numero} ${r.oggetto} ${r.cantiere} ${r.numeroFattura} ${r.cliente}`.toLowerCase().includes(t)));
 }
 function renderRapportini(){
   $("rWrap").previousElementSibling.hidden=false;
   const L=rapportiniFiltrati(),fat=puoExtra();
   const tO=sum(L.map(r=>r.ore));
-  $("rWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>Rapp.</th><th>Richiesta</th><th>Cliente · cantiere</th><th>Periodo</th><th class="num">Ore rapportino</th><th class="num">Ore richiesta / budget</th><th class="num">Importo preventivo</th><th>PDF</th><th>Stato</th><th>Fattura</th></tr></thead><tbody>
+  $("rWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>Rapp.</th><th>Richiesta</th><th>Cliente · cantiere</th><th>Periodo</th><th class="num">Ore rapportino</th><th class="num">Ore richiesta / budget</th><th class="num">Importo preventivo</th><th>PDF</th><th>Stato</th><th>Fattura</th><th></th></tr></thead><tbody>
     ${L.map(r=>`<tr class="click" data-rid="${r.id}"><td><b>${r.id}</b></td><td><b>${esc(r.numero)}</b> ${esc(r.oggetto)}<br><span class="note">${esc(CAT_RIC[r.categoria])}</span></td><td>${esc(r.cliente)}<br><span class="note">${esc(r.cantiere)}${r.destinazione?" · "+esc(r.destinazione):""}</span></td>
       <td>${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}</td><td class="num"><b>${esc(ore(r.ore)||"0 h")}</b></td>
       <td class="num${r.budgetOre!=null&&r.oreRichiesta>r.budgetOre+0.005?" over":""}">${esc(ore(r.oreRichiesta))}${r.budgetOre!=null?" / "+esc(ore(r.budgetOre)):""}</td><td class="num">${esc(eur(r.importo))}</td>
       <td>${r.allegati.map(a=>`<a href="${urlAll(a.id)}" target="_blank" rel="noopener" title="${esc(a.nome)}" data-noopen="1">PDF</a>`).join(" ")||`<span class="note">—</span>`}</td>
-      <td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td>${esc(r.riferimentoFattura)}</td></tr>`).join("")}
-    </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat?"":" · lo stato Fatturato è gestito da amministratore e direttore"}</td><td class="num">${esc(ore(tO))}</td><td colspan="5"></td></tr></tfoot></table></div>`
+      <td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td>${esc(r.numeroFattura)}${r.dataFattura?`<br><span class="note">${esc(itDate(r.dataFattura))}</span>`:""}</td>
+      <td data-noopen="1" style="white-space:nowrap">${fat&&r.stato==="eseguito"?`<button class="btn small primary" data-richfatt="${r.id}">Richiedi fatturazione</button>`:""}${fat&&r.stato==="fatturazione_richiesta"?`<button class="btn small primary" data-fatt="${r.id}">Segna fatturato</button>`:""}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat?"":" · la fatturazione è gestita da amministratore e direttore"}</td><td class="num">${esc(ore(tO))}</td><td colspan="6"></td></tr></tfoot></table></div>`
     :`<div class="empty">${S.rapportini.length?"Nessun rapportino con i filtri scelti.":"Nessun rapportino. Si creano dal Previsto del mese, collegando le ore dei cantieri extra a una richiesta."}</div>`;
 }
 ["rAnno","rCli","rStato"].forEach(id=>$(id).addEventListener("change",renderRapportini));$("rTxt").addEventListener("input",renderRapportini);
 $("rWrap").addEventListener("click",async e=>{
+  const rf=e.target.closest("[data-richfatt]");if(rf){await richiediFatturazione(+rf.dataset.richfatt);return}
+  const ff=e.target.closest("[data-fatt]");if(ff){apriFattura(+ff.dataset.fatt);return}
   if(e.target.closest("[data-noopen]"))return;
   const tr=e.target.closest("tr[data-rid]");if(tr&&!S.rDet){S.rDet=+tr.dataset.rid;renderRapportino(S.rapportini.find(r=>r.id===S.rDet));return}
   const t=e.target;
   if(t.id==="rBack"){S.rDet=null;renderRapportini();return}
   const st=t.closest("[data-rstato]");
   if(st){const nuovo=st.dataset.rstato,r=S.rapportini.find(x=>x.id===S.rDet);
-    const rif=nuovo==="fatturato"?($("r_fatt").value.trim()):r.riferimentoFattura;
-    if(!(await ask(nuovo==="fatturato"?`Segnare il rapportino ${r.id} come Fatturato${rif?` (fattura ${rif})`:""}? Le sue ore non saranno più modificabili.`:`Portare il rapportino ${r.id} a "${STATI_RAP[nuovo]}"?`,STATI_RAP[nuovo])))return;
-    try{await api("rapportino_stato",{id:r.id,stato:nuovo,riferimentoFattura:rif});toast(`Rapportino ${r.id}: ${STATI_RAP[nuovo]}`);await apriRapportini()}catch(err){toast(err.message,6000)}return}
-  if(t.id==="rSaveF"){const r=S.rapportini.find(x=>x.id===S.rDet);try{await api("rapportino_stato",{id:r.id,stato:r.stato,riferimentoFattura:$("r_fatt").value.trim()});toast("Riferimento salvato");await apriRapportini()}catch(err){toast(err.message,6000)}return}
+    if(nuovo==="fatturato"){apriFattura(r.id);return}
+    const msg={in_corso:`Riportare il rapportino ${r.id} a "In corso"?`,eseguito:r.stato==="fatturazione_richiesta"?`Annullare la richiesta di fatturazione del rapportino ${r.id}? Avvisa l'amministrazione che la richiesta già inviata non è più valida.`:r.stato==="fatturato"?`Annullare la fatturazione?`:`Segnare il lavoro come eseguito?`,
+      fatturazione_richiesta:`Annullare la fatturazione e riportare il rapportino ${r.id} a "Fatturazione richiesta"?`}[nuovo];
+    if(!(await ask(msg,STATI_RAP[nuovo])))return;
+    try{await api("rapportino_stato",{id:r.id,stato:nuovo});toast(`Rapportino ${r.id}: ${STATI_RAP[nuovo]}`);await apriRapportini()}catch(err){toast(err.message,6000)}return}
+  if(t.id==="rRichFatt"){await richiediFatturazione(S.rDet);return}
   if(t.id==="rUp"){const f=$("rFile").files;if(!f.length){toast("Scegli prima uno o più PDF");return}t.disabled=true;try{await caricaFile("rapportino",S.rDet,f);toast("PDF caricato");await apriRapportini()}catch(err){toast(err.message,6000);t.disabled=false}return}
   if(t.id==="rDel"){if(!(await ask(`Eliminare il rapportino ${S.rDet}? Le ore restano nel calendario ma non saranno più collegate alla richiesta.`,"Elimina")))return;
     try{await api("rapportino_elimina",{id:S.rDet});S.rDet=null;toast("Rapportino eliminato");await apriRapportini()}catch(err){toast(err.message,6000)}return}
@@ -1293,32 +1342,53 @@ $("rWrap").addEventListener("click",async e=>{
 });
 function renderRapportino(r){
   $("rWrap").previousElementSibling.hidden=true;
-  const fat=puoExtra(),bloccato=r.stato==="fatturato";
+  const fat=puoExtra(),bloccato=RAP_BLOCCATI.includes(r.stato);
   const azioni=[];
   if(r.stato==="in_corso")azioni.push(`<button class="btn primary" data-rstato="eseguito" ${r.allegati.length?"":"disabled title=\"Carica prima almeno un PDF\""}>Segna Lavoro eseguito</button>`);
-  if(r.stato==="eseguito"){azioni.push(`<button class="btn" data-rstato="in_corso">Riporta a In corso</button>`);if(fat)azioni.push(`<button class="btn primary" data-rstato="fatturato">Segna Fatturato</button>`)}
-  if(r.stato==="fatturato"&&fat)azioni.push(`<button class="btn" data-rstato="eseguito">Annulla fatturazione</button>`);
+  if(r.stato==="eseguito"){azioni.push(`<button class="btn" data-rstato="in_corso">Riporta a In corso</button>`);if(fat)azioni.push(`<button class="btn primary" id="rRichFatt">Richiedi fatturazione</button>`)}
+  if(r.stato==="fatturazione_richiesta"&&fat)azioni.push(`<button class="btn" data-rstato="eseguito">Annulla richiesta di fatturazione</button><button class="btn primary" data-rstato="fatturato">Segna Fatturato</button>`);
+  if(r.stato==="fatturato"&&fat)azioni.push(`<button class="btn" data-fatt="${r.id}">Modifica numero fattura</button><button class="btn" data-rstato="fatturazione_richiesta">Annulla fatturazione</button>`);
+  const daInviare=[...r.allegati,...r.allegatiRichiesta];
   $("rWrap").innerHTML=`<button class="back" id="rBack">← Torna all'elenco rapportini</button>
   <div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Rapportino ${r.id} <span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></h2><div class="actions">${!bloccato?`<button class="btn danger" id="rDel">Elimina</button>`:""}</div></div>
    <div class="kv"><div><small>Richiesta</small><b>${esc(r.numero)} · ${esc(r.oggetto)}</b></div><div><small>Categoria</small><b>${esc(CAT_RIC[r.categoria])}</b></div><div><small>Cliente</small><b>${esc(r.cliente)}</b></div>
     <div><small>Cantiere</small><b>${esc(r.cantiere)}</b></div><div><small>Destinazione</small><b>${esc(r.destinazione||"—")}</b></div><div><small>Periodo</small><b>${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}</b></div>
     <div><small>Ore del rapportino</small><b>${esc(ore(r.ore)||"0 h")}</b></div><div><small>Ore totali richiesta / budget</small><b class="${r.budgetOre!=null&&r.oreRichiesta>r.budgetOre+0.005?"over":""}">${esc(ore(r.oreRichiesta))}${r.budgetOre!=null?" / "+esc(ore(r.budgetOre)):""}</b></div>
     <div><small>Importo a preventivo</small><b>${esc(eur(r.importo)||"—")}</b></div><div><small>Creato</small><b>${esc(r.creatoDa)} · ${esc(itDateTime(r.creato))}</b></div>
-    ${r.eseguitoIl?`<div><small>Lavoro eseguito</small><b>${esc(r.eseguitoDa)} · ${esc(itDateTime(r.eseguitoIl))}</b></div>`:""}${r.fatturatoIl?`<div><small>Fatturato</small><b>${esc(r.fatturatoDa)} · ${esc(itDateTime(r.fatturatoIl))}</b></div>`:""}
+    ${r.eseguitoIl?`<div><small>Lavoro eseguito</small><b>${esc(r.eseguitoDa)} · ${esc(itDateTime(r.eseguitoIl))}</b></div>`:""}
+    ${r.fattRichiestaIl?`<div><small>Fatturazione richiesta</small><b>${esc(r.fattRichiestaDa)} · ${esc(itDateTime(r.fattRichiestaIl))}<br><span class="note">a ${esc(r.fattRichiestaA)}</span></b></div>`:""}
+    ${r.stato==="fatturato"?`<div><small>Fattura</small><b>n. ${esc(r.numeroFattura)}${r.dataFattura?" del "+esc(itDate(r.dataFattura)):""}</b></div><div><small>Segnato fatturato</small><b>${esc(r.fatturatoDa)} · ${esc(itDateTime(r.fatturatoIl))}</b></div>`:""}
     ${r.note?`<div><small>Note</small><b>${esc(r.note)}</b></div>`:""}</div>
    <div class="actions" style="margin-top:10px">${azioni.join("")}</div>
-   ${fat&&r.stato!=="in_corso"?`<div class="actions" style="margin-top:10px;align-items:flex-end"><label class="frm" style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">Riferimento fattura (numero/data)<input id="r_fatt" value="${esc(r.riferimentoFattura)}" maxlength="80" style="min-width:240px"></label><button class="btn" id="rSaveF">Salva riferimento</button></div>`:`<input type="hidden" id="r_fatt" value="${esc(r.riferimentoFattura)}">`}
+   ${fat&&r.stato==="eseguito"?`<p class="note">La richiesta di fatturazione invia un'email a <b>${esc(S.parametri.emailFatturazione||"")}</b> con ${daInviare.length} ${daInviare.length===1?"allegato":"allegati"}: ${daInviare.map(a=>esc((a.tipoAllegato?a.tipoAllegato+" · ":"")+a.nome)).join(", ")||"nessuno"}.</p>`:""}
   </div>
   <div class="card" style="max-width:1100px"><h2>PDF del rapportino di lavoro</h2>${listaAllegati(r.allegati,!bloccato)}
-   ${!bloccato?`<div class="actions"><input type="file" id="rFile" accept="application/pdf,.pdf" multiple aria-label="PDF rapportino"><button class="btn" id="rUp">Carica PDF</button></div>`:""}</div>
+   ${!bloccato?`<div class="actions"><input type="file" id="rFile" accept="application/pdf,.pdf" multiple aria-label="PDF rapportino"><button class="btn" id="rUp">Carica PDF</button></div>`:""}
+   ${r.allegatiRichiesta.length?`<h3 style="margin:14px 0 4px">Allegati della richiesta inviati in fatturazione</h3>${listaAllegati(r.allegatiRichiesta,false)}`:""}</div>
   <div class="card" style="max-width:1100px"><h2>Giorni e ore collegati</h2>${r.celle.length?`<table class="list"><thead><tr><th>Data</th><th>Dipendente</th><th class="num">Ore</th></tr></thead><tbody>${r.celle.map(c=>`<tr><td>${esc(itDate(c.data))}</td><td>${esc(c.dipendente)}</td><td class="num">${esc(tokTesto(c.valore))}</td></tr>`).join("")}</tbody></table>`:`<p class="note">Nessun giorno collegato.</p>`}
    <p class="note">Per aggiungere o togliere giorni usa “Collega ore a richiesta” nel Previsto del mese.</p></div>`;
 }
+async function richiediFatturazione(id){
+  const r=S.rapportini.find(x=>x.id===id);if(!r)return;
+  const n=r.allegati.length+r.allegatiRichiesta.length;
+  if(!(await ask(`Inviare la richiesta di fatturazione del rapportino ${r.id} (${r.cliente} · richiesta ${r.numero}, ${nf.format(r.ore)} h) a ${S.parametri.emailFatturazione||"amministrazione"} con ${n} ${n===1?"allegato":"allegati"}?`,"Invia richiesta")))return;
+  toast("Invio email in corso…",20000);
+  try{const x=await api("richiedi_fatturazione",{id});toast(`Richiesta inviata a ${x.destinatario} con ${x.allegati} ${x.allegati===1?"allegato":"allegati"}`,6000);await apriRapportini()}catch(err){toast(err.message,8000)}
+}
+let ftId=0;
+function apriFattura(id){
+  const r=S.rapportini.find(x=>x.id===id);if(!r)return;ftId=id;
+  $("ftInfo").textContent=`Rapportino ${r.id} · ${r.cliente} · richiesta ${r.numero} · ${nf.format(r.ore)} h${r.importo!=null?" · "+eur(r.importo):""}`;
+  $("ftNum").value=r.numeroFattura||"";$("ftData").value=r.dataFattura||iso(Math.floor(Date.now()/DAY));$("ftDlg").showModal();$("ftNum").focus();
+}
+$("ftNo").onclick=()=>$("ftDlg").close();
+$("ftForm").addEventListener("submit",async e=>{e.preventDefault();
+  try{await api("rapportino_stato",{id:ftId,stato:"fatturato",numeroFattura:$("ftNum").value.trim(),dataFattura:$("ftData").value});$("ftDlg").close();toast(`Rapportino ${ftId}: Fatturato`);await apriRapportini()}catch(err){toast(err.message,6000)}});
 $("rXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const L=rapportiniFiltrati();
-  const aoa=[["Rapportino","Richiesta","Oggetto","Categoria","Cliente","Destinazione","Cantiere","Dal","Al","Ore rapportino","Ore richiesta","Budget ore","Importo preventivo €","N. PDF","Stato","Riferimento fattura"],
-    ...L.map(r=>[r.id,r.numero,r.oggetto,CAT_RIC[r.categoria],r.cliente,r.destinazione,r.cantiere,itDate(r.dal),itDate(r.al),r.ore,r.oreRichiesta,r.budgetOre,r.importo,r.allegati.length,STATI_RAP[r.stato],r.riferimentoFattura])];
+  const aoa=[["Rapportino","Richiesta","Oggetto","Categoria","Cliente","Destinazione","Cantiere","Dal","Al","Ore rapportino","Ore richiesta","Budget ore","Importo preventivo €","N. PDF","Stato","Fatturazione richiesta il","Numero fattura","Data fattura"],
+    ...L.map(r=>[r.id,r.numero,r.oggetto,CAT_RIC[r.categoria],r.cliente,r.destinazione,r.cantiere,itDate(r.dal),itDate(r.al),r.ore,r.oreRichiesta,r.budgetOre,r.importo,r.allegati.length,STATI_RAP[r.stato],itDateTime(r.fattRichiestaIl),r.numeroFattura,itDate(r.dataFattura)])];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Rapportini");XLSX.writeFile(wb,"Rapportini.xlsx");
 };
 
@@ -1439,7 +1509,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["previsto","oredip","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["previsto","oredip","azzera","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 function showView(v){
   if(v!=="previsto"&&v!=="oredip"&&!isAdmin()&&!(VIEWS_EXTRA.includes(v)&&puoExtra()))v="previsto";
@@ -1448,7 +1518,7 @@ function showView(v){
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="tabelle"){renderTabelle();renderArticoli()}if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="tabelle"){renderTabelle();renderArticoli();renderTipiAll()}if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");

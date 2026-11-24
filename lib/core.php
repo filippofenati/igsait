@@ -8,7 +8,8 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 5;
+const SCHEMA_VERSIONE = 6;
+const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'altro' => 'Altro'];
 
@@ -425,6 +426,24 @@ function aggiorna_schema(): void
       KEY k_ref (tipo, ref_id)) $T");
     cartella_allegati();
 
+    // ---------------- v6: tipi allegato, fatturazione richiesta, note cantiere ----------------
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tipi_allegato (
+      id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(60) NOT NULL, in_fatturazione TINYINT(1) NOT NULL DEFAULT 1, attivo TINYINT(1) NOT NULL DEFAULT 1,
+      UNIQUE KEY uk_tipo_all (nome)) $T");
+    if ((int)$pdo->query('SELECT COUNT(*) n FROM tipi_allegato')->fetch()['n'] === 0) {
+        $pdo->exec("INSERT INTO tipi_allegato (nome, in_fatturazione) VALUES ('Rapportino', 1), ('Preventivo', 1)");
+    }
+    if (!colonna_esiste('allegati', 'tipo_allegato_id')) {
+        $pdo->exec('ALTER TABLE allegati ADD tipo_allegato_id INT NULL, ADD CONSTRAINT fk_all_tipo FOREIGN KEY (tipo_allegato_id) REFERENCES tipi_allegato(id) ON DELETE SET NULL');
+        $pdo->exec("UPDATE allegati SET tipo_allegato_id = (SELECT id FROM tipi_allegato WHERE nome = 'Rapportino') WHERE tipo = 'rapportino'");
+    }
+    $pdo->exec("ALTER TABLE rapportini MODIFY stato ENUM('in_corso','eseguito','fatturazione_richiesta','fatturato') NOT NULL DEFAULT 'in_corso'");
+    if (!colonna_esiste('rapportini', 'fatt_richiesta_il')) {
+        $pdo->exec("ALTER TABLE rapportini ADD fatt_richiesta_il DATETIME NULL, ADD fatt_richiesta_da VARCHAR(60) NOT NULL DEFAULT '', ADD fatt_richiesta_a VARCHAR(255) NOT NULL DEFAULT '', ADD data_fattura DATE NULL");
+    }
+    if (!colonna_esiste('cantieri', 'note')) $pdo->exec('ALTER TABLE cantieri ADD note TEXT NULL');
+    $pdo->exec("INSERT IGNORE INTO impostazioni (chiave, valore) VALUES ('email_fatturazione', 'amministrazione@igsasrl.it')");
+
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
@@ -449,22 +468,47 @@ function nome_dipendente(int $id): string
     return $st->fetch()['nominativo'] ?? '';
 }
 
-/* ---------- invio email (codice di accesso) ---------- */
-function invia_email(string $a, string $oggetto, string $testo): void
+/* ---------- invio email (codice di accesso, richieste di fatturazione) ---------- */
+/**
+ * $a: uno o più indirizzi separati da virgola. $allegati: [['nome'=>..., 'path'=>..., 'mime'=>...], ...]
+ */
+function invia_email(string $a, string $oggetto, string $testo, array $allegati = [], string $rispondiA = ''): void
 {
     $cfg = config()['email'] ?? [];
     $modo = $cfg['modo'] ?? 'php';
     $mitt = $cfg['mittente'] ?? ('noreply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
     $nomeMitt = $cfg['nome_mittente'] ?? 'Previsto Cantieri';
-    $sogg = '=?UTF-8?B?' . base64_encode($oggetto) . '?=';
-    $from = '=?UTF-8?B?' . base64_encode($nomeMitt) . '?= <' . $mitt . '>';
+    $dest = array_values(array_filter(array_map('trim', explode(',', $a))));
+    if (!$dest) throw new RuntimeException('Nessun destinatario.');
+    $enc = fn($t) => '=?UTF-8?B?' . base64_encode($t) . '?=';
+    $sogg = $enc($oggetto);
+    $from = $enc($nomeMitt) . ' <' . $mitt . '>';
+    $testo = str_replace(["\r\n", "\r"], "\n", $testo);
     if ($modo === 'file') {
-        file_put_contents(__DIR__ . '/email_inviate.log', date('c') . " A: $a\nOggetto: $oggetto\n$testo\n-----\n", FILE_APPEND);
+        $nomi = array_map(fn($x) => $x['nome'] . ' (' . filesize($x['path']) . ' byte)', $allegati);
+        file_put_contents(__DIR__ . '/email_inviate.log', date('c') . " A: $a\nOggetto: $oggetto\n" . ($rispondiA ? "Rispondi a: $rispondiA\n" : '') . $testo . "\n"
+            . ($nomi ? 'Allegati: ' . implode(', ', $nomi) . "\n" : '') . "-----\n", FILE_APPEND);
         return;
     }
+    // corpo MIME
+    $intest = "MIME-Version: 1.0";
+    if ($allegati) {
+        $conf = 'b_' . bin2hex(random_bytes(12));
+        $intest .= "\r\nContent-Type: multipart/mixed; boundary=\"$conf\"";
+        $corpo = "--$conf\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . rtrim(chunk_split(base64_encode($testo), 76, "\r\n")) . "\r\n";
+        foreach ($allegati as $x) {
+            $nome = str_replace(['"', "\r", "\n"], '', $x['nome']);
+            $corpo .= "--$conf\r\nContent-Type: {$x['mime']}; name=\"" . $enc($nome) . "\"\r\nContent-Transfer-Encoding: base64\r\n"
+                . "Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($nome) . "\r\n\r\n" . rtrim(chunk_split(base64_encode(file_get_contents($x['path'])), 76, "\r\n")) . "\r\n";
+        }
+        $corpo .= "--$conf--";
+    } else {
+        $intest .= "\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64";
+        $corpo = rtrim(chunk_split(base64_encode($testo), 76, "\r\n"));
+    }
+    $replyTo = $rispondiA !== '' ? "\r\nReply-To: <$rispondiA>" : '';
     if ($modo === 'php') {
-        $h = "From: $from\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
-        if (!@mail($a, $sogg, $testo, $h)) throw new RuntimeException('Invio email non riuscito (mail).');
+        if (!@mail(implode(', ', $dest), $sogg, $corpo, "From: $from$replyTo\r\n" . $intest)) throw new RuntimeException('Invio email non riuscito (mail).');
         return;
     }
     // SMTP con autenticazione
@@ -474,7 +518,7 @@ function invia_email(string $a, string $oggetto, string $testo): void
     $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
     $fp = @stream_socket_client(($sic === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $porta, $en, $es, 15, STREAM_CLIENT_CONNECT, $ctx);
     if (!$fp) throw new RuntimeException("Connessione SMTP non riuscita: $es");
-    stream_set_timeout($fp, 15);
+    stream_set_timeout($fp, 30);
     $leggi = function () use ($fp) { $r = ''; while (($l = fgets($fp, 515)) !== false) { $r .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; } return $r; };
     $cmd = function (string $c, array $ok) use ($fp, $leggi) {
         if ($c !== '') fwrite($fp, $c . "\r\n");
@@ -484,7 +528,7 @@ function invia_email(string $a, string $oggetto, string $testo): void
     };
     $nomeHost = gethostname() ?: 'localhost';
     $cmd('', [220]);
-    $ehlo = $cmd("EHLO $nomeHost", [250]);
+    $cmd("EHLO $nomeHost", [250]);
     if ($sic === 'tls') {
         $cmd('STARTTLS', [220]);
         if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) throw new RuntimeException('SMTP: STARTTLS non riuscito');
@@ -496,15 +540,21 @@ function invia_email(string $a, string $oggetto, string $testo): void
         $cmd(base64_encode($cfg['password'] ?? ''), [235]);
     }
     $cmd("MAIL FROM:<$mitt>", [250]);
-    $cmd("RCPT TO:<$a>", [250, 251]);
+    foreach ($dest as $d) $cmd("RCPT TO:<$d>", [250, 251]);
     $cmd('DATA', [354]);
-    $corpo = str_replace(["\r\n", "\r"], "\n", $testo);
-    $corpo = preg_replace('/^\./m', '..', $corpo);
-    $msg = "From: $from\r\nTo: <$a>\r\nSubject: $sogg\r\nDate: " . date('r') . "\r\nMessage-ID: <" . bin2hex(random_bytes(12)) . "@" . substr(strrchr($mitt, '@') ?: '@localhost', 1) . ">\r\n"
-        . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" . str_replace("\n", "\r\n", $corpo) . "\r\n.";
+    $msg = "From: $from\r\nTo: " . implode(', ', array_map(fn($d) => "<$d>", $dest)) . "$replyTo\r\nSubject: $sogg\r\nDate: " . date('r')
+        . "\r\nMessage-ID: <" . bin2hex(random_bytes(12)) . "@" . substr(strrchr($mitt, '@') ?: '@localhost', 1) . ">\r\n" . $intest . "\r\n\r\n" . $corpo . "\r\n.";
     $cmd($msg, [250]);
     $cmd('QUIT', [221]);
     fclose($fp);
+}
+
+function impostazione(string $k, string $default = ''): string
+{
+    $st = db()->prepare('SELECT valore FROM impostazioni WHERE chiave = ?');
+    $st->execute([$k]);
+    $r = $st->fetch();
+    return $r ? (string)$r['valore'] : $default;
 }
 
 function due_fattori_attivo(): bool
