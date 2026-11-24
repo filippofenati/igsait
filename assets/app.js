@@ -1309,10 +1309,12 @@ $("selUnlink").onclick=async()=>{
   if(!(await ask(`Scollegare ${celle.length} ${celle.length===1?"giorno":"giorni"} dalla richiesta? Le ore restano nel calendario.`,"Scollega")))return;
   try{await api("celle_scollega",{cantiereId:sel.cid,anno:S.year,mese:S.month,celle});sel.set.clear();toast("Ore scollegate");await caricaMese();aggiornaSelBar()}catch(err){toast(err.message,6000)}
 };
+/* una richiesta vale per il cantiere se lo indica, oppure (senza cantiere) se è dello stesso cliente, cliente di fatturazione o destinazione */
+function richiestaPerCantiere(q,c){return q.cantiereId?q.cantiereId===c.id:(q.clienteId===c.clienteId||(c.clienteFattId&&q.clienteId===c.clienteFattId)||(!!q.destinazioneId&&q.destinazioneId===c.destinazioneId))}
 $("selLink").onclick=async()=>{
   const sel=S.selMode,c=S.cantieri.get(sel.cid);
   try{const [q,r]=await Promise.all([api("richieste"),api("rapportini")]);S.richieste=q.richieste;S.rapportini=r.rapportini}catch(err){toast(err.message);return}
-  const L=S.richieste.filter(q=>q.stato==="aperta"&&(q.cantiereId?q.cantiereId===c.id:q.clienteId===c.clienteId));
+  const L=S.richieste.filter(q=>q.stato==="aperta"&&richiestaPerCantiere(q,c));
   L.sort((a,b)=>(a.cantiereId===c.id?0:1)-(b.cantiereId===c.id?0:1)||b.anno-a.anno||b.id-a.id);
   if(!L.length){toast(`Nessuna richiesta extra aperta per ${c.cliente}${c?" · "+c.cantiere:""}. ${puoExtra()?"Creala nella pagina Extra → Richieste extra.":"Chiedi all'amministratore o al direttore di crearla."}`,7000);return}
   $("lkInfo").textContent=`${c.cliente} · ${c.cantiere} · ${sel.set.size} ${sel.set.size===1?"giorno":"giorni"} · ${nf.format(oreSelezionate())} h. Se un giorno era già collegato a un'altra richiesta, viene spostato.`;
@@ -1369,7 +1371,8 @@ $("qNew").onclick=()=>{S.qDet={id:0,data:iso(Math.floor(Date.now()/DAY)),cliente
 function renderRichiesta(){
   const q=S.qDet;$("qBar").hidden=true;
   const cli=[...S.clienti.values()].filter(k=>k.attivo||k.id===q.clienteId).sort((a,b)=>a.ragione_sociale.localeCompare(b.ragione_sociale,"it"));
-  const cant=ordinaCantieri().filter(c=>c.clienteId===q.clienteId).sort((a,b)=>(a.tipologia==="extra"?0:1)-(b.tipologia==="extra"?0:1)||a.cantiere.localeCompare(b.cantiere,"it"));
+  // cantieri proposti: della destinazione scelta (qualsiasi cliente) oppure del cliente (anche come cliente di fatturazione); senza scelte, tutti
+  const cant=ordinaCantieri().filter(c=>c.id===q.cantiereId||(q.destinazioneId?c.destinazioneId===q.destinazioneId:(!q.clienteId||c.clienteId===q.clienteId||c.clienteFattId===q.clienteId))).sort((a,b)=>(a.tipologia==="extra"?0:1)-(b.tipologia==="extra"?0:1)||a.cantiere.localeCompare(b.cantiere,"it"));
   const dest=[...S.destinazioni.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"it"));
   const destCli=new Set(cant.map(c=>c.destinazioneId));
   const rap=(S.rapportini||[]).filter(r=>r.richiestaId===q.id);
@@ -1381,7 +1384,7 @@ function renderRichiesta(){
     <label for="q_data">Data richiesta<input type="date" id="q_data" value="${esc(q.data)}" required></label>
     <label for="q_cli">Cliente<select id="q_cli" required><option value="">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===q.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
     <label for="q_dest">Destinazione<select id="q_dest"><option value="0">— non indicata —</option>${dest.map(d=>`<option value="${d.id}" ${d.id===q.destinazioneId?"selected":""}>${destCli.has(d.id)?"● ":""}${esc(d.nome)}</option>`).join("")}</select></label>
-    <label for="q_cant">Cantiere dove registrare le ore<select id="q_cant"><option value="0">${q.clienteId?"— qualsiasi cantiere del cliente —":"— scegli prima il cliente —"}</option>${cant.map(c=>`<option value="${c.id}" ${c.id===q.cantiereId?"selected":""}>${esc(c.cantiere)}${c.tipologia==="extra"?" (extra)":""}</option>`).join("")}</select></label>
+    <label for="q_cant">Cantiere dove registrare le ore<select id="q_cant"><option value="0">${q.clienteId?"— nessuno: qualsiasi cantiere del cliente —":"— nessuno —"}</option>${cant.map(c=>`<option value="${c.id}" ${c.id===q.cantiereId?"selected":""}>${esc(c.cantiere)}${c.tipologia==="extra"?" (extra)":""}${c.clienteId!==q.clienteId?" · "+esc(c.cliente):""}</option>`).join("")}</select></label>
     <label for="q_serv">Tipo di servizio<select id="q_serv">${opz(S.servizi,q.servizioId,"— non indicato —")}</select></label>
     <label for="q_cat">Categoria<select id="q_cat"><option value="preventivo" ${q.categoria==="preventivo"?"selected":""}>A preventivo</option><option value="consuntivo" ${q.categoria==="consuntivo"?"selected":""}>A consuntivo</option></select></label>
     <label for="q_imp">Importo (€)<input id="q_imp" inputmode="decimal" value="${q.importo!=null?esc(fmtIn(q.importo)):""}"></label>
@@ -1405,8 +1408,12 @@ function renderRichiesta(){
 $("qWrap").addEventListener("change",async e=>{
   if(!S.qDet)return;const t=e.target,q=S.qDet;
   if(t.dataset.aclass){try{await api("allegato_classifica",{id:+t.dataset.aclass,tipoAllegatoId:+t.value});toast("Allegato classificato")}catch(err){toast(err.message)}return}
-  if(t.id==="q_cli"){q.clienteId=+t.value||0;q.cantiereId=0;leggiFormRichiesta();renderRichiesta()}
-  if(t.id==="q_cant"){q.cantiereId=+t.value||0;const c=S.cantieri.get(q.cantiereId);if(c&&c.destinazioneId&&!+$("q_dest").value){$("q_dest").value=c.destinazioneId}if(c&&c.servizioId&&!+$("q_serv").value)$("q_serv").value=c.servizioId}
+  if(t.id==="q_cli"){leggiFormRichiesta();q.clienteId=+t.value||0;const c=S.cantieri.get(q.cantiereId);if(c&&c.clienteId!==q.clienteId)q.cantiereId=0;renderRichiesta()}
+  if(t.id==="q_dest"){leggiFormRichiesta();renderRichiesta()}
+  if(t.id==="q_cant"){leggiFormRichiesta();const c=S.cantieri.get(q.cantiereId);
+    if(c){if(c.clienteId!==q.clienteId){if(q.clienteId)toast(`Cliente impostato su ${c.cliente}, il cliente del cantiere`,5000);q.clienteId=c.clienteId}
+      if(c.destinazioneId&&!q.destinazioneId)q.destinazioneId=c.destinazioneId;if(c.servizioId&&!q.servizioId)q.servizioId=c.servizioId}
+    renderRichiesta()}
 });
 function leggiFormRichiesta(){const q=S.qDet;if(!$("q_data"))return;
   Object.assign(q,{data:$("q_data").value,destinazioneId:+$("q_dest").value||0,servizioId:+$("q_serv").value||0,categoria:$("q_cat").value,stato:$("q_stato").value,oggetto:$("q_oggetto").value,descrizione:$("q_desc").value,
@@ -1826,7 +1833,7 @@ $("qWrap").addEventListener("click",async e=>{const t=e.target.closest("button")
   if(t.dataset.rx!==undefined){R.righe.splice(+t.dataset.rx,1);rendSporco();return}
   if(t.id==="rdSave"){if(R.righe.some(x=>!String(x.descrizione).trim())){toast("Ogni riga deve avere una descrizione");return}
     t.disabled=true;try{await api("rendiconto_salva",{richiestaId:R.qid,righe:R.righe});toast("Rendicontazione salvata");await caricaRendiconto(R.qid)}catch(err){toast(err.message,6000);t.disabled=false}return}
-  if(t.id==="qRapMan"){const q=S.qDet,cant=ordinaCantieri().filter(c=>q.cantiereId?c.id===q.cantiereId:c.clienteId===q.clienteId);
+  if(t.id==="qRapMan"){const q=S.qDet,cant=ordinaCantieri().filter(c=>richiestaPerCantiere(q,c));
     if(!cant.length){toast("Il cliente non ha cantieri");return}
     let cid=cant[0].id;
     if(cant.length>1){cid=await sceltaCantiere(cant);if(!cid)return}

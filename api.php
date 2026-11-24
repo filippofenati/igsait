@@ -633,7 +633,7 @@ case 'richieste':
         FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
         LEFT JOIN cantieri k0 ON k0.id = q.cantiere_id LEFT JOIN servizi s ON s.id = q.servizio_id
         WHERE " . ($p ? "(q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.id = q.cantiere_id AND $w))
-           OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.cliente_id = q.cliente_id AND $w))" : '1=1') . "
+           OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE (k.cliente_id = q.cliente_id OR k.destinazione_id = q.destinazione_id) AND $w))" : '1=1') . "
         ORDER BY q.anno DESC, q.numero DESC";
     $st = db()->prepare($sql);
     $st->execute($p ? array_merge($p, $p) : []);
@@ -735,7 +735,7 @@ case 'rapportino_salva':
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
     $q = richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
     if ($q['stato'] === 'chiusa') errore('La richiesta è chiusa: riaprila per collegare altre ore.');
-    if ($q['cantiere_id'] !== null ? (int)$q['cantiere_id'] !== (int)$c['id'] : (int)$q['cliente_id'] !== (int)$c['cliente_id']) errore('La richiesta non riguarda questo cantiere.');
+    if (!richiesta_per_cantiere($q, $c)) errore('La richiesta non riguarda questo cantiere.');
     $celle = valida_celle($in['celle'] ?? null, (int)$c['id'], $y, $m);
     $note = testo($in['note'] ?? '', 255, false, 'Note');
     $pdo = db();
@@ -1202,7 +1202,7 @@ case 'rapportino_manuale':
     $cid = (int)($in['cantiereId'] ?? 0) ?: (int)($q['cantiere_id'] ?? 0);
     if (!$cid) errore('Scegli il cantiere del rapportino.');
     $k = cantiere_visibile($u, $cid);
-    if ((int)$k['cliente_id'] !== (int)$q['cliente_id'] || ($q['cantiere_id'] !== null && (int)$q['cantiere_id'] !== $cid)) errore('Il cantiere non riguarda questa richiesta.');
+    if (!richiesta_per_cantiere($q, $k)) errore('Il cantiere non riguarda questa richiesta.');
     $note = testo($in['note'] ?? '', 255, false, 'Note');
     db()->prepare('INSERT INTO rapportini (richiesta_id, cantiere_id, note, creato_da, manuale) VALUES (?, ?, ?, ?, 1)')->execute([$q['id'], $cid, $note, $u['username']]);
     $id = (int)db()->lastInsertId();
@@ -2021,6 +2021,14 @@ function prezzi_disponibili(array $q): array
         if (!isset($visti['any' . (int)$a['id']])) $out[] = ['articoloId' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'prezzo' => null,
             'origine' => 'manuale', 'listinoId' => 0, 'listino' => ''];
     return $out;
+}
+
+/** La richiesta vale per il cantiere se lo indica; se non indica il cantiere, se è dello stesso cliente, cliente di fatturazione o destinazione. */
+function richiesta_per_cantiere(array $q, array $k): bool
+{
+    if ($q['cantiere_id'] !== null) return (int)$q['cantiere_id'] === (int)$k['id'];
+    return (int)$q['cliente_id'] === (int)$k['cliente_id'] || (int)$q['cliente_id'] === (int)($k['cliente_fatt_id'] ?? 0)
+        || ($q['destinazione_id'] !== null && (int)$q['destinazione_id'] === (int)($k['destinazione_id'] ?? 0));
 }
 
 function richiesta_visibile(array $u, int $id): array
