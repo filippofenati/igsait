@@ -59,7 +59,7 @@ function ask(msg,yes="Conferma"){return new Promise(res=>{const d=$("dlg");$("dl
   const done=v=>{d.close();$("dlgYes").onclick=$("dlgNo").onclick=null;res(v)};$("dlgYes").onclick=()=>done(true);$("dlgNo").onclick=()=>done(false);d.oncancel=()=>done(false);d.showModal()})}
 
 /* ================= stato ================= */
-const S={treeOpen:new Set(),treeClosed:new Set(),frequenze:[],conti:[],destinazioni:new Map(),dipendenti:new Map(),articoli:[],dSel:null,dDraft:null,pSel:null,pDraft:null,budget:[],user:null,csrf:"",cantieri:new Map(),assunzioni:new Map(),clienti:new Map(),festivi:new Map(),aree:[],servizi:[],giust:[],
+const S={totAperti:(()=>{try{return localStorage.getItem("previsto_totali")==="1"}catch(_){return false}})(),treeOpen:new Set(),treeClosed:new Set(),frequenze:[],conti:[],destinazioni:new Map(),dipendenti:new Map(),articoli:[],dSel:null,dDraft:null,pSel:null,pDraft:null,budget:[],user:null,csrf:"",cantieri:new Map(),assunzioni:new Map(),clienti:new Map(),festivi:new Map(),aree:[],servizi:[],giust:[],
   mese:{key:"",stati:new Map(),righe:[],celle:new Map(),assenze:new Map(),coll:new Map()},selMode:null,richieste:[],rapportini:[],qDet:null,rDet:null,loaded:false,lastView:null,
   year:0,month:0,collapsed:new Set(),sel:null,draft:null,dirty:false,kSel:null,kDraft:null,kDirty:false,fy:0,utenti:[],uEdit:null};
 {const t=new Date();S.year=t.getFullYear();S.month=t.getMonth()+1;S.fy=S.year}
@@ -372,13 +372,18 @@ function renderPrevisto(){
   let h=`<table class="cal"><colgroup><col class="k-name"><col class="k-tipo"><col class="k-tot">${"<col>".repeat(nd)}</colgroup><thead>`+
     hrow("days","Cliente · cantiere / dipendente","Tipo","Totale",k=>k+1)+hrow("wd","","","",k=>GG[wd(first+k)]);
   const tot=V.filtrato?"Totale filtrato":"Totale generale";
-  if(!V.dipMode){
+  const tg=`<button class="tottog" data-tottog type="button" aria-expanded="${S.totAperti}" title="${S.totAperti?"Comprimi":"Espandi"} le righe dei totali">${S.totAperti?"▾":"▸"}</button> `;
+  if(!S.totAperti){
+    const v=(l,n,neg)=>`<span class="tc">${l} <b${neg?' class="neg"':""}>${n}</b></span>`;
+    const sint=V.dipMode?[v("A",fmt(tA)),tX?v("Extra",fmt(tX)):"",v("Tot",fmt(tA+tX))]:[v("P",fmt(tP)),v("A",fmt(tA)),v("P−A",fmt(r2(tP-tA)),tP-tA<-0.005),tX?v("Extra",fmt(tX)):""];
+    h+=`<tr class="gt gtc"><th class="c-name">${tg}${V.dipMode?esc(V.dipNome):tot}</th><th class="c-tipo"></th><th class="c-tot"></th><th class="d tsint" colspan="${nd}">${sint.filter(Boolean).join("")}<span class="note">· clic su ▸ per vedere i totali per giorno</span></th></tr>`;
+  }else if(!V.dipMode){
     const gD=V.gP.map((p,k)=>r2(p-V.gA[k]));
-    h+=hrow("gt",tot,"P",fmt(tP),k=>fmtC(V.gP[k]))+hrow("gt","","A",fmt(tA),k=>fmtC(V.gA[k]))+
+    h+=hrow("gt",tg+tot,"P",fmt(tP),k=>fmtC(V.gP[k]))+hrow("gt","","A",fmt(tA),k=>fmtC(V.gA[k]))+
       `<tr class="gt"><th class="c-name"></th><th class="c-tipo">P−A</th><th class="c-tot${tP-tA<-0.005?" neg":""}">${fmt(r2(tP-tA))}</th>${gD.map((v,k)=>`<th class="d ${colCls[k]}${v<0?" neg":""}">${fmtC(v)}</th>`).join("")}</tr>`;
     if(tX)h+=hrow("gt gx","","Extra",fmt(tX),k=>fmtC(V.gX[k]));
   }else{
-    h+=hrow("gt",esc(V.dipNome),"A",fmt(tA),k=>fmtC(V.gA[k]))+hrow("gt gx","","Extra",fmt(tX),k=>fmtC(V.gX[k]))+hrow("gt","","Tot",fmt(tA+tX),k=>fmtC(V.gA[k]+V.gX[k]));
+    h+=hrow("gt",tg+esc(V.dipNome),"A",fmt(tA),k=>fmtC(V.gA[k]))+hrow("gt gx","","Extra",fmt(tX),k=>fmtC(V.gX[k]))+hrow("gt","","Tot",fmt(tA+tX),k=>fmtC(V.gA[k]+V.gX[k]));
   }
   h+=`</thead><tbody>`;
   let cliCorr=null;
@@ -425,6 +430,7 @@ function renderPrevisto(){
 }
 function trovaRiga(cid,key){const b=S.lastView&&S.lastView.R.blocks.find(x=>x.id===cid);return b?{b,r:b.righe.find(r=>r.key===key)}:{}}
 $("calWrap").addEventListener("click",async e=>{
+  if(e.target.closest("[data-tottog]")){S.totAperti=!S.totAperti;try{localStorage.setItem("previsto_totali",S.totAperti?"1":"0")}catch(_){}renderPrevisto();return}
   const chb=e.target.closest("tr.ch .chbtn");
   if(chb){const id=+chb.closest("tr.ch").dataset.cli;S.collapsed.has(id)?S.collapsed.delete(id):S.collapsed.add(id);renderPrevisto();return}
   const add=e.target.closest("[data-addrow]");if(add){apriRiga(+add.dataset.addrow,0);return}

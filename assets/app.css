@@ -388,3 +388,9 @@ td.d.g-lav{background:#e4e7fb!important;color:#2d3590;font-weight:700;background
 
 /* v15 aziende */
 b.az{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.3px;padding:0 5px;border-radius:4px;background:#e3eef8;color:#1d4f7a}b.az.no{background:#fbe3e1;color:#a1271d}
+
+/* v18: totali comprimibili */
+button.tottog{border:1px solid var(--line);background:var(--surface);border-radius:4px;width:20px;height:18px;padding:0;font-size:10px;line-height:1;cursor:pointer;color:var(--ink);vertical-align:middle}
+button.tottog:hover{background:var(--accent-soft)}
+table.cal thead tr.gtc th.tsint{text-align:left;font-size:12px;font-weight:400;letter-spacing:0;padding:3px 10px;white-space:nowrap}
+table.cal thead tr.gtc .tc{margin-right:18px}table.cal thead tr.gtc .tc b{font-weight:700}table.cal thead tr.gtc .tc b.neg{color:var(--bad)}
