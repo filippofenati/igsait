@@ -570,9 +570,9 @@ case 'tabella_salva':
     } elseif ($t === 'giustificativi') {
         $cod = strtoupper(testo($in['codice'] ?? '', 8, true, 'Codice'));
         if (!preg_match('/^[A-Z0-9]{1,8}$/', $cod)) errore('Il codice può contenere solo lettere e numeri (max 8).');
-        $tipo = ($in['tipo'] ?? '') === 'ore' ? 'ore' : 'giornata';
+        $tipo = in_array($in['tipo'] ?? '', ['ore', 'lavoro'], true) ? $in['tipo'] : 'giornata';
         if (ctype_digit($cod) && (int)$cod <= 24) errore('Un codice solo numerico deve essere maggiore di 24, per non confondersi con le ore.');
-        if ($tipo === 'ore' && !ctype_alpha($cod[0])) errore('Un giustificativo a ore deve iniziare con una lettera (es. RO).');
+        if ($tipo !== 'giornata' && !ctype_alpha($cod[0])) errore('Un codice a ore deve iniziare con una lettera (es. RO, N).');
         $desc = testo($in['descrizione'] ?? '', 100, false, 'Descrizione');
         $att = empty($in['attivo']) ? 0 : 1;
         if ($id) db()->prepare('UPDATE giustificativi SET codice = ?, descrizione = ?, tipo = ?, attivo = ? WHERE id = ?')->execute([$cod, $desc, $tipo, $att, $id]);
@@ -627,7 +627,7 @@ case 'richieste':
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'richiesta' AND a.ref_id = q.id) AS n_allegati,
         (SELECT COUNT(*) FROM rapportini r WHERE r.richiesta_id = q.id) AS n_rapportini,
         (SELECT ROUND(SUM(rr.quantita * rr.prezzo), 2) FROM richiesta_righe rr WHERE rr.richiesta_id = q.id) AS tot_rendiconto,
-        (SELECT COALESCE(SUM(" . SQL_ORE_CELLA . "),0) FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id
             LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
             WHERE r.richiesta_id = q.id) AS ore_collegate
         FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
@@ -697,8 +697,8 @@ case 'rapportini':
     $u = richiedi(RUOLI_PREVISTO);
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT r.*, q.anno AS qanno, q.numero, q.oggetto, q.importo, q.budget_ore, q.categoria, q.cliente_id, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione,
-        (SELECT COALESCE(SUM(" . SQL_ORE_CELLA . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
-        (SELECT COALESCE(SUM(" . SQL_ORE_CELLA . "),0) FROM collegamenti_extra ce JOIN rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
         (SELECT MAX(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS al,
         (SELECT COUNT(*) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS n_celle
@@ -843,9 +843,10 @@ case 'richiedi_fatturazione':
     $righe = [];
     $oreTot = 0.0;
     foreach ($st as $c) {
-        $h = is_numeric($c['valore']) ? (float)$c['valore'] : 0.0;
+        [$h, $cod] = ore_valore_cella($c['valore']);
         $oreTot += $h;
-        $righe[] = sprintf('  %02d/%02d/%04d  %-30s %s h', $c['giorno'], $c['mese'], $c['anno'], $c['dip'], str_replace('.', ',', (string)$h));
+        $righe[] = sprintf('  %02d/%02d/%04d  %-30s %s h', $c['giorno'], $c['mese'], $c['anno'], $c['dip'], str_replace('.', ',', (string)$h))
+            . ($cod ? '  (' . mb_strtolower(descrizione_giust($cod)) . ')' : '');
     }
     $n = sprintf('%d/%03d', $q['anno'], $q['numero']);
     $eur = fn($v) => $v === null ? '—' : number_format((float)$v, 2, ',', '.') . ' €';
@@ -993,8 +994,8 @@ case 'riepilogo_extra':
     $y = (int)($_GET['anno'] ?? 0);
     if ($y < 2000 || $y > 2100) errore('Anno non valido.');
     [$w, $p] = filtro_area($u, 'k');
-    $st = db()->prepare("SELECT k.id, cm.mese, SUM(" . SQL_ORE_CELLA . ") AS ore,
-        SUM(CASE WHEN ce.id IS NULL THEN 0 ELSE " . SQL_ORE_CELLA . " END) AS collegate
+    $st = db()->prepare("SELECT k.id, cm.mese, SUM(" . sql_ore_cella() . ") AS ore,
+        SUM(CASE WHEN ce.id IS NULL THEN 0 ELSE " . sql_ore_cella() . " END) AS collegate
         FROM celle_manuali cm JOIN cantieri k ON k.id = cm.cantiere_id
         LEFT JOIN collegamenti_extra ce ON ce.cantiere_id = cm.cantiere_id AND ce.anno = cm.anno AND ce.mese = cm.mese AND ce.riga = cm.riga AND ce.giorno = cm.giorno
         WHERE k.tipologia = 'extra' AND cm.anno = ? AND $w GROUP BY k.id, cm.mese");
@@ -2024,6 +2025,13 @@ function prezzi_disponibili(array $q): array
 }
 
 /** La richiesta vale per il cantiere se lo indica; se non indica il cantiere, se è dello stesso cliente, cliente di fatturazione o destinazione. */
+function descrizione_giust(string $cod): string
+{
+    $st = db()->prepare('SELECT descrizione FROM giustificativi WHERE codice = ?');
+    $st->execute([$cod]);
+    return (string)($st->fetch()['descrizione'] ?? $cod);
+}
+
 function richiesta_per_cantiere(array $q, array $k): bool
 {
     if ($q['cantiere_id'] !== null) return (int)$q['cantiere_id'] === (int)$k['id'];
@@ -2200,7 +2208,13 @@ function interpreta_valore(string $v): array
         if ($f < 0 || $f > 24) errore('Le ore devono essere tra 0 e 24.');
         return ['tipo' => 'ore_lavorate', 'valore' => (string)$f];
     }
+    usort($giust, fn($a, $b) => strlen($b['codice']) - strlen($a['codice']));
     foreach ($giust as $g) {
+        if ($g['tipo'] === 'lavoro' && str_starts_with($s, $g['codice'])) {
+            $n = substr($s, strlen($g['codice']));
+            if ($n === '' || !is_numeric($n) || (float)$n <= 0 || (float)$n > 24) errore("Dopo {$g['codice']} indica le ore lavorate, es. {$g['codice']}2 oppure {$g['codice']}1,5.");
+            return ['tipo' => 'lavoro', 'valore' => $g['codice'] . (string)(float)$n];
+        }
         if ($g['tipo'] === 'ore' && str_starts_with($s, $g['codice'])) {
             $n = substr($s, strlen($g['codice']));
             if ($n === '' || !is_numeric($n) || (float)$n <= 0 || (float)$n > 24) errore("Dopo {$g['codice']} indica le ore di permesso, es. {$g['codice']}1 oppure {$g['codice']}1,5.");

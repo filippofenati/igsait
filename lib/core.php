@@ -8,7 +8,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 11;
+const SCHEMA_VERSIONE = 12;
 const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -535,6 +535,11 @@ function aggiorna_schema(): void
     if (!colonna_esiste('richiesta_righe', 'data_esecuzione'))
         $pdo->exec("ALTER TABLE richiesta_righe ADD data_esecuzione DATE NULL, ADD note VARCHAR(500) NOT NULL DEFAULT ''");
 
+    // ---------------- v12: ore lavorate con codice (es. N2 = 2 ore notturne) ----------------
+    $pdo->exec("ALTER TABLE giustificativi MODIFY tipo ENUM('giornata','ore','lavoro') NOT NULL DEFAULT 'giornata'");
+    if ((int)$pdo->query("SELECT COUNT(*) n FROM giustificativi WHERE tipo = 'lavoro'")->fetch()['n'] === 0)
+        $pdo->exec("INSERT IGNORE INTO giustificativi (codice, descrizione, tipo) VALUES ('N', 'Ore lavorate notturne', 'lavoro')");
+
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
@@ -672,6 +677,39 @@ function cartella_allegati(): string
 
 /** Ore numeriche di una cella (per i cantieri extra le ore sono quelle scritte a mano). */
 const SQL_ORE_CELLA = "CASE WHEN cm.valore REGEXP '^[0-9]+([.][0-9]+)?$' THEN CAST(cm.valore AS DECIMAL(8,2)) ELSE 0 END";
+
+/** Ore lavorate di una cella in SQL: numeri e codici di "ore lavorate" (es. N2 = 2 ore notturne). */
+function sql_ore_cella(): string
+{
+    static $sql = null;
+    if ($sql !== null) return $sql;
+    $w = "WHEN cm.valore REGEXP '^[0-9]+([.][0-9]+)?$' THEN CAST(cm.valore AS DECIMAL(8,2)) ";
+    foreach (codici_lavoro() as $c) {
+        $n = strlen($c) + 1;
+        $w .= "WHEN cm.valore LIKE '$c%' AND SUBSTRING(cm.valore, $n) REGEXP '^[0-9]+([.][0-9]+)?$' THEN CAST(SUBSTRING(cm.valore, $n) AS DECIMAL(8,2)) ";
+    }
+    return $sql = "CASE $w ELSE 0 END";
+}
+
+/** Codici dei giustificativi di tipo "ore lavorate" (es. N), dal più lungo. Solo lettere e numeri: sicuri da usare in SQL. */
+function codici_lavoro(): array
+{
+    static $c = null;
+    if ($c === null) {
+        $c = array_values(array_filter(array_column(db()->query("SELECT codice FROM giustificativi WHERE tipo = 'lavoro'")->fetchAll(), 'codice'), fn($x) => preg_match('/^[A-Z0-9]{1,8}$/', $x)));
+        usort($c, fn($a, $b) => strlen($b) - strlen($a));
+    }
+    return $c;
+}
+
+/** Ore lavorate di un valore di cella: "4" → 4, "N2" → 2 (codice di ore lavorate), giustificativi → 0. Restituisce [ore, codice|null]. */
+function ore_valore_cella(?string $v): array
+{
+    $v = (string)$v;
+    if (is_numeric($v)) return [(float)$v, null];
+    foreach (codici_lavoro() as $c) if (str_starts_with($v, $c) && is_numeric(substr($v, strlen($c)))) return [(float)substr($v, strlen($c)), $c];
+    return [0.0, null];
+}
 
 /** Nome della destinazione ricavato dal nome del cantiere: tutto ciò che precede il primo "_". */
 function nome_destinazione_da_cantiere(string $nome): string

@@ -382,3 +382,6 @@ label>.ss,.fields .ss,.frm .ss,.lfil .ss{display:block;width:100%}
 
 .ss-pop ul{overscroll-behavior:contain}
 table.rend input.rnote{margin-top:3px;font-size:12px;color:var(--muted)}table.rend td{vertical-align:top}
+
+/* v12: ore lavorate con codice (notturne) */
+td.d.g-lav{background:#e4e7fb!important;color:#2d3590;font-weight:700;background-image:none!important}td.d.g-lav input{color:#2d3590;font-weight:700}.legend .lg.g-lav{background:#e4e7fb;color:#2d3590}

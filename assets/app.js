@@ -194,11 +194,11 @@ function leggiToken(t){
   const g=S.giust.find(x=>x.tipo==="giornata"&&x.codice===s);
   if(g)return {cod:s,tipo:"giornata"};
   if(/^\d+(\.\d+)?$/.test(s))return {num:+s};
-  const o=S.giust.filter(x=>x.tipo==="ore").sort((a,b)=>b.codice.length-a.codice.length).find(x=>s.startsWith(x.codice)&&/^\d+(\.\d+)?$/.test(s.slice(x.codice.length)));
-  if(o)return {cod:o.codice,tipo:"ore",ore:+s.slice(o.codice.length)};
+  const o=S.giust.filter(x=>x.tipo==="ore"||x.tipo==="lavoro").sort((a,b)=>b.codice.length-a.codice.length).find(x=>s.startsWith(x.codice)&&/^\d+(\.\d+)?$/.test(s.slice(x.codice.length)));
+  if(o)return {cod:o.codice,tipo:o.tipo,ore:+s.slice(o.codice.length)};
   return {cod:s,tipo:"sconosciuto"};
 }
-function tokTesto(t){const i=leggiToken(t);if(i.num!==undefined)return fmtC(i.num);if(i.tipo==="ore")return i.cod+String(i.ore).replace(".",",");return i.cod}
+function tokTesto(t){const i=leggiToken(t);if(i.num!==undefined)return fmtC(i.num);if(i.tipo==="ore"||i.tipo==="lavoro")return i.cod+String(i.ore).replace(".",",");return i.cod}
 
 /* ================= calcolo ================= */
 function calcRiga(ore,ini,fin,regola,isFest,first,nd){
@@ -246,6 +246,7 @@ function bloccoLive(c,y,m,nd,first,last){
         const i=leggiToken(man);
         if(i.num!==undefined){r.tok.push(i.num);r.v.push(i.num)}
         else if(i.tipo==="ore"){r.tok.push(man);r.v.push(Math.max(0,b-i.ore))}
+        else if(i.tipo==="lavoro"){r.tok.push(man);r.v.push(i.ore)}   // ore lavorate con codice (es. N2 notturne): contano come ore lavorate
         else if(i.tipo==="giornata"){r.tok.push(b);r.v.push(b);r.man.push(false);continue}   // assenza tolta altrove
         else{r.tok.push(man);r.v.push(0)}
         r.man.push(true);continue;
@@ -327,7 +328,7 @@ function riepilogoAssenze(V){
   const giorni=new Map(),ore=new Map();
   for(const b of V.blocks)for(const r of b.rows)r.tok.forEach((t,k)=>{const i=leggiToken(t);
     if(i.tipo==="giornata")giorni.set(i.cod,(giorni.get(i.cod)||new Set()).add(norm(r.nome)+k));
-    if(i.tipo==="ore")ore.set(i.cod,(ore.get(i.cod)||0)+i.ore)});
+    if(i.tipo==="ore"||i.tipo==="lavoro")ore.set(i.cod,(ore.get(i.cod)||0)+i.ore)});
   return [...[...giorni].map(([c,s])=>`${c}: ${s.size} ${s.size===1?"giorno":"giorni"}`),...[...ore].map(([c,h])=>`${c}: ${nfC.format(h)} h`)];
 }
 function pulsantiStato(b){
@@ -337,7 +338,7 @@ function pulsantiStato(b){
   if(b.stato==="inserito")return btn("da_inserire","Riporta a Da inserire")+(puoControllo()?btn("controllato","Segna Controllato","primary"):"");
   return puoControllo()?btn("inserito","Riporta a Inserito"):"";
 }
-function cellaCls(t,man){const i=leggiToken(t);if(i.tipo==="giornata")return " g-day g-"+i.cod;if(i.tipo==="ore")return " g-ore";if(i.tipo==="sconosciuto")return " g-unk";return man?" man":""}
+function cellaCls(t,man){const i=leggiToken(t);if(i.tipo==="giornata")return " g-day g-"+i.cod;if(i.tipo==="ore")return " g-ore";if(i.tipo==="lavoro")return " g-lav";if(i.tipo==="sconosciuto")return " g-unk";return man?" man":""}
 function renderPrevisto(){
   if(!S.user)return;
   const act=document.activeElement,focusKey=act&&act.dataset?act.dataset.ck:null;
@@ -362,7 +363,7 @@ function renderPrevisto(){
   }
   tiles.push(`<div class="tile"><small>Stato cantieri</small><b style="font-size:13px"><span class="st st-da_inserire">${nStati.da_inserire}</span> <span class="st st-inserito">${nStati.inserito}</span> <span class="st st-controllato">${nStati.controllato}</span></b></div>`);
   $("tiles").innerHTML=tiles.join("")+(V.filtrato?`<div class="tile" style="align-self:center;border-style:dashed"><small>Totali calcolati</small><b style="font-size:13px">solo sui filtri attivi</b></div>`:"");
-  $("legend").innerHTML=`Giustificativi: `+S.giust.filter(g=>g.attivo).map(g=>`<span class="lg${g.tipo==="giornata"?" g-day g-"+esc(g.codice):" g-ore"}">${esc(g.codice)}${g.tipo==="ore"?"<i>n</i>":""}</span> ${esc(g.descrizione)}`).join(" · ")+
+  $("legend").innerHTML=`Giustificativi: `+S.giust.filter(g=>g.attivo).map(g=>`<span class="lg${g.tipo==="giornata"?" g-day g-"+esc(g.codice):g.tipo==="lavoro"?" g-lav":" g-ore"}">${esc(g.codice)}${g.tipo!=="giornata"?"<i>n</i>":""}</span> ${esc(g.descrizione)}`).join(" · ")+
     ` &nbsp;·&nbsp; <span class="lg man">3</span> ore modificate a mano &nbsp;·&nbsp; <span class="lg lk">4</span> ore collegate a una richiesta extra`+(V.R.blocks.some(b=>b.nascosto)?` &nbsp;·&nbsp; i cantieri <b>extra</b> non sono proposti: aggiungili con <b>+ Riga extra</b>`:"");
   const colCls=[];
   for(let k=0;k<nd;k++){const d=first+k,c=[];if(wd(d)===0&&k>0)c.push("mon");if(festivoGenerale(d))c.push("hol");else if(wd(d)===6)c.push("sun");colCls.push(c.join(" "))}
@@ -447,7 +448,7 @@ $("calWrap").addEventListener("change",e=>{
       const n=parseNum(raw);
       if(isNaN(n)||n<0||n>24){toast("Ore non valide: un numero tra 0 e 24, es. 2,5");t.value=tokTesto(r.tok[k]);return}
       valore=(Math.abs(n-base)<1e-9&&!ass)?null:String(n);
-    }else if(i.tipo==="sconosciuto"){toast(`"${raw}" non è un giustificativo valido. Codici: ${S.giust.filter(g=>g.attivo).map(g=>g.codice+(g.tipo==="ore"?"n":"")).join(", ")}`);t.value=tokTesto(r.tok[k]);return}
+    }else if(i.tipo==="sconosciuto"){toast(`"${raw}" non è un giustificativo valido. Codici: ${S.giust.filter(g=>g.attivo).map(g=>g.codice+(g.tipo!=="giornata"?"n":"")).join(", ")}`);t.value=tokTesto(r.tok[k]);return}
     else valore=raw;
   }
   const corpo={cantiereId:+cid,anno:S.year,mese:S.month,riga:key,giorno:+g,valore};
@@ -872,7 +873,7 @@ function renderTabelle(){
   $("tbAree").innerHTML=semplice("aree",S.aree,"Nuova area, es. Torino Nord");
   $("tbServizi").innerHTML=semplice("servizi",S.servizi,"Nuovo tipo, es. Sanificazione");
   const riga=g=>`<tr data-gid="${g.id}"><td><input class="tbin gc" value="${esc(g.codice)}" maxlength="8" style="width:70px" aria-label="Codice"></td><td><input class="tbin gd" value="${esc(g.descrizione)}" aria-label="Descrizione"></td>
-    <td><select class="gt" aria-label="Tipo"><option value="giornata" ${g.tipo==="giornata"?"selected":""}>Giornata (tutti i cantieri)</option><option value="ore" ${g.tipo==="ore"?"selected":""}>A ore (solo il cantiere)</option></select></td>
+    <td><select class="gt" aria-label="Tipo"><option value="giornata" ${g.tipo==="giornata"?"selected":""}>Giornata (tutti i cantieri)</option><option value="ore" ${g.tipo==="ore"?"selected":""}>A ore (solo il cantiere)</option><option value="lavoro" ${g.tipo==="lavoro"?"selected":""}>Ore lavorate (es. notturne)</option></select></td>
     <td><label class="chk"><input type="checkbox" class="ga" ${g.attivo?"checked":""}> attivo</label></td>
     <td style="text-align:right;white-space:nowrap"><button class="btn small ${g.id?"":"primary"}" data-gsave="${g.id}">${g.id?"Salva":"Aggiungi"}</button>${g.id?` <button class="btn small danger" data-gdel="${g.id}">Elimina</button>`:""}</td></tr>`;
   $("tbGiust").innerHTML=`<table class="simple"><tr><th>Codice</th><th>Descrizione</th><th>Tipo</th><th>Stato</th><th></th></tr>${S.giust.map(riga).join("")}${riga({id:0,codice:"",descrizione:"",tipo:"giornata",attivo:1})}</table>`;
@@ -1606,10 +1607,11 @@ function datiOreDip(){
     const conta=b.stato!=="da_inserire"||provv;
     for(const r of b.righe){
       const k=norm(r.nome);if(fd&&k!==fd)continue;
-      if(!M.has(k))M.set(k,{nome:r.nome,prev:0,eff:0,extra:0,attesa:0,nAtt:new Set(),cant:[],giorni:new Map(),oreG:new Map()});
+      if(!M.has(k))M.set(k,{nome:r.nome,prev:0,eff:0,extra:0,nott:0,attesa:0,nAtt:new Set(),cant:[],giorni:new Map(),oreG:new Map()});
       const d=M.get(k),prev=r.tipo==="A"?sum(r.base):0,eff=r.tipo==="A"?sum(r.v):0,ex=r.tipo==="EX"?sum(r.v):0;
-      d.cant.push({b,prev,eff,ex,conta});
-      if(conta){d.prev+=prev;d.eff+=eff;d.extra+=ex;
+      const nott=sum(r.tok.map(t=>{const g=leggiToken(t);return g.tipo==="lavoro"?g.ore:0}));
+      d.cant.push({b,prev,eff,ex,conta,nott});
+      if(conta){d.prev+=prev;d.eff+=eff;d.extra+=ex;d.nott+=nott;
         r.tok.forEach((t,i)=>{const g=leggiToken(t);if(g.tipo==="giornata")d.giorni.set(g.cod,(d.giorni.get(g.cod)||new Set()).add(i));if(g.tipo==="ore")d.oreG.set(g.cod,(d.oreG.get(g.cod)||0)+g.ore)})}
       else{d.attesa+=prev;d.nAtt.add(b.id)}
     }
@@ -1622,24 +1624,26 @@ let hAperti=new Set();
 function renderOreDip(){
   if(!S.user)return;
   const {R,L,provv}=datiOreDip();
-  const T=L.reduce((a,d)=>({prev:a.prev+d.prev,eff:a.eff+d.eff,extra:a.extra+d.extra,attesa:a.attesa+d.attesa}),{prev:0,eff:0,extra:0,attesa:0});
+  const T=L.reduce((a,d)=>({prev:a.prev+d.prev,eff:a.eff+d.eff,extra:a.extra+d.extra,nott:a.nott+d.nott,attesa:a.attesa+d.attesa}),{prev:0,eff:0,extra:0,nott:0,attesa:0});
+  const lavNome=S.giust.filter(g=>g.tipo==="lavoro").map(g=>g.descrizione||g.codice).join(", ")||"ore notturne";
   const nAtt=new Set(L.flatMap(d=>[...d.nAtt])).size;
   $("hTiles").innerHTML=`<div class="tile"><small>Ore previste da anagrafica</small><b>${nf.format(T.prev)} h</b></div>
     <div class="tile"><small>Ore effettive</small><b>${nf.format(T.eff)} h</b></div>
     <div class="tile ${T.eff-T.prev<-0.005?"bad":"good"}"><small>Differenza effettive − previste</small><b>${nf.format(T.eff-T.prev)} h</b></div>
     <div class="tile"><small>Ore extra</small><b>${nf.format(T.extra)} h</b></div>
+    <div class="tile"><small>di cui ${esc(lavNome.toLowerCase())}</small><b>${nf.format(T.nott)} h</b></div>
     <div class="tile ${nAtt&&!provv?"bad":""}"><small>${provv?"Valori provvisori inclusi":"Cantieri non ancora inseriti"}</small><b>${provv?"sì":nAtt+(nAtt?` · ${nf.format(T.attesa)} h previste`:"")}</b></div>`;
   if(!L.length){$("hWrap").innerHTML=`<div class="empty">${S.loaded?"Nessun dipendente con i filtri scelti.":"Caricamento…"}</div>`;return}
   const df=v=>{const x=r2(v);return `<span class="${x<0?"over":x>0?"pos":""}">${x>0?"+":""}${nf.format(x)}</span>`};
-  let h=`<div class="cardwide"><table class="list"><thead><tr><th>Dipendente</th><th class="num">Cantieri</th><th class="num">Ore previste<br><span style="font-weight:400">da anagrafica</span></th><th class="num">Ore effettive</th><th class="num">Differenza</th><th class="num">Ore extra</th><th class="num">Totale lavorato</th><th>Giustificativi</th><th>Da inserire</th></tr></thead><tbody>`;
+  let h=`<div class="cardwide"><table class="list"><thead><tr><th>Dipendente</th><th class="num">Cantieri</th><th class="num">Ore previste<br><span style="font-weight:400">da anagrafica</span></th><th class="num">Ore effettive</th><th class="num">Differenza</th><th class="num">Ore extra</th><th class="num">Totale lavorato</th><th class="num">di cui<br><span style="font-weight:400">${esc(lavNome.toLowerCase())}</span></th><th>Giustificativi</th><th>Da inserire</th></tr></thead><tbody>`;
   for(const d of L){
     const k=norm(d.nome),open=hAperti.has(k);
-    h+=`<tr class="click" data-dk="${esc(k)}"><td><b>${open?"▾":"▸"} ${esc(d.nome)}</b></td><td class="num">${d.cant.length}</td><td class="num">${nf.format(d.prev)}</td><td class="num">${nf.format(d.eff)}</td><td class="num">${df(d.eff-d.prev)}</td><td class="num">${fmt(d.extra)}</td><td class="num"><b>${nf.format(d.eff+d.extra)}</b></td><td>${esc(d.giust)}</td>
+    h+=`<tr class="click" data-dk="${esc(k)}"><td><b>${open?"▾":"▸"} ${esc(d.nome)}</b></td><td class="num">${d.cant.length}</td><td class="num">${nf.format(d.prev)}</td><td class="num">${nf.format(d.eff)}</td><td class="num">${df(d.eff-d.prev)}</td><td class="num">${fmt(d.extra)}</td><td class="num"><b>${nf.format(d.eff+d.extra)}</b></td><td class="num">${fmt(d.nott)}</td><td>${esc(d.giust)}</td>
       <td>${d.nAtt.size?`<span class="pill warn">${d.nAtt.size} ${d.nAtt.size===1?"cantiere":"cantieri"} · ${nf.format(d.attesa)} h</span>`:""}</td></tr>`;
     if(open)for(const x of d.cant)h+=`<tr class="sub"><td style="padding-left:28px">${esc(x.b.c.cliente)} · ${esc(x.b.c.cantiere)}</td><td class="num"><span class="pill st st-${x.b.stato}">${STATI[x.b.stato]}</span></td>
-      <td class="num">${x.prev?nf.format(x.prev):""}</td><td class="num">${x.prev||x.eff?nf.format(x.eff):""}</td><td class="num">${x.prev||x.eff?df(x.eff-x.prev):""}</td><td class="num">${fmt(x.ex)}</td><td class="num">${nf.format(x.eff+x.ex)}</td><td colspan="2" class="note">${x.conta?(x.b.stato==="da_inserire"?"valori provvisori":""):"non conteggiato: cantiere non ancora inserito"}</td></tr>`;
+      <td class="num">${x.prev?nf.format(x.prev):""}</td><td class="num">${x.prev||x.eff?nf.format(x.eff):""}</td><td class="num">${x.prev||x.eff?df(x.eff-x.prev):""}</td><td class="num">${fmt(x.ex)}</td><td class="num">${nf.format(x.eff+x.ex)}</td><td class="num">${fmt(x.nott)}</td><td colspan="2" class="note">${x.conta?(x.b.stato==="da_inserire"?"valori provvisori":""):"non conteggiato: cantiere non ancora inserito"}</td></tr>`;
   }
-  h+=`</tbody><tfoot><tr><td>Totale · ${L.length} ${L.length===1?"dipendente":"dipendenti"}</td><td></td><td class="num">${nf.format(T.prev)}</td><td class="num">${nf.format(T.eff)}</td><td class="num">${df(T.eff-T.prev)}</td><td class="num">${fmt(T.extra)}</td><td class="num">${nf.format(T.eff+T.extra)}</td><td colspan="2"></td></tr></tfoot></table></div>
+  h+=`</tbody><tfoot><tr><td>Totale · ${L.length} ${L.length===1?"dipendente":"dipendenti"}</td><td></td><td class="num">${nf.format(T.prev)}</td><td class="num">${nf.format(T.eff)}</td><td class="num">${df(T.eff-T.prev)}</td><td class="num">${fmt(T.extra)}</td><td class="num">${nf.format(T.eff+T.extra)}</td><td class="num">${fmt(T.nott)}</td><td colspan="2"></td></tr></tfoot></table></div>
    <p class="note">Ore previste: ore della riga A del dipendente secondo l'anagrafica (mese teorico e regole festivi). Ore effettive: ore registrate nella Rilevazione ore, al netto di giustificativi e modifiche. ${provv?"Sono inclusi anche i cantieri ancora da inserire, con valori provvisori.":"Sono conteggiati solo i cantieri in stato Inserito o Controllato."} Clic su un dipendente per il dettaglio per cantiere.</p>`;
   $("hWrap").innerHTML=h;
 }
@@ -1648,10 +1652,10 @@ $("hXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const {R,L,provv}=datiOreDip();
   const aoa=[[`Ore dipendenti ${MESI[R.m-1]} ${R.y}`+(provv?" (inclusi cantieri da inserire, valori provvisori)":" (solo cantieri Inseriti/Controllati)")],[],
-    ["Dipendente","Cliente","Cantiere","Stato","Conteggiato","Ore previste","Ore effettive","Differenza","Ore extra","Totale lavorato","Giustificativi"]];
+    ["Dipendente","Cliente","Cantiere","Stato","Conteggiato","Ore previste","Ore effettive","Differenza","Ore extra","Totale lavorato","di cui notturne/codice","Giustificativi"]];
   for(const d of L){
-    aoa.push([d.nome,"TOTALE","","","",r2(d.prev),r2(d.eff),r2(d.eff-d.prev),r2(d.extra),r2(d.eff+d.extra),d.giust]);
-    for(const x of d.cant)aoa.push([d.nome,x.b.c.cliente,x.b.c.cantiere,STATI[x.b.stato],x.conta?"sì":"no",r2(x.prev),r2(x.eff),r2(x.eff-x.prev),r2(x.ex),r2(x.eff+x.ex),""]);
+    aoa.push([d.nome,"TOTALE","","","",r2(d.prev),r2(d.eff),r2(d.eff-d.prev),r2(d.extra),r2(d.eff+d.extra),r2(d.nott),d.giust]);
+    for(const x of d.cant)aoa.push([d.nome,x.b.c.cliente,x.b.c.cantiere,STATI[x.b.stato],x.conta?"sì":"no",r2(x.prev),r2(x.eff),r2(x.eff-x.prev),r2(x.ex),r2(x.eff+x.ex),r2(x.nott),""]);
   }
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:28},{wch:22},{wch:36},{wch:12},{wch:11},{wch:11},{wch:11},{wch:11},{wch:10},{wch:13},{wch:24}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ore dipendenti");XLSX.writeFile(wb,`Ore_dipendenti_${R.y}_${String(R.m).padStart(2,"0")}.xlsx`);
