@@ -621,7 +621,7 @@ function invia_email(string $a, string $oggetto, string $testo, array $allegati 
     }
     $replyTo = $rispondiA !== '' ? "\r\nReply-To: <$rispondiA>" : '';
     if ($modo === 'php') {
-        if (!@mail(implode(', ', $dest), $sogg, $corpo, "From: $from$replyTo\r\n" . $intest)) throw new RuntimeException('Invio email non riuscito (mail).');
+        if (!@mail(implode(', ', $dest), $sogg, $corpo, "From: $from$replyTo\r\n" . $intest)) throw new RuntimeException('la funzione mail() di PHP non è configurata su questo server (succede sempre con XAMPP): in config.php imposta \'email\' => [\'modo\' => \'smtp\', ...] con i dati della casella, oppure [\'modo\' => \'file\'] per le prove');
         return;
     }
     // SMTP con autenticazione

@@ -1535,7 +1535,7 @@ async function richiediFatturazione(id){
   const n=r.allegati.length+r.allegatiRichiesta.length;
   if(!(await ask(`Inviare la richiesta di fatturazione del rapportino ${r.id} (${r.cliente} · richiesta ${r.numero}, ${nf.format(r.ore)} h) a ${S.parametri.emailFatturazione||"amministrazione"} con ${n} ${n===1?"allegato":"allegati"}?`,"Invia richiesta")))return;
   toast("Invio email in corso…",20000);
-  try{const x=await api("richiedi_fatturazione",{id});toast(`Richiesta inviata a ${x.destinatario} con ${x.allegati} ${x.allegati===1?"allegato":"allegati"}`,6000);await apriRapportini()}catch(err){toast(err.message,8000)}
+  try{const x=await api("richiedi_fatturazione",{id});toast(x.simulata?`Modalità prova: email NON spedita ma salvata nel file lib/email_inviate.log (destinatario ${x.destinatario}, ${x.allegati} allegati)`:`Richiesta inviata a ${x.destinatario} con ${x.allegati} ${x.allegati===1?"allegato":"allegati"}`,x.simulata?9000:6000);await apriRapportini()}catch(err){toast(err.message,15000)}
 }
 let ftId=0;
 function apriFattura(id){

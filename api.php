@@ -896,12 +896,12 @@ case 'richiedi_fatturazione':
         invia_email($dest, ($q['azienda'] ? "[{$q['azienda']}] " : '') . "Richiesta fatturazione {$q['ragione_sociale']} - richiesta $n - rapportino {$r['id']}", $testo, $files, (string)($u['email'] ?? ''));
     } catch (Throwable $e) {
         error_log('[previsto] email fatturazione: ' . $e->getMessage());
-        errore('Email non inviata: ' . $e->getMessage() . '. Lo stato non è stato cambiato.', 502);
+        errore('L\'email all\'amministrazione NON è partita, quindi il rapportino resta in "Lavoro eseguito". Motivo: ' . $e->getMessage() . '.', 502);
     }
     db()->prepare("UPDATE rapportini SET stato = 'fatturazione_richiesta', fatt_richiesta_il = UTC_TIMESTAMP(), fatt_richiesta_da = ?, fatt_richiesta_a = ? WHERE id = ?")
         ->execute([$u['username'], $dest, $r['id']]);
     registra('fatturazione_richiesta', "rapportino {$r['id']} -> $dest (" . count($files) . " allegati)");
-    json_out(['ok' => true, 'destinatario' => $dest, 'allegati' => count($files)]);
+    json_out(['ok' => true, 'destinatario' => $dest, 'allegati' => count($files), 'simulata' => (config()['email']['modo'] ?? '') === 'file']);
 
 case 'rapportino_elimina':
     $u = richiedi(RUOLI_PREVISTO);
