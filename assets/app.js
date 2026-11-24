@@ -102,7 +102,7 @@ async function caricaMese(silenzioso){
   S.mese={key:`${d.anno}-${d.mese}`,stati:new Map(d.stati.map(s=>[s.cantiereId,s])),righe:d.righe,
     celle:new Map(d.celle.map(([c,r,g,v])=>[`${c}|${r}|${g}`,v])),assenze:new Map(d.assenze.map(a=>[`${a.dipendente}|${a.data}`,a.codice])),
     coll:new Map((d.collegamenti||[]).map(x=>[`${x.cantiereId}|${x.riga}|${x.giorno}`,x]))};
-  if(!silenzioso)renderPrevisto();
+  if(!silenzioso){renderPrevisto();if($("v-oredip").classList.contains("active"))renderOreDip()}
 }
 
 /* ================= login / utente ================= */
@@ -260,7 +260,12 @@ function calcolaMese(){
     let P,righe;
     if(locked){
       P=st.snapshot.P.slice(0,nd);
-      righe=st.snapshot.righe.map(r=>({...r,man:new Array(nd).fill(false),base:r.v}));
+      let live=null;
+      righe=st.snapshot.righe.map(r=>{
+        let base=r.base;
+        if(!Array.isArray(base)){live=live||bloccoLive(c,y,m,nd,first,last);const lr=live.righe.find(x=>x.key===r.key);base=lr?lr.base:new Array(nd).fill(0)}
+        return {...r,man:new Array(nd).fill(false),base};
+      });
     }else({P,righe}=bloccoLive(c,y,m,nd,first,last));
     const rA=righe.filter(r=>r.tipo==="A"),rX=righe.filter(r=>r.tipo==="EX");
     const totA=P.map((_,k)=>sum(rA.map(r=>r.v[k]))),totX=P.map((_,k)=>sum(rX.map(r=>r.v[k])));
@@ -403,6 +408,7 @@ function renderPrevisto(){
   renderPrevisto.busy=true;wrap.innerHTML=h;wrap.scrollTop=st;wrap.scrollLeft=sl;
   if(focusKey){const el=wrap.querySelector(`input[data-ck="${focusKey}"]`);if(el){el.value=focusVal.v;el.focus();try{el.setSelectionRange(focusVal.s,focusVal.e)}catch(e){}}}
   renderPrevisto.busy=false;
+  $("hM").value=S.month;$("hY").value=S.year;
 }
 function trovaRiga(cid,key){const b=S.lastView&&S.lastView.R.blocks.find(x=>x.id===cid);return b?{b,r:b.righe.find(r=>r.key===key)}:{}}
 $("calWrap").addEventListener("click",async e=>{
@@ -464,7 +470,7 @@ async function cambiaStato(cid,nuovo){
       await caricaDati();               // dati freschi prima di congelare il mese
       const b=calcolaMese().blocks.find(x=>x.id===cid);
       if(!b){toast("Cantiere non trovato: ricarica la pagina.");return}
-      snapshot={P:b.P,righe:b.righe.map(r=>({key:r.key,nome:r.nome,tipo:r.tipo,tok:r.tok,v:r.v,note:r.note||"",aggiunta:!!r.aggiunta}))};
+      snapshot={P:b.P,righe:b.righe.map(r=>({key:r.key,nome:r.nome,tipo:r.tipo,tok:r.tok,v:r.v,base:r.base,note:r.note||"",aggiunta:!!r.aggiunta}))};
     }
     await api("stato_salva",{cantiereId:cid,anno:S.year,mese:S.month,stato:nuovo,atteso:att,snapshot});
     toast(`${c.cantiere}: ${STATI[nuovo]}`);await caricaMese();
@@ -1348,17 +1354,101 @@ $("oXls").onclick=()=>{
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Ore extra");XLSX.writeFile(wb,`Ore_extra_${per.replace(/\s/g,"_")}.xlsx`);
 };
 
+
+/* ================= Ore dipendenti: previste da anagrafica vs effettive ================= */
+$("hM").innerHTML=MESI.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("");
+$("hM").onchange=()=>setMonth(S.year,+$("hM").value);
+$("hY").onchange=()=>{const y=+$("hY").value;if(y>=2000&&y<=2100)setMonth(y,S.month)};
+$("hPrev").onclick=()=>setMonth(S.year,S.month-1);
+$("hNext").onclick=()=>setMonth(S.year,S.month+1);
+["hCli","hDest","hCant","hDip","hStato","hProvv"].forEach(id=>$(id).addEventListener("change",renderOreDip));
+$("hReset").onclick=()=>{["hCli","hDest","hCant","hDip","hStato"].forEach(id=>$(id).value="");renderOreDip()};
+function filtriOreDip(R){
+  const keep=(sel,opts,ph)=>{const cur=sel.value;sel.innerHTML=`<option value="">${ph}</option>`+opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");
+    sel.value=opts.some(o=>o[0]===cur)?cur:"";sel.classList.toggle("on",!!sel.value)};
+  const cli=new Map();R.blocks.forEach(b=>cli.set(String(b.c.clienteId),b.c.cliente));
+  keep($("hCli"),[...cli].sort((a,b)=>a[1].localeCompare(b[1],"it")),"Tutti i clienti");
+  const fc=$("hCli").value,dest=new Map();
+  R.blocks.forEach(b=>{if((!fc||String(b.c.clienteId)===fc)&&b.c.destinazioneId)dest.set(String(b.c.destinazioneId),b.c.destinazione)});
+  keep($("hDest"),[...dest].sort((a,b)=>a[1].localeCompare(b[1],"it")),"Tutte le destinazioni");
+  const fd=$("hDest").value,cant=[];
+  R.blocks.forEach(b=>{if((!fc||String(b.c.clienteId)===fc)&&(!fd||String(b.c.destinazioneId)===fd))cant.push([String(b.c.id),b.c.cantiere+(b.extra?" (extra)":"")])});
+  keep($("hCant"),cant.sort((a,b)=>a[1].localeCompare(b[1],"it")),"Tutti i cantieri");
+  const dip=new Map();R.blocks.forEach(b=>b.righe.forEach(r=>dip.set(norm(r.nome),r.nome)));
+  keep($("hDip"),[...dip].sort((a,b)=>a[1].localeCompare(b[1],"it")),"Tutti i dipendenti");
+  $("hStato").classList.toggle("on",!!$("hStato").value);
+}
+function datiOreDip(){
+  const R=calcolaMese();filtriOreDip(R);
+  const fc=$("hCli").value,fdst=$("hDest").value,fk=$("hCant").value,fd=$("hDip").value,fs=$("hStato").value,provv=$("hProvv").checked;
+  const M=new Map();
+  for(const b of R.blocks){
+    if(fc&&String(b.c.clienteId)!==fc)continue;if(fdst&&String(b.c.destinazioneId)!==fdst)continue;if(fk&&String(b.c.id)!==fk)continue;if(fs&&b.stato!==fs)continue;
+    const conta=b.stato!=="da_inserire"||provv;
+    for(const r of b.righe){
+      const k=norm(r.nome);if(fd&&k!==fd)continue;
+      if(!M.has(k))M.set(k,{nome:r.nome,prev:0,eff:0,extra:0,attesa:0,nAtt:new Set(),cant:[],giorni:new Map(),oreG:new Map()});
+      const d=M.get(k),prev=r.tipo==="A"?sum(r.base):0,eff=r.tipo==="A"?sum(r.v):0,ex=r.tipo==="EX"?sum(r.v):0;
+      d.cant.push({b,prev,eff,ex,conta});
+      if(conta){d.prev+=prev;d.eff+=eff;d.extra+=ex;
+        r.tok.forEach((t,i)=>{const g=leggiToken(t);if(g.tipo==="giornata")d.giorni.set(g.cod,(d.giorni.get(g.cod)||new Set()).add(i));if(g.tipo==="ore")d.oreG.set(g.cod,(d.oreG.get(g.cod)||0)+g.ore)})}
+      else{d.attesa+=prev;d.nAtt.add(b.id)}
+    }
+  }
+  const L=[...M.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"it"));
+  L.forEach(d=>{d.giust=[...[...d.giorni].map(([c,s])=>`${c} ${s.size}g`),...[...d.oreG].map(([c,h])=>`${c} ${nfC.format(h)}h`)].join(" · ")});
+  return {R,L,provv};
+}
+let hAperti=new Set();
+function renderOreDip(){
+  if(!S.user)return;
+  const {R,L,provv}=datiOreDip();
+  const T=L.reduce((a,d)=>({prev:a.prev+d.prev,eff:a.eff+d.eff,extra:a.extra+d.extra,attesa:a.attesa+d.attesa}),{prev:0,eff:0,extra:0,attesa:0});
+  const nAtt=new Set(L.flatMap(d=>[...d.nAtt])).size;
+  $("hTiles").innerHTML=`<div class="tile"><small>Ore previste da anagrafica</small><b>${nf.format(T.prev)} h</b></div>
+    <div class="tile"><small>Ore effettive</small><b>${nf.format(T.eff)} h</b></div>
+    <div class="tile ${T.eff-T.prev<-0.005?"bad":"good"}"><small>Differenza effettive − previste</small><b>${nf.format(T.eff-T.prev)} h</b></div>
+    <div class="tile"><small>Ore extra</small><b>${nf.format(T.extra)} h</b></div>
+    <div class="tile ${nAtt&&!provv?"bad":""}"><small>${provv?"Valori provvisori inclusi":"Cantieri non ancora inseriti"}</small><b>${provv?"sì":nAtt+(nAtt?` · ${nf.format(T.attesa)} h previste`:"")}</b></div>`;
+  if(!L.length){$("hWrap").innerHTML=`<div class="empty">${S.loaded?"Nessun dipendente con i filtri scelti.":"Caricamento…"}</div>`;return}
+  const df=v=>{const x=r2(v);return `<span class="${x<0?"over":x>0?"pos":""}">${x>0?"+":""}${nf.format(x)}</span>`};
+  let h=`<div class="cardwide"><table class="list"><thead><tr><th>Dipendente</th><th class="num">Cantieri</th><th class="num">Ore previste<br><span style="font-weight:400">da anagrafica</span></th><th class="num">Ore effettive</th><th class="num">Differenza</th><th class="num">Ore extra</th><th class="num">Totale lavorato</th><th>Giustificativi</th><th>Da inserire</th></tr></thead><tbody>`;
+  for(const d of L){
+    const k=norm(d.nome),open=hAperti.has(k);
+    h+=`<tr class="click" data-dk="${esc(k)}"><td><b>${open?"▾":"▸"} ${esc(d.nome)}</b></td><td class="num">${d.cant.length}</td><td class="num">${nf.format(d.prev)}</td><td class="num">${nf.format(d.eff)}</td><td class="num">${df(d.eff-d.prev)}</td><td class="num">${fmt(d.extra)}</td><td class="num"><b>${nf.format(d.eff+d.extra)}</b></td><td>${esc(d.giust)}</td>
+      <td>${d.nAtt.size?`<span class="pill warn">${d.nAtt.size} ${d.nAtt.size===1?"cantiere":"cantieri"} · ${nf.format(d.attesa)} h</span>`:""}</td></tr>`;
+    if(open)for(const x of d.cant)h+=`<tr class="sub"><td style="padding-left:28px">${esc(x.b.c.cliente)} · ${esc(x.b.c.cantiere)}</td><td class="num"><span class="pill st st-${x.b.stato}">${STATI[x.b.stato]}</span></td>
+      <td class="num">${x.prev?nf.format(x.prev):""}</td><td class="num">${x.prev||x.eff?nf.format(x.eff):""}</td><td class="num">${x.prev||x.eff?df(x.eff-x.prev):""}</td><td class="num">${fmt(x.ex)}</td><td class="num">${nf.format(x.eff+x.ex)}</td><td colspan="2" class="note">${x.conta?(x.b.stato==="da_inserire"?"valori provvisori":""):"non conteggiato: cantiere non ancora inserito"}</td></tr>`;
+  }
+  h+=`</tbody><tfoot><tr><td>Totale · ${L.length} ${L.length===1?"dipendente":"dipendenti"}</td><td></td><td class="num">${nf.format(T.prev)}</td><td class="num">${nf.format(T.eff)}</td><td class="num">${df(T.eff-T.prev)}</td><td class="num">${fmt(T.extra)}</td><td class="num">${nf.format(T.eff+T.extra)}</td><td colspan="2"></td></tr></tfoot></table></div>
+   <p class="note">Ore previste: ore della riga A del dipendente secondo l'anagrafica (mese teorico e regole festivi). Ore effettive: ore registrate nel Previsto, al netto di giustificativi e modifiche. ${provv?"Sono inclusi anche i cantieri ancora da inserire, con valori provvisori.":"Sono conteggiati solo i cantieri in stato Inserito o Controllato."} Clic su un dipendente per il dettaglio per cantiere.</p>`;
+  $("hWrap").innerHTML=h;
+}
+$("hWrap").addEventListener("click",e=>{const tr=e.target.closest("tr[data-dk]");if(!tr)return;const k=tr.dataset.dk;hAperti.has(k)?hAperti.delete(k):hAperti.add(k);renderOreDip()});
+$("hXls").onclick=()=>{
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const {R,L,provv}=datiOreDip();
+  const aoa=[[`Ore dipendenti ${MESI[R.m-1]} ${R.y}`+(provv?" (inclusi cantieri da inserire, valori provvisori)":" (solo cantieri Inseriti/Controllati)")],[],
+    ["Dipendente","Cliente","Cantiere","Stato","Conteggiato","Ore previste","Ore effettive","Differenza","Ore extra","Totale lavorato","Giustificativi"]];
+  for(const d of L){
+    aoa.push([d.nome,"TOTALE","","","",r2(d.prev),r2(d.eff),r2(d.eff-d.prev),r2(d.extra),r2(d.eff+d.extra),d.giust]);
+    for(const x of d.cant)aoa.push([d.nome,x.b.c.cliente,x.b.c.cantiere,STATI[x.b.stato],x.conta?"sì":"no",r2(x.prev),r2(x.eff),r2(x.eff-x.prev),r2(x.ex),r2(x.eff+x.ex),""]);
+  }
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:28},{wch:22},{wch:36},{wch:12},{wch:11},{wch:11},{wch:11},{wch:11},{wch:10},{wch:13},{wch:24}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ore dipendenti");XLSX.writeFile(wb,`Ore_dipendenti_${R.y}_${String(R.m).padStart(2,"0")}.xlsx`);
+};
+
 /* ================= navigazione ================= */
-const VIEWS=["previsto","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["previsto","oredip","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 function showView(v){
-  if(v!=="previsto"&&!isAdmin()&&!(VIEWS_EXTRA.includes(v)&&puoExtra()))v="previsto";
+  if(v!=="previsto"&&v!=="oredip"&&!isAdmin()&&!(VIEWS_EXTRA.includes(v)&&puoExtra()))v="previsto";
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="tabelle"){renderTabelle();renderArticoli()}if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="tabelle"){renderTabelle();renderArticoli()}if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -1373,6 +1463,7 @@ function rerender(){
   if($("v-clienti").classList.contains("active"))renderKList();
   if($("v-festivi").classList.contains("active"))renderFestivi();
   if($("v-destinazioni").classList.contains("active"))renderDList();
+  if($("v-oredip").classList.contains("active"))renderOreDip();
   if($("v-dipendenti").classList.contains("active"))renderPList();
   if($("v-budget").classList.contains("active")&&!budScrivendo())apriBudget();
   if($("v-richieste").classList.contains("active")&&!S.qDet)apriRichieste();

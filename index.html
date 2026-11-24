@@ -37,6 +37,7 @@
   <h1 id="appName">Previsto Cantieri</h1>
   <nav class="tabs" aria-label="Sezioni">
     <button data-view="previsto" aria-selected="true">Previsto del mese</button>
+    <button data-view="oredip" aria-selected="false">Ore dipendenti</button>
     <div class="grp extra-ok"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
       <button data-view="richieste">Richieste extra</button><button data-view="rapportini">Rapportini</button><button data-view="oreextra">Ore extra per cantiere</button></div></div>
     <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
@@ -117,6 +118,30 @@
       </aside>
       <div class="editor" id="kEditor"><div class="empty">Seleziona un cliente dall'elenco.</div></div>
     </div>
+  </section>
+
+  <!-- ORE DIPENDENTI -->
+  <section class="view" id="v-oredip">
+    <div class="toolbar">
+      <div class="month">
+        <button class="iconbtn" id="hPrev" aria-label="Mese precedente">‹</button>
+        <select id="hM" aria-label="Mese"></select>
+        <input type="number" id="hY" min="2000" max="2100" aria-label="Anno">
+        <button class="iconbtn" id="hNext" aria-label="Mese successivo">›</button>
+      </div>
+      <div class="filters">
+        <label for="hCli">Cliente<select id="hCli"></select></label>
+        <label for="hDest">Destinazione<select id="hDest"></select></label>
+        <label for="hCant">Cantiere<select id="hCant"></select></label>
+        <label for="hDip">Dipendente<select id="hDip"></select></label>
+        <label for="hStato">Stato<select id="hStato"><option value="">Tutti gli stati</option><option value="da_inserire">Da inserire</option><option value="inserito">Inserito</option><option value="controllato">Controllato</option></select></label>
+        <button class="btn small" id="hReset">Azzera filtri</button>
+      </div>
+      <label class="chk" title="Conta anche i cantieri non ancora in stato Inserito: i loro valori sono provvisori"><input type="checkbox" id="hProvv"> Includi cantieri da inserire (provvisori)</label>
+      <div class="actions" style="margin-left:auto"><button class="btn primary" id="hXls">Scarica Excel</button></div>
+    </div>
+    <div class="tiles" id="hTiles"></div>
+    <div class="page" id="hWrap" style="padding-top:10px"></div>
   </section>
 
   <!-- RICHIESTE EXTRA -->

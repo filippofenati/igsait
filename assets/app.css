@@ -328,3 +328,7 @@ tr.selmode-row td.c-name{color:#6a3fa0}
 /* barra di selezione nel flusso della pagina: non copre il calendario */
 .selbar{position:static;transform:none;left:auto;bottom:auto;margin:8px 10px 0;max-width:none;box-shadow:none;border:2px solid #8e5cd6}
 table.cal thead tr.gt th.d{font-size:10.5px;letter-spacing:-.3px;padding:2px 1px}
+/* ---- v6: ore dipendenti ---- */
+table.list tr.sub td{background:var(--bg);font-size:12.5px}
+.pos{color:var(--ok);font-weight:600}
+table.list{display:table;border-right:0;min-height:0}
