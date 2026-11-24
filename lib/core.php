@@ -8,7 +8,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 6;
+const SCHEMA_VERSIONE = 7;
 const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'altro' => 'Altro'];
@@ -444,6 +444,20 @@ function aggiorna_schema(): void
     if (!colonna_esiste('cantieri', 'note')) $pdo->exec('ALTER TABLE cantieri ADD note TEXT NULL');
     $pdo->exec("INSERT IGNORE INTO impostazioni (chiave, valore) VALUES ('email_fatturazione', 'amministrazione@igsasrl.it')");
 
+    // ---------------- v7: documenti del cliente (contratti, capitolati) ----------------
+    if (!colonna_esiste('tipi_allegato', 'ambito')) {
+        $pdo->exec("ALTER TABLE tipi_allegato ADD ambito ENUM('richiesta','cliente') NOT NULL DEFAULT 'richiesta', ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0");
+        $pdo->exec("INSERT IGNORE INTO tipi_allegato (nome, in_fatturazione, attivo, ambito, campi_contratto) VALUES ('Contratto', 0, 1, 'cliente', 1), ('Capitolato', 0, 1, 'cliente', 0)");
+    }
+    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente') NOT NULL");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_cliente (
+      id INT AUTO_INCREMENT PRIMARY KEY, cliente_id INT NOT NULL, tipo_allegato_id INT NULL, descrizione VARCHAR(200) NOT NULL DEFAULT '',
+      data_inizio DATE NULL, data_fine DATE NULL, data_rinnovo DATE NULL, istat TINYINT(1) NOT NULL DEFAULT 0, note TEXT NULL,
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      KEY k_doc_cli (cliente_id),
+      CONSTRAINT fk_doc_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE CASCADE,
+      CONSTRAINT fk_doc_tipo FOREIGN KEY (tipo_allegato_id) REFERENCES tipi_allegato(id) ON DELETE SET NULL) $T");
+
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
@@ -581,3 +595,10 @@ function cartella_allegati(): string
 
 /** Ore numeriche di una cella (per i cantieri extra le ore sono quelle scritte a mano). */
 const SQL_ORE_CELLA = "CASE WHEN cm.valore REGEXP '^[0-9]+([.][0-9]+)?$' THEN CAST(cm.valore AS DECIMAL(8,2)) ELSE 0 END";
+
+/** Nome della destinazione ricavato dal nome del cantiere: tutto ciò che precede il primo "_". */
+function nome_destinazione_da_cantiere(string $nome): string
+{
+    $p = strpos($nome, '_');
+    return trim(preg_replace('/\s+/', ' ', $p === false ? $nome : substr($nome, 0, $p)));
+}

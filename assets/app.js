@@ -609,7 +609,7 @@ function renderEditor(){
       <label for="e_cliente">Cliente<select id="e_cliente">${opzioniClienti(c.clienteId)}</select></label>
       <label for="e_cantiere">Cantiere<input id="e_cantiere" value="${esc(c.cantiere)}"></label>
       <label for="e_project">Codice project<input id="e_project" value="${esc(c.codiceProject||"")}" maxlength="50"></label>
-      <label for="e_dest">Destinazione (luogo fisico)<select id="e_dest">${opz([...S.destinazioni.values()].filter(d=>d.attivo||d.id===c.destinazioneId).map(d=>({id:d.id,nome:d.nome+(d.citta?" · "+d.citta:"")})).sort((a,b)=>a.nome.localeCompare(b.nome,"it")),c.destinazioneId||0,"— non indicata —")}</select></label>
+      <label for="e_dest">Destinazione (luogo fisico)<span class="inl"><select id="e_dest">${opz([...S.destinazioni.values()].filter(d=>d.attivo||d.id===c.destinazioneId).map(d=>({id:d.id,nome:d.nome+(d.citta?" · "+d.citta:"")})).sort((a,b)=>a.nome.localeCompare(b.nome,"it")),c.destinazioneId||0,"— non indicata —")}</select>${D.isNew?"":`<button class="btn small" id="bDestDaC" type="button" title="Crea la destinazione con il nome del cantiere fino al carattere _ e la collega">Crea da nome</button>`}</span></label>
       <label for="e_tipologia">Tipologia<select id="e_tipologia">${Object.entries(TIPOLOGIE).map(([k,v])=>`<option value="${k}" ${c.tipologia===k?"selected":""}>${v}</option>`).join("")}</select></label>
       <label for="e_servizio">Tipo servizio<select id="e_servizio">${opz(S.servizi,c.servizioId,"— non indicato —")}</select></label>
       <label for="e_area">Area<select id="e_area">${opz(S.aree,c.areaId,"— nessuna (visibile a chi non ha area) —")}</select></label>
@@ -636,6 +636,7 @@ function renderEditor(){
    <span class="actions"><button class="btn" id="bUndo">Annulla modifiche</button><button class="btn primary" id="bSave">Salva cantiere</button></span></div>`;
   $("editor").innerHTML=h;
 }
+function nomeDestDaCantiere(n){n=String(n||"");const p=n.indexOf("_");return (p<0?n:n.slice(0,p)).replace(/\s+/g," ").trim()}
 function markDirty(){S.dirty=true;const l=$("dirtyLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}
 function refreshSums(key){
   const ore=key==="P"?S.draft.c.ore:S.draft.A[+key.slice(1)].ore;
@@ -666,6 +667,11 @@ $("editor").addEventListener("click",async e=>{
     document.getElementById("a_dip_"+(D.A.length-1))?.focus();return}
   if(t.id==="bUndo"){if(D.isNew){S.draft=null;S.dirty=false;renderEditor();return}openCantiere(D.id);return}
   if(t.id==="bSave"){await salvaCantiere();return}
+  if(t.id==="bDestDaC"){if(S.dirty){toast("Salva o annulla prima le modifiche, poi crea la destinazione.");return}
+    const nome=nomeDestDaCantiere(D.c.cantiere);if(!nome){toast('Il nome del cantiere prima del carattere "_" è vuoto.');return}
+    const esiste=[...S.destinazioni.values()].find(x=>x.nome===nome);
+    if(!(await ask(esiste?`La destinazione "${nome}" esiste già: collegarla a questo cantiere?`:`Creare la destinazione "${nome}" e collegarla a questo cantiere?`,esiste?"Collega":"Crea")))return;
+    try{const r=await api("destinazione_da_cantiere",{cantiereId:D.id});toast(r.create?`Destinazione "${r.destinazione.nome}" creata e collegata`:`Cantiere collegato alla destinazione "${r.destinazione.nome}"`);await caricaDati();openCantiere(D.id)}catch(err){toast(err.message,6000)}return}
   if(t.id==="bDupC"){if(S.dirty){toast("Salva o annulla prima le modifiche, poi duplica.");return}$("dupNome").value="Copia di "+D.c.cantiere;$("dupDip").checked=false;$("dupDlg").showModal();$("dupNome").select();return}
   if(t.id==="bDelC"){const n=D.A.length;if(!(await ask(`Eliminare il cantiere ${D.c.cantiere}${n?` e le sue ${n} assunzioni`:""}? L'operazione non si può annullare.`,"Elimina")))return;
     try{await api("cantiere_elimina",{id:D.id});S.draft=null;S.sel=null;S.dirty=false;renderEditor();toast("Cantiere eliminato");await caricaDati()}catch(err){toast(err.message,6000)}}
@@ -702,12 +708,40 @@ function renderKList(){
   const q=$("kText").value.trim().toLowerCase(),soloAtt=$("kAttivi").checked;
   const L=[...S.clienti.values()].filter(k=>(!soloAtt||k.attivo)&&(!q||`${k.ragione_sociale} ${k.partita_iva} ${k.citta} ${k.referente}`.toLowerCase().includes(q)))
     .sort((a,b)=>a.ragione_sociale.localeCompare(b.ragione_sociale,"it"));
-  $("kList").innerHTML=L.map(k=>`<li><button data-id="${k.id}" aria-current="${S.kSel===k.id}"><span class="t">${esc(k.ragione_sociale)}${k.attivo?"":` <span class="badge-off">(non attivo)</span>`}</span><span class="s">${k.n_cantieri} ${k.n_cantieri===1?"cantiere":"cantieri"}${k.citta?" · "+esc(k.citta):""}${k.partita_iva?" · P.IVA "+esc(k.partita_iva):""}</span></button></li>`).join("")
+  $("kList").innerHTML=L.map(k=>`<li><button data-id="${k.id}" aria-current="${S.kSel===k.id}"><span class="t">${esc(k.ragione_sociale)}${k.attivo?"":` <span class="badge-off">(non attivo)</span>`}</span><span class="s">${k.n_cantieri} ${k.n_cantieri===1?"cantiere":"cantieri"}${k.citta?" · "+esc(k.citta):""}${k.partita_iva?" · P.IVA "+esc(k.partita_iva):""}${k.n_documenti?` · ${k.n_documenti} doc.`:""}</span>${pillRinnovo(k.prossimo_rinnovo)}</button></li>`).join("")
     ||`<li class="empty">${S.clienti.size?"Nessun risultato.":"Nessun cliente."}</li>`;
 }
 $("kText").addEventListener("input",renderKList);$("kAttivi").addEventListener("change",renderKList);
 $("kList").addEventListener("click",async e=>{const b=e.target.closest("button[data-id]");if(!b)return;if(S.kDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;openCliente(+b.dataset.id)});
-function openCliente(id){const k=S.clienti.get(id);if(!k)return;S.kSel=id;S.kDirty=false;S.kDraft=clone(k);renderKList();renderKEditor()}
+function giorniA(d){if(!d)return null;const [y,m,g]=d.split("-").map(Number),o=new Date();return Math.round((Date.UTC(y,m-1,g)-Date.UTC(o.getFullYear(),o.getMonth(),o.getDate()))/864e5)}
+function pillRinnovo(d){const n=giorniA(d);if(n===null)return "";
+  const cls=n<0?"rin-scad":n<=60?"rin-vic":"rin-ok",txt=n<0?`rinnovo scaduto il ${itDate(d)}`:n===0?"rinnovo oggi":`rinnovo ${itDate(d)}${n<=60?` (tra ${n} gg)`:""}`;
+  return `<span class="pill ${cls}">${esc(txt)}</span>`}
+function openCliente(id,mantieni){const k=S.clienti.get(id);if(!k)return;const stesso=mantieni&&S.kDraft&&S.kDraft.id===id;S.kSel=id;S.kDirty=false;S.kDraft=clone(k);if(!stesso){S.docs=null;S.docEdit=null}renderKList();renderKEditor();if(id&&!stesso)caricaDocumenti(id)}
+async function caricaDocumenti(cid){try{const r=await api("documenti_cliente",undefined,"&cliente="+cid);if(S.kDraft&&S.kDraft.id===cid){S.docs=r.documenti;renderDocumenti()}}catch(err){toast(err.message)}}
+const tipiCliente=sel=>(S.tipiAll||[]).filter(t=>t.ambito==="cliente"&&(t.attivo||t.id===sel));
+function renderDocumenti(){
+  const box=$("kDocs");if(!box)return;
+  if(!S.docs){box.innerHTML=`<p class="note">Caricamento…</p>`;return}
+  const E=S.docEdit;let h="";
+  if(!S.docs.length&&!E)h+=`<p class="note">Nessun documento. Aggiungi il contratto, il capitolato o altri documenti del cliente.</p>`;
+  if(S.docs.length)h+=`<table class="simple"><tr><th>Tipo</th><th>Descrizione</th><th>Inizio</th><th>Fine</th><th>Rinnovo</th><th>ISTAT</th><th class="num">File</th><th></th></tr>${S.docs.map(d=>`<tr class="click" data-doc="${d.id}"><td><span class="pill tip">${esc(d.tipo||"—")}</span></td><td>${esc(d.descrizione)}${d.note?` <span class="note" title="${esc(d.note)}">· note</span>`:""}</td>
+    <td>${d.campiContratto?esc(itDate(d.dataInizio)):""}</td><td>${d.campiContratto?esc(itDate(d.dataFine)):""}</td><td>${d.campiContratto?pillRinnovo(d.dataRinnovo)||"":""}</td><td>${d.campiContratto?(d.istat?"Sì":"No"):""}</td><td class="num">${d.allegati.length}</td>
+    <td style="text-align:right"><button class="btn small" data-docopen="${d.id}" type="button">Apri</button></td></tr>`).join("")}</table>`;
+  if(E){const tt=(S.tipiAll||[]).find(t=>t.id===+E.tipoAllegatoId),con=tt&&tt.campiContratto;
+    h+=`<div class="emp" id="docEd"><h3 style="margin-top:0">${E.id?"Documento: "+esc(E.tipo||""):"Nuovo documento"}</h3><div class="fields">
+      <label for="dc_tipo">Tipo<select id="dc_tipo"><option value="">— scegli —</option>${tipiCliente(+E.tipoAllegatoId).map(t=>`<option value="${t.id}" ${t.id===+E.tipoAllegatoId?"selected":""}>${esc(t.nome)}</option>`).join("")}</select></label>
+      <label for="dc_desc" style="grid-column:span 2">Descrizione<input id="dc_desc" maxlength="200" value="${esc(E.descrizione||"")}" placeholder="es. Contratto pulizie 2026–2028"></label>
+      ${con?`<label for="dc_ini">Data inizio<input type="date" id="dc_ini" value="${esc(E.dataInizio||"")}"></label>
+      <label for="dc_fin">Data fine<input type="date" id="dc_fin" value="${esc(E.dataFine||"")}"></label>
+      <label for="dc_rin">Data rinnovo<input type="date" id="dc_rin" value="${esc(E.dataRinnovo||"")}"></label>
+      <label class="chk" style="align-self:end"><input type="checkbox" id="dc_istat" ${E.istat?"checked":""}> Adeguamento ISTAT</label>`:""}
+      <label for="dc_note" style="grid-column:1/-1">Note<textarea id="dc_note" rows="2" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--ink);background:var(--surface)">${esc(E.note||"")}</textarea></label></div>
+      ${E.id?`<h3>File</h3>${listaAllegati(E.allegati||[],true,false)}<div class="actions"><input type="file" id="dcFile" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,application/pdf,image/jpeg,image/png" aria-label="File del documento"><button class="btn" id="dcUp" type="button">Carica file</button></div><p class="note">PDF, Word, JPG o PNG, massimo 20 MB per file.</p>`
+        :`<p class="note">Salva il documento, poi potrai caricare i file (PDF, Word, immagini).</p>`}
+      <div class="actions" style="margin-top:10px"><button class="btn primary" id="dcSave" type="button">Salva documento</button><button class="btn" id="dcClose" type="button">Chiudi</button>${E.id?`<button class="btn danger" id="dcDel" type="button">Elimina documento</button>`:""}</div></div>`}
+  box.innerHTML=h;
+}
 $("bNewK").onclick=async()=>{if(S.kDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;
   S.kSel=null;S.kDirty=false;S.kDraft={id:0,attivo:1,versione:0,note:"",n_cantieri:0};CAMPI_K.forEach(([f])=>S.kDraft[f]="");renderKList();renderKEditor();$("k_ragione_sociale")?.focus()};
 function renderKEditor(){
@@ -724,19 +758,44 @@ function renderKEditor(){
     ${k.id?`<div class="card"><div class="rowflex"><h2 style="margin:0">Cantieri del cliente</h2><button class="btn" id="bNewCK">+ Nuovo cantiere per questo cliente</button></div>
       ${cant.length?`<table class="simple"><tr><th>Cantiere</th><th>Project</th><th>Destinazione</th><th>Tipologia</th><th>Servizio</th><th>Area</th><th>Periodo</th><th class="num">Ore P / 28 gg</th><th class="num">Dipendenti</th></tr>
         ${cant.map(c=>`<tr class="click" data-cid="${c.id}"><td>${esc(c.cantiere)}</td><td>${esc(c.codiceProject)}</td><td>${esc(c.destinazione)}</td><td>${esc(TIPOLOGIE[c.tipologia]||"")}</td><td>${esc(c.servizio)}</td><td>${esc(c.area)}</td><td>${esc(itDate(c.inizio))} – ${esc(itDate(c.fine)||"…")}</td><td class="num">${fmt((c.ore||[]).reduce((s,x)=>s+x,0))}</td><td class="num">${assunzioniDi(c.id).length}</td></tr>`).join("")}</table>`
-      :`<p class="note">Nessun cantiere per questo cliente.</p>`}</div>`:""}`;
+      :`<p class="note">Nessun cantiere per questo cliente.</p>`}</div>
+      <div class="card"><div class="rowflex"><h2 style="margin:0">Documenti del cliente</h2><button class="btn" id="bNewDoc" type="button">+ Aggiungi documento</button></div><div id="kDocs"></div></div>`:""}`;
+  if(k.id)renderDocumenti();
 }
+$("kEditor").addEventListener("change",e=>{const E=S.docEdit;if(!E)return;const t=e.target;
+  const m={dc_desc:"descrizione",dc_ini:"dataInizio",dc_fin:"dataFine",dc_rin:"dataRinnovo",dc_note:"note"};
+  if(m[t.id]){E[m[t.id]]=t.value;return}
+  if(t.id==="dc_istat"){E.istat=t.checked?1:0;return}
+  if(t.id==="dc_tipo"){E.tipoAllegatoId=+t.value||0;const tt=S.tipiAll.find(x=>x.id===E.tipoAllegatoId);E.tipo=tt?tt.nome:"";renderDocumenti()}});
 $("kEditor").addEventListener("input",e=>{const f=e.target.dataset.kf;if(!f||!S.kDraft)return;S.kDraft[f]=f==="attivo"?(e.target.checked?1:0):e.target.value;S.kDirty=true;const l=$("kDirtyLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}});
 $("kEditor").addEventListener("submit",async e=>{e.preventDefault();const k=S.kDraft;
   try{const r=await api("cliente_salva",k);S.kDirty=false;toast("Cliente salvato");await caricaDati();openCliente(r.id)}catch(err){toast(err.message)}});
 $("kEditor").addEventListener("click",async e=>{
   const row=e.target.closest("tr[data-cid]");if(row){showView("cantieri");openCantiere(+row.dataset.cid);return}
+  const dr=e.target.closest("tr[data-doc]");if(dr&&!e.target.closest("a")){S.docEdit=clone(S.docs.find(d=>d.id===+dr.dataset.doc));renderDocumenti();$("docEd")?.scrollIntoView({block:"nearest",behavior:"smooth"});return}
   const t=e.target.closest("button");if(!t)return;
+  const cid=S.kDraft&&S.kDraft.id;
+  if(t.id==="bNewDoc"){const pre=tipiCliente(0).find(x=>x.campiContratto)||tipiCliente(0)[0];S.docEdit={id:0,tipoAllegatoId:pre?pre.id:0,tipo:pre?pre.nome:"",descrizione:"",dataInizio:"",dataFine:"",dataRinnovo:"",istat:0,note:"",allegati:[]};renderDocumenti();$("dc_desc")?.focus();return}
+  if(t.id==="dcClose"){S.docEdit=null;renderDocumenti();return}
+  if(t.id==="dcSave"){const E=S.docEdit;
+    if(!E.tipoAllegatoId){toast("Scegli il tipo di documento");return}
+    if(E.dataInizio&&E.dataFine&&E.dataFine<E.dataInizio){toast("La data fine è precedente alla data inizio");return}
+    t.disabled=true;try{const r=await api("documento_salva",{...E,clienteId:cid});toast("Documento salvato");await ricaricaDocumenti(cid,r.id)}catch(err){toast(err.message,6000);t.disabled=false}return}
+  if(t.id==="dcDel"){const E=S.docEdit;if(!(await ask(`Eliminare il documento ${E.tipo}${E.descrizione?" – "+E.descrizione:""}${E.allegati.length?` e i suoi ${E.allegati.length} file`:""}?`,"Elimina")))return;
+    try{await api("documento_elimina",{id:E.id});toast("Documento eliminato");await ricaricaDocumenti(cid,0)}catch(err){toast(err.message,6000)}return}
+  if(t.id==="dcUp"){const f=$("dcFile").files;if(!f.length){toast("Scegli prima uno o più file");return}t.disabled=true;
+    try{await caricaFile("cliente",S.docEdit.id,f);toast("File caricato");await ricaricaDocumenti(cid,S.docEdit.id)}catch(err){toast(err.message,6000);t.disabled=false}return}
+  if(t.dataset.adel&&S.docEdit){if(!(await ask("Eliminare il file?","Elimina")))return;try{await api("allegato_elimina",{id:+t.dataset.adel});toast("File eliminato");await ricaricaDocumenti(cid,S.docEdit.id)}catch(err){toast(err.message,6000)}return}
   if(t.id==="bUndoK"){if(S.kDraft.id)openCliente(S.kDraft.id);else{S.kDraft=null;S.kDirty=false;renderKEditor()}}
   if(t.id==="bNewCK"){nuovoCantiere(S.kDraft.id)}
   if(t.id==="bDelK"){if(!(await ask(`Eliminare il cliente ${S.kDraft.ragione_sociale}?`,"Elimina")))return;
     try{await api("cliente_elimina",{id:S.kDraft.id});S.kDraft=null;S.kSel=null;S.kDirty=false;renderKEditor();toast("Cliente eliminato");await caricaDati()}catch(err){toast(err.message)}}
 });
+
+async function ricaricaDocumenti(cid,apri){
+  const r=await api("documenti_cliente",undefined,"&cliente="+cid);S.docs=r.documenti;S.docEdit=apri?clone(S.docs.find(d=>d.id===apri)||null):null;
+  await caricaDati();renderKList();renderDocumenti()
+}
 
 /* ================= vista Festivi (admin) ================= */
 function renderFestivi(){
@@ -887,6 +946,12 @@ function renderDList(){
 $("dText").addEventListener("input",renderDList);
 $("dList").addEventListener("click",async e=>{const b=e.target.closest("button[data-id]");if(!b)return;if(dDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;apriDest(+b.dataset.id)});
 function apriDest(id){const d=S.destinazioni.get(id);if(!d)return;S.dSel=id;S.dDraft=clone(d);dDirty=false;renderDList();renderDEditor()}
+$("bDestTutti").onclick=async()=>{
+  const L=[...S.cantieri.values()].filter(c=>!c.destinazioneId);
+  if(!L.length){toast("Tutti i cantieri hanno già una destinazione.");return}
+  const nomi=[...new Set(L.map(c=>nomeDestDaCantiere(c.cantiere)).filter(Boolean))];
+  if(!(await ask(`${L.length} ${L.length===1?"cantiere":"cantieri"} senza destinazione. Verranno collegati a ${nomi.length} ${nomi.length===1?"destinazione":"destinazioni"} (create se non esistono), con il nome che precede il carattere "_". Procedere?`,"Procedi")))return;
+  try{const r=await api("destinazione_da_cantiere",{tutti:true});toast(`${r.create} destinazioni create, ${r.collegati} cantieri collegati`,5000);await caricaDati();renderDList()}catch(err){toast(err.message,6000)}};
 $("bNewD").onclick=async()=>{if(dDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;S.dSel=null;S.dDraft={id:0,nome:"",indirizzo:"",cap:"",citta:"",provincia:"",note:"",attivo:1,n_cantieri:0};dDirty=false;renderDList();renderDEditor();$("d_nome")?.focus()};
 function renderDEditor(){
   const d=S.dDraft;if(!d){$("dEditor").innerHTML=`<div class="empty">Seleziona una destinazione.</div>`;return}
@@ -1004,15 +1069,18 @@ $("bBudXls").onclick=async()=>{
 function renderTipiAll(){
   $("parEmail").value=(S.parametri&&S.parametri.emailFatturazione)||"";
   const riga=t=>`<tr data-tid="${t.id}"><td><input class="tbin tn" value="${esc(t.nome)}" maxlength="60" aria-label="Nome"></td>
-    <td><label class="chk"><input type="checkbox" class="tf" ${t.inFatturazione?"checked":""}> in fatturazione</label></td><td><label class="chk"><input type="checkbox" class="ta" ${t.attivo?"checked":""}> attivo</label></td>
+    <td><select class="tam" aria-label="Ambito"><option value="richiesta" ${t.ambito!=="cliente"?"selected":""}>Richiesta extra</option><option value="cliente" ${t.ambito==="cliente"?"selected":""}>Cliente</option></select></td>
+    <td><label class="chk tfw" ${t.ambito==="cliente"?"hidden":""}><input type="checkbox" class="tf" ${t.inFatturazione?"checked":""}> in fatturazione</label><label class="chk tcw" ${t.ambito==="cliente"?"":"hidden"}><input type="checkbox" class="tc" ${t.campiContratto?"checked":""}> dati contratto</label></td>
+    <td><label class="chk"><input type="checkbox" class="ta" ${t.attivo?"checked":""}> attivo</label></td>
     <td style="text-align:right;white-space:nowrap"><button class="btn small ${t.id?"":"primary"}" data-tsv="${t.id}">${t.id?"Salva":"Aggiungi"}</button>${t.id?` <button class="btn small danger" data-tdl="${t.id}">Elimina</button>`:""}</td></tr>`;
-  $("tbTipiAll").innerHTML=`<table class="simple">${(S.tipiAll||[]).map(riga).join("")}${riga({id:0,nome:"",inFatturazione:1,attivo:1})}</table>`;
+  $("tbTipiAll").innerHTML=`<table class="simple">${(S.tipiAll||[]).map(riga).join("")}${riga({id:0,nome:"",ambito:"richiesta",inFatturazione:1,campiContratto:0,attivo:1})}</table>`;
 }
+$("tbTipiAll").addEventListener("change",e=>{if(!e.target.classList.contains("tam"))return;const tr=e.target.closest("tr"),c=e.target.value==="cliente";tr.querySelector(".tfw").hidden=c;tr.querySelector(".tcw").hidden=!c});
 $("parForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("parametri_salva",{emailFatturazione:$("parEmail").value.trim()});toast("Parametri salvati");await caricaDati()}catch(err){toast(err.message)}});
 $("tbTipiAll").addEventListener("click",async e=>{
   const sv=e.target.closest("[data-tsv]"),dl=e.target.closest("[data-tdl]");
   try{
-    if(sv){const tr=sv.closest("tr");await api("tabella_salva",{tabella:"tipi_allegato",id:+sv.dataset.tsv,nome:tr.querySelector(".tn").value.trim(),in_fatturazione:tr.querySelector(".tf").checked?1:0,attivo:tr.querySelector(".ta").checked?1:0});toast("Salvato");await caricaDati();renderTipiAll()}
+    if(sv){const tr=sv.closest("tr");await api("tabella_salva",{tabella:"tipi_allegato",id:+sv.dataset.tsv,nome:tr.querySelector(".tn").value.trim(),ambito:tr.querySelector(".tam").value,in_fatturazione:tr.querySelector(".tf").checked?1:0,campi_contratto:tr.querySelector(".tc").checked?1:0,attivo:tr.querySelector(".ta").checked?1:0});toast("Salvato");await caricaDati();renderTipiAll()}
     if(dl){if(!(await ask("Eliminare il tipo di allegato?","Elimina")))return;await api("tabella_elimina",{tabella:"tipi_allegato",id:+dl.dataset.tdl});toast("Eliminato");await caricaDati();renderTipiAll()}
   }catch(err){toast(err.message,6000)}
 });
@@ -1131,7 +1199,7 @@ async function caricaFile(tipo,ref,files,tipoAllegato){
 }
 function listaAllegati(L,puoEliminare,classifica){
   if(!L.length)return `<p class="note">Nessun allegato.</p>`;
-  const tipo=a=>classifica?`<select data-aclass="${a.id}" aria-label="Tipo di allegato"><option value="0">— da classificare —</option>${(S.tipiAll||[]).filter(t=>t.attivo||t.id===a.tipoAllegatoId).map(t=>`<option value="${t.id}" ${t.id===a.tipoAllegatoId?"selected":""}>${esc(t.nome)}</option>`).join("")}</select>`
+  const tipo=a=>classifica?`<select data-aclass="${a.id}" aria-label="Tipo di allegato"><option value="0">— da classificare —</option>${(S.tipiAll||[]).filter(t=>t.ambito!=="cliente"&&(t.attivo||t.id===a.tipoAllegatoId)).map(t=>`<option value="${t.id}" ${t.id===a.tipoAllegatoId?"selected":""}>${esc(t.nome)}</option>`).join("")}</select>`
     :(a.tipoAllegato?`<span class="pill tip">${esc(a.tipoAllegato)}</span>`:"");
   return `<div class="att">${L.map(a=>`<div class="row"><span>${classifica?"":tipo(a)}<a href="${urlAll(a.id)}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">· ${dimF(a.dimensione)} · ${esc(a.caricatoDa)} ${esc(itDateTime(a.caricato))}</span></span><span class="actions">${classifica?tipo(a):""}${puoEliminare?`<button class="btn small danger" data-adel="${a.id}" type="button">Elimina</button>`:""}</span></div>`).join("")}</div>`;
 }
@@ -1254,7 +1322,7 @@ function renderRichiesta(){
     <div class="actions wide"><button class="btn primary" type="submit">Salva richiesta</button></div>
    </form></div>
   <div class="card" style="max-width:1100px"><h2>Allegato cartaceo</h2>
-   ${q.id?`${listaAllegati(q.allegati,true,true)}<div class="actions"><select id="qTipoAll" aria-label="Tipo di allegato"><option value="">Tipo di allegato…</option>${(S.tipiAll||[]).filter(t=>t.attivo).map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join("")}</select><input type="file" id="qFile" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-label="Allegati richiesta"><button class="btn" id="qUp" type="button">Carica</button></div><p class="note">PDF, JPG o PNG, massimo 20 MB per file. Gli allegati di tipo ${(S.tipiAll||[]).filter(t=>t.inFatturazione&&t.attivo).map(t=>esc(t.nome)).join(" e ")||"—"} vengono inviati all'amministrazione con la richiesta di fatturazione.</p>`
+   ${q.id?`${listaAllegati(q.allegati,true,true)}<div class="actions"><select id="qTipoAll" aria-label="Tipo di allegato"><option value="">Tipo di allegato…</option>${(S.tipiAll||[]).filter(t=>t.attivo&&t.ambito!=="cliente").map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join("")}</select><input type="file" id="qFile" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-label="Allegati richiesta"><button class="btn" id="qUp" type="button">Carica</button></div><p class="note">PDF, JPG o PNG, massimo 20 MB per file. Gli allegati di tipo ${(S.tipiAll||[]).filter(t=>t.inFatturazione&&t.attivo&&t.ambito!=="cliente").map(t=>esc(t.nome)).join(" e ")||"—"} vengono inviati all'amministrazione con la richiesta di fatturazione.</p>`
      :`<p class="note">Salva la richiesta, poi potrai caricare la scansione della richiesta del cliente.</p>`}</div>
   ${q.id?`<div class="card" style="max-width:1100px"><h2>Ore e rapportini</h2>
    <div class="kv"><div><small>Ore collegate</small><b class="${q.budgetOre!=null&&q.oreCollegate>q.budgetOre+0.005?"over":""}">${esc(ore(q.oreCollegate)||"0 h")}</b></div><div><small>Budget ore</small><b>${esc(ore(q.budgetOre)||"—")}</b></div>
@@ -1539,7 +1607,7 @@ function rerender(){
   if($("v-richieste").classList.contains("active")&&!S.qDet)apriRichieste();
   if($("v-rapportini").classList.contains("active")&&!S.rDet)apriRapportini();
   if(S.draft&&!S.dirty&&!S.draft.isNew){if(S.cantieri.has(S.draft.id))openCantiere(S.draft.id);else{S.draft=null;S.sel=null;renderEditor()}}
-  if(S.kDraft&&!S.kDirty&&S.kDraft.id){if(S.clienti.has(S.kDraft.id))openCliente(S.kDraft.id);else{S.kDraft=null;renderKEditor()}}
+  if(S.kDraft&&!S.kDirty&&S.kDraft.id){if(S.clienti.has(S.kDraft.id))openCliente(S.kDraft.id,true);else{S.kDraft=null;renderKEditor()}}
 }
 
 /* ================= avvio ================= */

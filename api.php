@@ -22,7 +22,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio'];
+$GET_OK = ['me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -140,8 +140,11 @@ case 'dati':
             'note' => $r['note'] ?? ''];
     }
     if ($admin) {
-        $clienti = db()->query('SELECT c.*, (SELECT COUNT(*) FROM cantieri k WHERE k.cliente_id = c.id) AS n_cantieri FROM clienti c ORDER BY ragione_sociale')->fetchAll();
-        foreach ($clienti as &$c) { $c['id'] = (int)$c['id']; $c['attivo'] = (int)$c['attivo']; $c['versione'] = (int)$c['versione']; $c['n_cantieri'] = (int)$c['n_cantieri']; $c['note'] = $c['note'] ?? ''; }
+        $clienti = db()->query("SELECT c.*, (SELECT COUNT(*) FROM cantieri k WHERE k.cliente_id = c.id) AS n_cantieri,
+            (SELECT COUNT(*) FROM documenti_cliente d WHERE d.cliente_id = c.id) AS n_documenti,
+            (SELECT MIN(d.data_rinnovo) FROM documenti_cliente d WHERE d.cliente_id = c.id AND d.data_rinnovo >= (UTC_DATE() - INTERVAL 60 DAY)) AS prossimo_rinnovo
+            FROM clienti c ORDER BY ragione_sociale")->fetchAll();
+        foreach ($clienti as &$c) { $c['n_documenti'] = (int)$c['n_documenti']; $c['id'] = (int)$c['id']; $c['attivo'] = (int)$c['attivo']; $c['versione'] = (int)$c['versione']; $c['n_cantieri'] = (int)$c['n_cantieri']; $c['note'] = $c['note'] ?? ''; }
         unset($c);
     } else {
         $clienti = [];
@@ -186,7 +189,8 @@ case 'dati':
     }
     json_out(['clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'aree' => $aree, 'servizi' => $serv, 'giustificativi' => $giust,
         'destinazioni' => $dest, 'dipendenti' => $dip, 'articoli' => $art,
-        'tipiAllegato' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'inFatturazione' => (int)$r['in_fatturazione'], 'attivo' => (int)$r['attivo']], db()->query('SELECT * FROM tipi_allegato ORDER BY nome')->fetchAll()),
+        'tipiAllegato' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'inFatturazione' => (int)$r['in_fatturazione'], 'attivo' => (int)$r['attivo'],
+            'ambito' => $r['ambito'], 'campiContratto' => (int)$r['campi_contratto']], db()->query('SELECT * FROM tipi_allegato ORDER BY ambito DESC, nome')->fetchAll()),
         'parametri' => in_array($u['ruolo'], RUOLI_EXTRA, true) ? ['emailFatturazione' => impostazione('email_fatturazione', 'amministrazione@igsasrl.it')] : []]);
 
 case 'mese':
@@ -502,10 +506,12 @@ case 'tabella_salva':
         registra($t . '_salva', $nome);
     } elseif ($t === 'tipi_allegato') {
         $nome = testo($in['nome'] ?? '', 60, true, 'Nome');
-        $inf = empty($in['in_fatturazione']) ? 0 : 1;
+        $amb = ($in['ambito'] ?? '') === 'cliente' ? 'cliente' : 'richiesta';
+        $inf = $amb === 'richiesta' && !empty($in['in_fatturazione']) ? 1 : 0;
+        $cc = $amb === 'cliente' && !empty($in['campi_contratto']) ? 1 : 0;
         $att = empty($in['attivo']) ? 0 : 1;
-        if ($id) db()->prepare('UPDATE tipi_allegato SET nome = ?, in_fatturazione = ?, attivo = ? WHERE id = ?')->execute([$nome, $inf, $att, $id]);
-        else db()->prepare('INSERT INTO tipi_allegato (nome, in_fatturazione, attivo) VALUES (?, ?, ?)')->execute([$nome, $inf, $att]);
+        if ($id) db()->prepare('UPDATE tipi_allegato SET nome = ?, ambito = ?, in_fatturazione = ?, campi_contratto = ?, attivo = ? WHERE id = ?')->execute([$nome, $amb, $inf, $cc, $att, $id]);
+        else db()->prepare('INSERT INTO tipi_allegato (nome, ambito, in_fatturazione, campi_contratto, attivo) VALUES (?, ?, ?, ?, ?)')->execute([$nome, $amb, $inf, $cc, $att]);
         registra('tipo_allegato_salva', $nome);
     } elseif ($t === 'articoli') {
         $cod = testo($in['codice'] ?? '', 40, true, 'Codice articolo');
@@ -538,8 +544,8 @@ case 'tabella_elimina':
     if ($t === 'aree' || $t === 'servizi') {
         db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
     } elseif ($t === 'tipi_allegato') {
-        $st = db()->prepare('SELECT COUNT(*) n FROM allegati WHERE tipo_allegato_id = ?');
-        $st->execute([$id]);
+        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM allegati WHERE tipo_allegato_id = ?) + (SELECT COUNT(*) FROM documenti_cliente WHERE tipo_allegato_id = ?) AS n');
+        $st->execute([$id, $id]);
         if ((int)$st->fetch()['n'] > 0) errore('Ci sono allegati di questo tipo: disattivalo invece di eliminarlo.');
         db()->prepare('DELETE FROM tipi_allegato WHERE id = ?')->execute([$id]);
     } elseif ($t === 'articoli') {
@@ -829,6 +835,9 @@ case 'allegato_carica':
     $ref = (int)($_POST['ref'] ?? 0);
     if ($tipo === 'richiesta') { if (!in_array($u['ruolo'], RUOLI_EXTRA, true)) errore('Non hai i permessi per questa operazione.', 403); richiesta_visibile($u, $ref); $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
         $tipoAll = id_o_null('tipi_allegato', $_POST['tipoAllegato'] ?? 0, 'Tipo di allegato'); }
+    elseif ($tipo === 'cliente') { if ($u['ruolo'] !== 'admin') errore('Non hai i permessi per questa operazione.', 403); documento_cliente($ref);
+        $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc', 'application/zip' => 'docx'];
+        $tipoAll = null; }
     elseif ($tipo === 'rapportino') { $r = rapportino_visibile($u, $ref); if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Il rapportino è già in fatturazione.'); $ammessi = ['application/pdf' => 'pdf'];
         $tipoAll = (int)(db()->query("SELECT id FROM tipi_allegato WHERE nome = 'Rapportino'")->fetch()['id'] ?? 0) ?: null; }
     else errore('Tipo di allegato non valido.');
@@ -842,7 +851,7 @@ case 'allegato_carica':
         if ($files['error'][$i] !== UPLOAD_ERR_OK) errore("Caricamento di \"$nome\" non riuscito (file troppo grande o interrotto).");
         if ($files['size'][$i] > 20 * 1024 * 1024) errore("\"$nome\" supera 20 MB.");
         $mime = $finfo->file($files['tmp_name'][$i]) ?: '';
-        if (!isset($ammessi[$mime])) errore("\"$nome\": formato non ammesso (" . ($tipo === 'rapportino' ? 'solo PDF' : 'PDF, JPG o PNG') . ').');
+        if (!isset($ammessi[$mime])) errore("\"$nome\": formato non ammesso (" . ($tipo === 'rapportino' ? 'solo PDF' : ($tipo === 'cliente' ? 'PDF, Word, JPG o PNG' : 'PDF, JPG o PNG')) . ').');
         $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
         if (!move_uploaded_file($files['tmp_name'][$i], cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file sul server.', 500);
         $nomeOk = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$nome)), 0, 200);
@@ -859,7 +868,8 @@ case 'allegato':
     $st->execute([(int)($_GET['id'] ?? 0)]);
     $a = $st->fetch();
     if (!$a) errore('Allegato non trovato.', 404);
-    if ($a['tipo'] === 'richiesta') richiesta_visibile($u, (int)$a['ref_id']); else rapportino_visibile($u, (int)$a['ref_id']);
+    if ($a['tipo'] === 'cliente') { if ($u['ruolo'] !== 'admin') errore('Non hai i permessi per questo documento.', 403); }
+    elseif ($a['tipo'] === 'richiesta') richiesta_visibile($u, (int)$a['ref_id']); else rapportino_visibile($u, (int)$a['ref_id']);
     $path = cartella_allegati() . '/' . $a['file'];
     if (!is_file($path)) errore('File non trovato sul server.', 404);
     header('Content-Type: ' . $a['mime']);
@@ -887,7 +897,8 @@ case 'allegato_elimina':
     $st->execute([(int)(input()['id'] ?? 0)]);
     $a = $st->fetch();
     if (!$a) errore('Allegato non trovato.', 404);
-    if ($a['tipo'] === 'richiesta') { if (!in_array($u['ruolo'], RUOLI_EXTRA, true)) errore('Non hai i permessi per questa operazione.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
+    if ($a['tipo'] === 'cliente') { if ($u['ruolo'] !== 'admin') errore('Non hai i permessi per questa operazione.', 403); }
+    elseif ($a['tipo'] === 'richiesta') { if (!in_array($u['ruolo'], RUOLI_EXTRA, true)) errore('Non hai i permessi per questa operazione.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else {
         $r = rapportino_visibile($u, (int)$a['ref_id']);
         if ($r['stato'] !== 'in_corso') {
@@ -917,6 +928,94 @@ case 'riepilogo_extra':
     $out = [];
     foreach ($st as $r) $out[] = ['cantiereId' => (int)$r['id'], 'mese' => (int)$r['mese'], 'ore' => (float)$r['ore'], 'collegate' => (float)$r['collegate']];
     json_out(['righe' => $out]);
+
+/* ================= documenti del cliente (admin) ================= */
+case 'documenti_cliente':
+    richiedi($ADMIN);
+    $cid = (int)($_GET['cliente'] ?? 0);
+    $st = db()->prepare('SELECT d.*, t.nome AS tipo_nome, t.campi_contratto FROM documenti_cliente d LEFT JOIN tipi_allegato t ON t.id = d.tipo_allegato_id WHERE d.cliente_id = ? ORDER BY d.data_inizio DESC, d.id DESC');
+    $st->execute([$cid]);
+    $out = [];
+    foreach ($st as $d) $out[] = ['id' => (int)$d['id'], 'tipoAllegatoId' => (int)($d['tipo_allegato_id'] ?? 0), 'tipo' => $d['tipo_nome'] ?? '', 'campiContratto' => (int)($d['campi_contratto'] ?? 0),
+        'descrizione' => $d['descrizione'], 'dataInizio' => $d['data_inizio'] ?? '', 'dataFine' => $d['data_fine'] ?? '', 'dataRinnovo' => $d['data_rinnovo'] ?? '', 'istat' => (int)$d['istat'],
+        'note' => $d['note'] ?? '', 'aggiornato' => $d['aggiornato'], 'aggiornatoDa' => $d['aggiornato_da'], 'allegati' => array_map('allegato_json', allegati_di('cliente', (int)$d['id']))];
+    json_out(['documenti' => $out]);
+
+case 'documento_salva':
+    $u = richiedi($ADMIN);
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $cli = id_o_null('clienti', $in['clienteId'] ?? 0, 'Cliente');
+    if (!$cli) errore('Cliente mancante.');
+    $tipo = id_o_null('tipi_allegato', $in['tipoAllegatoId'] ?? 0, 'Tipo di documento');
+    if (!$tipo) errore('Scegli il tipo di documento (es. Contratto).');
+    $st = db()->prepare("SELECT campi_contratto FROM tipi_allegato WHERE id = ? AND ambito = 'cliente'");
+    $st->execute([$tipo]);
+    $tt = $st->fetch();
+    if (!$tt) errore('Tipo di documento non valido per un cliente.');
+    $desc = testo($in['descrizione'] ?? '', 200, false, 'Descrizione');
+    $note = testo($in['note'] ?? '', 10000, false, 'Note');
+    $ini = $fin = $rin = null;
+    $istat = 0;
+    if ((int)$tt['campi_contratto'] === 1) {
+        $ini = data_iso($in['dataInizio'] ?? '', 'data inizio');
+        $fin = data_iso($in['dataFine'] ?? '', 'data fine');
+        $rin = data_iso($in['dataRinnovo'] ?? '', 'data rinnovo');
+        if ($ini && $fin && $fin < $ini) errore('La data fine è precedente alla data inizio.');
+        $istat = empty($in['istat']) ? 0 : 1;
+    }
+    if ($id) {
+        $d = documento_cliente($id);
+        db()->prepare('UPDATE documenti_cliente SET tipo_allegato_id = ?, descrizione = ?, data_inizio = ?, data_fine = ?, data_rinnovo = ?, istat = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
+            ->execute([$tipo, $desc, $ini, $fin, $rin, $istat, $note, $u['username'], $id]);
+    } else {
+        db()->prepare('INSERT INTO documenti_cliente (cliente_id, tipo_allegato_id, descrizione, data_inizio, data_fine, data_rinnovo, istat, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$cli, $tipo, $desc, $ini, $fin, $rin, $istat, $note, $u['username']]);
+        $id = (int)db()->lastInsertId();
+    }
+    registra('documento_cliente_salva', "cliente $cli doc $id");
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'documento_elimina':
+    richiedi($ADMIN);
+    $d = documento_cliente((int)(input()['id'] ?? 0));
+    elimina_allegati('cliente', (int)$d['id']);
+    db()->prepare('DELETE FROM documenti_cliente WHERE id = ?')->execute([$d['id']]);
+    registra('documento_cliente_elimina', "doc {$d['id']}");
+    json_out(['ok' => true]);
+
+/* ================= destinazione dal nome del cantiere (admin) ================= */
+case 'destinazione_da_cantiere':
+    $u = richiedi($ADMIN);
+    $in = input();
+    $ids = !empty($in['tutti'])
+        ? array_map('intval', array_column(db()->query('SELECT id FROM cantieri WHERE destinazione_id IS NULL')->fetchAll(), 'id'))
+        : [(int)($in['cantiereId'] ?? 0)];
+    $pdo = db();
+    $pdo->beginTransaction();
+    $create = 0; $collegati = 0; $ultima = null;
+    $trova = $pdo->prepare('SELECT id FROM destinazioni WHERE nome = ?');
+    foreach ($ids as $kid) {
+        $st = $pdo->prepare('SELECT id, nome FROM cantieri WHERE id = ?');
+        $st->execute([$kid]);
+        $k = $st->fetch();
+        if (!$k) errore('Cantiere non trovato.', 404);
+        $nome = mb_substr(nome_destinazione_da_cantiere($k['nome']), 0, 200);
+        if ($nome === '') { if (empty($in['tutti'])) errore('Il nome del cantiere prima del carattere "_" è vuoto.'); continue; }
+        $trova->execute([$nome]);
+        $did = $trova->fetch()['id'] ?? null;
+        if (!$did) {
+            $pdo->prepare('INSERT INTO destinazioni (nome, aggiornato_da) VALUES (?, ?)')->execute([$nome, $u['username']]);
+            $did = (int)$pdo->lastInsertId();
+            $create++;
+        }
+        $pdo->prepare('UPDATE cantieri SET destinazione_id = ?, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$did, $u['username'], $kid]);
+        $collegati++;
+        $ultima = ['id' => (int)$did, 'nome' => $nome];
+    }
+    $pdo->commit();
+    registra('destinazioni_da_cantieri', "$create create, $collegati cantieri collegati");
+    json_out(['ok' => true, 'create' => $create, 'collegati' => $collegati, 'destinazione' => $ultima]);
 
 /* ================= destinazioni (admin) ================= */
 case 'destinazione_salva':
@@ -1140,7 +1239,7 @@ case 'azzera_conteggio':
     richiedi($ADMIN);
     $n = fn($t) => (int)db()->query("SELECT COUNT(*) n FROM $t")->fetch()['n'];
     json_out(['previsto' => ['stati' => $n('stato_mese'), 'celle' => $n('celle_manuali'), 'righe' => $n('righe_mese'), 'assenze' => $n('assenze_giornata')],
-        'extra' => ['richieste' => $n('richieste_extra'), 'rapportini' => $n('rapportini'), 'collegamenti' => $n('collegamenti_extra'), 'allegati' => $n('allegati')]]);
+        'extra' => ['richieste' => $n('richieste_extra'), 'rapportini' => $n('rapportini'), 'collegamenti' => $n('collegamenti_extra'), 'allegati' => (int)db()->query("SELECT COUNT(*) n FROM allegati WHERE tipo IN ('richiesta','rapportino')")->fetch()['n']]]);
 
 case 'azzera_dati':
     // SOLO dati inseriti nel Previsto del mese e negli Extra: le anagrafiche non vengono toccate
@@ -1161,7 +1260,9 @@ case 'azzera_dati':
     if (!is_dir($dirB) && !@mkdir($dirB, 0750, true)) errore('Impossibile creare la cartella della copia di sicurezza.', 500);
     $stamp = gmdate('Ymd_His');
     $copia = ['creato' => gmdate('c'), 'da' => $u['username'], 'tabelle' => []];
-    foreach ($tabelle as $t) $copia['tabelle'][$t] = db()->query("SELECT * FROM $t")->fetchAll();
+    // gli allegati dei clienti (contratti, capitolati) sono anagrafica: non vengono mai toccati
+    $dove = fn($t) => $t === 'allegati' ? " WHERE tipo IN ('richiesta','rapportino')" : '';
+    foreach ($tabelle as $t) $copia['tabelle'][$t] = db()->query("SELECT * FROM $t" . $dove($t))->fetchAll();
     if (file_put_contents("$dirB/azzeramento_$stamp.json", json_encode($copia, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) === false) errore('Copia di sicurezza non riuscita: nessun dato cancellato.', 500);
     if ($ext) {   // i file allegati vengono spostati nella copia di sicurezza, non cancellati
         @mkdir("$dirB/allegati_$stamp", 0750, true);
@@ -1169,7 +1270,7 @@ case 'azzera_dati':
     }
     $pdo = db();
     $pdo->beginTransaction();
-    foreach ($tabelle as $t) $pdo->exec("DELETE FROM $t");
+    foreach ($tabelle as $t) $pdo->exec("DELETE FROM $t" . $dove($t));
     $pdo->commit();
     $conti = array_map('count', $copia['tabelle']);
     registra('azzeramento_dati', ($prev ? 'previsto ' : '') . ($ext ? 'extra ' : '') . json_encode($conti));
@@ -1359,6 +1460,15 @@ function elimina_allegati(string $tipo, int $ref): void
     $st->execute([$tipo, $ref]);
     foreach ($st->fetchAll() as $a) @unlink(cartella_allegati() . '/' . $a['file']);
     db()->prepare('DELETE FROM allegati WHERE tipo = ? AND ref_id = ?')->execute([$tipo, $ref]);
+}
+
+function documento_cliente(int $id): array
+{
+    $st = db()->prepare('SELECT * FROM documenti_cliente WHERE id = ?');
+    $st->execute([$id]);
+    $d = $st->fetch();
+    if (!$d) errore('Documento non trovato.', 404);
+    return $d;
 }
 
 function richiesta_visibile(array $u, int $id): array
