@@ -44,7 +44,7 @@
       <button data-view="cantieri">Cantieri e assunzioni</button><button data-view="clienti">Clienti</button><button data-view="destinazioni">Destinazioni</button>
       <button data-view="dipendenti">Dipendenti</button><button data-view="budget">Budget Mat/Att</button></div></div>
     <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
-      <button data-view="listini">Listini</button><button data-view="rate">Rate da fatturare</button><button data-view="analitica">Contabilità analitica</button></div></div>
+      <button data-view="listini">Listini</button><button data-view="rate">Rate da fatturare</button><button data-view="costi">Costi orari dipendenti</button><button data-view="analitica">Contabilità analitica</button></div></div>
     <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
       <button data-view="festivi">Festivi</button><button data-view="importa">Importa da Excel</button><button data-view="tabelle">Tabelle e parametri</button><button data-view="utenti">Utenti</button><button data-view="azzera">Azzera dati di prova</button></div></div>
   </nav>
@@ -100,7 +100,7 @@
         <div class="lhead">
           <input class="search" id="lText" type="search" placeholder="Cerca cantiere, cliente, destinazione, project" aria-label="Cerca cantiere">
           <div class="lfil">
-            <select id="lGrp" aria-label="Raggruppa"><option value="dest">Albero: destinazioni › cantieri</option><option value="cli">Albero: clienti › destinazioni › cantieri</option></select>
+            <select id="lGrp" aria-label="Raggruppa" data-nosearch="1"><option value="cli">Albero: cliente › destinazione › cantiere</option><option value="dest">Albero: destinazione › cantiere</option></select>
             <select id="lCli" aria-label="Cliente"><option value="">Tutti i clienti</option></select>
             <select id="lTip" aria-label="Tipologia"><option value="">Tutte le tipologie</option><option value="ordinario">Ordinari</option><option value="extra">Extra</option><option value="periodico">Periodici</option></select>
             <select id="lAtt" aria-label="Stato"><option value="">Attivi e non attivi</option><option value="att">Solo attivi oggi</option></select>
@@ -334,6 +334,21 @@
     <div class="page" id="raWrap"></div>
   </section>
 
+  <section class="view" id="v-costi">
+    <div class="toolbar">
+      <div class="filters">
+        <label for="coAnno">Anno<input id="coAnno" type="number" min="2000" max="2100" style="width:80px"></label>
+        <label for="coMese">Mese<select id="coMese" data-nosearch="1"></select></label>
+        <label for="coTxt">Cerca<input id="coTxt" type="search" class="search" style="min-width:200px;padding:5px 8px" placeholder="Nome o codice fiscale"></label>
+        <label class="chk" style="flex-direction:row;align-items:center;gap:6px;align-self:end"><input type="checkbox" id="coMancanti"> Solo senza costo</label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn" id="coCopia">Copia dal mese precedente</button><button class="btn" id="coModello">Scarica modello</button>
+        <label class="btn" for="coFile" style="cursor:pointer">Importa da Excel</label><input type="file" id="coFile" accept=".xlsx,.xls,.csv" hidden>
+        <button class="btn primary" id="coSalva" disabled>Salva</button></div>
+    </div>
+    <div class="page" id="coWrap"></div>
+  </section>
+
   <section class="view" id="v-analitica">
     <div class="toolbar">
       <div class="filters">
@@ -343,9 +358,9 @@
         <label for="anDest">Destinazione<select id="anDest"></select></label>
         <label for="anCant">Cantiere<select id="anCant"></select></label>
         <label for="anArea">Area<select id="anArea"></select></label>
-        <label for="anVista">Vista<select id="anVista"><option value="cant">Riepilogo per cantiere</option><option value="conti">Riepilogo per conto</option><option value="mov">Movimenti</option></select></label>
+        <label for="anVista">Vista<select id="anVista"><option value="cant">Riepilogo per cantiere</option><option value="conti">Riepilogo per conto</option><option value="dip">Personale per dipendente</option><option value="mov">Movimenti</option></select></label>
       </div>
-      <div class="actions" style="margin-left:auto"><button class="btn primary" id="anGen">Genera ricavi del mese</button><button class="btn" id="anMov">+ Movimento</button><button class="btn" id="anChiudi">Chiudi mese</button><button class="btn" id="anXls">Scarica Excel</button></div>
+      <div class="actions" style="margin-left:auto"><button class="btn primary" id="anGen">Genera ricavi del mese</button><button class="btn primary" id="anPers">Genera costo personale</button><button class="btn" id="anMov">+ Movimento</button><button class="btn" id="anChiudi">Chiudi mese</button><button class="btn" id="anXls">Scarica Excel</button></div>
     </div>
     <div class="page" id="anWrap"></div>
   </section>

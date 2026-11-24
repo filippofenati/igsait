@@ -8,7 +8,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 8;
+const SCHEMA_VERSIONE = 9;
 const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -510,6 +510,22 @@ function aggiorna_schema(): void
       CONSTRAINT fk_ma_conto FOREIGN KEY (conto_id) REFERENCES piano_conti(id) ON DELETE RESTRICT) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS mesi_analitica (anno SMALLINT NOT NULL, mese TINYINT NOT NULL, chiuso TINYINT(1) NOT NULL DEFAULT 0,
       generato DATETIME NULL, generato_da VARCHAR(60) NOT NULL DEFAULT '', chiuso_il DATETIME NULL, chiuso_da VARCHAR(60) NOT NULL DEFAULT '', PRIMARY KEY (anno, mese)) $T");
+
+    // ---------------- v9: costi orari e costo del personale in analitica ----------------
+    $pdo->exec("CREATE TABLE IF NOT EXISTS costi_orari (id INT AUTO_INCREMENT PRIMARY KEY, dipendente_id INT NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL,
+      costo DECIMAL(10,4) NOT NULL, aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_costo (dipendente_id, anno, mese),
+      CONSTRAINT fk_costo_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
+    if (!colonna_esiste('piano_conti', 'uso')) {
+        $pdo->exec("ALTER TABLE piano_conti ADD uso ENUM('','canoni','personale') NOT NULL DEFAULT ''");
+        $pdo->exec("UPDATE piano_conti SET uso = 'canoni' WHERE codice = 'R01' AND tipo = 'ricavo'");
+        $pdo->exec("UPDATE piano_conti SET uso = 'personale', descrizione = IF(descrizione = 'Costo del personale', 'Costo manodopera', descrizione) WHERE codice = 'C01' AND tipo = 'costo'");
+    }
+    if (!colonna_esiste('movimenti_analitici', 'dipendente_id')) {
+        $pdo->exec("ALTER TABLE movimenti_analitici MODIFY origine ENUM('canone','extra','manuale','personale') NOT NULL DEFAULT 'manuale',
+            ADD dipendente_id INT NULL, ADD ore DECIMAL(10,2) NULL,
+            ADD CONSTRAINT fk_ma_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE SET NULL");
+    }
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

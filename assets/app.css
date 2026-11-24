@@ -358,3 +358,23 @@ table.rate tr.grprow td{background:var(--bg);padding-top:10px}
 table.rate tr.fatta td{color:var(--muted)}
 td.over,b.over,.over{color:var(--bad)}
 .toolbar input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--surface);color:var(--ink)}
+/* v10: elenchi con ricerca */
+select.ss-native{display:none!important}
+.ss{display:inline-block;min-width:0;position:relative}
+label>.ss,.fields .ss,.frm .ss,.lfil .ss{display:block;width:100%}
+.ss-btn{width:100%;min-width:120px;text-align:left;font:inherit;font-size:inherit;color:var(--ink);background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23667'/%3E%3C/svg%3E") no-repeat right 9px center;
+  border:1px solid var(--line);border-radius:6px;padding:6px 26px 6px 9px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.ss-btn:disabled{opacity:.6;cursor:default}.ss-btn.on{border-color:var(--accent);background-color:var(--accent-soft)}
+.ss-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.lfil .ss-btn{font-size:12px;padding:4px 24px 4px 6px}
+.ss-pop{position:fixed;z-index:1000;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16);display:flex;flex-direction:column;overflow:hidden;max-width:min(620px,96vw)}
+.ss-pop .ss-q{margin:6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.ss-pop ul{list-style:none;margin:0;padding:0 0 6px;overflow:auto}
+.ss-pop li{padding:6px 12px;cursor:pointer;font-size:13px}.ss-pop li.act{background:var(--accent-soft)}.ss-pop li.sel{font-weight:600}
+.ss-pop li.ss-g{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);cursor:default;padding-top:9px}.ss-pop li.dis{color:var(--muted);cursor:default}
+.ss-pop li.ss-vuoto{color:var(--muted);cursor:default}
+/* v10 albero e avvisi */
+.list li.tnode.tcli button{background:var(--surface);font-size:14px}.list li.tnode.tcli .t{font-size:13.5px}
+.list li.tnode.lv1 button{padding-left:24px;background:var(--bg)}.list li.lv1:not(.tnode) button{padding-left:26px}.list li.lv2 button{padding-left:44px}
+.card.avvisi{border-color:#e2b65c;background:#fffaf0;max-width:1000px;font-size:13px}
+#coWrap td{vertical-align:middle;padding-top:4px;padding-bottom:4px}
