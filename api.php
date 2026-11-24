@@ -857,8 +857,9 @@ case 'richiedi_fatturazione':
     foreach ($st as $x) {
         $imp = round((float)$x['quantita'] * (float)$x['prezzo'], 2);
         $totRend += $imp;
-        $rend[] = sprintf('  %-12s %-40s %8s %-4s x %12s = %14s', mb_substr($x['codice'] ?: '-', 0, 12), mb_substr($x['descrizione'], 0, 40), $num($x['quantita'], 3), $x['um'],
-            $num($x['prezzo'], 4) . ' €', $eur($imp));
+        $rend[] = sprintf('  %-10s %-12s %-40s %8s %-4s x %12s = %14s', $x['data_esecuzione'] ? date('d/m/Y', strtotime($x['data_esecuzione'])) : '-', mb_substr($x['codice'] ?: '-', 0, 12),
+            mb_substr($x['descrizione'], 0, 40), $num($x['quantita'], 3), $x['um'], $num($x['prezzo'], 4) . ' €', $eur($imp))
+            . (trim((string)$x['note']) !== '' ? "\n             Note: " . $x['note'] : '');
     }
     $sezRend = $rend ? "Rendicontazione:\n" . implode("\n", $rend) . "\n  TOTALE RENDICONTAZIONE: " . $eur($totRend) . "\n\n" : '';
     $cf = null;
@@ -1158,7 +1159,7 @@ case 'rendiconto':
     $q = richiesta_visibile($u, (int)($_GET['richiesta'] ?? 0));
     $st = db()->prepare('SELECT * FROM richiesta_righe WHERE richiesta_id = ? ORDER BY ordine, id');
     $st->execute([$q['id']]);
-    $righe = array_map(fn($r) => ['id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'listinoId' => (int)($r['listino_id'] ?? 0), 'origine' => $r['origine'],
+    $righe = array_map(fn($r) => ['data' => $r['data_esecuzione'] ?? '', 'note' => $r['note'] ?? '', 'id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'listinoId' => (int)($r['listino_id'] ?? 0), 'origine' => $r['origine'],
         'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'], 'prezzo' => (float)$r['prezzo']], $st->fetchAll());
     json_out(['righe' => $righe, 'prezzi' => prezzi_disponibili($q), 'bloccato' => rendiconto_bloccato((int)$q['id'])]);
 
@@ -1174,7 +1175,7 @@ case 'rendiconto_salva':
     $pdo = db();
     $pdo->beginTransaction();
     $pdo->prepare('DELETE FROM richiesta_righe WHERE richiesta_id = ?')->execute([$q['id']]);
-    $ins = $pdo->prepare('INSERT INTO richiesta_righe (richiesta_id, ordine, articolo_id, listino_id, origine, codice, descrizione, um, quantita, prezzo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $ins = $pdo->prepare('INSERT INTO richiesta_righe (richiesta_id, ordine, articolo_id, listino_id, origine, codice, descrizione, um, quantita, prezzo, data_esecuzione, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     foreach (array_values($righe) as $i => $r) {
         $aid = id_o_null('articoli', $r['articoloId'] ?? 0, 'Articolo');
         $orig = in_array($r['origine'] ?? '', ['cantiere', 'cliente', 'manuale', 'libera'], true) ? $r['origine'] : ($aid ? 'manuale' : 'libera');
@@ -1185,7 +1186,8 @@ case 'rendiconto_salva':
         $desc = testo($r['descrizione'] ?? '', 255, true, 'Descrizione della riga ' . ($i + 1));
         $qta = numero_o_null($r['quantita'] ?? null, 'Quantità', 9999999) ?? 0;
         $pr = numero_o_null($r['prezzo'] ?? null, 'Prezzo', 99999999) ?? 0;
-        $ins->execute([$q['id'], $i, $aid, $lis, $orig, testo($r['codice'] ?? '', 40, false, 'Codice'), $desc, testo($r['um'] ?? '', 10, false, 'UM'), $qta, $pr]);
+        $ins->execute([$q['id'], $i, $aid, $lis, $orig, testo($r['codice'] ?? '', 40, false, 'Codice'), $desc, testo($r['um'] ?? '', 10, false, 'UM'), $qta, $pr,
+            data_iso($r['data'] ?? '', 'data esecuzione della riga ' . ($i + 1)), testo($r['note'] ?? '', 500, false, 'Note della riga ' . ($i + 1))]);
     }
     $pdo->commit();
     registra('rendiconto_salva', "richiesta {$q['id']}: " . count($righe) . ' righe');

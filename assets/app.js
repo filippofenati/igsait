@@ -1784,26 +1784,30 @@ function renderRendiconto(){
   const gr=o=>R.prezzi.filter(p=>p.origine===o);
   const optg=(o,lab)=>{const L=gr(o);return L.length?`<optgroup label="${lab}">${L.map(p=>`<option value="${o}|${p.articoloId}">${esc(p.codice)} · ${esc(p.descrizione)}${p.prezzo!=null?` — ${esc(n4.format(p.prezzo))} €/${esc(p.um||"")}`:""}</option>`).join("")}</optgroup>`:""};
   let h=`${ro?`<p class="note"><b>Bloccata:</b> la richiesta ha rapportini in fatturazione.</p>`:""}`;
-  h+=R.righe.length?`<table class="simple rend"><tr><th>Codice</th><th>Descrizione</th><th>Origine</th><th>UM</th><th class="num">Quantità</th><th class="num">Prezzo €</th><th class="num">Importo €</th><th></th></tr>
-    ${R.righe.map((x,i)=>`<tr><td>${esc(x.codice)}</td><td>${ro?esc(x.descrizione):`<input class="tbin" data-rd="${i}" value="${esc(x.descrizione)}" maxlength="255" aria-label="Descrizione">`}</td><td><span class="pill or-${x.origine}" data-ror="${i}">${ORIG[x.origine]}</span></td>
+  h+=R.righe.length?`<table class="simple rend"><tr><th>Data esecuzione</th><th>Codice</th><th>Descrizione e note</th><th>Origine</th><th>UM</th><th class="num">Quantità</th><th class="num">Prezzo €</th><th class="num">Importo €</th><th></th></tr>
+    ${R.righe.map((x,i)=>`<tr><td>${ro?esc(itDate(x.data)):`<input type="date" class="tbin" data-rdt="${i}" value="${esc(x.data||"")}" style="width:135px" aria-label="Data esecuzione">`}</td><td>${esc(x.codice)}</td>
+      <td>${ro?`${esc(x.descrizione)}${x.note?`<br><span class="note">${esc(x.note)}</span>`:""}`:`<input class="tbin" data-rd="${i}" value="${esc(x.descrizione)}" maxlength="255" aria-label="Descrizione"><input class="tbin rnote" data-rn="${i}" value="${esc(x.note||"")}" maxlength="500" placeholder="Note" aria-label="Note">`}</td><td><span class="pill or-${x.origine}" data-ror="${i}">${ORIG[x.origine]}</span></td>
       <td>${ro?esc(x.um):`<input class="tbin" data-ru="${i}" value="${esc(x.um)}" maxlength="10" style="width:56px" aria-label="UM">`}</td>
       <td class="num">${ro?esc(nfC.format(x.quantita)):`<input class="tbin" data-rq="${i}" inputmode="decimal" value="${esc(fmtIn(x.quantita))}" style="width:80px;text-align:right" aria-label="Quantità">`}</td>
       <td class="num">${ro?esc(n4.format(x.prezzo)):`<input class="tbin" data-rp="${i}" inputmode="decimal" value="${esc(fmtIn(x.prezzo))}" style="width:96px;text-align:right" aria-label="Prezzo">`}</td>
       <td class="num"><b data-rimpo="${i}">${nf.format(r2((+x.quantita||0)*(+x.prezzo||0)))}</b></td><td style="text-align:right">${ro?"":`<button class="btn small danger" data-rx="${i}" type="button" aria-label="Togli riga">✕</button>`}</td></tr>`).join("")}
-    <tr class="tot"><td colspan="6" style="text-align:right">Totale rendicontazione</td><td class="num"><b id="rdTot">${nf.format(tot)} €</b></td><td></td></tr>
-    ${q.importo!=null?`<tr><td colspan="6" style="text-align:right" class="note">Importo della richiesta ${q.categoria==="preventivo"?"(preventivo)":""}</td><td class="num note">${nf.format(q.importo)} €</td><td></td></tr>
-    <tr><td colspan="6" style="text-align:right" class="note">Differenza</td><td class="num ${tot>q.importo+0.005?"over":""}" id="rdDiff">${nf.format(r2(tot-q.importo))} €</td><td></td></tr>`:""}</table>`
+    <tr class="tot"><td colspan="7" style="text-align:right">Totale rendicontazione</td><td class="num"><b id="rdTot">${nf.format(tot)} €</b></td><td></td></tr>
+    ${q.importo!=null?`<tr><td colspan="7" style="text-align:right" class="note">Importo della richiesta ${q.categoria==="preventivo"?"(preventivo)":""}</td><td class="num note">${nf.format(q.importo)} €</td><td></td></tr>
+    <tr><td colspan="7" style="text-align:right" class="note">Differenza</td><td class="num ${tot>q.importo+0.005?"over":""}" id="rdDiff">${nf.format(r2(tot-q.importo))} €</td><td></td></tr>`:""}</table>`
     :`<p class="note">Nessuna riga. Aggiungi gli articoli del listino (del cantiere o del cliente di fatturazione), articoli con prezzo a mano o righe libere.</p>`;
   if(!ro)h+=`<div class="actions" style="margin-top:10px"><select id="rdArt" aria-label="Articolo da aggiungere" style="max-width:520px">${optg("cantiere","Listino del cantiere")}${optg("cliente","Listino del cliente di fatturazione")}${optg("manuale","Altri articoli (prezzo a mano)")}</select>
     <button class="btn" id="rdAdd" type="button">+ Aggiungi articolo</button><button class="btn" id="rdLib" type="button">+ Riga libera</button>
     <span style="margin-left:auto" id="rdLbl" class="${R.dirty?"dirty":"note"}">${R.dirty?"Modifiche non salvate":""}</span><button class="btn primary" id="rdSave" type="button" ${R.dirty?"":"disabled"}>Salva rendicontazione</button></div>`;
   box.innerHTML=h;
 }
+function dataRigaNuova(){const L=S.rend.righe;return (L.length&&L[L.length-1].data)||new Date().toISOString().slice(0,10)}
 function rendSporco(){S.rend.dirty=true;renderRendiconto()}
 function trovaPrezzo(art,orig){return S.rend.prezzi.find(p=>p.articoloId===art&&p.origine===orig)}
 $("qWrap").addEventListener("change",e=>{const t=e.target,R=S.rend;if(!R||!t.closest("#qRend"))return;
-  const i=+(t.dataset.rd??t.dataset.ru??t.dataset.rq??t.dataset.rp??-1);if(i<0)return;const x=R.righe[i];
+  const i=+(t.dataset.rd??t.dataset.ru??t.dataset.rq??t.dataset.rp??t.dataset.rdt??t.dataset.rn??-1);if(i<0)return;const x=R.righe[i];
   if(t.dataset.rd!==undefined)x.descrizione=t.value;
+  if(t.dataset.rdt!==undefined)x.data=t.value;
+  if(t.dataset.rn!==undefined)x.note=t.value;
   if(t.dataset.ru!==undefined)x.um=t.value;
   if(t.dataset.rq!==undefined||t.dataset.rp!==undefined){const v=t.dataset.rp!==undefined?parseImp(t.value):parseNum(t.value);if(isNaN(v)||v<0){toast("Valore non valido");renderRendiconto();return}
     if(t.dataset.rq!==undefined)x.quantita=v;else{x.prezzo=v;if(x.origine==="cantiere"||x.origine==="cliente"){const p=trovaPrezzo(x.articoloId,x.origine);if(p&&Math.abs(p.prezzo-v)>0.00005)x.origine="manuale"}}}
@@ -1816,9 +1820,9 @@ $("qWrap").addEventListener("change",e=>{const t=e.target,R=S.rend;if(!R||!t.clo
   if($("rdLbl")){$("rdLbl").textContent="Modifiche non salvate";$("rdLbl").className="dirty"}if($("rdSave"))$("rdSave").disabled=false;});
 $("qWrap").addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!S.rend||!S.qDet)return;const R=S.rend;
   if(t.id==="rdAdd"){const [o,id]=$("rdArt").value.split("|"),p=trovaPrezzo(+id,o);if(!p)return;
-    R.righe.push({id:0,articoloId:p.articoloId,origine:o,codice:p.codice,descrizione:p.descrizione,um:p.um||"",quantita:1,prezzo:p.prezzo??0});rendSporco();
+    R.righe.push({id:0,articoloId:p.articoloId,origine:o,codice:p.codice,descrizione:p.descrizione,um:p.um||"",quantita:1,prezzo:p.prezzo??0,data:dataRigaNuova(),note:""});rendSporco();
     document.querySelector(`[data-rq="${R.righe.length-1}"]`)?.select();if(p.prezzo==null)toast("Articolo senza listino: scrivi il prezzo a mano");return}
-  if(t.id==="rdLib"){R.righe.push({id:0,articoloId:0,origine:"libera",codice:"",descrizione:"",um:"",quantita:1,prezzo:0});rendSporco();document.querySelector(`[data-rd="${R.righe.length-1}"]`)?.focus();return}
+  if(t.id==="rdLib"){R.righe.push({id:0,articoloId:0,origine:"libera",codice:"",descrizione:"",um:"",quantita:1,prezzo:0,data:dataRigaNuova(),note:""});rendSporco();document.querySelector(`[data-rd="${R.righe.length-1}"]`)?.focus();return}
   if(t.dataset.rx!==undefined){R.righe.splice(+t.dataset.rx,1);rendSporco();return}
   if(t.id==="rdSave"){if(R.righe.some(x=>!String(x.descrizione).trim())){toast("Ogni riga deve avere una descrizione");return}
     t.disabled=true;try{await api("rendiconto_salva",{richiestaId:R.qid,righe:R.righe});toast("Rendicontazione salvata");await caricaRendiconto(R.qid)}catch(err){toast(err.message,6000);t.disabled=false}return}
@@ -2064,20 +2068,26 @@ function ssApri(sel,iniziale=""){
       if(g!==gr){gr=g;if(g)h+=`<li class="ss-g">${esc(g)}</li>`}
       voci.push(o);h+=`<li role="option" data-i="${voci.length-1}" class="${o.selected?"sel":""}${o.disabled?" dis":""}" aria-selected="${o.selected}">${esc(t)||"&nbsp;"}</li>`}
     ul.innerHTML=h||`<li class="ss-vuoto">Nessuna voce trovata</li>`;att=Math.max(0,voci.findIndex(o=>o.selected));if(parole.length)att=0;evid()};
-  const evid=()=>{ul.querySelectorAll("li.act").forEach(x=>x.classList.remove("act"));const li=ul.querySelector(`li[data-i="${att}"]`);if(li){li.classList.add("act");li.scrollIntoView({block:"nearest"})}};
+  const evid=()=>{ul.querySelectorAll("li.act").forEach(x=>x.classList.remove("act"));const li=ul.querySelector(`li[data-i="${att}"]`);if(!li)return;li.classList.add("act");
+    // scorrimento solo dentro l'elenco (scrollIntoView farebbe scorrere anche la pagina)
+    if(li.offsetTop<ul.scrollTop)ul.scrollTop=li.offsetTop;else if(li.offsetTop+li.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=li.offsetTop+li.offsetHeight-ul.clientHeight};
   const scegli=i=>{const o=voci[i];if(!o||o.disabled)return;ssChiudi();b.focus();if(o.value!==sel.value||!o.selected){sel.value=o.value;sel.dispatchEvent(new Event("input",{bubbles:true}));sel.dispatchEvent(new Event("change",{bubbles:true}))}};
   q.addEventListener("input",disegna);
   q.addEventListener("keydown",e=>{if(e.key==="ArrowDown"){e.preventDefault();att=Math.min(voci.length-1,att+1);evid()}else if(e.key==="ArrowUp"){e.preventDefault();att=Math.max(0,att-1);evid()}
     else if(e.key==="Enter"){e.preventDefault();scegli(att)}else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();ssChiudi();b.focus()}else if(e.key==="Tab"){ssChiudi()}});
   ul.addEventListener("mousedown",e=>e.preventDefault());
+  ul.addEventListener("mousemove",e=>{const li=e.target.closest("li[data-i]");if(li&&+li.dataset.i!==att){att=+li.dataset.i;ul.querySelectorAll("li.act").forEach(x=>x.classList.remove("act"));li.classList.add("act")}});
   ul.addEventListener("click",e=>{const li=e.target.closest("li[data-i]");if(li)scegli(+li.dataset.i)});
   p.addEventListener("click",e=>e.stopPropagation());
-  ssAperto={sel,p};q.value=iniziale;disegna();q.focus();
+  const posiziona=()=>{const r=b.getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight){ssChiudi();return}
+    const hDisp=window.innerHeight-r.bottom-8,su=hDisp<220&&r.top>hDisp;p.style.left=Math.max(4,Math.min(r.left,window.innerWidth-Math.max(r.width,280)-4))+"px";
+    p.style.top=su?"":(r.bottom+2)+"px";p.style.bottom=su?(window.innerHeight-r.top+2)+"px":"";p.style.maxHeight=Math.min(380,(su?r.top:hDisp)-6)+"px"};
+  ssAperto={sel,p,posiziona};q.value=iniziale;disegna();q.focus({preventScroll:true});
 }
 function ssChiudi(){if(ssAperto){ssAperto.p.remove();ssAperto=null}}
 document.addEventListener("click",()=>ssChiudi());
 window.addEventListener("resize",()=>ssChiudi());
-document.addEventListener("scroll",e=>{if(ssAperto&&!ssAperto.p.contains(e.target))ssChiudi()},true);
+document.addEventListener("scroll",e=>{if(ssAperto&&!ssAperto.p.contains(e.target))ssAperto.posiziona()},true);
 let ssPend=false;
 function ssScansiona(){ssPend=false;document.querySelectorAll("select:not(.ss-native)").forEach(ssPotenzia)}
 new MutationObserver(()=>{if(!ssPend){ssPend=true;requestAnimationFrame(ssScansiona)}}).observe(document.body,{childList:true,subtree:true});
