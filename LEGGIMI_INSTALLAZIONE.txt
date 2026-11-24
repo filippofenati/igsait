@@ -42,12 +42,29 @@ PASSI
    vai su "Importa da Excel" e carica il tuo file con il foglio DB:
    clienti, cantieri e assunzioni vengono caricati in automatico.
 
-7. CREA GLI UTENTI
-   Scheda "Utenti" > "Nuovo utente". Ruoli:
-   - Admin:     tutto, compresa la gestione utenti
-   - Operatore: modifica clienti, cantieri, assunzioni, festivi e importa
-   - Lettura:   consulta previsto e anagrafiche
+7. CREA AREE E UTENTI
+   Scheda "Tabelle": crea le aree (es. Torino, Liguria) e assegnale ai
+   cantieri (scheda "Cantieri e assunzioni"). Poi scheda "Utenti" >
+   "Nuovo utente". Ruoli:
+   - Admin:     legge e modifica tutto
+   - Direttore: solo Previsto del mese; modifica righe A ed extra;
+                stati Inserito e Controllato (avanti e indietro)
+   - Gestore:   solo Previsto del mese; modifica righe A ed extra;
+                stato da "Da inserire" a "Inserito" e viceversa
+   - Lettura:   consulta il Previsto del mese
+   Direttori e gestori con un'area vedono solo i cantieri di quell'area;
+   senza area vedono tutto.
    Al primo accesso ogni utente deve cambiare la password ricevuta.
+
+7b. ACCESSO A DUE FATTORI (codice via email)
+   In config.php la voce 'due_fattori' => true attiva il codice via email.
+   Su Hostinger: hPanel > Email > crea la casella noreply@igsasrl.it,
+   poi in config.php compila la sezione 'email' con host
+   smtp.hostinger.com, porta 465, sicurezza ssl, utente = indirizzo della
+   casella, password = password della casella.
+   Ogni utente deve avere un indirizzo email (scheda Utenti).
+   "Ricorda questo dispositivo" evita il codice per 30 giorni su quel PC;
+   l'amministratore può revocare i dispositivi ricordati dalla scheda Utenti.
 
 8. FORZA HTTPS (consigliato)
    Quando il certificato SSL è attivo, nel file .htaccess togli il

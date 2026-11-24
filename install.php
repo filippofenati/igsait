@@ -37,18 +37,21 @@ try { $utenti = (int)db()->query('SELECT COUNT(*) n FROM utenti')->fetch()['n'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = trim((string)($_POST['username'] ?? ''));
     $nome = trim((string)($_POST['nome'] ?? ''));
+    $email = trim((string)($_POST['email'] ?? ''));
     $p1 = (string)($_POST['password'] ?? '');
     $p2 = (string)($_POST['password2'] ?? '');
     if (!preg_match('/^[A-Za-z0-9._@-]{3,60}$/', $user)) $msg = 'Nome utente non valido (lettere, numeri e . _ - @, almeno 3 caratteri).';
     elseif (mb_strlen($p1) < 10 || !preg_match('/[A-Za-z]/', $p1) || !preg_match('/\d/', $p1)) $msg = 'La password deve avere almeno 10 caratteri, con lettere e numeri.';
     elseif ($p1 !== $p2) $msg = 'Le due password non coincidono.';
+    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) $msg = 'Inserisci un indirizzo email valido: serve per ricevere il codice di accesso.';
     elseif ($utenti > 0) $msg = 'Esiste già almeno un utente: installazione già eseguita.';
     else {
         $sql = file_get_contents(__DIR__ . '/lib/schema.sql');
         $sql = preg_replace('/^--.*$/m', '', $sql);
         foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) db()->exec($stmt);
-        db()->prepare("INSERT INTO utenti (username, nome, password_hash, ruolo, attivo) VALUES (?, ?, ?, 'admin', 1)")
-            ->execute([$user, $nome, password_hash($p1, PASSWORD_DEFAULT)]);
+        aggiorna_schema();
+        db()->prepare("INSERT INTO utenti (username, nome, email, password_hash, ruolo, attivo) VALUES (?, ?, ?, ?, 'admin', 1)")
+            ->execute([$user, $nome, $email, password_hash($p1, PASSWORD_DEFAULT)]);
         db()->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES (?, 'installazione', 'Creato amministratore')")->execute([$user]);
         if (@file_put_contents(__DIR__ . '/installato.lock', date('c')) === false) {
             pagina('<h1>Quasi fatto</h1><p class="ok">Database e amministratore creati.</p><p class="err">Non riesco a scrivere il file <code>installato.lock</code>: crealo tu (vuoto) nella cartella dell\'applicazione via FTP, poi elimina <code>install.php</code>.</p>');
@@ -63,6 +66,7 @@ pagina('<h1>Installazione · Previsto Cantieri</h1><p>Connessione al database ri
     '<form method="post" autocomplete="off">
     <label>Nome utente amministratore<input name="username" required value="' . $h($_POST['username'] ?? 'admin') . '"></label>
     <label>Nome e cognome<input name="nome" value="' . $h($_POST['nome'] ?? '') . '"></label>
+    <label>Email (riceverai qui il codice di accesso)<input type="email" name="email" required value="' . $h($_POST['email'] ?? '') . '"></label>
     <label>Password (min. 10 caratteri, lettere e numeri)<input type="password" name="password" required></label>
     <label>Ripeti password<input type="password" name="password2" required></label>
     <button type="submit">Crea database e amministratore</button></form>');

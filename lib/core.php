@@ -3,8 +3,13 @@ declare(strict_types=1);
 
 if (!defined('PREVISTO')) { http_response_code(403); exit; }
 
-const RUOLI = ['lettura' => 1, 'operatore' => 2, 'admin' => 3];
+const RUOLI = ['admin' => 'Admin', 'direttore' => 'Direttore', 'gestore' => 'Gestore', 'lettura' => 'Lettura'];
+const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono modificare il previsto del mese
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
+const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
+const STATI = ['da_inserire', 'inserito', 'controllato'];
+const SCHEMA_VERSIONE = 4;
+const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'altro' => 'Altro'];
 
 function config(): array
 {
@@ -69,7 +74,13 @@ function json_out($data, int $status = 200): void
 
 function errore(string $msg, int $status = 400): void
 {
+    if (db_in_transazione()) db()->rollBack();
     json_out(['errore' => $msg], $status);
+}
+
+function db_in_transazione(): bool
+{
+    try { return db()->inTransaction(); } catch (Throwable $e) { return false; }
 }
 
 function input(): array
@@ -89,7 +100,8 @@ function utente_corrente(): ?array
     if ($u !== false) return $u;
     $u = null;
     if (!empty($_SESSION['uid'])) {
-        $st = db()->prepare('SELECT id, username, nome, email, ruolo, attivo, cambio_password FROM utenti WHERE id = ?');
+        $st = db()->prepare('SELECT u.id, u.username, u.nome, u.email, u.ruolo, u.attivo, u.cambio_password, u.area_id, a.nome AS area
+            FROM utenti u LEFT JOIN aree a ON a.id = u.area_id WHERE u.id = ?');
         $st->execute([$_SESSION['uid']]);
         $row = $st->fetch();
         if ($row && (int)$row['attivo'] === 1) $u = $row;
@@ -98,12 +110,30 @@ function utente_corrente(): ?array
     return $u;
 }
 
-function richiedi(string $ruolo): array
+/** Richiede che l'utente abbia uno dei ruoli indicati (vuoto = qualsiasi utente collegato). */
+function richiedi(array $ruoli = []): array
 {
     $u = utente_corrente();
     if (!$u) errore('Sessione scaduta: accedi di nuovo.', 401);
-    if (RUOLI[$u['ruolo']] < RUOLI[$ruolo]) errore('Non hai i permessi per questa operazione.', 403);
+    if ($ruoli && !in_array($u['ruolo'], $ruoli, true)) errore('Non hai i permessi per questa operazione.', 403);
     return $u;
+}
+
+/** Condizione SQL sui cantieri visibili all'utente (per area). */
+function filtro_area(array $u, string $alias = 'k'): array
+{
+    if ($u['ruolo'] === 'admin' || $u['area_id'] === null) return ['1=1', []];
+    return ["$alias.area_id = ?", [(int)$u['area_id']]];
+}
+
+function cantiere_visibile(array $u, int $cantiereId): array
+{
+    [$w, $p] = filtro_area($u, 'k');
+    $st = db()->prepare("SELECT k.* FROM cantieri k WHERE k.id = ? AND $w");
+    $st->execute(array_merge([$cantiereId], $p));
+    $c = $st->fetch();
+    if (!$c) errore('Cantiere non trovato o non assegnato alla tua area.', 404);
+    return $c;
 }
 
 function verifica_csrf(): void
@@ -163,43 +193,294 @@ function regola_valida($v): string
     return REGOLE[0];
 }
 
+function norm_nome(string $s): string
+{
+    return mb_strtoupper(preg_replace('/\s+/', ' ', trim($s)));
+}
+
+function giorni_mese(int $y, int $m): int
+{
+    return (int)(new DateTime(sprintf('%04d-%02d-01', $y, $m)))->format('t');
+}
+
 function prossimo_id_riga(): int
 {
     $r = db()->query('SELECT GREATEST(COALESCE((SELECT MAX(id_riga) FROM cantieri),0), COALESCE((SELECT MAX(id_riga) FROM assunzioni),0)) AS m')->fetch();
     return (int)$r['m'] + 1;
 }
 
-/* aggiornamento automatico dello schema per installazioni già esistenti */
-const SCHEMA_VERSIONE = 2;
-function aggiorna_schema(): void
+/* =====================================================================
+   Aggiornamento automatico dello schema (installazioni esistenti)
+   ===================================================================== */
+function tabella_esiste(string $t): bool
 {
-    if (($_SESSION['schema'] ?? 0) >= SCHEMA_VERSIONE) return;
-    db()->exec("CREATE TABLE IF NOT EXISTS attivita_extra (
-      id INT AUTO_INCREMENT PRIMARY KEY,
-      anno SMALLINT NOT NULL,
-      mese TINYINT NOT NULL,
-      cliente_id INT NULL,
-      cantiere VARCHAR(200) NOT NULL DEFAULT '',
-      dipendente VARCHAR(160) NOT NULL,
-      ore TEXT NOT NULL,
-      note VARCHAR(255) NOT NULL DEFAULT '',
-      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
-      KEY k_periodo (anno, mese),
-      CONSTRAINT fk_extra_cliente FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE SET NULL
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $_SESSION['schema'] = SCHEMA_VERSIONE;
+    $st = db()->prepare('SELECT COUNT(*) n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
+    $st->execute([$t]);
+    return (int)$st->fetch()['n'] > 0;
 }
 
-function ore_mese_valide($v, int $giorni): string
+function colonna_esiste(string $t, string $c): bool
 {
-    if (!is_array($v) || count($v) !== $giorni) errore("Le ore devono essere $giorni valori, uno per giorno del mese.");
-    $out = [];
-    foreach ($v as $x) {
-        if (!is_int($x) && !is_float($x) && !(is_string($x) && is_numeric($x))) errore('Valore di ore non numerico.');
-        $f = (float)$x;
-        if ($f < 0 || $f > 24) errore('Le ore giornaliere devono essere tra 0 e 24.');
-        $out[] = $f;
+    $st = db()->prepare('SELECT COUNT(*) n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?');
+    $st->execute([$t, $c]);
+    return (int)$st->fetch()['n'] > 0;
+}
+
+function versione_schema(): int
+{
+    if (!tabella_esiste('impostazioni')) return tabella_esiste('attivita_extra') ? 2 : (tabella_esiste('utenti') ? 1 : 0);
+    $r = db()->query("SELECT valore FROM impostazioni WHERE chiave = 'schema'")->fetch();
+    return $r ? (int)$r['valore'] : 1;
+}
+
+function aggiorna_schema(): void
+{
+    static $fatto = false;
+    if ($fatto) return;
+    $fatto = true;
+    if (versione_schema() >= SCHEMA_VERSIONE) return;
+    $pdo = db();
+    $T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS impostazioni (chiave VARCHAR(40) PRIMARY KEY, valore VARCHAR(255) NOT NULL DEFAULT '') $T");
+
+    // v2: attività extra (sostituita in v3, serve solo per la conversione)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS attivita_extra (
+      id INT AUTO_INCREMENT PRIMARY KEY, anno SMALLINT NOT NULL, mese TINYINT NOT NULL, cliente_id INT NULL,
+      cantiere VARCHAR(200) NOT NULL DEFAULT '', dipendente VARCHAR(160) NOT NULL, ore TEXT NOT NULL,
+      note VARCHAR(255) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_periodo (anno, mese)) $T");
+
+    // v3: tabelle di supporto
+    $pdo->exec("CREATE TABLE IF NOT EXISTS aree (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(100) NOT NULL, UNIQUE KEY uk_area (nome)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS servizi (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(100) NOT NULL, UNIQUE KEY uk_serv (nome)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS giustificativi (
+      id INT AUTO_INCREMENT PRIMARY KEY, codice VARCHAR(8) NOT NULL, descrizione VARCHAR(100) NOT NULL DEFAULT '',
+      tipo ENUM('giornata','ore') NOT NULL DEFAULT 'giornata', attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_cod (codice)) $T");
+    if ((int)$pdo->query('SELECT COUNT(*) n FROM giustificativi')->fetch()['n'] === 0) {
+        $pdo->exec("INSERT INTO giustificativi (codice, descrizione, tipo) VALUES
+          ('ML','Malattia','giornata'),('FE','Ferie','giornata'),('104','Permesso legge 104','giornata'),('RO','Permesso a ore','ore')");
     }
-    return json_encode($out, JSON_PRESERVE_ZERO_FRACTION);
+    if ((int)$pdo->query('SELECT COUNT(*) n FROM servizi')->fetch()['n'] === 0) {
+        $pdo->exec("INSERT INTO servizi (nome) VALUES ('Pulizie'),('Facchinaggio'),('Verde')");
+    }
+
+    // ruoli: operatore -> gestore
+    $pdo->exec("ALTER TABLE utenti MODIFY ruolo VARCHAR(20) NOT NULL DEFAULT 'lettura'");
+    $pdo->exec("UPDATE utenti SET ruolo = 'gestore' WHERE ruolo = 'operatore'");
+    $pdo->exec("UPDATE utenti SET ruolo = 'lettura' WHERE ruolo NOT IN ('admin','direttore','gestore','lettura')");
+    $pdo->exec("ALTER TABLE utenti MODIFY ruolo ENUM('admin','direttore','gestore','lettura') NOT NULL DEFAULT 'lettura'");
+    if (!colonna_esiste('utenti', 'area_id')) {
+        $pdo->exec('ALTER TABLE utenti ADD area_id INT NULL, ADD CONSTRAINT fk_ut_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL');
+    }
+    if (!colonna_esiste('cantieri', 'area_id')) {
+        $pdo->exec('ALTER TABLE cantieri ADD area_id INT NULL, ADD CONSTRAINT fk_cant_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL');
+    }
+    if (!colonna_esiste('cantieri', 'tipologia')) {
+        $pdo->exec("ALTER TABLE cantieri ADD tipologia ENUM('ordinario','extra','periodico') NOT NULL DEFAULT 'ordinario'");
+    }
+    if (!colonna_esiste('cantieri', 'servizio_id')) {
+        $pdo->exec('ALTER TABLE cantieri ADD servizio_id INT NULL, ADD CONSTRAINT fk_cant_serv FOREIGN KEY (servizio_id) REFERENCES servizi(id) ON DELETE SET NULL');
+    }
+
+    // previsto mensile salvato
+    $pdo->exec("CREATE TABLE IF NOT EXISTS stato_mese (
+      id INT AUTO_INCREMENT PRIMARY KEY, cantiere_id INT NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL,
+      stato ENUM('da_inserire','inserito','controllato') NOT NULL DEFAULT 'da_inserire', snapshot MEDIUMTEXT NULL,
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_stato (cantiere_id, anno, mese),
+      CONSTRAINT fk_stato_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS righe_mese (
+      id INT AUTO_INCREMENT PRIMARY KEY, cantiere_id INT NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL,
+      dipendente VARCHAR(160) NOT NULL, note VARCHAR(255) NOT NULL DEFAULT '',
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      KEY k_rm (cantiere_id, anno, mese),
+      CONSTRAINT fk_rm_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS celle_manuali (
+      id INT AUTO_INCREMENT PRIMARY KEY, cantiere_id INT NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL,
+      riga VARCHAR(20) NOT NULL, giorno TINYINT NOT NULL, valore VARCHAR(16) NOT NULL, dipendente VARCHAR(160) NOT NULL DEFAULT '',
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_cella (cantiere_id, anno, mese, riga, giorno), KEY k_cdip (dipendente, anno, mese),
+      CONSTRAINT fk_cm_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS assenze_giornata (
+      id INT AUTO_INCREMENT PRIMARY KEY, dipendente VARCHAR(160) NOT NULL, data DATE NOT NULL, codice VARCHAR(8) NOT NULL,
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_ass (dipendente, data)) $T");
+
+    // conversione delle vecchie "righe extra" in cantieri di tipo extra
+    $vecchie = $pdo->query('SELECT * FROM attivita_extra ORDER BY id')->fetchAll();
+    if ($vecchie) {
+        $pdo->beginTransaction();
+        $cliDef = null;
+        foreach ($vecchie as $e) {
+            $cli = $e['cliente_id'] !== null ? (int)$e['cliente_id'] : null;
+            if ($cli !== null) {
+                $st = $pdo->prepare('SELECT id FROM clienti WHERE id = ?');
+                $st->execute([$cli]);
+                if (!$st->fetch()) $cli = null;
+            }
+            if ($cli === null) {
+                if ($cliDef === null) {
+                    $r = $pdo->query("SELECT id FROM clienti WHERE ragione_sociale = 'Cliente da definire'")->fetch();
+                    if ($r) $cliDef = (int)$r['id'];
+                    else { $pdo->exec("INSERT INTO clienti (ragione_sociale, aggiornato_da) VALUES ('Cliente da definire', 'sistema')"); $cliDef = (int)$pdo->lastInsertId(); }
+                }
+                $cli = $cliDef;
+            }
+            $nome = trim($e['cantiere']) !== '' ? trim($e['cantiere']) : 'Attività extra';
+            $st = $pdo->prepare("SELECT id FROM cantieri WHERE cliente_id = ? AND nome = ? AND tipologia = 'extra'");
+            $st->execute([$cli, $nome]);
+            $kid = $st->fetch()['id'] ?? null;
+            if (!$kid) {
+                $pdo->prepare("INSERT INTO cantieri (id_riga, cliente_id, nome, gestione_festivi, ore, tipologia, aggiornato_da) VALUES (?, ?, ?, 'Previsto', ?, 'extra', 'sistema')")
+                    ->execute([prossimo_id_riga(), $cli, $nome, json_encode(array_fill(0, 28, 0.0), JSON_PRESERVE_ZERO_FRACTION)]);
+                $kid = (int)$pdo->lastInsertId();
+            }
+            $pdo->prepare('INSERT INTO righe_mese (cantiere_id, anno, mese, dipendente, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?)')
+                ->execute([$kid, $e['anno'], $e['mese'], $e['dipendente'], $e['note'], $e['aggiornato_da']]);
+            $rid = 'x' . $pdo->lastInsertId();
+            $ins = $pdo->prepare('INSERT INTO celle_manuali (cantiere_id, anno, mese, riga, giorno, valore, dipendente, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+            foreach (json_decode($e['ore'], true) ?: [] as $i => $h) {
+                if ((float)$h > 0) $ins->execute([$kid, $e['anno'], $e['mese'], $rid, $i + 1, (string)(float)$h, norm_nome($e['dipendente']), 'sistema']);
+            }
+        }
+        $pdo->exec('DELETE FROM attivita_extra');
+        $pdo->commit();
+    }
+
+    // ---------------- v4 ----------------
+    $pdo->exec("CREATE TABLE IF NOT EXISTS destinazioni (
+      id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(200) NOT NULL, indirizzo VARCHAR(200) NOT NULL DEFAULT '',
+      cap VARCHAR(10) NOT NULL DEFAULT '', citta VARCHAR(100) NOT NULL DEFAULT '', provincia VARCHAR(4) NOT NULL DEFAULT '',
+      note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1,
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_dest (nome)) $T");
+    if (!colonna_esiste('cantieri', 'destinazione_id')) {
+        $pdo->exec('ALTER TABLE cantieri ADD destinazione_id INT NULL, ADD CONSTRAINT fk_cant_dest FOREIGN KEY (destinazione_id) REFERENCES destinazioni(id) ON DELETE SET NULL');
+    }
+    if (!colonna_esiste('cantieri', 'codice_project')) {
+        $pdo->exec('ALTER TABLE cantieri ADD codice_project VARCHAR(50) NULL, ADD UNIQUE KEY uk_project (codice_project)');
+    }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS dipendenti (
+      id INT AUTO_INCREMENT PRIMARY KEY, nominativo VARCHAR(160) NOT NULL, nominativo_norm VARCHAR(160) NOT NULL,
+      codice_fiscale VARCHAR(16) NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, note TEXT NULL,
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_dip_nome (nominativo_norm), UNIQUE KEY uk_dip_cf (codice_fiscale)) $T");
+    foreach (['assunzioni', 'righe_mese'] as $tab) {
+        if (!colonna_esiste($tab, 'dipendente_id')) {
+            $pdo->exec("ALTER TABLE $tab ADD dipendente_id INT NULL, ADD CONSTRAINT fk_{$tab}_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE RESTRICT");
+        }
+        foreach ($pdo->query("SELECT id, dipendente FROM $tab WHERE dipendente_id IS NULL")->fetchAll() as $r) {
+            $did = dipendente_id_da_nome($r['dipendente'], 'sistema');
+            $pdo->prepare("UPDATE $tab SET dipendente_id = ? WHERE id = ?")->execute([$did, $r['id']]);
+        }
+    }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS articoli (
+      id INT AUTO_INCREMENT PRIMARY KEY, codice VARCHAR(40) NOT NULL, descrizione VARCHAR(200) NOT NULL DEFAULT '',
+      um VARCHAR(10) NOT NULL DEFAULT '', categoria ENUM('materiale','attrezzatura','altro') NOT NULL DEFAULT 'materiale',
+      attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_art (codice)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS budget_mat (
+      id INT AUTO_INCREMENT PRIMARY KEY, cantiere_id INT NOT NULL, articolo_id INT NOT NULL, anno SMALLINT NOT NULL,
+      mesi TEXT NOT NULL, note VARCHAR(255) NOT NULL DEFAULT '',
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_budget (cantiere_id, articolo_id, anno),
+      CONSTRAINT fk_bud_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE,
+      CONSTRAINT fk_bud_art FOREIGN KEY (articolo_id) REFERENCES articoli(id) ON DELETE RESTRICT) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS dispositivi_fidati (
+      id INT AUTO_INCREMENT PRIMARY KEY, utente_id INT NOT NULL, selettore CHAR(24) NOT NULL, token_hash CHAR(64) NOT NULL,
+      scadenza DATETIME NOT NULL, creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, descrizione VARCHAR(200) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_sel (selettore),
+      CONSTRAINT fk_disp_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE) $T");
+
+    $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
+}
+
+/* ---------- dipendenti (anagrafica) ---------- */
+function dipendente_id_da_nome(string $nome, string $utente): int
+{
+    $nome = preg_replace('/\s+/', ' ', trim($nome));
+    if ($nome === '') errore('Indica il nome del dipendente.');
+    $n = norm_nome($nome);
+    $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ?');
+    $st->execute([$n]);
+    $id = $st->fetch()['id'] ?? null;
+    if ($id) return (int)$id;
+    db()->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, aggiornato_da) VALUES (?, ?, ?)')->execute([$nome, $n, $utente]);
+    return (int)db()->lastInsertId();
+}
+
+function nome_dipendente(int $id): string
+{
+    $st = db()->prepare('SELECT nominativo FROM dipendenti WHERE id = ?');
+    $st->execute([$id]);
+    return $st->fetch()['nominativo'] ?? '';
+}
+
+/* ---------- invio email (codice di accesso) ---------- */
+function invia_email(string $a, string $oggetto, string $testo): void
+{
+    $cfg = config()['email'] ?? [];
+    $modo = $cfg['modo'] ?? 'php';
+    $mitt = $cfg['mittente'] ?? ('noreply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    $nomeMitt = $cfg['nome_mittente'] ?? 'Previsto Cantieri';
+    $sogg = '=?UTF-8?B?' . base64_encode($oggetto) . '?=';
+    $from = '=?UTF-8?B?' . base64_encode($nomeMitt) . '?= <' . $mitt . '>';
+    if ($modo === 'file') {
+        file_put_contents(__DIR__ . '/email_inviate.log', date('c') . " A: $a\nOggetto: $oggetto\n$testo\n-----\n", FILE_APPEND);
+        return;
+    }
+    if ($modo === 'php') {
+        $h = "From: $from\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
+        if (!@mail($a, $sogg, $testo, $h)) throw new RuntimeException('Invio email non riuscito (mail).');
+        return;
+    }
+    // SMTP con autenticazione
+    $host = $cfg['host'] ?? '';
+    $porta = (int)($cfg['porta'] ?? 465);
+    $sic = $cfg['sicurezza'] ?? ($porta === 465 ? 'ssl' : 'tls');
+    $ctx = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+    $fp = @stream_socket_client(($sic === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $porta, $en, $es, 15, STREAM_CLIENT_CONNECT, $ctx);
+    if (!$fp) throw new RuntimeException("Connessione SMTP non riuscita: $es");
+    stream_set_timeout($fp, 15);
+    $leggi = function () use ($fp) { $r = ''; while (($l = fgets($fp, 515)) !== false) { $r .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; } return $r; };
+    $cmd = function (string $c, array $ok) use ($fp, $leggi) {
+        if ($c !== '') fwrite($fp, $c . "\r\n");
+        $r = $leggi();
+        if (!in_array((int)substr($r, 0, 3), $ok, true)) throw new RuntimeException('SMTP: ' . trim($r));
+        return $r;
+    };
+    $nomeHost = gethostname() ?: 'localhost';
+    $cmd('', [220]);
+    $ehlo = $cmd("EHLO $nomeHost", [250]);
+    if ($sic === 'tls') {
+        $cmd('STARTTLS', [220]);
+        if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) throw new RuntimeException('SMTP: STARTTLS non riuscito');
+        $cmd("EHLO $nomeHost", [250]);
+    }
+    if (!empty($cfg['utente'])) {
+        $cmd('AUTH LOGIN', [334]);
+        $cmd(base64_encode($cfg['utente']), [334]);
+        $cmd(base64_encode($cfg['password'] ?? ''), [235]);
+    }
+    $cmd("MAIL FROM:<$mitt>", [250]);
+    $cmd("RCPT TO:<$a>", [250, 251]);
+    $cmd('DATA', [354]);
+    $corpo = str_replace(["\r\n", "\r"], "\n", $testo);
+    $corpo = preg_replace('/^\./m', '..', $corpo);
+    $msg = "From: $from\r\nTo: <$a>\r\nSubject: $sogg\r\nDate: " . date('r') . "\r\nMessage-ID: <" . bin2hex(random_bytes(12)) . "@" . substr(strrchr($mitt, '@') ?: '@localhost', 1) . ">\r\n"
+        . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" . str_replace("\n", "\r\n", $corpo) . "\r\n.";
+    $cmd($msg, [250]);
+    $cmd('QUIT', [221]);
+    fclose($fp);
+}
+
+function due_fattori_attivo(): bool
+{
+    return !empty(config()['due_fattori']);
+}
+
+function maschera_email(string $e): string
+{
+    [$u, $d] = array_pad(explode('@', $e, 2), 2, '');
+    return mb_substr($u, 0, 1) . str_repeat('•', max(2, mb_strlen($u) - 1)) . '@' . $d;
 }

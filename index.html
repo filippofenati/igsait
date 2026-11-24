@@ -21,17 +21,31 @@
     <div class="err" id="lgErr" role="alert"></div>
     <button class="btn primary" type="submit" id="lgBtn">Entra</button>
   </form>
+  <form id="otpForm" autocomplete="off" hidden>
+    <div class="brand">IGSA · Previsto Cantieri</div>
+    <h2>Codice di accesso</h2>
+    <p class="note" style="margin:0" id="otpInfo"></p>
+    <label for="otpCod">Codice di 6 cifre<input id="otpCod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+    <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="otpRic"> Ricorda questo dispositivo per 30 giorni</label>
+    <div class="err" id="otpErr" role="alert"></div>
+    <button class="btn primary" type="submit" id="otpBtn">Verifica e entra</button>
+    <div class="actions" style="justify-content:space-between"><button class="btn small" type="button" id="otpRe">Invia un nuovo codice</button><button class="btn small" type="button" id="otpBack">Torna indietro</button></div>
+  </form>
 </div>
 
 <header class="top">
   <h1 id="appName">Previsto Cantieri</h1>
   <nav class="tabs" role="tablist">
     <button role="tab" data-view="previsto" aria-selected="true">Previsto del mese</button>
-    <button role="tab" data-view="cantieri" aria-selected="false">Cantieri e assunzioni</button>
-    <button role="tab" data-view="clienti" aria-selected="false">Clienti</button>
-    <button role="tab" data-view="festivi" aria-selected="false">Festivi</button>
-    <button role="tab" data-view="importa" aria-selected="false" class="op-only">Importa da Excel</button>
-    <button role="tab" data-view="utenti" aria-selected="false" id="tabUtenti" hidden>Utenti</button>
+    <button role="tab" data-view="cantieri" aria-selected="false" class="adm">Cantieri e assunzioni</button>
+    <button role="tab" data-view="clienti" aria-selected="false" class="adm">Clienti</button>
+    <button role="tab" data-view="destinazioni" aria-selected="false" class="adm">Destinazioni</button>
+    <button role="tab" data-view="dipendenti" aria-selected="false" class="adm">Dipendenti</button>
+    <button role="tab" data-view="budget" aria-selected="false" class="adm">Budget Mat/Att</button>
+    <button role="tab" data-view="festivi" aria-selected="false" class="adm">Festivi</button>
+    <button role="tab" data-view="importa" aria-selected="false" class="adm">Importa da Excel</button>
+    <button role="tab" data-view="tabelle" aria-selected="false" class="adm">Tabelle</button>
+    <button role="tab" data-view="utenti" aria-selected="false" class="adm">Utenti</button>
   </nav>
   <div class="sync">
     <span class="dot" id="syncDot"></span><span id="syncTxt">Collegamento…</span>
@@ -58,22 +72,22 @@
       </div>
       <div class="filters">
         <label for="fCli">Cliente<select id="fCli"></select></label>
+        <label for="fDest">Destinazione<select id="fDest"></select></label>
         <label for="fCant">Cantiere<select id="fCant"></select></label>
         <label for="fDip">Dipendente<select id="fDip"></select></label>
+        <label for="fStato">Stato<select id="fStato"><option value="">Tutti gli stati</option><option value="da_inserire">Da inserire</option><option value="inserito">Inserito</option><option value="controllato">Controllato</option></select></label>
         <button class="btn small" id="bReset" title="Togli tutti i filtri">Azzera filtri</button>
       </div>
-      <div class="opts">
-        <label class="chk"><input type="checkbox" id="fAlert"> Solo cantieri con A &gt; P</label>
-        <label class="chk" title="Se attivo, le righe A seguono la stessa regola festivi del cantiere"><input type="checkbox" id="fFestA" checked> Festivi anche su righe A</label>
-      </div>
+      <label class="chk"><input type="checkbox" id="fAlert"> Solo A &gt; P</label>
       <div class="actions" style="margin-left:auto">
-        <button class="btn op-only" id="bAddEx">+ Riga extra</button>
-        <button class="btn" id="bExpand" title="Mostra i dipendenti di tutti i cantieri">Espandi</button>
-        <button class="btn" id="bCollapse" title="Nascondi i dipendenti di tutti i cantieri">Comprimi</button>
+        <button class="btn prev-only" id="bAddEx">+ Riga extra</button>
+        <button class="btn" id="bExpand" title="Mostra i dipendenti di tutti i clienti">Espandi</button>
+        <button class="btn" id="bCollapse" title="Nascondi i dipendenti di tutti i clienti">Comprimi</button>
         <button class="btn primary" id="bExport">Scarica Excel</button>
       </div>
     </div>
     <div class="tiles" id="tiles"></div>
+    <div class="legend" id="legend"></div>
     <div class="gridwrap" id="calWrap"><div class="empty">Caricamento…</div></div>
   </section>
 
@@ -83,7 +97,7 @@
       <aside class="list">
         <div class="lhead">
           <input class="search" id="lText" type="search" placeholder="Cerca cantiere o cliente" aria-label="Cerca cantiere">
-          <button class="btn primary op-only" id="bNewC">+ Nuovo cantiere</button>
+          <button class="btn primary" id="bNewC">+ Nuovo cantiere</button>
         </div>
         <ul id="cList"></ul>
       </aside>
@@ -98,12 +112,53 @@
         <div class="lhead">
           <input class="search" id="kText" type="search" placeholder="Cerca ragione sociale, P.IVA, città" aria-label="Cerca cliente">
           <label class="chk"><input type="checkbox" id="kAttivi" checked> Solo clienti attivi</label>
-          <button class="btn primary op-only" id="bNewK">+ Nuovo cliente</button>
+          <button class="btn primary" id="bNewK">+ Nuovo cliente</button>
         </div>
         <ul id="kList"></ul>
       </aside>
       <div class="editor" id="kEditor"><div class="empty">Seleziona un cliente dall'elenco.</div></div>
     </div>
+  </section>
+
+  <!-- DESTINAZIONI -->
+  <section class="view" id="v-destinazioni">
+    <div class="split">
+      <aside class="list">
+        <div class="lhead">
+          <input class="search" id="dText" type="search" placeholder="Cerca destinazione o città" aria-label="Cerca destinazione">
+          <button class="btn primary" id="bNewD">+ Nuova destinazione</button>
+        </div>
+        <ul id="dList"></ul>
+      </aside>
+      <div class="editor" id="dEditor"><div class="empty">Seleziona una destinazione. La destinazione è il luogo fisico; più cantieri (servizi diversi) possono avere la stessa destinazione.</div></div>
+    </div>
+  </section>
+
+  <!-- DIPENDENTI -->
+  <section class="view" id="v-dipendenti">
+    <div class="split">
+      <aside class="list">
+        <div class="lhead">
+          <input class="search" id="pText" type="search" placeholder="Cerca nome o codice fiscale" aria-label="Cerca dipendente">
+          <label class="chk"><input type="checkbox" id="pAttivi" checked> Solo attivi</label>
+          <button class="btn primary" id="bNewP">+ Nuovo dipendente</button>
+        </div>
+        <ul id="pList"></ul>
+      </aside>
+      <div class="editor" id="pEditor"><div class="empty">Seleziona un dipendente.</div></div>
+    </div>
+  </section>
+
+  <!-- BUDGET MATERIALI E ATTREZZATURE -->
+  <section class="view" id="v-budget">
+    <div class="toolbar">
+      <div class="filters">
+        <label for="bCant">Cantiere<select id="bCant" style="max-width:420px"></select></label>
+        <label for="bAnno">Anno<input type="number" id="bAnno" min="2000" max="2100" style="width:90px;padding:5px 6px;border:1px solid var(--line);border-radius:6px"></label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn" id="bBudXls">Scarica Excel</button></div>
+    </div>
+    <div class="page" id="budWrap"><div class="empty">Scegli un cantiere.</div></div>
   </section>
 
   <!-- FESTIVI -->
@@ -119,7 +174,7 @@
         <div class="card">
           <h2>Festività aggiuntive</h2>
           <p class="note">Patroni o chiusure. Lascia vuoto il campo Cantiere per applicarla a tutti, oppure scrivi una parte del nome del cantiere (es. TORINO o (BO)).</p>
-          <form id="fForm" class="fields op-only" style="grid-template-columns:1fr 1fr">
+          <form id="fForm" class="fields" style="grid-template-columns:1fr 1fr">
             <label for="fData">Data<input type="date" id="fData" required></label>
             <label for="fDesc">Descrizione<input type="text" id="fDesc" placeholder="es. San Giovanni"></label>
             <label for="fCant">Cantiere (facoltativo)<input type="text" id="fCant" placeholder="es. TORINO"></label>
@@ -143,6 +198,27 @@
         </div>
         <div id="impPreview"></div>
       </div>
+      <div class="card">
+        <h2>Importa destinazioni e cantieri</h2>
+        <p class="note">Usa il modello Excel con i fogli <b>Destinazioni</b> e <b>Cantieri</b>. Le destinazioni si riconoscono dal nome; i cantieri dal <b>codice project</b> (se c'è) oppure da cliente + nome cantiere: se esistono vengono aggiornati, altrimenti creati. Clienti, destinazioni, servizi e aree che non esistono ancora vengono creati. Le 28 colonne delle ore (S1 lun … S4 dom) sono facoltative: se mancano, il budget ore dei cantieri esistenti non viene toccato.</p>
+        <div class="actions" style="margin-bottom:12px"><button class="btn" id="bModello">Scarica il modello Excel</button></div>
+        <div class="drop" id="drop2"><p>Trascina qui il file oppure</p><input type="file" id="fileIn2" accept=".xlsx,.xlsm,.xls" aria-label="File Excel destinazioni e cantieri"></div>
+        <div id="impPreview2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABELLE -->
+  <section class="view" id="v-tabelle">
+    <div class="page">
+      <div class="two" style="max-width:1200px">
+        <div class="card"><h2>Aree</h2><p class="note">Assegna un'area a cantieri e utenti: gestori e direttori con un'area vedono solo i cantieri di quell'area. Chi non ha area vede tutto.</p><div id="tbAree"></div></div>
+        <div class="card"><h2>Tipi di servizio</h2><p class="note">Pulizie, facchinaggio, verde… da indicare sul cantiere.</p><div id="tbServizi"></div></div>
+      </div>
+      <div class="card" style="max-width:1200px"><h2>Articoli (materiali e attrezzature)</h2><p class="note">Elenco articoli usato nel Budget Mat/Att.</p><div id="tbArticoli"></div></div>
+      <div class="card" style="max-width:1200px"><h2>Giustificativi di assenza</h2>
+        <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso.</p>
+        <div id="tbGiust"></div></div>
     </div>
   </section>
 
@@ -151,7 +227,7 @@
     <div class="page">
       <div class="card">
         <div class="rowflex"><h2 style="margin:0">Utenti</h2><button class="btn primary" id="bNewU">+ Nuovo utente</button></div>
-        <p class="note"><b>Admin</b>: tutto, compresa la gestione utenti. <b>Operatore</b>: modifica clienti, cantieri, assunzioni, festivi e importa. <b>Lettura</b>: consulta il previsto e le anagrafiche.</p>
+        <p class="note"><b>Admin</b>: legge e modifica tutto. <b>Direttore</b>: solo Previsto del mese; modifica righe A ed extra; porta i cantieri in Inserito e Controllato e indietro. <b>Gestore</b>: solo Previsto del mese; modifica righe A ed extra; porta i cantieri da Da inserire a Inserito e indietro. <b>Lettura</b>: consulta il Previsto del mese. Direttori e gestori con un'area vedono solo i cantieri di quell'area.</p>
         <table class="simple" id="uTable"></table>
       </div>
       <div class="card" id="uForm" hidden></div>
@@ -177,18 +253,26 @@
 </dialog>
 <dialog id="exDlg">
   <form id="exForm" class="frm" style="grid-template-columns:1fr;min-width:340px">
-    <h2 style="margin:0" id="exTitle">Riga extra</h2>
-    <p class="note" style="margin:0">Attività fuori previsto per <b id="exMese"></b>. Le ore si inseriscono direttamente nel calendario, giorno per giorno.</p>
-    <label for="exCli">Cliente (facoltativo)<select id="exCli"></select></label>
-    <label for="exCant">Cantiere<input id="exCant" list="exCantList" required placeholder="es. Pulizia straordinaria magazzino"></label>
-    <datalist id="exCantList"></datalist>
-    <label for="exDip">Dipendente<input id="exDip" list="exDipList" required></label>
+    <h2 style="margin:0" id="exTitle">Aggiungi dipendente</h2>
+    <p class="note" style="margin:0" id="exNoteTop"></p>
+    <label for="exCant">Cantiere<select id="exCant" required></select></label>
+    <label for="exDip">Dipendente<input id="exDip" list="exDipList" required autocomplete="off"></label>
     <datalist id="exDipList"></datalist>
     <label for="exNote">Note<input id="exNote" maxlength="255"></label>
     <div class="actions" style="justify-content:space-between"><button class="btn danger" type="button" id="exDel">Elimina riga</button>
       <span class="actions"><button class="btn" type="button" id="exCancel">Annulla</button><button class="btn primary" type="submit">Salva</button></span></div>
   </form>
 </dialog>
+<dialog id="dupDlg">
+  <form id="dupForm" class="frm" style="grid-template-columns:1fr;min-width:320px">
+    <h2 style="margin:0">Duplica cantiere</h2>
+    <p class="note" style="margin:0">Viene creato un nuovo cantiere con gli stessi dati (cliente, destinazione, servizio, area, budget ore). Il codice project resta vuoto. Potrai modificarlo prima di salvare.</p>
+    <label for="dupNome">Nome del nuovo cantiere<input id="dupNome" required></label>
+    <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="dupDip"> Copia anche i dipendenti (righe A)</label>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="dupNo">Annulla</button><button class="btn primary" type="submit">Duplica</button></div>
+  </form>
+</dialog>
+<datalist id="dipList"></datalist>
 <div class="toast" id="toast" role="status"></div>
 <script src="assets/app.js"></script>
 </body>

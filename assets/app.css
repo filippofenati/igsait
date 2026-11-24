@@ -231,3 +231,51 @@ tr.gt.gx th{background:#efe8f7}
 .dipmode-note{font-size:12px;color:var(--muted);padding:0 16px}
 tr.xh td.c-name{font-weight:700;font-size:12px}
 .clienteLbl .chev{width:12px}
+/* ---- v3: ruoli, gruppi cliente, stati, giustificativi ---- */
+.non-admin .adm{display:none!important}
+.no-prev .prev-only{display:none!important}
+tr.ch td{background:var(--head);color:var(--head-ink);border-top:14px solid var(--bg);padding:5px 8px}
+tr.ch:first-child td{border-top:0}
+tr.ch .chbtn{all:unset;cursor:pointer;font-family:var(--font-display);font-size:15px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+tr.ch .chbtn:focus-visible{outline:2px solid #7fd0e0;outline-offset:2px}
+tr.ch .chev{color:#9fc6d2;width:16px}
+tr.ch.collapsed .chev{transform:rotate(-90deg)}
+tr.ch .chn{margin-left:12px;font-size:11.5px;opacity:.75;font-family:var(--font-body)}
+tr.bh td{border-top:6px solid var(--bg)}
+tr.ch + tr.bh td{border-top:0}
+tr.bh td.c-name{font-weight:700;font-size:12px;cursor:default}
+tr.bh td.info{white-space:normal}
+.bh-act{float:right;display:inline-flex;gap:6px}
+.btn.small.primary{color:#fff}
+.pill.st,.st{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700}
+.st-da_inserire{background:#fff1cc;color:#7a5200}
+.st-inserito{background:#dbe9ff;color:#1d4f9c}
+.st-controllato{background:var(--ok-soft);color:var(--ok)}
+tr.bh.st-row-inserito td{background:#e8f0fd}
+tr.bh.st-row-controllato td{background:#e6f4ec}
+.pill.tip{background:#efe8f7;color:#6a3fa0}
+td.d.g-day,td.d.g-ore,td.d.man,td.d.g-unk{font-weight:700}
+td.d.g-day{background:#fde3e1!important;color:#9c1c12;background-image:none!important}
+td.d.g-FE{background:#dff1e6!important;color:#1d6b3f}
+td.d.g-104{background:#e3ecfb!important;color:#1d4f9c}
+td.d.g-ore{background:#fff1cc!important;color:#7a5200;background-image:none!important}
+td.d.g-unk{outline:2px solid var(--bad);outline-offset:-2px}
+td.d.man{color:#5b2a9c}
+td.d input.xin{font-weight:inherit;color:inherit}
+tr.ra small.agg,tr.rx small.agg{color:#6a3fa0}
+tr.ra td.c-name button.lnk,tr.rx td.c-name button.lnk{all:unset;cursor:pointer;font-weight:600}
+tr.ra td.c-name button.lnk:hover,tr.rx td.c-name button.lnk:hover{text-decoration:underline}
+.legend{padding:6px 16px 0;font-size:11.5px;color:var(--muted)}
+.legend .lg{display:inline-block;padding:0 5px;border-radius:4px;font-weight:700;font-family:var(--font-grid)}
+.legend .lg.g-day{background:#fde3e1;color:#9c1c12}.legend .lg.g-FE{background:#dff1e6;color:#1d6b3f}.legend .lg.g-104{background:#e3ecfb;color:#1d4f9c}
+.legend .lg.g-ore{background:#fff1cc;color:#7a5200}.legend .lg.man{color:#5b2a9c;border:1px solid var(--line)}
+.legend i{font-weight:400}
+/* ---- v4 ---- */
+tr.bh .dest{display:block;font-size:10.5px;font-weight:500;color:var(--muted)}
+table.bud td,table.bud th{padding:4px 3px;vertical-align:middle}
+table.bud input.bin{width:78px;text-align:right;padding:5px 6px;border:1px solid var(--line);border-radius:5px;background:var(--surface);font-variant-numeric:tabular-nums}
+table.bud input.bin.tot{width:96px;font-weight:700;border-color:var(--accent)}
+table.bud tr.btot td{border-top:2px solid var(--line);background:var(--tot-row)}
+#bArt{padding:6px 8px;border:1px solid var(--line);border-radius:6px;max-width:420px}
+.tbin{padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:var(--surface);width:100%}
+nav.tabs button{padding:15px 10px 13px;font-size:13.5px}

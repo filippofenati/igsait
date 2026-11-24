@@ -5,6 +5,7 @@ require __DIR__ . '/lib/core.php';
 
 set_exception_handler(function (Throwable $e) {
     error_log('[previsto] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+    if (db_in_transazione()) db()->rollBack();
     $msg = 'Errore interno del server.';
     if ($e instanceof RuntimeException && str_contains($e->getMessage(), 'config.php')) $msg = $e->getMessage();
     if ($e instanceof PDOException && $e->getCode() === '23000') $msg = 'Dato duplicato o collegato ad altri record: operazione non eseguita.';
@@ -16,15 +17,15 @@ if (is_file(__DIR__ . '/install.php') && !is_file(__DIR__ . '/installato.lock'))
 }
 
 avvia_sessione();
+aggiorna_schema();
 $a = (string)($_GET['a'] ?? '');
-if (utente_corrente()) aggiorna_schema();
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
+$GET_OK = ['me', 'dati', 'mese', 'utenti', 'registro', 'budget'];
+if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
-$POST_ONLY = ['login', 'logout', 'cambia_password', 'cliente_salva', 'cliente_elimina', 'cantiere_salva', 'cantiere_elimina',
-    'festivo_aggiungi', 'festivo_elimina', 'extra_salva', 'extra_elimina', 'importa', 'utente_salva', 'utente_elimina'];
-if (in_array($a, $POST_ONLY, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
+$ADMIN = ['admin'];
 
 switch ($a) {
 
@@ -53,13 +54,50 @@ case 'login':
     if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) {
         db()->prepare('UPDATE utenti SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
     }
-    db()->prepare('DELETE FROM login_tentativi WHERE username = ?')->execute([$user]);
-    session_regenerate_id(true);
-    $_SESSION['uid'] = (int)$u['id'];
-    $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    db()->prepare('UPDATE utenti SET ultimo_accesso = UTC_TIMESTAMP() WHERE id = ?')->execute([$u['id']]);
-    registra('login');
-    json_out(['utente' => pubblico($u), 'csrf' => $_SESSION['csrf']]);
+    // secondo fattore: codice via email (salvo dispositivo ricordato)
+    if (due_fattori_attivo()) {
+        if (dispositivo_fidato((int)$u['id'])) { completa_login($u, $user); }
+        if (trim((string)$u['email']) === '') {
+            if ($u['ruolo'] !== 'admin') errore('Per accedere serve un indirizzo email associato al tuo utente: contatta l\'amministratore.', 403);
+            completa_login($u, $user, 'Attenzione: il tuo utente non ha un indirizzo email, quindi l\'accesso a due fattori non è attivo. Inseriscilo nella scheda Utenti.');
+        }
+        $codice = invia_codice($u);
+        $out = ['otp' => true, 'email' => maschera_email($u['email'])];
+        if (!empty(config()['mostra_codice_test'])) $out['codiceTest'] = $codice;
+        json_out($out);
+    }
+    completa_login($u, $user);
+
+case 'verifica_otp':
+    $in = input();
+    $p = $_SESSION['otp'] ?? null;
+    if (!$p) errore('Codice scaduto: rifai l\'accesso con utente e password.', 401);
+    if (time() > $p['scade']) { unset($_SESSION['otp']); errore('Il codice è scaduto (valido 10 minuti): rifai l\'accesso.', 401); }
+    $cod = preg_replace('/\D/', '', (string)($in['codice'] ?? ''));
+    if (!hash_equals($p['hash'], hash_hmac('sha256', $cod, $_SESSION['csrf'] . $p['uid']))) {
+        $_SESSION['otp']['tentativi'] = ++$p['tentativi'];
+        db()->prepare('INSERT INTO login_tentativi (ip, username, ts) VALUES (?, ?, UTC_TIMESTAMP())')->execute([ip_client(), $p['username']]);
+        if ($p['tentativi'] >= 5) { unset($_SESSION['otp']); errore('Troppi codici errati: rifai l\'accesso.', 401); }
+        errore('Codice non corretto. Tentativi rimasti: ' . (5 - $p['tentativi']) . '.');
+    }
+    $st = db()->prepare('SELECT * FROM utenti WHERE id = ? AND attivo = 1');
+    $st->execute([$p['uid']]);
+    $u = $st->fetch();
+    if (!$u) errore('Utente non attivo.', 401);
+    unset($_SESSION['otp']);
+    if (!empty($in['ricorda'])) ricorda_dispositivo((int)$u['id']);
+    completa_login($u, $u['username']);
+
+case 'reinvia_otp':
+    $p = $_SESSION['otp'] ?? null;
+    if (!$p) errore('Rifai l\'accesso con utente e password.', 401);
+    if (time() - $p['inviato'] < 60) errore('Attendi un minuto prima di chiedere un nuovo codice.');
+    $st = db()->prepare('SELECT * FROM utenti WHERE id = ? AND attivo = 1');
+    $st->execute([$p['uid']]);
+    $u = $st->fetch();
+    if (!$u) errore('Utente non attivo.', 401);
+    $codice = invia_codice($u);
+    json_out(['ok' => true, 'codiceTest' => !empty(config()['mostra_codice_test']) ? $codice : null]);
 
 case 'logout':
     if (utente_corrente()) registra('logout');
@@ -69,7 +107,7 @@ case 'logout':
     json_out(['ok' => true, 'csrf' => $_SESSION['csrf']]);
 
 case 'cambia_password':
-    $u = richiedi('lettura');
+    $u = richiedi();
     $in = input();
     $st = db()->prepare('SELECT password_hash FROM utenti WHERE id = ?');
     $st->execute([$u['id']]);
@@ -77,40 +115,214 @@ case 'cambia_password':
     $nuova = (string)($in['nuova'] ?? '');
     controlla_password($nuova);
     db()->prepare('UPDATE utenti SET password_hash = ?, cambio_password = 0 WHERE id = ?')->execute([password_hash($nuova, PASSWORD_DEFAULT), $u['id']]);
+    db()->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$u['id']]);
     registra('cambio_password');
     json_out(['ok' => true]);
 
 /* ================= lettura dati ================= */
 case 'dati':
-    richiedi('lettura');
-    $clienti = db()->query('SELECT c.*, (SELECT COUNT(*) FROM cantieri k WHERE k.cliente_id = c.id) AS n_cantieri FROM clienti c ORDER BY ragione_sociale')->fetchAll();
-    foreach ($clienti as &$c) { $c['id'] = (int)$c['id']; $c['attivo'] = (int)$c['attivo']; $c['versione'] = (int)$c['versione']; $c['n_cantieri'] = (int)$c['n_cantieri']; $c['note'] = $c['note'] ?? ''; }
-    unset($c);
+    $u = richiedi();
+    $admin = $u['ruolo'] === 'admin';
+    [$w, $p] = filtro_area($u, 'k');
+    $st = db()->prepare("SELECT k.*, c.ragione_sociale, a.nome AS area, s.nome AS servizio, d.nome AS destinazione FROM cantieri k JOIN clienti c ON c.id = k.cliente_id
+        LEFT JOIN aree a ON a.id = k.area_id LEFT JOIN servizi s ON s.id = k.servizio_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE $w ORDER BY c.ragione_sociale, k.id_riga");
+    $st->execute($p);
     $cant = [];
-    foreach (db()->query('SELECT k.*, c.ragione_sociale FROM cantieri k JOIN clienti c ON c.id = k.cliente_id ORDER BY c.ragione_sociale, k.id_riga') as $r) {
+    $cliVisibili = [];
+    foreach ($st as $r) {
+        $cliVisibili[(int)$r['cliente_id']] = true;
         $cant[] = ['id' => (int)$r['id'], 'idRiga' => (int)$r['id_riga'], 'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'],
             'cantiere' => $r['nome'], 'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? '', 'gestione' => $r['gestione_festivi'],
-            'ore' => json_decode($r['ore'], true), 'versione' => (int)$r['versione'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']];
+            'ore' => json_decode($r['ore'], true), 'versione' => (int)$r['versione'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'],
+            'areaId' => $r['area_id'] === null ? 0 : (int)$r['area_id'], 'area' => $r['area'] ?? '', 'tipologia' => $r['tipologia'],
+            'servizioId' => $r['servizio_id'] === null ? 0 : (int)$r['servizio_id'], 'servizio' => $r['servizio'] ?? '',
+            'destinazioneId' => $r['destinazione_id'] === null ? 0 : (int)$r['destinazione_id'], 'destinazione' => $r['destinazione'] ?? '', 'codiceProject' => $r['codice_project'] ?? ''];
+    }
+    if ($admin) {
+        $clienti = db()->query('SELECT c.*, (SELECT COUNT(*) FROM cantieri k WHERE k.cliente_id = c.id) AS n_cantieri FROM clienti c ORDER BY ragione_sociale')->fetchAll();
+        foreach ($clienti as &$c) { $c['id'] = (int)$c['id']; $c['attivo'] = (int)$c['attivo']; $c['versione'] = (int)$c['versione']; $c['n_cantieri'] = (int)$c['n_cantieri']; $c['note'] = $c['note'] ?? ''; }
+        unset($c);
+    } else {
+        $clienti = [];
+        if ($cliVisibili) {
+            $ids = implode(',', array_map('intval', array_keys($cliVisibili)));
+            foreach (db()->query("SELECT id, ragione_sociale, attivo FROM clienti WHERE id IN ($ids) ORDER BY ragione_sociale") as $c) {
+                $clienti[] = ['id' => (int)$c['id'], 'ragione_sociale' => $c['ragione_sociale'], 'attivo' => (int)$c['attivo']];
+            }
+        }
     }
     $ass = [];
-    foreach (db()->query('SELECT a.*, k.id_riga AS padre FROM assunzioni a JOIN cantieri k ON k.id = a.cantiere_id ORDER BY a.id_riga') as $r) {
-        $ass[] = ['id' => (int)$r['id'], 'idRiga' => (int)$r['id_riga'], 'idPadre' => (int)$r['padre'], 'cantiereId' => (int)$r['cantiere_id'],
+    $st = db()->prepare("SELECT a.*, k.id_riga AS padre FROM assunzioni a JOIN cantieri k ON k.id = a.cantiere_id WHERE $w ORDER BY a.id_riga");
+    $st->execute($p);
+    foreach ($st as $r) {
+        $ass[] = ['id' => (int)$r['id'], 'idRiga' => (int)$r['id_riga'], 'idPadre' => (int)$r['padre'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendenteId' => (int)$r['dipendente_id'],
             'dipendente' => $r['dipendente'], 'cantiereTesto' => $r['cantiere_testo'], 'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? '',
             'ore' => json_decode($r['ore'], true)];
     }
     $fest = db()->query("SELECT id, DATE_FORMAT(data,'%Y-%m-%d') AS data, descrizione, chiave_cantiere AS cantiere FROM festivi ORDER BY data")->fetchAll();
     foreach ($fest as &$f) $f['id'] = (int)$f['id'];
     unset($f);
-    $extra = [];
-    foreach (db()->query('SELECT e.*, c.ragione_sociale FROM attivita_extra e LEFT JOIN clienti c ON c.id = e.cliente_id ORDER BY e.anno, e.mese, e.id') as $r) {
-        $extra[] = ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'mese' => (int)$r['mese'], 'clienteId' => $r['cliente_id'] === null ? 0 : (int)$r['cliente_id'],
-            'cliente' => $r['ragione_sociale'] ?? '', 'cantiere' => $r['cantiere'], 'dipendente' => $r['dipendente'], 'ore' => json_decode($r['ore'], true), 'note' => $r['note']];
+    $aree = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll());
+    $serv = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM servizi ORDER BY nome')->fetchAll());
+    $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo']],
+        db()->query('SELECT * FROM giustificativi ORDER BY codice')->fetchAll());
+    if ($admin) {
+        $dest = db()->query('SELECT d.*, (SELECT COUNT(*) FROM cantieri k WHERE k.destinazione_id = d.id) AS n_cantieri FROM destinazioni d ORDER BY nome')->fetchAll();
+        foreach ($dest as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['n_cantieri'] = (int)$d['n_cantieri']; $d['note'] = $d['note'] ?? ''; }
+        unset($d);
+        $dip = db()->query('SELECT d.id, d.nominativo, d.codice_fiscale, d.attivo, d.note, d.aggiornato, d.aggiornato_da FROM dipendenti d ORDER BY nominativo')->fetchAll();
+        foreach ($dip as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['codice_fiscale'] = $d['codice_fiscale'] ?? ''; $d['note'] = $d['note'] ?? ''; }
+        unset($d);
+        $art = db()->query('SELECT * FROM articoli ORDER BY codice')->fetchAll();
+        foreach ($art as &$x) { $x['id'] = (int)$x['id']; $x['attivo'] = (int)$x['attivo']; }
+        unset($x);
+    } else {
+        $dest = [];
+        foreach ($cant as $k) if ($k['destinazioneId']) $dest[$k['destinazioneId']] = ['id' => $k['destinazioneId'], 'nome' => $k['destinazione']];
+        $dest = array_values($dest);
+        $dip = array_map(fn($r) => ['id' => (int)$r['id'], 'nominativo' => $r['nominativo'], 'attivo' => 1], db()->query('SELECT id, nominativo FROM dipendenti WHERE attivo = 1 ORDER BY nominativo')->fetchAll());
+        $art = [];
     }
-    json_out(['clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'extra' => $extra]);
+    json_out(['clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'aree' => $aree, 'servizi' => $serv, 'giustificativi' => $giust,
+        'destinazioni' => $dest, 'dipendenti' => $dip, 'articoli' => $art]);
 
-/* ================= clienti ================= */
+case 'mese':
+    $u = richiedi();
+    $y = (int)($_GET['anno'] ?? 0);
+    $m = (int)($_GET['mese'] ?? 0);
+    if ($y < 2000 || $y > 2100 || $m < 1 || $m > 12) errore('Mese non valido.');
+    [$w, $p] = filtro_area($u, 'k');
+    $base = array_merge($p, [$y, $m]);
+    $stati = [];
+    $st = db()->prepare("SELECT s.* FROM stato_mese s JOIN cantieri k ON k.id = s.cantiere_id WHERE $w AND s.anno = ? AND s.mese = ?");
+    $st->execute($base);
+    foreach ($st as $r) $stati[] = ['cantiereId' => (int)$r['cantiere_id'], 'stato' => $r['stato'], 'snapshot' => $r['snapshot'] ? json_decode($r['snapshot'], true) : null,
+        'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']];
+    $righe = [];
+    $st = db()->prepare("SELECT r.* FROM righe_mese r JOIN cantieri k ON k.id = r.cantiere_id WHERE $w AND r.anno = ? AND r.mese = ? ORDER BY r.id");
+    $st->execute($base);
+    foreach ($st as $r) $righe[] = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendente' => $r['dipendente'], 'note' => $r['note']];
+    $celle = [];
+    $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, c.valore FROM celle_manuali c JOIN cantieri k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
+    $st->execute($base);
+    foreach ($st as $r) $celle[] = [(int)$r['cantiere_id'], $r['riga'], (int)$r['giorno'], $r['valore']];
+    $da = sprintf('%04d-%02d-01', $y, $m);
+    $st = db()->prepare("SELECT dipendente, DATE_FORMAT(data,'%Y-%m-%d') AS data, codice FROM assenze_giornata WHERE data BETWEEN ? AND LAST_DAY(?)");
+    $st->execute([$da, $da]);
+    $assenze = $st->fetchAll();
+    json_out(['anno' => $y, 'mese' => $m, 'stati' => $stati, 'righe' => $righe, 'celle' => $celle, 'assenze' => $assenze]);
+
+/* ================= previsto del mese: celle, righe, stato ================= */
+case 'cella_salva':
+    $u = richiedi(RUOLI_PREVISTO);
+    $in = input();
+    [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
+    $g = (int)($in['giorno'] ?? 0);
+    if ($g < 1 || $g > giorni_mese($y, $m)) errore('Giorno non valido.');
+    $riga = (string)($in['riga'] ?? '');
+    $dip = norm_nome(nome_riga((int)$c['id'], $y, $m, $riga));
+    $data = sprintf('%04d-%02d-%02d', $y, $m, $g);
+    $val = $in['valore'] ?? null;
+    $avviso = '';
+    $pdo = db();
+    $pdo->beginTransaction();
+    $tok = $val === null ? null : interpreta_valore((string)$val);
+    // un valore diverso da un giustificativo di giornata cancella l'eventuale assenza del giorno (vale per tutti i cantieri)
+    $st = $pdo->prepare('SELECT codice FROM assenze_giornata WHERE dipendente = ? AND data = ?');
+    $st->execute([$dip, $data]);
+    $assPrima = $st->fetch()['codice'] ?? null;
+    if ($assPrima && (!$tok || $tok['tipo'] !== 'giornata')) {
+        $pdo->prepare('DELETE FROM assenze_giornata WHERE dipendente = ? AND data = ?')->execute([$dip, $data]);
+        $pdo->prepare('DELETE FROM celle_manuali WHERE dipendente = ? AND anno = ? AND mese = ? AND giorno = ? AND valore = ?')->execute([$dip, $y, $m, $g, $assPrima]);
+        $avviso = "$assPrima del " . sprintf('%02d/%02d', $g, $m) . " tolto da tutti i cantieri di questo dipendente.";
+    }
+    if ($tok === null) {
+        $pdo->prepare('DELETE FROM celle_manuali WHERE cantiere_id = ? AND anno = ? AND mese = ? AND riga = ? AND giorno = ?')->execute([$c['id'], $y, $m, $riga, $g]);
+    } else {
+        $pdo->prepare('INSERT INTO celle_manuali (cantiere_id, anno, mese, riga, giorno, valore, dipendente, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+            ON DUPLICATE KEY UPDATE valore = VALUES(valore), dipendente = VALUES(dipendente), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')
+            ->execute([$c['id'], $y, $m, $riga, $g, $tok['valore'], $dip, $u['username']]);
+        if ($tok['tipo'] === 'giornata') {
+            $pdo->prepare('INSERT INTO assenze_giornata (dipendente, data, codice, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)
+                ON DUPLICATE KEY UPDATE codice = VALUES(codice), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')
+                ->execute([$dip, $data, $tok['valore'], $u['username']]);
+            $bloccati = cantieri_bloccati_dipendente($dip, $y, $m, (int)$c['id']);
+            $avviso = $tok['valore'] . ' riportato su tutti i cantieri del dipendente in quel giorno.'
+                . ($bloccati ? ' Non riportato nei cantieri già inseriti/controllati: ' . implode(', ', $bloccati) . '.' : '');
+        }
+    }
+    $pdo->commit();
+    if ($tok && $tok['tipo'] !== 'ore_lavorate') registra('giustificativo', "$dip $data {$tok['valore']} - {$c['nome']}");
+    json_out(['ok' => true, 'avviso' => $avviso]);
+
+case 'riga_mese_salva':
+    $u = richiedi(RUOLI_PREVISTO);
+    $in = input();
+    [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
+    $did = dipendente_id_da_nome(testo($in['dipendente'] ?? '', 160, true, 'Dipendente'), $u['username']);
+    $dip = nome_dipendente($did);
+    $note = testo($in['note'] ?? '', 255, false, 'Note');
+    $id = (int)($in['id'] ?? 0);
+    if ($id) {
+        $st = db()->prepare('UPDATE righe_mese SET dipendente = ?, dipendente_id = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?');
+        $st->execute([$dip, $did, $note, $u['username'], $id, $c['id'], $y, $m]);
+        db()->prepare('UPDATE celle_manuali SET dipendente = ? WHERE cantiere_id = ? AND anno = ? AND mese = ? AND riga = ?')->execute([norm_nome($dip), $c['id'], $y, $m, 'x' . $id]);
+    } else {
+        db()->prepare('INSERT INTO righe_mese (cantiere_id, anno, mese, dipendente, dipendente_id, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$c['id'], $y, $m, $dip, $did, $note, $u['username']]);
+        $id = (int)db()->lastInsertId();
+        registra('riga_aggiunta', "$dip - {$c['nome']} ($m/$y)");
+    }
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'riga_mese_elimina':
+    $u = richiedi(RUOLI_PREVISTO);
+    $in = input();
+    [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
+    $id = (int)($in['id'] ?? 0);
+    db()->prepare('DELETE FROM celle_manuali WHERE cantiere_id = ? AND anno = ? AND mese = ? AND riga = ?')->execute([$c['id'], $y, $m, 'x' . $id]);
+    db()->prepare('DELETE FROM righe_mese WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?')->execute([$id, $c['id'], $y, $m]);
+    registra('riga_eliminata', "{$c['nome']} ($m/$y)");
+    json_out(['ok' => true]);
+
+case 'stato_salva':
+    $u = richiedi(array_merge(RUOLI_PREVISTO));
+    $in = input();
+    $c = cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
+    $y = (int)($in['anno'] ?? 0);
+    $m = (int)($in['mese'] ?? 0);
+    if ($y < 2000 || $y > 2100 || $m < 1 || $m > 12) errore('Mese non valido.');
+    $nuovo = (string)($in['stato'] ?? '');
+    if (!in_array($nuovo, STATI, true)) errore('Stato non valido.');
+    $attuale = stato_cantiere((int)$c['id'], $y, $m);
+    if (($in['atteso'] ?? $attuale) !== $attuale) errore('Lo stato del cantiere è stato cambiato da un altro utente: ricarica la pagina.', 409);
+    if ($nuovo === $attuale) json_out(['ok' => true]);
+    if (!transizione_consentita($u['ruolo'], $attuale, $nuovo)) {
+        errore($u['ruolo'] === 'gestore' && ($attuale === 'controllato' || $nuovo === 'controllato')
+            ? 'Solo il direttore o l\'amministratore possono gestire lo stato "Controllato".' : 'Cambio di stato non consentito per il tuo ruolo.', 403);
+    }
+    $snap = null;
+    if ($nuovo !== 'da_inserire') {
+        if ($attuale === 'da_inserire') {
+            $s = $in['snapshot'] ?? null;
+            if (!is_array($s) || !isset($s['P'], $s['righe']) || !is_array($s['righe'])) errore('Dati del mese mancanti: ricarica la pagina e riprova.');
+            $snap = json_encode($s, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+            if (strlen($snap) > 1000000) errore('Dati del mese troppo grandi.');
+        } else {
+            $st = db()->prepare('SELECT snapshot FROM stato_mese WHERE cantiere_id = ? AND anno = ? AND mese = ?');
+            $st->execute([$c['id'], $y, $m]);
+            $snap = $st->fetch()['snapshot'] ?? null;
+        }
+    }
+    db()->prepare('INSERT INTO stato_mese (cantiere_id, anno, mese, stato, snapshot, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+        ON DUPLICATE KEY UPDATE stato = VALUES(stato), snapshot = VALUES(snapshot), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')
+        ->execute([$c['id'], $y, $m, $nuovo, $snap, $u['username']]);
+    registra('stato_' . $nuovo, "{$c['nome']} ($m/$y)");
+    json_out(['ok' => true]);
+
+/* ================= clienti (admin) ================= */
 case 'cliente_salva':
-    $u = richiedi('operatore');
+    $u = richiedi($ADMIN);
     $in = input();
     $campi = [
         'ragione_sociale' => testo($in['ragione_sociale'] ?? '', 200, true, 'Ragione sociale'),
@@ -147,7 +359,7 @@ case 'cliente_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'cliente_elimina':
-    richiedi('operatore');
+    richiedi($ADMIN);
     $id = (int)(input()['id'] ?? 0);
     $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE cliente_id = ?');
     $st->execute([$id]);
@@ -159,9 +371,9 @@ case 'cliente_elimina':
     registra('cliente_elimina', $nome);
     json_out(['ok' => true]);
 
-/* ================= cantieri + assunzioni ================= */
+/* ================= cantieri + assunzioni (admin) ================= */
 case 'cantiere_salva':
-    $u = richiedi('operatore');
+    $u = richiedi($ADMIN);
     $in = input();
     $c = $in['cantiere'] ?? null;
     if (!is_array($c)) errore('Dati del cantiere mancanti.');
@@ -175,6 +387,17 @@ case 'cantiere_salva':
     if ($ini && $fin && $fin < $ini) errore('La data fine del cantiere è precedente alla data inizio.');
     $ore = ore_valide($c['ore'] ?? null);
     $regola = regola_valida($c['gestione'] ?? '');
+    $tipologia = in_array($c['tipologia'] ?? '', TIPOLOGIE, true) ? $c['tipologia'] : 'ordinario';
+    $areaId = id_o_null('aree', $c['areaId'] ?? 0, 'Area');
+    $servId = id_o_null('servizi', $c['servizioId'] ?? 0, 'Tipo servizio');
+    $destId = id_o_null('destinazioni', $c['destinazioneId'] ?? 0, 'Destinazione');
+    $proj = testo($c['codiceProject'] ?? '', 50, false, 'Codice project');
+    $proj = $proj === '' ? null : $proj;
+    if ($proj !== null) {
+        $st = db()->prepare('SELECT nome FROM cantieri WHERE codice_project = ? AND id <> ?');
+        $st->execute([$proj, (int)($c['id'] ?? 0)]);
+        if ($dup = $st->fetch()) errore("Il codice project $proj è già usato dal cantiere \"{$dup['nome']}\".");
+    }
     $ass = $in['assunzioni'] ?? [];
     $elim = array_map('intval', is_array($in['eliminate'] ?? null) ? $in['eliminate'] : []);
     if (!is_array($ass)) errore('Elenco assunzioni non valido.');
@@ -182,13 +405,14 @@ case 'cantiere_salva':
     $pdo->beginTransaction();
     $id = (int)($c['id'] ?? 0);
     if ($id) {
-        $st = $pdo->prepare('UPDATE cantieri SET cliente_id = ?, nome = ?, inizio = ?, fine = ?, gestione_festivi = ?, ore = ?, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND versione = ?');
-        $st->execute([$clienteId, $nome, $ini, $fin, $regola, $ore, $u['username'], $id, (int)($c['versione'] ?? 0)]);
-        if ($st->rowCount() === 0) { $pdo->rollBack(); errore('Il cantiere è stato modificato da un altro utente: ricarica e riprova.', 409); }
+        $st = $pdo->prepare('UPDATE cantieri SET cliente_id = ?, nome = ?, inizio = ?, fine = ?, gestione_festivi = ?, ore = ?, tipologia = ?, area_id = ?, servizio_id = ?,
+            destinazione_id = ?, codice_project = ?, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND versione = ?');
+        $st->execute([$clienteId, $nome, $ini, $fin, $regola, $ore, $tipologia, $areaId, $servId, $destId, $proj, $u['username'], $id, (int)($c['versione'] ?? 0)]);
+        if ($st->rowCount() === 0) errore('Il cantiere è stato modificato da un altro utente: ricarica e riprova.', 409);
     } else {
-        $idRiga = prossimo_id_riga();
-        $pdo->prepare('INSERT INTO cantieri (id_riga, cliente_id, nome, inizio, fine, gestione_festivi, ore, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
-            ->execute([$idRiga, $clienteId, $nome, $ini, $fin, $regola, $ore, $u['username']]);
+        $pdo->prepare('INSERT INTO cantieri (id_riga, cliente_id, nome, inizio, fine, gestione_festivi, ore, tipologia, area_id, servizio_id, destinazione_id, codice_project, aggiornato, aggiornato_da)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+            ->execute([prossimo_id_riga(), $clienteId, $nome, $ini, $fin, $regola, $ore, $tipologia, $areaId, $servId, $destId, $proj, $u['username']]);
         $id = (int)$pdo->lastInsertId();
     }
     if ($elim) {
@@ -197,18 +421,19 @@ case 'cantiere_salva':
     }
     foreach ($ass as $a) {
         if (!is_array($a)) continue;
-        $dip = testo($a['dipendente'] ?? '', 160, true, 'Dipendente');
+        $did = dipendente_id_da_nome(testo($a['dipendente'] ?? '', 160, true, 'Dipendente'), $u['username']);
+        $dip = nome_dipendente($did);
         $ai = data_iso($a['inizio'] ?? '', "data inizio di $dip");
         $af = data_iso($a['fine'] ?? '', "data fine di $dip");
-        if ($ai && $af && $af < $ai) { $pdo->rollBack(); errore("Date non valide per $dip."); }
+        if ($ai && $af && $af < $ai) errore("Date non valide per $dip.");
         $ao = ore_valide($a['ore'] ?? null);
         $aid = (int)($a['id'] ?? 0);
         if ($aid) {
-            $pdo->prepare('UPDATE assunzioni SET dipendente = ?, inizio = ?, fine = ?, ore = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ?')
-                ->execute([$dip, $ai, $af, $ao, $u['username'], $aid, $id]);
+            $pdo->prepare('UPDATE assunzioni SET dipendente = ?, dipendente_id = ?, inizio = ?, fine = ?, ore = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ?')
+                ->execute([$dip, $did, $ai, $af, $ao, $u['username'], $aid, $id]);
         } else {
-            $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
-                ->execute([prossimo_id_riga(), $id, $dip, '', $ai, $af, $ao, $u['username']]);
+            $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+                ->execute([prossimo_id_riga(), $id, $dip, $did, '', $ai, $af, $ao, $u['username']]);
         }
     }
     $pdo->commit();
@@ -216,8 +441,11 @@ case 'cantiere_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'cantiere_elimina':
-    richiedi('operatore');
+    richiedi($ADMIN);
     $id = (int)(input()['id'] ?? 0);
+    $st = db()->prepare("SELECT COUNT(*) n FROM stato_mese WHERE cantiere_id = ? AND stato <> 'da_inserire'");
+    $st->execute([$id]);
+    if ((int)$st->fetch()['n'] > 0) errore('Il cantiere ha mesi già inseriti o controllati: per conservarne lo storico non può essere eliminato. Imposta una data fine.');
     $st = db()->prepare('SELECT nome FROM cantieri WHERE id = ?');
     $st->execute([$id]);
     $nome = $st->fetch()['nome'] ?? '';
@@ -225,9 +453,9 @@ case 'cantiere_elimina':
     registra('cantiere_elimina', $nome);
     json_out(['ok' => true]);
 
-/* ================= festivi ================= */
+/* ================= festivi (admin) ================= */
 case 'festivo_aggiungi':
-    richiedi('operatore');
+    richiedi($ADMIN);
     $in = input();
     $d = data_iso($in['data'] ?? '', 'data festività');
     if (!$d) errore('Indica la data della festività.');
@@ -237,56 +465,290 @@ case 'festivo_aggiungi':
     json_out(['ok' => true]);
 
 case 'festivo_elimina':
-    richiedi('operatore');
+    richiedi($ADMIN);
     db()->prepare('DELETE FROM festivi WHERE id = ?')->execute([(int)(input()['id'] ?? 0)]);
     registra('festivo_elimina');
     json_out(['ok' => true]);
 
-/* ================= attività extra (senza previsto) ================= */
-case 'extra_salva':
-    $u = richiedi('operatore');
+/* ================= tabelle (admin): aree, servizi, giustificativi ================= */
+case 'tabella_salva':
+    richiedi($ADMIN);
     $in = input();
-    $anno = (int)($in['anno'] ?? 0);
-    $mese = (int)($in['mese'] ?? 0);
-    if ($anno < 2000 || $anno > 2100 || $mese < 1 || $mese > 12) errore('Mese non valido.');
-    $giorni = cal_days_in_month_safe($anno, $mese);
-    $dip = testo($in['dipendente'] ?? '', 160, true, 'Dipendente');
-    $cant = testo($in['cantiere'] ?? '', 200, true, 'Cantiere');
-    $note = testo($in['note'] ?? '', 255, false, 'Note');
-    $cli = (int)($in['clienteId'] ?? 0);
-    if ($cli) {
-        $st = db()->prepare('SELECT id FROM clienti WHERE id = ?');
-        $st->execute([$cli]);
-        if (!$st->fetch()) errore('Cliente non trovato.');
-    }
-    $ore = ore_mese_valide($in['ore'] ?? null, $giorni);
+    $t = (string)($in['tabella'] ?? '');
     $id = (int)($in['id'] ?? 0);
+    if ($t === 'aree' || $t === 'servizi') {
+        $nome = testo($in['nome'] ?? '', 100, true, 'Nome');
+        if ($id) db()->prepare("UPDATE $t SET nome = ? WHERE id = ?")->execute([$nome, $id]);
+        else db()->prepare("INSERT INTO $t (nome) VALUES (?)")->execute([$nome]);
+        registra($t . '_salva', $nome);
+    } elseif ($t === 'articoli') {
+        $cod = testo($in['codice'] ?? '', 40, true, 'Codice articolo');
+        $desc = testo($in['descrizione'] ?? '', 200, true, 'Descrizione');
+        $um = testo($in['um'] ?? '', 10, false, 'Unità di misura');
+        $cat = array_key_exists($in['categoria'] ?? '', CATEGORIE_ART) ? $in['categoria'] : 'materiale';
+        $att = empty($in['attivo']) ? 0 : 1;
+        if ($id) db()->prepare('UPDATE articoli SET codice = ?, descrizione = ?, um = ?, categoria = ?, attivo = ? WHERE id = ?')->execute([$cod, $desc, $um, $cat, $att, $id]);
+        else db()->prepare('INSERT INTO articoli (codice, descrizione, um, categoria, attivo) VALUES (?, ?, ?, ?, ?)')->execute([$cod, $desc, $um, $cat, $att]);
+        registra('articolo_salva', $cod);
+    } elseif ($t === 'giustificativi') {
+        $cod = strtoupper(testo($in['codice'] ?? '', 8, true, 'Codice'));
+        if (!preg_match('/^[A-Z0-9]{1,8}$/', $cod)) errore('Il codice può contenere solo lettere e numeri (max 8).');
+        $tipo = ($in['tipo'] ?? '') === 'ore' ? 'ore' : 'giornata';
+        if (ctype_digit($cod) && (int)$cod <= 24) errore('Un codice solo numerico deve essere maggiore di 24, per non confondersi con le ore.');
+        if ($tipo === 'ore' && !ctype_alpha($cod[0])) errore('Un giustificativo a ore deve iniziare con una lettera (es. RO).');
+        $desc = testo($in['descrizione'] ?? '', 100, false, 'Descrizione');
+        $att = empty($in['attivo']) ? 0 : 1;
+        if ($id) db()->prepare('UPDATE giustificativi SET codice = ?, descrizione = ?, tipo = ?, attivo = ? WHERE id = ?')->execute([$cod, $desc, $tipo, $att, $id]);
+        else db()->prepare('INSERT INTO giustificativi (codice, descrizione, tipo, attivo) VALUES (?, ?, ?, ?)')->execute([$cod, $desc, $tipo, $att]);
+        registra('giustificativo_salva', $cod);
+    } else errore('Tabella non valida.');
+    json_out(['ok' => true]);
+
+case 'tabella_elimina':
+    richiedi($ADMIN);
+    $in = input();
+    $t = (string)($in['tabella'] ?? '');
+    $id = (int)($in['id'] ?? 0);
+    if ($t === 'aree' || $t === 'servizi') {
+        db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
+    } elseif ($t === 'articoli') {
+        $st = db()->prepare('SELECT COUNT(*) n FROM budget_mat WHERE articolo_id = ?');
+        $st->execute([$id]);
+        if ((int)$st->fetch()['n'] > 0) errore('L\'articolo è usato in un budget: disattivalo invece di eliminarlo.');
+        db()->prepare('DELETE FROM articoli WHERE id = ?')->execute([$id]);
+    } elseif ($t === 'giustificativi') {
+        $st = db()->prepare('SELECT codice FROM giustificativi WHERE id = ?');
+        $st->execute([$id]);
+        $cod = $st->fetch()['codice'] ?? '';
+        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM assenze_giornata WHERE codice = ?) + (SELECT COUNT(*) FROM celle_manuali WHERE valore = ? OR valore LIKE ?) AS n');
+        $st->execute([$cod, $cod, $cod . '%']);
+        if ((int)$st->fetch()['n'] > 0) errore('Il giustificativo è già stato usato: disattivalo invece di eliminarlo.');
+        db()->prepare('DELETE FROM giustificativi WHERE id = ?')->execute([$id]);
+    } else errore('Tabella non valida.');
+    registra($t . '_elimina', (string)$id);
+    json_out(['ok' => true]);
+
+/* ================= destinazioni (admin) ================= */
+case 'destinazione_salva':
+    $u = richiedi($ADMIN);
+    $in = input();
+    $campi = [
+        'nome' => testo($in['nome'] ?? '', 200, true, 'Nome destinazione'),
+        'indirizzo' => testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'),
+        'cap' => testo($in['cap'] ?? '', 10, false, 'CAP'),
+        'citta' => testo($in['citta'] ?? '', 100, false, 'Città'),
+        'provincia' => strtoupper(testo($in['provincia'] ?? '', 4, false, 'Provincia')),
+        'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
+        'attivo' => empty($in['attivo']) ? 0 : 1,
+    ];
+    $id = (int)($in['id'] ?? 0);
+    $st = db()->prepare('SELECT id FROM destinazioni WHERE nome = ? AND id <> ?');
+    $st->execute([$campi['nome'], $id]);
+    if ($st->fetch()) errore('Esiste già una destinazione con questo nome.');
     if ($id) {
-        $st = db()->prepare('UPDATE attivita_extra SET cliente_id = ?, cantiere = ?, dipendente = ?, ore = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND anno = ? AND mese = ?');
-        $st->execute([$cli ?: null, $cant, $dip, $ore, $note, $u['username'], $id, $anno, $mese]);
+        $sets = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($campi)));
+        db()->prepare("UPDATE destinazioni SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id")->execute($campi + ['u' => $u['username'], 'id' => $id]);
     } else {
-        db()->prepare('INSERT INTO attivita_extra (anno, mese, cliente_id, cantiere, dipendente, ore, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
-            ->execute([$anno, $mese, $cli ?: null, $cant, $dip, $ore, $note, $u['username']]);
+        $cols = implode(', ', array_keys($campi));
+        $vals = implode(', ', array_map(fn($k) => ":$k", array_keys($campi)));
+        db()->prepare("INSERT INTO destinazioni ($cols, aggiornato_da) VALUES ($vals, :u)")->execute($campi + ['u' => $u['username']]);
         $id = (int)db()->lastInsertId();
-        registra('extra_nuova', "$dip - $cant ($mese/$anno)");
+    }
+    registra('destinazione_salva', $campi['nome']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'destinazione_elimina':
+    richiedi($ADMIN);
+    $id = (int)(input()['id'] ?? 0);
+    $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE destinazione_id = ?');
+    $st->execute([$id]);
+    if ((int)$st->fetch()['n'] > 0) errore('La destinazione è collegata a dei cantieri: scollegali prima, oppure segnala la destinazione come non attiva.');
+    db()->prepare('DELETE FROM destinazioni WHERE id = ?')->execute([$id]);
+    registra('destinazione_elimina', (string)$id);
+    json_out(['ok' => true]);
+
+/* ================= dipendenti (admin) ================= */
+case 'dipendente_salva':
+    $u = richiedi($ADMIN);
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $nome = preg_replace('/\s+/', ' ', testo($in['nominativo'] ?? '', 160, true, 'Cognome e nome'));
+    $n = norm_nome($nome);
+    $cf = strtoupper(str_replace(' ', '', testo($in['codice_fiscale'] ?? '', 16, false, 'Codice fiscale')));
+    if ($cf !== '' && !preg_match('/^([A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]|\d{11})$/', $cf)) errore('Codice fiscale non valido: 16 caratteri (o 11 cifre).');
+    $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ? AND id <> ?');
+    $st->execute([$n, $id]);
+    if ($st->fetch()) errore('Esiste già un dipendente con questo nome. Se è una persona diversa, aggiungi un elemento per distinguerlo (es. la data di nascita).');
+    if ($cf !== '') {
+        $st = db()->prepare('SELECT nominativo FROM dipendenti WHERE codice_fiscale = ? AND id <> ?');
+        $st->execute([$cf, $id]);
+        if ($d = $st->fetch()) errore("Codice fiscale già assegnato a {$d['nominativo']}.");
+    }
+    $note = testo($in['note'] ?? '', 4000, false, 'Note');
+    $att = empty($in['attivo']) ? 0 : 1;
+    $pdo = db();
+    $pdo->beginTransaction();
+    if ($id) {
+        $st = $pdo->prepare('SELECT nominativo_norm FROM dipendenti WHERE id = ?');
+        $st->execute([$id]);
+        $vecchio = $st->fetch()['nominativo_norm'] ?? null;
+        if ($vecchio === null) errore('Dipendente non trovato.', 404);
+        $pdo->prepare('UPDATE dipendenti SET nominativo = ?, nominativo_norm = ?, codice_fiscale = ?, attivo = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
+            ->execute([$nome, $n, $cf ?: null, $att, $note, $u['username'], $id]);
+        if ($vecchio !== $n) {   // il nome è cambiato: aggiorno righe, celle e assenze
+            $pdo->prepare('UPDATE assunzioni SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
+            $pdo->prepare('UPDATE righe_mese SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
+            $pdo->prepare('UPDATE celle_manuali SET dipendente = ? WHERE dipendente = ?')->execute([$n, $vecchio]);
+            $pdo->prepare('UPDATE assenze_giornata SET dipendente = ? WHERE dipendente = ?')->execute([$n, $vecchio]);
+        }
+    } else {
+        $pdo->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, codice_fiscale, attivo, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$nome, $n, $cf ?: null, $att, $note, $u['username']]);
+        $id = (int)$pdo->lastInsertId();
+    }
+    $pdo->commit();
+    registra('dipendente_salva', $nome);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'dipendente_elimina':
+    richiedi($ADMIN);
+    $id = (int)(input()['id'] ?? 0);
+    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM assunzioni WHERE dipendente_id = ?) + (SELECT COUNT(*) FROM righe_mese WHERE dipendente_id = ?) AS n');
+    $st->execute([$id, $id]);
+    if ((int)$st->fetch()['n'] > 0) errore('Il dipendente è usato in cantieri o mesi registrati: segnalo come non attivo invece di eliminarlo.');
+    db()->prepare('DELETE FROM dipendenti WHERE id = ?')->execute([$id]);
+    registra('dipendente_elimina', (string)$id);
+    json_out(['ok' => true]);
+
+/* ================= Budget materiali e attrezzature (admin) ================= */
+case 'budget':
+    richiedi($ADMIN);
+    $cid = (int)($_GET['cantiere'] ?? 0);
+    $y = (int)($_GET['anno'] ?? 0);
+    $where = 'b.anno = ?';
+    $par = [$y];
+    if ($cid) { $where .= ' AND b.cantiere_id = ?'; $par[] = $cid; }
+    $st = db()->prepare("SELECT b.*, a.codice, a.descrizione, a.um, a.categoria FROM budget_mat b JOIN articoli a ON a.id = b.articolo_id WHERE $where ORDER BY a.codice");
+    $st->execute($par);
+    $out = [];
+    foreach ($st as $r) $out[] = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'articoloId' => (int)$r['articolo_id'], 'anno' => (int)$r['anno'],
+        'mesi' => json_decode($r['mesi'], true), 'note' => $r['note'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'categoria' => $r['categoria'],
+        'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']];
+    json_out(['budget' => $out]);
+
+case 'budget_salva':
+    $u = richiedi($ADMIN);
+    $in = input();
+    $c = cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
+    $y = (int)($in['anno'] ?? 0);
+    if ($y < 2000 || $y > 2100) errore('Anno non valido.');
+    $art = (int)($in['articoloId'] ?? 0);
+    $st = db()->prepare('SELECT id FROM articoli WHERE id = ?');
+    $st->execute([$art]);
+    if (!$st->fetch()) errore('Articolo non trovato.');
+    $mesi = $in['mesi'] ?? null;
+    if (!is_array($mesi) || count($mesi) !== 12) errore('Servono 12 valori mensili.');
+    $mesi = array_map(function ($v) { if (!is_numeric($v)) errore('Importo non valido.'); $f = round((float)$v, 2); if ($f < 0 || $f > 99999999) errore('Importo fuori limite.'); return $f; }, $mesi);
+    $note = testo($in['note'] ?? '', 255, false, 'Note');
+    $id = (int)($in['id'] ?? 0);
+    $j = json_encode($mesi, JSON_PRESERVE_ZERO_FRACTION);
+    if ($id) {
+        db()->prepare('UPDATE budget_mat SET articolo_id = ?, mesi = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ? AND anno = ?')
+            ->execute([$art, $j, $note, $u['username'], $id, $c['id'], $y]);
+    } else {
+        $st = db()->prepare('SELECT id FROM budget_mat WHERE cantiere_id = ? AND articolo_id = ? AND anno = ?');
+        $st->execute([$c['id'], $art, $y]);
+        if ($st->fetch()) errore('Questo articolo ha già un budget per il cantiere e l\'anno scelti.');
+        db()->prepare('INSERT INTO budget_mat (cantiere_id, articolo_id, anno, mesi, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?)')->execute([$c['id'], $art, $y, $j, $note, $u['username']]);
+        $id = (int)db()->lastInsertId();
+        registra('budget_nuovo', "{$c['nome']} $y");
     }
     json_out(['ok' => true, 'id' => $id]);
 
-case 'extra_elimina':
-    richiedi('operatore');
-    $id = (int)(input()['id'] ?? 0);
-    $st = db()->prepare('SELECT dipendente, cantiere, mese, anno FROM attivita_extra WHERE id = ?');
-    $st->execute([$id]);
-    $r = $st->fetch();
-    db()->prepare('DELETE FROM attivita_extra WHERE id = ?')->execute([$id]);
-    if ($r) registra('extra_elimina', "{$r['dipendente']} - {$r['cantiere']} ({$r['mese']}/{$r['anno']})");
+case 'budget_elimina':
+    richiedi($ADMIN);
+    db()->prepare('DELETE FROM budget_mat WHERE id = ?')->execute([(int)(input()['id'] ?? 0)]);
+    registra('budget_elimina');
     json_out(['ok' => true]);
 
-/* ================= import da Excel (già letto dal browser) ================= */
+/* ================= import destinazioni e cantieri (admin) ================= */
+case 'importa_anagrafiche':
+    $u = richiedi($ADMIN);
+    $in = input();
+    $D = is_array($in['destinazioni'] ?? null) ? $in['destinazioni'] : [];
+    $K = is_array($in['cantieri'] ?? null) ? $in['cantieri'] : [];
+    if (count($D) + count($K) > 5000) errore('File troppo grande.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $cont = ['destNuove' => 0, 'destAgg' => 0, 'cantNuovi' => 0, 'cantAgg' => 0, 'clientiNuovi' => 0];
+    $avvisi = [];
+    $idPerNome = function (string $tab, string $col, string $val, bool $crea, array &$cont, string $chiave) use ($pdo, $u) {
+        if ($val === '') return null;
+        $st = $pdo->prepare("SELECT id FROM $tab WHERE LOWER($col) = LOWER(?) LIMIT 1");
+        $st->execute([$val]);
+        $id = $st->fetch()['id'] ?? null;
+        if ($id || !$crea) return $id ? (int)$id : null;
+        if ($tab === 'clienti') $pdo->prepare('INSERT INTO clienti (ragione_sociale, aggiornato_da) VALUES (?, ?)')->execute([$val, $u['username']]);
+        elseif ($tab === 'destinazioni') $pdo->prepare('INSERT INTO destinazioni (nome, aggiornato_da) VALUES (?, ?)')->execute([$val, $u['username']]);
+        else $pdo->prepare("INSERT INTO $tab ($col) VALUES (?)")->execute([$val]);
+        if ($chiave) $cont[$chiave]++;
+        return (int)$pdo->lastInsertId();
+    };
+    foreach ($D as $i => $d) {
+        $nome = testo($d['nome'] ?? '', 200);
+        if ($nome === '') { $avvisi[] = 'Destinazioni riga ' . ($i + 2) . ': nome mancante, saltata.'; continue; }
+        $vals = [testo($d['indirizzo'] ?? '', 200), testo($d['cap'] ?? '', 10), testo($d['citta'] ?? '', 100), strtoupper(testo($d['provincia'] ?? '', 4)), testo($d['note'] ?? '', 4000)];
+        $id = $idPerNome('destinazioni', 'nome', $nome, false, $cont, '');
+        if ($id) { $pdo->prepare('UPDATE destinazioni SET indirizzo = ?, cap = ?, citta = ?, provincia = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($vals, [$u['username'], $id])); $cont['destAgg']++; }
+        else { $pdo->prepare('INSERT INTO destinazioni (nome, indirizzo, cap, citta, provincia, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute(array_merge([$nome], $vals, [$u['username']])); $cont['destNuove']++; }
+    }
+    foreach ($K as $i => $k) {
+        $riga = 'Cantieri riga ' . ($i + 2);
+        $nome = testo($k['cantiere'] ?? '', 200);
+        $cli = testo($k['cliente'] ?? '', 200);
+        if ($nome === '' || $cli === '') { $avvisi[] = "$riga: servono almeno Cantiere e Cliente, saltata."; continue; }
+        $cliId = $idPerNome('clienti', 'ragione_sociale', $cli, true, $cont, 'clientiNuovi');
+        $destId = $idPerNome('destinazioni', 'nome', testo($k['destinazione'] ?? '', 200), true, $cont, 'destNuove');
+        $servId = $idPerNome('servizi', 'nome', testo($k['servizio'] ?? '', 100), true, $cont, '');
+        $areaId = $idPerNome('aree', 'nome', testo($k['area'] ?? '', 100), true, $cont, '');
+        $tip = mb_strtolower(testo($k['tipologia'] ?? '', 40));
+        $tip = str_starts_with($tip, 'extra') ? 'extra' : (str_starts_with($tip, 'period') ? 'periodico' : 'ordinario');
+        $proj = testo($k['codiceProject'] ?? '', 50);
+        $ini = data_iso($k['inizio'] ?? '', "$riga data inizio");
+        $fin = data_iso($k['fine'] ?? '', "$riga data fine");
+        $reg = regola_valida($k['gestione'] ?? '');
+        $ore = isset($k['ore']) ? ore_valide($k['ore']) : null;
+        $id = null;
+        if ($proj !== '') { $st = $pdo->prepare('SELECT id FROM cantieri WHERE codice_project = ?'); $st->execute([$proj]); $id = $st->fetch()['id'] ?? null; }
+        if (!$id) { $st = $pdo->prepare('SELECT id FROM cantieri WHERE cliente_id = ? AND nome = ?'); $st->execute([$cliId, $nome]); $id = $st->fetch()['id'] ?? null; }
+        if ($id) {
+            $pdo->prepare('UPDATE cantieri SET nome = ?, cliente_id = ?, destinazione_id = ?, servizio_id = ?, area_id = ?, tipologia = ?, codice_project = ?, inizio = ?, fine = ?, gestione_festivi = ?'
+                . ($ore !== null ? ', ore = ?' : '') . ', versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
+                ->execute(array_merge([$nome, $cliId, $destId, $servId, $areaId, $tip, $proj ?: null, $ini, $fin, $reg], $ore !== null ? [$ore] : [], [$u['username'], $id]));
+            $cont['cantAgg']++;
+        } else {
+            $pdo->prepare('INSERT INTO cantieri (id_riga, cliente_id, nome, inizio, fine, gestione_festivi, ore, tipologia, area_id, servizio_id, destinazione_id, codice_project, aggiornato_da)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                ->execute([prossimo_id_riga(), $cliId, $nome, $ini, $fin, $reg, $ore ?? json_encode(array_fill(0, 28, 0.0)), $tip, $areaId, $servId, $destId, $proj ?: null, $u['username']]);
+            $cont['cantNuovi']++;
+        }
+    }
+    $pdo->commit();
+    registra('importa_anagrafiche', json_encode($cont));
+    json_out(['ok' => true, 'conteggi' => $cont, 'avvisi' => $avvisi]);
+
+case 'utente_revoca_dispositivi':
+    richiedi($ADMIN);
+    $id = (int)(input()['id'] ?? 0);
+    db()->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$id]);
+    registra('revoca_dispositivi', (string)$id);
+    json_out(['ok' => true]);
+
+/* ================= import da Excel (admin) ================= */
 case 'importa':
+    $u = richiedi($ADMIN);
     $in = input();
     $modo = ($in['modo'] ?? '') === 'sostituisci' ? 'sostituisci' : 'aggiorna';
-    $u = richiedi($modo === 'sostituisci' ? 'admin' : 'operatore');
     $P = is_array($in['P'] ?? null) ? $in['P'] : [];
     $A = is_array($in['A'] ?? null) ? $in['A'] : [];
     $F = is_array($in['F'] ?? null) ? $in['F'] : [];
@@ -299,7 +761,7 @@ case 'importa':
         $idsP = array_map(fn($p) => (int)($p['idRiga'] ?? 0), $P);
         $idsA = array_map(fn($a) => (int)($a['idRiga'] ?? 0), $A);
         $pdo->exec('DELETE FROM assunzioni' . ($idsA ? ' WHERE id_riga NOT IN (' . implode(',', $idsA) . ')' : ''));
-        $pdo->exec('DELETE FROM cantieri' . ($idsP ? ' WHERE id_riga NOT IN (' . implode(',', $idsP) . ')' : ''));
+        $pdo->exec("DELETE FROM cantieri WHERE id NOT IN (SELECT cantiere_id FROM stato_mese WHERE stato <> 'da_inserire')" . ($idsP ? ' AND id_riga NOT IN (' . implode(',', $idsP) . ')' : ''));
     }
     $trovaCliente = $pdo->prepare('SELECT id FROM clienti WHERE LOWER(ragione_sociale) = LOWER(?) LIMIT 1');
     $nuovoCliente = $pdo->prepare('INSERT INTO clienti (ragione_sociale, aggiornato, aggiornato_da) VALUES (?, UTC_TIMESTAMP(), ?)');
@@ -318,9 +780,9 @@ case 'importa':
             regola_valida($p['gestione'] ?? ''), ore_valide($p['ore'] ?? null), $u['username']]);
     }
     $trovaCant = $pdo->prepare('SELECT id FROM cantieri WHERE id_riga = ?');
-    $upA = $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da)
-        VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
-        ON DUPLICATE KEY UPDATE cantiere_id = VALUES(cantiere_id), dipendente = VALUES(dipendente), cantiere_testo = VALUES(cantiere_testo),
+    $upA = $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+        ON DUPLICATE KEY UPDATE cantiere_id = VALUES(cantiere_id), dipendente = VALUES(dipendente), dipendente_id = VALUES(dipendente_id), cantiere_testo = VALUES(cantiere_testo),
         inizio = VALUES(inizio), fine = VALUES(fine), ore = VALUES(ore), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)');
     $nA = 0;
     foreach ($A as $a) {
@@ -329,7 +791,8 @@ case 'importa':
         $trovaCant->execute([(int)($a['idPadre'] ?? 0)]);
         $kid = $trovaCant->fetch()['id'] ?? null;
         if (!$kid) { $avvisi[] = 'Assunzione ' . ($a['dipendente'] ?? $idr) . ': Id padre ' . (int)($a['idPadre'] ?? 0) . ' non trovato, non importata.'; continue; }
-        $upA->execute([$idr, $kid, testo($a['dipendente'] ?? '', 160) ?: "Dipendente $idr", testo($a['cantiereTesto'] ?? '', 200),
+        $did = dipendente_id_da_nome(testo($a['dipendente'] ?? '', 160) ?: "Dipendente $idr", $u['username']);
+        $upA->execute([$idr, $kid, nome_dipendente($did), $did, testo($a['cantiereTesto'] ?? '', 200),
             data_iso($a['inizio'] ?? '', "riga $idr"), data_iso($a['fine'] ?? '', "riga $idr"), ore_valide($a['ore'] ?? null), $u['username']]);
         $nA++;
     }
@@ -349,15 +812,17 @@ case 'importa':
     registra('importa_' . $modo, count($P) . ' cantieri, ' . $nA . ' assunzioni');
     json_out(['ok' => true, 'cantieri' => count($P), 'assunzioni' => $nA, 'festivi' => $nF, 'nuoviClienti' => $nuoviClienti, 'avvisi' => $avvisi]);
 
-/* ================= utenti (solo admin) ================= */
+/* ================= utenti (admin) ================= */
 case 'utenti':
-    richiedi('admin');
-    $rows = db()->query('SELECT id, username, nome, email, ruolo, attivo, cambio_password, creato, ultimo_accesso FROM utenti ORDER BY username')->fetchAll();
-    foreach ($rows as &$r) { $r['id'] = (int)$r['id']; $r['attivo'] = (int)$r['attivo']; $r['cambio_password'] = (int)$r['cambio_password']; }
+    richiedi($ADMIN);
+    $rows = db()->query('SELECT u.id, u.username, u.nome, u.email, u.ruolo, u.attivo, u.cambio_password, u.creato, u.ultimo_accesso, u.area_id, a.nome AS area,
+        (SELECT COUNT(*) FROM dispositivi_fidati f WHERE f.utente_id = u.id AND f.scadenza > UTC_TIMESTAMP()) AS dispositivi
+        FROM utenti u LEFT JOIN aree a ON a.id = u.area_id ORDER BY u.username')->fetchAll();
+    foreach ($rows as &$r) { $r['dispositivi'] = (int)$r['dispositivi']; $r['id'] = (int)$r['id']; $r['attivo'] = (int)$r['attivo']; $r['cambio_password'] = (int)$r['cambio_password']; $r['area_id'] = $r['area_id'] === null ? 0 : (int)$r['area_id']; }
     json_out(['utenti' => $rows]);
 
 case 'utente_salva':
-    $me = richiedi('admin');
+    $me = richiedi($ADMIN);
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $username = testo($in['username'] ?? '', 60, true, 'Nome utente');
@@ -368,25 +833,29 @@ case 'utente_salva':
     $nome = testo($in['nome'] ?? '', 120, false, 'Nome');
     $email = testo($in['email'] ?? '', 160, false, 'Email');
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) errore('Email non valida.');
+    $areaId = id_o_null('aree', $in['areaId'] ?? 0, 'Area');
+    if (due_fattori_attivo() && $email === '') errore('Con l\'accesso a due fattori attivo l\'email è obbligatoria: il codice di accesso viene inviato lì.');
     $pass = (string)($in['password'] ?? '');
     if ($id === (int)$me['id'] && ($ruolo !== 'admin' || !$attivo)) errore('Non puoi togliere a te stesso il ruolo di amministratore o disattivarti.');
     if ($id) {
-        db()->prepare('UPDATE utenti SET username = ?, nome = ?, email = ?, ruolo = ?, attivo = ? WHERE id = ?')->execute([$username, $nome, $email, $ruolo, $attivo, $id]);
+        db()->prepare('UPDATE utenti SET username = ?, nome = ?, email = ?, ruolo = ?, attivo = ?, area_id = ? WHERE id = ?')->execute([$username, $nome, $email, $ruolo, $attivo, $areaId, $id]);
         if ($pass !== '') {
             controlla_password($pass);
             db()->prepare('UPDATE utenti SET password_hash = ?, cambio_password = 1 WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $id]);
+            db()->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$id]);
         }
+        if (empty($in['attivo'])) db()->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$id]);
         registra('utente_modifica', $username);
     } else {
         controlla_password($pass);
-        db()->prepare('INSERT INTO utenti (username, nome, email, ruolo, attivo, password_hash, cambio_password) VALUES (?, ?, ?, ?, ?, ?, 1)')
-            ->execute([$username, $nome, $email, $ruolo, $attivo, password_hash($pass, PASSWORD_DEFAULT)]);
+        db()->prepare('INSERT INTO utenti (username, nome, email, ruolo, attivo, area_id, password_hash, cambio_password) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
+            ->execute([$username, $nome, $email, $ruolo, $attivo, $areaId, password_hash($pass, PASSWORD_DEFAULT)]);
         registra('utente_nuovo', $username);
     }
     json_out(['ok' => true]);
 
 case 'utente_elimina':
-    $me = richiedi('admin');
+    $me = richiedi($ADMIN);
     $id = (int)(input()['id'] ?? 0);
     if ($id === (int)$me['id']) errore('Non puoi eliminare il tuo utente.');
     $st = db()->prepare('SELECT username FROM utenti WHERE id = ?');
@@ -397,25 +866,156 @@ case 'utente_elimina':
     json_out(['ok' => true]);
 
 case 'registro':
-    richiedi('admin');
+    richiedi($ADMIN);
     json_out(['registro' => db()->query('SELECT ts, utente, azione, dettaglio FROM registro ORDER BY id DESC LIMIT 300')->fetchAll()]);
 
 default:
     errore('Azione sconosciuta.', 404);
 }
 
+/* ===================================================================== */
+
 function pubblico(array $u): array
 {
-    return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'], 'cambioPassword' => (int)$u['cambio_password'] === 1];
+    return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'],
+        'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1];
 }
 
-function cal_days_in_month_safe(int $y, int $m): int
+function completa_login(array $u, string $user, string $avviso = ''): void
 {
-    return (int)(new DateTime(sprintf('%04d-%02d-01', $y, $m)))->format('t');
+    db()->prepare('DELETE FROM login_tentativi WHERE username = ?')->execute([$user]);
+    session_regenerate_id(true);
+    unset($_SESSION['otp']);
+    $_SESSION['uid'] = (int)$u['id'];
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    db()->prepare('UPDATE utenti SET ultimo_accesso = UTC_TIMESTAMP() WHERE id = ?')->execute([$u['id']]);
+    registra('login');
+    json_out(['utente' => pubblico(utente_corrente()), 'csrf' => $_SESSION['csrf'], 'avviso' => $avviso]);
+}
+
+function invia_codice(array $u): string
+{
+    $codice = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    $_SESSION['otp'] = ['uid' => (int)$u['id'], 'username' => $u['username'], 'hash' => hash_hmac('sha256', $codice, $_SESSION['csrf'] . $u['id']),
+        'scade' => time() + 600, 'tentativi' => 0, 'inviato' => time()];
+    $app = config()['nome_app'] ?? 'Previsto Cantieri';
+    try {
+        invia_email($u['email'], "Codice di accesso $app: $codice",
+            "Ciao " . ($u['nome'] ?: $u['username']) . ",\n\nil tuo codice di accesso a $app è:\n\n    $codice\n\nIl codice vale 10 minuti. Se non hai chiesto tu di accedere, ignora questa email e avvisa l'amministratore.\n");
+    } catch (Throwable $e) {
+        error_log('[previsto] email: ' . $e->getMessage());
+        unset($_SESSION['otp']);
+        errore('Non riesco a inviare l\'email con il codice. Controlla la configurazione email in config.php o contatta l\'amministratore.', 500);
+    }
+    return $codice;
+}
+
+function dispositivo_fidato(int $uid): bool
+{
+    $c = (string)($_COOKIE['previsto_disp'] ?? '');
+    if (!preg_match('/^([a-f0-9]{24}):([a-f0-9]{64})$/', $c, $m)) return false;
+    $st = db()->prepare('SELECT token_hash FROM dispositivi_fidati WHERE selettore = ? AND utente_id = ? AND scadenza > UTC_TIMESTAMP()');
+    $st->execute([$m[1], $uid]);
+    $h = $st->fetch()['token_hash'] ?? null;
+    return $h !== null && hash_equals($h, hash('sha256', $m[2]));
+}
+
+function ricorda_dispositivo(int $uid): void
+{
+    $sel = bin2hex(random_bytes(12));
+    $val = bin2hex(random_bytes(32));
+    db()->prepare('INSERT INTO dispositivi_fidati (utente_id, selettore, token_hash, scadenza, descrizione) VALUES (?, ?, ?, UTC_TIMESTAMP() + INTERVAL 30 DAY, ?)')
+        ->execute([$uid, $sel, hash('sha256', $val), mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200)]);
+    db()->exec('DELETE FROM dispositivi_fidati WHERE scadenza < UTC_TIMESTAMP()');
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    setcookie('previsto_disp', "$sel:$val", ['expires' => time() + 30 * 86400, 'path' => rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/\\') . '/',
+        'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
 }
 
 function controlla_password(string $p): void
 {
     if (mb_strlen($p) < 10) errore('La password deve avere almeno 10 caratteri.');
     if (!preg_match('/[A-Za-z]/', $p) || !preg_match('/\d/', $p)) errore('La password deve contenere lettere e numeri.');
+}
+
+function id_o_null(string $tabella, $v, string $campo): ?int
+{
+    $id = (int)$v;
+    if ($id <= 0) return null;
+    $st = db()->prepare("SELECT id FROM $tabella WHERE id = ?");
+    $st->execute([$id]);
+    if (!$st->fetch()) errore("$campo non trovato.");
+    return $id;
+}
+
+function stato_cantiere(int $cid, int $y, int $m): string
+{
+    $st = db()->prepare('SELECT stato FROM stato_mese WHERE cantiere_id = ? AND anno = ? AND mese = ?');
+    $st->execute([$cid, $y, $m]);
+    return $st->fetch()['stato'] ?? 'da_inserire';
+}
+
+/** Cantiere visibile all'utente e ancora modificabile nel mese (stato "da inserire"). */
+function cantiere_mese_modificabile(array $u, array $in): array
+{
+    $c = cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
+    $y = (int)($in['anno'] ?? 0);
+    $m = (int)($in['mese'] ?? 0);
+    if ($y < 2000 || $y > 2100 || $m < 1 || $m > 12) errore('Mese non valido.');
+    $s = stato_cantiere((int)$c['id'], $y, $m);
+    if ($s !== 'da_inserire') errore('Il cantiere "' . $c['nome'] . '" è in stato ' . ($s === 'inserito' ? 'Inserito' : 'Controllato') . ' per questo mese: per modificarlo riporta prima lo stato indietro.', 409);
+    return [$c, $y, $m];
+}
+
+function nome_riga(int $cid, int $y, int $m, string $riga): string
+{
+    if (preg_match('/^a(\d+)$/', $riga, $mm)) {
+        $st = db()->prepare('SELECT dipendente FROM assunzioni WHERE id = ? AND cantiere_id = ?');
+        $st->execute([(int)$mm[1], $cid]);
+    } elseif (preg_match('/^x(\d+)$/', $riga, $mm)) {
+        $st = db()->prepare('SELECT dipendente FROM righe_mese WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?');
+        $st->execute([(int)$mm[1], $cid, $y, $m]);
+    } else errore('Riga non valida.');
+    $r = $st->fetch();
+    if (!$r) errore('Riga non trovata: ricarica la pagina.', 404);
+    return $r['dipendente'];
+}
+
+/** Interpreta il contenuto di una cella: ore, giustificativo di giornata (ML) o a ore (RO1,5). */
+function interpreta_valore(string $v): array
+{
+    $s = strtoupper(str_replace([' ', ','], ['', '.'], trim($v)));
+    if ($s === '') return ['tipo' => 'ore_lavorate', 'valore' => '0'];
+    $giust = db()->query('SELECT codice, tipo FROM giustificativi WHERE attivo = 1')->fetchAll();
+    foreach ($giust as $g) if ($g['tipo'] === 'giornata' && $s === $g['codice']) return ['tipo' => 'giornata', 'valore' => $g['codice']];
+    if (is_numeric($s)) {
+        $f = (float)$s;
+        if ($f < 0 || $f > 24) errore('Le ore devono essere tra 0 e 24.');
+        return ['tipo' => 'ore_lavorate', 'valore' => (string)$f];
+    }
+    foreach ($giust as $g) {
+        if ($g['tipo'] === 'ore' && str_starts_with($s, $g['codice'])) {
+            $n = substr($s, strlen($g['codice']));
+            if ($n === '' || !is_numeric($n) || (float)$n <= 0 || (float)$n > 24) errore("Dopo {$g['codice']} indica le ore di permesso, es. {$g['codice']}1 oppure {$g['codice']}1,5.");
+            return ['tipo' => 'ore', 'valore' => $g['codice'] . (string)(float)$n];
+        }
+    }
+    errore("\"$v\" non è un numero di ore né un giustificativo valido.");
+    return [];
+}
+
+function cantieri_bloccati_dipendente(string $dip, int $y, int $m, int $escludi): array
+{
+    $st = db()->prepare("SELECT DISTINCT k.nome FROM cantieri k JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ? AND s.stato <> 'da_inserire'
+        WHERE k.id <> ? AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id AND UPPER(TRIM(a.dipendente)) = ?)
+          OR EXISTS (SELECT 1 FROM righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ? AND UPPER(TRIM(r.dipendente)) = ?))");
+    $st->execute([$y, $m, $escludi, $dip, $y, $m, $dip]);
+    return array_column($st->fetchAll(), 'nome');
+}
+
+function transizione_consentita(string $ruolo, string $da, string $a): bool
+{
+    if ($ruolo === 'admin' || $ruolo === 'direttore') return true;
+    if ($ruolo === 'gestore') return ($da === 'da_inserire' && $a === 'inserito') || ($da === 'inserito' && $a === 'da_inserire');
+    return false;
 }
