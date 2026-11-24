@@ -333,8 +333,8 @@ table.list tr.sub td{background:var(--bg);font-size:12.5px}
 .pos{color:var(--ok);font-weight:600}
 table.list{display:table;border-right:0;min-height:0}
 /* ---- v7 ---- */
-.rs-fatturazione_richiesta{background:#fff1cc;color:#7a5200}
-td.d.lk-fatturazione_richiesta{box-shadow:inset 0 -3px 0 #c98a00}
+.rs-fatturabile{background:#fff1cc;color:#7a5200}
+td.d.lk-fatturabile{box-shadow:inset 0 -3px 0 #c98a00}
 .pill.nota{background:#fff8d6;color:#6b5200;border:1px solid #e9d68a;cursor:help}
 .nota-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d9a600;margin-right:4px;vertical-align:middle}
 .att select{padding:4px 6px;border:1px solid var(--line);border-radius:5px;font-size:12.5px}
@@ -394,3 +394,7 @@ button.tottog{border:1px solid var(--line);background:var(--surface);border-radi
 button.tottog:hover{background:var(--accent-soft)}
 table.cal thead tr.gtc th.tsint{text-align:left;font-size:12px;font-weight:400;letter-spacing:0;padding:3px 10px;white-space:nowrap}
 table.cal thead tr.gtc .tc{margin-right:18px}table.cal thead tr.gtc .tc b{font-weight:700}table.cal thead tr.gtc .tc b.neg{color:var(--bad)}
+
+/* v19: ruolo amministrazione */
+body.amm.no-extra .extra-ok{display:inline-block!important}
+body.amm nav button[data-view="previsto"],body.amm nav button[data-view="oredip"],body.amm .gmenu button[data-view="richieste"],body.amm .gmenu button[data-view="oreextra"]{display:none!important}

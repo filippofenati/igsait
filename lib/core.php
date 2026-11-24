@@ -3,13 +3,15 @@ declare(strict_types=1);
 
 if (!defined('PREVISTO')) { http_response_code(403); exit; }
 
-const RUOLI = ['admin' => 'Admin', 'direttore' => 'Direttore', 'gestore' => 'Gestore', 'lettura' => 'Lettura'];
+const RUOLI = ['admin' => 'Admin', 'direttore' => 'Direttore', 'gestore' => 'Gestore', 'amministrazione' => 'Amministrazione', 'lettura' => 'Lettura'];
+const RUOLI_RAPPORTINI = ['admin', 'direttore', 'gestore', 'amministrazione'];   // vedono i rapportini
+const RUOLI_FATTURA = ['admin', 'amministrazione'];                            // da Fatturabile a Fatturato
 const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono modificare il previsto del mese
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 14;
-const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
+const SCHEMA_VERSIONE = 15;
+const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
 
@@ -556,6 +558,12 @@ function aggiorna_schema(): void
         $pdo->exec("ALTER TABLE rate_fatturazione ADD azienda_id INT NULL, ADD CONSTRAINT fk_rata_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE RESTRICT");
     if (!colonna_esiste('movimenti_analitici', 'azienda_id'))
         $pdo->exec("ALTER TABLE movimenti_analitici ADD azienda_id INT NULL, ADD CONSTRAINT fk_ma_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE RESTRICT");
+
+    // ---------------- v15: stato "Fatturabile" al posto della richiesta di fatturazione via email; ruolo Amministrazione ----------------
+    $pdo->exec("ALTER TABLE rapportini MODIFY stato ENUM('in_corso','eseguito','fatturazione_richiesta','fatturabile','fatturato') NOT NULL DEFAULT 'in_corso'");
+    $pdo->exec("UPDATE rapportini SET stato = 'fatturabile' WHERE stato = 'fatturazione_richiesta'");
+    $pdo->exec("ALTER TABLE rapportini MODIFY stato ENUM('in_corso','eseguito','fatturabile','fatturato') NOT NULL DEFAULT 'in_corso'");
+    $pdo->exec("ALTER TABLE utenti MODIFY ruolo VARCHAR(20) NOT NULL DEFAULT 'lettura'");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

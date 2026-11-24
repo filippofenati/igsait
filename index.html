@@ -174,7 +174,7 @@
       <div class="filters">
         <label for="rAnno">Anno<select id="rAnno"></select></label>
         <label for="rCli">Cliente<select id="rCli"></select></label>
-        <label for="rStato">Stato<select id="rStato"><option value="">Tutti</option><option value="in_corso">In corso</option><option value="eseguito">Lavoro eseguito</option><option value="fatturazione_richiesta">Fatturazione richiesta</option><option value="fatturato">Fatturato</option></select></label>
+        <label for="rStato">Stato<select id="rStato"><option value="">Tutti</option><option value="in_corso">In corso</option><option value="eseguito">Lavoro eseguito</option><option value="fatturabile">Fatturabile</option><option value="fatturato">Fatturato</option></select></label>
         <label for="rOre">Ore collegate<select id="rOre"><option value="">Tutti</option><option value="con">Con ore</option><option value="senza">Senza ore</option></select></label>
         <label for="rTxt">Cerca<input id="rTxt" type="search" class="search" style="min-width:200px;padding:5px 8px" placeholder="Richiesta, cantiere, fattura"></label>
       </div>
@@ -294,9 +294,9 @@
         <div class="card"><h2>Aziende</h2><p class="note">Le aziende con cui viene erogato il servizio (es. IGSA, IGSA FM). Si indica su ogni cantiere e distingue fatturazione e contabilità analitica.</p><div id="tbAziende"></div></div>
       </div>
       <div class="two" style="max-width:1200px">
-        <div class="card"><h2>Parametri</h2><p class="note">Indirizzo (o indirizzi separati da virgola) a cui arrivano le richieste di fatturazione dei rapportini.</p>
+        <div class="card" hidden><h2>Parametri</h2><p class="note">Indirizzo (o indirizzi separati da virgola) a cui arrivano le richieste di fatturazione dei rapportini.</p>
           <form id="parForm" class="frm" style="grid-template-columns:1fr"><label for="parEmail">Email amministrazione<input id="parEmail" required></label><div class="actions"><button class="btn primary" type="submit">Salva parametri</button></div></form></div>
-        <div class="card"><h2>Tipi di allegato</h2><p class="note">Ambito <b>Richiesta extra</b>: classificazione degli allegati delle richieste; con "in fatturazione" vengono inviati all'amministrazione insieme al rapportino. Ambito <b>Cliente</b>: documenti dell'anagrafica cliente (es. Contratto, Capitolato); con "dati contratto" il documento chiede data inizio, fine, rinnovo e flag ISTAT.</p><div id="tbTipiAll"></div></div>
+        <div class="card"><h2>Tipi di allegato</h2><p class="note">Ambito <b>Richiesta extra</b>: classificazione degli allegati delle richieste; con "in fatturazione" sono mostrati all'amministrazione nel rapportino da fatturare. Ambito <b>Cliente</b>: documenti dell'anagrafica cliente (es. Contratto, Capitolato); con "dati contratto" il documento chiede data inizio, fine, rinnovo e flag ISTAT.</p><div id="tbTipiAll"></div></div>
       </div>
       <div class="two" style="max-width:1200px">
         <div class="card"><h2>Frequenze di fatturazione</h2><p class="note">Ogni quanti mesi si fattura il canone del cantiere.</p><div id="tbFreq"></div></div>
@@ -406,7 +406,7 @@
     <div class="page">
       <div class="card">
         <div class="rowflex"><h2 style="margin:0">Utenti</h2><button class="btn primary" id="bNewU">+ Nuovo utente</button></div>
-        <p class="note"><b>Admin</b>: legge e modifica tutto. <b>Direttore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri in Inserito e Controllato e indietro. <b>Gestore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri da Da inserire a Inserito e indietro. <b>Lettura</b>: consulta la Rilevazione ore. Direttori e gestori con un'area vedono solo i cantieri di quell'area.</p>
+        <p class="note"><b>Admin</b>: legge e modifica tutto. <b>Direttore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri in Inserito e Controllato e indietro. <b>Gestore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri da Da inserire a Inserito e indietro. <b>Amministrazione</b>: vede solo i rapportini e passa quelli Fatturabili a Fatturato con il numero fattura. <b>Lettura</b>: consulta la Rilevazione ore. Direttori e gestori con un'area vedono solo i cantieri di quell'area.</p>
         <table class="simple" id="uTable"></table>
       </div>
       <div class="card" id="uForm" hidden></div>

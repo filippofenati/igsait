@@ -7,7 +7,7 @@
 const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
 const GG=["lun","mar","mer","gio","ven","sab","dom"];
 const REGOLE=["Previsto","No previsto","Recupero giorno precedente","Recupero giorno successivo"];
-const RUOLI={admin:"Admin",direttore:"Direttore",gestore:"Gestore",lettura:"Lettura"};
+const RUOLI={admin:"Admin",direttore:"Direttore",gestore:"Gestore",amministrazione:"Amministrazione",lettura:"Lettura"};
 const STATI={da_inserire:"Da inserire",inserito:"Inserito",controllato:"Controllato"};
 const TIPOLOGIE={ordinario:"Pulizie ordinarie",extra:"Extra",periodico:"Periodici"};
 const CATEGORIE={materiale:"Materiale",attrezzatura:"Attrezzatura",servizio:"Servizio / prestazione",altro:"Altro"};
@@ -66,7 +66,9 @@ const S={totAperti:(()=>{try{return localStorage.getItem("previsto_totali")==="1
 const isAdmin=()=>S.user&&S.user.ruolo==="admin";
 const puoPrevisto=()=>S.user&&["admin","direttore","gestore"].includes(S.user.ruolo);
 const puoControllo=()=>S.user&&["admin","direttore"].includes(S.user.ruolo);
-const puoExtra=puoControllo;   // richieste, rapportini, fatturazione
+const puoExtra=puoControllo;
+const isAmm=()=>S.user&&S.user.ruolo==="amministrazione";
+const puoFatturare=()=>S.user&&["admin","amministrazione"].includes(S.user.ruolo);   // da Fatturabile a Fatturato   // richieste, rapportini, fatturazione
 
 /* ================= API ================= */
 async function api(action,body,query=""){
@@ -158,6 +160,8 @@ function applicaRuolo(){
   document.body.classList.toggle("non-admin",!isAdmin());
   document.body.classList.toggle("no-prev",!puoPrevisto());
   document.body.classList.toggle("no-extra",!puoExtra());
+  document.body.classList.toggle("amm",isAmm());
+  if(isAmm()&&!$("rStato").dataset.init){$("rStato").value="fatturabile";$("rStato").dataset.init="1"}
   $("umBtn").textContent=(S.user.nome||S.user.username)+" ▾";
   $("umWho").innerHTML=`${esc(S.user.username)} · <span class="role">${esc(RUOLI[S.user.ruolo])}</span>${S.user.area?`<br>Area: ${esc(S.user.area)}`:""}`;
   banner(S.user.ruolo==="lettura"?"Accesso in sola lettura.":"");
@@ -1263,8 +1267,8 @@ $("impPreview2").addEventListener("click",async e=>{
 });
 
 /* ================= Extra: costanti e utilità ================= */
-const STATI_RAP={in_corso:"In corso",eseguito:"Lavoro eseguito",fatturazione_richiesta:"Fatturazione richiesta",fatturato:"Fatturato"};
-const RAP_BLOCCATI=["fatturazione_richiesta","fatturato"];
+const STATI_RAP={in_corso:"In corso",eseguito:"Lavoro eseguito",fatturabile:"Fatturabile",fatturato:"Fatturato"};
+const RAP_BLOCCATI=["fatturabile","fatturato"];
 const CAT_RIC={preventivo:"A preventivo",consuntivo:"A consuntivo"};
 const eur=v=>v===null||v===undefined||v===""?"":nf.format(v)+" €";
 const ore=v=>v===null||v===undefined||v===""?"":nfC.format(v)+" h";
@@ -1408,7 +1412,7 @@ function renderRichiesta(){
     <div class="actions wide"><button class="btn primary" type="submit">Salva richiesta</button></div>
    </form></div>
   <div class="card" style="max-width:1100px"><h2>Allegato cartaceo</h2>
-   ${q.id?`${listaAllegati(q.allegati,true,true)}<div class="actions"><select id="qTipoAll" aria-label="Tipo di allegato"><option value="">Tipo di allegato…</option>${(S.tipiAll||[]).filter(t=>t.attivo&&t.ambito!=="cliente").map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join("")}</select><input type="file" id="qFile" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-label="Allegati richiesta"><button class="btn" id="qUp" type="button">Carica</button></div><p class="note">PDF, JPG o PNG, massimo 20 MB per file. Gli allegati di tipo ${(S.tipiAll||[]).filter(t=>t.inFatturazione&&t.attivo&&t.ambito!=="cliente").map(t=>esc(t.nome)).join(" e ")||"—"} vengono inviati all'amministrazione con la richiesta di fatturazione.</p>`
+   ${q.id?`${listaAllegati(q.allegati,true,true)}<div class="actions"><select id="qTipoAll" aria-label="Tipo di allegato"><option value="">Tipo di allegato…</option>${(S.tipiAll||[]).filter(t=>t.attivo&&t.ambito!=="cliente").map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join("")}</select><input type="file" id="qFile" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-label="Allegati richiesta"><button class="btn" id="qUp" type="button">Carica</button></div><p class="note">PDF, JPG o PNG, massimo 20 MB per file. Gli allegati di tipo ${(S.tipiAll||[]).filter(t=>t.inFatturazione&&t.attivo&&t.ambito!=="cliente").map(t=>esc(t.nome)).join(" e ")||"—"} sono mostrati all'amministrazione nel rapportino da fatturare.</p>`
      :`<p class="note">Salva la richiesta, poi potrai caricare la scansione della richiesta del cliente.</p>`}</div>
   ${q.id?`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Rendicontazione</h2>${q.totRendiconto!=null?`<span class="note">Totale salvato: <b>${nf.format(q.totRendiconto)} €</b></span>`:""}</div><div id="qRend"></div></div>`:""}
   ${q.id?`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Ore e rapportini</h2>${q.stato==="aperta"?`<button class="btn" id="qRapMan" type="button" title="Per lavori rendicontati ad articoli o senza ore da collegare">+ Rapportino senza ore</button>`:""}</div>
@@ -1458,7 +1462,7 @@ $("qXls").onclick=()=>{
 
 /* ================= Rapportini ================= */
 async function apriRapportini(){
-  try{const [r,q]=await Promise.all([api("rapportini"),api("richieste")]);S.rapportini=r.rapportini;S.richieste=q.richieste}catch(err){toast(err.message);return}
+  try{const [r,q]=await Promise.all([api("rapportini"),isAmm()?{richieste:[]}:api("richieste")]);S.rapportini=r.rapportini;S.richieste=q.richieste}catch(err){toast(err.message);return}
   anniSelect($("rAnno"),S.rapportini.map(r=>+String(r.dal||r.creato).slice(0,4)));clientiSelect($("rCli"),S.rapportini);
   if(S.rDet){const r=S.rapportini.find(x=>x.id===S.rDet);if(r){renderRapportino(r);return}S.rDet=null}
   renderRapportini();
@@ -1470,6 +1474,7 @@ function rapportiniFiltrati(){
 function renderRapportini(){
   $("rWrap").previousElementSibling.hidden=false;
   const L=rapportiniFiltrati(),fat=puoExtra();
+  const nF=S.rapportini.filter(r=>r.stato==="fatturabile").length;
   const tO=sum(L.map(r=>r.ore));
   $("rWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>Rapp.</th><th>Richiesta</th><th>Cliente · cantiere</th><th>Periodo</th><th class="num">Ore rapportino</th><th class="num">Ore richiesta / budget</th><th class="num">Importo preventivo</th><th>PDF</th><th>Stato</th><th>Fattura</th><th></th></tr></thead><tbody>
     ${L.map(r=>`<tr class="click" data-rid="${r.id}"><td><b>${r.id}</b></td><td><b>${esc(r.numero)}</b> ${esc(r.oggetto)}<br><span class="note">${esc(CAT_RIC[r.categoria])}</span></td><td>${esc(r.cliente)}${r.azienda?` <b class="az">${esc(r.azienda)}</b>`:""}<br><span class="note">${esc(r.cantiere)}${r.destinazione?" · "+esc(r.destinazione):""}</span></td>
@@ -1477,13 +1482,13 @@ function renderRapportini(){
       <td class="num${r.budgetOre!=null&&r.oreRichiesta>r.budgetOre+0.005?" over":""}">${esc(ore(r.oreRichiesta))}${r.budgetOre!=null?" / "+esc(ore(r.budgetOre)):""}</td><td class="num">${esc(eur(r.importo))}</td>
       <td>${r.allegati.map(a=>`<a href="${urlAll(a.id)}" target="_blank" rel="noopener" title="${esc(a.nome)}" data-noopen="1">PDF</a>`).join(" ")||`<span class="note">—</span>`}</td>
       <td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td>${esc(r.numeroFattura)}${r.dataFattura?`<br><span class="note">${esc(itDate(r.dataFattura))}</span>`:""}</td>
-      <td data-noopen="1" style="white-space:nowrap">${fat&&r.stato==="eseguito"?`<button class="btn small primary" data-richfatt="${r.id}">Richiedi fatturazione</button>`:""}${fat&&r.stato==="fatturazione_richiesta"?`<button class="btn small primary" data-fatt="${r.id}">Segna fatturato</button>`:""}</td></tr>`).join("")}
-    </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat?"":" · la fatturazione è gestita da amministratore e direttore"}</td><td class="num">${esc(ore(tO))}</td><td colspan="6"></td></tr></tfoot></table></div>`
+      <td data-noopen="1" style="white-space:nowrap">${fat&&r.stato==="eseguito"?`<button class="btn small primary" data-rapst="fatturabile" data-rid2="${r.id}">Segna fatturabile</button>`:""}${puoFatturare()&&r.stato==="fatturabile"?`<button class="btn small primary" data-fatt="${r.id}">Segna fatturato</button>`:""}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat||puoFatturare()?"":" · fatturabile: direttore e amministratore; fatturato: amministrazione"}</td><td class="num">${esc(ore(tO))}</td><td colspan="6"></td></tr></tfoot></table></div>`
     :`<div class="empty">${S.rapportini.length?"Nessun rapportino con i filtri scelti.":"Nessun rapportino. Si creano dalla Rilevazione ore, collegando le ore dei cantieri extra a una richiesta."}</div>`;
 }
 ["rAnno","rCli","rStato","rOre"].forEach(id=>$(id).addEventListener("change",renderRapportini));$("rTxt").addEventListener("input",renderRapportini);
 $("rWrap").addEventListener("click",async e=>{
-  const rf=e.target.closest("[data-richfatt]");if(rf){await richiediFatturazione(+rf.dataset.richfatt);return}
+  const rs=e.target.closest("[data-rapst]");if(rs){await cambiaStatoRap(+rs.dataset.rid2,rs.dataset.rapst);return}
   const ff=e.target.closest("[data-fatt]");if(ff){apriFattura(+ff.dataset.fatt);return}
   if(e.target.closest("[data-noopen]"))return;
   const tr=e.target.closest("tr[data-rid]");if(tr&&!S.rDet){S.rDet=+tr.dataset.rid;renderRapportino(S.rapportini.find(r=>r.id===S.rDet));return}
@@ -1492,11 +1497,7 @@ $("rWrap").addEventListener("click",async e=>{
   const st=t.closest("[data-rstato]");
   if(st){const nuovo=st.dataset.rstato,r=S.rapportini.find(x=>x.id===S.rDet);
     if(nuovo==="fatturato"){apriFattura(r.id);return}
-    const msg={in_corso:`Riportare il rapportino ${r.id} a "In corso"?`,eseguito:r.stato==="fatturazione_richiesta"?`Annullare la richiesta di fatturazione del rapportino ${r.id}? Avvisa l'amministrazione che la richiesta già inviata non è più valida.`:r.stato==="fatturato"?`Annullare la fatturazione?`:`Segnare il lavoro come eseguito?`,
-      fatturazione_richiesta:`Annullare la fatturazione e riportare il rapportino ${r.id} a "Fatturazione richiesta"?`}[nuovo];
-    if(!(await ask(msg,STATI_RAP[nuovo])))return;
-    try{await api("rapportino_stato",{id:r.id,stato:nuovo});toast(`Rapportino ${r.id}: ${STATI_RAP[nuovo]}`);await apriRapportini()}catch(err){toast(err.message,6000)}return}
-  if(t.id==="rRichFatt"){await richiediFatturazione(S.rDet);return}
+    await cambiaStatoRap(r.id,nuovo);return}
   if(t.id==="rUp"){const f=$("rFile").files;if(!f.length){toast("Scegli prima uno o più PDF");return}t.disabled=true;try{await caricaFile("rapportino",S.rDet,f);toast("PDF caricato");await apriRapportini()}catch(err){toast(err.message,6000);t.disabled=false}return}
   if(t.id==="rDel"){if(!(await ask(`Eliminare il rapportino ${S.rDet}? Le ore restano nel calendario ma non saranno più collegate alla richiesta.`,"Elimina")))return;
     try{await api("rapportino_elimina",{id:S.rDet});S.rDet=null;toast("Rapportino eliminato");await apriRapportini()}catch(err){toast(err.message,6000)}return}
@@ -1504,38 +1505,41 @@ $("rWrap").addEventListener("click",async e=>{
 });
 function renderRapportino(r){
   $("rWrap").previousElementSibling.hidden=true;
-  const fat=puoExtra(),bloccato=RAP_BLOCCATI.includes(r.stato);
+  const fat=puoExtra(),ff=puoFatturare(),bloccato=RAP_BLOCCATI.includes(r.stato);
   const azioni=[];
-  if(r.stato==="in_corso")azioni.push(`<button class="btn primary" data-rstato="eseguito" ${r.allegati.length?"":"disabled title=\"Carica prima almeno un PDF\""}>Segna Lavoro eseguito</button>`);
-  if(r.stato==="eseguito"){azioni.push(`<button class="btn" data-rstato="in_corso">Riporta a In corso</button>`);if(fat)azioni.push(`<button class="btn primary" id="rRichFatt">Richiedi fatturazione</button>`)}
-  if(r.stato==="fatturazione_richiesta"&&fat)azioni.push(`<button class="btn" data-rstato="eseguito">Annulla richiesta di fatturazione</button><button class="btn primary" data-rstato="fatturato">Segna Fatturato</button>`);
-  if(r.stato==="fatturato"&&fat)azioni.push(`<button class="btn" data-fatt="${r.id}">Modifica numero fattura</button><button class="btn" data-rstato="fatturazione_richiesta">Annulla fatturazione</button>`);
+  if(r.stato==="in_corso"&&puoPrevisto())azioni.push(`<button class="btn primary" data-rstato="eseguito" ${r.allegati.length?"":"disabled title=\"Carica prima almeno un PDF\""}>Segna Lavoro eseguito</button>`);
+  if(r.stato==="eseguito"&&puoPrevisto()){azioni.push(`<button class="btn" data-rstato="in_corso">Riporta a In corso</button>`);if(fat)azioni.push(`<button class="btn primary" data-rstato="fatturabile">Segna fatturabile</button>`)}
+  if(r.stato==="fatturabile"){if(fat)azioni.push(`<button class="btn" data-rstato="eseguito">Riporta a Lavoro eseguito</button>`);if(ff)azioni.push(`<button class="btn primary" data-rstato="fatturato">Segna fatturato…</button>`)}
+  if(r.stato==="fatturato"&&ff)azioni.push(`<button class="btn" data-fatt="${r.id}">Modifica numero fattura</button><button class="btn" data-rstato="fatturabile">Annulla fatturazione</button>`);
   const daInviare=[...r.allegati,...r.allegatiRichiesta];
   $("rWrap").innerHTML=`<button class="back" id="rBack">← Torna all'elenco rapportini</button>
   <div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Rapportino ${r.id} <span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></h2><div class="actions">${!bloccato?`<button class="btn danger" id="rDel">Elimina</button>`:""}</div></div>
-   <div class="kv"><div><small>Richiesta</small><b>${esc(r.numero)} · ${esc(r.oggetto)}</b></div><div><small>Categoria</small><b>${esc(CAT_RIC[r.categoria])}</b></div><div><small>Cliente</small><b>${esc(r.cliente)}</b></div>
+   <div class="kv"><div><small>Richiesta</small><b>${esc(r.numero)} · ${esc(r.oggetto)}</b></div><div><small>Categoria</small><b>${esc(CAT_RIC[r.categoria])}</b></div><div><small>Cliente</small><b>${esc(r.cliente)}</b></div><div><small>Fatturare a</small><b>${esc(r.clienteFatt||r.cliente)}</b></div><div><small>Azienda che fattura</small><b>${r.azienda?esc(r.azienda):`<span class="over">non indicata sul cantiere</span>`}</b></div>
     <div><small>Cantiere</small><b>${esc(r.cantiere)}</b></div><div><small>Destinazione</small><b>${esc(r.destinazione||"—")}</b></div><div><small>Periodo</small><b>${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}</b></div>
     <div><small>Ore del rapportino</small><b>${esc(ore(r.ore)||"0 h")}</b></div><div><small>Ore totali richiesta / budget</small><b class="${r.budgetOre!=null&&r.oreRichiesta>r.budgetOre+0.005?"over":""}">${esc(ore(r.oreRichiesta))}${r.budgetOre!=null?" / "+esc(ore(r.budgetOre)):""}</b></div>
     <div><small>Importo a preventivo</small><b>${esc(eur(r.importo)||"—")}</b></div><div><small>Creato</small><b>${esc(r.creatoDa)} · ${esc(itDateTime(r.creato))}</b></div>
     ${r.eseguitoIl?`<div><small>Lavoro eseguito</small><b>${esc(r.eseguitoDa)} · ${esc(itDateTime(r.eseguitoIl))}</b></div>`:""}
-    ${r.fattRichiestaIl?`<div><small>Fatturazione richiesta</small><b>${esc(r.fattRichiestaDa)} · ${esc(itDateTime(r.fattRichiestaIl))}<br><span class="note">a ${esc(r.fattRichiestaA)}</span></b></div>`:""}
+    ${r.fattRichiestaIl&&r.stato!=="eseguito"?`<div><small>Reso fatturabile</small><b>${esc(r.fattRichiestaDa)} · ${esc(itDateTime(r.fattRichiestaIl))}</b></div>`:""}
     ${r.stato==="fatturato"?`<div><small>Fattura</small><b>n. ${esc(r.numeroFattura)}${r.dataFattura?" del "+esc(itDate(r.dataFattura)):""}</b></div><div><small>Segnato fatturato</small><b>${esc(r.fatturatoDa)} · ${esc(itDateTime(r.fatturatoIl))}</b></div>`:""}
     ${r.note?`<div><small>Note</small><b>${esc(r.note)}</b></div>`:""}</div>
    <div class="actions" style="margin-top:10px">${azioni.join("")}</div>
-   ${fat&&r.stato==="eseguito"?`<p class="note">La richiesta di fatturazione invia un'email a <b>${esc(S.parametri.emailFatturazione||"")}</b> con ${daInviare.length} ${daInviare.length===1?"allegato":"allegati"}: ${daInviare.map(a=>esc((a.tipoAllegato?a.tipoAllegato+" · ":"")+a.nome)).join(", ")||"nessuno"}.</p>`:""}
+   ${r.rendiconto.length?`<h3 style="margin:14px 0 4px">Rendicontazione della richiesta</h3><table class="simple rend"><tr><th>Data</th><th>Codice</th><th>Descrizione</th><th>UM</th><th class="num">Quantità</th><th class="num">Prezzo €</th><th class="num">Importo €</th></tr>
+     ${r.rendiconto.map(x=>`<tr><td>${esc(itDate(x.data))}</td><td>${esc(x.codice)}</td><td>${esc(x.descrizione)}${x.note?`<br><span class="note">${esc(x.note)}</span>`:""}</td><td>${esc(x.um)}</td><td class="num">${nfC.format(x.quantita)}</td><td class="num">${n4.format(x.prezzo)}</td><td class="num">${nf.format(x.importo)}</td></tr>`).join("")}
+     <tr class="tot"><td colspan="6" style="text-align:right">Totale rendicontazione</td><td class="num"><b>${nf.format(sum(r.rendiconto.map(x=>x.importo)))} €</b></td></tr></table>`:""}
   </div>
   <div class="card" style="max-width:1100px"><h2>PDF del rapportino di lavoro</h2>${listaAllegati(r.allegati,!bloccato)}
    ${!bloccato?`<div class="actions"><input type="file" id="rFile" accept="application/pdf,.pdf" multiple aria-label="PDF rapportino"><button class="btn" id="rUp">Carica PDF</button></div>`:""}
-   ${r.allegatiRichiesta.length?`<h3 style="margin:14px 0 4px">Allegati della richiesta inviati in fatturazione</h3>${listaAllegati(r.allegatiRichiesta,false)}`:""}</div>
+   ${r.allegatiRichiesta.length?`<h3 style="margin:14px 0 4px">Allegati della richiesta per la fatturazione (preventivo…)</h3>${listaAllegati(r.allegatiRichiesta,false)}`:""}</div>
   <div class="card" style="max-width:1100px"><h2>Giorni e ore collegati</h2>${r.celle.length?`<table class="list"><thead><tr><th>Data</th><th>Dipendente</th><th class="num">Ore</th></tr></thead><tbody>${r.celle.map(c=>`<tr><td>${esc(itDate(c.data))}</td><td>${esc(c.dipendente)}</td><td class="num">${esc(tokTesto(c.valore))}</td></tr>`).join("")}</tbody></table>`:`<p class="note">Nessun giorno collegato.</p>`}
    <p class="note">Per aggiungere o togliere giorni usa “Collega ore a richiesta” nella Rilevazione ore.</p></div>`;
 }
-async function richiediFatturazione(id){
+async function cambiaStatoRap(id,nuovo){
   const r=S.rapportini.find(x=>x.id===id);if(!r)return;
-  const n=r.allegati.length+r.allegatiRichiesta.length;
-  if(!(await ask(`Inviare la richiesta di fatturazione del rapportino ${r.id} (${r.cliente} · richiesta ${r.numero}, ${nf.format(r.ore)} h) a ${S.parametri.emailFatturazione||"amministrazione"} con ${n} ${n===1?"allegato":"allegati"}?`,"Invia richiesta")))return;
-  toast("Invio email in corso…",20000);
-  try{const x=await api("richiedi_fatturazione",{id});toast(x.simulata?`Modalità prova: email NON spedita ma salvata nel file lib/email_inviate.log (destinatario ${x.destinatario}, ${x.allegati} allegati)`:`Richiesta inviata a ${x.destinatario} con ${x.allegati} ${x.allegati===1?"allegato":"allegati"}`,x.simulata?9000:6000);await apriRapportini()}catch(err){toast(err.message,15000)}
+  const msg={in_corso:`Riportare il rapportino ${r.id} a "In corso"?`,
+    eseguito:r.stato==="fatturabile"?`Togliere il rapportino ${r.id} dai fatturabili e riportarlo a "Lavoro eseguito"?`:`Segnare il lavoro come eseguito?`,
+    fatturabile:r.stato==="fatturato"?`Annullare la fatturazione (n. ${r.numeroFattura}) e riportare il rapportino ${r.id} a "Fatturabile"?`:`Segnare il rapportino ${r.id} (${r.cliente} · richiesta ${r.numero}) come fatturabile? Da quel momento l'amministrazione lo vede tra quelli da fatturare e le ore collegate non sono più modificabili.`}[nuovo];
+  if(!(await ask(msg,STATI_RAP[nuovo])))return;
+  try{await api("rapportino_stato",{id:r.id,stato:nuovo});toast(`Rapportino ${r.id}: ${STATI_RAP[nuovo]}`);await apriRapportini()}catch(err){toast(err.message,6000)}
 }
 let ftId=0;
 function apriFattura(id){
@@ -1549,7 +1553,7 @@ $("ftForm").addEventListener("submit",async e=>{e.preventDefault();
 $("rXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const L=rapportiniFiltrati();
-  const aoa=[["Rapportino","Richiesta","Oggetto","Categoria","Cliente","Destinazione","Cantiere","Dal","Al","Ore rapportino","Ore richiesta","Budget ore","Importo preventivo €","N. PDF","Stato","Fatturazione richiesta il","Numero fattura","Data fattura"],
+  const aoa=[["Rapportino","Richiesta","Oggetto","Categoria","Cliente","Destinazione","Cantiere","Dal","Al","Ore rapportino","Ore richiesta","Budget ore","Importo preventivo €","N. PDF","Stato","Reso fatturabile il","Numero fattura","Data fattura"],
     ...L.map(r=>[r.id,r.numero,r.oggetto,CAT_RIC[r.categoria],r.cliente,r.destinazione,r.cantiere,itDate(r.dal),itDate(r.al),r.ore,r.oreRichiesta,r.budgetOre,r.importo,r.allegati.length,STATI_RAP[r.stato],itDateTime(r.fattRichiestaIl),r.numeroFattura,itDate(r.dataFattura)])];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Rapportini");XLSX.writeFile(wb,"Rapportini.xlsx");
 };
@@ -1677,7 +1681,8 @@ $("hXls").onclick=()=>{
 const VIEWS=["previsto","oredip","azzera","articoli","listini","rate","analitica","costi","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 function showView(v){
-  if(v!=="previsto"&&v!=="oredip"&&!isAdmin()&&!(VIEWS_EXTRA.includes(v)&&puoExtra()))v="previsto";
+  if(isAmm())v="rapportini";   // l'amministrazione vede solo i rapportini
+  else if(v!=="previsto"&&v!=="oredip"&&!isAdmin()&&!(VIEWS_EXTRA.includes(v)&&puoExtra()))v="previsto";
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});

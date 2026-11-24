@@ -244,7 +244,7 @@ case 'cella_salva':
     $riga = (string)($in['riga'] ?? '');
     $dip = norm_nome(nome_riga((int)$c['id'], $y, $m, $riga));
     $data = sprintf('%04d-%02d-%02d', $y, $m, $g);
-    $st = db()->prepare("SELECT r.id FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND ce.giorno = ? AND r.stato IN ('fatturazione_richiesta','fatturato')");
+    $st = db()->prepare("SELECT r.id FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND ce.giorno = ? AND r.stato IN ('fatturabile','fatturato')");
     $st->execute([$c['id'], $y, $m, $riga, $g]);
     if ($st->fetch()) errore('Queste ore sono collegate a un rapportino già mandato in fatturazione: non si possono modificare.', 409);
     $val = $in['valore'] ?? null;
@@ -305,7 +305,7 @@ case 'riga_mese_elimina':
     $in = input();
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
     $id = (int)($in['id'] ?? 0);
-    $st = db()->prepare("SELECT COUNT(*) n FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND r.stato IN ('fatturazione_richiesta','fatturato')");
+    $st = db()->prepare("SELECT COUNT(*) n FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND r.stato IN ('fatturabile','fatturato')");
     $st->execute([$c['id'], $y, $m, 'x' . $id]);
     if ((int)$st->fetch()['n'] > 0) errore('La riga ha ore collegate a un rapportino mandato in fatturazione: non può essere eliminata.');
     db()->prepare('DELETE FROM collegamenti_extra WHERE cantiere_id = ? AND anno = ? AND mese = ? AND riga = ?')->execute([$c['id'], $y, $m, 'x' . $id]);
@@ -704,9 +704,10 @@ case 'richiesta_elimina':
 
 /* ================= rapportini ================= */
 case 'rapportini':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi(RUOLI_RAPPORTINI);
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT r.*, q.anno AS qanno, q.numero, q.oggetto, q.importo, q.budget_ore, q.categoria, q.cliente_id, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, (SELECT nome FROM aziende WHERE id = k.azienda_id) AS azienda,
+        (SELECT ragione_sociale FROM clienti WHERE id = COALESCE(q.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id)) AS cliente_fatt,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
@@ -727,8 +728,15 @@ case 'rapportini':
             WHERE ce.rapportino_id IN ($ids) ORDER BY ce.anno, ce.mese, ce.giorno") as $c)
             $celle[(int)$c['rapportino_id']][] = ['data' => sprintf('%04d-%02d-%02d', $c['anno'], $c['mese'], $c['giorno']), 'dipendente' => $c['dipendente'], 'valore' => $c['valore'] ?? ''];
     }
+    $rend = [];
+    if ($rows) {
+        $qids = implode(',', array_unique(array_map(fn($r) => (int)$r['richiesta_id'], $rows)));
+        foreach (db()->query("SELECT * FROM richiesta_righe WHERE richiesta_id IN ($qids) ORDER BY ordine, id") as $x)
+            $rend[(int)$x['richiesta_id']][] = ['data' => $x['data_esecuzione'] ?? '', 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'note' => $x['note'], 'um' => $x['um'],
+                'quantita' => (float)$x['quantita'], 'prezzo' => (float)$x['prezzo'], 'importo' => round((float)$x['quantita'] * (float)$x['prezzo'], 2)];
+    }
     $out = [];
-    foreach ($rows as $r) $out[] = ['id' => (int)$r['id'], 'richiestaId' => (int)$r['richiesta_id'], 'numero' => sprintf('%d/%03d', $r['qanno'], $r['numero']), 'oggetto' => $r['oggetto'],
+    foreach ($rows as $r) $out[] = ['rendiconto' => $rend[(int)$r['richiesta_id']] ?? [], 'clienteFatt' => $r['cliente_fatt'] ?? '', 'id' => (int)$r['id'], 'richiestaId' => (int)$r['richiesta_id'], 'numero' => sprintf('%d/%03d', $r['qanno'], $r['numero']), 'oggetto' => $r['oggetto'],
         'categoria' => $r['categoria'], 'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'budgetOre' => $r['budget_ore'] === null ? null : (float)$r['budget_ore'],
         'azienda' => $r['azienda'] ?? '', 'cantiereId' => (int)$r['cantiere_id'], 'cantiere' => $r['cantiere'], 'cliente' => $r['ragione_sociale'], 'clienteId' => (int)$r['cliente_id'], 'destinazione' => $r['destinazione'] ?? '',
         'stato' => $r['stato'], 'note' => $r['note'], 'riferimentoFattura' => $r['riferimento_fattura'], 'ore' => (float)$r['ore'], 'oreRichiesta' => (float)$r['ore_richiesta'],
@@ -785,24 +793,22 @@ case 'celle_scollega':
     json_out(['ok' => true]);
 
 case 'rapportino_stato':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi(RUOLI_RAPPORTINI);
     $in = input();
     $r = rapportino_visibile($u, (int)($in['id'] ?? 0));
     $nuovo = (string)($in['stato'] ?? '');
     $da = $r['stato'];
+    // passaggi ammessi e ruoli che possono farli
     $ammesse = [
-        'in_corso' => ['eseguito'],
-        'eseguito' => ['in_corso'],                     // eseguito -> fatturazione_richiesta solo con "richiedi_fatturazione"
-        'fatturazione_richiesta' => ['eseguito', 'fatturato'],
-        'fatturato' => ['fatturazione_richiesta'],
+        'in_corso>eseguito' => RUOLI_PREVISTO, 'eseguito>in_corso' => RUOLI_PREVISTO,
+        'eseguito>fatturabile' => RUOLI_EXTRA, 'fatturabile>eseguito' => RUOLI_EXTRA,         // admin e direttore
+        'fatturabile>fatturato' => RUOLI_FATTURA, 'fatturato>fatturabile' => RUOLI_FATTURA,     // admin e amministrazione
+        'fatturato>fatturato' => RUOLI_FATTURA,                                                 // correzione numero/data fattura
     ];
-    if ($nuovo === $da && $da === 'fatturato') {
-        // solo aggiornamento di numero/data fattura
-    } elseif (!in_array($nuovo, $ammesse[$da] ?? [], true)) {
-        errore($nuovo === 'fatturazione_richiesta' ? 'Usa il pulsante "Richiedi fatturazione".' : 'Passaggio di stato non consentito.');
-    }
-    $fatt = in_array($da, STATI_RAP_BLOCCATI, true) || in_array($nuovo, STATI_RAP_BLOCCATI, true);
-    if ($fatt && !in_array($u['ruolo'], RUOLI_EXTRA, true)) errore('Solo amministratore e direttore gestiscono la fatturazione.', 403);
+    $chi = $ammesse["$da>$nuovo"] ?? null;
+    if ($chi === null) errore('Passaggio di stato non consentito.');
+    if (!in_array($u['ruolo'], $chi, true)) errore($nuovo === 'fatturato' || $da === 'fatturato' ? 'Solo amministrazione e amministratore segnano i rapportini come fatturati.'
+        : ($nuovo === 'fatturabile' || $da === 'fatturabile' ? 'Solo direttore e amministratore rendono fatturabile un rapportino.' : 'Non hai i permessi per questa operazione.'), 403);
     if ($nuovo === 'eseguito' && $da === 'in_corso') {
         $st = db()->prepare("SELECT COUNT(*) n FROM allegati WHERE tipo = 'rapportino' AND ref_id = ?");
         $st->execute([$r['id']]);
@@ -817,91 +823,12 @@ case 'rapportino_stato':
     if ($nuovo === 'in_corso') { $set .= ", eseguito_il = NULL, eseguito_da = ''"; }
     if ($nuovo === 'fatturato' && $da !== 'fatturato') { $set .= ', fatturato_il = UTC_TIMESTAMP(), fatturato_da = ?'; $par[] = $u['username']; }
     if ($nuovo !== 'fatturato') { $set .= ", fatturato_il = NULL, fatturato_da = ''"; }
-    if ($nuovo === 'eseguito' && $da === 'fatturazione_richiesta') { $set .= ", fatt_richiesta_il = NULL, fatt_richiesta_da = '', fatt_richiesta_a = ''"; }
+    if ($nuovo === 'fatturabile' && $da === 'eseguito') { $set .= ', fatt_richiesta_il = UTC_TIMESTAMP(), fatt_richiesta_da = ?'; $par[] = $u['username']; }
+    if ($nuovo === 'eseguito' && $da === 'fatturabile') { $set .= ", fatt_richiesta_il = NULL, fatt_richiesta_da = '', fatt_richiesta_a = ''"; }
     $par[] = $r['id'];
     db()->prepare("UPDATE rapportini SET $set WHERE id = ?")->execute($par);
     registra('rapportino_' . $nuovo, "rapportino {$r['id']}" . ($nuovo === 'fatturato' ? " fattura $num" : ''));
     json_out(['ok' => true]);
-
-case 'richiedi_fatturazione':
-    $u = richiedi(RUOLI_EXTRA);
-    $r = rapportino_visibile($u, (int)(input()['id'] ?? 0));
-    if ($r['stato'] !== 'eseguito') errore('Si può chiedere la fatturazione solo per un rapportino in stato "Lavoro eseguito".');
-    $dest = impostazione('email_fatturazione', 'amministrazione@igsasrl.it');
-    $st = db()->prepare('SELECT q.*, c.ragione_sociale, c.partita_iva, c.codice_sdi, c.pec, d.nome AS destinazione, s.nome AS servizio, k.nome AS cantiere, k.codice_project,
-        (SELECT nome FROM aziende WHERE id = k.azienda_id) AS azienda
-        FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id JOIN cantieri k ON k.id = ? LEFT JOIN destinazioni d ON d.id = COALESCE(q.destinazione_id, k.destinazione_id)
-        LEFT JOIN servizi s ON s.id = q.servizio_id WHERE q.id = ?');
-    $st->execute([$r['cantiere_id'], $r['richiesta_id']]);
-    $q = $st->fetch();
-    // allegati: PDF del rapportino + allegati della richiesta con tipo "da inviare in fatturazione"
-    $st = db()->prepare("SELECT a.*, t.nome AS tipo_nome FROM allegati a LEFT JOIN tipi_allegato t ON t.id = a.tipo_allegato_id
-        WHERE (a.tipo = 'rapportino' AND a.ref_id = ?) OR (a.tipo = 'richiesta' AND a.ref_id = ? AND t.in_fatturazione = 1) ORDER BY a.tipo DESC, a.id");
-    $st->execute([$r['id'], $r['richiesta_id']]);
-    $files = [];
-    $tot = 0;
-    foreach ($st as $a) {
-        $path = cartella_allegati() . '/' . $a['file'];
-        if (!is_file($path)) continue;
-        $tot += filesize($path);
-        $files[] = ['nome' => ($a['tipo_nome'] ? $a['tipo_nome'] . ' - ' : '') . $a['nome'], 'path' => $path, 'mime' => $a['mime']];
-    }
-    if ($tot > 20 * 1024 * 1024) errore('Gli allegati superano 20 MB: troppo grandi per un\'email.');
-    $st = db()->prepare("SELECT ce.anno, ce.mese, ce.giorno, COALESCE(rm.dipendente, an.dipendente, '') AS dip, cm.valore
-        FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
-        LEFT JOIN righe_mese rm ON ce.riga = CONCAT('x', rm.id) LEFT JOIN assunzioni an ON ce.riga = CONCAT('a', an.id) WHERE ce.rapportino_id = ? ORDER BY ce.anno, ce.mese, ce.giorno");
-    $st->execute([$r['id']]);
-    $righe = [];
-    $oreTot = 0.0;
-    foreach ($st as $c) {
-        [$h, $cod] = ore_valore_cella($c['valore']);
-        $oreTot += $h;
-        $righe[] = sprintf('  %02d/%02d/%04d  %-30s %s h', $c['giorno'], $c['mese'], $c['anno'], $c['dip'], str_replace('.', ',', (string)$h))
-            . ($cod ? '  (' . mb_strtolower(descrizione_giust($cod)) . ')' : '');
-    }
-    $n = sprintf('%d/%03d', $q['anno'], $q['numero']);
-    $eur = fn($v) => $v === null ? '—' : number_format((float)$v, 2, ',', '.') . ' €';
-    $st = db()->prepare('SELECT * FROM richiesta_righe WHERE richiesta_id = ? ORDER BY ordine, id');
-    $st->execute([$q['id']]);
-    $rend = [];
-    $totRend = 0.0;
-    $num = fn($v, $d) => rtrim(rtrim(number_format((float)$v, $d, ',', '.'), '0'), ',');
-    foreach ($st as $x) {
-        $imp = round((float)$x['quantita'] * (float)$x['prezzo'], 2);
-        $totRend += $imp;
-        $rend[] = sprintf('  %-10s %-12s %-40s %8s %-4s x %12s = %14s', $x['data_esecuzione'] ? date('d/m/Y', strtotime($x['data_esecuzione'])) : '-', mb_substr($x['codice'] ?: '-', 0, 12),
-            mb_substr($x['descrizione'], 0, 40), $num($x['quantita'], 3), $x['um'], $num($x['prezzo'], 4) . ' €', $eur($imp))
-            . (trim((string)$x['note']) !== '' ? "\n             Note: " . $x['note'] : '');
-    }
-    $sezRend = $rend ? "Rendicontazione:\n" . implode("\n", $rend) . "\n  TOTALE RENDICONTAZIONE: " . $eur($totRend) . "\n\n" : '';
-    $cf = null;
-    $st = db()->prepare('SELECT c.ragione_sociale, c.partita_iva, c.codice_fiscale, c.codice_sdi, c.pec FROM cantieri k JOIN clienti c ON c.id = COALESCE(?, k.cliente_fatt_id, k.cliente_id) WHERE k.id = ?');
-    $st->execute([$q['cliente_fatt_id'] ?? null, $r['cantiere_id']]);
-    $cf = $st->fetch() ?: null;
-    $testo = "Richiesta di fatturazione\n\n"
-        . "AZIENDA CHE FATTURA: " . ($q['azienda'] ?: 'NON INDICATA sul cantiere') . "\n\n"
-        . "Cliente: {$q['ragione_sociale']}" . ($q['partita_iva'] ? " (P.IVA {$q['partita_iva']})" : '') . "\n"
-        . ($q['codice_sdi'] ? "Codice SDI: {$q['codice_sdi']}\n" : '') . ($q['pec'] ? "PEC: {$q['pec']}\n" : '')
-        . ($cf ? "\nFATTURARE A: {$cf['ragione_sociale']}" . ($cf['partita_iva'] ? " (P.IVA {$cf['partita_iva']})" : '') . ($cf['codice_sdi'] ? " - SDI {$cf['codice_sdi']}" : '') . ($cf['pec'] ? " - PEC {$cf['pec']}" : '') . "\n\n" : '')
-        . "Destinazione: " . ($q['destinazione'] ?: '—') . "\nCantiere: {$q['cantiere']}" . ($q['codice_project'] ? " (project {$q['codice_project']})" : '') . "\n\n"
-        . "Richiesta extra n. $n del " . date('d/m/Y', strtotime($q['data_richiesta'])) . "\nOggetto: {$q['oggetto']}\n"
-        . ($q['descrizione'] ? "Descrizione: {$q['descrizione']}\n" : '')
-        . "Servizio: " . ($q['servizio'] ?: '—') . "\nCategoria: " . ($q['categoria'] === 'consuntivo' ? 'a consuntivo' : 'a preventivo') . "\n"
-        . "Importo: " . $eur($q['importo']) . "\nBudget ore: " . ($q['budget_ore'] === null ? '—' : str_replace('.', ',', (string)(float)$q['budget_ore'])) . "\n\n"
-        . $sezRend
-        . "Rapportino n. {$r['id']}" . ($r['note'] ? " - {$r['note']}" : '') . "\nOre lavorate: " . ($righe ? str_replace('.', ',', (string)round($oreTot, 2)) . "\n" . implode("\n", $righe) : 'nessuna (rapportino senza ore collegate)') . "\n\n"
-        . "Allegati: " . ($files ? implode(', ', array_column($files, 'nome')) : 'nessuno') . "\n\n"
-        . "Richiesta inviata da " . ($u['nome'] ?: $u['username']) . " tramite " . (config()['nome_app'] ?? 'Previsto Cantieri') . ".\n";
-    try {
-        invia_email($dest, ($q['azienda'] ? "[{$q['azienda']}] " : '') . "Richiesta fatturazione {$q['ragione_sociale']} - richiesta $n - rapportino {$r['id']}", $testo, $files, (string)($u['email'] ?? ''));
-    } catch (Throwable $e) {
-        error_log('[previsto] email fatturazione: ' . $e->getMessage());
-        errore('L\'email all\'amministrazione NON è partita, quindi il rapportino resta in "Lavoro eseguito". Motivo: ' . $e->getMessage() . '.', 502);
-    }
-    db()->prepare("UPDATE rapportini SET stato = 'fatturazione_richiesta', fatt_richiesta_il = UTC_TIMESTAMP(), fatt_richiesta_da = ?, fatt_richiesta_a = ? WHERE id = ?")
-        ->execute([$u['username'], $dest, $r['id']]);
-    registra('fatturazione_richiesta', "rapportino {$r['id']} -> $dest (" . count($files) . " allegati)");
-    json_out(['ok' => true, 'destinatario' => $dest, 'allegati' => count($files), 'simulata' => (config()['email']['modo'] ?? '') === 'file']);
 
 case 'rapportino_elimina':
     $u = richiedi(RUOLI_PREVISTO);
@@ -950,7 +877,7 @@ case 'allegato_carica':
     json_out(['ok' => true, 'caricati' => $salvati]);
 
 case 'allegato':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi(RUOLI_RAPPORTINI);
     $st = db()->prepare('SELECT * FROM allegati WHERE id = ?');
     $st->execute([(int)($_GET['id'] ?? 0)]);
     $a = $st->fetch();
@@ -2008,7 +1935,7 @@ function mese_analitica_aperto(array $in): array
 
 function rendiconto_bloccato(int $qid): bool
 {
-    $st = db()->prepare("SELECT COUNT(*) n FROM rapportini WHERE richiesta_id = ? AND stato IN ('fatturazione_richiesta','fatturato')");
+    $st = db()->prepare("SELECT COUNT(*) n FROM rapportini WHERE richiesta_id = ? AND stato IN ('fatturabile','fatturato')");
     $st->execute([$qid]);
     return (int)$st->fetch()['n'] > 0;
 }
@@ -2110,7 +2037,7 @@ function valida_celle($celle, int $cid, int $y, int $m): array
 function blocca_se_fatturate(int $cid, int $y, int $m, array $celle, int $escludi): void
 {
     $st = db()->prepare("SELECT r.id FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id
-        WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND ce.giorno = ? AND r.stato IN ('fatturazione_richiesta','fatturato') AND r.id <> ?");
+        WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND ce.giorno = ? AND r.stato IN ('fatturabile','fatturato') AND r.id <> ?");
     foreach ($celle as [$riga, $g]) {
         $st->execute([$cid, $y, $m, $riga, $g, $escludi]);
         if ($st->fetch()) errore("Il giorno $g è collegato a un rapportino già in fatturazione: non può essere spostato.");
