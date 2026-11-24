@@ -411,7 +411,7 @@ $("calWrap").addEventListener("click",async e=>{
   const add=e.target.closest("[data-addrow]");if(add){apriRiga(+add.dataset.addrow,0);return}
   const ed=e.target.closest("[data-rowedit]");if(ed){const [c,r]=ed.dataset.rowedit.split("|").map(Number);apriRiga(c,r);return}
   const sb=e.target.closest("[data-stato]");if(sb){await cambiaStato(+sb.dataset.cid,sb.dataset.stato);return}
-  const sm=e.target.closest("[data-selmode]");if(sm){const cid=+sm.dataset.selmode;S.selMode=S.selMode&&S.selMode.cid===cid?null:{cid,set:new Set(),last:null};aggiornaSelBar();renderPrevisto();return}
+  const sm=e.target.closest("[data-selmode]");if(sm){const cid=+sm.dataset.selmode;S.selMode=S.selMode&&S.selMode.cid===cid?null:{cid,set:new Set(),last:null};aggiornaSelBar();renderPrevisto();if(S.selMode)portaInVista(cid);return}
   const sc=e.target.closest("td.selcell");if(sc){selezionaCella(sc.dataset.sk,e.shiftKey);return}
 });
 /* modifica di una cella: ore, giustificativo o vuoto */
@@ -1100,6 +1100,11 @@ function selezionaCella(sk,shift){
 function oreSelezionate(){
   const sel=S.selMode;if(!sel)return 0;const b=S.lastView&&S.lastView.R.blocks.find(x=>x.id===sel.cid);if(!b)return 0;
   let h=0;for(const sk of sel.set){const [r,g]=sk.split("|");const row=b.righe.find(x=>x.key===r);if(row)h+=row.v[+g-1]||0}return h;
+}
+/* porta il cantiere in selezione subito sotto l'intestazione del calendario */
+function portaInVista(cid){
+  const w=$("calWrap"),tr=w.querySelector(`tr.bh[data-id="${cid}"]`),th=w.querySelector("thead");if(!tr)return;
+  w.scrollTop=Math.max(0,tr.offsetTop-(th?th.offsetHeight:0)-2);
 }
 function aggiornaSelBar(){
   const bar=$("selBar");if(!S.selMode){bar.hidden=true;return}
