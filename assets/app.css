@@ -279,3 +279,49 @@ table.bud tr.btot td{border-top:2px solid var(--line);background:var(--tot-row)}
 #bArt{padding:6px 8px;border:1px solid var(--line);border-radius:6px;max-width:420px}
 .tbin{padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:var(--surface);width:100%}
 nav.tabs button{padding:15px 10px 13px;font-size:13.5px}
+/* ---- v5: menu a gruppi, richieste, rapportini, selezione celle ---- */
+nav.tabs{align-items:stretch}
+nav.tabs .grp{position:relative;display:flex}
+nav.tabs .gbtn{background:transparent;border:0;color:inherit;opacity:.75;padding:15px 12px 13px;border-bottom:3px solid transparent;cursor:pointer;font-weight:500;font-size:13.5px}
+nav.tabs .gbtn:hover,nav.tabs .grp.on .gbtn{opacity:1}
+nav.tabs .grp.on .gbtn{border-bottom-color:#7fd0e0}
+nav.tabs .gmenu{display:none;position:absolute;top:100%;left:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;min-width:210px;z-index:30;flex-direction:column}
+nav.tabs .grp.open .gmenu{display:flex}
+nav.tabs .gmenu button{color:var(--ink);opacity:1;text-align:left;padding:9px 12px;border:0;border-radius:6px;border-bottom:0}
+nav.tabs .gmenu button:hover{background:var(--bg)}
+nav.tabs .gmenu button[aria-selected="true"]{background:var(--accent-soft);font-weight:700}
+.non-admin .grp.adm{display:none}
+.no-extra .extra-ok{display:none!important}
+table.list{border-collapse:collapse;width:100%;font-size:13px;background:var(--surface)}
+table.list th{position:sticky;top:0;background:var(--tot-row);text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.list td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.list td.num,table.list th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.list tr.click{cursor:pointer}
+table.list tr.click:hover td{background:var(--bg)}
+table.list tfoot td{font-weight:700;background:var(--tot-row)}
+.cardwide{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:auto}
+.rs{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700;white-space:nowrap}
+.rs-in_corso{background:#efe8f7;color:#6a3fa0}.rs-eseguito{background:#dbe9ff;color:#1d4f9c}.rs-fatturato{background:var(--ok-soft);color:var(--ok)}
+.rs-aperta{background:#fff1cc;color:#7a5200}.rs-chiusa{background:var(--tot-row);color:var(--muted)}
+.over{color:var(--bad);font-weight:700}
+.att{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.att a{color:var(--accent);text-decoration:none;font-weight:500}
+.att a:hover{text-decoration:underline}
+.att .row{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.back{all:unset;cursor:pointer;color:var(--accent);font-weight:600;margin-bottom:10px;display:inline-block}
+.back:hover{text-decoration:underline}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 18px;margin:6px 0 4px}
+.kv div small{display:block;color:var(--muted);font-size:11px}
+.kv div b{font-weight:600}
+/* celle collegate a richieste e selezione */
+td.d.lk{box-shadow:inset 0 -3px 0 #8e5cd6}
+td.d.lk-eseguito{box-shadow:inset 0 -3px 0 #2f6fd0}
+td.d.lk-fatturato{box-shadow:inset 0 -3px 0 #1d6b3f}
+td.d.selcell{cursor:pointer;user-select:none}
+td.d.selcell:hover{outline:2px solid #8e5cd6;outline-offset:-2px}
+td.d.selcell.sel{background:#8e5cd6!important;color:#fff!important;background-image:none!important}
+tr.selmode-row td.c-name{color:#6a3fa0}
+.selbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--head);color:var(--head-ink);border-radius:10px;padding:10px 14px;display:flex;gap:14px;align-items:center;z-index:25;box-shadow:0 8px 30px rgba(0,0,0,.3);flex-wrap:wrap;max-width:94vw}
+.selbar .btn{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)}
+.selbar .btn.primary{background:#8e5cd6;border-color:#8e5cd6}
+.legend .lg.lk{box-shadow:inset 0 -3px 0 #8e5cd6;border:1px solid var(--line)}

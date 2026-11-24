@@ -82,7 +82,15 @@ SICUREZZA GIÀ INCLUSA
 
 BACKUP
 Fai un backup periodico del database dal pannello dell'hosting
-(phpMyAdmin > Esporta). Tutti i dati stanno lì.
+(phpMyAdmin > Esporta) e della cartella "allegati" (PDF dei rapportini
+e richieste dei clienti). Su Hostinger il backup automatico copre
+entrambi.
+
+ALLEGATI
+I file caricati finiscono nella cartella "allegati", protetta: non si
+apre dal browser, solo dall'applicazione dopo l'accesso. Se il server
+non riesce a creare la cartella, creala via FTP con il file .htaccess
+incluso nello zip.
 
 SE QUALCOSA NON VA
 - "Connessione al database non riuscita": ricontrolla i dati in config.php

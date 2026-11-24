@@ -35,17 +35,15 @@
 
 <header class="top">
   <h1 id="appName">Previsto Cantieri</h1>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-view="previsto" aria-selected="true">Previsto del mese</button>
-    <button role="tab" data-view="cantieri" aria-selected="false" class="adm">Cantieri e assunzioni</button>
-    <button role="tab" data-view="clienti" aria-selected="false" class="adm">Clienti</button>
-    <button role="tab" data-view="destinazioni" aria-selected="false" class="adm">Destinazioni</button>
-    <button role="tab" data-view="dipendenti" aria-selected="false" class="adm">Dipendenti</button>
-    <button role="tab" data-view="budget" aria-selected="false" class="adm">Budget Mat/Att</button>
-    <button role="tab" data-view="festivi" aria-selected="false" class="adm">Festivi</button>
-    <button role="tab" data-view="importa" aria-selected="false" class="adm">Importa da Excel</button>
-    <button role="tab" data-view="tabelle" aria-selected="false" class="adm">Tabelle</button>
-    <button role="tab" data-view="utenti" aria-selected="false" class="adm">Utenti</button>
+  <nav class="tabs" aria-label="Sezioni">
+    <button data-view="previsto" aria-selected="true">Previsto del mese</button>
+    <div class="grp extra-ok"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
+      <button data-view="richieste">Richieste extra</button><button data-view="rapportini">Rapportini</button><button data-view="oreextra">Ore extra per cantiere</button></div></div>
+    <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
+      <button data-view="cantieri">Cantieri e assunzioni</button><button data-view="clienti">Clienti</button><button data-view="destinazioni">Destinazioni</button>
+      <button data-view="dipendenti">Dipendenti</button><button data-view="budget">Budget Mat/Att</button></div></div>
+    <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
+      <button data-view="festivi">Festivi</button><button data-view="importa">Importa da Excel</button><button data-view="tabelle">Tabelle</button><button data-view="utenti">Utenti</button></div></div>
   </nav>
   <div class="sync">
     <span class="dot" id="syncDot"></span><span id="syncTxt">Collegamento…</span>
@@ -118,6 +116,47 @@
       </aside>
       <div class="editor" id="kEditor"><div class="empty">Seleziona un cliente dall'elenco.</div></div>
     </div>
+  </section>
+
+  <!-- RICHIESTE EXTRA -->
+  <section class="view" id="v-richieste">
+    <div class="toolbar" id="qBar">
+      <div class="filters">
+        <label for="qAnno">Anno<select id="qAnno"></select></label>
+        <label for="qCli">Cliente<select id="qCli"></select></label>
+        <label for="qStato">Stato<select id="qStato"><option value="">Tutte</option><option value="aperta" selected>Aperte</option><option value="chiusa">Chiuse</option></select></label>
+        <label for="qTxt">Cerca<input id="qTxt" type="search" class="search" style="min-width:200px;padding:5px 8px" placeholder="Oggetto, cantiere, numero"></label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn" id="qXls">Scarica Excel</button><button class="btn primary" id="qNew">+ Nuova richiesta</button></div>
+    </div>
+    <div class="page" id="qWrap"></div>
+  </section>
+
+  <!-- RAPPORTINI -->
+  <section class="view" id="v-rapportini">
+    <div class="toolbar">
+      <div class="filters">
+        <label for="rAnno">Anno<select id="rAnno"></select></label>
+        <label for="rCli">Cliente<select id="rCli"></select></label>
+        <label for="rStato">Stato<select id="rStato"><option value="">Tutti</option><option value="in_corso">In corso</option><option value="eseguito">Lavoro eseguito</option><option value="fatturato">Fatturato</option></select></label>
+        <label for="rTxt">Cerca<input id="rTxt" type="search" class="search" style="min-width:200px;padding:5px 8px" placeholder="Richiesta, cantiere, fattura"></label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn" id="rXls">Scarica Excel</button></div>
+    </div>
+    <div class="page" id="rWrap"></div>
+  </section>
+
+  <!-- ORE EXTRA PER CANTIERE -->
+  <section class="view" id="v-oreextra">
+    <div class="toolbar">
+      <div class="filters">
+        <label for="oAnno">Anno<input type="number" id="oAnno" min="2000" max="2100" style="width:90px;padding:5px 6px;border:1px solid var(--line);border-radius:6px"></label>
+        <label for="oMese">Mese<select id="oMese"></select></label>
+        <label for="oCli">Cliente<select id="oCli"></select></label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn" id="oXls">Scarica Excel</button></div>
+    </div>
+    <div class="page" id="oWrap"></div>
   </section>
 
   <!-- DESTINAZIONI -->
@@ -273,6 +312,20 @@
   </form>
 </dialog>
 <datalist id="dipList"></datalist>
+<div class="selbar" id="selBar" hidden><span id="selInfo"></span><span class="actions"><button class="btn primary" id="selLink">Collega a richiesta…</button><button class="btn" id="selUnlink">Scollega</button><button class="btn" id="selAll">Seleziona giorni con ore</button><button class="btn" id="selEnd">Fine</button></span></div>
+<dialog id="lkDlg">
+  <form id="lkForm" class="frm" style="grid-template-columns:1fr;min-width:380px;max-width:520px">
+    <h2 style="margin:0">Collega ore a una richiesta extra</h2>
+    <p class="note" style="margin:0" id="lkInfo"></p>
+    <label for="lkReq">Richiesta extra<select id="lkReq" required></select></label>
+    <p class="note" style="margin:0" id="lkReqInfo"></p>
+    <label for="lkRap">Rapportino<select id="lkRap"></select></label>
+    <label for="lkFile">PDF del rapportino di lavoro (uno o più)<input type="file" id="lkFile" accept="application/pdf,.pdf" multiple></label>
+    <label for="lkNote">Note<input id="lkNote" maxlength="255"></label>
+    <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="lkDone"> Lavoro eseguito (serve almeno un PDF)</label>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="lkNo">Annulla</button><button class="btn primary" type="submit" id="lkOk">Collega</button></div>
+  </form>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 <script src="assets/app.js"></script>
 </body>

@@ -8,7 +8,8 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 4;
+const SCHEMA_VERSIONE = 5;
+const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'altro' => 'Altro'];
 
 function config(): array
@@ -392,6 +393,38 @@ function aggiorna_schema(): void
       UNIQUE KEY uk_sel (selettore),
       CONSTRAINT fk_disp_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE) $T");
 
+    // ---------------- v5: richieste extra, rapportini, allegati ----------------
+    $pdo->exec("CREATE TABLE IF NOT EXISTS richieste_extra (
+      id INT AUTO_INCREMENT PRIMARY KEY, anno SMALLINT NOT NULL, numero INT NOT NULL, data_richiesta DATE NOT NULL,
+      cliente_id INT NOT NULL, destinazione_id INT NULL, cantiere_id INT NULL, servizio_id INT NULL,
+      oggetto VARCHAR(200) NOT NULL, descrizione TEXT NULL, categoria ENUM('preventivo','consuntivo') NOT NULL DEFAULT 'preventivo',
+      importo DECIMAL(12,2) NULL, budget_ore DECIMAL(8,2) NULL, stato ENUM('aperta','chiusa') NOT NULL DEFAULT 'aperta',
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_num (anno, numero),
+      CONSTRAINT fk_re_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_re_dest FOREIGN KEY (destinazione_id) REFERENCES destinazioni(id) ON DELETE SET NULL,
+      CONSTRAINT fk_re_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE SET NULL,
+      CONSTRAINT fk_re_serv FOREIGN KEY (servizio_id) REFERENCES servizi(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rapportini (
+      id INT AUTO_INCREMENT PRIMARY KEY, richiesta_id INT NOT NULL, cantiere_id INT NOT NULL,
+      stato ENUM('in_corso','eseguito','fatturato') NOT NULL DEFAULT 'in_corso', note VARCHAR(255) NOT NULL DEFAULT '',
+      riferimento_fattura VARCHAR(80) NOT NULL DEFAULT '', eseguito_il DATETIME NULL, eseguito_da VARCHAR(60) NOT NULL DEFAULT '',
+      fatturato_il DATETIME NULL, fatturato_da VARCHAR(60) NOT NULL DEFAULT '',
+      creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '',
+      CONSTRAINT fk_rap_ric FOREIGN KEY (richiesta_id) REFERENCES richieste_extra(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_rap_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS collegamenti_extra (
+      id INT AUTO_INCREMENT PRIMARY KEY, rapportino_id INT NOT NULL, cantiere_id INT NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL,
+      riga VARCHAR(20) NOT NULL, giorno TINYINT NOT NULL,
+      UNIQUE KEY uk_coll (cantiere_id, anno, mese, riga, giorno), KEY k_rap (rapportino_id),
+      CONSTRAINT fk_coll_rap FOREIGN KEY (rapportino_id) REFERENCES rapportini(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS allegati (
+      id INT AUTO_INCREMENT PRIMARY KEY, tipo ENUM('richiesta','rapportino') NOT NULL, ref_id INT NOT NULL,
+      nome VARCHAR(200) NOT NULL, file VARCHAR(120) NOT NULL, mime VARCHAR(80) NOT NULL, dimensione INT NOT NULL,
+      caricato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, caricato_da VARCHAR(60) NOT NULL DEFAULT '',
+      KEY k_ref (tipo, ref_id)) $T");
+    cartella_allegati();
+
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
@@ -484,3 +517,17 @@ function maschera_email(string $e): string
     [$u, $d] = array_pad(explode('@', $e, 2), 2, '');
     return mb_substr($u, 0, 1) . str_repeat('•', max(2, mb_strlen($u) - 1)) . '@' . $d;
 }
+
+/* ---------- allegati: cartella protetta ---------- */
+function cartella_allegati(): string
+{
+    $dir = config()['cartella_allegati'] ?? (__DIR__ . '/../allegati');
+    if (!is_dir($dir) && !@mkdir($dir, 0750, true)) throw new RuntimeException('Impossibile creare la cartella degli allegati: ' . $dir);
+    $ht = $dir . '/.htaccess';
+    if (!is_file($ht)) @file_put_contents($ht, "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\n");
+    if (!is_file($dir . '/index.html')) @file_put_contents($dir . '/index.html', '');
+    return rtrim($dir, '/');
+}
+
+/** Ore numeriche di una cella (per i cantieri extra le ore sono quelle scritte a mano). */
+const SQL_ORE_CELLA = "CASE WHEN cm.valore REGEXP '^[0-9]+([.][0-9]+)?$' THEN CAST(cm.valore AS DECIMAL(8,2)) ELSE 0 END";
