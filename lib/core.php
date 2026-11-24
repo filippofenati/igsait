@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 16;
+const SCHEMA_VERSIONE = 17;
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -147,6 +147,8 @@ const PERMESSI_DEFAULT = [
                           'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
     'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
                           'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'costi' => 'M', 'analitica' => 'M', 'impostazioni' => 'L'],
+    'personale'       => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'N', 'rapportini' => 'N', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
+                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'costi' => 'L', 'analitica' => 'N', 'impostazioni' => 'N'],
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
                           'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
 ];
@@ -157,11 +159,21 @@ function permessi_tutti(): array
     static $p = null;
     if ($p !== null) return $p;
     $p = [];
-    foreach (array_keys(RUOLI) as $r) foreach (FUNZIONI as $f => $x) $p[$r][$f] = $r === 'admin' ? 'M' : (PERMESSI_DEFAULT[$r][$f] ?? 'N');
+    foreach (array_keys(ruoli_tutti()) as $r) foreach (FUNZIONI as $f => $x) $p[$r][$f] = $r === 'admin' ? 'M' : (PERMESSI_DEFAULT[$r][$f] ?? 'N');
     foreach (db()->query('SELECT ruolo, funzione, livello FROM permessi') as $x)
         if ($x['ruolo'] !== 'admin' && isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) $p[$x['ruolo']][$x['funzione']] = $x['livello'];
     return $p;
 }
+/** Ruoli definiti nella tabella "ruoli" (codice => nome); admin sempre presente. */
+function ruoli_tutti(): array
+{
+    static $r = null;
+    if ($r !== null) return $r;
+    $r = tabella_esiste('ruoli') ? array_column(db()->query('SELECT codice, nome FROM ruoli ORDER BY ordine, nome')->fetchAll(), 'nome', 'codice') : RUOLI;
+    if (!isset($r['admin'])) $r = ['admin' => 'Admin'] + $r;
+    return $r;
+}
+
 function permesso(array $u, string $f): string { return $u['ruolo'] === 'admin' ? 'M' : (permessi_tutti()[$u['ruolo']][$f] ?? 'N'); }
 function puo(array $u, string $f, string $liv = 'L'): bool { $p = permesso($u, $f); return $liv === 'M' ? $p === 'M' : $p !== 'N'; }
 /** Utente collegato con almeno il livello richiesto sulla funzione; altrimenti errore 403. */
@@ -322,7 +334,6 @@ function aggiorna_schema(): void
     // ruoli: operatore -> gestore
     $pdo->exec("ALTER TABLE utenti MODIFY ruolo VARCHAR(20) NOT NULL DEFAULT 'lettura'");
     $pdo->exec("UPDATE utenti SET ruolo = 'gestore' WHERE ruolo = 'operatore'");
-    $pdo->exec("UPDATE utenti SET ruolo = 'lettura' WHERE ruolo NOT IN ('" . implode("','", array_keys(RUOLI)) . "')");
     if (!colonna_esiste('utenti', 'area_id')) {
         $pdo->exec('ALTER TABLE utenti ADD area_id INT NULL, ADD CONSTRAINT fk_ut_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL');
     }
@@ -616,6 +627,12 @@ function aggiorna_schema(): void
 
     // ---------------- v16: permessi per ruolo e funzione (N nessuno, L lettura, M modifica) ----------------
     $pdo->exec("CREATE TABLE IF NOT EXISTS permessi (ruolo VARCHAR(20) NOT NULL, funzione VARCHAR(40) NOT NULL, livello CHAR(1) NOT NULL, PRIMARY KEY (ruolo, funzione)) $T");
+
+    // ---------------- v17: tabella dei ruoli (+ ruolo Personale) ----------------
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ruoli (codice VARCHAR(20) NOT NULL PRIMARY KEY, nome VARCHAR(60) NOT NULL, ordine SMALLINT NOT NULL DEFAULT 50) $T");
+    $ins = $pdo->prepare('INSERT IGNORE INTO ruoli (codice, nome, ordine) VALUES (?, ?, ?)');
+    $o = 0;
+    foreach (RUOLI + ['personale' => 'Personale'] as $c => $n) $ins->execute([$c, $n, $o += 10]);
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

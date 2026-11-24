@@ -194,6 +194,7 @@ case 'dati':
     }
     json_out(['clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'aree' => $aree, 'servizi' => $serv, 'giustificativi' => $giust,
         'destinazioni' => $dest, 'dipendenti' => $dip, 'articoli' => $art,
+        'ruoli' => ruoli_tutti(),
         'aziende' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM aziende ORDER BY nome')->fetchAll()),
         'frequenze' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'mesi' => (int)$r['mesi']], db()->query('SELECT * FROM frequenze_fatturazione ORDER BY mesi, nome')->fetchAll()),
         'pianoConti' => $admin ? array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'uso' => $r['uso']],
@@ -1814,7 +1815,47 @@ case 'permessi':
     foreach (FUNZIONI as $k => [$nome, $tipo]) $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo];
     $p = permessi_tutti();
     unset($p['admin']);
-    json_out(['funzioni' => $f, 'ruoli' => array_diff_key(RUOLI, ['admin' => 1]), 'permessi' => $p, 'predefiniti' => PERMESSI_DEFAULT]);
+    $nUt = array_column(db()->query('SELECT ruolo, COUNT(*) n FROM utenti GROUP BY ruolo')->fetchAll(), 'n', 'ruolo');
+    $ruoli = [];
+    foreach (ruoli_tutti() as $c => $n) $ruoli[] = ['codice' => $c, 'nome' => $n, 'utenti' => (int)($nUt[$c] ?? 0), 'sistema' => $c === 'admin'];
+    json_out(['funzioni' => $f, 'ruoli' => array_diff_key(ruoli_tutti(), ['admin' => 1]), 'elencoRuoli' => $ruoli, 'permessi' => $p, 'predefiniti' => PERMESSI_DEFAULT]);
+
+case 'ruolo_salva':
+    richiedi($ADMIN);
+    $in = input();
+    $nome = testo($in['nome'] ?? '', 60, true, 'Nome del ruolo');
+    $cod = (string)($in['codice'] ?? '');
+    if ($cod === 'admin') errore('Il ruolo Admin non si modifica.');
+    $st = db()->prepare('SELECT codice FROM ruoli WHERE LOWER(nome) = LOWER(?) AND codice <> ?');
+    $st->execute([$nome, $cod]);
+    if ($st->fetch()) errore("Esiste già un ruolo chiamato \"$nome\".");
+    if ($cod !== '') {
+        if (!isset(ruoli_tutti()[$cod])) errore('Ruolo non trovato.', 404);
+        db()->prepare('UPDATE ruoli SET nome = ? WHERE codice = ?')->execute([$nome, $cod]);
+    } else {
+        $base = substr(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $nome) ?: $nome)), 0, 16) ?: 'ruolo';
+        $base = trim($base, '_') ?: 'ruolo';
+        $cod = $base; $i = 2;
+        while (isset(ruoli_tutti()[$cod]) || db()->query('SELECT 1 FROM ruoli WHERE codice = ' . db()->quote($cod))->fetch()) $cod = substr($base, 0, 16) . $i++;
+        db()->prepare('INSERT INTO ruoli (codice, nome, ordine) VALUES (?, ?, 90)')->execute([$cod, $nome]);
+        // un ruolo nuovo parte senza accessi: si abilita dalla tabella dei permessi
+        $ins = db()->prepare("INSERT IGNORE INTO permessi (ruolo, funzione, livello) VALUES (?, ?, 'N')");
+        foreach (array_keys(FUNZIONI) as $f) $ins->execute([$cod, $f]);
+    }
+    registra('ruolo_salva', "$cod: $nome");
+    json_out(['ok' => true, 'codice' => $cod]);
+
+case 'ruolo_elimina':
+    richiedi($ADMIN);
+    $cod = (string)(input()['codice'] ?? '');
+    if ($cod === 'admin') errore('Il ruolo Admin non si elimina.');
+    $st = db()->prepare('SELECT COUNT(*) n FROM utenti WHERE ruolo = ?');
+    $st->execute([$cod]);
+    if (($n = (int)$st->fetch()['n']) > 0) errore("Il ruolo è assegnato a $n " . ($n === 1 ? 'utente' : 'utenti') . ': cambia prima il loro ruolo.');
+    db()->prepare('DELETE FROM permessi WHERE ruolo = ?')->execute([$cod]);
+    db()->prepare('DELETE FROM ruoli WHERE codice = ?')->execute([$cod]);
+    registra('ruolo_elimina', $cod);
+    json_out(['ok' => true]);
 
 case 'permessi_salva':
     richiedi($ADMIN);
@@ -1824,7 +1865,7 @@ case 'permessi_salva':
     $pdo->beginTransaction();
     $ins = $pdo->prepare('INSERT INTO permessi (ruolo, funzione, livello) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE livello = VALUES(livello)');
     foreach ($in as $r => $fs) {
-        if ($r === 'admin' || !isset(RUOLI[$r]) || !is_array($fs)) continue;
+        if ($r === 'admin' || !isset(ruoli_tutti()[$r]) || !is_array($fs)) continue;
         foreach ($fs as $f => $l) {
             if (!isset(FUNZIONI[$f])) continue;
             if (!in_array($l, ['N', 'L', 'M'], true)) errore('Livello non valido.');
@@ -1851,7 +1892,7 @@ case 'utente_salva':
     $username = testo($in['username'] ?? '', 60, true, 'Nome utente');
     if (!preg_match('/^[A-Za-z0-9._@-]{3,60}$/', $username)) errore('Il nome utente può contenere lettere, numeri e . _ - @ (minimo 3 caratteri).');
     $ruolo = (string)($in['ruolo'] ?? 'lettura');
-    if (!isset(RUOLI[$ruolo])) errore('Ruolo non valido.');
+    if (!isset(ruoli_tutti()[$ruolo])) errore('Ruolo non valido.');
     $attivo = empty($in['attivo']) ? 0 : 1;
     $nome = testo($in['nome'] ?? '', 120, false, 'Nome');
     $email = testo($in['email'] ?? '', 160, false, 'Email');
@@ -1900,7 +1941,7 @@ default:
 
 function pubblico(array $u): array
 {
-    return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'],
+    return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'], 'ruoloNome' => ruoli_tutti()[$u['ruolo']] ?? $u['ruolo'],
         'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1,
         'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI), 'M') : (permessi_tutti()[$u['ruolo']] ?? [])];
 }

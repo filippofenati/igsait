@@ -102,7 +102,7 @@ async function caricaDati(){
     S.assunzioni=new Map(d.assunzioni.map(a=>[a.id,a]));
     S.festivi=new Map(d.festivi.map(f=>[f.id,f]));
     S.aree=d.aree;S.servizi=d.servizi;S.giust=d.giustificativi;
-    S.tipiAll=d.tipiAllegato||[];S.parametri=d.parametri||{};S.frequenze=d.frequenze||[];S.aziende=d.aziende||[];S.conti=d.pianoConti||[];
+    S.tipiAll=d.tipiAllegato||[];S.parametri=d.parametri||{};S.frequenze=d.frequenze||[];S.ruoli=d.ruoli||RUOLI;S.aziende=d.aziende||[];S.conti=d.pianoConti||[];
     S.destinazioni=new Map(d.destinazioni.map(x=>[x.id,x]));S.dipendenti=new Map(d.dipendenti.map(x=>[x.id,x]));S.articoli=d.articoli||[];
     $("dipList").innerHTML=[...S.dipendenti.values()].filter(x=>x.attivo).map(x=>`<option value="${esc(x.nominativo)}"></option>`).join("");
     if(puoV("rilevazione"))await caricaMese(true);
@@ -173,7 +173,7 @@ function applicaRuolo(){
   document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
   if(puoFatturare()&&!puoFatturabile()&&!$("rStato").dataset.init){$("rStato").value="fatturabile";$("rStato").dataset.init="1"}
   $("umBtn").textContent=(S.user.nome||S.user.username)+" ▾";
-  $("umWho").innerHTML=`${esc(S.user.username)} · <span class="role">${esc(RUOLI[S.user.ruolo])}</span>${S.user.area?`<br>Area: ${esc(S.user.area)}`:""}`;
+  $("umWho").innerHTML=`${esc(S.user.username)} · <span class="role">${esc(S.user.ruoloNome||S.user.ruolo)}</span>${S.user.area?`<br>Area: ${esc(S.user.area)}`:""}`;
   banner("");
 }
 let pollTimer=null;
@@ -983,7 +983,7 @@ async function caricaUtenti(){
   try{
     const [u,l]=await Promise.all([api("utenti"),api("registro")]);
     S.utenti=u.utenti;
-    $("uTable").innerHTML=`<tr><th>Utente</th><th>Nome</th><th>Email</th><th>Ruolo</th><th>Area</th><th>Stato</th><th>Ultimo accesso</th></tr>`+S.utenti.map(x=>`<tr class="click" data-uid="${x.id}"><td>${esc(x.username)}</td><td>${esc(x.nome)}</td><td>${x.email?esc(x.email):`<span class="pill warn">manca</span>`}</td><td><span class="role">${esc(RUOLI[x.ruolo])}</span></td><td>${esc(x.area||"tutte")}</td><td>${x.attivo?"attivo":`<span class="badge-off">disattivato</span>`}${x.cambio_password?` <span class="pill warn">deve cambiare password</span>`:""}</td><td>${esc(itDateTime(x.ultimo_accesso))||"mai"}</td></tr>`).join("");
+    $("uTable").innerHTML=`<tr><th>Utente</th><th>Nome</th><th>Email</th><th>Ruolo</th><th>Area</th><th>Stato</th><th>Ultimo accesso</th></tr>`+S.utenti.map(x=>`<tr class="click" data-uid="${x.id}"><td>${esc(x.username)}</td><td>${esc(x.nome)}</td><td>${x.email?esc(x.email):`<span class="pill warn">manca</span>`}</td><td><span class="role">${esc((S.ruoli||RUOLI)[x.ruolo]||x.ruolo)}</span></td><td>${esc(x.area||"tutte")}</td><td>${x.attivo?"attivo":`<span class="badge-off">disattivato</span>`}${x.cambio_password?` <span class="pill warn">deve cambiare password</span>`:""}</td><td>${esc(itDateTime(x.ultimo_accesso))||"mai"}</td></tr>`).join("");
     $("logTable").innerHTML=`<tr><th>Quando</th><th>Utente</th><th>Azione</th><th>Dettaglio</th></tr>`+l.registro.map(r=>`<tr><td>${esc(itDateTime(r.ts))}</td><td>${esc(r.utente)}</td><td>${esc(r.azione.replace(/_/g," "))}</td><td>${esc(r.dettaglio)}</td></tr>`).join("");
   }catch(err){toast(err.message)}
 }
@@ -995,7 +995,7 @@ function renderUForm(){
     <label for="u_user">Nome utente<input id="u_user" required value="${esc(u.username||"")}"></label>
     <label for="u_nome">Nome e cognome<input id="u_nome" value="${esc(u.nome||"")}"></label>
     <label for="u_mail">Email (riceve il codice di accesso)<input id="u_mail" type="email" required value="${esc(u.email||"")}"></label>
-    <label for="u_ruolo">Ruolo<select id="u_ruolo">${Object.entries(RUOLI).map(([k,v])=>`<option value="${k}" ${u.ruolo===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label for="u_ruolo">Ruolo<select id="u_ruolo">${Object.entries(S.ruoli||RUOLI).map(([k,v])=>`<option value="${k}" ${u.ruolo===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
     <label for="u_area">Area<select id="u_area">${opz(S.aree,u.area_id||0,"— nessuna: vede tutti i cantieri —")}</select></label>
     <label for="u_pass">${u.id?"Nuova password (lascia vuoto per non cambiarla)":"Password iniziale"}<input id="u_pass" type="password" autocomplete="new-password" ${u.id?"":"required"}></label>
     <label class="chk"><input type="checkbox" id="u_att" ${u.attivo!==0?"checked":""}> Utente attivo</label>
@@ -2174,10 +2174,21 @@ function renderPermessi(){
   const P=S.pm,R=Object.entries(P.ruoli);
   const opt=(t,v)=>t==="azione"?`<option value="N" ${v!=="M"?"selected":""}>No</option><option value="M" ${v==="M"?"selected":""}>Sì</option>`
     :`<option value="N" ${v==="N"?"selected":""}>Nessun accesso</option><option value="L" ${v==="L"?"selected":""}>Sola lettura</option><option value="M" ${v==="M"?"selected":""}>Modifica</option>`;
+  const rr=P.elencoRuoli;
+  $("rlWrap").innerHTML=`<table class="simple"><tr><th>Ruolo</th><th>Codice</th><th class="num">Utenti</th><th></th></tr>
+    ${rr.map(r=>`<tr><td>${r.sistema?`<b>${esc(r.nome)}</b> <span class="note">(accesso completo, non modificabile)</span>`:`<input class="tbin" data-rln="${esc(r.codice)}" value="${esc(r.nome)}" maxlength="60" aria-label="Nome ruolo">`}</td><td class="note">${esc(r.codice)}</td><td class="num">${r.utenti}</td>
+      <td style="text-align:right;white-space:nowrap">${r.sistema?"":`<button class="btn small" data-rls="${esc(r.codice)}" type="button">Salva</button> <button class="btn small danger" data-rld="${esc(r.codice)}" type="button" ${r.utenti?`disabled title="Assegnato a ${r.utenti} utenti"`:""}>Elimina</button>`}</td></tr>`).join("")}
+    <tr><td><input class="tbin" data-rln="" placeholder="Nuovo ruolo, es. Capo cantiere" maxlength="60" aria-label="Nuovo ruolo"></td><td></td><td></td><td style="text-align:right"><button class="btn small primary" data-rls="" type="button">Aggiungi</button></td></tr></table>`;
   $("pmWrap").innerHTML=`<table class="simple perm"><tr><th>Funzione</th>${R.map(([,n])=>`<th>${esc(n)}</th>`).join("")}</tr>
     ${P.funzioni.map(f=>`<tr class="${f.tipo}"><td>${f.tipo==="azione"?"↳ ":""}${esc(f.nome)}</td>${R.map(([r])=>{const v=S.pmDraft[r][f.chiave];return `<td><select data-pr="${r}" data-pf="${f.chiave}" data-nosearch="1" class="lv-${v}">${opt(f.tipo,v)}</select></td>`}).join("")}</tr>`).join("")}</table>`;
   $("pmSave").disabled=!S.pmDirty;
 }
+$("rlWrap").addEventListener("click",async e=>{const s=e.target.closest("[data-rls]"),d=e.target.closest("[data-rld]");
+  try{
+    if(s){if(S.pmDirty&&!(await ask("Ci sono permessi non salvati: verranno persi. Continuare?","Continua")))return;const c=s.dataset.rls,nome=document.querySelector(`[data-rln="${c}"]`).value.trim();if(!nome){toast("Indica il nome del ruolo");return}
+      const r=await api("ruolo_salva",{codice:c,nome});toast(c?"Ruolo rinominato":`Ruolo "${nome}" creato: impostane i permessi qui sotto (parte senza accessi)`,6000);await caricaDati();await apriPermessi()}
+    if(d){if(!(await ask("Eliminare il ruolo e i suoi permessi?","Elimina")))return;await api("ruolo_elimina",{codice:d.dataset.rld});toast("Ruolo eliminato");await caricaDati();await apriPermessi()}
+  }catch(err){toast(err.message,6000)}});
 $("pmWrap").addEventListener("change",e=>{const t=e.target;if(!t.dataset.pr)return;S.pmDraft[t.dataset.pr][t.dataset.pf]=t.value;t.className="lv-"+t.value;S.pmDirty=true;$("pmSave").disabled=false});
 $("pmSave").onclick=async()=>{try{await api("permessi_salva",{permessi:S.pmDraft});toast("Permessi salvati: valgono dal prossimo accesso (o ricaricando la pagina) degli utenti");S.pmDirty=false;apriPermessi()}catch(err){toast(err.message,6000)}};
 $("pmDef").onclick=async()=>{if(!(await ask("Riportare tutti i permessi ai valori predefiniti? Premi poi Salva permessi per confermare.","Ripristina")))return;
