@@ -64,11 +64,19 @@ const S={totAperti:(()=>{try{return localStorage.getItem("previsto_totali")==="1
   year:0,month:0,collapsed:new Set(),sel:null,draft:null,dirty:false,kSel:null,kDraft:null,kDirty:false,fy:0,utenti:[],uEdit:null};
 {const t=new Date();S.year=t.getFullYear();S.month=t.getMonth()+1;S.fy=S.year}
 const isAdmin=()=>S.user&&S.user.ruolo==="admin";
-const puoPrevisto=()=>S.user&&["admin","direttore","gestore"].includes(S.user.ruolo);
-const puoControllo=()=>S.user&&["admin","direttore"].includes(S.user.ruolo);
-const puoExtra=puoControllo;
+/* permessi per funzione: N nessuno, L sola lettura, M modifica (dal server) */
+const perm=f=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.permessi||{})[f]||"N");
+const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
+const VIEW_FUNZ={previsto:"rilevazione",oredip:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
+  dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",costi:"costi",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
+  utenti:"#admin",azzera:"#admin",permessi:"#admin"};
+const vedeVista=v=>{const f=VIEW_FUNZ[v];return f==="#admin"?isAdmin():puoV(f)};
+const puoPrevisto=()=>puoM("rilevazione");
+const puoControllo=()=>puoM("rilevazione")&&puoM("rilevazione_controllo");
+const puoExtra=()=>puoM("richieste");
 const isAmm=()=>S.user&&S.user.ruolo==="amministrazione";
-const puoFatturare=()=>S.user&&["admin","amministrazione"].includes(S.user.ruolo);   // da Fatturabile a Fatturato   // richieste, rapportini, fatturazione
+const puoFatturare=()=>puoM("rap_fatturato");
+const puoFatturabile=()=>puoM("rap_fatturabile");
 
 /* ================= API ================= */
 async function api(action,body,query=""){
@@ -97,7 +105,7 @@ async function caricaDati(){
     S.tipiAll=d.tipiAllegato||[];S.parametri=d.parametri||{};S.frequenze=d.frequenze||[];S.aziende=d.aziende||[];S.conti=d.pianoConti||[];
     S.destinazioni=new Map(d.destinazioni.map(x=>[x.id,x]));S.dipendenti=new Map(d.dipendenti.map(x=>[x.id,x]));S.articoli=d.articoli||[];
     $("dipList").innerHTML=[...S.dipendenti.values()].filter(x=>x.attivo).map(x=>`<option value="${esc(x.nominativo)}"></option>`).join("");
-    await caricaMese(true);
+    if(puoV("rilevazione"))await caricaMese(true);
     S.loaded=true;
     setSync("on","Aggiornato alle "+oraBreve());
     rerender();
@@ -160,11 +168,13 @@ function applicaRuolo(){
   document.body.classList.toggle("non-admin",!isAdmin());
   document.body.classList.toggle("no-prev",!puoPrevisto());
   document.body.classList.toggle("no-extra",!puoExtra());
-  document.body.classList.toggle("amm",isAmm());
-  if(isAmm()&&!$("rStato").dataset.init){$("rStato").value="fatturabile";$("rStato").dataset.init="1"}
+  // menu: solo le sezioni che il ruolo può vedere
+  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.hidden=!vedeVista(b.dataset.view));
+  document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
+  if(puoFatturare()&&!puoFatturabile()&&!$("rStato").dataset.init){$("rStato").value="fatturabile";$("rStato").dataset.init="1"}
   $("umBtn").textContent=(S.user.nome||S.user.username)+" ▾";
   $("umWho").innerHTML=`${esc(S.user.username)} · <span class="role">${esc(RUOLI[S.user.ruolo])}</span>${S.user.area?`<br>Area: ${esc(S.user.area)}`:""}`;
-  banner(S.user.ruolo==="lettura"?"Accesso in sola lettura.":"");
+  banner("");
 }
 let pollTimer=null;
 function avviaSessione(){
@@ -1462,7 +1472,7 @@ $("qXls").onclick=()=>{
 
 /* ================= Rapportini ================= */
 async function apriRapportini(){
-  try{const [r,q]=await Promise.all([api("rapportini"),isAmm()?{richieste:[]}:api("richieste")]);S.rapportini=r.rapportini;S.richieste=q.richieste}catch(err){toast(err.message);return}
+  try{const [r,q]=await Promise.all([api("rapportini"),!puoV("richieste")?{richieste:[]}:api("richieste")]);S.rapportini=r.rapportini;S.richieste=q.richieste}catch(err){toast(err.message);return}
   anniSelect($("rAnno"),S.rapportini.map(r=>+String(r.dal||r.creato).slice(0,4)));clientiSelect($("rCli"),S.rapportini);
   if(S.rDet){const r=S.rapportini.find(x=>x.id===S.rDet);if(r){renderRapportino(r);return}S.rDet=null}
   renderRapportini();
@@ -1473,7 +1483,7 @@ function rapportiniFiltrati(){
 }
 function renderRapportini(){
   $("rWrap").previousElementSibling.hidden=false;
-  const L=rapportiniFiltrati(),fat=puoExtra();
+  const L=rapportiniFiltrati(),fat=puoFatturabile();
   const nF=S.rapportini.filter(r=>r.stato==="fatturabile").length;
   const tO=sum(L.map(r=>r.ore));
   $("rWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>Rapp.</th><th>Richiesta</th><th>Cliente · cantiere</th><th>Periodo</th><th class="num">Ore rapportino</th><th class="num">Ore richiesta / budget</th><th class="num">Importo preventivo</th><th>PDF</th><th>Stato</th><th>Fattura</th><th></th></tr></thead><tbody>
@@ -1483,7 +1493,7 @@ function renderRapportini(){
       <td>${r.allegati.map(a=>`<a href="${urlAll(a.id)}" target="_blank" rel="noopener" title="${esc(a.nome)}" data-noopen="1">PDF</a>`).join(" ")||`<span class="note">—</span>`}</td>
       <td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td>${esc(r.numeroFattura)}${r.dataFattura?`<br><span class="note">${esc(itDate(r.dataFattura))}</span>`:""}</td>
       <td data-noopen="1" style="white-space:nowrap">${fat&&r.stato==="eseguito"?`<button class="btn small primary" data-rapst="fatturabile" data-rid2="${r.id}">Segna fatturabile</button>`:""}${puoFatturare()&&r.stato==="fatturabile"?`<button class="btn small primary" data-fatt="${r.id}">Segna fatturato</button>`:""}</td></tr>`).join("")}
-    </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat||puoFatturare()?"":" · fatturabile: direttore e amministratore; fatturato: amministrazione"}</td><td class="num">${esc(ore(tO))}</td><td colspan="6"></td></tr></tfoot></table></div>`
+    </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat||puoFatturare()?"":" · consultazione: non hai i permessi per fatturabile/fatturato"}</td><td class="num">${esc(ore(tO))}</td><td colspan="6"></td></tr></tfoot></table></div>`
     :`<div class="empty">${S.rapportini.length?"Nessun rapportino con i filtri scelti.":"Nessun rapportino. Si creano dalla Rilevazione ore, collegando le ore dei cantieri extra a una richiesta."}</div>`;
 }
 ["rAnno","rCli","rStato","rOre"].forEach(id=>$(id).addEventListener("change",renderRapportini));$("rTxt").addEventListener("input",renderRapportini);
@@ -1505,10 +1515,10 @@ $("rWrap").addEventListener("click",async e=>{
 });
 function renderRapportino(r){
   $("rWrap").previousElementSibling.hidden=true;
-  const fat=puoExtra(),ff=puoFatturare(),bloccato=RAP_BLOCCATI.includes(r.stato);
+  const fat=puoFatturabile(),ff=puoFatturare(),rm=puoM("rapportini"),bloccato=RAP_BLOCCATI.includes(r.stato)||!rm;
   const azioni=[];
-  if(r.stato==="in_corso"&&puoPrevisto())azioni.push(`<button class="btn primary" data-rstato="eseguito" ${r.allegati.length?"":"disabled title=\"Carica prima almeno un PDF\""}>Segna Lavoro eseguito</button>`);
-  if(r.stato==="eseguito"&&puoPrevisto()){azioni.push(`<button class="btn" data-rstato="in_corso">Riporta a In corso</button>`);if(fat)azioni.push(`<button class="btn primary" data-rstato="fatturabile">Segna fatturabile</button>`)}
+  if(r.stato==="in_corso"&&rm)azioni.push(`<button class="btn primary" data-rstato="eseguito" ${r.allegati.length?"":"disabled title=\"Carica prima almeno un PDF\""}>Segna Lavoro eseguito</button>`);
+  if(r.stato==="eseguito"){if(rm)azioni.push(`<button class="btn" data-rstato="in_corso">Riporta a In corso</button>`);if(fat)azioni.push(`<button class="btn primary" data-rstato="fatturabile">Segna fatturabile</button>`)}
   if(r.stato==="fatturabile"){if(fat)azioni.push(`<button class="btn" data-rstato="eseguito">Riporta a Lavoro eseguito</button>`);if(ff)azioni.push(`<button class="btn primary" data-rstato="fatturato">Segna fatturato…</button>`)}
   if(r.stato==="fatturato"&&ff)azioni.push(`<button class="btn" data-fatt="${r.id}">Modifica numero fattura</button><button class="btn" data-rstato="fatturabile">Annulla fatturazione</button>`);
   const daInviare=[...r.allegati,...r.allegatiRichiesta];
@@ -1678,18 +1688,18 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["previsto","oredip","azzera","articoli","listini","rate","analitica","costi","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["previsto","oredip","rapportini","permessi","azzera","articoli","listini","rate","analitica","costi","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","costi","analitica"];
 function showView(v){
-  if(isAmm()){if(!VIEWS_AMM.includes(v))v="rapportini"}   // l'amministrazione: rapportini e contabilità
-  else if(v!=="previsto"&&v!=="oredip"&&!isAdmin()&&!(VIEWS_EXTRA.includes(v)&&puoExtra()))v="previsto";
+  if(!vedeVista(v))v=VIEWS.find(vedeVista)||"previsto";
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
+  impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="costi")apriCosti();if(v==="tabelle")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="permessi")apriPermessi();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="costi")apriCosti();if(v==="tabelle")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -2131,3 +2141,44 @@ let ssPend=false;
 function ssScansiona(){ssPend=false;document.querySelectorAll("select:not(.ss-native)").forEach(ssPotenzia)}
 new MutationObserver(()=>{if(!ssPend){ssPend=true;requestAnimationFrame(ssScansiona)}}).observe(document.body,{childList:true,subtree:true});
 ssScansiona();
+
+
+/* ================= Sola lettura generica =================
+   Nelle sezioni in sola lettura i campi sono disabilitati e i pulsanti che modificano sono nascosti;
+   restano filtri, ricerca, navigazione, apertura dei dettagli e Scarica Excel. Il server comunque rifiuta le modifiche. */
+const RO_OK='.back,[data-tk],[data-id],[data-li],[data-doc],[data-docopen],[data-dk],[data-tottog],.ss-btn,.gbtn,#lApri,#lChiudi,#bExpand,#bCollapse,#bReset,#fyPrev,#fyNext,#mPrev,#mNext,[data-rapst],[data-fatt],[data-rstato],#rBack,#qBack';
+let roVista=null,roObs=null;
+function bloccaSezione(sec){
+  sec.querySelectorAll("input,select,textarea").forEach(el=>{if(el.closest(".toolbar .filters,.lhead")||el.type==="search"||el.dataset.libero)return;if(!el.disabled){el.disabled=true;el.dataset.ro="1"}});
+  sec.querySelectorAll("button,label.btn").forEach(b=>{if(b.matches(RO_OK)||b.closest(".toolbar .filters")||/Scarica|Excel/i.test(b.textContent))return;if(b.closest(".lhead")&&!b.classList.contains("primary"))return;if(!b.hidden){b.hidden=true;b.dataset.ro="1"}});
+}
+function impostaSolaLettura(v){
+  if(roObs){roObs.disconnect();roObs=null}
+  const f=VIEW_FUNZ[v],sec=$("v-"+v);
+  document.querySelectorAll("[data-ro]").forEach(el=>{if(el.tagName==="BUTTON"||el.tagName==="LABEL")el.hidden=false;else el.disabled=false;delete el.dataset.ro});
+  const ro=!!f&&f[0]!=="#"&&perm(f)==="L"&&v!=="previsto"&&v!=="oredip";
+  document.body.classList.toggle("sola-lettura",ro);
+  banner(ro?"Sola lettura: puoi consultare questa sezione ma non modificarla.":"");
+  if(!ro||!sec)return;
+  bloccaSezione(sec);
+  let pend=false;roObs=new MutationObserver(()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;bloccaSezione(sec)})});
+  roObs.observe(sec,{childList:true,subtree:true});
+}
+
+/* ================= Impostazioni → Permessi (solo admin) ================= */
+async function apriPermessi(){
+  if(!isAdmin())return;
+  try{S.pm=await api("permessi");S.pmDraft=clone(S.pm.permessi);S.pmDirty=false;renderPermessi()}catch(err){toast(err.message)}
+}
+function renderPermessi(){
+  const P=S.pm,R=Object.entries(P.ruoli);
+  const opt=(t,v)=>t==="azione"?`<option value="N" ${v!=="M"?"selected":""}>No</option><option value="M" ${v==="M"?"selected":""}>Sì</option>`
+    :`<option value="N" ${v==="N"?"selected":""}>Nessun accesso</option><option value="L" ${v==="L"?"selected":""}>Sola lettura</option><option value="M" ${v==="M"?"selected":""}>Modifica</option>`;
+  $("pmWrap").innerHTML=`<table class="simple perm"><tr><th>Funzione</th>${R.map(([,n])=>`<th>${esc(n)}</th>`).join("")}</tr>
+    ${P.funzioni.map(f=>`<tr class="${f.tipo}"><td>${f.tipo==="azione"?"↳ ":""}${esc(f.nome)}</td>${R.map(([r])=>{const v=S.pmDraft[r][f.chiave];return `<td><select data-pr="${r}" data-pf="${f.chiave}" data-nosearch="1" class="lv-${v}">${opt(f.tipo,v)}</select></td>`}).join("")}</tr>`).join("")}</table>`;
+  $("pmSave").disabled=!S.pmDirty;
+}
+$("pmWrap").addEventListener("change",e=>{const t=e.target;if(!t.dataset.pr)return;S.pmDraft[t.dataset.pr][t.dataset.pf]=t.value;t.className="lv-"+t.value;S.pmDirty=true;$("pmSave").disabled=false});
+$("pmSave").onclick=async()=>{try{await api("permessi_salva",{permessi:S.pmDraft});toast("Permessi salvati: valgono dal prossimo accesso (o ricaricando la pagina) degli utenti");S.pmDirty=false;apriPermessi()}catch(err){toast(err.message,6000)}};
+$("pmDef").onclick=async()=>{if(!(await ask("Riportare tutti i permessi ai valori predefiniti? Premi poi Salva permessi per confermare.","Ripristina")))return;
+  for(const r of Object.keys(S.pmDraft))for(const f of Object.keys(S.pmDraft[r]))S.pmDraft[r][f]=(S.pm.predefiniti[r]||{})[f]||"N";S.pmDirty=true;renderPermessi()};

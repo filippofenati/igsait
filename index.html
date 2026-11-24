@@ -38,15 +38,15 @@
   <nav class="tabs" aria-label="Sezioni">
     <button data-view="previsto" aria-selected="true">Rilevazione ore</button>
     <button data-view="oredip" aria-selected="false">Ore dipendenti</button>
-    <div class="grp extra-ok"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
+    <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
       <button data-view="richieste">Richieste extra</button><button data-view="rapportini">Rapportini</button><button data-view="oreextra">Ore extra per cantiere</button></div></div>
-    <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
+    <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-view="cantieri">Cantieri e assunzioni</button><button data-view="clienti">Clienti</button><button data-view="destinazioni">Destinazioni</button>
       <button data-view="dipendenti">Dipendenti</button><button data-view="articoli">Articoli</button><button data-view="budget">Budget Mat/Att</button></div></div>
-    <div class="grp adm cont"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
+    <div class="grp cont"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
       <button data-view="listini">Listini</button><button data-view="rate">Rate da fatturare</button><button data-view="costi">Costi orari dipendenti</button><button data-view="analitica">Contabilità analitica</button></div></div>
-    <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
-      <button data-view="festivi">Festivi</button><button data-view="importa">Importa da Excel</button><button data-view="tabelle">Tabelle e parametri</button><button data-view="utenti">Utenti</button><button data-view="azzera">Azzera dati di prova</button></div></div>
+    <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
+      <button data-view="festivi">Festivi</button><button data-view="importa">Importa da Excel</button><button data-view="tabelle">Tabelle e parametri</button><button data-view="utenti">Utenti</button><button data-view="permessi">Permessi</button><button data-view="azzera">Azzera dati di prova</button></div></div>
   </nav>
   <div class="sync">
     <span class="dot" id="syncDot"></span><span id="syncTxt">Collegamento…</span>
@@ -402,11 +402,21 @@
   </section>
 
   <!-- UTENTI -->
+  <section class="view" id="v-permessi">
+    <div class="page">
+      <div class="card" style="max-width:1200px">
+        <div class="rowflex"><h2 style="margin:0">Permessi per ruolo</h2><span class="actions"><button class="btn" id="pmDef" type="button">Ripristina i valori predefiniti</button><button class="btn primary" id="pmSave" type="button" disabled>Salva permessi</button></span></div>
+        <p class="note">Per ogni funzione scegli cosa può fare ciascun ruolo: <b>Nessun accesso</b> (la sezione non compare), <b>Sola lettura</b> (la vede ma non modifica nulla), <b>Modifica</b>. Le azioni (es. segnare Fatturato) sono solo Sì/No. L'<b>Admin</b> ha sempre accesso completo; utenti, permessi e azzeramento dati restano riservati all'Admin.</p>
+        <div id="pmWrap"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="view" id="v-utenti">
     <div class="page">
       <div class="card">
         <div class="rowflex"><h2 style="margin:0">Utenti</h2><button class="btn primary" id="bNewU">+ Nuovo utente</button></div>
-        <p class="note"><b>Admin</b>: legge e modifica tutto. <b>Direttore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri in Inserito e Controllato e indietro. <b>Gestore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri da Da inserire a Inserito e indietro. <b>Amministrazione</b>: vede i rapportini (passa i Fatturabili a Fatturato con il numero fattura) e tutta la Contabilità: listini, rate da fatturare, costi orari, analitica. <b>Lettura</b>: consulta la Rilevazione ore. Direttori e gestori con un'area vedono solo i cantieri di quell'area.</p>
+        <p class="note"><b>Admin</b>: legge e modifica tutto, gestisce utenti e permessi. Per gli altri ruoli (Direttore, Gestore, Amministrazione, Lettura) cosa vedono e cosa possono modificare si imposta in <b>Impostazioni → Permessi</b>. Gli utenti con un'area vedono solo i cantieri di quell'area.</p>
         <table class="simple" id="uTable"></table>
       </div>
       <div class="card" id="uForm" hidden></div>

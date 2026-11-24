@@ -22,7 +22,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica', 'costi_orari'];
+$GET_OK = ['permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica', 'costi_orari'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -122,7 +122,8 @@ case 'cambia_password':
 /* ================= lettura dati ================= */
 case 'dati':
     $u = richiedi();
-    $admin = in_array($u['ruolo'], ['admin', 'amministrazione'], true);   // l'amministrazione vede le anagrafiche complete (contabilità)
+    // anagrafiche complete a chi vede anagrafiche o contabilità
+    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'costi') || puo($u, 'analitica');
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.*, c.ragione_sociale, a.nome AS area, s.nome AS servizio, d.nome AS destinazione, cf.ragione_sociale AS cliente_fatt, az.nome AS azienda, f.nome AS frequenza, f.mesi AS freq_mesi
         FROM cantieri k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
@@ -199,10 +200,10 @@ case 'dati':
             db()->query('SELECT * FROM piano_conti ORDER BY tipo DESC, codice')->fetchAll()) : [],
         'tipiAllegato' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'inFatturazione' => (int)$r['in_fatturazione'], 'attivo' => (int)$r['attivo'],
             'ambito' => $r['ambito'], 'campiContratto' => (int)$r['campi_contratto']], db()->query('SELECT * FROM tipi_allegato ORDER BY ambito DESC, nome')->fetchAll()),
-        'parametri' => in_array($u['ruolo'], RUOLI_EXTRA, true) ? ['emailFatturazione' => impostazione('email_fatturazione', 'amministrazione@igsasrl.it')] : []]);
+        'parametri' => puo($u, 'impostazioni') ? ['emailFatturazione' => impostazione('email_fatturazione', 'amministrazione@igsasrl.it')] : []]);
 
 case 'mese':
-    $u = richiedi();
+    $u = richiedi_perm('rilevazione', 'L');
     $y = (int)($_GET['anno'] ?? 0);
     $m = (int)($_GET['mese'] ?? 0);
     if ($y < 2000 || $y > 2100 || $m < 1 || $m > 12) errore('Mese non valido.');
@@ -236,7 +237,7 @@ case 'mese':
 
 /* ================= previsto del mese: celle, righe, stato ================= */
 case 'cella_salva':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi_perm('rilevazione', 'M');
     $in = input();
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
     $g = (int)($in['giorno'] ?? 0);
@@ -281,7 +282,7 @@ case 'cella_salva':
     json_out(['ok' => true, 'avviso' => $avviso]);
 
 case 'riga_mese_salva':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi_perm('rilevazione', 'M');
     $in = input();
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
     $did = dipendente_id_da_nome(testo($in['dipendente'] ?? '', 160, true, 'Dipendente'), $u['username']);
@@ -301,7 +302,7 @@ case 'riga_mese_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'riga_mese_elimina':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi_perm('rilevazione', 'M');
     $in = input();
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
     $id = (int)($in['id'] ?? 0);
@@ -316,7 +317,7 @@ case 'riga_mese_elimina':
     json_out(['ok' => true]);
 
 case 'stato_salva':
-    $u = richiedi(array_merge(RUOLI_PREVISTO));
+    $u = richiedi_perm('rilevazione', 'M');
     $in = input();
     $c = cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
     $y = (int)($in['anno'] ?? 0);
@@ -327,7 +328,7 @@ case 'stato_salva':
     $attuale = stato_cantiere((int)$c['id'], $y, $m);
     if (($in['atteso'] ?? $attuale) !== $attuale) errore('Lo stato del cantiere è stato cambiato da un altro utente: ricarica la pagina.', 409);
     if ($nuovo === $attuale) json_out(['ok' => true]);
-    if (!transizione_consentita($u['ruolo'], $attuale, $nuovo)) {
+    if (!transizione_consentita($u, $attuale, $nuovo)) {
         errore($u['ruolo'] === 'gestore' && ($attuale === 'controllato' || $nuovo === 'controllato')
             ? 'Solo il direttore o l\'amministratore possono gestire lo stato "Controllato".' : 'Cambio di stato non consentito per il tuo ruolo.', 403);
     }
@@ -352,7 +353,7 @@ case 'stato_salva':
 
 /* ================= clienti (admin) ================= */
 case 'cliente_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $campi = [
         'ragione_sociale' => testo($in['ragione_sociale'] ?? '', 200, true, 'Ragione sociale'),
@@ -389,7 +390,7 @@ case 'cliente_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'cliente_elimina':
-    richiedi($ADMIN);
+    richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
     $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE cliente_id = ?');
     $st->execute([$id]);
@@ -403,7 +404,7 @@ case 'cliente_elimina':
 
 /* ================= cantieri + assunzioni (admin) ================= */
 case 'cantiere_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $c = $in['cantiere'] ?? null;
     if (!is_array($c)) errore('Dati del cantiere mancanti.');
@@ -482,7 +483,7 @@ case 'cantiere_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'cantiere_elimina':
-    richiedi($ADMIN);
+    richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
     $st = db()->prepare("SELECT COUNT(*) n FROM stato_mese WHERE cantiere_id = ? AND stato <> 'da_inserire'");
     $st->execute([$id]);
@@ -499,7 +500,7 @@ case 'cantiere_elimina':
 
 /* ================= festivi (admin) ================= */
 case 'festivo_aggiungi':
-    richiedi($ADMIN);
+    richiedi_perm('impostazioni', 'M');
     $in = input();
     $d = data_iso($in['data'] ?? '', 'data festività');
     if (!$d) errore('Indica la data della festività.');
@@ -509,15 +510,15 @@ case 'festivo_aggiungi':
     json_out(['ok' => true]);
 
 case 'festivo_elimina':
-    richiedi($ADMIN);
+    richiedi_perm('impostazioni', 'M');
     db()->prepare('DELETE FROM festivi WHERE id = ?')->execute([(int)(input()['id'] ?? 0)]);
     registra('festivo_elimina');
     json_out(['ok' => true]);
 
 /* ================= tabelle (admin): aree, servizi, giustificativi ================= */
 case 'tabella_salva':
-    richiedi($ADMIN);
     $in = input();
+    richiedi_perm(($in['tabella'] ?? '') === 'articoli' ? 'anagrafiche' : 'impostazioni', 'M');
     $t = (string)($in['tabella'] ?? '');
     $id = (int)($in['id'] ?? 0);
     if ($t === 'aree' || $t === 'servizi' || $t === 'aziende') {
@@ -586,8 +587,8 @@ case 'tabella_salva':
     json_out(['ok' => true]);
 
 case 'tabella_elimina':
-    richiedi($ADMIN);
     $in = input();
+    richiedi_perm(($in['tabella'] ?? '') === 'articoli' ? 'anagrafiche' : 'impostazioni', 'M');
     $t = (string)($in['tabella'] ?? '');
     $id = (int)($in['id'] ?? 0);
     if ($t === 'aziende') {
@@ -630,7 +631,7 @@ case 'tabella_elimina':
 
 /* ================= richieste extra ================= */
 case 'richieste':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi_perm('richieste', 'L');
     [$w, $p] = filtro_area($u, 'k');
     $sql = "SELECT q.*, c.ragione_sociale, cf.ragione_sociale AS cliente_fatt, d.nome AS destinazione, k0.nome AS cantiere, s.nome AS servizio,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'richiesta' AND a.ref_id = q.id) AS n_allegati,
@@ -651,7 +652,7 @@ case 'richieste':
     json_out(['richieste' => $out]);
 
 case 'richiesta_salva':
-    $u = richiedi(RUOLI_EXTRA);
+    $u = richiedi_perm('richieste', 'M');
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $data = data_iso($in['data'] ?? '', 'data richiesta') ?? gmdate('Y-m-d');
@@ -692,7 +693,7 @@ case 'richiesta_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'richiesta_elimina':
-    richiedi(RUOLI_EXTRA);
+    richiedi_perm('richieste', 'M');
     $id = (int)(input()['id'] ?? 0);
     $st = db()->prepare('SELECT COUNT(*) n FROM rapportini WHERE richiesta_id = ?');
     $st->execute([$id]);
@@ -704,7 +705,7 @@ case 'richiesta_elimina':
 
 /* ================= rapportini ================= */
 case 'rapportini':
-    $u = richiedi(RUOLI_RAPPORTINI);
+    $u = richiedi_perm('rapportini', 'L');
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT r.*, q.anno AS qanno, q.numero, q.oggetto, q.importo, q.budget_ore, q.categoria, q.cliente_id, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, (SELECT nome FROM aziende WHERE id = k.azienda_id) AS azienda,
         (SELECT ragione_sociale FROM clienti WHERE id = COALESCE(q.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id)) AS cliente_fatt,
@@ -748,7 +749,7 @@ case 'rapportini':
 
 case 'rapportino_salva':
     // collega le celle selezionate (stesso cantiere e mese) a un rapportino nuovo o esistente
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi_perm('rilevazione', 'M');
     $in = input();
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
     $q = richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
@@ -778,7 +779,7 @@ case 'rapportino_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'celle_scollega':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi_perm('rilevazione', 'M');
     $in = input();
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
     $celle = valida_celle($in['celle'] ?? null, (int)$c['id'], $y, $m);
@@ -793,22 +794,22 @@ case 'celle_scollega':
     json_out(['ok' => true]);
 
 case 'rapportino_stato':
-    $u = richiedi(RUOLI_RAPPORTINI);
+    $u = richiedi_perm('rapportini', 'L');
     $in = input();
     $r = rapportino_visibile($u, (int)($in['id'] ?? 0));
     $nuovo = (string)($in['stato'] ?? '');
     $da = $r['stato'];
     // passaggi ammessi e ruoli che possono farli
     $ammesse = [
-        'in_corso>eseguito' => RUOLI_PREVISTO, 'eseguito>in_corso' => RUOLI_PREVISTO,
-        'eseguito>fatturabile' => RUOLI_EXTRA, 'fatturabile>eseguito' => RUOLI_EXTRA,         // admin e direttore
-        'fatturabile>fatturato' => RUOLI_FATTURA, 'fatturato>fatturabile' => RUOLI_FATTURA,     // admin e amministrazione
-        'fatturato>fatturato' => RUOLI_FATTURA,                                                 // correzione numero/data fattura
+        'in_corso>eseguito' => 'rapportini', 'eseguito>in_corso' => 'rapportini',
+        'eseguito>fatturabile' => 'rap_fatturabile', 'fatturabile>eseguito' => 'rap_fatturabile',
+        'fatturabile>fatturato' => 'rap_fatturato', 'fatturato>fatturabile' => 'rap_fatturato',
+        'fatturato>fatturato' => 'rap_fatturato',                                               // correzione numero/data fattura
     ];
     $chi = $ammesse["$da>$nuovo"] ?? null;
     if ($chi === null) errore('Passaggio di stato non consentito.');
-    if (!in_array($u['ruolo'], $chi, true)) errore($nuovo === 'fatturato' || $da === 'fatturato' ? 'Solo amministrazione e amministratore segnano i rapportini come fatturati.'
-        : ($nuovo === 'fatturabile' || $da === 'fatturabile' ? 'Solo direttore e amministratore rendono fatturabile un rapportino.' : 'Non hai i permessi per questa operazione.'), 403);
+    if (!puo($u, $chi, 'M')) errore($nuovo === 'fatturato' || $da === 'fatturato' ? 'Non hai il permesso di segnare i rapportini come fatturati.'
+        : ($nuovo === 'fatturabile' || $da === 'fatturabile' ? 'Non hai il permesso di rendere fatturabile un rapportino.' : 'Hai accesso ai rapportini in sola lettura.'), 403);
     if ($nuovo === 'eseguito' && $da === 'in_corso') {
         $st = db()->prepare("SELECT COUNT(*) n FROM allegati WHERE tipo = 'rapportino' AND ref_id = ?");
         $st->execute([$r['id']]);
@@ -831,7 +832,7 @@ case 'rapportino_stato':
     json_out(['ok' => true]);
 
 case 'rapportino_elimina':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi_perm('rapportini', 'M');
     $r = rapportino_visibile($u, (int)(input()['id'] ?? 0));
     if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Un rapportino in fatturazione o fatturato non può essere eliminato.');
     $st = db()->prepare("SELECT DISTINCT anno, mese FROM collegamenti_extra WHERE rapportino_id = ?");
@@ -844,15 +845,15 @@ case 'rapportino_elimina':
 
 /* ================= allegati ================= */
 case 'allegato_carica':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi();
     $tipo = (string)($_POST['tipo'] ?? '');
     $ref = (int)($_POST['ref'] ?? 0);
-    if ($tipo === 'richiesta') { if (!in_array($u['ruolo'], RUOLI_EXTRA, true)) errore('Non hai i permessi per questa operazione.', 403); richiesta_visibile($u, $ref); $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
+    if ($tipo === 'richiesta') { richiedi_perm('richieste', 'M'); richiesta_visibile($u, $ref); $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
         $tipoAll = id_o_null('tipi_allegato', $_POST['tipoAllegato'] ?? 0, 'Tipo di allegato'); }
-    elseif ($tipo === 'cliente') { if ($u['ruolo'] !== 'admin') errore('Non hai i permessi per questa operazione.', 403); documento_cliente($ref);
+    elseif ($tipo === 'cliente') { richiedi_perm('anagrafiche', 'M'); documento_cliente($ref);
         $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc', 'application/zip' => 'docx'];
         $tipoAll = null; }
-    elseif ($tipo === 'rapportino') { $r = rapportino_visibile($u, $ref); if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Il rapportino è già in fatturazione.'); $ammessi = ['application/pdf' => 'pdf'];
+    elseif ($tipo === 'rapportino') { richiedi_perm('rapportini', 'M'); $r = rapportino_visibile($u, $ref); if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Il rapportino è già in fatturazione.'); $ammessi = ['application/pdf' => 'pdf'];
         $tipoAll = (int)(db()->query("SELECT id FROM tipi_allegato WHERE nome = 'Rapportino'")->fetch()['id'] ?? 0) ?: null; }
     else errore('Tipo di allegato non valido.');
     $files = $_FILES['file'] ?? null;
@@ -877,13 +878,14 @@ case 'allegato_carica':
     json_out(['ok' => true, 'caricati' => $salvati]);
 
 case 'allegato':
-    $u = richiedi(RUOLI_RAPPORTINI);
+    $u = richiedi();
     $st = db()->prepare('SELECT * FROM allegati WHERE id = ?');
     $st->execute([(int)($_GET['id'] ?? 0)]);
     $a = $st->fetch();
     if (!$a) errore('Allegato non trovato.', 404);
-    if ($a['tipo'] === 'cliente') { if ($u['ruolo'] !== 'admin') errore('Non hai i permessi per questo documento.', 403); }
-    elseif ($a['tipo'] === 'richiesta') richiesta_visibile($u, (int)$a['ref_id']); else rapportino_visibile($u, (int)$a['ref_id']);
+    if ($a['tipo'] === 'cliente') richiedi_perm('anagrafiche', 'L');
+    elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
+    else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
     $path = cartella_allegati() . '/' . $a['file'];
     if (!is_file($path)) errore('File non trovato sul server.', 404);
     header('Content-Type: ' . $a['mime']);
@@ -895,7 +897,7 @@ case 'allegato':
     exit;
 
 case 'allegato_classifica':
-    $u = richiedi(RUOLI_EXTRA);
+    $u = richiedi_perm('richieste', 'M');
     $in = input();
     $st = db()->prepare("SELECT * FROM allegati WHERE id = ? AND tipo = 'richiesta'");
     $st->execute([(int)($in['id'] ?? 0)]);
@@ -906,14 +908,15 @@ case 'allegato_classifica':
     json_out(['ok' => true]);
 
 case 'allegato_elimina':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi();
     $st = db()->prepare('SELECT * FROM allegati WHERE id = ?');
     $st->execute([(int)(input()['id'] ?? 0)]);
     $a = $st->fetch();
     if (!$a) errore('Allegato non trovato.', 404);
-    if ($a['tipo'] === 'cliente') { if ($u['ruolo'] !== 'admin') errore('Non hai i permessi per questa operazione.', 403); }
-    elseif ($a['tipo'] === 'richiesta') { if (!in_array($u['ruolo'], RUOLI_EXTRA, true)) errore('Non hai i permessi per questa operazione.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
+    if ($a['tipo'] === 'cliente') richiedi_perm('anagrafiche', 'M');
+    elseif ($a['tipo'] === 'richiesta') { richiedi_perm('richieste', 'M'); richiesta_visibile($u, (int)$a['ref_id']); }
     else {
+        richiedi_perm('rapportini', 'M');
         $r = rapportino_visibile($u, (int)$a['ref_id']);
         if ($r['stato'] !== 'in_corso') {
             $n = db()->prepare("SELECT COUNT(*) n FROM allegati WHERE tipo = 'rapportino' AND ref_id = ?");
@@ -929,7 +932,7 @@ case 'allegato_elimina':
 
 /* ================= riepilogo ore extra per cantiere ================= */
 case 'riepilogo_extra':
-    $u = richiedi(RUOLI_PREVISTO);
+    $u = richiedi_perm('richieste', 'L');
     $y = (int)($_GET['anno'] ?? 0);
     if ($y < 2000 || $y > 2100) errore('Anno non valido.');
     [$w, $p] = filtro_area($u, 'k');
@@ -945,7 +948,7 @@ case 'riepilogo_extra':
 
 /* ================= documenti del cliente (admin) ================= */
 case 'documenti_cliente':
-    richiedi($ADMIN);
+    richiedi_perm('anagrafiche', 'L');
     $cid = (int)($_GET['cliente'] ?? 0);
     $st = db()->prepare('SELECT d.*, t.nome AS tipo_nome, t.campi_contratto FROM documenti_cliente d LEFT JOIN tipi_allegato t ON t.id = d.tipo_allegato_id WHERE d.cliente_id = ? ORDER BY d.data_inizio DESC, d.id DESC');
     $st->execute([$cid]);
@@ -956,7 +959,7 @@ case 'documenti_cliente':
     json_out(['documenti' => $out]);
 
 case 'documento_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $cli = id_o_null('clienti', $in['clienteId'] ?? 0, 'Cliente');
@@ -991,7 +994,7 @@ case 'documento_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'documento_elimina':
-    richiedi($ADMIN);
+    richiedi_perm('anagrafiche', 'M');
     $d = documento_cliente((int)(input()['id'] ?? 0));
     elimina_allegati('cliente', (int)$d['id']);
     db()->prepare('DELETE FROM documenti_cliente WHERE id = ?')->execute([$d['id']]);
@@ -1000,7 +1003,7 @@ case 'documento_elimina':
 
 /* ================= destinazione dal nome del cantiere (admin) ================= */
 case 'destinazione_da_cantiere':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $ids = !empty($in['tutti'])
         ? array_map('intval', array_column(db()->query('SELECT id FROM cantieri WHERE destinazione_id IS NULL')->fetchAll(), 'id'))
@@ -1033,7 +1036,7 @@ case 'destinazione_da_cantiere':
 
 /* ================= listini (admin) ================= */
 case 'listini':
-    richiedi(RUOLI_FATTURA);
+    richiedi_perm('listini', 'L');
     $L = db()->query('SELECT l.*, c.ragione_sociale AS cliente, k.nome AS cantiere, kc.ragione_sociale AS cliente_cantiere,
         (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) AS n_righe
         FROM listini l LEFT JOIN clienti c ON c.id = l.cliente_id LEFT JOIN cantieri k ON k.id = l.cantiere_id LEFT JOIN clienti kc ON kc.id = k.cliente_id
@@ -1047,7 +1050,7 @@ case 'listini':
         'righe' => $righe[(int)$l['id']] ?? []], $L)]);
 
 case 'listino_salva':
-    $u = richiedi(RUOLI_FATTURA);
+    $u = richiedi_perm('listini', 'M');
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $nome = testo($in['nome'] ?? '', 150, true, 'Nome del listino');
@@ -1087,7 +1090,7 @@ case 'listino_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'listino_elimina':
-    richiedi(RUOLI_FATTURA);
+    richiedi_perm('listini', 'M');
     $id = (int)(input()['id'] ?? 0);
     db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$id]);
     registra('listino_elimina', (string)$id);
@@ -1095,7 +1098,7 @@ case 'listino_elimina':
 
 /* ================= rendicontazione delle richieste extra ================= */
 case 'rendiconto':
-    $u = richiedi(RUOLI_EXTRA);
+    $u = richiedi_perm('richieste', 'L');
     $q = richiesta_visibile($u, (int)($_GET['richiesta'] ?? 0));
     $st = db()->prepare('SELECT * FROM richiesta_righe WHERE richiesta_id = ? ORDER BY ordine, id');
     $st->execute([$q['id']]);
@@ -1104,7 +1107,7 @@ case 'rendiconto':
     json_out(['righe' => $righe, 'prezzi' => prezzi_disponibili($q), 'bloccato' => rendiconto_bloccato((int)$q['id'])]);
 
 case 'rendiconto_salva':
-    $u = richiedi(RUOLI_EXTRA);
+    $u = richiedi_perm('richieste', 'M');
     $in = input();
     $q = richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
     if (rendiconto_bloccato((int)$q['id'])) errore('La richiesta ha rapportini in fatturazione: la rendicontazione non è più modificabile.');
@@ -1135,7 +1138,7 @@ case 'rendiconto_salva':
 
 case 'rapportino_manuale':
     // rapportino senza ore collegate (es. lavori rendicontati solo ad articoli)
-    $u = richiedi(RUOLI_EXTRA);
+    $u = richiedi_perm('richieste', 'M');
     $in = input();
     $q = richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
     if ($q['stato'] === 'chiusa') errore('La richiesta è chiusa.');
@@ -1151,7 +1154,7 @@ case 'rapportino_manuale':
 
 /* ================= rate di canone da fatturare (admin) ================= */
 case 'rate':
-    richiedi(RUOLI_FATTURA);
+    richiedi_perm('rate', 'L');
     $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
     $ym = $y * 12 + $m - 1;
@@ -1185,7 +1188,7 @@ case 'rate':
     json_out(['rate' => $out]);
 
 case 'rate_fattura':
-    $u = richiedi(RUOLI_FATTURA);
+    $u = richiedi_perm('rate', 'M');
     $in = input();
     $num = testo($in['numero'] ?? '', 80, true, 'Numero fattura');
     $data = data_iso($in['data'] ?? '', 'data fattura');
@@ -1214,7 +1217,7 @@ case 'rate_fattura':
     json_out(['ok' => true, 'n' => $n]);
 
 case 'rata_annulla':
-    richiedi(RUOLI_FATTURA);
+    richiedi_perm('rate', 'M');
     $id = (int)(input()['id'] ?? 0);
     db()->prepare('DELETE FROM rate_fatturazione WHERE id = ?')->execute([$id]);
     registra('rata_annulla', (string)$id);
@@ -1222,7 +1225,7 @@ case 'rata_annulla':
 
 /* ================= costi orari dei dipendenti (admin) ================= */
 case 'costi_orari':
-    richiedi(RUOLI_FATTURA);
+    richiedi_perm('costi', 'L');
     $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
     $py = $m === 1 ? $y - 1 : $y; $pm = $m === 1 ? 12 : $m - 1;
@@ -1236,7 +1239,7 @@ case 'costi_orari':
         'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'] ?? ''], $st->fetchAll())]);
 
 case 'costi_orari_salva':
-    $u = richiedi(RUOLI_FATTURA);
+    $u = richiedi_perm('costi', 'M');
     $in = input();
     $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
@@ -1260,7 +1263,7 @@ case 'costi_orari_salva':
 
 case 'costi_orari_importa':
     // righe: [{cf, mese: 'AAAA-MM' | 'MM/AAAA', costo}]
-    $u = richiedi(RUOLI_FATTURA);
+    $u = richiedi_perm('costi', 'M');
     $in = input();
     $R = $in['righe'] ?? [];
     if (!is_array($R) || !$R || count($R) > 50000) errore('Il file non contiene righe valide.');
@@ -1295,7 +1298,7 @@ case 'costi_orari_importa':
 
 case 'analitica_personale':
     // costo del personale = ore effettive (cantieri Inseriti/Controllati) × costo orario del mese
-    $u = richiedi(RUOLI_FATTURA);
+    $u = richiedi_perm('analitica', 'M');
     $in = input();
     [$y, $m] = mese_analitica_aperto($in);
     $conto = db()->query("SELECT id FROM piano_conti WHERE uso = 'personale' AND attivo = 1 LIMIT 1")->fetch()['id'] ?? null;
@@ -1361,7 +1364,7 @@ case 'analitica_personale':
 
 /* ================= contabilità analitica (admin) ================= */
 case 'analitica':
-    richiedi(RUOLI_FATTURA);
+    richiedi_perm('analitica', 'L');
     $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0);
     if ($y < 2000 || $m < 0 || $m > 12) errore('Periodo non valido.');
     $st = db()->prepare('SELECT ma.*, pc.codice AS conto_codice, pc.descrizione AS conto, pc.tipo, k.nome AS cantiere, k.codice_project, c.ragione_sociale AS cliente,
@@ -1383,7 +1386,7 @@ case 'analitica':
 
 case 'analitica_genera':
     // scrive per competenza la quota mensile del canone di ogni cantiere attivo nel mese
-    $u = richiedi(RUOLI_FATTURA);
+    $u = richiedi_perm('analitica', 'M');
     $in = input();
     [$y, $m] = mese_analitica_aperto($in);
     $primo = sprintf('%04d-%02d-01', $y, $m);
@@ -1412,7 +1415,7 @@ case 'analitica_genera':
     json_out(['ok' => true, 'n' => count($kk), 'totale' => round($tot, 2)]);
 
 case 'analitica_chiudi':
-    $u = richiedi(RUOLI_FATTURA);
+    $u = richiedi_perm('analitica', 'M');
     $in = input();
     $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
@@ -1423,7 +1426,7 @@ case 'analitica_chiudi':
     json_out(['ok' => true]);
 
 case 'movimento_salva':
-    $u = richiedi(RUOLI_FATTURA);
+    $u = richiedi_perm('analitica', 'M');
     $in = input();
     [$y, $m] = mese_analitica_aperto($in);
     $id = (int)($in['id'] ?? 0);
@@ -1456,7 +1459,7 @@ case 'movimento_salva':
     json_out(['ok' => true]);
 
 case 'movimento_elimina':
-    richiedi(RUOLI_FATTURA);
+    richiedi_perm('analitica', 'M');
     $st = db()->prepare('SELECT * FROM movimenti_analitici WHERE id = ?');
     $st->execute([(int)(input()['id'] ?? 0)]);
     $mv = $st->fetch();
@@ -1468,7 +1471,7 @@ case 'movimento_elimina':
 
 /* ================= destinazioni (admin) ================= */
 case 'destinazione_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $campi = [
         'nome' => testo($in['nome'] ?? '', 200, true, 'Nome destinazione'),
@@ -1496,7 +1499,7 @@ case 'destinazione_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'destinazione_elimina':
-    richiedi($ADMIN);
+    richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
     $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE destinazione_id = ?');
     $st->execute([$id]);
@@ -1507,7 +1510,7 @@ case 'destinazione_elimina':
 
 /* ================= dipendenti (admin) ================= */
 case 'dipendente_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $nome = preg_replace('/\s+/', ' ', testo($in['nominativo'] ?? '', 160, true, 'Cognome e nome'));
@@ -1549,7 +1552,7 @@ case 'dipendente_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'dipendente_elimina':
-    richiedi($ADMIN);
+    richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
     $st = db()->prepare('SELECT (SELECT COUNT(*) FROM assunzioni WHERE dipendente_id = ?) + (SELECT COUNT(*) FROM righe_mese WHERE dipendente_id = ?) AS n');
     $st->execute([$id, $id]);
@@ -1560,7 +1563,7 @@ case 'dipendente_elimina':
 
 /* ================= Budget materiali e attrezzature (admin) ================= */
 case 'budget':
-    richiedi($ADMIN);
+    richiedi_perm('anagrafiche', 'L');
     $cid = (int)($_GET['cantiere'] ?? 0);
     $y = (int)($_GET['anno'] ?? 0);
     $where = 'b.anno = ?';
@@ -1575,7 +1578,7 @@ case 'budget':
     json_out(['budget' => $out]);
 
 case 'budget_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $c = cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
     $y = (int)($in['anno'] ?? 0);
@@ -1604,14 +1607,14 @@ case 'budget_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'budget_elimina':
-    richiedi($ADMIN);
+    richiedi_perm('anagrafiche', 'M');
     db()->prepare('DELETE FROM budget_mat WHERE id = ?')->execute([(int)(input()['id'] ?? 0)]);
     registra('budget_elimina');
     json_out(['ok' => true]);
 
 /* ================= import destinazioni e cantieri (admin) ================= */
 case 'importa_anagrafiche':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('impostazioni', 'M');
     $in = input();
     $D = is_array($in['destinazioni'] ?? null) ? $in['destinazioni'] : [];
     $K = is_array($in['cantieri'] ?? null) ? $in['cantieri'] : [];
@@ -1679,7 +1682,7 @@ case 'importa_anagrafiche':
     json_out(['ok' => true, 'conteggi' => $cont, 'avvisi' => $avvisi]);
 
 case 'parametri_salva':
-    richiedi($ADMIN);
+    richiedi_perm('impostazioni', 'M');
     $in = input();
     $em = testo($in['emailFatturazione'] ?? '', 255, true, 'Email amministrazione');
     foreach (array_map('trim', explode(',', $em)) as $x) if (!filter_var($x, FILTER_VALIDATE_EMAIL)) errore("Indirizzo non valido: $x");
@@ -1737,7 +1740,7 @@ case 'utente_revoca_dispositivi':
 
 /* ================= import da Excel (admin) ================= */
 case 'importa':
-    $u = richiedi($ADMIN);
+    $u = richiedi_perm('impostazioni', 'M');
     $in = input();
     $modo = ($in['modo'] ?? '') === 'sostituisci' ? 'sostituisci' : 'aggiorna';
     $P = is_array($in['P'] ?? null) ? $in['P'] : [];
@@ -1804,6 +1807,35 @@ case 'importa':
     json_out(['ok' => true, 'cantieri' => count($P), 'assunzioni' => $nA, 'festivi' => $nF, 'nuoviClienti' => $nuoviClienti, 'avvisi' => $avvisi]);
 
 /* ================= utenti (admin) ================= */
+/* ================= permessi per ruolo (solo admin) ================= */
+case 'permessi':
+    richiedi($ADMIN);
+    $f = [];
+    foreach (FUNZIONI as $k => [$nome, $tipo]) $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo];
+    $p = permessi_tutti();
+    unset($p['admin']);
+    json_out(['funzioni' => $f, 'ruoli' => array_diff_key(RUOLI, ['admin' => 1]), 'permessi' => $p, 'predefiniti' => PERMESSI_DEFAULT]);
+
+case 'permessi_salva':
+    richiedi($ADMIN);
+    $in = input()['permessi'] ?? null;
+    if (!is_array($in)) errore('Dati non validi.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $ins = $pdo->prepare('INSERT INTO permessi (ruolo, funzione, livello) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE livello = VALUES(livello)');
+    foreach ($in as $r => $fs) {
+        if ($r === 'admin' || !isset(RUOLI[$r]) || !is_array($fs)) continue;
+        foreach ($fs as $f => $l) {
+            if (!isset(FUNZIONI[$f])) continue;
+            if (!in_array($l, ['N', 'L', 'M'], true)) errore('Livello non valido.');
+            if (FUNZIONI[$f][1] === 'azione' && $l === 'L') $l = 'N';
+            $ins->execute([$r, $f, $l]);
+        }
+    }
+    $pdo->commit();
+    registra('permessi_salva', json_encode($in));
+    json_out(['ok' => true]);
+
 case 'utenti':
     richiedi($ADMIN);
     $rows = db()->query('SELECT u.id, u.username, u.nome, u.email, u.ruolo, u.attivo, u.cambio_password, u.creato, u.ultimo_accesso, u.area_id, a.nome AS area,
@@ -1869,7 +1901,8 @@ default:
 function pubblico(array $u): array
 {
     return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'],
-        'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1];
+        'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1,
+        'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI), 'M') : (permessi_tutti()[$u['ruolo']] ?? [])];
 }
 
 function numero_o_null($v, string $campo, float $max): ?float
@@ -2189,9 +2222,9 @@ function cantieri_bloccati_dipendente(string $dip, int $y, int $m, int $escludi)
     return array_column($st->fetchAll(), 'nome');
 }
 
-function transizione_consentita(string $ruolo, string $da, string $a): bool
+function transizione_consentita(array $u, string $da, string $a): bool
 {
-    if ($ruolo === 'admin' || $ruolo === 'direttore') return true;
-    if ($ruolo === 'gestore') return ($da === 'da_inserire' && $a === 'inserito') || ($da === 'inserito' && $a === 'da_inserire');
-    return false;
+    if (!puo($u, 'rilevazione', 'M')) return false;
+    if ($da === 'controllato' || $a === 'controllato') return puo($u, 'rilevazione_controllo', 'M');
+    return true;
 }

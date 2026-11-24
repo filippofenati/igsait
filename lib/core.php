@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 15;
+const SCHEMA_VERSIONE = 16;
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -120,6 +120,55 @@ function richiedi(array $ruoli = []): array
     $u = utente_corrente();
     if (!$u) errore('Sessione scaduta: accedi di nuovo.', 401);
     if ($ruoli && !in_array($u['ruolo'], $ruoli, true)) errore('Non hai i permessi per questa operazione.', 403);
+    return $u;
+}
+
+/* ================= permessi per funzione =================
+   'sezione': N = non la vede, L = la vede in sola lettura, M = la vede e la modifica.
+   'azione' : N = non può, M = può. L'amministratore (admin) ha sempre tutto. */
+const FUNZIONI = [
+    'rilevazione'           => ['Rilevazione ore e Ore dipendenti', 'sezione'],
+    'rilevazione_controllo' => ['Rilevazione ore: segnare i cantieri Controllato', 'azione'],
+    'richieste'             => ['Richieste extra, rendicontazione, Ore extra per cantiere', 'sezione'],
+    'rapportini'            => ['Rapportini (PDF, lavoro eseguito)', 'sezione'],
+    'rap_fatturabile'       => ['Rapportini: rendere Fatturabile', 'azione'],
+    'rap_fatturato'         => ['Rapportini: segnare Fatturato (numero fattura)', 'azione'],
+    'anagrafiche'           => ['Anagrafiche: cantieri, clienti, destinazioni, dipendenti, articoli, budget', 'sezione'],
+    'listini'               => ['Contabilità: listini', 'sezione'],
+    'rate'                  => ['Contabilità: rate da fatturare', 'sezione'],
+    'costi'                 => ['Contabilità: costi orari dipendenti', 'sezione'],
+    'analitica'             => ['Contabilità: analitica', 'sezione'],
+    'impostazioni'          => ['Impostazioni: festivi, importazioni, tabelle e parametri', 'sezione'],
+];
+const PERMESSI_DEFAULT = [
+    'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+    'gestore'         => ['rilevazione' => 'M', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'M', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+    'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
+                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'costi' => 'M', 'analitica' => 'M', 'impostazioni' => 'L'],
+    'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+];
+
+/** Tabella completa dei permessi (default + personalizzazioni salvate). */
+function permessi_tutti(): array
+{
+    static $p = null;
+    if ($p !== null) return $p;
+    $p = [];
+    foreach (array_keys(RUOLI) as $r) foreach (FUNZIONI as $f => $x) $p[$r][$f] = $r === 'admin' ? 'M' : (PERMESSI_DEFAULT[$r][$f] ?? 'N');
+    foreach (db()->query('SELECT ruolo, funzione, livello FROM permessi') as $x)
+        if ($x['ruolo'] !== 'admin' && isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) $p[$x['ruolo']][$x['funzione']] = $x['livello'];
+    return $p;
+}
+function permesso(array $u, string $f): string { return $u['ruolo'] === 'admin' ? 'M' : (permessi_tutti()[$u['ruolo']][$f] ?? 'N'); }
+function puo(array $u, string $f, string $liv = 'L'): bool { $p = permesso($u, $f); return $liv === 'M' ? $p === 'M' : $p !== 'N'; }
+/** Utente collegato con almeno il livello richiesto sulla funzione; altrimenti errore 403. */
+function richiedi_perm(string $f, string $liv = 'L'): array
+{
+    $u = richiedi();
+    if (!puo($u, $f, $liv)) errore($liv === 'M' ? 'Hai accesso in sola lettura: non puoi modificare (' . (FUNZIONI[$f][0] ?? $f) . ').' : 'Non hai accesso a questa sezione (' . (FUNZIONI[$f][0] ?? $f) . ').', 403);
     return $u;
 }
 
@@ -242,7 +291,8 @@ function aggiorna_schema(): void
     static $fatto = false;
     if ($fatto) return;
     $fatto = true;
-    if (versione_schema() >= SCHEMA_VERSIONE) return;
+    $v = versione_schema();   // versione di partenza: le modifiche non ripetibili si applicano solo se servono
+    if ($v >= SCHEMA_VERSIONE) return;
     $pdo = db();
     $T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 
@@ -272,8 +322,7 @@ function aggiorna_schema(): void
     // ruoli: operatore -> gestore
     $pdo->exec("ALTER TABLE utenti MODIFY ruolo VARCHAR(20) NOT NULL DEFAULT 'lettura'");
     $pdo->exec("UPDATE utenti SET ruolo = 'gestore' WHERE ruolo = 'operatore'");
-    $pdo->exec("UPDATE utenti SET ruolo = 'lettura' WHERE ruolo NOT IN ('admin','direttore','gestore','lettura')");
-    $pdo->exec("ALTER TABLE utenti MODIFY ruolo ENUM('admin','direttore','gestore','lettura') NOT NULL DEFAULT 'lettura'");
+    $pdo->exec("UPDATE utenti SET ruolo = 'lettura' WHERE ruolo NOT IN ('" . implode("','", array_keys(RUOLI)) . "')");
     if (!colonna_esiste('utenti', 'area_id')) {
         $pdo->exec('ALTER TABLE utenti ADD area_id INT NULL, ADD CONSTRAINT fk_ut_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL');
     }
@@ -439,7 +488,7 @@ function aggiorna_schema(): void
         $pdo->exec('ALTER TABLE allegati ADD tipo_allegato_id INT NULL, ADD CONSTRAINT fk_all_tipo FOREIGN KEY (tipo_allegato_id) REFERENCES tipi_allegato(id) ON DELETE SET NULL');
         $pdo->exec("UPDATE allegati SET tipo_allegato_id = (SELECT id FROM tipi_allegato WHERE nome = 'Rapportino') WHERE tipo = 'rapportino'");
     }
-    $pdo->exec("ALTER TABLE rapportini MODIFY stato ENUM('in_corso','eseguito','fatturazione_richiesta','fatturato') NOT NULL DEFAULT 'in_corso'");
+    if ($v < 15) $pdo->exec("ALTER TABLE rapportini MODIFY stato ENUM('in_corso','eseguito','fatturazione_richiesta','fatturato') NOT NULL DEFAULT 'in_corso'");
     if (!colonna_esiste('rapportini', 'fatt_richiesta_il')) {
         $pdo->exec("ALTER TABLE rapportini ADD fatt_richiesta_il DATETIME NULL, ADD fatt_richiesta_da VARCHAR(60) NOT NULL DEFAULT '', ADD fatt_richiesta_a VARCHAR(255) NOT NULL DEFAULT '', ADD data_fattura DATE NULL");
     }
@@ -564,6 +613,9 @@ function aggiorna_schema(): void
     $pdo->exec("UPDATE rapportini SET stato = 'fatturabile' WHERE stato = 'fatturazione_richiesta'");
     $pdo->exec("ALTER TABLE rapportini MODIFY stato ENUM('in_corso','eseguito','fatturabile','fatturato') NOT NULL DEFAULT 'in_corso'");
     $pdo->exec("ALTER TABLE utenti MODIFY ruolo VARCHAR(20) NOT NULL DEFAULT 'lettura'");
+
+    // ---------------- v16: permessi per ruolo e funzione (N nessuno, L lettura, M modifica) ----------------
+    $pdo->exec("CREATE TABLE IF NOT EXISTS permessi (ruolo VARCHAR(20) NOT NULL, funzione VARCHAR(40) NOT NULL, livello CHAR(1) NOT NULL, PRIMARY KEY (ruolo, funzione)) $T");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

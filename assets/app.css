@@ -396,6 +396,9 @@ table.cal thead tr.gtc th.tsint{text-align:left;font-size:12px;font-weight:400;l
 table.cal thead tr.gtc .tc{margin-right:18px}table.cal thead tr.gtc .tc b{font-weight:700}table.cal thead tr.gtc .tc b.neg{color:var(--bad)}
 
 /* v19: ruolo amministrazione */
-body.amm.no-extra .extra-ok{display:inline-block!important}
-body.amm nav button[data-view="previsto"],body.amm nav button[data-view="oredip"],body.amm .gmenu button[data-view="richieste"],body.amm .gmenu button[data-view="oreextra"]{display:none!important}
-body.amm.non-admin nav.tabs .grp.adm.cont{display:flex!important}
+
+/* v20: permessi */
+table.perm select{font-size:12.5px;padding:3px 6px;border-radius:5px;border:1px solid var(--line)}
+table.perm select.lv-N{background:#fbe3e1;color:#a1271d}table.perm select.lv-L{background:#fff1cc;color:#7a5200}table.perm select.lv-M{background:#e8f1ea;color:#24613a}
+table.perm tr.azione td:first-child{padding-left:22px;color:var(--muted)}
+body.sola-lettura .sticky-save{display:none}
