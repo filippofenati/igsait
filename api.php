@@ -181,7 +181,7 @@ case 'dati':
         foreach ($dip as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['codice_fiscale'] = $d['codice_fiscale'] ?? ''; $d['note'] = $d['note'] ?? ''; }
         unset($d);
         $art = db()->query('SELECT * FROM articoli ORDER BY codice')->fetchAll();
-        foreach ($art as &$x) { $x['id'] = (int)$x['id']; $x['attivo'] = (int)$x['attivo']; $x['note'] = $x['note'] ?? ''; }
+        foreach ($art as &$x) { $x['id'] = (int)$x['id']; $x['attivo'] = (int)$x['attivo']; $x['note'] = $x['note'] ?? ''; $x['contoId'] = (int)($x['conto_id'] ?? 0); }
         unset($x);
     } else {
         $dest = [];
@@ -537,11 +537,12 @@ case 'tabella_salva':
         $cat = array_key_exists($in['categoria'] ?? '', CATEGORIE_ART) ? $in['categoria'] : 'materiale';
         $att = empty($in['attivo']) ? 0 : 1;
         $noteA = testo($in['note'] ?? '', 2000, false, 'Note');
+        $contoA = id_o_null('piano_conti', $in['contoId'] ?? 0, 'Voce di spesa');
         $st = db()->prepare('SELECT id FROM articoli WHERE codice = ? AND id <> ?');
         $st->execute([$cod, $id]);
         if ($st->fetch()) errore("Il codice articolo $cod esiste già.");
-        if ($id) db()->prepare('UPDATE articoli SET codice = ?, descrizione = ?, um = ?, categoria = ?, note = ?, attivo = ? WHERE id = ?')->execute([$cod, $desc, $um, $cat, $noteA, $att, $id]);
-        else db()->prepare('INSERT INTO articoli (codice, descrizione, um, categoria, note, attivo) VALUES (?, ?, ?, ?, ?, ?)')->execute([$cod, $desc, $um, $cat, $noteA, $att]);
+        if ($id) db()->prepare('UPDATE articoli SET codice = ?, descrizione = ?, um = ?, categoria = ?, note = ?, conto_id = ?, attivo = ? WHERE id = ?')->execute([$cod, $desc, $um, $cat, $noteA, $contoA, $att, $id]);
+        else db()->prepare('INSERT INTO articoli (codice, descrizione, um, categoria, note, conto_id, attivo) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([$cod, $desc, $um, $cat, $noteA, $contoA, $att]);
         registra('articolo_salva', $cod);
     } elseif ($t === 'frequenze') {
         $nome = testo($in['nome'] ?? '', 60, true, 'Nome');
@@ -600,9 +601,11 @@ case 'tabella_elimina':
     } elseif ($t === 'frequenze') {
         db()->prepare('DELETE FROM frequenze_fatturazione WHERE id = ?')->execute([$id]);
     } elseif ($t === 'piano_conti') {
-        $st = db()->prepare('SELECT COUNT(*) n FROM movimenti_analitici WHERE conto_id = ?');
-        $st->execute([$id]);
-        if ((int)$st->fetch()['n'] > 0) errore('Il conto ha movimenti di analitica: disattivalo invece di eliminarlo.');
+        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM movimenti_analitici WHERE conto_id = ?) AS m, (SELECT COUNT(*) FROM articoli WHERE conto_id = ?) AS a');
+        $st->execute([$id, $id]);
+        $n = $st->fetch();
+        if ((int)$n['m'] > 0) errore('Il conto ha movimenti di analitica: disattivalo invece di eliminarlo.');
+        if ((int)$n['a'] > 0) errore("Il conto è collegato a {$n['a']} articoli: cambia prima la voce di spesa sugli articoli, oppure disattivalo.");
         db()->prepare('DELETE FROM piano_conti WHERE id = ?')->execute([$id]);
     } elseif ($t === 'giustificativi') {
         $st = db()->prepare('SELECT codice FROM giustificativi WHERE id = ?');
@@ -629,11 +632,11 @@ case 'richieste':
             WHERE r.richiesta_id = q.id) AS ore_collegate
         FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
         LEFT JOIN cantieri k0 ON k0.id = q.cantiere_id LEFT JOIN servizi s ON s.id = q.servizio_id
-        WHERE (q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.id = q.cantiere_id AND $w))
-           OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.cliente_id = q.cliente_id AND $w))
+        WHERE " . ($p ? "(q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.id = q.cantiere_id AND $w))
+           OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.cliente_id = q.cliente_id AND $w))" : '1=1') . "
         ORDER BY q.anno DESC, q.numero DESC";
     $st = db()->prepare($sql);
-    $st->execute(array_merge($p, $p));
+    $st->execute($p ? array_merge($p, $p) : []);
     $out = [];
     foreach ($st as $r) $out[] = richiesta_json($r);
     json_out(['richieste' => $out]);

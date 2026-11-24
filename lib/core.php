@@ -8,7 +8,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 9;
+const SCHEMA_VERSIONE = 10;
 const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -526,6 +526,10 @@ function aggiorna_schema(): void
             ADD dipendente_id INT NULL, ADD ore DECIMAL(10,2) NULL,
             ADD CONSTRAINT fk_ma_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE SET NULL");
     }
+
+    // ---------------- v10: voce di spesa sull'articolo ----------------
+    if (!colonna_esiste('articoli', 'conto_id'))
+        $pdo->exec("ALTER TABLE articoli ADD conto_id INT NULL, ADD CONSTRAINT fk_art_conto FOREIGN KEY (conto_id) REFERENCES piano_conti(id) ON DELETE SET NULL");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

@@ -1092,7 +1092,7 @@ function renderBudget(){
       <td><button class="btn small danger" data-bdel="${b.id}">Elimina</button></td></tr>`;
   }
   h+=`<tr class="btot"><td><b>Totale cantiere</b></td>${tot.map(v=>`<td class="num"><b>${eur(r2(v))}</b></td>`).join("")}<td class="num"><b>${eur(r2(sum(tot)))}</b></td><td></td></tr></table></div>
-   <div class="actions" style="margin-top:12px">${disp.length?`<select id="bArt" aria-label="Articolo da aggiungere">${disp.map(a=>`<option value="${a.id}">${esc(a.codice)} · ${esc(a.descrizione)}</option>`).join("")}</select><button class="btn primary" id="bAddArt">+ Aggiungi articolo</button>`:`<span class="note">${S.articoli.length?"Tutti gli articoli attivi sono già nel budget.":"Nessun articolo: crealo in Tabelle → Articoli."}</span>`}</div></div>`;
+   <div class="actions" style="margin-top:12px">${disp.length?`<select id="bArt" aria-label="Articolo da aggiungere">${disp.map(a=>`<option value="${a.id}">${esc(a.codice)} · ${esc(a.descrizione)}</option>`).join("")}</select><button class="btn primary" id="bAddArt">+ Aggiungi articolo</button>`:`<span class="note">${S.articoli.length?"Tutti gli articoli attivi sono già nel budget.":"Nessun articolo: crealo in Anagrafiche → Articoli."}</span>`}</div></div>`;
   $("budWrap").innerHTML=h;
 }
 $("budWrap").addEventListener("change",async e=>{
@@ -1162,18 +1162,31 @@ $("azForm").addEventListener("submit",async e=>{
 
 /* ================= Tabelle: articoli ================= */
 function renderArticoli(){
-  const riga=a=>`<tr data-aid="${a.id}"><td><input class="tbin ac" value="${esc(a.codice)}" maxlength="40" style="width:110px" aria-label="Codice"></td><td><input class="tbin ad" value="${esc(a.descrizione)}" aria-label="Descrizione"></td>
+  const sc=(id,opts)=>{const el=$(id),cur=el.value;el.innerHTML=`<option value="">Tutte</option>`+opts;el.value=cur};
+  sc("arCat",Object.entries(CATEGORIE).map(([k,v])=>`<option value="${k}">${v}</option>`).join(""));
+  sc("arConto",`<option value="0">— senza voce di spesa —</option>`+S.conti.map(c=>`<option value="${c.id}">${esc(c.codice)} · ${esc(c.descrizione)}</option>`).join(""));
+  const q=$("arTxt").value.trim().toLowerCase(),fc=$("arCat").value,fv=$("arConto").value,fa=$("arAtt").value;
+  const L=S.articoli.filter(a=>(!q||`${a.codice} ${a.descrizione} ${a.note}`.toLowerCase().includes(q))&&(!fc||a.categoria===fc)&&(fv===""||String(a.contoId||0)===fv)&&(fa===""||String(a.attivo)===fa));
+  const conti=sel=>`<option value="0">— nessuna —</option>`+S.conti.filter(c=>(c.attivo&&c.tipo==="costo")||c.id===sel).map(c=>`<option value="${c.id}" ${c.id===sel?"selected":""}>${esc(c.codice)} · ${esc(c.descrizione)}</option>`).join("");
+  const riga=a=>`<tr data-aid="${a.id}" class="${a.id?"":"nuovo"}"><td><input class="tbin ac" value="${esc(a.codice)}" maxlength="40" style="width:110px" aria-label="Codice" ${a.id?"":'placeholder="Nuovo codice"'}></td><td><input class="tbin ad" value="${esc(a.descrizione)}" aria-label="Descrizione" ${a.id?"":'placeholder="Descrizione"'}></td>
     <td><input class="tbin au" value="${esc(a.um)}" maxlength="10" style="width:60px" aria-label="Unità di misura" placeholder="pz, lt…"></td>
     <td><select class="ak" aria-label="Categoria">${Object.entries(CATEGORIE).map(([k,v])=>`<option value="${k}" ${a.categoria===k?"selected":""}>${v}</option>`).join("")}</select></td>
+    <td><select class="av" aria-label="Voce di spesa">${conti(a.contoId||0)}</select></td>
     <td><input class="tbin an" value="${esc(a.note||"")}" aria-label="Note" placeholder="Note"></td>
     <td><label class="chk"><input type="checkbox" class="aa" ${a.attivo?"checked":""}> attivo</label></td>
     <td style="text-align:right;white-space:nowrap"><button class="btn small ${a.id?"":"primary"}" data-asave="${a.id}">${a.id?"Salva":"Aggiungi"}</button>${a.id?` <button class="btn small danger" data-adel="${a.id}">Elimina</button>`:""}</td></tr>`;
-  $("tbArticoli").innerHTML=`<table class="simple"><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th>Categoria</th><th>Note</th><th>Stato</th><th></th></tr>${S.articoli.map(riga).join("")}${riga({id:0,codice:"",descrizione:"",um:"",categoria:"materiale",attivo:1})}</table>`;
+  $("tbArticoli").innerHTML=`<table class="simple art"><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th>Categoria</th><th>Voce di spesa (analitica)</th><th>Note</th><th>Stato</th><th></th></tr>
+    ${riga({id:0,codice:"",descrizione:"",um:"",categoria:"materiale",contoId:(S.conti.find(c=>c.codice==="C02")||{}).id||0,attivo:1})}${L.map(riga).join("")}</table>
+    <p class="note">${L.length} di ${S.articoli.length} articoli.</p>`;
 }
+["arCat","arConto","arAtt"].forEach(id=>$(id).addEventListener("change",renderArticoli));$("arTxt").addEventListener("input",renderArticoli);
+$("arXls").onclick=()=>{if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const aoa=[["Codice","Descrizione","UM","Categoria","Codice conto","Voce di spesa","Note","Attivo"],...S.articoli.map(a=>{const c=S.conti.find(x=>x.id===a.contoId);return [a.codice,a.descrizione,a.um,CATEGORIE[a.categoria]||a.categoria,c?c.codice:"",c?c.descrizione:"",a.note||"",a.attivo?"sì":"no"]})];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Articoli");XLSX.writeFile(wb,"Articoli.xlsx")};
 $("tbArticoli").addEventListener("click",async e=>{
   const s=e.target.closest("[data-asave]"),d=e.target.closest("[data-adel]");
   try{
-    if(s){const tr=s.closest("tr");await api("tabella_salva",{tabella:"articoli",id:+s.dataset.asave,codice:tr.querySelector(".ac").value.trim(),descrizione:tr.querySelector(".ad").value.trim(),um:tr.querySelector(".au").value.trim(),categoria:tr.querySelector(".ak").value,note:tr.querySelector(".an").value,attivo:tr.querySelector(".aa").checked?1:0});toast("Articolo salvato");await caricaDati();renderArticoli()}
+    if(s){const tr=s.closest("tr");await api("tabella_salva",{tabella:"articoli",id:+s.dataset.asave,codice:tr.querySelector(".ac").value.trim(),descrizione:tr.querySelector(".ad").value.trim(),um:tr.querySelector(".au").value.trim(),categoria:tr.querySelector(".ak").value,contoId:+tr.querySelector(".av").value,note:tr.querySelector(".an").value,attivo:tr.querySelector(".aa").checked?1:0});toast("Articolo salvato");await caricaDati();renderArticoli()}
     if(d){if(!(await ask("Eliminare l'articolo?","Elimina")))return;await api("tabella_elimina",{tabella:"articoli",id:+d.dataset.adel});toast("Eliminato");await caricaDati();renderArticoli()}
   }catch(err){toast(err.message,6000)}
 });
@@ -1402,7 +1415,9 @@ $("qWrap").addEventListener("submit",async e=>{
   e.preventDefault();leggiFormRichiesta();const q=S.qDet;
   if(!q.clienteId){toast("Scegli il cliente");return}
   if(Number.isNaN(q.importo)||Number.isNaN(q.budgetOre)){toast("Importo o budget ore non validi");return}
-  try{const r=await api("richiesta_salva",q);toast("Richiesta salvata");await apriRichieste();await caricaRapportiniCache();S.qDet=clone(S.richieste.find(x=>x.id===r.id));renderRichiesta()}catch(err){toast(err.message,6000)}
+  try{const r=await api("richiesta_salva",q);q.id=r.id;await apriRichieste();await caricaRapportiniCache();const n=S.richieste.find(x=>x.id===r.id);
+    if(!n){S.qDet=null;renderRichieste();toast("Richiesta salvata, ma non è visibile con i tuoi permessi di area.",7000);return}
+    toast("Richiesta salvata");S.qDet=clone(n);renderRichiesta()}catch(err){toast(err.message,6000)}
 });
 async function caricaRapportiniCache(){try{S.rapportini=(await api("rapportini")).rapportini}catch(e){}}
 $("qWrap").addEventListener("click",async e=>{
@@ -1410,8 +1425,8 @@ $("qWrap").addEventListener("click",async e=>{
   if(t.id==="qBack"){if(S.rend&&S.rend.dirty&&!(await ask("La rendicontazione ha modifiche non salvate. Vuoi scartarle?","Scarta")))return;S.rend=null;S.qDet=null;renderRichieste();return}
   if(t.id==="qDel"){if(!(await ask(`Eliminare la richiesta ${S.qDet.numero}?`,"Elimina")))return;try{await api("richiesta_elimina",{id:S.qDet.id});S.qDet=null;toast("Richiesta eliminata");await apriRichieste()}catch(err){toast(err.message,6000)}return}
   if(t.id==="qUp"){const f=$("qFile").files;if(!f.length){toast("Scegli prima uno o più file");return}if(!$("qTipoAll").value){toast("Scegli il tipo di allegato (es. Preventivo)");return}t.disabled=true;
-    try{await caricaFile("richiesta",S.qDet.id,f,$("qTipoAll").value);toast("Allegato caricato");await apriRichieste();S.qDet=clone(S.richieste.find(x=>x.id===S.qDet.id));renderRichiesta()}catch(err){toast(err.message,6000);t.disabled=false}return}
-  const d=t.closest("[data-adel]");if(d){if(!(await ask("Eliminare l'allegato?","Elimina")))return;try{await api("allegato_elimina",{id:+d.dataset.adel});await apriRichieste();S.qDet=clone(S.richieste.find(x=>x.id===S.qDet.id));renderRichiesta()}catch(err){toast(err.message,6000)}}
+    try{await caricaFile("richiesta",S.qDet.id,f,$("qTipoAll").value);toast("Allegato caricato");await apriRichieste();{const n=S.richieste.find(x=>x.id===S.qDet.id);if(n){S.qDet=clone(n);renderRichiesta()}else{S.qDet=null;renderRichieste()}}}catch(err){toast(err.message,6000);t.disabled=false}return}
+  const d=t.closest("[data-adel]");if(d){if(!(await ask("Eliminare l'allegato?","Elimina")))return;try{await api("allegato_elimina",{id:+d.dataset.adel});await apriRichieste();{const n=S.richieste.find(x=>x.id===S.qDet.id);if(n){S.qDet=clone(n);renderRichiesta()}else{S.qDet=null;renderRichieste()}}}catch(err){toast(err.message,6000)}}
 });
 $("qXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
@@ -1636,7 +1651,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["previsto","oredip","azzera","listini","rate","analitica","costi","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["previsto","oredip","azzera","articoli","listini","rate","analitica","costi","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 function showView(v){
   if(v!=="previsto"&&v!=="oredip"&&!isAdmin()&&!(VIEWS_EXTRA.includes(v)&&puoExtra()))v="previsto";
@@ -1645,7 +1660,7 @@ function showView(v){
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="tabelle"){renderTabelle();renderArticoli();renderTipiAll()}if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="costi")apriCosti();if(v==="tabelle")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="costi")apriCosti();if(v==="tabelle")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -1732,7 +1747,7 @@ function renderLiEditor(){
       <td><input class="tbin" data-lum="${i}" value="${esc(r.um)}" maxlength="10" style="width:64px" aria-label="Unità di misura"></td>
       <td class="num"><input class="tbin num" data-lpr="${i}" inputmode="decimal" value="${esc(fmtIn(r.prezzo))}" style="width:110px;text-align:right" aria-label="Prezzo"></td>
       <td style="text-align:right"><button class="btn small danger" data-ldl="${i}" type="button">Togli</button></td></tr>`).join("")}</table>`:`<p class="note">Nessun articolo nel listino.</p>`}
-    <div class="actions" style="margin-top:10px">${disp.length?`<select id="liArt" aria-label="Articolo">${disp.map(a=>`<option value="${a.id}">${esc(a.codice)} · ${esc(a.descrizione)}</option>`).join("")}</select><button class="btn" id="liAdd" type="button">+ Aggiungi articolo</button><button class="btn" id="liAddAll" type="button">Aggiungi tutti (${disp.length})</button>`:`<span class="note">${S.articoli.length?"Tutti gli articoli attivi sono nel listino.":"Nessun articolo: crealo in Impostazioni → Tabelle e parametri → Articoli."}</span>`}</div></div>
+    <div class="actions" style="margin-top:10px">${disp.length?`<select id="liArt" aria-label="Articolo">${disp.map(a=>`<option value="${a.id}">${esc(a.codice)} · ${esc(a.descrizione)}</option>`).join("")}</select><button class="btn" id="liAdd" type="button">+ Aggiungi articolo</button><button class="btn" id="liAddAll" type="button">Aggiungi tutti (${disp.length})</button>`:`<span class="note">${S.articoli.length?"Tutti gli articoli attivi sono nel listino.":"Nessun articolo: crealo in Anagrafiche → Articoli."}</span>`}</div></div>
    <div class="sticky-save"><span class="${S.liDirty?"dirty":"note"}" id="liLbl">${S.liDirty?"Modifiche non salvate":"Nessuna modifica"}</span><span class="actions"><button class="btn" id="liUndo" type="button">Annulla modifiche</button><button class="btn primary" id="liSave" type="button">Salva listino</button></span></div>`;
 }
 function liDirty(){S.liDirty=true;const l=$("liLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}

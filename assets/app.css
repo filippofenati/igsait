@@ -378,3 +378,4 @@ label>.ss,.fields .ss,.frm .ss,.lfil .ss{display:block;width:100%}
 .list li.tnode.lv1 button{padding-left:24px;background:var(--bg)}.list li.lv1:not(.tnode) button{padding-left:26px}.list li.lv2 button{padding-left:44px}
 .card.avvisi{border-color:#e2b65c;background:#fffaf0;max-width:1000px;font-size:13px}
 #coWrap td{vertical-align:middle;padding-top:4px;padding-bottom:4px}
+.filters .ss-btn{font-size:13px;font-weight:400;padding:6px 26px 6px 8px;max-width:220px;min-width:140px}.filters .ss-btn.on{box-shadow:0 0 0 1px var(--accent)}
