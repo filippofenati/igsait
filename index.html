@@ -43,7 +43,7 @@
     <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-view="cantieri">Cantieri e assunzioni</button><button data-view="clienti">Clienti</button><button data-view="destinazioni">Destinazioni</button>
       <button data-view="dipendenti">Dipendenti</button><button data-view="articoli">Articoli</button><button data-view="budget">Budget Mat/Att</button></div></div>
-    <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
+    <div class="grp adm cont"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
       <button data-view="listini">Listini</button><button data-view="rate">Rate da fatturare</button><button data-view="costi">Costi orari dipendenti</button><button data-view="analitica">Contabilità analitica</button></div></div>
     <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
       <button data-view="festivi">Festivi</button><button data-view="importa">Importa da Excel</button><button data-view="tabelle">Tabelle e parametri</button><button data-view="utenti">Utenti</button><button data-view="azzera">Azzera dati di prova</button></div></div>
@@ -406,7 +406,7 @@
     <div class="page">
       <div class="card">
         <div class="rowflex"><h2 style="margin:0">Utenti</h2><button class="btn primary" id="bNewU">+ Nuovo utente</button></div>
-        <p class="note"><b>Admin</b>: legge e modifica tutto. <b>Direttore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri in Inserito e Controllato e indietro. <b>Gestore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri da Da inserire a Inserito e indietro. <b>Amministrazione</b>: vede solo i rapportini e passa quelli Fatturabili a Fatturato con il numero fattura. <b>Lettura</b>: consulta la Rilevazione ore. Direttori e gestori con un'area vedono solo i cantieri di quell'area.</p>
+        <p class="note"><b>Admin</b>: legge e modifica tutto. <b>Direttore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri in Inserito e Controllato e indietro. <b>Gestore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri da Da inserire a Inserito e indietro. <b>Amministrazione</b>: vede i rapportini (passa i Fatturabili a Fatturato con il numero fattura) e tutta la Contabilità: listini, rate da fatturare, costi orari, analitica. <b>Lettura</b>: consulta la Rilevazione ore. Direttori e gestori con un'area vedono solo i cantieri di quell'area.</p>
         <table class="simple" id="uTable"></table>
       </div>
       <div class="card" id="uForm" hidden></div>

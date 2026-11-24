@@ -122,7 +122,7 @@ case 'cambia_password':
 /* ================= lettura dati ================= */
 case 'dati':
     $u = richiedi();
-    $admin = $u['ruolo'] === 'admin';
+    $admin = in_array($u['ruolo'], ['admin', 'amministrazione'], true);   // l'amministrazione vede le anagrafiche complete (contabilità)
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.*, c.ragione_sociale, a.nome AS area, s.nome AS servizio, d.nome AS destinazione, cf.ragione_sociale AS cliente_fatt, az.nome AS azienda, f.nome AS frequenza, f.mesi AS freq_mesi
         FROM cantieri k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
@@ -1033,7 +1033,7 @@ case 'destinazione_da_cantiere':
 
 /* ================= listini (admin) ================= */
 case 'listini':
-    richiedi($ADMIN);
+    richiedi(RUOLI_FATTURA);
     $L = db()->query('SELECT l.*, c.ragione_sociale AS cliente, k.nome AS cantiere, kc.ragione_sociale AS cliente_cantiere,
         (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) AS n_righe
         FROM listini l LEFT JOIN clienti c ON c.id = l.cliente_id LEFT JOIN cantieri k ON k.id = l.cantiere_id LEFT JOIN clienti kc ON kc.id = k.cliente_id
@@ -1047,7 +1047,7 @@ case 'listini':
         'righe' => $righe[(int)$l['id']] ?? []], $L)]);
 
 case 'listino_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi(RUOLI_FATTURA);
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $nome = testo($in['nome'] ?? '', 150, true, 'Nome del listino');
@@ -1087,7 +1087,7 @@ case 'listino_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'listino_elimina':
-    richiedi($ADMIN);
+    richiedi(RUOLI_FATTURA);
     $id = (int)(input()['id'] ?? 0);
     db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$id]);
     registra('listino_elimina', (string)$id);
@@ -1151,7 +1151,7 @@ case 'rapportino_manuale':
 
 /* ================= rate di canone da fatturare (admin) ================= */
 case 'rate':
-    richiedi($ADMIN);
+    richiedi(RUOLI_FATTURA);
     $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
     $ym = $y * 12 + $m - 1;
@@ -1185,7 +1185,7 @@ case 'rate':
     json_out(['rate' => $out]);
 
 case 'rate_fattura':
-    $u = richiedi($ADMIN);
+    $u = richiedi(RUOLI_FATTURA);
     $in = input();
     $num = testo($in['numero'] ?? '', 80, true, 'Numero fattura');
     $data = data_iso($in['data'] ?? '', 'data fattura');
@@ -1214,7 +1214,7 @@ case 'rate_fattura':
     json_out(['ok' => true, 'n' => $n]);
 
 case 'rata_annulla':
-    richiedi($ADMIN);
+    richiedi(RUOLI_FATTURA);
     $id = (int)(input()['id'] ?? 0);
     db()->prepare('DELETE FROM rate_fatturazione WHERE id = ?')->execute([$id]);
     registra('rata_annulla', (string)$id);
@@ -1222,7 +1222,7 @@ case 'rata_annulla':
 
 /* ================= costi orari dei dipendenti (admin) ================= */
 case 'costi_orari':
-    richiedi($ADMIN);
+    richiedi(RUOLI_FATTURA);
     $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
     $py = $m === 1 ? $y - 1 : $y; $pm = $m === 1 ? 12 : $m - 1;
@@ -1236,7 +1236,7 @@ case 'costi_orari':
         'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'] ?? ''], $st->fetchAll())]);
 
 case 'costi_orari_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi(RUOLI_FATTURA);
     $in = input();
     $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
@@ -1260,7 +1260,7 @@ case 'costi_orari_salva':
 
 case 'costi_orari_importa':
     // righe: [{cf, mese: 'AAAA-MM' | 'MM/AAAA', costo}]
-    $u = richiedi($ADMIN);
+    $u = richiedi(RUOLI_FATTURA);
     $in = input();
     $R = $in['righe'] ?? [];
     if (!is_array($R) || !$R || count($R) > 50000) errore('Il file non contiene righe valide.');
@@ -1295,7 +1295,7 @@ case 'costi_orari_importa':
 
 case 'analitica_personale':
     // costo del personale = ore effettive (cantieri Inseriti/Controllati) × costo orario del mese
-    $u = richiedi($ADMIN);
+    $u = richiedi(RUOLI_FATTURA);
     $in = input();
     [$y, $m] = mese_analitica_aperto($in);
     $conto = db()->query("SELECT id FROM piano_conti WHERE uso = 'personale' AND attivo = 1 LIMIT 1")->fetch()['id'] ?? null;
@@ -1361,7 +1361,7 @@ case 'analitica_personale':
 
 /* ================= contabilità analitica (admin) ================= */
 case 'analitica':
-    richiedi($ADMIN);
+    richiedi(RUOLI_FATTURA);
     $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0);
     if ($y < 2000 || $m < 0 || $m > 12) errore('Periodo non valido.');
     $st = db()->prepare('SELECT ma.*, pc.codice AS conto_codice, pc.descrizione AS conto, pc.tipo, k.nome AS cantiere, k.codice_project, c.ragione_sociale AS cliente,
@@ -1383,7 +1383,7 @@ case 'analitica':
 
 case 'analitica_genera':
     // scrive per competenza la quota mensile del canone di ogni cantiere attivo nel mese
-    $u = richiedi($ADMIN);
+    $u = richiedi(RUOLI_FATTURA);
     $in = input();
     [$y, $m] = mese_analitica_aperto($in);
     $primo = sprintf('%04d-%02d-01', $y, $m);
@@ -1412,7 +1412,7 @@ case 'analitica_genera':
     json_out(['ok' => true, 'n' => count($kk), 'totale' => round($tot, 2)]);
 
 case 'analitica_chiudi':
-    $u = richiedi($ADMIN);
+    $u = richiedi(RUOLI_FATTURA);
     $in = input();
     $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
@@ -1423,7 +1423,7 @@ case 'analitica_chiudi':
     json_out(['ok' => true]);
 
 case 'movimento_salva':
-    $u = richiedi($ADMIN);
+    $u = richiedi(RUOLI_FATTURA);
     $in = input();
     [$y, $m] = mese_analitica_aperto($in);
     $id = (int)($in['id'] ?? 0);
@@ -1456,7 +1456,7 @@ case 'movimento_salva':
     json_out(['ok' => true]);
 
 case 'movimento_elimina':
-    richiedi($ADMIN);
+    richiedi(RUOLI_FATTURA);
     $st = db()->prepare('SELECT * FROM movimenti_analitici WHERE id = ?');
     $st->execute([(int)(input()['id'] ?? 0)]);
     $mv = $st->fetch();

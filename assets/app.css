@@ -398,3 +398,4 @@ table.cal thead tr.gtc .tc{margin-right:18px}table.cal thead tr.gtc .tc b{font-w
 /* v19: ruolo amministrazione */
 body.amm.no-extra .extra-ok{display:inline-block!important}
 body.amm nav button[data-view="previsto"],body.amm nav button[data-view="oredip"],body.amm .gmenu button[data-view="richieste"],body.amm .gmenu button[data-view="oreextra"]{display:none!important}
+body.amm.non-admin nav.tabs .grp.adm.cont{display:flex!important}

@@ -1680,8 +1680,9 @@ $("hXls").onclick=()=>{
 /* ================= navigazione ================= */
 const VIEWS=["previsto","oredip","azzera","articoli","listini","rate","analitica","costi","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
+const VIEWS_AMM=["rapportini","listini","rate","costi","analitica"];
 function showView(v){
-  if(isAmm())v="rapportini";   // l'amministrazione vede solo i rapportini
+  if(isAmm()){if(!VIEWS_AMM.includes(v))v="rapportini"}   // l'amministrazione: rapportini e contabilità
   else if(v!=="previsto"&&v!=="oredip"&&!isAdmin()&&!(VIEWS_EXTRA.includes(v)&&puoExtra()))v="previsto";
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
