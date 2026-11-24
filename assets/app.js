@@ -370,7 +370,7 @@ function renderPrevisto(){
   const cells=(arr,neg)=>arr.map((v,k)=>`<td class="d ${colCls[k]}${neg&&v<0?" neg":""}">${fmtC(v)}</td>`).join("");
   const hrow=(cls,a,b,c,f)=>`<tr class="${cls}"><th class="c-name">${a}</th><th class="c-tipo">${b}</th><th class="c-tot">${c}</th>${Array.from({length:nd},(_,k)=>`<th class="d ${colCls[k]}">${f(k)}</th>`).join("")}</tr>`;
   let h=`<table class="cal"><colgroup><col class="k-name"><col class="k-tipo"><col class="k-tot">${"<col>".repeat(nd)}</colgroup><thead>`+
-    hrow("days","Cliente · cantiere / dipendente","Tipo","Totale",k=>k+1)+hrow("wd","","","",k=>GG[wd(first+k)])+hrow("teo","giorno teorico","","",k=>teor(first+k));
+    hrow("days","Cliente · cantiere / dipendente","Tipo","Totale",k=>k+1)+hrow("wd","","","",k=>GG[wd(first+k)]);
   const tot=V.filtrato?"Totale filtrato":"Totale generale";
   if(!V.dipMode){
     const gD=V.gP.map((p,k)=>r2(p-V.gA[k]));
