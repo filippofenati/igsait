@@ -1311,7 +1311,7 @@ $("selUnlink").onclick=async()=>{
   try{await api("celle_scollega",{cantiereId:sel.cid,anno:S.year,mese:S.month,celle});sel.set.clear();toast("Ore scollegate");await caricaMese();aggiornaSelBar()}catch(err){toast(err.message,6000)}
 };
 /* una richiesta vale per il cantiere se lo indica, oppure (senza cantiere) se è dello stesso cliente, cliente di fatturazione o destinazione */
-function richiestaPerCantiere(q,c){return q.cantiereId?q.cantiereId===c.id:(q.clienteId===c.clienteId||(c.clienteFattId&&q.clienteId===c.clienteFattId)||(!!q.destinazioneId&&q.destinazioneId===c.destinazioneId))}
+function richiestaPerCantiere(q,c){return q.cantiereId?q.cantiereId===c.id:(q.clienteId===c.clienteId||(c.clienteFattId&&q.clienteId===c.clienteFattId)||(!!q.clienteFattId&&q.clienteFattId===(c.clienteFattId||c.clienteId))||(!!q.destinazioneId&&q.destinazioneId===c.destinazioneId))}
 $("selLink").onclick=async()=>{
   const sel=S.selMode,c=S.cantieri.get(sel.cid);
   try{const [q,r]=await Promise.all([api("richieste"),api("rapportini")]);S.richieste=q.richieste;S.rapportini=r.rapportini}catch(err){toast(err.message);return}
@@ -1361,7 +1361,7 @@ function renderRichieste(){
   const L=richiesteFiltrate();
   const tI=sum(L.map(q=>q.importo||0)),tB=sum(L.map(q=>q.budgetOre||0)),tO=sum(L.map(q=>q.oreCollegate));
   $("qWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Destinazione</th><th>Cantiere</th><th>Oggetto</th><th>Servizio</th><th>Categoria</th><th class="num">Importo</th><th class="num">Budget ore</th><th class="num">Ore collegate</th><th>Stato</th><th class="num">Allegati</th></tr></thead><tbody>
-    ${L.map(q=>`<tr class="click" data-qid="${q.id}"><td><b>${esc(q.numero)}</b></td><td>${esc(itDate(q.data))}</td><td>${esc(q.cliente)}</td><td>${esc(q.destinazione)}</td><td>${esc(q.cantiere)}</td><td>${esc(q.oggetto)}</td><td>${esc(q.servizio)}</td><td>${esc(CAT_RIC[q.categoria])}</td>
+    ${L.map(q=>`<tr class="click" data-qid="${q.id}"><td><b>${esc(q.numero)}</b></td><td>${esc(itDate(q.data))}</td><td>${esc(q.cliente)}${q.clienteFatt&&q.clienteFatt!==q.cliente?`<br><span class="note">fatt. ${esc(q.clienteFatt)}</span>`:""}</td><td>${esc(q.destinazione)}</td><td>${esc(q.cantiere)}</td><td>${esc(q.oggetto)}</td><td>${esc(q.servizio)}</td><td>${esc(CAT_RIC[q.categoria])}</td>
       <td class="num">${esc(eur(q.importo))}</td><td class="num">${esc(ore(q.budgetOre))}</td><td class="num${q.budgetOre!=null&&q.oreCollegate>q.budgetOre+0.005?" over":""}">${esc(ore(q.oreCollegate))}</td><td><span class="rs rs-${q.stato}">${q.stato==="aperta"?"Aperta":"Chiusa"}</span></td><td class="num">${q.nAllegati||""}</td></tr>`).join("")}
     </tbody><tfoot><tr><td colspan="8">${L.length} ${L.length===1?"richiesta":"richieste"}</td><td class="num">${esc(eur(tI))}</td><td class="num">${esc(ore(tB))}</td><td class="num">${esc(ore(tO))}</td><td colspan="2"></td></tr></tfoot></table></div>`
     :`<div class="empty">${S.richieste.length?"Nessuna richiesta con i filtri scelti.":"Nessuna richiesta extra. Crea la prima con “+ Nuova richiesta”."}</div>`;
@@ -1384,6 +1384,7 @@ function renderRichiesta(){
    <form id="qForm" class="frm">
     <label for="q_data">Data richiesta<input type="date" id="q_data" value="${esc(q.data)}" required></label>
     <label for="q_cli">Cliente<select id="q_cli" required><option value="">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===q.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
+    <label for="q_clifatt">Cliente di fatturazione (listino)<select id="q_clifatt"><option value="0">— come il cantiere / il cliente —</option>${[...S.clienti.values()].filter(k=>k.attivo||k.id===q.clienteFattId).sort((a,b)=>a.ragione_sociale.localeCompare(b.ragione_sociale,"it")).map(k=>`<option value="${k.id}" ${k.id===q.clienteFattId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
     <label for="q_dest">Destinazione<select id="q_dest"><option value="0">— non indicata —</option>${dest.map(d=>`<option value="${d.id}" ${d.id===q.destinazioneId?"selected":""}>${destCli.has(d.id)?"● ":""}${esc(d.nome)}</option>`).join("")}</select></label>
     <label for="q_cant">Cantiere dove registrare le ore<select id="q_cant"><option value="0">${q.clienteId?"— nessuno: qualsiasi cantiere del cliente —":"— nessuno —"}</option>${cant.map(c=>`<option value="${c.id}" ${c.id===q.cantiereId?"selected":""}>${esc(c.cantiere)}${c.tipologia==="extra"?" (extra)":""}${c.clienteId!==q.clienteId?" · "+esc(c.cliente):""}</option>`).join("")}</select></label>
     <label for="q_serv">Tipo di servizio<select id="q_serv">${opz(S.servizi,q.servizioId,"— non indicato —")}</select></label>
@@ -1413,19 +1414,19 @@ $("qWrap").addEventListener("change",async e=>{
   if(t.id==="q_dest"){leggiFormRichiesta();renderRichiesta()}
   if(t.id==="q_cant"){leggiFormRichiesta();const c=S.cantieri.get(q.cantiereId);
     if(c){if(c.clienteId!==q.clienteId){if(q.clienteId)toast(`Cliente impostato su ${c.cliente}, il cliente del cantiere`,5000);q.clienteId=c.clienteId}
-      if(c.destinazioneId&&!q.destinazioneId)q.destinazioneId=c.destinazioneId;if(c.servizioId&&!q.servizioId)q.servizioId=c.servizioId}
+      if(c.destinazioneId&&!q.destinazioneId)q.destinazioneId=c.destinazioneId;if(!q.clienteFattId)q.clienteFattId=c.clienteFattId||c.clienteId;if(c.servizioId&&!q.servizioId)q.servizioId=c.servizioId}
     renderRichiesta()}
 });
 function leggiFormRichiesta(){const q=S.qDet;if(!$("q_data"))return;
   Object.assign(q,{data:$("q_data").value,destinazioneId:+$("q_dest").value||0,servizioId:+$("q_serv").value||0,categoria:$("q_cat").value,stato:$("q_stato").value,oggetto:$("q_oggetto").value,descrizione:$("q_desc").value,
-    importo:$("q_imp").value.trim()===""?null:parseImp($("q_imp").value),budgetOre:$("q_ore").value.trim()===""?null:parseNum($("q_ore").value),cantiereId:+$("q_cant").value||0})}
+    importo:$("q_imp").value.trim()===""?null:parseImp($("q_imp").value),budgetOre:$("q_ore").value.trim()===""?null:parseNum($("q_ore").value),cantiereId:+$("q_cant").value||0,clienteFattId:+$("q_clifatt").value||0})}
 $("qWrap").addEventListener("submit",async e=>{
   e.preventDefault();leggiFormRichiesta();const q=S.qDet;
   if(!q.clienteId){toast("Scegli il cliente");return}
   if(Number.isNaN(q.importo)||Number.isNaN(q.budgetOre)){toast("Importo o budget ore non validi");return}
   try{const r=await api("richiesta_salva",q);q.id=r.id;await apriRichieste();await caricaRapportiniCache();const n=S.richieste.find(x=>x.id===r.id);
     if(!n){S.qDet=null;renderRichieste();toast("Richiesta salvata, ma non è visibile con i tuoi permessi di area.",7000);return}
-    toast("Richiesta salvata");S.qDet=clone(n);renderRichiesta()}catch(err){toast(err.message,6000)}
+    toast("Richiesta salvata");S.qDet=clone(n);if(S.rend&&!S.rend.dirty)S.rend=null;renderRichiesta()}catch(err){toast(err.message,6000)}
 });
 async function caricaRapportiniCache(){try{S.rapportini=(await api("rapportini")).rapportini}catch(e){}}
 $("qWrap").addEventListener("click",async e=>{

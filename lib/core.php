@@ -8,7 +8,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 12;
+const SCHEMA_VERSIONE = 13;
 const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -539,6 +539,13 @@ function aggiorna_schema(): void
     $pdo->exec("ALTER TABLE giustificativi MODIFY tipo ENUM('giornata','ore','lavoro') NOT NULL DEFAULT 'giornata'");
     if ((int)$pdo->query("SELECT COUNT(*) n FROM giustificativi WHERE tipo = 'lavoro'")->fetch()['n'] === 0)
         $pdo->exec("INSERT IGNORE INTO giustificativi (codice, descrizione, tipo) VALUES ('N', 'Ore lavorate notturne', 'lavoro')");
+
+    // ---------------- v13: cliente di fatturazione sulla richiesta extra ----------------
+    if (!colonna_esiste('richieste_extra', 'cliente_fatt_id')) {
+        $pdo->exec("ALTER TABLE richieste_extra ADD cliente_fatt_id INT NULL, ADD CONSTRAINT fk_ric_clifatt FOREIGN KEY (cliente_fatt_id) REFERENCES clienti(id) ON DELETE SET NULL");
+        // richieste esistenti: cliente di fatturazione del cantiere, se indicato
+        $pdo->exec("UPDATE richieste_extra q JOIN cantieri k ON k.id = q.cantiere_id SET q.cliente_fatt_id = COALESCE(k.cliente_fatt_id, k.cliente_id)");
+    }
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

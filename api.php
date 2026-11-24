@@ -623,14 +623,14 @@ case 'tabella_elimina':
 case 'richieste':
     $u = richiedi(RUOLI_PREVISTO);
     [$w, $p] = filtro_area($u, 'k');
-    $sql = "SELECT q.*, c.ragione_sociale, d.nome AS destinazione, k0.nome AS cantiere, s.nome AS servizio,
+    $sql = "SELECT q.*, c.ragione_sociale, cf.ragione_sociale AS cliente_fatt, d.nome AS destinazione, k0.nome AS cantiere, s.nome AS servizio,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'richiesta' AND a.ref_id = q.id) AS n_allegati,
         (SELECT COUNT(*) FROM rapportini r WHERE r.richiesta_id = q.id) AS n_rapportini,
         (SELECT ROUND(SUM(rr.quantita * rr.prezzo), 2) FROM richiesta_righe rr WHERE rr.richiesta_id = q.id) AS tot_rendiconto,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id
             LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
             WHERE r.richiesta_id = q.id) AS ore_collegate
-        FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
+        FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN clienti cf ON cf.id = q.cliente_fatt_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
         LEFT JOIN cantieri k0 ON k0.id = q.cantiere_id LEFT JOIN servizi s ON s.id = q.servizio_id
         WHERE " . ($p ? "(q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.id = q.cantiere_id AND $w))
            OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE (k.cliente_id = q.cliente_id OR k.destinazione_id = q.destinazione_id) AND $w))" : '1=1') . "
@@ -647,6 +647,7 @@ case 'richiesta_salva':
     $id = (int)($in['id'] ?? 0);
     $data = data_iso($in['data'] ?? '', 'data richiesta') ?? gmdate('Y-m-d');
     $cli = id_o_null('clienti', $in['clienteId'] ?? 0, 'Cliente');
+    $cliFatt = id_o_null('clienti', $in['clienteFattId'] ?? 0, 'Cliente di fatturazione');
     if (!$cli) errore('Scegli il cliente.');
     $dest = id_o_null('destinazioni', $in['destinazioneId'] ?? 0, 'Destinazione');
     $cant = id_o_null('cantieri', $in['cantiereId'] ?? 0, 'Cantiere');
@@ -665,16 +666,16 @@ case 'richiesta_salva':
     $pdo->beginTransaction();
     if ($id) {
         $pdo->prepare('UPDATE richieste_extra SET data_richiesta = ?, cliente_id = ?, destinazione_id = ?, cantiere_id = ?, servizio_id = ?, oggetto = ?, descrizione = ?, categoria = ?,
-            importo = ?, budget_ore = ?, stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
-            ->execute([$data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $u['username'], $id]);
+            importo = ?, budget_ore = ?, stato = ?, cliente_fatt_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
+            ->execute([$data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $cliFatt, $u['username'], $id]);
     } else {
         $anno = (int)substr($data, 0, 4);
         $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 AS n FROM richieste_extra WHERE anno = ? FOR UPDATE');
         $st->execute([$anno]);
         $num = (int)$st->fetch()['n'];
-        $pdo->prepare('INSERT INTO richieste_extra (anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, servizio_id, oggetto, descrizione, categoria, importo, budget_ore, stato, aggiornato_da)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$anno, $num, $data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $u['username']]);
+        $pdo->prepare('INSERT INTO richieste_extra (anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, servizio_id, oggetto, descrizione, categoria, importo, budget_ore, stato, cliente_fatt_id, aggiornato_da)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$anno, $num, $data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $cliFatt, $u['username']]);
         $id = (int)$pdo->lastInsertId();
     }
     $pdo->commit();
@@ -864,8 +865,8 @@ case 'richiedi_fatturazione':
     }
     $sezRend = $rend ? "Rendicontazione:\n" . implode("\n", $rend) . "\n  TOTALE RENDICONTAZIONE: " . $eur($totRend) . "\n\n" : '';
     $cf = null;
-    $st = db()->prepare('SELECT c.ragione_sociale, c.partita_iva, c.codice_fiscale, c.codice_sdi, c.pec FROM cantieri k JOIN clienti c ON c.id = COALESCE(k.cliente_fatt_id, k.cliente_id) WHERE k.id = ?');
-    $st->execute([$r['cantiere_id']]);
+    $st = db()->prepare('SELECT c.ragione_sociale, c.partita_iva, c.codice_fiscale, c.codice_sdi, c.pec FROM cantieri k JOIN clienti c ON c.id = COALESCE(?, k.cliente_fatt_id, k.cliente_id) WHERE k.id = ?');
+    $st->execute([$q['cliente_fatt_id'] ?? null, $r['cantiere_id']]);
     $cf = $st->fetch() ?: null;
     $testo = "Richiesta di fatturazione\n\n"
         . "Cliente: {$q['ragione_sociale']}" . ($q['partita_iva'] ? " (P.IVA {$q['partita_iva']})" : '') . "\n"
@@ -1938,7 +1939,7 @@ function numero_o_null($v, string $campo, float $max): ?float
 function richiesta_json(array $r): array
 {
     return ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'anno' => (int)$r['anno'], 'data' => $r['data_richiesta'],
-        'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'destinazioneId' => (int)($r['destinazione_id'] ?? 0), 'destinazione' => $r['destinazione'] ?? '',
+        'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'destinazioneId' => (int)($r['destinazione_id'] ?? 0), 'destinazione' => $r['destinazione'] ?? '',
         'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'cantiere' => $r['cantiere'] ?? '', 'servizioId' => (int)($r['servizio_id'] ?? 0), 'servizio' => $r['servizio'] ?? '',
         'oggetto' => $r['oggetto'], 'descrizione' => $r['descrizione'] ?? '', 'categoria' => $r['categoria'], 'importo' => $r['importo'] === null ? null : (float)$r['importo'],
         'budgetOre' => $r['budget_ore'] === null ? null : (float)$r['budget_ore'], 'stato' => $r['stato'], 'nAllegati' => (int)$r['n_allegati'],
@@ -2001,6 +2002,7 @@ function prezzi_disponibili(array $q): array
     $cant = $q['cantiere_id'] !== null ? (int)$q['cantiere_id'] : 0;
     $cli = (int)$q['cliente_id'];
     if ($cant) { $st = db()->prepare('SELECT COALESCE(cliente_fatt_id, cliente_id) c FROM cantieri WHERE id = ?'); $st->execute([$cant]); $cli = (int)($st->fetch()['c'] ?? $cli); }
+    if (!empty($q['cliente_fatt_id'])) $cli = (int)$q['cliente_fatt_id'];   // il cliente di fatturazione della richiesta individua il listino
     $out = [];
     $visti = [];
     $valido = 'l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)';
@@ -2036,6 +2038,7 @@ function richiesta_per_cantiere(array $q, array $k): bool
 {
     if ($q['cantiere_id'] !== null) return (int)$q['cantiere_id'] === (int)$k['id'];
     return (int)$q['cliente_id'] === (int)$k['cliente_id'] || (int)$q['cliente_id'] === (int)($k['cliente_fatt_id'] ?? 0)
+        || (!empty($q['cliente_fatt_id']) && (int)$q['cliente_fatt_id'] === (int)($k['cliente_fatt_id'] ?: $k['cliente_id']))
         || ($q['destinazione_id'] !== null && (int)$q['destinazione_id'] === (int)($k['destinazione_id'] ?? 0));
 }
 
