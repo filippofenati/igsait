@@ -750,7 +750,7 @@ case 'rapportini':
         'categoria' => $r['categoria'], 'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'budgetOre' => $r['budget_ore'] === null ? null : (float)$r['budget_ore'],
         'azienda' => $r['azienda'] ?? '', 'cantiereId' => (int)$r['cantiere_id'], 'cantiere' => $r['cantiere'], 'cliente' => $r['ragione_sociale'], 'clienteId' => (int)$r['cliente_id'], 'destinazione' => $r['destinazione'] ?? '',
         'stato' => $r['stato'], 'note' => $r['note'], 'riferimentoFattura' => $r['riferimento_fattura'], 'ore' => (float)$r['ore'], 'oreRichiesta' => (float)$r['ore_richiesta'],
-        'dal' => $r['dal'], 'al' => $r['al'], 'nCelle' => (int)$r['n_celle'], 'manuale' => (int)$r['manuale'], 'eseguitoIl' => $r['eseguito_il'], 'eseguitoDa' => $r['eseguito_da'], 'fatturatoIl' => $r['fatturato_il'],
+        'dataChiusura' => $r['data_chiusura'] ?? '', 'dal' => $r['dal'], 'al' => $r['al'], 'nCelle' => (int)$r['n_celle'], 'manuale' => (int)$r['manuale'], 'eseguitoIl' => $r['eseguito_il'], 'eseguitoDa' => $r['eseguito_da'], 'fatturatoIl' => $r['fatturato_il'],
         'fatturatoDa' => $r['fatturato_da'], 'creato' => $r['creato'], 'creatoDa' => $r['creato_da'], 'allegati' => $all[(int)$r['id']] ?? [], 'celle' => $celle[(int)$r['id']] ?? [],
         'numeroFattura' => $r['riferimento_fattura'], 'dataFattura' => $r['data_fattura'], 'fattRichiestaIl' => $r['fatt_richiesta_il'], 'fattRichiestaDa' => $r['fatt_richiesta_da'], 'fattRichiestaA' => $r['fatt_richiesta_a'],
         'allegatiRichiesta' => array_map('allegato_json', array_values(array_filter(allegati_di('richiesta', (int)$r['richiesta_id']), fn($a) => (int)$a['in_fatturazione'] === 1)))];
@@ -766,16 +766,18 @@ case 'rapportino_salva':
     if (!richiesta_per_cantiere($q, $c)) errore('La richiesta non riguarda questo cantiere.');
     $celle = valida_celle($in['celle'] ?? null, (int)$c['id'], $y, $m);
     $note = testo($in['note'] ?? '', 255, false, 'Note');
+    $chius = data_iso($in['dataChiusura'] ?? '', 'data chiusura');
     $pdo = db();
     $pdo->beginTransaction();
     $id = (int)($in['rapportinoId'] ?? 0);
     if ($id) {
         $r = rapportino_visibile($u, $id);
+        if ($chius) $pdo->prepare('UPDATE rapportini SET data_chiusura = ? WHERE id = ?')->execute([$chius, $id]);
         if ((int)$r['richiesta_id'] !== (int)$q['id'] || (int)$r['cantiere_id'] !== (int)$c['id']) errore('Il rapportino scelto appartiene a un\'altra richiesta o a un altro cantiere.');
         if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Il rapportino è già in fatturazione: non si possono aggiungere ore.');
         if ($note !== '') $pdo->prepare('UPDATE rapportini SET note = ? WHERE id = ?')->execute([$note, $id]);
     } else {
-        $pdo->prepare('INSERT INTO rapportini (richiesta_id, cantiere_id, note, creato_da) VALUES (?, ?, ?, ?)')->execute([$q['id'], $c['id'], $note, $u['username']]);
+        $pdo->prepare('INSERT INTO rapportini (richiesta_id, cantiere_id, note, creato_da, data_chiusura) VALUES (?, ?, ?, ?, ?)')->execute([$q['id'], $c['id'], $note, $u['username'], $chius]);
         $id = (int)$pdo->lastInsertId();
     }
     blocca_se_fatturate($c['id'], $y, $m, $celle, $id);
@@ -838,6 +840,16 @@ case 'rapportino_stato':
     $par[] = $r['id'];
     db()->prepare("UPDATE rapportini SET $set WHERE id = ?")->execute($par);
     registra('rapportino_' . $nuovo, "rapportino {$r['id']}" . ($nuovo === 'fatturato' ? " fattura $num" : ''));
+    json_out(['ok' => true]);
+
+case 'rapportino_chiusura':
+    $u = richiedi_perm('rapportini', 'M');
+    $in = input();
+    $r = rapportino_visibile($u, (int)($in['id'] ?? 0));
+    if ($r['stato'] === 'fatturato') errore('Il rapportino è già fatturato: la data di chiusura non si modifica.');
+    $d = data_iso($in['data'] ?? '', 'data chiusura');
+    db()->prepare('UPDATE rapportini SET data_chiusura = ? WHERE id = ?')->execute([$d, $r['id']]);
+    registra('rapportino_chiusura', "rapportino {$r['id']}: " . ($d ?? '-'));
     json_out(['ok' => true]);
 
 case 'rapportino_elimina':
@@ -1156,7 +1168,7 @@ case 'rapportino_manuale':
     $k = cantiere_visibile($u, $cid);
     if (!richiesta_per_cantiere($q, $k)) errore('Il cantiere non riguarda questa richiesta.');
     $note = testo($in['note'] ?? '', 255, false, 'Note');
-    db()->prepare('INSERT INTO rapportini (richiesta_id, cantiere_id, note, creato_da, manuale) VALUES (?, ?, ?, ?, 1)')->execute([$q['id'], $cid, $note, $u['username']]);
+    db()->prepare('INSERT INTO rapportini (richiesta_id, cantiere_id, note, creato_da, manuale, data_chiusura) VALUES (?, ?, ?, ?, 1, ?)')->execute([$q['id'], $cid, $note, $u['username'], data_iso($in['dataChiusura'] ?? '', 'data chiusura')]);
     $id = (int)db()->lastInsertId();
     registra('rapportino_manuale', "rapportino $id richiesta {$q['id']}");
     json_out(['ok' => true, 'id' => $id]);

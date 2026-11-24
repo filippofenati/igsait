@@ -177,6 +177,8 @@
         <label for="rAnno">Anno<select id="rAnno"></select></label>
         <label for="rCli">Cliente<select id="rCli"></select></label>
         <label for="rStato">Stato<select id="rStato"><option value="">Tutti</option><option value="in_corso">In corso</option><option value="eseguito">Lavoro eseguito</option><option value="fatturabile">Fatturabile</option><option value="fatturato">Fatturato</option></select></label>
+        <label for="rChA">Anno chiusura<select id="rChA" data-nosearch="1"></select></label>
+        <label for="rChM">Mese chiusura<select id="rChM" data-nosearch="1"><option value="">Tutti</option><option value="0">— senza data —</option></select></label>
         <label for="rOre">Ore collegate<select id="rOre"><option value="">Tutti</option><option value="con">Con ore</option><option value="senza">Senza ore</option></select></label>
         <label for="rTxt">Cerca<input id="rTxt" type="search" class="search" style="min-width:200px;padding:5px 8px" placeholder="Richiesta, cantiere, fattura"></label>
       </div>
@@ -491,6 +493,7 @@
     <p class="note" style="margin:0" id="lkReqInfo"></p>
     <label for="lkRap">Rapportino<select id="lkRap"></select></label>
     <label for="lkFile">PDF del rapportino di lavoro (uno o più)<input type="file" id="lkFile" accept="application/pdf,.pdf" multiple></label>
+    <label for="lkChius">Data chiusura rapportino<input type="date" id="lkChius"></label>
     <label for="lkNote">Note<input id="lkNote" maxlength="255"></label>
     <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="lkDone"> Lavoro eseguito (serve almeno un PDF)</label>
     <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="lkNo">Annulla</button><button class="btn primary" type="submit" id="lkOk">Collega</button></div>

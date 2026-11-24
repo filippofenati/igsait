@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 19;
+const SCHEMA_VERSIONE = 20;
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -649,6 +649,9 @@ function aggiorna_schema(): void
 
     // ---------------- v19: codice project del dipendente (codice di costo per le paghe) ----------------
     if (!colonna_esiste('dipendenti', 'codice_project')) $pdo->exec("ALTER TABLE dipendenti ADD codice_project VARCHAR(20) NULL, ADD UNIQUE KEY uk_dip_proj (codice_project)");
+
+    // ---------------- v20: data di chiusura del rapportino ----------------
+    if (!colonna_esiste('rapportini', 'data_chiusura')) $pdo->exec("ALTER TABLE rapportini ADD data_chiusura DATE NULL, ADD KEY k_rap_chius (data_chiusura)");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

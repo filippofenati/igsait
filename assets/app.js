@@ -1350,16 +1350,18 @@ $("selLink").onclick=async()=>{
   if(!L.length){toast(`Nessuna richiesta extra aperta per ${c.cliente}${c?" · "+c.cantiere:""}. ${puoExtra()?"Creala nella pagina Extra → Richieste extra.":"Chiedi all'amministratore o al direttore di crearla."}`,7000);return}
   $("lkInfo").textContent=`${c.cliente} · ${c.cantiere} · ${sel.set.size} ${sel.set.size===1?"giorno":"giorni"} · ${nf.format(oreSelezionate())} h. Se un giorno era già collegato a un'altra richiesta, viene spostato.`;
   $("lkReq").innerHTML=L.map(q=>`<option value="${q.id}">${esc(q.numero)} · ${esc(q.oggetto)}</option>`).join("");
-  $("lkFile").value="";$("lkNote").value="";$("lkDone").checked=false;
+  $("lkFile").value="";$("lkNote").value="";$("lkDone").checked=false;$("lkChius").value="";
   aggiornaRapportiniDlg();$("lkDlg").showModal();
 };
 function aggiornaRapportiniDlg(){
   const qid=+$("lkReq").value,q=S.richieste.find(x=>x.id===qid),cid=S.selMode.cid;
   $("lkReqInfo").innerHTML=q?`${esc(CAT_RIC[q.categoria])}${q.importo!=null?" · importo "+esc(eur(q.importo)):""}${q.budgetOre!=null?" · budget "+esc(ore(q.budgetOre)):""} · ore già collegate ${esc(ore(q.oreCollegate)||"0 h")}`:"";
   const R=S.rapportini.filter(r=>r.richiestaId===qid&&r.cantiereId===cid&&r.stato!=="fatturato");
+  $("lkChius").value="";
   $("lkRap").innerHTML=`<option value="0">Nuovo rapportino</option>`+R.map(r=>`<option value="${r.id}">Rapportino ${r.id} · ${esc(STATI_RAP[r.stato])} · ${esc(ore(r.ore)||"0 h")} · ${r.allegati.length} PDF</option>`).join("");
 }
 $("lkReq").addEventListener("change",aggiornaRapportiniDlg);
+$("lkRap").addEventListener("change",()=>{const r=S.rapportini.find(x=>x.id===+$("lkRap").value);$("lkChius").value=r&&r.dataChiusura||""});
 $("lkNo").onclick=()=>$("lkDlg").close();
 $("lkForm").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -1368,7 +1370,7 @@ $("lkForm").addEventListener("submit",async e=>{
   $("lkOk").disabled=true;
   try{
     const celle=[...sel.set].map(x=>{const [riga,g]=x.split("|");return {riga,giorno:+g}});
-    const r=await api("rapportino_salva",{cantiereId:sel.cid,anno:S.year,mese:S.month,richiestaId:+$("lkReq").value,rapportinoId:rid0,celle,note:$("lkNote").value.trim()});
+    const r=await api("rapportino_salva",{cantiereId:sel.cid,anno:S.year,mese:S.month,richiestaId:+$("lkReq").value,rapportinoId:rid0,celle,note:$("lkNote").value.trim(),dataChiusura:$("lkChius").value});
     if(files.length)await caricaFile("rapportino",r.id,files);
     if($("lkDone").checked&&(!esistente||esistente.stato==="in_corso"))await api("rapportino_stato",{id:r.id,stato:"eseguito"});
     $("lkDlg").close();sel.set.clear();toast(`Ore collegate al rapportino ${r.id}`+(files.length?` · ${files.length} PDF caricati`:""));await caricaMese();aggiornaSelBar();
@@ -1478,30 +1480,35 @@ $("qXls").onclick=()=>{
 /* ================= Rapportini ================= */
 async function apriRapportini(){
   try{const [r,q]=await Promise.all([api("rapportini"),!puoV("richieste")?{richieste:[]}:api("richieste")]);S.rapportini=r.rapportini;S.richieste=q.richieste}catch(err){toast(err.message);return}
-  anniSelect($("rAnno"),S.rapportini.map(r=>+String(r.dal||r.creato).slice(0,4)));clientiSelect($("rCli"),S.rapportini);
+  anniSelect($("rAnno"),S.rapportini.map(r=>+String(r.dal||r.creato).slice(0,4)));
+  {const cur=$("rChA").value,A=[...new Set(S.rapportini.filter(r=>r.dataChiusura).map(r=>+r.dataChiusura.slice(0,4)))].sort((a,b)=>b-a);
+   $("rChA").innerHTML=`<option value="">Tutti</option>`+A.map(y=>`<option value="${y}">${y}</option>`).join("");$("rChA").value=A.includes(+cur)?cur:"";
+   if($("rChM").options.length<3)$("rChM").innerHTML+=MESI.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("")}clientiSelect($("rCli"),S.rapportini);
   if(S.rDet){const r=S.rapportini.find(x=>x.id===S.rDet);if(r){renderRapportino(r);return}S.rDet=null}
   renderRapportini();
 }
 function rapportiniFiltrati(){
-  const y=$("rAnno").value,c=$("rCli").value,st=$("rStato").value,t=$("rTxt").value.trim().toLowerCase(),fo=$("rOre").value;
-  return S.rapportini.filter(r=>(!fo||(fo==="con")===(r.nCelle>0))&&(!y||String(r.dal||r.creato).startsWith(y))&&(!c||String(r.clienteId)===c)&&(!st||r.stato===st)&&(!t||`${r.id} ${r.numero} ${r.oggetto} ${r.cantiere} ${r.numeroFattura} ${r.cliente}`.toLowerCase().includes(t)));
+  const y=$("rAnno").value,c=$("rCli").value,st=$("rStato").value,t=$("rTxt").value.trim().toLowerCase(),fo=$("rOre").value,ca=$("rChA").value,cm=$("rChM").value;
+  return S.rapportini.filter(r=>(!ca||String(r.dataChiusura||"").startsWith(ca))&&(cm===""||(cm==="0"?!r.dataChiusura:!!r.dataChiusura&&+r.dataChiusura.slice(5,7)===+cm))&&(!fo||(fo==="con")===(r.nCelle>0))&&(!y||String(r.dal||r.creato).startsWith(y))&&(!c||String(r.clienteId)===c)&&(!st||r.stato===st)&&(!t||`${r.id} ${r.numero} ${r.oggetto} ${r.cantiere} ${r.numeroFattura} ${r.cliente}`.toLowerCase().includes(t)));
 }
 function renderRapportini(){
   $("rWrap").previousElementSibling.hidden=false;
   const L=rapportiniFiltrati(),fat=puoFatturabile();
   const nF=S.rapportini.filter(r=>r.stato==="fatturabile").length;
   const tO=sum(L.map(r=>r.ore));
-  $("rWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>Rapp.</th><th>Richiesta</th><th>Cliente · cantiere</th><th>Periodo</th><th class="num">Ore rapportino</th><th class="num">Ore richiesta / budget</th><th class="num">Importo preventivo</th><th>PDF</th><th>Stato</th><th>Fattura</th><th></th></tr></thead><tbody>
+  $("rWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>Rapp.</th><th>Richiesta</th><th>Cliente · cantiere</th><th>Periodo</th><th class="num">Ore rapportino</th><th class="num">Ore richiesta / budget</th><th class="num">Importo preventivo</th><th>PDF</th><th>Chiusura</th><th>Stato</th><th>Fattura</th><th></th></tr></thead><tbody>
     ${L.map(r=>`<tr class="click" data-rid="${r.id}"><td><b>${r.id}</b></td><td><b>${esc(r.numero)}</b> ${esc(r.oggetto)}<br><span class="note">${esc(CAT_RIC[r.categoria])}</span></td><td>${esc(r.cliente)}${r.azienda?` <b class="az">${esc(r.azienda)}</b>`:""}<br><span class="note">${esc(r.cantiere)}${r.destinazione?" · "+esc(r.destinazione):""}</span></td>
       <td>${r.nCelle?`${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}`:`<span class="pill senzaore">senza ore</span><br><span class="note">creato ${esc(itDate(String(r.creato).slice(0,10)))}</span>`}</td><td class="num"><b>${esc(ore(r.ore)||"0 h")}</b></td>
       <td class="num${r.budgetOre!=null&&r.oreRichiesta>r.budgetOre+0.005?" over":""}">${esc(ore(r.oreRichiesta))}${r.budgetOre!=null?" / "+esc(ore(r.budgetOre)):""}</td><td class="num">${esc(eur(r.importo))}</td>
       <td>${r.allegati.map(a=>`<a href="${urlAll(a.id)}" target="_blank" rel="noopener" title="${esc(a.nome)}" data-noopen="1">PDF</a>`).join(" ")||`<span class="note">—</span>`}</td>
-      <td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td>${esc(r.numeroFattura)}${r.dataFattura?`<br><span class="note">${esc(itDate(r.dataFattura))}</span>`:""}</td>
+      <td>${r.dataChiusura?esc(itDate(r.dataChiusura)):`<span class="note">—</span>`}</td><td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td>${esc(r.numeroFattura)}${r.dataFattura?`<br><span class="note">${esc(itDate(r.dataFattura))}</span>`:""}</td>
       <td data-noopen="1" style="white-space:nowrap">${fat&&r.stato==="eseguito"?`<button class="btn small primary" data-rapst="fatturabile" data-rid2="${r.id}">Segna fatturabile</button>`:""}${puoFatturare()&&r.stato==="fatturabile"?`<button class="btn small primary" data-fatt="${r.id}">Segna fatturato</button>`:""}</td></tr>`).join("")}
     </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat||puoFatturare()?"":" · consultazione: non hai i permessi per fatturabile/fatturato"}</td><td class="num">${esc(ore(tO))}</td><td colspan="6"></td></tr></tfoot></table></div>`
     :`<div class="empty">${S.rapportini.length?"Nessun rapportino con i filtri scelti.":"Nessun rapportino. Si creano dalla Rilevazione ore, collegando le ore dei cantieri extra a una richiesta."}</div>`;
 }
-["rAnno","rCli","rStato","rOre"].forEach(id=>$(id).addEventListener("change",renderRapportini));$("rTxt").addEventListener("input",renderRapportini);
+$("rWrap").addEventListener("change",async e=>{if(e.target.id!=="rChius"||!S.rDet)return;
+  try{await api("rapportino_chiusura",{id:S.rDet,data:e.target.value});toast(e.target.value?`Data chiusura: ${itDate(e.target.value)}`:"Data chiusura tolta");await apriRapportini()}catch(err){toast(err.message,6000)}});
+["rAnno","rCli","rStato","rOre","rChA","rChM"].forEach(id=>$(id).addEventListener("change",renderRapportini));$("rTxt").addEventListener("input",renderRapportini);
 $("rWrap").addEventListener("click",async e=>{
   const rs=e.target.closest("[data-rapst]");if(rs){await cambiaStatoRap(+rs.dataset.rid2,rs.dataset.rapst);return}
   const ff=e.target.closest("[data-fatt]");if(ff){apriFattura(+ff.dataset.fatt);return}
@@ -1532,6 +1539,7 @@ function renderRapportino(r){
    <div class="kv"><div><small>Richiesta</small><b>${esc(r.numero)} · ${esc(r.oggetto)}</b></div><div><small>Categoria</small><b>${esc(CAT_RIC[r.categoria])}</b></div><div><small>Cliente</small><b>${esc(r.cliente)}</b></div><div><small>Fatturare a</small><b>${esc(r.clienteFatt||r.cliente)}</b></div><div><small>Azienda che fattura</small><b>${r.azienda?esc(r.azienda):`<span class="over">non indicata sul cantiere</span>`}</b></div>
     <div><small>Cantiere</small><b>${esc(r.cantiere)}</b></div><div><small>Destinazione</small><b>${esc(r.destinazione||"—")}</b></div><div><small>Periodo</small><b>${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}</b></div>
     <div><small>Ore del rapportino</small><b>${esc(ore(r.ore)||"0 h")}</b></div><div><small>Ore totali richiesta / budget</small><b class="${r.budgetOre!=null&&r.oreRichiesta>r.budgetOre+0.005?"over":""}">${esc(ore(r.oreRichiesta))}${r.budgetOre!=null?" / "+esc(ore(r.budgetOre)):""}</b></div>
+    <div><small>Data chiusura</small><b>${puoM("rapportini")&&r.stato!=="fatturato"?`<span class="inl"><input type="date" id="rChius" value="${esc(r.dataChiusura||"")}" data-libero="1" style="font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px"></span>`:esc(itDate(r.dataChiusura)||"—")}</b></div>
     <div><small>Importo a preventivo</small><b>${esc(eur(r.importo)||"—")}</b></div><div><small>Creato</small><b>${esc(r.creatoDa)} · ${esc(itDateTime(r.creato))}</b></div>
     ${r.eseguitoIl?`<div><small>Lavoro eseguito</small><b>${esc(r.eseguitoDa)} · ${esc(itDateTime(r.eseguitoIl))}</b></div>`:""}
     ${r.fattRichiestaIl&&r.stato!=="eseguito"?`<div><small>Reso fatturabile</small><b>${esc(r.fattRichiestaDa)} · ${esc(itDateTime(r.fattRichiestaIl))}</b></div>`:""}
@@ -1568,8 +1576,8 @@ $("ftForm").addEventListener("submit",async e=>{e.preventDefault();
 $("rXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const L=rapportiniFiltrati();
-  const aoa=[["Rapportino","Richiesta","Oggetto","Categoria","Cliente","Destinazione","Cantiere","Dal","Al","Ore rapportino","Ore richiesta","Budget ore","Importo preventivo €","N. PDF","Stato","Reso fatturabile il","Numero fattura","Data fattura"],
-    ...L.map(r=>[r.id,r.numero,r.oggetto,CAT_RIC[r.categoria],r.cliente,r.destinazione,r.cantiere,itDate(r.dal),itDate(r.al),r.ore,r.oreRichiesta,r.budgetOre,r.importo,r.allegati.length,STATI_RAP[r.stato],itDateTime(r.fattRichiestaIl),r.numeroFattura,itDate(r.dataFattura)])];
+  const aoa=[["Rapportino","Richiesta","Oggetto","Categoria","Cliente","Destinazione","Cantiere","Dal","Al","Ore rapportino","Ore richiesta","Budget ore","Importo preventivo €","N. PDF","Data chiusura","Stato","Reso fatturabile il","Numero fattura","Data fattura"],
+    ...L.map(r=>[r.id,r.numero,r.oggetto,CAT_RIC[r.categoria],r.cliente,r.destinazione,r.cantiere,itDate(r.dal),itDate(r.al),r.ore,r.oreRichiesta,r.budgetOre,r.importo,r.allegati.length,itDate(r.dataChiusura),STATI_RAP[r.stato],itDateTime(r.fattRichiestaIl),r.numeroFattura,itDate(r.dataFattura)])];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Rapportini");XLSX.writeFile(wb,"Rapportini.xlsx");
 };
 
