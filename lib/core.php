@@ -8,10 +8,10 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 7;
+const SCHEMA_VERSIONE = 8;
 const STATI_RAP_BLOCCATI = ['fatturazione_richiesta', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
-const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'altro' => 'Altro'];
+const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
 
 function config(): array
 {
@@ -458,6 +458,59 @@ function aggiorna_schema(): void
       CONSTRAINT fk_doc_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE CASCADE,
       CONSTRAINT fk_doc_tipo FOREIGN KEY (tipo_allegato_id) REFERENCES tipi_allegato(id) ON DELETE SET NULL) $T");
 
+    // ---------------- v8: listini, rendicontazione, canoni, rate, analitica ----------------
+    if (!colonna_esiste('articoli', 'note')) $pdo->exec("ALTER TABLE articoli ADD note TEXT NULL");
+    $pdo->exec("ALTER TABLE articoli MODIFY categoria ENUM('materiale','attrezzatura','servizio','altro') NOT NULL DEFAULT 'materiale'");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS frequenze_fatturazione (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(60) NOT NULL, mesi TINYINT NOT NULL, UNIQUE KEY uk_freq (nome)) $T");
+    if ((int)$pdo->query('SELECT COUNT(*) n FROM frequenze_fatturazione')->fetch()['n'] === 0)
+        $pdo->exec("INSERT INTO frequenze_fatturazione (nome, mesi) VALUES ('Mensile',1),('Bimestrale',2),('Trimestrale',3),('Semestrale',6),('Annuale',12)");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS piano_conti (id INT AUTO_INCREMENT PRIMARY KEY, codice VARCHAR(20) NOT NULL, descrizione VARCHAR(150) NOT NULL,
+      tipo ENUM('ricavo','costo') NOT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_conto (codice)) $T");
+    if ((int)$pdo->query('SELECT COUNT(*) n FROM piano_conti')->fetch()['n'] === 0)
+        $pdo->exec("INSERT INTO piano_conti (codice, descrizione, tipo) VALUES ('R01','Ricavi da canoni','ricavo'),('R02','Ricavi da lavori extra','ricavo'),
+          ('C01','Costo del personale','costo'),('C02','Materiali di consumo','costo'),('C03','Attrezzature e noleggi','costo'),('C04','Subappalti','costo'),('C05','Altri costi','costo')");
+    if (!colonna_esiste('cantieri', 'cliente_fatt_id')) {
+        $pdo->exec("ALTER TABLE cantieri ADD cliente_fatt_id INT NULL, ADD canone_mensile DECIMAL(12,2) NULL, ADD frequenza_id INT NULL,
+            ADD fatturazione ENUM('anticipata','posticipata') NOT NULL DEFAULT 'posticipata', ADD conto_ricavo_id INT NULL,
+            ADD CONSTRAINT fk_cant_clifatt FOREIGN KEY (cliente_fatt_id) REFERENCES clienti(id) ON DELETE SET NULL,
+            ADD CONSTRAINT fk_cant_freq FOREIGN KEY (frequenza_id) REFERENCES frequenze_fatturazione(id) ON DELETE SET NULL,
+            ADD CONSTRAINT fk_cant_conto FOREIGN KEY (conto_ricavo_id) REFERENCES piano_conti(id) ON DELETE SET NULL");
+    }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS listini (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(150) NOT NULL, cliente_id INT NULL, cantiere_id INT NULL,
+      valido_dal DATE NULL, valido_al DATE NULL, note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1,
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      CONSTRAINT fk_lis_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE CASCADE,
+      CONSTRAINT fk_lis_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS listino_righe (id INT AUTO_INCREMENT PRIMARY KEY, listino_id INT NOT NULL, articolo_id INT NOT NULL,
+      um VARCHAR(10) NOT NULL DEFAULT '', prezzo DECIMAL(12,4) NOT NULL DEFAULT 0, UNIQUE KEY uk_lr (listino_id, articolo_id),
+      CONSTRAINT fk_lr_lis FOREIGN KEY (listino_id) REFERENCES listini(id) ON DELETE CASCADE,
+      CONSTRAINT fk_lr_art FOREIGN KEY (articolo_id) REFERENCES articoli(id) ON DELETE RESTRICT) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS richiesta_righe (id INT AUTO_INCREMENT PRIMARY KEY, richiesta_id INT NOT NULL, ordine SMALLINT NOT NULL DEFAULT 0,
+      articolo_id INT NULL, listino_id INT NULL, origine ENUM('cantiere','cliente','manuale','libera') NOT NULL DEFAULT 'libera',
+      codice VARCHAR(40) NOT NULL DEFAULT '', descrizione VARCHAR(255) NOT NULL DEFAULT '', um VARCHAR(10) NOT NULL DEFAULT '',
+      quantita DECIMAL(12,3) NOT NULL DEFAULT 0, prezzo DECIMAL(12,4) NOT NULL DEFAULT 0,
+      KEY k_rr (richiesta_id),
+      CONSTRAINT fk_rr_ric FOREIGN KEY (richiesta_id) REFERENCES richieste_extra(id) ON DELETE CASCADE,
+      CONSTRAINT fk_rr_art FOREIGN KEY (articolo_id) REFERENCES articoli(id) ON DELETE SET NULL,
+      CONSTRAINT fk_rr_lis FOREIGN KEY (listino_id) REFERENCES listini(id) ON DELETE SET NULL) $T");
+    if (!colonna_esiste('rapportini', 'manuale')) $pdo->exec("ALTER TABLE rapportini ADD manuale TINYINT(1) NOT NULL DEFAULT 0");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rate_fatturazione (id INT AUTO_INCREMENT PRIMARY KEY, cantiere_id INT NOT NULL, periodo_dal DATE NOT NULL, periodo_al DATE NOT NULL,
+      anno SMALLINT NOT NULL, mese TINYINT NOT NULL, mesi TINYINT NOT NULL, canone DECIMAL(12,2) NOT NULL, importo DECIMAL(12,2) NOT NULL,
+      cliente_fatt_id INT NULL, numero_fattura VARCHAR(80) NOT NULL DEFAULT '', data_fattura DATE NULL, note VARCHAR(255) NOT NULL DEFAULT '',
+      creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_rata (cantiere_id, periodo_dal),
+      CONSTRAINT fk_rata_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE RESTRICT) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS movimenti_analitici (id INT AUTO_INCREMENT PRIMARY KEY, anno SMALLINT NOT NULL, mese TINYINT NOT NULL,
+      cantiere_id INT NULL, conto_id INT NOT NULL, importo DECIMAL(12,2) NOT NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '',
+      origine ENUM('canone','extra','manuale') NOT NULL DEFAULT 'manuale', rif VARCHAR(80) NOT NULL DEFAULT '',
+      cliente_id INT NULL, cliente_fatt_id INT NULL, destinazione_id INT NULL, servizio_id INT NULL, area_id INT NULL, tipologia VARCHAR(20) NOT NULL DEFAULT '',
+      creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '',
+      KEY k_ma (anno, mese), KEY k_ma_c (cantiere_id),
+      CONSTRAINT fk_ma_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_ma_conto FOREIGN KEY (conto_id) REFERENCES piano_conti(id) ON DELETE RESTRICT) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mesi_analitica (anno SMALLINT NOT NULL, mese TINYINT NOT NULL, chiuso TINYINT(1) NOT NULL DEFAULT 0,
+      generato DATETIME NULL, generato_da VARCHAR(60) NOT NULL DEFAULT '', chiuso_il DATETIME NULL, chiuso_da VARCHAR(60) NOT NULL DEFAULT '', PRIMARY KEY (anno, mese)) $T");
+
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
@@ -601,4 +654,30 @@ function nome_destinazione_da_cantiere(string $nome): string
 {
     $p = strpos($nome, '_');
     return trim(preg_replace('/\s+/', ' ', $p === false ? $nome : substr($nome, 0, $p)));
+}
+
+/**
+ * Rate di canone di un cantiere. I periodi partono dal mese di inizio del cantiere e durano "mesi" mesi.
+ * Anticipata: la rata si fattura nel primo mese del periodo; posticipata: nell'ultimo mese del periodo
+ * (o nell'ultimo mese di attività se il cantiere finisce prima). L'importo è canone × mesi attivi del periodo.
+ * Restituisce le rate con mese di fatturazione compreso tra $daYm e $aYm (interi AAAA*12+MM-1).
+ */
+function rate_cantiere(array $k, int $daYm, int $aYm): array
+{
+    $canone = (float)($k['canone_mensile'] ?? 0);
+    $n = max(1, (int)($k['freq_mesi'] ?? 0));
+    if ($canone <= 0 || empty($k['inizio']) || empty($k['freq_mesi'])) return [];
+    $ini = (int)substr($k['inizio'], 0, 4) * 12 + (int)substr($k['inizio'], 5, 2) - 1;
+    $fin = empty($k['fine']) ? PHP_INT_MAX : (int)substr($k['fine'], 0, 4) * 12 + (int)substr($k['fine'], 5, 2) - 1;
+    $out = [];
+    for ($p = $ini; $p <= $fin && $p <= $aYm + 12; $p += $n) {
+        $ultimo = min($p + $n - 1, $fin);
+        $mf = ($k['fatturazione'] ?? 'posticipata') === 'anticipata' ? $p : $ultimo;
+        if ($mf < $daYm) continue;
+        if ($mf > $aYm) break;
+        $mesi = $ultimo - $p + 1;
+        $out[] = ['dal' => sprintf('%04d-%02d-01', intdiv($p, 12), $p % 12 + 1), 'al' => date('Y-m-t', strtotime(sprintf('%04d-%02d-01', intdiv($ultimo, 12), $ultimo % 12 + 1))),
+            'anno' => intdiv($mf, 12), 'mese' => $mf % 12 + 1, 'mesi' => $mesi, 'canone' => $canone, 'importo' => round($canone * $mesi, 2)];
+    }
+    return $out;
 }

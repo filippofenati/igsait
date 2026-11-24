@@ -47,11 +47,11 @@ PASSI
    cantieri (scheda "Cantieri e assunzioni"). Poi scheda "Utenti" >
    "Nuovo utente". Ruoli:
    - Admin:     legge e modifica tutto
-   - Direttore: solo Previsto del mese; modifica righe A ed extra;
+   - Direttore: solo Rilevazione ore; modifica righe A ed extra;
                 stati Inserito e Controllato (avanti e indietro)
-   - Gestore:   solo Previsto del mese; modifica righe A ed extra;
+   - Gestore:   solo Rilevazione ore; modifica righe A ed extra;
                 stato da "Da inserire" a "Inserito" e viceversa
-   - Lettura:   consulta il Previsto del mese
+   - Lettura:   consulta la Rilevazione ore
    Direttori e gestori con un'area vedono solo i cantieri di quell'area;
    senza area vedono tutto.
    Al primo accesso ogni utente deve cambiare la password ricevuta.

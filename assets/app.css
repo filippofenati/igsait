@@ -343,3 +343,18 @@ td.d.lk-fatturazione_richiesta{box-shadow:inset 0 -3px 0 #c98a00}
 .inl{display:flex;gap:6px;align-items:center}.inl select{flex:1;min-width:0}
 .pill.rin-ok{background:#e8f1ea;color:#24613a}.pill.rin-vic{background:#fdf0d5;color:#8a5a00}.pill.rin-scad{background:#fbe3e1;color:#a1271d}
 #kList .pill{margin-top:3px;align-self:flex-start}
+/* v9 */
+.lfil{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lfil select{min-width:0;width:100%;font-size:12px;padding:4px 6px}.lfil select:first-child{grid-column:1/-1}
+.list .lhead .actions{gap:6px}
+.list li.lv1 button{padding-left:30px}.list li.lv2 button{padding-left:46px}
+.list li.tnode button{flex-direction:row;align-items:center;gap:6px;background:var(--bg);padding-top:7px;padding-bottom:7px}
+.list li.tnode.lv1 button{padding-left:26px}
+.list li.tnode .tw{width:12px;color:var(--muted);font-size:11px}.list li.tnode .t{flex:1}
+.list .cnt{font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 7px;font-weight:600;letter-spacing:0;text-transform:none}
+.pill.senzaore{background:#fdf0d5;color:#8a5a00}
+.pill.or-cantiere{background:#e3eef8;color:#1d4f7a}.pill.or-cliente{background:#e8f1ea;color:#24613a}.pill.or-manuale{background:#fdf0d5;color:#8a5a00}.pill.or-libera{background:#eee;color:#555}
+table.rend td{vertical-align:middle}table.rend tr.tot td{border-top:2px solid var(--line)}
+table.rate tr.grprow td{background:var(--bg);padding-top:10px}
+table.rate tr.fatta td{color:var(--muted)}
+td.over,b.over,.over{color:var(--bad)}
+.toolbar input[type=number]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--surface);color:var(--ink)}

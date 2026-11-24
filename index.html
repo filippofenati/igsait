@@ -36,13 +36,15 @@
 <header class="top">
   <h1 id="appName">Previsto Cantieri</h1>
   <nav class="tabs" aria-label="Sezioni">
-    <button data-view="previsto" aria-selected="true">Previsto del mese</button>
+    <button data-view="previsto" aria-selected="true">Rilevazione ore</button>
     <button data-view="oredip" aria-selected="false">Ore dipendenti</button>
     <div class="grp extra-ok"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
       <button data-view="richieste">Richieste extra</button><button data-view="rapportini">Rapportini</button><button data-view="oreextra">Ore extra per cantiere</button></div></div>
     <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-view="cantieri">Cantieri e assunzioni</button><button data-view="clienti">Clienti</button><button data-view="destinazioni">Destinazioni</button>
       <button data-view="dipendenti">Dipendenti</button><button data-view="budget">Budget Mat/Att</button></div></div>
+    <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
+      <button data-view="listini">Listini</button><button data-view="rate">Rate da fatturare</button><button data-view="analitica">Contabilità analitica</button></div></div>
     <div class="grp adm"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
       <button data-view="festivi">Festivi</button><button data-view="importa">Importa da Excel</button><button data-view="tabelle">Tabelle e parametri</button><button data-view="utenti">Utenti</button><button data-view="azzera">Azzera dati di prova</button></div></div>
   </nav>
@@ -96,7 +98,14 @@
     <div class="split">
       <aside class="list">
         <div class="lhead">
-          <input class="search" id="lText" type="search" placeholder="Cerca cantiere o cliente" aria-label="Cerca cantiere">
+          <input class="search" id="lText" type="search" placeholder="Cerca cantiere, cliente, destinazione, project" aria-label="Cerca cantiere">
+          <div class="lfil">
+            <select id="lGrp" aria-label="Raggruppa"><option value="dest">Albero: destinazioni › cantieri</option><option value="cli">Albero: clienti › destinazioni › cantieri</option></select>
+            <select id="lCli" aria-label="Cliente"><option value="">Tutti i clienti</option></select>
+            <select id="lTip" aria-label="Tipologia"><option value="">Tutte le tipologie</option><option value="ordinario">Ordinari</option><option value="extra">Extra</option><option value="periodico">Periodici</option></select>
+            <select id="lAtt" aria-label="Stato"><option value="">Attivi e non attivi</option><option value="att">Solo attivi oggi</option></select>
+          </div>
+          <div class="actions"><button class="btn small" id="lApri" type="button">Apri tutto</button><button class="btn small" id="lChiudi" type="button">Chiudi tutto</button></div>
           <button class="btn primary" id="bNewC">+ Nuovo cantiere</button>
         </div>
         <ul id="cList"></ul>
@@ -165,6 +174,7 @@
         <label for="rAnno">Anno<select id="rAnno"></select></label>
         <label for="rCli">Cliente<select id="rCli"></select></label>
         <label for="rStato">Stato<select id="rStato"><option value="">Tutti</option><option value="in_corso">In corso</option><option value="eseguito">Lavoro eseguito</option><option value="fatturazione_richiesta">Fatturazione richiesta</option><option value="fatturato">Fatturato</option></select></label>
+        <label for="rOre">Ore collegate<select id="rOre"><option value="">Tutti</option><option value="con">Con ore</option><option value="senza">Senza ore</option></select></label>
         <label for="rTxt">Cerca<input id="rTxt" type="search" class="search" style="min-width:200px;padding:5px 8px" placeholder="Richiesta, cantiere, fattura"></label>
       </div>
       <div class="actions" style="margin-left:auto"><button class="btn" id="rXls">Scarica Excel</button></div>
@@ -286,7 +296,11 @@
           <form id="parForm" class="frm" style="grid-template-columns:1fr"><label for="parEmail">Email amministrazione<input id="parEmail" required></label><div class="actions"><button class="btn primary" type="submit">Salva parametri</button></div></form></div>
         <div class="card"><h2>Tipi di allegato</h2><p class="note">Ambito <b>Richiesta extra</b>: classificazione degli allegati delle richieste; con "in fatturazione" vengono inviati all'amministrazione insieme al rapportino. Ambito <b>Cliente</b>: documenti dell'anagrafica cliente (es. Contratto, Capitolato); con "dati contratto" il documento chiede data inizio, fine, rinnovo e flag ISTAT.</p><div id="tbTipiAll"></div></div>
       </div>
-      <div class="card" style="max-width:1200px"><h2>Articoli (materiali e attrezzature)</h2><p class="note">Elenco articoli usato nel Budget Mat/Att.</p><div id="tbArticoli"></div></div>
+      <div class="card" style="max-width:1200px"><h2>Articoli</h2><p class="note">Anagrafica articoli usata nel Budget Mat/Att, nei listini e nella rendicontazione delle richieste extra. L'unità di misura è quella proposta di default (nel listino si può cambiare).</p><div id="tbArticoli"></div></div>
+      <div class="two" style="max-width:1200px">
+        <div class="card"><h2>Frequenze di fatturazione</h2><p class="note">Ogni quanti mesi si fattura il canone del cantiere.</p><div id="tbFreq"></div></div>
+        <div class="card"><h2>Piano dei conti (analitica)</h2><p class="note">Voci di ricavo e di costo della contabilità analitica. Il primo conto di ricavo attivo è usato per i canoni dei cantieri senza conto specifico.</p><div id="tbConti"></div></div>
+      </div>
       <div class="card" style="max-width:1200px"><h2>Giustificativi di assenza</h2>
         <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso.</p>
         <div id="tbGiust"></div></div>
@@ -294,15 +308,57 @@
   </section>
 
   <!-- AZZERA DATI DI PROVA -->
+  <section class="view" id="v-listini">
+    <div class="split">
+      <aside class="list">
+        <div class="lhead">
+          <input class="search" id="liText" type="search" placeholder="Cerca listino, cliente, cantiere" aria-label="Cerca listino">
+          <button class="btn primary" id="bNewLi">+ Nuovo listino</button>
+        </div>
+        <ul id="liList"></ul>
+      </aside>
+      <div class="editor" id="liEditor"><div class="empty">Seleziona un listino. Un listino collegato al <b>cliente di fatturazione</b> vale per tutti i suoi cantieri; uno collegato a un <b>cantiere</b> vale solo per quel cantiere e ha la precedenza.</div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-rate">
+    <div class="toolbar">
+      <div class="filters">
+        <label for="raAnno">Anno<input id="raAnno" type="number" min="2000" max="2100" style="width:80px"></label>
+        <label for="raMese">Mese<select id="raMese"></select></label>
+        <label for="raCli">Cliente di fatturazione<select id="raCli"></select></label>
+        <label class="chk" style="flex-direction:row;align-items:center;gap:6px;align-self:end"><input type="checkbox" id="raArr" checked> Includi rate arretrate non fatturate</label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn primary" id="raFatt" disabled>Segna fatturate le selezionate</button><button class="btn" id="raXls">Scarica Excel</button></div>
+    </div>
+    <div class="page" id="raWrap"></div>
+  </section>
+
+  <section class="view" id="v-analitica">
+    <div class="toolbar">
+      <div class="filters">
+        <label for="anAnno">Anno<input id="anAnno" type="number" min="2000" max="2100" style="width:80px"></label>
+        <label for="anMese">Mese<select id="anMese"></select></label>
+        <label for="anCli">Cliente<select id="anCli"></select></label>
+        <label for="anDest">Destinazione<select id="anDest"></select></label>
+        <label for="anCant">Cantiere<select id="anCant"></select></label>
+        <label for="anArea">Area<select id="anArea"></select></label>
+        <label for="anVista">Vista<select id="anVista"><option value="cant">Riepilogo per cantiere</option><option value="conti">Riepilogo per conto</option><option value="mov">Movimenti</option></select></label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn primary" id="anGen">Genera ricavi del mese</button><button class="btn" id="anMov">+ Movimento</button><button class="btn" id="anChiudi">Chiudi mese</button><button class="btn" id="anXls">Scarica Excel</button></div>
+    </div>
+    <div class="page" id="anWrap"></div>
+  </section>
+
   <section class="view" id="v-azzera">
     <div class="page">
       <div class="card" style="max-width:760px;border-color:var(--bad)">
         <h2>Azzera i dati di prova</h2>
-        <p>Cancella <b>solo i dati inseriti</b> durante le prove. <b>Le anagrafiche non vengono toccate</b>: clienti, destinazioni, cantieri e budget ore, assunzioni, dipendenti, utenti, aree, servizi, giustificativi, articoli e Budget Mat/Att, festivi e parametri restano come sono.</p>
+        <p>Cancella <b>solo i dati inseriti</b> durante le prove. <b>Le anagrafiche non vengono toccate</b>: clienti, destinazioni, cantieri e budget ore, assunzioni, dipendenti, utenti, aree, servizi, giustificativi, articoli e Budget Mat/Att, listini, documenti dei clienti, festivi e parametri restano come sono. Non vengono toccate nemmeno le rate fatturate e la contabilità analitica.</p>
         <div id="azCont" class="note">Conteggio in corso…</div>
         <form id="azForm" class="frm" style="grid-template-columns:1fr;margin-top:12px" autocomplete="off">
-          <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="azPrev" checked> Previsto del mese: stati dei cantieri (Inserito/Controllato), ore modificate a mano, giustificativi, dipendenti aggiunti nel mese</label>
-          <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="azExtra" checked> Extra: richieste extra, rapportini, ore collegate e relativi allegati</label>
+          <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="azPrev" checked> Rilevazione ore: stati dei cantieri (Inserito/Controllato), ore modificate a mano, giustificativi, dipendenti aggiunti nel mese</label>
+          <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="azExtra" checked> Extra: richieste extra con la loro rendicontazione, rapportini, ore collegate e relativi allegati</label>
           <label for="azTxt">Per confermare scrivi <b>AZZERA</b><input id="azTxt" required></label>
           <label for="azPwd">La tua password<input type="password" id="azPwd" required autocomplete="current-password"></label>
           <p class="note" style="margin:0">Prima di cancellare viene salvata una copia di sicurezza (dati e file) nella cartella protetta <code>allegati/backup_azzeramenti</code> sul server.</p>
@@ -317,7 +373,7 @@
     <div class="page">
       <div class="card">
         <div class="rowflex"><h2 style="margin:0">Utenti</h2><button class="btn primary" id="bNewU">+ Nuovo utente</button></div>
-        <p class="note"><b>Admin</b>: legge e modifica tutto. <b>Direttore</b>: solo Previsto del mese; modifica righe A ed extra; porta i cantieri in Inserito e Controllato e indietro. <b>Gestore</b>: solo Previsto del mese; modifica righe A ed extra; porta i cantieri da Da inserire a Inserito e indietro. <b>Lettura</b>: consulta il Previsto del mese. Direttori e gestori con un'area vedono solo i cantieri di quell'area.</p>
+        <p class="note"><b>Admin</b>: legge e modifica tutto. <b>Direttore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri in Inserito e Controllato e indietro. <b>Gestore</b>: solo Rilevazione ore; modifica righe A ed extra; porta i cantieri da Da inserire a Inserito e indietro. <b>Lettura</b>: consulta la Rilevazione ore. Direttori e gestori con un'area vedono solo i cantieri di quell'area.</p>
         <table class="simple" id="uTable"></table>
       </div>
       <div class="card" id="uForm" hidden></div>
@@ -383,6 +439,27 @@
     <label for="ftNum">Numero fattura<input id="ftNum" required maxlength="80"></label>
     <label for="ftData">Data fattura<input type="date" id="ftData"></label>
     <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="ftNo">Annulla</button><button class="btn primary" type="submit">Segna Fatturato</button></div>
+  </form>
+</dialog>
+<dialog id="raDlg">
+  <form id="raForm" class="frm" style="grid-template-columns:1fr;min-width:340px">
+    <h2 style="margin:0">Segna rate fatturate</h2>
+    <p class="note" style="margin:0" id="raInfo"></p>
+    <label for="raNum">Numero fattura<input id="raNum" required maxlength="80"></label>
+    <label for="raData">Data fattura<input type="date" id="raData"></label>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="raNo">Annulla</button><button class="btn primary" type="submit">Segna fatturate</button></div>
+  </form>
+</dialog>
+<dialog id="mvDlg">
+  <form id="mvForm" class="frm" style="grid-template-columns:1fr 1fr;min-width:520px">
+    <h2 style="margin:0;grid-column:1/-1" id="mvTit">Movimento di analitica</h2>
+    <label for="mvMese">Mese di competenza<input type="month" id="mvMese" required></label>
+    <label for="mvConto">Conto<select id="mvConto" required></select></label>
+    <label for="mvCant" style="grid-column:1/-1">Cantiere<select id="mvCant"></select></label>
+    <label for="mvImp">Importo €<input id="mvImp" inputmode="decimal" required></label>
+    <label class="chk" style="align-self:end"><input type="checkbox" id="mvNeg"> Rettifica (importo negativo)</label>
+    <label for="mvDesc" style="grid-column:1/-1">Descrizione<input id="mvDesc" maxlength="255"></label>
+    <div class="actions" style="justify-content:flex-end;grid-column:1/-1"><button class="btn danger" type="button" id="mvDel" style="margin-right:auto">Elimina</button><button class="btn" type="button" id="mvNo">Annulla</button><button class="btn primary" type="submit">Salva</button></div>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
