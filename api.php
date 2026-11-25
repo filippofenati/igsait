@@ -22,7 +22,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica', 'costi_orari'];
+$GET_OK = ['paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -123,7 +123,7 @@ case 'cambia_password':
 case 'dati':
     $u = richiedi();
     // anagrafiche complete a chi vede anagrafiche o contabilità
-    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'costi') || puo($u, 'analitica');
+    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'analitica');
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.*, c.ragione_sociale, a.nome AS area, s.nome AS servizio, d.nome AS destinazione, cf.ragione_sociale AS cliente_fatt, az.nome AS azienda, f.nome AS frequenza, f.mesi AS freq_mesi
         FROM cantieri k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
@@ -1243,145 +1243,6 @@ case 'rata_annulla':
     db()->prepare('DELETE FROM rate_fatturazione WHERE id = ?')->execute([$id]);
     registra('rata_annulla', (string)$id);
     json_out(['ok' => true]);
-
-/* ================= costi orari dei dipendenti (admin) ================= */
-case 'costi_orari':
-    richiedi_perm('costi', 'L');
-    $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0);
-    if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
-    $py = $m === 1 ? $y - 1 : $y; $pm = $m === 1 ? 12 : $m - 1;
-    $st = db()->prepare('SELECT d.id, d.nominativo, d.codice_fiscale, d.attivo, c.costo, c.aggiornato, c.aggiornato_da, p.costo AS costo_prec
-        FROM dipendenti d LEFT JOIN costi_orari c ON c.dipendente_id = d.id AND c.anno = ? AND c.mese = ?
-        LEFT JOIN costi_orari p ON p.dipendente_id = d.id AND p.anno = ? AND p.mese = ?
-        WHERE d.attivo = 1 OR c.costo IS NOT NULL ORDER BY d.nominativo');
-    $st->execute([$y, $m, $py, $pm]);
-    json_out(['righe' => array_map(fn($r) => ['dipendenteId' => (int)$r['id'], 'nominativo' => $r['nominativo'], 'cf' => $r['codice_fiscale'] ?? '', 'attivo' => (int)$r['attivo'],
-        'costo' => $r['costo'] === null ? null : (float)$r['costo'], 'costoPrec' => $r['costo_prec'] === null ? null : (float)$r['costo_prec'],
-        'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'] ?? ''], $st->fetchAll())]);
-
-case 'costi_orari_salva':
-    $u = richiedi_perm('costi', 'M');
-    $in = input();
-    $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0);
-    if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
-    $R = $in['righe'] ?? [];
-    if (!is_array($R) || count($R) > 20000) errore('Dati non validi.');
-    $pdo = db();
-    $pdo->beginTransaction();
-    $n = 0;
-    foreach ($R as $r) {
-        $did = (int)($r['dipendenteId'] ?? 0);
-        $v = $r['costo'] ?? null;
-        if ($v === null || $v === '') { $pdo->prepare('DELETE FROM costi_orari WHERE dipendente_id = ? AND anno = ? AND mese = ?')->execute([$did, $y, $m]); continue; }
-        $c = numero_o_null($v, 'Costo orario', 9999);
-        $pdo->prepare('INSERT INTO costi_orari (dipendente_id, anno, mese, costo, aggiornato_da) VALUES (?, ?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE costo = VALUES(costo), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')->execute([$did, $y, $m, $c, $u['username']]);
-        $n++;
-    }
-    $pdo->commit();
-    registra('costi_orari_salva', sprintf('%02d/%04d: %d', $m, $y, $n));
-    json_out(['ok' => true, 'n' => $n]);
-
-case 'costi_orari_importa':
-    // righe: [{cf, mese: 'AAAA-MM' | 'MM/AAAA', costo}]
-    $u = richiedi_perm('costi', 'M');
-    $in = input();
-    $R = $in['righe'] ?? [];
-    if (!is_array($R) || !$R || count($R) > 50000) errore('Il file non contiene righe valide.');
-    $cf = [];
-    foreach (db()->query('SELECT id, nominativo, codice_fiscale FROM dipendenti WHERE codice_fiscale IS NOT NULL') as $d) $cf[strtoupper($d['codice_fiscale'])] = (int)$d['id'];
-    $pdo = db();
-    $pdo->beginTransaction();
-    $ok = 0; $avvisi = []; $mesi = [];
-    $ins = $pdo->prepare('INSERT INTO costi_orari (dipendente_id, anno, mese, costo, aggiornato_da) VALUES (?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE costo = VALUES(costo), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)');
-    foreach (array_values($R) as $i => $r) {
-        $riga = (int)($r['riga'] ?? $i + 2);
-        $c = strtoupper(preg_replace('/\s+/', '', (string)($r['cf'] ?? '')));
-        $ms = trim((string)($r['mese'] ?? ''));
-        if ($c === '' && $ms === '') continue;
-        if (!isset($cf[$c])) { $avvisi[] = "Riga $riga: codice fiscale $c non presente in anagrafica dipendenti."; continue; }
-        if (preg_match('/^(\d{4})-(\d{1,2})/', $ms, $x)) { $yy = (int)$x[1]; $mm = (int)$x[2]; }
-        elseif (preg_match('/^(\d{1,2})[\/.-](\d{4})$/', $ms, $x)) { $yy = (int)$x[2]; $mm = (int)$x[1]; }
-        elseif (preg_match('/^\d{1,2}[\/.-](\d{1,2})[\/.-](\d{4})$/', $ms, $x)) { $yy = (int)$x[2]; $mm = (int)$x[1]; }
-        else { $avvisi[] = "Riga $riga: mese \"$ms\" non riconosciuto (usa MM/AAAA)."; continue; }
-        if ($yy < 2000 || $yy > 2100 || $mm < 1 || $mm > 12) { $avvisi[] = "Riga $riga: mese \"$ms\" non valido."; continue; }
-        $v = str_replace(',', '.', preg_replace('/[^\d,.\-]/', '', (string)($r['costo'] ?? '')));
-        if (substr_count($v, '.') > 1) $v = preg_replace('/\.(?=.*\.)/', '', $v);
-        if (!is_numeric($v) || (float)$v < 0 || (float)$v > 9999) { $avvisi[] = "Riga $riga: costo orario \"" . ($r['costo'] ?? '') . "\" non valido."; continue; }
-        $ins->execute([$cf[$c], $yy, $mm, round((float)$v, 4), $u['username']]);
-        $mesi[sprintf('%02d/%04d', $mm, $yy)] = 1;
-        $ok++;
-    }
-    $pdo->commit();
-    registra('costi_orari_importa', "$ok righe, " . count($avvisi) . ' scartate');
-    json_out(['ok' => true, 'importate' => $ok, 'mesi' => array_keys($mesi), 'avvisi' => array_slice($avvisi, 0, 200), 'scartate' => count($avvisi)]);
-
-case 'analitica_personale':
-    // costo del personale = ore effettive (cantieri Inseriti/Controllati) × costo orario del mese
-    $u = richiedi_perm('analitica', 'M');
-    $in = input();
-    [$y, $m] = mese_analitica_aperto($in);
-    $conto = db()->query("SELECT id FROM piano_conti WHERE uso = 'personale' AND attivo = 1 LIMIT 1")->fetch()['id'] ?? null;
-    if (!$conto) errore('Nel piano dei conti indica il conto da usare per il costo del personale (Tabelle e parametri → Piano dei conti → Uso).');
-    $costi = [];
-    $st = db()->prepare('SELECT dipendente_id, costo FROM costi_orari WHERE anno = ? AND mese = ?');
-    $st->execute([$y, $m]);
-    foreach ($st as $r) $costi[(int)$r['dipendente_id']] = (float)$r['costo'];
-    $perNome = [];
-    foreach (db()->query('SELECT id, nominativo_norm, nominativo FROM dipendenti') as $d) $perNome[$d['nominativo_norm']] = (int)$d['id'];
-    $assDip = []; foreach (db()->query('SELECT id, dipendente_id FROM assunzioni') as $a) $assDip['a' . $a['id']] = (int)($a['dipendente_id'] ?? 0);
-    $st = db()->prepare('SELECT id, dipendente_id FROM righe_mese WHERE anno = ? AND mese = ?');
-    $st->execute([$y, $m]);
-    foreach ($st as $r) $assDip['x' . $r['id']] = (int)($r['dipendente_id'] ?? 0);
-    $st = db()->prepare("SELECT s.cantiere_id, s.snapshot, k.* FROM stato_mese s JOIN cantieri k ON k.id = s.cantiere_id WHERE s.anno = ? AND s.mese = ? AND s.stato IN ('inserito','controllato')");
-    $st->execute([$y, $m]);
-    $righe = []; $senzaCosto = []; $nomi = [];
-    foreach ($st as $k) {
-        $snap = json_decode((string)$k['snapshot'], true);
-        if (!is_array($snap)) continue;
-        $ore = [];
-        foreach ($snap['righe'] ?? [] as $r) {
-            $h = 0.0;
-            foreach ($r['v'] ?? [] as $v) $h += is_numeric($v) ? (float)$v : 0;
-            if ($h <= 0) continue;
-            $did = $assDip[$r['key'] ?? ''] ?? 0;
-            if (!$did) $did = $perNome[norm_nome((string)($r['nome'] ?? ''))] ?? 0;
-            $kk = $did ?: 'n:' . norm_nome((string)($r['nome'] ?? ''));
-            $nomi[$kk] = $r['nome'] ?? '';
-            $ore[$kk] = ($ore[$kk] ?? 0) + $h;
-        }
-        foreach ($ore as $kk => $h) {
-            $did = is_int($kk) ? $kk : 0;
-            if (!$did || !isset($costi[$did])) { $senzaCosto[$kk] = ['nome' => $nomi[$kk], 'ore' => round(($senzaCosto[$kk]['ore'] ?? 0) + $h, 2), 'inAnagrafica' => (bool)$did]; continue; }
-            $righe[] = [$k, $did, round($h, 2), $costi[$did]];
-        }
-    }
-    $st = db()->prepare("SELECT COUNT(*) n FROM cantieri k WHERE (k.inizio IS NULL OR k.inizio <= ?) AND (k.fine IS NULL OR k.fine >= ?)
-        AND NOT EXISTS (SELECT 1 FROM stato_mese s WHERE s.cantiere_id = k.id AND s.anno = ? AND s.mese = ? AND s.stato IN ('inserito','controllato'))
-        AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id) OR EXISTS (SELECT 1 FROM righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ?))");
-    $primo = sprintf('%04d-%02d-01', $y, $m);
-    $st->execute([date('Y-m-t', strtotime($primo)), $primo, $y, $m, $y, $m]);
-    $daInserire = (int)$st->fetch()['n'];
-    $pdo = db();
-    $pdo->beginTransaction();
-    $pdo->prepare("DELETE FROM movimenti_analitici WHERE anno = ? AND mese = ? AND origine = 'personale'")->execute([$y, $m]);
-    $ins = $pdo->prepare("INSERT INTO movimenti_analitici (anno, mese, cantiere_id, conto_id, importo, descrizione, origine, rif, cliente_id, cliente_fatt_id, destinazione_id, servizio_id, area_id, tipologia, dipendente_id, ore, azienda_id, creato_da)
-        VALUES (?, ?, ?, ?, ?, ?, 'personale', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    $nomeDip = [];
-    foreach (db()->query('SELECT id, nominativo FROM dipendenti') as $d) $nomeDip[(int)$d['id']] = $d['nominativo'];
-    $totC = 0.0; $totH = 0.0;
-    foreach ($righe as [$k, $did, $h, $c]) {
-        $imp = round($h * $c, 2);
-        $ins->execute([$y, $m, $k['id'], $conto, $imp, sprintf('%s: %s h × %s €/h', $nomeDip[$did] ?? '', str_replace('.', ',', (string)$h), number_format($c, 2, ',', '.')),
-            'personale', $k['cliente_id'], $k['cliente_fatt_id'] ?: $k['cliente_id'], $k['destinazione_id'], $k['servizio_id'], $k['area_id'], $k['tipologia'], $did, $h, $k['azienda_id'], $u['username']]);
-        $totC += $imp; $totH += $h;
-    }
-    $pdo->prepare('INSERT INTO mesi_analitica (anno, mese, generato, generato_da) VALUES (?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE generato = UTC_TIMESTAMP(), generato_da = VALUES(generato_da)')
-        ->execute([$y, $m, $u['username']]);
-    $pdo->commit();
-    registra('analitica_personale', sprintf('%02d/%04d: %d movimenti, %.2f h, %.2f €', $m, $y, count($righe), $totH, $totC));
-    json_out(['ok' => true, 'n' => count($righe), 'ore' => round($totH, 2), 'totale' => round($totC, 2), 'senzaCosto' => array_values($senzaCosto), 'cantieriDaInserire' => $daInserire]);
 
 /* ================= contabilità analitica (admin) ================= */
 case 'analitica':

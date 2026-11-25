@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 20;
+const SCHEMA_VERSIONE = 21;
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -136,22 +136,21 @@ const FUNZIONI = [
     'anagrafiche'           => ['Anagrafiche: cantieri, clienti, destinazioni, dipendenti, articoli, budget', 'sezione'],
     'listini'               => ['Contabilità: listini', 'sezione'],
     'rate'                  => ['Contabilità: rate da fatturare', 'sezione'],
-    'costi'                 => ['Contabilità: costi orari dipendenti', 'sezione'],
     'analitica'             => ['Contabilità: analitica', 'sezione'],
     'impostazioni'          => ['Impostazioni: festivi, importazioni, tabelle e parametri', 'sezione'],
     'paghe'                 => ['Personale: Ore paghe (prepara ed esporta per le paghe)', 'sezione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
     'gestore'         => ['rilevazione' => 'M', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'M', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
     'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
-                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'costi' => 'M', 'analitica' => 'M', 'impostazioni' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L'],
     'personale'       => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'N', 'rapportini' => 'N', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'costi' => 'L', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M'],
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'costi' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
 ];
 
 /** Tabella completa dei permessi (default + personalizzazioni salvate). */
@@ -652,6 +651,9 @@ function aggiorna_schema(): void
 
     // ---------------- v20: data di chiusura del rapportino ----------------
     if (!colonna_esiste('rapportini', 'data_chiusura')) $pdo->exec("ALTER TABLE rapportini ADD data_chiusura DATE NULL, ADD KEY k_rap_chius (data_chiusura)");
+
+    // ---------------- v21: tolta la funzione Costi orari dipendenti (i dati restano nella tabella costi_orari) ----------------
+    $pdo->exec("DELETE FROM permessi WHERE funzione = 'costi'");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
