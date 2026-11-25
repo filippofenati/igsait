@@ -519,7 +519,7 @@ case 'festivo_elimina':
 /* ================= tabelle (admin): aree, servizi, giustificativi ================= */
 case 'tabella_salva':
     $in = input();
-    richiedi_perm(($in['tabella'] ?? '') === 'articoli' ? 'anagrafiche' : 'impostazioni', 'M');
+    richiedi_perm(['articoli' => 'anagrafiche', 'piano_conti' => 'analitica'][$in['tabella'] ?? ''] ?? 'impostazioni', 'M');
     $t = (string)($in['tabella'] ?? '');
     $id = (int)($in['id'] ?? 0);
     if ($t === 'aziende') {
@@ -597,7 +597,7 @@ case 'tabella_salva':
 
 case 'tabella_elimina':
     $in = input();
-    richiedi_perm(($in['tabella'] ?? '') === 'articoli' ? 'anagrafiche' : 'impostazioni', 'M');
+    richiedi_perm(['articoli' => 'anagrafiche', 'piano_conti' => 'analitica'][$in['tabella'] ?? ''] ?? 'impostazioni', 'M');
     $t = (string)($in['tabella'] ?? '');
     $id = (int)($in['id'] ?? 0);
     if ($t === 'aziende') {
@@ -1493,6 +1493,42 @@ case 'budget_salva':
         registra('budget_nuovo', "{$c['nome']} $y");
     }
     json_out(['ok' => true, 'id' => $id]);
+
+case 'budget_duplica':
+    // copia le righe di budget scelte su altri cantieri (stesso articolo; anno scelto)
+    $u = richiedi_perm('anagrafiche', 'M');
+    $in = input();
+    $ids = array_values(array_filter(array_map('intval', is_array($in['ids'] ?? null) ? $in['ids'] : [])));
+    $dest = array_values(array_unique(array_filter(array_map('intval', is_array($in['cantieri'] ?? null) ? $in['cantieri'] : []))));
+    $y = (int)($in['anno'] ?? 0);
+    $sovr = !empty($in['sovrascrivi']);
+    if (!$ids) errore('Seleziona almeno una riga di budget.');
+    if (!$dest) errore('Seleziona almeno un cantiere di destinazione.');
+    if ($y < 2000 || $y > 2100) errore('Anno non valido.');
+    $ph = implode(',', array_fill(0, count($ids), '?'));
+    $st = db()->prepare("SELECT * FROM budget_mat WHERE id IN ($ph)");
+    $st->execute($ids);
+    $righe = $st->fetchAll();
+    if (!$righe) errore('Righe di budget non trovate.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $nuove = 0; $agg = 0; $saltate = 0;
+    $cerca = $pdo->prepare('SELECT id FROM budget_mat WHERE cantiere_id = ? AND articolo_id = ? AND anno = ?');
+    $ins = $pdo->prepare('INSERT INTO budget_mat (cantiere_id, articolo_id, anno, mesi, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?)');
+    $upd = $pdo->prepare('UPDATE budget_mat SET mesi = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?');
+    foreach ($dest as $cid) {
+        cantiere_visibile($u, $cid);
+        foreach ($righe as $r) {
+            if ((int)$r['cantiere_id'] === $cid && (int)$r['anno'] === $y) { $saltate++; continue; }
+            $cerca->execute([$cid, $r['articolo_id'], $y]);
+            $esiste = $cerca->fetch();
+            if ($esiste) { if ($sovr) { $upd->execute([$r['mesi'], $r['note'], $u['username'], $esiste['id']]); $agg++; } else $saltate++; }
+            else { $ins->execute([$cid, $r['articolo_id'], $y, $r['mesi'], $r['note'], $u['username']]); $nuove++; }
+        }
+    }
+    $pdo->commit();
+    registra('budget_duplica', count($righe) . " righe su " . count($dest) . " cantieri ($y): $nuove nuove, $agg aggiornate, $saltate saltate");
+    json_out(['ok' => true, 'nuove' => $nuove, 'aggiornate' => $agg, 'saltate' => $saltate]);
 
 case 'budget_elimina':
     richiedi_perm('anagrafiche', 'M');

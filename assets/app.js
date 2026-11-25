@@ -59,7 +59,7 @@ function ask(msg,yes="Conferma"){return new Promise(res=>{const d=$("dlg");$("dl
   const done=v=>{d.close();$("dlgYes").onclick=$("dlgNo").onclick=null;res(v)};$("dlgYes").onclick=()=>done(true);$("dlgNo").onclick=()=>done(false);d.oncancel=()=>done(false);d.showModal()})}
 
 /* ================= stato ================= */
-const S={totAperti:(()=>{try{return localStorage.getItem("previsto_totali")==="1"}catch(_){return false}})(),treeOpen:new Set(),treeClosed:new Set(),frequenze:[],conti:[],destinazioni:new Map(),dipendenti:new Map(),articoli:[],dSel:null,dDraft:null,pSel:null,pDraft:null,budget:[],user:null,csrf:"",cantieri:new Map(),assunzioni:new Map(),clienti:new Map(),festivi:new Map(),aree:[],servizi:[],giust:[],
+const S={budSel:new Set(),bdSel:new Set(),totAperti:(()=>{try{return localStorage.getItem("previsto_totali")==="1"}catch(_){return false}})(),treeOpen:new Set(),treeClosed:new Set(),frequenze:[],conti:[],destinazioni:new Map(),dipendenti:new Map(),articoli:[],dSel:null,dDraft:null,pSel:null,pDraft:null,budget:[],user:null,csrf:"",cantieri:new Map(),assunzioni:new Map(),clienti:new Map(),festivi:new Map(),aree:[],servizi:[],giust:[],
   mese:{key:"",stati:new Map(),righe:[],celle:new Map(),assenze:new Map(),coll:new Map()},selMode:null,richieste:[],rapportini:[],qDet:null,rDet:null,loaded:false,lastView:null,
   year:0,month:0,collapsed:new Set(),sel:null,draft:null,dirty:false,kSel:null,kDraft:null,kDirty:false,fy:0,utenti:[],uEdit:null};
 {const t=new Date();S.year=t.getFullYear();S.month=t.getMonth()+1;S.fy=S.year}
@@ -67,7 +67,7 @@ const isAdmin=()=>S.user&&S.user.ruolo==="admin";
 /* permessi per funzione: N nessuno, L sola lettura, M modifica (dal server) */
 const perm=f=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.permessi||{})[f]||"N");
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
-const VIEW_FUNZ={paghe:"paghe",previsto:"rilevazione",oredip:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
+const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",oredip:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
   utenti:"#admin",azzera:"#admin",permessi:"#admin"};
 const vedeVista=v=>{const f=VIEW_FUNZ[v];return f==="#admin"?isAdmin():puoV(f)};
@@ -1105,7 +1105,7 @@ async function apriBudget(){
   opzioniCantieriBudget();
   const cid=+$("bCant").value,y=+$("bAnno").value;
   if(!cid){$("budWrap").innerHTML=`<div class="empty">Scegli un cantiere per vedere e inserire il budget di materiali e attrezzature.</div>`;return}
-  try{S.budget=(await api("budget",undefined,`&cantiere=${cid}&anno=${y}`)).budget;renderBudget()}catch(err){toast(err.message)}
+  try{S.budget=(await api("budget",undefined,`&cantiere=${cid}&anno=${y}`)).budget;const ids=new Set(S.budget.map(b=>b.id));S.budSel=new Set([...(S.budSel||[])].filter(x=>ids.has(x)));renderBudget()}catch(err){toast(err.message)}
 }
 $("bCant").addEventListener("change",apriBudget);$("bAnno").addEventListener("change",apriBudget);
 function renderBudget(){
@@ -1115,19 +1115,23 @@ function renderBudget(){
   const tot=new Array(12).fill(0);S.budget.forEach(b=>b.mesi.forEach((v,i)=>tot[i]+=v));
   const eur=v=>v?nf.format(v):"";
   let h=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">${esc(c.cliente)} · ${esc(c.cantiere)} · ${y}</h2><span class="note">Importi in euro. Scrivi i 12 mesi oppure solo il totale annuo: verrà diviso in parti uguali sui mesi.</span></div>
-   <div style="overflow:auto"><table class="simple bud"><tr><th>Articolo</th>${MESI3.map(m=>`<th class="num">${m}</th>`).join("")}<th class="num">Totale anno</th><th></th></tr>`;
+   <div style="overflow:auto"><table class="simple bud"><tr><th><input type="checkbox" id="bSelAll" aria-label="Seleziona tutte" data-libero="1" ${S.budget.length&&S.budget.every(b=>S.budSel.has(b.id))?"checked":""}></th><th>Articolo</th>${MESI3.map(m=>`<th class="num">${m}</th>`).join("")}<th class="num">Totale anno</th><th></th></tr>`;
   for(const b of S.budget){
-    h+=`<tr data-bid="${b.id}"><td><b>${esc(b.codice)}</b> ${esc(b.descrizione)}<br><span class="note">${esc(CATEGORIE[b.categoria]||"")}${b.um?" · "+esc(b.um):""}</span></td>
+    h+=`<tr data-bid="${b.id}"><td><input type="checkbox" data-bsel="${b.id}" data-libero="1" ${S.budSel.has(b.id)?"checked":""} aria-label="Seleziona ${esc(b.codice)}"></td><td><b>${esc(b.codice)}</b> ${esc(b.descrizione)}<br><span class="note">${esc(CATEGORIE[b.categoria]||"")}${b.um?" · "+esc(b.um):""}</span></td>
       ${b.mesi.map((v,i)=>`<td><input class="bin" data-m="${i}" inputmode="decimal" aria-label="${esc(b.codice)} ${MESI3[i]}" value="${esc(fmtIn(v))}"></td>`).join("")}
       <td><input class="bin tot" data-m="tot" inputmode="decimal" aria-label="${esc(b.codice)} totale" value="${esc(fmtIn(r2(sum(b.mesi))))}"></td>
       <td><button class="btn small danger" data-bdel="${b.id}">Elimina</button></td></tr>`;
   }
-  h+=`<tr class="btot"><td><b>Totale cantiere</b></td>${tot.map(v=>`<td class="num"><b>${eur(r2(v))}</b></td>`).join("")}<td class="num"><b>${eur(r2(sum(tot)))}</b></td><td></td></tr></table></div>
+  h+=`<tr class="btot"><td></td><td><b>Totale cantiere</b></td>${tot.map(v=>`<td class="num"><b>${eur(r2(v))}</b></td>`).join("")}<td class="num"><b>${eur(r2(sum(tot)))}</b></td><td></td></tr></table></div>
    <div class="actions" style="margin-top:12px">${disp.length?`<select id="bArt" aria-label="Articolo da aggiungere">${disp.map(a=>`<option value="${a.id}">${esc(a.codice)} · ${esc(a.descrizione)}</option>`).join("")}</select><button class="btn primary" id="bAddArt">+ Aggiungi articolo</button>`:`<span class="note">${S.articoli.length?"Tutti gli articoli attivi sono già nel budget.":"Nessun articolo: crealo in Anagrafiche → Articoli."}</span>`}</div></div>`;
   $("budWrap").innerHTML=h;
+  $("bDup").disabled=!S.budSel.size;$("bDup").textContent=S.budSel.size?`Duplica ${S.budSel.size} ${S.budSel.size===1?"riga":"righe"} su altri cantieri…`:"Duplica le righe selezionate…";
 }
 $("budWrap").addEventListener("change",async e=>{
-  const t=e.target;if(!t.classList.contains("bin"))return;
+  const t=e.target;
+  if(t.id==="bSelAll"){S.budget.forEach(b=>t.checked?S.budSel.add(b.id):S.budSel.delete(b.id));renderBudget();return}
+  if(t.dataset.bsel){t.checked?S.budSel.add(+t.dataset.bsel):S.budSel.delete(+t.dataset.bsel);renderBudget();return}
+  if(!t.classList.contains("bin"))return;
   const tr=t.closest("tr[data-bid]"),b=S.budget.find(x=>x.id===+tr.dataset.bid);
   const v=parseNum(t.value);if(isNaN(v)||v<0){toast("Importo non valido");renderBudget();return}
   if(t.dataset.m==="tot"){const base=Math.floor(v/12*100)/100;b.mesi=new Array(12).fill(base);b.mesi[11]=r2(v-base*11)}
@@ -1701,9 +1705,9 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["previsto","oredip","rapportini","paghe","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
-const VIEWS_AMM=["rapportini","listini","rate","analitica"];
+const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
   if(!vedeVista(v))v=VIEWS.find(vedeVista)||"previsto";
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
@@ -1712,7 +1716,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="permessi")apriPermessi();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="permessi")apriPermessi();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -1753,11 +1757,16 @@ function renderFreqConti(){
     <td><select class="cu" aria-label="Uso" data-nosearch="1"><option value="">—</option><option value="canoni" ${c.uso==="canoni"?"selected":""}>Ricavi da canone</option>${c.uso==="personale"?`<option value="personale" selected>Costo personale</option>`:""}</select></td>
     <td><label class="chk"><input type="checkbox" class="ca" ${c.attivo?"checked":""}> attivo</label></td>
     <td style="text-align:right;white-space:nowrap"><button class="btn small ${c.id?"":"primary"}" data-csv="${c.id}">${c.id?"Salva":"Aggiungi"}</button>${c.id?` <button class="btn small danger" data-cdl="${c.id}">Elimina</button>`:""}</td></tr>`;
-  $("tbConti").innerHTML=`<table class="simple"><tr><th>Codice</th><th>Descrizione</th><th>Tipo</th><th>Uso automatico</th><th></th><th></th></tr>${S.conti.map(rc).join("")}${rc({id:0,codice:"",descrizione:"",tipo:"costo",attivo:1})}</table>`;
+  const ctq=($("ctTxt")?.value||"").trim().toLowerCase(),ctt=$("ctTipo")?.value||"",CL=S.conti.filter(c=>(!ctq||`${c.codice} ${c.descrizione}`.toLowerCase().includes(ctq))&&(!ctt||c.tipo===ctt));
+  $("tbConti").innerHTML=`<table class="simple"><tr><th>Codice</th><th>Descrizione</th><th>Tipo</th><th>Uso automatico</th><th></th><th></th></tr>${CL.map(rc).join("")}${rc({id:0,codice:"",descrizione:"",tipo:"costo",attivo:1})}</table>`;
 }
 $("tbFreq").addEventListener("click",async e=>{const sv=e.target.closest("[data-fsv]"),dl=e.target.closest("[data-fdl]");
   try{if(sv){const tr=sv.closest("tr");await api("tabella_salva",{tabella:"frequenze",id:+sv.dataset.fsv,nome:tr.querySelector(".fn").value.trim(),mesi:+tr.querySelector(".fm").value});toast("Salvato");await caricaDati();renderFreqConti()}
     if(dl){if(!(await ask("Eliminare la frequenza? I cantieri che la usano resteranno senza frequenza.","Elimina")))return;await api("tabella_elimina",{tabella:"frequenze",id:+dl.dataset.fdl});toast("Eliminata");await caricaDati();renderFreqConti()}}catch(err){toast(err.message,6000)}});
+$("ctTxt").addEventListener("input",renderFreqConti);$("ctTipo").addEventListener("change",renderFreqConti);
+$("ctXls").onclick=()=>{if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const aoa=[["Codice","Descrizione","Tipo","Uso automatico","Attivo"],...S.conti.map(c=>[c.codice,c.descrizione,c.tipo==="ricavo"?"Ricavo":"Costo",c.uso==="canoni"?"Ricavi da canone":c.uso==="personale"?"Costo personale":"",c.attivo?"sì":"no"])];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Piano dei conti");XLSX.writeFile(wb,"Piano_dei_conti.xlsx")};
 $("tbConti").addEventListener("click",async e=>{const sv=e.target.closest("[data-csv]"),dl=e.target.closest("[data-cdl]");
   try{if(sv){const tr=sv.closest("tr");await api("tabella_salva",{tabella:"piano_conti",id:+sv.dataset.csv,codice:tr.querySelector(".cc").value.trim(),descrizione:tr.querySelector(".cd").value.trim(),tipo:tr.querySelector(".ct").value,uso:tr.querySelector(".cu").value,attivo:tr.querySelector(".ca").checked?1:0});toast("Conto salvato");await caricaDati();renderFreqConti()}
     if(dl){if(!(await ask("Eliminare il conto?","Elimina")))return;await api("tabella_elimina",{tabella:"piano_conti",id:+dl.dataset.cdl});toast("Eliminato");await caricaDati();renderFreqConti()}}catch(err){toast(err.message,6000)}});
@@ -2291,3 +2300,28 @@ $("pgXls").onclick=()=>{
   if(avvisi.size)toast("File creato, ma controlla: "+[...avvisi].slice(0,4).join("; ")+(avvisi.size>4?"…":""),10000);
   if(!P.salvato)toast("Attenzione: hai esportato le ore NON preparate (Rilevazione ore). Usa Prepara per paghe e Salva prima di esportare.",9000);
 };
+
+
+/* ================= Budget Mat/Att: duplica righe su altri cantieri ================= */
+function renderBdList(){
+  const q=$("bdTxt").value.trim().toLowerCase(),src=+$("bCant").value;
+  const L=ordinaCantieri().filter(c=>c.id!==src&&(!q||`${c.cliente} ${c.cantiere} ${c.destinazione} ${c.codiceProject}`.toLowerCase().includes(q)));
+  let h="",cli=null;
+  for(const c of L){if(c.cliente!==cli){cli=c.cliente;h+=`<div class="note" style="margin:8px 0 2px;font-weight:600">${esc(cli)}</div>`}
+    h+=`<label class="chk" style="flex-direction:row;display:flex;gap:8px;padding:3px 0;color:var(--ink)"><input type="checkbox" data-bdc="${c.id}" ${S.bdSel.has(c.id)?"checked":""}> ${esc(c.cantiere)} <span class="note">${c.codiceProject?esc(c.codiceProject)+" · ":""}${esc(TIPOLOGIE[c.tipologia]||"")}${c.destinazione?" · "+esc(c.destinazione):""}</span></label>`}
+  $("bdList").innerHTML=h||`<p class="note">Nessun cantiere.</p>`;$("bdList").dataset.vis=L.map(c=>c.id).join(",");
+  $("bdConta").textContent=`${S.bdSel.size} ${S.bdSel.size===1?"cantiere selezionato":"cantieri selezionati"}`;
+}
+$("bDup").onclick=()=>{
+  const R=S.budget.filter(b=>S.budSel.has(b.id));if(!R.length)return;const c=S.cantieri.get(+$("bCant").value);
+  $("bdInfo").innerHTML=`Da <b>${esc(c.cantiere)}</b> (${$("bAnno").value}): ${R.map(b=>esc(b.codice)+" "+esc(b.descrizione)+" · "+nf.format(sum(b.mesi))+" €").join("; ")}.`;
+  $("bdAnno").value=$("bAnno").value;$("bdSovr").checked=false;$("bdTxt").value="";S.bdSel=new Set();renderBdList();$("bdDlg").showModal();$("bdTxt").focus()};
+$("bdTxt").addEventListener("input",renderBdList);
+$("bdList").addEventListener("change",e=>{const t=e.target;if(!t.dataset.bdc)return;t.checked?S.bdSel.add(+t.dataset.bdc):S.bdSel.delete(+t.dataset.bdc);$("bdConta").textContent=`${S.bdSel.size} ${S.bdSel.size===1?"cantiere selezionato":"cantieri selezionati"}`});
+$("bdTutti").onclick=()=>{($("bdList").dataset.vis||"").split(",").filter(Boolean).forEach(id=>S.bdSel.add(+id));renderBdList()};
+$("bdNessuno").onclick=()=>{S.bdSel.clear();renderBdList()};
+$("bdNo").onclick=()=>$("bdDlg").close();
+$("bdForm").addEventListener("submit",async e=>{e.preventDefault();
+  if(!S.bdSel.size){toast("Seleziona almeno un cantiere");return}
+  try{const r=await api("budget_duplica",{ids:[...S.budSel],cantieri:[...S.bdSel],anno:+$("bdAnno").value,sovrascrivi:$("bdSovr").checked?1:0});
+    $("bdDlg").close();toast(`Budget duplicato: ${r.nuove} righe nuove${r.aggiornate?`, ${r.aggiornate} aggiornate`:""}${r.saltate?`, ${r.saltate} saltate (articolo già presente)`:""}`,7000)}catch(err){toast(err.message,6000)}});

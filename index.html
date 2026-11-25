@@ -46,7 +46,7 @@
       <button data-view="cantieri">Cantieri e assunzioni</button><button data-view="clienti">Clienti</button><button data-view="destinazioni">Destinazioni</button>
       <button data-view="dipendenti">Dipendenti</button><button data-view="articoli">Articoli</button><button data-view="budget">Budget Mat/Att</button></div></div>
     <div class="grp cont"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
-      <button data-view="listini">Listini</button><button data-view="rate">Rate da fatturare</button><button data-view="analitica">Contabilità analitica</button></div></div>
+      <button data-view="listini">Listini</button><button data-view="rate">Rate da fatturare</button><button data-view="analitica">Contabilità analitica</button><button data-view="conti">Piano dei conti</button></div></div>
     <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
       <button data-view="festivi">Festivi</button><button data-view="importa">Importa da Excel</button><button data-view="tabelle">Tabelle e parametri</button><button data-view="utenti">Utenti</button><button data-view="permessi">Permessi</button><button data-view="azzera">Azzera dati di prova</button></div></div>
   </nav>
@@ -237,7 +237,7 @@
         <label for="bCant">Cantiere<select id="bCant" style="max-width:420px"></select></label>
         <label for="bAnno">Anno<input type="number" id="bAnno" min="2000" max="2100" style="width:90px;padding:5px 6px;border:1px solid var(--line);border-radius:6px"></label>
       </div>
-      <div class="actions" style="margin-left:auto"><button class="btn" id="bBudXls">Scarica Excel</button></div>
+      <div class="actions" style="margin-left:auto"><button class="btn primary" id="bDup" disabled>Duplica le righe selezionate…</button><button class="btn" id="bBudXls">Scarica Excel</button></div>
     </div>
     <div class="page" id="budWrap"><div class="empty">Scegli un cantiere.</div></div>
   </section>
@@ -304,7 +304,7 @@
       </div>
       <div class="two" style="max-width:1200px">
         <div class="card"><h2>Frequenze di fatturazione</h2><p class="note">Ogni quanti mesi si fattura il canone del cantiere.</p><div id="tbFreq"></div></div>
-        <div class="card"><h2>Piano dei conti (analitica)</h2><p class="note">Voci di ricavo e di costo della contabilità analitica. Il primo conto di ricavo attivo è usato per i canoni dei cantieri senza conto specifico.</p><div id="tbConti"></div></div>
+        </div>
       </div>
       <div class="card" style="max-width:1200px"><h2>Giustificativi di assenza</h2>
         <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso.</p>
@@ -353,6 +353,21 @@
       <div class="actions" style="margin-left:auto"><button class="btn primary" id="raFatt" disabled>Segna fatturate le selezionate</button><button class="btn" id="raXls">Scarica Excel</button></div>
     </div>
     <div class="page" id="raWrap"></div>
+  </section>
+
+  <section class="view" id="v-conti">
+    <div class="toolbar">
+      <div class="filters">
+        <label for="ctTxt">Cerca<input id="ctTxt" type="search" class="search" style="min-width:220px;padding:5px 8px" placeholder="Codice o descrizione"></label>
+        <label for="ctTipo">Tipo<select id="ctTipo" data-nosearch="1"><option value="">Tutti</option><option value="ricavo">Ricavi</option><option value="costo">Costi</option></select></label>
+      </div>
+      <div class="actions" style="margin-left:auto"><button class="btn" id="ctXls">Scarica Excel</button></div>
+    </div>
+    <div class="page">
+      <div class="card" style="max-width:1100px"><h2>Piano dei conti (contabilità analitica)</h2>
+        <p class="note">Voci di ricavo e di costo della contabilità analitica. "Uso automatico": il conto usato per i ricavi da canone dei cantieri che non hanno un conto specifico. Le voci di spesa si collegano anche agli articoli (Anagrafiche → Articoli). Un conto con movimenti o articoli collegati non si elimina: si disattiva.</p>
+        <div id="tbConti"></div></div>
+    </div>
   </section>
 
   <section class="view" id="v-analitica">
@@ -513,6 +528,18 @@
     <label class="chk" style="align-self:end"><input type="checkbox" id="mvNeg"> Rettifica (importo negativo)</label>
     <label for="mvDesc" style="grid-column:1/-1">Descrizione<input id="mvDesc" maxlength="255"></label>
     <div class="actions" style="justify-content:flex-end;grid-column:1/-1"><button class="btn danger" type="button" id="mvDel" style="margin-right:auto">Elimina</button><button class="btn" type="button" id="mvNo">Annulla</button><button class="btn primary" type="submit">Salva</button></div>
+  </form>
+</dialog>
+<dialog id="bdDlg">
+  <form id="bdForm" class="frm" style="grid-template-columns:1fr 1fr;min-width:560px;max-width:720px">
+    <h2 style="margin:0;grid-column:1/-1">Duplica righe di budget su altri cantieri</h2>
+    <p class="note" style="margin:0;grid-column:1/-1" id="bdInfo"></p>
+    <label for="bdAnno">Anno di destinazione<input type="number" id="bdAnno" min="2000" max="2100"></label>
+    <label class="chk" style="align-self:end"><input type="checkbox" id="bdSovr"> Sovrascrivi se l'articolo ha già un budget</label>
+    <label for="bdTxt" style="grid-column:1/-1">Cantieri di destinazione<input type="search" id="bdTxt" placeholder="Filtra per cliente, cantiere, destinazione, project" data-libero="1"></label>
+    <div style="grid-column:1/-1" class="actions"><button class="btn small" type="button" id="bdTutti">Seleziona i visibili</button><button class="btn small" type="button" id="bdNessuno">Deseleziona tutti</button><span class="note" id="bdConta"></span></div>
+    <div id="bdList" style="grid-column:1/-1;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px"></div>
+    <div class="actions" style="justify-content:flex-end;grid-column:1/-1"><button class="btn" type="button" id="bdNo">Annulla</button><button class="btn primary" type="submit">Duplica</button></div>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
