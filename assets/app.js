@@ -87,6 +87,7 @@ async function api(action,body,query=""){
   let data={};try{data=await r.json()}catch(e){}
   if(r.status===401&&action!=="login"){mostraLogin();throw new Error(data.errore||"Sessione scaduta.")}
   if(r.status===419){await caricaMe();throw new Error("Sessione rinnovata: ripeti l'operazione.")}
+  if(r.status===428&&S.user){S.user.aziendaId=0;scegliAzienda(true);throw new Error(data.errore||"Scegli l'azienda.")}
   if(!r.ok)throw new Error(data.errore||("Errore "+r.status));
   return data;
 }
@@ -177,8 +178,48 @@ function applicaRuolo(){
   banner("");
 }
 let pollTimer=null;
+/* ================= azienda di lavoro ================= */
+function scegliAzienda(forzato){
+  const L=S.user.aziende||[];
+  if(!L.length){$("azList").innerHTML=`<div class="empty">Non sei abilitato a nessuna azienda: chiedi all'amministratore.</div>`}
+  else $("azList").innerHTML=L.map(a=>`<button type="button" data-az="${a.id}" class="${a.id===S.user.aziendaId?"cur":""}">${esc(a.nome)}${a.id===S.user.aziendaId?" <small>(attuale)</small>":""}</button>`).join("");
+  $("azChiudi").hidden=!!forzato;
+  $("azDlg").oncancel=e=>{if(forzato)e.preventDefault()};
+  if(!$("azDlg").open)$("azDlg").showModal();
+}
+$("azList").onclick=async e=>{const b=e.target.closest("button[data-az]");if(!b)return;
+  if(+b.dataset.az===S.user.aziendaId){$("azDlg").close();return}
+  if((S.dirty||S.kDirty)&&!(await ask("Ci sono modifiche non salvate: cambiando azienda andranno perse. Continuare?","Cambia azienda")))return;
+  try{await api("azienda_scegli",{aziendaId:+b.dataset.az});S.dirty=S.kDirty=false;location.reload()}catch(err){toast(err.message)}};
+$("azChiudi").onclick=()=>$("azDlg").close();
+$("azBtn").onclick=()=>scegliAzienda(false);
+$("umAz").onclick=()=>scegliAzienda(false);
+/* duplica un'anagrafica in un'altra azienda: tipo = cliente|destinazione|dipendente|cantiere|articolo|conto|listino */
+const DUP_NOMI={cliente:"il cliente",destinazione:"la destinazione",dipendente:"il dipendente",cantiere:"il cantiere",articolo:"l'articolo",conto:"il conto",listino:"il listino"};
+const DUP_NOTE={cantiere:"Vengono copiati anche le assunzioni (orari dei dipendenti). Cliente, cliente di fatturazione, destinazione, dipendenti e conto di ricavo vengono cercati per nome/codice nell'altra azienda e, se mancano, copiati. Non vengono copiati mesi, rate e movimenti.",
+  listino:"Vengono copiate le righe; il cliente e gli articoli vengono cercati nell'altra azienda (per nome e codice) e, se mancano, copiati.",
+  articolo:"La voce di spesa viene cercata per codice nell'altra azienda e, se manca, copiata.",
+  cliente:"I documenti del cliente (contratti, capitolati) restano solo in questa azienda."};
+const altreAziende=()=>(S.user.aziende||[]).filter(a=>a.id!==S.user.aziendaId);
+function btnDuplica(tipo,id,small){return id&&altreAziende().length?`<button type="button" class="btn${small?" small":""}" title="Copia in un'altra azienda" data-dup="${tipo}" data-dupid="${id}">Duplica in altra azienda</button>`:""}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-dup]");if(!b)return;e.preventDefault();e.stopPropagation();apriDuplica(b.dataset.dup,+b.dataset.dupid,b.dataset.dupnome||"")},true);
+function apriDuplica(tipo,id,nome){
+  const L=altreAziende();if(!L.length){toast("Non ci sono altre aziende su cui sei abilitato");return}
+  $("azDupTit").textContent=`Duplica ${DUP_NOMI[tipo]||""} in un'altra azienda`;
+  $("azDupNote").textContent=(nome?nome+". ":"")+"Se nell'azienda scelta esiste già (stesso nome o codice) non viene copiato di nuovo. "+(DUP_NOTE[tipo]||"");
+  $("azDupAz").innerHTML=L.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join("");
+  $("azDupOk").onclick=async()=>{try{const d=await api("duplica_azienda",{tipo,id,aziendaId:+$("azDupAz").value});$("azDupDlg").close();toast(d.messaggio,5000)}catch(err){toast(err.message,6000)}};
+  $("azDupDlg").showModal();
+}
+$("azDupNo").onclick=()=>$("azDupDlg").close();
+
 function avviaSessione(){
   applicaRuolo();
+  const az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);
+  $("azBtn").hidden=false;$("azBtn").textContent=az?az.nome:"Scegli azienda";$("azBtn").disabled=(S.user.aziende||[]).length<2&&!!az;
+  $("umAz").hidden=(S.user.aziende||[]).length<2;
+  document.title=(az?az.nome+" · ":"")+($("appName").textContent||"Previsto");
+  if(!az){scegliAzienda(true);return}
   if(S.user.cambioPassword)apriPwd(true);
   const v=location.hash.slice(1);showView(VIEWS.includes(v)?v:"previsto");
   caricaDati();
@@ -590,7 +631,7 @@ function renderList(){
   const L=ordinaCantieri().filter(c=>(!q||`${c.cliente} ${c.clienteFatt} ${c.cantiere} ${c.area} ${c.destinazione} ${c.codiceProject}`.toLowerCase().includes(q))&&(!fc||String(c.clienteId)===fc)&&(!ft||c.tipologia===ft)&&(fz===""||String(c.aziendaId||0)===fz)&&(!fa||overlap(c.inizio,c.fine,today,today)));
   const aperto=k=>!S.treeClosed.has(k)&&(q||S.treeOpen.has(k)||(fc&&modo==="cli"&&k==="c"+fc)||(S.sel&&L.some(c=>c.id===S.sel&&treeKeys(c,modo).includes(k))));
   const item=(c,ind)=>{const nA=assunzioniDi(c.id).filter(a=>overlap(a.inizio,a.fine,today,today)).length,att=overlap(c.inizio,c.fine,today,today);
-    return `<li class="lv${ind}"><button data-id="${c.id}" aria-current="${S.sel===c.id}"><span class="t">${esc(c.cantiere||"(senza nome)")}</span><span class="s">${c.azienda?`<b class="az">${esc(c.azienda)}</b> · `:`<b class="az no">senza azienda</b> · `}${modo==="dest"?esc(c.cliente)+" · ":""}${c.codiceProject?esc(c.codiceProject)+" · ":""}${esc(TIPOLOGIE[c.tipologia]||"")}${c.servizio?" · "+esc(c.servizio):""}${c.area?" · area "+esc(c.area):""} · ${nA} dip. · ${att?"attivo":"non attivo oggi"}</span></button></li>`};
+    return `<li class="lv${ind}"><button data-id="${c.id}" aria-current="${S.sel===c.id}"><span class="t">${esc(c.cantiere||"(senza nome)")}</span><span class="s">${modo==="dest"?esc(c.cliente)+" · ":""}${c.codiceProject?esc(c.codiceProject)+" · ":""}${esc(TIPOLOGIE[c.tipologia]||"")}${c.servizio?" · "+esc(c.servizio):""}${c.area?" · area "+esc(c.area):""} · ${nA} dip. · ${att?"attivo":"non attivo oggi"}</span></button></li>`};
   const nodo=(k,tit,n,ind)=>`<li class="tnode lv${ind}"><button data-tk="${esc(k)}" aria-expanded="${!!aperto(k)}"><span class="tw">${aperto(k)?"▾":"▸"}</span><span class="t">${esc(tit)}</span><span class="cnt">${n}</span></button></li>`;
   const perDest=(arr,pre,ind)=>{let h="";const M=new Map();const senza=[];
     for(const c of arr){if(c.destinazioneId){if(!M.has(c.destinazioneId))M.set(c.destinazioneId,{nome:c.destinazione,L:[]});M.get(c.destinazioneId).L.push(c)}else senza.push(c)}
@@ -650,10 +691,9 @@ function renderEditor(){
   const D=S.draft;if(!D){$("editor").innerHTML=`<div class="empty">Seleziona un cantiere dall'elenco.</div>`;return}
   const c=D.c,extra=c.tipologia==="extra";
   let h=`<div class="card"><div class="rowflex"><h2 style="margin:0">${D.isNew?"Nuovo cantiere":esc(c.cantiere||"(senza nome)")} <span class="muted" style="font-weight:400;font-size:13px">· Id riga ${esc(c.idRiga)}${c.aggiornatoDa?` · modificato da ${esc(c.aggiornatoDa)} il ${esc(itDateTime(c.aggiornato))}`:""}</span></h2>
-    <div class="actions">${D.isNew?"":`<button class="btn" id="bDupC">Duplica</button><button class="btn danger" id="bDelC">Elimina cantiere</button>`}</div></div>
+    <div class="actions">${D.isNew?"":`<button class="btn" id="bDupC">Duplica</button>${btnDuplica("cantiere",D.c.id)}<button class="btn danger" id="bDelC">Elimina cantiere</button>`}</div></div>
     <div class="fields">
       <label for="e_cliente">Cliente<select id="e_cliente">${opzioniClienti(c.clienteId)}</select></label>
-      <label for="e_az">Azienda *<select id="e_az">${opz(S.aziende,c.aziendaId||0,"— da indicare —")}</select></label>
       <label for="e_clifatt">Cliente di fatturazione<select id="e_clifatt">${opzioniClienti(c.clienteFattId||0).replace('<option value="">— scegli il cliente —</option>','<option value="0">— uguale al cliente —</option>')}</select></label>
       <label for="e_cantiere">Cantiere<input id="e_cantiere" value="${esc(c.cantiere)}"></label>
       <label for="e_project">Codice project<input id="e_project" value="${esc(c.codiceProject||"")}" maxlength="50"></label>
@@ -722,7 +762,6 @@ $("editor").addEventListener("change",e=>{
     if(isNaN(v)||v<0||v>24){toast("Valore non valido: usa un numero tra 0 e 24, es. 1,5 oppure 10/6");t.value=fmtIn(ore[+t.dataset.i]);return}
     ore[+t.dataset.i]=v;t.value=fmtIn(v);refreshSums(t.dataset.k);markDirty();return}
   if(t.dataset.af){D.A[+t.dataset.j][t.dataset.af]=t.value;markDirty();return}
-  if(t.id==="e_az"){D.c.aziendaId=+t.value||0;markDirty();return}
   if(t.id==="e_clifatt"){D.c.clienteFattId=+t.value||0;markDirty();return}
   if(t.id==="e_canone"){const v=t.value.trim()===""?null:parseImp(t.value);if(v!==null&&(isNaN(v)||v<0)){toast("Canone non valido");t.value=D.c.canoneMensile!=null?fmtIn(D.c.canoneMensile):"";return}D.c.canoneMensile=v;t.value=v==null?"":fmtIn(v);$("ratePrev").innerHTML=anteprimaRate(D.c);markDirty();return}
   if(t.id==="e_freq"){D.c.frequenzaId=+t.value||0;$("ratePrev").innerHTML=anteprimaRate(D.c);markDirty();return}
@@ -759,7 +798,6 @@ async function salvaCantiere(){
   const D=S.draft,c=D.c;
   if(!c.clienteId){toast("Scegli il cliente");return}
   if(!String(c.cantiere).trim()){toast("Indica il nome del cantiere");return}
-  if(!c.aziendaId){toast("Indica l'azienda (IGSA o IGSA FM)");$("e_az")?.closest("label")?.scrollIntoView({block:"center"});return}
   if(c.inizio&&c.fine&&c.fine<c.inizio){toast("La data fine del cantiere è precedente alla data inizio");return}
   for(const a of D.A){if(!String(a.dipendente).trim()){toast("Indica il nome di ogni dipendente");return}if(a.inizio&&a.fine&&a.fine<a.inizio){toast(`Date non valide per ${a.dipendente}`);return}}
   const btn=$("bSave");btn.disabled=true;btn.textContent="Salvataggio…";
@@ -829,7 +867,7 @@ function renderKEditor(){
   const k=S.kDraft;if(!k){$("kEditor").innerHTML=`<div class="empty">Seleziona un cliente dall'elenco.</div>`;return}
   const cant=ordinaCantieri().filter(c=>c.clienteId===k.id);
   $("kEditor").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">${k.id?esc(k.ragione_sociale):"Nuovo cliente"}${k.aggiornato_da?` <span class="muted" style="font-weight:400;font-size:13px">· modificato da ${esc(k.aggiornato_da)} il ${esc(itDateTime(k.aggiornato))}</span>`:""}</h2>
-     <div class="actions">${k.id?`<button class="btn danger" id="bDelK">Elimina cliente</button>`:""}</div></div>
+     <div class="actions">${k.id?`${btnDuplica("cliente",k.id)}<button class="btn danger" id="bDelK">Elimina cliente</button>`:""}</div></div>
     <form id="kForm" class="frm">
       ${CAMPI_K.map(([f,l])=>`<label for="k_${f}">${l}<input id="k_${f}" data-kf="${f}" value="${esc(k[f])}" ${f==="ragione_sociale"?"required":""}></label>`).join("")}
       <label class="wide" for="k_note">Note<textarea id="k_note" data-kf="note">${esc(k.note)}</textarea></label>
@@ -987,7 +1025,7 @@ async function caricaUtenti(){
   try{
     const [u,l]=await Promise.all([api("utenti"),api("registro")]);
     S.utenti=u.utenti;
-    $("uTable").innerHTML=`<tr><th>Utente</th><th>Nome</th><th>Email</th><th>Ruolo</th><th>Area</th><th>Stato</th><th>Ultimo accesso</th></tr>`+S.utenti.map(x=>`<tr class="click" data-uid="${x.id}"><td>${esc(x.username)}</td><td>${esc(x.nome)}</td><td>${x.email?esc(x.email):`<span class="pill warn">manca</span>`}</td><td><span class="role">${esc((S.ruoli||RUOLI)[x.ruolo]||x.ruolo)}</span></td><td>${esc(x.area||"tutte")}</td><td>${x.attivo?"attivo":`<span class="badge-off">disattivato</span>`}${x.cambio_password?` <span class="pill warn">deve cambiare password</span>`:""}</td><td>${esc(itDateTime(x.ultimo_accesso))||"mai"}</td></tr>`).join("");
+    $("uTable").innerHTML=`<tr><th>Utente</th><th>Nome</th><th>Email</th><th>Ruolo</th><th>Aziende</th><th>Area</th><th>Stato</th><th>Ultimo accesso</th></tr>`+S.utenti.map(x=>`<tr class="click" data-uid="${x.id}"><td>${esc(x.username)}</td><td>${esc(x.nome)}</td><td>${x.email?esc(x.email):`<span class="pill warn">manca</span>`}</td><td><span class="role">${esc((S.ruoli||RUOLI)[x.ruolo]||x.ruolo)}</span></td><td>${x.ruolo==="admin"?"tutte":esc((S.aziende||[]).filter(a=>(x.aziende||[]).includes(a.id)).map(a=>a.nome).join(", "))||`<span class="pill warn">nessuna</span>`}</td><td>${esc(x.area||"tutte")}</td><td>${x.attivo?"attivo":`<span class="badge-off">disattivato</span>`}${x.cambio_password?` <span class="pill warn">deve cambiare password</span>`:""}</td><td>${esc(itDateTime(x.ultimo_accesso))||"mai"}</td></tr>`).join("");
     $("logTable").innerHTML=`<tr><th>Quando</th><th>Utente</th><th>Azione</th><th>Dettaglio</th></tr>`+l.registro.map(r=>`<tr><td>${esc(itDateTime(r.ts))}</td><td>${esc(r.utente)}</td><td>${esc(r.azione.replace(/_/g," "))}</td><td>${esc(r.dettaglio)}</td></tr>`).join("");
   }catch(err){toast(err.message)}
 }
@@ -1001,6 +1039,8 @@ function renderUForm(){
     <label for="u_mail">Email (riceve il codice di accesso)<input id="u_mail" type="email" required value="${esc(u.email||"")}"></label>
     <label for="u_ruolo">Ruolo<select id="u_ruolo">${Object.entries(S.ruoli||RUOLI).map(([k,v])=>`<option value="${k}" ${u.ruolo===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
     <label for="u_area">Area<select id="u_area">${opz(S.aree,u.area_id||0,"— nessuna: vede tutti i cantieri —")}</select></label>
+    <fieldset class="wide u-az" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px"><legend>Aziende su cui può lavorare (l'Admin le vede tutte)</legend>
+      ${(S.aziende||[]).map(a=>`<label class="chk" style="display:inline-flex;margin-right:16px"><input type="checkbox" class="u_az" value="${a.id}" ${(u.aziende||[]).includes(a.id)?"checked":""}> ${esc(a.nome)}</label>`).join("")}</fieldset>
     <label for="u_pass">${u.id?"Nuova password (lascia vuoto per non cambiarla)":"Password iniziale"}<input id="u_pass" type="password" autocomplete="new-password" ${u.id?"":"required"}></label>
     <label class="chk"><input type="checkbox" id="u_att" ${u.attivo!==0?"checked":""}> Utente attivo</label>
     <p class="note wide" style="margin:0">La password iniziale o reimpostata va cambiata dall'utente al primo accesso. Minimo 10 caratteri, con lettere e numeri.</p>
@@ -1008,7 +1048,7 @@ function renderUForm(){
    </form>`;
   f.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-$("bNewU").onclick=()=>{S.uEdit={id:0,ruolo:"gestore",attivo:1,area_id:0};renderUForm();$("u_user").focus()};
+$("bNewU").onclick=()=>{S.uEdit={id:0,ruolo:"gestore",attivo:1,area_id:0,aziende:[S.user.aziendaId]};renderUForm();$("u_user").focus()};
 $("uTable").addEventListener("click",e=>{const r=e.target.closest("tr[data-uid]");if(!r)return;S.uEdit={...S.utenti.find(x=>x.id===+r.dataset.uid)};renderUForm()});
 $("uForm").addEventListener("click",async e=>{
   if(e.target.id==="uCancel"){S.uEdit=null;renderUForm()}
@@ -1017,7 +1057,7 @@ $("uForm").addEventListener("click",async e=>{
     try{await api("utente_elimina",{id:S.uEdit.id});S.uEdit=null;renderUForm();toast("Utente eliminato");caricaUtenti()}catch(err){toast(err.message)}}
 });
 $("uForm").addEventListener("submit",async e=>{e.preventDefault();
-  const body={id:S.uEdit.id||0,username:$("u_user").value.trim(),nome:$("u_nome").value.trim(),email:$("u_mail").value.trim(),ruolo:$("u_ruolo").value,areaId:+$("u_area").value||0,attivo:$("u_att").checked?1:0,password:$("u_pass").value};
+  const body={id:S.uEdit.id||0,username:$("u_user").value.trim(),nome:$("u_nome").value.trim(),email:$("u_mail").value.trim(),ruolo:$("u_ruolo").value,areaId:+$("u_area").value||0,attivo:$("u_att").checked?1:0,password:$("u_pass").value,aziende:[...document.querySelectorAll(".u_az:checked")].map(x=>+x.value)};
   try{await api("utente_salva",body);S.uEdit=null;renderUForm();toast("Utente salvato");caricaUtenti()}catch(err){toast(err.message)}});
 
 /* ================= Destinazioni (admin) ================= */
@@ -1042,7 +1082,7 @@ $("bNewD").onclick=async()=>{if(dDirty&&!(await ask("Ci sono modifiche non salva
 function renderDEditor(){
   const d=S.dDraft;if(!d){$("dEditor").innerHTML=`<div class="empty">Seleziona una destinazione.</div>`;return}
   const cant=ordinaCantieri().filter(c=>c.destinazioneId===d.id&&d.id);
-  $("dEditor").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">${d.id?esc(d.nome):"Nuova destinazione"}</h2><div class="actions">${d.id?`<button class="btn danger" id="bDelD">Elimina</button>`:""}</div></div>
+  $("dEditor").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">${d.id?esc(d.nome):"Nuova destinazione"}</h2><div class="actions">${d.id?`${btnDuplica("destinazione",d.id)}<button class="btn danger" id="bDelD">Elimina</button>`:""}</div></div>
     <form id="dForm" class="frm">${CAMPI_D.map(([f,l])=>`<label for="d_${f}">${l}<input id="d_${f}" data-df="${f}" value="${esc(d[f])}" ${f==="nome"?"required":""}></label>`).join("")}
       <label class="wide" for="d_note">Note<textarea id="d_note" data-df="note">${esc(d.note)}</textarea></label>
       <label class="chk wide"><input type="checkbox" data-df="attivo" ${d.attivo?"checked":""}> Destinazione attiva</label>
@@ -1073,7 +1113,7 @@ $("bNewP").onclick=async()=>{if(pDirty&&!(await ask("Ci sono modifiche non salva
 function renderPEditor(){
   const p=S.pDraft;if(!p){$("pEditor").innerHTML=`<div class="empty">Seleziona un dipendente.</div>`;return}
   const ass=[...S.assunzioni.values()].filter(a=>a.dipendenteId===p.id&&p.id).map(a=>({a,c:S.cantieri.get(a.cantiereId)})).filter(x=>x.c);
-  $("pEditor").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">${p.id?esc(p.nominativo):"Nuovo dipendente"}</h2><div class="actions">${p.id?`<button class="btn danger" id="bDelP">Elimina</button>`:""}</div></div>
+  $("pEditor").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">${p.id?esc(p.nominativo):"Nuovo dipendente"}</h2><div class="actions">${p.id?`${btnDuplica("dipendente",p.id)}<button class="btn danger" id="bDelP">Elimina</button>`:""}</div></div>
     <form id="pForm" class="frm">
       <label for="p_nominativo">Cognome e nome *<input id="p_nominativo" data-pf="nominativo" required value="${esc(p.nominativo)}"></label>
       <label for="p_cf">Codice fiscale<input id="p_cf" data-pf="codice_fiscale" maxlength="16" style="text-transform:uppercase" value="${esc(p.codice_fiscale)}"></label>
@@ -1209,7 +1249,7 @@ function renderArticoli(){
     <td><select class="av" aria-label="Voce di spesa">${conti(a.contoId||0)}</select></td>
     <td><input class="tbin an" value="${esc(a.note||"")}" aria-label="Note" placeholder="Note"></td>
     <td><label class="chk"><input type="checkbox" class="aa" ${a.attivo?"checked":""}> attivo</label></td>
-    <td style="text-align:right;white-space:nowrap"><button class="btn small ${a.id?"":"primary"}" data-asave="${a.id}">${a.id?"Salva":"Aggiungi"}</button>${a.id?` <button class="btn small danger" data-adel="${a.id}">Elimina</button>`:""}</td></tr>`;
+    <td style="text-align:right;white-space:nowrap"><button class="btn small ${a.id?"":"primary"}" data-asave="${a.id}">${a.id?"Salva":"Aggiungi"}</button>${a.id?` ${btnDuplica("articolo",a.id,1)} <button class="btn small danger" data-adel="${a.id}">Elimina</button>`:""}</td></tr>`;
   $("tbArticoli").innerHTML=`<table class="simple art"><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th>Categoria</th><th>Voce di spesa (analitica)</th><th>Note</th><th>Stato</th><th></th></tr>
     ${riga({id:0,codice:"",descrizione:"",um:"",categoria:"materiale",contoId:(S.conti.find(c=>c.codice==="C02")||{}).id||0,attivo:1})}${L.map(riga).join("")}</table>
     <p class="note">${L.length} di ${S.articoli.length} articoli.</p>`;
@@ -1756,7 +1796,7 @@ function renderFreqConti(){
     <td><select class="ct" aria-label="Tipo"><option value="ricavo" ${c.tipo==="ricavo"?"selected":""}>Ricavo</option><option value="costo" ${c.tipo==="costo"?"selected":""}>Costo</option></select></td>
     <td><select class="cu" aria-label="Uso" data-nosearch="1"><option value="">—</option><option value="canoni" ${c.uso==="canoni"?"selected":""}>Ricavi da canone</option>${c.uso==="personale"?`<option value="personale" selected>Costo personale</option>`:""}</select></td>
     <td><label class="chk"><input type="checkbox" class="ca" ${c.attivo?"checked":""}> attivo</label></td>
-    <td style="text-align:right;white-space:nowrap"><button class="btn small ${c.id?"":"primary"}" data-csv="${c.id}">${c.id?"Salva":"Aggiungi"}</button>${c.id?` <button class="btn small danger" data-cdl="${c.id}">Elimina</button>`:""}</td></tr>`;
+    <td style="text-align:right;white-space:nowrap"><button class="btn small ${c.id?"":"primary"}" data-csv="${c.id}">${c.id?"Salva":"Aggiungi"}</button>${c.id?` ${btnDuplica("conto",c.id,1)} <button class="btn small danger" data-cdl="${c.id}">Elimina</button>`:""}</td></tr>`;
   const ctq=($("ctTxt")?.value||"").trim().toLowerCase(),ctt=$("ctTipo")?.value||"",CL=S.conti.filter(c=>(!ctq||`${c.codice} ${c.descrizione}`.toLowerCase().includes(ctq))&&(!ctt||c.tipo===ctt));
   $("tbConti").innerHTML=`<table class="simple"><tr><th>Codice</th><th>Descrizione</th><th>Tipo</th><th>Uso automatico</th><th></th><th></th></tr>${CL.map(rc).join("")}${rc({id:0,codice:"",descrizione:"",tipo:"costo",attivo:1})}</table>`;
 }
@@ -1792,7 +1832,7 @@ function renderLiEditor(){
   const amb=l._amb||(l.cantiereId?"cantiere":"cliente"),usati=new Set(l.righe.map(r=>r.articoloId)),disp=S.articoli.filter(a=>a.attivo&&!usati.has(a.id));
   const cant=ordinaCantieri();
   $("liEditor").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">${l.id?esc(l.nome):"Nuovo listino"}${l.aggiornatoDa?` <span class="muted" style="font-weight:400;font-size:13px">· modificato da ${esc(l.aggiornatoDa)} il ${esc(itDateTime(l.aggiornato))}</span>`:""}</h2>
-    <div class="actions">${l.id?`<button class="btn" id="liDup" type="button">Duplica</button><button class="btn danger" id="liDel" type="button">Elimina</button>`:""}</div></div>
+    <div class="actions">${l.id?`<button class="btn" id="liDup" type="button">Duplica</button>${btnDuplica("listino",l.id)}<button class="btn danger" id="liDel" type="button">Elimina</button>`:""}</div></div>
    <div class="fields">
     <label for="li_nome">Nome del listino<input id="li_nome" value="${esc(l.nome)}" maxlength="150" placeholder="es. Listino 2027 Sogegros"></label>
     <label for="li_amb">Vale per<select id="li_amb"><option value="cliente" ${amb==="cliente"?"selected":""}>Cliente di fatturazione (tutti i suoi cantieri)</option><option value="cantiere" ${amb==="cantiere"?"selected":""}>Solo un cantiere</option></select></label>
@@ -1919,7 +1959,7 @@ function renderRate(){
   let h=`<div class="kv" style="max-width:900px"><div><small>Rate da fatturare</small><b>${daF.length}</b></div><div><small>Importo da fatturare</small><b>${nf.format(tot)} €</b></div><div><small>Già fatturate</small><b>${L.length-daF.length} · ${nf.format(totF)} €</b></div></div>
    <div class="cardwide"><table class="list rate"><thead><tr><th><input type="checkbox" id="raAll" aria-label="Seleziona tutte" ${daF.length&&daF.every(r=>S.rateSel.has(rataKey(r)))?"checked":""}></th><th>Cantiere</th><th>Periodo</th><th>Frequenza</th><th class="num">Canone mensile</th><th class="num">Mesi</th><th class="num">Importo €</th><th>Stato</th><th></th></tr></thead><tbody>`;
   for(const [,G] of per){
-    h+=`<tr class="grprow"><td colspan="9">${G[0].azienda?`<b class="az">${esc(G[0].azienda)}</b>`:`<b class="az no">senza azienda</b>`} › <b>${esc(G[0].clienteFatt)}</b> <span class="note">· ${G.length} ${G.length===1?"rata":"rate"} · da fatturare ${nf.format(sum(G.filter(r=>!r.rataId).map(r=>r.importo)))} €</span></td></tr>`;
+    h+=`<tr class="grprow"><td colspan="9"><b>${esc(G[0].clienteFatt)}</b> <span class="note">· ${G.length} ${G.length===1?"rata":"rate"} · da fatturare ${nf.format(sum(G.filter(r=>!r.rataId).map(r=>r.importo)))} €</span></td></tr>`;
     for(const r of G){const k=rataKey(r),per=`${ymTxt(Math.floor(+r.dal.slice(0,4)*12+ +r.dal.slice(5,7)-1))}${r.mesi>1?" – "+ymTxt(Math.floor(+r.al.slice(0,4)*12+ +r.al.slice(5,7)-1)):""}`;
       h+=`<tr class="${r.rataId?"fatta":""}"><td>${r.rataId?"":`<input type="checkbox" data-rk="${esc(k)}" ${S.rateSel.has(k)?"checked":""} aria-label="Seleziona">`}</td>
         <td>${esc(r.cantiere)}<br><span class="note">${r.codiceProject?esc(r.codiceProject)+" · ":""}${esc(r.destinazione)}${r.cliente!==r.clienteFatt?" · cliente "+esc(r.cliente):""}</span></td>
@@ -2012,7 +2052,7 @@ function apriMovimento(x){
   $("mvConto").innerHTML=S.conti.filter(c=>c.attivo||(x&&c.id===x.contoId)).map(c=>`<option value="${c.id}">${esc(c.codice)} · ${esc(c.descrizione)} (${c.tipo})</option>`).join("");
   if(x)$("mvConto").value=x.contoId;else{const c=S.conti.find(c=>c.tipo==="costo"&&c.attivo);if(c)$("mvConto").value=c.id}
   $("mvCant").innerHTML=`<option value="0">— nessun cantiere —</option>`+ordinaCantieri().map(c=>`<option value="${c.id}">${esc(c.cliente)} · ${esc(c.cantiere)}</option>`).join("");$("mvCant").value=x?x.cantiereId:($("anCant").value||0);
-  $("mvAz").innerHTML=`<option value="0">— dal cantiere —</option>`+(S.aziende||[]).map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join("");$("mvAz").value=x&&!x.cantiereId?x.aziendaId:0;
+  
   $("mvImp").value=x?fmtIn(Math.abs(x.importo)):"";$("mvNeg").checked=!!(x&&x.importo<0);$("mvDesc").value=x?x.descrizione:"";$("mvDel").hidden=!x;S.mvEdit=x;$("mvDlg").showModal();$("mvImp").focus();
 }
 $("anMov").onclick=()=>apriMovimento(null);
@@ -2154,7 +2194,7 @@ $("pmDef").onclick=async()=>{if(!(await ask("Riportare tutti i permessi ai valor
 const PG_MAX=12,GG2=["Do","Lu","Ma","Me","Gi","Ve","Sa"];
 function apriPaghe(){
   if(!$("pgAnno").value){const o=new Date();$("pgAnno").value=o.getFullYear();$("pgMese").innerHTML=MESI.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");$("pgMese").value=o.getMonth()+1}
-  const cur=$("pgAz").value;$("pgAz").innerHTML=(S.aziende||[]).map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join("");if(cur)$("pgAz").value=cur;
+  $("pgAz").innerHTML=(S.aziende||[]).filter(a=>a.id===S.user.aziendaId).map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join("");
   caricaPaghe();
 }
 async function caricaPaghe(){

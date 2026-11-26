@@ -408,3 +408,10 @@ table.cal.pg td.pgmov{background:#e3eef8!important}table.cal.pg td input{width:1
 table.cal.pg tr.pgd td{background:var(--tot-row);border-top:2px solid var(--line)}table.cal.pg tr.pgg td{color:var(--muted);font-size:11.5px}
 table.cal .c-dx{min-width:70px;text-align:right;font-weight:600;padding-right:6px}table.cal col.k-dx{width:72px}
 table.cal.pg .c-tipo{font-size:9.5px;letter-spacing:-.3px;overflow:visible;white-space:nowrap}
+
+/* azienda di lavoro */
+.azbtn{margin-left:10px;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.15);color:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.azbtn:disabled{cursor:default;opacity:1}
+.azlist{display:grid;gap:8px;margin:12px 0}
+.azlist button{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+.azlist button:hover,.azlist button.cur{border-color:var(--accent,#0a7);background:rgba(0,150,120,.08)}

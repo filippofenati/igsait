@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 21;
+const SCHEMA_VERSIONE = 22;
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -184,8 +184,51 @@ function richiedi_perm(string $f, string $liv = 'L'): array
     return $u;
 }
 
-/** Condizione SQL sui cantieri visibili all'utente (per area). */
+/* ================= azienda di lavoro (scelta al login) ================= */
+/** Tabelle con i dati separati per azienda (colonna azienda_id). */
+const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici'];
+
+/** tipo => [tabella, colonne che identificano lo stesso elemento in un'altra azienda] */
+const DUP_TABELLE = [
+    'cliente' => ['clienti', ['ragione_sociale']], 'destinazione' => ['destinazioni', ['nome']], 'dipendente' => ['dipendenti', ['nominativo_norm']],
+    'articolo' => ['articoli', ['codice']], 'conto' => ['piano_conti', ['codice']], 'cantiere' => ['cantieri', ['nome', 'cliente_id']], 'listino' => ['listini', ['nome']],
+];
+
+/** Aziende a cui l'utente può accedere (admin: tutte). */
+function aziende_utente(array $u): array
+{
+    if ($u['ruolo'] === 'admin' || !tabella_esiste('utenti_aziende')) return db()->query('SELECT id, nome FROM aziende ORDER BY nome')->fetchAll();
+    $st = db()->prepare('SELECT a.id, a.nome FROM aziende a JOIN utenti_aziende ua ON ua.azienda_id = a.id WHERE ua.utente_id = ? ORDER BY a.nome');
+    $st->execute([$u['id']]);
+    return $st->fetchAll();
+}
+
+/** Azienda su cui si sta lavorando: obbligatoria per tutti i dati operativi. */
+function AZ(): int
+{
+    static $az = null;
+    if ($az !== null) return $az;
+    $id = (int)($_SESSION['azienda'] ?? 0);
+    $u = utente_corrente();
+    if (!$id || !$u || !in_array($id, array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) errore('Scegli l\'azienda su cui lavorare.', 428);
+    return $az = $id;
+}
+
+/** Verifica che il record appartenga all'azienda corrente. */
+function della_azienda(string $tab, int $id, string $cosa = 'Elemento'): void
+{
+    $st = db()->prepare("SELECT 1 FROM $tab WHERE id = ? AND azienda_id = ?");
+    $st->execute([$id, AZ()]);
+    if (!$st->fetch()) errore("$cosa non trovato in questa azienda.", 404);
+}
+
+/** Condizione SQL sui cantieri visibili all'utente: azienda corrente e, se ha un'area, solo quella. */
 function filtro_area(array $u, string $alias = 'k'): array
+{
+    [$w, $p] = solo_area($u, $alias);
+    return ["$alias.azienda_id = ? AND $w", array_merge([AZ()], $p)];
+}
+function solo_area(array $u, string $alias = 'k'): array
 {
     if ($u['ruolo'] === 'admin' || $u['area_id'] === null) return ['1=1', []];
     return ["$alias.area_id = ?", [(int)$u['area_id']]];
@@ -655,6 +698,9 @@ function aggiorna_schema(): void
     // ---------------- v21: tolta la funzione Costi orari dipendenti (i dati restano nella tabella costi_orari) ----------------
     $pdo->exec("DELETE FROM permessi WHERE funzione = 'costi'");
 
+    // ---------------- v22: gestioni separate per azienda ----------------
+    if (!colonna_esiste('clienti', 'azienda_id')) separa_per_azienda($pdo, $T);
+
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
@@ -664,11 +710,11 @@ function dipendente_id_da_nome(string $nome, string $utente): int
     $nome = preg_replace('/\s+/', ' ', trim($nome));
     if ($nome === '') errore('Indica il nome del dipendente.');
     $n = norm_nome($nome);
-    $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ?');
-    $st->execute([$n]);
+    $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ? AND azienda_id = ?');
+    $st->execute([$n, AZ()]);
     $id = $st->fetch()['id'] ?? null;
     if ($id) return (int)$id;
-    db()->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, aggiornato_da) VALUES (?, ?, ?)')->execute([$nome, $n, $utente]);
+    db()->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?)')->execute([$nome, $n, $utente, AZ()]);
     return (int)db()->lastInsertId();
 }
 
@@ -857,4 +903,140 @@ function rate_cantiere(array $k, int $daYm, int $aYm): array
             'anno' => intdiv($mf, 12), 'mese' => $mf % 12 + 1, 'mesi' => $mesi, 'canone' => $canone, 'importo' => round($canone * $mesi, 2)];
     }
     return $out;
+}
+
+
+/**
+ * Migrazione v22: divide i dati esistenti tra le aziende.
+ * Ogni cantiere resta nell'azienda indicata sulla sua scheda (senza azienda: la prima); richieste, rapportini, rate e analitica seguono il cantiere.
+ * Clienti, destinazioni e dipendenti usati da più aziende vengono copiati in ciascuna; articoli e piano dei conti vengono copiati in tutte.
+ * Prima di modificare viene salvata una copia completa dei dati in allegati/backup_azzeramenti.
+ */
+function separa_per_azienda(PDO $pdo, string $T): void
+{
+    // copia di sicurezza
+    $dir = cartella_allegati() . '/backup_azzeramenti';
+    if (!is_dir($dir)) @mkdir($dir, 0750, true);
+    $copia = [];
+    foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t) $copia[$t] = $pdo->query("SELECT * FROM `$t`")->fetchAll();
+    if (@file_put_contents("$dir/prima_divisione_aziende_" . gmdate('Ymd_His') . '.json', json_encode($copia, JSON_UNESCAPED_UNICODE)) === false)
+        throw new RuntimeException('Impossibile salvare la copia di sicurezza prima di dividere i dati per azienda: aggiornamento annullato.');
+
+    if ((int)$pdo->query('SELECT COUNT(*) n FROM aziende')->fetch()['n'] === 0) $pdo->exec("INSERT INTO aziende (nome) VALUES ('IGSA')");
+    $AZ = array_map('intval', $pdo->query('SELECT id FROM aziende ORDER BY id')->fetchAll(PDO::FETCH_COLUMN));
+    $A1 = $AZ[0];
+
+    // colonne e chiavi
+    foreach (['clienti', 'destinazioni', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'assenze_giornata'] as $t)
+        if (!colonna_esiste($t, 'azienda_id')) $pdo->exec("ALTER TABLE $t ADD azienda_id INT NULL, ADD KEY k_{$t}_az (azienda_id)");
+    $drop = function (string $t, string $k) use ($pdo) { try { $pdo->exec("ALTER TABLE $t DROP INDEX $k"); } catch (Throwable $e) {} };
+    $drop('dipendenti', 'uk_dip_nome'); $drop('dipendenti', 'uk_dip_cf'); $drop('dipendenti', 'uk_dip_proj');
+    $drop('articoli', 'uk_art'); $drop('piano_conti', 'uk_conto'); $drop('destinazioni', 'uk_dest'); $drop('cantieri', 'uk_project');
+    $drop('richieste_extra', 'uk_num'); $drop('assenze_giornata', 'uk_ass');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS utenti_aziende (utente_id INT NOT NULL, azienda_id INT NOT NULL, PRIMARY KEY (utente_id, azienda_id),
+      CONSTRAINT fk_ua_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE, CONSTRAINT fk_ua_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE CASCADE) $T");
+    $pdo->exec('INSERT IGNORE INTO utenti_aziende (utente_id, azienda_id) SELECT u.id, a.id FROM utenti u CROSS JOIN aziende a');   // nessuno resta senza accesso
+
+    // 1) cantieri e dati che li seguono
+    $pdo->exec("UPDATE cantieri SET azienda_id = $A1 WHERE azienda_id IS NULL");
+    $pdo->exec('UPDATE richieste_extra q JOIN cantieri k ON k.id = q.cantiere_id SET q.azienda_id = k.azienda_id');
+    $pdo->exec('UPDATE richieste_extra q JOIN (SELECT r.richiesta_id, MIN(k.azienda_id) az FROM rapportini r JOIN cantieri k ON k.id = r.cantiere_id GROUP BY r.richiesta_id) x
+        ON x.richiesta_id = q.id SET q.azienda_id = x.az WHERE q.azienda_id IS NULL');
+    $pdo->exec('UPDATE richieste_extra q JOIN (SELECT cliente_id, MIN(azienda_id) az FROM cantieri GROUP BY cliente_id) x ON x.cliente_id = q.cliente_id SET q.azienda_id = x.az WHERE q.azienda_id IS NULL');
+    $pdo->exec("UPDATE richieste_extra SET azienda_id = $A1 WHERE azienda_id IS NULL");
+    $pdo->exec('UPDATE rate_fatturazione r JOIN cantieri k ON k.id = r.cantiere_id SET r.azienda_id = k.azienda_id');
+    $pdo->exec('UPDATE movimenti_analitici m LEFT JOIN cantieri k ON k.id = m.cantiere_id SET m.azienda_id = COALESCE(k.azienda_id, m.azienda_id, ' . $A1 . ')');
+    $pdo->exec('UPDATE listini l JOIN cantieri k ON k.id = l.cantiere_id SET l.azienda_id = k.azienda_id');
+
+    // copia di una riga in un'altra azienda (stesse colonne, nuovo id)
+    $cols = fn(string $t) => array_values(array_filter($pdo->query("SHOW COLUMNS FROM $t")->fetchAll(PDO::FETCH_COLUMN), fn($c) => $c !== 'id'));
+    $copia1 = function (string $t, int $id, int $az, array $cambia = []) use ($pdo, $cols): int {
+        $c = $cols($t);
+        $sel = implode(', ', array_map(fn($x) => $x === 'azienda_id' ? (string)$az : (array_key_exists($x, $cambia) ? $pdo->quote((string)$cambia[$x]) : "`$x`"), $c));
+        $pdo->exec("INSERT INTO $t (`" . implode('`, `', $c) . "`) SELECT $sel FROM $t WHERE id = $id");
+        return (int)$pdo->lastInsertId();
+    };
+    // dove viene usato un'anagrafica e con quale azienda: [tabella, colonna, espressione azienda]
+    $usi = [
+        'clienti' => [['cantieri', 'cliente_id', 't.azienda_id'], ['cantieri', 'cliente_fatt_id', 't.azienda_id'], ['richieste_extra', 'cliente_id', 't.azienda_id'],
+                      ['richieste_extra', 'cliente_fatt_id', 't.azienda_id'], ['rate_fatturazione', 'cliente_fatt_id', 't.azienda_id'],
+                      ['movimenti_analitici', 'cliente_id', 't.azienda_id'], ['movimenti_analitici', 'cliente_fatt_id', 't.azienda_id']],
+        'destinazioni' => [['cantieri', 'destinazione_id', 't.azienda_id'], ['richieste_extra', 'destinazione_id', 't.azienda_id'], ['movimenti_analitici', 'destinazione_id', 't.azienda_id']],
+        'dipendenti' => [['assunzioni', 'dipendente_id', '(SELECT azienda_id FROM cantieri WHERE id = t.cantiere_id)'],
+                         ['righe_mese', 'dipendente_id', '(SELECT azienda_id FROM cantieri WHERE id = t.cantiere_id)'], ['movimenti_analitici', 'dipendente_id', 't.azienda_id']],
+    ];
+    $mappa = [];   // [tabella][id originale][azienda] = id nella nuova azienda
+    foreach ($usi as $tab => $refs) {
+        foreach ($pdo->query("SELECT id FROM $tab")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            $id = (int)$id; $az = [];
+            foreach ($refs as [$rt, $rc, $expr]) foreach ($pdo->query("SELECT DISTINCT $expr AS a FROM $rt t WHERE t.$rc = $id")->fetchAll(PDO::FETCH_COLUMN) as $a) if ($a) $az[(int)$a] = 1;
+            $az = array_keys($az) ?: [$A1];
+            sort($az);
+            $pdo->exec("UPDATE $tab SET azienda_id = {$az[0]} WHERE id = $id");
+            $mappa[$tab][$id][$az[0]] = $id;
+            foreach (array_slice($az, 1) as $a) {
+                $nuovo = $copia1($tab, $id, $a);
+                $mappa[$tab][$id][$a] = $nuovo;
+                foreach ($refs as [$rt, $rc, $expr]) $pdo->exec("UPDATE $rt t SET t.$rc = $nuovo WHERE t.$rc = $id AND $expr = $a");
+            }
+        }
+    }
+    // listini del cliente: seguono il cliente; se il cliente è in più aziende, il listino viene copiato
+    foreach ($pdo->query('SELECT id, cliente_id FROM listini WHERE azienda_id IS NULL AND cliente_id IS NOT NULL')->fetchAll() as $l) {
+        foreach ($mappa['clienti'][(int)$l['cliente_id']] ?? [$A1 => (int)$l['cliente_id']] as $a => $cid) {
+            if ($cid === (int)$l['cliente_id']) { $pdo->exec("UPDATE listini SET azienda_id = $a WHERE id = {$l['id']}"); continue; }
+            $nl = $copia1('listini', (int)$l['id'], $a, ['cliente_id' => $cid]);
+            $pdo->exec("INSERT INTO listino_righe (listino_id, articolo_id, um, prezzo) SELECT $nl, articolo_id, um, prezzo FROM listino_righe WHERE listino_id = {$l['id']}");
+        }
+    }
+    $pdo->exec("UPDATE listini SET azienda_id = $A1 WHERE azienda_id IS NULL");
+    // assenze di giornata: seguono il dipendente (per nome) in ogni azienda in cui compare
+    foreach ($pdo->query('SELECT * FROM assenze_giornata')->fetchAll() as $x) {
+        $az = array_map('intval', $pdo->query('SELECT DISTINCT azienda_id FROM dipendenti WHERE nominativo_norm = ' . $pdo->quote($x['dipendente']))->fetchAll(PDO::FETCH_COLUMN)) ?: [$A1];
+        sort($az);
+        $pdo->prepare('UPDATE assenze_giornata SET azienda_id = ? WHERE dipendente = ? AND data = ?')->execute([$az[0], $x['dipendente'], $x['data']]);
+        foreach (array_slice($az, 1) as $a) $pdo->prepare('INSERT INTO assenze_giornata (dipendente, data, codice, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$x['dipendente'], $x['data'], $x['codice'], $x['aggiornato'], $x['aggiornato_da'], $a]);
+    }
+    // ore paghe preparate: chiavi "dipendente|cantiere" con gli id del dipendente nella sua azienda
+    foreach ($pdo->query('SELECT * FROM paghe_mese')->fetchAll() as $pm) {
+        $d = json_decode($pm['dati'], true) ?: []; $n = [];
+        foreach ($d as $k => $v) { [$dip, $c] = array_pad(explode('|', $k, 2), 2, ''); $nd = $mappa['dipendenti'][(int)$dip][(int)$pm['azienda_id']] ?? $dip; $n["$nd|$c"] = $v; }
+        $pdo->prepare('UPDATE paghe_mese SET dati = ? WHERE anno = ? AND mese = ? AND azienda_id = ?')->execute([json_encode($n), $pm['anno'], $pm['mese'], $pm['azienda_id']]);
+    }
+    // piano dei conti e articoli: copiati in tutte le aziende
+    $copiaTutte = function (string $tab, array $refs) use ($pdo, $AZ, $A1, $copia1): array {
+        $m = [];
+        foreach ($pdo->query("SELECT id FROM $tab")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            $id = (int)$id;
+            $pdo->exec("UPDATE $tab SET azienda_id = $A1 WHERE id = $id");
+            $m[$id][$A1] = $id;
+            foreach (array_slice($AZ, 1) as $a) {
+                $nuovo = $copia1($tab, $id, $a);
+                $m[$id][$a] = $nuovo;
+                foreach ($refs as [$rt, $rc, $expr]) $pdo->exec("UPDATE $rt t SET t.$rc = $nuovo WHERE t.$rc = $id AND $expr = $a");
+            }
+        }
+        return $m;
+    };
+    $copiaTutte('piano_conti', [['cantieri', 'conto_ricavo_id', 't.azienda_id'], ['movimenti_analitici', 'conto_id', 't.azienda_id']]);
+    $copiaTutte('articoli', [['budget_mat', 'articolo_id', '(SELECT azienda_id FROM cantieri WHERE id = t.cantiere_id)'],
+        ['listino_righe', 'articolo_id', '(SELECT azienda_id FROM listini WHERE id = t.listino_id)'],
+        ['richiesta_righe', 'articolo_id', '(SELECT azienda_id FROM richieste_extra WHERE id = t.richiesta_id)']]);
+    // voce di spesa degli articoli copiati: il conto con lo stesso codice nella stessa azienda
+    $pdo->exec('UPDATE articoli a JOIN piano_conti c0 ON c0.id = a.conto_id JOIN piano_conti c1 ON c1.codice = c0.codice AND c1.azienda_id = a.azienda_id SET a.conto_id = c1.id');
+    // mesi dell'analitica: per azienda
+    if (!colonna_esiste('mesi_analitica', 'azienda_id')) {
+        $pdo->exec("ALTER TABLE mesi_analitica ADD azienda_id INT NOT NULL DEFAULT $A1, DROP PRIMARY KEY, ADD PRIMARY KEY (azienda_id, anno, mese)");
+        foreach (array_slice($AZ, 1) as $a) $pdo->exec("INSERT IGNORE INTO mesi_analitica (azienda_id, anno, mese, chiuso, generato, generato_da, chiuso_il, chiuso_da)
+            SELECT $a, anno, mese, chiuso, generato, generato_da, chiuso_il, chiuso_da FROM mesi_analitica WHERE azienda_id = $A1");
+    }
+    // chiavi univoche per azienda
+    $pdo->exec('ALTER TABLE dipendenti ADD UNIQUE KEY uk_dip_nome (azienda_id, nominativo_norm), ADD UNIQUE KEY uk_dip_cf (azienda_id, codice_fiscale), ADD UNIQUE KEY uk_dip_proj (azienda_id, codice_project)');
+    $pdo->exec('ALTER TABLE articoli ADD UNIQUE KEY uk_art (azienda_id, codice)');
+    $pdo->exec('ALTER TABLE piano_conti ADD UNIQUE KEY uk_conto (azienda_id, codice)');
+    $pdo->exec('ALTER TABLE destinazioni ADD UNIQUE KEY uk_dest (azienda_id, nome)');
+    $pdo->exec('ALTER TABLE cantieri ADD UNIQUE KEY uk_project (azienda_id, codice_project)');
+    $pdo->exec('ALTER TABLE richieste_extra ADD UNIQUE KEY uk_num (azienda_id, anno, numero)');
+    $pdo->exec('ALTER TABLE assenze_giornata ADD UNIQUE KEY uk_ass (azienda_id, dipendente, data)');
 }

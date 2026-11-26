@@ -35,6 +35,7 @@
 
 <header class="top">
   <h1 id="appName">Previsto Cantieri</h1>
+  <button id="azBtn" class="azbtn" hidden title="Azienda su cui stai lavorando">—</button>
   <nav class="tabs" aria-label="Sezioni">
     <button data-view="previsto" aria-selected="true">Rilevazione ore</button>
     <button data-view="oredip" aria-selected="false">Ore dipendenti</button>
@@ -56,6 +57,7 @@
       <button id="umBtn" aria-haspopup="true" aria-expanded="false">Utente ▾</button>
       <div class="menu" id="umMenu">
         <div class="who" id="umWho"></div>
+        <button id="umAz">Cambia azienda</button>
         <button id="umPwd">Cambia password</button>
         <button id="umOut">Esci</button>
       </div>
@@ -105,7 +107,7 @@
             <select id="lGrp" aria-label="Raggruppa" data-nosearch="1"><option value="cli">Albero: cliente › destinazione › cantiere</option><option value="dest">Albero: destinazione › cantiere</option></select>
             <select id="lCli" aria-label="Cliente"><option value="">Tutti i clienti</option></select>
             <select id="lTip" aria-label="Tipologia"><option value="">Tutte le tipologie</option><option value="ordinario">Ordinari</option><option value="extra">Extra</option><option value="periodico">Periodici</option></select>
-            <select id="lAz" aria-label="Azienda"><option value="">Tutte le aziende</option></select>
+            <select id="lAz" aria-label="Azienda" hidden><option value="">Tutte le aziende</option></select>
             <select id="lAtt" aria-label="Stato"><option value="">Attivi e non attivi</option><option value="att">Solo attivi oggi</option></select>
           </div>
           <div class="actions"><button class="btn small" id="lApri" type="button">Apri tutto</button><button class="btn small" id="lChiudi" type="button">Chiudi tutto</button></div>
@@ -346,7 +348,7 @@
       <div class="filters">
         <label for="raAnno">Anno<input id="raAnno" type="number" min="2000" max="2100" style="width:80px"></label>
         <label for="raMese">Mese<select id="raMese"></select></label>
-        <label for="raAz">Azienda<select id="raAz"><option value="">Tutte</option></select></label>
+        <label for="raAz" hidden>Azienda<select id="raAz"><option value="">Tutte</option></select></label>
         <label for="raCli">Cliente di fatturazione<select id="raCli"></select></label>
         <label class="chk" style="flex-direction:row;align-items:center;gap:6px;align-self:end"><input type="checkbox" id="raArr" checked> Includi rate arretrate non fatturate</label>
       </div>
@@ -375,12 +377,12 @@
       <div class="filters">
         <label for="anAnno">Anno<input id="anAnno" type="number" min="2000" max="2100" style="width:80px"></label>
         <label for="anMese">Mese<select id="anMese"></select></label>
-        <label for="anAz">Azienda<select id="anAz"></select></label>
+        <label for="anAz" hidden>Azienda<select id="anAz"></select></label>
         <label for="anCli">Cliente<select id="anCli"></select></label>
         <label for="anDest">Destinazione<select id="anDest"></select></label>
         <label for="anCant">Cantiere<select id="anCant"></select></label>
         <label for="anArea">Area<select id="anArea"></select></label>
-        <label for="anVista">Vista<select id="anVista"><option value="cant">Riepilogo per cantiere</option><option value="az">Riepilogo per azienda</option><option value="conti">Riepilogo per conto</option><option value="mov">Movimenti</option></select></label>
+        <label for="anVista">Vista<select id="anVista"><option value="cant">Riepilogo per cantiere</option><option value="conti">Riepilogo per conto</option><option value="mov">Movimenti</option></select></label>
       </div>
       <div class="actions" style="margin-left:auto"><button class="btn primary" id="anGen">Genera ricavi del mese</button><button class="btn" id="anMov">+ Movimento</button><button class="btn" id="anChiudi">Chiudi mese</button><button class="btn" id="anXls">Scarica Excel</button></div>
     </div>
@@ -411,7 +413,7 @@
       <div class="filters">
         <label for="pgAnno">Anno<input id="pgAnno" type="number" min="2000" max="2100" style="width:80px"></label>
         <label for="pgMese">Mese<select id="pgMese" data-nosearch="1"></select></label>
-        <label for="pgAz">Azienda<select id="pgAz" data-nosearch="1"></select></label>
+        <label for="pgAz" hidden>Azienda<select id="pgAz" data-nosearch="1"></select></label>
         <label for="pgTxt">Cerca dipendente<input id="pgTxt" type="search" class="search" style="min-width:180px;padding:5px 8px" placeholder="Nome o codice fiscale"></label>
         <label class="chk" style="flex-direction:row;align-items:center;gap:6px;align-self:end"><input type="checkbox" id="pgDett" checked> Righe per cantiere</label>
       </div>
@@ -453,6 +455,20 @@
 </main>
 
 <dialog id="dlg"><p id="dlgTxt"></p><div class="actions" style="justify-content:flex-end"><button class="btn" id="dlgNo">Annulla</button><button class="btn danger" id="dlgYes">Conferma</button></div></dialog>
+<dialog id="azDlg" class="azdlg">
+  <h2 style="margin:0 0 8px">Su quale azienda vuoi lavorare?</h2>
+  <p class="note">Anagrafiche, rilevazione ore, extra, rate, analitica e ore paghe sono separati per azienda. Puoi cambiarla quando vuoi dal pulsante con il nome dell'azienda in alto.</p>
+  <div id="azList" class="azlist"></div>
+  <div class="actions" style="justify-content:flex-end"><button type="button" id="azChiudi" class="btn">Annulla</button></div>
+</dialog>
+<dialog id="azDupDlg">
+  <div class="frm" style="grid-template-columns:1fr;min-width:320px">
+    <h2 id="azDupTit" style="margin:0">Duplica in un'altra azienda</h2>
+    <p class="note" id="azDupNote" style="margin:0"></p>
+    <label for="azDupAz">Azienda di destinazione<select id="azDupAz" data-nosearch="1"></select></label>
+    <div class="actions" style="justify-content:flex-end"><button type="button" id="azDupNo" class="btn">Annulla</button><button type="button" id="azDupOk" class="btn primary">Duplica</button></div>
+  </div>
+</dialog>
 <dialog id="pwdDlg">
   <form id="pwdForm" class="frm" style="grid-template-columns:1fr;min-width:300px">
     <h2 style="margin:0" id="pwdTitle">Cambia password</h2>
@@ -523,7 +539,7 @@
     <label for="mvMese">Mese di competenza<input type="month" id="mvMese" required></label>
     <label for="mvConto">Conto<select id="mvConto" required></select></label>
     <label for="mvCant">Cantiere<select id="mvCant"></select></label>
-    <label for="mvAz">Azienda (se senza cantiere)<select id="mvAz"></select></label>
+    <label for="mvAz" hidden>Azienda (se senza cantiere)<select id="mvAz"></select></label>
     <label for="mvImp">Importo €<input id="mvImp" inputmode="decimal" required></label>
     <label class="chk" style="align-self:end"><input type="checkbox" id="mvNeg"> Rettifica (importo negativo)</label>
     <label for="mvDesc" style="grid-column:1/-1">Descrizione<input id="mvDesc" maxlength="255"></label>

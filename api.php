@@ -32,7 +32,17 @@ switch ($a) {
 /* ================= autenticazione ================= */
 case 'me':
     $u = utente_corrente();
+    if ($u && !empty($_SESSION['azienda']) && !in_array((int)$_SESSION['azienda'], array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) $_SESSION['azienda'] = 0;
+    if ($u && empty($_SESSION['azienda']) && count($l = aziende_utente($u)) === 1) $_SESSION['azienda'] = (int)$l[0]['id'];
     json_out(['utente' => $u ? pubblico($u) : null, 'csrf' => $_SESSION['csrf'], 'nomeApp' => config()['nome_app'] ?? 'Previsto Cantieri']);
+
+case 'azienda_scegli':
+    $u = richiedi();
+    $id = (int)(input()['aziendaId'] ?? 0);
+    if (!in_array($id, array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) errore('Non sei abilitato a lavorare su questa azienda.', 403);
+    $_SESSION['azienda'] = $id;
+    registra('azienda', nome_azienda($id));
+    json_out(['ok' => true, 'utente' => pubblico($u)]);
 
 case 'login':
     $in = input();
@@ -148,7 +158,7 @@ case 'dati':
         $clienti = db()->query("SELECT c.*, (SELECT COUNT(*) FROM cantieri k WHERE k.cliente_id = c.id) AS n_cantieri,
             (SELECT COUNT(*) FROM documenti_cliente d WHERE d.cliente_id = c.id) AS n_documenti,
             (SELECT MIN(d.data_rinnovo) FROM documenti_cliente d WHERE d.cliente_id = c.id AND d.data_rinnovo >= (UTC_DATE() - INTERVAL 60 DAY)) AS prossimo_rinnovo
-            FROM clienti c ORDER BY ragione_sociale")->fetchAll();
+            FROM clienti c WHERE c.azienda_id = " . AZ() . " ORDER BY ragione_sociale")->fetchAll();
         foreach ($clienti as &$c) { $c['n_documenti'] = (int)$c['n_documenti']; $c['id'] = (int)$c['id']; $c['attivo'] = (int)$c['attivo']; $c['versione'] = (int)$c['versione']; $c['n_cantieri'] = (int)$c['n_cantieri']; $c['note'] = $c['note'] ?? ''; }
         unset($c);
     } else {
@@ -176,20 +186,20 @@ case 'dati':
     $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'codicePaghe' => $r['codice_paghe'] ?? ''],
         db()->query('SELECT * FROM giustificativi ORDER BY codice')->fetchAll());
     if ($admin) {
-        $dest = db()->query('SELECT d.*, (SELECT COUNT(*) FROM cantieri k WHERE k.destinazione_id = d.id) AS n_cantieri FROM destinazioni d ORDER BY nome')->fetchAll();
+        $dest = db()->query('SELECT d.*, (SELECT COUNT(*) FROM cantieri k WHERE k.destinazione_id = d.id) AS n_cantieri FROM destinazioni d WHERE d.azienda_id = ' . AZ() . ' ORDER BY nome')->fetchAll();
         foreach ($dest as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['n_cantieri'] = (int)$d['n_cantieri']; $d['note'] = $d['note'] ?? ''; }
         unset($d);
-        $dip = db()->query('SELECT d.id, d.nominativo, d.codice_fiscale, d.codice_project, d.attivo, d.note, d.aggiornato, d.aggiornato_da FROM dipendenti d ORDER BY nominativo')->fetchAll();
+        $dip = db()->query('SELECT d.id, d.nominativo, d.codice_fiscale, d.codice_project, d.attivo, d.note, d.aggiornato, d.aggiornato_da FROM dipendenti d WHERE d.azienda_id = ' . AZ() . ' ORDER BY nominativo')->fetchAll();
         foreach ($dip as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['codice_fiscale'] = $d['codice_fiscale'] ?? ''; $d['codice_project'] = $d['codice_project'] ?? ''; $d['note'] = $d['note'] ?? ''; }
         unset($d);
-        $art = db()->query('SELECT * FROM articoli ORDER BY codice')->fetchAll();
+        $art = db()->query('SELECT * FROM articoli WHERE azienda_id = ' . AZ() . ' ORDER BY codice')->fetchAll();
         foreach ($art as &$x) { $x['id'] = (int)$x['id']; $x['attivo'] = (int)$x['attivo']; $x['note'] = $x['note'] ?? ''; $x['contoId'] = (int)($x['conto_id'] ?? 0); }
         unset($x);
     } else {
         $dest = [];
         foreach ($cant as $k) if ($k['destinazioneId']) $dest[$k['destinazioneId']] = ['id' => $k['destinazioneId'], 'nome' => $k['destinazione']];
         $dest = array_values($dest);
-        $dip = array_map(fn($r) => ['id' => (int)$r['id'], 'nominativo' => $r['nominativo'], 'attivo' => 1, 'note' => $r['note'] ?? ''], db()->query('SELECT id, nominativo, note FROM dipendenti WHERE attivo = 1 ORDER BY nominativo')->fetchAll());
+        $dip = array_map(fn($r) => ['id' => (int)$r['id'], 'nominativo' => $r['nominativo'], 'attivo' => 1, 'note' => $r['note'] ?? ''], db()->query('SELECT id, nominativo, note FROM dipendenti WHERE attivo = 1 AND azienda_id = ' . AZ() . ' ORDER BY nominativo')->fetchAll());
         $art = [];
     }
     json_out(['clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'aree' => $aree, 'servizi' => $serv, 'giustificativi' => $giust,
@@ -198,7 +208,7 @@ case 'dati':
         'aziende' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'codicePaghe' => $r['codice_paghe'] ?? ''], db()->query('SELECT id, nome, codice_paghe FROM aziende ORDER BY nome')->fetchAll()),
         'frequenze' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'mesi' => (int)$r['mesi']], db()->query('SELECT * FROM frequenze_fatturazione ORDER BY mesi, nome')->fetchAll()),
         'pianoConti' => $admin ? array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'uso' => $r['uso']],
-            db()->query('SELECT * FROM piano_conti ORDER BY tipo DESC, codice')->fetchAll()) : [],
+            db()->query('SELECT * FROM piano_conti WHERE azienda_id = ' . AZ() . ' ORDER BY tipo DESC, codice')->fetchAll()) : [],
         'tipiAllegato' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'inFatturazione' => (int)$r['in_fatturazione'], 'attivo' => (int)$r['attivo'],
             'ambito' => $r['ambito'], 'campiContratto' => (int)$r['campi_contratto']], db()->query('SELECT * FROM tipi_allegato ORDER BY ambito DESC, nome')->fetchAll()),
         'parametri' => puo($u, 'impostazioni') ? ['emailFatturazione' => impostazione('email_fatturazione', 'amministrazione@igsasrl.it')] : []]);
@@ -224,8 +234,8 @@ case 'mese':
     $st->execute($base);
     foreach ($st as $r) $celle[] = [(int)$r['cantiere_id'], $r['riga'], (int)$r['giorno'], $r['valore']];
     $da = sprintf('%04d-%02d-01', $y, $m);
-    $st = db()->prepare("SELECT dipendente, DATE_FORMAT(data,'%Y-%m-%d') AS data, codice FROM assenze_giornata WHERE data BETWEEN ? AND LAST_DAY(?)");
-    $st->execute([$da, $da]);
+    $st = db()->prepare("SELECT dipendente, DATE_FORMAT(data,'%Y-%m-%d') AS data, codice FROM assenze_giornata WHERE azienda_id = ? AND data BETWEEN ? AND LAST_DAY(?)");
+    $st->execute([AZ(), $da, $da]);
     $assenze = $st->fetchAll();
     $coll = [];
     $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, r.id AS rid, r.stato, q.id AS qid, q.anno AS qanno, q.numero, q.oggetto
@@ -255,12 +265,12 @@ case 'cella_salva':
     $pdo->beginTransaction();
     $tok = $val === null ? null : interpreta_valore((string)$val);
     // un valore diverso da un giustificativo di giornata cancella l'eventuale assenza del giorno (vale per tutti i cantieri)
-    $st = $pdo->prepare('SELECT codice FROM assenze_giornata WHERE dipendente = ? AND data = ?');
-    $st->execute([$dip, $data]);
+    $st = $pdo->prepare('SELECT codice FROM assenze_giornata WHERE dipendente = ? AND data = ? AND azienda_id = ?');
+    $st->execute([$dip, $data, AZ()]);
     $assPrima = $st->fetch()['codice'] ?? null;
     if ($assPrima && (!$tok || $tok['tipo'] !== 'giornata')) {
-        $pdo->prepare('DELETE FROM assenze_giornata WHERE dipendente = ? AND data = ?')->execute([$dip, $data]);
-        $pdo->prepare('DELETE FROM celle_manuali WHERE dipendente = ? AND anno = ? AND mese = ? AND giorno = ? AND valore = ?')->execute([$dip, $y, $m, $g, $assPrima]);
+        $pdo->prepare('DELETE FROM assenze_giornata WHERE dipendente = ? AND data = ? AND azienda_id = ?')->execute([$dip, $data, AZ()]);
+        $pdo->prepare('DELETE FROM celle_manuali WHERE dipendente = ? AND anno = ? AND mese = ? AND giorno = ? AND valore = ? AND cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ?)')->execute([$dip, $y, $m, $g, $assPrima, AZ()]);
         $avviso = "$assPrima del " . sprintf('%02d/%02d', $g, $m) . " tolto da tutti i cantieri di questo dipendente.";
     }
     if ($tok === null) {
@@ -270,9 +280,9 @@ case 'cella_salva':
             ON DUPLICATE KEY UPDATE valore = VALUES(valore), dipendente = VALUES(dipendente), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')
             ->execute([$c['id'], $y, $m, $riga, $g, $tok['valore'], $dip, $u['username']]);
         if ($tok['tipo'] === 'giornata') {
-            $pdo->prepare('INSERT INTO assenze_giornata (dipendente, data, codice, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)
+            $pdo->prepare('INSERT INTO assenze_giornata (dipendente, data, codice, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?, ?)
                 ON DUPLICATE KEY UPDATE codice = VALUES(codice), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')
-                ->execute([$dip, $data, $tok['valore'], $u['username']]);
+                ->execute([$dip, $data, $tok['valore'], $u['username'], AZ()]);
             $bloccati = cantieri_bloccati_dipendente($dip, $y, $m, (int)$c['id']);
             $avviso = $tok['valore'] . ' riportato su tutti i cantieri del dipendente in quel giorno.'
                 . ($bloccati ? ' Non riportato nei cantieri già inseriti/controllati: ' . implode(', ', $bloccati) . '.' : '');
@@ -377,6 +387,7 @@ case 'cliente_salva':
     $id = (int)($in['id'] ?? 0);
     if ($id) {
         $sets = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($campi)));
+        della_azienda('clienti', $id, 'Cliente');
         $st = db()->prepare("UPDATE clienti SET $sets, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id AND versione = :v");
         $st->execute($campi + ['u' => $u['username'], 'id' => $id, 'v' => (int)($in['versione'] ?? 0)]);
         if ($st->rowCount() === 0) errore('Il cliente è stato modificato da un altro utente: ricarica e riprova.', 409);
@@ -384,7 +395,7 @@ case 'cliente_salva':
     } else {
         $cols = implode(', ', array_keys($campi));
         $vals = implode(', ', array_map(fn($k) => ":$k", array_keys($campi)));
-        db()->prepare("INSERT INTO clienti ($cols, aggiornato, aggiornato_da) VALUES ($vals, UTC_TIMESTAMP(), :u)")->execute($campi + ['u' => $u['username']]);
+        db()->prepare("INSERT INTO clienti ($cols, aggiornato, aggiornato_da, azienda_id) VALUES ($vals, UTC_TIMESTAMP(), :u, :az)")->execute($campi + ['u' => $u['username'], 'az' => AZ()]);
         $id = (int)db()->lastInsertId();
         registra('cliente_nuovo', $campi['ragione_sociale']);
     }
@@ -393,6 +404,7 @@ case 'cliente_salva':
 case 'cliente_elimina':
     richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
+    della_azienda('clienti', $id, 'Cliente');
     $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE cliente_id = ?');
     $st->execute([$id]);
     if ((int)$st->fetch()['n'] > 0) errore('Il cliente ha dei cantieri: elimina o sposta prima i cantieri, oppure segnalo come non attivo.');
@@ -411,8 +423,8 @@ case 'cantiere_salva':
     if (!is_array($c)) errore('Dati del cantiere mancanti.');
     $nome = testo($c['cantiere'] ?? '', 200, true, 'Cantiere');
     $clienteId = (int)($c['clienteId'] ?? 0);
-    $st = db()->prepare('SELECT id FROM clienti WHERE id = ?');
-    $st->execute([$clienteId]);
+    $st = db()->prepare('SELECT id FROM clienti WHERE id = ? AND azienda_id = ?');
+    $st->execute([$clienteId, AZ()]);
     if (!$st->fetch()) errore('Scegli un cliente dall\'anagrafica.');
     $ini = data_iso($c['inizio'] ?? '', 'data inizio cantiere');
     $fin = data_iso($c['fine'] ?? '', 'data fine cantiere');
@@ -429,14 +441,14 @@ case 'cantiere_salva':
     $freq = id_o_null('frequenze_fatturazione', $c['frequenzaId'] ?? 0, 'Frequenza di fatturazione');
     $fattMod = ($c['fatturazione'] ?? '') === 'anticipata' ? 'anticipata' : 'posticipata';
     $contoR = id_o_null('piano_conti', $c['contoRicavoId'] ?? 0, 'Conto di ricavo');
-    $azId = id_o_null('aziende', $c['aziendaId'] ?? 0, 'Azienda');
-    if (!$azId) errore('Indica l\'azienda che eroga il servizio (es. IGSA o IGSA FM).');
+    $azId = AZ();   // il cantiere appartiene sempre all'azienda su cui si sta lavorando
+    if (!empty($c['id'])) della_azienda('cantieri', (int)$c['id'], 'Cantiere');
     if ($canone && !$freq) errore('Indica la frequenza di fatturazione del canone.');
     $proj = testo($c['codiceProject'] ?? '', 50, false, 'Codice project');
     $proj = $proj === '' ? null : $proj;
     if ($proj !== null) {
-        $st = db()->prepare('SELECT nome FROM cantieri WHERE codice_project = ? AND id <> ?');
-        $st->execute([$proj, (int)($c['id'] ?? 0)]);
+        $st = db()->prepare('SELECT nome FROM cantieri WHERE codice_project = ? AND id <> ? AND azienda_id = ?');
+        $st->execute([$proj, (int)($c['id'] ?? 0), AZ()]);
         if ($dup = $st->fetch()) errore("Il codice project $proj è già usato dal cantiere \"{$dup['nome']}\".");
     }
     $ass = $in['assunzioni'] ?? [];
@@ -486,6 +498,7 @@ case 'cantiere_salva':
 case 'cantiere_elimina':
     richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
+    della_azienda('cantieri', $id, 'Cantiere');
     $st = db()->prepare("SELECT COUNT(*) n FROM stato_mese WHERE cantiere_id = ? AND stato <> 'da_inserire'");
     $st->execute([$id]);
     if ((int)$st->fetch()['n'] > 0) errore('Il cantiere ha mesi già inseriti o controllati: per conservarne lo storico non può essere eliminato. Imposta una data fine.');
@@ -550,11 +563,12 @@ case 'tabella_salva':
         $att = empty($in['attivo']) ? 0 : 1;
         $noteA = testo($in['note'] ?? '', 2000, false, 'Note');
         $contoA = id_o_null('piano_conti', $in['contoId'] ?? 0, 'Voce di spesa');
-        $st = db()->prepare('SELECT id FROM articoli WHERE codice = ? AND id <> ?');
-        $st->execute([$cod, $id]);
+        $st = db()->prepare('SELECT id FROM articoli WHERE codice = ? AND id <> ? AND azienda_id = ?');
+        $st->execute([$cod, $id, AZ()]);
         if ($st->fetch()) errore("Il codice articolo $cod esiste già.");
+        if ($id) della_azienda('articoli', $id, 'Articolo');
         if ($id) db()->prepare('UPDATE articoli SET codice = ?, descrizione = ?, um = ?, categoria = ?, note = ?, conto_id = ?, attivo = ? WHERE id = ?')->execute([$cod, $desc, $um, $cat, $noteA, $contoA, $att, $id]);
-        else db()->prepare('INSERT INTO articoli (codice, descrizione, um, categoria, note, conto_id, attivo) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([$cod, $desc, $um, $cat, $noteA, $contoA, $att]);
+        else db()->prepare('INSERT INTO articoli (codice, descrizione, um, categoria, note, conto_id, attivo, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([$cod, $desc, $um, $cat, $noteA, $contoA, $att, AZ()]);
         registra('articolo_salva', $cod);
     } elseif ($t === 'frequenze') {
         $nome = testo($in['nome'] ?? '', 60, true, 'Nome');
@@ -568,16 +582,17 @@ case 'tabella_salva':
         $desc = testo($in['descrizione'] ?? '', 150, true, 'Descrizione');
         $tipo = ($in['tipo'] ?? '') === 'ricavo' ? 'ricavo' : 'costo';
         $att = empty($in['attivo']) ? 0 : 1;
-        $st = db()->prepare('SELECT id FROM piano_conti WHERE codice = ? AND id <> ?');
-        $st->execute([$cod, $id]);
+        $st = db()->prepare('SELECT id FROM piano_conti WHERE codice = ? AND id <> ? AND azienda_id = ?');
+        $st->execute([$cod, $id, AZ()]);
         if ($st->fetch()) errore("Il conto $cod esiste già.");
+        if ($id) della_azienda('piano_conti', $id, 'Conto');
         $uso = $in['uso'] ?? '';
         if ($uso === 'canoni' && $tipo !== 'ricavo') errore('Per i ricavi da canone scegli un conto di tipo ricavo.');
         if ($uso === 'personale' && $tipo !== 'costo') errore('Per il costo del personale scegli un conto di tipo costo.');
         if (!in_array($uso, ['canoni', 'personale'], true)) $uso = '';
-        if ($uso !== '') db()->prepare("UPDATE piano_conti SET uso = '' WHERE uso = ? AND id <> ?")->execute([$uso, $id]);
+        if ($uso !== '') db()->prepare("UPDATE piano_conti SET uso = '' WHERE uso = ? AND id <> ? AND azienda_id = ?")->execute([$uso, $id, AZ()]);
         if ($id) db()->prepare('UPDATE piano_conti SET codice = ?, descrizione = ?, tipo = ?, attivo = ?, uso = ? WHERE id = ?')->execute([$cod, $desc, $tipo, $att, $uso, $id]);
-        else db()->prepare('INSERT INTO piano_conti (codice, descrizione, tipo, attivo, uso) VALUES (?, ?, ?, ?, ?)')->execute([$cod, $desc, $tipo, $att, $uso]);
+        else db()->prepare('INSERT INTO piano_conti (codice, descrizione, tipo, attivo, uso, azienda_id) VALUES (?, ?, ?, ?, ?, ?)')->execute([$cod, $desc, $tipo, $att, $uso, AZ()]);
         registra('conto_salva', $cod);
     } elseif ($t === 'giustificativi') {
         $cod = strtoupper(testo($in['codice'] ?? '', 8, true, 'Codice'));
@@ -601,9 +616,10 @@ case 'tabella_elimina':
     $t = (string)($in['tabella'] ?? '');
     $id = (int)($in['id'] ?? 0);
     if ($t === 'aziende') {
-        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM cantieri WHERE azienda_id = ?) + (SELECT COUNT(*) FROM rate_fatturazione WHERE azienda_id = ?) + (SELECT COUNT(*) FROM movimenti_analitici WHERE azienda_id = ?) n');
-        $st->execute([$id, $id, $id]);
-        if ((int)$st->fetch()['n'] > 0) errore('L\'azienda è usata da cantieri, rate o movimenti di analitica: non può essere eliminata.');
+        $st = db()->prepare('SELECT ' . implode(' + ', array_map(fn($t) => "(SELECT COUNT(*) FROM $t WHERE azienda_id = ?)", TABELLE_AZIENDA)) . ' n');
+        $st->execute(array_fill(0, count(TABELLE_AZIENDA), $id));
+        if ((int)$st->fetch()['n'] > 0) errore('L\'azienda contiene dei dati (anagrafiche, cantieri, rate, analitica...): non può essere eliminata.');
+        if ($id === (int)($_SESSION['azienda'] ?? 0)) errore('Non puoi eliminare l\'azienda su cui stai lavorando.');
         db()->prepare('DELETE FROM aziende WHERE id = ?')->execute([$id]);
     } elseif ($t === 'aree' || $t === 'servizi') {
         db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
@@ -613,6 +629,7 @@ case 'tabella_elimina':
         if ((int)$st->fetch()['n'] > 0) errore('Ci sono allegati di questo tipo: disattivalo invece di eliminarlo.');
         db()->prepare('DELETE FROM tipi_allegato WHERE id = ?')->execute([$id]);
     } elseif ($t === 'articoli') {
+        della_azienda('articoli', $id, 'Articolo');
         $st = db()->prepare('SELECT (SELECT COUNT(*) FROM budget_mat WHERE articolo_id = ?) + (SELECT COUNT(*) FROM listino_righe WHERE articolo_id = ?) + (SELECT COUNT(*) FROM richiesta_righe WHERE articolo_id = ?) n');
         $st->execute([$id, $id, $id]);
         if ((int)$st->fetch()['n'] > 0) errore('L\'articolo è usato in un budget, in un listino o in una rendicontazione: disattivalo invece di eliminarlo.');
@@ -620,6 +637,7 @@ case 'tabella_elimina':
     } elseif ($t === 'frequenze') {
         db()->prepare('DELETE FROM frequenze_fatturazione WHERE id = ?')->execute([$id]);
     } elseif ($t === 'piano_conti') {
+        della_azienda('piano_conti', $id, 'Conto');
         $st = db()->prepare('SELECT (SELECT COUNT(*) FROM movimenti_analitici WHERE conto_id = ?) AS m, (SELECT COUNT(*) FROM articoli WHERE conto_id = ?) AS a');
         $st->execute([$id, $id]);
         $n = $st->fetch();
@@ -641,7 +659,7 @@ case 'tabella_elimina':
 /* ================= richieste extra ================= */
 case 'richieste':
     $u = richiedi_perm('richieste', 'L');
-    [$w, $p] = filtro_area($u, 'k');
+    [$w, $p] = solo_area($u, 'k');
     $sql = "SELECT q.*, c.ragione_sociale, cf.ragione_sociale AS cliente_fatt, d.nome AS destinazione, k0.nome AS cantiere, s.nome AS servizio,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'richiesta' AND a.ref_id = q.id) AS n_allegati,
         (SELECT COUNT(*) FROM rapportini r WHERE r.richiesta_id = q.id) AS n_rapportini,
@@ -651,8 +669,8 @@ case 'richieste':
             WHERE r.richiesta_id = q.id) AS ore_collegate
         FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN clienti cf ON cf.id = q.cliente_fatt_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
         LEFT JOIN cantieri k0 ON k0.id = q.cantiere_id LEFT JOIN servizi s ON s.id = q.servizio_id
-        WHERE " . ($p ? "(q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.id = q.cantiere_id AND $w))
-           OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE (k.cliente_id = q.cliente_id OR k.destinazione_id = q.destinazione_id) AND $w))" : '1=1') . "
+        WHERE q.azienda_id = " . AZ() . " AND " . ($p ? "((q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.id = q.cantiere_id AND $w))
+           OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE (k.cliente_id = q.cliente_id OR k.destinazione_id = q.destinazione_id) AND $w)))" : '1=1') . "
         ORDER BY q.anno DESC, q.numero DESC";
     $st = db()->prepare($sql);
     $st->execute($p ? array_merge($p, $p) : []);
@@ -684,17 +702,18 @@ case 'richiesta_salva':
     $pdo = db();
     $pdo->beginTransaction();
     if ($id) {
+        richiesta_visibile($u, $id);
         $pdo->prepare('UPDATE richieste_extra SET data_richiesta = ?, cliente_id = ?, destinazione_id = ?, cantiere_id = ?, servizio_id = ?, oggetto = ?, descrizione = ?, categoria = ?,
             importo = ?, budget_ore = ?, stato = ?, cliente_fatt_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
             ->execute([$data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $cliFatt, $u['username'], $id]);
     } else {
         $anno = (int)substr($data, 0, 4);
-        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 AS n FROM richieste_extra WHERE anno = ? FOR UPDATE');
-        $st->execute([$anno]);
+        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 AS n FROM richieste_extra WHERE anno = ? AND azienda_id = ? FOR UPDATE');
+        $st->execute([$anno, AZ()]);
         $num = (int)$st->fetch()['n'];
-        $pdo->prepare('INSERT INTO richieste_extra (anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, servizio_id, oggetto, descrizione, categoria, importo, budget_ore, stato, cliente_fatt_id, aggiornato_da)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$anno, $num, $data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $cliFatt, $u['username']]);
+        $pdo->prepare('INSERT INTO richieste_extra (anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, servizio_id, oggetto, descrizione, categoria, importo, budget_ore, stato, cliente_fatt_id, aggiornato_da, azienda_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$anno, $num, $data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $cliFatt, $u['username'], AZ()]);
         $id = (int)$pdo->lastInsertId();
     }
     $pdo->commit();
@@ -702,8 +721,9 @@ case 'richiesta_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'richiesta_elimina':
-    richiedi_perm('richieste', 'M');
+    $u = richiedi_perm('richieste', 'M');
     $id = (int)(input()['id'] ?? 0);
+    richiesta_visibile($u, $id);
     $st = db()->prepare('SELECT COUNT(*) n FROM rapportini WHERE richiesta_id = ?');
     $st->execute([$id]);
     if ((int)$st->fetch()['n'] > 0) errore('La richiesta ha ore e rapportini collegati: non può essere eliminata. Puoi segnarla come chiusa.');
@@ -971,6 +991,7 @@ case 'riepilogo_extra':
 case 'documenti_cliente':
     richiedi_perm('anagrafiche', 'L');
     $cid = (int)($_GET['cliente'] ?? 0);
+    della_azienda('clienti', $cid, 'Cliente');
     $st = db()->prepare('SELECT d.*, t.nome AS tipo_nome, t.campi_contratto FROM documenti_cliente d LEFT JOIN tipi_allegato t ON t.id = d.tipo_allegato_id WHERE d.cliente_id = ? ORDER BY d.data_inizio DESC, d.id DESC');
     $st->execute([$cid]);
     $out = [];
@@ -1027,15 +1048,15 @@ case 'destinazione_da_cantiere':
     $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $ids = !empty($in['tutti'])
-        ? array_map('intval', array_column(db()->query('SELECT id FROM cantieri WHERE destinazione_id IS NULL')->fetchAll(), 'id'))
+        ? array_map('intval', array_column(db()->query('SELECT id FROM cantieri WHERE destinazione_id IS NULL AND azienda_id = ' . AZ())->fetchAll(), 'id'))
         : [(int)($in['cantiereId'] ?? 0)];
     $pdo = db();
     $pdo->beginTransaction();
     $create = 0; $collegati = 0; $ultima = null;
-    $trova = $pdo->prepare('SELECT id FROM destinazioni WHERE nome = ?');
+    $trova = $pdo->prepare('SELECT id FROM destinazioni WHERE nome = ? AND azienda_id = ' . AZ());
     foreach ($ids as $kid) {
-        $st = $pdo->prepare('SELECT id, nome FROM cantieri WHERE id = ?');
-        $st->execute([$kid]);
+        $st = $pdo->prepare('SELECT id, nome FROM cantieri WHERE id = ? AND azienda_id = ?');
+        $st->execute([$kid, AZ()]);
         $k = $st->fetch();
         if (!$k) errore('Cantiere non trovato.', 404);
         $nome = mb_substr(nome_destinazione_da_cantiere($k['nome']), 0, 200);
@@ -1043,7 +1064,7 @@ case 'destinazione_da_cantiere':
         $trova->execute([$nome]);
         $did = $trova->fetch()['id'] ?? null;
         if (!$did) {
-            $pdo->prepare('INSERT INTO destinazioni (nome, aggiornato_da) VALUES (?, ?)')->execute([$nome, $u['username']]);
+            $pdo->prepare('INSERT INTO destinazioni (nome, aggiornato_da, azienda_id) VALUES (?, ?, ?)')->execute([$nome, $u['username'], AZ()]);
             $did = (int)$pdo->lastInsertId();
             $create++;
         }
@@ -1061,6 +1082,7 @@ case 'listini':
     $L = db()->query('SELECT l.*, c.ragione_sociale AS cliente, k.nome AS cantiere, kc.ragione_sociale AS cliente_cantiere,
         (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) AS n_righe
         FROM listini l LEFT JOIN clienti c ON c.id = l.cliente_id LEFT JOIN cantieri k ON k.id = l.cantiere_id LEFT JOIN clienti kc ON kc.id = k.cliente_id
+        WHERE l.azienda_id = ' . AZ() . '
         ORDER BY COALESCE(c.ragione_sociale, kc.ragione_sociale), l.cantiere_id IS NOT NULL, k.nome, l.valido_dal DESC')->fetchAll();
     $righe = [];
     foreach (db()->query('SELECT r.*, a.codice, a.descrizione, a.um AS um_art FROM listino_righe r JOIN articoli a ON a.id = r.articolo_id ORDER BY a.codice') as $r)
@@ -1088,11 +1110,12 @@ case 'listino_salva':
     $pdo = db();
     $pdo->beginTransaction();
     if ($id) {
+        della_azienda('listini', $id, 'Listino');
         $pdo->prepare('UPDATE listini SET nome = ?, cliente_id = ?, cantiere_id = ?, valido_dal = ?, valido_al = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
             ->execute([$nome, $cli, $cant, $dal, $al, $note, $att, $u['username'], $id]);
     } else {
-        $pdo->prepare('INSERT INTO listini (nome, cliente_id, cantiere_id, valido_dal, valido_al, note, attivo, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$nome, $cli, $cant, $dal, $al, $note, $att, $u['username']]);
+        $pdo->prepare('INSERT INTO listini (nome, cliente_id, cantiere_id, valido_dal, valido_al, note, attivo, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$nome, $cli, $cant, $dal, $al, $note, $att, $u['username'], AZ()]);
         $id = (int)$pdo->lastInsertId();
     }
     $pdo->prepare('DELETE FROM listino_righe WHERE listino_id = ?')->execute([$id]);
@@ -1113,6 +1136,7 @@ case 'listino_salva':
 case 'listino_elimina':
     richiedi_perm('listini', 'M');
     $id = (int)(input()['id'] ?? 0);
+    della_azienda('listini', $id, 'Listino');
     db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$id]);
     registra('listino_elimina', (string)$id);
     json_out(['ok' => true]);
@@ -1181,12 +1205,12 @@ case 'rate':
     $ym = $y * 12 + $m - 1;
     $arr = !empty($_GET['arretrate']);
     $fatte = [];
-    foreach (db()->query('SELECT * FROM rate_fatturazione') as $r) $fatte[$r['cantiere_id'] . '|' . $r['periodo_dal']] = $r;
+    foreach (db()->query('SELECT * FROM rate_fatturazione WHERE azienda_id = ' . AZ()) as $r) $fatte[$r['cantiere_id'] . '|' . $r['periodo_dal']] = $r;
     $out = [];
     foreach (db()->query('SELECT k.*, f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
         COALESCE(k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda FROM cantieri k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
         LEFT JOIN aziende az ON az.id = k.azienda_id
-        LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE k.canone_mensile > 0') as $k) {
+        LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE k.canone_mensile > 0 AND k.azienda_id = ' . AZ()) as $k) {
         foreach (rate_cantiere($k, $arr ? 0 : $ym, $ym) as $r) {
             $f = $fatte[$k['id'] . '|' . $r['dal']] ?? null;
             $prec = $r['anno'] * 12 + $r['mese'] - 1 < $ym;
@@ -1198,8 +1222,8 @@ case 'rate':
         }
     }
     // rate già segnate per questo mese il cui cantiere non ha più canone (per non perderle di vista)
-    $st = db()->prepare('SELECT r.*, k.nome, c.ragione_sociale FROM rate_fatturazione r JOIN cantieri k ON k.id = r.cantiere_id JOIN clienti c ON c.id = COALESCE(r.cliente_fatt_id, k.cliente_id) WHERE r.anno = ? AND r.mese = ?');
-    $st->execute([$y, $m]);
+    $st = db()->prepare('SELECT r.*, k.nome, c.ragione_sociale FROM rate_fatturazione r JOIN cantieri k ON k.id = r.cantiere_id JOIN clienti c ON c.id = COALESCE(r.cliente_fatt_id, k.cliente_id) WHERE r.anno = ? AND r.mese = ? AND r.azienda_id = ?');
+    $st->execute([$y, $m, AZ()]);
     $giaIn = array_flip(array_map(fn($o) => $o['rataId'], $out));
     foreach ($st as $f) if (!isset($giaIn[(int)$f['id']])) $out[] = ['aziendaId' => (int)($f['azienda_id'] ?? 0), 'azienda' => nome_azienda($f['azienda_id']), 'dal' => $f['periodo_dal'], 'al' => $f['periodo_al'], 'anno' => (int)$f['anno'], 'mese' => (int)$f['mese'], 'mesi' => (int)$f['mesi'],
         'canone' => (float)$f['canone'], 'importo' => (float)$f['importo'], 'cantiereId' => (int)$f['cantiere_id'], 'cantiere' => $f['nome'], 'codiceProject' => '', 'cliente' => $f['ragione_sociale'],
@@ -1219,15 +1243,14 @@ case 'rate_fattura':
     $pdo->beginTransaction();
     $n = 0;
     foreach ($L as $x) {
-        $st = $pdo->prepare('SELECT k.*, f.mesi AS freq_mesi FROM cantieri k LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id WHERE k.id = ?');
-        $st->execute([(int)($x['cantiereId'] ?? 0)]);
+        $st = $pdo->prepare('SELECT k.*, f.mesi AS freq_mesi FROM cantieri k LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id WHERE k.id = ? AND k.azienda_id = ?');
+        $st->execute([(int)($x['cantiereId'] ?? 0), AZ()]);
         $k = $st->fetch();
         if (!$k) errore('Cantiere non trovato.', 404);
         $rata = null;
         foreach (rate_cantiere($k, 0, 9999 * 12) as $r) if ($r['dal'] === ($x['dal'] ?? '')) { $rata = $r; break; }
         if (!$rata) errore("La rata del cantiere {$k['nome']} non corrisponde più all'anagrafica: ricarica la pagina.");
         $imp = numero_o_null($x['importo'] ?? $rata['importo'], 'Importo', 99999999) ?? $rata['importo'];
-        if (!$k['azienda_id']) errore("Il cantiere {$k['nome']} non ha l'azienda (IGSA / IGSA FM): indicala nell'anagrafica del cantiere prima di fatturare.");
         $pdo->prepare('INSERT INTO rate_fatturazione (cantiere_id, periodo_dal, periodo_al, anno, mese, mesi, canone, importo, cliente_fatt_id, azienda_id, numero_fattura, data_fattura, creato_da)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([$k['id'], $rata['dal'], $rata['al'], $rata['anno'], $rata['mese'], $rata['mesi'], $rata['canone'], $imp, $k['cliente_fatt_id'] ?: $k['cliente_id'], $k['azienda_id'], $num, $data, $u['username']]);
@@ -1240,6 +1263,7 @@ case 'rate_fattura':
 case 'rata_annulla':
     richiedi_perm('rate', 'M');
     $id = (int)(input()['id'] ?? 0);
+    della_azienda('rate_fatturazione', $id, 'Rata');
     db()->prepare('DELETE FROM rate_fatturazione WHERE id = ?')->execute([$id]);
     registra('rata_annulla', (string)$id);
     json_out(['ok' => true]);
@@ -1253,15 +1277,15 @@ case 'analitica':
         cf.ragione_sociale AS cliente_fatt, d.nome AS destinazione, s.nome AS servizio, a.nome AS area, az.nome AS azienda
         FROM movimenti_analitici ma LEFT JOIN aziende az ON az.id = ma.azienda_id JOIN piano_conti pc ON pc.id = ma.conto_id LEFT JOIN cantieri k ON k.id = ma.cantiere_id LEFT JOIN clienti c ON c.id = ma.cliente_id
         LEFT JOIN clienti cf ON cf.id = ma.cliente_fatt_id LEFT JOIN destinazioni d ON d.id = ma.destinazione_id LEFT JOIN servizi s ON s.id = ma.servizio_id LEFT JOIN aree a ON a.id = ma.area_id
-        WHERE ma.anno = ? AND (? = 0 OR ma.mese = ?) ORDER BY ma.mese, c.ragione_sociale, k.nome, pc.tipo DESC, pc.codice');
+        WHERE ma.azienda_id = ' . AZ() . ' AND ma.anno = ? AND (? = 0 OR ma.mese = ?) ORDER BY ma.mese, c.ragione_sociale, k.nome, pc.tipo DESC, pc.codice');
     $st->execute([$y, $m, $m]);
     $mov = array_map(fn($r) => ['aziendaId' => (int)($r['azienda_id'] ?? 0), 'azienda' => $r['azienda'] ?? '', 'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'ore' => $r['ore'] === null ? null : (float)$r['ore'], 'id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'mese' => (int)$r['mese'], 'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'cantiere' => $r['cantiere'] ?? '',
         'codiceProject' => $r['codice_project'] ?? '', 'contoId' => (int)$r['conto_id'], 'contoCodice' => $r['conto_codice'], 'conto' => $r['conto'], 'tipo' => $r['tipo'],
         'importo' => (float)$r['importo'], 'descrizione' => $r['descrizione'], 'origine' => $r['origine'], 'rif' => $r['rif'], 'clienteId' => (int)($r['cliente_id'] ?? 0),
         'cliente' => $r['cliente'] ?? '', 'clienteFatt' => $r['cliente_fatt'] ?? '', 'destinazioneId' => (int)($r['destinazione_id'] ?? 0), 'destinazione' => $r['destinazione'] ?? '',
         'servizio' => $r['servizio'] ?? '', 'areaId' => (int)($r['area_id'] ?? 0), 'area' => $r['area'] ?? '', 'tipologia' => $r['tipologia'], 'creato' => $r['creato'], 'creatoDa' => $r['creato_da']], $st->fetchAll());
-    $st = db()->prepare('SELECT * FROM mesi_analitica WHERE anno = ?');
-    $st->execute([$y]);
+    $st = db()->prepare('SELECT * FROM mesi_analitica WHERE anno = ? AND azienda_id = ?');
+    $st->execute([$y, AZ()]);
     $mesi = [];
     foreach ($st as $r) $mesi[(int)$r['mese']] = ['chiuso' => (int)$r['chiuso'], 'generato' => $r['generato'], 'generatoDa' => $r['generato_da'], 'chiusoIl' => $r['chiuso_il'], 'chiusoDa' => $r['chiuso_da']];
     json_out(['movimenti' => $mov, 'mesi' => (object)$mesi]);
@@ -1273,15 +1297,15 @@ case 'analitica_genera':
     [$y, $m] = mese_analitica_aperto($in);
     $primo = sprintf('%04d-%02d-01', $y, $m);
     $ultimo = date('Y-m-t', strtotime($primo));
-    $def = db()->query("SELECT id FROM piano_conti WHERE tipo = 'ricavo' AND attivo = 1 ORDER BY uso = 'canoni' DESC, codice LIMIT 1")->fetch()['id'] ?? null;
+    $def = db()->query("SELECT id FROM piano_conti WHERE tipo = 'ricavo' AND attivo = 1 AND azienda_id = " . AZ() . " ORDER BY uso = 'canoni' DESC, codice LIMIT 1")->fetch()['id'] ?? null;
     $st = db()->prepare('SELECT k.*, f.nome AS frequenza FROM cantieri k LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
-        WHERE k.canone_mensile > 0 AND (k.inizio IS NULL OR k.inizio <= ?) AND (k.fine IS NULL OR k.fine >= ?)');
-    $st->execute([$ultimo, $primo]);
+        WHERE k.canone_mensile > 0 AND k.azienda_id = ? AND (k.inizio IS NULL OR k.inizio <= ?) AND (k.fine IS NULL OR k.fine >= ?)');
+    $st->execute([AZ(), $ultimo, $primo]);
     $kk = $st->fetchAll();
     foreach ($kk as $k) if (!$k['conto_ricavo_id'] && !$def) errore('Nel piano dei conti non c\'è nessun conto di ricavo attivo.');
     $pdo = db();
     $pdo->beginTransaction();
-    $pdo->prepare("DELETE FROM movimenti_analitici WHERE anno = ? AND mese = ? AND origine = 'canone'")->execute([$y, $m]);
+    $pdo->prepare("DELETE FROM movimenti_analitici WHERE anno = ? AND mese = ? AND origine = 'canone' AND azienda_id = ?")->execute([$y, $m, AZ()]);
     $ins = $pdo->prepare("INSERT INTO movimenti_analitici (anno, mese, cantiere_id, conto_id, importo, descrizione, origine, rif, cliente_id, cliente_fatt_id, destinazione_id, servizio_id, area_id, tipologia, azienda_id, creato_da)
         VALUES (?, ?, ?, ?, ?, ?, 'canone', ?, ?, ?, ?, ?, ?, ?, ?, ?)");
     $tot = 0.0;
@@ -1290,8 +1314,8 @@ case 'analitica_genera':
             'canone', $k['cliente_id'], $k['cliente_fatt_id'] ?: $k['cliente_id'], $k['destinazione_id'], $k['servizio_id'], $k['area_id'], $k['tipologia'], $k['azienda_id'], $u['username']]);
         $tot += (float)$k['canone_mensile'];
     }
-    $pdo->prepare('INSERT INTO mesi_analitica (anno, mese, generato, generato_da) VALUES (?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE generato = UTC_TIMESTAMP(), generato_da = VALUES(generato_da)')
-        ->execute([$y, $m, $u['username']]);
+    $pdo->prepare('INSERT INTO mesi_analitica (azienda_id, anno, mese, generato, generato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE generato = UTC_TIMESTAMP(), generato_da = VALUES(generato_da)')
+        ->execute([AZ(), $y, $m, $u['username']]);
     $pdo->commit();
     registra('analitica_genera', sprintf('%02d/%04d: %d movimenti, %.2f', $m, $y, count($kk), $tot));
     json_out(['ok' => true, 'n' => count($kk), 'totale' => round($tot, 2)]);
@@ -1302,8 +1326,8 @@ case 'analitica_chiudi':
     $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
     $c = empty($in['chiuso']) ? 0 : 1;
-    db()->prepare('INSERT INTO mesi_analitica (anno, mese, chiuso, chiuso_il, chiuso_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE chiuso = VALUES(chiuso), chiuso_il = UTC_TIMESTAMP(), chiuso_da = VALUES(chiuso_da)')
-        ->execute([$y, $m, $c, $u['username']]);
+    db()->prepare('INSERT INTO mesi_analitica (azienda_id, anno, mese, chiuso, chiuso_il, chiuso_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE chiuso = VALUES(chiuso), chiuso_il = UTC_TIMESTAMP(), chiuso_da = VALUES(chiuso_da)')
+        ->execute([AZ(), $y, $m, $c, $u['username']]);
     registra($c ? 'analitica_chiudi' : 'analitica_riapri', sprintf('%02d/%04d', $m, $y));
     json_out(['ok' => true]);
 
@@ -1321,12 +1345,12 @@ case 'movimento_salva':
     $cid = id_o_null('cantieri', $in['cantiereId'] ?? 0, 'Cantiere');
     $k = null;
     if ($cid) { $st = db()->prepare('SELECT * FROM cantieri WHERE id = ?'); $st->execute([$cid]); $k = $st->fetch(); }
-    else $k = ['cliente_id' => null, 'cliente_fatt_id' => null, 'azienda_id' => id_o_null('aziende', $in['aziendaId'] ?? 0, 'Azienda')];
-    if (!$k['azienda_id']) errore($cid ? 'Il cantiere non ha l\'azienda: indicala nell\'anagrafica del cantiere.' : 'Indica l\'azienda del movimento.');
+    else $k = ['cliente_id' => null, 'cliente_fatt_id' => null];
+    $k['azienda_id'] = AZ();
     $val = [$y, $m, $cid, $conto, $imp * $neg, $desc, $k['cliente_id'] ?? null, $cid ? ($k['cliente_fatt_id'] ?: $k['cliente_id']) : null, $k['destinazione_id'] ?? null, $k['servizio_id'] ?? null, $k['area_id'] ?? null, $k['tipologia'] ?? '', $k['azienda_id'] ?? null];
     if ($id) {
-        $st = db()->prepare("SELECT origine, anno, mese FROM movimenti_analitici WHERE id = ?");
-        $st->execute([$id]);
+        $st = db()->prepare("SELECT origine, anno, mese FROM movimenti_analitici WHERE id = ? AND azienda_id = ?");
+        $st->execute([$id, AZ()]);
         $old = $st->fetch();
         if (!$old) errore('Movimento non trovato.', 404);
         if ($old['origine'] !== 'manuale') errore('I movimenti generati (canoni, personale) si aggiornano rigenerandoli dal mese.');
@@ -1342,8 +1366,8 @@ case 'movimento_salva':
 
 case 'movimento_elimina':
     richiedi_perm('analitica', 'M');
-    $st = db()->prepare('SELECT * FROM movimenti_analitici WHERE id = ?');
-    $st->execute([(int)(input()['id'] ?? 0)]);
+    $st = db()->prepare('SELECT * FROM movimenti_analitici WHERE id = ? AND azienda_id = ?');
+    $st->execute([(int)(input()['id'] ?? 0), AZ()]);
     $mv = $st->fetch();
     if (!$mv) errore('Movimento non trovato.', 404);
     mese_analitica_aperto(['anno' => $mv['anno'], 'mese' => $mv['mese']]);
@@ -1365,16 +1389,17 @@ case 'destinazione_salva':
         'attivo' => empty($in['attivo']) ? 0 : 1,
     ];
     $id = (int)($in['id'] ?? 0);
-    $st = db()->prepare('SELECT id FROM destinazioni WHERE nome = ? AND id <> ?');
-    $st->execute([$campi['nome'], $id]);
+    $st = db()->prepare('SELECT id FROM destinazioni WHERE nome = ? AND id <> ? AND azienda_id = ?');
+    $st->execute([$campi['nome'], $id, AZ()]);
     if ($st->fetch()) errore('Esiste già una destinazione con questo nome.');
     if ($id) {
+        della_azienda('destinazioni', $id, 'Destinazione');
         $sets = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($campi)));
         db()->prepare("UPDATE destinazioni SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id")->execute($campi + ['u' => $u['username'], 'id' => $id]);
     } else {
         $cols = implode(', ', array_keys($campi));
         $vals = implode(', ', array_map(fn($k) => ":$k", array_keys($campi)));
-        db()->prepare("INSERT INTO destinazioni ($cols, aggiornato_da) VALUES ($vals, :u)")->execute($campi + ['u' => $u['username']]);
+        db()->prepare("INSERT INTO destinazioni ($cols, aggiornato_da, azienda_id) VALUES ($vals, :u, :az)")->execute($campi + ['u' => $u['username'], 'az' => AZ()]);
         $id = (int)db()->lastInsertId();
     }
     registra('destinazione_salva', $campi['nome']);
@@ -1383,6 +1408,7 @@ case 'destinazione_salva':
 case 'destinazione_elimina':
     richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
+    della_azienda('destinazioni', $id, 'Destinazione');
     $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE destinazione_id = ?');
     $st->execute([$id]);
     if ((int)$st->fetch()['n'] > 0) errore('La destinazione è collegata a dei cantieri: scollegali prima, oppure segnala la destinazione come non attiva.');
@@ -1399,20 +1425,21 @@ case 'dipendente_salva':
     $n = norm_nome($nome);
     $cf = strtoupper(str_replace(' ', '', testo($in['codice_fiscale'] ?? '', 16, false, 'Codice fiscale')));
     if ($cf !== '' && !preg_match('/^([A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]|\d{11})$/', $cf)) errore('Codice fiscale non valido: 16 caratteri (o 11 cifre).');
-    $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ? AND id <> ?');
-    $st->execute([$n, $id]);
+    if ($id) della_azienda('dipendenti', $id, 'Dipendente');
+    $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ? AND id <> ? AND azienda_id = ?');
+    $st->execute([$n, $id, AZ()]);
     if ($st->fetch()) errore('Esiste già un dipendente con questo nome. Se è una persona diversa, aggiungi un elemento per distinguerlo (es. la data di nascita).');
     if ($cf !== '') {
-        $st = db()->prepare('SELECT nominativo FROM dipendenti WHERE codice_fiscale = ? AND id <> ?');
-        $st->execute([$cf, $id]);
+        $st = db()->prepare('SELECT nominativo FROM dipendenti WHERE codice_fiscale = ? AND id <> ? AND azienda_id = ?');
+        $st->execute([$cf, $id, AZ()]);
         if ($d = $st->fetch()) errore("Codice fiscale già assegnato a {$d['nominativo']}.");
     }
     $note = testo($in['note'] ?? '', 4000, false, 'Note');
     $att = empty($in['attivo']) ? 0 : 1;
     $proj = strtoupper(str_replace(' ', '', testo($in['codice_project'] ?? '', 20, false, 'Codice project')));
     if ($proj !== '') {
-        $st = db()->prepare('SELECT nominativo FROM dipendenti WHERE codice_project = ? AND id <> ?');
-        $st->execute([$proj, $id]);
+        $st = db()->prepare('SELECT nominativo FROM dipendenti WHERE codice_project = ? AND id <> ? AND azienda_id = ?');
+        $st->execute([$proj, $id, AZ()]);
         if ($d = $st->fetch()) errore("Codice project $proj già assegnato a {$d['nominativo']}.");
     }
     $pdo = db();
@@ -1427,12 +1454,12 @@ case 'dipendente_salva':
         if ($vecchio !== $n) {   // il nome è cambiato: aggiorno righe, celle e assenze
             $pdo->prepare('UPDATE assunzioni SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
             $pdo->prepare('UPDATE righe_mese SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
-            $pdo->prepare('UPDATE celle_manuali SET dipendente = ? WHERE dipendente = ?')->execute([$n, $vecchio]);
-            $pdo->prepare('UPDATE assenze_giornata SET dipendente = ? WHERE dipendente = ?')->execute([$n, $vecchio]);
+            $pdo->prepare('UPDATE celle_manuali SET dipendente = ? WHERE dipendente = ? AND cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ?)')->execute([$n, $vecchio, AZ()]);
+            $pdo->prepare('UPDATE assenze_giornata SET dipendente = ? WHERE dipendente = ? AND azienda_id = ?')->execute([$n, $vecchio, AZ()]);
         }
     } else {
-        $pdo->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, codice_fiscale, codice_project, attivo, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$nome, $n, $cf ?: null, $proj ?: null, $att, $note, $u['username']]);
+        $pdo->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, codice_fiscale, codice_project, attivo, note, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$nome, $n, $cf ?: null, $proj ?: null, $att, $note, $u['username'], AZ()]);
         $id = (int)$pdo->lastInsertId();
     }
     $pdo->commit();
@@ -1442,6 +1469,7 @@ case 'dipendente_salva':
 case 'dipendente_elimina':
     richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
+    della_azienda('dipendenti', $id, 'Dipendente');
     $st = db()->prepare('SELECT (SELECT COUNT(*) FROM assunzioni WHERE dipendente_id = ?) + (SELECT COUNT(*) FROM righe_mese WHERE dipendente_id = ?) AS n');
     $st->execute([$id, $id]);
     if ((int)$st->fetch()['n'] > 0) errore('Il dipendente è usato in cantieri o mesi registrati: segnalo come non attivo invece di eliminarlo.');
@@ -1454,7 +1482,7 @@ case 'budget':
     richiedi_perm('anagrafiche', 'L');
     $cid = (int)($_GET['cantiere'] ?? 0);
     $y = (int)($_GET['anno'] ?? 0);
-    $where = 'b.anno = ?';
+    $where = 'b.anno = ? AND b.cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ' . AZ() . ')';
     $par = [$y];
     if ($cid) { $where .= ' AND b.cantiere_id = ?'; $par[] = $cid; }
     $st = db()->prepare("SELECT b.*, a.codice, a.descrizione, a.um, a.categoria FROM budget_mat b JOIN articoli a ON a.id = b.articolo_id WHERE $where ORDER BY a.codice");
@@ -1472,8 +1500,8 @@ case 'budget_salva':
     $y = (int)($in['anno'] ?? 0);
     if ($y < 2000 || $y > 2100) errore('Anno non valido.');
     $art = (int)($in['articoloId'] ?? 0);
-    $st = db()->prepare('SELECT id FROM articoli WHERE id = ?');
-    $st->execute([$art]);
+    $st = db()->prepare('SELECT id FROM articoli WHERE id = ? AND azienda_id = ?');
+    $st->execute([$art, AZ()]);
     if (!$st->fetch()) errore('Articolo non trovato.');
     $mesi = $in['mesi'] ?? null;
     if (!is_array($mesi) || count($mesi) !== 12) errore('Servono 12 valori mensili.');
@@ -1506,7 +1534,7 @@ case 'budget_duplica':
     if (!$dest) errore('Seleziona almeno un cantiere di destinazione.');
     if ($y < 2000 || $y > 2100) errore('Anno non valido.');
     $ph = implode(',', array_fill(0, count($ids), '?'));
-    $st = db()->prepare("SELECT * FROM budget_mat WHERE id IN ($ph)");
+    $st = db()->prepare("SELECT * FROM budget_mat WHERE id IN ($ph) AND cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = " . AZ() . ")");
     $st->execute($ids);
     $righe = $st->fetchAll();
     if (!$righe) errore('Righe di budget non trovate.');
@@ -1532,7 +1560,7 @@ case 'budget_duplica':
 
 case 'budget_elimina':
     richiedi_perm('anagrafiche', 'M');
-    db()->prepare('DELETE FROM budget_mat WHERE id = ?')->execute([(int)(input()['id'] ?? 0)]);
+    db()->prepare('DELETE FROM budget_mat WHERE id = ? AND cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ?)')->execute([(int)(input()['id'] ?? 0), AZ()]);
     registra('budget_elimina');
     json_out(['ok' => true]);
 
@@ -1549,12 +1577,12 @@ case 'importa_anagrafiche':
     $avvisi = [];
     $idPerNome = function (string $tab, string $col, string $val, bool $crea, array &$cont, string $chiave) use ($pdo, $u) {
         if ($val === '') return null;
-        $st = $pdo->prepare("SELECT id FROM $tab WHERE LOWER($col) = LOWER(?) LIMIT 1");
+        $st = $pdo->prepare("SELECT id FROM $tab WHERE LOWER($col) = LOWER(?)" . (in_array($tab, TABELLE_AZIENDA, true) ? ' AND azienda_id = ' . AZ() : '') . ' LIMIT 1');
         $st->execute([$val]);
         $id = $st->fetch()['id'] ?? null;
         if ($id || !$crea) return $id ? (int)$id : null;
-        if ($tab === 'clienti') $pdo->prepare('INSERT INTO clienti (ragione_sociale, aggiornato_da) VALUES (?, ?)')->execute([$val, $u['username']]);
-        elseif ($tab === 'destinazioni') $pdo->prepare('INSERT INTO destinazioni (nome, aggiornato_da) VALUES (?, ?)')->execute([$val, $u['username']]);
+        if ($tab === 'clienti') $pdo->prepare('INSERT INTO clienti (ragione_sociale, aggiornato_da, azienda_id) VALUES (?, ?, ?)')->execute([$val, $u['username'], AZ()]);
+        elseif ($tab === 'destinazioni') $pdo->prepare('INSERT INTO destinazioni (nome, aggiornato_da, azienda_id) VALUES (?, ?, ?)')->execute([$val, $u['username'], AZ()]);
         else $pdo->prepare("INSERT INTO $tab ($col) VALUES (?)")->execute([$val]);
         if ($chiave) $cont[$chiave]++;
         return (int)$pdo->lastInsertId();
@@ -1565,20 +1593,20 @@ case 'importa_anagrafiche':
         $vals = [testo($d['indirizzo'] ?? '', 200), testo($d['cap'] ?? '', 10), testo($d['citta'] ?? '', 100), strtoupper(testo($d['provincia'] ?? '', 4)), testo($d['note'] ?? '', 4000)];
         $id = $idPerNome('destinazioni', 'nome', $nome, false, $cont, '');
         if ($id) { $pdo->prepare('UPDATE destinazioni SET indirizzo = ?, cap = ?, citta = ?, provincia = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($vals, [$u['username'], $id])); $cont['destAgg']++; }
-        else { $pdo->prepare('INSERT INTO destinazioni (nome, indirizzo, cap, citta, provincia, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute(array_merge([$nome], $vals, [$u['username']])); $cont['destNuove']++; }
+        else { $pdo->prepare('INSERT INTO destinazioni (nome, indirizzo, cap, citta, provincia, note, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute(array_merge([$nome], $vals, [$u['username'], AZ()])); $cont['destNuove']++; }
     }
     foreach ($K as $i => $k) {
         $riga = 'Cantieri riga ' . ($i + 2);
         $nome = testo($k['cantiere'] ?? '', 200);
         $cli = testo($k['cliente'] ?? '', 200);
         if ($nome === '' || $cli === '') { $avvisi[] = "$riga: servono almeno Cantiere e Cliente, saltata."; continue; }
+        $azNome = testo($k['azienda'] ?? '', 100);
+        if ($azNome !== '' && mb_strtolower($azNome) !== mb_strtolower(nome_azienda(AZ()))) { $avvisi[] = "$riga: è dell'azienda \"$azNome\", non di " . nome_azienda(AZ()) . ': saltata (importala lavorando su quell\'azienda).'; continue; }
         $cliId = $idPerNome('clienti', 'ragione_sociale', $cli, true, $cont, 'clientiNuovi');
         $destId = $idPerNome('destinazioni', 'nome', testo($k['destinazione'] ?? '', 200), true, $cont, 'destNuove');
         $servId = $idPerNome('servizi', 'nome', testo($k['servizio'] ?? '', 100), true, $cont, '');
         $areaId = $idPerNome('aree', 'nome', testo($k['area'] ?? '', 100), true, $cont, '');
-        $azNome = testo($k['azienda'] ?? '', 100);
-        $azId = $azNome === '' ? null : $idPerNome('aziende', 'nome', $azNome, false, $cont, '');
-        if ($azNome !== '' && !$azId) $avvisi[] = "$riga: azienda \"$azNome\" non presente in Tabelle e parametri, non impostata.";
+        $azId = AZ();
         $tip = mb_strtolower(testo($k['tipologia'] ?? '', 40));
         $tip = str_starts_with($tip, 'extra') ? 'extra' : (str_starts_with($tip, 'period') ? 'periodico' : 'ordinario');
         $proj = testo($k['codiceProject'] ?? '', 50);
@@ -1587,7 +1615,7 @@ case 'importa_anagrafiche':
         $reg = regola_valida($k['gestione'] ?? '');
         $ore = isset($k['ore']) ? ore_valide($k['ore']) : null;
         $id = null;
-        if ($proj !== '') { $st = $pdo->prepare('SELECT id FROM cantieri WHERE codice_project = ?'); $st->execute([$proj]); $id = $st->fetch()['id'] ?? null; }
+        if ($proj !== '') { $st = $pdo->prepare('SELECT id FROM cantieri WHERE codice_project = ? AND azienda_id = ?'); $st->execute([$proj, AZ()]); $id = $st->fetch()['id'] ?? null; }
         if (!$id) { $st = $pdo->prepare('SELECT id FROM cantieri WHERE cliente_id = ? AND nome = ?'); $st->execute([$cliId, $nome]); $id = $st->fetch()['id'] ?? null; }
         if ($id) {
             $pdo->prepare('UPDATE cantieri SET nome = ?, cliente_id = ?, destinazione_id = ?, servizio_id = ?, area_id = ?, tipologia = ?, codice_project = ?, inizio = ?, fine = ?, gestione_festivi = ?'
@@ -1678,18 +1706,24 @@ case 'importa':
     if ($modo === 'sostituisci') {
         $idsP = array_map(fn($p) => (int)($p['idRiga'] ?? 0), $P);
         $idsA = array_map(fn($a) => (int)($a['idRiga'] ?? 0), $A);
-        $pdo->exec('DELETE FROM assunzioni' . ($idsA ? ' WHERE id_riga NOT IN (' . implode(',', $idsA) . ')' : ''));
-        $pdo->exec("DELETE FROM cantieri WHERE id NOT IN (SELECT cantiere_id FROM stato_mese WHERE stato <> 'da_inserire')" . ($idsP ? ' AND id_riga NOT IN (' . implode(',', $idsP) . ')' : ''));
+        // solo i cantieri dell'azienda su cui si sta lavorando
+        $pdo->exec('DELETE FROM assunzioni WHERE cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ' . AZ() . ')' . ($idsA ? ' AND id_riga NOT IN (' . implode(',', $idsA) . ')' : ''));
+        $pdo->exec("DELETE FROM cantieri WHERE azienda_id = " . AZ() . " AND id NOT IN (SELECT cantiere_id FROM stato_mese WHERE stato <> 'da_inserire')
+            AND id NOT IN (SELECT cantiere_id FROM rate_fatturazione) AND id NOT IN (SELECT cantiere_id FROM movimenti_analitici WHERE cantiere_id IS NOT NULL)
+            AND id NOT IN (SELECT cantiere_id FROM rapportini)" . ($idsP ? ' AND id_riga NOT IN (' . implode(',', $idsP) . ')' : ''));
     }
-    $trovaCliente = $pdo->prepare('SELECT id FROM clienti WHERE LOWER(ragione_sociale) = LOWER(?) LIMIT 1');
-    $nuovoCliente = $pdo->prepare('INSERT INTO clienti (ragione_sociale, aggiornato, aggiornato_da) VALUES (?, UTC_TIMESTAMP(), ?)');
-    $upP = $pdo->prepare('INSERT INTO cantieri (id_riga, cliente_id, nome, inizio, fine, gestione_festivi, ore, aggiornato, aggiornato_da)
-        VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+    $trovaCliente = $pdo->prepare('SELECT id FROM clienti WHERE LOWER(ragione_sociale) = LOWER(?) AND azienda_id = ' . AZ() . ' LIMIT 1');
+    $nuovoCliente = $pdo->prepare('INSERT INTO clienti (ragione_sociale, aggiornato, aggiornato_da, azienda_id) VALUES (?, UTC_TIMESTAMP(), ?, ' . AZ() . ')');
+    $altraAz = $pdo->prepare('SELECT azienda_id FROM cantieri WHERE id_riga = ?');
+    $upP = $pdo->prepare('INSERT INTO cantieri (id_riga, cliente_id, nome, inizio, fine, gestione_festivi, ore, aggiornato, aggiornato_da, azienda_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ' . AZ() . ')
         ON DUPLICATE KEY UPDATE cliente_id = VALUES(cliente_id), nome = VALUES(nome), inizio = VALUES(inizio), fine = VALUES(fine),
         gestione_festivi = VALUES(gestione_festivi), ore = VALUES(ore), versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)');
     foreach ($P as $p) {
         $idr = (int)($p['idRiga'] ?? 0);
         if ($idr <= 0) continue;
+        $altraAz->execute([$idr]);
+        if (($x = $altraAz->fetch()) && (int)$x['azienda_id'] !== AZ()) { $avvisi[] = "Cantiere Id $idr: appartiene a " . nome_azienda($x['azienda_id']) . ', non aggiornato.'; continue; }
         $cli = testo($p['cliente'] ?? '', 200) ?: 'Cliente senza nome';
         $trovaCliente->execute([$cli]);
         $cid = $trovaCliente->fetch()['id'] ?? null;
@@ -1697,7 +1731,7 @@ case 'importa':
         $upP->execute([$idr, $cid, testo($p['cantiere'] ?? '', 200) ?: "Cantiere $idr", data_iso($p['inizio'] ?? '', "riga $idr"), data_iso($p['fine'] ?? '', "riga $idr"),
             regola_valida($p['gestione'] ?? ''), ore_valide($p['ore'] ?? null), $u['username']]);
     }
-    $trovaCant = $pdo->prepare('SELECT id FROM cantieri WHERE id_riga = ?');
+    $trovaCant = $pdo->prepare('SELECT id FROM cantieri WHERE id_riga = ? AND azienda_id = ' . AZ());
     $upA = $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
         ON DUPLICATE KEY UPDATE cantiere_id = VALUES(cantiere_id), dipendente = VALUES(dipendente), dipendente_id = VALUES(dipendente_id), cantiere_testo = VALUES(cantiere_testo),
@@ -1735,9 +1769,8 @@ case 'importa':
 case 'paghe':
     // ore del mese per dipendente e cantiere, dai soli cantieri in stato Controllato dell'azienda scelta
     $u = richiedi_perm('paghe', 'L');
-    $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0); $az = (int)($_GET['azienda'] ?? 0);
+    $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0); $az = AZ();
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
-    if (!$az) errore('Scegli l\'azienda.');
     $nd = (int)date('t', strtotime(sprintf('%04d-%02d-01', $y, $m)));
     $primo = sprintf('%04d-%02d-01', $y, $m); $ultimo = sprintf('%04d-%02d-%02d', $y, $m, $nd);
     $giust = []; foreach (db()->query('SELECT codice, tipo, codice_paghe, descrizione FROM giustificativi') as $g) $giust[$g['codice']] = $g;
@@ -1755,7 +1788,7 @@ case 'paghe':
     $st = db()->prepare('SELECT id, dipendente_id FROM righe_mese WHERE anno = ? AND mese = ?'); $st->execute([$y, $m]);
     foreach ($st as $r) $dipDaKey['x' . $r['id']] = (int)($r['dipendente_id'] ?? 0);
     $dipNome = []; $dipInfo = [];
-    foreach (db()->query('SELECT id, nominativo, nominativo_norm, codice_fiscale, codice_project FROM dipendenti') as $d) { $dipNome[$d['nominativo_norm']] = (int)$d['id']; $dipInfo[(int)$d['id']] = $d; }
+    foreach (db()->query('SELECT id, nominativo, nominativo_norm, codice_fiscale, codice_project FROM dipendenti WHERE azienda_id = ' . AZ()) as $d) { $dipNome[$d['nominativo_norm']] = (int)$d['id']; $dipInfo[(int)$d['id']] = $d; }
     $st = db()->prepare("SELECT s.snapshot, k.id, k.nome, k.codice_project FROM stato_mese s JOIN cantieri k ON k.id = s.cantiere_id
         WHERE s.anno = ? AND s.mese = ? AND s.stato = 'controllato' AND k.azienda_id = ? ORDER BY k.codice_project, k.nome");
     $st->execute([$y, $m, $az]);
@@ -1824,8 +1857,8 @@ case 'paghe':
 case 'paghe_salva':
     $u = richiedi_perm('paghe', 'M');
     $in = input();
-    $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0); $az = id_o_null('aziende', $in['aziendaId'] ?? 0, 'Azienda');
-    if ($y < 2000 || $m < 1 || $m > 12 || !$az) errore('Dati non validi.');
+    $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0); $az = AZ();
+    if ($y < 2000 || $m < 1 || $m > 12) errore('Dati non validi.');
     $dati = $in['dati'] ?? null;
     if (!is_array($dati)) errore('Dati non validi.');
     $json = json_encode($dati);
@@ -1838,7 +1871,7 @@ case 'paghe_salva':
 case 'paghe_elimina':
     $u = richiedi_perm('paghe', 'M');
     $in = input();
-    db()->prepare('DELETE FROM paghe_mese WHERE anno = ? AND mese = ? AND azienda_id = ?')->execute([(int)($in['anno'] ?? 0), (int)($in['mese'] ?? 0), (int)($in['aziendaId'] ?? 0)]);
+    db()->prepare('DELETE FROM paghe_mese WHERE anno = ? AND mese = ? AND azienda_id = ?')->execute([(int)($in['anno'] ?? 0), (int)($in['mese'] ?? 0), AZ()]);
     registra('paghe_ripristina', json_encode($in));
     json_out(['ok' => true]);
 
@@ -1911,12 +1944,37 @@ case 'permessi_salva':
     registra('permessi_salva', json_encode($in));
     json_out(['ok' => true]);
 
+/* ================= duplica un'anagrafica in un'altra azienda ================= */
+case 'duplica_azienda':
+    $u = richiedi();
+    $in = input();
+    $tipo = (string)($in['tipo'] ?? '');
+    $perm = ['cliente' => 'anagrafiche', 'destinazione' => 'anagrafiche', 'dipendente' => 'anagrafiche', 'cantiere' => 'anagrafiche', 'articolo' => 'anagrafiche',
+        'conto' => 'analitica', 'listino' => 'listini'][$tipo] ?? null;
+    if (!$perm) errore('Tipo non valido.');
+    richiedi_perm($perm, 'M');
+    $dest = (int)($in['aziendaId'] ?? 0);
+    if ($dest === AZ()) errore('Scegli un\'azienda diversa da quella su cui stai lavorando.');
+    if (!in_array($dest, array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) errore('Non sei abilitato a lavorare su quell\'azienda.', 403);
+    $tab = DUP_TABELLE[$tipo][0];
+    $id = (int)($in['id'] ?? 0);
+    della_azienda($tab, $id);
+    $pdo = db();
+    $pdo->beginTransaction();
+    [$nuovo, $creato] = duplica_in_azienda($tipo, $id, $dest, $u['username']);
+    $pdo->commit();
+    registra('duplica_azienda', "$tipo $id -> " . nome_azienda($dest) . " ($nuovo)");
+    json_out(['ok' => true, 'id' => $nuovo, 'creato' => $creato, 'azienda' => nome_azienda($dest),
+        'messaggio' => $creato ? 'Copiato in ' . nome_azienda($dest) . '.' : 'In ' . nome_azienda($dest) . ' esiste già: non è stato copiato di nuovo.']);
+
 case 'utenti':
     richiedi($ADMIN);
     $rows = db()->query('SELECT u.id, u.username, u.nome, u.email, u.ruolo, u.attivo, u.cambio_password, u.creato, u.ultimo_accesso, u.area_id, a.nome AS area,
         (SELECT COUNT(*) FROM dispositivi_fidati f WHERE f.utente_id = u.id AND f.scadenza > UTC_TIMESTAMP()) AS dispositivi
         FROM utenti u LEFT JOIN aree a ON a.id = u.area_id ORDER BY u.username')->fetchAll();
-    foreach ($rows as &$r) { $r['dispositivi'] = (int)$r['dispositivi']; $r['id'] = (int)$r['id']; $r['attivo'] = (int)$r['attivo']; $r['cambio_password'] = (int)$r['cambio_password']; $r['area_id'] = $r['area_id'] === null ? 0 : (int)$r['area_id']; }
+    $ua = [];
+    foreach (db()->query('SELECT utente_id, azienda_id FROM utenti_aziende') as $x) $ua[(int)$x['utente_id']][] = (int)$x['azienda_id'];
+    foreach ($rows as &$r) { $r['aziende'] = $ua[(int)$r['id']] ?? []; $r['dispositivi'] = (int)$r['dispositivi']; $r['id'] = (int)$r['id']; $r['attivo'] = (int)$r['attivo']; $r['cambio_password'] = (int)$r['cambio_password']; $r['area_id'] = $r['area_id'] === null ? 0 : (int)$r['area_id']; }
     json_out(['utenti' => $rows]);
 
 case 'utente_salva':
@@ -1935,6 +1993,9 @@ case 'utente_salva':
     if (due_fattori_attivo() && $email === '') errore('Con l\'accesso a due fattori attivo l\'email è obbligatoria: il codice di accesso viene inviato lì.');
     $pass = (string)($in['password'] ?? '');
     if ($id === (int)$me['id'] && ($ruolo !== 'admin' || !$attivo)) errore('Non puoi togliere a te stesso il ruolo di amministratore o disattivarti.');
+    $tutteAz = array_map('intval', db()->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN));
+    $azUt = array_values(array_intersect($tutteAz, array_map('intval', is_array($in['aziende'] ?? null) ? $in['aziende'] : [])));
+    if ($ruolo !== 'admin' && !$azUt) errore('Indica almeno un\'azienda su cui l\'utente può lavorare.');
     if ($id) {
         db()->prepare('UPDATE utenti SET username = ?, nome = ?, email = ?, ruolo = ?, attivo = ?, area_id = ? WHERE id = ?')->execute([$username, $nome, $email, $ruolo, $attivo, $areaId, $id]);
         if ($pass !== '') {
@@ -1948,8 +2009,12 @@ case 'utente_salva':
         controlla_password($pass);
         db()->prepare('INSERT INTO utenti (username, nome, email, ruolo, attivo, area_id, password_hash, cambio_password) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
             ->execute([$username, $nome, $email, $ruolo, $attivo, $areaId, password_hash($pass, PASSWORD_DEFAULT)]);
+        $id = (int)db()->lastInsertId();
         registra('utente_nuovo', $username);
     }
+    db()->prepare('DELETE FROM utenti_aziende WHERE utente_id = ?')->execute([$id]);
+    $insA = db()->prepare('INSERT INTO utenti_aziende (utente_id, azienda_id) VALUES (?, ?)');
+    foreach ($azUt as $a) $insA->execute([$id, $a]);
     json_out(['ok' => true]);
 
 case 'utente_elimina':
@@ -1973,11 +2038,92 @@ default:
 
 /* ===================================================================== */
 
+
+/** Copia una riga in un'altra azienda (stesse colonne, nuovo id). */
+function copia_riga(string $tab, int $id, int $az, array $cambia): int
+{
+    $st = db()->prepare("SELECT * FROM $tab WHERE id = ?");
+    $st->execute([$id]);
+    $r = $st->fetch();
+    unset($r['id']);
+    $r = array_merge($r, array_intersect_key($cambia, $r), ['azienda_id' => $az]);
+    foreach (['aggiornato', 'creato'] as $c) if (array_key_exists($c, $r)) $r[$c] = gmdate('Y-m-d H:i:s');
+    if (array_key_exists('versione', $r)) $r['versione'] = 1;
+    $cols = array_keys($r);
+    db()->prepare("INSERT INTO $tab (`" . implode('`, `', $cols) . '`) VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')')->execute(array_values($r));
+    return (int)db()->lastInsertId();
+}
+
+/**
+ * Duplica un'anagrafica nell'azienda $az. Se lì esiste già (stesso nome/codice) restituisce quella.
+ * Le anagrafiche collegate (cliente del cantiere, destinazione, dipendenti, articoli del listino, voce di spesa...) vengono cercate per nome/codice e, se mancano, copiate.
+ * Ritorna [id nella nuova azienda, true se è stato creato].
+ */
+function duplica_in_azienda(string $tipo, int $id, int $az, string $chi): array
+{
+    [$tab, $chiave] = DUP_TABELLE[$tipo];
+    $st = db()->prepare("SELECT * FROM $tab WHERE id = ?");
+    $st->execute([$id]);
+    $r = $st->fetch();
+    if (!$r) return [0, false];
+    $rif = fn(string $t, $v) => $v ? duplica_in_azienda($t, (int)$v, $az, $chi)[0] : null;
+    $cambia = ['aggiornato_da' => $chi];
+    if ($tipo === 'cantiere') {
+        $cambia += ['cliente_id' => $rif('cliente', $r['cliente_id']), 'cliente_fatt_id' => $rif('cliente', $r['cliente_fatt_id']),
+            'destinazione_id' => $rif('destinazione', $r['destinazione_id']), 'conto_ricavo_id' => $rif('conto', $r['conto_ricavo_id'])];
+        $r['cliente_id'] = $cambia['cliente_id'];
+    }
+    if ($tipo === 'articolo') $cambia['conto_id'] = $rif('conto', $r['conto_id']);
+    if ($tipo === 'listino') {
+        $cambia['cliente_id'] = $rif('cliente', $r['cliente_id']);
+        if ($r['cliente_id'] === null && $r['cantiere_id'] !== null) $cambia['cantiere_id'] = $rif('cantiere', $r['cantiere_id']);
+    }
+    // esiste già nell'altra azienda?
+    if ($tipo !== 'listino') {
+        $w = implode(' AND ', array_map(fn($c) => "$c <=> ?", $chiave));
+        $st = db()->prepare("SELECT id FROM $tab WHERE azienda_id = ? AND $w LIMIT 1");
+        $st->execute(array_merge([$az], array_map(fn($c) => $r[$c], $chiave)));
+        if ($e = $st->fetch()) return [(int)$e['id'], false];
+        if ($tipo === 'dipendente') foreach (['codice_fiscale', 'codice_project'] as $c) if ($r[$c]) {
+            $st = db()->prepare("SELECT nominativo FROM dipendenti WHERE azienda_id = ? AND $c = ?");
+            $st->execute([$az, $r[$c]]);
+            if ($x = $st->fetch()) errore(($c === 'codice_fiscale' ? 'Codice fiscale' : 'Codice project') . " di {$r['nominativo']} già usato in " . nome_azienda($az) . " da {$x['nominativo']}.");
+        }
+    }
+    if ($tipo === 'cantiere') {
+        $cambia['id_riga'] = prossimo_id_riga();
+        if ($r['codice_project']) {
+            $st = db()->prepare('SELECT nome FROM cantieri WHERE azienda_id = ? AND codice_project = ?');
+            $st->execute([$az, $r['codice_project']]);
+            if ($x = $st->fetch()) errore("Il codice project {$r['codice_project']} in " . nome_azienda($az) . " è già usato dal cantiere \"{$x['nome']}\".");
+        }
+    }
+    $nuovo = copia_riga($tab, $id, $az, $cambia);
+    if ($tipo === 'cantiere') {   // anche le assunzioni (orario dei dipendenti), con i dipendenti dell'altra azienda
+        $st = db()->prepare('SELECT * FROM assunzioni WHERE cantiere_id = ? ORDER BY id');
+        $st->execute([$id]);
+        foreach ($st->fetchAll() as $a) {
+            $did = $a['dipendente_id'] ? duplica_in_azienda('dipendente', (int)$a['dipendente_id'], $az, $chi)[0] : null;
+            db()->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+                ->execute([prossimo_id_riga(), $nuovo, $a['dipendente'], $did, $a['cantiere_testo'], $a['inizio'], $a['fine'], $a['ore'], $chi]);
+        }
+    }
+    if ($tipo === 'listino') {
+        $st = db()->prepare('SELECT * FROM listino_righe WHERE listino_id = ?');
+        $st->execute([$id]);
+        foreach ($st->fetchAll() as $x) db()->prepare('INSERT INTO listino_righe (listino_id, articolo_id, um, prezzo) VALUES (?, ?, ?, ?)')
+            ->execute([$nuovo, duplica_in_azienda('articolo', (int)$x['articolo_id'], $az, $chi)[0], $x['um'], $x['prezzo']]);
+    }
+    return [$nuovo, true];
+}
+
 function pubblico(array $u): array
 {
     return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'], 'ruoloNome' => ruoli_tutti()[$u['ruolo']] ?? $u['ruolo'],
         'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1,
-        'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI), 'M') : (permessi_tutti()[$u['ruolo']] ?? [])];
+        'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI), 'M') : (permessi_tutti()[$u['ruolo']] ?? []),
+        'aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], aziende_utente($u)),
+        'aziendaId' => (int)($_SESSION['azienda'] ?? 0), 'azienda' => nome_azienda($_SESSION['azienda'] ?? 0)];
 }
 
 function numero_o_null($v, string $campo, float $max): ?float
@@ -2024,8 +2170,8 @@ function elimina_allegati(string $tipo, int $ref): void
 
 function documento_cliente(int $id): array
 {
-    $st = db()->prepare('SELECT * FROM documenti_cliente WHERE id = ?');
-    $st->execute([$id]);
+    $st = db()->prepare('SELECT d.* FROM documenti_cliente d JOIN clienti c ON c.id = d.cliente_id WHERE d.id = ? AND c.azienda_id = ?');
+    $st->execute([$id, AZ()]);
     $d = $st->fetch();
     if (!$d) errore('Documento non trovato.', 404);
     return $d;
@@ -2035,8 +2181,8 @@ function mese_analitica_aperto(array $in): array
 {
     $y = (int)($in['anno'] ?? 0); $m = (int)($in['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
-    $st = db()->prepare('SELECT chiuso FROM mesi_analitica WHERE anno = ? AND mese = ?');
-    $st->execute([$y, $m]);
+    $st = db()->prepare('SELECT chiuso FROM mesi_analitica WHERE anno = ? AND mese = ? AND azienda_id = ?');
+    $st->execute([$y, $m, AZ()]);
     if ((int)($st->fetch()['chiuso'] ?? 0) === 1) errore(sprintf('Il mese %02d/%04d dell\'analitica è chiuso: riaprilo per modificarlo.', $m, $y));
     return [$y, $m];
 }
@@ -2073,7 +2219,7 @@ function prezzi_disponibili(array $q): array
                 'origine' => $orig, 'listinoId' => (int)$r['listino_id'], 'listino' => $r['listino']];
         }
     }
-    foreach (db()->query('SELECT * FROM articoli WHERE attivo = 1 ORDER BY codice') as $a)
+    foreach (db()->query('SELECT * FROM articoli WHERE attivo = 1 AND azienda_id = ' . AZ() . ' ORDER BY codice') as $a)
         if (!isset($visti['any' . (int)$a['id']])) $out[] = ['articoloId' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'prezzo' => null,
             'origine' => 'manuale', 'listinoId' => 0, 'listino' => ''];
     return $out;
@@ -2104,8 +2250,8 @@ function richiesta_per_cantiere(array $q, array $k): bool
 
 function richiesta_visibile(array $u, int $id): array
 {
-    $st = db()->prepare('SELECT * FROM richieste_extra WHERE id = ?');
-    $st->execute([$id]);
+    $st = db()->prepare('SELECT * FROM richieste_extra WHERE id = ? AND azienda_id = ?');
+    $st->execute([$id, AZ()]);
     $q = $st->fetch();
     if (!$q) errore('Richiesta non trovata.', 404);
     if ($u['ruolo'] !== 'admin' && $u['area_id'] !== null) {
@@ -2166,6 +2312,9 @@ function completa_login(array $u, string $user, string $avviso = ''): void
     unset($_SESSION['otp']);
     $_SESSION['uid'] = (int)$u['id'];
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    // azienda di lavoro: se l'utente ne ha una sola entra direttamente, altrimenti la sceglie dopo l'accesso
+    $az = aziende_utente($u);
+    $_SESSION['azienda'] = count($az) === 1 ? (int)$az[0]['id'] : 0;
     db()->prepare('UPDATE utenti SET ultimo_accesso = UTC_TIMESTAMP() WHERE id = ?')->execute([$u['id']]);
     registra('login');
     json_out(['utente' => pubblico(utente_corrente()), 'csrf' => $_SESSION['csrf'], 'avviso' => $avviso]);
@@ -2220,9 +2369,10 @@ function id_o_null(string $tabella, $v, string $campo): ?int
 {
     $id = (int)$v;
     if ($id <= 0) return null;
-    $st = db()->prepare("SELECT id FROM $tabella WHERE id = ?");
+    $az = in_array($tabella, TABELLE_AZIENDA, true);
+    $st = db()->prepare("SELECT id FROM $tabella WHERE id = ?" . ($az ? ' AND azienda_id = ' . AZ() : ''));
     $st->execute([$id]);
-    if (!$st->fetch()) errore("$campo non trovato.");
+    if (!$st->fetch()) errore("$campo non trovato" . ($az ? ' in questa azienda' : '') . '.');
     return $id;
 }
 
@@ -2291,7 +2441,7 @@ function interpreta_valore(string $v): array
 function cantieri_bloccati_dipendente(string $dip, int $y, int $m, int $escludi): array
 {
     $st = db()->prepare("SELECT DISTINCT k.nome FROM cantieri k JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ? AND s.stato <> 'da_inserire'
-        WHERE k.id <> ? AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id AND UPPER(TRIM(a.dipendente)) = ?)
+        WHERE k.id <> ? AND k.azienda_id = " . AZ() . " AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id AND UPPER(TRIM(a.dipendente)) = ?)
           OR EXISTS (SELECT 1 FROM righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ? AND UPPER(TRIM(r.dipendente)) = ?))");
     $st->execute([$y, $m, $escludi, $dip, $y, $m, $dip]);
     return array_column($st->fetchAll(), 'nome');
