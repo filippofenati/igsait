@@ -9,7 +9,7 @@ const GG=["lun","mar","mer","gio","ven","sab","dom"];
 const REGOLE=["Previsto","No previsto","Recupero giorno precedente","Recupero giorno successivo"];
 const RUOLI={admin:"Admin",direttore:"Direttore",gestore:"Gestore",amministrazione:"Amministrazione",lettura:"Lettura"};
 const STATI={da_inserire:"Da inserire",inserito:"Inserito",controllato:"Controllato"};
-const TIPOLOGIE={ordinario:"Pulizie ordinarie",extra:"Extra",periodico:"Periodici"};
+const TIPOLOGIE={ordinario:"Pulizie ordinarie",extra:"Extra",periodico:"Periodici",generale:"Generale (costi comuni)"};
 const CATEGORIE={materiale:"Materiale",attrezzatura:"Attrezzatura",servizio:"Servizio / prestazione",altro:"Altro"};
 const MESI3=["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
 const DAY=86400000;
@@ -59,18 +59,25 @@ function ask(msg,yes="Conferma"){return new Promise(res=>{const d=$("dlg");$("dl
   const done=v=>{d.close();$("dlgYes").onclick=$("dlgNo").onclick=null;res(v)};$("dlgYes").onclick=()=>done(true);$("dlgNo").onclick=()=>done(false);d.oncancel=()=>done(false);d.showModal()})}
 
 /* ================= stato ================= */
-const S={budSel:new Set(),bdSel:new Set(),totAperti:(()=>{try{return localStorage.getItem("previsto_totali")==="1"}catch(_){return false}})(),treeOpen:new Set(),treeClosed:new Set(),frequenze:[],conti:[],destinazioni:new Map(),dipendenti:new Map(),articoli:[],dSel:null,dDraft:null,pSel:null,pDraft:null,budget:[],user:null,csrf:"",cantieri:new Map(),assunzioni:new Map(),clienti:new Map(),festivi:new Map(),aree:[],servizi:[],giust:[],
+const S={canoni:new Map(),budgetOre:new Map(),budSel:new Set(),bdSel:new Set(),totAperti:(()=>{try{return localStorage.getItem("previsto_totali")==="1"}catch(_){return false}})(),treeOpen:new Set(),treeClosed:new Set(),frequenze:[],conti:[],destinazioni:new Map(),dipendenti:new Map(),articoli:[],dSel:null,dDraft:null,pSel:null,pDraft:null,budget:[],user:null,csrf:"",cantieri:new Map(),assunzioni:new Map(),clienti:new Map(),festivi:new Map(),aree:[],servizi:[],giust:[],
   mese:{key:"",stati:new Map(),righe:[],celle:new Map(),assenze:new Map(),coll:new Map()},selMode:null,richieste:[],rapportini:[],qDet:null,rDet:null,loaded:false,lastView:null,
   year:0,month:0,collapsed:new Set(),sel:null,draft:null,dirty:false,kSel:null,kDraft:null,kDirty:false,fy:0,utenti:[],uEdit:null};
 {const t=new Date();S.year=t.getFullYear();S.month=t.getMonth()+1;S.fy=S.year}
 const isAdmin=()=>S.user&&S.user.ruolo==="admin";
 /* permessi per funzione: N nessuno, L sola lettura, M modifica (dal server) */
-const perm=f=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.permessi||{})[f]||"N");
+const livProg=p=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.programmi||{})[p]||"N");
+const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const p=(S.user.permessi||{})[f]||"N",lp=livProg("facility");
+  return lp==="N"?"N":lp==="L"&&p==="M"?(["rilevazione_controllo","rap_fatturabile","rap_fatturato"].includes(f)?"N":"L"):p};
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",oredip:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  utenti:"#admin",azzera:"#admin",permessi:"#admin"};
-const vedeVista=v=>{const f=VIEW_FUNZ[v];return f==="#admin"?isAdmin():puoV(f)};
+  utenti:"#admin",azzera:"#admin",permessi:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"analitica"};
+/* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
+const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, anagrafiche, canoni, rate, contabilità analitica, ore paghe.",icona:"🏢"},
+  admin:{nome:"Amministrazione",desc:"Utenti, accesso ai programmi e alle aziende, registro attività.",icona:"🔐"}};
+const progDi=v=>v==="home"?null:v==="utenti"?"admin":VIEW_FUNZ[v]==="#project"?"project":"facility";
+const progAccessibile=p=>p==="admin"?isAdmin():livProg(p)!=="N";
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#project")return livProg("project")!=="N";return livProg("facility")!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const puoControllo=()=>puoM("rilevazione")&&puoM("rilevazione_controllo");
 const puoExtra=()=>puoM("richieste");
@@ -91,16 +98,18 @@ async function api(action,body,query=""){
   if(!r.ok)throw new Error(data.errore||("Errore "+r.status));
   return data;
 }
-async function caricaMe(){const d=await api("me");S.csrf=d.csrf;S.user=d.utente;if(d.nomeApp)$("appName").textContent=d.nomeApp;return d}
-function setSync(state,txt){$("syncDot").className="dot "+state;$("syncTxt").textContent=txt}
+async function caricaMe(){const d=await api("me");S.csrf=d.csrf;S.user=d.utente;S.versione=d.versione||"";if(d.nomeApp)$("appName").textContent=d.nomeApp;return d}
+function setSync(state,txt){$("syncDot").className="dot "+state;$("syncDot").title=txt;$("syncTxt").textContent=txt}
 const oraBreve=()=>new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
 
 async function caricaDati(){
+  if(!S.user||livProg("facility")==="N")return;
   try{
     const d=await api("dati");
     S.clienti=new Map(d.clienti.map(c=>[c.id,c]));
     S.cantieri=new Map(d.cantieri.map(c=>[c.id,c]));
     S.assunzioni=new Map(d.assunzioni.map(a=>[a.id,a]));
+    S.canoni=new Map((d.canoni||[]).map(x=>[x.id,x]));S.budgetOre=new Map((d.budgetOre||[]).map(x=>[x.id,x]));
     S.festivi=new Map(d.festivi.map(f=>[f.id,f]));
     S.aree=d.aree;S.servizi=d.servizi;S.giust=d.giustificativi;
     S.tipiAll=d.tipiAllegato||[];S.parametri=d.parametri||{};S.frequenze=d.frequenze||[];S.ruoli=d.ruoli||RUOLI;S.aziende=d.aziende||[];S.conti=d.pianoConti||[];
@@ -170,11 +179,10 @@ function applicaRuolo(){
   document.body.classList.toggle("no-prev",!puoPrevisto());
   document.body.classList.toggle("no-extra",!puoExtra());
   // menu: solo le sezioni che il ruolo può vedere
-  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.hidden=!vedeVista(b.dataset.view));
-  document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
+  aggiornaMenu();
   if(puoFatturare()&&!puoFatturabile()&&!$("rStato").dataset.init){$("rStato").value="fatturabile";$("rStato").dataset.init="1"}
   $("umBtn").textContent=(S.user.nome||S.user.username)+" ▾";
-  $("umWho").innerHTML=`${esc(S.user.username)} · <span class="role">${esc(S.user.ruoloNome||S.user.ruolo)}</span>${S.user.area?`<br>Area: ${esc(S.user.area)}`:""}`;
+  $("umWho").innerHTML=`${esc(S.user.username)} · <span class="role">${esc(S.user.ruoloNome||S.user.ruolo)}</span>${S.user.area?`<br>Area: ${esc(S.user.area)}`:""}${S.versione?`<br><span class="note">Versione ${esc(S.versione)}</span>`:""}`;
   banner("");
 }
 let pollTimer=null;
@@ -213,15 +221,33 @@ function apriDuplica(tipo,id,nome){
 }
 $("azDupNo").onclick=()=>$("azDupDlg").close();
 
+/* menu: solo le voci del programma corrente che il ruolo può vedere */
+function aggiornaMenu(){
+  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.hidden=b.dataset.prog!==S.prog||!vedeVista(b.dataset.view));
+  document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=g.dataset.prog!==S.prog||![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
+  const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=p?p.nome:"Pagina iniziale";
+}
+function primaVista(p){return p==="admin"?"utenti":(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}
+function apriHome(){
+  $("homeSaluto").textContent=`Ciao ${S.user.nome||S.user.username}`;
+  const L=Object.entries(PROGRAMMI).filter(([k])=>progAccessibile(k));
+  $("homeTiles").innerHTML=L.length?L.map(([k,p])=>`<button class="tile" type="button" data-prog-apri="${k}"><span class="ic">${p.icona}</span><b>${esc(p.nome)}</b><span class="note">${esc(p.desc)}</span>${k!=="admin"&&livProg(k)==="L"?`<span class="pill">consultazione</span>`:""}</button>`).join("")
+    :`<div class="empty">Non sei abilitato a nessun programma: chiedi all'amministratore.</div>`;
+}
+$("homeTiles").addEventListener("click",e=>{const b=e.target.closest("[data-prog-apri]");if(b)showView(primaVista(b.dataset.progApri))});
+$("progBtn").onclick=async()=>{if((S.dirty||S.kDirty)&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;S.dirty=S.kDirty=false;showView("home")};
+
 function avviaSessione(){
   applicaRuolo();
   const az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);
   $("azBtn").hidden=false;$("azBtn").textContent=az?az.nome:"Scegli azienda";$("azBtn").disabled=(S.user.aziende||[]).length<2&&!!az;
   $("umAz").hidden=(S.user.aziende||[]).length<2;
-  document.title=(az?az.nome+" · ":"")+($("appName").textContent||"Previsto");
+  document.title=(az?az.nome+" · ":"")+($("appName").textContent||"IgsaFacility");
   if(!az){scegliAzienda(true);return}
   if(S.user.cambioPassword)apriPwd(true);
-  const v=location.hash.slice(1);showView(VIEWS.includes(v)?v:"previsto");
+  // programma iniziale: quello dell'indirizzo, oppure l'unico accessibile, oppure la pagina iniziale
+  const v=location.hash.slice(1),progs=Object.keys(PROGRAMMI).filter(progAccessibile);
+  showView(VIEWS.includes(v)&&v!=="home"&&vedeVista(v)?v:progs.length===1?primaVista(progs[0]):"home");
   caricaDati();
   clearInterval(pollTimer);
   pollTimer=setInterval(()=>{if(S.user&&document.visibilityState==="visible"&&!S.dirty&&!S.kDirty&&!staScrivendo())caricaDati()},60000);
@@ -280,15 +306,21 @@ function statoDi(cid){return (S.mese.stati.get(cid)||{}).stato||"da_inserire"}
 /* righe calcolate dal previsto (cantiere in stato "Da inserire") */
 function bloccoLive(c,y,m,nd,first,last){
   const isF=festivoFn(c.cantiere),reg=regolaCode(c.gestione),extra=c.tipologia==="extra",tipo=extra?"EX":"A";
-  const P=extra?new Array(nd).fill(0):calcRiga(c.ore,c.inizio,c.fine,reg,isF,first,nd);
+  // P = somma dei budget ore attivi nel mese (ognuno nel periodo del suo canone)
+  const P=new Array(nd).fill(0),perB=new Map();let nB=0;
+  if(!extra)for(const cn of canoniDi(c.id))for(const b of budgetDi(cn.id)){const pe=periodoBudget(c,cn,b);perB.set(b.id,{pe,desc:b.descrizione||cn.descrizione});
+    if(!overlap(pe.ini,pe.fin,first,last))continue;nB++;calcRiga(b.ore,pe.ini,pe.fin,reg,isF,first,nd).forEach((v,i)=>P[i]+=v)}
   const righe=[];
   for(const a of assunzioniDi(c.id)){
-    if(!overlap(a.inizio,a.fine,first,last))continue;
+    const bb=!extra&&a.budgetId?perB.get(a.budgetId):null,ini=bb?maxD(bb.pe.ini,a.inizio):a.inizio,fin=bb?minD(bb.pe.fin,a.fine):a.fine;
+    if(!extra&&a.budgetId&&!bb)continue;
+    if(!overlap(ini,fin,first,last))continue;
     const note=[];
+    if(bb&&nB>1&&bb.desc)note.push(bb.desc);
     if(a.cantiereTesto&&norm(a.cantiereTesto)!==norm(c.cantiere))note.push("cantiere in Excel: "+a.cantiereTesto);
-    if(fromIso(a.inizio)>first)note.push("dal "+itDate(a.inizio).slice(0,5));
-    if(fromIso(a.fine)!=null&&fromIso(a.fine)<last)note.push("fino al "+itDate(a.fine).slice(0,5));
-    righe.push({key:"a"+a.id,nome:a.dipendente,tipo,base:calcRiga(a.ore,a.inizio,a.fine,reg,isF,first,nd),note:note.join(" · ")});
+    if(fromIso(ini)>first)note.push("dal "+itDate(ini).slice(0,5));
+    if(fromIso(fin)!=null&&fromIso(fin)<last)note.push("fino al "+itDate(fin).slice(0,5));
+    righe.push({key:"a"+a.id,nome:a.dipendente,tipo,base:calcRiga(a.ore,ini,fin,reg,isF,first,nd),note:note.join(" · ")});
   }
   for(const r of S.mese.righe)if(r.cantiereId===c.id)righe.push({key:"x"+r.id,rid:r.id,nome:r.dipendente,tipo,base:new Array(nd).fill(0),note:r.note,aggiunta:true});
   for(const r of righe){
@@ -315,6 +347,7 @@ function calcolaMese(){
   const y=S.year,m=S.month,nd=daysIn(y,m),first=dn(y,m,1),last=first+nd-1;
   const blocks=[];
   for(const c of ordinaCantieri()){
+    if(c.tipologia==="generale")continue;   // i cantieri generali raccolgono solo costi comuni: non compaiono nella rilevazione
     const st=S.mese.stati.get(c.id),stato=statoDi(c.id),locked=stato!=="da_inserire"&&st&&st.snapshot;
     const haRighe=S.mese.righe.some(r=>r.cantiereId===c.id);
     if(!locked&&!haRighe&&!overlap(c.inizio,c.fine,first,last))continue;
@@ -653,17 +686,37 @@ $("lText").addEventListener("input",renderList);
 $("cList").addEventListener("click",async e=>{const tk=e.target.closest("button[data-tk]");if(tk){const k=tk.dataset.tk;
     if(tk.getAttribute("aria-expanded")==="true"){S.treeOpen.delete(k);S.treeClosed.add(k)}else{S.treeClosed.delete(k);S.treeOpen.add(k)}renderList();return}
   const b=e.target.closest("button[data-id]");if(!b)return;if(S.dirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;openCantiere(+b.dataset.id)});
+/* ===== Cantiere: anagrafica + Canoni → Budget ore → Previsti dei dipendenti =====
+   Ogni canone ha importo, fatturazione e periodo; a un canone si collegano uno o più budget ore (mese teorico P);
+   a ogni budget si collegano i previsti dei dipendenti (righe A). Date vuote = ereditate dal livello sopra. */
+const oggiIso=()=>iso(Math.floor(Date.now()/DAY));
+const maxD=(a,b)=>!a?(b||""):!b?a:(a>b?a:b),minD=(a,b)=>!a?(b||""):!b?a:(a<b?a:b);
+const giornoPrima=d=>iso(fromIso(d)-1);
+function canoniDi(cid){return [...S.canoni.values()].filter(x=>x.cantiereId===cid).sort((a,b)=>String(a.inizio||"").localeCompare(String(b.inizio||""))||a.id-b.id)}
+function budgetDi(cnid){return [...S.budgetOre.values()].filter(b=>b.canoneId===cnid).sort((a,b)=>a.id-b.id)}
+/* periodo effettivo di un budget: dentro cantiere e canone */
+function periodoBudget(c,cn,b){return {ini:maxD(maxD(c.inizio,cn&&cn.inizio),b.inizio),fin:minD(minD(c.fine,cn&&cn.fine),b.fine)}}
+function periodoTxt(ini,fin){return ini||fin?`${ini?"dal "+itDate(ini):"dall'inizio"}${fin?" al "+itDate(fin):" · senza scadenza"}`:"sempre valido"}
+function statoPer(ini,fin){const t=oggiIso();return fin&&fin<t?"scaduto":ini&&ini>t?"futuro":"attivo"}
+/* ore del mese teorico attive oggi (per elenchi ed export) */
+function oreCorrenti(c){const t=oggiIso(),o=new Array(28).fill(0);
+  for(const cn of canoniDi(c.id))for(const b of budgetDi(cn.id)){const p=periodoBudget(c,cn,b);if((!p.ini||p.ini<=t)&&(!p.fin||p.fin>=t))normOre(b.ore).forEach((v,i)=>o[i]+=v)}return o}
+
 function openCantiere(id){
   const c=S.cantieri.get(id);if(!c)return;
   S.sel=id;S.dirty=false;
-  S.draft={id,isNew:false,c:{...clone(c),ore:normOre(c.ore)},A:assunzioniDi(id).map(a=>({...clone(a),ore:normOre(a.ore)})),deleted:[]};
+  const ass=assunzioniDi(id).map(a=>({...clone(a),ore:normOre(a.ore)})),usate=new Set();
+  const K=canoniDi(id).map(cn=>({...clone(cn),B:budgetDi(cn.id).map(b=>({...clone(b),ore:normOre(b.ore),A:ass.filter(a=>a.budgetId===b.id&&usate.add(a.id))}))}));
+  S.draft={id,isNew:false,c:clone(c),K,AL:ass.filter(a=>!usate.has(a.id)),tutti:S.draft&&S.draft.id===id?S.draft.tutti:false};
   renderList();renderEditor();
 }
+const nuovoBudget=()=>({id:0,descrizione:"",inizio:"",fine:"",ore:new Array(28).fill(0),A:[]});
+const nuovoCanone=ini=>({id:0,descrizione:"",importo:null,frequenzaId:0,fatturazione:"posticipata",contoRicavoId:0,inizio:ini||"",fine:"",note:"",B:[nuovoBudget()]});
 async function nuovoCantiere(clienteId){
   if(S.dirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;
   if(!S.clienti.size){toast("Prima crea almeno un cliente nella scheda Clienti.");showView("clienti");return}
-  S.sel=null;S.dirty=true;
-  S.draft={id:0,isNew:true,c:{idRiga:"nuovo",clienteId:clienteId||0,cantiere:"",inizio:iso(dn(S.year,S.month,1)),fine:"",gestione:"Previsto",ore:new Array(28).fill(0),versione:0,tipologia:"ordinario",areaId:0,servizioId:0,destinazioneId:0,codiceProject:""},A:[],deleted:[]};
+  S.sel=null;S.dirty=true;const ini=iso(dn(S.year,S.month,1));
+  S.draft={id:0,isNew:true,c:{idRiga:"nuovo",clienteId:clienteId||0,cantiere:"",inizio:ini,fine:"",gestione:"Previsto",versione:0,tipologia:"ordinario",areaId:0,servizioId:0,destinazioneId:0,codiceProject:""},K:[nuovoCanone(ini)],AL:[],tutti:false};
   showView("cantieri");renderList();renderEditor();$("e_cantiere")?.focus();
 }
 $("bNewC").onclick=()=>nuovoCantiere(0);
@@ -676,8 +729,12 @@ function weekGrid(key,ore){
   }
   return h+`<tr><th></th><td colspan="7" class="note" style="text-align:right;padding-right:6px">Totale 28 giorni</td><td class="sum" data-sum="${key}-t">${fmt(ore.reduce((s,x)=>s+x,0))}</td></tr></tbody></table>`;
 }
-function cmpGrid(){
-  const D=S.draft,diff=D.c.ore.map((p,i)=>r2(p-D.A.reduce((s,a)=>s+(a.ore[i]||0),0)));
+/* percorso nel draft: "k0" canone, "k0.b1" budget, "k0.b1.a2" dipendente del budget, "l3" dipendente senza budget */
+function nodo(p){const D=S.draft;let n=null;for(const s of String(p).split(".")){const i=+s.slice(1);n=s[0]==="k"?D.K[i]:s[0]==="b"?n.B[i]:s[0]==="a"?n.A[i]:s[0]==="l"?D.AL[i]:null;if(!n)return null}return n}
+function copertura(b){const A=b.A.filter(a=>!a.fine||a.fine>=oggiIso()),p=sum(b.ore),a=sum(A.map(x=>sum(x.ore)));
+  const diff=b.ore.map((v,i)=>r2(v-A.reduce((s,x)=>s+(x.ore[i]||0),0))),neg=diff.some(v=>v<0);
+  return {p,a,diff,neg,txt:`P ${fmt(p)||0} h · A ${fmt(a)||0} h (dipendenti non terminati) · differenza <b class="${p-a<0?"over":""}">${fmt(r2(p-a))||0} h</b> su 28 giorni${neg?` · <span class="over">in alcuni giorni le ore dei dipendenti superano il budget</span>`:""}`}}
+function cmpGrid(diff){
   let h=`<table class="wk"><thead><tr><th></th>${GG.map(g=>`<th>${g}</th>`).join("")}</tr></thead><tbody>`;
   for(let w=0;w<4;w++){h+=`<tr><th>Sett. ${w+1}</th>`;for(let d=0;d<7;d++){const v=diff[w*7+d];h+=`<td class="cmp${v<0?" neg":""}">${fmt(v)||"·"}</td>`}h+=`</tr>`}
   return h+`</tbody></table>`;
@@ -687,9 +744,19 @@ function opzioniClienti(sel){
   return `<option value="">— scegli il cliente —</option>`+L.map(k=>`<option value="${k.id}" ${k.id===sel?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("");
 }
 const opz=(L,sel,vuoto)=>`<option value="0">${vuoto}</option>`+L.map(x=>`<option value="${x.id}" ${x.id===sel?"selected":""}>${esc(x.nome)}</option>`).join("");
+const pillStato=s=>`<span class="pill per-${s}">${s==="attivo"?"in corso":s}</span>`;
+function htmlDip(a,path,tit,pe){
+  const ini=pe?maxD(pe.ini,a.inizio):a.inizio,fin=pe?minD(pe.fin,a.fine):a.fine,st=statoPer(ini,fin);
+  return `<details class="emp dip" data-dp="${path}" ${a._open||!a.dipendente?"open":""}><summary><b>${esc(a.dipendente||"Nuovo dipendente")}</b> ${pillStato(st)} <span class="note">${periodoTxt(ini,fin)} · ${fmt(sum(a.ore))||0} h su 28 giorni · ${esc(GG.filter((g,i)=>a.ore.some((v,j)=>j%7===i&&v>0)).join(" "))}</span><span class="note apri">modifica</span></summary><div class="fields">
+      <label>Dipendente<input data-p="${path}" data-f="dipendente" list="dipList" autocomplete="off" value="${esc(a.dipendente)}" ${tit?`placeholder="${tit}"`:""}></label>
+      <label>Dal <small>(vuoto = dall'inizio del budget)</small><input type="date" data-p="${path}" data-f="inizio" value="${esc(a.inizio||"")}"></label>
+      <label>Al <small>(vuoto = fino a fine budget)</small><input type="date" data-p="${path}" data-f="fine" value="${esc(a.fine||"")}"></label>
+      <label>&nbsp;<span class="actions"><button class="btn small" type="button" data-copy="${path}">Copia sett. 1 su tutte</button><button class="btn small danger" type="button" data-del="${path}">Rimuovi</button></span></label>
+    </div>${weekGrid(path,a.ore)}</details>`;
+}
 function renderEditor(){
   const D=S.draft;if(!D){$("editor").innerHTML=`<div class="empty">Seleziona un cantiere dall'elenco.</div>`;return}
-  const c=D.c,extra=c.tipologia==="extra";
+  const c=D.c,extra=c.tipologia==="extra",t=oggiIso();
   let h=`<div class="card"><div class="rowflex"><h2 style="margin:0">${D.isNew?"Nuovo cantiere":esc(c.cantiere||"(senza nome)")} <span class="muted" style="font-weight:400;font-size:13px">· Id riga ${esc(c.idRiga)}${c.aggiornatoDa?` · modificato da ${esc(c.aggiornatoDa)} il ${esc(itDateTime(c.aggiornato))}`:""}</span></h2>
     <div class="actions">${D.isNew?"":`<button class="btn" id="bDupC">Duplica</button>${btnDuplica("cantiere",D.c.id)}<button class="btn danger" id="bDelC">Elimina cantiere</button>`}</div></div>
     <div class="fields">
@@ -697,78 +764,122 @@ function renderEditor(){
       <label for="e_clifatt">Cliente di fatturazione<select id="e_clifatt">${opzioniClienti(c.clienteFattId||0).replace('<option value="">— scegli il cliente —</option>','<option value="0">— uguale al cliente —</option>')}</select></label>
       <label for="e_cantiere">Cantiere<input id="e_cantiere" value="${esc(c.cantiere)}"></label>
       <label for="e_project">Codice project<input id="e_project" value="${esc(c.codiceProject||"")}" maxlength="50"></label>
+      <label for="e_cdc">Centri di costo Project (IV livello)<input id="e_cdc" value="${esc((c.cdcProject||"").split(",").filter(Boolean).join(", "))}" maxlength="250" placeholder="es. 221001001001, 221001001002"></label>
       <label for="e_dest">Destinazione (luogo fisico)<span class="inl"><select id="e_dest">${opz([...S.destinazioni.values()].filter(d=>d.attivo||d.id===c.destinazioneId).map(d=>({id:d.id,nome:d.nome+(d.citta?" · "+d.citta:"")})).sort((a,b)=>a.nome.localeCompare(b.nome,"it")),c.destinazioneId||0,"— non indicata —")}</select>${D.isNew?"":`<button class="btn small" id="bDestDaC" type="button" title="Crea la destinazione con il nome del cantiere fino al carattere _ e la collega">Crea da nome</button>`}</span></label>
       <label for="e_tipologia">Tipologia<select id="e_tipologia">${Object.entries(TIPOLOGIE).map(([k,v])=>`<option value="${k}" ${c.tipologia===k?"selected":""}>${v}</option>`).join("")}</select></label>
       <label for="e_servizio">Tipo servizio<select id="e_servizio">${opz(S.servizi,c.servizioId,"— non indicato —")}</select></label>
       <label for="e_area">Area<select id="e_area">${opz(S.aree,c.areaId,"— nessuna (visibile a chi non ha area) —")}</select></label>
-      <label for="e_inizio">Data inizio<input type="date" id="e_inizio" value="${esc(c.inizio)}"></label>
-      <label for="e_fine">Data fine<input type="date" id="e_fine" value="${esc(c.fine)}"></label>
+      <label for="e_inizio">Data inizio cantiere<input type="date" id="e_inizio" value="${esc(c.inizio)}"></label>
+      <label for="e_fine">Data fine cantiere<input type="date" id="e_fine" value="${esc(c.fine)}"></label>
       <label for="e_gestione">Gestione festivi<select id="e_gestione">${REGOLE.map(r=>`<option ${regolaCode(c.gestione)===regolaCode(r)?"selected":""}>${r}</option>`).join("")}</select></label>
       <label for="e_note" style="grid-column:1/-1">Note<textarea id="e_note" rows="3" style="padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;color:var(--ink);background:var(--surface)">${esc(c.note||"")}</textarea></label>
-    </div>
-    <h3>Canone e fatturazione</h3>
-    <div class="fields">
-      <label for="e_canone">Canone mensile €<input id="e_canone" inputmode="decimal" value="${c.canoneMensile!=null?esc(fmtIn(c.canoneMensile)):""}" placeholder="es. 1.250,00"></label>
-      <label for="e_freq">Frequenza fatturazione<select id="e_freq">${opz(S.frequenze.map(f=>({id:f.id,nome:`${f.nome} (${f.mesi} ${f.mesi===1?"mese":"mesi"})`})),c.frequenzaId||0,"— da indicare —")}</select></label>
-      <label for="e_fattmod">Fatturazione<select id="e_fattmod"><option value="posticipata" ${c.fatturazione!=="anticipata"?"selected":""}>Posticipata (a fine periodo)</option><option value="anticipata" ${c.fatturazione==="anticipata"?"selected":""}>Anticipata (a inizio periodo)</option></select></label>
-      <label for="e_conto">Conto di ricavo (analitica)<select id="e_conto">${opz(S.conti.filter(x=>x.tipo==="ricavo"&&(x.attivo||x.id===c.contoRicavoId)).map(x=>({id:x.id,nome:x.codice+" · "+x.descrizione})),c.contoRicavoId||0,"— conto di ricavo predefinito —")}</select></label>
-    </div>
-    <p class="note" id="ratePrev">${anteprimaRate(c)}</p>
-    ${extra?`<p class="note">Cantiere di tipo <b>Extra</b>: non ha budget P. Le ore si registrano nella Rilevazione ore, aggiungendo i dipendenti con "+ Riga extra" o "+ Dipendente".</p>`:
-    `<div class="rowflex"><h3>Budget ore P · mese teorico (giorno 1 = lunedì, 28 = domenica)</h3><button class="btn" data-copy="P">Copia settimana 1 su tutte</button></div>${weekGrid("P",c.ore)}`}
-  </div>
-  <div class="card"><div class="rowflex"><h2 style="margin:0">Assunzioni (righe A)</h2><button class="btn primary" id="bAddA">+ Aggiungi dipendente</button></div>`;
-  if(!D.A.length)h+=`<p class="note">Nessun dipendente assunto su questo cantiere.</p>`;
-  D.A.forEach((a,j)=>{
-    h+=`<div class="emp"><div class="fields">
-      <label for="a_dip_${j}">Dipendente<input id="a_dip_${j}" data-af="dipendente" data-j="${j}" list="dipList" autocomplete="off" value="${esc(a.dipendente)}"></label>
-      <label for="a_ini_${j}">Data inizio<input type="date" id="a_ini_${j}" data-af="inizio" data-j="${j}" value="${esc(a.inizio)}"></label>
-      <label for="a_fin_${j}">Data fine<input type="date" id="a_fin_${j}" data-af="fine" data-j="${j}" value="${esc(a.fine)}"></label>
-      <label>&nbsp;<span class="actions"><button class="btn" data-copy="A${j}">Copia sett. 1 su tutte</button><button class="btn danger" data-dela="${j}">Rimuovi</button></span></label>
-    </div>${weekGrid("A"+j,a.ore)}</div>`;
+    </div></div>`;
+  if(c.tipologia==="generale"){
+    h+=`<div class="card"><h2>Cantiere generale</h2><p class="note">Raccoglie i costi e i ricavi comuni di un centro di costo di livello superiore di Project (es. commissioni, spese generali del ramo). Non ha canoni, budget ore né dipendenti e non compare nella Rilevazione ore; nel confronto preventivo / consuntivo mostra i soli valori di Project. Per renderlo un cantiere normale cambia la tipologia.</p></div>
+    <div class="sticky-save"><span id="dirtyLbl" class="${S.dirty?"dirty":"note"}">${S.dirty?"Modifiche non salvate":"Nessuna modifica"}</span><span class="actions"><button class="btn" id="bUndo">Annulla modifiche</button><button class="btn primary" id="bSave">Salva cantiere</button></span></div>`;
+    $("editor").innerHTML=h;return}
+  // canoni
+  let nasc=0;
+  h+=`<div class="card"><div class="rowflex"><h2 style="margin:0">Canoni${extra?"":", budget ore e dipendenti"}</h2>
+    <span class="actions"><label class="chk" style="flex-direction:row"><input type="checkbox" id="e_tutti" data-libero="1" ${D.tutti?"checked":""}> Mostra anche quelli scaduti</label><button class="btn primary" type="button" id="bAddK">+ Nuovo canone</button></span></div>
+    <p class="note">${extra?"Cantiere <b>extra</b>: i canoni servono solo per la fatturazione; non c'è budget P.":"Ogni <b>canone</b> ha il suo importo e periodo; sotto ogni canone ci sono i suoi <b>budget ore</b> (mese teorico P, giorno 1 = lunedì) e sotto ogni budget i <b>dipendenti</b> previsti. Le date lasciate vuote valgono come quelle del livello sopra. Per un aumento o un cambio di orario usa <b>Rinnova</b>: chiude il canone attuale e ne crea uno nuovo già compilato."}</p>`;
+  if(!D.K.length)h+=`<p class="note">${extra?"Nessun canone.":"Nessun canone: aggiungine uno per inserire il budget ore."}</p>`;
+  D.K.forEach((cn,i)=>{
+    const st=statoPer(cn.inizio,cn.fine),kp="k"+i;
+    if(st==="scaduto"&&!D.tutti&&cn.id){nasc++;return}
+    h+=`<section class="can can-${st}"><div class="rowflex can-h"><h3 style="margin:0">${esc(cn.descrizione||"Canone")} ${pillStato(st)} <span class="note" style="font-weight:400">${periodoTxt(cn.inizio,cn.fine)}${cn.importo?` · ${nf.format(cn.importo)} €/mese`:""}</span></h3>
+      <span class="actions"><button class="btn small" type="button" data-rinnova="${i}" title="Chiude questo canone e ne crea uno nuovo con gli stessi budget e dipendenti">Rinnova…</button>${extra?"":`<button class="btn small" type="button" data-addb="${i}">+ Budget ore</button>`}<button class="btn small danger" type="button" data-del="${kp}">Elimina canone</button></span></div>
+      <div class="fields">
+        <label>Descrizione <small>(facoltativa)</small><input data-p="${kp}" data-f="descrizione" value="${esc(cn.descrizione||"")}" placeholder="es. Pulizie ordinarie" maxlength="150"></label>
+        <label>Canone mensile €<input data-p="${kp}" data-f="importo" inputmode="decimal" value="${cn.importo!=null?esc(fmtIn(cn.importo)):""}" placeholder="vuoto = non fatturato a canone"></label>
+        <label>Frequenza fatturazione<select data-p="${kp}" data-f="frequenzaId">${opz(S.frequenze.map(f=>({id:f.id,nome:`${f.nome} (${f.mesi} ${f.mesi===1?"mese":"mesi"})`})),cn.frequenzaId||0,"— da indicare —")}</select></label>
+        <label>Fatturazione<select data-p="${kp}" data-f="fatturazione"><option value="posticipata" ${cn.fatturazione!=="anticipata"?"selected":""}>Posticipata (a fine periodo)</option><option value="anticipata" ${cn.fatturazione==="anticipata"?"selected":""}>Anticipata (a inizio periodo)</option></select></label>
+        <label>Conto di ricavo (analitica)<select data-p="${kp}" data-f="contoRicavoId">${opz(S.conti.filter(x=>x.tipo==="ricavo"&&(x.attivo||x.id===cn.contoRicavoId)).map(x=>({id:x.id,nome:x.codice+" · "+x.descrizione})),cn.contoRicavoId||0,"— predefinito —")}</select></label>
+        <label>Dal<input type="date" data-p="${kp}" data-f="inizio" value="${esc(cn.inizio||"")}"></label>
+        <label>Al <small>(vuoto = senza scadenza)</small><input type="date" data-p="${kp}" data-f="fine" value="${esc(cn.fine||"")}"></label>
+      </div>
+      <p class="note" data-rateprev="${i}">${anteprimaRate(cn)}</p>`;
+    if(!extra){
+      if(!cn.B.length)h+=`<p class="note over">Nessun budget ore collegato a questo canone: premi "+ Budget ore".</p>`;
+      cn.B.forEach((b,j)=>{
+        const bp=`${kp}.b${j}`,pe=periodoBudget(c,cn,b),sb=statoPer(pe.ini,pe.fin);
+        if(sb==="scaduto"&&!D.tutti&&b.id&&st!=="scaduto"){nasc++;return}
+        const cp=copertura(b);
+        h+=`<div class="bud"><div class="rowflex"><h4 style="margin:0">Budget ore${b.descrizione?" · "+esc(b.descrizione):cn.B.length>1?" "+(j+1):""} ${pillStato(sb)} <span class="note" style="font-weight:400">${periodoTxt(pe.ini,pe.fin)}</span></h4>
+          <span class="actions"><button class="btn small" type="button" data-copy="${bp}">Copia sett. 1 su tutte</button><button class="btn small danger" type="button" data-del="${bp}">Elimina budget</button></span></div>
+          <div class="fields">
+            <label>Descrizione <small>(es. Pulizie, Vetri)</small><input data-p="${bp}" data-f="descrizione" value="${esc(b.descrizione||"")}" maxlength="150"></label>
+            <label>Dal <small>(vuoto = come il canone)</small><input type="date" data-p="${bp}" data-f="inizio" value="${esc(b.inizio||"")}"></label>
+            <label>Al <small>(vuoto = come il canone)</small><input type="date" data-p="${bp}" data-f="fine" value="${esc(b.fine||"")}"></label>
+          </div>${weekGrid(bp,b.ore)}
+          <details class="cop"><summary data-cop="${bp}">Copertura: ${cp.txt}</summary><div data-cmp="${bp}">${cmpGrid(cp.diff)}</div></details>
+          <div class="rowflex" style="margin-top:10px"><h4 style="margin:0">Dipendenti previsti su questo budget (${b.A.length})</h4><button class="btn small primary" type="button" data-adda="${bp}">+ Dipendente</button></div>`;
+        b.A.forEach((a,x)=>{const ap=`${bp}.a${x}`,ae={ini:maxD(pe.ini,a.inizio),fin:minD(pe.fin,a.fine)};
+          if(statoPer(ae.ini,ae.fin)==="scaduto"&&!D.tutti&&a.id&&sb!=="scaduto"){nasc++;return}
+          h+=htmlDip(a,ap,"",pe)});
+        if(!b.A.length)h+=`<p class="note">Nessun dipendente su questo budget.</p>`;
+        h+=`</div>`;
+      });
+    }
+    h+=`</section>`;
   });
-  h+=`</div>${extra?"":`<div class="card"><h2>Confronto sul mese teorico: P − totale A</h2><p class="note">In rosso i giorni teorici in cui le ore di assunzione superano il budget.</p><div id="cmp">${cmpGrid()}</div></div>`}
-  <div class="sticky-save"><span id="dirtyLbl" class="${S.dirty?"dirty":"note"}">${S.dirty?"Modifiche non salvate":"Nessuna modifica"}</span>
+  if(nasc)h+=`<p class="note">${nasc} ${nasc===1?"elemento scaduto nascosto":"elementi scaduti nascosti"} (canoni, budget o dipendenti terminati). <button class="btn small" type="button" id="bTutti">Mostra lo storico</button></p>`;
+  h+=`</div>`;
+  // dipendenti senza budget: cantieri extra (o previsti rimasti scollegati)
+  if(extra||D.AL.length){
+    const budL=[];D.K.forEach((cn,i)=>cn.B.forEach((b,j)=>budL.push([`k${i}.b${j}`,`${cn.descrizione||"Canone"} ${periodoTxt(cn.inizio,cn.fine)} › ${b.descrizione||"budget "+(j+1)}`])));
+    h+=`<div class="card"><div class="rowflex"><h2 style="margin:0">${extra?"Dipendenti del cantiere":"Dipendenti non collegati a un budget"}</h2>${extra?`<button class="btn primary" type="button" data-adda="L">+ Dipendente</button>`:""}</div>
+      ${extra?`<p class="note">Cantiere extra: le ore si registrano nella Rilevazione ore; qui puoi indicare i dipendenti che ci lavorano abitualmente.</p>`:`<p class="note over">Questi previsti non sono collegati a nessun budget ore: scegli il budget a cui collegarli.</p>`}`;
+    D.AL.forEach((a,x)=>{h+=htmlDip(a,"l"+x);if(!extra&&budL.length)h+=`<label class="note" style="display:block;margin:-6px 0 12px">Collega al budget <select data-mv="${x}" data-nosearch="1"><option value="">— scegli —</option>${budL.map(([p,n])=>`<option value="${p}">${esc(n)}</option>`).join("")}</select></label>`});
+    if(!D.AL.length)h+=`<p class="note">Nessun dipendente.</p>`;
+    h+=`</div>`;
+  }
+  h+=`<div class="sticky-save"><span id="dirtyLbl" class="${S.dirty?"dirty":"note"}">${S.dirty?"Modifiche non salvate":"Nessuna modifica"}</span>
    <span class="actions"><button class="btn" id="bUndo">Annulla modifiche</button><button class="btn primary" id="bSave">Salva cantiere</button></span></div>`;
   $("editor").innerHTML=h;
 }
-/* rate di canone: stessa regola del server (periodi dal mese di inizio del cantiere) */
-function rateCantiere(c,da,a){
-  const f=S.frequenze.find(x=>x.id===c.frequenzaId),can=+c.canoneMensile||0;if(!f||can<=0||!c.inizio)return [];
-  const ym=d=>+d.slice(0,4)*12+ +d.slice(5,7)-1,ini=ym(c.inizio),fin=c.fine?ym(c.fine):1e9,out=[];
-  for(let p=ini;p<=fin&&p<=a+12;p+=f.mesi){const ult=Math.min(p+f.mesi-1,fin),mf=c.fatturazione==="anticipata"?p:ult;if(mf<da)continue;if(mf>a)break;
+/* rate di canone: stessa regola del server (periodi dal mese di inizio del canone) */
+function rateCanone(cn,da,a){
+  const f=S.frequenze.find(x=>x.id===cn.frequenzaId),can=+cn.importo||0;if(!f||can<=0||!cn.inizio)return [];
+  const ym=d=>+d.slice(0,4)*12+ +d.slice(5,7)-1,ini=ym(cn.inizio),fin=cn.fine?ym(cn.fine):1e9,out=[];
+  for(let p=ini;p<=fin&&p<=a+12;p+=f.mesi){const ult=Math.min(p+f.mesi-1,fin),mf=cn.fatturazione==="anticipata"?p:ult;if(mf<da)continue;if(mf>a)break;
     out.push({dal:p,al:ult,mf,mesi:ult-p+1,importo:r2(can*(ult-p+1))})}
   return out;
 }
 const ymTxt=n=>MESI3[n%12]+" "+Math.floor(n/12);
-function anteprimaRate(c){
-  if(!(+c.canoneMensile>0))return "Indica canone e frequenza per avere le rate da fatturare e i ricavi mensili in analitica.";
-  if(!c.frequenzaId)return "Scegli la frequenza di fatturazione.";
-  if(!c.inizio)return "Indica la data inizio del cantiere: i periodi di fatturazione partono dal suo mese.";
-  const o=new Date(),now=o.getFullYear()*12+o.getMonth(),L=rateCantiere(c,now,now+12).slice(0,4);
+function anteprimaRate(cn){
+  if(!(+cn.importo>0))return "Senza importo: nessuna rata da fatturare.";
+  if(!cn.frequenzaId)return `<span class="over">Scegli la frequenza di fatturazione.</span>`;
+  if(!cn.inizio)return `<span class="over">Indica la data di inizio del canone: i periodi di fatturazione partono dal suo mese.</span>`;
+  const o=new Date(),now=o.getFullYear()*12+o.getMonth(),L=rateCanone(cn,now,now+12).slice(0,4);
   return L.length?"Prossime rate: "+L.map(r=>`<b>${ymTxt(r.mf)}</b> ${nf.format(r.importo)} € (periodo ${ymTxt(r.dal)}${r.al!==r.dal?" – "+ymTxt(r.al):""})`).join(" · "):"Nessuna rata nei prossimi 12 mesi.";
 }
 function nomeDestDaCantiere(n){n=String(n||"");const p=n.indexOf("_");return (p<0?n:n.slice(0,p)).replace(/\s+/g," ").trim()}
 function markDirty(){S.dirty=true;const l=$("dirtyLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}
 function refreshSums(key){
-  const ore=key==="P"?S.draft.c.ore:S.draft.A[+key.slice(1)].ore;
+  const n=nodo(key);if(!n)return;const ore=n.ore;
   for(let w=0;w<4;w++){const e=document.querySelector(`[data-sum="${key}-${w}"]`);if(e)e.textContent=fmt(ore.slice(w*7,w*7+7).reduce((s,x)=>s+x,0))}
   const t=document.querySelector(`[data-sum="${key}-t"]`);if(t)t.textContent=fmt(ore.reduce((s,x)=>s+x,0));
-  if($("cmp"))$("cmp").innerHTML=cmpGrid();
+  const bp=key.split(".").slice(0,2).join("."),b=nodo(bp);
+  if(b&&b.A){const cp=copertura(b),s=document.querySelector(`[data-cop="${bp}"]`),g=document.querySelector(`[data-cmp="${bp}"]`);if(s)s.innerHTML="Copertura: "+cp.txt;if(g)g.innerHTML=cmpGrid(cp.diff)}
 }
+$("editor").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.dp){const n=nodo(d.dataset.dp);if(n)n._open=d.open}},true);
 $("editor").addEventListener("change",e=>{
   const t=e.target,D=S.draft;if(!D)return;
-  if(t.dataset.k){const ore=t.dataset.k==="P"?D.c.ore:D.A[+t.dataset.k.slice(1)].ore,v=parseNum(t.value);
+  if(t.dataset.k){const ore=nodo(t.dataset.k).ore,v=parseNum(t.value);
     if(isNaN(v)||v<0||v>24){toast("Valore non valido: usa un numero tra 0 e 24, es. 1,5 oppure 10/6");t.value=fmtIn(ore[+t.dataset.i]);return}
     ore[+t.dataset.i]=v;t.value=fmtIn(v);refreshSums(t.dataset.k);markDirty();return}
-  if(t.dataset.af){D.A[+t.dataset.j][t.dataset.af]=t.value;markDirty();return}
+  if(t.dataset.f){const n=nodo(t.dataset.p),f=t.dataset.f;
+    if(f==="importo"){const v=t.value.trim()===""?null:parseImp(t.value);if(v!==null&&(isNaN(v)||v<0)){toast("Importo non valido");t.value=n.importo!=null?fmtIn(n.importo):"";return}n.importo=v;t.value=v==null?"":fmtIn(v)}
+    else n[f]=/Id$/.test(f)?(+t.value||0):t.value;
+    markDirty();
+    if(["inizio","fine","importo"].includes(f)||t.tagName==="SELECT"&&f!=="contoRicavoId"){S.dirty=true;renderEditor()}   // aggiorna periodi, stati e anteprima rate
+    return}
+  if(t.dataset.mv!==undefined){if(!t.value)return;const a=D.AL.splice(+t.dataset.mv,1)[0];nodo(t.value).A.push(a);S.dirty=true;renderEditor();toast(`${a.dipendente||"Dipendente"} collegato al budget`);return}
+  if(t.id==="e_tutti"){D.tutti=t.checked;renderEditor();return}
   if(t.id==="e_clifatt"){D.c.clienteFattId=+t.value||0;markDirty();return}
-  if(t.id==="e_canone"){const v=t.value.trim()===""?null:parseImp(t.value);if(v!==null&&(isNaN(v)||v<0)){toast("Canone non valido");t.value=D.c.canoneMensile!=null?fmtIn(D.c.canoneMensile):"";return}D.c.canoneMensile=v;t.value=v==null?"":fmtIn(v);$("ratePrev").innerHTML=anteprimaRate(D.c);markDirty();return}
-  if(t.id==="e_freq"){D.c.frequenzaId=+t.value||0;$("ratePrev").innerHTML=anteprimaRate(D.c);markDirty();return}
-  if(t.id==="e_fattmod"){D.c.fatturazione=t.value;$("ratePrev").innerHTML=anteprimaRate(D.c);markDirty();return}
-  if(t.id==="e_conto"){D.c.contoRicavoId=+t.value||0;markDirty();return}
-  if(t.id==="e_inizio"||t.id==="e_fine"){D.c[t.id==="e_inizio"?"inizio":"fine"]=t.value;$("ratePrev").innerHTML=anteprimaRate(D.c);markDirty();return}
-  const map={e_cantiere:"cantiere",e_inizio:"inizio",e_fine:"fine",e_gestione:"gestione",e_project:"codiceProject",e_note:"note"};
+  if(t.id==="e_inizio"||t.id==="e_fine"){D.c[t.id==="e_inizio"?"inizio":"fine"]=t.value;S.dirty=true;renderEditor();return}
+  const map={e_cantiere:"cantiere",e_gestione:"gestione",e_project:"codiceProject",e_note:"note",e_cdc:"cdcProject"};
   if(t.id==="e_dest"){D.c.destinazioneId=+t.value||0;markDirty();return}
   if(t.id==="e_cliente"){D.c.clienteId=+t.value||0;markDirty();return}
   if(t.id==="e_area"){D.c.areaId=+t.value||0;markDirty();return}
@@ -776,13 +887,24 @@ $("editor").addEventListener("change",e=>{
   if(t.id==="e_tipologia"){D.c.tipologia=t.value;S.dirty=true;renderEditor();return}
   if(map[t.id]){D.c[map[t.id]]=t.value;markDirty()}
 });
+function rimuoviNodo(p){const D=S.draft,parts=p.split("."),last=parts.pop(),i=+last.slice(1);
+  if(last[0]==="k")D.K.splice(i,1);else if(last[0]==="l")D.AL.splice(i,1);else{const par=nodo(parts.join("."));(last[0]==="b"?par.B:par.A).splice(i,1)}}
 $("editor").addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t||!S.draft)return;const D=S.draft;
-  if(t.dataset.copy){const ore=t.dataset.copy==="P"?D.c.ore:D.A[+t.dataset.copy.slice(1)].ore;for(let i=7;i<28;i++)ore[i]=ore[i%7];S.dirty=true;renderEditor();return}
-  if(t.dataset.dela!==undefined){const j=+t.dataset.dela,a=D.A[j];if(!(await ask(`Rimuovere ${a.dipendente||"questo dipendente"} dal cantiere? La rimozione diventa definitiva quando salvi.`,"Rimuovi")))return;
-    if(a.id)D.deleted.push(a.id);D.A.splice(j,1);S.dirty=true;renderEditor();return}
-  if(t.id==="bAddA"){D.A.push({id:0,idRiga:"nuovo",dipendente:"",inizio:D.c.inizio||"",fine:"",ore:new Array(28).fill(0)});S.dirty=true;renderEditor();
-    document.getElementById("a_dip_"+(D.A.length-1))?.focus();return}
+  if(t.dataset.copy){const ore=nodo(t.dataset.copy).ore;for(let i=7;i<28;i++)ore[i]=ore[i%7];S.dirty=true;renderEditor();return}
+  if(t.dataset.del){const p=t.dataset.del,n=nodo(p),tipo=p.split(".").pop()[0];
+    const msg=tipo==="k"?`Eliminare il canone${n.descrizione?" "+n.descrizione:""} con i suoi ${n.B.length} budget ore e ${sum(n.B.map(b=>b.A.length))} dipendenti previsti? Se è solo terminato, metti invece la data "Al".`
+      :tipo==="b"?`Eliminare questo budget ore${n.A.length?` e i suoi ${n.A.length} dipendenti previsti`:""}?`:`Rimuovere ${n.dipendente||"questo dipendente"}? Se ha solo smesso di lavorarci, metti invece la data "Al".`;
+    if(!(await ask(msg+" L'eliminazione diventa definitiva quando salvi.","Elimina")))return;rimuoviNodo(p);S.dirty=true;renderEditor();return}
+  if(t.dataset.adda){const nuovo={id:0,dipendente:"",inizio:"",fine:"",ore:new Array(28).fill(0)};let path;
+    nuovo._open=true;
+    if(t.dataset.adda==="L"){D.AL.push(nuovo);path="l"+(D.AL.length-1)}else{const b=nodo(t.dataset.adda);b.A.push(nuovo);path=`${t.dataset.adda}.a${b.A.length-1}`}
+    S.dirty=true;renderEditor();document.querySelector(`[data-p="${path}"][data-f="dipendente"]`)?.focus();return}
+  if(t.dataset.addb!==undefined){D.K[+t.dataset.addb].B.push(nuovoBudget());S.dirty=true;renderEditor();return}
+  if(t.id==="bAddK"){const ult=D.K.filter(k=>k.fine).map(k=>k.fine).sort().pop();D.K.push(nuovoCanone(ult?iso(fromIso(ult)+1):D.c.inizio||oggiIso().slice(0,8)+"01"));S.dirty=true;renderEditor();
+    document.querySelector(`[data-p="k${D.K.length-1}"][data-f="descrizione"]`)?.focus();return}
+  if(t.dataset.rinnova!==undefined){apriRinnovo(+t.dataset.rinnova);return}
+  if(t.id==="bTutti"){D.tutti=true;renderEditor();return}
   if(t.id==="bUndo"){if(D.isNew){S.draft=null;S.dirty=false;renderEditor();return}openCantiere(D.id);return}
   if(t.id==="bSave"){await salvaCantiere();return}
   if(t.id==="bDestDaC"){if(S.dirty){toast("Salva o annulla prima le modifiche, poi crea la destinazione.");return}
@@ -791,32 +913,67 @@ $("editor").addEventListener("click",async e=>{
     if(!(await ask(esiste?`La destinazione "${nome}" esiste già: collegarla a questo cantiere?`:`Creare la destinazione "${nome}" e collegarla a questo cantiere?`,esiste?"Collega":"Crea")))return;
     try{const r=await api("destinazione_da_cantiere",{cantiereId:D.id});toast(r.create?`Destinazione "${r.destinazione.nome}" creata e collegata`:`Cantiere collegato alla destinazione "${r.destinazione.nome}"`);await caricaDati();openCantiere(D.id)}catch(err){toast(err.message,6000)}return}
   if(t.id==="bDupC"){if(S.dirty){toast("Salva o annulla prima le modifiche, poi duplica.");return}$("dupNome").value="Copia di "+D.c.cantiere;$("dupDip").checked=false;$("dupDlg").showModal();$("dupNome").select();return}
-  if(t.id==="bDelC"){const n=D.A.length;if(!(await ask(`Eliminare il cantiere ${D.c.cantiere}${n?` e le sue ${n} assunzioni`:""}? L'operazione non si può annullare.`,"Elimina")))return;
+  if(t.id==="bDelC"){const n=sum(D.K.map(k=>sum(k.B.map(b=>b.A.length))))+D.AL.length;if(!(await ask(`Eliminare il cantiere ${D.c.cantiere} con i suoi canoni, budget ore${n?` e ${n} previsti dei dipendenti`:""}? L'operazione non si può annullare.`,"Elimina")))return;
     try{await api("cantiere_elimina",{id:D.id});S.draft=null;S.sel=null;S.dirty=false;renderEditor();toast("Cantiere eliminato");await caricaDati()}catch(err){toast(err.message,6000)}}
+});
+/* Rinnova: chiude il canone il giorno prima della nuova data e ne crea uno nuovo con budget e dipendenti copiati */
+function apriRinnovo(i){
+  const cn=S.draft.K[i],t=oggiIso();
+  let dal=cn.fine&&cn.fine>=t?iso(fromIso(cn.fine)+1):iso(dn(+t.slice(0,4),+t.slice(5,7),1)+daysIn(+t.slice(0,4),+t.slice(5,7)));
+  if(cn.fatturatoFino&&dal<=cn.fatturatoFino)dal=iso(fromIso(cn.fatturatoFino)+1);
+  $("rnDal").value=dal;$("rnImp").value=cn.importo!=null?fmtIn(cn.importo):"";$("rnBud").checked=true;$("rnDip").checked=true;$("rnDip").disabled=false;
+  $("rnInfo").innerHTML=`Canone <b>${esc(cn.descrizione||"")}</b> ${periodoTxt(cn.inizio,cn.fine)}${cn.importo?` · ${nf.format(cn.importo)} €/mese`:""}.${cn.fatturatoFino?` Già fatturato fino al <b>${itDate(cn.fatturatoFino)}</b>.`:""}`;
+  $("rnDlg").dataset.i=i;$("rnDlg").showModal();$("rnDal").focus();
+}
+$("rnBud").onchange=()=>{$("rnDip").disabled=!$("rnBud").checked;if(!$("rnBud").checked)$("rnDip").checked=false};
+$("rnNo").onclick=()=>$("rnDlg").close();
+$("rnForm").addEventListener("submit",e=>{e.preventDefault();
+  const D=S.draft,i=+$("rnDlg").dataset.i,cn=D.K[i],dal=$("rnDal").value;if(!dal)return;
+  if(cn.inizio&&dal<=cn.inizio){toast("La nuova data deve essere successiva all'inizio del canone attuale");return}
+  if(cn.fatturatoFino&&dal<=cn.fatturatoFino){toast(`Il canone attuale è già fatturato fino al ${itDate(cn.fatturatoFino)}: il nuovo canone può partire dal ${itDate(iso(fromIso(cn.fatturatoFino)+1))}`,6000);return}
+  const imp=$("rnImp").value.trim()===""?null:parseImp($("rnImp").value);if(imp!==null&&(isNaN(imp)||imp<0)){toast("Importo non valido");return}
+  const fine=giornoPrima(dal),attivoAl=(ini,fin)=>(!ini||ini<=fine)&&(!fin||fin>=fine);
+  const nuovo={...clone(cn),id:0,importo:imp,inizio:dal,fine:cn.fine&&cn.fine>=dal?cn.fine:"",B:[]};
+  if($("rnBud").checked)for(const b of cn.B){const pe=periodoBudget(D.c,cn,b);if(!attivoAl(pe.ini,pe.fin))continue;
+    nuovo.B.push({...clone(b),id:0,inizio:"",fine:"",A:$("rnDip").checked?b.A.filter(a=>attivoAl(maxD(pe.ini,a.inizio),minD(pe.fin,a.fine))).map(a=>({...clone(a),id:0,inizio:"",fine:""})):[]})}
+  if(!nuovo.B.length&&D.c.tipologia!=="extra")nuovo.B.push(nuovoBudget());
+  // chiusura del vecchio canone (e di budget/dipendenti che andavano oltre)
+  cn.fine=fine;for(const b of cn.B){if(b.fine&&b.fine>fine)b.fine=fine;for(const a of b.A)if(a.fine&&a.fine>fine)a.fine=fine}
+  D.K.splice(i+1,0,nuovo);$("rnDlg").close();S.dirty=true;renderEditor();
+  toast(`Canone chiuso al ${itDate(fine)} e nuovo canone dal ${itDate(dal)} pronto: modifica ore e dipendenti se serve, poi premi Salva cantiere`,7000);
+  document.querySelector(`[data-p="k${i+1}"][data-f="importo"]`)?.scrollIntoView({block:"center"});
 });
 async function salvaCantiere(){
   const D=S.draft,c=D.c;
   if(!c.clienteId){toast("Scegli il cliente");return}
   if(!String(c.cantiere).trim()){toast("Indica il nome del cantiere");return}
   if(c.inizio&&c.fine&&c.fine<c.inizio){toast("La data fine del cantiere è precedente alla data inizio");return}
-  for(const a of D.A){if(!String(a.dipendente).trim()){toast("Indica il nome di ogni dipendente");return}if(a.inizio&&a.fine&&a.fine<a.inizio){toast(`Date non valide per ${a.dipendente}`);return}}
+  for(const [i,cn] of D.K.entries()){const n=`Canone ${i+1}${cn.descrizione?" ("+cn.descrizione+")":""}`;
+    if(cn.inizio&&cn.fine&&cn.fine<cn.inizio){toast(`${n}: la data fine è precedente alla data inizio`);return}
+    if(cn.importo>0&&!cn.frequenzaId){toast(`${n}: scegli la frequenza di fatturazione`);return}
+    if(cn.importo>0&&!cn.inizio){toast(`${n}: indica la data di inizio`);return}
+    for(const b of cn.B){if(b.inizio&&b.fine&&b.fine<b.inizio){toast(`${n}: date del budget ore non valide`);return}
+      for(const a of b.A){if(!String(a.dipendente).trim()){toast(`${n}: indica il nome di ogni dipendente`);return}if(a.inizio&&a.fine&&a.fine<a.inizio){toast(`Date non valide per ${a.dipendente}`);return}}}}
+  for(const a of D.AL)if(!String(a.dipendente).trim()){toast("Indica il nome di ogni dipendente");return}
   const btn=$("bSave");btn.disabled=true;btn.textContent="Salvataggio…";
+  const pA=a=>({id:a.id||0,dipendente:a.dipendente,inizio:a.inizio||"",fine:a.fine||"",ore:a.ore});
   try{
-    const r=await api("cantiere_salva",{cantiere:{id:D.id||0,clienteId:c.clienteId,cantiere:c.cantiere,inizio:c.inizio||"",fine:c.fine||"",gestione:c.gestione,ore:c.ore,versione:c.versione||0,
-      tipologia:c.tipologia||"ordinario",areaId:c.areaId||0,servizioId:c.servizioId||0,destinazioneId:c.destinazioneId||0,codiceProject:c.codiceProject||"",note:c.note||"",
-      clienteFattId:c.clienteFattId||0,canoneMensile:c.canoneMensile??null,frequenzaId:c.frequenzaId||0,fatturazione:c.fatturazione||"posticipata",contoRicavoId:c.contoRicavoId||0,aziendaId:c.aziendaId||0},
-      assunzioni:D.A.map(a=>({id:a.id||0,dipendente:a.dipendente,inizio:a.inizio||"",fine:a.fine||"",ore:a.ore})),eliminate:D.deleted});
+    const r=await api("cantiere_salva",{cantiere:{id:D.id||0,clienteId:c.clienteId,cantiere:c.cantiere,inizio:c.inizio||"",fine:c.fine||"",gestione:c.gestione,versione:c.versione||0,
+      tipologia:c.tipologia||"ordinario",areaId:c.areaId||0,servizioId:c.servizioId||0,destinazioneId:c.destinazioneId||0,codiceProject:c.codiceProject||"",cdcProject:c.cdcProject||"",note:c.note||"",clienteFattId:c.clienteFattId||0},
+      canoni:D.K.map(cn=>({id:cn.id||0,descrizione:cn.descrizione||"",importo:cn.importo??null,frequenzaId:cn.frequenzaId||0,fatturazione:cn.fatturazione||"posticipata",contoRicavoId:cn.contoRicavoId||0,
+        inizio:cn.inizio||"",fine:cn.fine||"",note:cn.note||"",budget:cn.B.map(b=>({id:b.id||0,descrizione:b.descrizione||"",inizio:b.inizio||"",fine:b.fine||"",ore:b.ore,assunzioni:b.A.map(pA)}))})),
+      assunzioni:D.AL.map(pA)});
     S.dirty=false;toast("Cantiere salvato");await caricaDati();openCantiere(r.id);
-  }catch(err){toast(err.message);btn.disabled=false;btn.textContent="Salva cantiere"}
+  }catch(err){toast(err.message,7000);btn.disabled=false;btn.textContent="Salva cantiere"}
 }
 
 $("dupNo").onclick=()=>$("dupDlg").close();
 $("dupForm").addEventListener("submit",e=>{
   e.preventDefault();const D=S.draft,nome=$("dupNome").value.trim();if(!nome)return;
-  const c={...clone(D.c),id:0,idRiga:"nuovo",cantiere:nome,codiceProject:"",versione:0,aggiornato:"",aggiornatoDa:""};
-  const A=$("dupDip").checked?D.A.map(a=>({...clone(a),id:0,idRiga:"nuovo"})):[];
+  const c={...clone(D.c),id:0,idRiga:"nuovo",cantiere:nome,codiceProject:"",versione:0,aggiornato:"",aggiornatoDa:""},dip=$("dupDip").checked;
+  const K=D.K.map(cn=>({...clone(cn),id:0,B:cn.B.map(b=>({...clone(b),id:0,A:dip?b.A.map(a=>({...clone(a),id:0})):[]}))}));
   $("dupDlg").close();
-  S.sel=null;S.draft={id:0,isNew:true,c,A,deleted:[]};S.dirty=true;renderList();renderEditor();
+  S.sel=null;S.draft={id:0,isNew:true,c,K,AL:dip?D.AL.map(a=>({...clone(a),id:0})):[],tutti:D.tutti};S.dirty=true;renderList();renderEditor();
   toast("Copia pronta: controlla i dati e premi Salva cantiere",5000);$("e_project")?.focus();
 });
 
@@ -876,7 +1033,7 @@ function renderKEditor(){
     </form></div>
     ${k.id?`<div class="card"><div class="rowflex"><h2 style="margin:0">Cantieri del cliente</h2><button class="btn" id="bNewCK">+ Nuovo cantiere per questo cliente</button></div>
       ${cant.length?`<table class="simple"><tr><th>Cantiere</th><th>Azienda</th><th>Project</th><th>Destinazione</th><th>Tipologia</th><th>Servizio</th><th>Area</th><th>Periodo</th><th class="num">Ore P / 28 gg</th><th class="num">Dipendenti</th></tr>
-        ${cant.map(c=>`<tr class="click" data-cid="${c.id}"><td>${esc(c.cantiere)}</td><td>${esc(c.azienda)}</td><td>${esc(c.codiceProject)}</td><td>${esc(c.destinazione)}</td><td>${esc(TIPOLOGIE[c.tipologia]||"")}</td><td>${esc(c.servizio)}</td><td>${esc(c.area)}</td><td>${esc(itDate(c.inizio))} – ${esc(itDate(c.fine)||"…")}</td><td class="num">${fmt((c.ore||[]).reduce((s,x)=>s+x,0))}</td><td class="num">${assunzioniDi(c.id).length}</td></tr>`).join("")}</table>`
+        ${cant.map(c=>`<tr class="click" data-cid="${c.id}"><td>${esc(c.cantiere)}</td><td>${esc(c.azienda)}</td><td>${esc(c.codiceProject)}</td><td>${esc(c.destinazione)}</td><td>${esc(TIPOLOGIE[c.tipologia]||"")}</td><td>${esc(c.servizio)}</td><td>${esc(c.area)}</td><td>${esc(itDate(c.inizio))} – ${esc(itDate(c.fine)||"…")}</td><td class="num">${fmt(sum(oreCorrenti(c)))}</td><td class="num">${assunzioniDi(c.id).length}</td></tr>`).join("")}</table>`
       :`<p class="note">Nessun cantiere per questo cliente.</p>`}</div>
       <div class="card"><div class="rowflex"><h2 style="margin:0">Documenti del cliente</h2><button class="btn" id="bNewDoc" type="button">+ Aggiungi documento</button></div><div id="kDocs"></div></div>`:""}`;
   if(k.id)renderDocumenti();
@@ -1025,7 +1182,7 @@ async function caricaUtenti(){
   try{
     const [u,l]=await Promise.all([api("utenti"),api("registro")]);
     S.utenti=u.utenti;
-    $("uTable").innerHTML=`<tr><th>Utente</th><th>Nome</th><th>Email</th><th>Ruolo</th><th>Aziende</th><th>Area</th><th>Stato</th><th>Ultimo accesso</th></tr>`+S.utenti.map(x=>`<tr class="click" data-uid="${x.id}"><td>${esc(x.username)}</td><td>${esc(x.nome)}</td><td>${x.email?esc(x.email):`<span class="pill warn">manca</span>`}</td><td><span class="role">${esc((S.ruoli||RUOLI)[x.ruolo]||x.ruolo)}</span></td><td>${x.ruolo==="admin"?"tutte":esc((S.aziende||[]).filter(a=>(x.aziende||[]).includes(a.id)).map(a=>a.nome).join(", "))||`<span class="pill warn">nessuna</span>`}</td><td>${esc(x.area||"tutte")}</td><td>${x.attivo?"attivo":`<span class="badge-off">disattivato</span>`}${x.cambio_password?` <span class="pill warn">deve cambiare password</span>`:""}</td><td>${esc(itDateTime(x.ultimo_accesso))||"mai"}</td></tr>`).join("");
+    $("uTable").innerHTML=`<tr><th>Utente</th><th>Nome</th><th>Email</th><th>Ruolo</th><th>Programmi</th><th>Aziende</th><th>Area</th><th>Stato</th><th>Ultimo accesso</th></tr>`+S.utenti.map(x=>`<tr class="click" data-uid="${x.id}"><td>${esc(x.username)}</td><td>${esc(x.nome)}</td><td>${x.email?esc(x.email):`<span class="pill warn">manca</span>`}</td><td><span class="role">${esc((S.ruoli||RUOLI)[x.ruolo]||x.ruolo)}</span></td><td>${x.ruolo==="admin"?"tutti":Object.entries(x.programmi||{}).map(([k,l])=>esc((PROGRAMMI[k]||{nome:k}).nome)+(l==="L"?" (consult.)":"")).join("<br>")||`<span class="pill warn">nessuno</span>`}</td><td>${x.ruolo==="admin"?"tutte":esc((S.aziende||[]).filter(a=>(x.aziende||[]).includes(a.id)).map(a=>a.nome).join(", "))||`<span class="pill warn">nessuna</span>`}</td><td>${esc(x.area||"tutte")}</td><td>${x.attivo?"attivo":`<span class="badge-off">disattivato</span>`}${x.cambio_password?` <span class="pill warn">deve cambiare password</span>`:""}</td><td>${esc(itDateTime(x.ultimo_accesso))||"mai"}</td></tr>`).join("");
     $("logTable").innerHTML=`<tr><th>Quando</th><th>Utente</th><th>Azione</th><th>Dettaglio</th></tr>`+l.registro.map(r=>`<tr><td>${esc(itDateTime(r.ts))}</td><td>${esc(r.utente)}</td><td>${esc(r.azione.replace(/_/g," "))}</td><td>${esc(r.dettaglio)}</td></tr>`).join("");
   }catch(err){toast(err.message)}
 }
@@ -1039,6 +1196,9 @@ function renderUForm(){
     <label for="u_mail">Email (riceve il codice di accesso)<input id="u_mail" type="email" required value="${esc(u.email||"")}"></label>
     <label for="u_ruolo">Ruolo<select id="u_ruolo">${Object.entries(S.ruoli||RUOLI).map(([k,v])=>`<option value="${k}" ${u.ruolo===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
     <label for="u_area">Area<select id="u_area">${opz(S.aree,u.area_id||0,"— nessuna: vede tutti i cantieri —")}</select></label>
+    <fieldset class="wide" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px"><legend>Accesso ai programmi (l'Admin accede a tutto)</legend>
+      ${Object.entries(PROGRAMMI).filter(([k])=>k!=="admin").map(([k,p])=>`<label style="display:inline-flex;flex-direction:column;margin-right:24px">${esc(p.nome)}<select class="u_prog" data-prog="${k}" data-nosearch="1">${[["N","Nessun accesso"],["L","Consultazione"],["M","Gestione"]].map(([v,t])=>`<option value="${v}" ${((u.programmi||{})[k]||"N")===v?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}
+      <p class="note" style="margin:6px 0 0">In Facility Management cosa vede e modifica l'utente dipende anche dal <b>ruolo</b> (Impostazioni → Permessi); con "Consultazione" vede tutto in sola lettura.</p></fieldset>
     <fieldset class="wide u-az" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px"><legend>Aziende su cui può lavorare (l'Admin le vede tutte)</legend>
       ${(S.aziende||[]).map(a=>`<label class="chk" style="display:inline-flex;margin-right:16px"><input type="checkbox" class="u_az" value="${a.id}" ${(u.aziende||[]).includes(a.id)?"checked":""}> ${esc(a.nome)}</label>`).join("")}</fieldset>
     <label for="u_pass">${u.id?"Nuova password (lascia vuoto per non cambiarla)":"Password iniziale"}<input id="u_pass" type="password" autocomplete="new-password" ${u.id?"":"required"}></label>
@@ -1048,7 +1208,7 @@ function renderUForm(){
    </form>`;
   f.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-$("bNewU").onclick=()=>{S.uEdit={id:0,ruolo:"gestore",attivo:1,area_id:0,aziende:[S.user.aziendaId]};renderUForm();$("u_user").focus()};
+$("bNewU").onclick=()=>{S.uEdit={id:0,ruolo:"gestore",attivo:1,area_id:0,aziende:[S.user.aziendaId],programmi:{facility:"M"}};renderUForm();$("u_user").focus()};
 $("uTable").addEventListener("click",e=>{const r=e.target.closest("tr[data-uid]");if(!r)return;S.uEdit={...S.utenti.find(x=>x.id===+r.dataset.uid)};renderUForm()});
 $("uForm").addEventListener("click",async e=>{
   if(e.target.id==="uCancel"){S.uEdit=null;renderUForm()}
@@ -1057,7 +1217,8 @@ $("uForm").addEventListener("click",async e=>{
     try{await api("utente_elimina",{id:S.uEdit.id});S.uEdit=null;renderUForm();toast("Utente eliminato");caricaUtenti()}catch(err){toast(err.message)}}
 });
 $("uForm").addEventListener("submit",async e=>{e.preventDefault();
-  const body={id:S.uEdit.id||0,username:$("u_user").value.trim(),nome:$("u_nome").value.trim(),email:$("u_mail").value.trim(),ruolo:$("u_ruolo").value,areaId:+$("u_area").value||0,attivo:$("u_att").checked?1:0,password:$("u_pass").value,aziende:[...document.querySelectorAll(".u_az:checked")].map(x=>+x.value)};
+  const body={id:S.uEdit.id||0,username:$("u_user").value.trim(),nome:$("u_nome").value.trim(),email:$("u_mail").value.trim(),ruolo:$("u_ruolo").value,areaId:+$("u_area").value||0,attivo:$("u_att").checked?1:0,password:$("u_pass").value,aziende:[...document.querySelectorAll(".u_az:checked")].map(x=>+x.value),
+    programmi:Object.fromEntries([...document.querySelectorAll(".u_prog")].map(s=>[s.dataset.prog,s.value]))};
   try{await api("utente_salva",body);S.uEdit=null;renderUForm();toast("Utente salvato");caricaUtenti()}catch(err){toast(err.message)}});
 
 /* ================= Destinazioni (admin) ================= */
@@ -1272,7 +1433,7 @@ const H_CANT=["Codice project","Azienda","Cantiere","Cliente","Destinazione","Ti
 $("bModello").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const D=[H_DEST,...[...S.destinazioni.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"it")).map(d=>[d.nome,d.indirizzo,d.cap,d.citta,d.provincia,d.note])];
-  const K=[H_CANT,...ordinaCantieri().map(c=>[c.codiceProject,c.azienda,c.cantiere,c.cliente,c.destinazione,TIPOLOGIE[c.tipologia],c.servizio,c.area,itDate(c.inizio),itDate(c.fine),c.gestione,...normOre(c.ore)])];
+  const K=[H_CANT,...ordinaCantieri().map(c=>[c.codiceProject,c.azienda,c.cantiere,c.cliente,c.destinazione,TIPOLOGIE[c.tipologia],c.servizio,c.area,itDate(c.inizio),itDate(c.fine),c.gestione,...oreCorrenti(c)])];
   const wb=XLSX.utils.book_new(),w1=XLSX.utils.aoa_to_sheet(D),w2=XLSX.utils.aoa_to_sheet(K);
   w1["!cols"]=[{wch:36},{wch:30},{wch:7},{wch:20},{wch:6},{wch:30}];w2["!cols"]=[{wch:14},{wch:36},{wch:24},{wch:30},{wch:16},{wch:14},{wch:12},{wch:11},{wch:11},{wch:24},...Array(28).fill({wch:6})];
   XLSX.utils.book_append_sheet(wb,w1,"Destinazioni");XLSX.utils.book_append_sheet(wb,w2,"Cantieri");
@@ -1426,6 +1587,7 @@ $("lkForm").addEventListener("submit",async e=>{
 async function apriRichieste(){
   try{const [q,r]=await Promise.all([api("richieste"),api("rapportini")]);S.richieste=q.richieste;S.rapportini=r.rapportini}catch(err){toast(err.message);return}
   anniSelect($("qAnno"),S.richieste.map(q=>q.anno));clientiSelect($("qCli"),S.richieste);
+  if(S.qDet&&S.qDet.id){const n=S.richieste.find(x=>x.id===S.qDet.id);if(n&&!(S.rend&&S.rend.dirty))S.qDet=clone(n)}
   if(S.qDet)renderRichiesta();else renderRichieste();
 }
 function richiesteFiltrate(){
@@ -1443,7 +1605,10 @@ function renderRichieste(){
     :`<div class="empty">${S.richieste.length?"Nessuna richiesta con i filtri scelti.":"Nessuna richiesta extra. Crea la prima con “+ Nuova richiesta”."}</div>`;
 }
 ["qAnno","qCli","qStato"].forEach(id=>$(id).addEventListener("change",renderRichieste));$("qTxt").addEventListener("input",renderRichieste);
-$("qWrap").addEventListener("click",e=>{const tr=e.target.closest("tr[data-qid]");if(tr&&!S.qDet){S.qDet=clone(S.richieste.find(q=>q.id===+tr.dataset.qid));renderRichiesta()}});
+$("qWrap").addEventListener("click",async e=>{const g=e.target.closest("[data-gor]");if(g&&S.qDet&&!e.target.closest("[data-nogo]")){
+    if(S.rend&&S.rend.dirty&&!(await ask("La rendicontazione ha modifiche non salvate. Vuoi scartarle?","Scarta")))return;
+    S.rend=null;S.rDaQ=S.qDet.id;S.rDet=+g.dataset.gor;showView("rapportini");return}
+  const tr=e.target.closest("tr[data-qid]");if(tr&&!S.qDet){S.qDet=clone(S.richieste.find(q=>q.id===+tr.dataset.qid));renderRichiesta()}});
 $("qNew").onclick=()=>{S.qDet={id:0,data:iso(Math.floor(Date.now()/DAY)),clienteId:0,destinazioneId:0,cantiereId:0,servizioId:0,oggetto:"",descrizione:"",categoria:"preventivo",importo:null,budgetOre:null,stato:"aperta",allegati:[]};renderRichiesta();$("q_oggetto")?.focus()};
 function renderRichiesta(){
   const q=S.qDet;$("qBar").hidden=true;
@@ -1472,15 +1637,16 @@ function renderRichiesta(){
     <label class="wide" for="q_desc">Descrizione dell'attività<textarea id="q_desc" style="min-height:110px">${esc(q.descrizione)}</textarea></label>
     <div class="actions wide"><button class="btn primary" type="submit">Salva richiesta</button></div>
    </form></div>
-  <div class="card" style="max-width:1100px"><h2>Allegato cartaceo</h2>
+  <div class="card" style="max-width:1100px"><h2>Allegati della richiesta</h2>
    ${q.id?`${listaAllegati(q.allegati,true,true)}<div class="actions"><select id="qTipoAll" aria-label="Tipo di allegato"><option value="">Tipo di allegato…</option>${(S.tipiAll||[]).filter(t=>t.attivo&&t.ambito!=="cliente").map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join("")}</select><input type="file" id="qFile" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple aria-label="Allegati richiesta"><button class="btn" id="qUp" type="button">Carica</button></div><p class="note">PDF, JPG o PNG, massimo 20 MB per file. Gli allegati di tipo ${(S.tipiAll||[]).filter(t=>t.inFatturazione&&t.attivo&&t.ambito!=="cliente").map(t=>esc(t.nome)).join(" e ")||"—"} sono mostrati all'amministrazione nel rapportino da fatturare.</p>`
      :`<p class="note">Salva la richiesta, poi potrai caricare la scansione della richiesta del cliente.</p>`}</div>
-  ${q.id?`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Rendicontazione</h2>${q.totRendiconto!=null?`<span class="note">Totale salvato: <b>${nf.format(q.totRendiconto)} €</b></span>`:""}</div><div id="qRend"></div></div>`:""}
-  ${q.id?`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Ore e rapportini</h2>${q.stato==="aperta"?`<button class="btn" id="qRapMan" type="button" title="Per lavori rendicontati ad articoli o senza ore da collegare">+ Rapportino senza ore</button>`:""}</div>
+  ${q.id?`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Rapportini collegati${rap.length?` (${rap.length})`:""} e ore</h2>${q.stato==="aperta"?`<button class="btn" id="qRapMan" type="button" title="Per lavori rendicontati ad articoli o senza ore da collegare">+ Rapportino senza ore</button>`:""}</div>
    <div class="kv"><div><small>Ore collegate</small><b class="${q.budgetOre!=null&&q.oreCollegate>q.budgetOre+0.005?"over":""}">${esc(ore(q.oreCollegate)||"0 h")}</b></div><div><small>Budget ore</small><b>${esc(ore(q.budgetOre)||"—")}</b></div>
    <div><small>Ore residue</small><b>${q.budgetOre!=null?esc(nfC.format(r2(q.budgetOre-q.oreCollegate))+" h"):"—"}</b></div><div><small>Importo</small><b>${esc(eur(q.importo)||"—")}</b></div></div>
-   ${rap.length?`<table class="list"><thead><tr><th>Rapportino</th><th>Cantiere</th><th>Periodo</th><th class="num">Ore</th><th>PDF</th><th>Stato</th></tr></thead><tbody>${rap.map(r=>`<tr><td>${r.id}</td><td>${esc(r.cantiere)}</td><td>${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}</td><td class="num">${r.nCelle?esc(ore(r.ore)):`<span class="pill senzaore">senza ore</span>`}</td><td>${r.allegati.length}</td><td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td></tr>`).join("")}</tbody></table>`
-     :`<p class="note">Nessuna ora collegata. Le ore si collegano dalla Rilevazione ore, nei cantieri extra, con “Collega ore a richiesta”; per lavori senza ore usa “+ Rapportino senza ore”.</p>`}</div>`:""}`;
+   ${rap.length?`<p class="note" style="margin:6px 0">Clicca un rapportino per aprirlo: lì trovi tutti i dettagli, le ore e i documenti.</p><table class="list rapq"><thead><tr><th>Rapportino</th><th>Cantiere</th><th>Periodo</th><th class="num">Ore</th><th>Documenti (PDF)</th><th>Chiusura</th><th>Stato</th><th></th></tr></thead><tbody>${rap.map(r=>`<tr class="click" data-gor="${r.id}"><td><b>${r.id}</b></td><td>${esc(r.cantiere)}</td><td>${r.nCelle?`${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}`:"—"}</td><td class="num">${r.nCelle?esc(ore(r.ore)):`<span class="pill senzaore">senza ore</span>`}</td>
+     <td>${r.allegati.length?r.allegati.map(x=>`<a href="${urlAll(x.id)}" target="_blank" rel="noopener" data-nogo="1">📄 ${esc(x.nome)}</a>`).join("<br>"):`<span class="note">nessuno</span>`}</td><td>${esc(itDate(r.dataChiusura)||"—")}</td><td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td><button class="btn small" type="button" data-gor="${r.id}">Apri</button></td></tr>`).join("")}</tbody></table>`
+     :`<p class="note">Nessuna ora collegata. Le ore si collegano dalla Rilevazione ore, nei cantieri extra, con “Collega ore a richiesta”; per lavori senza ore usa “+ Rapportino senza ore”.</p>`}</div>`:""}
+  ${q.id?`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Rendicontazione</h2>${q.totRendiconto!=null?`<span class="note">Totale salvato: <b>${nf.format(q.totRendiconto)} €</b></span>`:""}</div><div id="qRend"></div></div>`:""}`;
   if(q.id){if(S.rend&&S.rend.qid===q.id)renderRendiconto();else{S.rend=null;renderRendiconto();caricaRendiconto(q.id)}}
 }
 $("qWrap").addEventListener("change",async e=>{
@@ -1559,7 +1725,7 @@ $("rWrap").addEventListener("click",async e=>{
   if(e.target.closest("[data-noopen]"))return;
   const tr=e.target.closest("tr[data-rid]");if(tr&&!S.rDet){S.rDet=+tr.dataset.rid;renderRapportino(S.rapportini.find(r=>r.id===S.rDet));return}
   const t=e.target;
-  if(t.id==="rBack"){S.rDet=null;renderRapportini();return}
+  if(t.id==="rBack"){S.rDet=null;S.rDaQ=null;renderRapportini();return}
   const st=t.closest("[data-rstato]");
   if(st){const nuovo=st.dataset.rstato,r=S.rapportini.find(x=>x.id===S.rDet);
     if(nuovo==="fatturato"){apriFattura(r.id);return}
@@ -1569,6 +1735,11 @@ $("rWrap").addEventListener("click",async e=>{
     try{await api("rapportino_elimina",{id:S.rDet});S.rDet=null;toast("Rapportino eliminato");await apriRapportini()}catch(err){toast(err.message,6000)}return}
   const d=t.closest("[data-adel]");if(d){if(!(await ask("Eliminare il PDF?","Elimina")))return;try{await api("allegato_elimina",{id:+d.dataset.adel});await apriRapportini()}catch(err){toast(err.message,6000)}}
 });
+$("rWrap").addEventListener("click",e=>{
+  const q=e.target.closest("[data-goq]"),bq=e.target.closest("#rBackQ");if(!q&&!bq)return;e.preventDefault();e.stopPropagation();
+  const id=q?+q.dataset.goq:S.rDaQ,n=(S.richieste||[]).find(x=>x.id===id);if(!n){toast("Richiesta non trovata");return}
+  S.qDet=clone(n);S.rend=null;S.rDet=null;S.rDaQ=null;showView("richieste");
+},true);
 function renderRapportino(r){
   $("rWrap").previousElementSibling.hidden=true;
   const fat=puoFatturabile(),ff=puoFatturare(),rm=puoM("rapportini"),bloccato=RAP_BLOCCATI.includes(r.stato)||!rm;
@@ -1578,9 +1749,10 @@ function renderRapportino(r){
   if(r.stato==="fatturabile"){if(fat)azioni.push(`<button class="btn" data-rstato="eseguito">Riporta a Lavoro eseguito</button>`);if(ff)azioni.push(`<button class="btn primary" data-rstato="fatturato">Segna fatturato…</button>`)}
   if(r.stato==="fatturato"&&ff)azioni.push(`<button class="btn" data-fatt="${r.id}">Modifica numero fattura</button><button class="btn" data-rstato="fatturabile">Annulla fatturazione</button>`);
   const daInviare=[...r.allegati,...r.allegatiRichiesta];
-  $("rWrap").innerHTML=`<button class="back" id="rBack">← Torna all'elenco rapportini</button>
+  const qOk=puoV("richieste")&&(S.richieste||[]).some(q=>q.id===r.richiestaId);
+  $("rWrap").innerHTML=`${S.rDaQ===r.richiestaId&&qOk?`<button class="back" id="rBackQ">← Torna alla richiesta ${esc(r.numero)}</button> `:""}<button class="back" id="rBack">← Torna all'elenco rapportini</button>
   <div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Rapportino ${r.id} <span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></h2><div class="actions">${!bloccato?`<button class="btn danger" id="rDel">Elimina</button>`:""}</div></div>
-   <div class="kv"><div><small>Richiesta</small><b>${esc(r.numero)} · ${esc(r.oggetto)}</b></div><div><small>Categoria</small><b>${esc(CAT_RIC[r.categoria])}</b></div><div><small>Cliente</small><b>${esc(r.cliente)}</b></div><div><small>Fatturare a</small><b>${esc(r.clienteFatt||r.cliente)}</b></div><div><small>Azienda che fattura</small><b>${r.azienda?esc(r.azienda):`<span class="over">non indicata sul cantiere</span>`}</b></div>
+   <div class="kv"><div><small>Richiesta</small><b>${qOk?`<a href="#" data-goq="${r.richiestaId}" title="Apri la richiesta extra">${esc(r.numero)} · ${esc(r.oggetto)} ↗</a>`:`${esc(r.numero)} · ${esc(r.oggetto)}`}</b></div><div><small>Categoria</small><b>${esc(CAT_RIC[r.categoria])}</b></div><div><small>Cliente</small><b>${esc(r.cliente)}</b></div><div><small>Fatturare a</small><b>${esc(r.clienteFatt||r.cliente)}</b></div><div><small>Azienda che fattura</small><b>${r.azienda?esc(r.azienda):`<span class="over">non indicata sul cantiere</span>`}</b></div>
     <div><small>Cantiere</small><b>${esc(r.cantiere)}</b></div><div><small>Destinazione</small><b>${esc(r.destinazione||"—")}</b></div><div><small>Periodo</small><b>${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}</b></div>
     <div><small>Ore del rapportino</small><b>${esc(ore(r.ore)||"0 h")}</b></div><div><small>Ore totali richiesta / budget</small><b class="${r.budgetOre!=null&&r.oreRichiesta>r.budgetOre+0.005?"over":""}">${esc(ore(r.oreRichiesta))}${r.budgetOre!=null?" / "+esc(ore(r.budgetOre)):""}</b></div>
     <div><small>Data chiusura</small><b>${puoM("rapportini")&&r.stato!=="fatturato"?`<span class="inl"><input type="date" id="rChius" value="${esc(r.dataChiusura||"")}" data-libero="1" style="font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px"></span>`:esc(itDate(r.dataChiusura)||"—")}</b></div>
@@ -1745,11 +1917,13 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
-  if(!vedeVista(v))v=VIEWS.find(vedeVista)||"previsto";
+  if(!vedeVista(v))v="home";
+  S.prog=progDi(v);aggiornaMenu();
+  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
@@ -1949,7 +2123,7 @@ async function caricaRate(){
   $("raCli").innerHTML=`<option value="">Tutti</option>`+[...M].sort((a,b)=>a[1].localeCompare(b[1],"it")).map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("");$("raCli").value=M.has(cur)?cur:"";
   renderRate();
 }
-const rataKey=r=>r.cantiereId+"|"+r.dal;
+const rataKey=r=>r.canoneId+"|"+r.dal;
 function rateFiltrate(){const c=$("raCli").value,z=$("raAz").value;return (S.rate||[]).filter(r=>(!c||String(r.clienteFattId)===c)&&(z===""||String(r.aziendaId||0)===z))}
 function renderRate(){
   const L=rateFiltrate(),mese=`${MESI[+$("raMese").value-1]} ${$("raAnno").value}`;
@@ -1962,7 +2136,7 @@ function renderRate(){
     h+=`<tr class="grprow"><td colspan="9"><b>${esc(G[0].clienteFatt)}</b> <span class="note">· ${G.length} ${G.length===1?"rata":"rate"} · da fatturare ${nf.format(sum(G.filter(r=>!r.rataId).map(r=>r.importo)))} €</span></td></tr>`;
     for(const r of G){const k=rataKey(r),per=`${ymTxt(Math.floor(+r.dal.slice(0,4)*12+ +r.dal.slice(5,7)-1))}${r.mesi>1?" – "+ymTxt(Math.floor(+r.al.slice(0,4)*12+ +r.al.slice(5,7)-1)):""}`;
       h+=`<tr class="${r.rataId?"fatta":""}"><td>${r.rataId?"":`<input type="checkbox" data-rk="${esc(k)}" ${S.rateSel.has(k)?"checked":""} aria-label="Seleziona">`}</td>
-        <td>${esc(r.cantiere)}<br><span class="note">${r.codiceProject?esc(r.codiceProject)+" · ":""}${esc(r.destinazione)}${r.cliente!==r.clienteFatt?" · cliente "+esc(r.cliente):""}</span></td>
+        <td>${esc(r.cantiere)}${r.canoneDesc?` <span class="pill">${esc(r.canoneDesc)}</span>`:""}<br><span class="note">${r.codiceProject?esc(r.codiceProject)+" · ":""}${esc(r.destinazione)}${r.cliente!==r.clienteFatt?" · cliente "+esc(r.cliente):""}</span></td>
         <td>${per}${r.arretrata?` <span class="pill rin-scad">arretrata (${MESI3[r.mese-1]} ${r.anno})</span>`:""}</td><td>${esc(r.frequenza)}${r.fatturazione?`<br><span class="note">${esc(r.fatturazione)}</span>`:""}</td>
         <td class="num">${nf.format(r.canone)}</td><td class="num">${r.mesi}</td>
         <td class="num">${r.rataId?`<b>${nf.format(r.importoFatturato)}</b>`:`<input class="tbin" data-rimp="${esc(k)}" inputmode="decimal" value="${esc(fmtIn(r.importoMod??r.importo))}" style="width:100px;text-align:right" aria-label="Importo">`}</td>
@@ -1988,7 +2162,7 @@ $("raFatt").onclick=()=>{const L=S.rate.filter(r=>S.rateSel.has(rataKey(r)));if(
   $("raNum").value="";$("raData").value=new Date().toISOString().slice(0,10);$("raDlg").showModal();$("raNum").focus()};
 $("raNo").onclick=()=>$("raDlg").close();
 $("raForm").addEventListener("submit",async e=>{e.preventDefault();const L=S.rate.filter(r=>S.rateSel.has(rataKey(r)));
-  try{await api("rate_fattura",{numero:$("raNum").value.trim(),data:$("raData").value,rate:L.map(r=>({cantiereId:r.cantiereId,dal:r.dal,importo:r.importoMod??r.importo}))});$("raDlg").close();toast(`${L.length} ${L.length===1?"rata segnata come fatturata":"rate segnate come fatturate"}`);caricaRate()}catch(err){toast(err.message,6000)}});
+  try{await api("rate_fattura",{numero:$("raNum").value.trim(),data:$("raData").value,rate:L.map(r=>({canoneId:r.canoneId,cantiereId:r.cantiereId,dal:r.dal,importo:r.importoMod??r.importo}))});$("raDlg").close();toast(`${L.length} ${L.length===1?"rata segnata come fatturata":"rate segnate come fatturate"}`);caricaRate()}catch(err){toast(err.message,6000)}});
 $("raXls").onclick=()=>{if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const y=$("raAnno").value,m=$("raMese").value,aoa=[[`Rate da fatturare ${MESI[m-1]} ${y}`],[],["Azienda","Cliente di fatturazione","Cliente","Destinazione","Codice project","Cantiere","Periodo dal","Periodo al","Frequenza","Modalità","Canone mensile","Mesi","Importo","Stato","Numero fattura","Data fattura"]];
   for(const r of rateFiltrate())aoa.push([r.azienda,r.clienteFatt,r.cliente,r.destinazione,r.codiceProject,r.cantiere,r.dal,r.al,r.frequenza,r.fatturazione,r.canone,r.mesi,r.rataId?r.importoFatturato:(r.importoMod??r.importo),r.rataId?"Fatturata":(r.arretrata?"Arretrata":"Da fatturare"),r.numeroFattura,r.dataFattura]);
@@ -2138,7 +2312,7 @@ ssScansiona();
 /* ================= Sola lettura generica =================
    Nelle sezioni in sola lettura i campi sono disabilitati e i pulsanti che modificano sono nascosti;
    restano filtri, ricerca, navigazione, apertura dei dettagli e Scarica Excel. Il server comunque rifiuta le modifiche. */
-const RO_OK='.back,[data-tk],[data-id],[data-li],[data-doc],[data-docopen],[data-dk],[data-tottog],.ss-btn,.gbtn,#lApri,#lChiudi,#bExpand,#bCollapse,#bReset,#fyPrev,#fyNext,#mPrev,#mNext,[data-rapst],[data-fatt],[data-rstato],#rBack,#qBack';
+const RO_OK='.back,[data-tk],[data-id],[data-li],[data-doc],[data-docopen],[data-dk],[data-tottog],.ss-btn,.gbtn,#lApri,#lChiudi,#bExpand,#bCollapse,#bReset,#fyPrev,#fyNext,#mPrev,#mNext,[data-rapst],[data-fatt],[data-rstato],#rBack,#qBack,#bTutti,#rBackQ,[data-gor],[data-goq]';
 let roVista=null,roObs=null;
 function bloccaSezione(sec){
   sec.querySelectorAll("input,select,textarea").forEach(el=>{if(el.closest(".toolbar .filters,.lhead")||el.type==="search"||el.dataset.libero)return;if(!el.disabled){el.disabled=true;el.dataset.ro="1"}});
@@ -2365,3 +2539,339 @@ $("bdForm").addEventListener("submit",async e=>{e.preventDefault();
   if(!S.bdSel.size){toast("Seleziona almeno un cantiere");return}
   try{const r=await api("budget_duplica",{ids:[...S.budSel],cantieri:[...S.bdSel],anno:+$("bdAnno").value,sovrascrivi:$("bdSovr").checked?1:0});
     $("bdDlg").close();toast(`Budget duplicato: ${r.nuove} righe nuove${r.aggiornate?`, ${r.aggiornate} aggiornate`:""}${r.saltate?`, ${r.saltate} saltate (articolo già presente)`:""}`,7000)}catch(err){toast(err.message,6000)}});
+
+/* ================= Dati Project: analitica importata da Excel ================= */
+const nI=new Intl.NumberFormat("it-IT",{maximumFractionDigits:0});
+const meseTxt=ym=>{const [y,m]=String(ym).split("-");return `${MESI[+m-1]||m} ${y}`};
+const isoD=v=>{if(v instanceof Date&&!isNaN(v))return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,"0")}-${String(v.getDate()).padStart(2,"0")}`;
+  if(typeof v==="number"&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*86400000));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`}
+  const s=String(v||"").trim();let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:""};
+const numX=v=>typeof v==="number"?v:(()=>{const s=String(v??"").trim();if(!s)return null;const n=parseImp(s);return isNaN(n)?null:n})();
+/* colonne dell'export di Project (intestazioni) -> campi */
+const PRJ_COL={"data reg.":"data_reg","dt.comp.iniziale":"comp_ini","dt.comp.finale":"comp_fin","cod.cantiere":"cdc","cantiere":"cdc_desc","cantiere - livello 1":"cdc_l1","cantiere - livello 2":"cdc_l2","cantiere - livello 3":"cdc_l3",
+  "vds - livello 1":"vds_l1","vds - livello 2":"vds_l2","vds":"vds","tipo":"tipo","nr doc fornitore":"nr_doc","protocollo":"protocollo","cliente-fornitore":"cli_for","risorsa":"risorsa","um":"um","quantita":"quantita","quantità":"quantita","prezzo un":"prezzo","ricavi":"ricavi","costi":"costi","mese":"mese","anno":"anno"};
+function leggiExcelProject(buf,nomeFile){
+  const wb=XLSX.read(buf,{type:"array",cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""});
+  const hi=A.slice(0,15).findIndex(r=>r.some(v=>String(v).trim().toLowerCase()==="cod.cantiere"));
+  if(hi<0)throw new Error(`Nel primo foglio di "${nomeFile}" non trovo la riga di intestazione con la colonna "Cod.Cantiere".`);
+  const H=A[hi].map(v=>String(v).trim()),map=H.map(h=>PRJ_COL[h.toLowerCase()]||null);
+  for(const k of ["comp_ini","cdc","vds","ricavi","costi"])if(!map.includes(k))throw new Error(`Manca la colonna ${Object.keys(PRJ_COL).find(x=>PRJ_COL[x]===k)} nel file.`);
+  const righe=[];let senzaMese=0;
+  for(const r of A.slice(hi+1)){
+    const o={altro:{}};
+    H.forEach((h,i)=>{const k=map[i],v=r[i];if(!k){if(h&&v!==""&&v!=null)o.altro[h]=v instanceof Date?isoD(v):v;return}
+      o[k]=["data_reg","comp_ini","comp_fin"].includes(k)?isoD(v):["quantita","prezzo","ricavi","costi","mese","anno"].includes(k)?numX(v):String(v??"").trim()});
+    if(!o.cdc&&!o.ricavi&&!o.costi)continue;
+    if(!o.comp_ini)o.comp_ini=o.data_reg||"";
+    // l'importo è del mese/anno indicati nelle colonne Mese e Anno (le date sono la competenza complessiva del movimento)
+    if(!(o.anno>=2000&&o.mese>=1&&o.mese<=12)&&o.comp_ini){o.anno=+o.comp_ini.slice(0,4);o.mese=+o.comp_ini.slice(5,7);senzaMese++}
+    if(!(o.anno>=2000&&o.mese>=1&&o.mese<=12))continue;
+    righe.push(o);
+  }
+  const mesi=[...new Set(righe.map(r=>`${r.anno}-${String(r.mese).padStart(2,"0")}`))].sort();
+  return {righe,mesi,senzaMese,dal:mesi[0]?mesi[0]+"-01":"",al:mesi.length?iso(dn(+mesi[mesi.length-1].slice(0,4),+mesi[mesi.length-1].slice(5),daysIn(+mesi[mesi.length-1].slice(0,4),+mesi[mesi.length-1].slice(5)))):"",rami:[...new Set(righe.map(r=>String(r.cdc).slice(0,3)).filter(Boolean))].sort(),
+    ricavi:r2(sum(righe.map(r=>r.ricavi||0))),costi:r2(sum(righe.map(r=>r.costi||0))),cdc:new Set(righe.map(r=>r.cdc)).size,vds:new Set(righe.map(r=>r.vds)).size};
+}
+async function apriPrj(){
+  const az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);$("prjAz").textContent=az?"· "+az.nome:"";
+  const m=puoM("prj_analitica");$("prjFile").disabled=!m;$("prjVai").hidden=!m;
+  try{S.prj=await api("prj_stato")}catch(err){toast(err.message);return}
+  const P=S.prj,noCdc=P.cdc.filter(c=>!P.cantieri.some(k=>k.cdc.includes(c.cdc))),noVds=P.vds.filter(v=>!v.contoId);
+  $("prjTodo").innerHTML=!P.import.some(i=>i.stato==="completato")?`<p class="note">Nessuna analitica importata per questa azienda: carica il primo file Excel.</p>`
+    :`<ul class="todo"><li class="${noCdc.length?"warn":"ok"}">${noCdc.length?`<b>${noCdc.length}</b> centri di costo non collegati a un cantiere`:"Tutti i centri di costo sono collegati a un cantiere"} · <a href="#" data-go="prjcdc">Centri di costo</a></li>
+      <li class="${noVds.length?"warn":"ok"}">${noVds.length?`<b>${noVds.length}</b> VdS da convertire nel piano dei conti`:"Tutte le VdS sono convertite"} · <a href="#" data-go="prjvds">Conversione VdS</a></li></ul>`;
+  $("prjMesi").innerHTML=P.mesi.length?`<table class="simple"><tr><th>Mese di competenza</th><th class="num">Righe</th><th class="num">Ricavi</th><th class="num">Costi</th><th>Rami</th><th>File</th><th>Caricato</th><th></th></tr>${P.mesi.map(x=>`<tr><td><b>${MESI[x.mese-1]} ${x.anno}</b></td>
+    <td class="num">${nI.format(x.righe)}</td><td class="num">${nf.format(x.ricavi)}</td><td class="num">${nf.format(x.costi)}</td><td>${esc(String(x.rami||"").replace(/,/g,", "))}</td><td>${esc(x.file)}</td><td>${esc(itDateTime(x.importato))} · ${esc(x.importatoDa)}</td>
+    <td>${m?`<button class="btn small danger" type="button" data-pmdel="${x.anno}-${x.mese}">Elimina mese</button>`:""}</td></tr>`).join("")}</table>`:`<p class="note">Nessun mese importato.</p>`;
+  const ST={in_corso:"in corso",completato:"completato",annullato:"annullato"};
+  $("prjLog").innerHTML=P.import.length?`<table class="simple"><tr><th>Quando</th><th>File</th><th>Mesi di competenza</th><th>Rami</th><th class="num">Righe</th><th class="num">Sostituite</th><th class="num">Ricavi</th><th class="num">Costi</th><th>Utente</th><th></th></tr>${P.import.map(i=>`<tr><td>${esc(itDateTime(i.creato))}</td><td>${esc(i.file)}</td><td>${i.mesi?esc(i.mesi.split(",").map(meseTxt).join(", ")):esc(itDate(i.dal))+" – "+esc(itDate(i.al))}</td><td>${esc(i.rami.replace(/,/g,", "))}</td>
+    <td class="num">${nI.format(i.righe)}</td><td class="num">${i.sostituite?nI.format(i.sostituite):""}</td><td class="num">${nf.format(i.ricavi)}</td><td class="num">${nf.format(i.costi)}</td><td>${esc(i.creatoDa)}${i.stato!=="completato"?` <span class="pill warn">${ST[i.stato]}</span>`:""}</td>
+    <td>${m&&i.stato==="completato"?`<button class="btn small danger" type="button" data-pidel="${i.id}">Elimina</button>`:""}</td></tr>`).join("")}</table>`:`<p class="note">Nessun import.</p>`;
+}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a&&a.closest("#v-prjimport")){e.preventDefault();showView(a.dataset.go)}});
+$("prjFile").addEventListener("change",async()=>{
+  const f=$("prjFile").files[0];S.prjX=null;$("prjVai").disabled=true;$("prjProg").innerHTML="";if(!f)return;
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  $("prjProg").innerHTML=`<p class="note">Lettura del file…</p>`;
+  try{const X=leggiExcelProject(new Uint8Array(await f.arrayBuffer()),f.name);X.file=f.name;S.prjX=X;
+    $("prjProg").innerHTML=X.righe.length?`<div class="kv"><div><small>Righe</small><b>${nI.format(X.righe.length)}</b></div><div><small>Mesi di competenza</small><b>${esc(X.mesi.map(meseTxt).join(", "))}</b></div><div><small>Rami (centri di costo)</small><b>${esc(X.rami.join(", "))}</b></div>
+      <div><small>Centri di costo · VdS</small><b>${X.cdc} · ${X.vds}</b></div><div><small>Ricavi</small><b>${eur(X.ricavi)}</b></div><div><small>Costi</small><b>${eur(X.costi)}</b></div></div>
+      ${X.senzaMese?`<p class="note over">${X.senzaMese} righe senza Mese/Anno: uso il mese della data di competenza iniziale.</p>`:""}
+      <p class="note">Premi <b>Importa</b>: verranno sostituite le righe già importate di ${esc(X.mesi.map(meseTxt).join(", "))} per i rami ${esc(X.rami.join(", "))}.</p>`:`<p class="note over">Il file non contiene righe.</p>`;
+    $("prjVai").disabled=!X.righe.length}
+  catch(err){$("prjProg").innerHTML=`<p class="note over">${esc(err.message)}</p>`}
+});
+$("prjVai").onclick=async()=>{
+  const X=S.prjX;if(!X)return;$("prjVai").disabled=true;$("prjFile").disabled=true;let id=0;
+  const bar=p=>$("prjProg").querySelector(".bar i")?$("prjProg").querySelector(".bar i").style.width=Math.round(p*100)+"%":null;
+  $("prjProg").insertAdjacentHTML("beforeend",`<div class="prjrow"><span class="st">Invio…</span><div class="bar"><i style="width:0"></i></div></div>`);
+  try{
+    id=(await api("prj_excel_inizia",{file:X.file,mesi:X.mesi,rami:X.rami})).id;
+    for(let i=0;i<X.righe.length;i+=2000){await api("prj_excel_righe",{id,righe:X.righe.slice(i,i+2000)});bar(Math.min(1,(i+2000)/X.righe.length)*0.95)}
+    const r=await api("prj_excel_fine",{id});bar(1);
+    toast(`Import completato: ${nI.format(r.righe)} righe${r.sostituite?`, ${nI.format(r.sostituite)} righe precedenti sostituite`:""}`,6000);
+    $("prjProg").innerHTML="";$("prjFile").value="";S.prjX=null;
+  }catch(err){toast(err.message,7000);if(id)try{await api("prj_excel_annulla",{id})}catch(_){};$("prjProg").querySelector(".st")&&($("prjProg").querySelector(".st").textContent="Errore: "+err.message)}
+  $("prjFile").disabled=false;apriPrj();
+};
+$("prjMesi").addEventListener("click",async e=>{const b=e.target.closest("[data-pmdel]");if(!b)return;const [y,m]=b.dataset.pmdel.split("-").map(Number);
+  if(!(await ask(`Eliminare tutte le righe importate di ${MESI[m-1]} ${y}? Potrai reimportare il mese.`,"Elimina")))return;
+  try{const r=await api("prj_mese_elimina",{anno:y,mese:m});toast(`${MESI[m-1]} ${y} eliminato (${nI.format(r.eliminate)} righe)`);apriPrj()}catch(err){toast(err.message,6000)}});
+$("prjLog").addEventListener("click",async e=>{const b=e.target.closest("[data-pidel]");if(!b)return;
+  if(!(await ask("Eliminare tutte le righe caricate con questo import? Potrai reimportare il file.","Elimina")))return;
+  try{await api("prj_excel_annulla",{id:+b.dataset.pidel});toast("Import eliminato");apriPrj()}catch(err){toast(err.message,6000)}});
+
+/* ---------- centri di costo <-> cantieri ---------- */
+async function apriPrjCdc(){
+  try{S.prj=await api("prj_stato")}catch(err){toast(err.message);return}renderPrjCdc();
+}
+function renderPrjCdc(){
+  const P=S.prj,m=puoM("prj_analitica"),solo=$("pcSoloNo").checked;
+  const L=P.cdc.filter(c=>!solo||!P.cantieri.some(k=>k.cdc.includes(c.cdc)));
+  const opt=cdc=>`<option value="">+ collega un cantiere…</option>`+P.cantieri.filter(k=>!k.cdc.includes(cdc)).map(k=>`<option value="${k.id}">${esc(k.cliente)} · ${esc(k.nome)}${k.cdc.length?` (già: ${esc(k.cdc.join(", "))})`:""}</option>`).join("");
+  // cantieri con centri di costo che non compaiono negli import
+  const orfani=P.cantieri.flatMap(k=>k.cdc.filter(x=>!P.cdc.some(c=>c.cdc===x)).map(x=>({k,x})));
+  $("pcWrap").innerHTML=(L.length?`<table class="simple"><tr><th>Centro di costo</th><th>Descrizione in Project</th><th class="num">Ricavi</th><th class="num">Costi</th><th>Cantieri collegati</th></tr>${L.map(c=>{const K=P.cantieri.filter(k=>k.cdc.includes(c.cdc));
+    return `<tr><td><b>${esc(c.cdc)}</b>${c.cdc.endsWith("000")?`<br><span class="note">livello superiore</span>`:""}</td><td>${esc(c.descrizione)}<br><span class="note">${esc([c.l2,c.l3].filter(Boolean).join(" › "))}</span></td>
+      <td class="num">${nf.format(c.ricavi)}</td><td class="num">${nf.format(c.costi)}</td>
+      <td>${K.map(k=>`<span class="pill">${esc(k.nome)}${m?` <a href="#" data-pcdel="${k.id}" data-pccdc="${esc(c.cdc)}" title="Scollega">✕</a>`:""}</span>`).join(" ")}${m?`<br><select data-pcadd="${esc(c.cdc)}" style="max-width:420px">${opt(c.cdc)}</select>${!K.length?` <button class="btn small" type="button" data-pcgen="${esc(c.cdc)}" title="Crea un cantiere generale per i costi comuni di questo centro di costo">Crea cantiere generale</button>`:""}`:(K.length?"":`<span class="note over">nessuno</span>`)}</td></tr>`}).join("")}</table>`
+    :`<p class="note">${P.cdc.length?"Tutti i centri di costo sono collegati.":"Nessun centro di costo: importa prima l'analitica."}</p>`)
+    +(orfani.length?`<p class="note">Centri di costo indicati sui cantieri ma non presenti negli import: ${orfani.map(o=>`${esc(o.k.nome)} (${esc(o.x)})`).join(", ")}.</p>`:"");
+}
+$("pcSoloNo").addEventListener("change",renderPrjCdc);
+$("pcWrap").addEventListener("change",async e=>{const s=e.target.closest("[data-pcadd]");if(!s||!s.value)return;
+  const k=S.prj.cantieri.find(x=>x.id===+s.value);
+  try{await api("prj_cdc_collega",{cantiereId:k.id,cdc:s.dataset.pcadd});k.cdc.push(s.dataset.pcadd);toast(k.cdc.length>1?`Cantiere collegato (ora ha ${k.cdc.length} centri di costo)`:"Cantiere collegato");renderPrjCdc();caricaDati()}catch(err){toast(err.message,6000)}});
+$("pcWrap").addEventListener("click",e=>{const b=e.target.closest("[data-pcgen]");if(!b)return;
+  const cdc=b.dataset.pcgen,c=S.prj.cdc.find(x=>x.cdc===cdc),P=S.prj;
+  // cliente proposto: quello dei cantieri collegati ai centri di costo dello stesso ramo
+  const pre=cdc.replace(/0+$/,""),vicini=P.cantieri.filter(k=>k.cdc.some(x=>x.startsWith(pre.slice(0,Math.max(3,pre.length))))),cli=(vicini[0]||P.cantieri.find(k=>k.cdc.some(x=>x.startsWith(cdc.slice(0,3))))||{}).clienteId||0;
+  $("gnCdc").textContent=cdc;$("gnNome").value=`Generale – ${c?c.descrizione:cdc}`;
+  $("gnCli").innerHTML=`<option value="">— scegli —</option>`+P.clienti.map(k=>`<option value="${k.id}" ${k.id===cli?"selected":""}>${esc(k.nome)}</option>`).join("");
+  $("gnDlg").dataset.cdc=cdc;$("gnDlg").showModal();$("gnNome").select()});
+$("gnNo").onclick=()=>$("gnDlg").close();
+$("gnForm").addEventListener("submit",async e=>{e.preventDefault();if(!$("gnCli").value){toast("Scegli il cliente");return}
+  try{await api("prj_cdc_generale",{cdc:$("gnDlg").dataset.cdc,nome:$("gnNome").value.trim(),clienteId:+$("gnCli").value});$("gnDlg").close();toast("Cantiere generale creato e collegato");
+    if(livProg("facility")!=="N")caricaDati();apriPrjCdc()}catch(err){toast(err.message,6000)}});
+$("pcWrap").addEventListener("click",async e=>{const a=e.target.closest("[data-pcdel]");if(!a)return;e.preventDefault();
+  const k=S.prj.cantieri.find(x=>x.id===+a.dataset.pcdel),cdc=a.dataset.pccdc;
+  try{await api("prj_cdc_collega",{cantiereId:k.id,cdc,azione:"togli"});k.cdc=k.cdc.filter(x=>x!==cdc);toast("Cantiere scollegato");renderPrjCdc();caricaDati()}catch(err){toast(err.message,6000)}});
+
+/* ---------- conversione VdS -> piano dei conti ---------- */
+async function apriPrjVds(){
+  try{S.prj=await api("prj_stato")}catch(err){toast(err.message);return}renderPrjVds();
+}
+function renderPrjVds(){
+  const P=S.prj,m=puoM("prj_analitica"),solo=$("pvSoloNo").checked,L=P.vds.filter(v=>!solo||!v.contoId);
+  const opt=sel=>`<option value="0">— da convertire —</option>`+P.conti.filter(c=>c.attivo||c.id===sel).map(c=>`<option value="${c.id}" ${c.id===sel?"selected":""}>${c.tipo==="ricavo"?"Ricavo":"Costo"} · ${esc(c.codice)} ${esc(c.descrizione)}${c.uso==="personale"?" (manodopera)":c.uso==="canoni"?" (canoni)":""}</option>`).join("");
+  let g="";
+  $("pvWrap").innerHTML=L.length?`<table class="simple"><tr><th>VdS di Project</th><th class="num">Ricavi</th><th class="num">Costi</th><th class="num">Righe</th><th>Voce del programma</th></tr>${L.map(v=>{const gg=v.l1+" › "+v.l2,h=gg!==g?`<tr class="grprow"><td colspan="5"><b>${esc(v.l1)}</b> › ${esc(v.l2)}</td></tr>`:"";g=gg;
+    return h+`<tr><td style="padding-left:20px">${esc(v.vds)}</td><td class="num">${v.ricavi?nf.format(v.ricavi):""}</td><td class="num">${v.costi?nf.format(v.costi):""}</td><td class="num">${nI.format(v.n)}</td>
+      <td>${m?`<select data-pvds="${esc(v.vds)}" class="${v.contoId?"":"da-fare"}">${opt(v.contoId)}</select>`:esc((P.conti.find(c=>c.id===v.contoId)||{descrizione:"— da convertire —"}).descrizione)}</td></tr>`}).join("")}</table>`
+    :`<p class="note">${P.vds.length?"Tutte le VdS sono convertite.":"Nessuna VdS: importa prima l'analitica."}</p>`;
+}
+$("pvSoloNo").addEventListener("change",renderPrjVds);
+$("pvWrap").addEventListener("change",async e=>{const s=e.target.closest("[data-pvds]");if(!s)return;
+  try{await api("prj_vds_salva",{vds:s.dataset.pvds,contoId:+s.value});S.prj.vds.filter(v=>v.vds===s.dataset.pvds).forEach(v=>v.contoId=+s.value);s.classList.toggle("da-fare",!+s.value);toast("Conversione salvata")}catch(err){toast(err.message,6000)}});
+
+/* ---------- movimenti importati ---------- */
+let pmT=null;
+async function apriPrjMov(){
+  if(!S.prj)try{S.prj=await api("prj_stato")}catch(err){toast(err.message);return}
+  const cur=$("pmVds").value;$("pmVds").innerHTML=`<option value="">Tutte</option>`+S.prj.vds.map(v=>`<option value="${esc(v.vds)}">${esc(v.vds)}</option>`).join("");$("pmVds").value=cur;
+  S.pm={pag:0};caricaPm();
+}
+async function caricaPm(){
+  const q=`&pagina=${S.pm.pag}&dal=${encodeURIComponent($("pmDal").value)}&al=${encodeURIComponent($("pmAl").value)}&cdc=${encodeURIComponent($("pmCdc").value.trim())}&vds=${encodeURIComponent($("pmVds").value)}&q=${encodeURIComponent($("pmQ").value.trim())}`;
+  try{const d=await api("prj_movimenti",undefined,q);
+    $("pmInfo").innerHTML=d.totale?`Righe ${nI.format(S.pm.pag*100+1)}–${nI.format(S.pm.pag*100+d.righe.length)} di ${nI.format(d.totale)} · Ricavi <b>${eur(d.ricavi)}</b> · Costi <b>${eur(d.costi)}</b>`:"Nessuna riga.";
+    $("pmGrid").innerHTML=`<thead><tr><th>Competenza</th><th>Centro di costo</th><th>VdS</th><th>Tipo</th><th>Documento</th><th>Cliente / fornitore</th><th>Risorsa / descrizione</th><th>UM</th><th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">Ricavi</th><th class="num">Costi</th></tr></thead><tbody>${d.righe.map(r=>`<tr>
+      <td><b>${MESI3[r.mese-1]} ${r.anno}</b><br><span class="note">${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}</span></td><td title="${esc(r.cdcDesc)}">${esc(r.cdc)}<br><span class="note">${esc(r.cdcDesc.slice(0,45))}</span></td><td>${esc(r.vds)}</td><td>${esc(r.tipo)}</td><td>${esc(r.doc)}</td><td>${esc(r.cliFor)}</td><td>${esc(r.risorsa)}</td><td>${esc(r.um)}</td>
+      <td class="num">${r.quantita!=null?nfC.format(r.quantita):""}</td><td class="num">${r.prezzo!=null?nf.format(r.prezzo):""}</td><td class="num">${r.ricavi?nf.format(r.ricavi):""}</td><td class="num">${r.costi?nf.format(r.costi):""}</td></tr>`).join("")}</tbody>`;
+    $("pmPrev").disabled=S.pm.pag===0;$("pmNext").disabled=(S.pm.pag+1)*100>=d.totale;
+  }catch(err){toast(err.message)}
+}
+["pmDal","pmAl","pmVds"].forEach(id=>$(id).addEventListener("change",()=>{S.pm.pag=0;caricaPm()}));
+["pmCdc","pmQ"].forEach(id=>$(id).addEventListener("input",()=>{clearTimeout(pmT);pmT=setTimeout(()=>{S.pm.pag=0;caricaPm()},350)}));
+$("pmPrev").onclick=()=>{if(S.pm.pag>0){S.pm.pag--;caricaPm()}};
+$("pmNext").onclick=()=>{S.pm.pag++;caricaPm()};
+
+/* ================= Rilevazione di un mese qualsiasi (senza toccare il mese aperto a video) ================= */
+async function meseCalc(y,m){
+  const d=await api("mese",undefined,`&anno=${y}&mese=${m}`);
+  const mese={key:`${y}-${m}`,stati:new Map(d.stati.map(s=>[s.cantiereId,s])),righe:d.righe,celle:new Map(d.celle.map(([c,r,g,v])=>[`${c}|${r}|${g}`,v])),
+    assenze:new Map(d.assenze.map(a=>[`${a.dipendente}|${a.data}`,a.codice])),coll:new Map((d.collegamenti||[]).map(x=>[`${x.cantiereId}|${x.riga}|${x.giorno}`,x]))};
+  const sv=[S.year,S.month,S.mese];S.year=y;S.month=m;S.mese=mese;
+  try{return calcolaMese()}finally{[S.year,S.month,S.mese]=sv}
+}
+/* ore lavorate nel mese per dipendente (nome normalizzato), da tutti i cantieri */
+function oreLavorate(R){const M=new Map();for(const b of R.blocks)for(const r of b.righe){const k=norm(r.nome);M.set(k,(M.get(k)||0)+sum(r.v))}return M}
+
+/* ================= Personale -> Costo del personale ================= */
+async function apriCostiPers(){
+  if(!$("cpMese").options.length){$("cpMese").innerHTML=MESI.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");const t=new Date(),p=new Date(t.getFullYear(),t.getMonth()-1,1);$("cpMese").value=p.getMonth()+1;$("cpAnno").value=p.getFullYear()}
+  const y=+$("cpAnno").value,m=+$("cpMese").value,mm=puoM("paghe");$("cpFile").previousElementSibling.hidden=!mm;
+  $("cpWrap").innerHTML=`<div class="empty">Caricamento…</div>`;
+  try{const [d,R]=await Promise.all([api("costi_mensili",undefined,`&anno=${y}&mese=${m}`),meseCalc(y,m).catch(()=>null)]);S.cp={y,m,L:d.dipendenti,ore:R?oreLavorate(R):null}}catch(err){toast(err.message);return}
+  renderCostiPers();
+}
+function renderCostiPers(){
+  const C=S.cp,q=$("cpTxt").value.trim().toLowerCase(),mm=puoM("paghe");
+  const L=C.L.map(d=>({...d,ore:C.ore?r2(C.ore.get(norm(d.nominativo))||0):null})).filter(d=>(d.attivo||d.costo!=null||d.ore)&&(!q||`${d.nominativo} ${d.cf} ${d.codiceProject}`.toLowerCase().includes(q)));
+  const tc=sum(L.map(d=>d.costo||0)),to=sum(L.filter(d=>d.costo).map(d=>d.ore||0));
+  $("cpWrap").innerHTML=`${C.ore?"":`<p class="note over">Non riesco a leggere la Rilevazione ore del mese (permessi): le ore lavorate non sono disponibili.</p>`}
+    <table class="simple"><tr><th>Dipendente</th><th>Codice fiscale</th><th>Codice project</th><th class="num">Ore lavorate</th><th class="num">Costo mensile €</th><th class="num">Costo orario €/h</th><th></th></tr>
+    ${L.map(d=>`<tr><td>${esc(d.nominativo)}${d.attivo?"":` <span class="badge-off">(non attivo)</span>`}</td><td>${esc(d.cf)||`<span class="note over">manca</span>`}</td><td>${esc(d.codiceProject)}</td>
+      <td class="num">${d.ore!=null?nf.format(d.ore):"—"}</td><td class="num">${mm?`<input class="tbin" data-cpc="${d.id}" inputmode="decimal" value="${d.costo!=null?esc(fmtIn(d.costo)):""}" style="width:110px;text-align:right">`:(d.costo!=null?nf.format(d.costo):"")}</td>
+      <td class="num">${d.costo!=null&&d.ore?`<b>${nf.format(r2(d.costo/d.ore))}</b>`:d.costo!=null?`<span class="note over">0 ore</span>`:""}</td><td class="note">${d.aggiornatoDa?esc(d.aggiornatoDa):""}</td></tr>`).join("")}
+    <tr class="tot"><td colspan="3"><b>Totale ${L.length} dipendenti</b></td><td class="num">${C.ore?nf.format(sum(L.map(d=>d.ore||0))):""}</td><td class="num"><b>${nf.format(tc)}</b></td><td class="num">${to?`media <b>${nf.format(r2(tc/to))}</b>`:""}</td><td></td></tr></table>`;
+}
+$("cpMese").addEventListener("change",apriCostiPers);$("cpAnno").addEventListener("change",apriCostiPers);$("cpTxt").addEventListener("input",()=>S.cp&&renderCostiPers());
+$("cpWrap").addEventListener("change",async e=>{const i=e.target.closest("[data-cpc]");if(!i)return;
+  const v=i.value.trim()===""?null:parseImp(i.value);if(v!==null&&(isNaN(v)||v<0)){toast("Importo non valido");return}
+  try{await api("costi_mensili_salva",{anno:S.cp.y,mese:S.cp.m,righe:[{dipendenteId:+i.dataset.cpc,costo:v}]});const d=S.cp.L.find(x=>x.id===+i.dataset.cpc);d.costo=v;d.aggiornatoDa=S.user.username;renderCostiPers();toast("Costo salvato")}catch(err){toast(err.message,6000)}});
+$("cpFile").addEventListener("change",async()=>{
+  const f=$("cpFile").files[0];if(!f)return;$("cpFile").value="";
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  try{
+    const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array"}),A=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});
+    const cfRe=/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/i;
+    const hi=A.slice(0,10).findIndex(r=>r.some(v=>/fiscale/i.test(String(v))));
+    let iCf=0,iCo=1,start=0;
+    if(hi>=0){iCf=A[hi].findIndex(v=>/fiscale/i.test(String(v)));const k=A[hi].findIndex(v=>/costo|importo|totale/i.test(String(v)));iCo=k>=0?k:iCf+1;start=hi+1}
+    const righe=A.slice(start).map(r=>({cf:String(r[iCf]||"").trim().toUpperCase().replace(/\s/g,""),costo:numX(r[iCo])})).filter(r=>cfRe.test(r.cf)&&r.costo!=null);
+    if(!righe.length){toast("Nel file non trovo righe con codice fiscale e costo (colonne: Codice fiscale, Costo).",7000);return}
+    if(!(await ask(`Importare ${righe.length} costi mensili in ${MESI[S.cp.m-1]} ${S.cp.y}? I costi già presenti per quei dipendenti vengono sostituiti.`,"Importa")))return;
+    const r=await api("costi_mensili_salva",{anno:S.cp.y,mese:S.cp.m,righe});
+    toast(`${r.salvati} costi importati`+(r.nonTrovati.length?` · ${r.nonTrovati.length} codici fiscali non trovati in anagrafica: ${r.nonTrovati.slice(0,6).join(", ")}${r.nonTrovati.length>6?"…":""}`:""),9000);
+    apriCostiPers();
+  }catch(err){toast(err.message,7000)}
+});
+$("cpXls").onclick=()=>{if(typeof XLSX==="undefined"||!S.cp)return;
+  const aoa=[["Dipendente","Codice fiscale","Codice project","Ore lavorate","Costo mensile","Costo orario"],...S.cp.L.map(d=>{const o=S.cp.ore?r2(S.cp.ore.get(norm(d.nominativo))||0):null;return [d.nominativo,d.cf,d.codiceProject,o,d.costo,d.costo!=null&&o?r2(d.costo/o):null]})];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Costo personale");XLSX.writeFile(wb,`Costo_personale_${S.cp.y}_${String(S.cp.m).padStart(2,"0")}.xlsx`)};
+
+/* ================= Contabilità -> Preventivo / consuntivo =================
+   Preventivo (programma): ricavi = canoni per competenza + richieste extra chiuse nel periodo; manodopera = ore del budget (P)
+   valorizzate al costo orario del mese (dei dipendenti previsti, e medio dell'azienda per le ore non coperte); materiali e altri costi = budget Mat/Att.
+   Consuntivo (Project): righe dell'analitica importata, per centro di costo collegato al cantiere e voce convertita. */
+function apriConfronto(){
+  if(!$("cfDa").options.length){const o=MESI.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");$("cfDa").innerHTML=o;$("cfA").innerHTML=o;const t=new Date();$("cfAnno").value=t.getFullYear();$("cfDa").value=1;$("cfA").value=t.getMonth()+1}
+  const cl=new Map();for(const c of S.cantieri.values())cl.set(c.clienteId,c.cliente);const cur=$("cfCli").value;
+  $("cfCli").innerHTML=`<option value="">Tutti</option>`+[...cl].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),"it")).map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join("");$("cfCli").value=cur;
+  if(S.cf)renderConfronto();
+}
+$("cfCalc").onclick=calcolaConfronto;
+async function calcolaConfronto(){
+  const y=+$("cfAnno").value,m1=+$("cfDa").value,m2=+$("cfA").value;if(m2<m1){toast("Il mese finale è prima di quello iniziale");return}
+  $("cfCalc").disabled=true;$("cfWrap").innerHTML=`<div class="empty">Calcolo in corso…</div>`;
+  try{
+    await caricaDati();   // anagrafiche aggiornate (collegamenti ai centri di costo, canoni)
+    const D=await api("confronto",undefined,`&anno=${y}&mda=${m1}&ma=${m2}`);
+    const mesi=[];let senzaRil=false;
+    for(let m=m1;m<=m2;m++){$("cfWrap").innerHTML=`<div class="empty">Lettura della Rilevazione ore di ${MESI[m-1]} ${y}…</div>`;let R=null;try{R=await meseCalc(y,m)}catch(_){senzaRil=true}mesi.push({m,R})}
+    S.cf={y,m1,m2,D,mesi,senzaRil,U:elaboraConfronto(y,m1,m2,D,mesi),UM:mesi.map(x=>({m:x.m,U:new Map(elaboraConfronto(y,x.m,x.m,D,[x]).map(u=>[u.k,u]))}))};renderConfronto();
+  }catch(err){toast(err.message,7000);$("cfWrap").innerHTML=`<div class="empty">${esc(err.message)}</div>`}
+  $("cfCalc").disabled=false;
+}
+function elaboraConfronto(y,m1,m2,D,mesi){
+  const conto=id=>S.conti.find(c=>c.id===id),U=new Map(),dipByNorm=new Map();for(const d of S.dipendenti.values())dipByNorm.set(norm(d.nominativo),d.id);
+  const unita=(c,cdc,desc)=>{const k=cdc?"cdc:"+cdc:"k:"+c.id;if(!U.has(k))U.set(k,{k,cdc:cdc||"",cant:[],nome:desc||"",clienteId:0,cliente:"",
+    ricPrev:0,ricEff:0,manPrev:0,manEff:0,orePrev:0,oreEff:0,matPrev:0,matEff:0,manNoCosto:0,det:new Map(),extra:[]});const u=U.get(k);
+    if(c&&!u.cant.includes(c)){u.cant.push(c);u.clienteId=u.clienteId||c.clienteId;u.cliente=u.cliente||c.cliente}return u};
+  const det=(u,k,nome,cat,prev,eff)=>{if(!u.det.has(k))u.det.set(k,{nome,cat,prev:0,eff:0});const x=u.det.get(k);x.prev+=prev;x.eff+=eff};
+  // gruppi: cantieri e centri di costo collegati tra loro (un cantiere può avere più centri di costo, un centro di costo più cantieri)
+  const par=new Map(),trova=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x)}return x},unisci=(a,b)=>{for(const x of [a,b])if(!par.has(x))par.set(x,x);par.set(trova(a),trova(b))};
+  const cdcDi=c=>String(c.cdcProject||"").split(",").filter(Boolean);
+  for(const c of S.cantieri.values()){unisci("k"+c.id,"k"+c.id);for(const x of cdcDi(c))unisci("k"+c.id,"c"+x)}
+  const gruppo=new Map();for(const c of S.cantieri.values()){const r=trova("k"+c.id);if(!gruppo.has(r))gruppo.set(r,{cdc:new Set(),cant:[]});const g=gruppo.get(r);g.cant.push(c);cdcDi(c).forEach(x=>g.cdc.add(x))}
+  const cantU=c=>{const g=gruppo.get(trova("k"+c.id)),cdc=[...g.cdc].sort().join(", ");return unita(c,cdc,null)};
+  // costo orario per dipendente e mese, e medio del mese
+  const co=new Map(),medio=new Map();
+  for(const {m,R} of mesi){if(!R)continue;const ore=oreLavorate(R);let tc=0,to=0;
+    for(const [id,mm,costo] of D.costi){if(mm!==m)continue;const d=S.dipendenti.get(id),h=d?ore.get(norm(d.nominativo))||0:0;if(h>0){co.set(id+"|"+m,costo/h);tc+=costo;to+=h}}
+    if(to>0)medio.set(m,tc/to)}
+  // preventivo: canoni, manodopera, budget
+  for(const {m,R} of mesi){
+    const ini=iso(dn(y,m,1)),fin=iso(dn(y,m,daysIn(y,m)));
+    for(const c of S.cantieri.values()){
+      for(const cn of canoniDi(c.id))if(+cn.importo>0&&overlap(cn.inizio,cn.fine,fromIso(ini),fromIso(fin))){const u=cantU(c);u.ricPrev+=+cn.importo;
+        const ct=conto(cn.contoRicavoId)||S.conti.find(x=>x.uso==="canoni"&&x.tipo==="ricavo");det(u,ct?"c:"+ct.id:"ric:canoni",ct?`${ct.codice} ${ct.descrizione}`:"Canoni","ric",+cn.importo,0)}
+    }
+    if(R)for(const b of R.blocks){if(b.extra)continue;const c=b.c,u=cantU(c),P=sum(b.P);if(!P&&!b.righe.length)continue;
+      let costo=0,oreA=0,noC=0;
+      for(const r of b.righe){if(r.tipo!=="A")continue;const h=sum(r.base);oreA+=h;const id=dipByNorm.get(norm(r.nome)),x=id?co.get(id+"|"+m):null,cc=x??medio.get(m);if(cc==null)noC+=h;else costo+=h*cc}
+      const resto=Math.max(0,P-oreA);if(medio.has(m))costo+=resto*medio.get(m);else noC+=resto;
+      u.orePrev+=P;u.manPrev+=costo;u.manNoCosto+=noC;det(u,"man","Manodopera","man",costo,0)}
+  }
+  for(const [cid,contoId,mesiB,art] of D.budget){const c=S.cantieri.get(cid);if(!c)continue;const u=cantU(c);let v=0;for(let m=m1;m<=m2;m++)v+=+(mesiB[m-1]||0);if(!v)continue;
+    const ct=conto(contoId);u.matPrev+=v;det(u,"c:"+contoId,ct?`${ct.codice} ${ct.descrizione}`:"Budget senza voce di spesa","mat",v,0)}
+  const inPer=ym=>{const m=+String(ym).slice(5,7);return +String(ym).slice(0,4)===y&&m>=m1&&m<=m2};
+  for(const q of D.richieste){if(!inPer(q.ym))continue;const c=S.cantieri.get(q.cantiereId);if(!c)continue;const u=cantU(c);u.ricPrev+=q.valore;u.extra.push(q);det(u,"ric:extra","Richieste extra","ric",q.valore,0)}
+  // consuntivo da Project
+  for(const [cdc,ym,contoId,vds,r,cc,q,n,desc] of D.progetto){if(!inPer(ym))continue;
+    const g=par.has("c"+cdc)?gruppo.get(trova("c"+cdc)):null,u=g?cantU(g.cant[0]):unita(null,cdc,desc);if(g)g.cant.forEach(c=>cantU(c));
+    const ct=conto(contoId);
+    if(r){u.ricEff+=r;det(u,ct&&ct.tipo==="ricavo"?"c:"+contoId:"ricv:"+(ct?contoId:vds),ct?`${ct.codice} ${ct.descrizione}`:`${vds} (VdS da convertire)`,"ric",0,r)}
+    if(cc){if(ct&&ct.uso==="personale"){u.manEff+=cc;u.oreEff+=q;det(u,"man","Manodopera","man",0,cc)}
+      else{u.matEff+=cc;det(u,ct?"c:"+contoId:"v:"+vds,ct?`${ct.codice} ${ct.descrizione}`:`${vds} (VdS da convertire)`,"mat",0,cc)}}
+  }
+  return [...U.values()].map(u=>({...u,nome:u.cant.length?u.cant.map(c=>c.cantiere).join(" + "):u.nome,collegato:!!u.cant.length,margPrev:u.ricPrev-u.manPrev-u.matPrev,margEff:u.ricEff-u.manEff-u.matEff}))
+    .filter(u=>u.ricPrev||u.ricEff||u.manPrev||u.manEff||u.matPrev||u.matEff);
+}
+let cfAperti=new Set();
+function renderConfronto(){
+  const C=S.cf;if(!C)return;const fc=$("cfCli").value,q=$("cfTxt").value.trim().toLowerCase();
+  const L=C.U.filter(u=>(!fc||String(u.clienteId)===fc)&&(!q||`${u.nome} ${u.cdc} ${u.cliente}`.toLowerCase().includes(q))).sort((a,b)=>Number(!!b.cdc)-Number(!!a.cdc)||Number(b.collegato)-Number(a.collegato)||String(a.cliente).localeCompare(String(b.cliente),"it")||a.nome.localeCompare(b.nome,"it"));
+  const T=L.reduce((t,u)=>{for(const k of ["ricPrev","ricEff","manPrev","manEff","matPrev","matEff","margPrev","margEff","orePrev","oreEff","manNoCosto"])t[k]+=u[k];return t},{ricPrev:0,ricEff:0,manPrev:0,manEff:0,matPrev:0,matEff:0,margPrev:0,margEff:0,orePrev:0,oreEff:0,manNoCosto:0});
+  const e0=v=>nI.format(Math.round(v)),dl=(p,e,costo)=>{const d=e-p;if(Math.abs(d)<0.5)return `<span class="note">0</span>`;const bad=costo?d>0:d<0;return `<span class="${bad?"over":"pos"}">${d>0?"+":""}${e0(d)}</span>`};
+  const tile=(t,p,e,costo)=>`<div class="tile"><small>${t}</small><b>${e0(e)} €</b><span class="note">preventivo ${e0(p)} € · ${dl(p,e,costo)}</span></div>`;
+  $("cfTiles").innerHTML=tile("Ricavi",T.ricPrev,T.ricEff,false)+tile("Manodopera",T.manPrev,T.manEff,true)+tile("Materiali, attrezzature e altri costi",T.matPrev,T.matEff,true)+tile("Margine",T.margPrev,T.margEff,false);
+  const nonColl=L.filter(u=>!u.collegato).length,avvisi=[];
+  if(!C.D.importato)avvisi.push("Nessuna analitica di Project importata per questa azienda: il consuntivo è vuoto (Analitica Project → Import mensile).");
+  if(nonColl)avvisi.push(`${nonColl} centri di costo di Project non sono collegati a un cantiere (Analitica Project → Centri di costo).`);
+  if(L.some(u=>[...u.det.values()].some(x=>x.nome.includes("VdS da convertire"))))avvisi.push("Alcune VdS non sono convertite nel piano dei conti (Analitica Project → Conversione VdS).");
+  if(T.manNoCosto>0)avvisi.push(`${nf.format(r2(T.manNoCosto))} ore di budget non valorizzate: manca il costo del personale del mese (Personale → Costo del personale).`);
+  if(C.senzaRil)avvisi.push("Non è stato possibile leggere la Rilevazione ore: la manodopera a preventivo non è calcolata.");
+  const per=`${MESI[C.m1-1]}${C.m2!==C.m1?" – "+MESI[C.m2-1]:""} ${C.y}`;
+  let h=`${avvisi.map(a=>`<p class="note over" style="margin:4px 0">⚠ ${esc(a)}</p>`).join("")}
+   <div class="gridwrap" style="max-height:68vh;overflow:auto"><table class="list cfr"><thead><tr><th rowspan="2">Cantiere / centro di costo · ${esc(per)}</th><th colspan="3" class="grp">Ricavi</th><th colspan="3" class="grp">Manodopera</th><th colspan="3" class="grp">Materiali, attrezzature e altri costi</th><th colspan="3" class="grp">Margine</th></tr>
+   <tr>${"<th class='num'>Prev.</th><th class='num'>Project</th><th class='num'>Δ</th>".repeat(4)}</tr></thead><tbody>`;
+  const celle=u=>`<td class="num">${e0(u.ricPrev)}</td><td class="num">${e0(u.ricEff)}</td><td class="num">${dl(u.ricPrev,u.ricEff,false)}</td>
+      <td class="num" title="${nf.format(r2(u.orePrev))} h di budget">${e0(u.manPrev)}${u.manNoCosto?` <span class="over" title="${nf.format(r2(u.manNoCosto))} h senza costo">*</span>`:""}</td><td class="num" title="${nf.format(r2(u.oreEff))} h in Project">${e0(u.manEff)}</td><td class="num">${dl(u.manPrev,u.manEff,true)}</td>
+      <td class="num">${e0(u.matPrev)}</td><td class="num">${e0(u.matEff)}</td><td class="num">${dl(u.matPrev,u.matEff,true)}</td>
+      <td class="num"><b>${e0(u.margPrev)}</b></td><td class="num"><b>${e0(u.margEff)}</b></td><td class="num">${dl(u.margPrev,u.margEff,false)}</td>`;
+  const vuoto={ricPrev:0,ricEff:0,manPrev:0,manEff:0,matPrev:0,matEff:0,margPrev:0,margEff:0,orePrev:0,oreEff:0,manNoCosto:0};
+  if($("cfVista").value==="mese"){
+    for(const u of L){
+      h+=`<tr class="cfhead${u.collegato?"":" noncoll"}"><td colspan="13"><b>${esc(u.nome)}</b> <span class="note">${esc(u.cliente)}${u.cdc?" · cdc "+esc(u.cdc):` · <span class="over">nessun centro di costo</span>`}${u.collegato?"":` · <span class="over">non collegato a un cantiere</span>`}</span></td></tr>`;
+      for(const x of C.UM)h+=`<tr class="sub"><td style="padding-left:24px">${MESI[x.m-1]} ${C.y}</td>${celle(x.U.get(u.k)||vuoto)}</tr>`;
+      h+=`<tr class="cfprog"><td style="padding-left:24px"><b>Progressivo ${MESI3[C.m1-1]}–${MESI3[C.m2-1]}</b></td>${celle(u)}</tr>`;
+    }
+  }else
+  for(const u of L){const o=cfAperti.has(u.k);
+    h+=`<tr class="click ${u.collegato?"":"noncoll"}" data-cfk="${esc(u.k)}"><td><b>${o?"▾":"▸"} ${esc(u.nome)}</b><br><span class="note">${esc(u.cliente)}${u.cdc?" · cdc "+esc(u.cdc):` · <span class="over">nessun centro di costo</span>`}${u.collegato?"":` · <span class="over">non collegato a un cantiere</span>`}</span></td>
+${celle(u)}</tr>`;
+    if(o){const cats={ric:"Ricavi",man:"Manodopera",mat:"Costi"};
+      for(const cat of ["ric","man","mat"])for(const x of [...u.det.values()].filter(x=>x.cat===cat).sort((a,b)=>a.nome.localeCompare(b.nome,"it")))
+        h+=`<tr class="sub"><td style="padding-left:28px">${cats[cat]} · ${esc(x.nome)}${cat==="man"?` <span class="note">(ore: budget ${nf.format(r2(u.orePrev))} · Project ${nf.format(r2(u.oreEff))})</span>`:""}</td>
+          ${cat==="ric"?`<td class="num">${e0(x.prev)}</td><td class="num">${e0(x.eff)}</td><td class="num">${dl(x.prev,x.eff,false)}</td><td colspan="9"></td>`:cat==="man"?`<td colspan="3"></td><td class="num">${e0(x.prev)}</td><td class="num">${e0(x.eff)}</td><td class="num">${dl(x.prev,x.eff,true)}</td><td colspan="6"></td>`:`<td colspan="6"></td><td class="num">${e0(x.prev)}</td><td class="num">${e0(x.eff)}</td><td class="num">${dl(x.prev,x.eff,true)}</td><td colspan="3"></td>`}</tr>`;
+      for(const q of u.extra)h+=`<tr class="sub"><td style="padding-left:44px" colspan="13"><span class="note">Richiesta ${esc(q.numero)} · ${esc(q.oggetto)} · ${nf.format(q.valore)} €${q.daRendiconto?"":" (importo: manca la rendicontazione)"}</span></td></tr>`;
+    }
+  }
+  h+=`</tbody><tfoot><tr><td>Totale · ${L.length} righe</td><td class="num">${e0(T.ricPrev)}</td><td class="num">${e0(T.ricEff)}</td><td class="num">${dl(T.ricPrev,T.ricEff,false)}</td><td class="num">${e0(T.manPrev)}</td><td class="num">${e0(T.manEff)}</td><td class="num">${dl(T.manPrev,T.manEff,true)}</td>
+    <td class="num">${e0(T.matPrev)}</td><td class="num">${e0(T.matEff)}</td><td class="num">${dl(T.matPrev,T.matEff,true)}</td><td class="num">${e0(T.margPrev)}</td><td class="num">${e0(T.margEff)}</td><td class="num">${dl(T.margPrev,T.margEff,false)}</td></tr></tfoot></table></div>
+   <p class="note">Δ = Project − preventivo: in verde gli scostamenti favorevoli (più ricavi, meno costi), in rosso quelli sfavorevoli. ${$("cfVista").value==="mese"?"Per ogni cantiere i singoli mesi e il progressivo del periodo; il dettaglio per voce è nella vista Progressivo.":"Clicca una riga per il dettaglio per voce."} * ore di budget senza costo del personale del mese.</p>`;
+  $("cfWrap").innerHTML=h;
+}
+$("cfWrap").addEventListener("click",e=>{const tr=e.target.closest("tr[data-cfk]");if(!tr)return;const k=tr.dataset.cfk;cfAperti.has(k)?cfAperti.delete(k):cfAperti.add(k);renderConfronto()});
+$("cfCli").addEventListener("change",renderConfronto);$("cfVista").addEventListener("change",renderConfronto);$("cfTxt").addEventListener("input",renderConfronto);
+$("cfXls").onclick=()=>{if(typeof XLSX==="undefined"||!S.cf){toast("Calcola prima il confronto");return}
+  const aoa=[["Cantiere / centro di costo","Cliente","Centro di costo","Ricavi prev.","Ricavi Project","Manodopera prev.","Manodopera Project","Ore budget","Ore Project","Mat./altri costi prev.","Mat./altri costi Project","Margine prev.","Margine Project"]];
+  for(const u of S.cf.U)aoa.push([u.nome,u.cliente,u.cdc,r2(u.ricPrev),r2(u.ricEff),r2(u.manPrev),r2(u.manEff),r2(u.orePrev),r2(u.oreEff),r2(u.matPrev),r2(u.matEff),r2(u.margPrev),r2(u.margEff)]);
+  const aoa2=[["Cantiere / centro di costo","Categoria","Voce","Preventivo","Project"]];
+  for(const u of S.cf.U)for(const x of u.det.values())aoa2.push([u.nome,{ric:"Ricavi",man:"Manodopera",mat:"Costi"}[x.cat],x.nome,r2(x.prev),r2(x.eff)]);
+  const aoa3=[["Cantiere / centro di costo","Mese","Ricavi prev.","Ricavi Project","Manodopera prev.","Manodopera Project","Ore budget","Ore Project","Mat./altri costi prev.","Mat./altri costi Project","Margine prev.","Margine Project"]];
+  for(const u of S.cf.U)for(const x of S.cf.UM){const v=x.U.get(u.k);if(v)aoa3.push([u.nome,`${MESI[x.m-1]} ${S.cf.y}`,r2(v.ricPrev),r2(v.ricEff),r2(v.manPrev),r2(v.manEff),r2(v.orePrev),r2(v.oreEff),r2(v.matPrev),r2(v.matEff),r2(v.margPrev),r2(v.margEff)])}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Progressivo");XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa3),"Mese per mese");XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa2),"Dettaglio");
+  XLSX.writeFile(wb,`Preventivo_consuntivo_${S.cf.y}_${S.cf.m1}-${S.cf.m2}.xlsx`)};

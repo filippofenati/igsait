@@ -12,7 +12,7 @@ return [
     'sessione_minuti' => 240,
 
     // Nome mostrato nella barra in alto
-    'nome_app' => 'Previsto Cantieri · IGSA',
+    'nome_app' => 'IgsaFacility',
 
     // Accesso a due fattori: dopo utente e password arriva un codice via email
     'due_fattori' => true,
@@ -28,7 +28,7 @@ return [
         'utente' => 'noreply@igsasrl.it',
         'password' => 'PASSWORD_CASELLA_EMAIL',
         'mittente' => 'noreply@igsasrl.it',
-        'nome_mittente' => 'Previsto Cantieri IGSA',
+        'nome_mittente' => 'IgsaFacility',
     ],
 
     // SOLO PER PROVE IN LOCALE: mostra il codice di accesso a video. Sul server lascia false.

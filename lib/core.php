@@ -8,9 +8,10 @@ const RUOLI_RAPPORTINI = ['admin', 'direttore', 'gestore', 'amministrazione'];  
 const RUOLI_FATTURA = ['admin', 'amministrazione'];                            // da Fatturabile a Fatturato
 const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono modificare il previsto del mese
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
-const TIPOLOGIE = ['ordinario', 'extra', 'periodico'];
+const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 22;
+const SCHEMA_VERSIONE = 28;
+const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
 const CATEGORIE_ART = ['materiale' => 'Materiale', 'attrezzatura' => 'Attrezzatura', 'servizio' => 'Servizio / prestazione', 'altro' => 'Altro'];
@@ -57,8 +58,17 @@ function avvia_sessione(): void
         'samesite' => 'Lax',
     ]);
     ini_set('session.use_strict_mode', '1');
-    session_start();
+    ini_set('display_errors', '0');   // sul server gli errori vanno solo nel log, mai a video
+    // sessioni in una cartella propria (protetta da .htaccess): sugli hosting condivisi la pulizia
+    // automatica di PHP chiuderebbe le sessioni dopo pochi minuti di inattività, ignorando 'sessione_minuti'
     $max = 60 * (int)(config()['sessione_minuti'] ?? 240);
+    $dir = __DIR__ . '/sessioni';
+    if ((is_dir($dir) || @mkdir($dir, 0700, true)) && is_writable($dir)) {
+        if (!is_file("$dir/.htaccess")) @file_put_contents("$dir/.htaccess", "Require all denied\n");
+        session_save_path($dir);
+    }
+    ini_set('session.gc_maxlifetime', (string)($max + 600));
+    session_start();
     if (isset($_SESSION['uid'], $_SESSION['ultimo']) && time() - $_SESSION['ultimo'] > $max) {
         $_SESSION = [];
         session_regenerate_id(true);
@@ -139,14 +149,15 @@ const FUNZIONI = [
     'analitica'             => ['Contabilità: analitica', 'sezione'],
     'impostazioni'          => ['Impostazioni: festivi, importazioni, tabelle e parametri', 'sezione'],
     'paghe'                 => ['Personale: Ore paghe (prepara ed esporta per le paghe)', 'sezione'],
+    'prj_analitica'         => ['Analitica Project: import mensile, centri di costo, conversione VdS', 'sezione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L'],
     'gestore'         => ['rilevazione' => 'M', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'M', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
                           'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
     'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
-                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M'],
     'personale'       => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'N', 'rapportini' => 'N', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
                           'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M'],
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
@@ -174,7 +185,39 @@ function ruoli_tutti(): array
     return $r;
 }
 
-function permesso(array $u, string $f): string { return $u['ruolo'] === 'admin' ? 'M' : (permessi_tutti()[$u['ruolo']][$f] ?? 'N'); }
+/* ================= programmi (Facility Management, Dati Project, ...) =================
+   Per ogni utente e programma: N nessun accesso, L consultazione, M gestione. L'admin ha sempre tutto. */
+/* Dati Project */
+const PROGRAMMI = ['facility' => 'Facility Management'];   // l'analitica di Project è dentro Facility Management (funzione prj_analitica)
+function livello_programma(array $u, string $prog): string
+{
+    if ($u['ruolo'] === 'admin') return 'M';
+    static $c = [];
+    if (!isset($c[$u['id']])) {
+        $c[$u['id']] = [];
+        if (tabella_esiste('utenti_programmi')) {
+            $st = db()->prepare('SELECT programma, livello FROM utenti_programmi WHERE utente_id = ?');
+            $st->execute([$u['id']]);
+            foreach ($st as $r) $c[$u['id']][$r['programma']] = $r['livello'];
+        } else $c[$u['id']]['facility'] = 'M';
+    }
+    return $c[$u['id']][$prog] ?? 'N';
+}
+function richiedi_programma(string $prog, string $liv = 'L'): array
+{
+    $u = richiedi();
+    $l = livello_programma($u, $prog);
+    if ($l === 'N' || ($liv === 'M' && $l !== 'M')) errore($l === 'N' ? 'Non hai accesso a ' . (PROGRAMMI[$prog] ?? $prog) . '.' : 'Hai accesso a ' . (PROGRAMMI[$prog] ?? $prog) . ' in sola consultazione.', 403);
+    return $u;
+}
+/** Permesso su una funzione di Facility Management: ruolo, limitato dal livello di accesso al programma. */
+function permesso(array $u, string $f): string
+{
+    if ($u['ruolo'] === 'admin') return 'M';
+    $p = permessi_tutti()[$u['ruolo']][$f] ?? 'N';
+    $lp = livello_programma($u, 'facility');
+    return $lp === 'N' ? 'N' : ($lp === 'L' && $p === 'M' ? (FUNZIONI[$f][1] === 'azione' ? 'N' : 'L') : $p);
+}
 function puo(array $u, string $f, string $liv = 'L'): bool { $p = permesso($u, $f); return $liv === 'M' ? $p === 'M' : $p !== 'N'; }
 /** Utente collegato con almeno il livello richiesto sulla funzione; altrimenti errore 403. */
 function richiedi_perm(string $f, string $liv = 'L'): array
@@ -193,6 +236,20 @@ const DUP_TABELLE = [
     'cliente' => ['clienti', ['ragione_sociale']], 'destinazione' => ['destinazioni', ['nome']], 'dipendente' => ['dipendenti', ['nominativo_norm']],
     'articolo' => ['articoli', ['codice']], 'conto' => ['piano_conti', ['codice']], 'cantiere' => ['cantieri', ['nome', 'cliente_id']], 'listino' => ['listini', ['nome']],
 ];
+
+/** Nome del programma: IgsaFacility (i vecchi nomi "Previsto..." eventualmente rimasti in config.php vengono ignorati). */
+function nome_app(): string
+{
+    $n = trim((string)(config()['nome_app'] ?? ''));
+    return $n === '' || stripos($n, 'previsto') !== false ? 'IgsaFacility' : $n;
+}
+
+/** Elenco normalizzato di centri di costo di Project ("221001001001, 221001001002" -> array). */
+function lista_cdc($s): array
+{
+    $L = array_values(array_unique(array_filter(array_map(fn($x) => preg_replace('/[^0-9A-Za-z]/', '', $x), preg_split('/[,;\s]+/', (string)$s)))));
+    return array_slice($L, 0, 20);
+}
 
 /** Aziende a cui l'utente può accedere (admin: tutte). */
 function aziende_utente(array $u): array
@@ -701,6 +758,46 @@ function aggiorna_schema(): void
     // ---------------- v22: gestioni separate per azienda ----------------
     if (!colonna_esiste('clienti', 'azienda_id')) separa_per_azienda($pdo, $T);
 
+    // ---------------- v23: canoni, budget ore e previsti dei dipendenti separati ma collegati ----------------
+    if (!tabella_esiste('canoni')) separa_canoni_budget($pdo, $T);
+
+    // ---------------- v24: programmi e accessi per utente; dati importati da Project ----------------
+    if (!tabella_esiste('utenti_programmi')) {
+        $pdo->exec("CREATE TABLE utenti_programmi (utente_id INT NOT NULL, programma VARCHAR(20) NOT NULL, livello ENUM('L','M') NOT NULL DEFAULT 'M', PRIMARY KEY (utente_id, programma),
+          CONSTRAINT fk_up_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE) $T");
+        $pdo->exec("INSERT IGNORE INTO utenti_programmi (utente_id, programma, livello) SELECT id, 'facility', 'M' FROM utenti WHERE ruolo <> 'admin'");   // chi c'era continua a usare Facility Management
+    }
+    // ---------------- v25: analitica di Project importata da Excel (al posto dei file .dbf) ----------------
+    foreach (['prj_import', 'prj_tabelle', 'prj_canteste', 'prj_canrighe', 'prj_cdcedili', 'prj_canvds'] as $t) $pdo->exec("DROP TABLE IF EXISTS `$t`");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS prj_import_excel (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, file VARCHAR(200) NOT NULL DEFAULT '', stato ENUM('in_corso','completato','annullato') NOT NULL DEFAULT 'in_corso',
+      dal DATE NULL, al DATE NULL, rami VARCHAR(200) NOT NULL DEFAULT '', righe INT NOT NULL DEFAULT 0, sostituite INT NOT NULL DEFAULT 0, ricavi DECIMAL(14,2) NOT NULL DEFAULT 0, costi DECIMAL(14,2) NOT NULL DEFAULT 0,
+      creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_pie_az (azienda_id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS prj_analitica (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, import_id INT NOT NULL,
+      data_reg DATE NULL, comp_ini DATE NULL, comp_fin DATE NULL, cdc VARCHAR(20) NOT NULL DEFAULT '', cdc_desc VARCHAR(200) NOT NULL DEFAULT '',
+      cdc_l1 VARCHAR(200) NOT NULL DEFAULT '', cdc_l2 VARCHAR(200) NOT NULL DEFAULT '', cdc_l3 VARCHAR(200) NOT NULL DEFAULT '',
+      vds_l1 VARCHAR(150) NOT NULL DEFAULT '', vds_l2 VARCHAR(150) NOT NULL DEFAULT '', vds VARCHAR(150) NOT NULL DEFAULT '', tipo VARCHAR(10) NOT NULL DEFAULT '',
+      nr_doc VARCHAR(60) NOT NULL DEFAULT '', protocollo VARCHAR(40) NOT NULL DEFAULT '', cli_for VARCHAR(200) NOT NULL DEFAULT '', descrizione VARCHAR(250) NOT NULL DEFAULT '',
+      risorsa VARCHAR(120) NOT NULL DEFAULT '', um VARCHAR(10) NOT NULL DEFAULT '', quantita DECIMAL(14,4) NULL, prezzo DECIMAL(14,4) NULL,
+      ricavi DECIMAL(14,2) NOT NULL DEFAULT 0, costi DECIMAL(14,2) NOT NULL DEFAULT 0, altro TEXT NULL,
+      KEY k_pa_cdc (azienda_id, cdc, comp_ini), KEY k_pa_vds (azienda_id, vds), KEY k_pa_imp (import_id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS prj_vds_map (azienda_id INT NOT NULL, vds VARCHAR(150) NOT NULL, conto_id INT NULL, aggiornato DATETIME NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      PRIMARY KEY (azienda_id, vds)) $T");
+    // v26: mese e anno di competenza dell'importo (colonne "Mese" e "Anno" dell'export di Project)
+    if (!colonna_esiste('prj_analitica', 'anno')) {
+        $pdo->exec('ALTER TABLE prj_analitica ADD anno SMALLINT NULL, ADD mese TINYINT NULL, ADD KEY k_pa_mese (azienda_id, anno, mese)');
+        $pdo->exec('UPDATE prj_analitica SET anno = YEAR(comp_ini), mese = MONTH(comp_ini) WHERE comp_ini IS NOT NULL');
+    }
+    // v27: cantieri "generali" (raccolgono i costi comuni dei centri di costo di livello superiore di Project)
+    if ($v < 27) $pdo->exec("ALTER TABLE cantieri MODIFY tipologia ENUM('ordinario','extra','periodico','generale') NOT NULL DEFAULT 'ordinario'");
+    if (!colonna_esiste('prj_import_excel', 'mesi')) $pdo->exec("ALTER TABLE prj_import_excel ADD mesi VARCHAR(500) NOT NULL DEFAULT ''");
+    if (!colonna_esiste('cantieri', 'cdc_project')) $pdo->exec('ALTER TABLE cantieri ADD cdc_project VARCHAR(255) NULL, ADD KEY k_cant_cdc (cdc_project)');
+    // v28: un cantiere può essere collegato a più centri di costo di Project (elenco separato da virgole)
+    if ($v < 28) $pdo->exec('ALTER TABLE cantieri MODIFY cdc_project VARCHAR(255) NULL');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS costi_mensili (dipendente_id INT NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL, costo DECIMAL(12,2) NOT NULL,
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', PRIMARY KEY (dipendente_id, anno, mese),
+      CONSTRAINT fk_cm_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
+    if (is_dir(cartella_allegati() . '/project_tmp')) { foreach (glob(cartella_allegati() . '/project_tmp/*') ?: [] as $f) @unlink($f); @rmdir(cartella_allegati() . '/project_tmp'); }
+
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
@@ -734,7 +831,8 @@ function invia_email(string $a, string $oggetto, string $testo, array $allegati 
     $cfg = config()['email'] ?? [];
     $modo = $cfg['modo'] ?? 'php';
     $mitt = $cfg['mittente'] ?? ('noreply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
-    $nomeMitt = $cfg['nome_mittente'] ?? 'Previsto Cantieri';
+    $nomeMitt = $cfg['nome_mittente'] ?? 'IgsaFacility';
+    if (stripos($nomeMitt, 'previsto') !== false) $nomeMitt = 'IgsaFacility';
     $dest = array_values(array_filter(array_map('trim', explode(',', $a))));
     if (!$dest) throw new RuntimeException('Nessun destinatario.');
     $enc = fn($t) => '=?UTF-8?B?' . base64_encode($t) . '?=';
@@ -1039,4 +1137,44 @@ function separa_per_azienda(PDO $pdo, string $T): void
     $pdo->exec('ALTER TABLE cantieri ADD UNIQUE KEY uk_project (azienda_id, codice_project)');
     $pdo->exec('ALTER TABLE richieste_extra ADD UNIQUE KEY uk_num (azienda_id, anno, numero)');
     $pdo->exec('ALTER TABLE assenze_giornata ADD UNIQUE KEY uk_ass (azienda_id, dipendente, data)');
+}
+
+
+/**
+ * Migrazione v23: dal cantiere "tutto in uno" a Canone -> Budget ore -> Previsti dei dipendenti.
+ * Per ogni cantiere: un canone (importo, frequenza, fatturazione, conto e date del cantiere) e, se non è di tipo extra,
+ * un budget ore con il mese teorico del cantiere; le assunzioni attuali vengono collegate a quel budget. Le rate già fatturate vengono collegate al canone.
+ */
+function separa_canoni_budget(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS canoni (id INT AUTO_INCREMENT PRIMARY KEY, cantiere_id INT NOT NULL, descrizione VARCHAR(150) NOT NULL DEFAULT '',
+      importo DECIMAL(12,2) NULL, frequenza_id INT NULL, fatturazione ENUM('anticipata','posticipata') NOT NULL DEFAULT 'posticipata', conto_ricavo_id INT NULL,
+      inizio DATE NULL, fine DATE NULL, note VARCHAR(500) NOT NULL DEFAULT '',
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_can_cant (cantiere_id),
+      CONSTRAINT fk_can_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS budget_ore (id INT AUTO_INCREMENT PRIMARY KEY, cantiere_id INT NOT NULL, canone_id INT NOT NULL, descrizione VARCHAR(150) NOT NULL DEFAULT '',
+      inizio DATE NULL, fine DATE NULL, ore TEXT NOT NULL,
+      aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_bo_cant (cantiere_id), KEY k_bo_can (canone_id),
+      CONSTRAINT fk_bo_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE,
+      CONSTRAINT fk_bo_can FOREIGN KEY (canone_id) REFERENCES canoni(id) ON DELETE CASCADE) $T");
+    if (!colonna_esiste('assunzioni', 'budget_id')) $pdo->exec('ALTER TABLE assunzioni ADD budget_id INT NULL, ADD KEY k_ass_bud (budget_id)');
+    if (!colonna_esiste('rate_fatturazione', 'canone_id')) $pdo->exec('ALTER TABLE rate_fatturazione ADD canone_id INT NULL, ADD KEY k_rata_can (canone_id)');
+    if (!colonna_esiste('movimenti_analitici', 'canone_id')) $pdo->exec('ALTER TABLE movimenti_analitici ADD canone_id INT NULL');
+
+    $insC = $pdo->prepare('INSERT INTO canoni (cantiere_id, importo, frequenza_id, fatturazione, conto_ricavo_id, inizio, fine, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    $insB = $pdo->prepare('INSERT INTO budget_ore (cantiere_id, canone_id, ore, aggiornato_da) VALUES (?, ?, ?, ?)');
+    foreach ($pdo->query('SELECT * FROM cantieri')->fetchAll() as $k) {
+        $extra = $k['tipologia'] === 'extra';
+        if ($extra && !((float)$k['canone_mensile'] > 0)) continue;   // i cantieri extra non hanno budget P
+        $insC->execute([$k['id'], $k['canone_mensile'], $k['frequenza_id'], $k['fatturazione'] ?: 'posticipata', $k['conto_ricavo_id'], $k['inizio'], $k['fine'], 'conversione']);
+        $cid = (int)$pdo->lastInsertId();
+        $pdo->prepare('UPDATE rate_fatturazione SET canone_id = ? WHERE cantiere_id = ?')->execute([$cid, $k['id']]);
+        if ($extra) continue;
+        $insB->execute([$k['id'], $cid, $k['ore'] ?: json_encode(array_fill(0, 28, 0.0)), 'conversione']);
+        $pdo->prepare('UPDATE assunzioni SET budget_id = ? WHERE cantiere_id = ?')->execute([(int)$pdo->lastInsertId(), $k['id']]);
+    }
+    // una rata è unica per canone e periodo (sullo stesso cantiere possono esserci più canoni)
+    $pdo->exec('ALTER TABLE rate_fatturazione ADD KEY k_rata_cant (cantiere_id)');
+    $pdo->exec('ALTER TABLE rate_fatturazione DROP INDEX uk_rata');
+    $pdo->exec('ALTER TABLE rate_fatturazione ADD UNIQUE KEY uk_rata_can (canone_id, periodo_dal)');
 }

@@ -415,3 +415,119 @@ table.cal.pg .c-tipo{font-size:9.5px;letter-spacing:-.3px;overflow:visible;white
 .azlist{display:grid;gap:8px;margin:12px 0}
 .azlist button{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:16px;font-weight:600;text-align:left;cursor:pointer}
 .azlist button:hover,.azlist button.cur{border-color:var(--accent,#0a7);background:rgba(0,150,120,.08)}
+
+/* canoni -> budget ore -> dipendenti */
+.can{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;margin:12px 0;background:var(--surface)}
+.can.can-scaduto{border-left-color:#9aa5ab;opacity:.8}
+.can.can-futuro{border-left-color:#c58a00}
+.can-h{margin-bottom:6px}
+.bud{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:10px 0 4px 14px;background:var(--p-row)}
+.bud .emp{background:var(--surface)}
+.pill.per-attivo{background:#dff3e6;color:#1d6b3a}
+.pill.per-scaduto{background:#eceff1;color:#59666d}
+.pill.per-futuro{background:#fff1cc;color:#7a5600}
+details.cop{margin:6px 0}
+details.cop summary{cursor:pointer;font-size:13px;color:var(--muted,#5b6b73)}
+.fields label small{font-weight:400;color:var(--muted,#6b7b83)}
+
+details.dip{padding-top:8px;margin-top:8px}
+details.dip>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:4px 0}
+details.dip>summary::-webkit-details-marker{display:none}
+details.dip>summary::before{content:"▸";color:var(--muted,#6b7b83)}
+details.dip[open]>summary::before{content:"▾"}
+details.dip>summary .apri{margin-left:auto;text-decoration:underline}
+details.dip[open]>summary .apri{display:none}
+
+/* Tabelle e parametri: griglia di schede che si adatta alla larghezza */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:16px;max-width:1400px;align-items:start}
+.tgrid>.card{margin:0;min-width:0;max-width:none}
+.tgrid>.card.wide{grid-column:1/-1}
+.tscroll{overflow-x:auto}
+.tgrid table.simple{width:100%}
+@media (max-width:560px){.tgrid{grid-template-columns:1fr}}
+/* schermi 1280-1440 (portatili): menu e utente su una sola riga */
+@media (max-width:1440px){
+  header.top{gap:10px;padding:0 10px}
+  header.top h1{font-size:15px}
+  .azbtn{margin-left:2px;padding:3px 8px;font-size:12px}
+  nav.tabs button,nav.tabs .gbtn{padding:15px 8px 13px;font-size:13px}
+  .sync #syncTxt{display:none}
+}
+
+/* logo IGSA Facility Management */
+header.top h1.appbrand{display:flex;align-items:center;gap:10px}
+.logo-top{height:32px;width:auto;display:block}
+.login .brand{flex-direction:column;align-items:flex-start;gap:6px}
+.logo-login{height:56px;width:auto;display:block;background:#0f2e36;padding:8px 12px;border-radius:8px}
+@media (max-width:1440px){.logo-top{height:26px}}
+.login .brand span{text-transform:none;font-size:18px;letter-spacing:0}
+
+table.rapq td a{white-space:nowrap}
+#rWrap .back+.back,#rBackQ+.back{margin-left:8px}
+
+/* pagina iniziale e programmi */
+.progbtn{padding:4px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.progbtn:hover{background:rgba(255,255,255,.12)}
+.home{max-width:1100px;margin:20px auto}
+.home h2{font-size:24px;margin:0 0 4px}
+#homeTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:18px}
+#homeTiles .tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:22px;border:1px solid var(--line);border-left:5px solid #f9ca00;border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;min-height:150px}
+#homeTiles .tile:hover{box-shadow:0 4px 16px rgba(0,0,0,.08);border-color:var(--accent)}
+#homeTiles .tile .ic{font-size:30px}
+#homeTiles .tile b{font-size:18px}
+.prjrow{margin:10px 0}
+.prjrow .st{margin-left:8px;font-size:13px}
+.prjrow .bar{height:8px;background:var(--line);border-radius:4px;margin-top:4px;overflow:hidden}
+.prjrow .bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+table.pdt td,table.pdt th{white-space:nowrap;font-size:12.5px}
+ul.todo{margin:0;padding-left:18px}ul.todo li{margin:4px 0}ul.todo li.warn{color:#9a5b00}ul.todo li.ok{color:#1d6b3a}
+select.da-fare{border-color:#c58a00;background:#fff8e1}
+.tiles4{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0}
+.tiles4 .tile{padding:10px 14px}
+.tiles4 .tile b{font-size:20px}
+table.cfr th.grp{text-align:center;border-bottom:1px solid var(--line)}
+table.cfr td.num,table.cfr th.num{white-space:nowrap}
+table.cfr tr.noncoll td:first-child b{color:#9a5b00}
+.pos{color:#1d6b3a}
+
+#v-confronto .page,#v-prjdati .page{max-width:none}
+@media (max-width:1700px){header.top h1.appbrand #appName{display:none}}
+#v-confronto .page .card,#v-prjdati .page .card,#v-costipers .page .card,#v-prjvds .page .card,#v-prjcdc .page .card,#v-prjimport .page .card{max-width:none}
+
+table.cfr tr.cfhead td{background:var(--p-row);border-top:2px solid var(--line);padding-top:8px}
+table.cfr tr.cfprog td{border-bottom:2px solid var(--line);background:var(--tot-row)}
+/* intestazione su una sola riga anche su portatili e con zoom del browser */
+@media (max-width:1800px){.sync #syncTxt{display:none}}
+@media (max-width:1650px){
+  header.top{gap:8px;padding:0 8px}
+  header.top h1.appbrand #appName{display:none}
+  .logo-top{height:26px}
+  .progbtn{padding:3px 8px;font-size:12px}
+  .azbtn{margin-left:0;padding:3px 8px;font-size:12px}
+  nav.tabs button,nav.tabs .gbtn{padding:15px 7px 13px;font-size:13px}
+}
+@media (max-width:1400px){
+  #progNome{display:none}
+  nav.tabs button,nav.tabs .gbtn{padding:15px 5px 13px;font-size:12.5px}
+}
+/* barra dei filtri compatta (Rilevazione ore, Ore dipendenti): niente etichette sopra i campi
+   (l'elenco dice già "Tutti i clienti", "Tutti i cantieri"…), controlli più bassi, tutto su una riga quando possibile */
+#v-previsto .toolbar,#v-oredip .toolbar{gap:6px 10px;padding:6px 12px}
+#v-previsto .filters label,#v-oredip .filters label{font-size:0;gap:0}
+#v-previsto .filters,#v-oredip .filters{align-items:center;gap:6px}
+#v-previsto .filters select,#v-oredip .filters select{padding:4px 6px;font-size:12.5px;max-width:190px}
+#v-previsto .filters .ss-btn,#v-oredip .filters .ss-btn{padding:4px 24px 4px 8px;font-size:12.5px;min-width:120px;max-width:190px}
+#v-previsto .toolbar .btn,#v-oredip .toolbar .btn{padding:4px 10px;font-size:12.5px}
+#v-previsto .month select,#v-previsto .month input,#v-oredip .month select,#v-oredip .month input{padding:4px 6px;font-size:13px}
+#v-previsto .month input,#v-oredip .month input{width:70px}
+#v-previsto .iconbtn,#v-oredip .iconbtn{width:28px;height:28px}
+#v-previsto .toolbar .chk,#v-oredip .toolbar .chk{font-size:12.5px}
+#v-previsto .tiles,#v-oredip .tiles{padding:6px 12px 0;gap:8px}
+#v-previsto .tile,#v-oredip .tile{padding:3px 10px;min-width:110px}
+#v-previsto .tile b,#v-oredip .tile b{font-size:15px}
+#v-previsto .tile small,#v-oredip .tile small{font-size:11px}
+#v-previsto .legend,#v-oredip .legend{padding:4px 12px 2px;font-size:11px;line-height:1.5}
+#v-previsto .filters select,#v-oredip .filters select{max-width:160px}
+#v-previsto .filters .ss-btn,#v-oredip .filters .ss-btn{min-width:105px;max-width:165px}
+#v-previsto .month .ss-btn,#v-oredip .month .ss-btn{min-width:100px;padding:4px 22px 4px 8px;font-size:13px}
+#v-previsto .toolbar .actions,#v-oredip .toolbar .actions{gap:4px}

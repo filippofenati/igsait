@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Previsto Cantieri · IGSA</title>
+<title>IgsaFacility</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/app.css?v=v42">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
 <!-- LOGIN -->
 <div class="login" id="loginBox" hidden>
   <form id="loginForm" autocomplete="on">
-    <div class="brand">IGSA · Previsto Cantieri</div>
+    <div class="brand"><img src="assets/logo.png" alt="IGSA Facility Management" class="logo-login"><span>IgsaFacility</span></div>
     <h2>Accedi</h2>
     <label for="lgUser">Nome utente<input id="lgUser" name="username" autocomplete="username" required></label>
     <label for="lgPass">Password<input id="lgPass" name="password" type="password" autocomplete="current-password" required></label>
@@ -22,7 +23,7 @@
     <button class="btn primary" type="submit" id="lgBtn">Entra</button>
   </form>
   <form id="otpForm" autocomplete="off" hidden>
-    <div class="brand">IGSA · Previsto Cantieri</div>
+    <div class="brand"><img src="assets/logo.png" alt="IGSA Facility Management" class="logo-login"><span>IgsaFacility</span></div>
     <h2>Codice di accesso</h2>
     <p class="note" style="margin:0" id="otpInfo"></p>
     <label for="otpCod">Codice di 6 cifre<input id="otpCod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
@@ -34,22 +35,26 @@
 </div>
 
 <header class="top">
-  <h1 id="appName">Previsto Cantieri</h1>
+  <h1 class="appbrand"><img src="assets/logo.png" alt="IGSA Facility Management" class="logo-top"><span id="appName">IgsaFacility</span></h1>
+  <button id="progBtn" class="progbtn" hidden title="Torna alla pagina iniziale e cambia programma">⌂ <span id="progNome"></span></button>
   <button id="azBtn" class="azbtn" hidden title="Azienda su cui stai lavorando">—</button>
   <nav class="tabs" aria-label="Sezioni">
-    <button data-view="previsto" aria-selected="true">Rilevazione ore</button>
-    <button data-view="oredip" aria-selected="false">Ore dipendenti</button>
-    <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
-      <button data-view="richieste">Richieste extra</button><button data-view="rapportini">Rapportini</button><button data-view="oreextra">Ore extra per cantiere</button></div></div>
-    <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
-      <button data-view="paghe">Ore paghe</button></div></div>
-    <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
-      <button data-view="cantieri">Cantieri e assunzioni</button><button data-view="clienti">Clienti</button><button data-view="destinazioni">Destinazioni</button>
-      <button data-view="dipendenti">Dipendenti</button><button data-view="articoli">Articoli</button><button data-view="budget">Budget Mat/Att</button></div></div>
-    <div class="grp cont"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
-      <button data-view="listini">Listini</button><button data-view="rate">Rate da fatturare</button><button data-view="analitica">Contabilità analitica</button><button data-view="conti">Piano dei conti</button></div></div>
-    <div class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
-      <button data-view="festivi">Festivi</button><button data-view="importa">Importa da Excel</button><button data-view="tabelle">Tabelle e parametri</button><button data-view="utenti">Utenti</button><button data-view="permessi">Permessi</button><button data-view="azzera">Azzera dati di prova</button></div></div>
+    <button data-prog="facility" data-view="previsto" aria-selected="true">Rilevazione ore</button>
+    <button data-prog="facility" data-view="oredip" aria-selected="false">Ore dipendenti</button>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="paghe">Ore paghe</button><button data-prog="facility" data-view="costipers">Costo del personale</button></div></div>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="cantieri">Cantieri e assunzioni</button><button data-prog="facility" data-view="clienti">Clienti</button><button data-prog="facility" data-view="destinazioni">Destinazioni</button>
+      <button data-prog="facility" data-view="dipendenti">Dipendenti</button><button data-prog="facility" data-view="articoli">Articoli</button><button data-prog="facility" data-view="budget">Budget Mat/Att</button></div></div>
+    <div data-prog="facility" class="grp cont"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="listini">Listini</button><button data-prog="facility" data-view="rate">Rate da fatturare</button><button data-prog="facility" data-view="analitica">Contabilità analitica</button><button data-prog="facility" data-view="conti">Piano dei conti</button></div></div>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Analitica Project ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="confronto">Preventivo / consuntivo</button><button data-prog="facility" data-view="prjimport">Import mensile da Project</button><button data-prog="facility" data-view="prjcdc">Centri di costo</button><button data-prog="facility" data-view="prjvds">Conversione VdS</button><button data-prog="facility" data-view="prjdati">Movimenti importati</button></div></div>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="permessi">Permessi</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
+      <button data-prog="admin" data-view="utenti">Utenti e accessi</button>
   </nav>
   <div class="sync">
     <span class="dot" id="syncDot"></span><span id="syncTxt">Collegamento…</span>
@@ -81,7 +86,7 @@
         <label for="fCant">Cantiere<select id="fCant"></select></label>
         <label for="fDip">Dipendente<select id="fDip"></select></label>
         <label for="fStato">Stato<select id="fStato"><option value="">Tutti gli stati</option><option value="da_inserire">Da inserire</option><option value="inserito">Inserito</option><option value="controllato">Controllato</option></select></label>
-        <button class="btn small" id="bReset" title="Togli tutti i filtri">Azzera filtri</button>
+        <button class="btn small" id="bReset" title="Togli tutti i filtri">Azzera</button>
       </div>
       <label class="chk"><input type="checkbox" id="fAlert"> Solo A &gt; P</label>
       <div class="actions" style="margin-left:auto">
@@ -294,23 +299,19 @@
   <!-- TABELLE -->
   <section class="view" id="v-tabelle">
     <div class="page">
-      <div class="two" style="max-width:1200px">
+      <p class="note" style="max-width:1400px;margin:0 0 12px">Queste tabelle sono <b>comuni a tutte le aziende</b>: le modifiche valgono sia per IGSA che per le altre aziende gestite.</p>
+      <div class="tgrid">
+        <div class="card"><h2>Aziende</h2><p class="note">Le aziende gestite dal programma: ognuna ha anagrafiche, cantieri, rilevazione ore, extra, rate e analitica separati. Il codice filiale serve per l'export delle ore paghe. Gli utenti abilitati a ogni azienda si scelgono in Utenti.</p><div id="tbAziende"></div></div>
         <div class="card"><h2>Aree</h2><p class="note">Assegna un'area a cantieri e utenti: gestori e direttori con un'area vedono solo i cantieri di quell'area. Chi non ha area vede tutto.</p><div id="tbAree"></div></div>
         <div class="card"><h2>Tipi di servizio</h2><p class="note">Pulizie, facchinaggio, verde… da indicare sul cantiere.</p><div id="tbServizi"></div></div>
-        <div class="card"><h2>Aziende</h2><p class="note">Le aziende con cui viene erogato il servizio (es. IGSA, IGSA FM). Si indica su ogni cantiere e distingue fatturazione e contabilità analitica.</p><div id="tbAziende"></div></div>
-      </div>
-      <div class="two" style="max-width:1200px">
+        <div class="card"><h2>Frequenze di fatturazione</h2><p class="note">Ogni quanti mesi si fattura un canone.</p><div id="tbFreq"></div></div>
+        <div class="card wide"><h2>Tipi di allegato</h2><p class="note">Ambito <b>Richiesta extra</b>: classificazione degli allegati delle richieste; con "in fatturazione" sono mostrati all'amministrazione nel rapportino da fatturare. Ambito <b>Cliente</b>: documenti dell'anagrafica cliente (es. Contratto, Capitolato); con "dati contratto" il documento chiede data inizio, fine, rinnovo e flag ISTAT.</p><div class="tscroll" id="tbTipiAll"></div></div>
+        <div class="card wide"><h2>Giustificativi di assenza</h2>
+          <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso. <b>Ore lavorate</b> (es. N): ore lavorate con un codice, es. N2 = 2 ore notturne.</p>
+          <div class="tscroll" id="tbGiust"></div></div>
         <div class="card" hidden><h2>Parametri</h2><p class="note">Indirizzo (o indirizzi separati da virgola) a cui arrivano le richieste di fatturazione dei rapportini.</p>
           <form id="parForm" class="frm" style="grid-template-columns:1fr"><label for="parEmail">Email amministrazione<input id="parEmail" required></label><div class="actions"><button class="btn primary" type="submit">Salva parametri</button></div></form></div>
-        <div class="card"><h2>Tipi di allegato</h2><p class="note">Ambito <b>Richiesta extra</b>: classificazione degli allegati delle richieste; con "in fatturazione" sono mostrati all'amministrazione nel rapportino da fatturare. Ambito <b>Cliente</b>: documenti dell'anagrafica cliente (es. Contratto, Capitolato); con "dati contratto" il documento chiede data inizio, fine, rinnovo e flag ISTAT.</p><div id="tbTipiAll"></div></div>
       </div>
-      <div class="two" style="max-width:1200px">
-        <div class="card"><h2>Frequenze di fatturazione</h2><p class="note">Ogni quanti mesi si fattura il canone del cantiere.</p><div id="tbFreq"></div></div>
-        </div>
-      </div>
-      <div class="card" style="max-width:1200px"><h2>Giustificativi di assenza</h2>
-        <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso.</p>
-        <div id="tbGiust"></div></div>
     </div>
   </section>
 
@@ -441,7 +442,7 @@
     <div class="page">
       <div class="card">
         <div class="rowflex"><h2 style="margin:0">Utenti</h2><button class="btn primary" id="bNewU">+ Nuovo utente</button></div>
-        <p class="note"><b>Admin</b>: legge e modifica tutto, gestisce utenti e permessi. Per gli altri ruoli (Direttore, Gestore, Amministrazione, Lettura) cosa vedono e cosa possono modificare si imposta in <b>Impostazioni → Permessi</b>. Gli utenti con un'area vedono solo i cantieri di quell'area.</p>
+        <p class="note"><b>Admin</b>: accede a tutti i programmi e gestisce utenti e accessi. Per ogni altro utente scegli <b>a quali programmi accede</b> (per ora Facility Management; in futuro gli altri programmi) e su quali <b>aziende</b>. Dentro Facility Management cosa vede e modifica dipende dal <b>ruolo</b> (Facility Management → Impostazioni → Permessi); gli utenti con un'area vedono solo i cantieri di quell'area.</p>
         <table class="simple" id="uTable"></table>
       </div>
       <div class="card" id="uForm" hidden></div>
@@ -449,6 +450,92 @@
         <h2>Registro attività</h2>
         <p class="note">Ultime 300 operazioni.</p>
         <div style="max-height:360px;overflow:auto"><table class="simple" id="logTable"></table></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-home">
+    <div class="page">
+      <div class="home">
+        <h2 id="homeSaluto">Benvenuto</h2>
+        <p class="note">Scegli il programma su cui lavorare. Puoi tornare qui in qualsiasi momento dal pulsante ⌂ in alto.</p>
+        <div class="tiles" id="homeTiles"></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-prjimport">
+    <div class="page">
+      <div class="card">
+        <h2>Import mensile dell'analitica di Project (Excel) <span class="note" id="prjAz"></span></h2>
+        <p class="note">Carica l'export Excel dell'analitica di Project (colonne <i>Dt.Comp.Iniziale, Cod.Cantiere, VdS, Quantita, Prezzo Un, Ricavi, Costi…</i>). L'importo di ogni riga appartiene al <b>mese e anno di competenza</b> delle colonne <i>Mese</i> e <i>Anno</i> (le date indicano la competenza complessiva del movimento). Ogni import <b>sostituisce</b> le righe già importate degli <b>stessi mesi</b> e degli <b>stessi rami</b> di centri di costo (es. 221): puoi importare un mese alla volta, o un ramo alla volta, senza creare doppioni.</p>
+        <div class="actions"><input type="file" id="prjFile" accept=".xlsx,.xlsm,.xls" aria-label="File Excel di Project"><button class="btn primary" id="prjVai" type="button" disabled>Importa</button></div>
+        <div id="prjProg"></div>
+      </div>
+      <div class="card"><h2>Da completare</h2><div id="prjTodo"></div></div>
+      <div class="card"><h2>Mesi importati</h2><p class="note">Ogni mese si sovrascrive reimportandolo; puoi anche eliminarlo e caricarlo di nuovo. Le conversioni delle VdS e i collegamenti dei centri di costo restano salvati.</p><div id="prjMesi"></div>
+        <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Storico dei caricamenti</summary><div id="prjLog" style="max-height:380px;overflow:auto;margin-top:8px"></div></details></div>
+    </div>
+  </section>
+  <section class="view" id="v-prjcdc">
+    <div class="page">
+      <div class="card">
+        <div class="rowflex"><h2 style="margin:0">Centri di costo e cantieri</h2><label class="chk" style="flex-direction:row"><input type="checkbox" id="pcSoloNo" data-libero="1"> Solo quelli senza cantiere</label></div>
+        <p class="note">Ogni centro di costo di Project di IV livello (12 cifre) va collegato al cantiere (o ai cantieri) del programma: così il confronto preventivo / consuntivo sa a quale cantiere appartengono costi e ricavi. Il collegamento si vede anche nella scheda del cantiere (campo "Centro di costo Project").</p>
+        <div id="pcWrap"></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-prjvds">
+    <div class="page">
+      <div class="card">
+        <div class="rowflex"><h2 style="margin:0">Conversione delle voci di spesa (VdS)</h2><label class="chk" style="flex-direction:row"><input type="checkbox" id="pvSoloNo" data-libero="1"> Solo quelle da convertire</label></div>
+        <p class="note">Per ogni VdS di Project (4° livello) scegli la voce del <b>piano dei conti</b> del programma: è la stessa usata dagli articoli dei budget materiali e attrezzature, dai canoni (ricavi) e dalla manodopera (voce con uso "Costo personale"). L'elenco si aggiorna da solo con le VdS trovate negli import.</p>
+        <div id="pvWrap"></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-prjdati">
+    <div class="page">
+      <div class="card">
+        <div class="toolbar"><div class="filters">
+          <label for="pmDal">Mese di competenza dal<input type="month" id="pmDal"></label>
+          <label for="pmAl">al<input type="month" id="pmAl"></label>
+          <label for="pmCdc">Centro di costo inizia con<input id="pmCdc" type="search" placeholder="es. 221001"></label>
+          <label for="pmVds">VdS<select id="pmVds" data-nosearch="1"><option value="">Tutte</option></select></label>
+          <label for="pmQ">Cerca<input id="pmQ" type="search" placeholder="fornitore, risorsa, documento…"></label>
+        </div></div>
+        <p class="note" id="pmInfo"></p>
+        <div class="gridwrap" style="max-height:65vh;overflow:auto"><table class="simple pdt" id="pmGrid"></table></div>
+        <div class="actions" style="margin-top:8px"><button class="btn" id="pmPrev" type="button">‹ Precedenti</button><button class="btn" id="pmNext" type="button">Successivi ›</button></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-costipers">
+    <div class="page">
+      <div class="card">
+        <div class="toolbar"><div class="filters">
+          <label for="cpMese">Mese<select id="cpMese" data-nosearch="1"></select></label>
+          <label for="cpAnno">Anno<input type="number" id="cpAnno" style="width:90px"></label>
+          <label for="cpTxt">Cerca<input id="cpTxt" type="search" placeholder="nome, codice fiscale…"></label>
+        </div>
+        <span class="actions"><label class="btn" for="cpFile">Importa Excel costi…</label><input type="file" id="cpFile" accept=".xlsx,.xls,.csv" hidden><button class="btn" id="cpXls" type="button">Scarica Excel</button></span></div>
+        <p class="note">Ore lavorate: dalla Rilevazione ore del mese (tutti i cantieri dell'azienda, ordinario ed extra, al netto dei giustificativi). Costo mensile: importalo da Excel (colonne <b>codice fiscale</b> e <b>costo</b>) o scrivilo a mano. Il costo orario (costo ÷ ore) serve a valorizzare la manodopera dei budget nel confronto preventivo / consuntivo.</p>
+        <div id="cpWrap"></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-confronto">
+    <div class="page">
+      <div class="card">
+        <div class="toolbar"><div class="filters">
+          <label for="cfAnno">Anno<input type="number" id="cfAnno" style="width:90px"></label>
+          <label for="cfDa">Da<select id="cfDa" data-nosearch="1"></select></label>
+          <label for="cfA">A<select id="cfA" data-nosearch="1"></select></label>
+          <label for="cfVista">Vista<select id="cfVista" data-nosearch="1"><option value="prog">Progressivo del periodo</option><option value="mese">Mese per mese</option></select></label>
+          <label for="cfCli">Cliente<select id="cfCli"><option value="">Tutti</option></select></label>
+          <label for="cfTxt">Cerca<input id="cfTxt" type="search" placeholder="cantiere, centro di costo…"></label>
+        </div><span class="actions"><button class="btn primary" id="cfCalc" type="button">Calcola</button><button class="btn" id="cfXls" type="button">Scarica Excel</button></span></div>
+        <div id="cfTiles" class="tiles4"></div>
+        <div id="cfWrap"><div class="empty">Scegli il periodo e premi Calcola.</div></div>
       </div>
     </div>
   </section>
@@ -498,6 +585,27 @@
     <label for="dupNome">Nome del nuovo cantiere<input id="dupNome" required></label>
     <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="dupDip"> Copia anche i dipendenti (righe A)</label>
     <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="dupNo">Annulla</button><button class="btn primary" type="submit">Duplica</button></div>
+  </form>
+</dialog>
+<dialog id="rnDlg">
+  <form id="rnForm" class="frm" style="grid-template-columns:1fr;min-width:340px">
+    <h2 style="margin:0">Rinnova canone</h2>
+    <p class="note" style="margin:0" id="rnInfo"></p>
+    <label for="rnDal">Nuovo canone dal<input type="date" id="rnDal" required></label>
+    <label for="rnImp">Canone mensile € del nuovo periodo<input id="rnImp" inputmode="decimal" placeholder="vuoto = senza importo"></label>
+    <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="rnBud" checked> Copia i budget ore</label>
+    <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="rnDip" checked> Copia anche i dipendenti previsti</label>
+    <p class="note" style="margin:0">Il canone attuale (e i budget e dipendenti che andavano oltre) viene chiuso il giorno prima. Potrai modificare il nuovo periodo prima di salvare.</p>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="rnNo">Annulla</button><button class="btn primary" type="submit">Rinnova</button></div>
+  </form>
+</dialog>
+<dialog id="gnDlg">
+  <form id="gnForm" class="frm" style="grid-template-columns:1fr;min-width:360px">
+    <h2 style="margin:0">Cantiere generale</h2>
+    <p class="note" style="margin:0">Nuovo cantiere di tipo <b>Generale</b> collegato al centro di costo <b id="gnCdc"></b>: raccoglie i costi comuni (es. commissioni, spese generali). Non compare nella Rilevazione ore.</p>
+    <label for="gnNome">Nome<input id="gnNome" required maxlength="200"></label>
+    <label for="gnCli">Cliente<select id="gnCli" data-nosearch="1" required></select></label>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="gnNo">Annulla</button><button class="btn primary" type="submit">Crea e collega</button></div>
   </form>
 </dialog>
 <datalist id="dipList"></datalist>
@@ -559,6 +667,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=v42"></script>
 </body>
 </html>
