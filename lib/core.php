@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 28;
+const SCHEMA_VERSIONE = 29;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -150,14 +150,15 @@ const FUNZIONI = [
     'impostazioni'          => ['Impostazioni: festivi, importazioni, tabelle e parametri', 'sezione'],
     'paghe'                 => ['Personale: Ore paghe (prepara ed esporta per le paghe)', 'sezione'],
     'prj_analitica'         => ['Analitica Project: import mensile, centri di costo, conversione VdS', 'sezione'],
+    'preventivi'            => ['Commerciale: preventivi e modello del preventivo', 'sezione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L', 'preventivi' => 'M'],
     'gestore'         => ['rilevazione' => 'M', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'M', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
                           'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
     'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
-                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M', 'preventivi' => 'M'],
     'personale'       => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'N', 'rapportini' => 'N', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
                           'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M'],
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
@@ -188,6 +189,8 @@ function ruoli_tutti(): array
 /* ================= programmi (Facility Management, Dati Project, ...) =================
    Per ogni utente e programma: N nessun accesso, L consultazione, M gestione. L'admin ha sempre tutto. */
 /* Dati Project */
+/* Preventivi */
+const STATI_PREVENTIVO = ['richiesto' => 'Richiesto', 'fatto' => 'Fatto', 'inviato' => 'Inviato', 'accettato' => 'Accettato', 'non_accettato' => 'Non accettato', 'standby' => 'Standby'];
 const PROGRAMMI = ['facility' => 'Facility Management'];   // l'analitica di Project è dentro Facility Management (funzione prj_analitica)
 function livello_programma(array $u, string $prog): string
 {
@@ -611,7 +614,7 @@ function aggiorna_schema(): void
         $pdo->exec("ALTER TABLE tipi_allegato ADD ambito ENUM('richiesta','cliente') NOT NULL DEFAULT 'richiesta', ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0");
         $pdo->exec("INSERT IGNORE INTO tipi_allegato (nome, in_fatturazione, attivo, ambito, campi_contratto) VALUES ('Contratto', 0, 1, 'cliente', 1), ('Capitolato', 0, 1, 'cliente', 0)");
     }
-    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente') NOT NULL");
+    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf') NOT NULL");   // prev_*: allegati dei preventivi
     $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_cliente (
       id INT AUTO_INCREMENT PRIMARY KEY, cliente_id INT NOT NULL, tipo_allegato_id INT NULL, descrizione VARCHAR(200) NOT NULL DEFAULT '',
       data_inizio DATE NULL, data_fine DATE NULL, data_rinnovo DATE NULL, istat TINYINT(1) NOT NULL DEFAULT 0, note TEXT NULL,
@@ -789,6 +792,16 @@ function aggiorna_schema(): void
     }
     // v27: cantieri "generali" (raccolgono i costi comuni dei centri di costo di livello superiore di Project)
     if ($v < 27) $pdo->exec("ALTER TABLE cantieri MODIFY tipologia ENUM('ordinario','extra','periodico','generale') NOT NULL DEFAULT 'ordinario'");
+    // v29: preventivi (offerte tecnico-economiche) con revisioni, stati e allegati
+    $pdo->exec("CREATE TABLE IF NOT EXISTS preventivi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, anno SMALLINT NOT NULL, numero INT NOT NULL, revisione INT NOT NULL DEFAULT 1,
+      data DATE NOT NULL, cliente_id INT NULL, destinatario TEXT NULL, attenzione VARCHAR(200) NOT NULL DEFAULT '', luogo VARCHAR(100) NOT NULL DEFAULT '', referente VARCHAR(150) NOT NULL DEFAULT '',
+      oggetto TEXT NULL, sezioni MEDIUMTEXT NULL, importo DECIMAL(14,2) NULL, stato ENUM('richiesto','fatto','inviato','accettato','non_accettato','standby') NOT NULL DEFAULT 'richiesto',
+      note TEXT NULL, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', versione INT NOT NULL DEFAULT 1,
+      UNIQUE KEY uk_prev (azienda_id, anno, numero, revisione), KEY k_prev_cli (cliente_id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS preventivi_stati (id INT AUTO_INCREMENT PRIMARY KEY, preventivo_id INT NOT NULL, stato VARCHAR(20) NOT NULL, nota VARCHAR(500) NOT NULL DEFAULT '',
+      quando DATETIME NOT NULL, utente VARCHAR(60) NOT NULL DEFAULT '', KEY k_ps (preventivo_id),
+      CONSTRAINT fk_ps_prev FOREIGN KEY (preventivo_id) REFERENCES preventivi(id) ON DELETE CASCADE) $T");
+    if (!colonna_esiste('allegati', 'ordine')) $pdo->exec('ALTER TABLE allegati ADD ordine INT NOT NULL DEFAULT 0');
     if (!colonna_esiste('prj_import_excel', 'mesi')) $pdo->exec("ALTER TABLE prj_import_excel ADD mesi VARCHAR(500) NOT NULL DEFAULT ''");
     if (!colonna_esiste('cantieri', 'cdc_project')) $pdo->exec('ALTER TABLE cantieri ADD cdc_project VARCHAR(255) NULL, ADD KEY k_cant_cdc (cdc_project)');
     // v28: un cantiere può essere collegato a più centri di costo di Project (elenco separato da virgole)

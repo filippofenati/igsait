@@ -531,3 +531,16 @@ table.cfr tr.cfprog td{border-bottom:2px solid var(--line);background:var(--tot-
 #v-previsto .filters .ss-btn,#v-oredip .filters .ss-btn{min-width:105px;max-width:165px}
 #v-previsto .month .ss-btn,#v-oredip .month .ss-btn{min-width:100px;padding:4px 22px 4px 8px;font-size:13px}
 #v-previsto .toolbar .actions,#v-oredip .toolbar .actions{gap:4px}
+/* preventivi */
+.pvst{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:600;background:#eceff1;color:#455a64}
+.pvst-richiesto{background:#e3ecfb;color:#1d4f9c}.pvst-fatto{background:#ede7f6;color:#5b2a9c}.pvst-inviato{background:#fff1cc;color:#7a5600}
+.pvst-accettato{background:#dff3e6;color:#1d6b3a}.pvst-non_accettato{background:#fde3e1;color:#9c1c12}.pvst-standby{background:#eceff1;color:#455a64}
+.pvstati{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0}
+.pvstati .btn.pvst{border-width:2px}
+.pvsez .pvs{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;background:var(--surface)}
+.pvs .pvtit{font-weight:600;font-size:14px;flex:1;min-width:240px}
+.pvs .pvnum{font-size:14px}
+.pvs textarea.pvtxt{width:100%;margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;line-height:1.45;color:var(--ink);background:var(--surface);resize:vertical}
+.pvs table.pvrighe{margin-top:6px}.pvs table.pvrighe input{width:100%}
+#v-preventivi .page .card,#v-prevmodello .page .card{max-width:1100px}
+#pvOff label .btn.small{align-self:flex-start;width:auto;margin:2px 0 4px}

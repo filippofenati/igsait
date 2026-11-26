@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v42">
+<link rel="stylesheet" href="assets/app.css?v=v43">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -43,6 +43,8 @@
     <button data-prog="facility" data-view="oredip" aria-selected="false">Ore dipendenti</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Commerciale ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="preventivi">Preventivi</button><button data-prog="facility" data-view="prevmodello">Modello del preventivo</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="paghe">Ore paghe</button><button data-prog="facility" data-view="costipers">Costo del personale</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
@@ -539,6 +541,21 @@
       </div>
     </div>
   </section>
+  <section class="view" id="v-preventivi">
+    <div class="page">
+      <div class="toolbar" id="pvBar" style="border:0;padding:0 0 10px;background:none"><div class="filters">
+        <label for="pvAnno">Anno<select id="pvAnno" data-nosearch="1"></select></label>
+        <label for="pvStato">Stato<select id="pvStato" data-nosearch="1"><option value="">Tutti</option></select></label>
+        <label for="pvCli">Cliente<select id="pvCli"><option value="">Tutti</option></select></label>
+        <label for="pvTxt">Cerca<input id="pvTxt" type="search" placeholder="oggetto, cliente, protocollo…"></label>
+        <label class="chk" style="flex-direction:row;align-items:center;font-size:13px;color:var(--ink)"><input type="checkbox" id="pvUltime" checked data-libero="1"> Solo ultima revisione</label>
+      </div><span class="actions"><button class="btn primary" id="pvNuovo" type="button">+ Nuovo preventivo</button></span></div>
+      <div id="pvOff"></div>
+    </div>
+  </section>
+  <section class="view" id="v-prevmodello">
+    <div class="page"><div id="pmWrap2"></div></div>
+  </section>
 </main>
 
 <dialog id="dlg"><p id="dlgTxt"></p><div class="actions" style="justify-content:flex-end"><button class="btn" id="dlgNo">Annulla</button><button class="btn danger" id="dlgYes">Conferma</button></div></dialog>
@@ -667,6 +684,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v42"></script>
+<script src="assets/app.js?v=v43"></script>
 </body>
 </html>

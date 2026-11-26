@@ -1,0 +1,86 @@
+{
+ "titolo": "OFFERTA TECNICO - ECONOMICA",
+ "luogo": "Ravenna",
+ "referente": "",
+ "oggetto": "Offerta Tecnico economica per il servizio di pulizie civili presso ",
+ "sezioni": [
+  {
+   "tipo": "testo",
+   "titolo": "Introduzione",
+   "testo": "A seguito dei colloqui intercorsi e del sopralluogo effettuato siamo lieti di presentarVi la nostra migliore offerta per l'affidamento in appalto del servizio di pulizia civile presso il sito in oggetto. In particolare il servizio è richiesto per le aree come da voi fornite che si allegano alla presente offerta. La proposta è stata sviluppata con l'obiettivo di garantire elevati standard qualitativi, continuità del servizio, sicurezza, flessibilità operativa e piena soddisfazione del Committente."
+  },
+  {
+   "tipo": "testo",
+   "titolo": "Il valore di IGSA",
+   "testo": "IGSA rappresenta un partner specializzato nei servizi integrati di Facility Management. L'organizzazione aziendale, il personale qualificato, le procedure operative, il controllo qualità e l'impiego di prodotti ed attrezzature professionali consentono di assicurare servizi affidabili, efficienti e costantemente monitorati."
+  },
+  {
+   "tipo": "testo",
+   "titolo": "Obiettivi del servizio",
+   "testo": "Garantire ambienti di lavoro puliti, igienicamente sicuri, decorosi e conformi agli standard richiesti dal Cliente, assicurando la continuità delle attività produttive."
+  },
+  {
+   "tipo": "testo",
+   "titolo": "Organizzazione dedicata",
+   "testo": "- **Direttore Tecnico:** responsabile del contratto, supervisione tecnica e miglioramento continuo\n- **Capo area:** coordinamento operativo, pianificazione del servizio, verifiche qualitative e interfaccia con il Cliente.\n- **Capo Cantiere:** Controllo delle attività, organizzazione dei turni e gestione delle eventuali criticità.\n- **Responsabile del contratto:** figura tecnico commerciale, che rappresenta l’azienda nella relazione con il committente\nLa disponibilità di queste figure è prevista H24, 7/7, 365 giorni l’anno. All’avvio dell’appalto verranno condivisi contatti telefonici e e-mail.\nAddetti e capi squadra rispondono al capo area, figura dedicata alla gestione dell’appalto in ogni suo aspetto operativo e tecnico, che dovrà frequentemente essere presente nei luoghi d’appalto per supervisionare e controllare l’operato degli addetti. A sua volta il capo area fa riferimento al direttore tecnico, responsabile generale di tutte le attività tecniche, che dovrà sempre monitorare l’andamento dell’appalto e la soddisfazione del cliente. Affianco a questa figura produttiva sarà infine presente il responsabile del contratto, figura tecnico commerciale, che rappresenta l’azienda nella relazione con il committente."
+  },
+  {
+   "tipo": "testo",
+   "titolo": "Metodo operativo",
+   "testo": "Programmazione delle attività, utilizzo di check-list operative, verifiche periodiche, registrazione delle anomalie e miglioramento continuo delle prestazioni."
+  },
+  {
+   "tipo": "testo",
+   "titolo": "Qualità, sicurezza e sostenibilità",
+   "testo": "Il personale sarà formato ai sensi della normativa vigente, dotato dei necessari DPI e opererà mediante prodotti professionali corredati da schede tecniche e di sicurezza. Verranno adottate procedure volte alla riduzione degli sprechi e all'utilizzo razionale dei prodotti detergenti."
+  },
+  {
+   "tipo": "offerta",
+   "titolo": "Offerta economica",
+   "testo": "",
+   "righe": [
+    {
+     "soluzione": "Canone annuo",
+     "importo": null,
+     "nota": "(iva esclusa)"
+    }
+   ],
+   "dopo": ""
+  },
+  {
+   "tipo": "testo",
+   "titolo": "Il canone comprende",
+   "testo": "Il canone è da intendersi omnicomprensivo e comprende tutte le attività previste dal Capitolato Tecnico, la manodopera, il coordinamento tecnico e operativo, Direttore Tecnico, Referente di Area, Capo Cantiere, prodotti detergenti e sanificanti, attrezzature, macchinari, materiali d'uso, DPI, sostituzioni del personale, organizzazione del servizio, controlli qualitativi e ogni altro onere necessario alla perfetta esecuzione delle prestazioni."
+  },
+  {
+   "tipo": "tariffe",
+   "titolo": "Tariffe per attività straordinarie",
+   "testo": "Eventuali attività non previste nel canone potranno essere richieste dal cliente e fatturate a consuntivo secondo le seguenti tariffe orarie:",
+   "righe": [
+    {
+     "voce": "Tariffa oraria ordinaria (dalle 06:00 alle 22:00)",
+     "importo": "€ 21 (iva esclusa)"
+    },
+    {
+     "voce": "Lavoro notturno",
+     "importo": "Maggiorazione del 30%"
+    },
+    {
+     "voce": "Lavoro festivo",
+     "importo": "Maggiorazione del 50%"
+    }
+   ],
+   "dopo": "In alternativa è sempre possibile concordare un sopralluogo e ricevere una quotazione mirata per specifiche lavorazioni"
+  },
+  {
+   "tipo": "testo",
+   "titolo": "Esclusioni",
+   "testo": "Restano esclusi IVA e oneri fiscali di legge, interventi straordinari non previsti nel Capitolato, servizi aggiuntivi richiesti successivamente dal Committente e ogni prestazione non espressamente prevista."
+  },
+  {
+   "tipo": "testo",
+   "titolo": "Validità",
+   "testo": "La presente offerta ha validità di 30 giorni."
+  }
+ ]
+}

@@ -22,7 +22,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -133,7 +133,7 @@ case 'cambia_password':
 case 'dati':
     $u = richiedi_programma('facility', 'L');
     // anagrafiche complete a chi vede anagrafiche o contabilità
-    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'analitica');
+    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'analitica') || puo($u, 'preventivi');
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.*, c.ragione_sociale, a.nome AS area, s.nome AS servizio, d.nome AS destinazione, cf.ragione_sociale AS cliente_fatt, az.nome AS azienda, f.nome AS frequenza, f.mesi AS freq_mesi
         FROM cantieri k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
@@ -965,6 +965,15 @@ case 'allegato_carica':
         $tipoAll = null; }
     elseif ($tipo === 'rapportino') { richiedi_perm('rapportini', 'M'); $r = rapportino_visibile($u, $ref); if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Il rapportino è già in fatturazione.'); $ammessi = ['application/pdf' => 'pdf'];
         $tipoAll = (int)(db()->query("SELECT id FROM tipi_allegato WHERE nome = 'Rapportino'")->fetch()['id'] ?? 0) ?: null; }
+    elseif (in_array($tipo, ['prev_stampa', 'prev_corredo', 'prev_pdf'], true)) {
+        richiedi_perm('preventivi', 'M'); preventivo_carica($ref); $tipoAll = null;
+        $ammessi = $tipo === 'prev_pdf' ? ['application/pdf' => 'pdf'] : ($tipo === 'prev_stampa' ? ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png']
+            : ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
+               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'application/vnd.ms-excel.sheet.macroEnabled.12' => 'xlsm',
+               'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip', 'text/plain' => 'txt', 'text/csv' => 'csv', 'application/octet-stream' => 'bin',
+               'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx', 'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg']);
+        if ($tipo === 'prev_pdf') elimina_allegati('prev_pdf', $ref);   // un solo PDF sostitutivo dell'offerta
+    }
     else errore('Tipo di allegato non valido.');
     $files = $_FILES['file'] ?? null;
     if (!$files || !is_array($files['name'])) errore('Nessun file ricevuto.');
@@ -976,12 +985,13 @@ case 'allegato_carica':
         if ($files['error'][$i] !== UPLOAD_ERR_OK) errore("Caricamento di \"$nome\" non riuscito (file troppo grande o interrotto).");
         if ($files['size'][$i] > 20 * 1024 * 1024) errore("\"$nome\" supera 20 MB.");
         $mime = $finfo->file($files['tmp_name'][$i]) ?: '';
-        if (!isset($ammessi[$mime])) errore("\"$nome\": formato non ammesso (" . ($tipo === 'rapportino' ? 'solo PDF' : ($tipo === 'cliente' ? 'PDF, Word, JPG o PNG' : 'PDF, JPG o PNG')) . ').');
+        if (!isset($ammessi[$mime])) errore("\"$nome\": formato non ammesso (" . (in_array($tipo, ['rapportino', 'prev_pdf'], true) ? 'solo PDF' : ($tipo === 'cliente' ? 'PDF, Word, JPG o PNG' : ($tipo === 'prev_corredo' ? 'PDF, Word, Excel, immagini, ZIP, testo' : 'PDF, JPG o PNG'))) . ').');
         $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
         if (!move_uploaded_file($files['tmp_name'][$i], cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file sul server.', 500);
         $nomeOk = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$nome)), 0, 200);
-        db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, tipo_allegato_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$tipo, $ref, $nomeOk, $file, $mime, (int)$files['size'][$i], $u['username'], $tipoAll]);
+        $ord = (int)db()->query('SELECT COALESCE(MAX(ordine),0) + 1 o FROM allegati WHERE tipo = ' . db()->quote($tipo) . ' AND ref_id = ' . (int)$ref)->fetch()['o'];
+        db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, tipo_allegato_id, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$tipo, $ref, $nomeOk, $file, $mime, (int)$files['size'][$i], $u['username'], $tipoAll, $ord]);
         $salvati++;
     }
     registra('allegato_carica', "$tipo $ref: $salvati file");
@@ -994,6 +1004,7 @@ case 'allegato':
     $a = $st->fetch();
     if (!$a) errore('Allegato non trovato.', 404);
     if ($a['tipo'] === 'cliente') richiedi_perm('anagrafiche', 'L');
+    elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'L'); preventivo_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
     $path = cartella_allegati() . '/' . $a['file'];
@@ -1024,6 +1035,7 @@ case 'allegato_elimina':
     $a = $st->fetch();
     if (!$a) errore('Allegato non trovato.', 404);
     if ($a['tipo'] === 'cliente') richiedi_perm('anagrafiche', 'M');
+    elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'M'); preventivo_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'richiesta') { richiedi_perm('richieste', 'M'); richiesta_visibile($u, (int)$a['ref_id']); }
     else {
         richiedi_perm('rapportini', 'M');
@@ -2289,6 +2301,151 @@ case 'costi_mensili_salva':
     registra('costi_mensili', sprintf('%02d/%04d: %d dipendenti', $m, $y, $ok));
     json_out(['ok' => true, 'salvati' => $ok, 'nonTrovati' => array_values(array_unique($nonTrovati))]);
 
+/* ================= Commerciale: preventivi ================= */
+case 'preventivi':
+    richiedi_perm('preventivi', 'L');
+    $st = db()->prepare("SELECT p.*, c.ragione_sociale, (SELECT MAX(p2.revisione) FROM preventivi p2 WHERE p2.azienda_id = p.azienda_id AND p2.anno = p.anno AND p2.numero = p.numero) AS ultima,
+        (SELECT COUNT(*) FROM allegati a WHERE a.tipo IN ('prev_stampa','prev_corredo','prev_pdf') AND a.ref_id = p.id) AS n_all
+        FROM preventivi p LEFT JOIN clienti c ON c.id = p.cliente_id WHERE p.azienda_id = ? ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
+    $st->execute([AZ()]);
+    json_out(['preventivi' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'revisione' => (int)$r['revisione'], 'ultima' => (int)$r['revisione'] === (int)$r['ultima'],
+        'protocollo' => $r['numero'] . '/' . $r['revisione'], 'data' => $r['data'], 'clienteId' => (int)($r['cliente_id'] ?? 0), 'cliente' => $r['ragione_sociale'] ?? '', 'oggetto' => $r['oggetto'] ?? '',
+        'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'stato' => $r['stato'], 'nAllegati' => (int)$r['n_all'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll())]);
+
+case 'preventivo':
+    richiedi_perm('preventivi', 'L');
+    $p = preventivo_carica((int)($_GET['id'] ?? 0));
+    json_out(['preventivo' => preventivo_json($p)]);
+
+case 'preventivo_salva':
+    $u = richiedi_perm('preventivi', 'M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $data = data_iso($in['data'] ?? '', 'data') ?? gmdate('Y-m-d');
+    $cli = id_o_null('clienti', $in['clienteId'] ?? 0, 'Cliente');
+    if (!$cli) errore('Scegli il cliente.');
+    $sez = preventivo_sezioni_valide($in['sezioni'] ?? []);
+    $importo = 0.0; $haImp = false;
+    foreach ($sez as $s) if ($s['tipo'] === 'offerta') foreach ($s['righe'] as $r) if ($r['importo'] !== null) { $importo += $r['importo']; $haImp = true; }
+    $v = ['destinatario' => testo($in['destinatario'] ?? '', 1000, false, 'Destinatario'), 'attenzione' => testo($in['attenzione'] ?? '', 200, false, 'Alla cortese attenzione'),
+        'luogo' => testo($in['luogo'] ?? '', 100, false, 'Luogo'), 'referente' => testo($in['referente'] ?? '', 150, false, 'Referente'), 'oggetto' => testo($in['oggetto'] ?? '', 2000, false, 'Oggetto'),
+        'note' => testo($in['note'] ?? '', 5000, false, 'Note interne')];
+    $pdo = db();
+    $pdo->beginTransaction();
+    if ($id) {
+        $p = preventivo_carica($id);
+        $st = $pdo->prepare('UPDATE preventivi SET data = ?, cliente_id = ?, destinatario = ?, attenzione = ?, luogo = ?, referente = ?, oggetto = ?, sezioni = ?, importo = ?, note = ?,
+            aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ? AND versione = ?');
+        $st->execute([$data, $cli, $v['destinatario'], $v['attenzione'], $v['luogo'], $v['referente'], $v['oggetto'], json_encode($sez, JSON_UNESCAPED_UNICODE), $haImp ? $importo : null, $v['note'], $u['username'], $id, (int)($in['versione'] ?? 0)]);
+        if ($st->rowCount() === 0) errore('Il preventivo è stato modificato da un altro utente: ricarica e riprova.', 409);
+    } else {
+        $anno = (int)substr($data, 0, 4);
+        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 n FROM preventivi WHERE azienda_id = ? AND anno = ? FOR UPDATE');
+        $st->execute([AZ(), $anno]);
+        $num = (int)$st->fetch()['n'];
+        $man = (int)($in['numero'] ?? 0);
+        if ($man > 0) {
+            $c = $pdo->prepare('SELECT COUNT(*) FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?');
+            $c->execute([AZ(), $anno, $man]);
+            if ($c->fetchColumn() > 0) errore("Il numero $man/$anno è già usato: lascia vuoto per il numero automatico ($num).");
+            $num = $man;
+        }
+        $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da)
+            VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
+            ->execute([AZ(), $anno, $num, $data, $cli, $v['destinatario'], $v['attenzione'], $v['luogo'], $v['referente'], $v['oggetto'], json_encode($sez, JSON_UNESCAPED_UNICODE), $haImp ? $importo : null, $v['note'], $u['username'], $u['username']]);
+        $id = (int)$pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, 'richiesto', 'Preventivo creato', UTC_TIMESTAMP(), ?)")->execute([$id, $u['username']]);
+    }
+    $pdo->commit();
+    registra('preventivo_salva', "preventivo $id");
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'preventivo_stato':
+    $u = richiedi_perm('preventivi', 'M');
+    $in = input();
+    $p = preventivo_carica((int)($in['id'] ?? 0));
+    $stato = (string)($in['stato'] ?? '');
+    if (!array_key_exists($stato, STATI_PREVENTIVO)) errore('Stato non valido.');
+    $nota = testo($in['nota'] ?? '', 500, false, 'Nota');
+    if ($stato === $p['stato'] && $nota === '') json_out(['ok' => true]);
+    db()->prepare('UPDATE preventivi SET stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')->execute([$stato, $u['username'], $p['id']]);
+    db()->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$p['id'], $stato, $nota, $u['username']]);
+    registra('preventivo_stato', "{$p['numero']}/{$p['revisione']}: " . STATI_PREVENTIVO[$stato]);
+    json_out(['ok' => true]);
+
+case 'preventivo_revisione':
+    // nuova revisione: stessa numerazione, revisione + 1; si copiano testi e allegati
+    $u = richiedi_perm('preventivi', 'M');
+    $p = preventivo_carica((int)(input()['id'] ?? 0));
+    $pdo = db();
+    $pdo->beginTransaction();
+    $st = $pdo->prepare('SELECT COALESCE(MAX(revisione),0) + 1 r FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ? FOR UPDATE');
+    $st->execute([AZ(), $p['anno'], $p['numero']]);
+    $rev = (int)$st->fetch()['r'];
+    $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
+        ->execute([AZ(), $p['anno'], $p['numero'], $rev, gmdate('Y-m-d'), $p['cliente_id'], $p['destinatario'], $p['attenzione'], $p['luogo'], $p['referente'], $p['oggetto'], $p['sezioni'], $p['importo'], $p['note'], $u['username'], $u['username']]);
+    $nuovo = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, 'richiesto', ?, UTC_TIMESTAMP(), ?)")->execute([$nuovo, "Revisione creata dalla {$p['numero']}/{$p['revisione']}", $u['username']]);
+    // copia fisica degli allegati (ogni revisione ha i suoi file)
+    $st = $pdo->prepare("SELECT * FROM allegati WHERE tipo IN ('prev_stampa','prev_corredo') AND ref_id = ? ORDER BY ordine, id");
+    $st->execute([$p['id']]);
+    foreach ($st->fetchAll() as $a) {
+        $src = cartella_allegati() . '/' . $a['file'];
+        if (!is_file($src)) continue;
+        $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
+        @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0750, true);
+        if (!@copy($src, cartella_allegati() . '/' . $file)) continue;
+        $pdo->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$a['tipo'], $nuovo, $a['nome'], $file, $a['mime'], $a['dimensione'], $u['username'], $a['ordine']]);
+    }
+    $pdo->commit();
+    registra('preventivo_revisione', "{$p['numero']}/$rev");
+    json_out(['ok' => true, 'id' => $nuovo, 'protocollo' => "{$p['numero']}/$rev"]);
+
+case 'preventivo_elimina':
+    $u = richiedi_perm('preventivi', 'M');
+    $p = preventivo_carica((int)(input()['id'] ?? 0));
+    foreach (['prev_stampa', 'prev_corredo', 'prev_pdf'] as $t) elimina_allegati($t, (int)$p['id']);
+    db()->prepare('DELETE FROM preventivi WHERE id = ?')->execute([$p['id']]);
+    registra('preventivo_elimina', "{$p['numero']}/{$p['revisione']}");
+    json_out(['ok' => true]);
+
+case 'preventivo_ordina':
+    // ordine degli allegati da stampare in coda all'offerta
+    richiedi_perm('preventivi', 'M');
+    $in = input();
+    $p = preventivo_carica((int)($in['id'] ?? 0));
+    $up = db()->prepare("UPDATE allegati SET ordine = ? WHERE id = ? AND ref_id = ? AND tipo = 'prev_stampa'");
+    foreach (array_values(is_array($in['allegati'] ?? null) ? $in['allegati'] : []) as $i => $aid) $up->execute([$i + 1, (int)$aid, $p['id']]);
+    json_out(['ok' => true]);
+
+case 'preventivo_word':
+    richiedi_perm('preventivi', 'L');
+    $p = preventivo_carica((int)($_GET['id'] ?? 0));
+    $file = preventivo_docx($p);
+    $nome = sprintf('Offerta_%d-%d_%s.docx', $p['numero'], $p['revisione'], preg_replace('/[^A-Za-z0-9]+/', '_', mb_substr((string)nome_cliente((int)$p['cliente_id']), 0, 40)));
+    header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    header('Content-Length: ' . filesize($file));
+    header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($nome));
+    header('Cache-Control: private, no-store');
+    readfile($file);
+    @unlink($file);
+    exit;
+
+case 'modello_preventivo':
+    richiedi_perm('preventivi', 'L');
+    json_out(['modello' => modello_preventivo()]);
+
+case 'modello_preventivo_salva':
+    $u = richiedi_perm('preventivi', 'M');
+    $in = input();
+    $m = ['titolo' => testo($in['titolo'] ?? '', 120, true, 'Titolo'), 'luogo' => testo($in['luogo'] ?? '', 100, false, 'Luogo'), 'referente' => testo($in['referente'] ?? '', 150, false, 'Referente'),
+        'oggetto' => testo($in['oggetto'] ?? '', 2000, false, 'Oggetto'), 'sezioni' => preventivo_sezioni_valide($in['sezioni'] ?? [])];
+    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['modello_preventivo_' . AZ(), json_encode($m, JSON_UNESCAPED_UNICODE)]);
+    registra('modello_preventivo', nome_azienda(AZ()));
+    json_out(['ok' => true]);
+
 case 'utenti':
     richiedi($ADMIN);
     $rows = db()->query('SELECT u.id, u.username, u.nome, u.email, u.ruolo, u.attivo, u.cambio_password, u.creato, u.ultimo_accesso, u.area_id, a.nome AS area,
@@ -2366,6 +2523,146 @@ default:
 
 /* ===================================================================== */
 
+
+/* ---------- preventivi ---------- */
+function preventivo_carica(int $id): array
+{
+    $st = db()->prepare('SELECT * FROM preventivi WHERE id = ? AND azienda_id = ?');
+    $st->execute([$id, AZ()]);
+    $p = $st->fetch();
+    if (!$p) errore('Preventivo non trovato.', 404);
+    return $p;
+}
+function nome_cliente(int $id): string
+{
+    $st = db()->prepare('SELECT ragione_sociale FROM clienti WHERE id = ?');
+    $st->execute([$id]);
+    return (string)($st->fetch()['ragione_sociale'] ?? '');
+}
+function modello_preventivo(): array
+{
+    $v = impostazione('modello_preventivo_' . AZ(), '');
+    $m = $v !== '' ? json_decode($v, true) : null;
+    return is_array($m) ? $m : json_decode((string)file_get_contents(__DIR__ . '/lib/modelli/preventivo_modello.json'), true);
+}
+function preventivo_json(array $p): array
+{
+    $st = db()->prepare('SELECT stato, nota, quando, utente FROM preventivi_stati WHERE preventivo_id = ? ORDER BY id');
+    $st->execute([$p['id']]);
+    $stati = array_map(fn($r) => ['stato' => $r['stato'], 'nota' => $r['nota'], 'quando' => $r['quando'], 'utente' => $r['utente']], $st->fetchAll());
+    $st = db()->prepare('SELECT id, revisione, stato, data FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ? ORDER BY revisione');
+    $st->execute([AZ(), $p['anno'], $p['numero']]);
+    $rev = array_map(fn($r) => ['id' => (int)$r['id'], 'revisione' => (int)$r['revisione'], 'stato' => $r['stato'], 'data' => $r['data']], $st->fetchAll());
+    $all = [];
+    foreach (['prev_stampa', 'prev_corredo', 'prev_pdf'] as $t) {
+        $st = db()->prepare('SELECT id, nome, mime, dimensione, caricato, caricato_da, ordine FROM allegati WHERE tipo = ? AND ref_id = ? ORDER BY ordine, id');
+        $st->execute([$t, $p['id']]);
+        $all[$t] = array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da']], $st->fetchAll());
+    }
+    return ['id' => (int)$p['id'], 'anno' => (int)$p['anno'], 'numero' => (int)$p['numero'], 'revisione' => (int)$p['revisione'], 'protocollo' => $p['numero'] . '/' . $p['revisione'],
+        'data' => $p['data'], 'clienteId' => (int)($p['cliente_id'] ?? 0), 'cliente' => nome_cliente((int)$p['cliente_id']), 'destinatario' => $p['destinatario'] ?? '', 'attenzione' => $p['attenzione'],
+        'luogo' => $p['luogo'], 'referente' => $p['referente'], 'oggetto' => $p['oggetto'] ?? '', 'sezioni' => json_decode($p['sezioni'] ?? '[]', true) ?: [], 'importo' => $p['importo'] === null ? null : (float)$p['importo'],
+        'stato' => $p['stato'], 'note' => $p['note'] ?? '', 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da'],
+        'stati' => $stati, 'revisioni' => $rev, 'stampa' => $all['prev_stampa'], 'corredo' => $all['prev_corredo'], 'pdfOfferta' => $all['prev_pdf'], 'titolo' => modello_preventivo()['titolo'] ?? 'OFFERTA TECNICO - ECONOMICA'];
+}
+/** Sezioni dell'offerta controllate: testo, offerta economica (righe con importo), tariffe (righe voce/importo). */
+function preventivo_sezioni_valide($S): array
+{
+    if (!is_array($S) || count($S) > 40) errore('Sezioni non valide.');
+    $out = [];
+    foreach (array_values($S) as $i => $s) {
+        if (!is_array($s)) continue;
+        $tipo = in_array($s['tipo'] ?? '', ['testo', 'offerta', 'tariffe'], true) ? $s['tipo'] : 'testo';
+        $x = ['tipo' => $tipo, 'titolo' => testo($s['titolo'] ?? '', 200, false, 'Titolo della sezione ' . ($i + 1)), 'testo' => testo($s['testo'] ?? '', 20000, false, 'Testo della sezione ' . ($i + 1))];
+        if ($tipo !== 'testo') {
+            $x['dopo'] = testo($s['dopo'] ?? '', 5000, false, 'Testo dopo la tabella');
+            $x['righe'] = [];
+            foreach (array_slice(is_array($s['righe'] ?? null) ? $s['righe'] : [], 0, 30) as $r) {
+                if ($tipo === 'offerta') $x['righe'][] = ['soluzione' => testo($r['soluzione'] ?? '', 300, false, 'Soluzione'), 'importo' => numero_o_null($r['importo'] ?? null, 'Importo', 999999999), 'nota' => testo($r['nota'] ?? '', 100, false, 'Nota')];
+                else $x['righe'][] = ['voce' => testo($r['voce'] ?? '', 300, false, 'Voce'), 'importo' => testo($r['importo'] ?? '', 150, false, 'Importo')];
+            }
+        }
+        $out[] = $x;
+    }
+    return $out;
+}
+/* ---------- Word del preventivo: il modello (intestazione, logo, piè di pagina, stili) con il corpo generato ---------- */
+function dx_t(string $s): string { return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8'); }
+/** Testo con **grassetto** -> run di Word. */
+function dx_runs(string $s, bool $bold = false, int $sz = 0): string
+{
+    $out = '';
+    foreach (preg_split('/(\*\*.+?\*\*)/u', $s, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $pz) {
+        $b = $bold; if (preg_match('/^\*\*(.+)\*\*$/su', $pz, $m)) { $pz = $m[1]; $b = true; }
+        $out .= '<w:r><w:rPr><w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:cs="Calibri Light"/>' . ($b ? '<w:b/><w:bCs/>' : '') . ($sz ? "<w:sz w:val=\"$sz\"/>" : '') . '</w:rPr><w:t xml:space="preserve">' . dx_t($pz) . '</w:t></w:r>';
+    }
+    return $out;
+}
+function dx_p(string $testo, array $o = []): string
+{
+    $pPr = ($o['stile'] ?? '') ? '<w:pStyle w:val="' . $o['stile'] . '"/>' : '';
+    if (!empty($o['elenco'])) $pPr .= '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="12"/></w:numPr>';
+    $pPr .= '<w:spacing ' . (isset($o['prima']) ? 'w:before="' . $o['prima'] . '" ' : '') . 'w:after="' . ($o['dopo'] ?? 144) . '" w:line="240" w:lineRule="auto"/>';
+    if (!empty($o['rientro'])) $pPr .= '<w:ind w:left="' . $o['rientro'] . '"/>';
+    $pPr .= '<w:jc w:val="' . ($o['jc'] ?? 'both') . '"/>';
+    return '<w:p><w:pPr>' . $pPr . '</w:pPr>' . dx_runs($testo, !empty($o['b']), (int)($o['sz'] ?? 0)) . '</w:p>';
+}
+function dx_testo(string $t): string
+{
+    $x = '';
+    foreach (preg_split('/\r?\n/', trim($t)) as $riga) {
+        if (trim($riga) === '') continue;
+        if (preg_match('/^\s*[-•*]\s+(.*)$/u', $riga, $m) && !preg_match('/^\s*\*\*/', $riga)) $x .= dx_p($m[1], ['elenco' => true, 'stile' => 'Paragrafoelenco']);
+        else $x .= dx_p($riga);
+    }
+    return $x;
+}
+function dx_tabella(array $intest, array $righe, array $larg): string
+{
+    $grid = implode('', array_map(fn($w) => "<w:gridCol w:w=\"$w\"/>", $larg));
+    $riga = function (array $celle, bool $b) use ($larg) {
+        $x = '<w:tr><w:trPr><w:jc w:val="center"/></w:trPr>';
+        foreach ($celle as $i => $c) $x .= '<w:tc><w:tcPr><w:tcW w:w="' . $larg[$i] . '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' . dx_p((string)$c, ['b' => $b, 'dopo' => 60, 'prima' => 60, 'jc' => 'left']) . '</w:tc>';
+        return $x . '</w:tr>';
+    };
+    $x = '<w:tbl><w:tblPr><w:tblStyle w:val="Grigliatabella"/><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>' . $grid . '</w:tblGrid>';
+    $x .= $riga($intest, true);
+    foreach ($righe as $r) $x .= $riga($r, false);
+    return $x . '</w:tbl>' . dx_p('', ['dopo' => 60]);
+}
+function preventivo_euro(?float $v): string { return $v === null ? '€ ' : '€ ' . number_format($v, (fmod($v, 1.0) == 0.0 ? 0 : 2), ',', '.'); }
+function preventivo_docx(array $p): string
+{
+    if (!class_exists('ZipArchive')) errore('Sul server manca l\'estensione PHP "zip": impossibile creare il Word.', 500);
+    $P = preventivo_json($p);
+    $it = fn($d) => $d ? date('d/m/Y', strtotime($d)) : '';
+    $b = dx_p($P['titolo'], ['b' => true, 'sz' => 48, 'jc' => 'center', 'dopo' => 240]);
+    $b .= dx_p("**Prot.**: {$P['protocollo']} del " . $it($P['data']), ['jc' => 'left']);
+    $b .= dx_p('Spett.le', ['rientro' => 4395, 'jc' => 'left']);
+    foreach (preg_split('/\r?\n/', trim($P['destinatario'])) as $r) if (trim($r) !== '') $b .= dx_p(trim($r), ['rientro' => 4395, 'jc' => 'left']);
+    if ($P['attenzione'] !== '') $b .= dx_p($P['attenzione'], ['rientro' => 4395, 'jc' => 'left']);
+    $b .= dx_p('', []);
+    $b .= dx_p('**' . ($P['luogo'] !== '' ? $P['luogo'] . ', ' : '') . $it($P['data']) . '**');
+    if ($P['referente'] !== '') $b .= dx_p("**Referente**: {$P['referente']}");
+    $b .= dx_p('**Oggetto:** ' . $P['oggetto']);
+    $n = 0;
+    foreach ($P['sezioni'] as $s) {
+        $n++;
+        $b .= dx_p($n . '. ' . $s['titolo'], ['stile' => 'Titolo2', 'prima' => 120]);
+        $b .= dx_testo($s['testo']);
+        if ($s['tipo'] === 'offerta') $b .= dx_tabella(['Soluzione', 'Valore economico'], array_map(fn($r) => [$r['soluzione'], trim(preventivo_euro($r['importo']) . ' ' . $r['nota'])], $s['righe']), [2905, 2335]);
+        if ($s['tipo'] === 'tariffe') $b .= dx_tabella(['Voce', 'Importo'], array_map(fn($r) => [$r['voce'], $r['importo']], $s['righe']), [4200, 3000]);
+        if (($s['dopo'] ?? '') !== '') $b .= dx_testo($s['dopo']);
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'prev');
+    copy(__DIR__ . '/lib/modelli/preventivo.docx', $tmp);
+    $z = new ZipArchive();
+    if ($z->open($tmp) !== true) errore('Modello Word non leggibile.', 500);
+    $doc = $z->getFromName('word/document.xml');
+    $z->addFromString('word/document.xml', str_replace('{{CORPO}}', $b, $doc));
+    $z->close();
+    return $tmp;
+}
 
 /* ---------- Dati Project (analitica da Excel) ---------- */
 /** Righe dell'analitica valide: solo import completati dell'azienda corrente. */
