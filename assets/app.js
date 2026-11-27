@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  utenti:"#admin",azzera:"#admin",permessi:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  utenti:"#admin",azzera:"#admin",permessi:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, anagrafiche, canoni, rate, contabilità analitica, ore paghe.",icona:"🏢"},
   admin:{nome:"Amministrazione",desc:"Utenti, accesso ai programmi e alle aziende, registro attività.",icona:"🔐"}};
@@ -2348,7 +2348,7 @@ function impostaSolaLettura(v){
   if(roObs){roObs.disconnect();roObs=null}
   const f=VIEW_FUNZ[v],sec=$("v-"+v);
   document.querySelectorAll("[data-ro]").forEach(el=>{if(el.tagName==="BUTTON"||el.tagName==="LABEL")el.hidden=false;else el.disabled=false;delete el.dataset.ro});
-  const ro=!!f&&f[0]!=="#"&&perm(f)==="L"&&v!=="previsto"&&v!=="oredip"&&v!=="ctrlcant";
+  const ro=!!f&&f[0]!=="#"&&perm(f)==="L"&&v!=="previsto"&&v!=="oredip"&&v!=="ctrlcant"&&v!=="confronto";   // report puri: in sola lettura restano usabili
   document.body.classList.toggle("sola-lettura",ro);
   banner(ro?"Sola lettura: puoi consultare questa sezione ma non modificarla.":"");
   if(!ro||!sec)return;

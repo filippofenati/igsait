@@ -2247,7 +2247,7 @@ case 'prj_movimenti':
 /* ================= Facility Management: preventivo / consuntivo ================= */
 case 'confronto':
     // dati per il confronto preventivo (programma) / consuntivo (Project) di un periodo: il calcolo si completa nel browser
-    $u = richiedi_perm('analitica', 'L');
+    $u = richiedi_perm('prj_analitica', 'L');
     $y = (int)($_GET['anno'] ?? 0); $m1 = (int)($_GET['mda'] ?? 1); $m2 = (int)($_GET['ma'] ?? 12);
     if ($y < 2000 || $m1 < 1 || $m2 > 12 || $m2 < $m1) errore('Periodo non valido.');
     $dal = sprintf('%04d-%02d-01', $y, $m1); $al = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', $y, $m2)));

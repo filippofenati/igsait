@@ -149,7 +149,7 @@ const FUNZIONI = [
     'analitica'             => ['Contabilità: analitica', 'sezione'],
     'impostazioni'          => ['Impostazioni: festivi, importazioni, tabelle e parametri', 'sezione'],
     'paghe'                 => ['Personale: Ore paghe (prepara ed esporta per le paghe)', 'sezione'],
-    'prj_analitica'         => ['Analitica Project: import mensile, centri di costo, conversione VdS', 'sezione'],
+    'prj_analitica'         => ['Analitica Project: import mensile, centri di costo, conversione VdS, preventivo/consuntivo', 'sezione'],
     'preventivi'            => ['Commerciale: preventivi e modello del preventivo', 'sezione'],
     'canoni_importi'        => ['Anagrafica cantieri: vedere i dati economici dei canoni (importo, fatturazione, conto)', 'azione'],
 ];
