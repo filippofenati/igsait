@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v44">
+<link rel="stylesheet" href="assets/app.css?v=v45">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -90,7 +90,8 @@
         <label for="fStato">Stato<select id="fStato"><option value="">Tutti gli stati</option><option value="da_inserire">Da inserire</option><option value="inserito">Inserito</option><option value="controllato">Controllato</option></select></label>
         <button class="btn small" id="bReset" title="Togli tutti i filtri">Azzera</button>
       </div>
-      <label class="chk"><input type="checkbox" id="fAlert"> Solo A &gt; P</label>
+      <div class="chk2"><label class="chk"><input type="checkbox" id="fAlert"> Solo A &gt; P</label>
+      <label class="chk" title="Dentro ogni cliente mette uno sotto l'altro i cantieri della stessa destinazione: un cantiere extra compare subito dopo il cantiere ordinario dello stesso luogo"><input type="checkbox" id="fOrdDest" data-libero="1"> Per destinazione</label></div>
       <div class="actions" style="margin-left:auto">
         <button class="btn prev-only" id="bAddEx">+ Riga extra</button>
         <button class="btn" id="bExpand" title="Mostra i dipendenti di tutti i clienti">Espandi</button>
@@ -684,6 +685,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v44"></script>
+<script src="assets/app.js?v=v45"></script>
 </body>
 </html>

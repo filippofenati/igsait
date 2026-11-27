@@ -392,6 +392,18 @@ function aggiornaFiltri(R){
   keep($("fDip"),[...dip].sort((a,b)=>a[1].localeCompare(b[1],"it")),"Tutti i dipendenti");
   $("fStato").classList.toggle("on",!!$("fStato").value);
 }
+/* Ordina per destinazione: dentro ogni cliente i cantieri con la stessa destinazione stanno uno sotto l'altro
+   (prima gli ordinari, poi gli extra); i gruppi restano nell'ordine in cui compare il loro primo cantiere. */
+function ordinaPerDestinazione(blocks){
+  const pos=new Map(blocks.map((b,i)=>[b,i])),primo=new Map();
+  const chiave=b=>b.c.clienteId+"|"+(b.c.destinazioneId?"d"+b.c.destinazioneId:"c"+b.c.id);
+  blocks.forEach((b,i)=>{const k=chiave(b);if(!primo.has(k))primo.set(k,i)});
+  const primoCli=new Map();blocks.forEach((b,i)=>{if(!primoCli.has(b.c.clienteId))primoCli.set(b.c.clienteId,i)});
+  blocks.sort((a,b)=>primoCli.get(a.c.clienteId)-primoCli.get(b.c.clienteId)||primo.get(chiave(a))-primo.get(chiave(b))
+    ||(a.c.tipologia==="extra"?1:0)-(b.c.tipologia==="extra"?1:0)||pos.get(a)-pos.get(b));
+}
+try{$("fOrdDest").checked=localStorage.getItem("ordDest")==="1"}catch(_){}
+$("fOrdDest").addEventListener("change",()=>{try{localStorage.setItem("ordDest",$("fOrdDest").checked?"1":"0")}catch(_){}renderPrevisto()});
 function vista(){
   const R=calcolaMese(),nd=R.nd;
   aggiornaFiltri(R);
@@ -408,6 +420,7 @@ function vista(){
     if(dipMode&&!rows.length)continue;
     blocks.push({...b,rows});
   }
+  if($("fOrdDest").checked)ordinaPerDestinazione(blocks);
   const z=()=>new Array(nd).fill(0),gP=z(),gA=z(),gX=z();
   for(const b of blocks){if(!dipMode)b.P.forEach((v,k)=>gP[k]+=v);for(const r of b.rows)r.v.forEach((v,k)=>(r.tipo==="EX"?gX:gA)[k]+=v)}
   return {R,blocks,dipMode,dipNome:fd?$("fDip").selectedOptions[0].textContent:"",gP,gA,gX,filtrato:!!(fc||fdst||fk||fd||fs||onlyBad)};

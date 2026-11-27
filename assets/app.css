@@ -556,3 +556,12 @@ dialog .ss-btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #exDlg .ss-btn{padding-right:30px}
 #exDlg .note{font-size:13.5px}
 #exDlg .actions .btn{padding:9px 20px;font-size:15px}
+@media (max-width:1700px){
+  #v-previsto .filters .ss-btn{min-width:92px;max-width:140px}
+  #v-previsto .toolbar>.chk{font-size:12.5px}
+  #v-previsto .toolbar{column-gap:8px}
+}
+#v-previsto .chk2{display:flex;flex-direction:column;gap:1px;line-height:1.15}
+#v-previsto .chk2 .chk{font-size:12.5px;margin:0;white-space:nowrap}
+#v-previsto .chk2 input{margin:0 4px 0 0;width:13px;height:13px}
+@media (max-width:1700px){#v-previsto .toolbar>.actions .btn{padding-left:10px;padding-right:10px}}
