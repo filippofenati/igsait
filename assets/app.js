@@ -3110,7 +3110,7 @@ document.addEventListener("click",async e=>{
   if(e.target.id==="bNewPrevK"&&S.kDraft){const cid=S.kDraft.id;S.pv=null;showView("preventivi");await $("pvNuovo").onclick();if(S.pv){S.pv.clienteId=cid;const k=S.clienti.get(cid);S.pv.destinatario=destinatarioDa(k);if(k&&k.referente)S.pv.attenzione="Alla cortese attenzione di "+k.referente;renderPreventivo()}}
 });
 
-/* ================= Controlli ore -> Controllo cantieri =================
+/* ================= Controllo ore -> Controllo cantieri =================
    Per destinazione: budget (P) e ore fatte (A) dei cantieri di pulizie ordinarie e dei periodici, con le differenze A − P.
    Positivo = ore sforate (rosso), negativo = ore risparmiate (verde). */
 $("ccM").innerHTML=MESI.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("");
@@ -3146,8 +3146,8 @@ function renderCtrlCant(){
   const sc=v=>{const x=r2(v);return x>0.005?"ccsf":x<-0.005?"ccrs":""};
   const dv=v=>{const x=r2(v);return Math.abs(x)<0.005?"0":(x>0?"+":"")+nf.format(x)};
   const nSf=L.filter(g=>dTot(g)>0.005).length;
-  $("ccTiles").innerHTML=`<div class="tile"><small>Ordinari · budget / fatte</small><b>${nf.format(T.oP)} / ${nf.format(T.oA)} h</b></div>
-    <div class="tile ${T.oA-T.oP>0.005?"bad":"good"}"><small>Ordinari · A − P</small><b>${dv(T.oA-T.oP)} h</b></div>
+  $("ccTiles").innerHTML=`<div class="tile"><small>Ordinarie · budget / fatte</small><b>${nf.format(T.oP)} / ${nf.format(T.oA)} h</b></div>
+    <div class="tile ${T.oA-T.oP>0.005?"bad":"good"}"><small>Ordinarie · A − P</small><b>${dv(T.oA-T.oP)} h</b></div>
     <div class="tile"><small>Periodici · budget / fatte</small><b>${nf.format(T.pP)} / ${nf.format(T.pA)} h</b></div>
     <div class="tile ${T.pA-T.pP>0.005?"bad":"good"}"><small>Periodici · A − P</small><b>${dv(T.pA-T.pP)} h</b></div>
     <div class="tile ${dTot(T)>0.005?"bad":"good"}"><small>Totale · A − P</small><b>${dv(dTot(T))} h</b></div>
@@ -3161,7 +3161,7 @@ function renderCtrlCant(){
       +`<td class="num g3 ccd cctot ${sc(dT)}">${dv(dT)}</td>`};
   const sub=comp?`<th class="num g1">A − P</th><th class="num g2">A − P</th>`:`<th class="num g1">Budget</th><th class="num g1">Fatte</th><th class="num g1">A − P</th><th class="num g2">Budget</th><th class="num g2">Fatte</th><th class="num g2">A − P</th>`;
   let h=`<div class="cardwide"><table class="list cctab${comp?" comp":""}"><thead>
-    <tr class="grp"><th rowspan="2" class="dn">Destinazione</th><th colspan="${comp?1:3}" class="g1">Pulizie ordinarie</th><th colspan="${comp?1:3}" class="g2">Periodici</th><th rowspan="2" class="num g3" title="Ore fatte ordinario + ore fatte periodico − budget ordinario − budget periodico">Totale<br>A − P</th></tr>
+    <tr class="grp"><th rowspan="2" class="dn">Destinazione</th><th colspan="${comp?1:3}" class="g1">Ordinarie</th><th colspan="${comp?1:3}" class="g2">Periodici</th><th rowspan="2" class="num g3" title="Ore fatte ordinario + ore fatte periodico − budget ordinario − budget periodico">Totale<br>A − P</th></tr>
     <tr class="sub">${sub}</tr></thead><tbody>`;
   for(const g of L){
     const op=ccAperti.has(g.k);
@@ -3178,7 +3178,7 @@ $("ccXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const {R,L,provv}=datiCtrlCant(),x=v=>r2(v);
   const aoa=[[`Controllo cantieri ${MESI[R.m-1]} ${R.y}`+(provv?" (inclusi cantieri da inserire, valori provvisori)":"")],[],
-    ["Destinazione","Cliente","Cantiere","Tipologia","Stato","Ordinari budget","Ordinari fatte","Ordinari A-P","Periodici budget","Periodici fatte","Periodici A-P","Totale A-P"]];
+    ["Destinazione","Cliente","Cantiere","Tipologia","Stato","Ordinarie budget","Ordinarie fatte","Ordinarie A-P","Periodici budget","Periodici fatte","Periodici A-P","Totale A-P"]];
   const riga=(a,o)=>aoa.push([...a,x(o.oP),x(o.oA),x(o.oA-o.oP),x(o.pP),x(o.pA),x(o.pA-o.pP),x(o.oA+o.pA-o.oP-o.pP)]);
   for(const g of L){riga([g.nome,g.cliente,"TOTALE","",""],g);for(const c of g.cant)riga([g.nome,c.b.c.cliente,c.b.c.cantiere,TIPOLOGIE[c.b.c.tipologia],STATI[c.b.stato]],{oP:c.per?0:c.P,oA:c.per?0:c.A,pP:c.per?c.P:0,pA:c.per?c.A:0})}
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:34},{wch:22},{wch:36},{wch:16},{wch:12},...Array(7).fill({wch:12})];
