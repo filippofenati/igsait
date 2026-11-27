@@ -2556,7 +2556,11 @@ function modello_preventivo(): array
 {
     $v = impostazione('modello_preventivo_' . AZ(), '');
     $m = $v !== '' ? json_decode($v, true) : null;
-    return is_array($m) ? $m : json_decode((string)file_get_contents(__DIR__ . '/lib/modelli/preventivo_modello.json'), true);
+    if (is_array($m)) return $m;
+    // modello di partenza: dal file lib/modelli/preventivo_modello.json, oppure (se manca sul server) quello incorporato qui
+    $f = __DIR__ . '/lib/modelli/preventivo_modello.json';
+    $m = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+    return is_array($m) ? $m : json_decode(MODELLO_PREVENTIVO_BASE, true);
 }
 function preventivo_json(array $p): array
 {
@@ -2667,8 +2671,11 @@ function preventivo_docx(array $p): string
         if ($s['tipo'] === 'tariffe') $b .= dx_tabella(['Voce', 'Importo'], array_map(fn($r) => [$r['voce'], $r['importo']], $s['righe']), [4200, 3000]);
         if (($s['dopo'] ?? '') !== '') $b .= dx_testo($s['dopo']);
     }
+    $mod = __DIR__ . '/lib/modelli/preventivo.docx';
+    if (!is_file($mod)) errore('Manca il modello Word sul server: carica il file preventivo.docx nella cartella public_html/lib/modelli.', 500);
+    if (!class_exists('ZipArchive')) errore("Sul server manca l'estensione PHP zip: attivala in hPanel (Avanzate → Configurazione PHP → Estensioni → zip).", 500);
     $tmp = tempnam(sys_get_temp_dir(), 'prev');
-    copy(__DIR__ . '/lib/modelli/preventivo.docx', $tmp);
+    copy($mod, $tmp);
     $z = new ZipArchive();
     if ($z->open($tmp) !== true) errore('Modello Word non leggibile.', 500);
     $doc = $z->getFromName('word/document.xml');
