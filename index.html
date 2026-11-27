@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v54">
+<link rel="stylesheet" href="assets/app.css?v=v55">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -619,6 +619,17 @@
       <span class="actions"><button class="btn" type="button" id="exCancel">Annulla</button><button class="btn primary" type="submit">Salva</button></span></div>
   </form>
 </dialog>
+<dialog id="spDlg">
+  <form id="spForm" class="frm" style="grid-template-columns:1fr;min-width:0">
+    <h2 style="margin:0" id="spTit">Sposta preventivo</h2>
+    <p class="note" style="margin:0" id="spInfo"></p>
+    <label for="spAz">Sposta nell'azienda<select id="spAz" data-nosearch="1"></select></label>
+    <label for="spCli">Cliente nell'azienda di destinazione<select id="spCli"></select></label>
+    <label class="chk"><input type="checkbox" id="spCopia" data-libero="1"> Il cliente non c'è: copia la sua anagrafica nell'azienda di destinazione</label>
+    <p class="note" style="margin:0" id="spSugg"></p>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="spNo">Annulla</button><button class="btn primary" type="submit">Sposta</button></div>
+  </form>
+</dialog>
 <dialog id="dupDlg">
   <form id="dupForm" class="frm" style="grid-template-columns:1fr;min-width:320px">
     <h2 style="margin:0">Duplica cantiere</h2>
@@ -708,6 +719,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v54"></script>
+<script src="assets/app.js?v=v55"></script>
 </body>
 </html>

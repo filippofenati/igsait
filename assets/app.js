@@ -2971,7 +2971,7 @@ function renderPreventivo(){
   const up=(tipo,acc,lbl)=>m&&p.id?`<div class="actions" style="margin-top:6px"><input type="file" id="pvF_${tipo}" ${tipo==="prev_pdf"?"":"multiple"} accept="${acc}"><button class="btn" type="button" data-pvup="${tipo}">${lbl}</button></div>`:"";
   $("pvOff").innerHTML=`<button class="back" id="pvBack">← Torna all'elenco preventivi</button>
   <div class="card"><div class="rowflex"><h2 style="margin:0">${p.id?`Preventivo ${esc(p.protocollo)} del ${esc(itDate(p.data))}`:"Nuovo preventivo"} ${p.id?`<span class="pvst pvst-${p.stato}">${STATI_PREV[p.stato]}</span>`:""}</h2>
-    <span class="actions">${p.id?`<button class="btn" type="button" id="pvWord">Scarica Word</button><button class="btn primary" type="button" id="pvPdf">PDF unico (offerta + allegati)</button>`:""}${m&&p.id?`<button class="btn" type="button" id="pvRev">Nuova revisione</button><button class="btn danger" type="button" id="pvDel">Elimina</button>`:""}</span></div>
+    <span class="actions">${p.id?`<button class="btn" type="button" id="pvWord">Scarica Word</button><button class="btn primary" type="button" id="pvPdf">PDF unico (offerta + allegati)</button>`:""}${m&&p.id?`<button class="btn" type="button" id="pvRev">Nuova revisione</button>${(S.user.aziende||[]).length>1?`<button class="btn" type="button" id="pvSposta" title="Sposta il preventivo (con tutte le revisioni) in un'altra azienda: il numero resta uguale">Sposta in…</button>`:""}<button class="btn danger" type="button" id="pvDel">Elimina</button>`:""}</span></div>
     ${p.revisioni.length>1?`<p class="note">Revisioni: ${p.revisioni.map(r=>r.id===p.id?`<b>${p.numero}/${r.revisione}</b>`:`<a href="#" data-pvrev="${r.id}">${p.numero}/${r.revisione}</a> (${STATI_PREV[r.stato]})`).join(" · ")}</p>`:""}
     ${p.id?`<div class="pvstati"><span class="note">Stato:</span> ${Object.entries(STATI_PREV).map(([k,v])=>`<button type="button" class="btn small pvst-b ${k===p.stato?"pvst pvst-"+k:""}" data-pvst="${k}" ${m?"":"disabled"}>${v}</button>`).join("")}
       <span class="note" style="margin-left:10px">${p.stati.slice().reverse().slice(0,4).map(s=>`${STATI_PREV[s.stato]||s.stato} ${esc(itDateTime(s.quando))} (${esc(s.utente)})${s.nota?" – "+esc(s.nota):""}`).join(" · ")}${p.stati.length>4?` · <a href="#" id="pvStor">storico completo</a>`:""}</span></div>`:""}
@@ -3015,6 +3015,7 @@ $("pvOff").addEventListener("click",async e=>{
     try{await api("preventivo_stato",{id:p.id,stato:st,nota});toast(`Stato: ${STATI_PREV[st]}`);apriPreventivo(p.id)}catch(err){toast(err.message,6000)}return}
   if(b.id==="pvRev"){if(S.pvDirty){toast("Salva prima le modifiche");return}if(!(await ask(`Creare una nuova revisione del preventivo ${p.protocollo}? Verranno copiati testi e allegati; la revisione attuale resta consultabile.`,"Crea revisione")))return;
     try{const r=await api("preventivo_revisione",{id:p.id});toast(`Creata la revisione ${r.protocollo}`);apriPreventivo(r.id)}catch(err){toast(err.message,6000)}return}
+  if(b.id==="pvSposta"){if(S.pvDirty){toast("Salva prima le modifiche");return}apriSposta(p);return}
   if(b.id==="pvDel"){if(!(await ask(`Eliminare il preventivo ${p.protocollo} con tutti i suoi allegati?`,"Elimina")))return;try{await api("preventivo_elimina",{id:p.id});S.pv=null;toast("Preventivo eliminato");apriPreventivi()}catch(err){toast(err.message,6000)}return}
   if(b.id==="pvWord"){if(S.pvDirty){toast("Salva prima le modifiche");return}location.href="api.php?a=preventivo_word&id="+p.id;return}
   if(b.id==="pvPdf"){if(S.pvDirty){toast("Salva prima le modifiche");return}pdfPreventivo(p);return}
@@ -3212,3 +3213,28 @@ $("ccXls").onclick=()=>{
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:34},{wch:22},{wch:36},{wch:16},{wch:12},...Array(7).fill({wch:12})];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Controllo cantieri");XLSX.writeFile(wb,`Controllo_cantieri_${R.y}_${String(R.m).padStart(2,"0")}.xlsx`);
 };
+
+/* ---------- sposta il preventivo in un'altra azienda (stesso numero, tutte le revisioni) ---------- */
+async function apriSposta(p){
+  let d;try{d=await api("preventivo_sposta_info",{id:p.id})}catch(err){toast(err.message,6000);return}
+  if(!d.aziende.length){toast("Non sei abilitato su altre aziende.");return}
+  $("spTit").textContent=`Sposta il preventivo ${p.protocollo}`;
+  $("spInfo").innerHTML=`Il numero resta <b>${esc(String(p.numero))}</b>${d.revisioni>1?` e vengono spostate tutte le <b>${d.revisioni} revisioni</b>`:""}, con testi, stati e allegati. Cliente attuale: <b>${esc(d.clienteOrigine)}</b>.`;
+  $("spAz").innerHTML=d.aziende.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join("");
+  $("spDlg").dataset.id=p.id;$("spDlg").showModal();await spCaricaClienti();
+}
+async function spCaricaClienti(){
+  const id=+$("spDlg").dataset.id;let d;try{d=await api("preventivo_sposta_info",{id,aziendaId:+$("spAz").value})}catch(err){toast(err.message,6000);return}
+  $("spCli").innerHTML=`<option value="0">— scegli —</option>`+d.clienti.filter(c=>c.attivo||c.id===d.suggerito).map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join("");
+  $("spCli").value=d.suggerito||0;$("spCopia").checked=!d.suggerito;$("spCli").disabled=$("spCopia").checked;
+  $("spSugg").textContent=d.suggerito?"Cliente trovato nell'azienda di destinazione (stessa partita IVA o stesso nome): controlla che sia quello giusto.":"Il cliente non risulta nell'azienda di destinazione: puoi copiarne l'anagrafica oppure sceglierne uno dall'elenco.";
+}
+$("spAz").addEventListener("change",spCaricaClienti);
+$("spCopia").addEventListener("change",()=>{$("spCli").disabled=$("spCopia").checked});
+$("spNo").onclick=()=>$("spDlg").close();
+$("spForm").addEventListener("submit",async e=>{e.preventDefault();
+  const id=+$("spDlg").dataset.id,copia=$("spCopia").checked,cli=+$("spCli").value;
+  if(!copia&&!cli){toast("Scegli il cliente oppure spunta la copia dell'anagrafica");return}
+  try{const r=await api("preventivo_sposta",{id,aziendaId:+$("spAz").value,clienteId:cli,copiaCliente:copia?1:0});$("spDlg").close();
+    S.pv=null;S.pvDirty=false;toast(`Preventivo spostato in ${r.azienda}. Per vederlo passa a quell'azienda dal pulsante in alto.`,8000);apriPreventivi();if(copia)caricaDati()}
+  catch(err){toast(err.message,7000)}});

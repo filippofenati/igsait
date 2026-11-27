@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 30;
+const SCHEMA_VERSIONE = 31;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -812,6 +812,10 @@ function aggiorna_schema(): void
       modello MEDIUMTEXT NOT NULL, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
       UNIQUE KEY uk_pm (azienda_id, valido_dal)) $T");
     if (!colonna_esiste('preventivi', 'modello_id')) $pdo->exec('ALTER TABLE preventivi ADD modello_id INT NULL');
+    // v31: progressivo unico per tutte le aziende (i preventivi si possono spostare tra aziende): numero/revisione unici nell'anno, se i dati lo permettono
+    $dup = (int)$pdo->query('SELECT COUNT(*) FROM (SELECT 1 FROM preventivi GROUP BY anno, numero, revisione HAVING COUNT(*) > 1) x')->fetchColumn();
+    $ix = $pdo->query("SHOW INDEX FROM preventivi WHERE Key_name = 'uk_prev'")->fetchAll();
+    if (!$dup && count($ix) === 4) $pdo->exec('ALTER TABLE preventivi DROP INDEX uk_prev, ADD UNIQUE KEY uk_prev (anno, numero, revisione), ADD KEY k_prev_az (azienda_id)');
     // il modello salvato prima delle versioni diventa la prima versione (valida da sempre)
     foreach ($pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'modello\\_preventivo\\_%'")->fetchAll() as $r) {
         $az = (int)substr($r['chiave'], strlen('modello_preventivo_'));

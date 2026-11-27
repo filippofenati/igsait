@@ -2353,14 +2353,15 @@ case 'preventivo_salva':
         if ($st->rowCount() === 0) errore('Il preventivo è stato modificato da un altro utente: ricarica e riprova.', 409);
     } else {
         $anno = (int)substr($data, 0, 4);
-        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 n FROM preventivi WHERE azienda_id = ? AND anno = ? FOR UPDATE');
-        $st->execute([AZ(), $anno]);
+        // progressivo unico per tutte le aziende del gruppo: un preventivo si può spostare tra aziende senza cambiare numero
+        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 n FROM preventivi WHERE anno = ? FOR UPDATE');
+        $st->execute([$anno]);
         $num = (int)$st->fetch()['n'];
         $man = (int)($in['numero'] ?? 0);
         if ($man > 0) {
-            $c = $pdo->prepare('SELECT COUNT(*) FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?');
-            $c->execute([AZ(), $anno, $man]);
-            if ($c->fetchColumn() > 0) errore("Il numero $man/$anno è già usato: lascia vuoto per il numero automatico ($num).");
+            $c = $pdo->prepare('SELECT a.nome FROM preventivi p JOIN aziende a ON a.id = p.azienda_id WHERE p.anno = ? AND p.numero = ? LIMIT 1');
+            $c->execute([$anno, $man]);
+            if ($az = $c->fetchColumn()) errore("Il numero $man/$anno è già usato (da $az): lascia vuoto per il numero automatico ($num).");
             $num = $man;
         }
         $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da, modello_id)
@@ -2386,6 +2387,63 @@ case 'preventivo_stato':
     db()->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$p['id'], $stato, $nota, $u['username']]);
     registra('preventivo_stato', "{$p['numero']}/{$p['revisione']}: " . STATI_PREVENTIVO[$stato]);
     json_out(['ok' => true]);
+
+case 'preventivo_sposta_info':
+    // aziende in cui si può spostare il preventivo e clienti dell'azienda scelta, con quello che corrisponde (stessa P.IVA o stesso nome)
+    $u = richiedi_perm('preventivi', 'M');
+    $in = input();
+    $p = preventivo_carica((int)($in['id'] ?? 0));
+    $az = array_values(array_filter(aziende_utente($u), fn($a) => (int)$a['id'] !== AZ()));
+    $dest = (int)($in['aziendaId'] ?? 0);
+    $cli = []; $sugg = 0;
+    $o = db()->prepare('SELECT ragione_sociale, partita_iva FROM clienti WHERE id = ?'); $o->execute([$p['cliente_id']]); $o = $o->fetch() ?: ['ragione_sociale' => '', 'partita_iva' => ''];
+    if ($dest) {
+        if (!in_array($dest, array_map(fn($a) => (int)$a['id'], $az), true)) errore('Non sei abilitato su quell\'azienda.', 403);
+        $norm = fn($x) => preg_replace('/[^a-z0-9]/', '', strtolower((string)$x));
+        $st = db()->prepare('SELECT id, ragione_sociale, partita_iva, attivo FROM clienti WHERE azienda_id = ? ORDER BY ragione_sociale'); $st->execute([$dest]);
+        $rows = $st->fetchAll();
+        foreach ($rows as $r) {
+            $cli[] = ['id' => (int)$r['id'], 'nome' => $r['ragione_sociale'] . ($r['partita_iva'] ? ' · P.IVA ' . $r['partita_iva'] : ''), 'attivo' => (int)$r['attivo']];
+            if (!$sugg && trim($o['partita_iva']) !== '' && $norm($r['partita_iva']) === $norm($o['partita_iva'])) $sugg = (int)$r['id'];
+        }
+        if (!$sugg) foreach ($rows as $r) if ($norm($r['ragione_sociale']) === $norm($o['ragione_sociale'])) { $sugg = (int)$r['id']; break; }
+    }
+    $nr = db()->prepare('SELECT COUNT(*) FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $nr->execute([AZ(), $p['anno'], $p['numero']]);
+    json_out(['aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], $az), 'clienti' => $cli, 'suggerito' => $sugg, 'clienteOrigine' => $o['ragione_sociale'], 'revisioni' => (int)$nr->fetchColumn()]);
+
+case 'preventivo_sposta':
+    // sposta il preventivo (tutte le revisioni dello stesso numero) in un'altra azienda: numero, testi, stati e allegati restano
+    $u = richiedi_perm('preventivi', 'M');
+    $in = input();
+    $p = preventivo_carica((int)($in['id'] ?? 0));
+    $dest = (int)($in['aziendaId'] ?? 0);
+    if ($dest === AZ() || !in_array($dest, array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) errore('Scegli un\'altra azienda su cui sei abilitato.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $c = $pdo->prepare('SELECT COUNT(*) FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $c->execute([$dest, $p['anno'], $p['numero']]);
+    if ($c->fetchColumn() > 0) errore("Nell'azienda di destinazione esiste già un preventivo {$p['numero']}/{$p['anno']}: non si può spostare.");
+    if (!empty($in['copiaCliente'])) {
+        $o = $pdo->prepare('SELECT * FROM clienti WHERE id = ?'); $o->execute([$p['cliente_id']]); $o = $o->fetch();
+        if (!$o) errore('Cliente di origine non trovato: scegline uno dell\'azienda di destinazione.');
+        $pdo->prepare('INSERT INTO clienti (azienda_id, ragione_sociale, partita_iva, codice_fiscale, indirizzo, cap, citta, provincia, email, pec, telefono, codice_sdi, referente, note, attivo, aggiornato_da)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)')->execute([$dest, $o['ragione_sociale'], $o['partita_iva'], $o['codice_fiscale'], $o['indirizzo'], $o['cap'], $o['citta'], $o['provincia'],
+            $o['email'], $o['pec'], $o['telefono'], $o['codice_sdi'], $o['referente'], $o['note'], $u['username']]);
+        $cli = (int)$pdo->lastInsertId();
+    } else {
+        $cli = (int)($in['clienteId'] ?? 0);
+        $c = $pdo->prepare('SELECT COUNT(*) FROM clienti WHERE id = ? AND azienda_id = ?'); $c->execute([$cli, $dest]);
+        if (!$cli || !$c->fetchColumn()) errore('Scegli il cliente nell\'azienda di destinazione (oppure copia l\'anagrafica del cliente).');
+    }
+    $ids = $pdo->prepare('SELECT id FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $ids->execute([AZ(), $p['anno'], $p['numero']]);
+    $ids = array_map('intval', $ids->fetchAll(PDO::FETCH_COLUMN));
+    $daNome = nome_azienda(AZ()); $aNome = nome_azienda($dest);
+    $in_ = implode(',', $ids);
+    $pdo->exec("UPDATE preventivi SET azienda_id = $dest, modello_id = NULL, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = " . $pdo->quote($u['username']) . ", cliente_id = $cli WHERE id IN ($in_)");
+    $sl = $pdo->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) SELECT id, stato, ?, UTC_TIMESTAMP(), ? FROM preventivi WHERE id IN (' . $in_ . ')');
+    $sl->execute(["Spostato da $daNome a $aNome", $u['username']]);
+    registra('preventivo_sposta', "{$p['numero']}/{$p['anno']} da $daNome a $aNome");
+    $pdo->commit();
+    json_out(['ok' => true, 'azienda' => $aNome]);
 
 case 'preventivo_revisione':
     // nuova revisione: stessa numerazione, revisione + 1; si copiano testi e allegati
