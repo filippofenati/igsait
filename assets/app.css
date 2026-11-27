@@ -594,3 +594,14 @@ table.cal tr.dipsel td.c-name{font-weight:700;box-shadow:inset 4px 0 0 #e0a800}
 .cctab thead tr.grp th.g2{border-left:2px solid #d6c8ec}
 .pmvers tr.sel td{background:var(--accent-soft)}
 #spDlg{width:min(600px,94vw)}
+/* segnalazioni */
+.sgst{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:600;background:#eceff1;color:#455a64;white-space:nowrap}
+.sgst-aperta{background:#fde3e1;color:#9c1c12}.sgst-presa_in_carico{background:#fff1cc;color:#7a5600}.sgst-in_lavorazione{background:#e3ecfb;color:#1d4f9c}
+.sgst-risolta{background:#dff3e6;color:#1d6b3a}.sgst-chiusa{background:#d6e9dc;color:#164f2c}.sgst-annullata{background:#eceff1;color:#607d8b;text-decoration:line-through}
+.sgprio{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.sgprio-urgente{background:#b3261e;color:#fff}.sgprio-alta{background:#fde3e1;color:#9c1c12}.sgprio-media{background:#fff1cc;color:#7a5600}.sgprio-bassa{background:#eceff1;color:#455a64}
+.sgtab tr.sgscad td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+.sgstor{margin:4px 0 8px}.sgstor summary{cursor:pointer}
+.seg2{display:flex;gap:16px}.seg2 label{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink)}
+table.cal td.lk-sg{box-shadow:inset 0 -3px 0 #e67e22}
+#v-segnalazioni .page .card{max-width:1150px}

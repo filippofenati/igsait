@@ -22,7 +22,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -133,7 +133,7 @@ case 'cambia_password':
 case 'dati':
     $u = richiedi_programma('facility', 'L');
     // anagrafiche complete a chi vede anagrafiche o contabilità
-    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'analitica') || puo($u, 'preventivi');
+    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'analitica') || puo($u, 'preventivi') || puo($u, 'segnalazioni');
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.*, c.ragione_sociale, a.nome AS area, s.nome AS servizio, d.nome AS destinazione, cf.ragione_sociale AS cliente_fatt, az.nome AS azienda, f.nome AS frequenza, f.mesi AS freq_mesi
         FROM cantieri k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
@@ -253,12 +253,13 @@ case 'mese':
     $st->execute([AZ(), $da, $da]);
     $assenze = $st->fetchAll();
     $coll = [];
-    $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, r.id AS rid, r.stato, q.id AS qid, q.anno AS qanno, q.numero, q.oggetto
-        FROM collegamenti_extra c JOIN rapportini r ON r.id = c.rapportino_id JOIN richieste_extra q ON q.id = r.richiesta_id
+    $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, r.id AS rid, r.stato, q.id AS qid, q.anno AS qanno, q.numero, q.oggetto, s.id AS sid, s.anno AS sanno, s.numero AS snum, s.oggetto AS sogg
+        FROM collegamenti_extra c JOIN rapportini r ON r.id = c.rapportino_id LEFT JOIN richieste_extra q ON q.id = r.richiesta_id LEFT JOIN segnalazioni s ON s.id = r.segnalazione_id
         JOIN cantieri k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
     $st->execute($base);
     foreach ($st as $r) $coll[] = ['cantiereId' => (int)$r['cantiere_id'], 'riga' => $r['riga'], 'giorno' => (int)$r['giorno'], 'rapportinoId' => (int)$r['rid'],
-        'stato' => $r['stato'], 'richiestaId' => (int)$r['qid'], 'numero' => sprintf('%d/%03d', $r['qanno'], $r['numero']), 'oggetto' => $r['oggetto']];
+        'stato' => $r['stato'], 'richiestaId' => (int)$r['qid'], 'segnalazioneId' => (int)$r['sid'],
+        'numero' => $r['qid'] ? sprintf('%d/%03d', $r['qanno'], $r['numero']) : sprintf('S%d/%03d', $r['sanno'], $r['snum']), 'oggetto' => $r['qid'] ? $r['oggetto'] : ($r['sogg'] ?? ''), 'segnalazione' => !$r['qid']];
     json_out(['anno' => $y, 'mese' => $m, 'stati' => $stati, 'righe' => $righe, 'celle' => $celle, 'assenze' => $assenze, 'collegamenti' => $coll]);
 
 /* ================= previsto del mese: celle, righe, stato ================= */
@@ -863,9 +864,18 @@ case 'rapportino_salva':
     $u = richiedi_perm('rilevazione', 'M');
     $in = input();
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
+    $sid = (int)($in['segnalazioneId'] ?? 0);
+    if ($sid) {   // ore collegate a una segnalazione (costo interno, fuori dalla fatturazione)
+        $sg = segnalazione_visibile($u, $sid);
+        if (in_array($sg['stato'], ['chiusa', 'annullata'], true)) errore('La segnalazione è ' . STATI_SEGNALAZIONE[$sg['stato']] . ': riaprila per collegare altre ore.');
+        if ($sg['richiesta_id']) errore('La segnalazione è a carico del cliente: collega le ore alla sua richiesta extra.');
+        if (!segnalazione_per_cantiere($sg, $c)) errore('La segnalazione non riguarda questo cantiere.');
+        $q = ['id' => null];
+    } else {
     $q = richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
     if ($q['stato'] === 'chiusa') errore('La richiesta è chiusa: riaprila per collegare altre ore.');
     if (!richiesta_per_cantiere($q, $c)) errore('La richiesta non riguarda questo cantiere.');
+    }
     $celle = valida_celle($in['celle'] ?? null, (int)$c['id'], $y, $m);
     $note = testo($in['note'] ?? '', 255, false, 'Note');
     $chius = data_iso($in['dataChiusura'] ?? '', 'data chiusura');
@@ -875,11 +885,11 @@ case 'rapportino_salva':
     if ($id) {
         $r = rapportino_visibile($u, $id);
         if ($chius) $pdo->prepare('UPDATE rapportini SET data_chiusura = ? WHERE id = ?')->execute([$chius, $id]);
-        if ((int)$r['richiesta_id'] !== (int)$q['id'] || (int)$r['cantiere_id'] !== (int)$c['id']) errore('Il rapportino scelto appartiene a un\'altra richiesta o a un altro cantiere.');
+        if ((int)$r['richiesta_id'] !== (int)$q['id'] || (int)$r['segnalazione_id'] !== $sid || (int)$r['cantiere_id'] !== (int)$c['id']) errore('Il rapportino scelto appartiene a un\'altra richiesta o segnalazione, o a un altro cantiere.');
         if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Il rapportino è già in fatturazione: non si possono aggiungere ore.');
         if ($note !== '') $pdo->prepare('UPDATE rapportini SET note = ? WHERE id = ?')->execute([$note, $id]);
     } else {
-        $pdo->prepare('INSERT INTO rapportini (richiesta_id, cantiere_id, note, creato_da, data_chiusura) VALUES (?, ?, ?, ?, ?)')->execute([$q['id'], $c['id'], $note, $u['username'], $chius]);
+        $pdo->prepare('INSERT INTO rapportini (richiesta_id, segnalazione_id, cantiere_id, note, creato_da, data_chiusura) VALUES (?, ?, ?, ?, ?, ?)')->execute([$q['id'], $sid ?: null, $c['id'], $note, $u['username'], $chius]);
         $id = (int)$pdo->lastInsertId();
     }
     blocca_se_fatturate($c['id'], $y, $m, $celle, $id);
@@ -921,6 +931,7 @@ case 'rapportino_stato':
     ];
     $chi = $ammesse["$da>$nuovo"] ?? null;
     if ($chi === null) errore('Passaggio di stato non consentito.');
+    if ($r['segnalazione_id'] && !in_array($nuovo, ['in_corso', 'eseguito'], true)) errore('Le ore di una segnalazione non si fatturano: se è a carico del cliente crea la richiesta extra collegata.');
     if (!puo($u, $chi, 'M')) errore($nuovo === 'fatturato' || $da === 'fatturato' ? 'Non hai il permesso di segnare i rapportini come fatturati.'
         : ($nuovo === 'fatturabile' || $da === 'fatturabile' ? 'Non hai il permesso di rendere fatturabile un rapportino.' : 'Hai accesso ai rapportini in sola lettura.'), 403);
     if ($nuovo === 'eseguito' && $da === 'in_corso') {
@@ -987,6 +998,12 @@ case 'allegato_carica':
                'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx', 'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg']);
         if ($tipo === 'prev_pdf') elimina_allegati('prev_pdf', $ref);   // un solo PDF sostitutivo dell'offerta
     }
+    elseif ($tipo === 'segnalazione') {
+        richiedi_perm('segnalazioni', 'M'); segnalazione_visibile($u, $ref); $tipoAll = null;
+        $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg',
+            'text/plain' => 'txt', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'application/octet-stream' => 'bin'];
+    }
     else errore('Tipo di allegato non valido.');
     $files = $_FILES['file'] ?? null;
     if (!$files || !is_array($files['name'])) errore('Nessun file ricevuto.');
@@ -1018,6 +1035,7 @@ case 'allegato':
     if (!$a) errore('Allegato non trovato.', 404);
     if ($a['tipo'] === 'cliente') richiedi_perm('anagrafiche', 'L');
     elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'L'); preventivo_carica((int)$a['ref_id']); }
+    elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'L'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
     $path = cartella_allegati() . '/' . $a['file'];
@@ -1049,6 +1067,7 @@ case 'allegato_elimina':
     if (!$a) errore('Allegato non trovato.', 404);
     if ($a['tipo'] === 'cliente') richiedi_perm('anagrafiche', 'M');
     elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'M'); preventivo_carica((int)$a['ref_id']); }
+    elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'M'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif ($a['tipo'] === 'richiesta') { richiedi_perm('richieste', 'M'); richiesta_visibile($u, (int)$a['ref_id']); }
     else {
         richiedi_perm('rapportini', 'M');
@@ -2388,6 +2407,137 @@ case 'preventivo_stato':
     registra('preventivo_stato', "{$p['numero']}/{$p['revisione']}: " . STATI_PREVENTIVO[$stato]);
     json_out(['ok' => true]);
 
+/* ================= segnalazioni ================= */
+case 'segnalazioni':
+    $u = richiedi_perm('segnalazioni', 'L');
+    [$w, $p] = filtro_area($u, 'k');
+    $st = db()->prepare("SELECT s.*, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, t.nome AS tipo, ut.nome AS resp_nome, ut.username AS resp_user,
+        q.anno AS qanno, q.numero AS qnum,
+        (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'segnalazione' AND a.ref_id = s.id) AS n_allegati,
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
+            WHERE r.segnalazione_id = s.id OR (s.richiesta_id IS NOT NULL AND r.richiesta_id = s.richiesta_id)) AS ore
+        FROM segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN cantieri k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
+        LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN richieste_extra q ON q.id = s.richiesta_id
+        WHERE s.azienda_id = ? AND (s.cantiere_id IS NULL OR $w) ORDER BY s.anno DESC, s.numero DESC");
+    $st->execute(array_merge([AZ()], $p));
+    $L = array_map('segnalazione_json', $st->fetchAll());
+    json_out(['segnalazioni' => $L] + segnalazioni_tabelle());
+
+case 'segnalazione':
+    $u = richiedi_perm('segnalazioni', 'L');
+    $s = segnalazione_visibile($u, (int)($_GET['id'] ?? 0));
+    json_out(['segnalazione' => segnalazione_dettaglio($s)]);
+
+case 'segnalazione_salva':
+    $u = richiedi_perm('segnalazioni', 'M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $cli = id_o_null('clienti', $in['clienteId'] ?? 0, 'Cliente');
+    if (!$cli) errore('Scegli il cliente.');
+    della_azienda('clienti', $cli, 'Cliente');
+    $cant = id_o_null('cantieri', $in['cantiereId'] ?? 0, 'Cantiere');
+    if ($cant) { della_azienda('cantieri', $cant, 'Cantiere'); cantiere_visibile($u, $cant); }
+    $dest = id_o_null('destinazioni', $in['destinazioneId'] ?? 0, 'Destinazione');
+    if ($cant && !$dest) { $x = db()->prepare('SELECT destinazione_id FROM cantieri WHERE id = ?'); $x->execute([$cant]); $dest = $x->fetchColumn() ?: null; }
+    $resp = (int)($in['responsabileId'] ?? 0) ?: null;
+    if ($resp && !in_array($resp, array_column(segnalazioni_tabelle()['utenti'], 'id'), true)) errore('Responsabile non valido.');
+    $dataS = trim((string)($in['data'] ?? ''));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/', str_replace('T', ' ', $dataS))) $dataS = gmdate('Y-m-d H:i');
+    $dataS = str_replace('T', ' ', $dataS);
+    $prio = in_array($in['priorita'] ?? '', ['bassa', 'media', 'alta', 'urgente'], true) ? $in['priorita'] : 'media';
+    $canale = array_key_exists($in['canale'] ?? '', CANALI_SEGNALAZIONE) ? $in['canale'] : '';
+    $v = [$cli, $dest, $cant, id_o_null('tipi_segnalazione', $in['tipoId'] ?? 0, 'Tipo'), $prio, testo($in['oggetto'] ?? '', 200, true, 'Oggetto'),
+        testo($in['descrizione'] ?? '', 20000, false, 'Descrizione'), data_iso($in['scadenza'] ?? '', 'Scadenza'), $resp, $dataS,
+        testo($in['segnalatoDa'] ?? '', 150, false, 'Segnalato da'), $canale, empty($in['aCaricoCliente']) ? 0 : 1,
+        testo($in['causa'] ?? '', 5000, false, 'Causa'), testo($in['azione'] ?? '', 5000, false, 'Azione correttiva'), testo($in['note'] ?? '', 5000, false, 'Note interne')];
+    $pdo = db();
+    $pdo->beginTransaction();
+    $cols = 'cliente_id = ?, destinazione_id = ?, cantiere_id = ?, tipo_id = ?, priorita = ?, oggetto = ?, descrizione = ?, scadenza = ?, responsabile_id = ?, data = ?, segnalato_da = ?, canale = ?, a_carico_cliente = ?, causa = ?, azione = ?, note = ?';
+    if ($id) {
+        $s = segnalazione_visibile($u, $id);
+        if (in_array($s['stato'], ['risolta', 'chiusa'], true) && trim($v[14]) === '') errore('La segnalazione è risolta: l\'azione correttiva non può restare vuota.');
+        $st = $pdo->prepare("UPDATE segnalazioni SET $cols, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ? AND versione = ?");
+        $st->execute(array_merge($v, [$u['username'], $id, (int)($in['versione'] ?? 0)]));
+        if ($st->rowCount() === 0) errore('La segnalazione è stata modificata da un altro utente: ricarica e riprova.', 409);
+    } else {
+        $anno = (int)substr($dataS, 0, 4);
+        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM segnalazioni WHERE azienda_id = ? AND anno = ? FOR UPDATE');
+        $st->execute([AZ(), $anno]);
+        $num = (int)$st->fetchColumn();
+        $pdo->prepare("INSERT INTO segnalazioni SET $cols, azienda_id = ?, anno = ?, numero = ?, stato = 'aperta', creato = UTC_TIMESTAMP(), creato_da = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?")
+            ->execute(array_merge($v, [AZ(), $anno, $num, $u['username'], $u['username']]));
+        $id = (int)$pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, 'aperta', 'Segnalazione registrata', UTC_TIMESTAMP(), ?)")->execute([$id, $u['username']]);
+    }
+    $pdo->commit();
+    registra('segnalazione_salva', "segnalazione $id: " . $v[5]);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'segnalazione_stato':
+    $u = richiedi_perm('segnalazioni', 'M');
+    $in = input();
+    $s = segnalazione_visibile($u, (int)($in['id'] ?? 0));
+    $nuovo = (string)($in['stato'] ?? '');
+    if (!isset(STATI_SEGNALAZIONE[$nuovo])) errore('Stato non valido.');
+    $nota = testo($in['nota'] ?? '', 500, false, 'Nota');
+    if (in_array($nuovo, ['risolta', 'chiusa'], true) && trim((string)$s['azione']) === '') errore('Per segnare la segnalazione come ' . STATI_SEGNALAZIONE[$nuovo] . ' scrivi prima l\'azione correttiva (e salva).');
+    if ($nuovo === 'annullata' && $nota === '') errore('Indica il motivo dell\'annullamento nella nota.');
+    if ($nuovo === 'chiusa' && $s['stato'] !== 'risolta') errore('Si chiude una segnalazione già Risolta: segnala prima Risolta.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $pdo->prepare("UPDATE segnalazioni SET stato = ?, risolta_il = IF(? IN ('risolta','chiusa'), COALESCE(risolta_il, UTC_TIMESTAMP()), NULL), chiusa_il = IF(? = 'chiusa', UTC_TIMESTAMP(), NULL),
+        aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?")->execute([$nuovo, $nuovo, $nuovo, $u['username'], $s['id']]);
+    $pdo->prepare('INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$s['id'], $nuovo, $nota, $u['username']]);
+    $pdo->commit();
+    registra('segnalazione_stato', "segnalazione {$s['id']} -> $nuovo");
+    json_out(['ok' => true]);
+
+case 'segnalazione_elimina':
+    $u = richiedi_perm('segnalazioni', 'M');
+    $s = segnalazione_visibile($u, (int)(input()['id'] ?? 0));
+    $n = db()->prepare('SELECT COUNT(*) FROM rapportini WHERE segnalazione_id = ?'); $n->execute([$s['id']]);
+    if ((int)$n->fetchColumn() > 0) errore('Ci sono ore collegate a questa segnalazione: scollegale prima dalla Rilevazione ore, oppure annulla la segnalazione.');
+    elimina_allegati('segnalazione', (int)$s['id']);
+    db()->prepare('DELETE FROM segnalazioni WHERE id = ?')->execute([$s['id']]);
+    registra('segnalazione_elimina', segnalazione_numero($s) . ' ' . $s['oggetto']);
+    json_out(['ok' => true]);
+
+case 'segnalazione_richiesta':
+    // segnalazione a carico del cliente: crea la richiesta extra collegata, dove si collegano le ore da fatturare
+    $u = richiedi_perm('segnalazioni', 'M');
+    richiedi_perm('richieste', 'M');
+    $s = segnalazione_visibile($u, (int)(input()['id'] ?? 0));
+    if ($s['richiesta_id']) errore('La segnalazione ha già una richiesta extra collegata.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $anno = (int)gmdate('Y');
+    $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM richieste_extra WHERE azienda_id = ? AND anno = ? FOR UPDATE'); $st->execute([AZ(), $anno]);
+    $num = (int)$st->fetchColumn();
+    $pdo->prepare("INSERT INTO richieste_extra (azienda_id, anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, oggetto, descrizione, categoria, stato, aggiornato_da)
+        VALUES (?, ?, ?, UTC_DATE(), ?, ?, ?, ?, ?, 'consuntivo', 'aperta', ?)")
+        ->execute([AZ(), $anno, $num, $s['cliente_id'], $s['destinazione_id'], $s['cantiere_id'], mb_substr('Segnalazione ' . segnalazione_numero($s) . ': ' . $s['oggetto'], 0, 200),
+            $s['descrizione'], $u['username']]);
+    $qid = (int)$pdo->lastInsertId();
+    $pdo->prepare('UPDATE segnalazioni SET richiesta_id = ?, a_carico_cliente = 1, versione = versione + 1 WHERE id = ?')->execute([$qid, $s['id']]);
+    $pdo->prepare('INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')
+        ->execute([$s['id'], $s['stato'], sprintf('Creata la richiesta extra %d/%03d (a carico del cliente)', $anno, $num), $u['username']]);
+    $pdo->commit();
+    registra('segnalazione_richiesta', segnalazione_numero($s) . " -> richiesta $anno/$num");
+    json_out(['ok' => true, 'richiestaId' => $qid, 'numero' => sprintf('%d/%03d', $anno, $num)]);
+
+case 'tipi_segnalazione_salva':
+    richiedi_perm('segnalazioni', 'M');
+    $in = input();
+    $pdo = db();
+    foreach ((array)($in['tipi'] ?? []) as $i => $t) {
+        $nome = testo($t['nome'] ?? '', 80, false, 'Tipo');
+        $tid = (int)($t['id'] ?? 0);
+        if ($nome === '') continue;
+        if ($tid) $pdo->prepare('UPDATE tipi_segnalazione SET nome = ?, attivo = ?, ordine = ? WHERE id = ?')->execute([$nome, empty($t['attivo']) ? 0 : 1, $i, $tid]);
+        else $pdo->prepare('INSERT IGNORE INTO tipi_segnalazione (nome, ordine) VALUES (?, ?)')->execute([$nome, $i]);
+    }
+    json_out(['ok' => true] + segnalazioni_tabelle());
+
 case 'preventivo_sposta_info':
     // aziende in cui si può spostare il preventivo e clienti dell'azienda scelta, con quello che corrisponde (stessa P.IVA o stesso nome)
     $u = richiedi_perm('preventivi', 'M');
@@ -3290,4 +3440,70 @@ function transizione_consentita(array $u, string $da, string $a): bool
     if (!puo($u, 'rilevazione', 'M')) return false;
     if ($da === 'controllato' || $a === 'controllato') return puo($u, 'rilevazione_controllo', 'M');
     return true;
+}
+
+/* ---------- segnalazioni ---------- */
+function segnalazione_numero(array $s): string { return sprintf('S%d/%03d', $s['anno'], $s['numero']); }
+function segnalazione_visibile(array $u, int $id): array
+{
+    $st = db()->prepare('SELECT * FROM segnalazioni WHERE id = ? AND azienda_id = ?');
+    $st->execute([$id, AZ()]);
+    $s = $st->fetch();
+    if (!$s) errore('Segnalazione non trovata.', 404);
+    if ($s['cantiere_id'] !== null) cantiere_visibile($u, (int)$s['cantiere_id']);
+    return $s;
+}
+/** Una segnalazione vale per il cantiere se è lo stesso, oppure dello stesso cliente o della stessa destinazione. */
+function segnalazione_per_cantiere(array $s, array $k): bool
+{
+    // le ore di intervento stanno di solito in un cantiere extra dello stesso cliente o della stessa destinazione
+    return (int)($s['cantiere_id'] ?? 0) === (int)$k['id'] || (int)$s['cliente_id'] === (int)$k['cliente_id'] || (int)$s['cliente_id'] === (int)($k['cliente_fatt_id'] ?? 0)
+        || ($s['destinazione_id'] !== null && (int)$s['destinazione_id'] === (int)($k['destinazione_id'] ?? 0));
+}
+function segnalazioni_tabelle(): array
+{
+    $tipi = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'attivo' => (int)$r['attivo']], db()->query('SELECT * FROM tipi_segnalazione ORDER BY ordine, nome')->fetchAll());
+    // responsabili: utenti attivi abilitati all'azienda corrente che possono modificare le segnalazioni
+    $ut = [];
+    foreach (db()->query('SELECT id, username, nome, ruolo, attivo FROM utenti WHERE attivo = 1 ORDER BY nome, username') as $x) {
+        $x['id'] = (int)$x['id'];
+        if (!in_array(AZ(), array_map(fn($a) => (int)$a['id'], aziende_utente($x)), true)) continue;
+        if (!puo($x, 'segnalazioni', 'M')) continue;
+        $ut[] = ['id' => $x['id'], 'nome' => $x['nome'] ?: $x['username']];
+    }
+    return ['tipi' => $tipi, 'utenti' => $ut, 'canali' => CANALI_SEGNALAZIONE, 'stati' => STATI_SEGNALAZIONE];
+}
+function segnalazione_json(array $r): array
+{
+    return ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => segnalazione_numero($r), 'data' => $r['data'], 'segnalatoDa' => $r['segnalato_da'], 'canale' => $r['canale'],
+        'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'] ?? '', 'destinazioneId' => (int)($r['destinazione_id'] ?? 0), 'destinazione' => $r['destinazione'] ?? '',
+        'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'cantiere' => $r['cantiere'] ?? '', 'tipoId' => (int)($r['tipo_id'] ?? 0), 'tipo' => $r['tipo'] ?? '', 'priorita' => $r['priorita'],
+        'oggetto' => $r['oggetto'], 'descrizione' => $r['descrizione'] ?? '', 'scadenza' => $r['scadenza'] ?? '', 'responsabileId' => (int)($r['responsabile_id'] ?? 0),
+        'responsabile' => $r['resp_nome'] ?: ($r['resp_user'] ?? ''), 'stato' => $r['stato'], 'aCaricoCliente' => (int)$r['a_carico_cliente'], 'richiestaId' => (int)($r['richiesta_id'] ?? 0),
+        'richiesta' => !empty($r['qnum']) ? sprintf('%d/%03d', $r['qanno'], $r['qnum']) : '', 'causa' => $r['causa'] ?? '', 'azione' => $r['azione'] ?? '', 'note' => $r['note'] ?? '',
+        'risoltaIl' => $r['risolta_il'] ?? '', 'chiusaIl' => $r['chiusa_il'] ?? '', 'creato' => $r['creato'], 'creatoDa' => $r['creato_da'], 'aggiornato' => $r['aggiornato'],
+        'aggiornatoDa' => $r['aggiornato_da'], 'versione' => (int)$r['versione'], 'nAllegati' => (int)($r['n_allegati'] ?? 0), 'ore' => round((float)($r['ore'] ?? 0), 2)];
+}
+function segnalazione_dettaglio(array $s): array
+{
+    $st = db()->prepare("SELECT s.*, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, t.nome AS tipo, ut.nome AS resp_nome, ut.username AS resp_user, q.anno AS qanno, q.numero AS qnum
+        FROM segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN cantieri k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
+        LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN richieste_extra q ON q.id = s.richiesta_id WHERE s.id = ?");
+    $st->execute([$s['id']]);
+    $j = segnalazione_json($st->fetch());
+    $st = db()->prepare('SELECT stato, nota, quando, utente FROM segnalazioni_stati WHERE segnalazione_id = ? ORDER BY id');
+    $st->execute([$s['id']]);
+    $j['stati'] = $st->fetchAll();
+    $j['allegati'] = array_map('allegato_json', allegati_di('segnalazione', (int)$s['id']));
+    // rapportini con le ore: quelli della segnalazione e (se a carico del cliente) quelli della richiesta extra collegata
+    $st = db()->prepare("SELECT r.id, r.stato, r.note, r.cantiere_id, r.richiesta_id, r.segnalazione_id, r.data_chiusura, k.nome AS cantiere,
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
+        (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
+        (SELECT MAX(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS al
+        FROM rapportini r JOIN cantieri k ON k.id = r.cantiere_id WHERE r.segnalazione_id = ? OR (? > 0 AND r.richiesta_id = ?) ORDER BY r.id");
+    $st->execute([$s['id'], (int)$s['richiesta_id'], (int)$s['richiesta_id']]);
+    $j['rapportini'] = array_map(fn($r) => ['id' => (int)$r['id'], 'stato' => $r['stato'], 'note' => $r['note'], 'cantiereId' => (int)$r['cantiere_id'], 'cantiere' => $r['cantiere'],
+        'fatturabile' => $r['richiesta_id'] !== null, 'ore' => round((float)$r['ore'], 2), 'dal' => $r['dal'] ?? '', 'al' => $r['al'] ?? '', 'dataChiusura' => $r['data_chiusura'] ?? '',
+        'allegati' => array_map('allegato_json', allegati_di('rapportino', (int)$r['id']))], $st->fetchAll());
+    return $j;
 }

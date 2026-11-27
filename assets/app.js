@@ -69,7 +69,7 @@ const livProg=p=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.programmi||{})[
 const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const p=(S.user.permessi||{})[f]||"N",lp=livProg("facility");
   return lp==="N"?"N":lp==="L"&&p==="M"?(["rilevazione_controllo","rap_fatturabile","rap_fatturato"].includes(f)?"N":"L"):p};
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
-const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
+const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",segnalazioni:"segnalazioni",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
   utenti:"#admin",azzera:"#admin",permessi:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
@@ -500,14 +500,14 @@ function renderPrevisto(){
     const col=!V.dipMode&&S.collapsed.has(b.c.clienteId),tPb=sum(b.P),tAb=sum(b.totA),tXb=sum(b.totX);
     const editabile=puoPrevisto()&&b.stato==="da_inserire";
     h+=`<tr class="bh st-row-${b.stato}" data-id="${b.id}"><td class="c-name">${vedeVista("cantieri")?`<a class="cant-link" href="#cantieri/${b.c.id}" target="_blank" rel="noopener" title="Apri l'anagrafica del cantiere in una nuova finestra">${esc(b.c.cantiere)}</a>`:esc(b.c.cantiere)}${b.c.destinazione&&norm(b.c.destinazione)!==norm(b.c.cantiere)?`<span class="dest">${esc(b.c.destinazione)}</span>`:""}</td>
-      <td class="info" colspan="${nd+2}"><span class="pill st st-${b.stato}" title="${b.aggDa?`da ${esc(b.aggDa)} il ${esc(itDateTime(b.aggIl))}`:""}">${STATI[b.stato]}</span>${b.extra?`<span class="pill tip">Extra</span>`:b.c.tipologia==="periodico"?`<span class="pill tip">Periodici</span>`:""}${!b.extra?(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`):""}${b.extra?"":`<span class="pill rule">Festivi: ${esc(b.regola)}</span>`}${b.c.note?`<span class="pill nota" title="${esc(b.c.note)}" tabindex="0">Note</span>`:""}${!V.dipMode&&!b.righe.length?`<span class="pill warn">Nessun dipendente nel mese</span>`:""}<span class="bh-act">${editabile&&b.extra&&b.righe.length?`<button class="btn small ${S.selMode&&S.selMode.cid===b.id?"primary":""}" data-selmode="${b.id}">${S.selMode&&S.selMode.cid===b.id?"Selezione attiva":"Collega ore a richiesta"}</button>`:""}${editabile?`<button class="btn small" data-addrow="${b.id}">+ Dipendente</button>`:""}${pulsantiStato(b)}</span></td></tr>`;
+      <td class="info" colspan="${nd+2}"><span class="pill st st-${b.stato}" title="${b.aggDa?`da ${esc(b.aggDa)} il ${esc(itDateTime(b.aggIl))}`:""}">${STATI[b.stato]}</span>${b.extra?`<span class="pill tip">Extra</span>`:b.c.tipologia==="periodico"?`<span class="pill tip">Periodici</span>`:""}${!b.extra?(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`):""}${b.extra?"":`<span class="pill rule">Festivi: ${esc(b.regola)}</span>`}${b.c.note?`<span class="pill nota" title="${esc(b.c.note)}" tabindex="0">Note</span>`:""}${!V.dipMode&&!b.righe.length?`<span class="pill warn">Nessun dipendente nel mese</span>`:""}<span class="bh-act">${editabile&&b.extra&&b.righe.length?`<button class="btn small ${S.selMode&&S.selMode.cid===b.id?"primary":""}" data-selmode="${b.id}">${S.selMode&&S.selMode.cid===b.id?"Selezione attiva":"Collega ore"}</button>`:""}${editabile?`<button class="btn small" data-addrow="${b.id}">+ Dipendente</button>`:""}${pulsantiStato(b)}</span></td></tr>`;
     if(!b.extra)h+=`<tr class="rp"><td class="c-name">Budget previsto</td><td class="c-tipo">P</td><td class="c-tot">${fmt(tPb)}</td>${cells(b.P)}</tr>`;
     if(!col)for(const r of b.rows){
       const inSel=S.selMode&&S.selMode.cid===b.id;
       const dc=r.tok.map((t,k)=>{
         const lk=S.mese.coll.get(`${b.id}|${r.key}|${k+1}`);
-        const cls=cellaCls(t,r.man[k])+(lk?` lk lk-${lk.stato}`:"");
-        const tit=lk?` title="Richiesta ${esc(lk.numero)} · ${esc(lk.oggetto)} · rapportino ${lk.rapportinoId} (${esc(STATI_RAP[lk.stato])})"`:"";
+        const cls=cellaCls(t,r.man[k])+(lk?` lk lk-${lk.stato}${lk.segnalazione?" lk-sg":""}`:"");
+        const tit=lk?` title="${lk.segnalazione?"Segnalazione":"Richiesta"} ${esc(lk.numero)} · ${esc(lk.oggetto)} · rapportino ${lk.rapportinoId} (${esc(STATI_RAP[lk.stato])})"`:"";
         if(inSel){const sk=`${r.key}|${k+1}`;return `<td class="d ${colCls[k]}${cls} selcell${S.selMode.set.has(sk)?" sel":""}" data-sk="${sk}"${tit}>${esc(tokTesto(t))}</td>`}
         if(lk&&!editabile)return `<td class="d ${colCls[k]}${cls}"${tit}>${esc(tokTesto(t))}</td>`;
         if(editabile)return `<td class="d ${colCls[k]}${cls}"${tit}><input class="xin" data-ck="${b.id}|${r.key}|${k+1}" aria-label="${esc(r.nome)} giorno ${k+1}" value="${esc(tokTesto(t))}"></td>`;
@@ -1568,33 +1568,55 @@ $("selUnlink").onclick=async()=>{
 function richiestaPerCantiere(q,c){return q.cantiereId?q.cantiereId===c.id:(q.clienteId===c.clienteId||(c.clienteFattId&&q.clienteId===c.clienteFattId)||(!!q.clienteFattId&&q.clienteFattId===(c.clienteFattId||c.clienteId))||(!!q.destinazioneId&&q.destinazioneId===c.destinazioneId))}
 $("selLink").onclick=async()=>{
   const sel=S.selMode,c=S.cantieri.get(sel.cid);
-  try{const [q,r]=await Promise.all([api("richieste"),api("rapportini")]);S.richieste=q.richieste;S.rapportini=r.rapportini}catch(err){toast(err.message);return}
+  try{const [q,r,sg]=await Promise.all([api("richieste"),api("rapportini"),puoV("segnalazioni")?api("segnalazioni"):Promise.resolve({segnalazioni:[]})]);S.richieste=q.richieste;S.rapportini=r.rapportini;S.lkSegn=sg.segnalazioni}catch(err){toast(err.message);return}
   const L=S.richieste.filter(q=>q.stato==="aperta"&&richiestaPerCantiere(q,c));
   L.sort((a,b)=>(a.cantiereId===c.id?0:1)-(b.cantiereId===c.id?0:1)||b.anno-a.anno||b.id-a.id);
-  if(!L.length){toast(`Nessuna richiesta extra aperta per ${c.cliente}${c?" · "+c.cantiere:""}. ${puoExtra()?"Creala nella pagina Extra → Richieste extra.":"Chiedi all'amministratore o al direttore di crearla."}`,7000);return}
-  $("lkInfo").textContent=`${c.cliente} · ${c.cantiere} · ${sel.set.size} ${sel.set.size===1?"giorno":"giorni"} · ${nf.format(oreSelezionate())} h. Se un giorno era già collegato a un'altra richiesta, viene spostato.`;
-  $("lkReq").innerHTML=L.map(q=>`<option value="${q.id}">${esc(q.numero)} · ${esc(q.oggetto)}</option>`).join("");
+  // segnalazioni da risolvere dello stesso cantiere (o, senza cantiere, dello stesso cliente o destinazione), non a carico del cliente
+  const G=(S.lkSegn||[]).filter(g=>!["chiusa","annullata"].includes(g.stato)&&!g.richiestaId&&(g.cantiereId===c.id||g.clienteId===c.clienteId||(!!c.clienteFattId&&g.clienteId===c.clienteFattId)||(!!g.destinazioneId&&g.destinazioneId===c.destinazioneId)));
+  G.sort((a,b)=>(a.cantiereId===c.id?0:1)-(b.cantiereId===c.id?0:1)||b.id-a.id);
+  if(!L.length&&!G.length){toast(`Nessuna richiesta extra aperta né segnalazione da risolvere per ${c.cliente}${c?" · "+c.cantiere:""}. ${puoExtra()?"Creala nella pagina Extra.":"Chiedi all'amministratore o al direttore di crearla."}`,7000);return}
+  S.lkL=L;S.lkG=G;
+  document.querySelector(`input[name=lkCosa][value=${L.length?"richiesta":"segnalazione"}]`).checked=true;
+  document.querySelector("input[name=lkCosa][value=segnalazione]").disabled=!G.length;document.querySelector("input[name=lkCosa][value=richiesta]").disabled=!L.length;
+  $("lkInfo").textContent=`${c.cliente} · ${c.cantiere} · ${sel.set.size} ${sel.set.size===1?"giorno":"giorni"} · ${nf.format(oreSelezionate())} h. Se un giorno era già collegato altrove, viene spostato.`;
   $("lkFile").value="";$("lkNote").value="";$("lkDone").checked=false;$("lkChius").value="";
-  aggiornaRapportiniDlg();$("lkDlg").showModal();
+  lkRiempi();$("lkDlg").showModal();
 };
+const lkSegn=()=>document.querySelector("input[name=lkCosa]:checked")?.value==="segnalazione";
+function lkRiempi(){
+  const sg=lkSegn();
+  $("lkTit").textContent=sg?"Collega ore a una segnalazione":"Collega ore a una richiesta extra";$("lkReqLbl").textContent=sg?"Segnalazione":"Richiesta extra";
+  $("lkReq").innerHTML=(sg?S.lkG:S.lkL).map(q=>`<option value="${q.id}">${esc(q.numero)} · ${esc(q.oggetto)}</option>`).join("");
+  aggiornaRapportiniDlg();
+}
+document.querySelectorAll("input[name=lkCosa]").forEach(r=>r.addEventListener("change",lkRiempi));
 function aggiornaRapportiniDlg(){
-  const qid=+$("lkReq").value,q=S.richieste.find(x=>x.id===qid),cid=S.selMode.cid;
+  const qid=+$("lkReq").value,cid=S.selMode.cid;
+  if(lkSegn()){
+    const g=(S.lkG||[]).find(x=>x.id===qid);
+    $("lkReqInfo").innerHTML=g?`${esc(g.tipo||"Segnalazione")} · priorità ${esc(g.priorita)} · ${esc(STATI_SEGN[g.stato]||g.stato)} · ore già collegate ${esc(ore(g.ore)||"0 h")}. Le ore di una segnalazione sono un costo interno e non vanno in fatturazione.`:"";
+    $("lkChius").value="";$("lkRap").innerHTML=`<option value="0">Nuovo rapportino</option>`;
+    if(g)api("segnalazione",undefined,"&id="+g.id).then(d=>{if(+$("lkReq").value!==g.id||!lkSegn())return;S.lkRapS=d.segnalazione.rapportini.filter(r=>!r.fatturabile&&r.cantiereId===cid);
+      $("lkRap").innerHTML=`<option value="0">Nuovo rapportino</option>`+S.lkRapS.map(r=>`<option value="${r.id}">Rapportino ${r.id} · ${esc(STATI_RAP[r.stato])} · ${esc(ore(r.ore)||"0 h")} · ${r.allegati.length} PDF</option>`).join("")}).catch(()=>{});
+    return;
+  }
+  const q=S.richieste.find(x=>x.id===qid);
   $("lkReqInfo").innerHTML=q?`${esc(CAT_RIC[q.categoria])}${q.importo!=null?" · importo "+esc(eur(q.importo)):""}${q.budgetOre!=null?" · budget "+esc(ore(q.budgetOre)):""} · ore già collegate ${esc(ore(q.oreCollegate)||"0 h")}`:"";
   const R=S.rapportini.filter(r=>r.richiestaId===qid&&r.cantiereId===cid&&r.stato!=="fatturato");
   $("lkChius").value="";
   $("lkRap").innerHTML=`<option value="0">Nuovo rapportino</option>`+R.map(r=>`<option value="${r.id}">Rapportino ${r.id} · ${esc(STATI_RAP[r.stato])} · ${esc(ore(r.ore)||"0 h")} · ${r.allegati.length} PDF</option>`).join("");
 }
 $("lkReq").addEventListener("change",aggiornaRapportiniDlg);
-$("lkRap").addEventListener("change",()=>{const r=S.rapportini.find(x=>x.id===+$("lkRap").value);$("lkChius").value=r&&r.dataChiusura||""});
+$("lkRap").addEventListener("change",()=>{const r=(lkSegn()?S.lkRapS||[]:S.rapportini).find(x=>x.id===+$("lkRap").value);$("lkChius").value=r&&r.dataChiusura||""});
 $("lkNo").onclick=()=>$("lkDlg").close();
 $("lkForm").addEventListener("submit",async e=>{
   e.preventDefault();
-  const sel=S.selMode,files=$("lkFile").files,rid0=+$("lkRap").value,esistente=S.rapportini.find(r=>r.id===rid0);
+  const sel=S.selMode,files=$("lkFile").files,rid0=+$("lkRap").value,esistente=(lkSegn()?S.lkRapS||[]:S.rapportini).find(r=>r.id===rid0);
   if($("lkDone").checked&&!files.length&&!(esistente&&esistente.allegati.length)){toast("Per segnare il lavoro eseguito carica almeno un PDF del rapportino.");return}
   $("lkOk").disabled=true;
   try{
     const celle=[...sel.set].map(x=>{const [riga,g]=x.split("|");return {riga,giorno:+g}});
-    const r=await api("rapportino_salva",{cantiereId:sel.cid,anno:S.year,mese:S.month,richiestaId:+$("lkReq").value,rapportinoId:rid0,celle,note:$("lkNote").value.trim(),dataChiusura:$("lkChius").value});
+    const r=await api("rapportino_salva",{cantiereId:sel.cid,anno:S.year,mese:S.month,richiestaId:lkSegn()?0:+$("lkReq").value,segnalazioneId:lkSegn()?+$("lkReq").value:0,rapportinoId:rid0,celle,note:$("lkNote").value.trim(),dataChiusura:$("lkChius").value});
     if(files.length)await caricaFile("rapportino",r.id,files);
     if($("lkDone").checked&&(!esistente||esistente.stato==="in_corso"))await api("rapportino_stato",{id:r.id,stato:"eseguito"});
     $("lkDlg").close();sel.set.clear();toast(`Ore collegate al rapportino ${r.id}`+(files.length?` · ${files.length} PDF caricati`:""));await caricaMese();aggiornaSelBar();
@@ -1940,13 +1962,13 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
   if(!vedeVista(v))v="home";
   S.prog=progDi(v);aggiornaMenu();
-  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="prevmodello")apriModelloPrev();
+  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="segnalazioni")apriSegnalazioni();if(v==="prevmodello")apriModelloPrev();
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
@@ -3238,3 +3260,146 @@ $("spForm").addEventListener("submit",async e=>{e.preventDefault();
   try{const r=await api("preventivo_sposta",{id,aziendaId:+$("spAz").value,clienteId:cli,copiaCliente:copia?1:0});$("spDlg").close();
     S.pv=null;S.pvDirty=false;toast(`Preventivo spostato in ${r.azienda}. Per vederlo passa a quell'azienda dal pulsante in alto.`,8000);apriPreventivi();if(copia)caricaDati()}
   catch(err){toast(err.message,7000)}});
+
+/* ================= Segnalazioni =================
+   Reclami, non conformità, guasti...: cliente/cantiere, tipo, priorità, scadenza, responsabile, stati con storico,
+   causa e azione correttiva, allegati, ore collegate dalla Rilevazione ore tramite rapportino (costo interno);
+   se a carico del cliente si crea la richiesta extra collegata e le ore seguono la fatturazione. */
+const STATI_SEGN={aperta:"Aperta",presa_in_carico:"Presa in carico",in_lavorazione:"In lavorazione",risolta:"Risolta",chiusa:"Chiusa",annullata:"Annullata"};
+const PRIO_SEGN={urgente:"Urgente",alta:"Alta",media:"Media",bassa:"Bassa"};
+const GG_PRIO={urgente:1,alta:3,media:7,bassa:15};   // scadenza proposta in base alla priorità
+const sgAperta=g=>!["risolta","chiusa","annullata"].includes(g.stato);
+const sgScaduta=g=>sgAperta(g)&&g.scadenza&&g.scadenza<oggiIso();
+const piuGiorni=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+async function apriSegnalazioni(){
+  try{const d=await api("segnalazioni");S.sgL=d.segnalazioni;S.sgT={tipi:d.tipi,utenti:d.utenti,canali:d.canali}}catch(err){toast(err.message);return}
+  const anni=[...new Set(S.sgL.map(g=>g.anno))].sort((a,b)=>b-a),ca=$("sgAnno").value;
+  $("sgAnno").innerHTML=`<option value="">Tutti</option>`+anni.map(a=>`<option>${a}</option>`).join("");$("sgAnno").value=anni.includes(+ca)?ca:"";
+  if($("sgStato").options.length<3)$("sgStato").innerHTML+=Object.entries(STATI_SEGN).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  const ct=$("sgTipo").value;$("sgTipo").innerHTML=`<option value="">Tutti</option>`+S.sgT.tipi.map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join("");$("sgTipo").value=ct;
+  const cl=new Map(S.sgL.map(g=>[g.clienteId,g.cliente])),cc=$("sgCli").value;
+  $("sgCli").innerHTML=`<option value="">Tutti</option>`+[...cl].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),"it")).map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join("");$("sgCli").value=cc;
+  const cr=$("sgResp").value;$("sgResp").innerHTML=`<option value="">Tutti</option><option value="-1">Senza responsabile</option>`+S.sgT.utenti.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join("");$("sgResp").value=cr;
+  const m=puoM("segnalazioni");$("sgNuova").hidden=!m;$("sgTipiBtn").hidden=!m;
+  if(S.sg)renderSegnalazione();else renderSegnalazioni();
+}
+function sgFiltrate(){
+  const fa=$("sgAnno").value,fs=$("sgStato").value,ft=$("sgTipo").value,fp=$("sgPrio").value,fc=$("sgCli").value,fr=$("sgResp").value,q=$("sgTxt").value.trim().toLowerCase(),sc=$("sgScadute").checked;
+  return (S.sgL||[]).filter(g=>(!fa||String(g.anno)===fa)&&(!fs||(fs==="aperte"?sgAperta(g):g.stato===fs))&&(!ft||String(g.tipoId)===ft)&&(!fp||g.priorita===fp)&&(!fc||String(g.clienteId)===fc)
+    &&(!fr||(fr==="-1"?!g.responsabileId:String(g.responsabileId)===fr))&&(!sc||sgScaduta(g))&&(!q||`${g.numero} ${g.oggetto} ${g.cliente} ${g.cantiere} ${g.destinazione} ${g.segnalatoDa} ${g.tipo}`.toLowerCase().includes(q)));
+}
+function renderSegnalazioni(){
+  $("sgBar").hidden=false;
+  const L=sgFiltrate(),T=S.sgL||[];
+  const ris=T.filter(g=>g.risoltaIl&&g.data),medio=ris.length?sum(ris.map(g=>(new Date(g.risoltaIl.replace(" ","T")+"Z")-new Date(g.data.replace(" ","T")))/86400000))/ris.length:null;
+  $("sgOff").innerHTML=`<div class="tiles4">
+    <div class="tile"><small>Da risolvere</small><b>${T.filter(sgAperta).length}</b></div>
+    <div class="tile ${T.some(sgScaduta)?"bad":"good"}"><small>Scadute</small><b>${T.filter(sgScaduta).length}</b></div>
+    <div class="tile ${T.some(g=>sgAperta(g)&&g.priorita==="urgente")?"bad":""}"><small>Urgenti da risolvere</small><b>${T.filter(g=>sgAperta(g)&&g.priorita==="urgente").length}</b></div>
+    <div class="tile"><small>Risolte da chiudere</small><b>${T.filter(g=>g.stato==="risolta").length}</b></div>
+    <div class="tile"><small>Tempo medio di risoluzione</small><b>${medio==null?"—":nf.format(Math.max(0,medio))+" gg"}</b></div></div>
+   <div class="cardwide"><table class="list sgtab"><thead><tr><th>N.</th><th>Data</th><th>Cliente · cantiere</th><th>Oggetto</th><th>Priorità</th><th>Scadenza</th><th>Responsabile</th><th>Stato</th><th class="num">Ore</th><th class="num">All.</th></tr></thead><tbody>
+   ${L.length?L.map(g=>`<tr class="click${sgScaduta(g)?" sgscad":""}" data-sgid="${g.id}"><td><b>${esc(g.numero)}</b></td><td>${esc(itDate(g.data.slice(0,10)))}</td>
+     <td>${esc(g.cliente)}${g.cantiere?`<span class="note" style="display:block">${esc(g.cantiere)}</span>`:g.destinazione?`<span class="note" style="display:block">${esc(g.destinazione)}</span>`:""}</td>
+     <td>${esc(g.oggetto)}<span class="note" style="display:block">${esc(g.tipo)}${g.aCaricoCliente?" · a carico del cliente":""}</span></td>
+     <td><span class="sgprio sgprio-${g.priorita}">${PRIO_SEGN[g.priorita]}</span></td>
+     <td class="${sgScaduta(g)?"over":""}">${g.scadenza?esc(itDate(g.scadenza)):""}${sgScaduta(g)?" · scaduta":""}</td><td>${esc(g.responsabile)}</td>
+     <td><span class="sgst sgst-${g.stato}">${STATI_SEGN[g.stato]}</span></td><td class="num">${g.ore?nf.format(g.ore):""}</td><td class="num">${g.nAllegati||""}</td></tr>`).join("")
+     :`<tr><td colspan="10" class="empty">Nessuna segnalazione con i filtri scelti.</td></tr>`}</tbody></table></div>`;
+}
+["sgAnno","sgStato","sgTipo","sgPrio","sgCli","sgResp","sgScadute"].forEach(id=>$(id).addEventListener("change",()=>{if(!S.sg)renderSegnalazioni()}));$("sgTxt").addEventListener("input",()=>{if(!S.sg)renderSegnalazioni()});
+$("sgOff").addEventListener("click",e=>{const tr=e.target.closest("tr[data-sgid]");if(tr&&!S.sg)apriSegnalazione(+tr.dataset.sgid)});
+async function apriSegnalazione(id){try{const d=await api("segnalazione",undefined,"&id="+id);S.sg=d.segnalazione;S.sgDirty=false;renderSegnalazione();$("sgOff").scrollIntoView({block:"start"})}catch(err){toast(err.message)}}
+const oraLocale=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+$("sgNuova").onclick=()=>{
+  S.sg={id:0,numero:"",data:oraLocale(),segnalatoDa:"",canale:"telefono",clienteId:+$("sgCli").value||0,cantiereId:0,destinazioneId:0,tipoId:0,priorita:"media",oggetto:"",descrizione:"",
+    scadenza:piuGiorni(oggiIso(),GG_PRIO.media),scadAuto:true,responsabileId:(S.sgT.utenti.find(x=>x.nome===S.user.nome)||{}).id||0,stato:"aperta",aCaricoCliente:0,richiestaId:0,causa:"",azione:"",note:"",
+    stati:[],allegati:[],rapportini:[],versione:0};
+  S.sgDirty=true;renderSegnalazione();
+};
+function renderSegnalazione(){
+  const g=S.sg,m=puoM("segnalazioni"),dis=m?"":"disabled";$("sgBar").hidden=true;
+  const cli=[...S.clienti.values()].filter(k=>k.attivo||k.id===g.clienteId).sort((a,b)=>a.ragione_sociale.localeCompare(b.ragione_sociale,"it"));
+  const cant=[...S.cantieri.values()].filter(c=>c.clienteId===g.clienteId||c.id===g.cantiereId).sort((a,b)=>a.cantiere.localeCompare(b.cantiere,"it"));
+  const dest=[...S.destinazioni.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"it"));
+  const opt=(L,sel,vuoto)=>`<option value="0">${vuoto}</option>`+L.map(([v,l])=>`<option value="${v}" ${+v===+sel?"selected":""}>${esc(l)}</option>`).join("");
+  const oreTot=sum(g.rapportini.map(r=>r.ore));
+  const dataIn=String(g.data||"").replace(" ","T").slice(0,16);
+  $("sgOff").innerHTML=`<button class="back" id="sgBack">← Torna all'elenco segnalazioni</button>
+  <div class="card"><div class="rowflex"><h2 style="margin:0">${g.id?`Segnalazione ${esc(g.numero)}`:"Nuova segnalazione"} ${g.id?`<span class="sgst sgst-${g.stato}">${STATI_SEGN[g.stato]}</span> <span class="sgprio sgprio-${g.priorita}">${PRIO_SEGN[g.priorita]}</span>`:""}${g.id&&sgScaduta(g)?` <span class="pill bad">Scaduta</span>`:""}</h2>
+    <span class="actions">${m&&g.id?`<button class="btn danger" type="button" id="sgDel">Elimina</button>`:""}</span></div>
+    ${g.id?`<div class="pvstati"><span class="note">Stato:</span> ${Object.entries(STATI_SEGN).map(([k,v])=>`<button type="button" class="btn small ${k===g.stato?"sgst sgst-"+k:""}" data-sgst="${k}" ${m?"":"disabled"}>${v}</button>`).join("")}</div>
+      <details class="sgstor"><summary class="note">Storico (${g.stati.length}) · ultimo: ${g.stati.length?`${esc(STATI_SEGN[g.stati[g.stati.length-1].stato]||"")} ${esc(itDateTime(g.stati[g.stati.length-1].quando))} (${esc(g.stati[g.stati.length-1].utente)})`:""}</summary>
+      <table class="simple">${g.stati.slice().reverse().map(x=>`<tr><td>${esc(itDateTime(x.quando))}</td><td><span class="sgst sgst-${x.stato}">${esc(STATI_SEGN[x.stato]||x.stato)}</span></td><td>${esc(x.utente)}</td><td>${esc(x.nota)}</td></tr>`).join("")}</table></details>`:""}
+    <form id="sgForm" class="frm" autocomplete="off">
+      <label for="sg_data">Data e ora della segnalazione<input type="datetime-local" id="sg_data" value="${esc(dataIn)}" ${dis}></label>
+      <label for="sg_da">Segnalato da<input id="sg_da" value="${esc(g.segnalatoDa)}" placeholder="es. Sig.ra Rossi, ufficio tecnico" maxlength="150" ${dis}></label>
+      <label for="sg_can">Canale<select id="sg_can" data-nosearch="1" ${dis}><option value="">—</option>${Object.entries(S.sgT.canali).map(([k,v])=>`<option value="${k}" ${k===g.canale?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+      <label for="sg_cli">Cliente<select id="sg_cli" ${dis}>${opt(cli.map(k=>[k.id,k.ragione_sociale]),g.clienteId,"— scegli —")}</select></label>
+      <label for="sg_cant">Cantiere<select id="sg_cant" ${dis}>${opt(cant.map(c=>[c.id,c.cantiere]),g.cantiereId,g.clienteId?"— nessuno / tutto il cliente —":"— scegli prima il cliente —")}</select></label>
+      <label for="sg_dest">Destinazione<select id="sg_dest" ${dis}>${opt(dest.map(d=>[d.id,d.nome]),g.destinazioneId,"—")}</select></label>
+      <label for="sg_tipo">Tipo<select id="sg_tipo" data-nosearch="1" ${dis}>${opt(S.sgT.tipi.filter(t=>t.attivo||t.id===g.tipoId).map(t=>[t.id,t.nome]),g.tipoId,"—")}</select></label>
+      <label for="sg_prio">Priorità<select id="sg_prio" data-nosearch="1" ${dis}>${Object.entries(PRIO_SEGN).map(([k,v])=>`<option value="${k}" ${k===g.priorita?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label for="sg_scad">Da risolvere entro<input type="date" id="sg_scad" value="${esc(g.scadenza||"")}" ${dis}></label>
+      <label for="sg_resp">Responsabile<select id="sg_resp" ${dis}>${opt(S.sgT.utenti.map(x=>[x.id,x.nome]),g.responsabileId,"— nessuno —")}</select></label>
+      <label class="wide" for="sg_ogg">Oggetto<input id="sg_ogg" value="${esc(g.oggetto)}" maxlength="200" placeholder="in breve: cosa è successo" ${dis}></label>
+      <label class="wide" for="sg_desc">Descrizione<textarea id="sg_desc" rows="4" ${dis}>${esc(g.descrizione)}</textarea></label>
+      <label class="chk wide" style="flex-direction:row;align-items:center;color:var(--ink)"><input type="checkbox" id="sg_carico" ${g.aCaricoCliente?"checked":""} ${dis||(g.richiestaId?"disabled":"")}> Intervento a carico del cliente (le ore si fatturano tramite una richiesta extra collegata)</label>
+    </form></div>
+  <div class="card"><h2>Risoluzione</h2>
+    <div class="frm"><label class="wide" for="sg_causa">Causa<textarea id="sg_causa" rows="3" ${dis} placeholder="perché è successo">${esc(g.causa)}</textarea></label>
+    <label class="wide" for="sg_az">Azione correttiva <span class="note">(obbligatoria per segnare Risolta)</span><textarea id="sg_az" rows="3" ${dis} placeholder="cosa è stato fatto per risolvere e per evitare che si ripeta">${esc(g.azione)}</textarea></label>
+    <label class="wide" for="sg_note">Note interne<textarea id="sg_note" rows="2" ${dis}>${esc(g.note)}</textarea></label></div></div>
+  ${g.id?`<div class="card"><div class="rowflex"><h2 style="margin:0">Ore e rapportini</h2><span class="note">Totale ore collegate: <b>${nf.format(oreTot)} h</b></span></div>
+    ${g.aCaricoCliente?(g.richiestaId?`<p>Richiesta extra collegata: <a href="#" data-sgq="${g.richiestaId}"><b>${esc(g.richiesta)}</b> ↗</a> — le ore da fatturare si collegano a questa richiesta.</p>`
+      :`<p class="note">Intervento a carico del cliente: crea la richiesta extra collegata per collegarvi le ore e fatturarle.</p>${m&&puoM("richieste")?`<button class="btn primary" type="button" id="sgCreaQ">Crea richiesta extra collegata</button>`:`<p class="note">Serve il permesso di modifica delle Richieste extra.</p>`}`)
+      :`<p class="note">Per collegare le ore: in <b>Rilevazione ore</b> seleziona i giorni del cantiere → <b>Collega</b> → scegli <b>Segnalazione</b>. Sono un costo interno e non vanno in fatturazione.</p>`}
+    ${g.rapportini.length?`<table class="simple"><tr><th>Rapportino</th><th>Cantiere</th><th>Periodo</th><th class="num">Ore</th><th>Stato</th><th>PDF</th></tr>${g.rapportini.map(r=>`<tr><td>${r.id}${r.fatturabile?` <span class="pill tip">da fatturare</span>`:""}</td><td>${esc(r.cantiere)}</td><td>${r.dal?esc(itDate(r.dal))+(r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""):""}</td><td class="num">${nf.format(r.ore)}</td><td>${esc(STATI_RAP[r.stato]||r.stato)}</td><td>${r.allegati.map(a=>`<a href="${urlAll(a.id)}" target="_blank" rel="noopener">${esc(a.nome)}</a>`).join("<br>")}</td></tr>`).join("")}</table>`:`<p class="note">Nessuna ora collegata.</p>`}</div>
+  <div class="card"><h2>Allegati</h2><p class="note">Foto, email del cliente, verbali, documenti…</p>
+    ${g.allegati.length?`<table class="simple">${g.allegati.map(a=>`<tr><td><a href="${urlAll(a.id)}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">· ${dimF(a.dimensione)} · ${esc(a.caricatoDa)} · ${esc(itDateTime(a.caricato))}</span></td><td style="text-align:right">${m?`<button class="btn small danger" type="button" data-sgadel="${a.id}">Elimina</button>`:""}</td></tr>`).join("")}</table>`:`<p class="note">Nessun allegato.</p>`}
+    ${m?`<div class="actions" style="margin-top:6px"><input type="file" id="sgFile" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.doc,.docx,.xls,.xlsx,.eml,.msg,.txt,.zip,.mp4,.mov"><button class="btn" type="button" id="sgUp">Carica</button></div>`:""}</div>`
+  :`<div class="card"><p class="note">Salva la segnalazione: poi potrai caricare gli allegati e collegare le ore.</p></div>`}
+  ${m?`<div class="sticky-save"><span id="sgDirtyLbl" class="${S.sgDirty?"dirty":"note"}">${S.sgDirty?"Modifiche non salvate":"Nessuna modifica"}</span><span class="actions"><button class="btn" type="button" id="sgAnnulla">Annulla modifiche</button><button class="btn primary" type="button" id="sgSalva">Salva segnalazione</button></span></div>`:""}`;
+}
+function sgSporco(){S.sgDirty=true;const l=$("sgDirtyLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}
+$("sgOff").addEventListener("input",e=>{const g=S.sg;if(!g)return;const t=e.target,map={sg_data:"data",sg_da:"segnalatoDa",sg_ogg:"oggetto",sg_desc:"descrizione",sg_causa:"causa",sg_az:"azione",sg_note:"note",sg_scad:"scadenza"};
+  if(map[t.id]){g[map[t.id]]=t.value;if(t.id==="sg_scad")g.scadAuto=false;sgSporco()}});
+$("sgOff").addEventListener("change",e=>{const g=S.sg;if(!g)return;const t=e.target;
+  if(t.id==="sg_cli"){g.clienteId=+t.value;g.cantiereId=0;sgSporco();renderSegnalazione()}
+  else if(t.id==="sg_cant"){g.cantiereId=+t.value;const c=S.cantieri.get(g.cantiereId);if(c&&c.destinazioneId)g.destinazioneId=c.destinazioneId;sgSporco();renderSegnalazione()}
+  else if(t.id==="sg_dest"){g.destinazioneId=+t.value;sgSporco()}
+  else if(t.id==="sg_tipo"){g.tipoId=+t.value;sgSporco()}
+  else if(t.id==="sg_can"){g.canale=t.value;sgSporco()}
+  else if(t.id==="sg_resp"){g.responsabileId=+t.value;sgSporco()}
+  else if(t.id==="sg_carico"){g.aCaricoCliente=t.checked?1:0;sgSporco()}
+  else if(t.id==="sg_prio"){g.priorita=t.value;if(!g.id&&g.scadAuto){g.scadenza=piuGiorni(String(g.data).slice(0,10)||oggiIso(),GG_PRIO[g.priorita]);$("sg_scad").value=g.scadenza}sgSporco()}});
+$("sgOff").addEventListener("click",async e=>{
+  const b=e.target.closest("button,a");if(!b||!S.sg)return;const g=S.sg;
+  if(b.id==="sgBack"){if(S.sgDirty&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;S.sg=null;S.sgDirty=false;apriSegnalazioni();return}
+  if(b.id==="sgAnnulla"){if(!g.id){S.sg=null;apriSegnalazioni();return}apriSegnalazione(g.id);return}
+  if(b.id==="sgSalva"){if(!g.clienteId){toast("Scegli il cliente");return}if(!g.oggetto.trim()){toast("Scrivi l'oggetto");return}
+    try{const r=await api("segnalazione_salva",{...g,data:String(g.data).replace("T"," ")});toast("Segnalazione salvata");S.sgDirty=false;await apriSegnalazione(r.id);api("segnalazioni").then(d=>S.sgL=d.segnalazioni).catch(()=>{})}catch(err){toast(err.message,7000)}return}
+  if(b.dataset.sgst){if(S.sgDirty){toast("Salva prima le modifiche");return}const st=b.dataset.sgst;if(st===g.stato)return;
+    const nota=prompt(`Stato "${STATI_SEGN[st]}": nota ${st==="annullata"?"(obbligatoria: motivo)":"facoltativa"}`,"");if(nota===null)return;
+    try{await api("segnalazione_stato",{id:g.id,stato:st,nota});toast(`Stato: ${STATI_SEGN[st]}`);apriSegnalazione(g.id)}catch(err){toast(err.message,7000)}return}
+  if(b.id==="sgDel"){if(!(await ask(`Eliminare la segnalazione ${g.numero} con i suoi allegati?`,"Elimina")))return;try{await api("segnalazione_elimina",{id:g.id});S.sg=null;toast("Segnalazione eliminata");apriSegnalazioni()}catch(err){toast(err.message,7000)}return}
+  if(b.id==="sgCreaQ"){if(S.sgDirty){toast("Salva prima le modifiche");return}if(!(await ask("Creare la richiesta extra (a consuntivo) collegata a questa segnalazione? Le ore da fatturare andranno collegate a quella richiesta.","Crea")))return;
+    try{const r=await api("segnalazione_richiesta",{id:g.id});toast(`Creata la richiesta extra ${r.numero}`);apriSegnalazione(g.id)}catch(err){toast(err.message,7000)}return}
+  if(b.dataset.sgq){e.preventDefault();try{const d=await api("richieste");S.richieste=d.richieste;const n=S.richieste.find(x=>x.id===+b.dataset.sgq);if(!n){toast("Richiesta non visibile");return}S.qDet=clone(n);S.rend=null;showView("richieste")}catch(err){toast(err.message)}return}
+  if(b.id==="sgUp"){const f=$("sgFile").files;if(!f.length){toast("Scegli prima il file");return}b.disabled=true;try{await caricaFile("segnalazione",g.id,f);toast("File caricato");apriSegnalazione(g.id)}catch(err){toast(err.message,6000);b.disabled=false}return}
+  if(b.dataset.sgadel){if(!(await ask("Eliminare il file?","Elimina")))return;try{await api("allegato_elimina",{id:+b.dataset.sgadel});apriSegnalazione(g.id)}catch(err){toast(err.message,6000)}return}
+});
+/* tipi di segnalazione */
+$("sgTipiBtn").onclick=()=>{S.sgTipiEd=clone(S.sgT.tipi);sgTipiRender();$("sgTipiDlg").showModal()};
+function sgTipiRender(){$("sgTipiList").innerHTML=`<table class="simple">${S.sgTipiEd.map((t,i)=>`<tr><td><input class="tbin" data-sti="${i}" value="${esc(t.nome)}" maxlength="80" aria-label="Tipo"></td><td><label class="chk" style="flex-direction:row"><input type="checkbox" data-sta="${i}" ${t.attivo?"checked":""} data-libero="1"> attivo</label></td></tr>`).join("")}</table>`}
+$("sgTipiList").addEventListener("input",e=>{const i=e.target.dataset.sti;if(i!==undefined)S.sgTipiEd[+i].nome=e.target.value});
+$("sgTipiList").addEventListener("change",e=>{const i=e.target.dataset.sta;if(i!==undefined)S.sgTipiEd[+i].attivo=e.target.checked?1:0});
+$("sgTipiAdd").onclick=()=>{S.sgTipiEd.push({id:0,nome:"",attivo:1});sgTipiRender();$("sgTipiList").querySelector(`[data-sti="${S.sgTipiEd.length-1}"]`).focus()};
+$("sgTipiNo").onclick=()=>$("sgTipiDlg").close();
+$("sgTipiForm").addEventListener("submit",async e=>{e.preventDefault();try{const d=await api("tipi_segnalazione_salva",{tipi:S.sgTipiEd});S.sgT.tipi=d.tipi;$("sgTipiDlg").close();toast("Tipi salvati");apriSegnalazioni()}catch(err){toast(err.message,6000)}});
+$("sgXls").onclick=()=>{
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const L=sgFiltrate(),aoa=[["Numero","Data","Segnalato da","Canale","Cliente","Destinazione","Cantiere","Tipo","Priorità","Oggetto","Descrizione","Scadenza","Responsabile","Stato","A carico del cliente","Richiesta extra","Causa","Azione correttiva","Risolta il","Chiusa il","Ore"]];
+  for(const g of L)aoa.push([g.numero,itDateTime(g.data),g.segnalatoDa,S.sgT.canali[g.canale]||"",g.cliente,g.destinazione,g.cantiere,g.tipo,PRIO_SEGN[g.priorita],g.oggetto,g.descrizione,itDate(g.scadenza),g.responsabile,STATI_SEGN[g.stato],g.aCaricoCliente?"sì":"",g.richiesta,g.causa,g.azione,itDateTime(g.risoltaIl),itDateTime(g.chiusaIl),g.ore||null]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Segnalazioni");XLSX.writeFile(wb,`Segnalazioni_${oggiIso()}.xlsx`);
+};

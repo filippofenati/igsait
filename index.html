@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v55">
+<link rel="stylesheet" href="assets/app.css?v=v56">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -43,7 +43,7 @@
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Controllo ore ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="oredip">Ore dipendenti</button><button data-prog="facility" data-view="ctrlcant">Controllo cantieri</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
+      <button data-prog="facility" data-view="segnalazioni">Segnalazioni</button><button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Commerciale ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="preventivi">Preventivi</button><button data-prog="facility" data-view="prevmodello">Modello del preventivo</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
@@ -102,7 +102,7 @@
     </div>
     <div class="tiles" id="tiles"></div>
     <div class="legend" id="legend"></div>
-    <div class="selbar" id="selBar" hidden><span id="selInfo"></span><span class="actions"><button class="btn primary" id="selLink">Collega a richiesta…</button><button class="btn" id="selUnlink">Scollega</button><button class="btn" id="selAll">Seleziona giorni con ore</button><button class="btn" id="selEnd">Fine</button></span></div>
+    <div class="selbar" id="selBar" hidden><span id="selInfo"></span><span class="actions"><button class="btn primary" id="selLink">Collega a richiesta / segnalazione…</button><button class="btn" id="selUnlink">Scollega</button><button class="btn" id="selAll">Seleziona giorni con ore</button><button class="btn" id="selEnd">Fine</button></span></div>
     <div class="gridwrap" id="calWrap"><div class="empty">Caricamento…</div></div>
   </section>
 
@@ -565,6 +565,30 @@
       </div>
     </div>
   </section>
+  <!-- SEGNALAZIONI -->
+  <section class="view" id="v-segnalazioni">
+    <div class="page">
+      <div class="toolbar" id="sgBar" style="border:0;padding:0 0 10px;background:none"><div class="filters">
+        <label for="sgAnno">Anno<select id="sgAnno" data-nosearch="1"></select></label>
+        <label for="sgStato">Stato<select id="sgStato" data-nosearch="1"><option value="aperte">Da risolvere</option><option value="">Tutti</option></select></label>
+        <label for="sgTipo">Tipo<select id="sgTipo" data-nosearch="1"><option value="">Tutti</option></select></label>
+        <label for="sgPrio">Priorità<select id="sgPrio" data-nosearch="1"><option value="">Tutte</option><option value="urgente">Urgente</option><option value="alta">Alta</option><option value="media">Media</option><option value="bassa">Bassa</option></select></label>
+        <label for="sgCli">Cliente<select id="sgCli"><option value="">Tutti</option></select></label>
+        <label for="sgResp">Responsabile<select id="sgResp"><option value="">Tutti</option></select></label>
+        <label for="sgTxt">Cerca<input id="sgTxt" type="search" placeholder="oggetto, numero, cantiere…"></label>
+        <label class="chk" style="flex-direction:row;align-items:center;font-size:13px;color:var(--ink)"><input type="checkbox" id="sgScadute" data-libero="1"> Solo scadute</label>
+      </div><span class="actions"><button class="btn" id="sgTipiBtn" type="button">Tipi…</button><button class="btn" id="sgXls" type="button">Scarica Excel</button><button class="btn primary" id="sgNuova" type="button">+ Nuova segnalazione</button></span></div>
+      <div id="sgOff"></div>
+    </div>
+  </section>
+  <dialog id="sgTipiDlg">
+    <form id="sgTipiForm" class="frm" style="grid-template-columns:1fr;min-width:0">
+      <h2 style="margin:0">Tipi di segnalazione</h2>
+      <p class="note" style="margin:0">Togli la spunta per non proporre più un tipo (resta sulle segnalazioni già fatte).</p>
+      <div id="sgTipiList"></div>
+      <div class="actions" style="justify-content:space-between"><button class="btn" type="button" id="sgTipiAdd">+ Aggiungi tipo</button><span class="actions"><button class="btn" type="button" id="sgTipiNo">Annulla</button><button class="btn primary" type="submit">Salva</button></span></div>
+    </form>
+  </dialog>
   <section class="view" id="v-preventivi">
     <div class="page">
       <div class="toolbar" id="pvBar" style="border:0;padding:0 0 10px;background:none"><div class="filters">
@@ -663,9 +687,10 @@
 <datalist id="dipList"></datalist>
 <dialog id="lkDlg">
   <form id="lkForm" class="frm" style="grid-template-columns:1fr;min-width:380px;max-width:520px">
-    <h2 style="margin:0">Collega ore a una richiesta extra</h2>
+    <h2 style="margin:0" id="lkTit">Collega ore a una richiesta extra</h2>
     <p class="note" style="margin:0" id="lkInfo"></p>
-    <label for="lkReq">Richiesta extra<select id="lkReq" required></select></label>
+    <div class="seg2" role="radiogroup" aria-label="Collega a"><label><input type="radio" name="lkCosa" value="richiesta" checked data-libero="1"> Richiesta extra</label><label><input type="radio" name="lkCosa" value="segnalazione" data-libero="1"> Segnalazione</label></div>
+    <label for="lkReq"><span id="lkReqLbl">Richiesta extra</span><select id="lkReq" required></select></label>
     <p class="note" style="margin:0" id="lkReqInfo"></p>
     <label for="lkRap">Rapportino<select id="lkRap"></select></label>
     <label for="lkFile">PDF del rapportino di lavoro (uno o più)<input type="file" id="lkFile" accept="application/pdf,.pdf" multiple></label>
@@ -719,6 +744,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v55"></script>
+<script src="assets/app.js?v=v56"></script>
 </body>
 </html>

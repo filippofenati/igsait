@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 31;
+const SCHEMA_VERSIONE = 32;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -151,19 +151,20 @@ const FUNZIONI = [
     'paghe'                 => ['Personale: Ore paghe (prepara ed esporta per le paghe)', 'sezione'],
     'prj_analitica'         => ['Analitica Project: import mensile, centri di costo, conversione VdS, preventivo/consuntivo', 'sezione'],
     'preventivi'            => ['Commerciale: preventivi e modello del preventivo', 'sezione'],
+    'segnalazioni'          => ['Segnalazioni (reclami, non conformità, guasti) e loro risoluzione', 'sezione'],
     'canoni_importi'        => ['Anagrafica cantieri: vedere i dati economici dei canoni (importo, fatturazione, conto)', 'azione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L', 'preventivi' => 'M', 'canoni_importi' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L', 'preventivi' => 'M', 'canoni_importi' => 'M', 'segnalazioni' => 'M'],
     'gestore'         => ['rilevazione' => 'M', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'M', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'N'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'N', 'segnalazioni' => 'M'],
     'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
-                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M', 'preventivi' => 'M', 'canoni_importi' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M', 'preventivi' => 'M', 'canoni_importi' => 'M', 'segnalazioni' => 'L'],
     'personale'       => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'N', 'rapportini' => 'N', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
                           'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M', 'canoni_importi' => 'M'],
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'M', 'segnalazioni' => 'L'],
 ];
 
 /** Tabella completa dei permessi (default + personalizzazioni salvate). */
@@ -195,6 +196,8 @@ function ruoli_tutti(): array
 const MODELLO_PREVENTIVO_BASE = <<<'JSON'
 {"titolo": "OFFERTA TECNICO - ECONOMICA", "luogo": "Ravenna", "referente": "", "oggetto": "Offerta Tecnico economica per il servizio di pulizie civili presso ", "sezioni": [{"tipo": "testo", "titolo": "Introduzione", "testo": "A seguito dei colloqui intercorsi e del sopralluogo effettuato siamo lieti di presentarVi la nostra migliore offerta per l'affidamento in appalto del servizio di pulizia civile presso il sito in oggetto. In particolare il servizio è richiesto per le aree come da voi fornite che si allegano alla presente offerta. La proposta è stata sviluppata con l'obiettivo di garantire elevati standard qualitativi, continuità del servizio, sicurezza, flessibilità operativa e piena soddisfazione del Committente."}, {"tipo": "testo", "titolo": "Il valore di IGSA", "testo": "IGSA rappresenta un partner specializzato nei servizi integrati di Facility Management. L'organizzazione aziendale, il personale qualificato, le procedure operative, il controllo qualità e l'impiego di prodotti ed attrezzature professionali consentono di assicurare servizi affidabili, efficienti e costantemente monitorati."}, {"tipo": "testo", "titolo": "Obiettivi del servizio", "testo": "Garantire ambienti di lavoro puliti, igienicamente sicuri, decorosi e conformi agli standard richiesti dal Cliente, assicurando la continuità delle attività produttive."}, {"tipo": "testo", "titolo": "Organizzazione dedicata", "testo": "- **Direttore Tecnico:** responsabile del contratto, supervisione tecnica e miglioramento continuo\n- **Capo area:** coordinamento operativo, pianificazione del servizio, verifiche qualitative e interfaccia con il Cliente.\n- **Capo Cantiere:** Controllo delle attività, organizzazione dei turni e gestione delle eventuali criticità.\n- **Responsabile del contratto:** figura tecnico commerciale, che rappresenta l’azienda nella relazione con il committente\nLa disponibilità di queste figure è prevista H24, 7/7, 365 giorni l’anno. All’avvio dell’appalto verranno condivisi contatti telefonici e e-mail.\nAddetti e capi squadra rispondono al capo area, figura dedicata alla gestione dell’appalto in ogni suo aspetto operativo e tecnico, che dovrà frequentemente essere presente nei luoghi d’appalto per supervisionare e controllare l’operato degli addetti. A sua volta il capo area fa riferimento al direttore tecnico, responsabile generale di tutte le attività tecniche, che dovrà sempre monitorare l’andamento dell’appalto e la soddisfazione del cliente. Affianco a questa figura produttiva sarà infine presente il responsabile del contratto, figura tecnico commerciale, che rappresenta l’azienda nella relazione con il committente."}, {"tipo": "testo", "titolo": "Metodo operativo", "testo": "Programmazione delle attività, utilizzo di check-list operative, verifiche periodiche, registrazione delle anomalie e miglioramento continuo delle prestazioni."}, {"tipo": "testo", "titolo": "Qualità, sicurezza e sostenibilità", "testo": "Il personale sarà formato ai sensi della normativa vigente, dotato dei necessari DPI e opererà mediante prodotti professionali corredati da schede tecniche e di sicurezza. Verranno adottate procedure volte alla riduzione degli sprechi e all'utilizzo razionale dei prodotti detergenti."}, {"tipo": "offerta", "titolo": "Offerta economica", "testo": "", "righe": [{"soluzione": "Canone annuo", "importo": null, "nota": "(iva esclusa)"}], "dopo": ""}, {"tipo": "testo", "titolo": "Il canone comprende", "testo": "Il canone è da intendersi omnicomprensivo e comprende tutte le attività previste dal Capitolato Tecnico, la manodopera, il coordinamento tecnico e operativo, Direttore Tecnico, Referente di Area, Capo Cantiere, prodotti detergenti e sanificanti, attrezzature, macchinari, materiali d'uso, DPI, sostituzioni del personale, organizzazione del servizio, controlli qualitativi e ogni altro onere necessario alla perfetta esecuzione delle prestazioni."}, {"tipo": "tariffe", "titolo": "Tariffe per attività straordinarie", "testo": "Eventuali attività non previste nel canone potranno essere richieste dal cliente e fatturate a consuntivo secondo le seguenti tariffe orarie:", "righe": [{"voce": "Tariffa oraria ordinaria (dalle 06:00 alle 22:00)", "importo": "€ 21 (iva esclusa)"}, {"voce": "Lavoro notturno", "importo": "Maggiorazione del 30%"}, {"voce": "Lavoro festivo", "importo": "Maggiorazione del 50%"}], "dopo": "In alternativa è sempre possibile concordare un sopralluogo e ricevere una quotazione mirata per specifiche lavorazioni"}, {"tipo": "testo", "titolo": "Esclusioni", "testo": "Restano esclusi IVA e oneri fiscali di legge, interventi straordinari non previsti nel Capitolato, servizi aggiuntivi richiesti successivamente dal Committente e ogni prestazione non espressamente prevista."}, {"tipo": "testo", "titolo": "Validità", "testo": "La presente offerta ha validità di 30 giorni."}]}
 JSON;
+const STATI_SEGNALAZIONE = ['aperta' => 'Aperta', 'presa_in_carico' => 'Presa in carico', 'in_lavorazione' => 'In lavorazione', 'risolta' => 'Risolta', 'chiusa' => 'Chiusa', 'annullata' => 'Annullata'];
+const CANALI_SEGNALAZIONE = ['telefono' => 'Telefono', 'email' => 'Email', 'pec' => 'PEC', 'whatsapp' => 'WhatsApp', 'sopralluogo' => 'Sopralluogo', 'verbale' => 'Verbale / ispezione', 'interna' => 'Segnalazione interna', 'altro' => 'Altro'];
 const STATI_PREVENTIVO = ['richiesto' => 'Richiesto', 'fatto' => 'Fatto', 'inviato' => 'Inviato', 'accettato' => 'Accettato', 'non_accettato' => 'Non accettato', 'standby' => 'Standby'];
 const PROGRAMMI = ['facility' => 'Facility Management'];   // l'analitica di Project è dentro Facility Management (funzione prj_analitica)
 function livello_programma(array $u, string $prog): string
@@ -619,7 +622,7 @@ function aggiorna_schema(): void
         $pdo->exec("ALTER TABLE tipi_allegato ADD ambito ENUM('richiesta','cliente') NOT NULL DEFAULT 'richiesta', ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0");
         $pdo->exec("INSERT IGNORE INTO tipi_allegato (nome, in_fatturazione, attivo, ambito, campi_contratto) VALUES ('Contratto', 0, 1, 'cliente', 1), ('Capitolato', 0, 1, 'cliente', 0)");
     }
-    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf') NOT NULL");   // prev_*: allegati dei preventivi
+    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
     $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_cliente (
       id INT AUTO_INCREMENT PRIMARY KEY, cliente_id INT NOT NULL, tipo_allegato_id INT NULL, descrizione VARCHAR(200) NOT NULL DEFAULT '',
       data_inizio DATE NULL, data_fine DATE NULL, data_rinnovo DATE NULL, istat TINYINT(1) NOT NULL DEFAULT 0, note TEXT NULL,
@@ -807,6 +810,32 @@ function aggiorna_schema(): void
       quando DATETIME NOT NULL, utente VARCHAR(60) NOT NULL DEFAULT '', KEY k_ps (preventivo_id),
       CONSTRAINT fk_ps_prev FOREIGN KEY (preventivo_id) REFERENCES preventivi(id) ON DELETE CASCADE) $T");
     if (!colonna_esiste('allegati', 'ordine')) $pdo->exec('ALTER TABLE allegati ADD ordine INT NOT NULL DEFAULT 0');
+    // v32: segnalazioni (reclami, non conformità, guasti...) con stati, tipi, allegati e ore collegate tramite rapportino
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tipi_segnalazione (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(80) NOT NULL, ordine INT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_ts (nome)) $T");
+    if ((int)$pdo->query('SELECT COUNT(*) FROM tipi_segnalazione')->fetchColumn() === 0)
+        $pdo->exec("INSERT INTO tipi_segnalazione (nome, ordine) VALUES ('Reclamo cliente', 1), ('Non conformità del servizio', 2), ('Guasto / danno', 3), ('Sicurezza', 4), ('Richiesta di intervento', 5), ('Altro', 9)");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS segnalazioni (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, anno SMALLINT NOT NULL, numero INT NOT NULL,
+      data DATETIME NOT NULL, segnalato_da VARCHAR(150) NOT NULL DEFAULT '', canale VARCHAR(30) NOT NULL DEFAULT '',
+      cliente_id INT NOT NULL, destinazione_id INT NULL, cantiere_id INT NULL, tipo_id INT NULL, priorita ENUM('bassa','media','alta','urgente') NOT NULL DEFAULT 'media',
+      oggetto VARCHAR(200) NOT NULL, descrizione TEXT NULL, scadenza DATE NULL, responsabile_id INT NULL,
+      stato ENUM('aperta','presa_in_carico','in_lavorazione','risolta','chiusa','annullata') NOT NULL DEFAULT 'aperta',
+      a_carico_cliente TINYINT(1) NOT NULL DEFAULT 0, richiesta_id INT NULL, causa TEXT NULL, azione TEXT NULL, note TEXT NULL,
+      risolta_il DATETIME NULL, chiusa_il DATETIME NULL,
+      creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', versione INT NOT NULL DEFAULT 1,
+      UNIQUE KEY uk_segn (azienda_id, anno, numero), KEY k_segn_stato (azienda_id, stato), KEY k_segn_cant (cantiere_id),
+      CONSTRAINT fk_segn_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE RESTRICT,
+      CONSTRAINT fk_segn_dest FOREIGN KEY (destinazione_id) REFERENCES destinazioni(id) ON DELETE SET NULL,
+      CONSTRAINT fk_segn_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE SET NULL,
+      CONSTRAINT fk_segn_tipo FOREIGN KEY (tipo_id) REFERENCES tipi_segnalazione(id) ON DELETE SET NULL,
+      CONSTRAINT fk_segn_ric FOREIGN KEY (richiesta_id) REFERENCES richieste_extra(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS segnalazioni_stati (id INT AUTO_INCREMENT PRIMARY KEY, segnalazione_id INT NOT NULL, stato VARCHAR(20) NOT NULL, nota VARCHAR(500) NOT NULL DEFAULT '',
+      quando DATETIME NOT NULL, utente VARCHAR(60) NOT NULL DEFAULT '', KEY k_ss (segnalazione_id),
+      CONSTRAINT fk_ss_segn FOREIGN KEY (segnalazione_id) REFERENCES segnalazioni(id) ON DELETE CASCADE) $T");
+    // un rapportino appartiene a una richiesta extra oppure a una segnalazione
+    if (!colonna_esiste('rapportini', 'segnalazione_id')) {
+        $pdo->exec('ALTER TABLE rapportini MODIFY richiesta_id INT NULL');
+        $pdo->exec('ALTER TABLE rapportini ADD segnalazione_id INT NULL, ADD CONSTRAINT fk_rap_segn FOREIGN KEY (segnalazione_id) REFERENCES segnalazioni(id) ON DELETE RESTRICT');
+    }
     // v30: versioni del modello del preventivo, ognuna valida da una data (decorrenza)
     $pdo->exec("CREATE TABLE IF NOT EXISTS preventivi_modelli (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, valido_dal DATE NOT NULL, nota VARCHAR(200) NOT NULL DEFAULT '',
       modello MEDIUMTEXT NOT NULL, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
