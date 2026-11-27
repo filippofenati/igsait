@@ -572,3 +572,6 @@ dialog .ss-btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 table.cal td.risp,table.cal th.risp{background:var(--ok-soft)!important;color:var(--ok);background-image:none!important}
 table.cal th.neg{background:var(--bad-soft)!important;color:var(--bad)}
 table.cal thead tr.gtc .tc b.neg{color:var(--bad)}
+/* filtro dipendente: riga del dipendente evidenziata dentro il cantiere completo */
+table.cal tr.dipsel td{background-color:#fff4cc}
+table.cal tr.dipsel td.c-name{font-weight:700;box-shadow:inset 4px 0 0 #e0a800}

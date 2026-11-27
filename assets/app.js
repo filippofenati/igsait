@@ -418,18 +418,19 @@ function vista(){
     if(fk&&String(b.c.id)!==fk)continue;
     if(fs&&b.stato!==fs)continue;
     if(onlyBad&&b.over===0)continue;
-    const rows=dipMode?b.righe.filter(r=>norm(r.nome)===fd):b.righe;
-    if(dipMode&&!rows.length)continue;
-    blocks.push({...b,rows});
+    // filtro dipendente: si vedono per intero i cantieri dove ha lavorato (budget P e colleghi); i totali in alto restano suoi
+    const rowsDip=dipMode?b.righe.filter(r=>norm(r.nome)===fd):b.righe;
+    if(dipMode&&!rowsDip.length)continue;
+    blocks.push({...b,rows:b.righe,rowsDip});
   }
   if($("fOrdDest").checked)ordinaPerDestinazione(blocks);
   const z=()=>new Array(nd).fill(0),gP=z(),gA=z(),gX=z();
-  for(const b of blocks){if(!dipMode)b.P.forEach((v,k)=>gP[k]+=v);for(const r of b.rows)r.v.forEach((v,k)=>(r.tipo==="EX"?gX:gA)[k]+=v)}
-  return {R,blocks,dipMode,dipNome:fd?$("fDip").selectedOptions[0].textContent:"",gP,gA,gX,filtrato:!!(fc||fdst||fk||fd||fs||onlyBad)};
+  for(const b of blocks){if(!dipMode)b.P.forEach((v,k)=>gP[k]+=v);for(const r of b.rowsDip)r.v.forEach((v,k)=>(r.tipo==="EX"?gX:gA)[k]+=v)}
+  return {R,blocks,dipMode,dipKey:fd,dipNome:fd?$("fDip").selectedOptions[0].textContent:"",gP,gA,gX,filtrato:!!(fc||fdst||fk||fd||fs||onlyBad)};
 }
 function riepilogoAssenze(V){
   const giorni=new Map(),ore=new Map();
-  for(const b of V.blocks)for(const r of b.rows)r.tok.forEach((t,k)=>{const i=leggiToken(t);
+  for(const b of V.blocks)for(const r of b.rowsDip)r.tok.forEach((t,k)=>{const i=leggiToken(t);
     if(i.tipo==="giornata")giorni.set(i.cod,(giorni.get(i.cod)||new Set()).add(norm(r.nome)+k));
     if(i.tipo==="ore"||i.tipo==="lavoro")ore.set(i.cod,(ore.get(i.cod)||0)+i.ore)});
   return [...[...giorni].map(([c,s])=>`${c}: ${s.size} ${s.size===1?"giorno":"giorni"}`),...[...ore].map(([c,h])=>`${c}: ${nfC.format(h)} h`)];
@@ -499,8 +500,8 @@ function renderPrevisto(){
     const col=!V.dipMode&&S.collapsed.has(b.c.clienteId),tPb=sum(b.P),tAb=sum(b.totA),tXb=sum(b.totX);
     const editabile=puoPrevisto()&&b.stato==="da_inserire";
     h+=`<tr class="bh st-row-${b.stato}" data-id="${b.id}"><td class="c-name">${vedeVista("cantieri")?`<a class="cant-link" href="#cantieri/${b.c.id}" target="_blank" rel="noopener" title="Apri l'anagrafica del cantiere in una nuova finestra">${esc(b.c.cantiere)}</a>`:esc(b.c.cantiere)}${b.c.destinazione&&norm(b.c.destinazione)!==norm(b.c.cantiere)?`<span class="dest">${esc(b.c.destinazione)}</span>`:""}</td>
-      <td class="info" colspan="${nd+2}"><span class="pill st st-${b.stato}" title="${b.aggDa?`da ${esc(b.aggDa)} il ${esc(itDateTime(b.aggIl))}`:""}">${STATI[b.stato]}</span>${b.extra?`<span class="pill tip">Extra</span>`:b.c.tipologia==="periodico"?`<span class="pill tip">Periodici</span>`:""}${!V.dipMode&&!b.extra?(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`):""}${b.extra?"":`<span class="pill rule">Festivi: ${esc(b.regola)}</span>`}${b.c.note?`<span class="pill nota" title="${esc(b.c.note)}" tabindex="0">Note</span>`:""}${!V.dipMode&&!b.righe.length?`<span class="pill warn">Nessun dipendente nel mese</span>`:""}<span class="bh-act">${editabile&&b.extra&&b.righe.length?`<button class="btn small ${S.selMode&&S.selMode.cid===b.id?"primary":""}" data-selmode="${b.id}">${S.selMode&&S.selMode.cid===b.id?"Selezione attiva":"Collega ore a richiesta"}</button>`:""}${editabile?`<button class="btn small" data-addrow="${b.id}">+ Dipendente</button>`:""}${pulsantiStato(b)}</span></td></tr>`;
-    if(!V.dipMode&&!b.extra)h+=`<tr class="rp"><td class="c-name">Budget previsto</td><td class="c-tipo">P</td><td class="c-tot">${fmt(tPb)}</td>${cells(b.P)}</tr>`;
+      <td class="info" colspan="${nd+2}"><span class="pill st st-${b.stato}" title="${b.aggDa?`da ${esc(b.aggDa)} il ${esc(itDateTime(b.aggIl))}`:""}">${STATI[b.stato]}</span>${b.extra?`<span class="pill tip">Extra</span>`:b.c.tipologia==="periodico"?`<span class="pill tip">Periodici</span>`:""}${!b.extra?(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`):""}${b.extra?"":`<span class="pill rule">Festivi: ${esc(b.regola)}</span>`}${b.c.note?`<span class="pill nota" title="${esc(b.c.note)}" tabindex="0">Note</span>`:""}${!V.dipMode&&!b.righe.length?`<span class="pill warn">Nessun dipendente nel mese</span>`:""}<span class="bh-act">${editabile&&b.extra&&b.righe.length?`<button class="btn small ${S.selMode&&S.selMode.cid===b.id?"primary":""}" data-selmode="${b.id}">${S.selMode&&S.selMode.cid===b.id?"Selezione attiva":"Collega ore a richiesta"}</button>`:""}${editabile?`<button class="btn small" data-addrow="${b.id}">+ Dipendente</button>`:""}${pulsantiStato(b)}</span></td></tr>`;
+    if(!b.extra)h+=`<tr class="rp"><td class="c-name">Budget previsto</td><td class="c-tipo">P</td><td class="c-tot">${fmt(tPb)}</td>${cells(b.P)}</tr>`;
     if(!col)for(const r of b.rows){
       const inSel=S.selMode&&S.selMode.cid===b.id;
       const dc=r.tok.map((t,k)=>{
@@ -514,10 +515,10 @@ function renderPrevisto(){
       }).join("");
       const nome=r.aggiunta&&editabile?`<button class="lnk" data-rowedit="${b.id}|${r.rid}" title="Modifica o elimina la riga">${esc(r.nome)}</button>`:esc(r.nome);
       const nd_=dipNote(r.nome);
-      h+=`<tr class="${r.tipo==="EX"?"rx":"ra"}"><td class="c-name" title="${esc(r.nome+(nd_?"\nNote: "+nd_:""))}">${nd_?`<span class="nota-dot" aria-label="Il dipendente ha delle note"></span>`:""}${nome}${r.aggiunta?`<small class="agg">aggiunto nel mese${r.note?" · "+esc(r.note):""}</small>`:r.note?`<small>${esc(r.note)}</small>`:""}</td><td class="c-tipo">${r.tipo}</td><td class="c-tot">${fmt(sum(r.v))}</td>${dc}</tr>`;
+      h+=`<tr class="${r.tipo==="EX"?"rx":"ra"}${V.dipMode&&norm(r.nome)===V.dipKey?" dipsel":""}"><td class="c-name" title="${esc(r.nome+(nd_?"\nNote: "+nd_:""))}">${nd_?`<span class="nota-dot" aria-label="Il dipendente ha delle note"></span>`:""}${nome}${r.aggiunta?`<small class="agg">aggiunto nel mese${r.note?" · "+esc(r.note):""}</small>`:r.note?`<small>${esc(r.note)}</small>`:""}</td><td class="c-tipo">${r.tipo}</td><td class="c-tot">${fmt(sum(r.v))}</td>${dc}</tr>`;
     }
-    if(!V.dipMode&&b.extra)h+=`<tr class="rt"><td class="c-name">Totale extra${col&&b.righe.length?` <span class="muted">(${b.righe.length})</span>`:""}</td><td class="c-tipo">Tot EX</td><td class="c-tot">${fmt(tXb)}</td>${cells(b.totX)}</tr>`;
-    if(!V.dipMode&&!b.extra){
+    if(b.extra)h+=`<tr class="rt"><td class="c-name">Totale extra${col&&b.righe.length?` <span class="muted">(${b.righe.length})</span>`:""}</td><td class="c-tipo">Tot EX</td><td class="c-tot">${fmt(tXb)}</td>${cells(b.totX)}</tr>`;
+    if(!b.extra){
       h+=`<tr class="rt"><td class="c-name">Totale assunzioni${col&&b.righe.length?` <span class="muted">(${b.righe.length})</span>`:""}</td><td class="c-tipo">Tot A</td><td class="c-tot">${fmt(tAb)}</td>${cells(b.totA)}</tr>`;
       h+=`<tr class="rd"><td class="c-name" title="Positivo = ore sforate (rosso); negativo = ore risparmiate (verde)">Scostamento A − P</td><td class="c-tipo">A−P</td><td class="c-tot${tAb-tPb>0.005?" neg":tAb-tPb<-0.005?" risp":""}">${fmt(r2(tAb-tPb))}</td>${cells(b.diff,true)}</tr>`;
     }
@@ -656,10 +657,10 @@ $("bExport").onclick=()=>{
     ["","","","","","","","giorno settimana","",...Array.from({length:nd},(_,k)=>GG[wd(first+k)]+(festivoGenerale(first+k)?" (fest.)":""))]];
   const row=(b,tipo,desc,note,arr,toks)=>aoa.push([b.c.cliente,b.c.destinazione||"",b.c.codiceProject||"",b.c.cantiere,STATI[b.stato],tipo,desc,note,x(sum(arr)),...(toks?toks.map(xt):arr.map(x))]);
   for(const b of V.blocks){
-    if(!V.dipMode&&!b.extra)row(b,"P","Budget previsto",b.regola+(b.over?` · A>P in ${b.over} gg`:""),b.P);
+    if(!b.extra)row(b,"P","Budget previsto",b.regola+(b.over?` · A>P in ${b.over} gg`:""),b.P);
     for(const r of b.rows)row(b,r.tipo,r.nome,(r.aggiunta?"aggiunto nel mese ":"")+(r.note||""),r.v,r.tok);
-    if(!V.dipMode&&!b.extra){row(b,"Tot A","Totale assunzioni","",b.totA);row(b,"A-P","Scostamento A - P (+ sforo, - risparmio)","",b.diff)}
-    if(!V.dipMode&&b.extra)row(b,"Tot EX","Totale extra","",b.totX);
+    if(!b.extra){row(b,"Tot A","Totale assunzioni","",b.totA);row(b,"A-P","Scostamento A - P (+ sforo, - risparmio)","",b.diff)}
+    if(b.extra)row(b,"Tot EX","Totale extra","",b.totX);
     aoa.push([]);
   }
   const tr=(t,a)=>aoa.push(["TOTALE","","","","",t,"","",x(sum(a)),...a.map(x)]);
