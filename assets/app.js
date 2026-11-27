@@ -226,6 +226,8 @@ $("azDupNo").onclick=()=>$("azDupDlg").close();
 function aggiornaMenu(){
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.hidden=b.dataset.prog!==S.prog||!vedeVista(b.dataset.view));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=g.dataset.prog!==S.prog||![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
+  // titoletti dentro i menu: visibili solo se sotto c'è almeno una voce visibile
+  document.querySelectorAll("nav.tabs .gsep").forEach(sep=>{let n=sep.nextElementSibling,vis=false;while(n&&!n.classList.contains("gsep")){if(n.matches("button[data-view]")&&!n.hidden){vis=true;break}n=n.nextElementSibling}sep.hidden=!vis});
   const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=p?p.nome:"Pagina iniziale";
 }
 function primaVista(p){return p==="admin"?"utenti":(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}

@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v61">
+<link rel="stylesheet" href="assets/app.css?v=v62">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -39,9 +39,9 @@
   <button id="progBtn" class="progbtn" hidden title="Torna alla pagina iniziale e cambia programma">⌂ <span id="progNome"></span></button>
   <button id="azBtn" class="azbtn" hidden title="Azienda su cui stai lavorando">—</button>
   <nav class="tabs" aria-label="Sezioni">
-    <button data-prog="facility" data-view="previsto" aria-selected="true">Rilevazione ore</button>
-    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Controllo ore ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="oredip">Ore dipendenti</button><button data-prog="facility" data-view="ctrlcant">Controllo cantieri</button></div></div>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Rilevazione ore ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="previsto" aria-selected="true">Rilevazione ore</button>
+      <div class="gsep">Controllo ore</div><button data-prog="facility" data-view="oredip">Ore dipendenti</button><button data-prog="facility" data-view="ctrlcant">Controllo cantieri</button></div></div>
     <button data-prog="facility" data-view="documenti">Documenti</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="segnalazioni">Segnalazioni</button><button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
@@ -53,9 +53,8 @@
       <button data-prog="facility" data-view="cantieri">Cantieri e assunzioni</button><button data-prog="facility" data-view="clienti">Clienti</button><button data-prog="facility" data-view="destinazioni">Destinazioni</button>
       <button data-prog="facility" data-view="dipendenti">Dipendenti</button><button data-prog="facility" data-view="articoli">Articoli</button><button data-prog="facility" data-view="budget">Budget Mat/Att</button></div></div>
     <div data-prog="facility" class="grp cont"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Contabilità ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="listini">Listini</button><button data-prog="facility" data-view="rate">Rate da fatturare</button><button data-prog="facility" data-view="analitica">Contabilità analitica</button><button data-prog="facility" data-view="conti">Piano dei conti</button></div></div>
-    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Analitica Project ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="confronto">Preventivo / consuntivo</button><button data-prog="facility" data-view="prjimport">Import mensile da Project</button><button data-prog="facility" data-view="prjcdc">Centri di costo</button><button data-prog="facility" data-view="prjvds">Conversione VdS</button><button data-prog="facility" data-view="prjdati">Movimenti importati</button></div></div>
+      <button data-prog="facility" data-view="listini">Listini</button><button data-prog="facility" data-view="rate">Rate da fatturare</button><button data-prog="facility" data-view="analitica">Contabilità analitica</button><button data-prog="facility" data-view="conti">Piano dei conti</button>
+      <div class="gsep">Analitica Project</div><button data-prog="facility" data-view="confronto">Preventivo / consuntivo</button><button data-prog="facility" data-view="prjimport">Import mensile da Project</button><button data-prog="facility" data-view="prjcdc">Centri di costo</button><button data-prog="facility" data-view="prjvds">Conversione VdS</button><button data-prog="facility" data-view="prjdati">Movimenti importati</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="permessi">Permessi</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
       <button data-prog="admin" data-view="utenti">Utenti e accessi</button>
@@ -781,6 +780,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v61"></script>
+<script src="assets/app.js?v=v62"></script>
 </body>
 </html>

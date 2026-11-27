@@ -637,3 +637,5 @@ textarea.pvtxt{width:100%;padding:7px 9px;border:1px solid var(--line);border-ra
 .dclink .dlchips:empty{display:none}
 .dclink>*:last-child{grid-column:2;width:100%;max-width:none}
 .dclink .ss-btn{width:100%;max-width:none}
+nav.tabs .gmenu .gsep{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:10px 12px 4px;margin-top:4px;border-top:1px solid var(--line);font-weight:600}
+nav.tabs .gmenu .gsep[hidden]{display:none}
