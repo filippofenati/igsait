@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v43">
+<link rel="stylesheet" href="assets/app.css?v=v44">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -588,9 +588,9 @@
     <h2 style="margin:0" id="exTitle">Aggiungi dipendente</h2>
     <p class="note" style="margin:0" id="exNoteTop"></p>
     <label for="exCant">Cantiere<select id="exCant" required></select></label>
-    <label for="exDip">Dipendente<input id="exDip" list="exDipList" required autocomplete="off"></label>
+    <label for="exDip">Dipendente<input id="exDip" list="exDipList" required autocomplete="off" placeholder="Scrivi il cognome e scegli dall'elenco"></label>
     <datalist id="exDipList"></datalist>
-    <label for="exNote">Note<input id="exNote" maxlength="255"></label>
+    <label for="exNote">Note<input id="exNote" maxlength="255" placeholder="Facoltative (es. sostituzione ferie)"></label>
     <div class="actions" style="justify-content:space-between"><button class="btn danger" type="button" id="exDel">Elimina riga</button>
       <span class="actions"><button class="btn" type="button" id="exCancel">Annulla</button><button class="btn primary" type="submit">Salva</button></span></div>
   </form>
@@ -684,6 +684,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v43"></script>
+<script src="assets/app.js?v=v44"></script>
 </body>
 </html>

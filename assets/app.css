@@ -544,3 +544,15 @@ table.cfr tr.cfprog td{border-bottom:2px solid var(--line);background:var(--tot-
 .pvs table.pvrighe{margin-top:6px}.pvs table.pvrighe input{width:100%}
 #v-preventivi .page .card,#v-prevmodello .page .card{max-width:1100px}
 #pvOff label .btn.small{align-self:flex-start;width:auto;margin:2px 0 4px}
+/* finestre di dialogo con moduli: più larghe, senza scorrimento orizzontale, testi lunghi a capo */
+dialog:has(form.frm){max-width:min(720px,94vw);overflow-x:hidden}
+dialog form.frm>label,dialog form.frm>*{min-width:0}
+dialog .ss-btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+#exDlg{width:min(720px,94vw);padding:26px 30px}
+#exDlg form.frm{min-width:0!important;gap:14px}
+#exDlg h2{font-size:22px}
+#exDlg label{font-size:14px;font-weight:600}
+#exDlg input,#exDlg .ss-btn,#exDlg select{font-size:15px;padding:10px 12px;min-height:44px;font-weight:400}
+#exDlg .ss-btn{padding-right:30px}
+#exDlg .note{font-size:13.5px}
+#exDlg .actions .btn{padding:9px 20px;font-size:15px}
