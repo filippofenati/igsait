@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 33;
+const SCHEMA_VERSIONE = 34;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -834,6 +834,8 @@ function aggiorna_schema(): void
       UNIQUE KEY uk_cm (azienda_id, valido_dal)) $T");
     if (!colonna_esiste('preventivi', 'contratto_id')) $pdo->exec('ALTER TABLE preventivi ADD contratto_id INT NULL, ADD valore_annuo DECIMAL(14,2) NULL, ADD valore_totale DECIMAL(14,2) NULL, ADD KEY k_prev_contr (contratto_id)');
     if (!colonna_esiste('allegati', 'gruppo')) $pdo->exec("ALTER TABLE allegati ADD gruppo VARCHAR(5) NOT NULL DEFAULT ''");
+    // v34: un preventivo accettato si evade con un contratto oppure con una richiesta extra
+    if (!colonna_esiste('preventivi', 'richiesta_id')) $pdo->exec('ALTER TABLE preventivi ADD richiesta_id INT NULL, ADD KEY k_prev_ric (richiesta_id)');
     // v32: segnalazioni (reclami, non conformità, guasti...) con stati, tipi, allegati e ore collegate tramite rapportino
     $pdo->exec("CREATE TABLE IF NOT EXISTS tipi_segnalazione (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(80) NOT NULL, ordine INT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_ts (nome)) $T");
     if ((int)$pdo->query('SELECT COUNT(*) FROM tipi_segnalazione')->fetchColumn() === 0)

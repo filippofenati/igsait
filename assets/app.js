@@ -1663,6 +1663,7 @@ function renderRichiesta(){
   <div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">${q.id?`Richiesta ${esc(q.numero)}`:"Nuova richiesta extra"} ${q.id?`<span class="rs rs-${q.stato}">${q.stato==="aperta"?"Aperta":"Chiusa"}</span>`:""}</h2>
     <div class="actions">${q.id?`<button class="btn danger" id="qDel" type="button">Elimina</button>`:""}</div></div>
    ${q.aggiornatoDa?`<p class="note" style="margin-top:0">Ultima modifica di ${esc(q.aggiornatoDa)} il ${esc(itDateTime(q.aggiornato))}</p>`:""}
+   ${q.preventivoId?`<p style="margin:0 0 8px">Nasce dal preventivo <a href="#" data-qgopv="${q.preventivoId}"><b>${esc(q.preventivo)}</b> ↗</a></p>`:""}
    <form id="qForm" class="frm">
     <label for="q_data">Data richiesta<input type="date" id="q_data" value="${esc(q.data)}" required></label>
     <label for="q_cli">Cliente<select id="q_cli" required><option value="">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===q.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
@@ -2947,7 +2948,7 @@ function renderPreventivi(){
   $("pvOff").innerHTML=`<div class="tiles4">${["inviato","accettato","non_accettato","standby"].map(s=>`<div class="tile"><small>${STATI_PREV[s]}</small><b>${L.filter(p=>p.stato===s).length}</b><span class="note">${nf.format(tot(s))} €</span></div>`).join("")}</div>
    <div class="cardwide"><table class="list"><thead><tr><th>Prot.</th><th>Data</th><th>Cliente</th><th>Oggetto</th><th class="num">Importo €</th><th>Stato</th><th>Allegati</th><th>Ultima modifica</th></tr></thead><tbody>
    ${L.length?L.map(p=>`<tr class="click" data-pvid="${p.id}"><td><b>${esc(p.protocollo)}</b>${p.ultima?"":` <span class="note">(non ultima)</span>`}</td><td>${esc(itDate(p.data))}</td><td>${esc(p.cliente)}</td><td>${esc(String(p.oggetto).slice(0,110))}</td>
-     <td class="num">${p.importo!=null?nf.format(p.importo):""}</td><td><span class="pvst pvst-${p.stato}">${STATI_PREV[p.stato]}</span>${p.contratto?`<span class="note" style="display:block">contratto ${esc(p.contratto)}</span>`:""}</td><td>${p.nAllegati||""}</td><td class="note">${esc(itDateTime(p.aggiornato))} · ${esc(p.aggiornatoDa)}</td></tr>`).join("")
+     <td class="num">${p.importo!=null?nf.format(p.importo):""}</td><td><span class="pvst pvst-${p.stato}">${STATI_PREV[p.stato]}</span>${p.contratto?`<span class="note" style="display:block">contratto ${esc(p.contratto)}</span>`:p.richiesta?`<span class="note" style="display:block">richiesta ${esc(p.richiesta)}</span>`:""}</td><td>${p.nAllegati||""}</td><td class="note">${esc(itDateTime(p.aggiornato))} · ${esc(p.aggiornatoDa)}</td></tr>`).join("")
      :`<tr><td colspan="8" class="empty">Nessun preventivo.</td></tr>`}</tbody></table></div>`;
 }
 ["pvAnno","pvStato","pvCli","pvUltime"].forEach(id=>$(id).addEventListener("change",()=>{if(!S.pv)renderPreventivi()}));$("pvTxt").addEventListener("input",()=>{if(!S.pv)renderPreventivi()});
@@ -2959,6 +2960,19 @@ $("pvNuovo").onclick=async()=>{
   S.pv={modelloId:ver?ver.id:0,modelloDal:ver?ver.dal:"",id:0,protocollo:"(nuovo)",data:oggiIso(),clienteId:0,destinatario:"",attenzione:"",luogo:m.luogo||"",referente:m.referente||S.user.nome||"",oggetto:m.oggetto||"",sezioni:clone(m.sezioni||[]),note:"",stato:"richiesto",stati:[],revisioni:[],stampa:[],corredo:[],pdfOfferta:[],titolo:m.titolo,versione:0};
   S.pvDirty=true;renderPreventivo();setTimeout(()=>$("pv_cli")?.focus(),50);
 };
+/* evasione del preventivo accettato: con un contratto oppure con una richiesta extra (attività extra) */
+function htmlEvasione(p,m){
+  if(p.contrattoId)return `<b>Evaso con il contratto</b> <a href="#" data-goctr="${p.contrattoId}"><b>${esc(p.contratto)}</b> ↗</a>`;
+  if(p.richiestaId)return `<b>Evaso con la richiesta extra</b> <a href="#" data-goric="${p.richiestaId}"><b>${esc(p.richiesta)}</b> ↗</a>${m?` <button class="btn small" type="button" data-ric-togli="1">Scollega</button>`:""}`;
+  if(p.stato!=="accettato")return `<span class="note">Quando il preventivo è Accettato potrai evaderlo con un contratto oppure con una richiesta extra.</span>`;
+  if(!m)return `<span class="note">Preventivo accettato, non ancora evaso.</span>`;
+  const R=p.richiesteDisponibili||[];
+  return `<b>Preventivo accettato: come viene evaso?</b><div class="actions" style="margin-top:6px;flex-wrap:wrap">
+    ${puoM("contratti")?`<button class="btn small primary" type="button" id="pvCreaCtr">Crea contratto</button>`:""}
+    ${puoM("richieste")?`<button class="btn small primary" type="button" id="pvCreaRic">Crea richiesta extra</button>
+      ${R.length?`<span class="note">oppure</span><select id="pvRicSel" style="max-width:420px"><option value="0">— richiesta extra aperta da collegare —</option>${R.map(q=>`<option value="${q.id}">${esc(q.numero)} · ${esc(q.cliente)} · ${esc(String(q.oggetto).slice(0,60))}</option>`).join("")}</select><button class="btn small" type="button" id="pvColRic">Collega</button>`:""}`:""}</div>
+    <span class="note">Per collegarlo a un contratto già esistente usa la scheda del contratto.</span>`;
+}
 /* ---------- editor delle sezioni (usato dal preventivo e dal modello) ---------- */
 function htmlSezioni(sez,m,opts={}){
   return `<div class="pvsez">${sez.map((s,i)=>`<div class="pvs" data-si="${i}">
@@ -3010,7 +3024,7 @@ function renderPreventivo(){
       <label for="pv_va">Valore annuo €<input id="pv_va" inputmode="decimal" value="${p.valoreAnnuo!=null?esc(fmtIn(p.valoreAnnuo)):""}" placeholder="es. 62.000" ${m?"":"disabled"}></label>
       <label for="pv_vt">Valore complessivo €<input id="pv_vt" inputmode="decimal" value="${p.valoreTotale!=null?esc(fmtIn(p.valoreTotale)):""}" placeholder="intera durata" ${m?"":"disabled"}></label>
       <label for="pv_vcalc" style="align-self:end">${m?`<button class="btn small" type="button" id="pvVtot" title="Valore complessivo = totale dell'offerta economica">= totale offerta</button>`:""}</label>
-      ${p.id?`<div class="wide note pvcontr">${p.contrattoId?`Contratto collegato: <a href="#" data-goctr="${p.contrattoId}"><b>${esc(p.contratto)}</b> ↗</a>`:p.stato==="accettato"?(puoM("contratti")?`Preventivo accettato: <button class="btn small primary" type="button" id="pvCreaCtr">Crea contratto</button> <span class="note">(oppure collegalo a un contratto esistente dalla scheda del contratto)</span>`:"Preventivo accettato, non ancora collegato a un contratto."):""}</div>`:""}
+      ${p.id?`<div class="wide pvcontr">${htmlEvasione(p,m)}</div>`:""}
       <label class="wide" for="pv_note">Note interne (non stampate)<textarea id="pv_note" rows="2" ${m?"":"disabled"}>${esc(p.note)}</textarea></label>
     </form></div>
   <div class="card"><div class="rowflex"><h2 style="margin:0">Testo dell'offerta</h2><span class="note">Totale offerta economica: <b>${nf.format(tot)} €</b></span></div><div id="pvSezBox">${htmlSezioni(p.sezioni,m)}</div></div>
@@ -3045,6 +3059,13 @@ $("pvOff").addEventListener("click",async e=>{
   if(b.id==="pvRev"){if(S.pvDirty){toast("Salva prima le modifiche");return}if(!(await ask(`Creare una nuova revisione del preventivo ${p.protocollo}? Verranno copiati testi e allegati; la revisione attuale resta consultabile.`,"Crea revisione")))return;
     try{const r=await api("preventivo_revisione",{id:p.id});toast(`Creata la revisione ${r.protocollo}`);apriPreventivo(r.id)}catch(err){toast(err.message,6000)}return}
   if(b.id==="pvVtot"){const tot=sum(p.sezioni.filter(s=>s.tipo==="offerta").flatMap(s=>(s.righe||[]).map(r=>+r.importo||0)));p.valoreTotale=tot||null;$("pv_vt").value=tot?fmtIn(tot):"";pvSporco();return}
+  if(b.id==="pvCreaRic"||b.id==="pvColRic"||b.dataset.ricTogli){if(S.pvDirty){toast("Salva prima le modifiche");return}
+    const az=b.id==="pvCreaRic"?"crea":b.id==="pvColRic"?"collega":"togli",rid=az==="collega"?+$("pvRicSel").value:0;
+    if(az==="collega"&&!rid){toast("Scegli la richiesta extra");return}
+    if(!(await ask(az==="crea"?`Creare la richiesta extra (a preventivo) dal preventivo ${p.protocollo}? Cliente, oggetto e importo vengono dal preventivo.`:az==="collega"?"Evadere il preventivo con la richiesta extra scelta?":"Scollegare la richiesta extra dal preventivo? La richiesta resta.",az==="togli"?"Scollega":"Conferma")))return;
+    try{const r=await api("preventivo_richiesta",{id:p.id,azione:az,richiestaId:rid});toast(az==="togli"?"Richiesta scollegata":`Preventivo evaso con la richiesta ${r.numero}`);apriPreventivo(p.id)}catch(err){toast(err.message,7000)}return}
+  if(b.dataset.goric){e.preventDefault();if(S.pvDirty&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;
+    try{const d=await api("richieste");S.richieste=d.richieste;const n=S.richieste.find(x=>x.id===+b.dataset.goric);if(!n){toast("Richiesta non visibile con i tuoi permessi");return}S.pv=null;S.pvDirty=false;S.qDet=clone(n);S.rend=null;showView("richieste")}catch(err){toast(err.message)}return}
   if(b.id==="pvCreaCtr"){if(S.pvDirty){toast("Salva prima le modifiche");return}if(!(await ask(`Creare il contratto dal preventivo ${p.protocollo}? Cliente, oggetto e valori vengono dal preventivo, i testi dal modello del contratto in vigore.`,"Crea contratto")))return;
     try{const r=await api("contratto_da_preventivo",{preventivoId:p.id});toast("Contratto creato");S.pv=null;S.ct=null;showView("contratti");apriContratto(r.id)}catch(err){toast(err.message,7000)}return}
   if(b.dataset.goctr){e.preventDefault();if(S.pvDirty&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;S.pv=null;S.pvDirty=false;showView("contratti");apriContratto(+b.dataset.goctr);return}
@@ -3678,3 +3699,5 @@ async function pdfContrattoUnico(c){
   }catch(err){toast(err.message,7000)}
   btn.disabled=false;btn.textContent="PDF unico (contratto + allegati)";
 }
+
+$("qWrap").addEventListener("click",e=>{const a=e.target.closest("[data-qgopv]");if(!a)return;e.preventDefault();S.qDet=null;S.pv=null;showView("preventivi");apriPreventivo(+a.dataset.qgopv)});

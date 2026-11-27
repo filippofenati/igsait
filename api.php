@@ -757,6 +757,7 @@ case 'richieste':
     $sql = "SELECT q.*, c.ragione_sociale, cf.ragione_sociale AS cliente_fatt, d.nome AS destinazione, k0.nome AS cantiere, s.nome AS servizio,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'richiesta' AND a.ref_id = q.id) AS n_allegati,
         (SELECT COUNT(*) FROM rapportini r WHERE r.richiesta_id = q.id) AS n_rapportini,
+        (SELECT CONCAT(pv.id, '|', pv.numero, '/', pv.revisione) FROM preventivi pv WHERE pv.richiesta_id = q.id ORDER BY pv.id DESC LIMIT 1) AS prev_orig,
         (SELECT ROUND(SUM(rr.quantita * rr.prezzo), 2) FROM richiesta_righe rr WHERE rr.richiesta_id = q.id) AS tot_rendiconto,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id
             LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
@@ -2360,13 +2361,14 @@ case 'preventivi':
     richiedi_perm('preventivi', 'L');
     $st = db()->prepare("SELECT p.*, c.ragione_sociale, (SELECT MAX(p2.revisione) FROM preventivi p2 WHERE p2.azienda_id = p.azienda_id AND p2.anno = p.anno AND p2.numero = p.numero) AS ultima,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo IN ('prev_stampa','prev_corredo','prev_pdf') AND a.ref_id = p.id) AS n_all,
-        (SELECT CONCAT(ct.numero, '/', ct.anno) FROM contratti ct WHERE ct.id = p.contratto_id) AS contr_num
+        (SELECT CONCAT(ct.numero, '/', ct.anno) FROM contratti ct WHERE ct.id = p.contratto_id) AS contr_num,
+        (SELECT CONCAT(rq.anno, '/', LPAD(rq.numero, 3, '0')) FROM richieste_extra rq WHERE rq.id = p.richiesta_id) AS ric_num
         FROM preventivi p LEFT JOIN clienti c ON c.id = p.cliente_id WHERE p.azienda_id = ? ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
     $st->execute([AZ()]);
     json_out(['preventivi' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'revisione' => (int)$r['revisione'], 'ultima' => (int)$r['revisione'] === (int)$r['ultima'],
         'protocollo' => $r['numero'] . '/' . $r['revisione'], 'data' => $r['data'], 'clienteId' => (int)($r['cliente_id'] ?? 0), 'cliente' => $r['ragione_sociale'] ?? '', 'oggetto' => $r['oggetto'] ?? '',
         'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'valoreAnnuo' => $r['valore_annuo'] === null ? null : (float)$r['valore_annuo'],
-        'valoreTotale' => $r['valore_totale'] === null ? null : (float)$r['valore_totale'], 'contratto' => $r['contr_num'] ?? '', 'contrattoId' => (int)($r['contratto_id'] ?? 0),
+        'valoreTotale' => $r['valore_totale'] === null ? null : (float)$r['valore_totale'], 'contratto' => $r['contr_num'] ?? '', 'contrattoId' => (int)($r['contratto_id'] ?? 0), 'richiesta' => $r['ric_num'] ?? '', 'richiestaId' => (int)($r['richiesta_id'] ?? 0),
         'stato' => $r['stato'], 'nAllegati' => (int)$r['n_all'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll())]);
 
 case 'preventivo':
@@ -2518,6 +2520,7 @@ case 'contratto_da_preventivo':
     $p = preventivo_carica((int)(input()['preventivoId'] ?? 0));
     if ($p['stato'] !== 'accettato') errore('Si crea il contratto solo da un preventivo Accettato.');
     if ($p['contratto_id']) errore('Il preventivo è già collegato a un contratto.');
+    if ($p['richiesta_id']) errore('Il preventivo è già evaso con una richiesta extra: scollegala prima.');
     $pdo = db();
     $pdo->beginTransaction();
     $id = contratto_nuovo($pdo, $u, ['data' => gmdate('Y-m-d'), 'cliente_id' => (int)$p['cliente_id'], 'oggetto' => (string)$p['oggetto'],
@@ -2526,6 +2529,46 @@ case 'contratto_da_preventivo':
     $pdo->commit();
     registra('contratto_da_preventivo', "preventivo {$p['numero']}/{$p['revisione']} -> contratto $id");
     json_out(['ok' => true, 'id' => $id]);
+
+case 'preventivo_richiesta':
+    // evasione del preventivo accettato con una richiesta extra: crea (dai dati del preventivo), collega una esistente o scollega
+    $u = richiedi_perm('preventivi', 'M');
+    $in = input();
+    $p = preventivo_carica((int)($in['id'] ?? 0));
+    $az = (string)($in['azione'] ?? '');
+    $pdo = db();
+    if ($az === 'togli') {
+        $pdo->prepare('UPDATE preventivi SET richiesta_id = NULL WHERE id = ?')->execute([$p['id']]);
+        registra('preventivo_richiesta', "preventivo {$p['numero']}/{$p['revisione']}: scollegata la richiesta");
+        json_out(['ok' => true]);
+    }
+    richiedi_perm('richieste', 'M');
+    if ($p['stato'] !== 'accettato') errore('Si evade con una richiesta extra solo un preventivo Accettato.');
+    if ($p['contratto_id']) errore('Il preventivo è già collegato a un contratto.');
+    if ($p['richiesta_id']) errore('Il preventivo è già collegato a una richiesta extra.');
+    $pdo->beginTransaction();
+    if ($az === 'crea') {
+        $anno = (int)gmdate('Y');
+        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM richieste_extra WHERE azienda_id = ? AND anno = ? FOR UPDATE'); $st->execute([AZ(), $anno]);
+        $num = (int)$st->fetchColumn();
+        $imp = $p['valore_totale'] ?? $p['importo'];
+        $pdo->prepare("INSERT INTO richieste_extra (azienda_id, anno, numero, data_richiesta, cliente_id, oggetto, descrizione, categoria, importo, stato, aggiornato_da)
+            VALUES (?, ?, ?, UTC_DATE(), ?, ?, ?, 'preventivo', ?, 'aperta', ?)")
+            ->execute([AZ(), $anno, $num, $p['cliente_id'], mb_substr('Preventivo ' . $p['numero'] . '/' . $p['revisione'] . ': ' . preg_replace('/\s+/', ' ', (string)$p['oggetto']), 0, 200),
+                $p['oggetto'], $imp, $u['username']]);
+        $qid = (int)$pdo->lastInsertId();
+    } else {
+        $q = richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
+        $c = $pdo->prepare('SELECT COUNT(*) FROM preventivi WHERE richiesta_id = ? AND NOT (anno = ? AND numero = ?)'); $c->execute([$q['id'], $p['anno'], $p['numero']]);
+        if ($c->fetchColumn() > 0) errore('Quella richiesta è già collegata a un altro preventivo.');
+        $qid = (int)$q['id'];
+    }
+    $pdo->prepare('UPDATE preventivi SET richiesta_id = ? WHERE id = ?')->execute([$qid, $p['id']]);
+    $pdo->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, ?, ?, ?, ?)')
+        ->execute([$p['id'], $p['stato'], 'Evaso con la richiesta extra ' . preventivo_richiesta_num($qid), gmdate('Y-m-d H:i:s'), $u['username']]);
+    $pdo->commit();
+    registra('preventivo_richiesta', "preventivo {$p['numero']}/{$p['revisione']} -> richiesta $qid");
+    json_out(['ok' => true, 'richiestaId' => $qid, 'numero' => preventivo_richiesta_num($qid)]);
 
 case 'contratto_collega':
     $u = richiedi_perm('contratti', 'M');
@@ -2538,6 +2581,7 @@ case 'contratto_collega':
     } else {
         if ($p['stato'] !== 'accettato') errore('Si collegano solo preventivi Accettati.');
         if ($p['contratto_id'] && (int)$p['contratto_id'] !== (int)$c['id']) errore('Il preventivo è già collegato a un altro contratto.');
+        if ($p['richiesta_id']) errore('Il preventivo è già evaso con una richiesta extra.');
         db()->prepare('UPDATE preventivi SET contratto_id = ? WHERE id = ?')->execute([$c['id'], $p['id']]);
     }
     registra('contratto_collega', "contratto {$c['id']} " . (!empty($in['togli']) ? '-' : '+') . " preventivo {$p['numero']}/{$p['revisione']}");
@@ -3042,7 +3086,9 @@ function preventivo_json(array $p): array
         'stato' => $p['stato'], 'note' => $p['note'] ?? '', 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da'],
         'stati' => $stati, 'revisioni' => $rev, 'stampa' => $all['prev_stampa'], 'corredo' => $all['prev_corredo'], 'pdfOfferta' => $all['prev_pdf'], 'titolo' => modello_preventivo_versione($p['data'], (int)($p['modello_id'] ?? 0))[0]['titolo'] ?? 'OFFERTA TECNICO - ECONOMICA',
         'modelloId' => (int)($p['modello_id'] ?? 0), 'valoreAnnuo' => isset($p['valore_annuo']) ? (float)$p['valore_annuo'] : null,
-        'valoreTotale' => isset($p['valore_totale']) ? (float)$p['valore_totale'] : null, 'contrattoId' => (int)($p['contratto_id'] ?? 0), 'contratto' => preventivo_contratto_num((int)($p['contratto_id'] ?? 0))];
+        'valoreTotale' => isset($p['valore_totale']) ? (float)$p['valore_totale'] : null, 'contrattoId' => (int)($p['contratto_id'] ?? 0), 'contratto' => preventivo_contratto_num((int)($p['contratto_id'] ?? 0)),
+        'richiestaId' => (int)($p['richiesta_id'] ?? 0), 'richiesta' => preventivo_richiesta_num((int)($p['richiesta_id'] ?? 0)),
+        'richiesteDisponibili' => ($p['stato'] === 'accettato' && empty($p['richiesta_id']) && empty($p['contratto_id'])) ? preventivo_richieste_aperte((int)$p['cliente_id']) : []];
 }
 /** Sezioni dell'offerta controllate: testo, offerta economica (righe con importo), tariffe (righe voce/importo). */
 function preventivo_sezioni_valide($S): array
@@ -3325,6 +3371,11 @@ function numero_o_null($v, string $campo, float $max): ?float
 }
 
 function richiesta_json(array $r): array
+{
+    [$pid, $pnum] = array_pad(explode('|', (string)($r['prev_orig'] ?? ''), 2), 2, '');
+    return richiesta_json_base($r) + ['preventivoId' => (int)$pid, 'preventivo' => $pnum];
+}
+function richiesta_json_base(array $r): array
 {
     return ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'anno' => (int)$r['anno'], 'data' => $r['data_richiesta'],
         'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'destinazioneId' => (int)($r['destinazione_id'] ?? 0), 'destinazione' => $r['destinazione'] ?? '',
@@ -3809,7 +3860,7 @@ function contratto_json(array $c): array
         'azienda' => $az->fetchColumn() ?: '', 'versione' => (int)$c['versione'], 'creato' => $c['creato'], 'creatoDa' => $c['creato_da'], 'aggiornato' => $c['aggiornato'], 'aggiornatoDa' => $c['aggiornato_da'],
         'stati' => $stati, 'stampa' => $all['contr_stampa'], 'corredo' => $all['contr_corredo'], 'pdfContratto' => $all['contr_pdf'],
         'preventivi' => $prev('p.contratto_id = ?', [$c['id']]),
-        'preventiviDisponibili' => $prev("p.azienda_id = ? AND p.stato = 'accettato' AND p.contratto_id IS NULL", [AZ()])];
+        'preventiviDisponibili' => $prev("p.azienda_id = ? AND p.stato = 'accettato' AND p.contratto_id IS NULL AND p.richiesta_id IS NULL", [AZ()])];
 }
 /** Segnaposto {{...}} nei testi del contratto. */
 function contratto_segnaposto(array $C): array
@@ -3922,4 +3973,18 @@ function preventivo_contratto_num(int $id): string
     if (!$id) return '';
     $st = db()->prepare('SELECT numero, anno FROM contratti WHERE id = ?'); $st->execute([$id]); $r = $st->fetch();
     return $r ? $r['numero'] . '/' . $r['anno'] : '';
+}
+function preventivo_richiesta_num(int $id): string
+{
+    if (!$id) return '';
+    $st = db()->prepare('SELECT anno, numero FROM richieste_extra WHERE id = ?'); $st->execute([$id]); $r = $st->fetch();
+    return $r ? sprintf('%d/%03d', $r['anno'], $r['numero']) : '';
+}
+/** Richieste extra aperte dell'azienda, prima quelle del cliente del preventivo, non già collegate a un preventivo. */
+function preventivo_richieste_aperte(int $cli): array
+{
+    $st = db()->prepare("SELECT q.id, q.anno, q.numero, q.oggetto, q.cliente_id, c.ragione_sociale FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id
+        WHERE q.azienda_id = ? AND q.stato = 'aperta' AND NOT EXISTS (SELECT 1 FROM preventivi p WHERE p.richiesta_id = q.id) ORDER BY q.cliente_id = ? DESC, q.anno DESC, q.numero DESC LIMIT 200");
+    $st->execute([AZ(), $cli]);
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'oggetto' => $r['oggetto'], 'cliente' => $r['ragione_sociale'], 'stessoCliente' => (int)$r['cliente_id'] === $cli], $st->fetchAll());
 }
