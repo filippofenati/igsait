@@ -565,3 +565,6 @@ dialog .ss-btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #v-previsto .chk2 .chk{font-size:12.5px;margin:0;white-space:nowrap}
 #v-previsto .chk2 input{margin:0 4px 0 0;width:13px;height:13px}
 @media (max-width:1700px){#v-previsto .toolbar>.actions .btn{padding-left:10px;padding-right:10px}}
+#calWrap a.cant-link{color:inherit;text-decoration:none}
+#calWrap a.cant-link:hover{text-decoration:underline;color:var(--accent)}
+#calWrap a.cant-link::after{content:" ↗";font-size:10px;opacity:.45}

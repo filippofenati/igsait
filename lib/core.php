@@ -151,18 +151,19 @@ const FUNZIONI = [
     'paghe'                 => ['Personale: Ore paghe (prepara ed esporta per le paghe)', 'sezione'],
     'prj_analitica'         => ['Analitica Project: import mensile, centri di costo, conversione VdS', 'sezione'],
     'preventivi'            => ['Commerciale: preventivi e modello del preventivo', 'sezione'],
+    'canoni_importi'        => ['Anagrafica cantieri: vedere i dati economici dei canoni (importo, fatturazione, conto)', 'azione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L', 'preventivi' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L', 'preventivi' => 'M', 'canoni_importi' => 'M'],
     'gestore'         => ['rilevazione' => 'M', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'M', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'N'],
     'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
-                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M', 'preventivi' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M', 'preventivi' => 'M', 'canoni_importi' => 'M'],
     'personale'       => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'N', 'rapportini' => 'N', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M', 'canoni_importi' => 'M'],
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'M'],
 ];
 
 /** Tabella completa dei permessi (default + personalizzazioni salvate). */
@@ -171,7 +172,7 @@ function permessi_tutti(): array
     static $p = null;
     if ($p !== null) return $p;
     $p = [];
-    foreach (array_keys(ruoli_tutti()) as $r) foreach (FUNZIONI as $f => $x) $p[$r][$f] = $r === 'admin' ? 'M' : (PERMESSI_DEFAULT[$r][$f] ?? 'N');
+    foreach (array_keys(ruoli_tutti()) as $r) foreach (FUNZIONI as $f => $x) $p[$r][$f] = $r === 'admin' ? 'M' : (PERMESSI_DEFAULT[$r][$f] ?? ($f === 'canoni_importi' ? 'M' : 'N'));
     foreach (db()->query('SELECT ruolo, funzione, livello FROM permessi') as $x)
         if ($x['ruolo'] !== 'admin' && isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) $p[$x['ruolo']][$x['funzione']] = $x['livello'];
     return $p;

@@ -184,7 +184,7 @@ case 'dati':
     $st->execute($p);
     foreach ($st as $r) {
         $x = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'descrizione' => $r['descrizione'], 'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? ''];
-        if ($admin) $x += ['importo' => $r['importo'] === null ? null : (float)$r['importo'], 'frequenzaId' => (int)($r['frequenza_id'] ?? 0), 'frequenza' => $r['frequenza'] ?? '',
+        if ($admin && puo($u, 'canoni_importi')) $x += ['importo' => $r['importo'] === null ? null : (float)$r['importo'], 'frequenzaId' => (int)($r['frequenza_id'] ?? 0), 'frequenza' => $r['frequenza'] ?? '',
             'fatturazione' => $r['fatturazione'], 'contoRicavoId' => (int)($r['conto_ricavo_id'] ?? 0), 'note' => $r['note'], 'fatturatoFino' => $r['fatt_fino'] ?? ''];
         $canoni[] = $x;
     }
@@ -467,8 +467,21 @@ case 'cantiere_salva':
     $canoni = is_array($in['canoni'] ?? null) ? $in['canoni'] : [];
     $assLibere = is_array($in['assunzioni'] ?? null) ? $in['assunzioni'] : [];   // solo cantieri extra: dipendenti senza budget
     $C = [];
+    // chi non vede i dati economici dei canoni non li riceve e quindi non li può cambiare: restano quelli salvati
+    $vedeImp = puo($u, 'canoni_importi');
+    $vecchi = [];
+    if (!$vedeImp && $id) {
+        $st = db()->prepare('SELECT id, importo, frequenza_id, fatturazione, conto_ricavo_id FROM canoni WHERE cantiere_id = ?');
+        $st->execute([$id]);
+        foreach ($st as $r) $vecchi[(int)$r['id']] = $r;
+    }
     foreach (array_values($canoni) as $i => $x) {
         if (!is_array($x)) continue;
+        if (!$vedeImp) {
+            $o = $vecchi[(int)($x['id'] ?? 0)] ?? null;
+            $x['importo'] = $o['importo'] ?? null; $x['frequenzaId'] = (int)($o['frequenza_id'] ?? 0);
+            $x['fatturazione'] = $o['fatturazione'] ?? 'posticipata'; $x['contoRicavoId'] = (int)($o['conto_ricavo_id'] ?? 0);
+        }
         $nc = 'Canone ' . ($i + 1);
         $imp = numero_o_null($x['importo'] ?? null, "$nc: importo mensile", 99999999);
         $ci = data_iso($x['inizio'] ?? '', "$nc: data inizio");

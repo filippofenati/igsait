@@ -79,6 +79,7 @@ const progDi=v=>v==="home"?null:v==="utenti"?"admin":VIEW_FUNZ[v]==="#project"?"
 const progAccessibile=p=>p==="admin"?isAdmin():livProg(p)!=="N";
 const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#project")return livProg("project")!=="N";return livProg("facility")!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
+const vedeImporti=()=>puoV("canoni_importi");   // dati economici dei canoni (parametrizzabile per ruolo)
 const puoControllo=()=>puoM("rilevazione")&&puoM("rilevazione_controllo");
 const puoExtra=()=>puoM("richieste");
 const isAmm=()=>S.user&&S.user.ruolo==="amministrazione";
@@ -246,7 +247,8 @@ function avviaSessione(){
   if(!az){scegliAzienda(true);return}
   if(S.user.cambioPassword)apriPwd(true);
   // programma iniziale: quello dell'indirizzo, oppure l'unico accessibile, oppure la pagina iniziale
-  const v=location.hash.slice(1),progs=Object.keys(PROGRAMMI).filter(progAccessibile);
+  let v=location.hash.slice(1);const mh=v.match(/^cantieri\/(\d+)$/);if(mh){v="cantieri";S.apriCantId=+mh[1]}
+  const progs=Object.keys(PROGRAMMI).filter(progAccessibile);
   showView(VIEWS.includes(v)&&v!=="home"&&vedeVista(v)?v:progs.length===1?primaVista(progs[0]):"home");
   caricaDati();
   clearInterval(pollTimer);
@@ -496,7 +498,7 @@ function renderPrevisto(){
     }
     const col=!V.dipMode&&S.collapsed.has(b.c.clienteId),tPb=sum(b.P),tAb=sum(b.totA),tXb=sum(b.totX);
     const editabile=puoPrevisto()&&b.stato==="da_inserire";
-    h+=`<tr class="bh st-row-${b.stato}" data-id="${b.id}"><td class="c-name">${esc(b.c.cantiere)}${b.c.destinazione&&norm(b.c.destinazione)!==norm(b.c.cantiere)?`<span class="dest">${esc(b.c.destinazione)}</span>`:""}</td>
+    h+=`<tr class="bh st-row-${b.stato}" data-id="${b.id}"><td class="c-name">${vedeVista("cantieri")?`<a class="cant-link" href="#cantieri/${b.c.id}" target="_blank" rel="noopener" title="Apri l'anagrafica del cantiere in una nuova finestra">${esc(b.c.cantiere)}</a>`:esc(b.c.cantiere)}${b.c.destinazione&&norm(b.c.destinazione)!==norm(b.c.cantiere)?`<span class="dest">${esc(b.c.destinazione)}</span>`:""}</td>
       <td class="info" colspan="${nd+2}"><span class="pill st st-${b.stato}" title="${b.aggDa?`da ${esc(b.aggDa)} il ${esc(itDateTime(b.aggIl))}`:""}">${STATI[b.stato]}</span>${b.extra?`<span class="pill tip">Extra</span>`:b.c.tipologia==="periodico"?`<span class="pill tip">Periodici</span>`:""}${!V.dipMode&&!b.extra?(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`):""}${b.extra?"":`<span class="pill rule">Festivi: ${esc(b.regola)}</span>`}${b.c.note?`<span class="pill nota" title="${esc(b.c.note)}" tabindex="0">Note</span>`:""}${!V.dipMode&&!b.righe.length?`<span class="pill warn">Nessun dipendente nel mese</span>`:""}<span class="bh-act">${editabile&&b.extra&&b.righe.length?`<button class="btn small ${S.selMode&&S.selMode.cid===b.id?"primary":""}" data-selmode="${b.id}">${S.selMode&&S.selMode.cid===b.id?"Selezione attiva":"Collega ore a richiesta"}</button>`:""}${editabile?`<button class="btn small" data-addrow="${b.id}">+ Dipendente</button>`:""}${pulsantiStato(b)}</span></td></tr>`;
     if(!V.dipMode&&!b.extra)h+=`<tr class="rp"><td class="c-name">Budget previsto</td><td class="c-tipo">P</td><td class="c-tot">${fmt(tPb)}</td>${cells(b.P)}</tr>`;
     if(!col)for(const r of b.rows){
@@ -801,17 +803,17 @@ function renderEditor(){
     const st=statoPer(cn.inizio,cn.fine),kp="k"+i;
     if(st==="scaduto"&&!D.tutti&&cn.id){nasc++;return}
     h+=`<section class="can can-${st}"><div class="rowflex can-h"><h3 style="margin:0">${esc(cn.descrizione||"Canone")} ${pillStato(st)} <span class="note" style="font-weight:400">${periodoTxt(cn.inizio,cn.fine)}${cn.importo?` · ${nf.format(cn.importo)} €/mese`:""}</span></h3>
-      <span class="actions"><button class="btn small" type="button" data-rinnova="${i}" title="Chiude questo canone e ne crea uno nuovo con gli stessi budget e dipendenti">Rinnova…</button>${extra?"":`<button class="btn small" type="button" data-addb="${i}">+ Budget ore</button>`}<button class="btn small danger" type="button" data-del="${kp}">Elimina canone</button></span></div>
+      <span class="actions">${vedeImporti()?`<button class="btn small" type="button" data-rinnova="${i}" title="Chiude questo canone e ne crea uno nuovo con gli stessi budget e dipendenti">Rinnova…</button>`:""}${extra?"":`<button class="btn small" type="button" data-addb="${i}">+ Budget ore</button>`}<button class="btn small danger" type="button" data-del="${kp}">Elimina canone</button></span></div>
       <div class="fields">
         <label>Descrizione <small>(facoltativa)</small><input data-p="${kp}" data-f="descrizione" value="${esc(cn.descrizione||"")}" placeholder="es. Pulizie ordinarie" maxlength="150"></label>
-        <label>Canone mensile €<input data-p="${kp}" data-f="importo" inputmode="decimal" value="${cn.importo!=null?esc(fmtIn(cn.importo)):""}" placeholder="vuoto = non fatturato a canone"></label>
+        ${vedeImporti()?`<label>Canone mensile €<input data-p="${kp}" data-f="importo" inputmode="decimal" value="${cn.importo!=null?esc(fmtIn(cn.importo)):""}" placeholder="vuoto = non fatturato a canone"></label>
         <label>Frequenza fatturazione<select data-p="${kp}" data-f="frequenzaId">${opz(S.frequenze.map(f=>({id:f.id,nome:`${f.nome} (${f.mesi} ${f.mesi===1?"mese":"mesi"})`})),cn.frequenzaId||0,"— da indicare —")}</select></label>
         <label>Fatturazione<select data-p="${kp}" data-f="fatturazione"><option value="posticipata" ${cn.fatturazione!=="anticipata"?"selected":""}>Posticipata (a fine periodo)</option><option value="anticipata" ${cn.fatturazione==="anticipata"?"selected":""}>Anticipata (a inizio periodo)</option></select></label>
-        <label>Conto di ricavo (analitica)<select data-p="${kp}" data-f="contoRicavoId">${opz(S.conti.filter(x=>x.tipo==="ricavo"&&(x.attivo||x.id===cn.contoRicavoId)).map(x=>({id:x.id,nome:x.codice+" · "+x.descrizione})),cn.contoRicavoId||0,"— predefinito —")}</select></label>
+        <label>Conto di ricavo (analitica)<select data-p="${kp}" data-f="contoRicavoId">${opz(S.conti.filter(x=>x.tipo==="ricavo"&&(x.attivo||x.id===cn.contoRicavoId)).map(x=>({id:x.id,nome:x.codice+" · "+x.descrizione})),cn.contoRicavoId||0,"— predefinito —")}</select></label>`:""}
         <label>Dal<input type="date" data-p="${kp}" data-f="inizio" value="${esc(cn.inizio||"")}"></label>
         <label>Al <small>(vuoto = senza scadenza)</small><input type="date" data-p="${kp}" data-f="fine" value="${esc(cn.fine||"")}"></label>
       </div>
-      <p class="note" data-rateprev="${i}">${anteprimaRate(cn)}</p>`;
+      ${vedeImporti()?`<p class="note" data-rateprev="${i}">${anteprimaRate(cn)}</p>`:""}`;
     if(!extra){
       if(!cn.B.length)h+=`<p class="note over">Nessun budget ore collegato a questo canone: premi "+ Budget ore".</p>`;
       cn.B.forEach((b,j)=>{
@@ -1953,7 +1955,7 @@ document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropa
   document.querySelectorAll("nav.tabs .grp").forEach(x=>x.classList.remove("open"));g.classList.toggle("open",o);b.setAttribute("aria-expanded",o)});
 document.addEventListener("click",()=>document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open"))});
-window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEWS.includes(v))showView(v)});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),mh=v.match(/^cantieri\/(\d+)$/);if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
 window.addEventListener("beforeunload",e=>{if(S.dirty||S.kDirty){e.preventDefault();e.returnValue=""}});
 function rerender(){
   renderPrevisto();
@@ -1966,6 +1968,8 @@ function rerender(){
   if($("v-budget").classList.contains("active")&&!budScrivendo())apriBudget();
   if($("v-richieste").classList.contains("active")&&!S.qDet)apriRichieste();
   if($("v-rapportini").classList.contains("active")&&!S.rDet)apriRapportini();
+  if(S.apriCantId&&!S.cantieri.has(S.apriCantId)){S.apriCantId=null;toast("Il cantiere richiesto non è visibile per l'azienda o l'area su cui stai lavorando.",6000)}
+  if(S.apriCantId&&S.cantieri.has(S.apriCantId)){const id=S.apriCantId;S.apriCantId=null;if(!$("v-cantieri").classList.contains("active"))showView("cantieri");openCantiere(id);setTimeout(()=>document.querySelector(`#cList button[data-id="${id}"]`)?.scrollIntoView({block:"center"}),100)}
   if(S.draft&&!S.dirty&&!S.draft.isNew){if(S.cantieri.has(S.draft.id))openCantiere(S.draft.id);else{S.draft=null;S.sel=null;renderEditor()}}
   if(S.kDraft&&!S.kDirty&&S.kDraft.id){if(S.clienti.has(S.kDraft.id))openCliente(S.kDraft.id,true);else{S.kDraft=null;renderKEditor()}}
 }
@@ -2812,7 +2816,7 @@ function elaboraConfronto(y,m1,m2,D,mesi){
     const ini=iso(dn(y,m,1)),fin=iso(dn(y,m,daysIn(y,m)));
     for(const c of S.cantieri.values()){
       for(const cn of canoniDi(c.id))if(+cn.importo>0&&overlap(cn.inizio,cn.fine,fromIso(ini),fromIso(fin))){const u=cantU(c);u.ricPrev+=+cn.importo;
-        const ct=conto(cn.contoRicavoId)||S.conti.find(x=>x.uso==="canoni"&&x.tipo==="ricavo");det(u,ct?"c:"+ct.id:"ric:canoni",ct?`${ct.codice} ${ct.descrizione}`:"Canoni","ric",+cn.importo,0)}
+        const ct=conto(cn.contoRicavoId)||S.conti.find(x=>x.uso==="canoni"&&x.tipo==="ricavo");det(u,ct?"c:"+ct.id:"ric:canoni",ct?`${ct.codice} ${ct.descrizione}`:"Canoni","ric",+cn.importo||0,0)}
     }
     if(R)for(const b of R.blocks){if(b.extra)continue;const c=b.c,u=cantU(c),P=sum(b.P);if(!P&&!b.righe.length)continue;
       let costo=0,oreA=0,noC=0;
