@@ -9,6 +9,9 @@ set_exception_handler(function (Throwable $e) {
     $msg = 'Errore interno del server.';
     if ($e instanceof RuntimeException && str_contains($e->getMessage(), 'config.php')) $msg = $e->getMessage();
     if ($e instanceof PDOException && $e->getCode() === '23000') $msg = 'Dato duplicato o collegato ad altri record: operazione non eseguita.';
+    // all'amministratore si mostra anche il dettaglio tecnico, per capire subito la causa
+    try { $cu = utente_corrente(); if ($cu && ($cu['ruolo'] ?? '') === 'admin') $msg .= ' Dettaglio: ' . mb_substr($e->getMessage(), 0, 300) . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')'; } catch (Throwable $x) {}
+    try { if (!db_in_transazione()) registra('errore', mb_substr(($_GET['a'] ?? '') . ': ' . $e->getMessage(), 0, 250)); } catch (Throwable $x) {}
     json_out(['errore' => $msg], 500);
 });
 
@@ -2485,9 +2488,12 @@ case 'segnalazione_stato':
     if ($nuovo === 'chiusa' && $s['stato'] !== 'risolta') errore('Si chiude una segnalazione già Risolta: segnala prima Risolta.');
     $pdo = db();
     $pdo->beginTransaction();
-    $pdo->prepare("UPDATE segnalazioni SET stato = ?, risolta_il = IF(? IN ('risolta','chiusa'), COALESCE(risolta_il, UTC_TIMESTAMP()), NULL), chiusa_il = IF(? = 'chiusa', UTC_TIMESTAMP(), NULL),
-        aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?")->execute([$nuovo, $nuovo, $nuovo, $u['username'], $s['id']]);
-    $pdo->prepare('INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$s['id'], $nuovo, $nota, $u['username']]);
+    $ora = gmdate('Y-m-d H:i:s');
+    $risolta = in_array($nuovo, ['risolta', 'chiusa'], true) ? ($s['risolta_il'] ?: $ora) : null;
+    $chiusa = $nuovo === 'chiusa' ? $ora : null;
+    $pdo->prepare('UPDATE segnalazioni SET stato = ?, risolta_il = ?, chiusa_il = ?, aggiornato = ?, aggiornato_da = ?, versione = versione + 1 WHERE id = ?')
+        ->execute([$nuovo, $risolta, $chiusa, $ora, $u['username'], (int)$s['id']]);
+    $pdo->prepare('INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, ?, ?, ?, ?)')->execute([(int)$s['id'], $nuovo, $nota, $ora, $u['username']]);
     $pdo->commit();
     registra('segnalazione_stato', "segnalazione {$s['id']} -> $nuovo");
     json_out(['ok' => true]);
