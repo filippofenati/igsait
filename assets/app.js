@@ -69,7 +69,7 @@ const livProg=p=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.programmi||{})[
 const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const p=(S.user.permessi||{})[f]||"N",lp=livProg("facility");
   return lp==="N"?"N":lp==="L"&&p==="M"?(["rilevazione_controllo","rap_fatturabile","rap_fatturato"].includes(f)?"N":"L"):p};
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
-const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
+const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
   utenti:"#admin",azzera:"#admin",permessi:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
@@ -1513,9 +1513,9 @@ const eur=v=>v===null||v===undefined||v===""?"":nf.format(v)+" €";
 const ore=v=>v===null||v===undefined||v===""?"":nfC.format(v)+" h";
 const dimF=b=>b>1048576?(b/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(b/1024))+" KB";
 const urlAll=id=>`api.php?a=allegato&id=${id}`;
-async function caricaFile(tipo,ref,files,tipoAllegato){
+async function caricaFile(tipo,ref,files,tipoAllegato,extra){
   if(!files||!files.length)return 0;
-  const fd=new FormData();fd.append("tipo",tipo);fd.append("ref",ref);if(tipoAllegato)fd.append("tipoAllegato",tipoAllegato);for(const f of files)fd.append("file[]",f);
+  const fd=new FormData();fd.append("tipo",tipo);fd.append("ref",ref);if(tipoAllegato)fd.append("tipoAllegato",tipoAllegato);for(const [k,v] of Object.entries(extra||{}))fd.append(k,v);for(const f of files)fd.append("file[]",f);
   const r=await fetch("api.php?a=allegato_carica",{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":S.csrf},body:fd});
   let d={};try{d=await r.json()}catch(e){}
   if(r.status===401){mostraLogin();throw new Error("Sessione scaduta.")}
@@ -1963,13 +1963,13 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
   if(!vedeVista(v))v="home";
   S.prog=progDi(v);aggiornaMenu();
-  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="segnalazioni")apriSegnalazioni();if(v==="contratti")apriContratti();if(v==="contrmodello")apriModelloCtr();if(v==="prevmodello")apriModelloPrev();
+  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="segnalazioni")apriSegnalazioni();if(v==="documenti")apriDocumenti();if(v==="contratti")apriContratti();if(v==="contrmodello")apriModelloCtr();if(v==="prevmodello")apriModelloPrev();
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
@@ -3701,3 +3701,140 @@ async function pdfContrattoUnico(c){
 }
 
 $("qWrap").addEventListener("click",e=>{const a=e.target.closest("[data-qgopv]");if(!a)return;e.preventDefault();S.qDet=null;S.pv=null;showView("preventivi");apriPreventivo(+a.dataset.qgopv)});
+
+/* ================= Gestione documentale =================
+   Elenco unico di tutti i documenti (caricati qui o nelle schede di clienti, richieste, rapportini, preventivi, contratti, segnalazioni),
+   con colonne per gli oggetti collegati, categoria/sottocategoria, data e scadenza; ogni campo è filtrabile. */
+const DOC_OGG=[["cliente","Cliente"],["cantiere","Cantiere"],["destinazione","Destinazione"],["contratto","Contratto"],["preventivo","Preventivo"],["richiesta","Richiesta extra"],["rapportino","Rapportino"],["segnalazione","Segnalazione"],["dipendente","Dipendente"]];
+let dcSort={k:"caricato",dir:-1},dcColNascoste=new Set();
+try{dcColNascoste=new Set(JSON.parse(localStorage.getItem("dcColNascoste")||"[]"))}catch(_){}
+async function apriDocumenti(){
+  try{const d=await api("documenti");S.dc=d;S.dcLab={};for(const [k,L] of Object.entries(d.oggetti))S.dcLab[k]=new Map(L)}catch(err){toast(err.message);return}
+  const m=puoM("documenti");$("dcNuovo").hidden=!m;$("dcCatBtn").hidden=!m;
+  dcFiltriOpzioni();renderDocumenti();
+}
+const dcCat=id=>(S.dc.categorie||[]).find(c=>c.id===id);
+function dcCatNomi(d){const c=dcCat(d.categoriaId);if(!c)return {cat:"",sub:"",catId:0};if(c.padreId){const p=dcCat(c.padreId);return {cat:p?p.nome:"",sub:c.nome,catId:c.padreId}}return {cat:c.nome,sub:"",catId:c.id}}
+const dcScaduto=d=>d.scadenza&&d.scadenza<oggiIso(),dcInScad=d=>d.scadenza&&d.scadenza>=oggiIso()&&d.scadenza<=piuGiorni(oggiIso(),30);
+function dcFiltriOpzioni(){
+  const D=S.dc.documenti,keep=(sel,opts,ph)=>{const cur=sel.value;sel.innerHTML=`<option value="">${ph}</option>`+opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");sel.value=opts.some(o=>String(o[0])===cur)?cur:""};
+  const cats=S.dc.categorie.filter(c=>!c.padreId);keep($("dcCat"),cats.map(c=>[c.id,c.nome]),"Tutte");
+  const fc=+$("dcCat").value;keep($("dcSub"),S.dc.categorie.filter(c=>c.padreId&&(!fc||c.padreId===fc)).map(c=>[c.id,(fc?"":(dcCat(c.padreId)||{}).nome+" › ")+c.nome]),"Tutte");
+  keep($("dcOri"),[...new Set(D.map(d=>d.origine))].sort().map(o=>[o,o]),"Tutte");
+  // filtri per oggetto: solo gli oggetti che hanno documenti
+  const box=$("dcOggFil"),prev={};box.querySelectorAll("select[data-dog]").forEach(s=>prev[s.dataset.dog]=s.value);
+  box.innerHTML=DOC_OGG.map(([k,l])=>{const ids=[...new Set(D.flatMap(d=>d.rel[k]||[]))];if(!ids.length)return "";
+    const o=ids.map(i=>[i,S.dcLab[k].get(i)||"#"+i]).sort((a,b)=>String(a[1]).localeCompare(String(b[1]),"it"));
+    return `<label>${l}<select data-dog="${k}"><option value="">Tutti</option>${o.map(([v,t])=>`<option value="${v}" ${String(v)===prev[k]?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`}).join("")||`<span class="note">Nessun documento collegato a oggetti.</span>`;
+  dcAltriLbl();
+}
+function dcAltriLbl(){const n=[...$("dcOggFil").querySelectorAll("select[data-dog]")].filter(s=>s.value).length;$("dcAltri").textContent=`Filtri per collegamento${n?` (${n})`:""} ${$("dcAltriBox").hidden?"▾":"▴"}`;$("dcAltri").classList.toggle("on",!!n)}
+function dcFiltrati(){
+  const q=$("dcTxt").value.trim().toLowerCase(),fc=+$("dcCat").value,fs=+$("dcSub").value,fo=$("dcOri").value,fz=$("dcScad").value;
+  const og=[...$("dcOggFil").querySelectorAll("select[data-dog]")].filter(s=>s.value).map(s=>[s.dataset.dog,+s.value]);
+  const L=S.dc.documenti.filter(d=>{const c=dcCatNomi(d);
+    if(fc&&c.catId!==fc)return false;if(fs&&d.categoriaId!==fs)return false;if(fo&&d.origine!==fo)return false;
+    if(fz==="scaduti"&&!dcScaduto(d))return false;if(fz==="30"&&!dcInScad(d))return false;if(fz==="con"&&!d.scadenza)return false;if(fz==="senza"&&d.scadenza)return false;
+    for(const [k,v] of og)if(!(d.rel[k]||[]).includes(v))return false;
+    if(q){const t=[d.nome,d.descrizione,d.origine,c.cat,c.sub,...DOC_OGG.flatMap(([k])=>(d.rel[k]||[]).map(i=>S.dcLab[k].get(i)||""))].join(" ").toLowerCase();if(!t.includes(q))return false}
+    return true});
+  const key=d=>{const c=dcCatNomi(d);return {nome:d.nome.toLowerCase(),categoria:(c.cat+" "+c.sub).toLowerCase(),dataDoc:d.dataDoc||"",scadenza:d.scadenza||"9999",origine:d.origine,caricato:d.caricato}[dcSort.k]};
+  return L.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*dcSort.dir||b.id-a.id});
+}
+function renderDocumenti(){
+  const L=dcFiltrati(),T=S.dc.documenti,m=puoM("documenti");
+  const colAtt=DOC_OGG.filter(([k])=>!dcColNascoste.has(k)&&T.some(d=>(d.rel[k]||[]).length));
+  $("dcColBox").innerHTML=`Colonne: `+DOC_OGG.map(([k,l])=>`<label class="chk" style="display:inline-flex;flex-direction:row;margin-right:12px"><input type="checkbox" data-dcol="${k}" ${dcColNascoste.has(k)?"":"checked"} data-libero="1"> ${l}</label>`).join("");
+  const th=(k,l)=>`<th class="sortable" data-dsort="${k}">${l}${dcSort.k===k?(dcSort.dir>0?" ▲":" ▼"):""}</th>`;
+  const cella=(d,k)=>(d.rel[k]||[]).map(i=>`<span class="dcrel${(d.propri[k]||[]).includes(i)?"":" der"}" title="${(d.propri[k]||[]).includes(i)?"collegamento":"ricavato dall'origine del documento"}">${esc(S.dcLab[k].get(i)||"")}</span>`).join("");
+  $("dcWrap").innerHTML=`<div class="tiles4"><div class="tile"><small>Documenti</small><b>${L.length}${L.length!==T.length?` <span class="note">di ${T.length}</span>`:""}</b></div>
+    <div class="tile ${T.some(dcScaduto)?"bad":"good"}"><small>Scaduti</small><b>${T.filter(dcScaduto).length}</b></div>
+    <div class="tile ${T.some(dcInScad)?"bad":""}"><small>In scadenza entro 30 giorni</small><b>${T.filter(dcInScad).length}</b></div>
+    <div class="tile"><small>Senza categoria impostata</small><b>${T.filter(d=>!d.categoriaImpostata).length}</b></div></div>
+   <div class="cardwide"><table class="list dctab"><thead><tr>${th("nome","Documento")}${th("categoria","Categoria")}${th("dataDoc","Data")}${th("scadenza","Scadenza")}${th("origine","Origine")}${colAtt.map(([,l])=>`<th>${l}</th>`).join("")}${th("caricato","Caricato")}<th></th></tr></thead><tbody>
+   ${L.length?L.slice(0,1000).map(d=>{const c=dcCatNomi(d);return `<tr class="${dcScaduto(d)?"dcscad":dcInScad(d)?"dcinscad":""}"><td class="dn"><a href="${urlAll(d.id)}" target="_blank" rel="noopener"><b>${esc(d.nome)}</b></a>${d.descrizione?`<span class="note" style="display:block">${esc(d.descrizione)}</span>`:""}</td>
+     <td>${esc(c.cat)}${c.sub?`<span class="note" style="display:block">› ${esc(c.sub)}</span>`:""}${d.categoriaImpostata?"":`<span class="note" style="display:block;font-style:italic">(automatica)</span>`}</td>
+     <td>${esc(itDate(d.dataDoc))}</td><td class="${dcScaduto(d)?"over":""}">${esc(itDate(d.scadenza))}${dcScaduto(d)?" · scaduto":dcInScad(d)?" · in scadenza":""}</td>
+     <td>${d.apri?`<a href="#" data-dapri="${esc(d.apri[0])}|${d.apri[1]}" title="Apri la scheda di origine">${esc(d.origine)} ↗</a>`:esc(d.origine)}</td>
+     ${colAtt.map(([k])=>`<td>${cella(d,k)}</td>`).join("")}<td class="note">${esc(itDate(String(d.caricato).slice(0,10)))}<span style="display:block">${esc(d.caricatoDa)}</span></td>
+     <td style="white-space:nowrap">${m?`<button class="btn small" type="button" data-dmod="${d.id}" title="Categoria, date e collegamenti">Modifica</button>${d.tipo==="documento"?` <button class="btn small danger" type="button" data-ddel="${d.id}">Elimina</button>`:""}`:""}</td></tr>`}).join("")
+     :`<tr><td colspan="${7+colAtt.length}" class="empty">Nessun documento con i filtri scelti.</td></tr>`}</tbody></table></div>${L.length>1000?`<p class="note">Mostrati i primi 1000: restringi i filtri.</p>`:""}`;
+}
+["dcCat","dcSub","dcOri","dcScad"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="dcCat")dcFiltriOpzioni();renderDocumenti()}));
+$("dcTxt").addEventListener("input",renderDocumenti);
+$("dcOggFil").addEventListener("change",()=>{dcAltriLbl();renderDocumenti()});
+$("dcAltri").onclick=()=>{$("dcAltriBox").hidden=!$("dcAltriBox").hidden;dcAltriLbl()};
+$("dcColBtn").onclick=()=>{$("dcColBox").hidden=!$("dcColBox").hidden};
+$("dcColBox").addEventListener("change",e=>{const k=e.target.dataset.dcol;if(!k)return;e.target.checked?dcColNascoste.delete(k):dcColNascoste.add(k);try{localStorage.setItem("dcColNascoste",JSON.stringify([...dcColNascoste]))}catch(_){}renderDocumenti()});
+$("dcAzzera").onclick=()=>{["dcTxt","dcCat","dcSub","dcOri","dcScad"].forEach(id=>$(id).value="");$("dcOggFil").querySelectorAll("select").forEach(s=>s.value="");dcFiltriOpzioni();renderDocumenti()};
+$("dcWrap").addEventListener("click",async e=>{
+  const h=e.target.closest("[data-dsort]");if(h){const k=h.dataset.dsort;dcSort=dcSort.k===k?{k,dir:-dcSort.dir}:{k,dir:k==="caricato"?-1:1};renderDocumenti();return}
+  const a=e.target.closest("[data-dapri]");if(a){e.preventDefault();const [t,id]=a.dataset.dapri.split("|");apriOrigineDoc(t,+id);return}
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.dmod)apriDocDlg(S.dc.documenti.find(d=>d.id===+b.dataset.dmod));
+  if(b.dataset.ddel){const d=S.dc.documenti.find(x=>x.id===+b.dataset.ddel);if(!(await ask(`Eliminare il documento "${d.nome}"?`,"Elimina")))return;try{await api("doc_elimina",{id:d.id});toast("Documento eliminato");apriDocumenti()}catch(err){toast(err.message,7000)}}
+});
+async function apriOrigineDoc(t,id){
+  try{
+    if(t==="preventivo"){S.pv=null;showView("preventivi");apriPreventivo(id)}
+    else if(t==="contratto"){S.ct=null;showView("contratti");apriContratto(id)}
+    else if(t==="segnalazione"){S.sg=null;showView("segnalazioni");apriSegnalazione(id)}
+    else if(t==="cliente"){showView("clienti");openCliente(id)}
+    else if(t==="richiesta"){const d=await api("richieste");S.richieste=d.richieste;const n=S.richieste.find(x=>x.id===id);if(!n){toast("Richiesta non visibile");return}S.qDet=clone(n);S.rend=null;showView("richieste")}
+    else if(t==="rapportino"){showView("rapportini");toast(`Cerca il rapportino ${id} nell'elenco`,5000)}
+  }catch(err){toast(err.message)}
+}
+/* finestra di caricamento / modifica: categoria, descrizione, date, collegamenti */
+function apriDocDlg(d){
+  const nuovo=!d,D=d||{categoriaId:0,descrizione:"",dataDoc:oggiIso(),scadenza:"",propri:{},rel:{}};
+  S.dcEd={id:d?d.id:0,link:Object.fromEntries(DOC_OGG.map(([k])=>[k,[...((D.propri||{})[k]||[])]]))};
+  const optCat=S.dc.categorie.filter(c=>!c.padreId&&(c.attivo||c.id===D.categoriaId)).map(c=>`<optgroup label="${esc(c.nome)}"><option value="${c.id}" ${c.id===(d&&d.categoriaImpostata?D.categoriaId:0)?"selected":""}>${esc(c.nome)} (generica)</option>${S.dc.categorie.filter(s=>s.padreId===c.id&&(s.attivo||s.id===D.categoriaId)).map(s=>`<option value="${s.id}" ${s.id===(d&&d.categoriaImpostata?D.categoriaId:0)?"selected":""}>${esc(s.nome)}</option>`).join("")}</optgroup>`).join("");
+  const der=d?DOC_OGG.filter(([k])=>(d.rel[k]||[]).some(i=>!(d.propri[k]||[]).includes(i))).map(([k,l])=>`${l}: ${(d.rel[k]||[]).filter(i=>!(d.propri[k]||[]).includes(i)).map(i=>esc(S.dcLab[k].get(i)||"")).join(", ")}`).join(" · "):"";
+  $("docForm").innerHTML=`<h2 style="margin:0;grid-column:1/-1">${nuovo?"Carica documenti":esc(d.nome)}</h2>
+    ${nuovo?`<label class="wide" style="grid-column:1/-1" for="dd_file">File (anche più di uno, avranno gli stessi dati)<input type="file" id="dd_file" multiple></label>`:`<p class="note" style="grid-column:1/-1;margin:0">Origine: ${esc(d.origine)}${d.categoriaImpostata?"":" · categoria attuale automatica: "+esc(dcCatNomi(d).cat+(dcCatNomi(d).sub?" › "+dcCatNomi(d).sub:""))}</p>`}
+    <label for="dd_cat">Categoria<select id="dd_cat" data-nosearch="1"><option value="0">${nuovo?"— scegli —":"automatica (dall'origine)"}</option>${optCat}</select></label>
+    <label for="dd_desc">Descrizione<input id="dd_desc" maxlength="255" value="${esc(D.descrizione||"")}"></label>
+    <label for="dd_data">Data del documento<input type="date" id="dd_data" value="${esc(D.dataDoc||"")}"></label>
+    <label for="dd_scad">Scadenza / validità fino al<input type="date" id="dd_scad" value="${esc(D.scadenza||"")}"></label>
+    <div style="grid-column:1/-1"><b>Collegamenti</b> <span class="note">· il documento compare filtrando per uno qualsiasi di questi oggetti</span>${der?`<p class="note" style="margin:4px 0">Già collegato dall'origine: ${der}</p>`:""}
+      <div class="dclinks">${DOC_OGG.map(([k,l])=>`<div class="dclink" data-dlk="${k}"><span class="dll">${l}</span><span class="dlchips"></span><select data-dladd="${k}" aria-label="Aggiungi ${l}"><option value="">+ aggiungi…</option>${(S.dc.oggetti[k]||[]).map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join("")}</select></div>`).join("")}</div></div>
+    <div class="actions" style="grid-column:1/-1;justify-content:flex-end"><button class="btn" type="button" id="ddNo">Annulla</button><button class="btn primary" type="submit" id="ddOk">${nuovo?"Carica":"Salva"}</button></div>`;
+  dcChips();$("docDlg").showModal();
+}
+function dcChips(){document.querySelectorAll("#docForm .dclink").forEach(div=>{const k=div.dataset.dlk;div.querySelector(".dlchips").innerHTML=S.dcEd.link[k].map(i=>`<span class="dcrel">${esc(S.dcLab[k].get(i)||"#"+i)} <button type="button" class="lnk" data-dlrm="${k}|${i}" aria-label="Togli">✕</button></span>`).join("")})}
+$("docForm").addEventListener("change",e=>{const k=e.target.dataset.dladd;if(!k||!e.target.value)return;const v=+e.target.value;if(!S.dcEd.link[k].includes(v))S.dcEd.link[k].push(v);e.target.value="";dcChips()});
+$("docForm").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="ddNo"){$("docDlg").close();return}
+  if(b.dataset.dlrm){const [k,i]=b.dataset.dlrm.split("|");S.dcEd.link[k]=S.dcEd.link[k].filter(x=>x!==+i);dcChips()}});
+$("docForm").addEventListener("submit",async e=>{e.preventDefault();const E=S.dcEd,b=$("ddOk");
+  const meta={categoriaId:+$("dd_cat").value||0,descrizione:$("dd_desc").value.trim(),dataDoc:$("dd_data").value,scadenza:$("dd_scad").value};
+  if(meta.scadenza&&meta.dataDoc&&meta.scadenza<meta.dataDoc){toast("La scadenza è precedente alla data del documento");return}
+  b.disabled=true;
+  try{
+    if(E.id)await api("doc_salva",{id:E.id,...meta,link:E.link});
+    else{const f=$("dd_file").files;if(!f.length){toast("Scegli i file da caricare");b.disabled=false;return}if(!meta.categoriaId){toast("Scegli la categoria");b.disabled=false;return}
+      await caricaFile("documento",0,f,null,{...meta,link:JSON.stringify(E.link)})}
+    $("docDlg").close();toast(E.id?"Documento aggiornato":"Documenti caricati");apriDocumenti();
+  }catch(err){toast(err.message,7000)}
+  b.disabled=false});
+$("dcNuovo").onclick=()=>apriDocDlg(null);
+/* categorie a due livelli */
+$("dcCatBtn").onclick=()=>{S.dcCatEd=S.dc.categorie.filter(c=>!c.padreId).map(c=>({...c,figli:S.dc.categorie.filter(s=>s.padreId===c.id).map(s=>({...s}))}));dcCatRender();$("dcCatDlg").showModal()};
+function dcCatRender(){$("dcCatForm").innerHTML=`<h2 style="margin:0">Categorie dei documenti</h2><p class="note" style="margin:0">Togli la spunta per non proporre più una voce: resta sui documenti già classificati.</p>
+  <div class="dccats">${S.dcCatEd.map((c,i)=>`<div class="dccat"><div class="rowflex"><input class="tbin" data-dcn="${i}" value="${esc(c.nome)}" aria-label="Categoria"><label class="chk" style="flex-direction:row"><input type="checkbox" data-dca="${i}" ${c.attivo?"checked":""} data-libero="1"> attiva</label></div>
+    <div class="dcsubs">${c.figli.map((f,j)=>`<div class="rowflex"><span class="note">›</span><input class="tbin" data-dsn="${i}|${j}" value="${esc(f.nome)}" aria-label="Sottocategoria"><label class="chk" style="flex-direction:row"><input type="checkbox" data-dsa="${i}|${j}" ${f.attivo?"checked":""} data-libero="1"> attiva</label></div>`).join("")}
+    <button class="btn small" type="button" data-dsadd="${i}">+ sottocategoria</button></div></div>`).join("")}</div>
+  <div class="actions" style="justify-content:space-between"><button class="btn" type="button" id="dcCatAdd">+ Categoria</button><span class="actions"><button class="btn" type="button" id="dcCatNo">Annulla</button><button class="btn primary" type="submit">Salva</button></span></div>`}
+$("dcCatForm").addEventListener("input",e=>{const t=e.target,d=t.dataset;
+  if(d.dcn!==undefined)S.dcCatEd[+d.dcn].nome=t.value;if(d.dca!==undefined)S.dcCatEd[+d.dca].attivo=t.checked?1:0;
+  if(d.dsn){const [i,j]=d.dsn.split("|").map(Number);S.dcCatEd[i].figli[j].nome=t.value}if(d.dsa){const [i,j]=d.dsa.split("|").map(Number);S.dcCatEd[i].figli[j].attivo=t.checked?1:0}});
+$("dcCatForm").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id==="dcCatNo")$("dcCatDlg").close();
+  if(b.id==="dcCatAdd"){S.dcCatEd.push({id:0,nome:"",attivo:1,figli:[]});dcCatRender()}
+  if(b.dataset.dsadd!==undefined){S.dcCatEd[+b.dataset.dsadd].figli.push({id:0,nome:"",attivo:1});dcCatRender()}});
+$("dcCatForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("doc_categorie_salva",{categorie:S.dcCatEd});$("dcCatDlg").close();toast("Categorie salvate");apriDocumenti()}catch(err){toast(err.message,7000)}});
+$("dcXls").onclick=()=>{
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const aoa=[["Documento","Descrizione","Categoria","Sottocategoria","Data","Scadenza","Origine",...DOC_OGG.map(([,l])=>l),"Caricato il","Caricato da"]];
+  for(const d of dcFiltrati()){const c=dcCatNomi(d);aoa.push([d.nome,d.descrizione,c.cat,c.sub,itDate(d.dataDoc),itDate(d.scadenza),d.origine,...DOC_OGG.map(([k])=>(d.rel[k]||[]).map(i=>S.dcLab[k].get(i)||"").join("; ")),itDateTime(d.caricato),d.caricatoDa])}
+  const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Documenti");XLSX.writeFile(wb,`Documenti_${oggiIso()}.xlsx`);
+};

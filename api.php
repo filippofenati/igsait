@@ -33,7 +33,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -1019,6 +1019,14 @@ case 'allegato_carica':
                'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg']);
         if ($tipo === 'contr_pdf') elimina_allegati('contr_pdf', $ref);
     }
+    elseif ($tipo === 'documento') {
+        richiedi_perm('documenti', 'M'); $ref = 0; $tipoAll = null;
+        $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'application/vnd.ms-excel.sheet.macroEnabled.12' => 'xlsm',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx', 'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg',
+            'text/plain' => 'txt', 'text/csv' => 'csv', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip', 'application/pkcs7-mime' => 'p7m', 'application/octet-stream' => 'bin',
+            'video/mp4' => 'mp4', 'video/quicktime' => 'mov'];
+    }
     elseif ($tipo === 'segnalazione') {
         richiedi_perm('segnalazioni', 'M'); segnalazione_visibile($u, $ref); $tipoAll = null;
         $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
@@ -1031,7 +1039,7 @@ case 'allegato_carica':
     $dir = cartella_allegati() . '/' . gmdate('Y');
     if (!is_dir($dir) && !@mkdir($dir, 0750, true)) errore('Impossibile salvare il file sul server.', 500);
     $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $salvati = 0;
+    $salvati = 0; $nuovi = [];
     foreach ($files['name'] as $i => $nome) {
         if ($files['error'][$i] !== UPLOAD_ERR_OK) errore("Caricamento di \"$nome\" non riuscito (file troppo grande o interrotto).");
         if ($files['size'][$i] > 20 * 1024 * 1024) errore("\"$nome\" supera 20 MB.");
@@ -1043,7 +1051,19 @@ case 'allegato_carica':
         $ord = (int)db()->query('SELECT COALESCE(MAX(ordine),0) + 1 o FROM allegati WHERE tipo = ' . db()->quote($tipo) . ' AND ref_id = ' . (int)$ref)->fetch()['o'];
         db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, tipo_allegato_id, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([$tipo, $ref, $nomeOk, $file, $mime, (int)$files['size'][$i], $u['username'], $tipoAll, $ord]);
+        $nuovi[] = (int)db()->lastInsertId();
         $salvati++;
+    }
+    if ($tipo === 'documento') {   // metadati e collegamenti indicati nel caricamento
+        $E = documenti_elenco($u);
+        $cat = (int)($_POST['categoriaId'] ?? 0) ?: null;
+        if ($cat && !in_array($cat, array_column($E['categorie'], 'id'), true)) $cat = null;
+        $link = json_decode((string)($_POST['link'] ?? '{}'), true) ?: [];
+        foreach ($nuovi as $nid) {
+            db()->prepare('UPDATE allegati SET azienda_id = ?, categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
+                ->execute([AZ(), $cat, testo($_POST['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($_POST['dataDoc'] ?? '', 'Data del documento'), data_iso($_POST['scadenza'] ?? '', 'Scadenza'), $nid]);
+            documenti_link_salva($nid, $link, $E['oggetti']);
+        }
     }
     registra('allegato_carica', "$tipo $ref: $salvati file");
     json_out(['ok' => true, 'caricati' => $salvati]);
@@ -1058,6 +1078,7 @@ case 'allegato':
     elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'L'); preventivo_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'L'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'L'); contratto_carica((int)$a['ref_id']); }
+    elseif ($a['tipo'] === 'documento') { richiedi_perm('documenti', 'L'); if ((int)$a['azienda_id'] !== AZ()) errore('Documento di un\'altra azienda.', 403); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
     $path = cartella_allegati() . '/' . $a['file'];
@@ -2434,6 +2455,59 @@ case 'preventivo_stato':
     db()->prepare('UPDATE preventivi SET stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')->execute([$stato, $u['username'], $p['id']]);
     db()->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$p['id'], $stato, $nota, $u['username']]);
     registra('preventivo_stato', "{$p['numero']}/{$p['revisione']}: " . STATI_PREVENTIVO[$stato]);
+    json_out(['ok' => true]);
+
+/* ================= gestione documentale ================= */
+case 'documenti':
+    $u = richiedi_perm('documenti', 'L');
+    json_out(documenti_elenco($u));
+
+case 'doc_salva':
+    // metadati (categoria, descrizione, data, scadenza) e collegamenti aggiuntivi di un documento visibile
+    $u = richiedi_perm('documenti', 'M');
+    $in = input();
+    $E = documenti_elenco($u);
+    $id = (int)($in['id'] ?? 0);
+    if (!in_array($id, array_column($E['documenti'], 'id'), true)) errore('Documento non trovato.', 404);
+    $cat = (int)($in['categoriaId'] ?? 0) ?: null;
+    if ($cat && !in_array($cat, array_column($E['categorie'], 'id'), true)) errore('Categoria non valida.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $pdo->prepare('UPDATE allegati SET categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
+        ->execute([$cat, testo($in['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($in['dataDoc'] ?? '', 'Data del documento'), data_iso($in['scadenza'] ?? '', 'Scadenza'), $id]);
+    documenti_link_salva($id, $in['link'] ?? [], $E['oggetti']);
+    $pdo->commit();
+    registra('documento_salva', "documento $id");
+    json_out(['ok' => true]);
+
+case 'doc_elimina':
+    $u = richiedi_perm('documenti', 'M');
+    $st = db()->prepare("SELECT * FROM allegati WHERE id = ? AND tipo = 'documento' AND azienda_id = ?");
+    $st->execute([(int)(input()['id'] ?? 0), AZ()]);
+    $a = $st->fetch();
+    if (!$a) errore('Si eliminano da qui solo i documenti caricati nella gestione documentale: gli altri si eliminano dalla loro scheda.');
+    @unlink(cartella_allegati() . '/' . $a['file']);
+    db()->prepare('DELETE FROM allegati WHERE id = ?')->execute([$a['id']]);
+    registra('documento_elimina', $a['nome']);
+    json_out(['ok' => true]);
+
+case 'doc_categorie_salva':
+    richiedi_perm('documenti', 'M');
+    $in = input();
+    $pdo = db();
+    $pdo->beginTransaction();
+    foreach (array_values((array)($in['categorie'] ?? [])) as $i => $c) {
+        $nome = testo($c['nome'] ?? '', 80, false, 'Categoria'); if ($nome === '') continue;
+        $cid = (int)($c['id'] ?? 0);
+        if ($cid) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = NULL WHERE id = ?')->execute([$nome, empty($c['attivo']) ? 0 : 1, $i + 1, $cid]);
+        else { $pdo->prepare('INSERT INTO doc_categorie (nome, ordine) VALUES (?, ?)')->execute([$nome, $i + 1]); $cid = (int)$pdo->lastInsertId(); }
+        foreach (array_values((array)($c['figli'] ?? [])) as $j => $f) {
+            $nf = testo($f['nome'] ?? '', 80, false, 'Sottocategoria'); if ($nf === '') continue;
+            if ((int)($f['id'] ?? 0)) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = ? WHERE id = ?')->execute([$nf, empty($f['attivo']) ? 0 : 1, $j + 1, $cid, (int)$f['id']]);
+            else $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine) VALUES (?, ?, ?)')->execute([$nf, $cid, $j + 1]);
+        }
+    }
+    $pdo->commit();
     json_out(['ok' => true]);
 
 /* ================= contratti ================= */
@@ -3987,4 +4061,97 @@ function preventivo_richieste_aperte(int $cli): array
         WHERE q.azienda_id = ? AND q.stato = 'aperta' AND NOT EXISTS (SELECT 1 FROM preventivi p WHERE p.richiesta_id = q.id) ORDER BY q.cliente_id = ? DESC, q.anno DESC, q.numero DESC LIMIT 200");
     $st->execute([AZ(), $cli]);
     return array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'oggetto' => $r['oggetto'], 'cliente' => $r['ragione_sociale'], 'stessoCliente' => (int)$r['cliente_id'] === $cli], $st->fetchAll());
+}
+
+/* ---------- gestione documentale ---------- */
+/**
+ * Elenco unico dei documenti dell'azienda corrente: i file caricati nelle varie schede più quelli della gestione documentale,
+ * con i collegamenti (propri e ricavati: rapportino -> richiesta -> cantiere -> cliente ...), la categoria e le date.
+ * Si vedono solo i documenti delle sezioni a cui l'utente ha accesso (e dei cantieri della sua area).
+ */
+function documenti_elenco(array $u): array
+{
+    $az = AZ();
+    $q = function (string $sql, array $p = []) { $st = db()->prepare($sql); $st->execute($p); return $st->fetchAll(); };
+    $O = array_fill_keys(DOC_OGGETTI, []);   // oggetto => [id => etichetta]
+    $info = array_fill_keys(DOC_OGGETTI, []); // oggetto => [id => [relazioni ricavate]]
+    foreach ($q('SELECT id, ragione_sociale FROM clienti WHERE azienda_id = ? ORDER BY ragione_sociale', [$az]) as $r) $O['cliente'][(int)$r['id']] = $r['ragione_sociale'];
+    foreach ($q('SELECT id, nome FROM destinazioni WHERE azienda_id = ? ORDER BY nome', [$az]) as $r) $O['destinazione'][(int)$r['id']] = $r['nome'];
+    foreach ($q('SELECT id, nominativo FROM dipendenti WHERE azienda_id = ? ORDER BY nominativo', [$az]) as $r) $O['dipendente'][(int)$r['id']] = $r['nominativo'];
+    [$w, $p] = filtro_area($u, 'k');
+    $vis = array_flip(array_map('intval', array_column($q("SELECT k.id FROM cantieri k WHERE k.azienda_id = ? AND $w", array_merge([$az], $p)), 'id')));
+    $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
+    foreach ($q('SELECT id, nome, cliente_id, destinazione_id FROM cantieri WHERE azienda_id = ? ORDER BY nome', [$az]) as $r) {
+        $O['cantiere'][(int)$r['id']] = $r['nome'];
+        $info['cantiere'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id'], 'destinazione' => (int)($r['destinazione_id'] ?? 0)];
+    }
+    foreach ($q('SELECT id, anno, numero, oggetto, cliente_id, cantiere_id, destinazione_id FROM richieste_extra WHERE azienda_id = ? ORDER BY anno DESC, numero DESC', [$az]) as $r) {
+        $O['richiesta'][(int)$r['id']] = sprintf('%d/%03d', $r['anno'], $r['numero']) . ' ' . mb_substr((string)$r['oggetto'], 0, 50);
+        $info['richiesta'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id'], 'cantiere' => (int)($r['cantiere_id'] ?? 0), 'destinazione' => (int)($r['destinazione_id'] ?? 0)];
+    }
+    foreach ($q('SELECT id, anno, numero, oggetto, cliente_id, cantiere_id, destinazione_id FROM segnalazioni WHERE azienda_id = ? ORDER BY anno DESC, numero DESC', [$az]) as $r) {
+        $O['segnalazione'][(int)$r['id']] = sprintf('S%d/%03d', $r['anno'], $r['numero']) . ' ' . mb_substr((string)$r['oggetto'], 0, 50);
+        $info['segnalazione'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id'], 'cantiere' => (int)($r['cantiere_id'] ?? 0), 'destinazione' => (int)($r['destinazione_id'] ?? 0)];
+    }
+    foreach ($q('SELECT r.id, r.richiesta_id, r.segnalazione_id, r.cantiere_id FROM rapportini r JOIN cantieri k ON k.id = r.cantiere_id WHERE k.azienda_id = ? ORDER BY r.id DESC', [$az]) as $r) {
+        $O['rapportino'][(int)$r['id']] = 'Rapportino ' . $r['id'];
+        $info['rapportino'][(int)$r['id']] = ['richiesta' => (int)($r['richiesta_id'] ?? 0), 'segnalazione' => (int)($r['segnalazione_id'] ?? 0), 'cantiere' => (int)$r['cantiere_id']];
+    }
+    foreach ($q('SELECT id, numero, revisione, oggetto, cliente_id FROM preventivi WHERE azienda_id = ? ORDER BY anno DESC, numero DESC, revisione DESC', [$az]) as $r) {
+        $O['preventivo'][(int)$r['id']] = $r['numero'] . '/' . $r['revisione'] . ' ' . mb_substr(preg_replace('/\s+/', ' ', (string)$r['oggetto']), 0, 50);
+        $info['preventivo'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id']];
+    }
+    foreach ($q('SELECT id, numero, anno, oggetto, cliente_id FROM contratti WHERE azienda_id = ? ORDER BY anno DESC, numero DESC', [$az]) as $r) {
+        $O['contratto'][(int)$r['id']] = $r['numero'] . '/' . $r['anno'] . ' ' . mb_substr((string)$r['oggetto'], 0, 50);
+        $info['contratto'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id']];
+    }
+    $dc = [];
+    foreach ($q('SELECT d.id, d.cliente_id, d.descrizione, d.data_inizio, d.data_fine, d.data_rinnovo, t.nome AS tipo FROM documenti_cliente d LEFT JOIN tipi_allegato t ON t.id = d.tipo_allegato_id') as $r) $dc[(int)$r['id']] = $r;
+    // categorie
+    $cats = $q('SELECT id, nome, padre_id, ordine, attivo FROM doc_categorie ORDER BY padre_id IS NOT NULL, ordine, nome');
+    $cat = []; $perNome = [];
+    foreach ($cats as $c) { $cat[(int)$c['id']] = $c; $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
+    $catDi = fn(string $n) => $perNome[mb_strtolower($n)] ?? ($perNome['altro'] ?? null);
+    $links = [];
+    foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
+    $puo = ['ric' => puo($u, 'richieste') || puo($u, 'rapportini'), 'ana' => puo($u, 'anagrafiche'), 'prev' => puo($u, 'preventivi'), 'contr' => puo($u, 'contratti'), 'segn' => puo($u, 'segnalazioni')];
+    $docs = [];
+    foreach ($q('SELECT id, tipo, ref_id, nome, mime, dimensione, caricato, caricato_da, tipo_allegato_id, categoria_id, descrizione, data_doc, scadenza, azienda_id FROM allegati ORDER BY id DESC') as $a) {
+        $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $origine = ''; $apri = null; $catDef = 'Altro'; $data = $a['data_doc']; $scad = $a['scadenza']; $descr = $a['descrizione'];
+        if ($t === 'documento') { if ((int)$a['azienda_id'] !== $az) continue; $origine = 'Gestione documentale'; }
+        elseif ($t === 'richiesta') { if (!$puo['ric'] || !isset($O['richiesta'][$ref])) continue; $R['richiesta'][] = $ref; $origine = 'Richiesta extra'; $apri = ['richiesta', $ref]; $catDef = 'Richiesta extra'; }
+        elseif ($t === 'rapportino') { if (!$puo['ric'] || !isset($O['rapportino'][$ref])) continue; $R['rapportino'][] = $ref; $origine = 'Rapportino'; $apri = ['rapportino', $ref]; $catDef = 'Rapportino'; }
+        elseif ($t === 'cliente') { $d = $dc[$ref] ?? null; if (!$puo['ana'] || !$d || !isset($O['cliente'][(int)$d['cliente_id']])) continue;
+            $R['cliente'][] = (int)$d['cliente_id']; $origine = 'Documenti del cliente'; $apri = ['cliente', (int)$d['cliente_id']]; $catDef = $d['tipo'] ?: 'Altro';
+            $data = $data ?: $d['data_inizio']; $scad = $scad ?: ($d['data_fine'] ?: null); if ($descr === '') $descr = (string)$d['descrizione']; }
+        elseif (str_starts_with($t, 'prev_')) { if (!$puo['prev'] || !isset($O['preventivo'][$ref])) continue; $R['preventivo'][] = $ref; $origine = 'Preventivo'; $apri = ['preventivo', $ref]; $catDef = $t === 'prev_corredo' ? 'Analisi costi' : 'Preventivo'; }
+        elseif (str_starts_with($t, 'contr_')) { if (!$puo['contr'] || !isset($O['contratto'][$ref])) continue; $R['contratto'][] = $ref; $origine = 'Contratto'; $apri = ['contratto', $ref]; $catDef = 'Contratto'; }
+        elseif ($t === 'segnalazione') { if (!$puo['segn'] || !isset($O['segnalazione'][$ref])) continue; $R['segnalazione'][] = $ref; $origine = 'Segnalazione'; $apri = ['segnalazione', $ref]; $catDef = 'Segnalazione'; }
+        else continue;
+        $propri = [];
+        foreach ($links[(int)$a['id']] ?? [] as $og => $ids) foreach ($ids as $i) if (isset($O[$og][$i])) { $R[$og][] = $i; $propri[$og][] = $i; }
+        // collegamenti ricavati
+        foreach ($R['rapportino'] ?? [] as $i) foreach (['richiesta', 'segnalazione', 'cantiere'] as $k) if (!empty($info['rapportino'][$i][$k])) $R[$k][] = $info['rapportino'][$i][$k];
+        foreach (['richiesta', 'segnalazione', 'preventivo', 'contratto'] as $og) foreach ($R[$og] ?? [] as $i) foreach ($info[$og][$i] ?? [] as $k => $v) if ($v) $R[$k][] = $v;
+        foreach ($R['cantiere'] ?? [] as $i) foreach ($info['cantiere'][$i] ?? [] as $k => $v) if ($v) $R[$k][] = $v;
+        foreach ($R as $k => $v) $R[$k] = array_values(array_unique(array_filter($v, fn($i) => isset($O[$k][$i]))));
+        if ($conArea && !empty($R['cantiere']) && !array_filter($R['cantiere'], fn($i) => isset($vis[$i]))) continue;
+        $cid = $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]) ? (int)$a['categoria_id'] : $catDi($catDef);
+        $docs[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
+            'tipo' => $t, 'origine' => $origine, 'apri' => $apri, 'categoriaId' => $cid, 'categoriaImpostata' => $a['categoria_id'] !== null, 'descrizione' => $descr,
+            'dataDoc' => $data ?? '', 'scadenza' => $scad ?? '', 'rel' => (object)$R, 'propri' => (object)$propri];
+    }
+    $oggetti = [];
+    foreach ($O as $k => $m) $oggetti[$k] = array_map(fn($id, $n) => [$id, $n], array_keys($m), array_values($m));
+    return ['documenti' => $docs, 'oggetti' => $oggetti, 'categorie' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'padreId' => (int)($c['padre_id'] ?? 0), 'attivo' => (int)$c['attivo']], $cats)];
+}
+/** Sostituisce i collegamenti propri del documento con quelli indicati (solo oggetti dell'azienda corrente). */
+function documenti_link_salva(int $id, $link, array $oggetti): void
+{
+    db()->prepare('DELETE FROM documenti_link WHERE allegato_id = ?')->execute([$id]);
+    $ins = db()->prepare('INSERT IGNORE INTO documenti_link (allegato_id, oggetto, ref_id) VALUES (?, ?, ?)');
+    foreach (DOC_OGGETTI as $og) {
+        $validi = array_flip(array_map(fn($x) => (int)$x[0], $oggetti[$og] ?? []));
+        foreach ((array)($link[$og] ?? []) as $rid) if (isset($validi[(int)$rid])) $ins->execute([$id, $og, (int)$rid]);
+    }
 }

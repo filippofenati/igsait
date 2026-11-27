@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v60">
+<link rel="stylesheet" href="assets/app.css?v=v61">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -42,6 +42,7 @@
     <button data-prog="facility" data-view="previsto" aria-selected="true">Rilevazione ore</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Controllo ore ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="oredip">Ore dipendenti</button><button data-prog="facility" data-view="ctrlcant">Controllo cantieri</button></div></div>
+    <button data-prog="facility" data-view="documenti">Documenti</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="segnalazioni">Segnalazioni</button><button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Commerciale ▾</button><div class="gmenu">
@@ -565,6 +566,26 @@
       </div>
     </div>
   </section>
+  <!-- GESTIONE DOCUMENTALE -->
+  <section class="view" id="v-documenti">
+    <div class="page">
+      <div class="toolbar" style="border:0;padding:0 0 6px;background:none"><div class="filters">
+        <label for="dcTxt">Cerca<input id="dcTxt" type="search" placeholder="nome, descrizione, oggetti collegati…" style="width:230px"></label>
+        <label for="dcCat">Categoria<select id="dcCat" data-nosearch="1"><option value="">Tutte</option></select></label>
+        <label for="dcSub">Sottocategoria<select id="dcSub" data-nosearch="1"><option value="">Tutte</option></select></label>
+        <label for="dcOri">Origine<select id="dcOri" data-nosearch="1"><option value="">Tutte</option></select></label>
+        <label for="dcScad">Scadenza<select id="dcScad" data-nosearch="1"><option value="">Tutte</option><option value="scaduti">Scaduti</option><option value="30">In scadenza entro 30 giorni</option><option value="con">Con scadenza</option><option value="senza">Senza scadenza</option></select></label>
+        <button class="btn small" type="button" id="dcAltri" aria-expanded="false">Filtri per collegamento ▾</button>
+        <button class="btn small" type="button" id="dcAzzera">Azzera filtri</button>
+      </div><span class="actions"><button class="btn" id="dcColBtn" type="button">Colonne…</button><button class="btn" id="dcCatBtn" type="button">Categorie…</button><button class="btn" id="dcXls" type="button">Scarica Excel</button><button class="btn primary" id="dcNuovo" type="button">+ Carica documenti</button></span></div>
+      <div id="dcAltriBox" class="toolbar" hidden style="border:0;padding:0 0 6px;background:none"><div class="filters" id="dcOggFil"></div></div>
+      <div id="dcColBox" hidden class="note" style="padding:0 0 8px"></div>
+      <div id="dcWrap"></div>
+    </div>
+  </section>
+  <dialog id="docDlg"><form id="docForm" class="frm" style="grid-template-columns:1fr 1fr;min-width:0"></form></dialog>
+  <dialog id="dcCatDlg"><form id="dcCatForm" class="frm" style="grid-template-columns:1fr;min-width:0"></form></dialog>
+
   <!-- SEGNALAZIONI -->
   <section class="view" id="v-segnalazioni">
     <div class="page">
@@ -760,6 +781,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v60"></script>
+<script src="assets/app.js?v=v61"></script>
 </body>
 </html>
