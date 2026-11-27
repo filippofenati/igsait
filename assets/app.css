@@ -592,3 +592,4 @@ table.cal tr.dipsel td.c-name{font-weight:700;box-shadow:inset 4px 0 0 #e0a800}
 .cctab td.dn,.cctab th.dn{position:sticky;left:0;background:var(--surface);z-index:1}
 .cctab thead th.dn{z-index:2}
 .cctab thead tr.grp th.g2{border-left:2px solid #d6c8ec}
+.pmvers tr.sel td{background:var(--accent-soft)}

@@ -2363,9 +2363,10 @@ case 'preventivo_salva':
             if ($c->fetchColumn() > 0) errore("Il numero $man/$anno è già usato: lascia vuoto per il numero automatico ($num).");
             $num = $man;
         }
-        $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da)
-            VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
-            ->execute([AZ(), $anno, $num, $data, $cli, $v['destinatario'], $v['attenzione'], $v['luogo'], $v['referente'], $v['oggetto'], json_encode($sez, JSON_UNESCAPED_UNICODE), $haImp ? $importo : null, $v['note'], $u['username'], $u['username']]);
+        $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da, modello_id)
+            VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?, ?)')
+            ->execute([AZ(), $anno, $num, $data, $cli, $v['destinatario'], $v['attenzione'], $v['luogo'], $v['referente'], $v['oggetto'], json_encode($sez, JSON_UNESCAPED_UNICODE), $haImp ? $importo : null, $v['note'], $u['username'], $u['username'],
+                modello_preventivo_versione($data, (int)($in['modelloId'] ?? 0))[1]['id'] ?? null]);
         $id = (int)$pdo->lastInsertId();
         $pdo->prepare("INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, 'richiesto', 'Preventivo creato', UTC_TIMESTAMP(), ?)")->execute([$id, $u['username']]);
     }
@@ -2395,9 +2396,9 @@ case 'preventivo_revisione':
     $st = $pdo->prepare('SELECT COALESCE(MAX(revisione),0) + 1 r FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ? FOR UPDATE');
     $st->execute([AZ(), $p['anno'], $p['numero']]);
     $rev = (int)$st->fetch()['r'];
-    $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
-        ->execute([AZ(), $p['anno'], $p['numero'], $rev, gmdate('Y-m-d'), $p['cliente_id'], $p['destinatario'], $p['attenzione'], $p['luogo'], $p['referente'], $p['oggetto'], $p['sezioni'], $p['importo'], $p['note'], $u['username'], $u['username']]);
+    $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da, modello_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?, ?)')
+        ->execute([AZ(), $p['anno'], $p['numero'], $rev, gmdate('Y-m-d'), $p['cliente_id'], $p['destinatario'], $p['attenzione'], $p['luogo'], $p['referente'], $p['oggetto'], $p['sezioni'], $p['importo'], $p['note'], $u['username'], $u['username'], $p['modello_id'] ?? null]);
     $nuovo = (int)$pdo->lastInsertId();
     $pdo->prepare("INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, 'richiesto', ?, UTC_TIMESTAMP(), ?)")->execute([$nuovo, "Revisione creata dalla {$p['numero']}/{$p['revisione']}", $u['username']]);
     // copia fisica degli allegati (ogni revisione ha i suoi file)
@@ -2447,17 +2448,51 @@ case 'preventivo_word':
     exit;
 
 case 'modello_preventivo':
-    richiedi_perm('preventivi', 'L');
-    json_out(['modello' => modello_preventivo()]);
+    // ?data=AAAA-MM-GG: versione in vigore a quella data (default oggi); ?id=N: una versione precisa. Restituisce anche l'elenco delle versioni.
+    $u = richiedi_perm('preventivi', 'L');
+    modelli_preventivo_init($u);
+    $d = data_iso($_GET['data'] ?? '', 'data') ?? gmdate('Y-m-d');
+    [$m, $ver] = modello_preventivo_versione($d, (int)($_GET['id'] ?? 0));
+    $st = db()->prepare('SELECT pm.id, pm.valido_dal, pm.nota, pm.aggiornato, pm.aggiornato_da, (SELECT COUNT(*) FROM preventivi p WHERE p.modello_id = pm.id) n FROM preventivi_modelli pm WHERE pm.azienda_id = ? ORDER BY pm.valido_dal DESC');
+    $st->execute([AZ()]);
+    $vers = array_map(fn($r) => ['id' => (int)$r['id'], 'dal' => $r['valido_dal'], 'nota' => $r['nota'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'], 'nPreventivi' => (int)$r['n']], $st->fetchAll());
+    json_out(['modello' => $m, 'versione' => $ver, 'versioni' => $vers]);
+
+case 'modello_preventivo_elimina':
+    $u = richiedi_perm('preventivi', 'M');
+    $id = (int)(input()['id'] ?? 0);
+    $st = db()->prepare('SELECT valido_dal FROM preventivi_modelli WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]);
+    $dal = $st->fetchColumn();
+    if (!$dal) errore('Versione non trovata.', 404);
+    // i preventivi già fatti hanno i loro testi: perdono solo il riferimento alla versione
+    db()->prepare('UPDATE preventivi SET modello_id = NULL WHERE modello_id = ?')->execute([$id]);
+    db()->prepare('DELETE FROM preventivi_modelli WHERE id = ?')->execute([$id]);
+    registra('modello_preventivo_elimina', 'versione dal ' . $dal);
+    json_out(['ok' => true]);
 
 case 'modello_preventivo_salva':
     $u = richiedi_perm('preventivi', 'M');
     $in = input();
+    $vid = (int)($in['id'] ?? 0);
+    $dal = data_iso($in['dal'] ?? '', 'Valido dal');
+    if (!$dal) errore('Indica la data da cui vale questa versione del modello.');
+    $nota = testo($in['nota'] ?? '', 200, false, 'Nota');
     $m = ['titolo' => testo($in['titolo'] ?? '', 120, true, 'Titolo'), 'luogo' => testo($in['luogo'] ?? '', 100, false, 'Luogo'), 'referente' => testo($in['referente'] ?? '', 150, false, 'Referente'),
         'oggetto' => testo($in['oggetto'] ?? '', 2000, false, 'Oggetto'), 'sezioni' => preventivo_sezioni_valide($in['sezioni'] ?? [])];
-    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['modello_preventivo_' . AZ(), json_encode($m, JSON_UNESCAPED_UNICODE)]);
-    registra('modello_preventivo', nome_azienda(AZ()));
-    json_out(['ok' => true]);
+    modelli_preventivo_init($u);
+    $c = db()->prepare('SELECT id FROM preventivi_modelli WHERE azienda_id = ? AND valido_dal = ? AND id <> ?'); $c->execute([AZ(), $dal, $vid]);
+    if ($c->fetchColumn()) errore('Esiste già una versione del modello valida dal ' . date('d/m/Y', strtotime($dal)) . ': scegli un\'altra data.');
+    $js = json_encode($m, JSON_UNESCAPED_UNICODE);
+    if ($vid) {
+        $st = db()->prepare('UPDATE preventivi_modelli SET valido_dal = ?, nota = ?, modello = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND azienda_id = ?');
+        $st->execute([$dal, $nota, $js, $u['username'], $vid, AZ()]);
+    } else {
+        db()->prepare('INSERT INTO preventivi_modelli (azienda_id, valido_dal, nota, modello, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
+            ->execute([AZ(), $dal, $nota, $js, $u['username'], $u['username']]);
+        $vid = (int)db()->lastInsertId();
+    }
+    registra('modello_preventivo', nome_azienda(AZ()) . ' · versione dal ' . $dal);
+    json_out(['ok' => true, 'id' => $vid]);
 
 case 'utenti':
     richiedi($ADMIN);
@@ -2552,6 +2587,25 @@ function nome_cliente(int $id): string
     $st->execute([$id]);
     return (string)($st->fetch()['ragione_sociale'] ?? '');
 }
+/** Se l'azienda non ha ancora versioni del modello, il modello attuale diventa la prima versione, valida da sempre. */
+function modelli_preventivo_init(array $u): void
+{
+    $c = db()->prepare('SELECT COUNT(*) FROM preventivi_modelli WHERE azienda_id = ?'); $c->execute([AZ()]);
+    if ((int)$c->fetchColumn() > 0) return;
+    db()->prepare("INSERT IGNORE INTO preventivi_modelli (azienda_id, valido_dal, nota, modello, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, '2000-01-01', 'Modello di partenza', ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)")
+        ->execute([AZ(), json_encode(modello_preventivo(), JSON_UNESCAPED_UNICODE), $u['username'], $u['username']]);
+}
+/** Versione del modello in vigore alla data $d (o quella con id $id): [modello, ['id','dal'] o null]. Prima della prima decorrenza vale la versione più vecchia. */
+function modello_preventivo_versione(string $d, int $id = 0): array
+{
+    if ($id) { $st = db()->prepare('SELECT id, valido_dal, modello FROM preventivi_modelli WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]); }
+    else { $st = db()->prepare('SELECT id, valido_dal, modello FROM preventivi_modelli WHERE azienda_id = ? ORDER BY valido_dal <= ? DESC, IF(valido_dal <= ?, valido_dal, NULL) DESC, valido_dal LIMIT 1'); $st->execute([AZ(), $d, $d]); }
+    $r = $st->fetch();
+    if (!$r && $id) return modello_preventivo_versione($d);   // versione eliminata: vale quella in vigore alla data
+    $m = $r ? json_decode($r['modello'], true) : null;
+    if (is_array($m)) return [$m, ['id' => (int)$r['id'], 'dal' => $r['valido_dal']]];
+    return [modello_preventivo(), null];
+}
 function modello_preventivo(): array
 {
     $v = impostazione('modello_preventivo_' . AZ(), '');
@@ -2580,7 +2634,8 @@ function preventivo_json(array $p): array
         'data' => $p['data'], 'clienteId' => (int)($p['cliente_id'] ?? 0), 'cliente' => nome_cliente((int)$p['cliente_id']), 'destinatario' => $p['destinatario'] ?? '', 'attenzione' => $p['attenzione'],
         'luogo' => $p['luogo'], 'referente' => $p['referente'], 'oggetto' => $p['oggetto'] ?? '', 'sezioni' => json_decode($p['sezioni'] ?? '[]', true) ?: [], 'importo' => $p['importo'] === null ? null : (float)$p['importo'],
         'stato' => $p['stato'], 'note' => $p['note'] ?? '', 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da'],
-        'stati' => $stati, 'revisioni' => $rev, 'stampa' => $all['prev_stampa'], 'corredo' => $all['prev_corredo'], 'pdfOfferta' => $all['prev_pdf'], 'titolo' => modello_preventivo()['titolo'] ?? 'OFFERTA TECNICO - ECONOMICA'];
+        'stati' => $stati, 'revisioni' => $rev, 'stampa' => $all['prev_stampa'], 'corredo' => $all['prev_corredo'], 'pdfOfferta' => $all['prev_pdf'], 'titolo' => modello_preventivo_versione($p['data'], (int)($p['modello_id'] ?? 0))[0]['titolo'] ?? 'OFFERTA TECNICO - ECONOMICA',
+        'modelloId' => (int)($p['modello_id'] ?? 0)];
 }
 /** Sezioni dell'offerta controllate: testo, offerta economica (righe con importo), tariffe (righe voce/importo). */
 function preventivo_sezioni_valide($S): array

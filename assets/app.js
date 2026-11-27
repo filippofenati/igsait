@@ -2933,8 +2933,8 @@ $("pvOff").addEventListener("click",e=>{const tr=e.target.closest("tr[data-pvid]
 async function apriPreventivo(id){try{const d=await api("preventivo",undefined,"&id="+id);S.pv=d.preventivo;S.pvDirty=false;renderPreventivo();$("pvOff").scrollIntoView({block:"start"})}catch(err){toast(err.message)}}
 function destinatarioDa(k){if(!k)return "";return [k.ragione_sociale,k.indirizzo,[k.cap,k.citta,k.provincia].filter(Boolean).join(" ")].filter(x=>String(x||"").trim()).join("\n")}
 $("pvNuovo").onclick=async()=>{
-  let m;try{m=(await api("modello_preventivo")).modello}catch(err){toast(err.message);return}
-  S.pv={id:0,protocollo:"(nuovo)",data:oggiIso(),clienteId:0,destinatario:"",attenzione:"",luogo:m.luogo||"",referente:m.referente||S.user.nome||"",oggetto:m.oggetto||"",sezioni:clone(m.sezioni||[]),note:"",stato:"richiesto",stati:[],revisioni:[],stampa:[],corredo:[],pdfOfferta:[],titolo:m.titolo,versione:0};
+  let m,ver;try{const d=await api("modello_preventivo",undefined,"&data="+oggiIso());m=d.modello;ver=d.versione}catch(err){toast(err.message);return}
+  S.pv={modelloId:ver?ver.id:0,modelloDal:ver?ver.dal:"",id:0,protocollo:"(nuovo)",data:oggiIso(),clienteId:0,destinatario:"",attenzione:"",luogo:m.luogo||"",referente:m.referente||S.user.nome||"",oggetto:m.oggetto||"",sezioni:clone(m.sezioni||[]),note:"",stato:"richiesto",stati:[],revisioni:[],stampa:[],corredo:[],pdfOfferta:[],titolo:m.titolo,versione:0};
   S.pvDirty=true;renderPreventivo();setTimeout(()=>$("pv_cli")?.focus(),50);
 };
 /* ---------- editor delle sezioni (usato dal preventivo e dal modello) ---------- */
@@ -2977,7 +2977,7 @@ function renderPreventivo(){
       <span class="note" style="margin-left:10px">${p.stati.slice().reverse().slice(0,4).map(s=>`${STATI_PREV[s.stato]||s.stato} ${esc(itDateTime(s.quando))} (${esc(s.utente)})${s.nota?" – "+esc(s.nota):""}`).join(" · ")}${p.stati.length>4?` · <a href="#" id="pvStor">storico completo</a>`:""}</span></div>`:""}
     <form id="pvForm" class="frm" autocomplete="off">
       <label for="pv_cli">Cliente<select id="pv_cli" ${m?"":"disabled"}><option value="0">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===p.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
-      ${p.id?"":`<label for="pv_num">Numero<input id="pv_num" inputmode="numeric" placeholder="automatico" title="Lascia vuoto per il numero progressivo automatico; scrivilo solo per continuare una numerazione già esistente"></label>`}<label for="pv_data">Data<input type="date" id="pv_data" value="${esc(p.data)}" ${m?"":"disabled"}></label>
+      ${p.id?"":`<label for="pv_num">Numero<input id="pv_num" inputmode="numeric" placeholder="automatico" title="Lascia vuoto per il numero progressivo automatico; scrivilo solo per continuare una numerazione già esistente"></label>`}<label for="pv_data">Data${!p.id&&p.modelloDal?` <span class="note" title="Testi presi dalla versione del modello in vigore alla data del preventivo">· modello ${p.modelloDal<="2000-01-01"?"di partenza":"dal "+esc(itDate(p.modelloDal))}</span>`:""}<input type="date" id="pv_data" value="${esc(p.data)}" ${m?"":"disabled"}></label>
       <label for="pv_luogo">Luogo<input id="pv_luogo" value="${esc(p.luogo)}" ${m?"":"disabled"}></label>
       <label for="pv_ref">Referente<input id="pv_ref" value="${esc(p.referente)}" ${m?"":"disabled"}></label>
       <label class="wide" for="pv_dest">Destinatario (Spett.le…) ${m?`<button class="btn small" type="button" id="pvDaCli">Prendi dall'anagrafica del cliente</button>`:""}<textarea id="pv_dest" rows="4" ${m?"":"disabled"}>${esc(p.destinatario)}</textarea></label>
@@ -2997,6 +2997,7 @@ eventiSezioni($("pvOff"),()=>S.pv.sezioni,pvSporco,()=>{$("pvSezBox").innerHTML=
 $("pvOff").addEventListener("input",e=>{const t=e.target,p=S.pv;if(!p)return;const map={pv_data:"data",pv_luogo:"luogo",pv_ref:"referente",pv_dest:"destinatario",pv_att:"attenzione",pv_ogg:"oggetto",pv_note:"note"};
   if(map[t.id]){p[map[t.id]]=t.value;pvSporco()}});
 $("pvOff").addEventListener("change",e=>{const t=e.target,p=S.pv;if(!p)return;
+  if(t.id==="pv_data"&&!p.id&&t.value)cambioDataModello(p,t.value);
   if(t.id==="pv_cli"){p.clienteId=+t.value||0;const k=S.clienti.get(p.clienteId);if(!p.destinatario.trim())p.destinatario=destinatarioDa(k);if(!p.attenzione.trim()&&k&&k.referente)p.attenzione="Alla cortese attenzione di "+k.referente;pvSporco();renderPreventivo()}});
 $("pvOff").addEventListener("click",async e=>{
   const b=e.target.closest("button,a");if(!b||!S.pv)return;const p=S.pv;
@@ -3007,7 +3008,7 @@ $("pvOff").addEventListener("click",async e=>{
   if(b.id==="pvAnnulla"){if(!p.id){S.pv=null;apriPreventivi();return}apriPreventivo(p.id);return}
   if(b.id==="pvSalva"){if(!p.clienteId){toast("Scegli il cliente");return}
     for(const s of p.sezioni)for(const r of (s.tipo==="offerta"?s.righe||[]:[]))if(r.importo!=null&&isNaN(r.importo)){toast(`Importo non valido nella sezione "${s.titolo}"`);return}
-    try{const r=await api("preventivo_salva",{id:p.id,numero:p.id?0:(+($("pv_num")?.value||0)||0),versione:p.versione,data:p.data,clienteId:p.clienteId,destinatario:p.destinatario,attenzione:p.attenzione,luogo:p.luogo,referente:p.referente,oggetto:p.oggetto,note:p.note,sezioni:p.sezioni});
+    try{const r=await api("preventivo_salva",{id:p.id,modelloId:p.modelloId||0,numero:p.id?0:(+($("pv_num")?.value||0)||0),versione:p.versione,data:p.data,clienteId:p.clienteId,destinatario:p.destinatario,attenzione:p.attenzione,luogo:p.luogo,referente:p.referente,oggetto:p.oggetto,note:p.note,sezioni:p.sezioni});
       toast("Preventivo salvato");S.pvDirty=false;await apriPreventivo(r.id)}catch(err){toast(err.message,7000)}return}
   if(b.dataset.pvst){if(S.pvDirty){toast("Salva prima le modifiche");return}const st=b.dataset.pvst;if(st===p.stato)return;
     const nota=prompt(`Stato "${STATI_PREV[st]}": nota facoltativa (es. inviato via PEC, motivo del rifiuto…)`,"");if(nota===null)return;
@@ -3024,24 +3025,51 @@ $("pvOff").addEventListener("click",async e=>{
     try{await api("preventivo_ordina",{id:p.id,allegati:L});apriPreventivo(p.id)}catch(err){toast(err.message)}return}
 });
 
-/* ---------- modello del preventivo (per azienda) ---------- */
-async function apriModelloPrev(){
-  try{S.pmod=(await api("modello_preventivo")).modello;S.pmodDirty=false}catch(err){toast(err.message);return}renderModelloPrev();
+/* nuovo preventivo: se cambia la data e vale un'altra versione del modello, propone di ricaricarne i testi */
+async function cambioDataModello(p,data){
+  let d;try{d=await api("modello_preventivo",undefined,"&data="+data)}catch(_){return}
+  if(!d.versione||d.versione.id===p.modelloId||S.pv!==p)return;
+  if(!(await ask(`Alla data ${itDate(data)} vale la versione del modello ${vTxt(d.versione.dal)}${p.modelloDal?` (ora i testi sono del modello ${vTxt(p.modelloDal)})`:""}. Caricare i testi della versione in vigore? Le modifiche fatte ai testi andranno perse.`,"Carica testi")))return;
+  const m=d.modello;Object.assign(p,{modelloId:d.versione.id,modelloDal:d.versione.dal,luogo:m.luogo||p.luogo,oggetto:m.oggetto||"",sezioni:clone(m.sezioni||[]),titolo:m.titolo});
+  pvSporco();renderPreventivo();
 }
+/* ---------- modello del preventivo: versioni per azienda con data di decorrenza ---------- */
+async function apriModelloPrev(id){
+  try{const d=await api("modello_preventivo",undefined,id?"&id="+id:"&data="+oggiIso());
+    S.pmVers=d.versioni;S.pmod={...d.modello,id:d.versione?d.versione.id:0,dal:d.versione?d.versione.dal:oggiIso(),nota:(d.versioni.find(v=>d.versione&&v.id===d.versione.id)||{}).nota||""};S.pmodDirty=false}
+  catch(err){toast(err.message);return}renderModelloPrev();
+}
+function vigoreVers(){const t=oggiIso();const L=(S.pmVers||[]).filter(v=>v.dal<=t).sort((a,b)=>b.dal.localeCompare(a.dal));return L[0]?L[0].id:((S.pmVers||[]).slice(-1)[0]||{}).id}
+const dalTxt=d=>d<="2000-01-01"?"sempre":itDate(d),vTxt=d=>d<="2000-01-01"?"di partenza":"dal "+itDate(d);
 function renderModelloPrev(){
-  const M=S.pmod,m=puoM("preventivi"),az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);
-  $("pmWrap2").innerHTML=`<div class="card"><h2>Modello del preventivo · ${esc(az?az.nome:"")}</h2>
-    <p class="note">Testi e impostazioni con cui parte ogni <b>nuovo</b> preventivo di questa azienda (i preventivi già fatti non cambiano). L'impaginazione del Word (logo, intestazione, piè di pagina) è quella del modello aziendale.</p>
-    <div class="frm"><label for="pmo_tit">Titolo<input id="pmo_tit" value="${esc(M.titolo||"")}" ${m?"":"disabled"}></label><label for="pmo_luogo">Luogo<input id="pmo_luogo" value="${esc(M.luogo||"")}" ${m?"":"disabled"}></label>
+  const M=S.pmod,m=puoM("preventivi"),az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId),vig=vigoreVers(),t=oggiIso();
+  const stato=v=>v.id===vig?`<span class="pvst pvst-accettato">In vigore</span>`:v.dal>t?`<span class="pvst pvst-inviato">Futura</span>`:`<span class="pvst pvst-standby">Superata</span>`;
+  $("pmWrap2").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Modello del preventivo · ${esc(az?az.nome:"")}</h2>${m?`<span class="actions"><button class="btn primary" type="button" id="pmoNuova">+ Nuova versione</button></span>`:""}</div>
+    <p class="note">Ogni versione vale dalla sua <b>data di decorrenza</b> fino alla versione successiva. Un nuovo preventivo prende i testi della versione in vigore alla sua data; i preventivi già fatti non cambiano. L'impaginazione del Word (logo, intestazione, piè di pagina) è quella del modello aziendale.</p>
+    ${(S.pmVers||[]).length?`<table class="simple pmvers"><tr><th>Valida dal</th><th>Stato</th><th>Nota</th><th class="num">Preventivi</th><th>Ultima modifica</th><th></th></tr>${S.pmVers.map(v=>`<tr class="click${v.id===M.id?" sel":""}" data-pmv="${v.id}"><td><b>${esc(dalTxt(v.dal))}</b></td><td>${stato(v)}</td><td>${esc(v.nota)}</td><td class="num">${v.nPreventivi||""}</td><td class="note">${esc(itDateTime(v.aggiornato))} · ${esc(v.aggiornatoDa)}</td><td>${v.id===M.id?`<span class="note">◀ in modifica</span>`:""}</td></tr>`).join("")}</table>`
+      :`<p class="note">Nessuna versione salvata: sotto c'è il modello di partenza. Indica la data da cui vale e salvalo per creare la prima versione.</p>`}</div>
+  <div class="card"><h2>${M.id?`Versione valida dal ${esc(dalTxt(M.dal))}`:"Nuova versione (non ancora salvata)"}</h2>
+    <div class="frm"><label for="pmo_dal">Valida dal<input type="date" id="pmo_dal" value="${esc(M.dal||"")}" ${m?"":"disabled"}></label><label for="pmo_nota">Nota della versione<input id="pmo_nota" value="${esc(M.nota||"")}" placeholder="es. nuove tariffe 2027" maxlength="200" ${m?"":"disabled"}></label>
+    <label for="pmo_tit">Titolo<input id="pmo_tit" value="${esc(M.titolo||"")}" ${m?"":"disabled"}></label><label for="pmo_luogo">Luogo<input id="pmo_luogo" value="${esc(M.luogo||"")}" ${m?"":"disabled"}></label>
     <label for="pmo_ref">Referente predefinito<input id="pmo_ref" value="${esc(M.referente||"")}" ${m?"":"disabled"}></label><label class="wide" for="pmo_ogg">Oggetto proposto<input id="pmo_ogg" value="${esc(M.oggetto||"")}" ${m?"":"disabled"}></label></div></div>
     <div class="card"><h2>Sezioni</h2><div id="pmSezBox">${htmlSezioni(M.sezioni||[],m)}</div></div>
-    ${m?`<div class="sticky-save"><span id="pmoLbl" class="note">${S.pmodDirty?"Modifiche non salvate":"Nessuna modifica"}</span><span class="actions"><button class="btn" type="button" id="pmoAnn">Annulla modifiche</button><button class="btn primary" type="button" id="pmoSalva">Salva modello</button></span></div>`:""}`;
+    ${m?`<div class="sticky-save"><span id="pmoLbl" class="${S.pmodDirty?"dirty":"note"}">${S.pmodDirty?"Modifiche non salvate":"Nessuna modifica"}</span><span class="actions">${M.id?`<button class="btn danger" type="button" id="pmoDel">Elimina versione</button>`:""}<button class="btn" type="button" id="pmoAnn">Annulla modifiche</button><button class="btn primary" type="button" id="pmoSalva">Salva versione</button></span></div>`:""}`;
 }
-eventiSezioni($("pmWrap2"),()=>S.pmod.sezioni,()=>{S.pmodDirty=true;const l=$("pmoLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}},()=>{$("pmSezBox").innerHTML=htmlSezioni(S.pmod.sezioni,puoM("preventivi"))});
-$("pmWrap2").addEventListener("input",e=>{const map={pmo_tit:"titolo",pmo_luogo:"luogo",pmo_ref:"referente",pmo_ogg:"oggetto"};if(map[e.target.id]){S.pmod[map[e.target.id]]=e.target.value;S.pmodDirty=true}});
-$("pmWrap2").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.id==="pmoAnn")apriModelloPrev();
-  if(b.id==="pmoSalva")try{await api("modello_preventivo_salva",S.pmod);S.pmodDirty=false;toast("Modello salvato: vale per i nuovi preventivi");renderModelloPrev()}catch(err){toast(err.message,6000)}});
+function pmSporco(){S.pmodDirty=true;const l=$("pmoLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}
+eventiSezioni($("pmWrap2"),()=>S.pmod.sezioni,pmSporco,()=>{$("pmSezBox").innerHTML=htmlSezioni(S.pmod.sezioni,puoM("preventivi"))});
+$("pmWrap2").addEventListener("input",e=>{const map={pmo_tit:"titolo",pmo_luogo:"luogo",pmo_ref:"referente",pmo_ogg:"oggetto",pmo_dal:"dal",pmo_nota:"nota"};if(map[e.target.id]){S.pmod[map[e.target.id]]=e.target.value;pmSporco()}});
+$("pmWrap2").addEventListener("click",async e=>{
+  const tr=e.target.closest("tr[data-pmv]");
+  if(tr){const id=+tr.dataset.pmv;if(id===S.pmod.id)return;if(S.pmodDirty&&!(await ask("Ci sono modifiche non salvate. Passare a un'altra versione?","Continua")))return;apriModelloPrev(id);return}
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="pmoNuova"){if(S.pmodDirty&&!(await ask("Ci sono modifiche non salvate. Creare comunque una nuova versione partendo dai testi attuali?","Continua")))return;
+    const d=new Date();d.setDate(d.getDate()+1);S.pmod={...clone(S.pmod),id:0,dal:d.toISOString().slice(0,10),nota:""};S.pmodDirty=true;renderModelloPrev();$("pmo_dal").focus();toast("Nuova versione: è una copia dei testi selezionati. Scegli la data di decorrenza, modifica e salva.",6000);return}
+  if(b.id==="pmoAnn"){apriModelloPrev(S.pmod.id||0);return}
+  if(b.id==="pmoDel"){const v=(S.pmVers||[]).find(x=>x.id===S.pmod.id);if(!(await ask(`Eliminare la versione del modello valida dal ${dalTxt(S.pmod.dal)}?${v&&v.nPreventivi?` I ${v.nPreventivi} preventivi fatti con questa versione mantengono i loro testi.`:""}`,"Elimina")))return;
+    try{await api("modello_preventivo_elimina",{id:S.pmod.id});toast("Versione eliminata");apriModelloPrev()}catch(err){toast(err.message,6000)}return}
+  if(b.id==="pmoSalva"){if(!S.pmod.dal){toast("Indica la data da cui vale la versione");return}
+    try{const r=await api("modello_preventivo_salva",S.pmod);S.pmodDirty=false;toast("Versione del modello salvata");apriModelloPrev(r.id)}catch(err){toast(err.message,6000)}}
+});
 
 /* ---------- PDF unico: offerta impaginata come il Word + allegati da stampare ---------- */
 let pdfLibP=null;

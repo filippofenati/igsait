@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 29;
+const SCHEMA_VERSIONE = 30;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -807,6 +807,18 @@ function aggiorna_schema(): void
       quando DATETIME NOT NULL, utente VARCHAR(60) NOT NULL DEFAULT '', KEY k_ps (preventivo_id),
       CONSTRAINT fk_ps_prev FOREIGN KEY (preventivo_id) REFERENCES preventivi(id) ON DELETE CASCADE) $T");
     if (!colonna_esiste('allegati', 'ordine')) $pdo->exec('ALTER TABLE allegati ADD ordine INT NOT NULL DEFAULT 0');
+    // v30: versioni del modello del preventivo, ognuna valida da una data (decorrenza)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS preventivi_modelli (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, valido_dal DATE NOT NULL, nota VARCHAR(200) NOT NULL DEFAULT '',
+      modello MEDIUMTEXT NOT NULL, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_pm (azienda_id, valido_dal)) $T");
+    if (!colonna_esiste('preventivi', 'modello_id')) $pdo->exec('ALTER TABLE preventivi ADD modello_id INT NULL');
+    // il modello salvato prima delle versioni diventa la prima versione (valida da sempre)
+    foreach ($pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'modello\\_preventivo\\_%'")->fetchAll() as $r) {
+        $az = (int)substr($r['chiave'], strlen('modello_preventivo_'));
+        if (!$az) continue;
+        $c = $pdo->prepare('SELECT COUNT(*) FROM preventivi_modelli WHERE azienda_id = ?'); $c->execute([$az]);
+        if ((int)$c->fetchColumn() === 0) $pdo->prepare("INSERT INTO preventivi_modelli (azienda_id, valido_dal, nota, modello, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, '2000-01-01', 'Prima versione', ?, UTC_TIMESTAMP(), 'sistema', UTC_TIMESTAMP(), 'sistema')")->execute([$az, $r['valore']]);
+    }
     if (!colonna_esiste('prj_import_excel', 'mesi')) $pdo->exec("ALTER TABLE prj_import_excel ADD mesi VARCHAR(500) NOT NULL DEFAULT ''");
     if (!colonna_esiste('cantieri', 'cdc_project')) $pdo->exec('ALTER TABLE cantieri ADD cdc_project VARCHAR(255) NULL, ADD KEY k_cant_cdc (cdc_project)');
     // v28: un cantiere può essere collegato a più centri di costo di Project (elenco separato da virgole)
