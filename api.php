@@ -1,11 +1,19 @@
 <?php
 declare(strict_types=1);
 define('PREVISTO', 1);
+// errori gravi (file incompleto, memoria, ecc.): risposta comunque in JSON, con la causa, invece di una pagina vuota
+register_shutdown_function(function () {
+    $e = error_get_last();
+    if (!$e || !in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true) || headers_sent()) return;
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['errore' => 'Errore grave del server: ' . mb_substr((string)$e['message'], 0, 300) . ' (' . basename((string)$e['file']) . ':' . $e['line'] . ')'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+});
 require __DIR__ . '/lib/core.php';
 
 set_exception_handler(function (Throwable $e) {
     error_log('[previsto] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
-    if (db_in_transazione()) db()->rollBack();
+    try { if (db_in_transazione()) db()->rollBack(); } catch (Throwable $x) {}
     $msg = 'Errore interno del server.';
     if ($e instanceof RuntimeException && str_contains($e->getMessage(), 'config.php')) $msg = $e->getMessage();
     if ($e instanceof PDOException && $e->getCode() === '23000') $msg = 'Dato duplicato o collegato ad altri record: operazione non eseguita.';
