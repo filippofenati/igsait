@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v49">
+<link rel="stylesheet" href="assets/app.css?v=v50">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -40,7 +40,8 @@
   <button id="azBtn" class="azbtn" hidden title="Azienda su cui stai lavorando">—</button>
   <nav class="tabs" aria-label="Sezioni">
     <button data-prog="facility" data-view="previsto" aria-selected="true">Rilevazione ore</button>
-    <button data-prog="facility" data-view="oredip" aria-selected="false">Ore dipendenti</button>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Controlli ore ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="oredip">Ore dipendenti</button><button data-prog="facility" data-view="ctrlcant">Controllo cantieri</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Commerciale ▾</button><div class="gmenu">
@@ -164,6 +165,28 @@
     </div>
     <div class="tiles" id="hTiles"></div>
     <div class="page" id="hWrap" style="padding-top:10px"></div>
+  </section>
+
+  <!-- CONTROLLO CANTIERI: budget e ore fatte per destinazione, ordinari e periodici -->
+  <section class="view" id="v-ctrlcant">
+    <div class="toolbar">
+      <div class="month">
+        <button class="iconbtn" id="ccPrev" aria-label="Mese precedente">‹</button>
+        <select id="ccM" aria-label="Mese"></select>
+        <input type="number" id="ccY" min="2000" max="2100" aria-label="Anno">
+        <button class="iconbtn" id="ccNext" aria-label="Mese successivo">›</button>
+      </div>
+      <div class="filters">
+        <label for="ccCli">Cliente<select id="ccCli"></select></label>
+        <label for="ccStato">Stato<select id="ccStato"><option value="">Tutti gli stati</option><option value="da_inserire">Da inserire</option><option value="inserito">Inserito</option><option value="controllato">Controllato</option></select></label>
+        <input id="ccTxt" placeholder="Cerca destinazione o cantiere" aria-label="Cerca" style="width:200px">
+      </div>
+      <label class="chk" title="Conta anche i cantieri non ancora in stato Inserito: i loro valori sono provvisori"><input type="checkbox" id="ccProvv" checked data-libero="1"> Includi cantieri da inserire</label>
+      <label class="chk" title="Mostra solo le tre differenze: utile su schermi piccoli"><input type="checkbox" id="ccCompatta" data-libero="1"> Solo differenze</label>
+      <div class="actions" style="margin-left:auto"><button class="btn primary" id="ccXls">Scarica Excel</button></div>
+    </div>
+    <div class="tiles" id="ccTiles"></div>
+    <div class="page" id="ccWrap" style="padding-top:10px"></div>
   </section>
 
   <!-- RICHIESTE EXTRA -->
@@ -685,6 +708,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v49"></script>
+<script src="assets/app.js?v=v50"></script>
 </body>
 </html>

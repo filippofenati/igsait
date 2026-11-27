@@ -69,7 +69,7 @@ const livProg=p=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.programmi||{})[
 const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const p=(S.user.permessi||{})[f]||"N",lp=livProg("facility");
   return lp==="N"?"N":lp==="L"&&p==="M"?(["rilevazione_controllo","rap_fatturabile","rap_fatturato"].includes(f)?"N":"L"):p};
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
-const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",oredip:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
+const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
   utenti:"#admin",azzera:"#admin",permessi:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
@@ -128,7 +128,7 @@ async function caricaMese(silenzioso){
   S.mese={key:`${d.anno}-${d.mese}`,stati:new Map(d.stati.map(s=>[s.cantiereId,s])),righe:d.righe,
     celle:new Map(d.celle.map(([c,r,g,v])=>[`${c}|${r}|${g}`,v])),assenze:new Map(d.assenze.map(a=>[`${a.dipendente}|${a.data}`,a.codice])),
     coll:new Map((d.collegamenti||[]).map(x=>[`${x.cantiereId}|${x.riga}|${x.giorno}`,x]))};
-  if(!silenzioso){renderPrevisto();if($("v-oredip").classList.contains("active"))renderOreDip()}
+  if(!silenzioso){renderPrevisto();if($("v-oredip").classList.contains("active"))renderOreDip();if($("v-ctrlcant").classList.contains("active"))renderCtrlCant()}
 }
 
 /* ================= login / utente ================= */
@@ -530,7 +530,7 @@ function renderPrevisto(){
   renderPrevisto.busy=true;wrap.innerHTML=h;wrap.scrollTop=st;wrap.scrollLeft=sl;
   if(focusKey){const el=wrap.querySelector(`input[data-ck="${focusKey}"]`);if(el){el.value=focusVal.v;el.focus();try{el.setSelectionRange(focusVal.s,focusVal.e)}catch(e){}}}
   renderPrevisto.busy=false;
-  $("hM").value=S.month;$("hY").value=S.year;
+  $("hM").value=S.month;$("hY").value=S.year;$("ccM").value=S.month;$("ccY").value=S.year;
 }
 function trovaRiga(cid,key){const b=S.lastView&&S.lastView.R.blocks.find(x=>x.id===cid);return b?{b,r:b.righe.find(r=>r.key===key)}:{}}
 $("calWrap").addEventListener("click",async e=>{
@@ -1940,13 +1940,13 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
   if(!vedeVista(v))v="home";
   S.prog=progDi(v);aggiornaMenu();
-  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="prevmodello")apriModelloPrev();
+  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="prevmodello")apriModelloPrev();
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
@@ -1969,6 +1969,7 @@ function rerender(){
   if($("v-festivi").classList.contains("active"))renderFestivi();
   if($("v-destinazioni").classList.contains("active"))renderDList();
   if($("v-oredip").classList.contains("active"))renderOreDip();
+  if($("v-ctrlcant").classList.contains("active"))renderCtrlCant();
   if($("v-dipendenti").classList.contains("active"))renderPList();
   if($("v-budget").classList.contains("active")&&!budScrivendo())apriBudget();
   if($("v-richieste").classList.contains("active")&&!S.qDet)apriRichieste();
@@ -2347,7 +2348,7 @@ function impostaSolaLettura(v){
   if(roObs){roObs.disconnect();roObs=null}
   const f=VIEW_FUNZ[v],sec=$("v-"+v);
   document.querySelectorAll("[data-ro]").forEach(el=>{if(el.tagName==="BUTTON"||el.tagName==="LABEL")el.hidden=false;else el.disabled=false;delete el.dataset.ro});
-  const ro=!!f&&f[0]!=="#"&&perm(f)==="L"&&v!=="previsto"&&v!=="oredip";
+  const ro=!!f&&f[0]!=="#"&&perm(f)==="L"&&v!=="previsto"&&v!=="oredip"&&v!=="ctrlcant";
   document.body.classList.toggle("sola-lettura",ro);
   banner(ro?"Sola lettura: puoi consultare questa sezione ma non modificarla.":"");
   if(!ro||!sec)return;
@@ -3108,3 +3109,78 @@ document.addEventListener("click",async e=>{
   const tr=e.target.closest("[data-kprev]");if(tr){S.pv=null;showView("preventivi");await apriPreventivo(+tr.dataset.kprev);return}
   if(e.target.id==="bNewPrevK"&&S.kDraft){const cid=S.kDraft.id;S.pv=null;showView("preventivi");await $("pvNuovo").onclick();if(S.pv){S.pv.clienteId=cid;const k=S.clienti.get(cid);S.pv.destinatario=destinatarioDa(k);if(k&&k.referente)S.pv.attenzione="Alla cortese attenzione di "+k.referente;renderPreventivo()}}
 });
+
+/* ================= Controlli ore -> Controllo cantieri =================
+   Per destinazione: budget (P) e ore fatte (A) dei cantieri di pulizie ordinarie e dei periodici, con le differenze A − P.
+   Positivo = ore sforate (rosso), negativo = ore risparmiate (verde). */
+$("ccM").innerHTML=MESI.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("");
+$("ccM").onchange=()=>setMonth(S.year,+$("ccM").value);
+$("ccY").onchange=()=>{const y=+$("ccY").value;if(y>=2000&&y<=2100)setMonth(y,S.month)};
+$("ccPrev").onclick=()=>setMonth(S.year,S.month-1);$("ccNext").onclick=()=>setMonth(S.year,S.month+1);
+["ccCli","ccStato","ccProvv","ccCompatta"].forEach(id=>$(id).addEventListener("change",()=>renderCtrlCant()));$("ccTxt").addEventListener("input",()=>renderCtrlCant());
+let ccAperti=new Set();
+function datiCtrlCant(){
+  const R=calcolaMese(),provv=$("ccProvv").checked,fc=$("ccCli").value,fs=$("ccStato").value,q=$("ccTxt").value.trim().toLowerCase();
+  const B=R.blocks.filter(b=>!b.nascosto&&(b.c.tipologia==="ordinario"||b.c.tipologia==="periodico"));
+  const cli=new Map();B.forEach(b=>cli.set(String(b.c.clienteId),b.c.cliente));
+  const cur=$("ccCli").value;$("ccCli").innerHTML=`<option value="">Tutti i clienti</option>`+[...cli].sort((a,b)=>a[1].localeCompare(b[1],"it")).map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");$("ccCli").value=cli.has(cur)?cur:"";
+  const M=new Map();let nEsclusi=0;
+  for(const b of B){
+    if(fc&&String(b.c.clienteId)!==fc)continue;if(fs&&b.stato!==fs)continue;
+    if(q&&!`${b.c.destinazione||""} ${b.c.cantiere} ${b.c.cliente}`.toLowerCase().includes(q))continue;
+    if(b.stato==="da_inserire"&&!provv){nEsclusi++;continue}
+    const k=b.c.destinazioneId?"d"+b.c.destinazioneId:"c"+b.c.id;
+    if(!M.has(k))M.set(k,{k,nome:b.c.destinazione||b.c.cantiere,senzaDest:!b.c.destinazioneId,cliente:b.c.cliente,oP:0,oA:0,pP:0,pA:0,cant:[]});
+    const g=M.get(k),P=sum(b.P),A=sum(b.totA),per=b.c.tipologia==="periodico";
+    if(per){g.pP+=P;g.pA+=A}else{g.oP+=P;g.oA+=A}
+    g.cant.push({b,P,A,per});
+  }
+  const L=[...M.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"it"));
+  return {R,L,nEsclusi,provv};
+}
+function renderCtrlCant(){
+  if(!S.user)return;
+  const {R,L,nEsclusi,provv}=datiCtrlCant(),comp=$("ccCompatta").checked;
+  const T=L.reduce((a,g)=>({oP:a.oP+g.oP,oA:a.oA+g.oA,pP:a.pP+g.pP,pA:a.pA+g.pA}),{oP:0,oA:0,pP:0,pA:0});
+  const dTot=x=>r2(x.oA+x.pA-x.oP-x.pP);
+  const sc=v=>{const x=r2(v);return x>0.005?"ccsf":x<-0.005?"ccrs":""};
+  const dv=v=>{const x=r2(v);return Math.abs(x)<0.005?"0":(x>0?"+":"")+nf.format(x)};
+  const nSf=L.filter(g=>dTot(g)>0.005).length;
+  $("ccTiles").innerHTML=`<div class="tile"><small>Ordinari · budget / fatte</small><b>${nf.format(T.oP)} / ${nf.format(T.oA)} h</b></div>
+    <div class="tile ${T.oA-T.oP>0.005?"bad":"good"}"><small>Ordinari · A − P</small><b>${dv(T.oA-T.oP)} h</b></div>
+    <div class="tile"><small>Periodici · budget / fatte</small><b>${nf.format(T.pP)} / ${nf.format(T.pA)} h</b></div>
+    <div class="tile ${T.pA-T.pP>0.005?"bad":"good"}"><small>Periodici · A − P</small><b>${dv(T.pA-T.pP)} h</b></div>
+    <div class="tile ${dTot(T)>0.005?"bad":"good"}"><small>Totale · A − P</small><b>${dv(dTot(T))} h</b></div>
+    <div class="tile ${nSf?"bad":"good"}"><small>Destinazioni in sforo</small><b>${nSf} su ${L.length}</b></div>
+    ${nEsclusi&&!provv?`<div class="tile" style="border-style:dashed"><small>Cantieri da inserire esclusi</small><b>${nEsclusi}</b></div>`:""}`;
+  if(!L.length){$("ccWrap").innerHTML=`<div class="empty">${S.loaded?"Nessun cantiere di pulizie ordinarie o periodiche con i filtri scelti.":"Caricamento…"}</div>`;return}
+  const n=v=>Math.abs(v)<0.005?"":nf.format(v);
+  const celle=(x,lvl)=>{const dO=x.oA-x.oP,dP=x.pA-x.pP,dT=x.oA+x.pA-x.oP-x.pP;
+    return (comp?"":`<td class="num g1">${n(x.oP)}</td><td class="num g1">${n(x.oA)}</td>`)+`<td class="num g1 ccd ${x.oP||x.oA?sc(dO):""}">${x.oP||x.oA?dv(dO):""}</td>`
+      +(comp?"":`<td class="num g2">${n(x.pP)}</td><td class="num g2">${n(x.pA)}</td>`)+`<td class="num g2 ccd ${x.pP||x.pA?sc(dP):""}">${x.pP||x.pA?dv(dP):""}</td>`
+      +`<td class="num g3 ccd cctot ${sc(dT)}">${dv(dT)}</td>`};
+  const sub=comp?`<th class="num g1">A − P</th><th class="num g2">A − P</th>`:`<th class="num g1">Budget</th><th class="num g1">Fatte</th><th class="num g1">A − P</th><th class="num g2">Budget</th><th class="num g2">Fatte</th><th class="num g2">A − P</th>`;
+  let h=`<div class="cardwide"><table class="list cctab${comp?" comp":""}"><thead>
+    <tr class="grp"><th rowspan="2" class="dn">Destinazione</th><th colspan="${comp?1:3}" class="g1">Pulizie ordinarie</th><th colspan="${comp?1:3}" class="g2">Periodici</th><th rowspan="2" class="num g3" title="Ore fatte ordinario + ore fatte periodico − budget ordinario − budget periodico">Totale<br>A − P</th></tr>
+    <tr class="sub">${sub}</tr></thead><tbody>`;
+  for(const g of L){
+    const op=ccAperti.has(g.k);
+    h+=`<tr class="click" data-cck="${esc(g.k)}"><td class="dn"><b>${op?"▾":"▸"} ${esc(g.nome)}</b>${g.senzaDest?` <span class="note">(cantiere senza destinazione)</span>`:""}<span class="note cccli">${esc(g.cliente)} · ${g.cant.length} ${g.cant.length===1?"cantiere":"cantieri"}</span></td>${celle(g)}</tr>`;
+    if(op)for(const c of g.cant){const x={oP:c.per?0:c.P,oA:c.per?0:c.A,pP:c.per?c.P:0,pA:c.per?c.A:0};
+      h+=`<tr class="sub"><td class="dn" style="padding-left:26px">${vedeVista("cantieri")?`<a href="#cantieri/${c.b.c.id}" target="_blank" rel="noopener">${esc(c.b.c.cantiere)}</a>`:esc(c.b.c.cantiere)} <span class="pill tip">${esc(TIPOLOGIE[c.b.c.tipologia])}</span> <span class="pill st st-${c.b.stato}">${STATI[c.b.stato]}</span></td>${celle(x)}</tr>`}
+  }
+  h+=`</tbody><tfoot><tr><td class="dn">Totale · ${L.length} ${L.length===1?"destinazione":"destinazioni"}</td>${celle(T)}</tr></tfoot></table></div>
+    <p class="note">Budget = ore previste (P) dei cantieri nel mese; Fatte = ore lavorate dai dipendenti assunti (A), senza le ore extra. A − P positivo (rosso) = ore sforate, negativo (verde) = ore risparmiate. Clic su una destinazione per vedere i cantieri.${provv?" Sono inclusi i cantieri ancora da inserire, con valori provvisori.":""}</p>`;
+  $("ccWrap").innerHTML=h;
+}
+$("ccWrap").addEventListener("click",e=>{if(e.target.closest("a"))return;const tr=e.target.closest("tr[data-cck]");if(!tr)return;const k=tr.dataset.cck;ccAperti.has(k)?ccAperti.delete(k):ccAperti.add(k);renderCtrlCant()});
+$("ccXls").onclick=()=>{
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const {R,L,provv}=datiCtrlCant(),x=v=>r2(v);
+  const aoa=[[`Controllo cantieri ${MESI[R.m-1]} ${R.y}`+(provv?" (inclusi cantieri da inserire, valori provvisori)":"")],[],
+    ["Destinazione","Cliente","Cantiere","Tipologia","Stato","Ordinari budget","Ordinari fatte","Ordinari A-P","Periodici budget","Periodici fatte","Periodici A-P","Totale A-P"]];
+  const riga=(a,o)=>aoa.push([...a,x(o.oP),x(o.oA),x(o.oA-o.oP),x(o.pP),x(o.pA),x(o.pA-o.pP),x(o.oA+o.pA-o.oP-o.pP)]);
+  for(const g of L){riga([g.nome,g.cliente,"TOTALE","",""],g);for(const c of g.cant)riga([g.nome,c.b.c.cliente,c.b.c.cantiere,TIPOLOGIE[c.b.c.tipologia],STATI[c.b.stato]],{oP:c.per?0:c.P,oA:c.per?0:c.A,pP:c.per?c.P:0,pA:c.per?c.A:0})}
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:34},{wch:22},{wch:36},{wch:16},{wch:12},...Array(7).fill({wch:12})];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Controllo cantieri");XLSX.writeFile(wb,`Controllo_cantieri_${R.y}_${String(R.m).padStart(2,"0")}.xlsx`);
+};

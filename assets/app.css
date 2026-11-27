@@ -575,3 +575,20 @@ table.cal thead tr.gtc .tc b.neg{color:var(--bad)}
 /* filtro dipendente: riga del dipendente evidenziata dentro il cantiere completo */
 table.cal tr.dipsel td{background-color:#fff4cc}
 table.cal tr.dipsel td.c-name{font-weight:700;box-shadow:inset 4px 0 0 #e0a800}
+/* Controllo cantieri: intestazione a due livelli, gruppi colorati, prima colonna fissa */
+.cctab{min-width:900px}
+.cctab th,.cctab td{padding:7px 10px;white-space:nowrap}
+.cctab td.dn,.cctab th.dn{white-space:normal;width:32%;min-width:240px;text-align:left}
+.cctab .cccli{display:block;font-size:11.5px}
+.cctab thead tr.grp th{text-align:center;font-size:12.5px;letter-spacing:.3px;text-transform:uppercase;border-bottom:0}
+.cctab thead tr.sub th{font-size:12px;font-weight:600}
+.cctab .g1{background:rgba(29,79,156,.05)}.cctab .g2{background:rgba(91,42,156,.05)}.cctab .g3{background:rgba(0,0,0,.04)}
+.cctab thead .g1{background:#e3ecfb;color:#1d4f9c}.cctab thead .g2{background:#ede7f6;color:#5b2a9c}.cctab thead .g3{background:#eceff1}
+.cctab th.g1:first-of-type,.cctab td.g1:nth-child(2){border-left:2px solid #c5d6f2}
+.cctab td.ccd{font-weight:600}.cctab td.cctot{font-weight:700;font-size:14px}
+.cctab td.ccsf{color:var(--bad);background:var(--bad-soft)!important}.cctab td.ccrs{color:var(--ok);background:var(--ok-soft)!important}
+.cctab tr.sub td{font-size:12.5px}
+.cctab tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.cctab td.dn,.cctab th.dn{position:sticky;left:0;background:var(--surface);z-index:1}
+.cctab thead th.dn{z-index:2}
+.cctab thead tr.grp th.g2{border-left:2px solid #d6c8ec}
