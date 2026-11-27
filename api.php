@@ -25,7 +25,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -136,7 +136,7 @@ case 'cambia_password':
 case 'dati':
     $u = richiedi_programma('facility', 'L');
     // anagrafiche complete a chi vede anagrafiche o contabilità
-    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'analitica') || puo($u, 'preventivi') || puo($u, 'segnalazioni');
+    $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'analitica') || puo($u, 'preventivi') || puo($u, 'segnalazioni') || puo($u, 'contratti');
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.*, c.ragione_sociale, a.nome AS area, s.nome AS servizio, d.nome AS destinazione, cf.ragione_sociale AS cliente_fatt, az.nome AS azienda, f.nome AS frequenza, f.mesi AS freq_mesi
         FROM cantieri k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
@@ -1001,6 +1001,15 @@ case 'allegato_carica':
                'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx', 'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg']);
         if ($tipo === 'prev_pdf') elimina_allegati('prev_pdf', $ref);   // un solo PDF sostitutivo dell'offerta
     }
+    elseif (in_array($tipo, ['contr_stampa', 'contr_corredo', 'contr_pdf'], true)) {
+        richiedi_perm('contratti', 'M'); contratto_carica($ref); $tipoAll = null;
+        $ammessi = $tipo === 'contr_pdf' ? ['application/pdf' => 'pdf'] : ($tipo === 'contr_stampa' ? ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png']
+            : ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
+               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'application/vnd.ms-excel.sheet.macroEnabled.12' => 'xlsm',
+               'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip', 'text/plain' => 'txt', 'text/csv' => 'csv', 'application/octet-stream' => 'bin',
+               'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg']);
+        if ($tipo === 'contr_pdf') elimina_allegati('contr_pdf', $ref);
+    }
     elseif ($tipo === 'segnalazione') {
         richiedi_perm('segnalazioni', 'M'); segnalazione_visibile($u, $ref); $tipoAll = null;
         $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
@@ -1039,6 +1048,7 @@ case 'allegato':
     if ($a['tipo'] === 'cliente') richiedi_perm('anagrafiche', 'L');
     elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'L'); preventivo_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'L'); segnalazione_visibile($u, (int)$a['ref_id']); }
+    elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'L'); contratto_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
     $path = cartella_allegati() . '/' . $a['file'];
@@ -1071,6 +1081,7 @@ case 'allegato_elimina':
     if ($a['tipo'] === 'cliente') richiedi_perm('anagrafiche', 'M');
     elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'M'); preventivo_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'M'); segnalazione_visibile($u, (int)$a['ref_id']); }
+    elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'M'); contratto_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'richiesta') { richiedi_perm('richieste', 'M'); richiesta_visibile($u, (int)$a['ref_id']); }
     else {
         richiedi_perm('rapportini', 'M');
@@ -2340,12 +2351,15 @@ case 'costi_mensili_salva':
 case 'preventivi':
     richiedi_perm('preventivi', 'L');
     $st = db()->prepare("SELECT p.*, c.ragione_sociale, (SELECT MAX(p2.revisione) FROM preventivi p2 WHERE p2.azienda_id = p.azienda_id AND p2.anno = p.anno AND p2.numero = p.numero) AS ultima,
-        (SELECT COUNT(*) FROM allegati a WHERE a.tipo IN ('prev_stampa','prev_corredo','prev_pdf') AND a.ref_id = p.id) AS n_all
+        (SELECT COUNT(*) FROM allegati a WHERE a.tipo IN ('prev_stampa','prev_corredo','prev_pdf') AND a.ref_id = p.id) AS n_all,
+        (SELECT CONCAT(ct.numero, '/', ct.anno) FROM contratti ct WHERE ct.id = p.contratto_id) AS contr_num
         FROM preventivi p LEFT JOIN clienti c ON c.id = p.cliente_id WHERE p.azienda_id = ? ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
     $st->execute([AZ()]);
     json_out(['preventivi' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'revisione' => (int)$r['revisione'], 'ultima' => (int)$r['revisione'] === (int)$r['ultima'],
         'protocollo' => $r['numero'] . '/' . $r['revisione'], 'data' => $r['data'], 'clienteId' => (int)($r['cliente_id'] ?? 0), 'cliente' => $r['ragione_sociale'] ?? '', 'oggetto' => $r['oggetto'] ?? '',
-        'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'stato' => $r['stato'], 'nAllegati' => (int)$r['n_all'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll())]);
+        'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'valoreAnnuo' => $r['valore_annuo'] === null ? null : (float)$r['valore_annuo'],
+        'valoreTotale' => $r['valore_totale'] === null ? null : (float)$r['valore_totale'], 'contratto' => $r['contr_num'] ?? '', 'contrattoId' => (int)($r['contratto_id'] ?? 0),
+        'stato' => $r['stato'], 'nAllegati' => (int)$r['n_all'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll())]);
 
 case 'preventivo':
     richiedi_perm('preventivi', 'L');
@@ -2393,6 +2407,8 @@ case 'preventivo_salva':
         $id = (int)$pdo->lastInsertId();
         $pdo->prepare("INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, 'richiesto', 'Preventivo creato', UTC_TIMESTAMP(), ?)")->execute([$id, $u['username']]);
     }
+    $pdo->prepare('UPDATE preventivi SET valore_annuo = ?, valore_totale = ? WHERE id = ?')
+        ->execute([numero_o_null($in['valoreAnnuo'] ?? null, 'Valore annuo', 999999999), numero_o_null($in['valoreTotale'] ?? null, 'Valore complessivo', 9999999999), $id]);
     $pdo->commit();
     registra('preventivo_salva', "preventivo $id");
     json_out(['ok' => true, 'id' => $id]);
@@ -2408,6 +2424,173 @@ case 'preventivo_stato':
     db()->prepare('UPDATE preventivi SET stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')->execute([$stato, $u['username'], $p['id']]);
     db()->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$p['id'], $stato, $nota, $u['username']]);
     registra('preventivo_stato', "{$p['numero']}/{$p['revisione']}: " . STATI_PREVENTIVO[$stato]);
+    json_out(['ok' => true]);
+
+/* ================= contratti ================= */
+case 'contratti':
+    richiedi_perm('contratti', 'L');
+    $st = db()->prepare("SELECT c.*, k.ragione_sociale, (SELECT COUNT(*) FROM allegati a WHERE a.tipo LIKE 'contr\\_%' AND a.ref_id = c.id) AS n_allegati,
+        (SELECT GROUP_CONCAT(CONCAT(p.numero, '/', p.revisione) ORDER BY p.numero SEPARATOR ', ') FROM preventivi p WHERE p.contratto_id = c.id) AS preventivi
+        FROM contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC");
+    $st->execute([AZ()]);
+    json_out(['contratti' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'protocollo' => $r['numero'] . '/' . $r['anno'],
+        'data' => $r['data'], 'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'oggetto' => $r['oggetto'], 'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? '',
+        'preavviso' => (int)$r['preavviso_gg'], 'valoreAnnuo' => $r['valore_annuo'] === null ? null : (float)$r['valore_annuo'], 'valoreTotale' => $r['valore_totale'] === null ? null : (float)$r['valore_totale'],
+        'stato' => $r['stato'], 'preventivi' => $r['preventivi'] ?? '', 'nAllegati' => (int)$r['n_allegati'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll())]);
+
+case 'contratto':
+    richiedi_perm('contratti', 'L');
+    json_out(['contratto' => contratto_json(contratto_carica((int)($_GET['id'] ?? 0)))]);
+
+case 'contratto_salva':
+    $u = richiedi_perm('contratti', 'M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $data = data_iso($in['data'] ?? '', 'data') ?? gmdate('Y-m-d');
+    $cli = id_o_null('clienti', $in['clienteId'] ?? 0, 'Cliente');
+    if (!$cli) errore('Scegli il cliente.');
+    della_azienda('clienti', $cli, 'Cliente');
+    $dec = data_iso($in['decorrenza'] ?? '', 'Decorrenza'); $sca = data_iso($in['scadenza'] ?? '', 'Scadenza');
+    if ($dec && $sca && $sca < $dec) errore('La scadenza è precedente alla decorrenza.');
+    $v = ['data' => $data, 'cliente_id' => $cli, 'oggetto' => testo($in['oggetto'] ?? '', 500, false, 'Oggetto'), 'decorrenza' => $dec, 'scadenza' => $sca,
+        'preavviso_gg' => max(0, min(999, (int)($in['preavviso'] ?? 60))),
+        'valore_annuo' => numero_o_null($in['valoreAnnuo'] ?? null, 'Valore annuo', 999999999), 'valore_totale' => numero_o_null($in['valoreTotale'] ?? null, 'Valore complessivo', 9999999999),
+        'luogo' => testo($in['luogo'] ?? '', 100, false, 'Luogo'), 'appaltatore_nome' => testo($in['appaltatoreNome'] ?? '', 200, false, 'Ragione sociale appaltatore'),
+        'appaltatore' => testo($in['appaltatore'] ?? '', 3000, false, 'Dati dell\'appaltatore'), 'committente' => testo($in['committente'] ?? '', 3000, false, 'Dati del committente'),
+        'firmatario' => testo($in['firmatario'] ?? '', 150, false, 'Firmatario'), 'titolo' => testo($in['titolo'] ?? '', 200, false, 'Titolo'),
+        'intestazione' => testo($in['intestazione'] ?? '', 5000, false, 'Intestazione'), 'sezioni' => json_encode(preventivo_sezioni_valide($in['sezioni'] ?? []), JSON_UNESCAPED_UNICODE),
+        'clausole' => testo($in['clausole'] ?? '', 5000, false, 'Clausole'), 'allegati_doc' => json_encode(contratto_allegati_validi($in['allegatiDoc'] ?? []), JSON_UNESCAPED_UNICODE),
+        'note' => testo($in['note'] ?? '', 5000, false, 'Note interne')];
+    $pdo = db();
+    $pdo->beginTransaction();
+    $set = implode(', ', array_map(fn($k) => "$k = ?", array_keys($v)));
+    if ($id) {
+        contratto_carica($id);
+        $st = $pdo->prepare("UPDATE contratti SET $set, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ? AND versione = ?");
+        $st->execute(array_merge(array_values($v), [$u['username'], $id, (int)($in['versione'] ?? 0)]));
+        if ($st->rowCount() === 0) errore('Il contratto è stato modificato da un altro utente: ricarica e riprova.', 409);
+    } else {
+        $id = contratto_nuovo($pdo, $u, $v, (int)($in['modelloId'] ?? 0) ?: null);
+    }
+    $pdo->commit();
+    registra('contratto_salva', "contratto $id");
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'contratto_stato':
+    $u = richiedi_perm('contratti', 'M');
+    $in = input();
+    $c = contratto_carica((int)($in['id'] ?? 0));
+    $nuovo = (string)($in['stato'] ?? '');
+    if (!isset(STATI_CONTRATTO[$nuovo])) errore('Stato non valido.');
+    $nota = testo($in['nota'] ?? '', 500, false, 'Nota');
+    if ($nuovo === 'firmato' && (!$c['decorrenza'] || !$c['scadenza'])) errore('Indica decorrenza e scadenza (e salva) prima di segnare il contratto come firmato.');
+    if (in_array($nuovo, ['disdetto', 'annullato'], true) && $nota === '') errore('Indica il motivo nella nota.');
+    $ora = gmdate('Y-m-d H:i:s');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $pdo->prepare('UPDATE contratti SET stato = ?, aggiornato = ?, aggiornato_da = ?, versione = versione + 1 WHERE id = ?')->execute([$nuovo, $ora, $u['username'], (int)$c['id']]);
+    $pdo->prepare('INSERT INTO contratti_stati (contratto_id, stato, nota, quando, utente) VALUES (?, ?, ?, ?, ?)')->execute([(int)$c['id'], $nuovo, $nota, $ora, $u['username']]);
+    $pdo->commit();
+    registra('contratto_stato', "contratto {$c['numero']}/{$c['anno']} -> $nuovo");
+    json_out(['ok' => true]);
+
+case 'contratto_elimina':
+    $u = richiedi_perm('contratti', 'M');
+    $c = contratto_carica((int)(input()['id'] ?? 0));
+    if (in_array($c['stato'], ['firmato', 'scaduto', 'disdetto'], true)) errore('Il contratto è stato firmato: non si elimina, al massimo si annulla.');
+    foreach (['contr_stampa', 'contr_corredo', 'contr_pdf'] as $t) elimina_allegati($t, (int)$c['id']);
+    db()->prepare('UPDATE preventivi SET contratto_id = NULL WHERE contratto_id = ?')->execute([$c['id']]);
+    db()->prepare('DELETE FROM contratti WHERE id = ?')->execute([$c['id']]);
+    registra('contratto_elimina', "{$c['numero']}/{$c['anno']}");
+    json_out(['ok' => true]);
+
+case 'contratto_da_preventivo':
+    // dal preventivo accettato nasce il contratto: cliente, oggetto e valori dal preventivo, testi dal modello in vigore
+    $u = richiedi_perm('contratti', 'M');
+    $p = preventivo_carica((int)(input()['preventivoId'] ?? 0));
+    if ($p['stato'] !== 'accettato') errore('Si crea il contratto solo da un preventivo Accettato.');
+    if ($p['contratto_id']) errore('Il preventivo è già collegato a un contratto.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $id = contratto_nuovo($pdo, $u, ['data' => gmdate('Y-m-d'), 'cliente_id' => (int)$p['cliente_id'], 'oggetto' => (string)$p['oggetto'],
+        'valore_annuo' => $p['valore_annuo'], 'valore_totale' => $p['valore_totale'] ?? $p['importo']], null, true);
+    $pdo->prepare('UPDATE preventivi SET contratto_id = ? WHERE id = ?')->execute([$id, $p['id']]);
+    $pdo->commit();
+    registra('contratto_da_preventivo', "preventivo {$p['numero']}/{$p['revisione']} -> contratto $id");
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'contratto_collega':
+    $u = richiedi_perm('contratti', 'M');
+    $in = input();
+    $c = contratto_carica((int)($in['id'] ?? 0));
+    $p = preventivo_carica((int)($in['preventivoId'] ?? 0));
+    if (!empty($in['togli'])) {
+        if ((int)$p['contratto_id'] !== (int)$c['id']) errore('Il preventivo non è collegato a questo contratto.');
+        db()->prepare('UPDATE preventivi SET contratto_id = NULL WHERE id = ?')->execute([$p['id']]);
+    } else {
+        if ($p['stato'] !== 'accettato') errore('Si collegano solo preventivi Accettati.');
+        if ($p['contratto_id'] && (int)$p['contratto_id'] !== (int)$c['id']) errore('Il preventivo è già collegato a un altro contratto.');
+        db()->prepare('UPDATE preventivi SET contratto_id = ? WHERE id = ?')->execute([$c['id'], $p['id']]);
+    }
+    registra('contratto_collega', "contratto {$c['id']} " . (!empty($in['togli']) ? '-' : '+') . " preventivo {$p['numero']}/{$p['revisione']}");
+    json_out(['ok' => true]);
+
+case 'contratto_ordina':
+    // ordine e posizione (dopo l'allegato A, B... oppure in coda) dei file da stampare
+    richiedi_perm('contratti', 'M');
+    $in = input();
+    $c = contratto_carica((int)($in['id'] ?? 0));
+    $st = db()->prepare("UPDATE allegati SET ordine = ?, gruppo = ? WHERE id = ? AND tipo = 'contr_stampa' AND ref_id = ?");
+    foreach (array_values((array)($in['allegati'] ?? [])) as $i => $a)
+        $st->execute([$i + 1, preg_replace('/[^A-Z]/', '', strtoupper((string)($a['gruppo'] ?? ''))) ?: '', (int)($a['id'] ?? 0), $c['id']]);
+    json_out(['ok' => true]);
+
+case 'contratto_word':
+    richiedi_perm('contratti', 'L');
+    $c = contratto_carica((int)($_GET['id'] ?? 0));
+    $file = contratto_docx($c);
+    $nome = 'Contratto_' . $c['numero'] . '-' . $c['anno'] . '_' . preg_replace('/[^A-Za-z0-9]+/', '_', mb_substr(nome_cliente((int)$c['cliente_id']), 0, 40)) . '.docx';
+    header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    header('Content-Disposition: attachment; filename="' . $nome . '"');
+    header('Content-Length: ' . filesize($file));
+    readfile($file);
+    @unlink($file);
+    exit;
+
+case 'modello_contratto':
+    $u = richiedi_perm('contratti', 'L');
+    modelli_contratto_init($u);
+    $d = data_iso($_GET['data'] ?? '', 'data') ?? gmdate('Y-m-d');
+    [$m, $ver] = modello_contratto_versione($d, (int)($_GET['id'] ?? 0));
+    $st = db()->prepare('SELECT cm.id, cm.valido_dal, cm.nota, cm.aggiornato, cm.aggiornato_da, (SELECT COUNT(*) FROM contratti c WHERE c.modello_id = cm.id) n FROM contratti_modelli cm WHERE cm.azienda_id = ? ORDER BY cm.valido_dal DESC');
+    $st->execute([AZ()]);
+    json_out(['modello' => $m, 'versione' => $ver, 'versioni' => array_map(fn($r) => ['id' => (int)$r['id'], 'dal' => $r['valido_dal'], 'nota' => $r['nota'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'], 'nContratti' => (int)$r['n']], $st->fetchAll())]);
+
+case 'modello_contratto_salva':
+    $u = richiedi_perm('contratti', 'M');
+    $in = input();
+    modelli_contratto_init($u);
+    $vid = (int)($in['id'] ?? 0);
+    $dal = data_iso($in['dal'] ?? '', 'Valido dal');
+    if (!$dal) errore('Indica la data da cui vale questa versione del modello.');
+    $m = ['titolo' => testo($in['titolo'] ?? '', 200, true, 'Titolo'), 'luogo' => testo($in['luogo'] ?? '', 100, false, 'Luogo'),
+        'appaltatoreNome' => testo($in['appaltatoreNome'] ?? '', 200, false, 'Ragione sociale appaltatore'), 'firmatario' => testo($in['firmatario'] ?? '', 150, false, 'Firmatario'),
+        'appaltatore' => testo($in['appaltatore'] ?? '', 3000, false, 'Dati dell\'appaltatore'), 'oggetto' => testo($in['oggetto'] ?? '', 500, false, 'Oggetto'),
+        'intestazione' => testo($in['intestazione'] ?? '', 5000, false, 'Intestazione'), 'sezioni' => preventivo_sezioni_valide($in['sezioni'] ?? []),
+        'clausole' => testo($in['clausole'] ?? '', 5000, false, 'Clausole'), 'allegati' => contratto_allegati_validi($in['allegati'] ?? [])];
+    $c = db()->prepare('SELECT id FROM contratti_modelli WHERE azienda_id = ? AND valido_dal = ? AND id <> ?'); $c->execute([AZ(), $dal, $vid]);
+    if ($c->fetchColumn()) errore('Esiste già una versione del modello valida dal ' . date('d/m/Y', strtotime($dal)) . ': scegli un\'altra data.');
+    $js = json_encode($m, JSON_UNESCAPED_UNICODE); $nota = testo($in['nota'] ?? '', 200, false, 'Nota');
+    if ($vid) db()->prepare('UPDATE contratti_modelli SET valido_dal = ?, nota = ?, modello = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND azienda_id = ?')->execute([$dal, $nota, $js, $u['username'], $vid, AZ()]);
+    else { db()->prepare('INSERT INTO contratti_modelli (azienda_id, valido_dal, nota, modello, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')->execute([AZ(), $dal, $nota, $js, $u['username'], $u['username']]); $vid = (int)db()->lastInsertId(); }
+    registra('modello_contratto', nome_azienda(AZ()) . ' · versione dal ' . $dal);
+    json_out(['ok' => true, 'id' => $vid]);
+
+case 'modello_contratto_elimina':
+    richiedi_perm('contratti', 'M');
+    $id = (int)(input()['id'] ?? 0);
+    db()->prepare('UPDATE contratti SET modello_id = NULL WHERE modello_id = ? AND azienda_id = ?')->execute([$id, AZ()]);
+    db()->prepare('DELETE FROM contratti_modelli WHERE id = ? AND azienda_id = ?')->execute([$id, AZ()]);
     json_out(['ok' => true]);
 
 /* ================= segnalazioni ================= */
@@ -2614,6 +2797,7 @@ case 'preventivo_revisione':
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?, ?)')
         ->execute([AZ(), $p['anno'], $p['numero'], $rev, gmdate('Y-m-d'), $p['cliente_id'], $p['destinatario'], $p['attenzione'], $p['luogo'], $p['referente'], $p['oggetto'], $p['sezioni'], $p['importo'], $p['note'], $u['username'], $u['username'], $p['modello_id'] ?? null]);
     $nuovo = (int)$pdo->lastInsertId();
+    $pdo->prepare('UPDATE preventivi SET valore_annuo = ?, valore_totale = ? WHERE id = ?')->execute([$p['valore_annuo'] ?? null, $p['valore_totale'] ?? null, $nuovo]);
     $pdo->prepare("INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, 'richiesto', ?, UTC_TIMESTAMP(), ?)")->execute([$nuovo, "Revisione creata dalla {$p['numero']}/{$p['revisione']}", $u['username']]);
     // copia fisica degli allegati (ogni revisione ha i suoi file)
     $st = $pdo->prepare("SELECT * FROM allegati WHERE tipo IN ('prev_stampa','prev_corredo') AND ref_id = ? ORDER BY ordine, id");
@@ -2849,12 +3033,13 @@ function preventivo_json(array $p): array
         'luogo' => $p['luogo'], 'referente' => $p['referente'], 'oggetto' => $p['oggetto'] ?? '', 'sezioni' => json_decode($p['sezioni'] ?? '[]', true) ?: [], 'importo' => $p['importo'] === null ? null : (float)$p['importo'],
         'stato' => $p['stato'], 'note' => $p['note'] ?? '', 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da'],
         'stati' => $stati, 'revisioni' => $rev, 'stampa' => $all['prev_stampa'], 'corredo' => $all['prev_corredo'], 'pdfOfferta' => $all['prev_pdf'], 'titolo' => modello_preventivo_versione($p['data'], (int)($p['modello_id'] ?? 0))[0]['titolo'] ?? 'OFFERTA TECNICO - ECONOMICA',
-        'modelloId' => (int)($p['modello_id'] ?? 0)];
+        'modelloId' => (int)($p['modello_id'] ?? 0), 'valoreAnnuo' => isset($p['valore_annuo']) ? (float)$p['valore_annuo'] : null,
+        'valoreTotale' => isset($p['valore_totale']) ? (float)$p['valore_totale'] : null, 'contrattoId' => (int)($p['contratto_id'] ?? 0), 'contratto' => preventivo_contratto_num((int)($p['contratto_id'] ?? 0))];
 }
 /** Sezioni dell'offerta controllate: testo, offerta economica (righe con importo), tariffe (righe voce/importo). */
 function preventivo_sezioni_valide($S): array
 {
-    if (!is_array($S) || count($S) > 40) errore('Sezioni non valide.');
+    if (!is_array($S) || count($S) > 60) errore('Sezioni non valide.');
     $out = [];
     foreach (array_values($S) as $i => $s) {
         if (!is_array($s)) continue;
@@ -2868,6 +3053,8 @@ function preventivo_sezioni_valide($S): array
                 else $x['righe'][] = ['voce' => testo($r['voce'] ?? '', 300, false, 'Voce'), 'importo' => testo($r['importo'] ?? '', 150, false, 'Importo')];
             }
         }
+        if (!empty($s['nonum'])) $x['nonum'] = 1;   // sezione senza numero (es. Premesse)
+        if ($tipo === 'tariffe' && is_array($s['intest'] ?? null)) $x['intest'] = [testo($s['intest'][0] ?? '', 80, false, 'Intestazione'), testo($s['intest'][1] ?? '', 80, false, 'Intestazione')];
         $out[] = $x;
     }
     return $out;
@@ -2937,7 +3124,7 @@ function preventivo_docx(array $p): string
         $b .= dx_p($n . '. ' . $s['titolo'], ['stile' => 'Titolo2', 'prima' => 120]);
         $b .= dx_testo($s['testo']);
         if ($s['tipo'] === 'offerta') $b .= dx_tabella(['Soluzione', 'Valore economico'], array_map(fn($r) => [$r['soluzione'], trim(preventivo_euro($r['importo']) . ' ' . $r['nota'])], $s['righe']), [2905, 2335]);
-        if ($s['tipo'] === 'tariffe') $b .= dx_tabella(['Voce', 'Importo'], array_map(fn($r) => [$r['voce'], $r['importo']], $s['righe']), [4200, 3000]);
+        if ($s['tipo'] === 'tariffe') $b .= dx_tabella($s['intest'] ?? ['Voce', 'Importo'], array_map(fn($r) => [$r['voce'], $r['importo']], $s['righe']), [4200, 3000]);
         if (($s['dopo'] ?? '') !== '') $b .= dx_testo($s['dopo']);
     }
     $mod = __DIR__ . '/lib/modelli/preventivo.docx';
@@ -3512,4 +3699,219 @@ function segnalazione_dettaglio(array $s): array
         'fatturabile' => $r['richiesta_id'] !== null, 'ore' => round((float)$r['ore'], 2), 'dal' => $r['dal'] ?? '', 'al' => $r['al'] ?? '', 'dataChiusura' => $r['data_chiusura'] ?? '',
         'allegati' => array_map('allegato_json', allegati_di('rapportino', (int)$r['id']))], $st->fetchAll());
     return $j;
+}
+
+/* ---------- contratti ---------- */
+function contratto_carica(int $id): array
+{
+    $st = db()->prepare('SELECT * FROM contratti WHERE id = ? AND azienda_id = ?');
+    $st->execute([$id, AZ()]);
+    $c = $st->fetch();
+    if (!$c) errore('Contratto non trovato.', 404);
+    return $c;
+}
+/** Allegati scritti nel contratto: lettera, titolo, riga introduttiva, sezioni. */
+function contratto_allegati_validi($L): array
+{
+    $out = [];
+    foreach (array_values(is_array($L) ? $L : []) as $i => $a) {
+        if (!is_array($a)) continue;
+        $out[] = ['lettera' => mb_substr(preg_replace('/[^A-Z]/', '', strtoupper((string)($a['lettera'] ?? ''))), 0, 3) ?: chr(65 + min($i, 25)),
+            'titolo' => testo($a['titolo'] ?? '', 200, false, 'Titolo dell\'allegato'), 'intro' => testo($a['intro'] ?? '', 1000, false, 'Introduzione dell\'allegato'),
+            'firme' => array_key_exists('firme', $a) ? (empty($a['firme']) ? 0 : 1) : 1, 'sezioni' => preventivo_sezioni_valide($a['sezioni'] ?? [])];
+    }
+    return $out;
+}
+function modelli_contratto_init(array $u): void
+{
+    $c = db()->prepare('SELECT COUNT(*) FROM contratti_modelli WHERE azienda_id = ?'); $c->execute([AZ()]);
+    if ((int)$c->fetchColumn() > 0) return;
+    $f = __DIR__ . '/lib/modelli/contratto_modello.json';
+    $m = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+    if (!is_array($m)) $m = json_decode(MODELLO_CONTRATTO_BASE, true);
+    db()->prepare("INSERT IGNORE INTO contratti_modelli (azienda_id, valido_dal, nota, modello, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, '2000-01-01', 'Modello di partenza', ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)")
+        ->execute([AZ(), json_encode($m, JSON_UNESCAPED_UNICODE), $u['username'], $u['username']]);
+}
+function modello_contratto_versione(string $d, int $id = 0): array
+{
+    if ($id) { $st = db()->prepare('SELECT id, valido_dal, modello FROM contratti_modelli WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]); }
+    else { $st = db()->prepare('SELECT id, valido_dal, modello FROM contratti_modelli WHERE azienda_id = ? ORDER BY valido_dal <= ? DESC, IF(valido_dal <= ?, valido_dal, NULL) DESC, valido_dal LIMIT 1'); $st->execute([AZ(), $d, $d]); }
+    $r = $st->fetch();
+    if (!$r && $id) return modello_contratto_versione($d);
+    $m = $r ? json_decode($r['modello'], true) : null;
+    if (is_array($m)) return [$m, ['id' => (int)$r['id'], 'dal' => $r['valido_dal']]];
+    return [json_decode(MODELLO_CONTRATTO_BASE, true), null];
+}
+/** Dati del committente dall'anagrafica del cliente, nella forma usata nel contratto. */
+function contratto_committente(int $cli): string
+{
+    $st = db()->prepare('SELECT * FROM clienti WHERE id = ?'); $st->execute([$cli]); $k = $st->fetch();
+    if (!$k) return '';
+    $sede = trim(implode(' ', array_filter([trim($k['citta'] . ($k['provincia'] ? ' (' . $k['provincia'] . ')' : '')), $k['indirizzo'] ? ', ' . $k['indirizzo'] : ''])));
+    $fisc = $k['partita_iva'] && $k['codice_fiscale'] && $k['partita_iva'] !== $k['codice_fiscale'] ? "Codice Fiscale {$k['codice_fiscale']} e Partita IVA {$k['partita_iva']}"
+        : ($k['partita_iva'] || $k['codice_fiscale'] ? 'Codice Fiscale e Partita IVA ' . ($k['partita_iva'] ?: $k['codice_fiscale']) : '');
+    return '**' . mb_strtoupper($k['ragione_sociale']) . '**' . ($sede ? ' con sede in ' . str_replace(' ,', ',', $sede) : '') . ($fisc ? ', ' . $fisc : '') . ($k['pec'] ? ', PEC: ' . $k['pec'] : '')
+        . ', in persona del legale rappresentante pro tempore …';
+}
+/** Crea un contratto (dentro una transazione) con i testi della versione del modello in vigore alla data. */
+function contratto_nuovo(PDO $pdo, array $u, array $v, ?int $modelloId = null, bool $daModello = false): int
+{
+    [$m, $ver] = modello_contratto_versione($v['data'], (int)$modelloId);
+    if ($daModello || !array_key_exists('sezioni', $v)) {
+        $v += ['titolo' => $m['titolo'] ?? '', 'luogo' => $m['luogo'] ?? '', 'appaltatore_nome' => $m['appaltatoreNome'] ?? '', 'appaltatore' => $m['appaltatore'] ?? '',
+            'firmatario' => $m['firmatario'] ?? '', 'intestazione' => $m['intestazione'] ?? '', 'sezioni' => json_encode($m['sezioni'] ?? [], JSON_UNESCAPED_UNICODE),
+            'clausole' => $m['clausole'] ?? '', 'allegati_doc' => json_encode($m['allegati'] ?? [], JSON_UNESCAPED_UNICODE)];
+        if (($v['oggetto'] ?? '') === '') $v['oggetto'] = $m['oggetto'] ?? '';
+    }
+    if (empty($v['committente'])) $v['committente'] = contratto_committente((int)$v['cliente_id']);
+    $anno = (int)substr($v['data'], 0, 4);
+    $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM contratti WHERE anno = ? FOR UPDATE'); $st->execute([$anno]);
+    $v += ['azienda_id' => AZ(), 'anno' => $anno, 'numero' => (int)$st->fetchColumn(), 'stato' => 'bozza', 'modello_id' => $ver['id'] ?? null,
+        'creato' => gmdate('Y-m-d H:i:s'), 'creato_da' => $u['username'], 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $u['username']];
+    $pdo->prepare('INSERT INTO contratti (' . implode(', ', array_keys($v)) . ') VALUES (' . implode(', ', array_fill(0, count($v), '?')) . ')')->execute(array_values($v));
+    $id = (int)$pdo->lastInsertId();
+    $pdo->prepare("INSERT INTO contratti_stati (contratto_id, stato, nota, quando, utente) VALUES (?, 'bozza', 'Contratto creato', ?, ?)")->execute([$id, gmdate('Y-m-d H:i:s'), $u['username']]);
+    return $id;
+}
+function contratto_json(array $c): array
+{
+    $st = db()->prepare('SELECT stato, nota, quando, utente FROM contratti_stati WHERE contratto_id = ? ORDER BY id'); $st->execute([$c['id']]);
+    $stati = $st->fetchAll();
+    $all = [];
+    foreach (['contr_stampa', 'contr_corredo', 'contr_pdf'] as $t) {
+        $st = db()->prepare('SELECT id, nome, mime, dimensione, caricato, caricato_da, ordine, gruppo FROM allegati WHERE tipo = ? AND ref_id = ? ORDER BY ordine, id');
+        $st->execute([$t, $c['id']]);
+        $all[$t] = array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'], 'gruppo' => $a['gruppo'] ?? ''], $st->fetchAll());
+    }
+    $prev = function (string $where, array $par) {
+        $st = db()->prepare("SELECT p.id, p.numero, p.revisione, p.data, p.oggetto, p.stato, p.importo, p.valore_annuo, p.valore_totale, p.contratto_id, k.ragione_sociale FROM preventivi p JOIN clienti k ON k.id = p.cliente_id WHERE $where ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
+        $st->execute($par);
+        return array_map(fn($r) => ['id' => (int)$r['id'], 'protocollo' => $r['numero'] . '/' . $r['revisione'], 'data' => $r['data'], 'oggetto' => $r['oggetto'] ?? '', 'cliente' => $r['ragione_sociale'],
+            'valoreAnnuo' => $r['valore_annuo'] === null ? null : (float)$r['valore_annuo'], 'valoreTotale' => $r['valore_totale'] === null ? ($r['importo'] === null ? null : (float)$r['importo']) : (float)$r['valore_totale']], $st->fetchAll());
+    };
+    $az = db()->prepare('SELECT nome FROM aziende WHERE id = ?'); $az->execute([$c['azienda_id']]);
+    $st = db()->prepare('SELECT ragione_sociale, indirizzo, cap, citta, provincia FROM clienti WHERE id = ?'); $st->execute([$c['cliente_id']]); $k = $st->fetch() ?: [];
+    $sede = trim(($k['indirizzo'] ?? '') . (($k['citta'] ?? '') !== '' ? ', ' . trim(($k['cap'] ?? '') . ' ' . $k['citta'] . (($k['provincia'] ?? '') !== '' ? ' (' . $k['provincia'] . ')' : '')) : ''), ', ');
+    return ['id' => (int)$c['id'], 'anno' => (int)$c['anno'], 'numero' => (int)$c['numero'], 'protocollo' => $c['numero'] . '/' . $c['anno'], 'data' => $c['data'],
+        'clienteId' => (int)$c['cliente_id'], 'cliente' => $k['ragione_sociale'] ?? '', 'sedeCliente' => $sede, 'oggetto' => $c['oggetto'], 'decorrenza' => $c['decorrenza'] ?? '', 'scadenza' => $c['scadenza'] ?? '',
+        'preavviso' => (int)$c['preavviso_gg'], 'valoreAnnuo' => $c['valore_annuo'] === null ? null : (float)$c['valore_annuo'], 'valoreTotale' => $c['valore_totale'] === null ? null : (float)$c['valore_totale'],
+        'stato' => $c['stato'], 'luogo' => $c['luogo'], 'appaltatoreNome' => $c['appaltatore_nome'], 'appaltatore' => $c['appaltatore'] ?? '', 'committente' => $c['committente'] ?? '',
+        'firmatario' => $c['firmatario'], 'titolo' => $c['titolo'], 'intestazione' => $c['intestazione'] ?? '', 'sezioni' => json_decode($c['sezioni'] ?? '[]', true) ?: [],
+        'clausole' => $c['clausole'] ?? '', 'allegatiDoc' => json_decode($c['allegati_doc'] ?? '[]', true) ?: [], 'note' => $c['note'] ?? '', 'modelloId' => (int)($c['modello_id'] ?? 0),
+        'azienda' => $az->fetchColumn() ?: '', 'versione' => (int)$c['versione'], 'creato' => $c['creato'], 'creatoDa' => $c['creato_da'], 'aggiornato' => $c['aggiornato'], 'aggiornatoDa' => $c['aggiornato_da'],
+        'stati' => $stati, 'stampa' => $all['contr_stampa'], 'corredo' => $all['contr_corredo'], 'pdfContratto' => $all['contr_pdf'],
+        'preventivi' => $prev('p.contratto_id = ?', [$c['id']]),
+        'preventiviDisponibili' => $prev("p.azienda_id = ? AND p.stato = 'accettato' AND p.contratto_id IS NULL", [AZ()])];
+}
+/** Segnaposto {{...}} nei testi del contratto. */
+function contratto_segnaposto(array $C): array
+{
+    $it = fn($d) => $d ? date('d/m/Y', strtotime($d)) : '…';
+    $eu = fn($v) => $v === null ? '€ …' : '€ ' . number_format((float)$v, fmod((float)$v, 1.0) == 0.0 ? 0 : 2, ',', '.');
+    return ['{{appaltatore}}' => $C['appaltatore'], '{{committente}}' => $C['committente'], '{{azienda}}' => $C['appaltatoreNome'], '{{cliente}}' => $C['cliente'], '{{sede_cliente}}' => $C['sedeCliente'] ?: '…',
+        '{{oggetto}}' => $C['oggetto'], '{{decorrenza}}' => $it($C['decorrenza']), '{{scadenza}}' => $it($C['scadenza']), '{{preavviso}}' => (string)$C['preavviso'],
+        '{{valore_annuo}}' => $eu($C['valoreAnnuo']), '{{valore_totale}}' => $eu($C['valoreTotale']), '{{luogo}}' => $C['luogo'], '{{data}}' => $it($C['data']), '{{numero}}' => $C['protocollo'],
+        '{{firmatario}}' => $C['firmatario']];
+}
+/* Word del contratto: Times New Roman 12, interlinea 1,5, come il modello aziendale */
+function ct_runs(string $s, bool $bold = false, bool $ital = false): string
+{
+    $out = '';
+    foreach (preg_split('/(\*\*.+?\*\*)/u', $s, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $pz) {
+        $b = $bold; if (preg_match('/^\*\*(.+)\*\*$/su', $pz, $m)) { $pz = $m[1]; $b = true; }
+        $out .= '<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:color w:val="000000"/>' . ($b ? '<w:b/><w:bCs/>' : '') . ($ital ? '<w:i/>' : '') . '<w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t xml:space="preserve">' . dx_t($pz) . '</w:t></w:r>';
+    }
+    return $out;
+}
+function ct_p(string $t, array $o = []): string
+{
+    $pPr = ($o['stile'] ?? '') ? '<w:pStyle w:val="' . $o['stile'] . '"/>' : '';
+    if (!empty($o['num'])) $pPr .= '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="' . $o['num'] . '"/></w:numPr>';
+    if (!empty($o['nuovaPagina'])) $pPr .= '<w:pageBreakBefore/>';
+    $pPr .= '<w:spacing w:before="' . ($o['prima'] ?? 0) . '" w:after="' . ($o['dopo'] ?? 0) . '" w:line="360" w:lineRule="auto"/><w:jc w:val="' . ($o['jc'] ?? 'both') . '"/>';
+    return '<w:p><w:pPr>' . $pPr . '</w:pPr>' . ct_runs($t, !empty($o['b']), !empty($o['i'])) . '</w:p>';
+}
+/** Testo: "- " elenco puntato, "+ " elenco A. B. C., ":: " centrato, **grassetto**. */
+function ct_testo(string $t): string
+{
+    $x = '';
+    foreach (preg_split('/\r?\n/', trim($t)) as $r) {
+        if (trim($r) === '') continue;
+        if (preg_match('/^\s*[-•]\s+(.*)$/u', $r, $m)) $x .= ct_p($m[1], ['stile' => 'Puntoelenco']);
+        elseif (preg_match('/^\s*\+\s+(.*)$/u', $r, $m)) $x .= ct_p($m[1], ['stile' => 'Paragrafoelenco', 'num' => 10]);
+        elseif (preg_match('/^\s*::\s*(.*)$/u', $r, $m)) $x .= ct_p($m[1], ['jc' => 'center']);
+        else $x .= ct_p($r);
+    }
+    return $x;
+}
+function ct_tabella(array $intest, array $righe): string
+{
+    $larg = [4700, 3700];
+    $riga = function (array $celle, bool $b) use ($larg) {
+        $x = '<w:tr>';
+        foreach ($celle as $i => $c) $x .= '<w:tc><w:tcPr><w:tcW w:w="' . $larg[$i] . '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' . ct_p((string)$c, ['b' => $b, 'jc' => 'left', 'prima' => 40, 'dopo' => 40]) . '</w:tc>';
+        return $x . '</w:tr>';
+    };
+    $b = '<w:tblBorders>' . implode('', array_map(fn($l) => "<w:$l w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"000000\"/>", ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'])) . '</w:tblBorders>';
+    $x = '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/>' . $b . '</w:tblPr><w:tblGrid><w:gridCol w:w="4700"/><w:gridCol w:w="3700"/></w:tblGrid>' . $riga($intest, true);
+    foreach ($righe as $r) $x .= $riga($r, false);
+    return $x . '</w:tbl>' . ct_p('');
+}
+function ct_firme(array $C, callable $sp): string
+{
+    $cella = fn(string $xml) => '<w:tc><w:tcPr><w:tcW w:w="4700" w:type="dxa"/></w:tcPr>' . $xml . '</w:tc>';
+    $x = ct_p('', []) . ct_p($sp('{{luogo}}, {{data}}'), ['dopo' => 240]);
+    $x .= '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="4700"/><w:gridCol w:w="4700"/></w:tblGrid><w:tr>';
+    $x .= $cella(ct_p('IL COMMITTENTE', ['jc' => 'left'])) . $cella(ct_p("L'APPALTATORE", ['jc' => 'left']) . ct_p('**' . $C['appaltatoreNome'] . '**', ['jc' => 'left']) . ct_p($C['firmatario'], ['jc' => 'left']));
+    return $x . '</w:tr></w:tbl>' . ct_p('');
+}
+function ct_sezioni(array $sezioni, callable $sp, string $pref): string
+{
+    $x = ''; $n = 0;
+    foreach ($sezioni as $s) {
+        if (($s['titolo'] ?? '') !== '') {
+            $num = empty($s['nonum']) ? sprintf($pref, ++$n) : '';
+            $x .= ct_p($num . $sp($s['titolo']), ['stile' => 'Titolo2', 'b' => true, 'prima' => 200, 'jc' => empty($s['nonum']) ? 'both' : 'center']);
+        }
+        $x .= ct_testo($sp($s['testo'] ?? ''));
+        if (($s['tipo'] ?? '') === 'tariffe') $x .= ct_tabella(array_map($sp, $s['intest'] ?? ['Voce', 'Importo']), array_map(fn($r) => [$sp($r['voce'] ?? ''), $sp($r['importo'] ?? '')], $s['righe'] ?? []));
+        if (($s['tipo'] ?? '') === 'offerta') $x .= ct_tabella(['Soluzione', 'Valore economico'], array_map(fn($r) => [$sp($r['soluzione'] ?? ''), trim(preventivo_euro($r['importo'] ?? null) . ' ' . ($r['nota'] ?? ''))], $s['righe'] ?? []));
+        if (($s['dopo'] ?? '') !== '') $x .= ct_testo($sp($s['dopo']));
+    }
+    return $x;
+}
+function contratto_docx(array $c): string
+{
+    if (!class_exists('ZipArchive')) errore("Sul server manca l'estensione PHP zip: attivala in hPanel (Avanzate → Configurazione PHP → Estensioni → zip).", 500);
+    $C = contratto_json($c);
+    $map = contratto_segnaposto($C);
+    $sp = fn(string $t) => strtr($t, $map);
+    $b = ct_p($C['titolo'], ['stile' => 'Titolo1', 'b' => true, 'jc' => 'center', 'dopo' => 120]);
+    $b .= ct_testo($sp($C['intestazione']));
+    $b .= ct_sezioni($C['sezioni'], $sp, 'ART. %d – ');
+    $b .= ct_firme($C, $sp);
+    if (trim($C['clausole']) !== '') { $b .= ct_p($sp($C['clausole']), ['i' => true]); $b .= ct_firme($C, $sp); }
+    foreach ($C['allegatiDoc'] as $a) {
+        $b .= ct_p('ALLEGATO ' . $a['lettera'] . ($a['titolo'] !== '' ? ' – ' . $sp($a['titolo']) : ''), ['stile' => 'Titolo1', 'b' => true, 'jc' => 'center', 'nuovaPagina' => true, 'dopo' => 120]);
+        if ($a['intro'] !== '') $b .= ct_p($sp($a['intro']), ['jc' => 'center', 'i' => true, 'dopo' => 120]);
+        $b .= ct_sezioni($a['sezioni'], $sp, '%d. ');
+        if (!empty($a['firme'])) $b .= ct_firme($C, $sp);
+    }
+    $mod = __DIR__ . '/lib/modelli/contratto_' . (int)$c['azienda_id'] . '.docx';
+    if (!is_file($mod)) $mod = __DIR__ . '/lib/modelli/contratto.docx';
+    if (!is_file($mod)) $mod = __DIR__ . '/lib/modelli/preventivo.docx';
+    if (!is_file($mod)) errore('Manca il modello Word sul server: carica il file contratto.docx nella cartella public_html/lib/modelli.', 500);
+    $tmp = tempnam(sys_get_temp_dir(), 'contr');
+    copy($mod, $tmp);
+    $z = new ZipArchive();
+    if ($z->open($tmp) !== true) errore('Modello Word non leggibile.', 500);
+    $z->addFromString('word/document.xml', str_replace('{{CORPO}}', $b, $z->getFromName('word/document.xml')));
+    $z->close();
+    return $tmp;
+}
+function preventivo_contratto_num(int $id): string
+{
+    if (!$id) return '';
+    $st = db()->prepare('SELECT numero, anno FROM contratti WHERE id = ?'); $st->execute([$id]); $r = $st->fetch();
+    return $r ? $r['numero'] . '/' . $r['anno'] : '';
 }

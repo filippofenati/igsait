@@ -605,3 +605,12 @@ table.cal tr.dipsel td.c-name{font-weight:700;box-shadow:inset 4px 0 0 #e0a800}
 .seg2{display:flex;gap:16px}.seg2 label{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink)}
 table.cal td.lk-sg{box-shadow:inset 0 -3px 0 #e67e22}
 #v-segnalazioni .page .card{max-width:1150px}
+/* contratti */
+.ctst{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:600;background:#eceff1;color:#455a64;white-space:nowrap}
+.ctst-bozza{background:#eceff1;color:#455a64}.ctst-inviato{background:#fff1cc;color:#7a5600}.ctst-firmato{background:#dff3e6;color:#1d6b3a}
+.ctst-scaduto{background:#fde3e1;color:#9c1c12}.ctst-disdetto{background:#ede7f6;color:#5b2a9c}.ctst-annullato{background:#eceff1;color:#607d8b;text-decoration:line-through}
+details.ctall{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0;background:var(--surface)}
+details.ctall>summary{cursor:pointer;font-size:14px}
+.pvcontr{padding:6px 0}
+#v-contratti .page .card,#v-contrmodello .page .card{max-width:1150px}
+textarea.pvtxt{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;line-height:1.45;color:var(--ink);background:var(--surface);resize:vertical}

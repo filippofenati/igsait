@@ -69,7 +69,7 @@ const livProg=p=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.programmi||{})[
 const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const p=(S.user.permessi||{})[f]||"N",lp=livProg("facility");
   return lp==="N"?"N":lp==="L"&&p==="M"?(["rilevazione_controllo","rap_fatturabile","rap_fatturato"].includes(f)?"N":"L"):p};
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
-const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",segnalazioni:"segnalazioni",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
+const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
   utenti:"#admin",azzera:"#admin",permessi:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
@@ -1962,13 +1962,13 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
   if(!vedeVista(v))v="home";
   S.prog=progDi(v);aggiornaMenu();
-  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="segnalazioni")apriSegnalazioni();if(v==="prevmodello")apriModelloPrev();
+  if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="segnalazioni")apriSegnalazioni();if(v==="contratti")apriContratti();if(v==="contrmodello")apriModelloCtr();if(v==="prevmodello")apriModelloPrev();
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
@@ -2947,7 +2947,7 @@ function renderPreventivi(){
   $("pvOff").innerHTML=`<div class="tiles4">${["inviato","accettato","non_accettato","standby"].map(s=>`<div class="tile"><small>${STATI_PREV[s]}</small><b>${L.filter(p=>p.stato===s).length}</b><span class="note">${nf.format(tot(s))} €</span></div>`).join("")}</div>
    <div class="cardwide"><table class="list"><thead><tr><th>Prot.</th><th>Data</th><th>Cliente</th><th>Oggetto</th><th class="num">Importo €</th><th>Stato</th><th>Allegati</th><th>Ultima modifica</th></tr></thead><tbody>
    ${L.length?L.map(p=>`<tr class="click" data-pvid="${p.id}"><td><b>${esc(p.protocollo)}</b>${p.ultima?"":` <span class="note">(non ultima)</span>`}</td><td>${esc(itDate(p.data))}</td><td>${esc(p.cliente)}</td><td>${esc(String(p.oggetto).slice(0,110))}</td>
-     <td class="num">${p.importo!=null?nf.format(p.importo):""}</td><td><span class="pvst pvst-${p.stato}">${STATI_PREV[p.stato]}</span></td><td>${p.nAllegati||""}</td><td class="note">${esc(itDateTime(p.aggiornato))} · ${esc(p.aggiornatoDa)}</td></tr>`).join("")
+     <td class="num">${p.importo!=null?nf.format(p.importo):""}</td><td><span class="pvst pvst-${p.stato}">${STATI_PREV[p.stato]}</span>${p.contratto?`<span class="note" style="display:block">contratto ${esc(p.contratto)}</span>`:""}</td><td>${p.nAllegati||""}</td><td class="note">${esc(itDateTime(p.aggiornato))} · ${esc(p.aggiornatoDa)}</td></tr>`).join("")
      :`<tr><td colspan="8" class="empty">Nessun preventivo.</td></tr>`}</tbody></table></div>`;
 }
 ["pvAnno","pvStato","pvCli","pvUltime"].forEach(id=>$(id).addEventListener("change",()=>{if(!S.pv)renderPreventivi()}));$("pvTxt").addEventListener("input",()=>{if(!S.pv)renderPreventivi()});
@@ -2960,29 +2960,31 @@ $("pvNuovo").onclick=async()=>{
   S.pvDirty=true;renderPreventivo();setTimeout(()=>$("pv_cli")?.focus(),50);
 };
 /* ---------- editor delle sezioni (usato dal preventivo e dal modello) ---------- */
-function htmlSezioni(sez,m){
+function htmlSezioni(sez,m,opts={}){
   return `<div class="pvsez">${sez.map((s,i)=>`<div class="pvs" data-si="${i}">
     <div class="rowflex"><b class="pvnum">${i+1}.</b><input class="tbin pvtit" data-sf="titolo" value="${esc(s.titolo)}" placeholder="Titolo della sezione" ${m?"":"disabled"}>
-      <span class="note">${esc(TIPI_SEZ[s.tipo])}</span>${m?`<span class="actions"><button class="btn small" type="button" data-sm="-1" title="Sposta su">↑</button><button class="btn small" type="button" data-sm="1" title="Sposta giù">↓</button><button class="btn small danger" type="button" data-sdel="1" title="Togli la sezione">✕</button></span>`:""}</div>
+      <span class="note">${esc(TIPI_SEZ[s.tipo])}</span>${opts.nonum?`<label class="chk" style="flex-direction:row;font-size:12px" title="Sezione senza numero (es. Premesse)"><input type="checkbox" data-sf="nonum" ${s.nonum?"checked":""} ${m?"":"disabled"} data-libero="1"> senza numero</label>`:""}${m?`<span class="actions"><button class="btn small" type="button" data-sm="-1" title="Sposta su">↑</button><button class="btn small" type="button" data-sm="1" title="Sposta giù">↓</button><button class="btn small danger" type="button" data-sdel="1" title="Togli la sezione">✕</button></span>`:""}</div>
     <textarea class="pvtxt" data-sf="testo" rows="${Math.min(14,Math.max(3,Math.ceil(String(s.testo).length/110)+String(s.testo).split("\n").length))}" ${m?"":"disabled"} placeholder="${s.tipo==="testo"?"Testo":"Testo prima della tabella (facoltativo)"}">${esc(s.testo)}</textarea>
     ${s.tipo==="offerta"?`<table class="simple pvrighe"><tr><th>Soluzione</th><th>Importo €</th><th>Nota</th><th></th></tr>${(s.righe||[]).map((r,j)=>`<tr data-ri="${j}"><td><input class="tbin" data-rf="soluzione" value="${esc(r.soluzione)}" ${m?"":"disabled"}></td><td><input class="tbin" data-rf="importo" inputmode="decimal" style="width:130px;text-align:right" value="${r.importo!=null?esc(fmtIn(r.importo)):""}" ${m?"":"disabled"}></td><td><input class="tbin" data-rf="nota" value="${esc(r.nota)}" style="width:150px" ${m?"":"disabled"}></td><td>${m?`<button class="btn small danger" type="button" data-rdel="${j}">✕</button>`:""}</td></tr>`).join("")}</table>${m?`<button class="btn small" type="button" data-radd="1">+ Riga</button>`:""}`:""}
-    ${s.tipo==="tariffe"?`<table class="simple pvrighe"><tr><th>Voce</th><th>Importo</th><th></th></tr>${(s.righe||[]).map((r,j)=>`<tr data-ri="${j}"><td><input class="tbin" data-rf="voce" value="${esc(r.voce)}" ${m?"":"disabled"}></td><td><input class="tbin" data-rf="importo" value="${esc(r.importo)}" style="width:220px" ${m?"":"disabled"}></td><td>${m?`<button class="btn small danger" type="button" data-rdel="${j}">✕</button>`:""}</td></tr>`).join("")}</table>${m?`<button class="btn small" type="button" data-radd="1">+ Riga</button>`:""}`:""}
+    ${s.tipo==="tariffe"?`<table class="simple pvrighe"><tr><th>${opts.intest?`<input class="tbin" data-int="0" value="${esc((s.intest||["Voce","Importo"])[0])}" ${m?"":"disabled"} aria-label="Titolo colonna">`:"Voce"}</th><th>${opts.intest?`<input class="tbin" data-int="1" value="${esc((s.intest||["Voce","Importo"])[1])}" ${m?"":"disabled"} aria-label="Titolo colonna">`:"Importo"}</th><th></th></tr>${(s.righe||[]).map((r,j)=>`<tr data-ri="${j}"><td><input class="tbin" data-rf="voce" value="${esc(r.voce)}" ${m?"":"disabled"}></td><td><input class="tbin" data-rf="importo" value="${esc(r.importo)}" style="width:220px" ${m?"":"disabled"}></td><td>${m?`<button class="btn small danger" type="button" data-rdel="${j}">✕</button>`:""}</td></tr>`).join("")}</table>${m?`<button class="btn small" type="button" data-radd="1">+ Riga</button>`:""}`:""}
     ${s.tipo!=="testo"?`<textarea class="pvtxt" data-sf="dopo" rows="2" ${m?"":"disabled"} placeholder="Testo dopo la tabella (facoltativo)">${esc(s.dopo||"")}</textarea>`:""}
   </div>`).join("")}</div>
-  ${m?`<div class="actions" style="margin-top:8px"><select id="pvNuovaSez" data-nosearch="1">${Object.entries(TIPI_SEZ).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><button class="btn" type="button" data-sadd="1">+ Aggiungi sezione</button></div>
-   <p class="note">Nei testi: una riga che inizia con <b>-</b> diventa un punto elenco; <b>**testo**</b> va in grassetto. Le sezioni vengono numerate da sole.</p>`:""}`;
+  ${m?`<div class="actions" style="margin-top:8px"><select class="pvNuovaSez" data-nosearch="1">${Object.entries(TIPI_SEZ).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select><button class="btn" type="button" data-sadd="1">+ Aggiungi sezione</button></div>
+   <p class="note">Nei testi: una riga che inizia con <b>-</b> diventa un punto elenco${opts.nonum?`, con <b>+</b> un elenco A. B. C., con <b>::</b> una riga centrata`:""}; <b>**testo**</b> va in grassetto. Le sezioni vengono numerate da sole.${opts.nonum?` Segnaposto: <code>{{decorrenza}}</code> <code>{{scadenza}}</code> <code>{{preavviso}}</code> <code>{{cliente}}</code> <code>{{sede_cliente}}</code> <code>{{azienda}}</code> <code>{{valore_annuo}}</code> <code>{{valore_totale}}</code> <code>{{luogo}}</code> <code>{{data}}</code> <code>{{numero}}</code> <code>{{oggetto}}</code>.`:""}</p>`:""}`;
 }
 /* gestione eventi delle sezioni: lavora sull'array sez e chiama ridisegna() dopo le modifiche strutturali */
 function eventiSezioni(box,getSez,dirty,ridisegna){
-  box.addEventListener("input",e=>{const t=e.target,d=t.closest("[data-si]");if(!d)return;const s=getSez()[+d.dataset.si];
+  box.addEventListener("input",e=>{const t=e.target,d=t.closest("[data-si]");if(!d)return;const s=getSez(t)[+d.dataset.si];
+    if(t.dataset.int!==undefined){s.intest=s.intest||["Voce","Importo"];s.intest[+t.dataset.int]=t.value;dirty();return}
+    if(t.dataset.sf==="nonum"){s.nonum=t.checked?1:0;dirty();return}
     if(t.dataset.sf){s[t.dataset.sf]=t.value;dirty()}
     if(t.dataset.rf){const r=s.righe[+t.closest("[data-ri]").dataset.ri];r[t.dataset.rf]=t.dataset.rf==="importo"&&s.tipo==="offerta"?(t.value.trim()===""?null:parseImp(t.value)):t.value;dirty()}});
-  box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const S2=getSez(),d=b.closest("[data-si]"),i=d?+d.dataset.si:-1;
-    if(b.dataset.sm){const j=i+(+b.dataset.sm);if(j<0||j>=S2.length)return;[S2[i],S2[j]]=[S2[j],S2[i]];dirty();ridisegna()}
-    else if(b.dataset.sdel){if(!confirm(`Togliere la sezione "${S2[i].titolo}"?`))return;S2.splice(i,1);dirty();ridisegna()}
-    else if(b.dataset.radd){S2[i].righe=S2[i].righe||[];S2[i].righe.push(S2[i].tipo==="offerta"?{soluzione:"",importo:null,nota:"(iva esclusa)"}:{voce:"",importo:""});dirty();ridisegna()}
-    else if(b.dataset.rdel!==undefined){S2[i].righe.splice(+b.dataset.rdel,1);dirty();ridisegna()}
-    else if(b.dataset.sadd){const tp=box.querySelector("#pvNuovaSez").value;S2.push(tp==="testo"?{tipo:"testo",titolo:"",testo:""}:{tipo:tp,titolo:tp==="offerta"?"Offerta economica":"Tariffe",testo:"",righe:[],dopo:""});dirty();ridisegna()}});
+  box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!(b.dataset.sm||b.dataset.sdel||b.dataset.radd||b.dataset.rdel!==undefined||b.dataset.sadd))return;const S2=getSez(b);if(!S2)return;const d=b.closest("[data-si]"),i=d?+d.dataset.si:-1;
+    if(b.dataset.sm){const j=i+(+b.dataset.sm);if(j<0||j>=S2.length)return;[S2[i],S2[j]]=[S2[j],S2[i]];dirty();ridisegna(b)}
+    else if(b.dataset.sdel){if(!confirm(`Togliere la sezione "${S2[i].titolo}"?`))return;S2.splice(i,1);dirty();ridisegna(b)}
+    else if(b.dataset.radd){S2[i].righe=S2[i].righe||[];S2[i].righe.push(S2[i].tipo==="offerta"?{soluzione:"",importo:null,nota:"(iva esclusa)"}:{voce:"",importo:""});dirty();ridisegna(b)}
+    else if(b.dataset.rdel!==undefined){S2[i].righe.splice(+b.dataset.rdel,1);dirty();ridisegna(b)}
+    else if(b.dataset.sadd){const tp=b.parentElement.querySelector("select.pvNuovaSez").value;S2.push(tp==="testo"?{tipo:"testo",titolo:"",testo:""}:{tipo:tp,titolo:tp==="offerta"?"Offerta economica":"Tariffe",testo:"",righe:[],dopo:""});dirty();ridisegna(b)}});
 }
 function renderPreventivo(){
   const p=S.pv,m=puoM("preventivi");$("pvBar").hidden=true;
@@ -3005,6 +3007,10 @@ function renderPreventivo(){
       <label class="wide" for="pv_dest">Destinatario (Spett.le…) ${m?`<button class="btn small" type="button" id="pvDaCli">Prendi dall'anagrafica del cliente</button>`:""}<textarea id="pv_dest" rows="4" ${m?"":"disabled"}>${esc(p.destinatario)}</textarea></label>
       <label class="wide" for="pv_att">Alla cortese attenzione<input id="pv_att" value="${esc(p.attenzione)}" placeholder="es. Alla cortese attenzione del Sig. Mario Rossi" ${m?"":"disabled"}></label>
       <label class="wide" for="pv_ogg">Oggetto<textarea id="pv_ogg" rows="2" ${m?"":"disabled"}>${esc(p.oggetto)}</textarea></label>
+      <label for="pv_va">Valore annuo €<input id="pv_va" inputmode="decimal" value="${p.valoreAnnuo!=null?esc(fmtIn(p.valoreAnnuo)):""}" placeholder="es. 62.000" ${m?"":"disabled"}></label>
+      <label for="pv_vt">Valore complessivo €<input id="pv_vt" inputmode="decimal" value="${p.valoreTotale!=null?esc(fmtIn(p.valoreTotale)):""}" placeholder="intera durata" ${m?"":"disabled"}></label>
+      <label for="pv_vcalc" style="align-self:end">${m?`<button class="btn small" type="button" id="pvVtot" title="Valore complessivo = totale dell'offerta economica">= totale offerta</button>`:""}</label>
+      ${p.id?`<div class="wide note pvcontr">${p.contrattoId?`Contratto collegato: <a href="#" data-goctr="${p.contrattoId}"><b>${esc(p.contratto)}</b> ↗</a>`:p.stato==="accettato"?(puoM("contratti")?`Preventivo accettato: <button class="btn small primary" type="button" id="pvCreaCtr">Crea contratto</button> <span class="note">(oppure collegalo a un contratto esistente dalla scheda del contratto)</span>`:"Preventivo accettato, non ancora collegato a un contratto."):""}</div>`:""}
       <label class="wide" for="pv_note">Note interne (non stampate)<textarea id="pv_note" rows="2" ${m?"":"disabled"}>${esc(p.note)}</textarea></label>
     </form></div>
   <div class="card"><div class="rowflex"><h2 style="margin:0">Testo dell'offerta</h2><span class="note">Totale offerta economica: <b>${nf.format(tot)} €</b></span></div><div id="pvSezBox">${htmlSezioni(p.sezioni,m)}</div></div>
@@ -3016,7 +3022,8 @@ function renderPreventivo(){
 }
 function pvSporco(){S.pvDirty=true;const l=$("pvDirtyLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}
 eventiSezioni($("pvOff"),()=>S.pv.sezioni,pvSporco,()=>{$("pvSezBox").innerHTML=htmlSezioni(S.pv.sezioni,puoM("preventivi"))});
-$("pvOff").addEventListener("input",e=>{const t=e.target,p=S.pv;if(!p)return;const map={pv_data:"data",pv_luogo:"luogo",pv_ref:"referente",pv_dest:"destinatario",pv_att:"attenzione",pv_ogg:"oggetto",pv_note:"note"};
+$("pvOff").addEventListener("input",e=>{const t=e.target,p=S.pv;if(!p)return;
+  if(t.id==="pv_va"||t.id==="pv_vt"){const v=t.value.trim()===""?null:parseImp(t.value);p[t.id==="pv_va"?"valoreAnnuo":"valoreTotale"]=v;pvSporco();return}const map={pv_data:"data",pv_luogo:"luogo",pv_ref:"referente",pv_dest:"destinatario",pv_att:"attenzione",pv_ogg:"oggetto",pv_note:"note"};
   if(map[t.id]){p[map[t.id]]=t.value;pvSporco()}});
 $("pvOff").addEventListener("change",e=>{const t=e.target,p=S.pv;if(!p)return;
   if(t.id==="pv_data"&&!p.id&&t.value)cambioDataModello(p,t.value);
@@ -3030,13 +3037,17 @@ $("pvOff").addEventListener("click",async e=>{
   if(b.id==="pvAnnulla"){if(!p.id){S.pv=null;apriPreventivi();return}apriPreventivo(p.id);return}
   if(b.id==="pvSalva"){if(!p.clienteId){toast("Scegli il cliente");return}
     for(const s of p.sezioni)for(const r of (s.tipo==="offerta"?s.righe||[]:[]))if(r.importo!=null&&isNaN(r.importo)){toast(`Importo non valido nella sezione "${s.titolo}"`);return}
-    try{const r=await api("preventivo_salva",{id:p.id,modelloId:p.modelloId||0,numero:p.id?0:(+($("pv_num")?.value||0)||0),versione:p.versione,data:p.data,clienteId:p.clienteId,destinatario:p.destinatario,attenzione:p.attenzione,luogo:p.luogo,referente:p.referente,oggetto:p.oggetto,note:p.note,sezioni:p.sezioni});
+    try{const r=await api("preventivo_salva",{id:p.id,modelloId:p.modelloId||0,valoreAnnuo:p.valoreAnnuo??null,valoreTotale:p.valoreTotale??null,numero:p.id?0:(+($("pv_num")?.value||0)||0),versione:p.versione,data:p.data,clienteId:p.clienteId,destinatario:p.destinatario,attenzione:p.attenzione,luogo:p.luogo,referente:p.referente,oggetto:p.oggetto,note:p.note,sezioni:p.sezioni});
       toast("Preventivo salvato");S.pvDirty=false;await apriPreventivo(r.id)}catch(err){toast(err.message,7000)}return}
   if(b.dataset.pvst){if(S.pvDirty){toast("Salva prima le modifiche");return}const st=b.dataset.pvst;if(st===p.stato)return;
     const nota=prompt(`Stato "${STATI_PREV[st]}": nota facoltativa (es. inviato via PEC, motivo del rifiuto…)`,"");if(nota===null)return;
     try{await api("preventivo_stato",{id:p.id,stato:st,nota});toast(`Stato: ${STATI_PREV[st]}`);apriPreventivo(p.id)}catch(err){toast(err.message,6000)}return}
   if(b.id==="pvRev"){if(S.pvDirty){toast("Salva prima le modifiche");return}if(!(await ask(`Creare una nuova revisione del preventivo ${p.protocollo}? Verranno copiati testi e allegati; la revisione attuale resta consultabile.`,"Crea revisione")))return;
     try{const r=await api("preventivo_revisione",{id:p.id});toast(`Creata la revisione ${r.protocollo}`);apriPreventivo(r.id)}catch(err){toast(err.message,6000)}return}
+  if(b.id==="pvVtot"){const tot=sum(p.sezioni.filter(s=>s.tipo==="offerta").flatMap(s=>(s.righe||[]).map(r=>+r.importo||0)));p.valoreTotale=tot||null;$("pv_vt").value=tot?fmtIn(tot):"";pvSporco();return}
+  if(b.id==="pvCreaCtr"){if(S.pvDirty){toast("Salva prima le modifiche");return}if(!(await ask(`Creare il contratto dal preventivo ${p.protocollo}? Cliente, oggetto e valori vengono dal preventivo, i testi dal modello del contratto in vigore.`,"Crea contratto")))return;
+    try{const r=await api("contratto_da_preventivo",{preventivoId:p.id});toast("Contratto creato");S.pv=null;S.ct=null;showView("contratti");apriContratto(r.id)}catch(err){toast(err.message,7000)}return}
+  if(b.dataset.goctr){e.preventDefault();if(S.pvDirty&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;S.pv=null;S.pvDirty=false;showView("contratti");apriContratto(+b.dataset.goctr);return}
   if(b.id==="pvSposta"){if(S.pvDirty){toast("Salva prima le modifiche");return}apriSposta(p);return}
   if(b.id==="pvDel"){if(!(await ask(`Eliminare il preventivo ${p.protocollo} con tutti i suoi allegati?`,"Elimina")))return;try{await api("preventivo_elimina",{id:p.id});S.pv=null;toast("Preventivo eliminato");apriPreventivi()}catch(err){toast(err.message,6000)}return}
   if(b.id==="pvWord"){if(S.pvDirty){toast("Salva prima le modifiche");return}location.href="api.php?a=preventivo_word&id="+p.id;return}
@@ -3403,3 +3414,267 @@ $("sgXls").onclick=()=>{
   for(const g of L)aoa.push([g.numero,itDateTime(g.data),g.segnalatoDa,S.sgT.canali[g.canale]||"",g.cliente,g.destinazione,g.cantiere,g.tipo,PRIO_SEGN[g.priorita],g.oggetto,g.descrizione,itDate(g.scadenza),g.responsabile,STATI_SEGN[g.stato],g.aCaricoCliente?"sì":"",g.richiesta,g.causa,g.azione,itDateTime(g.risoltaIl),itDateTime(g.chiusaIl),g.ore||null]);
   const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Segnalazioni");XLSX.writeFile(wb,`Segnalazioni_${oggiIso()}.xlsx`);
 };
+
+/* ================= Commerciale -> Contratti =================
+   Contratto da modello a versioni: intestazione con le parti, articoli, clausole 1341-1342, allegati scritti (A, B, C...)
+   e file da stampare (anche dopo un allegato, es. planimetria), stati, valore annuo e complessivo, preventivi accettati collegati. */
+const STATI_CTR={bozza:"Bozza",inviato:"Inviato",firmato:"Firmato (in vigore)",scaduto:"Scaduto",disdetto:"Disdetto",annullato:"Annullato"};
+const ctAlert=c=>{if(c.stato!=="firmato"||!c.scadenza)return "";const t=oggiIso();if(c.scadenza<t)return "scaduto";return c.scadenza<=piuGiorni(t,c.preavviso||60)?"scadenza":""};
+const anniTra=(a,b)=>{if(!a||!b||b<a)return 0;const e=piuGiorni(b,1),[y1,m1,d1]=a.split("-").map(Number),[y2,m2,d2]=e.split("-").map(Number);return ((y2-y1)*12+(m2-m1)+(d2-d1)/30)/12};   // durata in anni, a mesi interi (01/10/2026–30/09/2028 = 2)
+async function apriContratti(){
+  try{S.ctL=(await api("contratti")).contratti}catch(err){toast(err.message);return}
+  const anni=[...new Set(S.ctL.map(c=>c.anno))].sort((a,b)=>b-a),ca=$("ctAnno").value;
+  $("ctAnno").innerHTML=`<option value="">Tutti</option>`+anni.map(a=>`<option>${a}</option>`).join("");$("ctAnno").value=anni.includes(+ca)?ca:"";
+  if($("ctStato").options.length<2)$("ctStato").innerHTML+=Object.entries(STATI_CTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  const cl=new Map(S.ctL.map(c=>[c.clienteId,c.cliente])),cc=$("ctCli").value;
+  $("ctCli").innerHTML=`<option value="">Tutti</option>`+[...cl].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),"it")).map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join("");$("ctCli").value=cc;
+  $("ctNuovo").hidden=!puoM("contratti");
+  if(S.ct)renderContratto();else renderContratti();
+}
+function ctFiltrati(){const fa=$("ctAnno").value,fs=$("ctStato").value,fc=$("ctCli").value,q=$("ctTxt").value.trim().toLowerCase(),sc=$("ctScad").checked;
+  return (S.ctL||[]).filter(c=>(!fa||String(c.anno)===fa)&&(!fs||c.stato===fs)&&(!fc||String(c.clienteId)===fc)&&(!sc||ctAlert(c))&&(!q||`${c.protocollo} ${c.cliente} ${c.oggetto} ${c.preventivi}`.toLowerCase().includes(q)))}
+function renderContratti(){
+  $("ctBar").hidden=false;
+  const L=ctFiltrati(),T=S.ctL||[],vig=T.filter(c=>c.stato==="firmato");
+  $("ctOff").innerHTML=`<div class="tiles4">
+    <div class="tile"><small>In vigore</small><b>${vig.length}</b><span class="note">${nf.format(sum(vig.map(c=>c.valoreAnnuo||0)))} € / anno</span></div>
+    <div class="tile ${T.some(c=>ctAlert(c)==="scadenza")?"bad":""}"><small>In scadenza (entro il preavviso)</small><b>${T.filter(c=>ctAlert(c)==="scadenza").length}</b></div>
+    <div class="tile ${T.some(c=>ctAlert(c)==="scaduto")?"bad":""}"><small>Scaduti ancora "in vigore"</small><b>${T.filter(c=>ctAlert(c)==="scaduto").length}</b></div>
+    <div class="tile"><small>Bozze e inviati</small><b>${T.filter(c=>c.stato==="bozza"||c.stato==="inviato").length}</b></div></div>
+   <div class="cardwide"><table class="list"><thead><tr><th>N.</th><th>Data</th><th>Cliente</th><th>Oggetto</th><th>Durata</th><th class="num">Valore annuo €</th><th class="num">Valore compl. €</th><th>Stato</th><th>Preventivi</th></tr></thead><tbody>
+   ${L.length?L.map(c=>{const al=ctAlert(c);return `<tr class="click" data-ctid="${c.id}"><td><b>${esc(c.protocollo)}</b></td><td>${esc(itDate(c.data))}</td><td>${esc(c.cliente)}</td><td>${esc(String(c.oggetto).slice(0,90))}</td>
+     <td class="${al?"over":""}">${c.decorrenza?esc(itDate(c.decorrenza))+" – "+esc(itDate(c.scadenza)):""}${al==="scadenza"?" · in scadenza":al==="scaduto"?" · scaduto":""}</td>
+     <td class="num">${c.valoreAnnuo!=null?nf.format(c.valoreAnnuo):""}</td><td class="num">${c.valoreTotale!=null?nf.format(c.valoreTotale):""}</td>
+     <td><span class="ctst ctst-${c.stato}">${STATI_CTR[c.stato]}</span></td><td class="note">${esc(c.preventivi)}</td></tr>`}).join("")
+     :`<tr><td colspan="9" class="empty">Nessun contratto.</td></tr>`}</tbody></table></div>`;
+}
+["ctAnno","ctStato","ctCli","ctScad"].forEach(id=>$(id).addEventListener("change",()=>{if(!S.ct)renderContratti()}));$("ctTxt").addEventListener("input",()=>{if(!S.ct)renderContratti()});
+$("ctOff").addEventListener("click",e=>{const tr=e.target.closest("tr[data-ctid]");if(tr&&!S.ct)apriContratto(+tr.dataset.ctid)});
+async function apriContratto(id){try{const d=await api("contratto",undefined,"&id="+id);S.ct=d.contratto;S.ctDirty=false;renderContratto();$("ctOff").scrollIntoView({block:"start"})}catch(err){toast(err.message)}}
+function committenteDa(k){if(!k)return "";const sede=[[k.citta,k.provincia?`(${k.provincia})`:""].filter(Boolean).join(" "),k.indirizzo].filter(x=>String(x||"").trim()).join(", ");
+  const fisc=k.partita_iva&&k.codice_fiscale&&k.partita_iva!==k.codice_fiscale?`Codice Fiscale ${k.codice_fiscale} e Partita IVA ${k.partita_iva}`:(k.partita_iva||k.codice_fiscale?`Codice Fiscale e Partita IVA ${k.partita_iva||k.codice_fiscale}`:"");
+  return `**${String(k.ragione_sociale).toUpperCase()}**${sede?" con sede in "+sede:""}${fisc?", "+fisc:""}${k.pec?", PEC: "+k.pec:""}, in persona del legale rappresentante pro tempore …`}
+const sedeDa=k=>k?[k.indirizzo,[k.cap,k.citta,k.provincia?`(${k.provincia})`:""].filter(Boolean).join(" ")].filter(x=>String(x||"").trim()).join(", "):"";
+$("ctNuovo").onclick=async()=>{
+  let d;try{d=await api("modello_contratto",undefined,"&data="+oggiIso())}catch(err){toast(err.message);return}
+  const m=d.modello;
+  S.ct={id:0,protocollo:"(nuovo)",data:oggiIso(),clienteId:+$("ctCli").value||0,oggetto:m.oggetto||"",decorrenza:"",scadenza:"",preavviso:60,valoreAnnuo:null,valoreTotale:null,stato:"bozza",
+    luogo:m.luogo||"",appaltatoreNome:m.appaltatoreNome||"",appaltatore:m.appaltatore||"",committente:"",firmatario:m.firmatario||"",titolo:m.titolo||"",intestazione:m.intestazione||"",
+    sezioni:clone(m.sezioni||[]),clausole:m.clausole||"",allegatiDoc:clone(m.allegati||[]),note:"",modelloId:d.versione?d.versione.id:0,stati:[],stampa:[],corredo:[],pdfContratto:[],preventivi:[],preventiviDisponibili:[],versione:0};
+  const k=S.clienti.get(S.ct.clienteId);if(k){S.ct.committente=committenteDa(k);S.ct.cliente=k.ragione_sociale;S.ct.sedeCliente=sedeDa(k)}
+  S.ctDirty=true;renderContratto();
+};
+/* corpo del contratto (usato dal contratto e dal modello): titolo, intestazione, articoli, clausole, allegati scritti */
+function htmlCorpoCtr(D,kAll,m){
+  const dis=m?"":"disabled";
+  return `<div class="card"><h2>Testo del contratto</h2>
+    <div class="frm"><label class="wide" for="cf_tit">Titolo<input id="cf_tit" data-cf="titolo" value="${esc(D.titolo||"")}" ${dis}></label>
+    <label class="wide" for="cf_int">Intestazione (le parti) <span class="note">· <code>{{appaltatore}}</code> e <code>{{committente}}</code> sono i dati delle parti</span><textarea id="cf_int" data-cf="intestazione" rows="5" class="pvtxt" ${dis}>${esc(D.intestazione||"")}</textarea></label></div>
+    <h3>Articoli</h3><div class="sezbox" data-sezk="main">${htmlSezioni(D.sezioni||[],m,{nonum:1,intest:1})}</div>
+    <div class="frm"><label class="wide" for="cf_cl">Approvazione specifica delle clausole (artt. 1341 e 1342 c.c.) <span class="note">· vuoto = non stampata</span><textarea id="cf_cl" data-cf="clausole" rows="3" class="pvtxt" ${dis}>${esc(D.clausole||"")}</textarea></label></div></div>
+  <div class="card"><div class="rowflex"><h2 style="margin:0">Allegati scritti nel contratto</h2>${m?`<button class="btn" type="button" data-aadd="1">+ Aggiungi allegato</button>`:""}</div>
+    <p class="note">Ogni allegato inizia su una pagina nuova, con la stessa carta intestata. Le sezioni sono numerate 1, 2, 3…</p>
+    ${(D[kAll]||[]).map((a,i)=>`<details class="ctall" data-ai="${i}" ${a._open?"open":""}><summary><b>Allegato ${esc(a.lettera)}</b> – ${esc(a.titolo)} <span class="note">(${(a.sezioni||[]).length} sezioni)</span></summary>
+      <div class="rowflex" style="margin:8px 0"><span class="actions">${m?`<button class="btn small" type="button" data-amv="-1">↑</button><button class="btn small" type="button" data-amv="1">↓</button><button class="btn small danger" type="button" data-adel="1">Togli allegato</button>`:""}</span></div>
+      <div class="frm"><label for="al_l${i}">Lettera<input id="al_l${i}" data-af="lettera" value="${esc(a.lettera)}" maxlength="3" style="width:70px" ${dis}></label><label for="al_t${i}">Titolo<input id="al_t${i}" data-af="titolo" value="${esc(a.titolo)}" ${dis}></label>
+      <label class="wide" for="al_i${i}">Riga introduttiva<input id="al_i${i}" data-af="intro" value="${esc(a.intro||"")}" ${dis}></label>
+      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" data-af="firme" ${a.firme!==0?"checked":""} ${dis} data-libero="1"> Spazio firme in fondo all'allegato</label></div>
+      <div class="sezbox" data-sezk="${i}">${htmlSezioni(a.sezioni||[],m,{nonum:1,intest:1})}</div></details>`).join("")||`<p class="note">Nessun allegato scritto.</p>`}</div>`;
+}
+/* eventi del corpo (titolo/intestazione/clausole, allegati, sezioni) per un contenitore e i suoi dati */
+function eventiCorpoCtr(box,getD,kAll,dirty,ridisegna){
+  eventiSezioni(box,t=>{const k=t.closest("[data-sezk]")?.dataset.sezk;if(k===undefined)return null;return k==="main"?getD().sezioni:getD()[kAll][+k].sezioni},dirty,()=>ridisegna());
+  box.addEventListener("input",e=>{const t=e.target,D=getD();if(!D)return;
+    if(t.dataset.cf){D[t.dataset.cf]=t.value;dirty();return}
+    if(t.dataset.af){const a=D[kAll][+t.closest("[data-ai]").dataset.ai];a[t.dataset.af]=t.dataset.af==="firme"?(t.checked?1:0):t.dataset.af==="lettera"?t.value.toUpperCase():t.value;dirty()}});
+  box.addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details[data-ai]")){const D=getD();if(D&&D[kAll][+d.dataset.ai])D[kAll][+d.dataset.ai]._open=d.open}},true);
+  box.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const D=getD();if(!D)return;
+    if(b.dataset.aadd){const L=D[kAll];const lett=String.fromCharCode(65+L.length);L.push({lettera:lett,titolo:"",intro:"Allegato al {{oggetto}} tra {{cliente}} e {{azienda}}",firme:1,sezioni:[{tipo:"testo",titolo:"",testo:"",nonum:1}],_open:true});dirty();ridisegna();return}
+    const d=b.closest("[data-ai]");if(!d)return;const i=+d.dataset.ai,L=D[kAll];
+    if(b.dataset.amv){const j=i+(+b.dataset.amv);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];dirty();ridisegna()}
+    if(b.dataset.adel){if(!(await ask(`Togliere l'Allegato ${L[i].lettera} – ${L[i].titolo}?`,"Togli")))return;L.splice(i,1);dirty();ridisegna()}});
+}
+const pulisciAll=L=>(L||[]).map(({_open,...a})=>a);
+function renderContratto(){
+  const c=S.ct,m=puoM("contratti"),dis=m?"":"disabled";$("ctBar").hidden=true;
+  const cli=[...S.clienti.values()].filter(k=>k.attivo||k.id===c.clienteId).sort((a,b)=>a.ragione_sociale.localeCompare(b.ragione_sociale,"it"));
+  const al=ctAlert(c),lettere=(c.allegatiDoc||[]).map(a=>a.lettera);
+  const lista=(L,ordina)=>L.length?`<table class="simple">${L.map((a,i)=>`<tr><td>${ordina?`<b>${i+1}.</b> `:""}<a href="${urlAll(a.id)}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">· ${dimF(a.dimensione)} · ${esc(a.caricatoDa)}</span></td>
+     ${ordina?`<td><select data-agr="${a.id}" data-nosearch="1" ${dis} aria-label="Posizione nel PDF"><option value="">in coda al contratto</option>${lettere.map(l=>`<option value="${esc(l)}" ${a.gruppo===l?"selected":""}>dopo l'Allegato ${esc(l)}</option>`).join("")}</select></td>`:""}
+     <td style="text-align:right;white-space:nowrap">${m&&ordina?`<button class="btn small" type="button" data-cord="${a.id}" data-dir="-1">↑</button><button class="btn small" type="button" data-cord="${a.id}" data-dir="1">↓</button>`:""}${m?` <button class="btn small danger" type="button" data-ctadel="${a.id}">Elimina</button>`:""}</td></tr>`).join("")}</table>`:`<p class="note">Nessun file.</p>`;
+  const up=(tipo,acc,lbl)=>m&&c.id?`<div class="actions" style="margin-top:6px"><input type="file" id="ctF_${tipo}" ${tipo==="contr_pdf"?"":"multiple"} accept="${acc}"><button class="btn" type="button" data-ctup="${tipo}">${lbl}</button></div>`:"";
+  const anni=anniTra(c.decorrenza,c.scadenza);
+  $("ctOff").innerHTML=`<button class="back" id="ctBack">← Torna all'elenco contratti</button>
+  <div class="card"><div class="rowflex"><h2 style="margin:0">${c.id?`Contratto ${esc(c.protocollo)} del ${esc(itDate(c.data))}`:"Nuovo contratto"} ${c.id?`<span class="ctst ctst-${c.stato}">${STATI_CTR[c.stato]}</span>`:""}${al==="scadenza"?` <span class="pill warn">In scadenza</span>`:al==="scaduto"?` <span class="pill bad">Scaduto: aggiorna lo stato</span>`:""}</h2>
+    <span class="actions">${c.id?`<button class="btn" type="button" id="ctWord">Scarica Word</button><button class="btn primary" type="button" id="ctPdf">PDF unico (contratto + allegati)</button>`:""}${m&&c.id?`<button class="btn danger" type="button" id="ctDel">Elimina</button>`:""}</span></div>
+    ${c.id?`<div class="pvstati"><span class="note">Stato:</span> ${Object.entries(STATI_CTR).map(([k,v])=>`<button type="button" class="btn small ${k===c.stato?"ctst ctst-"+k:""}" data-ctst="${k}" ${dis}>${v}</button>`).join("")}</div>
+      <details class="sgstor"><summary class="note">Storico (${c.stati.length})</summary><table class="simple">${c.stati.slice().reverse().map(x=>`<tr><td>${esc(itDateTime(x.quando))}</td><td><span class="ctst ctst-${x.stato}">${esc(STATI_CTR[x.stato]||x.stato)}</span></td><td>${esc(x.utente)}</td><td>${esc(x.nota)}</td></tr>`).join("")}</table></details>`:""}
+    <form class="frm" autocomplete="off" onsubmit="return false">
+      <label for="ct_cli">Cliente (committente)<select id="ct_cli" ${dis}><option value="0">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===c.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
+      <label for="ct_data">Data del contratto<input type="date" id="ct_data" value="${esc(c.data)}" ${dis}></label>
+      <label for="ct_luogo">Luogo<input id="ct_luogo" value="${esc(c.luogo)}" ${dis}></label>
+      <label for="ct_dec">Decorrenza<input type="date" id="ct_dec" value="${esc(c.decorrenza)}" ${dis}></label>
+      <label for="ct_sca">Scadenza<input type="date" id="ct_sca" value="${esc(c.scadenza)}" ${dis}></label>
+      <label for="ct_pre">Preavviso rinnovo/disdetta (giorni)<input id="ct_pre" inputmode="numeric" value="${esc(String(c.preavviso))}" ${dis}></label>
+      <label for="ct_va">Valore annuo €<input id="ct_va" inputmode="decimal" value="${c.valoreAnnuo!=null?esc(fmtIn(c.valoreAnnuo)):""}" ${dis}></label>
+      <label for="ct_vt">Valore complessivo €<input id="ct_vt" inputmode="decimal" value="${c.valoreTotale!=null?esc(fmtIn(c.valoreTotale)):""}" ${dis}></label>
+      <label style="align-self:end">${m&&anni>0?`<button class="btn small" type="button" id="ctVcalc" title="Valore annuo × durata (${nf.format(anni)} anni)">= annuo × durata</button>`:""}</label>
+      <label class="wide" for="ct_ogg">Oggetto <span class="note">(segnaposto <code>{{oggetto}}</code>)</span><input id="ct_ogg" value="${esc(c.oggetto)}" ${dis}></label>
+      <label for="ct_an">Appaltatore (ragione sociale)<input id="ct_an" value="${esc(c.appaltatoreNome)}" ${dis}></label>
+      <label for="ct_fir">Firmatario per l'appaltatore<input id="ct_fir" value="${esc(c.firmatario)}" ${dis}></label>
+      <label class="wide" for="ct_app">Dati dell'appaltatore <span class="note">(<code>{{appaltatore}}</code>)</span><textarea id="ct_app" rows="3" class="pvtxt" ${dis}>${esc(c.appaltatore)}</textarea></label>
+      <label class="wide" for="ct_com">Dati del committente <span class="note">(<code>{{committente}}</code>)</span> ${m?`<button class="btn small" type="button" id="ctDaCli">Prendi dall'anagrafica del cliente</button>`:""}<textarea id="ct_com" rows="3" class="pvtxt" ${dis}>${esc(c.committente)}</textarea></label>
+      <label class="wide" for="ct_note">Note interne (non stampate)<textarea id="ct_note" rows="2" class="pvtxt" ${dis}>${esc(c.note)}</textarea></label>
+    </form></div>
+  ${c.id?`<div class="card"><h2>Preventivi collegati</h2>
+    ${c.preventivi.length?`<table class="simple"><tr><th>Prot.</th><th>Data</th><th>Oggetto</th><th class="num">Valore annuo €</th><th class="num">Valore compl. €</th><th></th></tr>${c.preventivi.map(p=>`<tr><td><a href="#" data-gopv="${p.id}"><b>${esc(p.protocollo)}</b> ↗</a></td><td>${esc(itDate(p.data))}</td><td>${esc(String(p.oggetto).slice(0,100))}</td><td class="num">${p.valoreAnnuo!=null?nf.format(p.valoreAnnuo):""}</td><td class="num">${p.valoreTotale!=null?nf.format(p.valoreTotale):""}</td><td style="text-align:right">${m?`<button class="btn small" type="button" data-pvtogli="${p.id}">Scollega</button>`:""}</td></tr>`).join("")}</table>`:`<p class="note">Nessun preventivo collegato.</p>`}
+    ${m?(c.preventiviDisponibili.length?`<div class="actions" style="margin-top:6px"><select id="ctPvSel"><option value="0">— preventivo accettato da collegare —</option>${c.preventiviDisponibili.map(p=>`<option value="${p.id}">${esc(p.protocollo)} · ${esc(p.cliente)} · ${esc(String(p.oggetto).slice(0,60))}</option>`).join("")}</select><button class="btn" type="button" id="ctPvAdd">Collega</button></div>`:`<p class="note">Non ci sono altri preventivi accettati da collegare.</p>`):""}</div>`:""}
+  ${htmlCorpoCtr(c,"allegatiDoc",m)}
+  ${c.id?`<div class="card"><h2>File da stampare con il contratto</h2><p class="note">PDF o immagini (es. planimetria) uniti nel PDF unico: scegli se metterli dopo un allegato scritto o in coda.</p>${lista(c.stampa,true)}${up("contr_stampa",".pdf,.jpg,.jpeg,.png","Carica")}</div>
+  <div class="card"><h2>Documenti a corredo (non stampati)</h2><p class="note">Es. analisi dei costi, corrispondenza, DURC, polizze.</p>${lista(c.corredo,false)}${up("contr_corredo",".pdf,.xlsx,.xls,.xlsm,.docx,.doc,.csv,.txt,.zip,.jpg,.jpeg,.png,.eml,.msg","Carica")}</div>
+  <div class="card"><h2>PDF del contratto (facoltativo)</h2><p class="note">Se hai ritoccato il Word o hai il contratto firmato, caricalo qui: nel PDF unico sostituisce contratto e allegati scritti generati dal programma.</p>${lista(c.pdfContratto,false)}${up("contr_pdf",".pdf",c.pdfContratto.length?"Sostituisci":"Carica")}</div>`
+  :`<div class="card"><p class="note">Salva il contratto: poi potrai caricare i file, collegare i preventivi, scaricare il Word e il PDF.</p></div>`}
+  ${m?`<div class="sticky-save"><span id="ctDirtyLbl" class="${S.ctDirty?"dirty":"note"}">${S.ctDirty?"Modifiche non salvate":"Nessuna modifica"}</span><span class="actions"><button class="btn" type="button" id="ctAnnulla">Annulla modifiche</button><button class="btn primary" type="button" id="ctSalva">Salva contratto</button></span></div>`:""}`;
+}
+function ctSporco(){S.ctDirty=true;const l=$("ctDirtyLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}
+eventiCorpoCtr($("ctOff"),()=>S.ct,"allegatiDoc",ctSporco,()=>renderContratto());
+$("ctOff").addEventListener("input",e=>{const c=S.ct;if(!c)return;const t=e.target,map={ct_data:"data",ct_luogo:"luogo",ct_dec:"decorrenza",ct_sca:"scadenza",ct_ogg:"oggetto",ct_an:"appaltatoreNome",ct_fir:"firmatario",ct_app:"appaltatore",ct_com:"committente",ct_note:"note"};
+  if(map[t.id]){c[map[t.id]]=t.value;ctSporco()}
+  if(t.id==="ct_pre"){c.preavviso=+t.value||0;ctSporco()}
+  if(t.id==="ct_va"||t.id==="ct_vt"){c[t.id==="ct_va"?"valoreAnnuo":"valoreTotale"]=t.value.trim()===""?null:parseImp(t.value);ctSporco()}});
+$("ctOff").addEventListener("change",async e=>{const c=S.ct;if(!c)return;const t=e.target;
+  if(t.id==="ct_cli"){c.clienteId=+t.value||0;const k=S.clienti.get(c.clienteId);if(k){c.cliente=k.ragione_sociale;c.sedeCliente=sedeDa(k);if(!c.committente.trim())c.committente=committenteDa(k)}ctSporco();renderContratto()}
+  if(t.id==="ct_dec"||t.id==="ct_sca")renderContratto();
+  if(t.dataset.agr){const L=c.stampa.map(a=>({id:a.id,gruppo:a.id===+t.dataset.agr?t.value:a.gruppo}));try{await api("contratto_ordina",{id:c.id,allegati:L});c.stampa.find(a=>a.id===+t.dataset.agr).gruppo=t.value;toast("Posizione aggiornata")}catch(err){toast(err.message)}}});
+$("ctOff").addEventListener("click",async e=>{
+  const b=e.target.closest("button,a");if(!b||!S.ct)return;const c=S.ct;
+  if(b.id==="ctBack"){if(S.ctDirty&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;S.ct=null;S.ctDirty=false;apriContratti();return}
+  if(b.id==="ctAnnulla"){if(!c.id){S.ct=null;apriContratti();return}apriContratto(c.id);return}
+  if(b.id==="ctDaCli"){const k=S.clienti.get(c.clienteId);if(!k){toast("Scegli prima il cliente");return}c.committente=committenteDa(k);$("ct_com").value=c.committente;ctSporco();return}
+  if(b.id==="ctVcalc"){const a=anniTra(c.decorrenza,c.scadenza);if(c.valoreAnnuo==null){toast("Indica prima il valore annuo");return}c.valoreTotale=Math.round(c.valoreAnnuo*a*100)/100;$("ct_vt").value=fmtIn(c.valoreTotale);ctSporco();return}
+  if(b.id==="ctSalva"){if(!c.clienteId){toast("Scegli il cliente");return}
+    if([c.valoreAnnuo,c.valoreTotale].some(v=>v!=null&&isNaN(v))){toast("Valore non valido");return}
+    try{const r=await api("contratto_salva",{...c,allegatiDoc:pulisciAll(c.allegatiDoc)});toast("Contratto salvato");S.ctDirty=false;const ap=(c.allegatiDoc||[]).map(a=>!!a._open);await apriContratto(r.id);(S.ct.allegatiDoc||[]).forEach((a,i)=>a._open=ap[i]);if(ap.some(Boolean))renderContratto()}catch(err){toast(err.message,7000)}return}
+  if(b.dataset.ctst){if(S.ctDirty){toast("Salva prima le modifiche");return}const st=b.dataset.ctst;if(st===c.stato)return;
+    const nota=prompt(`Stato "${STATI_CTR[st]}": nota ${["disdetto","annullato"].includes(st)?"(obbligatoria: motivo)":"facoltativa"}`,"");if(nota===null)return;
+    try{await api("contratto_stato",{id:c.id,stato:st,nota});toast(`Stato: ${STATI_CTR[st]}`);apriContratto(c.id)}catch(err){toast(err.message,7000)}return}
+  if(b.id==="ctDel"){if(!(await ask(`Eliminare il contratto ${c.protocollo} con i suoi file? I preventivi collegati restano, scollegati.`,"Elimina")))return;try{await api("contratto_elimina",{id:c.id});S.ct=null;toast("Contratto eliminato");apriContratti()}catch(err){toast(err.message,7000)}return}
+  if(b.id==="ctWord"){if(S.ctDirty){toast("Salva prima le modifiche");return}location.href="api.php?a=contratto_word&id="+c.id;return}
+  if(b.id==="ctPdf"){if(S.ctDirty){toast("Salva prima le modifiche");return}pdfContrattoUnico(c);return}
+  if(b.id==="ctPvAdd"){const pid=+$("ctPvSel").value;if(!pid){toast("Scegli il preventivo");return}try{await api("contratto_collega",{id:c.id,preventivoId:pid});toast("Preventivo collegato");apriContratto(c.id)}catch(err){toast(err.message,7000)}return}
+  if(b.dataset.pvtogli){if(!(await ask("Scollegare il preventivo da questo contratto?","Scollega")))return;try{await api("contratto_collega",{id:c.id,preventivoId:+b.dataset.pvtogli,togli:1});apriContratto(c.id)}catch(err){toast(err.message,7000)}return}
+  if(b.dataset.gopv){e.preventDefault();if(S.ctDirty&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;S.ct=null;S.ctDirty=false;S.pv=null;showView("preventivi");apriPreventivo(+b.dataset.gopv);return}
+  if(b.dataset.ctup){const f=$("ctF_"+b.dataset.ctup).files;if(!f.length){toast("Scegli prima il file");return}b.disabled=true;try{await caricaFile(b.dataset.ctup,c.id,f);toast("File caricato");apriContratto(c.id)}catch(err){toast(err.message,6000);b.disabled=false}return}
+  if(b.dataset.ctadel){if(!(await ask("Eliminare il file?","Elimina")))return;try{await api("allegato_elimina",{id:+b.dataset.ctadel});apriContratto(c.id)}catch(err){toast(err.message,6000)}return}
+  if(b.dataset.cord){const L=c.stampa.map(a=>({id:a.id,gruppo:a.gruppo})),i=L.findIndex(a=>a.id===+b.dataset.cord),j=i+(+b.dataset.dir);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];
+    try{await api("contratto_ordina",{id:c.id,allegati:L});apriContratto(c.id)}catch(err){toast(err.message)}return}
+});
+$("ctXls").onclick=()=>{
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const aoa=[["Numero","Data","Cliente","Oggetto","Decorrenza","Scadenza","Preavviso gg","Valore annuo","Valore complessivo","Stato","Preventivi"]];
+  for(const c of ctFiltrati())aoa.push([c.protocollo,itDate(c.data),c.cliente,c.oggetto,itDate(c.decorrenza),itDate(c.scadenza),c.preavviso,c.valoreAnnuo,c.valoreTotale,STATI_CTR[c.stato],c.preventivi]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Contratti");XLSX.writeFile(wb,`Contratti_${oggiIso()}.xlsx`);
+};
+/* ---------- modello del contratto: versioni con decorrenza, per azienda ---------- */
+async function apriModelloCtr(id){
+  try{const d=await api("modello_contratto",undefined,id?"&id="+id:"&data="+oggiIso());
+    S.cmVers=d.versioni;S.cmod={...clone(d.modello),id:d.versione?d.versione.id:0,dal:d.versione?d.versione.dal:oggiIso(),nota:(d.versioni.find(v=>d.versione&&v.id===d.versione.id)||{}).nota||""};S.cmDirty=false}
+  catch(err){toast(err.message);return}renderModelloCtr();
+}
+function renderModelloCtr(){
+  const M=S.cmod,m=puoM("contratti"),dis=m?"":"disabled",az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId),t=oggiIso();
+  const L=(S.cmVers||[]),vig=(L.filter(v=>v.dal<=t).sort((a,b)=>b.dal.localeCompare(a.dal))[0]||L[L.length-1]||{}).id;
+  const stato=v=>v.id===vig?`<span class="pvst pvst-accettato">In vigore</span>`:v.dal>t?`<span class="pvst pvst-inviato">Futura</span>`:`<span class="pvst pvst-standby">Superata</span>`;
+  $("cmWrap").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Modello del contratto · ${esc(az?az.nome:"")}</h2>${m?`<button class="btn primary" type="button" id="cmNuova">+ Nuova versione</button>`:""}</div>
+    <p class="note">Ogni versione vale dalla sua data di decorrenza fino alla successiva. Un nuovo contratto prende i testi della versione in vigore alla sua data; i contratti già fatti non cambiano.</p>
+    <table class="simple pmvers"><tr><th>Valida dal</th><th>Stato</th><th>Nota</th><th class="num">Contratti</th><th>Ultima modifica</th><th></th></tr>${L.map(v=>`<tr class="click${v.id===M.id?" sel":""}" data-cmv="${v.id}"><td><b>${esc(dalTxt(v.dal))}</b></td><td>${stato(v)}</td><td>${esc(v.nota)}</td><td class="num">${v.nContratti||""}</td><td class="note">${esc(itDateTime(v.aggiornato))} · ${esc(v.aggiornatoDa)}</td><td>${v.id===M.id?`<span class="note">◀ in modifica</span>`:""}</td></tr>`).join("")}</table></div>
+  <div class="card"><h2>${M.id?`Versione valida dal ${esc(dalTxt(M.dal))}`:"Nuova versione (non ancora salvata)"}</h2>
+    <div class="frm"><label for="cm_dal">Valida dal<input type="date" id="cm_dal" value="${esc(M.dal||"")}" ${dis}></label><label for="cm_nota">Nota della versione<input id="cm_nota" value="${esc(M.nota||"")}" maxlength="200" ${dis}></label>
+    <label for="cm_luogo">Luogo<input id="cm_luogo" value="${esc(M.luogo||"")}" ${dis}></label><label for="cm_ogg">Oggetto proposto<input id="cm_ogg" value="${esc(M.oggetto||"")}" ${dis}></label>
+    <label for="cm_an">Appaltatore (ragione sociale)<input id="cm_an" value="${esc(M.appaltatoreNome||"")}" ${dis}></label><label for="cm_fir">Firmatario<input id="cm_fir" value="${esc(M.firmatario||"")}" ${dis}></label>
+    <label class="wide" for="cm_app">Dati dell'appaltatore<textarea id="cm_app" rows="3" class="pvtxt" ${dis}>${esc(M.appaltatore||"")}</textarea></label></div></div>
+  ${htmlCorpoCtr(M,"allegati",m)}
+  ${m?`<div class="sticky-save"><span id="cmLbl" class="${S.cmDirty?"dirty":"note"}">${S.cmDirty?"Modifiche non salvate":"Nessuna modifica"}</span><span class="actions">${M.id?`<button class="btn danger" type="button" id="cmDel">Elimina versione</button>`:""}<button class="btn" type="button" id="cmAnn">Annulla modifiche</button><button class="btn primary" type="button" id="cmSalva">Salva versione</button></span></div>`:""}`;
+}
+function cmSporco(){S.cmDirty=true;const l=$("cmLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}
+eventiCorpoCtr($("cmWrap"),()=>S.cmod,"allegati",cmSporco,()=>renderModelloCtr());
+$("cmWrap").addEventListener("input",e=>{const map={cm_dal:"dal",cm_nota:"nota",cm_luogo:"luogo",cm_ogg:"oggetto",cm_an:"appaltatoreNome",cm_fir:"firmatario",cm_app:"appaltatore"};if(map[e.target.id]&&S.cmod){S.cmod[map[e.target.id]]=e.target.value;cmSporco()}});
+$("cmWrap").addEventListener("click",async e=>{
+  const tr=e.target.closest("tr[data-cmv]");if(tr){const id=+tr.dataset.cmv;if(id===S.cmod.id)return;if(S.cmDirty&&!(await ask("Ci sono modifiche non salvate. Passare a un'altra versione?","Continua")))return;apriModelloCtr(id);return}
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="cmNuova"){S.cmod={...clone(S.cmod),id:0,dal:piuGiorni(oggiIso(),1),nota:""};S.cmDirty=true;renderModelloCtr();$("cm_dal").focus();toast("Nuova versione: copia dei testi selezionati. Scegli la data di decorrenza, modifica e salva.",6000);return}
+  if(b.id==="cmAnn"){apriModelloCtr(S.cmod.id||0);return}
+  if(b.id==="cmDel"){if(!(await ask(`Eliminare la versione del modello valida dal ${dalTxt(S.cmod.dal)}?`,"Elimina")))return;try{await api("modello_contratto_elimina",{id:S.cmod.id});apriModelloCtr()}catch(err){toast(err.message)}return}
+  if(b.id==="cmSalva"){try{const r=await api("modello_contratto_salva",{...S.cmod,allegati:pulisciAll(S.cmod.allegati)});S.cmDirty=false;toast("Versione del modello salvata");apriModelloCtr(r.id)}catch(err){toast(err.message,7000)}}
+});
+/* ---------- PDF del contratto: stessa impaginazione del Word (Times 12, logo, numero di pagina) ---------- */
+function segnapostoCtr(c){
+  const it=d=>d?itDate(d):"…",eu=v=>v==null?"€ …":"€ "+nf.format(v).replace(/,00$/,"");
+  return {"{{appaltatore}}":c.appaltatore,"{{committente}}":c.committente,"{{azienda}}":c.appaltatoreNome,"{{cliente}}":c.cliente||"","{{sede_cliente}}":c.sedeCliente||"…","{{oggetto}}":c.oggetto,
+    "{{decorrenza}}":it(c.decorrenza),"{{scadenza}}":it(c.scadenza),"{{preavviso}}":String(c.preavviso),"{{valore_annuo}}":eu(c.valoreAnnuo),"{{valore_totale}}":eu(c.valoreTotale),
+    "{{luogo}}":c.luogo,"{{data}}":it(c.data),"{{numero}}":c.protocollo,"{{firmatario}}":c.firmatario};
+}
+async function scrittorePdf(doc){
+  const {StandardFonts,rgb}=PDFLib;const F=await doc.embedFont(StandardFonts.TimesRoman),FB=await doc.embedFont(StandardFonts.TimesRomanBold),FI=await doc.embedFont(StandardFonts.TimesRomanItalic);
+  let logo=null;try{logo=await doc.embedJpg(await (await fetch("assets/logo_documenti.jpg")).arrayBuffer())}catch(_){}
+  const W=612,H=792,ML=71,larg=W-2*ML,MB=72;let pg=null,y=0,n=0;
+  const W_={};
+  W_.nuova=()=>{pg=doc.addPage([W,H]);n++;if(logo){const lw=98,lh=lw*logo.height/logo.width;pg.drawImage(logo,{x:(W-lw)/2,y:H-36-lh,width:lw,height:lh})}
+    const s=String(n);pg.drawText(s,{x:W-ML-F.widthOfTextAtSize(s,10),y:40,size:10,font:F});y=H-110};
+  const spazio=h=>{if(!pg||y-h<MB)W_.nuova()};
+  W_.par=(t,o={})=>{const sz=o.size||12,lh=sz*1.5,x0=ML+(o.indent||0),wmax=larg-(o.indent||0),base=o.bold?FB:o.ital?FI:F;
+    const pezzi=[];String(t).split(/(\*\*.+?\*\*)/).forEach(z=>{if(!z)return;const b=/^\*\*.+\*\*$/.test(z);(b?z.slice(2,-2):z).split(/(\s+)/).forEach(w=>{if(w)pezzi.push({w:pdfTxt(w),f:b?FB:base})})});
+    const righe=[[]];let lw=0;for(const p of pezzi){const ww=p.f.widthOfTextAtSize(p.w,sz);if(lw+ww>wmax&&lw>0&&p.w.trim()){righe.push([]);lw=0}if(!righe[righe.length-1].length&&!p.w.trim())continue;righe[righe.length-1].push({...p,ww});lw+=ww}
+    righe.forEach((r,ri)=>{spazio(lh);const tw=sum(r.map(p=>p.ww));let x=o.center?(W-tw)/2:x0;
+      // giustificato: allarga gli spazi tranne che nell'ultima riga del paragrafo
+      const sp=r.filter(p=>!p.w.trim()).length,extra=!o.center&&ri<righe.length-1&&sp?(wmax-tw)/sp:0;
+      for(const p of r){if(p.w.trim())pg.drawText(p.w,{x,y:y-sz,size:sz,font:p.f,color:rgb(0,0,0)});x+=p.ww+(!p.w.trim()?extra:0)}y-=lh});
+    y-=o.after??0};
+  W_.testo=t=>{let lett=0;String(t||"").split(/\r?\n/).forEach(r=>{if(!r.trim())return;let m;
+    if((m=r.match(/^\s*[-•]\s+(.*)$/))){spazio(18);pg.drawText("•",{x:ML+12,y:y-12,size:12,font:F});W_.par(m[1],{indent:28})}
+    else if((m=r.match(/^\s*\+\s+(.*)$/))){spazio(18);const L=String.fromCharCode(65+lett++)+".";pg.drawText(L,{x:ML+14,y:y-12,size:12,font:F});W_.par(m[1],{indent:36})}
+    else if((m=r.match(/^\s*::\s*(.*)$/)))W_.par(m[1],{center:true});
+    else W_.par(r)})};
+  W_.titolo=(t,o={})=>{spazio(60);W_.par(t,{bold:true,center:!!o.center,size:o.size||12,after:4});y-=2};
+  W_.tabella=(intest,righe)=>{const cw=[260,200],tw=sum(cw),x0=(W-tw)/2,sz=11,pad=5;
+    const riga=(celle,b)=>{const f=b?FB:F,linee=celle.map((c,i)=>{const out=[];let cur="";for(const w of pdfTxt(c).split(/\s+/)){const t=cur?cur+" "+w:w;if(f.widthOfTextAtSize(t,sz)>cw[i]-2*pad&&cur){out.push(cur);cur=w}else cur=t}out.push(cur);return out});
+      const h=Math.max(...linee.map(l=>l.length))*sz*1.3+2*pad;spazio(h);let x=x0;
+      linee.forEach((l,i)=>{pg.drawRectangle({x,y:y-h,width:cw[i],height:h,borderColor:rgb(0,0,0),borderWidth:.6});l.forEach((t,k)=>pg.drawText(t,{x:x+pad,y:y-pad-sz-k*sz*1.3+1,size:sz,font:f}));x+=cw[i]});y-=h};
+    riga(intest,true);righe.forEach(r=>riga(r,false));y-=12};
+  W_.firme=(c,sp)=>{spazio(110);y-=10;W_.par(sp("{{luogo}}, {{data}}"),{after:10});const y0=y;
+    pg.drawText("IL COMMITTENTE",{x:ML,y:y-12,size:12,font:F});
+    [["L'APPALTATORE",F],[pdfTxt(c.appaltatoreNome),FB],[pdfTxt(c.firmatario),F]].forEach(([t,f],i)=>pg.drawText(t,{x:ML+larg/2+10,y:y0-12-i*18,size:12,font:f}));y=y0-3*18-14};
+  W_.sezioni=(L,sp,fmt)=>{let k=0;for(const s of L||[]){if(s.titolo)W_.titolo((s.nonum?"":fmt(++k))+sp(s.titolo),{center:!!s.nonum});W_.testo(sp(s.testo||""));
+    if(s.tipo==="tariffe")W_.tabella((s.intest||["Voce","Importo"]).map(sp),(s.righe||[]).map(r=>[sp(r.voce||""),sp(r.importo||"")]));
+    if(s.tipo==="offerta")W_.tabella(["Soluzione","Valore economico"],(s.righe||[]).map(r=>[sp(r.soluzione||""),`€ ${r.importo!=null?nf.format(r.importo).replace(/,00$/,""):""} ${r.nota||""}`.trim()]));
+    if(s.dopo)W_.testo(sp(s.dopo));y-=4}};
+  W_.fine=()=>{pg=null};   // la prossima scrittura apre una pagina nuova
+  return W_;
+}
+async function pdfContrattoUnico(c){
+  const btn=$("ctPdf");btn.disabled=true;btn.textContent="Preparazione PDF…";
+  try{
+    await caricaPdfLib();const {PDFDocument}=PDFLib;const saltati=[];
+    const map=segnapostoCtr(c),sp=t=>String(t||"").replace(/\{\{[a-z_]+\}\}/g,k=>map[k]??k);
+    const accoda=async(out,a)=>{try{const buf=await (await fetch(urlAll(a.id),{credentials:"same-origin"})).arrayBuffer();
+      if(/pdf/.test(a.mime)){const src=await PDFDocument.load(buf,{ignoreEncryption:true});(await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p))}
+      else{const img=/png/.test(a.mime)?await out.embedPng(buf):await out.embedJpg(buf),W=595,H=842,s=Math.min((W-60)/img.width,(H-60)/img.height,1),p=out.addPage([W,H]);p.drawImage(img,{x:(W-img.width*s)/2,y:(H-img.height*s)/2,width:img.width*s,height:img.height*s})}}
+      catch(_){saltati.push(a.nome)}};
+    let out;
+    if(c.pdfContratto.length){out=await PDFDocument.load(await (await fetch(urlAll(c.pdfContratto[0].id),{credentials:"same-origin"})).arrayBuffer(),{ignoreEncryption:true});for(const a of c.stampa)await accoda(out,a)}
+    else{
+      out=await PDFDocument.create();const W=await scrittorePdf(out);
+      W.titolo(c.titolo,{center:true,size:13});W.testo(sp(c.intestazione));W.sezioni(c.sezioni,sp,n=>`ART. ${n} – `);W.firme(c,sp);
+      if(String(c.clausole||"").trim()){W.par(sp(c.clausole),{ital:true});W.firme(c,sp)}
+      for(const a of c.allegatiDoc||[]){W.fine();W.titolo(`ALLEGATO ${a.lettera}${a.titolo?" – "+sp(a.titolo):""}`,{center:true,size:13});if(a.intro)W.par(sp(a.intro),{center:true,ital:true,after:8});
+        W.sezioni(a.sezioni,sp,n=>`${n}. `);if(a.firme!==0)W.firme(c,sp);
+        for(const f of c.stampa.filter(f=>f.gruppo===a.lettera))await accoda(out,f);W.fine()}
+      for(const f of c.stampa.filter(f=>!f.gruppo||!(c.allegatiDoc||[]).some(a=>a.lettera===f.gruppo)))await accoda(out,f);
+    }
+    out.setTitle(`Contratto ${c.protocollo} - ${c.cliente}`);out.setProducer("IgsaFacility");
+    const blob=new Blob([await out.save()],{type:"application/pdf"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=`Contratto_${c.protocollo.replace("/","-")}_${String(c.cliente).replace(/[^A-Za-z0-9]+/g,"_").slice(0,40)}.pdf`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toast(saltati.length?`PDF creato, ma questi file non sono leggibili e sono stati saltati: ${saltati.join(", ")}`:"PDF creato",saltati.length?9000:3000);
+  }catch(err){toast(err.message,7000)}
+  btn.disabled=false;btn.textContent="PDF unico (contratto + allegati)";
+}
