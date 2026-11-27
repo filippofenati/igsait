@@ -568,3 +568,7 @@ dialog .ss-btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #calWrap a.cant-link{color:inherit;text-decoration:none}
 #calWrap a.cant-link:hover{text-decoration:underline;color:var(--accent)}
 #calWrap a.cant-link::after{content:" ↗";font-size:10px;opacity:.45}
+/* scostamento A − P: rosso se sforo, verde se risparmio */
+table.cal td.risp,table.cal th.risp{background:var(--ok-soft)!important;color:var(--ok);background-image:none!important}
+table.cal th.neg{background:var(--bad-soft)!important;color:var(--bad)}
+table.cal thead tr.gtc .tc b.neg{color:var(--bad)}

@@ -365,13 +365,13 @@ function calcolaMese(){
     }else({P,righe}=bloccoLive(c,y,m,nd,first,last));
     const rA=righe.filter(r=>r.tipo==="A"),rX=righe.filter(r=>r.tipo==="EX");
     const totA=P.map((_,k)=>sum(rA.map(r=>r.v[k]))),totX=P.map((_,k)=>sum(rX.map(r=>r.v[k])));
-    const diff=P.map((p,k)=>r2(p-totA[k]));
+    const diff=P.map((p,k)=>r2(totA[k]-p));   // A − P: positivo = sforamento (rosso), negativo = risparmio (verde)
     const extra=c.tipologia==="extra";
     // i cantieri extra non vengono proposti: compaiono solo se l'utente vi ha aggiunto righe o scritto ore nel mese
     const pre=c.id+"|";let haCelle=false;if(extra&&!locked&&!haRighe)for(const k of S.mese.celle.keys())if(k.startsWith(pre)){haCelle=true;break}
     const nascosto=extra&&!locked&&!haRighe&&!haCelle;
     blocks.push({nascosto,id:c.id,c,stato,locked:!!locked,aggDa:st?st.aggiornatoDa:"",aggIl:st?st.aggiornato:"",P,righe,totA,totX,diff,extra,
-      over:extra?0:diff.filter(x=>x<0).length,regola:REGOLE[regolaCode(c.gestione)-1]});
+      over:extra?0:diff.filter(x=>x>0).length,regola:REGOLE[regolaCode(c.gestione)-1]});
   }
   return {y,m,nd,first,blocks};
 }
@@ -460,7 +460,7 @@ function renderPrevisto(){
   }else{
     tiles.push(`<div class="tile"><small>Budget P · ${esc(MESI[R.m-1])} ${R.y}</small><b>${nf.format(tP)} h</b></div>`,
       `<div class="tile"><small>Ore lavorate A</small><b>${nf.format(tA)} h</b></div>`,
-      `<div class="tile ${tP-tA<-0.005?"bad":"good"}"><small>Differenza P − A</small><b>${nf.format(tP-tA)} h</b></div>`,
+      `<div class="tile ${tA-tP>0.005?"bad":"good"}" title="Positivo = ore sforate rispetto al previsto; negativo = ore risparmiate"><small>Scostamento A − P</small><b>${tA-tP>0.005?"+":""}${nf.format(r2(tA-tP))} h</b></div>`,
       `<div class="tile ${nBad?"bad":"good"}"><small>Cantieri con A &gt; P</small><b>${nBad} su ${V.blocks.filter(b=>!b.extra).length}</b></div>`,
       `<div class="tile"><small>Ore extra</small><b>${nf.format(tX)} h</b></div>`);
   }
@@ -470,7 +470,7 @@ function renderPrevisto(){
     ` &nbsp;·&nbsp; <span class="lg man">3</span> ore modificate a mano &nbsp;·&nbsp; <span class="lg lk">4</span> ore collegate a una richiesta extra`+(V.R.blocks.some(b=>b.nascosto)?` &nbsp;·&nbsp; i cantieri <b>extra</b> non sono proposti: aggiungili con <b>+ Riga extra</b>`:"");
   const colCls=[];
   for(let k=0;k<nd;k++){const d=first+k,c=[];if(wd(d)===0&&k>0)c.push("mon");if(festivoGenerale(d))c.push("hol");else if(wd(d)===6)c.push("sun");colCls.push(c.join(" "))}
-  const cells=(arr,neg)=>arr.map((v,k)=>`<td class="d ${colCls[k]}${neg&&v<0?" neg":""}">${fmtC(v)}</td>`).join("");
+  const cells=(arr,sc)=>arr.map((v,k)=>`<td class="d ${colCls[k]}${sc&&v>0?" neg":sc&&v<0?" risp":""}">${fmtC(v)}</td>`).join("");
   const hrow=(cls,a,b,c,f)=>`<tr class="${cls}"><th class="c-name">${a}</th><th class="c-tipo">${b}</th><th class="c-tot">${c}</th>${Array.from({length:nd},(_,k)=>`<th class="d ${colCls[k]}">${f(k)}</th>`).join("")}</tr>`;
   let h=`<table class="cal"><colgroup><col class="k-name"><col class="k-tipo"><col class="k-tot">${"<col>".repeat(nd)}</colgroup><thead>`+
     hrow("days","Cliente · cantiere / dipendente","Tipo","Totale",k=>k+1)+hrow("wd","","","",k=>GG[wd(first+k)]);
@@ -478,12 +478,12 @@ function renderPrevisto(){
   const tg=`<button class="tottog" data-tottog type="button" aria-expanded="${S.totAperti}" title="${S.totAperti?"Comprimi":"Espandi"} le righe dei totali">${S.totAperti?"▾":"▸"}</button> `;
   if(!S.totAperti){
     const v=(l,n,neg)=>`<span class="tc">${l} <b${neg?' class="neg"':""}>${n}</b></span>`;
-    const sint=V.dipMode?[v("A",fmt(tA)),tX?v("Extra",fmt(tX)):"",v("Tot",fmt(tA+tX))]:[v("P",fmt(tP)),v("A",fmt(tA)),v("P−A",fmt(r2(tP-tA)),tP-tA<-0.005),tX?v("Extra",fmt(tX)):""];
+    const sint=V.dipMode?[v("A",fmt(tA)),tX?v("Extra",fmt(tX)):"",v("Tot",fmt(tA+tX))]:[v("P",fmt(tP)),v("A",fmt(tA)),v("A−P",(tA-tP>0.005?"+":"")+fmt(r2(tA-tP)),tA-tP>0.005),tX?v("Extra",fmt(tX)):""];
     h+=`<tr class="gt gtc"><th class="c-name">${tg}${V.dipMode?esc(V.dipNome):tot}</th><th class="c-tipo"></th><th class="c-tot"></th><th class="d tsint" colspan="${nd}">${sint.filter(Boolean).join("")}<span class="note">· clic su ▸ per vedere i totali per giorno</span></th></tr>`;
   }else if(!V.dipMode){
-    const gD=V.gP.map((p,k)=>r2(p-V.gA[k]));
+    const gD=V.gP.map((p,k)=>r2(V.gA[k]-p));
     h+=hrow("gt",tg+tot,"P",fmt(tP),k=>fmtC(V.gP[k]))+hrow("gt","","A",fmt(tA),k=>fmtC(V.gA[k]))+
-      `<tr class="gt"><th class="c-name"></th><th class="c-tipo">P−A</th><th class="c-tot${tP-tA<-0.005?" neg":""}">${fmt(r2(tP-tA))}</th>${gD.map((v,k)=>`<th class="d ${colCls[k]}${v<0?" neg":""}">${fmtC(v)}</th>`).join("")}</tr>`;
+      `<tr class="gt"><th class="c-name"></th><th class="c-tipo">A−P</th><th class="c-tot${tA-tP>0.005?" neg":tA-tP<-0.005?" risp":""}">${fmt(r2(tA-tP))}</th>${gD.map((v,k)=>`<th class="d ${colCls[k]}${v>0?" neg":v<0?" risp":""}">${fmtC(v)}</th>`).join("")}</tr>`;
     if(tX)h+=hrow("gt gx","","Extra",fmt(tX),k=>fmtC(V.gX[k]));
   }else{
     h+=hrow("gt",tg+esc(V.dipNome),"A",fmt(tA),k=>fmtC(V.gA[k]))+hrow("gt gx","","Extra",fmt(tX),k=>fmtC(V.gX[k]))+hrow("gt","","Tot",fmt(tA+tX),k=>fmtC(V.gA[k]+V.gX[k]));
@@ -519,7 +519,7 @@ function renderPrevisto(){
     if(!V.dipMode&&b.extra)h+=`<tr class="rt"><td class="c-name">Totale extra${col&&b.righe.length?` <span class="muted">(${b.righe.length})</span>`:""}</td><td class="c-tipo">Tot EX</td><td class="c-tot">${fmt(tXb)}</td>${cells(b.totX)}</tr>`;
     if(!V.dipMode&&!b.extra){
       h+=`<tr class="rt"><td class="c-name">Totale assunzioni${col&&b.righe.length?` <span class="muted">(${b.righe.length})</span>`:""}</td><td class="c-tipo">Tot A</td><td class="c-tot">${fmt(tAb)}</td>${cells(b.totA)}</tr>`;
-      h+=`<tr class="rd"><td class="c-name">Differenza P − A</td><td class="c-tipo">P−A</td><td class="c-tot${tPb-tAb<-0.005?" neg":""}">${fmt(r2(tPb-tAb))}</td>${cells(b.diff,true)}</tr>`;
+      h+=`<tr class="rd"><td class="c-name" title="Positivo = ore sforate (rosso); negativo = ore risparmiate (verde)">Scostamento A − P</td><td class="c-tipo">A−P</td><td class="c-tot${tAb-tPb>0.005?" neg":tAb-tPb<-0.005?" risp":""}">${fmt(r2(tAb-tPb))}</td>${cells(b.diff,true)}</tr>`;
     }
   }
   h+=`</tbody></table>`;
@@ -658,7 +658,7 @@ $("bExport").onclick=()=>{
   for(const b of V.blocks){
     if(!V.dipMode&&!b.extra)row(b,"P","Budget previsto",b.regola+(b.over?` · A>P in ${b.over} gg`:""),b.P);
     for(const r of b.rows)row(b,r.tipo,r.nome,(r.aggiunta?"aggiunto nel mese ":"")+(r.note||""),r.v,r.tok);
-    if(!V.dipMode&&!b.extra){row(b,"Tot A","Totale assunzioni","",b.totA);row(b,"P-A","Differenza P - A","",b.diff)}
+    if(!V.dipMode&&!b.extra){row(b,"Tot A","Totale assunzioni","",b.totA);row(b,"A-P","Scostamento A - P (+ sforo, - risparmio)","",b.diff)}
     if(!V.dipMode&&b.extra)row(b,"Tot EX","Totale extra","",b.totX);
     aoa.push([]);
   }
@@ -1880,11 +1880,13 @@ function datiOreDip(){
     const conta=b.stato!=="da_inserire"||provv;
     for(const r of b.righe){
       const k=norm(r.nome);if(fd&&k!==fd)continue;
-      if(!M.has(k))M.set(k,{nome:r.nome,prev:0,eff:0,extra:0,nott:0,attesa:0,nAtt:new Set(),cant:[],giorni:new Map(),oreG:new Map()});
+      if(!M.has(k))M.set(k,{nome:r.nome,prev:0,eff:0,giu:0,extra:0,nott:0,attesa:0,nAtt:new Set(),cant:[],giorni:new Map(),oreG:new Map()});
       const d=M.get(k),prev=r.tipo==="A"?sum(r.base):0,eff=r.tipo==="A"?sum(r.v):0,ex=r.tipo==="EX"?sum(r.v):0;
       const nott=sum(r.tok.map(t=>{const g=leggiToken(t);return g.tipo==="lavoro"?g.ore:0}));
-      d.cant.push({b,prev,eff,ex,conta,nott});
-      if(conta){d.prev+=prev;d.eff+=eff;d.extra+=ex;d.nott+=nott;
+      // ore giustificate: giornate di assenza = ore previste quel giorno; permessi a ore = ore tolte al previsto
+      const giu=r.tipo==="A"?sum(r.tok.map((t,i)=>{const g=leggiToken(t);return g.tipo==="giornata"?(+r.base[i]||0):g.tipo==="ore"?Math.max(0,(+r.base[i]||0)-(+r.v[i]||0)):0})):0;
+      d.cant.push({b,prev,eff,ex,conta,nott,giu});
+      if(conta){d.prev+=prev;d.eff+=eff;d.extra+=ex;d.nott+=nott;d.giu+=giu;
         r.tok.forEach((t,i)=>{const g=leggiToken(t);if(g.tipo==="giornata")d.giorni.set(g.cod,(d.giorni.get(g.cod)||new Set()).add(i));if(g.tipo==="ore")d.oreG.set(g.cod,(d.oreG.get(g.cod)||0)+g.ore)})}
       else{d.attesa+=prev;d.nAtt.add(b.id)}
     }
@@ -1897,27 +1899,29 @@ let hAperti=new Set();
 function renderOreDip(){
   if(!S.user)return;
   const {R,L,provv}=datiOreDip();
-  const T=L.reduce((a,d)=>({prev:a.prev+d.prev,eff:a.eff+d.eff,extra:a.extra+d.extra,nott:a.nott+d.nott,attesa:a.attesa+d.attesa}),{prev:0,eff:0,extra:0,nott:0,attesa:0});
+  const T=L.reduce((a,d)=>({prev:a.prev+d.prev,eff:a.eff+d.eff,giu:a.giu+d.giu,extra:a.extra+d.extra,nott:a.nott+d.nott,attesa:a.attesa+d.attesa}),{prev:0,eff:0,giu:0,extra:0,nott:0,attesa:0});
+  const manca=x=>r2(x.prev-x.eff-x.giu);
   const lavNome=S.giust.filter(g=>g.tipo==="lavoro").map(g=>g.descrizione||g.codice).join(", ")||"ore notturne";
   const nAtt=new Set(L.flatMap(d=>[...d.nAtt])).size;
   $("hTiles").innerHTML=`<div class="tile"><small>Ore previste da anagrafica</small><b>${nf.format(T.prev)} h</b></div>
-    <div class="tile"><small>Ore effettive</small><b>${nf.format(T.eff)} h</b></div>
-    <div class="tile ${T.eff-T.prev<-0.005?"bad":"good"}"><small>Differenza effettive − previste</small><b>${nf.format(T.eff-T.prev)} h</b></div>
+    <div class="tile"><small>Ore lavorate</small><b>${nf.format(T.eff)} h</b></div>
+    <div class="tile"><small>Ore giustificate</small><b>${nf.format(T.giu)} h</b></div>
+    <div class="tile ${manca(T)>0.005?"bad":"good"}" title="Ore previste − ore lavorate − ore giustificate: positivo = ore ancora da fare"><small>Differenza (prev. − lav. − giust.)</small><b>${manca(T)>0.005?"+":""}${nf.format(manca(T))} h</b></div>
     <div class="tile"><small>Ore extra</small><b>${nf.format(T.extra)} h</b></div>
     <div class="tile"><small>di cui ${esc(lavNome.toLowerCase())}</small><b>${nf.format(T.nott)} h</b></div>
     <div class="tile ${nAtt&&!provv?"bad":""}"><small>${provv?"Valori provvisori inclusi":"Cantieri non ancora inseriti"}</small><b>${provv?"sì":nAtt+(nAtt?` · ${nf.format(T.attesa)} h previste`:"")}</b></div>`;
   if(!L.length){$("hWrap").innerHTML=`<div class="empty">${S.loaded?"Nessun dipendente con i filtri scelti.":"Caricamento…"}</div>`;return}
-  const df=v=>{const x=r2(v);return `<span class="${x<0?"over":x>0?"pos":""}">${x>0?"+":""}${nf.format(x)}</span>`};
-  let h=`<div class="cardwide"><table class="list"><thead><tr><th>Dipendente</th><th class="num">Cantieri</th><th class="num">Ore previste<br><span style="font-weight:400">da anagrafica</span></th><th class="num">Ore effettive</th><th class="num">Differenza</th><th class="num">Ore extra</th><th class="num">Totale lavorato</th><th class="num">di cui<br><span style="font-weight:400">${esc(lavNome.toLowerCase())}</span></th><th>Giustificativi</th><th>Da inserire</th></tr></thead><tbody>`;
+  const df=v=>{const x=r2(v);return `<span class="${x>0?"over":x<0?"pos":""}">${x>0?"+":""}${nf.format(x)}</span>`};   // positivo = ore mancanti (rosso)
+  let h=`<div class="cardwide"><table class="list"><thead><tr><th>Dipendente</th><th class="num">Cantieri</th><th class="num">Ore previste<br><span style="font-weight:400">da anagrafica</span></th><th class="num">Ore lavorate</th><th class="num">Ore giustificate</th><th class="num" title="Ore previste − ore lavorate − ore giustificate: positivo = ore che mancano rispetto all'assunzione">Differenza<br><span style="font-weight:400">prev. − lav. − giust.</span></th><th class="num">Ore extra</th><th class="num">Totale lavorato</th><th class="num">di cui<br><span style="font-weight:400">${esc(lavNome.toLowerCase())}</span></th><th>Giustificativi</th><th>Da inserire</th></tr></thead><tbody>`;
   for(const d of L){
     const k=norm(d.nome),open=hAperti.has(k);
-    h+=`<tr class="click" data-dk="${esc(k)}"><td><b>${open?"▾":"▸"} ${esc(d.nome)}</b></td><td class="num">${d.cant.length}</td><td class="num">${nf.format(d.prev)}</td><td class="num">${nf.format(d.eff)}</td><td class="num">${df(d.eff-d.prev)}</td><td class="num">${fmt(d.extra)}</td><td class="num"><b>${nf.format(d.eff+d.extra)}</b></td><td class="num">${fmt(d.nott)}</td><td>${esc(d.giust)}</td>
+    h+=`<tr class="click" data-dk="${esc(k)}"><td><b>${open?"▾":"▸"} ${esc(d.nome)}</b></td><td class="num">${d.cant.length}</td><td class="num">${nf.format(d.prev)}</td><td class="num">${nf.format(d.eff)}</td><td class="num">${fmt(d.giu)}</td><td class="num">${df(manca(d))}</td><td class="num">${fmt(d.extra)}</td><td class="num"><b>${nf.format(d.eff+d.extra)}</b></td><td class="num">${fmt(d.nott)}</td><td>${esc(d.giust)}</td>
       <td>${d.nAtt.size?`<span class="pill warn">${d.nAtt.size} ${d.nAtt.size===1?"cantiere":"cantieri"} · ${nf.format(d.attesa)} h</span>`:""}</td></tr>`;
     if(open)for(const x of d.cant)h+=`<tr class="sub"><td style="padding-left:28px">${esc(x.b.c.cliente)} · ${esc(x.b.c.cantiere)}</td><td class="num"><span class="pill st st-${x.b.stato}">${STATI[x.b.stato]}</span></td>
-      <td class="num">${x.prev?nf.format(x.prev):""}</td><td class="num">${x.prev||x.eff?nf.format(x.eff):""}</td><td class="num">${x.prev||x.eff?df(x.eff-x.prev):""}</td><td class="num">${fmt(x.ex)}</td><td class="num">${nf.format(x.eff+x.ex)}</td><td class="num">${fmt(x.nott)}</td><td colspan="2" class="note">${x.conta?(x.b.stato==="da_inserire"?"valori provvisori":""):"non conteggiato: cantiere non ancora inserito"}</td></tr>`;
+      <td class="num">${x.prev?nf.format(x.prev):""}</td><td class="num">${x.prev||x.eff?nf.format(x.eff):""}</td><td class="num">${fmt(x.giu)}</td><td class="num">${x.prev||x.eff||x.giu?df(manca(x)):""}</td><td class="num">${fmt(x.ex)}</td><td class="num">${nf.format(x.eff+x.ex)}</td><td class="num">${fmt(x.nott)}</td><td colspan="2" class="note">${x.conta?(x.b.stato==="da_inserire"?"valori provvisori":""):"non conteggiato: cantiere non ancora inserito"}</td></tr>`;
   }
-  h+=`</tbody><tfoot><tr><td>Totale · ${L.length} ${L.length===1?"dipendente":"dipendenti"}</td><td></td><td class="num">${nf.format(T.prev)}</td><td class="num">${nf.format(T.eff)}</td><td class="num">${df(T.eff-T.prev)}</td><td class="num">${fmt(T.extra)}</td><td class="num">${nf.format(T.eff+T.extra)}</td><td class="num">${fmt(T.nott)}</td><td colspan="2"></td></tr></tfoot></table></div>
-   <p class="note">Ore previste: ore della riga A del dipendente secondo l'anagrafica (mese teorico e regole festivi). Ore effettive: ore registrate nella Rilevazione ore, al netto di giustificativi e modifiche. ${provv?"Sono inclusi anche i cantieri ancora da inserire, con valori provvisori.":"Sono conteggiati solo i cantieri in stato Inserito o Controllato."} Clic su un dipendente per il dettaglio per cantiere.</p>`;
+  h+=`</tbody><tfoot><tr><td>Totale · ${L.length} ${L.length===1?"dipendente":"dipendenti"}</td><td></td><td class="num">${nf.format(T.prev)}</td><td class="num">${nf.format(T.eff)}</td><td class="num">${fmt(T.giu)}</td><td class="num">${df(manca(T))}</td><td class="num">${fmt(T.extra)}</td><td class="num">${nf.format(T.eff+T.extra)}</td><td class="num">${fmt(T.nott)}</td><td colspan="2"></td></tr></tfoot></table></div>
+   <p class="note">Ore previste: ore della riga A del dipendente secondo l'anagrafica (mese teorico e regole festivi). Ore lavorate: ore registrate nella Rilevazione ore, al netto di giustificativi e modifiche. Ore giustificate: giornate di assenza (ore previste di quel giorno) e permessi a ore. Differenza = previste − lavorate − giustificate: un numero positivo (rosso) sono ore che mancano rispetto all'assunzione. ${provv?"Sono inclusi anche i cantieri ancora da inserire, con valori provvisori.":"Sono conteggiati solo i cantieri in stato Inserito o Controllato."} Clic su un dipendente per il dettaglio per cantiere.</p>`;
   $("hWrap").innerHTML=h;
 }
 $("hWrap").addEventListener("click",e=>{const tr=e.target.closest("tr[data-dk]");if(!tr)return;const k=tr.dataset.dk;hAperti.has(k)?hAperti.delete(k):hAperti.add(k);renderOreDip()});
@@ -1925,12 +1929,12 @@ $("hXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const {R,L,provv}=datiOreDip();
   const aoa=[[`Ore dipendenti ${MESI[R.m-1]} ${R.y}`+(provv?" (inclusi cantieri da inserire, valori provvisori)":" (solo cantieri Inseriti/Controllati)")],[],
-    ["Dipendente","Cliente","Cantiere","Stato","Conteggiato","Ore previste","Ore effettive","Differenza","Ore extra","Totale lavorato","di cui notturne/codice","Giustificativi"]];
+    ["Dipendente","Cliente","Cantiere","Stato","Conteggiato","Ore previste","Ore lavorate","Ore giustificate","Differenza (prev.-lav.-giust.)","Ore extra","Totale lavorato","di cui notturne/codice","Giustificativi"]];
   for(const d of L){
-    aoa.push([d.nome,"TOTALE","","","",r2(d.prev),r2(d.eff),r2(d.eff-d.prev),r2(d.extra),r2(d.eff+d.extra),r2(d.nott),d.giust]);
-    for(const x of d.cant)aoa.push([d.nome,x.b.c.cliente,x.b.c.cantiere,STATI[x.b.stato],x.conta?"sì":"no",r2(x.prev),r2(x.eff),r2(x.eff-x.prev),r2(x.ex),r2(x.eff+x.ex),r2(x.nott),""]);
+    aoa.push([d.nome,"TOTALE","","","",r2(d.prev),r2(d.eff),r2(d.giu),r2(d.prev-d.eff-d.giu),r2(d.extra),r2(d.eff+d.extra),r2(d.nott),d.giust]);
+    for(const x of d.cant)aoa.push([d.nome,x.b.c.cliente,x.b.c.cantiere,STATI[x.b.stato],x.conta?"sì":"no",r2(x.prev),r2(x.eff),r2(x.giu),r2(x.prev-x.eff-x.giu),r2(x.ex),r2(x.eff+x.ex),r2(x.nott),""]);
   }
-  const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:28},{wch:22},{wch:36},{wch:12},{wch:11},{wch:11},{wch:11},{wch:11},{wch:10},{wch:13},{wch:24}];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=[{wch:28},{wch:22},{wch:36},{wch:12},{wch:11},{wch:11},{wch:11},{wch:13},{wch:16},{wch:10},{wch:13},{wch:24}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ore dipendenti");XLSX.writeFile(wb,`Ore_dipendenti_${R.y}_${String(R.m).padStart(2,"0")}.xlsx`);
 };
 
