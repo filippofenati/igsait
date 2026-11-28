@@ -653,3 +653,18 @@ fieldset.accaz select{min-width:180px}
 .flnodo small{color:var(--muted);font-size:11px;text-transform:uppercase}.flnodo span{font-size:12.5px}.flnodo em{font-size:11.5px;color:#7a5600;font-style:normal}
 .flfreccia{align-self:center;font-size:20px;color:var(--muted)}
 .flchk{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
+/* divisione Strade e autostrade */
+.stsig{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:1px 6px;border-radius:4px;margin-right:2px;background:#e6edf2;color:#33505f}
+.stsig.st-aq{background:#e3ecfa;color:#22457a}.stsig.st-att{background:#e4f3ea;color:#1f6b3c}.stsig.st-odl{background:#fbeedd;color:#8a4b0c}
+table.sttree tr.sthead td{background:#f3f5f7;border-top:2px solid #dde3e8;padding-top:9px}
+table.stcont input:not([type=checkbox]){width:100%;min-width:90px;padding:4px 6px}
+table.stcont label.chk{display:flex;flex-direction:row;align-items:center;gap:4px;font-size:12px;white-space:nowrap;margin:0}
+table.stcont label.chk input{width:auto;margin:0}
+table.stcont td{vertical-align:top}
+table.stcont .flchk{display:grid;grid-template-columns:repeat(2,auto);gap:2px 12px;margin:0}
+table.stdate input{padding:4px 6px}
+.stsum{display:flex;flex-wrap:wrap;gap:8px 26px;background:#f5f7f9;border-radius:8px;padding:10px 14px;font-size:13.5px}
+.stsum b.neg,td.num.neg{color:var(--bad)}
+.pill.stk-incorso{background:#e4f3ea;color:#1f6b3c}.pill.stk-programmato{background:#e3ecfa;color:#22457a}.pill.stk-concluso{background:#eceff1;color:#555}.pill.stk-dapro{background:#fff1cc;color:#7a5200}
+#v-strcontratti .page .card,#v-strcantieri .page .card,#v-strcommittenti .page .card,#v-strfornitori .page .card{max-width:1600px}
+#v-strcantieri table.list td,#v-strcontratti table.list td{vertical-align:top}

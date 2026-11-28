@@ -33,7 +33,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['str_dati', 'str_allegati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -183,7 +183,7 @@ case 'dati':
         $clienti = db()->query("SELECT c.*, (SELECT COUNT(*) FROM cantieri k WHERE k.cliente_id = c.id) AS n_cantieri,
             (SELECT COUNT(*) FROM documenti_cliente d WHERE d.cliente_id = c.id) AS n_documenti,
             (SELECT MIN(d.data_rinnovo) FROM documenti_cliente d WHERE d.cliente_id = c.id AND d.data_rinnovo >= (UTC_DATE() - INTERVAL 60 DAY)) AS prossimo_rinnovo
-            FROM clienti c WHERE c.azienda_id = " . AZ() . " ORDER BY ragione_sociale")->fetchAll();
+            FROM clienti c WHERE c.azienda_id = " . AZ() . " AND " . CLI_FACILITY . " ORDER BY ragione_sociale")->fetchAll();
         foreach ($clienti as &$c) { $c['n_documenti'] = (int)$c['n_documenti']; $c['id'] = (int)$c['id']; $c['attivo'] = (int)$c['attivo']; $c['versione'] = (int)$c['versione']; $c['n_cantieri'] = (int)$c['n_cantieri']; $c['note'] = $c['note'] ?? ''; }
         unset($c);
     } else {
@@ -449,6 +449,9 @@ case 'cliente_elimina':
     $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE cliente_id = ?');
     $st->execute([$id]);
     if ((int)$st->fetch()['n'] > 0) errore('Il cliente ha dei cantieri: elimina o sposta prima i cantieri, oppure segnalo come non attivo.');
+    $st = db()->prepare("SELECT FIND_IN_SET('strade', divisioni) FROM clienti WHERE id = ?"); $st->execute([$id]);
+    if ((int)$st->fetchColumn()) errore('Il cliente è anche committente della divisione Strade e autostrade: toglilo prima da lì (Committenti), oppure segnalo come non attivo.');
+    db()->prepare("DELETE FROM contatti WHERE tipo = 'cliente' AND ref_id = ?")->execute([$id]);
     $st = db()->prepare('SELECT ragione_sociale FROM clienti WHERE id = ?');
     $st->execute([$id]);
     $nome = $st->fetch()['ragione_sociale'] ?? '';
@@ -1047,6 +1050,13 @@ case 'allegato_carica':
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg',
             'text/plain' => 'txt', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'application/octet-stream' => 'bin'];
     }
+    elseif (isset(STR_ALLEGATI[$tipo])) {
+        str_allegato_perm($u, $tipo, $ref, 'M'); $tipoAll = null;
+        $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'application/vnd.ms-excel.sheet.macroEnabled.12' => 'xlsm',
+            'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg', 'text/plain' => 'txt', 'text/csv' => 'csv', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip',
+            'application/pkcs7-mime' => 'p7m', 'application/octet-stream' => 'bin', 'application/vnd.google-earth.kml+xml' => 'kml', 'application/vnd.google-earth.kmz' => 'kmz', 'text/xml' => 'xml', 'application/xml' => 'xml'];
+    }
     else errore('Tipo di allegato non valido.');
     $files = $_FILES['file'] ?? null;
     if (!$files || !is_array($files['name'])) errore('Nessun file ricevuto.');
@@ -1092,6 +1102,7 @@ case 'allegato':
     elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'L'); preventivo_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'L'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'L'); contratto_carica((int)$a['ref_id']); }
+    elseif (isset(STR_ALLEGATI[$a['tipo']])) str_allegato_perm($u, $a['tipo'], (int)$a['ref_id'], 'L');
     elseif ($a['tipo'] === 'documento') { richiedi_perm('documenti', 'L'); if ((int)$a['azienda_id'] !== AZ()) errore('Documento di un\'altra azienda.', 403); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
@@ -1127,6 +1138,7 @@ case 'allegato_elimina':
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'M'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'M'); contratto_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'richiesta') { richiedi_perm('richieste', 'M'); richiesta_visibile($u, (int)$a['ref_id']); }
+    elseif (isset(STR_ALLEGATI[$a['tipo']])) str_allegato_perm($u, $a['tipo'], (int)$a['ref_id'], 'M');
     else {
         richiedi_perm('rapportini', 'M');
         $r = rapportino_visibile($u, (int)$a['ref_id']);
@@ -2095,7 +2107,7 @@ case 'prj_stato':
     $impMap = []; foreach ($I as $x) $impMap[$x['id']] = $x;
     $mesi = array_map(fn($r) => ['anno' => (int)$r['anno'], 'mese' => (int)$r['mese'], 'righe' => (int)$r['n'], 'ricavi' => (float)$r['r'], 'costi' => (float)$r['c'], 'rami' => $r['rami'],
         'file' => $impMap[(int)$r['imp']]['file'] ?? '', 'importato' => $impMap[(int)$r['imp']]['creato'] ?? '', 'importatoDa' => $impMap[(int)$r['imp']]['creatoDa'] ?? ''], $mesi);
-    $cli = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['ragione_sociale']], db()->query('SELECT id, ragione_sociale FROM clienti WHERE attivo = 1 AND azienda_id = ' . AZ() . ' ORDER BY ragione_sociale')->fetchAll());
+    $cli = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['ragione_sociale']], db()->query('SELECT id, ragione_sociale FROM clienti c WHERE attivo = 1 AND azienda_id = ' . AZ() . ' AND ' . CLI_FACILITY . ' ORDER BY ragione_sociale')->fetchAll());
     json_out(['import' => $I, 'mesi' => $mesi, 'cantieri' => $cant, 'conti' => $conti, 'clienti' => $cli,
         'cdc' => array_map(fn($r) => ['cdc' => $r['cdc'], 'descrizione' => $r['d'], 'l1' => $r['l1'], 'l2' => $r['l2'], 'l3' => $r['l3'], 'ricavi' => (float)$r['r'], 'costi' => (float)$r['c'], 'n' => (int)$r['n'], 'dal' => $r['dal'] ?? '', 'al' => $r['al'] ?? ''], $cdc),
         'vds' => array_map(fn($r) => ['vds' => $r['vds'], 'l1' => $r['l1'], 'l2' => $r['l2'], 'ricavi' => (float)$r['r'], 'costi' => (float)$r['c'], 'n' => (int)$r['n'], 'contoId' => (int)($r['conto_id'] ?? 0)], $vds)]);
@@ -2442,7 +2454,7 @@ case 'acc_struttura':
             'cambioPassword' => (int)$r['cambio_password'], 'ultimoAccesso' => $r['ultimo_accesso'], 'dispositivi' => (int)$r['dispositivi'], 'accessi' => $a, 'adminAziende' => $ad,
             'modificabile' => $glob || !array_diff($ad, $mie)];
     }
-    json_out(['aziende' => $az, 'aree' => db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll(), 'utenti' => $ut, 'adminGenerale' => $glob, 'funzioniDivisione' => ['facility' => count(FUNZIONI), 'strade' => 0]]);
+    json_out(['aziende' => $az, 'aree' => db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll(), 'utenti' => $ut, 'adminGenerale' => $glob, 'funzioniDivisione' => ['facility' => count(FUNZIONI), 'strade' => count(FUNZIONI_STRADE)]]);
 
 case 'acc_utente_salva':
     $me = richiedi_amministratore();
@@ -2527,7 +2539,7 @@ case 'acc_permessi':
     $u = richiedi_amministratore();
     $d = acc_divisione($u, (int)($_GET['divisione'] ?? 0));
     $f = [];
-    if ($d['codice'] === 'facility') foreach (FUNZIONI as $k => [$nome, $tipo]) $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo];
+    foreach (funzioni_div($d['codice']) as $k => [$nome, $tipo]) $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo];
     $st = db()->prepare('SELECT ruolo, COUNT(*) n FROM utenti_accessi WHERE divisione_id = ? GROUP BY ruolo'); $st->execute([$d['id']]);
     $nUt = array_column($st->fetchAll(), 'n', 'ruolo');
     $ruoli = [];
@@ -2553,7 +2565,7 @@ case 'acc_ruolo_salva':
         while (isset($R[$cod])) $cod = substr($base, 0, 16) . $i++;
         db()->prepare('INSERT INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, 90)')->execute([$d['id'], $cod, $nome]);
         $ins = db()->prepare("INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, 'N')");
-        if ($d['codice'] === 'facility') foreach (array_keys(FUNZIONI) as $f) $ins->execute([$d['id'], $cod, $f]);   // un ruolo nuovo parte senza accessi
+        foreach (array_keys(funzioni_div($d['codice'])) as $f) $ins->execute([$d['id'], $cod, $f]);   // un ruolo nuovo parte senza accessi
     }
     registra('ruolo_salva', "{$d['nome']}: $cod $nome");
     json_out(['ok' => true, 'codice' => $cod]);
@@ -2583,9 +2595,10 @@ case 'acc_permessi_salva':
     foreach ($P as $r => $fs) {
         if (!isset($R[$r]) || !is_array($fs)) continue;
         foreach ($fs as $f => $l) {
-            if (!isset(FUNZIONI[$f])) continue;
+            $FD = funzioni_div($d['codice']);
+            if (!isset($FD[$f])) continue;
             if (!in_array($l, ['N', 'L', 'M'], true)) errore('Livello non valido.');
-            if (FUNZIONI[$f][1] === 'azione' && $l === 'L') $l = 'N';
+            if ($FD[$f][1] === 'azione' && $l === 'L') $l = 'N';
             $ins->execute([$d['id'], $r, $f, $l]);
         }
     }
@@ -3245,6 +3258,258 @@ case 'modello_preventivo_salva':
     registra('modello_preventivo', nome_azienda(AZ()) . ' · versione dal ' . $dal);
     json_out(['ok' => true, 'id' => $vid]);
 
+/* ================= divisione Strade e autostrade: anagrafiche ================= */
+case 'str_dati':
+    $u = str_richiedi();
+    $vA = puo($u, 'str_anagrafiche'); $vC = puo($u, 'str_contratti'); $vK = puo($u, 'str_cantieri'); $imp = puo($u, 'str_importi');
+    if (!$vA && !$vC && !$vK) errore('Non hai accesso alle anagrafiche della divisione.', 403);
+    $az = AZ();
+    $cont = [];
+    if ($vA) foreach (db()->query("SELECT * FROM contatti WHERE tipo IN ('cliente','fornitore') ORDER BY ordine, id") as $c)
+        $cont[$c['tipo']][(int)$c['ref_id']][] = ['nome' => $c['nome'], 'ruolo' => $c['ruolo'], 'email' => $c['email'], 'telefono' => $c['telefono'], 'scopi' => array_values(array_filter(explode(',', $c['scopi']))), 'note' => $c['note']];
+    $st = db()->prepare("SELECT c.*, (SELECT COUNT(*) FROM str_contratti x WHERE x.committente_id = c.id) n_contr, (SELECT COUNT(*) FROM str_cantieri x WHERE x.committente_id = c.id) n_cant,
+        (SELECT COUNT(*) FROM cantieri x WHERE x.cliente_id = c.id) n_fac FROM clienti c WHERE c.azienda_id = ? AND FIND_IN_SET('strade', c.divisioni) > 0 ORDER BY c.ragione_sociale");
+    $st->execute([$az]);
+    $comm = array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale'], 'attivo' => (int)$c['attivo'], 'livelli' => str_livelli($c['livelli_str']),
+        'ancheFacility' => in_array('facility', explode(',', $c['divisioni']), true), 'nFacility' => (int)$c['n_fac'], 'nContratti' => (int)$c['n_contr'], 'nCantieri' => (int)$c['n_cant'], 'versione' => (int)$c['versione']]
+        + ($vA ? ['partitaIva' => $c['partita_iva'], 'codiceFiscale' => $c['codice_fiscale'], 'indirizzo' => $c['indirizzo'], 'cap' => $c['cap'], 'citta' => $c['citta'], 'provincia' => $c['provincia'],
+            'email' => $c['email'], 'pec' => $c['pec'], 'telefono' => $c['telefono'], 'codiceSdi' => $c['codice_sdi'], 'note' => $c['note'] ?? '', 'contatti' => $cont['cliente'][(int)$c['id']] ?? []] : []), $st->fetchAll());
+    $forn = [];
+    if ($vA) {
+        $st = db()->prepare('SELECT f.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_fornitore\' AND a.ref_id = f.id) n_all FROM fornitori f WHERE f.azienda_id = ? ORDER BY f.ragione_sociale'); $st->execute([$az]);
+        foreach ($st as $f) $forn[] = ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'partitaIva' => $f['partita_iva'], 'codiceFiscale' => $f['codice_fiscale'], 'indirizzo' => $f['indirizzo'],
+            'cap' => $f['cap'], 'citta' => $f['citta'], 'provincia' => $f['provincia'], 'email' => $f['email'], 'pec' => $f['pec'], 'telefono' => $f['telefono'], 'iban' => $f['iban'],
+            'categorie' => $f['categorie'], 'note' => $f['note'] ?? '', 'attivo' => (int)$f['attivo'], 'nAllegati' => (int)$f['n_all'], 'contatti' => $cont['fornitore'][(int)$f['id']] ?? []];
+    }
+    // accordi quadro, attuativi, ODL con importi dei cantieri (sull'intero ramo)
+    $nodi = [];
+    $st = db()->prepare('SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_nodo\' AND a.ref_id = x.id) n_all FROM str_contratti x WHERE x.azienda_id = ? ORDER BY x.data_inizio IS NULL, x.data_inizio, x.codice'); $st->execute([$az]);
+    foreach ($st as $x) $nodi[(int)$x['id']] = $x + ['stimato' => 0.0, 'n_cant' => 0, 'figli_imp' => 0.0, 'n_figli' => 0];
+    foreach ($nodi as $id => $x) if ($x['padre_id'] && isset($nodi[(int)$x['padre_id']])) { $nodi[(int)$x['padre_id']]['n_figli']++; $nodi[(int)$x['padre_id']]['figli_imp'] += (float)$x['importo']; }
+    $st = db()->prepare('SELECT contratto_id, importo_stimato FROM str_cantieri WHERE azienda_id = ? AND contratto_id IS NOT NULL'); $st->execute([$az]);
+    foreach ($st as $k) { $n = (int)$k['contratto_id']; $giri = 0;
+        while ($n && isset($nodi[$n]) && $giri++ < 5) { $nodi[$n]['stimato'] += (float)$k['importo_stimato']; $nodi[$n]['n_cant']++; $n = (int)$nodi[$n]['padre_id']; } }
+    $contr = [];
+    if ($vC || $vK) foreach ($nodi as $x) $contr[] = ['id' => (int)$x['id'], 'committenteId' => (int)$x['committente_id'], 'tipo' => $x['tipo'], 'padreId' => (int)($x['padre_id'] ?? 0),
+        'codice' => $x['codice'], 'codiceCommittente' => $x['codice_committente'], 'descrizione' => $x['descrizione'], 'cig' => $x['cig'], 'cup' => $x['cup'],
+        'dataStipula' => $x['data_stipula'] ?? '', 'dataInizio' => $x['data_inizio'] ?? '', 'dataScadenza' => $x['data_scadenza'] ?? '', 'stato' => $x['stato'], 'note' => $x['note'] ?? '',
+        'nCantieri' => $x['n_cant'], 'nFigli' => $x['n_figli'], 'nAllegati' => (int)$x['n_all'], 'aggiornato' => $x['aggiornato'], 'aggiornatoDa' => $x['aggiornato_da']]
+        + ($imp ? ['importo' => $x['importo'] === null ? null : (float)$x['importo'], 'stimato' => round($x['stimato'], 2), 'figliImporto' => round($x['figli_imp'], 2)] : []);
+    $cant = [];
+    if ($vK) {
+        [$w, $p] = solo_area($u, 'k');
+        $st = db()->prepare("SELECT k.*, a.nome area, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'str_cantiere' AND x.ref_id = k.id) n_all FROM str_cantieri k LEFT JOIN aree a ON a.id = k.area_id WHERE k.azienda_id = ? AND $w ORDER BY k.codice");
+        $st->execute(array_merge([$az], $p));
+        foreach ($st as $k) $cant[] = str_cantiere_json($k, $imp);
+    }
+    $altri = [];
+    if (puo($u, 'str_anagrafiche', 'M')) { $st = db()->prepare("SELECT id, ragione_sociale FROM clienti WHERE azienda_id = ? AND FIND_IN_SET('strade', divisioni) = 0 ORDER BY ragione_sociale"); $st->execute([$az]);
+        $altri = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['ragione_sociale']], $st->fetchAll()); }
+    json_out(['committenti' => $comm, 'fornitori' => $forn, 'contratti' => $contr, 'cantieri' => $cant, 'altriClienti' => $altri,
+        'aree' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll()),
+        'areaUtente' => $u['ruolo'] === 'admin' || $u['area_id'] === null ? 0 : (int)$u['area_id'], 'livelli' => LIVELLI_STR, 'stati' => STATI_STR_CONTRATTO, 'scopi' => SCOPI_CONTATTO,
+        'haFacility' => (bool)db()->query("SELECT 1 FROM divisioni WHERE azienda_id = $az AND codice = 'facility' AND attivo = 1")->fetchColumn(),
+        'perm' => ['anagrafiche' => permesso($u, 'str_anagrafiche'), 'contratti' => permesso($u, 'str_contratti'), 'cantieri' => permesso($u, 'str_cantieri'), 'importi' => $imp]]);
+
+case 'str_committente_salva':
+    $u = str_richiedi('str_anagrafiche', 'M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $campi = anagrafica_campi($in) + ['codice_sdi' => strtoupper(testo($in['codiceSdi'] ?? '', 10, false, 'Codice SDI'))];
+    $liv = array_values(array_intersect(array_keys(LIVELLI_STR), (array)($in['livelli'] ?? [])));
+    if (!$liv) errore('Indica almeno un livello (accordo quadro, attuativo, ODL) usato con questo committente.');
+    $pdo = db();
+    $pdo->beginTransaction();
+    if ($id) {
+        $k = str_committente($id);
+        $st = $pdo->prepare('SELECT tipo, COUNT(*) n FROM str_contratti WHERE committente_id = ? GROUP BY tipo'); $st->execute([$id]);
+        foreach ($st as $r) if (!in_array($r['tipo'], $liv, true)) errore('Ci sono già ' . $r['n'] . ' "' . LIVELLI_STR[$r['tipo']] . '" di questo committente: non puoi togliere quel livello.');
+        $div = ['strade'];
+        $fac = (int)$pdo->query('SELECT COUNT(*) FROM cantieri WHERE cliente_id = ' . $id)->fetchColumn();
+        if (!empty($in['ancheFacility']) || $fac) $div[] = 'facility';
+        $sets = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($campi)));
+        $st = $pdo->prepare("UPDATE clienti SET $sets, divisioni = :dv, livelli_str = :lv, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id AND versione = :v");
+        $st->execute($campi + ['dv' => implode(',', $div), 'lv' => implode(',', $liv), 'u' => $u['username'], 'id' => $id, 'v' => (int)($in['versione'] ?? 0)]);
+        if ($st->rowCount() === 0) errore('Il committente è stato modificato da un altro utente: ricarica e riprova.', 409);
+    } else {
+        $st = $pdo->prepare('SELECT id FROM clienti WHERE azienda_id = ? AND LOWER(ragione_sociale) = LOWER(?)'); $st->execute([AZ(), $campi['ragione_sociale']]);
+        if ($st->fetch()) errore('Esiste già un cliente con questo nome: usa "Aggiungi da clienti esistenti".');
+        $cols = implode(', ', array_keys($campi)); $vals = implode(', ', array_map(fn($c) => ":$c", array_keys($campi)));
+        $pdo->prepare("INSERT INTO clienti ($cols, divisioni, livelli_str, aggiornato, aggiornato_da, azienda_id) VALUES ($vals, :dv, :lv, UTC_TIMESTAMP(), :u, :az)")
+            ->execute($campi + ['dv' => empty($in['ancheFacility']) ? 'strade' : 'facility,strade', 'lv' => implode(',', $liv), 'u' => $u['username'], 'az' => AZ()]);
+        $id = (int)$pdo->lastInsertId();
+    }
+    contatti_salva('cliente', $id, $in['contatti'] ?? []);
+    $pdo->commit();
+    registra('str_committente_salva', $campi['ragione_sociale']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'str_committente_aggiungi':
+    $u = str_richiedi('str_anagrafiche', 'M');
+    $id = (int)(input()['clienteId'] ?? 0);
+    della_azienda('clienti', $id, 'Cliente');
+    db()->prepare("UPDATE clienti SET divisioni = CONCAT(divisioni, ',strade'), versione = versione + 1 WHERE id = ? AND FIND_IN_SET('strade', divisioni) = 0")->execute([$id]);
+    registra('str_committente_aggiungi', "cliente $id");
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'str_committente_togli':
+    $u = str_richiedi('str_anagrafiche', 'M');
+    $k = str_committente((int)(input()['id'] ?? 0));
+    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM str_contratti WHERE committente_id = ?) + (SELECT COUNT(*) FROM str_cantieri WHERE committente_id = ?)'); $st->execute([$k['id'], $k['id']]);
+    if ((int)$st->fetchColumn()) errore('Il committente ha accordi, attuativi, ODL o cantieri: eliminali prima, oppure segnalo come non attivo.');
+    $div = array_values(array_diff(explode(',', $k['divisioni']), ['strade', '']));
+    if ($div) {   // resta cliente di Facility Management
+        db()->prepare('UPDATE clienti SET divisioni = ?, versione = versione + 1 WHERE id = ?')->execute([implode(',', $div), $k['id']]);
+        $esito = 'tolto';
+    } else {
+        try { db()->prepare("DELETE FROM contatti WHERE tipo = 'cliente' AND ref_id = ?")->execute([$k['id']]); db()->prepare('DELETE FROM clienti WHERE id = ?')->execute([$k['id']]); $esito = 'eliminato'; }
+        catch (PDOException $e) { db()->prepare("UPDATE clienti SET divisioni = 'facility' WHERE id = ?")->execute([$k['id']]); $esito = 'tolto'; }
+    }
+    registra('str_committente_togli', $k['ragione_sociale'] . " ($esito)");
+    json_out(['ok' => true, 'esito' => $esito]);
+
+case 'str_fornitore_salva':
+    $u = str_richiedi('str_anagrafiche', 'M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $campi = anagrafica_campi($in) + ['iban' => strtoupper(str_replace(' ', '', testo($in['iban'] ?? '', 40, false, 'IBAN'))), 'categorie' => testo($in['categorie'] ?? '', 255, false, 'Categorie')];
+    if ($campi['iban'] !== '' && !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/', $campi['iban'])) errore('IBAN non valido.');
+    unset($campi['codice_sdi']);
+    $pdo = db();
+    $pdo->beginTransaction();
+    $st = $pdo->prepare('SELECT id FROM fornitori WHERE azienda_id = ? AND LOWER(ragione_sociale) = LOWER(?) AND id <> ?'); $st->execute([AZ(), $campi['ragione_sociale'], $id]);
+    if ($st->fetch()) errore('Esiste già un fornitore con questo nome.');
+    if ($id) {
+        della_azienda('fornitori', $id, 'Fornitore');
+        $sets = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($campi)));
+        $pdo->prepare("UPDATE fornitori SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id")->execute($campi + ['u' => $u['username'], 'id' => $id]);
+    } else {
+        $cols = implode(', ', array_keys($campi)); $vals = implode(', ', array_map(fn($c) => ":$c", array_keys($campi)));
+        $pdo->prepare("INSERT INTO fornitori ($cols, aggiornato, aggiornato_da, azienda_id) VALUES ($vals, UTC_TIMESTAMP(), :u, :az)")->execute($campi + ['u' => $u['username'], 'az' => AZ()]);
+        $id = (int)$pdo->lastInsertId();
+    }
+    contatti_salva('fornitore', $id, $in['contatti'] ?? []);
+    $pdo->commit();
+    registra('str_fornitore_salva', $campi['ragione_sociale']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'str_fornitore_elimina':
+    $u = str_richiedi('str_anagrafiche', 'M');
+    $id = (int)(input()['id'] ?? 0);
+    della_azienda('fornitori', $id, 'Fornitore');
+    elimina_allegati('str_fornitore', $id);
+    db()->prepare("DELETE FROM contatti WHERE tipo = 'fornitore' AND ref_id = ?")->execute([$id]);
+    db()->prepare('DELETE FROM fornitori WHERE id = ?')->execute([$id]);
+    registra('str_fornitore_elimina', "fornitore $id");
+    json_out(['ok' => true]);
+
+case 'str_contratto_salva':
+    $u = str_richiedi('str_contratti', 'M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $k = str_committente((int)($in['committenteId'] ?? 0));
+    $tipo = (string)($in['tipo'] ?? '');
+    $liv = str_livelli($k['livelli_str']);
+    if (!in_array($tipo, $liv, true)) errore('Il committente ' . $k['ragione_sociale'] . ' non usa il livello "' . (LIVELLI_STR[$tipo] ?? $tipo) . '" (vedi la sua scheda).');
+    $i = array_search($tipo, $liv, true);
+    $tipoPadre = $i > 0 ? $liv[$i - 1] : null;
+    $padre = (int)($in['padreId'] ?? 0) ?: null;
+    if ($tipoPadre) {
+        if (!$padre) errore('Scegli ' . (['aq' => "l'accordo quadro", 'att' => "l'attuativo"][$tipoPadre]) . ' a cui appartiene.');
+        $st = db()->prepare('SELECT tipo, committente_id FROM str_contratti WHERE id = ? AND azienda_id = ?'); $st->execute([$padre, AZ()]); $p = $st->fetch();
+        if (!$p || $p['tipo'] !== $tipoPadre || (int)$p['committente_id'] !== (int)$k['id']) errore('Livello superiore non valido per questo committente.');
+        if ($padre === $id) errore('Livello superiore non valido.');
+    } else $padre = null;
+    $campi = ['codice' => testo($in['codice'] ?? '', 60, true, 'Codice'), 'codice_committente' => testo($in['codiceCommittente'] ?? '', 80, false, 'Codice del committente'),
+        'descrizione' => testo($in['descrizione'] ?? '', 255, true, 'Descrizione'), 'cig' => strtoupper(testo($in['cig'] ?? '', 20, false, 'CIG')), 'cup' => strtoupper(testo($in['cup'] ?? '', 20, false, 'CUP')),
+        'data_stipula' => data_iso($in['dataStipula'] ?? '', 'data di stipula'), 'data_inizio' => data_iso($in['dataInizio'] ?? '', 'data di inizio'), 'data_scadenza' => data_iso($in['dataScadenza'] ?? '', 'scadenza'),
+        'stato' => array_key_exists($in['stato'] ?? '', STATI_STR_CONTRATTO) ? $in['stato'] : 'attivo', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
+        'committente_id' => (int)$k['id'], 'tipo' => $tipo, 'padre_id' => $padre];
+    if ($campi['data_inizio'] && $campi['data_scadenza'] && $campi['data_scadenza'] < $campi['data_inizio']) errore('La scadenza è prima della data di inizio.');
+    if (puo($u, 'str_importi', 'M')) $campi['importo'] = numero_o_null($in['importo'] ?? null, 'Importo', 9999999999);
+    $st = db()->prepare('SELECT id FROM str_contratti WHERE azienda_id = ? AND committente_id = ? AND tipo = ? AND LOWER(codice) = LOWER(?) AND id <> ?');
+    $st->execute([AZ(), $k['id'], $tipo, $campi['codice'], $id]);
+    if ($st->fetch()) errore('Esiste già ' . LIVELLI_STR[$tipo] . ' con questo codice per il committente.');
+    if ($id) {
+        $st = db()->prepare('SELECT * FROM str_contratti WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]); $old = $st->fetch();
+        if (!$old) errore('Non trovato in questa azienda.', 404);
+        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM str_contratti WHERE padre_id = ?), (SELECT COUNT(*) FROM str_cantieri WHERE contratto_id = ?)'); $st->execute([$id, $id]); [$nf, $nk] = $st->fetch(PDO::FETCH_NUM);
+        if (($nf || $nk) && ((int)$old['committente_id'] !== (int)$k['id'])) errore('Ha già livelli inferiori o cantieri collegati: non puoi cambiare il committente.');
+        if ($nf && $old['tipo'] !== $tipo) errore('Ha già livelli inferiori collegati: non puoi cambiarne il tipo.');
+        $sets = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($campi)));
+        db()->prepare("UPDATE str_contratti SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id")->execute($campi + ['u' => $u['username'], 'id' => $id]);
+    } else {
+        $cols = implode(', ', array_keys($campi)); $vals = implode(', ', array_map(fn($c) => ":$c", array_keys($campi)));
+        db()->prepare("INSERT INTO str_contratti ($cols, aggiornato, aggiornato_da, azienda_id) VALUES ($vals, UTC_TIMESTAMP(), :u, :az)")->execute($campi + ['u' => $u['username'], 'az' => AZ()]);
+        $id = (int)db()->lastInsertId();
+    }
+    registra('str_contratto_salva', LIVELLI_STR[$tipo] . ' ' . $campi['codice']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'str_contratto_elimina':
+    $u = str_richiedi('str_contratti', 'M');
+    $id = (int)(input()['id'] ?? 0);
+    della_azienda('str_contratti', $id, 'Elemento');
+    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM str_contratti WHERE padre_id = ?), (SELECT COUNT(*) FROM str_cantieri WHERE contratto_id = ?)'); $st->execute([$id, $id]); [$nf, $nk] = $st->fetch(PDO::FETCH_NUM);
+    if ($nf) errore('Ci sono livelli inferiori collegati: eliminali o spostali prima.');
+    if ($nk) errore("Ci sono $nk cantieri collegati: collegali altrove prima di eliminare.");
+    elimina_allegati('str_nodo', $id);
+    db()->prepare('DELETE FROM str_contratti WHERE id = ?')->execute([$id]);
+    registra('str_contratto_elimina', "id $id");
+    json_out(['ok' => true]);
+
+case 'str_cantiere_salva':
+    $u = str_richiedi('str_cantieri', 'M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $k = str_committente((int)($in['committenteId'] ?? 0));
+    $old = $id ? str_cantiere_visibile($u, $id) : null;
+    $contr = (int)($in['contrattoId'] ?? 0) ?: null;
+    if ($contr) { $st = db()->prepare('SELECT committente_id FROM str_contratti WHERE id = ? AND azienda_id = ?'); $st->execute([$contr, AZ()]);
+        if ((int)$st->fetchColumn() !== (int)$k['id']) errore('Accordo / attuativo / ODL non valido per questo committente.'); }
+    $area = id_o_null('aree', $in['areaId'] ?? 0, 'Gruppo');
+    if ($u['ruolo'] !== 'admin' && $u['area_id'] !== null) $area = (int)$u['area_id'];   // chi ha un gruppo lavora solo nel suo
+    $coord = fn($v, $n, $max) => ($v === null || $v === '') ? null : (is_numeric($v) && abs((float)$v) <= $max ? round((float)$v, 7) : errore("$n non valida."));
+    $campi = ['codice' => testo($in['codice'] ?? '', 40, true, 'Codice'), 'codice_project' => testo($in['codiceProject'] ?? '', 40, false, 'Codice Project') ?: null,
+        'codice_committente' => testo($in['codiceCommittente'] ?? '', 80, false, 'Codice del committente'), 'descrizione' => testo($in['descrizione'] ?? '', 255, true, 'Descrizione'),
+        'descrizione_lunga' => testo($in['descrizioneLunga'] ?? '', 8000, false, 'Descrizione lunga'),
+        'latitudine' => $coord($in['latitudine'] ?? null, 'Latitudine', 90), 'longitudine' => $coord($in['longitudine'] ?? null, 'Longitudine', 180),
+        'committente_id' => (int)$k['id'], 'contratto_id' => $contr, 'area_id' => $area, 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
+    if (($campi['latitudine'] === null) !== ($campi['longitudine'] === null)) errore('Indica sia la latitudine sia la longitudine (o nessuna delle due).');
+    foreach (['prev' => 'prevista', 'prog' => 'programmata', 'eff' => 'effettiva'] as $p => $n) {
+        $campi["{$p}_inizio"] = data_iso($in[$p . 'Inizio'] ?? '', "data $n di inizio"); $campi["{$p}_fine"] = data_iso($in[$p . 'Fine'] ?? '', "data $n di fine");
+        if ($campi["{$p}_inizio"] && $campi["{$p}_fine"] && $campi["{$p}_fine"] < $campi["{$p}_inizio"]) errore("La data $n di fine è prima di quella di inizio.");
+    }
+    if ($campi['eff_fine'] && !$campi['eff_inizio']) errore('Indica anche la data effettiva di inizio.');
+    if (puo($u, 'str_importi', 'M')) $campi['importo_stimato'] = numero_o_null($in['importoStimato'] ?? null, 'Importo stimato', 9999999999);
+    $st = db()->prepare('SELECT codice, codice_project FROM str_cantieri WHERE azienda_id = ? AND id <> ? AND (LOWER(codice) = LOWER(?) OR (codice_project IS NOT NULL AND LOWER(codice_project) = LOWER(?)))');
+    $st->execute([AZ(), $id, $campi['codice'], $campi['codice_project'] ?? '']);
+    if ($r = $st->fetch()) errore(mb_strtolower($r['codice']) === mb_strtolower($campi['codice']) ? 'Esiste già un cantiere con questo codice.' : 'Il codice Project è già usato dal cantiere ' . $r['codice'] . '.');
+    if ($id) {
+        $sets = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($campi)));
+        db()->prepare("UPDATE str_cantieri SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id")->execute($campi + ['u' => $u['username'], 'id' => $id]);
+    } else {
+        $cols = implode(', ', array_keys($campi)); $vals = implode(', ', array_map(fn($c) => ":$c", array_keys($campi)));
+        db()->prepare("INSERT INTO str_cantieri ($cols, aggiornato, aggiornato_da, azienda_id) VALUES ($vals, UTC_TIMESTAMP(), :u, :az)")->execute($campi + ['u' => $u['username'], 'az' => AZ()]);
+        $id = (int)db()->lastInsertId();
+    }
+    registra('str_cantiere_salva', $campi['codice']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'str_cantiere_elimina':
+    $u = str_richiedi('str_cantieri', 'M');
+    $k = str_cantiere_visibile($u, (int)(input()['id'] ?? 0));
+    elimina_allegati('str_cantiere', (int)$k['id']);
+    db()->prepare('DELETE FROM str_cantieri WHERE id = ?')->execute([$k['id']]);
+    registra('str_cantiere_elimina', $k['codice']);
+    json_out(['ok' => true]);
+
+case 'str_allegati':
+    $u = richiedi();
+    $tipo = (string)($_GET['tipo'] ?? ''); $ref = (int)($_GET['ref'] ?? 0);
+    str_allegato_perm($u, $tipo, $ref, 'L');
+    json_out(['allegati' => array_map('allegato_json', allegati_di($tipo, $ref)), 'modifica' => puo($u, STR_ALLEGATI[$tipo], 'M')]);
+
 case 'registro':
     richiedi($ADMIN);
     json_out(['registro' => db()->query('SELECT ts, utente, azione, dettaglio FROM registro ORDER BY id DESC LIMIT 300')->fetchAll()]);
@@ -3548,7 +3813,7 @@ function pubblico(array $u): array
         'id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'],
         'ruoloNome' => $u['ruolo'] === 'admin' ? 'Amministratore generale' : ($d ? (ruoli_div((int)$d['id'])[$u['ruolo']] ?? $u['ruolo']) : ''),
         'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1,
-        'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI), 'M') : (($d && $u['ruolo'] !== '') ? (permessi_div((int)$d['id'])[$u['ruolo']] ?? []) : []),
+        'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI + FUNZIONI_STRADE), 'M') : (($d && $u['ruolo'] !== '') ? (permessi_div((int)$d['id'])[$u['ruolo']] ?? []) : []),
         'aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], aziende_utente($u)),
         'aziendaId' => (int)($_SESSION['azienda'] ?? 0), 'azienda' => nome_azienda($_SESSION['azienda'] ?? 0),
         'programmi' => array_map(fn($p) => livello_programma($u, $p), array_combine(array_keys(TIPI_DIVISIONE), array_keys(TIPI_DIVISIONE)))];
@@ -4342,4 +4607,87 @@ function acc_divisione(array $u, int $id): array
     $st = db()->prepare('SELECT * FROM divisioni WHERE id = ?'); $st->execute([$id]); $d = $st->fetch();
     if (!$d || !in_array((int)$d['azienda_id'], aziende_amministrate($u), true)) errore('Divisione non trovata o non amministrabile.', 404);
     return $d;
+}
+
+/* ================= divisione Strade e autostrade: funzioni di supporto ================= */
+/** Utente nella divisione Strade e autostrade (con il permesso sulla funzione, se indicata). */
+function str_richiedi(string $f = '', string $liv = 'L'): array
+{
+    $u = $f ? richiedi_perm($f, $liv) : richiedi();
+    $d = divisione_corrente();
+    if (!$d || $d['codice'] !== 'strade') errore('Entra nella divisione Strade e autostrade per usare questa funzione.', 403);
+    return $u;
+}
+/** Livelli (aq, att, odl) usati con un committente, nell'ordine dell'albero. */
+function str_livelli(string $s): array
+{
+    $l = array_values(array_intersect(array_keys(LIVELLI_STR), explode(',', $s)));
+    return $l ?: array_keys(LIVELLI_STR);
+}
+function str_committente(int $id): array
+{
+    $st = db()->prepare("SELECT * FROM clienti WHERE id = ? AND azienda_id = ? AND FIND_IN_SET('strade', divisioni) > 0");
+    $st->execute([$id, AZ()]);
+    $k = $st->fetch();
+    if (!$k) errore('Scegli un committente della divisione Strade e autostrade.');
+    return $k;
+}
+/** Campi comuni di committenti e fornitori. */
+function anagrafica_campi(array $in): array
+{
+    $c = ['ragione_sociale' => testo($in['nome'] ?? '', 200, true, 'Ragione sociale'), 'partita_iva' => strtoupper(str_replace(' ', '', testo($in['partitaIva'] ?? '', 20, false, 'Partita IVA'))),
+        'codice_fiscale' => strtoupper(testo($in['codiceFiscale'] ?? '', 20, false, 'Codice fiscale')), 'indirizzo' => testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'),
+        'cap' => testo($in['cap'] ?? '', 10, false, 'CAP'), 'citta' => testo($in['citta'] ?? '', 100, false, 'Città'), 'provincia' => strtoupper(testo($in['provincia'] ?? '', 4, false, 'Provincia')),
+        'email' => testo($in['email'] ?? '', 160, false, 'Email'), 'pec' => testo($in['pec'] ?? '', 160, false, 'PEC'), 'telefono' => testo($in['telefono'] ?? '', 40, false, 'Telefono'),
+        'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
+    if ($c['partita_iva'] !== '' && !preg_match('/^(IT)?\d{11}$/', $c['partita_iva'])) errore('La partita IVA deve avere 11 cifre.');
+    foreach (['email' => 'Email', 'pec' => 'PEC'] as $k => $n) if ($c[$k] !== '' && !filter_var($c[$k], FILTER_VALIDATE_EMAIL)) errore("$n non valida.");
+    return $c;
+}
+/** Contatti (nome, ruolo, email, telefono, a cosa servono) di un committente o fornitore: sostituisce l'elenco. */
+function contatti_salva(string $tipo, int $ref, $L): void
+{
+    if (!is_array($L)) $L = [];
+    if (count($L) > 60) errore('Troppi contatti.');
+    db()->prepare('DELETE FROM contatti WHERE tipo = ? AND ref_id = ?')->execute([$tipo, $ref]);
+    $ins = db()->prepare('INSERT INTO contatti (tipo, ref_id, nome, ruolo, email, telefono, scopi, note, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $o = 0;
+    foreach ($L as $c) {
+        if (!is_array($c)) continue;
+        $x = ['nome' => testo($c['nome'] ?? '', 120, false, 'Nome del contatto'), 'ruolo' => testo($c['ruolo'] ?? '', 80, false, 'Ruolo del contatto'),
+            'email' => testo($c['email'] ?? '', 160, false, 'Email del contatto'), 'telefono' => testo($c['telefono'] ?? '', 40, false, 'Telefono del contatto'), 'note' => testo($c['note'] ?? '', 255, false, 'Note del contatto')];
+        if ($x['nome'] === '' && $x['email'] === '' && $x['telefono'] === '') continue;
+        if ($x['email'] !== '' && !filter_var($x['email'], FILTER_VALIDATE_EMAIL)) errore('Email del contatto non valida: ' . $x['email']);
+        $sc = array_values(array_intersect(array_keys(SCOPI_CONTATTO), (array)($c['scopi'] ?? [])));
+        if ($sc && $x['email'] === '') errore('Il contatto ' . ($x['nome'] ?: $x['telefono']) . ' riceve comunicazioni (' . implode(', ', array_map(fn($s) => SCOPI_CONTATTO[$s], $sc)) . '): indica la sua email.');
+        $ins->execute([$tipo, $ref, $x['nome'], $x['ruolo'], $x['email'], $x['telefono'], implode(',', $sc), $x['note'], $o++]);
+    }
+}
+function str_cantiere_json(array $k, bool $imp): array
+{
+    $j = ['id' => (int)$k['id'], 'codice' => $k['codice'], 'codiceProject' => $k['codice_project'] ?? '', 'codiceCommittente' => $k['codice_committente'], 'descrizione' => $k['descrizione'],
+        'descrizioneLunga' => $k['descrizione_lunga'] ?? '', 'latitudine' => $k['latitudine'] === null ? null : (float)$k['latitudine'], 'longitudine' => $k['longitudine'] === null ? null : (float)$k['longitudine'],
+        'committenteId' => (int)$k['committente_id'], 'contrattoId' => (int)($k['contratto_id'] ?? 0), 'areaId' => (int)($k['area_id'] ?? 0), 'area' => $k['area'] ?? '',
+        'note' => $k['note'] ?? '', 'attivo' => (int)$k['attivo'], 'nAllegati' => (int)($k['n_all'] ?? 0), 'aggiornato' => $k['aggiornato'], 'aggiornatoDa' => $k['aggiornato_da']];
+    foreach (['prev', 'prog', 'eff'] as $p) { $j[$p . 'Inizio'] = $k[$p . '_inizio'] ?? ''; $j[$p . 'Fine'] = $k[$p . '_fine'] ?? ''; }
+    if ($imp) $j['importoStimato'] = $k['importo_stimato'] === null ? null : (float)$k['importo_stimato'];
+    return $j;
+}
+/** Cantiere stradale dell'azienda corrente visibile all'utente (se ha un gruppo, solo quelli del gruppo). */
+function str_cantiere_visibile(array $u, int $id): array
+{
+    [$w, $p] = solo_area($u, 'k');
+    $st = db()->prepare("SELECT k.* FROM str_cantieri k WHERE k.id = ? AND k.azienda_id = ? AND $w");
+    $st->execute(array_merge([$id, AZ()], $p));
+    $k = $st->fetch();
+    if (!$k) errore('Cantiere non trovato o non visibile per il tuo gruppo.', 404);
+    return $k;
+}
+/** Permesso sugli allegati della divisione stradale (accordi/attuativi/ODL, cantieri, fornitori). */
+function str_allegato_perm(array $u, string $tipo, int $ref, string $liv): void
+{
+    if (!isset(STR_ALLEGATI[$tipo])) errore('Tipo di allegato non valido.');
+    str_richiedi(STR_ALLEGATI[$tipo], $liv);
+    if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref);
+    else della_azienda($tipo === 'str_nodo' ? 'str_contratti' : 'fornitori', $ref, 'Elemento');
 }

@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 36;
+const SCHEMA_VERSIONE = 37;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -203,7 +203,10 @@ function permessi_div(int $div): array
     static $c = [];
     if (isset($c[$div])) return $c[$div];
     $p = [];
-    foreach (array_keys(ruoli_div($div)) as $r) foreach (FUNZIONI as $f => $x) $p[$r][$f] = PERMESSI_DEFAULT[$r][$f] ?? ($f === 'canoni_importi' ? 'M' : 'N');
+    $st = db()->prepare('SELECT codice FROM divisioni WHERE id = ?'); $st->execute([$div]);
+    $cod = (string)$st->fetchColumn();
+    $DEF = $cod === 'strade' ? PERMESSI_DEFAULT_STRADE : PERMESSI_DEFAULT;
+    foreach (array_keys(ruoli_div($div)) as $r) foreach (funzioni_div($cod) as $f => $x) $p[$r][$f] = $DEF[$r][$f] ?? ($f === 'canoni_importi' ? 'M' : 'N');
     $st = db()->prepare('SELECT ruolo, funzione, livello FROM permessi_div WHERE divisione_id = ?');
     $st->execute([$div]);
     foreach ($st as $x) if (isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) $p[$x['ruolo']][$x['funzione']] = $x['livello'];
@@ -254,6 +257,28 @@ const PERMESSI_DEFAULT = [
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
                           'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'M', 'segnalazioni' => 'L', 'documenti' => 'L'],
 ];
+
+/* funzioni della divisione Strade e autostrade */
+const FUNZIONI_STRADE = [
+    'str_anagrafiche' => ['Anagrafiche: committenti e fornitori (con contatti e documenti)', 'sezione'],
+    'str_contratti'   => ['Accordi quadro, attuativi e ODL', 'sezione'],
+    'str_cantieri'    => ['Cantieri stradali', 'sezione'],
+    'str_importi'     => ['Vedere importi e residui (accordi, attuativi, ODL, cantieri)', 'azione'],
+];
+const PERMESSI_DEFAULT_STRADE = [
+    'titolare'      => ['str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M'],
+    'acquisti'      => ['str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M'],
+    'capo_cantiere' => ['str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N'],
+    'magazzino'     => ['str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N'],
+];
+/** Funzioni (con i permessi) di un tipo di divisione. */
+function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
+/** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
+const CLI_FACILITY = "(FIND_IN_SET('facility', c.divisioni) > 0 OR EXISTS (SELECT 1 FROM cantieri kx WHERE kx.cliente_id = c.id))";
+const STR_ALLEGATI = ['str_nodo' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_fornitore' => 'str_anagrafiche'];   // allegati della divisione stradale => funzione
+const LIVELLI_STR = ['aq' => 'Accordo quadro', 'att' => 'Attuativo', 'odl' => 'ODL'];
+const STATI_STR_CONTRATTO = ['attivo' => 'Attivo', 'sospeso' => 'Sospeso', 'concluso' => 'Concluso'];
+const SCOPI_CONTATTO = ['ordini' => 'Ordini', 'preventivi' => 'Preventivi / offerte', 'amministrazione' => 'Amministrazione', 'alert' => 'Avvisi (alert)', 'pec' => 'PEC', 'tecnico' => 'Tecnico / cantiere'];
 
 /** Tabella completa dei permessi (default + personalizzazioni salvate). */
 function permessi_tutti(): array
@@ -316,23 +341,25 @@ function permesso(array $u, string $f): string
 {
     if ($u['ruolo'] === 'admin') return 'M';
     $d = divisione_corrente();
-    if (!$d || $d['codice'] !== 'facility' || $u['ruolo'] === '') return 'N';   // le funzioni attuali sono tutte di Facility Management
+    if (!$d || $u['ruolo'] === '') return 'N';
+    $F = funzioni_div($d['codice']);
+    if (!isset($F[$f])) return 'N';   // ogni funzione appartiene a un tipo di divisione
     $p = permessi_div((int)$d['id'])[$u['ruolo']][$f] ?? 'N';
-    $lp = livello_programma($u, 'facility');
-    return $lp === 'N' ? 'N' : ($lp === 'L' && $p === 'M' ? (FUNZIONI[$f][1] === 'azione' ? 'N' : 'L') : $p);
+    $lp = livello_programma($u, $d['codice']);
+    return $lp === 'N' ? 'N' : ($lp === 'L' && $p === 'M' ? ($F[$f][1] === 'azione' ? 'N' : 'L') : $p);
 }
 function puo(array $u, string $f, string $liv = 'L'): bool { $p = permesso($u, $f); return $liv === 'M' ? $p === 'M' : $p !== 'N'; }
 /** Utente collegato con almeno il livello richiesto sulla funzione; altrimenti errore 403. */
 function richiedi_perm(string $f, string $liv = 'L'): array
 {
     $u = richiedi();
-    if (!puo($u, $f, $liv)) errore($liv === 'M' ? 'Hai accesso in sola lettura: non puoi modificare (' . (FUNZIONI[$f][0] ?? $f) . ').' : 'Non hai accesso a questa sezione (' . (FUNZIONI[$f][0] ?? $f) . ').', 403);
+    if (!puo($u, $f, $liv)) errore($liv === 'M' ? 'Hai accesso in sola lettura: non puoi modificare (' . ((FUNZIONI + FUNZIONI_STRADE)[$f][0] ?? $f) . ').' : 'Non hai accesso a questa sezione (' . ((FUNZIONI + FUNZIONI_STRADE)[$f][0] ?? $f) . ').', 403);
     return $u;
 }
 
 /* ================= azienda di lavoro (scelta al login) ================= */
 /** Tabelle con i dati separati per azienda (colonna azienda_id). */
-const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici'];
+const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_contratti', 'str_cantieri'];
 
 /** tipo => [tabella, colonne che identificano lo stesso elemento in un'altra azienda] */
 const DUP_TABELLE = [
@@ -720,7 +747,7 @@ function aggiorna_schema(): void
         $pdo->exec("ALTER TABLE tipi_allegato ADD ambito ENUM('richiesta','cliente') NOT NULL DEFAULT 'richiesta', ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0");
         $pdo->exec("INSERT IGNORE INTO tipi_allegato (nome, in_fatturazione, attivo, ambito, campi_contratto) VALUES ('Contratto', 0, 1, 'cliente', 1), ('Capitolato', 0, 1, 'cliente', 0)");
     }
-    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
+    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_cantiere','str_fornitore') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
     $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_cliente (
       id INT AUTO_INCREMENT PRIMARY KEY, cliente_id INT NOT NULL, tipo_allegato_id INT NULL, descrizione VARCHAR(200) NOT NULL DEFAULT '',
       data_inizio DATE NULL, data_fine DATE NULL, data_rinnovo DATE NULL, istat TINYINT(1) NOT NULL DEFAULT 0, note TEXT NULL,
@@ -1015,6 +1042,30 @@ function aggiorna_schema(): void
       aggiornato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', PRIMARY KEY (dipendente_id, anno, mese),
       CONSTRAINT fk_cm_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
     if (is_dir(cartella_allegati() . '/project_tmp')) { foreach (glob(cartella_allegati() . '/project_tmp/*') ?: [] as $f) @unlink($f); @rmdir(cartella_allegati() . '/project_tmp'); }
+    // v37: divisione Strade e autostrade: committenti (clienti dell'azienda con le divisioni in cui si usano), fornitori, contatti, accordi quadro / attuativi / ODL, cantieri stradali
+    if (!colonna_esiste('clienti', 'divisioni')) $pdo->exec("ALTER TABLE clienti ADD divisioni VARCHAR(60) NOT NULL DEFAULT 'facility', ADD livelli_str VARCHAR(20) NOT NULL DEFAULT 'aq,att,odl'");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS fornitori (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, ragione_sociale VARCHAR(200) NOT NULL, partita_iva VARCHAR(20) NOT NULL DEFAULT '',
+      codice_fiscale VARCHAR(20) NOT NULL DEFAULT '', indirizzo VARCHAR(200) NOT NULL DEFAULT '', cap VARCHAR(10) NOT NULL DEFAULT '', citta VARCHAR(100) NOT NULL DEFAULT '', provincia VARCHAR(4) NOT NULL DEFAULT '',
+      email VARCHAR(160) NOT NULL DEFAULT '', pec VARCHAR(160) NOT NULL DEFAULT '', telefono VARCHAR(40) NOT NULL DEFAULT '', iban VARCHAR(34) NOT NULL DEFAULT '', categorie VARCHAR(255) NOT NULL DEFAULT '',
+      note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_forn_az (azienda_id),
+      CONSTRAINT fk_forn_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS contatti (id INT AUTO_INCREMENT PRIMARY KEY, tipo VARCHAR(12) NOT NULL, ref_id INT NOT NULL, nome VARCHAR(120) NOT NULL DEFAULT '', ruolo VARCHAR(80) NOT NULL DEFAULT '',
+      email VARCHAR(160) NOT NULL DEFAULT '', telefono VARCHAR(40) NOT NULL DEFAULT '', scopi VARCHAR(120) NOT NULL DEFAULT '', note VARCHAR(255) NOT NULL DEFAULT '', ordine SMALLINT NOT NULL DEFAULT 0,
+      KEY k_cont (tipo, ref_id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_contratti (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, committente_id INT NOT NULL, tipo VARCHAR(4) NOT NULL, padre_id INT NULL,
+      codice VARCHAR(60) NOT NULL, codice_committente VARCHAR(80) NOT NULL DEFAULT '', descrizione VARCHAR(255) NOT NULL, cig VARCHAR(20) NOT NULL DEFAULT '', cup VARCHAR(20) NOT NULL DEFAULT '',
+      importo DECIMAL(14,2) NULL, data_stipula DATE NULL, data_inizio DATE NULL, data_scadenza DATE NULL, stato VARCHAR(12) NOT NULL DEFAULT 'attivo', note TEXT NULL,
+      aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_sc_az (azienda_id, committente_id), KEY k_sc_padre (padre_id),
+      CONSTRAINT fk_sc_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_sc_cli FOREIGN KEY (committente_id) REFERENCES clienti(id),
+      CONSTRAINT fk_sc_padre FOREIGN KEY (padre_id) REFERENCES str_contratti(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_cantieri (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(40) NOT NULL, codice_project VARCHAR(40) NULL,
+      codice_committente VARCHAR(80) NOT NULL DEFAULT '', descrizione VARCHAR(255) NOT NULL, descrizione_lunga TEXT NULL, latitudine DECIMAL(10,7) NULL, longitudine DECIMAL(10,7) NULL,
+      committente_id INT NOT NULL, contratto_id INT NULL, area_id INT NULL, importo_stimato DECIMAL(14,2) NULL,
+      prev_inizio DATE NULL, prev_fine DATE NULL, prog_inizio DATE NULL, prog_fine DATE NULL, eff_inizio DATE NULL, eff_fine DATE NULL,
+      note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_scant_cod (azienda_id, codice), UNIQUE KEY uk_scant_prj (azienda_id, codice_project), KEY k_scant_contr (contratto_id),
+      CONSTRAINT fk_scant_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_scant_cli FOREIGN KEY (committente_id) REFERENCES clienti(id),
+      CONSTRAINT fk_scant_contr FOREIGN KEY (contratto_id) REFERENCES str_contratti(id), CONSTRAINT fk_scant_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL) $T");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
