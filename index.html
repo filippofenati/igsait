@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v63">
+<link rel="stylesheet" href="assets/app.css?v=v64">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -36,7 +36,8 @@
 
 <header class="top">
   <h1 class="appbrand"><img src="assets/logo.png" alt="IGSA Facility Management" class="logo-top"><span id="appName">IgsaFacility</span></h1>
-  <button id="progBtn" class="progbtn" hidden title="Torna alla pagina iniziale e cambia programma">⌂ <span id="progNome"></span></button>
+  <div id="azSeg" class="azseg" hidden role="group" aria-label="Azienda"></div>
+  <button id="progBtn" class="progbtn" hidden title="Cambia divisione o torna alla pagina iniziale">⌂ <span id="progNome"></span></button>
   <button id="azBtn" class="azbtn" hidden title="Azienda su cui stai lavorando">—</button>
   <nav class="tabs" aria-label="Sezioni">
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Rilevazione ore ▾</button><div class="gmenu">
@@ -55,8 +56,9 @@
       <button data-prog="facility" data-view="listini">Listini</button><button data-prog="facility" data-view="rate">Rate da fatturare</button><button data-prog="facility" data-view="analitica">Contabilità analitica</button><button data-prog="facility" data-view="conti">Piano dei conti</button>
       <div class="gsep">Analitica Project</div><button data-prog="facility" data-view="confronto">Preventivo / consuntivo</button><button data-prog="facility" data-view="prjimport">Import mensile da Project</button><button data-prog="facility" data-view="prjcdc">Centri di costo</button><button data-prog="facility" data-view="prjvds">Conversione VdS</button><button data-prog="facility" data-view="prjdati">Movimenti importati</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="permessi">Permessi</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
-      <button data-prog="admin" data-view="utenti">Utenti e accessi</button>
+      <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
+      <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button>
+      <button data-prog="strade" data-view="strade">Divisione Strade e autostrade</button>
   </nav>
   <div class="sync">
     <span class="dot" id="syncDot"></span><span id="syncTxt">Collegamento…</span>
@@ -290,7 +292,7 @@
           <form id="fForm" class="fields" style="grid-template-columns:1fr 1fr">
             <label for="fData">Data<input type="date" id="fData" required></label>
             <label for="fDesc">Descrizione<input type="text" id="fDesc" placeholder="es. San Giovanni"></label>
-            <label for="fCant">Cantiere (facoltativo)<input type="text" id="fCant" placeholder="es. TORINO"></label>
+            <label for="fCantF">Cantiere (facoltativo)<input type="text" id="fCantF" placeholder="es. TORINO"></label>
             <label>&nbsp;<button class="btn primary" type="submit">Aggiungi festività</button></label>
           </form>
           <table class="simple" id="extraTable"></table>
@@ -427,7 +429,7 @@
           <label for="azTxt">Per confermare scrivi <b>AZZERA</b><input id="azTxt" required></label>
           <label for="azPwd">La tua password<input type="password" id="azPwd" required autocomplete="current-password"></label>
           <p class="note" style="margin:0">Prima di cancellare viene salvata una copia di sicurezza (dati e file) nella cartella protetta <code>allegati/backup_azzeramenti</code> sul server.</p>
-          <div class="actions"><button class="btn danger" type="submit" id="azBtn">Azzera i dati selezionati</button></div>
+          <div class="actions"><button class="btn danger" type="submit" id="azzBtn">Azzera i dati selezionati</button></div>
         </form>
       </div>
     </div>
@@ -449,40 +451,27 @@
   </section>
 
   <section class="view" id="v-permessi">
-    <div class="page">
-      <div class="card" style="max-width:1200px">
-        <div class="rowflex"><h2 style="margin:0">Permessi per ruolo</h2><span class="actions"><button class="btn" id="pmDef" type="button">Ripristina i valori predefiniti</button><button class="btn primary" id="pmSave" type="button" disabled>Salva permessi</button></span></div>
-        <p class="note">Per ogni funzione scegli cosa può fare ciascun ruolo: <b>Nessun accesso</b> (la sezione non compare), <b>Sola lettura</b> (la vede ma non modifica nulla), <b>Modifica</b>. Le azioni (es. segnare Fatturato) sono solo Sì/No. L'<b>Admin</b> ha sempre accesso completo; utenti, permessi e azzeramento dati restano riservati all'Admin.</p>
-        <div id="pmWrap"></div>
-      </div>
-      <div class="card" style="max-width:1200px">
-        <h2>Ruoli</h2>
-        <p class="note">Elenco dei ruoli da assegnare agli utenti. Un ruolo nuovo parte senza accessi: abilitane le funzioni nella tabella dei permessi. Un ruolo si può eliminare solo se non è assegnato a nessun utente.</p>
-        <div id="rlWrap"></div>
-      </div>
+    <div class="page"><div class="toolbar" style="border:0;padding:0 0 10px;background:none"><div class="filters"><label for="acDivP">Azienda e divisione<select id="acDivP" data-nosearch="1"></select></label></div></div><div id="pmBox"></div></div>
+  </section>
+  <section class="view" id="v-utenti">
+    <div class="page"><div id="acUtBox"></div>
+      <div class="card" id="logCard"><h2>Registro attività</h2><p class="note">Ultime 300 operazioni.</p><div style="max-height:360px;overflow:auto"><table class="simple" id="logTable"></table></div></div>
     </div>
   </section>
-
-  <section class="view" id="v-utenti">
-    <div class="page">
-      <div class="card">
-        <div class="rowflex"><h2 style="margin:0">Utenti</h2><button class="btn primary" id="bNewU">+ Nuovo utente</button></div>
-        <p class="note"><b>Admin</b>: accede a tutti i programmi e gestisce utenti e accessi. Per ogni altro utente scegli <b>a quali programmi accede</b> (per ora Facility Management; in futuro gli altri programmi) e su quali <b>aziende</b>. Dentro Facility Management cosa vede e modifica dipende dal <b>ruolo</b> (Facility Management → Impostazioni → Permessi); gli utenti con un'area vedono solo i cantieri di quell'area.</p>
-        <table class="simple" id="uTable"></table>
-      </div>
-      <div class="card" id="uForm" hidden></div>
-      <div class="card">
-        <h2>Registro attività</h2>
-        <p class="note">Ultime 300 operazioni.</p>
-        <div style="max-height:360px;overflow:auto"><table class="simple" id="logTable"></table></div>
-      </div>
-    </div>
+  <section class="view" id="v-flussi">
+    <div class="page"><div class="toolbar" style="border:0;padding:0 0 10px;background:none"><div class="filters"><label for="acDivF">Azienda e divisione<select id="acDivF" data-nosearch="1"></select></label><label for="acFTipo">Flusso<select id="acFTipo" data-nosearch="1"><option value="acquisti">Acquisti (RdA → preventivi → ordine)</option></select></label></div></div><div id="flBox"></div></div>
+  </section>
+  <section class="view" id="v-aziende">
+    <div class="page"><div id="azBox"></div></div>
+  </section>
+  <section class="view" id="v-strade">
+    <div class="page"><div id="strBox"></div></div>
   </section>
   <section class="view" id="v-home">
     <div class="page">
       <div class="home">
         <h2 id="homeSaluto">Benvenuto</h2>
-        <p class="note">Scegli il programma su cui lavorare. Puoi tornare qui in qualsiasi momento dal pulsante ⌂ in alto.</p>
+        <p class="note" id="homeNota">Scegli dove lavorare. Puoi tornare qui in qualsiasi momento dal pulsante ⌂ in alto.</p>
         <div class="tiles" id="homeTiles"></div>
       </div>
     </div>
@@ -627,9 +616,9 @@
         <label for="ctAnno">Anno<select id="ctAnno" data-nosearch="1"></select></label>
         <label for="ctStato">Stato<select id="ctStato" data-nosearch="1"><option value="">Tutti</option></select></label>
         <label for="ctCli">Cliente<select id="ctCli"><option value="">Tutti</option></select></label>
-        <label for="ctTxt">Cerca<input id="ctTxt" type="search" placeholder="oggetto, cliente, numero…"></label>
+        <label for="kTxt">Cerca<input id="kTxt" type="search" placeholder="oggetto, cliente, numero…"></label>
         <label class="chk" style="flex-direction:row;align-items:center;font-size:13px;color:var(--ink)"><input type="checkbox" id="ctScad" data-libero="1"> Solo in scadenza</label>
-      </div><span class="actions"><button class="btn" id="ctXls" type="button">Scarica Excel</button><button class="btn primary" id="ctNuovo" type="button">+ Nuovo contratto</button></span></div>
+      </div><span class="actions"><button class="btn" id="kXls" type="button">Scarica Excel</button><button class="btn primary" id="ctNuovo" type="button">+ Nuovo contratto</button></span></div>
       <div id="ctOff"></div>
     </div>
   </section>
@@ -779,6 +768,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v63"></script>
+<script src="assets/app.js?v=v64"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 35;
+const SCHEMA_VERSIONE = 36;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -108,9 +108,10 @@ function input(): array
     return $in;
 }
 
-function utente_corrente(): ?array
+function utente_corrente(bool $ricarica = false): ?array
 {
     static $u = false;
+    if ($ricarica) $u = false;
     if ($u !== false) return $u;
     $u = null;
     if (!empty($_SESSION['uid'])) {
@@ -118,10 +119,95 @@ function utente_corrente(): ?array
             FROM utenti u LEFT JOIN aree a ON a.id = u.area_id WHERE u.id = ?');
         $st->execute([$_SESSION['uid']]);
         $row = $st->fetch();
-        if ($row && (int)$row['attivo'] === 1) $u = $row;
+        if ($row && (int)$row['attivo'] === 1) $u = contesto_utente($row);
         else unset($_SESSION['uid']);
     }
     return $u;
+}
+/**
+ * Ruolo, area e sola lettura dipendono dall'azienda e dalla divisione su cui si lavora (tabella utenti_accessi).
+ * L'amministratore generale (ruolo 'admin' in utenti) resta admin ovunque.
+ */
+function contesto_utente(array $u): array
+{
+    $u['ruolo_globale'] = $u['ruolo'];
+    $u['sola_lettura'] = 0;
+    if ($u['ruolo'] === 'admin' || !tabella_esiste('utenti_accessi')) return $u;
+    $u['ruolo'] = ''; $u['area_id'] = null; $u['area'] = '';
+    $div = (int)($_SESSION['divisione'] ?? 0); $az = (int)($_SESSION['azienda'] ?? 0);
+    if (!$div || !$az) return $u;
+    $st = db()->prepare('SELECT x.ruolo, x.area_id, x.sola_lettura, a.nome AS area FROM utenti_accessi x JOIN divisioni d ON d.id = x.divisione_id LEFT JOIN aree a ON a.id = x.area_id
+        WHERE x.utente_id = ? AND x.divisione_id = ? AND d.azienda_id = ? AND d.attivo = 1');
+    $st->execute([$u['id'], $div, $az]);
+    if ($x = $st->fetch()) { $u['ruolo'] = $x['ruolo']; $u['area_id'] = $x['area_id']; $u['area'] = $x['area'] ?? ''; $u['sola_lettura'] = (int)$x['sola_lettura']; }
+    return $u;
+}
+/** Divisione su cui si sta lavorando (dalla sessione), se valida per l'utente; null se non scelta. */
+function divisione_corrente(bool $ricarica = false): ?array
+{
+    static $d = false;
+    if ($ricarica) $d = false;
+    if ($d !== false) return $d;
+    $d = null;
+    $id = (int)($_SESSION['divisione'] ?? 0); $az = (int)($_SESSION['azienda'] ?? 0); $u = utente_corrente();
+    if (!$id || !$az || !$u || !tabella_esiste('divisioni')) return $d;
+    foreach (divisioni_utente($u, $az) as $x) if ((int)$x['id'] === $id) return $d = $x;
+    return $d;
+}
+/** Divisioni attive di un'azienda in cui l'utente può entrare (admin generale: tutte). */
+function divisioni_utente(array $u, int $az): array
+{
+    if (!tabella_esiste('divisioni')) return [];
+    if (($u['ruolo_globale'] ?? $u['ruolo']) === 'admin') {
+        $st = db()->prepare("SELECT d.*, 'admin' AS ruolo, 0 AS sola_lettura FROM divisioni d WHERE d.azienda_id = ? AND d.attivo = 1 ORDER BY d.ordine, d.nome");
+        $st->execute([$az]);
+    } else {
+        $st = db()->prepare('SELECT d.*, x.ruolo, x.sola_lettura FROM divisioni d JOIN utenti_accessi x ON x.divisione_id = d.id AND x.utente_id = ? WHERE d.azienda_id = ? AND d.attivo = 1 ORDER BY d.ordine, d.nome');
+        $st->execute([$u['id'], $az]);
+    }
+    return $st->fetchAll();
+}
+/** Amministratore dell'azienda (gestisce utenti, ruoli e flussi di quell'azienda); l'admin generale lo è di tutte. */
+function admin_azienda(array $u, int $az): bool
+{
+    if (($u['ruolo_globale'] ?? $u['ruolo']) === 'admin') return true;
+    $st = db()->prepare('SELECT admin FROM utenti_aziende WHERE utente_id = ? AND azienda_id = ?');
+    $st->execute([$u['id'], $az]);
+    return (int)($st->fetchColumn() ?: 0) === 1;
+}
+/** Aziende che l'utente può amministrare. */
+function aziende_amministrate(array $u): array
+{
+    if (($u['ruolo_globale'] ?? $u['ruolo']) === 'admin') return array_map('intval', db()->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN));
+    $st = db()->prepare('SELECT azienda_id FROM utenti_aziende WHERE utente_id = ? AND admin = 1');
+    $st->execute([$u['id']]);
+    return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+}
+/** Utente che può amministrare almeno un'azienda; altrimenti 403. */
+function richiedi_amministratore(): array
+{
+    $u = richiedi();
+    if (!aziende_amministrate($u)) errore('Non hai i permessi per amministrare utenti e accessi.', 403);
+    return $u;
+}
+/** Ruoli di una divisione (codice => nome). */
+function ruoli_div(int $div): array
+{
+    $st = db()->prepare('SELECT codice, nome FROM ruoli_div WHERE divisione_id = ? ORDER BY ordine, nome');
+    $st->execute([$div]);
+    return array_column($st->fetchAll(), 'nome', 'codice');
+}
+/** Permessi di una divisione: ruolo => funzione => N/L/M (predefiniti per i ruoli storici + personalizzazioni). */
+function permessi_div(int $div): array
+{
+    static $c = [];
+    if (isset($c[$div])) return $c[$div];
+    $p = [];
+    foreach (array_keys(ruoli_div($div)) as $r) foreach (FUNZIONI as $f => $x) $p[$r][$f] = PERMESSI_DEFAULT[$r][$f] ?? ($f === 'canoni_importi' ? 'M' : 'N');
+    $st = db()->prepare('SELECT ruolo, funzione, livello FROM permessi_div WHERE divisione_id = ?');
+    $st->execute([$div]);
+    foreach ($st as $x) if (isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) $p[$x['ruolo']][$x['funzione']] = $x['livello'];
+    return $c[$div] = $p;
 }
 
 /** Richiede che l'utente abbia uno dei ruoli indicati (vuoto = qualsiasi utente collegato). */
@@ -207,20 +293,16 @@ JSON;
 const DOC_OGGETTI = ['cliente', 'cantiere', 'destinazione', 'contratto', 'preventivo', 'richiesta', 'rapportino', 'segnalazione', 'dipendente'];
 const STATI_CONTRATTO = ['bozza' => 'Bozza', 'inviato' => 'Inviato', 'firmato' => 'Firmato (in vigore)', 'scaduto' => 'Scaduto', 'disdetto' => 'Disdetto', 'annullato' => 'Annullato'];
 const STATI_PREVENTIVO = ['richiesto' => 'Richiesto', 'fatto' => 'Fatto', 'inviato' => 'Inviato', 'accettato' => 'Accettato', 'non_accettato' => 'Non accettato', 'standby' => 'Standby'];
-const PROGRAMMI = ['facility' => 'Facility Management'];   // l'analitica di Project è dentro Facility Management (funzione prj_analitica)
+const PROGRAMMI = ['facility' => 'Facility Management'];
+const TIPI_DIVISIONE = ['facility' => 'Facility Management', 'strade' => 'Strade e autostrade'];   // l'analitica di Project è dentro Facility Management (funzione prj_analitica)
 function livello_programma(array $u, string $prog): string
 {
+    // il "programma" è la divisione su cui si lavora: Facility Management o Strade e autostrade
+    $d = divisione_corrente();
+    if (!$d || $d['codice'] !== $prog) return 'N';
     if ($u['ruolo'] === 'admin') return 'M';
-    static $c = [];
-    if (!isset($c[$u['id']])) {
-        $c[$u['id']] = [];
-        if (tabella_esiste('utenti_programmi')) {
-            $st = db()->prepare('SELECT programma, livello FROM utenti_programmi WHERE utente_id = ?');
-            $st->execute([$u['id']]);
-            foreach ($st as $r) $c[$u['id']][$r['programma']] = $r['livello'];
-        } else $c[$u['id']]['facility'] = 'M';
-    }
-    return $c[$u['id']][$prog] ?? 'N';
+    if ($u['ruolo'] === '') return 'N';
+    return !empty($u['sola_lettura']) ? 'L' : 'M';
 }
 function richiedi_programma(string $prog, string $liv = 'L'): array
 {
@@ -233,7 +315,9 @@ function richiedi_programma(string $prog, string $liv = 'L'): array
 function permesso(array $u, string $f): string
 {
     if ($u['ruolo'] === 'admin') return 'M';
-    $p = permessi_tutti()[$u['ruolo']][$f] ?? 'N';
+    $d = divisione_corrente();
+    if (!$d || $d['codice'] !== 'facility' || $u['ruolo'] === '') return 'N';   // le funzioni attuali sono tutte di Facility Management
+    $p = permessi_div((int)$d['id'])[$u['ruolo']][$f] ?? 'N';
     $lp = livello_programma($u, 'facility');
     return $lp === 'N' ? 'N' : ($lp === 'L' && $p === 'M' ? (FUNZIONI[$f][1] === 'azione' ? 'N' : 'L') : $p);
 }
@@ -273,7 +357,13 @@ function lista_cdc($s): array
 /** Aziende a cui l'utente può accedere (admin: tutte). */
 function aziende_utente(array $u): array
 {
-    if ($u['ruolo'] === 'admin' || !tabella_esiste('utenti_aziende')) return db()->query('SELECT id, nome FROM aziende ORDER BY nome')->fetchAll();
+    if (($u['ruolo_globale'] ?? $u['ruolo']) === 'admin' || !tabella_esiste('utenti_aziende')) return db()->query('SELECT id, nome FROM aziende ORDER BY nome')->fetchAll();
+    if (tabella_esiste('utenti_accessi')) {   // aziende in cui ha accesso ad almeno una divisione, o che amministra
+        $st = db()->prepare('SELECT a.id, a.nome FROM aziende a WHERE EXISTS (SELECT 1 FROM utenti_accessi x JOIN divisioni d ON d.id = x.divisione_id WHERE x.utente_id = ? AND d.azienda_id = a.id AND d.attivo = 1)
+            OR EXISTS (SELECT 1 FROM utenti_aziende ua WHERE ua.utente_id = ? AND ua.azienda_id = a.id AND ua.admin = 1) ORDER BY a.nome');
+        $st->execute([$u['id'], $u['id']]);
+        return $st->fetchAll();
+    }
     $st = db()->prepare('SELECT a.id, a.nome FROM aziende a JOIN utenti_aziende ua ON ua.azienda_id = a.id WHERE ua.utente_id = ? ORDER BY a.nome');
     $st->execute([$u['id']]);
     return $st->fetchAll();
@@ -836,6 +926,21 @@ function aggiorna_schema(): void
       UNIQUE KEY uk_cm (azienda_id, valido_dal)) $T");
     if (!colonna_esiste('preventivi', 'contratto_id')) $pdo->exec('ALTER TABLE preventivi ADD contratto_id INT NULL, ADD valore_annuo DECIMAL(14,2) NULL, ADD valore_totale DECIMAL(14,2) NULL, ADD KEY k_prev_contr (contratto_id)');
     if (!colonna_esiste('allegati', 'gruppo')) $pdo->exec("ALTER TABLE allegati ADD gruppo VARCHAR(5) NOT NULL DEFAULT ''");
+    // v36: aziende -> divisioni (Facility Management, Strade e autostrade); ruoli, permessi e accessi per azienda e divisione; flussi autorizzativi
+    $pdo->exec("CREATE TABLE IF NOT EXISTS divisioni (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(20) NOT NULL, nome VARCHAR(100) NOT NULL,
+      ordine INT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_div (azienda_id, codice),
+      CONSTRAINT fk_div_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ruoli_div (id INT AUTO_INCREMENT PRIMARY KEY, divisione_id INT NOT NULL, codice VARCHAR(20) NOT NULL, nome VARCHAR(60) NOT NULL, ordine SMALLINT NOT NULL DEFAULT 50,
+      UNIQUE KEY uk_rd (divisione_id, codice), CONSTRAINT fk_rd_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS permessi_div (divisione_id INT NOT NULL, ruolo VARCHAR(20) NOT NULL, funzione VARCHAR(40) NOT NULL, livello CHAR(1) NOT NULL,
+      PRIMARY KEY (divisione_id, ruolo, funzione), CONSTRAINT fk_pd_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS utenti_accessi (utente_id INT NOT NULL, divisione_id INT NOT NULL, ruolo VARCHAR(20) NOT NULL, area_id INT NULL, sola_lettura TINYINT(1) NOT NULL DEFAULT 0,
+      PRIMARY KEY (utente_id, divisione_id), KEY k_ux_div (divisione_id),
+      CONSTRAINT fk_ux_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE, CONSTRAINT fk_ux_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS flussi (divisione_id INT NOT NULL, tipo VARCHAR(20) NOT NULL, passi MEDIUMTEXT NOT NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      PRIMARY KEY (divisione_id, tipo), CONSTRAINT fk_fl_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE) $T");
+    if (!colonna_esiste('utenti_aziende', 'admin')) $pdo->exec('ALTER TABLE utenti_aziende ADD admin TINYINT(1) NOT NULL DEFAULT 0');
+    if ((int)$pdo->query('SELECT COUNT(*) FROM divisioni')->fetchColumn() === 0) migra_divisioni($pdo);
     // v35: gestione documentale (categorie a due livelli, date e scadenze, collegamenti a più oggetti)
     $pdo->exec("CREATE TABLE IF NOT EXISTS doc_categorie (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(80) NOT NULL, padre_id INT NULL, ordine INT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1,
       KEY k_dc_padre (padre_id), CONSTRAINT fk_dc_padre FOREIGN KEY (padre_id) REFERENCES doc_categorie(id) ON DELETE CASCADE) $T");
@@ -1291,3 +1396,47 @@ function separa_canoni_budget(PDO $pdo, string $T): void
     $pdo->exec('ALTER TABLE rate_fatturazione DROP INDEX uk_rata');
     $pdo->exec('ALTER TABLE rate_fatturazione ADD UNIQUE KEY uk_rata_can (canone_id, periodo_dal)');
 }
+
+/** v36: ogni azienda ottiene la divisione Facility Management (con i ruoli e permessi attuali e gli accessi degli utenti); IGSA anche Strade e autostrade. */
+function migra_divisioni(PDO $pdo): void
+{
+    $ruoli = tabella_esiste('ruoli') ? $pdo->query("SELECT codice, nome, ordine FROM ruoli WHERE codice <> 'admin'")->fetchAll() : [];
+    if (!$ruoli) foreach (RUOLI as $c => $n) if ($c !== 'admin') $ruoli[] = ['codice' => $c, 'nome' => $n, 'ordine' => 50];
+    $perm = tabella_esiste('permessi') ? $pdo->query("SELECT ruolo, funzione, livello FROM permessi WHERE ruolo <> 'admin'")->fetchAll() : [];
+    $prog = [];
+    if (tabella_esiste('utenti_programmi')) foreach ($pdo->query("SELECT utente_id, livello FROM utenti_programmi WHERE programma = 'facility'") as $r) $prog[(int)$r['utente_id']] = $r['livello'];
+    $utenti = $pdo->query("SELECT id, ruolo, area_id FROM utenti WHERE ruolo <> 'admin'")->fetchAll();
+    $ua = [];
+    foreach ($pdo->query('SELECT utente_id, azienda_id FROM utenti_aziende') as $r) $ua[(int)$r['azienda_id']][] = (int)$r['utente_id'];
+    $insD = $pdo->prepare('INSERT INTO divisioni (azienda_id, codice, nome, ordine) VALUES (?, ?, ?, ?)');
+    $insR = $pdo->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)');
+    $insP = $pdo->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
+    $insA = $pdo->prepare('INSERT IGNORE INTO utenti_accessi (utente_id, divisione_id, ruolo, area_id, sola_lettura) VALUES (?, ?, ?, ?, ?)');
+    $aziende = $pdo->query('SELECT id, nome FROM aziende ORDER BY id')->fetchAll();
+    $igsa = null;
+    foreach ($aziende as $a) if (mb_strtoupper(trim($a['nome'])) === 'IGSA') $igsa = (int)$a['id'];
+    foreach ($aziende as $a) {
+        $insD->execute([$a['id'], 'facility', 'Facility Management', 1]);
+        $div = (int)$pdo->lastInsertId();
+        foreach ($ruoli as $r) $insR->execute([$div, $r['codice'], $r['nome'], (int)$r['ordine']]);
+        foreach ($perm as $x) $insP->execute([$div, $x['ruolo'], $x['funzione'], $x['livello']]);
+        foreach ($utenti as $u) {
+            $lv = $prog[(int)$u['id']] ?? null;
+            if (!$lv || !in_array((int)$u['id'], $ua[(int)$a['id']] ?? [], true)) continue;   // senza accesso a Facility Management o a questa azienda
+            $insA->execute([$u['id'], $div, $u['ruolo'], $u['area_id'], $lv === 'L' ? 1 : 0]);
+        }
+        if ((int)$a['id'] === $igsa) {
+            $insD->execute([$a['id'], 'strade', 'Strade e autostrade', 2]);
+            $ds = (int)$pdo->lastInsertId();
+            foreach ([['capo_cantiere', 'Capo cantiere', 10], ['magazzino', 'Magazzino', 20], ['acquisti', 'Ufficio acquisti', 30], ['titolare', 'Titolare', 40]] as [$c, $n, $o]) $insR->execute([$ds, $c, $n, $o]);
+            $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, 'acquisti', ?, UTC_TIMESTAMP(), 'sistema')")->execute([$ds, json_encode(FLUSSO_ACQUISTI_BASE, JSON_UNESCAPED_UNICODE)]);
+        }
+    }
+}
+/** Flusso autorizzativo degli acquisti proposto per la divisione stradale. */
+const FLUSSO_ACQUISTI_BASE = [
+    ['nome' => "Richiesta d'acquisto", 'tipo' => 'richiesta', 'ruoli' => ['capo_cantiere'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => '', 'azioni' => ['invia'], 'note' => 'Il capo cantiere compila la richiesta (RdA).'],
+    ['nome' => 'Verifica disponibilità', 'tipo' => 'verifica', 'ruoli' => ['magazzino'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 1, 'seSalta' => 'chiudi', 'azioni' => ['approva', 'rimanda'], 'note' => 'Se il materiale è disponibile in magazzino la richiesta si chiude qui.'],
+    ['nome' => 'Preventivi fornitori', 'tipo' => 'preventivi', 'ruoli' => ['acquisti'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => '', 'azioni' => ['approva', 'rimanda', 'rifiuta'], 'note' => "L'ufficio acquisti raccoglie e confronta i preventivi."],
+    ['nome' => 'Autorizzazione', 'tipo' => 'autorizzazione', 'ruoli' => ['titolare'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => '', 'azioni' => ['approva', 'rimanda', 'rifiuta'], 'note' => "I titolari autorizzano l'ordine."],
+];

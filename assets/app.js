@@ -65,19 +65,22 @@ const S={canoni:new Map(),budgetOre:new Map(),budSel:new Set(),bdSel:new Set(),t
 {const t=new Date();S.year=t.getFullYear();S.month=t.getMonth()+1;S.fy=S.year}
 const isAdmin=()=>S.user&&S.user.ruolo==="admin";
 /* permessi per funzione: N nessuno, L sola lettura, M modifica (dal server) */
-const livProg=p=>!S.user?"N":S.user.ruolo==="admin"?"M":((S.user.programmi||{})[p]||"N");
+const livProg=p=>!S.user?"N":((S.user.programmi||{})[p]||"N");   // il "programma" è la divisione corrente (Facility Management, Strade e autostrade)
 const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const p=(S.user.permessi||{})[f]||"N",lp=livProg("facility");
   return lp==="N"?"N":lp==="L"&&p==="M"?(["rilevazione_controllo","rap_fatturabile","rap_fatturato"].includes(f)?"N":"L"):p};
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  utenti:"#admin",azzera:"#admin",permessi:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  utenti:"#amm",permessi:"#amm",flussi:"#amm",aziende:"#admin",strade:"#strade",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
-const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, anagrafiche, canoni, rate, contabilità analitica, ore paghe.",icona:"🏢"},
-  admin:{nome:"Amministrazione",desc:"Utenti, accesso ai programmi e alle aziende, registro attività.",icona:"🔐"}};
-const progDi=v=>v==="home"?null:v==="utenti"?"admin":VIEW_FUNZ[v]==="#project"?"project":"facility";
-const progAccessibile=p=>p==="admin"?isAdmin():livProg(p)!=="N";
-const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#project")return livProg("project")!=="N";return livProg("facility")!=="N"&&puoV(f)};
+const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
+  strade:{nome:"Strade e autostrade",desc:"Divisione stradale: richieste d'acquisto e funzioni dedicate (in preparazione).",icona:"🛣️"},
+  admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
+const ICONA_DIV={facility:"🏢",strade:"🛣️"};
+const progDi=v=>v==="home"?null:["utenti","permessi","flussi","aziende"].includes(v)?"admin":v==="strade"?"strade":"facility";
+const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
+const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";return livProg("facility")!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const vedeImporti=()=>puoV("canoni_importi");   // dati economici dei canoni (parametrizzabile per ruolo)
 const puoControllo=()=>puoM("rilevazione")&&puoM("rilevazione_controllo");
@@ -199,7 +202,7 @@ function scegliAzienda(forzato){
 $("azList").onclick=async e=>{const b=e.target.closest("button[data-az]");if(!b)return;
   if(+b.dataset.az===S.user.aziendaId){$("azDlg").close();return}
   if((S.dirty||S.kDirty)&&!(await ask("Ci sono modifiche non salvate: cambiando azienda andranno perse. Continuare?","Cambia azienda")))return;
-  try{await api("azienda_scegli",{aziendaId:+b.dataset.az});S.dirty=S.kDirty=false;location.reload()}catch(err){toast(err.message)}};
+  try{await api("azienda_scegli",{aziendaId:+b.dataset.az});S.dirty=S.kDirty=false;history.replaceState(null,"","#");location.reload()}catch(err){toast(err.message)}};
 $("azChiudi").onclick=()=>$("azDlg").close();
 $("azBtn").onclick=()=>scegliAzienda(false);
 $("umAz").onclick=()=>scegliAzienda(false);
@@ -228,30 +231,49 @@ function aggiornaMenu(){
   document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=g.dataset.prog!==S.prog||![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
   // titoletti dentro i menu: visibili solo se sotto c'è almeno una voce visibile
   document.querySelectorAll("nav.tabs .gsep").forEach(sep=>{let n=sep.nextElementSibling,vis=false;while(n&&!n.classList.contains("gsep")){if(n.matches("button[data-view]")&&!n.hidden){vis=true;break}n=n.nextElementSibling}sep.hidden=!vis});
-  const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=p?p.nome:"Pagina iniziale";
+  const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=S.prog==="admin"?"Amministrazione":S.user&&S.user.divisioneNome?S.user.divisioneNome+" ▾":S.user&&S.user.aziendaId?"Scegli la divisione":p?p.nome:"Pagina iniziale";
 }
-function primaVista(p){return p==="admin"?"utenti":(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}
+function primaVista(p){return p==="admin"?"utenti":p==="strade"?"strade":(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}
 function apriHome(){
   $("homeSaluto").textContent=`Ciao ${S.user.nome||S.user.username}`;
-  const L=Object.entries(PROGRAMMI).filter(([k])=>progAccessibile(k));
-  $("homeTiles").innerHTML=L.length?L.map(([k,p])=>`<button class="tile" type="button" data-prog-apri="${k}"><span class="ic">${p.icona}</span><b>${esc(p.nome)}</b><span class="note">${esc(p.desc)}</span>${k!=="admin"&&livProg(k)==="L"?`<span class="pill">consultazione</span>`:""}</button>`).join("")
-    :`<div class="empty">Non sei abilitato a nessun programma: chiedi all'amministratore.</div>`;
+  const az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);
+  if(!az){$("homeNota").textContent="Scegli l'azienda su cui lavorare.";
+    $("homeTiles").innerHTML=((S.user.aziende||[]).map(a=>`<button class="tile" type="button" data-az-apri="${a.id}"><span class="ic">🏛️</span><b>${esc(a.nome)}</b></button>`).join("")
+      +(puoAmm()?`<button class="tile" type="button" data-prog-apri="admin"><span class="ic">🔐</span><b>Amministrazione</b><span class="note">${esc(PROGRAMMI.admin.desc)}</span></button>`:""))||`<div class="empty">Non sei abilitato a nessuna azienda: chiedi all'amministratore.</div>`;return}
+  $("homeNota").textContent=`${az.nome}: scegli la divisione in cui lavorare. Puoi cambiare azienda dai pulsanti in alto e tornare qui con il pulsante ⌂.`;
+  const D=S.user.divisioni||[];
+  $("homeTiles").innerHTML=D.map(d=>`<button class="tile${d.id===S.user.divisioneId?" cur":""}" type="button" data-div-apri="${d.id}"><span class="ic">${ICONA_DIV[d.codice]||"📁"}</span><b>${esc(d.nome)}</b><span class="note">${esc((PROGRAMMI[d.codice]||{}).desc||"")}</span><span class="pill">${esc(d.ruoloNome||d.ruolo)}${d.solaLettura?" · consultazione":""}</span></button>`).join("")
+    +(puoAmm()?`<button class="tile" type="button" data-prog-apri="admin"><span class="ic">🔐</span><b>Amministrazione</b><span class="note">${esc(PROGRAMMI.admin.desc)}</span></button>`:"")
+    ||`<div class="empty">In ${esc(az.nome)} non sei abilitato a nessuna divisione: chiedi all'amministratore.</div>`;
 }
-$("homeTiles").addEventListener("click",e=>{const b=e.target.closest("[data-prog-apri]");if(b)showView(primaVista(b.dataset.progApri))});
+$("homeTiles").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-prog-apri]");if(b){showView(primaVista(b.dataset.progApri));return}
+  const d=e.target.closest("[data-div-apri]");if(d){if(+d.dataset.divApri===S.user.divisioneId){showView(primaVista(S.user.divisione));return}
+    try{await api("divisione_scegli",{divisioneId:+d.dataset.divApri});history.replaceState(null,"","#");location.reload()}catch(err){toast(err.message)}return}
+  const a=e.target.closest("[data-az-apri]");if(a)cambiaAzienda(+a.dataset.azApri);
+});
+async function cambiaAzienda(id){
+  if(id===S.user.aziendaId){showView("home");return}
+  if((S.dirty||S.kDirty)&&!(await ask("Ci sono modifiche non salvate: cambiando azienda andranno perse. Continuare?","Cambia azienda")))return;
+  try{await api("azienda_scegli",{aziendaId:id});S.dirty=S.kDirty=false;history.replaceState(null,"","#");location.reload()}catch(err){toast(err.message)}
+}
+$("azSeg").addEventListener("click",e=>{const b=e.target.closest("[data-azs]");if(b)cambiaAzienda(+b.dataset.azs)});
 $("progBtn").onclick=async()=>{if((S.dirty||S.kDirty)&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;S.dirty=S.kDirty=false;showView("home")};
 
 function avviaSessione(){
   applicaRuolo();
   const az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);
-  $("azBtn").hidden=false;$("azBtn").textContent=az?az.nome:"Scegli azienda";$("azBtn").disabled=(S.user.aziende||[]).length<2&&!!az;
+  // aziende in alto (al posto del vecchio pulsante del programma), poi la divisione
+  $("azBtn").hidden=true;
+  $("azSeg").hidden=!(S.user.aziende||[]).length;
+  $("azSeg").innerHTML=(S.user.aziende||[]).map(a=>`<button type="button" data-azs="${a.id}" class="${a.id===S.user.aziendaId?"on":""}" aria-pressed="${a.id===S.user.aziendaId}">${esc(a.nome)}</button>`).join("");
   $("umAz").hidden=(S.user.aziende||[]).length<2;
-  document.title=(az?az.nome+" · ":"")+($("appName").textContent||"IgsaFacility");
-  if(!az){scegliAzienda(true);return}
+  document.title=(az?az.nome+" · ":"")+(S.user.divisioneNome?S.user.divisioneNome+" · ":"")+($("appName").textContent||"IgsaFacility");
   if(S.user.cambioPassword)apriPwd(true);
-  // programma iniziale: quello dell'indirizzo, oppure l'unico accessibile, oppure la pagina iniziale
+  // pagina iniziale: senza azienda o divisione si sceglie lì; altrimenti la vista dell'indirizzo o la prima della divisione
   let v=location.hash.slice(1);const mh=v.match(/^cantieri\/(\d+)$/);if(mh){v="cantieri";S.apriCantId=+mh[1]}
-  const progs=Object.keys(PROGRAMMI).filter(progAccessibile);
-  showView(VIEWS.includes(v)&&v!=="home"&&vedeVista(v)?v:progs.length===1?primaVista(progs[0]):"home");
+  if(!az||!S.user.divisioneId){showView(VIEWS.includes(v)&&progDi(v)==="admin"&&vedeVista(v)?v:"home")}
+  else showView(VIEWS.includes(v)&&v!=="home"&&vedeVista(v)?v:primaVista(S.user.divisione));
   caricaDati();
   clearInterval(pollTimer);
   pollTimer=setInterval(()=>{if(S.user&&document.visibilityState==="visible"&&!S.dirty&&!S.kDirty&&!staScrivendo())caricaDati()},60000);
@@ -1103,7 +1125,7 @@ function renderFestivi(){
 }
 $("fyPrev").onclick=()=>{S.fy--;renderFestivi()};$("fyNext").onclick=()=>{S.fy++;renderFestivi()};
 $("fForm").addEventListener("submit",async e=>{e.preventDefault();const d=$("fData").value;if(!d){toast("Indica la data");return}
-  try{await api("festivo_aggiungi",{data:d,descrizione:$("fDesc").value.trim(),cantiere:$("fCant").value.trim()});$("fForm").reset();toast("Festività aggiunta");await caricaDati()}catch(err){toast(err.message)}});
+  try{await api("festivo_aggiungi",{data:d,descrizione:$("fDesc").value.trim(),cantiere:$("fCantF").value.trim()});$("fForm").reset();toast("Festività aggiunta");await caricaDati()}catch(err){toast(err.message)}});
 $("extraTable").addEventListener("click",async e=>{const b=e.target.closest("[data-delf]");if(!b)return;try{await api("festivo_elimina",{id:+b.dataset.delf});await caricaDati()}catch(err){toast(err.message)}});
 
 /* ================= Tabelle (admin) ================= */
@@ -1196,51 +1218,6 @@ drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over
 drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
 drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");onFile(e.dataTransfer.files[0])});
 $("impPreview").addEventListener("click",e=>{if(e.target.id==="bImpMerge")eseguiImport("aggiorna");if(e.target.id==="bImpReplace")eseguiImport("sostituisci")});
-
-/* ================= vista Utenti (admin) ================= */
-async function caricaUtenti(){
-  if(!isAdmin())return;
-  try{
-    const [u,l]=await Promise.all([api("utenti"),api("registro")]);
-    S.utenti=u.utenti;
-    $("uTable").innerHTML=`<tr><th>Utente</th><th>Nome</th><th>Email</th><th>Ruolo</th><th>Programmi</th><th>Aziende</th><th>Area</th><th>Stato</th><th>Ultimo accesso</th></tr>`+S.utenti.map(x=>`<tr class="click" data-uid="${x.id}"><td>${esc(x.username)}</td><td>${esc(x.nome)}</td><td>${x.email?esc(x.email):`<span class="pill warn">manca</span>`}</td><td><span class="role">${esc((S.ruoli||RUOLI)[x.ruolo]||x.ruolo)}</span></td><td>${x.ruolo==="admin"?"tutti":Object.entries(x.programmi||{}).map(([k,l])=>esc((PROGRAMMI[k]||{nome:k}).nome)+(l==="L"?" (consult.)":"")).join("<br>")||`<span class="pill warn">nessuno</span>`}</td><td>${x.ruolo==="admin"?"tutte":esc((S.aziende||[]).filter(a=>(x.aziende||[]).includes(a.id)).map(a=>a.nome).join(", "))||`<span class="pill warn">nessuna</span>`}</td><td>${esc(x.area||"tutte")}</td><td>${x.attivo?"attivo":`<span class="badge-off">disattivato</span>`}${x.cambio_password?` <span class="pill warn">deve cambiare password</span>`:""}</td><td>${esc(itDateTime(x.ultimo_accesso))||"mai"}</td></tr>`).join("");
-    $("logTable").innerHTML=`<tr><th>Quando</th><th>Utente</th><th>Azione</th><th>Dettaglio</th></tr>`+l.registro.map(r=>`<tr><td>${esc(itDateTime(r.ts))}</td><td>${esc(r.utente)}</td><td>${esc(r.azione.replace(/_/g," "))}</td><td>${esc(r.dettaglio)}</td></tr>`).join("");
-  }catch(err){toast(err.message)}
-}
-function renderUForm(){
-  const u=S.uEdit,f=$("uForm");if(!u){f.hidden=true;return}
-  f.hidden=false;
-  f.innerHTML=`<h2>${u.id?"Modifica utente "+esc(u.username):"Nuovo utente"}</h2>
-   <form id="uFrm" class="frm" autocomplete="off">
-    <label for="u_user">Nome utente<input id="u_user" required value="${esc(u.username||"")}"></label>
-    <label for="u_nome">Nome e cognome<input id="u_nome" value="${esc(u.nome||"")}"></label>
-    <label for="u_mail">Email (riceve il codice di accesso)<input id="u_mail" type="email" required value="${esc(u.email||"")}"></label>
-    <label for="u_ruolo">Ruolo<select id="u_ruolo">${Object.entries(S.ruoli||RUOLI).map(([k,v])=>`<option value="${k}" ${u.ruolo===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
-    <label for="u_area">Area<select id="u_area">${opz(S.aree,u.area_id||0,"— nessuna: vede tutti i cantieri —")}</select></label>
-    <fieldset class="wide" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px"><legend>Accesso ai programmi (l'Admin accede a tutto)</legend>
-      ${Object.entries(PROGRAMMI).filter(([k])=>k!=="admin").map(([k,p])=>`<label style="display:inline-flex;flex-direction:column;margin-right:24px">${esc(p.nome)}<select class="u_prog" data-prog="${k}" data-nosearch="1">${[["N","Nessun accesso"],["L","Consultazione"],["M","Gestione"]].map(([v,t])=>`<option value="${v}" ${((u.programmi||{})[k]||"N")===v?"selected":""}>${t}</option>`).join("")}</select></label>`).join("")}
-      <p class="note" style="margin:6px 0 0">In Facility Management cosa vede e modifica l'utente dipende anche dal <b>ruolo</b> (Impostazioni → Permessi); con "Consultazione" vede tutto in sola lettura.</p></fieldset>
-    <fieldset class="wide u-az" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px"><legend>Aziende su cui può lavorare (l'Admin le vede tutte)</legend>
-      ${(S.aziende||[]).map(a=>`<label class="chk" style="display:inline-flex;margin-right:16px"><input type="checkbox" class="u_az" value="${a.id}" ${(u.aziende||[]).includes(a.id)?"checked":""}> ${esc(a.nome)}</label>`).join("")}</fieldset>
-    <label for="u_pass">${u.id?"Nuova password (lascia vuoto per non cambiarla)":"Password iniziale"}<input id="u_pass" type="password" autocomplete="new-password" ${u.id?"":"required"}></label>
-    <label class="chk"><input type="checkbox" id="u_att" ${u.attivo!==0?"checked":""}> Utente attivo</label>
-    <p class="note wide" style="margin:0">La password iniziale o reimpostata va cambiata dall'utente al primo accesso. Minimo 10 caratteri, con lettere e numeri.</p>
-    <div class="actions wide"><button class="btn" type="button" id="uCancel">Chiudi</button>${u.id&&u.dispositivi?`<button class="btn" type="button" id="uRev">Revoca ${u.dispositivi} ${u.dispositivi===1?"dispositivo ricordato":"dispositivi ricordati"}</button>`:""}${u.id&&u.id!==S.user.id?`<button class="btn danger" type="button" id="uDel">Elimina utente</button>`:""}<button class="btn primary" type="submit">Salva utente</button></div>
-   </form>`;
-  f.scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-$("bNewU").onclick=()=>{S.uEdit={id:0,ruolo:"gestore",attivo:1,area_id:0,aziende:[S.user.aziendaId],programmi:{facility:"M"}};renderUForm();$("u_user").focus()};
-$("uTable").addEventListener("click",e=>{const r=e.target.closest("tr[data-uid]");if(!r)return;S.uEdit={...S.utenti.find(x=>x.id===+r.dataset.uid)};renderUForm()});
-$("uForm").addEventListener("click",async e=>{
-  if(e.target.id==="uCancel"){S.uEdit=null;renderUForm()}
-  if(e.target.id==="uRev"){try{await api("utente_revoca_dispositivi",{id:S.uEdit.id});toast("Dispositivi revocati: al prossimo accesso servirà di nuovo il codice");S.uEdit=null;renderUForm();caricaUtenti()}catch(err){toast(err.message)}}
-  if(e.target.id==="uDel"){if(!(await ask(`Eliminare l'utente ${S.uEdit.username}?`,"Elimina")))return;
-    try{await api("utente_elimina",{id:S.uEdit.id});S.uEdit=null;renderUForm();toast("Utente eliminato");caricaUtenti()}catch(err){toast(err.message)}}
-});
-$("uForm").addEventListener("submit",async e=>{e.preventDefault();
-  const body={id:S.uEdit.id||0,username:$("u_user").value.trim(),nome:$("u_nome").value.trim(),email:$("u_mail").value.trim(),ruolo:$("u_ruolo").value,areaId:+$("u_area").value||0,attivo:$("u_att").checked?1:0,password:$("u_pass").value,aziende:[...document.querySelectorAll(".u_az:checked")].map(x=>+x.value),
-    programmi:Object.fromEntries([...document.querySelectorAll(".u_prog")].map(s=>[s.dataset.prog,s.value]))};
-  try{await api("utente_salva",body);S.uEdit=null;renderUForm();toast("Utente salvato");caricaUtenti()}catch(err){toast(err.message)}});
 
 /* ================= Destinazioni (admin) ================= */
 const CAMPI_D=[["nome","Nome destinazione *"],["indirizzo","Indirizzo"],["cap","CAP"],["citta","Città"],["provincia","Provincia"]];
@@ -1411,10 +1388,10 @@ $("azForm").addEventListener("submit",async e=>{
   const cosa=[$("azPrev").checked&&"Rilevazione ore",$("azExtra").checked&&"Extra"].filter(Boolean).join(" e ");
   if(!cosa){toast("Scegli cosa azzerare");return}
   if(!(await ask(`Ultima conferma: cancellare i dati inseriti di ${cosa}? Le anagrafiche non vengono toccate.`,"Azzera")))return;
-  $("azBtn").disabled=true;
+  $("azzBtn").disabled=true;
   try{const r=await api("azzera_dati",{conferma:"AZZERA",password:$("azPwd").value,previsto:$("azPrev").checked,extra:$("azExtra").checked});
     const tot=Object.values(r.eliminati).reduce((a,b)=>a+b,0);toast(`Fatto: ${tot} righe eliminate. Copia di sicurezza: ${r.copia}`,8000);S.selMode=null;await caricaDati();await apriAzzera()}
-  catch(err){toast(err.message,6000)}finally{$("azBtn").disabled=false}
+  catch(err){toast(err.message,6000)}finally{$("azzBtn").disabled=false}
 });
 
 /* ================= Tabelle: articoli ================= */
@@ -1965,7 +1942,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -1978,7 +1955,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")caricaUtenti();if(v==="permessi")apriPermessi();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -2383,35 +2360,6 @@ function impostaSolaLettura(v){
 }
 
 /* ================= Impostazioni → Permessi (solo admin) ================= */
-async function apriPermessi(){
-  if(!isAdmin())return;
-  try{S.pm=await api("permessi");S.pmDraft=clone(S.pm.permessi);S.pmDirty=false;renderPermessi()}catch(err){toast(err.message)}
-}
-function renderPermessi(){
-  const P=S.pm,R=Object.entries(P.ruoli);
-  const opt=(t,v)=>t==="azione"?`<option value="N" ${v!=="M"?"selected":""}>No</option><option value="M" ${v==="M"?"selected":""}>Sì</option>`
-    :`<option value="N" ${v==="N"?"selected":""}>Nessun accesso</option><option value="L" ${v==="L"?"selected":""}>Sola lettura</option><option value="M" ${v==="M"?"selected":""}>Modifica</option>`;
-  const rr=P.elencoRuoli;
-  $("rlWrap").innerHTML=`<table class="simple"><tr><th>Ruolo</th><th>Codice</th><th class="num">Utenti</th><th></th></tr>
-    ${rr.map(r=>`<tr><td>${r.sistema?`<b>${esc(r.nome)}</b> <span class="note">(accesso completo, non modificabile)</span>`:`<input class="tbin" data-rln="${esc(r.codice)}" value="${esc(r.nome)}" maxlength="60" aria-label="Nome ruolo">`}</td><td class="note">${esc(r.codice)}</td><td class="num">${r.utenti}</td>
-      <td style="text-align:right;white-space:nowrap">${r.sistema?"":`<button class="btn small" data-rls="${esc(r.codice)}" type="button">Salva</button> <button class="btn small danger" data-rld="${esc(r.codice)}" type="button" ${r.utenti?`disabled title="Assegnato a ${r.utenti} utenti"`:""}>Elimina</button>`}</td></tr>`).join("")}
-    <tr><td><input class="tbin" data-rln="" placeholder="Nuovo ruolo, es. Capo cantiere" maxlength="60" aria-label="Nuovo ruolo"></td><td></td><td></td><td style="text-align:right"><button class="btn small primary" data-rls="" type="button">Aggiungi</button></td></tr></table>`;
-  $("pmWrap").innerHTML=`<table class="simple perm"><tr><th>Funzione</th>${R.map(([,n])=>`<th>${esc(n)}</th>`).join("")}</tr>
-    ${P.funzioni.map(f=>`<tr class="${f.tipo}"><td>${f.tipo==="azione"?"↳ ":""}${esc(f.nome)}</td>${R.map(([r])=>{const v=S.pmDraft[r][f.chiave];return `<td><select data-pr="${r}" data-pf="${f.chiave}" data-nosearch="1" class="lv-${v}">${opt(f.tipo,v)}</select></td>`}).join("")}</tr>`).join("")}</table>`;
-  $("pmSave").disabled=!S.pmDirty;
-}
-$("rlWrap").addEventListener("click",async e=>{const s=e.target.closest("[data-rls]"),d=e.target.closest("[data-rld]");
-  try{
-    if(s){if(S.pmDirty&&!(await ask("Ci sono permessi non salvati: verranno persi. Continuare?","Continua")))return;const c=s.dataset.rls,nome=document.querySelector(`[data-rln="${c}"]`).value.trim();if(!nome){toast("Indica il nome del ruolo");return}
-      const r=await api("ruolo_salva",{codice:c,nome});toast(c?"Ruolo rinominato":`Ruolo "${nome}" creato: impostane i permessi qui sotto (parte senza accessi)`,6000);await caricaDati();await apriPermessi()}
-    if(d){if(!(await ask("Eliminare il ruolo e i suoi permessi?","Elimina")))return;await api("ruolo_elimina",{codice:d.dataset.rld});toast("Ruolo eliminato");await caricaDati();await apriPermessi()}
-  }catch(err){toast(err.message,6000)}});
-$("pmWrap").addEventListener("change",e=>{const t=e.target;if(!t.dataset.pr)return;S.pmDraft[t.dataset.pr][t.dataset.pf]=t.value;t.className="lv-"+t.value;S.pmDirty=true;$("pmSave").disabled=false});
-$("pmSave").onclick=async()=>{try{await api("permessi_salva",{permessi:S.pmDraft});toast("Permessi salvati: valgono dal prossimo accesso (o ricaricando la pagina) degli utenti");S.pmDirty=false;apriPermessi()}catch(err){toast(err.message,6000)}};
-$("pmDef").onclick=async()=>{if(!(await ask("Riportare tutti i permessi ai valori predefiniti? Premi poi Salva permessi per confermare.","Ripristina")))return;
-  for(const r of Object.keys(S.pmDraft))for(const f of Object.keys(S.pmDraft[r]))S.pmDraft[r][f]=(S.pm.predefiniti[r]||{})[f]||"N";S.pmDirty=true;renderPermessi()};
-
-
 /* ================= Personale → Ore paghe =================
    Dati: dai soli cantieri Controllati dell'azienda. Ore ordinarie per cantiere e giorno; giustificativi (ore) e ore con codice (es. notturno N) restano nel loro giorno.
    "Prepara per paghe": ridistribuisce le ore ordinarie del mese di ogni dipendente in modo omogeneo (a quarti d'ora), prima sui feriali
@@ -3454,7 +3402,7 @@ async function apriContratti(){
   $("ctNuovo").hidden=!puoM("contratti");
   if(S.ct)renderContratto();else renderContratti();
 }
-function ctFiltrati(){const fa=$("ctAnno").value,fs=$("ctStato").value,fc=$("ctCli").value,q=$("ctTxt").value.trim().toLowerCase(),sc=$("ctScad").checked;
+function ctFiltrati(){const fa=$("ctAnno").value,fs=$("ctStato").value,fc=$("ctCli").value,q=$("kTxt").value.trim().toLowerCase(),sc=$("ctScad").checked;
   return (S.ctL||[]).filter(c=>(!fa||String(c.anno)===fa)&&(!fs||c.stato===fs)&&(!fc||String(c.clienteId)===fc)&&(!sc||ctAlert(c))&&(!q||`${c.protocollo} ${c.cliente} ${c.oggetto} ${c.preventivi}`.toLowerCase().includes(q)))}
 function renderContratti(){
   $("ctBar").hidden=false;
@@ -3471,7 +3419,7 @@ function renderContratti(){
      <td><span class="ctst ctst-${c.stato}">${STATI_CTR[c.stato]}</span></td><td class="note">${esc(c.preventivi)}</td></tr>`}).join("")
      :`<tr><td colspan="9" class="empty">Nessun contratto.</td></tr>`}</tbody></table></div>`;
 }
-["ctAnno","ctStato","ctCli","ctScad"].forEach(id=>$(id).addEventListener("change",()=>{if(!S.ct)renderContratti()}));$("ctTxt").addEventListener("input",()=>{if(!S.ct)renderContratti()});
+["ctAnno","ctStato","ctCli","ctScad"].forEach(id=>$(id).addEventListener("change",()=>{if(!S.ct)renderContratti()}));$("kTxt").addEventListener("input",()=>{if(!S.ct)renderContratti()});
 $("ctOff").addEventListener("click",e=>{const tr=e.target.closest("tr[data-ctid]");if(tr&&!S.ct)apriContratto(+tr.dataset.ctid)});
 async function apriContratto(id){try{const d=await api("contratto",undefined,"&id="+id);S.ct=d.contratto;S.ctDirty=false;renderContratto();$("ctOff").scrollIntoView({block:"start"})}catch(err){toast(err.message)}}
 function committenteDa(k){if(!k)return "";const sede=[[k.citta,k.provincia?`(${k.provincia})`:""].filter(Boolean).join(" "),k.indirizzo].filter(x=>String(x||"").trim()).join(", ");
@@ -3592,7 +3540,7 @@ $("ctOff").addEventListener("click",async e=>{
   if(b.dataset.cord){const L=c.stampa.map(a=>({id:a.id,gruppo:a.gruppo})),i=L.findIndex(a=>a.id===+b.dataset.cord),j=i+(+b.dataset.dir);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];
     try{await api("contratto_ordina",{id:c.id,allegati:L});apriContratto(c.id)}catch(err){toast(err.message)}return}
 });
-$("ctXls").onclick=()=>{
+$("kXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const aoa=[["Numero","Data","Cliente","Oggetto","Decorrenza","Scadenza","Preavviso gg","Valore annuo","Valore complessivo","Stato","Preventivi"]];
   for(const c of ctFiltrati())aoa.push([c.protocollo,itDate(c.data),c.cliente,c.oggetto,itDate(c.decorrenza),itDate(c.scadenza),c.preavviso,c.valoreAnnuo,c.valoreTotale,STATI_CTR[c.stato],c.preventivi]);
@@ -3840,3 +3788,170 @@ $("dcXls").onclick=()=>{
   for(const d of dcFiltrati()){const c=dcCatNomi(d);aoa.push([d.nome,d.descrizione,c.cat,c.sub,itDate(d.dataDoc),itDate(d.scadenza),d.origine,...DOC_OGG.map(([k])=>(d.rel[k]||[]).map(i=>S.dcLab[k].get(i)||"").join("; ")),itDateTime(d.caricato),d.caricatoDa])}
   const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Documenti");XLSX.writeFile(wb,`Documenti_${oggiIso()}.xlsx`);
 };
+
+/* ================= Amministrazione: utenti e accessi per azienda e divisione, ruoli e permessi, flussi, aziende ================= */
+const TIPI_DIV={facility:"Facility Management",strade:"Strade e autostrade"};
+const TIPI_PASSO={richiesta:"Richiesta",verifica:"Verifica",preventivi:"Preventivi",autorizzazione:"Autorizzazione",altro:"Altro"};
+const AZIONI_PASSO={invia:"Invia",approva:"Approva / prosegue",rifiuta:"Rifiuta",rimanda:"Rimanda indietro"};
+async function accStruttura(){S.acc=await api("acc_struttura");S.accDiv=S.acc.aziende.flatMap(a=>a.divisioni.map(d=>({...d,azienda:a.nome,aziendaId:a.id})));return S.acc}
+const accDivLbl=d=>`${d.azienda} · ${d.nome}${d.attivo?"":" (non attiva)"}`;
+function accSelDiv(sel){const cur=+sel.value||S.user.divisioneId;sel.innerHTML=S.accDiv.map(d=>`<option value="${d.id}">${esc(accDivLbl(d))}</option>`).join("");sel.value=S.accDiv.some(d=>d.id===cur)?cur:(S.accDiv[0]||{}).id||""}
+/* ---------- utenti e accessi ---------- */
+async function apriAccUtenti(){
+  try{await accStruttura()}catch(err){toast(err.message);return}
+  $("logCard").hidden=!isAdmin();
+  if(isAdmin())api("registro").then(l=>{$("logTable").innerHTML=`<tr><th>Quando</th><th>Utente</th><th>Azione</th><th>Dettaglio</th></tr>`+l.registro.map(r=>`<tr><td>${esc(itDateTime(r.ts))}</td><td>${esc(r.utente)}</td><td>${esc(r.azione.replace(/_/g," "))}</td><td>${esc(r.dettaglio)}</td></tr>`).join("")}).catch(()=>{});
+  S.accUt=null;renderAccUtenti();
+}
+function accAccessiTxt(u){return u.accessi.map(x=>{const d=S.accDiv.find(z=>z.id===x.divisioneId);if(!d)return "";const r=(d.ruoli.find(r=>r.codice===x.ruolo)||{}).nome||x.ruolo;return `<span class="dcrel">${esc(d.azienda)} · ${esc(d.nome)}: <b>${esc(r)}</b>${x.solaLettura?" (consult.)":""}</span>`}).join("")}
+function renderAccUtenti(){
+  const q=($("acUtQ")||{}).value||"",fa=($("acUtAz")||{}).value||"";
+  const L=S.acc.utenti.filter(u=>(!q||`${u.username} ${u.nome} ${u.email}`.toLowerCase().includes(q.toLowerCase()))&&(!fa||u.accessi.some(x=>(S.accDiv.find(d=>d.id===x.divisioneId)||{}).aziendaId===+fa)||u.adminAziende.includes(+fa)));
+  $("acUtBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Utenti e accessi</h2><button class="btn primary" type="button" id="acUtNuovo">+ Nuovo utente</button></div>
+    <p class="note">Ogni utente ha un <b>ruolo per ogni azienda e divisione</b> in cui lavora (es. Direttore in IGSA · Facility Management, Capo cantiere in IGSA · Strade e autostrade) e, se serve, un'area e la sola consultazione. L'<b>amministratore generale</b> gestisce tutto; l'<b>amministratore di azienda</b> gestisce utenti, ruoli e flussi della sua azienda.</p>
+    <div class="filters" style="margin-bottom:8px"><label for="acUtQ">Cerca<input id="acUtQ" type="search" value="${esc(q)}"></label><label for="acUtAz">Azienda<select id="acUtAz" data-nosearch="1"><option value="">Tutte</option>${S.acc.aziende.map(a=>`<option value="${a.id}" ${String(a.id)===fa?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label></div>
+    <div class="cardwide"><table class="list"><thead><tr><th>Utente</th><th>Nome</th><th>Accessi (azienda · divisione: ruolo)</th><th>Amministratore</th><th>Stato</th><th>Ultimo accesso</th></tr></thead><tbody>
+    ${L.map(u=>`<tr class="click" data-acu="${u.id}"><td><b>${esc(u.username)}</b></td><td>${esc(u.nome)}<span class="note" style="display:block">${esc(u.email)}</span></td><td>${accAccessiTxt(u)||(u.adminGenerale?`<span class="note">tutte (amministratore generale)</span>`:`<span class="pill warn">nessun accesso</span>`)}</td>
+      <td>${u.adminGenerale?"<b>Generale</b>":u.adminAziende.map(a=>esc((S.acc.aziende.find(x=>x.id===a)||{}).nome||"")).join(", ")}</td><td>${u.attivo?"Attivo":`<span class="pill bad">Disattivato</span>`}</td><td class="note">${esc(itDateTime(u.ultimoAccesso||""))}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">Nessun utente.</td></tr>`}</tbody></table></div></div>
+    <div id="acUtEd"></div>`;
+  if(S.accUt)renderAccUtente();
+}
+function renderAccUtente(){
+  const u=S.accUt,glob=S.acc.adminGenerale,box=$("acUtEd");if(!u){box.innerHTML="";return}
+  const ro=!u.modificabile;
+  box.innerHTML=`<div class="card"><h2>${u.id?"Utente "+esc(u.username):"Nuovo utente"}</h2>${ro?`<p class="pill warn">Questo utente lo può modificare solo l'amministratore generale.</p>`:""}
+   <form id="acUtForm" class="frm" autocomplete="off">
+    <label for="au_user">Nome utente<input id="au_user" required value="${esc(u.username||"")}" ${ro?"disabled":""}></label>
+    <label for="au_nome">Nome e cognome<input id="au_nome" value="${esc(u.nome||"")}" ${ro?"disabled":""}></label>
+    <label for="au_mail">Email (riceve il codice di accesso)<input id="au_mail" type="email" value="${esc(u.email||"")}" ${ro?"disabled":""}></label>
+    <label for="au_pass">${u.id?"Nuova password (vuoto = non cambia)":"Password iniziale"}<input id="au_pass" type="password" autocomplete="new-password" ${u.id?"":"required"} ${ro?"disabled":""}></label>
+    <label class="chk"><input type="checkbox" id="au_att" ${u.attivo!==0?"checked":""} ${ro?"disabled":""}> Utente attivo</label>
+    ${glob?`<label class="chk"><input type="checkbox" id="au_admin" ${u.adminGenerale?"checked":""}> Amministratore generale (accede a tutto)</label>`:""}
+    <div class="wide">${S.acc.aziende.map(a=>`<fieldset class="accaz"><legend><b>${esc(a.nome)}</b></legend>
+      <label class="chk" style="flex-direction:row"><input type="checkbox" class="au_adm" value="${a.id}" ${u.adminAziende.includes(a.id)?"checked":""} ${glob&&!ro?"":"disabled"}> Amministratore di questa azienda (utenti, ruoli e flussi di ${esc(a.nome)})</label>
+      <table class="simple"><tr><th>Divisione</th><th>Ruolo</th><th>Area</th><th>Sola consultazione</th></tr>
+      ${a.divisioni.map(d=>{const x=u.accessi.find(z=>z.divisioneId===d.id)||{};return `<tr data-aud="${d.id}"><td>${esc(d.nome)}${d.attivo?"":` <span class="note">(non attiva)</span>`}</td>
+        <td><select class="au_r" data-nosearch="1" ${ro?"disabled":""}><option value="">— nessun accesso —</option>${d.ruoli.map(r=>`<option value="${esc(r.codice)}" ${r.codice===x.ruolo?"selected":""}>${esc(r.nome)}</option>`).join("")}</select></td>
+        <td><select class="au_a" data-nosearch="1" ${ro?"disabled":""}><option value="0">— tutti i cantieri —</option>${S.acc.aree.map(r=>`<option value="${r.id}" ${+r.id===x.areaId?"selected":""}>${esc(r.nome)}</option>`).join("")}</select></td>
+        <td><input type="checkbox" class="au_l" ${x.solaLettura?"checked":""} ${ro?"disabled":""} aria-label="Sola consultazione"></td></tr>`}).join("")}</table></fieldset>`).join("")}</div>
+    <p class="note wide" style="margin:0">La password iniziale o reimpostata va cambiata dall'utente al primo accesso (minimo 10 caratteri, con lettere e numeri). Cosa può fare in ogni divisione dipende dal ruolo: vedi <b>Ruoli e permessi</b>.</p>
+    <div class="actions wide"><button class="btn" type="button" id="auChiudi">Chiudi</button>${u.id&&isAdmin()&&u.dispositivi?`<button class="btn" type="button" id="auRev">Revoca ${u.dispositivi} dispositivi ricordati</button>`:""}${u.id&&isAdmin()&&u.id!==S.user.id?`<button class="btn danger" type="button" id="auDel">Elimina utente</button>`:""}${ro?"":`<button class="btn primary" type="submit">Salva utente</button>`}</div>
+   </form></div>`;
+  box.scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.addEventListener("input",e=>{if(e.target.id==="acUtQ"){renderAccUtenti();const q=$("acUtQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+document.addEventListener("change",e=>{if(e.target.id==="acUtAz")renderAccUtenti()});
+$("acUtBox").addEventListener("click",async e=>{
+  if(e.target.id==="acUtNuovo"){S.accUt={id:0,attivo:1,accessi:[],adminAziende:[],modificabile:true};renderAccUtente();$("au_user").focus();return}
+  const tr=e.target.closest("tr[data-acu]");if(tr){S.accUt=clone(S.acc.utenti.find(u=>u.id===+tr.dataset.acu));renderAccUtente();return}
+  if(e.target.id==="auChiudi"){S.accUt=null;renderAccUtente();return}
+  if(e.target.id==="auRev"){try{await api("utente_revoca_dispositivi",{id:S.accUt.id});toast("Dispositivi revocati");apriAccUtenti()}catch(err){toast(err.message)}return}
+  if(e.target.id==="auDel"){if(!(await ask(`Eliminare l'utente ${S.accUt.username}?`,"Elimina")))return;try{await api("acc_utente_elimina",{id:S.accUt.id});toast("Utente eliminato");apriAccUtenti()}catch(err){toast(err.message,6000)}}
+});
+$("acUtBox").addEventListener("submit",async e=>{if(e.target.id!=="acUtForm")return;e.preventDefault();
+  const accessi=[...document.querySelectorAll("#acUtForm tr[data-aud]")].map(tr=>({divisioneId:+tr.dataset.aud,ruolo:tr.querySelector(".au_r").value,areaId:+tr.querySelector(".au_a").value,solaLettura:tr.querySelector(".au_l").checked?1:0})).filter(x=>x.ruolo);
+  const glob=S.acc.adminGenerale,admin=glob&&$("au_admin").checked;
+  if(!admin&&!accessi.length&&!document.querySelectorAll(".au_adm:checked").length&&!(await ask("L'utente non ha accesso a nessuna divisione: salvarlo comunque?","Salva")))return;
+  const body={id:S.accUt.id||0,username:$("au_user").value.trim(),nome:$("au_nome").value.trim(),email:$("au_mail").value.trim(),password:$("au_pass").value,attivo:$("au_att").checked?1:0,
+    adminGenerale:admin?1:0,adminAziende:[...document.querySelectorAll(".au_adm:checked")].map(x=>+x.value),accessi};
+  try{await api("acc_utente_salva",body);toast("Utente salvato");S.accUt=null;await accStruttura();renderAccUtenti()}catch(err){toast(err.message,7000)}});
+/* ---------- ruoli e permessi per azienda e divisione ---------- */
+async function apriAccPermessi(){try{await accStruttura();accSelDiv($("acDivP"));await caricaAccPermessi()}catch(err){toast(err.message)}}
+$("acDivP").addEventListener("change",async()=>{if(S.pmDirty&&!(await ask("Ci sono permessi non salvati: verranno persi. Continuare?","Continua")))return;caricaAccPermessi()});
+async function caricaAccPermessi(){const id=+$("acDivP").value;if(!id){$("pmBox").innerHTML=`<div class="empty">Nessuna divisione amministrabile.</div>`;return}
+  S.pm=await api("acc_permessi",undefined,"&divisione="+id);S.pmDraft=clone(S.pm.permessi);S.pmDirty=false;renderAccPermessi()}
+function renderAccPermessi(){
+  const P=S.pm,R=P.elencoRuoli,d=P.divisione,altre=S.accDiv.filter(x=>x.codice===d.codice&&x.id!==d.id);
+  const opt=(t,v)=>t==="azione"?`<option value="N" ${v!=="M"?"selected":""}>No</option><option value="M" ${v==="M"?"selected":""}>Sì</option>`
+    :`<option value="N" ${v==="N"?"selected":""}>Nessun accesso</option><option value="L" ${v==="L"?"selected":""}>Sola lettura</option><option value="M" ${v==="M"?"selected":""}>Modifica</option>`;
+  $("pmBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">Ruoli · ${esc(accDivLbl(S.accDiv.find(x=>x.id===d.id)||d))}</h2>
+     ${altre.length?`<span class="actions"><select id="pmCopiaDa" data-nosearch="1">${altre.map(x=>`<option value="${x.id}">${esc(accDivLbl(x))}</option>`).join("")}</select><button class="btn" type="button" id="pmCopia">Copia ruoli e permessi da qui</button></span>`:""}</div>
+    <p class="note">I ruoli valgono solo per questa azienda e divisione. Un ruolo nuovo parte senza accessi. Si elimina solo se non è assegnato a nessun utente.</p>
+    <table class="simple"><tr><th>Ruolo</th><th>Codice</th><th class="num">Utenti</th><th></th></tr>
+    ${R.map(r=>`<tr><td><input class="tbin" data-rln="${esc(r.codice)}" value="${esc(r.nome)}" maxlength="60" aria-label="Nome ruolo"></td><td class="note">${esc(r.codice)}</td><td class="num">${r.utenti}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn small" data-rls="${esc(r.codice)}" type="button">Salva</button> <button class="btn small danger" data-rld="${esc(r.codice)}" type="button" ${r.utenti?`disabled title="Assegnato a ${r.utenti} utenti"`:""}>Elimina</button></td></tr>`).join("")}
+    <tr><td><input class="tbin" data-rln="" placeholder="Nuovo ruolo, es. Capo cantiere" maxlength="60" aria-label="Nuovo ruolo"></td><td></td><td></td><td style="text-align:right"><button class="btn small primary" data-rls="" type="button">Aggiungi</button></td></tr></table></div>
+  <div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">Permessi per ruolo</h2>${P.funzioni.length?`<button class="btn primary" id="pmSave" type="button" ${S.pmDirty?"":"disabled"}>Salva permessi</button>`:""}</div>
+    ${P.funzioni.length?`<p class="note"><b>Nessun accesso</b>: la sezione non compare; <b>Sola lettura</b>: la vede senza modificare; <b>Modifica</b>. Le azioni sono Sì/No.</p>
+    <div style="overflow:auto"><table class="simple perm"><tr><th>Funzione</th>${R.map(r=>`<th>${esc(r.nome)}</th>`).join("")}</tr>
+    ${P.funzioni.map(f=>`<tr class="${f.tipo}"><td>${f.tipo==="azione"?"↳ ":""}${esc(f.nome)}</td>${R.map(r=>{const v=(S.pmDraft[r.codice]||{})[f.chiave]||"N";return `<td><select data-pr="${esc(r.codice)}" data-pf="${f.chiave}" class="lv-${v}" data-nosearch="1">${opt(f.tipo,v)}</select></td>`}).join("")}</tr>`).join("")}</table></div>`
+    :`<p class="note">Le funzioni della divisione ${esc(d.nome)} saranno aggiunte con i programmi dedicati. Per ora i ruoli servono ad assegnare gli utenti e a costruire il <b>flusso autorizzativo degli acquisti</b>.</p>`}</div>`;
+}
+$("pmBox").addEventListener("change",e=>{const t=e.target;if(!t.dataset.pr)return;S.pmDraft[t.dataset.pr]=S.pmDraft[t.dataset.pr]||{};S.pmDraft[t.dataset.pr][t.dataset.pf]=t.value;t.className="lv-"+t.value;S.pmDirty=true;$("pmSave").disabled=false});
+$("pmBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const div=S.pm.divisione.id;
+  try{
+    if(b.dataset.rls!==undefined){const c=b.dataset.rls,nome=document.querySelector(`[data-rln="${CSS.escape(c)}"]`).value.trim();if(!nome){toast("Scrivi il nome del ruolo");return}
+      await api("acc_ruolo_salva",{divisioneId:div,codice:c,nome});toast(c?"Ruolo rinominato":`Ruolo "${nome}" creato`);caricaAccPermessi()}
+    if(b.dataset.rld){if(!(await ask("Eliminare il ruolo e i suoi permessi?","Elimina")))return;await api("acc_ruolo_elimina",{divisioneId:div,codice:b.dataset.rld});toast("Ruolo eliminato");caricaAccPermessi()}
+    if(b.id==="pmSave"){await api("acc_permessi_salva",{divisioneId:div,permessi:S.pmDraft});S.pmDirty=false;toast("Permessi salvati: valgono dal prossimo accesso (o ricaricando la pagina)");caricaAccPermessi()}
+    if(b.id==="pmCopia"){const da=S.accDiv.find(x=>x.id===+$("pmCopiaDa").value);if(!(await ask(`Copiare ruoli e permessi da ${accDivLbl(da)}? I ruoli con lo stesso codice vengono aggiornati, gli altri restano.`,"Copia")))return;
+      await api("acc_ruoli_copia",{daId:da.id,aId:div});toast("Ruoli e permessi copiati");await accStruttura();caricaAccPermessi()}
+  }catch(err){toast(err.message,7000)}});
+/* ---------- flussi autorizzativi ---------- */
+async function apriAccFlussi(){try{await accStruttura();accSelDiv($("acDivF"));await caricaAccFlusso()}catch(err){toast(err.message)}}
+$("acDivF").addEventListener("change",async()=>{if(S.flDirty&&!(await ask("Ci sono modifiche non salvate al flusso. Continuare?","Continua")))return;caricaAccFlusso()});
+async function caricaAccFlusso(){const id=+$("acDivF").value;if(!id){$("flBox").innerHTML=`<div class="empty">Nessuna divisione amministrabile.</div>`;return}
+  const d=await api("acc_flusso",undefined,`&divisione=${id}&tipo=${$("acFTipo").value}`);S.fl={...d,divisioneId:id};S.flDirty=false;renderAccFlusso()}
+function renderAccFlusso(){
+  const F=S.fl,R=Object.entries(F.ruoli),m=true;
+  const schema=F.passi.length?`<div class="flschema">${F.passi.map((p,i)=>`<div class="flnodo"><small>${i+1}. ${esc(TIPI_PASSO[p.tipo]||"")}</small><b>${esc(p.nome||"…")}</b><span>${p.ruoli.map(r=>esc(F.ruoli[r]||r)).join(p.approvatori==="tutti"?" + ":" / ")}</span>${p.sogliaMin!=null||p.sogliaMax!=null?`<em>${p.sogliaMin!=null?"da "+nf.format(p.sogliaMin)+" €":""}${p.sogliaMax!=null?" fino a "+nf.format(p.sogliaMax)+" €":""}</em>`:""}${p.saltabile?`<em>saltabile${p.seSalta==="chiudi"?" → chiude":""}</em>`:""}</div>${i<F.passi.length-1?`<span class="flfreccia">→</span>`:""}`).join("")}</div>`:"";
+  $("flBox").innerHTML=`<div class="card" style="max-width:1150px"><div class="rowflex"><h2 style="margin:0">Flusso autorizzativo degli acquisti</h2><span class="actions"><button class="btn" type="button" id="flProposta">Usa il flusso proposto</button><button class="btn" type="button" id="flAdd">+ Passo</button><button class="btn primary" type="button" id="flSalva">Salva flusso</button></span></div>
+    <p class="note">Il flusso è di questa azienda e divisione: ogni passo è svolto da uno o più <b>ruoli</b>. Le soglie limitano il passo agli importi indicati (es. i titolari autorizzano solo sopra 1.000 €); un passo <b>saltabile</b> può chiudere la richiesta o proseguire (es. se il magazzino ha disponibilità). RdA, preventivi e ordini verranno costruiti su questo flusso.${F.aggiornato?` Ultima modifica: ${esc(itDateTime(F.aggiornato))} · ${esc(F.aggiornatoDa)}.`:""}</p>
+    ${schema}${!R.length?`<p class="pill warn">La divisione non ha ruoli: creali prima in Ruoli e permessi.</p>`:""}</div>
+  ${F.passi.map((p,i)=>`<div class="card flpasso" data-fp="${i}" style="max-width:1150px"><div class="rowflex"><h3 style="margin:0">Passo ${i+1}</h3><span class="actions"><button class="btn small" type="button" data-fmv="-1">↑</button><button class="btn small" type="button" data-fmv="1">↓</button><button class="btn small danger" type="button" data-fdel="1">Togli</button></span></div>
+    <div class="frm"><label>Nome del passo<input data-ff="nome" value="${esc(p.nome)}"></label>
+      <label>Tipo<select data-ff="tipo" data-nosearch="1">${Object.entries(TIPI_PASSO).map(([k,v])=>`<option value="${k}" ${p.tipo===k?"selected":""}>${v}</option>`).join("")}</select></label>
+      <label>Con più ruoli o persone<select data-ff="approvatori" data-nosearch="1"><option value="uno" ${p.approvatori!=="tutti"?"selected":""}>basta uno</option><option value="tutti" ${p.approvatori==="tutti"?"selected":""}>devono approvare tutti</option></select></label>
+      <label>Si applica da (€)<input data-ff="sogliaMin" inputmode="decimal" value="${p.sogliaMin!=null?esc(fmtIn(p.sogliaMin)):""}" placeholder="qualsiasi importo"></label>
+      <label>fino a (€)<input data-ff="sogliaMax" inputmode="decimal" value="${p.sogliaMax!=null?esc(fmtIn(p.sogliaMax)):""}" placeholder="nessun limite"></label>
+      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" data-ff="saltabile" ${p.saltabile?"checked":""} data-libero="1"> Passo saltabile</label>
+      <label>Se saltato<select data-ff="seSalta" data-nosearch="1" ${p.saltabile?"":"disabled"}><option value="prosegui" ${p.seSalta!=="chiudi"?"selected":""}>prosegue al passo successivo</option><option value="chiudi" ${p.seSalta==="chiudi"?"selected":""}>chiude la richiesta</option></select></label>
+      <div class="wide"><b style="font-size:13px">Ruoli che svolgono il passo</b><div class="flchk">${R.map(([c,n])=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-fr="${esc(c)}" ${p.ruoli.includes(c)?"checked":""} data-libero="1"> ${esc(n)}</label>`).join("")||`<span class="note">nessun ruolo</span>`}</div></div>
+      <div class="wide"><b style="font-size:13px">Azioni possibili</b><div class="flchk">${Object.entries(AZIONI_PASSO).map(([c,n])=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-fa="${c}" ${(p.azioni||[]).includes(c)?"checked":""} data-libero="1"> ${n}</label>`).join("")}</div></div>
+      <label class="wide">Note<input data-ff="note" value="${esc(p.note||"")}"></label></div></div>`).join("")||`<div class="card"><p class="note">Nessun passo: usa il flusso proposto oppure aggiungi i passi.</p></div>`}`;
+}
+const flPasso=t=>S.fl.passi[+t.closest("[data-fp]").dataset.fp];
+$("flBox").addEventListener("input",e=>{const t=e.target,w=t.closest("[data-fp]");if(!w)return;const p=flPasso(t);S.flDirty=true;
+  if(t.dataset.ff){const k=t.dataset.ff;if(k==="saltabile"){p.saltabile=t.checked?1:0;renderAccFlusso();return}p[k]=k==="sogliaMin"||k==="sogliaMax"?(t.value.trim()===""?null:parseImp(t.value)):t.value;if(["tipo","approvatori","nome"].includes(k)&&e.type==="change")renderAccFlusso()}
+  if(t.dataset.fr){p.ruoli=t.checked?[...new Set([...p.ruoli,t.dataset.fr])]:p.ruoli.filter(r=>r!==t.dataset.fr)}
+  if(t.dataset.fa){p.azioni=t.checked?[...new Set([...(p.azioni||[]),t.dataset.fa])]:(p.azioni||[]).filter(r=>r!==t.dataset.fa)}});
+$("flBox").addEventListener("change",e=>{const t=e.target;if(t.closest("[data-fp]")&&(t.tagName==="SELECT"||t.dataset.fr||t.dataset.fa)){const sy=scrollY;renderAccFlusso();scrollTo(0,sy)}});
+$("flBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const F=S.fl;
+  if(b.id==="flAdd"){F.passi.push({nome:"",tipo:"autorizzazione",ruoli:[],approvatori:"uno",sogliaMin:null,sogliaMax:null,saltabile:0,seSalta:"",azioni:["approva","rimanda","rifiuta"],note:""});S.flDirty=true;renderAccFlusso();return}
+  if(b.id==="flProposta"){if(F.passi.length&&!(await ask("Sostituire i passi attuali con il flusso proposto (richiesta → verifica magazzino → preventivi → autorizzazione)?","Sostituisci")))return;
+    F.passi=clone(F.proposta).map(p=>({...p,ruoli:p.ruoli.filter(r=>F.ruoli[r])}));S.flDirty=true;renderAccFlusso();if(F.passi.some(p=>!p.ruoli.length))toast("Alcuni ruoli proposti non esistono in questa divisione: scegli i ruoli nei passi segnati.",7000);return}
+  if(b.id==="flSalva"){if(F.passi.some(p=>isNaN(p.sogliaMin)||isNaN(p.sogliaMax))){toast("Soglia non valida");return}
+    try{await api("acc_flusso_salva",{divisioneId:F.divisioneId,tipo:$("acFTipo").value,passi:F.passi});S.flDirty=false;toast("Flusso salvato");caricaAccFlusso()}catch(err){toast(err.message,7000)}return}
+  const w=b.closest("[data-fp]");if(!w)return;const i=+w.dataset.fp;
+  if(b.dataset.fmv){const j=i+(+b.dataset.fmv);if(j<0||j>=F.passi.length)return;[F.passi[i],F.passi[j]]=[F.passi[j],F.passi[i]];S.flDirty=true;renderAccFlusso()}
+  if(b.dataset.fdel){F.passi.splice(i,1);S.flDirty=true;renderAccFlusso()}});
+/* ---------- aziende e divisioni (amministratore generale) ---------- */
+async function apriAccAziende(){try{await accStruttura();renderAccAziende()}catch(err){toast(err.message)}}
+function renderAccAziende(){
+  $("azBox").innerHTML=`<div class="card" style="max-width:1000px"><div class="rowflex"><h2 style="margin:0">Aziende e divisioni</h2></div>
+    <p class="note">Ogni azienda ha le sue divisioni. I programmi realizzati finora sono nella divisione <b>Facility Management</b>; la divisione <b>Strade e autostrade</b> avrà le sue funzioni. Clienti, dipendenti e destinazioni sono dell'azienda e condivisi tra le sue divisioni.</p>
+    ${S.acc.aziende.map(a=>`<fieldset class="accaz" data-azi="${a.id}"><legend><b>${esc(a.nome)}</b></legend>
+      <div class="actions"><input class="tbin" data-aznome value="${esc(a.nome)}" aria-label="Nome azienda" style="width:240px"><button class="btn small" type="button" data-azsalva="1">Rinomina</button></div>
+      <table class="simple" style="margin-top:6px"><tr><th>Divisione</th><th>Tipo</th><th>Attiva</th><th></th></tr>
+      ${a.divisioni.map(d=>`<tr data-dvi="${d.id}"><td><input class="tbin" data-dvnome value="${esc(d.nome)}" aria-label="Nome divisione"></td><td>${esc(TIPI_DIV[d.codice]||d.codice)}</td><td><input type="checkbox" data-dvatt ${d.attivo?"checked":""} aria-label="Attiva"></td><td><button class="btn small" type="button" data-dvsalva="1">Salva</button></td></tr>`).join("")}
+      ${Object.keys(TIPI_DIV).filter(k=>!a.divisioni.some(d=>d.codice===k)).map(k=>`<tr><td colspan="3" class="note">${esc(TIPI_DIV[k])} non presente</td><td><button class="btn small primary" type="button" data-dvnuova="${k}">Aggiungi</button></td></tr>`).join("")}</table></fieldset>`).join("")}
+    <div class="actions" style="margin-top:10px"><input class="tbin" id="azNuovaNome" placeholder="Nuova azienda" style="width:240px"><button class="btn primary" type="button" id="azNuova">+ Aggiungi azienda</button></div>
+    <p class="note">Una nuova azienda parte con la divisione Facility Management; i ruoli si copiano da un'altra divisione dello stesso tipo. Poi abilita gli utenti in Utenti e accessi.</p></div>`;
+}
+$("azBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const fs=b.closest("[data-azi]");
+  try{
+    if(b.dataset.azsalva){await api("acc_azienda_salva",{id:+fs.dataset.azi,nome:fs.querySelector("[data-aznome]").value.trim()});toast("Azienda rinominata")}
+    if(b.dataset.dvsalva){const tr=b.closest("[data-dvi]");await api("acc_divisione_salva",{id:+tr.dataset.dvi,nome:tr.querySelector("[data-dvnome]").value.trim(),attivo:tr.querySelector("[data-dvatt]").checked?1:0});toast("Divisione salvata")}
+    if(b.dataset.dvnuova){await api("acc_divisione_salva",{id:0,aziendaId:+fs.dataset.azi,codice:b.dataset.dvnuova,nome:TIPI_DIV[b.dataset.dvnuova],attivo:1});toast("Divisione aggiunta")}
+    if(b.id==="azNuova"){const n=$("azNuovaNome").value.trim();if(!n){toast("Scrivi il nome dell'azienda");return}await api("acc_azienda_salva",{id:0,nome:n});toast("Azienda aggiunta")}
+    await apriAccAziende();
+  }catch(err){toast(err.message,7000)}});
+/* ---------- divisione Strade e autostrade (per ora: il flusso autorizzativo degli acquisti) ---------- */
+async function apriStrade(){
+  let d;try{d=await api("flusso_divisione")}catch(err){toast(err.message);return}
+  $("strBox").innerHTML=`<div class="card" style="max-width:1000px"><h2>${esc(S.user.aziende.find(a=>a.id===S.user.aziendaId)?.nome||"")} · ${esc(d.divisione)}</h2>
+    <p>Le funzioni della divisione stradale (richieste d'acquisto, preventivi fornitori, ordini e le altre) sono in preparazione.</p>
+    <h3>Flusso autorizzativo degli acquisti</h3>
+    ${d.passi.length?`<div class="flschema">${d.passi.map((p,i)=>`<div class="flnodo"><small>${i+1}. ${esc(TIPI_PASSO[p.tipo]||"")}</small><b>${esc(p.nome)}</b><span>${p.ruoli.map(r=>esc(d.ruoli[r]||r)).join(p.approvatori==="tutti"?" + ":" / ")}</span>${p.sogliaMin!=null||p.sogliaMax!=null?`<em>${p.sogliaMin!=null?"da "+nf.format(p.sogliaMin)+" €":""}${p.sogliaMax!=null?" fino a "+nf.format(p.sogliaMax)+" €":""}</em>`:""}${p.saltabile?`<em>saltabile${p.seSalta==="chiudi"?" → chiude":""}</em>`:""}</div>${i<d.passi.length-1?`<span class="flfreccia">→</span>`:""}`).join("")}</div>`:`<p class="note">Flusso non ancora impostato.</p>`}
+    ${puoAmm()?`<p class="note">Si modifica in Amministrazione → Flussi autorizzativi.</p>`:""}</div>`;
+}

@@ -33,7 +33,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -43,8 +43,9 @@ switch ($a) {
 /* ================= autenticazione ================= */
 case 'me':
     $u = utente_corrente();
-    if ($u && !empty($_SESSION['azienda']) && !in_array((int)$_SESSION['azienda'], array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) $_SESSION['azienda'] = 0;
+    if ($u && !empty($_SESSION['azienda']) && !in_array((int)$_SESSION['azienda'], array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) { $_SESSION['azienda'] = 0; $_SESSION['divisione'] = 0; }
     if ($u && empty($_SESSION['azienda']) && count($l = aziende_utente($u)) === 1) $_SESSION['azienda'] = (int)$l[0]['id'];
+    if ($u) $u = scegli_divisione_unica($u);
     json_out(['utente' => $u ? pubblico($u) : null, 'csrf' => $_SESSION['csrf'], 'nomeApp' => nome_app(), 'versione' => VERSIONE_APP]);
 
 case 'azienda_scegli':
@@ -52,7 +53,20 @@ case 'azienda_scegli':
     $id = (int)(input()['aziendaId'] ?? 0);
     if (!in_array($id, array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) errore('Non sei abilitato a lavorare su questa azienda.', 403);
     $_SESSION['azienda'] = $id;
+    $_SESSION['divisione'] = 0;
     registra('azienda', nome_azienda($id));
+    $u = scegli_divisione_unica(utente_corrente(true));
+    json_out(['ok' => true, 'utente' => pubblico($u)]);
+
+case 'divisione_scegli':
+    $u = richiedi();
+    $id = (int)(input()['divisioneId'] ?? 0);
+    $az = (int)($_SESSION['azienda'] ?? 0);
+    if (!in_array($id, array_map(fn($d) => (int)$d['id'], divisioni_utente($u, $az)), true)) errore('Non sei abilitato a lavorare in questa divisione.', 403);
+    $_SESSION['divisione'] = $id;
+    divisione_corrente(true);
+    $u = utente_corrente(true);
+    registra('divisione', nome_azienda($az) . ' · ' . (divisione_corrente()['nome'] ?? ''));
     json_out(['ok' => true, 'utente' => pubblico($u)]);
 
 case 'login':
@@ -230,7 +244,7 @@ case 'dati':
     }
     json_out(['canoni' => $canoni, 'budgetOre' => $budgetOre, 'clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'aree' => $aree, 'servizi' => $serv, 'giustificativi' => $giust,
         'destinazioni' => $dest, 'dipendenti' => $dip, 'articoli' => $art,
-        'ruoli' => ruoli_tutti(),
+        'ruoli' => ($dvc = divisione_corrente()) ? ruoli_div((int)$dvc['id']) : [],
         'aziende' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'codicePaghe' => $r['codice_paghe'] ?? ''], db()->query('SELECT id, nome, codice_paghe FROM aziende ORDER BY nome')->fetchAll()),
         'frequenze' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'mesi' => (int)$r['mesi']], db()->query('SELECT * FROM frequenze_fatturazione ORDER BY mesi, nome')->fetchAll()),
         'pianoConti' => $admin ? array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'uso' => $r['uso']],
@@ -2034,74 +2048,6 @@ case 'paghe_elimina':
     json_out(['ok' => true]);
 
 /* ================= permessi per ruolo (solo admin) ================= */
-case 'permessi':
-    richiedi($ADMIN);
-    $f = [];
-    foreach (FUNZIONI as $k => [$nome, $tipo]) $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo];
-    $p = permessi_tutti();
-    unset($p['admin']);
-    $nUt = array_column(db()->query('SELECT ruolo, COUNT(*) n FROM utenti GROUP BY ruolo')->fetchAll(), 'n', 'ruolo');
-    $ruoli = [];
-    foreach (ruoli_tutti() as $c => $n) $ruoli[] = ['codice' => $c, 'nome' => $n, 'utenti' => (int)($nUt[$c] ?? 0), 'sistema' => $c === 'admin'];
-    json_out(['funzioni' => $f, 'ruoli' => array_diff_key(ruoli_tutti(), ['admin' => 1]), 'elencoRuoli' => $ruoli, 'permessi' => $p, 'predefiniti' => PERMESSI_DEFAULT]);
-
-case 'ruolo_salva':
-    richiedi($ADMIN);
-    $in = input();
-    $nome = testo($in['nome'] ?? '', 60, true, 'Nome del ruolo');
-    $cod = (string)($in['codice'] ?? '');
-    if ($cod === 'admin') errore('Il ruolo Admin non si modifica.');
-    $st = db()->prepare('SELECT codice FROM ruoli WHERE LOWER(nome) = LOWER(?) AND codice <> ?');
-    $st->execute([$nome, $cod]);
-    if ($st->fetch()) errore("Esiste già un ruolo chiamato \"$nome\".");
-    if ($cod !== '') {
-        if (!isset(ruoli_tutti()[$cod])) errore('Ruolo non trovato.', 404);
-        db()->prepare('UPDATE ruoli SET nome = ? WHERE codice = ?')->execute([$nome, $cod]);
-    } else {
-        $base = substr(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $nome) ?: $nome)), 0, 16) ?: 'ruolo';
-        $base = trim($base, '_') ?: 'ruolo';
-        $cod = $base; $i = 2;
-        while (isset(ruoli_tutti()[$cod]) || db()->query('SELECT 1 FROM ruoli WHERE codice = ' . db()->quote($cod))->fetch()) $cod = substr($base, 0, 16) . $i++;
-        db()->prepare('INSERT INTO ruoli (codice, nome, ordine) VALUES (?, ?, 90)')->execute([$cod, $nome]);
-        // un ruolo nuovo parte senza accessi: si abilita dalla tabella dei permessi
-        $ins = db()->prepare("INSERT IGNORE INTO permessi (ruolo, funzione, livello) VALUES (?, ?, 'N')");
-        foreach (array_keys(FUNZIONI) as $f) $ins->execute([$cod, $f]);
-    }
-    registra('ruolo_salva', "$cod: $nome");
-    json_out(['ok' => true, 'codice' => $cod]);
-
-case 'ruolo_elimina':
-    richiedi($ADMIN);
-    $cod = (string)(input()['codice'] ?? '');
-    if ($cod === 'admin') errore('Il ruolo Admin non si elimina.');
-    $st = db()->prepare('SELECT COUNT(*) n FROM utenti WHERE ruolo = ?');
-    $st->execute([$cod]);
-    if (($n = (int)$st->fetch()['n']) > 0) errore("Il ruolo è assegnato a $n " . ($n === 1 ? 'utente' : 'utenti') . ': cambia prima il loro ruolo.');
-    db()->prepare('DELETE FROM permessi WHERE ruolo = ?')->execute([$cod]);
-    db()->prepare('DELETE FROM ruoli WHERE codice = ?')->execute([$cod]);
-    registra('ruolo_elimina', $cod);
-    json_out(['ok' => true]);
-
-case 'permessi_salva':
-    richiedi($ADMIN);
-    $in = input()['permessi'] ?? null;
-    if (!is_array($in)) errore('Dati non validi.');
-    $pdo = db();
-    $pdo->beginTransaction();
-    $ins = $pdo->prepare('INSERT INTO permessi (ruolo, funzione, livello) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE livello = VALUES(livello)');
-    foreach ($in as $r => $fs) {
-        if ($r === 'admin' || !isset(ruoli_tutti()[$r]) || !is_array($fs)) continue;
-        foreach ($fs as $f => $l) {
-            if (!isset(FUNZIONI[$f])) continue;
-            if (!in_array($l, ['N', 'L', 'M'], true)) errore('Livello non valido.');
-            if (FUNZIONI[$f][1] === 'azione' && $l === 'L') $l = 'N';
-            $ins->execute([$r, $f, $l]);
-        }
-    }
-    $pdo->commit();
-    registra('permessi_salva', json_encode($in));
-    json_out(['ok' => true]);
-
 /* ================= duplica un'anagrafica in un'altra azienda ================= */
 case 'duplica_azienda':
     $u = richiedi();
@@ -2455,6 +2401,287 @@ case 'preventivo_stato':
     db()->prepare('UPDATE preventivi SET stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')->execute([$stato, $u['username'], $p['id']]);
     db()->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$p['id'], $stato, $nota, $u['username']]);
     registra('preventivo_stato', "{$p['numero']}/{$p['revisione']}: " . STATI_PREVENTIVO[$stato]);
+    json_out(['ok' => true]);
+
+/* ================= utenti, ruoli e flussi per azienda e divisione ================= */
+case 'flusso_divisione':
+    // flusso autorizzativo della divisione corrente, in consultazione per chi ci lavora
+    $u = richiedi();
+    $d = divisione_corrente();
+    if (!$d) errore('Scegli prima la divisione.', 428);
+    $st = db()->prepare("SELECT passi FROM flussi WHERE divisione_id = ? AND tipo = 'acquisti'"); $st->execute([$d['id']]);
+    json_out(['divisione' => $d['nome'], 'passi' => json_decode((string)$st->fetchColumn(), true) ?: [], 'ruoli' => ruoli_div((int)$d['id'])]);
+
+case 'acc_struttura':
+    // aziende amministrabili con divisioni, ruoli e utenti di ciascuna divisione; aree; utenti con i loro accessi
+    $u = richiedi_amministratore();
+    $mie = aziende_amministrate($u);
+    $glob = $u['ruolo_globale'] === 'admin';
+    $az = [];
+    foreach (db()->query('SELECT id, nome FROM aziende ORDER BY nome') as $a) {
+        if (!in_array((int)$a['id'], $mie, true)) continue;
+        $st = db()->prepare('SELECT id, codice, nome, ordine, attivo FROM divisioni WHERE azienda_id = ? ORDER BY ordine, nome'); $st->execute([$a['id']]);
+        $divs = [];
+        foreach ($st->fetchAll() as $d) {
+            $r = []; foreach (ruoli_div((int)$d['id']) as $c => $n) $r[] = ['codice' => $c, 'nome' => $n];
+            $divs[] = ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome'], 'attivo' => (int)$d['attivo'], 'ruoli' => $r];
+        }
+        $az[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'divisioni' => $divs];
+    }
+    $divIds = array_merge(...array_map(fn($a) => array_column($a['divisioni'], 'id'), $az ?: [['divisioni' => []]]));
+    $acc = []; $adm = [];
+    foreach (db()->query('SELECT utente_id, divisione_id, ruolo, area_id, sola_lettura FROM utenti_accessi') as $x)
+        $acc[(int)$x['utente_id']][] = ['divisioneId' => (int)$x['divisione_id'], 'ruolo' => $x['ruolo'], 'areaId' => (int)($x['area_id'] ?? 0), 'solaLettura' => (int)$x['sola_lettura']];
+    foreach (db()->query('SELECT utente_id, azienda_id FROM utenti_aziende WHERE admin = 1') as $x) $adm[(int)$x['utente_id']][] = (int)$x['azienda_id'];
+    $ut = [];
+    foreach (db()->query('SELECT id, username, nome, email, ruolo, attivo, cambio_password, creato, ultimo_accesso, (SELECT COUNT(*) FROM dispositivi_fidati f WHERE f.utente_id = utenti.id AND f.scadenza > UTC_TIMESTAMP()) AS dispositivi FROM utenti ORDER BY username') as $r) {
+        $id = (int)$r['id']; $a = $acc[$id] ?? []; $ad = $adm[$id] ?? [];
+        // l'admin di azienda vede gli utenti con accesso alle sue divisioni (o senza alcun accesso, appena creati)
+        if (!$glob && ($r['ruolo'] === 'admin' || (!array_filter($a, fn($x) => in_array($x['divisioneId'], $divIds, true)) && !array_intersect($ad, $mie) && ($a || $ad)))) continue;
+        $ut[] = ['id' => $id, 'username' => $r['username'], 'nome' => $r['nome'], 'email' => $r['email'], 'adminGenerale' => $r['ruolo'] === 'admin', 'attivo' => (int)$r['attivo'],
+            'cambioPassword' => (int)$r['cambio_password'], 'ultimoAccesso' => $r['ultimo_accesso'], 'dispositivi' => (int)$r['dispositivi'], 'accessi' => $a, 'adminAziende' => $ad,
+            'modificabile' => $glob || !array_diff($ad, $mie)];
+    }
+    json_out(['aziende' => $az, 'aree' => db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll(), 'utenti' => $ut, 'adminGenerale' => $glob, 'funzioniDivisione' => ['facility' => count(FUNZIONI), 'strade' => 0]]);
+
+case 'acc_utente_salva':
+    $me = richiedi_amministratore();
+    $in = input();
+    $glob = $me['ruolo_globale'] === 'admin';
+    $mie = aziende_amministrate($me);
+    $id = (int)($in['id'] ?? 0);
+    $username = testo($in['username'] ?? '', 60, true, 'Nome utente');
+    if (!preg_match('/^[A-Za-z0-9._@-]{3,60}$/', $username)) errore('Il nome utente può contenere lettere, numeri e . _ - @ (minimo 3 caratteri).');
+    $nome = testo($in['nome'] ?? '', 120, false, 'Nome');
+    $email = testo($in['email'] ?? '', 160, false, 'Email');
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) errore('Email non valida.');
+    if (due_fattori_attivo() && $email === '') errore('Con l\'accesso a due fattori attivo l\'email è obbligatoria: il codice di accesso viene inviato lì.');
+    $attivo = empty($in['attivo']) ? 0 : 1;
+    $pass = (string)($in['password'] ?? '');
+    $old = null;
+    if ($id) {
+        $st = db()->prepare('SELECT * FROM utenti WHERE id = ?'); $st->execute([$id]); $old = $st->fetch();
+        if (!$old) errore('Utente non trovato.', 404);
+        $st = db()->prepare('SELECT azienda_id FROM utenti_aziende WHERE utente_id = ? AND admin = 1'); $st->execute([$id]);
+        if (!$glob && ($old['ruolo'] === 'admin' || array_diff(array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)), $mie))) errore('Questo utente lo può modificare solo l\'amministratore generale.', 403);
+    }
+    $ruoloG = $glob ? (!empty($in['adminGenerale']) ? 'admin' : 'utente') : ($old['ruolo'] ?? 'utente');
+    if ($ruoloG !== 'admin') $ruoloG = 'utente';
+    if ($id === (int)$me['id'] && $glob && ($ruoloG !== 'admin' || !$attivo)) errore('Non puoi togliere a te stesso il ruolo di amministratore generale o disattivarti.');
+    // accessi: solo nelle divisioni delle aziende che chi salva amministra
+    $divOk = [];
+    foreach ($mie as $a) { $st = db()->prepare('SELECT id FROM divisioni WHERE azienda_id = ?'); $st->execute([$a]); foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $d) $divOk[(int)$d] = $a; }
+    $nuovi = [];
+    foreach ((array)($in['accessi'] ?? []) as $x) {
+        $d = (int)($x['divisioneId'] ?? 0); $r = (string)($x['ruolo'] ?? '');
+        if (!isset($divOk[$d]) || $r === '') continue;
+        if (!isset(ruoli_div($d)[$r])) errore('Ruolo non valido per una delle divisioni.');
+        $nuovi[] = [$d, $r, id_o_null('aree', $x['areaId'] ?? 0, 'Area'), empty($x['solaLettura']) ? 0 : 1];
+    }
+    $admAz = array_values(array_intersect(array_map('intval', (array)($in['adminAziende'] ?? [])), $mie));
+    $pdo = db();
+    $pdo->beginTransaction();
+    if ($id) {
+        $pdo->prepare('UPDATE utenti SET username = ?, nome = ?, email = ?, ruolo = ?, attivo = ? WHERE id = ?')->execute([$username, $nome, $email, $ruoloG, $attivo, $id]);
+        if ($pass !== '') {
+            controlla_password($pass);
+            $pdo->prepare('UPDATE utenti SET password_hash = ?, cambio_password = 1 WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $id]);
+            $pdo->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$id]);
+        }
+        if (!$attivo) $pdo->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$id]);
+        registra('utente_modifica', $username);
+    } else {
+        controlla_password($pass);
+        $pdo->prepare('INSERT INTO utenti (username, nome, email, ruolo, attivo, password_hash, cambio_password) VALUES (?, ?, ?, ?, ?, ?, 1)')->execute([$username, $nome, $email, $ruoloG, $attivo, password_hash($pass, PASSWORD_DEFAULT)]);
+        $id = (int)$pdo->lastInsertId();
+        registra('utente_nuovo', $username);
+    }
+    if ($divOk) {
+        $pdo->prepare('DELETE FROM utenti_accessi WHERE utente_id = ? AND divisione_id IN (' . implode(',', array_keys($divOk)) . ')')->execute([$id]);
+        $ins = $pdo->prepare('INSERT INTO utenti_accessi (utente_id, divisione_id, ruolo, area_id, sola_lettura) VALUES (?, ?, ?, ?, ?)');
+        foreach ($nuovi as $n) $ins->execute(array_merge([$id], $n));
+        // aziende abilitate (compatibilità) e amministratori di azienda
+        foreach ($mie as $a) {
+            $ha = (bool)array_filter($nuovi, fn($n) => $divOk[$n[0]] === $a);
+            $adm = $glob ? in_array($a, $admAz, true) : null;
+            if ($adm === null) { $st = $pdo->prepare('SELECT admin FROM utenti_aziende WHERE utente_id = ? AND azienda_id = ?'); $st->execute([$id, $a]); $adm = (int)($st->fetchColumn() ?: 0) === 1; }
+            if ($ha || $adm) $pdo->prepare('INSERT INTO utenti_aziende (utente_id, azienda_id, admin) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE admin = VALUES(admin)')->execute([$id, $a, $adm ? 1 : 0]);
+            else $pdo->prepare('DELETE FROM utenti_aziende WHERE utente_id = ? AND azienda_id = ?')->execute([$id, $a]);
+        }
+    }
+    $pdo->commit();
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'acc_utente_elimina':
+    $me = richiedi($ADMIN);
+    $id = (int)(input()['id'] ?? 0);
+    if ($id === (int)$me['id']) errore('Non puoi eliminare il tuo utente.');
+    $st = db()->prepare('SELECT username FROM utenti WHERE id = ?'); $st->execute([$id]);
+    $un = $st->fetchColumn() ?: '';
+    db()->prepare('DELETE FROM utenti WHERE id = ?')->execute([$id]);
+    registra('utente_elimina', $un);
+    json_out(['ok' => true]);
+
+case 'acc_permessi':
+    // ruoli e permessi di una divisione
+    $u = richiedi_amministratore();
+    $d = acc_divisione($u, (int)($_GET['divisione'] ?? 0));
+    $f = [];
+    if ($d['codice'] === 'facility') foreach (FUNZIONI as $k => [$nome, $tipo]) $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo];
+    $st = db()->prepare('SELECT ruolo, COUNT(*) n FROM utenti_accessi WHERE divisione_id = ? GROUP BY ruolo'); $st->execute([$d['id']]);
+    $nUt = array_column($st->fetchAll(), 'n', 'ruolo');
+    $ruoli = [];
+    foreach (ruoli_div((int)$d['id']) as $c => $n) $ruoli[] = ['codice' => $c, 'nome' => $n, 'utenti' => (int)($nUt[$c] ?? 0)];
+    json_out(['divisione' => ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome']], 'funzioni' => $f, 'elencoRuoli' => $ruoli,
+        'ruoli' => ruoli_div((int)$d['id']), 'permessi' => (object)permessi_div((int)$d['id'])]);
+
+case 'acc_ruolo_salva':
+    $u = richiedi_amministratore();
+    $in = input();
+    $d = acc_divisione($u, (int)($in['divisioneId'] ?? 0));
+    $nome = testo($in['nome'] ?? '', 60, true, 'Nome del ruolo');
+    $cod = (string)($in['codice'] ?? '');
+    $R = ruoli_div((int)$d['id']);
+    foreach ($R as $c => $n) if ($c !== $cod && mb_strtolower($n) === mb_strtolower($nome)) errore("Esiste già un ruolo chiamato \"$nome\" in questa divisione.");
+    if ($cod !== '') {
+        if (!isset($R[$cod])) errore('Ruolo non trovato.', 404);
+        db()->prepare('UPDATE ruoli_div SET nome = ? WHERE divisione_id = ? AND codice = ?')->execute([$nome, $d['id'], $cod]);
+    } else {
+        $base = trim(substr(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $nome) ?: $nome)), 0, 16), '_') ?: 'ruolo';
+        if ($base === 'admin') $base = 'admin_div';
+        $cod = $base; $i = 2;
+        while (isset($R[$cod])) $cod = substr($base, 0, 16) . $i++;
+        db()->prepare('INSERT INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, 90)')->execute([$d['id'], $cod, $nome]);
+        $ins = db()->prepare("INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, 'N')");
+        if ($d['codice'] === 'facility') foreach (array_keys(FUNZIONI) as $f) $ins->execute([$d['id'], $cod, $f]);   // un ruolo nuovo parte senza accessi
+    }
+    registra('ruolo_salva', "{$d['nome']}: $cod $nome");
+    json_out(['ok' => true, 'codice' => $cod]);
+
+case 'acc_ruolo_elimina':
+    $u = richiedi_amministratore();
+    $in = input();
+    $d = acc_divisione($u, (int)($in['divisioneId'] ?? 0));
+    $cod = (string)($in['codice'] ?? '');
+    $st = db()->prepare('SELECT COUNT(*) FROM utenti_accessi WHERE divisione_id = ? AND ruolo = ?'); $st->execute([$d['id'], $cod]);
+    if (($n = (int)$st->fetchColumn()) > 0) errore("Il ruolo è assegnato a $n " . ($n === 1 ? 'utente' : 'utenti') . ': cambia prima il loro ruolo.');
+    db()->prepare('DELETE FROM permessi_div WHERE divisione_id = ? AND ruolo = ?')->execute([$d['id'], $cod]);
+    db()->prepare('DELETE FROM ruoli_div WHERE divisione_id = ? AND codice = ?')->execute([$d['id'], $cod]);
+    registra('ruolo_elimina', "{$d['nome']}: $cod");
+    json_out(['ok' => true]);
+
+case 'acc_permessi_salva':
+    $u = richiedi_amministratore();
+    $in = input();
+    $d = acc_divisione($u, (int)($in['divisioneId'] ?? 0));
+    $P = $in['permessi'] ?? null;
+    if (!is_array($P)) errore('Dati non validi.');
+    $R = ruoli_div((int)$d['id']);
+    $pdo = db();
+    $pdo->beginTransaction();
+    $ins = $pdo->prepare('INSERT INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE livello = VALUES(livello)');
+    foreach ($P as $r => $fs) {
+        if (!isset($R[$r]) || !is_array($fs)) continue;
+        foreach ($fs as $f => $l) {
+            if (!isset(FUNZIONI[$f])) continue;
+            if (!in_array($l, ['N', 'L', 'M'], true)) errore('Livello non valido.');
+            if (FUNZIONI[$f][1] === 'azione' && $l === 'L') $l = 'N';
+            $ins->execute([$d['id'], $r, $f, $l]);
+        }
+    }
+    $pdo->commit();
+    registra('permessi_salva', $d['nome']);
+    json_out(['ok' => true]);
+
+case 'acc_ruoli_copia':
+    // copia ruoli e permessi da un'altra divisione dello stesso tipo (i ruoli con lo stesso codice vengono aggiornati)
+    $u = richiedi_amministratore();
+    $in = input();
+    $a = acc_divisione($u, (int)($in['daId'] ?? 0)); $b = acc_divisione($u, (int)($in['aId'] ?? 0));
+    if ($a['codice'] !== $b['codice']) errore('Si copiano ruoli e permessi solo tra divisioni dello stesso tipo.');
+    $pdo = db(); $pdo->beginTransaction();
+    foreach (ruoli_div((int)$a['id']) as $c => $n) $pdo->prepare('INSERT INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, 90) ON DUPLICATE KEY UPDATE nome = VALUES(nome)')->execute([$b['id'], $c, $n]);
+    $ins = $pdo->prepare('INSERT INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE livello = VALUES(livello)');
+    foreach (permessi_div((int)$a['id']) as $r => $fs) foreach ($fs as $f => $l) $ins->execute([$b['id'], $r, $f, $l]);
+    $pdo->commit();
+    registra('ruoli_copia', "{$a['nome']} -> {$b['nome']}");
+    json_out(['ok' => true]);
+
+case 'acc_azienda_salva':
+    richiedi($ADMIN);
+    $in = input();
+    $nome = testo($in['nome'] ?? '', 100, true, 'Nome dell\'azienda');
+    $id = (int)($in['id'] ?? 0);
+    if ($id) db()->prepare('UPDATE aziende SET nome = ? WHERE id = ?')->execute([$nome, $id]);
+    else {
+        db()->prepare('INSERT INTO aziende (nome) VALUES (?)')->execute([$nome]);
+        $id = (int)db()->lastInsertId();
+        db()->prepare("INSERT INTO divisioni (azienda_id, codice, nome, ordine) VALUES (?, 'facility', 'Facility Management', 1)")->execute([$id]);
+    }
+    registra('azienda_salva', $nome);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'acc_divisione_salva':
+    $u = richiedi($ADMIN);
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $nome = testo($in['nome'] ?? '', 100, true, 'Nome della divisione');
+    $att = empty($in['attivo']) ? 0 : 1;
+    if ($id) db()->prepare('UPDATE divisioni SET nome = ?, attivo = ? WHERE id = ?')->execute([$nome, $att, $id]);
+    else {
+        $az = (int)($in['aziendaId'] ?? 0);
+        $cod = (string)($in['codice'] ?? '');
+        if (!isset(TIPI_DIVISIONE[$cod])) errore('Tipo di divisione non valido.');
+        $st = db()->prepare('SELECT COUNT(*) FROM divisioni WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $cod]);
+        if ($st->fetchColumn()) errore('L\'azienda ha già questa divisione.');
+        db()->prepare('INSERT INTO divisioni (azienda_id, codice, nome, ordine, attivo) VALUES (?, ?, ?, 9, ?)')->execute([$az, $cod, $nome, $att]);
+        $id = (int)db()->lastInsertId();
+        // ruoli di partenza: copiati da un'altra divisione dello stesso tipo, se c'è
+        $st = db()->prepare('SELECT id FROM divisioni WHERE codice = ? AND id <> ? ORDER BY id LIMIT 1'); $st->execute([$cod, $id]);
+        if ($da = (int)$st->fetchColumn()) {
+            foreach (ruoli_div($da) as $c => $n) db()->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome) VALUES (?, ?, ?)')->execute([$id, $c, $n]);
+            $ins = db()->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
+            foreach (permessi_div($da) as $r => $fs) foreach ($fs as $f => $l) $ins->execute([$id, $r, $f, $l]);
+        } elseif ($cod === 'strade') {
+            // prima divisione stradale: ruoli e flusso acquisti proposti
+            $insR = db()->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)');
+            foreach ([['capo_cantiere', 'Capo cantiere', 10], ['magazzino', 'Magazzino', 20], ['acquisti', 'Ufficio acquisti', 30], ['titolare', 'Titolare', 40]] as [$c, $n, $o]) $insR->execute([$id, $c, $n, $o]);
+        }
+        if ($cod === 'strade') db()->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, 'acquisti', ?, UTC_TIMESTAMP(), ?)")
+            ->execute([$id, json_encode(FLUSSO_ACQUISTI_BASE, JSON_UNESCAPED_UNICODE), $u['username']]);
+    }
+    registra('divisione_salva', $nome);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'acc_flusso':
+    $u = richiedi_amministratore();
+    $d = acc_divisione($u, (int)($_GET['divisione'] ?? 0));
+    $tipo = preg_replace('/[^a-z_]/', '', (string)($_GET['tipo'] ?? 'acquisti'));
+    $st = db()->prepare('SELECT passi, aggiornato, aggiornato_da FROM flussi WHERE divisione_id = ? AND tipo = ?'); $st->execute([$d['id'], $tipo]);
+    $r = $st->fetch();
+    json_out(['passi' => $r ? (json_decode($r['passi'], true) ?: []) : [], 'aggiornato' => $r['aggiornato'] ?? '', 'aggiornatoDa' => $r['aggiornato_da'] ?? '', 'ruoli' => ruoli_div((int)$d['id']), 'proposta' => FLUSSO_ACQUISTI_BASE]);
+
+case 'acc_flusso_salva':
+    $u = richiedi_amministratore();
+    $in = input();
+    $d = acc_divisione($u, (int)($in['divisioneId'] ?? 0));
+    $tipo = preg_replace('/[^a-z_]/', '', (string)($in['tipo'] ?? 'acquisti'));
+    $R = ruoli_div((int)$d['id']);
+    $passi = [];
+    foreach (array_values((array)($in['passi'] ?? [])) as $i => $p) {
+        $n = 'Passo ' . ($i + 1);
+        $ru = array_values(array_filter((array)($p['ruoli'] ?? []), fn($r) => isset($R[$r])));
+        if (!$ru) errore("$n: indica almeno un ruolo.");
+        $min = numero_o_null($p['sogliaMin'] ?? null, "$n: soglia minima", 999999999); $max = numero_o_null($p['sogliaMax'] ?? null, "$n: soglia massima", 999999999);
+        if ($min !== null && $max !== null && $max < $min) errore("$n: la soglia massima è inferiore alla minima.");
+        $passi[] = ['nome' => testo($p['nome'] ?? '', 100, true, "$n: nome"), 'tipo' => in_array($p['tipo'] ?? '', ['richiesta', 'verifica', 'preventivi', 'autorizzazione', 'altro'], true) ? $p['tipo'] : 'altro',
+            'ruoli' => $ru, 'approvatori' => ($p['approvatori'] ?? '') === 'tutti' ? 'tutti' : 'uno', 'sogliaMin' => $min, 'sogliaMax' => $max,
+            'saltabile' => empty($p['saltabile']) ? 0 : 1, 'seSalta' => in_array($p['seSalta'] ?? '', ['chiudi', 'prosegui'], true) ? $p['seSalta'] : '',
+            'azioni' => array_values(array_intersect((array)($p['azioni'] ?? []), ['invia', 'approva', 'rifiuta', 'rimanda'])), 'note' => testo($p['note'] ?? '', 500, false, "$n: note")];
+    }
+    db()->prepare('INSERT INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE passi = VALUES(passi), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
+        ->execute([$d['id'], $tipo, json_encode($passi, JSON_UNESCAPED_UNICODE), $u['username']]);
+    registra('flusso_salva', "{$d['nome']} · $tipo");
     json_out(['ok' => true]);
 
 /* ================= gestione documentale ================= */
@@ -3018,73 +3245,6 @@ case 'modello_preventivo_salva':
     registra('modello_preventivo', nome_azienda(AZ()) . ' · versione dal ' . $dal);
     json_out(['ok' => true, 'id' => $vid]);
 
-case 'utenti':
-    richiedi($ADMIN);
-    $rows = db()->query('SELECT u.id, u.username, u.nome, u.email, u.ruolo, u.attivo, u.cambio_password, u.creato, u.ultimo_accesso, u.area_id, a.nome AS area,
-        (SELECT COUNT(*) FROM dispositivi_fidati f WHERE f.utente_id = u.id AND f.scadenza > UTC_TIMESTAMP()) AS dispositivi
-        FROM utenti u LEFT JOIN aree a ON a.id = u.area_id ORDER BY u.username')->fetchAll();
-    $ua = [];
-    foreach (db()->query('SELECT utente_id, azienda_id FROM utenti_aziende') as $x) $ua[(int)$x['utente_id']][] = (int)$x['azienda_id'];
-    $up = [];
-    foreach (db()->query('SELECT utente_id, programma, livello FROM utenti_programmi') as $x) $up[(int)$x['utente_id']][$x['programma']] = $x['livello'];
-    foreach ($rows as &$r) { $r['programmi'] = (object)($up[(int)$r['id']] ?? []); $r['aziende'] = $ua[(int)$r['id']] ?? []; $r['dispositivi'] = (int)$r['dispositivi']; $r['id'] = (int)$r['id']; $r['attivo'] = (int)$r['attivo']; $r['cambio_password'] = (int)$r['cambio_password']; $r['area_id'] = $r['area_id'] === null ? 0 : (int)$r['area_id']; }
-    json_out(['utenti' => $rows]);
-
-case 'utente_salva':
-    $me = richiedi($ADMIN);
-    $in = input();
-    $id = (int)($in['id'] ?? 0);
-    $username = testo($in['username'] ?? '', 60, true, 'Nome utente');
-    if (!preg_match('/^[A-Za-z0-9._@-]{3,60}$/', $username)) errore('Il nome utente può contenere lettere, numeri e . _ - @ (minimo 3 caratteri).');
-    $ruolo = (string)($in['ruolo'] ?? 'lettura');
-    if (!isset(ruoli_tutti()[$ruolo])) errore('Ruolo non valido.');
-    $attivo = empty($in['attivo']) ? 0 : 1;
-    $nome = testo($in['nome'] ?? '', 120, false, 'Nome');
-    $email = testo($in['email'] ?? '', 160, false, 'Email');
-    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) errore('Email non valida.');
-    $areaId = id_o_null('aree', $in['areaId'] ?? 0, 'Area');
-    if (due_fattori_attivo() && $email === '') errore('Con l\'accesso a due fattori attivo l\'email è obbligatoria: il codice di accesso viene inviato lì.');
-    $pass = (string)($in['password'] ?? '');
-    if ($id === (int)$me['id'] && ($ruolo !== 'admin' || !$attivo)) errore('Non puoi togliere a te stesso il ruolo di amministratore o disattivarti.');
-    $tutteAz = array_map('intval', db()->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN));
-    $azUt = array_values(array_intersect($tutteAz, array_map('intval', is_array($in['aziende'] ?? null) ? $in['aziende'] : [])));
-    if ($ruolo !== 'admin' && !$azUt) errore('Indica almeno un\'azienda su cui l\'utente può lavorare.');
-    if ($id) {
-        db()->prepare('UPDATE utenti SET username = ?, nome = ?, email = ?, ruolo = ?, attivo = ?, area_id = ? WHERE id = ?')->execute([$username, $nome, $email, $ruolo, $attivo, $areaId, $id]);
-        if ($pass !== '') {
-            controlla_password($pass);
-            db()->prepare('UPDATE utenti SET password_hash = ?, cambio_password = 1 WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $id]);
-            db()->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$id]);
-        }
-        if (empty($in['attivo'])) db()->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$id]);
-        registra('utente_modifica', $username);
-    } else {
-        controlla_password($pass);
-        db()->prepare('INSERT INTO utenti (username, nome, email, ruolo, attivo, area_id, password_hash, cambio_password) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')
-            ->execute([$username, $nome, $email, $ruolo, $attivo, $areaId, password_hash($pass, PASSWORD_DEFAULT)]);
-        $id = (int)db()->lastInsertId();
-        registra('utente_nuovo', $username);
-    }
-    // accesso ai programmi: N nessuno, L consultazione, M gestione
-    db()->prepare('DELETE FROM utenti_programmi WHERE utente_id = ?')->execute([$id]);
-    $insP = db()->prepare('INSERT INTO utenti_programmi (utente_id, programma, livello) VALUES (?, ?, ?)');
-    foreach (array_keys(PROGRAMMI) as $pg) { $l = (string)(($in['programmi'] ?? [])[$pg] ?? 'N'); if (in_array($l, ['L', 'M'], true)) $insP->execute([$id, $pg, $l]); }
-    db()->prepare('DELETE FROM utenti_aziende WHERE utente_id = ?')->execute([$id]);
-    $insA = db()->prepare('INSERT INTO utenti_aziende (utente_id, azienda_id) VALUES (?, ?)');
-    foreach ($azUt as $a) $insA->execute([$id, $a]);
-    json_out(['ok' => true]);
-
-case 'utente_elimina':
-    $me = richiedi($ADMIN);
-    $id = (int)(input()['id'] ?? 0);
-    if ($id === (int)$me['id']) errore('Non puoi eliminare il tuo utente.');
-    $st = db()->prepare('SELECT username FROM utenti WHERE id = ?');
-    $st->execute([$id]);
-    $un = $st->fetch()['username'] ?? '';
-    db()->prepare('DELETE FROM utenti WHERE id = ?')->execute([$id]);
-    registra('utente_elimina', $un);
-    json_out(['ok' => true]);
-
 case 'registro':
     richiedi($ADMIN);
     json_out(['registro' => db()->query('SELECT ts, utente, azione, dettaglio FROM registro ORDER BY id DESC LIMIT 300')->fetchAll()]);
@@ -3380,12 +3540,18 @@ function duplica_in_azienda(string $tipo, int $id, int $az, string $chi): array
 
 function pubblico(array $u): array
 {
-    return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'], 'ruoloNome' => ruoli_tutti()[$u['ruolo']] ?? $u['ruolo'],
+    $d = divisione_corrente(); $az = (int)($_SESSION['azienda'] ?? 0);
+    $divs = $az ? array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'nome' => $x['nome'], 'ruolo' => $x['ruolo'], 'solaLettura' => (int)$x['sola_lettura'],
+        'ruoloNome' => $x['ruolo'] === 'admin' ? 'Amministratore generale' : (ruoli_div((int)$x['id'])[$x['ruolo']] ?? $x['ruolo'])], divisioni_utente($u, $az)) : [];
+    return ['divisioni' => $divs, 'divisioneId' => $d ? (int)$d['id'] : 0, 'divisione' => $d['codice'] ?? '', 'divisioneNome' => $d['nome'] ?? '',
+        'adminAzienda' => $az ? admin_azienda($u, $az) : false, 'puoAmministrare' => (bool)aziende_amministrate($u),
+        'id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'],
+        'ruoloNome' => $u['ruolo'] === 'admin' ? 'Amministratore generale' : ($d ? (ruoli_div((int)$d['id'])[$u['ruolo']] ?? $u['ruolo']) : ''),
         'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1,
-        'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI), 'M') : (permessi_tutti()[$u['ruolo']] ?? []),
+        'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI), 'M') : (($d && $u['ruolo'] !== '') ? (permessi_div((int)$d['id'])[$u['ruolo']] ?? []) : []),
         'aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], aziende_utente($u)),
         'aziendaId' => (int)($_SESSION['azienda'] ?? 0), 'azienda' => nome_azienda($_SESSION['azienda'] ?? 0),
-        'programmi' => array_map(fn($p) => livello_programma($u, $p), array_combine(array_keys(PROGRAMMI), array_keys(PROGRAMMI)))];
+        'programmi' => array_map(fn($p) => livello_programma($u, $p), array_combine(array_keys(TIPI_DIVISIONE), array_keys(TIPI_DIVISIONE)))];
 }
 
 /** Budget ore più recente del cantiere; se non ne ha, crea un canone (senza importo) e un budget vuoto. */
@@ -3629,9 +3795,12 @@ function completa_login(array $u, string $user, string $avviso = ''): void
     // azienda di lavoro: se l'utente ne ha una sola entra direttamente, altrimenti la sceglie dopo l'accesso
     $az = aziende_utente($u);
     $_SESSION['azienda'] = count($az) === 1 ? (int)$az[0]['id'] : 0;
+    $_SESSION['divisione'] = 0;
     db()->prepare('UPDATE utenti SET ultimo_accesso = UTC_TIMESTAMP() WHERE id = ?')->execute([$u['id']]);
     registra('login');
-    json_out(['utente' => pubblico(utente_corrente()), 'csrf' => $_SESSION['csrf'], 'avviso' => $avviso]);
+    $cu = utente_corrente(true);
+    if ($cu) { divisione_corrente(true); $cu = scegli_divisione_unica($cu); }
+    json_out(['utente' => pubblico($cu), 'csrf' => $_SESSION['csrf'], 'avviso' => $avviso]);
 }
 
 function invia_codice(array $u): string
@@ -3791,11 +3960,13 @@ function segnalazioni_tabelle(): array
     $tipi = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'attivo' => (int)$r['attivo']], db()->query('SELECT * FROM tipi_segnalazione ORDER BY ordine, nome')->fetchAll());
     // responsabili: utenti attivi abilitati all'azienda corrente che possono modificare le segnalazioni
     $ut = [];
-    foreach (db()->query('SELECT id, username, nome, ruolo, attivo FROM utenti WHERE attivo = 1 ORDER BY nome, username') as $x) {
-        $x['id'] = (int)$x['id'];
-        if (!in_array(AZ(), array_map(fn($a) => (int)$a['id'], aziende_utente($x)), true)) continue;
-        if (!puo($x, 'segnalazioni', 'M')) continue;
-        $ut[] = ['id' => $x['id'], 'nome' => $x['nome'] ?: $x['username']];
+    $d = divisione_corrente();
+    $st = db()->prepare("SELECT u.id, u.username, u.nome, u.ruolo AS rg, x.ruolo, x.sola_lettura FROM utenti u LEFT JOIN utenti_accessi x ON x.utente_id = u.id AND x.divisione_id = ? WHERE u.attivo = 1 ORDER BY u.nome, u.username");
+    $st->execute([$d ? (int)$d['id'] : 0]);
+    $P = $d ? permessi_div((int)$d['id']) : [];
+    foreach ($st as $x) {
+        $ok = $x['rg'] === 'admin' || ($x['ruolo'] !== null && !(int)$x['sola_lettura'] && ($P[$x['ruolo']]['segnalazioni'] ?? 'N') === 'M');
+        if ($ok) $ut[] = ['id' => (int)$x['id'], 'nome' => $x['nome'] ?: $x['username']];
     }
     return ['tipi' => $tipi, 'utenti' => $ut, 'canali' => CANALI_SEGNALAZIONE, 'stati' => STATI_SEGNALAZIONE];
 }
@@ -4154,4 +4325,21 @@ function documenti_link_salva(int $id, $link, array $oggetti): void
         $validi = array_flip(array_map(fn($x) => (int)$x[0], $oggetti[$og] ?? []));
         foreach ((array)($link[$og] ?? []) as $rid) if (isset($validi[(int)$rid])) $ins->execute([$id, $og, (int)$rid]);
     }
+}
+/** Se l'utente ha una sola divisione nell'azienda corrente, ci entra subito. */
+function scegli_divisione_unica(array $u): array
+{
+    $az = (int)($_SESSION['azienda'] ?? 0);
+    if (!$az || !empty($_SESSION['divisione']) && divisione_corrente()) return $u;
+    $L = divisioni_utente($u, $az);
+    $_SESSION['divisione'] = count($L) === 1 ? (int)$L[0]['id'] : 0;
+    divisione_corrente(true);
+    return utente_corrente(true);
+}
+/** Divisione che l'utente può amministrare (della sua azienda o, per l'admin generale, qualsiasi). */
+function acc_divisione(array $u, int $id): array
+{
+    $st = db()->prepare('SELECT * FROM divisioni WHERE id = ?'); $st->execute([$id]); $d = $st->fetch();
+    if (!$d || !in_array((int)$d['azienda_id'], aziende_amministrate($u), true)) errore('Divisione non trovata o non amministrabile.', 404);
+    return $d;
 }
