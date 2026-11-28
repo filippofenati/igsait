@@ -668,3 +668,30 @@ table.stdate input{padding:4px 6px}
 .pill.stk-incorso{background:#e4f3ea;color:#1f6b3c}.pill.stk-programmato{background:#e3ecfa;color:#22457a}.pill.stk-concluso{background:#eceff1;color:#555}.pill.stk-dapro{background:#fff1cc;color:#7a5200}
 #v-strcontratti .page .card,#v-strcantieri .page .card,#v-strcommittenti .page .card,#v-strfornitori .page .card{max-width:1600px}
 #v-strcantieri table.list td,#v-strcontratti table.list td{vertical-align:top}
+/* acquisti: notifiche, RdA */
+.ntwrap{position:relative;display:inline-block;margin-right:6px}
+#ntBtn{background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:4px 9px;cursor:pointer;font-size:15px;position:relative}
+#ntNum{position:absolute;top:-6px;right:-7px;background:#d93c3c;color:#fff;font-size:10.5px;font-weight:700;border-radius:9px;padding:1px 5px;min-width:16px;text-align:center}
+.ntpanel{position:absolute;right:0;top:36px;width:390px;max-height:70vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;z-index:60}
+.ntitem{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 4px;cursor:pointer;font:inherit;color:inherit}
+.ntitem:hover{background:#f4f7f9}.ntitem.nuova span{font-weight:700}.ntitem small{color:var(--muted,#6b7a85);font-size:11.5px}
+.rdtappe{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.rdtap{flex:1 1 140px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;flex-direction:column;font-size:12.5px;background:#fafbfc;position:relative}
+.rdtap b{font-size:12.5px}.rdtap.ok{background:#eaf5ee;border-color:#b9dcc5}.rdtap.ko{background:var(--bad-soft);border-color:#e6b3b3}
+.rdaut{background:#fff6e0;border:1px solid #f0d58c;border-radius:8px;padding:8px 12px;font-size:13px;margin-top:6px}
+.rdsez{max-width:1600px!important}
+.rdbassi{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1600px}.rdbassi>.card{margin:0}
+@media (max-width:900px){.rdbassi{grid-template-columns:1fr}}
+.rdchat{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.rdmsg{background:#f1f4f6;border-radius:10px;padding:6px 10px;max-width:85%;align-self:flex-start;white-space:pre-wrap;font-size:13.5px}.rdmsg.mio{background:#e3eefb;align-self:flex-end}
+.rdmsg small{display:block;color:#6b7a85;font-size:11px;margin-bottom:2px}
+table.rdrighe input,table.rdrighe select{width:100%;padding:4px 6px}
+table.rdoff td,table.rdoff th{vertical-align:top}table.rdoff th.rdfcol{min-width:190px}table.rdoff th input{width:100%;padding:3px 5px;margin-top:3px;font-weight:400}
+table.rdoff td.rdsel{background:#eaf5ee}table.rdoff tr.tot td{border-top:2px solid var(--line)}
+.pill.tocca{background:#d93c3c;color:#fff}
+.pill.rdas-bozza{background:#eceff1;color:#555}.pill.rdas-inserita{background:#e3ecfa;color:#22457a}.pill.rdas-disponibile{background:#e4f3ea;color:#1f6b3c}.pill.rdas-da_acquistare{background:#fff1cc;color:#7a5200}
+.pill.rdas-presa_in_carico{background:#e8e4fa;color:#4b3a8f}.pill.rdas-in_autorizzazione{background:#fde7d3;color:#8a4b0c}.pill.rdas-autorizzata{background:#d9f2e3;color:#16613a}
+.pill.rdas-rifiutata,.pill.rdas-annullata{background:var(--bad-soft);color:var(--bad)}.pill.rdas-chiusa{background:#eceff1;color:#555}
+#v-rda .page .card,#v-fornitori .page .card,#v-articoli .page .card{max-width:1600px}
+.allbox{margin-top:4px}
+table.rdrighe th.num,table.rdoff th.num{text-align:right}

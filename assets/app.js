@@ -70,17 +70,18 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
   return lp==="N"?"N":lp==="L"&&p==="M"?(["rilevazione_controllo","rap_fatturabile","rap_fatturato","str_importi"].includes(f)?"N":"L"):p};
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
-  dipendenti:"anagrafiche",articoli:"anagrafiche",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  utenti:"#amm",permessi:"#amm",flussi:"#amm",aziende:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strfornitori:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",flussi:"#amm",aziende:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
   admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
 const ICONA_DIV={facility:"🏢",strade:"🛣️"};
-const progDi=v=>v==="home"?null:["utenti","permessi","flussi","aziende"].includes(v)?"admin":v.startsWith("str")?"strade":"facility";
+const VISTE_COMUNI=["fornitori","articoli","rda"];   // stesse viste in tutte le divisioni
+const progDi=v=>v==="home"?null:["utenti","permessi","flussi","aziende"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
-const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";return livProg(progDi(v))!=="N"&&puoV(f)};
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const vedeImporti=()=>puoV("canoni_importi");   // dati economici dei canoni (parametrizzabile per ruolo)
 const puoControllo=()=>puoM("rilevazione")&&puoM("rilevazione_controllo");
@@ -233,7 +234,7 @@ function aggiornaMenu(){
   document.querySelectorAll("nav.tabs .gsep").forEach(sep=>{let n=sep.nextElementSibling,vis=false;while(n&&!n.classList.contains("gsep")){if(n.matches("button[data-view]")&&!n.hidden){vis=true;break}n=n.nextElementSibling}sep.hidden=!vis});
   const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=S.prog==="admin"?"Amministrazione":S.user&&S.user.divisioneNome?S.user.divisioneNome+" ▾":S.user&&S.user.aziendaId?"Scegli la divisione":p?p.nome:"Pagina iniziale";
 }
-function primaVista(p){return p==="admin"?"utenti":p==="strade"?(["strcantieri","strcontratti","strcommittenti","strfornitori"].find(vedeVista)||"strade"):(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}
+function primaVista(p){return p==="admin"?"utenti":p==="strade"?(["strcantieri","strcontratti","rda","strcommittenti","fornitori"].find(vedeVista)||"strade"):(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}
 function apriHome(){
   $("homeSaluto").textContent=`Ciao ${S.user.nome||S.user.username}`;
   const az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);
@@ -271,7 +272,8 @@ function avviaSessione(){
   document.title=(az?az.nome+" · ":"")+(S.user.divisioneNome?S.user.divisioneNome+" · ":"")+($("appName").textContent||"IgsaFacility");
   if(S.user.cambioPassword)apriPwd(true);
   // pagina iniziale: senza azienda o divisione si sceglie lì; altrimenti la vista dell'indirizzo o la prima della divisione
-  let v=location.hash.slice(1);const mh=v.match(/^cantieri\/(\d+)$/);if(mh){v="cantieri";S.apriCantId=+mh[1]}
+  let v=location.hash.slice(1);const mh=v.match(/^cantieri\/(\d+)$/);if(mh){v="cantieri";S.apriCantId=+mh[1]}const mr=v.match(/^rda\/(\d+)$/);if(mr){v="rda";S.rdaApri=+mr[1]}
+  avviaNotifiche();
   if(!az||!S.user.divisioneId){showView(VIEWS.includes(v)&&progDi(v)==="admin"&&vedeVista(v)?v:"home")}
   else showView(VIEWS.includes(v)&&v!=="home"&&vedeVista(v)?v:primaVista(S.user.divisione));
   caricaDati();
@@ -1395,36 +1397,6 @@ $("azForm").addEventListener("submit",async e=>{
 });
 
 /* ================= Tabelle: articoli ================= */
-function renderArticoli(){
-  const sc=(id,opts)=>{const el=$(id),cur=el.value;el.innerHTML=`<option value="">Tutte</option>`+opts;el.value=cur};
-  sc("arCat",Object.entries(CATEGORIE).map(([k,v])=>`<option value="${k}">${v}</option>`).join(""));
-  sc("arConto",`<option value="0">— senza voce di spesa —</option>`+S.conti.map(c=>`<option value="${c.id}">${esc(c.codice)} · ${esc(c.descrizione)}</option>`).join(""));
-  const q=$("arTxt").value.trim().toLowerCase(),fc=$("arCat").value,fv=$("arConto").value,fa=$("arAtt").value;
-  const L=S.articoli.filter(a=>(!q||`${a.codice} ${a.descrizione} ${a.note}`.toLowerCase().includes(q))&&(!fc||a.categoria===fc)&&(fv===""||String(a.contoId||0)===fv)&&(fa===""||String(a.attivo)===fa));
-  const conti=sel=>`<option value="0">— nessuna —</option>`+S.conti.filter(c=>(c.attivo&&c.tipo==="costo")||c.id===sel).map(c=>`<option value="${c.id}" ${c.id===sel?"selected":""}>${esc(c.codice)} · ${esc(c.descrizione)}</option>`).join("");
-  const riga=a=>`<tr data-aid="${a.id}" class="${a.id?"":"nuovo"}"><td><input class="tbin ac" value="${esc(a.codice)}" maxlength="40" style="width:110px" aria-label="Codice" ${a.id?"":'placeholder="Nuovo codice"'}></td><td><input class="tbin ad" value="${esc(a.descrizione)}" aria-label="Descrizione" ${a.id?"":'placeholder="Descrizione"'}></td>
-    <td><input class="tbin au" value="${esc(a.um)}" maxlength="10" style="width:60px" aria-label="Unità di misura" placeholder="pz, lt…"></td>
-    <td><select class="ak" aria-label="Categoria">${Object.entries(CATEGORIE).map(([k,v])=>`<option value="${k}" ${a.categoria===k?"selected":""}>${v}</option>`).join("")}</select></td>
-    <td><select class="av" aria-label="Voce di spesa">${conti(a.contoId||0)}</select></td>
-    <td><input class="tbin an" value="${esc(a.note||"")}" aria-label="Note" placeholder="Note"></td>
-    <td><label class="chk"><input type="checkbox" class="aa" ${a.attivo?"checked":""}> attivo</label></td>
-    <td style="text-align:right;white-space:nowrap"><button class="btn small ${a.id?"":"primary"}" data-asave="${a.id}">${a.id?"Salva":"Aggiungi"}</button>${a.id?` ${btnDuplica("articolo",a.id,1)} <button class="btn small danger" data-adel="${a.id}">Elimina</button>`:""}</td></tr>`;
-  $("tbArticoli").innerHTML=`<table class="simple art"><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th>Categoria</th><th>Voce di spesa (analitica)</th><th>Note</th><th>Stato</th><th></th></tr>
-    ${riga({id:0,codice:"",descrizione:"",um:"",categoria:"materiale",contoId:(S.conti.find(c=>c.codice==="C02")||{}).id||0,attivo:1})}${L.map(riga).join("")}</table>
-    <p class="note">${L.length} di ${S.articoli.length} articoli.</p>`;
-}
-["arCat","arConto","arAtt"].forEach(id=>$(id).addEventListener("change",renderArticoli));$("arTxt").addEventListener("input",renderArticoli);
-$("arXls").onclick=()=>{if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
-  const aoa=[["Codice","Descrizione","UM","Categoria","Codice conto","Voce di spesa","Note","Attivo"],...S.articoli.map(a=>{const c=S.conti.find(x=>x.id===a.contoId);return [a.codice,a.descrizione,a.um,CATEGORIE[a.categoria]||a.categoria,c?c.codice:"",c?c.descrizione:"",a.note||"",a.attivo?"sì":"no"]})];
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Articoli");XLSX.writeFile(wb,"Articoli.xlsx")};
-$("tbArticoli").addEventListener("click",async e=>{
-  const s=e.target.closest("[data-asave]"),d=e.target.closest("[data-adel]");
-  try{
-    if(s){const tr=s.closest("tr");await api("tabella_salva",{tabella:"articoli",id:+s.dataset.asave,codice:tr.querySelector(".ac").value.trim(),descrizione:tr.querySelector(".ad").value.trim(),um:tr.querySelector(".au").value.trim(),categoria:tr.querySelector(".ak").value,contoId:+tr.querySelector(".av").value,note:tr.querySelector(".an").value,attivo:tr.querySelector(".aa").checked?1:0});toast("Articolo salvato");await caricaDati();renderArticoli()}
-    if(d){if(!(await ask("Eliminare l'articolo?","Elimina")))return;await api("tabella_elimina",{tabella:"articoli",id:+d.dataset.adel});toast("Eliminato");await caricaDati();renderArticoli()}
-  }catch(err){toast(err.message,6000)}
-});
-
 /* ================= Import destinazioni e cantieri (admin) ================= */
 const H_DEST=["Nome","Indirizzo","CAP","Città","Provincia","Note"];
 const H_CANT=["Codice project","Azienda","Cantiere","Cliente","Destinazione","Tipologia","Tipo servizio","Area","Data inizio","Data fine","Gestione festivi",...Array.from({length:28},(_,i)=>`S${Math.floor(i/7)+1} ${GG[i%7]}`)];
@@ -1942,7 +1914,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["strcommittenti","strfornitori","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -1955,14 +1927,14 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(["strcommittenti","strfornitori","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
   document.querySelectorAll("nav.tabs .grp").forEach(x=>x.classList.remove("open"));g.classList.toggle("open",o);b.setAttribute("aria-expanded",o)});
 document.addEventListener("click",()=>document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open"))});
-window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),mh=v.match(/^cantieri\/(\d+)$/);if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),mh=v.match(/^cantieri\/(\d+)$/),mr=v.match(/^rda\/(\d+)$/);if(mr&&vedeVista("rda")){S.rdaApri=+mr[1];showView("rda");return}if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
 window.addEventListener("beforeunload",e=>{if(S.dirty||S.kDirty){e.preventDefault();e.returnValue=""}});
 function rerender(){
   renderPrevisto();
@@ -3978,17 +3950,17 @@ const strV=id=>($(id)?.value??"").trim();
 const strOggi=()=>oggiIso();
 function strErr(err){toast(err.message,7000)}
 async function strApri(v){
-  ["scoBox","sfoBox","sctBox","scaBox"].forEach(id=>$(id).innerHTML="");
+  ["scoBox","sctBox","scaBox"].forEach(id=>$(id).innerHTML="");
   try{await strCarica()}catch(err){strErr(err);return}
   const p=S.stApri;S.stApri=null;S.stEd=null;
   if(p&&p.k==="cant"){const k=S.st.cantieri.find(x=>x.id===p.id);if(k)S.stEd={k:"cant",...clone(k)}}
-  if(v==="strcommittenti")renderStrComm();if(v==="strfornitori")renderStrForn();if(v==="strcontratti")renderStrContr();if(v==="strcantieri")renderStrCant();
+  if(v==="strcommittenti")renderStrComm();if(v==="strcontratti")renderStrContr();if(v==="strcantieri")renderStrCant();
 }
 async function strRicarica(render){try{await strCarica();render()}catch(err){strErr(err)}}
 
 /* ---------- contatti (committenti e fornitori) ---------- */
 function strContattiHtml(L,ro){
-  const sc=Object.entries(S.st.scopi);
+  const sc=Object.entries((S.an&&S.an.scopi)||(S.st&&S.st.scopi)||{});
   return `<div class="wide"><div class="rowflex"><b style="font-size:13px">Contatti</b>${ro?"":`<button class="btn small" type="button" data-cadd="1">+ Contatto</button>`}</div>
    <p class="note" style="margin:2px 0 6px">Spunta a cosa serve ogni contatto: gli avvisi e i documenti (ordini, preventivi, alert…) andranno alle email segnate per quello scopo.</p>
    ${L.length?`<div style="overflow:auto"><table class="simple stcont"><tr><th>Nome</th><th>Ruolo</th><th>Email</th><th>Telefono</th><th>Riceve</th><th>Note</th><th></th></tr>
@@ -4009,17 +3981,7 @@ function strContattiEventi(box,rer){
 function strLeggi(){const E=S.stEd;if(!E)return;document.querySelectorAll(".view.active [data-sf]").forEach(el=>{E[el.dataset.sf]=el.type==="checkbox"?el.checked:el.value})}
 
 /* ---------- allegati (accordi/attuativi/ODL, cantieri, fornitori) ---------- */
-async function strAllegati(tipo,ref){
-  const box=$("stAll");if(!box)return;
-  try{const d=await api("str_allegati",undefined,`&tipo=${tipo}&ref=${ref}`);
-    box.innerHTML=`<b style="font-size:13px">Documenti</b>${listaAllegati(d.allegati,d.modifica,false)}${d.modifica?`<div class="actions" style="justify-content:flex-start;margin-top:6px"><input type="file" id="stAllF" multiple data-libero="1"><button class="btn small" type="button" id="stAllUp">Carica</button></div>`:""}`;
-    box.dataset.tipo=tipo;box.dataset.ref=ref;
-  }catch(err){box.innerHTML=`<p class="note">${esc(err.message)}</p>`}
-}
-document.addEventListener("click",async e=>{const box=e.target.closest("#stAll");if(!box)return;const b=e.target.closest("button");if(!b)return;const tipo=box.dataset.tipo,ref=+box.dataset.ref;
-  if(b.id==="stAllUp"){const f=$("stAllF").files;if(!f.length){toast("Scegli i file");return}b.disabled=true;try{await caricaFile(tipo,ref,f);toast("Documenti caricati");strAllegati(tipo,ref)}catch(err){strErr(err)}b.disabled=false}
-  if(b.dataset.adel){if(!(await ask("Eliminare il documento?","Elimina")))return;try{await api("allegato_elimina",{id:+b.dataset.adel});toast("Documento eliminato");strAllegati(tipo,ref)}catch(err){strErr(err)}}});
-
+function strAllegati(tipo,ref){const box=$("stAll");if(!box)return;box.dataset.allbox=`${tipo}|${ref}`;box.innerHTML="<b style=\"font-size:13px\">Documenti</b>";allCarica(box)}
 /* ---------- committenti ---------- */
 function renderStrComm(){
   const box=$("scoBox");if(S.stEd&&S.stEd.k==="comm"){renderStrCommEd();return}
@@ -4066,48 +4028,6 @@ $("scoBox").addEventListener("click",async e=>{
 $("scoBox").addEventListener("submit",async e=>{e.preventDefault();strLeggi();const E=S.stEd;
   E.livelli=[...document.querySelectorAll("[data-sliv]:checked")].map(x=>x.dataset.sliv);
   try{const r=await api("str_committente_salva",{...E,attivo:E.attivo?1:0,ancheFacility:E.ancheFacility?1:0});toast("Committente salvato");await strCarica();S.stEd={k:"comm",...clone(S.stComm.get(r.id))};renderStrComm()}catch(err){strErr(err)}});
-
-/* ---------- fornitori ---------- */
-function renderStrForn(){
-  const box=$("sfoBox");if(S.stEd&&S.stEd.k==="forn"){renderStrFornEd();return}
-  const q=(S.stF?.foQ||"").toLowerCase(),soloAtt=S.stF?.foAtt!==false,M=strM("anagrafiche");
-  const L=S.st.fornitori.filter(f=>(!soloAtt||f.attivo)&&(!q||`${f.nome} ${f.partitaIva} ${f.citta} ${f.categorie}`.toLowerCase().includes(q)));
-  box.innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Fornitori</h2>${M?`<button class="btn primary" type="button" id="foNuovo">+ Nuovo fornitore</button>`:""}</div>
-   <p class="note">Fornitori dell'azienda, con i contatti a cui mandare richieste di preventivo, ordini e avvisi. Serviranno all'ufficio acquisti nel flusso delle richieste d'acquisto.</p>
-   <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters"><label for="foQ">Cerca<input id="foQ" type="search" value="${esc(S.stF?.foQ||"")}" placeholder="nome, città, categoria…"></label>
-     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="foAtt" ${soloAtt?"checked":""}> solo attivi</label></div></div>
-   <div class="cardwide"><table class="list"><thead><tr><th>Fornitore</th><th>P. IVA</th><th>Città</th><th>Categorie</th><th>Email / PEC</th><th class="num">Contatti</th><th class="num">Documenti</th></tr></thead><tbody>
-   ${L.map(f=>`<tr class="click" data-foid="${f.id}"><td><b>${esc(f.nome)}</b>${f.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${esc(f.partitaIva)}</td><td>${esc(f.citta)}${f.provincia?` (${esc(f.provincia)})`:""}</td><td>${esc(f.categorie)}</td>
-     <td class="note">${esc(f.email)}${f.pec?`<br>${esc(f.pec)}`:""}</td><td class="num">${f.contatti.length||""}</td><td class="num">${f.nAllegati||""}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">Nessun fornitore.</td></tr>`}</tbody></table></div></div>`;
-}
-function renderStrFornEd(){
-  const E=S.stEd,ro=!strM("anagrafiche");
-  $("sfoBox").innerHTML=`<div class="card" style="max-width:1150px"><div class="rowflex"><h2 style="margin:0">${E.id?esc(E.nome):"Nuovo fornitore"}</h2><button class="btn back" type="button" data-stback="1">← Elenco</button></div>
-   <form id="foForm" class="frm" autocomplete="off">
-    <label class="wide">Ragione sociale<input data-sf="nome" value="${esc(E.nome||"")}" required maxlength="200" ${ro?"disabled":""}></label>
-    ${[["partitaIva","Partita IVA"],["codiceFiscale","Codice fiscale"],["indirizzo","Indirizzo"],["cap","CAP"],["citta","Città"],["provincia","Provincia"],["telefono","Telefono"],["email","Email generale"],["pec","PEC"],["iban","IBAN"]]
-      .map(([k,l])=>`<label>${l}<input data-sf="${k}" value="${esc(E[k]||"")}" ${ro?"disabled":""}></label>`).join("")}
-    <label class="wide">Categorie merceologiche / lavorazioni<input data-sf="categorie" value="${esc(E.categorie||"")}" placeholder="es. bitumi, segnaletica, noleggio mezzi" ${ro?"disabled":""}></label>
-    <label class="chk"><input type="checkbox" data-sf="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
-    <label class="wide">Note<textarea data-sf="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
-    <div id="foCont" class="wide">${strContattiHtml(E.contatti,ro)}</div>
-    ${E.id?`<div class="wide" id="stAll"></div>`:`<p class="note wide">Salva il fornitore per caricare i documenti (DURC, visura, certificazioni…).</p>`}
-    <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="foDel">Elimina fornitore</button>`:""}<button class="btn back" type="button" data-stback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
-   </form></div>`;
-  if(E.id)strAllegati("str_fornitore",E.id);
-}
-$("sfoBox").addEventListener("input",e=>{if(e.target.id==="foQ"){S.stF={...S.stF,foQ:e.target.value};renderStrForn();const q=$("foQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
-$("sfoBox").addEventListener("change",e=>{if(e.target.id==="foAtt"){S.stF={...S.stF,foAtt:e.target.checked};renderStrForn()}});
-strContattiEventi($("sfoBox"),()=>{$("foCont").innerHTML=strContattiHtml(S.stEd.contatti,false)});
-$("sfoBox").addEventListener("click",async e=>{
-  const tr=e.target.closest("tr[data-foid]");if(tr){S.stEd={k:"forn",...clone(S.st.fornitori.find(f=>f.id===+tr.dataset.foid))};renderStrForn();scrollTo(0,0);return}
-  const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.stback){S.stEd=null;renderStrForn();return}
-  if(b.id==="foNuovo"){S.stEd={k:"forn",id:0,attivo:1,contatti:[]};renderStrForn();return}
-  if(b.id==="foDel"){if(!(await ask(`Eliminare il fornitore ${S.stEd.nome} con i suoi documenti?`,"Elimina")))return;try{await api("str_fornitore_elimina",{id:S.stEd.id});toast("Fornitore eliminato");S.stEd=null;strRicarica(renderStrForn)}catch(err){strErr(err)}}
-});
-$("sfoBox").addEventListener("submit",async e=>{e.preventDefault();strLeggi();const E=S.stEd;
-  try{const r=await api("str_fornitore_salva",{...E,attivo:E.attivo?1:0});toast("Fornitore salvato");await strCarica();S.stEd={k:"forn",...clone(S.st.fornitori.find(f=>f.id===r.id))};renderStrForn()}catch(err){strErr(err)}});
 
 /* ---------- accordi quadro, attuativi, ODL (albero per committente) ---------- */
 function strScad(n){if(!n.dataScadenza||n.stato==="concluso")return "";const g=Math.round((Date.parse(n.dataScadenza)-Date.parse(strOggi()))/864e5);
@@ -4157,7 +4077,7 @@ function renderStrNodoEd(){
     <label>Codice del committente<input data-sf="codiceCommittente" value="${esc(E.codiceCommittente||"")}" maxlength="80" placeholder="come lo identifica il committente" ${ro?"disabled":""}></label>
     <label class="wide">Descrizione<input data-sf="descrizione" value="${esc(E.descrizione||"")}" required maxlength="255" ${ro?"disabled":""}></label>
     <label>CIG<input data-sf="cig" value="${esc(E.cig||"")}" maxlength="20" ${ro?"disabled":""}></label><label>CUP<input data-sf="cup" value="${esc(E.cup||"")}" maxlength="20" ${ro?"disabled":""}></label>
-    ${imp?`<label>Importo (€)<input data-sf="importo" inputmode="decimal" value="${E.importo!=null?esc(fmtIn(E.importo)):""}" ${ro?"disabled":""}></label>`:""}
+    ${imp?`<label>Importo (€)<input data-sf="importo" inputmode="decimal" value="${E.importo!=null?esc(typeof E.importo==="number"?fmtIn(E.importo):E.importo):""}" ${ro?"disabled":""}></label>`:""}
     <label>Stato<select data-sf="stato" data-nosearch="1" ${ro?"disabled":""}>${Object.entries(S.st.stati).map(([k,v])=>`<option value="${k}" ${k===(E.stato||"attivo")?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Data stipula / emissione<input type="date" data-sf="dataStipula" value="${esc(E.dataStipula||"")}" ${ro?"disabled":""}></label>
     <label>Inizio<input type="date" data-sf="dataInizio" value="${esc(E.dataInizio||"")}" ${ro?"disabled":""}></label>
@@ -4257,7 +4177,7 @@ function renderStrCantEd(){
     <label>Committente<select data-sf="committenteId" id="kComm" data-nosearch="1" required ${ro?"disabled":""}><option value="">— scegli —</option>${S.st.committenti.filter(c=>c.attivo||c.id===+E.committenteId).map(c=>`<option value="${c.id}" ${c.id===+E.committenteId?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
     <div class="wide frm" id="kLiv" style="padding:0">${strLivelliSel(E,ro)}</div>
     <label>Gruppo<select data-sf="areaId" data-nosearch="1" ${ro||S.st.areaUtente?"disabled":""}><option value="0">— nessuno —</option>${S.st.aree.map(a=>`<option value="${a.id}" ${a.id===(+E.areaId||S.st.areaUtente)?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>
-    ${imp?`<label>Importo stimato (€)<input data-sf="importoStimato" inputmode="decimal" value="${E.importoStimato!=null?esc(fmtIn(E.importoStimato)):""}" ${ro?"disabled":""}></label>`:""}
+    ${imp?`<label>Importo stimato (€)<input data-sf="importoStimato" inputmode="decimal" value="${E.importoStimato!=null?esc(typeof E.importoStimato==="number"?fmtIn(E.importoStimato):E.importoStimato):""}" ${ro?"disabled":""}></label>`:""}
     <label class="chk"><input type="checkbox" data-sf="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
     <div class="wide"><table class="simple stdate"><tr><th>Date</th><th>Inizio</th><th>Fine</th></tr>${d("prev","Previste")}${d("prog","Programmate")}${d("eff","Effettive")}</table></div>
     <label class="wide">Note<textarea data-sf="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
@@ -4300,3 +4220,378 @@ function strXlsCant(){
       itDate(k.prevInizio),itDate(k.prevFine),itDate(k.progInizio),itDate(k.progFine),itDate(k.effInizio),itDate(k.effFine),STR_STATI_K[strStatoK(k)],k.attivo?"Sì":"No"])}
   const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Cantieri");XLSX.writeFile(wb,`Cantieri_strade_${oggiIso()}.xlsx`);
 }
+
+/* ================= Acquisti (tutte le divisioni): fornitori, articoli, documenti, richieste d'acquisto, notifiche ================= */
+const acqF=()=>S.user&&S.user.divisione==="strade"?"str_anagrafiche":"acq_anagrafiche";
+async function anagCarica(){S.an=await api("anag_dati");S.anForn=new Map(S.an.fornitori.map(f=>[f.id,f]));return S.an}
+const anM=()=>!!(S.an&&S.an.modifica);
+const eur4=v=>v===null||v===undefined||v===""?"":new Intl.NumberFormat("it-IT",{minimumFractionDigits:2,maximumFractionDigits:4}).format(v)+" €";
+
+/* ---------- documenti (fornitori, articoli, elementi stradali): riquadro riutilizzabile ---------- */
+function allBoxHtml(tipo,ref,titolo){return `<div class="wide allbox" data-allbox="${tipo}|${ref}"><b style="font-size:13px">${esc(titolo||"Documenti")}</b><p class="note">Caricamento…</p></div>`}
+async function allCarica(box){
+  const [tipo,ref]=box.dataset.allbox.split("|");const tit=box.querySelector("b")?.outerHTML||"";
+  try{const d=await api("all_elenco",undefined,`&tipo=${tipo}&ref=${ref}`);
+    box.innerHTML=`${tit}${listaAllegati(d.allegati,d.modifica,false)}${d.modifica?`<div class="actions" style="justify-content:flex-start;margin-top:6px"><input type="file" multiple data-libero="1" data-allf="1"><button class="btn small" type="button" data-allup="1">Carica</button></div>`:""}`;
+  }catch(err){box.innerHTML=`${tit}<p class="note">${esc(err.message)}</p>`}
+}
+function allCaricaTutti(root){(root||document).querySelectorAll("[data-allbox]").forEach(allCarica)}
+document.addEventListener("click",async e=>{const box=e.target.closest("[data-allbox]");if(!box)return;const b=e.target.closest("button");if(!b)return;const [tipo,ref]=box.dataset.allbox.split("|");
+  if(b.dataset.allup){e.stopPropagation();const f=box.querySelector("[data-allf]").files;if(!f.length){toast("Scegli i file");return}b.disabled=true;try{await caricaFile(tipo,+ref,f);toast("Documenti caricati");allCarica(box)}catch(err){toast(err.message,7000)}b.disabled=false}
+  if(b.dataset.adel){e.stopPropagation();if(!(await ask("Eliminare il documento?","Elimina")))return;try{await api("allegato_elimina",{id:+b.dataset.adel});toast("Documento eliminato");allCarica(box)}catch(err){toast(err.message,7000)}}},true);
+
+/* ---------- fornitori ---------- */
+async function fornApri(){S.fnEd=null;$("sfoBox").innerHTML="";try{await anagCarica();renderForn()}catch(err){toast(err.message,7000)}}
+const tipoFNome=id=>(S.an.tipiFornitore.find(t=>t.id===id)||{}).nome||"";
+function renderForn(){
+  const box=$("sfoBox");if(S.fnEd){renderFornEd();return}
+  const F=S.fnF||{},q=(F.q||"").toLowerCase(),soloAtt=F.att!==false,M=anM();
+  const L=S.an.fornitori.filter(f=>(!soloAtt||f.attivo)&&(!F.tipo||f.tipi.includes(+F.tipo))&&(!q||`${f.nome} ${f.partitaIva} ${f.citta} ${f.categorie}`.toLowerCase().includes(q)));
+  box.innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Fornitori</h2><span class="actions"><button class="btn" type="button" id="foXls">Scarica Excel</button>${M?`<button class="btn" type="button" id="foTipi">Tipologie</button><button class="btn primary" type="button" id="foNuovo">+ Nuovo fornitore</button>`:""}</span></div>
+   <p class="note">Fornitori dell'azienda, comuni a tutte le divisioni: tipologia, contatti (a chi mandare richieste di offerta, ordini, avvisi) e documenti (DURC, visura, certificazioni).</p>
+   <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters"><label for="foQ">Cerca<input id="foQ" type="search" value="${esc(F.q||"")}" placeholder="nome, città, categoria…"></label>
+     <label for="foTipo">Tipologia<select id="foTipo" data-nosearch="1"><option value="">Tutte</option>${S.an.tipiFornitore.map(t=>`<option value="${t.id}" ${String(t.id)===String(F.tipo||"")?"selected":""}>${esc(t.nome)}</option>`).join("")}</select></label>
+     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="foAtt" ${soloAtt?"checked":""}> solo attivi</label></div></div>
+   <div class="cardwide"><table class="list"><thead><tr><th>Fornitore</th><th>Tipologia</th><th>P. IVA</th><th>Città</th><th>Categorie</th><th>Email / PEC</th><th class="num">Contatti</th><th class="num">Articoli</th><th class="num">Documenti</th></tr></thead><tbody>
+   ${L.map(f=>`<tr class="click" data-foid="${f.id}"><td><b>${esc(f.nome)}</b>${f.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${f.tipi.map(t=>`<span class="pill tip">${esc(tipoFNome(t))}</span>`).join(" ")}</td><td>${esc(f.partitaIva)}</td><td>${esc(f.citta)}${f.provincia?` (${esc(f.provincia)})`:""}</td><td>${esc(f.categorie)}</td>
+     <td class="note">${esc(f.email)}${f.pec?`<br>${esc(f.pec)}`:""}</td><td class="num">${f.contatti.length||""}</td><td class="num">${f.nArticoli||""}</td><td class="num">${f.nAllegati||""}</td></tr>`).join("")||`<tr><td colspan="9" class="empty">Nessun fornitore.</td></tr>`}</tbody></table></div></div>`;
+}
+function renderFornEd(){
+  const E=S.fnEd,ro=!anM();
+  const T=S.an.tipiFornitore.filter(t=>t.attivo||(E.tipi||[]).includes(t.id));
+  $("sfoBox").innerHTML=`<div class="card" style="max-width:1150px"><div class="rowflex"><h2 style="margin:0">${E.id?esc(E.nome):"Nuovo fornitore"}</h2><button class="btn back" type="button" data-fnback="1">← Elenco</button></div>
+   <form id="foForm" class="frm" autocomplete="off">
+    <label class="wide">Ragione sociale<input data-sf="nome" value="${esc(E.nome||"")}" required maxlength="200" ${ro?"disabled":""}></label>
+    <div class="wide"><b style="font-size:13px">Tipologia</b><div class="flchk">${T.map(t=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-ftipo="${t.id}" ${(E.tipi||[]).includes(t.id)?"checked":""} ${ro?"disabled":""}> ${esc(t.nome)}</label>`).join("")}</div></div>
+    ${[["partitaIva","Partita IVA"],["codiceFiscale","Codice fiscale"],["indirizzo","Indirizzo"],["cap","CAP"],["citta","Città"],["provincia","Provincia"],["telefono","Telefono"],["email","Email generale"],["pec","PEC"],["iban","IBAN"]]
+      .map(([k,l])=>`<label>${l}<input data-sf="${k}" value="${esc(E[k]||"")}" ${ro?"disabled":""}></label>`).join("")}
+    <label class="wide">Categorie merceologiche / lavorazioni<input data-sf="categorie" value="${esc(E.categorie||"")}" placeholder="es. bitumi, segnaletica, noleggio mezzi" ${ro?"disabled":""}></label>
+    <label class="chk"><input type="checkbox" data-sf="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
+    <label class="wide">Note<textarea data-sf="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
+    <div id="foCont" class="wide">${strContattiHtml(E.contatti,ro)}</div>
+    ${E.id?allBoxHtml("str_fornitore",E.id,"Documenti (DURC, visura, certificazioni…)"):`<p class="note wide">Salva il fornitore per caricare i documenti.</p>`}
+    <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="foDel">Elimina fornitore</button>`:""}<button class="btn back" type="button" data-fnback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
+   </form></div>`;
+  allCaricaTutti($("sfoBox"));
+}
+function fnLeggi(){const E=S.fnEd;if(!E)return;$("sfoBox").querySelectorAll("[data-sf]").forEach(el=>{E[el.dataset.sf]=el.type==="checkbox"?el.checked:el.value});E.tipi=[...$("sfoBox").querySelectorAll("[data-ftipo]:checked")].map(x=>+x.dataset.ftipo)}
+$("sfoBox").addEventListener("input",e=>{if(e.target.id==="foQ"){S.fnF={...S.fnF,q:e.target.value};renderForn();const q=$("foQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+  const t=e.target,tr=t.closest("tr[data-ci]");if(tr&&S.fnEd){const c=S.fnEd.contatti[+tr.dataset.ci];if(t.dataset.cf)c[t.dataset.cf]=t.value;if(t.dataset.cs)c.scopi=t.checked?[...new Set([...(c.scopi||[]),t.dataset.cs])]:(c.scopi||[]).filter(x=>x!==t.dataset.cs)}});
+$("sfoBox").addEventListener("change",e=>{if(e.target.id==="foAtt"){S.fnF={...S.fnF,att:e.target.checked};renderForn()}if(e.target.id==="foTipo"){S.fnF={...S.fnF,tipo:e.target.value};renderForn()}});
+$("sfoBox").addEventListener("click",async e=>{
+  const tr=e.target.closest("tr[data-foid]");if(tr){S.fnEd=clone(S.anForn.get(+tr.dataset.foid));renderForn();scrollTo(0,0);return}
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.fnback){S.fnEd=null;renderForn();return}
+  if(b.dataset.cadd&&S.fnEd){fnLeggi();S.fnEd.contatti.push({nome:"",ruolo:"",email:"",telefono:"",scopi:[],note:""});$("foCont").innerHTML=strContattiHtml(S.fnEd.contatti,false);return}
+  if(b.dataset.cdel!==undefined&&S.fnEd){fnLeggi();S.fnEd.contatti.splice(+b.dataset.cdel,1);$("foCont").innerHTML=strContattiHtml(S.fnEd.contatti,false);return}
+  if(b.id==="foNuovo"){S.fnEd={id:0,attivo:1,contatti:[],tipi:[]};renderForn();return}
+  if(b.id==="foTipi"){apriTipiForn();return}
+  if(b.id==="foXls")xlsForn();
+  if(b.id==="foDel"){if(!(await ask(`Eliminare il fornitore ${S.fnEd.nome} con i suoi documenti e i codici articolo?`,"Elimina")))return;try{await api("str_fornitore_elimina",{id:S.fnEd.id});toast("Fornitore eliminato");S.fnEd=null;fornApri()}catch(err){toast(err.message,7000)}}
+});
+$("sfoBox").addEventListener("submit",async e=>{e.preventDefault();fnLeggi();const E=S.fnEd;
+  try{const r=await api("str_fornitore_salva",{...E,attivo:E.attivo?1:0});toast("Fornitore salvato");await anagCarica();S.fnEd=clone(S.anForn.get(r.id));renderForn()}catch(err){toast(err.message,7000)}});
+function xlsForn(){
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const aoa=[["Fornitore","Tipologia","Partita IVA","Codice fiscale","Indirizzo","CAP","Città","Provincia","Telefono","Email","PEC","IBAN","Categorie","Attivo","Contatti"]];
+  for(const f of S.an.fornitori)aoa.push([f.nome,f.tipi.map(tipoFNome).join(", "),f.partitaIva,f.codiceFiscale,f.indirizzo,f.cap,f.citta,f.provincia,f.telefono,f.email,f.pec,f.iban,f.categorie,f.attivo?"Sì":"No",
+    f.contatti.map(c=>[c.nome,c.ruolo,c.email,c.telefono].filter(Boolean).join(" ")).join("; ")]);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Fornitori");XLSX.writeFile(wb,`Fornitori_${oggiIso()}.xlsx`);
+}
+/* tipologie dei fornitori (tabella) */
+function apriTipiForn(){
+  let d=$("tfDlg");if(!d){d=document.createElement("dialog");d.id="tfDlg";d.className="dlg";document.body.appendChild(d)}
+  S.tfEd=clone(S.an.tipiFornitore);
+  const render=()=>{d.innerHTML=`<form method="dialog" class="frm" style="min-width:420px"><h2 class="wide" style="margin:0">Tipologie dei fornitori</h2><p class="note wide" style="margin:0">Togli la spunta per non proporla più: resta sui fornitori già classificati.</p>
+    ${S.tfEd.map((t,i)=>`<div class="wide rowflex"><input class="tbin" data-tfn="${i}" value="${esc(t.nome)}" aria-label="Tipologia" style="flex:1"><label class="chk" style="flex-direction:row"><input type="checkbox" data-tfa="${i}" ${t.attivo?"checked":""}> attiva</label></div>`).join("")}
+    <div class="actions wide" style="justify-content:space-between"><button class="btn" type="button" id="tfAdd">+ Tipologia</button><span class="actions"><button class="btn" type="button" id="tfNo">Annulla</button><button class="btn primary" type="button" id="tfOk">Salva</button></span></div></form>`};
+  render();
+  d.oninput=e=>{const t=e.target;if(t.dataset.tfn!==undefined)S.tfEd[+t.dataset.tfn].nome=t.value;if(t.dataset.tfa!==undefined)S.tfEd[+t.dataset.tfa].attivo=t.checked?1:0};
+  d.onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.id==="tfAdd"){S.tfEd.push({id:0,nome:"",attivo:1});render()}
+    if(b.id==="tfNo")d.close();
+    if(b.id==="tfOk"){try{await api("forn_tipi_salva",{tipi:S.tfEd});d.close();toast("Tipologie salvate");await anagCarica();renderForn()}catch(err){toast(err.message,7000)}}};
+  d.showModal();
+}
+
+/* ---------- articoli (stessa anagrafica in tutte le divisioni) ---------- */
+async function renderArticoli(){S.arEd=null;$("artBox").innerHTML="";try{await anagCarica();renderArt()}catch(err){toast(err.message,7000)}}
+const CATEG_ART=()=>S.an.categorie||{};
+function renderArt(){
+  const box=$("artBox");if(S.arEd){renderArtEd();return}
+  const F=S.arF||{},q=(F.q||"").toLowerCase(),M=anM(),fac=S.an.divisione==="facility";
+  const att=F.att===undefined?"1":F.att;
+  const L=S.an.articoli.filter(a=>(!q||`${a.codice} ${a.descrizione} ${a.note} ${a.fornitori.map(f=>f.codice).join(" ")}`.toLowerCase().includes(q))&&(!F.cat||a.categoria===F.cat)&&(att===""||String(a.attivo)===att)
+    &&(!F.dpi||a.dpi)&&(!F.forn||a.fornitori.some(f=>f.fornitoreId===+F.forn))&&(!fac||F.conto===undefined||F.conto===""||String(a.contoId||0)===F.conto));
+  const conto=id=>{const c=S.an.conti.find(x=>x.id===id);return c?`${c.codice} · ${c.descrizione}`:""};
+  box.innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Articoli</h2><span class="actions"><button class="btn" type="button" id="arXlsN">Scarica Excel</button>${M?`<button class="btn primary" type="button" id="arNuovo">+ Nuovo articolo</button>`:""}</span></div>
+   <p class="note">Anagrafica unica dell'azienda, usata in tutte le divisioni: ${fac?"budget Mat/Att, listini, rendicontazione delle richieste extra e ":""}richieste d'acquisto. Per ogni articolo: codici dei fornitori, scheda tecnica e scheda di sicurezza, indicazione DPI.</p>
+   <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
+     <label for="arQ">Cerca<input id="arQ" type="search" value="${esc(F.q||"")}" placeholder="codice, descrizione, codice fornitore…"></label>
+     <label for="arCatN">Categoria<select id="arCatN" data-nosearch="1"><option value="">Tutte</option>${Object.entries(CATEG_ART()).map(([k,v])=>`<option value="${k}" ${k===F.cat?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+     ${fac?`<label for="arContoN">Voce di spesa<select id="arContoN"><option value="">Tutte</option><option value="0" ${F.conto==="0"?"selected":""}>— senza voce di spesa —</option>${S.an.conti.map(c=>`<option value="${c.id}" ${String(c.id)===F.conto?"selected":""}>${esc(c.codice)} · ${esc(c.descrizione)}</option>`).join("")}</select></label>`:""}
+     <label for="arFornN">Fornitore<select id="arFornN"><option value="">Tutti</option>${S.an.fornitori.map(f=>`<option value="${f.id}" ${String(f.id)===String(F.forn||"")?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>
+     <label for="arAttN">Stato<select id="arAttN" data-nosearch="1"><option value="">Tutti</option><option value="1" ${att==="1"?"selected":""}>Attivi</option><option value="0" ${att==="0"?"selected":""}>Non attivi</option></select></label>
+     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="arDpiN" ${F.dpi?"checked":""}> solo DPI</label></div></div>
+   <div class="cardwide"><table class="list"><thead><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th>Categoria</th>${fac?"<th>Voce di spesa</th>":""}<th>DPI</th><th>Fornitori (codice)</th><th>Schede</th><th>Stato</th></tr></thead><tbody>
+   ${L.map(a=>`<tr class="click" data-arid="${a.id}"><td><b>${esc(a.codice)}</b></td><td>${esc(a.descrizione)}</td><td>${esc(a.um)}</td><td>${esc(CATEG_ART()[a.categoria]||a.categoria)}</td>${fac?`<td class="note">${esc(conto(a.contoId))}</td>`:""}
+     <td>${a.dpi?`<span class="pill warn">DPI</span>`:""}</td><td class="note">${a.fornitori.map(f=>`${f.preferito?"★ ":""}${esc((S.anForn.get(f.fornitoreId)||{}).nome||"")}${f.codice?` (${esc(f.codice)})`:""}`).join("<br>")}</td>
+     <td class="note">${a.nTecnica?"tecnica ":""}${a.nSicurezza?"sicurezza":""}</td><td>${a.attivo?"Attivo":`<span class="pill bad">non attivo</span>`}</td></tr>`).join("")||`<tr><td colspan="${fac?9:8}" class="empty">Nessun articolo.</td></tr>`}</tbody></table></div>
+   <p class="note">${L.length} di ${S.an.articoli.length} articoli.</p></div>`;
+}
+function renderArtEd(){
+  const E=S.arEd,ro=!anM(),fac=S.an.divisione==="facility",pz=S.an.prezzi;
+  const fopt=sel=>`<option value="">— scegli —</option>`+S.an.fornitori.filter(f=>f.attivo||f.id===sel).map(f=>`<option value="${f.id}" ${f.id===sel?"selected":""}>${esc(f.nome)}</option>`).join("");
+  $("artBox").innerHTML=`<div class="card" style="max-width:1150px"><div class="rowflex"><h2 style="margin:0">${E.id?`Articolo ${esc(E.codice)}`:"Nuovo articolo"}</h2><button class="btn back" type="button" data-arback="1">← Elenco</button></div>
+   <form id="arForm" class="frm" autocomplete="off">
+    <label>Codice<input data-af="codice" value="${esc(E.codice||"")}" required maxlength="40" ${ro?"disabled":""}></label>
+    <label class="wide">Descrizione<input data-af="descrizione" value="${esc(E.descrizione||"")}" required maxlength="200" ${ro?"disabled":""}></label>
+    <label>Unità di misura<input data-af="um" value="${esc(E.um||"")}" maxlength="10" placeholder="pz, lt, kg…" ${ro?"disabled":""}></label>
+    <label>Categoria<select data-af="categoria" data-nosearch="1" ${ro?"disabled":""}>${Object.entries(CATEG_ART()).map(([k,v])=>`<option value="${k}" ${k===(E.categoria||"materiale")?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+    ${fac?`<label>Voce di spesa (analitica)<select data-af="contoId" ${ro?"disabled":""}><option value="0">— nessuna —</option>${S.an.conti.filter(c=>(c.attivo&&c.tipo==="costo")||c.id===E.contoId).map(c=>`<option value="${c.id}" ${c.id===E.contoId?"selected":""}>${esc(c.codice)} · ${esc(c.descrizione)}</option>`).join("")}</select></label>`:""}
+    <label class="chk"><input type="checkbox" data-af="dpi" ${E.dpi?"checked":""} ${ro?"disabled":""}> È un DPI (dispositivo di protezione individuale)</label>
+    <label class="chk"><input type="checkbox" data-af="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
+    <label class="wide">Note<textarea data-af="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
+    <div class="wide"><div class="rowflex"><b style="font-size:13px">Fornitori e loro codici</b>${ro?"":`<button class="btn small" type="button" data-afadd="1">+ Fornitore</button>`}</div>
+     <p class="note" style="margin:2px 0 6px">Il codice e la descrizione con cui il fornitore identifica l'articolo (compaiono nelle richieste d'offerta).${pz?" Il prezzo è l'ultimo noto, proposto nel confronto offerte delle RdA.":""}</p>
+     ${E.fornitori.length?`<div style="overflow:auto"><table class="simple stcont"><tr><th>Fornitore</th><th>Codice del fornitore</th><th>Descrizione del fornitore</th>${pz?"<th>Prezzo (€)</th>":""}<th>Preferito</th><th>Note</th><th></th></tr>
+     ${E.fornitori.map((f,i)=>`<tr data-afi="${i}"><td><select data-aff="fornitoreId" ${ro?"disabled":""}>${fopt(f.fornitoreId)}</select></td><td><input data-aff="codice" value="${esc(f.codice||"")}" ${ro?"disabled":""}></td><td><input data-aff="descrizione" value="${esc(f.descrizione||"")}" ${ro?"disabled":""}></td>
+       ${pz?`<td><input data-aff="prezzo" inputmode="decimal" value="${f.prezzo!=null?esc(fmtIn(f.prezzo)):""}" style="width:100px" ${ro?"disabled":""}></td>`:""}<td style="text-align:center"><input type="radio" name="afpref" data-afpref="${i}" ${f.preferito?"checked":""} ${ro?"disabled":""} aria-label="Preferito"></td>
+       <td><input data-aff="note" value="${esc(f.note||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-afdel="${i}" aria-label="Togli">✕</button>`}</td></tr>`).join("")}</table></div>`:`<p class="note">Nessun fornitore collegato.</p>`}</div>
+    ${E.id?allBoxHtml("art_tecnica",E.id,"Scheda tecnica")+allBoxHtml("art_sicurezza",E.id,"Scheda di sicurezza"):`<p class="note wide">Salva l'articolo per caricare scheda tecnica e scheda di sicurezza.</p>`}
+    <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="arDel">Elimina articolo</button>`:""}${E.id&&fac&&typeof btnDuplica==="function"?btnDuplica("articolo",E.id):""}<button class="btn back" type="button" data-arback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
+   </form></div>`;
+  allCaricaTutti($("artBox"));
+}
+function arLeggi(){const E=S.arEd;if(!E)return;$("artBox").querySelectorAll("[data-af]").forEach(el=>{E[el.dataset.af]=el.type==="checkbox"?el.checked:el.value});
+  $("artBox").querySelectorAll("tr[data-afi]").forEach(tr=>{const f=E.fornitori[+tr.dataset.afi];tr.querySelectorAll("[data-aff]").forEach(el=>f[el.dataset.aff]=el.value);f.fornitoreId=+f.fornitoreId||0;if(f.prezzo!==undefined&&typeof f.prezzo==="string")f.prezzo=f.prezzo.trim()===""?null:parseImp(f.prezzo);f.preferito=tr.querySelector("[data-afpref]").checked?1:0})}
+$("artBox").addEventListener("input",e=>{if(e.target.id==="arQ"){S.arF={...S.arF,q:e.target.value};renderArt();const q=$("arQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+$("artBox").addEventListener("change",e=>{const t=e.target,m={arCatN:"cat",arContoN:"conto",arFornN:"forn",arAttN:"att"};if(m[t.id]){S.arF={...S.arF,[m[t.id]]:t.value};renderArt()}if(t.id==="arDpiN"){S.arF={...S.arF,dpi:t.checked};renderArt()}});
+$("artBox").addEventListener("click",async e=>{
+  const tr=e.target.closest("tr[data-arid]");if(tr){S.arEd=clone(S.an.articoli.find(a=>a.id===+tr.dataset.arid));renderArt();scrollTo(0,0);return}
+  const b=e.target.closest("button");if(!b||b.dataset.dup)return;
+  if(b.dataset.arback){S.arEd=null;renderArt();return}
+  if(b.id==="arNuovo"){S.arEd={id:0,attivo:1,dpi:0,categoria:"materiale",fornitori:[],contoId:(S.an.conti.find(c=>c.codice==="C02")||{}).id||0};renderArt();return}
+  if(b.dataset.afadd){arLeggi();S.arEd.fornitori.push({fornitoreId:0,codice:"",descrizione:"",prezzo:null,preferito:S.arEd.fornitori.length?0:1,note:""});renderArtEd();return}
+  if(b.dataset.afdel!==undefined){arLeggi();S.arEd.fornitori.splice(+b.dataset.afdel,1);renderArtEd();return}
+  if(b.id==="arXlsN")xlsArt();
+  if(b.id==="arDel"){if(!(await ask(`Eliminare l'articolo ${S.arEd.codice} con le sue schede?`,"Elimina")))return;try{await api("art_elimina",{id:S.arEd.id});toast("Articolo eliminato");S.arEd=null;await renderArticoli();if(S.user.divisione==="facility")caricaDati()}catch(err){toast(err.message,7000)}}
+});
+$("artBox").addEventListener("submit",async e=>{e.preventDefault();arLeggi();const E=S.arEd;
+  try{const body={...E,attivo:E.attivo?1:0,dpi:E.dpi?1:0,contoId:+E.contoId||0,fornitori:E.fornitori.filter(f=>f.fornitoreId).map(f=>({...f,prezzo:S.an.prezzi?(f.prezzo===null||f.prezzo===undefined||f.prezzo===""?null:(isNaN(f.prezzo)?(()=>{throw new Error("Prezzo non valido")})():f.prezzo)):null}))};
+    if(S.an.divisione!=="facility")delete body.contoId;
+    const r=await api("art_salva",body);toast("Articolo salvato");await anagCarica();S.arEd=clone(S.an.articoli.find(a=>a.id===r.id));renderArt();if(S.user.divisione==="facility")caricaDati()}catch(err){toast(err.message,7000)}});
+function xlsArt(){
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const fac=S.an.divisione==="facility",aoa=[["Codice","Descrizione","UM","Categoria",...(fac?["Codice conto","Voce di spesa"]:[]),"DPI","Fornitori (codice)","Scheda tecnica","Scheda di sicurezza","Note","Attivo"]];
+  for(const a of S.an.articoli){const c=S.an.conti.find(x=>x.id===a.contoId);aoa.push([a.codice,a.descrizione,a.um,CATEG_ART()[a.categoria]||a.categoria,...(fac?[c?c.codice:"",c?c.descrizione:""]:[]),a.dpi?"Sì":"",
+    a.fornitori.map(f=>`${(S.anForn.get(f.fornitoreId)||{}).nome||""}${f.codice?" ("+f.codice+")":""}`).join("; "),a.nTecnica?"Sì":"",a.nSicurezza?"Sì":"",a.note,a.attivo?"Sì":"No"])}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Articoli");XLSX.writeFile(wb,`Articoli_${oggiIso()}.xlsx`);
+}
+
+/* ---------- richieste d'acquisto (RdA) ---------- */
+const RDA_AZ={salva:"Salva bozza",inserisci:"Inserisci la richiesta",annulla:"Annulla la RdA",rimanda_richiedente:"Rimanda al richiedente",salva_magazzino:"Salva",verifica:"Verifica completata",
+  conferma_ritiro:"Conferma ritiro dal magazzino",prendi_in_carico:"Prendi in carico",salva_offerte:"Salva offerte",invia_autorizzazione:"Chiedi autorizzazione",approva:"Approva",rimanda_acquisti:"Rimanda ad acquisti",rifiuta:"Rifiuta"};
+const RDA_EV={creata:"Creata",inserisci:"Inserita",verifica:"Verifica del magazzino",rimanda_richiedente:"Rimandata al richiedente",annulla:"Annullata",conferma_ritiro:"Ritiro confermato",prendi_in_carico:"Presa in carico",
+  invia_autorizzazione:"Inviata in autorizzazione",approva:"Approvata",rimanda_acquisti:"Rimandata ad acquisti",rifiuta:"Rifiutata",documenti:"Documenti"};
+const RDA_NOTA={annulla:"Motivo dell'annullamento",rimanda_richiedente:"Cosa deve correggere il richiedente",rimanda_acquisti:"Cosa deve rivedere l'ufficio acquisti",rifiuta:"Motivo del rifiuto"};
+const RDA_NOTA_OPZ={approva:"Nota (facoltativa)",invia_autorizzazione:"Nota per chi autorizza (facoltativa)",prendi_in_carico:"Nota (facoltativa)",verifica:"Nota (facoltativa)",inserisci:"Nota (facoltativa)",conferma_ritiro:"Nota (facoltativa)"};
+const rdaStPill=(s,parz)=>`<span class="pill rdas-${s}">${esc((S.rd?.stati||{})[s]||s)}${parz&&s!=="disponibile"&&!["annullata","rifiutata","chiusa"].includes(s)?" · in parte pronto":""}</span>`;
+const qf=v=>v===null||v===undefined?"":String(Math.round(v*1000)/1000).replace(".",",");
+async function rdaApri(){
+  S.rdaDett=null;$("rdaBox").innerHTML="";
+  try{S.rd=await api("rda_dati")}catch(err){toast(err.message,7000);return}
+  const id=S.rdaApri;S.rdaApri=null;
+  if(id)rdaApriDett(id);else renderRdaLista();
+}
+function renderRdaLista(){
+  const D=S.rd,F=S.rdF||{aperte:true},q=(F.q||"").toLowerCase(),me=D.utenteId;
+  const chiuse=["annullata","rifiutata","chiusa"];
+  const L=D.rda.filter(r=>(!F.aperte||!chiuse.includes(r.stato))&&(!F.stato||r.stato===F.stato)&&(!F.mie||r.richiedenteId===me)&&(!F.tocca||r.tocca)&&(!F.cant||r.cantiereId===+F.cant)
+    &&(!q||`${r.numero} ${r.oggetto} ${r.richiedente} ${r.cantiere}`.toLowerCase().includes(q)));
+  const dt=(r,s)=>r.date[s]?itDate(String(r.date[s]).slice(0,10)):"";
+  $("rdaBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Richieste d'acquisto</h2><span class="actions"><button class="btn" type="button" id="rdXls">Scarica Excel</button>${D.puoCreare?`<button class="btn primary" type="button" id="rdNuova">+ Nuova richiesta</button>`:""}</span></div>
+   <div class="flschema" style="margin:8px 0">${D.flusso.map((p,i)=>`<div class="flnodo"><small>${i+1}. ${esc(p.nome)}</small><span>${p.ruoli.map(esc).join(p.approvatori==="tutti"?" + ":" / ")}</span>${p.sogliaMin!=null||p.sogliaMax!=null?`<em>${p.sogliaMin!=null?"da "+nf.format(p.sogliaMin)+" €":""}${p.sogliaMax!=null?" fino a "+nf.format(p.sogliaMax)+" €":""}</em>`:""}</div>${i<D.flusso.length-1?`<span class="flfreccia">→</span>`:""}`).join("")||`<p class="pill warn">Flusso acquisti non impostato: chiedi all'amministratore (Amministrazione → Flussi autorizzativi).</p>`}</div>
+   <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
+     <label for="rdQ">Cerca<input id="rdQ" type="search" value="${esc(F.q||"")}" placeholder="numero, oggetto, richiedente…"></label>
+     <label for="rdSt">Stato<select id="rdSt" data-nosearch="1"><option value="">Tutti</option>${Object.entries(D.stati).map(([k,v])=>`<option value="${k}" ${k===F.stato?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+     <label for="rdCant">Cantiere<select id="rdCant"><option value="">Tutti</option>${D.cantieri.map(k=>`<option value="${k.id}" ${String(k.id)===String(F.cant||"")?"selected":""}>${esc(k.nome)}</option>`).join("")}</select></label>
+     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="rdAperte" ${F.aperte?"checked":""}> solo aperte</label>
+     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="rdTocca" ${F.tocca?"checked":""}> da fare da me</label>
+     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="rdMie" ${F.mie?"checked":""}> solo mie</label></div></div>
+   <div class="cardwide"><table class="list"><thead><tr><th>Numero</th><th>Oggetto</th><th>Richiedente</th><th>Cantiere</th><th>Esecuzione</th><th>Stato</th><th>Inserita</th><th>Verificata</th><th>Presa in carico</th><th>Autorizzata</th><th>Pronto dal</th>${D.prezzi?`<th class="num">Totale</th>`:""}<th></th></tr></thead><tbody>
+   ${L.map(r=>`<tr class="click" data-rdid="${r.id}"><td><b>${esc(r.numero)}</b><span class="note" style="display:block">${itDate(String(r.creato).slice(0,10))}</span></td><td>${esc(r.oggetto)}</td><td>${esc(r.richiedente)}</td><td class="note">${esc(r.cantiere)}</td><td>${itDate(r.dataEsecuzione)}</td>
+     <td>${rdaStPill(r.stato,r.parziale)}${r.tocca?` <span class="pill tocca">tocca a te</span>`:""}</td><td class="note">${dt(r,"inserita")}</td><td class="note">${dt(r,"disponibile")||dt(r,"da_acquistare")}</td><td class="note">${dt(r,"presa_in_carico")}</td><td class="note">${dt(r,"autorizzata")}</td><td class="note">${itDate(r.dataPronto)}</td>
+     ${D.prezzi?`<td class="num">${r.totale!=null?strEur(r.totale):""}</td>`:""}<td class="note">${r.nMsg?`💬 ${r.nMsg}`:""}</td></tr>`).join("")||`<tr><td colspan="${D.prezzi?13:12}" class="empty">Nessuna richiesta.</td></tr>`}</tbody></table></div></div>`;
+}
+$("rdaBox").addEventListener("input",e=>{if(e.target.id==="rdQ"){S.rdF={...(S.rdF||{aperte:true}),q:e.target.value};renderRdaLista();const q=$("rdQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+$("rdaBox").addEventListener("change",e=>{const t=e.target,F=S.rdF||{aperte:true};
+  if(t.id==="rdSt"){S.rdF={...F,stato:t.value,aperte:t.value?false:F.aperte};renderRdaLista()}
+  if(t.id==="rdCant"){S.rdF={...F,cant:t.value};renderRdaLista()}
+  if(["rdAperte","rdTocca","rdMie"].includes(t.id)){S.rdF={...F,[{rdAperte:"aperte",rdTocca:"tocca",rdMie:"mie"}[t.id]]:t.checked};renderRdaLista()}
+  if(S.rdaDett&&t.closest("#rdRighe")&&t.dataset.rr==="articoloId"){rdaLeggi();const R=S.rdaDett.righe[+t.closest("tr").dataset.ri],a=S.rd.articoli.find(x=>x.id===+t.value);if(a){R.descrizione=a.descrizione;R.um=a.um}renderRdaDett()}
+  if(S.rdaDett&&t.id==="rdFpSel"){rdaLeggi();renderRdaDett()}});
+async function rdaApriDett(id){try{const d=await api("rda",undefined,"&id="+id);S.rdaDett=d.rda;S.rdaDirty=false;renderRdaDett();history.replaceState(null,"","#rda/"+id);scrollTo(0,0)}catch(err){toast(err.message,7000);renderRdaLista()}}
+function rdaTappe(R){
+  const ev=R.eventi,last=az=>{for(let i=ev.length-1;i>=0;i--)if(az(ev[i]))return ev[i];return null};
+  const T=[["Creata",last(e=>e.azione==="creata")],["Inserita",last(e=>e.azione==="inserisci")],["Verifica magazzino",last(e=>e.azione==="verifica")]];
+  const mag=["disponibile"].includes(R.stato)||(R.stato==="chiusa"&&!last(e=>e.azione==="prendi_in_carico"));
+  if(mag)T.push([`Pronto${R.dataPronto?" dal "+itDate(R.dataPronto):""}`,last(e=>e.a==="disponibile")],["Ritirato",last(e=>e.azione==="conferma_ritiro")]);
+  else T.push(["Presa in carico acquisti",last(e=>e.azione==="prendi_in_carico")],["Richiesta autorizzazione",last(e=>e.azione==="invia_autorizzazione")],["Autorizzata",last(e=>e.a==="autorizzata")]);
+  const fin={annullata:last(e=>e.a==="annullata"),rifiutata:last(e=>e.a==="rifiutata")}[R.stato];
+  return `<div class="rdtappe">${T.map(([n,e])=>`<div class="rdtap ${e?"ok":""}"><b>${esc(n)}</b>${e?`<span>${esc(itDateTime(e.ts))}</span><span>${esc(e.utente)}</span>`:`<span class="note">—</span>`}</div>`).join("")}
+    ${fin?`<div class="rdtap ko"><b>${esc(S.rd.stati[R.stato])}</b><span>${esc(itDateTime(fin.ts))}</span><span>${esc(fin.utente)}</span></div>`:""}</div>`;
+}
+function renderRdaDett(){
+  const R=S.rdaDett,A=R.azioni,ed=A.includes("salva"),mg=A.includes("salva_magazzino"),of=A.includes("salva_offerte");
+  const verif=R.righe.some(x=>x.qtaDisp!==null)||mg;
+  const daAcq=x=>Math.max(0,x.qta-(x.qtaDisp||0));
+  const artOpt=sel=>`<option value="0">— descrizione libera —</option>`+S.rd.articoli.filter(a=>a.attivo||a.id===sel).map(a=>`<option value="${a.id}" ${a.id===sel?"selected":""}>${esc(a.codice)} · ${esc(a.descrizione)}${a.dpi?" (DPI)":""}</option>`).join("");
+  const righe=ed?`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo</th><th>Descrizione</th><th>UM</th><th>Quantità</th><th>Note</th><th></th></tr>
+     ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td><select data-rr="articoloId">${artOpt(x.articoloId)}</select></td><td><input data-rr="descrizione" value="${esc(x.descrizione)}" maxlength="255"></td><td><input data-rr="um" value="${esc(x.um)}" style="width:60px" maxlength="10"></td>
+       <td><input data-rr="qta" inputmode="decimal" value="${esc(typeof x.qta==="number"?qf(x.qta):x.qta)}" style="width:80px"></td><td><input data-rr="note" value="${esc(x.note)}"></td><td><button class="btn small danger" type="button" data-rrdel="${i}" aria-label="Togli riga">✕</button></td></tr>`).join("")}</table>
+     <button class="btn small" type="button" id="rdAddR" style="margin-top:6px">+ Riga</button>`
+    :`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo / descrizione</th><th>UM</th><th class="num">Richiesta</th>${verif?`<th class="num">Disponibile in magazzino</th><th class="num">Da acquistare</th>`:""}<th>Note</th></tr>
+     ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td>${x.articolo?`<b>${esc(x.articolo)}</b> `:""}${esc(x.descrizione)}${x.dpi?` <span class="pill warn">DPI</span>`:""}</td><td>${esc(x.um)}</td><td class="num">${qf(x.qta)}</td>
+       ${verif?`<td class="num">${mg?`<input data-rd="qtaDisp" inputmode="decimal" value="${x.qtaDisp===null?"":esc(qf(x.qtaDisp))}" style="width:80px;text-align:right" aria-label="Quantità disponibile">`:qf(x.qtaDisp)}</td><td class="num">${x.qtaDisp===null&&!mg?"":qf(daAcq(x))}</td>`:""}<td class="note">${esc(x.note)}</td></tr>`).join("")}</table>`;
+  const magBox=(mg||R.dataPronto||R.noteMagazzino)?`<div class="card rdsez"><div class="rowflex"><h3 style="margin:0">Magazzino</h3>${mg?`<span class="actions"><button class="btn small" type="button" id="rdTutto">Tutto disponibile</button><button class="btn small" type="button" id="rdMagSalva">Salva</button></span>`:""}</div>
+    <div class="frm"><label>Materiale pronto dal<input type="date" id="rdPronto" value="${esc(R.dataPronto)}" ${mg?"":"disabled"}></label><label class="wide">Note del magazzino<textarea id="rdNoteMag" rows="2" ${mg?"":"disabled"}>${esc(R.noteMagazzino)}</textarea></label></div>
+    ${R.ritiratoIl?`<p class="note">Ritirato il ${esc(itDateTime(R.ritiratoIl))}.</p>`:""}</div>`:"";
+  $("rdaBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">RdA ${esc(R.numero)} · ${esc(R.oggetto||"(senza oggetto)")} ${rdaStPill(R.stato,R.parziale)}</h2><span class="actions"><button class="btn small" type="button" id="rdRic" title="Aggiorna">↻</button><button class="btn back" type="button" id="rdBack">← Elenco</button></span></div>
+    <p class="note">Richiesta da <b>${esc(R.richiedente)}</b> il ${esc(itDateTime(R.creato))}${R.cantiere?` · cantiere <b>${esc(R.cantiere)}</b>`:""}${R.dataEsecuzione?` · esecuzione lavorazione <b>${itDate(R.dataEsecuzione)}</b>`:""}${R.fornitoreProp?` · fornitore proposto <b>${esc(R.fornitoreProp)}</b>`:""}</p>
+    ${rdaTappe(R)}
+    ${R.autorizzazione?`<div class="rdaut"><b>Autorizzazione ${R.autorizzazione.passi>1?`(passo ${R.autorizzazione.passo} di ${R.autorizzazione.passi}: ${esc(R.autorizzazione.nome)})`:""}</b> · ${esc(R.autorizzazione.ruoli.join(R.autorizzazione.approvatori==="tutti"?" + ":" / "))} · ${R.autorizzazione.approvatori==="tutti"?"devono approvare tutti":"basta uno"}
+      ${R.autorizzazione.approvatoDa.length?` · approvato da ${esc(R.autorizzazione.approvatoDa.join(", "))}`:""}${R.autorizzazione.daApprovare.length?` · in attesa di ${esc(R.autorizzazione.daApprovare.join(", "))}`:""}</div>`:""}
+    <div class="actions" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px">${A.filter(a=>!["messaggio","salva","salva_magazzino","salva_offerte"].includes(a)).map(a=>`<button class="btn ${["annulla","rifiuta"].includes(a)?"danger":["inserisci","verifica","prendi_in_carico","invia_autorizzazione","approva"].includes(a)?"primary":""}" type="button" data-rdaz="${a}">${RDA_AZ[a]}</button>`).join("")}</div></div>
+   <div class="card rdsez"><div class="rowflex"><h3 style="margin:0">Richiesta</h3>${ed?`<button class="btn" type="button" data-rdsave="1">Salva bozza</button>`:""}</div>
+    <div class="frm">${ed?`<label class="wide">Oggetto<input id="rdOgg" value="${esc(R.oggetto)}" maxlength="200" required placeholder="es. Materiale per rifacimento segnaletica km 12"></label>
+      <label>Cantiere<select id="rdCantSel"><option value="0">— nessuno (uso generale) —</option>${S.rd.cantieri.filter(k=>k.attivo||k.id===R.cantiereId).map(k=>`<option value="${k.id}" ${k.id===R.cantiereId?"selected":""}>${esc(k.nome)}</option>`).join("")}</select></label>
+      <label>Data di esecuzione della lavorazione<input type="date" id="rdEsec" value="${esc(R.dataEsecuzione)}"></label>
+      <label>Fornitore proposto<select id="rdFpSel"><option value="0">— nessuno / scrivo il nome —</option>${S.rd.fornitori.filter(f=>f.attivo||f.id===R.fornitorePropId).map(f=>`<option value="${f.id}" ${f.id===R.fornitorePropId?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>
+      ${R.fornitorePropId?"":`<label>…oppure nome del fornitore<input id="rdFpTxt" value="${esc(R.fornitoreProp)}" maxlength="200"></label>`}
+      <label class="wide">Descrizione e precisazioni<textarea id="rdDesc" rows="3">${esc(R.descrizione)}</textarea></label>`
+      :`<p class="wide" style="white-space:pre-wrap;margin:0">${esc(R.descrizione)||`<span class="note">Nessuna descrizione.</span>`}</p>`}</div>
+    <h3 style="margin:12px 0 4px">Righe</h3>${righe}</div>
+   ${magBox}
+   ${R.prezzi&&(of||R.fornitori.length)?rdaOfferteHtml(R,of):""}
+   ${R.prezzi&&R.totale!=null&&!of?`<div class="card rdsez"><b>Totale della scelta: ${strEur(R.totale)}</b></div>`:""}
+   <div class="rdbassi">
+    <div class="card rdsez"><h3 style="margin:0 0 6px">Domande e risposte</h3><div class="rdchat">${R.messaggi.map(m=>`<div class="rdmsg ${m.utenteId===S.rd.utenteId?"mio":""}"><small>${esc(m.utente)} · ${esc(itDateTime(m.ts))}</small><div>${esc(m.testo)}</div></div>`).join("")||`<p class="note">Nessun messaggio. Scrivi qui domande e risposte: le ricevono le persone coinvolte.</p>`}</div>
+      ${A.includes("messaggio")?`<div class="rowflex" style="gap:6px;margin-top:6px"><textarea id="rdMsg" rows="2" style="flex:1" placeholder="Scrivi un messaggio…" data-libero="1"></textarea><button class="btn primary" type="button" id="rdMsgInv">Invia</button></div>`:""}</div>
+    <div class="card rdsez"><h3 style="margin:0 0 6px">Documenti</h3>
+      ${R.allegati.length?`<div class="att">${R.allegati.map(a=>`<div class="row"><span><a href="${urlAll(a.id)}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">· ${dimF(a.dimensione)} · ${esc(a.caricatoDa)} ${esc(itDateTime(a.caricato))}${a.fase?" · "+esc((S.rd.stati[Object.keys(S.rd.stati).find(k=>k.slice(0,5)===a.fase)]||"")):""}</span></span>${!["annullata","rifiutata","chiusa"].includes(R.stato)&&(a.caricatoDa===S.user.username||isAdmin())?`<button class="btn small danger" type="button" data-rdadel="${a.id}">Elimina</button>`:""}</div>`).join("")}</div>`:`<p class="note">Nessun documento.</p>`}
+      ${A.includes("messaggio")&&!["annullata","rifiutata","chiusa"].includes(R.stato)?`<div class="actions" style="justify-content:flex-start;margin-top:6px"><input type="file" id="rdFile" multiple data-libero="1"><button class="btn small" type="button" id="rdUp">Carica</button></div>`:""}</div>
+   </div>
+   <div class="card rdsez"><h3 style="margin:0 0 6px">Storico</h3><table class="simple"><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Stato</th><th>Nota</th></tr>
+    ${R.eventi.map(e=>`<tr><td class="note" style="white-space:nowrap">${esc(itDateTime(e.ts))}</td><td>${esc(e.utente)}</td><td>${esc(RDA_EV[e.azione]||e.azione)}</td><td class="note">${e.a?`${esc(S.rd.stati[e.da]||e.da)} → <b>${esc(S.rd.stati[e.a]||e.a)}</b>`:""}</td><td class="note" style="white-space:pre-wrap">${esc(e.nota)}</td></tr>`).join("")}</table></div>`;
+}
+/* confronto offerte: righe da acquistare × fornitori interpellati */
+function rdaOfferteHtml(R,of){
+  const righe=R.righe.filter(x=>x.qta-(x.qtaDisp||0)>0),F=R.fornitori;
+  const prezzo=(x,fid)=>(x.offerte.find(o=>o.fornitoreId===fid)||{}).prezzo;
+  const scelta=x=>(x.offerte.find(o=>o.scelta)||{}).fornitoreId||0;
+  const totF=fid=>{let t=0,ok=true;righe.forEach(x=>{const p=prezzo(x,fid);if(p==null)ok=false;else t+=(x.qta-(x.qtaDisp||0))*p});return ok?t:null};
+  const totS=righe.reduce((t,x)=>{const s=scelta(x);const p=s?prezzo(x,s):null;return p==null?t:t+(x.qta-(x.qtaDisp||0))*p},0);
+  return `<div class="card rdsez"><div class="rowflex"><h3 style="margin:0">Offerte dei fornitori</h3>${of?`<span class="actions"><select id="rdAddF"><option value="">— aggiungi un fornitore al confronto —</option>${S.rd.fornitori.filter(f=>f.attivo&&!F.some(x=>x.fornitoreId===f.id)).map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join("")}</select><button class="btn small" type="button" id="rdAddFBtn">Aggiungi</button><button class="btn" type="button" data-rdoff="1">Salva offerte</button></span>`:""}</div>
+   <p class="note">Prezzi unitari IVA esclusa; scegli per ogni riga l'offerta da autorizzare. I prezzi già noti dall'anagrafica articoli vengono proposti quando aggiungi il fornitore.</p>
+   ${F.length?`<div style="overflow:auto"><table class="simple rdoff"><tr><th>Riga</th><th class="num">Da acquistare</th>${F.map((f,j)=>`<th class="rdfcol"><b>${esc(f.nome)}</b>${of?` <button class="btn small danger" type="button" data-rdfdel="${j}" aria-label="Togli fornitore">✕</button>`:""}
+      <div class="note">Consegna ${of?`<input type="date" data-rdfc="${j}" value="${esc(f.consegna)}">`:itDate(f.consegna)||"—"}</div>${of?`<input data-rdfn="${j}" value="${esc(f.note)}" placeholder="note / riferimento offerta">`:f.note?`<div class="note">${esc(f.note)}</div>`:""}</th>`).join("")}</tr>
+    ${righe.map(x=>`<tr data-rid="${x.id}"><td>${esc(x.descrizione)}${x.articolo?` <span class="note">(${esc(x.articolo)})</span>`:""}</td><td class="num">${qf(x.qta-(x.qtaDisp||0))} ${esc(x.um)}</td>
+      ${F.map(f=>{const p=prezzo(x,f.fornitoreId),cod=(x.codiciFornitore||{})[f.fornitoreId];return `<td class="${scelta(x)===f.fornitoreId?"rdsel":""}">${of?`<input data-rdp="${f.fornitoreId}" inputmode="decimal" value="${p!=null?esc(fmtIn(p)):""}" style="width:90px;text-align:right" aria-label="Prezzo unitario"> <label class="chk" style="display:inline-flex;flex-direction:row"><input type="radio" name="rds${x.id}" data-rds="${f.fornitoreId}" ${scelta(x)===f.fornitoreId?"checked":""}> scelta</label>`
+        :`${p!=null?eur4(p):"—"}${scelta(x)===f.fornitoreId?" ✓":""}`}${cod&&cod.codice?`<div class="note">cod. ${esc(cod.codice)}</div>`:""}${p!=null?`<div class="note">${strEur((x.qta-(x.qtaDisp||0))*p)}</div>`:""}</td>`}).join("")}</tr>`).join("")}
+    <tr class="tot"><td colspan="2"><b>Totale per fornitore</b></td>${F.map(f=>`<td class="num"><b>${totF(f.fornitoreId)!=null?strEur(totF(f.fornitoreId)):"incompleto"}</b></td>`).join("")}</tr></table></div>
+    <p style="margin:8px 0 0"><b>Totale delle offerte scelte: ${strEur(totS)}</b></p>`:`<p class="note">Aggiungi i fornitori interpellati e i loro prezzi.</p>`}</div>`;
+}
+/* legge nel modello i campi modificabili visibili */
+function rdaLeggi(){const R=S.rdaDett;if(!R)return;
+  if($("rdOgg")){R.oggetto=$("rdOgg").value;R.cantiereId=+$("rdCantSel").value;R.dataEsecuzione=$("rdEsec").value;R.fornitorePropId=+$("rdFpSel").value;R.fornitoreProp=$("rdFpTxt")?$("rdFpTxt").value:"";R.descrizione=$("rdDesc").value;
+    document.querySelectorAll("#rdRighe tr[data-ri]").forEach(tr=>{const x=R.righe[+tr.dataset.ri];tr.querySelectorAll("[data-rr]").forEach(el=>{x[el.dataset.rr]=el.dataset.rr==="articoloId"?+el.value:el.dataset.rr==="qta"?el.value:el.value})})}
+  if($("rdPronto")&&!$("rdPronto").disabled){R.dataPronto=$("rdPronto").value;R.noteMagazzino=$("rdNoteMag").value;document.querySelectorAll("#rdRighe tr[data-ri]").forEach(tr=>{const i=tr.querySelector("[data-rd=qtaDisp]");if(i){const v=i.value.trim();R.righe[+tr.dataset.ri].qtaDisp=v===""?null:parseImp(v)}})}
+  if(document.querySelector(".rdoff [data-rdp]")){R.fornitori.forEach((f,j)=>{const c=document.querySelector(`[data-rdfc="${j}"]`),n=document.querySelector(`[data-rdfn="${j}"]`);if(c)f.consegna=c.value;if(n)f.note=n.value});
+    document.querySelectorAll(".rdoff tr[data-rid]").forEach(tr=>{const x=R.righe.find(r=>r.id===+tr.dataset.rid);const off=[];let sc=0;
+      tr.querySelectorAll("[data-rdp]").forEach(i=>{const v=i.value.trim();if(v!=="")off.push({fornitoreId:+i.dataset.rdp,prezzo:parseImp(v),scelta:0})});
+      const r=tr.querySelector("[data-rds]:checked");if(r)sc=+r.dataset.rds;off.forEach(o=>o.scelta=o.fornitoreId===sc?1:0);x.offerte=off})}
+}
+function rdaBodyOfferte(){const R=S.rdaDett,off=[],sc={};
+  R.righe.forEach(x=>(x.offerte||[]).forEach(o=>{if(isNaN(o.prezzo))throw new Error("Prezzo non valido nella riga "+x.descrizione);off.push({rigaId:x.id,fornitoreId:o.fornitoreId,prezzo:o.prezzo});if(o.scelta)sc[x.id]=o.fornitoreId}));
+  return {fornitori:R.fornitori.map(f=>({fornitoreId:f.fornitoreId,consegna:f.consegna,note:f.note})),offerte:off,scelte:sc}}
+function rdaBodySalva(){const R=S.rdaDett;return {id:R.id,oggetto:R.oggetto,cantiereId:R.cantiereId,dataEsecuzione:R.dataEsecuzione,fornitorePropId:R.fornitorePropId,fornitoreProp:R.fornitoreProp,descrizione:R.descrizione,
+  righe:R.righe.map(x=>({articoloId:x.articoloId||0,descrizione:x.descrizione,um:x.um,qta:String(x.qta).replace(",","."),note:x.note}))}}
+function rdaChiediNota(az){
+  return new Promise(res=>{let d=$("rdNotaDlg");if(!d){d=document.createElement("dialog");d.id="rdNotaDlg";d.className="dlg";document.body.appendChild(d)}
+    const obb=!!RDA_NOTA[az];
+    d.innerHTML=`<form method="dialog" style="min-width:420px;display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">${esc(RDA_AZ[az])}</h2><label>${esc(RDA_NOTA[az]||RDA_NOTA_OPZ[az]||"Nota")}<textarea id="rdNotaTxt" rows="4" style="width:100%"></textarea></label>
+      <div class="actions"><button class="btn" value="no" type="submit">Annulla</button><button class="btn primary" value="ok" type="submit">${esc(RDA_AZ[az])}</button></div></form>`;
+    d.onclose=()=>{const v=$("rdNotaTxt").value.trim();if(d.returnValue!=="ok")return res(null);if(obb&&!v){toast("Scrivi la nota: è obbligatoria.");return res(null)}res(v)};
+    d.returnValue="";d.showModal();setTimeout(()=>$("rdNotaTxt").focus(),50)})}
+async function rdaEsegui(fn){try{const d=await fn();if(d&&d.rda){S.rdaDett=d.rda;S.rdaDirty=false;renderRdaDett()}return true}catch(err){toast(err.message,8000);return false}}
+$("rdaBox").addEventListener("click",async e=>{
+  const tr=e.target.closest("tr[data-rdid]");if(tr&&!S.rdaDett){rdaApriDett(+tr.dataset.rdid);return}
+  const b=e.target.closest("button");if(!b)return;const R=S.rdaDett;
+  if(b.id==="rdNuova"){S.rdaDett={id:0,numero:"nuova",oggetto:"",descrizione:"",dataEsecuzione:"",cantiereId:+(S.rdF?.cant||0),fornitorePropId:0,fornitoreProp:"",richiedente:S.user.nome||S.user.username,creato:"",
+    stato:"bozza",parziale:0,dataPronto:"",ritiratoIl:"",noteMagazzino:"",righe:[{articoloId:0,descrizione:"",um:"",qta:"",note:""}],fornitori:[],eventi:[],messaggi:[],allegati:[],azioni:["salva","inserisci"],prezzi:false};renderRdaDett();scrollTo(0,0);return}
+  if(b.id==="rdXls"){rdaXls();return}
+  if(!R)return;
+  if(b.id==="rdBack"){if(S.rdaDirty&&!(await ask("Ci sono modifiche non salvate: uscire comunque?","Esci")))return;S.rdaDett=null;history.replaceState(null,"","#rda");rdaApri();return}
+  if(b.id==="rdRic"){rdaApriDett(R.id);return}
+  if(b.id==="rdAddR"){rdaLeggi();R.righe.push({articoloId:0,descrizione:"",um:"",qta:"",note:""});renderRdaDett();return}
+  if(b.dataset.rrdel!==undefined){rdaLeggi();R.righe.splice(+b.dataset.rrdel,1);if(!R.righe.length)R.righe.push({articoloId:0,descrizione:"",um:"",qta:"",note:""});renderRdaDett();return}
+  if(b.dataset.rdsave){rdaLeggi();try{const r=await api("rda_salva",rdaBodySalva());toast("Bozza salvata");await rdaApriDett(r.id);S.rd=await api("rda_dati")}catch(err){toast(err.message,8000)}return}
+  if(b.id==="rdTutto"){rdaLeggi();R.righe.forEach(x=>x.qtaDisp=x.qta);renderRdaDett();return}
+  if(b.id==="rdAddFBtn"){const fid=+$("rdAddF").value;if(!fid){toast("Scegli il fornitore");return}rdaLeggi();const f=S.rd.fornitori.find(x=>x.id===fid);R.fornitori.push({fornitoreId:fid,nome:f.nome,consegna:"",note:""});
+    R.righe.forEach(x=>{const c=(x.codiciFornitore||{})[fid];if(c&&c.prezzo!=null&&!(x.offerte||[]).some(o=>o.fornitoreId===fid))(x.offerte=x.offerte||[]).push({fornitoreId:fid,prezzo:c.prezzo,scelta:0})});S.rdaDirty=true;renderRdaDett();return}
+  if(b.dataset.rdfdel!==undefined){rdaLeggi();const f=R.fornitori.splice(+b.dataset.rdfdel,1)[0];R.righe.forEach(x=>x.offerte=(x.offerte||[]).filter(o=>o.fornitoreId!==f.fornitoreId));S.rdaDirty=true;renderRdaDett();return}
+  if(b.dataset.rdoff){rdaLeggi();await rdaEsegui(()=>api("rda_offerte_salva",{id:R.id,...rdaBodyOfferte()}));toast("Offerte salvate");return}
+  if(b.id==="rdMsgInv"){const t=$("rdMsg").value.trim();if(!t)return;b.disabled=true;await rdaEsegui(()=>api("rda_messaggio",{id:R.id,testo:t}));b.disabled=false;return}
+  if(b.id==="rdUp"){const f=$("rdFile").files;if(!f.length){toast("Scegli i file");return}b.disabled=true;try{await caricaFile("rda",R.id,f);toast("Documenti caricati");await rdaApriDett(R.id)}catch(err){toast(err.message,7000)}b.disabled=false;return}
+  if(b.dataset.rdadel){if(!(await ask("Eliminare il documento?","Elimina")))return;try{await api("allegato_elimina",{id:+b.dataset.rdadel});await rdaApriDett(R.id)}catch(err){toast(err.message,7000)}return}
+  if(b.dataset.rdaz){const az=b.dataset.rdaz;rdaLeggi();
+    // prima salva ciò che si sta compilando
+    try{
+      if(az==="inserisci"){const r=await api("rda_salva",rdaBodySalva());if(!R.id){R.id=r.id}}
+      if(az==="verifica")await api("rda_magazzino_salva",{id:R.id,righe:R.righe.map(x=>({id:x.id,qtaDisp:x.qtaDisp})),dataPronto:R.dataPronto,noteMagazzino:R.noteMagazzino});
+    }catch(err){toast(err.message,8000);return}
+    const nota=await rdaChiediNota(az);if(nota===null){if(az==="inserisci"||az==="verifica")rdaApriDett(R.id);return}
+    const body={id:R.id,azione:az,nota};
+    if(az==="verifica")Object.assign(body,{righe:R.righe.map(x=>({id:x.id,qtaDisp:x.qtaDisp})),dataPronto:R.dataPronto,noteMagazzino:R.noteMagazzino});
+    if(az==="invia_autorizzazione"&&document.querySelector(".rdoff [data-rdp]")){try{Object.assign(body,rdaBodyOfferte())}catch(err){toast(err.message);return}}
+    if(await rdaEsegui(()=>api("rda_azione",body))){toast(`${RDA_AZ[az]}: fatto`);S.rd=await api("rda_dati").catch(()=>S.rd);notifAggiorna()}
+  }
+});
+$("rdaBox").addEventListener("input",e=>{if(S.rdaDett&&e.target.closest(".card")&&e.target.id!=="rdMsg")S.rdaDirty=true});
+$("rdaBox").addEventListener("change",async e=>{if(e.target.id==="rdPronto"||e.target.dataset.rd)S.rdaDirty=true});
+/* magazzino: salva senza completare */
+document.addEventListener("click",async e=>{const b=e.target.closest("#rdMagSalva");if(!b||!S.rdaDett)return;rdaLeggi();const R=S.rdaDett;
+  await rdaEsegui(()=>api("rda_magazzino_salva",{id:R.id,righe:R.righe.map(x=>({id:x.id,qtaDisp:x.qtaDisp})),dataPronto:R.dataPronto,noteMagazzino:R.noteMagazzino}));toast("Salvato")});
+function rdaXls(){
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const D=S.rd,aoa=[["Numero","Creata","Oggetto","Richiedente","Cantiere","Esecuzione","Stato","Inserita","Verificata","Presa in carico","Autorizzata","Pronto dal",...(D.prezzi?["Totale"]:[])]];
+  const dt=(r,s)=>r.date[s]?itDate(String(r.date[s]).slice(0,10)):"";
+  for(const r of D.rda)aoa.push([r.numero,itDate(String(r.creato).slice(0,10)),r.oggetto,r.richiedente,r.cantiere,itDate(r.dataEsecuzione),D.stati[r.stato]||r.stato,dt(r,"inserita"),dt(r,"disponibile")||dt(r,"da_acquistare"),dt(r,"presa_in_carico"),dt(r,"autorizzata"),itDate(r.dataPronto),...(D.prezzi?[r.totale]:[])]);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"RdA");XLSX.writeFile(wb,`Richieste_acquisto_${oggiIso()}.xlsx`);
+}
+
+/* ---------- notifiche (campanella) ---------- */
+let notifTimer=null;
+async function notifAggiorna(){
+  if(!S.user)return;
+  try{const d=await api("notifiche");S.notif=d;$("ntBtn").hidden=false;$("ntNum").hidden=!d.nonLette;$("ntNum").textContent=d.nonLette>99?"99+":d.nonLette;if(!$("ntPanel").hidden)renderNotif()}catch(e){}
+}
+function avviaNotifiche(){notifAggiorna();clearInterval(notifTimer);notifTimer=setInterval(()=>{if(document.visibilityState==="visible")notifAggiorna()},60000)}
+function renderNotif(){const d=S.notif||{notifiche:[]};
+  $("ntPanel").innerHTML=`<div class="rowflex"><b>Notifiche</b>${d.nonLette?`<button class="btn small" type="button" id="ntTutte">Segna tutte come lette</button>`:""}</div>
+   ${d.notifiche.map(n=>`<button type="button" class="ntitem ${n.letta?"":"nuova"}" data-ntid="${n.id}"><span>${esc(n.testo.split("\n")[0])}</span>${n.testo.includes("\n")?`<small>${esc(n.testo.split("\n").slice(1).join(" ").slice(0,140))}</small>`:""}<small>${esc(n.dove)} · ${esc(itDateTime(n.ts))}</small></button>`).join("")||`<p class="note">Nessuna notifica.</p>`}`}
+$("ntBtn").onclick=e=>{e.stopPropagation();const p=$("ntPanel");p.hidden=!p.hidden;$("ntBtn").setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden){renderNotif();notifAggiorna()}};
+document.addEventListener("click",e=>{if(!e.target.closest(".ntwrap"))$("ntPanel").hidden=true});
+$("ntPanel").addEventListener("click",async e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;
+  if(b.id==="ntTutte"){await api("notifiche_lette",{tutte:1}).catch(()=>{});notifAggiorna();return}
+  const n=(S.notif.notifiche||[]).find(x=>x.id===+b.dataset.ntid);if(!n)return;
+  await api("notifiche_lette",{ids:[n.id]}).catch(()=>{});$("ntPanel").hidden=true;
+  if(!n.rdaId){notifAggiorna();return}
+  if((S.dirty||S.kDirty||S.rdaDirty)&&!(await ask("Ci sono modifiche non salvate. Continuare?","Continua")))return;
+  try{
+    if(n.aziendaId&&n.aziendaId!==S.user.aziendaId){await api("azienda_scegli",{aziendaId:n.aziendaId})}
+    if(n.divisioneId&&(n.divisioneId!==S.user.divisioneId||n.aziendaId!==S.user.aziendaId)){await api("divisione_scegli",{divisioneId:n.divisioneId});S.dirty=S.kDirty=false;location.hash="#rda/"+n.rdaId;location.reload();return}
+    S.rdaApri=n.rdaId;S.rdaDett=null;showView("rda");notifAggiorna();
+  }catch(err){toast(err.message,7000)}
+});

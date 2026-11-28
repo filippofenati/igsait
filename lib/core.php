@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 37;
+const SCHEMA_VERSIONE = 38;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -244,38 +244,50 @@ const FUNZIONI = [
     'contratti'             => ['Commerciale: contratti e modello del contratto', 'sezione'],
     'documenti'             => ['Gestione documentale: elenco dei documenti, categorie, scadenze, collegamenti', 'sezione'],
     'canoni_importi'        => ['Anagrafica cantieri: vedere i dati economici dei canoni (importo, fatturazione, conto)', 'azione'],
+    'acq_anagrafiche'       => ['Acquisti: fornitori e articoli (codici fornitore, schede tecniche e di sicurezza, DPI)', 'sezione'],
+    'rda'                   => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
+    'rda_prezzi'            => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L', 'preventivi' => 'M', 'canoni_importi' => 'M', 'segnalazioni' => 'M', 'contratti' => 'M', 'documenti' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'prj_analitica' => 'L', 'preventivi' => 'M', 'canoni_importi' => 'M', 'segnalazioni' => 'M', 'contratti' => 'M', 'documenti' => 'M', 'acq_anagrafiche' => 'L', 'rda' => 'M', 'rda_prezzi' => 'M'],
     'gestore'         => ['rilevazione' => 'M', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'M', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'N', 'segnalazioni' => 'M', 'documenti' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'N', 'segnalazioni' => 'M', 'documenti' => 'L', 'acq_anagrafiche' => 'L', 'rda' => 'M', 'rda_prezzi' => 'N'],
     'amministrazione' => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'M',
-                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M', 'preventivi' => 'M', 'canoni_importi' => 'M', 'segnalazioni' => 'L', 'contratti' => 'M', 'documenti' => 'M'],
+                          'anagrafiche' => 'L', 'listini' => 'M', 'rate' => 'M', 'analitica' => 'M', 'impostazioni' => 'L', 'prj_analitica' => 'M', 'preventivi' => 'M', 'canoni_importi' => 'M', 'segnalazioni' => 'L', 'contratti' => 'M', 'documenti' => 'M', 'acq_anagrafiche' => 'L', 'rda' => 'L', 'rda_prezzi' => 'M'],
     'personale'       => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'N', 'rapportini' => 'N', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M', 'canoni_importi' => 'M', 'documenti' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'N', 'rate' => 'N', 'analitica' => 'N', 'impostazioni' => 'N', 'paghe' => 'M', 'canoni_importi' => 'M', 'documenti' => 'L', 'acq_anagrafiche' => 'L', 'rda' => 'N', 'rda_prezzi' => 'N'],
     'lettura'         => ['rilevazione' => 'L', 'rilevazione_controllo' => 'N', 'richieste' => 'L', 'rapportini' => 'L', 'rap_fatturabile' => 'N', 'rap_fatturato' => 'N',
-                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'M', 'segnalazioni' => 'L', 'documenti' => 'L'],
+                          'anagrafiche' => 'L', 'listini' => 'L', 'rate' => 'L', 'analitica' => 'L', 'impostazioni' => 'L', 'canoni_importi' => 'M', 'segnalazioni' => 'L', 'documenti' => 'L', 'acq_anagrafiche' => 'L', 'rda' => 'L', 'rda_prezzi' => 'N'],
+    'magazzino'       => ['anagrafiche' => 'L', 'acq_anagrafiche' => 'L', 'rda' => 'M', 'rda_prezzi' => 'N', 'canoni_importi' => 'N'],
+    'acquisti'        => ['anagrafiche' => 'L', 'acq_anagrafiche' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'canoni_importi' => 'N'],
+    'titolare'        => ['anagrafiche' => 'L', 'acq_anagrafiche' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'canoni_importi' => 'N'],
 ];
 
 /* funzioni della divisione Strade e autostrade */
 const FUNZIONI_STRADE = [
-    'str_anagrafiche' => ['Anagrafiche: committenti e fornitori (con contatti e documenti)', 'sezione'],
+    'str_anagrafiche' => ['Anagrafiche: committenti, fornitori e articoli (con contatti e documenti)', 'sezione'],
     'str_contratti'   => ['Accordi quadro, attuativi e ODL', 'sezione'],
     'str_cantieri'    => ['Cantieri stradali', 'sezione'],
     'str_importi'     => ['Vedere importi e residui (accordi, attuativi, ODL, cantieri)', 'azione'],
+    'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
+    'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
 ];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M'],
-    'acquisti'      => ['str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M'],
-    'capo_cantiere' => ['str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N'],
-    'magazzino'     => ['str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N'],
+    'titolare'      => ['str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M'],
+    'acquisti'      => ['str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M'],
+    'capo_cantiere' => ['str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N'],
+    'magazzino'     => ['str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
 const CLI_FACILITY = "(FIND_IN_SET('facility', c.divisioni) > 0 OR EXISTS (SELECT 1 FROM cantieri kx WHERE kx.cliente_id = c.id))";
-const STR_ALLEGATI = ['str_nodo' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_fornitore' => 'str_anagrafiche'];   // allegati della divisione stradale => funzione
+const STR_ALLEGATI = ['str_nodo' => 'str_contratti', 'str_cantiere' => 'str_cantieri'];   // allegati della divisione stradale => funzione
+const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)
+const STATI_RDA = ['bozza' => 'Bozza', 'inserita' => 'Inserita', 'disponibile' => 'Materiale disponibile', 'da_acquistare' => 'Da acquistare', 'presa_in_carico' => 'Presa in carico',
+    'in_autorizzazione' => 'In autorizzazione', 'autorizzata' => 'Autorizzata', 'rifiutata' => 'Rifiutata', 'annullata' => 'Annullata', 'chiusa' => 'Chiusa'];
+const TIPI_FORNITORE_BASE = ['Subappaltatore', 'Fornitore di materiali', 'Fornitore di servizi', 'Noleggio mezzi e attrezzature', 'Trasportatore', 'Professionista / consulente'];   // allegati della divisione stradale => funzione
 const LIVELLI_STR = ['aq' => 'Accordo quadro', 'att' => 'Attuativo', 'odl' => 'ODL'];
 const STATI_STR_CONTRATTO = ['attivo' => 'Attivo', 'sospeso' => 'Sospeso', 'concluso' => 'Concluso'];
 const SCOPI_CONTATTO = ['ordini' => 'Ordini', 'preventivi' => 'Preventivi / offerte', 'amministrazione' => 'Amministrazione', 'alert' => 'Avvisi (alert)', 'pec' => 'PEC', 'tecnico' => 'Tecnico / cantiere'];
@@ -747,7 +759,7 @@ function aggiorna_schema(): void
         $pdo->exec("ALTER TABLE tipi_allegato ADD ambito ENUM('richiesta','cliente') NOT NULL DEFAULT 'richiesta', ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0");
         $pdo->exec("INSERT IGNORE INTO tipi_allegato (nome, in_fatturazione, attivo, ambito, campi_contratto) VALUES ('Contratto', 0, 1, 'cliente', 1), ('Capitolato', 0, 1, 'cliente', 0)");
     }
-    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_cantiere','str_fornitore') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
+    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
     $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_cliente (
       id INT AUTO_INCREMENT PRIMARY KEY, cliente_id INT NOT NULL, tipo_allegato_id INT NULL, descrizione VARCHAR(200) NOT NULL DEFAULT '',
       data_inizio DATE NULL, data_fine DATE NULL, data_rinnovo DATE NULL, istat TINYINT(1) NOT NULL DEFAULT 0, note TEXT NULL,
@@ -1066,6 +1078,46 @@ function aggiorna_schema(): void
       UNIQUE KEY uk_scant_cod (azienda_id, codice), UNIQUE KEY uk_scant_prj (azienda_id, codice_project), KEY k_scant_contr (contratto_id),
       CONSTRAINT fk_scant_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_scant_cli FOREIGN KEY (committente_id) REFERENCES clienti(id),
       CONSTRAINT fk_scant_contr FOREIGN KEY (contratto_id) REFERENCES str_contratti(id), CONSTRAINT fk_scant_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL) $T");
+    // v38: acquisti: tipologie dei fornitori, articoli con codici fornitore / schede / DPI, richieste d'acquisto (RdA) con offerte, eventi, chat e notifiche
+    if (!colonna_esiste('fornitori', 'tipi')) $pdo->exec("ALTER TABLE fornitori ADD tipi VARCHAR(255) NOT NULL DEFAULT ''");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tipi_fornitore (id INT AUTO_INCREMENT PRIMARY KEY, nome VARCHAR(80) NOT NULL, ordine INT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_tf (nome)) $T");
+    if ((int)$pdo->query('SELECT COUNT(*) FROM tipi_fornitore')->fetchColumn() === 0) { $i = $pdo->prepare('INSERT INTO tipi_fornitore (nome, ordine) VALUES (?, ?)'); foreach (TIPI_FORNITORE_BASE as $k => $n) $i->execute([$n, ($k + 1) * 10]); }
+    if (!colonna_esiste('articoli', 'dpi')) $pdo->exec('ALTER TABLE articoli ADD dpi TINYINT(1) NOT NULL DEFAULT 0');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS articoli_fornitori (id INT AUTO_INCREMENT PRIMARY KEY, articolo_id INT NOT NULL, fornitore_id INT NOT NULL, codice VARCHAR(60) NOT NULL DEFAULT '',
+      descrizione VARCHAR(200) NOT NULL DEFAULT '', prezzo DECIMAL(12,4) NULL, preferito TINYINT(1) NOT NULL DEFAULT 0, note VARCHAR(255) NOT NULL DEFAULT '', UNIQUE KEY uk_af (articolo_id, fornitore_id),
+      CONSTRAINT fk_af_art FOREIGN KEY (articolo_id) REFERENCES articoli(id) ON DELETE CASCADE, CONSTRAINT fk_af_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rda (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, divisione_id INT NOT NULL, anno SMALLINT NOT NULL, numero INT NOT NULL,
+      richiedente_id INT NOT NULL, cantiere_id INT NULL, oggetto VARCHAR(200) NOT NULL, descrizione TEXT NULL, data_esecuzione DATE NULL, fornitore_prop_id INT NULL, fornitore_prop VARCHAR(200) NOT NULL DEFAULT '',
+      area_id INT NULL, stato VARCHAR(20) NOT NULL DEFAULT 'bozza', parziale TINYINT(1) NOT NULL DEFAULT 0, data_pronto DATE NULL, ritirato_il DATETIME NULL, note_magazzino TEXT NULL,
+      passo_aut TINYINT NOT NULL DEFAULT 0, totale DECIMAL(14,2) NULL, creato DATETIME NOT NULL, aggiornato DATETIME NOT NULL,
+      UNIQUE KEY uk_rda_num (azienda_id, anno, numero), KEY k_rda_div (divisione_id, stato), CONSTRAINT fk_rda_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
+      CONSTRAINT fk_rda_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id), CONSTRAINT fk_rda_ut FOREIGN KEY (richiedente_id) REFERENCES utenti(id),
+      CONSTRAINT fk_rda_forn FOREIGN KEY (fornitore_prop_id) REFERENCES fornitori(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rda_righe (id INT AUTO_INCREMENT PRIMARY KEY, rda_id INT NOT NULL, ordine SMALLINT NOT NULL DEFAULT 0, articolo_id INT NULL, descrizione VARCHAR(255) NOT NULL,
+      um VARCHAR(10) NOT NULL DEFAULT '', qta DECIMAL(12,3) NOT NULL, qta_disp DECIMAL(12,3) NULL, note VARCHAR(255) NOT NULL DEFAULT '', KEY k_rr (rda_id),
+      CONSTRAINT fk_rdar_rda FOREIGN KEY (rda_id) REFERENCES rda(id) ON DELETE CASCADE, CONSTRAINT fk_rdar_art FOREIGN KEY (articolo_id) REFERENCES articoli(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rda_fornitori (rda_id INT NOT NULL, fornitore_id INT NOT NULL, consegna DATE NULL, note VARCHAR(255) NOT NULL DEFAULT '', ordine SMALLINT NOT NULL DEFAULT 0,
+      PRIMARY KEY (rda_id, fornitore_id), CONSTRAINT fk_rdaf_rda FOREIGN KEY (rda_id) REFERENCES rda(id) ON DELETE CASCADE, CONSTRAINT fk_rdaf_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rda_offerte (riga_id INT NOT NULL, fornitore_id INT NOT NULL, prezzo DECIMAL(12,4) NOT NULL, scelta TINYINT(1) NOT NULL DEFAULT 0,
+      PRIMARY KEY (riga_id, fornitore_id), CONSTRAINT fk_rdao_riga FOREIGN KEY (riga_id) REFERENCES rda_righe(id) ON DELETE CASCADE, CONSTRAINT fk_rdao_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rda_eventi (id INT AUTO_INCREMENT PRIMARY KEY, rda_id INT NOT NULL, ts DATETIME NOT NULL, utente_id INT NULL, utente VARCHAR(120) NOT NULL DEFAULT '',
+      azione VARCHAR(30) NOT NULL, da_stato VARCHAR(20) NOT NULL DEFAULT '', a_stato VARCHAR(20) NOT NULL DEFAULT '', nota TEXT NULL, passo TINYINT NULL, KEY k_re (rda_id),
+      CONSTRAINT fk_rdae_rda FOREIGN KEY (rda_id) REFERENCES rda(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rda_messaggi (id INT AUTO_INCREMENT PRIMARY KEY, rda_id INT NOT NULL, ts DATETIME NOT NULL, utente_id INT NULL, utente VARCHAR(120) NOT NULL DEFAULT '', testo TEXT NOT NULL,
+      KEY k_rm (rda_id), CONSTRAINT fk_rdam_rda FOREIGN KEY (rda_id) REFERENCES rda(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS notifiche (id INT AUTO_INCREMENT PRIMARY KEY, utente_id INT NOT NULL, ts DATETIME NOT NULL, azienda_id INT NULL, divisione_id INT NULL, rda_id INT NULL,
+      testo VARCHAR(500) NOT NULL, letta TINYINT(1) NOT NULL DEFAULT 0, KEY k_nt (utente_id, letta, id), CONSTRAINT fk_notif_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE) $T");
+    if ($v < 38) {
+        // Facility: fornitori e articoli d'acquisto con lo stesso livello delle anagrafiche; ruoli Magazzino, Ufficio acquisti, Titolare e flusso acquisti proposto
+        $pdo->exec("INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) SELECT p.divisione_id, p.ruolo, 'acq_anagrafiche', p.livello FROM permessi_div p JOIN divisioni d ON d.id = p.divisione_id WHERE d.codice = 'facility' AND p.funzione = 'anagrafiche'");
+        $insR = $pdo->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)');
+        $insF = $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, 'acquisti', ?, UTC_TIMESTAMP(), 'sistema')");
+        foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'facility'")->fetchAll() as $d) {
+            foreach ([['magazzino', 'Magazzino', 60], ['acquisti', 'Ufficio acquisti', 70], ['titolare', 'Titolare', 80]] as [$c, $n, $o]) $insR->execute([$d['id'], $c, $n, $o]);
+            $insF->execute([$d['id'], json_encode(flusso_acquisti_proposto('facility'), JSON_UNESCAPED_UNICODE)]);
+        }
+        $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) SELECT id, 'acquisti', ?, UTC_TIMESTAMP(), 'sistema' FROM divisioni WHERE codice = 'strade'")->execute([json_encode(FLUSSO_ACQUISTI_BASE, JSON_UNESCAPED_UNICODE)]);
+    }
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
@@ -1491,3 +1543,29 @@ const FLUSSO_ACQUISTI_BASE = [
     ['nome' => 'Preventivi fornitori', 'tipo' => 'preventivi', 'ruoli' => ['acquisti'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => '', 'azioni' => ['approva', 'rimanda', 'rifiuta'], 'note' => "L'ufficio acquisti raccoglie e confronta i preventivi."],
     ['nome' => 'Autorizzazione', 'tipo' => 'autorizzazione', 'ruoli' => ['titolare'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => '', 'azioni' => ['approva', 'rimanda', 'rifiuta'], 'note' => "I titolari autorizzano l'ordine."],
 ];
+/** Flusso proposto per le divisioni Facility Management: la richiesta la fanno direttori e gestori. */
+function flusso_acquisti_proposto(string $tipoDiv): array
+{
+    $f = FLUSSO_ACQUISTI_BASE;
+    if ($tipoDiv === 'facility') $f[0]['ruoli'] = ['direttore', 'gestore'];
+    return $f;
+}
+/** Ruoli e flusso di una divisione appena creata: copiati da un'altra divisione dello stesso tipo, altrimenti quelli proposti. */
+function prepara_divisione(int $id, string $cod, string $chi): void
+{
+    $pdo = db();
+    $st = $pdo->prepare('SELECT id FROM divisioni WHERE codice = ? AND id <> ? ORDER BY id LIMIT 1'); $st->execute([$cod, $id]);
+    $insR = $pdo->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)');
+    if ($da = (int)$st->fetchColumn()) {
+        $o = 10; foreach (ruoli_div($da) as $c => $n) { $insR->execute([$id, $c, $n, $o]); $o += 10; }
+        $ins = $pdo->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
+        foreach (permessi_div($da) as $r => $fs) foreach ($fs as $f => $l) $ins->execute([$id, $r, $f, $l]);
+        $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) SELECT ?, tipo, passi, UTC_TIMESTAMP(), ? FROM flussi WHERE divisione_id = ?")->execute([$id, $chi, $da]);
+        return;
+    }
+    $R = $cod === 'strade' ? [['capo_cantiere', 'Capo cantiere'], ['magazzino', 'Magazzino'], ['acquisti', 'Ufficio acquisti'], ['titolare', 'Titolare']]
+        : [['direttore', 'Direttore'], ['gestore', 'Gestore'], ['amministrazione', 'Amministrazione'], ['personale', 'Personale'], ['lettura', 'Lettura'], ['magazzino', 'Magazzino'], ['acquisti', 'Ufficio acquisti'], ['titolare', 'Titolare']];
+    foreach ($R as $i => [$c, $n]) $insR->execute([$id, $c, $n, ($i + 1) * 10]);
+    $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, 'acquisti', ?, UTC_TIMESTAMP(), ?)")->execute([$id, json_encode(flusso_acquisti_proposto($cod), JSON_UNESCAPED_UNICODE), $chi]);
+}
+

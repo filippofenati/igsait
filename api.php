@@ -33,7 +33,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['str_dati', 'str_allegati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -1050,8 +1050,8 @@ case 'allegato_carica':
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg',
             'text/plain' => 'txt', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'application/octet-stream' => 'bin'];
     }
-    elseif (isset(STR_ALLEGATI[$tipo])) {
-        str_allegato_perm($u, $tipo, $ref, 'M'); $tipoAll = null;
+    elseif (allegato_extra_richiedi($u, $tipo, $ref, 'M')) {
+        $tipoAll = null;
         $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'application/vnd.ms-excel.sheet.macroEnabled.12' => 'xlsm',
             'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg', 'text/plain' => 'txt', 'text/csv' => 'csv', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip',
@@ -1089,6 +1089,11 @@ case 'allegato_carica':
             documenti_link_salva($nid, $link, $E['oggetti']);
         }
     }
+    if ($tipo === 'rda') {
+        $st = db()->prepare('SELECT * FROM rda WHERE id = ?'); $st->execute([$ref]); $rr = $st->fetch();
+        foreach ($nuovi as $nid) db()->prepare('UPDATE allegati SET gruppo = ? WHERE id = ?')->execute([substr($rr['stato'], 0, 5), $nid]);
+        rda_evento($rr, $u, 'documenti', '', '', $salvati . ' documento/i: ' . implode(', ', array_map(fn($n) => basename((string)$n), $files['name'])));
+    }
     registra('allegato_carica', "$tipo $ref: $salvati file");
     json_out(['ok' => true, 'caricati' => $salvati]);
 
@@ -1102,7 +1107,7 @@ case 'allegato':
     elseif (str_starts_with($a['tipo'], 'prev_')) { richiedi_perm('preventivi', 'L'); preventivo_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'L'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'L'); contratto_carica((int)$a['ref_id']); }
-    elseif (isset(STR_ALLEGATI[$a['tipo']])) str_allegato_perm($u, $a['tipo'], (int)$a['ref_id'], 'L');
+    elseif (allegato_extra_richiedi($u, $a['tipo'], (int)$a['ref_id'], 'L')) {}
     elseif ($a['tipo'] === 'documento') { richiedi_perm('documenti', 'L'); if ((int)$a['azienda_id'] !== AZ()) errore('Documento di un\'altra azienda.', 403); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
@@ -1138,7 +1143,9 @@ case 'allegato_elimina':
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'M'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'M'); contratto_carica((int)$a['ref_id']); }
     elseif ($a['tipo'] === 'richiesta') { richiedi_perm('richieste', 'M'); richiesta_visibile($u, (int)$a['ref_id']); }
-    elseif (isset(STR_ALLEGATI[$a['tipo']])) str_allegato_perm($u, $a['tipo'], (int)$a['ref_id'], 'M');
+    elseif (allegato_extra_richiedi($u, $a['tipo'], (int)$a['ref_id'], 'M')) {
+        if ($a['tipo'] === 'rda' && $u['ruolo'] !== 'admin' && $a['caricato_da'] !== $u['username']) errore('Puoi eliminare solo i documenti che hai caricato tu.', 403);
+    }
     else {
         richiedi_perm('rapportini', 'M');
         $r = rapportino_visibile($u, (int)$a['ref_id']);
@@ -2630,6 +2637,7 @@ case 'acc_azienda_salva':
         db()->prepare('INSERT INTO aziende (nome) VALUES (?)')->execute([$nome]);
         $id = (int)db()->lastInsertId();
         db()->prepare("INSERT INTO divisioni (azienda_id, codice, nome, ordine) VALUES (?, 'facility', 'Facility Management', 1)")->execute([$id]);
+        prepara_divisione((int)db()->lastInsertId(), 'facility', utente_corrente()['username'] ?? '');
     }
     registra('azienda_salva', $nome);
     json_out(['ok' => true, 'id' => $id]);
@@ -2649,19 +2657,7 @@ case 'acc_divisione_salva':
         if ($st->fetchColumn()) errore('L\'azienda ha già questa divisione.');
         db()->prepare('INSERT INTO divisioni (azienda_id, codice, nome, ordine, attivo) VALUES (?, ?, ?, 9, ?)')->execute([$az, $cod, $nome, $att]);
         $id = (int)db()->lastInsertId();
-        // ruoli di partenza: copiati da un'altra divisione dello stesso tipo, se c'è
-        $st = db()->prepare('SELECT id FROM divisioni WHERE codice = ? AND id <> ? ORDER BY id LIMIT 1'); $st->execute([$cod, $id]);
-        if ($da = (int)$st->fetchColumn()) {
-            foreach (ruoli_div($da) as $c => $n) db()->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome) VALUES (?, ?, ?)')->execute([$id, $c, $n]);
-            $ins = db()->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
-            foreach (permessi_div($da) as $r => $fs) foreach ($fs as $f => $l) $ins->execute([$id, $r, $f, $l]);
-        } elseif ($cod === 'strade') {
-            // prima divisione stradale: ruoli e flusso acquisti proposti
-            $insR = db()->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)');
-            foreach ([['capo_cantiere', 'Capo cantiere', 10], ['magazzino', 'Magazzino', 20], ['acquisti', 'Ufficio acquisti', 30], ['titolare', 'Titolare', 40]] as [$c, $n, $o]) $insR->execute([$id, $c, $n, $o]);
-        }
-        if ($cod === 'strade') db()->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, 'acquisti', ?, UTC_TIMESTAMP(), ?)")
-            ->execute([$id, json_encode(FLUSSO_ACQUISTI_BASE, JSON_UNESCAPED_UNICODE), $u['username']]);
+        prepara_divisione($id, $cod, $u['username']);   // ruoli, permessi e flusso: da un'altra divisione dello stesso tipo o quelli proposti
     }
     registra('divisione_salva', $nome);
     json_out(['ok' => true, 'id' => $id]);
@@ -3369,12 +3365,14 @@ case 'str_committente_togli':
     json_out(['ok' => true, 'esito' => $esito]);
 
 case 'str_fornitore_salva':
-    $u = str_richiedi('str_anagrafiche', 'M');
+    $u = richiedi_acq('M');
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $campi = anagrafica_campi($in) + ['iban' => strtoupper(str_replace(' ', '', testo($in['iban'] ?? '', 40, false, 'IBAN'))), 'categorie' => testo($in['categorie'] ?? '', 255, false, 'Categorie')];
     if ($campi['iban'] !== '' && !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/', $campi['iban'])) errore('IBAN non valido.');
     unset($campi['codice_sdi']);
+    $TF = array_map('intval', db()->query('SELECT id FROM tipi_fornitore')->fetchAll(PDO::FETCH_COLUMN));
+    $campi['tipi'] = implode(',', array_values(array_intersect($TF, array_map('intval', (array)($in['tipi'] ?? [])))));
     $pdo = db();
     $pdo->beginTransaction();
     $st = $pdo->prepare('SELECT id FROM fornitori WHERE azienda_id = ? AND LOWER(ragione_sociale) = LOWER(?) AND id <> ?'); $st->execute([AZ(), $campi['ragione_sociale'], $id]);
@@ -3394,9 +3392,11 @@ case 'str_fornitore_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'str_fornitore_elimina':
-    $u = str_richiedi('str_anagrafiche', 'M');
+    $u = richiedi_acq('M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('fornitori', $id, 'Fornitore');
+    $st = db()->prepare('SELECT COUNT(*) FROM rda_fornitori WHERE fornitore_id = ?'); $st->execute([$id]);
+    if ((int)$st->fetchColumn()) errore('Il fornitore compare nelle offerte di richieste d\'acquisto: segnalo come non attivo invece di eliminarlo.');
     elimina_allegati('str_fornitore', $id);
     db()->prepare("DELETE FROM contatti WHERE tipo = 'fornitore' AND ref_id = ?")->execute([$id]);
     db()->prepare('DELETE FROM fornitori WHERE id = ?')->execute([$id]);
@@ -3504,11 +3504,340 @@ case 'str_cantiere_elimina':
     registra('str_cantiere_elimina', $k['codice']);
     json_out(['ok' => true]);
 
-case 'str_allegati':
+
+/* ================= acquisti: fornitori e articoli (tutte le divisioni dell'azienda) ================= */
+case 'anag_dati':
+    $u = richiedi_acq('L');
+    $az = AZ();
+    $mod = puo($u, acq_funzione(), 'M');
+    $prezzi = $mod || puo($u, 'rda_prezzi');
+    $cont = [];
+    foreach (db()->query("SELECT * FROM contatti WHERE tipo = 'fornitore' ORDER BY ordine, id") as $c)
+        $cont[(int)$c['ref_id']][] = ['nome' => $c['nome'], 'ruolo' => $c['ruolo'], 'email' => $c['email'], 'telefono' => $c['telefono'], 'scopi' => array_values(array_filter(explode(',', $c['scopi']))), 'note' => $c['note']];
+    $forn = [];
+    $st = db()->prepare("SELECT f.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_fornitore' AND a.ref_id = f.id) n_all, (SELECT COUNT(*) FROM articoli_fornitori x WHERE x.fornitore_id = f.id) n_art
+        FROM fornitori f WHERE f.azienda_id = ? ORDER BY f.ragione_sociale"); $st->execute([$az]);
+    foreach ($st as $f) $forn[] = ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'partitaIva' => $f['partita_iva'], 'codiceFiscale' => $f['codice_fiscale'], 'indirizzo' => $f['indirizzo'],
+        'cap' => $f['cap'], 'citta' => $f['citta'], 'provincia' => $f['provincia'], 'email' => $f['email'], 'pec' => $f['pec'], 'telefono' => $f['telefono'], 'iban' => $f['iban'],
+        'categorie' => $f['categorie'], 'tipi' => array_map('intval', array_values(array_filter(explode(',', $f['tipi'])))), 'note' => $f['note'] ?? '', 'attivo' => (int)$f['attivo'],
+        'nAllegati' => (int)$f['n_all'], 'nArticoli' => (int)$f['n_art'], 'contatti' => $cont[(int)$f['id']] ?? []];
+    $af = [];
+    $st = db()->prepare('SELECT x.* FROM articoli_fornitori x JOIN articoli a ON a.id = x.articolo_id WHERE a.azienda_id = ? ORDER BY x.preferito DESC, x.id'); $st->execute([$az]);
+    foreach ($st as $x) $af[(int)$x['articolo_id']][] = ['fornitoreId' => (int)$x['fornitore_id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'preferito' => (int)$x['preferito'], 'note' => $x['note']]
+        + ($prezzi ? ['prezzo' => $x['prezzo'] === null ? null : (float)$x['prezzo']] : []);
+    $art = [];
+    $st = db()->prepare("SELECT a.*, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_tecnica' AND x.ref_id = a.id) n_tec, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_sicurezza' AND x.ref_id = a.id) n_sic
+        FROM articoli a WHERE a.azienda_id = ? ORDER BY a.codice"); $st->execute([$az]);
+    foreach ($st as $a) $art[] = ['id' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'categoria' => $a['categoria'], 'note' => $a['note'] ?? '',
+        'contoId' => (int)($a['conto_id'] ?? 0), 'attivo' => (int)$a['attivo'], 'dpi' => (int)$a['dpi'], 'nTecnica' => (int)$a['n_tec'], 'nSicurezza' => (int)$a['n_sic'], 'fornitori' => $af[(int)$a['id']] ?? []];
+    $d = divisione_corrente();
+    $conti = [];
+    if (($d['codice'] ?? '') === 'facility') { $st = db()->prepare('SELECT id, codice, descrizione, tipo, attivo FROM piano_conti WHERE azienda_id = ? ORDER BY codice'); $st->execute([$az]);
+        $conti = array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'descrizione' => $c['descrizione'], 'tipo' => $c['tipo'], 'attivo' => (int)$c['attivo']], $st->fetchAll()); }
+    json_out(['fornitori' => $forn, 'articoli' => $art, 'conti' => $conti, 'categorie' => CATEGORIE_ART, 'scopi' => SCOPI_CONTATTO, 'modifica' => $mod, 'prezzi' => $prezzi, 'divisione' => $d['codice'] ?? '',
+        'tipiFornitore' => array_map(fn($t) => ['id' => (int)$t['id'], 'nome' => $t['nome'], 'attivo' => (int)$t['attivo']], db()->query('SELECT * FROM tipi_fornitore ORDER BY ordine, nome')->fetchAll())]);
+
+case 'forn_tipi_salva':
+    $u = richiedi_acq('M');
+    $L = input()['tipi'] ?? [];
+    if (!is_array($L)) errore('Dati non validi.');
+    $o = 0;
+    foreach ($L as $t) {
+        $nome = testo($t['nome'] ?? '', 80, false, 'Tipologia'); $id = (int)($t['id'] ?? 0); $o += 10;
+        if ($nome === '') continue;
+        $st = db()->prepare('SELECT id FROM tipi_fornitore WHERE LOWER(nome) = LOWER(?) AND id <> ?'); $st->execute([$nome, $id]);
+        if ($st->fetch()) errore("La tipologia \"$nome\" esiste già.");
+        if ($id) db()->prepare('UPDATE tipi_fornitore SET nome = ?, attivo = ?, ordine = ? WHERE id = ?')->execute([$nome, empty($t['attivo']) ? 0 : 1, $o, $id]);
+        else db()->prepare('INSERT INTO tipi_fornitore (nome, attivo, ordine) VALUES (?, 1, ?)')->execute([$nome, $o]);
+    }
+    registra('tipi_fornitore_salva', '');
+    json_out(['ok' => true]);
+
+case 'art_salva':
+    $u = richiedi_acq('M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $c = ['codice' => testo($in['codice'] ?? '', 40, true, 'Codice articolo'), 'descrizione' => testo($in['descrizione'] ?? '', 200, true, 'Descrizione'), 'um' => testo($in['um'] ?? '', 10, false, 'Unità di misura'),
+        'categoria' => array_key_exists($in['categoria'] ?? '', CATEGORIE_ART) ? $in['categoria'] : 'materiale', 'note' => testo($in['note'] ?? '', 2000, false, 'Note'),
+        'attivo' => empty($in['attivo']) ? 0 : 1, 'dpi' => empty($in['dpi']) ? 0 : 1];
+    $d = divisione_corrente();
+    if (($d['codice'] ?? '') === 'facility' && array_key_exists('contoId', $in)) $c['conto_id'] = id_o_null('piano_conti', $in['contoId'] ?? 0, 'Voce di spesa');   // la voce di spesa è dell'analitica di Facility
+    $st = db()->prepare('SELECT id FROM articoli WHERE codice = ? AND id <> ? AND azienda_id = ?'); $st->execute([$c['codice'], $id, AZ()]);
+    if ($st->fetch()) errore("Il codice articolo {$c['codice']} esiste già.");
+    $prezzi = puo($u, acq_funzione(), 'M') || puo($u, 'rda_prezzi');
+    $F = [];
+    foreach ((array)($in['fornitori'] ?? []) as $x) {
+        if (!is_array($x) || !(int)($x['fornitoreId'] ?? 0)) continue;
+        $fid = (int)$x['fornitoreId']; della_azienda('fornitori', $fid, 'Fornitore');
+        if (isset($F[$fid])) errore('Lo stesso fornitore è indicato due volte: un fornitore, un codice.');
+        $F[$fid] = ['codice' => testo($x['codice'] ?? '', 60, false, 'Codice del fornitore'), 'descrizione' => testo($x['descrizione'] ?? '', 200, false, 'Descrizione del fornitore'),
+            'prezzo' => $prezzi ? numero_o_null($x['prezzo'] ?? null, 'Prezzo', 99999999) : null, 'preferito' => empty($x['preferito']) ? 0 : 1, 'note' => testo($x['note'] ?? '', 255, false, 'Note')];
+    }
+    if (count(array_filter($F, fn($x) => $x['preferito'])) > 1) errore('Indica un solo fornitore preferito.');
+    $pdo = db(); $pdo->beginTransaction();
+    if ($id) {
+        della_azienda('articoli', $id, 'Articolo');
+        if (!$prezzi) { $st = $pdo->prepare('SELECT fornitore_id, prezzo FROM articoli_fornitori WHERE articolo_id = ?'); $st->execute([$id]);
+            foreach ($st as $r) if (isset($F[(int)$r['fornitore_id']])) $F[(int)$r['fornitore_id']]['prezzo'] = $r['prezzo']; }
+        $sets = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($c)));
+        $pdo->prepare("UPDATE articoli SET $sets WHERE id = :id")->execute($c + ['id' => $id]);
+    } else {
+        $cols = implode(', ', array_keys($c)); $vals = implode(', ', array_map(fn($k) => ":$k", array_keys($c)));
+        $pdo->prepare("INSERT INTO articoli ($cols, azienda_id) VALUES ($vals, :az)")->execute($c + ['az' => AZ()]);
+        $id = (int)$pdo->lastInsertId();
+    }
+    $pdo->prepare('DELETE FROM articoli_fornitori WHERE articolo_id = ?')->execute([$id]);
+    $ins = $pdo->prepare('INSERT INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione, prezzo, preferito, note) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    foreach ($F as $fid => $x) $ins->execute([$id, $fid, $x['codice'], $x['descrizione'], $x['prezzo'], $x['preferito'], $x['note']]);
+    $pdo->commit();
+    registra('articolo_salva', $c['codice']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'art_elimina':
+    $u = richiedi_acq('M');
+    $id = (int)(input()['id'] ?? 0);
+    della_azienda('articoli', $id, 'Articolo');
+    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM budget_mat WHERE articolo_id = ?) + (SELECT COUNT(*) FROM listino_righe WHERE articolo_id = ?) + (SELECT COUNT(*) FROM richiesta_righe WHERE articolo_id = ?) + (SELECT COUNT(*) FROM rda_righe WHERE articolo_id = ?) n');
+    $st->execute([$id, $id, $id, $id]);
+    if ((int)$st->fetch()['n'] > 0) errore('L\'articolo è usato in un budget, in un listino, in una rendicontazione o in una richiesta d\'acquisto: disattivalo invece di eliminarlo.');
+    elimina_allegati('art_tecnica', $id); elimina_allegati('art_sicurezza', $id);
+    db()->prepare('DELETE FROM articoli WHERE id = ?')->execute([$id]);
+    registra('articolo_elimina', "articolo $id");
+    json_out(['ok' => true]);
+
+case 'all_elenco':
+    // documenti di fornitori, articoli, elementi della divisione stradale, RdA
     $u = richiedi();
     $tipo = (string)($_GET['tipo'] ?? ''); $ref = (int)($_GET['ref'] ?? 0);
-    str_allegato_perm($u, $tipo, $ref, 'L');
-    json_out(['allegati' => array_map('allegato_json', allegati_di($tipo, $ref)), 'modifica' => puo($u, STR_ALLEGATI[$tipo], 'M')]);
+    $l = allegato_extra_liv($u, $tipo, $ref);
+    if ($l === null) errore('Tipo di allegato non valido.');
+    if ($l === 'N') errore('Non hai accesso a questi documenti.', 403);
+    json_out(['allegati' => array_map('allegato_json', allegati_di($tipo, $ref)), 'modifica' => $l === 'M']);
+
+/* ================= richieste d'acquisto (RdA) ================= */
+case 'rda_dati':
+    $u = richiedi_perm('rda', 'L');
+    $d = divisione_corrente(); $F = rda_flusso((int)$d['id']); $prezzi = rda_vede_prezzi($u, $F);
+    [$w, $p] = rda_filtro($u);
+    $st = db()->prepare("SELECT r.*, u.nome un, u.username uu, (SELECT COUNT(*) FROM rda_righe x WHERE x.rda_id = r.id) n_righe, (SELECT COUNT(*) FROM rda_messaggi m WHERE m.rda_id = r.id) n_msg
+        FROM rda r JOIN utenti u ON u.id = r.richiedente_id WHERE r.azienda_id = ? AND r.divisione_id = ? AND $w ORDER BY r.anno DESC, r.numero DESC");
+    $st->execute(array_merge([AZ(), $d['id']], $p));
+    $R = $st->fetchAll();
+    $date = [];
+    if ($R) { $ids = implode(',', array_map(fn($r) => (int)$r['id'], $R));
+        foreach (db()->query("SELECT rda_id, a_stato, MAX(ts) ts FROM rda_eventi WHERE rda_id IN ($ids) AND a_stato <> '' GROUP BY rda_id, a_stato") as $e) $date[(int)$e['rda_id']][$e['a_stato']] = $e['ts']; }
+    $cl = rda_cantieri_label($R);
+    $out = array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => rda_numero($r), 'oggetto' => $r['oggetto'], 'richiedente' => $r['un'] ?: $r['uu'], 'richiedenteId' => (int)$r['richiedente_id'],
+        'cantiere' => $cl[(int)$r['cantiere_id']] ?? '', 'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'dataEsecuzione' => $r['data_esecuzione'] ?? '', 'stato' => $r['stato'], 'parziale' => (int)$r['parziale'],
+        'dataPronto' => $r['data_pronto'] ?? '', 'creato' => $r['creato'], 'aggiornato' => $r['aggiornato'], 'nRighe' => (int)$r['n_righe'], 'nMsg' => (int)$r['n_msg'], 'date' => $date[(int)$r['id']] ?? (object)[],
+        'tocca' => (bool)array_diff(rda_azioni($u, $r, $F), ['salva', 'annulla', 'messaggio', 'conferma_ritiro'])] + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []), $R);
+    // per la compilazione: cantieri, articoli, fornitori
+    $cant = [];
+    if ($d['codice'] === 'strade') { [$w2, $p2] = solo_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.attivo FROM str_cantieri k WHERE k.azienda_id = ? AND $w2 ORDER BY k.codice"); $st->execute(array_merge([AZ()], $p2));
+        foreach ($st as $k) $cant[] = ['id' => (int)$k['id'], 'nome' => $k['codice'] . ' · ' . $k['descrizione'], 'attivo' => (int)$k['attivo']]; }
+    else { [$w2, $p2] = filtro_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.nome, k.codice_project, k.fine FROM cantieri k WHERE $w2 ORDER BY k.nome"); $st->execute($p2);
+        foreach ($st as $k) $cant[] = ['id' => (int)$k['id'], 'nome' => $k['nome'] . ($k['codice_project'] ? ' (' . $k['codice_project'] . ')' : ''), 'attivo' => !$k['fine'] || $k['fine'] >= date('Y-m-d', strtotime('-60 days')) ? 1 : 0]; }
+    $st = db()->prepare('SELECT id, codice, descrizione, um, dpi, attivo FROM articoli WHERE azienda_id = ? ORDER BY codice'); $st->execute([AZ()]);
+    $art = array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'dpi' => (int)$a['dpi'], 'attivo' => (int)$a['attivo']], $st->fetchAll());
+    $st = db()->prepare('SELECT id, ragione_sociale, attivo FROM fornitori WHERE azienda_id = ? ORDER BY ragione_sociale'); $st->execute([AZ()]);
+    $forn = array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'attivo' => (int)$f['attivo']], $st->fetchAll());
+    $RN = ruoli_div((int)$d['id']);
+    json_out(['rda' => $out, 'cantieri' => $cant, 'articoli' => $art, 'fornitori' => $forn, 'stati' => STATI_RDA, 'puoCreare' => puo($u, 'rda', 'M'), 'prezzi' => $prezzi, 'utenteId' => (int)$u['id'],
+        'flusso' => array_map(fn($x) => ['nome' => $x['nome'] ?? '', 'tipo' => $x['tipo'] ?? '', 'ruoli' => array_map(fn($c) => $RN[$c] ?? $c, $x['ruoli'] ?? []), 'sogliaMin' => $x['sogliaMin'] ?? null, 'sogliaMax' => $x['sogliaMax'] ?? null, 'approvatori' => $x['approvatori'] ?? 'uno'], $F)]);
+
+case 'rda':
+    $u = richiedi_perm('rda', 'L');
+    $r = rda_visibile($u, (int)($_GET['id'] ?? 0));
+    json_out(['rda' => rda_dettaglio($u, $r)]);
+
+case 'rda_salva':
+    // testata e righe della richiesta (in bozza, dal richiedente)
+    $u = richiedi_perm('rda', 'M');
+    $in = input();
+    $id = (int)($in['id'] ?? 0);
+    $d = divisione_corrente();
+    $r = $id ? rda_visibile($u, $id) : null;
+    if ($r && !in_array('salva', rda_azioni($u, $r, rda_flusso((int)$d['id'])), true)) errore('La richiesta non è più in bozza: non si modifica (usa la chat per le precisazioni).', 409);
+    $cid = (int)($in['cantiereId'] ?? 0) ?: null; $area = $u['area_id'] === null ? null : (int)$u['area_id'];
+    if ($cid) {
+        if ($d['codice'] === 'strade') $area = str_cantiere_visibile($u, $cid)['area_id'];
+        else { [$w, $p] = filtro_area($u, 'k'); $st = db()->prepare("SELECT k.area_id FROM cantieri k WHERE k.id = ? AND $w"); $st->execute(array_merge([$cid], $p)); $k = $st->fetch();
+            if (!$k) errore('Cantiere non trovato o non visibile.'); $area = $k['area_id']; }
+    }
+    $fp = (int)($in['fornitorePropId'] ?? 0) ?: null; if ($fp) della_azienda('fornitori', $fp, 'Fornitore');
+    $c = ['oggetto' => testo($in['oggetto'] ?? '', 200, true, 'Oggetto'), 'descrizione' => testo($in['descrizione'] ?? '', 8000, false, 'Descrizione'),
+        'data_esecuzione' => data_iso($in['dataEsecuzione'] ?? '', 'data di esecuzione'), 'cantiere_id' => $cid, 'area_id' => $area === null ? null : (int)$area,
+        'fornitore_prop_id' => $fp, 'fornitore_prop' => $fp ? '' : testo($in['fornitoreProp'] ?? '', 200, false, 'Fornitore proposto')];
+    $righe = [];
+    foreach ((array)($in['righe'] ?? []) as $x) {
+        if (!is_array($x)) continue;
+        $aid = (int)($x['articoloId'] ?? 0) ?: null; $desc = testo($x['descrizione'] ?? '', 255, false, 'Descrizione della riga'); $um = testo($x['um'] ?? '', 10, false, 'Unità di misura');
+        $q = $x['qta'] ?? ''; if ($desc === '' && !$aid && ($q === '' || $q === null)) continue;
+        if ($aid) { $st = db()->prepare('SELECT descrizione, um FROM articoli WHERE id = ? AND azienda_id = ?'); $st->execute([$aid, AZ()]); $a = $st->fetch(); if (!$a) errore('Articolo non trovato.');
+            if ($desc === '') $desc = $a['descrizione']; if ($um === '') $um = $a['um']; }
+        if ($desc === '') errore('Ogni riga deve avere un articolo o una descrizione.');
+        if (!is_numeric($q) || (float)$q <= 0 || (float)$q > 99999999) errore("Quantità non valida nella riga \"$desc\".");
+        $righe[] = [$aid, $desc, $um, round((float)$q, 3), testo($x['note'] ?? '', 255, false, 'Note della riga')];
+    }
+    if (count($righe) > 300) errore('Troppe righe.');
+    $pdo = db(); $pdo->beginTransaction();
+    if ($id) {
+        $sets = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($c)));
+        $pdo->prepare("UPDATE rda SET $sets, aggiornato = UTC_TIMESTAMP() WHERE id = :id")->execute($c + ['id' => $id]);
+    } else {
+        $anno = (int)gmdate('Y');
+        $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM rda WHERE azienda_id = ? AND anno = ? FOR UPDATE'); $st->execute([AZ(), $anno]); $num = (int)$st->fetchColumn();
+        $cols = implode(', ', array_keys($c)); $vals = implode(', ', array_map(fn($k) => ":$k", array_keys($c)));
+        $pdo->prepare("INSERT INTO rda ($cols, azienda_id, divisione_id, anno, numero, richiedente_id, stato, creato, aggiornato) VALUES ($vals, :az, :dv, :an, :nu, :ri, 'bozza', UTC_TIMESTAMP(), UTC_TIMESTAMP())")
+            ->execute($c + ['az' => AZ(), 'dv' => $d['id'], 'an' => $anno, 'nu' => $num, 'ri' => $u['id']]);
+        $id = (int)$pdo->lastInsertId();
+        rda_evento(['id' => $id], $u, 'creata', '', 'bozza');
+    }
+    $pdo->prepare('DELETE FROM rda_righe WHERE rda_id = ?')->execute([$id]);
+    $ins = $pdo->prepare('INSERT INTO rda_righe (rda_id, ordine, articolo_id, descrizione, um, qta, note) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    foreach ($righe as $i => $x) $ins->execute(array_merge([$id, $i], $x));
+    $pdo->commit();
+    registra('rda_salva', "RdA $id");
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'rda_magazzino_salva':
+case 'rda_offerte_salva':
+case 'rda_azione':
+    $u = richiedi_perm('rda', 'M');
+    $in = input();
+    $r = rda_visibile($u, (int)($in['id'] ?? 0));
+    $d = divisione_corrente(); $F = rda_flusso((int)$d['id']);
+    $az = $a === 'rda_magazzino_salva' ? 'salva_magazzino' : ($a === 'rda_offerte_salva' ? 'salva_offerte' : (string)($in['azione'] ?? ''));
+    if (!in_array($az, rda_azioni($u, $r, $F), true)) errore('Operazione non consentita in questo stato o per il tuo ruolo.', 403);
+    $nota = testo($in['nota'] ?? '', 4000, false, 'Nota');
+    $pdo = db(); $pdo->beginTransaction();
+    $da = $r['stato']; $a2 = $da; $notif = []; $evId = 0;   // [destinatari, testo]
+    $N = rda_numero($r);
+    $acq = fn() => rda_utenti_ruoli((int)$r['divisione_id'], rda_ruoli_passo($F, 'preventivi'), $r['area_id']);
+    $mag = fn() => rda_utenti_ruoli((int)$r['divisione_id'], rda_ruoli_passo($F, 'verifica'), $r['area_id']);
+    $ric = [(int)$r['richiedente_id']];
+    switch ($az) {
+        case 'inserisci':
+            $n = (int)$pdo->query('SELECT COUNT(*) FROM rda_righe WHERE rda_id = ' . (int)$r['id'])->fetchColumn();
+            if (!$n) errore('Aggiungi almeno una riga.');
+            if (!$r['data_esecuzione']) errore('Indica la data di esecuzione della lavorazione.');
+            if (rda_ruoli_passo($F, 'verifica')) { $a2 = 'inserita'; $notif[] = [$mag(), "Nuova RdA $N da verificare in magazzino"]; }
+            else { $a2 = 'da_acquistare'; $pdo->prepare('UPDATE rda_righe SET qta_disp = 0 WHERE rda_id = ?')->execute([$r['id']]); $notif[] = [$acq(), "Nuova RdA $N da acquistare"]; }
+            break;
+        case 'annulla':
+            if ($da !== 'bozza' && $nota === '') errore('Scrivi il motivo dell\'annullamento.');
+            $a2 = 'annullata'; $notif[] = [rda_coinvolti($r), "RdA $N annullata"];
+            break;
+        case 'rimanda_richiedente':
+            if ($nota === '') errore('Scrivi cosa deve correggere il richiedente.');
+            $a2 = 'bozza'; $notif[] = [$ric, "RdA $N rimandata dal magazzino: va corretta"];
+            break;
+        case 'salva_magazzino':
+        case 'verifica':
+            $disp = [];
+            foreach ((array)($in['righe'] ?? []) as $x) $disp[(int)($x['id'] ?? 0)] = $x['qtaDisp'] ?? null;
+            $st = $pdo->prepare('SELECT id, qta, descrizione FROM rda_righe WHERE rda_id = ?'); $st->execute([$r['id']]);
+            $tutto = true; $qualcosa = false; $up = $pdo->prepare('UPDATE rda_righe SET qta_disp = ? WHERE id = ?');
+            foreach ($st->fetchAll() as $x) {
+                $v = $disp[(int)$x['id']] ?? null; $v = ($v === '' || $v === null) ? null : $v;
+                if ($v !== null && (!is_numeric($v) || (float)$v < 0)) errore("Quantità disponibile non valida (\"{$x['descrizione']}\").");
+                if ($v !== null && (float)$v > (float)$x['qta']) $v = $x['qta'];
+                if ($az === 'verifica' && $v === null) errore("Indica la quantità disponibile per \"{$x['descrizione']}\" (0 se non c'è).");
+                $up->execute([$v === null ? null : round((float)$v, 3), $x['id']]);
+                if ($v !== null && (float)$v > 0) $qualcosa = true;
+                if ($v === null || (float)$v < (float)$x['qta']) $tutto = false;
+            }
+            $dp = data_iso($in['dataPronto'] ?? '', 'data di pronto');
+            $pdo->prepare('UPDATE rda SET data_pronto = ?, note_magazzino = ? WHERE id = ?')->execute([$dp, testo($in['noteMagazzino'] ?? '', 4000, false, 'Note del magazzino'), $r['id']]);
+            if ($az === 'verifica') {
+                if ($qualcosa && !$dp) errore('Indica la data in cui il materiale disponibile è pronto.');
+                if ($tutto) { $a2 = 'disponibile'; $notif[] = [$ric, "RdA $N: materiale disponibile in magazzino dal " . it_data($dp)]; }
+                else {
+                    $a2 = 'da_acquistare'; $pdo->prepare('UPDATE rda SET parziale = ? WHERE id = ?')->execute([$qualcosa ? 1 : 0, $r['id']]);
+                    $notif[] = [$acq(), "RdA $N: " . ($qualcosa ? 'materiale in parte disponibile, il resto' : 'materiale') . ' da acquistare'];
+                    $notif[] = [$ric, "RdA $N verificata dal magazzino: " . ($qualcosa ? 'in parte disponibile dal ' . it_data($dp) . ', il resto' : 'il materiale') . " va acquistato"];
+                }
+            }
+            break;
+        case 'conferma_ritiro':
+            $pdo->prepare('UPDATE rda SET ritirato_il = UTC_TIMESTAMP() WHERE id = ?')->execute([$r['id']]);
+            if ($da === 'disponibile') $a2 = 'chiusa';
+            $notif[] = [$mag(), "RdA $N: materiale di magazzino ritirato"];
+            break;
+        case 'prendi_in_carico':
+            $a2 = 'presa_in_carico'; $notif[] = [$ric, "RdA $N presa in carico dall'ufficio acquisti"];
+            break;
+        case 'salva_offerte':
+            rda_offerte_salva($r, $in);
+            break;
+        case 'invia_autorizzazione':
+            if (isset($in['fornitori'])) rda_offerte_salva($r, $in);
+            $tot = rda_totale((int)$r['id'], true);
+            $P = rda_passi_aut($F, $tot);
+            $pdo->prepare('UPDATE rda SET totale = ?, passo_aut = 0 WHERE id = ?')->execute([$tot, $r['id']]);
+            if (!$P) { $a2 = 'autorizzata'; $nota = trim($nota . "\nAutorizzazione non necessaria per l'importo (" . number_format($tot, 2, ',', '.') . ' €).');
+                $notif[] = [array_merge($ric, array_column($acq(), 'id')), "RdA $N autorizzata (sotto soglia)"]; }
+            else { $a2 = 'in_autorizzazione'; $notif[] = [rda_utenti_ruoli((int)$r['divisione_id'], $P[0]['ruoli'], $r['area_id']), "RdA $N da autorizzare: " . number_format($tot, 2, ',', '.') . ' €']; }
+            break;
+        case 'approva':
+            $P = rda_passi_aut($F, (float)$r['totale']); $k = (int)$r['passo_aut']; $p = $P[$k];
+            $evId = rda_evento($r, $u, 'approva', $da, '', $nota, $k);
+            $completo = $p['approvatori'] !== 'tutti' || $u['ruolo'] === 'admin';
+            if (!$completo) { $mancano = array_filter(rda_utenti_ruoli((int)$r['divisione_id'], $p['ruoli'], $r['area_id']), fn($x) => !rda_ha_approvato($r, (int)$x['id'], $k)); $completo = !$mancano; }
+            if ($completo) {
+                if (isset($P[$k + 1])) { $pdo->prepare('UPDATE rda SET passo_aut = ? WHERE id = ?')->execute([$k + 1, $r['id']]);
+                    $notif[] = [rda_utenti_ruoli((int)$r['divisione_id'], $P[$k + 1]['ruoli'], $r['area_id']), "RdA $N da autorizzare (" . ($P[$k + 1]['nome'] ?: 'passo ' . ($k + 2)) . ')']; }
+                else { $a2 = 'autorizzata'; $notif[] = [rda_coinvolti($r), "RdA $N autorizzata"]; }
+            }
+            break;
+        case 'rimanda_acquisti':
+            if ($nota === '') errore('Scrivi cosa deve rivedere l\'ufficio acquisti.');
+            $a2 = 'presa_in_carico'; $notif[] = [array_merge(array_column($acq(), 'id'), $ric), "RdA $N rimandata all'ufficio acquisti"];
+            break;
+        case 'rifiuta':
+            if ($nota === '') errore('Scrivi il motivo del rifiuto.');
+            $a2 = 'rifiutata'; $notif[] = [rda_coinvolti($r), "RdA $N rifiutata"];
+            break;
+        default: errore('Azione non valida.');
+    }
+    if ($a2 !== $da) $pdo->prepare('UPDATE rda SET stato = ?, aggiornato = UTC_TIMESTAMP() WHERE id = ?')->execute([$a2, $r['id']]);
+    else $pdo->prepare('UPDATE rda SET aggiornato = UTC_TIMESTAMP() WHERE id = ?')->execute([$r['id']]);
+    if ($evId) { if ($a2 !== $da) $pdo->prepare('UPDATE rda_eventi SET a_stato = ? WHERE id = ?')->execute([$a2, $evId]); }
+    elseif (!in_array($az, ['salva_magazzino', 'salva_offerte'], true)) rda_evento($r, $u, $az, $da, $a2 !== $da ? $a2 : '', $nota);
+    $pdo->commit();
+    foreach ($notif as [$dest, $txt]) rda_notifica($r, $dest, $txt . ($nota !== '' ? "\nNota di " . ($u['nome'] ?: $u['username']) . ": $nota" : ''), (int)$u['id']);
+    registra('rda_' . $az, "RdA $N");
+    $st = db()->prepare('SELECT * FROM rda WHERE id = ?'); $st->execute([$r['id']]);
+    json_out(['ok' => true, 'rda' => rda_dettaglio($u, $st->fetch())]);
+
+case 'rda_messaggio':
+    $u = richiedi_perm('rda', 'M');
+    $in = input();
+    $r = rda_visibile($u, (int)($in['id'] ?? 0));
+    $t = testo($in['testo'] ?? '', 4000, true, 'Messaggio');
+    db()->prepare('INSERT INTO rda_messaggi (rda_id, ts, utente_id, utente, testo) VALUES (?, UTC_TIMESTAMP(), ?, ?, ?)')->execute([$r['id'], $u['id'], $u['nome'] ?: $u['username'], $t]);
+    $F = rda_flusso((int)$r['divisione_id']);
+    $dest = array_merge(rda_coinvolti($r), array_column(rda_utenti_correnti($r, $F), 'id'));
+    rda_notifica($r, $dest, 'Messaggio sulla RdA ' . rda_numero($r) . ' da ' . ($u['nome'] ?: $u['username']) . ":\n" . $t, (int)$u['id']);
+    $st = db()->prepare('SELECT * FROM rda WHERE id = ?'); $st->execute([$r['id']]);
+    json_out(['ok' => true, 'rda' => rda_dettaglio($u, $st->fetch())]);
+
+case 'notifiche':
+    $u = richiedi();
+    $st = db()->prepare('SELECT n.*, r.anno, r.numero, r.oggetto, a.nome az, d.nome dv FROM notifiche n LEFT JOIN rda r ON r.id = n.rda_id LEFT JOIN aziende a ON a.id = n.azienda_id LEFT JOIN divisioni d ON d.id = n.divisione_id
+        WHERE n.utente_id = ? ORDER BY n.id DESC LIMIT 40');
+    $st->execute([$u['id']]);
+    $L = array_map(fn($n) => ['id' => (int)$n['id'], 'ts' => $n['ts'], 'testo' => $n['testo'], 'letta' => (int)$n['letta'], 'rdaId' => (int)($n['rda_id'] ?? 0), 'aziendaId' => (int)($n['azienda_id'] ?? 0),
+        'divisioneId' => (int)($n['divisione_id'] ?? 0), 'dove' => trim(($n['az'] ?? '') . ' · ' . ($n['dv'] ?? ''), ' ·'), 'oggetto' => $n['oggetto'] ?? ''], $st->fetchAll());
+    $st = db()->prepare('SELECT COUNT(*) FROM notifiche WHERE utente_id = ? AND letta = 0'); $st->execute([$u['id']]);
+    json_out(['notifiche' => $L, 'nonLette' => (int)$st->fetchColumn()]);
+
+case 'notifiche_lette':
+    $u = richiedi();
+    $in = input();
+    if (!empty($in['tutte'])) db()->prepare('UPDATE notifiche SET letta = 1 WHERE utente_id = ?')->execute([$u['id']]);
+    else foreach ((array)($in['ids'] ?? []) as $i) db()->prepare('UPDATE notifiche SET letta = 1 WHERE utente_id = ? AND id = ?')->execute([$u['id'], (int)$i]);
+    json_out(['ok' => true]);
 
 case 'registro':
     richiedi($ADMIN);
@@ -4683,11 +5012,249 @@ function str_cantiere_visibile(array $u, int $id): array
     if (!$k) errore('Cantiere non trovato o non visibile per il tuo gruppo.', 404);
     return $k;
 }
-/** Permesso sugli allegati della divisione stradale (accordi/attuativi/ODL, cantieri, fornitori). */
-function str_allegato_perm(array $u, string $tipo, int $ref, string $liv): void
+
+/* ================= acquisti: funzioni di supporto ================= */
+/** Funzione dei permessi su fornitori e articoli nella divisione corrente. */
+function acq_funzione(): string { $d = divisione_corrente(); return ($d['codice'] ?? '') === 'strade' ? 'str_anagrafiche' : 'acq_anagrafiche'; }
+function richiedi_acq(string $liv = 'L'): array
 {
-    if (!isset(STR_ALLEGATI[$tipo])) errore('Tipo di allegato non valido.');
-    str_richiedi(STR_ALLEGATI[$tipo], $liv);
-    if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref);
-    else della_azienda($tipo === 'str_nodo' ? 'str_contratti' : 'fornitori', $ref, 'Elemento');
+    if (!divisione_corrente()) errore('Entra prima in una divisione.', 403);
+    return richiedi_perm(acq_funzione(), $liv);
+}
+/** Livello sui documenti di fornitori, articoli, elementi stradali e RdA (null = tipo non gestito qui). Verifica anche che l'oggetto esista e sia visibile. */
+function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
+{
+    if (isset(STR_ALLEGATI[$tipo])) {
+        $d = divisione_corrente(); if (!$d || $d['codice'] !== 'strade') return 'N';
+        if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); else della_azienda('str_contratti', $ref, 'Elemento');
+        return permesso($u, STR_ALLEGATI[$tipo]);
+    }
+    if (isset(ACQ_ALLEGATI[$tipo])) {
+        if (!divisione_corrente()) return 'N';
+        della_azienda($tipo === 'str_fornitore' ? 'fornitori' : 'articoli', $ref, 'Elemento');
+        return permesso($u, acq_funzione());
+    }
+    if ($tipo === 'rda') {
+        $r = rda_visibile($u, $ref);
+        return in_array($r['stato'], ['rifiutata', 'annullata', 'chiusa'], true) || !puo($u, 'rda', 'M') ? 'L' : 'M';
+    }
+    return null;
+}
+function allegato_extra_richiedi(array $u, string $tipo, int $ref, string $liv): bool
+{
+    $l = allegato_extra_liv($u, $tipo, $ref);
+    if ($l === null) return false;
+    if ($l === 'N' || ($liv === 'M' && $l !== 'M')) errore($liv === 'M' ? 'Non puoi modificare questi documenti.' : 'Non hai accesso a questi documenti.', 403);
+    return true;
+}
+function it_data(?string $d): string { return $d ? date('d/m/Y', strtotime($d)) : ''; }
+function url_app(): string
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $dir . '/';
+}
+
+/* ---------- RdA ---------- */
+function rda_numero(array $r): string { return sprintf('%d/%03d', $r['anno'], $r['numero']); }
+/** Passi del flusso acquisti della divisione. */
+function rda_flusso(int $div): array
+{
+    $st = db()->prepare("SELECT passi FROM flussi WHERE divisione_id = ? AND tipo = 'acquisti'"); $st->execute([$div]);
+    $p = json_decode((string)$st->fetchColumn(), true);
+    return is_array($p) ? array_values($p) : [];
+}
+/** Ruoli del primo passo di un tipo (verifica = magazzino, preventivi = acquisti). */
+function rda_ruoli_passo(array $F, string $tipo): array { foreach ($F as $p) if (($p['tipo'] ?? '') === $tipo) return (array)($p['ruoli'] ?? []); return []; }
+/** Passi di autorizzazione che si applicano a un importo (soglie). */
+function rda_passi_aut(array $F, float $tot): array
+{
+    return array_values(array_filter($F, fn($p) => ($p['tipo'] ?? '') === 'autorizzazione' && ($p['sogliaMin'] === null || $tot >= (float)$p['sogliaMin'] - 0.004) && ($p['sogliaMax'] === null || $tot <= (float)$p['sogliaMax'] + 0.004)));
+}
+function rda_ha_ruolo(array $u, array $ruoli): bool { return $u['ruolo'] === 'admin' || ($u['ruolo'] !== '' && in_array($u['ruolo'], $ruoli, true) && empty($u['sola_lettura'])); }
+/** Utenti attivi con quei ruoli nella divisione (se hanno un gruppo, solo per le RdA del loro gruppo). */
+function rda_utenti_ruoli(int $div, array $ruoli, $area): array
+{
+    if (!$ruoli) return [];
+    $in = implode(',', array_fill(0, count($ruoli), '?'));
+    $st = db()->prepare("SELECT u.id, u.nome, u.username, u.email FROM utenti_accessi x JOIN utenti u ON u.id = x.utente_id WHERE x.divisione_id = ? AND x.ruolo IN ($in) AND x.sola_lettura = 0 AND u.attivo = 1
+        AND (x.area_id IS NULL OR ? IS NULL OR x.area_id = ?)");
+    $st->execute(array_merge([$div], $ruoli, [$area, $area]));
+    return $st->fetchAll();
+}
+/** Chi ha già lavorato sulla RdA: richiedente, chi ha fatto passaggi, chi ha scritto in chat. */
+function rda_coinvolti(array $r): array
+{
+    $st = db()->prepare('SELECT utente_id FROM rda_eventi WHERE rda_id = ? AND utente_id IS NOT NULL UNION SELECT utente_id FROM rda_messaggi WHERE rda_id = ? AND utente_id IS NOT NULL');
+    $st->execute([$r['id'], $r['id']]);
+    return array_values(array_unique(array_merge([(int)$r['richiedente_id']], array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)))));
+}
+/** Chi deve agire adesso sulla RdA. */
+function rda_utenti_correnti(array $r, array $F): array
+{
+    $div = (int)$r['divisione_id'];
+    switch ($r['stato']) {
+        case 'inserita': return rda_utenti_ruoli($div, rda_ruoli_passo($F, 'verifica'), $r['area_id']);
+        case 'da_acquistare': case 'presa_in_carico': return rda_utenti_ruoli($div, rda_ruoli_passo($F, 'preventivi'), $r['area_id']);
+        case 'in_autorizzazione': $P = rda_passi_aut($F, (float)$r['totale']); $p = $P[(int)$r['passo_aut']] ?? null; return $p ? rda_utenti_ruoli($div, $p['ruoli'], $r['area_id']) : [];
+    }
+    return [];
+}
+function rda_ultimo_invio(int $id): int
+{
+    $st = db()->prepare("SELECT COALESCE(MAX(id), 0) FROM rda_eventi WHERE rda_id = ? AND azione = 'invia_autorizzazione'"); $st->execute([$id]);
+    return (int)$st->fetchColumn();
+}
+function rda_ha_approvato(array $r, int $uid, int $passo): bool
+{
+    $st = db()->prepare("SELECT 1 FROM rda_eventi WHERE rda_id = ? AND azione = 'approva' AND utente_id = ? AND passo = ? AND id > ?"); $st->execute([$r['id'], $uid, $passo, rda_ultimo_invio((int)$r['id'])]);
+    return (bool)$st->fetch();
+}
+function rda_evento(array $r, array $u, string $azione, string $da, string $a, string $nota = '', ?int $passo = null): int
+{
+    db()->prepare('INSERT INTO rda_eventi (rda_id, ts, utente_id, utente, azione, da_stato, a_stato, nota, passo) VALUES (?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$r['id'], $u['id'], $u['nome'] ?: $u['username'], $azione, $da, $a, $nota, $passo]);
+    return (int)db()->lastInsertId();
+}
+/** Notifica nel programma ed email (chi agisce non la riceve). $dest: id utente o righe utente. */
+function rda_notifica(array $r, array $dest, string $testo, int $escludi = 0): void
+{
+    $ids = array_values(array_unique(array_filter(array_map(fn($x) => (int)(is_array($x) ? $x['id'] : $x), $dest), fn($i) => $i && $i !== $escludi)));
+    if (!$ids) return;
+    $ins = db()->prepare('INSERT INTO notifiche (utente_id, ts, azienda_id, divisione_id, rda_id, testo) VALUES (?, UTC_TIMESTAMP(), ?, ?, ?, ?)');
+    foreach ($ids as $i) $ins->execute([$i, $r['azienda_id'], $r['divisione_id'], $r['id'], mb_substr($testo, 0, 500)]);
+    $st = db()->prepare('SELECT email FROM utenti WHERE attivo = 1 AND email <> \'\' AND id IN (' . implode(',', $ids) . ')'); $st->execute();
+    $em = array_filter($st->fetchAll(PDO::FETCH_COLUMN), fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL));
+    if (!$em) return;
+    $prima = strtok($testo, "\n");
+    $corpo = $testo . "\n\nRichiesta d'acquisto " . rda_numero($r) . ': ' . $r['oggetto'] . "\nAzienda: " . nome_azienda($r['azienda_id']) . "\n\nApri la richiesta: " . url_app() . '#rda/' . $r['id']
+        . "\n\n— " . nome_app() . ' (messaggio automatico)';
+    try { invia_email(implode(',', $em), $prima, $corpo); } catch (Throwable $e) { registra('email_errore', 'RdA ' . rda_numero($r) . ': ' . mb_substr($e->getMessage(), 0, 200)); }
+}
+/** Condizione sulle RdA visibili: dell'utente o, se ha un gruppo, del suo gruppo. */
+function rda_filtro(array $u): array
+{
+    if ($u['ruolo'] === 'admin' || $u['area_id'] === null) return ['1=1', []];
+    return ['(r.area_id = ? OR r.area_id IS NULL OR r.richiedente_id = ?)', [(int)$u['area_id'], (int)$u['id']]];
+}
+function rda_visibile(array $u, int $id): array
+{
+    if (!puo($u, 'rda')) errore('Non hai accesso alle richieste d\'acquisto.', 403);
+    $d = divisione_corrente();
+    [$w, $p] = rda_filtro($u);
+    $st = db()->prepare("SELECT r.* FROM rda r WHERE r.id = ? AND r.azienda_id = ? AND r.divisione_id = ? AND $w");
+    $st->execute(array_merge([$id, AZ(), (int)($d['id'] ?? 0)], $p));
+    $r = $st->fetch();
+    if (!$r) errore('Richiesta d\'acquisto non trovata in questa azienda e divisione (o non visibile per il tuo gruppo).', 404);
+    return $r;
+}
+function rda_vede_prezzi(array $u, array $F): bool
+{
+    if (puo($u, 'rda_prezzi')) return true;
+    foreach ($F as $p) if (in_array($p['tipo'] ?? '', ['preventivi', 'autorizzazione'], true) && rda_ha_ruolo($u, (array)($p['ruoli'] ?? []))) return true;
+    return false;
+}
+/** Azioni che l'utente può fare ora sulla RdA. */
+function rda_azioni(array $u, array $r, array $F): array
+{
+    if (!puo($u, 'rda', 'M')) return [];
+    $s = $r['stato']; $mio = (int)$r['richiedente_id'] === (int)$u['id']; $adm = $u['ruolo'] === 'admin';
+    $rv = rda_ruoli_passo($F, 'verifica'); $rp = rda_ruoli_passo($F, 'preventivi');
+    $A = ['messaggio'];
+    if ($s === 'bozza' && ($mio || $adm)) array_push($A, 'salva', 'inserisci', 'annulla');
+    if (in_array($s, ['inserita', 'disponibile', 'da_acquistare'], true) && ($mio || $adm)) $A[] = 'annulla';
+    if ($s === 'inserita' && rda_ha_ruolo($u, $rv)) array_push($A, 'salva_magazzino', 'verifica', 'rimanda_richiedente');
+    if ($r['data_pronto'] && !$r['ritirato_il'] && in_array($s, ['disponibile', 'da_acquistare', 'presa_in_carico', 'in_autorizzazione', 'autorizzata'], true) && ($mio || $adm || rda_ha_ruolo($u, $rv))) $A[] = 'conferma_ritiro';
+    if ($s === 'da_acquistare' && rda_ha_ruolo($u, $rp)) $A[] = 'prendi_in_carico';
+    if ($s === 'presa_in_carico' && rda_ha_ruolo($u, $rp)) array_push($A, 'salva_offerte', 'invia_autorizzazione');
+    if ($s === 'in_autorizzazione') {
+        $P = rda_passi_aut($F, (float)$r['totale']); $k = (int)$r['passo_aut']; $p = $P[$k] ?? null;
+        if ($p && rda_ha_ruolo($u, (array)$p['ruoli']) && ($adm || !rda_ha_approvato($r, (int)$u['id'], $k))) array_push($A, 'approva', 'rimanda_acquisti', 'rifiuta');
+    }
+    return $A;
+}
+/** Etichette dei cantieri (Facility o stradali) delle RdA. */
+function rda_cantieri_label(array $R): array
+{
+    $ids = array_values(array_unique(array_filter(array_map(fn($r) => (int)($r['cantiere_id'] ?? 0), $R))));
+    if (!$ids) return [];
+    $d = divisione_corrente(); $in = implode(',', $ids); $out = [];
+    if (($d['codice'] ?? '') === 'strade') foreach (db()->query("SELECT id, codice, descrizione FROM str_cantieri WHERE id IN ($in)") as $k) $out[(int)$k['id']] = $k['codice'] . ' · ' . $k['descrizione'];
+    else foreach (db()->query("SELECT id, nome, codice_project FROM cantieri WHERE id IN ($in)") as $k) $out[(int)$k['id']] = $k['nome'] . ($k['codice_project'] ? ' (' . $k['codice_project'] . ')' : '');
+    return $out;
+}
+/** Totale della RdA con le offerte scelte (quantità da acquistare × prezzo). */
+function rda_totale(int $id, bool $controlla = false): float
+{
+    $st = db()->prepare('SELECT r.id, r.descrizione, r.qta - COALESCE(r.qta_disp, 0) q, o.prezzo FROM rda_righe r LEFT JOIN rda_offerte o ON o.riga_id = r.id AND o.scelta = 1 WHERE r.rda_id = ?'); $st->execute([$id]);
+    $t = 0.0;
+    foreach ($st as $x) { if ((float)$x['q'] <= 0) continue;
+        if ($x['prezzo'] === null) { if ($controlla) errore("Scegli l'offerta per \"{$x['descrizione']}\"."); continue; }
+        $t += round((float)$x['q'] * (float)$x['prezzo'], 2); }
+    return round($t, 2);
+}
+/** Offerte dei fornitori (confronto): fornitori interpellati, prezzi per riga, scelta per riga. */
+function rda_offerte_salva(array $r, array $in): void
+{
+    $pdo = db();
+    $F = [];
+    foreach ((array)($in['fornitori'] ?? []) as $i => $f) { $fid = (int)($f['fornitoreId'] ?? 0); if (!$fid) continue; della_azienda('fornitori', $fid, 'Fornitore');
+        $F[$fid] = [data_iso($f['consegna'] ?? '', 'data di consegna'), testo($f['note'] ?? '', 255, false, 'Note del fornitore'), $i]; }
+    $st = $pdo->prepare('SELECT id FROM rda_righe WHERE rda_id = ?'); $st->execute([$r['id']]); $righe = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    $pdo->prepare('DELETE o FROM rda_offerte o JOIN rda_righe x ON x.id = o.riga_id WHERE x.rda_id = ?')->execute([$r['id']]);
+    $pdo->prepare('DELETE FROM rda_fornitori WHERE rda_id = ?')->execute([$r['id']]);
+    $ins = $pdo->prepare('INSERT INTO rda_fornitori (rda_id, fornitore_id, consegna, note, ordine) VALUES (?, ?, ?, ?, ?)');
+    foreach ($F as $fid => [$c, $n, $o]) $ins->execute([$r['id'], $fid, $c, $n, $o]);
+    $scelte = (array)($in['scelte'] ?? []);
+    $ins = $pdo->prepare('INSERT INTO rda_offerte (riga_id, fornitore_id, prezzo, scelta) VALUES (?, ?, ?, ?)');
+    foreach ((array)($in['offerte'] ?? []) as $o) {
+        $rid = (int)($o['rigaId'] ?? 0); $fid = (int)($o['fornitoreId'] ?? 0); $p = $o['prezzo'] ?? '';
+        if (!in_array($rid, $righe, true) || !isset($F[$fid]) || $p === '' || $p === null) continue;
+        $ins->execute([$rid, $fid, numero_o_null($p, 'Prezzo', 99999999), (int)($scelte[$rid] ?? 0) === $fid ? 1 : 0]);
+    }
+    $pdo->prepare('UPDATE rda SET totale = ? WHERE id = ?')->execute([rda_totale((int)$r['id']), $r['id']]);
+}
+function rda_dettaglio(array $u, array $r): array
+{
+    $F = rda_flusso((int)$r['divisione_id']); $prezzi = rda_vede_prezzi($u, $F);
+    $st = db()->prepare('SELECT x.*, a.codice acod, a.dpi FROM rda_righe x LEFT JOIN articoli a ON a.id = x.articolo_id WHERE x.rda_id = ? ORDER BY x.ordine, x.id'); $st->execute([$r['id']]);
+    $righe = $st->fetchAll();
+    $off = []; $codF = [];
+    if ($prezzi && $righe) {
+        $ids = implode(',', array_map(fn($x) => (int)$x['id'], $righe));
+        foreach (db()->query("SELECT * FROM rda_offerte WHERE riga_id IN ($ids)") as $o) $off[(int)$o['riga_id']][] = ['fornitoreId' => (int)$o['fornitore_id'], 'prezzo' => (float)$o['prezzo'], 'scelta' => (int)$o['scelta']];
+        $aids = array_filter(array_map(fn($x) => (int)$x['articolo_id'], $righe));
+        if ($aids) foreach (db()->query('SELECT * FROM articoli_fornitori WHERE articolo_id IN (' . implode(',', $aids) . ')') as $x)
+            $codF[(int)$x['articolo_id']][(int)$x['fornitore_id']] = ['codice' => $x['codice'], 'prezzo' => $x['prezzo'] === null ? null : (float)$x['prezzo']];
+    }
+    $forn = [];
+    if ($prezzi) { $st = db()->prepare('SELECT x.*, f.ragione_sociale FROM rda_fornitori x JOIN fornitori f ON f.id = x.fornitore_id WHERE x.rda_id = ? ORDER BY x.ordine'); $st->execute([$r['id']]);
+        $forn = array_map(fn($f) => ['fornitoreId' => (int)$f['fornitore_id'], 'nome' => $f['ragione_sociale'], 'consegna' => $f['consegna'] ?? '', 'note' => $f['note']], $st->fetchAll()); }
+    $st = db()->prepare('SELECT ts, utente, azione, da_stato, a_stato, nota, passo FROM rda_eventi WHERE rda_id = ? ORDER BY id'); $st->execute([$r['id']]);
+    $ev = array_map(fn($e) => ['ts' => $e['ts'], 'utente' => $e['utente'], 'azione' => $e['azione'], 'da' => $e['da_stato'], 'a' => $e['a_stato'], 'nota' => $e['nota'] ?? '', 'passo' => $e['passo'] === null ? null : (int)$e['passo']], $st->fetchAll());
+    $st = db()->prepare('SELECT id, ts, utente_id, utente, testo FROM rda_messaggi WHERE rda_id = ? ORDER BY id'); $st->execute([$r['id']]);
+    $msg = array_map(fn($m) => ['id' => (int)$m['id'], 'ts' => $m['ts'], 'utenteId' => (int)$m['utente_id'], 'utente' => $m['utente'], 'testo' => $m['testo']], $st->fetchAll());
+    $st = db()->prepare("SELECT a.id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.gruppo FROM allegati a WHERE a.tipo = 'rda' AND a.ref_id = ? ORDER BY a.id"); $st->execute([$r['id']]);
+    $all = array_map(fn($a) => allegato_json($a) + ['fase' => $a['gruppo']], $st->fetchAll());
+    $st = db()->prepare('SELECT nome, username FROM utenti WHERE id = ?'); $st->execute([$r['richiedente_id']]); $ri = $st->fetch() ?: [];
+    $fp = '';
+    if ($r['fornitore_prop_id']) { $st = db()->prepare('SELECT ragione_sociale FROM fornitori WHERE id = ?'); $st->execute([$r['fornitore_prop_id']]); $fp = (string)$st->fetchColumn(); }
+    $aut = null;
+    if (in_array($r['stato'], ['in_autorizzazione'], true)) {
+        $P = rda_passi_aut($F, (float)$r['totale']); $k = (int)$r['passo_aut']; $p = $P[$k] ?? null;
+        if ($p) { $RN = ruoli_div((int)$r['divisione_id']); $inv = rda_ultimo_invio((int)$r['id']);
+            $st = db()->prepare("SELECT utente FROM rda_eventi WHERE rda_id = ? AND azione = 'approva' AND passo = ? AND id > ?"); $st->execute([$r['id'], $k, $inv]);
+            $aut = ['passo' => $k + 1, 'passi' => count($P), 'nome' => $p['nome'] ?? '', 'ruoli' => array_map(fn($c) => $RN[$c] ?? $c, (array)$p['ruoli']), 'approvatori' => $p['approvatori'] ?? 'uno',
+                'approvatoDa' => $st->fetchAll(PDO::FETCH_COLUMN), 'daApprovare' => array_values(array_map(fn($x) => $x['nome'] ?: $x['username'], array_filter(rda_utenti_ruoli((int)$r['divisione_id'], (array)$p['ruoli'], $r['area_id']), fn($x) => !rda_ha_approvato($r, (int)$x['id'], $k))))]; }
+    }
+    $cl = rda_cantieri_label([$r]);
+    return ['id' => (int)$r['id'], 'numero' => rda_numero($r), 'oggetto' => $r['oggetto'], 'descrizione' => $r['descrizione'] ?? '', 'dataEsecuzione' => $r['data_esecuzione'] ?? '',
+        'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'cantiere' => $cl[(int)$r['cantiere_id']] ?? '', 'fornitorePropId' => (int)($r['fornitore_prop_id'] ?? 0), 'fornitoreProp' => $fp ?: $r['fornitore_prop'],
+        'richiedenteId' => (int)$r['richiedente_id'], 'richiedente' => ($ri['nome'] ?? '') ?: ($ri['username'] ?? ''), 'stato' => $r['stato'], 'parziale' => (int)$r['parziale'],
+        'dataPronto' => $r['data_pronto'] ?? '', 'ritiratoIl' => $r['ritirato_il'] ?? '', 'noteMagazzino' => $r['note_magazzino'] ?? '', 'creato' => $r['creato'], 'aggiornato' => $r['aggiornato'],
+        'righe' => array_map(fn($x) => ['id' => (int)$x['id'], 'articoloId' => (int)($x['articolo_id'] ?? 0), 'articolo' => $x['acod'] ?? '', 'dpi' => (int)($x['dpi'] ?? 0), 'descrizione' => $x['descrizione'], 'um' => $x['um'],
+            'qta' => (float)$x['qta'], 'qtaDisp' => $x['qta_disp'] === null ? null : (float)$x['qta_disp'], 'note' => $x['note']]
+            + ($prezzi ? ['offerte' => $off[(int)$x['id']] ?? [], 'codiciFornitore' => (object)($codF[(int)$x['articolo_id']] ?? [])] : []), $righe),
+        'fornitori' => $forn, 'eventi' => $ev, 'messaggi' => $msg, 'allegati' => $all, 'azioni' => rda_azioni($u, $r, $F), 'prezzi' => $prezzi, 'autorizzazione' => $aut]
+        + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []);
 }
