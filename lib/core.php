@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 38;
+const SCHEMA_VERSIONE = 39;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -1118,6 +1118,9 @@ function aggiorna_schema(): void
         }
         $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) SELECT id, 'acquisti', ?, UTC_TIMESTAMP(), 'sistema' FROM divisioni WHERE codice = 'strade'")->execute([json_encode(FLUSSO_ACQUISTI_BASE, JSON_UNESCAPED_UNICODE)]);
     }
+    // v39: aree (gruppi di visibilità) di ogni azienda e divisione, gestite in Amministrazione
+    if (!colonna_esiste('aree', 'divisione_id')) $pdo->exec('ALTER TABLE aree ADD divisione_id INT NULL, ADD attivo TINYINT(1) NOT NULL DEFAULT 1, ADD KEY k_aree_div (divisione_id)');
+    if ($v < 39) migra_aree($pdo);
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
@@ -1569,3 +1572,34 @@ function prepara_divisione(int $id, string $cod, string $chi): void
     $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, 'acquisti', ?, UTC_TIMESTAMP(), ?)")->execute([$id, json_encode(flusso_acquisti_proposto($cod), JSON_UNESCAPED_UNICODE), $chi]);
 }
 
+/** v39: ogni area comune diventa dell'azienda e divisione in cui è usata; se è usata in più divisioni viene copiata e i collegamenti passano alla copia. */
+function migra_aree(PDO $pdo): void
+{
+    try { $pdo->exec('ALTER TABLE aree DROP INDEX uk_area'); } catch (PDOException $e) { }
+    $uso = [];
+    $leggi = function (string $sql) use ($pdo, &$uso) { foreach ($pdo->query($sql) as $r) $uso[(int)$r['a']][(int)$r['d']] = true; };
+    $leggi("SELECT DISTINCT k.area_id a, d.id d FROM cantieri k JOIN divisioni d ON d.azienda_id = k.azienda_id AND d.codice = 'facility' WHERE k.area_id IS NOT NULL");
+    $leggi("SELECT DISTINCT m.area_id a, d.id d FROM movimenti_analitici m JOIN divisioni d ON d.azienda_id = m.azienda_id AND d.codice = 'facility' WHERE m.area_id IS NOT NULL");
+    $leggi("SELECT DISTINCT k.area_id a, d.id d FROM str_cantieri k JOIN divisioni d ON d.azienda_id = k.azienda_id AND d.codice = 'strade' WHERE k.area_id IS NOT NULL");
+    $leggi('SELECT DISTINCT area_id a, divisione_id d FROM utenti_accessi WHERE area_id IS NOT NULL');
+    $leggi('SELECT DISTINCT area_id a, divisione_id d FROM rda WHERE area_id IS NOT NULL');
+    $primo = (int)$pdo->query("SELECT id FROM divisioni ORDER BY azienda_id, codice <> 'facility', id LIMIT 1")->fetchColumn();
+    $div = []; foreach ($pdo->query('SELECT id, azienda_id, codice FROM divisioni') as $d) $div[(int)$d['id']] = $d;
+    foreach ($pdo->query('SELECT id, nome FROM aree WHERE divisione_id IS NULL ORDER BY id')->fetchAll() as $a) {
+        $old = (int)$a['id'];
+        $dv = array_keys($uso[$old] ?? []); sort($dv);
+        if (!$dv) { if (!$primo) continue; $dv = [$primo]; }
+        $pdo->prepare('UPDATE aree SET divisione_id = ? WHERE id = ?')->execute([$dv[0], $old]);
+        foreach (array_slice($dv, 1) as $d) {
+            $pdo->prepare('INSERT INTO aree (nome, divisione_id) VALUES (?, ?)')->execute([$a['nome'], $d]);
+            $n = (int)$pdo->lastInsertId(); $az = (int)$div[$d]['azienda_id'];
+            if ($div[$d]['codice'] === 'facility') {
+                $pdo->prepare('UPDATE cantieri SET area_id = ? WHERE area_id = ? AND azienda_id = ?')->execute([$n, $old, $az]);
+                $pdo->prepare('UPDATE movimenti_analitici SET area_id = ? WHERE area_id = ? AND azienda_id = ?')->execute([$n, $old, $az]);
+            } elseif ($div[$d]['codice'] === 'strade') $pdo->prepare('UPDATE str_cantieri SET area_id = ? WHERE area_id = ? AND azienda_id = ?')->execute([$n, $old, $az]);
+            $pdo->prepare('UPDATE utenti_accessi SET area_id = ? WHERE area_id = ? AND divisione_id = ?')->execute([$n, $old, $d]);
+            $pdo->prepare('UPDATE rda SET area_id = ? WHERE area_id = ? AND divisione_id = ?')->execute([$n, $old, $d]);
+        }
+    }
+    try { $pdo->exec('ALTER TABLE aree ADD UNIQUE KEY uk_area_div (divisione_id, nome)'); } catch (PDOException $e) { }
+}

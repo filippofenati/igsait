@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v67">
+<link rel="stylesheet" href="assets/app.css?v=v68">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -60,7 +60,7 @@
     <button data-prog="facility" data-view="documenti">Documenti</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
-      <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button>
+      <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button></div></div>
@@ -337,7 +337,7 @@
       <p class="note" style="max-width:1400px;margin:0 0 12px">Queste tabelle sono <b>comuni a tutte le aziende</b>: le modifiche valgono sia per IGSA che per le altre aziende gestite.</p>
       <div class="tgrid">
         <div class="card"><h2>Aziende</h2><p class="note">Le aziende gestite dal programma: ognuna ha anagrafiche, cantieri, rilevazione ore, extra, rate e analitica separati. Il codice filiale serve per l'export delle ore paghe. Gli utenti abilitati a ogni azienda si scelgono in Utenti.</p><div id="tbAziende"></div></div>
-        <div class="card"><h2>Aree</h2><p class="note">Assegna un'area a cantieri e utenti: gestori e direttori con un'area vedono solo i cantieri di quell'area. Chi non ha area vede tutto.</p><div id="tbAree"></div></div>
+        <div class="card"><h2>Aree</h2><p class="note">Le aree ora sono di ogni azienda e divisione e si creano e modificano in <b>Amministrazione → Aree</b> (amministratore generale o di azienda).</p></div>
         <div class="card"><h2>Tipi di servizio</h2><p class="note">Pulizie, facchinaggio, verde… da indicare sul cantiere.</p><div id="tbServizi"></div></div>
         <div class="card"><h2>Frequenze di fatturazione</h2><p class="note">Ogni quanti mesi si fattura un canone.</p><div id="tbFreq"></div></div>
         <div class="card wide"><h2>Tipi di allegato</h2><p class="note">Ambito <b>Richiesta extra</b>: classificazione degli allegati delle richieste; con "in fatturazione" sono mostrati all'amministrazione nel rapportino da fatturare. Ambito <b>Cliente</b>: documenti dell'anagrafica cliente (es. Contratto, Capitolato); con "dati contratto" il documento chiede data inizio, fine, rinnovo e flag ISTAT.</p><div class="tscroll" id="tbTipiAll"></div></div>
@@ -445,6 +445,9 @@
     <div class="page" id="pgWrap"></div>
   </section>
 
+  <section class="view" id="v-aree">
+    <div class="page"><div class="toolbar" style="border:0;padding:0 0 10px;background:none"><div class="filters"><label for="acDivA">Azienda e divisione<select id="acDivA" data-nosearch="1"></select></label></div></div><div id="arBoxA"></div></div>
+  </section>
   <section class="view" id="v-permessi">
     <div class="page"><div class="toolbar" style="border:0;padding:0 0 10px;background:none"><div class="filters"><label for="acDivP">Azienda e divisione<select id="acDivP" data-nosearch="1"></select></label></div></div><div id="pmBox"></div></div>
   </section>
@@ -768,6 +771,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v67"></script>
+<script src="assets/app.js?v=v68"></script>
 </body>
 </html>

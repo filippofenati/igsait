@@ -71,14 +71,14 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",flussi:"#amm",aziende:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
-  admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
+  admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, aree, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
 const ICONA_DIV={facility:"🏢",strade:"🛣️"};
 const VISTE_COMUNI=["fornitori","articoli","rda"];   // stesse viste in tutte le divisioni
-const progDi=v=>v==="home"?null:["utenti","permessi","flussi","aziende"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
+const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
 const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
@@ -1145,7 +1145,7 @@ $("extraTable").addEventListener("click",async e=>{const b=e.target.closest("[da
 function renderTabelle(){
   const semplice=(t,L,ph)=>`<table class="simple">${L.map(x=>`<tr><td><input class="tbin" data-t="${t}" data-id="${x.id}" value="${esc(x.nome)}" aria-label="Nome"></td><td style="text-align:right;white-space:nowrap"><button class="btn small" data-tsave="${t}|${x.id}">Salva</button> <button class="btn small danger" data-tdel="${t}|${x.id}">Elimina</button></td></tr>`).join("")}
     <tr><td><input class="tbin" data-t="${t}" data-id="0" placeholder="${ph}" aria-label="Nuovo"></td><td style="text-align:right"><button class="btn small primary" data-tsave="${t}|0">Aggiungi</button></td></tr></table>`;
-  $("tbAree").innerHTML=semplice("aree",S.aree,"Nuova area, es. Torino Nord");
+
   $("tbServizi").innerHTML=semplice("servizi",S.servizi,"Nuovo tipo, es. Sanificazione");
   const rAz=a=>`<tr><td><input class="tbin azn" value="${esc(a.nome)}" aria-label="Nome azienda" placeholder="Nuova azienda"></td><td><input class="tbin azc" value="${esc(a.codicePaghe||"")}" maxlength="20" style="width:90px" aria-label="Codice filiale paghe" placeholder="es. 25"></td>
     <td style="text-align:right;white-space:nowrap"><button class="btn small ${a.id?"":"primary"}" data-azs="${a.id}">${a.id?"Salva":"Aggiungi"}</button>${a.id?` <button class="btn small danger" data-tdel="aziende|${a.id}">Elimina</button>`:""}</td></tr>`;
@@ -1925,7 +1925,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -1938,7 +1938,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -3815,7 +3815,7 @@ function renderAccUtente(){
       <table class="simple"><tr><th>Divisione</th><th>Ruolo</th><th>Area</th><th>Sola consultazione</th></tr>
       ${a.divisioni.map(d=>{const x=u.accessi.find(z=>z.divisioneId===d.id)||{};return `<tr data-aud="${d.id}"><td>${esc(d.nome)}${d.attivo?"":` <span class="note">(non attiva)</span>`}</td>
         <td><select class="au_r" data-nosearch="1" ${ro?"disabled":""}><option value="">— nessun accesso —</option>${d.ruoli.map(r=>`<option value="${esc(r.codice)}" ${r.codice===x.ruolo?"selected":""}>${esc(r.nome)}</option>`).join("")}</select></td>
-        <td><select class="au_a" data-nosearch="1" ${ro?"disabled":""}><option value="0">— tutti i cantieri —</option>${S.acc.aree.map(r=>`<option value="${r.id}" ${+r.id===x.areaId?"selected":""}>${esc(r.nome)}</option>`).join("")}</select></td>
+        <td><select class="au_a" data-nosearch="1" ${ro?"disabled":""}><option value="0">— tutti i cantieri —</option>${S.acc.aree.filter(r=>r.divisioneId===d.id&&(r.attivo||r.id===x.areaId)).map(r=>`<option value="${r.id}" ${+r.id===x.areaId?"selected":""}>${esc(r.nome)}</option>`).join("")}</select></td>
         <td><input type="checkbox" class="au_l" ${x.solaLettura?"checked":""} ${ro?"disabled":""} aria-label="Sola consultazione"></td></tr>`}).join("")}</table></fieldset>`).join("")}</div>
     <p class="note wide" style="margin:0">La password iniziale o reimpostata va cambiata dall'utente al primo accesso (minimo 10 caratteri, con lettere e numeri). Cosa può fare in ogni divisione dipende dal ruolo: vedi <b>Ruoli e permessi</b>.</p>
     <div class="actions wide"><button class="btn" type="button" id="auChiudi">Chiudi</button>${u.id&&isAdmin()&&u.dispositivi?`<button class="btn" type="button" id="auRev">Revoca ${u.dispositivi} dispositivi ricordati</button>`:""}${u.id&&isAdmin()&&u.id!==S.user.id?`<button class="btn danger" type="button" id="auDel">Elimina utente</button>`:""}${ro?"":`<button class="btn primary" type="submit">Salva utente</button>`}</div>
@@ -4606,3 +4606,25 @@ $("ntPanel").addEventListener("click",async e=>{e.stopPropagation();const b=e.ta
     S.rdaApri=n.rdaId;S.rdaDett=null;showView("rda");notifAggiorna();
   }catch(err){toast(err.message,7000)}
 });
+
+/* ---------- aree (gruppi di visibilità) per azienda e divisione ---------- */
+async function apriAccAree(){try{await accStruttura();accSelDiv($("acDivA"));await caricaAccAree()}catch(err){toast(err.message)}}
+$("acDivA").addEventListener("change",()=>caricaAccAree());
+async function caricaAccAree(){const id=+$("acDivA").value;if(!id){$("arBoxA").innerHTML=`<div class="empty">Nessuna divisione amministrabile.</div>`;return}
+  try{const d=await api("acc_aree",undefined,"&divisione="+id);S.arA={divisioneId:id,aree:d.aree};renderAccAree()}catch(err){toast(err.message,7000)}}
+function renderAccAree(){
+  const A=S.arA,dv=S.accDiv.find(x=>x.id===A.divisioneId);
+  $("arBoxA").innerHTML=`<div class="card" style="max-width:1000px"><h2 style="margin:0 0 4px">Aree · ${esc(dv?accDivLbl(dv):"")}</h2>
+   <p class="note">Le aree (gruppi) limitano la visibilità: un utente a cui assegni un'area in questa divisione (Utenti e accessi) vede e lavora solo i cantieri di quell'area; chi non ha area vede tutto.
+     Valgono solo per questa azienda e divisione. Un'area usata non si elimina: rendila non attiva e non verrà più proposta.</p>
+   <table class="simple"><tr><th>Area</th><th class="num">Utenti</th><th class="num">Cantieri</th><th>Attiva</th><th></th></tr>
+   ${A.aree.map(a=>`<tr data-arid="${a.id}"><td><input class="tbin" data-arn value="${esc(a.nome)}" maxlength="100" aria-label="Nome area"></td><td class="num">${a.utenti||""}</td><td class="num">${a.cantieri||""}</td>
+     <td><input type="checkbox" data-ara ${a.attivo?"checked":""} aria-label="Attiva"></td><td style="text-align:right;white-space:nowrap"><button class="btn small" type="button" data-arsave="1">Salva</button> <button class="btn small danger" type="button" data-ardel="1" ${a.utenti||a.cantieri||a.altro?'disabled title="Area in uso: rendila non attiva"':""}>Elimina</button></td></tr>`).join("")}
+   <tr data-arid="0"><td><input class="tbin" data-arn placeholder="Nuova area, es. Torino Nord" maxlength="100" aria-label="Nuova area"></td><td></td><td></td><td></td><td style="text-align:right"><button class="btn small primary" type="button" data-arsave="1">Aggiungi</button></td></tr></table></div>`;
+}
+$("arBoxA").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const tr=b.closest("tr[data-arid]");if(!tr)return;const id=+tr.dataset.arid,A=S.arA;
+  try{
+    if(b.dataset.arsave){const nome=tr.querySelector("[data-arn]").value.trim();if(!nome){toast("Scrivi il nome dell'area");return}
+      await api("acc_area_salva",{divisioneId:A.divisioneId,id,nome,attivo:id?(tr.querySelector("[data-ara]").checked?1:0):1});toast(id?"Area salvata":`Area "${nome}" creata`);caricaAccAree()}
+    if(b.dataset.ardel){if(!(await ask("Eliminare l'area?","Elimina")))return;await api("acc_area_elimina",{divisioneId:A.divisioneId,id});toast("Area eliminata");caricaAccAree()}
+  }catch(err){toast(err.message,7000)}});

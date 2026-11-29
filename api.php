@@ -33,7 +33,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -221,7 +221,7 @@ case 'dati':
     $fest = db()->query("SELECT id, DATE_FORMAT(data,'%Y-%m-%d') AS data, descrizione, chiave_cantiere AS cantiere FROM festivi ORDER BY data")->fetchAll();
     foreach ($fest as &$f) $f['id'] = (int)$f['id'];
     unset($f);
-    $aree = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll());
+    $aree = aree_divisione((int)(divisione_corrente()['id'] ?? 0));
     $serv = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM servizi ORDER BY nome')->fetchAll());
     $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'codicePaghe' => $r['codice_paghe'] ?? ''],
         db()->query('SELECT * FROM giustificativi ORDER BY codice')->fetchAll());
@@ -476,7 +476,7 @@ case 'cantiere_salva':
     if ($ini && $fin && $fin < $ini) errore('La data fine del cantiere è precedente alla data inizio.');
     $regola = regola_valida($c['gestione'] ?? '');
     $tipologia = in_array($c['tipologia'] ?? '', TIPOLOGIE, true) ? $c['tipologia'] : 'ordinario';
-    $areaId = id_o_null('aree', $c['areaId'] ?? 0, 'Area');
+    $areaId = area_della_divisione($c['areaId'] ?? 0, (int)(divisione_corrente()['id'] ?? 0));
     $servId = id_o_null('servizi', $c['servizioId'] ?? 0, 'Tipo servizio');
     $destId = id_o_null('destinazioni', $c['destinazioneId'] ?? 0, 'Destinazione');
     $noteC = testo($c['note'] ?? '', 10000, false, 'Note');
@@ -652,7 +652,8 @@ case 'tabella_salva':
         if ($id) db()->prepare('UPDATE aziende SET nome = ?, codice_paghe = ? WHERE id = ?')->execute([$nome, $cp, $id]);
         else db()->prepare('INSERT INTO aziende (nome, codice_paghe) VALUES (?, ?)')->execute([$nome, $cp]);
         registra('aziende_salva', $nome);
-    } elseif ($t === 'aree' || $t === 'servizi') {
+    } elseif ($t === 'aree') { errore('Le aree si gestiscono in Amministrazione → Aree, per azienda e divisione.');
+    } elseif ($t === 'servizi') {
         $nome = testo($in['nome'] ?? '', 100, true, 'Nome');
         if ($id) db()->prepare("UPDATE $t SET nome = ? WHERE id = ?")->execute([$nome, $id]);
         else db()->prepare("INSERT INTO $t (nome) VALUES (?)")->execute([$nome]);
@@ -732,7 +733,8 @@ case 'tabella_elimina':
         if ((int)$st->fetch()['n'] > 0) errore('L\'azienda contiene dei dati (anagrafiche, cantieri, rate, analitica...): non può essere eliminata.');
         if ($id === (int)($_SESSION['azienda'] ?? 0)) errore('Non puoi eliminare l\'azienda su cui stai lavorando.');
         db()->prepare('DELETE FROM aziende WHERE id = ?')->execute([$id]);
-    } elseif ($t === 'aree' || $t === 'servizi') {
+    } elseif ($t === 'aree') { errore('Le aree si gestiscono in Amministrazione → Aree, per azienda e divisione.');
+    } elseif ($t === 'servizi') {
         db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
     } elseif ($t === 'tipi_allegato') {
         $st = db()->prepare('SELECT (SELECT COUNT(*) FROM allegati WHERE tipo_allegato_id = ?) + (SELECT COUNT(*) FROM documenti_cliente WHERE tipo_allegato_id = ?) AS n');
@@ -1792,7 +1794,7 @@ case 'importa_anagrafiche':
         $cliId = $idPerNome('clienti', 'ragione_sociale', $cli, true, $cont, 'clientiNuovi');
         $destId = $idPerNome('destinazioni', 'nome', testo($k['destinazione'] ?? '', 200), true, $cont, 'destNuove');
         $servId = $idPerNome('servizi', 'nome', testo($k['servizio'] ?? '', 100), true, $cont, '');
-        $areaId = $idPerNome('aree', 'nome', testo($k['area'] ?? '', 100), true, $cont, '');
+        $areaId = area_per_nome(testo($k['area'] ?? '', 100), (int)(divisione_corrente()['id'] ?? 0));
         $azId = AZ();
         $tip = mb_strtolower(testo($k['tipologia'] ?? '', 40));
         $tip = str_starts_with($tip, 'extra') ? 'extra' : (str_starts_with($tip, 'period') ? 'periodico' : 'ordinario');
@@ -2461,7 +2463,8 @@ case 'acc_struttura':
             'cambioPassword' => (int)$r['cambio_password'], 'ultimoAccesso' => $r['ultimo_accesso'], 'dispositivi' => (int)$r['dispositivi'], 'accessi' => $a, 'adminAziende' => $ad,
             'modificabile' => $glob || !array_diff($ad, $mie)];
     }
-    json_out(['aziende' => $az, 'aree' => db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll(), 'utenti' => $ut, 'adminGenerale' => $glob, 'funzioniDivisione' => ['facility' => count(FUNZIONI), 'strade' => count(FUNZIONI_STRADE)]]);
+    json_out(['aziende' => $az, 'aree' => array_values(array_filter(array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'divisioneId' => (int)$r['divisione_id'], 'attivo' => (int)$r['attivo']], db()->query('SELECT id, nome, divisione_id, attivo FROM aree ORDER BY nome')->fetchAll()),
+        fn($r) => in_array($r['divisioneId'], array_merge(...array_map(fn($a) => array_map(fn($d) => (int)$d['id'], $a['divisioni']), $az ?: [[ 'divisioni' => []]])), true))), 'utenti' => $ut, 'adminGenerale' => $glob, 'funzioniDivisione' => ['facility' => count(FUNZIONI), 'strade' => count(FUNZIONI_STRADE)]]);
 
 case 'acc_utente_salva':
     $me = richiedi_amministratore();
@@ -2495,7 +2498,7 @@ case 'acc_utente_salva':
         $d = (int)($x['divisioneId'] ?? 0); $r = (string)($x['ruolo'] ?? '');
         if (!isset($divOk[$d]) || $r === '') continue;
         if (!isset(ruoli_div($d)[$r])) errore('Ruolo non valido per una delle divisioni.');
-        $nuovi[] = [$d, $r, id_o_null('aree', $x['areaId'] ?? 0, 'Area'), empty($x['solaLettura']) ? 0 : 1];
+        $nuovi[] = [$d, $r, area_della_divisione($x['areaId'] ?? 0, (int)$d), empty($x['solaLettura']) ? 0 : 1];
     }
     $admAz = array_values(array_intersect(array_map('intval', (array)($in['adminAziende'] ?? [])), $mie));
     $pdo = db();
@@ -2661,6 +2664,42 @@ case 'acc_divisione_salva':
     }
     registra('divisione_salva', $nome);
     json_out(['ok' => true, 'id' => $id]);
+
+case 'acc_aree':
+    $u = richiedi_amministratore();
+    $d = acc_divisione($u, (int)($_GET['divisione'] ?? 0));
+    $st = db()->prepare("SELECT a.*, (SELECT COUNT(*) FROM utenti_accessi x WHERE x.area_id = a.id) n_ut,
+        (SELECT COUNT(*) FROM cantieri k WHERE k.area_id = a.id) + (SELECT COUNT(*) FROM str_cantieri k WHERE k.area_id = a.id) n_cant,
+        (SELECT COUNT(*) FROM movimenti_analitici m WHERE m.area_id = a.id) + (SELECT COUNT(*) FROM rda r WHERE r.area_id = a.id) n_altro FROM aree a WHERE a.divisione_id = ? ORDER BY a.nome");
+    $st->execute([$d['id']]);
+    json_out(['aree' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome'], 'attivo' => (int)$a['attivo'], 'utenti' => (int)$a['n_ut'], 'cantieri' => (int)$a['n_cant'], 'altro' => (int)$a['n_altro']], $st->fetchAll())]);
+
+case 'acc_area_salva':
+    $u = richiedi_amministratore();
+    $in = input();
+    $d = acc_divisione($u, (int)($in['divisioneId'] ?? 0));
+    $id = (int)($in['id'] ?? 0);
+    $nome = testo($in['nome'] ?? '', 100, true, "Nome dell'area");
+    $st = db()->prepare('SELECT id FROM aree WHERE divisione_id = ? AND LOWER(nome) = LOWER(?) AND id <> ?'); $st->execute([$d['id'], $nome, $id]);
+    if ($st->fetch()) errore("Esiste già un'area \"$nome\" in questa divisione.");
+    if ($id) { area_della_divisione($id, (int)$d['id']); db()->prepare('UPDATE aree SET nome = ?, attivo = ? WHERE id = ?')->execute([$nome, empty($in['attivo']) ? 0 : 1, $id]); }
+    else { db()->prepare('INSERT INTO aree (nome, divisione_id, attivo) VALUES (?, ?, 1)')->execute([$nome, $d['id']]); $id = (int)db()->lastInsertId(); }
+    registra('area_salva', "{$d['nome']}: $nome");
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'acc_area_elimina':
+    $u = richiedi_amministratore();
+    $in = input();
+    $d = acc_divisione($u, (int)($in['divisioneId'] ?? 0));
+    $id = area_della_divisione($in['id'] ?? 0, (int)$d['id']);
+    if (!$id) errore('Area non trovata.', 404);
+    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM utenti_accessi WHERE area_id = ?) + (SELECT COUNT(*) FROM cantieri WHERE area_id = ?) + (SELECT COUNT(*) FROM str_cantieri WHERE area_id = ?)
+        + (SELECT COUNT(*) FROM movimenti_analitici WHERE area_id = ?) + (SELECT COUNT(*) FROM rda WHERE area_id = ?)');
+    $st->execute([$id, $id, $id, $id, $id]);
+    if ((int)$st->fetchColumn()) errore("L'area è usata da utenti, cantieri, movimenti o richieste d'acquisto: rendila non attiva invece di eliminarla.");
+    db()->prepare('DELETE FROM aree WHERE id = ?')->execute([$id]);
+    registra('area_elimina', "{$d['nome']}: $id");
+    json_out(['ok' => true]);
 
 case 'acc_flusso':
     $u = richiedi_amministratore();
@@ -3302,7 +3341,7 @@ case 'str_dati':
     if (puo($u, 'str_anagrafiche', 'M')) { $st = db()->prepare("SELECT id, ragione_sociale FROM clienti WHERE azienda_id = ? AND FIND_IN_SET('strade', divisioni) = 0 ORDER BY ragione_sociale"); $st->execute([$az]);
         $altri = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['ragione_sociale']], $st->fetchAll()); }
     json_out(['committenti' => $comm, 'fornitori' => $forn, 'contratti' => $contr, 'cantieri' => $cant, 'altriClienti' => $altri,
-        'aree' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM aree ORDER BY nome')->fetchAll()),
+        'aree' => aree_divisione((int)(divisione_corrente()['id'] ?? 0)),
         'areaUtente' => $u['ruolo'] === 'admin' || $u['area_id'] === null ? 0 : (int)$u['area_id'], 'livelli' => LIVELLI_STR, 'stati' => STATI_STR_CONTRATTO, 'scopi' => SCOPI_CONTATTO,
         'haFacility' => (bool)db()->query("SELECT 1 FROM divisioni WHERE azienda_id = $az AND codice = 'facility' AND attivo = 1")->fetchColumn(),
         'perm' => ['anagrafiche' => permesso($u, 'str_anagrafiche'), 'contratti' => permesso($u, 'str_contratti'), 'cantieri' => permesso($u, 'str_cantieri'), 'importi' => $imp]]);
@@ -3467,7 +3506,7 @@ case 'str_cantiere_salva':
     $contr = (int)($in['contrattoId'] ?? 0) ?: null;
     if ($contr) { $st = db()->prepare('SELECT committente_id FROM str_contratti WHERE id = ? AND azienda_id = ?'); $st->execute([$contr, AZ()]);
         if ((int)$st->fetchColumn() !== (int)$k['id']) errore('Accordo / attuativo / ODL non valido per questo committente.'); }
-    $area = id_o_null('aree', $in['areaId'] ?? 0, 'Gruppo');
+    $area = area_della_divisione($in['areaId'] ?? 0, (int)(divisione_corrente()['id'] ?? 0));
     if ($u['ruolo'] !== 'admin' && $u['area_id'] !== null) $area = (int)$u['area_id'];   // chi ha un gruppo lavora solo nel suo
     $coord = fn($v, $n, $max) => ($v === null || $v === '') ? null : (is_numeric($v) && abs((float)$v) <= $max ? round((float)$v, 7) : errore("$n non valida."));
     $campi = ['codice' => testo($in['codice'] ?? '', 40, true, 'Codice'), 'codice_project' => testo($in['codiceProject'] ?? '', 40, false, 'Codice Project') ?: null,
@@ -5257,4 +5296,29 @@ function rda_dettaglio(array $u, array $r): array
             + ($prezzi ? ['offerte' => $off[(int)$x['id']] ?? [], 'codiciFornitore' => (object)($codF[(int)$x['articolo_id']] ?? [])] : []), $righe),
         'fornitori' => $forn, 'eventi' => $ev, 'messaggi' => $msg, 'allegati' => $all, 'azioni' => rda_azioni($u, $r, $F), 'prezzi' => $prezzi, 'autorizzazione' => $aut]
         + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []);
+}
+
+/* ---------- aree (gruppi di visibilità) per azienda e divisione ---------- */
+function aree_divisione(int $div): array
+{
+    $st = db()->prepare('SELECT id, nome, attivo FROM aree WHERE divisione_id = ? ORDER BY nome'); $st->execute([$div]);
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'] . ((int)$r['attivo'] ? '' : ' (non attiva)'), 'attivo' => (int)$r['attivo']], $st->fetchAll());
+}
+/** Area valida per la divisione (0/vuoto = nessuna). */
+function area_della_divisione($v, int $div): ?int
+{
+    $id = (int)$v;
+    if ($id <= 0) return null;
+    $st = db()->prepare('SELECT id FROM aree WHERE id = ? AND divisione_id = ?'); $st->execute([$id, $div]);
+    if (!$st->fetch()) errore('Area non valida per questa azienda e divisione.');
+    return $id;
+}
+/** Area per nome nella divisione (importazioni): se manca la crea. */
+function area_per_nome(string $nome, int $div): ?int
+{
+    if ($nome === '' || !$div) return null;
+    $st = db()->prepare('SELECT id FROM aree WHERE divisione_id = ? AND LOWER(nome) = LOWER(?)'); $st->execute([$div, $nome]);
+    if ($id = (int)$st->fetchColumn()) return $id;
+    db()->prepare('INSERT INTO aree (nome, divisione_id) VALUES (?, ?)')->execute([$nome, $div]);
+    return (int)db()->lastInsertId();
 }
