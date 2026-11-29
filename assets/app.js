@@ -281,7 +281,18 @@ function avviaSessione(){
   pollTimer=setInterval(()=>{if(S.user&&document.visibilityState==="visible"&&!S.dirty&&!S.kDirty&&!staScrivendo())caricaDati()},60000);
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.user&&!S.dirty&&!S.kDirty&&!staScrivendo())caricaDati()});
-function staScrivendo(){const a=document.activeElement;return !!(a&&a.dataset&&a.dataset.ck)||$("exDlg").open}
+/* campi data: Chrome manda "change" appena le cifre digitate formano una data valida; ridisegnare in quel momento sostituisce il campo
+   e il cursore salta. dopoData() esegue subito per gli altri campi, per una data in digitazione aspetta l'uscita dal campo
+   (se si esce cliccando un pulsante non ridisegna: il pulsante ridisegna comunque e il dato è già nel modello). */
+function dopoData(t,fn){if(t&&t.tagName==="INPUT"&&t.type==="date"&&document.activeElement===t){t._dopo=fn;return}fn()}
+document.addEventListener("focusout",e=>{const t=e.target;if(!t||!t._dopo)return;const fn=t._dopo;t._dopo=null;const r=e.relatedTarget;if(r&&r.closest&&r.closest("button,[data-dlg]"))return;
+  // dopo il ridisegno rimette il cursore nel campo in cui si stava andando (es. Tab da "inizio" a "fine")
+  const chiave=r&&r.tagName&&(r.id?"#"+CSS.escape(r.id):[...r.attributes].filter(a=>a.name.startsWith("data-")).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join(""));
+  setTimeout(()=>{fn();if(chiave){const n=document.querySelector(r.tagName.toLowerCase()+chiave);if(n&&n!==document.activeElement)n.focus()}},0)},true);
+/* aggiornamento automatico sospeso mentre si scrive: un campo con il cursore (le date non segnano "modificato" finché non sono complete) o una finestra aperta */
+function staScrivendo(){const a=document.activeElement;
+  if(a&&(a.dataset&&a.dataset.ck||a.isContentEditable||(["INPUT","TEXTAREA","SELECT"].includes(a.tagName)&&!["checkbox","radio","button","submit","file"].includes(a.type))))return true;
+  return !!document.querySelector("dialog[open]")}
 
 /* ================= festivi ================= */
 const natCache=new Map();
@@ -915,12 +926,12 @@ $("editor").addEventListener("change",e=>{
     if(f==="importo"){const v=t.value.trim()===""?null:parseImp(t.value);if(v!==null&&(isNaN(v)||v<0)){toast("Importo non valido");t.value=n.importo!=null?fmtIn(n.importo):"";return}n.importo=v;t.value=v==null?"":fmtIn(v)}
     else n[f]=/Id$/.test(f)?(+t.value||0):t.value;
     markDirty();
-    if(["inizio","fine","importo"].includes(f)||t.tagName==="SELECT"&&f!=="contoRicavoId"){S.dirty=true;renderEditor()}   // aggiorna periodi, stati e anteprima rate
+    if(["inizio","fine","importo"].includes(f)||t.tagName==="SELECT"&&f!=="contoRicavoId"){S.dirty=true;dopoData(t,renderEditor)}   // aggiorna periodi, stati e anteprima rate
     return}
   if(t.dataset.mv!==undefined){if(!t.value)return;const a=D.AL.splice(+t.dataset.mv,1)[0];nodo(t.value).A.push(a);S.dirty=true;renderEditor();toast(`${a.dipendente||"Dipendente"} collegato al budget`);return}
   if(t.id==="e_tutti"){D.tutti=t.checked;renderEditor();return}
   if(t.id==="e_clifatt"){D.c.clienteFattId=+t.value||0;markDirty();return}
-  if(t.id==="e_inizio"||t.id==="e_fine"){D.c[t.id==="e_inizio"?"inizio":"fine"]=t.value;S.dirty=true;renderEditor();return}
+  if(t.id==="e_inizio"||t.id==="e_fine"){D.c[t.id==="e_inizio"?"inizio":"fine"]=t.value;S.dirty=true;dopoData(t,renderEditor);return}
   const map={e_cantiere:"cantiere",e_gestione:"gestione",e_project:"codiceProject",e_note:"note",e_cdc:"cdcProject"};
   if(t.id==="e_dest"){D.c.destinazioneId=+t.value||0;markDirty();return}
   if(t.id==="e_cliente"){D.c.clienteId=+t.value||0;markDirty();return}
@@ -2962,7 +2973,7 @@ $("pvOff").addEventListener("input",e=>{const t=e.target,p=S.pv;if(!p)return;
   if(t.id==="pv_va"||t.id==="pv_vt"){const v=t.value.trim()===""?null:parseImp(t.value);p[t.id==="pv_va"?"valoreAnnuo":"valoreTotale"]=v;pvSporco();return}const map={pv_data:"data",pv_luogo:"luogo",pv_ref:"referente",pv_dest:"destinatario",pv_att:"attenzione",pv_ogg:"oggetto",pv_note:"note"};
   if(map[t.id]){p[map[t.id]]=t.value;pvSporco()}});
 $("pvOff").addEventListener("change",e=>{const t=e.target,p=S.pv;if(!p)return;
-  if(t.id==="pv_data"&&!p.id&&t.value)cambioDataModello(p,t.value);
+  if(t.id==="pv_data"&&!p.id&&t.value)dopoData(t,()=>{if(t.value&&!p.id)cambioDataModello(p,t.value)});
   if(t.id==="pv_cli"){p.clienteId=+t.value||0;const k=S.clienti.get(p.clienteId);if(!p.destinatario.trim())p.destinatario=destinatarioDa(k);if(!p.attenzione.trim()&&k&&k.referente)p.attenzione="Alla cortese attenzione di "+k.referente;pvSporco();renderPreventivo()}});
 $("pvOff").addEventListener("click",async e=>{
   const b=e.target.closest("button,a");if(!b||!S.pv)return;const p=S.pv;
@@ -3487,7 +3498,7 @@ $("ctOff").addEventListener("input",e=>{const c=S.ct;if(!c)return;const t=e.targ
   if(t.id==="ct_va"||t.id==="ct_vt"){c[t.id==="ct_va"?"valoreAnnuo":"valoreTotale"]=t.value.trim()===""?null:parseImp(t.value);ctSporco()}});
 $("ctOff").addEventListener("change",async e=>{const c=S.ct;if(!c)return;const t=e.target;
   if(t.id==="ct_cli"){c.clienteId=+t.value||0;const k=S.clienti.get(c.clienteId);if(k){c.cliente=k.ragione_sociale;c.sedeCliente=sedeDa(k);if(!c.committente.trim())c.committente=committenteDa(k)}ctSporco();renderContratto()}
-  if(t.id==="ct_dec"||t.id==="ct_sca")renderContratto();
+  if(t.id==="ct_dec"||t.id==="ct_sca")dopoData(t,renderContratto);
   if(t.dataset.agr){const L=c.stampa.map(a=>({id:a.id,gruppo:a.id===+t.dataset.agr?t.value:a.gruppo}));try{await api("contratto_ordina",{id:c.id,allegati:L});c.stampa.find(a=>a.id===+t.dataset.agr).gruppo=t.value;toast("Posizione aggiornata")}catch(err){toast(err.message)}}});
 $("ctOff").addEventListener("click",async e=>{
   const b=e.target.closest("button,a");if(!b||!S.ct)return;const c=S.ct;
@@ -3633,7 +3644,7 @@ try{dcColNascoste=new Set(JSON.parse(localStorage.getItem("dcColNascoste")||"[]"
 async function apriDocumenti(){
   try{const d=await api("documenti");S.dc=d;S.dcLab={};for(const [k,L] of Object.entries(d.oggetti))S.dcLab[k]=new Map(L)}catch(err){toast(err.message);return}
   const m=puoM("documenti");$("dcNuovo").hidden=!m;$("dcCatBtn").hidden=!m;
-  dcFiltriOpzioni();renderDocumenti();
+  dcFiltriOpzioni();renderGestDoc();
 }
 const dcCat=id=>(S.dc.categorie||[]).find(c=>c.id===id);
 function dcCatNomi(d){const c=dcCat(d.categoriaId);if(!c)return {cat:"",sub:"",catId:0};if(c.padreId){const p=dcCat(c.padreId);return {cat:p?p.nome:"",sub:c.nome,catId:c.padreId}}return {cat:c.nome,sub:"",catId:c.id}}
@@ -3663,7 +3674,7 @@ function dcFiltrati(){
   const key=d=>{const c=dcCatNomi(d);return {nome:d.nome.toLowerCase(),categoria:(c.cat+" "+c.sub).toLowerCase(),dataDoc:d.dataDoc||"",scadenza:d.scadenza||"9999",origine:d.origine,caricato:d.caricato}[dcSort.k]};
   return L.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*dcSort.dir||b.id-a.id});
 }
-function renderDocumenti(){
+function renderGestDoc(){
   const L=dcFiltrati(),T=S.dc.documenti,m=puoM("documenti");
   const colAtt=DOC_OGG.filter(([k])=>!dcColNascoste.has(k)&&T.some(d=>(d.rel[k]||[]).length));
   $("dcColBox").innerHTML=`Colonne: `+DOC_OGG.map(([k,l])=>`<label class="chk" style="display:inline-flex;flex-direction:row;margin-right:12px"><input type="checkbox" data-dcol="${k}" ${dcColNascoste.has(k)?"":"checked"} data-libero="1"> ${l}</label>`).join("");
@@ -3682,15 +3693,15 @@ function renderDocumenti(){
      <td style="white-space:nowrap">${m?`<button class="btn small" type="button" data-dmod="${d.id}" title="Categoria, date e collegamenti">Modifica</button>${d.tipo==="documento"?` <button class="btn small danger" type="button" data-ddel="${d.id}">Elimina</button>`:""}`:""}</td></tr>`}).join("")
      :`<tr><td colspan="${7+colAtt.length}" class="empty">Nessun documento con i filtri scelti.</td></tr>`}</tbody></table></div>${L.length>1000?`<p class="note">Mostrati i primi 1000: restringi i filtri.</p>`:""}`;
 }
-["dcCat","dcSub","dcOri","dcScad"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="dcCat")dcFiltriOpzioni();renderDocumenti()}));
-$("dcTxt").addEventListener("input",renderDocumenti);
-$("dcOggFil").addEventListener("change",()=>{dcAltriLbl();renderDocumenti()});
+["dcCat","dcSub","dcOri","dcScad"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="dcCat")dcFiltriOpzioni();renderGestDoc()}));
+$("dcTxt").addEventListener("input",renderGestDoc);
+$("dcOggFil").addEventListener("change",()=>{dcAltriLbl();renderGestDoc()});
 $("dcAltri").onclick=()=>{$("dcAltriBox").hidden=!$("dcAltriBox").hidden;dcAltriLbl()};
 $("dcColBtn").onclick=()=>{$("dcColBox").hidden=!$("dcColBox").hidden};
-$("dcColBox").addEventListener("change",e=>{const k=e.target.dataset.dcol;if(!k)return;e.target.checked?dcColNascoste.delete(k):dcColNascoste.add(k);try{localStorage.setItem("dcColNascoste",JSON.stringify([...dcColNascoste]))}catch(_){}renderDocumenti()});
-$("dcAzzera").onclick=()=>{["dcTxt","dcCat","dcSub","dcOri","dcScad"].forEach(id=>$(id).value="");$("dcOggFil").querySelectorAll("select").forEach(s=>s.value="");dcFiltriOpzioni();renderDocumenti()};
+$("dcColBox").addEventListener("change",e=>{const k=e.target.dataset.dcol;if(!k)return;e.target.checked?dcColNascoste.delete(k):dcColNascoste.add(k);try{localStorage.setItem("dcColNascoste",JSON.stringify([...dcColNascoste]))}catch(_){}renderGestDoc()});
+$("dcAzzera").onclick=()=>{["dcTxt","dcCat","dcSub","dcOri","dcScad"].forEach(id=>$(id).value="");$("dcOggFil").querySelectorAll("select").forEach(s=>s.value="");dcFiltriOpzioni();renderGestDoc()};
 $("dcWrap").addEventListener("click",async e=>{
-  const h=e.target.closest("[data-dsort]");if(h){const k=h.dataset.dsort;dcSort=dcSort.k===k?{k,dir:-dcSort.dir}:{k,dir:k==="caricato"?-1:1};renderDocumenti();return}
+  const h=e.target.closest("[data-dsort]");if(h){const k=h.dataset.dsort;dcSort=dcSort.k===k?{k,dir:-dcSort.dir}:{k,dir:k==="caricato"?-1:1};renderGestDoc();return}
   const a=e.target.closest("[data-dapri]");if(a){e.preventDefault();const [t,id]=a.dataset.dapri.split("|");apriOrigineDoc(t,+id);return}
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.dmod)apriDocDlg(S.dc.documenti.find(d=>d.id===+b.dataset.dmod));
