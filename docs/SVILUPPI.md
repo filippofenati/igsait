@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v84 — Posta in arrivo ridotta
+- Nella pagina Richieste extra la posta in arrivo è ridotta a una riga ("✉ Posta in arrivo · n mail da smistare") e si apre con **Espandi** (o con il pulsante "Posta in arrivo" in alto); "Riduci" la richiude. Se non ci sono mail da smistare la riga non compare. Tolto lo spazio vuoto tra la posta in arrivo e l'elenco delle richieste.
+
 ### v83 — Casella email unica con posta in arrivo da smistare (schema 49)
 - **Causa del mancato funzionamento della v82**: in entrambe le aziende l'indirizzo della casella era vuoto (il campo mostrava solo l'esempio "ticket@igsafm.it"), quindi il programma non si collegava mai e non registrava l'esito.
 - **Casella unica fuori dalle aziende**: la configurazione è una sola (impostazione `posta_in`, migrata da `posta_in_1/2`) ed è in **Amministrazione → Richieste da email** (solo amministratore generale), con lo stato ben visibile (manca indirizzo, manca password, ultimo controllo ed esito). L'esito viene sempre salvato; non si può attivare la casella senza indirizzo e password.
@@ -122,6 +125,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v84 | 30/11/2026 23:00 | 49 | assets/app.js, index.html |
 | v83 | 30/11/2026 22:45 | 49 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v77 | 30/11/2026 16:58 | 44 | aggiorna.php, api.php, assets/app.js, index.html |
 | v76 | 30/11/2026 15:41 | 44 | api.php, assets/app.js, index.html, lib/core.php |

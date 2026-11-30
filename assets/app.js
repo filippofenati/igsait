@@ -1743,7 +1743,7 @@ const STATO_RIC=s=>s==="da_controllare"?"Da controllare":s==="aperta"?"Aperta":"
 async function apriRichieste(daPosta){
   try{const [q,r]=await Promise.all([api("richieste"),api("rapportini")]);S.richieste=q.richieste;S.rapportini=r.rapportini}catch(err){toast(err.message);return}
   // richieste arrivate per email: controllo della casella in background (al massimo ogni 5 minuti)
-  if(!daPosta)api("posta_controlla",{}).then(r=>{if(r&&r.importate)toast(`${r.importate} ${r.importate===1?"nuova mail arrivata":"nuove mail arrivate"} nella posta in arrivo: scegli l'azienda`,7000);caricaPostaArrivo(r&&r.importate)}).catch(()=>caricaPostaArrivo());
+  if(!daPosta)api("posta_controlla",{}).then(r=>{if(r&&r.importate)toast(`${r.importate} ${r.importate===1?"nuova mail arrivata":"nuove mail arrivate"} nella posta in arrivo: scegli l'azienda`,7000);caricaPostaArrivo()}).catch(()=>caricaPostaArrivo());
   anniSelect($("qAnno"),S.richieste.map(q=>q.anno));clientiSelect($("qCli"),S.richieste);
   if(S.qDet&&S.qDet.id){const n=S.richieste.find(x=>x.id===S.qDet.id);if(n&&!(S.rend&&S.rend.dirty))S.qDet=clone(n)}
   if(S.qDet)renderRichiesta();else renderRichieste();
@@ -1753,13 +1753,17 @@ async function caricaPostaArrivo(apri){
   try{S.posta=await api("posta_arrivo",undefined,S.postaTutte?"&tutte=1":"")}catch(err){S.posta=null}
   const n=S.posta?S.posta.mail.filter(m=>m.stato==="da_smistare").length:0;
   $("qPostaBtn").textContent=n?`Posta in arrivo (${n})`:"Posta in arrivo";$("qPostaBtn").classList.toggle("primary",!!n);
-  if(apri||(n&&S.postaAperta!==false))S.postaAperta=true;
+  if(apri)S.postaAperta=true;
   renderPostaArrivo();
 }
 function renderPostaArrivo(){
   const box=$("qPosta"),P=S.posta;
-  if(!P||!S.postaAperta||S.qDet){box.hidden=true;return}
+  const nDa=P?P.mail.filter(m=>m.stato==="da_smistare").length:0;
+  if(!P||S.qDet||(!S.postaAperta&&!nDa)){box.hidden=true;return}
   box.hidden=false;
+  if(!S.postaAperta){   // ridotta: una riga con il numero di mail e il pulsante per aprirla
+    box.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:#fff8e6"><b>✉ Posta in arrivo</b><span>${nDa} ${nDa===1?"mail da smistare":"mail da smistare"}</span><button class="btn small primary" id="pmApri" style="margin-left:auto">Espandi</button></div>`;
+    return}
   const az=P.aziende,nomeAz=id=>(az.find(a=>a.id===id)||{}).nome||"";
   const riga=m=>{
     const sug=m.perAzienda.map((x,i)=>({...x,id:m.perAziendaId[i]}));
@@ -1779,13 +1783,14 @@ function renderPostaArrivo(){
   const L=P.mail;
   box.innerHTML=`<div class="cardwide" style="padding:10px 12px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b>Posta in arrivo</b><span class="note">mail inoltrate alla casella delle richieste, comuni a tutte le aziende: scegli dove creare la richiesta (divisione Facility)</span>
-      <span class="actions" style="margin-left:auto"><label class="chk" style="flex-direction:row;font-size:12.5px"><input type="checkbox" id="pmTutte" ${S.postaTutte?"checked":""}> anche smistate e scartate (60 giorni)</label>${P.puoSmistare?`<button class="btn small" id="pmCtrl">Controlla adesso</button>`:""}<button class="btn small" id="pmChiudi">Chiudi</button></span></div>
+      <span class="actions" style="margin-left:auto"><label class="chk" style="flex-direction:row;font-size:12.5px"><input type="checkbox" id="pmTutte" ${S.postaTutte?"checked":""}> anche smistate e scartate (60 giorni)</label>${P.puoSmistare?`<button class="btn small" id="pmCtrl">Controlla adesso</button>`:""}<button class="btn small" id="pmChiudi">Riduci</button></span></div>
     ${L.length?L.map(riga).join(""):`<div class="empty" style="padding:10px">Nessuna mail da smistare.</div>`}</div>`;
 }
-$("qPostaBtn").addEventListener("click",()=>{S.postaAperta=!S.postaAperta||$("qPosta").hidden;if(S.qDet){S.qDet=null;renderRichieste()}caricaPostaArrivo(S.postaAperta)});
+$("qPostaBtn").addEventListener("click",()=>{S.postaAperta=!S.postaAperta;if(S.qDet){S.qDet=null;renderRichieste()}caricaPostaArrivo(S.postaAperta)});
 $("qPosta").addEventListener("change",e=>{if(e.target.id==="pmTutte"){S.postaTutte=e.target.checked;caricaPostaArrivo(true)}});
 $("qPosta").addEventListener("click",async e=>{
   if(e.target.id==="pmChiudi"){S.postaAperta=false;renderPostaArrivo();return}
+  if(e.target.id==="pmApri"){S.postaAperta=true;renderPostaArrivo();return}
   if(e.target.id==="pmCtrl"){try{const r=await api("posta_controlla",{forza:1});toast(r.errore?`Controllo: ${r.errore}`:`${r.importate} nuove mail`,6000)}catch(err){toast(err.message,7000)}caricaPostaArrivo(true);return}
   const c=e.target.closest("[data-pm]");if(!c)return;const id=+c.dataset.pm;
   if(e.target.closest("[data-pmok]")){
