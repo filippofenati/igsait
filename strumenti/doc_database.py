@@ -54,7 +54,7 @@ AREE = [
  ('Acquisti (RdA)', 'Richieste d\'acquisto con righe, fornitori interpellati, offerte, eventi del flusso autorizzativo e messaggi.',
   ['rda', 'rda_righe', 'rda_fornitori', 'rda_offerte', 'rda_eventi', 'rda_messaggi']),
  ('Strade e autostrade', 'Accordi quadro, attuativi e ODL (tre tabelle separate, senza albero) e cantieri della divisione Strade, collegati con tre campi.',
-  ['str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri']),
+  ['str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_voci', 'str_listini', 'str_listino_righe']),
  ('Documenti e allegati', 'Tutti i file caricati (allegati, con tipo e riferimento), archivio documentale con categorie a due livelli e collegamenti a più oggetti.',
   ['allegati', 'documenti_link', 'doc_categorie', 'tipi_allegato']),
 ]
@@ -103,7 +103,7 @@ DESC = {
  'prj_import_excel': 'Importazioni dell\'analitica di Project.', 'prj_vds_map': 'Corrispondenza tra voci di spesa di Project e conti del piano.',
  'rda': 'Richieste d\'acquisto (RdA).', 'rda_righe': 'Righe dell\'RdA.', 'rda_fornitori': 'Fornitori interpellati per l\'RdA.', 'rda_offerte': 'Offerte ricevute.',
  'rda_eventi': 'Eventi del flusso autorizzativo dell\'RdA.', 'rda_messaggi': 'Messaggi (chat) dell\'RdA.',
- 'str_accordi_quadro': 'Strade: accordi quadro del committente (codice, CIG/CUP, importo, date, stato).', 'str_attuativi': 'Strade: attuativi del committente (stessi campi, tabella separata).', 'str_odl': 'Strade: ordini di lavoro (ODL) del committente (stessi campi, tabella separata).', 'str_cantieri': 'Strade: cantieri del committente, collegati con tre campi indipendenti ad accordo quadro (aq_id), attuativo (att_id) e ODL (odl_id); gruppo (area).',
+ 'str_accordi_quadro': 'Strade: accordi quadro del committente (codice, CIG/CUP, importo, date, stato, listino_id).', 'str_attuativi': 'Strade: attuativi del committente; aq_id = accordo quadro richiamato; listino_id = listino collegato.', 'str_odl': 'Strade: ordini di lavoro (ODL); att_id = attuativo richiamato; codice_committente = numero ODL del cliente; listino_id.', 'str_voci': 'Strade: voci di elenco prezzi (codice, descrizione, unità di misura), distinte dagli articoli di magazzino.', 'str_listini': 'Strade: listini dell elenco prezzi con % di ribasso; si collegano ad accordi quadro, attuativi o ODL (colonna listino_id) e valgono per i loro cantieri.', 'str_listino_righe': 'Strade: prezzo di ogni voce nel listino (il netto si ottiene applicando il ribasso del listino).', 'str_cantieri': 'Strade: cantieri del committente, collegati con tre campi indipendenti ad accordo quadro (aq_id), attuativo (att_id) e ODL (odl_id); gruppo (area).',
  'allegati': 'Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nome, dimensione, azienda e divisione; categoria_id (archivio) e tipo_allegato_id (sottocategoria di doc_categorie per allegati di richieste e rapportini).',
  'documenti_link': 'Collegamenti di un documento dell\'archivio a più oggetti (cliente, cantiere, contratto, …).', 'doc_categorie': 'Categorie e sottocategorie di tutti i documenti (due livelli). ambito: archivio, cliente (tipi dei documenti dei clienti, con campi_contratto) o richiesta (tipi degli allegati delle richieste extra, con in_fatturazione).',
  'tipi_allegato': 'Tipi di allegato della versione precedente: dalla v81 sono sottocategorie di doc_categorie (tipo_vecchio_id); tabella conservata solo come storico.',

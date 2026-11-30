@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 51** (82 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 52** (85 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -39,7 +39,7 @@ erDiagram
 5. [Extra, segnalazioni e commerciale](#extra-segnalazioni-e-commerciale) — `richieste_extra`, `posta_arrivo`, `richiesta_righe`, `rapportini`, `collegamenti_extra`, `attivita_extra`, `segnalazioni`, `segnalazioni_stati`, `tipi_segnalazione`, `preventivi`, `preventivi_stati`, `preventivi_modelli`, `listini`, `listino_righe`
 6. [Fatturazione e contabilità analitica](#fatturazione-e-contabilit-analitica) — `rate_fatturazione`, `movimenti_analitici`, `mesi_analitica`, `piano_conti`, `prj_analitica`, `prj_import_excel`, `prj_vds_map`
 7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_righe`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
-8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`
+8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`
 9. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
 10. Altre tabelle — `storico_modifiche`
 
@@ -1674,19 +1674,29 @@ erDiagram
     aziende ||--o{ str_accordi_quadro : "azienda_id"
     aziende ||--o{ str_attuativi : "azienda_id"
     aziende ||--o{ str_cantieri : "azienda_id"
+    aziende ||--o{ str_listini : "azienda_id"
     aziende ||--o{ str_odl : "azienda_id"
+    aziende ||--o{ str_voci : "azienda_id"
     clienti ||--o{ str_accordi_quadro : "committente_id"
     clienti ||--o{ str_attuativi : "committente_id"
     clienti ||--o{ str_cantieri : "committente_id"
+    clienti ||--o{ str_listini : "committente_id"
     clienti ||--o{ str_odl : "committente_id"
+    str_accordi_quadro ||--o{ str_attuativi : "aq_id"
     str_accordi_quadro ||--o{ str_cantieri : "aq_id"
     str_attuativi ||--o{ str_cantieri : "att_id"
+    str_attuativi ||--o{ str_odl : "att_id"
+    str_listini ||--o{ str_accordi_quadro : "listino_id"
+    str_listini ||--o{ str_attuativi : "listino_id"
+    str_listini ||--o{ str_listino_righe : "listino_id"
+    str_listini ||--o{ str_odl : "listino_id"
     str_odl ||--o{ str_cantieri : "odl_id"
+    str_voci ||--o{ str_listino_righe : "voce_id"
 ```
 
 ### `str_accordi_quadro`
 
-Strade: accordi quadro del committente (codice, CIG/CUP, importo, date, stato).
+Strade: accordi quadro del committente (codice, CIG/CUP, importo, date, stato, listino_id).
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -1706,20 +1716,22 @@ Strade: accordi quadro del committente (codice, CIG/CUP, importo, date, stato).
 | `note` | text | sì | NULL |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `listino_id` | int(11) | sì | NULL | → `str_listini.id` |
 
 Univoci: `(azienda_id, committente_id, codice)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `committente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `committente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `listino_id` → `str_listini` (vincolo FK, alla cancellazione: restrict)
 
 ### `str_attuativi`
 
-Strade: attuativi del committente (stessi campi, tabella separata).
+Strade: attuativi del committente; aq_id = accordo quadro richiamato; listino_id = listino collegato.
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `committente_id` | int(11) |  | \\N | → `clienti.id` |
+| `aq_id` | int(11) | sì | NULL | → `str_accordi_quadro.id` |
 | `codice` | varchar(60) |  | \\N |  |
 | `codice_committente` | varchar(80) |  | '' |  |
 | `descrizione` | varchar(255) |  | \\N |  |
@@ -1733,20 +1745,22 @@ Strade: attuativi del committente (stessi campi, tabella separata).
 | `note` | text | sì | NULL |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `listino_id` | int(11) | sì | NULL | → `str_listini.id` |
 
 Univoci: `(azienda_id, committente_id, codice)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `committente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `committente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `listino_id` → `str_listini` (vincolo FK, alla cancellazione: restrict)
 
 ### `str_odl`
 
-Strade: ordini di lavoro (ODL) del committente (stessi campi, tabella separata).
+Strade: ordini di lavoro (ODL); att_id = attuativo richiamato; codice_committente = numero ODL del cliente; listino_id.
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `committente_id` | int(11) |  | \\N | → `clienti.id` |
+| `att_id` | int(11) | sì | NULL | → `str_attuativi.id` |
 | `codice` | varchar(60) |  | \\N |  |
 | `codice_committente` | varchar(80) |  | '' |  |
 | `descrizione` | varchar(255) |  | \\N |  |
@@ -1760,10 +1774,11 @@ Strade: ordini di lavoro (ODL) del committente (stessi campi, tabella separata).
 | `note` | text | sì | NULL |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `listino_id` | int(11) | sì | NULL | → `str_listini.id` |
 
 Univoci: `(azienda_id, committente_id, codice)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `committente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `att_id` → `str_attuativi` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `committente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `listino_id` → `str_listini` (vincolo FK, alla cancellazione: restrict)
 
 ### `str_cantieri`
 
@@ -1800,6 +1815,62 @@ Strade: cantieri del committente, collegati con tre campi indipendenti ad accord
 Univoci: `(azienda_id, codice)`; `(azienda_id, codice_project)`
 
 Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: restrict); `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `att_id` → `str_attuativi` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `committente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `odl_id` → `str_odl` (vincolo FK, alla cancellazione: restrict)
+
+### `str_voci`
+
+Strade: voci di elenco prezzi (codice, descrizione, unità di misura), distinte dagli articoli di magazzino.
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `codice` | varchar(40) |  | \\N |  |
+| `descrizione` | text |  | \\N |  |
+| `um` | varchar(12) |  | '' |  |
+| `note` | text | sì | NULL |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(azienda_id, codice)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `str_listini`
+
+Strade: listini dell elenco prezzi con % di ribasso; si collegano ad accordi quadro, attuativi o ODL (colonna listino_id) e valgono per i loro cantieri.
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `codice` | varchar(40) |  | \\N |  |
+| `nome` | varchar(200) |  | \\N |  |
+| `committente_id` | int(11) | sì | NULL | → `clienti.id` |
+| `ribasso` | decimal(7,4) |  | 0.0000 |  |
+| `note` | text | sì | NULL |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(azienda_id, codice)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `committente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
+
+### `str_listino_righe`
+
+Strade: prezzo di ogni voce nel listino (il netto si ottiene applicando il ribasso del listino).
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `listino_id` | int(11) |  | \\N | → `str_listini.id` |
+| `voce_id` | int(11) |  | \\N | → `str_voci.id` |
+| `prezzo` | decimal(14,4) |  | \\N |  |
+
+Univoci: `(listino_id, voce_id)`
+
+Relazioni: `listino_id` → `str_listini` (vincolo FK, alla cancellazione: cascade); `voce_id` → `str_voci` (vincolo FK, alla cancellazione: restrict)
 
 ## Documenti e allegati
 

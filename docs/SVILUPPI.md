@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v87 — Strade: riferimenti tra livelli, cantieri dal gestionale, elenco prezzi e listini (schema 52)
+- **Riferimenti**: l'attuativo richiama l'accordo quadro (`str_attuativi.aq_id`) e l'ODL richiama l'attuativo (`str_odl.att_id`); negli elenchi si vede il livello richiamato.
+- **Cantiere**: scegliendo l'ODL si compilano da soli attuativo e accordo quadro; gli elenchi si filtrano a cascata; accanto a ogni campo il **codice del cliente** (es. numero ODL del cliente); se gli elementi sono troppi si cerca per codice. Nell'elenco cantieri i tre livelli con i codici del cliente, ricerca anche per ODL o rapportino del cliente; si mostrano al massimo 500 righe (filtri e ricerca per le altre).
+- **"+ Crea cantiere"** dall'accordo quadro, dall'attuativo e dall'ODL (anche dalla riga dell'elenco): il nuovo cantiere ha già committente e livelli, e il codice proposto come nel gestionale (codice dell'ODL + progressivo).
+- **Importazione dal gestionale** (`lib/strade.php`, pulsante "Importa dal gestionale" in Cantieri; `strumenti/importa_strade.py` per l'importazione da qui): committenti (per codice del gestionale o ragione sociale identica; non si uniscono per partita IVA perché nel gestionale clienti diversi la condividono), accordi quadro / attuativi / ODL con codici di 12 cifre del gestionale, ODL del cliente, cantieri dal livello 4 (rapportino) con il numero di rapportino del cliente. Ripetibile, non cancella nulla. Importato `elencocantieri.xlsx`: 19.773 righe → 30 committenti nuovi (1 cliente esistente abilitato alla divisione Strade), 138 accordi quadro, 201 attuativi, 7.245 ODL, 12.202 cantieri.
+- **Elenco prezzi e listini** (nuova pagina in Strade): voci di elenco prezzi distinte dagli articoli di magazzino (`str_voci`), listini con **% di ribasso** e prezzo netto (`str_listini`, `str_listino_righe`), importazione dei prezzi da Excel (codice, descrizione, U.M., prezzo), collegamento ad accordi quadro / attuativi / ODL (`listino_id`); il cantiere usa il listino dell'ODL, altrimenti dell'attuativo, altrimenti dell'accordo quadro. Importato l'EPU PI0394-02-PE-DTA-001 (131 prezzi, listino `EPU-L9-ATT2`) collegato all'accordo quadro 063 "Gara europea Lotto 9 DT3", ribasso da impostare.
+- Pubblicata il 01/12/2026 dopo il backup `db_20261130_232029_schema51.sql.gz`.
+
 ### v86 — Tolto il SAL dal cantiere stradale; le mail possono diventare segnalazioni (schema 51)
 - **Strade**: tolto il campo SAL dal cantiere (colonna `str_cantieri.sal` eliminata, insieme alla colonna in elenco, al filtro e all'Excel).
 - **Posta in arrivo (Facility)**: per ogni mail si sceglie **cosa creare**: una *Richiesta extra* (da controllare, come prima) o una *Segnalazione*, e l'azienda. La segnalazione nasce aperta, con canale Email, segnalato da = mittente, cliente, cantiere e destinazione riconosciuti dalla mail, e con la mail .eml e gli allegati tra i suoi documenti; il riconoscimento è nelle note interne. Serve il permesso di modifica sulle segnalazioni. In `posta_arrivo` le nuove colonne `creata_come` e `segnalazione_id`.
@@ -135,11 +143,13 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 49 | posta in arrivo (`posta_arrivo`) della casella unica delle richieste da email, smistata nell'azienda scelta |
 | 50 | Strade: tre tabelle separate per accordi quadro, attuativi e ODL; sul cantiere tre campi di collegamento e il SAL (SAL1…SAL20) |
 | 51 | tolto il SAL dal cantiere stradale; posta in arrivo: creata_come (richiesta o segnalazione) e segnalazione_id |
+| 52 | Strade: aq_id sull'attuativo, att_id sull'ODL, voci di elenco prezzi, listini con ribasso e righe, listino_id su AQ / attuativi / ODL |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v87 | 01/12/2026 00:35 | 52 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v86 | 30/11/2026 23:30 | 51 | api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v85 | 30/11/2026 23:15 | 50 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php |
 | v84 | 30/11/2026 23:00 | 49 | assets/app.js, index.html |

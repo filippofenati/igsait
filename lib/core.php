@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 51;
+const SCHEMA_VERSIONE = 52;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -383,7 +383,7 @@ function richiedi_perm(string $f, string $liv = 'L'): array
 
 /* ================= azienda di lavoro (scelta al login) ================= */
 /** Tabelle con i dati separati per azienda (colonna azienda_id). */
-const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri'];
+const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_voci', 'str_listini'];
 
 /** tipo => [tabella, colonne che identificano lo stesso elemento in un'altra azienda] */
 const DUP_TABELLE = [
@@ -1177,6 +1177,18 @@ function aggiorna_schema(): void
     if ($v < 50 && tabella_esiste('str_contratti')) migra_str_contratti($pdo);
     // v51: tolto il campo SAL dal cantiere stradale
     if (colonna_esiste('str_cantieri', 'sal')) $pdo->exec('ALTER TABLE str_cantieri DROP COLUMN sal');
+    // v52: l'attuativo richiama l'accordo quadro, l'ODL richiama l'attuativo; elenco prezzi (voci distinte dagli articoli di magazzino) e listini con ribasso, collegati ad AQ / attuativo / ODL
+    if (!colonna_esiste('str_attuativi', 'aq_id')) $pdo->exec('ALTER TABLE str_attuativi ADD aq_id INT NULL AFTER committente_id, ADD CONSTRAINT fk_att_aq FOREIGN KEY (aq_id) REFERENCES str_accordi_quadro(id)');
+    if (!colonna_esiste('str_odl', 'att_id')) $pdo->exec('ALTER TABLE str_odl ADD att_id INT NULL AFTER committente_id, ADD CONSTRAINT fk_odl_att FOREIGN KEY (att_id) REFERENCES str_attuativi(id)');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_voci (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(40) NOT NULL, descrizione TEXT NOT NULL, um VARCHAR(12) NOT NULL DEFAULT '',
+      note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY uk_voce (azienda_id, codice),
+      CONSTRAINT fk_voce_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_listini (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(40) NOT NULL, nome VARCHAR(200) NOT NULL, committente_id INT NULL,
+      ribasso DECIMAL(7,4) NOT NULL DEFAULT 0, note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_slist (azienda_id, codice), CONSTRAINT fk_slist_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_slist_cli FOREIGN KEY (committente_id) REFERENCES clienti(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_listino_righe (id INT AUTO_INCREMENT PRIMARY KEY, listino_id INT NOT NULL, voce_id INT NOT NULL, prezzo DECIMAL(14,4) NOT NULL,
+      UNIQUE KEY uk_slr (listino_id, voce_id), CONSTRAINT fk_slr_l FOREIGN KEY (listino_id) REFERENCES str_listini(id) ON DELETE CASCADE, CONSTRAINT fk_slr_v FOREIGN KEY (voce_id) REFERENCES str_voci(id)) $T");
+    foreach (STR_TABELLE as $tp => $tab) if (!colonna_esiste($tab, 'listino_id')) $pdo->exec("ALTER TABLE $tab ADD listino_id INT NULL, ADD CONSTRAINT fk_{$tp}_list FOREIGN KEY (listino_id) REFERENCES str_listini(id)");
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);
     if ($v < 49 && !impostazione('posta_in', '')) {
@@ -1914,3 +1926,4 @@ function migra_tipi_allegato(PDO $pdo): void
 require_once __DIR__ . '/integrita.php';
 require_once __DIR__ . '/storico.php';
 require_once __DIR__ . '/posta.php';
+require_once __DIR__ . '/strade.php';

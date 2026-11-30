@@ -26,6 +26,7 @@ const USI_RECORD = [
         ['str_accordi_quadro', 'committente_id = ?', 'accordo quadro (Strade)', 'accordi quadro (Strade)'],
         ['str_attuativi', 'committente_id = ?', 'attuativo (Strade)', 'attuativi (Strade)'],
         ['str_odl', 'committente_id = ?', 'ODL (Strade)', 'ODL (Strade)'],
+        ['str_listini', 'committente_id = ?', 'listino (Strade)', 'listini (Strade)'],
         ['str_cantieri', 'committente_id = ?', 'cantiere Strade', 'cantieri Strade'],
         ['attivita_extra', 'cliente_id = ?', 'attività extra storica', 'attività extra storiche'],
         ['documenti_link', "oggetto = 'cliente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
@@ -128,8 +129,10 @@ const USI_RECORD = [
         ['documenti_link', "oggetto = 'preventivo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'str_cantieri' => [['documenti_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
-    'str_accordi_quadro' => [['str_cantieri', 'aq_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
-    'str_attuativi' => [['str_cantieri', 'att_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_att' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_accordi_quadro' => [['str_attuativi', 'aq_id = ?', 'attuativo', 'attuativi'], ['str_cantieri', 'aq_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_attuativi' => [['str_odl', 'att_id = ?', 'ODL', 'ODL'], ['str_cantieri', 'att_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_att' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_voci' => [['str_listino_righe', 'voce_id = ?', 'riga di listino', 'righe di listino']],
+    'str_listini' => [['str_accordi_quadro', 'listino_id = ?', 'accordo quadro', 'accordi quadro'], ['str_attuativi', 'listino_id = ?', 'attuativo', 'attuativi'], ['str_odl', 'listino_id = ?', 'ODL', 'ODL']],
     'str_odl' => [['str_cantieri', 'odl_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_odl' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
 ];
 
