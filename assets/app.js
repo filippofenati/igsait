@@ -83,7 +83,8 @@ const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
 const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
-const vedeImporti=()=>puoV("canoni_importi");   // dati economici dei canoni (parametrizzabile per ruolo)
+const vedeImporti=()=>puoV("canoni_importi");
+const vedeEconReport=()=>vedeImporti()&&!!S.user&&S.user.ruolo!=="gestore";   // report: il gestore non vede mai i dati economici   // dati economici dei canoni (parametrizzabile per ruolo)
 const puoControllo=()=>puoM("rilevazione")&&puoM("rilevazione_controllo");
 const puoExtra=()=>puoM("richieste");
 const isAmm=()=>S.user&&S.user.ruolo==="amministrazione";
@@ -3489,7 +3490,7 @@ async function apriContratti(){
   if($("ctStato").options.length<2)$("ctStato").innerHTML+=Object.entries(STATI_CTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   const cl=new Map(S.ctL.map(c=>[c.clienteId,c.cliente])),cc=$("ctCli").value;
   $("ctCli").innerHTML=`<option value="">Tutti</option>`+[...cl].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),"it")).map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join("");$("ctCli").value=cc;
-  $("ctNuovo").hidden=$("ctUnisci").hidden=!puoM("contratti");$("ctRepSelC").hidden=!vedeImporti();
+  $("ctNuovo").hidden=$("ctUnisci").hidden=!puoM("contratti");$("ctRepSelC").hidden=!vedeEconReport();
   if(S.ct)renderContratto();else renderContratti();
 }
 function ctFiltrati(){const fa=$("ctAnno").value,fs=$("ctStato").value,fc=$("ctCli").value,q=$("kTxt").value.trim().toLowerCase(),sc=$("ctScad").checked;
@@ -3516,6 +3517,7 @@ $("ctOff").addEventListener("change",e=>{const t=e.target;if(S.ct)return;
   if(t.dataset.ctsel){t.checked?S.ctSel.add(+t.dataset.ctsel):S.ctSel.delete(+t.dataset.ctsel);$("ctSelN").textContent=S.ctSel.size?`${S.ctSel.size} selezionati`:""}
   if(t.id==="ctSelAll"){ctFiltrati().forEach(c=>t.checked?S.ctSel.add(c.id):S.ctSel.delete(c.id));renderContratti()}});
 $("ctRepSel").onclick=()=>{if(!S.ctSel.size){toast("Seleziona i contratti (casella a sinistra)");return}apriReport([...S.ctSel])};
+$("ctXlsSel").onclick=()=>{if(!S.ctSel.size){toast("Seleziona i contratti (casella a sinistra)");return}excelContratti([...S.ctSel])};
 $("ctRepSelC").onclick=()=>{if(!S.ctSel.size){toast("Seleziona i contratti (casella a sinistra)");return}apriReport([...S.ctSel],true)};
 $("ctUnisci").onclick=async()=>{
   const L=(S.ctL||[]).filter(c=>S.ctSel.has(c.id));
@@ -3662,9 +3664,54 @@ $("ctOff").addEventListener("click",async e=>{const b=e.target.closest("button")
 /* report PDF e invio per email */
 function apriReport(ids,canone){window.open("api.php?a=contratti_report&ids="+ids.join(",")+(canone?"&canone=1":""),"_blank","noopener")}
 /* pulsanti report (ore / ore + canone / invio) per un contratto: nel contratto e nella pagina dei suoi budget */
-const bottoniReport=id=>`<button class="btn" type="button" data-rep="${id}">Report ore</button>${vedeImporti()?`<button class="btn" type="button" data-rep="${id}" data-repc="1">Report ore + canone</button>`:""}<button class="btn" type="button" data-repmail="${id}">Invia report…</button>`;
-document.addEventListener("click",e=>{const b=e.target.closest("[data-rep],[data-repmail]");if(!b)return;
-  if(b.dataset.rep)apriReport([+b.dataset.rep],!!b.dataset.repc);else apriInvioReport([+b.dataset.repmail])});
+const bottoniReport=id=>`<button class="btn" type="button" data-rep="${id}">Report ore</button>${vedeEconReport()?`<button class="btn" type="button" data-rep="${id}" data-repc="1">Report ore + canone</button>`:""}<button class="btn" type="button" data-repxls="${id}">Excel</button><button class="btn" type="button" data-repmail="${id}">Invia report…</button>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rep],[data-repmail],[data-repxls]");if(!b)return;
+  if(b.dataset.rep)apriReport([+b.dataset.rep],!!b.dataset.repc);else if(b.dataset.repxls)excelContratti([+b.dataset.repxls]);else apriInvioReport([+b.dataset.repmail])});
+/* Excel di ore e canoni dei contratti: un foglio per canoni, budget e assunzioni, con totali (formule) e resa oraria = canone ÷ ore medie del mese */
+const ORE_MESE_28=365.25/12/28;
+function excelContratti(ids){
+  if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const eco=vedeEconReport(),oggi=oggiIso(),cli=id=>(S.clienti.get(id)||{}).ragione_sociale||"";
+  const ctr=id=>(S.ctL||[]).find(c=>c.id===id)||(S.contrattiBrevi||[]).find(c=>c.id===id)||(S.ct&&S.ct.id===id?S.ct:null)||{};
+  const KC=[],KB=[],KA=[];
+  for(const id of ids){const c=ctr(id);let K=[...S.canoni.values()].filter(k=>k.contrattoId===id);
+    const att=K.filter(k=>!k.fine||k.fine>=oggi);if(att.length)K=att;   // come il PDF: solo i canoni in corso, se ce ne sono
+    K.sort((a,b)=>String((S.cantieri.get(a.cantiereId)||{}).cantiere).localeCompare(String((S.cantieri.get(b.cantiereId)||{}).cantiere),"it")||String(a.inizio).localeCompare(String(b.inizio)));
+    for(const cn of K){const cant=(S.cantieri.get(cn.cantiereId)||{}).cantiere||"",base=[c.protocollo||"",cli(c.clienteId),c.clienteFatt||cli(c.clienteId),cant,cn.descrizione||"Canone"];
+      const B=budgetDi(cn.id);let oreC=0,oreAC=0,nd=new Set();
+      B.forEach((b,j)=>{const o=sum(normOre(b.ore)),A=[...S.assunzioni.values()].filter(a=>(a.budgetId===b.id||(a.sommati||[]).includes(b.id))&&(!a.fine||a.fine>=oggi));
+        const oa=sum(A.filter(a=>a.budgetId===b.id).map(a=>sum(normOre(a.ore))));oreC+=o;oreAC+=oa;A.forEach(a=>nd.add(a.id));
+        KB.push([...base,b.descrizione||(B.length>1?"Budget "+(j+1):"Budget ore"),itDate(b.inizio||cn.inizio),itDate(b.fine||cn.fine),r2(o),...[0,1,2,3].map(w=>r2(sum(normOre(b.ore).slice(w*7,w*7+7)))),A.length,r2(oa)]);
+        A.forEach(a=>KA.push([...base,b.descrizione||(B.length>1?"Budget "+(j+1):"Budget ore"),a.dipendente,itDate(a.inizio),itDate(a.fine),a.budgetId===b.id?r2(sum(normOre(a.ore))):0,a.budgetId===b.id?"":"sì (ore contate sul budget principale)"]))});
+      KC.push([...base,itDate(cn.inizio),itDate(cn.fine),...(eco?[cn.importo!=null?+cn.importo:null]:[]),r2(oreC),nd.size,r2(oreAC)])}}
+  if(!KC.length){toast("Nessun canone nei contratti scelti");return}
+  const L=n=>XLSX.utils.encode_col(n);
+  // foglio con intestazione, righe, colonne calcolate (formule) e riga dei totali
+  function foglio(tit,head,righe,calc,somme){
+    const ws=XLSX.utils.aoa_to_sheet([[tit],[],head.concat(calc.map(x=>x[0]))]);const r0=4,n=righe.length,nc=head.length;
+    righe.forEach((r,i)=>{const R=r0+i;XLSX.utils.sheet_add_aoa(ws,[r],{origin:`A${R}`});calc.forEach((x,k)=>{ws[L(nc+k)+R]={t:"n",f:x[1](R)}})});
+    const T=r0+n,cols=head.length+calc.length;XLSX.utils.sheet_add_aoa(ws,[["TOTALE"]],{origin:`A${T}`});
+    for(const [col,f] of somme)ws[col+T]={t:"n",f:f(r0,T-1)};
+    ws["!ref"]=`A1:${L(cols-1)}${T}`;ws["!cols"]=Array.from({length:cols},(_,i)=>({wch:i<5?24:14}));ws["!autofilter"]={ref:`A3:${L(cols-1)}${T-1}`};return ws}
+  const S2=(c)=>(a,b)=>`SUM(${c}${a}:${c}${b})`;
+  // Canoni: A..E base, F dal, G al, [H canone], ore28, dipendenti, ore ass. + calcolate
+  const hC=["Contratto","Cliente","Cliente di fatturazione","Cantiere","Canone","Dal","Al",...(eco?["Canone mensile €"]:[]),"Ore budget (28 gg)","Dipendenti","Ore assunzioni (28 gg)"];
+  const cO=L(eco?8:7),cH="H",nC=hC.length,cM=L(nC),cR=L(nC+1);
+  const calcC=[["Ore budget medie/mese",R=>`ROUND(${cO}${R}*${ORE_MESE_28},2)`],["Differenza ore budget − assunzioni (28 gg)",R=>`${cO}${R}-${L(eco?10:9)}${R}`]];
+  if(eco)calcC.push(["Resa oraria €/h (canone ÷ ore medie mese)",R=>`IF(AND(${cH}${R}>0,${cM}${R}>0),ROUND(${cH}${R}/${cM}${R},2),"")`]);
+  const sC=[[cO,S2(cO)],[L(eco?9:8),S2(L(eco?9:8))],[L(eco?10:9),S2(L(eco?10:9))],[cM,S2(cM)],[cR,S2(cR)]];
+  // resa totale: canoni ÷ ore dei soli canoni con importo
+  if(eco){sC.push([cH,S2(cH)]);sC.push([L(nC+2),(a,b)=>`IF(SUMIF(${cH}${a}:${cH}${b},">0",${cM}${a}:${cM}${b})>0,ROUND(SUM(${cH}${a}:${cH}${b})/SUMIF(${cH}${a}:${cH}${b},">0",${cM}${a}:${cM}${b}),2),"")`])}
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,foglio(`Contratti: canoni e ore di budget (stampato il ${itDate(oggi)})`,hC,KC,calcC,sC),"Canoni");
+  const hB=["Contratto","Cliente","Cliente di fatturazione","Cantiere","Canone","Budget","Dal","Al","Ore budget (28 gg)","Sett. 1","Sett. 2","Sett. 3","Sett. 4","Dipendenti","Ore assunzioni (28 gg)"];
+  XLSX.utils.book_append_sheet(wb,foglio("Budget ore",hB,KB,[["Ore budget medie/mese",R=>`ROUND(I${R}*${ORE_MESE_28},2)`],["Differenza ore (28 gg)",R=>`I${R}-O${R}`]],[..."IJKLMNOPQ"].map(c=>[c,S2(c)])),"Budget");
+  const hA=["Contratto","Cliente","Cliente di fatturazione","Cantiere","Canone","Budget","Dipendente","Dal","Al","Ore (28 gg)","Sommato da altro budget"];
+  if(KA.length)XLSX.utils.book_append_sheet(wb,foglio("Assunzioni previste",hA,KA,[["Ore medie/mese",R=>`ROUND(J${R}*${ORE_MESE_28},2)`]],[["J",S2("J")],["L",S2("L")]]),"Assunzioni");
+  const nota=[["Note"],[],["Ore medie/mese = ore del mese teorico di 28 giorni × 365,25 / 12 / 28 (= × "+String(r2(ORE_MESE_28*1000)/1000).replace(".",",")+")."],...(eco?[["Resa oraria = canone mensile ÷ ore budget medie del mese; nel totale si considerano solo le ore dei canoni con importo."]]:[]),["Sono riportati i canoni in corso (se un contratto non ne ha, tutti i suoi canoni) e le assunzioni non terminate."],["Un dipendente sommato su più budget conta le sue ore solo sul budget principale."]];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(nota),"Note");
+  const c1=ctr(ids[0]);XLSX.writeFile(wb,ids.length===1?`Contratto_${String(c1.protocollo||ids[0]).replace("/","-")}_ore${eco?"_canoni":""}.xlsx`:`Contratti_ore${eco?"_canoni":""}_${oggi}.xlsx`);
+}
 async function apriInvioReport(ids,canone){
   let d=$("repDlg");if(!d){d=document.createElement("dialog");d.id="repDlg";d.className="dlg";document.body.appendChild(d)}
   let sug=[];try{sug=(await api("contratti_report_dest",undefined,"&ids="+ids.join(","))).destinatari}catch(e){}
@@ -3674,7 +3721,7 @@ async function apriInvioReport(ids,canone){
   const txt=`Buongiorno,\nin allegato il report sintetico ${uno?"del contratto "+uno.protocollo:"dei contratti"} con budget ore e assunzioni previste.\n\nCordiali saluti\n${S.user.nome||S.user.username}\n${az}`;
   d.innerHTML=`<form method="dialog" style="min-width:560px;max-width:720px;display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">Invia il report per email</h2>
     <p class="note" style="margin:0">Allegato: ${ids.length===1?"Report_contratto.pdf":`Report_contratti.pdf (${ids.length} contratti)`}. <a id="repAnt" href="api.php?a=contratti_report&ids=${ids.join(",")}${canone?"&canone=1":""}" target="_blank" rel="noopener">Anteprima</a></p>
-    ${vedeImporti()?`<div class="flchk"><label class="chk" style="flex-direction:row"><input type="radio" name="repTipo" value="0" ${canone?"":"checked"}> Solo ore di budget e assunzioni</label><label class="chk" style="flex-direction:row"><input type="radio" name="repTipo" value="1" ${canone?"checked":""}> Ore + canone (importi)</label></div>`:""}
+    ${vedeEconReport()?`<div class="flchk"><label class="chk" style="flex-direction:row"><input type="radio" name="repTipo" value="0" ${canone?"":"checked"}> Solo ore di budget e assunzioni</label><label class="chk" style="flex-direction:row"><input type="radio" name="repTipo" value="1" ${canone?"checked":""}> Ore + canone (importi)</label></div>`:""}
     ${sug.length?`<div class="flchk">${sug.map((x,i)=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-repsug="${esc(x.email)}"> ${esc(x.nome)} &lt;${esc(x.email)}&gt;</label>`).join("")}</div>`:""}
     <label>A (separati da virgola)<input id="repA" type="text" placeholder="nome@esempio.it"></label>
     <label>Oggetto<input id="repOgg" value="${esc(ogg)}"></label>

@@ -5472,11 +5472,13 @@ function rep_settimane(array $o, string $et = 'Ogni settimana'): array
     foreach ($uguali ? [$W[0]] : $W as $i => $w) $R[] = array_merge([$uguali ? $et : 'Settimana ' . ($i + 1)], array_map('rep_ore', $w), [(rep_ore(array_sum($w)) ?: '0') . ' h']);
     return $R;
 }
+/** Dati economici nei report dei contratti: serve il permesso sugli importi dei canoni e il gestore non li vede mai. */
+function vede_economici_report(array $u): bool { return puo($u, 'canoni_importi') && ($u['ruolo'] ?? '') !== 'gestore'; }
 function report_contratti_pdf(array $u, array $ids, bool $conCanone = false): string
 {
     require_once __DIR__ . '/lib/pdf.php';
-    $imp = puo($u, 'canoni_importi');
-    if ($conCanone && !$imp) errore('Non hai il permesso di vedere gli importi dei canoni: stampa il report senza canone.', 403);
+    $imp = vede_economici_report($u);
+    if ($conCanone && !$imp) errore('Non puoi vedere i dati economici dei canoni: stampa il report senza canone.', 403);
     $eur = fn($v) => '€ ' . number_format((float)$v, 2, ',', '.');
     $freq = []; foreach (db()->query('SELECT id, nome FROM frequenze_fatturazione') as $f) $freq[(int)$f['id']] = $f['nome'];
     $P = new PdfSemplice();
@@ -5529,12 +5531,14 @@ function report_contratti_pdf(array $u, array $ids, bool $conCanone = false): st
             $P->spazio(40);
             $P->testo($P->m, $P->y + 2, 'Periodo di servizio' . ($cn['descrizione'] ? ': ' . $cn['descrizione'] : '') . '  ·  ' . rep_periodo($cn['inizio'], $cn['fine']), 9.5, true, $BLU);
             $P->y += 16;
-            if ($conCanone) {
-                $P->testo($P->m, $P->y, 'Canone mensile: ' . ($cn['importo'] !== null ? $eur($cn['importo']) : 'non indicato') . ($cn['frequenza_id'] && isset($freq[(int)$cn['frequenza_id']]) ? '  ·  fatturazione ' . mb_strtolower($freq[(int)$cn['frequenza_id']]) . ' ' . $cn['fatturazione'] : ''), 9, true);
-                $P->y += 14;
-            }
             $sb = db()->prepare('SELECT * FROM budget_ore WHERE canone_id = ? ORDER BY id'); $sb->execute([$cn['id']]);
             $B = $sb->fetchAll();
+            if ($conCanone) {
+                $oreM = 0.0; foreach ($B as $b) $oreM += array_sum(json_decode($b['ore'], true) ?: []) * ORE_MESE_DA_28;
+                $resa = $cn['importo'] !== null && $oreM > 0 ? '  ·  ore budget medie/mese ' . rep_ore(round($oreM, 2)) . ' h  ·  resa oraria ' . $eur((float)$cn['importo'] / $oreM) . '/h' : '';
+                $P->testo($P->m, $P->y, 'Canone mensile: ' . ($cn['importo'] !== null ? $eur($cn['importo']) : 'non indicato') . $resa . ($cn['frequenza_id'] && isset($freq[(int)$cn['frequenza_id']]) ? '  ·  fatturazione ' . mb_strtolower($freq[(int)$cn['frequenza_id']]) . ' ' . $cn['fatturazione'] : ''), 9, true);
+                $P->y += 14;
+            }
             if (!$B) { $P->paragrafo('Nessun budget ore.', 8.5, false, $GRIGIO); continue; }
             foreach ($B as $j => $b) {
                 $ini = rep_maxd([$cn['kini'], $cn['inizio'], $b['inizio']]); $fin = rep_mind([$cn['kfin'], $cn['fine'], $b['fine']]);
