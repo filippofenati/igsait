@@ -16,7 +16,13 @@ set_exception_handler(function (Throwable $e) {
     try { if (db_in_transazione()) db()->rollBack(); } catch (Throwable $x) {}
     $msg = 'Errore interno del server.';
     if ($e instanceof RuntimeException && str_contains($e->getMessage(), 'config.php')) $msg = $e->getMessage();
-    if ($e instanceof PDOException && $e->getCode() === '23000') $msg = 'Dato duplicato o collegato ad altri record: operazione non eseguita.';
+    if ($e instanceof PDOException && $e->getCode() === '23000') {
+        $m = $e->getMessage();
+        if (str_contains($m, 'Duplicate entry') && preg_match("/Duplicate entry '([^']*)'/", $m, $x)) $msg = 'Valore già usato da un altro record (' . mb_substr(str_replace('-', ' ', $x[1]), 0, 80) . '): i codici devono essere unici. Operazione non eseguita.';
+        elseif (str_contains($m, 'Cannot delete or update a parent row')) $msg = 'Il record è usato da altri dati e non si può eliminare: disattivalo, oppure elimina prima ciò che lo usa.';
+        elseif (str_contains($m, 'Cannot add or update a child row')) $msg = 'Il dato fa riferimento a un record che non esiste (forse eliminato nel frattempo): ricarica la pagina e riprova.';
+        else $msg = 'Dato duplicato o collegato ad altri record: operazione non eseguita.';
+    }
     // all'amministratore si mostra anche il dettaglio tecnico, per capire subito la causa
     try { $cu = utente_corrente(); if ($cu && ($cu['ruolo'] ?? '') === 'admin') $msg .= ' Dettaglio: ' . mb_substr($e->getMessage(), 0, 300) . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')'; } catch (Throwable $x) {}
     try { if (!db_in_transazione()) registra('errore', mb_substr(($_GET['a'] ?? '') . ': ' . $e->getMessage(), 0, 250)); } catch (Throwable $x) {}
@@ -33,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -431,9 +437,12 @@ case 'cliente_salva':
         'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
         'attivo' => empty($in['attivo']) ? 0 : 1,
     ];
-    if ($campi['partita_iva'] !== '' && !preg_match('/^(IT)?\d{11}$/i', str_replace(' ', '', $campi['partita_iva']))) errore('La partita IVA deve avere 11 cifre.');
-    foreach (['email', 'pec'] as $k) if ($campi[$k] !== '' && !filter_var($campi[$k], FILTER_VALIDATE_EMAIL)) errore("Indirizzo $k non valido.");
+    $campi['partita_iva'] = strtoupper(str_replace([' ', '.'], '', $campi['partita_iva']));
     $id = (int)($in['id'] ?? 0);
+    if ($id) della_azienda('clienti', $id, 'Cliente');
+    controlla_anagrafica('clienti', $campi, $id, 'cliente');
+    $st = db()->prepare('SELECT id FROM clienti WHERE azienda_id = ? AND LOWER(TRIM(ragione_sociale)) = LOWER(TRIM(?)) AND id <> ?'); $st->execute([AZ(), $campi['ragione_sociale'], $id]);
+    if ($st->fetch()) errore('Esiste già un cliente con questa ragione sociale.');
     if ($id) {
         $sets = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($campi)));
         della_azienda('clienti', $id, 'Cliente');
@@ -454,9 +463,7 @@ case 'cliente_elimina':
     richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('clienti', $id, 'Cliente');
-    $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE cliente_id = ?');
-    $st->execute([$id]);
-    if ((int)$st->fetch()['n'] > 0) errore('Il cliente ha dei cantieri: elimina o sposta prima i cantieri, oppure segnalo come non attivo.');
+    verifica_eliminabile('clienti', $id, 'il cliente');
     $st = db()->prepare("SELECT FIND_IN_SET('strade', divisioni) FROM clienti WHERE id = ?"); $st->execute([$id]);
     if ((int)$st->fetchColumn()) errore('Il cliente è anche committente della divisione Strade e autostrade: toglilo prima da lì (Committenti), oppure segnalo come non attivo.');
     db()->prepare("DELETE FROM contatti WHERE tipo = 'cliente' AND ref_id = ?")->execute([$id]);
@@ -484,6 +491,12 @@ case 'cantiere_salva':
             'codiceProject' => $kc['codice_project'] ?? '', 'cdcProject' => $kc['cdc_project'] ?? '', 'note' => $kc['note'] ?? '', 'clienteFattId' => (int)($kc['cliente_fatt_id'] ?? 0), 'versione' => (int)($c['versione'] ?? 0)];
     }
     $nome = testo($c['cantiere'] ?? '', 200, true, 'Cantiere');
+    if (!$modoContratto) {   // nome univoco nell'azienda (controllato quando è nuovo o cambia)
+        $cid0 = (int)($c['id'] ?? 0);
+        $st = db()->prepare('SELECT nome FROM cantieri WHERE id = ?'); $st->execute([$cid0]); $prima = $st->fetchColumn();
+        $st = db()->prepare('SELECT COUNT(*) FROM cantieri WHERE azienda_id = ? AND LOWER(TRIM(nome)) = LOWER(TRIM(?)) AND id <> ?'); $st->execute([AZ(), $nome, $cid0]);
+        if ($prima !== $nome && (int)$st->fetchColumn()) errore("Esiste già un cantiere chiamato \"$nome\": usa un nome diverso (es. aggiungi il servizio o la sede).");
+    }
     $clienteId = (int)($c['clienteId'] ?? 0);
     $st = db()->prepare('SELECT id FROM clienti WHERE id = ? AND azienda_id = ?');
     $st->execute([$clienteId, AZ()]);
@@ -647,12 +660,7 @@ case 'cantiere_elimina':
     richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('cantieri', $id, 'Cantiere');
-    $st = db()->prepare("SELECT COUNT(*) n FROM stato_mese WHERE cantiere_id = ? AND stato <> 'da_inserire'");
-    $st->execute([$id]);
-    if ((int)$st->fetch()['n'] > 0) errore('Il cantiere ha mesi già inseriti o controllati: per conservarne lo storico non può essere eliminato. Imposta una data fine.');
-    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM rate_fatturazione WHERE cantiere_id = ?) + (SELECT COUNT(*) FROM movimenti_analitici WHERE cantiere_id = ?) n');
-    $st->execute([$id, $id]);
-    if ((int)$st->fetch()['n'] > 0) errore('Il cantiere ha rate fatturate o movimenti di analitica: non può essere eliminato. Imposta una data fine.');
+    verifica_eliminabile('cantieri', $id, 'il cantiere', 'imposta una data fine per chiuderlo');
     $st = db()->prepare('SELECT nome FROM cantieri WHERE id = ?');
     $st->execute([$id]);
     $nome = $st->fetch()['nome'] ?? '';
@@ -772,27 +780,21 @@ case 'tabella_elimina':
         db()->prepare('DELETE FROM aziende WHERE id = ?')->execute([$id]);
     } elseif ($t === 'aree') { errore('Le aree si gestiscono in Amministrazione → Aree, per azienda e divisione.');
     } elseif ($t === 'servizi') {
+        verifica_eliminabile('servizi', $id, 'il servizio', 'rinominalo se serve');
         db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
     } elseif ($t === 'tipi_allegato') {
-        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM allegati WHERE tipo_allegato_id = ?) + (SELECT COUNT(*) FROM documenti_cliente WHERE tipo_allegato_id = ?) AS n');
-        $st->execute([$id, $id]);
-        if ((int)$st->fetch()['n'] > 0) errore('Ci sono allegati di questo tipo: disattivalo invece di eliminarlo.');
+        verifica_eliminabile('tipi_allegato', $id, 'il tipo di allegato', 'disattivalo invece di eliminarlo');
         db()->prepare('DELETE FROM tipi_allegato WHERE id = ?')->execute([$id]);
     } elseif ($t === 'articoli') {
         della_azienda('articoli', $id, 'Articolo');
-        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM budget_mat WHERE articolo_id = ?) + (SELECT COUNT(*) FROM listino_righe WHERE articolo_id = ?) + (SELECT COUNT(*) FROM richiesta_righe WHERE articolo_id = ?) n');
-        $st->execute([$id, $id, $id]);
-        if ((int)$st->fetch()['n'] > 0) errore('L\'articolo è usato in un budget, in un listino o in una rendicontazione: disattivalo invece di eliminarlo.');
+        verifica_eliminabile('articoli', $id, 'l\'articolo', 'disattivalo invece di eliminarlo');
         db()->prepare('DELETE FROM articoli WHERE id = ?')->execute([$id]);
     } elseif ($t === 'frequenze') {
+        verifica_eliminabile('frequenze_fatturazione', $id, 'la frequenza', 'rinominala se serve');
         db()->prepare('DELETE FROM frequenze_fatturazione WHERE id = ?')->execute([$id]);
     } elseif ($t === 'piano_conti') {
         della_azienda('piano_conti', $id, 'Conto');
-        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM movimenti_analitici WHERE conto_id = ?) AS m, (SELECT COUNT(*) FROM articoli WHERE conto_id = ?) AS a');
-        $st->execute([$id, $id]);
-        $n = $st->fetch();
-        if ((int)$n['m'] > 0) errore('Il conto ha movimenti di analitica: disattivalo invece di eliminarlo.');
-        if ((int)$n['a'] > 0) errore("Il conto è collegato a {$n['a']} articoli: cambia prima la voce di spesa sugli articoli, oppure disattivalo.");
+        verifica_eliminabile('piano_conti', $id, 'il conto', 'disattivalo invece di eliminarlo');
         db()->prepare('DELETE FROM piano_conti WHERE id = ?')->execute([$id]);
     } elseif ($t === 'giustificativi') {
         $st = db()->prepare('SELECT codice FROM giustificativi WHERE id = ?');
@@ -875,9 +877,7 @@ case 'richiesta_elimina':
     $u = richiedi_perm('richieste', 'M');
     $id = (int)(input()['id'] ?? 0);
     richiesta_visibile($u, $id);
-    $st = db()->prepare('SELECT COUNT(*) n FROM rapportini WHERE richiesta_id = ?');
-    $st->execute([$id]);
-    if ((int)$st->fetch()['n'] > 0) errore('La richiesta ha ore e rapportini collegati: non può essere eliminata. Puoi segnarla come chiusa.');
+    verifica_eliminabile('richieste_extra', $id, 'la richiesta', 'puoi segnarla come chiusa');
     elimina_allegati('richiesta', $id);
     db()->prepare('DELETE FROM richieste_extra WHERE id = ?')->execute([$id]);
     registra('richiesta_elimina', (string)$id);
@@ -1366,6 +1366,7 @@ case 'listino_elimina':
     richiedi_perm('listini', 'M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('listini', $id, 'Listino');
+    verifica_eliminabile('listini', $id, 'il listino', 'segnalo come non attivo');
     db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$id]);
     registra('listino_elimina', (string)$id);
     json_out(['ok' => true]);
@@ -1645,9 +1646,7 @@ case 'destinazione_elimina':
     richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('destinazioni', $id, 'Destinazione');
-    $st = db()->prepare('SELECT COUNT(*) n FROM cantieri WHERE destinazione_id = ?');
-    $st->execute([$id]);
-    if ((int)$st->fetch()['n'] > 0) errore('La destinazione è collegata a dei cantieri: scollegali prima, oppure segnala la destinazione come non attiva.');
+    verifica_eliminabile('destinazioni', $id, 'la destinazione', 'segnala la destinazione come non attiva');
     db()->prepare('DELETE FROM destinazioni WHERE id = ?')->execute([$id]);
     registra('destinazione_elimina', (string)$id);
     json_out(['ok' => true]);
@@ -1661,6 +1660,7 @@ case 'dipendente_salva':
     $n = norm_nome($nome);
     $cf = strtoupper(str_replace(' ', '', testo($in['codice_fiscale'] ?? '', 16, false, 'Codice fiscale')));
     if ($cf !== '' && !preg_match('/^([A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]|\d{11})$/', $cf)) errore('Codice fiscale non valido: 16 caratteri (o 11 cifre).');
+    if ($cf !== '') { $st = db()->prepare('SELECT codice_fiscale FROM dipendenti WHERE id = ?'); $st->execute([$id]); if ($st->fetchColumn() !== $cf && !cf_valido($cf)) errore('Codice fiscale non valido: il carattere di controllo non torna.'); }
     if ($id) della_azienda('dipendenti', $id, 'Dipendente');
     $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ? AND id <> ? AND azienda_id = ?');
     $st->execute([$n, $id, AZ()]);
@@ -1706,9 +1706,7 @@ case 'dipendente_elimina':
     richiedi_perm('anagrafiche', 'M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('dipendenti', $id, 'Dipendente');
-    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM assunzioni WHERE dipendente_id = ?) + (SELECT COUNT(*) FROM righe_mese WHERE dipendente_id = ?) AS n');
-    $st->execute([$id, $id]);
-    if ((int)$st->fetch()['n'] > 0) errore('Il dipendente è usato in cantieri o mesi registrati: segnalo come non attivo invece di eliminarlo.');
+    verifica_eliminabile('dipendenti', $id, 'il dipendente');
     db()->prepare('DELETE FROM dipendenti WHERE id = ?')->execute([$id]);
     registra('dipendente_elimina', (string)$id);
     json_out(['ok' => true]);
@@ -2533,6 +2531,8 @@ case 'acc_utente_salva':
     $email = testo($in['email'] ?? '', 160, false, 'Email');
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) errore('Email non valida.');
     if (due_fattori_attivo() && $email === '') errore('Con l\'accesso a due fattori attivo l\'email è obbligatoria: il codice di accesso viene inviato lì.');
+    if ($email !== '') { $st = db()->prepare('SELECT username FROM utenti WHERE LOWER(email) = LOWER(?) AND id <> ?'); $st->execute([$email, (int)($in['id'] ?? 0)]);
+        if ($x = $st->fetchColumn()) errore("L'email $email è già usata dall'utente $x: ogni utente deve avere la sua (lì arriva il codice di accesso)."); }
     $attivo = empty($in['attivo']) ? 0 : 1;
     $pass = (string)($in['password'] ?? '');
     $old = null;
@@ -2593,6 +2593,7 @@ case 'acc_utente_elimina':
     $me = richiedi($ADMIN);
     $id = (int)(input()['id'] ?? 0);
     if ($id === (int)$me['id']) errore('Non puoi eliminare il tuo utente.');
+    verifica_eliminabile('utenti', $id, 'l\'utente', 'disattivalo invece di eliminarlo');
     $st = db()->prepare('SELECT username FROM utenti WHERE id = ?'); $st->execute([$id]);
     $un = $st->fetchColumn() ?: '';
     db()->prepare('DELETE FROM utenti WHERE id = ?')->execute([$id]);
@@ -2919,10 +2920,8 @@ case 'contratto_elimina':
     $u = richiedi_perm('contratti', 'M');
     $c = contratto_carica((int)(input()['id'] ?? 0));
     if (in_array($c['stato'], ['firmato', 'scaduto', 'disdetto'], true)) errore('Il contratto è stato firmato: non si elimina, al massimo si annulla.');
-    $st = db()->prepare('SELECT COUNT(*) FROM canoni WHERE contratto_id = ?'); $st->execute([$c['id']]);
-    if ($n = (int)$st->fetchColumn()) errore("Il contratto ha $n canoni (con budget e assunzioni): spostali su un altro contratto o eliminali prima.");
+    verifica_eliminabile('contratti', (int)$c['id'], 'il contratto', 'sposta o elimina prima i canoni e scollega i preventivi, oppure segnalo come annullato');
     foreach (['contr_stampa', 'contr_corredo', 'contr_pdf'] as $t) elimina_allegati($t, (int)$c['id']);
-    db()->prepare('UPDATE preventivi SET contratto_id = NULL WHERE contratto_id = ?')->execute([$c['id']]);
     db()->prepare('DELETE FROM contratti WHERE id = ?')->execute([$c['id']]);
     registra('contratto_elimina', "{$c['numero']}/{$c['anno']}");
     json_out(['ok' => true]);
@@ -3168,8 +3167,7 @@ case 'segnalazione_stato':
 case 'segnalazione_elimina':
     $u = richiedi_perm('segnalazioni', 'M');
     $s = segnalazione_visibile($u, (int)(input()['id'] ?? 0));
-    $n = db()->prepare('SELECT COUNT(*) FROM rapportini WHERE segnalazione_id = ?'); $n->execute([$s['id']]);
-    if ((int)$n->fetchColumn() > 0) errore('Ci sono ore collegate a questa segnalazione: scollegale prima dalla Rilevazione ore, oppure annulla la segnalazione.');
+    verifica_eliminabile('segnalazioni', (int)$s['id'], 'la segnalazione', 'scollega prima le ore dalla Rilevazione ore, oppure annulla la segnalazione');
     elimina_allegati('segnalazione', (int)$s['id']);
     db()->prepare('DELETE FROM segnalazioni WHERE id = ?')->execute([$s['id']]);
     registra('segnalazione_elimina', segnalazione_numero($s) . ' ' . $s['oggetto']);
@@ -3302,6 +3300,7 @@ case 'preventivo_revisione':
 case 'preventivo_elimina':
     $u = richiedi_perm('preventivi', 'M');
     $p = preventivo_carica((int)(input()['id'] ?? 0));
+    verifica_eliminabile('preventivi', (int)$p['id'], 'il preventivo', 'scollegalo prima, oppure segnalo come annullato');
     foreach (['prev_stampa', 'prev_corredo', 'prev_pdf'] as $t) elimina_allegati($t, (int)$p['id']);
     db()->prepare('DELETE FROM preventivi WHERE id = ?')->execute([$p['id']]);
     registra('preventivo_elimina', "{$p['numero']}/{$p['revisione']}");
@@ -3434,6 +3433,7 @@ case 'str_committente_salva':
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $campi = anagrafica_campi($in) + ['codice_sdi' => strtoupper(testo($in['codiceSdi'] ?? '', 10, false, 'Codice SDI'))];
+    controlla_anagrafica('clienti', $campi, $id, 'cliente');
     $liv = array_values(array_intersect(array_keys(LIVELLI_STR), (array)($in['livelli'] ?? [])));
     if (!$liv) errore('Indica almeno un livello (accordo quadro, attuativo, ODL) usato con questo committente.');
     $pdo = db();
@@ -3491,8 +3491,8 @@ case 'str_fornitore_salva':
     $in = input();
     $id = (int)($in['id'] ?? 0);
     $campi = anagrafica_campi($in) + ['iban' => strtoupper(str_replace(' ', '', testo($in['iban'] ?? '', 40, false, 'IBAN'))), 'categorie' => testo($in['categorie'] ?? '', 255, false, 'Categorie')];
-    if ($campi['iban'] !== '' && !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/', $campi['iban'])) errore('IBAN non valido.');
     unset($campi['codice_sdi']);
+    controlla_anagrafica('fornitori', $campi, $id, 'fornitore');
     $TF = array_map('intval', db()->query('SELECT id FROM tipi_fornitore')->fetchAll(PDO::FETCH_COLUMN));
     $campi['tipi'] = implode(',', array_values(array_intersect($TF, array_map('intval', (array)($in['tipi'] ?? [])))));
     $pdo = db();
@@ -3517,8 +3517,7 @@ case 'str_fornitore_elimina':
     $u = richiedi_acq('M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('fornitori', $id, 'Fornitore');
-    $st = db()->prepare('SELECT COUNT(*) FROM rda_fornitori WHERE fornitore_id = ?'); $st->execute([$id]);
-    if ((int)$st->fetchColumn()) errore('Il fornitore compare nelle offerte di richieste d\'acquisto: segnalo come non attivo invece di eliminarlo.');
+    verifica_eliminabile('fornitori', $id, 'il fornitore');
     elimina_allegati('str_fornitore', $id);
     db()->prepare("DELETE FROM contatti WHERE tipo = 'fornitore' AND ref_id = ?")->execute([$id]);
     db()->prepare('DELETE FROM fornitori WHERE id = ?')->execute([$id]);
@@ -3572,9 +3571,7 @@ case 'str_contratto_elimina':
     $u = str_richiedi('str_contratti', 'M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('str_contratti', $id, 'Elemento');
-    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM str_contratti WHERE padre_id = ?), (SELECT COUNT(*) FROM str_cantieri WHERE contratto_id = ?)'); $st->execute([$id, $id]); [$nf, $nk] = $st->fetch(PDO::FETCH_NUM);
-    if ($nf) errore('Ci sono livelli inferiori collegati: eliminali o spostali prima.');
-    if ($nk) errore("Ci sono $nk cantieri collegati: collegali altrove prima di eliminare.");
+    verifica_eliminabile('str_contratti', $id, 'l\'elemento', 'elimina o sposta prima ciò che è collegato');
     elimina_allegati('str_nodo', $id);
     db()->prepare('DELETE FROM str_contratti WHERE id = ?')->execute([$id]);
     registra('str_contratto_elimina', "id $id");
@@ -3621,6 +3618,7 @@ case 'str_cantiere_salva':
 case 'str_cantiere_elimina':
     $u = str_richiedi('str_cantieri', 'M');
     $k = str_cantiere_visibile($u, (int)(input()['id'] ?? 0));
+    verifica_eliminabile('str_cantieri', (int)$k['id'], 'il cantiere', 'segnalo come non attivo');
     elimina_allegati('str_cantiere', (int)$k['id']);
     db()->prepare('DELETE FROM str_cantieri WHERE id = ?')->execute([$k['id']]);
     registra('str_cantiere_elimina', $k['codice']);
@@ -3719,9 +3717,7 @@ case 'art_elimina':
     $u = richiedi_acq('M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('articoli', $id, 'Articolo');
-    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM budget_mat WHERE articolo_id = ?) + (SELECT COUNT(*) FROM listino_righe WHERE articolo_id = ?) + (SELECT COUNT(*) FROM richiesta_righe WHERE articolo_id = ?) + (SELECT COUNT(*) FROM rda_righe WHERE articolo_id = ?) n');
-    $st->execute([$id, $id, $id, $id]);
-    if ((int)$st->fetch()['n'] > 0) errore('L\'articolo è usato in un budget, in un listino, in una rendicontazione o in una richiesta d\'acquisto: disattivalo invece di eliminarlo.');
+    verifica_eliminabile('articoli', $id, 'l\'articolo', 'disattivalo invece di eliminarlo');
     elimina_allegati('art_tecnica', $id); elimina_allegati('art_sicurezza', $id);
     db()->prepare('DELETE FROM articoli WHERE id = ?')->execute([$id]);
     registra('articolo_elimina', "articolo $id");
@@ -4012,6 +4008,13 @@ case 'contratti_report_invia':
     @unlink($file);
     registra('contratti_report_invia', count($ids) . ' contratti a ' . implode(', ', $dest));
     json_out(['ok' => true, 'inviati' => count($dest)]);
+
+/* ================= controllo integrità dei dati (amministratore generale) ================= */
+case 'integrita':
+    $u = richiedi();
+    $st = db()->prepare('SELECT ruolo FROM utenti WHERE id = ?'); $st->execute([$u['id']]);
+    if ($st->fetchColumn() !== 'admin') errore('Il controllo integrità è riservato all\'amministratore generale.', 403);
+    json_out(['controlli' => controlli_integrita(true), 'quando' => gmdate('Y-m-d H:i:s')]);
 
 /* ================= aggiornamento remoto dei file (aggiorna.php): chiave segreta, solo admin generale ================= */
 case 'deploy_stato':
@@ -5170,9 +5173,7 @@ function anagrafica_campi(array $in): array
         'cap' => testo($in['cap'] ?? '', 10, false, 'CAP'), 'citta' => testo($in['citta'] ?? '', 100, false, 'Città'), 'provincia' => strtoupper(testo($in['provincia'] ?? '', 4, false, 'Provincia')),
         'email' => testo($in['email'] ?? '', 160, false, 'Email'), 'pec' => testo($in['pec'] ?? '', 160, false, 'PEC'), 'telefono' => testo($in['telefono'] ?? '', 40, false, 'Telefono'),
         'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
-    if ($c['partita_iva'] !== '' && !preg_match('/^(IT)?\d{11}$/', $c['partita_iva'])) errore('La partita IVA deve avere 11 cifre.');
-    foreach (['email' => 'Email', 'pec' => 'PEC'] as $k => $n) if ($c[$k] !== '' && !filter_var($c[$k], FILTER_VALIDATE_EMAIL)) errore("$n non valida.");
-    return $c;
+    return $c;   // formato e doppioni: controlla_anagrafica()
 }
 /** Contatti (nome, ruolo, email, telefono, a cosa servono) di un committente o fornitore: sostituisce l'elenco. */
 function contatti_salva(string $tipo, int $ref, $L): void

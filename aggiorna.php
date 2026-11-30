@@ -12,30 +12,30 @@ header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
 function esci(array $d, int $code = 200): void { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
-function errore(string $m, int $code = 400): void { esci(['errore' => $m], $code); }
+function agg_errore(string $m, int $code = 400): void { esci(['errore' => $m], $code); }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') errore('Usa POST.', 405);
-if (!is_file(__DIR__ . '/config.php')) errore('Programma non installato.', 503);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') agg_errore('Usa POST.', 405);
+if (!is_file(__DIR__ . '/config.php')) agg_errore('Programma non installato.', 503);
 $cfg = require __DIR__ . '/config.php';
 try {
     $pdo = new PDO(sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['db_host'], (int)($cfg['db_port'] ?? 3306), $cfg['db_name']), $cfg['db_user'], $cfg['db_pass'],
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-} catch (Throwable $e) { errore('Database non raggiungibile.', 503); }
+} catch (Throwable $e) { agg_errore('Database non raggiungibile.', 503); }
 $imp = function (string $k) use ($pdo): ?string { $st = $pdo->prepare('SELECT valore FROM impostazioni WHERE chiave = ?'); $st->execute([$k]); $v = $st->fetchColumn(); return $v === false ? null : (string)$v; };
 $set = function (string $k, string $v) use ($pdo): void { $pdo->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute([$k, $v]); };
 $log = function (string $az, string $det) use ($pdo): void { try { $pdo->prepare('INSERT INTO registro (utente, azione, dettaglio) VALUES (?, ?, ?)')->execute(['aggiornamento remoto', $az, mb_substr($det, 0, 255)]); } catch (Throwable $e) {} };
 
 // blocco dopo 10 tentativi con chiave errata in un'ora
 $err = array_values(array_filter(json_decode($imp('deploy_errori') ?? '[]', true) ?: [], fn($t) => $t > time() - 3600));
-if (count($err) >= 10) errore('Troppi tentativi con chiave errata: riprova tra un\'ora.', 429);
+if (count($err) >= 10) agg_errore('Troppi tentativi con chiave errata: riprova tra un\'ora.', 429);
 $raw = file_get_contents('php://input') ?: '';
 $in = json_decode($raw, true);
-if (!is_array($in)) errore('Richiesta non valida (JSON).');
+if (!is_array($in)) agg_errore('Richiesta non valida (JSON).');
 $chiave = (string)($_SERVER['HTTP_X_CHIAVE'] ?? ($in['chiave'] ?? ''));
 $hash = $imp('deploy_hash');
 if (!$hash || $chiave === '' || !password_verify($chiave, $hash)) {
     $err[] = time(); $set('deploy_errori', json_encode($err));
-    errore($hash ? 'Chiave non valida.' : 'Aggiornamento remoto non attivo: genera la chiave in Amministrazione → Aziende e divisioni.', 403);
+    agg_errore($hash ? 'Chiave non valida.' : 'Aggiornamento remoto non attivo: genera la chiave in Amministrazione → Aziende e divisioni.', 403);
 }
 $set('deploy_ultimo_uso', gmdate('Y-m-d H:i:s'));
 
@@ -64,28 +64,28 @@ case 'stato':
 
 case 'leggi':
     $p = (string)($in['percorso'] ?? '');
-    if (!percorso_ok($p) || !is_file("$ROOT/$p")) errore("File non leggibile: $p");
+    if (!percorso_ok($p) || !is_file("$ROOT/$p")) agg_errore("File non leggibile: $p");
     esci(['ok' => true, 'percorso' => $p, 'sha1' => sha1_file("$ROOT/$p"), 'base64' => base64_encode((string)file_get_contents("$ROOT/$p"))]);
 
 case 'scrivi':
     $F = $in['file'] ?? null;
-    if (!is_array($F) || !$F) errore('Nessun file.');
+    if (!is_array($F) || !$F) agg_errore('Nessun file.');
     $dati = [];
     foreach ($F as $p => $b64) {
         $p = (string)$p;
-        if (!percorso_ok($p)) errore("Percorso non consentito: $p");
+        if (!percorso_ok($p)) agg_errore("Percorso non consentito: $p");
         $c = base64_decode((string)$b64, true);
-        if ($c === false || $c === '') errore("Contenuto non valido: $p");
-        if (isset($in['sha1'][$p]) && sha1($c) !== $in['sha1'][$p]) errore("File arrivato incompleto: $p");
+        if ($c === false || $c === '') agg_errore("Contenuto non valido: $p");
+        if (isset($in['sha1'][$p]) && sha1($c) !== $in['sha1'][$p]) agg_errore("File arrivato incompleto: $p");
         $dati[$p] = $c;
     }
     $ts = gmdate('Ymd_His') . '_' . bin2hex(random_bytes(2));
     $dir = "$BK/$ts";
-    if (!is_dir($dir) && !@mkdir($dir, 0750, true)) errore('Impossibile creare la cartella di backup.', 500);
+    if (!is_dir($dir) && !@mkdir($dir, 0750, true)) agg_errore('Impossibile creare la cartella di backup.', 500);
     if (!is_file("$BK/.htaccess")) @file_put_contents("$BK/.htaccess", "Require all denied\n");
     $nuovi = [];
     foreach ($dati as $p => $c) {   // copia di sicurezza di tutti i file prima di sostituirne anche uno
-        if (is_file("$ROOT/$p")) { @mkdir(dirname("$dir/$p"), 0750, true); if (!@copy("$ROOT/$p", "$dir/$p")) errore("Backup non riuscito: $p", 500); }
+        if (is_file("$ROOT/$p")) { @mkdir(dirname("$dir/$p"), 0750, true); if (!@copy("$ROOT/$p", "$dir/$p")) agg_errore("Backup non riuscito: $p", 500); }
         else $nuovi[] = $p;
     }
     file_put_contents("$dir/_nuovi.json", json_encode($nuovi));
@@ -93,7 +93,7 @@ case 'scrivi':
     foreach ($dati as $p => $c) {
         @mkdir(dirname("$ROOT/$p"), 0755, true);
         $tmp = "$ROOT/$p.tmp_" . bin2hex(random_bytes(3));
-        if (@file_put_contents($tmp, $c) !== strlen($c) || !@rename($tmp, "$ROOT/$p")) { @unlink($tmp); errore("Scrittura non riuscita: $p (file già scritti: " . implode(', ', $scritti) . "; backup $ts)", 500); }
+        if (@file_put_contents($tmp, $c) !== strlen($c) || !@rename($tmp, "$ROOT/$p")) { @unlink($tmp); agg_errore("Scrittura non riuscita: $p (file già scritti: " . implode(', ', $scritti) . "; backup $ts)", 500); }
         @chmod("$ROOT/$p", 0644);
         $scritti[] = $p;
     }
@@ -105,11 +105,11 @@ case 'backup_db':
     // copia completa del database (struttura e dati) compressa, in allegati/backup_db; restano le ultime 30
     @set_time_limit(600); @ini_set('memory_limit', '512M');
     $dirDb = dirname($BK) . '/backup_db';
-    if (!is_dir($dirDb) && !@mkdir($dirDb, 0750, true)) errore('Impossibile creare la cartella dei backup del database.', 500);
+    if (!is_dir($dirDb) && !@mkdir($dirDb, 0750, true)) agg_errore('Impossibile creare la cartella dei backup del database.', 500);
     if (!is_file("$dirDb/.htaccess")) @file_put_contents("$dirDb/.htaccess", "Require all denied\n");
     $nome = 'db_' . gmdate('Ymd_His') . '_schema' . ($imp('schema') ?? '') . ($in['nota'] ?? '' ? '_' . preg_replace('/[^a-z0-9]+/i', '-', (string)$in['nota']) : '') . '.sql.gz';
     $gz = gzopen("$dirDb/$nome.tmp", 'wb6');
-    if (!$gz) errore('Impossibile scrivere il backup.', 500);
+    if (!$gz) agg_errore('Impossibile scrivere il backup.', 500);
     gzwrite($gz, "-- Backup IgsaFacility " . gmdate('Y-m-d H:i:s') . " UTC, schema " . ($imp('schema') ?? '') . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n");
     $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
     $tab = []; $righe = 0;
@@ -132,11 +132,18 @@ case 'backup_db':
     gzwrite($gz, "SET FOREIGN_KEY_CHECKS=1;\n-- fine backup\n");
     gzclose($gz);
     $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
-    if (!@rename("$dirDb/$nome.tmp", "$dirDb/$nome")) errore('Backup non completato.', 500);
+    if (!@rename("$dirDb/$nome.tmp", "$dirDb/$nome")) agg_errore('Backup non completato.', 500);
     $L = glob("$dirDb/db_*.sql.gz") ?: []; sort($L);
     foreach (array_slice($L, 0, max(0, count($L) - 30)) as $vecchio) @unlink($vecchio);   // tiene gli ultimi 30
     $log('backup_database', "$nome: " . count($tab) . " tabelle, $righe righe");
     esci(['ok' => true, 'file' => $nome, 'byte' => filesize("$dirDb/$nome"), 'sha1' => sha1_file("$dirDb/$nome"), 'tabelle' => count($tab), 'righe' => $righe, 'conteggi' => $tab]);
+
+case 'integrita':
+    // controllo integrità: solo conteggi e numeri identificativi (nessun dato personale)
+    define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    $R = controlli_integrita(false);
+    esci(['ok' => true, 'controlli' => $R, 'totale' => array_sum(array_column($R, 'n'))]);
 
 case 'struttura':
     // solo la struttura delle tabelle (nessun dato): per la documentazione del database
@@ -158,13 +165,13 @@ case 'backup':
 
 case 'ripristina':
     $ts = (string)($in['backup'] ?? '');
-    if (!preg_match('/^\d{8}_\d{6}_[0-9a-f]{4}$/', $ts) || !is_dir("$BK/$ts")) errore('Backup non trovato.');
+    if (!preg_match('/^\d{8}_\d{6}_[0-9a-f]{4}$/', $ts) || !is_dir("$BK/$ts")) agg_errore('Backup non trovato.');
     $rip = [];
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$BK/$ts", FilesystemIterator::SKIP_DOTS));
     foreach ($it as $f) {
         $p = substr($f->getPathname(), strlen("$BK/$ts/"));
         if (!percorso_ok($p)) continue;
-        if (!@copy($f->getPathname(), "$ROOT/$p")) errore("Ripristino non riuscito: $p", 500);
+        if (!@copy($f->getPathname(), "$ROOT/$p")) agg_errore("Ripristino non riuscito: $p", 500);
         $rip[] = $p;
     }
     foreach (json_decode((string)@file_get_contents("$BK/$ts/_nuovi.json"), true) ?: [] as $p) if (percorso_ok($p) && is_file("$ROOT/$p")) { @unlink("$ROOT/$p"); $rip[] = "$p (rimosso)"; }
@@ -173,5 +180,5 @@ case 'ripristina':
     esci(['ok' => true, 'ripristinati' => $rip]);
 
 default:
-    errore('Azione non valida.');
+    agg_errore('Azione non valida.');
 }

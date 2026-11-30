@@ -1825,3 +1825,5 @@ function migra_contratti_canoni(PDO $pdo): void
         $pdo->prepare('UPDATE canoni SET contratto_id = ? WHERE cantiere_id = ? AND contratto_id IS NULL')->execute([$id, $k['id']]);
     }
 }
+
+require_once __DIR__ . '/integrita.php';

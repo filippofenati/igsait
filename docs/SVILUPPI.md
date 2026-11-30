@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v80 — Integrità dei dati
+- Nuovo `lib/integrita.php`. `USI_RECORD` elenca, per ogni tabella, dove può essere usato un record; `verifica_eliminabile()` blocca la cancellazione e dice dove è usato (es. "usato in 14 cantieri, 2 contratti, 3 rate fatturate"). Applicato a clienti, cantieri, dipendenti, destinazioni, contratti, listini, utenti, fornitori, articoli, servizi, frequenze, piano dei conti, tipi di allegato, richieste extra, segnalazioni, preventivi, elementi e cantieri Strade. Prima alcune cancellazioni passavano e il database cancellava a cascata o scollegava dati storici (es. rapportini del cantiere).
+- Controlli al salvataggio: partita IVA e codice fiscale con carattere di controllo, codice SDI, IBAN, email/PEC; partita IVA, codice fiscale e ragione sociale non ripetuti nella stessa azienda (clienti e fornitori); nome del cantiere univoco nell'azienda; email dell'utente univoca. I valori già salvati e non modificati non vengono ricontrollati.
+- Messaggi chiari per gli errori del database (valore duplicato, record usato, riferimento mancante).
+- Amministrazione → **Controllo integrità** (admin generale): doppioni, collegamenti rotti, dati non validi, date incoerenti in tutte le aziende. Stesso controllo, solo conteggi, dall'azione `integrita` di `aggiorna.php`. In produzione al 30/11/2026: nessun problema.
+- Nessun cambio dello schema (resta 46).
+
 ### Documentazione del database
 - Nuovo `docs/DATABASE.md`: le 78 tabelle dello schema 46 divise per area, con colonne, chiavi, vincoli, relazioni logiche e diagrammi; generato da `strumenti/doc_database.py` dalla struttura letta in produzione (azione `struttura` di `aggiorna.php`, solo struttura senza dati).
 

@@ -1,0 +1,278 @@
+<?php
+/**
+ * Integrità dei dati: dove è usato un record (blocco delle cancellazioni), validazioni formali
+ * (partita IVA, codice fiscale, codice SDI, IBAN, email), controllo di unicità e verifica complessiva
+ * (pagina Amministrazione → Controllo integrità e aggiorna.php azione "integrita").
+ */
+if (!defined('PREVISTO')) { http_response_code(403); exit; }
+
+/**
+ * Per ogni tabella: chi la usa. [tabella, condizione SQL con ? = id, etichetta singolare, etichetta plurale].
+ * Se uno di questi conteggi è > 0 il record non si cancella (si disattiva).
+ */
+const USI_RECORD = [
+    'clienti' => [
+        ['cantieri', 'cliente_id = ?', 'cantiere', 'cantieri'],
+        ['cantieri', 'cliente_fatt_id = ?', 'cantiere come cliente di fatturazione', 'cantieri come cliente di fatturazione'],
+        ['contratti', 'cliente_id = ?', 'contratto', 'contratti'],
+        ['contratti', 'cliente_fatt_id = ?', 'contratto come cliente di fatturazione', 'contratti come cliente di fatturazione'],
+        ['preventivi', 'cliente_id = ?', 'preventivo', 'preventivi'],
+        ['richieste_extra', 'cliente_id = ? OR cliente_fatt_id = ?', 'richiesta extra', 'richieste extra'],
+        ['segnalazioni', 'cliente_id = ?', 'segnalazione', 'segnalazioni'],
+        ['listini', 'cliente_id = ?', 'listino', 'listini'],
+        ['documenti_cliente', 'cliente_id = ?', 'documento del cliente', 'documenti del cliente'],
+        ['rate_fatturazione', 'cliente_fatt_id = ?', 'rata fatturata', 'rate fatturate'],
+        ['movimenti_analitici', 'cliente_id = ? OR cliente_fatt_id = ?', 'movimento di analitica', 'movimenti di analitica'],
+        ['str_contratti', 'committente_id = ?', 'accordo/attuativo/ODL (Strade)', 'accordi/attuativi/ODL (Strade)'],
+        ['str_cantieri', 'committente_id = ?', 'cantiere Strade', 'cantieri Strade'],
+        ['attivita_extra', 'cliente_id = ?', 'attività extra storica', 'attività extra storiche'],
+        ['documenti_link', "oggetto = 'cliente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'cantieri' => [
+        ['canoni', 'cantiere_id = ?', 'canone (con budget e assunzioni)', 'canoni (con budget e assunzioni)'],
+        ['assunzioni', 'cantiere_id = ?', 'dipendente previsto', 'dipendenti previsti'],
+        ['stato_mese', "cantiere_id = ? AND stato <> 'da_inserire'", 'mese inserito o controllato', 'mesi inseriti o controllati'],
+        ['righe_mese', 'cantiere_id = ?', 'dipendente aggiunto in un mese', 'dipendenti aggiunti nei mesi'],
+        ['celle_manuali', 'cantiere_id = ?', 'ora scritta in rilevazione', 'ore scritte in rilevazione'],
+        ['rapportini', 'cantiere_id = ?', 'rapportino', 'rapportini'],
+        ['richieste_extra', 'cantiere_id = ?', 'richiesta extra', 'richieste extra'],
+        ['segnalazioni', 'cantiere_id = ?', 'segnalazione', 'segnalazioni'],
+        ['listini', 'cantiere_id = ?', 'listino', 'listini'],
+        ['budget_mat', 'cantiere_id = ?', 'riga di budget materiali', 'righe di budget materiali'],
+        ['rate_fatturazione', 'cantiere_id = ?', 'rata fatturata', 'rate fatturate'],
+        ['movimenti_analitici', 'cantiere_id = ?', 'movimento di analitica', 'movimenti di analitica'],
+        ['collegamenti_extra', 'cantiere_id = ?', 'ora collegata a un rapportino', 'ore collegate a rapportini'],
+        ['documenti_link', "oggetto = 'cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'dipendenti' => [
+        ['assunzioni', 'dipendente_id = ?', 'previsto su un budget', 'previsti su budget'],
+        ['righe_mese', 'dipendente_id = ?', 'riga aggiunta in un mese', 'righe aggiunte nei mesi'],
+        ['costi_orari', 'dipendente_id = ?', 'costo orario', 'costi orari'],
+        ['costi_mensili', 'dipendente_id = ?', 'costo mensile', 'costi mensili'],
+        ['movimenti_analitici', 'dipendente_id = ?', 'movimento di analitica', 'movimenti di analitica'],
+        ['assenze_giornata', 'dipendente = (SELECT nominativo_norm FROM dipendenti WHERE id = ?)', 'assenza registrata', 'assenze registrate'],
+        ['documenti_link', "oggetto = 'dipendente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'destinazioni' => [
+        ['cantieri', 'destinazione_id = ?', 'cantiere', 'cantieri'],
+        ['richieste_extra', 'destinazione_id = ?', 'richiesta extra', 'richieste extra'],
+        ['segnalazioni', 'destinazione_id = ?', 'segnalazione', 'segnalazioni'],
+        ['movimenti_analitici', 'destinazione_id = ?', 'movimento di analitica', 'movimenti di analitica'],
+        ['documenti_link', "oggetto = 'destinazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'contratti' => [
+        ['canoni', 'contratto_id = ?', 'canone', 'canoni'],
+        ['rate_fatturazione', 'contratto_id = ?', 'rata fatturata', 'rate fatturate'],
+        ['preventivi', 'contratto_id = ?', 'preventivo collegato', 'preventivi collegati'],
+        ['documenti_link', "oggetto = 'contratto' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'listini' => [['richiesta_righe', 'listino_id = ?', 'riga di richiesta extra', 'righe di richieste extra']],
+    'utenti' => [
+        ['rda', 'richiedente_id = ?', 'richiesta d\'acquisto', 'richieste d\'acquisto'],
+        ['rda_eventi', 'utente_id = ?', 'passaggio di approvazione', 'passaggi di approvazione'],
+        ['rda_messaggi', 'utente_id = ?', 'messaggio', 'messaggi'],
+        ['segnalazioni', 'responsabile_id = ?', 'segnalazione come responsabile', 'segnalazioni come responsabile'],
+    ],
+    'fornitori' => [
+        ['rda_fornitori', 'fornitore_id = ?', 'richiesta d\'acquisto', 'richieste d\'acquisto'],
+        ['rda_offerte', 'fornitore_id = ?', 'offerta', 'offerte'],
+        ['rda', 'fornitore_prop_id = ?', 'proposta in richiesta d\'acquisto', 'proposte in richieste d\'acquisto'],
+        ['articoli_fornitori', 'fornitore_id = ?', 'codice articolo del fornitore', 'codici articolo del fornitore'],
+        ['documenti_link', "oggetto = 'fornitore' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'articoli' => [
+        ['budget_mat', 'articolo_id = ?', 'riga di budget materiali', 'righe di budget materiali'],
+        ['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'],
+        ['richiesta_righe', 'articolo_id = ?', 'riga di richiesta extra', 'righe di richieste extra'],
+        ['rda_righe', 'articolo_id = ?', 'riga di richiesta d\'acquisto', 'righe di richieste d\'acquisto'],
+        ['documenti_link', "oggetto = 'articolo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'servizi' => [
+        ['cantieri', 'servizio_id = ?', 'cantiere', 'cantieri'],
+        ['richieste_extra', 'servizio_id = ?', 'richiesta extra', 'richieste extra'],
+        ['movimenti_analitici', 'servizio_id = ?', 'movimento di analitica', 'movimenti di analitica'],
+    ],
+    'frequenze_fatturazione' => [
+        ['canoni', 'frequenza_id = ?', 'canone', 'canoni'],
+        ['cantieri', 'frequenza_id = ?', 'cantiere', 'cantieri'],
+    ],
+    'piano_conti' => [
+        ['movimenti_analitici', 'conto_id = ?', 'movimento di analitica', 'movimenti di analitica'],
+        ['articoli', 'conto_id = ?', 'articolo', 'articoli'],
+        ['canoni', 'conto_ricavo_id = ?', 'canone', 'canoni'],
+        ['cantieri', 'conto_ricavo_id = ?', 'cantiere', 'cantieri'],
+        ['prj_vds_map', 'conto_id = ?', 'voce di spesa di Project', 'voci di spesa di Project'],
+    ],
+    'tipi_allegato' => [
+        ['allegati', 'tipo_allegato_id = ?', 'allegato', 'allegati'],
+        ['documenti_cliente', 'tipo_allegato_id = ?', 'documento del cliente', 'documenti del cliente'],
+    ],
+    'tipi_segnalazione' => [['segnalazioni', 'tipo_id = ?', 'segnalazione', 'segnalazioni']],
+    'tipi_fornitore' => [['fornitori', 'FIND_IN_SET(?, tipi) > 0', 'fornitore', 'fornitori']],
+    'richieste_extra' => [
+        ['rapportini', 'richiesta_id = ?', 'rapportino', 'rapportini'],
+        ['preventivi', 'richiesta_id = ?', 'preventivo collegato', 'preventivi collegati'],
+        ['segnalazioni', 'richiesta_id = ?', 'segnalazione collegata', 'segnalazioni collegate'],
+        ['documenti_link', "oggetto = 'richiesta' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'segnalazioni' => [
+        ['rapportini', 'segnalazione_id = ?', 'rapportino', 'rapportini'],
+        ['documenti_link', "oggetto = 'segnalazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'preventivi' => [
+        ['contratti', 'id = (SELECT contratto_id FROM preventivi WHERE id = ?)', 'contratto che lo evade', 'contratti che lo evadono'],
+        ['richieste_extra', 'id = (SELECT richiesta_id FROM preventivi WHERE id = ?)', 'richiesta extra che lo evade', 'richieste extra che lo evadono'],
+        ['documenti_link', "oggetto = 'preventivo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+    'str_cantieri' => [['documenti_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_contratti' => [
+        ['str_contratti', 'padre_id = ?', 'livello inferiore (attuativo/ODL)', 'livelli inferiori (attuativi/ODL)'],
+        ['str_cantieri', 'contratto_id = ?', 'cantiere', 'cantieri'],
+        ['documenti_link', "oggetto = 'str_contratto' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+    ],
+];
+
+/** Dove è usato il record: ['3 contratti', '1 rapportino', …] (vuoto = non usato). */
+function usi_record(string $tab, int $id): array
+{
+    $out = [];
+    foreach (USI_RECORD[$tab] ?? [] as [$t, $cond, $s, $p]) {
+        $st = db()->prepare("SELECT COUNT(*) FROM `$t` WHERE $cond");
+        $st->execute(array_fill(0, substr_count($cond, '?'), $id));
+        $n = (int)$st->fetchColumn();
+        if ($n) $out[] = "$n " . ($n === 1 ? $s : $p);
+    }
+    return $out;
+}
+/** Blocca la cancellazione di un record usato altrove, dicendo dove. */
+function verifica_eliminabile(string $tab, int $id, string $cosa, string $invece = 'segnalo come non attivo invece di eliminarlo'): void
+{
+    $u = usi_record($tab, $id);
+    if ($u) errore(ucfirst($cosa) . ' è usato in: ' . implode(', ', $u) . ". Non si può eliminare: $invece.");
+}
+
+/* ---------------- validazioni formali ---------------- */
+function piva_valida(string $v): bool
+{
+    $v = strtoupper(str_replace([' ', '.', '-'], '', $v));
+    if (preg_match('/^[A-Z]{2}/', $v) && !str_starts_with($v, 'IT')) return (bool)preg_match('/^[A-Z]{2}[A-Z0-9]{2,13}$/', $v);   // partita IVA estera: solo formato
+    if (str_starts_with($v, 'IT')) $v = substr($v, 2);
+    if (!preg_match('/^\d{11}$/', $v)) return false;
+    $s = 0;
+    for ($i = 0; $i < 11; $i++) { $c = (int)$v[$i]; if ($i % 2) { $c *= 2; if ($c > 9) $c -= 9; } $s += $c; }
+    return $s % 10 === 0;
+}
+function cf_valido(string $v): bool
+{
+    $v = strtoupper(str_replace(' ', '', $v));
+    if (preg_match('/^\d{11}$/', $v)) return piva_valida($v);   // codice fiscale numerico (società)
+    if (!preg_match('/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/', $v)) return false;
+    $disp = ['0' => 1, '1' => 0, '2' => 5, '3' => 7, '4' => 9, '5' => 13, '6' => 15, '7' => 17, '8' => 19, '9' => 21, 'A' => 1, 'B' => 0, 'C' => 5, 'D' => 7, 'E' => 9, 'F' => 13, 'G' => 15, 'H' => 17, 'I' => 19,
+        'J' => 21, 'K' => 2, 'L' => 4, 'M' => 18, 'N' => 20, 'O' => 11, 'P' => 3, 'Q' => 6, 'R' => 8, 'S' => 12, 'T' => 14, 'U' => 16, 'V' => 10, 'W' => 22, 'X' => 25, 'Y' => 24, 'Z' => 23];
+    $s = 0;
+    for ($i = 0; $i < 15; $i++) { $c = $v[$i]; $s += $i % 2 ? (ctype_digit($c) ? (int)$c : ord($c) - 65) : $disp[$c]; }
+    return chr(65 + $s % 26) === $v[15];
+}
+function sdi_valido(string $v): bool { return (bool)preg_match('/^[A-Z0-9]{6,7}$/', strtoupper($v)); }   // 7 caratteri (privati) o 6 (PA)
+function iban_valido(string $v): bool
+{
+    $v = strtoupper(str_replace(' ', '', $v));
+    if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/', $v)) return false;
+    if (str_starts_with($v, 'IT') && strlen($v) !== 27) return false;
+    $n = ''; foreach (str_split(substr($v, 4) . substr($v, 0, 4)) as $c) $n .= ctype_alpha($c) ? (string)(ord($c) - 55) : $c;
+    $r = 0; foreach (str_split($n, 7) as $p) $r = (int)(($r . $p) % 97);
+    return $r === 1;
+}
+/**
+ * Controlli di un'anagrafica (clienti o fornitori) al salvataggio: formato di partita IVA, codice fiscale, SDI, email,
+ * e che partita IVA / codice fiscale non siano già usati nella stessa azienda. I valori già salvati e non cambiati non vengono ricontrollati.
+ */
+function controlla_anagrafica(string $tab, array $c, int $id, string $cosa = 'cliente'): void
+{
+    $prima = [];
+    if ($id) { $st = db()->prepare("SELECT * FROM `$tab` WHERE id = ?"); $st->execute([$id]); $prima = $st->fetch() ?: []; }
+    $cambiato = fn($k) => isset($c[$k]) && $c[$k] !== '' && (string)$c[$k] !== (string)($prima[$k] ?? '');
+    if ($cambiato('partita_iva') && !piva_valida($c['partita_iva'])) errore('Partita IVA non valida: controlla le cifre (il codice di controllo non torna).');
+    if ($cambiato('codice_fiscale') && !cf_valido($c['codice_fiscale'])) errore('Codice fiscale non valido: controlla i caratteri (il carattere di controllo non torna).');
+    if ($cambiato('codice_sdi') && !sdi_valido($c['codice_sdi'])) errore('Codice destinatario SDI non valido: deve avere 7 caratteri (6 per la Pubblica Amministrazione).');
+    if ($cambiato('iban') && !iban_valido($c['iban'])) errore('IBAN non valido: controlla le cifre di controllo e la lunghezza.');
+    foreach (['email' => 'Email', 'pec' => 'PEC'] as $k => $n) if ($cambiato($k) && !filter_var($c[$k], FILTER_VALIDATE_EMAIL)) errore("$n non valida.");
+    foreach (['partita_iva' => 'questa partita IVA', 'codice_fiscale' => 'questo codice fiscale'] as $k => $n) {
+        if (($c[$k] ?? '') === '') continue;
+        $st = db()->prepare("SELECT ragione_sociale FROM `$tab` WHERE azienda_id = ? AND REPLACE(UPPER($k), 'IT', '') = REPLACE(UPPER(?), 'IT', '') AND id <> ? LIMIT 1");
+        $st->execute([AZ(), $c[$k], $id]);
+        if ($x = $st->fetchColumn()) errore("Esiste già un $cosa con $n: \"$x\". Usa quello invece di crearne uno nuovo.");
+    }
+}
+
+/**
+ * Verifica complessiva dei dati: doppioni, collegamenti rotti, dati formalmente errati, date incoerenti.
+ * Restituisce [['area','problema','n','esempi'=>[...]]]. Con $dettagli = false gli esempi sono solo id (nessun dato personale).
+ */
+function controlli_integrita(bool $dettagli = true): array
+{
+    $pdo = db(); $out = [];
+    $az = []; foreach ($pdo->query('SELECT id, nome FROM aziende') as $r) $az[(int)$r['id']] = $r['nome'];
+    $add = function (string $area, string $problema, array $righe, callable $et) use (&$out, $dettagli) {
+        if (!$righe) return;
+        $out[] = ['area' => $area, 'problema' => $problema, 'n' => count($righe), 'esempi' => array_map(fn($r) => $dettagli ? $et($r) : '#' . ($r['id'] ?? ''), array_slice($righe, 0, 30))];
+    };
+    $saltati = [];
+    $q = function (string $sql) use ($pdo, &$saltati) { try { return $pdo->query($sql)->fetchAll(); } catch (Throwable $e) { $saltati[] = mb_substr($e->getMessage(), 0, 120); return []; } };
+    $nAz = fn($r) => isset($r['azienda_id']) ? ' (' . ($az[(int)$r['azienda_id']] ?? '?') . ')' : '';
+
+    // doppioni
+    foreach (['clienti' => 'Clienti', 'fornitori' => 'Fornitori'] as $t => $n) foreach (['partita_iva' => 'partita IVA', 'codice_fiscale' => 'codice fiscale'] as $c => $cn) {
+        $add('Doppioni', "$n con la stessa $cn", $q("SELECT MIN(id) id, azienda_id, REPLACE(UPPER($c), 'IT', '') v, GROUP_CONCAT(ragione_sociale ORDER BY id SEPARATOR ' / ') nomi FROM `$t` WHERE $c <> '' GROUP BY azienda_id, REPLACE(UPPER($c), 'IT', '') HAVING COUNT(*) > 1"),
+            fn($r) => "{$r['v']}: {$r['nomi']}" . $nAz($r));
+    }
+    $add('Doppioni', 'Clienti con la stessa ragione sociale', $q("SELECT MIN(id) id, azienda_id, ragione_sociale v, COUNT(*) n FROM clienti GROUP BY azienda_id, LOWER(TRIM(ragione_sociale)) HAVING COUNT(*) > 1"), fn($r) => "{$r['v']} ({$r['n']} volte)" . $nAz($r));
+    $add('Doppioni', 'Cantieri con lo stesso nome', $q("SELECT MIN(id) id, azienda_id, nome v, COUNT(*) n FROM cantieri GROUP BY azienda_id, LOWER(TRIM(nome)) HAVING COUNT(*) > 1"), fn($r) => "{$r['v']} ({$r['n']} volte)" . $nAz($r));
+    $add('Doppioni', 'Utenti con la stessa email', $q("SELECT MIN(id) id, email v, GROUP_CONCAT(username SEPARATOR ', ') u FROM utenti WHERE email <> '' GROUP BY LOWER(email) HAVING COUNT(*) > 1"), fn($r) => "{$r['v']}: {$r['u']}");
+    $add('Doppioni', 'Codici di accordi/attuativi/ODL (Strade) ripetuti allo stesso livello', $q("SELECT MIN(id) id, azienda_id, codice v FROM str_contratti WHERE codice <> '' GROUP BY azienda_id, IFNULL(padre_id, 0), tipo, LOWER(codice) HAVING COUNT(*) > 1"), fn($r) => $r['v'] . $nAz($r));
+
+    // collegamenti rotti (relazioni senza vincolo nel database)
+    $orf = [
+        ['canoni', 'contratto_id', 'contratti', 'Canoni collegati a un contratto che non esiste'],
+        ['assunzioni', 'budget_id', 'budget_ore', 'Dipendenti previsti su un budget che non esiste'],
+        ['budget_ore', 'insieme_a', 'budget_ore', 'Budget "insieme" a un budget che non esiste'],
+        ['righe_mese', 'budget_id', 'budget_ore', 'Dipendenti aggiunti nel mese su un budget che non esiste'],
+        ['rate_fatturazione', 'canone_id', 'canoni', 'Rate fatturate di un canone che non esiste più'],
+        ['rate_fatturazione', 'contratto_id', 'contratti', 'Rate fatturate di un contratto che non esiste'],
+        ['contratti', 'cliente_fatt_id', 'clienti', 'Contratti con un cliente di fatturazione che non esiste'],
+        ['preventivi', 'cliente_id', 'clienti', 'Preventivi di un cliente che non esiste'],
+        ['preventivi', 'contratto_id', 'contratti', 'Preventivi evasi da un contratto che non esiste'],
+        ['movimenti_analitici', 'canone_id', 'canoni', 'Movimenti di analitica di un canone che non esiste più'],
+        ['movimenti_analitici', 'cliente_id', 'clienti', 'Movimenti di analitica di un cliente che non esiste'],
+        ['collegamenti_extra', 'cantiere_id', 'cantieri', 'Ore collegate a rapportini di un cantiere che non esiste'],
+        ['utenti_accessi', 'area_id', 'aree', 'Accessi utente con un\'area che non esiste', 'utente_id'],
+        ['allegati', 'categoria_id', 'doc_categorie', 'Documenti in una categoria che non esiste'],
+        ['notifiche', 'rda_id', 'rda', 'Notifiche di richieste d\'acquisto che non esistono'],
+    ];
+    foreach ($orf as $o) { [$t, $c, $p, $txt] = $o; $idc = $o[4] ?? 'id'; $add('Collegamenti rotti', $txt, $q("SELECT x.$idc AS id FROM `$t` x LEFT JOIN `$p` y ON y.id = x.$c WHERE x.$c IS NOT NULL AND x.$c <> 0 AND y.id IS NULL"), fn($r) => "#{$r['id']}"); }
+    $add('Collegamenti rotti', 'Canoni senza contratto', $q('SELECT cn.id, k.nome FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id WHERE cn.contratto_id IS NULL'), fn($r) => "{$r['nome']} (canone #{$r['id']})");
+    $add('Collegamenti rotti', 'Assunzioni con dipendente non in anagrafica', $q('SELECT a.id, a.dipendente FROM assunzioni a LEFT JOIN dipendenti d ON d.id = a.dipendente_id WHERE d.id IS NULL'), fn($r) => $r['dipendente']);
+
+    // dati formalmente errati
+    foreach (['clienti' => 'Clienti', 'fornitori' => 'Fornitori'] as $t => $n) {
+        $R = $q("SELECT id, azienda_id, ragione_sociale, partita_iva, codice_fiscale, email, pec" . ($t === 'clienti' ? ', codice_sdi' : ', iban') . " FROM `$t`");
+        $add('Dati non validi', "$n con partita IVA non valida", array_values(array_filter($R, fn($r) => $r['partita_iva'] !== '' && !piva_valida($r['partita_iva']))), fn($r) => "{$r['ragione_sociale']}: {$r['partita_iva']}" . $nAz($r));
+        $add('Dati non validi', "$n con codice fiscale non valido", array_values(array_filter($R, fn($r) => $r['codice_fiscale'] !== '' && !cf_valido($r['codice_fiscale']))), fn($r) => "{$r['ragione_sociale']}: {$r['codice_fiscale']}" . $nAz($r));
+        $add('Dati non validi', "$n con email o PEC non valida", array_values(array_filter($R, fn($r) => ($r['email'] !== '' && !filter_var($r['email'], FILTER_VALIDATE_EMAIL)) || ($r['pec'] !== '' && !filter_var($r['pec'], FILTER_VALIDATE_EMAIL)))), fn($r) => $r['ragione_sociale'] . $nAz($r));
+        if ($t === 'clienti') $add('Dati non validi', 'Clienti con codice destinatario SDI non valido', array_values(array_filter($R, fn($r) => $r['codice_sdi'] !== '' && !sdi_valido($r['codice_sdi']))), fn($r) => "{$r['ragione_sociale']}: {$r['codice_sdi']}" . $nAz($r));
+        else $add('Dati non validi', 'Fornitori con IBAN non valido', array_values(array_filter($R, fn($r) => $r['iban'] !== '' && !iban_valido($r['iban']))), fn($r) => $r['ragione_sociale'] . $nAz($r));
+    }
+    $add('Dati non validi', 'Dipendenti con codice fiscale non valido', array_values(array_filter($q("SELECT id, azienda_id, nominativo, codice_fiscale FROM dipendenti WHERE codice_fiscale <> ''"), fn($r) => !cf_valido((string)$r['codice_fiscale']))), fn($r) => "{$r['nominativo']}: {$r['codice_fiscale']}" . $nAz($r));
+    $add('Dati non validi', 'Utenti attivi senza email (non ricevono il codice di accesso)', $q("SELECT id, username FROM utenti WHERE attivo = 1 AND email = ''"), fn($r) => $r['username']);
+
+    // date incoerenti
+    foreach ([['cantieri', 'nome', 'inizio', 'fine', 'Cantieri'], ['canoni', 'descrizione', 'inizio', 'fine', 'Canoni'], ['budget_ore', 'descrizione', 'inizio', 'fine', 'Budget ore'],
+              ['assunzioni', 'dipendente', 'inizio', 'fine', 'Dipendenti previsti'], ['contratti', 'oggetto', 'decorrenza', 'scadenza', 'Contratti']] as [$t, $n, $i, $f, $et])
+        $add('Date incoerenti', "$et con data fine precedente alla data inizio", $q("SELECT id, $n v, $i i, $f f FROM `$t` WHERE $i IS NOT NULL AND $f IS NOT NULL AND $f < $i"), fn($r) => trim("{$r['v']} #{$r['id']}") . ': ' . date('d/m/Y', strtotime($r['i'])) . ' → ' . date('d/m/Y', strtotime($r['f'])));
+    $add('Date incoerenti', 'Budget ore fuori dal periodo del loro canone', $q('SELECT b.id, k.nome FROM budget_ore b JOIN canoni cn ON cn.id = b.canone_id JOIN cantieri k ON k.id = b.cantiere_id
+        WHERE (b.inizio IS NOT NULL AND cn.fine IS NOT NULL AND b.inizio > cn.fine) OR (b.fine IS NOT NULL AND cn.inizio IS NOT NULL AND b.fine < cn.inizio)'), fn($r) => "{$r['nome']} (budget #{$r['id']})");
+    $add('Date incoerenti', 'Canoni dello stesso cantiere e contratto con periodi sovrapposti', $q("SELECT a.id, k.nome, a.inizio i1, a.fine f1, b.inizio i2, b.fine f2 FROM canoni a JOIN canoni b ON b.cantiere_id = a.cantiere_id AND b.id > a.id AND IFNULL(b.contratto_id, 0) = IFNULL(a.contratto_id, 0)
+        AND IFNULL(b.descrizione, '') = IFNULL(a.descrizione, '') JOIN cantieri k ON k.id = a.cantiere_id
+        WHERE (a.fine IS NULL OR b.inizio IS NULL OR b.inizio <= a.fine) AND (b.fine IS NULL OR a.inizio IS NULL OR a.inizio <= b.fine)"), fn($r) => "{$r['nome']}: canoni #{$r['id']} e successivo con la stessa descrizione");
+    return $out;
+}
