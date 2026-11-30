@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 50;
+const SCHEMA_VERSIONE = 51;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -290,7 +290,6 @@ const CLI_FACILITY = "(FIND_IN_SET('facility', c.divisioni) > 0 OR EXISTS (SELEC
 const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
-const STR_SAL_MAX = 20;   // valori del campo SAL del cantiere: SAL1 … SAL20
 const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)
 const STATI_RDA = ['bozza' => 'Bozza', 'inserita' => 'Inserita', 'disponibile' => 'Materiale disponibile', 'da_acquistare' => 'Da acquistare', 'presa_in_carico' => 'Presa in carico',
     'in_autorizzazione' => 'In autorizzazione', 'autorizzata' => 'Autorizzata', 'rifiutata' => 'Rifiutata', 'annullata' => 'Annullata', 'chiusa' => 'Chiusa'];
@@ -1173,9 +1172,11 @@ function aggiorna_schema(): void
       importo DECIMAL(14,2) NULL, data_stipula DATE NULL, data_inizio DATE NULL, data_scadenza DATE NULL, stato VARCHAR(12) NOT NULL DEFAULT 'attivo', note TEXT NULL,
       aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY uk_{$tp}_cod (azienda_id, committente_id, codice), KEY k_{$tp}_comm (committente_id),
       CONSTRAINT fk_{$tp}_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_{$tp}_cli FOREIGN KEY (committente_id) REFERENCES clienti(id)) $T");
-    if (!colonna_esiste('str_cantieri', 'aq_id')) $pdo->exec("ALTER TABLE str_cantieri ADD aq_id INT NULL AFTER committente_id, ADD att_id INT NULL AFTER aq_id, ADD odl_id INT NULL AFTER att_id, ADD sal TINYINT UNSIGNED NULL AFTER odl_id,
+    if (!colonna_esiste('str_cantieri', 'aq_id')) $pdo->exec("ALTER TABLE str_cantieri ADD aq_id INT NULL AFTER committente_id, ADD att_id INT NULL AFTER aq_id, ADD odl_id INT NULL AFTER att_id,
       ADD CONSTRAINT fk_scant_aq FOREIGN KEY (aq_id) REFERENCES str_accordi_quadro(id), ADD CONSTRAINT fk_scant_att FOREIGN KEY (att_id) REFERENCES str_attuativi(id), ADD CONSTRAINT fk_scant_odl FOREIGN KEY (odl_id) REFERENCES str_odl(id)");
     if ($v < 50 && tabella_esiste('str_contratti')) migra_str_contratti($pdo);
+    // v51: tolto il campo SAL dal cantiere stradale
+    if (colonna_esiste('str_cantieri', 'sal')) $pdo->exec('ALTER TABLE str_cantieri DROP COLUMN sal');
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);
     if ($v < 49 && !impostazione('posta_in', '')) {

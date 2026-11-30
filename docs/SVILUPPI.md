@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v86 — Tolto il SAL dal cantiere stradale; le mail possono diventare segnalazioni (schema 51)
+- **Strade**: tolto il campo SAL dal cantiere (colonna `str_cantieri.sal` eliminata, insieme alla colonna in elenco, al filtro e all'Excel).
+- **Posta in arrivo (Facility)**: per ogni mail si sceglie **cosa creare**: una *Richiesta extra* (da controllare, come prima) o una *Segnalazione*, e l'azienda. La segnalazione nasce aperta, con canale Email, segnalato da = mittente, cliente, cantiere e destinazione riconosciuti dalla mail, e con la mail .eml e gli allegati tra i suoi documenti; il riconoscimento è nelle note interne. Serve il permesso di modifica sulle segnalazioni. In `posta_arrivo` le nuove colonne `creata_come` e `segnalazione_id`.
+- Pubblicata il 30/11/2026 dopo il backup `db_20261130_222739_schema50.sql.gz`.
+
 ### v85 — Strade: accordi quadro, attuativi e ODL separati, campo SAL (schema 50)
 - **Tolto l'albero** accordo quadro → attuativo → ODL. Ora ci sono **tre tabelle separate** (`str_accordi_quadro`, `str_attuativi`, `str_odl`), con gli stessi campi di prima: codice, codice del committente, descrizione, CIG, CUP, importo, stipula, inizio, scadenza, stato e note. La tabella `str_contratti` non esiste più.
 - **Cantiere**: tre campi indipendenti (`aq_id`, `att_id`, `odl_id`), ognuno da scegliere tra quelli del committente del cantiere, più il nuovo campo **SAL** (`sal`, da SAL1 a SAL20). In elenco ci sono le colonne "AQ · Attuativo · ODL" e "SAL" e i filtri per elemento e per SAL. Anche l'Excel dei cantieri ha la colonna SAL.
@@ -129,11 +134,13 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 44 | maggiorazione % sulle rate non piene (costi non frazionabili): parametro dell'azienda, riproposto e modificabile sul contratto |
 | 49 | posta in arrivo (`posta_arrivo`) della casella unica delle richieste da email, smistata nell'azienda scelta |
 | 50 | Strade: tre tabelle separate per accordi quadro, attuativi e ODL; sul cantiere tre campi di collegamento e il SAL (SAL1…SAL20) |
+| 51 | tolto il SAL dal cantiere stradale; posta in arrivo: creata_come (richiesta o segnalazione) e segnalazione_id |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v86 | 30/11/2026 23:30 | 51 | api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v85 | 30/11/2026 23:15 | 50 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php |
 | v84 | 30/11/2026 23:00 | 49 | assets/app.js, index.html |
 | v83 | 30/11/2026 22:45 | 49 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |

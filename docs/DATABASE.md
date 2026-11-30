@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 50** (82 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 51** (82 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -997,6 +997,7 @@ erDiagram
     richieste_extra ||--o{ rapportini : "richiesta_id"
     richieste_extra ||--o{ richiesta_righe : "richiesta_id"
     richieste_extra ||--o{ segnalazioni : "richiesta_id"
+    segnalazioni ||--o{ posta_arrivo : "segnalazione_id (logica)"
     segnalazioni ||--o{ rapportini : "segnalazione_id"
     segnalazioni ||--o{ segnalazioni_stati : "segnalazione_id"
     servizi ||--o{ richieste_extra : "servizio_id"
@@ -1038,7 +1039,7 @@ Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set nul
 
 ### `posta_arrivo`
 
-Posta in arrivo della casella unica delle richieste da email (fuori dalle aziende): mail importate con testo, allegati salvati (JSON), suggerimento = cliente/cantiere riconosciuti in ogni azienda e azienda suggerita; stato da_smistare/smistata/scartata, azienda_id e richiesta_id della richiesta creata.
+Posta in arrivo della casella unica delle richieste da email (fuori dalle aziende): mail importate con testo, allegati salvati (JSON), suggerimento = cliente/cantiere riconosciuti in ogni azienda e azienda suggerita; stato da_smistare/smistata/scartata; creata_come = richiesta o segnalazione, con azienda_id e richiesta_id o segnalazione_id di ciò che è stato creato.
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -1056,12 +1057,14 @@ Posta in arrivo della casella unica delle richieste da email (fuori dalle aziend
 | `stato` | enum('da_smistare','smistata','scartata') |  | 'da_smistare' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
 | `richiesta_id` | int(11) | sì | NULL | → `richieste_extra` (logica) |
+| `creata_come` | varchar(12) |  | '' |  |
+| `segnalazione_id` | int(11) | sì | NULL | → `segnalazioni` (logica) |
 | `smistata_da` | varchar(60) |  | '' |  |
 | `smistata_il` | datetime | sì | NULL |  |
 
 Univoci: `(message_id)`
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `richiesta_id` → `richieste_extra` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `richiesta_id` → `richieste_extra` (relazione logica (gestita dal programma)); `segnalazione_id` → `segnalazioni` (relazione logica (gestita dal programma))
 
 ### `richiesta_righe`
 
@@ -1663,7 +1666,7 @@ Relazioni: `rda_id` → `rda` (vincolo FK, alla cancellazione: cascade); `utente
 
 ## Strade e autostrade
 
-Accordi quadro, attuativi e ODL (tre tabelle separate, senza albero) e cantieri della divisione Strade, collegati con tre campi più il SAL.
+Accordi quadro, attuativi e ODL (tre tabelle separate, senza albero) e cantieri della divisione Strade, collegati con tre campi.
 
 ```mermaid
 erDiagram
@@ -1764,7 +1767,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `str_cantieri`
 
-Strade: cantieri del committente, collegati con tre campi indipendenti ad accordo quadro (aq_id), attuativo (att_id) e ODL (odl_id); sal = numero del SAL (1-20, mostrato come SAL1…SAL20); gruppo (area).
+Strade: cantieri del committente, collegati con tre campi indipendenti ad accordo quadro (aq_id), attuativo (att_id) e ODL (odl_id); gruppo (area).
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -1781,7 +1784,6 @@ Strade: cantieri del committente, collegati con tre campi indipendenti ad accord
 | `aq_id` | int(11) | sì | NULL | → `str_accordi_quadro.id` |
 | `att_id` | int(11) | sì | NULL | → `str_attuativi.id` |
 | `odl_id` | int(11) | sì | NULL | → `str_odl.id` |
-| `sal` | tinyint(3) unsigned | sì | NULL |  |
 | `area_id` | int(11) | sì | NULL | → `aree.id` |
 | `importo_stimato` | decimal(14,2) | sì | NULL |  |
 | `prev_inizio` | date | sì | NULL |  |

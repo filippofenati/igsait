@@ -3451,7 +3451,7 @@ case 'str_dati':
         $altri = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['ragione_sociale']], $st->fetchAll()); }
     json_out(['committenti' => $comm, 'fornitori' => $forn, 'contratti' => $contr, 'cantieri' => $cant, 'altriClienti' => $altri,
         'aree' => aree_divisione((int)(divisione_corrente()['id'] ?? 0)),
-        'areaUtente' => $u['ruolo'] === 'admin' || $u['area_id'] === null ? 0 : (int)$u['area_id'], 'livelli' => LIVELLI_STR, 'salMax' => STR_SAL_MAX, 'stati' => STATI_STR_CONTRATTO, 'scopi' => SCOPI_CONTATTO,
+        'areaUtente' => $u['ruolo'] === 'admin' || $u['area_id'] === null ? 0 : (int)$u['area_id'], 'livelli' => LIVELLI_STR, 'stati' => STATI_STR_CONTRATTO, 'scopi' => SCOPI_CONTATTO,
         'haFacility' => (bool)db()->query("SELECT 1 FROM divisioni WHERE azienda_id = $az AND codice = 'facility' AND attivo = 1")->fetchColumn(),
         'perm' => ['anagrafiche' => permesso($u, 'str_anagrafiche'), 'contratti' => permesso($u, 'str_contratti'), 'cantieri' => permesso($u, 'str_cantieri'), 'importi' => $imp]]);
 
@@ -3609,8 +3609,6 @@ case 'str_cantiere_salva':
         if ($liv[$tp]) { $st = db()->prepare("SELECT committente_id FROM $tab WHERE id = ? AND azienda_id = ?"); $st->execute([$liv[$tp], AZ()]);
             if ((int)$st->fetchColumn() !== (int)$k['id']) errore(LIVELLI_STR[$tp] . ' non valido per questo committente.'); }
     }
-    $sal = (int)preg_replace('/\D/', '', (string)($in['sal'] ?? '')) ?: null;
-    if ($sal !== null && ($sal < 1 || $sal > STR_SAL_MAX)) errore('SAL non valido: da SAL1 a SAL' . STR_SAL_MAX . '.');
     $area = area_della_divisione($in['areaId'] ?? 0, (int)(divisione_corrente()['id'] ?? 0));
     if ($u['ruolo'] !== 'admin' && $u['area_id'] !== null) $area = (int)$u['area_id'];   // chi ha un gruppo lavora solo nel suo
     $coord = fn($v, $n, $max) => ($v === null || $v === '') ? null : (is_numeric($v) && abs((float)$v) <= $max ? round((float)$v, 7) : errore("$n non valida."));
@@ -3618,7 +3616,7 @@ case 'str_cantiere_salva':
         'codice_committente' => testo($in['codiceCommittente'] ?? '', 80, false, 'Codice del committente'), 'descrizione' => testo($in['descrizione'] ?? '', 255, true, 'Descrizione'),
         'descrizione_lunga' => testo($in['descrizioneLunga'] ?? '', 8000, false, 'Descrizione lunga'),
         'latitudine' => $coord($in['latitudine'] ?? null, 'Latitudine', 90), 'longitudine' => $coord($in['longitudine'] ?? null, 'Longitudine', 180),
-        'committente_id' => (int)$k['id'], 'aq_id' => $liv['aq'], 'att_id' => $liv['att'], 'odl_id' => $liv['odl'], 'sal' => $sal, 'area_id' => $area, 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
+        'committente_id' => (int)$k['id'], 'aq_id' => $liv['aq'], 'att_id' => $liv['att'], 'odl_id' => $liv['odl'], 'area_id' => $area, 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
     if (($campi['latitudine'] === null) !== ($campi['longitudine'] === null)) errore('Indica sia la latitudine sia la longitudine (o nessuna delle due).');
     foreach (['prev' => 'prevista', 'prog' => 'programmata', 'eff' => 'effettiva'] as $p => $n) {
         $campi["{$p}_inizio"] = data_iso($in[$p . 'Inizio'] ?? '', "data $n di inizio"); $campi["{$p}_fine"] = data_iso($in[$p . 'Fine'] ?? '', "data $n di fine");
@@ -4077,7 +4075,7 @@ case 'posta_arrivo':
     // posta in arrivo (unica per tutte le aziende) da smistare
     $u = richiedi_perm('richieste', 'L');
     $tutte = !empty($_GET['tutte']);
-    $rows = db()->query("SELECT p.*, a.nome AS azienda, r.anno, r.numero FROM posta_arrivo p LEFT JOIN aziende a ON a.id = p.azienda_id LEFT JOIN richieste_extra r ON r.id = p.richiesta_id
+    $rows = db()->query("SELECT p.*, a.nome AS azienda, r.anno, r.numero, sg.anno AS s_anno, sg.numero AS s_numero FROM posta_arrivo p LEFT JOIN aziende a ON a.id = p.azienda_id LEFT JOIN richieste_extra r ON r.id = p.richiesta_id LEFT JOIN segnalazioni sg ON sg.id = p.segnalazione_id
         WHERE " . ($tutte ? "p.ricevuta >= UTC_TIMESTAMP() - INTERVAL 60 DAY" : "p.stato = 'da_smistare'") . " ORDER BY p.stato = 'da_smistare' DESC, p.id DESC LIMIT 300")->fetchAll();
     $mie = array_values(array_filter(posta_aziende(), fn($a) => $u['ruolo_globale'] === 'admin' || array_filter(divisioni_utente($u, (int)$a['id']), fn($d) => $d['codice'] === 'facility' && !(int)$d['sola_lettura'])));
     $out = [];
@@ -4086,7 +4084,8 @@ case 'posta_arrivo':
         $out[] = ['id' => (int)$r['id'], 'ricevuta' => $r['ricevuta'], 'mittente' => $r['mittente'], 'nomeMittente' => $r['nome_mittente'], 'inoltrataDa' => $r['inoltrata_da'], 'oggetto' => $r['oggetto'],
             'data' => $r['data_mail'], 'testo' => mb_substr((string)$r['testo'], 0, 3000), 'allegati' => array_map(fn($f) => ['nome' => $f['nome'], 'byte' => (int)$f['byte'], 'email' => (int)!empty($f['email'])], json_decode((string)$r['allegati'], true) ?: []),
             'suggerita' => (int)($s['suggerita'] ?? 0), 'perAzienda' => array_values($s['aziende'] ?? []), 'perAziendaId' => array_map('intval', array_keys($s['aziende'] ?? [])),
-            'stato' => $r['stato'], 'azienda' => $r['azienda'], 'richiestaId' => $r['richiesta_id'] ? (int)$r['richiesta_id'] : null, 'richiesta' => $r['anno'] ? sprintf('%d/%03d', $r['anno'], $r['numero']) : '',
+            'stato' => $r['stato'], 'azienda' => $r['azienda'], 'richiestaId' => $r['richiesta_id'] ? (int)$r['richiesta_id'] : null, 'richiesta' => $r['anno'] ? sprintf('%d/%03d', $r['anno'], $r['numero']) : '', 'creataCome' => $r['creata_come'] ?: ($r['richiesta_id'] ? 'richiesta' : ''),
+            'segnalazioneId' => $r['segnalazione_id'] ? (int)$r['segnalazione_id'] : null, 'segnalazione' => $r['s_anno'] ? sprintf('S%d/%03d', $r['s_anno'], $r['s_numero']) : '',
             'smistataDa' => $r['smistata_da'], 'smistataIl' => $r['smistata_il']];
     }
     json_out(['mail' => $out, 'aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], $mie), 'aziendaCorrente' => AZ(), 'puoSmistare' => puo($u, 'richieste', 'M') && $mie]);
@@ -4094,11 +4093,13 @@ case 'posta_arrivo':
 case 'posta_smista':
     $u = richiedi_perm('richieste', 'M');
     $in = input(); $az = (int)($in['aziendaId'] ?? 0); $pid = (int)($in['id'] ?? 0);
+    $come = ($in['come'] ?? 'richiesta') === 'segnalazione' ? 'segnalazione' : 'richiesta';
+    if ($come === 'segnalazione' && !puo($u, 'segnalazioni', 'M')) errore('Non hai i permessi per creare segnalazioni.', 403);
     if ($u['ruolo_globale'] !== 'admin' && !array_filter(divisioni_utente($u, $az), fn($d) => $d['codice'] === 'facility' && !(int)$d['sola_lettura']))
         errore('Non hai accesso alla divisione Facility di quell\'azienda.', 403);
-    [$rid, $num] = posta_smista($pid, $az, $u['username']);
-    registra('posta_smistata', "mail $pid → richiesta $num (" . nome_azienda($az) . ')');
-    json_out(['ok' => true, 'richiestaId' => $rid, 'numero' => $num, 'aziendaId' => $az, 'azienda' => nome_azienda($az)]);
+    [$rid, $num] = posta_smista($pid, $az, $u['username'], $come);
+    registra('posta_smistata', "mail $pid → $come $num (" . nome_azienda($az) . ')');
+    json_out(['ok' => true, 'come' => $come, 'richiestaId' => $rid, 'id' => $rid, 'numero' => $num, 'aziendaId' => $az, 'azienda' => nome_azienda($az)]);
 
 case 'posta_scarta':
     $u = richiedi_perm('richieste', 'M');
@@ -5417,7 +5418,7 @@ function str_cantiere_json(array $k, bool $imp): array
 {
     $j = ['id' => (int)$k['id'], 'codice' => $k['codice'], 'codiceProject' => $k['codice_project'] ?? '', 'codiceCommittente' => $k['codice_committente'], 'descrizione' => $k['descrizione'],
         'descrizioneLunga' => $k['descrizione_lunga'] ?? '', 'latitudine' => $k['latitudine'] === null ? null : (float)$k['latitudine'], 'longitudine' => $k['longitudine'] === null ? null : (float)$k['longitudine'],
-        'committenteId' => (int)$k['committente_id'], 'aqId' => (int)($k['aq_id'] ?? 0), 'attId' => (int)($k['att_id'] ?? 0), 'odlId' => (int)($k['odl_id'] ?? 0), 'sal' => $k['sal'] === null ? 0 : (int)$k['sal'], 'areaId' => (int)($k['area_id'] ?? 0), 'area' => $k['area'] ?? '',
+        'committenteId' => (int)$k['committente_id'], 'aqId' => (int)($k['aq_id'] ?? 0), 'attId' => (int)($k['att_id'] ?? 0), 'odlId' => (int)($k['odl_id'] ?? 0), 'areaId' => (int)($k['area_id'] ?? 0), 'area' => $k['area'] ?? '',
         'note' => $k['note'] ?? '', 'attivo' => (int)$k['attivo'], 'nAllegati' => (int)($k['n_all'] ?? 0), 'aggiornato' => $k['aggiornato'], 'aggiornatoDa' => $k['aggiornato_da']];
     foreach (['prev', 'prog', 'eff'] as $p) { $j[$p . 'Inizio'] = $k[$p . '_inizio'] ?? ''; $j[$p . 'Fine'] = $k[$p . '_fine'] ?? ''; }
     if ($imp) $j['importoStimato'] = $k['importo_stimato'] === null ? null : (float)$k['importo_stimato'];

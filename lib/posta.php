@@ -316,8 +316,8 @@ function posta_importa(string $raw): int
         ->execute([$mid, mb_substr($A['da'], 0, 200), mb_substr($A['nome_da'], 0, 200), mb_substr($A['inoltrata_da'], 0, 200), $A['oggetto'], $A['data'], $A['testo'], json_encode($files, JSON_UNESCAPED_UNICODE), json_encode($sug, JSON_UNESCAPED_UNICODE)]);
     return (int)db()->lastInsertId();
 }
-/** Crea la richiesta extra "da controllare" nell'azienda scelta da una mail in arrivo. Restituisce [id richiesta, numero]. */
-function posta_smista(int $pid, int $az, string $chi): array
+/** Dalla mail in arrivo crea, nell'azienda scelta, una richiesta extra "da controllare" o una segnalazione aperta. Restituisce [id, numero]. */
+function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'): array
 {
     $st = db()->prepare("SELECT * FROM posta_arrivo WHERE id = ? FOR UPDATE"); 
     $pdo = db(); $pdo->beginTransaction();
@@ -344,6 +344,20 @@ function posta_smista(int $pid, int $az, string $chi): array
     if (!$cli) { $cli = posta_cliente_segnaposto($az); $note[] = 'cliente non riconosciuto: da assegnare'; }
     $intest = 'Ricevuta via email da ' . trim(($A['nome_da'] !== '' ? $A['nome_da'] . ' ' : '') . "<{$A['da']}>") . ($A['inoltrata_da'] !== '' ? " (inoltrata da {$A['inoltrata_da']})" : '') . ' il ' . date('d/m/Y', strtotime($A['data'])) . ".\n\n";
     $anno = (int)substr($A['data'], 0, 4) ?: (int)gmdate('Y');
+    if ($come === 'segnalazione') {
+        $s = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM segnalazioni WHERE azienda_id = ? AND anno = ? FOR UPDATE'); $s->execute([$az, $anno]); $num = (int)$s->fetchColumn();
+        $pdo->prepare("INSERT INTO segnalazioni SET cliente_id = ?, destinazione_id = ?, cantiere_id = ?, priorita = 'media', oggetto = ?, descrizione = ?, data = ?, segnalato_da = ?, canale = 'email', note = ?,
+            azienda_id = ?, anno = ?, numero = ?, stato = 'aperta', creato = UTC_TIMESTAMP(), creato_da = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?")
+            ->execute([$cli, $dest, $cant ?: null, $ogg, mb_substr($intest . $desc, 0, 20000), $A['data'] . ' ' . gmdate('H:i:s'), mb_substr(trim(($A['nome_da'] !== '' ? $A['nome_da'] . ' ' : '') . "<{$A['da']}>"), 0, 150),
+                mb_substr('Creata dalla mail. Riconoscimento: ' . implode('; ', $note), 0, 5000), $az, $anno, $num, $chi, $chi]);
+        $sid = (int)$pdo->lastInsertId();
+        $pdo->prepare("INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, 'aperta', 'Segnalazione registrata dalla mail', UTC_TIMESTAMP(), ?)")->execute([$sid, $chi]);
+        $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES ('segnalazione', ?, ?, ?, ?, ?, 'email', ?)"); $ord = 0;
+        foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$sid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], ++$ord]);
+        $pdo->prepare("UPDATE posta_arrivo SET stato = 'smistata', creata_come = 'segnalazione', azienda_id = ?, segnalazione_id = ?, smistata_da = ?, smistata_il = UTC_TIMESTAMP() WHERE id = ?")->execute([$az, $sid, $chi, $pid]);
+        $pdo->commit();
+        return [$sid, sprintf('S%d/%03d', $anno, $num)];
+    }
     $s = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM richieste_extra WHERE anno = ? AND azienda_id = ? FOR UPDATE'); $s->execute([$anno, $az]); $num = (int)$s->fetchColumn();
     $pdo->prepare("INSERT INTO richieste_extra (anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, servizio_id, oggetto, descrizione, categoria, stato, cliente_fatt_id, aggiornato_da, azienda_id,
         origine, email_mittente, email_id, riconoscimento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'preventivo', 'da_controllare', ?, ?, ?, 'email', ?, ?, ?)")
@@ -352,7 +366,7 @@ function posta_smista(int $pid, int $az, string $chi): array
     $cat = posta_categoria_email(); $ord = 0;
     $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, tipo_allegato_id, ordine) VALUES ('richiesta', ?, ?, ?, ?, ?, ?, ?, ?)");
     foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$rid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], 'email', !empty($f['email']) ? $cat : null, ++$ord]);
-    $pdo->prepare("UPDATE posta_arrivo SET stato = 'smistata', azienda_id = ?, richiesta_id = ?, smistata_da = ?, smistata_il = UTC_TIMESTAMP() WHERE id = ?")->execute([$az, $rid, $chi, $pid]);
+    $pdo->prepare("UPDATE posta_arrivo SET stato = 'smistata', creata_come = 'richiesta', azienda_id = ?, richiesta_id = ?, smistata_da = ?, smistata_il = UTC_TIMESTAMP() WHERE id = ?")->execute([$az, $rid, $chi, $pid]);
     $pdo->commit();
     return [$rid, sprintf('%d/%03d', $anno, $num)];
 }
@@ -387,4 +401,6 @@ function posta_tabella_crea(PDO $pdo, string $T): void
       nome_mittente VARCHAR(200) NOT NULL DEFAULT '', inoltrata_da VARCHAR(200) NOT NULL DEFAULT '', oggetto VARCHAR(200) NOT NULL DEFAULT '', data_mail DATE NULL, testo MEDIUMTEXT NULL,
       allegati MEDIUMTEXT NULL, suggerimento MEDIUMTEXT NULL, stato ENUM('da_smistare','smistata','scartata') NOT NULL DEFAULT 'da_smistare', azienda_id INT NULL, richiesta_id INT NULL,
       smistata_da VARCHAR(60) NOT NULL DEFAULT '', smistata_il DATETIME NULL, UNIQUE KEY uk_pa_mid (message_id), KEY k_pa_stato (stato)) $T");
+    // v51: la mail può diventare una richiesta extra o una segnalazione
+    if (!colonna_esiste('posta_arrivo', 'creata_come')) $pdo->exec("ALTER TABLE posta_arrivo ADD creata_come VARCHAR(12) NOT NULL DEFAULT '' AFTER richiesta_id, ADD segnalazione_id INT NULL AFTER creata_come");
 }
