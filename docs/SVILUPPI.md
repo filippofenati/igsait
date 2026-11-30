@@ -127,8 +127,8 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 42 | gestione documentale in ogni divisione (archivio e categorie della divisione) |
 | 43 | cliente di fatturazione sul contratto; rate con calcolo della quota parte (mesi parziali) e contratto |
 | 44 | maggiorazione % sulle rate non piene (costi non frazionabili): parametro dell'azienda, riproposto e modificabile sul contratto |
-| 50 | Strade: tre tabelle separate per accordi quadro, attuativi e ODL; sul cantiere tre campi di collegamento e il SAL (SAL1…SAL20) |
 | 49 | posta in arrivo (`posta_arrivo`) della casella unica delle richieste da email, smistata nell'azienda scelta |
+| 50 | Strade: tre tabelle separate per accordi quadro, attuativi e ODL; sul cantiere tre campi di collegamento e il SAL (SAL1…SAL20) |
 
 ## Tutte le versioni
 
