@@ -695,3 +695,9 @@ table.rdoff td.rdsel{background:#eaf5ee}table.rdoff tr.tot td{border-top:2px sol
 #v-rda .page .card,#v-fornitori .page .card,#v-articoli .page .card{max-width:1600px}
 .allbox{margin-top:4px}
 table.rdrighe th.num,table.rdoff th.num{text-align:right}
+/* budget sommati */
+.somm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;background:#f3f7fb;border:1px solid #dbe5ee;border-radius:8px;padding:7px 10px;margin:6px 0 8px;font-size:13px}
+.somm label.chk{display:inline-flex;flex-direction:row;align-items:center;gap:4px;margin:0}
+.somminfo{font-size:12.5px;color:#33505f;background:#f3f7fb;border-radius:6px;padding:5px 9px;margin:6px 0 0}
+table.cal tr.rg td{background:#eef3f8;font-weight:600;color:#33505f}
+table.cal tr.rgd td{background:#f7f9fb;font-size:12px;color:#55636d}

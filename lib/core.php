@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 39;
+const SCHEMA_VERSIONE = 40;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -1121,6 +1121,9 @@ function aggiorna_schema(): void
     // v39: aree (gruppi di visibilità) di ogni azienda e divisione, gestite in Amministrazione
     if (!colonna_esiste('aree', 'divisione_id')) $pdo->exec('ALTER TABLE aree ADD divisione_id INT NULL, ADD attivo TINYINT(1) NOT NULL DEFAULT 1, ADD KEY k_aree_div (divisione_id)');
     if ($v < 39) migra_aree($pdo);
+    // v40: un previsto (assunzione) può essere sommato ad altri budget ore oltre al suo (gruppi di budget sommati)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS assunzioni_sommati (assunzione_id INT NOT NULL, budget_id INT NOT NULL, PRIMARY KEY (assunzione_id, budget_id), KEY k_asom_bud (budget_id),
+      CONSTRAINT fk_asom_ass FOREIGN KEY (assunzione_id) REFERENCES assunzioni(id) ON DELETE CASCADE, CONSTRAINT fk_asom_bud FOREIGN KEY (budget_id) REFERENCES budget_ore(id) ON DELETE CASCADE) $T");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

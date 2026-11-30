@@ -347,19 +347,29 @@ function bloccoLive(c,y,m,nd,first,last){
   const isF=festivoFn(c.cantiere),reg=regolaCode(c.gestione),extra=c.tipologia==="extra",tipo=extra?"EX":"A";
   // P = somma dei budget ore attivi nel mese (ognuno nel periodo del suo canone)
   const P=new Array(nd).fill(0),perB=new Map();let nB=0;
-  if(!extra)for(const cn of canoniDi(c.id))for(const b of budgetDi(cn.id)){const pe=periodoBudget(c,cn,b);perB.set(b.id,{pe,desc:b.descrizione||cn.descrizione});
-    if(!overlap(pe.ini,pe.fin,first,last))continue;nB++;calcRiga(b.ore,pe.ini,pe.fin,reg,isF,first,nd).forEach((v,i)=>P[i]+=v)}
+  if(!extra)for(const cn of canoniDi(c.id))for(const b of budgetDi(cn.id)){const pe=periodoBudget(c,cn,b),q=budgetDi(cn.id).length;
+    perB.set(b.id,{pe,desc:b.descrizione||cn.descrizione||(q>1?"Budget "+(budgetDi(cn.id).indexOf(b)+1):"Budget ore"),P:null});
+    if(!overlap(pe.ini,pe.fin,first,last))continue;nB++;const v=calcRiga(b.ore,pe.ini,pe.fin,reg,isF,first,nd);perB.get(b.id).P=v;v.forEach((x,i)=>P[i]+=x)}
+  // gruppi di budget sommati: budget collegati dagli stessi previsti (anche a catena)
+  const ASS=assunzioniDi(c.id),princ=a=>perB.has(a.budgetId)?a.budgetId:((a.sommati||[]).find(x=>perB.has(x))||0);
+  const par=new Map([...perB.keys()].map(k=>[k,k])),radice=x=>{while(par.get(x)!==x)x=par.get(x);return x};
+  for(const a of ASS){const pb=princ(a);if(pb)for(const sb of a.sommati||[])if(perB.has(sb)){const r1=radice(sb),r2_=radice(pb);if(r1!==r2_)par.set(r1,r2_)}}
   const righe=[];
-  for(const a of assunzioniDi(c.id)){
-    const bb=!extra&&a.budgetId?perB.get(a.budgetId):null,ini=bb?maxD(bb.pe.ini,a.inizio):a.inizio,fin=bb?minD(bb.pe.fin,a.fine):a.fine;
-    if(!extra&&a.budgetId&&!bb)continue;
-    if(!overlap(ini,fin,first,last))continue;
+  for(const a of ASS){
+    const pb=extra?0:princ(a);
+    if(!extra&&(a.budgetId||(a.sommati||[]).length)&&!pb)continue;
+    const bud=pb?[pb,...(a.sommati||[]).filter(x=>x!==pb&&perB.has(x))]:[];
+    // periodi: quando è attivo almeno uno dei budget, dentro le date del previsto
+    const per=bud.length?unisciPeriodi(bud.map(x=>perB.get(x).pe)).map(q=>({ini:maxD(q.ini,a.inizio),fin:minD(q.fin,a.fine)})).filter(q=>!q.ini||!q.fin||q.ini<=q.fin):[{ini:a.inizio,fin:a.fine}];
+    const vis=per.filter(q=>overlap(q.ini,q.fin,first,last));if(!vis.length)continue;
+    const ini=vis[0].ini,fin=vis[vis.length-1].fin;
+    const base=new Array(nd).fill(0);vis.forEach(q=>calcRiga(a.ore,q.ini,q.fin,reg,isF,first,nd).forEach((v,i)=>base[i]+=v));
     const note=[];
-    if(bb&&nB>1&&bb.desc)note.push(bb.desc);
+    if(bud.length&&nB>1)note.push(bud.map(x=>perB.get(x).desc).filter(Boolean).join(" + "));
     if(a.cantiereTesto&&norm(a.cantiereTesto)!==norm(c.cantiere))note.push("cantiere in Excel: "+a.cantiereTesto);
     if(fromIso(ini)>first)note.push("dal "+itDate(ini).slice(0,5));
     if(fromIso(fin)!=null&&fromIso(fin)<last)note.push("fino al "+itDate(fin).slice(0,5));
-    righe.push({key:"a"+a.id,nome:a.dipendente,tipo,base:calcRiga(a.ore,ini,fin,reg,isF,first,nd),note:note.join(" · ")});
+    righe.push({key:"a"+a.id,nome:a.dipendente,tipo,base,note:note.join(" · "),gruppo:pb?radice(pb):0,_nb:bud.length,_bn:bud.length?bud.map(x=>perB.get(x).desc).join(" + "):""});
   }
   for(const r of S.mese.righe)if(r.cantiereId===c.id)righe.push({key:"x"+r.id,rid:r.id,nome:r.dipendente,tipo,base:new Array(nd).fill(0),note:r.note,aggiunta:true});
   for(const r of righe){
@@ -380,7 +390,19 @@ function bloccoLive(c,y,m,nd,first,last){
       r.tok.push(b);r.v.push(b);r.man.push(false);
     }
   }
-  return {P,righe};
+  // sottogruppi nella rilevazione solo se il cantiere ha più gruppi con budget nel mese
+  const G=new Map();
+  for(const [id,x] of perB){if(!x.P)continue;const r=radice(id);if(!G.has(r))G.set(r,{id:r,nomi:[],P:new Array(nd).fill(0)});const g=G.get(r);g.nomi.push(x.desc);x.P.forEach((v,i)=>g.P[i]+=v)}
+  for(const r of righe)if(r.gruppo&&!G.has(r.gruppo)){const g={id:r.gruppo,nomi:[],P:new Array(nd).fill(0)};for(const [id,x] of perB)if(radice(id)===r.gruppo)g.nomi.push(x.desc);G.set(r.gruppo,g)}
+  const gruppi=G.size>1?[...G.values()].map(g=>({id:g.id,nome:[...new Set(g.nomi)].join(" + "),P:g.P})):null;
+  if(gruppi)righe.forEach(r=>{if(r.note&&!r.aggiunta&&r._nb===1)r.note=r.note.split(" · ").filter(x=>x!==r._bn).join(" · ")});   // nei sottogruppi resta solo l'indicazione dei budget sommati
+  return {P,righe,gruppi};
+}
+/* unione di periodi (date ISO, vuoto = aperto) in intervalli disgiunti */
+function unisciPeriodi(L){
+  const v=L.map(p=>[p.ini?fromIso(p.ini):-1e9,p.fin?fromIso(p.fin):1e9]).sort((a,b)=>a[0]-b[0]),out=[];
+  for(const [a,b] of v){const l=out[out.length-1];if(l&&a<=l[1]+1)l[1]=Math.max(l[1],b);else out.push([a,b])}
+  return out.map(([a,b])=>({ini:a<=-1e9?"":iso(a),fin:b>=1e9?"":iso(b)}));
 }
 function calcolaMese(){
   const y=S.year,m=S.month,nd=daysIn(y,m),first=dn(y,m,1),last=first+nd-1;
@@ -390,16 +412,16 @@ function calcolaMese(){
     const st=S.mese.stati.get(c.id),stato=statoDi(c.id),locked=stato!=="da_inserire"&&st&&st.snapshot;
     const haRighe=S.mese.righe.some(r=>r.cantiereId===c.id);
     if(!locked&&!haRighe&&!overlap(c.inizio,c.fine,first,last))continue;
-    let P,righe;
+    let P,righe,gruppi=null;
     if(locked){
-      P=st.snapshot.P.slice(0,nd);
+      P=st.snapshot.P.slice(0,nd);gruppi=Array.isArray(st.snapshot.gruppi)?st.snapshot.gruppi.map(g=>({...g,P:g.P.slice(0,nd)})):null;
       let live=null;
       righe=st.snapshot.righe.map(r=>{
         let base=r.base;
         if(!Array.isArray(base)){live=live||bloccoLive(c,y,m,nd,first,last);const lr=live.righe.find(x=>x.key===r.key);base=lr?lr.base:new Array(nd).fill(0)}
         return {...r,man:new Array(nd).fill(false),base};
       });
-    }else({P,righe}=bloccoLive(c,y,m,nd,first,last));
+    }else({P,righe,gruppi}=bloccoLive(c,y,m,nd,first,last));
     const rA=righe.filter(r=>r.tipo==="A"),rX=righe.filter(r=>r.tipo==="EX");
     const totA=P.map((_,k)=>sum(rA.map(r=>r.v[k]))),totX=P.map((_,k)=>sum(rX.map(r=>r.v[k])));
     const diff=P.map((p,k)=>r2(totA[k]-p));   // A − P: positivo = sforamento (rosso), negativo = risparmio (verde)
@@ -407,7 +429,8 @@ function calcolaMese(){
     // i cantieri extra non vengono proposti: compaiono solo se l'utente vi ha aggiunto righe o scritto ore nel mese
     const pre=c.id+"|";let haCelle=false;if(extra&&!locked&&!haRighe)for(const k of S.mese.celle.keys())if(k.startsWith(pre)){haCelle=true;break}
     const nascosto=extra&&!locked&&!haRighe&&!haCelle;
-    blocks.push({nascosto,id:c.id,c,stato,locked:!!locked,aggDa:st?st.aggiornatoDa:"",aggIl:st?st.aggiornato:"",P,righe,totA,totX,diff,extra,
+    if(gruppi&&!extra)gruppi.forEach(g=>{g.A=P.map((_,k)=>sum(rA.filter(r=>r.gruppo===g.id).map(r=>r.v[k])))});
+    blocks.push({nascosto,id:c.id,c,stato,locked:!!locked,aggDa:st?st.aggiornatoDa:"",aggIl:st?st.aggiornato:"",P,righe,totA,totX,diff,extra,gruppi:extra?null:gruppi,
       over:extra?0:diff.filter(x=>x>0).length,regola:REGOLE[regolaCode(c.gestione)-1]});
   }
   return {y,m,nd,first,blocks};
@@ -539,7 +562,14 @@ function renderPrevisto(){
     h+=`<tr class="bh st-row-${b.stato}" data-id="${b.id}"><td class="c-name">${vedeVista("cantieri")?`<a class="cant-link" href="#cantieri/${b.c.id}" target="_blank" rel="noopener" title="Apri l'anagrafica del cantiere in una nuova finestra">${esc(b.c.cantiere)}</a>`:esc(b.c.cantiere)}${b.c.destinazione&&norm(b.c.destinazione)!==norm(b.c.cantiere)?`<span class="dest">${esc(b.c.destinazione)}</span>`:""}</td>
       <td class="info" colspan="${nd+2}"><span class="pill st st-${b.stato}" title="${b.aggDa?`da ${esc(b.aggDa)} il ${esc(itDateTime(b.aggIl))}`:""}">${STATI[b.stato]}</span>${b.extra?`<span class="pill tip">Extra</span>`:b.c.tipologia==="periodico"?`<span class="pill tip">Periodici</span>`:""}${!b.extra?(b.over?`<span class="pill bad">A &gt; P in ${b.over} ${b.over===1?"giorno":"giorni"}</span>`:`<span class="pill ok">A ≤ P</span>`):""}${b.extra?"":`<span class="pill rule">Festivi: ${esc(b.regola)}</span>`}${b.c.note?`<span class="pill nota" title="${esc(b.c.note)}" tabindex="0">Note</span>`:""}${!V.dipMode&&!b.righe.length?`<span class="pill warn">Nessun dipendente nel mese</span>`:""}<span class="bh-act">${editabile&&b.extra&&b.righe.length?`<button class="btn small ${S.selMode&&S.selMode.cid===b.id?"primary":""}" data-selmode="${b.id}">${S.selMode&&S.selMode.cid===b.id?"Selezione attiva":"Collega ore"}</button>`:""}${editabile?`<button class="btn small" data-addrow="${b.id}">+ Dipendente</button>`:""}${pulsantiStato(b)}</span></td></tr>`;
     if(!b.extra)h+=`<tr class="rp"><td class="c-name">Budget previsto</td><td class="c-tipo">P</td><td class="c-tot">${fmt(tPb)}</td>${cells(b.P)}</tr>`;
-    if(!col)for(const r of b.rows){
+    // con più gruppi di budget sommati: per ogni gruppo il suo P, i suoi dipendenti e lo scostamento; poi le altre righe
+    let seq=b.rows;
+    if(b.gruppi&&!col){const ids=new Set(b.gruppi.map(g=>g.id)),altre=b.rows.filter(r=>!ids.has(r.gruppo));
+      seq=[];b.gruppi.forEach(g=>{seq.push({sub:g});seq.push(...b.rows.filter(r=>r.gruppo===g.id));seq.push({subEnd:g})});if(altre.length){seq.push({altre:true});seq.push(...altre)}}
+    if(!col)for(const r of seq){
+      if(r.sub){const g=r.sub;h+=`<tr class="rg"><td class="c-name" title="Budget sommati: le ore lavorate dei dipendenti qui sotto si confrontano con questo budget">↳ ${esc(g.nome)}</td><td class="c-tipo">P</td><td class="c-tot">${fmt(sum(g.P))}</td>${cells(g.P)}</tr>`;continue}
+      if(r.subEnd){const g=r.subEnd,dg=g.P.map((p,k)=>r2((g.A?g.A[k]:0)-p)),tg=sum(dg);h+=`<tr class="rgd"><td class="c-name">A − P ${esc(g.nome)}</td><td class="c-tipo">A−P</td><td class="c-tot${tg>0.005?" neg":tg<-0.005?" risp":""}">${fmt(r2(tg))}</td>${cells(dg,true)}</tr>`;continue}
+      if(r.altre){h+=`<tr class="rg"><td class="c-name">↳ Altre righe</td><td class="c-tipo"></td><td class="c-tot"></td>${cells(new Array(b.P.length).fill(0))}</tr>`;continue}
       const inSel=S.selMode&&S.selMode.cid===b.id;
       const dc=r.tok.map((t,k)=>{
         const lk=S.mese.coll.get(`${b.id}|${r.key}|${k+1}`);
@@ -630,7 +660,7 @@ async function cambiaStato(cid,nuovo){
       await caricaDati();               // dati freschi prima di congelare il mese
       const b=calcolaMese().blocks.find(x=>x.id===cid);
       if(!b){toast("Cantiere non trovato: ricarica la pagina.");return}
-      snapshot={P:b.P,righe:b.righe.map(r=>({key:r.key,nome:r.nome,tipo:r.tipo,tok:r.tok,v:r.v,base:r.base,note:r.note||"",aggiunta:!!r.aggiunta}))};
+      snapshot={P:b.P,gruppi:b.gruppi?b.gruppi.map(g=>({id:g.id,nome:g.nome,P:g.P})):null,righe:b.righe.map(r=>({key:r.key,nome:r.nome,tipo:r.tipo,tok:r.tok,v:r.v,base:r.base,note:r.note||"",aggiunta:!!r.aggiunta,gruppo:r.gruppo||0}))};
     }
     await api("stato_salva",{cantiereId:cid,anno:S.year,mese:S.month,stato:nuovo,atteso:att,snapshot});
     toast(`${c.cantiere}: ${STATI[nuovo]}`);await caricaMese();
@@ -759,11 +789,22 @@ function openCantiere(id){
   const c=S.cantieri.get(id);if(!c)return;
   S.sel=id;S.dirty=false;
   const ass=assunzioniDi(id).map(a=>({...clone(a),ore:normOre(a.ore)})),usate=new Set();
-  const K=canoniDi(id).map(cn=>({...clone(cn),B:budgetDi(cn.id).map(b=>({...clone(b),ore:normOre(b.ore),A:ass.filter(a=>a.budgetId===b.id&&usate.add(a.id))}))}));
+  const bIds=new Set(canoniDi(id).flatMap(cn=>budgetDi(cn.id).map(b=>b.id))),idK=new Map();
+  ass.forEach(a=>{a._pb=bIds.has(a.budgetId)?a.budgetId:((a.sommati||[]).find(x=>bIds.has(x))||0)});   // budget principale (se il suo è stato tolto, il primo sommato)
+  const K=canoniDi(id).map(cn=>({...clone(cn),B:budgetDi(cn.id).map(b=>{const k=nuovaChiaveB();idK.set(b.id,k);return {...clone(b),_k:k,ore:normOre(b.ore),A:ass.filter(a=>a._pb===b.id&&usate.add(a.id))}})}));
+  ass.forEach(a=>{a.insieme=(a.sommati||[]).filter(x=>x!==a._pb&&idK.has(x)).map(x=>idK.get(x))});
   S.draft={id,isNew:false,c:clone(c),K,AL:ass.filter(a=>!usate.has(a.id)),tutti:S.draft&&S.draft.id===id?S.draft.tutti:false};
   renderList();renderEditor();
 }
-const nuovoBudget=()=>({id:0,descrizione:"",inizio:"",fine:"",ore:new Array(28).fill(0),A:[]});
+let BK=0;const nuovaChiaveB=()=>"bk"+(++BK);
+const nuovoBudget=()=>({id:0,_k:nuovaChiaveB(),descrizione:"",inizio:"",fine:"",ore:new Array(28).fill(0),A:[]});
+/* budget sommati: elenco dei budget del draft, nome leggibile, gruppo (budget collegati dai previsti) */
+function budgetsDraft(D){const L=[];D.K.forEach((cn,i)=>cn.B.forEach((b,j)=>L.push({cn,b,i,j})));return L}
+function nomeBudgetDraft(D,x){return (x.b.descrizione||(x.cn.B.length>1?"budget "+(x.j+1):"budget ore"))+(D.K.length>1?" · "+(x.cn.descrizione||"canone "+periodoTxt(x.cn.inizio,x.cn.fine)):"")}
+function gruppoB(D,b){const L=budgetsDraft(D),adj=new Map(L.map(x=>[x.b._k,new Set()]));
+  for(const x of L)for(const a of x.b.A)for(const k of a.insieme||[])if(adj.has(k)){adj.get(x.b._k).add(k);adj.get(k).add(x.b._k)}
+  const vis=new Set([b._k]),q=[b._k];while(q.length){for(const n of adj.get(q.shift())||[])if(!vis.has(n)){vis.add(n);q.push(n)}}
+  return L.filter(x=>vis.has(x.b._k))}
 const nuovoCanone=ini=>({id:0,descrizione:"",importo:null,frequenzaId:0,fatturazione:"posticipata",contoRicavoId:0,inizio:ini||"",fine:"",note:"",B:[nuovoBudget()]});
 async function nuovoCantiere(clienteId){
   if(S.dirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;
@@ -784,9 +825,10 @@ function weekGrid(key,ore){
 }
 /* percorso nel draft: "k0" canone, "k0.b1" budget, "k0.b1.a2" dipendente del budget, "l3" dipendente senza budget */
 function nodo(p){const D=S.draft;let n=null;for(const s of String(p).split(".")){const i=+s.slice(1);n=s[0]==="k"?D.K[i]:s[0]==="b"?n.B[i]:s[0]==="a"?n.A[i]:s[0]==="l"?D.AL[i]:null;if(!n)return null}return n}
-function copertura(b){const A=b.A.filter(a=>!a.fine||a.fine>=oggiIso()),p=sum(b.ore),a=sum(A.map(x=>sum(x.ore)));
-  const diff=b.ore.map((v,i)=>r2(v-A.reduce((s,x)=>s+(x.ore[i]||0),0))),neg=diff.some(v=>v<0);
-  return {p,a,diff,neg,txt:`P ${fmt(p)||0} h · A ${fmt(a)||0} h (dipendenti non terminati) · differenza <b class="${p-a<0?"over":""}">${fmt(r2(p-a))||0} h</b> su 28 giorni${neg?` · <span class="over">in alcuni giorni le ore dei dipendenti superano il budget</span>`:""}`}}
+function copertura(b){const G=S.draft?gruppoB(S.draft,b):[{b}],ore=b.ore.map((_,i)=>G.reduce((s,x)=>s+(x.b.ore[i]||0),0));
+  const A=G.flatMap(x=>x.b.A).filter(a=>!a.fine||a.fine>=oggiIso()),p=sum(ore),a=sum(A.map(x=>sum(x.ore)));
+  const diff=ore.map((v,i)=>r2(v-A.reduce((s,x)=>s+(x.ore[i]||0),0))),neg=diff.some(v=>v<0);
+  return {p,a,diff,neg,txt:`${G.length>1?`<b>Budget sommati (${G.map(x=>esc(nomeBudgetDraft(S.draft,x))).join(" + ")})</b> · `:""}P ${fmt(p)||0} h · A ${fmt(a)||0} h (dipendenti non terminati) · differenza <b class="${p-a<0?"over":""}">${fmt(r2(p-a))||0} h</b> su 28 giorni${neg?` · <span class="over">in alcuni giorni le ore dei dipendenti superano il budget</span>`:""}`}}
 function cmpGrid(diff){
   let h=`<table class="wk"><thead><tr><th></th>${GG.map(g=>`<th>${g}</th>`).join("")}</tr></thead><tbody>`;
   for(let w=0;w<4;w++){h+=`<tr><th>Sett. ${w+1}</th>`;for(let d=0;d<7;d++){const v=diff[w*7+d];h+=`<td class="cmp${v<0?" neg":""}">${fmt(v)||"·"}</td>`}h+=`</tr>`}
@@ -798,14 +840,14 @@ function opzioniClienti(sel){
 }
 const opz=(L,sel,vuoto)=>`<option value="0">${vuoto}</option>`+L.map(x=>`<option value="${x.id}" ${x.id===sel?"selected":""}>${esc(x.nome)}</option>`).join("");
 const pillStato=s=>`<span class="pill per-${s}">${s==="attivo"?"in corso":s}</span>`;
-function htmlDip(a,path,tit,pe){
+function htmlDip(a,path,tit,pe,somm){
   const ini=pe?maxD(pe.ini,a.inizio):a.inizio,fin=pe?minD(pe.fin,a.fine):a.fine,st=statoPer(ini,fin);
   return `<details class="emp dip" data-dp="${path}" ${a._open||!a.dipendente?"open":""}><summary><b>${esc(a.dipendente||"Nuovo dipendente")}</b> ${pillStato(st)} <span class="note">${periodoTxt(ini,fin)} · ${fmt(sum(a.ore))||0} h su 28 giorni · ${esc(GG.filter((g,i)=>a.ore.some((v,j)=>j%7===i&&v>0)).join(" "))}</span><span class="note apri">modifica</span></summary><div class="fields">
       <label>Dipendente<input data-p="${path}" data-f="dipendente" list="dipList" autocomplete="off" value="${esc(a.dipendente)}" ${tit?`placeholder="${tit}"`:""}></label>
       <label>Dal <small>(vuoto = dall'inizio del budget)</small><input type="date" data-p="${path}" data-f="inizio" value="${esc(a.inizio||"")}"></label>
       <label>Al <small>(vuoto = fino a fine budget)</small><input type="date" data-p="${path}" data-f="fine" value="${esc(a.fine||"")}"></label>
       <label>&nbsp;<span class="actions"><button class="btn small" type="button" data-copy="${path}">Copia sett. 1 su tutte</button><button class="btn small danger" type="button" data-del="${path}">Rimuovi</button></span></label>
-    </div>${weekGrid(path,a.ore)}</details>`;
+    </div>${somm||""}${weekGrid(path,a.ore)}</details>`;
 }
 function renderEditor(){
   const D=S.draft;if(!D){$("editor").innerHTML=`<div class="empty">Seleziona un cantiere dall'elenco.</div>`;return}
@@ -867,10 +909,18 @@ function renderEditor(){
           </div>${weekGrid(bp,b.ore)}
           <details class="cop"><summary data-cop="${bp}">Copertura: ${cp.txt}</summary><div data-cmp="${bp}">${cmpGrid(cp.diff)}</div></details>
           <div class="rowflex" style="margin-top:10px"><h4 style="margin:0">Dipendenti previsti su questo budget (${b.A.length})</h4><button class="btn small primary" type="button" data-adda="${bp}">+ Dipendente</button></div>`;
-        b.A.forEach((a,x)=>{const ap=`${bp}.a${x}`,ae={ini:maxD(pe.ini,a.inizio),fin:minD(pe.fin,a.fine)};
+        const altriB=budgetsDraft(D).filter(x=>x.b!==b);
+        b.A.forEach((a,x)=>{const ap=`${bp}.a${x}`;
+          // periodo: quando è attivo almeno uno dei budget (il suo e quelli sommati)
+          const lk=altriB.filter(y=>(a.insieme||[]).includes(y.b._k)),pu=lk.reduce((u,y)=>{const q=periodoBudget(c,y.cn,y.b);return {ini:!u.ini||!q.ini?"":(q.ini<u.ini?q.ini:u.ini),fin:!u.fin||!q.fin?"":(q.fin>u.fin?q.fin:u.fin)}},pe);
+          const ae={ini:maxD(pu.ini,a.inizio),fin:minD(pu.fin,a.fine)};
           if(statoPer(ae.ini,ae.fin)==="scaduto"&&!D.tutti&&a.id&&sb!=="scaduto"){nasc++;return}
-          h+=htmlDip(a,ap,"",pe)});
+          const somm=altriB.length?`<div class="somm"><b>Sommato anche a:</b> ${altriB.map(y=>`<label class="chk"><input type="checkbox" data-ins="${ap}" value="${y.b._k}" ${(a.insieme||[]).includes(y.b._k)?"checked":""}> ${esc(nomeBudgetDraft(D,y))}</label>`).join("")}
+            <span class="note">le ore lavorate di questo dipendente si confrontano con la somma dei budget spuntati</span></div>`:"";
+          h+=htmlDip(a,ap,"",pu,somm)});
         if(!b.A.length)h+=`<p class="note">Nessun dipendente su questo budget.</p>`;
+        const daAltri=altriB.flatMap(y=>y.b.A.filter(a=>(a.insieme||[]).includes(b._k)).map(a=>`${esc(a.dipendente||"(senza nome)")} <span class="note">(da ${esc(nomeBudgetDraft(D,y))})</span>`));
+        if(daAltri.length)h+=`<p class="somminfo">Sommati anche su questo budget: ${daAltri.join(", ")}</p>`;
         h+=`</div>`;
       });
     }
@@ -919,6 +969,7 @@ function refreshSums(key){
 $("editor").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.dp){const n=nodo(d.dataset.dp);if(n)n._open=d.open}},true);
 $("editor").addEventListener("change",e=>{
   const t=e.target,D=S.draft;if(!D)return;
+  if(t.dataset.ins){const a=nodo(t.dataset.ins);a.insieme=(a.insieme||[]).filter(k=>k!==t.value);if(t.checked)a.insieme.push(t.value);a._open=true;S.dirty=true;const sy=scrollY;renderEditor();scrollTo(0,sy);return}
   if(t.dataset.k){const ore=nodo(t.dataset.k).ore,v=parseNum(t.value);
     if(isNaN(v)||v<0||v>24){toast("Valore non valido: usa un numero tra 0 e 24, es. 1,5 oppure 10/6");t.value=fmtIn(ore[+t.dataset.i]);return}
     ore[+t.dataset.i]=v;t.value=fmtIn(v);refreshSums(t.dataset.k);markDirty();return}
@@ -989,6 +1040,8 @@ $("rnForm").addEventListener("submit",e=>{e.preventDefault();
   const nuovo={...clone(cn),id:0,importo:imp,inizio:dal,fine:cn.fine&&cn.fine>=dal?cn.fine:"",B:[]};
   if($("rnBud").checked)for(const b of cn.B){const pe=periodoBudget(D.c,cn,b);if(!attivoAl(pe.ini,pe.fin))continue;
     nuovo.B.push({...clone(b),id:0,inizio:"",fine:"",A:$("rnDip").checked?b.A.filter(a=>attivoAl(maxD(pe.ini,a.inizio),minD(pe.fin,a.fine))).map(a=>({...clone(a),id:0,inizio:"",fine:""})):[]})}
+  const mk=new Map();nuovo.B.forEach(b=>{const k=nuovaChiaveB();mk.set(b._k,k);b._k=k});
+  nuovo.B.forEach(b=>b.A.forEach(a=>{a.insieme=(a.insieme||[]).filter(k=>mk.has(k)).map(k=>mk.get(k))}));
   if(!nuovo.B.length&&D.c.tipologia!=="extra")nuovo.B.push(nuovoBudget());
   // chiusura del vecchio canone (e di budget/dipendenti che andavano oltre)
   cn.fine=fine;for(const b of cn.B){if(b.fine&&b.fine>fine)b.fine=fine;for(const a of b.A)if(a.fine&&a.fine>fine)a.fine=fine}
@@ -1009,7 +1062,8 @@ async function salvaCantiere(){
       for(const a of b.A){if(!String(a.dipendente).trim()){toast(`${n}: indica il nome di ogni dipendente`);return}if(a.inizio&&a.fine&&a.fine<a.inizio){toast(`Date non valide per ${a.dipendente}`);return}}}}
   for(const a of D.AL)if(!String(a.dipendente).trim()){toast("Indica il nome di ogni dipendente");return}
   const btn=$("bSave");btn.disabled=true;btn.textContent="Salvataggio…";
-  const pA=a=>({id:a.id||0,dipendente:a.dipendente,inizio:a.inizio||"",fine:a.fine||"",ore:a.ore});
+  const pos=new Map();D.K.forEach((cn,i)=>cn.B.forEach((b,j)=>pos.set(b._k,[i,j])));
+  const pA=a=>({id:a.id||0,dipendente:a.dipendente,inizio:a.inizio||"",fine:a.fine||"",ore:a.ore,sommati:(a.insieme||[]).filter(k=>pos.has(k)).map(k=>pos.get(k))});
   try{
     const r=await api("cantiere_salva",{cantiere:{id:D.id||0,clienteId:c.clienteId,cantiere:c.cantiere,inizio:c.inizio||"",fine:c.fine||"",gestione:c.gestione,versione:c.versione||0,
       tipologia:c.tipologia||"ordinario",areaId:c.areaId||0,servizioId:c.servizioId||0,destinazioneId:c.destinazioneId||0,codiceProject:c.codiceProject||"",cdcProject:c.cdcProject||"",note:c.note||"",clienteFattId:c.clienteFattId||0},

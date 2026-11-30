@@ -195,13 +195,16 @@ case 'dati':
             }
         }
     }
-    $ass = [];
+    $ass = []; $somm = [];
+    $st = db()->prepare("SELECT s.assunzione_id, s.budget_id FROM assunzioni_sommati s JOIN assunzioni a ON a.id = s.assunzione_id JOIN cantieri k ON k.id = a.cantiere_id WHERE $w");
+    $st->execute($p);
+    foreach ($st as $r) $somm[(int)$r['assunzione_id']][] = (int)$r['budget_id'];
     $st = db()->prepare("SELECT a.*, k.id_riga AS padre FROM assunzioni a JOIN cantieri k ON k.id = a.cantiere_id WHERE $w ORDER BY a.id_riga");
     $st->execute($p);
     foreach ($st as $r) {
         $ass[] = ['id' => (int)$r['id'], 'idRiga' => (int)$r['id_riga'], 'idPadre' => (int)$r['padre'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendenteId' => (int)$r['dipendente_id'],
             'dipendente' => $r['dipendente'], 'cantiereTesto' => $r['cantiere_testo'], 'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? '',
-            'ore' => json_decode($r['ore'], true), 'budgetId' => (int)($r['budget_id'] ?? 0)];
+            'ore' => json_decode($r['ore'], true), 'budgetId' => (int)($r['budget_id'] ?? 0), 'sommati' => $somm[(int)$r['id']] ?? []];
     }
     // canoni (importi solo a chi vede anagrafiche/contabilità) e budget ore
     $canoni = [];
@@ -572,14 +575,17 @@ case 'cantiere_salva':
     $st->execute([$id]);
     foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $aid) if (!in_array((int)$aid, $tieniA, true)) $pdo->prepare('DELETE FROM assunzioni WHERE id = ?')->execute([$aid]);
     // scrittura
-    $salvaA = function (array $a, ?int $bid) use ($pdo, $id, $u) {
+    $legami = [];   // [id assunzione, [[canone, budget], ...]]
+    $salvaA = function (array $a, ?int $bid) use ($pdo, $id, $u, &$legami) {
         $did = dipendente_id_da_nome($a['dipendente'], $u['username']);
         $dip = nome_dipendente($did);
         if ($a['id']) $pdo->prepare('UPDATE assunzioni SET dipendente = ?, dipendente_id = ?, inizio = ?, fine = ?, ore = ?, budget_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ?')
             ->execute([$dip, $did, $a['inizio'], $a['fine'], $a['ore'], $bid, $u['username'], $a['id'], $id]);
         else $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, budget_id, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
             ->execute([prossimo_id_riga(), $id, $dip, $did, '', $a['inizio'], $a['fine'], $a['ore'], $bid, $u['username']]);
+        $legami[] = [$a['id'] ?: (int)$pdo->lastInsertId(), $bid, $a['sommati'] ?? []];
     };
+    $mappaB = [];   // "canone.budget" (posizioni nel salvataggio) => id del budget
     foreach ($C as $i => $x) if ($x['id']) {   // non si può chiudere (o spostare) un canone prima delle rate già fatturate
         $st = $pdo->prepare('SELECT MIN(periodo_dal) dal, MAX(periodo_al) al FROM rate_fatturazione WHERE canone_id = ?');
         $st->execute([$x['id']]);
@@ -587,21 +593,26 @@ case 'cantiere_salva':
         if ($r['al'] && $x['fine'] && $x['fine'] < $r['al']) errore('Canone ' . ($i + 1) . ': ha rate già fatturate fino al ' . date('d/m/Y', strtotime($r['al'])) . '; la data fine non può essere precedente. Per rinnovarlo scegli una data successiva, oppure annulla prima quelle rate.');
         if ($r['dal'] && $x['inizio'] && $x['inizio'] > $r['dal']) errore('Canone ' . ($i + 1) . ': ha rate già fatturate dal ' . date('d/m/Y', strtotime($r['dal'])) . '; la data inizio non può essere successiva.');
     }
-    foreach ($C as $x) {
+    foreach ($C as $ci => $x) {
         $v = [$x['descrizione'], $x['importo'], $x['frequenza'], $x['fatturazione'], $x['conto'], $x['inizio'], $x['fine'], $x['note'], $u['username']];
         if ($x['id']) { $pdo->prepare('UPDATE canoni SET descrizione = ?, importo = ?, frequenza_id = ?, fatturazione = ?, conto_ricavo_id = ?, inizio = ?, fine = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ?')
             ->execute(array_merge($v, [$x['id'], $id])); $cnid = $x['id']; }
         else { $pdo->prepare('INSERT INTO canoni (descrizione, importo, frequenza_id, fatturazione, conto_ricavo_id, inizio, fine, note, aggiornato_da, cantiere_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute(array_merge($v, [$id])); $cnid = (int)$pdo->lastInsertId(); }
-        foreach ($x['B'] as $b) {
+        foreach ($x['B'] as $bj => $b) {
             $vb = [$cnid, $b['descrizione'], $b['inizio'], $b['fine'], $b['ore'], $u['username']];
             if ($b['id']) { $pdo->prepare('UPDATE budget_ore SET canone_id = ?, descrizione = ?, inizio = ?, fine = ?, ore = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ?')
                 ->execute(array_merge($vb, [$b['id'], $id])); $bid = $b['id']; }
             else { $pdo->prepare('INSERT INTO budget_ore (canone_id, descrizione, inizio, fine, ore, aggiornato_da, cantiere_id) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute(array_merge($vb, [$id])); $bid = (int)$pdo->lastInsertId(); }
+            $mappaB["$ci.$bj"] = $bid;
             foreach ($b['A'] as $a) $salvaA($a, $bid);
         }
     }
     foreach ($AL as $a) $salvaA($a, null);
+    // budget sommati: oltre al budget principale, il previsto conta anche su questi (stesso cantiere)
+    $pdo->prepare('DELETE s FROM assunzioni_sommati s JOIN assunzioni a ON a.id = s.assunzione_id WHERE a.cantiere_id = ?')->execute([$id]);
+    $insS = $pdo->prepare('INSERT IGNORE INTO assunzioni_sommati (assunzione_id, budget_id) VALUES (?, ?)');
+    foreach ($legami as [$aid, $bid, $somm]) foreach ($somm as [$ci, $bj]) { $sb = $mappaB["$ci.$bj"] ?? null; if ($sb && $sb !== $bid) $insS->execute([$aid, $sb]); }
     $pdo->commit();
     registra('cantiere_salva', $nome);
     json_out(['ok' => true, 'id' => $id]);
@@ -4156,10 +4167,13 @@ function duplica_in_azienda(string $tipo, int $id, int $az, string $chi): array
         }
         $st = db()->prepare('SELECT * FROM assunzioni WHERE cantiere_id = ? ORDER BY id');
         $st->execute([$id]);
+        $sommA = db()->prepare('SELECT budget_id FROM assunzioni_sommati WHERE assunzione_id = ?');
         foreach ($st->fetchAll() as $a) {
             $did = $a['dipendente_id'] ? duplica_in_azienda('dipendente', (int)$a['dipendente_id'], $az, $chi)[0] : null;
             db()->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, budget_id, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
                 ->execute([prossimo_id_riga(), $nuovo, $a['dipendente'], $did, $a['cantiere_testo'], $a['inizio'], $a['fine'], $a['ore'], $mb[(int)$a['budget_id']] ?? null, $chi]);
+            $na = (int)db()->lastInsertId(); $sommA->execute([$a['id']]);
+            foreach ($sommA->fetchAll(PDO::FETCH_COLUMN) as $sb) if (isset($mb[(int)$sb])) db()->prepare('INSERT IGNORE INTO assunzioni_sommati (assunzione_id, budget_id) VALUES (?, ?)')->execute([$na, $mb[(int)$sb]]);
         }
     }
     if ($tipo === 'listino') {
@@ -4231,7 +4245,9 @@ function assunzione_valida($a): array
     $ai = data_iso($a['inizio'] ?? '', "data inizio di $nome");
     $af = data_iso($a['fine'] ?? '', "data fine di $nome");
     if ($ai && $af && $af < $ai) errore("Date non valide per $nome.");
-    return ['id' => (int)($a['id'] ?? 0), 'dipendente' => $nome, 'inizio' => $ai, 'fine' => $af, 'ore' => ore_valide($a['ore'] ?? null)];
+    $somm = [];
+    foreach ((array)($a['sommati'] ?? []) as $x) if (is_array($x) && count($x) === 2) $somm[] = [(int)$x[0], (int)$x[1]];
+    return ['id' => (int)($a['id'] ?? 0), 'dipendente' => $nome, 'inizio' => $ai, 'fine' => $af, 'ore' => ore_valide($a['ore'] ?? null), 'sommati' => $somm];
 }
 
 function numero_o_null($v, string $campo, float $max): ?float
