@@ -1,4 +1,4 @@
-# IgsaFacility
+# igsait — IgsaFacility
 
 Gestionale web di IGSA srl per il Facility Management (e la divisione Strade e autostrade): cantieri, contratti, canoni, budget ore, assunzioni, rilevazione ore, richieste extra e rapportini, preventivi, acquisti/RdA, contabilità analitica, rate di fatturazione, documentale.
 
@@ -25,6 +25,7 @@ In produzione su **https://igsait.com** (Hostinger, `public_html`).
 | `install.php`, `config.sample.php`, `LEGGIMI_INSTALLAZIONE.txt` | prima installazione |
 | `aggiorna.php` | pubblicazione remota dei file |
 | `docs/SVILUPPI.md` | storia degli sviluppi, versione per versione |
+| `strumenti-excel/` | strumenti Excel e di supporto (previsto in Excel/VBA, copia tabelle analitica di Project, esempi) |
 
 **Mai nel repository:** `config.php` (credenziali), `installato.lock`, la cartella `allegati/` (documenti e backup). Sono esclusi da `.gitignore`.
 
