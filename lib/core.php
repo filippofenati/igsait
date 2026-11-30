@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 53;
+const SCHEMA_VERSIONE = 54;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -273,15 +273,17 @@ const FUNZIONI_STRADE = [
     'str_contratti'   => ['Accordi quadro, attuativi e ODL', 'sezione'],
     'str_cantieri'    => ['Cantieri stradali', 'sezione'],
     'str_prestazioni' => ['Documenti prestazione dei cantieri (personale, mezzi, attrezzature, materiali, meteo)', 'sezione'],
+    'str_costi'       => ['Costi e contabilità dei cantieri (vista del capo cantiere: costi per giorno, voci di elenco prezzi, costi/ricavi)', 'sezione'],
+    'str_tariffe'     => ['Costi orari per mese di dipendenti, mezzi e attrezzature', 'sezione'],
     'str_importi'     => ['Vedere importi e residui (accordi, attuativi, ODL, cantieri)', 'azione'],
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
 ];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'acquisti'      => ['str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'capo_cantiere' => ['str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'titolare'      => ['str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'acquisti'      => ['str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'capo_cantiere' => ['str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     'magazzino'     => ['str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
@@ -1209,6 +1211,15 @@ function aggiorna_schema(): void
       CONSTRAINT fk_pr_prest FOREIGN KEY (prestazione_id) REFERENCES str_prestazioni(id) ON DELETE CASCADE, CONSTRAINT fk_pr_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id),
       CONSTRAINT fk_pr_mezzo FOREIGN KEY (mezzo_id) REFERENCES str_mezzi(id), CONSTRAINT fk_pr_attr FOREIGN KEY (attrezzatura_id) REFERENCES str_attrezzature(id),
       CONSTRAINT fk_pr_art FOREIGN KEY (articolo_id) REFERENCES articoli(id), CONSTRAINT fk_pr_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id)) $T");
+    // v54: costi orari per mese (dipendenti, mezzi, attrezzature) e contabilità del cantiere sulle voci di elenco prezzi (per giorno)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_costi_orari (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, genere ENUM('dipendente','mezzo','attrezzatura') NOT NULL, ref_id INT NOT NULL,
+      anno SMALLINT NOT NULL, mese TINYINT NOT NULL, costo DECIMAL(10,4) NOT NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_costo (azienda_id, genere, ref_id, anno, mese), CONSTRAINT fk_costo_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_contabilita (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, cantiere_id INT NOT NULL, data DATE NOT NULL, voce_id INT NOT NULL,
+      quantita DECIMAL(14,3) NOT NULL, prezzo DECIMAL(14,4) NOT NULL, ribasso DECIMAL(7,4) NOT NULL DEFAULT 0, listino_id INT NULL, note VARCHAR(255) NOT NULL DEFAULT '', ordine SMALLINT NOT NULL DEFAULT 0,
+      origine VARCHAR(12) NOT NULL DEFAULT 'manuale', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_cont_cant (cantiere_id, data),
+      CONSTRAINT fk_cont_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_cont_cant FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id),
+      CONSTRAINT fk_cont_voce FOREIGN KEY (voce_id) REFERENCES str_voci(id), CONSTRAINT fk_cont_list FOREIGN KEY (listino_id) REFERENCES str_listini(id) ON DELETE SET NULL) $T");
     foreach (STR_TABELLE as $tp => $tab) if (!colonna_esiste($tab, 'listino_id')) $pdo->exec("ALTER TABLE $tab ADD listino_id INT NULL, ADD CONSTRAINT fk_{$tp}_list FOREIGN KEY (listino_id) REFERENCES str_listini(id)");
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);

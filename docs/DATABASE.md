@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 53** (89 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 54** (91 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -39,7 +39,7 @@ erDiagram
 5. [Extra, segnalazioni e commerciale](#extra-segnalazioni-e-commerciale) — `richieste_extra`, `posta_arrivo`, `richiesta_righe`, `rapportini`, `collegamenti_extra`, `attivita_extra`, `segnalazioni`, `segnalazioni_stati`, `tipi_segnalazione`, `preventivi`, `preventivi_stati`, `preventivi_modelli`, `listini`, `listino_righe`
 6. [Fatturazione e contabilità analitica](#fatturazione-e-contabilit-analitica) — `rate_fatturazione`, `movimenti_analitici`, `mesi_analitica`, `piano_conti`, `prj_analitica`, `prj_import_excel`, `prj_vds_map`
 7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_righe`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
-8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`, `str_mezzi`, `str_attrezzature`, `str_prestazioni`, `str_prest_righe`
+8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`, `str_mezzi`, `str_attrezzature`, `str_prestazioni`, `str_prest_righe`, `str_costi_orari`, `str_contabilita`
 9. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
 10. Altre tabelle — `storico_modifiche`
 
@@ -1676,6 +1676,8 @@ erDiagram
     aziende ||--o{ str_attrezzature : "azienda_id"
     aziende ||--o{ str_attuativi : "azienda_id"
     aziende ||--o{ str_cantieri : "azienda_id"
+    aziende ||--o{ str_contabilita : "azienda_id"
+    aziende ||--o{ str_costi_orari : "azienda_id"
     aziende ||--o{ str_listini : "azienda_id"
     aziende ||--o{ str_mezzi : "azienda_id"
     aziende ||--o{ str_odl : "azienda_id"
@@ -1693,14 +1695,17 @@ erDiagram
     str_attrezzature ||--o{ str_prest_righe : "attrezzatura_id"
     str_attuativi ||--o{ str_cantieri : "att_id"
     str_attuativi ||--o{ str_odl : "att_id"
+    str_cantieri ||--o{ str_contabilita : "cantiere_id"
     str_cantieri ||--o{ str_prestazioni : "cantiere_id"
     str_listini ||--o{ str_accordi_quadro : "listino_id"
     str_listini ||--o{ str_attuativi : "listino_id"
+    str_listini ||--o{ str_contabilita : "listino_id"
     str_listini ||--o{ str_listino_righe : "listino_id"
     str_listini ||--o{ str_odl : "listino_id"
     str_mezzi ||--o{ str_prest_righe : "mezzo_id"
     str_odl ||--o{ str_cantieri : "odl_id"
     str_prestazioni ||--o{ str_prest_righe : "prestazione_id"
+    str_voci ||--o{ str_contabilita : "voce_id"
     str_voci ||--o{ str_listino_righe : "voce_id"
 ```
 
@@ -1982,6 +1987,49 @@ Strade: righe del documento prestazione: personale (dipendente e ore), mezzo e a
 | `ordine` | smallint(6) |  | 0 |  |
 
 Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `attrezzatura_id` → `str_attrezzature` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `mezzo_id` → `str_mezzi` (vincolo FK, alla cancellazione: restrict); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: cascade)
+
+### `str_costi_orari`
+
+Strade: costo orario per mese e anno di ogni dipendente, mezzo e attrezzatura (genere + ref_id); valorizza le ore dei documenti prestazione.
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `genere` | enum('dipendente','mezzo','attrezzatura') |  | \\N |  |
+| `ref_id` | int(11) |  | \\N |  |
+| `anno` | smallint(6) |  | \\N |  |
+| `mese` | tinyint(4) |  | \\N |  |
+| `costo` | decimal(10,4) |  | \\N |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(azienda_id, genere, ref_id, anno, mese)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `str_contabilita`
+
+Strade: contabilità del cantiere per giorno sulle voci di elenco prezzi: quantità, prezzo e ribasso copiati dal listino del cantiere al salvataggio (origine manuale o ai).
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `cantiere_id` | int(11) |  | \\N | → `str_cantieri.id` |
+| `data` | date |  | \\N |  |
+| `voce_id` | int(11) |  | \\N | → `str_voci.id` |
+| `quantita` | decimal(14,3) |  | \\N |  |
+| `prezzo` | decimal(14,4) |  | \\N |  |
+| `ribasso` | decimal(7,4) |  | 0.0000 |  |
+| `listino_id` | int(11) | sì | NULL | → `str_listini.id` |
+| `note` | varchar(255) |  | '' |  |
+| `ordine` | smallint(6) |  | 0 |  |
+| `origine` | varchar(12) |  | 'manuale' |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: restrict); `listino_id` → `str_listini` (vincolo FK, alla cancellazione: set null); `voce_id` → `str_voci` (vincolo FK, alla cancellazione: restrict)
 
 ## Documenti e allegati
 

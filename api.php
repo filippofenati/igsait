@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -3887,6 +3887,100 @@ case 'str_prestazione_elimina':
     elimina_allegati('str_prest', (int)$p['id']);
     db()->prepare('DELETE FROM str_prestazioni WHERE id = ?')->execute([$p['id']]);
     registra('str_prestazione_elimina', str_prest_numero($p));
+    json_out(['ok' => true]);
+
+/* ---------- costi orari per mese (dipendenti, mezzi, attrezzature) ---------- */
+case 'str_tariffe':
+    $u = str_richiedi('str_tariffe', 'L');
+    $g = (string)($_GET['genere'] ?? 'dipendente'); if (!in_array($g, ['dipendente', 'mezzo', 'attrezzatura'], true)) errore('Tipo non valido.');
+    $anno = max(2000, min(2100, (int)($_GET['anno'] ?? gmdate('Y')))); $az = AZ(); $tutti = !empty($_GET['tutti']);
+    $col = ['dipendente' => 'dipendente_id', 'mezzo' => 'mezzo_id', 'attrezzatura' => 'attrezzatura_id'][$g];
+    $usati = "EXISTS (SELECT 1 FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id WHERE r.$col = x.id AND YEAR(p.data) = $anno) OR EXISTS (SELECT 1 FROM str_costi_orari c WHERE c.azienda_id = $az AND c.genere = '$g' AND c.ref_id = x.id AND c.anno = $anno)";
+    $sql = ['dipendente' => "SELECT x.id, x.nominativo nome, x.attivo FROM dipendenti x WHERE x.azienda_id = $az", 'mezzo' => "SELECT x.id, CONCAT(x.codice, ' · ', x.descrizione) nome, x.attivo FROM str_mezzi x WHERE x.azienda_id = $az",
+        'attrezzatura' => "SELECT x.id, CONCAT(x.codice, ' · ', x.descrizione) nome, x.attivo FROM str_attrezzature x WHERE x.azienda_id = $az"][$g] . ($tutti ? ' AND x.attivo = 1' : " AND ($usati)") . ' ORDER BY nome';
+    $R = [];
+    foreach (db()->query($sql) as $x) $R[(int)$x['id']] = ['id' => (int)$x['id'], 'nome' => $x['nome'], 'costi' => array_fill(0, 12, null)];
+    $st = db()->prepare("SELECT ref_id, mese, costo FROM str_costi_orari WHERE azienda_id = ? AND genere = ? AND anno = ?"); $st->execute([$az, $g, $anno]);
+    foreach ($st as $c) if (isset($R[(int)$c['ref_id']])) $R[(int)$c['ref_id']]['costi'][(int)$c['mese'] - 1] = (float)$c['costo'];
+    json_out(['righe' => array_values($R), 'modifica' => puo($u, 'str_tariffe', 'M')]);
+
+case 'str_tariffe_salva':
+    $u = str_richiedi('str_tariffe', 'M');
+    $in = input(); $g = (string)($in['genere'] ?? ''); if (!in_array($g, ['dipendente', 'mezzo', 'attrezzatura'], true)) errore('Tipo non valido.');
+    $anno = (int)($in['anno'] ?? 0); if ($anno < 2000 || $anno > 2100) errore('Anno non valido.');
+    $tab = ['dipendente' => 'dipendenti', 'mezzo' => 'str_mezzi', 'attrezzatura' => 'str_attrezzature'][$g];
+    $pdo = db(); $pdo->beginTransaction(); $n = 0; $ok = [];
+    $ins = $pdo->prepare("INSERT INTO str_costi_orari (azienda_id, genere, ref_id, anno, mese, costo, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE costo = VALUES(costo), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)");
+    $del = $pdo->prepare('DELETE FROM str_costi_orari WHERE azienda_id = ? AND genere = ? AND ref_id = ? AND anno = ? AND mese = ?');
+    foreach ((array)($in['celle'] ?? []) as $c) {
+        $rid = (int)($c['refId'] ?? 0); $m = (int)($c['mese'] ?? 0); if ($m < 1 || $m > 12 || !$rid) continue;
+        if (!isset($ok[$rid])) { della_azienda($tab, $rid, 'Elemento'); $ok[$rid] = 1; }
+        $v = numero_o_null($c['costo'] ?? null, 'Costo orario', 99999);
+        if ($v === null) $del->execute([AZ(), $g, $rid, $anno, $m]); else { if ($v < 0) errore('Il costo orario non può essere negativo.'); $ins->execute([AZ(), $g, $rid, $anno, $m, $v, $u['username']]); }
+        $n++;
+    }
+    $pdo->commit();
+    registra('str_tariffe_salva', "$g $anno: $n celle");
+    json_out(['ok' => true, 'celle' => $n]);
+
+/* ---------- vista del capo cantiere: costi, contabilità sulle voci di elenco prezzi, costi/ricavi ---------- */
+case 'str_costi_cantieri':
+    $u = str_richiedi('str_costi', 'L');
+    [$w, $p] = solo_area($u, 'k');
+    $q = trim((string)($_GET['q'] ?? '')); $con = !empty($_GET['conCosti']);
+    $W = ['k.azienda_id = ?', $w]; $P = array_merge([AZ()], $p);
+    if ($q !== '') { $W[] = '(k.codice LIKE ? OR k.descrizione LIKE ? OR k.codice_committente LIKE ? OR o.codice_committente LIKE ?)'; array_push($P, "%$q%", "%$q%", "%$q%", "%$q%"); }
+    if ($con) $W[] = '(EXISTS (SELECT 1 FROM str_prestazioni x WHERE x.cantiere_id = k.id) OR EXISTS (SELECT 1 FROM str_contabilita x WHERE x.cantiere_id = k.id))';
+    $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.codice_committente, c.ragione_sociale comm, o.codice_committente odl_cli,
+        (SELECT COUNT(DISTINCT x.data) FROM str_prestazioni x WHERE x.cantiere_id = k.id) giorni, (SELECT MAX(x.data) FROM str_prestazioni x WHERE x.cantiere_id = k.id) ultima
+        FROM str_cantieri k JOIN clienti c ON c.id = k.committente_id LEFT JOIN str_odl o ON o.id = k.odl_id WHERE " . implode(' AND ', $W) . ' ORDER BY ultima IS NULL, ultima DESC, k.codice LIMIT 300');
+    $st->execute($P);
+    json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => $k['descrizione'], 'codiceCommittente' => $k['codice_committente'], 'odlCliente' => $k['odl_cli'] ?? '',
+        'committente' => $k['comm'], 'giorni' => (int)$k['giorni'], 'ultima' => $k['ultima'] ?? ''], $st->fetchAll())]);
+
+case 'str_costi_cantiere':
+    // date del cantiere con costi o contabilità, con i totali del giorno; listino valido per il cantiere
+    $u = str_richiedi('str_costi', 'L');
+    $k = str_cantiere_visibile($u, (int)($_GET['id'] ?? 0));
+    $date = [];
+    foreach (db()->query("SELECT DISTINCT data FROM str_prestazioni WHERE cantiere_id = {$k['id']} UNION SELECT DISTINCT data FROM str_contabilita WHERE cantiere_id = {$k['id']} ORDER BY data DESC") as $d) {
+        $c = str_costi_cantiere((int)$k['id'], $d['data']);
+        $date[] = ['data' => $d['data'], 'costi' => $c['totaleCosti'], 'ricavi' => $c['ricavi'], 'ore' => $c['costi']['personale']['quantita'], 'mancanti' => $c['costiMancanti']];
+    }
+    $l = str_listino_cantiere($k); $voci = [];
+    if ($l) { $st = db()->prepare('SELECT v.id, v.codice, v.descrizione, v.um, r.prezzo FROM str_listino_righe r JOIN str_voci v ON v.id = r.voce_id WHERE r.listino_id = ? AND v.attivo = 1 ORDER BY v.codice'); $st->execute([$l['id']]);
+        $voci = array_map(fn($v) => ['id' => (int)$v['id'], 'codice' => $v['codice'], 'descrizione' => $v['descrizione'], 'um' => $v['um'], 'prezzo' => (float)$v['prezzo']], $st->fetchAll()); }
+    $liv = [];
+    foreach (STR_TABELLE as $tp => $tab) if ($k[$tp . '_id']) { $x = db()->query("SELECT codice, descrizione, codice_committente FROM $tab WHERE id = " . (int)$k[$tp . '_id'])->fetch(); if ($x) $liv[] = ['tipo' => $tp, 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'codiceCommittente' => $x['codice_committente']]; }
+    json_out(['cantiere' => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => $k['descrizione'], 'codiceCommittente' => $k['codice_committente'], 'livelli' => $liv],
+        'date' => $date, 'listino' => $l ? ['id' => (int)$l['id'], 'codice' => $l['codice'], 'nome' => $l['nome'], 'ribasso' => (float)$l['ribasso'], 'da' => LIVELLI_STR[$l['da_tipo']] . ' ' . $l['da_codice']] : null,
+        'voci' => $voci, 'modifica' => puo($u, 'str_costi', 'M')]);
+
+case 'str_costi_giorno':
+    $u = str_richiedi('str_costi', 'L');
+    $k = str_cantiere_visibile($u, (int)($_GET['id'] ?? 0));
+    $data = data_iso($_GET['data'] ?? '', 'data');
+    json_out(str_costi_cantiere((int)$k['id'], $data ?: null) + ['data' => $data ?: '']);
+
+case 'str_contabilita_salva':
+    // righe di contabilità del cantiere in un giorno (sostituiscono quelle esistenti): voce dell'elenco prezzi e quantità; prezzo e ribasso dal listino del cantiere
+    $u = str_richiedi('str_costi', 'M');
+    $in = input(); $k = str_cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
+    $data = data_iso($in['data'] ?? '', 'data'); if (!$data) errore('Scegli il giorno.');
+    $l = str_listino_cantiere($k);
+    $pdo = db(); $pdo->beginTransaction();
+    $pdo->prepare('DELETE FROM str_contabilita WHERE cantiere_id = ? AND data = ?')->execute([$k['id'], $data]);
+    $ins = $pdo->prepare('INSERT INTO str_contabilita (azienda_id, cantiere_id, data, voce_id, quantita, prezzo, ribasso, listino_id, note, ordine, origine, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
+    $pz = $l ? $pdo->prepare('SELECT prezzo FROM str_listino_righe WHERE listino_id = ? AND voce_id = ?') : null;
+    foreach ((array)($in['righe'] ?? []) as $i => $r) {
+        $v = (int)($r['voceId'] ?? 0); della_azienda('str_voci', $v, 'Voce');
+        $q = numero_o_null($r['quantita'] ?? null, 'Quantità', 99999999); if (!$q) continue;
+        $prezzo = null; if ($pz) { $pz->execute([$l['id'], $v]); $x = $pz->fetchColumn(); if ($x !== false) $prezzo = (float)$x; }
+        if ($prezzo === null) $prezzo = numero_o_null($r['prezzo'] ?? null, 'Prezzo', 99999999) ?? errore('La voce non è nel listino del cantiere: indica il prezzo.');
+        $ins->execute([AZ(), $k['id'], $data, $v, $q, $prezzo, $l ? (float)$l['ribasso'] : 0, $l['id'] ?? null, testo($r['note'] ?? '', 255, false, 'Note'), $i, in_array($r['origine'] ?? '', ['manuale', 'ai'], true) ? $r['origine'] : 'manuale', $u['username']]);
+    }
+    $pdo->commit();
+    registra('str_contabilita_salva', "cantiere {$k['codice']} $data");
     json_out(['ok' => true]);
 
 case 'str_cantiere_elimina':

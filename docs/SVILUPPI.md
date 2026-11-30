@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v89 — Strade: costi orari, vista del capo cantiere, contabilità e analisi costi/ricavi (schema 54)
+- **Costi orari** (Costi → Costi orari): costo orario di ogni dipendente, mezzo e attrezzatura per mese e anno (`str_costi_orari`); griglia per anno con i 12 mesi, «→» per copiare un valore nei mesi successivi; di base si vedono quelli usati nei documenti prestazione dell'anno o già con costi, oppure tutti gli attivi.
+- **Costi e contabilità dei cantieri** (Costi → Costi e contabilità dei cantieri), la vista del capo cantiere: a sinistra i cantieri (ricerca per codice, descrizione, ODL o rapportino del cliente; filtro "solo cantieri con costi registrati"); al centro i giorni con costi, con ore, costi e ricavi del giorno (e «Tutto il cantiere»); a destra il dettaglio: manodopera persona per persona, mezzi, attrezzature (ore × costo orario del mese), materiali e noleggi (dal costo unitario dei documenti), con totali e subtotali di ore e importi, costi mancanti evidenziati e link ai documenti prestazione.
+- **Contabilità** sulle voci di elenco prezzi del listino del cantiere (`str_contabilita`, per giorno): il capo cantiere sceglie voce e quantità; prezzo e ribasso si copiano dal listino al salvataggio; importo netto e totale ricavi. Pulsante «Proponi con AI» predisposto per la fase 4.
+- **Analisi costi / ricavi** del giorno e del cantiere: ricavi, costi per categoria, margine e % di margine.
+- Nuove funzioni di permesso `str_costi` e `str_tariffe` (titolare in modifica; capo cantiere modifica i costi e la contabilità e vede i costi orari; acquisti in lettura).
+- Pubblicata il 01/12/2026 dopo il backup `db_20261130_233827_schema53.sql.gz`.
+
 ### v88 — Strade: documenti prestazione con meteo, mezzi e attrezzature (schema 53)
 - **Mezzi e attrezzature** (Anagrafiche → Mezzi e attrezzature): codice, descrizione, targa o matricola, tipo, attivo (`str_mezzi`, `str_attrezzature`).
 - **Documenti prestazione** (Anagrafiche → Esecuzione → Documenti prestazione, e dalla scheda del cantiere con "+ Nuovo documento prestazione"): uno o più per giorno e cantiere, mai su più giorni; numero P anno/progressivo. Righe (`str_prest_righe`): personale (dipendente e ore), mezzi e attrezzature (ore), materiali (scarico da magazzino o da mezzo, da ordine o DDT del fornitore, con articolo di magazzino o descrizione, quantità, U.M., costo unitario, fornitore e riferimento del documento) e noleggi; totali di ore e importi per sezione; foto e documenti allegati; "Copia su un altro giorno".
@@ -152,11 +160,13 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 51 | tolto il SAL dal cantiere stradale; posta in arrivo: creata_come (richiesta o segnalazione) e segnalazione_id |
 | 52 | Strade: aq_id sull'attuativo, att_id sull'ODL, voci di elenco prezzi, listini con ribasso e righe, listino_id su AQ / attuativi / ODL |
 | 53 | Strade: mezzi, attrezzature, documenti prestazione con righe e meteo |
+| 54 | Strade: costi orari per mese (dipendenti, mezzi, attrezzature) e contabilità del cantiere sulle voci di elenco prezzi |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v89 | 01/12/2026 01:40 | 54 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v88 | 01/12/2026 01:00 | 53 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v87 | 01/12/2026 00:35 | 52 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v86 | 30/11/2026 23:30 | 51 | api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |

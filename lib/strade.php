@@ -199,3 +199,57 @@ function str_meteo_svg(array $m, string $titolo): string
         . '<rect x="' . $x0 . '" y="' . $y0 . '" width="' . $w . '" height="' . $h . '" fill="#f7f9fb" stroke="#ddd"/>' . $bars
         . ($pts ? '<polyline points="' . implode(' ', $pts) . '" fill="none" stroke="#d9534f" stroke-width="2"/>' : '') . $ass . '</svg>';
 }
+
+/* ---------- costi e ricavi del cantiere ---------- */
+/**
+ * Costi registrati sul cantiere (nel giorno $data, o in tutto se null): righe dei documenti prestazione valorizzate con i costi orari del mese
+ * (dipendenti, mezzi, attrezzature) e con il costo unitario dei documenti per materiali e noleggi.
+ */
+function str_costi_cantiere(int $kid, ?string $data): array
+{
+    $az = AZ();
+    $w = 'p.cantiere_id = ?' . ($data ? ' AND p.data = ?' : ''); $par = $data ? [$kid, $data] : [$kid];
+    $st = db()->prepare("SELECT r.*, p.data, p.id pid, p.anno, p.numero, YEAR(p.data) a, MONTH(p.data) m,
+        d.nominativo, mz.codice mz_cod, mz.descrizione mz_desc, at.codice at_cod, at.descrizione at_desc, ar.codice ar_cod, ar.descrizione ar_desc, f.ragione_sociale forn,
+        co.costo tariffa
+        FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id
+        LEFT JOIN dipendenti d ON d.id = r.dipendente_id LEFT JOIN str_mezzi mz ON mz.id = r.mezzo_id LEFT JOIN str_attrezzature at ON at.id = r.attrezzatura_id
+        LEFT JOIN articoli ar ON ar.id = r.articolo_id LEFT JOIN fornitori f ON f.id = r.fornitore_id
+        LEFT JOIN str_costi_orari co ON co.azienda_id = p.azienda_id AND co.anno = YEAR(p.data) AND co.mese = MONTH(p.data)
+            AND ((r.tipo = 'personale' AND co.genere = 'dipendente' AND co.ref_id = r.dipendente_id) OR (r.tipo = 'mezzo' AND co.genere = 'mezzo' AND co.ref_id = r.mezzo_id) OR (r.tipo = 'attrezzatura' AND co.genere = 'attrezzatura' AND co.ref_id = r.attrezzatura_id))
+        WHERE $w ORDER BY p.data, p.id, r.ordine");
+    $st->execute($par);
+    $sez = ['personale' => [], 'mezzo' => [], 'attrezzatura' => [], 'materiale' => [], 'noleggio' => []]; $mancano = 0;
+    foreach ($st as $r) {
+        $ore = in_array($r['tipo'], ['personale', 'mezzo', 'attrezzatura'], true);
+        if ($ore) {
+            $nome = $r['tipo'] === 'personale' ? (string)$r['nominativo'] : ($r['tipo'] === 'mezzo' ? $r['mz_cod'] . ' · ' . $r['mz_desc'] : $r['at_cod'] . ' · ' . $r['at_desc']);
+            $k = $r['tipo'] . '|' . ($r['dipendente_id'] ?: ($r['mezzo_id'] ?: $r['attrezzatura_id'])) . '|' . $r['a'] . '-' . $r['m'];
+            $t = $r['tariffa'] === null ? null : (float)$r['tariffa']; if ($t === null) $mancano++;
+            $x = &$sez[$r['tipo']][$k];
+            $x = ($x ?? ['nome' => $nome, 'mese' => sprintf('%02d/%d', $r['m'], $r['a']), 'quantita' => 0.0, 'um' => 'H', 'costoUnitario' => $t, 'importo' => 0.0, 'documenti' => []]);
+            $x['quantita'] += (float)$r['quantita']; $x['importo'] += $t === null ? 0 : $t * (float)$r['quantita'];
+            $x['documenti'][sprintf('P%d/%04d', $r['anno'], $r['numero'])] = (int)$r['pid']; unset($x);
+        } else {
+            $cu = $r['costo_unitario'] === null ? null : (float)$r['costo_unitario']; if ($cu === null) $mancano++;
+            $sez[$r['tipo']][] = ['nome' => $r['ar_cod'] ? $r['ar_cod'] . ' · ' . $r['ar_desc'] . ($r['descrizione'] !== '' ? ' — ' . $r['descrizione'] : '') : $r['descrizione'],
+                'origine' => $r['origine'], 'fornitore' => $r['forn'] ?? '', 'documento' => $r['documento'], 'quantita' => (float)$r['quantita'], 'um' => $r['um'], 'costoUnitario' => $cu,
+                'importo' => $cu === null ? 0 : round($cu * (float)$r['quantita'], 2), 'documenti' => [sprintf('P%d/%04d', $r['anno'], $r['numero']) => (int)$r['pid']], 'data' => $r['data']];
+        }
+    }
+    $out = []; $tot = 0.0;
+    foreach ($sez as $tp => $L) {
+        $L = array_values($L); foreach ($L as &$x) $x['importo'] = round($x['importo'], 2); unset($x);
+        $q = array_sum(array_column($L, 'quantita')); $i = round(array_sum(array_column($L, 'importo')), 2); $tot += $i;
+        $out[$tp] = ['righe' => $L, 'quantita' => round($q, 3), 'importo' => $i];
+    }
+    // ricavi: contabilità sulle voci di elenco prezzi (prezzo netto = prezzo × (1 − ribasso))
+    $st = db()->prepare('SELECT c.*, v.codice, v.descrizione, v.um FROM str_contabilita c JOIN str_voci v ON v.id = c.voce_id WHERE c.cantiere_id = ?' . ($data ? ' AND c.data = ?' : '') . ' ORDER BY c.data, c.ordine, c.id');
+    $st->execute($par);
+    $cont = array_map(function ($c) { $n = round((float)$c['prezzo'] * (1 - (float)$c['ribasso'] / 100), 4);
+        return ['id' => (int)$c['id'], 'data' => $c['data'], 'voceId' => (int)$c['voce_id'], 'codice' => $c['codice'], 'descrizione' => $c['descrizione'], 'um' => $c['um'], 'quantita' => (float)$c['quantita'],
+            'prezzo' => (float)$c['prezzo'], 'ribasso' => (float)$c['ribasso'], 'netto' => $n, 'importo' => round($n * (float)$c['quantita'], 2), 'note' => $c['note'], 'origine' => $c['origine']]; }, $st->fetchAll());
+    $ric = round(array_sum(array_column($cont, 'importo')), 2);
+    return ['costi' => $out, 'totaleCosti' => round($tot, 2), 'costiMancanti' => $mancano, 'contabilita' => $cont, 'ricavi' => $ric,
+        'margine' => round($ric - $tot, 2), 'marginePerc' => $ric > 0 ? round(($ric - $tot) / $ric * 100, 1) : null];
+}

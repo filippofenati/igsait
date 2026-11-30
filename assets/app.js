@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
@@ -235,7 +235,7 @@ function aggiornaMenu(){
   document.querySelectorAll("nav.tabs .gsep").forEach(sep=>{let n=sep.nextElementSibling,vis=false;while(n&&!n.classList.contains("gsep")){if(n.matches("button[data-view]")&&!n.hidden){vis=true;break}n=n.nextElementSibling}sep.hidden=!vis});
   const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=S.prog==="admin"?"Amministrazione":S.user&&S.user.divisioneNome?S.user.divisioneNome+" ▾":S.user&&S.user.aziendaId?"Scegli la divisione":p?p.nome:"Pagina iniziale";
 }
-function primaVista(p){return p==="admin"?"utenti":p==="strade"?(["strcantieri","strcontratti","rda","strcommittenti","fornitori"].find(vedeVista)||"strade"):(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}
+function primaVista(p){return p==="admin"?"utenti":p==="strade"?(["strcosti","strcantieri","strcontratti","rda","strcommittenti","fornitori"].find(vedeVista)||"strade"):(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}
 function apriHome(){
   $("homeSaluto").textContent=`Ciao ${S.user.nome||S.user.username}`;
   const az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);
@@ -2140,7 +2140,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2154,7 +2154,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -4924,6 +4924,100 @@ $("sprsBox").addEventListener("submit",async e=>{e.preventDefault();psLeggi();co
   if(!D.cantiereId){toast("Scegli il cantiere.");return}
   try{const r=await api("str_prestazione_salva",{id:D.id,versione:D.versione,cantiereId:D.cantiereId,data:D.data,descrizione:D.descrizione,note:D.note,righe:D.righe});
     toast(r.meteoErrore?`Salvato. Meteo non scaricato: ${r.meteoErrore}`:"Documento salvato",r.meteoErrore?8000:3000);psApriDoc(r.id)}catch(err){strErr(err)}});
+
+/* ---------- costi orari per mese ---------- */
+async function tfApri(){const F=S.tf||(S.tf={genere:"dipendente",anno:+oggiIso().slice(0,4),tutti:false});
+  try{S.tfD=await api("str_tariffe",undefined,`&genere=${F.genere}&anno=${F.anno}${F.tutti?"&tutti=1":""}`)}catch(err){strErr(err);return}S.tfMod=new Map();renderTf()}
+function renderTf(){const F=S.tf,D=S.tfD,M=D.modifica,q=(F.q||"").toLowerCase();
+  const L=D.righe.filter(r=>!q||r.nome.toLowerCase().includes(q));
+  const v=(r,m)=>{const k=r.id+"|"+m;return S.tfMod.has(k)?S.tfMod.get(k):r.costi[m]};
+  $("stfBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Costi orari per mese</h2>${M?`<span class="actions"><button class="btn primary" type="button" id="tfSalva" ${S.tfMod.size?"":"disabled"}>Salva${S.tfMod.size?` (${S.tfMod.size})`:""}</button></span>`:""}</div>
+   <p class="note">Costo orario di ogni dipendente, mezzo e attrezzatura per mese e anno: valorizza le ore dei documenti prestazione nella vista dei costi. Cella vuota = costo non indicato (il costo risulterà mancante). ${M?"Con «→» copi il valore nei mesi successivi.":""}</p>
+   <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
+    <div class="actions" style="justify-content:flex-start">${[["dipendente","Dipendenti"],["mezzo","Mezzi"],["attrezzatura","Attrezzature"]].map(([g,n])=>`<button type="button" class="btn ${F.genere===g?"primary":""}" data-tfg="${g}">${n}</button>`).join("")}</div>
+    <label>Anno<input type="number" id="tfAnno" value="${F.anno}" style="width:90px"></label>
+    <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="tfTutti" ${F.tutti?"checked":""}> tutti gli attivi (non solo quelli usati nell'anno o con costi)</label>
+    <label>Cerca<input id="tfQ" type="search" value="${esc(F.q||"")}"></label></div></div>
+   <div class="cardwide" style="overflow:auto"><table class="list"><thead><tr><th>${F.genere==="dipendente"?"Dipendente":F.genere==="mezzo"?"Mezzo":"Attrezzatura"}</th>${MESI3.map(m=>`<th class="num">${m}</th>`).join("")}</tr></thead><tbody>
+   ${L.map(r=>`<tr><td style="white-space:nowrap">${esc(r.nome)}</td>${MESI3.map((_,m)=>{const x=v(r,m);return `<td class="num" style="white-space:nowrap"><input data-tfc="${r.id}|${m}" inputmode="decimal" value="${x==null?"":esc(String(x).replace(".",","))}" style="width:62px;text-align:right;${S.tfMod.has(r.id+"|"+m)?"background:#fff7d6":""}" ${M?"":"disabled"}>${M&&m<11?`<a href="#" data-tfcp="${r.id}|${m}" title="Copia nei mesi successivi" style="text-decoration:none">→</a>`:""}</td>`}).join("")}</tr>`).join("")
+     ||`<tr><td colspan="13" class="empty">${F.tutti?"Nessun elemento.":"Nessuno usato nei documenti prestazione dell'anno: spunta «tutti gli attivi» per inserire i costi in anticipo."}</td></tr>`}</tbody></table></div></div>`;
+}
+$("stfBox").addEventListener("change",e=>{const t=e.target,F=S.tf;
+  if(t.dataset.tfc){const n=t.value.trim()===""?null:parseImp(t.value);if(n!=null&&isNaN(n)){toast("Valore non valido");return}S.tfMod.set(t.dataset.tfc,n);$("tfSalva").disabled=false;$("tfSalva").textContent=`Salva (${S.tfMod.size})`;t.style.background="#fff7d6";return}
+  if(t.id==="tfAnno"){F.anno=+t.value||F.anno;tfApri()}if(t.id==="tfTutti"){F.tutti=t.checked;tfApri()}});
+$("stfBox").addEventListener("input",e=>{if(e.target.id==="tfQ"){S.tf.q=e.target.value;renderTf();const x=$("tfQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)}});
+$("stfBox").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b)return;
+  if(b.dataset.tfg){if(S.tfMod.size&&!(await ask("Ci sono costi non salvati: cambiando li perdi. Continuare?","Continua")))return;S.tf.genere=b.dataset.tfg;tfApri();return}
+  if(b.dataset.tfcp){e.preventDefault();const [id,m]=b.dataset.tfcp.split("|").map(Number);const inp=document.querySelector(`[data-tfc="${id}|${m}"]`);const n=inp.value.trim()===""?null:parseImp(inp.value);
+    for(let i=m;i<12;i++)S.tfMod.set(`${id}|${i}`,n);renderTf();return}
+  if(b.id==="tfSalva"){const celle=[...S.tfMod].map(([k,c])=>{const [refId,m]=k.split("|").map(Number);return {refId,mese:m+1,costo:c}});
+    try{await api("str_tariffe_salva",{genere:S.tf.genere,anno:S.tf.anno,celle});toast("Costi salvati");tfApri()}catch(err){strErr(err)}}});
+
+/* ---------- vista del capo cantiere: costi per giorno, contabilità sulle voci di elenco prezzi, costi/ricavi ---------- */
+const CO_SEZ={personale:"Manodopera",mezzo:"Mezzi",attrezzatura:"Attrezzature",materiale:"Materiali",noleggio:"Noleggi"};
+async function coApri(){const F=S.coF||(S.coF={q:"",con:true});
+  try{S.coK=(await api("str_costi_cantieri",undefined,`&q=${encodeURIComponent(F.q)}${F.con?"&conCosti=1":""}`)).cantieri}catch(err){strErr(err);return}renderCo()}
+function renderCo(){
+  const F=S.coF,C=S.co,G=S.coG;
+  const lista=`<div class="card" style="padding:10px;max-width:none"><b>Cantieri</b>
+     <input id="coQ" type="search" value="${esc(F.q)}" placeholder="codice, descrizione, ODL o rapportino…" style="width:100%;margin:6px 0">
+     <label class="chk" style="flex-direction:row;font-size:12.5px"><input type="checkbox" id="coCon" ${F.con?"checked":""}> solo cantieri con costi registrati</label>
+     <div style="max-height:70vh;overflow:auto;margin-top:6px">${S.coK.map(k=>`<div class="click" data-cok="${k.id}" style="padding:5px 6px;border-radius:6px;cursor:pointer;${C&&C.cantiere.id===k.id?"background:var(--accent-soft)":""}"><b>${esc(k.codice)}</b> <span class="note">${k.giorni?`${k.giorni} gg · ult. ${itDate(k.ultima)}`:""}</span><br><span style="font-size:12.5px">${esc(k.descrizione)}</span><br><span class="note">${esc(k.committente)}${k.odlCliente?` · ODL ${esc(k.odlCliente)}`:""}${k.codiceCommittente?` · R ${esc(k.codiceCommittente)}`:""}</span></div>`).join("")||`<p class="note">Nessun cantiere.</p>`}</div>
+     ${S.coK.length>=300?`<p class="note">Primi 300: affina la ricerca.</p>`:""}</div>`;
+  const date=C?`<div class="card" style="padding:10px;max-width:none"><b>Giorni con costi</b>
+     <div style="max-height:70vh;overflow:auto;margin-top:6px"><div class="click" data-cod="" style="padding:5px 6px;border-radius:6px;cursor:pointer;${G&&G.data===""?"background:var(--accent-soft)":""}"><b>Tutto il cantiere</b></div>
+     ${C.date.map(d=>`<div class="click" data-cod="${d.data}" style="padding:5px 6px;border-radius:6px;cursor:pointer;${G&&G.data===d.data?"background:var(--accent-soft)":""}"><b>${itDate(d.data)}</b>${d.mancanti?` <span class="pill warn" title="Costi orari o unitari mancanti">!</span>`:""}<br><span class="note">${fmtQ(d.ore)} h · costi ${eurP(d.costi)}${d.ricavi?` · ricavi ${eurP(d.ricavi)}`:""}</span></div>`).join("")||`<p class="note">Nessun costo registrato.</p>`}</div>
+     ${C.modifica?`<div style="margin-top:8px"><label style="font-size:12.5px">Altro giorno<input type="date" id="coAltro"></label></div>`:""}</div>`:"";
+  $("scoBox2").innerHTML=`<div style="display:grid;grid-template-columns:300px ${C?"210px":""} 1fr;gap:12px;align-items:start">${lista}${date}<div id="coDett">${C?(G?coDettHtml():`<div class="card"><p class="note">Scegli un giorno (o «Tutto il cantiere»).</p></div>`):`<div class="card"><h2 style="margin-top:0">Costi e contabilità dei cantieri</h2><p class="note">Scegli un cantiere a sinistra: vedrai i giorni con costi e, per ogni giorno, il dettaglio dei costi (manodopera persona per persona, mezzi, attrezzature, materiali, noleggi), la contabilità sulle voci di elenco prezzi e l'analisi costi/ricavi.</p></div>`}</div></div>`;
+}
+function coDettHtml(){
+  const C=S.co,G=S.coG,tutto=G.data==="";
+  const sez=tp=>{const X=G.costi[tp];if(!X.righe.length)return "";const ore=["personale","mezzo","attrezzatura"].includes(tp);
+    return `<tr class="sthead"><td colspan="${tutto?7:6}"><b>${CO_SEZ[tp]}</b></td></tr>${X.righe.map(r=>`<tr><td>${esc(r.nome)}${r.origine&&tp==="materiale"?` <span class="note">(${esc(PS_ORIGINI[r.origine]||r.origine)}${r.fornitore?" · "+esc(r.fornitore):""}${r.documento?" · "+esc(r.documento):""})</span>`:""}${tp==="noleggio"&&r.fornitore?` <span class="note">(${esc(r.fornitore)}${r.documento?" · "+esc(r.documento):""})</span>`:""}</td>
+      ${tutto?`<td class="note">${ore?esc(r.mese):itDate(r.data)}</td>`:""}<td class="note">${Object.entries(r.documenti).map(([n,id])=>`<a href="#" data-psapri="${id}">${esc(n)}</a>`).join(" ")}</td>
+      <td class="num">${fmtQ(r.quantita)} ${esc(r.um||"")}</td><td class="num">${r.costoUnitario==null?`<span class="pill warn" title="${ore?"Manca il costo orario del mese":"Manca il costo unitario"}">manca</span>`:eurP(r.costoUnitario)}</td><td class="num">${eurP(r.importo)}</td><td></td></tr>`).join("")}
+      <tr><td colspan="${tutto?3:2}" class="num"><i>Totale ${CO_SEZ[tp].toLowerCase()}</i></td><td class="num"><b>${ore?fmtQ(X.quantita)+" h":""}</b></td><td></td><td class="num"><b>${eurP(X.importo)}</b></td><td></td></tr>`};
+  const M=C.modifica&&!tutto,L=C.listino;
+  const cont=G.contabilita;
+  const contHtml=`<div class="card" style="max-width:none;margin-top:10px"><div class="rowflex"><h3 style="margin:0">Contabilità — voci di elenco prezzi${tutto?" (tutti i giorni)":""}</h3>${M?`<span class="actions"><button class="btn" type="button" disabled title="Arriverà con la fase 4: proposta di voci e quantità dalle contabilità passate">Proponi con AI</button><button class="btn primary" type="button" id="coContSalva">Salva contabilità</button></span>`:""}</div>
+    <p class="note">${L?`Listino <b>${esc(L.codice)}</b> · ${esc(L.nome)} · ribasso <b>${nf.format(L.ribasso)}%</b> (da ${esc(L.da)})`:`<span class="over">Nessun listino collegato ad accordo quadro, attuativo o ODL del cantiere: collegalo in Elenco prezzi e listini.</span>`}</p>
+    <table class="list"><thead><tr>${tutto?"<th>Data</th>":""}<th>Voce</th><th>Descrizione</th><th class="num">Quantità</th><th>U.M.</th><th class="num">Prezzo</th><th class="num">Netto</th><th class="num">Importo</th>${M?"<th></th>":""}</tr></thead><tbody>
+    ${cont.map((r,i)=>`<tr data-coi="${i}">${tutto?`<td>${itDate(r.data)}</td>`:""}<td><b>${esc(r.codice)}</b></td><td class="note" title="${esc(r.descrizione)}">${esc(r.descrizione.slice(0,120))}${r.descrizione.length>120?"…":""}</td>
+      <td class="num">${M?`<input data-coq="${i}" inputmode="decimal" value="${esc(String(r.quantita).replace(".",","))}" style="width:80px;text-align:right">`:fmtQ(r.quantita)}</td><td>${esc(r.um)}</td><td class="num">${eurP(r.prezzo)}</td><td class="num">${eurP(r.netto)}</td><td class="num">${eurP(r.importo)}</td>${M?`<td><button class="btn small danger" type="button" data-codel="${i}">✕</button></td>`:""}</tr>`).join("")||`<tr><td colspan="9" class="empty">Nessuna voce.</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="${tutto?7:6}" class="num"><b>Totale ricavi</b></td><td class="num"><b>${eurP(G.ricavi)}</b></td>${M?"<td></td>":""}</tr></tfoot></table>
+    ${M&&L?`<div style="margin-top:6px"><input id="coVq" placeholder="aggiungi voce: cerca codice o descrizione…" style="width:420px"><div id="coVr" class="flchk"></div></div>`:""}</div>`;
+  const cc=G.costi,marg=G.margine;
+  const analisi=`<div class="card" style="max-width:none;margin-top:10px"><h3 style="margin-top:0">Analisi costi / ricavi${tutto?" del cantiere":" del giorno"}</h3>
+    <table class="list" style="max-width:520px"><tbody><tr><td><b>Ricavi</b> (contabilità netta)</td><td class="num"><b>${eurP(G.ricavi)}</b></td></tr>
+    ${Object.keys(CO_SEZ).map(tp=>`<tr><td style="padding-left:20px">${CO_SEZ[tp]}</td><td class="num">${eurP(cc[tp].importo)}</td></tr>`).join("")}
+    <tr><td><b>Costi</b></td><td class="num"><b>${eurP(G.totaleCosti)}</b></td></tr>
+    <tr><td><b>Margine</b></td><td class="num ${marg<0?"neg":""}"><b>${eurP(marg)}</b>${G.marginePerc!=null?` (${nf.format(G.marginePerc)}%)`:""}</td></tr></tbody></table>
+    ${G.costiMancanti?`<p class="note"><span class="pill warn">!</span> ${G.costiMancanti} righe senza costo (orario del mese o unitario): il costo è sottostimato. Inserisci i costi in Costi → Costi orari.</p>`:""}</div>`;
+  return `<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">${esc(C.cantiere.codice)} · ${tutto?"tutto il cantiere":itDate(G.data)}</h2>${!tutto&&C.modifica&&puoM("str_prestazioni")?`<button class="btn small" type="button" data-conuova="1">+ Documento prestazione</button>`:""}</div>
+    <p class="note">${esc(C.cantiere.descrizione)} · ${C.cantiere.livelli.map(n=>`${STR_SIGLE[n.tipo]} ${esc(n.codice)}${n.codiceCommittente?` (${esc(n.codiceCommittente)})`:""}`).join(" · ")}${C.cantiere.codiceCommittente?` · rapportino ${esc(C.cantiere.codiceCommittente)}`:""}</p>
+    <table class="list"><thead><tr><th>Voce di costo</th>${tutto?"<th>Mese / data</th>":""}<th>Documenti</th><th class="num">Quantità</th><th class="num">Costo unit.</th><th class="num">Importo</th><th></th></tr></thead>
+    <tbody>${Object.keys(CO_SEZ).map(sez).join("")||`<tr><td colspan="7" class="empty">Nessun costo registrato${tutto?"":" in questo giorno"}.</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="${tutto?5:4}" class="num"><b>Totale costi</b></td><td class="num"><b>${eurP(G.totaleCosti)}</b></td><td></td></tr></tfoot></table></div>${contHtml}${analisi}`;
+}
+async function coApriCantiere(id){try{S.co=await api("str_costi_cantiere",undefined,`&id=${id}`)}catch(err){strErr(err);return}S.coG=null;renderCo();if(S.co.date.length)coApriGiorno(S.co.date[0].data)}
+async function coApriGiorno(d){try{S.coG=await api("str_costi_giorno",undefined,`&id=${S.co.cantiere.id}&data=${d}`)}catch(err){strErr(err);return}renderCo()}
+function coLeggi(){document.querySelectorAll("[data-coq]").forEach(i=>{const r=S.coG.contabilita[+i.dataset.coq];const n=parseImp(i.value);if(!isNaN(n)){r.quantita=n;r.importo=Math.round(n*r.netto*100)/100}})}
+$("scoBox2").addEventListener("click",async e=>{const b=e.target.closest("[data-cok],[data-cod],button,a");if(!b)return;
+  if(b.dataset.cok){coApriCantiere(+b.dataset.cok);return}
+  if(b.dataset.cod!==undefined){coApriGiorno(b.dataset.cod);return}
+  if(b.dataset.psapri){e.preventDefault();psApriDoc(+b.dataset.psapri);return}
+  if(b.dataset.conuova){await psTabelle().catch(()=>{});S.psDoc={id:0,cantiereId:S.co.cantiere.id,data:S.coG.data,descrizione:"",note:"",righe:[],versione:0,modifica:true};showView("strprestazioni");renderPsDoc();return}
+  if(b.dataset.codel!==undefined){coLeggi();S.coG.contabilita.splice(+b.dataset.codel,1);renderCo();return}
+  if(b.dataset.coadd){coLeggi();const v=S.co.voci.find(x=>x.id===+b.dataset.coadd),L=S.co.listino;const n=Math.round(v.prezzo*(1-L.ribasso/100)*10000)/10000;
+    S.coG.contabilita.push({voceId:v.id,codice:v.codice,descrizione:v.descrizione,um:v.um,quantita:1,prezzo:v.prezzo,ribasso:L.ribasso,netto:n,importo:Math.round(n*100)/100,note:""});renderCo();return}
+  if(b.id==="coContSalva"){coLeggi();try{await api("str_contabilita_salva",{cantiereId:S.co.cantiere.id,data:S.coG.data,righe:S.coG.contabilita.map(r=>({voceId:r.voceId,quantita:r.quantita,note:r.note||""}))});
+    toast("Contabilità salvata");const d=S.coG.data;await coApriCantiere(S.co.cantiere.id);coApriGiorno(d)}catch(err){strErr(err)}}});
+$("scoBox2").addEventListener("change",e=>{const t=e.target;
+  if(t.id==="coCon"){S.coF.con=t.checked;coApri()}
+  if(t.id==="coAltro"&&t.value){S.coG={data:t.value,costi:{personale:{righe:[],quantita:0,importo:0},mezzo:{righe:[],quantita:0,importo:0},attrezzatura:{righe:[],quantita:0,importo:0},materiale:{righe:[],quantita:0,importo:0},noleggio:{righe:[],quantita:0,importo:0}},totaleCosti:0,costiMancanti:0,contabilita:[],ricavi:0,margine:0,marginePerc:null};coApriGiorno(t.value)}});
+$("scoBox2").addEventListener("input",e=>{const t=e.target;
+  if(t.id==="coQ"){clearTimeout(S.coT);S.coT=setTimeout(()=>{S.coF.q=t.value.trim();coApri().then(()=>{const x=$("coQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)})},350);return}
+  if(t.id==="coVq"){const q=t.value.trim().toLowerCase();$("coVr").innerHTML=q.length<2?"":S.co.voci.filter(v=>`${v.codice} ${v.descrizione}`.toLowerCase().includes(q)).slice(0,30).map(v=>`<button class="btn small" type="button" data-coadd="${v.id}" title="${esc(v.descrizione)}">${esc(v.codice)} · ${esc(v.descrizione.slice(0,50))} · ${eurP(v.prezzo)}/${esc(v.um)}</button>`).join("")||`<span class="note">Nessuna voce nel listino.</span>`}});
 
 /* ================= Acquisti (tutte le divisioni): fornitori, articoli, documenti, richieste d'acquisto, notifiche ================= */
 const acqF=()=>S.user&&S.user.divisione==="strade"?"str_anagrafiche":"acq_anagrafiche";

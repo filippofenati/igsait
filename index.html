@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v88">
+<link rel="stylesheet" href="assets/app.css?v=v89">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -64,6 +64,7 @@
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button><div class="gsep">Esecuzione</div><button data-prog="strade" data-view="strprestazioni">Documenti prestazione</button></div></div>
+    <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Costi ▾</button><div class="gmenu"><button data-prog="strade" data-view="strcosti">Costi e contabilità dei cantieri</button><button data-prog="strade" data-view="strtariffe">Costi orari (personale, mezzi, attrezzature)</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Acquisti ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="rda">Richieste d'acquisto</button><button data-prog="strade" data-view="strade">Flusso autorizzativo</button></div></div>
     <button data-prog="strade" data-view="documenti">Documenti</button>
@@ -475,6 +476,8 @@
   <section class="view" id="v-rda"><div class="page"><div id="rdaBox"></div></div></section>
   <section class="view" id="v-strcontratti"><div class="page"><div id="sctBox"></div></div></section>
   <section class="view" id="v-strcantieri"><div class="page"><div id="scaBox"></div></div></section>
+  <section class="view" id="v-strcosti"><div class="page"><div id="scoBox2"></div></div></section>
+  <section class="view" id="v-strtariffe"><div class="page"><div id="stfBox"></div></div></section>
   <section class="view" id="v-strrisorse"><div class="page"><div id="srsBox"></div></div></section>
   <section class="view" id="v-strprestazioni"><div class="page"><div id="sprsBox"></div></div></section>
   <section class="view" id="v-strprezzi"><div class="page"><div id="sprBox"></div></div></section>
@@ -783,6 +786,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v88"></script>
+<script src="assets/app.js?v=v89"></script>
 </body>
 </html>
