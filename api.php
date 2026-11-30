@@ -274,7 +274,7 @@ case 'mese':
     $righe = [];
     $st = db()->prepare("SELECT r.* FROM righe_mese r JOIN cantieri k ON k.id = r.cantiere_id WHERE $w AND r.anno = ? AND r.mese = ? ORDER BY r.id");
     $st->execute($base);
-    foreach ($st as $r) $righe[] = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendente' => $r['dipendente'], 'note' => $r['note']];
+    foreach ($st as $r) $righe[] = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendente' => $r['dipendente'], 'note' => $r['note'], 'budgetId' => (int)($r['budget_id'] ?? 0)];
     $celle = [];
     $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, c.valore FROM celle_manuali c JOIN cantieri k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
     $st->execute($base);
@@ -346,14 +346,16 @@ case 'riga_mese_salva':
     $did = dipendente_id_da_nome(testo($in['dipendente'] ?? '', 160, true, 'Dipendente'), $u['username']);
     $dip = nome_dipendente($did);
     $note = testo($in['note'] ?? '', 255, false, 'Note');
+    $bud = (int)($in['budgetId'] ?? 0) ?: null;   // riga di budget su cui conta il dipendente (budget separati)
+    if ($bud) { $st = db()->prepare('SELECT COUNT(*) FROM budget_ore WHERE id = ? AND cantiere_id = ?'); $st->execute([$bud, $c['id']]); if (!(int)$st->fetchColumn()) errore('Riga di budget non valida per questo cantiere.'); }
     $id = (int)($in['id'] ?? 0);
     if ($id) {
-        $st = db()->prepare('UPDATE righe_mese SET dipendente = ?, dipendente_id = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?');
-        $st->execute([$dip, $did, $note, $u['username'], $id, $c['id'], $y, $m]);
+        $st = db()->prepare('UPDATE righe_mese SET dipendente = ?, dipendente_id = ?, note = ?, budget_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?');
+        $st->execute([$dip, $did, $note, $bud, $u['username'], $id, $c['id'], $y, $m]);
         db()->prepare('UPDATE celle_manuali SET dipendente = ? WHERE cantiere_id = ? AND anno = ? AND mese = ? AND riga = ?')->execute([norm_nome($dip), $c['id'], $y, $m, 'x' . $id]);
     } else {
-        db()->prepare('INSERT INTO righe_mese (cantiere_id, anno, mese, dipendente, dipendente_id, note, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$c['id'], $y, $m, $dip, $did, $note, $u['username']]);
+        db()->prepare('INSERT INTO righe_mese (cantiere_id, anno, mese, dipendente, dipendente_id, note, budget_id, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$c['id'], $y, $m, $dip, $did, $note, $bud, $u['username']]);
         $id = (int)db()->lastInsertId();
         registra('riga_aggiunta', "$dip - {$c['nome']} ($m/$y)");
     }

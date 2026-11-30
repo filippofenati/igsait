@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v79 — Dipendente aggiunto su una riga di budget (schema 46)
+- Nella rilevazione, se il cantiere ha budget separati, aggiungendo un dipendente nel mese si sceglie la **riga di budget** su cui conta (`righe_mese.budget_id`), oppure *Altre righe*. Il dipendente compare in quel gruppo e entra nel suo A − P; la scelta si può cambiare modificando la riga.
+- Pubblicata il 30/11/2026 dopo il backup `db_20261130_173352_schema45.sql.gz`.
+
 ### v78 — Budget ore "insieme" o separati (schema 45)
 - Ogni budget ore ha l'impostazione *In rilevazione*: **Separato** (riga propria, con i suoi dipendenti) oppure **Insieme a** un altro budget dello stesso cantiere (`budget_ore.insieme_a`).
 - In rilevazione i budget insieme sono una sola riga col totale e lo scostamento A−P sul totale; il dettaglio dei singoli budget si apre con ▸ (chiuso di default). Se tutti i budget del cantiere sono insieme, il dettaglio si apre dalla riga *Budget previsto*.

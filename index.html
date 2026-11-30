@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v78">
+<link rel="stylesheet" href="assets/app.css?v=v79">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -666,6 +666,7 @@
     <h2 style="margin:0" id="exTitle">Aggiungi dipendente</h2>
     <p class="note" style="margin:0" id="exNoteTop"></p>
     <label for="exCant">Cantiere<select id="exCant" required></select></label>
+    <label for="exBud" id="exBudL" hidden>Riga di budget <span class="note">(il cantiere ha budget separati)</span><select id="exBud"></select></label>
     <label for="exDip">Dipendente<input id="exDip" list="exDipList" required autocomplete="off" placeholder="Scrivi il cognome e scegli dall'elenco"></label>
     <datalist id="exDipList"></datalist>
     <label for="exNote">Note<input id="exNote" maxlength="255" placeholder="Facoltative (es. sostituzione ferie)"></label>
@@ -774,6 +775,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v78"></script>
+<script src="assets/app.js?v=v79"></script>
 </body>
 </html>

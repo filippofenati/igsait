@@ -374,7 +374,8 @@ function bloccoLive(c,y,m,nd,first,last){
     if(fromIso(fin)!=null&&fromIso(fin)<last)note.push("fino al "+itDate(fin).slice(0,5));
     righe.push({key:"a"+a.id,nome:a.dipendente,tipo,base,note:note.join(" · "),gruppo:pb?radice(pb):0,_nb:bud.length,_bn:bud.length?bud.map(x=>perB.get(x).desc).join(" + "):""});
   }
-  for(const r of S.mese.righe)if(r.cantiereId===c.id)righe.push({key:"x"+r.id,rid:r.id,nome:r.dipendente,tipo,base:new Array(nd).fill(0),note:r.note,aggiunta:true});
+  // dipendenti aggiunti nel mese: contano sulla riga di budget scelta (budget separati), altrimenti in "Altre righe"
+  for(const r of S.mese.righe)if(r.cantiereId===c.id)righe.push({key:"x"+r.id,rid:r.id,nome:r.dipendente,tipo,base:new Array(nd).fill(0),note:r.note,aggiunta:true,gruppo:!extra&&r.budgetId&&perB.has(r.budgetId)?radice(r.budgetId):0});
   for(const r of righe){
     r.tok=[];r.v=[];r.man=[];
     const dip=norm(r.nome);
@@ -691,6 +692,10 @@ function apriRiga(cid,rid){
   $("exCant").disabled=!!cid;
   $("exDipList").innerHTML=[...S.dipendenti.values()].filter(x=>x.attivo).map(x=>`<option value="${esc(x.nominativo)}"></option>`).join("");
   $("exDip").value=r?r.dipendente:"";$("exNote").value=r?r.note||"":"";
+  // budget separati: si sceglie su quale riga di budget conta il dipendente
+  const bl=cid?L.find(b=>b.id===cid):null,G=bl&&bl.gruppi&&!bl.locked?bl.gruppi:null;$("exBudL").hidden=!G;
+  if(G){const cur=r&&r.budgetId?((bl.righe.find(x=>x.rid===r.id)||{}).gruppo||0):G[0].id;
+    $("exBud").innerHTML=G.map(g=>`<option value="${g.id}" ${g.id===cur?"selected":""}>${esc(g.nome)}</option>`).join("")+`<option value="0" ${r&&!cur?"selected":""}>Altre righe (non conta su un budget)</option>`}
   $("exDel").hidden=!rid;
   $("exDlg").showModal();$("exDip").focus();
 }
@@ -699,7 +704,7 @@ $("exCancel").onclick=()=>$("exDlg").close();
 $("exForm").addEventListener("submit",async ev=>{
   ev.preventDefault();
   const cid=rgEdit.cid||+$("exCant").value;
-  try{await api("riga_mese_salva",{id:rgEdit.rid||0,cantiereId:cid,anno:S.year,mese:S.month,dipendente:$("exDip").value.trim(),note:$("exNote").value.trim()});
+  try{await api("riga_mese_salva",{id:rgEdit.rid||0,cantiereId:cid,anno:S.year,mese:S.month,dipendente:$("exDip").value.trim(),note:$("exNote").value.trim(),budgetId:$("exBudL").hidden?((S.mese.righe.find(x=>x.id===rgEdit.rid)||{}).budgetId||0):(+$("exBud").value||0)});
     $("exDlg").close();toast(rgEdit.rid?"Riga aggiornata":"Dipendente aggiunto: inserisci le ore nel calendario");await caricaMese()}catch(err){toast(err.message)}
 });
 $("exDel").onclick=async()=>{
