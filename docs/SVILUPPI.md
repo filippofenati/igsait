@@ -10,6 +10,8 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 - Ogni budget ore ha l'impostazione *In rilevazione*: **Separato** (riga propria, con i suoi dipendenti) oppure **Insieme a** un altro budget dello stesso cantiere (`budget_ore.insieme_a`).
 - In rilevazione i budget insieme sono una sola riga col totale e lo scostamento A−P sul totale; il dettaglio dei singoli budget si apre con ▸ (chiuso di default). Se tutti i budget del cantiere sono insieme, il dettaglio si apre dalla riga *Budget previsto*.
 - La copertura nel budget e i budget sommati dai dipendenti seguono lo stesso raggruppamento.
+- `aggiorna.php`: nuova azione `backup_db` (copia completa del database compressa in `allegati/backup_db`, ultime 30), eseguita prima di ogni cambio di schema; verificata con un ripristino di prova (tabelle identiche).
+- Pubblicata il 30/11/2026 tramite aggiornamento remoto, dopo il backup `db_20261130_172010_schema44.sql.gz`.
 
 ### v77 — Aggiornamento remoto
 - Nuovo `aggiorna.php`: pubblica i file del programma via HTTPS con una chiave segreta (azioni `stato`, `leggi`, `scrivi`, `backup`, `ripristina`). Copia di sicurezza dei file sostituiti in `allegati/backup_aggiornamenti/<data_ora>/`, controllo sha1, blocco dopo 10 chiavi errate in un'ora, registro delle operazioni.

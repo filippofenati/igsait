@@ -4,6 +4,7 @@
  * Protetto da una chiave segreta generata in Amministrazione → Aziende e divisioni (solo admin generale),
  * che si può disattivare in qualsiasi momento. Non tocca mai config.php, installato.lock, .htaccess e allegati.
  * Prima di sostituire un file ne salva una copia in allegati/backup_aggiornamenti/<data_ora>/.
+ * Azione backup_db: copia completa del database in allegati/backup_db (ultime 30), da usare prima di ogni cambio dello schema.
  */
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
@@ -99,6 +100,49 @@ case 'scrivi':
     if (function_exists('opcache_reset')) @opcache_reset();
     $log('aggiornamento_file', "backup $ts: " . implode(', ', $scritti));
     esci(['ok' => true, 'backup' => $ts, 'scritti' => $scritti]);
+
+case 'backup_db':
+    // copia completa del database (struttura e dati) compressa, in allegati/backup_db; restano le ultime 30
+    @set_time_limit(600); @ini_set('memory_limit', '512M');
+    $dirDb = dirname($BK) . '/backup_db';
+    if (!is_dir($dirDb) && !@mkdir($dirDb, 0750, true)) errore('Impossibile creare la cartella dei backup del database.', 500);
+    if (!is_file("$dirDb/.htaccess")) @file_put_contents("$dirDb/.htaccess", "Require all denied\n");
+    $nome = 'db_' . gmdate('Ymd_His') . '_schema' . ($imp('schema') ?? '') . ($in['nota'] ?? '' ? '_' . preg_replace('/[^a-z0-9]+/i', '-', (string)$in['nota']) : '') . '.sql.gz';
+    $gz = gzopen("$dirDb/$nome.tmp", 'wb6');
+    if (!$gz) errore('Impossibile scrivere il backup.', 500);
+    gzwrite($gz, "-- Backup IgsaFacility " . gmdate('Y-m-d H:i:s') . " UTC, schema " . ($imp('schema') ?? '') . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n");
+    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+    $tab = []; $righe = 0;
+    $elenco = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_NUM);
+    foreach ($elenco as [$t]) {
+        $cr = $pdo->query("SHOW CREATE TABLE `$t`")->fetch(PDO::FETCH_NUM)[1];
+        gzwrite($gz, "DROP TABLE IF EXISTS `$t`;\n$cr;\n");
+        $n = 0; $buf = [];
+        $q = $pdo->query("SELECT * FROM `$t`", PDO::FETCH_NUM);
+        foreach ($q as $r) {
+            $buf[] = '(' . implode(',', array_map(fn($v) => $v === null ? 'NULL' : $pdo->quote((string)$v), $r)) . ')';
+            if (count($buf) >= 200) { gzwrite($gz, "INSERT INTO `$t` VALUES\n" . implode(",\n", $buf) . ";\n"); $buf = []; }
+            $n++;
+        }
+        $q->closeCursor();
+        if ($buf) gzwrite($gz, "INSERT INTO `$t` VALUES\n" . implode(",\n", $buf) . ";\n");
+        gzwrite($gz, "\n");
+        $tab[$t] = $n; $righe += $n;
+    }
+    gzwrite($gz, "SET FOREIGN_KEY_CHECKS=1;\n-- fine backup\n");
+    gzclose($gz);
+    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
+    if (!@rename("$dirDb/$nome.tmp", "$dirDb/$nome")) errore('Backup non completato.', 500);
+    $L = glob("$dirDb/db_*.sql.gz") ?: []; sort($L);
+    foreach (array_slice($L, 0, max(0, count($L) - 30)) as $vecchio) @unlink($vecchio);   // tiene gli ultimi 30
+    $log('backup_database', "$nome: " . count($tab) . " tabelle, $righe righe");
+    esci(['ok' => true, 'file' => $nome, 'byte' => filesize("$dirDb/$nome"), 'sha1' => sha1_file("$dirDb/$nome"), 'tabelle' => count($tab), 'righe' => $righe, 'conteggi' => $tab]);
+
+case 'backup_db_elenco':
+    $dirDb = dirname($BK) . '/backup_db'; $L = [];
+    foreach (glob("$dirDb/db_*.sql.gz") ?: [] as $f) $L[] = ['file' => basename($f), 'byte' => filesize($f), 'creato' => gmdate('Y-m-d H:i:s', filemtime($f))];
+    usort($L, fn($a, $b) => strcmp($b['file'], $a['file']));
+    esci(['ok' => true, 'backup' => $L]);
 
 case 'backup':
     $L = [];
