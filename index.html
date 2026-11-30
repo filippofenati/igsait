@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v74">
+<link rel="stylesheet" href="assets/app.css?v=v75">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -624,7 +624,7 @@
         <label for="ctCli">Cliente<select id="ctCli"><option value="">Tutti</option></select></label>
         <label for="kTxt">Cerca<input id="kTxt" type="search" placeholder="oggetto, cliente, numero…"></label>
         <label class="chk" style="flex-direction:row;align-items:center;font-size:13px;color:var(--ink)"><input type="checkbox" id="ctScad" data-libero="1"> Solo in scadenza</label>
-      </div><span class="actions"><span class="note" id="ctSelN"></span><button class="btn" id="ctRepSel" type="button">Report PDF dei selezionati</button><button class="btn" id="ctMailSel" type="button">Invia report…</button><button class="btn" id="ctUnisci" type="button" title="Unisce i contratti selezionati in uno solo">Unisci selezionati…</button><button class="btn" id="kXls" type="button">Scarica Excel</button><button class="btn primary" id="ctNuovo" type="button">+ Nuovo contratto</button></span></div>
+      </div><span class="actions"><span class="note" id="ctSelN"></span><button class="btn" id="ctRepSel" type="button">Report ore dei selezionati</button><button class="btn" id="ctRepSelC" type="button">Report ore + canone</button><button class="btn" id="ctMailSel" type="button">Invia report…</button><button class="btn" id="ctUnisci" type="button" title="Unisce i contratti selezionati in uno solo">Unisci selezionati…</button><button class="btn" id="kXls" type="button">Scarica Excel</button><button class="btn primary" id="ctNuovo" type="button">+ Nuovo contratto</button></span></div>
       <div id="ctOff"></div><div id="ctEdHost" hidden></div>
     </div>
   </section>
@@ -774,6 +774,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v74"></script>
+<script src="assets/app.js?v=v75"></script>
 </body>
 </html>

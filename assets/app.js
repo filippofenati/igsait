@@ -854,7 +854,7 @@ function renderEditor(){
   const D=S.draft;if(!D){$("editor").innerHTML=`<div class="empty">Seleziona un cantiere dall'elenco.</div>`;return}
   const c=D.c,extra=c.tipologia==="extra",t=oggiIso(),MC=D.modo==="contratto",ctrB=MC?(S.contrattiBrevi||[]).find(x=>x.id===D.contrattoId):null;
   let h=MC?`<div class="card ctedhead"><div class="rowflex"><h2 style="margin:0">${esc(c.cantiere)} <span class="muted" style="font-weight:400;font-size:13px">· ${esc(c.cliente||(S.clienti.get(c.clienteId)||{}).ragione_sociale||"")}</span></h2>
-      <span class="actions"><button class="btn" type="button" id="bChiudiCtr">← Torna al contratto</button></span></div>
+      <span class="actions">${D.contrattoId?bottoniReport(D.contrattoId):""}<button class="btn" type="button" id="bChiudiCtr">← Torna al contratto</button></span></div>
       <p class="note" style="margin:4px 0 0">Canoni, budget ore e dipendenti del <b>contratto ${esc(ctrB?ctrB.protocollo:"")}</b>${ctrB&&ctrB.oggetto?" · "+esc(ctrB.oggetto):""}. I dati anagrafici del cantiere si modificano in Anagrafiche → Cantieri.${D.K.some(k=>k.contrattoId!==D.contrattoId)?` Il cantiere ha anche ${D.K.filter(k=>k.contrattoId!==D.contrattoId).length} canoni di altri contratti (non mostrati).`:""}</p></div>`
    :`<div class="card"><div class="rowflex"><h2 style="margin:0">${D.isNew?"Nuovo cantiere":esc(c.cantiere||"(senza nome)")} <span class="muted" style="font-weight:400;font-size:13px">· Id riga ${esc(c.idRiga)}${c.aggiornatoDa?` · modificato da ${esc(c.aggiornatoDa)} il ${esc(itDateTime(c.aggiornato))}`:""}</span></h2>
     <div class="actions">${D.isNew?"":`<button class="btn" id="bDupC">Duplica</button>${btnDuplica("cantiere",D.c.id)}<button class="btn danger" id="bDelC">Elimina cantiere</button>`}</div></div>
@@ -3489,7 +3489,7 @@ async function apriContratti(){
   if($("ctStato").options.length<2)$("ctStato").innerHTML+=Object.entries(STATI_CTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   const cl=new Map(S.ctL.map(c=>[c.clienteId,c.cliente])),cc=$("ctCli").value;
   $("ctCli").innerHTML=`<option value="">Tutti</option>`+[...cl].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),"it")).map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join("");$("ctCli").value=cc;
-  $("ctNuovo").hidden=$("ctUnisci").hidden=!puoM("contratti");
+  $("ctNuovo").hidden=$("ctUnisci").hidden=!puoM("contratti");$("ctRepSelC").hidden=!vedeImporti();
   if(S.ct)renderContratto();else renderContratti();
 }
 function ctFiltrati(){const fa=$("ctAnno").value,fs=$("ctStato").value,fc=$("ctCli").value,q=$("kTxt").value.trim().toLowerCase(),sc=$("ctScad").checked;
@@ -3516,6 +3516,7 @@ $("ctOff").addEventListener("change",e=>{const t=e.target;if(S.ct)return;
   if(t.dataset.ctsel){t.checked?S.ctSel.add(+t.dataset.ctsel):S.ctSel.delete(+t.dataset.ctsel);$("ctSelN").textContent=S.ctSel.size?`${S.ctSel.size} selezionati`:""}
   if(t.id==="ctSelAll"){ctFiltrati().forEach(c=>t.checked?S.ctSel.add(c.id):S.ctSel.delete(c.id));renderContratti()}});
 $("ctRepSel").onclick=()=>{if(!S.ctSel.size){toast("Seleziona i contratti (casella a sinistra)");return}apriReport([...S.ctSel])};
+$("ctRepSelC").onclick=()=>{if(!S.ctSel.size){toast("Seleziona i contratti (casella a sinistra)");return}apriReport([...S.ctSel],true)};
 $("ctUnisci").onclick=async()=>{
   const L=(S.ctL||[]).filter(c=>S.ctSel.has(c.id));
   if(L.length<2){toast("Seleziona almeno due contratti da unire (casella a sinistra)");return}
@@ -3628,7 +3629,7 @@ function sezioneCanoniCtr(c){
   const m=puoM("contratti"),imp=vedeImporti(),K=[...S.canoni.values()].filter(k=>k.contrattoId===c.id),per=new Map();
   K.forEach(k=>{if(!per.has(k.cantiereId))per.set(k.cantiereId,[]);per.get(k.cantiereId).push(k)});
   const ass=b=>[...S.assunzioni.values()].filter(a=>a.budgetId===b.id||(a.sommati||[]).includes(b.id));
-  let h=`<div class="card" id="ctCanoni"><div class="rowflex"><h2 style="margin:0">Cantieri, canoni, budget ore e assunzioni</h2><span class="actions"><button class="btn" type="button" data-ctrep="1">Report PDF</button><button class="btn" type="button" data-ctmail="1">Invia report…</button></span></div>`;
+  let h=`<div class="card" id="ctCanoni"><div class="rowflex"><h2 style="margin:0">Cantieri, canoni, budget ore e assunzioni</h2><span class="actions">${bottoniReport(c.id)}</span></div>`;
   if(!per.size)h+=`<p class="note">Nessun cantiere collegato a questo contratto.${m?" Aggiungilo qui sotto.":""}</p>`;
   for(const [cid,L] of per){const k=S.cantieri.get(cid);
     h+=`<div class="ctriep"><div class="rowflex"><b>${esc(k?k.cantiere:"Cantiere non visibile")}</b>${m&&k?`<button class="btn small primary" type="button" data-ctcant="${cid}">Modifica canoni, budget e assunzioni</button>`:""}</div>
@@ -3657,12 +3658,14 @@ async function chiudiCantiereContratto(){
 $("ctOff").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.ct)return;const c=S.ct;
   if(b.dataset.ctcant){if(S.ctDirty){toast("Salva prima le modifiche al contratto");return}apriCantiereContratto(+b.dataset.ctcant,false)}
   if(b.dataset.ctaddcant){const id=+$("ctAddCantSel").value;if(!id){toast("Scegli il cantiere");return}if(S.ctDirty){toast("Salva prima le modifiche al contratto");return}apriCantiereContratto(id,true)}
-  if(b.dataset.ctrep)apriReport([c.id]);
-  if(b.dataset.ctmail)apriInvioReport([c.id]);
 });
 /* report PDF e invio per email */
-function apriReport(ids){window.open("api.php?a=contratti_report&ids="+ids.join(","),"_blank","noopener")}
-async function apriInvioReport(ids){
+function apriReport(ids,canone){window.open("api.php?a=contratti_report&ids="+ids.join(",")+(canone?"&canone=1":""),"_blank","noopener")}
+/* pulsanti report (ore / ore + canone / invio) per un contratto: nel contratto e nella pagina dei suoi budget */
+const bottoniReport=id=>`<button class="btn" type="button" data-rep="${id}">Report ore</button>${vedeImporti()?`<button class="btn" type="button" data-rep="${id}" data-repc="1">Report ore + canone</button>`:""}<button class="btn" type="button" data-repmail="${id}">Invia report…</button>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rep],[data-repmail]");if(!b)return;
+  if(b.dataset.rep)apriReport([+b.dataset.rep],!!b.dataset.repc);else apriInvioReport([+b.dataset.repmail])});
+async function apriInvioReport(ids,canone){
   let d=$("repDlg");if(!d){d=document.createElement("dialog");d.id="repDlg";d.className="dlg";document.body.appendChild(d)}
   let sug=[];try{sug=(await api("contratti_report_dest",undefined,"&ids="+ids.join(","))).destinatari}catch(e){}
   const L=(S.ctL||[]).filter(c=>ids.includes(c.id)),uno=L.length===1?L[0]:(S.ct&&ids.length===1?S.ct:null);
@@ -3670,15 +3673,16 @@ async function apriInvioReport(ids){
   const ogg=uno?`Report contratto ${uno.protocollo} – ${uno.cliente}`:`Report contratti (${ids.length})`;
   const txt=`Buongiorno,\nin allegato il report sintetico ${uno?"del contratto "+uno.protocollo:"dei contratti"} con budget ore e assunzioni previste.\n\nCordiali saluti\n${S.user.nome||S.user.username}\n${az}`;
   d.innerHTML=`<form method="dialog" style="min-width:560px;max-width:720px;display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">Invia il report per email</h2>
-    <p class="note" style="margin:0">Allegato: ${ids.length===1?"Report_contratto.pdf":`Report_contratti.pdf (${ids.length} contratti)`}. <a href="api.php?a=contratti_report&ids=${ids.join(",")}" target="_blank" rel="noopener">Anteprima</a></p>
+    <p class="note" style="margin:0">Allegato: ${ids.length===1?"Report_contratto.pdf":`Report_contratti.pdf (${ids.length} contratti)`}. <a id="repAnt" href="api.php?a=contratti_report&ids=${ids.join(",")}${canone?"&canone=1":""}" target="_blank" rel="noopener">Anteprima</a></p>
+    ${vedeImporti()?`<div class="flchk"><label class="chk" style="flex-direction:row"><input type="radio" name="repTipo" value="0" ${canone?"":"checked"}> Solo ore di budget e assunzioni</label><label class="chk" style="flex-direction:row"><input type="radio" name="repTipo" value="1" ${canone?"checked":""}> Ore + canone (importi)</label></div>`:""}
     ${sug.length?`<div class="flchk">${sug.map((x,i)=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-repsug="${esc(x.email)}"> ${esc(x.nome)} &lt;${esc(x.email)}&gt;</label>`).join("")}</div>`:""}
     <label>A (separati da virgola)<input id="repA" type="text" placeholder="nome@esempio.it"></label>
     <label>Oggetto<input id="repOgg" value="${esc(ogg)}"></label>
     <label>Testo<textarea id="repTxt" rows="7">${esc(txt)}</textarea></label>
     <div class="actions"><button class="btn" value="no" type="submit">Annulla</button><button class="btn primary" type="button" id="repInvia">Invia</button></div></form>`;
-  d.onchange=e=>{const t=e.target;if(!t.dataset.repsug)return;const v=$("repA").value.split(/[,;\s]+/).filter(Boolean);const s2=new Set(v);t.checked?s2.add(t.dataset.repsug):s2.delete(t.dataset.repsug);$("repA").value=[...s2].join(", ")};
+  d.onchange=e=>{const t=e.target;if(t.name==="repTipo"){canone=t.value==="1";$("repAnt").href=`api.php?a=contratti_report&ids=${ids.join(",")}${canone?"&canone=1":""}`;return}if(!t.dataset.repsug)return;const v=$("repA").value.split(/[,;\s]+/).filter(Boolean);const s2=new Set(v);t.checked?s2.add(t.dataset.repsug):s2.delete(t.dataset.repsug);$("repA").value=[...s2].join(", ")};
   d.onclick=async e=>{if(e.target.id!=="repInvia")return;const b=e.target;if(!$("repA").value.trim()){toast("Indica almeno un destinatario");return}b.disabled=true;
-    try{const r=await api("contratti_report_invia",{ids,a:$("repA").value,oggetto:$("repOgg").value,testo:$("repTxt").value});toast(`Report inviato a ${r.inviati} ${r.inviati===1?"destinatario":"destinatari"}`);d.close()}catch(err){toast(err.message,8000)}b.disabled=false};
+    try{const r=await api("contratti_report_invia",{ids,canone:canone?1:0,a:$("repA").value,oggetto:$("repOgg").value,testo:$("repTxt").value});toast(`Report inviato a ${r.inviati} ${r.inviati===1?"destinatario":"destinatari"}`);d.close()}catch(err){toast(err.message,8000)}b.disabled=false};
   d.showModal();
 }
 function ctSporco(){S.ctDirty=true;const l=$("ctDirtyLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}

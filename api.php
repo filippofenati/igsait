@@ -3957,7 +3957,7 @@ case 'contratti_report':
     $u = richiedi_perm('contratti', 'L');
     $ids = array_slice(array_values(array_filter(array_map('intval', explode(',', (string)($_GET['ids'] ?? ''))))), 0, 60);
     if (!$ids) errore('Scegli almeno un contratto.');
-    $pdf = report_contratti_pdf($u, $ids);
+    $pdf = report_contratti_pdf($u, $ids, !empty($_GET['canone']));
     header('Content-Type: application/pdf');
     header('Content-Length: ' . strlen($pdf));
     header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode(count($ids) === 1 ? 'Report_contratto.pdf' : 'Report_contratti.pdf'));
@@ -3992,7 +3992,7 @@ case 'contratti_report_invia':
     if (count($dest) > 20) errore('Troppi destinatari (massimo 20).');
     $ogg = testo($in['oggetto'] ?? '', 200, true, 'Oggetto');
     $txt = testo($in['testo'] ?? '', 8000, false, 'Testo');
-    $pdf = report_contratti_pdf($u, $ids);
+    $pdf = report_contratti_pdf($u, $ids, !empty($in['canone']));
     $dir = cartella_allegati() . '/tmp'; if (!is_dir($dir)) @mkdir($dir, 0750, true);
     $file = $dir . '/report_' . bin2hex(random_bytes(8)) . '.pdf';
     file_put_contents($file, $pdf);
@@ -5472,10 +5472,13 @@ function rep_settimane(array $o, string $et = 'Ogni settimana'): array
     foreach ($uguali ? [$W[0]] : $W as $i => $w) $R[] = array_merge([$uguali ? $et : 'Settimana ' . ($i + 1)], array_map('rep_ore', $w), [(rep_ore(array_sum($w)) ?: '0') . ' h']);
     return $R;
 }
-function report_contratti_pdf(array $u, array $ids): string
+function report_contratti_pdf(array $u, array $ids, bool $conCanone = false): string
 {
     require_once __DIR__ . '/lib/pdf.php';
     $imp = puo($u, 'canoni_importi');
+    if ($conCanone && !$imp) errore('Non hai il permesso di vedere gli importi dei canoni: stampa il report senza canone.', 403);
+    $eur = fn($v) => '€ ' . number_format((float)$v, 2, ',', '.');
+    $freq = []; foreach (db()->query('SELECT id, nome FROM frequenze_fatturazione') as $f) $freq[(int)$f['id']] = $f['nome'];
     $P = new PdfSemplice();
     $P->piede = nome_azienda(AZ()) . ' · report contratti del ' . date('d/m/Y');
     $logo = __DIR__ . '/assets/logo_documenti.jpg';
@@ -5489,7 +5492,7 @@ function report_contratti_pdf(array $u, array $ids): string
         $P->nuovaPagina();
         // intestazione
         $hl = is_file($logo) ? $P->jpeg($logo, $P->m, $P->y, 120) : 0;
-        $P->testo(300, $P->y + 2, 'REPORT CONTRATTO', 9, true, $GRIGIO, 'R', 261.28);
+        $P->testo(300, $P->y + 2, $conCanone ? 'REPORT CONTRATTO · ORE E CANONE' : 'REPORT CONTRATTO · ORE', 9, true, $GRIGIO, 'R', 261.28);
         $P->testo(300, $P->y + 14, nome_azienda(AZ()), 9, false, $GRIGIO, 'R', 261.28);
         $P->testo(300, $P->y + 26, 'stampato il ' . date('d/m/Y'), 8, false, $GRIGIO, 'R', 261.28);
         $P->y += max($hl, 36) + 10;
@@ -5497,8 +5500,14 @@ function report_contratti_pdf(array $u, array $ids): string
         $P->testo($P->m + 12, $P->y + 9, 'Contratto ' . $c['numero'] . '/' . $c['anno'] . ' · ' . $c['ragione_sociale'], 15, true, $BLU);
         $P->testo($P->m + 12, $P->y + 30, mb_strimwidth((string)$c['oggetto'], 0, 120, '…'), 9.5);
         $stati = STATI_CONTRATTO;
-        $P->testo($P->m + 12, $P->y + 46, 'Durata: ' . rep_periodo($c['decorrenza'], $c['scadenza']) . '   ·   Stato: ' . ($stati[$c['stato']] ?? $c['stato']), 9, false, $GRIGIO);   // nessun dato economico nel report
+        $P->testo($P->m + 12, $P->y + 46, 'Durata: ' . rep_periodo($c['decorrenza'], $c['scadenza']) . '   ·   Stato: ' . ($stati[$c['stato']] ?? $c['stato']), 9, false, $GRIGIO);   // dati economici solo nella versione con canone
         $P->y += 76;
+        if ($conCanone) {
+            $cf = ''; if ($c['cliente_fatt_id']) { $q = db()->prepare('SELECT ragione_sociale FROM clienti WHERE id = ?'); $q->execute([$c['cliente_fatt_id']]); $cf = (string)$q->fetchColumn(); }
+            $v = array_filter(['Valore annuo' => $c['valore_annuo'] !== null ? $eur($c['valore_annuo']) : '', 'Valore complessivo' => $c['valore_totale'] !== null ? $eur($c['valore_totale']) : '',
+                'Cliente di fatturazione' => $cf, 'Maggiorazione rate non piene' => $c['magg_parziale'] !== null ? fmt_ore((float)$c['magg_parziale']) . '%' : '']);
+            if ($v) { $P->paragrafo(implode('   ·   ', array_map(fn($k, $x) => "$k: $x", array_keys($v), $v)), 9, false, $BLU); $P->y += 4; }
+        }
         $st = db()->prepare("SELECT cn.*, kt.nome AS cant, kt.inizio AS kini, kt.fine AS kfin, d.nome AS dest, d.indirizzo, d.citta FROM canoni cn JOIN cantieri kt ON kt.id = cn.cantiere_id
             LEFT JOIN destinazioni d ON d.id = kt.destinazione_id WHERE cn.contratto_id = ? AND $w ORDER BY kt.nome, cn.inizio, cn.id");
         $st->execute(array_merge([$cid], $par));
@@ -5520,6 +5529,10 @@ function report_contratti_pdf(array $u, array $ids): string
             $P->spazio(40);
             $P->testo($P->m, $P->y + 2, 'Periodo di servizio' . ($cn['descrizione'] ? ': ' . $cn['descrizione'] : '') . '  ·  ' . rep_periodo($cn['inizio'], $cn['fine']), 9.5, true, $BLU);
             $P->y += 16;
+            if ($conCanone) {
+                $P->testo($P->m, $P->y, 'Canone mensile: ' . ($cn['importo'] !== null ? $eur($cn['importo']) : 'non indicato') . ($cn['frequenza_id'] && isset($freq[(int)$cn['frequenza_id']]) ? '  ·  fatturazione ' . mb_strtolower($freq[(int)$cn['frequenza_id']]) . ' ' . $cn['fatturazione'] : ''), 9, true);
+                $P->y += 14;
+            }
             $sb = db()->prepare('SELECT * FROM budget_ore WHERE canone_id = ? ORDER BY id'); $sb->execute([$cn['id']]);
             $B = $sb->fetchAll();
             if (!$B) { $P->paragrafo('Nessun budget ore.', 8.5, false, $GRIGIO); continue; }
