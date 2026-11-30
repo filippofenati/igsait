@@ -27,16 +27,16 @@ function posta_decifra(string $v): string
     $r = openssl_decrypt(substr($b, 28), 'aes-256-gcm', posta_chiave_cifra(), OPENSSL_RAW_DATA, substr($b, 0, 12), substr($b, 12, 16));
     return $r === false ? '' : $r;
 }
-function posta_config(?int $az = null): array
+/** Casella unica delle richieste da email (fuori dalle aziende): l'azienda si sceglie mail per mail. */
+function posta_config(): array
 {
-    $j = json_decode(impostazione('posta_in_' . ($az ?? AZ()), '{}'), true) ?: [];
+    $j = json_decode(impostazione('posta_in', '{}'), true) ?: [];
     return $j + ['indirizzo' => '', 'server' => 'pop.hostinger.com', 'porta' => 995, 'password' => '', 'attiva' => 0, 'ai_chiave' => '', 'ai_modello' => 'claude-haiku-4-5', 'ai_attiva' => 0,
         'ultimo' => '', 'esito' => '', 'importate' => 0];
 }
-function posta_config_salva(array $c, ?int $az = null): void
+function posta_config_salva(array $c): void
 {
-    $v = json_encode($c, JSON_UNESCAPED_UNICODE);
-    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['posta_in_' . ($az ?? AZ()), $v]);
+    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['posta_in', json_encode($c, JSON_UNESCAPED_UNICODE)]);
 }
 
 /* ---------- POP3 su SSL ---------- */
@@ -184,17 +184,17 @@ function posta_norm(string $s): string { $s = mb_strtolower(@iconv('UTF-8', 'ASC
 /** Cliente e cantiere dalla mail: [clienteId, cantiereId, note di riconoscimento] */
 function posta_riconosci(array $A, int $az): array
 {
-    $note = []; $cli = 0; $cant = 0;
+    $note = []; $cli = 0; $cant = 0; $forza = 0;   // $forza: quanto è sicuro il riconoscimento (per suggerire l'azienda)
     $e = $A['da']; $dom = strtolower(substr(strrchr($e, '@') ?: '', 1));
     if ($e !== '') {
         $st = db()->prepare("SELECT id, ragione_sociale FROM clienti WHERE azienda_id = ? AND (LOWER(email) = ? OR LOWER(pec) = ?) ORDER BY attivo DESC LIMIT 2"); $st->execute([$az, $e, $e]); $R = $st->fetchAll();
         if (!$R) { $st = db()->prepare("SELECT DISTINCT k.id, k.ragione_sociale FROM contatti c JOIN clienti k ON k.id = c.ref_id WHERE c.tipo = 'cliente' AND k.azienda_id = ? AND LOWER(c.email) = ? LIMIT 2"); $st->execute([$az, $e]); $R = $st->fetchAll(); }
-        if (count($R) === 1) { $cli = (int)$R[0]['id']; $note[] = "cliente da indirizzo del mittente ($e)"; }
+        if (count($R) === 1) { $cli = (int)$R[0]['id']; $note[] = "cliente da indirizzo del mittente ($e)"; $forza += 6; }
         elseif ($dom !== '' && !in_array($dom, POSTA_DOMINI_GENERICI, true)) {
             $st = db()->prepare("SELECT DISTINCT k.id, k.ragione_sociale FROM clienti k LEFT JOIN contatti c ON c.tipo = 'cliente' AND c.ref_id = k.id WHERE k.azienda_id = ? AND k.attivo = 1
                 AND (LOWER(k.email) LIKE ? OR LOWER(k.pec) LIKE ? OR LOWER(c.email) LIKE ?) LIMIT 3");
             $st->execute([$az, "%@$dom", "%@$dom", "%@$dom"]); $R = $st->fetchAll();
-            if (count($R) === 1) { $cli = (int)$R[0]['id']; $note[] = "cliente dal dominio del mittente (@$dom)"; }
+            if (count($R) === 1) { $cli = (int)$R[0]['id']; $note[] = "cliente dal dominio del mittente (@$dom)"; $forza += 4; }
             elseif (count($R) > 1) $note[] = "più clienti con il dominio @$dom: scegli quello giusto";
         }
     }
@@ -216,11 +216,11 @@ function posta_riconosci(array $A, int $az): array
     $top = array_slice($punti, 0, 2, true); $ids = array_keys($top);
     if ($ids && (count($ids) === 1 || $top[$ids[0]] > $top[$ids[1]])) {
         $cant = $ids[0]; $kk = array_values(array_filter($K, fn($x) => (int)$x['id'] === $cant))[0];
-        $note[] = 'cantiere citato nel testo (' . $kk['nome'] . ')';
+        $note[] = 'cantiere citato nel testo (' . $kk['nome'] . ')'; $forza += min(10, $top[$cant]);
         if (!$cli) { $cli = (int)$kk['cliente_id']; $note[] = 'cliente dal cantiere'; }
-    } elseif ($cli && count($K) === 1) { $cant = (int)$K[0]['id']; $note[] = 'unico cantiere attivo del cliente'; }
+    } elseif ($cli && count($K) === 1) { $cant = (int)$K[0]['id']; $note[] = 'unico cantiere attivo del cliente'; $forza += 1; }
     elseif ($ids) $note[] = 'più cantieri possibili: scegli quello giusto';
-    return [$cli, $cant, $note];
+    return [$cli, $cant, $note, $forza];
 }
 
 /* ---------- intelligenza artificiale (facoltativa) ---------- */
@@ -270,75 +270,121 @@ function posta_categoria_email(): ?int
     db()->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, ambito) VALUES ('Email ricevuta', ?, 99, 'richiesta')")->execute([$p]);
     return (int)db()->lastInsertId();
 }
-function posta_salva_file(int $rid, string $nome, string $mime, string $cont, ?int $tipoAll, int $ord): void
+/** Salva un contenuto nella cartella degli allegati e restituisce il percorso relativo. */
+function posta_file(string $cont): string
 {
     $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir)) @mkdir($dir, 0750, true);
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
-    if (file_put_contents(cartella_allegati() . '/' . $file, $cont) === false) throw new RuntimeException('Impossibile salvare l\'allegato.');
-    $nome = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', $nome), 0, 200) ?: 'allegato';
-    db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, tipo_allegato_id, ordine) VALUES ('richiesta', ?, ?, ?, ?, ?, 'email', ?, ?)")
-        ->execute([$rid, $nome, $file, $mime ?: 'application/octet-stream', strlen($cont), $tipoAll, $ord]);
+    if (file_put_contents(cartella_allegati() . '/' . $file, $cont) === false) throw new RuntimeException('Impossibile salvare il file della mail.');
+    return $file;
 }
-/** Crea la richiesta extra "da controllare" da un messaggio grezzo. Restituisce l'id (0 se già importata). */
-function posta_crea_richiesta(string $raw, int $az, array $cfg): int
+/** Aziende con la divisione Facility (dove arrivano le richieste extra). */
+function posta_aziende(): array
+{
+    return db()->query("SELECT a.id, a.nome FROM aziende a JOIN divisioni d ON d.azienda_id = a.id AND d.codice = 'facility' AND d.attivo = 1 ORDER BY a.id")->fetchAll();
+}
+/** Riconoscimento in tutte le aziende: per ognuna cliente, cantiere, note e punteggio; l'azienda suggerita è quella col punteggio più alto. */
+function posta_suggerisci(array $A): array
+{
+    $per = [];
+    foreach (posta_aziende() as $a) {
+        [$cli, $cant, $note, $pt] = posta_riconosci($A, (int)$a['id']);
+        $nc = $cli ? (string)db()->query('SELECT ragione_sociale FROM clienti WHERE id = ' . (int)$cli)->fetchColumn() : '';
+        $nk = $cant ? (string)db()->query('SELECT nome FROM cantieri WHERE id = ' . (int)$cant)->fetchColumn() : '';
+        $per[(int)$a['id']] = ['azienda' => $a['nome'], 'clienteId' => $cli, 'cliente' => $nc, 'cantiereId' => $cant, 'cantiere' => $nk, 'note' => $note, 'punti' => $pt];
+    }
+    $best = 0; $max = 0; $pari = false;
+    foreach ($per as $az => $x) { if ($x['punti'] > $max) { $max = $x['punti']; $best = $az; $pari = false; } elseif ($x['punti'] === $max && $max > 0) $pari = true; }
+    return ['aziende' => $per, 'suggerita' => $max > 0 && !$pari ? $best : 0];
+}
+/** Mette una mail nella "posta in arrivo" (da smistare). Restituisce l'id, 0 se già presente. */
+function posta_importa(string $raw): int
 {
     $M = mime_leggi($raw);
-    $mid = trim($M['h']['message-id'] ?? '') ?: sha1($raw);
-    $st = db()->prepare('SELECT id FROM richieste_extra WHERE email_id = ? AND azienda_id = ?'); $st->execute([mb_substr($mid, 0, 250), $az]);
+    $mid = mb_substr(trim($M['h']['message-id'] ?? '') ?: sha1($raw), 0, 250);
+    $st = db()->prepare('SELECT id FROM posta_arrivo WHERE message_id = ?'); $st->execute([$mid]);
     if ($st->fetchColumn()) return 0;
-    $interni = array_values(array_unique(array_filter(array_merge(['igsasrl.it', 'igsafm.it', 'igsait.com'], [strtolower(substr(strrchr((string)$cfg['indirizzo'], '@') ?: '', 1))]))));
+    $cfg = posta_config();
+    $interni = array_values(array_unique(array_filter(['igsasrl.it', 'igsafm.it', 'igsait.com', strtolower(substr(strrchr((string)$cfg['indirizzo'], '@') ?: '', 1))])));
     $A = posta_analizza($M, $interni);
-    [$cli, $cant, $note] = posta_riconosci($A, $az);
+    $sug = posta_suggerisci($A);
+    $files = [['nome' => mb_substr(preg_replace('/[\\\\\/:*?"<>|]+/', '_', $A['oggetto']), 0, 80) . '.eml', 'mime' => 'message/rfc822', 'file' => posta_file($raw), 'byte' => strlen($raw), 'email' => 1]];
+    foreach (array_slice($M['allegati'], 0, 20) as [$n, $mi, $c])
+        if ($c !== '' && strlen($c) <= 20 * 1024 * 1024 && !preg_match('/^image\/(gif|bmp)$/', $mi) && !(str_starts_with($mi, 'image/') && strlen($c) < 15000))   // le immagini piccole sono loghi e firme
+            $files[] = ['nome' => mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', $n), 0, 200) ?: 'allegato', 'mime' => $mi ?: 'application/octet-stream', 'file' => posta_file($c), 'byte' => strlen($c), 'email' => 0];
+    db()->prepare("INSERT INTO posta_arrivo (ricevuta, message_id, mittente, nome_mittente, inoltrata_da, oggetto, data_mail, testo, allegati, suggerimento, stato) VALUES (UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?, 'da_smistare')")
+        ->execute([$mid, mb_substr($A['da'], 0, 200), mb_substr($A['nome_da'], 0, 200), mb_substr($A['inoltrata_da'], 0, 200), $A['oggetto'], $A['data'], $A['testo'], json_encode($files, JSON_UNESCAPED_UNICODE), json_encode($sug, JSON_UNESCAPED_UNICODE)]);
+    return (int)db()->lastInsertId();
+}
+/** Crea la richiesta extra "da controllare" nell'azienda scelta da una mail in arrivo. Restituisce [id richiesta, numero]. */
+function posta_smista(int $pid, int $az, string $chi): array
+{
+    $st = db()->prepare("SELECT * FROM posta_arrivo WHERE id = ? FOR UPDATE"); 
+    $pdo = db(); $pdo->beginTransaction();
+    $st->execute([$pid]); $P = $st->fetch();
+    if (!$P) errore('Mail non trovata.', 404);
+    if ($P['stato'] !== 'da_smistare') errore('Questa mail è già stata smistata o scartata: ricarica la pagina.');
+    if (!in_array($az, array_map(fn($a) => (int)$a['id'], posta_aziende()), true)) errore('Azienda non valida.');
+    $A = ['da' => $P['mittente'], 'nome_da' => $P['nome_mittente'], 'inoltrata_da' => $P['inoltrata_da'], 'oggetto' => $P['oggetto'], 'data' => $P['data_mail'] ?: gmdate('Y-m-d'), 'testo' => (string)$P['testo']];
+    $sug = json_decode((string)$P['suggerimento'], true) ?: [];
+    $x = $sug['aziende'][$az] ?? null;
+    [$cli, $cant, $note] = $x ? [(int)$x['clienteId'], (int)$x['cantiereId'], (array)$x['note']] : posta_riconosci($A, $az);
     $ogg = $A['oggetto']; $desc = $A['testo'];
-    $ai = posta_ai($A, $az, $cfg);
+    $ai = posta_ai($A, $az, posta_config());
     if ($ai && empty($ai['errore'])) {
-        $okC = fn($id) => (function () use ($id, $az) { $s = db()->prepare('SELECT COUNT(*) FROM clienti WHERE id = ? AND azienda_id = ?'); $s->execute([(int)$id, $az]); return (int)$s->fetchColumn() > 0; })();
-        $okK = function ($id) use ($az) { $s = db()->prepare('SELECT cliente_id FROM cantieri WHERE id = ? AND azienda_id = ?'); $s->execute([(int)$id, $az]); return $s->fetchColumn(); };
-        if (!empty($ai['cliente_id']) && $okC($ai['cliente_id'])) { if ((int)$ai['cliente_id'] !== $cli) $note[] = 'cliente scelto dall\'AI'; $cli = (int)$ai['cliente_id']; }
-        if (!empty($ai['cantiere_id']) && ($kc = $okK($ai['cantiere_id'])) && (!$cli || (int)$kc === $cli)) { if ((int)$ai['cantiere_id'] !== $cant) $note[] = 'cantiere scelto dall\'AI'; $cant = (int)$ai['cantiere_id']; $cli = $cli ?: (int)$kc; }
+        $s1 = db()->prepare('SELECT COUNT(*) FROM clienti WHERE id = ? AND azienda_id = ?'); $s2 = db()->prepare('SELECT cliente_id FROM cantieri WHERE id = ? AND azienda_id = ?');
+        if (!empty($ai['cliente_id'])) { $s1->execute([(int)$ai['cliente_id'], $az]); if ((int)$s1->fetchColumn()) { if ((int)$ai['cliente_id'] !== $cli) $note[] = 'cliente scelto dall\'AI'; $cli = (int)$ai['cliente_id']; } }
+        if (!empty($ai['cantiere_id'])) { $s2->execute([(int)$ai['cantiere_id'], $az]); $kc = $s2->fetchColumn(); if ($kc && (!$cli || (int)$kc === $cli)) { if ((int)$ai['cantiere_id'] !== $cant) $note[] = 'cantiere scelto dall\'AI'; $cant = (int)$ai['cantiere_id']; $cli = $cli ?: (int)$kc; } }
         if (!empty($ai['oggetto'])) $ogg = mb_substr(trim((string)$ai['oggetto']), 0, 200);
         if (!empty($ai['descrizione'])) $desc = trim((string)$ai['descrizione']) . "\n\n— Testo originale della mail —\n" . $A['testo'];
         if (!empty($ai['motivo'])) $note[] = 'AI: ' . mb_substr((string)$ai['motivo'], 0, 300);
     } elseif (!empty($ai['errore'])) $note[] = 'AI non disponibile: ' . $ai['errore'];
     $dest = null; $cliFatt = null; $serv = null;
-    if ($cant) { $st = db()->prepare('SELECT * FROM cantieri WHERE id = ?'); $st->execute([$cant]); $k = $st->fetch(); $dest = $k['destinazione_id'] ?: null; $cliFatt = (int)($k['cliente_fatt_id'] ?: $k['cliente_id']); $serv = $k['servizio_id'] ?: null; if ((int)$k['cliente_id'] !== $cli) $cli = (int)$k['cliente_id']; }
+    if ($cant) { $s = db()->prepare('SELECT * FROM cantieri WHERE id = ?'); $s->execute([$cant]); $k = $s->fetch(); $dest = $k['destinazione_id'] ?: null; $cliFatt = (int)($k['cliente_fatt_id'] ?: $k['cliente_id']); $serv = $k['servizio_id'] ?: null; $cli = (int)$k['cliente_id']; }
     if (!$cli) { $cli = posta_cliente_segnaposto($az); $note[] = 'cliente non riconosciuto: da assegnare'; }
-    $intest = "Ricevuta via email da " . trim(($A['nome_da'] !== '' ? $A['nome_da'] . ' ' : '') . "<{$A['da']}>") . ($A['inoltrata_da'] !== '' ? " (inoltrata da {$A['inoltrata_da']})" : '') . " il " . date('d/m/Y', strtotime($A['data'])) . ".\n\n";
-    $pdo = db(); $pdo->beginTransaction();
+    $intest = 'Ricevuta via email da ' . trim(($A['nome_da'] !== '' ? $A['nome_da'] . ' ' : '') . "<{$A['da']}>") . ($A['inoltrata_da'] !== '' ? " (inoltrata da {$A['inoltrata_da']})" : '') . ' il ' . date('d/m/Y', strtotime($A['data'])) . ".\n\n";
     $anno = (int)substr($A['data'], 0, 4) ?: (int)gmdate('Y');
-    $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM richieste_extra WHERE anno = ? AND azienda_id = ? FOR UPDATE'); $st->execute([$anno, $az]); $num = (int)$st->fetchColumn();
+    $s = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM richieste_extra WHERE anno = ? AND azienda_id = ? FOR UPDATE'); $s->execute([$anno, $az]); $num = (int)$s->fetchColumn();
     $pdo->prepare("INSERT INTO richieste_extra (anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, servizio_id, oggetto, descrizione, categoria, stato, cliente_fatt_id, aggiornato_da, azienda_id,
-        origine, email_mittente, email_id, riconoscimento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'preventivo', 'da_controllare', ?, 'email', ?, 'email', ?, ?, ?)")
-        ->execute([$anno, $num, $A['data'], $cli, $dest, $cant ?: null, $serv, $ogg, mb_substr($intest . $desc, 0, 10000), $cliFatt, $az, mb_substr($A['da'], 0, 200), mb_substr($mid, 0, 250), mb_substr(implode('; ', $note), 0, 2000)]);
+        origine, email_mittente, email_id, riconoscimento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'preventivo', 'da_controllare', ?, ?, ?, 'email', ?, ?, ?)")
+        ->execute([$anno, $num, $A['data'], $cli, $dest, $cant ?: null, $serv, $ogg, mb_substr($intest . $desc, 0, 10000), $cliFatt, $chi, $az, mb_substr($A['da'], 0, 200), $P['message_id'], mb_substr(implode('; ', $note), 0, 2000)]);
     $rid = (int)$pdo->lastInsertId();
-    $ord = 0; $catMail = posta_categoria_email();
-    posta_salva_file($rid, mb_substr(preg_replace('/[\\\\\/:*?"<>|]+/', '_', $A['oggetto']), 0, 80) . '.eml', 'message/rfc822', $raw, $catMail, ++$ord);
-    foreach (array_slice($M['allegati'], 0, 20) as [$n, $mi, $c]) if ($c !== '' && strlen($c) <= 20 * 1024 * 1024 && !preg_match('/^image\/(gif|bmp)$/', $mi) && !(str_starts_with($mi, 'image/') && strlen($c) < 15000)) posta_salva_file($rid, $n, $mi, $c, null, ++$ord);   // le immagini piccole sono loghi e firme
+    $cat = posta_categoria_email(); $ord = 0;
+    $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, tipo_allegato_id, ordine) VALUES ('richiesta', ?, ?, ?, ?, ?, ?, ?, ?)");
+    foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$rid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], 'email', !empty($f['email']) ? $cat : null, ++$ord]);
+    $pdo->prepare("UPDATE posta_arrivo SET stato = 'smistata', azienda_id = ?, richiesta_id = ?, smistata_da = ?, smistata_il = UTC_TIMESTAMP() WHERE id = ?")->execute([$az, $rid, $chi, $pid]);
     $pdo->commit();
-    return $rid;
+    return [$rid, sprintf('%d/%03d', $anno, $num)];
 }
-/** Scarica le mail nuove della casella dell'azienda e crea le richieste. Restituisce ['importate' => n, 'errore' => '']. */
-function posta_controlla(int $az, bool $forza = false): array
+/** Scarica le mail nuove della casella e le mette nella posta in arrivo. */
+function posta_controlla(bool $forza = false): array
 {
-    $cfg = posta_config($az);
-    if (empty($cfg['attiva']) || $cfg['indirizzo'] === '' || $cfg['password'] === '') return ['importate' => 0, 'errore' => 'casella non configurata'];
+    $cfg = posta_config();
+    $salva = function (string $esito, int $n) { $c = posta_config(); $c['ultimo'] = gmdate('Y-m-d H:i:s'); $c['esito'] = $esito; $c['importate'] = (int)$c['importate'] + $n; posta_config_salva($c); };
+    if (empty($cfg['attiva'])) return ['importate' => 0, 'errore' => 'casella non attiva'];
+    if ($cfg['indirizzo'] === '' || $cfg['password'] === '') { if ($forza) $salva('casella non configurata: manca indirizzo o password', 0); return ['importate' => 0, 'errore' => 'casella non configurata: manca indirizzo o password']; }
     if (!$forza && $cfg['ultimo'] && strtotime($cfg['ultimo'] . ' UTC') > time() - 300) return ['importate' => 0, 'errore' => '', 'saltato' => 1];
-    $lock = cartella_allegati() . "/posta_$az.lock"; $fh = @fopen($lock, 'c'); if (!$fh || !flock($fh, LOCK_EX | LOCK_NB)) return ['importate' => 0, 'errore' => 'controllo già in corso'];
+    $lock = cartella_allegati() . '/posta.lock'; $fh = @fopen($lock, 'c'); if (!$fh || !flock($fh, LOCK_EX | LOCK_NB)) return ['importate' => 0, 'errore' => 'controllo già in corso'];
     $n = 0; $err = '';
     try {
         @set_time_limit(120);
         $p = new Pop3((string)$cfg['server'], (int)$cfg['porta'], (string)$cfg['indirizzo'], posta_decifra((string)$cfg['password']));
         foreach (array_slice($p->elenco(), 0, POSTA_MAX_PER_GIRO, true) as $num => $uid) {
             $raw = $p->scarica($num);
-            try { if (posta_crea_richiesta($raw, $az, $cfg)) $n++; $p->elimina($num); }   // tolta dalla casella solo se importata (la mail resta allegata alla richiesta)
+            try { if (posta_importa($raw)) $n++; $p->elimina($num); }   // tolta dalla casella solo se salvata nel programma
             catch (Throwable $e) { if (db_in_transazione()) db()->rollBack(); $err = 'una mail non importata: ' . $e->getMessage(); }
         }
         $p->chiudi();
     } catch (Throwable $e) { $err = $e->getMessage(); }
-    $cfg = posta_config($az);
-    $cfg['ultimo'] = gmdate('Y-m-d H:i:s'); $cfg['esito'] = $err !== '' ? $err : "ok, $n nuove richieste"; $cfg['importate'] = (int)$cfg['importate'] + $n;
-    posta_config_salva($cfg, $az);
+    $salva($err !== '' ? $err : "ok, $n nuove mail", $n);
     flock($fh, LOCK_UN); fclose($fh);
-    if ($n) registra('posta_importata', "$n richieste da email");
+    if ($n) registra('posta_importata', "$n mail in arrivo da smistare");
     return ['importate' => $n, 'errore' => $err];
+}
+function posta_tabella_crea(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS posta_arrivo (id INT AUTO_INCREMENT PRIMARY KEY, ricevuta DATETIME NOT NULL, message_id VARCHAR(250) NOT NULL, mittente VARCHAR(200) NOT NULL DEFAULT '',
+      nome_mittente VARCHAR(200) NOT NULL DEFAULT '', inoltrata_da VARCHAR(200) NOT NULL DEFAULT '', oggetto VARCHAR(200) NOT NULL DEFAULT '', data_mail DATE NULL, testo MEDIUMTEXT NULL,
+      allegati MEDIUMTEXT NULL, suggerimento MEDIUMTEXT NULL, stato ENUM('da_smistare','smistata','scartata') NOT NULL DEFAULT 'da_smistare', azienda_id INT NULL, richiesta_id INT NULL,
+      smistata_da VARCHAR(60) NOT NULL DEFAULT '', smistata_il DATETIME NULL, UNIQUE KEY uk_pa_mid (message_id), KEY k_pa_stato (stato)) $T");
 }

@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 48;
+const SCHEMA_VERSIONE = 49;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1163,6 +1163,16 @@ function aggiorna_schema(): void
     $pdo->exec("ALTER TABLE impostazioni MODIFY valore TEXT NOT NULL");
     $pdo->exec("ALTER TABLE richieste_extra MODIFY stato ENUM('da_controllare','aperta','chiusa') NOT NULL DEFAULT 'aperta'");
     if (!colonna_esiste('richieste_extra', 'origine')) $pdo->exec("ALTER TABLE richieste_extra ADD origine VARCHAR(20) NOT NULL DEFAULT '', ADD email_mittente VARCHAR(200) NOT NULL DEFAULT '', ADD email_id VARCHAR(250) NULL, ADD riconoscimento TEXT NULL, ADD KEY k_req_email (email_id)");
+    // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
+    posta_tabella_crea($pdo, $T);
+    if ($v < 49 && !impostazione('posta_in', '')) {
+        $mig = null;
+        foreach ($pdo->query("SELECT valore FROM impostazioni WHERE chiave LIKE 'posta\\_in\\_%' ORDER BY chiave")->fetchAll(PDO::FETCH_COLUMN) as $j) {
+            $c = json_decode((string)$j, true) ?: [];
+            if (!$mig || (empty($mig['password']) && !empty($c['password'])) || (empty($mig['indirizzo']) && !empty($c['indirizzo']))) $mig = $c;
+        }
+        if ($mig) { unset($mig['ultimo'], $mig['esito'], $mig['importate']); posta_config_salva($mig); }
+    }
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

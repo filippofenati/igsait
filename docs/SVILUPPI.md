@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v83 — Casella email unica con posta in arrivo da smistare (schema 49)
+- **Causa del mancato funzionamento della v82**: in entrambe le aziende l'indirizzo della casella era vuoto (il campo mostrava solo l'esempio "ticket@igsafm.it"), quindi il programma non si collegava mai e non registrava l'esito.
+- **Casella unica fuori dalle aziende**: la configurazione è una sola (impostazione `posta_in`, migrata da `posta_in_1/2`) ed è in **Amministrazione → Richieste da email** (solo amministratore generale), con lo stato ben visibile (manca indirizzo, manca password, ultimo controllo ed esito). L'esito viene sempre salvato; non si può attivare la casella senza indirizzo e password.
+- **Posta in arrivo** (nuova tabella `posta_arrivo`): le mail scaricate non diventano più subito richieste ma finiscono in un elenco comune a tutte le aziende, nella pagina Richieste extra (pulsante "Posta in arrivo (n)"). Per ogni mail il programma riconosce cliente e cantiere **in ogni azienda con la divisione Facility** e **suggerisce l'azienda** (★) in base alla forza del riconoscimento (mittente esatto, dominio, cantiere citato). Si sceglie l'azienda e "Crea richiesta": nasce la richiesta **da controllare** in quell'azienda (divisione Facility) con la mail .eml e gli allegati; l'AI facoltativa lavora solo sull'azienda scelta. "Scarta" toglie le mail che non sono richieste (ripristinabili). Per smistare in un'azienda serve l'accesso in modifica alla sua divisione Facility.
+- Diagnosi in `aggiorna.php` estesa alla posta in arrivo.
+- Pubblicata il 30/11/2026 dopo il backup `db_20261130_214049_schema48.sql.gz`.
+
 ### v82 — Azzera dati per divisione, richieste extra da email (schema 48)
 - **Azzera dati di prova per divisione**: agisce solo sull'azienda e sulla divisione su cui si lavora (prima cancellava in tutte le aziende). Gruppi calcolati dal server (`azzera_gruppi()`): Facility = Rilevazione ore, Richieste extra, Segnalazioni, Richieste d'acquisto, Archivio documenti; Strade = Richieste d'acquisto, Archivio documenti. Conteggi per gruppo, copia di sicurezza JSON + file, cancellazione per id, pulizia dei collegamenti rimasti. Voce anche nel menu Strade (solo amministratore).
 - **Richieste extra da email** (`lib/posta.php`): la casella dedicata dell'azienda (es. ticket@igsafm.it) è letta in POP3 su SSL senza estensioni PHP particolari, quando si apre la pagina delle richieste (al massimo ogni 5 minuti) o con "Controlla la posta adesso". Ogni mail diventa una richiesta **da controllare** con la mail allegata (.eml, sottocategoria "Email ricevuta") e i suoi allegati (esclusi loghi e firme). Riconoscimento a regole: mittente originale anche da inoltro di Outlook (nel testo o come allegato), cliente da email/PEC/contatti o dominio, cantiere da nomi, destinazioni e codici project citati, oggetto e descrizione puliti; se il cliente non si riconosce si usa un cliente segnaposto "DA ASSEGNARE" e la richiesta non si conferma finché non si sceglie il cliente. AI facoltativa (API Anthropic, chiave cifrata nelle impostazioni): sceglie cliente e cantiere tra quelli in anagrafica e riassume. Configurazione in Impostazioni → Tabelle e parametri → Richieste extra da email; nella richiesta il riquadro "da controllare" con il riconoscimento e il pulsante Conferma.
@@ -109,11 +116,13 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 42 | gestione documentale in ogni divisione (archivio e categorie della divisione) |
 | 43 | cliente di fatturazione sul contratto; rate con calcolo della quota parte (mesi parziali) e contratto |
 | 44 | maggiorazione % sulle rate non piene (costi non frazionabili): parametro dell'azienda, riproposto e modificabile sul contratto |
+| 49 | posta in arrivo (`posta_arrivo`) della casella unica delle richieste da email, smistata nell'azienda scelta |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v83 | 30/11/2026 22:45 | 49 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v77 | 30/11/2026 16:58 | 44 | aggiorna.php, api.php, assets/app.js, index.html |
 | v76 | 30/11/2026 15:41 | 44 | api.php, assets/app.js, index.html, lib/core.php |
 | v75 | 30/11/2026 14:49 | 44 | api.php, assets/app.js, index.html |

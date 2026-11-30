@@ -145,6 +145,19 @@ case 'integrita':
     $R = controlli_integrita(false);
     esci(['ok' => true, 'controlli' => $R, 'totale' => array_sum(array_column($R, 'n'))]);
 
+case 'diagnosi':
+    // stato di funzioni del programma, senza dati personali né segreti
+    $R = [];
+    foreach ($pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'posta\\_in%'")->fetchAll() as $r) {
+        $j = json_decode($r['valore'], true) ?: [];
+        $R['posta'][$r['chiave']] = ['indirizzo' => $j['indirizzo'] ?? '', 'server' => $j['server'] ?? '', 'porta' => $j['porta'] ?? '', 'attiva' => $j['attiva'] ?? 0, 'password' => !empty($j['password']),
+            'ultimo' => $j['ultimo'] ?? '', 'esito' => $j['esito'] ?? '', 'importate' => $j['importate'] ?? 0];
+    }
+    try { $R['posta_arrivo'] = $pdo->query("SELECT stato, azienda_id, COUNT(*) n FROM posta_arrivo GROUP BY stato, azienda_id")->fetchAll(); } catch (Throwable $e) { $R['posta_arrivo'] = 'tabella non presente'; }
+    $R['richieste_email'] = $pdo->query("SELECT azienda_id, stato, COUNT(*) n FROM richieste_extra WHERE origine = 'email' GROUP BY azienda_id, stato")->fetchAll();
+    $R['registro'] = $pdo->query("SELECT ts, azione, LEFT(dettaglio, 200) d FROM registro WHERE azione LIKE 'posta%' OR (azione = 'errore' AND dettaglio LIKE 'posta%') ORDER BY id DESC LIMIT 15")->fetchAll();
+    esci(['ok' => true] + $R);
+
 case 'struttura':
     // solo la struttura delle tabelle (nessun dato): per la documentazione del database
     $T = [];

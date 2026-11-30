@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['posta_config', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -4040,14 +4040,15 @@ case 'contratti_report_invia':
 
 /* ================= richieste extra da email (casella dedicata, per azienda) ================= */
 case 'posta_config':
-    richiedi_perm('impostazioni', 'M');
+    // casella unica delle richieste da email: la configura l'amministratore generale
+    $u = richiedi(); if ($u['ruolo_globale'] !== 'admin') errore('La casella delle richieste da email la configura l\'amministratore generale.', 403);
     $c = posta_config();
     json_out(['indirizzo' => $c['indirizzo'], 'server' => $c['server'], 'porta' => (int)$c['porta'], 'passwordImpostata' => $c['password'] !== '', 'attiva' => (int)$c['attiva'],
         'aiAttiva' => (int)$c['ai_attiva'], 'aiChiaveImpostata' => $c['ai_chiave'] !== '', 'aiModello' => $c['ai_modello'], 'ultimo' => $c['ultimo'], 'esito' => $c['esito'], 'importate' => (int)$c['importate'],
-        'azienda' => nome_azienda(AZ())]);
+        'aziende' => array_map(fn($a) => $a['nome'], posta_aziende())]);
 
 case 'posta_config_salva':
-    richiedi_perm('impostazioni', 'M');
+    $u = richiedi(); if ($u['ruolo_globale'] !== 'admin') errore('La casella delle richieste da email la configura l\'amministratore generale.', 403);
     $in = input(); $c = posta_config();
     $ind = strtolower(testo($in['indirizzo'] ?? '', 160, false, 'Indirizzo'));
     if ($ind !== '' && !filter_var($ind, FILTER_VALIDATE_EMAIL)) errore('Indirizzo email non valido.');
@@ -4059,18 +4060,73 @@ case 'posta_config_salva':
     if (($k = trim((string)($in['aiChiave'] ?? ''))) !== '') $c['ai_chiave'] = posta_cifra($k);
     if (!empty($in['aiTogli'])) { $c['ai_chiave'] = ''; $c['ai_attiva'] = 0; }
     if ($c['ai_attiva'] && $c['ai_chiave'] === '') errore('Per usare l\'intelligenza artificiale inserisci la chiave API.');
+    if ($c['attiva'] && ($c['indirizzo'] === '' || $c['password'] === '')) errore('Per attivare la casella servono indirizzo e password.');
     posta_config_salva($c);
     registra('posta_config', $ind);
     $prova = null;
-    if (!empty($in['prova'])) { try { $p = new Pop3($c['server'], (int)$c['porta'], $c['indirizzo'], posta_decifra($c['password'])); $n = count($p->elenco()); $p->chiudi(); $prova = "Collegamento riuscito: $n " . ($n === 1 ? 'mail' : 'mail') . ' in attesa.'; }
-        catch (Throwable $e) { $prova = 'Collegamento non riuscito: ' . $e->getMessage(); } }
+    if (!empty($in['prova'])) { try { $p = new Pop3($c['server'], (int)$c['porta'], $c['indirizzo'], posta_decifra($c['password'])); $n = count($p->elenco()); $p->chiudi(); $prova = "Collegamento riuscito: $n mail in attesa nella casella."; $c['esito'] = 'collegamento riuscito'; }
+        catch (Throwable $e) { $prova = 'Collegamento non riuscito: ' . $e->getMessage(); $c['esito'] = $prova; }
+        $c['ultimo'] = gmdate('Y-m-d H:i:s'); posta_config_salva($c); }
     json_out(['ok' => true, 'prova' => $prova]);
 
 case 'posta_controlla':
     // chiamato dalla pagina delle richieste: al massimo ogni 5 minuti (o subito con "forza")
     $u = richiedi_perm('richieste', 'L');
     $forza = !empty(input()['forza']) && puo($u, 'richieste', 'M');
-    json_out(posta_controlla(AZ(), $forza));
+    $r = posta_controlla($forza);
+    $r['daSmistare'] = (int)db()->query("SELECT COUNT(*) FROM posta_arrivo WHERE stato = 'da_smistare'")->fetchColumn();
+    json_out($r);
+
+case 'posta_arrivo':
+    // posta in arrivo (unica per tutte le aziende) da smistare
+    $u = richiedi_perm('richieste', 'L');
+    $tutte = !empty($_GET['tutte']);
+    $rows = db()->query("SELECT p.*, a.nome AS azienda, r.anno, r.numero FROM posta_arrivo p LEFT JOIN aziende a ON a.id = p.azienda_id LEFT JOIN richieste_extra r ON r.id = p.richiesta_id
+        WHERE " . ($tutte ? "p.ricevuta >= UTC_TIMESTAMP() - INTERVAL 60 DAY" : "p.stato = 'da_smistare'") . " ORDER BY p.stato = 'da_smistare' DESC, p.id DESC LIMIT 300")->fetchAll();
+    $mie = array_values(array_filter(posta_aziende(), fn($a) => $u['ruolo_globale'] === 'admin' || array_filter(divisioni_utente($u, (int)$a['id']), fn($d) => $d['codice'] === 'facility' && !(int)$d['sola_lettura'])));
+    $out = [];
+    foreach ($rows as $r) {
+        $s = json_decode((string)$r['suggerimento'], true) ?: [];
+        $out[] = ['id' => (int)$r['id'], 'ricevuta' => $r['ricevuta'], 'mittente' => $r['mittente'], 'nomeMittente' => $r['nome_mittente'], 'inoltrataDa' => $r['inoltrata_da'], 'oggetto' => $r['oggetto'],
+            'data' => $r['data_mail'], 'testo' => mb_substr((string)$r['testo'], 0, 3000), 'allegati' => array_map(fn($f) => ['nome' => $f['nome'], 'byte' => (int)$f['byte'], 'email' => (int)!empty($f['email'])], json_decode((string)$r['allegati'], true) ?: []),
+            'suggerita' => (int)($s['suggerita'] ?? 0), 'perAzienda' => array_values($s['aziende'] ?? []), 'perAziendaId' => array_map('intval', array_keys($s['aziende'] ?? [])),
+            'stato' => $r['stato'], 'azienda' => $r['azienda'], 'richiestaId' => $r['richiesta_id'] ? (int)$r['richiesta_id'] : null, 'richiesta' => $r['anno'] ? sprintf('%d/%03d', $r['anno'], $r['numero']) : '',
+            'smistataDa' => $r['smistata_da'], 'smistataIl' => $r['smistata_il']];
+    }
+    json_out(['mail' => $out, 'aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], $mie), 'aziendaCorrente' => AZ(), 'puoSmistare' => puo($u, 'richieste', 'M') && $mie]);
+
+case 'posta_smista':
+    $u = richiedi_perm('richieste', 'M');
+    $in = input(); $az = (int)($in['aziendaId'] ?? 0); $pid = (int)($in['id'] ?? 0);
+    if ($u['ruolo_globale'] !== 'admin' && !array_filter(divisioni_utente($u, $az), fn($d) => $d['codice'] === 'facility' && !(int)$d['sola_lettura']))
+        errore('Non hai accesso alla divisione Facility di quell\'azienda.', 403);
+    [$rid, $num] = posta_smista($pid, $az, $u['username']);
+    registra('posta_smistata', "mail $pid → richiesta $num (" . nome_azienda($az) . ')');
+    json_out(['ok' => true, 'richiestaId' => $rid, 'numero' => $num, 'aziendaId' => $az, 'azienda' => nome_azienda($az)]);
+
+case 'posta_scarta':
+    $u = richiedi_perm('richieste', 'M');
+    $in = input(); $pid = (int)($in['id'] ?? 0);
+    $st = db()->prepare("UPDATE posta_arrivo SET stato = 'scartata', smistata_da = ?, smistata_il = UTC_TIMESTAMP() WHERE id = ? AND stato = 'da_smistare'"); $st->execute([$u['username'], $pid]);
+    if (!$st->rowCount()) errore('Questa mail è già stata smistata o scartata: ricarica la pagina.');
+    registra('posta_scartata', "mail $pid");
+    json_out(['ok' => true]);
+
+case 'posta_ripristina':
+    $u = richiedi_perm('richieste', 'M');
+    $st = db()->prepare("UPDATE posta_arrivo SET stato = 'da_smistare', smistata_da = '', smistata_il = NULL WHERE id = ? AND stato = 'scartata'"); $st->execute([(int)(input()['id'] ?? 0)]);
+    json_out(['ok' => true]);
+
+case 'posta_eml':
+    // scarica la mail originale (.eml) dalla posta in arrivo
+    richiedi_perm('richieste', 'L');
+    $st = db()->prepare('SELECT allegati, oggetto FROM posta_arrivo WHERE id = ?'); $st->execute([(int)($_GET['id'] ?? 0)]); $r = $st->fetch();
+    $f = $r ? (json_decode((string)$r['allegati'], true) ?: [])[(int)($_GET['n'] ?? 0)] ?? null : null;
+    if (!$f || str_contains($f['file'], '..')) errore('File non trovato.', 404);
+    $path = cartella_allegati() . '/' . $f['file']; if (!is_file($path)) errore('File non trovato.', 404);
+    header('Content-Type: ' . $f['mime']); header('Content-Length: ' . filesize($path));
+    header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($f['nome'])); header('X-Content-Type-Options: nosniff');
+    readfile($path); exit;
 
 /* ================= storico delle modifiche alle anagrafiche ================= */
 case 'storico':

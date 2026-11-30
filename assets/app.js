@@ -71,14 +71,14 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
   admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, aree, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
 const ICONA_DIV={facility:"🏢",strade:"🛣️"};
 const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azzera"];   // stesse viste in tutte le divisioni
-const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","integrita","storico"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
+const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
 const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
@@ -1493,32 +1493,31 @@ $("bBudXls").onclick=async()=>{
 };
 
 /* ================= Tabelle: parametri e tipi di allegato ================= */
-/* casella email delle richieste extra (per azienda) */
+/* casella email delle richieste extra: unica, fuori dalle aziende (amministratore generale) */
 async function apriPosta(msg){
-  let c;try{c=await api("posta_config")}catch(err){$("postaCard").hidden=true;return}
-  $("postaCard").hidden=false;
-  $("postaBox").innerHTML=`<p class="note">Le mail inoltrate (da Outlook o altro) a questa casella diventano richieste extra <b>da controllare</b> di <b>${esc(c.azienda)}</b>, con la mail allegata e cliente, cantiere, oggetto e descrizione ricavati dal testo. La casella si crea in hPanel → Email; qui servono indirizzo e password (salvata cifrata). Il controllo avviene quando si apre la pagina delle richieste, al massimo ogni 5 minuti.</p>
+  let c;try{c=await api("posta_config")}catch(err){$("postaBox").innerHTML=`<p class="over">${esc(err.message)}</p>`;return}
+  const pronta=c.attiva&&c.indirizzo&&c.passwordImpostata;
+  $("postaBox").innerHTML=`<p class="note">Le mail inoltrate (da Outlook o altro) a questa casella arrivano nella <b>Posta in arrivo</b> della pagina Richieste extra, comune a tutte le aziende. Per ogni mail il programma riconosce cliente e cantiere in ciascuna azienda (${esc((c.aziende||[]).join(", "))}) e <b>suggerisce</b> dove mandarla; scegli l'azienda e si crea la richiesta <b>da controllare</b> nella divisione Facility, con la mail allegata. La casella si crea in hPanel → Email; qui servono indirizzo e password (salvata cifrata). Il controllo avviene quando si apre la pagina delle richieste, al massimo ogni 5 minuti.</p>
+    <div class="rcalc" style="margin:8px 0;${pronta?"":"background:#fdecea"}"><b>Stato:</b> ${pronta?"casella attiva":!c.indirizzo?"manca l'indirizzo della casella":!c.passwordImpostata?"manca la password":"casella non attiva"}${c.ultimo?` · ultimo controllo ${esc(itDateTime(c.ultimo))}: ${esc(c.esito)} · mail importate finora: ${c.importate}`:" · nessun controllo ancora eseguito"}</div>
     <form id="postaForm" class="frm" autocomplete="off">
-      <label>Indirizzo della casella<input id="poInd" value="${esc(c.indirizzo)}" placeholder="ticket@igsafm.it"></label>
+      <label>Indirizzo della casella<input id="poInd" type="email" value="${esc(c.indirizzo)}" placeholder="es. ticket@…" required></label>
       <label>Password ${c.passwordImpostata?`<small class="note">(impostata: lascia vuoto per non cambiarla)</small>`:""}<input id="poPwd" type="password" autocomplete="new-password"></label>
       <label>Server POP3<input id="poSrv" value="${esc(c.server)}"></label><label>Porta<input id="poPorta" inputmode="numeric" value="${c.porta}" style="max-width:100px"></label>
       <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAtt" ${c.attiva?"checked":""}> Attiva</label>
-      <div class="wide" style="border-top:1px solid var(--line);padding-top:8px"><b>Intelligenza artificiale (facoltativa)</b><p class="note" style="margin:2px 0">Senza chiave il riconoscimento usa le regole (mittente, dominio, nomi dei cantieri). Con una chiave API Anthropic l'AI sceglie cliente e cantiere tra quelli in anagrafica e riassume la richiesta; costa pochi centesimi per mail.</p></div>
+      <div class="wide" style="border-top:1px solid var(--line);padding-top:8px"><b>Intelligenza artificiale (facoltativa)</b><p class="note" style="margin:2px 0">Senza chiave il riconoscimento usa le regole (mittente, dominio, nomi dei cantieri). Con una chiave API Anthropic, quando crei la richiesta, l'AI sceglie cliente e cantiere tra quelli dell'azienda scelta e riassume la richiesta; costa pochi centesimi per mail.</p></div>
       <label>Chiave API ${c.aiChiaveImpostata?`<small class="note">(impostata)</small>`:""}<input id="poAiKey" type="password" autocomplete="off" placeholder="${c.aiChiaveImpostata?"lascia vuoto per non cambiarla":"sk-ant-..."}"></label>
       <label>Modello<input id="poAiMod" value="${esc(c.aiModello)}"></label>
       <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAiAtt" ${c.aiAttiva?"checked":""}> Usa l'AI</label>
       ${c.aiChiaveImpostata?`<label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAiTogli"> Togli la chiave</label>`:""}
       <div class="actions wide" style="justify-content:flex-start"><button class="btn primary" type="submit">Salva</button><button class="btn" type="button" id="poProva">Salva e prova il collegamento</button><button class="btn" type="button" id="poOra">Controlla la posta adesso</button></div>
     </form>
-    ${msg?`<p class="rcalc">${esc(msg)}</p>`:""}
-    <p class="note">${c.ultimo?`Ultimo controllo ${esc(itDateTime(c.ultimo))}: ${esc(c.esito)}. Richieste create finora: ${c.importate}.`:"Nessun controllo ancora eseguito."}</p>`;
+    ${msg?`<p class="rcalc">${esc(msg)}</p>`:""}`;
   const salva=async prova=>{try{const r=await api("posta_config_salva",{indirizzo:$("poInd").value.trim(),password:$("poPwd").value,server:$("poSrv").value.trim(),porta:+$("poPorta").value||995,attiva:$("poAtt").checked,
       aiChiave:$("poAiKey").value.trim(),aiModello:$("poAiMod").value.trim(),aiAttiva:$("poAiAtt").checked,aiTogli:$("poAiTogli")?$("poAiTogli").checked:false,prova});toast("Impostazioni salvate");apriPosta(r.prova)}catch(err){toast(err.message,7000)}};
   $("postaForm").onsubmit=e=>{e.preventDefault();salva(false)};$("poProva").onclick=()=>salva(true);
-  $("poOra").onclick=async()=>{try{const r=await api("posta_controlla",{forza:1});apriPosta(r.errore?`Controllo: ${r.errore}`:`Controllo eseguito: ${r.importate} nuove richieste.`)}catch(err){toast(err.message,7000)}};
+  $("poOra").onclick=async()=>{try{const r=await api("posta_controlla",{forza:1});apriPosta(r.errore?`Controllo: ${r.errore}`:`Controllo eseguito: ${r.importate} nuove mail in arrivo (da smistare: ${r.daSmistare}).`)}catch(err){toast(err.message,7000)}};
 }
 function renderTipiAll(){
-  apriPosta();
   $("parEmail").value=(S.parametri&&S.parametri.emailFatturazione)||"";
   $("parMagg").value=fmtIn(S.maggParziale??15);
   const riga=t=>`<tr data-tid="${t.id}"><td><input class="tbin tn" value="${esc(t.nome)}" maxlength="60" aria-label="Nome"></td>
@@ -1744,17 +1743,68 @@ const STATO_RIC=s=>s==="da_controllare"?"Da controllare":s==="aperta"?"Aperta":"
 async function apriRichieste(daPosta){
   try{const [q,r]=await Promise.all([api("richieste"),api("rapportini")]);S.richieste=q.richieste;S.rapportini=r.rapportini}catch(err){toast(err.message);return}
   // richieste arrivate per email: controllo della casella in background (al massimo ogni 5 minuti)
-  if(!daPosta)api("posta_controlla",{}).then(r=>{if(r&&r.importate){toast(`${r.importate} ${r.importate===1?"nuova richiesta arrivata":"nuove richieste arrivate"} per email: da controllare`,7000);apriRichieste(true)}}).catch(()=>{});
+  if(!daPosta)api("posta_controlla",{}).then(r=>{if(r&&r.importate)toast(`${r.importate} ${r.importate===1?"nuova mail arrivata":"nuove mail arrivate"} nella posta in arrivo: scegli l'azienda`,7000);caricaPostaArrivo(r&&r.importate)}).catch(()=>caricaPostaArrivo());
   anniSelect($("qAnno"),S.richieste.map(q=>q.anno));clientiSelect($("qCli"),S.richieste);
   if(S.qDet&&S.qDet.id){const n=S.richieste.find(x=>x.id===S.qDet.id);if(n&&!(S.rend&&S.rend.dirty))S.qDet=clone(n)}
   if(S.qDet)renderRichiesta();else renderRichieste();
 }
+/* posta in arrivo: mail della casella unica da smistare nell'azienda scelta */
+async function caricaPostaArrivo(apri){
+  try{S.posta=await api("posta_arrivo",undefined,S.postaTutte?"&tutte=1":"")}catch(err){S.posta=null}
+  const n=S.posta?S.posta.mail.filter(m=>m.stato==="da_smistare").length:0;
+  $("qPostaBtn").textContent=n?`Posta in arrivo (${n})`:"Posta in arrivo";$("qPostaBtn").classList.toggle("primary",!!n);
+  if(apri||(n&&S.postaAperta!==false))S.postaAperta=true;
+  renderPostaArrivo();
+}
+function renderPostaArrivo(){
+  const box=$("qPosta"),P=S.posta;
+  if(!P||!S.postaAperta||S.qDet){box.hidden=true;return}
+  box.hidden=false;
+  const az=P.aziende,nomeAz=id=>(az.find(a=>a.id===id)||{}).nome||"";
+  const riga=m=>{
+    const sug=m.perAzienda.map((x,i)=>({...x,id:m.perAziendaId[i]}));
+    const def=m.suggerita&&az.some(a=>a.id===m.suggerita)?m.suggerita:(az.some(a=>a.id===P.aziendaCorrente)?P.aziendaCorrente:(az[0]||{}).id);
+    const ric=sug.map(x=>`<div style="font-size:12.5px;${x.id===m.suggerita?"font-weight:600":""}">${x.id===m.suggerita?"★ ":""}${esc(x.azienda)}: ${x.cliente?esc(x.cliente):`<span class="note">cliente non riconosciuto</span>`}${x.cantiere?" · "+esc(x.cantiere):""}</div>`).join("");
+    const all=m.allegati.map((f,i)=>`<a href="api.php?a=posta_eml&id=${m.id}&n=${i}" class="note" style="margin-right:8px">${f.email?"✉ mail originale":"📎 "+esc(f.nome)}</a>`).join("");
+    return `<div class="card" style="margin:0 0 8px;padding:10px 12px" data-pm="${m.id}">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:2;min-width:260px"><b>${esc(m.oggetto||"(senza oggetto)")}</b><div class="note">${esc(m.nomeMittente?m.nomeMittente+" <"+m.mittente+">":m.mittente)}${m.inoltrataDa?` · inoltrata da ${esc(m.inoltrataDa)}`:""} · ${esc(itDate(m.data||m.ricevuta.slice(0,10)))}</div>
+          <details style="margin-top:4px"><summary class="note" style="cursor:pointer">Testo della mail</summary><pre style="white-space:pre-wrap;font:inherit;font-size:12.5px;max-height:260px;overflow:auto;background:var(--bg2,#f6f7f9);padding:6px;border-radius:6px">${esc(m.testo)}</pre></details>
+          <div style="margin-top:4px">${all}</div></div>
+        <div style="flex:1.4;min-width:220px"><div class="note" style="margin-bottom:2px">Riconoscimento${m.suggerita?" (★ suggerita)":": nessuna azienda riconosciuta"}</div>${ric}</div>
+        <div style="flex:1;min-width:200px">${m.stato==="da_smistare"?(P.puoSmistare?`<label style="font-size:12.5px">Crea la richiesta in<select data-pmaz>${az.map(a=>`<option value="${a.id}" ${a.id===def?"selected":""}>${esc(a.nome)}${a.id===m.suggerita?" ★":""}</option>`).join("")}</select></label>
+          <div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="btn primary small" data-pmok>Crea richiesta</button><button class="btn small danger" data-pmno>Scarta</button></div>`:`<span class="note">Da smistare</span>`)
+          :m.stato==="smistata"?`<span class="note">Richiesta ${esc(m.richiesta)} creata in <b>${esc(m.azienda||"")}</b> da ${esc(m.smistataDa)}</span>`:`<span class="note">Scartata da ${esc(m.smistataDa)}</span>${P.puoSmistare?` <button class="btn small" data-pmrip>Ripristina</button>`:""}`}</div>
+      </div></div>`};
+  const L=P.mail;
+  box.innerHTML=`<div class="cardwide" style="padding:10px 12px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><b>Posta in arrivo</b><span class="note">mail inoltrate alla casella delle richieste, comuni a tutte le aziende: scegli dove creare la richiesta (divisione Facility)</span>
+      <span class="actions" style="margin-left:auto"><label class="chk" style="flex-direction:row;font-size:12.5px"><input type="checkbox" id="pmTutte" ${S.postaTutte?"checked":""}> anche smistate e scartate (60 giorni)</label>${P.puoSmistare?`<button class="btn small" id="pmCtrl">Controlla adesso</button>`:""}<button class="btn small" id="pmChiudi">Chiudi</button></span></div>
+    ${L.length?L.map(riga).join(""):`<div class="empty" style="padding:10px">Nessuna mail da smistare.</div>`}</div>`;
+}
+$("qPostaBtn").addEventListener("click",()=>{S.postaAperta=!S.postaAperta||$("qPosta").hidden;if(S.qDet){S.qDet=null;renderRichieste()}caricaPostaArrivo(S.postaAperta)});
+$("qPosta").addEventListener("change",e=>{if(e.target.id==="pmTutte"){S.postaTutte=e.target.checked;caricaPostaArrivo(true)}});
+$("qPosta").addEventListener("click",async e=>{
+  if(e.target.id==="pmChiudi"){S.postaAperta=false;renderPostaArrivo();return}
+  if(e.target.id==="pmCtrl"){try{const r=await api("posta_controlla",{forza:1});toast(r.errore?`Controllo: ${r.errore}`:`${r.importate} nuove mail`,6000)}catch(err){toast(err.message,7000)}caricaPostaArrivo(true);return}
+  const c=e.target.closest("[data-pm]");if(!c)return;const id=+c.dataset.pm;
+  if(e.target.closest("[data-pmok]")){
+    const azId=+c.querySelector("[data-pmaz]").value,nome=c.querySelector("[data-pmaz]").selectedOptions[0].textContent.replace(" ★","");
+    e.target.disabled=true;
+    try{const r=await api("posta_smista",{id,aziendaId:azId});
+      if(azId===S.user.aziendaId){toast(`Creata la richiesta ${r.numero}: controllala e conferma`,6000);await apriRichieste(true);const q=S.richieste.find(x=>x.id===r.richiestaId);if(q){S.qDet=clone(q);renderRichiesta()}caricaPostaArrivo()}
+      else{toast(`Creata la richiesta ${r.numero} in ${nome}: la trovi tra le richieste "da controllare" di quell'azienda`,8000);caricaPostaArrivo(true)}
+    }catch(err){toast(err.message,7000);e.target.disabled=false}return}
+  if(e.target.closest("[data-pmno]")){if(!(await ask("Scartare questa mail? Non diventerà una richiesta (potrai ripristinarla dalla vista 'anche smistate e scartate').","Scarta")))return;
+    try{await api("posta_scarta",{id});caricaPostaArrivo(true)}catch(err){toast(err.message,7000)}return}
+  if(e.target.closest("[data-pmrip]")){try{await api("posta_ripristina",{id});caricaPostaArrivo(true)}catch(err){toast(err.message,7000)}}
+});
 function richiesteFiltrate(){
   const y=$("qAnno").value,c=$("qCli").value,st=$("qStato").value,t=$("qTxt").value.trim().toLowerCase();
   return S.richieste.filter(q=>(!y||String(q.anno)===y)&&(!c||String(q.clienteId)===c)&&(!st||q.stato===st)&&(!t||`${q.numero} ${q.oggetto} ${q.cantiere} ${q.destinazione} ${q.cliente}`.toLowerCase().includes(t)));
 }
 function renderRichieste(){
-  $("qBar").hidden=false;
+  $("qBar").hidden=false;renderPostaArrivo();
   const L=richiesteFiltrate();
   const tI=sum(L.map(q=>q.importo||0)),tB=sum(L.map(q=>q.budgetOre||0)),tO=sum(L.map(q=>q.oreCollegate));
   $("qWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Destinazione</th><th>Cantiere</th><th>Oggetto</th><th>Servizio</th><th>Categoria</th><th class="num">Importo</th><th class="num">Budget ore</th><th class="num">Ore collegate</th><th>Stato</th><th class="num">Allegati</th></tr></thead><tbody>
@@ -1769,7 +1819,7 @@ $("qWrap").addEventListener("click",async e=>{const g=e.target.closest("[data-go
     S.rend=null;S.rDaQ=S.qDet.id;S.rDet=+g.dataset.gor;showView("rapportini");return}
   const tr=e.target.closest("tr[data-qid]");if(tr&&!S.qDet){S.qDet=clone(S.richieste.find(q=>q.id===+tr.dataset.qid));renderRichiesta()}});
 $("qNew").onclick=()=>{S.qDet={id:0,data:iso(Math.floor(Date.now()/DAY)),clienteId:0,destinazioneId:0,cantiereId:0,servizioId:0,oggetto:"",descrizione:"",categoria:"preventivo",importo:null,budgetOre:null,stato:"aperta",allegati:[]};renderRichiesta();$("q_oggetto")?.focus()};
-function renderRichiesta(){
+function renderRichiesta(){$("qPosta").hidden=true;
   const q=S.qDet;$("qBar").hidden=true;
   const cli=[...S.clienti.values()].filter(k=>k.attivo||k.id===q.clienteId).sort((a,b)=>a.ragione_sociale.localeCompare(b.ragione_sociale,"it"));
   // cantieri proposti: della destinazione scelta (qualsiasi cliente) oppure del cliente (anche come cliente di fatturazione); senza scelte, tutti
@@ -2084,7 +2134,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2098,7 +2148,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");

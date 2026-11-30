@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 48** (79 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 49** (80 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -36,7 +36,7 @@ erDiagram
 2. [Anagrafiche](#anagrafiche) — `clienti`, `destinazioni`, `contatti`, `dipendenti`, `servizi`, `fornitori`, `tipi_fornitore`, `articoli`, `articoli_fornitori`, `documenti_cliente`, `tipi_allegato`
 3. [Contratti, canoni, budget ore e assunzioni](#contratti-canoni-budget-ore-e-assunzioni) — `contratti`, `contratti_stati`, `contratti_modelli`, `cantieri`, `canoni`, `frequenze_fatturazione`, `budget_ore`, `assunzioni`, `assunzioni_sommati`, `budget_mat`
 4. [Rilevazione ore e paghe](#rilevazione-ore-e-paghe) — `stato_mese`, `righe_mese`, `celle_manuali`, `assenze_giornata`, `giustificativi`, `festivi`, `costi_orari`, `costi_mensili`, `paghe_mese`
-5. [Extra, segnalazioni e commerciale](#extra-segnalazioni-e-commerciale) — `richieste_extra`, `richiesta_righe`, `rapportini`, `collegamenti_extra`, `attivita_extra`, `segnalazioni`, `segnalazioni_stati`, `tipi_segnalazione`, `preventivi`, `preventivi_stati`, `preventivi_modelli`, `listini`, `listino_righe`
+5. [Extra, segnalazioni e commerciale](#extra-segnalazioni-e-commerciale) — `richieste_extra`, `posta_arrivo`, `richiesta_righe`, `rapportini`, `collegamenti_extra`, `attivita_extra`, `segnalazioni`, `segnalazioni_stati`, `tipi_segnalazione`, `preventivi`, `preventivi_stati`, `preventivi_modelli`, `listini`, `listino_righe`
 6. [Fatturazione e contabilità analitica](#fatturazione-e-contabilit-analitica) — `rate_fatturazione`, `movimenti_analitici`, `mesi_analitica`, `piano_conti`, `prj_analitica`, `prj_import_excel`, `prj_vds_map`
 7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_righe`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
 8. [Strade e autostrade](#strade-e-autostrade) — `str_contratti`, `str_cantieri`
@@ -968,6 +968,7 @@ erDiagram
     articoli ||--o{ listino_righe : "articolo_id"
     articoli ||--o{ richiesta_righe : "articolo_id"
     aziende ||--o{ listini : "azienda_id (logica)"
+    aziende ||--o{ posta_arrivo : "azienda_id (logica)"
     aziende ||--o{ preventivi : "azienda_id (logica)"
     aziende ||--o{ preventivi_modelli : "azienda_id (logica)"
     aziende ||--o{ richieste_extra : "azienda_id (logica)"
@@ -991,6 +992,7 @@ erDiagram
     listini ||--o{ richiesta_righe : "listino_id"
     preventivi ||--o{ preventivi_stati : "preventivo_id"
     rapportini ||--o{ collegamenti_extra : "rapportino_id"
+    richieste_extra ||--o{ posta_arrivo : "richiesta_id (logica)"
     richieste_extra ||--o{ preventivi : "richiesta_id (logica)"
     richieste_extra ||--o{ rapportini : "richiesta_id"
     richieste_extra ||--o{ richiesta_righe : "richiesta_id"
@@ -1033,6 +1035,33 @@ Richieste di lavori extra del cliente (con preventivo, importo, budget ore, stat
 Univoci: `(azienda_id, anno, numero)`
 
 Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: set null); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: set null); `servizio_id` → `servizi` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+
+### `posta_arrivo`
+
+Posta in arrivo della casella unica delle richieste da email (fuori dalle aziende): mail importate con testo, allegati salvati (JSON), suggerimento = cliente/cantiere riconosciuti in ogni azienda e azienda suggerita; stato da_smistare/smistata/scartata, azienda_id e richiesta_id della richiesta creata.
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `ricevuta` | datetime |  | \\N |  |
+| `message_id` | varchar(250) |  | \\N |  |
+| `mittente` | varchar(200) |  | '' |  |
+| `nome_mittente` | varchar(200) |  | '' |  |
+| `inoltrata_da` | varchar(200) |  | '' |  |
+| `oggetto` | varchar(200) |  | '' |  |
+| `data_mail` | date | sì | NULL |  |
+| `testo` | mediumtext | sì | NULL |  |
+| `allegati` | mediumtext | sì | NULL |  |
+| `suggerimento` | mediumtext | sì | NULL |  |
+| `stato` | enum('da_smistare','smistata','scartata') |  | 'da_smistare' |  |
+| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `richiesta_id` | int(11) | sì | NULL | → `richieste_extra` (logica) |
+| `smistata_da` | varchar(60) |  | '' |  |
+| `smistata_il` | datetime | sì | NULL |  |
+
+Univoci: `(message_id)`
+
+Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `richiesta_id` → `richieste_extra` (relazione logica (gestita dal programma))
 
 ### `richiesta_righe`
 
