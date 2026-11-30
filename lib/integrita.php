@@ -23,7 +23,9 @@ const USI_RECORD = [
         ['documenti_cliente', 'cliente_id = ?', 'documento del cliente', 'documenti del cliente'],
         ['rate_fatturazione', 'cliente_fatt_id = ?', 'rata fatturata', 'rate fatturate'],
         ['movimenti_analitici', 'cliente_id = ? OR cliente_fatt_id = ?', 'movimento di analitica', 'movimenti di analitica'],
-        ['str_contratti', 'committente_id = ?', 'accordo/attuativo/ODL (Strade)', 'accordi/attuativi/ODL (Strade)'],
+        ['str_accordi_quadro', 'committente_id = ?', 'accordo quadro (Strade)', 'accordi quadro (Strade)'],
+        ['str_attuativi', 'committente_id = ?', 'attuativo (Strade)', 'attuativi (Strade)'],
+        ['str_odl', 'committente_id = ?', 'ODL (Strade)', 'ODL (Strade)'],
         ['str_cantieri', 'committente_id = ?', 'cantiere Strade', 'cantieri Strade'],
         ['attivita_extra', 'cliente_id = ?', 'attività extra storica', 'attività extra storiche'],
         ['documenti_link', "oggetto = 'cliente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
@@ -126,11 +128,9 @@ const USI_RECORD = [
         ['documenti_link', "oggetto = 'preventivo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'str_cantieri' => [['documenti_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
-    'str_contratti' => [
-        ['str_contratti', 'padre_id = ?', 'livello inferiore (attuativo/ODL)', 'livelli inferiori (attuativi/ODL)'],
-        ['str_cantieri', 'contratto_id = ?', 'cantiere', 'cantieri'],
-        ['documenti_link', "oggetto = 'str_contratto' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
-    ],
+    'str_accordi_quadro' => [['str_cantieri', 'aq_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_attuativi' => [['str_cantieri', 'att_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_att' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_odl' => [['str_cantieri', 'odl_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_odl' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
 ];
 
 /** Dove è usato il record: ['3 contratti', '1 rapportino', …] (vuoto = non usato). */
@@ -230,7 +230,7 @@ function controlli_integrita(bool $dettagli = true): array
     $add('Doppioni', 'Clienti con la stessa ragione sociale', $q("SELECT MIN(id) id, azienda_id, ragione_sociale v, COUNT(*) n FROM clienti GROUP BY azienda_id, LOWER(TRIM(ragione_sociale)) HAVING COUNT(*) > 1"), fn($r) => "{$r['v']} ({$r['n']} volte)" . $nAz($r));
     $add('Doppioni', 'Cantieri con lo stesso nome', $q("SELECT MIN(id) id, azienda_id, nome v, COUNT(*) n FROM cantieri GROUP BY azienda_id, LOWER(TRIM(nome)) HAVING COUNT(*) > 1"), fn($r) => "{$r['v']} ({$r['n']} volte)" . $nAz($r));
     $add('Doppioni', 'Utenti con la stessa email', $q("SELECT MIN(id) id, email v, GROUP_CONCAT(username SEPARATOR ', ') u FROM utenti WHERE email <> '' GROUP BY LOWER(email) HAVING COUNT(*) > 1"), fn($r) => "{$r['v']}: {$r['u']}");
-    $add('Doppioni', 'Codici di accordi/attuativi/ODL (Strade) ripetuti allo stesso livello', $q("SELECT MIN(id) id, azienda_id, codice v FROM str_contratti WHERE codice <> '' GROUP BY azienda_id, IFNULL(padre_id, 0), tipo, LOWER(codice) HAVING COUNT(*) > 1"), fn($r) => $r['v'] . $nAz($r));
+    foreach (STR_TABELLE as $tp => $tab) $add('Doppioni', 'Codici di ' . LIVELLI_STR[$tp] . ' (Strade) ripetuti per lo stesso committente', $q("SELECT MIN(id) id, azienda_id, codice v FROM $tab WHERE codice <> '' GROUP BY azienda_id, committente_id, LOWER(codice) HAVING COUNT(*) > 1"), fn($r) => $r['v'] . $nAz($r));
 
     // collegamenti rotti (relazioni senza vincolo nel database)
     $orf = [

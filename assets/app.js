@@ -4072,7 +4072,7 @@ async function apriOrigineDoc(t,id){
     else if(t==="richiesta"){const d=await api("richieste");S.richieste=d.richieste;const n=S.richieste.find(x=>x.id===id);if(!n){toast("Richiesta non visibile");return}S.qDet=clone(n);S.rend=null;showView("richieste")}
     else if(t==="rapportino"){showView("rapportini");toast(`Cerca il rapportino ${id} nell'elenco`,5000)}
     else if(t==="str_cantiere"){S.stApri={k:"cant",id};showView("strcantieri")}
-    else if(t==="str_contratto"){S.stApri={k:"nodo",id};showView("strcontratti")}
+    else if(["str_aq","str_att","str_odl"].includes(t)){S.stApri={k:"nodo",key:`${t.slice(4)}:${id}`};S.stF={...S.stF,ctTipo:t.slice(4)};showView("strcontratti")}
     else if(t==="fornitore"){S.fnApri=id;showView("fornitori")}
     else if(t==="articolo"){S.arApri=id;showView("articoli")}
     else if(t==="rda"){S.rdaApri=id;S.rdaDett=null;showView("rda")}
@@ -4286,7 +4286,7 @@ const btnStorico=(tab,id)=>`<button class="btn" type="button" data-storico="${ta
 const ETI_CAMPO=c=>({ragione_sociale:"ragione sociale",partita_iva:"partita IVA",codice_fiscale:"codice fiscale",codice_sdi:"codice SDI",cliente_id:"cliente",cliente_fatt_id:"cliente di fatturazione",
   destinazione_id:"destinazione",area_id:"area",servizio_id:"servizio",gestione_festivi:"gestione festivi",codice_project:"codice project",cdc_project:"centri di costo project",azienda_id:"azienda",
   valore_annuo:"valore annuo",valore_totale:"valore complessivo",preavviso_gg:"preavviso (giorni)",magg_parziale:"maggiorazione rate non piene %",appaltatore_nome:"appaltatore",conto_ricavo_id:"conto di ricavo",
-  frequenza_id:"frequenza",committente_id:"committente",contratto_id:"contratto",livelli_str:"livelli (Strade)",password_hash:"password"}[c]||c.replace(/_/g," "));
+  frequenza_id:"frequenza",committente_id:"committente",contratto_id:"contratto",aq_id:"accordo quadro",att_id:"attuativo",odl_id:"ODL",sal:"SAL",livelli_str:"livelli (Strade)",password_hash:"password"}[c]||c.replace(/_/g," "));
 const ETI_TAB={clienti:"Cliente",fornitori:"Fornitore",dipendenti:"Dipendente",destinazioni:"Destinazione",cantieri:"Cantiere",contratti:"Contratto",utenti:"Utente",articoli:"Articolo",str_cantieri:"Cantiere Strade",piano_conti:"Conto",servizi:"Servizio",frequenze_fatturazione:"Frequenza",giustificativi:"Giustificativo"};
 const AZ_STO={nuovo:"Creato",modifica:"Modificato",eliminato:"Eliminato"};
 function righeStorico(L,conRecord){return L.length?`<table class="simple sto"><tr><th>Quando</th><th>Chi</th>${conRecord?"<th>Cosa</th>":""}<th>Operazione</th><th>Campo</th><th>Prima</th><th>Dopo</th></tr>${L.map(r=>{const C=r.campi.length?r.campi:[{campo:"",prima:"",dopo:""}];
@@ -4363,14 +4363,15 @@ async function apriStrade(){
 
 /* ================= Divisione Strade e autostrade: committenti, fornitori, accordi quadro / attuativi / ODL, cantieri ================= */
 const STR_TIPI={aq:"Accordo quadro",att:"Attuativo",odl:"ODL"},STR_SIGLE={aq:"AQ",att:"ATT",odl:"ODL"},STR_ORD=["aq","att","odl"];
-const STR_PADRE={aq:"",att:"l'accordo quadro",odl:"l'attuativo"};
 async function strCarica(){
   S.st=await api("str_dati");
-  S.stComm=new Map(S.st.committenti.map(c=>[c.id,c]));S.stNodi=new Map(S.st.contratti.map(n=>[n.id,n]));
+  S.stComm=new Map(S.st.committenti.map(c=>[c.id,c]));S.st.contratti.forEach(n=>n.key=`${n.tipo}:${n.id}`);S.stNodi=new Map(S.st.contratti.map(n=>[n.key,n]));
   return S.st;
 }
-const strNodo=id=>S.stNodi.get(id);
-const strCatena=id=>{const L=[];let n=strNodo(id),g=0;while(n&&g++<5){L.unshift(n);n=strNodo(n.padreId)}return L};
+const strNodo=k=>S.stNodi.get(k);
+/* accordo quadro, attuativo e ODL collegati al cantiere (tre campi indipendenti) */
+const strLivK=k=>STR_ORD.map(t=>k[t+"Id"]?strNodo(`${t}:${k[t+"Id"]}`):null).filter(Boolean);
+const strSal=v=>v?`SAL${v}`:"";
 const strNodoLbl=n=>n?`${STR_SIGLE[n.tipo]} ${n.codice}`:"";
 const strM=k=>S.st&&S.st.perm[k]==="M";
 const strImp=()=>!!(S.st&&S.st.perm.importi);
@@ -4387,7 +4388,7 @@ async function strApri(v){
   try{await strCarica()}catch(err){strErr(err);return}
   const p=S.stApri;S.stApri=null;S.stEd=null;
   if(p&&p.k==="cant"){const k=S.st.cantieri.find(x=>x.id===p.id);if(k)S.stEd={k:"cant",...clone(k)}}
-  if(p&&p.k==="nodo"){const n=S.st.contratti.find(x=>x.id===p.id);if(n)S.stEd={k:"nodo",...clone(n)}}
+  if(p&&p.k==="nodo"){const n=strNodo(p.key);if(n)S.stEd={k:"nodo",...clone(n)}}
   if(v==="strcommittenti")renderStrComm();if(v==="strcontratti")renderStrContr();if(v==="strcantieri")renderStrCant();
 }
 async function strRicarica(render){try{await strCarica();render()}catch(err){strErr(err)}}
@@ -4463,50 +4464,43 @@ $("scoBox").addEventListener("submit",async e=>{e.preventDefault();strLeggi();co
   E.livelli=[...document.querySelectorAll("[data-sliv]:checked")].map(x=>x.dataset.sliv);
   try{const r=await api("str_committente_salva",{...E,attivo:E.attivo?1:0,ancheFacility:E.ancheFacility?1:0});toast("Committente salvato");await strCarica();S.stEd={k:"comm",...clone(S.stComm.get(r.id))};renderStrComm()}catch(err){strErr(err)}});
 
-/* ---------- accordi quadro, attuativi, ODL (albero per committente) ---------- */
+/* ---------- accordi quadro, attuativi, ODL: tre elenchi separati (nessun albero) ---------- */
 function strScad(n){if(!n.dataScadenza||n.stato==="concluso")return "";const g=Math.round((Date.parse(n.dataScadenza)-Date.parse(strOggi()))/864e5);
   return g<0?`<span class="pill bad">scaduto</span>`:g<=60?`<span class="pill warn">scade tra ${g} gg</span>`:""}
 function renderStrContr(){
   const box=$("sctBox");if(S.stEd&&S.stEd.k==="nodo"){renderStrNodoEd();return}
-  const F=S.stF||{},M=strM("contratti"),imp=strImp(),q=(F.ctQ||"").toLowerCase();
-  const nodi=S.st.contratti.filter(n=>(!F.ctComm||n.committenteId===+F.ctComm)&&(F.ctConclusi||n.stato!=="concluso"));
-  const figli=new Map();nodi.forEach(n=>{const p=nodi.some(x=>x.id===n.padreId)?n.padreId:0;(figli.get(`${n.committenteId}|${p}`)||figli.set(`${n.committenteId}|${p}`,[]).get(`${n.committenteId}|${p}`)).push(n)});
-  const match=n=>!q||`${n.codice} ${n.codiceCommittente} ${n.descrizione} ${n.cig} ${n.cup}`.toLowerCase().includes(q);
-  const visibile=n=>match(n)||(figli.get(`${n.committenteId}|${n.id}`)||[]).some(visibile);
-  const righe=(cid,p,liv)=>(figli.get(`${cid}|${p}`)||[]).filter(visibile).map(n=>{const res=imp&&n.importo!=null?n.importo-n.stimato:null,nxt=strFiglioTipo(n);
-    return `<tr class="click" data-ndid="${n.id}"><td style="padding-left:${8+liv*22}px;white-space:nowrap">${liv?`<span class="note">└ </span>`:""}<span class="stsig st-${n.tipo}">${STR_SIGLE[n.tipo]}</span> <b>${esc(n.codice)}</b></td>
+  const F=S.stF||{},M=strM("contratti"),imp=strImp(),q=(F.ctQ||"").toLowerCase(),tipo=F.ctTipo||"aq";
+  const L=S.st.contratti.filter(n=>n.tipo===tipo&&(!F.ctComm||n.committenteId===+F.ctComm)&&(F.ctConclusi||n.stato!=="concluso")
+    &&(!q||`${n.codice} ${n.codiceCommittente} ${n.descrizione} ${n.cig} ${n.cup}`.toLowerCase().includes(q)));
+  const nc=imp?10:8;
+  const comm=S.st.committenti.filter(c=>(!F.ctComm||c.id===+F.ctComm)&&(c.livelli||STR_ORD).includes(tipo));
+  const corpo=comm.map(c=>{const R=L.filter(n=>n.committenteId===c.id);if(!R.length&&(q||!F.ctComm))return "";
+    return `<tr class="sthead"><td colspan="${nc}"><b>${esc(c.nome)}</b>${M?` <button class="btn small" type="button" data-ndnew="${c.id}">+ ${STR_TIPI[tipo]}</button>`:""}</td></tr>`
+      +(R.map(n=>{const res=imp&&n.importo!=null?n.importo-n.stimato:null;
+        return `<tr class="click" data-ndk="${n.key}"><td style="white-space:nowrap"><span class="stsig st-${n.tipo}">${STR_SIGLE[n.tipo]}</span> <b>${esc(n.codice)}</b></td>
       <td>${esc(n.codiceCommittente)}</td><td>${esc(n.descrizione)}</td><td class="note">${n.cig?"CIG "+esc(n.cig):""}${n.cup?`<br>CUP ${esc(n.cup)}`:""}</td>
       <td class="note" style="white-space:nowrap">${itDate(n.dataInizio)}${n.dataScadenza?" → "+itDate(n.dataScadenza):""} ${strScad(n)}</td><td>${esc(S.st.stati[n.stato]||n.stato)}</td>
-      ${imp?`<td class="num">${strEur(n.importo)}</td><td class="num">${n.nFigli?strEur(n.figliImporto):""}${n.importo!=null&&n.figliImporto>n.importo+0.005?` <span class="pill bad" title="I livelli inferiori superano l'importo">!</span>`:""}</td><td class="num">${n.nCantieri?`${n.nCantieri} · ${strEur(n.stimato)}`:""}</td><td class="num ${res!=null&&res<0?"neg":""}">${res==null?"":strEur(res)}</td>`:`<td class="num">${n.nCantieri||""}</td>`}
-      <td style="text-align:right">${M&&nxt?`<button class="btn small" type="button" data-ndadd="${n.id}" title="Aggiungi ${STR_TIPI[nxt]}">+ ${STR_SIGLE[nxt]}</button>`:""}</td></tr>`+righe(cid,n.id,liv+1)}).join("");
-  const comm=S.st.committenti.filter(c=>!F.ctComm||c.id===+F.ctComm);
-  const corpo=comm.map(c=>{const r=righe(c.id,0,0);if(!r&&(q||!F.ctComm))return "";
-    return `<tr class="sthead"><td colspan="${imp?11:8}"><b>${esc(c.nome)}</b> ${strLiv(c)}${M?` <button class="btn small" type="button" data-ndnew="${c.id}">+ ${STR_TIPI[c.livelli[0]]}</button>`:""}</td></tr>${r||`<tr><td colspan="${imp?11:8}" class="empty">Nessun elemento.</td></tr>`}`}).join("");
-  box.innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Accordi quadro, attuativi e ODL</h2><span class="actions"><button class="btn" type="button" id="ctXlsS">Scarica Excel</button>${M?`<button class="btn primary" type="button" id="ndNuovo">+ Nuovo</button>`:""}</span></div>
-   <p class="note">Albero per committente: ogni elemento sta sotto il livello superiore usato da quel committente. ${imp?"<b>Assegnato</b> è la somma dei livelli inferiori; <b>Cantieri</b> la somma degli importi stimati dei cantieri collegati (anche ai livelli inferiori); <b>Residuo</b> = importo − cantieri.":""}</p>
+      ${imp?`<td class="num">${strEur(n.importo)}</td><td class="num">${n.nCantieri?`${n.nCantieri} · ${strEur(n.stimato)}`:""}</td><td class="num ${res!=null&&res<0?"neg":""}">${res==null?"":strEur(res)}</td>`:`<td class="num">${n.nCantieri||""}</td>`}
+      <td></td></tr>`}).join("")||`<tr><td colspan="${nc}" class="empty">Nessun elemento.</td></tr>`)}).join("");
+  const nT=t=>S.st.contratti.filter(n=>n.tipo===t&&(!F.ctComm||n.committenteId===+F.ctComm)&&(F.ctConclusi||n.stato!=="concluso")).length;
+  box.innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Accordi quadro, attuativi e ODL</h2><span class="actions"><button class="btn" type="button" id="ctXlsS">Scarica Excel</button>${M?`<button class="btn primary" type="button" id="ndNuovo">+ Nuovo ${STR_TIPI[tipo]}</button>`:""}</span></div>
+   <p class="note">Tre elenchi separati e indipendenti: il cantiere si collega a un accordo quadro, a un attuativo e a un ODL con tre campi distinti. ${imp?"<b>Cantieri</b> è la somma degli importi stimati dei cantieri collegati; <b>Residuo</b> = importo − cantieri.":""}</p>
+   <div class="actions" style="justify-content:flex-start;margin:6px 0 10px">${STR_ORD.map(t=>`<button type="button" class="btn ${t===tipo?"primary":""}" data-cttipo="${t}">${STR_TIPI[t]} <span class="note">(${nT(t)})</span></button>`).join("")}</div>
    <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
      <label for="ctCommS">Committente<select id="ctCommS" data-nosearch="1"><option value="">Tutti</option>${S.st.committenti.map(c=>`<option value="${c.id}" ${String(c.id)===String(F.ctComm||"")?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
      <label for="ctQS">Cerca<input id="ctQS" type="search" value="${esc(F.ctQ||"")}" placeholder="codice, descrizione, CIG…"></label>
      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="ctConclS" ${F.ctConclusi?"checked":""}> mostra conclusi</label></div></div>
-   <div class="cardwide"><table class="list sttree"><thead><tr><th>Codice</th><th>Cod. committente</th><th>Descrizione</th><th>CIG / CUP</th><th>Periodo</th><th>Stato</th>${imp?`<th class="num">Importo</th><th class="num">Assegnato</th><th class="num">Cantieri</th><th class="num">Residuo</th>`:`<th class="num">Cantieri</th>`}<th></th></tr></thead>
-   <tbody>${corpo||`<tr><td colspan="${imp?11:8}" class="empty">Nessun committente: crealo prima in Committenti.</td></tr>`}</tbody></table></div></div>`;
+   <div class="cardwide"><table class="list sttree"><thead><tr><th>Codice</th><th>Cod. committente</th><th>Descrizione</th><th>CIG / CUP</th><th>Periodo</th><th>Stato</th>${imp?`<th class="num">Importo</th><th class="num">Cantieri</th><th class="num">Residuo</th>`:`<th class="num">Cantieri</th>`}<th></th></tr></thead>
+   <tbody>${corpo||`<tr><td colspan="${nc}" class="empty">${S.st.committenti.length?`Nessun committente usa "${STR_TIPI[tipo]}" (si imposta nella scheda del committente).`:"Nessun committente: crealo prima in Committenti."}</td></tr>`}</tbody></table></div></div>`;
 }
-/* livello successivo (figlio) di un nodo secondo i livelli del committente */
-function strFiglioTipo(n){const L=(S.stComm.get(n.committenteId)||{}).livelli||STR_ORD,i=L.indexOf(n.tipo);return i>=0&&i<L.length-1?L[i+1]:""}
-function strPadreTipo(cid,tipo){const L=(S.stComm.get(cid)||{}).livelli||STR_ORD,i=L.indexOf(tipo);return i>0?L[i-1]:""}
 function renderStrNodoEd(){
-  const E=S.stEd,ro=!strM("contratti"),imp=strImp(),c=S.stComm.get(+E.committenteId),liv=c?c.livelli:[],pt=c?strPadreTipo(c.id,E.tipo):"";
-  const padri=pt?S.st.contratti.filter(n=>n.committenteId===c.id&&n.tipo===pt&&n.id!==E.id):[];
-  const figli=E.id?S.st.contratti.filter(n=>n.padreId===E.id):[];
-  const nodiSub=new Set([E.id]);let ch=true;while(ch){ch=false;S.st.contratti.forEach(n=>{if(nodiSub.has(n.padreId)&&!nodiSub.has(n.id)){nodiSub.add(n.id);ch=true}})}
-  const cant=E.id?S.st.cantieri.filter(k=>nodiSub.has(k.contrattoId)):[];
-  $("sctBox").innerHTML=`<div class="card" style="max-width:1150px"><div class="rowflex"><h2 style="margin:0">${E.id?`${STR_TIPI[E.tipo]} ${esc(E.codice)}`:"Nuovo"}</h2><button class="btn back" type="button" data-stback="1">← Elenco</button></div>
-   ${E.id?`<p class="note">${strCatena(E.id).map(n=>`<span class="stsig st-${n.tipo}">${STR_SIGLE[n.tipo]}</span> ${esc(n.codice)}`).join(" → ")}${E.aggiornato?` · ultima modifica ${esc(itDateTime(E.aggiornato))} ${esc(E.aggiornatoDa)}`:""}</p>`:""}
+  const E=S.stEd,ro=!strM("contratti"),imp=strImp(),c=S.stComm.get(+E.committenteId),liv=c?c.livelli:STR_ORD;
+  const cant=E.id?S.st.cantieri.filter(k=>k[E.tipo+"Id"]===E.id):[];
+  $("sctBox").innerHTML=`<div class="card" style="max-width:1150px"><div class="rowflex"><h2 style="margin:0">${E.id?`${STR_TIPI[E.tipo]} ${esc(E.codice)}`:`Nuovo ${STR_TIPI[E.tipo]}`}</h2><button class="btn back" type="button" data-stback="1">← Elenco</button></div>
+   ${E.id&&E.aggiornato?`<p class="note">Ultima modifica ${esc(itDateTime(E.aggiornato))} ${esc(E.aggiornatoDa)}</p>`:""}
    <form id="ndForm" class="frm" autocomplete="off">
-    <label>Committente<select data-sf="committenteId" id="ndComm" data-nosearch="1" ${ro?"disabled":""}><option value="">— scegli —</option>${S.st.committenti.filter(x=>x.attivo||x.id===+E.committenteId).map(x=>`<option value="${x.id}" ${x.id===+E.committenteId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>
-    <label>Tipo<select data-sf="tipo" id="ndTipo" data-nosearch="1" ${ro?"disabled":""}>${(liv.length?liv:STR_ORD).map(l=>`<option value="${l}" ${l===E.tipo?"selected":""}>${STR_TIPI[l]}</option>`).join("")}</select></label>
-    ${pt?`<label>${STR_TIPI[pt]} di appartenenza<select data-sf="padreId" data-nosearch="1" ${ro?"disabled":""}><option value="">— scegli ${STR_PADRE[E.tipo]} —</option>${padri.map(n=>`<option value="${n.id}" ${n.id===+E.padreId?"selected":""}>${esc(n.codice)} · ${esc(n.descrizione)}</option>`).join("")}</select></label>`
-      :`<p class="note" style="align-self:end">${c?`${STR_TIPI[E.tipo]} è il primo livello per ${esc(c.nome)}.`:"Scegli il committente."}</p>`}
+    <label>Committente<select data-sf="committenteId" id="ndComm" data-nosearch="1" ${ro?"disabled":""}><option value="">— scegli —</option>${S.st.committenti.filter(x=>(x.attivo||x.id===+E.committenteId)&&(x.livelli||STR_ORD).includes(E.tipo)).map(x=>`<option value="${x.id}" ${x.id===+E.committenteId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>
+    <label>Tipo<select data-sf="tipo" id="ndTipo" data-nosearch="1" ${ro||E.id?"disabled":""}>${STR_ORD.filter(l=>!c||liv.includes(l)||l===E.tipo).map(l=>`<option value="${l}" ${l===E.tipo?"selected":""}>${STR_TIPI[l]}</option>`).join("")}</select></label>
     <label>Codice (nostro)<input data-sf="codice" value="${esc(E.codice||"")}" required maxlength="60" ${ro?"disabled":""}></label>
     <label>Codice del committente<input data-sf="codiceCommittente" value="${esc(E.codiceCommittente||"")}" maxlength="80" placeholder="come lo identifica il committente" ${ro?"disabled":""}></label>
     <label class="wide">Descrizione<input data-sf="descrizione" value="${esc(E.descrizione||"")}" required maxlength="255" ${ro?"disabled":""}></label>
@@ -4517,42 +4511,39 @@ function renderStrNodoEd(){
     <label>Inizio<input type="date" data-sf="dataInizio" value="${esc(E.dataInizio||"")}" ${ro?"disabled":""}></label>
     <label>Scadenza<input type="date" data-sf="dataScadenza" value="${esc(E.dataScadenza||"")}" ${ro?"disabled":""}></label>
     <label class="wide">Note<textarea data-sf="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
-    ${E.id&&imp?`<div class="wide stsum"><span>Importo <b>${strEur(E.importo)||"—"}</b></span><span>Assegnato ai livelli inferiori <b>${strEur(E.figliImporto)||"—"}</b></span><span>Cantieri (${E.nCantieri}) <b>${strEur(E.stimato)||"—"}</b></span>${E.importo!=null?`<span>Residuo <b class="${E.importo-E.stimato<0?"neg":""}">${strEur(E.importo-E.stimato)}</b></span>`:""}</div>`:""}
-    ${figli.length?`<div class="wide"><b style="font-size:13px">Livelli inferiori</b><div class="flchk">${figli.map(n=>`<button class="btn small" type="button" data-ndgo="${n.id}">${esc(strNodoLbl(n))}</button>`).join("")}</div></div>`:""}
-    ${cant.length?`<div class="wide"><b style="font-size:13px">Cantieri collegati</b><div class="flchk">${cant.map(k=>`<a href="#strcantieri" data-kgo="${k.id}">${esc(k.codice)} · ${esc(k.descrizione)}</a>`).join("")}</div></div>`:""}
+    ${E.id&&imp?`<div class="wide stsum"><span>Importo <b>${strEur(E.importo)||"—"}</b></span><span>Cantieri (${E.nCantieri}) <b>${strEur(E.stimato)||"—"}</b></span>${E.importo!=null?`<span>Residuo <b class="${E.importo-E.stimato<0?"neg":""}">${strEur(E.importo-E.stimato)}</b></span>`:""}</div>`:""}
+    ${cant.length?`<div class="wide"><b style="font-size:13px">Cantieri collegati</b><div class="flchk">${cant.map(k=>`<a href="#strcantieri" data-kgo="${k.id}">${esc(k.codice)} · ${esc(k.descrizione)}${k.sal?` · ${strSal(k.sal)}`:""}</a>`).join("")}</div></div>`:""}
     ${E.id?`<div class="wide" id="stAll"></div>`:`<p class="note wide">Salva per caricare i documenti (contratto, verbali, ODL in PDF…).</p>`}
-    <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="ndDel">Elimina</button>`:""}${E.id&&!ro&&strFiglioTipo(E)?`<button class="btn" type="button" data-ndadd="${E.id}">+ ${STR_TIPI[strFiglioTipo(E)]}</button>`:""}<button class="btn back" type="button" data-stback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
+    <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="ndDel">Elimina</button>`:""}<button class="btn back" type="button" data-stback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
    </form></div>`;
-  if(E.id)strAllegati("str_nodo",E.id);
+  if(E.id)strAllegati("str_"+E.tipo,E.id);
 }
-function strNuovoNodo(cid,padre){const c=S.stComm.get(cid);const tipo=padre?strFiglioTipo(padre):(c?c.livelli[0]:"aq");
-  S.stEd={k:"nodo",id:0,committenteId:cid||"",tipo,padreId:padre?padre.id:0,stato:"attivo"};renderStrContr();scrollTo(0,0)}
+function strNuovoNodo(cid,tipo){S.stEd={k:"nodo",id:0,committenteId:cid||"",tipo:tipo||"aq",stato:"attivo"};renderStrContr();scrollTo(0,0)}
 $("sctBox").addEventListener("input",e=>{if(e.target.id==="ctQS"){S.stF={...S.stF,ctQ:e.target.value};renderStrContr();const q=$("ctQS");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 $("sctBox").addEventListener("change",e=>{const t=e.target;
   if(t.id==="ctCommS"){S.stF={...S.stF,ctComm:t.value};renderStrContr()}
   if(t.id==="ctConclS"){S.stF={...S.stF,ctConclusi:t.checked};renderStrContr()}
-  if(t.id==="ndComm"||t.id==="ndTipo"){strLeggi();const E=S.stEd,c=S.stComm.get(+E.committenteId);if(t.id==="ndComm"&&c&&!c.livelli.includes(E.tipo))E.tipo=c.livelli[0];E.padreId=0;renderStrContr()}});
+  if(t.id==="ndComm"||t.id==="ndTipo"){strLeggi();renderStrContr()}});
 $("sctBox").addEventListener("click",async e=>{
   const a=e.target.closest("[data-kgo]");if(a){e.preventDefault();S.stApri={k:"cant",id:+a.dataset.kgo};showView("strcantieri");return}
   const b=e.target.closest("button");
-  if(b&&b.dataset.ndadd){e.stopPropagation();strNuovoNodo(strNodo(+b.dataset.ndadd).committenteId,strNodo(+b.dataset.ndadd));return}
-  if(b&&b.dataset.ndnew){strNuovoNodo(+b.dataset.ndnew,null);return}
-  if(b&&b.dataset.ndgo){S.stEd={k:"nodo",...clone(strNodo(+b.dataset.ndgo))};renderStrContr();scrollTo(0,0);return}
-  const tr=e.target.closest("tr[data-ndid]");if(tr&&!b){S.stEd={k:"nodo",...clone(strNodo(+tr.dataset.ndid))};renderStrContr();scrollTo(0,0);return}
+  if(b&&b.dataset.cttipo){S.stF={...S.stF,ctTipo:b.dataset.cttipo};renderStrContr();return}
+  if(b&&b.dataset.ndnew){strNuovoNodo(+b.dataset.ndnew,(S.stF||{}).ctTipo||"aq");return}
+  const tr=e.target.closest("tr[data-ndk]");if(tr&&!b){S.stEd={k:"nodo",...clone(strNodo(tr.dataset.ndk))};renderStrContr();scrollTo(0,0);return}
   if(!b)return;
   if(b.dataset.stback){S.stEd=null;renderStrContr();return}
-  if(b.id==="ndNuovo"){strNuovoNodo(+(S.stF?.ctComm||0)||(S.st.committenti[0]||{}).id||0,null);return}
+  if(b.id==="ndNuovo"){const t=(S.stF||{}).ctTipo||"aq";const c=+(S.stF?.ctComm||0)||(S.st.committenti.find(x=>(x.livelli||STR_ORD).includes(t))||{}).id||0;strNuovoNodo(c,t);return}
   if(b.id==="ctXlsS")strXlsContr();
-  if(b.id==="ndDel"){if(!(await ask(`Eliminare ${STR_TIPI[S.stEd.tipo]} ${S.stEd.codice} con i suoi documenti?`,"Elimina")))return;try{await api("str_contratto_elimina",{id:S.stEd.id});toast("Eliminato");S.stEd=null;strRicarica(renderStrContr)}catch(err){strErr(err)}}
+  if(b.id==="ndDel"){if(!(await ask(`Eliminare ${STR_TIPI[S.stEd.tipo]} ${S.stEd.codice} con i suoi documenti?`,"Elimina")))return;try{await api("str_contratto_elimina",{id:S.stEd.id,tipo:S.stEd.tipo});toast("Eliminato");S.stEd=null;strRicarica(renderStrContr)}catch(err){strErr(err)}}
 });
 $("sctBox").addEventListener("submit",async e=>{e.preventDefault();strLeggi();const E=S.stEd;
-  try{const body={...E,committenteId:+E.committenteId,padreId:+E.padreId||0};if(strImp())body.importo=strNum(E.importo,"Importo");
-    const r=await api("str_contratto_salva",body);toast("Salvato");await strCarica();S.stEd={k:"nodo",...clone(strNodo(r.id))};renderStrContr()}catch(err){strErr(err)}});
+  try{const body={...E,committenteId:+E.committenteId};if(strImp())body.importo=strNum(E.importo,"Importo");
+    const r=await api("str_contratto_salva",body);toast("Salvato");await strCarica();S.stF={...S.stF,ctTipo:r.tipo};S.stEd={k:"nodo",...clone(strNodo(`${r.tipo}:${r.id}`))};renderStrContr()}catch(err){strErr(err)}});
 function strXlsContr(){
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
-  const imp=strImp(),aoa=[["Committente","Tipo","Codice","Codice committente","Descrizione","Livello superiore","CIG","CUP","Stipula","Inizio","Scadenza","Stato",...(imp?["Importo","Assegnato livelli inferiori","Importo cantieri","Residuo"]:[]),"N. cantieri"]];
-  for(const n of S.st.contratti){const p=strNodo(n.padreId);aoa.push([(S.stComm.get(n.committenteId)||{}).nome||"",STR_TIPI[n.tipo],n.codice,n.codiceCommittente,n.descrizione,p?strNodoLbl(p):"",n.cig,n.cup,itDate(n.dataStipula),itDate(n.dataInizio),itDate(n.dataScadenza),S.st.stati[n.stato]||n.stato,
-    ...(imp?[n.importo,n.figliImporto,n.stimato,n.importo!=null?n.importo-n.stimato:null]:[]),n.nCantieri])}
+  const imp=strImp(),aoa=[["Committente","Tipo","Codice","Codice committente","Descrizione","CIG","CUP","Stipula","Inizio","Scadenza","Stato",...(imp?["Importo","Importo cantieri","Residuo"]:[]),"N. cantieri"]];
+  for(const t of STR_ORD)for(const n of S.st.contratti.filter(x=>x.tipo===t))aoa.push([(S.stComm.get(n.committenteId)||{}).nome||"",STR_TIPI[n.tipo],n.codice,n.codiceCommittente,n.descrizione,n.cig,n.cup,itDate(n.dataStipula),itDate(n.dataInizio),itDate(n.dataScadenza),S.st.stati[n.stato]||n.stato,
+    ...(imp?[n.importo,n.stimato,n.importo!=null?n.importo-n.stimato:null]:[]),n.nCantieri]);
   const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"AQ attuativi ODL");XLSX.writeFile(wb,`Accordi_attuativi_ODL_${oggiIso()}.xlsx`);
 }
 
@@ -4564,35 +4555,32 @@ const strMappa=k=>k.latitudine!=null&&k.longitudine!=null?`https://www.google.co
 function renderStrCant(){
   const box=$("scaBox");if(S.stEd&&S.stEd.k==="cant"){renderStrCantEd();return}
   const F=S.stF||{},M=strM("cantieri"),imp=strImp(),q=(F.kQ||"").toLowerCase();
-  let sub=null;if(F.kNodo){sub=new Set([+F.kNodo]);let ch=true;while(ch){ch=false;S.st.contratti.forEach(n=>{if(sub.has(n.padreId)&&!sub.has(n.id)){sub.add(n.id);ch=true}})}}
-  const L=S.st.cantieri.filter(k=>(!F.kComm||k.committenteId===+F.kComm)&&(!F.kArea||k.areaId===+F.kArea)&&(!sub||sub.has(k.contrattoId))&&(!F.kStato||strStatoK(k)===F.kStato)&&(F.kTutti||k.attivo)
+  const nodoOk=k=>{if(!F.kNodo)return true;const [t,id]=F.kNodo.split(":");return k[t+"Id"]===+id};
+  const L=S.st.cantieri.filter(k=>(!F.kComm||k.committenteId===+F.kComm)&&(!F.kArea||k.areaId===+F.kArea)&&nodoOk(k)&&(!F.kSal||k.sal===+F.kSal)&&(!F.kStato||strStatoK(k)===F.kStato)&&(F.kTutti||k.attivo)
     &&(!q||`${k.codice} ${k.codiceProject} ${k.codiceCommittente} ${k.descrizione}`.toLowerCase().includes(q)));
   const tot=L.reduce((s,k)=>s+(k.importoStimato||0),0);
   const per=(a,b)=>a||b?`${itDate(a)||"…"} → ${itDate(b)||"…"}`:"";
   box.innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Cantieri</h2><span class="actions"><button class="btn" type="button" id="kXlsS">Scarica Excel</button>${M?`<button class="btn primary" type="button" id="kNuovo">+ Nuovo cantiere</button>`:""}</span></div>
-   <p class="note">Lavorazioni presso punti stradali. Ogni cantiere è del suo committente e si collega al livello più basso disponibile (ODL, attuativo o accordo quadro).${S.st.areaUtente?" Vedi solo i cantieri del tuo gruppo.":""}</p>
+   <p class="note">Lavorazioni presso punti stradali. Ogni cantiere è del suo committente e si collega con tre campi separati ad accordo quadro, attuativo e ODL; il campo SAL indica in quale SAL rientra.${S.st.areaUtente?" Vedi solo i cantieri del tuo gruppo.":""}</p>
    <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
      <label for="kCommS">Committente<select id="kCommS" data-nosearch="1"><option value="">Tutti</option>${S.st.committenti.map(c=>`<option value="${c.id}" ${String(c.id)===String(F.kComm||"")?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
-     <label for="kNodoS">AQ / Attuativo / ODL<select id="kNodoS"><option value="">Tutti</option>${S.st.contratti.filter(n=>!F.kComm||n.committenteId===+F.kComm).map(n=>`<option value="${n.id}" ${String(n.id)===String(F.kNodo||"")?"selected":""}>${esc(strCatena(n.id).map(strNodoLbl).join(" › "))}</option>`).join("")}</select></label>
+     <label for="kNodoS">AQ / Attuativo / ODL<select id="kNodoS"><option value="">Tutti</option>${STR_ORD.map(t=>{const N=S.st.contratti.filter(n=>n.tipo===t&&(!F.kComm||n.committenteId===+F.kComm));return N.length?`<optgroup label="${STR_TIPI[t]}">${N.map(n=>`<option value="${n.key}" ${n.key===(F.kNodo||"")?"selected":""}>${esc(strNodoLbl(n))} · ${esc(String(n.descrizione).slice(0,40))}</option>`).join("")}</optgroup>`:""}).join("")}</select></label>
+     <label for="kSalS">SAL<select id="kSalS" data-nosearch="1"><option value="">Tutti</option>${Array.from({length:S.st.salMax||20},(_,i)=>i+1).map(v=>`<option value="${v}" ${String(v)===String(F.kSal||"")?"selected":""}>SAL${v}</option>`).join("")}</select></label>
      ${S.st.areaUtente?"":`<label for="kAreaS">Gruppo<select id="kAreaS" data-nosearch="1"><option value="">Tutti</option>${S.st.aree.map(a=>`<option value="${a.id}" ${String(a.id)===String(F.kArea||"")?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>`}
      <label for="kStatoS">Stato<select id="kStatoS" data-nosearch="1"><option value="">Tutti</option>${Object.entries(STR_STATI_K).map(([k,v])=>`<option value="${k}" ${k===F.kStato?"selected":""}>${v}</option>`).join("")}</select></label>
      <label for="kQS">Cerca<input id="kQS" type="search" value="${esc(F.kQ||"")}" placeholder="codice, descrizione…"></label>
      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="kTuttiS" ${F.kTutti?"checked":""}> anche non attivi</label></div></div>
-   <div class="cardwide"><table class="list"><thead><tr><th>Codice</th><th>Cod. Project</th><th>Cod. committente</th><th>Descrizione</th><th>Committente</th><th>AQ › Attuativo › ODL</th><th>Gruppo</th>${imp?`<th class="num">Importo stimato</th>`:""}<th>Previste</th><th>Programmate</th><th>Effettive</th><th>Stato</th><th></th></tr></thead><tbody>
+   <div class="cardwide"><table class="list"><thead><tr><th>Codice</th><th>Cod. Project</th><th>Cod. committente</th><th>Descrizione</th><th>Committente</th><th>AQ · Attuativo · ODL</th><th>SAL</th><th>Gruppo</th>${imp?`<th class="num">Importo stimato</th>`:""}<th>Previste</th><th>Programmate</th><th>Effettive</th><th>Stato</th><th></th></tr></thead><tbody>
    ${L.map(k=>{const st=strStatoK(k),rit=strRitardo(k),m=strMappa(k);return `<tr class="click" data-kid="${k.id}"><td><b>${esc(k.codice)}</b>${k.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${esc(k.codiceProject)}</td><td>${esc(k.codiceCommittente)}</td><td>${esc(k.descrizione)}</td>
-     <td>${esc((S.stComm.get(k.committenteId)||{}).nome||"")}</td><td class="note">${esc(strCatena(k.contrattoId).map(strNodoLbl).join(" › "))}</td><td>${esc(k.area)}</td>${imp?`<td class="num">${strEur(k.importoStimato)}</td>`:""}
+     <td>${esc((S.stComm.get(k.committenteId)||{}).nome||"")}</td><td class="note">${esc(strLivK(k).map(strNodoLbl).join(" · "))}</td><td>${strSal(k.sal)}</td><td>${esc(k.area)}</td>${imp?`<td class="num">${strEur(k.importoStimato)}</td>`:""}
      <td class="note" style="white-space:nowrap">${per(k.prevInizio,k.prevFine)}</td><td class="note" style="white-space:nowrap">${per(k.progInizio,k.progFine)}</td><td class="note" style="white-space:nowrap">${per(k.effInizio,k.effFine)}</td>
-     <td><span class="pill stk-${st}">${STR_STATI_K[st]}</span>${rit?` <span class="pill warn">${rit}</span>`:""}</td><td>${m?`<a href="${m}" target="_blank" rel="noopener" title="Apri sulla mappa" data-nomap="1">📍</a>`:""}</td></tr>`}).join("")||`<tr><td colspan="${imp?13:12}" class="empty">Nessun cantiere.</td></tr>`}</tbody>
-   ${imp&&L.length?`<tfoot><tr><td colspan="7"><b>${L.length} cantieri</b></td><td class="num"><b>${strEur(tot)}</b></td><td colspan="5"></td></tr></tfoot>`:""}</table></div></div>`;
+     <td><span class="pill stk-${st}">${STR_STATI_K[st]}</span>${rit?` <span class="pill warn">${rit}</span>`:""}</td><td>${m?`<a href="${m}" target="_blank" rel="noopener" title="Apri sulla mappa" data-nomap="1">📍</a>`:""}</td></tr>`}).join("")||`<tr><td colspan="${imp?14:13}" class="empty">Nessun cantiere.</td></tr>`}</tbody>
+   ${imp&&L.length?`<tfoot><tr><td colspan="8"><b>${L.length} cantieri</b></td><td class="num"><b>${strEur(tot)}</b></td><td colspan="5"></td></tr></tfoot>`:""}</table></div></div>`;
 }
 function strLivelliSel(E,ro){
-  const c=S.stComm.get(+E.committenteId);if(!c)return `<p class="note wide">Scegli il committente per collegare il cantiere ad accordo quadro, attuativo o ODL.</p>`;
-  const cat=strCatena(+E.contrattoId),sel={};cat.forEach(n=>sel[n.tipo]=n.id);
-  let padre=0,out="";
-  for(const l of c.livelli){const opts=S.st.contratti.filter(n=>n.committenteId===c.id&&n.tipo===l&&(!padre||n.padreId===padre)&&(n.stato!=="concluso"||n.id===sel[l]));
-    out+=`<label>${STR_TIPI[l]}<select data-klv="${l}" data-nosearch="1" ${ro?"disabled":""}><option value="">— nessuno —</option>${opts.map(n=>`<option value="${n.id}" ${n.id===sel[l]?"selected":""}>${esc(n.codice)} · ${esc(n.descrizione)}</option>`).join("")}</select></label>`;
-    if(!sel[l])break;padre=sel[l]}
-  return out;
+  const c=S.stComm.get(+E.committenteId);if(!c)return `<p class="note wide">Scegli il committente per collegare il cantiere ad accordo quadro, attuativo e ODL.</p>`;
+  return (c.livelli||STR_ORD).map(l=>{const sel=+E[l+"Id"]||0,opts=S.st.contratti.filter(n=>n.committenteId===c.id&&n.tipo===l&&(n.stato!=="concluso"||n.id===sel));
+    return `<label>${STR_TIPI[l]}<select data-sf="${l}Id" data-nosearch="1" ${ro?"disabled":""}><option value="">— nessuno —</option>${opts.map(n=>`<option value="${n.id}" ${n.id===sel?"selected":""}>${esc(n.codice)} · ${esc(n.descrizione)}</option>`).join("")}</select></label>`}).join("");
 }
 function renderStrCantEd(){
   const E=S.stEd,ro=!strM("cantieri"),imp=strImp(),m=strMappa(E);
@@ -4610,6 +4598,7 @@ function renderStrCantEd(){
     <p class="note" style="align-self:end" id="kMap">${m?`<a href="${m}" target="_blank" rel="noopener">📍 Apri sulla mappa</a>`:"Coordinate in gradi decimali (WGS84)."}</p>
     <label>Committente<select data-sf="committenteId" id="kComm" data-nosearch="1" required ${ro?"disabled":""}><option value="">— scegli —</option>${S.st.committenti.filter(c=>c.attivo||c.id===+E.committenteId).map(c=>`<option value="${c.id}" ${c.id===+E.committenteId?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
     <div class="wide frm" id="kLiv" style="padding:0">${strLivelliSel(E,ro)}</div>
+    <label>SAL<select data-sf="sal" data-nosearch="1" ${ro?"disabled":""}><option value="">— nessuno —</option>${Array.from({length:S.st.salMax||20},(_,i)=>i+1).map(v=>`<option value="${v}" ${v===+E.sal?"selected":""}>SAL${v}</option>`).join("")}</select></label>
     <label>Gruppo<select data-sf="areaId" data-nosearch="1" ${ro||S.st.areaUtente?"disabled":""}><option value="0">— nessuno —</option>${S.st.aree.map(a=>`<option value="${a.id}" ${a.id===(+E.areaId||S.st.areaUtente)?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>
     ${imp?`<label>Importo stimato (€)<input data-sf="importoStimato" inputmode="decimal" value="${E.importoStimato!=null?esc(typeof E.importoStimato==="number"?fmtIn(E.importoStimato):E.importoStimato):""}" ${ro?"disabled":""}></label>`:""}
     <label class="chk"><input type="checkbox" data-sf="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
@@ -4620,37 +4609,33 @@ function renderStrCantEd(){
    </form></div>`;
   if(E.id)strAllegati("str_cantiere",E.id);
 }
-/* collegamento: il livello più basso scelto */
-function strCantLeggiLiv(){const E=S.stEd;let id=0;document.querySelectorAll("#kLiv [data-klv]").forEach(s=>{if(s.value)id=+s.value});E.contrattoId=id}
 $("scaBox").addEventListener("input",e=>{const t=e.target;
   if(t.id==="kQS"){S.stF={...S.stF,kQ:t.value};renderStrCant();const q=$("kQS");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(t.id==="kLat"||t.id==="kLng"){const m=t.value.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/);if(m&&t.id==="kLat"){$("kLat").value=m[1].replace(",",".");$("kLng").value=m[2].replace(",",".")}
     const la=+$("kLat").value.replace(",","."),lo=+$("kLng").value.replace(",",".");$("kMap").innerHTML=$("kLat").value&&$("kLng").value&&!isNaN(la)&&!isNaN(lo)?`<a href="https://www.google.com/maps?q=${la},${lo}" target="_blank" rel="noopener">📍 Apri sulla mappa</a>`:"Coordinate in gradi decimali (WGS84)."}});
 $("scaBox").addEventListener("change",e=>{const t=e.target,F=S.stF||{};
-  const fl={kCommS:"kComm",kNodoS:"kNodo",kAreaS:"kArea",kStatoS:"kStato"};if(fl[t.id]){S.stF={...F,[fl[t.id]]:t.value,...(t.id==="kCommS"?{kNodo:""}:{})};renderStrCant();return}
+  const fl={kCommS:"kComm",kNodoS:"kNodo",kAreaS:"kArea",kStatoS:"kStato",kSalS:"kSal"};if(fl[t.id]){S.stF={...F,[fl[t.id]]:t.value,...(t.id==="kCommS"?{kNodo:""}:{})};renderStrCant();return}
   if(t.id==="kTuttiS"){S.stF={...F,kTutti:t.checked};renderStrCant();return}
-  if(t.id==="kComm"){strLeggi();S.stEd.contrattoId=0;$("kLiv").innerHTML=strLivelliSel(S.stEd,false);return}
-  if(t.dataset.klv){strLeggi();strCantLeggiLiv();const l=t.dataset.klv;if(!t.value){const p=t.closest("#kLiv").querySelectorAll("[data-klv]");let id=0;for(const s of p){if(s.dataset.klv===l)break;if(s.value)id=+s.value}S.stEd.contrattoId=id}
-    $("kLiv").innerHTML=strLivelliSel(S.stEd,false)}});
+  if(t.id==="kComm"){strLeggi();STR_ORD.forEach(l=>S.stEd[l+"Id"]=0);$("kLiv").innerHTML=strLivelliSel(S.stEd,false);return}});
 $("scaBox").addEventListener("click",async e=>{
   if(e.target.closest("[data-nomap]"))return;
   const tr=e.target.closest("tr[data-kid]");if(tr){S.stEd={k:"cant",...clone(S.st.cantieri.find(k=>k.id===+tr.dataset.kid))};renderStrCant();scrollTo(0,0);return}
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.stback){S.stEd=null;renderStrCant();return}
-  if(b.id==="kNuovo"){const F=S.stF||{};S.stEd={k:"cant",id:0,attivo:1,committenteId:+F.kComm||0,contrattoId:+F.kNodo||0,areaId:S.st.areaUtente||+F.kArea||0};renderStrCant();scrollTo(0,0);return}
+  if(b.id==="kNuovo"){const F=S.stF||{};const [nt,ni]=(F.kNodo||":").split(":");S.stEd={k:"cant",id:0,attivo:1,committenteId:+F.kComm||0,...(nt?{[nt+"Id"]:+ni}:{}),sal:+F.kSal||0,areaId:S.st.areaUtente||+F.kArea||0};renderStrCant();scrollTo(0,0);return}
   if(b.id==="kXlsS")strXlsCant();
   if(b.id==="kDel"){if(!(await ask(`Eliminare il cantiere ${S.stEd.codice} con i suoi documenti?`,"Elimina")))return;try{await api("str_cantiere_elimina",{id:S.stEd.id});toast("Cantiere eliminato");S.stEd=null;strRicarica(renderStrCant)}catch(err){strErr(err)}}
 });
-$("scaBox").addEventListener("submit",async e=>{e.preventDefault();strLeggi();strCantLeggiLiv();const E=S.stEd;
-  try{const body={...E,committenteId:+E.committenteId,areaId:+E.areaId||0,attivo:E.attivo?1:0,latitudine:String(E.latitudine??"").replace(",","."),longitudine:String(E.longitudine??"").replace(",",".")};
+$("scaBox").addEventListener("submit",async e=>{e.preventDefault();strLeggi();const E=S.stEd;
+  try{const body={...E,committenteId:+E.committenteId,aqId:+E.aqId||0,attId:+E.attId||0,odlId:+E.odlId||0,sal:+E.sal||0,areaId:+E.areaId||0,attivo:E.attivo?1:0,latitudine:String(E.latitudine??"").replace(",","."),longitudine:String(E.longitudine??"").replace(",",".")};
     if(strImp())body.importoStimato=strNum(E.importoStimato,"Importo stimato");
     const r=await api("str_cantiere_salva",body);toast("Cantiere salvato");await strCarica();S.stEd={k:"cant",...clone(S.st.cantieri.find(k=>k.id===r.id))};renderStrCant()}catch(err){strErr(err)}});
 function strXlsCant(){
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
-  const imp=strImp(),aoa=[["Codice","Codice Project","Codice committente","Descrizione","Descrizione lunga","Committente","Accordo quadro","Attuativo","ODL","Gruppo","Latitudine","Longitudine",...(imp?["Importo stimato"]:[]),
+  const imp=strImp(),aoa=[["Codice","Codice Project","Codice committente","Descrizione","Descrizione lunga","Committente","Accordo quadro","Attuativo","ODL","SAL","Gruppo","Latitudine","Longitudine",...(imp?["Importo stimato"]:[]),
     "Inizio previsto","Fine prevista","Inizio programmato","Fine programmata","Inizio effettivo","Fine effettiva","Stato","Attivo"]];
-  for(const k of S.st.cantieri){const c={};strCatena(k.contrattoId).forEach(n=>c[n.tipo]=n.codice);
-    aoa.push([k.codice,k.codiceProject,k.codiceCommittente,k.descrizione,k.descrizioneLunga,(S.stComm.get(k.committenteId)||{}).nome||"",c.aq||"",c.att||"",c.odl||"",k.area,k.latitudine,k.longitudine,...(imp?[k.importoStimato]:[]),
+  for(const k of S.st.cantieri){const c={};strLivK(k).forEach(n=>c[n.tipo]=n.codice);
+    aoa.push([k.codice,k.codiceProject,k.codiceCommittente,k.descrizione,k.descrizioneLunga,(S.stComm.get(k.committenteId)||{}).nome||"",c.aq||"",c.att||"",c.odl||"",strSal(k.sal),k.area,k.latitudine,k.longitudine,...(imp?[k.importoStimato]:[]),
       itDate(k.prevInizio),itDate(k.prevFine),itDate(k.progInizio),itDate(k.progFine),itDate(k.effInizio),itDate(k.effFine),STR_STATI_K[strStatoK(k)],k.attivo?"Sì":"No"])}
   const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Cantieri");XLSX.writeFile(wb,`Cantieri_strade_${oggiIso()}.xlsx`);
 }

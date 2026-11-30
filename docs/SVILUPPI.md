@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v85 — Strade: accordi quadro, attuativi e ODL separati, campo SAL (schema 50)
+- **Tolto l'albero** accordo quadro → attuativo → ODL. Ora ci sono **tre tabelle separate** (`str_accordi_quadro`, `str_attuativi`, `str_odl`), con gli stessi campi di prima: codice, codice del committente, descrizione, CIG, CUP, importo, stipula, inizio, scadenza, stato e note. La tabella `str_contratti` non esiste più.
+- **Cantiere**: tre campi indipendenti (`aq_id`, `att_id`, `odl_id`), ognuno da scegliere tra quelli del committente del cantiere, più il nuovo campo **SAL** (`sal`, da SAL1 a SAL20). In elenco ci sono le colonne "AQ · Attuativo · ODL" e "SAL" e i filtri per elemento e per SAL. Anche l'Excel dei cantieri ha la colonna SAL.
+- La pagina "Accordi quadro, attuativi e ODL" ha tre schede (Accordo quadro / Attuativo / ODL), con elenchi per committente, cantieri collegati e residuo. Il committente continua a indicare quali dei tre usa.
+- Documenti: gli allegati e i collegamenti dell'archivio usano i tipi `str_aq`, `str_att`, `str_odl` al posto di `str_nodo` / `str_contratto`. Controlli di integrità e storico sono aggiornati.
+- **Migrazione**: i dati di prova sono stati trasferiti mantenendo gli stessi id, e i cantieri sono stati collegati ai tre livelli risalendo il vecchio albero. La divisione Facility non è stata toccata.
+- Pubblicata il 30/11/2026 dopo il backup `db_20261130_221310_schema49.sql.gz`.
+
 ### v84 — Posta in arrivo ridotta
 - Nella pagina Richieste extra la posta in arrivo è ridotta a una riga ("✉ Posta in arrivo · n mail da smistare") e si apre con **Espandi** (o con il pulsante "Posta in arrivo" in alto); "Riduci" la richiude. Se non ci sono mail da smistare la riga non compare. Tolto lo spazio vuoto tra la posta in arrivo e l'elenco delle richieste.
 
@@ -119,12 +127,14 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 42 | gestione documentale in ogni divisione (archivio e categorie della divisione) |
 | 43 | cliente di fatturazione sul contratto; rate con calcolo della quota parte (mesi parziali) e contratto |
 | 44 | maggiorazione % sulle rate non piene (costi non frazionabili): parametro dell'azienda, riproposto e modificabile sul contratto |
+| 50 | Strade: tre tabelle separate per accordi quadro, attuativi e ODL; sul cantiere tre campi di collegamento e il SAL (SAL1…SAL20) |
 | 49 | posta in arrivo (`posta_arrivo`) della casella unica delle richieste da email, smistata nell'azienda scelta |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v85 | 30/11/2026 23:15 | 50 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php |
 | v84 | 30/11/2026 23:00 | 49 | assets/app.js, index.html |
 | v83 | 30/11/2026 22:45 | 49 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v77 | 30/11/2026 16:58 | 44 | aggiorna.php, api.php, assets/app.js, index.html |
