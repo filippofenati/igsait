@@ -25,6 +25,8 @@ In produzione su **https://igsait.com** (Hostinger, `public_html`).
 | `install.php`, `config.sample.php`, `LEGGIMI_INSTALLAZIONE.txt` | prima installazione |
 | `aggiorna.php` | pubblicazione remota dei file |
 | `docs/SVILUPPI.md` | storia degli sviluppi, versione per versione |
+| `docs/DATABASE.md` | il database: tabelle, colonne, chiavi, relazioni e diagrammi per area |
+| `strumenti/doc_database.py` | rigenera `docs/DATABASE.md` dalla struttura reale del database |
 | `strumenti-excel/` | strumenti Excel e di supporto (previsto in Excel/VBA, copia tabelle analitica di Project, esempi) |
 
 **Mai nel repository:** `config.php` (credenziali), `installato.lock`, la cartella `allegati/` (documenti e backup). Sono esclusi da `.gitignore`.

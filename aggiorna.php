@@ -138,6 +138,12 @@ case 'backup_db':
     $log('backup_database', "$nome: " . count($tab) . " tabelle, $righe righe");
     esci(['ok' => true, 'file' => $nome, 'byte' => filesize("$dirDb/$nome"), 'sha1' => sha1_file("$dirDb/$nome"), 'tabelle' => count($tab), 'righe' => $righe, 'conteggi' => $tab]);
 
+case 'struttura':
+    // solo la struttura delle tabelle (nessun dato): per la documentazione del database
+    $T = [];
+    foreach ($pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_NUM) as [$t]) $T[$t] = $pdo->query("SHOW CREATE TABLE `$t`")->fetch(PDO::FETCH_NUM)[1];
+    esci(['ok' => true, 'schema' => $imp('schema'), 'tabelle' => $T]);
+
 case 'backup_db_elenco':
     $dirDb = dirname($BK) . '/backup_db'; $L = [];
     foreach (glob("$dirDb/db_*.sql.gz") ?: [] as $f) $L[] = ['file' => basename($f), 'byte' => filesize($f), 'creato' => gmdate('Y-m-d H:i:s', filemtime($f))];

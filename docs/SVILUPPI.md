@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### Documentazione del database
+- Nuovo `docs/DATABASE.md`: le 78 tabelle dello schema 46 divise per area, con colonne, chiavi, vincoli, relazioni logiche e diagrammi; generato da `strumenti/doc_database.py` dalla struttura letta in produzione (azione `struttura` di `aggiorna.php`, solo struttura senza dati).
+
 ### v79 — Dipendente aggiunto su una riga di budget (schema 46)
 - Nella rilevazione, se il cantiere ha budget separati, aggiungendo un dipendente nel mese si sceglie la **riga di budget** su cui conta (`righe_mese.budget_id`), oppure *Altre righe*. Il dipendente compare in quel gruppo e entra nel suo A − P; la scelta si può cambiare modificando la riga.
 - Pubblicata il 30/11/2026 dopo il backup `db_20261130_173352_schema45.sql.gz`.
