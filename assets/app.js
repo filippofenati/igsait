@@ -896,6 +896,7 @@ function renderEditor(){
         <label>Frequenza fatturazione<select data-p="${kp}" data-f="frequenzaId">${opz(S.frequenze.map(f=>({id:f.id,nome:`${f.nome} (${f.mesi} ${f.mesi===1?"mese":"mesi"})`})),cn.frequenzaId||0,"— da indicare —")}</select></label>
         <label>Fatturazione<select data-p="${kp}" data-f="fatturazione"><option value="posticipata" ${cn.fatturazione!=="anticipata"?"selected":""}>Posticipata (a fine periodo)</option><option value="anticipata" ${cn.fatturazione==="anticipata"?"selected":""}>Anticipata (a inizio periodo)</option></select></label>
         <label>Conto di ricavo (analitica) *<select data-p="${kp}" data-f="contoRicavoId" class="${cn.contoRicavoId?"":"manca"}">${opz(S.conti.filter(x=>x.tipo==="ricavo"&&(x.attivo||x.id===cn.contoRicavoId)).map(x=>({id:x.id,nome:x.codice+" · "+x.descrizione})),cn.contoRicavoId||0,"— scegli (obbligatorio) —")}</select></label>`:""}
+        ${MC&&cn.id?`<label>Contratto <small>(per spostare il canone)</small><select data-p="${kp}" data-f="contrattoId">${(S.contrattiBrevi||[]).filter(x=>x.clienteId===D.c.clienteId).map(x=>`<option value="${x.id}" ${x.id===cn.contrattoId?"selected":""}>${esc(x.protocollo)}${x.clienteFatt?" · fatt. "+esc(x.clienteFatt):""} · ${esc(String(x.oggetto||"").slice(0,50))}</option>`).join("")}</select></label>`:""}
         <label>Dal<input type="date" data-p="${kp}" data-f="inizio" value="${esc(cn.inizio||"")}"></label>
         <label>Al <small>(vuoto = senza scadenza)</small><input type="date" data-p="${kp}" data-f="fine" value="${esc(cn.fine||"")}"></label>
       </div>
@@ -962,11 +963,28 @@ function riepilogoContrattiCantiere(D){
   return h+`</div>`;
 }
 /* rate di canone: stessa regola del server (periodi dal mese di inizio del canone) */
+/* quota parte di un mese parziale: canone ÷ ore di budget del mese intero × ore di budget nei giorni del canone (come il server) */
+const oreTxt=v=>String(r2(v)).replace(".",",");
+function quotaMese(cn,y,m){
+  const D=S.draft,first=dn(y,m,1),nd=daysIn(y,m),last=first+nd-1,can=+cn.importo||0;
+  const a=Math.max(first,cn.inizio?fromIso(cn.inizio):first),b=Math.min(last,cn.fine?fromIso(cn.fine):last);
+  if(a===first&&b===last)return null;
+  const per=`${itDate(iso(a)).slice(0,5)}–${itDate(iso(b)).slice(0,5)}`,mm=`${MESI3[m-1]} ${y}`;
+  if(a>b)return {imp:0,txt:`${mm}: nessun giorno di canone`};
+  const fest=festivoFn(D?D.c.cantiere:""),reg=regolaCode(D?D.c.gestione:""),gg=new Array(nd).fill(0);
+  (cn.B||[]).forEach(bu=>{if(!overlap(bu.inizio,bu.fine,first,last))return;calcRiga(normOre(bu.ore),null,null,reg,fest,first,nd).forEach((h,i)=>gg[i]+=h)});
+  const tot=r2(sum(gg)),par=r2(sum(gg.slice(a-first,b-first+1)));
+  if(tot>0){const imp=r2(can/tot*par);return {imp,txt:`${mm}, canone dal ${per}: ${nf.format(can)} € ÷ ${oreTxt(tot)} h (budget del mese) × ${oreTxt(par)} h (budget ${per}) = <b>${nf.format(imp)} €</b>`}}
+  const g=b-a+1,imp=r2(can/nd*g);return {imp,txt:`${mm}, canone dal ${per}: ${nf.format(can)} € ÷ ${nd} giorni × ${g} giorni = <b>${nf.format(imp)} €</b> (nessun budget ore: calcolo sui giorni)`};
+}
+/* rate di canone: stessa regola del server (periodi dal mese di inizio del canone; primo e ultimo mese in quota parte) */
 function rateCanone(cn,da,a){
   const f=S.frequenze.find(x=>x.id===cn.frequenzaId),can=+cn.importo||0;if(!f||can<=0||!cn.inizio)return [];
   const ym=d=>+d.slice(0,4)*12+ +d.slice(5,7)-1,ini=ym(cn.inizio),fin=cn.fine?ym(cn.fine):1e9,out=[];
   for(let p=ini;p<=fin&&p<=a+12;p+=f.mesi){const ult=Math.min(p+f.mesi-1,fin),mf=cn.fatturazione==="anticipata"?p:ult;if(mf<da)continue;if(mf>a)break;
-    out.push({dal:p,al:ult,mf,mesi:ult-p+1,importo:r2(can*(ult-p+1))})}
+    let imp=can*(ult-p+1);const calc=[];
+    for(const q of new Set([p,ult]))if(q===ini||q===fin){const x=quotaMese(cn,Math.floor(q/12),q%12+1);if(x){imp=imp-can+x.imp;calc.push(x.txt)}}
+    out.push({dal:p,al:ult,mf,mesi:ult-p+1,importo:r2(imp),calc})}
   return out;
 }
 const ymTxt=n=>MESI3[n%12]+" "+Math.floor(n/12);
@@ -975,7 +993,9 @@ function anteprimaRate(cn){
   if(!cn.frequenzaId)return `<span class="over">Scegli la frequenza di fatturazione.</span>`;
   if(!cn.inizio)return `<span class="over">Indica la data di inizio del canone: i periodi di fatturazione partono dal suo mese.</span>`;
   const o=new Date(),now=o.getFullYear()*12+o.getMonth(),L=rateCanone(cn,now,now+12).slice(0,4);
-  return L.length?"Prossime rate: "+L.map(r=>`<b>${ymTxt(r.mf)}</b> ${nf.format(r.importo)} € (periodo ${ymTxt(r.dal)}${r.al!==r.dal?" – "+ymTxt(r.al):""})`).join(" · "):"Nessuna rata nei prossimi 12 mesi.";
+  const ym=d=>+d.slice(0,4)*12+ +d.slice(5,7)-1,parz=[...new Set([ym(cn.inizio),cn.fine?ym(cn.fine):null])].filter(q=>q!=null).map(q=>quotaMese(cn,Math.floor(q/12),q%12+1)).filter(Boolean);
+  return (L.length?"Prossime rate: "+L.map(r=>`<b>${ymTxt(r.mf)}</b> ${nf.format(r.importo)} € (periodo ${ymTxt(r.dal)}${r.al!==r.dal?" – "+ymTxt(r.al):""}${r.calc.length?", con quota parte":""})`).join(" · "):"Nessuna rata nei prossimi 12 mesi.")
+    +(parz.length?`<br>Mesi parziali (il canone è mensile): ${parz.map(x=>x.txt).join(" · ")}`:"");
 }
 function nomeDestDaCantiere(n){n=String(n||"");const p=n.indexOf("_");return (p<0?n:n.slice(0,p)).replace(/\s+/g," ").trim()}
 function markDirty(){S.dirty=true;const l=$("dirtyLbl");if(l){l.textContent="Modifiche non salvate";l.className="dirty"}}
@@ -997,6 +1017,7 @@ $("editor").addEventListener("change",e=>{
   if(t.dataset.f){const n=nodo(t.dataset.p),f=t.dataset.f;
     if(f==="importo"){const v=t.value.trim()===""?null:parseImp(t.value);if(v!==null&&(isNaN(v)||v<0)){toast("Importo non valido");t.value=n.importo!=null?fmtIn(n.importo):"";return}n.importo=v;t.value=v==null?"":fmtIn(v)}
     else n[f]=/Id$/.test(f)?(+t.value||0):t.value;
+    if(f==="contrattoId")toast("Il canone, con budget e dipendenti, passa all'altro contratto quando salvi",6000);
     markDirty();
     if(["inizio","fine","importo"].includes(f)||t.tagName==="SELECT"&&f!=="contoRicavoId"){S.dirty=true;dopoData(t,renderEditor)}   // aggiorna periodi, stati e anteprima rate
     return}
@@ -2227,14 +2248,14 @@ function renderRate(){
     h+=`<tr class="grprow"><td colspan="9"><b>${esc(G[0].clienteFatt)}</b> <span class="note">· ${G.length} ${G.length===1?"rata":"rate"} · da fatturare ${nf.format(sum(G.filter(r=>!r.rataId).map(r=>r.importo)))} €</span></td></tr>`;
     for(const r of G){const k=rataKey(r),per=`${ymTxt(Math.floor(+r.dal.slice(0,4)*12+ +r.dal.slice(5,7)-1))}${r.mesi>1?" – "+ymTxt(Math.floor(+r.al.slice(0,4)*12+ +r.al.slice(5,7)-1)):""}`;
       h+=`<tr class="${r.rataId?"fatta":""}"><td>${r.rataId?"":`<input type="checkbox" data-rk="${esc(k)}" ${S.rateSel.has(k)?"checked":""} aria-label="Seleziona">`}</td>
-        <td>${esc(r.cantiere)}${r.canoneDesc?` <span class="pill">${esc(r.canoneDesc)}</span>`:""}<br><span class="note">${r.codiceProject?esc(r.codiceProject)+" · ":""}${esc(r.destinazione)}${r.cliente!==r.clienteFatt?" · cliente "+esc(r.cliente):""}</span></td>
-        <td>${per}${r.arretrata?` <span class="pill rin-scad">arretrata (${MESI3[r.mese-1]} ${r.anno})</span>`:""}</td><td>${esc(r.frequenza)}${r.fatturazione?`<br><span class="note">${esc(r.fatturazione)}</span>`:""}</td>
+        <td>${esc(r.cantiere)}${r.canoneDesc?` <span class="pill">${esc(r.canoneDesc)}</span>`:""}<br><span class="note">${r.contratto?"Contratto "+esc(r.contratto)+" · ":""}${r.codiceProject?esc(r.codiceProject)+" · ":""}${esc(r.destinazione)}${r.cliente!==r.clienteFatt?" · cliente "+esc(r.cliente):""}</span></td>
+        <td>${per}${r.arretrata?` <span class="pill rin-scad">arretrata (${MESI3[r.mese-1]} ${r.anno})</span>`:""}${(r.calcolo||[]).length?`<div class="rcalc"><b>Quota parte</b> (canone mensile ÷ ore budget del mese × ore budget del periodo):${r.calcolo.map(x=>`<br>${esc(x.testo||"")}`).join("")}</div>`:""}</td><td>${esc(r.frequenza)}${r.fatturazione?`<br><span class="note">${esc(r.fatturazione)}</span>`:""}</td>
         <td class="num">${nf.format(r.canone)}</td><td class="num">${r.mesi}</td>
         <td class="num">${r.rataId?`<b>${nf.format(r.importoFatturato)}</b>`:`<input class="tbin" data-rimp="${esc(k)}" inputmode="decimal" value="${esc(fmtIn(r.importoMod??r.importo))}" style="width:100px;text-align:right" aria-label="Importo">`}</td>
         <td>${r.rataId?`<span class="rs rs-fatturato">Fatturata</span><br><span class="note">n. ${esc(r.numeroFattura)}${r.dataFattura?" del "+esc(itDate(r.dataFattura)):""}</span>`:`<span class="rs rs-in_corso">Da fatturare</span>`}</td>
         <td style="text-align:right">${r.rataId?`<button class="btn small" data-rann="${r.rataId}">Annulla</button>`:""}</td></tr>`}
   }
-  $("raWrap").innerHTML=h+`</tbody></table></div><p class="note">Le rate partono dal mese di inizio del cantiere; anticipata = fattura nel primo mese del periodo, posticipata = nell'ultimo. Se il cantiere finisce a metà periodo la rata comprende solo i mesi di attività. L'importo si può correggere prima di segnare la rata come fatturata.</p>`;
+  $("raWrap").innerHTML=h+`</tbody></table></div><p class="note">Le rate partono dal mese di inizio del cantiere; anticipata = fattura nel primo mese del periodo, posticipata = nell'ultimo. Il canone è sempre mensile: se inizia o finisce a metà mese, quel mese è in <b>quota parte</b> = canone ÷ ore di budget previste nel mese intero × ore di budget previste nei giorni del canone (festivi secondo la regola del cantiere; senza budget ore si usano i giorni di calendario). Le rate sono raggruppate per cliente di fatturazione (del contratto, altrimenti del cantiere). L'importo si può correggere prima di segnare la rata come fatturata.</p>`;
   $("raFatt").disabled=!S.rateSel.size;$("raFatt").textContent=S.rateSel.size?`Segna fatturate (${S.rateSel.size})`:"Segna fatturate le selezionate";
 }
 ["raAnno","raMese","raArr"].forEach(id=>$(id).addEventListener("change",caricaRate));$("raCli").addEventListener("change",()=>{S.rateSel.clear();renderRate()});$("raAz").addEventListener("change",()=>{S.rateSel.clear();renderRate()});
@@ -2249,14 +2270,15 @@ $("raFatt").onclick=()=>{const L=S.rate.filter(r=>S.rateSel.has(rataKey(r)));if(
   const cli=new Set(L.map(r=>r.clienteFattId)),az=new Set(L.map(r=>r.aziendaId||0));
   if(az.has(0)){toast("Alcune rate selezionate sono di cantieri senza azienda: indicala nell'anagrafica del cantiere.",7000);return}
   if(az.size>1){toast("Le rate selezionate sono di aziende diverse (IGSA e IGSA FM): una fattura è emessa da una sola azienda.",7000);return}
-  $("raInfo").innerHTML=`${L.length} ${L.length===1?"rata":"rate"} per ${nf.format(sum(L.map(r=>r.importoMod??r.importo)))} €${cli.size>1?`<br><b>Attenzione:</b> le rate selezionate sono di ${cli.size} clienti di fatturazione diversi.`:""}`;
+  if(cli.size>1){toast(`Le rate selezionate sono di ${cli.size} clienti di fatturazione diversi: ogni fattura va a un solo cliente.`,7000);return}
+  $("raInfo").innerHTML=`${L.length} ${L.length===1?"rata":"rate"} per ${nf.format(sum(L.map(r=>r.importoMod??r.importo)))} € · ${esc(L[0].clienteFatt)}`;
   $("raNum").value="";$("raData").value=new Date().toISOString().slice(0,10);$("raDlg").showModal();$("raNum").focus()};
 $("raNo").onclick=()=>$("raDlg").close();
 $("raForm").addEventListener("submit",async e=>{e.preventDefault();const L=S.rate.filter(r=>S.rateSel.has(rataKey(r)));
   try{await api("rate_fattura",{numero:$("raNum").value.trim(),data:$("raData").value,rate:L.map(r=>({canoneId:r.canoneId,cantiereId:r.cantiereId,dal:r.dal,importo:r.importoMod??r.importo}))});$("raDlg").close();toast(`${L.length} ${L.length===1?"rata segnata come fatturata":"rate segnate come fatturate"}`);caricaRate()}catch(err){toast(err.message,6000)}});
 $("raXls").onclick=()=>{if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
-  const y=$("raAnno").value,m=$("raMese").value,aoa=[[`Rate da fatturare ${MESI[m-1]} ${y}`],[],["Azienda","Cliente di fatturazione","Cliente","Destinazione","Codice project","Cantiere","Periodo dal","Periodo al","Frequenza","Modalità","Canone mensile","Mesi","Importo","Stato","Numero fattura","Data fattura"]];
-  for(const r of rateFiltrate())aoa.push([r.azienda,r.clienteFatt,r.cliente,r.destinazione,r.codiceProject,r.cantiere,r.dal,r.al,r.frequenza,r.fatturazione,r.canone,r.mesi,r.rataId?r.importoFatturato:(r.importoMod??r.importo),r.rataId?"Fatturata":(r.arretrata?"Arretrata":"Da fatturare"),r.numeroFattura,r.dataFattura]);
+  const y=$("raAnno").value,m=$("raMese").value,aoa=[[`Rate da fatturare ${MESI[m-1]} ${y}`],[],["Azienda","Cliente di fatturazione","Cliente","Contratto","Destinazione","Codice project","Cantiere","Periodo dal","Periodo al","Frequenza","Modalità","Canone mensile","Mesi","Importo","Stato","Numero fattura","Data fattura","Calcolo quota parte"]];
+  for(const r of rateFiltrate())aoa.push([r.azienda,r.clienteFatt,r.cliente,r.contratto||"",r.destinazione,r.codiceProject,r.cantiere,r.dalEff||r.dal,r.alEff||r.al,r.frequenza,r.fatturazione,r.canone,r.mesi,r.rataId?r.importoFatturato:(r.importoMod??r.importo),r.rataId?"Fatturata":(r.arretrata?"Arretrata":"Da fatturare"),r.numeroFattura,r.dataFattura,(r.calcolo||[]).map(x=>x.testo).join(" | ")]);
   const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Rate");XLSX.writeFile(wb,`Rate_da_fatturare_${y}_${String(m).padStart(2,"0")}.xlsx`)};
 
 /* ================= Contabilità analitica (admin) ================= */
@@ -3462,7 +3484,7 @@ async function apriContratti(){
   if($("ctStato").options.length<2)$("ctStato").innerHTML+=Object.entries(STATI_CTR).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   const cl=new Map(S.ctL.map(c=>[c.clienteId,c.cliente])),cc=$("ctCli").value;
   $("ctCli").innerHTML=`<option value="">Tutti</option>`+[...cl].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),"it")).map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join("");$("ctCli").value=cc;
-  $("ctNuovo").hidden=!puoM("contratti");
+  $("ctNuovo").hidden=$("ctUnisci").hidden=!puoM("contratti");
   if(S.ct)renderContratto();else renderContratti();
 }
 function ctFiltrati(){const fa=$("ctAnno").value,fs=$("ctStato").value,fc=$("ctCli").value,q=$("kTxt").value.trim().toLowerCase(),sc=$("ctScad").checked;
@@ -3476,7 +3498,7 @@ function renderContratti(){
     <div class="tile ${T.some(c=>ctAlert(c)==="scaduto")?"bad":""}"><small>Scaduti ancora "in vigore"</small><b>${T.filter(c=>ctAlert(c)==="scaduto").length}</b></div>
     <div class="tile"><small>Bozze e inviati</small><b>${T.filter(c=>c.stato==="bozza"||c.stato==="inviato").length}</b></div></div>
    <div class="cardwide"><table class="list"><thead><tr><th><input type="checkbox" id="ctSelAll" aria-label="Seleziona tutti" ${L.length&&L.every(c=>S.ctSel.has(c.id))?"checked":""}></th><th>N.</th><th>Data</th><th>Cliente</th><th>Oggetto</th><th class="num">Cantieri</th><th>Durata</th><th class="num">Valore annuo €</th><th class="num">Valore compl. €</th><th>Stato</th><th>Preventivi</th></tr></thead><tbody>
-   ${L.length?L.map(c=>{const al=ctAlert(c);return `<tr class="click" data-ctid="${c.id}"><td><input type="checkbox" data-ctsel="${c.id}" ${S.ctSel.has(c.id)?"checked":""} aria-label="Seleziona il contratto ${esc(c.protocollo)}"></td><td><b>${esc(c.protocollo)}</b></td><td>${esc(itDate(c.data))}</td><td>${esc(c.cliente)}</td><td>${esc(String(c.oggetto).slice(0,90))}</td><td class="num">${c.nCantieri||""}</td>
+   ${L.length?L.map(c=>{const al=ctAlert(c);return `<tr class="click" data-ctid="${c.id}"><td><input type="checkbox" data-ctsel="${c.id}" ${S.ctSel.has(c.id)?"checked":""} aria-label="Seleziona il contratto ${esc(c.protocollo)}"></td><td><b>${esc(c.protocollo)}</b></td><td>${esc(itDate(c.data))}</td><td>${esc(c.cliente)}${c.clienteFatt?`<br><span class="note">fatturazione: ${esc(c.clienteFatt)}</span>`:""}</td><td>${esc(String(c.oggetto).slice(0,90))}</td><td class="num">${c.nCantieri||""}</td>
      <td class="${al?"over":""}">${c.decorrenza?esc(itDate(c.decorrenza))+" – "+esc(itDate(c.scadenza)):""}${al==="scadenza"?" · in scadenza":al==="scaduto"?" · scaduto":""}</td>
      <td class="num">${c.valoreAnnuo!=null?nf.format(c.valoreAnnuo):""}</td><td class="num">${c.valoreTotale!=null?nf.format(c.valoreTotale):""}</td>
      <td><span class="ctst ctst-${c.stato}">${STATI_CTR[c.stato]}</span></td><td class="note">${esc(c.preventivi)}</td></tr>`}).join("")
@@ -3489,6 +3511,22 @@ $("ctOff").addEventListener("change",e=>{const t=e.target;if(S.ct)return;
   if(t.dataset.ctsel){t.checked?S.ctSel.add(+t.dataset.ctsel):S.ctSel.delete(+t.dataset.ctsel);$("ctSelN").textContent=S.ctSel.size?`${S.ctSel.size} selezionati`:""}
   if(t.id==="ctSelAll"){ctFiltrati().forEach(c=>t.checked?S.ctSel.add(c.id):S.ctSel.delete(c.id));renderContratti()}});
 $("ctRepSel").onclick=()=>{if(!S.ctSel.size){toast("Seleziona i contratti (casella a sinistra)");return}apriReport([...S.ctSel])};
+$("ctUnisci").onclick=async()=>{
+  const L=(S.ctL||[]).filter(c=>S.ctSel.has(c.id));
+  if(L.length<2){toast("Seleziona almeno due contratti da unire (casella a sinistra)");return}
+  if(new Set(L.map(c=>c.clienteId)).size>1){toast("Si uniscono solo contratti dello stesso cliente",6000);return}
+  if(new Set(L.map(c=>c.clienteFattId||0)).size>1){toast("I contratti selezionati hanno clienti di fatturazione diversi: non si possono unire",7000);return}
+  let d=$("unDlg");if(!d){d=document.createElement("dialog");d.id="unDlg";d.className="dlg";document.body.appendChild(d)}
+  L.sort((a,b)=>a.anno-b.anno||a.numero-b.numero);
+  d.style.width="min(680px,94vw)";d.style.maxWidth="none";
+  d.innerHTML=`<form method="dialog"><h3 style="margin-top:0">Unisci ${L.length} contratti</h3>
+    <p class="note">Canoni (con budget ore e assunzioni), preventivi, file e documenti passano nel contratto che scegli; gli altri vengono eliminati. Decorrenza e scadenza diventano le più ampie.</p>
+    ${L.map((c,i)=>`<label class="chk" style="flex-direction:row;align-items:flex-start;gap:8px;margin:6px 0"><input type="radio" name="unDest" value="${c.id}" ${i?"":"checked"}> <span><b>${esc(c.protocollo)}</b> · ${esc(c.cliente)} · ${esc(String(c.oggetto).slice(0,80))} <span class="note">(${c.nCantieri||0} cantieri, ${esc(STATI_CTR[c.stato])})</span></span></label>`).join("")}
+    <div class="actions" style="justify-content:flex-end;margin-top:12px"><button class="btn" value="no" type="submit">Annulla</button><button class="btn primary" id="unOk" type="button">Unisci nel contratto scelto</button></div></form>`;
+  d.querySelector("#unOk").onclick=async()=>{const dest=+d.querySelector("input[name=unDest]:checked").value;
+    try{await api("contratti_unisci",{destinazione:dest,ids:L.map(c=>c.id)});d.close();S.ctSel.clear();toast("Contratti uniti");await caricaDati();await apriContratti();apriContratto(dest)}catch(err){toast(err.message,7000)}};
+  d.showModal();
+};
 $("ctMailSel").onclick=()=>{if(!S.ctSel.size){toast("Seleziona i contratti (casella a sinistra)");return}apriInvioReport([...S.ctSel])};
 async function apriContratto(id){try{const d=await api("contratto",undefined,"&id="+id);S.ct=d.contratto;S.ctDirty=false;renderContratto();$("ctOff").scrollIntoView({block:"start"})}catch(err){toast(err.message)}}
 function committenteDa(k){if(!k)return "";const sede=[[k.citta,k.provincia?`(${k.provincia})`:""].filter(Boolean).join(" "),k.indirizzo].filter(x=>String(x||"").trim()).join(", ");
@@ -3498,7 +3536,7 @@ const sedeDa=k=>k?[k.indirizzo,[k.cap,k.citta,k.provincia?`(${k.provincia})`:""]
 $("ctNuovo").onclick=async()=>{
   let d;try{d=await api("modello_contratto",undefined,"&data="+oggiIso())}catch(err){toast(err.message);return}
   const m=d.modello;
-  S.ct={id:0,protocollo:"(nuovo)",data:oggiIso(),clienteId:+$("ctCli").value||0,oggetto:m.oggetto||"",decorrenza:"",scadenza:"",preavviso:60,valoreAnnuo:null,valoreTotale:null,stato:"bozza",
+  S.ct={id:0,protocollo:"(nuovo)",data:oggiIso(),clienteId:+$("ctCli").value||0,clienteFattId:0,oggetto:m.oggetto||"",decorrenza:"",scadenza:"",preavviso:60,valoreAnnuo:null,valoreTotale:null,stato:"bozza",
     luogo:m.luogo||"",appaltatoreNome:m.appaltatoreNome||"",appaltatore:m.appaltatore||"",committente:"",firmatario:m.firmatario||"",titolo:m.titolo||"",intestazione:m.intestazione||"",
     sezioni:clone(m.sezioni||[]),clausole:m.clausole||"",allegatiDoc:clone(m.allegati||[]),note:"",modelloId:d.versione?d.versione.id:0,stati:[],stampa:[],corredo:[],pdfContratto:[],preventivi:[],preventiviDisponibili:[],versione:0};
   const k=S.clienti.get(S.ct.clienteId);if(k){S.ct.committente=committenteDa(k);S.ct.cliente=k.ragione_sociale;S.ct.sedeCliente=sedeDa(k)}
@@ -3552,6 +3590,7 @@ function renderContratto(){
       <details class="sgstor"><summary class="note">Storico (${c.stati.length})</summary><table class="simple">${c.stati.slice().reverse().map(x=>`<tr><td>${esc(itDateTime(x.quando))}</td><td><span class="ctst ctst-${x.stato}">${esc(STATI_CTR[x.stato]||x.stato)}</span></td><td>${esc(x.utente)}</td><td>${esc(x.nota)}</td></tr>`).join("")}</table></details>`:""}
     <form class="frm" autocomplete="off" onsubmit="return false">
       <label for="ct_cli">Cliente (committente)<select id="ct_cli" ${dis}><option value="0">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===c.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
+      <label for="ct_cf">Cliente di fatturazione <span class="note">(se diverso)</span><select id="ct_cf" ${dis}><option value="0">— come da cantiere / cliente —</option>${cli.filter(k=>k.id!==c.clienteId).map(k=>`<option value="${k.id}" ${k.id===c.clienteFattId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
       <label for="ct_data">Data del contratto<input type="date" id="ct_data" value="${esc(c.data)}" ${dis}></label>
       <label for="ct_luogo">Luogo<input id="ct_luogo" value="${esc(c.luogo)}" ${dis}></label>
       <label for="ct_dec">Decorrenza<input type="date" id="ct_dec" value="${esc(c.decorrenza)}" ${dis}></label>
@@ -3643,7 +3682,8 @@ $("ctOff").addEventListener("input",e=>{const c=S.ct;if(!c)return;const t=e.targ
   if(t.id==="ct_pre"){c.preavviso=+t.value||0;ctSporco()}
   if(t.id==="ct_va"||t.id==="ct_vt"){c[t.id==="ct_va"?"valoreAnnuo":"valoreTotale"]=t.value.trim()===""?null:parseImp(t.value);ctSporco()}});
 $("ctOff").addEventListener("change",async e=>{const c=S.ct;if(!c)return;const t=e.target;
-  if(t.id==="ct_cli"){c.clienteId=+t.value||0;const k=S.clienti.get(c.clienteId);if(k){c.cliente=k.ragione_sociale;c.sedeCliente=sedeDa(k);if(!c.committente.trim())c.committente=committenteDa(k)}ctSporco();renderContratto()}
+  if(t.id==="ct_cf"){c.clienteFattId=+t.value||0;ctSporco()}
+  if(t.id==="ct_cli"){c.clienteId=+t.value||0;if(c.clienteFattId===c.clienteId)c.clienteFattId=0;const k=S.clienti.get(c.clienteId);if(k){c.cliente=k.ragione_sociale;c.sedeCliente=sedeDa(k);if(!c.committente.trim())c.committente=committenteDa(k)}ctSporco();renderContratto()}
   if(t.id==="ct_dec"||t.id==="ct_sca")dopoData(t,renderContratto);
   if(t.dataset.agr){const L=c.stampa.map(a=>({id:a.id,gruppo:a.id===+t.dataset.agr?t.value:a.gruppo}));try{await api("contratto_ordina",{id:c.id,allegati:L});c.stampa.find(a=>a.id===+t.dataset.agr).gruppo=t.value;toast("Posizione aggiornata")}catch(err){toast(err.message)}}});
 $("ctOff").addEventListener("click",async e=>{

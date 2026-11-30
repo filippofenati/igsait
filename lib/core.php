@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 42;
+const SCHEMA_VERSIONE = 43;
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -1140,6 +1140,11 @@ function aggiorna_schema(): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS assunzioni_sommati (assunzione_id INT NOT NULL, budget_id INT NOT NULL, PRIMARY KEY (assunzione_id, budget_id), KEY k_asom_bud (budget_id),
       CONSTRAINT fk_asom_ass FOREIGN KEY (assunzione_id) REFERENCES assunzioni(id) ON DELETE CASCADE, CONSTRAINT fk_asom_bud FOREIGN KEY (budget_id) REFERENCES budget_ore(id) ON DELETE CASCADE) $T");
 
+    // v43: cliente di fatturazione sul contratto; rate con calcolo della quota parte (mesi parziali) e contratto
+    if (!colonna_esiste('contratti', 'cliente_fatt_id')) $pdo->exec('ALTER TABLE contratti ADD cliente_fatt_id INT NULL');
+    if (!colonna_esiste('rate_fatturazione', 'calcolo')) $pdo->exec('ALTER TABLE rate_fatturazione ADD calcolo TEXT NULL, ADD contratto_id INT NULL');
+    if ($v < 43) { migra_unisci_contratti($pdo, 'ALIMENTA', false); migra_unisci_contratti($pdo, 'SOGEGROS', true); }
+
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
 
@@ -1325,7 +1330,7 @@ function nome_destinazione_da_cantiere(string $nome): string
  * (o nell'ultimo mese di attività se il cantiere finisce prima). L'importo è canone × mesi attivi del periodo.
  * Restituisce le rate con mese di fatturazione compreso tra $daYm e $aYm (interi AAAA*12+MM-1).
  */
-function rate_cantiere(array $k, int $daYm, int $aYm): array
+function rate_cantiere(array $k, int $daYm, int $aYm, bool $quote = false): array
 {
     $canone = (float)($k['canone_mensile'] ?? 0);
     $n = max(1, (int)($k['freq_mesi'] ?? 0));
@@ -1339,10 +1344,162 @@ function rate_cantiere(array $k, int $daYm, int $aYm): array
         if ($mf < $daYm) continue;
         if ($mf > $aYm) break;
         $mesi = $ultimo - $p + 1;
+        $imp = round($canone * $mesi, 2);
+        $calc = [];
+        // canone sempre mensile: il primo e l'ultimo mese del canone possono essere parziali (quota parte sulle ore di budget)
+        if ($quote) foreach (array_unique([$p, $ultimo]) as $q) if ($q === $ini || $q === $fin) {
+            $x = quota_canone_mese($k, intdiv($q, 12), $q % 12 + 1);
+            if (!$x['pieno']) { $imp = round($imp - $canone + $x['importo'], 2); $calc[] = $x; }
+        }
         $out[] = ['dal' => sprintf('%04d-%02d-01', intdiv($p, 12), $p % 12 + 1), 'al' => date('Y-m-t', strtotime(sprintf('%04d-%02d-01', intdiv($ultimo, 12), $ultimo % 12 + 1))),
-            'anno' => intdiv($mf, 12), 'mese' => $mf % 12 + 1, 'mesi' => $mesi, 'canone' => $canone, 'importo' => round($canone * $mesi, 2)];
+            'dalEff' => max(sprintf('%04d-%02d-01', intdiv($p, 12), $p % 12 + 1), (string)$k['inizio']),
+            'alEff' => empty($k['fine']) ? date('Y-m-t', strtotime(sprintf('%04d-%02d-01', intdiv($ultimo, 12), $ultimo % 12 + 1))) : min(date('Y-m-t', strtotime(sprintf('%04d-%02d-01', intdiv($ultimo, 12), $ultimo % 12 + 1))), (string)$k['fine']),
+            'anno' => intdiv($mf, 12), 'mese' => $mf % 12 + 1, 'mesi' => $mesi, 'canone' => $canone, 'importo' => $imp, 'calcolo' => $calc];
     }
     return $out;
+}
+
+/* ---------- quota parte del canone nei mesi parziali ---------- */
+function giorno_n(string $iso): int { return intdiv(gmmktime(0, 0, 0, (int)substr($iso, 5, 2), (int)substr($iso, 8, 2), (int)substr($iso, 0, 4)), 86400); }
+function giorno_iso(int $n): string { return gmdate('Y-m-d', $n * 86400); }
+function giorno_sett(int $n): int { return ((int)gmdate('N', $n * 86400)) - 1; }   // 0 = lunedì
+/** Giorno teorico 1-28 del budget (settimana del mese, ciclica su 4): stessa regola della rilevazione. */
+function giorno_teorico(int $n): int
+{
+    $iso = giorno_iso($n); $d = (int)substr($iso, 8, 2);
+    $off = giorno_sett(giorno_n(substr($iso, 0, 8) . '01'));
+    return (intdiv($d - 1 + $off, 7) % 4) * 7 + giorno_sett($n) + 1;
+}
+function festivi_nazionali(int $y): array
+{
+    static $c = [];
+    if (isset($c[$y])) return $c[$y];
+    $a = $y % 19; $b = intdiv($y, 100); $cc = $y % 100; $d = intdiv($b, 4); $e = $b % 4; $f = intdiv($b + 8, 25); $g = intdiv($b - $f + 1, 3);
+    $h = (19 * $a + $b - $d - $g + 15) % 30; $i = intdiv($cc, 4); $k = $cc % 4; $l = (32 + 2 * $e + 2 * $i - $h - $k) % 7; $m = intdiv($a + 11 * $h + 22 * $l, 451);
+    $x = $h + $l - 7 * $m + 114;
+    $pasqua = giorno_n(sprintf('%04d-%02d-%02d', $y, intdiv($x, 31), $x % 31 + 1));
+    $L = [$pasqua, $pasqua + 1];
+    foreach (['01-01', '01-06', '04-25', '05-01', '06-02', '08-15', '11-01', '12-08', '12-25', '12-26'] as $md) $L[] = giorno_n("$y-$md");
+    if ($y >= 2026) $L[] = giorno_n("$y-10-04");
+    return $c[$y] = array_flip($L);
+}
+/** Funzione "è festivo?" per un cantiere: nazionali + festivi in Impostazioni (generali o con la chiave contenuta nel nome del cantiere). */
+function festivo_cantiere(string $nome): callable
+{
+    static $T = null;
+    if ($T === null) { $T = []; try { $T = db()->query("SELECT DATE_FORMAT(data,'%Y-%m-%d') AS d, chiave_cantiere AS c FROM festivi")->fetchAll(); } catch (Throwable $e) {} }
+    $up = mb_strtoupper($nome); $extra = [];
+    foreach ($T as $f) { $kc = mb_strtoupper(trim((string)$f['c'])); if ($kc === '' || str_contains($up, $kc)) $extra[giorno_n($f['d'])] = 1; }
+    return fn(int $n) => isset(festivi_nazionali((int)gmdate('Y', $n * 86400))[$n]) || isset($extra[$n]);
+}
+/** Ore teoriche di un budget (mese teorico di 28 giorni) giorno per giorno nel mese, con la regola festivi del cantiere (come calcRiga in rilevazione). */
+function ore_budget_mese(array $ore, int $y, int $m, string $regola, callable $fest): array
+{
+    $s = mb_strtolower($regola);
+    $rc = str_contains($s, 'preced') ? 3 : (str_contains($s, 'succes') ? 4 : (str_starts_with($s, 'no') ? 2 : 1));
+    $first = giorno_n(sprintf('%04d-%02d-01', $y, $m)); $nd = (int)gmdate('t', $first * 86400); $M = 12;
+    $res = array_fill(0, $nd + 2 * $M, 0.0);
+    $lav = fn($t) => giorno_sett($t) !== 6 && !$fest($t);
+    for ($k = -$M; $k < $nd + $M; $k++) {
+        $d = $first + $k;
+        $h = (float)($ore[giorno_teorico($d) - 1] ?? 0);
+        if (!$h) continue;
+        $t = $d;
+        if ($rc !== 1 && $fest($d)) {
+            if ($rc === 2) continue;
+            if ($rc === 3) { $t = $d - 1; while (!$lav($t)) $t--; } else { $t = $d + 1; while (!$lav($t)) $t++; }
+        }
+        $i = $t - $first + $M;
+        if ($i >= 0 && $i < count($res)) $res[$i] += $h;
+    }
+    return array_slice($res, $M, $nd);
+}
+function fmt_it(float $v, int $dec = 2): string { return number_format($v, $dec, ',', '.'); }
+function fmt_ore(float $v): string { $s = rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ','); return $s === '' ? '0' : $s; }
+/**
+ * Quota del canone (sempre mensile) per un mese: se il canone copre solo parte del mese,
+ * quota = canone ÷ ore di budget previste nel mese intero × ore di budget previste nei giorni del canone.
+ * Senza budget ore (o con budget a zero) la quota si calcola sui giorni di calendario.
+ */
+function quota_canone_mese(array $k, int $y, int $m): array
+{
+    static $budget = [];
+    $canone = (float)$k['canone_mensile'];
+    $primo = sprintf('%04d-%02d-01', $y, $m); $ultimo = date('Y-m-t', strtotime($primo));
+    $dal = max($primo, (string)($k['inizio'] ?: $primo)); $al = min($ultimo, (string)($k['fine'] ?: $ultimo));
+    $base = ['anno' => $y, 'mese' => $m, 'dal' => $dal, 'al' => $al, 'canone' => $canone];
+    if ($dal === $primo && $al === $ultimo) return $base + ['pieno' => true, 'importo' => $canone];
+    if ($dal > $al) return $base + ['pieno' => false, 'metodo' => 'giorni', 'giorniMese' => (int)substr($ultimo, 8, 2), 'giorni' => 0, 'importo' => 0.0, 'testo' => 'nessun giorno di canone nel mese'];
+    $cid = (int)$k['canone_id'];
+    if (!isset($budget[$cid])) { $st = db()->prepare('SELECT ore, inizio, fine FROM budget_ore WHERE canone_id = ?'); $st->execute([$cid]); $budget[$cid] = $st->fetchAll(); }
+    $fest = festivo_cantiere((string)($k['nome'] ?? ''));
+    $gg = array_fill(0, (int)substr($ultimo, 8, 2), 0.0);
+    foreach ($budget[$cid] as $b) {
+        if (($b['inizio'] && $b['inizio'] > $ultimo) || ($b['fine'] && $b['fine'] < $primo)) continue;   // budget non in vigore nel mese
+        $o = json_decode((string)$b['ore'], true);
+        if (!is_array($o)) continue;
+        foreach (ore_budget_mese($o, $y, $m, (string)($k['gestione_festivi'] ?? ''), $fest) as $i => $h) $gg[$i] += $h;
+    }
+    $i0 = (int)substr($dal, 8, 2) - 1; $i1 = (int)substr($al, 8, 2) - 1;
+    $oreMese = round(array_sum($gg), 2); $orePer = round(array_sum(array_slice($gg, $i0, $i1 - $i0 + 1)), 2);
+    $per = date('d/m', strtotime($dal)) . '–' . date('d/m', strtotime($al));
+    if ($oreMese > 0) {
+        $imp = round($canone / $oreMese * $orePer, 2);
+        return $base + ['pieno' => false, 'metodo' => 'ore', 'oreMese' => $oreMese, 'orePeriodo' => $orePer, 'importo' => $imp,
+            'testo' => sprintf('%02d/%04d, canone dal %s: %s € ÷ %s h (budget del mese) × %s h (budget %s) = %s €', $m, $y, $per, fmt_it($canone), fmt_ore($oreMese), fmt_ore($orePer), $per, fmt_it($imp))];
+    }
+    $nd = count($gg); $g = $i1 - $i0 + 1;
+    $imp = round($canone / $nd * $g, 2);
+    return $base + ['pieno' => false, 'metodo' => 'giorni', 'giorniMese' => $nd, 'giorni' => $g, 'importo' => $imp,
+        'testo' => sprintf('%02d/%04d, canone dal %s: %s € ÷ %d giorni × %d giorni = %s € (nessun budget ore: calcolo sui giorni di calendario)', $m, $y, $per, fmt_it($canone), $nd, $g, fmt_it($imp))];
+}
+
+/**
+ * Migrazione v43: unisce i contratti creati automaticamente (uno per cantiere) dello stesso cliente
+ * in un unico contratto per cliente di fatturazione. $soloFatt: unisce solo i cantieri con un cliente di fatturazione diverso dal cliente.
+ */
+function migra_unisci_contratti(PDO $pdo, string $nomeCliente, bool $soloFatt): void
+{
+    $Q = $pdo->prepare("SELECT ct.id, ct.azienda_id, ct.cliente_id, ct.anno, ct.numero, ct.decorrenza, ct.scadenza, cl.ragione_sociale,
+        (SELECT MIN(COALESCE(k.cliente_fatt_id, k.cliente_id)) FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id WHERE cn.contratto_id = ct.id) AS fatt,
+        (SELECT GROUP_CONCAT(DISTINCT k.nome ORDER BY k.nome SEPARATOR ', ') FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id WHERE cn.contratto_id = ct.id) AS cantieri
+        FROM contratti ct JOIN clienti cl ON cl.id = ct.cliente_id WHERE ct.creato_da = 'sistema' AND UPPER(cl.ragione_sociale) LIKE ? ORDER BY ct.anno, ct.numero");
+    $Q->execute(['%' . $nomeCliente . '%']);
+    $G = [];
+    foreach ($Q->fetchAll() as $c) {
+        if (!$c['fatt']) continue;
+        if ($soloFatt && (int)$c['fatt'] === (int)$c['cliente_id']) continue;
+        $G[$c['azienda_id'] . '|' . $c['cliente_id'] . '|' . $c['fatt']][] = $c;
+    }
+    foreach ($G as $L) {
+        $t = $L[0]; $ids = array_map(fn($c) => (int)$c['id'], $L);
+        $fatt = (int)$t['fatt'] !== (int)$t['cliente_id'] ? (int)$t['fatt'] : null;
+        if (count($L) > 1) contratti_unisci_dati($pdo, (int)$t['id'], array_slice($ids, 1), 'sistema');
+        $nf = $pdo->prepare('SELECT ragione_sociale FROM clienti WHERE id = ?'); $nf->execute([(int)$t['fatt']]); $nfatt = (string)$nf->fetchColumn();
+        $cant = $pdo->prepare('SELECT GROUP_CONCAT(DISTINCT k.nome ORDER BY k.nome SEPARATOR \', \') FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id WHERE cn.contratto_id = ?'); $cant->execute([$t['id']]);
+        $ogg = mb_substr('Servizi presso ' . $cant->fetchColumn() . ($fatt ? " (fatturazione $nfatt)" : ''), 0, 500);
+        $pdo->prepare('UPDATE contratti SET cliente_fatt_id = ?, oggetto = ? WHERE id = ?')->execute([$fatt, $ogg, $t['id']]);
+    }
+}
+/** Sposta nel contratto $dest canoni, preventivi, file e documenti dei contratti $da, poi li elimina. Decorrenza/scadenza: la più ampia. */
+function contratti_unisci_dati(PDO $pdo, int $dest, array $da, string $chi): void
+{
+    if (!$da) return;
+    $in = implode(',', array_map('intval', $da));
+    $prot = $pdo->query("SELECT GROUP_CONCAT(CONCAT(numero, '/', anno) ORDER BY anno, numero SEPARATOR ', ') FROM contratti WHERE id IN ($in)")->fetchColumn();
+    $r = $pdo->query("SELECT MIN(decorrenza) dec_, MAX(scadenza) sca, SUM(scadenza IS NULL) aperti, MAX(cliente_fatt_id) cf FROM contratti WHERE id IN ($in, $dest)")->fetch();
+    $pdo->exec("UPDATE canoni SET contratto_id = $dest WHERE contratto_id IN ($in)");
+    $pdo->exec("UPDATE preventivi SET contratto_id = $dest WHERE contratto_id IN ($in)");
+    $pdo->exec("UPDATE rate_fatturazione SET contratto_id = $dest WHERE contratto_id IN ($in)");
+    $pdo->exec("UPDATE allegati SET tipo = 'contr_corredo' WHERE tipo = 'contr_pdf' AND ref_id IN ($in)");   // il PDF firmato di un contratto unito resta tra i documenti a corredo
+    $pdo->exec("UPDATE allegati SET ref_id = $dest WHERE tipo IN ('contr_stampa', 'contr_corredo', 'contr_pdf') AND ref_id IN ($in)");
+    $pdo->exec("UPDATE IGNORE documenti_link SET ref_id = $dest WHERE oggetto = 'contratto' AND ref_id IN ($in)");
+    $pdo->exec("DELETE FROM documenti_link WHERE oggetto = 'contratto' AND ref_id IN ($in)");
+    $pdo->prepare('UPDATE contratti SET decorrenza = ?, scadenza = ?, cliente_fatt_id = COALESCE(cliente_fatt_id, ?), aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')
+        ->execute([$r['dec_'], (int)$r['aperti'] ? null : $r['sca'], $r['cf'], $chi, $dest]);
+    $pdo->prepare("INSERT INTO contratti_stati (contratto_id, stato, nota, quando, utente) SELECT id, stato, ?, UTC_TIMESTAMP(), ? FROM contratti WHERE id = ?")
+        ->execute([mb_substr("Uniti in questo contratto i contratti $prot", 0, 500), $chi, $dest]);
+    $pdo->exec("DELETE FROM contratti WHERE id IN ($in)");
 }
 
 

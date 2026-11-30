@@ -225,8 +225,8 @@ case 'dati':
     foreach ($fest as &$f) $f['id'] = (int)$f['id'];
     unset($f);
     $aree = aree_divisione((int)(divisione_corrente()['id'] ?? 0));
-    $st = db()->prepare('SELECT id, anno, numero, cliente_id, oggetto, stato, decorrenza, scadenza FROM contratti WHERE azienda_id = ? ORDER BY anno DESC, numero DESC'); $st->execute([AZ()]);
-    $contrBrevi = array_map(fn($r) => ['id' => (int)$r['id'], 'protocollo' => $r['numero'] . '/' . $r['anno'], 'clienteId' => (int)$r['cliente_id'], 'oggetto' => $r['oggetto'], 'stato' => $r['stato'],
+    $st = db()->prepare('SELECT c.id, c.anno, c.numero, c.cliente_id, c.oggetto, c.stato, c.decorrenza, c.scadenza, c.cliente_fatt_id, cf.ragione_sociale AS cliente_fatt FROM contratti c LEFT JOIN clienti cf ON cf.id = c.cliente_fatt_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC'); $st->execute([AZ()]);
+    $contrBrevi = array_map(fn($r) => ['id' => (int)$r['id'], 'protocollo' => $r['numero'] . '/' . $r['anno'], 'clienteId' => (int)$r['cliente_id'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'oggetto' => $r['oggetto'], 'stato' => $r['stato'],
         'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? ''], $st->fetchAll());
     $serv = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM servizi ORDER BY nome')->fetchAll());
     $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'codicePaghe' => $r['codice_paghe'] ?? ''],
@@ -1429,14 +1429,16 @@ case 'rate':
     $out = [];
     // una serie di rate per ogni canone (sullo stesso cantiere possono essercene più di uno, es. dopo un rinnovo)
     foreach (db()->query(sql_canoni_rate() . ' AND k.azienda_id = ' . AZ()) as $k) {
-        foreach (rate_cantiere($k, $arr ? 0 : $ym, $ym) as $r) {
+        foreach (rate_cantiere($k, $arr ? 0 : $ym, $ym, true) as $r) {
             $f = $fatte[$k['canone_id'] . '|' . $r['dal']] ?? null;
             $prec = $r['anno'] * 12 + $r['mese'] - 1 < $ym;
             if ($prec && $f) continue;           // arretrate: solo quelle non ancora fatturate
+            $calc = $r['calcolo']; unset($r['calcolo']);
             $out[] = $r + ['aziendaId' => (int)($f['azienda_id'] ?? $k['azienda_id'] ?? 0), 'azienda' => $f ? nome_azienda($f['azienda_id']) : ($k['azienda'] ?? ''), 'canoneId' => (int)$k['canone_id'], 'canoneDesc' => $k['canone_desc'], 'cantiereId' => (int)$k['id'], 'cantiere' => $k['nome'], 'codiceProject' => $k['codice_project'] ?? '', 'cliente' => $k['cliente'], 'clienteFattId' => (int)$k['cf_id'],
                 'clienteFatt' => $k['cliente_fatt'], 'destinazione' => $k['destinazione'] ?? '', 'frequenza' => $k['frequenza'], 'fatturazione' => $k['fatturazione'], 'arretrata' => $prec,
                 'rataId' => $f ? (int)$f['id'] : 0, 'importoFatturato' => $f ? (float)$f['importo'] : null, 'numeroFattura' => $f['numero_fattura'] ?? '', 'dataFattura' => $f['data_fattura'] ?? '',
-                'fatturataDa' => $f['creato_da'] ?? ''];
+                'fatturataDa' => $f['creato_da'] ?? '', 'contrattoId' => (int)($k['contr_id'] ?? 0), 'contratto' => $k['contr_prot'] ?? '',
+                'calcolo' => $f ? (json_decode((string)($f['calcolo'] ?? ''), true) ?: []) : $calc];
         }
     }
     // rate già segnate per questo mese il cui cantiere non ha più canone (per non perderle di vista)
@@ -1446,8 +1448,9 @@ case 'rate':
     foreach ($st as $f) if (!isset($giaIn[(int)$f['id']])) $out[] = ['aziendaId' => (int)($f['azienda_id'] ?? 0), 'azienda' => nome_azienda($f['azienda_id']), 'dal' => $f['periodo_dal'], 'al' => $f['periodo_al'], 'anno' => (int)$f['anno'], 'mese' => (int)$f['mese'], 'mesi' => (int)$f['mesi'],
         'canone' => (float)$f['canone'], 'importo' => (float)$f['importo'], 'canoneId' => (int)($f['canone_id'] ?? 0), 'canoneDesc' => '', 'cantiereId' => (int)$f['cantiere_id'], 'cantiere' => $f['nome'], 'codiceProject' => '', 'cliente' => $f['ragione_sociale'],
         'clienteFattId' => (int)$f['cliente_fatt_id'], 'clienteFatt' => $f['ragione_sociale'], 'destinazione' => '', 'frequenza' => '', 'fatturazione' => '', 'arretrata' => false, 'rataId' => (int)$f['id'],
-        'importoFatturato' => (float)$f['importo'], 'numeroFattura' => $f['numero_fattura'], 'dataFattura' => $f['data_fattura'] ?? '', 'fatturataDa' => $f['creato_da']];
-    usort($out, fn($a, $b) => [$a['azienda'], $a['clienteFatt'], $a['cantiere'], $a['dal']] <=> [$b['azienda'], $b['clienteFatt'], $b['cantiere'], $b['dal']]);
+        'importoFatturato' => (float)$f['importo'], 'numeroFattura' => $f['numero_fattura'], 'dataFattura' => $f['data_fattura'] ?? '', 'fatturataDa' => $f['creato_da'],
+        'dalEff' => $f['periodo_dal'], 'alEff' => $f['periodo_al'], 'contrattoId' => (int)($f['contratto_id'] ?? 0), 'contratto' => '', 'calcolo' => json_decode((string)($f['calcolo'] ?? ''), true) ?: []];
+    usort($out, fn($a, $b) => [$a['azienda'], $a['clienteFatt'], $a['contratto'], $a['cantiere'], $a['dal']] <=> [$b['azienda'], $b['clienteFatt'], $b['contratto'], $b['cantiere'], $b['dal']]);
     json_out(['rate' => $out]);
 
 case 'rate_fattura':
@@ -1459,19 +1462,23 @@ case 'rate_fattura':
     if (!is_array($L) || !$L) errore('Seleziona almeno una rata.');
     $pdo = db();
     $pdo->beginTransaction();
-    $n = 0;
+    $n = 0; $clientiF = [];
     foreach ($L as $x) {
         $st = $pdo->prepare(sql_canoni_rate() . ' AND cn.id = ? AND k.azienda_id = ?');
         $st->execute([(int)($x['canoneId'] ?? 0), AZ()]);
         $k = $st->fetch();
         if (!$k) errore('Canone non trovato: ricarica la pagina.', 404);
+        $clientiF[(int)$k['cf_id']] = $k['cliente_fatt'];
+        if (count($clientiF) > 1) errore('Le rate selezionate sono di clienti di fatturazione diversi (' . implode(', ', $clientiF) . '): ogni fattura va a un solo cliente.');
         $rata = null;
-        foreach (rate_cantiere($k, 0, 9999 * 12) as $r) if ($r['dal'] === ($x['dal'] ?? '')) { $rata = $r; break; }
+        $dYm = (int)substr((string)($x['dal'] ?? ''), 0, 4) * 12 + (int)substr((string)($x['dal'] ?? ''), 5, 2) - 1;
+        foreach (rate_cantiere($k, $dYm, $dYm + 24, true) as $r) if ($r['dal'] === ($x['dal'] ?? '')) { $rata = $r; break; }
         if (!$rata) errore("La rata del cantiere {$k['nome']} non corrisponde più all'anagrafica: ricarica la pagina.");
         $imp = numero_o_null($x['importo'] ?? $rata['importo'], 'Importo', 99999999) ?? $rata['importo'];
-        $pdo->prepare('INSERT INTO rate_fatturazione (canone_id, cantiere_id, periodo_dal, periodo_al, anno, mese, mesi, canone, importo, cliente_fatt_id, azienda_id, numero_fattura, data_fattura, creato_da)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$k['canone_id'], $k['id'], $rata['dal'], $rata['al'], $rata['anno'], $rata['mese'], $rata['mesi'], $rata['canone'], $imp, $k['cliente_fatt_id'] ?: $k['cliente_id'], $k['azienda_id'], $num, $data, $u['username']]);
+        $pdo->prepare('INSERT INTO rate_fatturazione (canone_id, cantiere_id, periodo_dal, periodo_al, anno, mese, mesi, canone, importo, cliente_fatt_id, azienda_id, numero_fattura, data_fattura, creato_da, calcolo, contratto_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$k['canone_id'], $k['id'], $rata['dal'], $rata['al'], $rata['anno'], $rata['mese'], $rata['mesi'], $rata['canone'], $imp, $k['cf_id'], $k['azienda_id'], $num, $data, $u['username'],
+                $rata['calcolo'] ? json_encode($rata['calcolo'], JSON_UNESCAPED_UNICODE) : null, $k['contr_id'] ?: null]);
         $n++;
     }
     $pdo->commit();
@@ -1527,9 +1534,12 @@ case 'analitica_genera':
         VALUES (?, ?, ?, ?, ?, ?, 'canone', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
     $tot = 0.0;
     foreach ($kk as $k) {
-        $ins->execute([$y, $m, $k['id'], $k['conto_ricavo_id'] ?: $def, $k['canone_mensile'], "Quota canone " . ($k['canone_desc'] !== '' ? $k['canone_desc'] . ' ' : '') . sprintf('%02d/%04d', $m, $y) . ($k['frequenza'] ? " (fatturazione {$k['frequenza']} {$k['fatturazione']})" : ''),
-            'canone', $k['cliente_id'], $k['cliente_fatt_id'] ?: $k['cliente_id'], $k['destinazione_id'], $k['servizio_id'], $k['area_id'], $k['tipologia'], $k['azienda_id'], $u['username'], $k['canone_id']]);
-        $tot += (float)$k['canone_mensile'];
+        $q = quota_canone_mese($k, $y, $m);   // mese parziale: quota parte sulle ore di budget
+        $desc = "Quota canone " . ($k['canone_desc'] !== '' ? $k['canone_desc'] . ' ' : '') . sprintf('%02d/%04d', $m, $y) . ($q['pieno'] ? '' : ' dal ' . date('d/m', strtotime($q['dal'])) . ' al ' . date('d/m', strtotime($q['al'])) . ($q['metodo'] === 'ore' ? ': ' . fmt_ore($q['orePeriodo']) . ' h su ' . fmt_ore($q['oreMese']) . ' h' : ": {$q['giorni']} gg su {$q['giorniMese']}"))
+            . ($k['frequenza'] ? " (fatturazione {$k['frequenza']} {$k['fatturazione']})" : '');
+        $ins->execute([$y, $m, $k['id'], $k['conto_ricavo_id'] ?: $def, $q['importo'], mb_substr($desc, 0, 255),
+            'canone', $k['cliente_id'], $k['cf_id'], $k['destinazione_id'], $k['servizio_id'], $k['area_id'], $k['tipologia'], $k['azienda_id'], $u['username'], $k['canone_id']]);
+        $tot += (float)$q['importo'];
     }
     $pdo->prepare('INSERT INTO mesi_analitica (azienda_id, anno, mese, generato, generato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE generato = UTC_TIMESTAMP(), generato_da = VALUES(generato_da)')
         ->execute([AZ(), $y, $m, $u['username']]);
@@ -2821,11 +2831,10 @@ case 'contratti':
     richiedi_perm('contratti', 'L');
     $st = db()->prepare("SELECT c.*, k.ragione_sociale, (SELECT COUNT(*) FROM allegati a WHERE a.tipo LIKE 'contr\\_%' AND a.ref_id = c.id) AS n_allegati,
         (SELECT GROUP_CONCAT(CONCAT(p.numero, '/', p.revisione) ORDER BY p.numero SEPARATOR ', ') FROM preventivi p WHERE p.contratto_id = c.id) AS preventivi,
-        (SELECT COUNT(DISTINCT cn.cantiere_id) FROM canoni cn WHERE cn.contratto_id = c.id) AS n_cant
-        FROM contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC");
+        (SELECT COUNT(DISTINCT cn.cantiere_id) FROM canoni cn WHERE cn.contratto_id = c.id) AS n_cant, cf.ragione_sociale AS cliente_fatt FROM contratti c JOIN clienti k ON k.id = c.cliente_id LEFT JOIN clienti cf ON cf.id = c.cliente_fatt_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC");
     $st->execute([AZ()]);
     json_out(['contratti' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'protocollo' => $r['numero'] . '/' . $r['anno'],
-        'data' => $r['data'], 'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'oggetto' => $r['oggetto'], 'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? '',
+        'data' => $r['data'], 'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'oggetto' => $r['oggetto'], 'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? '',
         'preavviso' => (int)$r['preavviso_gg'], 'valoreAnnuo' => $r['valore_annuo'] === null ? null : (float)$r['valore_annuo'], 'valoreTotale' => $r['valore_totale'] === null ? null : (float)$r['valore_totale'],
         'stato' => $r['stato'], 'preventivi' => $r['preventivi'] ?? '', 'nCantieri' => (int)$r['n_cant'], 'nAllegati' => (int)$r['n_allegati'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll())]);
 
@@ -2843,7 +2852,10 @@ case 'contratto_salva':
     della_azienda('clienti', $cli, 'Cliente');
     $dec = data_iso($in['decorrenza'] ?? '', 'Decorrenza'); $sca = data_iso($in['scadenza'] ?? '', 'Scadenza');
     if ($dec && $sca && $sca < $dec) errore('La scadenza è precedente alla decorrenza.');
-    $v = ['data' => $data, 'cliente_id' => $cli, 'oggetto' => testo($in['oggetto'] ?? '', 500, false, 'Oggetto'), 'decorrenza' => $dec, 'scadenza' => $sca,
+    $cliF = id_o_null('clienti', $in['clienteFattId'] ?? 0, 'Cliente di fatturazione');
+    if ($cliF) della_azienda('clienti', $cliF, 'Cliente di fatturazione');
+    if ($cliF === $cli) $cliF = null;
+    $v = ['data' => $data, 'cliente_id' => $cli, 'cliente_fatt_id' => $cliF, 'oggetto' => testo($in['oggetto'] ?? '', 500, false, 'Oggetto'), 'decorrenza' => $dec, 'scadenza' => $sca,
         'preavviso_gg' => max(0, min(999, (int)($in['preavviso'] ?? 60))),
         'valore_annuo' => numero_o_null($in['valoreAnnuo'] ?? null, 'Valore annuo', 999999999), 'valore_totale' => numero_o_null($in['valoreTotale'] ?? null, 'Valore complessivo', 9999999999),
         'luogo' => testo($in['luogo'] ?? '', 100, false, 'Luogo'), 'appaltatore_nome' => testo($in['appaltatoreNome'] ?? '', 200, false, 'Ragione sociale appaltatore'),
@@ -2896,6 +2908,25 @@ case 'contratto_elimina':
     db()->prepare('DELETE FROM contratti WHERE id = ?')->execute([$c['id']]);
     registra('contratto_elimina', "{$c['numero']}/{$c['anno']}");
     json_out(['ok' => true]);
+
+case 'contratti_unisci':
+    // unisce più contratti in uno: canoni (con budget e assunzioni), preventivi, file e documenti passano al contratto scelto
+    $u = richiedi_perm('contratti', 'M');
+    $in = input();
+    $dest = contratto_carica((int)($in['destinazione'] ?? 0));
+    $da = [];
+    foreach ((array)($in['ids'] ?? []) as $i) if ((int)$i && (int)$i !== (int)$dest['id']) $da[] = contratto_carica((int)$i);
+    if (!$da) errore('Seleziona almeno due contratti.');
+    foreach ($da as $c) {
+        if ((int)$c['cliente_id'] !== (int)$dest['cliente_id']) errore("Il contratto {$c['numero']}/{$c['anno']} è di un altro cliente: si uniscono solo contratti dello stesso cliente.");
+        if ((int)$c['cliente_fatt_id'] !== (int)$dest['cliente_fatt_id']) errore("Il contratto {$c['numero']}/{$c['anno']} ha un altro cliente di fatturazione: si uniscono solo contratti con lo stesso cliente di fatturazione.");
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    contratti_unisci_dati($pdo, (int)$dest['id'], array_map(fn($c) => (int)$c['id'], $da), $u['username']);
+    $pdo->commit();
+    registra('contratti_unisci', "{$dest['numero']}/{$dest['anno']} <- " . implode(', ', array_map(fn($c) => "{$c['numero']}/{$c['anno']}", $da)));
+    json_out(['ok' => true, 'id' => (int)$dest['id']]);
 
 case 'contratto_da_preventivo':
     // dal preventivo accettato nasce il contratto: cliente, oggetto e valori dal preventivo, testi dal modello in vigore
@@ -4305,9 +4336,10 @@ function ore_su_budget(int $cid, string $ore, ?string $inizio, string $chi): boo
 function sql_canoni_rate(): string
 {
     return 'SELECT k.*, cn.id AS canone_id, cn.descrizione AS canone_desc, cn.importo AS canone_mensile, cn.inizio, cn.fine, cn.fatturazione, cn.frequenza_id, cn.conto_ricavo_id,
-        f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
-        COALESCE(k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda
+        f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cfc.ragione_sociale, cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
+        COALESCE(ct.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot
         FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
+        LEFT JOIN contratti ct ON ct.id = cn.contratto_id LEFT JOIN clienti cfc ON cfc.id = ct.cliente_fatt_id
         LEFT JOIN aziende az ON az.id = k.azienda_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id
         WHERE cn.importo > 0';
 }
@@ -4821,7 +4853,7 @@ function contratto_json(array $c): array
     $st = db()->prepare('SELECT ragione_sociale, indirizzo, cap, citta, provincia FROM clienti WHERE id = ?'); $st->execute([$c['cliente_id']]); $k = $st->fetch() ?: [];
     $sede = trim(($k['indirizzo'] ?? '') . (($k['citta'] ?? '') !== '' ? ', ' . trim(($k['cap'] ?? '') . ' ' . $k['citta'] . (($k['provincia'] ?? '') !== '' ? ' (' . $k['provincia'] . ')' : '')) : ''), ', ');
     return ['id' => (int)$c['id'], 'anno' => (int)$c['anno'], 'numero' => (int)$c['numero'], 'protocollo' => $c['numero'] . '/' . $c['anno'], 'data' => $c['data'],
-        'clienteId' => (int)$c['cliente_id'], 'cliente' => $k['ragione_sociale'] ?? '', 'sedeCliente' => $sede, 'oggetto' => $c['oggetto'], 'decorrenza' => $c['decorrenza'] ?? '', 'scadenza' => $c['scadenza'] ?? '',
+        'clienteId' => (int)$c['cliente_id'], 'cliente' => $k['ragione_sociale'] ?? '', 'sedeCliente' => $sede, 'clienteFattId' => (int)($c['cliente_fatt_id'] ?? 0), 'oggetto' => $c['oggetto'], 'decorrenza' => $c['decorrenza'] ?? '', 'scadenza' => $c['scadenza'] ?? '',
         'preavviso' => (int)$c['preavviso_gg'], 'valoreAnnuo' => $c['valore_annuo'] === null ? null : (float)$c['valore_annuo'], 'valoreTotale' => $c['valore_totale'] === null ? null : (float)$c['valore_totale'],
         'stato' => $c['stato'], 'luogo' => $c['luogo'], 'appaltatoreNome' => $c['appaltatore_nome'], 'appaltatore' => $c['appaltatore'] ?? '', 'committente' => $c['committente'] ?? '',
         'firmatario' => $c['firmatario'], 'titolo' => $c['titolo'], 'intestazione' => $c['intestazione'] ?? '', 'sezioni' => json_decode($c['sezioni'] ?? '[]', true) ?: [],
