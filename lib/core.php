@@ -10,7 +10,8 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 43;
+const SCHEMA_VERSIONE = 44;
+const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
 const STATI_RAP_BLOCCATI = ['fatturabile', 'fatturato'];   // ore non più modificabili
 const RUOLI_EXTRA = ['admin', 'direttore'];   // gestiscono richieste extra e fatturazione
@@ -1144,6 +1145,9 @@ function aggiorna_schema(): void
     if (!colonna_esiste('contratti', 'cliente_fatt_id')) $pdo->exec('ALTER TABLE contratti ADD cliente_fatt_id INT NULL');
     if (!colonna_esiste('rate_fatturazione', 'calcolo')) $pdo->exec('ALTER TABLE rate_fatturazione ADD calcolo TEXT NULL, ADD contratto_id INT NULL');
     if ($v < 43) { migra_unisci_contratti($pdo, 'ALIMENTA', false); migra_unisci_contratti($pdo, 'SOGEGROS', true); }
+    // v44: maggiorazione % sulle rate non piene (costi non frazionabili): parametro dell'azienda, riproposto e modificabile sul contratto
+    if (!colonna_esiste('contratti', 'magg_parziale')) $pdo->exec('ALTER TABLE contratti ADD magg_parziale DECIMAL(5,2) NULL');
+    if ($v < 44) $pdo->exec('UPDATE contratti SET magg_parziale = ' . MAGG_PARZIALE_BASE . ' WHERE magg_parziale IS NULL');
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
@@ -1414,6 +1418,12 @@ function ore_budget_mese(array $ore, int $y, int $m, string $regola, callable $f
     }
     return array_slice($res, $M, $nd);
 }
+/** % di maggiorazione delle rate non piene impostata per l'azienda (Impostazioni → Tabelle e parametri). */
+function magg_parziale_azienda(?int $az = null): float
+{
+    $v = impostazione('magg_parziale_' . ($az ?? AZ()), '');
+    return $v === '' ? (float)MAGG_PARZIALE_BASE : (float)$v;
+}
 function fmt_it(float $v, int $dec = 2): string { return number_format($v, $dec, ',', '.'); }
 function fmt_ore(float $v): string { $s = rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ','); return $s === '' ? '0' : $s; }
 /**
@@ -1443,15 +1453,22 @@ function quota_canone_mese(array $k, int $y, int $m): array
     $i0 = (int)substr($dal, 8, 2) - 1; $i1 = (int)substr($al, 8, 2) - 1;
     $oreMese = round(array_sum($gg), 2); $orePer = round(array_sum(array_slice($gg, $i0, $i1 - $i0 + 1)), 2);
     $per = date('d/m', strtotime($dal)) . '–' . date('d/m', strtotime($al));
+    // maggiorazione per i costi non frazionabili (% del contratto, altrimenti dell'azienda); la rata non supera mai il canone mensile
+    $pc = isset($k['magg_parziale']) && $k['magg_parziale'] !== null ? (float)$k['magg_parziale'] : magg_parziale_azienda(isset($k['azienda_id']) ? (int)$k['azienda_id'] : null);
+    $magg = function (float $q) use ($pc, $canone): array {
+        $tot = min($canone, round($q * (1 + $pc / 100), 2));
+        $txt = $pc > 0 ? sprintf(' + %s%% costi non frazionabili = %s €%s', fmt_ore($pc), fmt_it($tot), $tot >= $canone ? ' (non oltre il canone mensile)' : '') : '';
+        return [$tot, $txt];
+    };
     if ($oreMese > 0) {
-        $imp = round($canone / $oreMese * $orePer, 2);
-        return $base + ['pieno' => false, 'metodo' => 'ore', 'oreMese' => $oreMese, 'orePeriodo' => $orePer, 'importo' => $imp,
-            'testo' => sprintf('%02d/%04d, canone dal %s: %s € ÷ %s h (budget del mese) × %s h (budget %s) = %s €', $m, $y, $per, fmt_it($canone), fmt_ore($oreMese), fmt_ore($orePer), $per, fmt_it($imp))];
+        $q = round($canone / $oreMese * $orePer, 2); [$imp, $t] = $magg($q);
+        return $base + ['pieno' => false, 'metodo' => 'ore', 'oreMese' => $oreMese, 'orePeriodo' => $orePer, 'quota' => $q, 'magg' => $pc, 'importo' => $imp,
+            'testo' => sprintf('%02d/%04d, canone dal %s: %s € ÷ %s h (budget del mese) × %s h (budget %s) = %s €', $m, $y, $per, fmt_it($canone), fmt_ore($oreMese), fmt_ore($orePer), $per, fmt_it($q)) . $t];
     }
     $nd = count($gg); $g = $i1 - $i0 + 1;
-    $imp = round($canone / $nd * $g, 2);
-    return $base + ['pieno' => false, 'metodo' => 'giorni', 'giorniMese' => $nd, 'giorni' => $g, 'importo' => $imp,
-        'testo' => sprintf('%02d/%04d, canone dal %s: %s € ÷ %d giorni × %d giorni = %s € (nessun budget ore: calcolo sui giorni di calendario)', $m, $y, $per, fmt_it($canone), $nd, $g, fmt_it($imp))];
+    $q = round($canone / $nd * $g, 2); [$imp, $t] = $magg($q);
+    return $base + ['pieno' => false, 'metodo' => 'giorni', 'giorniMese' => $nd, 'giorni' => $g, 'quota' => $q, 'magg' => $pc, 'importo' => $imp,
+        'testo' => sprintf('%02d/%04d, canone dal %s: %s € ÷ %d giorni × %d giorni = %s €', $m, $y, $per, fmt_it($canone), $nd, $g, fmt_it($q)) . $t . ' (nessun budget ore: calcolo sui giorni di calendario)'];
 }
 
 /**

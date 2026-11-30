@@ -225,8 +225,8 @@ case 'dati':
     foreach ($fest as &$f) $f['id'] = (int)$f['id'];
     unset($f);
     $aree = aree_divisione((int)(divisione_corrente()['id'] ?? 0));
-    $st = db()->prepare('SELECT c.id, c.anno, c.numero, c.cliente_id, c.oggetto, c.stato, c.decorrenza, c.scadenza, c.cliente_fatt_id, cf.ragione_sociale AS cliente_fatt FROM contratti c LEFT JOIN clienti cf ON cf.id = c.cliente_fatt_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC'); $st->execute([AZ()]);
-    $contrBrevi = array_map(fn($r) => ['id' => (int)$r['id'], 'protocollo' => $r['numero'] . '/' . $r['anno'], 'clienteId' => (int)$r['cliente_id'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'oggetto' => $r['oggetto'], 'stato' => $r['stato'],
+    $st = db()->prepare('SELECT c.id, c.anno, c.numero, c.cliente_id, c.oggetto, c.stato, c.decorrenza, c.scadenza, c.cliente_fatt_id, c.magg_parziale, cf.ragione_sociale AS cliente_fatt FROM contratti c LEFT JOIN clienti cf ON cf.id = c.cliente_fatt_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC'); $st->execute([AZ()]);
+    $contrBrevi = array_map(fn($r) => ['id' => (int)$r['id'], 'protocollo' => $r['numero'] . '/' . $r['anno'], 'clienteId' => (int)$r['cliente_id'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'maggParziale' => $r['magg_parziale'] === null ? null : (float)$r['magg_parziale'], 'oggetto' => $r['oggetto'], 'stato' => $r['stato'],
         'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? ''], $st->fetchAll());
     $serv = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM servizi ORDER BY nome')->fetchAll());
     $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'codicePaghe' => $r['codice_paghe'] ?? ''],
@@ -257,7 +257,7 @@ case 'dati':
             db()->query('SELECT * FROM piano_conti WHERE azienda_id = ' . AZ() . ' ORDER BY tipo DESC, codice')->fetchAll()) : [],
         'tipiAllegato' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'inFatturazione' => (int)$r['in_fatturazione'], 'attivo' => (int)$r['attivo'],
             'ambito' => $r['ambito'], 'campiContratto' => (int)$r['campi_contratto']], db()->query('SELECT * FROM tipi_allegato ORDER BY ambito DESC, nome')->fetchAll()),
-        'parametri' => puo($u, 'impostazioni') ? ['emailFatturazione' => impostazione('email_fatturazione', 'amministrazione@igsasrl.it')] : []]);
+        'parametri' => puo($u, 'impostazioni') ? ['emailFatturazione' => impostazione('email_fatturazione', 'amministrazione@igsasrl.it')] : [], 'maggParziale' => magg_parziale_azienda()]);
 
 case 'mese':
     $u = richiedi_perm('rilevazione', 'L');
@@ -1535,7 +1535,7 @@ case 'analitica_genera':
     $tot = 0.0;
     foreach ($kk as $k) {
         $q = quota_canone_mese($k, $y, $m);   // mese parziale: quota parte sulle ore di budget
-        $desc = "Quota canone " . ($k['canone_desc'] !== '' ? $k['canone_desc'] . ' ' : '') . sprintf('%02d/%04d', $m, $y) . ($q['pieno'] ? '' : ' dal ' . date('d/m', strtotime($q['dal'])) . ' al ' . date('d/m', strtotime($q['al'])) . ($q['metodo'] === 'ore' ? ': ' . fmt_ore($q['orePeriodo']) . ' h su ' . fmt_ore($q['oreMese']) . ' h' : ": {$q['giorni']} gg su {$q['giorniMese']}"))
+        $desc = "Quota canone " . ($k['canone_desc'] !== '' ? $k['canone_desc'] . ' ' : '') . sprintf('%02d/%04d', $m, $y) . ($q['pieno'] ? '' : ' dal ' . date('d/m', strtotime($q['dal'])) . ' al ' . date('d/m', strtotime($q['al'])) . ($q['metodo'] === 'ore' ? ': ' . fmt_ore($q['orePeriodo']) . ' h su ' . fmt_ore($q['oreMese']) . ' h' : ": {$q['giorni']} gg su {$q['giorniMese']}") . ($q['magg'] > 0 ? ' + ' . fmt_ore($q['magg']) . '% costi non frazionabili' : ''))
             . ($k['frequenza'] ? " (fatturazione {$k['frequenza']} {$k['fatturazione']})" : '');
         $ins->execute([$y, $m, $k['id'], $k['conto_ricavo_id'] ?: $def, $q['importo'], mb_substr($desc, 0, 255),
             'canone', $k['cliente_id'], $k['cf_id'], $k['destinazione_id'], $k['servizio_id'], $k['area_id'], $k['tipologia'], $k['azienda_id'], $u['username'], $k['canone_id']]);
@@ -1861,6 +1861,14 @@ case 'importa_anagrafiche':
     $pdo->commit();
     registra('importa_anagrafiche', json_encode($cont));
     json_out(['ok' => true, 'conteggi' => $cont, 'avvisi' => $avvisi]);
+
+case 'magg_parziale_salva':
+    richiedi_perm('impostazioni', 'M');
+    $p = numero_o_null(input()['valore'] ?? null, 'Maggiorazione %', 100);
+    if ($p === null) errore('Indica la percentuale (0 = nessuna maggiorazione).');
+    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['magg_parziale_' . AZ(), (string)$p]);
+    registra('magg_parziale_salva', "$p%");
+    json_out(['ok' => true]);
 
 case 'parametri_salva':
     richiedi_perm('impostazioni', 'M');
@@ -2855,7 +2863,8 @@ case 'contratto_salva':
     $cliF = id_o_null('clienti', $in['clienteFattId'] ?? 0, 'Cliente di fatturazione');
     if ($cliF) della_azienda('clienti', $cliF, 'Cliente di fatturazione');
     if ($cliF === $cli) $cliF = null;
-    $v = ['data' => $data, 'cliente_id' => $cli, 'cliente_fatt_id' => $cliF, 'oggetto' => testo($in['oggetto'] ?? '', 500, false, 'Oggetto'), 'decorrenza' => $dec, 'scadenza' => $sca,
+    $mp = numero_o_null($in['maggParziale'] ?? null, 'Maggiorazione rate non piene %', 100) ?? magg_parziale_azienda();
+    $v = ['data' => $data, 'cliente_id' => $cli, 'cliente_fatt_id' => $cliF, 'magg_parziale' => $mp, 'oggetto' => testo($in['oggetto'] ?? '', 500, false, 'Oggetto'), 'decorrenza' => $dec, 'scadenza' => $sca,
         'preavviso_gg' => max(0, min(999, (int)($in['preavviso'] ?? 60))),
         'valore_annuo' => numero_o_null($in['valoreAnnuo'] ?? null, 'Valore annuo', 999999999), 'valore_totale' => numero_o_null($in['valoreTotale'] ?? null, 'Valore complessivo', 9999999999),
         'luogo' => testo($in['luogo'] ?? '', 100, false, 'Luogo'), 'appaltatore_nome' => testo($in['appaltatoreNome'] ?? '', 200, false, 'Ragione sociale appaltatore'),
@@ -4337,7 +4346,7 @@ function sql_canoni_rate(): string
 {
     return 'SELECT k.*, cn.id AS canone_id, cn.descrizione AS canone_desc, cn.importo AS canone_mensile, cn.inizio, cn.fine, cn.fatturazione, cn.frequenza_id, cn.conto_ricavo_id,
         f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cfc.ragione_sociale, cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
-        COALESCE(ct.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot
+        COALESCE(ct.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot, ct.magg_parziale
         FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
         LEFT JOIN contratti ct ON ct.id = cn.contratto_id LEFT JOIN clienti cfc ON cfc.id = ct.cliente_fatt_id
         LEFT JOIN aziende az ON az.id = k.azienda_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id
@@ -4817,6 +4826,7 @@ function contratto_committente(int $cli): string
 function contratto_nuovo(PDO $pdo, array $u, array $v, ?int $modelloId = null, bool $daModello = false): int
 {
     [$m, $ver] = modello_contratto_versione($v['data'], (int)$modelloId);
+    $v += ['magg_parziale' => magg_parziale_azienda()];
     if ($daModello || !array_key_exists('sezioni', $v)) {
         $v += ['titolo' => $m['titolo'] ?? '', 'luogo' => $m['luogo'] ?? '', 'appaltatore_nome' => $m['appaltatoreNome'] ?? '', 'appaltatore' => $m['appaltatore'] ?? '',
             'firmatario' => $m['firmatario'] ?? '', 'intestazione' => $m['intestazione'] ?? '', 'sezioni' => json_encode($m['sezioni'] ?? [], JSON_UNESCAPED_UNICODE),
@@ -4853,7 +4863,7 @@ function contratto_json(array $c): array
     $st = db()->prepare('SELECT ragione_sociale, indirizzo, cap, citta, provincia FROM clienti WHERE id = ?'); $st->execute([$c['cliente_id']]); $k = $st->fetch() ?: [];
     $sede = trim(($k['indirizzo'] ?? '') . (($k['citta'] ?? '') !== '' ? ', ' . trim(($k['cap'] ?? '') . ' ' . $k['citta'] . (($k['provincia'] ?? '') !== '' ? ' (' . $k['provincia'] . ')' : '')) : ''), ', ');
     return ['id' => (int)$c['id'], 'anno' => (int)$c['anno'], 'numero' => (int)$c['numero'], 'protocollo' => $c['numero'] . '/' . $c['anno'], 'data' => $c['data'],
-        'clienteId' => (int)$c['cliente_id'], 'cliente' => $k['ragione_sociale'] ?? '', 'sedeCliente' => $sede, 'clienteFattId' => (int)($c['cliente_fatt_id'] ?? 0), 'oggetto' => $c['oggetto'], 'decorrenza' => $c['decorrenza'] ?? '', 'scadenza' => $c['scadenza'] ?? '',
+        'clienteId' => (int)$c['cliente_id'], 'cliente' => $k['ragione_sociale'] ?? '', 'sedeCliente' => $sede, 'clienteFattId' => (int)($c['cliente_fatt_id'] ?? 0), 'maggParziale' => $c['magg_parziale'] === null ? magg_parziale_azienda() : (float)$c['magg_parziale'], 'oggetto' => $c['oggetto'], 'decorrenza' => $c['decorrenza'] ?? '', 'scadenza' => $c['scadenza'] ?? '',
         'preavviso' => (int)$c['preavviso_gg'], 'valoreAnnuo' => $c['valore_annuo'] === null ? null : (float)$c['valore_annuo'], 'valoreTotale' => $c['valore_totale'] === null ? null : (float)$c['valore_totale'],
         'stato' => $c['stato'], 'luogo' => $c['luogo'], 'appaltatoreNome' => $c['appaltatore_nome'], 'appaltatore' => $c['appaltatore'] ?? '', 'committente' => $c['committente'] ?? '',
         'firmatario' => $c['firmatario'], 'titolo' => $c['titolo'], 'intestazione' => $c['intestazione'] ?? '', 'sezioni' => json_decode($c['sezioni'] ?? '[]', true) ?: [],

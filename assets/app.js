@@ -117,7 +117,7 @@ async function caricaDati(){
     S.canoni=new Map((d.canoni||[]).map(x=>[x.id,x]));S.budgetOre=new Map((d.budgetOre||[]).map(x=>[x.id,x]));
     S.festivi=new Map(d.festivi.map(f=>[f.id,f]));
     S.aree=d.aree;S.contrattiBrevi=d.contrattiBrevi||[];S.servizi=d.servizi;S.giust=d.giustificativi;
-    S.tipiAll=d.tipiAllegato||[];S.parametri=d.parametri||{};S.frequenze=d.frequenze||[];S.ruoli=d.ruoli||RUOLI;S.aziende=d.aziende||[];S.conti=d.pianoConti||[];
+    S.tipiAll=d.tipiAllegato||[];S.parametri=d.parametri||{};S.maggParziale=d.maggParziale??15;S.frequenze=d.frequenze||[];S.ruoli=d.ruoli||RUOLI;S.aziende=d.aziende||[];S.conti=d.pianoConti||[];
     S.destinazioni=new Map(d.destinazioni.map(x=>[x.id,x]));S.dipendenti=new Map(d.dipendenti.map(x=>[x.id,x]));S.articoli=d.articoli||[];
     $("dipList").innerHTML=[...S.dipendenti.values()].filter(x=>x.attivo).map(x=>`<option value="${esc(x.nominativo)}"></option>`).join("");
     if(puoV("rilevazione"))await caricaMese(true);
@@ -974,8 +974,10 @@ function quotaMese(cn,y,m){
   const fest=festivoFn(D?D.c.cantiere:""),reg=regolaCode(D?D.c.gestione:""),gg=new Array(nd).fill(0);
   (cn.B||[]).forEach(bu=>{if(!overlap(bu.inizio,bu.fine,first,last))return;calcRiga(normOre(bu.ore),null,null,reg,fest,first,nd).forEach((h,i)=>gg[i]+=h)});
   const tot=r2(sum(gg)),par=r2(sum(gg.slice(a-first,b-first+1)));
-  if(tot>0){const imp=r2(can/tot*par);return {imp,txt:`${mm}, canone dal ${per}: ${nf.format(can)} € ÷ ${oreTxt(tot)} h (budget del mese) × ${oreTxt(par)} h (budget ${per}) = <b>${nf.format(imp)} €</b>`}}
-  const g=b-a+1,imp=r2(can/nd*g);return {imp,txt:`${mm}, canone dal ${per}: ${nf.format(can)} € ÷ ${nd} giorni × ${g} giorni = <b>${nf.format(imp)} €</b> (nessun budget ore: calcolo sui giorni)`};
+  const ctr=(S.contrattiBrevi||[]).find(x=>x.id===cn.contrattoId),pc=ctr&&ctr.maggParziale!=null?ctr.maggParziale:(S.maggParziale??15);
+  const mag=q=>{const t=Math.min(can,r2(q*(1+pc/100)));return [t,pc>0?` + ${oreTxt(pc)}% costi non frazionabili = <b>${nf.format(t)} €</b>${t>=can?" (non oltre il canone mensile)":""}`:""]};
+  if(tot>0){const q=r2(can/tot*par),[imp,mg]=mag(q);return {imp,txt:`${mm}, canone dal ${per}: ${nf.format(can)} € ÷ ${oreTxt(tot)} h (budget del mese) × ${oreTxt(par)} h (budget ${per}) = ${pc>0?nf.format(q)+" €":`<b>${nf.format(q)} €</b>`}${mg}`}}
+  const g=b-a+1,q=r2(can/nd*g),[imp,mg]=mag(q);return {imp,txt:`${mm}, canone dal ${per}: ${nf.format(can)} € ÷ ${nd} giorni × ${g} giorni = ${pc>0?nf.format(q)+" €":`<b>${nf.format(q)} €</b>`}${mg} (nessun budget ore: calcolo sui giorni)`};
 }
 /* rate di canone: stessa regola del server (periodi dal mese di inizio del canone; primo e ultimo mese in quota parte) */
 function rateCanone(cn,da,a){
@@ -1471,6 +1473,7 @@ $("bBudXls").onclick=async()=>{
 /* ================= Tabelle: parametri e tipi di allegato ================= */
 function renderTipiAll(){
   $("parEmail").value=(S.parametri&&S.parametri.emailFatturazione)||"";
+  $("parMagg").value=fmtIn(S.maggParziale??15);
   const riga=t=>`<tr data-tid="${t.id}"><td><input class="tbin tn" value="${esc(t.nome)}" maxlength="60" aria-label="Nome"></td>
     <td><select class="tam" aria-label="Ambito"><option value="richiesta" ${t.ambito!=="cliente"?"selected":""}>Richiesta extra</option><option value="cliente" ${t.ambito==="cliente"?"selected":""}>Cliente</option></select></td>
     <td><label class="chk tfw" ${t.ambito==="cliente"?"hidden":""}><input type="checkbox" class="tf" ${t.inFatturazione?"checked":""}> in fatturazione</label><label class="chk tcw" ${t.ambito==="cliente"?"":"hidden"}><input type="checkbox" class="tc" ${t.campiContratto?"checked":""}> dati contratto</label></td>
@@ -1479,6 +1482,8 @@ function renderTipiAll(){
   $("tbTipiAll").innerHTML=`<table class="simple">${(S.tipiAll||[]).map(riga).join("")}${riga({id:0,nome:"",ambito:"richiesta",inFatturazione:1,campiContratto:0,attivo:1})}</table>`;
 }
 $("tbTipiAll").addEventListener("change",e=>{if(!e.target.classList.contains("tam"))return;const tr=e.target.closest("tr"),c=e.target.value==="cliente";tr.querySelector(".tfw").hidden=c;tr.querySelector(".tcw").hidden=!c});
+$("maggForm").addEventListener("submit",async e=>{e.preventDefault();const v=parseImp($("parMagg").value);if(isNaN(v)||v<0||v>100){toast("Indica una percentuale tra 0 e 100");return}
+  try{await api("magg_parziale_salva",{valore:v});toast("Maggiorazione salvata: vale per i nuovi contratti");await caricaDati()}catch(err){toast(err.message)}});
 $("parForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("parametri_salva",{emailFatturazione:$("parEmail").value.trim()});toast("Parametri salvati");await caricaDati()}catch(err){toast(err.message)}});
 $("tbTipiAll").addEventListener("click",async e=>{
   const sv=e.target.closest("[data-tsv]"),dl=e.target.closest("[data-tdl]");
@@ -3536,7 +3541,7 @@ const sedeDa=k=>k?[k.indirizzo,[k.cap,k.citta,k.provincia?`(${k.provincia})`:""]
 $("ctNuovo").onclick=async()=>{
   let d;try{d=await api("modello_contratto",undefined,"&data="+oggiIso())}catch(err){toast(err.message);return}
   const m=d.modello;
-  S.ct={id:0,protocollo:"(nuovo)",data:oggiIso(),clienteId:+$("ctCli").value||0,clienteFattId:0,oggetto:m.oggetto||"",decorrenza:"",scadenza:"",preavviso:60,valoreAnnuo:null,valoreTotale:null,stato:"bozza",
+  S.ct={id:0,protocollo:"(nuovo)",data:oggiIso(),clienteId:+$("ctCli").value||0,clienteFattId:0,maggParziale:S.maggParziale??15,oggetto:m.oggetto||"",decorrenza:"",scadenza:"",preavviso:60,valoreAnnuo:null,valoreTotale:null,stato:"bozza",
     luogo:m.luogo||"",appaltatoreNome:m.appaltatoreNome||"",appaltatore:m.appaltatore||"",committente:"",firmatario:m.firmatario||"",titolo:m.titolo||"",intestazione:m.intestazione||"",
     sezioni:clone(m.sezioni||[]),clausole:m.clausole||"",allegatiDoc:clone(m.allegati||[]),note:"",modelloId:d.versione?d.versione.id:0,stati:[],stampa:[],corredo:[],pdfContratto:[],preventivi:[],preventiviDisponibili:[],versione:0};
   const k=S.clienti.get(S.ct.clienteId);if(k){S.ct.committente=committenteDa(k);S.ct.cliente=k.ragione_sociale;S.ct.sedeCliente=sedeDa(k)}
@@ -3591,6 +3596,7 @@ function renderContratto(){
     <form class="frm" autocomplete="off" onsubmit="return false">
       <label for="ct_cli">Cliente (committente)<select id="ct_cli" ${dis}><option value="0">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===c.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
       <label for="ct_cf">Cliente di fatturazione <span class="note">(se diverso)</span><select id="ct_cf" ${dis}><option value="0">— come da cantiere / cliente —</option>${cli.filter(k=>k.id!==c.clienteId).map(k=>`<option value="${k.id}" ${k.id===c.clienteFattId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
+      <label for="ct_mp">Maggiorazione rate non piene % <span class="note">(costi non frazionabili)</span><input id="ct_mp" inputmode="decimal" value="${esc(fmtIn(c.maggParziale??S.maggParziale??15))}" ${dis}></label>
       <label for="ct_data">Data del contratto<input type="date" id="ct_data" value="${esc(c.data)}" ${dis}></label>
       <label for="ct_luogo">Luogo<input id="ct_luogo" value="${esc(c.luogo)}" ${dis}></label>
       <label for="ct_dec">Decorrenza<input type="date" id="ct_dec" value="${esc(c.decorrenza)}" ${dis}></label>
@@ -3680,6 +3686,7 @@ eventiCorpoCtr($("ctOff"),()=>S.ct,"allegatiDoc",ctSporco,()=>renderContratto())
 $("ctOff").addEventListener("input",e=>{const c=S.ct;if(!c)return;const t=e.target,map={ct_data:"data",ct_luogo:"luogo",ct_dec:"decorrenza",ct_sca:"scadenza",ct_ogg:"oggetto",ct_an:"appaltatoreNome",ct_fir:"firmatario",ct_app:"appaltatore",ct_com:"committente",ct_note:"note"};
   if(map[t.id]){c[map[t.id]]=t.value;ctSporco()}
   if(t.id==="ct_pre"){c.preavviso=+t.value||0;ctSporco()}
+  if(t.id==="ct_mp"){const v=parseImp(t.value);c.maggParziale=t.value.trim()===""||isNaN(v)?null:v;ctSporco()}
   if(t.id==="ct_va"||t.id==="ct_vt"){c[t.id==="ct_va"?"valoreAnnuo":"valoreTotale"]=t.value.trim()===""?null:parseImp(t.value);ctSporco()}});
 $("ctOff").addEventListener("change",async e=>{const c=S.ct;if(!c)return;const t=e.target;
   if(t.id==="ct_cf"){c.clienteFattId=+t.value||0;ctSporco()}
@@ -3693,6 +3700,7 @@ $("ctOff").addEventListener("click",async e=>{
   if(b.id==="ctDaCli"){const k=S.clienti.get(c.clienteId);if(!k){toast("Scegli prima il cliente");return}c.committente=committenteDa(k);$("ct_com").value=c.committente;ctSporco();return}
   if(b.id==="ctVcalc"){const a=anniTra(c.decorrenza,c.scadenza);if(c.valoreAnnuo==null){toast("Indica prima il valore annuo");return}c.valoreTotale=Math.round(c.valoreAnnuo*a*100)/100;$("ct_vt").value=fmtIn(c.valoreTotale);ctSporco();return}
   if(b.id==="ctSalva"){if(!c.clienteId){toast("Scegli il cliente");return}
+    if(c.maggParziale!=null&&(c.maggParziale<0||c.maggParziale>100)){toast("Maggiorazione: indica una percentuale tra 0 e 100");return}
     if([c.valoreAnnuo,c.valoreTotale].some(v=>v!=null&&isNaN(v))){toast("Valore non valido");return}
     try{const r=await api("contratto_salva",{...c,allegatiDoc:pulisciAll(c.allegatiDoc)});toast("Contratto salvato");S.ctDirty=false;const ap=(c.allegatiDoc||[]).map(a=>!!a._open);await apriContratto(r.id);(S.ct.allegatiDoc||[]).forEach((a,i)=>a._open=ap[i]);if(ap.some(Boolean))renderContratto()}catch(err){toast(err.message,7000)}return}
   if(b.dataset.ctst){if(S.ctDirty){toast("Salva prima le modifiche");return}const st=b.dataset.ctst;if(st===c.stato)return;

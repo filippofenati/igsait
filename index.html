@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v73">
+<link rel="stylesheet" href="assets/app.css?v=v74">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -345,6 +345,8 @@
         <div class="card wide"><h2>Giustificativi di assenza</h2>
           <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso. <b>Ore lavorate</b> (es. N): ore lavorate con un codice, es. N2 = 2 ore notturne.</p>
           <div class="tscroll" id="tbGiust"></div></div>
+        <div class="card"><h2>Rate di canone non piene</h2><p class="note">Nel mese di inizio o fine del canone la rata è la quota parte (canone ÷ ore di budget del mese × ore di budget del periodo) <b>più questa percentuale</b> per i costi non frazionabili, senza superare il canone mensile. Viene proposta sui nuovi contratti, dove si può modificare.</p>
+          <form id="maggForm" class="frm" style="grid-template-columns:1fr"><label for="parMagg">Maggiorazione %<input id="parMagg" inputmode="decimal" required style="max-width:120px"></label><div class="actions"><button class="btn primary" type="submit">Salva</button></div></form></div>
         <div class="card" hidden><h2>Parametri</h2><p class="note">Indirizzo (o indirizzi separati da virgola) a cui arrivano le richieste di fatturazione dei rapportini.</p>
           <form id="parForm" class="frm" style="grid-template-columns:1fr"><label for="parEmail">Email amministrazione<input id="parEmail" required></label><div class="actions"><button class="btn primary" type="submit">Salva parametri</button></div></form></div>
       </div>
@@ -772,6 +774,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v73"></script>
+<script src="assets/app.js?v=v74"></script>
 </body>
 </html>
