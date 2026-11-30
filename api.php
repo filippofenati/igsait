@@ -33,7 +33,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -211,7 +211,7 @@ case 'dati':
     $st = db()->prepare("SELECT cn.*, f.nome AS frequenza, (SELECT MAX(r.periodo_al) FROM rate_fatturazione r WHERE r.canone_id = cn.id) AS fatt_fino FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id WHERE $w ORDER BY cn.inizio IS NULL DESC, cn.inizio, cn.id");
     $st->execute($p);
     foreach ($st as $r) {
-        $x = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'descrizione' => $r['descrizione'], 'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? ''];
+        $x = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'contrattoId' => (int)($r['contratto_id'] ?? 0), 'descrizione' => $r['descrizione'], 'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? ''];
         if ($admin && puo($u, 'canoni_importi')) $x += ['importo' => $r['importo'] === null ? null : (float)$r['importo'], 'frequenzaId' => (int)($r['frequenza_id'] ?? 0), 'frequenza' => $r['frequenza'] ?? '',
             'fatturazione' => $r['fatturazione'], 'contoRicavoId' => (int)($r['conto_ricavo_id'] ?? 0), 'note' => $r['note'], 'fatturatoFino' => $r['fatt_fino'] ?? ''];
         $canoni[] = $x;
@@ -225,6 +225,9 @@ case 'dati':
     foreach ($fest as &$f) $f['id'] = (int)$f['id'];
     unset($f);
     $aree = aree_divisione((int)(divisione_corrente()['id'] ?? 0));
+    $st = db()->prepare('SELECT id, anno, numero, cliente_id, oggetto, stato, decorrenza, scadenza FROM contratti WHERE azienda_id = ? ORDER BY anno DESC, numero DESC'); $st->execute([AZ()]);
+    $contrBrevi = array_map(fn($r) => ['id' => (int)$r['id'], 'protocollo' => $r['numero'] . '/' . $r['anno'], 'clienteId' => (int)$r['cliente_id'], 'oggetto' => $r['oggetto'], 'stato' => $r['stato'],
+        'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? ''], $st->fetchAll());
     $serv = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM servizi ORDER BY nome')->fetchAll());
     $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'codicePaghe' => $r['codice_paghe'] ?? ''],
         db()->query('SELECT * FROM giustificativi ORDER BY codice')->fetchAll());
@@ -245,7 +248,7 @@ case 'dati':
         $dip = array_map(fn($r) => ['id' => (int)$r['id'], 'nominativo' => $r['nominativo'], 'attivo' => 1, 'note' => $r['note'] ?? ''], db()->query('SELECT id, nominativo, note FROM dipendenti WHERE attivo = 1 AND azienda_id = ' . AZ() . ' ORDER BY nominativo')->fetchAll());
         $art = [];
     }
-    json_out(['canoni' => $canoni, 'budgetOre' => $budgetOre, 'clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'aree' => $aree, 'servizi' => $serv, 'giustificativi' => $giust,
+    json_out(['canoni' => $canoni, 'budgetOre' => $budgetOre, 'clienti' => $clienti, 'cantieri' => $cant, 'assunzioni' => $ass, 'festivi' => $fest, 'aree' => $aree, 'contrattiBrevi' => $contrBrevi, 'servizi' => $serv, 'giustificativi' => $giust,
         'destinazioni' => $dest, 'dipendenti' => $dip, 'articoli' => $art,
         'ruoli' => ($dvc = divisione_corrente()) ? ruoli_div((int)$dvc['id']) : [],
         'aziende' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'codicePaghe' => $r['codice_paghe'] ?? ''], db()->query('SELECT id, nome, codice_paghe FROM aziende ORDER BY nome')->fetchAll()),
@@ -465,10 +468,19 @@ case 'cliente_elimina':
 /* ================= cantieri + assunzioni (admin) ================= */
 case 'cantiere_salva':
     // anagrafica del cantiere + canoni -> budget ore -> previsti dei dipendenti (assunzioni), salvati insieme
-    $u = richiedi_perm('anagrafiche', 'M');
+    // modo "contratto" (Operativo → Contratti): si modificano canoni, budget e assunzioni; l'anagrafica del cantiere resta quella salvata
     $in = input();
+    $modoContratto = ($in['modo'] ?? '') === 'contratto';
+    $u = richiedi_perm($modoContratto ? 'contratti' : 'anagrafiche', 'M');
     $c = $in['cantiere'] ?? null;
     if (!is_array($c)) errore('Dati del cantiere mancanti.');
+    if ($modoContratto) {
+        $st = db()->prepare('SELECT * FROM cantieri WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($c['id'] ?? 0), AZ()]); $kc = $st->fetch();
+        if (!$kc) errore('Cantiere non trovato in questa azienda.', 404);
+        $c = ['id' => (int)$kc['id'], 'cantiere' => $kc['nome'], 'clienteId' => (int)$kc['cliente_id'], 'inizio' => $kc['inizio'] ?? '', 'fine' => $kc['fine'] ?? '', 'gestione' => $kc['gestione_festivi'],
+            'tipologia' => $kc['tipologia'], 'areaId' => (int)($kc['area_id'] ?? 0), 'servizioId' => (int)($kc['servizio_id'] ?? 0), 'destinazioneId' => (int)($kc['destinazione_id'] ?? 0),
+            'codiceProject' => $kc['codice_project'] ?? '', 'cdcProject' => $kc['cdc_project'] ?? '', 'note' => $kc['note'] ?? '', 'clienteFattId' => (int)($kc['cliente_fatt_id'] ?? 0), 'versione' => (int)($c['versione'] ?? 0)];
+    }
     $nome = testo($c['cantiere'] ?? '', 200, true, 'Cantiere');
     $clienteId = (int)($c['clienteId'] ?? 0);
     $st = db()->prepare('SELECT id FROM clienti WHERE id = ? AND azienda_id = ?');
@@ -522,6 +534,7 @@ case 'cantiere_salva':
         $freq = id_o_null('frequenze_fatturazione', $x['frequenzaId'] ?? 0, "$nc: frequenza");
         if ($imp && !$freq) errore("$nc: indica la frequenza di fatturazione.");
         if ($imp && !$ci) errore("$nc: indica la data inizio (i periodi di fatturazione partono da lì).");
+        if ($vedeImp && $modoContratto && (int)($x['contrattoId'] ?? 0) === (int)($in['contrattoId'] ?? -1) && !(int)($x['contoRicavoId'] ?? 0)) errore("$nc: scegli il conto di ricavo (analitica): è obbligatorio.");
         $B = [];
         foreach (array_values(is_array($x['budget'] ?? null) ? $x['budget'] : []) as $j => $b) {
             $nb = "$nc, budget ore " . ($j + 1);
@@ -531,9 +544,13 @@ case 'cantiere_salva':
             $A = [];
             foreach (array_values(is_array($b['assunzioni'] ?? null) ? $b['assunzioni'] : []) as $a) $A[] = assunzione_valida($a);
             $B[] = ['id' => (int)($b['id'] ?? 0), 'descrizione' => testo($b['descrizione'] ?? '', 150, false, "$nb: descrizione"), 'inizio' => $bi, 'fine' => $bf,
-                'ore' => ore_valide($b['ore'] ?? null), 'A' => $A];
+                'ore' => ore_valide($b['ore'] ?? null, 9999), 'A' => $A];   // il budget è il monte ore del cantiere: nessun limite di 24 ore al giorno
         }
-        $C[] = ['id' => (int)($x['id'] ?? 0), 'descrizione' => testo($x['descrizione'] ?? '', 150, false, "$nc: descrizione"), 'importo' => $imp, 'frequenza' => $freq,
+        $ctr = (int)($x['contrattoId'] ?? 0) ?: null;
+        if ($ctr) { $st = db()->prepare('SELECT cliente_id FROM contratti WHERE id = ? AND azienda_id = ?'); $st->execute([$ctr, AZ()]); $cc = $st->fetchColumn();
+            if ($cc === false) errore("$nc: contratto non trovato in questa azienda.");
+            if ((int)$cc !== $clienteId) errore("$nc: il contratto è di un altro cliente rispetto al cantiere."); }
+        $C[] = ['id' => (int)($x['id'] ?? 0), 'contratto' => $ctr, 'descrizione' => testo($x['descrizione'] ?? '', 150, false, "$nc: descrizione"), 'importo' => $imp, 'frequenza' => $freq,
             'fatturazione' => ($x['fatturazione'] ?? '') === 'anticipata' ? 'anticipata' : 'posticipata', 'conto' => id_o_null('piano_conti', $x['contoRicavoId'] ?? 0, "$nc: conto di ricavo"),
             'inizio' => $ci, 'fine' => $cf, 'note' => testo($x['note'] ?? '', 500, false, "$nc: note"), 'B' => $B];
     }
@@ -594,10 +611,10 @@ case 'cantiere_salva':
         if ($r['dal'] && $x['inizio'] && $x['inizio'] > $r['dal']) errore('Canone ' . ($i + 1) . ': ha rate già fatturate dal ' . date('d/m/Y', strtotime($r['dal'])) . '; la data inizio non può essere successiva.');
     }
     foreach ($C as $ci => $x) {
-        $v = [$x['descrizione'], $x['importo'], $x['frequenza'], $x['fatturazione'], $x['conto'], $x['inizio'], $x['fine'], $x['note'], $u['username']];
-        if ($x['id']) { $pdo->prepare('UPDATE canoni SET descrizione = ?, importo = ?, frequenza_id = ?, fatturazione = ?, conto_ricavo_id = ?, inizio = ?, fine = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ?')
+        $v = [$x['descrizione'], $x['importo'], $x['frequenza'], $x['fatturazione'], $x['conto'], $x['inizio'], $x['fine'], $x['note'], $u['username'], $x['contratto']];
+        if ($x['id']) { $pdo->prepare('UPDATE canoni SET descrizione = ?, importo = ?, frequenza_id = ?, fatturazione = ?, conto_ricavo_id = ?, inizio = ?, fine = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, contratto_id = ? WHERE id = ? AND cantiere_id = ?')
             ->execute(array_merge($v, [$x['id'], $id])); $cnid = $x['id']; }
-        else { $pdo->prepare('INSERT INTO canoni (descrizione, importo, frequenza_id, fatturazione, conto_ricavo_id, inizio, fine, note, aggiornato_da, cantiere_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        else { $pdo->prepare('INSERT INTO canoni (descrizione, importo, frequenza_id, fatturazione, conto_ricavo_id, inizio, fine, note, aggiornato_da, contratto_id, cantiere_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute(array_merge($v, [$id])); $cnid = (int)$pdo->lastInsertId(); }
         foreach ($x['B'] as $bj => $b) {
             $vb = [$cnid, $b['descrizione'], $b['inizio'], $b['fine'], $b['ore'], $u['username']];
@@ -1097,8 +1114,8 @@ case 'allegato_carica':
         if ($cat && !in_array($cat, array_column($E['categorie'], 'id'), true)) $cat = null;
         $link = json_decode((string)($_POST['link'] ?? '{}'), true) ?: [];
         foreach ($nuovi as $nid) {
-            db()->prepare('UPDATE allegati SET azienda_id = ?, categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
-                ->execute([AZ(), $cat, testo($_POST['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($_POST['dataDoc'] ?? '', 'Data del documento'), data_iso($_POST['scadenza'] ?? '', 'Scadenza'), $nid]);
+            db()->prepare('UPDATE allegati SET azienda_id = ?, divisione_id = ?, categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
+                ->execute([AZ(), (int)(divisione_corrente()['id'] ?? 0) ?: null, $cat, testo($_POST['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($_POST['dataDoc'] ?? '', 'Data del documento'), data_iso($_POST['scadenza'] ?? '', 'Scadenza'), $nid]);
             documenti_link_salva($nid, $link, $E['oggetti']);
         }
     }
@@ -1813,7 +1830,7 @@ case 'importa_anagrafiche':
         $ini = data_iso($k['inizio'] ?? '', "$riga data inizio");
         $fin = data_iso($k['fine'] ?? '', "$riga data fine");
         $reg = regola_valida($k['gestione'] ?? '');
-        $ore = isset($k['ore']) ? ore_valide($k['ore']) : null;
+        $ore = isset($k['ore']) ? ore_valide($k['ore'], 9999) : null;
         $id = null;
         if ($proj !== '') { $st = $pdo->prepare('SELECT id FROM cantieri WHERE codice_project = ? AND azienda_id = ?'); $st->execute([$proj, AZ()]); $id = $st->fetch()['id'] ?? null; }
         if (!$id) { $st = $pdo->prepare('SELECT id FROM cantieri WHERE cliente_id = ? AND nome = ?'); $st->execute([$cliId, $nome]); $id = $st->fetch()['id'] ?? null; }
@@ -1931,9 +1948,9 @@ case 'importa':
         $cid = $trovaCliente->fetch()['id'] ?? null;
         if (!$cid) { $nuovoCliente->execute([$cli, $u['username']]); $cid = (int)$pdo->lastInsertId(); $nuoviClienti++; }
         $upP->execute([$idr, $cid, testo($p['cantiere'] ?? '', 200) ?: "Cantiere $idr", data_iso($p['inizio'] ?? '', "riga $idr"), data_iso($p['fine'] ?? '', "riga $idr"),
-            regola_valida($p['gestione'] ?? ''), ore_valide($p['ore'] ?? null), $u['username']]);
+            regola_valida($p['gestione'] ?? ''), ore_valide($p['ore'] ?? null, 9999), $u['username']]);
         $trovaCant0 = $pdo->prepare('SELECT id, inizio FROM cantieri WHERE id_riga = ?'); $trovaCant0->execute([$idr]); $kk = $trovaCant0->fetch();
-        if ($kk && !ore_su_budget((int)$kk['id'], ore_valide($p['ore'] ?? null), $kk['inizio'], $u['username'])) $avvisi[] = "Cantiere Id $idr: ha più budget ore, il mese teorico non è stato aggiornato.";
+        if ($kk && !ore_su_budget((int)$kk['id'], ore_valide($p['ore'] ?? null, 9999), $kk['inizio'], $u['username'])) $avvisi[] = "Cantiere Id $idr: ha più budget ore, il mese teorico non è stato aggiornato.";
     }
     $trovaCant = $pdo->prepare('SELECT id FROM cantieri WHERE id_riga = ? AND azienda_id = ' . AZ());
     $upA = $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da, budget_id)
@@ -2780,17 +2797,20 @@ case 'doc_elimina':
 case 'doc_categorie_salva':
     richiedi_perm('documenti', 'M');
     $in = input();
+    $dvc = divisione_corrente(); $dcDiv = ($dvc['codice'] ?? '') === 'facility' ? null : (int)$dvc['id'];
+    $mie = array_map(fn($c) => (int)$c['id'], doc_categorie_div());
     $pdo = db();
     $pdo->beginTransaction();
     foreach (array_values((array)($in['categorie'] ?? [])) as $i => $c) {
         $nome = testo($c['nome'] ?? '', 80, false, 'Categoria'); if ($nome === '') continue;
         $cid = (int)($c['id'] ?? 0);
+        if ($cid && !in_array($cid, $mie, true)) continue;
         if ($cid) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = NULL WHERE id = ?')->execute([$nome, empty($c['attivo']) ? 0 : 1, $i + 1, $cid]);
-        else { $pdo->prepare('INSERT INTO doc_categorie (nome, ordine) VALUES (?, ?)')->execute([$nome, $i + 1]); $cid = (int)$pdo->lastInsertId(); }
+        else { $pdo->prepare('INSERT INTO doc_categorie (nome, ordine, divisione_id) VALUES (?, ?, ?)')->execute([$nome, $i + 1, $dcDiv]); $cid = (int)$pdo->lastInsertId(); }
         foreach (array_values((array)($c['figli'] ?? [])) as $j => $f) {
             $nf = testo($f['nome'] ?? '', 80, false, 'Sottocategoria'); if ($nf === '') continue;
             if ((int)($f['id'] ?? 0)) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = ? WHERE id = ?')->execute([$nf, empty($f['attivo']) ? 0 : 1, $j + 1, $cid, (int)$f['id']]);
-            else $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine) VALUES (?, ?, ?)')->execute([$nf, $cid, $j + 1]);
+            else $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES (?, ?, ?, ?)')->execute([$nf, $cid, $j + 1, $dcDiv]);
         }
     }
     $pdo->commit();
@@ -2800,13 +2820,14 @@ case 'doc_categorie_salva':
 case 'contratti':
     richiedi_perm('contratti', 'L');
     $st = db()->prepare("SELECT c.*, k.ragione_sociale, (SELECT COUNT(*) FROM allegati a WHERE a.tipo LIKE 'contr\\_%' AND a.ref_id = c.id) AS n_allegati,
-        (SELECT GROUP_CONCAT(CONCAT(p.numero, '/', p.revisione) ORDER BY p.numero SEPARATOR ', ') FROM preventivi p WHERE p.contratto_id = c.id) AS preventivi
+        (SELECT GROUP_CONCAT(CONCAT(p.numero, '/', p.revisione) ORDER BY p.numero SEPARATOR ', ') FROM preventivi p WHERE p.contratto_id = c.id) AS preventivi,
+        (SELECT COUNT(DISTINCT cn.cantiere_id) FROM canoni cn WHERE cn.contratto_id = c.id) AS n_cant
         FROM contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC");
     $st->execute([AZ()]);
     json_out(['contratti' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'protocollo' => $r['numero'] . '/' . $r['anno'],
         'data' => $r['data'], 'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'oggetto' => $r['oggetto'], 'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? '',
         'preavviso' => (int)$r['preavviso_gg'], 'valoreAnnuo' => $r['valore_annuo'] === null ? null : (float)$r['valore_annuo'], 'valoreTotale' => $r['valore_totale'] === null ? null : (float)$r['valore_totale'],
-        'stato' => $r['stato'], 'preventivi' => $r['preventivi'] ?? '', 'nAllegati' => (int)$r['n_allegati'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll())]);
+        'stato' => $r['stato'], 'preventivi' => $r['preventivi'] ?? '', 'nCantieri' => (int)$r['n_cant'], 'nAllegati' => (int)$r['n_allegati'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll())]);
 
 case 'contratto':
     richiedi_perm('contratti', 'L');
@@ -2868,6 +2889,8 @@ case 'contratto_elimina':
     $u = richiedi_perm('contratti', 'M');
     $c = contratto_carica((int)(input()['id'] ?? 0));
     if (in_array($c['stato'], ['firmato', 'scaduto', 'disdetto'], true)) errore('Il contratto è stato firmato: non si elimina, al massimo si annulla.');
+    $st = db()->prepare('SELECT COUNT(*) FROM canoni WHERE contratto_id = ?'); $st->execute([$c['id']]);
+    if ($n = (int)$st->fetchColumn()) errore("Il contratto ha $n canoni (con budget e assunzioni): spostali su un altro contratto o eliminali prima.");
     foreach (['contr_stampa', 'contr_corredo', 'contr_pdf'] as $t) elimina_allegati($t, (int)$c['id']);
     db()->prepare('UPDATE preventivi SET contratto_id = NULL WHERE contratto_id = ?')->execute([$c['id']]);
     db()->prepare('DELETE FROM contratti WHERE id = ?')->execute([$c['id']]);
@@ -3889,6 +3912,58 @@ case 'notifiche_lette':
     else foreach ((array)($in['ids'] ?? []) as $i) db()->prepare('UPDATE notifiche SET letta = 1 WHERE utente_id = ? AND id = ?')->execute([$u['id'], (int)$i]);
     json_out(['ok' => true]);
 
+/* ================= report sintetico dei contratti (budget ore e assunzioni) ================= */
+case 'contratti_report':
+    $u = richiedi_perm('contratti', 'L');
+    $ids = array_slice(array_values(array_filter(array_map('intval', explode(',', (string)($_GET['ids'] ?? ''))))), 0, 60);
+    if (!$ids) errore('Scegli almeno un contratto.');
+    $pdf = report_contratti_pdf($u, $ids);
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . strlen($pdf));
+    header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode(count($ids) === 1 ? 'Report_contratto.pdf' : 'Report_contratti.pdf'));
+    header('Cache-Control: private, no-store');
+    echo $pdf;
+    exit;
+
+case 'contratti_report_dest':
+    // indirizzi proposti: email, PEC e contatti dei clienti dei contratti scelti
+    $u = richiedi_perm('contratti', 'L');
+    $ids = array_values(array_filter(array_map('intval', explode(',', (string)($_GET['ids'] ?? '')))));
+    $out = [];
+    if ($ids) {
+        $in = implode(',', $ids);
+        $st = db()->prepare("SELECT DISTINCT k.id, k.ragione_sociale, k.email, k.pec FROM contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.azienda_id = ? AND c.id IN ($in)"); $st->execute([AZ()]);
+        foreach ($st->fetchAll() as $k) {
+            foreach (['email' => 'email', 'pec' => 'PEC'] as $f => $l) if (filter_var($k[$f], FILTER_VALIDATE_EMAIL)) $out[] = ['email' => $k[$f], 'nome' => "{$k['ragione_sociale']} ($l)"];
+            $c = db()->prepare("SELECT nome, ruolo, email FROM contatti WHERE tipo = 'cliente' AND ref_id = ? AND email <> '' ORDER BY ordine"); $c->execute([$k['id']]);
+            foreach ($c as $x) $out[] = ['email' => $x['email'], 'nome' => trim("{$x['nome']} {$x['ruolo']}") . " · {$k['ragione_sociale']}"];
+        }
+    }
+    json_out(['destinatari' => $out]);
+
+case 'contratti_report_invia':
+    $u = richiedi_perm('contratti', 'L');
+    $in = input();
+    $ids = array_slice(array_values(array_filter(array_map('intval', (array)($in['ids'] ?? [])))), 0, 60);
+    if (!$ids) errore('Scegli almeno un contratto.');
+    $dest = array_values(array_unique(array_filter(array_map('trim', preg_split('/[,;\s]+/', (string)($in['a'] ?? '') . ',' . (string)($in['cc'] ?? ''))))));
+    if (!$dest) errore('Indica almeno un destinatario.');
+    foreach ($dest as $e) if (!filter_var($e, FILTER_VALIDATE_EMAIL)) errore("Indirizzo non valido: $e");
+    if (count($dest) > 20) errore('Troppi destinatari (massimo 20).');
+    $ogg = testo($in['oggetto'] ?? '', 200, true, 'Oggetto');
+    $txt = testo($in['testo'] ?? '', 8000, false, 'Testo');
+    $pdf = report_contratti_pdf($u, $ids);
+    $dir = cartella_allegati() . '/tmp'; if (!is_dir($dir)) @mkdir($dir, 0750, true);
+    $file = $dir . '/report_' . bin2hex(random_bytes(8)) . '.pdf';
+    file_put_contents($file, $pdf);
+    try {
+        $st = db()->prepare('SELECT email FROM utenti WHERE id = ?'); $st->execute([$u['id']]); $mia = (string)$st->fetchColumn();
+        invia_email(implode(',', $dest), $ogg, $txt, [['nome' => count($ids) === 1 ? 'Report_contratto.pdf' : 'Report_contratti.pdf', 'path' => $file, 'mime' => 'application/pdf']], filter_var($mia, FILTER_VALIDATE_EMAIL) ? $mia : '');
+    } catch (Throwable $e) { @unlink($file); errore('Invio non riuscito: ' . $e->getMessage()); }
+    @unlink($file);
+    registra('contratti_report_invia', count($ids) . ' contratti a ' . implode(', ', $dest));
+    json_out(['ok' => true, 'inviati' => count($dest)]);
+
 case 'registro':
     richiedi($ADMIN);
     json_out(['registro' => db()->query('SELECT ts, utente, azione, dettaglio FROM registro ORDER BY id DESC LIMIT 300')->fetchAll()]);
@@ -4891,7 +4966,8 @@ function preventivo_richieste_aperte(int $cli): array
  */
 function documenti_elenco(array $u): array
 {
-    $az = AZ();
+    if ((divisione_corrente()['codice'] ?? '') === 'strade') return documenti_elenco_strade($u);
+    $az = AZ(); $dvId = (int)(divisione_corrente()['id'] ?? 0);
     $q = function (string $sql, array $p = []) { $st = db()->prepare($sql); $st->execute($p); return $st->fetchAll(); };
     $O = array_fill_keys(DOC_OGGETTI, []);   // oggetto => [id => etichetta]
     $info = array_fill_keys(DOC_OGGETTI, []); // oggetto => [id => [relazioni ricavate]]
@@ -4928,7 +5004,7 @@ function documenti_elenco(array $u): array
     $dc = [];
     foreach ($q('SELECT d.id, d.cliente_id, d.descrizione, d.data_inizio, d.data_fine, d.data_rinnovo, t.nome AS tipo FROM documenti_cliente d LEFT JOIN tipi_allegato t ON t.id = d.tipo_allegato_id') as $r) $dc[(int)$r['id']] = $r;
     // categorie
-    $cats = $q('SELECT id, nome, padre_id, ordine, attivo FROM doc_categorie ORDER BY padre_id IS NOT NULL, ordine, nome');
+    $cats = doc_categorie_div();
     $cat = []; $perNome = [];
     foreach ($cats as $c) { $cat[(int)$c['id']] = $c; $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
     $catDi = fn(string $n) => $perNome[mb_strtolower($n)] ?? ($perNome['altro'] ?? null);
@@ -4936,9 +5012,9 @@ function documenti_elenco(array $u): array
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $puo = ['ric' => puo($u, 'richieste') || puo($u, 'rapportini'), 'ana' => puo($u, 'anagrafiche'), 'prev' => puo($u, 'preventivi'), 'contr' => puo($u, 'contratti'), 'segn' => puo($u, 'segnalazioni')];
     $docs = [];
-    foreach ($q('SELECT id, tipo, ref_id, nome, mime, dimensione, caricato, caricato_da, tipo_allegato_id, categoria_id, descrizione, data_doc, scadenza, azienda_id FROM allegati ORDER BY id DESC') as $a) {
+    foreach ($q('SELECT id, tipo, ref_id, nome, mime, dimensione, caricato, caricato_da, tipo_allegato_id, categoria_id, descrizione, data_doc, scadenza, azienda_id, divisione_id FROM allegati ORDER BY id DESC') as $a) {
         $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $origine = ''; $apri = null; $catDef = 'Altro'; $data = $a['data_doc']; $scad = $a['scadenza']; $descr = $a['descrizione'];
-        if ($t === 'documento') { if ((int)$a['azienda_id'] !== $az) continue; $origine = 'Gestione documentale'; }
+        if ($t === 'documento') { if ((int)$a['azienda_id'] !== $az || ($a['divisione_id'] !== null && (int)$a['divisione_id'] !== $dvId)) continue; $origine = 'Gestione documentale'; }
         elseif ($t === 'richiesta') { if (!$puo['ric'] || !isset($O['richiesta'][$ref])) continue; $R['richiesta'][] = $ref; $origine = 'Richiesta extra'; $apri = ['richiesta', $ref]; $catDef = 'Richiesta extra'; }
         elseif ($t === 'rapportino') { if (!$puo['ric'] || !isset($O['rapportino'][$ref])) continue; $R['rapportino'][] = $ref; $origine = 'Rapportino'; $apri = ['rapportino', $ref]; $catDef = 'Rapportino'; }
         elseif ($t === 'cliente') { $d = $dc[$ref] ?? null; if (!$puo['ana'] || !$d || !isset($O['cliente'][(int)$d['cliente_id']])) continue;
@@ -4963,14 +5039,14 @@ function documenti_elenco(array $u): array
     }
     $oggetti = [];
     foreach ($O as $k => $m) $oggetti[$k] = array_map(fn($id, $n) => [$id, $n], array_keys($m), array_values($m));
-    return ['documenti' => $docs, 'oggetti' => $oggetti, 'categorie' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'padreId' => (int)($c['padre_id'] ?? 0), 'attivo' => (int)$c['attivo']], $cats)];
+    return ['documenti' => $docs, 'oggetti' => $oggetti, 'tipiOggetto' => array_map(fn($k) => [$k, DOC_ETICHETTE[$k]], DOC_OGGETTI), 'categorie' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'padreId' => (int)($c['padre_id'] ?? 0), 'attivo' => (int)$c['attivo']], $cats)];
 }
 /** Sostituisce i collegamenti propri del documento con quelli indicati (solo oggetti dell'azienda corrente). */
 function documenti_link_salva(int $id, $link, array $oggetti): void
 {
     db()->prepare('DELETE FROM documenti_link WHERE allegato_id = ?')->execute([$id]);
     $ins = db()->prepare('INSERT IGNORE INTO documenti_link (allegato_id, oggetto, ref_id) VALUES (?, ?, ?)');
-    foreach (DOC_OGGETTI as $og) {
+    foreach (array_keys($oggetti) as $og) {
         $validi = array_flip(array_map(fn($x) => (int)$x[0], $oggetti[$og] ?? []));
         foreach ((array)($link[$og] ?? []) as $rid) if (isset($validi[(int)$rid])) $ins->execute([$id, $og, (int)$rid]);
     }
@@ -5337,4 +5413,185 @@ function area_per_nome(string $nome, int $div): ?int
     if ($id = (int)$st->fetchColumn()) return $id;
     db()->prepare('INSERT INTO aree (nome, divisione_id) VALUES (?, ?)')->execute([$nome, $div]);
     return (int)db()->lastInsertId();
+}
+
+/* ---------- report contratti in PDF ---------- */
+function rep_maxd(array $a): ?string { $a = array_filter($a); return $a ? max($a) : null; }
+function rep_mind(array $a): ?string { $a = array_filter($a); return $a ? min($a) : null; }
+function rep_ore(?float $v): string { return $v ? rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',') : ''; }
+function rep_data(?string $d): string { return $d ? date('d/m/Y', strtotime($d)) : ''; }
+function rep_periodo(?string $i, ?string $f): string { return $i || $f ? ($i ? 'dal ' . rep_data($i) : "dall'inizio") . ($f ? ' al ' . rep_data($f) : ' · senza scadenza') : 'sempre valido'; }
+/** Righe della griglia settimanale (28 giorni): una sola riga se le 4 settimane sono uguali. */
+function rep_settimane(array $o, string $et = 'Ogni settimana'): array
+{
+    $o = array_map('floatval', array_pad($o, 28, 0)); $W = array_chunk($o, 7);
+    $uguali = $W[1] == $W[0] && $W[2] == $W[0] && $W[3] == $W[0];
+    $R = [];
+    foreach ($uguali ? [$W[0]] : $W as $i => $w) $R[] = array_merge([$uguali ? $et : 'Settimana ' . ($i + 1)], array_map('rep_ore', $w), [(rep_ore(array_sum($w)) ?: '0') . ' h']);
+    return $R;
+}
+function report_contratti_pdf(array $u, array $ids): string
+{
+    require_once __DIR__ . '/lib/pdf.php';
+    $imp = puo($u, 'canoni_importi');
+    $P = new PdfSemplice();
+    $P->piede = nome_azienda(AZ()) . ' · report contratti del ' . date('d/m/Y');
+    $logo = __DIR__ . '/assets/logo_documenti.jpg';
+    $GG = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+    $BLU = [24, 52, 70]; $GRIGIO = [96, 110, 120];
+    [$w, $par] = filtro_area($u, 'kt');
+    $oggi = date('Y-m-d');
+    foreach ($ids as $cid) {
+        $st = db()->prepare('SELECT c.*, k.ragione_sociale FROM contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.id = ? AND c.azienda_id = ?'); $st->execute([$cid, AZ()]);
+        $c = $st->fetch(); if (!$c) continue;
+        $P->nuovaPagina();
+        // intestazione
+        $hl = is_file($logo) ? $P->jpeg($logo, $P->m, $P->y, 120) : 0;
+        $P->testo(300, $P->y + 2, 'REPORT CONTRATTO', 9, true, $GRIGIO, 'R', 261.28);
+        $P->testo(300, $P->y + 14, nome_azienda(AZ()), 9, false, $GRIGIO, 'R', 261.28);
+        $P->testo(300, $P->y + 26, 'stampato il ' . date('d/m/Y'), 8, false, $GRIGIO, 'R', 261.28);
+        $P->y += max($hl, 36) + 10;
+        $P->rett($P->m, $P->y, PdfSemplice::W - 2 * $P->m, 64, [240, 244, 247]);
+        $P->testo($P->m + 12, $P->y + 9, 'Contratto ' . $c['numero'] . '/' . $c['anno'] . ' · ' . $c['ragione_sociale'], 15, true, $BLU);
+        $P->testo($P->m + 12, $P->y + 30, mb_strimwidth((string)$c['oggetto'], 0, 120, '…'), 9.5);
+        $stati = STATI_CONTRATTO;
+        $P->testo($P->m + 12, $P->y + 46, 'Durata: ' . rep_periodo($c['decorrenza'], $c['scadenza']) . '   ·   Stato: ' . ($stati[$c['stato']] ?? $c['stato'])
+            . ($imp && $c['valore_annuo'] !== null ? '   ·   Valore annuo: € ' . number_format((float)$c['valore_annuo'], 2, ',', '.') : ''), 9, false, $GRIGIO);
+        $P->y += 76;
+        $st = db()->prepare("SELECT cn.*, kt.nome AS cant, kt.inizio AS kini, kt.fine AS kfin, d.nome AS dest, d.indirizzo, d.citta FROM canoni cn JOIN cantieri kt ON kt.id = cn.cantiere_id
+            LEFT JOIN destinazioni d ON d.id = kt.destinazione_id WHERE cn.contratto_id = ? AND $w ORDER BY kt.nome, cn.inizio, cn.id");
+        $st->execute(array_merge([$cid], $par));
+        $C = $st->fetchAll();
+        $attivi = array_filter($C, fn($x) => !$x['fine'] || $x['fine'] >= $oggi);
+        if ($attivi) $C = array_values($attivi);
+        if (!$C) { $P->paragrafo('Nessun canone, budget ore o assunzione collegati a questo contratto.', 9.5, false, $GRIGIO); continue; }
+        $cantCorr = null;
+        foreach ($C as $cn) {
+            if ($cn['cantiere_id'] !== $cantCorr) {
+                $cantCorr = $cn['cantiere_id'];
+                $P->spazio(60);
+                $P->rett($P->m, $P->y, PdfSemplice::W - 2 * $P->m, 20, $BLU);
+                $P->testo($P->m + 8, $P->y + 5, 'Cantiere: ' . $cn['cant'], 10.5, true, [255, 255, 255]);
+                $P->y += 22;
+                $luogo = trim(implode(' · ', array_filter([$cn['dest'], trim(($cn['indirizzo'] ?? '') . ' ' . ($cn['citta'] ?? ''))])));
+                if ($luogo !== '') { $P->testo($P->m + 2, $P->y, $luogo, 8.5, false, $GRIGIO); $P->y += 13; }
+            }
+            $P->spazio(40);
+            $P->testo($P->m, $P->y + 2, 'Canone' . ($cn['descrizione'] ? ': ' . $cn['descrizione'] : '') . '  ·  ' . rep_periodo($cn['inizio'], $cn['fine'])
+                . ($imp && $cn['importo'] !== null ? '  ·  € ' . number_format((float)$cn['importo'], 2, ',', '.') . ' al mese' : ''), 9.5, true, $BLU);
+            $P->y += 16;
+            $sb = db()->prepare('SELECT * FROM budget_ore WHERE canone_id = ? ORDER BY id'); $sb->execute([$cn['id']]);
+            $B = $sb->fetchAll();
+            if (!$B) { $P->paragrafo('Nessun budget ore.', 8.5, false, $GRIGIO); continue; }
+            foreach ($B as $j => $b) {
+                $ini = rep_maxd([$cn['kini'], $cn['inizio'], $b['inizio']]); $fin = rep_mind([$cn['kfin'], $cn['fine'], $b['fine']]);
+                $ore = json_decode($b['ore'], true) ?: [];
+                $P->spazio(70);
+                $P->testo($P->m, $P->y, 'Budget ore' . ($b['descrizione'] ? ' · ' . $b['descrizione'] : (count($B) > 1 ? ' ' . ($j + 1) : '')) . '  ·  ' . rep_periodo($ini, $fin)
+                    . '  ·  ' . rep_ore(array_sum($ore)) . ' h ogni 28 giorni', 9, true);
+                $P->y += 13;
+                $P->tabella(array_merge([['Budget', 113, 'L']], array_map(fn($g) => [$g, 46, 'C'], $GG), [['Totale', 92, 'R']]), rep_settimane($ore));
+                // assunzioni: del budget e sommate da altri budget
+                $sa = db()->prepare("SELECT a.*, 0 AS somm FROM assunzioni a WHERE a.budget_id = ? UNION ALL SELECT a.*, 1 AS somm FROM assunzioni a JOIN assunzioni_sommati s ON s.assunzione_id = a.id WHERE s.budget_id = ? ORDER BY somm, dipendente");
+                $sa->execute([$b['id'], $b['id']]);
+                $A = array_values(array_filter($sa->fetchAll(), fn($a) => !$a['fine'] || $a['fine'] >= $oggi));
+                $nomeB = function (int $bid): string { $q = db()->prepare('SELECT id, descrizione, canone_id FROM budget_ore WHERE id = ?'); $q->execute([$bid]); $x = $q->fetch(); if (!$x) return 'altro budget';
+                    if ($x['descrizione'] !== '') return $x['descrizione']; $q = db()->prepare('SELECT id FROM budget_ore WHERE canone_id = ? ORDER BY id'); $q->execute([$x['canone_id']]); $L = $q->fetchAll(PDO::FETCH_COLUMN);
+                    return count($L) > 1 ? 'Budget ' . (array_search($x['id'], $L) + 1) : 'budget ore'; };
+                $sm = db()->prepare('SELECT budget_id FROM assunzioni_sommati WHERE assunzione_id = ?');
+                if ($A) {
+                    $R = []; $totA = 0;
+                    foreach ($A as $a) {
+                        $oa = json_decode($a['ore'], true) ?: []; $totA += $a['somm'] ? 0 : array_sum($oa);
+                        $note = '';
+                        if ($a['somm']) $note = ' (dal budget ' . ($a['budget_id'] ? $nomeB((int)$a['budget_id']) : '') . ', sommato qui)';
+                        else { $sm->execute([$a['id']]); $L = array_map(fn($x) => $nomeB((int)$x), $sm->fetchAll(PDO::FETCH_COLUMN)); if ($L) $note = ' (sommato anche a ' . implode(', ', $L) . ')'; }
+                        foreach (rep_settimane($oa, '') as $k => $r) {
+                            $r[0] = $k === 0 ? $a['dipendente'] . $note . ($r[0] !== '' ? ' · ' . $r[0] : '') : $r[0];
+                            array_splice($r, 1, 0, [$k === 0 ? rep_periodo(rep_maxd([$ini, $a['inizio']]), rep_mind([$fin, $a['fine']])) : '']);
+                            $R[] = $k === 0 ? $r + ['_b0' => 1] : $r;
+                        }
+                    }
+                    $diff = array_sum($ore) - $totA;
+                    $R[] = ['_tipo' => 'tot', '_span' => 1, 'celle' => ['Copertura su 28 giorni:   budget ' . (rep_ore(array_sum($ore)) ?: '0') . ' h   ·   assunzioni ' . (rep_ore($totA) ?: '0') . ' h   ·   differenza '
+                        . ($diff < -0.004 ? '−' : '') . (rep_ore(abs($diff)) ?: '0') . ' h' . ($diff < -0.004 ? ' (assunzioni oltre il budget)' : '')]];
+                    $P->tabella(array_merge([['Dipendente', 113, 'L'], ['Periodo', 80, 'L']], array_map(fn($g) => [$g, 37, 'C'], $GG), [['Sett.', 75, 'R']]), $R, 8);
+                    $P->y += 4;
+                } else { $P->paragrafo('Nessuna assunzione su questo budget.', 8.5, false, $GRIGIO); $P->y += 4; }
+            }
+        }
+    }
+    if (!$P->pagine()) { $P->nuovaPagina(); $P->paragrafo('Nessun contratto da mostrare.', 11); }
+    return $P->output();
+}
+
+/** Categorie della gestione documentale della divisione (Facility: quelle storiche comuni; altre divisioni: le proprie, create al primo uso). */
+function doc_categorie_div(): array
+{
+    $d = divisione_corrente();
+    if (($d['codice'] ?? '') === 'facility' || !$d) return db()->query('SELECT id, nome, padre_id, ordine, attivo FROM doc_categorie WHERE divisione_id IS NULL ORDER BY padre_id IS NOT NULL, ordine, nome')->fetchAll();
+    $st = db()->prepare('SELECT COUNT(*) FROM doc_categorie WHERE divisione_id = ?'); $st->execute([$d['id']]);
+    if (!(int)$st->fetchColumn()) {
+        $o = 0; $ins = db()->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES (?, ?, ?, ?)');
+        foreach (DOC_CATEGORIE_STRADE as $nome => $figli) { $ins->execute([$nome, null, ++$o, $d['id']]); $pid = (int)db()->lastInsertId(); foreach ($figli as $j => $f) $ins->execute([$f, $pid, $j + 1, $d['id']]); }
+    }
+    $st = db()->prepare('SELECT id, nome, padre_id, ordine, attivo FROM doc_categorie WHERE divisione_id = ? ORDER BY padre_id IS NOT NULL, ordine, nome'); $st->execute([$d['id']]);
+    return $st->fetchAll();
+}
+/** Gestione documentale della divisione Strade e autostrade. */
+function documenti_elenco_strade(array $u): array
+{
+    $az = AZ(); $dv = divisione_corrente();
+    $q = function (string $sql, array $p = []) { $st = db()->prepare($sql); $st->execute($p); return $st->fetchAll(); };
+    $O = array_fill_keys(DOC_OGGETTI_STRADE, []); $info = array_fill_keys(DOC_OGGETTI_STRADE, []);
+    $puo = ['ana' => puo($u, 'str_anagrafiche'), 'contr' => puo($u, 'str_contratti'), 'cant' => puo($u, 'str_cantieri'), 'rda' => puo($u, 'rda')];
+    foreach ($q("SELECT id, ragione_sociale FROM clienti WHERE azienda_id = ? AND FIND_IN_SET('strade', divisioni) > 0 ORDER BY ragione_sociale", [$az]) as $r) $O['cliente'][(int)$r['id']] = $r['ragione_sociale'];
+    [$w, $p] = solo_area($u, 'k');
+    foreach ($q("SELECT k.id, k.codice, k.descrizione, k.committente_id, k.contratto_id FROM str_cantieri k WHERE k.azienda_id = ? AND $w ORDER BY k.codice", array_merge([$az], $p)) as $r) {
+        $O['str_cantiere'][(int)$r['id']] = $r['codice'] . ' · ' . mb_substr((string)$r['descrizione'], 0, 60);
+        $info['str_cantiere'][(int)$r['id']] = ['cliente' => (int)$r['committente_id'], 'str_contratto' => (int)($r['contratto_id'] ?? 0)];
+    }
+    $sig = ['aq' => 'AQ', 'att' => 'ATT', 'odl' => 'ODL'];
+    foreach ($q('SELECT id, tipo, codice, descrizione, committente_id FROM str_contratti WHERE azienda_id = ? ORDER BY codice', [$az]) as $r) {
+        $O['str_contratto'][(int)$r['id']] = ($sig[$r['tipo']] ?? '') . ' ' . $r['codice'] . ' · ' . mb_substr((string)$r['descrizione'], 0, 50);
+        $info['str_contratto'][(int)$r['id']] = ['cliente' => (int)$r['committente_id']];
+    }
+    foreach ($q('SELECT id, ragione_sociale FROM fornitori WHERE azienda_id = ? ORDER BY ragione_sociale', [$az]) as $r) $O['fornitore'][(int)$r['id']] = $r['ragione_sociale'];
+    foreach ($q('SELECT id, codice, descrizione FROM articoli WHERE azienda_id = ? ORDER BY codice', [$az]) as $r) $O['articolo'][(int)$r['id']] = $r['codice'] . ' · ' . mb_substr((string)$r['descrizione'], 0, 50);
+    if ($puo['rda']) { [$wr, $pr] = rda_filtro($u);
+        foreach ($q("SELECT r.id, r.anno, r.numero, r.oggetto, r.cantiere_id, r.fornitore_prop_id FROM rda r WHERE r.azienda_id = ? AND r.divisione_id = ? AND $wr ORDER BY r.anno DESC, r.numero DESC", array_merge([$az, $dv['id']], $pr)) as $r) {
+            $O['rda'][(int)$r['id']] = sprintf('RdA %d/%03d', $r['anno'], $r['numero']) . ' · ' . mb_substr((string)$r['oggetto'], 0, 50);
+            $info['rda'][(int)$r['id']] = ['str_cantiere' => (int)($r['cantiere_id'] ?? 0), 'fornitore' => (int)($r['fornitore_prop_id'] ?? 0)];
+        } }
+    $cats = doc_categorie_div();
+    $cat = []; $perNome = [];
+    foreach ($cats as $c) { $cat[(int)$c['id']] = $c; $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
+    $catDi = fn(string $n) => $perNome[mb_strtolower($n)] ?? ($perNome['altro'] ?? null);
+    $links = [];
+    foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
+    $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
+    $docs = [];
+    foreach ($q("SELECT * FROM allegati WHERE (tipo = 'documento' AND azienda_id = ? AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_nodo', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza') ORDER BY id DESC", [$az, $dv['id']]) as $a) {
+        $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $apri = null; $catDef = 'Altro';
+        if ($t === 'documento') $origine = 'Gestione documentale';
+        elseif ($t === 'str_cantiere') { if (!$puo['cant'] || !isset($O['str_cantiere'][$ref])) continue; $R['str_cantiere'][] = $ref; $origine = 'Cantiere'; $apri = ['str_cantiere', $ref]; $catDef = 'Cantiere'; }
+        elseif ($t === 'str_nodo') { if (!$puo['contr'] || !isset($O['str_contratto'][$ref])) continue; $R['str_contratto'][] = $ref; $origine = 'AQ / attuativo / ODL'; $apri = ['str_contratto', $ref]; $catDef = 'Contratti e ordini'; }
+        elseif ($t === 'str_fornitore') { if (!$puo['ana'] || !isset($O['fornitore'][$ref])) continue; $R['fornitore'][] = $ref; $origine = 'Fornitore'; $apri = ['fornitore', $ref]; $catDef = 'Fornitori'; }
+        elseif ($t === 'rda') { if (!isset($O['rda'][$ref])) continue; $R['rda'][] = $ref; $origine = "Richiesta d'acquisto"; $apri = ['rda', $ref]; }
+        else { if (!$puo['ana'] || !isset($O['articolo'][$ref])) continue; $R['articolo'][] = $ref; $origine = $t === 'art_tecnica' ? 'Scheda tecnica' : 'Scheda di sicurezza'; $apri = ['articolo', $ref]; $catDef = $t === 'art_sicurezza' ? 'Sicurezza' : 'Altro'; }
+        $propri = [];
+        foreach ($links[(int)$a['id']] ?? [] as $og => $ids) foreach ($ids as $i) if (isset($O[$og][$i])) { $R[$og][] = $i; $propri[$og][] = $i; }
+        foreach (['rda', 'str_cantiere', 'str_contratto'] as $og) foreach ($R[$og] ?? [] as $i) foreach ($info[$og][$i] ?? [] as $k => $v) if ($v) $R[$k][] = $v;
+        foreach ($R['str_contratto'] ?? [] as $i) foreach ($info['str_contratto'][$i] ?? [] as $k => $v) if ($v) $R[$k][] = $v;
+        foreach ($R as $k => $v) $R[$k] = array_values(array_unique(array_filter($v, fn($i) => isset($O[$k][$i]))));
+        if ($conArea && $t !== 'documento' && empty($R['str_cantiere']) && in_array($t, ['str_cantiere', 'rda'], true)) continue;
+        $cid = $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]) ? (int)$a['categoria_id'] : $catDi($catDef);
+        $docs[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
+            'tipo' => $t, 'origine' => $origine, 'apri' => $apri, 'categoriaId' => $cid, 'categoriaImpostata' => $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]), 'descrizione' => $a['descrizione'] ?? '',
+            'dataDoc' => $a['data_doc'] ?? '', 'scadenza' => $a['scadenza'] ?? '', 'rel' => (object)$R, 'propri' => (object)$propri];
+    }
+    $oggetti = [];
+    foreach ($O as $k => $m) $oggetti[$k] = array_map(fn($id, $n) => [$id, $n], array_keys($m), array_values($m));
+    return ['documenti' => $docs, 'oggetti' => $oggetti, 'tipiOggetto' => array_map(fn($k) => [$k, $k === 'cliente' ? 'Committente' : DOC_ETICHETTE[$k]], DOC_OGGETTI_STRADE),
+        'categorie' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'padreId' => (int)($c['padre_id'] ?? 0), 'attivo' => (int)$c['attivo']], $cats)];
 }

@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v69">
+<link rel="stylesheet" href="assets/app.css?v=v70">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -41,13 +41,13 @@
   <button id="azBtn" class="azbtn" hidden title="Azienda su cui stai lavorando">—</button>
   <nav class="tabs" aria-label="Sezioni">
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="cantieri">Cantieri e assunzioni</button><button data-prog="facility" data-view="clienti">Clienti</button><button data-prog="facility" data-view="destinazioni">Destinazioni</button>
+      <button data-prog="facility" data-view="cantieri">Cantieri</button><button data-prog="facility" data-view="clienti">Clienti</button><button data-prog="facility" data-view="destinazioni">Destinazioni</button>
       <button data-prog="facility" data-view="dipendenti">Dipendenti</button><button data-prog="facility" data-view="budget">Budget Mat/Att</button>
       <div class="gsep">Acquisti</div><button data-prog="facility" data-view="fornitori">Fornitori</button><button data-prog="facility" data-view="articoli">Articoli</button></div></div>
-    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Commerciale ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="preventivi">Preventivi</button><button data-prog="facility" data-view="prevmodello">Modello del preventivo</button><button data-prog="facility" data-view="contratti">Contratti</button><button data-prog="facility" data-view="contrmodello">Modello del contratto</button></div></div>
-    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Extra ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="segnalazioni">Segnalazioni</button><button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
+    <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Operativo ▾</button><div class="gmenu">
+      <button data-prog="facility" data-view="contratti">Contratti (canoni, budget ore, assunzioni)</button><button data-prog="facility" data-view="contrmodello">Modello del contratto</button>
+      <div class="gsep">Commerciale</div><button data-prog="facility" data-view="preventivi">Preventivi</button><button data-prog="facility" data-view="prevmodello">Modello del preventivo</button>
+      <div class="gsep">Extra</div><button data-prog="facility" data-view="segnalazioni">Segnalazioni</button><button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Acquisti ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="rda">Richieste d'acquisto</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Rilevazione ore ▾</button><div class="gmenu">
@@ -66,6 +66,7 @@
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Acquisti ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="rda">Richieste d'acquisto</button><button data-prog="strade" data-view="strade">Flusso autorizzativo</button></div></div>
+    <button data-prog="strade" data-view="documenti">Documenti</button>
   </nav>
   <div class="sync">
     <span class="dot" id="syncDot"></span><span id="syncTxt">Collegamento…</span>
@@ -621,8 +622,8 @@
         <label for="ctCli">Cliente<select id="ctCli"><option value="">Tutti</option></select></label>
         <label for="kTxt">Cerca<input id="kTxt" type="search" placeholder="oggetto, cliente, numero…"></label>
         <label class="chk" style="flex-direction:row;align-items:center;font-size:13px;color:var(--ink)"><input type="checkbox" id="ctScad" data-libero="1"> Solo in scadenza</label>
-      </div><span class="actions"><button class="btn" id="kXls" type="button">Scarica Excel</button><button class="btn primary" id="ctNuovo" type="button">+ Nuovo contratto</button></span></div>
-      <div id="ctOff"></div>
+      </div><span class="actions"><span class="note" id="ctSelN"></span><button class="btn" id="ctRepSel" type="button">Report PDF dei selezionati</button><button class="btn" id="ctMailSel" type="button">Invia report…</button><button class="btn" id="kXls" type="button">Scarica Excel</button><button class="btn primary" id="ctNuovo" type="button">+ Nuovo contratto</button></span></div>
+      <div id="ctOff"></div><div id="ctEdHost" hidden></div>
     </div>
   </section>
   <section class="view" id="v-contrmodello">
@@ -771,6 +772,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v69"></script>
+<script src="assets/app.js?v=v70"></script>
 </body>
 </html>
