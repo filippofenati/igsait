@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 46;
+const SCHEMA_VERSIONE = 47;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -81,6 +81,7 @@ function avvia_sessione(): void
 
 function json_out($data, int $status = 200): void
 {
+    if ($status < 400 && !empty($GLOBALS['STORICO']) && function_exists('storico_chiudi')) storico_chiudi($data);   // storico delle modifiche alle anagrafiche
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
@@ -1153,6 +1154,11 @@ function aggiorna_schema(): void
     if (!colonna_esiste('budget_ore', 'insieme_a')) $pdo->exec('ALTER TABLE budget_ore ADD insieme_a INT NULL');
     // v46: dipendente aggiunto nel mese collegato a una riga di budget (budget separati)
     if (!colonna_esiste('righe_mese', 'budget_id')) $pdo->exec('ALTER TABLE righe_mese ADD budget_id INT NULL');
+    // v47: storico delle modifiche alle anagrafiche
+    storico_tabella_crea($pdo, $T);
+    // v47: un'unica gestione per categorie e sottocategorie dei documenti; i tipi dei documenti dei clienti e degli allegati delle richieste extra diventano sottocategorie
+    if (!colonna_esiste('doc_categorie', 'ambito')) $pdo->exec("ALTER TABLE doc_categorie ADD ambito VARCHAR(20) NOT NULL DEFAULT 'archivio', ADD in_fatturazione TINYINT(1) NOT NULL DEFAULT 0, ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0, ADD tipo_vecchio_id INT NULL");
+    if ($v < 47) migra_tipi_allegato($pdo);
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
@@ -1826,4 +1832,30 @@ function migra_contratti_canoni(PDO $pdo): void
     }
 }
 
+/** Migrazione v47: tipi_allegato (clienti, richieste extra) → sottocategorie di doc_categorie; allegati e documenti dei clienti puntano alle nuove voci. */
+function migra_tipi_allegato(PDO $pdo): void
+{
+    $T = $pdo->query('SELECT * FROM tipi_allegato ORDER BY ambito, nome')->fetchAll();
+    $radici = ['cliente' => 'Documenti dei clienti', 'richiesta' => 'Allegati delle richieste extra'];
+    $ins = $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, attivo, divisione_id, ambito, in_fatturazione, campi_contratto, tipo_vecchio_id) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)');
+    $rid = [];
+    foreach ($radici as $amb => $nome) {
+        $st = $pdo->prepare('SELECT id FROM doc_categorie WHERE divisione_id IS NULL AND padre_id IS NULL AND ambito = ?'); $st->execute([$amb]);
+        if (!($rid[$amb] = (int)$st->fetchColumn())) { $ins->execute([$nome, null, $amb === 'cliente' ? 900 : 901, 1, $amb, 0, 0, null]); $rid[$amb] = (int)$pdo->lastInsertId(); }
+    }
+    $o = 0;
+    foreach ($T as $t) {
+        $st = $pdo->prepare('SELECT COUNT(*) FROM doc_categorie WHERE tipo_vecchio_id = ?'); $st->execute([$t['id']]);
+        if ((int)$st->fetchColumn()) continue;
+        $amb = $t['ambito'] === 'cliente' ? 'cliente' : 'richiesta';
+        $ins->execute([$t['nome'], $rid[$amb], ++$o, (int)$t['attivo'], $amb, (int)$t['in_fatturazione'], (int)$t['campi_contratto'], (int)$t['id']]);
+    }
+    foreach ([['allegati', 'fk_all_tipo', 'fk_all_cattipo'], ['documenti_cliente', 'fk_doc_tipo', 'fk_doc_cattipo']] as [$tab, $vecchio, $nuovo]) {
+        try { $pdo->exec("ALTER TABLE $tab DROP FOREIGN KEY $vecchio"); } catch (Throwable $e) {}
+        $pdo->exec("UPDATE $tab x JOIN doc_categorie d ON d.tipo_vecchio_id = x.tipo_allegato_id SET x.tipo_allegato_id = d.id");
+        try { $pdo->exec("ALTER TABLE $tab ADD CONSTRAINT $nuovo FOREIGN KEY (tipo_allegato_id) REFERENCES doc_categorie(id) ON DELETE SET NULL"); } catch (Throwable $e) {}
+    }
+}
+
 require_once __DIR__ . '/integrita.php';
+require_once __DIR__ . '/storico.php';

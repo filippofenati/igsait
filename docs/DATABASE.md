@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 46** (78 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 47** (79 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -40,7 +40,8 @@ erDiagram
 6. [Fatturazione e contabilità analitica](#fatturazione-e-contabilit-analitica) — `rate_fatturazione`, `movimenti_analitici`, `mesi_analitica`, `piano_conti`, `prj_analitica`, `prj_import_excel`, `prj_vds_map`
 7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_righe`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
 8. [Strade e autostrade](#strade-e-autostrade) — `str_contratti`, `str_cantieri`
-9. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`
+9. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
+10. Altre tabelle — `storico_modifiche`
 
 ## Organizzazione, utenti e permessi
 
@@ -314,9 +315,9 @@ erDiagram
     aziende ||--o{ dipendenti : "azienda_id (logica)"
     aziende ||--o{ fornitori : "azienda_id"
     clienti ||--o{ documenti_cliente : "cliente_id"
+    doc_categorie ||--o{ documenti_cliente : "tipo_allegato_id"
     fornitori ||--o{ articoli_fornitori : "fornitore_id"
     piano_conti ||--o{ articoli : "conto_id"
-    tipi_allegato ||--o{ documenti_cliente : "tipo_allegato_id"
 ```
 
 ### `clienti`
@@ -509,7 +510,7 @@ Documenti dell'anagrafica cliente con date (inizio, fine, rinnovo) e flag ISTAT.
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `cliente_id` | int(11) |  | \\N | → `clienti.id` |
-| `tipo_allegato_id` | int(11) | sì | NULL | → `tipi_allegato.id` |
+| `tipo_allegato_id` | int(11) | sì | NULL | → `doc_categorie.id` |
 | `descrizione` | varchar(200) |  | '' |  |
 | `data_inizio` | date | sì | NULL |  |
 | `data_fine` | date | sì | NULL |  |
@@ -519,11 +520,11 @@ Documenti dell'anagrafica cliente con date (inizio, fine, rinnovo) e flag ISTAT.
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 
-Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade); `tipo_allegato_id` → `tipi_allegato` (vincolo FK, alla cancellazione: set null)
+Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade); `tipo_allegato_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null)
 
 ### `tipi_allegato`
 
-Tipi di allegato (richiesta extra o cliente).
+Tipi di allegato della versione precedente: dalla v81 sono sottocategorie di doc_categorie (tipo_vecchio_id); tabella conservata solo come storico.
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -1713,12 +1714,12 @@ erDiagram
     divisioni ||--o{ allegati : "divisione_id (logica)"
     divisioni ||--o{ doc_categorie : "divisione_id (logica)"
     doc_categorie ||--o{ allegati : "categoria_id (logica)"
-    tipi_allegato ||--o{ allegati : "tipo_allegato_id"
+    doc_categorie ||--o{ allegati : "tipo_allegato_id"
 ```
 
 ### `allegati`
 
-Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nome, dimensione, azienda e divisione.
+Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nome, dimensione, azienda e divisione; categoria_id (archivio) e tipo_allegato_id (sottocategoria di doc_categorie per allegati di richieste e rapportini).
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -1731,7 +1732,7 @@ Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nom
 | `dimensione` | int(11) |  | \\N |  |
 | `caricato` | datetime |  | current_timestamp() |  |
 | `caricato_da` | varchar(60) |  | '' |  |
-| `tipo_allegato_id` | int(11) | sì | NULL | → `tipi_allegato.id` |
+| `tipo_allegato_id` | int(11) | sì | NULL | → `doc_categorie.id` |
 | `ordine` | int(11) |  | 0 |  |
 | `gruppo` | varchar(5) |  | '' |  |
 | `categoria_id` | int(11) | sì | NULL | → `doc_categorie` (logica) |
@@ -1741,7 +1742,7 @@ Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nom
 | `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
 | `divisione_id` | int(11) | sì | NULL | → `divisioni` (logica) |
 
-Relazioni: `tipo_allegato_id` → `tipi_allegato` (vincolo FK, alla cancellazione: set null); `categoria_id` → `doc_categorie` (relazione logica (gestita dal programma)); `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `divisione_id` → `divisioni` (relazione logica (gestita dal programma))
+Relazioni: `tipo_allegato_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null); `categoria_id` → `doc_categorie` (relazione logica (gestita dal programma)); `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `divisione_id` → `divisioni` (relazione logica (gestita dal programma))
 
 ### `documenti_link`
 
@@ -1760,7 +1761,7 @@ Relazioni: `allegato_id` → `allegati` (vincolo FK, alla cancellazione: cascade
 
 ### `doc_categorie`
 
-Categorie dell'archivio documentale (due livelli).
+Categorie e sottocategorie di tutti i documenti (due livelli). ambito: archivio, cliente (tipi dei documenti dei clienti, con campi_contratto) o richiesta (tipi degli allegati delle richieste extra, con in_fatturazione).
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -1770,6 +1771,52 @@ Categorie dell'archivio documentale (due livelli).
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
 | `divisione_id` | int(11) | sì | NULL | → `divisioni` (logica) |
+| `ambito` | varchar(20) |  | 'archivio' |  |
+| `in_fatturazione` | tinyint(1) |  | 0 |  |
+| `campi_contratto` | tinyint(1) |  | 0 |  |
+| `tipo_vecchio_id` | int(11) | sì | NULL |  |
 
 Relazioni: `padre_id` → `doc_categorie` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (relazione logica (gestita dal programma))
+
+### `tipi_allegato`
+
+Tipi di allegato della versione precedente: dalla v81 sono sottocategorie di doc_categorie (tipo_vecchio_id); tabella conservata solo come storico.
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `nome` | varchar(60) |  | \\N |  |
+| `in_fatturazione` | tinyint(1) |  | 1 |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+| `ambito` | enum('richiesta','cliente') |  | 'richiesta' |  |
+| `campi_contratto` | tinyint(1) |  | 0 |  |
+
+Univoci: `(nome)`
+
+## Altre tabelle
+
+
+
+```mermaid
+erDiagram
+    aziende ||--o{ storico_modifiche : "azienda_id (logica)"
+```
+
+### `storico_modifiche`
+
+Storico delle modifiche alle anagrafiche: chi, quando, operazione e per ogni campo il valore prima e dopo (JSON).
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `quando` | datetime |  | \\N |  |
+| `utente` | varchar(60) |  | '' |  |
+| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `tabella` | varchar(40) |  | \\N |  |
+| `record_id` | int(11) |  | \\N |  |
+| `azione` | enum('nuovo','modifica','eliminato') |  | \\N |  |
+| `descrizione` | varchar(255) |  | '' |  |
+| `modifiche` | mediumtext | sì | NULL |  |
+
+Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
 

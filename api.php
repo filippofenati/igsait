@@ -39,8 +39,9 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
+if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
 $ADMIN = ['admin'];
 
@@ -262,7 +263,7 @@ case 'dati':
         'pianoConti' => $admin ? array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'uso' => $r['uso']],
             db()->query('SELECT * FROM piano_conti WHERE azienda_id = ' . AZ() . ' ORDER BY tipo DESC, codice')->fetchAll()) : [],
         'tipiAllegato' => array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'inFatturazione' => (int)$r['in_fatturazione'], 'attivo' => (int)$r['attivo'],
-            'ambito' => $r['ambito'], 'campiContratto' => (int)$r['campi_contratto']], db()->query('SELECT * FROM tipi_allegato ORDER BY ambito DESC, nome')->fetchAll()),
+            'ambito' => $r['ambito'], 'campiContratto' => (int)$r['campi_contratto']], db()->query("SELECT * FROM doc_categorie WHERE divisione_id IS NULL AND padre_id IS NOT NULL AND ambito IN ('cliente', 'richiesta') ORDER BY ambito DESC, ordine, nome")->fetchAll()),
         'parametri' => puo($u, 'impostazioni') ? ['emailFatturazione' => impostazione('email_fatturazione', 'amministrazione@igsasrl.it')] : [], 'maggParziale' => magg_parziale_azienda()]);
 
 case 'mese':
@@ -573,6 +574,7 @@ case 'cantiere_salva':
     $AL = array_map('assunzione_valida', array_values($assLibere));
     $pdo = db();
     $pdo->beginTransaction();
+    $st0 = $pdo->prepare('SELECT DISTINCT contratto_id FROM canoni WHERE cantiere_id = ? AND contratto_id IS NOT NULL'); $st0->execute([(int)($c['id'] ?? 0)]); $ctPrima = array_map('intval', $st0->fetchAll(PDO::FETCH_COLUMN));
     if ($id) {
         $st = $pdo->prepare('UPDATE cantieri SET cliente_id = ?, nome = ?, inizio = ?, fine = ?, gestione_festivi = ?, tipologia = ?, area_id = ?, servizio_id = ?,
             destinazione_id = ?, codice_project = ?, note = ?, cliente_fatt_id = ?, azienda_id = ?, cdc_project = ?,
@@ -652,6 +654,16 @@ case 'cantiere_salva':
         $bid = $mappaB["$ci.$bj"]; $con = $b['insieme'] ? ($mappaB[$b['insieme'][0] . '.' . $b['insieme'][1]] ?? null) : null;
         $updI->execute([$con && $con !== $bid ? $con : null, $bid, $id]);
     }
+    // un contratto ha un solo cliente di fatturazione: quello dei suoi cantieri
+    $st = $pdo->prepare('SELECT DISTINCT contratto_id FROM canoni WHERE cantiere_id = ? AND contratto_id IS NOT NULL'); $st->execute([$id]);
+    $toccati = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    foreach ($toccati as $ct) {
+        $st = $pdo->prepare("SELECT CONCAT(c.numero, '/', c.anno) p, GROUP_CONCAT(DISTINCT COALESCE(cf.ragione_sociale, cl.ragione_sociale) SEPARATOR ', ') f, COUNT(DISTINCT COALESCE(k.cliente_fatt_id, k.cliente_id)) n
+            FROM contratti c JOIN canoni cn ON cn.contratto_id = c.id JOIN cantieri k ON k.id = cn.cantiere_id JOIN clienti cl ON cl.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id WHERE c.id = ? GROUP BY c.id");
+        $st->execute([$ct]); $x = $st->fetch();
+        if ($x && (int)$x['n'] > 1) errore("Il contratto {$x['p']} avrebbe cantieri con clienti di fatturazione diversi ({$x['f']}): il cliente di fatturazione è quello del cantiere e un contratto ne ha uno solo. Metti il cantiere in un altro contratto, oppure correggi il cliente di fatturazione dei cantieri.");
+    }
+    contratti_allinea_fatturazione(array_merge($toccati, $ctPrima ?? []));
     $pdo->commit();
     registra('cantiere_salva', $nome);
     json_out(['ok' => true, 'id' => $id]);
@@ -704,14 +716,7 @@ case 'tabella_salva':
         else db()->prepare("INSERT INTO $t (nome) VALUES (?)")->execute([$nome]);
         registra($t . '_salva', $nome);
     } elseif ($t === 'tipi_allegato') {
-        $nome = testo($in['nome'] ?? '', 60, true, 'Nome');
-        $amb = ($in['ambito'] ?? '') === 'cliente' ? 'cliente' : 'richiesta';
-        $inf = $amb === 'richiesta' && !empty($in['in_fatturazione']) ? 1 : 0;
-        $cc = $amb === 'cliente' && !empty($in['campi_contratto']) ? 1 : 0;
-        $att = empty($in['attivo']) ? 0 : 1;
-        if ($id) db()->prepare('UPDATE tipi_allegato SET nome = ?, ambito = ?, in_fatturazione = ?, campi_contratto = ?, attivo = ? WHERE id = ?')->execute([$nome, $amb, $inf, $cc, $att, $id]);
-        else db()->prepare('INSERT INTO tipi_allegato (nome, ambito, in_fatturazione, campi_contratto, attivo) VALUES (?, ?, ?, ?, ?)')->execute([$nome, $amb, $inf, $cc, $att]);
-        registra('tipo_allegato_salva', $nome);
+        errore('I tipi di documento dei clienti e degli allegati delle richieste extra ora sono sottocategorie: si gestiscono in Documenti → Categorie.');
     } elseif ($t === 'articoli') {
         $cod = testo($in['codice'] ?? '', 40, true, 'Codice articolo');
         $desc = testo($in['descrizione'] ?? '', 200, true, 'Descrizione');
@@ -783,8 +788,7 @@ case 'tabella_elimina':
         verifica_eliminabile('servizi', $id, 'il servizio', 'rinominalo se serve');
         db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
     } elseif ($t === 'tipi_allegato') {
-        verifica_eliminabile('tipi_allegato', $id, 'il tipo di allegato', 'disattivalo invece di eliminarlo');
-        db()->prepare('DELETE FROM tipi_allegato WHERE id = ?')->execute([$id]);
+        errore('I tipi di documento ora sono sottocategorie: si gestiscono in Documenti → Categorie.');
     } elseif ($t === 'articoli') {
         della_azienda('articoli', $id, 'Articolo');
         verifica_eliminabile('articoli', $id, 'l\'articolo', 'disattivalo invece di eliminarlo');
@@ -844,6 +848,7 @@ case 'richiesta_salva':
     if ($cant) {
         $k = cantiere_visibile($u, $cant);
         if ((int)$k['cliente_id'] !== $cli) errore('Il cantiere scelto non appartiene al cliente.');
+        $cliFatt = (int)($k['cliente_fatt_id'] ?? 0) ?: (int)$k['cliente_id'];   // il cliente di fatturazione è quello del cantiere
     }
     $serv = id_o_null('servizi', $in['servizioId'] ?? 0, 'Tipo servizio');
     $ogg = testo($in['oggetto'] ?? '', 200, true, 'Oggetto');
@@ -901,7 +906,7 @@ case 'rapportini':
     $all = [];
     if ($rows) {
         $ids = implode(',', array_map(fn($r) => (int)$r['id'], $rows));
-        foreach (db()->query("SELECT a.id, a.ref_id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.tipo_allegato_id, t.nome AS tipo_nome FROM allegati a LEFT JOIN tipi_allegato t ON t.id = a.tipo_allegato_id WHERE a.tipo = 'rapportino' AND a.ref_id IN ($ids) ORDER BY a.id") as $a) $all[(int)$a['ref_id']][] = allegato_json($a);
+        foreach (db()->query("SELECT a.id, a.ref_id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.tipo_allegato_id, t.nome AS tipo_nome FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.tipo_allegato_id WHERE a.tipo = 'rapportino' AND a.ref_id IN ($ids) ORDER BY a.id") as $a) $all[(int)$a['ref_id']][] = allegato_json($a);
         $celle = [];
         foreach (db()->query("SELECT ce.rapportino_id, ce.anno, ce.mese, ce.giorno, ce.riga, COALESCE(rm.dipendente, an.dipendente, '') AS dipendente, cm.valore
             FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
@@ -1051,12 +1056,12 @@ case 'allegato_carica':
     $tipo = (string)($_POST['tipo'] ?? '');
     $ref = (int)($_POST['ref'] ?? 0);
     if ($tipo === 'richiesta') { richiedi_perm('richieste', 'M'); richiesta_visibile($u, $ref); $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
-        $tipoAll = id_o_null('tipi_allegato', $_POST['tipoAllegato'] ?? 0, 'Tipo di allegato'); }
+        $tipoAll = tipo_documento_valido($_POST['tipoAllegato'] ?? 0, 'richiesta'); }
     elseif ($tipo === 'cliente') { richiedi_perm('anagrafiche', 'M'); documento_cliente($ref);
         $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc', 'application/zip' => 'docx'];
         $tipoAll = null; }
     elseif ($tipo === 'rapportino') { richiedi_perm('rapportini', 'M'); $r = rapportino_visibile($u, $ref); if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Il rapportino è già in fatturazione.'); $ammessi = ['application/pdf' => 'pdf'];
-        $tipoAll = (int)(db()->query("SELECT id FROM tipi_allegato WHERE nome = 'Rapportino'")->fetch()['id'] ?? 0) ?: null; }
+        $tipoAll = (int)(db()->query("SELECT id FROM doc_categorie WHERE ambito = 'richiesta' AND padre_id IS NOT NULL AND nome = 'Rapportino' ORDER BY id LIMIT 1")->fetch()['id'] ?? 0) ?: null; }
     elseif (in_array($tipo, ['prev_stampa', 'prev_corredo', 'prev_pdf'], true)) {
         richiedi_perm('preventivi', 'M'); preventivo_carica($ref); $tipoAll = null;
         $ammessi = $tipo === 'prev_pdf' ? ['application/pdf' => 'pdf'] : ($tipo === 'prev_stampa' ? ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png']
@@ -1168,7 +1173,7 @@ case 'allegato_classifica':
     $a = $st->fetch();
     if (!$a) errore('Allegato non trovato.', 404);
     richiesta_visibile($u, (int)$a['ref_id']);
-    db()->prepare('UPDATE allegati SET tipo_allegato_id = ? WHERE id = ?')->execute([id_o_null('tipi_allegato', $in['tipoAllegatoId'] ?? 0, 'Tipo di allegato'), $a['id']]);
+    db()->prepare('UPDATE allegati SET tipo_allegato_id = ? WHERE id = ?')->execute([tipo_documento_valido($in['tipoAllegatoId'] ?? 0, 'richiesta'), $a['id']]);
     json_out(['ok' => true]);
 
 case 'allegato_elimina':
@@ -1221,7 +1226,7 @@ case 'documenti_cliente':
     richiedi_perm('anagrafiche', 'L');
     $cid = (int)($_GET['cliente'] ?? 0);
     della_azienda('clienti', $cid, 'Cliente');
-    $st = db()->prepare('SELECT d.*, t.nome AS tipo_nome, t.campi_contratto FROM documenti_cliente d LEFT JOIN tipi_allegato t ON t.id = d.tipo_allegato_id WHERE d.cliente_id = ? ORDER BY d.data_inizio DESC, d.id DESC');
+    $st = db()->prepare('SELECT d.*, t.nome AS tipo_nome, t.campi_contratto FROM documenti_cliente d LEFT JOIN doc_categorie t ON t.id = d.tipo_allegato_id WHERE d.cliente_id = ? ORDER BY d.data_inizio DESC, d.id DESC');
     $st->execute([$cid]);
     $out = [];
     foreach ($st as $d) $out[] = ['id' => (int)$d['id'], 'tipoAllegatoId' => (int)($d['tipo_allegato_id'] ?? 0), 'tipo' => $d['tipo_nome'] ?? '', 'campiContratto' => (int)($d['campi_contratto'] ?? 0),
@@ -1235,9 +1240,9 @@ case 'documento_salva':
     $id = (int)($in['id'] ?? 0);
     $cli = id_o_null('clienti', $in['clienteId'] ?? 0, 'Cliente');
     if (!$cli) errore('Cliente mancante.');
-    $tipo = id_o_null('tipi_allegato', $in['tipoAllegatoId'] ?? 0, 'Tipo di documento');
+    $tipo = tipo_documento_valido($in['tipoAllegatoId'] ?? 0, 'cliente');
     if (!$tipo) errore('Scegli il tipo di documento (es. Contratto).');
-    $st = db()->prepare("SELECT campi_contratto FROM tipi_allegato WHERE id = ? AND ambito = 'cliente'");
+    $st = db()->prepare("SELECT campi_contratto FROM doc_categorie WHERE id = ? AND ambito = 'cliente'");
     $st->execute([$tipo]);
     $tt = $st->fetch();
     if (!$tt) errore('Tipo di documento non valido per un cliente.');
@@ -2826,19 +2831,28 @@ case 'doc_categorie_salva':
     richiedi_perm('documenti', 'M');
     $in = input();
     $dvc = divisione_corrente(); $dcDiv = ($dvc['codice'] ?? '') === 'facility' ? null : (int)$dvc['id'];
-    $mie = array_map(fn($c) => (int)$c['id'], doc_categorie_div());
+    $tutte = []; foreach (doc_categorie_div() as $x) $tutte[(int)$x['id']] = $x;
     $pdo = db();
     $pdo->beginTransaction();
+    $nomi = [];
     foreach (array_values((array)($in['categorie'] ?? [])) as $i => $c) {
         $nome = testo($c['nome'] ?? '', 80, false, 'Categoria'); if ($nome === '') continue;
+        if (isset($nomi[mb_strtolower($nome)])) errore("La categoria \"$nome\" è ripetuta: i nomi devono essere diversi.");
+        $nomi[mb_strtolower($nome)] = 1;
         $cid = (int)($c['id'] ?? 0);
-        if ($cid && !in_array($cid, $mie, true)) continue;
+        if ($cid && !isset($tutte[$cid])) continue;
+        $amb = $cid ? ($tutte[$cid]['ambito'] ?? 'archivio') : 'archivio';   // le categorie dei documenti dei clienti e delle richieste extra restano tali
         if ($cid) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = NULL WHERE id = ?')->execute([$nome, empty($c['attivo']) ? 0 : 1, $i + 1, $cid]);
         else { $pdo->prepare('INSERT INTO doc_categorie (nome, ordine, divisione_id) VALUES (?, ?, ?)')->execute([$nome, $i + 1, $dcDiv]); $cid = (int)$pdo->lastInsertId(); }
+        $sub = [];
         foreach (array_values((array)($c['figli'] ?? [])) as $j => $f) {
             $nf = testo($f['nome'] ?? '', 80, false, 'Sottocategoria'); if ($nf === '') continue;
-            if ((int)($f['id'] ?? 0)) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = ? WHERE id = ?')->execute([$nf, empty($f['attivo']) ? 0 : 1, $j + 1, $cid, (int)$f['id']]);
-            else $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES (?, ?, ?, ?)')->execute([$nf, $cid, $j + 1, $dcDiv]);
+            if (isset($sub[mb_strtolower($nf)])) errore("La sottocategoria \"$nf\" è ripetuta in \"$nome\".");
+            $sub[mb_strtolower($nf)] = 1;
+            $inf = $amb === 'richiesta' && !empty($f['inFatturazione']) ? 1 : 0; $cc = $amb === 'cliente' && !empty($f['campiContratto']) ? 1 : 0;
+            $fid = (int)($f['id'] ?? 0);
+            if ($fid && isset($tutte[$fid])) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = ?, ambito = ?, in_fatturazione = ?, campi_contratto = ? WHERE id = ?')->execute([$nf, empty($f['attivo']) ? 0 : 1, $j + 1, $cid, $amb, $inf, $cc, $fid]);
+            elseif (!$fid) $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id, ambito, in_fatturazione, campi_contratto) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([$nf, $cid, $j + 1, $dcDiv, $amb, $inf, $cc]);
         }
     }
     $pdo->commit();
@@ -2870,8 +2884,7 @@ case 'contratto_salva':
     della_azienda('clienti', $cli, 'Cliente');
     $dec = data_iso($in['decorrenza'] ?? '', 'Decorrenza'); $sca = data_iso($in['scadenza'] ?? '', 'Scadenza');
     if ($dec && $sca && $sca < $dec) errore('La scadenza è precedente alla decorrenza.');
-    $cliF = id_o_null('clienti', $in['clienteFattId'] ?? 0, 'Cliente di fatturazione');
-    if ($cliF) della_azienda('clienti', $cliF, 'Cliente di fatturazione');
+    $cliF = $id ? contratto_cliente_fatt($id) : null;   // pilotato dai cantieri del contratto
     if ($cliF === $cli) $cliF = null;
     $mp = numero_o_null($in['maggParziale'] ?? null, 'Maggiorazione rate non piene %', 100) ?? magg_parziale_azienda();
     $v = ['data' => $data, 'cliente_id' => $cli, 'cliente_fatt_id' => $cliF, 'magg_parziale' => $mp, 'oggetto' => testo($in['oggetto'] ?? '', 500, false, 'Oggetto'), 'decorrenza' => $dec, 'scadenza' => $sca,
@@ -2941,6 +2954,7 @@ case 'contratti_unisci':
     $pdo = db();
     $pdo->beginTransaction();
     contratti_unisci_dati($pdo, (int)$dest['id'], array_map(fn($c) => (int)$c['id'], $da), $u['username']);
+    contratti_allinea_fatturazione([(int)$dest['id']]);
     $pdo->commit();
     registra('contratti_unisci', "{$dest['numero']}/{$dest['anno']} <- " . implode(', ', array_map(fn($c) => "{$c['numero']}/{$c['anno']}", $da)));
     json_out(['ok' => true, 'id' => (int)$dest['id']]);
@@ -4009,6 +4023,46 @@ case 'contratti_report_invia':
     registra('contratti_report_invia', count($ids) . ' contratti a ' . implode(', ', $dest));
     json_out(['ok' => true, 'inviati' => count($dest)]);
 
+/* ================= storico delle modifiche alle anagrafiche ================= */
+case 'storico':
+    $u = richiedi();
+    $glob = (function () use ($u) { $st = db()->prepare('SELECT ruolo FROM utenti WHERE id = ?'); $st->execute([$u['id']]); return $st->fetchColumn() === 'admin'; })();
+    $tab = (string)($_GET['tabella'] ?? ''); $rid = (int)($_GET['id'] ?? 0);
+    $FUNZ = ['clienti' => 'anagrafiche', 'destinazioni' => 'anagrafiche', 'dipendenti' => 'anagrafiche', 'cantieri' => 'anagrafiche', 'contratti' => 'contratti', 'fornitori' => 'acq_anagrafiche',
+        'articoli' => 'acq_anagrafiche', 'str_cantieri' => 'str_cantieri', 'piano_conti' => 'analitica', 'servizi' => 'impostazioni', 'frequenze_fatturazione' => 'impostazioni', 'giustificativi' => 'impostazioni', 'utenti' => ''];
+    if ($tab !== '' && !isset($FUNZ[$tab])) errore('Tabella non valida.');
+    if ($rid) {   // storico di un record: chi può vedere quell'anagrafica
+        if (!$glob && ($FUNZ[$tab] === '' || !puo($u, $FUNZ[$tab]))) errore('Non hai accesso a questo storico.', 403);
+        $st = db()->prepare('SELECT * FROM storico_modifiche WHERE tabella = ? AND record_id = ? ORDER BY id DESC LIMIT 500'); $st->execute([$tab, $rid]);
+    } else {      // storico generale: amministratore generale
+        if (!$glob) errore('Lo storico generale è riservato all\'amministratore generale.', 403);
+        $w = ['1 = 1']; $p = [];
+        if ($tab !== '') { $w[] = 'tabella = ?'; $p[] = $tab; }
+        if (($x = trim((string)($_GET['q'] ?? ''))) !== '') { $w[] = '(descrizione LIKE ? OR utente LIKE ? OR modifiche LIKE ?)'; array_push($p, "%$x%", "%$x%", "%$x%"); }
+        if ($d = data_iso($_GET['dal'] ?? '', 'dal')) { $w[] = 'quando >= ?'; $p[] = $d; }
+        if ($d = data_iso($_GET['al'] ?? '', 'al')) { $w[] = 'quando < DATE_ADD(?, INTERVAL 1 DAY)'; $p[] = $d; }
+        $st = db()->prepare('SELECT * FROM storico_modifiche WHERE ' . implode(' AND ', $w) . ' ORDER BY id DESC LIMIT 500'); $st->execute($p);
+    }
+    $R = $st->fetchAll();
+    // nomi leggibili al posto dei codici dei collegamenti più comuni
+    $NOMI = ['cliente_id' => ['clienti', 'ragione_sociale'], 'cliente_fatt_id' => ['clienti', 'ragione_sociale'], 'destinazione_id' => ['destinazioni', 'nome'], 'area_id' => ['aree', 'nome'],
+        'servizio_id' => ['servizi', 'nome'], 'frequenza_id' => ['frequenze_fatturazione', 'nome'], 'conto_ricavo_id' => ['piano_conti', 'descrizione'], 'conto_id' => ['piano_conti', 'descrizione'],
+        'azienda_id' => ['aziende', 'nome'], 'committente_id' => ['clienti', 'ragione_sociale'], 'contratto_id' => ['str_contratti', 'codice']];
+    $cache = [];
+    $nome = function ($c, $v) use ($NOMI, &$cache) {
+        if ($v === null || $v === '' || !isset($NOMI[$c])) return $v;
+        [$t, $f] = $NOMI[$c]; $k = "$t|$v";
+        if (!array_key_exists($k, $cache)) { $s = db()->prepare("SELECT $f FROM `$t` WHERE id = ?"); $s->execute([(int)$v]); $cache[$k] = $s->fetchColumn(); }
+        return $cache[$k] !== false && $cache[$k] !== null ? $cache[$k] . " (#$v)" : "#$v";
+    };
+    $az = []; foreach (db()->query('SELECT id, nome FROM aziende') as $r) $az[(int)$r['id']] = $r['nome'];
+    json_out(['storico' => array_map(function ($r) use ($nome, $az) {
+        $m = json_decode((string)$r['modifiche'], true) ?: [];
+        $campi = []; foreach ($m as $c => [$a, $b]) $campi[] = ['campo' => $c, 'prima' => $nome($c, $a), 'dopo' => $nome($c, $b)];
+        return ['id' => (int)$r['id'], 'quando' => $r['quando'], 'utente' => $r['utente'], 'azienda' => $az[(int)$r['azienda_id']] ?? '', 'tabella' => $r['tabella'], 'recordId' => (int)$r['record_id'],
+            'azione' => $r['azione'], 'descrizione' => $r['descrizione'], 'campi' => $campi];
+    }, $R)]);
+
 /* ================= controllo integrità dei dati (amministratore generale) ================= */
 case 'integrita':
     $u = richiedi();
@@ -4376,8 +4430,8 @@ function ore_su_budget(int $cid, string $ore, ?string $inizio, string $chi): boo
 function sql_canoni_rate(): string
 {
     return 'SELECT k.*, cn.id AS canone_id, cn.descrizione AS canone_desc, cn.importo AS canone_mensile, cn.inizio, cn.fine, cn.fatturazione, cn.frequenza_id, cn.conto_ricavo_id,
-        f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cfc.ragione_sociale, cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
-        COALESCE(ct.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot, ct.magg_parziale
+        f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
+        COALESCE(k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot, ct.magg_parziale
         FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
         LEFT JOIN contratti ct ON ct.id = cn.contratto_id LEFT JOIN clienti cfc ON cfc.id = ct.cliente_fatt_id
         LEFT JOIN aziende az ON az.id = k.azienda_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id
@@ -4431,7 +4485,7 @@ function allegato_json(array $a): array
 function allegati_di(string $tipo, int $ref): array
 {
     $st = db()->prepare('SELECT a.id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.tipo_allegato_id, t.nome AS tipo_nome, COALESCE(t.in_fatturazione, 0) AS in_fatturazione
-        FROM allegati a LEFT JOIN tipi_allegato t ON t.id = a.tipo_allegato_id WHERE a.tipo = ? AND a.ref_id = ? ORDER BY a.id');
+        FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.tipo_allegato_id WHERE a.tipo = ? AND a.ref_id = ? ORDER BY a.id');
     $st->execute([$tipo, $ref]);
     return $st->fetchAll();
 }
@@ -4802,6 +4856,30 @@ function segnalazione_dettaglio(array $s): array
 }
 
 /* ---------- contratti ---------- */
+/** Cliente di fatturazione del contratto: quello dei suoi cantieri (tutti uguali), null se non ha cantieri. */
+/** Tipo di documento (sottocategoria dei documenti dei clienti o degli allegati delle richieste extra), o null. */
+function tipo_documento_valido($v, string $ambito): ?int
+{
+    $id = (int)$v; if (!$id) return null;
+    $st = db()->prepare('SELECT COUNT(*) FROM doc_categorie WHERE id = ? AND ambito = ? AND padre_id IS NOT NULL'); $st->execute([$id, $ambito]);
+    if (!(int)$st->fetchColumn()) errore('Tipo di documento non valido.');
+    return $id;
+}
+function contratto_cliente_fatt(int $cid): ?int
+{
+    $st = db()->prepare('SELECT DISTINCT COALESCE(k.cliente_fatt_id, k.cliente_id) FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id WHERE cn.contratto_id = ?'); $st->execute([$cid]);
+    $L = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    return count($L) === 1 ? $L[0] : null;
+}
+/** Allinea il cliente di fatturazione dei contratti a quello dei loro cantieri. */
+function contratti_allinea_fatturazione(array $ids): void
+{
+    foreach (array_unique(array_filter(array_map('intval', $ids))) as $c) {
+        $st = db()->prepare('SELECT cliente_id FROM contratti WHERE id = ?'); $st->execute([$c]); $cli = (int)$st->fetchColumn();
+        $cf = contratto_cliente_fatt($c);
+        db()->prepare('UPDATE contratti SET cliente_fatt_id = ? WHERE id = ?')->execute([$cf && $cf !== $cli ? $cf : null, $c]);
+    }
+}
 function contratto_carica(int $id): array
 {
     $st = db()->prepare('SELECT * FROM contratti WHERE id = ? AND azienda_id = ?');
@@ -5075,11 +5153,11 @@ function documenti_elenco(array $u): array
         $info['contratto'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id']];
     }
     $dc = [];
-    foreach ($q('SELECT d.id, d.cliente_id, d.descrizione, d.data_inizio, d.data_fine, d.data_rinnovo, t.nome AS tipo FROM documenti_cliente d LEFT JOIN tipi_allegato t ON t.id = d.tipo_allegato_id') as $r) $dc[(int)$r['id']] = $r;
+    foreach ($q('SELECT d.id, d.cliente_id, d.descrizione, d.data_inizio, d.data_fine, d.data_rinnovo, d.tipo_allegato_id AS tipo_id, t.nome AS tipo FROM documenti_cliente d LEFT JOIN doc_categorie t ON t.id = d.tipo_allegato_id') as $r) $dc[(int)$r['id']] = $r;
     // categorie
     $cats = doc_categorie_div();
     $cat = []; $perNome = [];
-    foreach ($cats as $c) { $cat[(int)$c['id']] = $c; $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
+    foreach ($cats as $c) { $cat[(int)$c['id']] = $c; if (($c['ambito'] ?? 'archivio') === 'archivio') $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
     $catDi = fn(string $n) => $perNome[mb_strtolower($n)] ?? ($perNome['altro'] ?? null);
     $links = [];
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
@@ -5105,14 +5183,16 @@ function documenti_elenco(array $u): array
         foreach ($R['cantiere'] ?? [] as $i) foreach ($info['cantiere'][$i] ?? [] as $k => $v) if ($v) $R[$k][] = $v;
         foreach ($R as $k => $v) $R[$k] = array_values(array_unique(array_filter($v, fn($i) => isset($O[$k][$i]))));
         if ($conArea && !empty($R['cantiere']) && !array_filter($R['cantiere'], fn($i) => isset($vis[$i]))) continue;
-        $cid = $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]) ? (int)$a['categoria_id'] : $catDi($catDef);
+        // categoria: quella scelta; per documenti dei clienti e allegati delle richieste il loro tipo (sottocategoria); altrimenti per nome
+        $tipoCat = $t === 'cliente' ? (int)($dc[$ref]['tipo_id'] ?? 0) : (in_array($t, ['richiesta', 'rapportino'], true) ? (int)($a['tipo_allegato_id'] ?? 0) : 0);
+        $cid = $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]) ? (int)$a['categoria_id'] : ($tipoCat && isset($cat[$tipoCat]) ? $tipoCat : $catDi($catDef));
         $docs[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
             'tipo' => $t, 'origine' => $origine, 'apri' => $apri, 'categoriaId' => $cid, 'categoriaImpostata' => $a['categoria_id'] !== null, 'descrizione' => $descr,
             'dataDoc' => $data ?? '', 'scadenza' => $scad ?? '', 'rel' => (object)$R, 'propri' => (object)$propri];
     }
     $oggetti = [];
     foreach ($O as $k => $m) $oggetti[$k] = array_map(fn($id, $n) => [$id, $n], array_keys($m), array_values($m));
-    return ['documenti' => $docs, 'oggetti' => $oggetti, 'tipiOggetto' => array_map(fn($k) => [$k, DOC_ETICHETTE[$k]], DOC_OGGETTI), 'categorie' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'padreId' => (int)($c['padre_id'] ?? 0), 'attivo' => (int)$c['attivo']], $cats)];
+    return ['documenti' => $docs, 'oggetti' => $oggetti, 'tipiOggetto' => array_map(fn($k) => [$k, DOC_ETICHETTE[$k]], DOC_OGGETTI), 'categorie' => array_map('categoria_json', $cats)];
 }
 /** Sostituisce i collegamenti propri del documento con quelli indicati (solo oggetti dell'azienda corrente). */
 function documenti_link_salva(int $id, $link, array $oggetti): void
@@ -5612,16 +5692,21 @@ function report_contratti_pdf(array $u, array $ids, bool $conCanone = false): st
 }
 
 /** Categorie della gestione documentale della divisione (Facility: quelle storiche comuni; altre divisioni: le proprie, create al primo uso). */
+function categoria_json(array $c): array
+{
+    return ['id' => (int)$c['id'], 'nome' => $c['nome'], 'padreId' => (int)($c['padre_id'] ?? 0), 'attivo' => (int)$c['attivo'], 'ambito' => $c['ambito'] ?? 'archivio',
+        'inFatturazione' => (int)($c['in_fatturazione'] ?? 0), 'campiContratto' => (int)($c['campi_contratto'] ?? 0)];
+}
 function doc_categorie_div(): array
 {
     $d = divisione_corrente();
-    if (($d['codice'] ?? '') === 'facility' || !$d) return db()->query('SELECT id, nome, padre_id, ordine, attivo FROM doc_categorie WHERE divisione_id IS NULL ORDER BY padre_id IS NOT NULL, ordine, nome')->fetchAll();
+    if (($d['codice'] ?? '') === 'facility' || !$d) return db()->query('SELECT id, nome, padre_id, ordine, attivo, ambito, in_fatturazione, campi_contratto FROM doc_categorie WHERE divisione_id IS NULL ORDER BY padre_id IS NOT NULL, ordine, nome')->fetchAll();
     $st = db()->prepare('SELECT COUNT(*) FROM doc_categorie WHERE divisione_id = ?'); $st->execute([$d['id']]);
     if (!(int)$st->fetchColumn()) {
         $o = 0; $ins = db()->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES (?, ?, ?, ?)');
         foreach (DOC_CATEGORIE_STRADE as $nome => $figli) { $ins->execute([$nome, null, ++$o, $d['id']]); $pid = (int)db()->lastInsertId(); foreach ($figli as $j => $f) $ins->execute([$f, $pid, $j + 1, $d['id']]); }
     }
-    $st = db()->prepare('SELECT id, nome, padre_id, ordine, attivo FROM doc_categorie WHERE divisione_id = ? ORDER BY padre_id IS NOT NULL, ordine, nome'); $st->execute([$d['id']]);
+    $st = db()->prepare('SELECT id, nome, padre_id, ordine, attivo, ambito, in_fatturazione, campi_contratto FROM doc_categorie WHERE divisione_id = ? ORDER BY padre_id IS NOT NULL, ordine, nome'); $st->execute([$d['id']]);
     return $st->fetchAll();
 }
 /** Gestione documentale della divisione Strade e autostrade. */
@@ -5651,7 +5736,7 @@ function documenti_elenco_strade(array $u): array
         } }
     $cats = doc_categorie_div();
     $cat = []; $perNome = [];
-    foreach ($cats as $c) { $cat[(int)$c['id']] = $c; $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
+    foreach ($cats as $c) { $cat[(int)$c['id']] = $c; if (($c['ambito'] ?? 'archivio') === 'archivio') $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
     $catDi = fn(string $n) => $perNome[mb_strtolower($n)] ?? ($perNome['altro'] ?? null);
     $links = [];
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
@@ -5679,5 +5764,5 @@ function documenti_elenco_strade(array $u): array
     $oggetti = [];
     foreach ($O as $k => $m) $oggetti[$k] = array_map(fn($id, $n) => [$id, $n], array_keys($m), array_values($m));
     return ['documenti' => $docs, 'oggetti' => $oggetti, 'tipiOggetto' => array_map(fn($k) => [$k, $k === 'cliente' ? 'Committente' : DOC_ETICHETTE[$k]], DOC_OGGETTI_STRADE),
-        'categorie' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'padreId' => (int)($c['padre_id'] ?? 0), 'attivo' => (int)$c['attivo']], $cats)];
+        'categorie' => array_map('categoria_json', $cats)];
 }

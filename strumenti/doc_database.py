@@ -33,7 +33,7 @@ LOGICHE = {'azienda_id': 'aziende', 'divisione_id': 'divisioni', 'cliente_id': '
     'servizio_id': 'servizi', 'area_id': 'aree', 'utente_id': 'utenti', 'articolo_id': 'articoli', 'fornitore_id': 'fornitori', 'conto_id': 'piano_conti',
     'conto_ricavo_id': 'piano_conti', 'frequenza_id': 'frequenze_fatturazione', 'richiesta_id': 'richieste_extra', 'rapportino_id': 'rapportini',
     'preventivo_id': 'preventivi', 'listino_id': 'listini', 'rda_id': 'rda', 'segnalazione_id': 'segnalazioni', 'allegato_id': 'allegati',
-    'tipo_allegato_id': 'tipi_allegato', 'modello_id': 'contratti_modelli', 'import_id': 'prj_import_excel', 'insieme_a': 'budget_ore',
+    'tipo_allegato_id': 'doc_categorie', 'modello_id': 'contratti_modelli', 'import_id': 'prj_import_excel', 'insieme_a': 'budget_ore',
     'committente_id': 'clienti', 'categoria_id': 'doc_categorie', 'padre_id': None, 'assunzione_id': 'assunzioni', 'tipo_id': 'tipi_segnalazione'}
 
 AREE = [
@@ -56,7 +56,7 @@ AREE = [
  ('Strade e autostrade', 'Accordi quadro / attuativi / ODL (albero in str_contratti) e cantieri della divisione Strade.',
   ['str_contratti', 'str_cantieri']),
  ('Documenti e allegati', 'Tutti i file caricati (allegati, con tipo e riferimento), archivio documentale con categorie a due livelli e collegamenti a più oggetti.',
-  ['allegati', 'documenti_link', 'doc_categorie']),
+  ['allegati', 'documenti_link', 'doc_categorie', 'tipi_allegato']),
 ]
 
 DESC = {
@@ -104,8 +104,10 @@ DESC = {
  'rda': 'Richieste d\'acquisto (RdA).', 'rda_righe': 'Righe dell\'RdA.', 'rda_fornitori': 'Fornitori interpellati per l\'RdA.', 'rda_offerte': 'Offerte ricevute.',
  'rda_eventi': 'Eventi del flusso autorizzativo dell\'RdA.', 'rda_messaggi': 'Messaggi (chat) dell\'RdA.',
  'str_contratti': 'Strade: accordi quadro, attuativi e ODL (albero con padre_id).', 'str_cantieri': 'Strade: cantieri collegati a committente, contratto e area.',
- 'allegati': 'Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nome, dimensione, azienda e divisione.',
- 'documenti_link': 'Collegamenti di un documento dell\'archivio a più oggetti (cliente, cantiere, contratto, …).', 'doc_categorie': 'Categorie dell\'archivio documentale (due livelli).',
+ 'allegati': 'Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nome, dimensione, azienda e divisione; categoria_id (archivio) e tipo_allegato_id (sottocategoria di doc_categorie per allegati di richieste e rapportini).',
+ 'documenti_link': 'Collegamenti di un documento dell\'archivio a più oggetti (cliente, cantiere, contratto, …).', 'doc_categorie': 'Categorie e sottocategorie di tutti i documenti (due livelli). ambito: archivio, cliente (tipi dei documenti dei clienti, con campi_contratto) o richiesta (tipi degli allegati delle richieste extra, con in_fatturazione).',
+ 'tipi_allegato': 'Tipi di allegato della versione precedente: dalla v81 sono sottocategorie di doc_categorie (tipo_vecchio_id); tabella conservata solo come storico.',
+ 'storico_modifiche': 'Storico delle modifiche alle anagrafiche: chi, quando, operazione e per ogni campo il valore prima e dopo (JSON).',
 }
 
 def relazioni(t):

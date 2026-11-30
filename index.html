@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v80">
+<link rel="stylesheet" href="assets/app.css?v=v81">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -59,8 +59,8 @@
       <div class="gsep">Analitica Project</div><button data-prog="facility" data-view="confronto">Preventivo / consuntivo</button><button data-prog="facility" data-view="prjimport">Import mensile da Project</button><button data-prog="facility" data-view="prjcdc">Centri di costo</button><button data-prog="facility" data-view="prjvds">Conversione VdS</button><button data-prog="facility" data-view="prjdati">Movimenti importati</button></div></div>
     <button data-prog="facility" data-view="documenti">Documenti</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
-      <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="integrita">Controllo integrità</button>
+      <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="doccategorie">Categorie dei documenti</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
+      <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="storico">Storico modifiche</button>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button></div></div>
@@ -341,7 +341,7 @@
         <div class="card"><h2>Aree</h2><p class="note">Le aree ora sono di ogni azienda e divisione e si creano e modificano in <b>Amministrazione → Aree</b> (amministratore generale o di azienda).</p></div>
         <div class="card"><h2>Tipi di servizio</h2><p class="note">Pulizie, facchinaggio, verde… da indicare sul cantiere.</p><div id="tbServizi"></div></div>
         <div class="card"><h2>Frequenze di fatturazione</h2><p class="note">Ogni quanti mesi si fattura un canone.</p><div id="tbFreq"></div></div>
-        <div class="card wide"><h2>Tipi di allegato</h2><p class="note">Ambito <b>Richiesta extra</b>: classificazione degli allegati delle richieste; con "in fatturazione" sono mostrati all'amministrazione nel rapportino da fatturare. Ambito <b>Cliente</b>: documenti dell'anagrafica cliente (es. Contratto, Capitolato); con "dati contratto" il documento chiede data inizio, fine, rinnovo e flag ISTAT.</p><div class="tscroll" id="tbTipiAll"></div></div>
+        <div class="card wide"><h2>Tipi di documento</h2><p class="note">I tipi dei documenti dei clienti (es. Contratto, Capitolato) e degli allegati delle richieste extra (es. Rapportino, Preventivo) ora sono sottocategorie della gestione documentale, insieme a tutte le altre categorie.</p><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" data-view-go="doccategorie">Apri Categorie dei documenti</button></div><div id="tbTipiAll" hidden></div></div>
         <div class="card wide"><h2>Giustificativi di assenza</h2>
           <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso. <b>Ore lavorate</b> (es. N): ore lavorate con un codice, es. N2 = 2 ore notturne.</p>
           <div class="tscroll" id="tbGiust"></div></div>
@@ -465,6 +465,8 @@
   <section class="view" id="v-aziende">
     <div class="page"><div id="azBox"></div><div id="depBox"></div></div>
   </section>
+  <section class="view" id="v-doccategorie"><div class="page"><div class="card" style="max-width:980px"><form id="dcCatForm" class="frm" style="grid-template-columns:1fr;min-width:0" onsubmit="return false"></form></div></div></section>
+  <section class="view" id="v-storico"><div class="page"><div id="stoBox"></div></div></section>
   <section class="view" id="v-integrita"><div class="page"><div id="intBox"></div></div></section>
   <section class="view" id="v-strcommittenti"><div class="page"><div id="scoBox"></div></div></section>
   <section class="view" id="v-fornitori"><div class="page"><div id="sfoBox"></div></div></section>
@@ -578,7 +580,7 @@
     </div>
   </section>
   <dialog id="docDlg"><form id="docForm" class="frm" style="grid-template-columns:1fr 1fr;min-width:0"></form></dialog>
-  <dialog id="dcCatDlg"><form id="dcCatForm" class="frm" style="grid-template-columns:1fr;min-width:0"></form></dialog>
+
 
   <!-- SEGNALAZIONI -->
   <section class="view" id="v-segnalazioni">
@@ -776,6 +778,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v80"></script>
+<script src="assets/app.js?v=v81"></script>
 </body>
 </html>

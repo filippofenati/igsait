@@ -103,8 +103,9 @@ const USI_RECORD = [
         ['cantieri', 'conto_ricavo_id = ?', 'cantiere', 'cantieri'],
         ['prj_vds_map', 'conto_id = ?', 'voce di spesa di Project', 'voci di spesa di Project'],
     ],
-    'tipi_allegato' => [
-        ['allegati', 'tipo_allegato_id = ?', 'allegato', 'allegati'],
+    'doc_categorie' => [
+        ['doc_categorie', 'padre_id = ?', 'sottocategoria', 'sottocategorie'],
+        ['allegati', 'categoria_id = ? OR tipo_allegato_id = ?', 'documento', 'documenti'],
         ['documenti_cliente', 'tipo_allegato_id = ?', 'documento del cliente', 'documenti del cliente'],
     ],
     'tipi_segnalazione' => [['segnalazioni', 'tipo_id = ?', 'segnalazione', 'segnalazioni']],
@@ -252,6 +253,16 @@ function controlli_integrita(bool $dettagli = true): array
     foreach ($orf as $o) { [$t, $c, $p, $txt] = $o; $idc = $o[4] ?? 'id'; $add('Collegamenti rotti', $txt, $q("SELECT x.$idc AS id FROM `$t` x LEFT JOIN `$p` y ON y.id = x.$c WHERE x.$c IS NOT NULL AND x.$c <> 0 AND y.id IS NULL"), fn($r) => "#{$r['id']}"); }
     $add('Collegamenti rotti', 'Canoni senza contratto', $q('SELECT cn.id, k.nome FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id WHERE cn.contratto_id IS NULL'), fn($r) => "{$r['nome']} (canone #{$r['id']})");
     $add('Collegamenti rotti', 'Assunzioni con dipendente non in anagrafica', $q('SELECT a.id, a.dipendente FROM assunzioni a LEFT JOIN dipendenti d ON d.id = a.dipendente_id WHERE d.id IS NULL'), fn($r) => $r['dipendente']);
+
+    // cliente di fatturazione: è quello del cantiere (anche per contratti e richieste extra)
+    $add('Fatturazione', 'Contratti con cantieri di clienti di fatturazione diversi', $q("SELECT ct.id, CONCAT(ct.numero, '/', ct.anno) p, ct.azienda_id, GROUP_CONCAT(DISTINCT COALESCE(cf.ragione_sociale, c.ragione_sociale) SEPARATOR ' / ') f
+        FROM contratti ct JOIN canoni cn ON cn.contratto_id = ct.id JOIN cantieri k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
+        GROUP BY ct.id HAVING COUNT(DISTINCT COALESCE(k.cliente_fatt_id, k.cliente_id)) > 1"), fn($r) => "Contratto {$r['p']}: {$r['f']}" . $nAz($r));
+    $add('Fatturazione', 'Contratti con un cliente di fatturazione diverso da quello dei loro cantieri', $q("SELECT ct.id, CONCAT(ct.numero, '/', ct.anno) p, ct.azienda_id, x.ragione_sociale a, MIN(COALESCE(cf.ragione_sociale, c.ragione_sociale)) b
+        FROM contratti ct JOIN clienti x ON x.id = ct.cliente_fatt_id JOIN canoni cn ON cn.contratto_id = ct.id JOIN cantieri k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
+        WHERE ct.cliente_fatt_id IS NOT NULL GROUP BY ct.id HAVING SUM(COALESCE(k.cliente_fatt_id, k.cliente_id) <> ct.cliente_fatt_id) > 0"), fn($r) => "Contratto {$r['p']}: sul contratto {$r['a']}, sui cantieri {$r['b']}" . $nAz($r));
+    $add('Fatturazione', 'Richieste extra aperte con un cliente di fatturazione diverso da quello del cantiere', $q("SELECT q.id, q.anno, q.numero, q.azienda_id FROM richieste_extra q JOIN cantieri k ON k.id = q.cantiere_id
+        WHERE q.stato NOT IN ('chiusa', 'annullata', 'fatturata') AND q.cliente_fatt_id IS NOT NULL AND q.cliente_fatt_id <> COALESCE(k.cliente_fatt_id, k.cliente_id)"), fn($r) => sprintf('Richiesta %d/%03d', $r['anno'], $r['numero']) . $nAz($r));
 
     // dati formalmente errati
     foreach (['clienti' => 'Clienti', 'fornitori' => 'Fornitori'] as $t => $n) {

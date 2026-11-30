@@ -708,3 +708,10 @@ select.manca{border-color:var(--bad)!important;background:#fff5f5}
 table.cal .espb{border:0;background:none;cursor:pointer;font-size:12px;padding:0 4px 0 0;color:#33505f;line-height:1}
 table.cal tr.rpd td{background:#f7f9fb;color:#5b6f7b;font-size:12px}
 table.cal tr.rpd td.c-name{padding-left:22px;font-style:italic}
+
+table.sto tr.sto-h td{border-top:2px solid var(--line)}
+table.sto td{vertical-align:top;font-size:13px}
+.dccat.dcspec{background:#f6f9fc;border-left:3px solid #2f6f8f;padding-left:8px}
+#dcCatForm .dccat .rowflex{flex-wrap:nowrap;justify-content:flex-start;gap:10px;align-items:center}
+#dcCatForm .dccat .rowflex .tbin{width:280px;flex:0 0 auto}
+#dcCatForm .dccat .rowflex .chk{white-space:nowrap}
