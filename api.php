@@ -5455,8 +5455,7 @@ function report_contratti_pdf(array $u, array $ids): string
         $P->testo($P->m + 12, $P->y + 9, 'Contratto ' . $c['numero'] . '/' . $c['anno'] . ' · ' . $c['ragione_sociale'], 15, true, $BLU);
         $P->testo($P->m + 12, $P->y + 30, mb_strimwidth((string)$c['oggetto'], 0, 120, '…'), 9.5);
         $stati = STATI_CONTRATTO;
-        $P->testo($P->m + 12, $P->y + 46, 'Durata: ' . rep_periodo($c['decorrenza'], $c['scadenza']) . '   ·   Stato: ' . ($stati[$c['stato']] ?? $c['stato'])
-            . ($imp && $c['valore_annuo'] !== null ? '   ·   Valore annuo: € ' . number_format((float)$c['valore_annuo'], 2, ',', '.') : ''), 9, false, $GRIGIO);
+        $P->testo($P->m + 12, $P->y + 46, 'Durata: ' . rep_periodo($c['decorrenza'], $c['scadenza']) . '   ·   Stato: ' . ($stati[$c['stato']] ?? $c['stato']), 9, false, $GRIGIO);   // nessun dato economico nel report
         $P->y += 76;
         $st = db()->prepare("SELECT cn.*, kt.nome AS cant, kt.inizio AS kini, kt.fine AS kfin, d.nome AS dest, d.indirizzo, d.citta FROM canoni cn JOIN cantieri kt ON kt.id = cn.cantiere_id
             LEFT JOIN destinazioni d ON d.id = kt.destinazione_id WHERE cn.contratto_id = ? AND $w ORDER BY kt.nome, cn.inizio, cn.id");
@@ -5464,7 +5463,7 @@ function report_contratti_pdf(array $u, array $ids): string
         $C = $st->fetchAll();
         $attivi = array_filter($C, fn($x) => !$x['fine'] || $x['fine'] >= $oggi);
         if ($attivi) $C = array_values($attivi);
-        if (!$C) { $P->paragrafo('Nessun canone, budget ore o assunzione collegati a questo contratto.', 9.5, false, $GRIGIO); continue; }
+        if (!$C) { $P->paragrafo('Nessun cantiere, budget ore o assunzione collegati a questo contratto.', 9.5, false, $GRIGIO); continue; }
         $cantCorr = null;
         foreach ($C as $cn) {
             if ($cn['cantiere_id'] !== $cantCorr) {
@@ -5477,8 +5476,7 @@ function report_contratti_pdf(array $u, array $ids): string
                 if ($luogo !== '') { $P->testo($P->m + 2, $P->y, $luogo, 8.5, false, $GRIGIO); $P->y += 13; }
             }
             $P->spazio(40);
-            $P->testo($P->m, $P->y + 2, 'Canone' . ($cn['descrizione'] ? ': ' . $cn['descrizione'] : '') . '  ·  ' . rep_periodo($cn['inizio'], $cn['fine'])
-                . ($imp && $cn['importo'] !== null ? '  ·  € ' . number_format((float)$cn['importo'], 2, ',', '.') . ' al mese' : ''), 9.5, true, $BLU);
+            $P->testo($P->m, $P->y + 2, 'Periodo di servizio' . ($cn['descrizione'] ? ': ' . $cn['descrizione'] : '') . '  ·  ' . rep_periodo($cn['inizio'], $cn['fine']), 9.5, true, $BLU);
             $P->y += 16;
             $sb = db()->prepare('SELECT * FROM budget_ore WHERE canone_id = ? ORDER BY id'); $sb->execute([$cn['id']]);
             $B = $sb->fetchAll();
@@ -5488,7 +5486,7 @@ function report_contratti_pdf(array $u, array $ids): string
                 $ore = json_decode($b['ore'], true) ?: [];
                 $P->spazio(70);
                 $P->testo($P->m, $P->y, 'Budget ore' . ($b['descrizione'] ? ' · ' . $b['descrizione'] : (count($B) > 1 ? ' ' . ($j + 1) : '')) . '  ·  ' . rep_periodo($ini, $fin)
-                    . '  ·  ' . rep_ore(array_sum($ore)) . ' h ogni 28 giorni', 9, true);
+                    . '  ·  ' . (rep_ore(array_sum($ore)) ?: '0') . ' h ogni 28 giorni', 9, true);
                 $P->y += 13;
                 $P->tabella(array_merge([['Budget', 113, 'L']], array_map(fn($g) => [$g, 46, 'C'], $GG), [['Totale', 92, 'R']]), rep_settimane($ore));
                 // assunzioni: del budget e sommate da altri budget
