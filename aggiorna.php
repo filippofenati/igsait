@@ -156,6 +156,7 @@ case 'diagnosi':
     try { $R['posta_arrivo'] = $pdo->query("SELECT stato, azienda_id, COUNT(*) n FROM posta_arrivo GROUP BY stato, azienda_id")->fetchAll(); } catch (Throwable $e) { $R['posta_arrivo'] = 'tabella non presente'; }
     $R['aziende'] = $pdo->query("SELECT a.id, a.nome, GROUP_CONCAT(d.codice) divisioni FROM aziende a LEFT JOIN divisioni d ON d.azienda_id = a.id AND d.attivo = 1 GROUP BY a.id")->fetchAll();
     foreach (['str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_listini', 'str_voci'] as $t) { try { $R['conteggi'][$t] = $pdo->query("SELECT azienda_id, COUNT(*) n FROM $t GROUP BY azienda_id")->fetchAll(); } catch (Throwable $e) {} }
+    if (!empty($in['meteo'])) { if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; $m = str_meteo(44.49, 11.34, gmdate('Y-m-d', time() - 86400 * 3)); unset($m['ore']); $R['meteo_prova'] = $m; }
     $R['richieste_email'] = $pdo->query("SELECT azienda_id, stato, COUNT(*) n FROM richieste_extra WHERE origine = 'email' GROUP BY azienda_id, stato")->fetchAll();
     $R['registro'] = $pdo->query("SELECT ts, azione, LEFT(dettaglio, 200) d FROM registro WHERE azione LIKE 'posta%' OR (azione = 'errore' AND dettaglio LIKE 'posta%') ORDER BY id DESC LIMIT 15")->fetchAll();
     esci(['ok' => true] + $R);

@@ -48,6 +48,7 @@ const USI_RECORD = [
         ['documenti_link', "oggetto = 'cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'dipendenti' => [
+        ['str_prest_righe', 'dipendente_id = ?', 'riga di documento prestazione (Strade)', 'righe di documenti prestazione (Strade)'],
         ['assunzioni', 'dipendente_id = ?', 'previsto su un budget', 'previsti su budget'],
         ['righe_mese', 'dipendente_id = ?', 'riga aggiunta in un mese', 'righe aggiunte nei mesi'],
         ['costi_orari', 'dipendente_id = ?', 'costo orario', 'costi orari'],
@@ -77,6 +78,7 @@ const USI_RECORD = [
         ['segnalazioni', 'responsabile_id = ?', 'segnalazione come responsabile', 'segnalazioni come responsabile'],
     ],
     'fornitori' => [
+        ['str_prest_righe', 'fornitore_id = ?', 'riga di documento prestazione (Strade)', 'righe di documenti prestazione (Strade)'],
         ['rda_fornitori', 'fornitore_id = ?', 'richiesta d\'acquisto', 'richieste d\'acquisto'],
         ['rda_offerte', 'fornitore_id = ?', 'offerta', 'offerte'],
         ['rda', 'fornitore_prop_id = ?', 'proposta in richiesta d\'acquisto', 'proposte in richieste d\'acquisto'],
@@ -84,6 +86,7 @@ const USI_RECORD = [
         ['documenti_link', "oggetto = 'fornitore' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'articoli' => [
+        ['str_prest_righe', 'articolo_id = ?', 'riga di documento prestazione (Strade)', 'righe di documenti prestazione (Strade)'],
         ['budget_mat', 'articolo_id = ?', 'riga di budget materiali', 'righe di budget materiali'],
         ['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'],
         ['richiesta_righe', 'articolo_id = ?', 'riga di richiesta extra', 'righe di richieste extra'],
@@ -128,9 +131,11 @@ const USI_RECORD = [
         ['richieste_extra', 'id = (SELECT richiesta_id FROM preventivi WHERE id = ?)', 'richiesta extra che lo evade', 'richieste extra che lo evadono'],
         ['documenti_link', "oggetto = 'preventivo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
-    'str_cantieri' => [['documenti_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_cantieri' => [['str_prestazioni', 'cantiere_id = ?', 'documento prestazione', 'documenti prestazione'], ['documenti_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
     'str_accordi_quadro' => [['str_attuativi', 'aq_id = ?', 'attuativo', 'attuativi'], ['str_cantieri', 'aq_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
     'str_attuativi' => [['str_odl', 'att_id = ?', 'ODL', 'ODL'], ['str_cantieri', 'att_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_att' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_mezzi' => [['str_prest_righe', 'mezzo_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione']],
+    'str_attrezzature' => [['str_prest_righe', 'attrezzatura_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione']],
     'str_voci' => [['str_listino_righe', 'voce_id = ?', 'riga di listino', 'righe di listino']],
     'str_listini' => [['str_accordi_quadro', 'listino_id = ?', 'accordo quadro', 'accordi quadro'], ['str_attuativi', 'listino_id = ?', 'attuativo', 'attuativi'], ['str_odl', 'listino_id = ?', 'ODL', 'ODL']],
     'str_odl' => [['str_cantieri', 'odl_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_odl' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],

@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 52** (85 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 53** (89 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -39,7 +39,7 @@ erDiagram
 5. [Extra, segnalazioni e commerciale](#extra-segnalazioni-e-commerciale) — `richieste_extra`, `posta_arrivo`, `richiesta_righe`, `rapportini`, `collegamenti_extra`, `attivita_extra`, `segnalazioni`, `segnalazioni_stati`, `tipi_segnalazione`, `preventivi`, `preventivi_stati`, `preventivi_modelli`, `listini`, `listino_righe`
 6. [Fatturazione e contabilità analitica](#fatturazione-e-contabilit-analitica) — `rate_fatturazione`, `movimenti_analitici`, `mesi_analitica`, `piano_conti`, `prj_analitica`, `prj_import_excel`, `prj_vds_map`
 7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_righe`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
-8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`
+8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`, `str_mezzi`, `str_attrezzature`, `str_prestazioni`, `str_prest_righe`
 9. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
 10. Altre tabelle — `storico_modifiche`
 
@@ -1671,26 +1671,36 @@ Accordi quadro, attuativi e ODL (tre tabelle separate, senza albero) e cantieri 
 ```mermaid
 erDiagram
     aree ||--o{ str_cantieri : "area_id"
+    articoli ||--o{ str_prest_righe : "articolo_id"
     aziende ||--o{ str_accordi_quadro : "azienda_id"
+    aziende ||--o{ str_attrezzature : "azienda_id"
     aziende ||--o{ str_attuativi : "azienda_id"
     aziende ||--o{ str_cantieri : "azienda_id"
     aziende ||--o{ str_listini : "azienda_id"
+    aziende ||--o{ str_mezzi : "azienda_id"
     aziende ||--o{ str_odl : "azienda_id"
+    aziende ||--o{ str_prestazioni : "azienda_id"
     aziende ||--o{ str_voci : "azienda_id"
     clienti ||--o{ str_accordi_quadro : "committente_id"
     clienti ||--o{ str_attuativi : "committente_id"
     clienti ||--o{ str_cantieri : "committente_id"
     clienti ||--o{ str_listini : "committente_id"
     clienti ||--o{ str_odl : "committente_id"
+    dipendenti ||--o{ str_prest_righe : "dipendente_id"
+    fornitori ||--o{ str_prest_righe : "fornitore_id"
     str_accordi_quadro ||--o{ str_attuativi : "aq_id"
     str_accordi_quadro ||--o{ str_cantieri : "aq_id"
+    str_attrezzature ||--o{ str_prest_righe : "attrezzatura_id"
     str_attuativi ||--o{ str_cantieri : "att_id"
     str_attuativi ||--o{ str_odl : "att_id"
+    str_cantieri ||--o{ str_prestazioni : "cantiere_id"
     str_listini ||--o{ str_accordi_quadro : "listino_id"
     str_listini ||--o{ str_attuativi : "listino_id"
     str_listini ||--o{ str_listino_righe : "listino_id"
     str_listini ||--o{ str_odl : "listino_id"
+    str_mezzi ||--o{ str_prest_righe : "mezzo_id"
     str_odl ||--o{ str_cantieri : "odl_id"
+    str_prestazioni ||--o{ str_prest_righe : "prestazione_id"
     str_voci ||--o{ str_listino_righe : "voce_id"
 ```
 
@@ -1872,6 +1882,107 @@ Univoci: `(listino_id, voce_id)`
 
 Relazioni: `listino_id` → `str_listini` (vincolo FK, alla cancellazione: cascade); `voce_id` → `str_voci` (vincolo FK, alla cancellazione: restrict)
 
+### `str_mezzi`
+
+Strade: anagrafica dei mezzi (codice, descrizione, targa, tipo).
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `codice` | varchar(40) |  | \\N |  |
+| `descrizione` | varchar(200) |  | \\N |  |
+| `targa` | varchar(20) |  | '' |  |
+| `tipo` | varchar(80) |  | '' |  |
+| `note` | text | sì | NULL |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(azienda_id, codice)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `str_attrezzature`
+
+Strade: anagrafica delle attrezzature (codice, descrizione, matricola, tipo).
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `codice` | varchar(40) |  | \\N |  |
+| `descrizione` | varchar(200) |  | \\N |  |
+| `matricola` | varchar(60) |  | '' |  |
+| `tipo` | varchar(80) |  | '' |  |
+| `note` | text | sì | NULL |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(azienda_id, codice)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `str_prestazioni`
+
+Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n): data di esecuzione, descrizione e meteo del giorno da Open-Meteo (min/max, condizioni, pioggia, vento, link, dati orari in meteo_dati; la scheda SVG è tra gli allegati str_prest).
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `cantiere_id` | int(11) |  | \\N | → `str_cantieri.id` |
+| `anno` | smallint(6) |  | \\N |  |
+| `numero` | int(11) |  | \\N |  |
+| `data` | date |  | \\N |  |
+| `descrizione` | varchar(255) |  | '' |  |
+| `note` | text | sì | NULL |  |
+| `meteo_tmin` | decimal(4,1) | sì | NULL |  |
+| `meteo_tmax` | decimal(4,1) | sì | NULL |  |
+| `meteo_codice` | smallint(6) | sì | NULL |  |
+| `meteo_descr` | varchar(120) |  | '' |  |
+| `meteo_pioggia` | decimal(6,1) | sì | NULL |  |
+| `meteo_vento` | decimal(5,1) | sì | NULL |  |
+| `meteo_link` | varchar(600) |  | '' |  |
+| `meteo_dati` | mediumtext | sì | NULL |  |
+| `meteo_il` | datetime | sì | NULL |  |
+| `meteo_errore` | varchar(255) |  | '' |  |
+| `creato` | datetime |  | \\N |  |
+| `creato_da` | varchar(60) |  | '' |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+| `versione` | int(11) |  | 1 |  |
+
+Univoci: `(azienda_id, anno, numero)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: restrict)
+
+### `str_prest_righe`
+
+Strade: righe del documento prestazione: personale (dipendente e ore), mezzo e attrezzatura (ore), materiale (da magazzino, da mezzo, da ordine o DDT del fornitore) e noleggio, con quantità, U.M., costo unitario, fornitore e documento.
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `prestazione_id` | int(11) |  | \\N | → `str_prestazioni.id` |
+| `tipo` | enum('personale','mezzo','attrezzatura','materiale','noleggio') |  | \\N |  |
+| `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
+| `mezzo_id` | int(11) | sì | NULL | → `str_mezzi.id` |
+| `attrezzatura_id` | int(11) | sì | NULL | → `str_attrezzature.id` |
+| `articolo_id` | int(11) | sì | NULL | → `articoli.id` |
+| `fornitore_id` | int(11) | sì | NULL | → `fornitori.id` |
+| `origine` | varchar(12) |  | '' |  |
+| `descrizione` | varchar(255) |  | '' |  |
+| `quantita` | decimal(12,3) |  | 0.000 |  |
+| `um` | varchar(12) |  | '' |  |
+| `costo_unitario` | decimal(14,4) | sì | NULL |  |
+| `documento` | varchar(80) |  | '' |  |
+| `note` | varchar(255) |  | '' |  |
+| `ordine` | smallint(6) |  | 0 |  |
+
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `attrezzatura_id` → `str_attrezzature` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `mezzo_id` → `str_mezzi` (vincolo FK, alla cancellazione: restrict); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: cascade)
+
 ## Documenti e allegati
 
 Tutti i file caricati (allegati, con tipo e riferimento), archivio documentale con categorie a due livelli e collegamenti a più oggetti.
@@ -1893,7 +2004,7 @@ Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nom
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `tipo` | enum('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda') |  | \\N |  |
+| `tipo` | enum('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda') |  | \\N |  |
 | `ref_id` | int(11) |  | \\N |  |
 | `nome` | varchar(200) |  | \\N |  |
 | `file` | varchar(120) |  | \\N |  |

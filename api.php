@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -3755,6 +3755,140 @@ case 'str_importa':
     registra('str_importa', json_encode($r));
     json_out(['ok' => true] + $r);
 
+/* ---------- mezzi e attrezzature (anagrafiche della divisione Strade) ---------- */
+case 'str_risorse':
+    $u = str_richiedi();
+    if (!puo($u, 'str_anagrafiche') && !puo($u, 'str_prestazioni')) errore('Non hai accesso a mezzi e attrezzature.', 403);
+    $out = [];
+    foreach (['mezzi' => 'str_mezzi', 'attrezzature' => 'str_attrezzature'] as $k => $t) {
+        $st = db()->prepare("SELECT x.*, (SELECT COUNT(*) FROM str_prest_righe r WHERE r." . ($k === 'mezzi' ? 'mezzo_id' : 'attrezzatura_id') . " = x.id) n FROM $t x WHERE x.azienda_id = ? ORDER BY x.codice"); $st->execute([AZ()]);
+        $out[$k] = array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'targa' => $x['targa'] ?? '', 'matricola' => $x['matricola'] ?? '', 'tipo' => $x['tipo'],
+            'note' => $x['note'] ?? '', 'attivo' => (int)$x['attivo'], 'nUsi' => (int)$x['n']], $st->fetchAll());
+    }
+    json_out($out + ['modifica' => puo($u, 'str_anagrafiche', 'M')]);
+
+case 'str_risorsa_salva':
+    $u = str_richiedi('str_anagrafiche', 'M');
+    $in = input(); $id = (int)($in['id'] ?? 0); $mz = ($in['genere'] ?? '') === 'mezzo'; $t = $mz ? 'str_mezzi' : 'str_attrezzature';
+    $c = ['codice' => testo($in['codice'] ?? '', 40, true, 'Codice'), 'descrizione' => testo($in['descrizione'] ?? '', 200, true, 'Descrizione'), ($mz ? 'targa' : 'matricola') => strtoupper(testo($in[$mz ? 'targa' : 'matricola'] ?? '', $mz ? 20 : 60, false, $mz ? 'Targa' : 'Matricola')),
+        'tipo' => testo($in['tipo'] ?? '', 80, false, 'Tipo'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
+    $st = db()->prepare("SELECT id FROM $t WHERE azienda_id = ? AND LOWER(codice) = LOWER(?) AND id <> ?"); $st->execute([AZ(), $c['codice'], $id]);
+    if ($st->fetch()) errore('Codice già usato.');
+    if ($id) { della_azienda($t, $id, $mz ? 'Mezzo' : 'Attrezzatura'); $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c)));
+        db()->prepare("UPDATE $t SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($c), [$u['username'], $id])); }
+    else { db()->prepare("INSERT INTO $t (" . implode(', ', array_keys($c)) . ', aggiornato, aggiornato_da, azienda_id) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?, ?)')->execute(array_merge(array_values($c), [$u['username'], AZ()])); $id = (int)db()->lastInsertId(); }
+    registra('str_risorsa_salva', ($mz ? 'mezzo ' : 'attrezzatura ') . $c['codice']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'str_risorsa_elimina':
+    $u = str_richiedi('str_anagrafiche', 'M');
+    $in = input(); $id = (int)($in['id'] ?? 0); $t = ($in['genere'] ?? '') === 'mezzo' ? 'str_mezzi' : 'str_attrezzature';
+    della_azienda($t, $id, 'Elemento');
+    verifica_eliminabile($t, $id, 'l\'elemento', 'segnalo come non attivo');
+    db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
+    registra('str_risorsa_elimina', "$t $id");
+    json_out(['ok' => true]);
+
+/* ---------- documenti prestazione (uno o più per giorno e cantiere) ---------- */
+case 'str_prestazioni':
+    $u = str_richiedi('str_prestazioni', 'L');
+    [$w, $p] = solo_area($u, 'k');
+    $W = ["p.azienda_id = ?", $w]; $P = array_merge([AZ()], $p);
+    if ($c = (int)($_GET['cantiere'] ?? 0)) { $W[] = 'p.cantiere_id = ?'; $P[] = $c; }
+    if ($d = data_iso($_GET['dal'] ?? '', 'dal')) { $W[] = 'p.data >= ?'; $P[] = $d; }
+    if ($d = data_iso($_GET['al'] ?? '', 'al')) { $W[] = 'p.data <= ?'; $P[] = $d; }
+    if (($q = trim((string)($_GET['q'] ?? ''))) !== '') { $W[] = '(k.codice LIKE ? OR k.descrizione LIKE ? OR k.codice_committente LIKE ? OR p.descrizione LIKE ?)'; array_push($P, "%$q%", "%$q%", "%$q%", "%$q%"); }
+    $st = db()->prepare("SELECT p.*, k.codice k_codice, k.descrizione k_desc,
+        (SELECT COALESCE(SUM(quantita), 0) FROM str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo = 'personale') ore_personale,
+        (SELECT COALESCE(SUM(quantita), 0) FROM str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo = 'mezzo') ore_mezzi,
+        (SELECT COALESCE(SUM(quantita), 0) FROM str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo = 'attrezzatura') ore_attr,
+        (SELECT COUNT(*) FROM str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo IN ('materiale', 'noleggio')) n_mat
+        FROM str_prestazioni p JOIN str_cantieri k ON k.id = p.cantiere_id WHERE " . implode(' AND ', $W) . ' ORDER BY p.data DESC, p.id DESC LIMIT 500');
+    $st->execute($P);
+    json_out(['prestazioni' => array_map(fn($x) => str_prestazione_json($x), $st->fetchAll()), 'modifica' => puo($u, 'str_prestazioni', 'M')]);
+
+case 'str_prestazione':
+    $u = str_richiedi('str_prestazioni', 'L');
+    $id = (int)($_GET['id'] ?? 0);
+    $tab = [];
+    if (!empty($_GET['tabelle'])) {
+        $az = AZ();
+        $tab['dipendenti'] = db()->query("SELECT id, nominativo FROM dipendenti WHERE azienda_id = $az AND attivo = 1 ORDER BY nominativo")->fetchAll();
+        $tab['mezzi'] = db()->query("SELECT id, codice, descrizione, targa FROM str_mezzi WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll();
+        $tab['attrezzature'] = db()->query("SELECT id, codice, descrizione FROM str_attrezzature WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll();
+        $tab['articoli'] = db()->query("SELECT id, codice, descrizione, um FROM articoli WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll();
+        $tab['fornitori'] = db()->query("SELECT id, ragione_sociale nome FROM fornitori WHERE azienda_id = $az AND attivo = 1 ORDER BY ragione_sociale")->fetchAll();
+    }
+    json_out(['prestazione' => $id ? str_prestazione_json(str_prestazione_visibile($u, $id), true) : null, 'tabelle' => $tab, 'modifica' => puo($u, 'str_prestazioni', 'M')]);
+
+case 'str_prestazione_salva':
+    $u = str_richiedi('str_prestazioni', 'M');
+    $in = input(); $id = (int)($in['id'] ?? 0);
+    $k = str_cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
+    $data = data_iso($in['data'] ?? '', 'data di esecuzione'); if (!$data) errore('Indica la data di esecuzione.');
+    $desc = testo($in['descrizione'] ?? '', 255, false, 'Descrizione'); $note = testo($in['note'] ?? '', 8000, false, 'Note');
+    $TIPI = ['personale' => ['dipendente_id', 'dipendenti'], 'mezzo' => ['mezzo_id', 'str_mezzi'], 'attrezzatura' => ['attrezzatura_id', 'str_attrezzature'], 'materiale' => [null, null], 'noleggio' => [null, null]];
+    $righe = [];
+    foreach ((array)($in['righe'] ?? []) as $i => $r) {
+        $tp = (string)($r['tipo'] ?? ''); if (!isset($TIPI[$tp])) continue;
+        $q = numero_o_null($r['quantita'] ?? null, 'Quantità', 999999) ?? 0;
+        $x = ['tipo' => $tp, 'dipendente_id' => null, 'mezzo_id' => null, 'attrezzatura_id' => null, 'articolo_id' => null, 'fornitore_id' => null, 'origine' => '', 'descrizione' => testo($r['descrizione'] ?? '', 255, false, 'Descrizione'),
+            'quantita' => $q, 'um' => strtoupper(testo($r['um'] ?? '', 12, false, 'U.M.')), 'costo_unitario' => null, 'documento' => testo($r['documento'] ?? '', 80, false, 'Documento'), 'note' => testo($r['note'] ?? '', 255, false, 'Note'), 'ordine' => $i];
+        [$col, $tab] = $TIPI[$tp];
+        if ($col) {
+            $rid = (int)($r[['personale' => 'dipendenteId', 'mezzo' => 'mezzoId', 'attrezzatura' => 'attrezzaturaId'][$tp]] ?? 0);
+            if (!$rid) errore('Riga di ' . $tp . ': scegli ' . ['personale' => 'il dipendente', 'mezzo' => 'il mezzo', 'attrezzatura' => "l'attrezzatura"][$tp] . '.');
+            della_azienda($tab, $rid, ucfirst($tp)); $x[$col] = $rid; $x['um'] = 'H';
+            if ($q <= 0 || $q > 24) errore('Le ore di ogni riga devono essere tra 0 e 24.');
+        } else {
+            $x['origine'] = in_array($r['origine'] ?? '', ['magazzino', 'mezzo', 'ordine', 'ddt', 'noleggio'], true) ? $r['origine'] : ($tp === 'noleggio' ? 'noleggio' : 'magazzino');
+            if ($a = (int)($r['articoloId'] ?? 0)) { della_azienda('articoli', $a, 'Articolo'); $x['articolo_id'] = $a; }
+            if ($f = (int)($r['fornitoreId'] ?? 0)) { della_azienda('fornitori', $f, 'Fornitore'); $x['fornitore_id'] = $f; }
+            if ($x['origine'] === 'mezzo' && ($m = (int)($r['mezzoId'] ?? 0))) { della_azienda('str_mezzi', $m, 'Mezzo'); $x['mezzo_id'] = $m; }
+            if (!$x['articolo_id'] && $x['descrizione'] === '') errore('Riga di ' . $tp . ': indica l\'articolo o la descrizione.');
+            if ($q <= 0) errore('Riga di ' . $tp . ': indica la quantità.');
+            $x['costo_unitario'] = numero_o_null($r['costoUnitario'] ?? null, 'Costo unitario', 99999999);
+        }
+        $righe[] = $x;
+    }
+    $pdo = db(); $pdo->beginTransaction();
+    $meteo = false;
+    if ($id) {
+        $old = str_prestazione_visibile($u, $id);
+        $st = $pdo->prepare('UPDATE str_prestazioni SET cantiere_id = ?, data = ?, descrizione = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ? AND versione = ?');
+        $st->execute([$k['id'], $data, $desc, $note, $u['username'], $id, (int)($in['versione'] ?? 0)]);
+        if (!$st->rowCount()) errore('Il documento è stato modificato da un altro utente: ricarica e riprova.', 409);
+        $meteo = $old['data'] !== $data || (int)$old['cantiere_id'] !== (int)$k['id'] || !$old['meteo_il'];
+        $pdo->prepare('DELETE FROM str_prest_righe WHERE prestazione_id = ?')->execute([$id]);
+    } else {
+        $anno = (int)substr($data, 0, 4);
+        $st = $pdo->prepare('SELECT COALESCE(MAX(numero), 0) + 1 FROM str_prestazioni WHERE azienda_id = ? AND anno = ? FOR UPDATE'); $st->execute([AZ(), $anno]); $num = (int)$st->fetchColumn();
+        $pdo->prepare('INSERT INTO str_prestazioni (azienda_id, cantiere_id, anno, numero, data, descrizione, note, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
+            ->execute([AZ(), $k['id'], $anno, $num, $data, $desc, $note, $u['username'], $u['username']]);
+        $id = (int)$pdo->lastInsertId(); $meteo = true;
+    }
+    if ($righe) { $cols = array_keys($righe[0]);
+        $ins = $pdo->prepare('INSERT INTO str_prest_righe (prestazione_id, ' . implode(', ', $cols) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')');
+        foreach ($righe as $x) $ins->execute(array_merge([$id], array_values($x))); }
+    $pdo->commit();
+    $err = $meteo ? str_prestazione_meteo($id, $u['username']) : '';
+    registra('str_prestazione_salva', "prestazione $id cantiere {$k['codice']} $data");
+    json_out(['ok' => true, 'id' => $id, 'meteoErrore' => $err]);
+
+case 'str_prestazione_meteo':
+    $u = str_richiedi('str_prestazioni', 'M');
+    $p = str_prestazione_visibile($u, (int)(input()['id'] ?? 0));
+    $err = str_prestazione_meteo((int)$p['id'], $u['username']);
+    json_out(['ok' => $err === '', 'meteoErrore' => $err]);
+
+case 'str_prestazione_elimina':
+    $u = str_richiedi('str_prestazioni', 'M');
+    $p = str_prestazione_visibile($u, (int)(input()['id'] ?? 0));
+    elimina_allegati('str_prest', (int)$p['id']);
+    db()->prepare('DELETE FROM str_prestazioni WHERE id = ?')->execute([$p['id']]);
+    registra('str_prestazione_elimina', str_prest_numero($p));
+    json_out(['ok' => true]);
+
 case 'str_cantiere_elimina':
     $u = str_richiedi('str_cantieri', 'M');
     $k = str_cantiere_visibile($u, (int)(input()['id'] ?? 0));
@@ -5552,6 +5686,51 @@ function str_cantiere_visibile(array $u, int $id): array
     return $k;
 }
 
+/** Documento prestazione visibile (tramite il suo cantiere). */
+function str_prestazione_visibile(array $u, int $id): array
+{
+    $st = db()->prepare('SELECT * FROM str_prestazioni WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]); $p = $st->fetch();
+    if (!$p) errore('Documento prestazione non trovato.', 404);
+    str_cantiere_visibile($u, (int)$p['cantiere_id']);
+    return $p;
+}
+function str_prest_numero(array $p): string { return sprintf('P%d/%04d', $p['anno'], $p['numero']); }
+/** Scarica e salva il meteo del giorno della prestazione (con la scheda SVG tra i documenti). Restituisce l'errore o ''. */
+function str_prestazione_meteo(int $id, string $chi): string
+{
+    $p = db()->query('SELECT p.*, k.latitudine, k.longitudine, k.codice kcod, k.descrizione kdesc FROM str_prestazioni p JOIN str_cantieri k ON k.id = p.cantiere_id WHERE p.id = ' . $id)->fetch();
+    if ($p['latitudine'] === null || $p['longitudine'] === null) { $e = 'il cantiere non ha latitudine e longitudine'; db()->prepare('UPDATE str_prestazioni SET meteo_errore = ? WHERE id = ?')->execute([$e, $id]); return $e; }
+    $m = str_meteo((float)$p['latitudine'], (float)$p['longitudine'], $p['data']);
+    if (!empty($m['errore'])) { db()->prepare('UPDATE str_prestazioni SET meteo_errore = ? WHERE id = ?')->execute([mb_substr($m['errore'], 0, 255), $id]); return $m['errore']; }
+    db()->prepare("UPDATE str_prestazioni SET meteo_tmin = ?, meteo_tmax = ?, meteo_codice = ?, meteo_descr = ?, meteo_pioggia = ?, meteo_vento = ?, meteo_link = ?, meteo_dati = ?, meteo_il = UTC_TIMESTAMP(), meteo_errore = '' WHERE id = ?")
+        ->execute([$m['tmin'], $m['tmax'], $m['codice'], $m['descr'], $m['pioggia'], $m['vento'], mb_substr($m['link'], 0, 600), json_encode(['ore' => $m['ore'], 'fonte' => $m['fonte']]), $id]);
+    // scheda meteo tra i documenti (sostituisce la precedente)
+    foreach (db()->query("SELECT id, file FROM allegati WHERE tipo = 'str_prest' AND ref_id = $id AND nome LIKE 'Meteo\\_%.svg'") as $a) { @unlink(cartella_allegati() . '/' . $a['file']); db()->prepare('DELETE FROM allegati WHERE id = ?')->execute([$a['id']]); }
+    $svg = str_meteo_svg($m, 'Meteo ' . date('d/m/Y', strtotime($p['data'])) . ' · cantiere ' . $p['kcod'] . ' · ' . mb_substr($p['kdesc'], 0, 60));
+    $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir)) @mkdir($dir, 0750, true);
+    $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
+    if (file_put_contents(cartella_allegati() . '/' . $file, $svg) !== false)
+        db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES ('str_prest', ?, ?, ?, 'image/svg+xml', ?, ?, 0)")->execute([$id, 'Meteo_' . $p['data'] . '.svg', $file, strlen($svg), $chi]);
+    return '';
+}
+function str_prestazione_json(array $p, bool $righe = false): array
+{
+    $j = ['id' => (int)$p['id'], 'numero' => str_prest_numero($p), 'cantiereId' => (int)$p['cantiere_id'], 'data' => $p['data'], 'descrizione' => $p['descrizione'], 'note' => $p['note'] ?? '',
+        'meteo' => $p['meteo_il'] ? ['tmin' => $p['meteo_tmin'] === null ? null : (float)$p['meteo_tmin'], 'tmax' => $p['meteo_tmax'] === null ? null : (float)$p['meteo_tmax'], 'codice' => $p['meteo_codice'] === null ? null : (int)$p['meteo_codice'],
+            'descr' => $p['meteo_descr'], 'pioggia' => $p['meteo_pioggia'] === null ? null : (float)$p['meteo_pioggia'], 'vento' => $p['meteo_vento'] === null ? null : (float)$p['meteo_vento'], 'link' => $p['meteo_link'], 'il' => $p['meteo_il']] : null,
+        'meteoErrore' => $p['meteo_errore'], 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da']];
+    foreach (['k_codice' => 'cantiere', 'k_desc' => 'cantiereDesc', 'ore_personale' => 'orePersonale', 'ore_mezzi' => 'oreMezzi', 'ore_attr' => 'oreAttrezzature', 'n_mat' => 'nMateriali'] as $c => $k)
+        if (array_key_exists($c, $p)) $j[$k] = in_array($c, ['k_codice', 'k_desc'], true) ? $p[$c] : (float)$p[$c];
+    if ($righe) {
+        $j['ore'] = json_decode((string)($p['meteo_dati'] ?? ''), true)['ore'] ?? [];
+        $st = db()->prepare('SELECT * FROM str_prest_righe WHERE prestazione_id = ? ORDER BY FIELD(tipo, \'personale\', \'mezzo\', \'attrezzatura\', \'materiale\', \'noleggio\'), ordine, id'); $st->execute([$p['id']]);
+        $j['righe'] = array_map(fn($r) => ['id' => (int)$r['id'], 'tipo' => $r['tipo'], 'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'mezzoId' => (int)($r['mezzo_id'] ?? 0), 'attrezzaturaId' => (int)($r['attrezzatura_id'] ?? 0),
+            'articoloId' => (int)($r['articolo_id'] ?? 0), 'fornitoreId' => (int)($r['fornitore_id'] ?? 0), 'origine' => $r['origine'], 'descrizione' => $r['descrizione'], 'quantita' => (float)$r['quantita'], 'um' => $r['um'],
+            'costoUnitario' => $r['costo_unitario'] === null ? null : (float)$r['costo_unitario'], 'documento' => $r['documento'], 'note' => $r['note']], $st->fetchAll());
+    }
+    return $j;
+}
+
 /* ================= acquisti: funzioni di supporto ================= */
 /** Funzione dei permessi su fornitori e articoli nella divisione corrente. */
 function acq_funzione(): string { $d = divisione_corrente(); return ($d['codice'] ?? '') === 'strade' ? 'str_anagrafiche' : 'acq_anagrafiche'; }
@@ -5565,7 +5744,7 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
 {
     if (isset(STR_ALLEGATI[$tipo])) {
         $d = divisione_corrente(); if (!$d || $d['codice'] !== 'strade') return 'N';
-        if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); else della_azienda(STR_TABELLE[substr($tipo, 4)], $ref, 'Elemento');
+        if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); elseif ($tipo === 'str_prest') str_prestazione_visibile($u, $ref); else della_azienda(STR_TABELLE[substr($tipo, 4)], $ref, 'Elemento');
         return permesso($u, STR_ALLEGATI[$tipo]);
     }
     if (isset(ACQ_ALLEGATI[$tipo])) {

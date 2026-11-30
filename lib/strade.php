@@ -137,3 +137,65 @@ function str_listino_cantiere(array $k): ?array
     }
     return null;
 }
+
+/* ---------- meteo del giorno (Open-Meteo: archivio storico e previsioni, dati dei servizi meteorologici europei) ---------- */
+const METEO_WMO = [0 => 'Sereno', 1 => 'Prevalentemente sereno', 2 => 'Parzialmente nuvoloso', 3 => 'Coperto', 45 => 'Nebbia', 48 => 'Nebbia con brina',
+    51 => 'Pioviggine debole', 53 => 'Pioviggine moderata', 55 => 'Pioviggine intensa', 56 => 'Pioviggine gelata debole', 57 => 'Pioviggine gelata intensa',
+    61 => 'Pioggia debole', 63 => 'Pioggia moderata', 65 => 'Pioggia forte', 66 => 'Pioggia gelata debole', 67 => 'Pioggia gelata forte',
+    71 => 'Neve debole', 73 => 'Neve moderata', 75 => 'Neve forte', 77 => 'Granuli di neve', 80 => 'Rovesci deboli', 81 => 'Rovesci moderati', 82 => 'Rovesci violenti',
+    85 => 'Rovesci di neve deboli', 86 => 'Rovesci di neve forti', 95 => 'Temporale', 96 => 'Temporale con grandine debole', 99 => 'Temporale con grandine forte'];
+
+/** Scarica il meteo di un giorno per le coordinate: ['tmin','tmax','codice','descr','pioggia','vento','link','ore' => [[ora, temp, pioggia, codice, vento], …]] o ['errore' => …]. */
+function str_meteo(float $lat, float $lon, string $data): array
+{
+    if (!function_exists('curl_init')) return ['errore' => 'estensione curl non disponibile sul server'];
+    $giorni = (int)floor((strtotime($data) - strtotime(gmdate('Y-m-d'))) / 86400);
+    if ($giorni > 15) return ['errore' => 'data troppo lontana: il meteo si scarica fino a 15 giorni prima'];
+    $base = $giorni < -60 ? 'https://archive-api.open-meteo.com/v1/archive' : 'https://api.open-meteo.com/v1/forecast';
+    $q = http_build_query(['latitude' => round($lat, 4), 'longitude' => round($lon, 4), 'start_date' => $data, 'end_date' => $data, 'timezone' => 'Europe/Rome',
+        'daily' => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max', 'hourly' => 'temperature_2m,precipitation,weather_code,wind_speed_10m']);
+    $ch = curl_init("$base?$q");
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_USERAGENT => 'IgsaFacility/1.0']);
+    $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
+    if ($raw === false || $code !== 200) {
+        $j = json_decode((string)$raw, true);
+        return ['errore' => 'servizio meteo non raggiungibile' . ($j['reason'] ?? '' ? ': ' . $j['reason'] : ($err ? ": $err" : " (HTTP $code)"))];
+    }
+    $j = json_decode($raw, true); $d = $j['daily'] ?? [];
+    if (!isset($d['time'][0])) return ['errore' => 'nessun dato meteo per questa data'];
+    $cod = isset($d['weather_code'][0]) ? (int)$d['weather_code'][0] : null;
+    $ore = [];
+    foreach ($j['hourly']['time'] ?? [] as $i => $t) $ore[] = [substr($t, 11, 5), $j['hourly']['temperature_2m'][$i] ?? null, $j['hourly']['precipitation'][$i] ?? null, $j['hourly']['weather_code'][$i] ?? null, $j['hourly']['wind_speed_10m'][$i] ?? null];
+    $link = 'https://open-meteo.com/en/docs/historical-weather-api?' . http_build_query(['latitude' => round($lat, 4), 'longitude' => round($lon, 4), 'start_date' => $data, 'end_date' => $data,
+        'hourly' => 'temperature_2m,precipitation,weather_code,wind_speed_10m', 'timezone' => 'Europe/Rome']);
+    return ['tmin' => $d['temperature_2m_min'][0] ?? null, 'tmax' => $d['temperature_2m_max'][0] ?? null, 'codice' => $cod, 'descr' => METEO_WMO[$cod] ?? ($cod === null ? '' : "codice $cod"),
+        'pioggia' => $d['precipitation_sum'][0] ?? null, 'vento' => $d['wind_speed_10m_max'][0] ?? null, 'link' => $link, 'ore' => $ore, 'fonte' => $giorni < -60 ? 'archivio' : 'previsione/analisi'];
+}
+
+/** Scheda meteo del giorno come immagine SVG (temperatura e pioggia ora per ora), da conservare tra i documenti della prestazione. */
+function str_meteo_svg(array $m, string $titolo): string
+{
+    $e = fn($s) => htmlspecialchars((string)$s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    $W = 720; $H = 300; $x0 = 50; $y0 = 90; $w = 640; $h = 160;
+    $T = array_values(array_filter(array_column($m['ore'], 1), fn($v) => $v !== null));
+    $tmin = $T ? floor(min($T)) - 1 : 0; $tmax = $T ? ceil(max($T)) + 1 : 1; if ($tmax - $tmin < 4) $tmax = $tmin + 4;
+    $P = array_map(fn($v) => (float)$v, array_column($m['ore'], 2)); $pmax = max(1.0, $P ? max($P) : 1.0);
+    $n = max(1, count($m['ore']) - 1);
+    $pts = []; $bars = '';
+    foreach ($m['ore'] as $i => $o) {
+        $x = $x0 + $w * $i / $n;
+        if ($o[1] !== null) $pts[] = round($x, 1) . ',' . round($y0 + $h - ($o[1] - $tmin) / ($tmax - $tmin) * $h, 1);
+        if ((float)$o[2] > 0) { $bh = $h * 0.6 * (float)$o[2] / $pmax; $bars .= '<rect x="' . round($x - 6, 1) . '" y="' . round($y0 + $h - $bh, 1) . '" width="12" height="' . round($bh, 1) . '" fill="#7fb3e6"/>'; }
+    }
+    $ass = '';
+    for ($i = 0; $i <= 24; $i += 3) { $x = $x0 + $w * min($i, $n) / $n; $ass .= '<text x="' . round($x, 1) . '" y="' . ($y0 + $h + 16) . '" font-size="11" text-anchor="middle" fill="#555">' . sprintf('%02d', $i) . '</text>'; }
+    foreach ([$tmin, ($tmin + $tmax) / 2, $tmax] as $t) $ass .= '<text x="' . ($x0 - 6) . '" y="' . round($y0 + $h - ($t - $tmin) / ($tmax - $tmin) * $h + 4, 1) . '" font-size="11" text-anchor="end" fill="#555">' . round($t) . '°</text>';
+    $f = fn($v, $u) => $v === null ? '—' : str_replace('.', ',', (string)$v) . $u;
+    return '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<svg xmlns="http://www.w3.org/2000/svg" width="' . $W . '" height="' . $H . '" viewBox="0 0 ' . $W . ' ' . $H . '" font-family="Arial, sans-serif">'
+        . '<rect width="100%" height="100%" fill="#fff" stroke="#ccc"/>'
+        . '<text x="20" y="28" font-size="16" font-weight="bold" fill="#123">' . $e($titolo) . '</text>'
+        . '<text x="20" y="52" font-size="14" fill="#123">' . $e($m['descr']) . ' · min ' . $f($m['tmin'], '°C') . ' · max ' . $f($m['tmax'], '°C') . ' · pioggia ' . $f($m['pioggia'], ' mm') . ' · vento max ' . $f($m['vento'], ' km/h') . '</text>'
+        . '<text x="20" y="72" font-size="11" fill="#777">Fonte: Open-Meteo (' . $e($m['fonte'] ?? '') . ') · scaricato il ' . (new DateTime('now', new DateTimeZone('Europe/Rome')))->format('d/m/Y H:i') . ' · linea: temperatura, barre: pioggia oraria</text>'
+        . '<rect x="' . $x0 . '" y="' . $y0 . '" width="' . $w . '" height="' . $h . '" fill="#f7f9fb" stroke="#ddd"/>' . $bars
+        . ($pts ? '<polyline points="' . implode(' ', $pts) . '" fill="none" stroke="#d9534f" stroke-width="2"/>' : '') . $ass . '</svg>';
+}

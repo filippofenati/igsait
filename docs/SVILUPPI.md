@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v88 — Strade: documenti prestazione con meteo, mezzi e attrezzature (schema 53)
+- **Mezzi e attrezzature** (Anagrafiche → Mezzi e attrezzature): codice, descrizione, targa o matricola, tipo, attivo (`str_mezzi`, `str_attrezzature`).
+- **Documenti prestazione** (Anagrafiche → Esecuzione → Documenti prestazione, e dalla scheda del cantiere con "+ Nuovo documento prestazione"): uno o più per giorno e cantiere, mai su più giorni; numero P anno/progressivo. Righe (`str_prest_righe`): personale (dipendente e ore), mezzi e attrezzature (ore), materiali (scarico da magazzino o da mezzo, da ordine o DDT del fornitore, con articolo di magazzino o descrizione, quantità, U.M., costo unitario, fornitore e riferimento del documento) e noleggi; totali di ore e importi per sezione; foto e documenti allegati; "Copia su un altro giorno".
+- **Meteo del giorno** da **Open-Meteo** con latitudine e longitudine del cantiere (archivio storico per le date oltre 60 giorni fa, analisi/previsioni per le recenti e fino a 15 giorni avanti): condizioni, temperatura minima e massima, pioggia, vento, grafico orario, link alla pagina del giorno; si scarica al salvataggio (o con "aggiorna") e si conserva tra i documenti una **scheda meteo SVG** come istantanea. Verificato il collegamento dal server di produzione.
+- Nuova funzione di permesso `str_prestazioni` (titolare, capo cantiere e magazzino in modifica; acquisti in lettura).
+- Pubblicata il 01/12/2026 dopo il backup `db_20261130_233111_schema52.sql.gz`.
+
 ### v87 — Strade: riferimenti tra livelli, cantieri dal gestionale, elenco prezzi e listini (schema 52)
 - **Riferimenti**: l'attuativo richiama l'accordo quadro (`str_attuativi.aq_id`) e l'ODL richiama l'attuativo (`str_odl.att_id`); negli elenchi si vede il livello richiamato.
 - **Cantiere**: scegliendo l'ODL si compilano da soli attuativo e accordo quadro; gli elenchi si filtrano a cascata; accanto a ogni campo il **codice del cliente** (es. numero ODL del cliente); se gli elementi sono troppi si cerca per codice. Nell'elenco cantieri i tre livelli con i codici del cliente, ricerca anche per ODL o rapportino del cliente; si mostrano al massimo 500 righe (filtri e ricerca per le altre).
@@ -144,11 +151,13 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 50 | Strade: tre tabelle separate per accordi quadro, attuativi e ODL; sul cantiere tre campi di collegamento e il SAL (SAL1…SAL20) |
 | 51 | tolto il SAL dal cantiere stradale; posta in arrivo: creata_come (richiesta o segnalazione) e segnalazione_id |
 | 52 | Strade: aq_id sull'attuativo, att_id sull'ODL, voci di elenco prezzi, listini con ribasso e righe, listino_id su AQ / attuativi / ODL |
+| 53 | Strade: mezzi, attrezzature, documenti prestazione con righe e meteo |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v88 | 01/12/2026 01:00 | 53 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v87 | 01/12/2026 00:35 | 52 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v86 | 30/11/2026 23:30 | 51 | api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v85 | 30/11/2026 23:15 | 50 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php |
