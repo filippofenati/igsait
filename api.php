@@ -33,7 +33,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 
 $ADMIN = ['admin'];
@@ -4003,6 +4003,25 @@ case 'contratti_report_invia':
     @unlink($file);
     registra('contratti_report_invia', count($ids) . ' contratti a ' . implode(', ', $dest));
     json_out(['ok' => true, 'inviati' => count($dest)]);
+
+/* ================= aggiornamento remoto dei file (aggiorna.php): chiave segreta, solo admin generale ================= */
+case 'deploy_stato':
+case 'deploy_chiave':
+case 'deploy_disattiva':
+    $u = richiedi();
+    $st = db()->prepare('SELECT ruolo FROM utenti WHERE id = ?'); $st->execute([$u['id']]);
+    if ($st->fetchColumn() !== 'admin') errore('Solo l\'amministratore generale gestisce l\'aggiornamento remoto.', 403);
+    $imp = fn($k) => impostazione($k, '');
+    $put = fn($k, $v) => db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute([$k, $v]);
+    $chiave = null;
+    if ($a === 'deploy_chiave') {
+        $chiave = 'igsa_' . bin2hex(random_bytes(24));
+        $put('deploy_hash', password_hash($chiave, PASSWORD_DEFAULT)); $put('deploy_creata', gmdate('Y-m-d H:i:s')); $put('deploy_da', $u['username']); $put('deploy_errori', '[]');
+        registra('deploy_chiave', 'nuova chiave di aggiornamento remoto');
+    }
+    if ($a === 'deploy_disattiva') { db()->exec("DELETE FROM impostazioni WHERE chiave = 'deploy_hash'"); registra('deploy_disattiva', 'aggiornamento remoto disattivato'); }
+    $ult = db()->query("SELECT ts, dettaglio FROM registro WHERE azione IN ('aggiornamento_file', 'aggiornamento_ripristino') ORDER BY id DESC LIMIT 10")->fetchAll();
+    json_out(['attivo' => $imp('deploy_hash') !== '', 'creata' => $imp('deploy_creata'), 'creataDa' => $imp('deploy_da'), 'ultimoUso' => $imp('deploy_ultimo_uso'), 'ultimi' => $ult, 'chiave' => $chiave]);
 
 case 'registro':
     richiedi($ADMIN);

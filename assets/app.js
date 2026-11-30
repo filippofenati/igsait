@@ -4160,7 +4160,19 @@ $("flBox").addEventListener("click",async e=>{const b=e.target.closest("button")
   if(b.dataset.fmv){const j=i+(+b.dataset.fmv);if(j<0||j>=F.passi.length)return;[F.passi[i],F.passi[j]]=[F.passi[j],F.passi[i]];S.flDirty=true;renderAccFlusso()}
   if(b.dataset.fdel){F.passi.splice(i,1);S.flDirty=true;renderAccFlusso()}});
 /* ---------- aziende e divisioni (amministratore generale) ---------- */
-async function apriAccAziende(){try{await accStruttura();renderAccAziende()}catch(err){toast(err.message)}}
+async function apriAccAziende(){try{await accStruttura();renderAccAziende()}catch(err){toast(err.message)}if(isAdmin())caricaDeploy();else $("depBox").innerHTML=""}
+/* aggiornamento remoto dei file (aggiorna.php), solo admin generale */
+async function caricaDeploy(x){let d=x;if(!d)try{d=await api("deploy_stato")}catch(err){$("depBox").innerHTML="";return}
+  $("depBox").innerHTML=`<div class="card" style="max-width:1000px;margin-top:14px"><h2>Aggiornamento remoto del programma</h2>
+    <p class="note">Con questa chiave Claude pubblica direttamente le nuove versioni dei file del programma (pagina, API, grafica, librerie), senza caricarle a mano in hPanel. Non può toccare config.php, il database, .htaccess né gli allegati; prima di ogni sostituzione salva una copia dei file in allegati/backup_aggiornamenti e ogni operazione è nel registro. Puoi disattivarla quando vuoi: la chiave smette subito di funzionare.</p>
+    <p>${d.attivo?`<span class="pill">Attiva</span> creata il ${esc(itDateTime(d.creata))} da ${esc(d.creataDa)}${d.ultimoUso?` · ultimo uso ${esc(itDateTime(d.ultimoUso))}`:""}`:`<span class="pill bad">Non attiva</span>`}</p>
+    ${d.chiave?`<div class="rcalc" style="font-size:13px"><b>Nuova chiave</b> (viene mostrata solo ora: copiala e incollala nella chat con Claude):<br><code id="depKey" style="user-select:all;font-size:14px">${esc(d.chiave)}</code> <button class="btn small" type="button" id="depCopia">Copia</button></div>`:""}
+    <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn primary" type="button" id="depGen">${d.attivo?"Genera una nuova chiave (la vecchia smette di funzionare)":"Attiva e genera la chiave"}</button>${d.attivo?`<button class="btn danger" type="button" id="depOff">Disattiva</button>`:""}</div>
+    ${d.ultimi&&d.ultimi.length?`<details style="margin-top:8px"><summary class="note">Ultimi aggiornamenti (${d.ultimi.length})</summary><table class="simple">${d.ultimi.map(r=>`<tr><td>${esc(itDateTime(r.ts))}</td><td class="note">${esc(r.dettaglio)}</td></tr>`).join("")}</table></details>`:""}</div>`}
+$("depBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id==="depCopia"){try{await navigator.clipboard.writeText($("depKey").textContent);toast("Chiave copiata")}catch(err){toast("Seleziona e copia la chiave a mano")}return}
+  if(b.id==="depGen"){if(!(await ask("Generare una nuova chiave di aggiornamento remoto? Un'eventuale chiave precedente smette di funzionare.","Genera")))return;try{caricaDeploy(await api("deploy_chiave",{}))}catch(err){toast(err.message)}return}
+  if(b.id==="depOff"){if(!(await ask("Disattivare l'aggiornamento remoto? La chiave smette subito di funzionare.","Disattiva")))return;try{caricaDeploy(await api("deploy_disattiva",{}));toast("Aggiornamento remoto disattivato")}catch(err){toast(err.message)}}});
 function renderAccAziende(){
   $("azBox").innerHTML=`<div class="card" style="max-width:1000px"><div class="rowflex"><h2 style="margin:0">Aziende e divisioni</h2></div>
     <p class="note">Ogni azienda ha le sue divisioni. I programmi realizzati finora sono nella divisione <b>Facility Management</b>; la divisione <b>Strade e autostrade</b> avrà le sue funzioni. Clienti, dipendenti e destinazioni sono dell'azienda e condivisi tra le sue divisioni.</p>
