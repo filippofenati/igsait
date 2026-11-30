@@ -77,7 +77,7 @@ const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, ext
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
   admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, aree, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
 const ICONA_DIV={facility:"🏢",strade:"🛣️"};
-const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie"];   // stesse viste in tutte le divisioni
+const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azzera"];   // stesse viste in tutte le divisioni
 const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","integrita","storico"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
@@ -1493,7 +1493,32 @@ $("bBudXls").onclick=async()=>{
 };
 
 /* ================= Tabelle: parametri e tipi di allegato ================= */
+/* casella email delle richieste extra (per azienda) */
+async function apriPosta(msg){
+  let c;try{c=await api("posta_config")}catch(err){$("postaCard").hidden=true;return}
+  $("postaCard").hidden=false;
+  $("postaBox").innerHTML=`<p class="note">Le mail inoltrate (da Outlook o altro) a questa casella diventano richieste extra <b>da controllare</b> di <b>${esc(c.azienda)}</b>, con la mail allegata e cliente, cantiere, oggetto e descrizione ricavati dal testo. La casella si crea in hPanel → Email; qui servono indirizzo e password (salvata cifrata). Il controllo avviene quando si apre la pagina delle richieste, al massimo ogni 5 minuti.</p>
+    <form id="postaForm" class="frm" autocomplete="off">
+      <label>Indirizzo della casella<input id="poInd" value="${esc(c.indirizzo)}" placeholder="ticket@igsafm.it"></label>
+      <label>Password ${c.passwordImpostata?`<small class="note">(impostata: lascia vuoto per non cambiarla)</small>`:""}<input id="poPwd" type="password" autocomplete="new-password"></label>
+      <label>Server POP3<input id="poSrv" value="${esc(c.server)}"></label><label>Porta<input id="poPorta" inputmode="numeric" value="${c.porta}" style="max-width:100px"></label>
+      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAtt" ${c.attiva?"checked":""}> Attiva</label>
+      <div class="wide" style="border-top:1px solid var(--line);padding-top:8px"><b>Intelligenza artificiale (facoltativa)</b><p class="note" style="margin:2px 0">Senza chiave il riconoscimento usa le regole (mittente, dominio, nomi dei cantieri). Con una chiave API Anthropic l'AI sceglie cliente e cantiere tra quelli in anagrafica e riassume la richiesta; costa pochi centesimi per mail.</p></div>
+      <label>Chiave API ${c.aiChiaveImpostata?`<small class="note">(impostata)</small>`:""}<input id="poAiKey" type="password" autocomplete="off" placeholder="${c.aiChiaveImpostata?"lascia vuoto per non cambiarla":"sk-ant-..."}"></label>
+      <label>Modello<input id="poAiMod" value="${esc(c.aiModello)}"></label>
+      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAiAtt" ${c.aiAttiva?"checked":""}> Usa l'AI</label>
+      ${c.aiChiaveImpostata?`<label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAiTogli"> Togli la chiave</label>`:""}
+      <div class="actions wide" style="justify-content:flex-start"><button class="btn primary" type="submit">Salva</button><button class="btn" type="button" id="poProva">Salva e prova il collegamento</button><button class="btn" type="button" id="poOra">Controlla la posta adesso</button></div>
+    </form>
+    ${msg?`<p class="rcalc">${esc(msg)}</p>`:""}
+    <p class="note">${c.ultimo?`Ultimo controllo ${esc(itDateTime(c.ultimo))}: ${esc(c.esito)}. Richieste create finora: ${c.importate}.`:"Nessun controllo ancora eseguito."}</p>`;
+  const salva=async prova=>{try{const r=await api("posta_config_salva",{indirizzo:$("poInd").value.trim(),password:$("poPwd").value,server:$("poSrv").value.trim(),porta:+$("poPorta").value||995,attiva:$("poAtt").checked,
+      aiChiave:$("poAiKey").value.trim(),aiModello:$("poAiMod").value.trim(),aiAttiva:$("poAiAtt").checked,aiTogli:$("poAiTogli")?$("poAiTogli").checked:false,prova});toast("Impostazioni salvate");apriPosta(r.prova)}catch(err){toast(err.message,7000)}};
+  $("postaForm").onsubmit=e=>{e.preventDefault();salva(false)};$("poProva").onclick=()=>salva(true);
+  $("poOra").onclick=async()=>{try{const r=await api("posta_controlla",{forza:1});apriPosta(r.errore?`Controllo: ${r.errore}`:`Controllo eseguito: ${r.importate} nuove richieste.`)}catch(err){toast(err.message,7000)}};
+}
 function renderTipiAll(){
+  apriPosta();
   $("parEmail").value=(S.parametri&&S.parametri.emailFatturazione)||"";
   $("parMagg").value=fmtIn(S.maggParziale??15);
   const riga=t=>`<tr data-tid="${t.id}"><td><input class="tbin tn" value="${esc(t.nome)}" maxlength="60" aria-label="Nome"></td>
@@ -1517,19 +1542,20 @@ $("tbTipiAll").addEventListener("click",async e=>{
 
 /* ================= Azzera dati di prova (solo admin) ================= */
 async function apriAzzera(){
-  $("azForm").reset();$("azPrev").checked=$("azExtra").checked=true;
-  try{const c=await api("azzera_conteggio");
-    $("azCont").innerHTML=`<b>Rilevazione ore:</b> ${c.previsto.stati} stati di cantieri, ${c.previsto.celle} celle modificate, ${c.previsto.righe} dipendenti aggiunti nel mese, ${c.previsto.assenze} giustificativi di giornata.<br>
-      <b>Extra:</b> ${c.extra.richieste} richieste, ${c.extra.rapportini} rapportini, ${c.extra.collegamenti} giorni collegati, ${c.extra.allegati} allegati.`}catch(err){$("azCont").textContent=err.message}
+  $("azForm").reset();$("azGruppi").textContent="Conteggio in corso…";
+  try{const c=await api("azzera_conteggio");S.azG=c.gruppi;$("azDove").textContent=`· ${c.azienda} · ${c.divisione}`;
+    $("azGruppi").innerHTML=c.gruppi.map(g=>{const tot=sum(g.conteggi.map(x=>x[1]));return `<label class="chk" style="flex-direction:row;align-items:flex-start;color:var(--ink);margin:6px 0"><input type="checkbox" data-azg="${g.chiave}" ${tot?"checked":"disabled"}> <span><b>${esc(g.titolo)}</b>: ${esc(g.descrizione)}<br><span class="note">${tot?g.conteggi.filter(x=>x[1]).map(x=>`${x[1]} ${esc(x[0])}`).join(", "):"nessun dato"}</span></span></label>`}).join("")}
+  catch(err){$("azGruppi").textContent=err.message}
 }
 $("azForm").addEventListener("submit",async e=>{
   e.preventDefault();
   if($("azTxt").value.trim()!=="AZZERA"){toast("Per confermare scrivi AZZERA in maiuscolo");return}
-  const cosa=[$("azPrev").checked&&"Rilevazione ore",$("azExtra").checked&&"Extra"].filter(Boolean).join(" e ");
-  if(!cosa){toast("Scegli cosa azzerare");return}
-  if(!(await ask(`Ultima conferma: cancellare i dati inseriti di ${cosa}? Le anagrafiche non vengono toccate.`,"Azzera")))return;
+  const scelti=[...document.querySelectorAll("[data-azg]:checked")].map(x=>x.dataset.azg);
+  if(!scelti.length){toast("Scegli cosa azzerare");return}
+  const cosa=scelti.map(k=>(S.azG.find(g=>g.chiave===k)||{}).titolo).join(", ");
+  if(!(await ask(`Ultima conferma: cancellare i dati inseriti di ${cosa} in ${$("azDove").textContent.replace(/^· /,"")}? Le anagrafiche non vengono toccate.`,"Azzera")))return;
   $("azzBtn").disabled=true;
-  try{const r=await api("azzera_dati",{conferma:"AZZERA",password:$("azPwd").value,previsto:$("azPrev").checked,extra:$("azExtra").checked});
+  try{const r=await api("azzera_dati",{conferma:"AZZERA",password:$("azPwd").value,gruppi:scelti});
     const tot=Object.values(r.eliminati).reduce((a,b)=>a+b,0);toast(`Fatto: ${tot} righe eliminate. Copia di sicurezza: ${r.copia}`,8000);S.selMode=null;await caricaDati();await apriAzzera()}
   catch(err){toast(err.message,6000)}finally{$("azzBtn").disabled=false}
 });
@@ -1714,8 +1740,11 @@ $("lkForm").addEventListener("submit",async e=>{
 });
 
 /* ================= Richieste extra ================= */
-async function apriRichieste(){
+const STATO_RIC=s=>s==="da_controllare"?"Da controllare":s==="aperta"?"Aperta":"Chiusa";
+async function apriRichieste(daPosta){
   try{const [q,r]=await Promise.all([api("richieste"),api("rapportini")]);S.richieste=q.richieste;S.rapportini=r.rapportini}catch(err){toast(err.message);return}
+  // richieste arrivate per email: controllo della casella in background (al massimo ogni 5 minuti)
+  if(!daPosta)api("posta_controlla",{}).then(r=>{if(r&&r.importate){toast(`${r.importate} ${r.importate===1?"nuova richiesta arrivata":"nuove richieste arrivate"} per email: da controllare`,7000);apriRichieste(true)}}).catch(()=>{});
   anniSelect($("qAnno"),S.richieste.map(q=>q.anno));clientiSelect($("qCli"),S.richieste);
   if(S.qDet&&S.qDet.id){const n=S.richieste.find(x=>x.id===S.qDet.id);if(n&&!(S.rend&&S.rend.dirty))S.qDet=clone(n)}
   if(S.qDet)renderRichiesta();else renderRichieste();
@@ -1730,7 +1759,7 @@ function renderRichieste(){
   const tI=sum(L.map(q=>q.importo||0)),tB=sum(L.map(q=>q.budgetOre||0)),tO=sum(L.map(q=>q.oreCollegate));
   $("qWrap").innerHTML=L.length?`<div class="cardwide"><table class="list"><thead><tr><th>N°</th><th>Data</th><th>Cliente</th><th>Destinazione</th><th>Cantiere</th><th>Oggetto</th><th>Servizio</th><th>Categoria</th><th class="num">Importo</th><th class="num">Budget ore</th><th class="num">Ore collegate</th><th>Stato</th><th class="num">Allegati</th></tr></thead><tbody>
     ${L.map(q=>`<tr class="click" data-qid="${q.id}"><td><b>${esc(q.numero)}</b></td><td>${esc(itDate(q.data))}</td><td>${esc(q.cliente)}${q.clienteFatt&&q.clienteFatt!==q.cliente?`<br><span class="note">fatt. ${esc(q.clienteFatt)}</span>`:""}</td><td>${esc(q.destinazione)}</td><td>${esc(q.cantiere)}</td><td>${esc(q.oggetto)}</td><td>${esc(q.servizio)}</td><td>${esc(CAT_RIC[q.categoria])}</td>
-      <td class="num">${esc(eur(q.importo))}</td><td class="num">${esc(ore(q.budgetOre))}</td><td class="num${q.budgetOre!=null&&q.oreCollegate>q.budgetOre+0.005?" over":""}">${esc(ore(q.oreCollegate))}</td><td><span class="rs rs-${q.stato}">${q.stato==="aperta"?"Aperta":"Chiusa"}</span></td><td class="num">${q.nAllegati||""}</td></tr>`).join("")}
+      <td class="num">${esc(eur(q.importo))}</td><td class="num">${esc(ore(q.budgetOre))}</td><td class="num${q.budgetOre!=null&&q.oreCollegate>q.budgetOre+0.005?" over":""}">${esc(ore(q.oreCollegate))}</td><td><span class="rs rs-${q.stato}">${STATO_RIC(q.stato)}</span>${q.origine==="email"?` <span class="pill" title="Arrivata per email">✉</span>`:""}</td><td class="num">${q.nAllegati||""}</td></tr>`).join("")}
     </tbody><tfoot><tr><td colspan="8">${L.length} ${L.length===1?"richiesta":"richieste"}</td><td class="num">${esc(eur(tI))}</td><td class="num">${esc(ore(tB))}</td><td class="num">${esc(ore(tO))}</td><td colspan="2"></td></tr></tfoot></table></div>`
     :`<div class="empty">${S.richieste.length?"Nessuna richiesta con i filtri scelti.":"Nessuna richiesta extra. Crea la prima con “+ Nuova richiesta”."}</div>`;
 }
@@ -1749,10 +1778,11 @@ function renderRichiesta(){
   const destCli=new Set(cant.map(c=>c.destinazioneId));
   const rap=(S.rapportini||[]).filter(r=>r.richiestaId===q.id);
   $("qWrap").innerHTML=`<button class="back" id="qBack">← Torna all'elenco richieste</button>
-  <div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">${q.id?`Richiesta ${esc(q.numero)}`:"Nuova richiesta extra"} ${q.id?`<span class="rs rs-${q.stato}">${q.stato==="aperta"?"Aperta":"Chiusa"}</span>`:""}</h2>
+  <div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">${q.id?`Richiesta ${esc(q.numero)}`:"Nuova richiesta extra"} ${q.id?`<span class="rs rs-${q.stato}">${STATO_RIC(q.stato)}</span>`:""}</h2>
     <div class="actions">${q.id?`<button class="btn danger" id="qDel" type="button">Elimina</button>`:""}</div></div>
    ${q.aggiornatoDa?`<p class="note" style="margin-top:0">Ultima modifica di ${esc(q.aggiornatoDa)} il ${esc(itDateTime(q.aggiornato))}</p>`:""}
    ${q.preventivoId?`<p style="margin:0 0 8px">Nasce dal preventivo <a href="#" data-qgopv="${q.preventivoId}"><b>${esc(q.preventivo)}</b> ↗</a></p>`:""}
+   ${q.stato==="da_controllare"?`<div class="rcalc" style="margin-bottom:10px;font-size:13px"><b>Arrivata per email${q.emailMittente?" da "+esc(q.emailMittente):""}: da controllare.</b> Verifica cliente, cantiere, oggetto e descrizione ricavati dalla mail (allegata qui sotto), poi premi <b>Conferma</b>.${q.riconoscimento?`<br><span class="note">Riconoscimento: ${esc(q.riconoscimento)}</span>`:""}<div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="btn primary" type="button" id="qConferma">Conferma: richiesta aperta</button></div></div>`:""}
    <form id="qForm" class="frm">
     <label for="q_data">Data richiesta<input type="date" id="q_data" value="${esc(q.data)}" required></label>
     <label for="q_cli">Cliente<select id="q_cli" required><option value="">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===q.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
@@ -1764,7 +1794,7 @@ function renderRichiesta(){
     <label for="q_cat">Categoria<select id="q_cat"><option value="preventivo" ${q.categoria==="preventivo"?"selected":""}>A preventivo</option><option value="consuntivo" ${q.categoria==="consuntivo"?"selected":""}>A consuntivo</option></select></label>
     <label for="q_imp">Importo (€)<input id="q_imp" inputmode="decimal" value="${q.importo!=null?esc(fmtIn(q.importo)):""}"></label>
     <label for="q_ore">Budget ore (facoltativo)<input id="q_ore" inputmode="decimal" value="${q.budgetOre!=null?esc(fmtIn(q.budgetOre)):""}"></label>
-    <label for="q_stato">Stato<select id="q_stato"><option value="aperta" ${q.stato==="aperta"?"selected":""}>Aperta</option><option value="chiusa" ${q.stato==="chiusa"?"selected":""}>Chiusa (non si collegano altre ore)</option></select></label>
+    <label for="q_stato">Stato<select id="q_stato">${q.stato==="da_controllare"?`<option value="da_controllare" selected>Da controllare (arrivata per email)</option>`:""}<option value="aperta" ${q.stato==="aperta"?"selected":""}>Aperta</option><option value="chiusa" ${q.stato==="chiusa"?"selected":""}>Chiusa (non si collegano altre ore)</option></select></label>
     <label class="wide" for="q_oggetto">Oggetto<input id="q_oggetto" maxlength="200" required value="${esc(q.oggetto)}"></label>
     <label class="wide" for="q_desc">Descrizione dell'attività<textarea id="q_desc" style="min-height:110px">${esc(q.descrizione)}</textarea></label>
     <div class="actions wide"><button class="btn primary" type="submit">Salva richiesta</button></div>
@@ -1805,6 +1835,7 @@ $("qWrap").addEventListener("submit",async e=>{
 async function caricaRapportiniCache(){try{S.rapportini=(await api("rapportini")).rapportini}catch(e){}}
 $("qWrap").addEventListener("click",async e=>{
   const t=e.target;
+  if(t.id==="qConferma"){const sel=$("q_stato");if(sel){if(![...sel.options].some(o=>o.value==="aperta"))return;sel.value="aperta"}$("qForm").requestSubmit();return}
   if(t.id==="qBack"){if(S.rend&&S.rend.dirty&&!(await ask("La rendicontazione ha modifiche non salvate. Vuoi scartarle?","Scarta")))return;S.rend=null;S.qDet=null;renderRichieste();return}
   if(t.id==="qDel"){if(!(await ask(`Eliminare la richiesta ${S.qDet.numero}?`,"Elimina")))return;try{await api("richiesta_elimina",{id:S.qDet.id});S.qDet=null;toast("Richiesta eliminata");await apriRichieste()}catch(err){toast(err.message,6000)}return}
   if(t.id==="qUp"){const f=$("qFile").files;if(!f.length){toast("Scegli prima uno o più file");return}if(!$("qTipoAll").value){toast("Scegli il tipo di allegato (es. Preventivo)");return}t.disabled=true;

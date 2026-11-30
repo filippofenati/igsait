@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v81">
+<link rel="stylesheet" href="assets/app.css?v=v82">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -67,6 +67,7 @@
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Acquisti ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="rda">Richieste d'acquisto</button><button data-prog="strade" data-view="strade">Flusso autorizzativo</button></div></div>
     <button data-prog="strade" data-view="documenti">Documenti</button>
+    <button data-prog="strade" data-view="azzera" class="tabadm">Azzera dati di prova</button>
   </nav>
   <div class="sync">
     <span class="dot" id="syncDot"></span><span id="syncTxt">Collegamento…</span>
@@ -205,7 +206,7 @@
       <div class="filters">
         <label for="qAnno">Anno<select id="qAnno"></select></label>
         <label for="qCli">Cliente<select id="qCli"></select></label>
-        <label for="qStato">Stato<select id="qStato"><option value="">Tutte</option><option value="aperta" selected>Aperte</option><option value="chiusa">Chiuse</option></select></label>
+        <label for="qStato">Stato<select id="qStato"><option value="">Tutte</option><option value="da_controllare">Da controllare (email)</option><option value="aperta" selected>Aperte</option><option value="chiusa">Chiuse</option></select></label>
         <label for="qTxt">Cerca<input id="qTxt" type="search" class="search" style="min-width:200px;padding:5px 8px" placeholder="Oggetto, cantiere, numero"></label>
       </div>
       <div class="actions" style="margin-left:auto"><button class="btn" id="qXls">Scarica Excel</button><button class="btn primary" id="qNew">+ Nuova richiesta</button></div>
@@ -345,6 +346,7 @@
         <div class="card wide"><h2>Giustificativi di assenza</h2>
           <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso. <b>Ore lavorate</b> (es. N): ore lavorate con un codice, es. N2 = 2 ore notturne.</p>
           <div class="tscroll" id="tbGiust"></div></div>
+        <div class="card wide" id="postaCard"><h2>Richieste extra da email</h2><div id="postaBox" class="note">Caricamento…</div></div>
         <div class="card"><h2>Rate di canone non piene</h2><p class="note">Nel mese di inizio o fine del canone la rata è la quota parte (canone ÷ ore di budget del mese × ore di budget del periodo) <b>più questa percentuale</b> per i costi non frazionabili, senza superare il canone mensile. Viene proposta sui nuovi contratti, dove si può modificare.</p>
           <form id="maggForm" class="frm" style="grid-template-columns:1fr"><label for="parMagg">Maggiorazione %<input id="parMagg" inputmode="decimal" required style="max-width:120px"></label><div class="actions"><button class="btn primary" type="submit">Salva</button></div></form></div>
         <div class="card" hidden><h2>Parametri</h2><p class="note">Indirizzo (o indirizzi separati da virgola) a cui arrivano le richieste di fatturazione dei rapportini.</p>
@@ -418,12 +420,10 @@
   <section class="view" id="v-azzera">
     <div class="page">
       <div class="card" style="max-width:760px;border-color:var(--bad)">
-        <h2>Azzera i dati di prova</h2>
-        <p>Cancella <b>solo i dati inseriti</b> durante le prove. <b>Le anagrafiche non vengono toccate</b>: clienti, destinazioni, cantieri e budget ore, assunzioni, dipendenti, utenti, aree, servizi, giustificativi, articoli e Budget Mat/Att, listini, documenti dei clienti, festivi e parametri restano come sono. Non vengono toccate nemmeno le rate fatturate e la contabilità analitica.</p>
-        <div id="azCont" class="note">Conteggio in corso…</div>
+        <h2>Azzera i dati di prova <span class="note" id="azDove"></span></h2>
+        <p>Cancella <b>solo i dati inseriti</b> durante le prove, <b>nell'azienda e nella divisione su cui stai lavorando</b>. <b>Le anagrafiche non vengono toccate</b>: clienti, destinazioni, cantieri, contratti, canoni, budget ore e assunzioni, dipendenti, fornitori, articoli, utenti, aree, listini, documenti dei clienti, festivi e parametri restano come sono. Non vengono toccate nemmeno le rate fatturate e la contabilità analitica.</p>
         <form id="azForm" class="frm" style="grid-template-columns:1fr;margin-top:12px" autocomplete="off">
-          <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="azPrev" checked> Rilevazione ore: stati dei cantieri (Inserito/Controllato), ore modificate a mano, giustificativi, dipendenti aggiunti nel mese</label>
-          <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="azExtra" checked> Extra: richieste extra con la loro rendicontazione, rapportini, ore collegate e relativi allegati</label>
+          <div id="azGruppi" class="note">Conteggio in corso…</div>
           <label for="azTxt">Per confermare scrivi <b>AZZERA</b><input id="azTxt" required></label>
           <label for="azPwd">La tua password<input type="password" id="azPwd" required autocomplete="current-password"></label>
           <p class="note" style="margin:0">Prima di cancellare viene salvata una copia di sicurezza (dati e file) nella cartella protetta <code>allegati/backup_azzeramenti</code> sul server.</p>
@@ -778,6 +778,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v81"></script>
+<script src="assets/app.js?v=v82"></script>
 </body>
 </html>

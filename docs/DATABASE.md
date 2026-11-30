@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 47** (79 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 48** (79 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -266,12 +266,12 @@ Tentativi di accesso (blocco dopo troppi errori).
 
 ### `impostazioni`
 
-Parametri chiave/valore: versione dello schema, email, modelli, maggiorazione rate non piene, chiave di aggiornamento remoto (cifrata).
+Parametri chiave/valore: versione dello schema, email, modelli, maggiorazione rate non piene, chiave di aggiornamento remoto (cifrata), casella delle richieste da email per azienda (posta_in_<azienda>, password e chiave AI cifrate), cliente segnaposto delle richieste da email.
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `chiave` | varchar(40) |  | \\N | **PK** |
-| `valore` | varchar(255) |  | '' |  |
+| `valore` | text |  | \\N |  |
 
 ### `registro`
 
@@ -1003,7 +1003,7 @@ erDiagram
 
 ### `richieste_extra`
 
-Richieste di lavori extra del cliente (con preventivo, importo, budget ore, stato).
+Richieste di lavori extra del cliente (con preventivo, importo, budget ore, stato). Stato "da_controllare" per quelle arrivate per email (origine = email, email_mittente, email_id per non importarle due volte, riconoscimento = come sono stati ricavati cliente e cantiere).
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -1020,11 +1020,15 @@ Richieste di lavori extra del cliente (con preventivo, importo, budget ore, stat
 | `categoria` | enum('preventivo','consuntivo') |  | 'preventivo' |  |
 | `importo` | decimal(12,2) | sì | NULL |  |
 | `budget_ore` | decimal(8,2) | sì | NULL |  |
-| `stato` | enum('aperta','chiusa') |  | 'aperta' |  |
+| `stato` | enum('da_controllare','aperta','chiusa') |  | 'aperta' |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `cliente_fatt_id` | int(11) | sì | NULL | → `clienti.id` |
 | `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `origine` | varchar(20) |  | '' |  |
+| `email_mittente` | varchar(200) |  | '' |  |
+| `email_id` | varchar(250) | sì | NULL |  |
+| `riconoscimento` | text | sì | NULL |  |
 
 Univoci: `(azienda_id, anno, numero)`
 

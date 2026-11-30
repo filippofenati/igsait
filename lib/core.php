@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 47;
+const SCHEMA_VERSIONE = 48;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1159,6 +1159,10 @@ function aggiorna_schema(): void
     // v47: un'unica gestione per categorie e sottocategorie dei documenti; i tipi dei documenti dei clienti e degli allegati delle richieste extra diventano sottocategorie
     if (!colonna_esiste('doc_categorie', 'ambito')) $pdo->exec("ALTER TABLE doc_categorie ADD ambito VARCHAR(20) NOT NULL DEFAULT 'archivio', ADD in_fatturazione TINYINT(1) NOT NULL DEFAULT 0, ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0, ADD tipo_vecchio_id INT NULL");
     if ($v < 47) migra_tipi_allegato($pdo);
+    // v48: richieste extra create dalle email (stato "da controllare", mittente, riconoscimento); impostazioni con valori lunghi
+    $pdo->exec("ALTER TABLE impostazioni MODIFY valore TEXT NOT NULL");
+    $pdo->exec("ALTER TABLE richieste_extra MODIFY stato ENUM('da_controllare','aperta','chiusa') NOT NULL DEFAULT 'aperta'");
+    if (!colonna_esiste('richieste_extra', 'origine')) $pdo->exec("ALTER TABLE richieste_extra ADD origine VARCHAR(20) NOT NULL DEFAULT '', ADD email_mittente VARCHAR(200) NOT NULL DEFAULT '', ADD email_id VARCHAR(250) NULL, ADD riconoscimento TEXT NULL, ADD KEY k_req_email (email_id)");
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
@@ -1859,3 +1863,4 @@ function migra_tipi_allegato(PDO $pdo): void
 
 require_once __DIR__ . '/integrita.php';
 require_once __DIR__ . '/storico.php';
+require_once __DIR__ . '/posta.php';

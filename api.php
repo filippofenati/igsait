@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['posta_config', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -856,7 +856,8 @@ case 'richiesta_salva':
     $cat = ($in['categoria'] ?? '') === 'consuntivo' ? 'consuntivo' : 'preventivo';
     $imp = numero_o_null($in['importo'] ?? null, 'Importo', 99999999);
     $ore = numero_o_null($in['budgetOre'] ?? null, 'Budget ore', 99999);
-    $stato = ($in['stato'] ?? '') === 'chiusa' ? 'chiusa' : 'aperta';
+    $stato = in_array($in['stato'] ?? '', ['chiusa', 'da_controllare'], true) ? $in['stato'] : 'aperta';
+    if ($stato !== 'da_controllare' && $cli === (int)impostazione('cliente_da_assegnare_' . AZ(), '0')) errore('Scegli il cliente: la richiesta arrivata per email non è ancora assegnata a un cliente.');
     $pdo = db();
     $pdo->beginTransaction();
     if ($id) {
@@ -1892,44 +1893,58 @@ case 'parametri_salva':
     json_out(['ok' => true]);
 
 case 'azzera_conteggio':
+    // dati inseriti (non anagrafiche) dell'azienda e della divisione su cui si sta lavorando
     richiedi($ADMIN);
-    $n = fn($t) => (int)db()->query("SELECT COUNT(*) n FROM $t")->fetch()['n'];
-    json_out(['previsto' => ['stati' => $n('stato_mese'), 'celle' => $n('celle_manuali'), 'righe' => $n('righe_mese'), 'assenze' => $n('assenze_giornata')],
-        'extra' => ['richieste' => $n('richieste_extra'), 'rapportini' => $n('rapportini'), 'collegamenti' => $n('collegamenti_extra'), 'righeRendiconto' => $n('richiesta_righe'), 'allegati' => (int)db()->query("SELECT COUNT(*) n FROM allegati WHERE tipo IN ('richiesta','rapportino')")->fetch()['n']]]);
+    $G = azzera_gruppi();
+    $out = [];
+    foreach ($G as $k => $g) { $n = []; foreach ($g['tabelle'] as [$t, $w, $etichetta]) { [$ws, $wp] = azzera_q($w); $st = db()->prepare("SELECT COUNT(*) FROM $t WHERE $ws"); $st->execute($wp); if ($etichetta) $n[] = [$etichetta, (int)$st->fetchColumn()]; }
+        $out[] = ['chiave' => $k, 'titolo' => $g['titolo'], 'descrizione' => $g['descrizione'], 'conteggi' => $n]; }
+    $d = divisione_corrente();
+    json_out(['gruppi' => $out, 'azienda' => nome_azienda(AZ()), 'divisione' => $d['nome'] ?? '']);
 
 case 'azzera_dati':
-    // SOLO dati inseriti nella Rilevazione ore e negli Extra: le anagrafiche non vengono toccate
+    // SOLO dati inseriti nella divisione corrente dell'azienda corrente: le anagrafiche non vengono toccate
     $u = richiedi($ADMIN);
     $in = input();
     if (($in['conferma'] ?? '') !== 'AZZERA') errore('Per confermare scrivi AZZERA.');
     $st = db()->prepare('SELECT password_hash FROM utenti WHERE id = ?');
     $st->execute([$u['id']]);
     if (!password_verify((string)($in['password'] ?? ''), $st->fetch()['password_hash'])) errore('Password non corretta.');
-    $prev = !empty($in['previsto']);
-    $ext = !empty($in['extra']);
-    if (!$prev && !$ext) errore('Scegli cosa azzerare.');
-    $tabelle = array_merge($ext ? ['collegamenti_extra', 'rapportini', 'allegati', 'richiesta_righe', 'richieste_extra'] : [], $prev ? ['stato_mese', 'celle_manuali', 'righe_mese', 'assenze_giornata'] : []);
-    if ($prev && !$ext && (int)db()->query('SELECT COUNT(*) n FROM collegamenti_extra')->fetch()['n'] > 0)
-        errore('Ci sono ore della Rilevazione collegate a richieste extra: per azzerare la Rilevazione ore azzera anche gli Extra.');
-    // copia di sicurezza prima di cancellare
+    $G = azzera_gruppi();
+    $scelti = array_values(array_intersect(array_keys($G), (array)($in['gruppi'] ?? [])));
+    if (!$scelti) errore('Scegli cosa azzerare.');
+    if (in_array('previsto', $scelti, true) && !in_array('extra', $scelti, true)) {
+        [$ws, $wp] = azzera_q($G['extra']['tabelle'][0][1]); $st = db()->prepare("SELECT COUNT(*) FROM collegamenti_extra WHERE $ws"); $st->execute($wp);
+        if ((int)$st->fetchColumn()) errore('Ci sono ore della Rilevazione collegate a richieste extra: per azzerare la Rilevazione ore azzera anche gli Extra.');
+    }
+    // copia di sicurezza prima di cancellare (righe e file)
     $dirB = cartella_allegati() . '/backup_azzeramenti';
     if (!is_dir($dirB) && !@mkdir($dirB, 0750, true)) errore('Impossibile creare la cartella della copia di sicurezza.', 500);
     $stamp = gmdate('Ymd_His');
-    $copia = ['creato' => gmdate('c'), 'da' => $u['username'], 'tabelle' => []];
-    // gli allegati dei clienti (contratti, capitolati) sono anagrafica: non vengono mai toccati
-    $dove = fn($t) => $t === 'allegati' ? " WHERE tipo IN ('richiesta','rapportino')" : '';
-    foreach ($tabelle as $t) $copia['tabelle'][$t] = db()->query("SELECT * FROM $t" . $dove($t))->fetchAll();
+    $d = divisione_corrente();
+    $copia = ['creato' => gmdate('c'), 'da' => $u['username'], 'azienda' => nome_azienda(AZ()), 'divisione' => $d['nome'] ?? '', 'gruppi' => $scelti, 'tabelle' => []];
+    $piano = [];
+    foreach ($scelti as $k) foreach ($G[$k]['tabelle'] as [$t, $w]) { [$ws, $wp] = azzera_q($w); $st = db()->prepare("SELECT * FROM $t WHERE $ws"); $st->execute($wp); $righe = $st->fetchAll();
+        $copia['tabelle']["$k.$t"] = $righe; $piano[] = [$t, $w, $righe]; }
     if (file_put_contents("$dirB/azzeramento_$stamp.json", json_encode($copia, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) === false) errore('Copia di sicurezza non riuscita: nessun dato cancellato.', 500);
-    if ($ext) {   // i file allegati vengono spostati nella copia di sicurezza, non cancellati
-        @mkdir("$dirB/allegati_$stamp", 0750, true);
-        foreach ($copia['tabelle']['allegati'] as $a) { $src = cartella_allegati() . '/' . $a['file']; if (is_file($src)) @rename($src, "$dirB/allegati_$stamp/" . basename($a['file'])); }
-    }
+    @mkdir("$dirB/allegati_$stamp", 0750, true);
     $pdo = db();
     $pdo->beginTransaction();
-    foreach ($tabelle as $t) $pdo->exec("DELETE FROM $t" . $dove($t));
+    $conti = [];
+    foreach ($piano as [$t, $w, $righe]) {
+        if (!$righe) continue;
+        // si cancella per id (gli insiemi calcolati con sottoquery cambiano mentre si cancella)
+        $ids = array_column($righe, 'id');
+        if ($ids) { foreach (array_chunk($ids, 500) as $ch) $pdo->exec("DELETE FROM $t WHERE id IN (" . implode(',', array_map('intval', $ch)) . ')'); }
+        else { [$ws, $wp] = azzera_q($w); $st = $pdo->prepare("DELETE FROM $t WHERE $ws"); $st->execute($wp); }
+        $conti[$t] = ($conti[$t] ?? 0) + count($righe);
+        if ($t === 'allegati') foreach ($righe as $a) { $src = cartella_allegati() . '/' . $a['file']; if (is_file($src)) @rename($src, "$dirB/allegati_$stamp/" . basename($a['file'])); }
+    }
+    // collegamenti rimasti senza oggetto
+    $pdo->exec('UPDATE preventivi SET richiesta_id = NULL WHERE richiesta_id IS NOT NULL AND richiesta_id NOT IN (SELECT id FROM richieste_extra)');
+    foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda'] as $og => $tab) $pdo->exec("DELETE FROM documenti_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
     $pdo->commit();
-    $conti = array_map('count', $copia['tabelle']);
-    registra('azzeramento_dati', ($prev ? 'previsto ' : '') . ($ext ? 'extra ' : '') . json_encode($conti));
+    registra('azzeramento_dati', ($d['nome'] ?? '') . ' ' . nome_azienda(AZ()) . ': ' . implode(', ', $scelti) . ' ' . json_encode($conti));
     json_out(['ok' => true, 'eliminati' => $conti, 'copia' => "allegati/backup_azzeramenti/azzeramento_$stamp.json"]);
 
 case 'utente_revoca_dispositivi':
@@ -4023,6 +4038,40 @@ case 'contratti_report_invia':
     registra('contratti_report_invia', count($ids) . ' contratti a ' . implode(', ', $dest));
     json_out(['ok' => true, 'inviati' => count($dest)]);
 
+/* ================= richieste extra da email (casella dedicata, per azienda) ================= */
+case 'posta_config':
+    richiedi_perm('impostazioni', 'M');
+    $c = posta_config();
+    json_out(['indirizzo' => $c['indirizzo'], 'server' => $c['server'], 'porta' => (int)$c['porta'], 'passwordImpostata' => $c['password'] !== '', 'attiva' => (int)$c['attiva'],
+        'aiAttiva' => (int)$c['ai_attiva'], 'aiChiaveImpostata' => $c['ai_chiave'] !== '', 'aiModello' => $c['ai_modello'], 'ultimo' => $c['ultimo'], 'esito' => $c['esito'], 'importate' => (int)$c['importate'],
+        'azienda' => nome_azienda(AZ())]);
+
+case 'posta_config_salva':
+    richiedi_perm('impostazioni', 'M');
+    $in = input(); $c = posta_config();
+    $ind = strtolower(testo($in['indirizzo'] ?? '', 160, false, 'Indirizzo'));
+    if ($ind !== '' && !filter_var($ind, FILTER_VALIDATE_EMAIL)) errore('Indirizzo email non valido.');
+    $srv = testo($in['server'] ?? 'pop.hostinger.com', 120, true, 'Server');
+    if (!preg_match('/^[a-z0-9.-]+$/i', $srv)) errore('Server non valido.');
+    $c = array_merge($c, ['indirizzo' => $ind, 'server' => $srv, 'porta' => max(1, min(65535, (int)($in['porta'] ?? 995))), 'attiva' => empty($in['attiva']) ? 0 : 1,
+        'ai_attiva' => empty($in['aiAttiva']) ? 0 : 1, 'ai_modello' => testo($in['aiModello'] ?? 'claude-haiku-4-5', 80, false, 'Modello') ?: 'claude-haiku-4-5']);
+    if (($pw = (string)($in['password'] ?? '')) !== '') $c['password'] = posta_cifra($pw);
+    if (($k = trim((string)($in['aiChiave'] ?? ''))) !== '') $c['ai_chiave'] = posta_cifra($k);
+    if (!empty($in['aiTogli'])) { $c['ai_chiave'] = ''; $c['ai_attiva'] = 0; }
+    if ($c['ai_attiva'] && $c['ai_chiave'] === '') errore('Per usare l\'intelligenza artificiale inserisci la chiave API.');
+    posta_config_salva($c);
+    registra('posta_config', $ind);
+    $prova = null;
+    if (!empty($in['prova'])) { try { $p = new Pop3($c['server'], (int)$c['porta'], $c['indirizzo'], posta_decifra($c['password'])); $n = count($p->elenco()); $p->chiudi(); $prova = "Collegamento riuscito: $n " . ($n === 1 ? 'mail' : 'mail') . ' in attesa.'; }
+        catch (Throwable $e) { $prova = 'Collegamento non riuscito: ' . $e->getMessage(); } }
+    json_out(['ok' => true, 'prova' => $prova]);
+
+case 'posta_controlla':
+    // chiamato dalla pagina delle richieste: al massimo ogni 5 minuti (o subito con "forza")
+    $u = richiedi_perm('richieste', 'L');
+    $forza = !empty(input()['forza']) && puo($u, 'richieste', 'M');
+    json_out(posta_controlla(AZ(), $forza));
+
 /* ================= storico delle modifiche alle anagrafiche ================= */
 case 'storico':
     $u = richiedi();
@@ -4468,6 +4517,7 @@ function richiesta_json(array $r): array
 function richiesta_json_base(array $r): array
 {
     return ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'anno' => (int)$r['anno'], 'data' => $r['data_richiesta'],
+        'origine' => $r['origine'] ?? '', 'emailMittente' => $r['email_mittente'] ?? '', 'riconoscimento' => $r['riconoscimento'] ?? '',
         'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'destinazioneId' => (int)($r['destinazione_id'] ?? 0), 'destinazione' => $r['destinazione'] ?? '',
         'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'cantiere' => $r['cantiere'] ?? '', 'servizioId' => (int)($r['servizio_id'] ?? 0), 'servizio' => $r['servizio'] ?? '',
         'oggetto' => $r['oggetto'], 'descrizione' => $r['descrizione'] ?? '', 'categoria' => $r['categoria'], 'importo' => $r['importo'] === null ? null : (float)$r['importo'],
@@ -4864,6 +4914,42 @@ function tipo_documento_valido($v, string $ambito): ?int
     $st = db()->prepare('SELECT COUNT(*) FROM doc_categorie WHERE id = ? AND ambito = ? AND padre_id IS NOT NULL'); $st->execute([$id, $ambito]);
     if (!(int)$st->fetchColumn()) errore('Tipo di documento non valido.');
     return $id;
+}
+/**
+ * Gruppi di dati che si possono azzerare nella divisione corrente dell'azienda corrente (mai anagrafiche).
+ * tabelle in ordine di cancellazione: [tabella, condizione con :az / :div, etichetta per il conteggio (vuota = non mostrata)].
+ */
+function azzera_gruppi(): array
+{
+    $d = divisione_corrente(); $fac = ($d['codice'] ?? 'facility') === 'facility';
+    $K = '(SELECT id FROM cantieri WHERE azienda_id = :az)'; $Q = '(SELECT id FROM richieste_extra WHERE azienda_id = :az)'; $S = '(SELECT id FROM segnalazioni WHERE azienda_id = :az)';
+    $G = [];
+    if ($fac) {
+        $G['previsto'] = ['titolo' => 'Rilevazione ore', 'descrizione' => 'stati dei cantieri (Inserito/Controllato), ore scritte a mano, dipendenti aggiunti nel mese, giustificativi di giornata', 'tabelle' => [
+            ['stato_mese', "cantiere_id IN $K", 'mesi con stato'], ['celle_manuali', "cantiere_id IN $K", 'celle scritte a mano'], ['righe_mese', "cantiere_id IN $K", 'dipendenti aggiunti nel mese'],
+            ['assenze_giornata', 'azienda_id = :az', 'giustificativi di giornata']]];
+        $G['extra'] = ['titolo' => 'Richieste extra', 'descrizione' => 'richieste extra con rendicontazione, rapportini, ore collegate e allegati', 'tabelle' => [
+            ['collegamenti_extra', "cantiere_id IN $K", 'giorni collegati a rapportini'],
+            ['allegati', "(tipo = 'richiesta' AND ref_id IN $Q) OR (tipo = 'rapportino' AND ref_id IN (SELECT id FROM rapportini WHERE richiesta_id IN $Q))", 'allegati'],
+            ['rapportini', "richiesta_id IN $Q", 'rapportini'], ['richiesta_righe', "richiesta_id IN $Q", 'righe di rendicontazione'], ['richieste_extra', 'azienda_id = :az', 'richieste extra']]];
+        $G['segnalazioni'] = ['titolo' => 'Segnalazioni', 'descrizione' => 'segnalazioni con storico, rapportini collegati, ore collegate e allegati', 'tabelle' => [
+            ['collegamenti_extra', "rapportino_id IN (SELECT id FROM rapportini WHERE segnalazione_id IN $S)", ''],
+            ['allegati', "(tipo = 'segnalazione' AND ref_id IN $S) OR (tipo = 'rapportino' AND ref_id IN (SELECT id FROM rapportini WHERE segnalazione_id IN $S))", 'allegati'],
+            ['rapportini', "segnalazione_id IN $S", 'rapportini'], ['segnalazioni', 'azienda_id = :az', 'segnalazioni']]];
+    }
+    $R = '(SELECT id FROM rda WHERE azienda_id = :az AND divisione_id = :div)';
+    $G['rda'] = ['titolo' => 'Richieste d\'acquisto', 'descrizione' => 'richieste d\'acquisto della divisione con righe, offerte, passaggi, messaggi, notifiche e allegati', 'tabelle' => [
+        ['notifiche', "rda_id IN $R", ''], ['allegati', "tipo = 'rda' AND ref_id IN $R", 'allegati'], ['rda', 'azienda_id = :az AND divisione_id = :div', 'richieste d\'acquisto']]];
+    $G['documenti'] = ['titolo' => 'Archivio documenti', 'descrizione' => 'documenti caricati nella gestione documentale della divisione (non i documenti dei clienti, dei contratti o delle richieste)', 'tabelle' => [
+        ['allegati', "tipo = 'documento' AND azienda_id = :az AND " . ($fac ? '(divisione_id = :div OR divisione_id IS NULL)' : 'divisione_id = :div'), 'documenti']]];
+    return $G;
+}
+/** Condizione con :az / :div → [condizione con ?, parametri in ordine] (i segnaposto si possono ripetere). */
+function azzera_q(string $w): array
+{
+    $p = [];
+    $sql = preg_replace_callback('/:(az|div)\b/', function ($m) use (&$p) { $p[] = $m[1] === 'az' ? AZ() : (int)(divisione_corrente()['id'] ?? 0); return '?'; }, $w);
+    return [$sql, $p];
 }
 function contratto_cliente_fatt(int $cid): ?int
 {
