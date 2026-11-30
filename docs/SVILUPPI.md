@@ -1,0 +1,150 @@
+# Storia degli sviluppi
+
+Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è un commit con il tag `vNN`: con `git show vNN` si vedono le modifiche esatte.
+
+> Le versioni da v1 a v77 sono state ricostruite dai pacchetti di aggiornamento conservati. Mancano v3 e v30–v41 come pacchetti singoli: il loro contenuto è compreso nel pacchetto completo (tag `v41-completo`). Per le versioni prima della v64 la descrizione dettagliata non è stata conservata: valgono la tabella qui sotto e la storia dello schema del database.
+
+## Versioni recenti in dettaglio
+
+### v77 — Aggiornamento remoto
+- Nuovo `aggiorna.php`: pubblica i file del programma via HTTPS con una chiave segreta (azioni `stato`, `leggi`, `scrivi`, `backup`, `ripristina`). Copia di sicurezza dei file sostituiti in `allegati/backup_aggiornamenti/<data_ora>/`, controllo sha1, blocco dopo 10 chiavi errate in un'ora, registro delle operazioni.
+- Percorsi consentiti solo per i file del programma; mai `config.php`, `.htaccess`, `installato.lock`, allegati.
+- Amministrazione → Aziende e divisioni: riquadro per generare/disattivare la chiave (solo admin generale).
+
+### v76 — Excel ore e canoni, resa oraria, gestore
+- Excel dei contratti (fogli Canoni, Budget, Assunzioni, Note) con totali a formula; dal contratto, dalla pagina dei budget e dall'elenco (selezionati).
+- Resa oraria = canone mensile ÷ ore budget medie del mese (ore del mese teorico di 28 gg × 365,25/12/28), nel PDF con canone e nell'Excel; nel totale solo i canoni con importo.
+- Nei report il ruolo **gestore** non vede mai i dati economici (anche se ha il permesso sugli importi).
+
+### v75 — Report con e senza canone
+- Report PDF in due versioni: *ore* (budget e assunzioni) e *ore + canone* (canone mensile, frequenza, valori del contratto, cliente di fatturazione, maggiorazione).
+- Pulsanti report/invio anche nella pagina dei canoni-budget-dipendenti del contratto; scelta della versione nell'invio email.
+
+### v74 — Maggiorazione delle rate non piene (schema 44)
+- Quota parte + percentuale per costi non frazionabili, mai oltre il canone mensile.
+- Parametro per azienda (Impostazioni → Tabelle e parametri, base 15%), riproposto e modificabile su ogni contratto (`contratti.magg_parziale`).
+
+### v73 — Contratti uniti, fatturazione per contratto, rate in quota parte (schema 43)
+- `contratti.cliente_fatt_id`: cliente di fatturazione del contratto (prevale su quello del cantiere) usato da rate e analitica; una fattura non può contenere rate di clienti di fatturazione diversi.
+- Strumento **Unisci contratti** (stesso cliente e stesso cliente di fatturazione) e spostamento di un canone su un altro contratto.
+- Migrazione: uniti i contratti automatici di Alimenta; quelli di Sogegros raggruppati per cliente di fatturazione.
+- Canone sempre mensile: nei mesi parziali quota = canone ÷ ore di budget del mese × ore di budget dei giorni coperti (mese teorico P e regola festivi del cantiere; senza budget, sui giorni di calendario). Calcolo visibile in rate, anteprima, Excel e salvato con la rata (`rate_fatturazione.calcolo`). Anche l'analitica usa la quota parte.
+
+### v72 — Report senza dati economici
+### v71 — Budget Mat/Att sotto il menu Operativo
+### v70 — Contratti come testata di canoni, budget e assunzioni (schema 41–42)
+- Anagrafica cantieri separata dalla parte contrattuale; menu Commerciale rinominato Operativo (con gli extra).
+- Canoni, budget ore e assunzioni sotto un contratto numerato; un contratto può avere più cantieri; contratto automatico per ogni cantiere esistente.
+- Report PDF sintetico del contratto (e di più contratti) e invio per email con allegato.
+- Tolto il limite giornaliero di ore sul budget; conto di ricavo analitica obbligatorio sul canone.
+- Gestione documentale in tutte le aziende e divisioni.
+
+### v69 — Budget sommati (schema 40)
+- Un dipendente può essere collegato a più budget ore insieme (ore sommate), con sottogruppi nel modulo di rilevazione.
+
+### v68 — Aree in Amministrazione (schema 39)
+- Aree definite per azienda e divisione nel pannello amministrativo.
+
+### v64–v67 — Divisioni, Strade e autostrade, acquisti (schema 36–38)
+- Aziende → divisioni con ruoli, permessi e flussi autorizzativi propri.
+- Divisione Strade e autostrade: committenti, accordi quadro/attuativi/ODL, cantieri.
+- Acquisti: fornitori, articoli, richieste d'acquisto con offerte, eventi, chat e notifiche.
+
+## Storia dello schema del database
+
+Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` (`if ($v < NN)`).
+
+| Schema | Cosa introduce |
+|---|---|
+| 2 | attività extra (sostituita in v3, serve solo per la conversione) |
+| 3 | tabelle di supporto |
+| 26 | mese e anno di competenza dell'importo (colonne "Mese" e "Anno" dell'export di Project) |
+| 27 | cantieri "generali" (raccolgono i costi comuni dei centri di costo di livello superiore di Project) |
+| 28 | un cantiere può essere collegato a più centri di costo di Project (elenco separato da virgole) |
+| 29 | preventivi (offerte tecnico-economiche) con revisioni, stati e allegati |
+| 30 | versioni del modello del preventivo, ognuna valida da una data (decorrenza) |
+| 31 | progressivo unico per tutte le aziende (i preventivi si possono spostare tra aziende): numero/revisione unici nell'anno, se i dati lo permettono |
+| 32 | segnalazioni (reclami, non conformità, guasti...) con stati, tipi, allegati e ore collegate tramite rapportino |
+| 33 | contratti (con modello a versioni, allegati scritti e file, stati) e collegamento ai preventivi accettati |
+| 34 | un preventivo accettato si evade con un contratto oppure con una richiesta extra |
+| 35 | gestione documentale (categorie a due livelli, date e scadenze, collegamenti a più oggetti) |
+| 36 | aziende -> divisioni (Facility Management, Strade e autostrade); ruoli, permessi e accessi per azienda e divisione; flussi autorizzativi |
+| 37 | divisione Strade e autostrade: committenti (clienti dell'azienda con le divisioni in cui si usano), fornitori, contatti, accordi quadro / attuativi / ODL, cantieri stradali |
+| 38 | acquisti: tipologie dei fornitori, articoli con codici fornitore / schede / DPI, richieste d'acquisto (RdA) con offerte, eventi, chat e notifiche |
+| 39 | aree (gruppi di visibilità) di ogni azienda e divisione, gestite in Amministrazione |
+| 40 | un previsto (assunzione) può essere sommato ad altri budget ore oltre al suo (gruppi di budget sommati) |
+| 41 | canoni (con budget e assunzioni) sotto la testata di un contratto |
+| 42 | gestione documentale in ogni divisione (archivio e categorie della divisione) |
+| 43 | cliente di fatturazione sul contratto; rate con calcolo della quota parte (mesi parziali) e contratto |
+| 44 | maggiorazione % sulle rate non piene (costi non frazionabili): parametro dell'azienda, riproposto e modificabile sul contratto |
+
+## Tutte le versioni
+
+| Versione | Data | Schema DB | File modificati |
+|---|---|---|---|
+| v77 | 30/11/2026 16:58 | 44 | aggiorna.php, api.php, assets/app.js, index.html |
+| v76 | 30/11/2026 15:41 | 44 | api.php, assets/app.js, index.html, lib/core.php |
+| v75 | 30/11/2026 14:49 | 44 | api.php, assets/app.js, index.html |
+| v74 | 30/11/2026 13:47 | 44 | api.php, assets/app.js, index.html, lib/core.php |
+| v73 | 30/11/2026 13:40 | 43 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v72 | 30/11/2026 13:04 | 42 | api.php |
+| v71 | 30/11/2026 12:55 | 42 | index.html |
+| v70 | 30/11/2026 12:29 | 42 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/pdf.php |
+| v69 | 30/11/2026 12:08 | 40 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v68 | 29/11/2026 18:22 | 39 | api.php, assets/app.js, index.html, lib/core.php |
+| v67 | 29/11/2026 18:11 | 38 | assets/app.js, index.html |
+| v66 | 28/11/2026 23:43 | 38 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v65 | 28/11/2026 22:43 | 37 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v64 | 28/11/2026 21:39 | 36 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v63 | 27/11/2026 20:00 | 35 | index.html |
+| v62 | 27/11/2026 19:34 | 35 | assets/app.css, assets/app.js, index.html |
+| v61 | 27/11/2026 19:26 | 35 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v60 | 27/11/2026 19:05 | 34 | api.php, assets/app.js, index.html, lib/core.php |
+| v59 | 27/11/2026 18:52 | 33 | api.php, index.html, lib/core.php |
+| v58 | 27/11/2026 18:45 | 33 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/modelli/contratto.docx, lib/modelli/contratto_modello.json |
+| v57 | 27/11/2026 17:32 | 32 | api.php, index.html |
+| v56 | 27/11/2026 15:22 | 32 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v55 | 27/11/2026 13:00 | 31 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v54 | 27/11/2026 11:44 | 30 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v53 | 27/11/2026 11:22 | 29 | api.php, index.html, lib/core.php |
+| v52 | 27/11/2026 11:12 | 29 | api.php, assets/app.js, index.html, lib/core.php |
+| v51 | 27/11/2026 11:03 | 29 | assets/app.js, index.html |
+| v50 | 27/11/2026 10:43 | 29 | assets/app.css, assets/app.js, index.html |
+| v49 | 27/11/2026 10:31 | 29 | assets/app.css, assets/app.js, index.html |
+| v48 | 27/11/2026 10:21 | 29 | assets/app.js, index.html |
+| v47 | 27/11/2026 10:05 | 29 | assets/app.css, assets/app.js, index.html |
+| v46 | 27/11/2026 09:53 | 29 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v45 | 27/11/2026 09:38 | 29 | assets/app.css, assets/app.js, index.html |
+| v44 | 27/11/2026 09:17 | 29 | assets/app.css, index.html |
+| v43 | 26/11/2026 22:42 | 29 | api.php, assets/app.css, assets/app.js, assets/logo_documenti.jpg, index.html, lib/core.php, lib/modelli/preventivo.docx, lib/modelli/preventivo_modello.json |
+| v42 | 26/11/2026 22:03 | 28 |  |
+| v41-completo | 26/11/2026 22:03 | 28 | 9 file (pacchetto completo) |
+| v29 | 26/11/2026 08:11 | 22 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v28 | 25/11/2026 19:23 | 21 | api.php, assets/app.js, index.html |
+| v27 | 25/11/2026 18:19 | 21 | api.php, assets/app.js, index.html, lib/core.php |
+| v26 | 25/11/2026 00:01 | 20 | api.php, assets/app.js, index.html, lib/core.php |
+| v25 | 24/11/2026 23:46 | 19 | api.php, assets/app.js, lib/core.php |
+| v24 | 24/11/2026 23:29 | 18 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v23 | 24/11/2026 23:01 | 17 | api.php, assets/app.js, index.html, lib/core.php |
+| v22 | 24/11/2026 22:54 | 16 | LEGGIMI_INSTALLAZIONE.txt, api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v21 | 24/11/2026 22:46 | 15 | api.php, assets/app.css, assets/app.js, index.html |
+| v20 | 24/11/2026 22:32 | 15 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v19 | 24/11/2026 22:25 | 14 | api.php, assets/app.js, lib/core.php |
+| v18 | 24/11/2026 21:57 | 14 | assets/app.css, assets/app.js |
+| v17 | 24/11/2026 21:51 | 14 | assets/app.js |
+| v16 | 24/11/2026 21:25 | 14 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v15 | 24/11/2026 21:18 | 13 | api.php, assets/app.js, lib/core.php |
+| v14 | 24/11/2026 20:21 | 12 | api.php, assets/app.css, assets/app.js, lib/core.php |
+| v13 | 24/11/2026 20:08 | 11 | api.php, assets/app.js |
+| v12 | 24/11/2026 20:01 | 11 | api.php, assets/app.css, assets/app.js, lib/core.php |
+| v11 | 24/11/2026 19:44 | 10 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v10 | 24/11/2026 19:10 | 9 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v9 | 24/11/2026 18:58 | 8 | LEGGIMI_INSTALLAZIONE.txt, api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v8 | 24/11/2026 10:31 | 7 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v7 | 24/11/2026 10:16 | 6 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v6 | 24/11/2026 09:26 | 5 | assets/app.css, assets/app.js, index.html |
+| v5.1 | 24/11/2026 09:13 | 5 | assets/app.css, assets/app.js, index.html |
+| v5 | 24/11/2026 09:04 | 5 | LEGGIMI_INSTALLAZIONE.txt, api.php, assets/app.css, assets/app.js, index.html, lib/core.php |
+| v4 | 24/11/2026 08:21 | 4 | LEGGIMI_INSTALLAZIONE.txt, api.php, assets/app.css, assets/app.js, config.sample.php, index.html, install.php, lib/core.php |
+| v2 | 23/11/2026 20:14 | 2 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/schema.sql |
+| v1 | 23/11/2026 19:22 |  |  |
