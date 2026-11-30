@@ -220,7 +220,7 @@ case 'dati':
     $st = db()->prepare("SELECT b.* FROM budget_ore b JOIN cantieri k ON k.id = b.cantiere_id WHERE $w ORDER BY b.id");
     $st->execute($p);
     foreach ($st as $r) $budgetOre[] = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'canoneId' => (int)$r['canone_id'], 'descrizione' => $r['descrizione'],
-        'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? '', 'ore' => json_decode($r['ore'], true)];
+        'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? '', 'ore' => json_decode($r['ore'], true), 'insiemeA' => (int)($r['insieme_a'] ?? 0)];
     $fest = db()->query("SELECT id, DATE_FORMAT(data,'%Y-%m-%d') AS data, descrizione, chiave_cantiere AS cantiere FROM festivi ORDER BY data")->fetchAll();
     foreach ($fest as &$f) $f['id'] = (int)$f['id'];
     unset($f);
@@ -544,7 +544,8 @@ case 'cantiere_salva':
             $A = [];
             foreach (array_values(is_array($b['assunzioni'] ?? null) ? $b['assunzioni'] : []) as $a) $A[] = assunzione_valida($a);
             $B[] = ['id' => (int)($b['id'] ?? 0), 'descrizione' => testo($b['descrizione'] ?? '', 150, false, "$nb: descrizione"), 'inizio' => $bi, 'fine' => $bf,
-                'ore' => ore_valide($b['ore'] ?? null, 9999), 'A' => $A];   // il budget è il monte ore del cantiere: nessun limite di 24 ore al giorno
+                'ore' => ore_valide($b['ore'] ?? null, 9999), 'A' => $A,
+                'insieme' => is_array($b['insieme'] ?? null) && count($b['insieme']) === 2 ? [(int)$b['insieme'][0], (int)$b['insieme'][1]] : null];   // il budget è il monte ore del cantiere: nessun limite di 24 ore al giorno
         }
         $ctr = (int)($x['contrattoId'] ?? 0) ?: null;
         if ($ctr) { $st = db()->prepare('SELECT cliente_id FROM contratti WHERE id = ? AND azienda_id = ?'); $st->execute([$ctr, AZ()]); $cc = $st->fetchColumn();
@@ -630,6 +631,12 @@ case 'cantiere_salva':
     $pdo->prepare('DELETE s FROM assunzioni_sommati s JOIN assunzioni a ON a.id = s.assunzione_id WHERE a.cantiere_id = ?')->execute([$id]);
     $insS = $pdo->prepare('INSERT IGNORE INTO assunzioni_sommati (assunzione_id, budget_id) VALUES (?, ?)');
     foreach ($legami as [$aid, $bid, $somm]) foreach ($somm as [$ci, $bj]) { $sb = $mappaB["$ci.$bj"] ?? null; if ($sb && $sb !== $bid) $insS->execute([$aid, $sb]); }
+    // budget "insieme" a un altro budget dello stesso cantiere (una sola riga in rilevazione)
+    $updI = $pdo->prepare('UPDATE budget_ore SET insieme_a = ? WHERE id = ? AND cantiere_id = ?');
+    foreach ($C as $ci => $x) foreach ($x['B'] as $bj => $b) {
+        $bid = $mappaB["$ci.$bj"]; $con = $b['insieme'] ? ($mappaB[$b['insieme'][0] . '.' . $b['insieme'][1]] ?? null) : null;
+        $updI->execute([$con && $con !== $bid ? $con : null, $bid, $id]);
+    }
     $pdo->commit();
     registra('cantiere_salva', $nome);
     json_out(['ok' => true, 'id' => $id]);

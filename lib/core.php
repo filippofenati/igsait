@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 44;
+const SCHEMA_VERSIONE = 45;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1149,6 +1149,8 @@ function aggiorna_schema(): void
     // v44: maggiorazione % sulle rate non piene (costi non frazionabili): parametro dell'azienda, riproposto e modificabile sul contratto
     if (!colonna_esiste('contratti', 'magg_parziale')) $pdo->exec('ALTER TABLE contratti ADD magg_parziale DECIMAL(5,2) NULL');
     if ($v < 44) $pdo->exec('UPDATE contratti SET magg_parziale = ' . MAGG_PARZIALE_BASE . ' WHERE magg_parziale IS NULL');
+    // v45: budget ore "insieme" a un altro budget dello stesso cantiere: in rilevazione una sola riga col totale (espandibile)
+    if (!colonna_esiste('budget_ore', 'insieme_a')) $pdo->exec('ALTER TABLE budget_ore ADD insieme_a INT NULL');
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }

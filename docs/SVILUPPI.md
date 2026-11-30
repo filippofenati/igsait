@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v78 — Budget ore "insieme" o separati (schema 45)
+- Ogni budget ore ha l'impostazione *In rilevazione*: **Separato** (riga propria, con i suoi dipendenti) oppure **Insieme a** un altro budget dello stesso cantiere (`budget_ore.insieme_a`).
+- In rilevazione i budget insieme sono una sola riga col totale e lo scostamento A−P sul totale; il dettaglio dei singoli budget si apre con ▸ (chiuso di default). Se tutti i budget del cantiere sono insieme, il dettaglio si apre dalla riga *Budget previsto*.
+- La copertura nel budget e i budget sommati dai dipendenti seguono lo stesso raggruppamento.
+
 ### v77 — Aggiornamento remoto
 - Nuovo `aggiorna.php`: pubblica i file del programma via HTTPS con una chiave segreta (azioni `stato`, `leggi`, `scrivi`, `backup`, `ripristina`). Copia di sicurezza dei file sostituiti in `allegati/backup_aggiornamenti/<data_ora>/`, controllo sha1, blocco dopo 10 chiavi errate in un'ora, registro delle operazioni.
 - Percorsi consentiti solo per i file del programma; mai `config.php`, `.htaccess`, `installato.lock`, allegati.
