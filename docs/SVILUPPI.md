@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v92 — Personale: documento in modifica sotto la sua riga
+- Nella scheda del dipendente il documento da modificare (o da aggiungere, o la proroga di un'assunzione) si apre **direttamente sotto la sua riga**, non più in cima alla pagina; la pagina non salta. Dopo il salvataggio di un nuovo documento resta aperto per allegare il file. I documenti sono fuori dal modulo dell'anagrafica (niente moduli annidati).
+
 ### v91 — Strade: menu Tabelle, nuovi tipi di documento, documenti del personale nella gestione documentale (schema 56)
 - Nuovo menu **Tabelle** nella divisione Strade: tipi di documento (formazione, abilitazioni, contratti…), contratti (CCNL, livelli e qualifiche), alloggi, mansioni e dettagli mansione, cittadinanze e comuni di nascita, taglie. Prima erano raggiungibili solo dal pulsante della pagina Personale.
 - Pulsante **«+ Nuovo tipo di documento»**: tutti i tipi di documento si creano e si parametrizzano (campi, gruppo, validità, sensibile, colonna nel riepilogo), compresi quelli di sistema.
@@ -184,6 +187,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v92 | 01/12/2026 13:20 | 56 | assets/app.js, index.html |
 | v91 | 01/12/2026 13:00 | 56 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/personale.php |
 | v90 | 01/12/2026 12:45 | 55 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/personale.php, lib/strade.php |
 | v89 | 01/12/2026 01:40 | 54 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |

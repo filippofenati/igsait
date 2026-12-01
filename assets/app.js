@@ -5114,13 +5114,15 @@ function renderPdScheda(){
     if(x.descrizione)v.push(esc(x.descrizione));if(x.note)v.push(`<span class="note">${esc(x.note)}</span>`);
     return `<tr style="background:${PD_COL[pdStatoDoc(x)]||""}"><td>${v.filter(Boolean).join(" · ")}</td><td class="note" style="white-space:nowrap">${x.nAllegati?`📎 ${x.nAllegati}`:""}</td>
       <td style="white-space:nowrap;text-align:right">${t.speciale==="ods"?`<a class="btn small" href="api.php?a=str_ods_stampa&id=${x.id}" target="_blank" rel="noopener">Stampa</a>`:""}${t.speciale==="assunzione"&&M?`<button class="btn small" type="button" data-dvar="${x.id}">+ Proroga / variazione</button>`:""}<button class="btn small" type="button" data-ded="${x.id}">${M?"Modifica":"Apri"}</button></td></tr>
-      ${t.speciale==="assunzione"?D.docs.filter(y=>y.padreId===x.id).map(y=>`<tr><td style="padding-left:24px">↳ ${esc(P.tipiContratto[y.tipoContratto]||"Variazione")} ${y.data?"dal "+itDate(y.data):""}${y.scadenza?" · termine "+itDate(y.scadenza):""}${y.note?` · <span class="note">${esc(y.note)}</span>`:""}</td><td class="note">${y.nAllegati?`📎 ${y.nAllegati}`:""}</td><td style="text-align:right"><button class="btn small" type="button" data-ded="${y.id}">${M?"Modifica":"Apri"}</button></td></tr>`).join(""):""}`};
+      ${S.docEd&&S.docEd.id===x.id?`<tr><td colspan="3" style="padding:0">${pdDocForm()}</td></tr>`:""}
+      ${t.speciale==="assunzione"&&S.docEd&&!S.docEd.id&&S.docEd.padreId===x.id?`<tr><td colspan="3" style="padding:0">${pdDocForm()}</td></tr>`:""}
+      ${t.speciale==="assunzione"?D.docs.filter(y=>y.padreId===x.id).map(y=>`<tr><td style="padding-left:24px">↳ ${esc(P.tipiContratto[y.tipoContratto]||"Variazione")} ${y.data?"dal "+itDate(y.data):""}${y.scadenza?" · termine "+itDate(y.scadenza):""}${y.note?` · <span class="note">${esc(y.note)}</span>`:""}</td><td class="note">${y.nAllegati?`📎 ${y.nAllegati}`:""}</td><td style="text-align:right"><button class="btn small" type="button" data-ded="${y.id}">${M?"Modifica":"Apri"}</button></td></tr>${S.docEd&&S.docEd.id===y.id?`<tr><td colspan="3" style="padding:0">${pdDocForm()}</td></tr>`:""}`).join(""):""}`};
   const sezDoc=g=>`<div class="wide" style="margin-top:8px"><h3 style="margin:4px 0">${esc(g)}</h3>${tipi.filter(t=>t.gruppo===g).map(t=>{const L=D.docs.filter(x=>x.tipoId===t.id&&!x.padreId).sort((a,b)=>((b.scadenza||b.data||"")+"").localeCompare((a.scadenza||a.data||"")+""));
     return `<div id="dt-${t.id}" style="margin:4px 0 8px;${S.dipVai===t.id?"outline:2px solid var(--accent);border-radius:6px;padding:4px":""}"><div class="rowflex"><b style="font-size:13px">${esc(t.nome)}${t.sensibile?" 🔒":""}</b>${M&&D.id?`<button class="btn small" type="button" data-dnew="${t.id}">+ ${t.speciale==="permesso"?"Permesso":"Aggiungi"}</button>`:""}</div>
+      ${S.docEd&&!S.docEd.id&&!S.docEd.padreId&&S.docEd.tipoId===t.id?pdDocForm():""}
       ${L.length?`<table class="simple" style="width:100%">${L.map(x=>docRiga(x,t)).join("")}</table>`:`<p class="note" style="margin:2px 0">Nessun documento.</p>`}</div>`}).join("")}</div>`;
   $("spdBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">${D.id?esc(dipNome(D)):"Nuovo dipendente"}</h2><button class="btn back" type="button" id="pdBack">← Riepilogo</button></div>
    ${D.id&&D.aggiornato?`<p class="note">Ultima modifica ${esc(itDateTime(D.aggiornato))} ${esc(D.aggiornatoDa)}</p>`:""}
-   ${S.docEd?pdDocForm():""}
    <form id="pdForm" class="frm" autocomplete="off">
     <label>Codice Project<input id="dpCp" value="${esc(D.codiceProject||"")}" maxlength="20" ${ro?"disabled":""}></label>
     <label>Cognome<input id="dpCog" value="${esc(D.cognome)}" required ${ro?"disabled":""}></label><label>Nome<input id="dpNom" value="${esc(D.nome)}" required ${ro?"disabled":""}></label>
@@ -5140,9 +5142,10 @@ function renderPdScheda(){
     <label>Stato<select id="dpStato" data-nosearch="1" ${ro?"disabled":""}><option value="in_forza">In forza</option><option value="cessato" ${D.stato==="cessato"?"selected":""}>Cessato</option></select></label>
     <label class="wide">Note<textarea id="dpNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>
     <div class="actions wide">${D.id&&M?`<button class="btn danger" type="button" id="dpDel">Elimina</button>`:""}<button class="btn back" type="button" id="pdBack2">Annulla</button>${M?`<button class="btn primary" type="submit">Salva anagrafica</button>`:""}</div>
-    ${D.id?gruppi.map(sezDoc).join(""):`<p class="note wide">Salva l'anagrafica per aggiungere documenti, formazione e permessi.</p>`}
-   </form></div>`;
+   </form>
+   <div class="frm">${D.id?gruppi.map(sezDoc).join(""):`<p class="note wide">Salva l'anagrafica per aggiungere documenti, formazione e permessi.</p>`}</div></div>`;
   if(S.docEd&&S.docEd.id)allCaricaTutti($("pdDocBox"));
+  if(S.docEd&&S.docVai){const el=$("pdDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"});S.docVai=false}
   if(S.dipVai){const el=$("dt-"+S.dipVai);if(el)el.scrollIntoView({block:"center"});S.dipVai=null}
 }
 function pdDocForm(){
@@ -5183,20 +5186,22 @@ function pdLeggiDip(){const D=S.dipEd;if(!$("pdForm"))return;const v=id=>$(id).v
   Object.assign(D,{codiceProject:v("dpCp"),cognome:v("dpCog"),nome:v("dpNom"),sesso:v("dpSex"),codiceFiscale:v("dpCf"),dataNascita:v("dpDn"),luogoNascitaId:+v("dpLn")||0,cittadinanzaId:+v("dpCit")||0,email:v("dpMail"),telefono:v("dpTel"),
     mansioneId:+v("dpMan")||0,areaId:+v("dpArea")||0,alloggioId:+v("dpAll")||0,tagliaScarpeId:+v("dpTs")||0,tagliaGiubbottoId:+v("dpTg")||0,tagliaMagliaId:+v("dpTm")||0,tagliaPantaloniId:+v("dpTp")||0,stato:v("dpStato"),note:v("dpNote"),
     dettagli:[...document.querySelectorAll("[data-ddet]:checked")].map(x=>+x.dataset.ddet),aree:[...document.querySelectorAll("[data-darea]:checked")].map(x=>+x.dataset.darea)})}
+/* ridisegna la scheda senza spostare la pagina; il documento aperto resta sotto la sua riga */
+function pdRidisegna(vai=true){const y=scrollY;S.docVai=false;renderPdScheda();scrollTo(0,y);if(vai&&S.docEd){S.docVai=true;const el=$("pdDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 async function pdClickScheda(e,b){const D=S.dipEd;if(!D)return;
   if(b.id==="pdBack"||b.id==="pdBack2"){S.dipEd=null;S.docEd=null;if(location.hash.startsWith("#strdip"))history.replaceState(null,"","#strpersonale");pdApri();return}
-  if(b.dataset.dnew){pdLeggiDip();const t=pdTipo(+b.dataset.dnew);S.docEd={id:0,tipoId:t.id,categorie:t.speciale==="patente"?[{cat:"B",scadenza:""}]:[],stato:""};renderPdScheda();scrollTo(0,0);return}
-  if(b.dataset.dvar){pdLeggiDip();const v=S.pd.tipi.find(t=>t.speciale==="variazione");if(!v){toast("Manca il tipo «variazione»");return}S.docEd={id:0,tipoId:v.id,padreId:+b.dataset.dvar,tipoContratto:"proroga"};renderPdScheda();scrollTo(0,0);return}
-  if(b.dataset.ded){pdLeggiDip();S.docEd=clone(D.docs.find(x=>x.id===+b.dataset.ded));renderPdScheda();scrollTo(0,0);return}
-  if(b.id==="ddAnn"){S.docEd=null;renderPdScheda();return}
-  if(b.id==="ddCatAdd"){pdLeggiDoc();S.docEd.categorie.push({cat:"C",scadenza:""});renderPdScheda();return}
-  if(b.dataset.dcdel!==undefined){pdLeggiDoc();S.docEd.categorie.splice(+b.dataset.dcdel,1);renderPdScheda();return}
-  if(b.id==="ddDel"){if(!(await ask("Eliminare il documento con i suoi allegati?","Elimina")))return;try{await api("str_dipdoc_elimina",{id:S.docEd.id});S.docEd=null;pdScheda(D.id)}catch(err){strErr(err)}return}
+  if(b.dataset.dnew){pdLeggiDip();const t=pdTipo(+b.dataset.dnew);S.docEd={id:0,tipoId:t.id,categorie:t.speciale==="patente"?[{cat:"B",scadenza:""}]:[],stato:""};pdRidisegna();return}
+  if(b.dataset.dvar){pdLeggiDip();const v=S.pd.tipi.find(t=>t.speciale==="variazione");if(!v){toast("Manca il tipo «variazione»");return}S.docEd={id:0,tipoId:v.id,padreId:+b.dataset.dvar,tipoContratto:"proroga"};pdRidisegna();return}
+  if(b.dataset.ded){pdLeggiDip();S.docEd=clone(D.docs.find(x=>x.id===+b.dataset.ded));pdRidisegna();return}
+  if(b.id==="ddAnn"){S.docEd=null;pdRidisegna(false);return}
+  if(b.id==="ddCatAdd"){pdLeggiDoc();S.docEd.categorie.push({cat:"C",scadenza:""});pdRidisegna(false);return}
+  if(b.dataset.dcdel!==undefined){pdLeggiDoc();S.docEd.categorie.splice(+b.dataset.dcdel,1);pdRidisegna(false);return}
+  if(b.id==="ddDel"){if(!(await ask("Eliminare il documento con i suoi allegati?","Elimina")))return;try{await api("str_dipdoc_elimina",{id:S.docEd.id});const y=scrollY;await pdScheda(D.id);scrollTo(0,y)}catch(err){strErr(err)}return}
   if(b.id==="dpDel"){if(!(await ask(`Eliminare ${dipNome(D)}?`,"Elimina")))return;try{await api("str_dip_elimina",{id:D.id});S.dipEd=null;pdApri()}catch(err){strErr(err)}}}
 $("spdBox").addEventListener("submit",async e=>{e.preventDefault();const D=S.dipEd;
   if(e.target.id==="pdDocForm"){pdLeggiDoc();const X=S.docEd;
     try{const r=await api("str_dipdoc_salva",{...X,dipendenteId:D.id,generaOds:$("ddOds")?$("ddOds").checked:false});toast(r.odsId?"Documento salvato e ordine di servizio generato":"Documento salvato");
-      await pdScheda(D.id);S.docEd=clone(S.dipEd.docs.find(x=>x.id===r.id))||null;renderPdScheda();if(r.odsId)window.open(`api.php?a=str_ods_stampa&id=${r.odsId}`,"_blank")}catch(err){strErr(err)}return}
+      const y=scrollY,nuovo=!X.id;await pdScheda(D.id);S.docEd=nuovo?clone(S.dipEd.docs.find(x=>x.id===r.id))||null:null;renderPdScheda();scrollTo(0,y);if(nuovo&&S.docEd)toast("Ora puoi allegare il file al documento",5000);if(r.odsId)window.open(`api.php?a=str_ods_stampa&id=${r.odsId}`,"_blank")}catch(err){strErr(err)}return}
   pdLeggiDip();try{const r=await api("str_dip_salva",D);toast("Anagrafica salvata");await pdCarica();pdScheda(r.id)}catch(err){strErr(err)}});
 
 /* ---------- tabelle del personale: tipi di documento, valori, alloggi, CCNL ---------- */
