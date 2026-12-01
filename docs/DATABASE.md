@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 56** (100 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 57** (100 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -2075,7 +2075,7 @@ erDiagram
 
 ### `str_dipendenti`
 
-Personale Strade: anagrafica (codice Project, cognome, nome, CF, nascita, cittadinanza, contatti, mansione e dettagli, alloggio, area principale, taglie, stato in forza/cessato).
+Personale Strade: anagrafica (codice Project, cognome, nome, CF, nascita, cittadinanza, contatti, indirizzo di residenza, mansione e dettagli, alloggio, area principale, taglie, stato in forza/cessato). I campi indicati nell impostazione str_campi_sensibili_<azienda> sono visibili solo con il permesso dei dati sensibili.
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -2091,6 +2091,10 @@ Personale Strade: anagrafica (codice Project, cognome, nome, CF, nascita, cittad
 | `cittadinanza_id` | int(11) | sì | NULL | → `str_tabelle.id` |
 | `email` | varchar(160) |  | '' |  |
 | `telefono` | varchar(40) |  | '' |  |
+| `indirizzo` | varchar(200) |  | '' |  |
+| `cap` | varchar(10) |  | '' |  |
+| `comune` | varchar(100) |  | '' |  |
+| `provincia` | varchar(4) |  | '' |  |
 | `mansione_id` | int(11) | sì | NULL | → `str_tabelle.id` |
 | `dettagli_mansione` | varchar(255) |  | '' |  |
 | `alloggio_id` | int(11) | sì | NULL | → `str_alloggi.id` |

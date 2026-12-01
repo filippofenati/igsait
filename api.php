@@ -4015,7 +4015,8 @@ case 'str_pers_dati':
     [$w, $p] = str_dip_filtro($u); $stato = ($_GET['stato'] ?? 'in_forza') === 'tutti' ? '' : " AND d.stato = 'in_forza'";
     $st = db()->prepare("SELECT d.*, (SELECT GROUP_CONCAT(area_id) FROM str_dip_aree x WHERE x.dipendente_id = d.id) aree FROM str_dipendenti d WHERE d.azienda_id = ? AND $w$stato ORDER BY d.cognome, d.nome"); $st->execute(array_merge([$az], $p));
     $dip = []; $ids = [];
-    foreach ($st as $d) { $ids[] = (int)$d['id']; $dip[(int)$d['id']] = str_dip_json($d) + ['docs' => []]; }
+    $nasc = str_dip_campi_nascosti($u);
+    foreach ($st as $d) { $ids[] = (int)$d['id']; $dip[(int)$d['id']] = str_dip_json($d, $nasc) + ['docs' => []]; }
     if ($ids && $vis) {
         $q = db()->query('SELECT d.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_dipdoc\' AND a.ref_id = d.id) n_all FROM str_dip_doc d WHERE d.dipendente_id IN (' . implode(',', $ids) . ') AND d.tipo_id IN (' . implode(',', $vis) . ') ORDER BY d.dipendente_id, COALESCE(d.data, d.scadenza), d.id');
         foreach ($q as $x) $dip[(int)$x['dipendente_id']]['docs'][] = str_dipdoc_json($x);
@@ -4026,6 +4027,7 @@ case 'str_pers_dati':
         'dipendenti' => array_values($dip), 'tipiContratto' => STR_TIPI_CONTRATTO, 'categoriePatente' => STR_PATENTE_CAT,
         'aq' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'cliente' => $x['codice_committente']], $aq),
         'att' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'cliente' => $x['codice_committente'], 'aqId' => (int)($x['aq_id'] ?? 0)], $att),
+        'campi' => array_map(fn($k, $v) => ['k' => $k, 'nome' => $v[0]], array_keys(STR_DIP_CAMPI), STR_DIP_CAMPI), 'campiSensibili' => str_dip_campi_sensibili($az), 'campiNascosti' => $nasc,
         'modifica' => puo($u, 'str_personale', 'M'), 'sensibili' => $sens, 'areaUtente' => $u['ruolo'] === 'admin' || $u['area_id'] === null ? 0 : (int)$u['area_id']]);
 
 case 'str_dip':
@@ -4034,7 +4036,7 @@ case 'str_dip':
     $d['aree'] = implode(',', db()->query('SELECT area_id FROM str_dip_aree WHERE dipendente_id = ' . (int)$d['id'])->fetchAll(PDO::FETCH_COLUMN));
     $q = db()->prepare('SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_dipdoc\' AND a.ref_id = x.id) n_all FROM str_dip_doc x JOIN str_doc_tipi t ON t.id = x.tipo_id WHERE x.dipendente_id = ?' . ($sens ? '' : ' AND t.sensibile = 0') . ' ORDER BY t.ordine, COALESCE(x.data, x.scadenza) DESC, x.id DESC');
     $q->execute([$d['id']]);
-    json_out(['dipendente' => str_dip_json($d) + ['docs' => array_map('str_dipdoc_json', $q->fetchAll())]]);
+    json_out(['dipendente' => str_dip_json($d, str_dip_campi_nascosti($u)) + ['docs' => array_map('str_dipdoc_json', $q->fetchAll())]]);
 
 case 'str_dip_salva':
     $u = str_richiedi('str_personale', 'M');
@@ -4053,8 +4055,12 @@ case 'str_dip_salva':
         'luogo_nascita_id' => $t('luogoNascitaId', 'luogo_nascita'), 'cittadinanza_id' => $t('cittadinanzaId', 'cittadinanza'), 'email' => strtolower(testo($in['email'] ?? '', 160, false, 'Email')), 'telefono' => testo($in['telefono'] ?? '', 40, false, 'Telefono'),
         'mansione_id' => $t('mansioneId', 'mansione'), 'dettagli_mansione' => $det, 'alloggio_id' => $al, 'area_id' => $area,
         'taglia_scarpe_id' => $t('tagliaScarpeId', 'taglia_scarpe'), 'taglia_giubbotto_id' => $t('tagliaGiubbottoId', 'taglia_giubbotto'), 'taglia_maglia_id' => $t('tagliaMagliaId', 'taglia_maglia'), 'taglia_pantaloni_id' => $t('tagliaPantaloniId', 'taglia_pantaloni'),
-        'stato' => ($in['stato'] ?? '') === 'cessato' ? 'cessato' : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
-    if ($c['email'] !== '' && !filter_var($c['email'], FILTER_VALIDATE_EMAIL)) errore('Email non valida.');
+        'stato' => ($in['stato'] ?? '') === 'cessato' ? 'cessato' : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
+        'indirizzo' => testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'), 'cap' => testo($in['cap'] ?? '', 10, false, 'CAP'), 'comune' => testo($in['comune'] ?? '', 100, false, 'Comune'), 'provincia' => strtoupper(testo($in['provincia'] ?? '', 4, false, 'Provincia'))];
+    // chi non vede i campi sensibili non li può cambiare: restano quelli salvati
+    foreach (str_dip_campi_nascosti($u) as $k) foreach (STR_DIP_CAMPI[$k][1] as $col) unset($c[$col]);
+    if (isset($c['codice_fiscale'])) $cf = $c['codice_fiscale']; else $cf = '';
+    if (($c['email'] ?? '') !== '' && !filter_var($c['email'], FILTER_VALIDATE_EMAIL)) errore('Email non valida.');
     $w = []; $pp = [$az, $id]; if ($c['codice_project'] !== null) { $w[] = 'codice_project = ?'; $pp[] = $c['codice_project']; } if ($cf !== '') { $w[] = 'codice_fiscale = ?'; $pp[] = $cf; }
     $x = false; if ($w) { $st = db()->prepare('SELECT cognome, nome FROM str_dipendenti WHERE azienda_id = ? AND id <> ? AND (' . implode(' OR ', $w) . ')'); $st->execute($pp); $x = $st->fetch(); }
     if ($x) errore("Codice Project o codice fiscale già usati da {$x['cognome']} {$x['nome']}.");
@@ -4149,6 +4155,14 @@ case 'str_doctipo_salva':
         db()->prepare('INSERT INTO str_doc_tipi (azienda_id, codice, ' . implode(', ', array_keys($c)) . ') VALUES (?, ?, ' . str_repeat('?, ', count($c) - 1) . '?)')->execute(array_merge([AZ(), $cod], array_values($c))); $id = (int)db()->lastInsertId(); }
     registra('str_doctipo_salva', $c['nome']);
     json_out(['ok' => true, 'id' => $id]);
+
+case 'str_campi_sensibili_salva':
+    $u = str_richiedi('str_personale', 'M');
+    if (!puo($u, 'str_dip_sensibili')) errore('Solo chi vede i dati sensibili decide quali campi lo sono.', 403);
+    $v = array_values(array_intersect(array_keys(STR_DIP_CAMPI), (array)(input()['campi'] ?? [])));
+    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['str_campi_sensibili_' . AZ(), json_encode($v)]);
+    registra('str_campi_sensibili', implode(', ', $v));
+    json_out(['ok' => true]);
 
 case 'str_doctipo_elimina':
     $u = str_richiedi('str_personale', 'M');
@@ -5996,14 +6010,21 @@ function str_cantiere_visibile(array $u, int $id): array
     return $k;
 }
 
-function str_dip_json(array $d): array
+function str_dip_json(array $d, array $nascosti = []): array
 {
-    return ['id' => (int)$d['id'], 'codiceProject' => $d['codice_project'] ?? '', 'cognome' => $d['cognome'], 'nome' => $d['nome'], 'sesso' => $d['sesso'], 'codiceFiscale' => $d['codice_fiscale'], 'dataNascita' => $d['data_nascita'] ?? '',
+    $j = ['id' => (int)$d['id'], 'codiceProject' => $d['codice_project'] ?? '', 'cognome' => $d['cognome'], 'nome' => $d['nome'], 'sesso' => $d['sesso'], 'codiceFiscale' => $d['codice_fiscale'], 'dataNascita' => $d['data_nascita'] ?? '',
         'luogoNascitaId' => (int)($d['luogo_nascita_id'] ?? 0), 'cittadinanzaId' => (int)($d['cittadinanza_id'] ?? 0), 'email' => $d['email'], 'telefono' => $d['telefono'], 'mansioneId' => (int)($d['mansione_id'] ?? 0),
         'dettagli' => array_values(array_filter(array_map('intval', explode(',', (string)$d['dettagli_mansione'])))), 'alloggioId' => (int)($d['alloggio_id'] ?? 0), 'areaId' => (int)($d['area_id'] ?? 0),
         'aree' => array_values(array_filter(array_map('intval', explode(',', (string)($d['aree'] ?? ''))))), 'tagliaScarpeId' => (int)($d['taglia_scarpe_id'] ?? 0), 'tagliaGiubbottoId' => (int)($d['taglia_giubbotto_id'] ?? 0),
         'tagliaMagliaId' => (int)($d['taglia_maglia_id'] ?? 0), 'tagliaPantaloniId' => (int)($d['taglia_pantaloni_id'] ?? 0), 'stato' => $d['stato'], 'note' => $d['note'] ?? '', 'versione' => (int)$d['versione'],
-        'aggiornato' => $d['aggiornato'], 'aggiornatoDa' => $d['aggiornato_da']];
+        'aggiornato' => $d['aggiornato'], 'aggiornatoDa' => $d['aggiornato_da'],
+        'indirizzo' => $d['indirizzo'] ?? '', 'cap' => $d['cap'] ?? '', 'comune' => $d['comune'] ?? '', 'provincia' => $d['provincia'] ?? ''];
+    // campi sensibili: tolti per chi non ha il permesso
+    $vuoti = ['codice_fiscale' => ['codiceFiscale' => ''], 'sesso' => ['sesso' => ''], 'data_nascita' => ['dataNascita' => ''], 'luogo_nascita' => ['luogoNascitaId' => 0], 'cittadinanza' => ['cittadinanzaId' => 0],
+        'email' => ['email' => ''], 'telefono' => ['telefono' => ''], 'residenza' => ['indirizzo' => '', 'cap' => '', 'comune' => '', 'provincia' => ''], 'alloggio' => ['alloggioId' => 0],
+        'mansione' => ['mansioneId' => 0, 'dettagli' => []], 'taglie' => ['tagliaScarpeId' => 0, 'tagliaGiubbottoId' => 0, 'tagliaMagliaId' => 0, 'tagliaPantaloniId' => 0], 'note' => ['note' => '']];
+    foreach ($nascosti as $k) $j = array_merge($j, $vuoti[$k] ?? []);
+    return $j;
 }
 function str_dipdoc_json(array $x): array
 {

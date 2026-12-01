@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v96 — Personale: documenti ad albero con storico, campi sensibili dell'anagrafica, vista estesa (schema 57)
+- **Documenti ad albero** nella scheda del dipendente: gruppo → tipo di documento → documenti. Per ogni tipo: stato attuale (colorato), numero di documenti attuali e nello storico, «+ Nuovo» per aggiungerne altri dello stesso tipo (es. più visite mediche). I documenti **attuali** (l'ultimo per tipo; per permessi a manovre uno per contratto, per l'induction uno per tronco) sono sempre visibili, quelli **passati** nello «Storico». Gruppi e tipi si aprono e chiudono (Apri tutto / Chiudi tutto), lo stato resta mentre si lavora.
+- **Campi sensibili dell'anagrafica** (Tabelle → Campi sensibili dell'anagrafica): codice fiscale, sesso, data e luogo di nascita, cittadinanza, email, telefono, indirizzo di residenza, alloggio, mansione, taglie, note. Quelli scelti sono visibili solo con il permesso «dati sensibili»: per gli altri il server non li manda (scheda «riservato», riepilogo, filtri ed Excel vuoti) e non li possono modificare.
+- Nuovi campi **indirizzo di residenza** (indirizzo, CAP, comune, provincia).
+- Il riepilogo si apre nella **vista estesa** (la compatta resta a scelta).
+- Pubblicata il 01/12/2026 dopo il backup `db_20261201_123307_schema56.sql.gz`.
+
 ### v95 — Riepilogo del personale: filtri avanzati e viste salvate
 - **Filtri avanzati**: si aggiungono solo i campi che servono («+ Aggiungi un filtro»), ognuno con più valori (basta uno dei valori; «escludi» per il contrario); più filtri insieme valgono tutti. Campi: area (principale o aggiuntiva), mansione, dettagli mansione, alloggio, cittadinanza, comune/stato di nascita, sesso, fascia d'età, contatti mancanti, taglie; categoria di patente valida, tipo di contratto, CCNL, livello/qualifica, termine del contratto (indeterminato, entro 30/90 giorni, passato); permesso a manovre valido per accordo quadro / attuativo; per **ogni tipo di documento** lo stato (valido, in scadenza, scaduto, da fare, mancante). Ricerca tra i valori quando sono molti.
 - **Viste salvate** (filtri e colonne) nel browser, da richiamare con un clic.
@@ -195,11 +202,13 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 54 | Strade: costi orari per mese (dipendenti, mezzi, attrezzature) e contabilità del cantiere sulle voci di elenco prezzi |
 | 55 | Strade: personale (anagrafica, aree, documenti con tipi configurabili, CCNL, alloggi, tabelle), abilitazioni di mezzi e attrezzature, operatore e avvisi nelle prestazioni, BAW su AQ/attuativi |
 | 56 | Strade: tipi di documento del personale come sottocategorie della gestione documentale; oggetto «Dipendente» nei collegamenti dell'archivio |
+| 57 | Personale Strade: indirizzo di residenza (indirizzo, cap, comune, provincia) |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v96 | 01/12/2026 15:10 | 57 | api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

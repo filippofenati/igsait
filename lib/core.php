@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 56;
+const SCHEMA_VERSIONE = 57;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1263,6 +1263,8 @@ function aggiorna_schema(): void
     if (!colonna_esiste('str_prest_righe', 'operatore_id')) $pdo->exec('ALTER TABLE str_prest_righe ADD operatore_id INT NULL AFTER attrezzatura_id, ADD avvisi VARCHAR(500) NOT NULL DEFAULT \'\'');
     if ($v < 55) migra_dipendenti_strade($pdo);
     // v56: ogni tipo di documento del personale è una sottocategoria della gestione documentale
+    // v57: indirizzo di residenza del dipendente (campo che si può rendere sensibile)
+    if (!colonna_esiste('str_dipendenti', 'indirizzo')) $pdo->exec("ALTER TABLE str_dipendenti ADD indirizzo VARCHAR(200) NOT NULL DEFAULT '' AFTER telefono, ADD cap VARCHAR(10) NOT NULL DEFAULT '' AFTER indirizzo, ADD comune VARCHAR(100) NOT NULL DEFAULT '' AFTER cap, ADD provincia VARCHAR(4) NOT NULL DEFAULT '' AFTER comune");
     if (!colonna_esiste('str_doc_tipi', 'categoria_id')) $pdo->exec('ALTER TABLE str_doc_tipi ADD categoria_id INT NULL, ADD CONSTRAINT fk_sdt_cat FOREIGN KEY (categoria_id) REFERENCES doc_categorie(id) ON DELETE SET NULL');
     foreach (STR_TABELLE as $tp => $tab) if (!colonna_esiste($tab, 'listino_id')) $pdo->exec("ALTER TABLE $tab ADD listino_id INT NULL, ADD CONSTRAINT fk_{$tp}_list FOREIGN KEY (listino_id) REFERENCES str_listini(id)");
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta

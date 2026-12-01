@@ -203,3 +203,19 @@ function personale_categorie_doc(int $div, int $az): array
     }
     return $map;
 }
+
+/** Campi dell'anagrafica del personale che si possono rendere sensibili (visibili solo con il permesso «dati sensibili»): chiave => [etichetta, colonne]. */
+const STR_DIP_CAMPI = [
+    'codice_fiscale' => ['Codice fiscale', ['codice_fiscale']], 'sesso' => ['Sesso', ['sesso']], 'data_nascita' => ['Data di nascita', ['data_nascita']],
+    'luogo_nascita' => ['Comune / stato di nascita', ['luogo_nascita_id']], 'cittadinanza' => ['Cittadinanza / nazionalità', ['cittadinanza_id']],
+    'email' => ['Email', ['email']], 'telefono' => ['Telefono', ['telefono']], 'residenza' => ['Indirizzo di residenza', ['indirizzo', 'cap', 'comune', 'provincia']],
+    'alloggio' => ['Alloggio', ['alloggio_id']], 'mansione' => ['Mansione e dettagli', ['mansione_id', 'dettagli_mansione']],
+    'taglie' => ['Taglie', ['taglia_scarpe_id', 'taglia_giubbotto_id', 'taglia_maglia_id', 'taglia_pantaloni_id']], 'note' => ['Note', ['note']],
+];
+function str_dip_campi_sensibili(int $az): array
+{
+    $v = json_decode(impostazione('str_campi_sensibili_' . $az, '[]'), true);
+    return array_values(array_intersect(array_keys(STR_DIP_CAMPI), is_array($v) ? $v : []));
+}
+/** Campi nascosti all'utente (sensibili e senza permesso). */
+function str_dip_campi_nascosti(array $u): array { return puo($u, 'str_dip_sensibili') ? [] : str_dip_campi_sensibili(AZ()); }

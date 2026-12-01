@@ -5065,7 +5065,7 @@ function pdCellaBreve(d,t){const c=pdCella(d,t);if(!c.txt)return c;const L=d.doc
   return {...c,txt,title:c.title||c.txt}}
 function pdContratto(x){const a=x.attId?S.pd.att.find(y=>y.id===x.attId):null,q=x.aqId?S.pd.aq.find(y=>y.id===x.aqId):null;return a?`ATT ${a.codice}`:q?`AQ ${q.codice}`:(x.contratto?`contratto ${x.contratto} (da collegare)`:"")}
 async function pdApri(){
-  const F=S.pdF||(S.pdF={q:"",area:"",mans:"",pat:"",gruppo:"",scad:"",cessati:false});
+  const F=S.pdF||(S.pdF={q:"",area:"",mans:"",pat:"",gruppo:"",scad:"",cessati:false,estesa:true});
   if(S.dipApri){const id=S.dipApri;S.dipApri=null;try{await pdCarica()}catch(err){strErr(err);return}pdScheda(id,S.dipVaiT);S.dipVaiT=null;return}
   try{await pdCarica()}catch(err){strErr(err);return}
   if(S.dipEd)renderPdScheda();else renderPd();
@@ -5103,7 +5103,8 @@ function pdCampiFiltro(){
   if(perm)F.push({k:"permesso",g:"Permessi a manovre",n:"Permesso valido per",o:()=>[...P.aq.map(a=>["aq:"+a.id,"AQ "+a.codice+" · "+a.descrizione]),...P.att.map(a=>["att:"+a.id,"ATT "+a.codice+" · "+a.descrizione])],v:d=>d.docs.filter(x=>x.tipoId===perm.id&&pdStatoDoc(x)!=="bad").flatMap(x=>[x.attId&&"att:"+x.attId,x.aqId&&"aq:"+x.aqId].filter(Boolean))});
   // ogni tipo di documento: stato (valido, in scadenza, scaduto, da fare, mancante)
   for(const t of P.tipi.filter(t=>t.attivo&&t.speciale!=="variazione"&&t.speciale!=="permesso"))F.push({k:"doc:"+t.id,g:"Documenti: "+t.gruppo,n:t.nome,o:()=>Object.entries(PD_STATI_DOC),v:d=>[PD_CLS2ST[pdCella(d,t).cls||""]||"valido"]});
-  return F;
+  const NASC=new Set(P.campiNascosti||[]),dip={cittadinanza:"cittadinanza",luogo:"luogo_nascita",sesso:"sesso",eta:"data_nascita",alloggio:"alloggio",mansione:"mansione",dettagli:"mansione",t_scarpe:"taglie",t_giubbotto:"taglie",t_maglia:"taglie",t_pantaloni:"taglie"};
+  return F.filter(f=>!(dip[f.k]&&NASC.has(dip[f.k]))&&!(f.k==="contatti"&&NASC.size));
 }
 function pdFiltrati(){const F=S.pdF,q=F.q.toLowerCase(),AV=(F.av||[]).filter(f=>f.valori.length),C=pdCampiFiltro();
   const def=Object.fromEntries(C.map(c=>[c.k,c]));
@@ -5165,7 +5166,7 @@ $("spdBox").addEventListener("change",e=>{const t=e.target,F=S.pdF;if(S.dipEd)re
   if(t.dataset.avesc!==undefined){F.av[+t.dataset.avesc].escludi=t.checked;renderPd();return}
   if(t.id==="avVista"&&t.value){const v=pdViste()[t.value];if(v){S.pdF={...S.pdF,av:clone(v.av||[]),scad:v.scad||"",area:v.area||"",gruppo:v.gruppo||""};S.pdHide=new Set(v.nascoste||[]);try{localStorage.setItem("pdColNascoste",JSON.stringify(v.nascoste||[]))}catch(e){}toast(`Vista «${t.value}» applicata`)}renderPd();return}
   if(t.dataset.pdcol){const H=pdNascoste(),id=+t.dataset.pdcol;if(t.checked)H.delete(id);else H.add(id);try{localStorage.setItem("pdColNascoste",JSON.stringify([...H]))}catch(e){}renderPd()}});
-$("spdBox").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.avdet!==undefined&&S.pdF.av[+d.dataset.avdet])S.pdF.av[+d.dataset.avdet].aperto=d.open},true);
+$("spdBox").addEventListener("toggle",e=>{const d=e.target;if(d.dataset){if(d.dataset.tnodo){const id=+d.dataset.tnodo;if(d.open)S.treeOpen.add(id);else S.treeOpen.delete(id)}if(d.dataset.tstor){const id=+d.dataset.tstor;if(d.open)S.storOpen.add(id);else S.storOpen.delete(id)}if(d.dataset.gnodo!==undefined){if(d.open)S.treeChiusi.delete(d.dataset.gnodo);else S.treeChiusi.add(d.dataset.gnodo)}}if(d.dataset&&d.dataset.avdet!==undefined&&S.pdF.av[+d.dataset.avdet])S.pdF.av[+d.dataset.avdet].aperto=d.open},true);
 $("spdBox").addEventListener("input",e=>{if(e.target.dataset.avq!==undefined){const i=+e.target.dataset.avq;S.pdF.av[i].q=e.target.value;S.pdF.av[i].aperto=true;renderPd();const x=document.querySelector(`[data-avq="${i}"]`);if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}return}
   if(e.target.id==="pdQ"){S.pdF.q=e.target.value;clearTimeout(S.pdT);S.pdT=setTimeout(()=>{renderPd();const x=$("pdQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
 $("spdBox").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b)return;
@@ -5200,7 +5201,10 @@ function pdXls(){if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora 
 async function pdScheda(id,tipoId){let d;try{d=(await api("str_dip",undefined,`&id=${id}`)).dipendente}catch(err){strErr(err);return}S.dipEd=d;S.docEd=null;S.dipVai=tipoId||null;renderPdScheda()}
 function pdSel(id,L,val,lab,ro,vuoto){return `<select id="${id}" ${ro?"disabled":""}><option value="">${vuoto||"—"}</option>${L.map(x=>`<option value="${x.id}" ${x.id===+val?"selected":""}>${esc(lab(x))}</option>`).join("")}</select>`}
 function renderPdScheda(){
+  S.treeOpen=S.treeOpen||new Set();S.storOpen=S.storOpen||new Set();S.treeChiusi=S.treeChiusi||new Set();
   const P=S.pd,D=S.dipEd,M=P.modifica,ro=!M,T=P.tabelle,tv=x=>x.valore;
+  const NASC=new Set(P.campiNascosti||[]),SENS=new Set(P.campiSensibili||[]),lk=k=>SENS.has(k)?" 🔒":"";
+  const cs=(k,html,lab)=>NASC.has(k)?`<label>${lab} 🔒<input value="riservato" disabled style="font-style:italic;color:#888"></label>`:html;
   const tipi=P.tipi.filter(t=>(t.attivo||D.docs.some(x=>x.tipoId===t.id))&&t.speciale!=="variazione"&&(P.sensibili||!t.sensibile));
   const gruppi=[...new Set(tipi.map(t=>t.gruppo))];
   const docRiga=(x,t)=>{const v=[];
@@ -5215,33 +5219,49 @@ function renderPdScheda(){
       ${S.docEd&&S.docEd.id===x.id?`<tr><td colspan="3" style="padding:0">${pdDocForm()}</td></tr>`:""}
       ${t.speciale==="assunzione"&&S.docEd&&!S.docEd.id&&S.docEd.padreId===x.id?`<tr><td colspan="3" style="padding:0">${pdDocForm()}</td></tr>`:""}
       ${t.speciale==="assunzione"?D.docs.filter(y=>y.padreId===x.id).map(y=>`<tr><td style="padding-left:24px">↳ ${esc(P.tipiContratto[y.tipoContratto]||"Variazione")} ${y.data?"dal "+itDate(y.data):""}${y.scadenza?" · termine "+itDate(y.scadenza):""}${y.note?` · <span class="note">${esc(y.note)}</span>`:""}</td><td class="note">${y.nAllegati?`📎 ${y.nAllegati}`:""}</td><td style="text-align:right"><button class="btn small" type="button" data-ded="${y.id}">${M?"Modifica":"Apri"}</button></td></tr>${S.docEd&&S.docEd.id===y.id?`<tr><td colspan="3" style="padding:0">${pdDocForm()}</td></tr>`:""}`).join(""):""}`};
-  const sezDoc=g=>`<div class="wide" style="margin-top:8px"><h3 style="margin:4px 0">${esc(g)}</h3>${tipi.filter(t=>t.gruppo===g).map(t=>{const L=D.docs.filter(x=>x.tipoId===t.id&&!x.padreId).sort((a,b)=>((b.scadenza||b.data||"")+"").localeCompare((a.scadenza||a.data||"")+""));
-    return `<div id="dt-${t.id}" style="margin:4px 0 8px;${S.dipVai===t.id?"outline:2px solid var(--accent);border-radius:6px;padding:4px":""}"><div class="rowflex"><b style="font-size:13px">${esc(t.nome)}${t.sensibile?" 🔒":""}</b>${M&&D.id?`<button class="btn small" type="button" data-dnew="${t.id}">+ ${t.speciale==="permesso"?"Permesso":"Aggiungi"}</button>`:""}</div>
-      ${S.docEd&&!S.docEd.id&&!S.docEd.padreId&&S.docEd.tipoId===t.id?pdDocForm():""}
-      ${L.length?`<table class="simple" style="width:100%">${L.map(x=>docRiga(x,t)).join("")}</table>`:`<p class="note" style="margin:2px 0">Nessun documento.</p>`}</div>`}).join("")}</div>`;
+  /* albero: gruppo → tipo di documento → documenti attuali e storico (più documenti dello stesso tipo) */
+  const chiave=(x,t)=>t.speciale==="permesso"?`${x.attId||""}|${x.aqId||""}|${x.contratto||""}`:(t.campi.includes("tronco")?x.tronco||"":"");
+  const dividi=(L,t)=>{const per=new Map();L.forEach(x=>{const k=chiave(x,t);(per.get(k)||per.set(k,[]).get(k)).push(x)});const att=[],sto=[];
+    per.forEach(G=>{const a=pdAttuale(G);att.push(a);G.filter(x=>x!==a).forEach(x=>sto.push(x))});const ord=(a,b)=>((b.scadenza||b.data||"")+"").localeCompare((a.scadenza||a.data||"")+"");return [att.sort(ord),sto.sort(ord)]};
+  const aperto=t=>S.treeOpen.has(t.id)||S.dipVai===t.id||(S.docEd&&(S.docEd.tipoId===t.id||D.docs.some(x=>x.id===S.docEd.padreId&&x.tipoId===t.id)));
+  const tipoNodo=t=>{const L=D.docs.filter(x=>x.tipoId===t.id&&!x.padreId);const [att,sto]=dividi(L,t);const c=pdCella(D,t);
+    const nuovo=S.docEd&&!S.docEd.id&&!S.docEd.padreId&&S.docEd.tipoId===t.id;
+    return `<details id="dt-${t.id}" data-tnodo="${t.id}" ${aperto(t)||nuovo?"open":""} style="margin:2px 0 2px 14px;${S.dipVai===t.id?"outline:2px solid var(--accent);border-radius:6px;padding:2px 4px":""}">
+      <summary style="cursor:pointer;padding:3px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-weight:600;font-size:13px">${esc(t.nome)}${t.sensibile?" 🔒":""}</span>
+        ${L.length?`<span class="pill" style="background:${PD_COL[c.cls]||"#eef1f4"};color:#123">${esc(c.txt.length>60?c.txt.slice(0,60)+"…":c.txt)}</span>`:`<span class="note">nessun documento</span>`}
+        <span class="note">${att.length?`${att.length} attual${att.length===1?"e":"i"}`:""}${sto.length?` · ${sto.length} nello storico`:""}</span>
+        ${M?`<button class="btn small" type="button" data-dnew="${t.id}" style="margin-left:auto">+ ${t.speciale==="permesso"?"Permesso":"Nuovo"}</button>`:""}</summary>
+      <div style="padding:2px 0 6px 14px">${nuovo?pdDocForm():""}
+        ${att.length?`<table class="simple" style="width:100%">${att.map(x=>docRiga(x,t)).join("")}</table>`:""}
+        ${sto.length?`<details ${S.storOpen.has(t.id)?"open":""} data-tstor="${t.id}" style="margin-top:4px"><summary class="note" style="cursor:pointer">Storico: ${sto.length} document${sto.length===1?"o passato":"i passati"}</summary><table class="simple" style="width:100%;opacity:.85">${sto.map(x=>docRiga(x,t)).join("")}</table></details>`:""}
+        ${!L.length&&!nuovo?`<p class="note" style="margin:2px 0">Nessun documento.</p>`:""}</div></details>`};
+  const sezDoc=g=>{const T=tipi.filter(t=>t.gruppo===g),n=T.reduce((a,t)=>a+D.docs.filter(x=>x.tipoId===t.id&&!x.padreId).length,0),scad=T.filter(t=>pdCella(D,t).cls==="bad").length;
+    return `<details class="wide" data-gnodo="${esc(g)}" ${S.treeChiusi.has(g)?"":"open"} style="margin-top:6px;border-left:3px solid var(--line);padding-left:6px"><summary style="cursor:pointer;font-size:15px;font-weight:700;padding:4px 0">${esc(g)} <span class="note" style="font-weight:400">${T.length} tipi · ${n} documenti${scad?` · <span style="color:#b42318">${scad} scadut${scad===1?"o":"i"}</span>`:""}</span></summary>${T.map(tipoNodo).join("")}</details>`};
+  const albero=`<div class="wide" style="margin-top:10px"><div class="rowflex"><h3 style="margin:0">Documenti</h3><span class="actions"><button class="btn small" type="button" data-talbero="1">Apri tutto</button><button class="btn small" type="button" data-talbero="0">Chiudi tutto</button></span></div>${gruppi.map(sezDoc).join("")}</div>`;
   $("spdBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">${D.id?esc(dipNome(D)):"Nuovo dipendente"}</h2><button class="btn back" type="button" id="pdBack">← Riepilogo</button></div>
    ${D.id&&D.aggiornato?`<p class="note">Ultima modifica ${esc(itDateTime(D.aggiornato))} ${esc(D.aggiornatoDa)}</p>`:""}
    <form id="pdForm" class="frm" autocomplete="off">
     <label>Codice Project<input id="dpCp" value="${esc(D.codiceProject||"")}" maxlength="20" ${ro?"disabled":""}></label>
     <label>Cognome<input id="dpCog" value="${esc(D.cognome)}" required ${ro?"disabled":""}></label><label>Nome<input id="dpNom" value="${esc(D.nome)}" required ${ro?"disabled":""}></label>
-    <label>Sesso<select id="dpSex" data-nosearch="1" ${ro?"disabled":""}><option value=""></option><option value="M" ${D.sesso==="M"?"selected":""}>M</option><option value="F" ${D.sesso==="F"?"selected":""}>F</option></select></label>
-    <label>Codice fiscale<input id="dpCf" value="${esc(D.codiceFiscale||"")}" maxlength="16" ${ro?"disabled":""}></label>
-    <label>Data di nascita<input type="date" id="dpDn" value="${esc(D.dataNascita||"")}" ${ro?"disabled":""}></label>
-    <label>Comune / stato estero di nascita${pdSel("dpLn",T.luogo_nascita||[],D.luogoNascitaId,tv,ro)}</label>
-    <label>Cittadinanza${pdSel("dpCit",T.cittadinanza||[],D.cittadinanzaId,tv,ro)}</label>
-    <label>Email<input id="dpMail" type="email" value="${esc(D.email||"")}" ${ro?"disabled":""}></label><label>Telefono<input id="dpTel" value="${esc(D.telefono||"")}" ${ro?"disabled":""}></label>
-    <label>Mansione${pdSel("dpMan",T.mansione||[],D.mansioneId,tv,ro)}</label>
-    <div class="wide"><b style="font-size:13px">Dettagli mansione</b><div class="flchk">${(T.dettaglio_mansione||[]).filter(x=>x.attivo||D.dettagli.includes(x.id)).map(x=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-ddet="${x.id}" ${D.dettagli.includes(x.id)?"checked":""} ${ro?"disabled":""}> ${esc(x.valore)}</label>`).join("")}</div></div>
+    ${cs("sesso",`<label>Sesso${lk("sesso")}<select id="dpSex" data-nosearch="1" ${ro?"disabled":""}><option value=""></option><option value="M" ${D.sesso==="M"?"selected":""}>M</option><option value="F" ${D.sesso==="F"?"selected":""}>F</option></select></label>`,"Sesso")}
+    ${cs("codice_fiscale",`<label>Codice fiscale${lk("codice_fiscale")}<input id="dpCf" value="${esc(D.codiceFiscale||"")}" maxlength="16" ${ro?"disabled":""}></label>`,"Codice fiscale")}
+    ${cs("data_nascita",`<label>Data di nascita${lk("data_nascita")}<input type="date" id="dpDn" value="${esc(D.dataNascita||"")}" ${ro?"disabled":""}></label>`,"Data di nascita")}
+    ${cs("luogo_nascita",`<label>Comune / stato estero di nascita${lk("luogo_nascita")}${pdSel("dpLn",T.luogo_nascita||[],D.luogoNascitaId,tv,ro)}</label>`,"Comune / stato di nascita")}
+    ${cs("cittadinanza",`<label>Cittadinanza${lk("cittadinanza")}${pdSel("dpCit",T.cittadinanza||[],D.cittadinanzaId,tv,ro)}</label>`,"Cittadinanza")}
+    ${cs("email",`<label>Email${lk("email")}<input id="dpMail" type="email" value="${esc(D.email||"")}" ${ro?"disabled":""}></label>`,"Email")}${cs("telefono",`<label>Telefono${lk("telefono")}<input id="dpTel" value="${esc(D.telefono||"")}" ${ro?"disabled":""}></label>`,"Telefono")}
+    ${cs("residenza",`<label class="wide">Indirizzo di residenza${lk("residenza")}<input id="dpInd" value="${esc(D.indirizzo||"")}" ${ro?"disabled":""}></label><label>CAP<input id="dpCap" value="${esc(D.cap||"")}" maxlength="10" ${ro?"disabled":""}></label><label>Comune<input id="dpCom" value="${esc(D.comune||"")}" ${ro?"disabled":""}></label><label>Provincia<input id="dpProv" value="${esc(D.provincia||"")}" maxlength="4" ${ro?"disabled":""}></label>`,"Indirizzo di residenza")}
+    ${cs("mansione",`<label>Mansione${lk("mansione")}${pdSel("dpMan",T.mansione||[],D.mansioneId,tv,ro)}</label>
+    <div class="wide"><b style="font-size:13px">Dettagli mansione${lk("mansione")}</b><div class="flchk">${(T.dettaglio_mansione||[]).filter(x=>x.attivo||D.dettagli.includes(x.id)).map(x=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-ddet="${x.id}" ${D.dettagli.includes(x.id)?"checked":""} ${ro?"disabled":""}> ${esc(x.valore)}</label>`).join("")}</div></div>`,"Mansione")}
     <label>Area principale${pdSel("dpArea",P.aree,D.areaId,x=>x.nome,ro)}</label>
     <div class="wide"><b style="font-size:13px">Aree</b> <span class="note">(decidono quali capi cantiere vedono il dipendente)</span><div class="flchk">${P.aree.map(a=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-darea="${a.id}" ${D.aree.includes(a.id)||D.areaId===a.id?"checked":""} ${ro?"disabled":""}> ${esc(a.nome)}</label>`).join("")}</div></div>
-    <label>Alloggio IGSA${pdSel("dpAll",P.alloggi.filter(a=>a.attivo||a.id===D.alloggioId),D.alloggioId,x=>x.nome,ro,"nessuno")}</label>
-    <label>Taglia scarpe${pdSel("dpTs",T.taglia_scarpe||[],D.tagliaScarpeId,tv,ro)}</label><label>Taglia giubbotto${pdSel("dpTg",T.taglia_giubbotto||[],D.tagliaGiubbottoId,tv,ro)}</label>
-    <label>Taglia maglia${pdSel("dpTm",T.taglia_maglia||[],D.tagliaMagliaId,tv,ro)}</label><label>Taglia pantaloni${pdSel("dpTp",T.taglia_pantaloni||[],D.tagliaPantaloniId,tv,ro)}</label>
+    ${cs("alloggio",`<label>Alloggio IGSA${lk("alloggio")}${pdSel("dpAll",P.alloggi.filter(a=>a.attivo||a.id===D.alloggioId),D.alloggioId,x=>x.nome,ro,"nessuno")}</label>`,"Alloggio")}
+    ${cs("taglie",`<label>Taglia scarpe${lk("taglie")}${pdSel("dpTs",T.taglia_scarpe||[],D.tagliaScarpeId,tv,ro)}</label><label>Taglia giubbotto${pdSel("dpTg",T.taglia_giubbotto||[],D.tagliaGiubbottoId,tv,ro)}</label>
+    <label>Taglia maglia${pdSel("dpTm",T.taglia_maglia||[],D.tagliaMagliaId,tv,ro)}</label><label>Taglia pantaloni${pdSel("dpTp",T.taglia_pantaloni||[],D.tagliaPantaloniId,tv,ro)}</label>`,"Taglie")}
     <label>Stato<select id="dpStato" data-nosearch="1" ${ro?"disabled":""}><option value="in_forza">In forza</option><option value="cessato" ${D.stato==="cessato"?"selected":""}>Cessato</option></select></label>
-    <label class="wide">Note<textarea id="dpNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>
+    ${cs("note",`<label class="wide">Note${lk("note")}<textarea id="dpNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>`,"Note")}
     <div class="actions wide">${D.id&&M?`<button class="btn danger" type="button" id="dpDel">Elimina</button>`:""}<button class="btn back" type="button" id="pdBack2">Annulla</button>${M?`<button class="btn primary" type="submit">Salva anagrafica</button>`:""}</div>
    </form>
-   <div class="frm">${D.id?gruppi.map(sezDoc).join(""):`<p class="note wide">Salva l'anagrafica per aggiungere documenti, formazione e permessi.</p>`}</div></div>`;
+   <div class="frm">${D.id?albero:`<p class="note wide">Salva l'anagrafica per aggiungere documenti, formazione e permessi.</p>`}</div></div>`;
   if(S.docEd&&S.docEd.id)allCaricaTutti($("pdDocBox"));
   if(S.docEd&&S.docVai){const el=$("pdDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"});S.docVai=false}
   if(S.dipVai){const el=$("dt-"+S.dipVai);if(el)el.scrollIntoView({block:"center"});S.dipVai=null}
@@ -5280,15 +5300,17 @@ function pdLeggiDoc(){const X=S.docEd;if(!X||!$("pdDocForm"))return;const v=id=>
     giudizio:v("ddGiu")??X.giudizio,limitazioni:v("ddLim")??X.limitazioni,descrizione:v("ddDesc")??X.descrizione,note:v("ddNote")??X.note});
   if($("ddCon")){const [k,id]=($("ddCon").value||":").split(":");X.aqId=k==="aq"?+id:0;X.attId=k==="att"?+id:0}
   document.querySelectorAll("[data-dcat]").forEach(s=>X.categorie[+s.dataset.dcat].cat=s.value);document.querySelectorAll("[data-dcs]").forEach(s=>X.categorie[+s.dataset.dcs].scadenza=s.value)}
-function pdLeggiDip(){const D=S.dipEd;if(!$("pdForm"))return;const v=id=>$(id).value;
+function pdLeggiDip(){const D=S.dipEd;if(!$("pdForm"))return;const v=id=>$(id)?$(id).value:"";
   Object.assign(D,{codiceProject:v("dpCp"),cognome:v("dpCog"),nome:v("dpNom"),sesso:v("dpSex"),codiceFiscale:v("dpCf"),dataNascita:v("dpDn"),luogoNascitaId:+v("dpLn")||0,cittadinanzaId:+v("dpCit")||0,email:v("dpMail"),telefono:v("dpTel"),
     mansioneId:+v("dpMan")||0,areaId:+v("dpArea")||0,alloggioId:+v("dpAll")||0,tagliaScarpeId:+v("dpTs")||0,tagliaGiubbottoId:+v("dpTg")||0,tagliaMagliaId:+v("dpTm")||0,tagliaPantaloniId:+v("dpTp")||0,stato:v("dpStato"),note:v("dpNote"),
+    indirizzo:v("dpInd"),cap:v("dpCap"),comune:v("dpCom"),provincia:v("dpProv"),
     dettagli:[...document.querySelectorAll("[data-ddet]:checked")].map(x=>+x.dataset.ddet),aree:[...document.querySelectorAll("[data-darea]:checked")].map(x=>+x.dataset.darea)})}
 /* ridisegna la scheda senza spostare la pagina; il documento aperto resta sotto la sua riga */
 function pdRidisegna(vai=true){const y=scrollY;S.docVai=false;renderPdScheda();scrollTo(0,y);if(vai&&S.docEd){S.docVai=true;const el=$("pdDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 async function pdClickScheda(e,b){const D=S.dipEd;if(!D)return;
   if(b.id==="pdBack"||b.id==="pdBack2"){S.dipEd=null;S.docEd=null;if(location.hash.startsWith("#strdip"))history.replaceState(null,"","#strpersonale");pdApri();return}
-  if(b.dataset.dnew){pdLeggiDip();const t=pdTipo(+b.dataset.dnew);S.docEd={id:0,tipoId:t.id,categorie:t.speciale==="patente"?[{cat:"B",scadenza:""}]:[],stato:""};pdRidisegna();return}
+  if(b.dataset.talbero!==undefined){const ap=b.dataset.talbero==="1";S.treeChiusi.clear();if(ap)S.pd.tipi.forEach(t=>S.treeOpen.add(t.id));else{S.treeOpen.clear();S.pd.tipi.forEach(t=>S.treeChiusi.add(t.gruppo))}pdRidisegna(false);return}
+  if(b.dataset.dnew){e.preventDefault();S.treeOpen.add(+b.dataset.dnew);pdLeggiDip();const t=pdTipo(+b.dataset.dnew);S.docEd={id:0,tipoId:t.id,categorie:t.speciale==="patente"?[{cat:"B",scadenza:""}]:[],stato:""};pdRidisegna();return}
   if(b.dataset.dvar){pdLeggiDip();const v=S.pd.tipi.find(t=>t.speciale==="variazione");if(!v){toast("Manca il tipo «variazione»");return}S.docEd={id:0,tipoId:v.id,padreId:+b.dataset.dvar,tipoContratto:"proroga"};pdRidisegna();return}
   if(b.dataset.ded){pdLeggiDip();S.docEd=clone(D.docs.find(x=>x.id===+b.dataset.ded));pdRidisegna();return}
   if(b.id==="ddAnn"){S.docEd=null;pdRidisegna(false);return}
@@ -5319,6 +5341,9 @@ function renderPc(){
     ${M?`<button class="btn small primary" type="button" id="pcNuovo" style="margin-bottom:8px">+ Nuovo tipo di documento</button>`:""}
     ${E&&!E.id?fTipi:""}
     <table class="list"><thead><tr><th>Tipo di documento</th><th>Gruppo</th><th>Campi</th><th class="num">Validità</th><th>Riepilogo</th><th>Sensibile</th></tr></thead><tbody>${P.tipi.map(t=>`<tr class="click" data-pct="${t.id}"><td><b>${esc(t.nome)}</b>${t.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${esc(t.gruppo)}</td><td class="note">${t.campi.map(k=>DIP_CAMPI_LAB[k]).join(", ")}</td><td class="num">${t.validitaMesi?t.validitaMesi+" mesi":""}</td><td>${t.inRiepilogo?"✓":""}</td><td>${t.sensibile?"🔒":""}</td></tr>${E&&E.id===t.id?`<tr><td colspan="6" style="padding:0">${fTipi}</td></tr>`:""}`).join("")}</tbody></table>`;
+  if(tab==="campi")h=P.sensibili?`<p class="note">I campi dell'anagrafica segnati qui sono <b>sensibili</b>: li vede (anche nel riepilogo, nei filtri e nell'Excel) solo chi ha il permesso «dati sensibili»; gli altri vedono «riservato» e non li possono modificare. Lo stesso vale per i tipi di documento segnati come sensibili.</p>
+     <div class="flchk" style="flex-direction:column;align-items:flex-start;gap:4px">${(P.campi||[]).map(c=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-pcsens="${c.k}" ${(P.campiSensibili||[]).includes(c.k)?"checked":""}> ${esc(c.nome)}</label>`).join("")}</div>
+     <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn primary" type="button" id="pcSensSalva">Salva</button></div>`:`<p class="note">Solo chi ha il permesso «dati sensibili» decide quali campi lo sono.</p>`;
   if(tab==="tabelle"){const tp=S.pcTabT||"mansione",L=P.tabelle[tp]||[];
     h=`<div class="actions" style="justify-content:flex-start;margin-bottom:8px">${Object.entries(P.nomiTabelle).map(([k,v])=>`<button type="button" class="btn small ${k===tp?"primary":""}" data-pctt="${k}">${esc(v)}</button>`).join("")}</div>
      ${M?`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="pcVal1" placeholder="nuovo valore"${tp==="luogo_nascita"?"":""}>${tp==="luogo_nascita"?`<input id="pcCod1" placeholder="codice catastale" style="width:130px">`:""}<button class="btn small primary" type="button" id="pcAddVal">Aggiungi</button></div>`:""}
@@ -5336,13 +5361,14 @@ function renderPc(){
     ${M?`<button class="btn small primary" type="button" id="pcNuovo">+ Nuovo CCNL</button>`:""}${E&&!E.id?fCcnl:""}
     <table class="list"><thead><tr><th>CCNL</th><th>Variante</th><th>Livelli</th><th></th></tr></thead><tbody>${P.ccnl.map(c=>`<tr class="click" data-pcc2="${c.id}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.variante)}</td><td class="note">${c.livelli.map(l=>`${esc(l.livello)} ${esc(l.qualifica)}`).join(", ")}</td><td class="note">${c.nAllegati?`📎 ${c.nAllegati}`:""}</td></tr>${E&&E.id===c.id?`<tr><td colspan="4" style="padding:0">${fCcnl}</td></tr>`:""}`).join("")}</tbody></table>`;
   $("spcBox").innerHTML=`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Personale: tabelle e tipi di documento</h2><button class="btn back" type="button" id="pcBack">← Personale</button></div>
-    <div class="actions" style="justify-content:flex-start;margin:8px 0">${[["tipi","Tipi di documento"],["tabelle","Tabelle"],["alloggi","Alloggi"],["ccnl","CCNL e livelli"]].map(([k,v])=>`<button type="button" class="btn ${k===tab?"primary":""}" data-pctab="${k}">${v}</button>`).join("")}</div>${h}</div>`;
+    <div class="actions" style="justify-content:flex-start;margin:8px 0">${[["tipi","Tipi di documento"],["campi","Campi sensibili"],["tabelle","Tabelle"],["alloggi","Alloggi"],["ccnl","CCNL e livelli"]].map(([k,v])=>`<button type="button" class="btn ${k===tab?"primary":""}" data-pctab="${k}">${v}</button>`).join("")}</div>${h}</div>`;
   if(E&&E.id&&tab==="ccnl")allCaricaTutti($("spcBox"));
   if(E&&S.pcVai){S.pcVai=false;const el=$("pcForm");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}
 }
 function pcLeggiLiv(){document.querySelectorAll("[data-pcl]").forEach(i=>S.pcEd.livelli[+i.dataset.pcl][i.dataset.k]=i.value)}
 $("spcBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr");if(!b)return;const P=S.pd,tab=S.pcTab||"tipi";
   if(b.id==="pcBack"){showView("strpersonale");return}
+  if(b.id==="pcSensSalva"){try{await api("str_campi_sensibili_salva",{campi:[...document.querySelectorAll("[data-pcsens]:checked")].map(x=>x.dataset.pcsens)});toast("Campi sensibili salvati");pcApri()}catch(err){strErr(err)}return}
   if(b.dataset.pctab){S.pcTab=b.dataset.pctab;S.pcEd=null;renderPc();return}
   if(b.dataset.pctt){S.pcTabT=b.dataset.pctt;renderPc();return}
   if(b.dataset.pct&&e.target.closest("#pcForm"))return;
