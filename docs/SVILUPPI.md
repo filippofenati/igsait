@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v97 — Personale: dettagli mansione e aree scelti e aggiunti dall'utente
+
+- Nella scheda dipendente i dettagli mansione e le aree non sono più elencati tutti con le caselle di spunta: si vedono solo quelli assegnati, come etichette con ✕ per toglierli.
+- Il menu "+ aggiungi dettaglio…" / "+ aggiungi area…" propone solo i valori non ancora assegnati.
+- L'area principale è sempre compresa tra le aree del dipendente.
+
 ### v96 — Personale: documenti ad albero con storico, campi sensibili dell'anagrafica, vista estesa (schema 57)
 - **Documenti ad albero** nella scheda del dipendente: gruppo → tipo di documento → documenti. Per ogni tipo: stato attuale (colorato), numero di documenti attuali e nello storico, «+ Nuovo» per aggiungerne altri dello stesso tipo (es. più visite mediche). I documenti **attuali** (l'ultimo per tipo; per permessi a manovre uno per contratto, per l'induction uno per tronco) sono sempre visibili, quelli **passati** nello «Storico». Gruppi e tipi si aprono e chiudono (Apri tutto / Chiudi tutto), lo stato resta mentre si lavora.
 - **Campi sensibili dell'anagrafica** (Tabelle → Campi sensibili dell'anagrafica): codice fiscale, sesso, data e luogo di nascita, cittadinanza, email, telefono, indirizzo di residenza, alloggio, mansione, taglie, note. Quelli scelti sono visibili solo con il permesso «dati sensibili»: per gli altri il server non li manda (scheda «riservato», riepilogo, filtri ed Excel vuoti) e non li possono modificare.
@@ -209,6 +215,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
 | v96 | 01/12/2026 15:10 | 57 | api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
+| v97 | 01/12/2026 | 57 | assets/app.js, index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

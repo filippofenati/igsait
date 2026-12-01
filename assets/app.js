@@ -5157,7 +5157,9 @@ function renderPd(){
    <p class="note">${L.length} dipendenti · ${C.length} colonne di documenti${C.length>12?" (scorri in orizzontale: la barra è anche sopra la tabella)":""}.</p></div>`;
   const top=$("pdTopBar"),tab=$("pdTab");if(top&&tab){top.firstElementChild.style.width=tab.scrollWidth+"px";top.onscroll=()=>{tab.scrollLeft=top.scrollLeft};tab.addEventListener("scroll",()=>{top.scrollLeft=tab.scrollLeft})}
 }
-$("spdBox").addEventListener("change",e=>{const t=e.target,F=S.pdF;if(S.dipEd)return;
+$("spdBox").addEventListener("change",e=>{const t=e.target,F=S.pdF;
+  if(S.dipEd){if((t.id==="dpDetAdd"||t.id==="dpAreaAdd")&&t.value){pdLeggiDip();const D=S.dipEd,v=+t.value;if(t.id==="dpDetAdd")D.dettagli=[...new Set([...D.dettagli,v])];else D.aree=[...new Set([...D.aree,v])];pdRidisegna(false)}
+    if(t.id==="dpArea"){pdLeggiDip();pdRidisegna(false)}return}
   const m={pdArea:"area",pdMans:"mans",pdPat:"pat",pdGr:"gruppo",pdScad:"scad"};if(m[t.id]){F[m[t.id]]=t.value;renderPd();return}
   if(t.id==="pdCess"){F.cessati=t.checked;pdApri()}
   if(t.id==="pdComp"){F.estesa=!t.checked;renderPd()}
@@ -5251,9 +5253,11 @@ function renderPdScheda(){
     ${cs("email",`<label>Email${lk("email")}<input id="dpMail" type="email" value="${esc(D.email||"")}" ${ro?"disabled":""}></label>`,"Email")}${cs("telefono",`<label>Telefono${lk("telefono")}<input id="dpTel" value="${esc(D.telefono||"")}" ${ro?"disabled":""}></label>`,"Telefono")}
     ${cs("residenza",`<label class="wide">Indirizzo di residenza${lk("residenza")}<input id="dpInd" value="${esc(D.indirizzo||"")}" ${ro?"disabled":""}></label><label>CAP<input id="dpCap" value="${esc(D.cap||"")}" maxlength="10" ${ro?"disabled":""}></label><label>Comune<input id="dpCom" value="${esc(D.comune||"")}" ${ro?"disabled":""}></label><label>Provincia<input id="dpProv" value="${esc(D.provincia||"")}" maxlength="4" ${ro?"disabled":""}></label>`,"Indirizzo di residenza")}
     ${cs("mansione",`<label>Mansione${lk("mansione")}${pdSel("dpMan",T.mansione||[],D.mansioneId,tv,ro)}</label>
-    <div class="wide"><b style="font-size:13px">Dettagli mansione${lk("mansione")}</b><div class="flchk">${(T.dettaglio_mansione||[]).filter(x=>x.attivo||D.dettagli.includes(x.id)).map(x=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-ddet="${x.id}" ${D.dettagli.includes(x.id)?"checked":""} ${ro?"disabled":""}> ${esc(x.valore)}</label>`).join("")}</div></div>`,"Mansione")}
+    <div class="wide"><b style="font-size:13px">Dettagli mansione${lk("mansione")}</b><div class="flchk" style="align-items:center">${D.dettagli.map(id=>`<span class="pill" style="font-size:12.5px">${esc(pdTab("dettaglio_mansione",id))}${ro?"":` <a href="#" data-ddetdel="${id}" title="Togli">✕</a>`}</span>`).join("")||`<span class="note">nessuno</span>`}
+      ${ro?"":`<select id="dpDetAdd" style="max-width:260px"><option value="">+ aggiungi dettaglio…</option>${(T.dettaglio_mansione||[]).filter(x=>x.attivo&&!D.dettagli.includes(x.id)).map(x=>`<option value="${x.id}">${esc(x.valore)}</option>`).join("")}</select>`}</div></div>`,"Mansione")}
     <label>Area principale${pdSel("dpArea",P.aree,D.areaId,x=>x.nome,ro)}</label>
-    <div class="wide"><b style="font-size:13px">Aree</b> <span class="note">(decidono quali capi cantiere vedono il dipendente)</span><div class="flchk">${P.aree.map(a=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-darea="${a.id}" ${D.aree.includes(a.id)||D.areaId===a.id?"checked":""} ${ro?"disabled":""}> ${esc(a.nome)}</label>`).join("")}</div></div>
+    <div class="wide"><b style="font-size:13px">Aree</b> <span class="note">(decidono quali capi cantiere vedono il dipendente; la principale è compresa)</span><div class="flchk" style="align-items:center">${[...new Set([D.areaId,...D.aree].filter(Boolean))].map(id=>`<span class="pill" style="font-size:12.5px">${esc(pdArea(id))}${id===D.areaId?" (principale)":ro?"":` <a href="#" data-dareadel="${id}" title="Togli">✕</a>`}</span>`).join("")||`<span class="note">nessuna</span>`}
+      ${ro?"":`<select id="dpAreaAdd" style="max-width:260px"><option value="">+ aggiungi area…</option>${P.aree.filter(a=>!D.aree.includes(a.id)&&a.id!==D.areaId).map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join("")}</select>`}</div></div>
     ${cs("alloggio",`<label>Alloggio IGSA${lk("alloggio")}${pdSel("dpAll",P.alloggi.filter(a=>a.attivo||a.id===D.alloggioId),D.alloggioId,x=>x.nome,ro,"nessuno")}</label>`,"Alloggio")}
     ${cs("taglie",`<label>Taglia scarpe${lk("taglie")}${pdSel("dpTs",T.taglia_scarpe||[],D.tagliaScarpeId,tv,ro)}</label><label>Taglia giubbotto${pdSel("dpTg",T.taglia_giubbotto||[],D.tagliaGiubbottoId,tv,ro)}</label>
     <label>Taglia maglia${pdSel("dpTm",T.taglia_maglia||[],D.tagliaMagliaId,tv,ro)}</label><label>Taglia pantaloni${pdSel("dpTp",T.taglia_pantaloni||[],D.tagliaPantaloniId,tv,ro)}</label>`,"Taglie")}
@@ -5304,11 +5308,12 @@ function pdLeggiDip(){const D=S.dipEd;if(!$("pdForm"))return;const v=id=>$(id)?$
   Object.assign(D,{codiceProject:v("dpCp"),cognome:v("dpCog"),nome:v("dpNom"),sesso:v("dpSex"),codiceFiscale:v("dpCf"),dataNascita:v("dpDn"),luogoNascitaId:+v("dpLn")||0,cittadinanzaId:+v("dpCit")||0,email:v("dpMail"),telefono:v("dpTel"),
     mansioneId:+v("dpMan")||0,areaId:+v("dpArea")||0,alloggioId:+v("dpAll")||0,tagliaScarpeId:+v("dpTs")||0,tagliaGiubbottoId:+v("dpTg")||0,tagliaMagliaId:+v("dpTm")||0,tagliaPantaloniId:+v("dpTp")||0,stato:v("dpStato"),note:v("dpNote"),
     indirizzo:v("dpInd"),cap:v("dpCap"),comune:v("dpCom"),provincia:v("dpProv"),
-    dettagli:[...document.querySelectorAll("[data-ddet]:checked")].map(x=>+x.dataset.ddet),aree:[...document.querySelectorAll("[data-darea]:checked")].map(x=>+x.dataset.darea)})}
+  });D.aree=[...new Set([D.areaId,...D.aree].filter(Boolean))]}
 /* ridisegna la scheda senza spostare la pagina; il documento aperto resta sotto la sua riga */
 function pdRidisegna(vai=true){const y=scrollY;S.docVai=false;renderPdScheda();scrollTo(0,y);if(vai&&S.docEd){S.docVai=true;const el=$("pdDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 async function pdClickScheda(e,b){const D=S.dipEd;if(!D)return;
   if(b.id==="pdBack"||b.id==="pdBack2"){S.dipEd=null;S.docEd=null;if(location.hash.startsWith("#strdip"))history.replaceState(null,"","#strpersonale");pdApri();return}
+  if(b.dataset.ddetdel||b.dataset.dareadel){e.preventDefault();pdLeggiDip();const D=S.dipEd;if(b.dataset.ddetdel)D.dettagli=D.dettagli.filter(x=>x!==+b.dataset.ddetdel);else D.aree=D.aree.filter(x=>x!==+b.dataset.dareadel);pdRidisegna(false);return}
   if(b.dataset.talbero!==undefined){const ap=b.dataset.talbero==="1";S.treeChiusi.clear();if(ap)S.pd.tipi.forEach(t=>S.treeOpen.add(t.id));else{S.treeOpen.clear();S.pd.tipi.forEach(t=>S.treeChiusi.add(t.gruppo))}pdRidisegna(false);return}
   if(b.dataset.dnew){e.preventDefault();S.treeOpen.add(+b.dataset.dnew);pdLeggiDip();const t=pdTipo(+b.dataset.dnew);S.docEd={id:0,tipoId:t.id,categorie:t.speciale==="patente"?[{cat:"B",scadenza:""}]:[],stato:""};pdRidisegna();return}
   if(b.dataset.dvar){pdLeggiDip();const v=S.pd.tipi.find(t=>t.speciale==="variazione");if(!v){toast("Manca il tipo «variazione»");return}S.docEd={id:0,tipoId:v.id,padreId:+b.dataset.dvar,tipoContratto:"proroga"};pdRidisegna();return}
