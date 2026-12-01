@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v117 — La mia giornata: scelta del giorno; correzione dell'accesso alle prestazioni
+
+- «La mia giornata» ha il campo data con le frecce ‹ › (e «Oggi»): si vedono la programmazione, i documenti e la prestazione del giorno scelto, si prende in carico e si crea o apre la prestazione di quel giorno (la timbratura resta quella di oggi).
+- Correzione: chi compila le prestazioni senza accesso alle anagrafiche (caposquadra) riceveva «Non hai accesso alle anagrafiche della divisione» creando la prestazione; ora `str_dati` restituisce i cantieri (della sua area) anche a chi ha la funzione «Documenti prestazione».
+
 ### v116 — Tolti i «livelli usati» dei committenti (schema 70)
 
 - Accordo quadro, attuativo e ODL sono tre elenchi separati e il cantiere ha tre campi indipendenti e facoltativi: la scelta dei livelli usati da ogni committente non serviva più. Tolti dalla scheda e dall'elenco dei committenti, dai filtri di accordi/attuativi/ODL e del cantiere; eliminata la colonna `clienti.livelli_str`.
@@ -490,6 +495,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v114 | 01/12/2026 | 69 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/hr.php, lib/integrita.php, lib/segnaletica.php, lib/squadre.php |
 | v115 | 01/12/2026 | 69 | api.php, assets/app.js, lib/segnaletica.php |
 | v116 | 01/12/2026 | 70 | api.php, assets/app.js, lib/core.php, lib/strade.php |
+| v117 | 02/12/2026 | 70 | api.php, assets/app.js |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

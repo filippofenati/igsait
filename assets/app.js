@@ -6659,7 +6659,8 @@ $("mcBox").addEventListener("submit",async e=>{e.preventDefault();const C=S.mc,E
 async function giApri(){const box=$("giBox");box.innerHTML=`<p class="note">Caricamento…</p>`;S.gi=S.gi||{aperti:new Set()};
   let url="",P={squadre:[],collegato:false,mezzi:[]};
   try{url=(await api("tb_link")).url}catch(err){box.innerHTML=`<div class="card"><p>${esc(err.message)}</p></div>`;return}
-  try{P=await api("prog_mia")}catch(_){}
+  if(!S.gi.data)S.gi.data=oggiIso();
+  try{P=await api("prog_mia",undefined,`&data=${S.gi.data}`)}catch(_){}
   S.gi.url=url;S.gi.P=P;giRender()}
 function giRender(){const G=S.gi,P=G.P,url=G.url;
   const sq=s=>{const pre=s.sonoPreposto,manca=(s.daAprire||[]).filter(x=>!x.aperto);
@@ -6681,8 +6682,11 @@ function giRender(){const G=S.gi,P=G.P,url=G.url;
          return `<div style="border-top:1px solid var(--line);padding:6px 0"><b>${esc(p.nome)}</b>${av.length?pgAvv(av):""}${p.documenti.map(d=>`<div style="font-size:13px;margin:2px 0">${d.scaduto?'<span class="pill bad">scaduto</span>':""}${esc(d.tipo)}${d.categorie?` <b>${esc(d.categorie)}</b>`:""} <span class="note">${d.scadenza?"scad. "+itDate(d.scadenza):d.data?"del "+itDate(d.data):""}</span>${d.limitazioni?`<br><span class="note">limitazioni: ${esc(d.limitazioni)}</span>`:""} ${d.allegati.map(a=>`<a href="api.php?a=allegato&id=${a.id}" target="_blank" rel="noopener">📄</a>`).join(" ")}</div>`).join("")||`<span class="note"> nessun documento</span>`}</div>`}).join(""):""}`:""}
     </div>`};
   const targhe=[...new Map([...P.squadre.flatMap(s=>s.risorse.filter(r=>r.targa).map(r=>[r.targa,r.targa+" · "+(r.tipo||r.descrizione)])),...(P.mezzi||[]).map(m=>[m.targa,m.targa+" · "+m.nome])]).entries()];
-  $("giBox").innerHTML=`<div class="card" style="max-width:640px;padding:10px"><div class="rowflex"><h2 style="margin:0">La mia giornata</h2><button class="btn" type="button" id="giPrest">📝 Documento prestazione di oggi</button></div>
-     ${P.collegato?(P.squadre.length?"":`<p class="note">Nessuna programmazione validata per oggi.</p>`):`<p class="note">Il tuo utente non è collegato a un dipendente: chiedi all'ufficio personale di collegarlo (scheda del dipendente).</p>`}</div>
+  const gd=G.data||oggiIso(),gg=new Date(gd+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
+  $("giBox").innerHTML=`<div class="card" style="max-width:640px;padding:10px"><div class="rowflex"><h2 style="margin:0">La mia giornata</h2><button class="btn" type="button" id="giPrest">📝 Documento prestazione ${gd===oggiIso()?"di oggi":"del giorno"}</button></div>
+     <div class="actions" style="justify-content:flex-start;gap:6px;margin-top:8px;flex-wrap:nowrap"><button class="btn" type="button" data-gigg="-1" aria-label="giorno prima">‹</button><input type="date" id="giData" value="${esc(gd)}" style="flex:1;min-width:0"><button class="btn" type="button" data-gigg="1" aria-label="giorno dopo">›</button>${gd!==oggiIso()?`<button class="btn small" type="button" data-gigg="0">Oggi</button>`:""}</div>
+     <p class="note" style="margin:4px 0 0">${esc(gg)}${gd!==oggiIso()?" · la timbratura qui sotto è sempre quella di oggi":""}</p>
+     ${P.collegato?(P.squadre.length?"":`<p class="note">Nessuna programmazione validata per questo giorno.</p>`):`<p class="note">Il tuo utente non è collegato a un dipendente: chiedi all'ufficio personale di collegarlo (scheda del dipendente).</p>`}</div>
     ${P.squadre.map(sq).join("")}
     <div class="card" style="max-width:640px;padding:10px"><b>Timbratura</b><iframe src="${esc(url)}" style="width:100%;height:640px;border:1px solid var(--line);border-radius:10px;margin-top:8px" title="Timbratura"></iframe>
     <p class="note">Puoi aprire la timbratura anche da sola (da salvare tra i preferiti del telefono): <a href="${esc(url)}" target="_blank" rel="noopener">link personale</a>.</p></div>
@@ -6694,12 +6698,14 @@ async function giPrestazione(s){try{await psTabelle()}catch(err){strErr(err);ret
   if(s.prestazione){psApriDoc(s.prestazione.id);return}
   const io=S.gi.P.io,T=S.psTab,fg=(T.furgoni||[]).find(x=>+x.caposquadra_id===io)||null;
   const righe=[...s.membri.map(m=>({tipo:"personale",dipendenteId:m.dipendenteId,quantita:8})),...s.risorse.map(r=>r.genere==="mezzo"?{tipo:"mezzo",mezzoId:r.refId,operatoreId:r.dipendenteId||0,oreDaDip:r.dipendenteId?1:0,quantita:8}:{tipo:"attrezzatura",attrezzaturaId:r.refId,operatoreId:r.dipendenteId||0,oreDaDip:r.dipendenteId?1:0,quantita:8})];
-  S.psDoc={id:0,cantiereId:s.cantiereId,data:oggiIso(),descrizione:(s.descrizione||"").slice(0,250),note:"",righe,versione:0,modifica:true,caposquadraId:io,furgoneId:fg?+fg.id:0,schede:[]};S.psGiac=null;showView("strprestazioni");renderPsDoc();scrollTo(0,0);
+  S.psDoc={id:0,cantiereId:s.cantiereId,data:s.data||S.gi.data||oggiIso(),descrizione:(s.descrizione||"").slice(0,250),note:"",righe,versione:0,modifica:true,caposquadraId:io,furgoneId:fg?+fg.id:0,schede:[]};S.psGiac=null;showView("strprestazioni");renderPsDoc();scrollTo(0,0);
   toast("Documento preparato dalla programmazione: controlla le ore e salva (poi puoi aggiungere le foto).",6000)}
-$("giBox").addEventListener("click",e=>{if(!e.target.closest("[data-giapri]"))return;setTimeout(async()=>{try{S.gi.P=await api("prog_mia");giRender()}catch(_){}},1500)});
+$("giBox").addEventListener("click",e=>{if(!e.target.closest("[data-giapri]"))return;setTimeout(async()=>{try{S.gi.P=await api("prog_mia",undefined,`&data=${S.gi.data||oggiIso()}`);giRender()}catch(_){}},1500)});
+$("giBox").addEventListener("change",e=>{if(e.target.id==="giData"&&e.target.value){S.gi.data=e.target.value;giApri()}});
 $("giBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const G=S.gi;
-  if(b.id==="giPrest"){try{await psTabelle();const io=S.psTab.io;const L=(await api("str_prestazioni",undefined,`&dal=${oggiIso()}&al=${oggiIso()}`)).prestazioni;
-    const mia=L.find(p=>io&&p.caposquadraId===io);if(mia){psApriDoc(mia.id);return}psNuova(0)}catch(err){strErr(err)}return}
+  if(b.dataset.gigg!==undefined){G.data=+b.dataset.gigg?iso(fromIso(G.data||oggiIso())+(+b.dataset.gigg)):oggiIso();giApri();return}
+  if(b.id==="giPrest"){const gd=G.data||oggiIso();try{await psTabelle();const io=S.psTab.io;const L=(await api("str_prestazioni",undefined,`&dal=${gd}&al=${gd}`)).prestazioni;
+    const mia=L.find(p=>io&&p.caposquadraId===io);if(mia){psApriDoc(mia.id);return}await psNuova(0);if(S.psDoc&&!S.psDoc.id){S.psDoc.data=gd;renderPsDoc()}}catch(err){strErr(err)}return}
   if(b.dataset.gipresa){try{await api("prog_presa",{id:+b.dataset.gipresa});toast("Programmazione presa in carico");giApri()}catch(err){strErr(err)}return}
   if(b.dataset.gidoc){const id=+b.dataset.gidoc;G.aperti.has(id)?G.aperti.delete(id):G.aperti.add(id);giRender();return}
   if(b.dataset.giprest){giPrestazione(G.P.squadre.find(s=>s.id===+b.dataset.giprest));return}});

@@ -3417,7 +3417,7 @@ case 'modello_preventivo_salva':
 /* ================= divisione Strade e autostrade: anagrafiche ================= */
 case 'str_dati':
     $u = str_richiedi();
-    $vA = puo($u, 'str_anagrafiche'); $vC = puo($u, 'str_contratti'); $vK = puo($u, 'str_cantieri'); $imp = puo($u, 'str_importi');
+    $vA = puo($u, 'str_anagrafiche'); $vC = puo($u, 'str_contratti'); $vK = puo($u, 'str_cantieri') || puo($u, 'str_prestazioni'); $imp = puo($u, 'str_importi');   // chi compila le prestazioni vede i cantieri (della sua area)
     if (!$vA && !$vC && !$vK) errore('Non hai accesso alle anagrafiche della divisione.', 403);
     $az = AZ();
     $cont = [];
