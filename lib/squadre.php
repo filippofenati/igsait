@@ -318,7 +318,7 @@ function sq_toccata(int $id, string $chi): void
  */
 function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
 {
-    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
+    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
         FROM str_prog_squadre s LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN str_dipendenti pd ON pd.id = s.presa_da
         WHERE s.azienda_id = ? AND s.data = ? AND $where ORDER BY s.numero, s.id");
     $st->execute(array_merge([$az, $data], $par)); $S = $st->fetchAll(); if (!$S) return [];
@@ -336,6 +336,9 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
     $RM = []; foreach (db()->query("SELECT h.id, h.squadra_id, h.anno, h.numero, h.stato, (SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = h.id AND x.stato <> 'annullato') nf
         FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.codice = 'RM' AND h.squadra_id IN ($ids) AND h.stato <> 'annullato' ORDER BY h.id") as $r)
         $RM[(int)$r['squadra_id']] = ['id' => (int)$r['id'], 'numero' => 'RM ' . $r['anno'] . '/' . $r['numero'], 'stato' => $r['stato'] === 'confermato' && (int)$r['nf'] ? 'parziale' : $r['stato'], 'statoNome' => (int)$r['nf'] && $r['stato'] === 'confermato' ? 'in prelievo' : mb_strtolower(MD_STATI[$r['stato']])];
+    $SG = []; foreach (db()->query("SELECT p.squadra_id, r.id, r.codice, r.descrizione, d.titolo FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id JOIN str_segn_doc d ON d.id = r.doc_id WHERE p.squadra_id IN ($ids) ORDER BY p.ordine, r.ordine") as $g)
+        $SG[(int)$g['squadra_id']][] = ['id' => (int)$g['id'], 'codice' => $g['codice'], 'descrizione' => $g['descrizione'], 'documento' => $g['titolo']];
+    $IMG = sg_immagini(array_merge([], ...array_map(fn($L) => array_column($L, 'id'), array_values($SG))));
     $out = [];
     foreach ($S as $s) {
         $sid = (int)$s['id']; $ki = sq_cantiere_info($s['cantiere_id'] ? (int)$s['cantiere_id'] : null); $avS = [];
@@ -364,9 +367,13 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             if ($rc['richiesto'] && !$n && $membri) $avS[] = ['livello' => $rc['codice'] === 'preposto' ? 'errore' : 'avviso', 'testo' => 'manca: ' . mb_strtolower($rc['nome'])];
             if (!empty($rc['unico']) && $n > 1) $avS[] = ['livello' => 'avviso', 'testo' => 'più di un ' . mb_strtolower($rc['nome'])];
         }
-        $out[] = ['id' => $sid, 'data' => $s['data'], 'numero' => (int)$s['numero'], 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => $s['cantiere_id'] ? ['codice' => $s['kc'], 'descrizione' => $s['kd'], 'odl' => $s['odl'] ?: $s['kcc'], 'lat' => $ki['lat'] ?? null, 'lon' => $ki['lon'] ?? null] : null,
+        $out[] = ['id' => $sid, 'data' => $s['data'], 'numero' => (int)$s['numero'], 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => $s['cantiere_id'] ? ['codice' => $s['kc'], 'descrizione' => $s['kd'], 'committenteId' => (int)$s['kcom'], 'odl' => $s['odl'] ?: $s['kcc'], 'lat' => $ki['lat'] ?? null, 'lon' => $ki['lon'] ?? null] : null,
             'areaId' => (int)($s['area_id'] ?? 0), 'area' => $s['area'] ?? '', 'descrizione' => $s['descrizione'] ?? '', 'turno' => $s['turno'], 'orario' => $s['orario'], 'note' => $s['note'] ?? '', 'stato' => $s['stato'],
             'creatoDa' => $s['creato_da'], 'validataIl' => $s['validata_il'], 'validataDa' => $s['validata_da'], 'presaIl' => $s['presa_il'], 'presaDa' => $s['presa_nome'] ?? '',
+            'inizioData' => $s['inizio_data'] ?? '', 'inizioOra' => isset($s['inizio_ora']) ? substr((string)$s['inizio_ora'], 0, 5) : '',
+            'geo' => sg_geo_json($s) + ['lat' => $s['latitudine'] === null ? null : (float)$s['latitudine'], 'lon' => $s['longitudine'] === null ? null : (float)$s['longitudine']],
+            'verificaIl' => $s['verifica_il'] ?? null, 'verifica' => $s['verifica'] ? json_decode($s['verifica'], true) : null,
+            'segnaletica' => array_map(fn($g) => $g + ['immagine' => $IMG[$g['id']] ?? 0], $SG[$sid] ?? []),
             'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0, 'materiali' => $MAT[$sid] ?? [], 'rmag' => $RM[$sid] ?? null,
             'nErrori' => count(array_filter(array_merge($avS, ...array_map(fn($m) => $m['avvisi'], $membri), ...array_map(fn($r) => $r['avvisi'], $ris)), fn($a) => $a['livello'] === 'errore'))];
     }

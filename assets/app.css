@@ -766,3 +766,22 @@ tr.pg-pp td:first-child{background:#fff8c4}
 @media (max-width:1100px){.pg-wrap{grid-template-columns:1fr 1fr 1fr}.pg-board{grid-column:1/-1}.pg-col{position:static;max-height:300px}}
 @media (max-width:700px){.pg-wrap{grid-template-columns:1fr}.pg-sqb{flex-direction:column}.pg-lav{width:auto}}
 @media (max-width:700px){#psForm table.ps-pm td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted);margin-bottom:2px}}
+/* cantierizzazioni: progressive, schemi segnaletici, verifica della testata */
+.cz-kh{display:flex;align-items:center;gap:3px}.cz-kh input{width:70px}.cz-kh input+b+input{width:44px}
+.pg-geo{display:flex;flex-wrap:wrap;gap:6px;align-items:end;padding:4px 6px;border-top:1px dashed var(--line);font-size:12px}
+.pg-geo label{display:flex;flex-direction:column;font-size:11px;gap:2px;margin:0}.pg-geo label input,.pg-geo label select{font-size:12px;padding:3px 5px}.pg-geo .pg-geof{display:contents}
+.pg-geo input[type=date]{width:132px}.pg-geo input[type=time]{width:88px}.pg-geo select{max-width:170px}
+.cz-filtri{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cz-filtri label{display:flex;flex-direction:column;font-size:11px;gap:2px}.cz-filtri select{max-width:190px;font-size:12px}
+.cz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:6px}
+.cz-card{border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:4px}.cz-card.on{border:3px solid var(--accent);background:#fffbe6}.cz-card.off{opacity:.55}
+.cz-th{width:100%;height:150px;object-fit:contain;background:#fafafa;border-radius:6px;display:block}.cz-noimg{display:flex;align-items:center;justify-content:center;color:#999;font-size:11px}
+.cz-big{width:100%;max-height:70vh;object-fit:contain;background:#fff}.cz-ant{border:2px solid var(--accent);border-radius:10px;padding:8px;margin:6px 0;background:#fff}
+.cz-tags{margin-top:3px;display:flex;flex-wrap:wrap;gap:3px}.cz-tags .pill{font-size:10px}
+.cz-sel{position:sticky;top:-1px;z-index:2;background:#fff;padding:6px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cz-rf{grid-column:1/-1;border:2px solid var(--accent);border-radius:10px;padding:8px;margin:6px 0;background:#fff}
+dialog.czdlg{max-width:1300px;width:calc(100vw - 30px)}
+.cz-ver{border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px}.cz-prop{background:#fff4d6;border-radius:8px;padding:6px 10px;margin:6px 0}.cz-prop p{margin:3px 0}.ok-t{color:var(--ok);font-weight:600}
+.cz-crit td{background:#ffe9e0}.cz-mappe{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cz-mappe iframe{width:100%;height:320px;border:1px solid var(--line);border-radius:8px}
+@media(max-width:800px){.cz-mappe{grid-template-columns:1fr}}
+.gi-segn{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:4px}.gi-segn a{display:flex;flex-direction:column;gap:3px;font-size:12px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:8px;padding:4px}.gi-segn .cz-th{height:100px}
+.cz-map{height:320px;border:1px solid var(--line);border-radius:8px;margin-top:4px}

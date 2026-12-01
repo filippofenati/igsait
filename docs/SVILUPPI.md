@@ -6,6 +6,22 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v114 — Cantierizzazioni: schemi segnaletici, autostrade e progressive, verifica della testata, registro delle prese in carico (schema 69)
+
+**Programma lavori**: ogni squadra ha data e ora di inizio del cantiere, autostrada, carreggiata (verso km crescenti / decrescenti / entrambe) e progressive di inizio e fine (km + hm), latitudine e longitudine dell'inizio. Si prendono dal cantiere quando si sceglie il cantiere e si possono modificare; compaiono nella stampa del programma e nella «mia giornata». Le copie del giorno prima le riportano.
+
+**Autostrada e progressive** anche su cantiere (con «Coordinate dalla progressiva di inizio») e documento prestazione (preso dalla squadra programmata del giorno o dal cantiere). Latitudine e longitudine sono sempre quelle dell'inizio del cantiere.
+
+**Tabelle → Autostrade** (`str_autostrade`): elenco di partenza delle autostrade italiane; «Aggiorna da internet» legge nomi e gestori dalle relazioni stradali di OpenStreetMap; «Scarica i cippi» prende i cippi chilometrici (`str_autostrade_cippi`). Le coordinate di una progressiva si calcolano dai punti noti: cippi e inizi di cantieri e squadre con progressiva e coordinate (`sg_ancore`).
+
+**Tabelle → Schemi segnaletici** (`str_segn_doc`, `str_segn_righe`): per cliente un documento con allegati i documenti del cliente e nelle righe gli schemi con codice, descrizione, pagina, immagine (allegato `str_segn_img`) e campi di raggruppamento: tipo di cantiere (fisso, mobile, tavola generale), sede (carreggiata, rami di svincolo, stazione, area di servizio, galleria), corsie della carreggiata, corsie interessate, tipo di intervento, durata (≤ / > 7 giorni), condizioni particolari (emergenza ridotta, presegnalamento solo in destra, prerestringimento, personale a terra, veicolo di protezione pesante, lunghezza della galleria, impianto freccia/croce…), gruppo libero. Caricati i 168 schemi del disciplinare ASPI rev. 03/2025 (F, S, M, G e tavole generali) con le immagini e il PDF in 4 parti.
+
+**Programmazione → finestra «Segnaletica» del capo cantiere**: schemi filtrabili con anteprima, scelta e collegamento alla squadra (`str_prog_segn`). Scheda «Posizione e verifica della testata»: inizio sulla mappa (OpenStreetMap) o dalla posizione del telefono; la verifica scarica dal browser i dati di OpenStreetMap intorno all'inizio (Overpass, più server in alternativa), ricostruisce la carreggiata nel verso di marcia e cerca nella zona di presegnalamento e testata (1 km prima, 150 m dopo) e di rientro (300 m dopo la fine) curve con raggio < 600 m, svincoli, uscite (decelerazione) ed entrate (accelerazione), gallerie, piste di esazione, aree di servizio; propone di allungare inizio e/o fine («Applica»), con Street View e mappa (`sg_verifica_elabora`).
+
+**La mia giornata**: inizio, autostrada e progressive, schemi segnaletici con le immagini. Documenti e schemi si aprono tramite `prog_apri`, che registra l'apertura: il preposto può prendere in carico solo dopo aver aperto tutti gli allegati e gli schemi della squadra.
+
+**Operativo → Registro prese in carico** (`str_prog_log`): aperture dei documenti, prese in carico e tentativi non consentiti con data e ora, persona, utente, IP e dispositivo; esportazione Excel. Nuova funzione di permesso `str_segnaletica`. `db(true)` riapre la connessione dopo attese lunghe.
+
 ### v113 — Anagrafica magazzini sotto Tabelle
 
 - L'anagrafica dei magazzini si apre da **Tabelle → Magazzini** (vista `strmaganag`); in Operativo resta «Magazzini: da evadere e giacenze» con le schede «Da evadere» e «Giacenze».
@@ -463,6 +479,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v111 | 01/12/2026 | 67 | api.php, assets/app.js, index.html, lib/core.php, lib/motore_doc.php |
 | v112 | 01/12/2026 | 68 | api.php, assets/app.js, index.html, lib/core.php, lib/motore_doc.php |
 | v113 | 01/12/2026 | 68 | assets/app.js, index.html |
+| v114 | 01/12/2026 | 69 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/hr.php, lib/integrita.php, lib/segnaletica.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

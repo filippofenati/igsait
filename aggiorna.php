@@ -142,6 +142,16 @@ case 'importa_strade':
     @set_time_limit(300);
     if (isset($in['risorse'])) { try { esci(['ok' => true, 'risultato' => sq_risorse_importa($az, (array)$in['risorse'], 'importazione elenco mezzi')]); }
         catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); } }
+    if (isset($in['autostrade'])) { @set_time_limit(400); try { if ($in['autostrade'] === 'prova') { $R = [];
+                foreach (array_merge(empty($in['solo']) ? SG_OVERPASS : [], (array)($in['altri'] ?? [])) as $u) { $t = microtime(true); $ch = curl_init(str_contains($u, '?') || !str_contains($u, 'interpreter') ? $u : $u . '?data=' . rawurlencode('[out:json][timeout:10];node(1);out;')); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => (int)($in['secondi'] ?? 8), CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_USERAGENT => 'IgsaFacility/1.0', CURLOPT_IPRESOLVE => !empty($in['ipv4']) ? CURL_IPRESOLVE_V4 : CURL_IPRESOLVE_WHATEVER]);
+                    $x = curl_exec($ch); $R[$u] = ['http' => curl_getinfo($ch, CURLINFO_HTTP_CODE), 'errore' => curl_error($ch), 'byte' => is_string($x) ? strlen($x) : 0, 'inizio' => is_string($x) ? substr($x, 0, (int)($in['mostra'] ?? 80)) : '', 'secondi' => round(microtime(true) - $t, 1)]; curl_close($ch); }
+                esci(['ok' => true, 'prove' => $R]); }
+            $r = ['aggiorna' => $in['autostrade'] === 'aggiorna' ? sg_autostrade_aggiorna('aggiornamento') : null, 'cippi' => []];
+            foreach ((array)($in['cippi'] ?? []) as $c) { $st = db()->prepare('SELECT id FROM str_autostrade WHERE codice = ?'); $st->execute([$c]); if ($id = (int)$st->fetchColumn()) $r['cippi'][$c] = sg_cippi_scarica($id, 'aggiornamento'); }
+            esci(['ok' => true, 'risultato' => $r]); }
+        catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 600)], 500); } }
+    if (isset($in['segnaletica'])) { try { esci(['ok' => true, 'risultato' => sg_importa($az, (array)$in['segnaletica'], 'importazione schemi segnaletici')]); }
+        catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); } }
     if (isset($in['personale'])) { try { esci(['ok' => true, 'risultato' => str_personale_importa($az, (array)$in['personale'], 'aggiornamento')]); }
         catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); } }
     $r = isset($in['listino']) ? str_importa_listino($az, (array)$in['listino'], 'aggiornamento') : str_importa_righe($az, (array)($in['righe'] ?? []), 'aggiornamento');

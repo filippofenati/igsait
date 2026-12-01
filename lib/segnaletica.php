@@ -1,0 +1,477 @@
+<?php
+/**
+ * Cantierizzazioni e segnaletica: schemi segnaletici dei clienti (documento con allegato e righe con codice, descrizione, immagine e campi di raggruppamento),
+ * anagrafica delle autostrade (aggiornabile da OpenStreetMap), progressive chilometriche (km + hm) su cantieri, programma e prestazione,
+ * posizione dell'inizio del cantiere dalla progressiva (cippi chilometrici di OpenStreetMap) e verifica della testata
+ * (curve, svincoli, gallerie, corsie di accelerazione/decelerazione, piste di esazione, aree di servizio) con la proposta di allungare inizio e fine.
+ * Registro delle aperture dei documenti e delle prese in carico dei capisquadra.
+ */
+declare(strict_types=1);
+
+/** Campi di raggruppamento delle righe degli schemi (codice => [etichetta, valori]); «condizioni» e «corsie interessate» possono avere più valori. */
+const SG_GRUPPI = [
+    'tipologia' => ['Tipo di cantiere', ['fisso' => 'Fisso', 'mobile' => 'Mobile', 'generale' => 'Tavola generale']],
+    'sede' => ['Sede', ['carreggiata' => 'Carreggiata', 'svincolo' => 'Rami di svincolo e pertinenze', 'stazione' => 'Stazione / piazzale', 'area_servizio' => 'Area di servizio', 'galleria' => 'Galleria']],
+    'corsie' => ['Corsie della carreggiata', ['2' => '2 corsie', '3' => '3 corsie', '4' => '4 corsie', '5' => '5 corsie']],
+    'chiuse' => ['Corsie interessate', ['emergenza' => 'Emergenza', 'marcia' => 'Marcia', 'centrale' => 'Centrale', 'sorpasso' => 'Sorpasso', 'carreggiata' => 'Intera carreggiata', 'ramo' => 'Ramo di svincolo', 'piazzale' => 'Piazzale', 'pista' => 'Pista di esazione']],
+    'intervento' => ['Tipo di intervento', ['chiusura_corsia' => 'Chiusura di corsia', 'chiusura_carreggiata' => 'Chiusura della carreggiata', 'flesso' => 'Flesso', 'deviazione' => 'Deviazione (scambio di carreggiata)',
+        'deviazione_parziale' => 'Deviazione parziale', 'entrata' => 'Entrata (svincolo)', 'uscita' => 'Uscita (svincolo)', 'cuspide' => 'Cuspide in uscita', 'limitazione_piazzale' => 'Limitazione del piazzale',
+        'veicoli_operativi' => 'Veicoli operativi fermi o in avanzamento', 'lento_movimento' => 'Lento movimento', 'protezione_veicoli' => 'Protezione di veicoli speciali (rapida esecuzione)', 'avanzamento' => 'Cantiere in avanzamento']],
+    'durata' => ['Durata dei lavori', ['le7' => 'fino a 7 giorni', 'gt7' => 'oltre 7 giorni']],
+    'condizioni' => ['Condizioni particolari', ['emergenza_ridotta' => 'Corsia di emergenza ridotta', 'presegnalamento_destra' => 'Presegnalamento solo in destra', 'prerestringimento' => 'Con prerestringimento',
+        'flesso' => 'Con flesso', 'personale_a_terra' => 'Personale a terra', 'protezione_pesante' => 'Veicolo di protezione ≥ 180 q o con assorbitore', 'rapida_esecuzione' => 'Rapida esecuzione',
+        'smaltimento_code' => 'Smaltimento code', 'zona_svincolo' => 'In zona di svincolo', 'doppio_senso' => 'Ramo a doppio senso', 'scambio_carreggiata' => 'Scambio di carreggiata',
+        'freccia_croce' => 'Impianto freccia/croce all\'imbocco', 'senza_freccia_croce' => 'Senza impianto freccia/croce', 'galleria_le500' => 'Galleria ≤ 500 m', 'galleria_500_2000' => 'Galleria 500–2000 m', 'galleria_gt2000' => 'Galleria > 2000 m']],
+];
+const SG_CARREGGIATE = ['crescente' => 'verso km crescenti', 'decrescente' => 'verso km decrescenti', 'entrambe' => 'entrambe le carreggiate'];
+/** Parametri della verifica della testata (metri; raggio di curva minimo). */
+const SG_PARAMETRI = ['presegnalamento' => 1000, 'testata' => 150, 'fine' => 300, 'margine' => 150, 'raggio' => 600, 'massimo' => 3000];
+const SG_TIPI_EL = ['curva' => 'una curva stretta', 'svincolo' => 'uno svincolo', 'rampa' => 'una corsia di accelerazione/decelerazione', 'galleria' => 'una galleria', 'esazione' => 'una pista di esazione', 'servizio' => 'un\'area di servizio'];
+const SG_OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+/** Autostrade e raccordi italiani di partenza (si aggiornano da OpenStreetMap con «Aggiorna da internet»). */
+const SG_AUTOSTRADE = [
+    ['A1', 'Milano – Napoli (Autostrada del Sole)'], ['A1dir', 'Diramazioni di Roma (A1)'], ['A2', 'Salerno – Reggio Calabria (Autostrada del Mediterraneo)'], ['A3', 'Napoli – Salerno'],
+    ['A4', 'Torino – Trieste'], ['A5', 'Torino – Aosta – Monte Bianco'], ['A6', 'Torino – Savona'], ['A7', 'Milano – Genova'], ['A8', 'Milano – Varese'], ['A9', 'Lainate – Como – Chiasso'],
+    ['A10', 'Genova – Ventimiglia'], ['A11', 'Firenze – Pisa'], ['A12', 'Genova – Roma'], ['A13', 'Bologna – Padova'], ['A14', 'Bologna – Taranto (Adriatica)'], ['A14dir', 'Diramazione per Ravenna'],
+    ['A15', 'Parma – La Spezia'], ['A16', 'Napoli – Canosa'], ['A18', 'Messina – Catania / Siracusa – Gela'], ['A19', 'Palermo – Catania'], ['A20', 'Messina – Palermo'], ['A21', 'Torino – Piacenza – Brescia'],
+    ['A22', 'Brennero – Modena'], ['A23', 'Palmanova – Tarvisio'], ['A24', 'Roma – Teramo'], ['A25', 'Torano – Pescara'], ['A26', 'Genova Voltri – Gravellona Toce'], ['A27', 'Venezia – Belluno'],
+    ['A28', 'Portogruaro – Conegliano'], ['A29', 'Palermo – Mazara del Vallo'], ['A30', 'Caserta – Salerno'], ['A31', 'Valdastico'], ['A32', 'Torino – Bardonecchia'], ['A33', 'Asti – Cuneo'],
+    ['A34', 'Villesse – Gorizia'], ['A35', 'Brescia – Bergamo – Milano (BreBeMi)'], ['A36', 'Pedemontana Lombarda'], ['A50', 'Tangenziale Ovest di Milano'], ['A51', 'Tangenziale Est di Milano'],
+    ['A52', 'Tangenziale Nord di Milano'], ['A53', 'Raccordo Bereguardo – Pavia'], ['A54', 'Tangenziale di Pavia'], ['A55', 'Tangenziale di Torino'], ['A56', 'Tangenziale di Napoli'], ['A57', 'Tangenziale di Mestre'],
+    ['A58', 'Tangenziale Est Esterna di Milano (TEEM)'], ['A59', 'Tangenziale di Como'], ['A60', 'Tangenziale di Varese'], ['A90', 'Grande Raccordo Anulare di Roma'], ['A91', 'Roma – Aeroporto di Fiumicino'],
+    ['E45', 'Strada europea E45 (SS 3 bis Tiberina, Orte – Ravenna)'], ['E55', 'Strada europea E55 (SS 309 Romea)'],
+];
+/** Azioni del registro della presa in carico. */
+const SG_AZIONI_LOG = ['allegato' => 'Apertura documento', 'schema' => 'Apertura schema segnaletico', 'presa' => 'Presa in carico', 'rifiuto' => 'Presa in carico non consentita'];
+
+function sg_tabelle_crea(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_autostrade (id INT AUTO_INCREMENT PRIMARY KEY, codice VARCHAR(12) NOT NULL, nome VARCHAR(200) NOT NULL DEFAULT '', gestore VARCHAR(150) NOT NULL DEFAULT '',
+        km_inizio DECIMAL(8,3) NULL, km_fine DECIMAL(8,3) NULL, osm_id BIGINT NULL, cippi_n INT NOT NULL DEFAULT 0, cippi_il DATETIME NULL, cippi_esito VARCHAR(255) NOT NULL DEFAULT '', attivo TINYINT(1) NOT NULL DEFAULT 1,
+        aggiornato DATETIME NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY u_aut (codice)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_autostrade_cippi (id INT AUTO_INCREMENT PRIMARY KEY, autostrada_id INT NOT NULL, km DECIMAL(8,3) NOT NULL, lat DECIMAL(10,7) NOT NULL, lon DECIMAL(10,7) NOT NULL,
+        KEY k_cip (autostrada_id, km), CONSTRAINT fk_cip_aut FOREIGN KEY (autostrada_id) REFERENCES str_autostrade(id) ON DELETE CASCADE) $T");
+    $geo = fn(string $t, string $dopo) => colonna_esiste($t, 'autostrada_id') ? null : $pdo->exec("ALTER TABLE $t ADD autostrada_id INT NULL AFTER $dopo, ADD carreggiata VARCHAR(12) NOT NULL DEFAULT '' AFTER autostrada_id,
+        ADD pkm_da DECIMAL(8,3) NULL AFTER carreggiata, ADD pkm_a DECIMAL(8,3) NULL AFTER pkm_da, ADD CONSTRAINT fk_{$t}_aut FOREIGN KEY (autostrada_id) REFERENCES str_autostrade(id) ON DELETE SET NULL");
+    $geo('str_cantieri', 'longitudine'); $geo('str_prestazioni', 'descrizione'); $geo('str_prog_squadre', 'cantiere_id');
+    if (!colonna_esiste('str_prog_squadre', 'inizio_data')) $pdo->exec("ALTER TABLE str_prog_squadre ADD inizio_data DATE NULL AFTER data, ADD inizio_ora TIME NULL AFTER inizio_data,
+        ADD latitudine DECIMAL(10,7) NULL AFTER pkm_a, ADD longitudine DECIMAL(10,7) NULL AFTER latitudine, ADD verifica MEDIUMTEXT NULL, ADD verifica_il DATETIME NULL");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_segn_doc (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, cliente_id INT NULL, titolo VARCHAR(200) NOT NULL, codice VARCHAR(80) NOT NULL DEFAULT '',
+        revisione VARCHAR(40) NOT NULL DEFAULT '', data_doc DATE NULL, note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '',
+        aggiornato DATETIME NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_sgd (azienda_id, cliente_id),
+        CONSTRAINT fk_sgd_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_sgd_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_segn_righe (id INT AUTO_INCREMENT PRIMARY KEY, doc_id INT NOT NULL, codice VARCHAR(30) NOT NULL, descrizione VARCHAR(600) NOT NULL DEFAULT '', pagina SMALLINT NULL,
+        tipologia VARCHAR(20) NOT NULL DEFAULT '', sede VARCHAR(20) NOT NULL DEFAULT '', corsie TINYINT NULL, chiuse VARCHAR(120) NOT NULL DEFAULT '', intervento VARCHAR(30) NOT NULL DEFAULT '',
+        durata VARCHAR(6) NOT NULL DEFAULT '', condizioni VARCHAR(400) NOT NULL DEFAULT '', gruppo VARCHAR(100) NOT NULL DEFAULT '', note TEXT NULL, ordine INT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1,
+        KEY k_sgr (doc_id, ordine), CONSTRAINT fk_sgr_doc FOREIGN KEY (doc_id) REFERENCES str_segn_doc(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prog_segn (squadra_id INT NOT NULL, riga_id INT NOT NULL, ordine SMALLINT NOT NULL DEFAULT 0, scelto_da VARCHAR(60) NOT NULL DEFAULT '', scelto_il DATETIME NULL,
+        PRIMARY KEY (squadra_id, riga_id), CONSTRAINT fk_sgp_sq FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE CASCADE, CONSTRAINT fk_sgp_r FOREIGN KEY (riga_id) REFERENCES str_segn_righe(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prog_log (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, squadra_id INT NULL, dipendente_id INT NULL, utente VARCHAR(60) NOT NULL DEFAULT '',
+        azione VARCHAR(12) NOT NULL, oggetto VARCHAR(255) NOT NULL DEFAULT '', ref_id INT NULL, quando DATETIME NOT NULL, ip VARCHAR(45) NOT NULL DEFAULT '', dispositivo VARCHAR(255) NOT NULL DEFAULT '',
+        KEY k_plog (azienda_id, quando), KEY k_plog_sq (squadra_id, utente),
+        CONSTRAINT fk_plog_sq FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE SET NULL, CONSTRAINT fk_plog_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
+    $ins = $pdo->prepare('INSERT IGNORE INTO str_autostrade (codice, nome, aggiornato, aggiornato_da) VALUES (?, ?, UTC_TIMESTAMP(), ?)');
+    foreach (SG_AUTOSTRADE as [$c, $n]) $ins->execute([$c, $n, 'aggiornamento']);
+}
+
+/* ---------------- progressive chilometriche ---------------- */
+/** Progressiva in km (decimale) da km + hm o da «123+400» / «123,4». */
+function sg_pkm($v, string $nome): ?float
+{
+    if ($v === null || $v === '') return null;
+    if (is_array($v)) { $km = trim((string)($v['km'] ?? '')); $hm = trim((string)($v['hm'] ?? ''));
+        if ($km === '' && $hm === '') return null; if (!ctype_digit($km) || ($hm !== '' && !ctype_digit($hm)) || (int)$hm > 9) errore("$nome: indica i km (intero) e gli hm (da 0 a 9).");
+        return round((int)$km + (int)$hm / 10, 3); }
+    $s = str_replace(' ', '', (string)$v);
+    if (preg_match('/^(\d{1,4})\+(\d{1,3})$/', $s, $m)) return round((int)$m[1] + (int)str_pad($m[2], 3, '0', STR_PAD_LEFT) / 1000, 3);
+    $s = str_replace(',', '.', $s); if (!is_numeric($s) || (float)$s < 0 || (float)$s > 9999) errore("$nome non valida."); return round((float)$s, 3);
+}
+function sg_pkm_testo(?float $k): string { if ($k === null) return ''; $m = (int)round($k * 1000); return 'km ' . intdiv($m, 1000) . '+' . str_pad((string)($m % 1000), 3, '0', STR_PAD_LEFT); }
+/** Campi di posizione (autostrada, carreggiata, da/a) letti dalla richiesta. */
+function sg_geo_input(array $in): array
+{
+    $aut = (int)($in['autostradaId'] ?? 0) ?: null;
+    if ($aut && !db()->query("SELECT 1 FROM str_autostrade WHERE id = $aut")->fetchColumn()) errore('Autostrada non valida.');
+    $car = (string)($in['carreggiata'] ?? ''); if ($car !== '' && !isset(SG_CARREGGIATE[$car])) errore('Carreggiata non valida.');
+    $da = sg_pkm($in['pkmDa'] ?? null, 'Progressiva di inizio'); $a = sg_pkm($in['pkmA'] ?? null, 'Progressiva di fine');
+    if (($da !== null || $a !== null) && !$aut) errore('Indica l\'autostrada delle progressive.');
+    return ['autostrada_id' => $aut, 'carreggiata' => $car, 'pkm_da' => $da, 'pkm_a' => $a];
+}
+function sg_geo_json(array $r): array
+{
+    $n = fn($k) => isset($r[$k]) && $r[$k] !== null ? (float)$r[$k] : null;
+    $aut = (int)($r['autostrada_id'] ?? 0);
+    return ['autostradaId' => $aut, 'autostrada' => $aut ? (string)db()->query("SELECT codice FROM str_autostrade WHERE id = $aut")->fetchColumn() : '', 'carreggiata' => (string)($r['carreggiata'] ?? ''),
+        'pkmDa' => $n('pkm_da'), 'pkmA' => $n('pkm_a')];
+}
+function sg_geo_testo(array $g): string
+{
+    if (!$g['autostradaId']) return '';
+    return trim($g['autostrada'] . ' ' . ($g['pkmDa'] !== null ? 'da ' . sg_pkm_testo($g['pkmDa']) : '') . ($g['pkmA'] !== null ? ' a ' . sg_pkm_testo($g['pkmA']) : '') . ($g['carreggiata'] ? ' · ' . SG_CARREGGIATE[$g['carreggiata']] : ''));
+}
+
+/* ---------------- servizio dati: OpenStreetMap (Overpass) ---------------- */
+function sg_overpass(string $q, int $timeout = 90): array
+{
+    if (!function_exists('curl_init')) throw new RuntimeException('estensione curl non disponibile sul server');
+    $alt = impostazione('sg_overpass', ''); $url = $alt !== '' ? [$alt] : SG_OVERPASS; $err = [];
+    try { db()->exec('SET SESSION wait_timeout = 900'); } catch (Throwable $e) {}   // la risposta può richiedere minuti: la connessione al database non deve scadere
+    $vivo = function () { try { @db()->query('SELECT 1'); } catch (Throwable $e) { db(true); } };
+    $fine = microtime(true) + min($timeout, 52);   // il server web chiude le richieste dopo circa 60 secondi
+    foreach ($url as $u) {
+        $resta = (int)floor($fine - microtime(true)); if ($resta < 5) { $err[] = 'tempo scaduto'; break; }
+        $ch = curl_init($u . '?data=' . rawurlencode($q));
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $resta, CURLOPT_CONNECTTIMEOUT => 6, CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+            CURLOPT_USERAGENT => 'IgsaFacility/1.0 (gestione cantieri stradali)']);
+        $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $e = curl_error($ch); curl_close($ch); $vivo();
+        if ($raw !== false && $code === 200) { $j = json_decode((string)$raw, true); if (is_array($j) && isset($j['elements'])) return $j['elements']; $err[] = parse_url($u, PHP_URL_HOST) . ': risposta non valida'; continue; }
+        $err[] = parse_url($u, PHP_URL_HOST) . ': ' . ($e ?: "HTTP $code");
+    }
+    throw new RuntimeException('servizio OpenStreetMap non raggiungibile (' . implode('; ', $err) . ')');
+}
+function sg_ref_regex(string $codice): string { return '(^|;) *' . preg_quote($codice, '/') . ' *(;|$)'; }
+/** Aggiorna l'anagrafica delle autostrade dalle relazioni stradali di OpenStreetMap (nome, gestore). */
+const SG_Q_AUTOSTRADE = '[out:json][timeout:120];relation["type"="route"]["route"="road"]["ref"~"^ *A *[0-9]+"](35.2,6.5,47.2,18.6);out tags;';
+function sg_autostrade_aggiorna(string $chi, ?array $E = null): array
+{
+    if ($E === null) $E = sg_overpass(SG_Q_AUTOSTRADE, 50);
+    $tot = []; foreach ($E as $e) { $t = $e['tags'] ?? []; foreach (preg_split('/;/', (string)($t['ref'] ?? '')) as $r) { $c = preg_replace('/\s+/', '', $r);
+        if (!preg_match('/^A\d{1,2}(dir|var)?$/i', $c)) continue; $c = 'A' . substr($c, 1);
+        $x = &$tot[$c]; $x['nome'] = $x['nome'] ?? ($t['name'] ?? ($t['description'] ?? '')); $x['gestore'] = $x['gestore'] ?? ($t['operator'] ?? ''); $x['osm'] = $x['osm'] ?? (int)$e['id']; unset($x); } }
+    $nuove = 0; $agg = 0;
+    foreach ($tot as $c => $x) {
+        $st = db()->prepare('SELECT * FROM str_autostrade WHERE codice = ?'); $st->execute([$c]); $a = $st->fetch();
+        if (!$a) { db()->prepare('INSERT INTO str_autostrade (codice, nome, gestore, osm_id, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$c, mb_substr($x['nome'] ?: $c, 0, 200), mb_substr($x['gestore'], 0, 150), $x['osm'], $chi]); $nuove++; continue; }
+        db()->prepare("UPDATE str_autostrade SET gestore = IF(gestore = '', ?, gestore), nome = IF(nome = '', ?, nome), osm_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")
+            ->execute([mb_substr($x['gestore'], 0, 150), mb_substr($x['nome'], 0, 200), $x['osm'], $chi, $a['id']]); $agg++;
+    }
+    registra('autostrade_aggiorna', "$nuove nuove, $agg aggiornate");
+    return ['trovate' => count($tot), 'nuove' => $nuove, 'aggiornate' => $agg];
+}
+/** Scarica i cippi chilometrici (highway=milestone) lungo l'autostrada: servono per passare dalla progressiva alle coordinate. */
+function sg_cippi_query(int $aid): string
+{
+    $a = db()->query("SELECT codice FROM str_autostrade WHERE id = $aid")->fetch(); if (!$a) errore('Autostrada non trovata.', 404);
+    $rx = str_replace('"', '', sg_ref_regex($a['codice']));
+    return '[out:json][timeout:180];way["highway"~"^(motorway|trunk)$"]["ref"~"' . $rx . '"](35.2,6.5,47.2,18.6)->.w;node(around.w:60)["highway"="milestone"];out;';
+}
+function sg_cippi_scarica(int $aid, string $chi, ?array $E = null): array
+{
+    $a = db()->query("SELECT * FROM str_autostrade WHERE id = $aid")->fetch(); if (!$a) errore('Autostrada non trovata.', 404);
+    if ($E === null) { try { $E = sg_overpass(sg_cippi_query($aid), 55); } catch (Throwable $e) { db()->prepare('UPDATE str_autostrade SET cippi_esito = ? WHERE id = ?')->execute([mb_substr($e->getMessage(), 0, 255), $aid]); throw $e; } }
+    $P = [];
+    foreach ($E as $e) { if (($e['type'] ?? '') !== 'node') continue; $t = $e['tags'] ?? []; $v = $t['distance'] ?? ($t['pk'] ?? ($t['km'] ?? ''));
+        $v = str_replace(' ', '', (string)$v); if (preg_match('/^(\d+)\+(\d{1,3})$/', $v, $m)) $k = (int)$m[1] + (int)str_pad($m[2], 3, '0', STR_PAD_LEFT) / 1000; elseif (is_numeric(str_replace(',', '.', $v))) $k = (float)str_replace(',', '.', $v); else continue;
+        if ($k < 0 || $k > 2000) continue; $P[] = [$k, (float)$e['lat'], (float)$e['lon']]; }
+    db()->beginTransaction();
+    db()->prepare('DELETE FROM str_autostrade_cippi WHERE autostrada_id = ?')->execute([$aid]);
+    $ins = db()->prepare('INSERT INTO str_autostrade_cippi (autostrada_id, km, lat, lon) VALUES (?, ?, ?, ?)'); foreach ($P as [$k, $la, $lo]) $ins->execute([$aid, round($k, 3), $la, $lo]);
+    $km = $P ? [min(array_column($P, 0)), max(array_column($P, 0))] : [null, null];
+    $esito = count($P) ? count($P) . ' cippi da km ' . round($km[0], 1) . ' a km ' . round($km[1], 1) : 'nessun cippo chilometrico su OpenStreetMap per questa autostrada';
+    db()->prepare('UPDATE str_autostrade SET cippi_n = ?, cippi_il = UTC_TIMESTAMP(), cippi_esito = ?, km_inizio = COALESCE(km_inizio, ?), km_fine = COALESCE(km_fine, ?) WHERE id = ?')->execute([count($P), $esito, $km[0], $km[1], $aid]);
+    db()->commit(); registra('autostrada_cippi', "{$a['codice']}: $esito");
+    return ['n' => count($P), 'esito' => $esito];
+}
+/** Polilinea dei cippi (km, lat, lon) ordinata, con le due carreggiate unite (media per progressiva). */
+function sg_polilinea(int $aid): array
+{
+    $G = [];
+    foreach (db()->query("SELECT km, lat, lon FROM str_autostrade_cippi WHERE autostrada_id = $aid ORDER BY km") as $r) { $k = (string)round((float)$r['km'], 1); $G[$k][] = [(float)$r['lat'], (float)$r['lon']]; }
+    $P = []; foreach ($G as $k => $L) $P[] = [(float)$k, array_sum(array_column($L, 0)) / count($L), array_sum(array_column($L, 1)) / count($L)];
+    usort($P, fn($a, $b) => $a[0] <=> $b[0]); return $P;
+}
+function sg_dist(float $la1, float $lo1, float $la2, float $lo2): float
+{
+    $r = 6371000; $p1 = deg2rad($la1); $p2 = deg2rad($la2); $dp = $p2 - $p1; $dl = deg2rad($lo2 - $lo1);
+    $a = sin($dp / 2) ** 2 + cos($p1) * cos($p2) * sin($dl / 2) ** 2; return 2 * $r * asin(min(1, sqrt($a)));
+}
+function sg_direzione(float $la1, float $lo1, float $la2, float $lo2): float
+{
+    $p1 = deg2rad($la1); $p2 = deg2rad($la2); $dl = deg2rad($lo2 - $lo1);
+    return fmod(rad2deg(atan2(sin($dl) * cos($p2), cos($p1) * sin($p2) - sin($p1) * cos($p2) * cos($dl))) + 360, 360);
+}
+/** Coordinate della progressiva (interpolazione tra i cippi); null se fuori dai cippi conosciuti o in un tratto senza cippi. */
+function sg_coord(array $P, float $km): ?array
+{
+    $n = count($P); if ($n < 2) return null;
+    for ($i = 0; $i < $n - 1; $i++) {
+        [$k1, $a1, $o1] = $P[$i]; [$k2, $a2, $o2] = $P[$i + 1];
+        if ($km >= $k1 - 1e-9 && $km <= $k2 + 1e-9) { if ($k2 - $k1 > 5) return null; $t = $k2 > $k1 ? ($km - $k1) / ($k2 - $k1) : 0;
+            return ['lat' => $a1 + ($a2 - $a1) * $t, 'lon' => $o1 + ($o2 - $o1) * $t, 'precisione' => $k2 - $k1 <= 1.05 ? 'buona' : 'approssimata', 'direzione' => sg_direzione($a1, $o1, $a2, $o2)]; }
+    }
+    // poco fuori dai cippi: estrapolazione fino a 1 km
+    foreach ([[0, 1, $P[0][0] - $km], [$n - 2, $n - 1, $km - $P[$n - 1][0]]] as [$i, $j, $fuori]) if ($fuori > 0 && $fuori <= 1) {
+        [$k1, $a1, $o1] = $P[$i]; [$k2, $a2, $o2] = $P[$j]; if ($k2 == $k1) return null; $t = ($km - $k1) / ($k2 - $k1);
+        return ['lat' => $a1 + ($a2 - $a1) * $t, 'lon' => $o1 + ($o2 - $o1) * $t, 'precisione' => 'approssimata', 'direzione' => sg_direzione($a1, $o1, $a2, $o2)]; }
+    return null;
+}
+/** Progressiva di un punto (proiezione sulla polilinea dei cippi): [km, distanza in metri dall'asse]. */
+function sg_proietta(array $P, float $la, float $lo): ?array
+{
+    $best = null; $c = cos(deg2rad($la));
+    for ($i = 0; $i < count($P) - 1; $i++) {
+        [$k1, $a1, $o1] = $P[$i]; [$k2, $a2, $o2] = $P[$i + 1]; if ($k2 - $k1 > 5) continue;
+        $x1 = $o1 * $c; $y1 = $a1; $x2 = $o2 * $c; $y2 = $a2; $x = $lo * $c; $y = $la; $dx = $x2 - $x1; $dy = $y2 - $y1; $l2 = $dx * $dx + $dy * $dy;
+        $t = $l2 > 0 ? max(0, min(1, (($x - $x1) * $dx + ($y - $y1) * $dy) / $l2)) : 0;
+        $d = sg_dist($la, $lo, $a1 + ($a2 - $a1) * $t, $o1 + ($o2 - $o1) * $t);
+        if (!$best || $d < $best[1]) $best = [$k1 + ($k2 - $k1) * $t, $d];
+    }
+    return $best;
+}
+/** Raggio del cerchio per tre punti (metri). */
+function sg_raggio(array $a, array $b, array $c): float
+{
+    $ab = sg_dist($a[0], $a[1], $b[0], $b[1]); $bc = sg_dist($b[0], $b[1], $c[0], $c[1]); $ca = sg_dist($c[0], $c[1], $a[0], $a[1]);
+    $s = ($ab + $bc + $ca) / 2; $area = sqrt(max(0, $s * ($s - $ab) * ($s - $bc) * ($s - $ca)));
+    return $area < 1e-6 ? INF : ($ab * $bc * $ca) / (4 * $area);
+}
+/** Ricampiona una linea ogni $passo metri. */
+function sg_ricampiona(array $L, float $passo): array
+{
+    if (count($L) < 2) return $L; $out = [$L[0]]; $resto = 0.0;
+    for ($i = 1; $i < count($L); $i++) {
+        $a = $L[$i - 1]; $b = $L[$i]; $d = sg_dist($a[0], $a[1], $b[0], $b[1]); if ($d <= 0) continue; $pos = $passo - $resto;
+        while ($pos <= $d) { $t = $pos / $d; $out[] = [$a[0] + ($b[0] - $a[0]) * $t, $a[1] + ($b[1] - $a[1]) * $t]; $pos += $passo; }
+        $resto = $d - ($pos - $passo);
+    }
+    return $out;
+}
+/**
+ * Punti noti (progressiva → coordinate) per un'autostrada: cippi chilometrici di OpenStreetMap e inizi dei cantieri, delle squadre e delle prestazioni
+ * per cui sono state indicate sia la progressiva sia le coordinate. Servono per calcolare le coordinate da una progressiva.
+ */
+function sg_ancore(int $aid): array
+{
+    $P = sg_polilinea($aid); $G = [];
+    foreach ($P as [$k, $la, $lo]) $G[(string)round($k, 1)] = [$k, $la, $lo];
+    foreach (["SELECT pkm_da k, latitudine la, longitudine lo FROM str_cantieri WHERE autostrada_id = $aid AND pkm_da IS NOT NULL AND latitudine IS NOT NULL",
+              "SELECT pkm_da k, latitudine la, longitudine lo FROM str_prog_squadre WHERE autostrada_id = $aid AND pkm_da IS NOT NULL AND latitudine IS NOT NULL ORDER BY id DESC LIMIT 2000"] as $q)
+        foreach (db()->query($q) as $r) { $k = (string)round((float)$r['k'], 1); if (!isset($G[$k])) $G[$k] = [(float)$r['k'], (float)$r['la'], (float)$r['lo']]; }
+    $A = array_values($G); usort($A, fn($x, $y) => $x[0] <=> $y[0]);
+    // scarta i punti incoerenti (distanza in linea d'aria molto più grande della differenza di progressiva)
+    $ok = []; foreach ($A as $p) { $l = $ok ? end($ok) : null; if ($l && sg_dist($l[1], $l[2], $p[1], $p[2]) > ($p[0] - $l[0]) * 1000 * 1.5 + 300) continue; $ok[] = $p; }
+    return $ok;
+}
+/** Zona da scaricare per la verifica: rettangolo intorno all'inizio abbastanza grande per presegnalamento, cantiere ed estensioni. */
+function sg_verifica_query(float $la, float $lo, float $L, array $par = []): string
+{
+    $par += SG_PARAMETRI; $r = ($L + $par['presegnalamento'] + $par['fine'] + 2 * $par['massimo'] + 1500);
+    $dla = $r / 111320; $dlo = $r / (111320 * cos(deg2rad($la)));
+    $bb = sprintf('%.5f,%.5f,%.5f,%.5f', $la - $dla, $lo - $dlo, $la + $dla, $lo + $dlo);
+    return "[out:json][timeout:90];(way[\"highway\"~\"^(motorway|motorway_link|trunk|trunk_link)$\"]($bb);node[\"highway\"=\"motorway_junction\"]($bb);node[\"barrier\"=\"toll_booth\"]($bb);way[\"barrier\"=\"toll_booth\"]($bb);way[\"highway\"~\"^(services|rest_area)$\"]($bb);node[\"highway\"~\"^(services|rest_area)$\"]($bb););out geom;";
+}
+/** Proiezione di un punto su una polilinea [[lat, lon, s], …]: [s, distanza]. */
+function sg_proietta_linea(array $C, float $la, float $lo): ?array
+{
+    $best = null; $c = cos(deg2rad($la));
+    for ($i = 0; $i < count($C) - 1; $i++) {
+        [$a1, $o1, $s1] = $C[$i]; [$a2, $o2, $s2] = $C[$i + 1];
+        $dx = ($o2 - $o1) * $c; $dy = $a2 - $a1; $l2 = $dx * $dx + $dy * $dy; $t = $l2 > 0 ? max(0, min(1, ((($lo - $o1) * $c) * $dx + ($la - $a1) * $dy) / $l2)) : 0;
+        $d = sg_dist($la, $lo, $a1 + ($a2 - $a1) * $t, $o1 + ($o2 - $o1) * $t); if (!$best || $d < $best[1]) $best = [$s1 + ($s2 - $s1) * $t, $d];
+    }
+    return $best;
+}
+function sg_punto_linea(array $C, float $s): ?array
+{
+    for ($i = 0; $i < count($C) - 1; $i++) { [$a1, $o1, $s1] = $C[$i]; [$a2, $o2, $s2] = $C[$i + 1];
+        if ($s >= $s1 && $s <= $s2) { $t = $s2 > $s1 ? ($s - $s1) / ($s2 - $s1) : 0; return ['lat' => $a1 + ($a2 - $a1) * $t, 'lon' => $o1 + ($o2 - $o1) * $t, 'direzione' => sg_direzione($a1, $o1, $a2, $o2)]; } }
+    return null;
+}
+/**
+ * Verifica della testata sui dati di OpenStreetMap ($E: elementi scaricati con sg_verifica_query intorno all'inizio).
+ * Si ricostruisce la carreggiata percorsa (vie autostradali a senso unico collegate per nodo, nel verso di marcia), si misurano le distanze lungo la strada
+ * dall'inizio (s = 0) e si cercano curve strette, svincoli, rampe (decelerazione in uscita, accelerazione in entrata), gallerie, piste di esazione e aree di servizio
+ * nella zona di presegnalamento e testata e nella zona di rientro; se ce ne sono si propone di allungare l'inizio e/o la fine.
+ */
+function sg_verifica_elabora(array $E, array $in, array $par = []): array
+{
+    $par += SG_PARAMETRI; ['lat' => $la0, 'lon' => $lo0, 'codice' => $cod, 'carreggiata' => $car, 'da' => $da, 'a' => $a] = $in; $dirC = $in['direzioneCrescente'] ?? null;
+    $cre = $car !== 'decrescente'; $I = $cre ? min($da, $a) : max($da, $a); $L = abs($a - $da) * 1000;
+    $W = []; $N = []; $nodiStrada = [];
+    foreach ($E as $e) {
+        if ($e['type'] === 'node') { $N[] = $e; continue; }
+        if (($e['type'] ?? '') !== 'way' || empty($e['geometry'])) continue;
+        $t = $e['tags'] ?? []; $G = []; foreach ($e['geometry'] as $i => $g) if ($g) $G[] = [(float)$g['lat'], (float)$g['lon'], (int)($e['nodes'][$i] ?? 0)];
+        if (($t['oneway'] ?? '') === '-1') $G = array_reverse($G);
+        $W[(int)$e['id']] = ['t' => $t, 'g' => $G];
+    }
+    $ref = fn($t) => in_array(strtoupper($cod), array_map(fn($x) => strtoupper(str_replace(' ', '', $x)), preg_split('/;/', (string)($t['ref'] ?? ''))), true);
+    // carreggiate dell'autostrada: vie con il codice in «ref» e quelle senza «ref» con lo stesso nome (su OpenStreetMap molti tratti non hanno il codice)
+    $princ = array_filter($W, fn($w) => in_array($w['t']['highway'] ?? '', ['motorway', 'trunk'], true) && count($w['g']) > 1);
+    $nomiAut = array_unique(array_filter(array_map(fn($w) => (string)($w['t']['name'] ?? ''), array_filter($princ, fn($w) => $ref($w['t'])))));
+    if ($nomiAut || array_filter($princ, fn($w) => $ref($w['t'])))
+        $princ = array_filter($princ, fn($w) => $ref($w['t']) || (trim((string)($w['t']['ref'] ?? '')) === '' && ($w['t']['highway'] ?? '') === 'motorway' && (in_array((string)($w['t']['name'] ?? ''), $nomiAut, true) || ($w['t']['name'] ?? '') === '')));
+    else $princ = array_filter($princ, fn($w) => ($w['t']['highway'] ?? '') === 'motorway');
+    if (!$princ) return ['ok' => false, 'errore' => 'Nei dati di OpenStreetMap intorno all\'inizio non c\'è l\'autostrada ' . $cod . ': controlla le coordinate dell\'inizio.'];
+    // carreggiata di partenza: la più vicina all'inizio (e, se si conosce il verso dei km crescenti, quella con il verso giusto)
+    $cand = [];
+    foreach ($princ as $id => $w) { $C = []; foreach ($w['g'] as $g) $C[] = [$g[0], $g[1], 0.0]; $p = sg_proietta_linea($C, $la0, $lo0); if (!$p) continue;
+        $i = 0; $best = INF; for ($j = 0; $j < count($w['g']) - 1; $j++) { $d = sg_dist($la0, $lo0, $w['g'][$j][0], $w['g'][$j][1]); if ($d < $best) { $best = $d; $i = $j; } }
+        $cand[] = ['id' => $id, 'd' => $p[1], 'dir' => sg_direzione($w['g'][$i][0], $w['g'][$i][1], $w['g'][$i + 1][0], $w['g'][$i + 1][1])]; }
+    usort($cand, fn($x, $y) => $x['d'] <=> $y['d']); if (!$cand || $cand[0]['d'] > 300) return ['ok' => false, 'errore' => 'L\'inizio è a più di 300 m dall\'autostrada ' . $cod . ': controlla le coordinate.'];
+    $scelta = $cand[0]; $versoNoto = false;
+    if ($dirC !== null && $car !== '' && $car !== 'entrambe') { $voluta = $cre ? $dirC : fmod($dirC + 180, 360);
+        $ok = array_values(array_filter($cand, fn($c) => $c['d'] <= 120 && abs(fmod($c['dir'] - $voluta + 540, 360) - 180) < 80)); if ($ok) { $scelta = $ok[0]; $versoNoto = true; } }
+    // catena della carreggiata: vie principali collegate per nodo (stesso senso), a monte e a valle
+    $inizioDi = []; $fineDi = []; foreach ($princ as $id => $w) { $inizioDi[$w['g'][0][2]][] = $id; $fineDi[end($w['g'])[2]][] = $id; }
+    $pesca = function (array $L, array $usate, float $dir) use ($princ) { $best = null; foreach ($L as $id) { if (isset($usate[$id])) continue; $g = $princ[$id]['g']; $d2 = sg_direzione($g[0][0], $g[0][1], $g[1][0], $g[1][1]);
+        $diff = abs(fmod($d2 - $dir + 540, 360) - 180); if ($best === null || $diff < $best[1]) $best = [$id, $diff]; } return $best && $best[1] < 60 ? $best[0] : null; };
+    $usate = [$scelta['id'] => 1]; $seq = [$scelta['id']]; $lim = $L + $par['fine'] + $par['massimo'] + 2000; $limM = $par['presegnalamento'] + $par['massimo'] + 2000;
+    $lung = fn($g) => array_sum(array_map(fn($i) => sg_dist($g[$i][0], $g[$i][1], $g[$i + 1][0], $g[$i + 1][1]), range(0, count($g) - 2)));
+    for ($tot = 0, $x = $scelta['id']; $tot < $lim + 5000;) { $g = $princ[$x]['g']; $n = count($g); $dir = sg_direzione($g[$n - 2][0], $g[$n - 2][1], $g[$n - 1][0], $g[$n - 1][1]);
+        $nx = $pesca($inizioDi[$g[$n - 1][2]] ?? [], $usate, $dir); if ($nx === null) break; $usate[$nx] = 1; $seq[] = $nx; $tot += $lung($princ[$nx]['g']); $x = $nx; }
+    for ($tot = 0, $x = $scelta['id']; $tot < $limM + 5000;) { $g = $princ[$x]['g']; $dir = sg_direzione($g[0][0], $g[0][1], $g[1][0], $g[1][1]); $best = null;
+        foreach ($fineDi[$g[0][2]] ?? [] as $id) { if (isset($usate[$id])) continue; $h = $princ[$id]['g']; $m = count($h); $d2 = sg_direzione($h[$m - 2][0], $h[$m - 2][1], $h[$m - 1][0], $h[$m - 1][1]); $diff = abs(fmod($d2 - $dir + 540, 360) - 180); if ($diff < 60 && (!$best || $diff < $best[1])) $best = [$id, $diff]; }
+        if (!$best) break; $usate[$best[0]] = 1; array_unshift($seq, $best[0]); $tot += $lung($princ[$best[0]]['g']); $x = $best[0]; }
+    // polilinea con la distanza progressiva e l'origine (s = 0) nella proiezione dell'inizio
+    $C = []; $tunnel = []; $s = 0.0; $nodoS = [];
+    foreach ($seq as $id) { $w = $princ[$id]; $t0 = null;
+        foreach ($w['g'] as $i => $g) { if ($C) { $l = end($C); if ($l[0] === $g[0] && $l[1] === $g[1]) { if ($g[2]) $nodoS[$g[2]] = $s; if ($i === 0) $t0 = $s; continue; } $s += sg_dist($l[0], $l[1], $g[0], $g[1]); }
+            $C[] = [$g[0], $g[1], $s]; if ($g[2]) $nodoS[$g[2]] = $s; if ($i === 0) $t0 = $s; }
+        if (!empty($w['t']['tunnel']) && $w['t']['tunnel'] !== 'no') { $nm = (string)($w['t']['tunnel:name'] ?? ''); if ($nm === '' && !in_array((string)($w['t']['name'] ?? ''), $nomiAut, true)) $nm = (string)($w['t']['name'] ?? '');
+            $tunnel[] = [$t0, $s, $nm]; } }
+    $p0 = sg_proietta_linea($C, $la0, $lo0); $o = $p0[0]; foreach ($C as &$c) $c[2] -= $o; unset($c); foreach ($nodoS as &$v) $v -= $o; unset($v); foreach ($tunnel as &$v) { $v[0] -= $o; $v[1] -= $o; } unset($v);
+    $sMin = $C[0][2]; $sMax = end($C)[2];
+    $H = [];   // [tipo, nome, s da, s a]
+    foreach ($tunnel as [$x1, $x2, $nm]) $H[] = ['galleria', preg_match('/galleria/i', $nm) ? preg_replace('/^.*?(galleria)/i', 'Galleria', $nm) : 'Galleria' . ($nm !== '' ? ' ' . $nm : ''), $x1, $x2];
+    foreach ($W as $id => $w) { $hw = $w['t']['highway'] ?? ''; if (!str_ends_with($hw, '_link')) continue; $g = $w['g']; $nm = trim((string)($w['t']['destination'] ?? ($w['t']['name'] ?? '')));
+        $a0 = $nodoS[$g[0][2]] ?? null; $a1 = $nodoS[end($g)[2]] ?? null;
+        if ($a0 !== null) $H[] = ['rampa', 'Uscita: inizio della corsia di decelerazione' . ($nm ? ' (' . $nm . ')' : ''), $a0 - 250, $a0];
+        if ($a1 !== null) $H[] = ['rampa', 'Entrata: corsia di accelerazione' . ($nm ? ' (' . $nm . ')' : ''), $a1, $a1 + 250]; }
+    foreach ($N as $n) { $t = $n['tags'] ?? []; $s1 = $nodoS[(int)$n['id']] ?? null;
+        if ($s1 === null) { $p = sg_proietta_linea($C, (float)$n['lat'], (float)$n['lon']); if (!$p || $p[1] > (($t['highway'] ?? '') === 'motorway_junction' || ($t['barrier'] ?? '') === 'toll_booth' ? 60 : 250)) continue; $s1 = $p[0]; }
+        $nm = trim((string)($t['name'] ?? '') . (isset($t['ref']) && ($t['highway'] ?? '') === 'motorway_junction' ? ' (uscita ' . $t['ref'] . ')' : ''));
+        if (($t['highway'] ?? '') === 'motorway_junction') $H[] = ['svincolo', 'Svincolo' . ($nm ? ' ' . $nm : ''), $s1, $s1];
+        elseif (($t['barrier'] ?? '') === 'toll_booth') $H[] = ['esazione', 'Barriera / pista di esazione' . ($nm ? ' ' . $nm : ''), $s1, $s1];
+        else $H[] = ['servizio', 'Area di servizio / parcheggio' . ($nm ? ' ' . $nm : ''), $s1, $s1]; }
+    foreach ($W as $w) { $t = $w['t']; $tol = ($t['barrier'] ?? '') === 'toll_booth'; if (!$tol && !in_array($t['highway'] ?? '', ['services', 'rest_area'], true)) continue;
+        $ss = []; foreach ($w['g'] as $g) { $p = sg_proietta_linea($C, $g[0], $g[1]); if ($p && $p[1] <= ($tol ? 60 : 300)) $ss[] = $p[0]; } if (!$ss) continue;
+        $H[] = [$tol ? 'esazione' : 'servizio', ($tol ? 'Barriera / pista di esazione' : 'Area di servizio / parcheggio') . (!empty($t['name']) ? ' ' . $t['name'] : ''), min($ss), max($ss)]; }
+    // curve lungo la carreggiata
+    $R = sg_ricampiona(array_map(fn($c) => [$c[0], $c[1]], $C), 25); $cur = null; $sR = fn($i) => $C[0][2] + $i * 25;
+    $chiudi = function () use (&$cur, &$H) { if ($cur && $cur[3] >= 3) $H[] = ['curva', 'Curva con raggio di circa ' . (int)(round($cur[2] / 10) * 10) . ' m', $cur[0], $cur[1], $cur[2]]; $cur = null; };
+    for ($i = 4; $i < count($R) - 4; $i++) { $r = sg_raggio($R[$i - 4], $R[$i], $R[$i + 4]);
+        if ($r < $par['raggio']) { $k = $sR($i); $cur = $cur ? [min($cur[0], $k), max($cur[1], $k), min($cur[2], $r), $cur[3] + 1] : [$k, $k, $r, 1]; } else $chiudi(); }
+    $chiudi();
+    usort($H, fn($x, $y) => [$x[0], $x[2]] <=> [$y[0], $y[2]]); $U = [];
+    foreach ($H as $h) { $l = $U ? end($U) : null;
+        if ($l && $l[0] === $h[0] && ($l[1] === $h[1] || $h[0] === 'curva') && $h[2] - $l[3] < 80) { $U[count($U) - 1][3] = max($l[3], $h[3]); $U[count($U) - 1][4] = min($l[4] ?? INF, $h[4] ?? INF); continue; } $U[] = $h; }
+    foreach ($U as &$h) if ($h[0] === 'curva' && isset($h[4]) && is_finite($h[4])) $h[1] = 'Curva con raggio di circa ' . (int)(round($h[4] / 10) * 10) . ' m'; unset($h);
+    $H = array_values(array_filter($U, fn($h) => $h[3] >= $sMin && $h[2] <= $sMax));
+    // zone (metri lungo la strada, verso di marcia): presegnalamento e testata, rientro
+    $tocca = fn($h, $z) => $h[3] >= $z[0] && $h[2] <= $z[1];
+    $zi = fn($x) => [$x - $par['presegnalamento'], $x + $par['testata']]; $zf = fn($x) => [$x - 100, $x + $par['fine']];
+    $nI = 0.0; for ($k = 0; $k < 8; $k++) { $Lh = array_filter($H, fn($h) => $tocca($h, $zi($nI))); if (!$Lh) break; $c = min(array_column($Lh, 2)) - $par['testata'] - $par['margine']; $c = floor($c / 100) * 100;
+        if (-$c > $par['massimo'] || $c >= $nI) { $nI = null; break; } $nI = $c; }
+    $nF = $L; for ($k = 0; $k < 8 && $nF !== null; $k++) { $Lh = array_filter($H, fn($h) => $tocca($h, $zf($nF))); if (!$Lh) break; $c = max(array_column($Lh, 3)) + 100 + $par['margine']; $c = $L + ceil(($c - $L) / 100) * 100;
+        if ($c - $L > $par['massimo'] || $c <= $nF) { $nF = null; break; } $nF = $c; }
+    $pk = fn($x) => round($I + ($cre ? 1 : -1) * $x / 1000, 3);
+    $nomi = fn($zona) => implode(', ', array_unique(array_map(fn($h) => SG_TIPI_EL[$h[0]] ?? $h[0], array_filter($H, fn($h) => $tocca($h, $zona)))));
+    $prop = []; $nuovoI = null; $nuovoF = null;
+    if ($nI === null) $prop[] = 'All\'inizio ci sono elementi critici per più di ' . ($par['massimo'] / 1000) . ' km: valuta con il CSE/DEC uno schema diverso o misure integrative (' . $nomi($zi(0)) . ').';
+    elseif ($nI < 0) { $nuovoI = $pk($nI); $prop[] = 'Anticipa l\'inizio (testata) da ' . sg_pkm_testo($I) . ' a ' . sg_pkm_testo($nuovoI) . ' (+' . (int)round(-$nI) . ' m): presegnalamento e testata cadrebbero su ' . $nomi($zi(0)) . '.'; }
+    if ($nF === null) $prop[] = 'Alla fine ci sono elementi critici per più di ' . ($par['massimo'] / 1000) . ' km: valuta con il CSE/DEC (' . $nomi($zf($L)) . ').';
+    elseif ($nF > $L) { $nuovoF = $pk($nF); $prop[] = 'Prolunga la fine da ' . sg_pkm_testo($pk($L)) . ' a ' . sg_pkm_testo($nuovoF) . ' (+' . (int)round($nF - $L) . ' m) per uscire da ' . $nomi($zf($L)) . '.'; }
+    if ($sMin > -$par['presegnalamento'] || $sMax < $L + $par['fine']) $prop[] = 'Attenzione: i dati della carreggiata sono incompleti intorno al cantiere (tratto ricostruito da ' . (int)$sMin . ' m a +' . (int)$sMax . ' m): controlla a vista.';
+    $nuovoDa = $nuovoA = null; if ($nuovoI !== null) { if ($da <= $a xor !$cre) $nuovoDa = $nuovoI; else $nuovoA = $nuovoI; } if ($nuovoF !== null) { if ($da <= $a xor !$cre) $nuovoA = $nuovoF; else $nuovoDa = $nuovoF; }
+    $ci = sg_punto_linea($C, 0) ?: ['lat' => $la0, 'lon' => $lo0, 'direzione' => 0]; $cf = sg_punto_linea($C, $L);
+    $el = array_map(function ($h) use ($pk, $tocca, $zi, $zf, $L, $C) { $c = sg_punto_linea($C, ($h[2] + $h[3]) / 2);
+        return ['tipo' => $h[0], 'nome' => $h[1], 'da' => $pk($h[2]), 'a' => $pk($h[3]), 'testo' => sg_pkm_testo($pk($h[2])) . ($h[3] - $h[2] >= 50 ? ' – ' . sg_pkm_testo($pk($h[3])) : ''),
+            'rispettoInizio' => (int)round($h[2]), 'zona' => $tocca($h, $zi(0)) ? 'inizio' : ($tocca($h, $zf($L)) ? 'fine' : ''), 'lat' => $c['lat'] ?? null, 'lon' => $c['lon'] ?? null]; }, $H);
+    usort($el, fn($x, $y) => $x['rispettoInizio'] <=> $y['rispettoInizio']);
+    $el = array_values(array_filter($el, fn($x) => $x['rispettoInizio'] > -($par['presegnalamento'] + $par['massimo']) && $x['rispettoInizio'] < $L + $par['fine'] + $par['massimo']));
+    $h = round($ci['direzione']);
+    return ['ok' => true, 'quando' => gmdate('Y-m-d H:i:s'), 'autostrada' => $cod, 'carreggiata' => $car, 'inizio' => ['km' => $I, 'testo' => sg_pkm_testo($I), 'lat' => $ci['lat'], 'lon' => $ci['lon'], 'precisione' => $in['fonte'] ?? ''],
+        'fine' => ['km' => $pk($L), 'testo' => sg_pkm_testo($pk($L))] + ($cf ? ['lat' => $cf['lat'], 'lon' => $cf['lon']] : []), 'direzioneMarcia' => $h, 'parametri' => $par, 'elementi' => $el, 'proposte' => $prop,
+        'nuovoDa' => $nuovoDa, 'nuovoA' => $nuovoA, 'tratto' => [(int)$sMin, (int)$sMax], 'nuovoInizio' => $nuovoI !== null && ($q = sg_punto_linea($C, (float)$nI)) ? ['lat' => round($q['lat'], 7), 'lon' => round($q['lon'], 7)] : null,
+        'streetview' => 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' . round($ci['lat'], 6) . ',' . round($ci['lon'], 6) . '&heading=' . $h,
+        'streetviewEmbed' => 'https://www.google.com/maps?layer=c&cbll=' . round($ci['lat'], 6) . ',' . round($ci['lon'], 6) . '&cbp=12,' . $h . ',0,0,0&output=svembed',
+        'mappa' => 'https://www.openstreetmap.org/?mlat=' . round($ci['lat'], 6) . '&mlon=' . round($ci['lon'], 6) . '#map=15/' . round($ci['lat'], 6) . '/' . round($ci['lon'], 6),
+        'nota' => ($car === '' || $car === 'entrambe' ? 'Carreggiata non indicata: si considera il verso dei km crescenti. ' : '') . ($versoNoto ? '' : 'Carreggiata scelta: quella più vicina al punto di inizio (verso di marcia ' . $h . '°). ')];
+}
+
+/* ---------------- schemi segnaletici ---------------- */
+function sg_riga_json(array $r, array $img): array
+{
+    return ['id' => (int)$r['id'], 'docId' => (int)$r['doc_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'pagina' => $r['pagina'] === null ? null : (int)$r['pagina'],
+        'tipologia' => $r['tipologia'], 'sede' => $r['sede'], 'corsie' => $r['corsie'] === null ? '' : (string)$r['corsie'], 'chiuse' => array_values(array_filter(explode(',', $r['chiuse']))), 'intervento' => $r['intervento'],
+        'durata' => $r['durata'], 'condizioni' => array_values(array_filter(explode(',', $r['condizioni']))), 'gruppo' => $r['gruppo'], 'note' => $r['note'] ?? '', 'ordine' => (int)$r['ordine'], 'attivo' => (int)$r['attivo'],
+        'immagine' => $img[(int)$r['id']] ?? 0];
+}
+/** Immagini delle righe (allegato più recente per riga). */
+function sg_immagini(array $ids): array
+{
+    $ids = array_filter(array_map('intval', $ids)); if (!$ids) return [];
+    $o = []; foreach (db()->query("SELECT ref_id, MAX(id) id FROM allegati WHERE tipo = 'str_segn_img' AND ref_id IN (" . implode(',', $ids) . ') GROUP BY ref_id') as $a) $o[(int)$a['ref_id']] = (int)$a['id'];
+    return $o;
+}
+function sg_righe_input(array $r): array
+{
+    $multi = function ($v, string $g) { $ok = SG_GRUPPI[$g][1]; return implode(',', array_values(array_filter((array)$v, fn($x) => isset($ok[$x])))); };
+    $uno = fn($v, string $g) => isset(SG_GRUPPI[$g][1][(string)$v]) ? (string)$v : '';
+    return ['codice' => testo($r['codice'] ?? '', 30, true, 'Codice'), 'descrizione' => testo($r['descrizione'] ?? '', 600, false, 'Descrizione'),
+        'pagina' => ($r['pagina'] ?? '') === '' || $r['pagina'] === null ? null : max(0, min(9999, (int)$r['pagina'])),
+        'tipologia' => $uno($r['tipologia'] ?? '', 'tipologia'), 'sede' => $uno($r['sede'] ?? '', 'sede'), 'corsie' => $uno($r['corsie'] ?? '', 'corsie') === '' ? null : (int)$r['corsie'],
+        'chiuse' => $multi($r['chiuse'] ?? [], 'chiuse'), 'intervento' => $uno($r['intervento'] ?? '', 'intervento'), 'durata' => $uno($r['durata'] ?? '', 'durata'),
+        'condizioni' => $multi($r['condizioni'] ?? [], 'condizioni'), 'gruppo' => testo($r['gruppo'] ?? '', 100, false, 'Gruppo libero'), 'note' => testo($r['note'] ?? '', 4000, false, 'Note'),
+        'attivo' => array_key_exists('attivo', $r) && empty($r['attivo']) ? 0 : 1];
+}
+/** Salva un file come allegato (contenuto binario). */
+function sg_allegato_scrivi(string $tipo, int $ref, string $nome, string $bin, string $mime, string $chi): int
+{
+    $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
+    if (file_put_contents(cartella_allegati() . '/' . $file, $bin) === false) throw new RuntimeException('impossibile scrivere il file');
+    db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$tipo, $ref, mb_substr($nome, 0, 200), $file, $mime, strlen($bin), mb_substr($chi, 0, 60)]);
+    return (int)db()->lastInsertId();
+}
+/**
+ * Importazione di un documento di schemi (anche a più riprese): testa (titolo, codice, revisione, cliente cercato per nome) e righe con l'immagine in base64.
+ * Le righe esistenti con lo stesso codice si aggiornano; l'immagine si sostituisce solo se inviata.
+ */
+function sg_importa(int $az, array $in, string $chi): array
+{
+    $tit = testo($in['titolo'] ?? '', 200, true, 'Titolo'); $cod = testo($in['codice'] ?? '', 80, false, 'Codice');
+    $cli = null; if (!empty($in['cliente'])) { $st = db()->prepare('SELECT id FROM clienti WHERE (azienda_id = ? OR azienda_id IS NULL) AND (ragione_sociale LIKE ? OR ragione_sociale LIKE ?) ORDER BY attivo DESC, id LIMIT 1');
+        try { $st->execute([$az, '%' . $in['cliente'] . '%', '%' . str_replace(' ', '%', (string)$in['cliente']) . '%']); $cli = (int)$st->fetchColumn() ?: null; } catch (Throwable $e) { $cli = null; } }
+    $st = db()->prepare('SELECT id FROM str_segn_doc WHERE azienda_id = ? AND titolo = ? AND codice = ?'); $st->execute([$az, $tit, $cod]); $did = (int)$st->fetchColumn();
+    if (!$did) { db()->prepare('INSERT INTO str_segn_doc (azienda_id, cliente_id, titolo, codice, revisione, data_doc, note, creato, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+        ->execute([$az, $cli, $tit, $cod, testo($in['revisione'] ?? '', 40, false, 'Revisione'), data_iso($in['dataDoc'] ?? '', 'data') ?: null, testo($in['note'] ?? '', 4000, false, 'Note'), $chi]); $did = (int)db()->lastInsertId(); }
+    elseif ($cli) db()->prepare('UPDATE str_segn_doc SET cliente_id = COALESCE(cliente_id, ?) WHERE id = ?')->execute([$cli, $did]);
+    $n = 0; $img = 0;
+    foreach ((array)($in['righe'] ?? []) as $r) {
+        $c = sg_righe_input($r); $st = db()->prepare('SELECT id FROM str_segn_righe WHERE doc_id = ? AND codice = ?'); $st->execute([$did, $c['codice']]); $rid = (int)$st->fetchColumn();
+        $c['ordine'] = (int)($r['ordine'] ?? 0);
+        if ($rid) { db()->prepare('UPDATE str_segn_righe SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ' WHERE id = ?')->execute(array_merge(array_values($c), [$rid])); }
+        else { db()->prepare('INSERT INTO str_segn_righe (doc_id, ' . implode(', ', array_keys($c)) . ') VALUES (?' . str_repeat(', ?', count($c)) . ')')->execute(array_merge([$did], array_values($c))); $rid = (int)db()->lastInsertId(); }
+        $n++;
+        if (!empty($r['immagine'])) { $bin = base64_decode((string)$r['immagine'], true); if ($bin === false || strlen($bin) > 8 * 1024 * 1024) continue;
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bin) ?: ''; if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) continue;
+            $st = db()->prepare("SELECT file FROM allegati WHERE tipo = 'str_segn_img' AND ref_id = ?"); $st->execute([$rid]); foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $f) @unlink(cartella_allegati() . '/' . $f);
+            db()->prepare("DELETE FROM allegati WHERE tipo = 'str_segn_img' AND ref_id = ?")->execute([$rid]); sg_allegato_scrivi('str_segn_img', $rid, preg_replace('/[^A-Za-z0-9._-]/', '_', $c['codice']) . ($mime === 'image/png' ? '.png' : '.jpg'), $bin, $mime, $chi); $img++; }
+    }
+    $na = 0;   // documenti del cliente allegati alla testa (si salta un file con lo stesso nome già presente)
+    foreach ((array)($in['allegati'] ?? []) as $f) { $nome = mb_substr(preg_replace('/[^\p{L}\p{N} ._()\'’-]/u', '_', (string)($f['nome'] ?? 'documento.pdf')), 0, 200);
+        $st = db()->prepare("SELECT 1 FROM allegati WHERE tipo = 'str_segn' AND ref_id = ? AND nome = ?"); $st->execute([$did, $nome]); if ($st->fetch()) continue;
+        $bin = base64_decode((string)($f['contenuto'] ?? ''), true); if ($bin === false || $bin === '') continue; $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bin) ?: 'application/octet-stream';
+        if ($mime !== 'application/pdf') continue; sg_allegato_scrivi('str_segn', $did, $nome, $bin, $mime, $chi); $na++; }
+    return ['documento' => $did, 'cliente' => $cli, 'righe' => $n, 'immagini' => $img, 'allegati' => $na];
+}
+
+/* ---------------- registro delle prese in carico ---------------- */
+function sg_log(int $az, ?int $sid, ?int $dip, string $utente, string $azione, string $oggetto, ?int $ref): void
+{
+    db()->prepare('INSERT INTO str_prog_log (azienda_id, squadra_id, dipendente_id, utente, azione, oggetto, ref_id, quando, ip, dispositivo) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)')
+        ->execute([$az, $sid, $dip, mb_substr($utente, 0, 60), $azione, mb_substr($oggetto, 0, 255), $ref, mb_substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45), mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)]);
+}
+/** Documenti della squadra da aprire prima della presa in carico (allegati e schemi segnaletici) con l'indicazione di quelli già aperti dall'utente. */
+function sg_da_aprire(int $sid, string $utente): array
+{
+    $aperti = []; $st = db()->prepare("SELECT azione, ref_id FROM str_prog_log WHERE squadra_id = ? AND utente = ? AND azione IN ('allegato', 'schema')"); $st->execute([$sid, $utente]);
+    foreach ($st as $r) $aperti[$r['azione'] . $r['ref_id']] = true;
+    $L = [];
+    foreach (db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = $sid ORDER BY id") as $a) $L[] = ['tipo' => 'allegato', 'id' => (int)$a['id'], 'nome' => $a['nome'], 'aperto' => isset($aperti['allegato' . $a['id']])];
+    foreach (db()->query("SELECT r.id, r.codice, r.descrizione FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid ORDER BY p.ordine, r.ordine") as $r)
+        $L[] = ['tipo' => 'schema', 'id' => (int)$r['id'], 'nome' => 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'], 'aperto' => isset($aperti['schema' . $r['id']])];
+    return $L;
+}
