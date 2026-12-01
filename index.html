@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v99">
+<link rel="stylesheet" href="assets/app.css?v=v100">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -62,7 +62,7 @@
       <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="doccategorie">Categorie dei documenti</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
       <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="storico">Storico modifiche</button><button data-prog="admin" data-view="postaemail">Richieste da email</button>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="strpersonale">Personale</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
+      <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="strpersonale">Personale</button><button data-prog="strade" data-view="strcalendario">Calendario personale</button><button data-prog="strade" data-view="strcorsi">Corsi e pagamenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button><div class="gsep">Esecuzione</div><button data-prog="strade" data-view="strprestazioni">Documenti prestazione</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Tabelle ▾</button><div class="gmenu"><div class="gsep">Personale</div><button data-prog="strade" data-view="strpersconf" data-pcsub="tipi">Tipi di documento (formazione, abilitazioni, contratti…)</button><button data-prog="strade" data-view="strpersconf" data-pcsub="campi">Campi sensibili dell'anagrafica</button><button data-prog="strade" data-view="strpersconf" data-pcsub="ccnl">Contratti: CCNL, livelli e qualifiche</button><button data-prog="strade" data-view="strpersconf" data-pcsub="alloggi">Alloggi</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:mansione">Mansioni e dettagli mansione</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:cittadinanza">Cittadinanze e comuni di nascita</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:taglia_scarpe">Taglie</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Costi ▾</button><div class="gmenu"><button data-prog="strade" data-view="strcosti">Costi e contabilità dei cantieri</button><button data-prog="strade" data-view="strtariffe">Costi orari (personale, mezzi, attrezzature)</button></div></div>
@@ -478,6 +478,8 @@
   <section class="view" id="v-strcontratti"><div class="page"><div id="sctBox"></div></div></section>
   <section class="view" id="v-strcantieri"><div class="page"><div id="scaBox"></div></div></section>
   <section class="view" id="v-strpersonale"><div class="page"><div id="spdBox"></div></div></section>
+  <section class="view" id="v-strcalendario"><div class="page"><div id="calBox"></div></div></section>
+  <section class="view" id="v-strcorsi"><div class="page"><div id="cpBox"></div></div></section>
   <section class="view" id="v-strpersconf"><div class="page"><div id="spcBox"></div></div></section>
   <section class="view" id="v-strcosti"><div class="page"><div id="scoBox2"></div></div></section>
   <section class="view" id="v-strtariffe"><div class="page"><div id="stfBox"></div></div></section>
@@ -650,6 +652,7 @@
   </section>
 </main>
 
+<dialog id="evDlg" class="evdlg"></dialog>
 <dialog id="dlg"><p id="dlgTxt" style="white-space:pre-line;overflow-wrap:anywhere"></p><div class="actions" style="justify-content:flex-end"><button class="btn" id="dlgNo">Annulla</button><button class="btn danger" id="dlgYes">Conferma</button></div></dialog>
 <dialog id="azDlg" class="azdlg">
   <h2 style="margin:0 0 8px">Su quale azienda vuoi lavorare?</h2>
@@ -789,6 +792,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v99"></script>
+<script src="assets/app.js?v=v100"></script>
 </body>
 </html>

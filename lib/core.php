@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 58;
+const SCHEMA_VERSIONE = 59;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -277,13 +277,15 @@ const FUNZIONI_STRADE = [
     'str_tariffe'     => ['Costi orari per mese di dipendenti, mezzi e attrezzature', 'sezione'],
     'str_personale'   => ['Personale: anagrafica dei dipendenti, documenti, formazione e abilitazioni', 'sezione'],
     'str_dip_sensibili' => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],
+    'str_eventi'      => ['Personale: calendario di corsi, visite ed eventi, avvisi ai dipendenti, costi dei corsi e richiesta di pagamento', 'sezione'],
+    'str_pagamenti'   => ['Corsi: dichiarare pagati i corsi (amministrazione) e preparare gli RP di prefatturazione', 'azione'],
     'str_importi'     => ['Vedere importi e residui (accordi, attuativi, ODL, cantieri)', 'azione'],
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
 ];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'titolare'      => ['str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'acquisti'      => ['str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'capo_cantiere' => ['str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     'magazzino'     => ['str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
@@ -1273,6 +1275,8 @@ function aggiorna_schema(): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_dip_doc_rinnovi (id INT AUTO_INCREMENT PRIMARY KEY, doc_id INT NOT NULL, data DATE NULL, scadenza DATE NULL, prevista DATE NULL, numero VARCHAR(60) NOT NULL DEFAULT '', ore DECIMAL(6,1) NULL,
       livello VARCHAR(40) NOT NULL DEFAULT '', stato VARCHAR(30) NOT NULL DEFAULT '', registrato DATETIME NOT NULL, registrato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_sdr_doc (doc_id),
       CONSTRAINT fk_sdr_doc FOREIGN KEY (doc_id) REFERENCES str_dip_doc(id) ON DELETE CASCADE) $T");
+    // v59: calendario degli eventi dell'ufficio personale (corsi, visite), avvisi ai dipendenti, pagamenti e RP
+    ev_tabelle_crea($pdo, $T);
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);
     if ($v < 49 && !impostazione('posta_in', '')) {
@@ -2030,3 +2034,4 @@ require_once __DIR__ . '/storico.php';
 require_once __DIR__ . '/posta.php';
 require_once __DIR__ . '/strade.php';
 require_once __DIR__ . '/personale.php';
+require_once __DIR__ . '/eventi.php';

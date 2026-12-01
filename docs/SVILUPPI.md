@@ -6,6 +6,41 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v100 — Calendario dell'ufficio personale, avvisi ai dipendenti, corsi e pagamenti, RP (schema 59)
+
+**Calendario personale** (Strade → Anagrafiche → Calendario personale; permesso `str_eventi`)
+- Viste giorno, settimana e mese come Outlook. Si clicca su un orario libero per creare l'evento, su un evento per aprirlo (finestra con tutti i dati).
+- Dati dell'evento: documento da fare/aggiornare (tipo di documento), descrizione, data, ora di inizio e di fine, fornitore (dall'anagrafica), luogo, DPI e attrezzatura occorrente, note.
+  - Il campo DPI e attrezzatura viene dal nuovo campo `occorrente` del tipo di documento (Tabelle → Tipi di documento) e si può adattare all'evento.
+- Partecipanti: si aggiungono uno per uno, oppure con «Suggeriti», che elenca i dipendenti in forza con il documento scaduto o in scadenza (default 60 giorni; anche chi non ce l'ha) non ancora programmati.
+- Collegamento ai documenti: ogni partecipante ha il documento del tipo collegato e la sua **data prevista di acquisizione** diventa la data dell'evento.
+  - Tipi «aggiorna»: si usa il documento esistente.
+  - Tipi «nuovo»: si usa un documento ancora da fare, altrimenti se ne crea uno «Da fare».
+  - Se si toglie un partecipante o si annulla l'evento, il documento creato e mai compilato si elimina; altrimenti si toglie la data prevista.
+- Esito (dal giorno dell'evento): si spuntano i presenti.
+  - Presenti: il documento prende la data del corso e la scadenza dalla validità del tipo. Per i tipi «aggiorna» le date precedenti vanno nello storico.
+  - Assenti: si toglie la data prevista.
+- Stampa del giorno o della settimana: tutti i dati degli eventi e l'elenco dei partecipanti con colonna per la firma.
+
+**Avvisi ai dipendenti** (`lib/eventi.php`), con email e telefono dall'anagrafica del dipendente
+- Al salvataggio: conferma ai nuovi partecipanti. Se cambiano data, ora o luogo, variazione a chi c'era già. Se l'evento è annullato, avviso di annullamento.
+- Promemoria 7, 3 e 1 giorno prima, con un messaggio standard che chiede di avvisare il 3402308459 (numero modificabile) se non si può partecipare.
+  - Si invia il promemoria più vicino già dovuto, una volta sola, e solo a chi era iscritto prima di quel giorno.
+- Canali:
+  - email (sempre, disattivabile);
+  - WhatsApp con l'API Cloud di Meta: modello «Utilità» da far approvare, 7 variabili, circa 2-3 centesimi a messaggio;
+  - oppure SMS (smshosting.it, circa 6-8 centesimi).
+  - Le impostazioni sono in ⚙ Avvisi del calendario; token e secret sono cifrati e c'è un invio di prova. Ogni avviso è registrato in `str_evento_avvisi` ed è visibile per partecipante.
+- I promemoria partono da `lib/cron.php` (cron di Hostinger, ogni ora: `/usr/bin/php …/public_html/lib/cron.php`). In mancanza del cron partono, al massimo una volta l'ora, dalle richieste degli utenti collegati (dopo la risposta di `notifiche`).
+
+**Corsi e pagamenti** (Strade → Anagrafiche → Corsi e pagamenti)
+- Elenco per anno con filtri. Colonne: documento da fare/aggiornare e descrizione, data del corso, fornitore, partecipanti, stato del corso, **totale da pagare** (inserito dall'utente), stato (da pagare, con l'eventuale data della richiesta, oppure pagato), RP.
+- Con le righe selezionate:
+  - «Chiedi pagamento all'amministrazione»: email all'indirizzo impostato, con elenco, totale e link al programma;
+  - «Segna pagati» / «Rimetti da pagare», con nuovo permesso `str_pagamenti` per l'amministrazione;
+  - «Genera RP»: documento di prefatturazione `RP-anno-numero` per un solo fornitore, con le righe, i partecipanti e il totale imponibile, stampabile. Si usa per il controllo della fattura del fornitore.
+- Azzera dati (Strade): nuovo gruppo «Calendario personale e RP».
+
 ### v99 — Personale: rinnovo dei documenti «nuovo documento» o «aggiorna lo stesso documento» (schema 58)
 
 - Nuovo parametro del tipo di documento, «Al rinnovo» (`str_doc_tipi.rinnovo`):
@@ -243,6 +278,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v97 | 01/12/2026 | 57 | assets/app.js, index.html |
 | v98 | 01/12/2026 | 57 | aggiorna.php, api.php, assets/app.js, index.html, lib/backup_db.php |
 | v99 | 01/12/2026 | 58 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
+| v100 | 01/12/2026 | 59 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/eventi.php, lib/cron.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

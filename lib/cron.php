@@ -1,0 +1,12 @@
+<?php
+/**
+ * Lavori pianificati (da riga di comando): promemoria degli eventi del calendario personale (7, 3 e 1 giorno prima).
+ * Su Hostinger: hPanel → Avanzate → Cron Job, ogni ora:  /usr/bin/php /home/<utente>/public_html/lib/cron.php
+ * Senza cron i promemoria partono comunque, al massimo una volta l'ora, quando qualcuno usa il programma.
+ */
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit("Solo da riga di comando.\n"); }
+define('PREVISTO', 1);
+require __DIR__ . '/core.php';
+aggiorna_schema();
+echo json_encode(['ora' => gmdate('c'), 'promemoria' => ev_promemoria(true)], JSON_UNESCAPED_UNICODE), "\n";

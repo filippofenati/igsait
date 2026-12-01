@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 58** (101 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 59** (105 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -42,7 +42,7 @@ erDiagram
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`, `str_mezzi`, `str_attrezzature`, `str_prestazioni`, `str_prest_righe`, `str_costi_orari`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dipendenti`, `str_dip_aree`, `str_dip_doc`, `str_doc_tipi`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
-11. Altre tabelle — `storico_modifiche`, `str_dip_doc_rinnovi`
+11. Altre tabelle — `storico_modifiche`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_part`, `str_rp`
 
 ## Organizzazione, utenti e permessi
 
@@ -2180,6 +2180,7 @@ Personale Strade: tipi di documento configurabili: gruppo, campi usati, validit�
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
 | `categoria_id` | int(11) | sì | NULL | → `doc_categorie.id` |
+| `occorrente` | text | sì | NULL |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -2372,7 +2373,18 @@ Univoci: `(nome)`
 ```mermaid
 erDiagram
     aziende ||--o{ storico_modifiche : "azienda_id (logica)"
+    aziende ||--o{ str_eventi : "azienda_id"
+    aziende ||--o{ str_rp : "azienda_id"
+    dipendenti ||--o{ str_evento_avvisi : "dipendente_id (logica)"
+    fornitori ||--o{ str_eventi : "fornitore_id"
+    fornitori ||--o{ str_rp : "fornitore_id"
     str_dip_doc ||--o{ str_dip_doc_rinnovi : "doc_id"
+    str_dip_doc ||--o{ str_evento_part : "doc_id"
+    str_dipendenti ||--o{ str_evento_part : "dipendente_id"
+    str_doc_tipi ||--o{ str_eventi : "tipo_id"
+    str_eventi ||--o{ str_evento_avvisi : "evento_id"
+    str_eventi ||--o{ str_evento_part : "evento_id"
+    str_rp ||--o{ str_eventi : "rp_id"
 ```
 
 ### `storico_modifiche`
@@ -2412,4 +2424,94 @@ Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
 | `registrato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `doc_id` → `str_dip_doc` (vincolo FK, alla cancellazione: cascade)
+
+### `str_eventi`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `tipo_id` | int(11) | sì | NULL | → `str_doc_tipi.id` |
+| `titolo` | varchar(200) |  | \\N |  |
+| `data` | date |  | \\N |  |
+| `ora_inizio` | time | sì | NULL |  |
+| `ora_fine` | time | sì | NULL |  |
+| `fornitore_id` | int(11) | sì | NULL | → `fornitori.id` |
+| `luogo` | varchar(255) |  | '' |  |
+| `occorrente` | text | sì | NULL |  |
+| `note` | text | sì | NULL |  |
+| `stato` | varchar(12) |  | 'programmato' |  |
+| `svolto_il` | datetime | sì | NULL |  |
+| `svolto_da` | varchar(60) |  | '' |  |
+| `importo` | decimal(12,2) | sì | NULL |  |
+| `pagamento` | varchar(12) |  | 'da_pagare' |  |
+| `pag_richiesto` | datetime | sì | NULL |  |
+| `pag_richiesto_da` | varchar(60) |  | '' |  |
+| `pagato_il` | date | sì | NULL |  |
+| `pagato_da` | varchar(60) |  | '' |  |
+| `rp_id` | int(11) | sì | NULL | → `str_rp.id` |
+| `creato` | datetime |  | \\N |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: set null); `rp_id` → `str_rp` (vincolo FK, alla cancellazione: set null); `tipo_id` → `str_doc_tipi` (vincolo FK, alla cancellazione: set null)
+
+### `str_evento_avvisi`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `evento_id` | int(11) |  | \\N | → `str_eventi.id` |
+| `dipendente_id` | int(11) |  | \\N | → `dipendenti` (logica) |
+| `momento` | varchar(12) |  | \\N |  |
+| `canale` | varchar(10) |  | \\N |  |
+| `destinatario` | varchar(160) |  | '' |  |
+| `esito` | varchar(10) |  | \\N |  |
+| `dettaglio` | varchar(255) |  | '' |  |
+| `inviato` | datetime |  | \\N |  |
+
+Relazioni: `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (relazione logica (gestita dal programma))
+
+### `str_evento_part`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `evento_id` | int(11) |  | \\N | → `str_eventi.id` |
+| `dipendente_id` | int(11) |  | \\N | → `str_dipendenti.id` |
+| `doc_id` | int(11) | sì | NULL | → `str_dip_doc.id` |
+| `doc_creato` | tinyint(1) |  | 0 |  |
+| `esito` | varchar(10) |  | '' |  |
+| `aggiunto` | datetime |  | \\N |  |
+
+Univoci: `(evento_id, dipendente_id)`
+
+Relazioni: `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: cascade); `doc_id` → `str_dip_doc` (vincolo FK, alla cancellazione: set null); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade)
+
+### `str_rp`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `anno` | smallint(6) |  | \\N |  |
+| `numero` | int(11) |  | \\N |  |
+| `fornitore_id` | int(11) | sì | NULL | → `fornitori.id` |
+| `data` | date |  | \\N |  |
+| `totale` | decimal(12,2) |  | 0.00 |  |
+| `note` | text | sì | NULL |  |
+| `creato` | datetime |  | \\N |  |
+| `creato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(azienda_id, anno, numero)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: set null)
 

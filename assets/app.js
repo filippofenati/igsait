@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
@@ -81,7 +81,7 @@ const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azz
 const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
-const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const vedeImporti=()=>puoV("canoni_importi");
 const vedeEconReport=()=>vedeImporti()&&!!S.user&&S.user.ruolo!=="gestore";   // report: il gestore non vede mai i dati economici   // dati economici dei canoni (parametrizzabile per ruolo)
@@ -2141,7 +2141,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2155,7 +2155,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -5350,6 +5350,7 @@ function renderPc(){
   const fTipi=E?`<form id="pcForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0 10px">
       <label class="wide">Nome<input id="pcNome" value="${esc(E.nome||"")}" required></label><label>Gruppo<input id="pcGr" value="${esc(E.gruppo||"Formazione")}" list="pcGrL"><datalist id="pcGrL">${[...new Set(P.tipi.map(t=>t.gruppo))].map(g=>`<option value="${esc(g)}">`).join("")}</datalist></label>
       <label>Validità (mesi)<input id="pcVal" inputmode="numeric" value="${E.validitaMesi||""}"></label>
+      <label class="wide">DPI e attrezzatura occorrente per partecipare <small class="note">(proposti negli eventi del calendario e negli avvisi ai dipendenti)</small><textarea id="pcOcc" rows="2">${esc(E.occorrente||"")}</textarea></label>
       <label class="wide">Alla scadenza / al rinnovo<select id="pcRin" data-nosearch="1"><option value="nuovo">si aggiunge un nuovo documento (una riga per ogni documento, es. visita medica)</option><option value="aggiorna" ${E.rinnovo==="aggiorna"?"selected":""}>si aggiorna lo stesso documento: nuovo allegato e nuove date, le precedenti restano nello storico (es. formazione sicurezza)</option></select></label><label>Ordine<input id="pcOrd" inputmode="numeric" value="${E.ordine||0}"></label>
       <label class="chk"><input type="checkbox" id="pcRie" ${E.inRiepilogo!==0?"checked":""}> nel riepilogo</label><label class="chk"><input type="checkbox" id="pcSens" ${E.sensibile?"checked":""} ${P.sensibili?"":"disabled"}> sensibile</label><label class="chk"><input type="checkbox" id="pcAtt" ${E.attivo!==0?"checked":""}> attivo</label>
       <div class="wide"><b style="font-size:13px">Campi</b>${E.speciale?` <span class="note">(tipo di sistema «${esc(E.speciale)}»)</span>`:""}<div class="flchk">${CAMPI.map(k=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-pccampo="${k}" ${(E.campi||["data","scadenza","prevista"]).includes(k)?"checked":""}> ${esc(DIP_CAMPI_LAB[k])}</label>`).join("")}</div></div>
@@ -5403,7 +5404,7 @@ $("spcBox").addEventListener("click",async e=>{const b=e.target.closest("button,
   if(b.dataset.pcdv){try{await api("str_perstab_elimina",{cosa:"tabella",id:+b.dataset.pcdv});pcApri()}catch(err){strErr(err)}}});
 $("spcBox").addEventListener("change",e=>{if(e.target.id==="pcTabSel"){S.pcTabT=e.target.value;renderPc()}});
 $("spcBox").addEventListener("submit",async e=>{e.preventDefault();const tab=S.pcTab||"tipi",E=S.pcEd;
-  try{if(tab==="tipi")await api("str_doctipo_salva",{id:E.id||0,nome:$("pcNome").value,gruppo:$("pcGr").value,validitaMesi:+$("pcVal").value||0,rinnovo:$("pcRin").value,ordine:+$("pcOrd").value||0,inRiepilogo:$("pcRie").checked,sensibile:$("pcSens").checked,attivo:$("pcAtt").checked,campi:[...document.querySelectorAll("[data-pccampo]:checked")].map(x=>x.dataset.pccampo)});
+  try{if(tab==="tipi")await api("str_doctipo_salva",{id:E.id||0,nome:$("pcNome").value,gruppo:$("pcGr").value,validitaMesi:+$("pcVal").value||0,rinnovo:$("pcRin").value,occorrente:$("pcOcc").value,ordine:+$("pcOrd").value||0,inRiepilogo:$("pcRie").checked,sensibile:$("pcSens").checked,attivo:$("pcAtt").checked,campi:[...document.querySelectorAll("[data-pccampo]:checked")].map(x=>x.dataset.pccampo)});
     if(tab==="alloggi")await api("str_perstab_salva",{cosa:"alloggio",id:E.id||0,nome:$("paNome").value,indirizzo:$("paInd").value,posti:+$("paPosti").value||0,note:$("paNote").value,attivo:$("paAtt").checked});
     if(tab==="ccnl"){pcLeggiLiv();await api("str_perstab_salva",{cosa:"ccnl",id:E.id||0,nome:$("pcNome").value,variante:$("pcVar").value,note:$("pcNote").value,attivo:$("pcAtt").checked,livelli:E.livelli})}
     toast("Salvato");S.pcEd=null;pcApri()}catch(err){strErr(err)}});
@@ -5804,3 +5805,196 @@ $("arBoxA").addEventListener("click",async e=>{const b=e.target.closest("button"
       await api("acc_area_salva",{divisioneId:A.divisioneId,id,nome,attivo:id?(tr.querySelector("[data-ara]").checked?1:0):1});toast(id?"Area salvata":`Area "${nome}" creata`);caricaAccAree()}
     if(b.dataset.ardel){if(!(await ask("Eliminare l'area?","Elimina")))return;await api("acc_area_elimina",{divisioneId:A.divisioneId,id});toast("Area eliminata");caricaAccAree()}
   }catch(err){toast(err.message,7000)}});
+
+/* ================= Calendario dell'ufficio personale (Strade): corsi, visite, eventi; avvisi; costi e RP ================= */
+const CAL_H0=7,CAL_H1=20,CAL_PX=48;   // ore visibili e altezza di un'ora (px)
+const calIso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const calD=s=>{const [y,m,g]=s.split("-").map(Number);return new Date(y,m-1,g)};
+const calAdd=(s,n)=>{const d=calD(s);d.setDate(d.getDate()+n);return calIso(d)};
+const calLun=s=>{const d=calD(s),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return calIso(d)};
+const CAL_GG=["Lun","Mar","Mer","Gio","Ven","Sab","Dom"],MESI_IT=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const calMin=h=>{if(!h)return null;const [a,b]=h.split(":").map(Number);return a*60+b};
+function calRange(){const C=S.cal,r=C.rif;
+  if(C.vista==="giorno")return [r,r];
+  if(C.vista==="settimana"){const l=calLun(r);return [l,calAdd(l,6)]}
+  const p=r.slice(0,8)+"01",l=calLun(p),d=calD(p);d.setMonth(d.getMonth()+1);d.setDate(0);const u=calAdd(calLun(calIso(d)),6);return [l,u]}
+async function calApri(){S.cal=S.cal||{vista:"settimana",rif:calIso(new Date())};const [dal,al]=calRange();
+  try{S.cal.dati=await api("str_eventi_dati",undefined,`&dal=${dal}&al=${al}`)}catch(err){strErr(err);return}
+  renderCal();if(S.cal.apri){const id=S.cal.apri;S.cal.apri=null;const e=S.cal.dati.eventi.find(x=>x.id===id);if(e)calEdita(e)}}
+function calTitolo(){const C=S.cal,[a,b]=calRange();
+  if(C.vista==="giorno"){const d=calD(C.rif);return `${["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"][d.getDay()]} ${d.getDate()} ${MESI_IT[d.getMonth()]} ${d.getFullYear()}`}
+  if(C.vista==="mese"){const d=calD(C.rif);return `${MESI_IT[d.getMonth()]} ${d.getFullYear()}`}
+  const x=calD(a),y=calD(b);return `${x.getDate()} ${x.getMonth()!==y.getMonth()?MESI_IT[x.getMonth()]+" ":""}– ${y.getDate()} ${MESI_IT[y.getMonth()]} ${y.getFullYear()}`}
+function calEvHtml(e,compatto){const n=e.partecipanti.length;
+  return `<div class="calev st-${e.stato}" data-cev="${e.id}" title="${esc(`${e.oraInizio?e.oraInizio+(e.oraFine?"-"+e.oraFine:"")+" · ":""}${e.titolo}\n${e.luogo||""}${e.fornitore?" · "+e.fornitore:""}\n${n} partecipanti`)}">
+    <b>${e.oraInizio?esc(e.oraInizio)+" ":""}${esc(e.titolo)}</b>${compatto?` <span>(${n})</span>`:`<span>${n} part.${e.luogo?" · "+esc(e.luogo):""}</span>`}</div>`}
+function renderCal(){const C=S.cal,P=C.dati,M=P.modifica,[dal,al]=calRange(),oggi=P.oggi;
+  const per={};P.eventi.forEach(e=>(per[e.data]=per[e.data]||[]).push(e));
+  let corpo="";
+  if(C.vista==="mese"){const mese=C.rif.slice(0,7);let h=`<div class="calm">${CAL_GG.map(g=>`<div class="calmh">${g}</div>`).join("")}`;
+    for(let d=dal;d<=al;d=calAdd(d,1)){const L=per[d]||[];h+=`<div class="calmc ${d.slice(0,7)!==mese?"fuori":""} ${d===oggi?"oggi":""}" data-cday="${d}"><div class="calmn"><a href="#" data-cgo="${d}">${+d.slice(8)}</a></div>${L.slice(0,4).map(e=>calEvHtml(e,true)).join("")}${L.length>4?`<a href="#" class="note" data-cgo="${d}">+${L.length-4} altri</a>`:""}</div>`}
+    corpo=h+"</div>"}
+  else{const giorni=[];for(let d=dal;d<=al;d=calAdd(d,1))giorni.push(d);const H=(CAL_H1-CAL_H0)*CAL_PX;
+    const col=d=>{const L=(per[d]||[]).filter(e=>e.oraInizio);const lane=[];const pos=L.map(e=>{const s=calMin(e.oraInizio),f=Math.max(s+30,calMin(e.oraFine)||s+60);let k=0;while(lane[k]!=null&&lane[k]>s)k++;lane[k]=f;return {e,s,f,k}});
+      const nl=Math.max(1,lane.length);
+      return pos.map(({e,s,f,k})=>{const top=Math.max(0,(s-CAL_H0*60)/60*CAL_PX),h=Math.max(20,(f-s)/60*CAL_PX);return `<div class="calpos" style="top:${top}px;height:${h}px;left:${k*100/nl}%;width:${100/nl}%">${calEvHtml(e)}</div>`}).join("")};
+    corpo=`<div class="calw" style="grid-template-columns:52px repeat(${giorni.length},minmax(0,1fr))">
+      <div class="calwh"></div>${giorni.map((d,i)=>`<div class="calwh ${d===oggi?"oggi":""}"><a href="#" data-cgo="${d}">${CAL_GG[(calD(d).getDay()+6)%7]} ${+d.slice(8)}/${+d.slice(5,7)}</a></div>`).join("")}
+      <div class="calwa note">giornata</div>${giorni.map(d=>`<div class="calwa" data-cday="${d}">${(per[d]||[]).filter(e=>!e.oraInizio).map(e=>calEvHtml(e,true)).join("")}</div>`).join("")}
+      <div class="calore" style="height:${H}px">${Array.from({length:CAL_H1-CAL_H0},(_,i)=>`<div style="height:${CAL_PX}px">${String(CAL_H0+i).padStart(2,"0")}:00</div>`).join("")}</div>
+      ${giorni.map(d=>`<div class="calcol ${d===oggi?"oggi":""}" style="height:${H}px">${Array.from({length:(CAL_H1-CAL_H0)*2},(_,i)=>`<div class="calslot" data-cslot="${d}|${String(CAL_H0+Math.floor(i/2)).padStart(2,"0")}:${i%2?"30":"00"}"></div>`).join("")}${col(d)}</div>`).join("")}</div>`}
+  const cfg=P.config;
+  $("calBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Calendario personale</h2>
+    <span class="actions" style="flex-wrap:wrap">${M?`<button class="btn primary" type="button" id="calNuovo">+ Nuovo evento</button>`:""}<button class="btn" type="button" data-cstampa="giorno">🖨 Stampa giorno</button><button class="btn" type="button" data-cstampa="settimana">🖨 Stampa settimana</button>${M?`<button class="btn" type="button" id="calCfg">⚙ Avvisi</button>`:""}</span></div>
+    <div class="rowflex" style="margin:10px 0 6px;flex-wrap:wrap;gap:8px"><span class="actions"><button class="btn small" type="button" data-cnav="-1">‹</button><button class="btn small" type="button" data-cnav="0">Oggi</button><button class="btn small" type="button" data-cnav="1">›</button>
+      <b style="font-size:16px;margin-left:8px">${esc(calTitolo())}</b></span>
+      <span class="seg">${["giorno","settimana","mese"].map(v=>`<button type="button" class="btn small ${C.vista===v?"primary":""}" data-cvista="${v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</span></div>
+    ${M&&cfg&&cfg.canale==="nessuno"?`<p class="note" style="margin:0 0 6px">Avvisi ai dipendenti: per ora solo email. Per WhatsApp o SMS apri ⚙ Avvisi.</p>`:""}
+    <p class="note" style="margin:0 0 6px">${M?"Clicca su un orario libero per creare l'evento in quell'ora, su un evento per aprirlo. ":""}<span class="calev st-programmato" style="display:inline-block;padding:0 6px">programmato</span> <span class="calev st-svolto" style="display:inline-block;padding:0 6px">svolto</span> <span class="calev st-annullato" style="display:inline-block;padding:0 6px">annullato</span></p>
+    ${corpo}</div>`;
+  if(C.vista!=="mese"){const el=document.querySelector(".calw");if(el&&!C.scrollato){C.scrollato=1}}
+}
+function calNuovo(data,ora){const P=S.cal.dati;if(!P.modifica)return;
+  const fine=ora?(()=>{const m=calMin(ora)+60;return `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`})():"";
+  calEdita({id:0,titolo:"",tipoId:0,data,oraInizio:ora||"08:30",oraFine:ora?fine:"12:30",fornitoreId:0,luogo:"",occorrente:"",note:"",stato:"programmato",partecipanti:[]})}
+function calEdita(e){S.cal.ed=clone(e);S.cal.sugg=null;renderEv();const d=$("evDlg");if(!d.open)d.showModal()}
+function calTipo(id){return S.cal.dati.tipi.find(t=>t.id===id)}
+function calAvvisiHtml(p){const A=p.avvisi||[];if(!A.length)return `<span class="note">—</span>`;
+  const ult={};A.forEach(a=>{ult[a.canale]=a});
+  return Object.values(ult).map(a=>`<span title="${esc(`${a.canale} · ${a.momento==="conferma"?"conferma":a.momento==="modifica"?"variazione":a.momento==="annullato"?"annullamento":"promemoria "+a.momento+" gg"} · ${itDateTime(a.inviato)}${a.dettaglio?"\n"+a.dettaglio:""}`)}" style="margin-right:6px">${a.canale==="email"?"✉":a.canale==="whatsapp"?"🟢":"💬"}${a.esito==="ok"?"✓":"⚠"}</span>`).join("")+`<span class="note">${A.filter(a=>a.esito==="ok").length} inviati</span>`}
+function renderEv(){const C=S.cal,P=C.dati,E=C.ed,M=P.modifica,ro=!M||E.stato!=="programmato",dis=ro?"disabled":"";
+  const tp=calTipo(E.tipoId),gruppi=[...new Set(P.tipi.map(t=>t.gruppo))];
+  const dip=new Map(P.dipendenti.map(d=>[d.id,d]));
+  const docTxt=p=>{if(!E.tipoId)return "";if(p.docData&&p.esito==="presente")return `fatto il ${itDate(p.docData)}${p.docScadenza?" · scad. "+itDate(p.docScadenza):""}`;
+    if(!p.docId)return `<span class="note">collegato al salvataggio</span>`;return `${p.docScadenza?`scad. attuale ${itDate(p.docScadenza)}`:"da fare"}${p.docPrevista?` · prevista ${itDate(p.docPrevista)}`:""}`};
+  const passato=E.id&&E.data<=P.oggi&&E.stato==="programmato";
+  $("evDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">${E.id?(ro?"Evento":"Modifica evento"):"Nuovo evento"} ${E.stato!=="programmato"?`<span class="pill ${E.stato==="svolto"?"ok":"bad"}">${E.stato}</span>`:""}</h2><button class="btn small" type="button" id="evChiudi">Chiudi</button></div>
+   <form id="evForm" class="frm" autocomplete="off" style="margin-top:8px">
+    <label class="wide">Documento da fare / aggiornare<select id="evTipo" ${dis}><option value="">— nessuno (evento generico) —</option>${gruppi.map(g=>`<optgroup label="${esc(g)}">${P.tipi.filter(t=>t.gruppo===g&&(t.attivo||t.id===E.tipoId)).map(t=>`<option value="${t.id}" ${t.id===E.tipoId?"selected":""}>${esc(t.nome)}${t.sensibile?" 🔒":""}</option>`).join("")}</optgroup>`).join("")}</select>
+      ${tp?`<small class="note">${tp.rinnovo==="aggiorna"?"Al corso svolto si aggiornano data e scadenza del documento del dipendente (le precedenti vanno nello storico).":"Al corso svolto il documento da fare prende la data del corso."} La data prevista di acquisizione è quella dell'evento.</small>`:""}</label>
+    <label class="wide">Descrizione<input id="evTit" value="${esc(E.titolo)}" required maxlength="200" ${dis}></label>
+    <label>Data<input type="date" id="evData" value="${esc(E.data)}" required ${dis}></label><label>Dalle<input type="time" id="evOi" value="${esc(E.oraInizio)}" step="900" ${dis}></label><label>Alle<input type="time" id="evOf" value="${esc(E.oraFine)}" step="900" ${dis}></label>
+    <label>Fornitore<select id="evForn" ${dis}><option value="">—</option>${P.fornitori.filter(f=>f.attivo||f.id===E.fornitoreId).map(f=>`<option value="${f.id}" ${f.id===E.fornitoreId?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>
+    <label class="wide">Luogo<input id="evLuogo" value="${esc(E.luogo)}" maxlength="255" placeholder="indirizzo o sede" ${dis}></label>
+    <label class="wide">DPI e attrezzatura occorrente <small class="note">(dal tipo di documento; si può adattare a questo evento)</small><textarea id="evOcc" rows="2" ${dis}>${esc(E.occorrente)}</textarea></label>
+    <label class="wide">Note<textarea id="evNote" rows="2" ${dis}>${esc(E.note)}</textarea></label>
+    <div class="wide"><div class="rowflex"><b>Partecipanti (${E.partecipanti.length})</b>${!ro?`<span class="actions">${E.tipoId?`<button class="btn small" type="button" id="evSugg">Suggeriti: scaduti e in scadenza</button>`:""}<select id="evAdd" style="max-width:280px"><option value="">+ aggiungi dipendente…</option>${P.dipendenti.filter(d=>d.inForza&&!E.partecipanti.some(p=>p.id===d.id)).map(d=>`<option value="${d.id}">${esc(d.nome)}${d.matricola?" ("+esc(d.matricola)+")":""}</option>`).join("")}</select></span>`:""}</div>
+      ${C.sugg?`<div style="border:1px dashed var(--line);border-radius:8px;padding:6px 8px;margin:6px 0"><div class="rowflex"><span class="note">Dipendenti in forza con «${esc(tp?tp.nome:"")}» scaduto o in scadenza entro <input id="evSgg" value="${C.sugg.giorni}" inputmode="numeric" style="width:46px"> giorni <label class="chk" style="display:inline-flex;flex-direction:row"><input type="checkbox" id="evSman" ${C.sugg.mancanti?"checked":""}> anche chi non lo ha</label>, non già programmati</span><span class="actions"><button class="btn small" type="button" id="evSaggTutti">Aggiungi selezionati</button><button class="btn small" type="button" id="evSchiudi">✕</button></span></div>
+        ${C.sugg.L.length?`<div class="flchk" style="max-height:180px;overflow:auto">${C.sugg.L.filter(x=>!E.partecipanti.some(p=>p.id===x.id)).map(x=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-evsg="${x.id}" checked> ${esc((dip.get(x.id)||{}).nome||x.id)} <span class="note">${x.stato}${x.scadenza?" "+itDate(x.scadenza):""}</span></label>`).join("")}</div>`:`<p class="note" style="margin:4px 0">Nessuno.</p>`}</div>`:""}
+      <table class="simple" style="width:100%;margin-top:4px"><thead><tr><th>Dipendente</th><th>Contatti</th>${E.tipoId?"<th>Documento</th>":""}<th>Avvisi</th>${E.stato==="svolto"?"<th>Esito</th>":""}<th></th></tr></thead><tbody>
+      ${E.partecipanti.map(p=>{const d=dip.get(p.id)||{};return `<tr><td>${esc(p.nome||d.nome||"")}</td><td class="note">${d.email?"✉":"<span title='manca email'>✉✕</span>"} ${d.tel?"📱":"<span title='manca telefono'>📱✕</span>"}</td>${E.tipoId?`<td class="note">${docTxt(p)}</td>`:""}<td>${calAvvisiHtml(p)}</td>${E.stato==="svolto"?`<td>${p.esito==="presente"?'<span class="pill ok">presente</span>':p.esito==="assente"?'<span class="pill bad">assente</span>':""}</td>`:""}
+        <td style="text-align:right">${p.docId?`<a class="btn small" href="#strdip/${p.id}/${E.tipoId}" title="Apri il documento nella scheda del dipendente">Scheda</a>`:""}${!ro?` <button class="btn small" type="button" data-evdel="${p.id}" title="Togli">✕</button>`:""}</td></tr>`}).join("")||`<tr><td colspan="6" class="note">Nessun partecipante.</td></tr>`}</tbody></table>
+      ${!ro?`<p class="note" style="margin:4px 0">Al salvataggio i nuovi partecipanti ricevono subito l'avviso (email${P.config&&P.config.canale!=="nessuno"?" e "+(P.config.canale==="whatsapp"?"WhatsApp":"SMS"):""}); poi i promemoria 7, 3 e 1 giorno prima. Se cambi data, ora o luogo tutti ricevono la variazione.</p>`:""}</div>
+    ${passato&&M?`<div class="wide" style="border:2px solid var(--ok);border-radius:8px;padding:8px"><b>Esito del corso</b> <span class="note">spunta chi era presente: il suo documento prende la data del corso${tp&&tp.validitaMesi?` e la scadenza a ${tp.validitaMesi} mesi`:""}; per gli assenti si toglie la data prevista.</span>
+      <div class="flchk">${E.partecipanti.map(p=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-evpres="${p.id}" checked> ${esc(p.nome)}</label>`).join("")}</div><button class="btn" type="button" id="evEsito" style="margin-top:6px">Registra corso svolto${E.tipoId?" e aggiorna i documenti":""}</button></div>`:""}
+    <div class="actions wide">${E.id&&M&&E.stato!=="svolto"?`<button class="btn danger" type="button" id="evDel">Elimina</button>`:""}${E.id&&M&&E.stato==="programmato"?`<button class="btn danger" type="button" id="evAnn">Annulla evento</button><button class="btn" type="button" id="evRiavv" title="Reinvia la conferma a chi non l'ha ricevuta">Reinvia avvisi mancanti</button>`:""}
+      ${E.id?`<a class="btn" href="api.php?a=str_eventi_stampa&dal=${E.data}&al=${E.data}" target="_blank" rel="noopener">🖨 Stampa</a>`:""}${!ro?`<button class="btn primary" type="submit">Salva${E.id?"":" e avvisa"}</button>`:""}</div>
+    ${E.id?`<p class="note wide" style="margin:0">Ultima modifica ${esc(itDateTime(E.aggiornato))} ${esc(E.aggiornatoDa||"")}</p>`:""}
+   </form>`}
+function evLeggi(){const E=S.cal.ed;if(!$("evForm")||!$("evTit"))return;const v=id=>$(id)?$(id).value:"";
+  Object.assign(E,{tipoId:+v("evTipo")||0,titolo:v("evTit"),data:v("evData"),oraInizio:v("evOi"),oraFine:v("evOf"),fornitoreId:+v("evForn")||0,luogo:v("evLuogo"),occorrente:v("evOcc"),note:v("evNote")})}
+function evAvvisiMsg(a){if(!a)return "";const t=[];["conferma","modifica"].forEach(k=>{const n=a[k];if(!n||Array.isArray(n))return;if(n.email)t.push(`${n.email} email`);if(n.messaggi)t.push(`${n.messaggi} messaggi`);if(n.errori)t.push(`${n.errori} errori`);if(n.senzaEmail)t.push(`${n.senzaEmail} senza email`);if(n.senzaTelefono)t.push(`${n.senzaTelefono} senza telefono`)});return t.length?" Avvisi: "+t.join(", ")+".":""}
+async function evRicarica(id){await calApri();const e=S.cal.dati.eventi.find(x=>x.id===id);if(e&&$("evDlg").open){S.cal.ed=clone(e);renderEv()}}
+$("calBox").addEventListener("click",e=>{const b=e.target.closest("button,a,[data-cslot],[data-cday],[data-cev]");if(!b||!S.cal)return;const C=S.cal;
+  if(b.dataset.cev){e.preventDefault();const ev=C.dati.eventi.find(x=>x.id===+b.dataset.cev);if(ev)calEdita(ev);return}
+  if(b.dataset.cgo){e.preventDefault();C.rif=b.dataset.cgo;C.vista="giorno";calApri();return}
+  if(b.dataset.cnav!==undefined){const n=+b.dataset.cnav;if(!n)C.rif=calIso(new Date());else if(C.vista==="giorno")C.rif=calAdd(C.rif,n);else if(C.vista==="settimana")C.rif=calAdd(C.rif,7*n);else{const d=calD(C.rif);d.setDate(1);d.setMonth(d.getMonth()+n);C.rif=calIso(d)}calApri();return}
+  if(b.dataset.cvista){C.vista=b.dataset.cvista;calApri();return}
+  if(b.dataset.cstampa){const [a,z]=b.dataset.cstampa==="giorno"?[C.rif,C.rif]:[calLun(C.rif),calAdd(calLun(C.rif),6)];window.open(`api.php?a=str_eventi_stampa&dal=${a}&al=${z}`,"_blank");return}
+  if(b.id==="calNuovo"){calNuovo(C.vista==="giorno"?C.rif:C.rif<C.dati.oggi&&C.vista!=="mese"?C.dati.oggi:C.rif,"08:30");return}
+  if(b.id==="calCfg"){calCfgApri();return}
+  if(b.dataset.cslot){const [d,o]=b.dataset.cslot.split("|");calNuovo(d,o);return}
+  if(b.dataset.cday&&e.target===b){calNuovo(b.dataset.cday,C.vista==="mese"?"08:30":"");return}});
+$("evDlg").addEventListener("change",e=>{const C=S.cal;if(!C||!C.ed)return;
+  if(e.target.id==="evTipo"){const prima=calTipo(C.ed.tipoId);evLeggi();const t=calTipo(C.ed.tipoId);
+    if(!C.ed.titolo.trim()||(prima&&C.ed.titolo===prima.nome))C.ed.titolo=t?t.nome:"";if(!C.ed.occorrente.trim()||(prima&&C.ed.occorrente===prima.occorrente))C.ed.occorrente=t?t.occorrente||"":"";C.sugg=null;renderEv();return}
+  if(e.target.id==="evAdd"&&e.target.value){evLeggi();const d=C.dati.dipendenti.find(x=>x.id===+e.target.value);if(d)C.ed.partecipanti.push({id:d.id,nome:d.nome,matricola:d.matricola,esito:"",docId:0,avvisi:[]});renderEv();return}
+  if(e.target.id==="evSgg"||e.target.id==="evSman"){evSuggerisci(+$("evSgg").value||60,$("evSman").checked)}});
+async function evSuggerisci(giorni=60,mancanti=false){const C=S.cal;evLeggi();try{const r=await api("str_eventi_scadenze",undefined,`&tipo=${C.ed.tipoId}&giorni=${giorni}${mancanti?"&mancanti=1":""}`);C.sugg={giorni,mancanti,L:r.dipendenti};renderEv()}catch(err){strErr(err)}}
+$("evDlg").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b||!S.cal)return;const C=S.cal,E=C.ed;
+  if(b.id==="evChiudi"){$("evDlg").close();C.ed=null;return}
+  if(b.getAttribute("href")&&b.getAttribute("href").startsWith("#strdip")){$("evDlg").close();return}
+  if(b.dataset.evdel){evLeggi();E.partecipanti=E.partecipanti.filter(p=>p.id!==+b.dataset.evdel);renderEv();return}
+  if(b.id==="evSugg"){evSuggerisci();return}
+  if(b.id==="evSchiudi"){evLeggi();C.sugg=null;renderEv();return}
+  if(b.id==="evSaggTutti"){evLeggi();document.querySelectorAll("[data-evsg]:checked").forEach(x=>{const d=C.dati.dipendenti.find(y=>y.id===+x.dataset.evsg);if(d&&!E.partecipanti.some(p=>p.id===d.id))E.partecipanti.push({id:d.id,nome:d.nome,matricola:d.matricola,esito:"",docId:0,avvisi:[]})});C.sugg=null;renderEv();return}
+  try{
+    if(b.id==="evDel"){if(!(await ask("Eliminare l'evento? I documenti «da fare» creati dall'evento e mai compilati vengono tolti.","Elimina")))return;await api("str_evento_elimina",{id:E.id});$("evDlg").close();toast("Evento eliminato");calApri();return}
+    if(b.id==="evAnn"){if(!(await ask(`Annullare l'evento?${E.data>=C.dati.oggi?" I partecipanti ricevono l'avviso di annullamento.":""}`,"Annulla evento")))return;const r=await api("str_evento_annulla",{id:E.id});toast("Evento annullato"+evAvvisiMsg({conferma:r.avvisi}),7000);evRicarica(E.id);return}
+    if(b.id==="evRiavv"){const r=await api("str_evento_riavvisa",{id:E.id});toast("Fatto."+(evAvvisiMsg({conferma:r.avvisi})||" Nessun avviso mancante."),7000);evRicarica(E.id);return}
+    if(b.id==="evEsito"){const pres=[...document.querySelectorAll("[data-evpres]:checked")].map(x=>+x.dataset.evpres);if(!(await ask(`Registrare il corso come svolto con ${pres.length} presenti su ${E.partecipanti.length}?${E.tipoId?" I documenti dei presenti prendono la data del corso.":""}`,"Registra")))return;
+      const r=await api("str_evento_esito",{id:E.id,presenti:pres});toast(`Corso registrato: ${r.presenti} presenti, ${r.assenti} assenti, ${r.documenti} documenti aggiornati. Carica gli attestati nella scheda dei dipendenti.`,8000);evRicarica(E.id);return}
+  }catch(err){strErr(err)}});
+$("evDlg").addEventListener("submit",async e=>{if(e.target.id!=="evForm")return;e.preventDefault();const C=S.cal;evLeggi();const E=C.ed;
+  try{const r=await api("str_evento_salva",{...E,partecipanti:E.partecipanti.map(p=>p.id)});toast("Evento salvato."+evAvvisiMsg(r.avvisi),8000);C.rif=E.data;await evRicarica(r.id)}catch(err){strErr(err)}});
+/* impostazioni degli avvisi: canale dei messaggi, telefono da avvisare, email dell'amministrazione */
+function calCfgApri(){const c=S.cal.dati.config;$("evDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">Avvisi ai dipendenti</h2><button class="btn small" type="button" id="evChiudi">Chiudi</button></div>
+  <form id="cfgForm" class="frm" autocomplete="off" style="margin-top:8px">
+   <p class="note wide" style="margin:0">Gli avvisi partono al salvataggio dell'evento e 7, 3 e 1 giorno prima, per email e con il canale scelto qui, con i dati (email e telefono) dell'anagrafica del dipendente.</p>
+   <label class="chk wide" style="flex-direction:row"><input type="checkbox" id="cfMail" ${c.emailAttiva?"checked":""}> invia anche l'email</label>
+   <label class="wide">Messaggio sul telefono<select id="cfCan" data-nosearch="1"><option value="nessuno">Nessuno (solo email)</option><option value="whatsapp" ${c.canale==="whatsapp"?"selected":""}>WhatsApp (API Cloud di Meta: circa 2-3 centesimi a messaggio)</option><option value="sms" ${c.canale==="sms"?"selected":""}>SMS (smshosting.it: circa 6-8 centesimi a messaggio)</option></select></label>
+   <label>Numero da avvisare se non si può partecipare<input id="cfTel" value="${esc(c.telefonoAvvisi)}"></label>
+   <label class="wide">Email dell'amministrazione (richieste di pagamento; più indirizzi separati da virgola)<input id="cfAmm" value="${esc(c.emailAmministrazione)}" placeholder="amministrazione@…"></label>
+   <fieldset class="wide" id="cfWa" style="border:1px solid var(--line);border-radius:8px" ${c.canale!=="whatsapp"?"hidden":""}><legend>WhatsApp</legend><div class="frm" style="padding:0">
+     <label>Token di accesso permanente<input id="cfWaTok" type="password" placeholder="${c.waToken?"••••••• impostato (lascia vuoto per non cambiarlo)":"incolla il token"}"></label><label>ID del numero di telefono<input id="cfWaPid" value="${esc(c.waPhoneId)}"></label>
+     <label>Nome del modello approvato<input id="cfWaTpl" value="${esc(c.waTemplate)}"></label><label>Lingua del modello<input id="cfWaLin" value="${esc(c.waLingua)}"></label><label>Versione API<input id="cfWaVer" value="${esc(c.waVersione)}"></label>
+     <p class="note wide" style="margin:0">Da creare in Meta Business (WhatsApp Manager → Modelli), categoria <b>Utilità</b>, lingua italiano, con 7 variabili in questo ordine:<br><code>{{1}} - {{2}}, sei inserito in: {{3}}. Quando: {{4}}. Dove: {{5}}. DPI e attrezzatura da portare: {{6}}. Se non puoi partecipare avvisa subito il {{7}}.</code><br>(1 = tipo di avviso, 2 = nome, 3 = evento, 4 = data e ora, 5 = luogo e fornitore, 6 = occorrente, 7 = numero da avvisare)</p></div></fieldset>
+   <fieldset class="wide" id="cfSms" style="border:1px solid var(--line);border-radius:8px" ${c.canale!=="sms"?"hidden":""}><legend>SMS (smshosting.it)</legend><div class="frm" style="padding:0">
+     <label>AUTH_KEY<input id="cfSk" value="${esc(c.smsKey)}"></label><label>AUTH_SECRET<input id="cfSs" type="password" placeholder="${c.smsSecret?"••••••• impostato":"incolla il secret"}"></label><label>Mittente (max 11 caratteri)<input id="cfSm" value="${esc(c.smsMittente)}" maxlength="11"></label></div></fieldset>
+   <div class="actions wide"><button class="btn primary" type="submit">Salva impostazioni</button></div>
+   <fieldset class="wide" style="border:1px solid var(--line);border-radius:8px"><legend>Prova</legend><div class="frm" style="padding:0"><label>Cellulare<input id="cfPt" placeholder="es. 340…"></label><label>Email<input id="cfPe" type="email"></label><div class="actions" style="align-self:end"><button class="btn" type="button" id="cfProva">Invia prova</button></div><p class="note wide" id="cfPres" style="margin:0"></p></div></fieldset>
+  </form>`;const d=$("evDlg");if(!d.open)d.showModal()}
+$("evDlg").addEventListener("change",e=>{if(e.target.id==="cfCan"){$("cfWa").hidden=e.target.value!=="whatsapp";$("cfSms").hidden=e.target.value!=="sms"}});
+$("evDlg").addEventListener("submit",async e=>{if(e.target.id!=="cfgForm")return;e.preventDefault();e.stopImmediatePropagation();const v=id=>$(id)?$(id).value:"";
+  try{const r=await api("str_avvisi_config_salva",{canale:v("cfCan"),emailAttiva:$("cfMail").checked,telefonoAvvisi:v("cfTel"),emailAmministrazione:v("cfAmm"),waToken:v("cfWaTok"),waPhoneId:v("cfWaPid"),waTemplate:v("cfWaTpl"),waLingua:v("cfWaLin"),waVersione:v("cfWaVer"),smsKey:v("cfSk"),smsSecret:v("cfSs"),smsMittente:v("cfSm")});
+    S.cal.dati.config=r.config;toast("Impostazioni salvate");calCfgApri();renderCal()}catch(err){strErr(err)}},true);
+$("evDlg").addEventListener("click",async e=>{if(e.target.id!=="cfProva")return;try{const r=await api("str_avvisi_prova",{telefono:$("cfPt").value,email:$("cfPe").value});
+  $("cfPres").textContent=Object.entries(r.esito).map(([k,x])=>`${k}: ${x[0]} ${x[1]}`).join(" · ")+" — Testo: "+r.testo}catch(err){strErr(err)}});
+
+/* ---------- corsi e pagamenti: totale da pagare, richiesta all'amministrazione, pagato, RP ---------- */
+async function coPApri(){S.cp=S.cp||{anno:new Date().getFullYear(),f:{forn:"",stato:"",svolti:false,q:""},sel:new Set()};
+  try{S.cp.dati=await api("str_corsi",undefined,`&anno=${S.cp.anno}`)}catch(err){strErr(err);return}renderCoP()}
+function coPFiltrati(){const {dati,f}=S.cp,q=f.q.trim().toLowerCase();return dati.eventi.filter(e=>(!f.forn||String(e.fornitoreId)===f.forn)&&(!f.svolti||e.stato==="svolto")&&
+  (!f.stato||(f.stato==="pagato"?e.pagamento==="pagato":f.stato==="richiesto"?e.pagamento!=="pagato"&&e.pagRichiesto:e.pagamento!=="pagato"&&!e.pagRichiesto))&&(!q||(e.titolo+" "+e.tipoNome+" "+e.fornitore).toLowerCase().includes(q)))}
+function renderCoP(){const C=S.cp,P=C.dati,L=coPFiltrati(),M=P.modifica,PG=P.pagamenti;
+  const forn=[...new Map(P.eventi.filter(e=>e.fornitoreId).map(e=>[e.fornitoreId,e.fornitore])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  const sel=L.filter(e=>C.sel.has(e.id)),tot=a=>a.reduce((s,e)=>s+(e.importo||0),0);
+  const anni=[...new Set([new Date().getFullYear(),...P.anni,C.anno])].sort((a,b)=>b-a);
+  $("cpBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Corsi e pagamenti</h2><span class="note">documenti da fare/aggiornare, fornitori, totale da pagare e stato</span></div>
+   <div class="frm" style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;align-items:end;padding:0">
+    <label>Anno<select id="cpAnno" data-nosearch="1">${anni.map(a=>`<option ${a===C.anno?"selected":""}>${a}</option>`).join("")}</select></label>
+    <label>Fornitore<select id="cpForn"><option value="">tutti</option>${forn.map(([id,n])=>`<option value="${id}" ${String(id)===C.f.forn?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
+    <label>Stato<select id="cpStato" data-nosearch="1"><option value="">tutti</option><option value="dapagare" ${C.f.stato==="dapagare"?"selected":""}>da pagare (non richiesti)</option><option value="richiesto" ${C.f.stato==="richiesto"?"selected":""}>pagamento richiesto</option><option value="pagato" ${C.f.stato==="pagato"?"selected":""}>pagati</option></select></label>
+    <label class="chk" style="flex-direction:row"><input type="checkbox" id="cpSvolti" ${C.f.svolti?"checked":""}> solo svolti</label>
+    <label>Cerca<input id="cpQ" value="${esc(C.f.q)}" placeholder="corso, documento, fornitore"></label></div>
+   <div class="rowflex" style="flex-wrap:wrap;gap:8px;margin-bottom:6px"><span class="note">${sel.length?`<b>${sel.length} selezionati · ${eur(tot(sel))}</b>`:"Seleziona le righe per chiedere il pagamento, segnarle pagate o preparare l'RP."}</span>
+    <span class="actions" style="flex-wrap:wrap">${M?`<button class="btn" type="button" id="cpRich" ${sel.length?"":"disabled"} title="Email a ${esc(P.emailAmministrazione||"(email non impostata)")}">✉ Chiedi pagamento all'amministrazione</button>`:""}
+     ${PG?`<input type="date" id="cpData" value="${new Date().toISOString().slice(0,10)}" title="Data di pagamento" style="width:150px"><button class="btn" type="button" id="cpPag" ${sel.length?"":"disabled"}>✓ Segna pagati</button><button class="btn" type="button" id="cpNonPag" ${sel.length?"":"disabled"}>Rimetti da pagare</button>`:""}
+     ${M||PG?`<button class="btn" type="button" id="cpRp" ${sel.length?"":"disabled"}>Genera RP (prefatturazione)</button>`:""}</span></div>
+   <div style="overflow:auto"><table class="list"><thead><tr><th><input type="checkbox" id="cpTutti" ${L.length&&L.every(e=>C.sel.has(e.id))?"checked":""}></th><th>Data corso</th><th>Documento da fare / aggiornare</th><th>Fornitore</th><th class="num">Partecipanti</th><th>Corso</th><th class="num">Totale da pagare</th><th>Stato</th><th>RP</th></tr></thead><tbody>
+   ${L.map(e=>{const blocc=e.pagamento==="pagato"||e.rpId;return `<tr><td><input type="checkbox" data-cpsel="${e.id}" ${C.sel.has(e.id)?"checked":""}></td><td style="white-space:nowrap">${itDate(e.data)}</td>
+     <td><a href="#" data-cpev="${e.id}"><b>${esc(e.tipoNome||"—")}</b></a><br><span class="note">${esc(e.titolo)}</span></td><td>${esc(e.fornitore||"—")}</td><td class="num">${e.nPresenti}${e.stato==="svolto"&&e.nPresenti!==e.partecipanti.length?` / ${e.partecipanti.length}`:""}</td>
+     <td>${e.stato==="svolto"?'<span class="pill ok">svolto</span>':'<span class="pill rule">programmato</span>'}</td>
+     <td class="num">${M&&!blocc?`<input class="tbin" data-cpimp="${e.id}" inputmode="decimal" value="${e.importo!=null?esc(String(e.importo).replace(".",",")):""}" placeholder="0,00" style="width:100px;text-align:right">`:eur(e.importo)}</td>
+     <td style="white-space:nowrap">${e.pagamento==="pagato"?`<span class="pill ok">pagato</span> <span class="note">${itDate(e.pagatoIl)}</span>`:`<span class="pill bad">da pagare</span>${e.pagRichiesto?`<br><span class="note">richiesto ${esc(itDateTime(e.pagRichiesto))}</span>`:""}`}</td>
+     <td>${e.rpId?`<a href="api.php?a=str_rp_stampa&id=${e.rpId}" target="_blank" rel="noopener">${esc(e.rpNumero)}</a>`:""}</td></tr>`}).join("")||`<tr><td colspan="9" class="note">Nessun corso.</td></tr>`}
+   </tbody><tfoot><tr><th colspan="6" style="text-align:right">Totale (${L.length} righe) · da pagare ${eur(tot(L.filter(e=>e.pagamento!=="pagato")))}</th><th class="num">${eur(tot(L))}</th><th colspan="2"></th></tr></tfoot></table></div>
+   <h3 style="margin:16px 0 6px">RP di prefatturazione ${C.anno}</h3>
+   ${P.rp.length?`<table class="list"><thead><tr><th>Numero</th><th>Data</th><th>Fornitore</th><th class="num">Righe</th><th class="num">Totale</th><th>Preparato da</th><th></th></tr></thead><tbody>${P.rp.map(r=>`<tr><td><b>${esc(r.numero)}</b></td><td>${itDate(r.data)}</td><td>${esc(r.fornitore)}</td><td class="num">${r.n}</td><td class="num">${eur(r.totale)}</td><td>${esc(r.creatoDa)}</td>
+     <td style="text-align:right"><a class="btn small" href="api.php?a=str_rp_stampa&id=${r.id}" target="_blank" rel="noopener">🖨 Apri</a>${M||PG?` <button class="btn small danger" type="button" data-cprpdel="${r.id}">Elimina</button>`:""}</td></tr>`).join("")}</tbody></table>`:`<p class="note">Nessun RP.</p>`}</div>`}
+$("cpBox").addEventListener("change",async e=>{const C=S.cp,t=e.target;if(!C)return;
+  if(t.id==="cpAnno"){C.anno=+t.value;C.sel.clear();coPApri();return}
+  if(t.id==="cpForn"||t.id==="cpStato"||t.id==="cpSvolti"){C.f.forn=$("cpForn").value;C.f.stato=$("cpStato").value;C.f.svolti=$("cpSvolti").checked;renderCoP();return}
+  if(t.id==="cpTutti"){coPFiltrati().forEach(x=>t.checked?C.sel.add(x.id):C.sel.delete(x.id));renderCoP();return}
+  if(t.dataset.cpsel){t.checked?C.sel.add(+t.dataset.cpsel):C.sel.delete(+t.dataset.cpsel);renderCoP();return}
+  if(t.dataset.cpimp){const id=+t.dataset.cpimp,v=t.value.trim()===""?null:parseImp(t.value);if(v!==null&&(isNaN(v)||v<0)){toast("Importo non valido");return}
+    try{await api("str_corso_importo",{id,importo:v});const x=C.dati.eventi.find(y=>y.id===id);if(x)x.importo=v;renderCoP();toast("Totale salvato")}catch(err){strErr(err)}}});
+$("cpBox").addEventListener("input",e=>{if(e.target.id==="cpQ"){S.cp.f.q=e.target.value;clearTimeout(S.cp.qt);S.cp.qt=setTimeout(()=>{renderCoP();const q=$("cpQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}});
+$("cpBox").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b||!S.cp)return;const C=S.cp,ids=coPFiltrati().filter(x=>C.sel.has(x.id)).map(x=>x.id);
+  if(b.dataset.cpev){e.preventDefault();const ev=C.dati.eventi.find(x=>x.id===+b.dataset.cpev);S.cal={vista:"settimana",rif:ev.data,apri:ev.id};showView("strcalendario");return}
+  try{
+    if(b.id==="cpRich"){if(!(await ask(`Inviare all'amministrazione (${C.dati.emailAmministrazione||"email non impostata"}) la richiesta di pagamento di ${ids.length} corsi?`,"Invia")))return;const r=await api("str_corsi_richiedi_pagamento",{ids});toast(`Richiesta inviata a ${r.a}`,6000);coPApri();return}
+    if(b.id==="cpPag"||b.id==="cpNonPag"){const pag=b.id==="cpPag";if(!(await ask(`${pag?"Segnare come pagati":"Rimettere da pagare"} ${ids.length} corsi?`,pag?"Pagati":"Conferma")))return;await api("str_corsi_pagato",{ids,pagato:pag,data:$("cpData").value});toast("Fatto");C.sel.clear();coPApri();return}
+    if(b.id==="cpRp"){if(!(await ask(`Preparare l'RP di prefatturazione con ${ids.length} righe (stesso fornitore)?`,"Genera RP")))return;const r=await api("str_rp_genera",{ids});C.sel.clear();window.open(`api.php?a=str_rp_stampa&id=${r.id}`,"_blank");coPApri();return}
+    if(b.dataset.cprpdel){if(!(await ask("Eliminare l'RP? Le righe tornano disponibili.","Elimina")))return;await api("str_rp_elimina",{id:+b.dataset.cprpdel});coPApri();return}
+  }catch(err){strErr(err)}});
