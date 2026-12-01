@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strselezione:"#hr",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
@@ -81,7 +81,7 @@ const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azz
 const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
-const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const vedeImporti=()=>puoV("canoni_importi");
 const vedeEconReport=()=>vedeImporti()&&!!S.user&&S.user.ruolo!=="gestore";   // report: il gestore non vede mai i dati economici   // dati economici dei canoni (parametrizzabile per ruolo)
@@ -2141,7 +2141,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2155,7 +2155,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -5031,7 +5031,7 @@ $("scoBox2").addEventListener("input",e=>{const t=e.target;
   if(t.id==="coVq"){const q=t.value.trim().toLowerCase();$("coVr").innerHTML=q.length<2?"":S.co.voci.filter(v=>`${v.codice} ${v.descrizione}`.toLowerCase().includes(q)).slice(0,30).map(v=>`<button class="btn small" type="button" data-coadd="${v.id}" title="${esc(v.descrizione)}">${esc(v.codice)} · ${esc(v.descrizione.slice(0,50))} · ${eurP(v.prezzo)}/${esc(v.um)}</button>`).join("")||`<span class="note">Nessuna voce nel listino.</span>`}});
 
 /* ================= Strade: personale (anagrafica, documenti, riepilogo come il foglio Excel) ================= */
-const DIP_CAMPI_LAB={data:"Data",scadenza:"Scadenza",prevista:"Data prevista di acquisizione",numero:"Numero",ore:"Ore",livello:"Livello",rischio:"Livello di rischio",tronco:"Tronco",contratto:"Accordo quadro / attuativo",categorie:"Categorie",stato:"Stato",giudizio:"Giudizio",limitazioni:"Limitazioni / prescrizioni",tipo_contratto:"Tipo di contratto",ccnl:"CCNL e livello",descrizione:"Descrizione"};
+const DIP_CAMPI_LAB={data:"Data",scadenza:"Scadenza",prevista:"Data prevista di acquisizione",numero:"Numero",ore:"Ore",livello:"Livello",rischio:"Livello di rischio",tronco:"Tronco",contratto:"Accordo quadro / attuativo",categorie:"Categorie",stato:"Stato",giudizio:"Giudizio",limitazioni:"Limitazioni / prescrizioni",tipo_contratto:"Tipo di contratto",ccnl:"CCNL e livello",tag:"Tag (esperienze, abilità)",descrizione:"Descrizione"};
 const dipNome=d=>`${d.cognome} ${d.nome}`.trim();
 const pdTab=(t,id)=>((S.pd.tabelle[t]||[]).find(x=>x.id===id)||{}).valore||"";
 const pdTipo=id=>S.pd.tipi.find(t=>t.id===id);
@@ -5070,7 +5070,7 @@ async function pdApri(){
   try{await pdCarica()}catch(err){strErr(err);return}
   if(S.dipEd)renderPdScheda();else renderPd();
 }
-async function pdCarica(){S.pd=await api("str_pers_dati",undefined,S.pdF&&S.pdF.cessati?"&stato=tutti":"")}
+async function pdCarica(){const v=S.pdF&&S.pdF.statoV||"in_forza";S.pd=await api("str_pers_dati",undefined,`&stato=${v}`)}
 function pdNascoste(){if(!S.pdHide){try{S.pdHide=new Set(JSON.parse(localStorage.getItem("pdColNascoste")||"[]"))}catch(e){S.pdHide=new Set()}}return S.pdHide}
 function pdColonne(){const F=S.pdF,H=pdNascoste();return S.pd.tipi.filter(t=>t.attivo&&t.inRiepilogo&&t.speciale!=="variazione"&&(!F.gruppo||t.gruppo===F.gruppo)&&!H.has(t.id))}
 /* ---------- filtri avanzati: un campo per filtro, più valori (OR tra i valori, AND tra i filtri) ---------- */
@@ -5141,7 +5141,7 @@ function renderPd(){
     <label>Area<select id="pdArea" data-nosearch="1"><option value="">Tutte</option>${P.aree.map(a=>`<option value="${a.id}" ${String(a.id)===F.area?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>
     <label>Colonne<select id="pdGr" data-nosearch="1"><option value="">Tutte</option>${gruppi.map(g=>`<option ${g===F.gruppo?"selected":""}>${esc(g)}</option>`).join("")}</select></label>
     <label>Scadenze<select id="pdScad" data-nosearch="1"><option value="">—</option><option value="scaduti" ${F.scad==="scaduti"?"selected":""}>con documenti scaduti</option><option value="60" ${F.scad==="60"?"selected":""}>scaduti o entro 60 giorni</option><option value="dafare" ${F.scad==="dafare"?"selected":""}>con formazioni da fare</option></select></label>
-    <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="pdCess" ${F.cessati?"checked":""}> anche cessati</label>
+    <label>Stato<select id="pdCess" data-nosearch="1">${[["in_forza","In forza"],["potenziale","Potenziali (candidati)"],["cessato","Cessati"],["tutti","Tutti"]].map(([k,v])=>`<option value="${k}" ${(F.statoV||"in_forza")===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="pdComp" ${F.estesa?"":"checked"}> vista compatta</label>
     <button class="btn small ${(F.av||[]).some(f=>f.valori.length)?"primary":""}" type="button" id="pdAvBtn">Filtri avanzati${(F.av||[]).filter(f=>f.valori.length).length?` (${(F.av||[]).filter(f=>f.valori.length).length})`:""}</button>
     <button class="btn small" type="button" id="pdColBtn">Colonne (${C.length} di ${P.tipi.filter(t=>t.attivo&&t.inRiepilogo&&t.speciale!=="variazione").length})</button></div></div>
@@ -5151,7 +5151,7 @@ function renderPd(){
      <p class="note" style="margin:4px 0 0">La scelta resta salvata in questo browser. Le colonne che non compaiono qui vanno segnate «nel riepilogo» in Tabelle → Tipi di documento.</p></div>`:""}
    <div id="pdTopBar" style="overflow-x:auto;overflow-y:hidden;height:14px"><div style="height:1px"></div></div>
    <div class="cardwide" id="pdTab" style="overflow:auto;max-height:75vh"><table class="list" style="font-size:12px"><thead style="position:sticky;top:0;z-index:2"><tr><th style="position:sticky;left:0;background:var(--bg2,#f4f6f8);z-index:3">Dipendente</th><th>Area</th>${comp?"":"<th>Mansione</th><th>Alloggio</th><th>Telefono</th>"}${C.map(t=>comp?`<th title="${esc(t.nome)}" style="vertical-align:bottom;padding:4px 2px;min-width:44px"><div style="writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:170px;overflow:hidden;text-overflow:ellipsis;font-size:11.5px">${esc(t.nome)}${t.sensibile?" 🔒":""}</div></th>`:`<th style="min-width:90px" title="${esc(t.nome)}">${esc(t.nome)}${t.sensibile?" 🔒":""}</th>`).join("")}</tr></thead><tbody>
-   ${L.map(d=>`<tr><td style="position:sticky;left:0;background:#fff;${comp?"min-width:150px;max-width:190px;white-space:normal;line-height:1.25":"white-space:nowrap"}" title="${esc(dipNome(d))} · ${esc(pdTab("mansione",d.mansioneId))}"><a href="#strdip/${d.id}" target="_blank" rel="noopener"><b>${esc(dipNome(d))}</b></a><br><span class="note">${esc(d.codiceProject||"")}${d.stato==="cessato"?" · cessato":""}</span></td>
+   ${L.map(d=>`<tr><td style="position:sticky;left:0;background:#fff;${comp?"min-width:150px;max-width:190px;white-space:normal;line-height:1.25":"white-space:nowrap"}" title="${esc(dipNome(d))} · ${esc(pdTab("mansione",d.mansioneId))}"><a href="#strdip/${d.id}" target="_blank" rel="noopener"><b>${esc(dipNome(d))}</b></a><br><span class="note">${esc(d.codiceProject||"")}${d.stato==="cessato"?" · cessato":d.stato==="potenziale"?' · <span class="pill warn">potenziale</span>':""}</span></td>
      <td style="white-space:nowrap">${esc(pdArea(d.areaId))}${d.aree.length>1?` <span class="note">+${d.aree.length-1}</span>`:""}</td>${comp?"":`<td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(pdTab("mansione",d.mansioneId))}">${esc(pdTab("mansione",d.mansioneId))}</td><td>${esc(((P.alloggi.find(a=>a.id===d.alloggioId))||{}).nome||"")}</td><td style="white-space:nowrap">${esc(d.telefono)}</td>`}
      ${C.map(t=>{const c=comp?pdCellaBreve(d,t):pdCella(d,t);return `<td style="${c.cls?`background:${PD_COL[c.cls]};`:""}white-space:nowrap;max-width:${comp?90:220}px;overflow:hidden;text-overflow:ellipsis;${comp?"padding:4px 3px;text-align:center":""}" title="${esc(c.title||c.txt)}">${c.txt?`<a href="#strdip/${d.id}/${t.id}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(c.txt)}</a>`:""}</td>`}).join("")}</tr>`).join("")||`<tr><td colspan="${(comp?2:5)+C.length}" class="empty">Nessun dipendente.</td></tr>`}</tbody></table></div>
    <p class="note">${L.length} dipendenti · ${C.length} colonne di documenti${C.length>12?" (scorri in orizzontale: la barra è anche sopra la tabella)":""}.</p></div>`;
@@ -5161,7 +5161,7 @@ $("spdBox").addEventListener("change",e=>{const t=e.target,F=S.pdF;
   if(S.dipEd){if((t.id==="dpDetAdd"||t.id==="dpAreaAdd")&&t.value){pdLeggiDip();const D=S.dipEd,v=+t.value;if(t.id==="dpDetAdd")D.dettagli=[...new Set([...D.dettagli,v])];else D.aree=[...new Set([...D.aree,v])];pdRidisegna(false)}
     if(t.id==="dpArea"){pdLeggiDip();pdRidisegna(false)}return}
   const m={pdArea:"area",pdMans:"mans",pdPat:"pat",pdGr:"gruppo",pdScad:"scad"};if(m[t.id]){F[m[t.id]]=t.value;renderPd();return}
-  if(t.id==="pdCess"){F.cessati=t.checked;pdApri()}
+  if(t.id==="pdCess"){F.statoV=t.value;pdApri()}
   if(t.id==="pdComp"){F.estesa=!t.checked;renderPd()}
   if(t.id==="avAdd"&&t.value){(F.av=F.av||[]).push({k:t.value,valori:[],aperto:true});renderPd();return}
   if(t.dataset.avv!==undefined){const f=F.av[+t.dataset.avv];f.aperto=true;const v=t.value;f.valori=t.checked?[...new Set([...f.valori,v])]:f.valori.filter(x=>String(x)!==v);renderPd();return}
@@ -5189,7 +5189,7 @@ function pdXls(){if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora 
   const head=["Codice Project","Cognome","Nome","Sesso","Codice fiscale","Data di nascita","Comune / stato di nascita","Cittadinanza","Email","Telefono","Mansione","Dettagli mansione","Area principale","Aree","Alloggio","Taglia scarpe","Taglia giubbotto","Taglia maglia","Taglia pantaloni","Stato",...C.map(t=>t.nome)];
   const aoa=[head];
   for(const d of L)aoa.push([d.codiceProject,d.cognome,d.nome,d.sesso,d.codiceFiscale,dt(d.dataNascita),tv("luogo_nascita",d.luogoNascitaId),tv("cittadinanza",d.cittadinanzaId),d.email,d.telefono,tv("mansione",d.mansioneId),d.dettagli.map(x=>tv("dettaglio_mansione",x)).join(", "),
-    pdArea(d.areaId),d.aree.map(pdArea).join(", "),all(d.alloggioId),tv("taglia_scarpe",d.tagliaScarpeId),tv("taglia_giubbotto",d.tagliaGiubbottoId),tv("taglia_maglia",d.tagliaMagliaId),tv("taglia_pantaloni",d.tagliaPantaloniId),d.stato==="cessato"?"Cessato":"In forza",...C.map(t=>pdCella(d,t).txt)]);
+    pdArea(d.areaId),d.aree.map(pdArea).join(", "),all(d.alloggioId),tv("taglia_scarpe",d.tagliaScarpeId),tv("taglia_giubbotto",d.tagliaGiubbottoId),tv("taglia_maglia",d.tagliaMagliaId),tv("taglia_pantaloni",d.tagliaPantaloniId),d.stato==="cessato"?"Cessato":d.stato==="potenziale"?"Potenziale":"In forza",...C.map(t=>pdCella(d,t).txt)]);
   const docs=[["Codice Project","Cognome","Nome","Gruppo","Documento","Data","Scadenza","Data prevista","Stato","Numero","Ore","Livello","Rischio","Tronco","Accordo quadro / attuativo","Tipo contratto","CCNL e livello","Categorie patente","Giudizio","Limitazioni","Descrizione","Note","Allegati"]];
   const livelli=P.ccnl.flatMap(c=>c.livelli.map(l=>({...l,c})));
   for(const d of L)for(const x of d.docs){const t=pdTipo(x.tipoId);if(!t)continue;const lv=livelli.find(l=>l.id===x.ccnlLivelloId);
@@ -5215,7 +5215,7 @@ function renderPdScheda(){
     if(x.stato)v.push(`<i>${esc(x.stato)}</i>`);if(x.numero)v.push(`n. ${esc(x.numero)}`);if(x.tronco)v.push(esc(x.tronco));if(x.ore!=null)v.push(`${fmtQ(x.ore)} h`);if(x.livello)v.push(`livello ${esc(x.livello)}`);if(x.rischio)v.push(`rischio ${esc(x.rischio)}`);
     if(x.tipoContratto)v.push(esc(P.tipiContratto[x.tipoContratto]||x.tipoContratto));if(x.ccnlLivelloId){const l=P.ccnl.flatMap(c=>c.livelli.map(y=>({...y,c}))).find(y=>y.id===x.ccnlLivelloId);if(l)v.push(`${esc(l.c.nome)}${l.c.variante?" "+esc(l.c.variante):""} · ${esc(l.livello)} ${esc(l.qualifica)}`)}
     if(t.speciale==="permesso"||x.aqId||x.attId||x.contratto)v.push(esc(pdContratto(x)));if(x.giudizio)v.push(esc(x.giudizio));if(x.limitazioni)v.push(`<span title="${esc(x.limitazioni)}">limitazioni: ${esc(x.limitazioni.split("\n").join("; "))}</span>`);
-    if(x.descrizione)v.push(esc(x.descrizione));if(x.note)v.push(`<span class="note">${esc(x.note)}</span>`);
+    if(x.tag)v.push(x.tag.split(",").map(t=>t.trim()).filter(Boolean).map(t=>`<span class="pill tip">${esc(t)}</span>`).join(""));if(x.descrizione)v.push(esc(x.descrizione));if(x.note)v.push(`<span class="note">${esc(x.note)}</span>`);
     if((x.rinnovi||[]).length)v.push(`<span class="note" title="Date precedenti nello storico del documento">🔁 ${x.rinnovi.length} rinnov${x.rinnovi.length===1?"o":"i"} precedent${x.rinnovi.length===1?"e":"i"}</span>`);
     return `<tr style="background:${PD_COL[pdStatoDoc(x)]||""}"><td>${v.filter(Boolean).join(" · ")}</td><td class="note" style="white-space:nowrap">${x.nAllegati?`📎 ${x.nAllegati}`:""}</td>
       <td style="white-space:nowrap;text-align:right">${t.speciale==="ods"?`<a class="btn small" href="api.php?a=str_ods_stampa&id=${x.id}" target="_blank" rel="noopener">Stampa</a>`:""}${t.speciale==="assunzione"&&M?`<button class="btn small" type="button" data-dvar="${x.id}">+ Proroga / variazione</button>`:""}${M&&att&&!["assunzione","ods","variazione"].includes(t.speciale)?`<button class="btn small" type="button" data-dren="${x.id}" title="${t.rinnovo==="aggiorna"?"Nuove date e nuovo allegato sullo stesso documento: le date attuali passano nello storico":"Nuovo documento dello stesso tipo: questo passa nello storico"}">🔁 Rinnova</button>`:""}<button class="btn small" type="button" data-ded="${x.id}">${M?"Modifica":"Apri"}</button></td></tr>
@@ -5262,7 +5262,7 @@ function renderPdScheda(){
     ${cs("alloggio",`<label>Alloggio IGSA${lk("alloggio")}${pdSel("dpAll",P.alloggi.filter(a=>a.attivo||a.id===D.alloggioId),D.alloggioId,x=>x.nome,ro,"nessuno")}</label>`,"Alloggio")}
     ${cs("taglie",`<label>Taglia scarpe${lk("taglie")}${pdSel("dpTs",T.taglia_scarpe||[],D.tagliaScarpeId,tv,ro)}</label><label>Taglia giubbotto${pdSel("dpTg",T.taglia_giubbotto||[],D.tagliaGiubbottoId,tv,ro)}</label>
     <label>Taglia maglia${pdSel("dpTm",T.taglia_maglia||[],D.tagliaMagliaId,tv,ro)}</label><label>Taglia pantaloni${pdSel("dpTp",T.taglia_pantaloni||[],D.tagliaPantaloniId,tv,ro)}</label>`,"Taglie")}
-    <label>Stato<select id="dpStato" data-nosearch="1" ${ro?"disabled":""}><option value="in_forza">In forza</option><option value="cessato" ${D.stato==="cessato"?"selected":""}>Cessato</option></select></label>
+    <label>Stato<select id="dpStato" data-nosearch="1" ${ro?"disabled":""}><option value="in_forza">In forza</option><option value="potenziale" ${D.stato==="potenziale"?"selected":""}>Potenziale (candidato)</option><option value="cessato" ${D.stato==="cessato"?"selected":""}>Cessato</option></select></label>
     ${cs("note",`<label class="wide">Note${lk("note")}<textarea id="dpNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>`,"Note")}
     <div class="actions wide">${D.id&&M?`<button class="btn danger" type="button" id="dpDel">Elimina</button>`:""}<button class="btn back" type="button" id="pdBack2">Annulla</button>${M?`<button class="btn primary" type="submit">Salva anagrafica</button>`:""}</div>
    </form>
@@ -5298,6 +5298,7 @@ function pdDocForm(){
     ${f("categorie",`<div class="wide"><b style="font-size:13px">Categorie e abilitazioni</b><table class="simple">${(X.categorie||[]).map((k,i)=>`<tr><td><select data-dcat="${i}" data-nosearch="1" ${ro?"disabled":""}>${P.categoriePatente.map(v=>`<option ${v===k.cat?"selected":""}>${v}</option>`).join("")}</select></td><td><input type="date" data-dcs="${i}" value="${esc(k.scadenza||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-dcdel="${i}">✕</button>`}</td></tr>`).join("")}</table>${ro?"":`<button class="btn small" type="button" id="ddCatAdd">+ Categoria</button>`}</div>`)}
     ${f("giudizio",`<label>Giudizio<select id="ddGiu" data-nosearch="1" ${ro?"disabled":""}>${["","idoneo","idoneo con prescrizioni","idoneo con limitazioni","non idoneo temporaneo","non idoneo permanente"].map(v=>`<option ${v===X.giudizio?"selected":""}>${v}</option>`).join("")}</select></label>`)}
     ${f("limitazioni",`<label class="wide">Limitazioni / prescrizioni (una per riga)<textarea id="ddLim" rows="3" ${ro?"disabled":""}>${esc(X.limitazioni||"")}</textarea></label>${t.speciale==="visita"&&!ro?`<label class="chk wide" style="flex-direction:row"><input type="checkbox" id="ddOds" ${X.id?"":"checked"}> genera l'ordine di servizio con le limitazioni (visibile a chi non vede i dati sensibili)</label>`:""}`)}
+    ${f("tag",`<label class="wide">Tag: esperienze, abilità, lingue… <small class="note">(separati da virgola: servono per cercare i candidati)</small><input id="ddTag" value="${esc(X.tag||"")}" placeholder="es. escavatore, patente C, segnaletica, inglese" ${ro?"disabled":""}></label>`)}
     ${f("descrizione",`<label class="wide">Descrizione<textarea id="ddDesc" rows="2" ${ro?"disabled":""}>${esc(X.descrizione||"")}</textarea></label>`)}
     <label class="wide">Note<input id="ddNote" value="${esc(X.note||"")}" ${ro?"disabled":""}></label>
     ${agg&&X.id&&R.length?`<div class="wide"><b style="font-size:13px">Storico delle date</b> <span class="note">(validità precedenti dello stesso documento)</span><table class="simple">${R.map(r=>`<tr><td>${r.data?itDate(r.data):"—"}</td><td>${r.scadenza?"scad. "+itDate(r.scadenza):""}</td><td class="note">${[r.numero?"n. "+esc(r.numero):"",r.ore!=null?fmtQ(r.ore)+" h":"",r.livello?esc(r.livello):"",r.stato?esc(r.stato):""].filter(Boolean).join(" · ")}</td><td class="note">sostituite il ${esc(itDateTime(r.registrato))} ${esc(r.registratoDa)}</td><td>${ro?"":`<button class="btn small" type="button" data-drdel="${r.id}" title="Togli dallo storico (riga inserita per errore)">✕</button>`}</td></tr>`).join("")}</table></div>`:""}
@@ -5308,7 +5309,7 @@ function pdDocForm(){
 function pdLeggiDoc(){const X=S.docEd;if(!X||!$("pdDocForm"))return;const v=id=>$(id)?$(id).value:undefined;
   Object.assign(X,{data:v("ddData")??X.data,scadenza:v("ddScad")??X.scadenza,prevista:v("ddPrev")??X.prevista,tipoContratto:v("ddTc")??X.tipoContratto,ccnlLivelloId:$("ddCcnl")?+$("ddCcnl").value||0:X.ccnlLivelloId,numero:v("ddNum")??X.numero,
     stato:v("ddStato")??X.stato,ore:$("ddOre")?($("ddOre").value.trim()===""?null:parseImp($("ddOre").value)):X.ore,livello:v("ddLiv")??X.livello,rischio:v("ddRis")??X.rischio,tronco:v("ddTr")??X.tronco,contratto:v("ddCc")??X.contratto,
-    giudizio:v("ddGiu")??X.giudizio,limitazioni:v("ddLim")??X.limitazioni,descrizione:v("ddDesc")??X.descrizione,note:v("ddNote")??X.note});
+    giudizio:v("ddGiu")??X.giudizio,limitazioni:v("ddLim")??X.limitazioni,descrizione:v("ddDesc")??X.descrizione,tag:v("ddTag")??X.tag,note:v("ddNote")??X.note});
   if($("ddCon")){const [k,id]=($("ddCon").value||":").split(":");X.aqId=k==="aq"?+id:0;X.attId=k==="att"?+id:0}
   document.querySelectorAll("[data-dcat]").forEach(s=>X.categorie[+s.dataset.dcat].cat=s.value);document.querySelectorAll("[data-dcs]").forEach(s=>X.categorie[+s.dataset.dcs].scadenza=s.value)}
 function pdLeggiDip(){const D=S.dipEd;if(!$("pdForm"))return;const v=id=>$(id)?$(id).value:"";
@@ -5952,7 +5953,7 @@ $("evDlg").addEventListener("click",async e=>{if(e.target.id!=="cfProva")return;
   $("cfPres").textContent=Object.entries(r.esito).map(([k,x])=>`${k}: ${x[0]} ${x[1]}`).join(" · ")+" — Testo: "+r.testo}catch(err){strErr(err)}});
 
 /* ---------- corsi e pagamenti: totale da pagare, richiesta all'amministrazione, pagato, RP ---------- */
-async function coPApri(){S.cp=S.cp||{anno:new Date().getFullYear(),f:{forn:"",stato:"",svolti:false,q:""},sel:new Set()};
+async function coPApri(){S.cp=S.cp||{anno:new Date().getFullYear(),f:{forn:"",stato:"",svolti:false,q:""},sel:new Set(),aperti:new Set(),ck:{},listini:{}};
   try{S.cp.dati=await api("str_corsi",undefined,`&anno=${S.cp.anno}`)}catch(err){strErr(err);return}renderCoP()}
 function coPFiltrati(){const {dati,f}=S.cp,q=f.q.trim().toLowerCase();return dati.eventi.filter(e=>(!f.forn||String(e.fornitoreId)===f.forn)&&(!f.svolti||e.stato==="svolto")&&
   (!f.stato||(f.stato==="pagato"?e.pagamento==="pagato":f.stato==="richiesto"?e.pagamento!=="pagato"&&e.pagRichiesto:e.pagamento!=="pagato"&&!e.pagRichiesto))&&(!q||(e.titolo+" "+e.tipoNome+" "+e.fornitore).toLowerCase().includes(q)))}
@@ -5975,9 +5976,10 @@ function renderCoP(){const C=S.cp,P=C.dati,L=coPFiltrati(),M=P.modifica,PG=P.pag
    ${L.map(e=>{const blocc=e.pagamento==="pagato"||e.rpId;return `<tr><td><input type="checkbox" data-cpsel="${e.id}" ${C.sel.has(e.id)?"checked":""}></td><td style="white-space:nowrap">${itDate(e.data)}</td>
      <td><a href="#" data-cpev="${e.id}"><b>${esc(e.tipoNome||"—")}</b></a><br><span class="note">${esc(e.titolo)}</span></td><td>${esc(e.fornitore||"—")}</td><td class="num">${e.nPresenti}${e.stato==="svolto"&&e.nPresenti!==e.partecipanti.length?` / ${e.partecipanti.length}`:""}</td>
      <td>${e.stato==="svolto"?'<span class="pill ok">svolto</span>':'<span class="pill rule">programmato</span>'}</td>
-     <td class="num">${M&&!blocc?`<input class="tbin" data-cpimp="${e.id}" inputmode="decimal" value="${e.importo!=null?esc(String(e.importo).replace(".",",")):""}" placeholder="0,00" style="width:100px;text-align:right">`:eur(e.importo)}</td>
+     <td class="num" style="white-space:nowrap">${M&&!blocc&&!e.costi.length?`<input class="tbin" data-cpimp="${e.id}" inputmode="decimal" value="${e.importo!=null?esc(String(e.importo).replace(".",",")):""}" placeholder="0,00" style="width:100px;text-align:right">`:eur(e.importo)}
+       <br><a href="#" class="note" data-cktog="${e.id}">${C.aperti.has(e.id)?"▾":"▸"} ${e.costi.length?`${e.costi.length} voci`:(M&&!blocc?"voci dal listino":"")}</a></td>
      <td style="white-space:nowrap">${e.pagamento==="pagato"?`<span class="pill ok">pagato</span> <span class="note">${itDate(e.pagatoIl)}</span>`:`<span class="pill bad">da pagare</span>${e.pagRichiesto?`<br><span class="note">richiesto ${esc(itDateTime(e.pagRichiesto))}</span>`:""}`}</td>
-     <td>${e.rpId?`<a href="api.php?a=str_rp_stampa&id=${e.rpId}" target="_blank" rel="noopener">${esc(e.rpNumero)}</a>`:""}</td></tr>`}).join("")||`<tr><td colspan="9" class="note">Nessun corso.</td></tr>`}
+     <td>${e.rpId?`<a href="api.php?a=str_rp_stampa&id=${e.rpId}" target="_blank" rel="noopener">${esc(e.rpNumero)}</a>`:""}</td></tr>${C.aperti.has(e.id)?coPCostiHtml(e,M&&!blocc):""}`}).join("")||`<tr><td colspan="9" class="note">Nessun corso.</td></tr>`}
    </tbody><tfoot><tr><th colspan="6" style="text-align:right">Totale (${L.length} righe) · da pagare ${eur(tot(L.filter(e=>e.pagamento!=="pagato")))}</th><th class="num">${eur(tot(L))}</th><th colspan="2"></th></tr></tfoot></table></div>
    <h3 style="margin:16px 0 6px">RP di prefatturazione ${C.anno}</h3>
    ${P.rp.length?`<table class="list"><thead><tr><th>Numero</th><th>Data</th><th>Fornitore</th><th class="num">Righe</th><th class="num">Totale</th><th>Preparato da</th><th></th></tr></thead><tbody>${P.rp.map(r=>`<tr><td><b>${esc(r.numero)}</b></td><td>${itDate(r.data)}</td><td>${esc(r.fornitore)}</td><td class="num">${r.n}</td><td class="num">${eur(r.totale)}</td><td>${esc(r.creatoDa)}</td>
@@ -5998,3 +6000,309 @@ $("cpBox").addEventListener("click",async e=>{const b=e.target.closest("button,a
     if(b.id==="cpRp"){if(!(await ask(`Preparare l'RP di prefatturazione con ${ids.length} righe (stesso fornitore)?`,"Genera RP")))return;const r=await api("str_rp_genera",{ids});C.sel.clear();window.open(`api.php?a=str_rp_stampa&id=${r.id}`,"_blank");coPApri();return}
     if(b.dataset.cprpdel){if(!(await ask("Eliminare l'RP? Le righe tornano disponibili.","Elimina")))return;await api("str_rp_elimina",{id:+b.dataset.cprpdel});coPApri();return}
   }catch(err){strErr(err)}});
+
+/* righe di costo sotto il corso: voci dal listino del fornitore o righe libere, totale sulla riga del corso */
+function coPCostiHtml(e,m){const C=S.cp,R=C.ck[e.id]||(C.ck[e.id]=clone(e.costi)),L=(e.fornitoreId&&C.listini[e.fornitoreId])||null;
+  if(e.fornitoreId&&!L&&!C.listini["c"+e.fornitoreId]){C.listini["c"+e.fornitoreId]=1;api("str_forn_listino",undefined,`&fornitore=${e.fornitoreId}`).then(r=>{C.listini[e.fornitoreId]=r.voci;renderCoP()}).catch(strErr)}
+  const tot=R.reduce((a,r)=>a+Math.round((+r.quantita||0)*(+r.prezzo||0)*100)/100,0),mod=JSON.stringify(R)!==JSON.stringify(e.costi);
+  return `<tr class="cksub"><td></td><td colspan="8" style="background:var(--bg);padding:6px 10px">
+   <table class="simple" style="width:100%"><thead><tr><th>Voce</th><th>U.M.</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">Importo</th><th></th></tr></thead><tbody>
+   ${R.map((r,i)=>`<tr><td>${m?`<input class="tbin" data-ckf="descrizione" data-ckr="${e.id}|${i}" value="${esc(r.descrizione)}" style="width:100%">`:esc(r.descrizione)}${r.voceId?' <span class="note">(listino)</span>':""}</td>
+     <td>${m?`<input class="tbin" data-ckf="um" data-ckr="${e.id}|${i}" value="${esc(r.um)}" style="width:60px">`:esc(r.um)}</td>
+     <td class="num">${m?`<input class="tbin" data-ckf="quantita" data-ckr="${e.id}|${i}" value="${esc(String(r.quantita).replace(".",","))}" inputmode="decimal" style="width:70px;text-align:right">`:fmtQ(r.quantita)}</td>
+     <td class="num">${m?`<input class="tbin" data-ckf="prezzo" data-ckr="${e.id}|${i}" value="${esc(String(r.prezzo).replace(".",","))}" inputmode="decimal" style="width:90px;text-align:right">`:eur(r.prezzo)}</td>
+     <td class="num">${eur(Math.round((+r.quantita||0)*(+r.prezzo||0)*100)/100)}</td><td>${m?`<button class="btn small" type="button" data-ckdel="${e.id}|${i}">✕</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="note">Nessuna voce: il totale è quello scritto sulla riga.</td></tr>`}
+   </tbody><tfoot><tr><th colspan="4" style="text-align:right">Totale voci</th><th class="num">${eur(tot)}</th><th></th></tr></tfoot></table>
+   ${m?`<div class="actions" style="margin-top:6px;flex-wrap:wrap">${e.fornitoreId?`<select data-cklist="${e.id}" data-nosearch="1" style="max-width:340px"><option value="">+ voce dal listino di ${esc(e.fornitore)}…</option>${(L||[]).filter(v=>v.attivo).map(v=>`<option value="${v.id}">${esc((v.codice?v.codice+" · ":"")+v.descrizione)} · ${eur(v.prezzo)}/${esc(v.um)}</option>`).join("")}</select>
+      <button class="btn small" type="button" data-cklistino="${e.fornitoreId}">Listino del fornitore</button>`:`<span class="note">Indica il fornitore nell'evento per usare il suo listino.</span>`}
+      <button class="btn small" type="button" data-ckadd="${e.id}">+ riga libera</button><button class="btn small ${mod?"primary":""}" type="button" data-cksave="${e.id}" ${mod?"":"disabled"}>Salva voci e totale</button></div>`:""}</td></tr>`}
+function coPCkLeggi(){document.querySelectorAll("[data-ckr]").forEach(x=>{const [id,i]=x.dataset.ckr.split("|"),r=(S.cp.ck[id]||[])[+i];if(!r)return;const f=x.dataset.ckf;r[f]=f==="quantita"||f==="prezzo"?(x.value.trim()===""?0:parseImp(x.value)):x.value})}
+$("cpBox").addEventListener("click",async e=>{const b=e.target.closest("[data-cktog],[data-ckdel],[data-ckadd],[data-cksave],[data-cklistino]");if(!b||!S.cp)return;e.preventDefault();e.stopPropagation();const C=S.cp;
+  if(b.dataset.cktog){const id=+b.dataset.cktog;C.aperti.has(id)?C.aperti.delete(id):C.aperti.add(id);renderCoP();return}
+  coPCkLeggi();
+  if(b.dataset.ckdel){const [id,i]=b.dataset.ckdel.split("|");C.ck[id].splice(+i,1);renderCoP();return}
+  if(b.dataset.ckadd){const ev=C.dati.eventi.find(x=>x.id===+b.dataset.ckadd);C.ck[ev.id].push({voceId:0,descrizione:"",um:"cad",quantita:ev.nPresenti||1,prezzo:0});renderCoP();return}
+  if(b.dataset.cksave){const id=+b.dataset.cksave;try{const r=await api("str_evento_costi_salva",{id,righe:C.ck[id]});const ev=C.dati.eventi.find(x=>x.id===id);ev.costi=clone(C.ck[id]);if(r.importo!=null)ev.importo=r.importo;toast("Voci salvate: totale "+eur(ev.importo));renderCoP()}catch(err){strErr(err)}return}
+  if(b.dataset.cklistino){flApri(+b.dataset.cklistino)}},true);
+$("cpBox").addEventListener("change",e=>{const t=e.target;if(!S.cp)return;
+  if(t.dataset.cklist&&t.value){coPCkLeggi();const ev=S.cp.dati.eventi.find(x=>x.id===+t.dataset.cklist),v=(S.cp.listini[ev.fornitoreId]||[]).find(x=>x.id===+t.value);if(v)S.cp.ck[ev.id].push({voceId:v.id,descrizione:(v.codice?v.codice+" · ":"")+v.descrizione,um:v.um,quantita:v.um==="cad"||v.um==="pers"?(ev.nPresenti||1):1,prezzo:v.prezzo});renderCoP();e.stopPropagation();return}
+  if(t.dataset.ckr){coPCkLeggi();renderCoP();e.stopPropagation()}},true);
+/* listino del fornitore: voci dei corsi con prezzo */
+async function flApri(fid){let r;try{r=await api("str_forn_listino",undefined,`&fornitore=${fid}`)}catch(err){strErr(err);return}S.fl={fid,voci:r.voci,nome:(S.cp.dati.eventi.find(x=>x.fornitoreId===fid)||{}).fornitore||""};flRender();const d=$("flDlg");if(!d.open)d.showModal()}
+function flRender(){const F=S.fl;$("flDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">Listino di ${esc(F.nome)}</h2><button class="btn small" type="button" id="flChiudi">Chiudi</button></div>
+  <p class="note">Voci dei corsi del fornitore (es. corso antincendio a persona). Nelle righe di costo dei corsi si scelgono da qui; la quantità proposta è il numero di partecipanti per le voci a persona («pers» o «cad»).</p>
+  <table class="simple" style="width:100%"><thead><tr><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="num">Prezzo €</th><th>Attiva</th><th></th></tr></thead><tbody>
+  ${F.voci.map((v,i)=>`<tr><td><input class="tbin" data-flf="codice" data-fli="${i}" value="${esc(v.codice)}" style="width:90px"></td><td><input class="tbin" data-flf="descrizione" data-fli="${i}" value="${esc(v.descrizione)}" style="width:100%"></td>
+    <td><input class="tbin" data-flf="um" data-fli="${i}" value="${esc(v.um)}" style="width:60px"></td><td class="num"><input class="tbin" data-flf="prezzo" data-fli="${i}" value="${esc(String(v.prezzo).replace(".",","))}" inputmode="decimal" style="width:90px;text-align:right"></td>
+    <td><input type="checkbox" data-flf="attivo" data-fli="${i}" ${v.attivo?"checked":""}></td><td><button class="btn small" type="button" data-fldel="${i}">✕</button></td></tr>`).join("")}</tbody></table>
+  <div class="actions" style="margin-top:8px"><button class="btn" type="button" id="flAdd">+ Voce</button><button class="btn primary" type="button" id="flSalva">Salva listino</button></div>`}
+function flLeggi(){document.querySelectorAll("[data-fli]").forEach(x=>{const v=S.fl.voci[+x.dataset.fli],f=x.dataset.flf;v[f]=f==="attivo"?(x.checked?1:0):f==="prezzo"?parseImp(x.value):x.value})}
+$("flDlg").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.fl)return;
+  if(b.id==="flChiudi"){$("flDlg").close();return}
+  flLeggi();
+  if(b.id==="flAdd"){S.fl.voci.push({id:0,codice:"",descrizione:"",um:"pers",prezzo:0,attivo:1});flRender();return}
+  if(b.dataset.fldel){S.fl.voci.splice(+b.dataset.fldel,1);flRender();return}
+  if(b.id==="flSalva"){try{await api("str_forn_listino_salva",{fornitoreId:S.fl.fid,voci:S.fl.voci});toast("Listino salvato");$("flDlg").close();delete S.cp.listini[S.fl.fid];delete S.cp.listini["c"+S.fl.fid];renderCoP()}catch(err){strErr(err)}}});
+
+/* ================= Selezione e assunzioni (Personale) e Richieste al personale (Operativo) ================= */
+const HR_COL={inviata:"#e8eef9",presa_in_carico:"#fff1cc",programmato:"#ffe7c2",colloquio_fatto:"#e6f2ff",proposta:"#efe8f7",chiusa:"#dff1e6",annullata:"#eee",
+  bozza:"#eee",da_autorizzare:"#fff1cc",autorizzata:"#e6f2ff",accettata:"#dff1e6",rifiutata:"#fde3e1",firmata:"#cdebd7",da_valutare:"#e8eef9",idoneo:"#dff1e6",non_idoneo:"#fde3e1",assunto:"#cdebd7",ritirato:"#eee"};
+const hrPill=(gr,k)=>`<span class="pill" style="background:${HR_COL[k]||"#eee"};color:#123">${esc((S.hr.dati.stati[gr]||{})[k]||k)}</span>`;
+const hrDt=s=>s?itDateTime(s):"";
+async function hrApri(modo){S.hr=S.hr&&S.hr.modo===modo?S.hr:{modo,tab:modo==="operativo"?"richieste":"richieste",f:{stato:"aperte",q:""},aperta:null,nuova:null,lettera:null};
+  try{S.hr.dati=await api("hr_dati")}catch(err){strErr(err);return}
+  if(S.hr.apriLettera){const id=S.hr.apriLettera;S.hr.apriLettera=null;return hrLettera(id)}
+  hrRender()}
+function hrBox(){return $(S.hr.modo==="operativo"?"hrOpBox":"hrBox")}
+function hrRender(){const H=S.hr,P=H.dati,G=P.permessi,op=H.modo==="operativo";
+  if(H.lettera)return hrRenderLettera();
+  const daAut=P.lettere.filter(l=>l.stato==="da_autorizzare").length;
+  const tabs=op?[]:[["richieste",`Richieste (${P.richieste.filter(r=>!["chiusa","annullata"].includes(r.stato)).length})`],...(G.vedeLettere?[["proposte","Proposte"],["assunzioni","Assunzioni"]]:[]),...(G.autorizza?[["autorizza",`Da autorizzare (${daAut})`]]:[]),...(G.gestisci?[["cv","Cerca nei CV"]]:[])];
+  let corpo="";
+  if(H.tab==="richieste")corpo=hrRichiesteHtml();
+  else if(H.tab==="cv")corpo=hrCvHtml();
+  else corpo=hrLettereHtml(H.tab==="proposte"?"proposta":H.tab==="assunzioni"?"assunzione":null);
+  hrBox().innerHTML=`<div class="card" style="max-width:none"><div class="rowflex" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">${op?"Richieste all'ufficio personale":"Selezione e assunzioni"}</h2>
+    <span class="actions" style="flex-wrap:wrap">${G.richiedi?`<button class="btn primary" type="button" data-hrnew="cv">+ Valutazione di un CV</button><button class="btn" type="button" data-hrnew="ricerca">+ Ricerca e selezione</button>`:""}
+    ${!op&&G.gestisci?`<button class="btn" type="button" id="hrPropDir">+ Proposta a un dipendente</button><button class="btn" type="button" id="hrCfg">⚙ Impostazioni</button>`:""}${!op&&G.autorizza?`<button class="btn" type="button" id="hrFirma">✍ La mia firma</button>`:""}</span></div>
+    ${tabs.length?`<div class="seg" style="margin:10px 0">${tabs.map(([k,v])=>`<button type="button" class="btn small ${H.tab===k?"primary":""}" data-hrtab="${k}">${v}</button>`).join("")}</div>`:""}
+    ${H.nuova?hrNuovaHtml():""}${H.cfg?hrCfgHtml():""}${H.propDir?hrPropDirHtml():""}
+    ${corpo}</div>`;
+  allCaricaTutti(hrBox())}
+function hrFiltriHtml(stati){const f=S.hr.f;return `<div class="frm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:0;margin:6px 0"><label>Stato<select id="hrFst" data-nosearch="1"><option value="aperte">in corso</option><option value="" ${f.stato===""?"selected":""}>tutti</option>${Object.entries(stati).map(([k,v])=>`<option value="${k}" ${f.stato===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+  <label>Cerca<input id="hrFq" value="${esc(f.q)}" placeholder="nome, ruolo, area, utente"></label></div>`}
+const HR_CHIUSI=["chiusa","annullata","rifiutata","firmata"];
+function hrRichiesteHtml(){const H=S.hr,P=H.dati,f=H.f,q=f.q.trim().toLowerCase();
+  const L=P.richieste.filter(r=>(f.stato==="aperte"?!HR_CHIUSI.includes(r.stato):!f.stato||r.stato===f.stato)&&(!q||[r.ruolo,r.area,r.richiedente,r.note,...r.candidati.map(c=>c.dipendente.nome)].join(" ").toLowerCase().includes(q)));
+  return hrFiltriHtml(P.stati.richiesta)+`<div style="overflow:auto"><table class="list"><thead><tr><th>N.</th><th>Tipo</th><th>Ruolo / candidati</th><th>Area</th><th>Richiesta da</th><th>Stato</th><th>Ultimo aggiornamento</th></tr></thead><tbody>
+   ${L.map(r=>`<tr class="click" data-hrric="${r.id}" style="${H.aperta===r.id?"background:var(--accent-soft)":""}"><td><b>${r.id}</b></td><td>${r.tipo==="cv"?"Valutazione CV":"Ricerca"}${r.origine==="personale"?' <span class="note">(personale)</span>':""}</td>
+     <td>${r.ruolo?`<b>${esc(r.ruolo)}</b>${r.tipo==="ricerca"&&r.posti>1?` · ${r.posti} posti`:""}<br>`:""}<span class="note">${r.candidati.map(c=>esc(c.dipendente.nome)).join(", ")||"nessun candidato"}</span></td>
+     <td>${esc(r.area||"—")}</td><td>${esc(r.richiedente)}<br><span class="note">${hrDt(r.richiestoIl)}</span></td>
+     <td>${hrPill("richiesta",r.stato)}${r.dataColloquio&&["programmato"].includes(r.stato)?`<br><span class="note">colloquio ${hrDt(r.dataColloquio)}</span>`:""}</td><td class="note">${hrDt(r.aggiornato)} ${esc(r.aggiornatoDa)}</td></tr>
+     ${H.aperta===r.id?`<tr><td colspan="7" style="padding:0">${hrRichiestaDett(r)}</td></tr>`:""}`).join("")||`<tr><td colspan="7" class="note">Nessuna richiesta.</td></tr>`}</tbody></table></div>`}
+function hrStoricoHtml(L,gr){return L&&L.length?`<details style="margin-top:6px"><summary class="note" style="cursor:pointer">Storico (${L.length})</summary><table class="simple">${L.slice().reverse().map(s=>`<tr><td class="note" style="white-space:nowrap">${hrDt(s.quando)}</td><td>${hrPill(gr,s.stato)}</td><td>${esc(s.nota)}</td><td class="note">${esc(s.utente)}</td></tr>`).join("")}</table></details>`:""}
+function hrRichiestaDett(r){const H=S.hr,P=H.dati,G=P.permessi,gest=G.gestisci&&H.modo!=="operativo",mia=r.richiestoDa===P.utente.username;
+  const lett=c=>P.lettere.filter(l=>l.candidatoId===c.id);
+  return `<div style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0">
+   <div class="rowflex"><b>${r.tipo==="cv"?"Valutazione di un CV":"Ricerca e selezione"} n. ${r.id}</b><button class="btn small" type="button" data-hrric="${r.id}">Chiudi</button></div>
+   ${r.descrizione?`<p style="margin:6px 0"><b>Descrizione del ruolo:</b> ${esc(r.descrizione)}</p>`:""}${r.note?`<p style="margin:6px 0"><b>Note:</b> ${esc(r.note)}</p>`:""}
+   <p class="note" style="margin:4px 0">Richiesta da ${esc(r.richiedente)} il ${hrDt(r.richiestoIl)}${r.assegnatoA?` · in carico a ${esc(r.assegnatoA)}`:""}${r.dataColloquio?` · colloquio ${hrDt(r.dataColloquio)}`:""}</p>
+   ${gest?`<div class="actions" style="flex-wrap:wrap;margin:6px 0">${["presa_in_carico","colloquio_fatto","proposta","chiusa","annullata"].map(k=>`<button class="btn small ${r.stato===k?"primary":""}" type="button" data-hrst="${r.id}|${k}">${esc(P.stati.richiesta[k])}</button>`).join("")}
+     <input type="datetime-local" id="hrDc${r.id}" value="${esc((r.dataColloquio||"").replace(" ","T").slice(0,16))}" style="width:200px"><button class="btn small" type="button" data-hrst="${r.id}|programmato">Programma colloquio</button>
+     <input id="hrNota${r.id}" placeholder="nota (facoltativa)" style="width:220px"></div>`:mia&&r.stato==="inviata"?`<div class="actions"><button class="btn small danger" type="button" data-hrst="${r.id}|annullata">Annulla la richiesta</button></div>`:""}
+   <b style="font-size:13px">Candidati</b>
+   <table class="simple" style="width:100%"><thead><tr><th>Candidato</th><th>Contatti</th><th>Stato</th><th>Colloquio</th><th>CV</th><th>Lettere</th><th></th></tr></thead><tbody>
+   ${r.candidati.map(c=>`<tr><td><a href="#strdip/${c.dipendente.id}" target="_blank" rel="noopener"><b>${esc(c.dipendente.nome)}</b></a> ${c.dipendente.stato==="potenziale"?'<span class="pill warn">potenziale</span>':""}${c.note?`<br><span class="note">${esc(c.note)}</span>`:""}</td>
+     <td class="note">${esc(c.dipendente.telefono)}<br>${esc(c.dipendente.email)}</td>
+     <td>${gest?`<select data-hrcst="${c.id}" data-nosearch="1">${Object.entries(P.stati.candidato).map(([k,v])=>`<option value="${k}" ${c.stato===k?"selected":""}>${esc(v)}</option>`).join("")}</select>`:hrPill("candidato",c.stato)}</td>
+     <td>${gest?`<input type="datetime-local" data-hrcdc="${c.id}" value="${esc((c.dataColloquio||"").replace(" ","T").slice(0,16))}">`:hrDt(c.dataColloquio)}</td>
+     <td>${c.cvDoc?`<a class="btn small" href="#strdip/${c.dipendente.id}" target="_blank" rel="noopener" title="Apri la scheda con il CV">CV</a>`:""}</td>
+     <td>${lett(c).map(l=>`<a href="#" data-hrlet="${l.id}">${esc(l.numero)}</a> ${hrPill("lettera",l.stato)}`).join("<br>")}</td>
+     <td style="text-align:right;white-space:nowrap">${gest?`<button class="btn small" type="button" data-hrprop="${c.id}">Crea proposta</button> <button class="btn small" type="button" data-hrctogli="${c.id}">✕</button>`:""}</td></tr>
+     ${c.cvDoc&&(gest||mia)?`<tr><td colspan="7" style="padding:2px 8px">${allBoxHtml("str_dipdoc",c.cvDoc,"File del CV di "+c.dipendente.nome)}</td></tr>`:""}
+     ${H.propCand===c.id?`<tr><td colspan="7">${hrPropFormHtml("c"+c.id)}</td></tr>`:""}`).join("")||`<tr><td colspan="7" class="note">Nessun candidato.</td></tr>`}</tbody></table>
+   ${gest?`<details style="margin-top:6px" ${H.addCand===r.id?"open":""}><summary style="cursor:pointer"><b>+ Aggiungi candidato</b></summary><div class="frm" style="padding:6px 0">
+     <label class="wide">Dipendente esistente (potenziali, in forza, cessati)<select id="hrAcDip${r.id}"><option value="">— oppure inserisci un nuovo candidato qui sotto —</option>${P.dipendenti.filter(d=>!r.candidati.some(c=>c.dipendente.id===d.id)).map(d=>`<option value="${d.id}">${esc(d.nome)}${d.stato!=="in_forza"?" ("+d.stato+")":""}</option>`).join("")}</select></label>
+     <label>Cognome<input id="hrAcCog${r.id}"></label><label>Nome<input id="hrAcNom${r.id}"></label><label>Telefono<input id="hrAcTel${r.id}"></label><label>Email<input id="hrAcMail${r.id}" type="email"></label>
+     <label class="wide">Tag del CV (esperienze, abilità)<input id="hrAcTag${r.id}" placeholder="es. escavatore, patente C"></label><label class="wide">File del CV<input type="file" id="hrAcFile${r.id}" multiple></label>
+     <div class="actions wide"><button class="btn primary" type="button" data-hracadd="${r.id}">Aggiungi</button></div></div></details>`:""}
+   ${hrStoricoHtml(r.storico,"richiesta")}</div>`}
+function hrNuovaHtml(){const H=S.hr,P=H.dati,n=H.nuova,cv=n.tipo==="cv";
+  return `<form id="hrNuovaForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:8px 0" autocomplete="off">
+   <div class="wide rowflex"><b>${cv?"Nuova richiesta di valutazione di un CV":"Nuova richiesta di ricerca e selezione"}</b><button class="btn small" type="button" id="hrNuovaChiudi">Chiudi</button></div>
+   ${cv?`<label>Cognome del candidato<input id="hnCog" required></label><label>Nome<input id="hnNom"></label><label>Telefono<input id="hnTel"></label><label>Email<input id="hnMail" type="email"></label>
+     <label class="wide">Ruolo per cui valutarlo<input id="hnRuolo" placeholder="es. operaio manutenzione stradale"></label>
+     <label class="wide">Tag (esperienze, abilità) <small class="note">facoltativi</small><input id="hnTag" placeholder="es. escavatore, patente C"></label>
+     <label class="wide">File del CV<input type="file" id="hnFile" multiple required></label>`
+    :`<label class="wide">Ruolo ricercato<input id="hnRuolo" required></label><label>Numero di persone<input id="hnPosti" inputmode="numeric" value="1"></label>
+     <label class="wide">Descrizione del ruolo<textarea id="hnDesc" rows="3" placeholder="attività, requisiti, patenti e abilitazioni, periodo…"></textarea></label>`}
+   <label>Area<select id="hnArea"><option value="">—</option>${P.aree.map(a=>`<option value="${a.id}" ${a.id===P.utente.areaId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>
+   <label class="wide">Note<textarea id="hnNote" rows="2"></textarea></label>
+   <div class="actions wide"><button class="btn primary" type="submit">Invia la richiesta all'ufficio personale</button></div></form>`}
+function hrLettereHtml(gen){const H=S.hr,P=H.dati,f=H.f,q=f.q.trim().toLowerCase();
+  const L=P.lettere.filter(l=>(gen?l.genere===gen:l.stato==="da_autorizzare")&&(gen?(f.stato==="aperte"?!HR_CHIUSI.includes(l.stato):!f.stato||l.stato===f.stato):true)&&(!q||[l.dipendente.nome,l.ccnl,l.numero,l.creatoDa,l.autorizzataDa].join(" ").toLowerCase().includes(q)));
+  return (gen?hrFiltriHtml(P.stati.lettera):`<p class="note">Proposte e lettere di assunzione in attesa della tua autorizzazione: aprile, controlla il testo e autorizza (la tua firma viene stampata sulla lettera).</p>`)+`<div style="overflow:auto"><table class="list"><thead><tr><th>N.</th><th>Candidato</th><th>CCNL</th><th>Stato</th><th>Creata</th><th>Autorizzata</th><th>Inviata</th><th>Esito</th></tr></thead><tbody>
+   ${L.map(l=>`<tr class="click" data-hrlet="${l.id}"><td><b>${esc(l.numero)}</b>${l.genere==="assunzione"?"":""}</td><td>${esc(l.dipendente.nome)} ${l.dipendente.stato==="potenziale"?'<span class="pill warn">potenziale</span>':""}</td><td>${esc(l.ccnl)}</td><td>${hrPill("lettera",l.stato)}</td>
+     <td class="note">${hrDt(l.creato)}<br>${esc(l.creatoDa)}</td><td class="note">${l.autorizzataIl?hrDt(l.autorizzataIl)+"<br>"+esc(l.autorizzataDa):""}</td><td class="note">${l.inviataIl?hrDt(l.inviataIl)+"<br>"+esc(l.inviataA):""}</td><td class="note">${l.esitoIl?hrDt(l.esitoIl):""}</td></tr>`).join("")||`<tr><td colspan="8" class="note">Nessuna.</td></tr>`}</tbody></table></div>`}
+function hrCvHtml(){const H=S.hr,R=H.cvRis;return `<div class="frm" style="display:flex;gap:10px;align-items:end;padding:0;margin:6px 0"><label style="flex:1">Cerca nei CV e nei documenti con tag (esperienze, abilità, nome)<input id="hrCvQ" value="${esc(H.cvQ||"")}" placeholder="es. escavatore patente C"></label><button class="btn" type="button" id="hrCvVai">Cerca</button></div>
+  ${R?`<table class="list"><thead><tr><th>Persona</th><th>Documento</th><th>Tag</th><th>Data</th><th></th></tr></thead><tbody>${R.map(x=>`<tr><td><b>${esc(x.dipendente.nome)}</b> ${x.dipendente.stato!=="in_forza"?`<span class="pill warn">${esc(x.dipendente.stato)}</span>`:""}</td><td>${esc(x.tipo)}${x.descrizione?`<br><span class="note">${esc(x.descrizione)}</span>`:""}</td>
+    <td>${x.tag.split(",").filter(t=>t.trim()).map(t=>`<span class="pill tip">${esc(t.trim())}</span>`).join("")}</td><td>${itDate(x.data)}</td><td><a class="btn small" href="#strdip/${x.dipendente.id}/${x.tipoId}" target="_blank" rel="noopener">Scheda${x.nAllegati?" 📎"+x.nAllegati:""}</a></td></tr>`).join("")||`<tr><td colspan="5" class="note">Nessun risultato.</td></tr>`}</tbody></table>`:`<p class="note">I tag si scrivono nei documenti CV (e negli altri tipi con il campo «Tag») della scheda del dipendente o del candidato.</p>`}`}
+function hrPropFormHtml(k){const P=S.hr.dati,F=S.hr.pf||{};const cc=P.ccnl.find(c=>c.id===F.ccnl);const mod=P.modelli.filter(m=>m.genere==="proposta"&&m.attivo&&(!m.ccnl.length||m.ccnl.includes(F.ccnl)));
+  return `<div class="frm" style="border:1px dashed var(--accent);border-radius:8px;padding:8px" data-pfk="${k}"><label>CCNL<select id="pfCcnl" data-nosearch="1"><option value="">— scegli —</option>${P.ccnl.filter(c=>c.attivo).map(c=>`<option value="${c.id}" ${c.id===F.ccnl?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
+   <label>Livello e qualifica<select id="pfLiv" data-nosearch="1"><option value="">—</option>${(cc?cc.livelli:[]).map(l=>`<option value="${l.id}">${esc(l.nome)}</option>`).join("")}</select></label>
+   <label>Modello<select id="pfMod" data-nosearch="1">${mod.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join("")||`<option value="">nessun modello per questo CCNL</option>`}</select></label>
+   <div class="actions" style="align-self:end"><button class="btn primary" type="button" data-pfcrea="${k}">Crea la proposta</button><button class="btn" type="button" data-pfann="1">Annulla</button></div></div>`}
+function hrPropDirHtml(){const P=S.hr.dati;return `<div style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:8px 0"><div class="rowflex"><b>Proposta di assunzione a un dipendente (senza richiesta)</b><button class="btn small" type="button" id="hrPropDirChiudi">Chiudi</button></div>
+  <label class="frm" style="padding:6px 0">Dipendente o candidato<select id="pfDip"><option value="">— scegli —</option>${P.dipendenti.map(d=>`<option value="${d.id}" ${d.id===S.hr.pfDip?"selected":""}>${esc(d.nome)}${d.stato!=="in_forza"?" ("+d.stato+")":""}</option>`).join("")}</select></label>${hrPropFormHtml("d")}</div>`}
+function hrCfgHtml(){const c=S.hr.dati.config;return `<form id="hrCfgForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:8px 0" autocomplete="off"><div class="wide rowflex"><b>Impostazioni della selezione</b><button class="btn small" type="button" id="hrCfgChiudi">Chiudi</button></div>
+  <label>Ragione sociale breve {{azienda}}<input id="hcAz" value="${esc(c.aziendaNome)}"></label><label>Legale rappresentante {{rappresentante}}<input id="hcRap" value="${esc(c.rappresentante)}"></label><label>Luogo della firma {{luogo}}<input id="hcLuogo" value="${esc(c.luogo)}"></label>
+  <label class="wide">Dati del datore di lavoro {{azienda_dati}}<textarea id="hcDati" rows="3">${esc(c.aziendaDati)}</textarea></label>
+  <label class="wide">Email dell'ufficio personale (avviso di nuove richieste)<input id="hcMp" value="${esc(c.emailPersonale)}"></label><label class="wide">Email di chi autorizza (avviso di lettere da autorizzare)<input id="hcMa" value="${esc(c.emailAutorizzazioni)}"></label>
+  <label>Validità della proposta (giorni)<input id="hcVal" inputmode="numeric" value="${c.validitaGiorni}"></label><div class="actions wide"><button class="btn primary" type="submit">Salva</button></div></form>`}
+/* ---- eventi della lista ---- */
+async function hrRicarica(){try{S.hr.dati=await api("hr_dati")}catch(err){strErr(err);return}hrRender()}
+function hrClick(e){const b=e.target.closest("button,a,tr[data-hrric],tr[data-hrlet]");if(!b||!S.hr)return;const H=S.hr,P=H.dati,ds=b.dataset;
+  if(b.tagName==="A"&&b.getAttribute("href")&&!b.getAttribute("href").startsWith("#strdip")&&!ds.hrlet)return;
+  if(b.tagName==="A"&&b.getAttribute("href")&&b.getAttribute("href").startsWith("#strdip"))return;
+  (async()=>{try{
+  if(ds.hrtab){H.tab=ds.hrtab;H.f.stato="aperte";hrRender();return}
+  if(ds.hrnew){H.nuova={tipo:ds.hrnew};hrRender();return}
+  if(b.id==="hrNuovaChiudi"){H.nuova=null;hrRender();return}
+  if(b.id==="hrCfg"){H.cfg=!H.cfg;hrRender();return}if(b.id==="hrCfgChiudi"){H.cfg=false;hrRender();return}
+  if(b.id==="hrPropDir"){H.propDir=true;H.pf={};hrRender();return}if(b.id==="hrPropDirChiudi"){H.propDir=false;hrRender();return}
+  if(b.id==="hrFirma"){hrFirmaApri();return}
+  if(ds.hrric&&!e.target.closest("input,select,textarea,.allbox")){e.preventDefault();H.aperta=H.aperta===+ds.hrric?null:+ds.hrric;H.propCand=null;hrRender();return}
+  if(ds.hrlet){e.preventDefault();hrLettera(+ds.hrlet);return}
+  if(ds.hrst){const [id,st]=ds.hrst.split("|");const nota=$("hrNota"+id)?$("hrNota"+id).value:"";const dc=$("hrDc"+id)?$("hrDc"+id).value:"";
+    if(st==="annullata"&&!(await ask("Annullare la richiesta?","Annulla richiesta")))return;await api("hr_richiesta_stato",{id:+id,stato:st,nota,dataColloquio:dc});toast("Stato aggiornato");hrRicarica();return}
+  if(ds.hrprop){H.propCand=H.propCand===+ds.hrprop?null:+ds.hrprop;H.pf={};hrRender();return}
+  if(ds.pfann){H.propCand=null;H.propDir=false;hrRender();return}
+  if(ds.pfcrea){const k=ds.pfcrea,body={genere:"proposta",ccnlId:+$("pfCcnl").value||0,livelloId:+$("pfLiv").value||0,modelloId:+$("pfMod").value||0};
+    if(k==="d"){body.dipendenteId=+$("pfDip").value||0;if(!body.dipendenteId){toast("Scegli il dipendente");return}}else body.candidatoId=+k.slice(1);
+    if(!body.ccnlId){toast("Scegli il CCNL");return}const r=await api("hr_lettera_nuova",body);toast("Proposta creata: completa i dati");H.propCand=null;H.propDir=false;await hrRicarica();hrLettera(r.id);return}
+  if(ds.hrctogli){if(!(await ask("Togliere il candidato dalla richiesta? (resta tra i potenziali)","Togli")))return;await api("hr_candidato_togli",{id:+ds.hrctogli});hrRicarica();return}
+  if(ds.hracadd){const r=+ds.hracadd,v=id=>$(id+r)?$(id+r).value:"";const dip=+v("hrAcDip")||0,files=$("hrAcFile"+r).files;
+    if(!dip&&!v("hrAcCog").trim()){toast("Scegli un dipendente o scrivi il cognome del nuovo candidato");return}
+    const x=await api("hr_candidato_salva",{richiestaId:r,dipendenteId:dip,candidato:{cognome:v("hrAcCog"),nome:v("hrAcNom"),telefono:v("hrAcTel"),email:v("hrAcMail")},conCv:files.length?1:0,tag:v("hrAcTag")});
+    if(files.length&&x.docId)await caricaFile("str_dipdoc",x.docId,files);toast("Candidato aggiunto");H.addCand=null;hrRicarica();return}
+  if(b.id==="hrCvVai"){H.cvQ=$("hrCvQ").value;const r=await api("hr_cv_cerca",undefined,`&q=${encodeURIComponent(H.cvQ)}`);H.cvRis=r.risultati;hrRender();return}
+  }catch(err){strErr(err)}})()}
+function hrChange(e){const t=e.target;if(!S.hr)return;const H=S.hr;
+  if(t.id==="hrFst"){H.f.stato=t.value;hrRender();return}
+  if(t.id==="pfCcnl"){H.pf={ccnl:+t.value||0};if($("pfDip"))H.pfDip=+$("pfDip").value||0;hrRender();return}
+  if(t.dataset.hrcst||t.dataset.hrcdc){const id=+(t.dataset.hrcst||t.dataset.hrcdc),row=t.closest("tr");const st=row.querySelector("[data-hrcst]").value,dc=row.querySelector("[data-hrcdc]").value;
+    const c=H.dati.richieste.flatMap(r=>r.candidati).find(x=>x.id===id);api("hr_candidato_salva",{id,stato:st,dataColloquio:dc,note:c?c.note:""}).then(()=>{toast("Candidato aggiornato");hrRicarica()}).catch(strErr)}}
+function hrInput(e){if(e.target.id==="hrFq"){S.hr.f.q=e.target.value;clearTimeout(S.hr.qt);S.hr.qt=setTimeout(()=>{hrRender();const q=$("hrFq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},300)}}
+async function hrSubmit(e){const H=S.hr;if(!H)return;
+  if(e.target.id==="hrNuovaForm"){e.preventDefault();const v=id=>$(id)?$(id).value:"",cv=H.nuova.tipo==="cv";
+    try{const r=await api("hr_richiesta_salva",{tipo:H.nuova.tipo,daOperativo:H.modo==="operativo",areaId:+v("hnArea")||0,ruolo:v("hnRuolo"),descrizione:v("hnDesc"),posti:+v("hnPosti")||1,note:v("hnNote"),tag:v("hnTag"),
+      candidato:cv?{cognome:v("hnCog"),nome:v("hnNom"),telefono:v("hnTel"),email:v("hnMail")}:null});
+      if(cv&&r.docId&&$("hnFile").files.length)await caricaFile("str_dipdoc",r.docId,$("hnFile").files);
+      toast("Richiesta inviata all'ufficio personale",6000);H.nuova=null;H.aperta=r.id;hrRicarica()}catch(err){strErr(err)}return}
+  if(e.target.id==="hrCfgForm"){e.preventDefault();const v=id=>$(id).value;try{const r=await api("hr_cfg_salva",{aziendaNome:v("hcAz"),rappresentante:v("hcRap"),luogo:v("hcLuogo"),aziendaDati:v("hcDati"),emailPersonale:v("hcMp"),emailAutorizzazioni:v("hcMa"),validitaGiorni:+v("hcVal")||7});
+    H.dati.config=r.config;H.cfg=false;toast("Impostazioni salvate");hrRender()}catch(err){strErr(err)}}}
+["hrBox","hrOpBox"].forEach(id=>{const el=$(id);el.addEventListener("click",hrClick);el.addEventListener("change",hrChange);el.addEventListener("input",hrInput);el.addEventListener("submit",hrSubmit)});
+function hrFirmaApri(){const P=S.hr.dati;$("flDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">La mia firma</h2><button class="btn small" type="button" onclick="this.closest('dialog').close()">Chiudi</button></div>
+  <p class="note">Immagine (PNG o JPG, meglio con sfondo bianco o trasparente) della tua firma: viene stampata sulle proposte e sulle lettere di assunzione che autorizzi. Carica un nuovo file per sostituirla.</p>${allBoxHtml("str_hr_firma",P.utente.id,"Firma")}`;
+  const d=$("flDlg");if(!d.open)d.showModal();allCaricaTutti(d)}
+
+/* ---- lettera (proposta o assunzione) ---- */
+async function hrLettera(id){try{const r=await api("hr_lettera",undefined,`&id=${id}`);S.hr.lettera=r.lettera;S.hr.lettOrig=JSON.stringify(r.lettera)}catch(err){strErr(err);return}hrRenderLettera();scrollTo(0,0)}
+function hrTestoHtml(C,m,modulo){const dis=m?"":"disabled";
+  return `<label class="wide">Titolo <small class="note">(una riga per ogni riga del titolo)</small><textarea data-hrt="titolo" rows="2" ${dis}>${esc(C.titolo||"")}</textarea></label>
+   ${modulo&&C.file!==undefined&&C.file?"":`<label class="wide">Intestazione${modulo?"":" (le parti)"}<textarea data-hrt="intestazione" rows="4" ${dis}>${esc(C.intestazione||"")}</textarea></label>
+   <div class="wide"><b style="font-size:13px">${modulo?"Testo":"Articoli"}</b> <span class="note">${modulo?"":"(numerati da soli «Art. 1) …»; «senza numero» per articoli come 3bis)"}</span>
+   ${(C.sezioni||[]).map((s,i)=>`<div class="pvs" data-hrsi="${i}" style="border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0"><div class="rowflex"><input class="tbin" data-hrs="titolo" value="${esc(s.titolo)}" placeholder="Titolo dell'articolo" style="flex:1" ${dis}>
+     ${modulo?"":`<label class="chk" style="flex-direction:row;font-size:12px"><input type="checkbox" data-hrs="nonum" ${s.nonum?"checked":""} ${dis}> senza numero</label>`}
+     ${m?`<span class="actions"><button class="btn small" type="button" data-hrsm="${i}|-1">↑</button><button class="btn small" type="button" data-hrsm="${i}|1">↓</button><button class="btn small danger" type="button" data-hrsdel="${i}">✕</button></span>`:""}</div>
+     <textarea data-hrs="testo" rows="${Math.min(12,Math.max(3,Math.ceil(String(s.testo).length/110)+String(s.testo).split("\n").length))}" style="width:100%" ${dis}>${esc(s.testo)}</textarea></div>`).join("")}
+   ${m?`<button class="btn small" type="button" data-hrsadd="1">+ ${modulo?"Paragrafo":"Articolo"}</button>`:""}</div>
+   ${modulo?`<label>Firme<select data-hrt="firme" data-nosearch="1" ${dis}>${[["lavoratore","Firma del lavoratore"],["entrambi","Ditta e lavoratore"],["ricevuta","Firma per ricevuta"],["nessuna","Nessuna"]].map(([k,v])=>`<option value="${k}" ${(C.firme||"lavoratore")===k?"selected":""}>${v}</option>`).join("")}</select></label>
+     <label class="wide">Testo dopo le firme<textarea data-hrt="dopoFirme" rows="2" ${dis}>${esc(C.dopoFirme||"")}</textarea></label>`
+   :`<label class="wide">Chiusura (prima delle firme)<textarea data-hrt="chiusura" rows="1" ${dis}>${esc(C.chiusura||"")}</textarea></label>
+     <label class="wide">Per accettazione (ex art. 1341 c.c.) <small class="note">vuoto = non stampata</small><textarea data-hrt="accettazione" rows="4" ${dis}>${esc(C.accettazione||"")}</textarea></label>
+     <label class="wide">Per ricevuta <small class="note">vuoto = non stampata</small><textarea data-hrt="ricevuta" rows="2" ${dis}>${esc(C.ricevuta||"")}</textarea></label>`}`}
+   <p class="note wide">Nei testi: una riga che inizia con <b>-</b> è un punto elenco, con <b>::</b> è centrata; <b>**testo**</b> in grassetto. I segnaposto <code>{{…}}</code> si riempiono da soli con i dati della lettera e del dipendente.</p>`}
+function hrTestoLeggi(box,C){box.querySelectorAll("[data-hrt]").forEach(x=>C[x.dataset.hrt]=x.value);box.querySelectorAll("[data-hrsi]").forEach(d=>{const s=C.sezioni[+d.dataset.hrsi];d.querySelectorAll("[data-hrs]").forEach(x=>{s[x.dataset.hrs]=x.type==="checkbox"?(x.checked?1:0):x.value})})}
+function hrTestoClick(b,C){if(b.dataset.hrsm){const [i,d]=b.dataset.hrsm.split("|").map(Number),j=i+d;if(j<0||j>=C.sezioni.length)return true;[C.sezioni[i],C.sezioni[j]]=[C.sezioni[j],C.sezioni[i]];return true}
+  if(b.dataset.hrsdel){C.sezioni.splice(+b.dataset.hrsdel,1);return true}if(b.dataset.hrsadd){C.sezioni=C.sezioni||[];C.sezioni.push({titolo:"",testo:"",nonum:0});return true}return false}
+function hrRenderLettera(){const H=S.hr,P=H.dati,G=P.permessi,L=H.lettera,D=L.dati,m=G.gestisci&&L.stato==="bozza",dis=m?"":"disabled",prop=L.genere==="proposta";
+  const cc=P.ccnl.find(c=>c.id===L.ccnlId),mods=P.modelli.filter(x=>x.genere===L.genere&&(x.attivo||x.id===L.modelloId)),moduli=P.modelli.filter(x=>x.genere==="modulo"&&(x.attivo||L.moduli.includes(x.id)));
+  const inp=(k,tipo="text",w="")=>`<label${w?` class="${w}"`:""}>${esc(P.campi[k])}<input type="${tipo}" data-hrd="${k}" value="${esc(D[k]||"")}" ${dis}></label>`;
+  const st=L.stato,az=[];
+  if(G.gestisci&&st==="bozza")az.push(`<button class="btn primary" type="button" id="hlSalva">Salva</button><button class="btn" type="button" data-hla="chiedi">Chiedi autorizzazione</button>`);
+  if(G.autorizza&&["bozza","da_autorizzare"].includes(st))az.push(`<button class="btn primary" type="button" data-hla="autorizza">✍ Autorizza e firma</button>`);
+  if(G.autorizza&&st==="da_autorizzare")az.push(`<button class="btn" type="button" data-hla="respingi">Respingi</button>`);
+  if(G.gestisci&&["autorizzata","inviata"].includes(st))az.push(`<button class="btn" type="button" id="hlMail">✉ Invia per email</button><button class="btn" type="button" id="hlWa">WhatsApp</button>`);
+  if(G.gestisci&&prop&&["autorizzata","inviata"].includes(st))az.push(`<button class="btn" type="button" data-hla="accettata">Accettata</button><button class="btn" type="button" data-hla="rifiutata">Rifiutata</button>`);
+  if(G.gestisci&&!prop&&["autorizzata","inviata"].includes(st))az.push(`<button class="btn primary" type="button" data-hla="firmata">Firmata: assunto</button>`);
+  if(G.gestisci&&prop&&st==="accettata")az.push(`<button class="btn primary" type="button" id="hlAssumi">Prepara la lettera di assunzione</button>`);
+  if(G.gestisci&&["da_autorizzare","autorizzata","inviata","rifiutata"].includes(st))az.push(`<button class="btn" type="button" data-hla="bozza">Riporta in bozza</button>`);
+  if(G.gestisci&&!["annullata","firmata"].includes(st))az.push(`<button class="btn danger" type="button" data-hla="annulla">Annulla</button>`);
+  const ass=P.lettere.filter(x=>x.propostaId===L.id),pr=L.propostaId?P.lettere.find(x=>x.id===L.propostaId):null;
+  hrBox().innerHTML=`<div class="card" style="max-width:none"><button class="btn back" type="button" id="hlBack">← ${H.modo==="operativo"?"Richieste":"Selezione e assunzioni"}</button>
+   <div class="rowflex" style="flex-wrap:wrap;gap:8px;margin-top:8px"><h2 style="margin:0">${prop?"Proposta di assunzione":"Lettera di assunzione"} ${esc(L.numero)} · ${esc(L.dipendente.nome)} ${hrPill("lettera",st)}</h2>
+    <span class="actions" style="flex-wrap:wrap"><a class="btn" href="api.php?a=hr_lettera_stampa&id=${L.id}" target="_blank" rel="noopener">🖨 Anteprima / stampa</a><a class="btn" href="api.php?a=hr_lettera_word&id=${L.id}">Word</a>${prop?"":`<a class="btn" href="api.php?a=hr_pacchetto&id=${L.id}" title="Lettera con i moduli di testo (Word) e i moduli PDF">Pacchetto (ZIP)</a>`}</span></div>
+   <p class="note">Creata ${hrDt(L.creato)} da ${esc(L.creatoDa)}${L.autorizzataIl?` · autorizzata ${hrDt(L.autorizzataIl)} da ${esc(L.autorizzataDa)}`:""}${L.inviataIl?` · inviata ${hrDt(L.inviataIl)} a ${esc(L.inviataA)} (${esc(L.inviataDa)})`:""}${L.esitoIl?` · esito ${hrDt(L.esitoIl)}`:""}
+    ${pr?` · dalla proposta <a href="#" data-hrlet="${pr.id}">${esc(pr.numero)}</a>`:""}${ass.length?` · assunzione ${ass.map(x=>`<a href="#" data-hrlet="${x.id}">${esc(x.numero)}</a> ${hrPill("lettera",x.stato)}`).join(", ")}`:""}${L.docId?` · <a href="#strdip/${L.dipendente.id}" target="_blank" rel="noopener">documento nella scheda</a>`:""}</p>
+   ${az.length?`<div class="actions" style="flex-wrap:wrap;margin:6px 0">${az.join("")}<input id="hlNota" placeholder="nota per lo storico (facoltativa)" style="width:240px"></div>`:""}
+   ${(L.mancanti||[]).length?`<p style="background:#fff1cc;padding:6px 10px;border-radius:6px">Nell'anagrafica del candidato mancano: <b>${L.mancanti.map(esc).join(", ")}</b> — <a href="#strdip/${L.dipendente.id}" target="_blank" rel="noopener">completa la scheda</a>, poi ricarica questa pagina.</p>`:""}
+   ${st==="bozza"&&G.gestisci?`<p class="note">In bozza si modifica tutto; dopo «Chiedi autorizzazione» il datore di lavoro autorizza e la sua firma viene stampata. Una modifica dopo l'autorizzazione la riporta in bozza.</p>`:""}
+   <form id="hlForm" class="frm" autocomplete="off">
+    <label>Candidato<input value="${esc(L.dipendente.nome)} · ${esc(L.dipendente.telefono||"")} ${esc(L.dipendente.email||"")}" disabled></label>
+    <label>CCNL<select id="hlCcnl" data-nosearch="1" ${dis}>${P.ccnl.map(c=>`<option value="${c.id}" ${c.id===L.ccnlId?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
+    <label>Livello e qualifica<select id="hlLiv" data-nosearch="1" ${dis}><option value="">—</option>${(cc?cc.livelli:[]).map(l=>`<option value="${l.id}" ${l.id===L.livelloId?"selected":""}>${esc(l.nome)}</option>`).join("")}</select></label>
+    <label>Modello<select id="hlMod" data-nosearch="1" ${dis}>${mods.map(x=>`<option value="${x.id}" ${x.id===L.modelloId?"selected":""}>${esc(x.nome)}${x.ccnl.length&&!x.ccnl.includes(L.ccnlId)?" (altro CCNL)":""}</option>`).join("")}</select>${m?`<button class="btn small" type="button" id="hlRicarica" title="Rimette il testo del modello scelto (le modifiche al testo di questa lettera si perdono)">Ricarica il testo dal modello</button>`:""}</label>
+    <div class="wide"><b style="font-size:13px">Dati del contratto</b></div>
+    <label>${esc(P.campi.tempo)}<select data-hrd="tempo" data-nosearch="1" ${dis}><option value="pieno">tempo pieno</option><option value="parziale" ${D.tempo==="parziale"?"selected":""}>tempo parziale</option></select></label>
+    <label>${esc(P.campi.durata)}<select data-hrd="durata" data-nosearch="1" ${dis}><option value="determinato">tempo determinato</option><option value="indeterminato" ${D.durata==="indeterminato"?"selected":""}>tempo indeterminato</option></select></label>
+    ${inp("decorrenza","date")}${inp("scadenza","date")}${inp("durata_mesi")}${prop?inp("validita","date"):""}${inp("decorrenza_libera","text","wide")}
+    ${inp("luogo_lavoro","text","wide")}${inp("categoria")}${inp("qualifica")}${inp("livello")}${inp("mansione")}
+    <label class="wide">${esc(P.campi.retribuzione)}<textarea data-hrd="retribuzione" rows="2" ${dis} placeholder="es. Le viene riconosciuta una retribuzione mensile pari a € 1.750,00 al lordo… / La paga oraria lorda prevista per il livello è pari a € 11,596">${esc(D.retribuzione||"")}</textarea></label>
+    ${inp("ore_settimanali")}${inp("giornate")}${inp("prova","text","wide")}${inp("esigenze")}${inp("luogo")}${inp("data","date")}${inp("pagine")}
+    <label class="wide">${esc(P.campi.note)}<textarea data-hrd="note" rows="1" ${dis}>${esc(D.note||"")}</textarea></label>
+    ${prop?"":`<div class="wide"><b style="font-size:13px">Moduli da stampare con l'assunzione</b> <span class="note">(moduli della qualità; i PDF vanno nel pacchetto ZIP)</span><div class="flchk">${moduli.map(x=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-hrmod="${x.id}" ${L.moduli.includes(x.id)?"checked":""} ${dis}> ${esc(x.nome)}${x.file?" (PDF)":""}${x.ccnl.length&&!x.ccnl.includes(L.ccnlId)?' <span class="note">altro CCNL</span>':""}</label>`).join("")}</div></div>`}
+    <details class="wide" ${H.testoAperto?"open":""} id="hlTesto"><summary style="cursor:pointer"><b>Testo della lettera</b> <span class="note">(modificabile solo per questa lettera)</span></summary><div class="frm" style="padding:6px 0">${hrTestoHtml(L.contenuto,m,false)}</div></details>
+    <details class="wide"><summary style="cursor:pointer"><b>Segnaposto e valori</b></summary><table class="simple">${P.segnaposto.map(k=>`<tr><td><code>{{${k}}}</code></td><td>${esc(L.valori[k]||"")}</td></tr>`).join("")}</table></details>
+   </form>${hrStoricoHtml(L.storico,"lettera")}</div>`}
+function hrLetteraLeggi(){const L=S.hr.lettera;if(!$("hlForm"))return;document.querySelectorAll("[data-hrd]").forEach(x=>L.dati[x.dataset.hrd]=x.value);
+  L.ccnlId=+$("hlCcnl").value||L.ccnlId;L.livelloId=+$("hlLiv").value||0;L.modelloId=+$("hlMod").value||0;if(document.querySelector("[data-hrmod]"))L.moduli=[...document.querySelectorAll("[data-hrmod]:checked")].map(x=>+x.dataset.hrmod);
+  hrTestoLeggi($("hlForm"),L.contenuto)}
+async function hrLetteraSalva(){const L=S.hr.lettera;hrLetteraLeggi();await api("hr_lettera_salva",{id:L.id,ccnlId:L.ccnlId,livelloId:L.livelloId,modelloId:L.modelloId,dati:L.dati,contenuto:L.contenuto,moduli:L.moduli})}
+async function hrLetteraClick(e){const b=e.target.closest("button,a");if(!b||!S.hr||!S.hr.lettera)return;const H=S.hr,L=H.lettera;
+  if(b.id==="hlBack"){H.lettera=null;hrRicarica();return}
+  if(b.dataset.hrlet){e.preventDefault();hrLettera(+b.dataset.hrlet);return}
+  if(b.tagName==="A")return;
+  if(hrTestoClick(b,(hrLetteraLeggi(),L.contenuto))){H.testoAperto=true;hrRenderLettera();return}
+  try{
+    if(b.id==="hlSalva"){await hrLetteraSalva();toast("Salvato");hrLettera(L.id);return}
+    if(b.id==="hlRicarica"){if(!(await ask("Rimettere il testo del modello scelto? Le modifiche al testo di questa lettera si perdono.","Ricarica")))return;hrLetteraLeggi();const r=await api("hr_modello",undefined,`&id=${L.modelloId}`);L.contenuto=r.modello.contenuto;H.testoAperto=true;hrRenderLettera();toast("Testo ricaricato: salva per confermare");return}
+    if(b.dataset.hla){const a=b.dataset.hla,nota=$("hlNota")?$("hlNota").value:"";
+      const msg={chiedi:"Inviare la lettera al datore di lavoro per l'autorizzazione?",autorizza:"Autorizzare la lettera? Verrà stampata la tua firma.",respingi:"Respingere (torna in bozza)?",bozza:"Riportare in bozza? Servirà una nuova autorizzazione.",accettata:"Segnare la proposta come accettata dal candidato?",rifiutata:"Segnare la proposta come rifiutata?",firmata:"Segnare la lettera come firmata? Il dipendente diventa «in forza» e la lettera va tra i suoi documenti (assunzione).",annulla:"Annullare la lettera?"}[a];
+      if(!(await ask(msg,"Conferma")))return;if(L.stato==="bozza"&&H.dati.permessi.gestisci&&["chiedi","autorizza"].includes(a))await hrLetteraSalva();
+      await api("hr_lettera_stato",{id:L.id,azione:a,nota});toast("Fatto");await hrRicarica();hrLettera(L.id);return}
+    if(b.id==="hlMail"){if(!(await ask(`Inviare per email a ${L.dipendente.email||"(email mancante)"} la lettera in Word e il link per leggerla?`,"Invia")))return;await api("hr_lettera_invia",{id:L.id,canale:"email"});toast("Inviata per email");await hrRicarica();hrLettera(L.id);return}
+    if(b.id==="hlWa"){const w=window.open("about:blank","_blank");try{const r=await api("hr_lettera_invia",{id:L.id,canale:"whatsapp"});if(w)w.location=r.whatsapp;else window.open(r.whatsapp,"_blank");toast("Si apre WhatsApp con il messaggio e il link alla lettera: invialo dal tuo telefono",7000)}catch(err){if(w)w.close();throw err}await hrRicarica();hrLettera(L.id);return}
+    if(b.id==="hlAssumi"){const r=await api("hr_lettera_nuova",{genere:"assunzione",propostaId:L.id});toast("Lettera di assunzione creata dalla proposta: controlla dati e moduli");await hrRicarica();hrLettera(r.id);return}
+  }catch(err){strErr(err)}}
+["hrBox","hrOpBox"].forEach(id=>{$(id).addEventListener("click",e=>{if(S.hr&&S.hr.lettera)hrLetteraClick(e)});$(id).addEventListener("change",e=>{if(!S.hr||!S.hr.lettera)return;
+  if(e.target.id==="hlCcnl"){hrLetteraLeggi();S.hr.lettera.livelloId=0;hrRenderLettera()}})});
+
+/* ---- modelli di proposta e di assunzione per CCNL, moduli della qualità ---- */
+async function hmApri(){try{S.hm=Object.assign(S.hm||{},{dati:await api("hr_dati")});}catch(err){strErr(err);return}hmRender()}
+function hmRender(){const M=S.hm,P=M.dati,m=P.permessi.gestisci,ccn=id=>(P.ccnl.find(c=>c.id===id)||{}).nome||"?";
+  const gruppo=(g,tit,desc)=>`<h3 style="margin:16px 0 4px">${tit}</h3><p class="note" style="margin:0 0 6px">${desc}</p>${m?`<button class="btn small" type="button" data-hmnew="${g}">+ Nuovo</button>`:""}
+   <table class="list" style="margin-top:6px"><thead><tr><th>Nome</th><th>CCNL</th>${g==="modulo"?"<th>Tipo</th><th>Sempre</th>":""}<th>Attivo</th><th>Aggiornato</th></tr></thead><tbody>
+   ${P.modelli.filter(x=>x.genere===g).map(x=>`<tr class="click" data-hmed="${x.id}"><td><b>${esc(x.nome)}</b></td><td>${x.ccnl.length?x.ccnl.map(ccn).map(esc).join(", "):"tutti"}</td>${g==="modulo"?`<td>${x.file?"PDF":"testo"}</td><td>${x.sempre?"✓":""}</td>`:""}<td>${x.attivo?"✓":'<span class="pill bad">no</span>'}</td><td class="note">${hrDt(x.aggiornato)} ${esc(x.aggiornatoDa)}</td></tr>
+     ${M.ed&&M.ed.id===x.id?`<tr><td colspan="6" style="padding:0">${hmFormHtml()}</td></tr>`:""}`).join("")}
+   ${M.ed&&!M.ed.id&&M.ed.genere===g?`<tr><td colspan="6" style="padding:0">${hmFormHtml()}</td></tr>`:""}</tbody></table>`;
+  $("hmBox").innerHTML=`<div class="card" style="max-width:none"><h2 style="margin:0">Modelli di lettere e moduli</h2>
+   <p class="note">Ogni modello si collega ai CCNL a cui si applica: creando la proposta o l'assunzione si propone quello del CCNL scelto. Il testo usa i segnaposto <code>{{…}}</code> (dati del dipendente, del CCNL e della lettera) e si può poi adattare nella singola lettera.</p>
+   ${gruppo("proposta","Proposte di assunzione","Testo della proposta per CCNL.")}${gruppo("assunzione","Lettere di assunzione","Testo della lettera di assunzione per CCNL.")}
+   ${gruppo("modulo","Moduli della qualità (allegati all'assunzione)","Moduli di testo (stampati dopo la lettera, con i dati del dipendente) o file PDF (es. detrazioni, TFR, decreto trasparenza); «sempre» = proposti in ogni assunzione dei CCNL indicati.")}</div>`;
+  allCaricaTutti($("hmBox"))}
+function hmFormHtml(){const M=S.hm,P=M.dati,E=M.ed,m=P.permessi.gestisci,dis=m?"":"disabled",mod=E.genere==="modulo";
+  return `<form id="hmForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0" autocomplete="off">
+   <label class="wide">Nome<input id="hmNome" value="${esc(E.nome||"")}" required ${dis}></label>
+   <div class="wide"><b style="font-size:13px">CCNL</b> <span class="note">(nessuno = tutti)</span><div class="flchk">${P.ccnl.map(c=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-hmccnl="${c.id}" ${(E.ccnl||[]).includes(c.id)?"checked":""} ${dis}> ${esc(c.nome)}</label>`).join("")}</div></div>
+   <label class="chk" style="flex-direction:row"><input type="checkbox" id="hmAtt" ${E.attivo!==0?"checked":""} ${dis}> attivo</label>${mod?`<label class="chk" style="flex-direction:row"><input type="checkbox" id="hmSempre" ${E.sempre?"checked":""} ${dis}> sempre nell'assunzione</label>`:""}
+   ${mod?`<label>Tipo di modulo<select id="hmTipo" data-nosearch="1" ${dis}><option value="testo">testo (con i dati del dipendente)</option><option value="file" ${E.tipoFile?"selected":""}>file PDF da stampare</option></select></label>`:""}
+   ${mod&&E.tipoFile?(E.id?`${E.fileSistema?`<p class="note wide">File di partenza: ${esc(E.fileSistema)} <a href="api.php?a=hr_modulo_file&id=${E.id}" target="_blank" rel="noopener">apri</a>. Caricane uno qui sotto per sostituirlo (es. la versione aggiornata del modulo).</p>`:""}${allBoxHtml("str_hr_modello",E.id,"File del modulo (PDF)")}`:`<p class="note wide">Salva il modulo per caricare il file PDF.</p>`):hrTestoHtml(E.contenuto,m,mod)}
+   <div class="actions wide">${E.id&&m?`<button class="btn danger" type="button" id="hmDel">Elimina</button><button class="btn" type="button" id="hmDup">Duplica</button>`:""}<button class="btn" type="button" id="hmChiudi">Chiudi</button>${m?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form>`}
+function hmLeggi(){const E=S.hm.ed;if(!$("hmForm"))return;E.nome=$("hmNome").value;E.ccnl=[...document.querySelectorAll("[data-hmccnl]:checked")].map(x=>+x.dataset.hmccnl);E.attivo=$("hmAtt").checked?1:0;if($("hmSempre"))E.sempre=$("hmSempre").checked?1:0;
+  if($("hmTipo"))E.tipoFile=$("hmTipo").value==="file";hrTestoLeggi($("hmForm"),E.contenuto)}
+$("hmBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr[data-hmed]");if(!b||!S.hm)return;const M=S.hm;
+  if(e.target.closest(".allbox,input,select,textarea")&&!b.matches("button"))return;
+  if(b.dataset.hmed&&!e.target.closest("#hmForm")){if(M.ed&&M.ed.id===+b.dataset.hmed){M.ed=null;hmRender();return}try{const r=await api("hr_modello",undefined,`&id=${b.dataset.hmed}`);M.ed=r.modello;M.ed.tipoFile=!!(r.modello.contenuto.file||M.dati.modelli.find(x=>x.id===r.modello.id).file);M.ed.contenuto.sezioni=M.ed.contenuto.sezioni||[];hmRender()}catch(err){strErr(err)}return}
+  if(b.dataset.hmnew){M.ed={id:0,genere:b.dataset.hmnew,nome:"",ccnl:[],attivo:1,sempre:b.dataset.hmnew==="modulo"?1:0,contenuto:{titolo:"",intestazione:"",sezioni:[{titolo:"",testo:""}],firme:"lavoratore"}};hmRender();return}
+  if(b.id==="hmChiudi"){M.ed=null;hmRender();return}
+  hmLeggi();
+  if(hrTestoClick(b,M.ed.contenuto)){hmRender();return}
+  try{
+    if(b.id==="hmDup"){M.ed={...clone(M.ed),id:0,nome:M.ed.nome+" (copia)"};hmRender();return}
+    if(b.id==="hmDel"){if(!(await ask("Eliminare il modello? Se è già usato da qualche lettera viene solo disattivato.","Elimina")))return;const r=await api("hr_modello_elimina",{id:M.ed.id});toast(r.disattivato?"Usato da lettere: disattivato":"Eliminato");M.ed=null;hmApri();return}
+  }catch(err){strErr(err)}});
+$("hmBox").addEventListener("change",e=>{if(e.target.id==="hmTipo"&&S.hm&&S.hm.ed){hmLeggi();hmRender()}});
+$("hmBox").addEventListener("submit",async e=>{if(e.target.id!=="hmForm")return;e.preventDefault();const M=S.hm;hmLeggi();const E=M.ed;
+  const C=E.tipoFile?{file:E.contenuto.file||E.fileSistema||"modulo.pdf",firme:"nessuna"}:E.contenuto;
+  try{const r=await api("hr_modello_salva",{id:E.id,genere:E.genere,nome:E.nome,ccnl:E.ccnl,attivo:E.attivo,sempre:E.sempre,contenuto:C});toast("Modello salvato");const id=r.id;M.dati=await api("hr_dati");const x=await api("hr_modello",undefined,`&id=${id}`);M.ed=x.modello;M.ed.tipoFile=E.tipoFile;M.ed.contenuto.sezioni=M.ed.contenuto.sezioni||[];hmRender()}catch(err){strErr(err)}});

@@ -33,6 +33,17 @@ function ev_tabelle_crea(PDO $pdo, string $T): void
       CONSTRAINT fk_eva_ev FOREIGN KEY (evento_id) REFERENCES str_eventi(id) ON DELETE CASCADE) $T");
 }
 
+/** v60: listino dei fornitori (corsi) e righe di costo sotto il singolo evento. */
+function ev_costi_tabelle_crea(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_forn_listino (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, fornitore_id INT NOT NULL, codice VARCHAR(40) NOT NULL DEFAULT '', descrizione VARCHAR(255) NOT NULL,
+      um VARCHAR(12) NOT NULL DEFAULT 'cad', prezzo DECIMAL(12,2) NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, ordine INT NOT NULL DEFAULT 0, KEY k_fl_forn (fornitore_id),
+      CONSTRAINT fk_fl_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_fl_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_evento_costi (id INT AUTO_INCREMENT PRIMARY KEY, evento_id INT NOT NULL, voce_id INT NULL, descrizione VARCHAR(255) NOT NULL, um VARCHAR(12) NOT NULL DEFAULT 'cad',
+      quantita DECIMAL(10,2) NOT NULL DEFAULT 1, prezzo DECIMAL(12,2) NOT NULL DEFAULT 0, ordine INT NOT NULL DEFAULT 0, KEY k_ec_ev (evento_id),
+      CONSTRAINT fk_ec_ev FOREIGN KEY (evento_id) REFERENCES str_eventi(id) ON DELETE CASCADE, CONSTRAINT fk_ec_voce FOREIGN KEY (voce_id) REFERENCES str_forn_listino(id) ON DELETE SET NULL) $T");
+}
+
 /* ---------------- impostazioni degli avvisi (per azienda) ---------------- */
 function ev_config(int $az): array
 {

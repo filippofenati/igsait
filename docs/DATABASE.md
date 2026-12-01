@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 59** (105 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 60** (112 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -42,7 +42,7 @@ erDiagram
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`, `str_mezzi`, `str_attrezzature`, `str_prestazioni`, `str_prest_righe`, `str_costi_orari`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dipendenti`, `str_dip_aree`, `str_dip_doc`, `str_doc_tipi`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
-11. Altre tabelle — `storico_modifiche`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_part`, `str_rp`
+11. Altre tabelle — `storico_modifiche`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_rp`
 
 ## Organizzazione, utenti e permessi
 
@@ -2103,7 +2103,7 @@ Personale Strade: anagrafica (codice Project, cognome, nome, CF, nascita, cittad
 | `taglia_giubbotto_id` | int(11) | sì | NULL |  |
 | `taglia_maglia_id` | int(11) | sì | NULL |  |
 | `taglia_pantaloni_id` | int(11) | sì | NULL |  |
-| `stato` | enum('in_forza','cessato') |  | 'in_forza' |  |
+| `stato` | enum('in_forza','cessato','potenziale') |  | 'in_forza' |  |
 | `note` | text | sì | NULL |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -2157,6 +2157,7 @@ Personale Strade: documenti del dipendente con storico: data, scadenza, data pre
 | `creato` | datetime |  | \\N |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `tag` | varchar(500) |  | '' |  |
 
 Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: restrict); `att_id` → `str_attuativi` (vincolo FK, alla cancellazione: restrict); `ccnl_livello_id` → `str_ccnl_livelli` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: cascade); `padre_id` → `str_dip_doc` (vincolo FK, alla cancellazione: cascade); `tipo_id` → `str_doc_tipi` (vincolo FK, alla cancellazione: restrict)
 
@@ -2297,7 +2298,7 @@ Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nom
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `tipo` | enum('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_dipdoc','str_ccnl','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda') |  | \\N |  |
+| `tipo` | enum('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_dipdoc','str_ccnl','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda','str_hr_rich','str_hr_modello','str_hr_firma','str_hr_lettera') |  | \\N |  |
 | `ref_id` | int(11) |  | \\N |  |
 | `nome` | varchar(200) |  | \\N |  |
 | `file` | varchar(120) |  | \\N |  |
@@ -2372,18 +2373,35 @@ Univoci: `(nome)`
 
 ```mermaid
 erDiagram
+    aree ||--o{ str_hr_richieste : "area_id"
     aziende ||--o{ storico_modifiche : "azienda_id (logica)"
     aziende ||--o{ str_eventi : "azienda_id"
+    aziende ||--o{ str_forn_listino : "azienda_id"
+    aziende ||--o{ str_hr_lettere : "azienda_id"
+    aziende ||--o{ str_hr_modelli : "azienda_id"
+    aziende ||--o{ str_hr_richieste : "azienda_id"
     aziende ||--o{ str_rp : "azienda_id"
     dipendenti ||--o{ str_evento_avvisi : "dipendente_id (logica)"
     fornitori ||--o{ str_eventi : "fornitore_id"
+    fornitori ||--o{ str_forn_listino : "fornitore_id"
     fornitori ||--o{ str_rp : "fornitore_id"
+    str_ccnl ||--o{ str_hr_lettere : "ccnl_id"
+    str_ccnl_livelli ||--o{ str_hr_lettere : "ccnl_livello_id"
     str_dip_doc ||--o{ str_dip_doc_rinnovi : "doc_id"
     str_dip_doc ||--o{ str_evento_part : "doc_id"
+    str_dip_doc ||--o{ str_hr_lettere : "doc_id"
     str_dipendenti ||--o{ str_evento_part : "dipendente_id"
+    str_dipendenti ||--o{ str_hr_candidati : "dipendente_id"
+    str_dipendenti ||--o{ str_hr_lettere : "dipendente_id"
     str_doc_tipi ||--o{ str_eventi : "tipo_id"
     str_eventi ||--o{ str_evento_avvisi : "evento_id"
+    str_eventi ||--o{ str_evento_costi : "evento_id"
     str_eventi ||--o{ str_evento_part : "evento_id"
+    str_forn_listino ||--o{ str_evento_costi : "voce_id"
+    str_hr_candidati ||--o{ str_hr_lettere : "candidato_id"
+    str_hr_modelli ||--o{ str_hr_lettere : "modello_id"
+    str_hr_richieste ||--o{ str_hr_candidati : "richiesta_id"
+    str_hr_richieste ||--o{ str_hr_lettere : "richiesta_id"
     str_rp ||--o{ str_eventi : "rp_id"
 ```
 
@@ -2476,6 +2494,23 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 Relazioni: `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (relazione logica (gestita dal programma))
 
+### `str_evento_costi`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `evento_id` | int(11) |  | \\N | → `str_eventi.id` |
+| `voce_id` | int(11) | sì | NULL | → `str_forn_listino.id` |
+| `descrizione` | varchar(255) |  | \\N |  |
+| `um` | varchar(12) |  | 'cad' |  |
+| `quantita` | decimal(10,2) |  | 1.00 |  |
+| `prezzo` | decimal(12,2) |  | 0.00 |  |
+| `ordine` | int(11) |  | 0 |  |
+
+Relazioni: `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade); `voce_id` → `str_forn_listino` (vincolo FK, alla cancellazione: set null)
+
 ### `str_evento_part`
 
 
@@ -2493,6 +2528,142 @@ Relazioni: `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade
 Univoci: `(evento_id, dipendente_id)`
 
 Relazioni: `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: cascade); `doc_id` → `str_dip_doc` (vincolo FK, alla cancellazione: set null); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade)
+
+### `str_forn_listino`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `fornitore_id` | int(11) |  | \\N | → `fornitori.id` |
+| `codice` | varchar(40) |  | '' |  |
+| `descrizione` | varchar(255) |  | \\N |  |
+| `um` | varchar(12) |  | 'cad' |  |
+| `prezzo` | decimal(12,2) |  | 0.00 |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+| `ordine` | int(11) |  | 0 |  |
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: cascade)
+
+### `str_hr_candidati`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `richiesta_id` | int(11) |  | \\N | → `str_hr_richieste.id` |
+| `dipendente_id` | int(11) |  | \\N | → `str_dipendenti.id` |
+| `stato` | varchar(20) |  | 'da_valutare' |  |
+| `data_colloquio` | datetime | sì | NULL |  |
+| `note` | text | sì | NULL |  |
+| `aggiunto` | datetime |  | \\N |  |
+| `aggiunto_da` | varchar(60) |  | '' |  |
+
+Univoci: `(richiesta_id, dipendente_id)`
+
+Relazioni: `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: cascade); `richiesta_id` → `str_hr_richieste` (vincolo FK, alla cancellazione: cascade)
+
+### `str_hr_lettere`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `genere` | varchar(12) |  | \\N |  |
+| `anno` | smallint(6) |  | \\N |  |
+| `numero` | int(11) |  | \\N |  |
+| `richiesta_id` | int(11) | sì | NULL | → `str_hr_richieste.id` |
+| `candidato_id` | int(11) | sì | NULL | → `str_hr_candidati.id` |
+| `proposta_id` | int(11) | sì | NULL | → `str_hr_lettere.id` |
+| `dipendente_id` | int(11) |  | \\N | → `str_dipendenti.id` |
+| `ccnl_id` | int(11) | sì | NULL | → `str_ccnl.id` |
+| `ccnl_livello_id` | int(11) | sì | NULL | → `str_ccnl_livelli.id` |
+| `modello_id` | int(11) | sì | NULL | → `str_hr_modelli.id` |
+| `dati` | text | sì | NULL |  |
+| `contenuto` | mediumtext | sì | NULL |  |
+| `moduli` | text | sì | NULL |  |
+| `stato` | varchar(20) |  | 'bozza' |  |
+| `autorizzata_da` | varchar(60) |  | '' |  |
+| `autorizzata_il` | datetime | sì | NULL |  |
+| `inviata_il` | datetime | sì | NULL |  |
+| `inviata_a` | varchar(200) |  | '' |  |
+| `inviata_da` | varchar(60) |  | '' |  |
+| `esito_il` | datetime | sì | NULL |  |
+| `token` | varchar(48) | sì | NULL |  |
+| `token_scade` | datetime | sì | NULL |  |
+| `doc_id` | int(11) | sì | NULL | → `str_dip_doc.id` |
+| `creato` | datetime |  | \\N |  |
+| `creato_da` | varchar(60) |  | '' |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(azienda_id, genere, anno, numero)`; `(token)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `candidato_id` → `str_hr_candidati` (vincolo FK, alla cancellazione: set null); `ccnl_id` → `str_ccnl` (vincolo FK, alla cancellazione: set null); `ccnl_livello_id` → `str_ccnl_livelli` (vincolo FK, alla cancellazione: set null); `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: restrict); `doc_id` → `str_dip_doc` (vincolo FK, alla cancellazione: set null); `modello_id` → `str_hr_modelli` (vincolo FK, alla cancellazione: set null); `proposta_id` → `str_hr_lettere` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `str_hr_richieste` (vincolo FK, alla cancellazione: set null)
+
+### `str_hr_modelli`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `genere` | varchar(12) |  | \\N |  |
+| `nome` | varchar(150) |  | \\N |  |
+| `ccnl` | varchar(500) |  | '' |  |
+| `contenuto` | mediumtext | sì | NULL |  |
+| `sempre` | tinyint(1) |  | 0 |  |
+| `ordine` | int(11) |  | 0 |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `str_hr_richieste`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `tipo` | varchar(10) |  | \\N |  |
+| `area_id` | int(11) | sì | NULL | → `aree.id` |
+| `ruolo` | varchar(200) |  | '' |  |
+| `descrizione` | text | sì | NULL |  |
+| `posti` | smallint(6) |  | 1 |  |
+| `note` | text | sì | NULL |  |
+| `stato` | varchar(20) |  | 'inviata' |  |
+| `data_colloquio` | datetime | sì | NULL |  |
+| `assegnato_a` | varchar(60) |  | '' |  |
+| `richiesto_da` | varchar(60) |  | \\N |  |
+| `richiesto_il` | datetime |  | \\N |  |
+| `origine` | varchar(12) |  | 'operativo' |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `str_hr_storico`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `oggetto` | varchar(12) |  | \\N |  |
+| `ref_id` | int(11) |  | \\N |  |
+| `stato` | varchar(20) |  | \\N |  |
+| `nota` | varchar(500) |  | '' |  |
+| `quando` | datetime |  | \\N |  |
+| `utente` | varchar(60) |  | '' |  |
 
 ### `str_rp`
 

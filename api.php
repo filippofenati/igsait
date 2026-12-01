@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') verifica_csrf();
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -4022,7 +4022,7 @@ case 'str_pers_dati':
     foreach (db()->query("SELECT c.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_ccnl' AND a.ref_id = c.id) n_all FROM str_ccnl c WHERE c.azienda_id = $az ORDER BY c.nome, c.variante") as $c)
         $ccnl[] = ['id' => (int)$c['id'], 'nome' => $c['nome'], 'variante' => $c['variante'], 'note' => $c['note'] ?? '', 'attivo' => (int)$c['attivo'], 'nAllegati' => (int)$c['n_all'],
             'livelli' => array_map(fn($l) => ['id' => (int)$l['id'], 'livello' => $l['livello'], 'qualifica' => $l['qualifica'], 'descrizione' => $l['descrizione']], db()->query('SELECT * FROM str_ccnl_livelli WHERE ccnl_id = ' . (int)$c['id'] . ' ORDER BY ordine, livello, qualifica')->fetchAll())];
-    [$w, $p] = str_dip_filtro($u); $stato = ($_GET['stato'] ?? 'in_forza') === 'tutti' ? '' : " AND d.stato = 'in_forza'";
+    [$w, $p] = str_dip_filtro($u); $sv = (string)($_GET['stato'] ?? 'in_forza'); $stato = $sv === 'tutti' ? '' : " AND d.stato = " . db()->quote(in_array($sv, ['potenziale', 'cessato'], true) ? $sv : 'in_forza');
     $st = db()->prepare("SELECT d.*, (SELECT GROUP_CONCAT(area_id) FROM str_dip_aree x WHERE x.dipendente_id = d.id) aree FROM str_dipendenti d WHERE d.azienda_id = ? AND $w$stato ORDER BY d.cognome, d.nome"); $st->execute(array_merge([$az], $p));
     $dip = []; $ids = [];
     $nasc = str_dip_campi_nascosti($u);
@@ -4071,7 +4071,7 @@ case 'str_dip_salva':
         'luogo_nascita_id' => $t('luogoNascitaId', 'luogo_nascita'), 'cittadinanza_id' => $t('cittadinanzaId', 'cittadinanza'), 'email' => strtolower(testo($in['email'] ?? '', 160, false, 'Email')), 'telefono' => testo($in['telefono'] ?? '', 40, false, 'Telefono'),
         'mansione_id' => $t('mansioneId', 'mansione'), 'dettagli_mansione' => $det, 'alloggio_id' => $al, 'area_id' => $area,
         'taglia_scarpe_id' => $t('tagliaScarpeId', 'taglia_scarpe'), 'taglia_giubbotto_id' => $t('tagliaGiubbottoId', 'taglia_giubbotto'), 'taglia_maglia_id' => $t('tagliaMagliaId', 'taglia_maglia'), 'taglia_pantaloni_id' => $t('tagliaPantaloniId', 'taglia_pantaloni'),
-        'stato' => ($in['stato'] ?? '') === 'cessato' ? 'cessato' : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
+        'stato' => in_array($in['stato'] ?? '', ['cessato', 'potenziale'], true) ? $in['stato'] : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
         'indirizzo' => testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'), 'cap' => testo($in['cap'] ?? '', 10, false, 'CAP'), 'comune' => testo($in['comune'] ?? '', 100, false, 'Comune'), 'provincia' => strtoupper(testo($in['provincia'] ?? '', 4, false, 'Provincia'))];
     // chi non vede i campi sensibili non li può cambiare: restano quelli salvati
     foreach (str_dip_campi_nascosti($u) as $k) foreach (STR_DIP_CAMPI[$k][1] as $col) unset($c[$col]);
@@ -4120,7 +4120,7 @@ case 'str_dipdoc_salva':
         'numero' => testo($in['numero'] ?? '', 60, false, 'Numero'), 'ore' => numero_o_null($in['ore'] ?? null, 'Ore', 9999), 'livello' => testo($in['livello'] ?? '', 40, false, 'Livello'), 'rischio' => testo($in['rischio'] ?? '', 20, false, 'Rischio'),
         'tronco' => strtoupper(testo($in['tronco'] ?? '', 20, false, 'Tronco')), 'aq_id' => $aq, 'att_id' => $att, 'contratto_cliente' => testo($in['contratto'] ?? '', 60, false, 'Contratto del cliente'), 'ccnl_livello_id' => $ccl,
         'tipo_contratto' => array_key_exists($in['tipoContratto'] ?? '', STR_TIPI_CONTRATTO) ? $in['tipoContratto'] : '', 'categorie' => $cat, 'giudizio' => testo($in['giudizio'] ?? '', 60, false, 'Giudizio'),
-        'limitazioni' => testo($in['limitazioni'] ?? '', 4000, false, 'Limitazioni'), 'descrizione' => testo($in['descrizione'] ?? '', 4000, false, 'Descrizione'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
+        'limitazioni' => testo($in['limitazioni'] ?? '', 4000, false, 'Limitazioni'), 'descrizione' => testo($in['descrizione'] ?? '', 4000, false, 'Descrizione'), 'tag' => implode(', ', array_unique(array_filter(array_map(fn($x) => mb_strtolower(trim($x)), explode(',', testo($in['tag'] ?? '', 500, false, 'Tag')))))), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
     // documento che si aggiorna (es. formazione sicurezza): se cambiano le date, quelle di prima restano nello storico del documento
     $rinnovato = false;
     if ($id && ($tp['rinnovo'] ?? 'nuovo') === 'aggiorna' && ($o['data'] || $o['scadenza']) && ($o['data'] !== $c['data'] || $o['scadenza'] !== $c['scadenza'])) {
@@ -4179,7 +4179,7 @@ case 'str_ods_stampa':
 case 'str_doctipo_salva':
     $u = str_richiedi('str_personale', 'M');
     $in = input(); $id = (int)($in['id'] ?? 0);
-    $CAMPI = ['data', 'scadenza', 'prevista', 'numero', 'ore', 'livello', 'rischio', 'tronco', 'contratto', 'categorie', 'stato', 'giudizio', 'limitazioni', 'tipo_contratto', 'ccnl', 'descrizione'];
+    $CAMPI = ['data', 'scadenza', 'prevista', 'numero', 'ore', 'livello', 'rischio', 'tronco', 'contratto', 'categorie', 'stato', 'giudizio', 'limitazioni', 'tipo_contratto', 'ccnl', 'tag', 'descrizione'];
     $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 40, false, 'Gruppo') ?: 'Formazione', 'campi' => implode(',', array_values(array_intersect($CAMPI, (array)($in['campi'] ?? [])))),
         'validita_mesi' => ($v = (int)($in['validitaMesi'] ?? 0)) > 0 ? $v : null, 'rinnovo' => ($in['rinnovo'] ?? '') === 'aggiorna' ? 'aggiorna' : 'nuovo', 'occorrente' => testo($in['occorrente'] ?? '', 4000, false, 'DPI e attrezzatura'), 'sensibile' => empty($in['sensibile']) ? 0 : 1, 'in_riepilogo' => empty($in['inRiepilogo']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
     if ($c['sensibile'] && !puo($u, 'str_dip_sensibili')) errore('Solo chi vede i dati sensibili può segnare un tipo come sensibile.', 403);
@@ -4360,8 +4360,51 @@ case 'str_corsi':
 case 'str_corso_importo':
     $u = str_richiedi('str_eventi', 'M'); $in = input(); $e = ev_mio($u, (int)($in['id'] ?? 0));
     if ($e['pagamento'] === 'pagato' || $e['rp_id']) errore('Corso già pagato o in un RP: il totale non si cambia.');
+    if ((int)db()->query('SELECT COUNT(*) FROM str_evento_costi WHERE evento_id = ' . (int)$e['id'])->fetchColumn()) errore('Il totale è la somma delle righe di costo: modifica le righe.');
     db()->prepare('UPDATE str_eventi SET importo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([numero_o_null($in['importo'] ?? null, 'Totale', 9999999), $u['username'], $e['id']]);
     json_out(['ok' => true]);
+
+case 'str_forn_listino':
+    // listino del fornitore (voci dei corsi) per le righe di costo
+    $u = richiedi(); if (!puo($u, 'str_eventi') && !puo($u, 'str_pagamenti')) errore('Non hai accesso.', 403); str_richiedi();
+    $f = (int)($_GET['fornitore'] ?? 0); della_azienda('fornitori', $f, 'Fornitore');
+    json_out(['voci' => array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo'], 'attivo' => (int)$r['attivo']],
+        db()->query("SELECT * FROM str_forn_listino WHERE fornitore_id = $f ORDER BY ordine, descrizione")->fetchAll())]);
+
+case 'str_forn_listino_salva':
+    $u = str_richiedi('str_eventi', 'M'); $in = input(); $f = (int)($in['fornitoreId'] ?? 0); della_azienda('fornitori', $f, 'Fornitore');
+    $pdo = db(); $pdo->beginTransaction(); $tenuti = [];
+    foreach (array_values((array)($in['voci'] ?? [])) as $i => $v) {
+        $c = ['codice' => testo($v['codice'] ?? '', 40, false, 'Codice'), 'descrizione' => testo($v['descrizione'] ?? '', 255, true, 'Descrizione della voce ' . ($i + 1)), 'um' => testo($v['um'] ?? '', 12, false, 'U.M.') ?: 'cad',
+            'prezzo' => numero_o_null($v['prezzo'] ?? 0, 'Prezzo', 9999999) ?? 0, 'attivo' => empty($v['attivo']) ? 0 : 1, 'ordine' => $i + 1];
+        $id = (int)($v['id'] ?? 0);
+        if ($id && $pdo->query("SELECT 1 FROM str_forn_listino WHERE id = $id AND fornitore_id = $f")->fetch()) { $pdo->prepare('UPDATE str_forn_listino SET codice = ?, descrizione = ?, um = ?, prezzo = ?, attivo = ?, ordine = ? WHERE id = ?')->execute(array_merge(array_values($c), [$id])); }
+        else { $pdo->prepare('INSERT INTO str_forn_listino (azienda_id, fornitore_id, codice, descrizione, um, prezzo, attivo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute(array_merge([AZ(), $f], array_values($c))); $id = (int)$pdo->lastInsertId(); }
+        $tenuti[] = $id;
+    }
+    // le voci tolte: si eliminano se mai usate, altrimenti si disattivano
+    foreach ($pdo->query("SELECT id, (SELECT COUNT(*) FROM str_evento_costi c WHERE c.voce_id = l.id) n FROM str_forn_listino l WHERE fornitore_id = $f")->fetchAll() as $r) if (!in_array((int)$r['id'], $tenuti, true)) {
+        if ((int)$r['n']) $pdo->exec('UPDATE str_forn_listino SET attivo = 0 WHERE id = ' . (int)$r['id']); else $pdo->exec('DELETE FROM str_forn_listino WHERE id = ' . (int)$r['id']); }
+    $pdo->commit();
+    registra('str_forn_listino', 'fornitore ' . $f . ': ' . count($tenuti) . ' voci');
+    json_out(['ok' => true]);
+
+case 'str_evento_costi_salva':
+    // righe di costo sotto il corso (dal listino del fornitore o libere): il totale da pagare è la loro somma
+    $u = str_richiedi('str_eventi', 'M'); $in = input(); $e = ev_mio($u, (int)($in['id'] ?? 0));
+    if ($e['pagamento'] === 'pagato' || $e['rp_id']) errore('Corso già pagato o in un RP: i costi non si cambiano.');
+    $pdo = db(); $pdo->beginTransaction(); $pdo->exec('DELETE FROM str_evento_costi WHERE evento_id = ' . (int)$e['id']); $tot = 0.0; $n = 0;
+    foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) {
+        $voce = (int)($r['voceId'] ?? 0) ?: null;
+        if ($voce && !$pdo->query("SELECT 1 FROM str_forn_listino WHERE id = $voce AND azienda_id = " . AZ())->fetch()) $voce = null;
+        $q = numero_o_null($r['quantita'] ?? 1, 'Quantità', 99999) ?? 0; $pz = numero_o_null($r['prezzo'] ?? 0, 'Prezzo', 9999999) ?? 0;
+        $pdo->prepare('INSERT INTO str_evento_costi (evento_id, voce_id, descrizione, um, quantita, prezzo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$e['id'], $voce, testo($r['descrizione'] ?? '', 255, true, 'Descrizione della riga ' . ($i + 1)), testo($r['um'] ?? '', 12, false, 'U.M.') ?: 'cad', $q, $pz, $i + 1]);
+        $tot += round($q * $pz, 2); $n++;
+    }
+    if ($n) $pdo->prepare('UPDATE str_eventi SET importo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([round($tot, 2), $u['username'], $e['id']]);
+    $pdo->commit();
+    json_out(['ok' => true, 'importo' => $n ? round($tot, 2) : null]);
 
 case 'str_corsi_richiedi_pagamento':
     // email all'amministrazione con i corsi da pagare; chi la riceve entra e dichiara il pagamento
@@ -4431,8 +4474,322 @@ case 'str_rp_stampa':
         . '<div><b>Scopo</b><br>Riepilogo dei corsi ed eventi svolti dal fornitore per il personale, da usare per il controllo e la registrazione della fattura del fornitore.</div></div>'
         . '<table><tr><th>Data corso</th><th>Descrizione</th><th>Documento</th><th>Partecipanti</th><th>Pagamento</th><th class="n">Importo</th></tr>';
     foreach ($E as $e) echo '<tr><td>' . date('d/m/Y', strtotime($e['data'])) . '</td><td>' . $h($e['titolo']) . ($e['luogo'] ? '<br><small>' . $h($e['luogo']) . '</small>' : '') . '</td><td>' . $h($e['tipoNome']) . '</td><td>' . $e['nPresenti'] . '<br><small>'
-        . $h(implode(', ', array_map(fn($p) => $p['nome'], array_filter($e['partecipanti'], fn($p) => $p['esito'] !== 'assente')))) . '</small></td><td>' . ($e['pagamento'] === 'pagato' ? 'pagato il ' . date('d/m/Y', strtotime($e['pagatoIl'])) : 'da pagare') . '</td><td class="n">' . $eur($e['importo']) . '</td></tr>';
+        . $h(implode(', ', array_map(fn($p) => $p['nome'], array_filter($e['partecipanti'], fn($p) => $p['esito'] !== 'assente')))) . '</small></td><td>' . ($e['pagamento'] === 'pagato' ? 'pagato il ' . date('d/m/Y', strtotime($e['pagatoIl'])) : 'da pagare') . '</td><td class="n">' . $eur($e['importo']) . '</td></tr>'
+        . implode('', array_map(fn($k) => '<tr><td></td><td colspan="4" style="padding-left:18px;font-size:11.5px">↳ ' . $h($k['descrizione']) . ' · ' . number_format($k['quantita'], 2, ',', '.') . ' ' . $h($k['um']) . ' × ' . $eur($k['prezzo']) . '</td><td class="n" style="font-size:11.5px">' . $eur($k['quantita'] * $k['prezzo']) . '</td></tr>', $e['costi']));
     echo '<tr><th colspan="5" class="n">Totale imponibile</th><th class="n">' . $eur($r['totale']) . '</th></tr></table>' . ($r['note'] ? '<p><b>Note:</b> ' . nl2br($h($r['note'])) . '</p>' : '') . '</body></html>'; exit;
+
+/* ================= selezione e assunzioni ================= */
+case 'hr_dati':
+    // richieste (Operativo: le proprie e dell'area; ufficio personale: tutte), candidati, proposte e assunzioni con stati, date e utenti
+    $u = richiedi(); if (!puo($u, 'str_selezione') && !puo($u, 'str_hr') && !puo($u, 'str_hr_autorizza')) errore('Non hai accesso a questa sezione.', 403);
+    str_richiedi(); $az = AZ(); personale_inizializza($az); hr_inizializza($az); ev_url_salva();
+    $gest = puo($u, 'str_hr'); $lett = hr_vede_lettere($u);
+    $w = "r.azienda_id = $az"; $p = [];
+    if (!$gest) { $w .= ' AND (r.richiesto_da = ?' . ($u['area_id'] !== null ? ' OR r.area_id = ?' : '') . ')'; $p[] = $u['username']; if ($u['area_id'] !== null) $p[] = (int)$u['area_id']; }
+    $st = db()->prepare("SELECT r.*, a.nome area, ut.nome richiedente FROM str_hr_richieste r LEFT JOIN aree a ON a.id = r.area_id LEFT JOIN utenti ut ON ut.username = r.richiesto_da WHERE $w ORDER BY r.id DESC LIMIT 500"); $st->execute($p);
+    $R = $st->fetchAll(); $ids = array_map(fn($r) => (int)$r['id'], $R);
+    $C = []; if ($ids) foreach (db()->query('SELECT c.*, d.cognome, d.nome, d.stato dstato, d.telefono, d.email, d.area_id FROM str_hr_candidati c JOIN str_dipendenti d ON d.id = c.dipendente_id WHERE c.richiesta_id IN (' . implode(',', $ids) . ') ORDER BY c.id') as $c)
+        $C[(int)$c['richiesta_id']][] = ['id' => (int)$c['id'], 'dipendente' => hr_dip_breve(['id' => $c['dipendente_id'], 'cognome' => $c['cognome'], 'nome' => $c['nome'], 'stato' => $c['dstato'], 'telefono' => $c['telefono'], 'email' => $c['email'], 'area_id' => $c['area_id']]),
+            'stato' => $c['stato'], 'dataColloquio' => $c['data_colloquio'] ?? '', 'note' => $c['note'] ?? '', 'aggiunto' => $c['aggiunto'], 'aggiuntoDa' => $c['aggiunto_da'],
+            'cvDoc' => (int)db()->query("SELECT x.id FROM str_dip_doc x JOIN str_doc_tipi t ON t.id = x.tipo_id AND t.speciale = 'cv' WHERE x.dipendente_id = " . (int)$c['dipendente_id'] . ' ORDER BY x.id DESC LIMIT 1')->fetchColumn()];
+    $SR = hr_storico_di('richiesta', $ids);
+    $richieste = array_map(fn($r) => ['id' => (int)$r['id'], 'tipo' => $r['tipo'], 'areaId' => (int)($r['area_id'] ?? 0), 'area' => $r['area'] ?? '', 'ruolo' => $r['ruolo'], 'descrizione' => $r['descrizione'] ?? '', 'posti' => (int)$r['posti'],
+        'note' => $r['note'] ?? '', 'stato' => $r['stato'], 'dataColloquio' => $r['data_colloquio'] ?? '', 'assegnatoA' => $r['assegnato_a'], 'richiestoDa' => $r['richiesto_da'], 'richiedente' => $r['richiedente'] ?? $r['richiesto_da'],
+        'richiestoIl' => $r['richiesto_il'], 'origine' => $r['origine'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'], 'candidati' => $C[(int)$r['id']] ?? [], 'storico' => $SR[(int)$r['id']] ?? []], $R);
+    $lettere = []; $modelli = []; $ccnl = []; $dip = [];
+    if ($lett) {
+        $L = db()->query("SELECT * FROM str_hr_lettere WHERE azienda_id = $az ORDER BY id DESC LIMIT 500")->fetchAll(); $SL = hr_storico_di('lettera', array_column($L, 'id'));
+        foreach ($L as $x) $lettere[] = hr_lettera_json($x) + ['storico' => $SL[(int)$x['id']] ?? []];
+        $modelli = array_map(fn($m) => ['id' => (int)$m['id'], 'genere' => $m['genere'], 'nome' => $m['nome'], 'ccnl' => array_map('intval', array_filter(explode(',', $m['ccnl']))), 'sempre' => (int)$m['sempre'], 'attivo' => (int)$m['attivo'],
+            'file' => !empty((json_decode((string)$m['contenuto'], true) ?: [])['file']) || db()->query("SELECT 1 FROM allegati WHERE tipo = 'str_hr_modello' AND ref_id = " . (int)$m['id'])->fetch() ? 1 : 0, 'aggiornato' => $m['aggiornato'], 'aggiornatoDa' => $m['aggiornato_da']],
+            db()->query("SELECT * FROM str_hr_modelli WHERE azienda_id = $az ORDER BY genere, ordine, nome")->fetchAll());
+    }
+    if ($gest || $lett) {
+        foreach (db()->query("SELECT c.id, c.nome, c.variante, c.attivo FROM str_ccnl c WHERE c.azienda_id = $az ORDER BY c.nome, c.variante") as $c)
+            $ccnl[] = ['id' => (int)$c['id'], 'nome' => $c['nome'] . ($c['variante'] ? ' ' . $c['variante'] : ''), 'attivo' => (int)$c['attivo'], 'livelli' => array_map(fn($l) => ['id' => (int)$l['id'], 'nome' => trim($l['livello'] . ' ' . $l['qualifica'])], db()->query('SELECT * FROM str_ccnl_livelli WHERE ccnl_id = ' . (int)$c['id'] . ' ORDER BY ordine, livello')->fetchAll())];
+        $dip = array_map('hr_dip_breve', db()->query("SELECT id, cognome, nome, stato, telefono, email, area_id FROM str_dipendenti WHERE azienda_id = $az ORDER BY stato = 'potenziale' DESC, cognome, nome")->fetchAll());
+    }
+    $firma = db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_hr_firma' AND ref_id = " . (int)$u['id'] . ' ORDER BY id DESC LIMIT 1')->fetch();
+    json_out(['richieste' => $richieste, 'lettere' => $lettere, 'modelli' => $modelli, 'ccnl' => $ccnl, 'dipendenti' => $dip, 'aree' => aree_divisione((int)(divisione_corrente()['id'] ?? 0)),
+        'stati' => ['richiesta' => HR_STATI_RICHIESTA, 'candidato' => HR_STATI_CANDIDATO, 'lettera' => HR_STATI_LETTERA], 'campi' => HR_CAMPI, 'segnaposto' => hr_segnaposto_elenco(),
+        'permessi' => ['richiedi' => puo($u, 'str_selezione', 'M') || puo($u, 'str_hr', 'M') ? 1 : 0, 'gestisci' => hr_puo_gestire($u) ? 1 : 0, 'vedeLettere' => $lett ? 1 : 0, 'autorizza' => puo($u, 'str_hr_autorizza', 'M') ? 1 : 0],
+        'utente' => ['id' => (int)$u['id'], 'username' => $u['username'], 'areaId' => (int)($u['area_id'] ?? 0), 'firma' => $firma ? ['id' => (int)$firma['id'], 'nome' => $firma['nome']] : null],
+        'config' => $gest ? hr_cfg($az) : null]);
+
+case 'hr_richiesta_salva':
+    // nuova richiesta: valutazione di un CV (con il candidato, che diventa dipendente «potenziale» col suo CV) o ricerca e selezione
+    $u = richiedi(); if (!puo($u, 'str_selezione', 'M') && !hr_puo_gestire($u)) errore('Non puoi fare richieste all\'ufficio personale.', 403); str_richiedi(); $az = AZ();
+    $in = input(); $id = (int)($in['id'] ?? 0); $tipo = ($in['tipo'] ?? '') === 'ricerca' ? 'ricerca' : 'cv';
+    $area = (int)($in['areaId'] ?? 0) ?: ($u['area_id'] !== null ? (int)$u['area_id'] : null);
+    if ($area && !in_array($area, array_column(aree_divisione((int)(divisione_corrente()['id'] ?? 0)), 'id'), true)) errore('Area non valida.');
+    $c = ['area_id' => $area, 'ruolo' => testo($in['ruolo'] ?? '', 200, $tipo === 'ricerca', 'Ruolo'), 'descrizione' => testo($in['descrizione'] ?? '', 8000, false, 'Descrizione del ruolo'),
+        'posti' => max(1, min(99, (int)($in['posti'] ?? 1))), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
+    if ($id) { $r = hr_richiesta_visibile($u, $id); if (!hr_puo_gestire($u) && ($r['richiesto_da'] !== $u['username'] || $r['stato'] !== 'inviata')) errore('La richiesta è già in lavorazione: la modifica l\'ufficio personale.');
+        $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))); db()->prepare("UPDATE str_hr_richieste SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($c), [$u['username'], $id]));
+        registra('hr_richiesta_salva', "richiesta $id"); json_out(['ok' => true, 'id' => $id]); }
+    $pdo = db(); $pdo->beginTransaction();
+    $orig = puo($u, 'str_hr') && !($in['daOperativo'] ?? false) ? 'personale' : 'operativo';
+    $pdo->prepare('INSERT INTO str_hr_richieste (azienda_id, tipo, ' . implode(', ', array_keys($c)) . ", stato, richiesto_da, richiesto_il, origine, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, 'inviata', ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)")
+        ->execute(array_merge([$az, $tipo], array_values($c), [$u['username'], $orig, $u['username']]));
+    $id = (int)$pdo->lastInsertId(); hr_storico('richiesta', $id, 'inviata', $tipo === 'cv' ? 'Valutazione di un CV' : 'Ricerca e selezione', $u['username']);
+    $docId = 0; $dipId = 0;
+    if ($tipo === 'cv') {
+        $dipId = hr_potenziale((array)($in['candidato'] ?? []), $area, $u['username']);
+        $pdo->prepare('INSERT INTO str_hr_candidati (richiesta_id, dipendente_id, stato, aggiunto, aggiunto_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$id, $dipId, 'da_valutare', $u['username']]);
+        $docId = hr_doc_cv($dipId, $u['username'], testo($in['tag'] ?? '', 500, false, 'Tag'), 'CV inviato con la richiesta ' . $id);
+    }
+    $pdo->commit();
+    $cfg = hr_cfg($az);
+    hr_avvisa($cfg['emailPersonale'], 'Nuova richiesta al personale: ' . ($tipo === 'cv' ? 'valutazione CV' : 'ricerca ' . $c['ruolo']), ($u['nome'] ?? $u['username']) . ' ha inviato una richiesta di ' . ($tipo === 'cv' ? 'valutazione di un CV' : 'ricerca e selezione') . ($c['ruolo'] !== '' ? ' per il ruolo «' . $c['ruolo'] . '»' : '') . ".\nNote: " . ($c['note'] ?: '-') . "\nApri: Personale → Selezione e assunzioni");
+    registra('hr_richiesta_nuova', "$tipo $id " . $c['ruolo']);
+    json_out(['ok' => true, 'id' => $id, 'docId' => $docId, 'dipendenteId' => $dipId]);
+
+case 'hr_richiesta_stato':
+    // stati dell'ufficio personale (presa in carico, colloquio programmato con data, colloquio fatto, preparazione proposta, chiusa); chi ha richiesto può annullare finché non è presa in carico
+    $u = richiedi(); str_richiedi(); $in = input(); $r = hr_richiesta_visibile($u, (int)($in['id'] ?? 0)); $stato = (string)($in['stato'] ?? '');
+    if (!isset(HR_STATI_RICHIESTA[$stato])) errore('Stato non valido.');
+    if (!hr_puo_gestire($u) && !($stato === 'annullata' && $r['richiesto_da'] === $u['username'] && $r['stato'] === 'inviata')) errore('Lo stato lo aggiorna l\'ufficio personale.', 403);
+    $dc = null; if ($stato === 'programmato') { $dc = trim((string)($in['dataColloquio'] ?? '')); if (!preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}$/', $dc)) errore('Indica data e ora del colloquio.'); $dc = str_replace('T', ' ', $dc) . ':00'; }
+    db()->prepare('UPDATE str_hr_richieste SET stato = ?, data_colloquio = COALESCE(?, data_colloquio), assegnato_a = IF(? = \'presa_in_carico\' AND assegnato_a = \'\', ?, assegnato_a), aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
+        ->execute([$stato, $dc, $stato, $u['username'], $u['username'], $r['id']]);
+    $nota = testo($in['nota'] ?? '', 500, false, 'Nota'); if ($dc) $nota = trim('Colloquio ' . date('d/m/Y H:i', strtotime($dc)) . ($nota !== '' ? ' · ' . $nota : ''));
+    hr_storico('richiesta', (int)$r['id'], $stato, $nota, $u['username']);
+    if ($r['tipo'] === 'cv' && in_array($stato, ['programmato', 'colloquio_fatto', 'proposta'], true))   // la richiesta di un CV ha un solo candidato: segue lo stesso stato
+        db()->prepare('UPDATE str_hr_candidati SET stato = ?, data_colloquio = COALESCE(?, data_colloquio) WHERE richiesta_id = ?')->execute([$stato === 'proposta' ? 'idoneo' : $stato, $dc, $r['id']]);
+    if ($r['richiesto_da'] !== $u['username']) { $em = db()->prepare('SELECT email FROM utenti WHERE username = ?'); $em->execute([$r['richiesto_da']]);
+        hr_avvisa((string)$em->fetchColumn(), 'Richiesta al personale: ' . HR_STATI_RICHIESTA[$stato], 'La tua richiesta n. ' . $r['id'] . ($r['ruolo'] !== '' ? ' (' . $r['ruolo'] . ')' : '') . ' è ora: ' . HR_STATI_RICHIESTA[$stato] . ($nota !== '' ? "\n$nota" : '') . "\nApri: Operativo → Richieste al personale"); }
+    registra('hr_richiesta_stato', "richiesta {$r['id']}: $stato");
+    json_out(['ok' => true]);
+
+case 'hr_candidato_salva':
+    // candidato di una richiesta: dipendente esistente (potenziale o no) oppure nuovo potenziale; stato, data del colloquio, note
+    $u = richiedi(); if (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403); str_richiedi(); $in = input();
+    $id = (int)($in['id'] ?? 0);
+    if ($id) { $c = db()->query("SELECT c.* FROM str_hr_candidati c JOIN str_hr_richieste r ON r.id = c.richiesta_id WHERE c.id = $id AND r.azienda_id = " . AZ())->fetch(); if (!$c) errore('Candidato non trovato.', 404);
+        $stato = (string)($in['stato'] ?? $c['stato']); if (!isset(HR_STATI_CANDIDATO[$stato])) errore('Stato non valido.');
+        $dc = trim((string)($in['dataColloquio'] ?? '')); $dc = $dc === '' ? null : (preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/', $dc) ? substr(str_replace('T', ' ', $dc), 0, 16) . ':00' : errore('Data del colloquio non valida.'));
+        if ($stato === 'programmato' && !$dc) errore('Indica data e ora del colloquio.');
+        db()->prepare('UPDATE str_hr_candidati SET stato = ?, data_colloquio = ?, note = ? WHERE id = ?')->execute([$stato, $dc, testo($in['note'] ?? '', 4000, false, 'Note'), $id]);
+        if ($stato !== $c['stato'] || $dc !== $c['data_colloquio']) hr_storico('candidato', $id, $stato, $dc ? 'Colloquio ' . date('d/m/Y H:i', strtotime($dc)) : '', $u['username']);
+        json_out(['ok' => true, 'id' => $id]); }
+    $r = hr_richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
+    $dip = (int)($in['dipendenteId'] ?? 0);
+    if ($dip) str_dip_visibile($u, $dip); else $dip = hr_potenziale((array)($in['candidato'] ?? []), $r['area_id'] ? (int)$r['area_id'] : null, $u['username']);
+    db()->prepare('INSERT IGNORE INTO str_hr_candidati (richiesta_id, dipendente_id, stato, aggiunto, aggiunto_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$r['id'], $dip, 'da_valutare', $u['username']]);
+    $cid = (int)db()->query("SELECT id FROM str_hr_candidati WHERE richiesta_id = {$r['id']} AND dipendente_id = $dip")->fetchColumn();
+    hr_storico('candidato', $cid, 'da_valutare', 'Aggiunto alla richiesta ' . $r['id'], $u['username']);
+    $docId = 0; if (!empty($in['conCv'])) $docId = hr_doc_cv($dip, $u['username'], testo($in['tag'] ?? '', 500, false, 'Tag'), 'CV per la richiesta ' . $r['id']);
+    json_out(['ok' => true, 'id' => $cid, 'dipendenteId' => $dip, 'docId' => $docId]);
+
+case 'hr_candidato_togli':
+    $u = richiedi(); if (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403); str_richiedi(); $id = (int)(input()['id'] ?? 0);
+    $c = db()->query("SELECT c.* FROM str_hr_candidati c JOIN str_hr_richieste r ON r.id = c.richiesta_id WHERE c.id = $id AND r.azienda_id = " . AZ())->fetch(); if (!$c) errore('Candidato non trovato.', 404);
+    if (db()->query("SELECT 1 FROM str_hr_lettere WHERE candidato_id = $id")->fetch()) errore('Il candidato ha già una proposta: annullala invece di toglierlo.');
+    db()->prepare('DELETE FROM str_hr_candidati WHERE id = ?')->execute([$id]);
+    json_out(['ok' => true]);
+
+case 'hr_cv_cerca':
+    // ricerca nei CV per tag (esperienze, abilità), descrizione e nome
+    $u = richiedi(); if (!puo($u, 'str_hr') && !puo($u, 'str_personale')) errore('Non hai accesso.', 403); str_richiedi(); $az = AZ();
+    $q = trim((string)($_GET['q'] ?? '')); if (mb_strlen($q) < 2) json_out(['risultati' => []]);
+    $parole = array_slice(array_filter(preg_split('/[\s,;]+/', mb_strtolower($q))), 0, 6); $w = []; $p = [$az];
+    foreach ($parole as $x) { $w[] = "(LOWER(x.tag) LIKE ? OR LOWER(x.descrizione) LIKE ? OR LOWER(CONCAT(d.cognome, ' ', d.nome)) LIKE ?)"; array_push($p, "%$x%", "%$x%", "%$x%"); }
+    [$wd, $pd] = str_dip_filtro($u);
+    $st = db()->prepare("SELECT x.id, x.data, x.tag, x.descrizione, x.tipo_id, t.nome tipo, d.id dip, d.cognome, d.nome, d.stato, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_dipdoc' AND a.ref_id = x.id) n_all
+        FROM str_dip_doc x JOIN str_doc_tipi t ON t.id = x.tipo_id AND t.sensibile = 0 JOIN str_dipendenti d ON d.id = x.dipendente_id WHERE d.azienda_id = ? AND CHAR_LENGTH(x.tag) > 0 AND " . implode(' AND ', $w) . " AND $wd ORDER BY x.data DESC LIMIT 100");
+    $st->execute(array_merge($p, $pd));
+    json_out(['risultati' => array_map(fn($r) => ['docId' => (int)$r['id'], 'tipoId' => (int)$r['tipo_id'], 'tipo' => $r['tipo'], 'data' => $r['data'] ?? '', 'tag' => $r['tag'], 'descrizione' => $r['descrizione'] ?? '', 'nAllegati' => (int)$r['n_all'],
+        'dipendente' => ['id' => (int)$r['dip'], 'nome' => trim($r['cognome'] . ' ' . $r['nome']), 'stato' => $r['stato']]], $st->fetchAll())]);
+
+case 'hr_lettera':
+    $u = richiedi(); if (!hr_vede_lettere($u)) errore('Non hai accesso.', 403); str_richiedi();
+    $L = hr_lettera_carica((int)($_GET['id'] ?? 0));
+    $mod = array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => $m['nome'], 'file' => hr_modulo_file($m) ? 1 : 0], hr_moduli($L));
+    json_out(['lettera' => hr_lettera_json($L, true) + ['storico' => hr_storico_di('lettera', [(int)$L['id']])[(int)$L['id']] ?? [], 'moduliDett' => $mod]]);
+
+case 'hr_lettera_nuova':
+    // proposta (da candidato, richiesta o dipendente) o assunzione (dalla proposta accettata): dati iniziali, testo dal modello del CCNL, moduli previsti
+    $u = richiedi(); if (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403); str_richiedi(); $az = AZ(); $in = input(); hr_inizializza($az);
+    $genere = ($in['genere'] ?? '') === 'assunzione' ? 'assunzione' : 'proposta';
+    $prop = null; $cand = (int)($in['candidatoId'] ?? 0) ?: null; $ric = null;
+    if ($genere === 'assunzione' && (int)($in['propostaId'] ?? 0)) { $prop = hr_lettera_carica((int)$in['propostaId']); if ($prop['genere'] !== 'proposta') errore('Proposta non valida.');
+        if ($prop['stato'] !== 'accettata') errore('La proposta non è ancora accettata.');
+        if (db()->query("SELECT 1 FROM str_hr_lettere WHERE proposta_id = {$prop['id']} AND stato <> 'annullata'")->fetch()) errore('Per questa proposta c\'è già una lettera di assunzione.');
+        $dip = (int)$prop['dipendente_id']; $cand = $prop['candidato_id'] ? (int)$prop['candidato_id'] : null; $ric = $prop['richiesta_id'] ? (int)$prop['richiesta_id'] : null; }
+    elseif ($cand) { $c = db()->query("SELECT c.*, r.azienda_id FROM str_hr_candidati c JOIN str_hr_richieste r ON r.id = c.richiesta_id WHERE c.id = $cand")->fetch(); if (!$c || (int)$c['azienda_id'] !== $az) errore('Candidato non valido.');
+        $dip = (int)$c['dipendente_id']; $ric = (int)$c['richiesta_id']; }
+    else { $dip = (int)($in['dipendenteId'] ?? 0); str_dip_visibile($u, $dip); }
+    $ccnl = (int)($in['ccnlId'] ?? ($prop['ccnl_id'] ?? 0)); if (!$ccnl) errore('Scegli il CCNL.'); della_azienda('str_ccnl', $ccnl, 'CCNL');
+    $liv = (int)($in['livelloId'] ?? ($prop['ccnl_livello_id'] ?? 0)) ?: null; if ($liv && !db()->query("SELECT 1 FROM str_ccnl_livelli WHERE id = $liv AND ccnl_id = $ccnl")->fetch()) $liv = null;
+    $mid = (int)($in['modelloId'] ?? 0);
+    $mod = $mid ? db()->query("SELECT * FROM str_hr_modelli WHERE id = $mid AND azienda_id = $az AND genere = " . db()->quote($genere))->fetch() : null;
+    if (!$mod) foreach (db()->query("SELECT * FROM str_hr_modelli WHERE azienda_id = $az AND genere = " . db()->quote($genere) . ' AND attivo = 1 ORDER BY ordine, id')->fetchAll() as $m)
+        if (in_array($ccnl, array_map('intval', explode(',', $m['ccnl'])), true)) { $mod = $m; break; }
+    if (!$mod) $mod = db()->query("SELECT * FROM str_hr_modelli WHERE azienda_id = $az AND genere = " . db()->quote($genere) . " AND attivo = 1 AND ccnl = '' ORDER BY ordine LIMIT 1")->fetch() ?: null;
+    if (!$mod) errore('Non c\'è un modello di ' . ($genere === 'proposta' ? 'proposta' : 'lettera di assunzione') . ' per questo CCNL: crealo in Personale → Modelli di lettere e moduli.');
+    $dati = $prop ? (json_decode((string)$prop['dati'], true) ?: []) : hr_dati_iniziali($dip, $liv, $az); $dati['data'] = date('Y-m-d');
+    $moduli = [];
+    if ($genere === 'assunzione') foreach (db()->query("SELECT * FROM str_hr_modelli WHERE azienda_id = $az AND genere = 'modulo' AND attivo = 1 AND sempre = 1 ORDER BY ordine")->fetchAll() as $m)
+        if ($m['ccnl'] === '' || in_array($ccnl, array_map('intval', explode(',', $m['ccnl'])), true)) $moduli[] = (int)$m['id'];
+    $pdo = db(); $pdo->beginTransaction(); $anno = (int)date('Y');
+    $num = (int)$pdo->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM str_hr_lettere WHERE azienda_id = $az AND genere = " . $pdo->quote($genere) . " AND anno = $anno FOR UPDATE")->fetchColumn();
+    $pdo->prepare("INSERT INTO str_hr_lettere (azienda_id, genere, anno, numero, richiesta_id, candidato_id, proposta_id, dipendente_id, ccnl_id, ccnl_livello_id, modello_id, dati, contenuto, moduli, stato, creato, creato_da, aggiornato, aggiornato_da)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'bozza', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)")
+        ->execute([$az, $genere, $anno, $num, $ric, $cand, $prop['id'] ?? null, $dip, $ccnl, $liv, $mod['id'], json_encode($dati, JSON_UNESCAPED_UNICODE), $mod['contenuto'], json_encode($moduli), $u['username'], $u['username']]);
+    $id = (int)$pdo->lastInsertId();
+    hr_storico('lettera', $id, 'bozza', 'Creata dal modello «' . $mod['nome'] . '»' . ($prop ? ' dalla proposta ' . hr_numero($prop) : ''), $u['username']);
+    if ($ric && $genere === 'proposta') { $pdo->prepare("UPDATE str_hr_richieste SET stato = 'proposta', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND stato NOT IN ('chiusa','annullata')")->execute([$u['username'], $ric]);
+        hr_storico('richiesta', $ric, 'proposta', 'Proposta creata', $u['username']); }
+    if ($cand && $genere === 'proposta') $pdo->prepare("UPDATE str_hr_candidati SET stato = 'proposta' WHERE id = ?")->execute([$cand]);
+    $pdo->commit();
+    registra('hr_lettera_nuova', "$genere $id");
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'hr_lettera_salva':
+    $u = richiedi(); if (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403); str_richiedi(); $in = input(); $L = hr_lettera_carica((int)($in['id'] ?? 0));
+    if ($L['stato'] !== 'bozza') errore('Si modifica solo in bozza: riportala in bozza (servirà una nuova autorizzazione).');
+    $ccnl = (int)($in['ccnlId'] ?? $L['ccnl_id']); della_azienda('str_ccnl', $ccnl, 'CCNL');
+    $liv = (int)($in['livelloId'] ?? 0) ?: null; if ($liv && !db()->query("SELECT 1 FROM str_ccnl_livelli WHERE id = $liv AND ccnl_id = $ccnl")->fetch()) $liv = null;
+    $mid = (int)($in['modelloId'] ?? 0) ?: null; if ($mid) della_azienda('str_hr_modelli', $mid, 'Modello');
+    $moduli = array_values(array_unique(array_filter(array_map('intval', (array)($in['moduli'] ?? [])))));
+    if ($moduli && (int)db()->query('SELECT COUNT(*) FROM str_hr_modelli WHERE genere = \'modulo\' AND azienda_id = ' . AZ() . ' AND id IN (' . implode(',', $moduli) . ')')->fetchColumn() !== count($moduli)) errore('Moduli non validi.');
+    db()->prepare('UPDATE str_hr_lettere SET ccnl_id = ?, ccnl_livello_id = ?, modello_id = ?, dati = ?, contenuto = ?, moduli = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
+        ->execute([$ccnl, $liv, $mid, json_encode(hr_dati_validi($in['dati'] ?? []), JSON_UNESCAPED_UNICODE), json_encode(hr_contenuto_valido($in['contenuto'] ?? []), JSON_UNESCAPED_UNICODE), json_encode($moduli), $u['username'], $L['id']]);
+    json_out(['ok' => true]);
+
+case 'hr_lettera_stato':
+    // chiedi autorizzazione → autorizza (datore di lavoro, con la sua firma) → inviata → accettata/rifiutata; assunzione: firmata → documento nella scheda e dipendente in forza
+    $u = richiedi(); str_richiedi(); $in = input(); $L = hr_lettera_carica((int)($in['id'] ?? 0)); $az = AZ();
+    $az_ = (string)($in['azione'] ?? ''); $nota = testo($in['nota'] ?? '', 500, false, 'Nota'); $s = $L['stato'];
+    $T = ['chiedi' => [['bozza'], 'da_autorizzare'], 'autorizza' => [['da_autorizzare', 'bozza'], 'autorizzata'], 'respingi' => [['da_autorizzare'], 'bozza'], 'bozza' => [['da_autorizzare', 'autorizzata', 'inviata', 'rifiutata'], 'bozza'],
+        'accettata' => [['autorizzata', 'inviata'], 'accettata'], 'rifiutata' => [['autorizzata', 'inviata'], 'rifiutata'], 'firmata' => [['autorizzata', 'inviata'], 'firmata'], 'annulla' => [['bozza', 'da_autorizzare', 'autorizzata', 'inviata', 'rifiutata', 'accettata'], 'annullata']];
+    if (!isset($T[$az_])) errore('Azione non valida.');
+    if (!in_array($s, $T[$az_][0], true)) errore('Non si può fare da «' . HR_STATI_LETTERA[$s] . '».');
+    if (in_array($az_, ['autorizza', 'respingi'], true)) { if (!puo($u, 'str_hr_autorizza', 'M')) errore('Solo il datore di lavoro (permesso «autorizzare proposte e assunzioni») può farlo.', 403); }
+    elseif (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403);
+    if ($az_ === 'firmata' && $L['genere'] !== 'assunzione') errore('Solo la lettera di assunzione si segna firmata.');
+    if (in_array($az_, ['accettata', 'rifiutata'], true) && $L['genere'] !== 'proposta') errore('Solo la proposta si accetta o rifiuta.');
+    $nuovo = $T[$az_][1]; $pdo = db(); $pdo->beginTransaction();
+    $set = 'stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?'; $par = [$nuovo, $u['username']];
+    if ($az_ === 'autorizza') { $set .= ', autorizzata_da = ?, autorizzata_il = UTC_TIMESTAMP()'; $par[] = $u['username']; }
+    if (in_array($nuovo, ['bozza'], true)) $set .= ", autorizzata_da = '', autorizzata_il = NULL";
+    if (in_array($az_, ['accettata', 'rifiutata', 'firmata'], true)) $set .= ', esito_il = UTC_TIMESTAMP()';
+    $pdo->prepare("UPDATE str_hr_lettere SET $set WHERE id = ?")->execute(array_merge($par, [$L['id']]));
+    hr_storico('lettera', (int)$L['id'], $nuovo, $nota, $u['username']);
+    $L = hr_lettera_carica((int)$L['id']); $D = json_decode((string)$L['dati'], true) ?: [];
+    if ($az_ === 'rifiutata' && $L['candidato_id']) $pdo->prepare("UPDATE str_hr_candidati SET stato = 'ritirato' WHERE id = ?")->execute([$L['candidato_id']]);
+    if ($az_ === 'firmata') {
+        // documento «assunzione» nella scheda del dipendente con la lettera allegata; il potenziale diventa in forza
+        $tp = $pdo->query("SELECT id FROM str_doc_tipi WHERE azienda_id = $az AND speciale = 'assunzione' LIMIT 1")->fetchColumn();
+        $ccnlNome = (string)$pdo->query('SELECT nome FROM str_ccnl WHERE id = ' . (int)$L['ccnl_id'])->fetchColumn();
+        $tc = ($D['durata'] ?? '') === 'indeterminato' ? 'indeterminato' : (stripos($ccnlNome, 'agric') !== false ? 'otd' : 'determinato');
+        if ($tp) { $pdo->prepare("INSERT INTO str_dip_doc (dipendente_id, tipo_id, data, scadenza, tipo_contratto, ccnl_livello_id, note, origine, creato, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, 'selezione', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)")
+                ->execute([$L['dipendente_id'], $tp, ($D['decorrenza'] ?? '') ?: null, ($D['scadenza'] ?? '') ?: null, $tc, $L['ccnl_livello_id'], 'Lettera di assunzione ' . hr_numero($L), $u['username']]);
+            $doc = (int)$pdo->lastInsertId(); $pdo->prepare('UPDATE str_hr_lettere SET doc_id = ? WHERE id = ?')->execute([$doc, $L['id']]);
+            $f = hr_docx(hr_blocchi($L, hr_firma($L), true), hr_intest($L)); hr_allegato_salva('str_dipdoc', $doc, $f, hr_nome_file($L, 'docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', $u['username']); @unlink($f); }
+        $pdo->prepare("UPDATE str_dipendenti SET stato = 'in_forza', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND stato <> 'in_forza'")->execute([$u['username'], $L['dipendente_id']]);
+        if ($L['candidato_id']) $pdo->prepare("UPDATE str_hr_candidati SET stato = 'assunto' WHERE id = ?")->execute([$L['candidato_id']]);
+        if ($L['richiesta_id']) { $r = $pdo->query('SELECT * FROM str_hr_richieste WHERE id = ' . (int)$L['richiesta_id'])->fetch();
+            $assunti = (int)$pdo->query("SELECT COUNT(*) FROM str_hr_candidati WHERE richiesta_id = {$r['id']} AND stato = 'assunto'")->fetchColumn();
+            if ($r && $r['stato'] !== 'chiusa' && ($r['tipo'] === 'cv' || $assunti >= (int)$r['posti'])) { $pdo->prepare("UPDATE str_hr_richieste SET stato = 'chiusa', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$u['username'], $r['id']]);
+                hr_storico('richiesta', (int)$r['id'], 'chiusa', 'Assunto: ' . strtr('{{lavoratore}}', hr_segnaposto($L)), $u['username']); } }
+    }
+    $pdo->commit();
+    $cfg = hr_cfg($az);
+    if ($az_ === 'chiedi') hr_avvisa($cfg['emailAutorizzazioni'], 'Da autorizzare: ' . ($L['genere'] === 'proposta' ? 'proposta' : 'lettera') . ' di assunzione ' . hr_numero($L), strtr('{{lavoratore}} · CCNL {{ccnl}} · {{mansione}}', hr_segnaposto($L)) . "\nRichiesta da " . ($u['nome'] ?? $u['username']) . ($nota !== '' ? "\nNota: $nota" : '') . "\nApri: Personale → Selezione e assunzioni");
+    registra('hr_lettera_stato', hr_numero($L) . ": $nuovo");
+    json_out(['ok' => true, 'stato' => $nuovo]);
+
+case 'hr_lettera_invia':
+    // invio al candidato: email con la lettera in Word, oppure WhatsApp con il link al documento (valido 30 giorni)
+    $u = richiedi(); if (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403); str_richiedi(); $in = input(); $L = hr_lettera_carica((int)($in['id'] ?? 0)); ev_url_salva();
+    if (!in_array($L['stato'], ['autorizzata', 'inviata'], true)) errore('Prima serve l\'autorizzazione del datore di lavoro.');
+    $d = db()->query('SELECT * FROM str_dipendenti WHERE id = ' . (int)$L['dipendente_id'])->fetch(); $sp = hr_segnaposto($L); $canale = ($in['canale'] ?? '') === 'whatsapp' ? 'whatsapp' : 'email';
+    $tok = $L['token'] && $L['token_scade'] > gmdate('Y-m-d H:i:s') ? $L['token'] : bin2hex(random_bytes(20));
+    db()->prepare('UPDATE str_hr_lettere SET token = ?, token_scade = UTC_TIMESTAMP() + INTERVAL 30 DAY WHERE id = ?')->execute([$tok, $L['id']]);
+    $link = ev_url() . 'api.php?a=hr_doc&t=' . $tok;
+    $cosa = $L['genere'] === 'proposta' ? 'la proposta di assunzione' : 'la lettera di assunzione';
+    $testo = "Buongiorno {$sp['{{lavoratore}}']},\nle inviamo $cosa di {$sp['{{azienda}}']}" . ($L['genere'] === 'proposta' && $sp['{{validita}}'] ? ", valida fino al {$sp['{{validita}}']}" : '') . ".\nPuò leggerla e stamparla qui: $link\nPer qualsiasi domanda contatti l'ufficio personale.";
+    $dest = '';
+    if ($canale === 'email') {
+        $dest = trim((string)($in['email'] ?? '')) ?: trim((string)$d['email']); if (!filter_var($dest, FILTER_VALIDATE_EMAIL)) errore('Manca l\'email del candidato (scrivila nell\'anagrafica).');
+        $f = hr_docx(hr_blocchi($L, hr_firma($L), $L['genere'] === 'assunzione'), hr_intest($L));
+        try { invia_email($dest, ($L['genere'] === 'proposta' ? 'Proposta di assunzione' : 'Lettera di assunzione') . ' - ' . $sp['{{azienda}}'], $testo, [['nome' => hr_nome_file($L, 'docx'), 'path' => $f, 'mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']], filter_var($u['email'] ?? '', FILTER_VALIDATE_EMAIL) ? $u['email'] : ''); }
+        finally { @unlink($f); }
+    } else { $dest = ev_telefono((string)($in['telefono'] ?? '') ?: (string)$d['telefono']); if ($dest === '') errore('Manca il cellulare del candidato (scrivilo nell\'anagrafica).'); }
+    $pdo = db();
+    $pdo->prepare("UPDATE str_hr_lettere SET stato = 'inviata', inviata_il = UTC_TIMESTAMP(), inviata_a = ?, inviata_da = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([($canale === 'email' ? '' : 'WhatsApp ') . $dest, $u['username'], $u['username'], $L['id']]);
+    hr_storico('lettera', (int)$L['id'], 'inviata', ($canale === 'email' ? 'Email a ' : 'WhatsApp a ') . $dest, $u['username']);
+    // la proposta inviata va anche tra i documenti del candidato
+    if ($L['genere'] === 'proposta' && !$L['doc_id']) { $tp = $pdo->query('SELECT id FROM str_doc_tipi WHERE azienda_id = ' . AZ() . " AND speciale = 'proposta' LIMIT 1")->fetchColumn(); $D = json_decode((string)$L['dati'], true) ?: [];
+        if ($tp) { $pdo->prepare("INSERT INTO str_dip_doc (dipendente_id, tipo_id, data, scadenza, ccnl_livello_id, note, origine, creato, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, 'selezione', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)")
+                ->execute([$L['dipendente_id'], $tp, gmdate('Y-m-d'), ($D['validita'] ?? '') ?: null, $L['ccnl_livello_id'], 'Proposta ' . hr_numero($L), $u['username']]);
+            $doc = (int)$pdo->lastInsertId(); $pdo->prepare('UPDATE str_hr_lettere SET doc_id = ? WHERE id = ?')->execute([$doc, $L['id']]);
+            $f = hr_docx(hr_blocchi($L, hr_firma($L), false), hr_intest($L)); hr_allegato_salva('str_dipdoc', $doc, $f, hr_nome_file($L, 'docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', $u['username']); @unlink($f); } }
+    registra('hr_lettera_invia', hr_numero($L) . " $canale $dest");
+    json_out(['ok' => true, 'link' => $link, 'whatsapp' => $canale === 'whatsapp' ? 'https://wa.me/' . $dest . '?text=' . rawurlencode($testo) : '']);
+
+case 'hr_lettera_stampa':
+case 'hr_lettera_word':
+case 'hr_pacchetto':
+    $u = richiedi(); if (!hr_vede_lettere($u)) errore('Non hai accesso.', 403); str_richiedi(); $L = hr_lettera_carica((int)($_GET['id'] ?? 0));
+    $B = hr_blocchi($L, hr_firma($L), $L['genere'] === 'assunzione'); $bozza = in_array($L['stato'], ['bozza', 'da_autorizzare'], true);
+    if ($a === 'hr_lettera_stampa') { header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff'); echo hr_html($L, $B, $bozza); exit; }
+    $f = hr_docx($B, hr_intest($L));
+    if ($a === 'hr_lettera_word') { header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document'); header('Content-Disposition: attachment; filename="' . hr_nome_file($L, 'docx') . '"');
+        header('Content-Length: ' . filesize($f)); readfile($f); @unlink($f); exit; }
+    // pacchetto dell'assunzione: lettera con i moduli di testo (Word) + moduli in PDF
+    $zf = tempnam(sys_get_temp_dir(), 'hrz'); $z = new ZipArchive(); if ($z->open($zf, ZipArchive::OVERWRITE) !== true) errore('Impossibile creare il pacchetto.', 500);
+    $z->addFile($f, hr_nome_file($L, 'docx'));
+    foreach (hr_moduli($L) as $i => $m) { $mf = hr_modulo_file($m); if ($mf && is_file($mf['path'])) $z->addFile($mf['path'], sprintf('%02d_', $i + 1) . preg_replace('/[^A-Za-z0-9]+/', '_', $m['nome']) . '.' . (pathinfo($mf['nome'], PATHINFO_EXTENSION) ?: 'pdf')); }
+    $z->close(); @unlink($f);
+    header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="' . preg_replace('/\.docx$/', '.zip', hr_nome_file($L, 'docx')) . '"'); header('Content-Length: ' . filesize($zf)); readfile($zf); @unlink($zf); exit;
+
+case 'hr_doc':
+    // documento per il candidato (link inviato per email o WhatsApp): pagina stampabile, senza accesso al programma
+    $t = (string)($_GET['t'] ?? ''); if (!preg_match('/^[a-f0-9]{40}$/', $t)) { http_response_code(404); exit('Link non valido.'); }
+    $st = db()->prepare('SELECT * FROM str_hr_lettere WHERE token = ? AND token_scade > UTC_TIMESTAMP()'); $st->execute([$t]); $L = $st->fetch();
+    if (!$L || $L['stato'] === 'annullata') { http_response_code(404); header('Content-Type: text/plain; charset=utf-8'); exit('Link scaduto o non più valido: contatti l\'ufficio personale.'); }
+    header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff'); header('X-Robots-Tag: noindex');
+    echo hr_html($L, hr_blocchi($L, hr_firma($L), $L['genere'] === 'assunzione'), false); exit;
+
+case 'hr_modulo_file':
+    $u = richiedi(); if (!puo($u, 'str_hr')) errore('Non hai accesso.', 403); str_richiedi();
+    $m = db()->query('SELECT * FROM str_hr_modelli WHERE id = ' . (int)($_GET['id'] ?? 0) . ' AND azienda_id = ' . AZ())->fetch(); if (!$m) errore('Modulo non trovato.', 404);
+    $f = hr_modulo_file($m); if (!$f || !is_file($f['path'])) errore('Il modulo non ha un file.', 404);
+    header('Content-Type: ' . $f['mime']); header('Content-Disposition: inline; filename="' . preg_replace('/[^A-Za-z0-9._-]+/', '_', $f['nome']) . '"'); header('Content-Length: ' . filesize($f['path'])); readfile($f['path']); exit;
+
+case 'hr_modello':
+    $u = richiedi(); if (!puo($u, 'str_hr')) errore('Non hai accesso.', 403); str_richiedi();
+    $m = db()->query('SELECT * FROM str_hr_modelli WHERE id = ' . (int)($_GET['id'] ?? 0) . ' AND azienda_id = ' . AZ())->fetch(); if (!$m) errore('Modello non trovato.', 404);
+    json_out(['modello' => ['id' => (int)$m['id'], 'genere' => $m['genere'], 'nome' => $m['nome'], 'ccnl' => array_map('intval', array_filter(explode(',', $m['ccnl']))), 'sempre' => (int)$m['sempre'], 'attivo' => (int)$m['attivo'],
+        'contenuto' => json_decode((string)$m['contenuto'], true) ?: [], 'fileSistema' => (json_decode((string)$m['contenuto'], true) ?: [])['file'] ?? '', 'aggiornato' => $m['aggiornato'], 'aggiornatoDa' => $m['aggiornato_da']]]);
+
+case 'hr_modello_salva':
+    $u = richiedi(); if (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403); str_richiedi(); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $gen = in_array($in['genere'] ?? '', ['proposta', 'assunzione', 'modulo'], true) ? $in['genere'] : errore('Tipo di modello non valido.');
+    $ccnl = array_values(array_unique(array_filter(array_map('intval', (array)($in['ccnl'] ?? [])))));
+    if ($ccnl && (int)db()->query("SELECT COUNT(*) FROM str_ccnl WHERE azienda_id = $az AND id IN (" . implode(',', $ccnl) . ')')->fetchColumn() !== count($ccnl)) errore('CCNL non validi.');
+    $c = ['genere' => $gen, 'nome' => testo($in['nome'] ?? '', 150, true, 'Nome'), 'ccnl' => implode(',', $ccnl), 'contenuto' => json_encode(hr_contenuto_valido($in['contenuto'] ?? []), JSON_UNESCAPED_UNICODE),
+        'sempre' => empty($in['sempre']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
+    if ($id) { della_azienda('str_hr_modelli', $id, 'Modello'); $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))); db()->prepare("UPDATE str_hr_modelli SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($c), [$u['username'], $id])); }
+    else { db()->prepare('INSERT INTO str_hr_modelli (azienda_id, ' . implode(', ', array_keys($c)) . ', aggiornato, aggiornato_da) VALUES (?, ' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?)')->execute(array_merge([$az], array_values($c), [$u['username']])); $id = (int)db()->lastInsertId(); }
+    registra('hr_modello_salva', "$gen " . $c['nome']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'hr_modello_elimina':
+    $u = richiedi(); if (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403); str_richiedi(); $id = (int)(input()['id'] ?? 0); della_azienda('str_hr_modelli', $id, 'Modello');
+    if (db()->query("SELECT 1 FROM str_hr_lettere WHERE modello_id = $id")->fetch() || db()->query("SELECT 1 FROM str_hr_lettere WHERE moduli LIKE " . db()->quote("%$id%") . " LIMIT 1")->fetch()) { db()->prepare('UPDATE str_hr_modelli SET attivo = 0 WHERE id = ?')->execute([$id]); json_out(['ok' => true, 'disattivato' => 1]); }
+    elimina_allegati('str_hr_modello', $id); db()->prepare('DELETE FROM str_hr_modelli WHERE id = ?')->execute([$id]);
+    json_out(['ok' => true]);
+
+case 'hr_cfg_salva':
+    $u = richiedi(); if (!hr_puo_gestire($u)) errore('Non hai i permessi.', 403); str_richiedi(); $in = input(); $az = AZ(); $c = hr_cfg($az);
+    foreach (['aziendaNome' => 120, 'aziendaDati' => 2000, 'rappresentante' => 120, 'luogo' => 80] as $k => $max) $c[$k] = testo($in[$k] ?? '', $max, true, $k);
+    foreach (['emailPersonale', 'emailAutorizzazioni'] as $k) { $em = array_filter(array_map('trim', explode(',', (string)($in[$k] ?? '')))); foreach ($em as $x) if (!filter_var($x, FILTER_VALIDATE_EMAIL)) errore("Email non valida: $x"); $c[$k] = implode(', ', $em); }
+    $c['validitaGiorni'] = max(1, min(90, (int)($in['validitaGiorni'] ?? 7)));
+    hr_cfg_salva($az, $c); registra('hr_cfg', 'impostazioni selezione');
+    json_out(['ok' => true, 'config' => $c]);
 
 case 'str_campi_sensibili_salva':
     $u = str_richiedi('str_personale', 'M');
@@ -5858,6 +6215,10 @@ function azzera_gruppi(): array
         $EV = '(SELECT id FROM str_eventi WHERE azienda_id = :az)';
         $G['str_eventi'] = ['titolo' => 'Calendario personale e RP', 'descrizione' => 'eventi del calendario (corsi, visite) con partecipanti e avvisi inviati, RP di prefatturazione (i documenti dei dipendenti restano)', 'tabelle' => [
             ['str_evento_avvisi', "evento_id IN $EV", 'avvisi inviati'], ['str_evento_part', "evento_id IN $EV", 'partecipanti'], ['str_eventi', 'azienda_id = :az', 'eventi'], ['str_rp', 'azienda_id = :az', 'RP']]];
+        $HR = '(SELECT id FROM str_hr_richieste WHERE azienda_id = :az)';
+        $G['str_selezione'] = ['titolo' => 'Selezione e assunzioni', 'descrizione' => 'richieste al personale, candidati, proposte e lettere di assunzione con il loro storico (modelli e moduli restano; i dipendenti potenziali restano nel Personale)', 'tabelle' => [
+            ['str_hr_storico', "(oggetto = 'richiesta' AND ref_id IN $HR) OR (oggetto = 'lettera' AND ref_id IN (SELECT id FROM str_hr_lettere WHERE azienda_id = :az)) OR (oggetto = 'candidato' AND ref_id IN (SELECT id FROM str_hr_candidati WHERE richiesta_id IN $HR))", 'righe di storico'],
+            ['str_hr_lettere', 'azienda_id = :az', 'proposte e lettere'], ['str_hr_candidati', "richiesta_id IN $HR", 'candidati'], ['str_hr_richieste', 'azienda_id = :az', 'richieste']]];
         $G['str_cantieri'] = ['titolo' => 'Cantieri', 'descrizione' => 'cantieri con i loro allegati (i committenti restano)', 'tabelle' => [
             ['allegati', "tipo = 'str_cantiere' AND ref_id IN $C", 'allegati'], ['str_cantieri', 'azienda_id = :az', 'cantieri']],
             'blocchi' => [['str_prestazioni', 'azienda_id = :az', 'str_prestazioni', 'Ci sono prestazioni sui cantieri: per azzerare i Cantieri azzera anche Prestazioni e contabilità.'],
@@ -5865,7 +6226,7 @@ function azzera_gruppi(): array
         $G['str_personale'] = ['titolo' => 'Personale', 'descrizione' => 'dipendenti con aree, documenti e relativi file, costi orari dei dipendenti (tipi documento, tabelle, CCNL e alloggi restano)', 'tabelle' => [
             ['allegati', "tipo = 'str_dipdoc' AND ref_id IN $DD", 'file dei documenti'], ['str_dip_doc', "dipendente_id IN $D", 'documenti'],
             ['str_dip_aree', "dipendente_id IN $D", ''], ['str_costi_orari', "azienda_id = :az AND genere = 'dipendente'", 'costi orari'], ['str_dipendenti', 'azienda_id = :az', 'dipendenti']],
-            'blocchi' => [['str_prest_righe', "dipendente_id IN $D OR operatore_id IN $D", 'str_prestazioni', 'Ci sono dipendenti usati nelle prestazioni: per azzerare il Personale azzera anche Prestazioni e contabilità.']]];
+            'blocchi' => [['str_hr_lettere', 'azienda_id = :az', 'str_selezione', 'Ci sono proposte o lettere di assunzione: per azzerare il Personale azzera anche Selezione e assunzioni.'], ['str_prest_righe', "dipendente_id IN $D OR operatore_id IN $D", 'str_prestazioni', 'Ci sono dipendenti usati nelle prestazioni: per azzerare il Personale azzera anche Prestazioni e contabilità.']]];
         $G['str_contratti'] = ['titolo' => 'Accordi quadro, attuativi e ODL', 'descrizione' => 'AQ, attuativi e ODL con i loro allegati (committenti e listini restano)', 'tabelle' => [
             ['allegati', "(tipo = 'str_odl' AND ref_id IN {$A('odl')}) OR (tipo = 'str_att' AND ref_id IN {$A('att')}) OR (tipo = 'str_aq' AND ref_id IN {$A('aq')})", 'allegati'],
             ['str_odl', 'azienda_id = :az', 'ODL'], ['str_attuativi', 'azienda_id = :az', 'attuativi'], ['str_accordi_quadro', 'azienda_id = :az', 'accordi quadro']],
@@ -6332,6 +6693,116 @@ function str_dip_json(array $d, array $nascosti = []): array
     foreach ($nascosti as $k) $j = array_merge($j, $vuoti[$k] ?? []);
     return $j;
 }
+/* ================= selezione e assunzioni: funzioni di supporto ================= */
+function hr_puo_gestire(array $u): bool { return puo($u, 'str_hr', 'M'); }
+function hr_vede_lettere(array $u): bool { return puo($u, 'str_hr') || puo($u, 'str_hr_autorizza', 'M'); }
+/** Richiesta visibile: ufficio personale tutte; chi le fa (Operativo) le proprie e quelle della propria area. */
+function hr_richiesta_visibile(array $u, int $id): array
+{
+    $st = db()->prepare('SELECT * FROM str_hr_richieste WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]); $r = $st->fetch();
+    if (!$r) errore('Richiesta non trovata.', 404);
+    if (puo($u, 'str_hr')) return $r;
+    if (puo($u, 'str_selezione') && ($r['richiesto_da'] === $u['username'] || ($u['area_id'] !== null && (int)$r['area_id'] === (int)$u['area_id']))) return $r;
+    errore('Richiesta non visibile.', 403);
+}
+function hr_lettera_carica(int $id): array
+{
+    $st = db()->prepare('SELECT * FROM str_hr_lettere WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]); $L = $st->fetch();
+    if (!$L) errore('Lettera non trovata.', 404);
+    return $L;
+}
+function hr_numero(array $L): string { return ($L['genere'] === 'proposta' ? 'P' : 'A') . '-' . $L['anno'] . '-' . str_pad((string)$L['numero'], 3, '0', STR_PAD_LEFT); }
+/** Salva un file generato come allegato. */
+function hr_allegato_salva(string $tipo, int $ref, string $path, string $nome, string $mime, string $chi): int
+{
+    $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir)) @mkdir($dir, 0750, true);
+    $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
+    if (!copy($path, cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file sul server.', 500);
+    db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')->execute([$tipo, $ref, mb_substr($nome, 0, 200), $file, $mime, (int)filesize($path), $chi]);
+    return (int)db()->lastInsertId();
+}
+/** Dipendente in forma breve per le liste della selezione. */
+function hr_dip_breve(array $d): array
+{
+    return ['id' => (int)$d['id'], 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'stato' => $d['stato'], 'telefono' => $d['telefono'] ?? '', 'email' => $d['email'] ?? '', 'areaId' => (int)($d['area_id'] ?? 0)];
+}
+/** Crea (o ritrova per nome e telefono/email) un dipendente potenziale. */
+function hr_potenziale(array $c, ?int $area, string $chi): int
+{
+    $cog = mb_strtoupper(testo($c['cognome'] ?? '', 80, true, 'Cognome del candidato')); $nom = mb_strtoupper(testo($c['nome'] ?? '', 80, false, 'Nome del candidato'));
+    $tel = testo($c['telefono'] ?? '', 40, false, 'Telefono'); $mail = testo($c['email'] ?? '', 160, false, 'Email');
+    if ($mail !== '' && !filter_var($mail, FILTER_VALIDATE_EMAIL)) errore('Email del candidato non valida.');
+    $st = db()->prepare("SELECT id FROM str_dipendenti WHERE azienda_id = ? AND cognome = ? AND nome = ? AND ((CHAR_LENGTH(telefono) > 4 AND telefono = ?) OR (CHAR_LENGTH(email) > 4 AND email = ?)) LIMIT 1");
+    $st->execute([AZ(), $cog, $nom, $tel, $mail]); $id = (int)$st->fetchColumn();
+    if ($id) return $id;
+    db()->prepare("INSERT INTO str_dipendenti (azienda_id, cognome, nome, telefono, email, area_id, stato, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, 'potenziale', ?, UTC_TIMESTAMP(), ?)")
+        ->execute([AZ(), $cog, $nom, $tel, $mail, $area, 'Candidato inserito dalla selezione', $chi]);
+    $id = (int)db()->lastInsertId();
+    if ($area) db()->prepare('INSERT IGNORE INTO str_dip_aree (dipendente_id, area_id) VALUES (?, ?)')->execute([$id, $area]);
+    return $id;
+}
+/** Documento CV del candidato (il più recente o nuovo). */
+function hr_doc_cv(int $dip, string $chi, string $tag = '', string $desc = ''): int
+{
+    $t = (int)db()->query("SELECT id FROM str_doc_tipi WHERE azienda_id = " . AZ() . " AND speciale = 'cv' LIMIT 1")->fetchColumn();
+    if (!$t) { hr_inizializza(AZ()); $t = (int)db()->query("SELECT id FROM str_doc_tipi WHERE azienda_id = " . AZ() . " AND speciale = 'cv' LIMIT 1")->fetchColumn(); }
+    db()->prepare("INSERT INTO str_dip_doc (dipendente_id, tipo_id, data, tag, descrizione, origine, creato, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, 'selezione', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)")
+        ->execute([$dip, $t, gmdate('Y-m-d'), mb_substr($tag, 0, 500), $desc, $chi]);
+    return (int)db()->lastInsertId();
+}
+function hr_lettera_json(array $L, bool $completa = false): array
+{
+    $d = db()->query('SELECT id, cognome, nome, stato, telefono, email, area_id FROM str_dipendenti WHERE id = ' . (int)$L['dipendente_id'])->fetch() ?: ['id' => 0, 'cognome' => '', 'nome' => '', 'stato' => ''];
+    $c = $L['ccnl_id'] ? db()->query('SELECT nome, variante FROM str_ccnl WHERE id = ' . (int)$L['ccnl_id'])->fetch() : null;
+    $j = ['id' => (int)$L['id'], 'genere' => $L['genere'], 'numero' => hr_numero($L), 'stato' => $L['stato'], 'richiestaId' => (int)($L['richiesta_id'] ?? 0), 'candidatoId' => (int)($L['candidato_id'] ?? 0),
+        'propostaId' => (int)($L['proposta_id'] ?? 0), 'dipendente' => hr_dip_breve($d), 'ccnlId' => (int)($L['ccnl_id'] ?? 0), 'ccnl' => $c ? $c['nome'] . ($c['variante'] ? ' ' . $c['variante'] : '') : '',
+        'livelloId' => (int)($L['ccnl_livello_id'] ?? 0), 'modelloId' => (int)($L['modello_id'] ?? 0), 'autorizzataDa' => $L['autorizzata_da'], 'autorizzataIl' => $L['autorizzata_il'] ?? '',
+        'inviataIl' => $L['inviata_il'] ?? '', 'inviataA' => $L['inviata_a'], 'inviataDa' => $L['inviata_da'], 'esitoIl' => $L['esito_il'] ?? '', 'docId' => (int)($L['doc_id'] ?? 0),
+        'creato' => $L['creato'], 'creatoDa' => $L['creato_da'], 'aggiornato' => $L['aggiornato'], 'aggiornatoDa' => $L['aggiornato_da'],
+        'dati' => json_decode((string)$L['dati'], true) ?: []];
+    if ($completa) { $j['contenuto'] = json_decode((string)$L['contenuto'], true) ?: []; $j['moduli'] = array_map('intval', json_decode((string)($L['moduli'] ?? ''), true) ?: []);
+        $sp = hr_segnaposto($L); $j['valori'] = []; foreach (hr_segnaposto_elenco() as $k) $j['valori'][$k] = $sp['{{' . $k . '}}'] ?? '';
+        $j['mancanti'] = array_values(array_filter(['data di nascita' => 'data_nascita', 'comune o stato di nascita' => 'nato_a', 'sesso' => 'sesso', 'residenza' => 'residenza', 'codice fiscale' => 'codice_fiscale'], fn($k) => trim($j['valori'][$k]) === '') ? array_keys(array_filter(['data di nascita' => 'data_nascita', 'comune o stato di nascita' => 'nato_a', 'sesso' => 'sesso', 'residenza' => 'residenza', 'codice fiscale' => 'codice_fiscale'], fn($k) => trim($j['valori'][$k]) === '')) : []); }
+    return $j;
+}
+/** Dati iniziali della lettera dal livello del CCNL, dall'anagrafica e dalla configurazione. */
+function hr_dati_iniziali(int $dip, ?int $liv, int $az): array
+{
+    $cfg = hr_cfg($az);
+    $lv = $liv ? db()->query("SELECT * FROM str_ccnl_livelli WHERE id = $liv")->fetch() : null;
+    $m = db()->query("SELECT t.valore FROM str_dipendenti d JOIN str_tabelle t ON t.id = d.mansione_id WHERE d.id = $dip")->fetchColumn();
+    return ['tempo' => 'pieno', 'durata' => 'determinato', 'decorrenza' => '', 'decorrenza_libera' => '', 'scadenza' => '', 'durata_mesi' => '', 'validita' => date('Y-m-d', strtotime('+' . (int)$cfg['validitaGiorni'] . ' days')),
+        'luogo_lavoro' => '', 'categoria' => '', 'qualifica' => $lv['qualifica'] ?? '', 'livello' => $lv['livello'] ?? '', 'mansione' => $m ?: '', 'retribuzione' => '', 'ore_settimanali' => '40', 'giornate' => '',
+        'prova' => '', 'esigenze' => 'stagionale', 'luogo' => $cfg['luogo'], 'data' => date('Y-m-d'), 'pagine' => '3', 'note' => ''];
+}
+function hr_dati_validi($D): array
+{
+    $D = is_array($D) ? $D : []; $o = [];
+    foreach (HR_CAMPI as $k => $lab) {
+        $v = $D[$k] ?? '';
+        if (in_array($k, ['decorrenza', 'scadenza', 'validita', 'data'], true)) $o[$k] = data_iso($v, $lab) ?? '';
+        elseif ($k === 'tempo') $o[$k] = $v === 'parziale' ? 'parziale' : 'pieno';
+        elseif ($k === 'durata') $o[$k] = $v === 'indeterminato' ? 'indeterminato' : 'determinato';
+        else $o[$k] = testo($v, in_array($k, ['retribuzione', 'note'], true) ? 2000 : 300, false, $lab);
+    }
+    return $o;
+}
+function hr_contenuto_valido($C): array
+{
+    $C = is_array($C) ? $C : []; $o = ['titolo' => testo($C['titolo'] ?? '', 600, false, 'Titolo'), 'intestazione' => testo($C['intestazione'] ?? '', 8000, false, 'Intestazione'), 'sezioni' => []];
+    foreach (array_slice(array_values(is_array($C['sezioni'] ?? null) ? $C['sezioni'] : []), 0, 80) as $i => $s) $o['sezioni'][] = ['titolo' => testo($s['titolo'] ?? '', 300, false, 'Titolo della sezione ' . ($i + 1)),
+        'testo' => testo($s['testo'] ?? '', 20000, false, 'Testo della sezione ' . ($i + 1)), 'nonum' => empty($s['nonum']) ? 0 : 1];
+    foreach (['chiusura' => 2000, 'accettazione' => 8000, 'ricevuta' => 4000, 'dopoFirme' => 4000] as $k => $max) $o[$k] = testo($C[$k] ?? '', $max, false, $k);
+    $o['firme'] = in_array($C['firme'] ?? '', ['lavoratore', 'entrambi', 'ricevuta', 'nessuna'], true) ? $C['firme'] : 'lavoratore';
+    if (!empty($C['file']) && preg_match('/^[A-Za-z0-9_.-]+$/', (string)$C['file'])) $o['file'] = $C['file'];
+    return $o;
+}
+/** Email semplice all'ufficio personale / a chi autorizza (se impostata). */
+function hr_avvisa(string $a, string $oggetto, string $testo): void
+{
+    if (trim($a) === '') return;
+    try { invia_email($a, $oggetto, $testo . "\n\n" . ev_url()); } catch (Throwable $e) { registra('email_errore', 'selezione: ' . mb_substr($e->getMessage(), 0, 200)); }
+}
 /** Eventi del calendario personale (filtro SQL su alias e), con partecipanti, documenti e avvisi; i tipi sensibili solo a chi può vederli. */
 function ev_elenco(array $u, string $where, bool $tutti = false): array
 {
@@ -6343,6 +6814,7 @@ function ev_elenco(array $u, string $where, bool $tutti = false): array
     $ids = implode(',', array_keys($E)); $P = []; $A = [];
     foreach (db()->query("SELECT p.*, d.cognome, d.nome, d.codice_project, x.data doc_data, x.scadenza doc_scad, x.prevista doc_prev FROM str_evento_part p JOIN str_dipendenti d ON d.id = p.dipendente_id
         LEFT JOIN str_dip_doc x ON x.id = p.doc_id WHERE p.evento_id IN ($ids) ORDER BY d.cognome, d.nome") as $p) $P[(int)$p['evento_id']][] = $p;
+    $K = []; foreach (db()->query("SELECT * FROM str_evento_costi WHERE evento_id IN ($ids) ORDER BY ordine, id") as $k) $K[(int)$k['evento_id']][] = ['voceId' => (int)($k['voce_id'] ?? 0), 'descrizione' => $k['descrizione'], 'um' => $k['um'], 'quantita' => (float)$k['quantita'], 'prezzo' => (float)$k['prezzo']];
     foreach (db()->query("SELECT * FROM str_evento_avvisi WHERE evento_id IN ($ids) ORDER BY id") as $a) $A[(int)$a['evento_id']][(int)$a['dipendente_id']][] = ['momento' => $a['momento'], 'canale' => $a['canale'], 'esito' => $a['esito'], 'dettaglio' => $a['dettaglio'], 'inviato' => $a['inviato']];
     $out = [];
     foreach ($E as $id => $e) {
@@ -6353,7 +6825,7 @@ function ev_elenco(array $u, string $where, bool $tutti = false): array
             'note' => $e['note'] ?? '', 'stato' => $e['stato'], 'svoltoIl' => $e['svolto_il'] ?? '', 'importo' => $e['importo'] === null ? null : (float)$e['importo'], 'pagamento' => $e['pagamento'],
             'pagRichiesto' => $e['pag_richiesto'] ?? '', 'pagRichiestoDa' => $e['pag_richiesto_da'], 'pagatoIl' => $e['pagato_il'] ?? '', 'pagatoDa' => $e['pagato_da'], 'rpId' => (int)($e['rp_id'] ?? 0),
             'rpNumero' => $e['rp_id'] ? 'RP-' . $e['rp_anno'] . '-' . str_pad((string)$e['rp_num'], 3, '0', STR_PAD_LEFT) : '', 'partecipanti' => $part,
-            'nPresenti' => count(array_filter($part, fn($p) => $p['esito'] !== 'assente')), 'aggiornato' => $e['aggiornato'], 'aggiornatoDa' => $e['aggiornato_da']];
+            'nPresenti' => count(array_filter($part, fn($p) => $p['esito'] !== 'assente')), 'costi' => $K[$id] ?? [], 'aggiornato' => $e['aggiornato'], 'aggiornatoDa' => $e['aggiornato_da']];
     }
     return $out;
 }
@@ -6373,7 +6845,7 @@ function str_dipdoc_json(array $x): array
     return ['id' => (int)$x['id'], 'tipoId' => (int)$x['tipo_id'], 'padreId' => (int)($x['padre_id'] ?? 0), 'data' => $x['data'] ?? '', 'scadenza' => $x['scadenza'] ?? '', 'prevista' => $x['prevista'] ?? '', 'stato' => $x['stato'],
         'numero' => $x['numero'], 'ore' => $x['ore'] === null ? null : (float)$x['ore'], 'livello' => $x['livello'], 'rischio' => $x['rischio'], 'tronco' => $x['tronco'], 'aqId' => (int)($x['aq_id'] ?? 0), 'attId' => (int)($x['att_id'] ?? 0),
         'contratto' => $x['contratto_cliente'], 'ccnlLivelloId' => (int)($x['ccnl_livello_id'] ?? 0), 'tipoContratto' => $x['tipo_contratto'], 'categorie' => json_decode((string)($x['categorie'] ?? ''), true) ?: [],
-        'giudizio' => $x['giudizio'], 'limitazioni' => $x['limitazioni'] ?? '', 'descrizione' => $x['descrizione'] ?? '', 'note' => $x['note'] ?? '', 'nAllegati' => (int)($x['n_all'] ?? 0)];
+        'giudizio' => $x['giudizio'], 'tag' => $x['tag'] ?? '', 'limitazioni' => $x['limitazioni'] ?? '', 'descrizione' => $x['descrizione'] ?? '', 'note' => $x['note'] ?? '', 'nAllegati' => (int)($x['n_all'] ?? 0)];
 }
 /** Documento prestazione visibile (tramite il suo cantiere). */
 function str_prestazione_visibile(array $u, int $id): array
@@ -6433,9 +6905,19 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
 {
     if (isset(STR_ALLEGATI[$tipo])) {
         $d = divisione_corrente(); if (!$d || $d['codice'] !== 'strade') return 'N';
-        if ($tipo === 'str_dipdoc') { $x = db()->query('SELECT d.dipendente_id, t.sensibile FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.id = ' . $ref)->fetch();
+        if ($tipo === 'str_dipdoc') { $x = db()->query('SELECT d.dipendente_id, t.sensibile, t.speciale FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.id = ' . $ref)->fetch();
             if (!$x) errore('Documento non trovato.', 404); str_dip_visibile($u, (int)$x['dipendente_id']);
-            if ((int)$x['sensibile'] && !puo($u, 'str_dip_sensibili')) return 'N'; return permesso($u, 'str_personale'); }
+            if ((int)$x['sensibile'] && !puo($u, 'str_dip_sensibili')) return 'N';
+            $l = permesso($u, 'str_personale');
+            if (in_array($x['speciale'], ['cv', 'proposta', 'assunzione'], true) && $l !== 'M' && puo($u, 'str_hr')) $l = permesso($u, 'str_hr');   // l'ufficio selezione lavora sui CV e sulle lettere
+            if ($x['speciale'] === 'cv' && $l !== 'M' && puo($u, 'str_selezione', 'M')) {   // il CV del candidato della propria richiesta
+                $st = db()->prepare('SELECT 1 FROM str_hr_candidati c JOIN str_hr_richieste r ON r.id = c.richiesta_id WHERE c.dipendente_id = ? AND r.richiesto_da = ? LIMIT 1'); $st->execute([$x['dipendente_id'], $u['username']]);
+                if ($st->fetch()) $l = 'M'; }
+            return $l; }
+        if ($tipo === 'str_hr_rich') { $r = hr_richiesta_visibile($u, $ref); return hr_puo_gestire($u) || ($r['richiesto_da'] === $u['username'] && puo($u, 'str_selezione', 'M')) ? 'M' : 'L'; }
+        if ($tipo === 'str_hr_modello') { della_azienda('str_hr_modelli', $ref, 'Modello'); return permesso($u, 'str_hr'); }
+        if ($tipo === 'str_hr_lettera') { della_azienda('str_hr_lettere', $ref, 'Lettera'); return permesso($u, 'str_hr'); }
+        if ($tipo === 'str_hr_firma') { if ($ref !== (int)$u['id'] && $u['ruolo'] !== 'admin') return 'N'; return puo($u, 'str_hr_autorizza', 'M') || $u['ruolo'] === 'admin' ? 'M' : 'N'; }
         if ($tipo === 'str_ccnl') { della_azienda('str_ccnl', $ref, 'CCNL'); return permesso($u, 'str_personale'); }
         if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); elseif ($tipo === 'str_prest') str_prestazione_visibile($u, $ref); else della_azienda(STR_TABELLE[substr($tipo, 4)], $ref, 'Elemento');
         return permesso($u, STR_ALLEGATI[$tipo]);

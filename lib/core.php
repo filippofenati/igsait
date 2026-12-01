@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 59;
+const SCHEMA_VERSIONE = 60;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -279,22 +279,25 @@ const FUNZIONI_STRADE = [
     'str_dip_sensibili' => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],
     'str_eventi'      => ['Personale: calendario di corsi, visite ed eventi, avvisi ai dipendenti, costi dei corsi e richiesta di pagamento', 'sezione'],
     'str_pagamenti'   => ['Corsi: dichiarare pagati i corsi (amministrazione) e preparare gli RP di prefatturazione', 'azione'],
+    'str_selezione'   => ['Operativo: richieste all\'ufficio personale (valutazione di un CV, ricerca e selezione)', 'sezione'],
+    'str_hr'          => ['Personale: selezione e assunzioni (richieste, candidati, proposte, lettere di assunzione, modelli e moduli)', 'sezione'],
+    'str_hr_autorizza' => ['Personale: autorizzare proposte e assunzioni come datore di lavoro (con la propria firma)', 'azione'],
     'str_importi'     => ['Vedere importi e residui (accordi, attuativi, ODL, cantieri)', 'azione'],
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
 ];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'titolare'      => ['str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'acquisti'      => ['str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'capo_cantiere' => ['str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'capo_cantiere' => ['str_selezione' => 'M', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     'magazzino'     => ['str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
 const CLI_FACILITY = "(FIND_IN_SET('facility', c.divisioni) > 0 OR EXISTS (SELECT 1 FROM cantieri kx WHERE kx.cliente_id = c.id))";
-const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale'];   // allegati della divisione stradale => funzione
+const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
 const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)
@@ -1277,6 +1280,9 @@ function aggiorna_schema(): void
       CONSTRAINT fk_sdr_doc FOREIGN KEY (doc_id) REFERENCES str_dip_doc(id) ON DELETE CASCADE) $T");
     // v59: calendario degli eventi dell'ufficio personale (corsi, visite), avvisi ai dipendenti, pagamenti e RP
     ev_tabelle_crea($pdo, $T);
+    // v60: listino dei fornitori sotto i costi dei corsi; selezione e assunzioni (richieste, candidati potenziali, proposte, assunzioni, modelli per CCNL, moduli)
+    ev_costi_tabelle_crea($pdo, $T);
+    hr_tabelle_crea($pdo, $T);
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);
     if ($v < 49 && !impostazione('posta_in', '')) {
@@ -2035,3 +2041,4 @@ require_once __DIR__ . '/posta.php';
 require_once __DIR__ . '/strade.php';
 require_once __DIR__ . '/personale.php';
 require_once __DIR__ . '/eventi.php';
+require_once __DIR__ . '/hr.php';

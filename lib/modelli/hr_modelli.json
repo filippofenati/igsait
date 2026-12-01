@@ -1,0 +1,474 @@
+[
+ {
+  "genere": "proposta",
+  "nome": "Proposta di assunzione - Multiservizi",
+  "ccnl": "Multiservizi",
+  "contenuto": {
+   "titolo": "PROPOSTA DI ASSUNZIONE\nCONTRATTO DI LAVORO SUBORDINATO {{tipo_contratto}}",
+   "intestazione": "Con la presente scrittura privata, redatta in duplice copia, da valere ad ogni effetto di legge, fra le parti:\n- {{azienda_dati}};\n::e\n- {{lavoratore_dati}};\nai sensi dell'art. 1 D. Lgs. 26 maggio 1997, n. 152 e dell'art. 4 bis, comma 2, D. Lgs. 21 Aprile 2000, n. 181, così come modificato dall'art. 6, comma 1 del D. Lgs. 19 Dicembre 2002, n. 297.\n::si conviene e stipula quanto segue:",
+   "sezioni": [
+    {
+     "titolo": "COSTITUZIONE DI RAPPORTO DI LAVORO SUBORDINATO",
+     "testo": "Oggetto del contratto di lavoro è la messa a disposizione delle energie lavorative da parte del/la {{sig}} {{lavoratore}} a favore della ditta {{azienda}}, in regime di collaborazione e di subordinazione con inserimento del prestatore di lavoro nell'organizzazione aziendale dell'imprenditore alle dipendenze e sotto la direzione di quest'ultimo."
+    },
+    {
+     "titolo": "ISCRIZIONE A LUL",
+     "testo": "Il lavoratore viene iscritto al libro unico del lavoro vidimato in uso nell'azienda nei termini e secondo le disposizioni di legge vigenti."
+    },
+    {
+     "titolo": "DECORRENZA E DURATA DEL CONTRATTO DI LAVORO",
+     "testo": "L'assunzione presso la scrivente azienda verrà formalizzata {{decorrenza_testo}}{{durata_testo}}. Il presente impegno all'assunzione è valido fino al {{validita}}; decorsa tale data la scrivente sarà libera da ogni impegno."
+    },
+    {
+     "titolo": "LUOGO DI LAVORO",
+     "testo": "La località di impiego è stabilita in {{luogo_lavoro}} ma la ditta si riserva, sin da ora, il diritto di affidarLe compiti e/o mansioni anche fuori sede."
+    },
+    {
+     "titolo": "OGGETTO DEL CONTRATTO E INQUADRAMENTO PROFESSIONALE",
+     "testo": "Il lavoratore sarà inquadrato nella categoria {{categoria}}, con qualifica di {{qualifica}} ed inserito nel {{livello}} livello professionale dell'inquadramento unico previsto dal CCNL {{ccnl}} applicato al rapporto per essere addetto alle seguenti mansioni: {{mansione}}."
+    },
+    {
+     "titolo": "TRATTAMENTO ECONOMICO E NORMATIVO",
+     "testo": "{{retribuzione}}\nIl trattamento normativo sarà quello previsto per la categoria e la qualifica di appartenenza dall'attuale e vigente C.C.N.L. settore {{ccnl}}."
+    },
+    {
+     "titolo": "ORARIO DI LAVORO",
+     "testo": "L'orario di lavoro settimanale, che è da considerarsi a {{tempo}}, sarà di {{ore_settimanali}} ore.\nL'orario di lavoro fra le parti convenuto potrà essere a discrezione dell'Azienda modificato in ottemperanza ad eventuali Ordinanze, Regolamenti comunali e strategie di mercato. Il lavoratore non potrà esimersi dall'effettuare prestazioni di lavoro eccedenti l'orario normale e ordinario qualora l'Azienda stessa per esigenze contingenti ne faccia preventiva richiesta, scritta o verbale nel limite che la legge consente."
+    },
+    {
+     "titolo": "PERIODO DI PROVA",
+     "testo": "Le parti di comune accordo convengono un periodo di prova di {{prova}} per le mansioni specificate all'Art. 5 del presente contratto, superati i quali il rapporto di lavoro si intenderà automaticamente confermato. Durante il periodo di prova il rapporto potrà essere risolto in qualunque momento da ciascuna delle parti, senza obbligo di preavviso o indennità alcuna."
+    },
+    {
+     "titolo": "REGOLAMENTI AZIENDALI",
+     "testo": "Il lavoratore dovrà attenersi ai regolamenti, disposizioni interne ed usi dell'Azienda, i quali si intendono dallo stesso conosciuti ed accettati, qualora non abbia avanzato eccezioni per iscritto entro 2 (due) mesi dall'inizio della prestazione lavorativa.\nNel corso del rapporto di lavoro, su richiesta specifica dell'azienda in ragione della necessità di acquisire ulteriori competenze professionali, potrà essere tenuto alla frequentazione di corsi di qualificazione, riqualificazione o aggiornamento professionale ancorché non obbligatori per norma di legge, con oneri anticipati e a carico della scrivente.\nNel caso in cui, durante o a seguito della frequentazione di tali corsi e comunque entro la data di scadenza del contratto a termine o, nel caso di rapporto a tempo indeterminato, entro 24 mesi dalla fine del corso stesso, avvenga la risoluzione del rapporto di lavoro per sue dimissioni volontarie o per motivazioni disciplinari - giustificato motivo soggettivo o giusta causa -, la scrivente richiederà il rimborso integrale dei costi sostenuti per la sua formazione non obbligatoria (qualificazione, riqualificazione e/o aggiornamento professionale), previa esibizione del relativo costo.\nSono esclusi i corsi obbligatori previsti dalla normativa vigente, che resteranno sempre a carico della scrivente."
+    },
+    {
+     "titolo": "OBBLIGHI DEL LAVORATORE E INFORMAZIONI AZIENDALI",
+     "testo": "Il lavoratore è obbligato a prestare la propria attività lavorativa con regolarità, diligenza nonché correttezza professionale, rispettando le direttive che vengono impartite dal titolare e dai suoi superiori gerarchici prendendo sempre a riferimento le prescrizioni contenute nel regolamento aziendale, nelle circolari e disposizioni di servizio. Il lavoratore non potrà trattare affari, per conto proprio e di terzi, in concorrenza con la ditta datrice di lavoro e sarà tenuto a non divulgare e a non copiare (sia in forma cartacea, elettronica e fotografica) notizie, dati, documenti, informazioni e apprezzamenti di qualsivoglia natura, dei quali sia venuto a conoscenza per gli incarichi a Lui affidati o che comunque venissero in Suo possesso, attinenti ai programmi, ai metodi e all'organizzazione di essi, né compiere, in qualsiasi modo, atti che rechino o possano recare pregiudizio alla ditta datrice di lavoro. Tutti i documenti di cui entrerà in possesso in ragione del suo rapporto di lavoro resteranno di proprietà dell'azienda e dovranno essere restituiti alla cessazione del contratto. Al termine del rapporto di lavoro, inoltre il lavoratore dovrà restituire tutti gli strumenti messi a Sua disposizione di proprietà dell'azienda consapevole che in caso di mancata restituzione sarà ritenuto responsabile per il conseguente danno economico."
+    },
+    {
+     "titolo": "USO DEL COMPUTER ED ACCESSO AD INTERNET",
+     "testo": "Qualora per lo svolgimento della Sua attività il lavoratore venisse dotato di un computer con accesso ad Internet e/o di un indirizzo di posta elettronica, tali strumenti dovranno essere utilizzati solo ed esclusivamente per motivi di lavoro; è fatto divieto assoluto di installare, sul computer assegnato al lavoratore dall'azienda, copie di programmi software per cui non è autorizzato. Corrispondenza e files trattati dal computer del lavoratore dovranno essere esclusivamente connessi alla Sua prestazione lavorativa. La corrispondenza privata non è permessa sull'indirizzo aziendale del lavoratore. L'azienda si riserva inoltre di visionare la posta elettronica ricevuta e spedita dal lavoratore, oltreché i files contenuti nel computer del lavoratore dal momento che si tratta di informazioni e strumenti aziendali."
+    },
+    {
+     "titolo": "DISCIPLINA AZIENDALE",
+     "testo": "L'inosservanza delle disposizioni contenute negli articoli precedenti nonché di quelle contenute nel codice disciplinare e comunque derivanti dal contratto di lavoro potrà dare luogo all'applicabilità da parte del datore di lavoro di sanzioni disciplinari (compreso il licenziamento) secondo la gravità. Il lavoratore dichiara di essere a conoscenza, per diretta presa visione dalla bacheca aziendale, delle norme disciplinari relative alle infrazioni, alle procedure di contestazione, alle sanzioni previste e successivi mezzi di impugnazione contenute nel C.C.N.L. settore {{ccnl}}, nella Legge 300/70 e nel Codice civile."
+    },
+    {
+     "titolo": "TRASFERIMENTO",
+     "testo": "L'Azienda si riserva il diritto di trasferire il lavoratore, qualora si renda necessario, ad un'altra posizione, altro settore o attività, all'interno dei propri uffici in Italia o all'estero, nel rispetto delle Sue competenze, della professionalità maturata e delle norme di legge. Pertanto, la posizione e il luogo di lavoro potranno essere modificati a discrezione dell'azienda, previa comunicazione scritta al dipendente."
+    },
+    {
+     "titolo": "MISURE DI SICUREZZA",
+     "testo": "Nei confronti del lavoratore verranno garantite tutte le misure generali di sicurezza previste dalla legge oltre a quelle specificatamente collegate alla natura della prestazione e sarà impartita la necessaria informazione e formazione preventiva, oltre a quella periodica prevista dal D. Lgs. N. 81/08 e successive modifiche alla cui osservanza il lavoratore dovrà scrupolosamente attenersi. Alla sottoscrizione della presente lettera di assunzione il lavoratore dichiara di aver ricevuto tutti i D.P.I. specifici per la mansione.\nIl lavoratore sarà sottoposto a visita medica per l'accertamento dell'idoneità al lavoro, qualora le disposizioni normative lo rendano necessario."
+    },
+    {
+     "titolo": "OBBLIGHI DI INFORMAZIONE E CLAUSOLA DI RINVIO",
+     "testo": "Relativamente all'importo iniziale della retribuzione ed ai relativi elementi costitutivi, con l'indicazione del periodo di pagamento, la durata e modalità di fruizione delle ferie e dei permessi cui il lavoratore ha diritto, i termini di preavviso in caso di recesso, si rinvia espressamente alle norme del C.C.N.L. settore {{ccnl}}.\nInoltre, per quanto non contemplato dal presente contratto, anche ai sensi del D.lgs. n. 152 del 26/05/1997, valgono le norme di legge e del citato C.C.N.L. applicato al presente rapporto di lavoro."
+    },
+    {
+     "titolo": "RISERVATEZZA, NON DIVULGAZIONE ED OBBLIGO DI FEDELTÀ",
+     "testo": "Con la stipulazione del presente contratto il Lavoratore si impegna a seguire le più rigorose norme di riservatezza circa il trattamento dei dati e delle notizie di cui potrà venire a conoscenza in dipendenza, o anche solo in occasione, dell'esecuzione dell'attività lavorativa. Il Lavoratore si impegna ad utilizzare tali dati e notizie nei limiti dello scopo per cui sono conferiti. È fatto divieto al Lavoratore di utilizzare in qualsiasi modo o tempo, sotto qualsiasi forma e titolo, direttamente o per interposta persona, le informazioni acquisite in relazione al contratto di lavoro, sia durante il rapporto, sia successivamente alla cessazione dello stesso. Durante il rapporto di lavoro è fatto divieto al Lavoratore di trattare affari, per conto proprio o di terzi, in concorrenza con il Datore di lavoro secondo quanto previsto dall'art. 2105 c.c."
+    }
+   ],
+   "chiusura": "La presente lettera, redatta in duplice copia, si compone di n. {{pagine}} pagine.",
+   "accettazione": "Le parti, come sopra individuate, dichiarano di aver preso a conoscenza di tutte le clausole del presente contratto e di approvare espressamente per iscritto quelle indicate nei punti: Art. 3) - Decorrenza e durata del contratto di lavoro; Art. 5) - Oggetto del contratto e inquadramento professionale; Art. 6) - Trattamento economico e normativo; Art. 8) - Periodo di prova; Art. 10) - Obblighi del lavoratore e informazioni aziendali; Art. 11) - Uso del computer ed accesso ad Internet; Art. 12) - Disciplina aziendale; Art. 13) - Trasferimento; Art. 14) - Misure di sicurezza; Art. 16) - Riservatezza e obbligo di fedeltà.\nLe parti dichiarano altresì che le clausole contenute nel precedente capoverso sono state singolarmente oggetto di trattativa fra le parti, che ne hanno esposto il contenuto, i rischi e gli oneri gravanti sugli stessi, e la loro accettazione avviene da parte degli stessi con piena coscienza e consapevolezza delle conseguenze da esse derivanti e con elaborazione congiunta di ogni singola clausola.",
+   "ricevuta": "Il sottoscritto {{lavoratore}} dichiara di avere ricevuto copia conforme della presente lettera e di accettare la proposta di assunzione nei termini ed alle condizioni in essa riportati."
+  }
+ },
+ {
+  "genere": "proposta",
+  "nome": "Proposta di assunzione - Edilizia",
+  "ccnl": "Edilizia",
+  "contenuto": {
+   "titolo": "PROPOSTA DI ASSUNZIONE\nCONTRATTO DI LAVORO SUBORDINATO {{tipo_contratto}}\nCCNL per i dipendenti delle imprese edili e affini",
+   "intestazione": "Con la presente scrittura privata, redatta in duplice copia, da valere ad ogni effetto di legge, fra le parti:\n- {{azienda_dati}};\n::e\n- {{lavoratore_dati}};\nai sensi dell'art. 1 D. Lgs. 26 maggio 1997, n. 152 e dell'art. 4 bis, comma 2, D. Lgs. 21 Aprile 2000, n. 181, così come modificato dall'art. 6, comma 1 del D. Lgs. 19 Dicembre 2002, n. 297.\n::si conviene e stipula quanto segue:",
+   "sezioni": [
+    {
+     "titolo": "COSTITUZIONE DI RAPPORTO DI LAVORO SUBORDINATO",
+     "testo": "Oggetto del contratto di lavoro è la messa a disposizione delle energie lavorative da parte del/la {{sig}} {{lavoratore}} a favore della ditta {{azienda}}, in regime di collaborazione e di subordinazione con inserimento del prestatore di lavoro nell'organizzazione aziendale dell'imprenditore alle dipendenze e sotto la direzione di quest'ultimo."
+    },
+    {
+     "titolo": "ISCRIZIONE A LUL",
+     "testo": "Il lavoratore viene iscritto al libro unico del lavoro vidimato in uso nell'azienda nei termini e secondo le disposizioni di legge vigenti."
+    },
+    {
+     "titolo": "DECORRENZA E DURATA DEL CONTRATTO DI LAVORO",
+     "testo": "L'assunzione presso la scrivente azienda verrà formalizzata {{decorrenza_testo}}{{durata_testo}}. Il presente impegno all'assunzione è valido fino al {{validita}}; decorsa tale data la scrivente sarà libera da ogni impegno."
+    },
+    {
+     "titolo": "LUOGO DI LAVORO",
+     "testo": "La località di impiego è stabilita in {{luogo_lavoro}} ma la ditta si riserva, sin da ora, il diritto di affidarLe compiti e/o mansioni anche fuori sede."
+    },
+    {
+     "titolo": "OGGETTO DEL CONTRATTO E INQUADRAMENTO PROFESSIONALE",
+     "testo": "Il lavoratore sarà inquadrato nella categoria {{categoria}}, con qualifica di {{qualifica}} ed inserito nel {{livello}} livello professionale dell'inquadramento unico previsto dal CCNL {{ccnl}} applicato al rapporto per essere addetto alle seguenti mansioni: {{mansione}}."
+    },
+    {
+     "titolo": "TRATTAMENTO ECONOMICO E NORMATIVO",
+     "testo": "{{retribuzione}}\nIl trattamento normativo sarà quello previsto per la categoria e la qualifica di appartenenza dall'attuale e vigente C.C.N.L. settore {{ccnl}}."
+    },
+    {
+     "titolo": "ORARIO DI LAVORO",
+     "testo": "L'orario di lavoro settimanale, che è da considerarsi a {{tempo}}, sarà di {{ore_settimanali}} ore.\nL'orario di lavoro fra le parti convenuto potrà essere a discrezione dell'Azienda modificato in ottemperanza ad eventuali Ordinanze, Regolamenti comunali e strategie di mercato. Il lavoratore non potrà esimersi dall'effettuare prestazioni di lavoro eccedenti l'orario normale e ordinario qualora l'Azienda stessa per esigenze contingenti ne faccia preventiva richiesta, scritta o verbale nel limite che la legge consente."
+    },
+    {
+     "titolo": "PERIODO DI PROVA",
+     "testo": "Le parti di comune accordo convengono un periodo di prova di {{prova}} per le mansioni specificate all'Art. 5 del presente contratto, superati i quali il rapporto di lavoro si intenderà automaticamente confermato. Durante il periodo di prova il rapporto potrà essere risolto in qualunque momento da ciascuna delle parti, senza obbligo di preavviso o indennità alcuna."
+    },
+    {
+     "titolo": "REGOLAMENTI AZIENDALI",
+     "testo": "Il lavoratore dovrà attenersi ai regolamenti, disposizioni interne ed usi dell'Azienda, i quali si intendono dallo stesso conosciuti ed accettati, qualora non abbia avanzato eccezioni per iscritto entro 2 (due) mesi dall'inizio della prestazione lavorativa.\nNel corso del rapporto di lavoro, su richiesta specifica dell'azienda in ragione della necessità di acquisire ulteriori competenze professionali, potrà essere tenuto alla frequentazione di corsi di qualificazione, riqualificazione o aggiornamento professionale ancorché non obbligatori per norma di legge, con oneri anticipati e a carico della scrivente.\nNel caso in cui, durante o a seguito della frequentazione di tali corsi e comunque entro la data di scadenza del contratto a termine o, nel caso di rapporto a tempo indeterminato, entro 24 mesi dalla fine del corso stesso, avvenga la risoluzione del rapporto di lavoro per sue dimissioni volontarie o per motivazioni disciplinari - giustificato motivo soggettivo o giusta causa -, la scrivente richiederà il rimborso integrale dei costi sostenuti per la sua formazione non obbligatoria (qualificazione, riqualificazione e/o aggiornamento professionale), previa esibizione del relativo costo.\nSono esclusi i corsi obbligatori previsti dalla normativa vigente, che resteranno sempre a carico della scrivente."
+    },
+    {
+     "titolo": "OBBLIGHI DEL LAVORATORE E INFORMAZIONI AZIENDALI",
+     "testo": "Il lavoratore è obbligato a prestare la propria attività lavorativa con regolarità, diligenza nonché correttezza professionale, rispettando le direttive che vengono impartite dal titolare e dai suoi superiori gerarchici prendendo sempre a riferimento le prescrizioni contenute nel regolamento aziendale, nelle circolari e disposizioni di servizio. Il lavoratore non potrà trattare affari, per conto proprio e di terzi, in concorrenza con la ditta datrice di lavoro e sarà tenuto a non divulgare e a non copiare (sia in forma cartacea, elettronica e fotografica) notizie, dati, documenti, informazioni e apprezzamenti di qualsivoglia natura, dei quali sia venuto a conoscenza per gli incarichi a Lui affidati o che comunque venissero in Suo possesso, attinenti ai programmi, ai metodi e all'organizzazione di essi, né compiere, in qualsiasi modo, atti che rechino o possano recare pregiudizio alla ditta datrice di lavoro. Tutti i documenti di cui entrerà in possesso in ragione del suo rapporto di lavoro resteranno di proprietà dell'azienda e dovranno essere restituiti alla cessazione del contratto. Al termine del rapporto di lavoro, inoltre il lavoratore dovrà restituire tutti gli strumenti messi a Sua disposizione di proprietà dell'azienda consapevole che in caso di mancata restituzione sarà ritenuto responsabile per il conseguente danno economico."
+    },
+    {
+     "titolo": "USO DEL COMPUTER ED ACCESSO AD INTERNET",
+     "testo": "Qualora per lo svolgimento della Sua attività il lavoratore venisse dotato di un computer con accesso ad Internet e/o di un indirizzo di posta elettronica, tali strumenti dovranno essere utilizzati solo ed esclusivamente per motivi di lavoro; è fatto divieto assoluto di installare, sul computer assegnato al lavoratore dall'azienda, copie di programmi software per cui non è autorizzato. Corrispondenza e files trattati dal computer del lavoratore dovranno essere esclusivamente connessi alla Sua prestazione lavorativa. La corrispondenza privata non è permessa sull'indirizzo aziendale del lavoratore. L'azienda si riserva inoltre di visionare la posta elettronica ricevuta e spedita dal lavoratore, oltreché i files contenuti nel computer del lavoratore dal momento che si tratta di informazioni e strumenti aziendali."
+    },
+    {
+     "titolo": "DISCIPLINA AZIENDALE",
+     "testo": "L'inosservanza delle disposizioni contenute negli articoli precedenti nonché di quelle contenute nel codice disciplinare e comunque derivanti dal contratto di lavoro potrà dare luogo all'applicabilità da parte del datore di lavoro di sanzioni disciplinari (compreso il licenziamento) secondo la gravità. Il lavoratore dichiara di essere a conoscenza, per diretta presa visione dalla bacheca aziendale, delle norme disciplinari relative alle infrazioni, alle procedure di contestazione, alle sanzioni previste e successivi mezzi di impugnazione contenute nel C.C.N.L. settore {{ccnl}}, nella Legge 300/70 e nel Codice civile."
+    },
+    {
+     "titolo": "TRASFERIMENTO",
+     "testo": "L'Azienda si riserva il diritto di trasferire il lavoratore, qualora si renda necessario, ad un'altra posizione, altro settore o attività, all'interno dei propri uffici in Italia o all'estero, nel rispetto delle Sue competenze, della professionalità maturata e delle norme di legge. Pertanto, la posizione e il luogo di lavoro potranno essere modificati a discrezione dell'azienda, previa comunicazione scritta al dipendente."
+    },
+    {
+     "titolo": "MISURE DI SICUREZZA",
+     "testo": "Nei confronti del lavoratore verranno garantite tutte le misure generali di sicurezza previste dalla legge oltre a quelle specificatamente collegate alla natura della prestazione e sarà impartita la necessaria informazione e formazione preventiva, oltre a quella periodica prevista dal D. Lgs. N. 81/08 e successive modifiche alla cui osservanza il lavoratore dovrà scrupolosamente attenersi. Alla sottoscrizione della presente lettera di assunzione il lavoratore dichiara di aver ricevuto tutti i D.P.I. specifici per la mansione.\nIl lavoratore sarà sottoposto a visita medica per l'accertamento dell'idoneità al lavoro, qualora le disposizioni normative lo rendano necessario."
+    },
+    {
+     "titolo": "OBBLIGHI DI INFORMAZIONE E CLAUSOLA DI RINVIO",
+     "testo": "Relativamente all'importo iniziale della retribuzione ed ai relativi elementi costitutivi, con l'indicazione del periodo di pagamento, la durata e modalità di fruizione delle ferie e dei permessi cui il lavoratore ha diritto, i termini di preavviso in caso di recesso, si rinvia espressamente alle norme del C.C.N.L. settore {{ccnl}}.\nInoltre, per quanto non contemplato dal presente contratto, anche ai sensi del D.lgs. n. 152 del 26/05/1997, valgono le norme di legge e del citato C.C.N.L. applicato al presente rapporto di lavoro."
+    },
+    {
+     "titolo": "RISERVATEZZA, NON DIVULGAZIONE ED OBBLIGO DI FEDELTÀ",
+     "testo": "Con la stipulazione del presente contratto il Lavoratore si impegna a seguire le più rigorose norme di riservatezza circa il trattamento dei dati e delle notizie di cui potrà venire a conoscenza in dipendenza, o anche solo in occasione, dell'esecuzione dell'attività lavorativa. Il Lavoratore si impegna ad utilizzare tali dati e notizie nei limiti dello scopo per cui sono conferiti. È fatto divieto al Lavoratore di utilizzare in qualsiasi modo o tempo, sotto qualsiasi forma e titolo, direttamente o per interposta persona, le informazioni acquisite in relazione al contratto di lavoro, sia durante il rapporto, sia successivamente alla cessazione dello stesso. Durante il rapporto di lavoro è fatto divieto al Lavoratore di trattare affari, per conto proprio o di terzi, in concorrenza con il Datore di lavoro secondo quanto previsto dall'art. 2105 c.c."
+    }
+   ],
+   "chiusura": "La presente lettera, redatta in duplice copia, si compone di n. {{pagine}} pagine.",
+   "accettazione": "Le parti, come sopra individuate, dichiarano di aver preso a conoscenza di tutte le clausole del presente contratto e di approvare espressamente per iscritto quelle indicate nei punti: Art. 3) - Decorrenza e durata del contratto di lavoro; Art. 5) - Oggetto del contratto e inquadramento professionale; Art. 6) - Trattamento economico e normativo; Art. 8) - Periodo di prova; Art. 10) - Obblighi del lavoratore e informazioni aziendali; Art. 11) - Uso del computer ed accesso ad Internet; Art. 12) - Disciplina aziendale; Art. 13) - Trasferimento; Art. 14) - Misure di sicurezza; Art. 16) - Riservatezza e obbligo di fedeltà.\nLe parti dichiarano altresì che le clausole contenute nel precedente capoverso sono state singolarmente oggetto di trattativa fra le parti, che ne hanno esposto il contenuto, i rischi e gli oneri gravanti sugli stessi, e la loro accettazione avviene da parte degli stessi con piena coscienza e consapevolezza delle conseguenze da esse derivanti e con elaborazione congiunta di ogni singola clausola.",
+   "ricevuta": "Il sottoscritto {{lavoratore}} dichiara di avere ricevuto copia conforme della presente lettera e di accettare la proposta di assunzione nei termini ed alle condizioni in essa riportati."
+  }
+ },
+ {
+  "genere": "proposta",
+  "nome": "Proposta di assunzione - Operai agricoli OTD",
+  "ccnl": "Agricoltura",
+  "contenuto": {
+   "titolo": "PROPOSTA DI ASSUNZIONE\nCONTRATTO DI LAVORO SUBORDINATO {{tipo_contratto}}",
+   "intestazione": "Con la presente scrittura privata, redatta in duplice copia, da valere ad ogni effetto di legge, fra le parti:\n- {{azienda_dati}};\n::e\n- {{lavoratore_dati}};\nai sensi dell'art. 1 D. Lgs. 26 maggio 1997, n. 152 e dell'art. 4 bis, comma 2, D. Lgs. 21 Aprile 2000, n. 181, così come modificato dall'art. 6, comma 1 del D. Lgs. 19 Dicembre 2002, n. 297.\n::si conviene e stipula quanto segue:",
+   "sezioni": [
+    {
+     "titolo": "COSTITUZIONE DI RAPPORTO DI LAVORO SUBORDINATO",
+     "testo": "Oggetto del contratto di lavoro è la messa a disposizione delle energie lavorative da parte del/la {{sig}} {{lavoratore}} a favore della ditta {{azienda}}, in regime di collaborazione e di subordinazione con inserimento del prestatore di lavoro nell'organizzazione aziendale dell'imprenditore alle dipendenze e sotto la direzione di quest'ultimo."
+    },
+    {
+     "titolo": "ISCRIZIONE A LUL",
+     "testo": "Il lavoratore viene iscritto al libro unico del lavoro vidimato in uso nell'azienda nei termini e secondo le disposizioni di legge vigenti."
+    },
+    {
+     "titolo": "DECORRENZA E DURATA DEL CONTRATTO DI LAVORO",
+     "testo": "L'assunzione presso la scrivente azienda verrà formalizzata {{decorrenza_testo}}{{durata_testo}}. Il presente impegno all'assunzione è valido fino al {{validita}}; decorsa tale data la scrivente sarà libera da ogni impegno.\nCiascuna parte, pertanto, considerata la natura di contratto a tempo determinato, potrà recedere dallo stesso solo ai sensi dell'art. 2119 c.c.. Trattandosi di contratto a tempo determinato, è stabilito sin da ora che alla scadenza del termine previsto dal contratto, il rapporto di lavoro si intenderà definitivamente risolto ad ogni effetto senza necessità di ulteriore preavviso. L'instaurazione del rapporto con contratto a tempo determinato, ai sensi e per gli effetti dell'art. 1 D.Lgs 06 settembre 2001 n. 368, è motivata dalle seguenti esigenze tecniche, produttive e organizzative quali: {{esigenze}}."
+    },
+    {
+     "titolo": "Art. 3bis) TRASFORMAZIONE DEL RAPPORTO",
+     "nonum": 1,
+     "testo": "Ai sensi dell'art. 23 CCNL Operai Agricoli e Florovivaisti, la trasformazione del rapporto di lavoro a tempo indeterminato non spetta agli operai a tempo determinato assunti originariamente con contratto di lavoro a termine di durata superiore a 180 giornate di effettivo lavoro da svolgersi nell'ambito di un unico rapporto continuativo di lavoro, di cui alla lettera C degli articoli 21 e 22 del presente CCNL."
+    },
+    {
+     "titolo": "LUOGO DI LAVORO",
+     "testo": "La località di impiego è stabilita in {{luogo_lavoro}} ma la ditta si riserva, sin da ora, il diritto di affidarLe compiti e/o mansioni anche fuori sede."
+    },
+    {
+     "titolo": "OGGETTO DEL CONTRATTO E INQUADRAMENTO PROFESSIONALE",
+     "testo": "Il lavoratore sarà inquadrato nella categoria {{categoria}}, con qualifica di {{qualifica}} ed inserito nel {{livello}} livello professionale dell'inquadramento unico previsto dal CCNL {{ccnl}} applicato al rapporto per essere addetto alle seguenti mansioni: {{mansione}}."
+    },
+    {
+     "titolo": "TRATTAMENTO ECONOMICO E NORMATIVO",
+     "testo": "Il trattamento economico, retributivo e normativo sarà quello previsto per la categoria e la qualifica di appartenenza dall'attuale e vigente C.C.N.L. settore {{ccnl}} nonché dai successivi rinnovi ed integrazioni. {{retribuzione}}"
+    },
+    {
+     "titolo": "ORARIO DI LAVORO",
+     "testo": "L'orario di lavoro sarà quello previsto dal CCNL applicato, per un numero di giornate presunto di {{giornate}}.\nL'orario di lavoro sarà strutturato a giornate.\nL'orario di lavoro fra le parti convenuto potrà essere a discrezione dell'Azienda modificato in ottemperanza ad eventuali Ordinanze, Regolamenti comunali e strategie di mercato. Il lavoratore non potrà esimersi dall'effettuare prestazioni di lavoro eccedenti l'orario normale e ordinario qualora l'Azienda stessa per esigenze contingenti ne faccia preventiva richiesta, scritta o verbale nel limite che la legge consente."
+    },
+    {
+     "titolo": "PERIODO DI PROVA",
+     "testo": "Le parti di comune accordo convengono un periodo di prova di {{prova}} per le mansioni specificate all'Art. 5 del presente contratto, superati i quali il rapporto di lavoro si intenderà automaticamente confermato. Durante il periodo di prova il rapporto potrà essere risolto in qualunque momento da ciascuna delle parti, senza obbligo di preavviso o indennità alcuna."
+    },
+    {
+     "titolo": "REGOLAMENTI AZIENDALI",
+     "testo": "Il lavoratore dovrà attenersi ai regolamenti, disposizioni interne ed usi dell'Azienda, i quali si intendono dallo stesso conosciuti ed accettati, qualora non abbia avanzato eccezioni per iscritto entro 2 (due) mesi dall'inizio della prestazione lavorativa.\nNel corso del rapporto di lavoro, su richiesta specifica dell'azienda in ragione della necessità di acquisire ulteriori competenze professionali, potrà essere tenuto alla frequentazione di corsi di qualificazione, riqualificazione o aggiornamento professionale ancorché non obbligatori per norma di legge, con oneri anticipati e a carico della scrivente.\nNel caso in cui, durante o a seguito della frequentazione di tali corsi e comunque entro la data di scadenza del contratto a termine o, nel caso di rapporto a tempo indeterminato, entro 24 mesi dalla fine del corso stesso, avvenga la risoluzione del rapporto di lavoro per sue dimissioni volontarie o per motivazioni disciplinari - giustificato motivo soggettivo o giusta causa -, la scrivente richiederà il rimborso integrale dei costi sostenuti per la sua formazione non obbligatoria (qualificazione, riqualificazione e/o aggiornamento professionale), previa esibizione del relativo costo.\nSono esclusi i corsi obbligatori previsti dalla normativa vigente, che resteranno sempre a carico della scrivente."
+    },
+    {
+     "titolo": "OBBLIGHI DEL LAVORATORE E INFORMAZIONI AZIENDALI",
+     "testo": "Il lavoratore è obbligato a prestare la propria attività lavorativa con regolarità, diligenza nonché correttezza professionale, rispettando le direttive che vengono impartite dal titolare e dai suoi superiori gerarchici prendendo sempre a riferimento le prescrizioni contenute nel regolamento aziendale, nelle circolari e disposizioni di servizio. Il lavoratore non potrà trattare affari, per conto proprio e di terzi, in concorrenza con la ditta datrice di lavoro e sarà tenuto a non divulgare e a non copiare (sia in forma cartacea, elettronica e fotografica) notizie, dati, documenti, informazioni e apprezzamenti di qualsivoglia natura, dei quali sia venuto a conoscenza per gli incarichi a Lui affidati o che comunque venissero in Suo possesso, attinenti ai programmi, ai metodi e all'organizzazione di essi, né compiere, in qualsiasi modo, atti che rechino o possano recare pregiudizio alla ditta datrice di lavoro. Tutti i documenti di cui entrerà in possesso in ragione del suo rapporto di lavoro resteranno di proprietà dell'azienda e dovranno essere restituiti alla cessazione del contratto. Al termine del rapporto di lavoro, inoltre il lavoratore dovrà restituire tutti gli strumenti messi a Sua disposizione di proprietà dell'azienda consapevole che in caso di mancata restituzione sarà ritenuto responsabile per il conseguente danno economico."
+    },
+    {
+     "titolo": "DISCIPLINA AZIENDALE",
+     "testo": "L'inosservanza delle disposizioni contenute negli articoli precedenti nonché di quelle contenute nel codice disciplinare e comunque derivanti dal contratto di lavoro potrà dare luogo all'applicabilità da parte del datore di lavoro di sanzioni disciplinari (compreso il licenziamento) secondo la gravità. Il lavoratore dichiara di essere a conoscenza, per diretta presa visione dalla bacheca aziendale, delle norme disciplinari relative alle infrazioni, alle procedure di contestazione, alle sanzioni previste e successivi mezzi di impugnazione contenute nel C.C.N.L. settore {{ccnl}}, nella Legge 300/70 e nel Codice civile."
+    },
+    {
+     "titolo": "TRASFERIMENTO",
+     "testo": "L'Azienda si riserva il diritto di trasferire il lavoratore, qualora si renda necessario, ad un'altra posizione, altro settore o attività, all'interno dei propri uffici in Italia o all'estero, nel rispetto delle Sue competenze, della professionalità maturata e delle norme di legge. Pertanto, la posizione e il luogo di lavoro potranno essere modificati a discrezione dell'azienda, previa comunicazione scritta al dipendente."
+    },
+    {
+     "titolo": "MISURE DI SICUREZZA",
+     "testo": "Nei confronti del lavoratore verranno garantite tutte le misure generali di sicurezza previste dalla legge oltre a quelle specificatamente collegate alla natura della prestazione e sarà impartita la necessaria informazione e formazione preventiva, oltre a quella periodica prevista dal D. Lgs. N. 81/08 e successive modifiche alla cui osservanza il lavoratore dovrà scrupolosamente attenersi. Alla sottoscrizione della presente lettera di assunzione il lavoratore dichiara di aver ricevuto tutti i D.P.I. specifici per la mansione.\nIl lavoratore sarà sottoposto a visita medica per l'accertamento dell'idoneità al lavoro, qualora le disposizioni normative lo rendano necessario."
+    },
+    {
+     "titolo": "OBBLIGHI DI INFORMAZIONE E CLAUSOLA DI RINVIO",
+     "testo": "Relativamente all'importo iniziale della retribuzione ed ai relativi elementi costitutivi, con l'indicazione del periodo di pagamento, la durata e modalità di fruizione delle ferie e dei permessi cui il lavoratore ha diritto, i termini di preavviso in caso di recesso, si rinvia espressamente alle norme del C.C.N.L. settore {{ccnl}}.\nInoltre, per quanto non contemplato dal presente contratto, anche ai sensi del D.lgs. n. 152 del 26/05/1997, valgono le norme di legge e del citato C.C.N.L. applicato al presente rapporto di lavoro."
+    },
+    {
+     "titolo": "RISERVATEZZA, NON DIVULGAZIONE ED OBBLIGO DI FEDELTÀ",
+     "testo": "Con la stipulazione del presente contratto il Lavoratore si impegna a seguire le più rigorose norme di riservatezza circa il trattamento dei dati e delle notizie di cui potrà venire a conoscenza in dipendenza, o anche solo in occasione, dell'esecuzione dell'attività lavorativa. Il Lavoratore si impegna ad utilizzare tali dati e notizie nei limiti dello scopo per cui sono conferiti. È fatto divieto al Lavoratore di utilizzare in qualsiasi modo o tempo, sotto qualsiasi forma e titolo, direttamente o per interposta persona, le informazioni acquisite in relazione al contratto di lavoro, sia durante il rapporto, sia successivamente alla cessazione dello stesso. Durante il rapporto di lavoro è fatto divieto al Lavoratore di trattare affari, per conto proprio o di terzi, in concorrenza con il Datore di lavoro secondo quanto previsto dall'art. 2105 c.c."
+    }
+   ],
+   "chiusura": "La presente lettera, redatta in duplice copia, si compone di n. {{pagine}} pagine.",
+   "accettazione": "Le parti, come sopra individuate, dichiarano di aver preso a conoscenza di tutte le clausole del presente contratto e di approvare espressamente per iscritto quelle indicate nei punti: Art. 3) - Decorrenza e durata del contratto di lavoro; Art. 3bis) - Trasformazione del rapporto; Art. 5) - Oggetto del contratto e inquadramento professionale; Art. 6) - Trattamento economico e normativo; Art. 8) - Periodo di prova; Art. 10) - Obblighi del lavoratore e informazioni aziendali; Art. 11) - Disciplina aziendale; Art. 12) - Trasferimento; Art. 13) - Misure di sicurezza.\nLe parti dichiarano altresì che le clausole contenute nel precedente capoverso sono state singolarmente oggetto di trattativa fra le parti, che ne hanno esposto il contenuto, i rischi e gli oneri gravanti sugli stessi, e la loro accettazione avviene da parte degli stessi con piena coscienza e consapevolezza delle conseguenze da esse derivanti e con elaborazione congiunta di ogni singola clausola.",
+   "ricevuta": "Il sottoscritto {{lavoratore}} dichiara di avere ricevuto copia conforme della presente lettera e di accettare la proposta di assunzione nei termini ed alle condizioni in essa riportati."
+  }
+ },
+ {
+  "genere": "assunzione",
+  "nome": "Lettera di assunzione - Operai agricoli OTD",
+  "ccnl": "Agricoltura",
+  "contenuto": {
+   "titolo": "LETTERA DI ASSUNZIONE\nCONTRATTO DI LAVORO SUBORDINATO {{tipo_contratto}}\nai sensi dell'art. 21, lettera C, CCNL Operai Agricoli e Florovivaisti",
+   "intestazione": "Con la presente scrittura privata, redatta in duplice copia, da valere ad ogni effetto di legge, fra le parti:\n- {{azienda_dati}};\n::e\n- {{lavoratore_dati}};\nai sensi dell'art. 1 D. Lgs. 26 maggio 1997, n. 152 e dell'art. 4 bis, comma 2, D. Lgs. 21 Aprile 2000, n. 181, così come modificato dall'art. 6, comma 1 del D. Lgs. 19 Dicembre 2002, n. 297.\n::si conviene e stipula quanto segue:",
+   "sezioni": [
+    {
+     "titolo": "COSTITUZIONE DI RAPPORTO DI LAVORO SUBORDINATO",
+     "testo": "Oggetto del contratto di lavoro è la messa a disposizione delle energie lavorative da parte del/la {{sig}} {{lavoratore}} a favore della ditta {{azienda}}, in regime di collaborazione e di subordinazione con inserimento del prestatore di lavoro nell'organizzazione aziendale dell'imprenditore alle dipendenze e sotto la direzione di quest'ultimo."
+    },
+    {
+     "titolo": "ISCRIZIONE A LUL",
+     "testo": "Il lavoratore viene iscritto al libro unico del lavoro vidimato in uso nell'azienda nei termini e secondo le disposizioni di legge vigenti."
+    },
+    {
+     "titolo": "DECORRENZA E DURATA DEL CONTRATTO DI LAVORO",
+     "testo": "Il contratto di lavoro si intende stipulato a tempo determinato con inizio della prestazione lavorativa il giorno {{decorrenza}} e con scadenza il giorno {{scadenza}}. Ciascuna parte, pertanto, considerata la natura di contratto a tempo determinato, potrà recedere dallo stesso solo ai sensi dell'art. 2119 c.c.. Trattandosi di contratto a tempo determinato, è stabilito sin da ora che alla scadenza del termine previsto dal contratto, il rapporto di lavoro si intenderà definitivamente risolto ad ogni effetto senza necessità di ulteriore preavviso. L'instaurazione del rapporto con contratto a tempo determinato, ai sensi e per gli effetti dell'art. 1 D.Lgs 06 settembre 2001 n. 368, è motivata dalle seguenti esigenze tecniche, produttive e organizzative quali: {{esigenze}}."
+    },
+    {
+     "titolo": "Art. 3bis) TRASFORMAZIONE DEL RAPPORTO",
+     "nonum": 1,
+     "testo": "Ai sensi dell'art. 23 CCNL Operai Agricoli e Florovivaisti, la trasformazione del rapporto di lavoro a tempo indeterminato non spetta agli operai a tempo determinato assunti originariamente con contratto di lavoro a termine di durata superiore a 180 giornate di effettivo lavoro da svolgersi nell'ambito di un unico rapporto continuativo di lavoro, di cui alla lettera C degli articoli 21 e 22 del presente CCNL."
+    },
+    {
+     "titolo": "LUOGO DI LAVORO",
+     "testo": "La località di impiego è stabilita in {{luogo_lavoro}} ma la ditta si riserva, sin da ora, il diritto di affidarLe compiti e/o mansioni anche fuori sede."
+    },
+    {
+     "titolo": "OGGETTO DEL CONTRATTO E INQUADRAMENTO PROFESSIONALE",
+     "testo": "Il lavoratore sarà inquadrato nella categoria {{categoria}}, con qualifica di {{qualifica}} ed inserito nel {{livello}} livello professionale dell'inquadramento unico previsto dal CCNL {{ccnl}} applicato al rapporto per essere addetto alle seguenti mansioni: {{mansione}}."
+    },
+    {
+     "titolo": "TRATTAMENTO ECONOMICO E NORMATIVO",
+     "testo": "Il trattamento economico, retributivo e normativo sarà quello previsto per la categoria e la qualifica di appartenenza dall'attuale e vigente C.C.N.L. settore {{ccnl}} nonché dai successivi rinnovi ed integrazioni. {{retribuzione}}"
+    },
+    {
+     "titolo": "ORARIO DI LAVORO",
+     "testo": "L'orario di lavoro sarà quello previsto dal CCNL applicato, per un numero di giornate presunto di {{giornate}}.\nL'orario di lavoro sarà strutturato a giornate.\nL'orario di lavoro fra le parti convenuto potrà essere a discrezione dell'Azienda modificato in ottemperanza ad eventuali Ordinanze, Regolamenti comunali e strategie di mercato. Il lavoratore non potrà esimersi dall'effettuare prestazioni di lavoro eccedenti l'orario normale e ordinario qualora l'Azienda stessa per esigenze contingenti ne faccia preventiva richiesta, scritta o verbale nel limite che la legge consente."
+    },
+    {
+     "titolo": "PERIODO DI PROVA",
+     "testo": "Le parti di comune accordo convengono un periodo di prova di {{prova}} per le mansioni specificate all'Art. 5 del presente contratto, superati i quali il rapporto di lavoro si intenderà automaticamente confermato. Durante il periodo di prova il rapporto potrà essere risolto in qualunque momento da ciascuna delle parti, senza obbligo di preavviso o indennità alcuna."
+    },
+    {
+     "titolo": "REGOLAMENTI AZIENDALI",
+     "testo": "Il lavoratore dovrà attenersi ai regolamenti, disposizioni interne ed usi dell'Azienda, i quali si intendono dallo stesso conosciuti ed accettati, qualora non abbia avanzato eccezioni per iscritto entro 2 (due) mesi dall'inizio della prestazione lavorativa.\nNel corso del rapporto di lavoro, su richiesta specifica dell'azienda in ragione della necessità di acquisire ulteriori competenze professionali, potrà essere tenuto alla frequentazione di corsi di qualificazione, riqualificazione o aggiornamento professionale ancorché non obbligatori per norma di legge, con oneri anticipati e a carico della scrivente.\nNel caso in cui, durante o a seguito della frequentazione di tali corsi e comunque entro la data di scadenza del contratto a termine o, nel caso di rapporto a tempo indeterminato, entro 24 mesi dalla fine del corso stesso, avvenga la risoluzione del rapporto di lavoro per sue dimissioni volontarie o per motivazioni disciplinari - giustificato motivo soggettivo o giusta causa -, la scrivente richiederà il rimborso integrale dei costi sostenuti per la sua formazione non obbligatoria (qualificazione, riqualificazione e/o aggiornamento professionale), previa esibizione del relativo costo.\nSono esclusi i corsi obbligatori previsti dalla normativa vigente, che resteranno sempre a carico della scrivente."
+    },
+    {
+     "titolo": "OBBLIGHI DEL LAVORATORE E INFORMAZIONI AZIENDALI",
+     "testo": "Il lavoratore è obbligato a prestare la propria attività lavorativa con regolarità, diligenza nonché correttezza professionale, rispettando le direttive che vengono impartite dal titolare e dai suoi superiori gerarchici prendendo sempre a riferimento le prescrizioni contenute nel regolamento aziendale, nelle circolari e disposizioni di servizio. Il lavoratore non potrà trattare affari, per conto proprio e di terzi, in concorrenza con la ditta datrice di lavoro e sarà tenuto a non divulgare e a non copiare (sia in forma cartacea, elettronica e fotografica) notizie, dati, documenti, informazioni e apprezzamenti di qualsivoglia natura, dei quali sia venuto a conoscenza per gli incarichi a Lui affidati o che comunque venissero in Suo possesso, attinenti ai programmi, ai metodi e all'organizzazione di essi, né compiere, in qualsiasi modo, atti che rechino o possano recare pregiudizio alla ditta datrice di lavoro. Tutti i documenti di cui entrerà in possesso in ragione del suo rapporto di lavoro resteranno di proprietà dell'azienda e dovranno essere restituiti alla cessazione del contratto. Al termine del rapporto di lavoro, inoltre il lavoratore dovrà restituire tutti gli strumenti messi a Sua disposizione di proprietà dell'azienda consapevole che in caso di mancata restituzione sarà ritenuto responsabile per il conseguente danno economico."
+    },
+    {
+     "titolo": "DISCIPLINA AZIENDALE",
+     "testo": "L'inosservanza delle disposizioni contenute negli articoli precedenti nonché di quelle contenute nel codice disciplinare e comunque derivanti dal contratto di lavoro potrà dare luogo all'applicabilità da parte del datore di lavoro di sanzioni disciplinari (compreso il licenziamento) secondo la gravità. Il lavoratore dichiara di essere a conoscenza, per diretta presa visione dalla bacheca aziendale, delle norme disciplinari relative alle infrazioni, alle procedure di contestazione, alle sanzioni previste e successivi mezzi di impugnazione contenute nel C.C.N.L. settore {{ccnl}}, nella Legge 300/70 e nel Codice civile."
+    },
+    {
+     "titolo": "TRASFERIMENTO",
+     "testo": "L'Azienda si riserva il diritto di trasferire il lavoratore, qualora si renda necessario, ad un'altra posizione, altro settore o attività, all'interno dei propri uffici in Italia o all'estero, nel rispetto delle Sue competenze, della professionalità maturata e delle norme di legge. Pertanto, la posizione e il luogo di lavoro potranno essere modificati a discrezione dell'azienda, previa comunicazione scritta al dipendente."
+    },
+    {
+     "titolo": "MISURE DI SICUREZZA",
+     "testo": "Nei confronti del lavoratore verranno garantite tutte le misure generali di sicurezza previste dalla legge oltre a quelle specificatamente collegate alla natura della prestazione e sarà impartita la necessaria informazione e formazione preventiva, oltre a quella periodica prevista dal D. Lgs. N. 81/08 e successive modifiche alla cui osservanza il lavoratore dovrà scrupolosamente attenersi. Alla sottoscrizione della presente lettera di assunzione il lavoratore dichiara di aver ricevuto tutti i D.P.I. specifici per la mansione.\nIl lavoratore sarà sottoposto a visita medica per l'accertamento dell'idoneità al lavoro, qualora le disposizioni normative lo rendano necessario."
+    },
+    {
+     "titolo": "OBBLIGHI DI INFORMAZIONE E CLAUSOLA DI RINVIO",
+     "testo": "Relativamente all'importo iniziale della retribuzione ed ai relativi elementi costitutivi, con l'indicazione del periodo di pagamento, la durata e modalità di fruizione delle ferie e dei permessi cui il lavoratore ha diritto, i termini di preavviso in caso di recesso, si rinvia espressamente alle norme del C.C.N.L. settore {{ccnl}}.\nInoltre, per quanto non contemplato dal presente contratto, anche ai sensi del D.lgs. n. 152 del 26/05/1997, valgono le norme di legge e del citato C.C.N.L. applicato al presente rapporto di lavoro."
+    },
+    {
+     "titolo": "RISERVATEZZA, NON DIVULGAZIONE ED OBBLIGO DI FEDELTÀ",
+     "testo": "Con la stipulazione del presente contratto il Lavoratore si impegna a seguire le più rigorose norme di riservatezza circa il trattamento dei dati e delle notizie di cui potrà venire a conoscenza in dipendenza, o anche solo in occasione, dell'esecuzione dell'attività lavorativa. Il Lavoratore si impegna ad utilizzare tali dati e notizie nei limiti dello scopo per cui sono conferiti. È fatto divieto al Lavoratore di utilizzare in qualsiasi modo o tempo, sotto qualsiasi forma e titolo, direttamente o per interposta persona, le informazioni acquisite in relazione al contratto di lavoro, sia durante il rapporto, sia successivamente alla cessazione dello stesso. Durante il rapporto di lavoro è fatto divieto al Lavoratore di trattare affari, per conto proprio o di terzi, in concorrenza con il Datore di lavoro secondo quanto previsto dall'art. 2105 c.c."
+    }
+   ],
+   "chiusura": "La presente lettera, redatta in duplice copia, si compone di n. {{pagine}} pagine.",
+   "accettazione": "Le parti, come sopra individuate, dichiarano di aver preso a conoscenza di tutte le clausole del presente contratto e di approvare espressamente per iscritto quelle indicate nei punti: Art. 3) - Decorrenza e durata del contratto di lavoro; Art. 3bis) - Trasformazione del rapporto; Art. 5) - Oggetto del contratto e inquadramento professionale; Art. 6) - Trattamento economico e normativo; Art. 8) - Periodo di prova; Art. 10) - Obblighi del lavoratore e informazioni aziendali; Art. 11) - Disciplina aziendale; Art. 12) - Trasferimento; Art. 13) - Misure di sicurezza.\nLe parti dichiarano altresì che le clausole contenute nel precedente capoverso sono state singolarmente oggetto di trattativa fra le parti, che ne hanno esposto il contenuto, i rischi e gli oneri gravanti sugli stessi, e la loro accettazione avviene da parte degli stessi con piena coscienza e consapevolezza delle conseguenze da esse derivanti e con elaborazione congiunta di ogni singola clausola.",
+   "ricevuta": "Il sottoscritto {{lavoratore}} dichiara di avere ricevuto copia conforme della presente lettera e di accettare l'assunzione nei termini ed alle condizioni in essa riportati."
+  }
+ },
+ {
+  "genere": "assunzione",
+  "nome": "Lettera di assunzione - Multiservizi / Edilizia",
+  "ccnl": "Multiservizi,Edilizia,Commercio,Metalmeccanica",
+  "contenuto": {
+   "titolo": "LETTERA DI ASSUNZIONE\nCONTRATTO DI LAVORO SUBORDINATO {{tipo_contratto}}",
+   "intestazione": "Con la presente scrittura privata, redatta in duplice copia, da valere ad ogni effetto di legge, fra le parti:\n- {{azienda_dati}};\n::e\n- {{lavoratore_dati}};\nai sensi dell'art. 1 D. Lgs. 26 maggio 1997, n. 152 e dell'art. 4 bis, comma 2, D. Lgs. 21 Aprile 2000, n. 181, così come modificato dall'art. 6, comma 1 del D. Lgs. 19 Dicembre 2002, n. 297.\n::si conviene e stipula quanto segue:",
+   "sezioni": [
+    {
+     "titolo": "COSTITUZIONE DI RAPPORTO DI LAVORO SUBORDINATO",
+     "testo": "Oggetto del contratto di lavoro è la messa a disposizione delle energie lavorative da parte del/la {{sig}} {{lavoratore}} a favore della ditta {{azienda}}, in regime di collaborazione e di subordinazione con inserimento del prestatore di lavoro nell'organizzazione aziendale dell'imprenditore alle dipendenze e sotto la direzione di quest'ultimo."
+    },
+    {
+     "titolo": "ISCRIZIONE A LUL",
+     "testo": "Il lavoratore viene iscritto al libro unico del lavoro vidimato in uso nell'azienda nei termini e secondo le disposizioni di legge vigenti."
+    },
+    {
+     "titolo": "DECORRENZA E DURATA DEL CONTRATTO DI LAVORO",
+     "testo": "{{durata_assunzione}}"
+    },
+    {
+     "titolo": "LUOGO DI LAVORO",
+     "testo": "La località di impiego è stabilita in {{luogo_lavoro}} ma la ditta si riserva, sin da ora, il diritto di affidarLe compiti e/o mansioni anche fuori sede."
+    },
+    {
+     "titolo": "OGGETTO DEL CONTRATTO E INQUADRAMENTO PROFESSIONALE",
+     "testo": "Il lavoratore sarà inquadrato nella categoria {{categoria}}, con qualifica di {{qualifica}} ed inserito nel {{livello}} livello professionale dell'inquadramento unico previsto dal CCNL {{ccnl}} applicato al rapporto per essere addetto alle seguenti mansioni: {{mansione}}."
+    },
+    {
+     "titolo": "TRATTAMENTO ECONOMICO E NORMATIVO",
+     "testo": "{{retribuzione}}\nIl trattamento normativo sarà quello previsto per la categoria e la qualifica di appartenenza dall'attuale e vigente C.C.N.L. settore {{ccnl}}."
+    },
+    {
+     "titolo": "ORARIO DI LAVORO",
+     "testo": "L'orario di lavoro settimanale, che è da considerarsi a {{tempo}}, sarà di {{ore_settimanali}} ore.\nL'orario di lavoro fra le parti convenuto potrà essere a discrezione dell'Azienda modificato in ottemperanza ad eventuali Ordinanze, Regolamenti comunali e strategie di mercato. Il lavoratore non potrà esimersi dall'effettuare prestazioni di lavoro eccedenti l'orario normale e ordinario qualora l'Azienda stessa per esigenze contingenti ne faccia preventiva richiesta, scritta o verbale nel limite che la legge consente."
+    },
+    {
+     "titolo": "PERIODO DI PROVA",
+     "testo": "Le parti di comune accordo convengono un periodo di prova di {{prova}} per le mansioni specificate all'Art. 5 del presente contratto, superati i quali il rapporto di lavoro si intenderà automaticamente confermato. Durante il periodo di prova il rapporto potrà essere risolto in qualunque momento da ciascuna delle parti, senza obbligo di preavviso o indennità alcuna."
+    },
+    {
+     "titolo": "REGOLAMENTI AZIENDALI",
+     "testo": "Il lavoratore dovrà attenersi ai regolamenti, disposizioni interne ed usi dell'Azienda, i quali si intendono dallo stesso conosciuti ed accettati, qualora non abbia avanzato eccezioni per iscritto entro 2 (due) mesi dall'inizio della prestazione lavorativa.\nNel corso del rapporto di lavoro, su richiesta specifica dell'azienda in ragione della necessità di acquisire ulteriori competenze professionali, potrà essere tenuto alla frequentazione di corsi di qualificazione, riqualificazione o aggiornamento professionale ancorché non obbligatori per norma di legge, con oneri anticipati e a carico della scrivente.\nNel caso in cui, durante o a seguito della frequentazione di tali corsi e comunque entro la data di scadenza del contratto a termine o, nel caso di rapporto a tempo indeterminato, entro 24 mesi dalla fine del corso stesso, avvenga la risoluzione del rapporto di lavoro per sue dimissioni volontarie o per motivazioni disciplinari - giustificato motivo soggettivo o giusta causa -, la scrivente richiederà il rimborso integrale dei costi sostenuti per la sua formazione non obbligatoria (qualificazione, riqualificazione e/o aggiornamento professionale), previa esibizione del relativo costo.\nSono esclusi i corsi obbligatori previsti dalla normativa vigente, che resteranno sempre a carico della scrivente."
+    },
+    {
+     "titolo": "OBBLIGHI DEL LAVORATORE E INFORMAZIONI AZIENDALI",
+     "testo": "Il lavoratore è obbligato a prestare la propria attività lavorativa con regolarità, diligenza nonché correttezza professionale, rispettando le direttive che vengono impartite dal titolare e dai suoi superiori gerarchici prendendo sempre a riferimento le prescrizioni contenute nel regolamento aziendale, nelle circolari e disposizioni di servizio. Il lavoratore non potrà trattare affari, per conto proprio e di terzi, in concorrenza con la ditta datrice di lavoro e sarà tenuto a non divulgare e a non copiare (sia in forma cartacea, elettronica e fotografica) notizie, dati, documenti, informazioni e apprezzamenti di qualsivoglia natura, dei quali sia venuto a conoscenza per gli incarichi a Lui affidati o che comunque venissero in Suo possesso, attinenti ai programmi, ai metodi e all'organizzazione di essi, né compiere, in qualsiasi modo, atti che rechino o possano recare pregiudizio alla ditta datrice di lavoro. Tutti i documenti di cui entrerà in possesso in ragione del suo rapporto di lavoro resteranno di proprietà dell'azienda e dovranno essere restituiti alla cessazione del contratto. Al termine del rapporto di lavoro, inoltre il lavoratore dovrà restituire tutti gli strumenti messi a Sua disposizione di proprietà dell'azienda consapevole che in caso di mancata restituzione sarà ritenuto responsabile per il conseguente danno economico."
+    },
+    {
+     "titolo": "USO DEL COMPUTER ED ACCESSO AD INTERNET",
+     "testo": "Qualora per lo svolgimento della Sua attività il lavoratore venisse dotato di un computer con accesso ad Internet e/o di un indirizzo di posta elettronica, tali strumenti dovranno essere utilizzati solo ed esclusivamente per motivi di lavoro; è fatto divieto assoluto di installare, sul computer assegnato al lavoratore dall'azienda, copie di programmi software per cui non è autorizzato. Corrispondenza e files trattati dal computer del lavoratore dovranno essere esclusivamente connessi alla Sua prestazione lavorativa. La corrispondenza privata non è permessa sull'indirizzo aziendale del lavoratore. L'azienda si riserva inoltre di visionare la posta elettronica ricevuta e spedita dal lavoratore, oltreché i files contenuti nel computer del lavoratore dal momento che si tratta di informazioni e strumenti aziendali."
+    },
+    {
+     "titolo": "DISCIPLINA AZIENDALE",
+     "testo": "L'inosservanza delle disposizioni contenute negli articoli precedenti nonché di quelle contenute nel codice disciplinare e comunque derivanti dal contratto di lavoro potrà dare luogo all'applicabilità da parte del datore di lavoro di sanzioni disciplinari (compreso il licenziamento) secondo la gravità. Il lavoratore dichiara di essere a conoscenza, per diretta presa visione dalla bacheca aziendale, delle norme disciplinari relative alle infrazioni, alle procedure di contestazione, alle sanzioni previste e successivi mezzi di impugnazione contenute nel C.C.N.L. settore {{ccnl}}, nella Legge 300/70 e nel Codice civile."
+    },
+    {
+     "titolo": "TRASFERIMENTO",
+     "testo": "L'Azienda si riserva il diritto di trasferire il lavoratore, qualora si renda necessario, ad un'altra posizione, altro settore o attività, all'interno dei propri uffici in Italia o all'estero, nel rispetto delle Sue competenze, della professionalità maturata e delle norme di legge. Pertanto, la posizione e il luogo di lavoro potranno essere modificati a discrezione dell'azienda, previa comunicazione scritta al dipendente."
+    },
+    {
+     "titolo": "MISURE DI SICUREZZA",
+     "testo": "Nei confronti del lavoratore verranno garantite tutte le misure generali di sicurezza previste dalla legge oltre a quelle specificatamente collegate alla natura della prestazione e sarà impartita la necessaria informazione e formazione preventiva, oltre a quella periodica prevista dal D. Lgs. N. 81/08 e successive modifiche alla cui osservanza il lavoratore dovrà scrupolosamente attenersi. Alla sottoscrizione della presente lettera di assunzione il lavoratore dichiara di aver ricevuto tutti i D.P.I. specifici per la mansione.\nIl lavoratore sarà sottoposto a visita medica per l'accertamento dell'idoneità al lavoro, qualora le disposizioni normative lo rendano necessario."
+    },
+    {
+     "titolo": "OBBLIGHI DI INFORMAZIONE E CLAUSOLA DI RINVIO",
+     "testo": "Relativamente all'importo iniziale della retribuzione ed ai relativi elementi costitutivi, con l'indicazione del periodo di pagamento, la durata e modalità di fruizione delle ferie e dei permessi cui il lavoratore ha diritto, i termini di preavviso in caso di recesso, si rinvia espressamente alle norme del C.C.N.L. settore {{ccnl}}.\nInoltre, per quanto non contemplato dal presente contratto, anche ai sensi del D.lgs. n. 152 del 26/05/1997, valgono le norme di legge e del citato C.C.N.L. applicato al presente rapporto di lavoro."
+    },
+    {
+     "titolo": "RISERVATEZZA, NON DIVULGAZIONE ED OBBLIGO DI FEDELTÀ",
+     "testo": "Con la stipulazione del presente contratto il Lavoratore si impegna a seguire le più rigorose norme di riservatezza circa il trattamento dei dati e delle notizie di cui potrà venire a conoscenza in dipendenza, o anche solo in occasione, dell'esecuzione dell'attività lavorativa. Il Lavoratore si impegna ad utilizzare tali dati e notizie nei limiti dello scopo per cui sono conferiti. È fatto divieto al Lavoratore di utilizzare in qualsiasi modo o tempo, sotto qualsiasi forma e titolo, direttamente o per interposta persona, le informazioni acquisite in relazione al contratto di lavoro, sia durante il rapporto, sia successivamente alla cessazione dello stesso. Durante il rapporto di lavoro è fatto divieto al Lavoratore di trattare affari, per conto proprio o di terzi, in concorrenza con il Datore di lavoro secondo quanto previsto dall'art. 2105 c.c."
+    }
+   ],
+   "chiusura": "La presente lettera, redatta in duplice copia, si compone di n. {{pagine}} pagine.",
+   "accettazione": "Le parti, come sopra individuate, dichiarano di aver preso a conoscenza di tutte le clausole del presente contratto e di approvare espressamente per iscritto quelle indicate nei punti: Art. 3) - Decorrenza e durata del contratto di lavoro; Art. 5) - Oggetto del contratto e inquadramento professionale; Art. 6) - Trattamento economico e normativo; Art. 8) - Periodo di prova; Art. 10) - Obblighi del lavoratore e informazioni aziendali; Art. 11) - Uso del computer ed accesso ad Internet; Art. 12) - Disciplina aziendale; Art. 13) - Trasferimento; Art. 14) - Misure di sicurezza; Art. 16) - Riservatezza e obbligo di fedeltà.\nLe parti dichiarano altresì che le clausole contenute nel precedente capoverso sono state singolarmente oggetto di trattativa fra le parti, che ne hanno esposto il contenuto, i rischi e gli oneri gravanti sugli stessi, e la loro accettazione avviene da parte degli stessi con piena coscienza e consapevolezza delle conseguenze da esse derivanti e con elaborazione congiunta di ogni singola clausola.",
+   "ricevuta": "Il sottoscritto {{lavoratore}} dichiara di avere ricevuto copia conforme della presente lettera e di accettare l'assunzione nei termini ed alle condizioni in essa riportati."
+  }
+ },
+ {
+  "genere": "modulo",
+  "nome": "Consenso al trattamento dei dati personali",
+  "ccnl": "",
+  "contenuto": {
+   "titolo": "CONSENSO AL TRATTAMENTO DEI DATI PERSONALI",
+   "intestazione": "",
+   "sezioni": [
+    {
+     "titolo": "",
+     "testo": "Il/La sottoscritto/a **{{lavoratore}}**\nnato/a a {{nato_a}} il {{data_nascita}}\ne residente in {{residenza}}\ndi nazionalità {{cittadinanza}}\n::**Dichiara**\n- di aver preliminarmente ricevuto le informazioni relative al trattamento dei dati personali di cui all'art. 13 del Regolamento UE n. 679/2016 e di averne compreso i contenuti;\n- di aver compreso e accettato che il trattamento dei dati personali è indispensabile per l'esecuzione del contratto di lavoro con la presente Società;\n- di aver compreso ed accettato quali siano i dati richiesti e oggetto di trattamento;\n- di aver compreso che il Titolare del trattamento è la persona giuridica IGSA S.r.l. con sede legale in Ravenna Via Sant'Egidio 91 (C.F. e P. IVA: 02760110391) iscritta al Registro delle imprese di Ravenna (n. REA: RA-252990);\n- di essere stato/a preventivamente e doverosamente informato/a delle finalità del trattamento dei dati, del diritto di revocare il consenso in qualsiasi momento, senza pregiudizio alla liceità del trattamento precedentemente espresso; del periodo e delle modalità di conservazione e dei criteri utilizzati per determinarli; del diritto di accedere ai dati personali, di rettificarli, di chiederne la cancellazione; dei soggetti a cui i dati potranno essere comunicati; delle possibili limitazioni; del diritto di opposizione al trattamento e dell'Autorità di controllo a cui è necessario rivolgersi per eventuali reclami,\n☐ Non autorizza          ☐ Autorizza\nil trattamento dei dati personali e la loro trasmissione ai sensi e per gli effetti del Regolamento UE n. 679 del 2016 e del D. Lgs. n. 196 del 2003 (c.d. Codice della Privacy), per le finalità connesse all'esecuzione del rapporto di lavoro\n☐ Non autorizza          ☐ Autorizza\nil trattamento dei dati personali sensibili che rivelino l'origine razziale o etnica, le opinioni politiche, le convinzioni religiose o filosofiche, l'appartenenza sindacale, nonché i dati genetici, i dati biometrici intesi all'identificazione in modo univoco, i dati relativi alla salute o alla vita sessuale o all'orientamento sessuale nei casi previsti dall'art. 9, comma 2, del Reg. UE n. 679/2016,\n☐ Non autorizza          ☐ Autorizza\nil trattamento dei dati personali relativi a condanne penali e a reati o a connesse misure di sicurezza e, in particolare, la richiesta e la conservazione dei propri certificati del casellario giudiziale e dei carichi pendenti anche ai sensi dell'art. 33 di cui al D.P.R. n. 313/2002,\n☐ Non autorizza          ☐ Autorizza\nil trattamento dei dati personali tramite sistemi di videosorveglianza presenti nelle aree di proprietà della Società e la localizzazione satellitare dei veicoli aziendali, installati per esigenze di tutela del patrimonio aziendale,\n☐ Non autorizza          ☐ Autorizza\nIGSA S.r.l. a comunicare i propri dati allo studio professionale Areapaghe S.r.l. di Forlì (FC), responsabile del trattamento, per l'adempimento del contratto relativo alla gestione amministrativa del personale dipendente e dei collaboratori."
+    }
+   ],
+   "firme": "lavoratore",
+   "dopoFirme": "**DOCUMENTAZIONE NECESSARIA:**\n- Copia carta d'identità/passaporto;\n- Copia codice fiscale;\n- Copia patente di guida;\n- Permesso di soggiorno (se straniero/a);\n- Composizione nucleo familiare;\n- Indicazione recapiti telefonici;\n- Indicazione coordinate bancarie;\n- Copia in originale del certificato del casellario giudiziale e dei carichi pendenti anche ai sensi dell'art. 33 del D.P.R. n. 313/2002.",
+   "sempre": 1
+  }
+ },
+ {
+  "genere": "modulo",
+  "nome": "DUD 04 Candidati",
+  "ccnl": "",
+  "contenuto": {
+   "titolo": "DUD 04 - DICHIARAZIONE DEL CANDIDATO",
+   "intestazione": "",
+   "sezioni": [
+    {
+     "titolo": "",
+     "testo": "Il/La sottoscritto/a **{{lavoratore}}** nato/a a {{nato_a}} il {{data_nascita}} residente in {{residenza}} C.F. {{codice_fiscale}}, candidato per il ruolo: {{mansione}}\nconsapevole che, ai sensi del D.P.R. 445 del 28.12.2000, rilasciare dichiarazioni mendaci, formare atti falsi o farne uso nei casi previsti dal medesimo decreto, costituisce condotta punibile ai sensi del codice penale e delle leggi speciali in materia;\n::**DICHIARA**\n1. di non trovarsi in condizioni di conflitto di interessi, anche potenziali, ai sensi della normativa vigente;\n2. eventuali relazioni di parentela o affinità con i dipendenti e i soci di IGSA Srl\n☐ Non esistono relazioni di parentela o affinità con i dipendenti e i soci di IGSA Srl\n☐ Esistono relazioni di parentela o affinità con i dipendenti e i soci di IGSA Srl, quali:\n____________________________________________________________________________\n____________________________________________________________________________\n3. eventuali relazioni di parentela o affinità con gli amministratori e i dipendenti di Amministrazioni Pubbliche e di altri enti di diritto pubblico\n☐ Non esistono parentela o affinità con gli amministratori e i dipendenti di Amministrazioni Pubbliche e di altri enti di diritto pubblico\n☐ Esistono relazioni di parentela o affinità con gli amministratori e i dipendenti di Amministrazioni Pubbliche e di altri enti di diritto pubblico, quali:\n____________________________________________________________________________\n____________________________________________________________________________\n4. Di non avere condanne penali (anche non definitive) per reati contro la Pubblica Amministrazione;\n5. Di non provenire da incarichi e cariche in Enti Privati;\n6. Di non provenire da organi di indirizzo politico."
+    }
+   ],
+   "firme": "lavoratore",
+   "dopoFirme": "Nota: La firma dovrà essere apposta davanti al dipendente addetto, oppure deve essere allegata fotocopia non autenticata di valido documento di identità.",
+   "sempre": 1
+  }
+ },
+ {
+  "genere": "modulo",
+  "nome": "Comunicazione cedolini web",
+  "ccnl": "",
+  "contenuto": {
+   "titolo": "Avviso a tutti i dipendenti\nOggetto: consegna cedolini paga in formato elettronico",
+   "intestazione": "",
+   "sezioni": [
+    {
+     "titolo": "",
+     "testo": "Si informano i dipendenti che la scrivente IGSA srl, nel rispetto della normativa vigente, adotta la consegna dei cedolini paga mediante l'utilizzo del portale web Cedolini.Online\nOgni dipendente potrà effettuare l'accesso al portale con un qualunque browser web aggiornato inserendo il proprio codice fiscale ed un codice PIN.\nPer il primo accesso, il PIN da utilizzare è 0000. Al primo accesso il sistema imporrà il cambiamento del PIN con un codice segreto scelto dal dipendente, che dovrà essere poi utilizzato agli accessi successivi. In caso di smarrimento del PIN, sarà necessario contattare l'ufficio personale che provvederà ad effettuare il ripristino del PIN, che sarà nuovamente riportato al codice di primo accesso 0000.\n::**LA PRESENTE SI INTENDE PARTE INTEGRANTE DELLA LETTERA DI ASSUNZIONE**"
+    }
+   ],
+   "firme": "ricevuta",
+   "sempre": 1
+  }
+ },
+ {
+  "genere": "modulo",
+  "nome": "Dichiarazione detrazioni 2026",
+  "ccnl": "",
+  "contenuto": {
+   "file": "hr_detrazioni_2026.pdf",
+   "sempre": 1
+  }
+ },
+ {
+  "genere": "modulo",
+  "nome": "Modulo TFR3 (destinazione del TFR)",
+  "ccnl": "",
+  "contenuto": {
+   "file": "hr_modulo_tfr3.pdf",
+   "sempre": 1
+  }
+ },
+ {
+  "genere": "modulo",
+  "nome": "Informativa decreto trasparenza - agricoltura",
+  "ccnl": "Agricoltura",
+  "contenuto": {
+   "file": "hr_decreto_trasparenza_agricoltura.pdf",
+   "sempre": 1
+  }
+ }
+]

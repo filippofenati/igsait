@@ -6,6 +6,47 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v101 — Menu Personale e Operativo, listino fornitore sotto i corsi, selezione e assunzioni (schema 60)
+
+**Menu**
+- Nuovo menu **Personale**: Anagrafica dipendenti, Calendario, Corsi e pagamenti, Selezione e assunzioni, Modelli di lettere e moduli.
+- Nuovo menu **Operativo**: Richieste all'ufficio personale (per il capo cantiere). Le voci sono state tolte da Anagrafiche.
+
+**Corsi e pagamenti: listino del fornitore ad albero sotto il costo**
+- Nuova tabella `str_forn_listino` per le voci del fornitore (codice, descrizione, U.M., prezzo), gestita con il pulsante «Listino del fornitore».
+- Sotto ogni corso (▸ voci) si aggiungono righe dal listino o righe libere (`str_evento_costi`). La quantità proposta per le voci a persona è il numero di partecipanti.
+- Il totale da pagare del corso è la somma delle righe. Le righe compaiono anche nell'RP.
+
+**Selezione e assunzioni** (`lib/hr.php`)
+- Nuovi permessi:
+  - `str_selezione`: Operativo, al capo cantiere di default;
+  - `str_hr`: ufficio personale;
+  - `str_hr_autorizza`: datore di lavoro, con la propria firma.
+- Richieste (`str_hr_richieste`), dall'Operativo o dall'ufficio personale stesso:
+  - **valutazione di un CV**: il candidato diventa dipendente con stato **potenziale** e il CV viene allegato al documento «Curriculum vitae» con i tag;
+  - **ricerca e selezione**: ruolo, numero di persone, descrizione;
+  - sono registrati data, utente che richiede, area e note.
+- Stati della richiesta: inviata, presa in carico, colloquio programmato (con data e ora), colloquio fatto, preparazione proposta, chiusa, annullata. Chi ha richiesto riceve un'email a ogni cambio di stato; l'ufficio personale riceve un'email per ogni nuova richiesta.
+- Candidati (`str_hr_candidati`) con stato, data del colloquio e note. Si aggiungono dipendenti esistenti o nuovi potenziali con il CV.
+- Storico completo di stati, date e utenti (`str_hr_storico`) per richieste, candidati e lettere.
+- Dipendenti: nuovo stato «potenziale» (filtro Stato nel riepilogo). Nuovo campo **tag** dei documenti, con la ricerca «Cerca nei CV» per esperienze e abilità. Nuovi tipi di documento «Curriculum vitae» e «Proposta di assunzione».
+- **Modelli** (`str_hr_modelli`) collegati ai CCNL:
+  - proposte e lettere di assunzione: titolo, intestazione, articoli numerati, chiusura, accettazione ex art. 1341, ricevuta, con segnaposto `{{…}}`;
+  - **moduli della qualità**: di testo (consenso al trattamento dei dati, DUD 04 candidati, comunicazione cedolini web) oppure PDF (detrazioni 2026, TFR3, decreto trasparenza solo per l'agricoltura), con «sempre nell'assunzione».
+  - I modelli di partenza sono ricavati dai documenti di IGSA (`lib/modelli/hr_modelli.json`).
+- **Proposta** (`str_hr_lettere`, numero P-anno-n): si crea dal candidato o direttamente per un dipendente, scegliendo CCNL, livello e modello.
+  - Dati del contratto: tempo pieno/parziale, determinato/indeterminato, decorrenza, scadenza, durata, validità, luogo di lavoro, categoria, qualifica, livello, mansione, retribuzione, ore, giornate, prova, esigenze, luogo e data.
+  - Il testo è modificabile per la singola lettera, con l'avviso dei dati mancanti nell'anagrafica.
+- Flusso: bozza → da autorizzare (email a chi autorizza) → autorizzata dal datore di lavoro, con la firma stampata (immagine caricata in «La mia firma») → inviata → accettata/rifiutata. Una modifica la riporta in bozza.
+  - Invio per email, con la lettera in Word e il link.
+  - Invio per WhatsApp: si apre wa.me con il messaggio e il link pubblico alla lettera (`hr_doc`, token valido 30 giorni).
+  - La proposta inviata va tra i documenti del candidato.
+- **Lettera di assunzione** (A-anno-n) dalla proposta accettata, con modello del CCNL e moduli proposti in base al CCNL.
+  - Stampa: lettera e moduli di testo in un unico documento. Il «Pacchetto (ZIP)» contiene il Word e i moduli PDF.
+  - «Firmata»: crea il documento «Assunzione» nella scheda (decorrenza, scadenza, tipo di contratto, livello, lettera allegata), il dipendente passa in forza e la richiesta viene chiusa.
+- Stampe: pagina HTML stampabile (scritta BOZZA finché non è autorizzata) e Word con intestazione IGSA (`lib/modelli/lettera_hr.docx`).
+- Azzera dati (Strade): nuovo gruppo «Selezione e assunzioni». Il Personale non si azzera se restano lettere.
+
 ### v100 — Calendario dell'ufficio personale, avvisi ai dipendenti, corsi e pagamenti, RP (schema 59)
 
 **Calendario personale** (Strade → Anagrafiche → Calendario personale; permesso `str_eventi`)
@@ -279,6 +320,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v98 | 01/12/2026 | 57 | aggiorna.php, api.php, assets/app.js, index.html, lib/backup_db.php |
 | v99 | 01/12/2026 | 58 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v100 | 01/12/2026 | 59 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/eventi.php, lib/cron.php |
+| v101 | 01/12/2026 | 60 | api.php, assets/app.js, index.html, lib/core.php, lib/eventi.php, lib/hr.php, lib/modelli/(hr_modelli.json, lettera_hr.docx, PDF moduli) |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
