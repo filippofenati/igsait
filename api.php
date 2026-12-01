@@ -4012,7 +4012,7 @@ case 'str_pers_dati':
     $u = str_richiedi('str_personale', 'L'); $az = AZ(); personale_inizializza($az);
     $sens = puo($u, 'str_dip_sensibili');
     $tipi = array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'speciale' => $t['speciale'], 'campi' => array_values(array_filter(explode(',', $t['campi']))),
-        'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'], 'sensibile' => (int)$t['sensibile'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']],
+        'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'], 'rinnovo' => $t['rinnovo'] ?? 'nuovo', 'sensibile' => (int)$t['sensibile'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']],
         db()->query("SELECT * FROM str_doc_tipi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll());
     $vis = array_column(array_filter($tipi, fn($t) => $sens || !$t['sensibile']), 'id');
     $tab = []; foreach (db()->query("SELECT id, tipo, valore, codice, attivo FROM str_tabelle WHERE azienda_id = $az ORDER BY tipo, ordine, valore") as $r) $tab[$r['tipo']][] = ['id' => (int)$r['id'], 'valore' => $r['valore'], 'codice' => $r['codice'], 'attivo' => (int)$r['attivo']];
@@ -4045,8 +4045,14 @@ case 'str_dip':
     $d = str_dip_visibile($u, (int)($_GET['id'] ?? 0)); $sens = puo($u, 'str_dip_sensibili');
     $d['aree'] = implode(',', db()->query('SELECT area_id FROM str_dip_aree WHERE dipendente_id = ' . (int)$d['id'])->fetchAll(PDO::FETCH_COLUMN));
     $q = db()->prepare('SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_dipdoc\' AND a.ref_id = x.id) n_all FROM str_dip_doc x JOIN str_doc_tipi t ON t.id = x.tipo_id WHERE x.dipendente_id = ?' . ($sens ? '' : ' AND t.sensibile = 0') . ' ORDER BY t.ordine, COALESCE(x.data, x.scadenza) DESC, x.id DESC');
-    $q->execute([$d['id']]);
-    json_out(['dipendente' => str_dip_json($d, str_dip_campi_nascosti($u)) + ['docs' => array_map('str_dipdoc_json', $q->fetchAll())]]);
+    $q->execute([$d['id']]); $docs = array_map('str_dipdoc_json', $q->fetchAll());
+    if ($docs) {   // storico delle date dei documenti che si aggiornano
+        $R = []; foreach (db()->query('SELECT * FROM str_dip_doc_rinnovi WHERE doc_id IN (' . implode(',', array_column($docs, 'id')) . ') ORDER BY COALESCE(scadenza, data) DESC, id DESC') as $r)
+            $R[(int)$r['doc_id']][] = ['id' => (int)$r['id'], 'data' => $r['data'] ?? '', 'scadenza' => $r['scadenza'] ?? '', 'prevista' => $r['prevista'] ?? '', 'numero' => $r['numero'], 'ore' => $r['ore'] === null ? null : (float)$r['ore'],
+                'livello' => $r['livello'], 'stato' => $r['stato'], 'registrato' => $r['registrato'], 'registratoDa' => $r['registrato_da']];
+        foreach ($docs as &$x) $x['rinnovi'] = $R[$x['id']] ?? []; unset($x);
+    }
+    json_out(['dipendente' => str_dip_json($d, str_dip_campi_nascosti($u)) + ['docs' => $docs]]);
 
 case 'str_dip_salva':
     $u = str_richiedi('str_personale', 'M');
@@ -4100,7 +4106,7 @@ case 'str_dipdoc_salva':
     $st = db()->prepare('SELECT * FROM str_doc_tipi WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($in['tipoId'] ?? 0), AZ()]); $tp = $st->fetch();
     if (!$tp) errore('Tipo di documento non valido.');
     if ((int)$tp['sensibile'] && !puo($u, 'str_dip_sensibili')) errore('Documento con dati sensibili: non hai i permessi.', 403);
-    if ($id) { $o = db()->query('SELECT dipendente_id, tipo_id FROM str_dip_doc WHERE id = ' . $id)->fetch(); if (!$o || (int)$o['dipendente_id'] !== (int)$dip['id']) errore('Documento non trovato.', 404); }
+    if ($id) { $o = db()->query('SELECT * FROM str_dip_doc WHERE id = ' . $id)->fetch(); if (!$o || (int)$o['dipendente_id'] !== (int)$dip['id']) errore('Documento non trovato.', 404); }
     $data = data_iso($in['data'] ?? '', 'data'); $scad = data_iso($in['scadenza'] ?? '', 'scadenza');
     if (!$scad && $data && $tp['validita_mesi'] && empty($in['senzaScadenza'])) $scad = date('Y-m-d', strtotime("$data +{$tp['validita_mesi']} months -1 day"));
     if ($data && $scad && $scad < $data) errore('La scadenza è prima della data.');
@@ -4115,6 +4121,13 @@ case 'str_dipdoc_salva':
         'tronco' => strtoupper(testo($in['tronco'] ?? '', 20, false, 'Tronco')), 'aq_id' => $aq, 'att_id' => $att, 'contratto_cliente' => testo($in['contratto'] ?? '', 60, false, 'Contratto del cliente'), 'ccnl_livello_id' => $ccl,
         'tipo_contratto' => array_key_exists($in['tipoContratto'] ?? '', STR_TIPI_CONTRATTO) ? $in['tipoContratto'] : '', 'categorie' => $cat, 'giudizio' => testo($in['giudizio'] ?? '', 60, false, 'Giudizio'),
         'limitazioni' => testo($in['limitazioni'] ?? '', 4000, false, 'Limitazioni'), 'descrizione' => testo($in['descrizione'] ?? '', 4000, false, 'Descrizione'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
+    // documento che si aggiorna (es. formazione sicurezza): se cambiano le date, quelle di prima restano nello storico del documento
+    $rinnovato = false;
+    if ($id && ($tp['rinnovo'] ?? 'nuovo') === 'aggiorna' && ($o['data'] || $o['scadenza']) && ($o['data'] !== $c['data'] || $o['scadenza'] !== $c['scadenza'])) {
+        db()->prepare('INSERT INTO str_dip_doc_rinnovi (doc_id, data, scadenza, prevista, numero, ore, livello, stato, registrato, registrato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+            ->execute([$id, $o['data'], $o['scadenza'], $o['prevista'], $o['numero'], $o['ore'], $o['livello'], $o['stato'], $u['username']]);
+        $rinnovato = true;
+    }
     if ($id) { $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))); db()->prepare("UPDATE str_dip_doc SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($c), [$u['username'], $id])); }
     else { db()->prepare('INSERT INTO str_dip_doc (dipendente_id, ' . implode(', ', array_keys($c)) . ', origine, creato, aggiornato, aggiornato_da) VALUES (?, ' . str_repeat('?, ', count($c)) . "'manuale', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)")->execute(array_merge([(int)$dip['id']], array_values($c), [$u['username']])); $id = (int)db()->lastInsertId(); }
     // dalla visita medica con limitazioni nasce l'ordine di servizio (senza dati sanitari: solo le limitazioni operative)
@@ -4124,8 +4137,18 @@ case 'str_dipdoc_salva':
         if ($to) { db()->prepare("INSERT INTO str_dip_doc (dipendente_id, tipo_id, data, limitazioni, note, origine, creato, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, 'manuale', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)")
             ->execute([(int)$dip['id'], (int)$to, $data ?: gmdate('Y-m-d'), $c['limitazioni'], 'Generato dalla visita medica', $u['username']]); $ods = (int)db()->lastInsertId(); }
     }
-    registra('str_dipdoc_salva', $tp['nome'] . ' · ' . $dip['cognome'] . ' ' . $dip['nome']);
-    json_out(['ok' => true, 'id' => $id, 'odsId' => $ods]);
+    registra('str_dipdoc_salva', $tp['nome'] . ' · ' . $dip['cognome'] . ' ' . $dip['nome'] . ($rinnovato ? ' (rinnovo)' : ''));
+    json_out(['ok' => true, 'id' => $id, 'odsId' => $ods, 'rinnovato' => $rinnovato]);
+
+case 'str_dipdoc_rinnovo_elimina':
+    // toglie una riga dallo storico delle date (es. inserita per errore)
+    $u = str_richiedi('str_personale', 'M');
+    $id = (int)(input()['id'] ?? 0);
+    $x = db()->query("SELECT r.id, d.dipendente_id, t.sensibile FROM str_dip_doc_rinnovi r JOIN str_dip_doc d ON d.id = r.doc_id JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE r.id = $id")->fetch(); if (!$x) errore('Riga non trovata.', 404);
+    str_dip_visibile($u, (int)$x['dipendente_id']); if ((int)$x['sensibile'] && !puo($u, 'str_dip_sensibili')) errore('Non hai i permessi.', 403);
+    db()->prepare('DELETE FROM str_dip_doc_rinnovi WHERE id = ?')->execute([$id]);
+    registra('str_dipdoc_rinnovo_elimina', "riga $id");
+    json_out(['ok' => true]);
 
 case 'str_dipdoc_elimina':
     $u = str_richiedi('str_personale', 'M');
@@ -4158,7 +4181,7 @@ case 'str_doctipo_salva':
     $in = input(); $id = (int)($in['id'] ?? 0);
     $CAMPI = ['data', 'scadenza', 'prevista', 'numero', 'ore', 'livello', 'rischio', 'tronco', 'contratto', 'categorie', 'stato', 'giudizio', 'limitazioni', 'tipo_contratto', 'ccnl', 'descrizione'];
     $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 40, false, 'Gruppo') ?: 'Formazione', 'campi' => implode(',', array_values(array_intersect($CAMPI, (array)($in['campi'] ?? [])))),
-        'validita_mesi' => ($v = (int)($in['validitaMesi'] ?? 0)) > 0 ? $v : null, 'sensibile' => empty($in['sensibile']) ? 0 : 1, 'in_riepilogo' => empty($in['inRiepilogo']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
+        'validita_mesi' => ($v = (int)($in['validitaMesi'] ?? 0)) > 0 ? $v : null, 'rinnovo' => ($in['rinnovo'] ?? '') === 'aggiorna' ? 'aggiorna' : 'nuovo', 'sensibile' => empty($in['sensibile']) ? 0 : 1, 'in_riepilogo' => empty($in['inRiepilogo']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
     if ($c['sensibile'] && !puo($u, 'str_dip_sensibili')) errore('Solo chi vede i dati sensibili può segnare un tipo come sensibile.', 403);
     if ($id) { della_azienda('str_doc_tipi', $id, 'Tipo'); $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))); db()->prepare("UPDATE str_doc_tipi SET $sets WHERE id = ?")->execute(array_merge(array_values($c), [$id])); }
     else { $cod = substr(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $c['nome']))), 0, 24) . '_' . substr(bin2hex(random_bytes(2)), 0, 4);

@@ -109,6 +109,48 @@ case 'backup_db':
     $log('backup_database', "{$r['file']}: {$r['tabelle']} tabelle, {$r['righe']} righe");
     esci(['ok' => true] + $r);
 
+case 'integrita':
+    // controllo integrità: solo conteggi e numeri identificativi (nessun dato personale)
+    define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    $R = controlli_integrita(false);
+    esci(['ok' => true, 'controlli' => $R, 'totale' => array_sum(array_column($R, 'n'))]);
+
+case 'diagnosi':
+    // stato di funzioni del programma, senza dati personali né segreti
+    $R = [];
+    foreach ($pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'posta\\_in%'")->fetchAll() as $r) {
+        $j = json_decode($r['valore'], true) ?: [];
+        $R['posta'][$r['chiave']] = ['indirizzo' => $j['indirizzo'] ?? '', 'server' => $j['server'] ?? '', 'porta' => $j['porta'] ?? '', 'attiva' => $j['attiva'] ?? 0, 'password' => !empty($j['password']),
+            'ultimo' => $j['ultimo'] ?? '', 'esito' => $j['esito'] ?? '', 'importate' => $j['importate'] ?? 0];
+    }
+    try { $R['posta_arrivo'] = $pdo->query("SELECT stato, azienda_id, COUNT(*) n FROM posta_arrivo GROUP BY stato, azienda_id")->fetchAll(); } catch (Throwable $e) { $R['posta_arrivo'] = 'tabella non presente'; }
+    $R['aziende'] = $pdo->query("SELECT a.id, a.nome, GROUP_CONCAT(d.codice) divisioni FROM aziende a LEFT JOIN divisioni d ON d.azienda_id = a.id AND d.attivo = 1 GROUP BY a.id")->fetchAll();
+    foreach (['str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_listini', 'str_voci'] as $t) { try { $R['conteggi'][$t] = $pdo->query("SELECT azienda_id, COUNT(*) n FROM $t GROUP BY azienda_id")->fetchAll(); } catch (Throwable $e) {} }
+    if (!empty($in['meteo'])) { if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; $m = str_meteo(44.49, 11.34, gmdate('Y-m-d', time() - 86400 * 3)); unset($m['ore']); $R['meteo_prova'] = $m; }
+    $R['richieste_email'] = $pdo->query("SELECT azienda_id, stato, COUNT(*) n FROM richieste_extra WHERE origine = 'email' GROUP BY azienda_id, stato")->fetchAll();
+    $R['registro'] = $pdo->query("SELECT ts, azione, LEFT(dettaglio, 200) d FROM registro WHERE azione LIKE 'posta%' OR (azione = 'errore' AND dettaglio LIKE 'posta%') ORDER BY id DESC LIMIT 15")->fetchAll();
+    esci(['ok' => true] + $R);
+
+case 'importa_strade':
+    // importazione dati della divisione Strade (elenco cantieri del gestionale o listino): stessa logica dell'importazione dal programma
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    $az = (int)($in['azienda_id'] ?? 0);
+    $st = $pdo->prepare("SELECT 1 FROM divisioni WHERE azienda_id = ? AND codice = 'strade' AND attivo = 1"); $st->execute([$az]);
+    if (!$st->fetch()) esci(['ok' => false, 'errore' => 'azienda senza divisione Strade'], 400);
+    @set_time_limit(300);
+    if (isset($in['personale'])) { try { esci(['ok' => true, 'risultato' => str_personale_importa($az, (array)$in['personale'], 'aggiornamento')]); }
+        catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); } }
+    $r = isset($in['listino']) ? str_importa_listino($az, (array)$in['listino'], 'aggiornamento') : str_importa_righe($az, (array)($in['righe'] ?? []), 'aggiornamento');
+    esci(['ok' => true, 'risultato' => $r]);
+
+case 'struttura':
+    // solo la struttura delle tabelle (nessun dato): per la documentazione del database
+    $T = [];
+    foreach ($pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_NUM) as [$t]) $T[$t] = $pdo->query("SHOW CREATE TABLE `$t`")->fetch(PDO::FETCH_NUM)[1];
+    esci(['ok' => true, 'schema' => $imp('schema'), 'tabelle' => $T]);
+
 case 'backup_db_elenco':
     $dirDb = dirname($BK) . '/backup_db'; $L = [];
     foreach (glob("$dirDb/db_*.sql.gz") ?: [] as $f) $L[] = ['file' => basename($f), 'byte' => filesize($f), 'creato' => gmdate('Y-m-d H:i:s', filemtime($f))];

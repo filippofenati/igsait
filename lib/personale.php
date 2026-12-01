@@ -52,6 +52,14 @@ const STR_TIPI_CONTRATTO = ['indeterminato' => 'Tempo indeterminato', 'determina
     'proroga' => 'Proroga', 'trasformazione' => 'Trasformazione', 'cessazione' => 'Cessazione'];
 const STR_PATENTE_CAT = ['AM', 'A1', 'A2', 'A', 'B', 'BE', 'C1', 'C1E', 'C', 'CE', 'D1', 'D1E', 'D', 'DE', 'CQC merci', 'CQC persone', 'ADR', 'KB'];
 
+/**
+ * Rinnovo di base dei tipi di documento: formazione, abilitazioni e guida si aggiornano sullo stesso documento (nuovo allegato e nuove date);
+ * gli altri (visita medica, contratto, permessi a manovre, documenti personali…) alla scadenza diventano un nuovo documento.
+ */
+function str_doctipi_rinnovo_base(PDO $pdo, int $az = 0): void
+{
+    $pdo->exec("UPDATE str_doc_tipi SET rinnovo = 'aggiorna' WHERE gruppo IN ('Formazione', 'Abilitazioni', 'Guida') AND speciale IN ('', 'patente')" . ($az ? " AND azienda_id = $az" : ''));
+}
 /** Tipi di documento e tabelle di base per l'azienda (una volta sola). */
 function personale_inizializza(int $az): void
 {
@@ -59,6 +67,7 @@ function personale_inizializza(int $az): void
     if (!(int)$pdo->query("SELECT COUNT(*) FROM str_doc_tipi WHERE azienda_id = $az")->fetchColumn()) {
         $ins = $pdo->prepare('INSERT IGNORE INTO str_doc_tipi (azienda_id, codice, nome, gruppo, speciale, campi, validita_mesi, sensibile, in_riepilogo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach (STR_DOC_TIPI_BASE as $i => $t) $ins->execute([$az, $t[0], $t[1], $t[2], $t[3], $t[4], $t[5], $t[6], $t[7], ($i + 1) * 10]);
+        str_doctipi_rinnovo_base($pdo, $az);
     }
     if (!(int)$pdo->query("SELECT COUNT(*) FROM str_tabelle WHERE azienda_id = $az AND tipo LIKE 'taglia%'")->fetchColumn()) {
         $ins = $pdo->prepare('INSERT IGNORE INTO str_tabelle (azienda_id, tipo, valore, ordine) VALUES (?, ?, ?, ?)');

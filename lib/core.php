@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 57;
+const SCHEMA_VERSIONE = 58;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1267,6 +1267,12 @@ function aggiorna_schema(): void
     if (!colonna_esiste('str_dipendenti', 'indirizzo')) $pdo->exec("ALTER TABLE str_dipendenti ADD indirizzo VARCHAR(200) NOT NULL DEFAULT '' AFTER telefono, ADD cap VARCHAR(10) NOT NULL DEFAULT '' AFTER indirizzo, ADD comune VARCHAR(100) NOT NULL DEFAULT '' AFTER cap, ADD provincia VARCHAR(4) NOT NULL DEFAULT '' AFTER comune");
     if (!colonna_esiste('str_doc_tipi', 'categoria_id')) $pdo->exec('ALTER TABLE str_doc_tipi ADD categoria_id INT NULL, ADD CONSTRAINT fk_sdt_cat FOREIGN KEY (categoria_id) REFERENCES doc_categorie(id) ON DELETE SET NULL');
     foreach (STR_TABELLE as $tp => $tab) if (!colonna_esiste($tab, 'listino_id')) $pdo->exec("ALTER TABLE $tab ADD listino_id INT NULL, ADD CONSTRAINT fk_{$tp}_list FOREIGN KEY (listino_id) REFERENCES str_listini(id)");
+    // v58: rinnovo dei documenti del personale: «nuovo» = alla scadenza si aggiunge un documento (es. visita medica),
+    //      «aggiorna» = si aggiornano date e allegati dello stesso documento (es. formazione sicurezza), con lo storico delle date
+    if (!colonna_esiste('str_doc_tipi', 'rinnovo')) { $pdo->exec("ALTER TABLE str_doc_tipi ADD rinnovo VARCHAR(10) NOT NULL DEFAULT 'nuovo' AFTER validita_mesi"); str_doctipi_rinnovo_base($pdo); }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_dip_doc_rinnovi (id INT AUTO_INCREMENT PRIMARY KEY, doc_id INT NOT NULL, data DATE NULL, scadenza DATE NULL, prevista DATE NULL, numero VARCHAR(60) NOT NULL DEFAULT '', ore DECIMAL(6,1) NULL,
+      livello VARCHAR(40) NOT NULL DEFAULT '', stato VARCHAR(30) NOT NULL DEFAULT '', registrato DATETIME NOT NULL, registrato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_sdr_doc (doc_id),
+      CONSTRAINT fk_sdr_doc FOREIGN KEY (doc_id) REFERENCES str_dip_doc(id) ON DELETE CASCADE) $T");
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);
     if ($v < 49 && !impostazione('posta_in', '')) {

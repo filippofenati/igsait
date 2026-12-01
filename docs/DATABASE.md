@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 57** (100 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 58** (101 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -42,7 +42,7 @@ erDiagram
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`, `str_mezzi`, `str_attrezzature`, `str_prestazioni`, `str_prest_righe`, `str_costi_orari`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dipendenti`, `str_dip_aree`, `str_dip_doc`, `str_doc_tipi`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
-11. Altre tabelle — `storico_modifiche`
+11. Altre tabelle — `storico_modifiche`, `str_dip_doc_rinnovi`
 
 ## Organizzazione, utenti e permessi
 
@@ -2174,6 +2174,7 @@ Personale Strade: tipi di documento configurabili: gruppo, campi usati, validit�
 | `speciale` | varchar(20) |  | '' |  |
 | `campi` | varchar(255) |  | 'scadenza,prevista' |  |
 | `validita_mesi` | smallint(6) | sì | NULL |  |
+| `rinnovo` | varchar(10) |  | 'nuovo' |  |
 | `sensibile` | tinyint(1) |  | 0 |  |
 | `in_riepilogo` | tinyint(1) |  | 1 |  |
 | `ordine` | int(11) |  | 0 |  |
@@ -2371,6 +2372,7 @@ Univoci: `(nome)`
 ```mermaid
 erDiagram
     aziende ||--o{ storico_modifiche : "azienda_id (logica)"
+    str_dip_doc ||--o{ str_dip_doc_rinnovi : "doc_id"
 ```
 
 ### `storico_modifiche`
@@ -2390,4 +2392,24 @@ Storico delle modifiche alle anagrafiche: chi, quando, operazione e per ogni cam
 | `modifiche` | mediumtext | sì | NULL |  |
 
 Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+
+### `str_dip_doc_rinnovi`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `doc_id` | int(11) |  | \\N | → `str_dip_doc.id` |
+| `data` | date | sì | NULL |  |
+| `scadenza` | date | sì | NULL |  |
+| `prevista` | date | sì | NULL |  |
+| `numero` | varchar(60) |  | '' |  |
+| `ore` | decimal(6,1) | sì | NULL |  |
+| `livello` | varchar(40) |  | '' |  |
+| `stato` | varchar(30) |  | '' |  |
+| `registrato` | datetime |  | \\N |  |
+| `registrato_da` | varchar(60) |  | '' |  |
+
+Relazioni: `doc_id` → `str_dip_doc` (vincolo FK, alla cancellazione: cascade)
 

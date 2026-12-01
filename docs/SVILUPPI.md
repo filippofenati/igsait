@@ -6,6 +6,19 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v99 — Personale: rinnovo dei documenti «nuovo documento» o «aggiorna lo stesso documento» (schema 58)
+
+- Nuovo parametro del tipo di documento, «Al rinnovo» (`str_doc_tipi.rinnovo`):
+  - **nuovo**: alla scadenza si aggiunge un nuovo documento, una riga per ciascuno (es. visita medica). Il precedente va nello storico con i suoi allegati.
+  - **aggiorna**: alla scadenza si aggiornano lo stesso documento e le sue date e si carica un nuovo allegato (es. formazione sicurezza). Gli allegati si accumulano sulla stessa riga.
+- Ogni volta che cambiano data o scadenza di un documento «aggiorna», le date precedenti (con numero, ore, livello, stato) vanno nella nuova tabella `str_dip_doc_rinnovi`. Nella scheda del documento compaiono come «Storico delle date»; una riga inserita per errore si può togliere.
+- Valori iniziali: **aggiorna** per Formazione, Abilitazioni e Guida (patente, safety car). **Nuovo** per visita medica, ordine di servizio, assunzione e variazioni, permesso di soggiorno, categorie protette, permessi a manovre. Si cambiano in Tabelle → Tipi di documento.
+- Nella scheda del dipendente:
+  - il pulsante «🔁 Rinnova» sul documento attuale apre il rinnovo sotto la riga, secondo il parametro del tipo (nuove date e nuovo allegato sulla stessa riga, oppure nuovo documento con i dati utili già compilati);
+  - accanto a ogni tipo è indicato come si rinnova;
+  - per i tipi «aggiorna» che hanno già un documento non compare più «+ Nuovo», salvo quelli distinti per tronco.
+- Corretto: in v98 la nuova versione di aggiorna.php aveva tolto per errore le azioni integrita, diagnosi, importa_strade e struttura. Sono state ripristinate identiche alla v97.
+
 ### v98 — Azzera dati: gruppi Strade e copia completa del database prima di ogni azzeramento
 
 - Nella divisione Strade si possono azzerare anche:
@@ -229,6 +242,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v96 | 01/12/2026 15:10 | 57 | api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v97 | 01/12/2026 | 57 | assets/app.js, index.html |
 | v98 | 01/12/2026 | 57 | aggiorna.php, api.php, assets/app.js, index.html, lib/backup_db.php |
+| v99 | 01/12/2026 | 58 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
