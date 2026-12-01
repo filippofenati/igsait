@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v113 — Anagrafica magazzini sotto Tabelle
+
+- L'anagrafica dei magazzini si apre da **Tabelle → Magazzini** (vista `strmaganag`); in Operativo resta «Magazzini: da evadere e giacenze» con le schede «Da evadere» e «Giacenze».
+
 ### v112 — Prestazione: scarico del furgone al cantiere e lista di rientro al magazzino (schema 68)
 
 - Al salvataggio della prestazione (`md_prestazione_documenti`) il materiale usato dal furgone diventa un documento **SF** «Scarico furgone al cantiere» (causale `USO_CANT`, mezzo → cantiere, già evaso), uno per furgone, con le quantità indicate. Sostituisce i vecchi movimenti diretti della prestazione.
@@ -458,6 +462,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v110 | 01/12/2026 | 66 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/squadre.php |
 | v111 | 01/12/2026 | 67 | api.php, assets/app.js, index.html, lib/core.php, lib/motore_doc.php |
 | v112 | 01/12/2026 | 68 | api.php, assets/app.js, index.html, lib/core.php, lib/motore_doc.php |
+| v113 | 01/12/2026 | 68 | assets/app.js, index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
