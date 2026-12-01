@@ -2048,3 +2048,4 @@ require_once __DIR__ . '/personale.php';
 require_once __DIR__ . '/eventi.php';
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/presenze.php';
+require_once __DIR__ . '/record.php';

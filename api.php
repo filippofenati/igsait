@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if ($a !== 'tb_registra') verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'bt', 'cr_verifica', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'bt', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -4719,23 +4719,44 @@ case 'cr_timbratura':
     registra('cr_timbratura', "dipendente {$d['id']} $data $o"); json_out(['ok' => true]);
 
 case 'gps_importa':
-    // dati dei mezzi dal GPS (esportazione del software Record): targa, data, ora inizio e fine, km, autista
-    $u = str_richiedi('str_controlroom', 'M'); $az = AZ(); $in = input(); $n = 0; $senza = 0;
-    $mz = []; foreach (db()->query("SELECT id, UPPER(REPLACE(targa, ' ', '')) t FROM str_mezzi WHERE azienda_id = $az AND CHAR_LENGTH(targa) > 2") as $m) $mz[$m['t']] = (int)$m['id'];
-    $dips = []; foreach (db()->query("SELECT id, UPPER(CONCAT(cognome, ' ', nome)) a, UPPER(CONCAT(nome, ' ', cognome)) b FROM str_dipendenti WHERE azienda_id = $az") as $d) { $dips[$d['a']] = (int)$d['id']; $dips[$d['b']] = (int)$d['id']; }
-    $pdo = db(); $pdo->beginTransaction();
-    $del = $pdo->prepare('DELETE FROM str_gps WHERE azienda_id = ? AND targa = ? AND data = ? AND inizio <=> ?');
-    $ins = $pdo->prepare('INSERT INTO str_gps (azienda_id, mezzo_id, targa, data, inizio, fine, ore, km, autista, dipendente_id, importato, importato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
-    $ora = fn($v) => preg_match('/^(\d{1,2}):(\d{2})/', trim((string)$v), $m) ? sprintf('%02d:%02d:00', $m[1], $m[2]) : null;
-    foreach (array_slice((array)($in['righe'] ?? []), 0, 20000) as $r) {
-        $tg = strtoupper(preg_replace('/\s+/', '', (string)($r['targa'] ?? ''))); $dt = data_iso($r['data'] ?? '', 'data'); if ($tg === '' || !$dt) continue;
-        $i = $ora($r['inizio'] ?? ''); $f = $ora($r['fine'] ?? ''); $ore = $i && $f ? round((strtotime("2000-01-01 $f") - strtotime("2000-01-01 $i")) / 3600, 2) : null; if ($ore !== null && $ore < 0) $ore += 24;
-        $aut = mb_substr(trim((string)($r['autista'] ?? '')), 0, 120); $dip = $dips[mb_strtoupper(preg_replace('/\s+/', ' ', $aut))] ?? null;
-        if (!isset($mz[$tg])) $senza++;
-        $del->execute([$az, $tg, $dt, $i]);
-        $ins->execute([$az, $mz[$tg] ?? null, $tg, $dt, $i, $f, $ore, is_numeric(str_replace(',', '.', (string)($r['km'] ?? ''))) ? (float)str_replace(',', '.', (string)$r['km']) : null, $aut, $dip, $u['username']]); $n++;
-    }
-    $pdo->commit(); registra('gps_importa', "$n righe"); json_out(['ok' => true, 'n' => $n, 'senzaMezzo' => $senza]);
+    // dati dei mezzi dal GPS (file esportato dal software Record): targa, data, ora inizio e fine, km, autista
+    $u = str_richiedi('str_controlroom', 'M'); $in = input();
+    $r = gps_salva(AZ(), (array)($in['righe'] ?? []), $u['username']); registra('gps_importa', "{$r['n']} righe"); json_out(['ok' => true] + $r);
+
+/* ================= collegamento al GPS Record (API) ================= */
+case 'rec_cfg':
+    str_richiedi('str_controlroom', 'M'); json_out(['config' => rec_cfg_pubblica(rec_cfg(AZ())), 'campi' => array_keys(REC_CAMPI)]);
+
+case 'rec_cfg_salva':
+    $u = str_richiedi('str_controlroom', 'M'); $in = input(); $az = AZ(); $c = rec_cfg($az);
+    $url = trim((string)($in['url'] ?? '')); if ($url !== '' && !preg_match('#^https://#i', $url)) errore('L\'indirizzo delle API deve iniziare con https://');
+    $lu = trim((string)($in['loginUrl'] ?? '')); if ($lu !== '' && !preg_match('#^https://#i', $lu)) errore('L\'indirizzo di accesso deve iniziare con https://');
+    $c['attivo'] = !empty($in['attivo']) ? 1 : 0; $c['url'] = mb_substr($url, 0, 500); $c['loginUrl'] = mb_substr($lu, 0, 500);
+    $c['metodo'] = ($in['metodo'] ?? '') === 'POST' ? 'POST' : 'GET';
+    $c['auth'] = in_array($in['auth'] ?? '', ['nessuna', 'header', 'query', 'basic', 'login'], true) ? $in['auth'] : 'header';
+    foreach (['headerNome' => 80, 'prefisso' => 30, 'paramNome' => 60, 'utente' => 120, 'campoUtente' => 60, 'campoPassword' => 60, 'campoToken' => 120, 'parametri' => 500, 'formatoData' => 20, 'percorso' => 120] as $k => $l)
+        if (array_key_exists($k, $in)) $c[$k] = mb_substr((string)$in[$k], 0, $l);
+    if (!in_array($c['formatoData'], ['Y-m-d', 'd/m/Y', 'd-m-Y', 'Ymd', 'U'], true)) $c['formatoData'] = 'Y-m-d';
+    $c['giorni'] = max(0, min(7, (int)($in['giorni'] ?? 1)));
+    $c['mappa'] = []; foreach (array_keys(REC_CAMPI) as $k) { $v = trim((string)($in['mappa'][$k] ?? '')); if ($v !== '') $c['mappa'][$k] = mb_substr($v, 0, 120); }
+    // segreti: si cambiano solo se scritti; «togli» li cancella
+    foreach (['chiave', 'password'] as $k) { if (!empty($in[$k . 'Togli'])) $c[$k] = ''; elseif (trim((string)($in[$k] ?? '')) !== '') $c[$k] = posta_cifra(trim((string)$in[$k])); }
+    rec_cfg_salva($az, $c); registra('record_cfg', ($c['attivo'] ? 'attivo' : 'non attivo') . ' ' . $c['url']); json_out(['ok' => true, 'config' => rec_cfg_pubblica($c)]);
+
+case 'rec_prova':
+    // chiamata di prova: mostra la risposta di Record e le righe riconosciute, senza salvare
+    str_richiedi('str_controlroom', 'M'); $in = input(); $c = rec_cfg(AZ());
+    $dal = data_iso($in['dal'] ?? '', 'data') ?: date('Y-m-d', strtotime(pr_oggi() . ' -1 day')); $al = data_iso($in['al'] ?? '', 'data') ?: $dal;
+    [$code, $ct, $b, $visto] = rec_scarica($c, $dal, $al);
+    $R = $code >= 200 && $code < 300 ? rec_righe_grezze($b, (string)$c['percorso']) : []; [$righe, $col] = rec_mappa($R, (array)$c['mappa']);
+    json_out(['http' => $code, 'tipo' => $ct, 'url' => $visto, 'anteprima' => mb_substr($b, 0, 3000), 'lunghezza' => strlen($b), 'nGrezze' => count($R),
+        'campiTrovati' => $R ? array_keys($R[0]) : [], 'colonne' => (object)$col, 'righe' => array_slice($righe, 0, 15), 'n' => count($righe)]);
+
+case 'rec_sincronizza':
+    $u = str_richiedi('str_controlroom', 'M'); $in = input();
+    $dal = data_iso($in['dal'] ?? '', 'data'); $al = data_iso($in['al'] ?? '', 'data'); if (!$dal || !$al || $al < $dal) errore('Indica il periodo.');
+    if ((strtotime($al) - strtotime($dal)) / 86400 > 31) errore('Al massimo 31 giorni per volta.');
+    @set_time_limit(180); $r = rec_sincronizza(AZ(), $dal, $al, $u['username']); if (!$r['ok']) errore($r['errore']); json_out($r);
 
 /* ================= rilevazione presenze (ore scelte) per mese ================= */
 case 'presenze':
@@ -5451,7 +5472,7 @@ case 'rda_messaggio':
 case 'notifiche':
     $u = richiedi();
     if (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600)
-        register_shutdown_function(function () { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } });
+        register_shutdown_function(function () { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } });
     $st = db()->prepare('SELECT n.*, r.anno, r.numero, r.oggetto, a.nome az, d.nome dv FROM notifiche n LEFT JOIN rda r ON r.id = n.rda_id LEFT JOIN aziende a ON a.id = n.azienda_id LEFT JOIN divisioni d ON d.id = n.divisione_id
         WHERE n.utente_id = ? ORDER BY n.id DESC LIMIT 40');
     $st->execute([$u['id']]);

@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v103 — Collegamento al GPS Record tramite API (schema 61)
+
+- Nuovo `lib/record.php`: in Personale → Control room, pulsante «📡 Collegamento Record» con indirizzo delle API, metodo, tipo di accesso (chiave nell'intestazione o nell'indirizzo, utente e password basic, utente e password → token), parametri del periodo e formato delle date. Chiavi e password sono cifrate in `impostazioni` (`str_record_<azienda>`) e non tornano mai al browser.
+- «Prova» chiama Record senza salvare e mostra la risposta, i campi trovati e l'abbinamento (targa, data, inizio, fine, km, autista); «Scarica e salva» importa un periodo (al massimo 31 giorni).
+- Lettura di risposte JSON (anche annidate, con date ISO, italiane o timestamp, convertite in ora italiana) e CSV; i campi si riconoscono da soli o si indicano a mano.
+- Scaricamento automatico ogni 2 ore di ieri e oggi (giorni indietro modificabili), da `lib/cron.php` o dalle richieste degli utenti. L'esito dell'ultimo scaricamento resta visibile.
+- L'importazione da file e quella da Record usano la stessa funzione `gps_salva` (riscaricare lo stesso viaggio lo sostituisce, non lo duplica).
+
 ### v102 — Magazzini e BT, prestazione da smartphone, timbrature geolocalizzate, control room e presenze (schema 61)
 
 **Magazzini e BT** (`lib/presenze.php`, menu Operativo → Magazzini BT e giacenze)
@@ -350,6 +358,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v100 | 01/12/2026 | 59 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/eventi.php, lib/cron.php |
 | v101 | 01/12/2026 | 60 | api.php, assets/app.js, index.html, lib/core.php, lib/eventi.php, lib/hr.php, lib/modelli/(hr_modelli.json, lettera_hr.docx, PDF moduli) |
 | v102 | 01/12/2026 | 61 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/strade.php, lib/presenze.php |
+| v103 | 01/12/2026 | 61 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/record.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
