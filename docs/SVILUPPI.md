@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v105 — Ruoli Caposquadra e Operaio; squadra, documenti e segnalazioni dal link personale (schema 63)
+
+- Nuovi ruoli della divisione stradale: **Caposquadra** (documenti prestazione in modifica, anomalie dei mezzi in lettura: vede e invia le proprie) e **Operaio** (anomalie in lettura). Il resto è «nessun accesso»; si possono cambiare in Permessi.
+- Con un utente collegato al dipendente, «La mia giornata» (`#strgiornata`) mostra programmazione, timbratura, documento prestazione (per il preposto), documenti della squadra e segnalazioni. Il proprio link di timbratura si apre anche se il dipendente è fuori dall'area dell'utente.
+- **Link personale** (senza utente): oltre alla timbratura mostra la squadra programmata e validata del giorno (cantiere, lavori, preposto, colleghi, mezzi), i documenti allegati alla squadra (`tb_allegato`) e il modulo per segnalare un problema a un mezzo con foto (`tb_anomalia`, fino a 6 immagini da 15 MB).
+- Anomalie: chi non le gestisce vede solo le proprie (anche quelle inviate dal link) e quelle dei mezzi della sua area.
+
 ### v104 — Anagrafica mezzi completa con gru, programmazione delle squadre, anomalie dei mezzi, schede «3 minuti» in PDF (schema 62)
 
 **Mezzi e attrezzature** (`lib/squadre.php`, Anagrafiche → Mezzi e attrezzature)
@@ -386,6 +393,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v102 | 01/12/2026 | 61 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/strade.php, lib/presenze.php |
 | v103 | 01/12/2026 | 61 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/record.php |
 | v104 | 01/12/2026 | 62 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/hr.php, lib/integrita.php, lib/pdf.php, lib/presenze.php, lib/squadre.php |
+| v105 | 01/12/2026 | 63 | api.php, lib/core.php, lib/presenze.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

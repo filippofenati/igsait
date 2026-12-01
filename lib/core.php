@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 62;
+const SCHEMA_VERSIONE = 63;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -297,6 +297,10 @@ const PERMESSI_DEFAULT_STRADE = [
     'titolare'      => ['str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'acquisti'      => ['str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'capo_cantiere' => ['str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    // caposquadra: dal telefono vede la programmazione della sua squadra, timbra, compila il documento prestazione, vede i documenti allegati e segnala anomalie dei mezzi
+    'caposquadra'   => ['str_prestazioni' => 'M', 'str_anomalie' => 'L'],
+    // operaio: timbra, vede la squadra del giorno e i documenti allegati, segnala anomalie dei mezzi
+    'operaio'       => ['str_anomalie' => 'L'],
     'magazzino'     => ['str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
@@ -1293,6 +1297,9 @@ function aggiorna_schema(): void
     pr_tabelle_crea($pdo, $T);
     // v62: anagrafica completa di mezzi (gru collegate) e attrezzature con aree, programmazione delle squadre, anomalie dei mezzi
     sq_tabelle_crea($pdo, $T);
+    // v63: ruoli «Caposquadra» e «Operaio» nella divisione stradale (permessi di base in PERMESSI_DEFAULT_STRADE)
+    foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $ds)
+        foreach ([['caposquadra', 'Caposquadra', 6], ['operaio', 'Operaio', 7]] as [$c, $n, $o]) $pdo->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)')->execute([$ds, $c, $n, $o]);
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);
     if ($v < 49 && !impostazione('posta_in', '')) {
@@ -1925,7 +1932,7 @@ function migra_divisioni(PDO $pdo): void
         if ((int)$a['id'] === $igsa) {
             $insD->execute([$a['id'], 'strade', 'Strade e autostrade', 2]);
             $ds = (int)$pdo->lastInsertId();
-            foreach ([['capo_cantiere', 'Capo cantiere', 10], ['magazzino', 'Magazzino', 20], ['acquisti', 'Ufficio acquisti', 30], ['titolare', 'Titolare', 40]] as [$c, $n, $o]) $insR->execute([$ds, $c, $n, $o]);
+            foreach ([['capo_cantiere', 'Capo cantiere', 10], ['caposquadra', 'Caposquadra', 12], ['operaio', 'Operaio', 14], ['magazzino', 'Magazzino', 20], ['acquisti', 'Ufficio acquisti', 30], ['titolare', 'Titolare', 40]] as [$c, $n, $o]) $insR->execute([$ds, $c, $n, $o]);
             $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, 'acquisti', ?, UTC_TIMESTAMP(), 'sistema')")->execute([$ds, json_encode(FLUSSO_ACQUISTI_BASE, JSON_UNESCAPED_UNICODE)]);
         }
     }

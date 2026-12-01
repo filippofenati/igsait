@@ -37,9 +37,9 @@ avvia_sessione();
 aggiorna_schema();
 $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if ($metodo === 'POST') { if ($a !== 'tb_registra') verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
+if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'bt', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'bt', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -4563,8 +4563,35 @@ case 'tb_registra':
     json_out(['dipendente' => ['nome' => trim($d['cognome'] . ' ' . $d['nome']), 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'], 'caposquadra' => (int)$d['caposquadra']],
         'aperta' => $aperta ? ['ora' => pr_locale($aperta['quando'], 'H:i'), 'cantiereId' => (int)($aperta['cantiere_id'] ?? 0), 'cantiere' => $aperta['codice'] ?? ''] : null,
         'oggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $oggi),
-        'cantieri' => $prog ?: $K, 'programmati' => $prog ? 1 : 0, 'ultimo' => ($prog ?: $K)[0]['id'] ?? 0, 'moduli' => (int)$d['caposquadra'] ? sic_moduli() : null,
+        'squadre' => tb_squadre((int)$d['id']), 'cantieri' => $prog ?: $K, 'programmati' => $prog ? 1 : 0, 'ultimo' => ($prog ?: $K)[0]['id'] ?? 0, 'moduli' => (int)$d['caposquadra'] ? sic_moduli() : null,
         'precompila' => ['3minuti' => ['societa' => nome_azienda($az), 'esecutrice' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto'], 'checklist' => ['impresa' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto']]]);
+
+case 'tb_allegato':
+    // documento allegato alla squadra programmata (dal link personale del dipendente)
+    $d = tb_dipendente((string)($_GET['t'] ?? '')); $id = (int)($_GET['id'] ?? 0);
+    $a = db()->query("SELECT * FROM allegati WHERE id = $id AND tipo = 'str_prog'")->fetch(); if (!$a) errore('Documento non trovato.', 404);
+    if (!in_array((int)$a['ref_id'], array_column(tb_squadre((int)$d['id']), 'id'), true)) errore('Documento non disponibile.', 403);
+    $path = cartella_allegati() . '/' . $a['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
+    header('Content-Type: ' . $a['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($a['nome']));
+    header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
+
+case 'tb_anomalia':
+    // segnalazione di un'anomalia di un mezzo dal link personale (targa, descrizione, foto)
+    $d = tb_dipendente((string)($_GET['t'] ?? '')); $az = (int)$d['azienda_id'];
+    $targa = strtoupper(testo($_POST['targa'] ?? '', 20, true, 'Targa')); $desc = testo($_POST['descrizione'] ?? '', 4000, true, 'Descrizione del problema');
+    $st = db()->prepare("SELECT id FROM str_mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null;
+    $prog = sq_cantieri_programmati((int)$d['id'], pr_oggi()); $k = (int)($_POST['cantiereId'] ?? 0); if (!in_array($k, array_column($prog, 'id'), true)) $k = $prog[0]['id'] ?? null;
+    $chi = 'link:' . trim($d['cognome'] . ' ' . $d['nome']);
+    db()->prepare('INSERT INTO str_anomalie (azienda_id, mezzo_id, targa, descrizione, fermo, cantiere_id, dipendente_id, segnalato_da, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+        ->execute([$az, $mz, $targa, $desc, empty($_POST['fermo']) ? 0 : 1, $k ?: null, $d['id'], mb_substr($chi, 0, 60)]);
+    $id = (int)db()->lastInsertId(); $n = 0;
+    $f = $_FILES['file'] ?? null; $ammessi = ['image/jpeg' => 1, 'image/png' => 1, 'image/heic' => 1, 'image/heif' => 1, 'image/webp' => 1];
+    if ($f && is_array($f['name'])) { $fi = new finfo(FILEINFO_MIME_TYPE);
+        foreach (array_keys($f['name']) as $i) { if ($n >= 6 || $f['error'][$i] !== UPLOAD_ERR_OK || $f['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($f['tmp_name'][$i]) ?: ''; if (!isset($ammessi[$mime])) continue;
+            $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
+            if (!move_uploaded_file($f['tmp_name'][$i], cartella_allegati() . '/' . $file)) continue;
+            db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES ('str_anomalia', ?, ?, ?, ?, ?, ?, ?)")->execute([$id, mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$f['name'][$i])), 0, 200), $file, $mime, (int)$f['size'][$i], mb_substr($chi, 0, 60), ++$n]); } }
+    registra('anomalia_nuova', "$id $targa (link)"); json_out(['ok' => true, 'id' => $id, 'foto' => $n]);
 
 case 'tb_link':
     // link personale di timbratura del dipendente (si crea alla prima richiesta; «nuovo» lo sostituisce)
@@ -4572,7 +4599,7 @@ case 'tb_link':
     $io = (int)db()->query('SELECT id FROM str_dipendenti WHERE utente_id = ' . (int)$u['id'] . ' AND azienda_id = ' . AZ() . ' LIMIT 1')->fetchColumn();
     if (!$dip) $dip = $io; if (!$dip) errore('Il tuo utente non è collegato a un dipendente: collegalo nella scheda del dipendente (Personale → Anagrafica).');
     if ($dip !== $io && !puo($u, 'str_personale', 'M') && !puo($u, 'str_controlroom', 'M')) errore('Non hai i permessi.', 403);
-    $d = str_dip_visibile($u, $dip); ev_url_salva();
+    $d = $dip === $io ? db()->query('SELECT * FROM str_dipendenti WHERE id = ' . $io)->fetch() : str_dip_visibile($u, $dip); ev_url_salva();   // il proprio link anche fuori dalla propria area
     if (!$d['token_timbra'] || (!empty($in['nuovo']) && $metodo === 'POST')) { $d['token_timbra'] = bin2hex(random_bytes(20)); db()->prepare('UPDATE str_dipendenti SET token_timbra = ? WHERE id = ?')->execute([$d['token_timbra'], $d['id']]); if (!empty($in['nuovo'])) registra('tb_link_nuovo', "dipendente {$d['id']}"); }
     $url = ev_url() . 'api.php?a=timbra&t=' . $d['token_timbra'];
     json_out(['url' => $url, 'telefono' => ev_telefono((string)$d['telefono']), 'nome' => trim($d['cognome'] . ' ' . $d['nome'])]);
@@ -4785,7 +4812,7 @@ case 'anom_dati':
     $u = str_richiedi('str_anomalie'); $az = AZ();
     $stato = (string)($_GET['stato'] ?? 'aperte'); $w = "a.azienda_id = $az"; $p = [];
     if ($stato === 'aperte') $w .= " AND a.stato <> 'risolta'"; elseif (isset(SQ_STATI_ANOMALIA[$stato])) { $w .= ' AND a.stato = ?'; $p[] = $stato; }
-    if (!puo($u, 'str_anomalie', 'M') && $u['area_id'] !== null && $u['ruolo'] !== 'admin') { $w .= ' AND (a.segnalato_da = ? OR m.area_id = ?)'; $p[] = $u['username']; $p[] = (int)$u['area_id']; }
+    if (!puo($u, 'str_anomalie', 'M')) { $io = (int)(sq_mio_dip($u)['id'] ?? 0); $w .= " AND (a.segnalato_da = ? OR a.dipendente_id = $io" . ($u['area_id'] !== null ? ' OR m.area_id = ?' : '') . ')'; $p[] = $u['username']; if ($u['area_id'] !== null) $p[] = (int)$u['area_id']; }
     $st = db()->prepare("SELECT a.*, m.codice mc, m.descrizione md, m.targa mt, ar.nome area, k.codice kc, CONCAT(d.cognome, ' ', d.nome) dn, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'str_anomalia' AND x.ref_id = a.id) nf
         FROM str_anomalie a LEFT JOIN str_mezzi m ON m.id = a.mezzo_id LEFT JOIN aree ar ON ar.id = m.area_id LEFT JOIN str_cantieri k ON k.id = a.cantiere_id LEFT JOIN str_dipendenti d ON d.id = a.dipendente_id
         WHERE $w ORDER BY a.stato = 'risolta', a.fermo DESC, a.creato DESC LIMIT 500"); $st->execute($p);
@@ -7281,6 +7308,23 @@ function str_dip_json(array $d, array $nascosti = []): array
     return $j;
 }
 /** Dipendente dal link personale di timbratura. */
+/** Squadre validate di oggi del dipendente (per il link personale): cantiere, lavori, preposto, mezzi, documenti allegati. */
+function tb_squadre(int $dip): array
+{
+    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id LEFT JOIN str_cantieri k ON k.id = s.cantiere_id
+        WHERE m.dipendente_id = ? AND s.data = ? AND s.stato IN ('validata', 'presa') ORDER BY s.numero"); $st->execute([$dip, pr_oggi()]);
+    $out = [];
+    foreach ($st->fetchAll() as $s) {
+        $sid = (int)$s['id'];
+        $pre = db()->query("SELECT CONCAT(d.cognome, ' ', d.nome) FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id = $sid AND FIND_IN_SET('preposto', m.ruoli) > 0 LIMIT 1")->fetchColumn();
+        $col = db()->query("SELECT CONCAT(d.cognome, ' ', d.nome) FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id = $sid ORDER BY m.ordine, m.id")->fetchAll(PDO::FETCH_COLUMN);
+        $mz = db()->query("SELECT COALESCE(NULLIF(x.targa, ''), x.codice) t, x.tipo FROM str_prog_risorse r JOIN str_mezzi x ON x.id = r.ref_id WHERE r.squadra_id = $sid AND r.genere = 'mezzo' AND x.padre_id IS NULL")->fetchAll();
+        $out[] = ['id' => $sid, 'numero' => (int)$s['numero'], 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => trim(($s['kc'] ?? '') . ' ' . ($s['kd'] ?? '')), 'descrizione' => (string)($s['descrizione'] ?? ''),
+            'turno' => SQ_TURNI[$s['turno']] ?? $s['turno'], 'orario' => $s['orario'], 'preposto' => (string)$pre, 'squadra' => $col, 'mezzi' => array_map(fn($m) => ['targa' => $m['t'], 'tipo' => $m['tipo']], $mz),
+            'allegati' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = $sid ORDER BY id")->fetchAll())];
+    }
+    return $out;
+}
 function tb_dipendente(string $t): array
 {
     if (!preg_match('/^[a-f0-9]{40}$/', $t)) errore('Link non valido.', 404);
