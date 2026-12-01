@@ -6500,6 +6500,14 @@ function documenti_elenco_strade(array $u): array
             $O['rda'][(int)$r['id']] = sprintf('RdA %d/%03d', $r['anno'], $r['numero']) . ' · ' . mb_substr((string)$r['oggetto'], 0, 50);
             $info['rda'][(int)$r['id']] = ['str_cantiere' => (int)($r['cantiere_id'] ?? 0), 'fornitore' => (int)($r['fornitore_prop_id'] ?? 0)];
         } }
+    // personale: dipendenti visibili e documenti (i tipi sensibili solo con il permesso)
+    $puo['pers'] = puo($u, 'str_personale'); $sens = puo($u, 'str_dip_sensibili'); $dipDoc = []; $catTipo = [];
+    if ($puo['pers']) {
+        [$wd, $pd] = str_dip_filtro($u);
+        foreach ($q("SELECT d.id, d.cognome, d.nome, d.codice_project FROM str_dipendenti d WHERE d.azienda_id = ? AND $wd ORDER BY d.cognome, d.nome", array_merge([$az], $pd)) as $r) $O['str_dipendente'][(int)$r['id']] = trim($r['cognome'] . ' ' . $r['nome']) . ($r['codice_project'] ? ' (' . $r['codice_project'] . ')' : '');
+        $catTipo = personale_categorie_doc((int)$dv['id'], $az);
+        foreach ($q("SELECT x.id, x.dipendente_id, x.tipo_id, x.data, x.scadenza, t.nome, t.sensibile FROM str_dip_doc x JOIN str_doc_tipi t ON t.id = x.tipo_id WHERE t.azienda_id = ?", [$az]) as $r) $dipDoc[(int)$r['id']] = $r;
+    }
     $cats = doc_categorie_div();
     $cat = []; $perNome = [];
     foreach ($cats as $c) { $cat[(int)$c['id']] = $c; if (($c['ambito'] ?? 'archivio') === 'archivio') $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
@@ -6508,9 +6516,12 @@ function documenti_elenco_strade(array $u): array
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
     $docs = [];
-    foreach ($q("SELECT * FROM allegati WHERE (tipo = 'documento' AND azienda_id = ? AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza') ORDER BY id DESC", [$az, $dv['id']]) as $a) {
-        $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $apri = null; $catDef = 'Altro';
+    foreach ($q("SELECT * FROM allegati WHERE (tipo = 'documento' AND azienda_id = ? AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl') ORDER BY id DESC", [$az, $dv['id']]) as $a) {
+        $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $apri = null; $catDef = 'Altro'; $catFissa = null; $dd = null;
         if ($t === 'documento') $origine = 'Gestione documentale';
+        elseif ($t === 'str_dipdoc') { $dd = $dipDoc[$ref] ?? null; if (!$dd || ((int)$dd['sensibile'] && !$sens) || !isset($O['str_dipendente'][(int)$dd['dipendente_id']])) continue;
+            $R['str_dipendente'][] = (int)$dd['dipendente_id']; $origine = 'Personale · ' . $dd['nome']; $apri = ['str_dipendente', (int)$dd['dipendente_id']]; $catFissa = $catTipo[(int)$dd['tipo_id']] ?? null; $catDef = 'Personale e mezzi'; }
+        elseif ($t === 'str_ccnl') { if (!$puo['pers']) continue; $origine = 'CCNL'; $catDef = 'Personale e mezzi'; }
         elseif ($t === 'str_cantiere') { if (!$puo['cant'] || !isset($O['str_cantiere'][$ref])) continue; $R['str_cantiere'][] = $ref; $origine = 'Cantiere'; $apri = ['str_cantiere', $ref]; $catDef = 'Cantiere'; }
         elseif (isset(STR_TABELLE[substr($t, 4)]) && str_starts_with($t, 'str_')) { if (!$puo['contr'] || !isset($O[$t][$ref])) continue; $R[$t][] = $ref; $origine = LIVELLI_STR[substr($t, 4)]; $apri = [$t, $ref]; $catDef = 'Contratti e ordini'; }
         elseif ($t === 'str_fornitore') { if (!$puo['ana'] || !isset($O['fornitore'][$ref])) continue; $R['fornitore'][] = $ref; $origine = 'Fornitore'; $apri = ['fornitore', $ref]; $catDef = 'Fornitori'; }
@@ -6522,10 +6533,10 @@ function documenti_elenco_strade(array $u): array
         foreach (['str_aq', 'str_att', 'str_odl'] as $og) foreach ($R[$og] ?? [] as $i) foreach ($info[$og][$i] ?? [] as $k => $v) if ($v) $R[$k][] = $v;
         foreach ($R as $k => $v) $R[$k] = array_values(array_unique(array_filter($v, fn($i) => isset($O[$k][$i]))));
         if ($conArea && $t !== 'documento' && empty($R['str_cantiere']) && in_array($t, ['str_cantiere', 'rda'], true)) continue;
-        $cid = $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]) ? (int)$a['categoria_id'] : $catDi($catDef);
+        $cid = $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]) ? (int)$a['categoria_id'] : ($catFissa ?: $catDi($catDef));
         $docs[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
             'tipo' => $t, 'origine' => $origine, 'apri' => $apri, 'categoriaId' => $cid, 'categoriaImpostata' => $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]), 'descrizione' => $a['descrizione'] ?? '',
-            'dataDoc' => $a['data_doc'] ?? '', 'scadenza' => $a['scadenza'] ?? '', 'rel' => (object)$R, 'propri' => (object)$propri];
+            'dataDoc' => ($a['data_doc'] ?? '') ?: ($dd['data'] ?? ''), 'scadenza' => ($a['scadenza'] ?? '') ?: ($dd['scadenza'] ?? ''), 'rel' => (object)$R, 'propri' => (object)$propri];
     }
     $oggetti = [];
     foreach ($O as $k => $m) $oggetti[$k] = array_map(fn($id, $n) => [$id, $n], array_keys($m), array_values($m));

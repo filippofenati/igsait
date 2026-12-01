@@ -184,3 +184,22 @@ function str_personale_importa(int $az, array $D, string $chi): array
     $pdo->commit();
     return $n;
 }
+
+/** Sottocategorie della gestione documentale (sotto «Personale e mezzi») per i tipi di documento del personale: tipo_id => categoria_id. */
+function personale_categorie_doc(int $div, int $az): array
+{
+    $pdo = db();
+    $st = $pdo->prepare("SELECT id FROM doc_categorie WHERE divisione_id = ? AND padre_id IS NULL AND nome = 'Personale e mezzi' LIMIT 1"); $st->execute([$div]); $pid = (int)$st->fetchColumn();
+    if (!$pid) { $pdo->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES ('Personale e mezzi', NULL, 50, ?)")->execute([$div]); $pid = (int)$pdo->lastInsertId(); }
+    $map = [];
+    foreach ($pdo->query("SELECT t.id, t.nome, t.ordine, t.categoria_id, c.nome cnome, c.divisione_id cdiv FROM str_doc_tipi t LEFT JOIN doc_categorie c ON c.id = t.categoria_id WHERE t.azienda_id = $az") as $t) {
+        $cid = (int)$t['categoria_id'];
+        if (!$cid || (int)$t['cdiv'] !== $div) {
+            $s2 = $pdo->prepare('SELECT id FROM doc_categorie WHERE divisione_id = ? AND padre_id = ? AND nome = ? LIMIT 1'); $s2->execute([$div, $pid, $t['nome']]); $cid = (int)$s2->fetchColumn();
+            if (!$cid) { $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES (?, ?, ?, ?)')->execute([mb_substr($t['nome'], 0, 100), $pid, (int)$t['ordine'], $div]); $cid = (int)$pdo->lastInsertId(); }
+            $pdo->prepare('UPDATE str_doc_tipi SET categoria_id = ? WHERE id = ?')->execute([$cid, $t['id']]);
+        } elseif ($t['cnome'] !== $t['nome']) $pdo->prepare('UPDATE doc_categorie SET nome = ? WHERE id = ?')->execute([mb_substr($t['nome'], 0, 100), $cid]);
+        $map[(int)$t['id']] = $cid;
+    }
+    return $map;
+}

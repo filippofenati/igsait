@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v91 — Strade: menu Tabelle, nuovi tipi di documento, documenti del personale nella gestione documentale (schema 56)
+- Nuovo menu **Tabelle** nella divisione Strade: tipi di documento (formazione, abilitazioni, contratti…), contratti (CCNL, livelli e qualifiche), alloggi, mansioni e dettagli mansione, cittadinanze e comuni di nascita, taglie. Prima erano raggiungibili solo dal pulsante della pagina Personale.
+- Pulsante **«+ Nuovo tipo di documento»**: tutti i tipi di documento si creano e si parametrizzano (campi, gruppo, validità, sensibile, colonna nel riepilogo), compresi quelli di sistema.
+- **Gestione documentale**: gli allegati dei documenti del personale compaiono nei Documenti della divisione Strade, ognuno nella sottocategoria del suo tipo (sotto «Personale e mezzi», create e tenute allineate da sole: `str_doc_tipi.categoria_id`), con data e scadenza del documento, collegati al dipendente e apribili nella sua scheda; i tipi sensibili solo per chi ha il permesso. Anche i testi dei CCNL. Nuovo oggetto «Dipendente» per collegare all'archivio qualsiasi documento.
+- Pubblicata il 01/12/2026 dopo il backup `db_20261201_114415_schema55.sql.gz`.
+
 ### v90 — Strade: personale, documenti, abilitazioni e permessi a manovre (schema 55)
 - **Anagrafica del personale Strade** (`str_dipendenti`), separata dai dipendenti della Facility per non toccarla: codice Project, cognome, nome, sesso, codice fiscale, data e comune/stato di nascita e cittadinanza (tabellati), email, telefono, mansione e dettagli mansione (tabellati, più valori), alloggio aziendale (`str_alloggi`), area principale e **più aree** (`str_dip_aree`: decidono quali capi cantiere vedono il dipendente), taglie di scarpe, giubbotto, maglia e pantaloni (tabellate), stato in forza / cessato. Le righe dei documenti prestazione e i costi orari ora puntano a questa anagrafica (migrazione dei dipendenti già usati).
 - **Documenti del dipendente con storico** (`str_dip_doc`) e **tipi di documento configurabili** (`str_doc_tipi`: gruppo, campi, validità in mesi che calcola la scadenza, sensibile, colonna nel riepilogo): patente con categorie e loro scadenze, CQC e ADR, stato (valida, ritirata, da convertire); safety car; assunzione (data, termine, tipo di contratto, CCNL con variante territoriale + livello + qualifica) con proroghe / trasformazioni / cessazione collegate; permesso di soggiorno; categorie protette; visita medica (giudizio e limitazioni) che **genera l'ordine di servizio** stampabile; induction e ASPI Ri-formiamoci per tronco; tutte le formazioni e abilitazioni della tabella (data, scadenza, data prevista di acquisizione, ore, livello, rischio); **permessi a manovre** per accordo quadro o attuativo con numero e scadenza. Allegati su ogni documento; CCNL con testo allegato.
@@ -172,11 +178,13 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 53 | Strade: mezzi, attrezzature, documenti prestazione con righe e meteo |
 | 54 | Strade: costi orari per mese (dipendenti, mezzi, attrezzature) e contabilità del cantiere sulle voci di elenco prezzi |
 | 55 | Strade: personale (anagrafica, aree, documenti con tipi configurabili, CCNL, alloggi, tabelle), abilitazioni di mezzi e attrezzature, operatore e avvisi nelle prestazioni, BAW su AQ/attuativi |
+| 56 | Strade: tipi di documento del personale come sottocategorie della gestione documentale; oggetto «Dipendente» nei collegamenti dell'archivio |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v91 | 01/12/2026 13:00 | 56 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/personale.php |
 | v90 | 01/12/2026 12:45 | 55 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/personale.php, lib/strade.php |
 | v89 | 01/12/2026 01:40 | 54 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v88 | 01/12/2026 01:00 | 53 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |

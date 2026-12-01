@@ -2150,14 +2150,14 @@ function showView(v){
   S.prog=progDi(v);aggiornaMenu();
   if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="segnalazioni")apriSegnalazioni();if(v==="documenti")apriDocumenti();if(v==="contratti")apriContratti();if(v==="contrmodello")apriModelloCtr();if(v==="prevmodello")apriModelloPrev();
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
-  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)));
+  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v&&(!b.dataset.pcsub||b.dataset.pcsub.split(":")[0]===(S.pcTab||"tipi")))));
   document.querySelectorAll("nav.tabs .grp").forEach(g=>{g.classList.toggle("on",!!g.querySelector(`button[data-view="${v}"]`));g.classList.remove("open")});
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
   if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
-document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
+document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
   document.querySelectorAll("nav.tabs .grp").forEach(x=>x.classList.remove("open"));g.classList.toggle("open",o);b.setAttribute("aria-expanded",o)});
 document.addEventListener("click",()=>document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open")));
@@ -4074,6 +4074,8 @@ async function apriOrigineDoc(t,id){
     else if(t==="richiesta"){const d=await api("richieste");S.richieste=d.richieste;const n=S.richieste.find(x=>x.id===id);if(!n){toast("Richiesta non visibile");return}S.qDet=clone(n);S.rend=null;showView("richieste")}
     else if(t==="rapportino"){showView("rapportini");toast(`Cerca il rapportino ${id} nell'elenco`,5000)}
     else if(t==="str_cantiere"){S.stApri={k:"cant",id};showView("strcantieri")}
+    else if(t==="str_dipendente"){window.open(`#strdip/${id}`,"_blank")}
+    else if(t==="str_dipdoc"){const [d,tp]=String(id).split("/");window.open(`#strdip/${d}/${tp}`,"_blank")}
     else if(["str_aq","str_att","str_odl"].includes(t)){S.stApri={k:"nodo",key:`${t.slice(4)}:${id}`};S.stF={...S.stF,ctTipo:t.slice(4)};showView("strcontratti")}
     else if(t==="fornitore"){S.fnApri=id;showView("fornitori")}
     else if(t==="articolo"){S.arApri=id;showView("articoli")}
@@ -5203,13 +5205,14 @@ function renderPc(){
   const P=S.pd,tab=S.pcTab||"tipi",M=P.modifica,E=S.pcEd;
   const CAMPI=Object.keys(DIP_CAMPI_LAB);
   let h="";
-  if(tab==="tipi")h=`<p class="note">Ogni tipo di documento può avere i campi che servono; «nel riepilogo» lo mostra come colonna; «sensibile» lo rende visibile solo a chi ha il permesso dei dati sensibili; la validità calcola la scadenza dalla data.</p>
+  if(tab==="tipi")h=`<p class="note">Qui si creano e si parametrizzano tutti i documenti del personale (anche patente, assunzione, visita medica e permessi a manovre: per questi alcuni comportamenti sono fissi). Ogni tipo può avere i campi che servono; «nel riepilogo» lo mostra come colonna; «sensibile» lo rende visibile solo a chi ha il permesso dei dati sensibili; la validità calcola la scadenza dalla data.</p>
     ${E?`<form id="pcForm" class="frm" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px">
       <label class="wide">Nome<input id="pcNome" value="${esc(E.nome||"")}" required></label><label>Gruppo<input id="pcGr" value="${esc(E.gruppo||"Formazione")}" list="pcGrL"><datalist id="pcGrL">${[...new Set(P.tipi.map(t=>t.gruppo))].map(g=>`<option value="${esc(g)}">`).join("")}</datalist></label>
       <label>Validità (mesi)<input id="pcVal" inputmode="numeric" value="${E.validitaMesi||""}"></label><label>Ordine<input id="pcOrd" inputmode="numeric" value="${E.ordine||0}"></label>
       <label class="chk"><input type="checkbox" id="pcRie" ${E.inRiepilogo!==0?"checked":""}> nel riepilogo</label><label class="chk"><input type="checkbox" id="pcSens" ${E.sensibile?"checked":""} ${P.sensibili?"":"disabled"}> sensibile</label><label class="chk"><input type="checkbox" id="pcAtt" ${E.attivo!==0?"checked":""}> attivo</label>
       <div class="wide"><b style="font-size:13px">Campi</b>${E.speciale?` <span class="note">(tipo di sistema «${esc(E.speciale)}»)</span>`:""}<div class="flchk">${CAMPI.map(k=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-pccampo="${k}" ${(E.campi||["data","scadenza","prevista"]).includes(k)?"checked":""}> ${esc(DIP_CAMPI_LAB[k])}</label>`).join("")}</div></div>
       <div class="actions wide">${E.id&&!E.speciale?`<button class="btn danger" type="button" id="pcDel">Elimina</button>`:""}<button class="btn" type="button" id="pcAnn">Chiudi</button><button class="btn primary" type="submit">Salva</button></div></form>`:""}
+    ${M?`<button class="btn small primary" type="button" id="pcNuovo" style="margin-bottom:8px">+ Nuovo tipo di documento</button>`:""}
     <table class="list"><thead><tr><th>Tipo di documento</th><th>Gruppo</th><th>Campi</th><th class="num">Validità</th><th>Riepilogo</th><th>Sensibile</th></tr></thead><tbody>${P.tipi.map(t=>`<tr class="click" data-pct="${t.id}"><td><b>${esc(t.nome)}</b>${t.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${esc(t.gruppo)}</td><td class="note">${t.campi.map(k=>DIP_CAMPI_LAB[k]).join(", ")}</td><td class="num">${t.validitaMesi?t.validitaMesi+" mesi":""}</td><td>${t.inRiepilogo?"✓":""}</td><td>${t.sensibile?"🔒":""}</td></tr>`).join("")}</tbody></table>`;
   if(tab==="tabelle"){const tp=S.pcTabT||"mansione",L=P.tabelle[tp]||[];
     h=`<div class="actions" style="justify-content:flex-start;margin-bottom:8px">${Object.entries(P.nomiTabelle).map(([k,v])=>`<button type="button" class="btn small ${k===tp?"primary":""}" data-pctt="${k}">${esc(v)}</button>`).join("")}</div>
@@ -5237,7 +5240,7 @@ $("spcBox").addEventListener("click",async e=>{const b=e.target.closest("button,
   if(b.dataset.pct){S.pcEd=clone(P.tipi.find(t=>t.id===+b.dataset.pct));renderPc();return}
   if(b.dataset.pcal){S.pcEd=clone(P.alloggi.find(t=>t.id===+b.dataset.pcal));renderPc();return}
   if(b.dataset.pcc2){S.pcEd=clone(P.ccnl.find(t=>t.id===+b.dataset.pcc2));renderPc();return}
-  if(b.id==="pcNuovo"){S.pcEd=tab==="ccnl"?{id:0,livelli:[],attivo:1}:{id:0,attivo:1};renderPc();return}
+  if(b.id==="pcNuovo"){S.pcEd=tab==="ccnl"?{id:0,livelli:[],attivo:1}:tab==="tipi"?{id:0,attivo:1,inRiepilogo:1,campi:["data","scadenza","prevista","descrizione"],gruppo:"Formazione",ordine:(Math.max(0,...S.pd.tipi.map(t=>t.ordine))+10)}:{id:0,attivo:1};renderPc();scrollTo(0,0);return}
   if(b.id==="pcAnn"){S.pcEd=null;renderPc();return}
   if(b.id==="pcLadd"){pcLeggiLiv();S.pcEd.livelli.push({id:0,livello:"",qualifica:"",descrizione:""});renderPc();return}
   if(b.dataset.pcld!==undefined){pcLeggiLiv();S.pcEd.livelli.splice(+b.dataset.pcld,1);renderPc();return}
@@ -5245,6 +5248,7 @@ $("spcBox").addEventListener("click",async e=>{const b=e.target.closest("button,
   if(b.id==="pcAddVal"){try{await api("str_perstab_salva",{cosa:"tabella",tipo:S.pcTabT||"mansione",valore:$("pcVal1").value,codice:$("pcCod1")?$("pcCod1").value:"",attivo:1});pcApri()}catch(err){strErr(err)}return}
   if(b.dataset.pcsv){const id=+b.dataset.pcsv;try{await api("str_perstab_salva",{cosa:"tabella",id,tipo:S.pcTabT||"mansione",valore:document.querySelector(`[data-pcv="${id}"]`).value,codice:document.querySelector(`[data-pcc="${id}"]`)?.value||"",attivo:document.querySelector(`[data-pca="${id}"]`).checked});toast("Salvato");pcApri()}catch(err){strErr(err)}return}
   if(b.dataset.pcdv){try{await api("str_perstab_elimina",{cosa:"tabella",id:+b.dataset.pcdv});pcApri()}catch(err){strErr(err)}}});
+$("spcBox").addEventListener("change",e=>{if(e.target.id==="pcTabSel"){S.pcTabT=e.target.value;renderPc()}});
 $("spcBox").addEventListener("submit",async e=>{e.preventDefault();const tab=S.pcTab||"tipi",E=S.pcEd;
   try{if(tab==="tipi")await api("str_doctipo_salva",{id:E.id||0,nome:$("pcNome").value,gruppo:$("pcGr").value,validitaMesi:+$("pcVal").value||0,ordine:+$("pcOrd").value||0,inRiepilogo:$("pcRie").checked,sensibile:$("pcSens").checked,attivo:$("pcAtt").checked,campi:[...document.querySelectorAll("[data-pccampo]:checked")].map(x=>x.dataset.pccampo)});
     if(tab==="alloggi")await api("str_perstab_salva",{cosa:"alloggio",id:E.id||0,nome:$("paNome").value,indirizzo:$("paInd").value,posti:+$("paPosti").value||0,note:$("paNote").value,attivo:$("paAtt").checked});

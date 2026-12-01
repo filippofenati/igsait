@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 55** (100 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 56** (100 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -2058,6 +2058,7 @@ erDiagram
     aziende ||--o{ str_dipendenti : "azienda_id"
     aziende ||--o{ str_doc_tipi : "azienda_id"
     aziende ||--o{ str_tabelle : "azienda_id"
+    doc_categorie ||--o{ str_doc_tipi : "categoria_id"
     str_accordi_quadro ||--o{ str_dip_doc : "aq_id"
     str_alloggi ||--o{ str_dipendenti : "alloggio_id"
     str_attuativi ||--o{ str_dip_doc : "att_id"
@@ -2157,7 +2158,7 @@ Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: res
 
 ### `str_doc_tipi`
 
-Personale Strade: tipi di documento configurabili: gruppo, campi usati, validità in mesi, sensibile (visibile solo con il permesso dei dati sensibili), colonna nel riepilogo; speciale = comportamento di sistema (patente, assunzione, variazione, visita, ods, permesso).
+Personale Strade: tipi di documento configurabili: gruppo, campi usati, validità in mesi, sensibile (visibile solo con il permesso dei dati sensibili), colonna nel riepilogo; speciale = comportamento di sistema (patente, assunzione, variazione, visita, ods, permesso); categoria_id = sottocategoria della gestione documentale (sotto Personale e mezzi).
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
@@ -2173,10 +2174,11 @@ Personale Strade: tipi di documento configurabili: gruppo, campi usati, validit�
 | `in_riepilogo` | tinyint(1) |  | 1 |  |
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `categoria_id` | int(11) | sì | NULL | → `doc_categorie.id` |
 
 Univoci: `(azienda_id, codice)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `categoria_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null)
 
 ### `str_tabelle`
 
@@ -2317,7 +2319,7 @@ Collegamenti di un documento dell'archivio a più oggetti (cliente, cantiere, co
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `allegato_id` | int(11) |  | \\N | → `allegati.id` |
-| `oggetto` | enum('cliente','cantiere','destinazione','contratto','preventivo','richiesta','rapportino','segnalazione','dipendente','str_cantiere','str_contratto','str_aq','str_att','str_odl','fornitore','articolo','rda') |  | \\N |  |
+| `oggetto` | enum('cliente','cantiere','destinazione','contratto','preventivo','richiesta','rapportino','segnalazione','dipendente','str_cantiere','str_contratto','str_aq','str_att','str_odl','str_dipendente','fornitore','articolo','rda') |  | \\N |  |
 | `ref_id` | int(11) |  | \\N |  |
 
 Univoci: `(allegato_id, oggetto, ref_id)`
