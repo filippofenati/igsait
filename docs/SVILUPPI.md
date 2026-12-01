@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v115 — Parametri della verifica della testata modificabili
+
+- Tabelle → Autostrade → «Parametri della verifica della testata»: zona di presegnalamento prima della testata, zona della testata dopo l'inizio, zona di rientro dopo la fine, margine oltre l'elemento critico, raggio minimo di curva, allungamento massimo proposto (metri, con minimo e massimo; «Valori di base»). Si salvano per azienda (impostazione `sg_parametri_<azienda>`, `sg_parametri()`) e valgono per le verifiche successive; l'esito mostra i parametri usati.
+
 ### v114 — Cantierizzazioni: schemi segnaletici, autostrade e progressive, verifica della testata, registro delle prese in carico (schema 69)
 
 **Programma lavori**: ogni squadra ha data e ora di inizio del cantiere, autostrada, carreggiata (verso km crescenti / decrescenti / entrambe) e progressive di inizio e fine (km + hm), latitudine e longitudine dell'inizio. Si prendono dal cantiere quando si sceglie il cantiere e si possono modificare; compaiono nella stampa del programma e nella «mia giornata». Le copie del giorno prima le riportano.
@@ -480,6 +484,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v112 | 01/12/2026 | 68 | api.php, assets/app.js, index.html, lib/core.php, lib/motore_doc.php |
 | v113 | 01/12/2026 | 68 | assets/app.js, index.html |
 | v114 | 01/12/2026 | 69 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/hr.php, lib/integrita.php, lib/segnaletica.php, lib/squadre.php |
+| v115 | 01/12/2026 | 69 | api.php, assets/app.js, lib/segnaletica.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

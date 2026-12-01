@@ -26,6 +26,22 @@ const SG_GRUPPI = [
 const SG_CARREGGIATE = ['crescente' => 'verso km crescenti', 'decrescente' => 'verso km decrescenti', 'entrambe' => 'entrambe le carreggiate'];
 /** Parametri della verifica della testata (metri; raggio di curva minimo). */
 const SG_PARAMETRI = ['presegnalamento' => 1000, 'testata' => 150, 'fine' => 300, 'margine' => 150, 'raggio' => 600, 'massimo' => 3000];
+/** Parametri modificabili della verifica (Tabelle → Autostrade): etichetta, minimo, massimo (metri). */
+const SG_PARAMETRI_DEF = [
+    'presegnalamento' => ['Zona di presegnalamento prima della testata (m)', 100, 5000],
+    'testata' => ['Zona della testata dopo l\'inizio (m)', 0, 1000],
+    'fine' => ['Zona di rientro dopo la fine del cantiere (m)', 0, 3000],
+    'margine' => ['Margine di sicurezza oltre l\'elemento critico (m)', 0, 1000],
+    'raggio' => ['Raggio minimo di curva: sotto è una curva stretta (m)', 100, 3000],
+    'massimo' => ['Allungamento massimo proposto per inizio o fine (m)', 200, 20000],
+];
+/** Parametri della verifica dell'azienda (impostazione sg_parametri_<azienda>, altrimenti i valori di base). */
+function sg_parametri(int $az): array
+{
+    $j = json_decode(impostazione('sg_parametri_' . $az, ''), true) ?: []; $o = SG_PARAMETRI;
+    foreach (SG_PARAMETRI_DEF as $k => [, $min, $max]) if (isset($j[$k]) && is_numeric($j[$k])) $o[$k] = max($min, min($max, (int)$j[$k]));
+    return $o;
+}
 const SG_TIPI_EL = ['curva' => 'una curva stretta', 'svincolo' => 'uno svincolo', 'rampa' => 'una corsia di accelerazione/decelerazione', 'galleria' => 'una galleria', 'esazione' => 'una pista di esazione', 'servizio' => 'un\'area di servizio'];
 const SG_OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 /** Autostrade e raccordi italiani di partenza (si aggiornano da OpenStreetMap con «Aggiorna da internet»). */

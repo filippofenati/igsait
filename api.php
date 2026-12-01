@@ -5258,7 +5258,15 @@ case 'aut_elenco':
     json_out(['autostrade' => array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'nome' => $a['nome'], 'gestore' => $a['gestore'], 'kmInizio' => $a['km_inizio'] === null ? null : (float)$a['km_inizio'],
         'kmFine' => $a['km_fine'] === null ? null : (float)$a['km_fine'], 'osmId' => $a['osm_id'] === null ? null : (int)$a['osm_id'], 'cippi' => (int)$a['cippi_n'], 'cippiIl' => $a['cippi_il'], 'cippiEsito' => $a['cippi_esito'], 'attivo' => (int)$a['attivo']],
         db()->query('SELECT * FROM str_autostrade ORDER BY attivo DESC, CAST(SUBSTRING(codice, 2) AS UNSIGNED), codice')->fetchAll()), 'carreggiate' => SG_CARREGGIATE,
-        'modifica' => puo(utente_corrente(), 'str_segnaletica', 'M')]);
+        'modifica' => puo(utente_corrente(), 'str_segnaletica', 'M'), 'parametri' => sg_parametri(AZ()), 'parametriBase' => SG_PARAMETRI,
+        'parametriDef' => array_map(fn($d) => ['nome' => $d[0], 'min' => $d[1], 'max' => $d[2]], SG_PARAMETRI_DEF)]);
+
+case 'sg_parametri_salva':
+    $u = str_richiedi('str_segnaletica', 'M'); $in = (array)(input()['parametri'] ?? []); $o = [];
+    foreach (SG_PARAMETRI_DEF as $k => [$n, $min, $max]) { $v = $in[$k] ?? null; if ($v === null || $v === '') { $o[$k] = SG_PARAMETRI[$k]; continue; }
+        if (!is_numeric($v) || (int)$v < $min || (int)$v > $max) errore("$n: indica un valore tra $min e $max."); $o[$k] = (int)$v; }
+    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['sg_parametri_' . AZ(), json_encode($o)]);
+    registra('segn_parametri', json_encode($o)); json_out(['ok' => true, 'parametri' => sg_parametri(AZ())]);
 
 case 'aut_salva':
     $u = str_richiedi('str_segnaletica', 'M'); $in = input(); $id = (int)($in['id'] ?? 0);
@@ -5364,8 +5372,8 @@ case 'prog_verifica':
     elseif ($ca) { $la = $ca['lat']; $lo = $ca['lon']; $fonte = 'dalla progressiva (' . $ca['precisione'] . ')'; }
     else errore('Non conosco le coordinate di ' . sg_pkm_testo($I) . ': segna l\'inizio sulla mappa o usa la posizione del telefono (poi il programma le riusa come punto noto per le prossime volte).');
     $cod = (string)db()->query("SELECT codice FROM str_autostrade WHERE id = $aid")->fetchColumn();
-    if (!isset($in['elementi'])) json_out(['ok' => true, 'fase' => 'dati', 'query' => sg_verifica_query($la, $lo, abs($a - $da) * 1000), 'lat' => $la, 'lon' => $lo, 'fonte' => $fonte]);
-    $V = sg_verifica_elabora((array)$in['elementi'], ['lat' => $la, 'lon' => $lo, 'codice' => $cod, 'carreggiata' => (string)$s['carreggiata'], 'da' => $da, 'a' => $a, 'fonte' => $fonte, 'direzioneCrescente' => $ca['direzione'] ?? null]);
+    if (!isset($in['elementi'])) json_out(['ok' => true, 'fase' => 'dati', 'query' => sg_verifica_query($la, $lo, abs($a - $da) * 1000, sg_parametri(AZ())), 'lat' => $la, 'lon' => $lo, 'fonte' => $fonte]);
+    $V = sg_verifica_elabora((array)$in['elementi'], ['lat' => $la, 'lon' => $lo, 'codice' => $cod, 'carreggiata' => (string)$s['carreggiata'], 'da' => $da, 'a' => $a, 'fonte' => $fonte, 'direzioneCrescente' => $ca['direzione'] ?? null], sg_parametri(AZ()));
     if (!$V['ok']) errore($V['errore']);
     db()->prepare('UPDATE str_prog_squadre SET verifica = ?, verifica_il = UTC_TIMESTAMP(), latitudine = ?, longitudine = ? WHERE id = ?')->execute([json_encode($V, JSON_UNESCAPED_UNICODE), round($la, 7), round($lo, 7), $sid]);
     registra('prog_verifica', "squadra $sid: " . count($V['elementi']) . ' elementi, ' . count($V['proposte']) . ' proposte'); json_out(['ok' => true, 'verifica' => $V]);
