@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 67** (135 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 68** (135 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -2538,6 +2538,7 @@ erDiagram
     str_mezzi ||--o{ str_bt : "mezzo_id"
     str_mezzi ||--o{ str_gps : "mezzo_id"
     str_mezzi ||--o{ str_rmag : "mezzo_id"
+    str_prestazioni ||--o{ md_teste : "prestazione_id"
     str_prestazioni ||--o{ str_sic_schede : "prestazione_id"
     str_prog_squadre ||--o{ md_teste : "squadra_id"
     str_prog_squadre ||--o{ str_prog_materiali : "squadra_id"
@@ -2635,10 +2636,11 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `confermato_il` | datetime | sì | NULL |  |
 | `confermato_da` | varchar(60) |  | '' |  |
+| `prestazione_id` | int(11) | sì | NULL | → `str_prestazioni.id` |
 
 Univoci: `(azienda_id, tipo_id, anno, numero)`
 
-Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: set null); `caposquadra_id` → `str_dipendenti` (vincolo FK, alla cancellazione: set null); `causale_id` → `md_causali` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `rda_id` → `rda` (vincolo FK, alla cancellazione: set null); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: set null); `tipo_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: set null); `caposquadra_id` → `str_dipendenti` (vincolo FK, alla cancellazione: set null); `causale_id` → `md_causali` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: set null); `rda_id` → `rda` (vincolo FK, alla cancellazione: set null); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: set null); `tipo_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict)
 
 ### `md_tipi`
 

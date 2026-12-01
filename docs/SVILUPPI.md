@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v112 — Prestazione: scarico del furgone al cantiere e lista di rientro al magazzino (schema 68)
+
+- Al salvataggio della prestazione (`md_prestazione_documenti`) il materiale usato dal furgone diventa un documento **SF** «Scarico furgone al cantiere» (causale `USO_CANT`, mezzo → cantiere, già evaso), uno per furgone, con le quantità indicate. Sostituisce i vecchi movimenti diretti della prestazione.
+- Il materiale che resta sul furgone diventa una **LR** «Lista di rientro» per il magazziniere (furgone → magazzino dell'ultimo carico, altrimenti magazzino dell'area o centrale), nella scheda Magazzino → «Da evadere». Il magazziniere la conferma con «Conferma il rientro (reso)», che genera il **RS** (reso dal furgone, mezzo → magazzino) anche parziale; la LR diventa evasa.
+- Risalvando la prestazione SF e LR si riscrivono; se il rientro è già stato registrato la LR non si aggiorna e compare un avviso. Eliminando la prestazione i documenti collegati si annullano (non se il rientro è già registrato).
+- `md_teste.prestazione_id` collega i documenti alla prestazione; nella prestazione compare il riquadro «Documenti di magazzino» con i link.
+
 ### v111 — Merce riservata ai cantieri; ordini cliente collegati a cantieri e importi (schema 67)
 
 - **Merce riservata**: nelle righe dei documenti passivi e dei carichi c'è «Riservata al cantiere» (`md_righe.riservata`); l'ordine generato da una RdA con cantiere la propone già segnata e il DDT fornitore la eredita. Si possono avere entrambi i casi: merce riservata al cantiere oppure nella giacenza normale.
@@ -450,6 +457,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v109 | 01/12/2026 | 65 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
 | v110 | 01/12/2026 | 66 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/squadre.php |
 | v111 | 01/12/2026 | 67 | api.php, assets/app.js, index.html, lib/core.php, lib/motore_doc.php |
+| v112 | 01/12/2026 | 68 | api.php, assets/app.js, index.html, lib/core.php, lib/motore_doc.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

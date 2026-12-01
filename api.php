@@ -3924,15 +3924,14 @@ case 'str_prestazione_salva':
     if ($righe) { $cols = array_keys($righe[0]);
         $ins = $pdo->prepare('INSERT INTO str_prest_righe (prestazione_id, ' . implode(', ', $cols) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')');
         foreach ($righe as $x) $ins->execute(array_merge([$id], array_values($x))); }
-    // materiali usati dal furgone: scaricano il mezzo e caricano il cantiere
-    $mov = []; foreach ($righe as $x) if ($x['tipo'] === 'materiale' && $x['origine'] === 'mezzo' && $x['mezzo_id'] && $x['articolo_id'])
-        $mov[] = ['data' => $data, 'articolo_id' => $x['articolo_id'], 'quantita' => $x['quantita'], 'da_tipo' => 'mezzo', 'da_id' => $x['mezzo_id'], 'a_tipo' => 'cantiere', 'a_id' => $k['id'], 'note' => 'Prestazione'];
-    mag_movimenti(AZ(), 'prestazione', $id, $mov, $u['username']);
+    // materiali: scarico del furgone al cantiere per quanto usato; lista di rientro al magazzino per quanto resta sul furgone
+    md_inizializza(AZ(), $u['username']);
+    $avvMag = md_prestazione_documenti(AZ(), $id, $u['username']);
     $pdo->commit();
     $err = $meteo ? str_prestazione_meteo($id, $u['username']) : '';
     $avvisi = array_values(array_filter(array_column($righe, 'avvisi')));
     registra('str_prestazione_salva', "prestazione $id cantiere {$k['codice']} $data");
-    json_out(['ok' => true, 'id' => $id, 'meteoErrore' => $err, 'avvisi' => $avvisi]);
+    json_out(['ok' => true, 'id' => $id, 'meteoErrore' => $err, 'avvisi' => $avvisi, 'avvisiMagazzino' => $avvMag, 'documentiMag' => md_prestazione_elenco($id)]);
 
 case 'str_prestazione_meteo':
     $u = str_richiedi('str_prestazioni', 'M');
@@ -3943,6 +3942,8 @@ case 'str_prestazione_meteo':
 case 'str_prestazione_elimina':
     $u = str_richiedi('str_prestazioni', 'M');
     $p = str_prestazione_visibile($u, (int)(input()['id'] ?? 0));
+    foreach (db()->query("SELECT h.id, t.codice, h.anno, h.numero FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = {$p['id']} AND h.stato <> 'annullato'")->fetchAll() as $h) {
+        try { md_annulla((int)$h['id'], $u['username']); } catch (Throwable $e) { errore("Il magazzino ha già registrato il rientro di {$h['codice']} {$h['anno']}/{$h['numero']}: il documento prestazione non si elimina."); } }
     elimina_allegati('str_prest', (int)$p['id']);
     db()->prepare("DELETE FROM str_movimenti WHERE doc_tipo = 'prestazione' AND doc_id = ?")->execute([$p['id']]);
     db()->prepare('DELETE FROM str_prestazioni WHERE id = ?')->execute([$p['id']]);
@@ -4665,7 +4666,7 @@ case 'mag_giacenze':
     $tipo = ($_GET['tipo'] ?? '') === 'mezzo' ? 'mezzo' : 'magazzino'; $id = (int)($_GET['id'] ?? 0); della_azienda($tipo === 'mezzo' ? 'str_mezzi' : 'str_magazzini', $id, 'Luogo');
     $G = mag_giacenze($az, $tipo, $id);
     $escl = (int)($_GET['esclusa'] ?? 0);   // prestazione in modifica: le sue quantità tornano disponibili
-    if ($escl) foreach (db()->query("SELECT articolo_id, SUM(quantita) q FROM str_movimenti WHERE doc_tipo = 'prestazione' AND doc_id = $escl AND da_tipo = " . db()->quote($tipo) . " AND da_id = $id GROUP BY articolo_id") as $r) $G[(int)$r['articolo_id']] = round(($G[(int)$r['articolo_id']] ?? 0) + (float)$r['q'], 3);
+    if ($escl) foreach (db()->query("SELECT articolo_id, SUM(quantita) q FROM str_movimenti WHERE ((doc_tipo = 'prestazione' AND doc_id = $escl) OR (doc_tipo = 'md' AND doc_id IN (SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $escl AND t.codice = 'SF'))) AND da_tipo = " . db()->quote($tipo) . " AND da_id = $id GROUP BY articolo_id") as $r) $G[(int)$r['articolo_id']] = round(($G[(int)$r['articolo_id']] ?? 0) + (float)$r['q'], 3);
     $A = $G ? db()->query('SELECT id, codice, descrizione, um FROM articoli WHERE id IN (' . implode(',', array_keys($G)) . ') ORDER BY codice')->fetchAll() : [];
     $RIS = $tipo === 'magazzino' ? md_riservate($az, $id) : []; $KC = [];
     foreach ($RIS as $K) foreach (array_keys($K) as $kk) $KC[$kk] = true; if ($KC) foreach (db()->query('SELECT id, codice FROM str_cantieri WHERE id IN (' . implode(',', array_keys($KC)) . ')') as $x) $KC[(int)$x['id']] = $x['codice'];
@@ -7739,6 +7740,7 @@ function str_prestazione_json(array $p, bool $righe = false): array
     foreach (['k_codice' => 'cantiere', 'k_desc' => 'cantiereDesc', 'ore_personale' => 'orePersonale', 'ore_mezzi' => 'oreMezzi', 'ore_attr' => 'oreAttrezzature', 'n_mat' => 'nMateriali'] as $c => $k)
         if (array_key_exists($c, $p)) $j[$k] = in_array($c, ['k_codice', 'k_desc'], true) ? $p[$c] : (float)$p[$c];
     if ($righe) {
+        $j['documentiMag'] = md_prestazione_elenco((int)$p['id']);
         $j['ore'] = json_decode((string)($p['meteo_dati'] ?? ''), true)['ore'] ?? [];
         $j['schede'] = array_map(fn($x) => ['id' => (int)$x['id'], 'modulo' => $x['modulo'], 'titolo' => sic_moduli()[$x['modulo']]['titolo'] ?? $x['modulo'], 'dipendente' => $x['dn'], 'ora' => substr($x['ora'], 0, 5), 'esito' => $x['esito']],
             db()->query("SELECT s.*, CONCAT(d.cognome, ' ', d.nome) dn FROM str_sic_schede s JOIN str_dipendenti d ON d.id = s.dipendente_id WHERE s.cantiere_id = " . (int)$p['cantiere_id'] . " AND s.data = '" . $p['data'] . "' ORDER BY s.ora")->fetchAll());

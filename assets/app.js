@@ -4982,6 +4982,7 @@ function renderPsDoc(){
     ${psPersMezziHtml(D,T,ro,opt)}${sez("mezzo").replace(">Mezzi</b>",">Altri mezzi (senza persona)</b>")}${sez("attrezzatura")}
     ${psFurgoneHtml(D,ro)}
     ${["materiale","noleggio"].map(sez).join("")}
+    ${(D.documentiMag||[]).length?`<div class="wide"><b style="font-size:13px">Documenti di magazzino</b> <span class="note">(generati al salvataggio: scarico del furgone al cantiere per il materiale usato, lista di rientro al magazzino per quello rimasto sul furgone)</span><br>${D.documentiMag.map(x=>`<a class="btn small" href="#" data-psmd="${x.id}">${esc(x.numero)} · ${esc(x.tipo)} (${esc(x.statoNome)})</a>`).join(" ")}</div>`:""}
     ${(D.schede||[]).length?`<div class="wide"><b style="font-size:13px">Schede di sicurezza del giorno</b> ${D.schede.map(x=>`<a class="btn small" href="api.php?a=sic_scheda&id=${x.id}" target="_blank" rel="noopener">${esc(x.titolo)} · ${esc(x.dipendente)} ${esc(x.ora)}${x.esito==="con_no"?" ⚠":""}</a>`).join(" ")}</div>`:""}
     ${D.id&&!ro?`<div class="wide" style="border:1px dashed var(--accent);border-radius:10px;padding:8px"><b style="font-size:13px">📷 Foto delle lavorazioni</b> <span class="note">(dal telefono si apre la fotocamera)</span><div class="actions" style="justify-content:flex-start;margin-top:4px"><input type="file" id="psFoto" accept="image/*" capture="environment" multiple><button class="btn" type="button" id="psFotoUp">Carica le foto</button></div></div>`:""}
     <label class="wide">Note<textarea id="psNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>
@@ -5023,6 +5024,7 @@ function psSyncOre(){const D=S.psDoc;if(!D)return;const ore={};D.righe.forEach(r
 async function psClick(e,b){const D=S.psDoc;if(!D)return;
   if(b.id==="psBack"||b.id==="psBack2"){S.psDoc=null;psApri();return}
   if(b.dataset.psadd){psLeggi();const tp=b.dataset.psadd;D.righe.push({tipo:tp,quantita:["personale","mezzo","attrezzatura"].includes(tp)?8:null,um:tp==="noleggio"?"GG":"",origine:tp==="materiale"?"magazzino":tp==="noleggio"?"noleggio":"",costoUnitario:null});renderPsDoc();return}
+  if(b.dataset.psmd){e.preventDefault();S.md=S.md||{F:{stato:"aperti"},ed:null};S.md.apri={id:+b.dataset.psmd};showView("strdoc");return}
   if(b.dataset.psscoll!==undefined){e.preventDefault();psLeggi();const r=D.righe[+b.dataset.psscoll];if(r)r.oreDaDip=0;renderPsDoc();return}
   if(b.dataset.psmlink!==undefined){e.preventDefault();psLeggi();const r=D.righe[+b.dataset.psmlink];if(r)r.oreDaDip=1;psSyncOre();renderPsDoc();return}
   if(b.dataset.psdel!==undefined){psLeggi();const r=D.righe[+b.dataset.psdel],tr=b.closest("[data-psm]"),m=tr&&tr.dataset.psm!==""?D.righe[+tr.dataset.psm]:null;
@@ -5054,7 +5056,7 @@ $("sprsBox").addEventListener("change",e=>{const t=e.target;if(!S.psDoc)return;
 $("sprsBox").addEventListener("submit",async e=>{e.preventDefault();psLeggi();const D=S.psDoc;
   if(!D.cantiereId){toast("Scegli il cantiere.");return}
   try{const r=await api("str_prestazione_salva",{id:D.id,versione:D.versione,cantiereId:D.cantiereId,data:D.data,descrizione:D.descrizione,note:D.note,righe:D.righe,caposquadraId:D.caposquadraId||0,furgoneId:D.furgoneId||0});
-    toast((r.avvisi&&r.avvisi.length?`Salvato con avvisi sui documenti del personale: ${r.avvisi.join("; ")}. `:"Documento salvato. ")+(r.meteoErrore?`Meteo non scaricato: ${r.meteoErrore}`:""),r.avvisi&&r.avvisi.length||r.meteoErrore?10000:3000);psApriDoc(r.id)}catch(err){strErr(err)}});
+    const dm=(r.documentiMag||[]).map(x=>x.numero).join(", ");toast((r.avvisi&&r.avvisi.length?`Salvato con avvisi sui documenti del personale: ${r.avvisi.join("; ")}. `:"Documento salvato. ")+(dm?`Magazzino: ${dm}. `:"")+((r.avvisiMagazzino||[]).length?r.avvisiMagazzino.join(" ")+" ":"")+(r.meteoErrore?`Meteo non scaricato: ${r.meteoErrore}`:""),r.avvisi&&r.avvisi.length||r.meteoErrore||(r.avvisiMagazzino||[]).length?10000:5000);psApriDoc(r.id)}catch(err){strErr(err)}});
 
 /* ---------- costi orari per mese ---------- */
 async function tfApri(){const F=S.tf||(S.tf={genere:"dipendente",anno:+oggiIso().slice(0,4),tutti:false});
@@ -6460,13 +6462,13 @@ const MG_TIPI={bt:"BT magazzino → mezzo",carico:"Carico in magazzino",reso:"Re
 async function mgApri(){S.mg=S.mg||{tab:"evadere",ed:null,giac:null};try{S.mg.dati=await api("mag_dati");S.mg.md=await api("md_dati",undefined,"&stato=aperti");if(S.mg.soloMiei===undefined)S.mg.soloMiei=S.mg.md.mieiMagazzini.length>0}catch(err){strErr(err);return}mgRender()}
 /* documenti da evadere: richieste al magazzino (RM) e liste di prelievo (LP), anche dalle RdA */
 function mgEvadereHtml(){const G=S.mg,D=G.md,mie=D.mieiMagazzini;
-  const L=D.documenti.filter(d=>["RM","LP"].includes(d.tipo)&&["confermato","parziale"].includes(d.stato)&&(!G.soloMiei||!mie.length||mie.some(id=>{const m=G.dati.magazzini.find(x=>x.id===id);return m&&d.orig===m.nome})));
+  const L=D.documenti.filter(d=>["RM","LP","LR"].includes(d.tipo)&&["confermato","parziale"].includes(d.stato)&&(!G.soloMiei||!mie.length||mie.some(id=>{const m=G.dati.magazzini.find(x=>x.id===id);return m&&(d.orig===m.nome||d.dest===m.nome)})));
   return `<div class="actions" style="justify-content:flex-start;margin:6px 0;gap:8px;flex-wrap:wrap">${mie.length?`<label class="chk" style="flex-direction:row;align-items:center;margin:0"><input type="checkbox" id="mgMiei" ${G.soloMiei?"checked":""}> solo i miei magazzini (${mie.map(id=>esc((G.dati.magazzini.find(x=>x.id===id)||{}).nome||"")).join(", ")})</label>`:`<span class="note">Non sei collegato a un magazzino: vedi tutte le richieste (il collegamento si fa in Anagrafica magazzini).</span>`}
     <button class="btn small" type="button" id="mgTuttiDoc">Tutti i documenti di magazzino</button></div>
    <p class="note">Le richieste al magazzino nascono dalla programmazione validata (al magazzino dell'area del cantiere, altrimenti al centrale); le liste di prelievo anche dalle RdA verificate dal magazzino centrale. Dalla richiesta si genera la lista di prelievo, dalla lista lo scarico che carica il furgone.</p>
    <table class="list"><thead><tr><th>Documento</th><th>Per il</th><th>Cantiere</th><th>Da → A</th><th class="num">Righe</th><th>Stato</th><th></th></tr></thead><tbody>
    ${L.map(d=>`<tr><td><a href="#" data-mgmd="${d.id}"><b>${esc(d.numero)}</b></a><br><span class="note">${esc(d.tipoNome)}${d.rdaId?" · da RdA":""}</span></td><td>${itDate(d.data)}</td><td>${esc(d.cantiere)}</td><td class="note">${esc(d.orig)} → ${esc(d.dest)}</td><td class="num">${d.righe}</td>
-     <td><span class="pill ${MD_STCL[d.stato]}">${esc(D.stati[d.stato])}</span></td><td>${D.modifica?(d.tipo==="RM"?`<button class="btn small primary" type="button" data-mggen="LP|${d.id}">→ Lista di prelievo</button>`:`<button class="btn small primary" type="button" data-mggen="SM|${d.id}">→ Scarico / carico furgone</button>`):""}</td></tr>`).join("")||`<tr><td colspan="7" class="note">Nessun documento da evadere.</td></tr>`}</tbody></table>`}
+     <td><span class="pill ${MD_STCL[d.stato]}">${esc(D.stati[d.stato])}</span></td><td>${D.modifica?(d.tipo==="RM"?`<button class="btn small primary" type="button" data-mggen="LP|${d.id}">→ Lista di prelievo</button>`:d.tipo==="LR"?`<button class="btn small primary" type="button" data-mggen="RS|${d.id}">→ Conferma il rientro (reso)</button>`:`<button class="btn small primary" type="button" data-mggen="SM|${d.id}">→ Scarico / carico furgone</button>`):""}</td></tr>`).join("")||`<tr><td colspan="7" class="note">Nessun documento da evadere.</td></tr>`}</tbody></table>`}
 function mgRender(){const G=S.mg,P=G.dati,M=P.modifica,mag=id=>(P.magazzini.find(x=>x.id===id)||{}).nome||"";
   let h="";
   if(G.tab==="evadere")h=mgEvadereHtml();
@@ -6485,7 +6487,7 @@ function mgRender(){const G=S.mg,P=G.dati,M=P.modifica,mag=id=>(P.magazzini.find
       :`<tr class="click" data-mga="${x.id}"><td><b>${esc(x.nome)}</b>${x.centrale?' <span class="pill ok">centrale</span>':""}</td><td>${esc(x.indirizzo)}</td><td class="note">${esc((P.aree.find(a=>a.id===x.areaId)||{}).nome||"")}${x.aree&&x.aree.length?` +${x.aree.length}`:""}${x.utenti&&x.utenti.length?`<br>${x.utenti.length} magazzinieri`:""}</td><td>${x.attivo?"✓":"no"}</td></tr>`).join("")}</tbody></table>`;
   $("mgBox").innerHTML=`<div class="card" style="max-width:none"><h2 style="margin:0">Magazzini e materiali</h2>
    <p class="note">Il BT scarica il magazzino e carica il mezzo (furgone) del caposquadra; nel documento prestazione il caposquadra indica quanto ha usato: scarica il furgone e carica il cantiere.</p>
-   <div class="seg" style="margin:8px 0">${[["evadere",`Da evadere${G.md?" ("+G.md.documenti.filter(d=>["RM","LP"].includes(d.tipo)&&["confermato","parziale"].includes(d.stato)).length+")":""}`],["giacenze","Giacenze"],["magazzini","Anagrafica magazzini"]].map(([k,v])=>`<button type="button" class="btn small ${G.tab===k?"primary":""}" data-mgtab="${k}">${v}</button>`).join("")}</div>${h}</div>`}
+   <div class="seg" style="margin:8px 0">${[["evadere",`Da evadere${G.md?" ("+G.md.documenti.filter(d=>["RM","LP","LR"].includes(d.tipo)&&["confermato","parziale"].includes(d.stato)).length+")":""}`],["giacenze","Giacenze"],["magazzini","Anagrafica magazzini"]].map(([k,v])=>`<button type="button" class="btn small ${G.tab===k?"primary":""}" data-mgtab="${k}">${v}</button>`).join("")}</div>${h}</div>`}
 function mgFormHtml(){const P=S.mg.dati,E=S.mg.ed,M=P.modifica,dis=M?"":"disabled";
   return `<form id="mgForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0" autocomplete="off"><div class="wide rowflex"><b>${E.id?esc(E.numero):"Nuovo: "+esc(MG_TIPI[E.tipo])}</b><button class="btn small" type="button" id="mgChiudi">Chiudi</button></div>
    <label>Data<input type="date" id="mgData" value="${esc(E.data)}" ${dis}></label>
