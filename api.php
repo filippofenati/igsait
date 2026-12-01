@@ -3426,7 +3426,7 @@ case 'str_dati':
     $st = db()->prepare("SELECT c.*, ((SELECT COUNT(*) FROM str_accordi_quadro x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_attuativi x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_odl x WHERE x.committente_id = c.id)) n_contr, (SELECT COUNT(*) FROM str_cantieri x WHERE x.committente_id = c.id) n_cant,
         (SELECT COUNT(*) FROM cantieri x WHERE x.cliente_id = c.id) n_fac FROM clienti c WHERE c.azienda_id = ? AND FIND_IN_SET('strade', c.divisioni) > 0 ORDER BY c.ragione_sociale");
     $st->execute([$az]);
-    $comm = array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale'], 'attivo' => (int)$c['attivo'], 'livelli' => str_livelli($c['livelli_str']),
+    $comm = array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale'], 'attivo' => (int)$c['attivo'],
         'ancheFacility' => in_array('facility', explode(',', $c['divisioni']), true), 'nFacility' => (int)$c['n_fac'], 'nContratti' => (int)$c['n_contr'], 'nCantieri' => (int)$c['n_cant'], 'versione' => (int)$c['versione']]
         + ($vA ? ['partitaIva' => $c['partita_iva'], 'codiceFiscale' => $c['codice_fiscale'], 'indirizzo' => $c['indirizzo'], 'cap' => $c['cap'], 'citta' => $c['citta'], 'provincia' => $c['provincia'],
             'email' => $c['email'], 'pec' => $c['pec'], 'telefono' => $c['telefono'], 'codiceSdi' => $c['codice_sdi'], 'note' => $c['note'] ?? '', 'contatti' => $cont['cliente'][(int)$c['id']] ?? []] : []), $st->fetchAll());
@@ -3474,27 +3474,23 @@ case 'str_committente_salva':
     $id = (int)($in['id'] ?? 0);
     $campi = anagrafica_campi($in) + ['codice_sdi' => strtoupper(testo($in['codiceSdi'] ?? '', 10, false, 'Codice SDI'))];
     controlla_anagrafica('clienti', $campi, $id, 'cliente');
-    $liv = array_values(array_intersect(array_keys(LIVELLI_STR), (array)($in['livelli'] ?? [])));
-    if (!$liv) errore('Indica almeno un livello (accordo quadro, attuativo, ODL) usato con questo committente.');
     $pdo = db();
     $pdo->beginTransaction();
     if ($id) {
         $k = str_committente($id);
-        foreach (STR_TABELLE as $tp => $tab) { $n = (int)$pdo->query("SELECT COUNT(*) FROM $tab WHERE committente_id = $id")->fetchColumn();
-            if ($n && !in_array($tp, $liv, true)) errore('Ci sono già ' . $n . ' "' . LIVELLI_STR[$tp] . '" di questo committente: non puoi togliere quel livello.'); }
         $div = ['strade'];
         $fac = (int)$pdo->query('SELECT COUNT(*) FROM cantieri WHERE cliente_id = ' . $id)->fetchColumn();
         if (!empty($in['ancheFacility']) || $fac) $div[] = 'facility';
         $sets = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($campi)));
-        $st = $pdo->prepare("UPDATE clienti SET $sets, divisioni = :dv, livelli_str = :lv, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id AND versione = :v");
-        $st->execute($campi + ['dv' => implode(',', $div), 'lv' => implode(',', $liv), 'u' => $u['username'], 'id' => $id, 'v' => (int)($in['versione'] ?? 0)]);
+        $st = $pdo->prepare("UPDATE clienti SET $sets, divisioni = :dv, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id AND versione = :v");
+        $st->execute($campi + ['dv' => implode(',', $div), 'u' => $u['username'], 'id' => $id, 'v' => (int)($in['versione'] ?? 0)]);
         if ($st->rowCount() === 0) errore('Il committente è stato modificato da un altro utente: ricarica e riprova.', 409);
     } else {
         $st = $pdo->prepare('SELECT id FROM clienti WHERE azienda_id = ? AND LOWER(ragione_sociale) = LOWER(?)'); $st->execute([AZ(), $campi['ragione_sociale']]);
         if ($st->fetch()) errore('Esiste già un cliente con questo nome: usa "Aggiungi da clienti esistenti".');
         $cols = implode(', ', array_keys($campi)); $vals = implode(', ', array_map(fn($c) => ":$c", array_keys($campi)));
-        $pdo->prepare("INSERT INTO clienti ($cols, divisioni, livelli_str, aggiornato, aggiornato_da, azienda_id) VALUES ($vals, :dv, :lv, UTC_TIMESTAMP(), :u, :az)")
-            ->execute($campi + ['dv' => empty($in['ancheFacility']) ? 'strade' : 'facility,strade', 'lv' => implode(',', $liv), 'u' => $u['username'], 'az' => AZ()]);
+        $pdo->prepare("INSERT INTO clienti ($cols, divisioni, aggiornato, aggiornato_da, azienda_id) VALUES ($vals, :dv, UTC_TIMESTAMP(), :u, :az)")
+            ->execute($campi + ['dv' => empty($in['ancheFacility']) ? 'strade' : 'facility,strade', 'u' => $u['username'], 'az' => AZ()]);
         $id = (int)$pdo->lastInsertId();
     }
     contatti_salva('cliente', $id, $in['contatti'] ?? []);
@@ -3573,7 +3569,6 @@ case 'str_contratto_salva':
     $tipo = (string)($in['tipo'] ?? '');
     if (!isset(STR_TABELLE[$tipo])) errore('Tipo non valido.');
     $tab = STR_TABELLE[$tipo];
-    if (!in_array($tipo, str_livelli($k['livelli_str']), true)) errore('Il committente ' . $k['ragione_sociale'] . ' non usa "' . LIVELLI_STR[$tipo] . '" (vedi la sua scheda).');
     $campi = ['codice' => testo($in['codice'] ?? '', 60, true, 'Codice'), 'codice_committente' => testo($in['codiceCommittente'] ?? '', 80, false, 'Codice del committente'),
         'descrizione' => testo($in['descrizione'] ?? '', 255, true, 'Descrizione'), 'cig' => strtoupper(testo($in['cig'] ?? '', 20, false, 'CIG')), 'cup' => strtoupper(testo($in['cup'] ?? '', 20, false, 'CUP')),
         'data_stipula' => data_iso($in['dataStipula'] ?? '', 'data di stipula'), 'data_inizio' => data_iso($in['dataInizio'] ?? '', 'data di inizio'), 'data_scadenza' => data_iso($in['dataScadenza'] ?? '', 'scadenza'),
@@ -7608,12 +7603,6 @@ function str_richiedi(string $f = '', string $liv = 'L'): array
     $d = divisione_corrente();
     if (!$d || $d['codice'] !== 'strade') errore('Entra nella divisione Strade e autostrade per usare questa funzione.', 403);
     return $u;
-}
-/** Livelli (aq, att, odl) usati con un committente, nell'ordine dell'albero. */
-function str_livelli(string $s): array
-{
-    $l = array_values(array_intersect(array_keys(LIVELLI_STR), explode(',', $s)));
-    return $l ?: array_keys(LIVELLI_STR);
 }
 function str_committente(int $id): array
 {

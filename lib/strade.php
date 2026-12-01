@@ -38,7 +38,7 @@ function str_importa_righe(int $az, array $righe, string $chi): array
                     if (!in_array('strade', explode(',', (string)$c['divisioni']), true)) { $pdo->prepare("UPDATE clienti SET divisioni = CONCAT(divisioni, ',strade'), versione = versione + 1 WHERE id = ?")->execute([$c['id']]); $n['committenti_abilitati']++; }
                     $cli[$kc] = (int)$c['id'];
                 } else {
-                    $pdo->prepare("INSERT INTO clienti (ragione_sociale, partita_iva, codice_fiscale, indirizzo, citta, provincia, note, divisioni, livelli_str, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, 'strade', 'aq,att,odl', ?, ?, ?)")
+                    $pdo->prepare("INSERT INTO clienti (ragione_sociale, partita_iva, codice_fiscale, indirizzo, citta, provincia, note, divisioni, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, 'strade', ?, ?, ?)")
                         ->execute([mb_substr($r[1], 0, 200), $pi, $cf, mb_substr($r[6] ?? '', 0, 200), mb_substr($r[4] ?? '', 0, 100), mb_substr($r[5] ?? '', 0, 4), 'Codice nel gestionale: ' . $r[0], $ora, $chi, $az]);
                     $cli[$kc] = (int)$pdo->lastInsertId(); $n['committenti_nuovi']++;
                 }

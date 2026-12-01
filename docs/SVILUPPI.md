@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v116 — Tolti i «livelli usati» dei committenti (schema 70)
+
+- Accordo quadro, attuativo e ODL sono tre elenchi separati e il cantiere ha tre campi indipendenti e facoltativi: la scelta dei livelli usati da ogni committente non serviva più. Tolti dalla scheda e dall'elenco dei committenti, dai filtri di accordi/attuativi/ODL e del cantiere; eliminata la colonna `clienti.livelli_str`.
+
 ### v115 — Parametri della verifica della testata modificabili
 
 - Tabelle → Autostrade → «Parametri della verifica della testata»: zona di presegnalamento prima della testata, zona della testata dopo l'inizio, zona di rientro dopo la fine, margine oltre l'elemento critico, raggio minimo di curva, allungamento massimo proposto (metri, con minimo e massimo; «Valori di base»). Si salvano per azienda (impostazione `sg_parametri_<azienda>`, `sg_parametri()`) e valgono per le verifiche successive; l'esito mostra i parametri usati.
@@ -485,6 +489,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v113 | 01/12/2026 | 68 | assets/app.js, index.html |
 | v114 | 01/12/2026 | 69 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/hr.php, lib/integrita.php, lib/segnaletica.php, lib/squadre.php |
 | v115 | 01/12/2026 | 69 | api.php, assets/app.js, lib/segnaletica.php |
+| v116 | 01/12/2026 | 70 | api.php, assets/app.js, lib/core.php, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

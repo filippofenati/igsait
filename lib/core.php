@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 69;
+const SCHEMA_VERSIONE = 70;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1090,7 +1090,7 @@ function aggiorna_schema(): void
       CONSTRAINT fk_cm_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
     if (is_dir(cartella_allegati() . '/project_tmp')) { foreach (glob(cartella_allegati() . '/project_tmp/*') ?: [] as $f) @unlink($f); @rmdir(cartella_allegati() . '/project_tmp'); }
     // v37: divisione Strade e autostrade: committenti (clienti dell'azienda con le divisioni in cui si usano), fornitori, contatti, accordi quadro / attuativi / ODL, cantieri stradali
-    if (!colonna_esiste('clienti', 'divisioni')) $pdo->exec("ALTER TABLE clienti ADD divisioni VARCHAR(60) NOT NULL DEFAULT 'facility', ADD livelli_str VARCHAR(20) NOT NULL DEFAULT 'aq,att,odl'");
+    if (!colonna_esiste('clienti', 'divisioni')) $pdo->exec("ALTER TABLE clienti ADD divisioni VARCHAR(60) NOT NULL DEFAULT 'facility'");
     $pdo->exec("CREATE TABLE IF NOT EXISTS fornitori (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, ragione_sociale VARCHAR(200) NOT NULL, partita_iva VARCHAR(20) NOT NULL DEFAULT '',
       codice_fiscale VARCHAR(20) NOT NULL DEFAULT '', indirizzo VARCHAR(200) NOT NULL DEFAULT '', cap VARCHAR(10) NOT NULL DEFAULT '', citta VARCHAR(100) NOT NULL DEFAULT '', provincia VARCHAR(4) NOT NULL DEFAULT '',
       email VARCHAR(160) NOT NULL DEFAULT '', pec VARCHAR(160) NOT NULL DEFAULT '', telefono VARCHAR(40) NOT NULL DEFAULT '', iban VARCHAR(34) NOT NULL DEFAULT '', categorie VARCHAR(255) NOT NULL DEFAULT '',
@@ -1305,6 +1305,8 @@ function aggiorna_schema(): void
     foreach ($pdo->query("SELECT DISTINCT azienda_id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $azm) md_inizializza((int)$azm, 'aggiornamento');
     // v69: autostrade e progressive (cantiere, programma, prestazione), data e ora di inizio nel programma, schemi segnaletici dei clienti, registro delle prese in carico
     sg_tabelle_crea($pdo, $T);
+    // v70: i committenti non hanno più i «livelli usati» (accordo quadro, attuativo, ODL sono campi indipendenti e facoltativi del cantiere)
+    if (colonna_esiste('clienti', 'livelli_str')) $pdo->exec('ALTER TABLE clienti DROP COLUMN livelli_str');
     // v63: ruoli «Caposquadra» e «Operaio» nella divisione stradale (permessi di base in PERMESSI_DEFAULT_STRADE)
     foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $ds)
         foreach ([['caposquadra', 'Caposquadra', 6], ['operaio', 'Operaio', 7]] as [$c, $n, $o]) $pdo->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)')->execute([$ds, $c, $n, $o]);

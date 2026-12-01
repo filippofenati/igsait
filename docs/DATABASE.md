@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 69** (141 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 70** (141 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -347,7 +347,6 @@ Clienti; sono anche clienti di fatturazione e committenti della divisione Strade
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
 | `divisioni` | varchar(60) |  | 'facility' |  |
-| `livelli_str` | varchar(20) |  | 'aq,att,odl' |  |
 
 Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
 
