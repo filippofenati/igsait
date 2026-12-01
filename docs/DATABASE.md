@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 66** (135 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 67** (135 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -2548,6 +2548,7 @@ erDiagram
     str_rp ||--o{ str_eventi : "rp_id"
     str_sic_schede ||--o{ str_sic_risposte : "scheda_id"
     str_timbrature ||--o{ str_sic_schede : "timbratura_id"
+    str_voci ||--o{ md_righe : "voce_id"
     utenti ||--o{ str_magazzino_utenti : "utente_id"
 ```
 
@@ -2593,8 +2594,10 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `origine_riga_id` | int(11) | sì | NULL | → `md_righe.id` |
 | `origine_rda_riga_id` | int(11) | sì | NULL | → `rda_righe.id` |
 | `note` | varchar(255) |  | '' |  |
+| `riservata` | tinyint(1) |  | 0 |  |
+| `voce_id` | int(11) | sì | NULL | → `str_voci.id` |
 
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: set null); `origine_rda_riga_id` → `rda_righe` (vincolo FK, alla cancellazione: set null); `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: set null); `origine_rda_riga_id` → `rda_righe` (vincolo FK, alla cancellazione: set null); `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `voce_id` → `str_voci` (vincolo FK, alla cancellazione: set null)
 
 ### `md_teste`
 

@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v111 — Merce riservata ai cantieri; ordini cliente collegati a cantieri e importi (schema 67)
+
+- **Merce riservata**: nelle righe dei documenti passivi e dei carichi c'è «Riservata al cantiere» (`md_righe.riservata`); l'ordine generato da una RdA con cantiere la propone già segnata e il DDT fornitore la eredita. Si possono avere entrambi i casi: merce riservata al cantiere oppure nella giacenza normale.
+- `md_riservate()`: per magazzino, articolo e cantiere, i carichi riservati meno le uscite dal magazzino verso quel cantiere successive al primo carico riservato. Giacenze: colonne «Riservata ai cantieri» (con il dettaglio) e «Libera». Nei documenti che escono dal magazzino si vede la giacenza **libera** (senza la merce riservata ad altri cantieri); nella verifica RdA la giacenza del centrale è quella libera per il cantiere della RdA.
+- **Ciclo attivo collegato al cantiere**: ordini, DDT e fatture al cliente richiedono il cantiere; il cliente è il committente del cantiere se non indicato. Nelle righe dell'ordine si sceglie la voce dell'elenco prezzi valido per il cantiere (`md_righe.voce_id`, prezzo con il ribasso del listino; `md_voci`).
+- **Economia del cantiere** (Costi → «Tutto il cantiere»): riquadro «Ordini e documenti del cantiere» con importo stimato, ordinato dal cliente, fatturato, da fatturare, stimato non ancora ordinato; ordinato, ricevuto e fatturato dai fornitori; elenco dei documenti (`md_cantiere_riepilogo`).
+- Il salvataggio usa la causale proposta dal tipo quando non è indicata.
+
 ### v110 — Motore dei documenti: tipi configurabili, testa/righe, evasione, causali di magazzino (schema 66)
 
 **Struttura** (`lib/motore_doc.php`)
@@ -441,6 +449,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v108 | 01/12/2026 | 64 | assets/app.js, assets/app.css, index.html |
 | v109 | 01/12/2026 | 65 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
 | v110 | 01/12/2026 | 66 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/squadre.php |
+| v111 | 01/12/2026 | 67 | api.php, assets/app.js, index.html, lib/core.php, lib/motore_doc.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
