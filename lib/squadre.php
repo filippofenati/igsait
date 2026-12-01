@@ -63,6 +63,8 @@ function sq_tabelle_crea(PDO $pdo, string $T): void
       ADD ubicazione VARCHAR(255) NOT NULL DEFAULT '', ADD cespite VARCHAR(30) NOT NULL DEFAULT '', ADD accessori TEXT NULL, ADD uso_manut VARCHAR(20) NOT NULL DEFAULT '', ADD ce VARCHAR(20) NOT NULL DEFAULT '',
       ADD data_acquisto DATE NULL, ADD costo_project DECIMAL(10,4) NULL, ADD categoria_project VARCHAR(10) NOT NULL DEFAULT '', ADD fine_utilizzo_project DATE NULL,
       ADD KEY k_at_prj (azienda_id, codice_project), ADD CONSTRAINT fk_at_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL");
+    // v64: mezzo o attrezzatura collegato al dipendente nel documento prestazione: eredita le sue ore
+    if (!colonna_esiste('str_prest_righe', 'ore_da_dip')) $pdo->exec('ALTER TABLE str_prest_righe ADD ore_da_dip TINYINT(1) NOT NULL DEFAULT 0');
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_risorsa_aree (genere ENUM('mezzo','attrezzatura') NOT NULL, ref_id INT NOT NULL, area_id INT NOT NULL, PRIMARY KEY (genere, ref_id, area_id),
       KEY k_ra_area (area_id), CONSTRAINT fk_ra_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE CASCADE) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_anomalie (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, mezzo_id INT NULL, targa VARCHAR(20) NOT NULL DEFAULT '', descrizione TEXT NOT NULL,

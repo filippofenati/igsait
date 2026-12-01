@@ -3885,7 +3885,8 @@ case 'str_prestazione_salva':
             if (!$rid) errore('Riga di ' . $tp . ': scegli ' . ['personale' => 'il dipendente', 'mezzo' => 'il mezzo', 'attrezzatura' => "l'attrezzatura"][$tp] . '.');
             della_azienda($tab, $rid, ucfirst($tp)); $x[$col] = $rid; $x['um'] = 'H';
             // verifica dei documenti: abilitazioni dell'operatore per mezzi e attrezzature, idoneità della persona
-            if ($tp !== 'personale' && ($op = (int)($r['operatoreId'] ?? 0))) { della_azienda('str_dipendenti', $op, 'Operatore'); $x['operatore_id'] = $op;
+            $x['ore_da_dip'] = 0;
+            if ($tp !== 'personale' && ($op = (int)($r['operatoreId'] ?? 0))) { della_azienda('str_dipendenti', $op, 'Operatore'); $x['operatore_id'] = $op; $x['ore_da_dip'] = empty($r['oreDaDip']) ? 0 : 1;
                 $x['avvisi'] = mb_substr(implode('; ', str_verifica_abilitazioni($op, $tp, $rid, $data)), 0, 500); }
             if ($tp === 'personale') $x['avvisi'] = mb_substr(implode('; ', str_verifica_persona($rid, $data)), 0, 500);
             if ($q <= 0 || $q > 24) errore('Le ore di ogni riga devono essere tra 0 e 24.');
@@ -3898,8 +3899,12 @@ case 'str_prestazione_salva':
             if ($q <= 0) errore('Riga di ' . $tp . ': indica la quantità.');
             $x['costo_unitario'] = numero_o_null($r['costoUnitario'] ?? null, 'Costo unitario', 99999999);
         }
+        if (!isset($x['ore_da_dip'])) $x['ore_da_dip'] = 0;
         $righe[] = $x;
     }
+    // mezzi e attrezzature collegati a un dipendente: prendono le sue ore
+    $oreDip = []; foreach ($righe as $x) if ($x['tipo'] === 'personale') $oreDip[(int)$x['dipendente_id']] = ($oreDip[(int)$x['dipendente_id']] ?? 0) + (float)$x['quantita'];
+    foreach ($righe as &$x) if ($x['ore_da_dip']) { if (!isset($oreDip[(int)$x['operatore_id']])) errore('Un mezzo è collegato a un dipendente che non è più nel documento: scollegalo o rimetti il dipendente.'); $x['quantita'] = min(24, $oreDip[(int)$x['operatore_id']]); } unset($x);
     $pdo = db(); $pdo->beginTransaction();
     $meteo = false;
     if ($id) {
@@ -7547,7 +7552,7 @@ function str_prestazione_json(array $p, bool $righe = false): array
         $st = db()->prepare('SELECT * FROM str_prest_righe WHERE prestazione_id = ? ORDER BY FIELD(tipo, \'personale\', \'mezzo\', \'attrezzatura\', \'materiale\', \'noleggio\'), ordine, id'); $st->execute([$p['id']]);
         $j['righe'] = array_map(fn($r) => ['id' => (int)$r['id'], 'tipo' => $r['tipo'], 'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'mezzoId' => (int)($r['mezzo_id'] ?? 0), 'attrezzaturaId' => (int)($r['attrezzatura_id'] ?? 0),
             'articoloId' => (int)($r['articolo_id'] ?? 0), 'fornitoreId' => (int)($r['fornitore_id'] ?? 0), 'origine' => $r['origine'], 'descrizione' => $r['descrizione'], 'quantita' => (float)$r['quantita'], 'um' => $r['um'],
-            'costoUnitario' => $r['costo_unitario'] === null ? null : (float)$r['costo_unitario'], 'documento' => $r['documento'], 'note' => $r['note'], 'operatoreId' => (int)($r['operatore_id'] ?? 0), 'avvisi' => $r['avvisi'] ?? ''], $st->fetchAll());
+            'costoUnitario' => $r['costo_unitario'] === null ? null : (float)$r['costo_unitario'], 'documento' => $r['documento'], 'note' => $r['note'], 'operatoreId' => (int)($r['operatore_id'] ?? 0), 'oreDaDip' => (int)($r['ore_da_dip'] ?? 0), 'avvisi' => $r['avvisi'] ?? ''], $st->fetchAll());
     }
     return $j;
 }

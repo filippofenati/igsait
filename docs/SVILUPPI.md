@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v106 — Documento prestazione: mezzo collegato al dipendente con le sue ore (schema 64)
+
+- Nella riga del dipendente si sceglie «+ collega un mezzo / attrezzatura»: si aggiunge la riga del mezzo con quel dipendente come operatore e le **stesse ore**, che seguono ogni modifica delle ore del dipendente (anche se il dipendente cambia). Nella riga del mezzo le ore non si scrivono a mano: «sgancia» le rende di nuovo libere.
+- Nuova colonna `str_prest_righe.ore_da_dip`; al salvataggio il server ricalcola le ore dei mezzi collegati. Togliendo il dipendente si chiede se togliere anche i mezzi collegati.
+- Il documento creato dalla programmazione collega già i mezzi a chi li guida.
+
 ### v105 — Ruoli Caposquadra e Operaio; squadra, documenti e segnalazioni dal link personale (schema 63)
 
 - Nuovi ruoli della divisione stradale: **Caposquadra** (documenti prestazione in modifica, anomalie dei mezzi in lettura: vede e invia le proprie) e **Operaio** (anomalie in lettura). Il resto è «nessun accesso»; si possono cambiare in Permessi.
@@ -394,6 +400,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v103 | 01/12/2026 | 61 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/record.php |
 | v104 | 01/12/2026 | 62 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/hr.php, lib/integrita.php, lib/pdf.php, lib/presenze.php, lib/squadre.php |
 | v105 | 01/12/2026 | 63 | api.php, lib/core.php, lib/presenze.php |
+| v106 | 01/12/2026 | 64 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
