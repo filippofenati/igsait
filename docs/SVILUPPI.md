@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v108 — Documento prestazione: persona e mezzo sulla stessa riga
+
+- La sezione «Personale e mezzi» ha una riga per persona: Dipendente | Ore | Mezzo usato | Ore mezzo | Note. Il mezzo scelto prende le ore della persona (seguono le sue modifiche); se le ore del mezzo si scrivono a mano restano quelle («↺ come persona» per riallinearle).
+- Il mezzo abbinato è la riga mezzo con operatore = la persona (`operatore_id`, `ore_da_dip` per l'eredità delle ore). Sotto restano «Altri mezzi (senza persona)» e le attrezzature.
+- Su smartphone ogni cella ha la sua etichetta.
+
 ### v107 — Timbratura: il cantiere scelto chiude la lista
 
 - Nella pagina di timbratura, scelto il cantiere dalla ricerca, la lista si chiude e resta solo il cantiere scelto (con «cambia»): il pulsante «Timbra INIZIO» è subito sotto. All'apertura è già proposto l'ultimo cantiere usato (o quello programmato).
@@ -406,6 +412,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v105 | 01/12/2026 | 63 | api.php, lib/core.php, lib/presenze.php |
 | v106 | 01/12/2026 | 64 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
 | v107 | 01/12/2026 | 64 | lib/presenze.php |
+| v108 | 01/12/2026 | 64 | assets/app.js, assets/app.css, index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

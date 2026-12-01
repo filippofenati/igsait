@@ -4952,13 +4952,11 @@ function renderPsDoc(){
   const opt=(L,sel,lab)=>`<option value="">— scegli —</option>`+L.map(x=>`<option value="${x.id}" ${x.id===+sel?"selected":""}>${esc(lab(x))}</option>`).join("");
   const sez=tp=>{const R=D.righe.map((r,i)=>[r,i]).filter(([r])=>r.tipo===tp);let h="";
     if(tp==="personale"||tp==="mezzo"||tp==="attrezzatura"){const L=tp==="personale"?T.dipendenti:tp==="mezzo"?T.mezzi:T.attrezzature,f=tp==="personale"?"dipendenteId":tp==="mezzo"?"mezzoId":"attrezzaturaId",lab=tp==="personale"?x=>x.nominativo:x=>`${x.codice} · ${x.descrizione}${x.targa?" ("+x.targa+")":""}`;
-      h=R.map(([r,i])=>{const leg=tp!=="personale"&&r.oreDaDip&&+r.operatoreId,coll=tp==="personale"&&+r.dipendenteId?D.righe.filter(x=>x.tipo!=="personale"&&x.oreDaDip&&+x.operatoreId===+r.dipendenteId):[];
-        const nomeR=x=>{const m=(x.tipo==="mezzo"?T.mezzi:T.attrezzature).find(y=>y.id===+(x.tipo==="mezzo"?x.mezzoId:x.attrezzaturaId));return m?(m.targa||m.codice)+" · "+m.descrizione:"?"};
-        return `<tr data-psr="${i}"><td><select data-pf="${f}" ${ro?"disabled":""}>${opt(L,r[f],lab)}</select>${tp!=="personale"?`<br><select data-pf="operatoreId" title="Chi lo ha usato: si verificano le abilitazioni" ${ro?"disabled":""}><option value="">— operatore —</option>${T.dipendenti.map(x=>`<option value="${x.id}" ${x.id===+r.operatoreId?"selected":""}>${esc(x.nominativo)}</option>`).join("")}</select>`:""}
-        ${coll.length?`<div class="ps-coll">${coll.map(x=>`<span class="pill rule">${x.tipo==="mezzo"?"🚚":"🔧"} ${esc(nomeR(x))} <span class="note">= stesse ore</span>${ro?"":` <a href="#" data-psscoll="${D.righe.indexOf(x)}" title="scollega">✕</a>`}</span>`).join(" ")}</div>`:""}
-        ${tp==="personale"&&!ro&&+r.dipendenteId?`<br><select data-pscoll="${i}" style="font-size:12.5px;max-width:100%"><option value="">+ collega un mezzo / attrezzatura (eredita le ore)</option><optgroup label="Mezzi">${T.mezzi.map(x=>`<option value="mezzo|${x.id}">${esc((x.targa?x.targa+" · ":"")+x.codice+" · "+x.descrizione)}</option>`).join("")}</optgroup><optgroup label="Attrezzature">${T.attrezzature.map(x=>`<option value="attrezzatura|${x.id}">${esc(x.codice+" · "+x.descrizione)}</option>`).join("")}</optgroup></select>`:""}
-        ${r.avvisi?`<br><span class="pill warn" title="${esc(r.avvisi)}">⚠ ${esc(r.avvisi)}</span>`:""}</td><td><input data-pf="quantita" inputmode="decimal" value="${r.quantita?esc(String(r.quantita).replace(".",",")):""}" style="width:70px;text-align:right" ${ro||leg?"disabled":""}>${leg?`<br><span class="note" style="white-space:nowrap">ore del dipendente${ro?"":` · <a href="#" data-psscoll="${i}">sgancia</a>`}</span>`:""}</td><td><input data-pf="note" value="${esc(r.note||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-psdel="${i}">✕</button>`}</td></tr>`}).join("");
-      h=`<table class="simple"><tr><th>${tp==="personale"?"Dipendente":tp==="mezzo"?"Mezzo":"Attrezzatura"}</th><th class="num">Ore</th><th>Note</th><th></th></tr>${h}<tr><td class="num"><b>Totale ore</b></td><td class="num"><b>${fmtQ(sum(R.map(([r])=>+r.quantita||0)))}</b></td><td colspan="2"></td></tr></table>`;
+      const CP=psCoppie(D);const RR=tp==="mezzo"?R.filter(([r,i])=>!CP.usati.has(i)):R;
+      h=RR.map(([r,i])=>`<tr data-psr="${i}"><td><select data-pf="${f}" ${ro?"disabled":""}>${opt(L,r[f],lab)}</select>${tp!=="personale"?`<br><select data-pf="operatoreId" title="Chi lo ha usato: si verificano le abilitazioni" ${ro?"disabled":""}><option value="">— operatore —</option>${T.dipendenti.map(x=>`<option value="${x.id}" ${x.id===+r.operatoreId?"selected":""}>${esc(x.nominativo)}</option>`).join("")}</select>`:""}
+        ${r.avvisi?`<br><span class="pill warn" title="${esc(r.avvisi)}">⚠ ${esc(r.avvisi)}</span>`:""}</td><td><input data-pf="quantita" inputmode="decimal" value="${r.quantita?esc(String(r.quantita).replace(".",",")):""}" style="width:70px;text-align:right" ${ro?"disabled":""}></td><td><input data-pf="note" value="${esc(r.note||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-psdel="${i}">✕</button>`}</td></tr>`).join("");
+      if(tp==="mezzo"&&!RR.length)return ro?"":`<div class="wide" style="margin-top:4px"><button class="btn small" type="button" data-psadd="mezzo">+ Mezzo senza persona</button></div>`;
+      h=`<table class="simple"><tr><th>${tp==="personale"?"Dipendente":tp==="mezzo"?"Mezzo":"Attrezzatura"}</th><th class="num">Ore</th><th>Note</th><th></th></tr>${h}<tr><td class="num"><b>Totale ore</b></td><td class="num"><b>${fmtQ(sum(RR.map(([r])=>+r.quantita||0)))}</b></td><td colspan="2"></td></tr></table>`;
     }else{
       h=R.map(([r,i])=>`<tr data-psr="${i}">${tp==="materiale"?`<td><select data-pf="origine" ${ro?"disabled":""}>${Object.entries(PS_ORIGINI).map(([a,b])=>`<option value="${a}" ${a===r.origine?"selected":""}>${b}</option>`).join("")}</select>${r.origine==="mezzo"?`<br><select data-pf="mezzoId" ${ro?"disabled":""}>${opt(T.mezzi,r.mezzoId,x=>`${x.codice} · ${x.descrizione}`)}</select>`:""}</td>
           <td><select data-pf="articoloId" ${ro?"disabled":""}><option value="">— articolo di magazzino —</option>${T.articoli.map(x=>`<option value="${x.id}" ${x.id===+r.articoloId?"selected":""}>${esc(x.codice)} · ${esc(x.descrizione)}</option>`).join("")}</select><br><input data-pf="descrizione" value="${esc(r.descrizione||"")}" placeholder="descrizione (se non è un articolo)" ${ro?"disabled":""}></td>`
@@ -4981,7 +4979,7 @@ function renderPsDoc(){
     <label>Furgone della squadra<select id="psFurg" ${ro?"disabled":""}><option value="">—</option>${(T.furgoni||[]).map(x=>`<option value="${x.id}" ${x.id===+D.furgoneId?"selected":""}>${esc(x.codice)} · ${esc(x.descrizione)}${x.targa?" ("+esc(x.targa)+")":""}</option>`).join("")}</select></label>
     <label class="wide">Descrizione<input id="psDesc" value="${esc(D.descrizione||"")}" maxlength="255" placeholder="lavorazioni eseguite" ${ro?"disabled":""}></label>
     <div class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b style="font-size:13px">Meteo del giorno</b><div id="psMeteoBox">${psMeteoHtml(D)}</div></div>
-    ${["personale","mezzo","attrezzatura"].map(sez).join("")}
+    ${psPersMezziHtml(D,T,ro,opt)}${sez("mezzo").replace(">Mezzi</b>",">Altri mezzi (senza persona)</b>")}${sez("attrezzatura")}
     ${psFurgoneHtml(D,ro)}
     ${["materiale","noleggio"].map(sez).join("")}
     ${(D.schede||[]).length?`<div class="wide"><b style="font-size:13px">Schede di sicurezza del giorno</b> ${D.schede.map(x=>`<a class="btn small" href="api.php?a=sic_scheda&id=${x.id}" target="_blank" rel="noopener">${esc(x.titolo)} · ${esc(x.dipendente)} ${esc(x.ora)}${x.esito==="con_no"?" ⚠":""}</a>`).join(" ")}</div>`:""}
@@ -5002,17 +5000,33 @@ function psFurgoneHtml(D,ro){if(!D.furgoneId)return `<div class="wide note">Sceg
 function psLeggi(){const D=S.psDoc;if(!D||!$("psForm"))return;D.data=$("psData").value;if($("psCapo"))D.caposquadraId=+$("psCapo").value||0;if($("psFurg"))D.furgoneId=+$("psFurg").value||0;D.descrizione=$("psDesc").value;D.note=$("psNote").value;
   document.querySelectorAll("#psForm [data-psr]").forEach(tr=>{const r=D.righe[+tr.dataset.psr];tr.querySelectorAll("[data-pf]").forEach(el=>{const f=el.dataset.pf;let v=el.value;
     if(["quantita","costoUnitario"].includes(f))v=v.trim()===""?null:parseImp(v);else if(f.endsWith("Id"))v=+v||0;r[f]=v})})
+  document.querySelectorAll("#psForm [data-psmq]").forEach(el=>{const r=D.righe[+el.dataset.psmq];if(r&&!r.oreDaDip)r.quantita=el.value.trim()===""?null:parseImp(el.value)})
   psSyncOre()}
+/* persona e mezzo sulla stessa riga: il mezzo (operatore = la persona) prende le ore della persona, modificabili */
+function psCoppie(D){const pair=new Map(),usati=new Set();
+  D.righe.forEach((r,i)=>{if(r.tipo!=="personale"||!+r.dipendenteId)return;const j=D.righe.findIndex((x,jj)=>x.tipo==="mezzo"&&!usati.has(jj)&&+x.operatoreId===+r.dipendenteId);if(j>=0){pair.set(i,j);usati.add(j)}});return {pair,usati}}
+function psPersMezziHtml(D,T,ro,opt){const CP=psCoppie(D),R=D.righe.map((r,i)=>[r,i]).filter(([r])=>r.tipo==="personale");
+  const labM=x=>`${x.targa?x.targa+" · ":""}${x.codice} · ${x.descrizione}`;
+  const righe=R.map(([r,i])=>{const j=CP.pair.get(i),m=j!=null?D.righe[j]:null;
+    return `<tr data-psr="${i}" data-psm="${j!=null?j:""}"><td data-l="Dipendente" style="min-width:200px"><select data-pf="dipendenteId" ${ro?"disabled":""}>${opt(T.dipendenti,r.dipendenteId,x=>x.nominativo)}</select>${r.avvisi?`<br><span class="pill warn" title="${esc(r.avvisi)}">⚠ ${esc(r.avvisi)}</span>`:""}</td>
+      <td data-l="Ore"><input data-pf="quantita" inputmode="decimal" value="${r.quantita?esc(String(r.quantita).replace(".",",")):""}" style="width:64px;text-align:right" ${ro?"disabled":""}></td>
+      <td data-l="Mezzo usato" style="min-width:220px"><select data-psmz="${i}" ${ro||!+r.dipendenteId?"disabled":""}><option value="">— nessun mezzo —</option>${T.mezzi.map(x=>`<option value="${x.id}" ${m&&x.id===+m.mezzoId?"selected":""}>${esc(labM(x))}</option>`).join("")}</select>${m&&m.avvisi?`<br><span class="pill warn" title="${esc(m.avvisi)}">⚠ ${esc(m.avvisi)}</span>`:""}</td>
+      <td data-l="${m?"Ore mezzo":""}">${m?`<input data-psmq="${j}" inputmode="decimal" value="${m.quantita?esc(String(m.quantita).replace(".",",")):""}" style="width:64px;text-align:right${m.oreDaDip?";color:var(--muted)":""}" title="${m.oreDaDip?"stesse ore della persona: scrivi per cambiarle":"ore del mezzo"}" ${ro?"disabled":""}>${!m.oreDaDip&&!ro?`<br><a href="#" class="note" data-psmlink="${j}" title="torna alle ore della persona">↺ come persona</a>`:""}`:""}</td>
+      <td><input data-pf="note" value="${esc(r.note||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-psdel="${i}">✕</button>`}</td></tr>`}).join("");
+  const oreP=sum(R.map(([r])=>+r.quantita||0)),oreM=sum([...CP.pair.values()].map(j=>+D.righe[j].quantita||0));
+  return `<div class="wide" style="margin-top:6px"><div class="rowflex"><b style="font-size:13px">Personale e mezzi</b>${ro?"":`<button class="btn small" type="button" data-psadd="personale">+ Dipendente</button>`}</div>
+    ${R.length?`<table class="simple ps-pm"><tr><th>Dipendente</th><th class="num">Ore</th><th>Mezzo usato</th><th class="num">Ore mezzo</th><th>Note</th><th></th></tr>${righe}<tr><td class="num"><b>Totale</b></td><td class="num"><b>${fmtQ(oreP)}</b></td><td></td><td class="num"><b>${fmtQ(oreM)}</b></td><td colspan="2"></td></tr></table>
+    <p class="note" style="margin:2px 0">Il mezzo prende le ore della persona; se le scrivi a mano restano quelle.</p>`:`<p class="note" style="margin:2px 0">Nessuna riga.</p>`}</div>`}
 /* mezzi e attrezzature collegati: stesse ore del dipendente */
 function psSyncOre(){const D=S.psDoc;if(!D)return;const ore={};D.righe.forEach(r=>{if(r.tipo==="personale"&&+r.dipendenteId)ore[+r.dipendenteId]=(ore[+r.dipendenteId]||0)+(+r.quantita||0)});
-  D.righe.forEach(r=>{if(r.tipo!=="personale"&&r.oreDaDip&&ore[+r.operatoreId]!=null)r.quantita=Math.min(24,ore[+r.operatoreId])})}
+  D.righe.forEach(r=>{if(r.tipo!=="personale"&&r.oreDaDip){if(ore[+r.operatoreId]!=null)r.quantita=Math.min(24,ore[+r.operatoreId]);else r.oreDaDip=0}})}
 async function psClick(e,b){const D=S.psDoc;if(!D)return;
   if(b.id==="psBack"||b.id==="psBack2"){S.psDoc=null;psApri();return}
   if(b.dataset.psadd){psLeggi();const tp=b.dataset.psadd;D.righe.push({tipo:tp,quantita:["personale","mezzo","attrezzatura"].includes(tp)?8:null,um:tp==="noleggio"?"GG":"",origine:tp==="materiale"?"magazzino":tp==="noleggio"?"noleggio":"",costoUnitario:null});renderPsDoc();return}
   if(b.dataset.psscoll!==undefined){e.preventDefault();psLeggi();const r=D.righe[+b.dataset.psscoll];if(r)r.oreDaDip=0;renderPsDoc();return}
-  if(b.dataset.psdel!==undefined){psLeggi();const r=D.righe[+b.dataset.psdel];if(r&&r.tipo==="personale"&&+r.dipendenteId){const n=D.righe.filter(x=>x.tipo!=="personale"&&x.oreDaDip&&+x.operatoreId===+r.dipendenteId).length;
-      if(n&&!(await ask(`Al dipendente sono collegati ${n} mezzi/attrezzature: toglierli insieme a lui?`,"Togli")))return;D.righe=D.righe.filter(x=>!(x.tipo!=="personale"&&x.oreDaDip&&+x.operatoreId===+r.dipendenteId))}
-    D.righe.splice(D.righe.indexOf(r),1);renderPsDoc();return}
+  if(b.dataset.psmlink!==undefined){e.preventDefault();psLeggi();const r=D.righe[+b.dataset.psmlink];if(r)r.oreDaDip=1;psSyncOre();renderPsDoc();return}
+  if(b.dataset.psdel!==undefined){psLeggi();const r=D.righe[+b.dataset.psdel],tr=b.closest("[data-psm]"),m=tr&&tr.dataset.psm!==""?D.righe[+tr.dataset.psm]:null;
+    D.righe=D.righe.filter(x=>x!==r&&x!==m);renderPsDoc();return}
   if(b.dataset.pskid){psLeggi();D.cantiereId=+b.dataset.pskid;renderPsDoc();return}
   if(b.id==="psMeteo"){e.preventDefault();try{const r=await api("str_prestazione_meteo",{id:D.id});if(r.meteoErrore)toast("Meteo: "+r.meteoErrore,7000);psApriDoc(D.id)}catch(err){strErr(err)}return}
   if(b.id==="psFotoUp"){const f=$("psFoto").files;if(!f.length){toast("Scatta o scegli le foto");return}b.disabled=true;try{await caricaFile("str_prest",D.id,f);toast(`${f.length} foto caricate`);strAllegati("str_prest",D.id);$("psFoto").value=""}catch(err){strErr(err)}b.disabled=false;return}
@@ -5027,7 +5041,12 @@ $("sprsBox").addEventListener("change",e=>{const t=e.target;if(!S.psDoc)return;
   if(t.id==="psFurg"){psLeggi();S.psGiac=null;renderPsDoc();return}
   if(t.dataset.pscoll){const i=+t.dataset.pscoll,[g,id]=t.value.split("|");if(!id)return;psLeggi();const D=S.psDoc,p=D.righe[i];
     D.righe.push(g==="mezzo"?{tipo:"mezzo",mezzoId:+id,operatoreId:+p.dipendenteId,oreDaDip:1,quantita:p.quantita||8,note:""}:{tipo:"attrezzatura",attrezzaturaId:+id,operatoreId:+p.dipendenteId,oreDaDip:1,quantita:p.quantita||8,note:""});psSyncOre();renderPsDoc();return}
-  if(t.dataset.pf==="dipendenteId"){const D=S.psDoc,r=D.righe[+t.closest("[data-psr]").dataset.psr];if(r&&r.tipo==="personale"){const old=+r.dipendenteId;psLeggi();if(old)D.righe.forEach(x=>{if(x.tipo!=="personale"&&x.oreDaDip&&+x.operatoreId===old)x.operatoreId=+r.dipendenteId});renderPsDoc();return}}
+  if(t.dataset.pf==="dipendenteId"){const D=S.psDoc,tr=t.closest("[data-psr]"),r=D.righe[+tr.dataset.psr];if(r&&r.tipo==="personale"){const old=+r.dipendenteId,j=tr.dataset.psm;psLeggi();
+    if(j!==undefined&&j!==""&&D.righe[+j])D.righe[+j].operatoreId=+r.dipendenteId;else if(old)D.righe.forEach(x=>{if(x.tipo!=="personale"&&x.oreDaDip&&+x.operatoreId===old)x.operatoreId=+r.dipendenteId});psSyncOre();setTimeout(renderPsDoc,0);return}}
+  if(t.dataset.psmz){psLeggi();const D=S.psDoc,i=+t.dataset.psmz,p=D.righe[i],j=t.closest("[data-psr]").dataset.psm;
+    if(!t.value){if(j!=="")D.righe.splice(+j,1)}else if(j!=="")D.righe[+j].mezzoId=+t.value;else D.righe.push({tipo:"mezzo",mezzoId:+t.value,operatoreId:+p.dipendenteId,oreDaDip:1,quantita:p.quantita||null,note:""});
+    psSyncOre();setTimeout(renderPsDoc,0);return}
+  if(t.dataset.psmq){const D=S.psDoc,r=D.righe[+t.dataset.psmq];r.oreDaDip=0;psLeggi();setTimeout(renderPsDoc,0);return}
   if(t.dataset.pf==="quantita"&&S.psDoc.righe.some(x=>x.oreDaDip)){psLeggi();setTimeout(()=>{if(S.psDoc){psLeggi();renderPsDoc()}},0);return}
   if(t.dataset.pf==="operatoreId"){psLeggi();const D=S.psDoc,r=D.righe[+t.closest("[data-psr]").dataset.psr],p=D.righe.find(x=>x.tipo==="personale"&&+x.dipendenteId===+r.operatoreId);if(p&&p.quantita)r.quantita=p.quantita;renderPsDoc();return}
   if(t.dataset.pf&&["origine","articoloId"].includes(t.dataset.pf)){psLeggi();const D=S.psDoc,r=D.righe[+t.closest("[data-psr]").dataset.psr];
