@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v94 — Riepilogo del personale compatto, scelta delle colonne, esportazione Excel completa
+- Le colonne c'erano tutte (42) ma la tabella era larga oltre 7.000 pixel: ora la **vista compatta** (predefinita) ha intestazioni verticali e celle brevi (date gg/mm/aa, categorie della patente, numero di permessi validi, ⚠ per le limitazioni; dettagli nel suggerimento), con nome e area fissi; la vista estesa resta disponibile. Barra di scorrimento orizzontale anche sopra la tabella.
+- Pulsante **«Colonne»**: si scelgono le colonne da mostrare, per gruppo (scelta ricordata nel browser).
+- **Esporta in Excel**: foglio «Riepilogo» con tutta l'anagrafica (CF, nascita, cittadinanza, contatti, mansione e dettagli, aree, alloggio, taglie, stato) e le colonne visibili; foglio «Documenti» con tutti i documenti, una riga ciascuno con tutti i campi. Rispetta i filtri e i permessi sui dati sensibili.
+
 ### v93 — Tabelle del personale: modifica sotto la riga
 - In Tabelle → tipi di documento, alloggi e CCNL il modulo di modifica si apre **sotto la riga** scelta (il nuovo elemento sotto il pulsante «+ Nuovo»), senza tornare in cima alla pagina.
 
@@ -190,6 +195,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
 | v92 | 01/12/2026 13:20 | 56 | assets/app.js, index.html |
 | v91 | 01/12/2026 13:00 | 56 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/personale.php |
