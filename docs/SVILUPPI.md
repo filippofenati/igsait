@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v93 — Tabelle del personale: modifica sotto la riga
+- In Tabelle → tipi di documento, alloggi e CCNL il modulo di modifica si apre **sotto la riga** scelta (il nuovo elemento sotto il pulsante «+ Nuovo»), senza tornare in cima alla pagina.
+
 ### v92 — Personale: documento in modifica sotto la sua riga
 - Nella scheda del dipendente il documento da modificare (o da aggiungere, o la proroga di un'assunzione) si apre **direttamente sotto la sua riga**, non più in cima alla pagina; la pagina non salta. Dopo il salvataggio di un nuovo documento resta aperto per allegare il file. I documenti sono fuori dal modulo dell'anagrafica (niente moduli annidati).
 
@@ -187,6 +190,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
 | v92 | 01/12/2026 13:20 | 56 | assets/app.js, index.html |
 | v91 | 01/12/2026 13:00 | 56 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/personale.php |
 | v90 | 01/12/2026 12:45 | 55 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/personale.php, lib/strade.php |
