@@ -229,7 +229,9 @@ async function carica(){try{Object.assign(S,await api("tb_dati"));document.getEl
 function render(){const d=S.dipendente,ap=S.aperta;let h='<div class="card"><h2>'+(ap?'Sei in attività':'Buongiorno '+e(d.nome.split(" ").slice(-1)[0]))+'</h2>';
   if(ap)h+='<p>Inizio alle <b>'+e(ap.ora)+'</b>'+(ap.cantiere?' · cantiere <b>'+e(ap.cantiere)+'</b>':'')+'</p>';
   h+=d.fisso?'<p class="note">Timbri presso: <b>'+e(d.luogo)+'</b></p>':'';
-  if(!ap){h+='<label>Cantiere'+(d.fisso?' (facoltativo)':'')+(S.programmati?' · <b>programmati per oggi</b>':'')+'</label>'+(S.programmati&&S.cantieri.length<6?'':'<input id="q" placeholder="cerca: codice, descrizione, ODL…" value="'+e(S.q||"")+'">')+'<div id="kl">'+lista()+'</div>'}
+  if(!ap){const ks=S.kSel||[...(S.trovati||[]),...S.cantieri].find(k=>k.id===S.k);h+='<label>Cantiere'+(d.fisso?' (facoltativo)':'')+(S.programmati?' · <b>programmati per oggi</b>':'')+'</label>';
+    if(ks&&!S.cambia)h+='<div class="k sel" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>✔ <b>'+e(ks.codice)+'</b> '+e(ks.descrizione)+'</span><button type="button" class="btn btn2" id="kc" style="padding:6px 10px;font-size:14px">cambia</button></div>';
+    else h+=(S.programmati&&S.cantieri.length<6?'':'<input id="q" placeholder="cerca: codice, descrizione, ODL…" value="'+e(S.q||"")+'" autocomplete="off">')+'<div id="kl">'+lista()+'</div>'}
   h+='<button class="big ini" id="bi" '+(ap?'disabled':'')+'>▶ Timbra INIZIO</button><button class="big fin" id="bf" '+(ap?'':'disabled')+'>■ Timbra FINE</button><p class="note" id="msg">La posizione del telefono viene registrata con la timbratura.</p></div>';
   h+='<div class="card"><h2>Oggi</h2>'+(S.oggi.length?S.oggi.map(t=>'<div class="rig"><span>'+(t.tipo=="inizio"?"▶ inizio":"■ fine")+' <b>'+e(t.ora)+'</b> '+e(t.cantiere||"")+'</span><span class="'+(t.esito=="ok"?"ok":"ko")+'">'+({ok:"posizione ok",fuori:"fuori luogo",senza_gps:"senza GPS",senza_rif:"senza riferimento"}[t.esito]||t.esito)+(t.distanza!=null?' ('+t.distanza+' m)':'')+'</span></div>').join(""):'<p class="note">Nessuna timbratura.</p>')+'</div>';
   for(const s of (S.squadre||[]))h+='<div class="card"><h2>La mia squadra oggi</h2><p><b>'+e(s.cantiere)+'</b><br><span class="note">'+e(s.turno)+(s.orario?' '+e(s.orario):'')+'</span></p>'+(s.descrizione?'<p style="white-space:pre-wrap">'+e(s.descrizione)+'</p>':'')
@@ -242,9 +244,13 @@ function render(){const d=S.dipendente,ap=S.aperta;let h='<div class="card"><h2>
   m.innerHTML=h;const fa=document.getElementById("an");if(fa)fa.onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(fa);const s0=(S.squadre||[])[0];if(s0)fd.append("cantiereId",s0.cantiereId);const mm=document.getElementById("anm");mm.textContent="Invio…";
     try{const r=await fetch("api.php?a=tb_anomalia&t="+T,{method:"POST",body:fd});const d=await r.json();if(!r.ok)throw new Error(d.errore||"Errore");fa.reset();mm.textContent="Segnalazione inviata"+(d.foto?" con "+d.foto+" foto":"")+". Grazie!"}catch(x){mm.textContent=x.message}};
   const q=document.getElementById("q");if(q)q.oninput=()=>{S.q=q.value;cerca()};
-  m.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;render()});document.getElementById("bi").onclick=()=>timbra("inizio");document.getElementById("bf").onclick=()=>timbra("fine")}
+  sceltaK();const kc=document.getElementById("kc");if(kc)kc.onclick=()=>{S.cambia=true;render();const qq=document.getElementById("q");if(qq){qq.focus();qq.select()}};
+  if(S.appenaScelto){S.appenaScelto=false;const bi=document.getElementById("bi");if(bi)bi.scrollIntoView({behavior:"smooth",block:"center"})}
+  document.getElementById("bi").onclick=()=>timbra("inizio");document.getElementById("bf").onclick=()=>timbra("fine")}
 function lista(){const L=(S.trovati&&S.q?S.trovati:S.cantieri);return L.map(k=>'<div class="k '+(k.id===S.k?"sel":"")+'" data-k="'+k.id+'"><b>'+e(k.codice)+'</b> '+e(k.descrizione)+'</div>').join("")||'<p class="note">Cerca il cantiere.</p>'}
-let tq;function cerca(){clearTimeout(tq);tq=setTimeout(async()=>{if((S.q||"").length<2){S.trovati=null}else{S.trovati=(await api("tb_cantieri",null,"&q="+encodeURIComponent(S.q))).cantieri}document.getElementById("kl").innerHTML=lista();m.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;render()})},300)}
+let tq;function cerca(){clearTimeout(tq);tq=setTimeout(async()=>{if((S.q||"").length<2){S.trovati=null}else{S.trovati=(await api("tb_cantieri",null,"&q="+encodeURIComponent(S.q))).cantieri}document.getElementById("kl").innerHTML=lista();sceltaK()},300)}
+/* scelto il cantiere: la lista si chiude, resta il cantiere scelto e il pulsante di inizio è subito sotto */
+function sceltaK(){m.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{S.k=+b.dataset.k;S.kSel=[...(S.trovati||[]),...S.cantieri].find(k=>k.id===S.k)||null;S.q="";S.trovati=null;S.cambia=false;S.appenaScelto=true;render()})}
 async function timbra(tipo){const ap=S.aperta;const k=tipo=="fine"?(ap?ap.cantiereId:0):S.k;if(tipo=="inizio"&&!k&&!S.dipendente.fisso){alert("Scegli il cantiere");return}
   if(S.dipendente.caposquadra&&tipo=="inizio"&&!S.schede){return schede(k)}
   if(S.dipendente.caposquadra&&tipo=="fine"&&!S.fase3){return fase3(k)}

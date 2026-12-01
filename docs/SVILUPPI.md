@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v107 — Timbratura: il cantiere scelto chiude la lista
+
+- Nella pagina di timbratura, scelto il cantiere dalla ricerca, la lista si chiude e resta solo il cantiere scelto (con «cambia»): il pulsante «Timbra INIZIO» è subito sotto. All'apertura è già proposto l'ultimo cantiere usato (o quello programmato).
+
 ### v106 — Documento prestazione: mezzo collegato al dipendente con le sue ore (schema 64)
 
 - Nella riga del dipendente si sceglie «+ collega un mezzo / attrezzatura»: si aggiunge la riga del mezzo con quel dipendente come operatore e le **stesse ore**, che seguono ogni modifica delle ore del dipendente (anche se il dipendente cambia). Nella riga del mezzo le ore non si scrivono a mano: «sgancia» le rende di nuovo libere.
@@ -401,6 +405,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v104 | 01/12/2026 | 62 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/hr.php, lib/integrita.php, lib/pdf.php, lib/presenze.php, lib/squadre.php |
 | v105 | 01/12/2026 | 63 | api.php, lib/core.php, lib/presenze.php |
 | v106 | 01/12/2026 | 64 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
+| v107 | 01/12/2026 | 64 | lib/presenze.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
