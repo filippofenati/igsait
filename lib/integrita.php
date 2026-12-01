@@ -12,6 +12,7 @@ if (!defined('PREVISTO')) { http_response_code(403); exit; }
  */
 const USI_RECORD = [
     'clienti' => [
+        ['md_teste', 'cliente_id = ?', 'documento (ordine, DDT, fattura)', 'documenti (ordini, DDT, fatture)'],
         ['cantieri', 'cliente_id = ?', 'cantiere', 'cantieri'],
         ['cantieri', 'cliente_fatt_id = ?', 'cantiere come cliente di fatturazione', 'cantieri come cliente di fatturazione'],
         ['contratti', 'cliente_id = ?', 'contratto', 'contratti'],
@@ -77,6 +78,7 @@ const USI_RECORD = [
         ['segnalazioni', 'responsabile_id = ?', 'segnalazione come responsabile', 'segnalazioni come responsabile'],
     ],
     'fornitori' => [
+        ['md_teste', 'fornitore_id = ?', 'documento (ordine, DDT, fattura)', 'documenti (ordini, DDT, fatture)'],
         ['str_prest_righe', 'fornitore_id = ?', 'riga di documento prestazione (Strade)', 'righe di documenti prestazione (Strade)'],
         ['rda_fornitori', 'fornitore_id = ?', 'richiesta d\'acquisto', 'richieste d\'acquisto'],
         ['rda_offerte', 'fornitore_id = ?', 'offerta', 'offerte'],
@@ -85,6 +87,8 @@ const USI_RECORD = [
         ['documenti_link', "oggetto = 'fornitore' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'articoli' => [
+        ['md_righe', 'articolo_id = ?', 'riga di documento di magazzino o acquisto', 'righe di documenti di magazzino o acquisto'],
+        ['str_movimenti', 'articolo_id = ?', 'movimento di magazzino', 'movimenti di magazzino'],
         ['str_prest_righe', 'articolo_id = ?', 'riga di documento prestazione (Strade)', 'righe di documenti prestazione (Strade)'],
         ['budget_mat', 'articolo_id = ?', 'riga di budget materiali', 'righe di budget materiali'],
         ['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'],

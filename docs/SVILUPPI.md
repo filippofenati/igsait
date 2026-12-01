@@ -6,6 +6,25 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v110 — Motore dei documenti: tipi configurabili, testa/righe, evasione, causali di magazzino (schema 66)
+
+**Struttura** (`lib/motore_doc.php`)
+- `md_tipi`: tipi di documento configurabili per ciclo (attivo, passivo, magazzino, richieste interne), intestatario, causali ammesse, valorizzazione (prezzi, sconti, IVA, totali), «si genera evadendo» (tipi di origine, anche la RdA) e destinazione proposta.
+- `md_teste` / `md_righe`: testa (numero per tipo e anno, stato, causale, intestatario, luogo di origine e di destinazione, cantiere, caposquadra, squadra, RdA, riferimento esterno) e righe (articolo o descrizione, quantità, quantità evasa, prezzi, riga di origine o riga di RdA di origine).
+- `md_causali`: da dove esce e dove va il materiale (magazzino, mezzo, cantiere, esterno). Alla conferma la causale genera i movimenti (`str_movimenti`, `doc_tipo = 'md'`); annullando o riaprendo si tolgono.
+- Evasione riga per riga: il documento successivo prende le quantità residue (anche parziali); l'origine diventa «evasa in parte» o «evasa»; «chiudi il residuo» chiude a mano. Non si annulla un documento già evaso da altri.
+- Tipi di base: OC, DDT, FT (attivo); OF (da RdA), DF (causale carico di magazzino o consegna diretta al cantiere), FF (passivo); RM richiesta al magazzino, LP lista di prelievo (da RM o RdA), SM scarico di magazzino e carico del furgone (da LP o RM), CM carico, RS reso dal furgone, TM trasferimento, RI rettifica.
+
+**Magazzini**: area principale, aree secondarie, magazzino centrale (Ravenna) e magazzinieri di riferimento (`str_magazzino_aree`, `str_magazzino_utenti`). Le richieste della programmazione vanno al magazzino dell'area del cantiere (o della squadra), altrimenti al centrale. Scheda «Da evadere» con i documenti dei propri magazzini e i pulsanti per generare lista di prelievo e scarico.
+
+**RdA**: sempre al magazzino centrale. In verifica il magazzino vede la giacenza del centrale e «Proponi dalla giacenza»; alla verifica la quantità disponibile diventa una lista di prelievo nel centrale; il resto si ordina con «Genera ordine al fornitore» (fornitore e prezzi dalle offerte scelte; destinazione magazzino o cantiere). L'evasione delle righe RdA (`rda_righe.qta_evasa`) conta solo i documenti generati direttamente dalla RdA.
+
+**Programmazione**: il materiale della squadra diventa un documento RM (sostituisce `str_rmag`, che resta solo come archivio); ritirando la validazione la RM non ancora lavorata si annulla.
+
+**Migrazione**: BT, carichi e resi (`str_bt`) diventano SM / CM / RS con i loro movimenti; le richieste al magazzino diventano RM (+ LP collegate). Le tabelle vecchie restano come archivio.
+
+**Parametri**: Tabelle → «Tipi di documento e causali di magazzino» con il riepilogo dei documenti per tipo; Acquisti → «Documenti: ordini, DDT, fatture, magazzino». Permessi `str_documenti` e `str_doc_config`. Azzera: nuovo gruppo dei documenti.
+
 ### v109 — Materiale della squadra → richiesta al magazzino → lista di prelievo → BT (schema 65)
 
 - Programmazione: pulsante 📦 sulla squadra per le righe del materiale necessario (articolo di magazzino con U.M., oppure descrizione libera; quantità e note) in `str_prog_materiali`. La copia dal giorno prima copia anche il materiale.
@@ -421,6 +440,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v107 | 01/12/2026 | 64 | lib/presenze.php |
 | v108 | 01/12/2026 | 64 | assets/app.js, assets/app.css, index.html |
 | v109 | 01/12/2026 | 65 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
+| v110 | 01/12/2026 | 66 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

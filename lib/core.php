@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 65;
+const SCHEMA_VERSIONE = 66;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -288,20 +288,22 @@ const FUNZIONI_STRADE = [
     'str_programma'   => ['Operativo: programmazione delle squadre (cantiere, persone, mezzi, ruoli di sicurezza) e verifica dei documenti', 'sezione'],
     'str_anomalie'    => ['Operativo: segnalazioni di anomalie dei mezzi (con foto) e loro gestione', 'sezione'],
     'str_sicurezza'   => ['Schede di sicurezza «3 minuti» e checklist dei capisquadra: elenco, stampa e invio', 'sezione'],
+    'str_documenti'   => ['Documenti di magazzino, acquisti e vendite (ordini, DDT, fatture, liste di prelievo, scarichi) con evasione', 'sezione'],
+    'str_doc_config'  => ['Configurare tipi di documento e causali di magazzino', 'azione'],
     'str_importi'     => ['Vedere importi e residui (accordi, attuativi, ODL, cantieri)', 'azione'],
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
 ];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'acquisti'      => ['str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'capo_cantiere' => ['str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'titolare'      => ['str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'acquisti'      => ['str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'capo_cantiere' => ['str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // caposquadra: dal telefono vede la programmazione della sua squadra, timbra, compila il documento prestazione, vede i documenti allegati e segnala anomalie dei mezzi
     'caposquadra'   => ['str_prestazioni' => 'M', 'str_anomalie' => 'L'],
     // operaio: timbra, vede la squadra del giorno e i documenti allegati, segnala anomalie dei mezzi
     'operaio'       => ['str_anomalie' => 'L'],
-    'magazzino'     => ['str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'magazzino'     => ['str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
@@ -1297,6 +1299,9 @@ function aggiorna_schema(): void
     pr_tabelle_crea($pdo, $T);
     // v62: anagrafica completa di mezzi (gru collegate) e attrezzature con aree, programmazione delle squadre, anomalie dei mezzi
     sq_tabelle_crea($pdo, $T);
+    // v66: motore dei documenti (tipi configurabili, testa/righe, evasione, causali di magazzino); magazzini con aree, centrale e magazzinieri; migrazione di BT e richieste al magazzino
+    md_tabelle_crea($pdo, $T);
+    foreach ($pdo->query("SELECT DISTINCT azienda_id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $azm) md_inizializza((int)$azm, 'aggiornamento');
     // v63: ruoli «Caposquadra» e «Operaio» nella divisione stradale (permessi di base in PERMESSI_DEFAULT_STRADE)
     foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $ds)
         foreach ([['caposquadra', 'Caposquadra', 6], ['operaio', 'Operaio', 7]] as [$c, $n, $o]) $pdo->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)')->execute([$ds, $c, $n, $o]);
@@ -2062,3 +2067,4 @@ require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/presenze.php';
 require_once __DIR__ . '/record.php';
 require_once __DIR__ . '/squadre.php';
+require_once __DIR__ . '/motore_doc.php';

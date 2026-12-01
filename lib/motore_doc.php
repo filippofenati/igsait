@@ -1,0 +1,326 @@
+<?php
+/**
+ * Motore dei documenti (divisione stradale): tipi di documento configurabili (ciclo attivo, passivo, magazzino, interno),
+ * testa e righe, evasione riga per riga con quantità residue (da un documento o da una RdA), causali di magazzino che generano
+ * i movimenti (str_movimenti, doc_tipo 'md') alla conferma. I magazzini hanno area principale e aree secondarie, il magazzino
+ * centrale e i magazzinieri di riferimento.
+ */
+declare(strict_types=1);
+
+const MD_CICLI = ['attivo' => 'Ciclo attivo (clienti)', 'passivo' => 'Ciclo passivo (fornitori)', 'magazzino' => 'Magazzino', 'interno' => 'Richieste interne'];
+const MD_STATI = ['bozza' => 'Bozza', 'confermato' => 'Da evadere', 'parziale' => 'Evaso in parte', 'evaso' => 'Evaso', 'chiuso' => 'Chiuso', 'annullato' => 'Annullato'];
+const MD_LUOGHI = ['' => '—', 'magazzino' => 'Magazzino', 'mezzo' => 'Mezzo / furgone', 'cantiere' => 'Cantiere', 'esterno' => 'Esterno (fornitore / cliente)'];
+const MD_INTEST = ['' => 'Nessuno', 'cliente' => 'Cliente', 'fornitore' => 'Fornitore'];
+/** Causali di base: [codice, nome, da, a] */
+const MD_CAUSALI_BASE = [
+    ['TRF_FURG', 'Scarico magazzino e carico furgone', 'magazzino', 'mezzo'],
+    ['RESO_FURG', 'Reso dal furgone al magazzino', 'mezzo', 'magazzino'],
+    ['CAR_FORN', 'Carico di magazzino da fornitore', 'esterno', 'magazzino'],
+    ['CONS_CANT', 'Consegna diretta del fornitore al cantiere', 'esterno', 'cantiere'],
+    ['SCAR_CANT', 'Scarico di magazzino al cantiere', 'magazzino', 'cantiere'],
+    ['TRASF_MAG', 'Trasferimento tra magazzini', 'magazzino', 'magazzino'],
+    ['VEND_CLI', 'Scarico di magazzino per vendita al cliente', 'magazzino', 'esterno'],
+    ['RETT_PIU', 'Rettifica inventario in aumento', 'esterno', 'magazzino'],
+    ['RETT_MENO', 'Rettifica inventario in diminuzione', 'magazzino', 'esterno'],
+    ['CAR_MAG', 'Carico di magazzino (altro)', 'esterno', 'magazzino'],
+];
+/** Tipi di base: [codice, nome, ciclo, intestatario, causali ammesse (la prima è la proposta), valorizzato, evadibile da, ordine, destinazione proposta] */
+const MD_TIPI_BASE = [
+    ['OC', 'Ordine cliente', 'attivo', 'cliente', '', 1, '', 10, ''],
+    ['DDT', 'DDT a cliente', 'attivo', 'cliente', 'VEND_CLI', 1, 'OC', 20, ''],
+    ['FT', 'Fattura a cliente', 'attivo', 'cliente', '', 1, 'OC,DDT', 30, ''],
+    ['OF', 'Ordine a fornitore', 'passivo', 'fornitore', '', 1, 'RDA', 40, 'magazzino'],
+    ['DF', 'DDT di fornitore', 'passivo', 'fornitore', 'CAR_FORN,CONS_CANT', 1, 'OF', 50, ''],
+    ['FF', 'Fattura di fornitore', 'passivo', 'fornitore', '', 1, 'OF,DF', 60, ''],
+    ['RM', 'Richiesta al magazzino', 'interno', '', '', 0, '', 70, 'mezzo'],
+    ['LP', 'Lista di prelievo', 'magazzino', '', '', 0, 'RM,RDA', 80, 'mezzo'],
+    ['SM', 'Scarico di magazzino (carico furgone)', 'magazzino', '', 'TRF_FURG,SCAR_CANT', 0, 'LP,RM', 90, 'mezzo'],
+    ['CM', 'Carico di magazzino', 'magazzino', 'fornitore', 'CAR_MAG,RETT_PIU', 1, '', 100, ''],
+    ['RS', 'Reso dal furgone', 'magazzino', '', 'RESO_FURG', 0, '', 110, ''],
+    ['TM', 'Trasferimento tra magazzini', 'magazzino', '', 'TRASF_MAG', 0, '', 120, ''],
+    ['RI', 'Rettifica inventario', 'magazzino', '', 'RETT_MENO,RETT_PIU', 0, '', 130, ''],
+];
+
+function md_tabelle_crea(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('str_magazzini', 'area_id')) $pdo->exec('ALTER TABLE str_magazzini ADD area_id INT NULL, ADD centrale TINYINT(1) NOT NULL DEFAULT 0, ADD CONSTRAINT fk_mag_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_magazzino_aree (magazzino_id INT NOT NULL, area_id INT NOT NULL, PRIMARY KEY (magazzino_id, area_id),
+      CONSTRAINT fk_maga_m FOREIGN KEY (magazzino_id) REFERENCES str_magazzini(id) ON DELETE CASCADE, CONSTRAINT fk_maga_a FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_magazzino_utenti (magazzino_id INT NOT NULL, utente_id INT NOT NULL, PRIMARY KEY (magazzino_id, utente_id),
+      CONSTRAINT fk_magu_m FOREIGN KEY (magazzino_id) REFERENCES str_magazzini(id) ON DELETE CASCADE, CONSTRAINT fk_magu_u FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS md_causali (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(20) NOT NULL, nome VARCHAR(120) NOT NULL,
+      da_tipo VARCHAR(10) NOT NULL DEFAULT '', a_tipo VARCHAR(10) NOT NULL DEFAULT '', attivo TINYINT(1) NOT NULL DEFAULT 1, note VARCHAR(255) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_mdc (azienda_id, codice), CONSTRAINT fk_mdc_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS md_tipi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(10) NOT NULL, nome VARCHAR(100) NOT NULL, ciclo VARCHAR(10) NOT NULL,
+      intestatario VARCHAR(10) NOT NULL DEFAULT '', causali VARCHAR(200) NOT NULL DEFAULT '', valorizzato TINYINT(1) NOT NULL DEFAULT 0, evadibile_da VARCHAR(100) NOT NULL DEFAULT '',
+      destinazione VARCHAR(10) NOT NULL DEFAULT '', attivo TINYINT(1) NOT NULL DEFAULT 1, ordine INT NOT NULL DEFAULT 0, note VARCHAR(255) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_mdt (azienda_id, codice), CONSTRAINT fk_mdt_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS md_teste (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, tipo_id INT NOT NULL, anno SMALLINT NOT NULL, numero INT NOT NULL, data DATE NOT NULL,
+      stato VARCHAR(12) NOT NULL DEFAULT 'bozza', causale_id INT NULL, cliente_id INT NULL, fornitore_id INT NULL, orig_tipo VARCHAR(10) NOT NULL DEFAULT '', orig_id INT NULL, dest_tipo VARCHAR(10) NOT NULL DEFAULT '', dest_id INT NULL,
+      cantiere_id INT NULL, caposquadra_id INT NULL, squadra_id INT NULL, rda_id INT NULL, area_id INT NULL, riferimento VARCHAR(80) NOT NULL DEFAULT '', data_rif DATE NULL, data_consegna DATE NULL,
+      note TEXT NULL, totale DECIMAL(14,2) NULL, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      confermato_il DATETIME NULL, confermato_da VARCHAR(60) NOT NULL DEFAULT '',
+      UNIQUE KEY uk_mdh (azienda_id, tipo_id, anno, numero), KEY k_mdh (azienda_id, stato, data), KEY k_mdh_s (squadra_id), KEY k_mdh_r (rda_id),
+      CONSTRAINT fk_mdh_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_mdh_t FOREIGN KEY (tipo_id) REFERENCES md_tipi(id),
+      CONSTRAINT fk_mdh_c FOREIGN KEY (causale_id) REFERENCES md_causali(id), CONSTRAINT fk_mdh_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id),
+      CONSTRAINT fk_mdh_for FOREIGN KEY (fornitore_id) REFERENCES fornitori(id), CONSTRAINT fk_mdh_k FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id) ON DELETE SET NULL,
+      CONSTRAINT fk_mdh_cs FOREIGN KEY (caposquadra_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL, CONSTRAINT fk_mdh_sq FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE SET NULL,
+      CONSTRAINT fk_mdh_rda FOREIGN KEY (rda_id) REFERENCES rda(id) ON DELETE SET NULL, CONSTRAINT fk_mdh_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS md_righe (id INT AUTO_INCREMENT PRIMARY KEY, testa_id INT NOT NULL, ordine SMALLINT NOT NULL DEFAULT 0, articolo_id INT NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '',
+      um VARCHAR(12) NOT NULL DEFAULT '', quantita DECIMAL(12,3) NOT NULL, qta_evasa DECIMAL(12,3) NOT NULL DEFAULT 0, chiusa TINYINT(1) NOT NULL DEFAULT 0,
+      prezzo DECIMAL(12,4) NULL, sconto DECIMAL(6,2) NULL, iva DECIMAL(5,2) NULL, importo DECIMAL(14,2) NULL, cantiere_id INT NULL,
+      origine_riga_id INT NULL, origine_rda_riga_id INT NULL, note VARCHAR(255) NOT NULL DEFAULT '',
+      KEY k_mdr (testa_id), KEY k_mdr_o (origine_riga_id), KEY k_mdr_or (origine_rda_riga_id),
+      CONSTRAINT fk_mdr_t FOREIGN KEY (testa_id) REFERENCES md_teste(id) ON DELETE CASCADE, CONSTRAINT fk_mdr_art FOREIGN KEY (articolo_id) REFERENCES articoli(id),
+      CONSTRAINT fk_mdr_o FOREIGN KEY (origine_riga_id) REFERENCES md_righe(id) ON DELETE SET NULL, CONSTRAINT fk_mdr_or FOREIGN KEY (origine_rda_riga_id) REFERENCES rda_righe(id) ON DELETE SET NULL,
+      CONSTRAINT fk_mdr_k FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id) ON DELETE SET NULL) $T");
+    if (!colonna_esiste('rda_righe', 'qta_evasa')) $pdo->exec('ALTER TABLE rda_righe ADD qta_evasa DECIMAL(12,3) NOT NULL DEFAULT 0');
+}
+
+/** Causali e tipi di base, magazzino centrale (Ravenna) e migrazione di BT e richieste al magazzino (una volta sola per azienda). */
+function md_inizializza(int $az, string $chi = 'sistema'): void
+{
+    $pdo = db();
+    if (!(int)$pdo->query("SELECT COUNT(*) FROM md_causali WHERE azienda_id = $az")->fetchColumn()) {
+        $ins = $pdo->prepare('INSERT IGNORE INTO md_causali (azienda_id, codice, nome, da_tipo, a_tipo) VALUES (?, ?, ?, ?, ?)');
+        foreach (MD_CAUSALI_BASE as $c) $ins->execute(array_merge([$az], $c));
+    }
+    if (!(int)$pdo->query("SELECT COUNT(*) FROM md_tipi WHERE azienda_id = $az")->fetchColumn()) {
+        $ins = $pdo->prepare('INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach (MD_TIPI_BASE as $t) $ins->execute(array_merge([$az], $t));
+    }
+    pr_inizializza($az);
+    if (!(int)$pdo->query("SELECT COUNT(*) FROM str_magazzini WHERE azienda_id = $az AND centrale = 1")->fetchColumn())
+        $pdo->exec("UPDATE str_magazzini SET centrale = 1 WHERE azienda_id = $az AND nome = 'Ravenna'");
+    md_migra($az, $chi);
+}
+function md_tipo(int $az, string $cod): array
+{
+    $st = db()->prepare('SELECT * FROM md_tipi WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $cod]); $t = $st->fetch();
+    if (!$t) errore("Tipo di documento $cod non configurato.");
+    return $t;
+}
+function md_causale_cod(int $az, string $cod): ?array
+{
+    $st = db()->prepare('SELECT * FROM md_causali WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $cod]); return $st->fetch() ?: null;
+}
+function md_numero_nuovo(int $az, int $tipo, int $anno): int
+{
+    return (int)db()->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM md_teste WHERE azienda_id = $az AND tipo_id = $tipo AND anno = $anno FOR UPDATE")->fetchColumn();
+}
+/** Crea un documento (testa + righe). $h: campi della testa; $R: righe [articolo_id, descrizione, um, quantita, prezzo, sconto, iva, cantiere_id, origine_riga_id, origine_rda_riga_id, note]. */
+function md_crea(int $az, string $tipoCod, array $h, array $R, string $chi): int
+{
+    $t = md_tipo($az, $tipoCod); $pdo = db();
+    $data = $h['data'] ?? pr_oggi(); $anno = (int)substr($data, 0, 4);
+    if (!array_key_exists('causale_id', $h)) { $cc = array_values(array_filter(explode(',', $t['causali']))); $h['causale_id'] = $cc ? (md_causale_cod($az, $cc[0])['id'] ?? null) : null; }
+    $c = ['azienda_id' => $az, 'tipo_id' => (int)$t['id'], 'anno' => $anno, 'numero' => md_numero_nuovo($az, (int)$t['id'], $anno), 'data' => $data, 'stato' => $h['stato'] ?? 'bozza'];
+    foreach (['causale_id', 'cliente_id', 'fornitore_id', 'orig_tipo', 'orig_id', 'dest_tipo', 'dest_id', 'cantiere_id', 'caposquadra_id', 'squadra_id', 'rda_id', 'area_id', 'riferimento', 'data_rif', 'data_consegna', 'note'] as $k) if (array_key_exists($k, $h)) $c[$k] = $h[$k];
+    $pdo->prepare('INSERT INTO md_teste (' . implode(', ', array_keys($c)) . ', creato, creato_da, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($c), [$chi, $chi]));
+    $id = (int)$pdo->lastInsertId(); md_righe_scrivi($id, $R); md_totale($id);
+    if ($c['stato'] !== 'bozza') md_conferma($id, $chi, true);
+    return $id;
+}
+function md_righe_scrivi(int $id, array $R): void
+{
+    db()->prepare('DELETE FROM md_righe WHERE testa_id = ?')->execute([$id]);
+    $ins = db()->prepare('INSERT INTO md_righe (testa_id, ordine, articolo_id, descrizione, um, quantita, prezzo, sconto, iva, importo, cantiere_id, origine_riga_id, origine_rda_riga_id, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    foreach (array_values($R) as $i => $r) {
+        $q = (float)$r['quantita']; $p = $r['prezzo'] ?? null; $imp = $p === null ? null : round($q * (float)$p * (1 - (float)($r['sconto'] ?? 0) / 100), 2);
+        $ins->execute([$id, $i + 1, $r['articolo_id'] ?? null, mb_substr((string)($r['descrizione'] ?? ''), 0, 255), mb_substr((string)($r['um'] ?? ''), 0, 12), $q, $p, $r['sconto'] ?? null, $r['iva'] ?? null, $imp,
+            $r['cantiere_id'] ?? null, $r['origine_riga_id'] ?? null, $r['origine_rda_riga_id'] ?? null, mb_substr((string)($r['note'] ?? ''), 0, 255)]);
+    }
+}
+function md_totale(int $id): void { db()->exec("UPDATE md_teste SET totale = (SELECT SUM(importo) FROM md_righe WHERE testa_id = $id) WHERE id = $id"); }
+
+/** Movimenti di magazzino del documento secondo la causale (da/a: tipi di luogo; id dalla testa). */
+function md_movimenti(int $id, string $chi): void
+{
+    $h = db()->query("SELECT h.*, c.da_tipo, c.a_tipo FROM md_teste h LEFT JOIN md_causali c ON c.id = h.causale_id WHERE h.id = $id")->fetch();
+    $mov = [];
+    if ($h && $h['da_tipo'] && $h['a_tipo'] && in_array($h['stato'], ['confermato', 'parziale', 'evaso', 'chiuso'], true)) {
+        $luogo = function (string $tp, string $lato) use ($h) {
+            if ($tp === 'esterno') return 0;
+            if ($lato === 'da' && $h['orig_tipo'] === $tp) return (int)$h['orig_id'];
+            if ($lato === 'a' && $h['dest_tipo'] === $tp) return (int)$h['dest_id'];
+            if ($tp === 'cantiere' && $h['cantiere_id']) return (int)$h['cantiere_id'];
+            return 0;
+        };
+        $da = $luogo($h['da_tipo'], 'da'); $a = $luogo($h['a_tipo'], 'a');
+        if (($h['da_tipo'] !== 'esterno' && !$da) || ($h['a_tipo'] !== 'esterno' && !$a)) errore('Indica ' . ($h['da_tipo'] !== 'esterno' && !$da ? 'da dove esce il materiale (' . MD_LUOGHI[$h['da_tipo']] . ')' : 'dove va il materiale (' . MD_LUOGHI[$h['a_tipo']] . ')') . '.');
+        foreach (db()->query("SELECT * FROM md_righe WHERE testa_id = $id AND articolo_id IS NOT NULL") as $r)
+            $mov[] = ['data' => $h['data'], 'articolo_id' => (int)$r['articolo_id'], 'quantita' => (float)$r['quantita'], 'da_tipo' => $h['da_tipo'], 'da_id' => $da, 'a_tipo' => $h['a_tipo'], 'a_id' => $a, 'note' => $r['note']];
+    }
+    mag_movimenti((int)$h['azienda_id'], 'md', $id, $mov, $chi);
+}
+/** Conferma: il documento diventa «da evadere» (o evaso, se non si evade), movimenta il magazzino e aggiorna l'evasione delle origini. */
+function md_conferma(int $id, string $chi, bool $interno = false): void
+{
+    $h = db()->query("SELECT h.*, t.codice tc FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $id")->fetch();
+    if (!$interno && $h['stato'] !== 'bozza') errore('Il documento è già confermato.');
+    if (!(int)db()->query("SELECT COUNT(*) FROM md_righe WHERE testa_id = $id")->fetchColumn()) errore('Il documento non ha righe.');
+    // tipi che non vengono evasi da altri documenti: confermati sono già «evasi»
+    $evadibile = (int)db()->query("SELECT COUNT(*) FROM md_tipi WHERE azienda_id = {$h['azienda_id']} AND attivo = 1 AND FIND_IN_SET(" . db()->quote($h['tc']) . ", evadibile_da) > 0")->fetchColumn();
+    db()->prepare('UPDATE md_teste SET stato = ?, confermato_il = COALESCE(confermato_il, UTC_TIMESTAMP()), confermato_da = IF(confermato_da = \'\', ?, confermato_da) WHERE id = ?')->execute([$evadibile ? 'confermato' : 'evaso', $chi, $id]);
+    md_movimenti($id, $chi);
+    md_aggiorna_origini($id);
+}
+/** Ricalcola l'evasione delle righe di origine (documenti e RdA) collegate a questo documento. */
+function md_aggiorna_origini(int $id): void
+{
+    $o = db()->query("SELECT DISTINCT o.testa_id FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($o as $t) md_ricalcola((int)$t);
+    $rd = db()->query("SELECT DISTINCT x.rda_id FROM md_righe r JOIN rda_righe x ON x.id = r.origine_rda_riga_id WHERE r.testa_id = $id")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($rd as $r) db()->exec("UPDATE rda_righe x SET qta_evasa = COALESCE((SELECT SUM(r.quantita) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE r.origine_rda_riga_id = x.id AND r.origine_riga_id IS NULL AND h.stato NOT IN ('bozza', 'annullato')), 0) WHERE x.rda_id = " . (int)$r);   // contano solo i documenti generati direttamente dalla RdA
+}
+function md_ricalcola(int $t): void
+{
+    db()->exec("UPDATE md_righe x SET qta_evasa = COALESCE((SELECT SUM(r.quantita) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE r.origine_riga_id = x.id AND h.stato NOT IN ('bozza', 'annullato')), 0) WHERE x.testa_id = $t");
+    $h = db()->query("SELECT stato FROM md_teste WHERE id = $t")->fetchColumn();
+    if (!in_array($h, ['confermato', 'parziale', 'evaso'], true)) return;
+    $r = db()->query("SELECT SUM(CASE WHEN chiusa = 0 AND qta_evasa < quantita - 0.0005 THEN 1 ELSE 0 END) aperte, SUM(CASE WHEN qta_evasa > 0 THEN 1 ELSE 0 END) toccate FROM md_righe WHERE testa_id = $t")->fetch();
+    $s = (int)$r['aperte'] === 0 ? 'evaso' : ((int)$r['toccate'] > 0 ? 'parziale' : 'confermato');
+    db()->prepare('UPDATE md_teste SET stato = ? WHERE id = ?')->execute([$s, $t]);
+}
+/** Annulla: tolgono i movimenti e l'evasione delle origini. Non si annulla se ha documenti successivi confermati. */
+function md_annulla(int $id, string $chi): void
+{
+    $n = (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = $id AND h.stato NOT IN ('bozza', 'annullato')")->fetchColumn();
+    if ($n) errore('Il documento è già stato evaso da altri documenti: annulla prima quelli.');
+    db()->prepare("UPDATE md_teste SET stato = 'annullato', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$chi, $id]);
+    mag_movimenti((int)db()->query("SELECT azienda_id FROM md_teste WHERE id = $id")->fetchColumn(), 'md', $id, [], $chi);
+    md_aggiorna_origini($id);
+}
+/** Documento completo per il browser. */
+function md_json(int $id): array
+{
+    $h = db()->query("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, t.intestatario, t.valorizzato, t.causali tcaus, c.codice cc, c.nome cn, c.da_tipo, c.a_tipo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, k.descrizione kd,
+        CONCAT(d.cognome, ' ', d.nome) cs, rd.anno rda_a, rd.numero rda_n FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
+        LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN str_cantieri k ON k.id = h.cantiere_id LEFT JOIN str_dipendenti d ON d.id = h.caposquadra_id LEFT JOIN rda rd ON rd.id = h.rda_id WHERE h.id = $id")->fetch();
+    if (!$h) errore('Documento non trovato.', 404);
+    $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, o.testa_id ot FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
+    $orig = []; foreach (db()->query("SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id JOIN md_teste h ON h.id = o.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id") as $o) $orig[] = ['id' => (int)$o['id'], 'numero' => $o['codice'] . ' ' . $o['anno'] . '/' . $o['numero'], 'stato' => $o['stato']];
+    $figli = []; foreach (db()->query("SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id") as $o) $figli[] = ['id' => (int)$o['id'], 'numero' => $o['codice'] . ' ' . $o['anno'] . '/' . $o['numero'], 'stato' => $o['stato']];
+    $luogo = fn($tp, $lid) => !$lid ? '' : ($tp === 'magazzino' ? (string)db()->query('SELECT nome FROM str_magazzini WHERE id = ' . (int)$lid)->fetchColumn() : ($tp === 'mezzo' ? (string)db()->query("SELECT CONCAT(COALESCE(NULLIF(targa, ''), codice), ' · ', descrizione) FROM str_mezzi WHERE id = " . (int)$lid)->fetchColumn() : ($tp === 'cantiere' ? (string)db()->query("SELECT CONCAT(codice, ' · ', descrizione) FROM str_cantieri WHERE id = " . (int)$lid)->fetchColumn() : '')));
+    $G = $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? mag_giacenze((int)$h['azienda_id'], 'magazzino', (int)$h['orig_id']) : [];
+    return ['id' => $id, 'tipo' => $h['tc'], 'tipoNome' => $h['tn'], 'ciclo' => $h['ciclo'], 'intestatario' => $h['intestatario'], 'valorizzato' => (int)$h['valorizzato'], 'causaliAmmesse' => array_values(array_filter(explode(',', $h['tcaus']))),
+        'numero' => $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero'], 'data' => $h['data'], 'stato' => $h['stato'], 'causaleId' => (int)($h['causale_id'] ?? 0), 'causale' => $h['cc'] ? $h['cc'] . ' · ' . $h['cn'] : '', 'daTipo' => $h['da_tipo'] ?? '', 'aTipo' => $h['a_tipo'] ?? '',
+        'clienteId' => (int)($h['cliente_id'] ?? 0), 'cliente' => $h['cli'] ?? '', 'fornitoreId' => (int)($h['fornitore_id'] ?? 0), 'fornitore' => $h['forn'] ?? '',
+        'origTipo' => $h['orig_tipo'], 'origId' => (int)($h['orig_id'] ?? 0), 'orig' => $luogo($h['orig_tipo'], $h['orig_id']), 'destTipo' => $h['dest_tipo'], 'destId' => (int)($h['dest_id'] ?? 0), 'dest' => $luogo($h['dest_tipo'], $h['dest_id']),
+        'cantiereId' => (int)($h['cantiere_id'] ?? 0), 'cantiere' => $h['kc'] ? $h['kc'] . ' · ' . $h['kd'] : '', 'caposquadraId' => (int)($h['caposquadra_id'] ?? 0), 'caposquadra' => $h['cs'] ?? '', 'squadraId' => (int)($h['squadra_id'] ?? 0),
+        'rdaId' => (int)($h['rda_id'] ?? 0), 'rda' => $h['rda_a'] ? 'RdA ' . $h['rda_a'] . '/' . $h['rda_n'] : '', 'riferimento' => $h['riferimento'], 'dataRif' => $h['data_rif'], 'dataConsegna' => $h['data_consegna'], 'note' => $h['note'] ?? '',
+        'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'creato' => $h['creato'], 'creatoDa' => $h['creato_da'], 'confermatoIl' => $h['confermato_il'], 'confermatoDa' => $h['confermato_da'],
+        'origini' => $orig, 'successivi' => $figli,
+        'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'articolo' => $r['ac'] ? $r['ac'] . ' · ' . $r['ad'] : '', 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'],
+            'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
+            'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'origineRdaRigaId' => (int)($r['origine_rda_riga_id'] ?? 0), 'note' => $r['note'],
+            'giacenza' => $r['articolo_id'] && $G !== [] ? ($G[(int)$r['articolo_id']] ?? 0) : ($r['articolo_id'] && $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? 0 : null)], $R)];
+}
+/**
+ * Proposta di evasione: nuovo documento del tipo $tipo con le righe residue dei documenti $ids (o delle righe di una RdA).
+ * Ritorna la bozza (non salvata) per il browser.
+ */
+function md_proposta(int $az, string $tipo, array $ids, int $rda = 0): array
+{
+    $t = md_tipo($az, $tipo); $ammessi = array_filter(explode(',', $t['evadibile_da']));
+    $D = ['id' => 0, 'tipo' => $tipo, 'tipoNome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'valorizzato' => (int)$t['valorizzato'], 'causaliAmmesse' => array_values(array_filter(explode(',', $t['causali']))),
+        'data' => pr_oggi(), 'stato' => 'bozza', 'righe' => [], 'origini' => [], 'successivi' => [], 'note' => '', 'riferimento' => '', 'destTipo' => $t['destinazione'], 'origTipo' => ''];
+    $cc = $D['causaliAmmesse'] ? md_causale_cod($az, $D['causaliAmmesse'][0]) : null; if ($cc) { $D['causaleId'] = (int)$cc['id']; $D['origTipo'] = $cc['da_tipo'] === 'esterno' ? '' : $cc['da_tipo']; $D['destTipo'] = $cc['a_tipo'] === 'esterno' ? '' : $cc['a_tipo']; }
+    if ($rda) {
+        if (!in_array('RDA', $ammessi, true)) errore("Il tipo {$t['nome']} non si genera da una richiesta d'acquisto.");
+        $r = db()->query("SELECT * FROM rda WHERE id = $rda AND azienda_id = $az")->fetch(); if (!$r) errore('RdA non trovata.', 404);
+        $D['rdaId'] = $rda; $D['cantiereId'] = (int)($r['cantiere_id'] ?? 0); $D['areaId'] = (int)($r['area_id'] ?? 0);
+        $cen = (int)db()->query("SELECT id FROM str_magazzini WHERE azienda_id = $az AND centrale = 1 ORDER BY id LIMIT 1")->fetchColumn();
+        if ($tipo === 'LP' && $cen) { $D['origTipo'] = 'magazzino'; $D['origId'] = $cen; }
+        if ($tipo === 'OF') { $D['destTipo'] = 'magazzino'; $D['destId'] = $cen; }
+        $forn = [];
+        foreach (db()->query("SELECT x.*, a.codice ac, a.descrizione ad, a.um aum, (SELECT o.fornitore_id FROM rda_offerte o WHERE o.riga_id = x.id AND o.scelta = 1 LIMIT 1) fo, (SELECT o.prezzo FROM rda_offerte o WHERE o.riga_id = x.id AND o.scelta = 1 LIMIT 1) po FROM rda_righe x LEFT JOIN articoli a ON a.id = x.articolo_id WHERE x.rda_id = $rda ORDER BY x.ordine, x.id") as $x) {
+            // da magazzino la quantità disponibile, da fornitore il resto; meno quanto già evaso dallo stesso tipo di documento
+            $gia = (float)db()->query("SELECT COALESCE(SUM(r.quantita), 0) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.origine_rda_riga_id = {$x['id']} AND r.origine_riga_id IS NULL AND h.stato <> 'annullato' AND t.codice = " . db()->quote($tipo))->fetchColumn();
+            $disp = $x['qta_disp'] === null ? 0.0 : (float)$x['qta_disp'];
+            $q = ($tipo === 'LP' ? $disp : max(0, (float)$x['qta'] - $disp)) - $gia; if ($q <= 0.0005) continue;
+            if ($x['fo']) $forn[(int)$x['fo']] = true;
+            $D['righe'][] = ['articoloId' => (int)($x['articolo_id'] ?? 0), 'articolo' => $x['ac'] ? $x['ac'] . ' · ' . $x['ad'] : '', 'descrizione' => $x['ac'] ? '' : $x['descrizione'], 'um' => $x['um'] ?: ($x['aum'] ?? ''), 'quantita' => round($q, 3),
+                'prezzo' => $tipo === 'OF' && $x['po'] !== null ? (float)$x['po'] : null, 'origineRdaRigaId' => (int)$x['id'], 'note' => $x['note'] ?? ''];
+        }
+        if ($tipo === 'OF' && count($forn) === 1) $D['fornitoreId'] = array_key_first($forn);
+        $D['origini'] = [['rda' => 1, 'numero' => 'RdA ' . $r['anno'] . '/' . $r['numero']]];
+        return $D;
+    }
+    foreach ($ids as $oid) {
+        $o = md_json((int)$oid);
+        if (!in_array($o['tipo'], $ammessi, true)) errore("{$t['nome']} non si genera da {$o['tipoNome']}.");
+        if (!in_array($o['stato'], ['confermato', 'parziale'], true)) errore("{$o['numero']}: si evadono solo i documenti confermati e non ancora evasi.");
+        foreach (['clienteId', 'fornitoreId', 'cantiereId', 'caposquadraId', 'squadraId', 'rdaId'] as $k) if (!empty($o[$k]) && empty($D[$k])) $D[$k] = $o[$k];
+        // il luogo di destinazione del documento di origine resta tale (es. il furgone della richiesta); l'origine è il magazzino
+        if (empty($D['causaleId'])) {   // senza causale (documenti che non movimentano): stessi luoghi del documento di origine
+            if ($o['origTipo'] && empty($D['origId'])) { $D['origTipo'] = $o['origTipo']; $D['origId'] = $o['origId']; }
+            if ($o['destTipo'] && empty($D['destId'])) { $D['destTipo'] = $o['destTipo']; $D['destId'] = $o['destId']; }
+        }
+        if ($o['destTipo'] && $o['destId'] && $D['destTipo'] === $o['destTipo'] && empty($D['destId'])) $D['destId'] = $o['destId'];
+        if ($o['origTipo'] === 'magazzino' && $o['origId'] && $D['origTipo'] === 'magazzino' && empty($D['origId'])) $D['origId'] = $o['origId'];
+        if (in_array($tipo, ['DF', 'FF'], true) && $o['destTipo'] === 'cantiere') { $c2 = md_causale_cod($az, 'CONS_CANT'); if ($c2 && in_array('CONS_CANT', $D['causaliAmmesse'], true)) { $D['causaleId'] = (int)$c2['id']; $D['destTipo'] = 'cantiere'; $D['destId'] = $o['destId']; } }
+        elseif (in_array($tipo, ['DF'], true) && $o['destTipo'] === 'magazzino') { $D['destTipo'] = 'magazzino'; $D['destId'] = $o['destId']; }
+        $D['origini'][] = ['id' => $o['id'], 'numero' => $o['numero']];
+        foreach ($o['righe'] as $r) { if ($r['chiusa']) continue; $res = round($r['quantita'] - $r['evasa'], 3); if ($res <= 0.0005) continue;
+            $D['righe'][] = ['articoloId' => $r['articoloId'], 'articolo' => $r['articolo'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => $res, 'prezzo' => $r['prezzo'], 'sconto' => $r['sconto'], 'iva' => $r['iva'],
+                'origineRigaId' => $r['id'], 'origineRdaRigaId' => $r['origineRdaRigaId'] ?: 0, 'note' => $r['note']]; }
+    }
+    if (!$D['righe']) errore('Non ci sono quantità residue da evadere.');
+    return $D;
+}
+/** Magazzino competente per un'area (principale o secondaria), altrimenti il centrale. */
+function md_magazzino_area(int $az, ?int $area): ?int
+{
+    if ($area) { $m = db()->query("SELECT id FROM str_magazzini WHERE azienda_id = $az AND attivo = 1 AND (area_id = $area OR id IN (SELECT magazzino_id FROM str_magazzino_aree WHERE area_id = $area)) ORDER BY area_id = $area DESC, id LIMIT 1")->fetchColumn(); if ($m) return (int)$m; }
+    $c = db()->query("SELECT id FROM str_magazzini WHERE azienda_id = $az AND centrale = 1 ORDER BY id LIMIT 1")->fetchColumn();
+    return $c ? (int)$c : null;
+}
+/** Magazzini dell'utente magazziniere. */
+function md_miei_magazzini(array $u): array
+{
+    return array_map('intval', db()->query('SELECT magazzino_id FROM str_magazzino_utenti WHERE utente_id = ' . (int)$u['id'])->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/** Migrazione (una volta): BT, carichi e resi → documenti SM / CM / RS; richieste al magazzino → RM (+ LP se in prelievo o evase). */
+function md_migra(int $az, string $chi): void
+{
+    if (impostazione("md_migrato_$az", '') !== '') return;
+    $pdo = db(); $mapBt = [];
+    $TIP = ['bt' => ['SM', 'TRF_FURG', 'magazzino', 'mezzo'], 'carico' => ['CM', 'CAR_MAG', '', 'magazzino'], 'reso' => ['RS', 'RESO_FURG', 'mezzo', 'magazzino']];
+    foreach ($pdo->query("SELECT * FROM str_bt WHERE azienda_id = $az ORDER BY id")->fetchAll() as $b) {
+        [$tc, $cc, $ot, $dt] = $TIP[$b['tipo']] ?? $TIP['bt'];
+        $t = md_tipo($az, $tc); $c = md_causale_cod($az, $cc);
+        $orig = $ot === 'magazzino' ? $b['magazzino_id'] : ($ot === 'mezzo' ? $b['mezzo_id'] : null); $dest = $dt === 'magazzino' ? $b['magazzino_id'] : ($dt === 'mezzo' ? $b['mezzo_id'] : null);
+        $pdo->prepare("INSERT INTO md_teste (azienda_id, tipo_id, anno, numero, data, stato, causale_id, orig_tipo, orig_id, dest_tipo, dest_id, caposquadra_id, note, creato, creato_da, aggiornato, aggiornato_da, confermato_il, confermato_da) VALUES (?, ?, ?, ?, ?, 'evaso', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            ->execute([$az, $t['id'], $b['anno'], md_numero_nuovo($az, (int)$t['id'], (int)$b['anno']), $b['data'], $c['id'] ?? null, $ot, $orig, $dt, $dest, $b['caposquadra_id'], trim(($b['note'] ?? '') . ' [da ' . strtoupper($b['tipo']) . ' ' . $b['anno'] . '/' . $b['numero'] . ']'), $b['creato'], $b['creato_da'], $b['aggiornato'], $b['aggiornato_da'], $b['creato'], $b['creato_da']]);
+        $nid = (int)$pdo->lastInsertId(); $mapBt[(int)$b['id']] = $nid;
+        $R = []; foreach ($pdo->query("SELECT r.*, a.um FROM str_bt_righe r LEFT JOIN articoli a ON a.id = r.articolo_id WHERE r.bt_id = {$b['id']} ORDER BY r.ordine, r.id") as $r) $R[] = ['articolo_id' => (int)$r['articolo_id'], 'um' => $r['um'] ?? '', 'quantita' => (float)$r['quantita'], 'note' => $r['note']];
+        md_righe_scrivi($nid, $R);
+        $pdo->prepare("UPDATE str_movimenti SET doc_tipo = 'md', doc_id = ? WHERE doc_tipo = 'bt' AND doc_id = ?")->execute([$nid, $b['id']]);
+    }
+    foreach ($pdo->query("SELECT * FROM str_rmag WHERE azienda_id = $az ORDER BY id")->fetchAll() as $q) {
+        $t = md_tipo($az, 'RM');
+        $pdo->prepare("INSERT INTO md_teste (azienda_id, tipo_id, anno, numero, data, stato, orig_tipo, orig_id, dest_tipo, dest_id, cantiere_id, caposquadra_id, squadra_id, note, creato, creato_da, aggiornato, aggiornato_da, confermato_il, confermato_da) VALUES (?, ?, ?, ?, ?, ?, 'magazzino', ?, 'mezzo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            ->execute([$az, $t['id'], $q['anno'], md_numero_nuovo($az, (int)$t['id'], (int)$q['anno']), $q['data'], ['richiesta' => 'confermato', 'prelievo' => 'confermato', 'evasa' => 'evaso', 'annullata' => 'annullato'][$q['stato']] ?? 'confermato',
+                $q['magazzino_id'], $q['mezzo_id'], $q['cantiere_id'], $q['caposquadra_id'], $q['squadra_id'], $q['note'], $q['creato'], $q['creato_da'], $q['aggiornato'], $q['aggiornato_da'], $q['creato'], $q['creato_da']]);
+        $rm = (int)$pdo->lastInsertId();
+        $RR = $pdo->query("SELECT * FROM str_rmag_righe WHERE rmag_id = {$q['id']} ORDER BY ordine, id")->fetchAll();
+        md_righe_scrivi($rm, array_map(fn($r) => ['articolo_id' => $r['articolo_id'] ? (int)$r['articolo_id'] : null, 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'], 'note' => $r['note']], $RR));
+        if (in_array($q['stato'], ['prelievo', 'evasa'], true)) {
+            $tl = md_tipo($az, 'LP'); $ids = $pdo->query("SELECT id FROM md_righe WHERE testa_id = $rm ORDER BY ordine")->fetchAll(PDO::FETCH_COLUMN);
+            $pdo->prepare("INSERT INTO md_teste (azienda_id, tipo_id, anno, numero, data, stato, orig_tipo, orig_id, dest_tipo, dest_id, cantiere_id, caposquadra_id, squadra_id, creato, creato_da, aggiornato, aggiornato_da, confermato_il, confermato_da) VALUES (?, ?, ?, ?, ?, ?, 'magazzino', ?, 'mezzo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                ->execute([$az, $tl['id'], $q['anno'], md_numero_nuovo($az, (int)$tl['id'], (int)$q['anno']), $q['data'], $q['stato'] === 'evasa' ? 'evaso' : 'confermato', $q['magazzino_id'], $q['mezzo_id'], $q['cantiere_id'], $q['caposquadra_id'], $q['squadra_id'],
+                    $q['prelievo_il'] ?? $q['creato'], $q['prelievo_da'] ?: $q['creato_da'], $q['aggiornato'], $q['aggiornato_da'], $q['prelievo_il'] ?? $q['creato'], $q['prelievo_da'] ?: $q['creato_da']]);
+            $lp = (int)$pdo->lastInsertId();
+            md_righe_scrivi($lp, array_map(fn($r, $i) => ['articolo_id' => $r['articolo_id'] ? (int)$r['articolo_id'] : null, 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)($r['qta_prelevata'] ?? $r['quantita']), 'note' => $r['note'], 'origine_riga_id' => (int)($ids[$i] ?? 0) ?: null], $RR, array_keys($RR)));
+            md_ricalcola($rm);
+            if ($q['bt_id'] && isset($mapBt[(int)$q['bt_id']])) {   // collega lo scarico alla lista di prelievo
+                $lr = $pdo->query("SELECT id, articolo_id FROM md_righe WHERE testa_id = $lp")->fetchAll();
+                foreach ($lr as $l) if ($l['articolo_id']) $pdo->prepare('UPDATE md_righe SET origine_riga_id = ? WHERE testa_id = ? AND articolo_id = ? AND origine_riga_id IS NULL LIMIT 1')->execute([$l['id'], $mapBt[(int)$q['bt_id']], $l['articolo_id']]);
+                md_ricalcola($lp);
+            }
+        }
+    }
+    $pdo->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(["md_migrato_$az", gmdate('Y-m-d H:i:s')]);
+}
