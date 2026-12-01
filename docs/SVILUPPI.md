@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v90 — Strade: personale, documenti, abilitazioni e permessi a manovre (schema 55)
+- **Anagrafica del personale Strade** (`str_dipendenti`), separata dai dipendenti della Facility per non toccarla: codice Project, cognome, nome, sesso, codice fiscale, data e comune/stato di nascita e cittadinanza (tabellati), email, telefono, mansione e dettagli mansione (tabellati, più valori), alloggio aziendale (`str_alloggi`), area principale e **più aree** (`str_dip_aree`: decidono quali capi cantiere vedono il dipendente), taglie di scarpe, giubbotto, maglia e pantaloni (tabellate), stato in forza / cessato. Le righe dei documenti prestazione e i costi orari ora puntano a questa anagrafica (migrazione dei dipendenti già usati).
+- **Documenti del dipendente con storico** (`str_dip_doc`) e **tipi di documento configurabili** (`str_doc_tipi`: gruppo, campi, validità in mesi che calcola la scadenza, sensibile, colonna nel riepilogo): patente con categorie e loro scadenze, CQC e ADR, stato (valida, ritirata, da convertire); safety car; assunzione (data, termine, tipo di contratto, CCNL con variante territoriale + livello + qualifica) con proroghe / trasformazioni / cessazione collegate; permesso di soggiorno; categorie protette; visita medica (giudizio e limitazioni) che **genera l'ordine di servizio** stampabile; induction e ASPI Ri-formiamoci per tronco; tutte le formazioni e abilitazioni della tabella (data, scadenza, data prevista di acquisizione, ore, livello, rischio); **permessi a manovre** per accordo quadro o attuativo con numero e scadenza. Allegati su ogni documento; CCNL con testo allegato.
+- **Riepilogo come il foglio Excel** (Anagrafiche → Personale): una riga per dipendente e una colonna per tipo di documento, colori per scaduto / entro 60 giorni / da fare, filtri per area, mansione, categoria di patente, gruppo di colonne e scadenze; clic su nome o cella per aprire scheda e documenti in un'altra pagina del browser (`#strdip/id/tipo`); esportazione in Excel.
+- **Dati sensibili**: nuovo permesso `str_dip_sensibili`; i tipi segnati come sensibili (visita medica, categorie protette) e i loro allegati sono visibili solo a chi lo ha; gli altri vedono l'ordine di servizio con le sole limitazioni operative. Nuovo permesso `str_personale` (titolare modifica, capo cantiere in lettura e solo per le sue aree).
+- **Abilitazioni richieste da mezzi e attrezzature** (`str_risorsa_abilitazioni`): tipo di documento ed eventuale categoria di patente; nei documenti prestazione si indica l'**operatore** del mezzo o dell'attrezzatura e il programma verifica i documenti alla data (patente e categoria, scadenze, idoneità sanitaria) e segnala gli avvisi.
+- **BAW e convalidatore** su accordi quadro e attuativi.
+- **Importazione** del foglio «SOLO PERSONALE IN FORZA» (`strumenti/prepara_personale.py` + `importa_strade.py personale`): 459 dipendenti, 10.149 documenti (di cui 5.838 permessi a manovre), 33 aree, 13 alloggi, 12 CCNL, BAW di 13 contratti; 113 valori non interpretabili scartati (elenco consegnato). Permessi dei contratti senza corrispondenza: salvati con il codice del cliente, da collegare all'accordo quadro/attuativo.
+- Pubblicata il 01/12/2026 dopo il backup `db_20261201_113009_schema54.sql.gz`.
+
 ### v89 — Strade: costi orari, vista del capo cantiere, contabilità e analisi costi/ricavi (schema 54)
 - **Costi orari** (Costi → Costi orari): costo orario di ogni dipendente, mezzo e attrezzatura per mese e anno (`str_costi_orari`); griglia per anno con i 12 mesi, «→» per copiare un valore nei mesi successivi; di base si vedono quelli usati nei documenti prestazione dell'anno o già con costi, oppure tutti gli attivi.
 - **Costi e contabilità dei cantieri** (Costi → Costi e contabilità dei cantieri), la vista del capo cantiere: a sinistra i cantieri (ricerca per codice, descrizione, ODL o rapportino del cliente; filtro "solo cantieri con costi registrati"); al centro i giorni con costi, con ore, costi e ricavi del giorno (e «Tutto il cantiere»); a destra il dettaglio: manodopera persona per persona, mezzi, attrezzature (ore × costo orario del mese), materiali e noleggi (dal costo unitario dei documenti), con totali e subtotali di ore e importi, costi mancanti evidenziati e link ai documenti prestazione.
@@ -161,11 +171,13 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | 52 | Strade: aq_id sull'attuativo, att_id sull'ODL, voci di elenco prezzi, listini con ribasso e righe, listino_id su AQ / attuativi / ODL |
 | 53 | Strade: mezzi, attrezzature, documenti prestazione con righe e meteo |
 | 54 | Strade: costi orari per mese (dipendenti, mezzi, attrezzature) e contabilità del cantiere sulle voci di elenco prezzi |
+| 55 | Strade: personale (anagrafica, aree, documenti con tipi configurabili, CCNL, alloggi, tabelle), abilitazioni di mezzi e attrezzature, operatore e avvisi nelle prestazioni, BAW su AQ/attuativi |
 
 ## Tutte le versioni
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v90 | 01/12/2026 12:45 | 55 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/personale.php, lib/strade.php |
 | v89 | 01/12/2026 01:40 | 54 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v88 | 01/12/2026 01:00 | 53 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |
 | v87 | 01/12/2026 00:35 | 52 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/strade.php |

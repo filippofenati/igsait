@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
@@ -274,6 +274,7 @@ function avviaSessione(){
   if(S.user.cambioPassword)apriPwd(true);
   // pagina iniziale: senza azienda o divisione si sceglie lì; altrimenti la vista dell'indirizzo o la prima della divisione
   let v=location.hash.slice(1);const mh=v.match(/^cantieri\/(\d+)$/);if(mh){v="cantieri";S.apriCantId=+mh[1]}const mr=v.match(/^rda\/(\d+)$/);if(mr){v="rda";S.rdaApri=+mr[1]}
+  const md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/);if(md){v="strpersonale";S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null}
   avviaNotifiche();
   if(!az||!S.user.divisioneId){showView(VIEWS.includes(v)&&progDi(v)==="admin"&&vedeVista(v)?v:"home")}
   else showView(VIEWS.includes(v)&&v!=="home"&&vedeVista(v)?v:primaVista(S.user.divisione));
@@ -2140,7 +2141,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2154,14 +2155,14 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
   document.querySelectorAll("nav.tabs .grp").forEach(x=>x.classList.remove("open"));g.classList.toggle("open",o);b.setAttribute("aria-expanded",o)});
 document.addEventListener("click",()=>document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open"))});
-window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),mh=v.match(/^cantieri\/(\d+)$/),mr=v.match(/^rda\/(\d+)$/);if(mr&&vedeVista("rda")){S.rdaApri=+mr[1];showView("rda");return}if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/);if(md&&vedeVista("strpersonale")){S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null;showView("strpersonale");return}const mh=v.match(/^cantieri\/(\d+)$/),mr=v.match(/^rda\/(\d+)$/);if(mr&&vedeVista("rda")){S.rdaApri=+mr[1];showView("rda");return}if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
 window.addEventListener("beforeunload",e=>{if(S.dirty||S.kDirty){e.preventDefault();e.returnValue=""}});
 function rerender(){
   renderPrevisto();
@@ -4806,6 +4807,9 @@ function renderSrs(){
      <label>Tipo<input id="srTipo" value="${esc(ed.tipo||"")}" placeholder="${g==="mezzo"?"es. autocarro, escavatore":"es. tagliaerba, generatore"}" ${M?"":"disabled"}></label>
      <label class="chk"><input type="checkbox" id="srAtt" ${ed.attivo!==0?"checked":""} ${M?"":"disabled"}> Attivo</label>
      <label class="wide">Note<input id="srNote" value="${esc(ed.note||"")}" ${M?"":"disabled"}></label>
+     <div class="wide"><b style="font-size:13px">Abilitazioni richieste a chi lo usa</b> <span class="note">(verificate sui documenti del dipendente nei documenti prestazione e nella programmazione)</span>
+       <table class="simple">${(ed.abilitazioni||[]).map((a,i)=>{const t=R.tipiDoc.find(x=>x.id===a.tipoId);return `<tr><td><select data-srab="${i}" data-nosearch="1" ${M?"":"disabled"}>${R.tipiDoc.map(x=>`<option value="${x.id}" ${x.id===a.tipoId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></td><td>${t&&t.speciale==="patente"?`<select data-srcat="${i}" data-nosearch="1" ${M?"":"disabled"}><option value="">qualsiasi categoria</option>${R.categoriePatente.map(c=>`<option ${c===a.categoria?"selected":""}>${c}</option>`).join("")}</select>`:""}</td><td>${M?`<button class="btn small danger" type="button" data-srabd="${i}">✕</button>`:""}</td></tr>`}).join("")}</table>
+       ${M?`<button class="btn small" type="button" id="srAbAdd">+ Abilitazione</button>`:""}</div>
      <div class="actions wide">${ed.id&&M?`<button class="btn danger" type="button" id="srDel">Elimina</button>`:""}<button class="btn" type="button" id="srAnn">Chiudi</button>${M?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form>`:""}
    <div class="cardwide"><table class="list"><thead><tr><th>Codice</th><th>Descrizione</th><th>${g==="mezzo"?"Targa":"Matricola"}</th><th>Tipo</th><th class="num">Usi</th></tr></thead><tbody>
    ${F.map(x=>`<tr class="click" data-srs="${x.id}"><td><b>${esc(x.codice)}</b>${x.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${esc(x.descrizione)}</td><td>${esc(g==="mezzo"?x.targa:x.matricola)}</td><td>${esc(x.tipo)}</td><td class="num">${x.nUsi||""}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Nessun elemento.</td></tr>`}</tbody></table></div></div>`;
@@ -4814,11 +4818,16 @@ $("srsBox").addEventListener("input",e=>{if(e.target.id==="srsQ"){S.srsQ=e.targe
 $("srsBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr");if(!b)return;const g=S.srsG||"mezzo";
   if(b.dataset.srsg){S.srsG=b.dataset.srsg;S.srsEd=null;renderSrs();return}
   if(b.dataset.srs){S.srsEd=clone((g==="mezzo"?S.srs.mezzi:S.srs.attrezzature).find(x=>x.id===+b.dataset.srs));renderSrs();scrollTo(0,0);return}
-  if(b.id==="srsNuovo"){S.srsEd={id:0,attivo:1};renderSrs();return}
+  if(b.id==="srsNuovo"){S.srsEd={id:0,attivo:1,abilitazioni:[]};renderSrs();return}
+  if(b.id==="srAbAdd"){srsLeggiAb();const p=S.srs.tipiDoc.find(x=>x.speciale==="patente")||S.srs.tipiDoc[0];S.srsEd.abilitazioni.push({tipoId:p.id,categoria:""});srsMantieni();renderSrs();return}
+  if(b.dataset.srabd!==undefined){srsLeggiAb();S.srsEd.abilitazioni.splice(+b.dataset.srabd,1);srsMantieni();renderSrs();return}
   if(b.id==="srAnn"){S.srsEd=null;renderSrs();return}
   if(b.id==="srDel"){if(!(await ask("Eliminare?","Elimina")))return;try{await api("str_risorsa_elimina",{id:S.srsEd.id,genere:g});S.srsEd=null;srsApri()}catch(err){strErr(err)}}});
-$("srsBox").addEventListener("submit",async e=>{e.preventDefault();const g=S.srsG||"mezzo";
-  try{await api("str_risorsa_salva",{id:S.srsEd.id||0,genere:g,codice:$("srCod").value,descrizione:$("srDesc").value,targa:$("srTarga").value,matricola:$("srTarga").value,tipo:$("srTipo").value,note:$("srNote").value,attivo:$("srAtt").checked});
+function srsLeggiAb(){const E=S.srsEd;document.querySelectorAll("[data-srab]").forEach(s=>E.abilitazioni[+s.dataset.srab].tipoId=+s.value);document.querySelectorAll("[data-srcat]").forEach(s=>E.abilitazioni[+s.dataset.srcat].categoria=s.value)}
+function srsMantieni(){const E=S.srsEd;if(!$("srCod"))return;E.codice=$("srCod").value;E.descrizione=$("srDesc").value;E.targa=E.matricola=$("srTarga").value;E.tipo=$("srTipo").value;E.note=$("srNote").value;E.attivo=$("srAtt").checked?1:0}
+$("srsBox").addEventListener("change",e=>{if(e.target.dataset.srab!==undefined){srsLeggiAb();srsMantieni();renderSrs()}});
+$("srsBox").addEventListener("submit",async e=>{e.preventDefault();const g=S.srsG||"mezzo";srsLeggiAb();
+  try{await api("str_risorsa_salva",{id:S.srsEd.id||0,genere:g,codice:$("srCod").value,descrizione:$("srDesc").value,targa:$("srTarga").value,matricola:$("srTarga").value,tipo:$("srTipo").value,note:$("srNote").value,attivo:$("srAtt").checked,abilitazioni:S.srsEd.abilitazioni||[]});
     toast("Salvato");S.srsEd=null;srsApri()}catch(err){strErr(err)}});
 
 /* ---------- documenti prestazione: uno o più per giorno e cantiere ---------- */
@@ -4875,7 +4884,7 @@ function renderPsDoc(){
   const opt=(L,sel,lab)=>`<option value="">— scegli —</option>`+L.map(x=>`<option value="${x.id}" ${x.id===+sel?"selected":""}>${esc(lab(x))}</option>`).join("");
   const sez=tp=>{const R=D.righe.map((r,i)=>[r,i]).filter(([r])=>r.tipo===tp);let h="";
     if(tp==="personale"||tp==="mezzo"||tp==="attrezzatura"){const L=tp==="personale"?T.dipendenti:tp==="mezzo"?T.mezzi:T.attrezzature,f=tp==="personale"?"dipendenteId":tp==="mezzo"?"mezzoId":"attrezzaturaId",lab=tp==="personale"?x=>x.nominativo:x=>`${x.codice} · ${x.descrizione}${x.targa?" ("+x.targa+")":""}`;
-      h=R.map(([r,i])=>`<tr data-psr="${i}"><td><select data-pf="${f}" ${ro?"disabled":""}>${opt(L,r[f],lab)}</select></td><td><input data-pf="quantita" inputmode="decimal" value="${r.quantita?esc(String(r.quantita).replace(".",",")):""}" style="width:70px;text-align:right" ${ro?"disabled":""}></td><td><input data-pf="note" value="${esc(r.note||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-psdel="${i}">✕</button>`}</td></tr>`).join("");
+      h=R.map(([r,i])=>`<tr data-psr="${i}"><td><select data-pf="${f}" ${ro?"disabled":""}>${opt(L,r[f],lab)}</select>${tp!=="personale"?`<br><select data-pf="operatoreId" title="Chi lo ha usato: si verificano le abilitazioni" ${ro?"disabled":""}><option value="">— operatore —</option>${T.dipendenti.map(x=>`<option value="${x.id}" ${x.id===+r.operatoreId?"selected":""}>${esc(x.nominativo)}</option>`).join("")}</select>`:""}${r.avvisi?`<br><span class="pill warn" title="${esc(r.avvisi)}">⚠ ${esc(r.avvisi)}</span>`:""}</td><td><input data-pf="quantita" inputmode="decimal" value="${r.quantita?esc(String(r.quantita).replace(".",",")):""}" style="width:70px;text-align:right" ${ro?"disabled":""}></td><td><input data-pf="note" value="${esc(r.note||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-psdel="${i}">✕</button>`}</td></tr>`).join("");
       h=`<table class="simple"><tr><th>${tp==="personale"?"Dipendente":tp==="mezzo"?"Mezzo":"Attrezzatura"}</th><th class="num">Ore</th><th>Note</th><th></th></tr>${h}<tr><td class="num"><b>Totale ore</b></td><td class="num"><b>${fmtQ(sum(R.map(([r])=>+r.quantita||0)))}</b></td><td colspan="2"></td></tr></table>`;
     }else{
       h=R.map(([r,i])=>`<tr data-psr="${i}">${tp==="materiale"?`<td><select data-pf="origine" ${ro?"disabled":""}>${Object.entries(PS_ORIGINI).map(([a,b])=>`<option value="${a}" ${a===r.origine?"selected":""}>${b}</option>`).join("")}</select>${r.origine==="mezzo"?`<br><select data-pf="mezzoId" ${ro?"disabled":""}>${opt(T.mezzi,r.mezzoId,x=>`${x.codice} · ${x.descrizione}`)}</select>`:""}</td>
@@ -4923,7 +4932,7 @@ $("sprsBox").addEventListener("change",e=>{const t=e.target;if(t.dataset.pf&&["o
 $("sprsBox").addEventListener("submit",async e=>{e.preventDefault();psLeggi();const D=S.psDoc;
   if(!D.cantiereId){toast("Scegli il cantiere.");return}
   try{const r=await api("str_prestazione_salva",{id:D.id,versione:D.versione,cantiereId:D.cantiereId,data:D.data,descrizione:D.descrizione,note:D.note,righe:D.righe});
-    toast(r.meteoErrore?`Salvato. Meteo non scaricato: ${r.meteoErrore}`:"Documento salvato",r.meteoErrore?8000:3000);psApriDoc(r.id)}catch(err){strErr(err)}});
+    toast((r.avvisi&&r.avvisi.length?`Salvato con avvisi sui documenti del personale: ${r.avvisi.join("; ")}. `:"Documento salvato. ")+(r.meteoErrore?`Meteo non scaricato: ${r.meteoErrore}`:""),r.avvisi&&r.avvisi.length||r.meteoErrore?10000:3000);psApriDoc(r.id)}catch(err){strErr(err)}});
 
 /* ---------- costi orari per mese ---------- */
 async function tfApri(){const F=S.tf||(S.tf={genere:"dipendente",anno:+oggiIso().slice(0,4),tutti:false});
@@ -5018,6 +5027,229 @@ $("scoBox2").addEventListener("change",e=>{const t=e.target;
 $("scoBox2").addEventListener("input",e=>{const t=e.target;
   if(t.id==="coQ"){clearTimeout(S.coT);S.coT=setTimeout(()=>{S.coF.q=t.value.trim();coApri().then(()=>{const x=$("coQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)})},350);return}
   if(t.id==="coVq"){const q=t.value.trim().toLowerCase();$("coVr").innerHTML=q.length<2?"":S.co.voci.filter(v=>`${v.codice} ${v.descrizione}`.toLowerCase().includes(q)).slice(0,30).map(v=>`<button class="btn small" type="button" data-coadd="${v.id}" title="${esc(v.descrizione)}">${esc(v.codice)} · ${esc(v.descrizione.slice(0,50))} · ${eurP(v.prezzo)}/${esc(v.um)}</button>`).join("")||`<span class="note">Nessuna voce nel listino.</span>`}});
+
+/* ================= Strade: personale (anagrafica, documenti, riepilogo come il foglio Excel) ================= */
+const DIP_CAMPI_LAB={data:"Data",scadenza:"Scadenza",prevista:"Data prevista di acquisizione",numero:"Numero",ore:"Ore",livello:"Livello",rischio:"Livello di rischio",tronco:"Tronco",contratto:"Accordo quadro / attuativo",categorie:"Categorie",stato:"Stato",giudizio:"Giudizio",limitazioni:"Limitazioni / prescrizioni",tipo_contratto:"Tipo di contratto",ccnl:"CCNL e livello",descrizione:"Descrizione"};
+const dipNome=d=>`${d.cognome} ${d.nome}`.trim();
+const pdTab=(t,id)=>((S.pd.tabelle[t]||[]).find(x=>x.id===id)||{}).valore||"";
+const pdTipo=id=>S.pd.tipi.find(t=>t.id===id);
+const pdArea=id=>(S.pd.aree.find(a=>a.id===id)||{}).nome||"";
+function pdStatoDoc(x){if(!x)return "";const st=(x.stato||"").toLowerCase();if(["ritirata","da convertire","non può guidare","rigettato","sospesa"].includes(st))return "bad";
+  if(st==="da fare")return "dafare";const g=giorniA(x.scadenza);return g==null?"ok":g<0?"bad":g<=60?"warn":"ok"}
+const PD_COL={bad:"#f8d7da",warn:"#ffe8b3",ok:"#e6f4ea",dafare:"#e3ecfa"};
+/* documento "attuale" di un tipo: il più recente per scadenza o data */
+function pdAttuale(L){return [...L].sort((a,b)=>((b.scadenza||b.data||"")+"").localeCompare((a.scadenza||a.data||"")+""))[0]}
+function pdCella(d,t){
+  const L=d.docs.filter(x=>x.tipoId===t.id);if(!L.length)return {txt:"",cls:""};
+  if(t.speciale==="patente"){const x=pdAttuale(L);const cat=(x.categorie||[]).map(c=>c.cat+(c.scadenza?` (${itDate(c.scadenza)})`:"")).join(", ");return {txt:(x.stato&&x.stato!=="valida"?x.stato.toUpperCase()+" · ":"")+(cat||"")+(x.scadenza?` · scad. ${itDate(x.scadenza)}`:""),cls:pdStatoDoc(x),cerca:(x.categorie||[]).map(c=>c.cat).join(" ")}}
+  if(t.speciale==="assunzione"){const x=pdAttuale(L.filter(y=>!y.padreId));const v=d.docs.filter(y=>y.padreId===x.id).sort((a,b)=>(b.data||"").localeCompare(a.data||""))[0];const term=v?v.scadenza:x.scadenza;
+    const lv=S.pd.ccnl.flatMap(c=>c.livelli.map(l=>({...l,c}))).find(l=>l.id===((v&&v.ccnlLivelloId)||x.ccnlLivelloId));
+    return {txt:`${itDate(x.data)||"?"}${term?" → "+itDate(term):" · indet."}${L.filter(y=>!y.padreId).length>1?` (${L.filter(y=>!y.padreId).length})`:""}${lv?` · ${lv.c.nome}${lv.c.variante?" "+lv.c.variante:""} ${lv.livello}`:""}`,cls:v&&v.tipoContratto==="cessazione"?"bad":(term?pdStatoDoc({scadenza:term}):"ok")}}
+  if(t.speciale==="permesso"){const val=L.filter(x=>pdStatoDoc(x)!=="bad");const mn=val.map(x=>x.scadenza).filter(Boolean).sort()[0];
+    return {txt:`${val.length} validi${mn?` · 1ª scad. ${itDate(mn)}`:""}`,cls:val.length?pdStatoDoc({scadenza:mn}):"bad",title:L.map(x=>`${pdContratto(x)} · ${x.numero||""} · ${itDate(x.scadenza)||x.stato}`).join("\n")}}
+  if(t.speciale==="ods"||t.speciale==="visita"){const x=pdAttuale(L);return {txt:(t.speciale==="visita"?(itDate(x.scadenza)||itDate(x.data))+" ":"")+(x.limitazioni||"").split("\n").filter(Boolean).join("; "),cls:t.speciale==="visita"?pdStatoDoc(x):"",title:x.limitazioni}}
+  if(t.campi.includes("tronco")&&L.some(x=>x.tronco))return {txt:L.map(x=>`${x.tronco||""} ${itDate(x.data)||x.stato||""}`.trim()).join(", "),cls:pdStatoDoc(pdAttuale(L))};
+  const x=pdAttuale(L);return {txt:x.stato==="da fare"?`da fare${x.prevista?" "+itDate(x.prevista):""}`:(itDate(x.scadenza)||itDate(x.data)||x.stato||x.descrizione||"✓")+(x.livello?` liv.${x.livello}`:""),cls:pdStatoDoc(x),title:x.note||""};
+}
+function pdContratto(x){const a=x.attId?S.pd.att.find(y=>y.id===x.attId):null,q=x.aqId?S.pd.aq.find(y=>y.id===x.aqId):null;return a?`ATT ${a.codice}`:q?`AQ ${q.codice}`:(x.contratto?`contratto ${x.contratto} (da collegare)`:"")}
+async function pdApri(){
+  const F=S.pdF||(S.pdF={q:"",area:"",mans:"",pat:"",gruppo:"",scad:"",cessati:false});
+  if(S.dipApri){const id=S.dipApri;S.dipApri=null;try{await pdCarica()}catch(err){strErr(err);return}pdScheda(id,S.dipVaiT);S.dipVaiT=null;return}
+  try{await pdCarica()}catch(err){strErr(err);return}
+  if(S.dipEd)renderPdScheda();else renderPd();
+}
+async function pdCarica(){S.pd=await api("str_pers_dati",undefined,S.pdF&&S.pdF.cessati?"&stato=tutti":"")}
+function pdColonne(){const F=S.pdF;return S.pd.tipi.filter(t=>t.attivo&&t.inRiepilogo&&t.speciale!=="variazione"&&(!F.gruppo||t.gruppo===F.gruppo))}
+function pdFiltrati(){const F=S.pdF,q=F.q.toLowerCase(),pat=S.pd.tipi.find(t=>t.speciale==="patente");
+  return S.pd.dipendenti.filter(d=>(!q||`${d.codiceProject} ${dipNome(d)} ${d.codiceFiscale} ${d.email} ${d.telefono}`.toLowerCase().includes(q))&&(!F.area||d.aree.includes(+F.area)||d.areaId===+F.area)&&(!F.mans||d.mansioneId===+F.mans)
+    &&(!F.pat||(pat&&d.docs.some(x=>x.tipoId===pat.id&&(x.categorie||[]).some(c=>c.cat===F.pat))))
+    &&(!F.scad||pdColonne().some(t=>{const c=pdCella(d,t).cls;return F.scad==="scaduti"?c==="bad":F.scad==="60"?c==="warn"||c==="bad":c==="dafare"})))}
+function renderPd(){
+  const P=S.pd,F=S.pdF,C=pdColonne(),L=pdFiltrati(),M=P.modifica;
+  const gruppi=[...new Set(P.tipi.filter(t=>t.inRiepilogo).map(t=>t.gruppo))];
+  $("spdBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Personale</h2><span class="actions"><button class="btn" type="button" id="pdXls">Scarica Excel</button>${M?`<button class="btn" type="button" id="pdConf">Tabelle e tipi di documento</button><button class="btn primary" type="button" id="pdNuovo">+ Nuovo dipendente</button>`:""}</span></div>
+   <p class="note">Riepilogo come il foglio del personale: una riga per dipendente, una colonna per tipo di documento (rosso scaduto, arancio entro 60 giorni, blu da fare). Clic su nome o cella: scheda e documenti in un'altra pagina del browser.${P.sensibili?"":" I dati sensibili (es. visite mediche) non sono visibili con il tuo profilo."}${P.areaUtente?" Vedi solo i dipendenti della tua area.":""}</p>
+   <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
+    <label>Cerca<input id="pdQ" type="search" value="${esc(F.q)}" placeholder="nome, matricola, CF…"></label>
+    <label>Area<select id="pdArea" data-nosearch="1"><option value="">Tutte</option>${P.aree.map(a=>`<option value="${a.id}" ${String(a.id)===F.area?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>
+    <label>Mansione<select id="pdMans" data-nosearch="1"><option value="">Tutte</option>${(P.tabelle.mansione||[]).map(a=>`<option value="${a.id}" ${String(a.id)===F.mans?"selected":""}>${esc(a.valore)}</option>`).join("")}</select></label>
+    <label>Patente<select id="pdPat" data-nosearch="1"><option value="">Tutte</option>${P.categoriePatente.map(c=>`<option ${c===F.pat?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
+    <label>Colonne<select id="pdGr" data-nosearch="1"><option value="">Tutte</option>${gruppi.map(g=>`<option ${g===F.gruppo?"selected":""}>${esc(g)}</option>`).join("")}</select></label>
+    <label>Scadenze<select id="pdScad" data-nosearch="1"><option value="">—</option><option value="scaduti" ${F.scad==="scaduti"?"selected":""}>con documenti scaduti</option><option value="60" ${F.scad==="60"?"selected":""}>scaduti o entro 60 giorni</option><option value="dafare" ${F.scad==="dafare"?"selected":""}>con formazioni da fare</option></select></label>
+    <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="pdCess" ${F.cessati?"checked":""}> anche cessati</label></div></div>
+   <div class="cardwide" style="overflow:auto;max-height:75vh"><table class="list" style="font-size:12px"><thead style="position:sticky;top:0;z-index:2"><tr><th style="position:sticky;left:0;background:var(--bg2,#f4f6f8);z-index:3">Dipendente</th><th>Area</th><th>Mansione</th><th>Alloggio</th><th>Telefono</th>${C.map(t=>`<th style="min-width:90px" title="${esc(t.nome)}">${esc(t.nome)}${t.sensibile?" 🔒":""}</th>`).join("")}</tr></thead><tbody>
+   ${L.map(d=>`<tr><td style="position:sticky;left:0;background:#fff;white-space:nowrap"><a href="#strdip/${d.id}" target="_blank" rel="noopener"><b>${esc(dipNome(d))}</b></a><br><span class="note">${esc(d.codiceProject||"")}${d.stato==="cessato"?" · cessato":""}</span></td>
+     <td>${esc(pdArea(d.areaId))}${d.aree.length>1?` <span class="note">+${d.aree.length-1}</span>`:""}</td><td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(pdTab("mansione",d.mansioneId))}">${esc(pdTab("mansione",d.mansioneId))}</td><td>${esc(((P.alloggi.find(a=>a.id===d.alloggioId))||{}).nome||"")}</td><td style="white-space:nowrap">${esc(d.telefono)}</td>
+     ${C.map(t=>{const c=pdCella(d,t);return `<td style="${c.cls?`background:${PD_COL[c.cls]};`:""}white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis" title="${esc(c.title||c.txt)}">${c.txt?`<a href="#strdip/${d.id}/${t.id}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(c.txt)}</a>`:""}</td>`}).join("")}</tr>`).join("")||`<tr><td colspan="${5+C.length}" class="empty">Nessun dipendente.</td></tr>`}</tbody></table></div>
+   <p class="note">${L.length} dipendenti.</p></div>`;
+}
+$("spdBox").addEventListener("change",e=>{const t=e.target,F=S.pdF;if(S.dipEd)return;
+  const m={pdArea:"area",pdMans:"mans",pdPat:"pat",pdGr:"gruppo",pdScad:"scad"};if(m[t.id]){F[m[t.id]]=t.value;renderPd();return}
+  if(t.id==="pdCess"){F.cessati=t.checked;pdApri()}});
+$("spdBox").addEventListener("input",e=>{if(e.target.id==="pdQ"){S.pdF.q=e.target.value;clearTimeout(S.pdT);S.pdT=setTimeout(()=>{renderPd();const x=$("pdQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
+$("spdBox").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b)return;
+  if(b.id==="pdNuovo"){S.dipEd={id:0,cognome:"",nome:"",aree:S.pd.areaUtente?[S.pd.areaUtente]:[],areaId:S.pd.areaUtente||0,dettagli:[],stato:"in_forza",docs:[],versione:0};S.docEd=null;renderPdScheda();return}
+  if(b.id==="pdConf"){showView("strpersconf");return}
+  if(b.id==="pdXls"){pdXls();return}
+  pdClickScheda(e,b)});
+function pdXls(){if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata.");return}
+  const C=pdColonne(),aoa=[["Matricola","Cognome","Nome","Area","Mansione","Alloggio","Telefono","Email",...C.map(t=>t.nome)]];
+  for(const d of pdFiltrati())aoa.push([d.codiceProject,d.cognome,d.nome,pdArea(d.areaId),pdTab("mansione",d.mansioneId),((S.pd.alloggi.find(a=>a.id===d.alloggioId))||{}).nome||"",d.telefono,d.email,...C.map(t=>pdCella(d,t).txt)]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Personale");XLSX.writeFile(wb,`Personale_${oggiIso()}.xlsx`)}
+/* ---------- scheda del dipendente ---------- */
+async function pdScheda(id,tipoId){let d;try{d=(await api("str_dip",undefined,`&id=${id}`)).dipendente}catch(err){strErr(err);return}S.dipEd=d;S.docEd=null;S.dipVai=tipoId||null;renderPdScheda()}
+function pdSel(id,L,val,lab,ro,vuoto){return `<select id="${id}" ${ro?"disabled":""}><option value="">${vuoto||"—"}</option>${L.map(x=>`<option value="${x.id}" ${x.id===+val?"selected":""}>${esc(lab(x))}</option>`).join("")}</select>`}
+function renderPdScheda(){
+  const P=S.pd,D=S.dipEd,M=P.modifica,ro=!M,T=P.tabelle,tv=x=>x.valore;
+  const tipi=P.tipi.filter(t=>(t.attivo||D.docs.some(x=>x.tipoId===t.id))&&t.speciale!=="variazione"&&(P.sensibili||!t.sensibile));
+  const gruppi=[...new Set(tipi.map(t=>t.gruppo))];
+  const docRiga=(x,t)=>{const v=[];
+    if(t.speciale==="patente")v.push((x.categorie||[]).map(c=>`<b>${esc(c.cat)}</b>${c.scadenza?" "+itDate(c.scadenza):""}`).join(", "));
+    if(x.data)v.push(`${t.speciale==="assunzione"?"assunto il":"data"} ${itDate(x.data)}`);if(x.scadenza)v.push(`scadenza <b>${itDate(x.scadenza)}</b>`);if(x.prevista)v.push(`prevista ${itDate(x.prevista)}`);
+    if(x.stato)v.push(`<i>${esc(x.stato)}</i>`);if(x.numero)v.push(`n. ${esc(x.numero)}`);if(x.tronco)v.push(esc(x.tronco));if(x.ore!=null)v.push(`${fmtQ(x.ore)} h`);if(x.livello)v.push(`livello ${esc(x.livello)}`);if(x.rischio)v.push(`rischio ${esc(x.rischio)}`);
+    if(x.tipoContratto)v.push(esc(P.tipiContratto[x.tipoContratto]||x.tipoContratto));if(x.ccnlLivelloId){const l=P.ccnl.flatMap(c=>c.livelli.map(y=>({...y,c}))).find(y=>y.id===x.ccnlLivelloId);if(l)v.push(`${esc(l.c.nome)}${l.c.variante?" "+esc(l.c.variante):""} · ${esc(l.livello)} ${esc(l.qualifica)}`)}
+    if(t.speciale==="permesso"||x.aqId||x.attId||x.contratto)v.push(esc(pdContratto(x)));if(x.giudizio)v.push(esc(x.giudizio));if(x.limitazioni)v.push(`<span title="${esc(x.limitazioni)}">limitazioni: ${esc(x.limitazioni.split("\n").join("; "))}</span>`);
+    if(x.descrizione)v.push(esc(x.descrizione));if(x.note)v.push(`<span class="note">${esc(x.note)}</span>`);
+    return `<tr style="background:${PD_COL[pdStatoDoc(x)]||""}"><td>${v.filter(Boolean).join(" · ")}</td><td class="note" style="white-space:nowrap">${x.nAllegati?`📎 ${x.nAllegati}`:""}</td>
+      <td style="white-space:nowrap;text-align:right">${t.speciale==="ods"?`<a class="btn small" href="api.php?a=str_ods_stampa&id=${x.id}" target="_blank" rel="noopener">Stampa</a>`:""}${t.speciale==="assunzione"&&M?`<button class="btn small" type="button" data-dvar="${x.id}">+ Proroga / variazione</button>`:""}<button class="btn small" type="button" data-ded="${x.id}">${M?"Modifica":"Apri"}</button></td></tr>
+      ${t.speciale==="assunzione"?D.docs.filter(y=>y.padreId===x.id).map(y=>`<tr><td style="padding-left:24px">↳ ${esc(P.tipiContratto[y.tipoContratto]||"Variazione")} ${y.data?"dal "+itDate(y.data):""}${y.scadenza?" · termine "+itDate(y.scadenza):""}${y.note?` · <span class="note">${esc(y.note)}</span>`:""}</td><td class="note">${y.nAllegati?`📎 ${y.nAllegati}`:""}</td><td style="text-align:right"><button class="btn small" type="button" data-ded="${y.id}">${M?"Modifica":"Apri"}</button></td></tr>`).join(""):""}`};
+  const sezDoc=g=>`<div class="wide" style="margin-top:8px"><h3 style="margin:4px 0">${esc(g)}</h3>${tipi.filter(t=>t.gruppo===g).map(t=>{const L=D.docs.filter(x=>x.tipoId===t.id&&!x.padreId).sort((a,b)=>((b.scadenza||b.data||"")+"").localeCompare((a.scadenza||a.data||"")+""));
+    return `<div id="dt-${t.id}" style="margin:4px 0 8px;${S.dipVai===t.id?"outline:2px solid var(--accent);border-radius:6px;padding:4px":""}"><div class="rowflex"><b style="font-size:13px">${esc(t.nome)}${t.sensibile?" 🔒":""}</b>${M&&D.id?`<button class="btn small" type="button" data-dnew="${t.id}">+ ${t.speciale==="permesso"?"Permesso":"Aggiungi"}</button>`:""}</div>
+      ${L.length?`<table class="simple" style="width:100%">${L.map(x=>docRiga(x,t)).join("")}</table>`:`<p class="note" style="margin:2px 0">Nessun documento.</p>`}</div>`}).join("")}</div>`;
+  $("spdBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">${D.id?esc(dipNome(D)):"Nuovo dipendente"}</h2><button class="btn back" type="button" id="pdBack">← Riepilogo</button></div>
+   ${D.id&&D.aggiornato?`<p class="note">Ultima modifica ${esc(itDateTime(D.aggiornato))} ${esc(D.aggiornatoDa)}</p>`:""}
+   ${S.docEd?pdDocForm():""}
+   <form id="pdForm" class="frm" autocomplete="off">
+    <label>Codice Project<input id="dpCp" value="${esc(D.codiceProject||"")}" maxlength="20" ${ro?"disabled":""}></label>
+    <label>Cognome<input id="dpCog" value="${esc(D.cognome)}" required ${ro?"disabled":""}></label><label>Nome<input id="dpNom" value="${esc(D.nome)}" required ${ro?"disabled":""}></label>
+    <label>Sesso<select id="dpSex" data-nosearch="1" ${ro?"disabled":""}><option value=""></option><option value="M" ${D.sesso==="M"?"selected":""}>M</option><option value="F" ${D.sesso==="F"?"selected":""}>F</option></select></label>
+    <label>Codice fiscale<input id="dpCf" value="${esc(D.codiceFiscale||"")}" maxlength="16" ${ro?"disabled":""}></label>
+    <label>Data di nascita<input type="date" id="dpDn" value="${esc(D.dataNascita||"")}" ${ro?"disabled":""}></label>
+    <label>Comune / stato estero di nascita${pdSel("dpLn",T.luogo_nascita||[],D.luogoNascitaId,tv,ro)}</label>
+    <label>Cittadinanza${pdSel("dpCit",T.cittadinanza||[],D.cittadinanzaId,tv,ro)}</label>
+    <label>Email<input id="dpMail" type="email" value="${esc(D.email||"")}" ${ro?"disabled":""}></label><label>Telefono<input id="dpTel" value="${esc(D.telefono||"")}" ${ro?"disabled":""}></label>
+    <label>Mansione${pdSel("dpMan",T.mansione||[],D.mansioneId,tv,ro)}</label>
+    <div class="wide"><b style="font-size:13px">Dettagli mansione</b><div class="flchk">${(T.dettaglio_mansione||[]).filter(x=>x.attivo||D.dettagli.includes(x.id)).map(x=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-ddet="${x.id}" ${D.dettagli.includes(x.id)?"checked":""} ${ro?"disabled":""}> ${esc(x.valore)}</label>`).join("")}</div></div>
+    <label>Area principale${pdSel("dpArea",P.aree,D.areaId,x=>x.nome,ro)}</label>
+    <div class="wide"><b style="font-size:13px">Aree</b> <span class="note">(decidono quali capi cantiere vedono il dipendente)</span><div class="flchk">${P.aree.map(a=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-darea="${a.id}" ${D.aree.includes(a.id)||D.areaId===a.id?"checked":""} ${ro?"disabled":""}> ${esc(a.nome)}</label>`).join("")}</div></div>
+    <label>Alloggio IGSA${pdSel("dpAll",P.alloggi.filter(a=>a.attivo||a.id===D.alloggioId),D.alloggioId,x=>x.nome,ro,"nessuno")}</label>
+    <label>Taglia scarpe${pdSel("dpTs",T.taglia_scarpe||[],D.tagliaScarpeId,tv,ro)}</label><label>Taglia giubbotto${pdSel("dpTg",T.taglia_giubbotto||[],D.tagliaGiubbottoId,tv,ro)}</label>
+    <label>Taglia maglia${pdSel("dpTm",T.taglia_maglia||[],D.tagliaMagliaId,tv,ro)}</label><label>Taglia pantaloni${pdSel("dpTp",T.taglia_pantaloni||[],D.tagliaPantaloniId,tv,ro)}</label>
+    <label>Stato<select id="dpStato" data-nosearch="1" ${ro?"disabled":""}><option value="in_forza">In forza</option><option value="cessato" ${D.stato==="cessato"?"selected":""}>Cessato</option></select></label>
+    <label class="wide">Note<textarea id="dpNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>
+    <div class="actions wide">${D.id&&M?`<button class="btn danger" type="button" id="dpDel">Elimina</button>`:""}<button class="btn back" type="button" id="pdBack2">Annulla</button>${M?`<button class="btn primary" type="submit">Salva anagrafica</button>`:""}</div>
+    ${D.id?gruppi.map(sezDoc).join(""):`<p class="note wide">Salva l'anagrafica per aggiungere documenti, formazione e permessi.</p>`}
+   </form></div>`;
+  if(S.docEd&&S.docEd.id)allCaricaTutti($("pdDocBox"));
+  if(S.dipVai){const el=$("dt-"+S.dipVai);if(el)el.scrollIntoView({block:"center"});S.dipVai=null}
+}
+function pdDocForm(){
+  const P=S.pd,X=S.docEd,t=pdTipo(X.tipoId),c=t.campi,ro=!P.modifica,f=(k,h)=>c.includes(k)?h:"";
+  const ccnlOpt=P.ccnl.map(cc=>`<optgroup label="${esc(cc.nome)}${cc.variante?" "+esc(cc.variante):""}">${cc.livelli.map(l=>`<option value="${l.id}" ${l.id===X.ccnlLivelloId?"selected":""}>${esc(l.livello)} ${esc(l.qualifica)}${l.descrizione?" · "+esc(l.descrizione):""}</option>`).join("")}</optgroup>`).join("");
+  const variaz=t.speciale==="variazione";
+  return `<div id="pdDocBox" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:8px 0"><div class="rowflex"><b>${X.id?"Modifica":"Nuovo"}: ${esc(t.nome)}${t.sensibile?" 🔒 (dato sensibile)":""}</b><button class="btn small" type="button" id="ddAnn">Chiudi</button></div>
+   <form id="pdDocForm" class="frm" autocomplete="off">
+    ${f("data",`<label>${t.speciale==="assunzione"?"Data assunzione":variaz?"Dal":"Data"}<input type="date" id="ddData" value="${esc(X.data||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("scadenza",`<label>${t.speciale==="assunzione"||variaz?"Termine":"Scadenza"}${t.validitaMesi?` <small class="note">(vuota = data + ${t.validitaMesi} mesi)</small>`:""}<input type="date" id="ddScad" value="${esc(X.scadenza||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("prevista",`<label>Data prevista di acquisizione<input type="date" id="ddPrev" value="${esc(X.prevista||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("tipo_contratto",`<label>Tipo<select id="ddTc" data-nosearch="1" ${ro?"disabled":""}><option value=""></option>${Object.entries(P.tipiContratto).filter(([k])=>variaz?["proroga","trasformazione","cessazione"].includes(k):!["proroga","trasformazione","cessazione"].includes(k)).map(([k,v])=>`<option value="${k}" ${k===X.tipoContratto?"selected":""}>${v}</option>`).join("")}</select></label>`)}
+    ${f("ccnl",`<label class="wide">CCNL, livello e qualifica<select id="ddCcnl" ${ro?"disabled":""}><option value="">—</option>${ccnlOpt}</select></label>`)}
+    ${f("numero",`<label>Numero<input id="ddNum" value="${esc(X.numero||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("stato",`<label>Stato<input id="ddStato" value="${esc(X.stato||"")}" list="ddStati" ${ro?"disabled":""}><datalist id="ddStati">${(t.speciale==="patente"?["valida","ritirata","da convertire","non può guidare"]:t.speciale==="permesso"?["","rigettato","sospesa"]:["valido","in rinnovo","appuntamento","illimitato","da fare"]).map(v=>`<option value="${v}">`).join("")}</datalist></label>`)}
+    ${f("ore",`<label>Ore<input id="ddOre" inputmode="decimal" value="${X.ore!=null?esc(String(X.ore).replace(".",",")):""}" ${ro?"disabled":""}></label>`)}
+    ${f("livello",`<label>Livello<input id="ddLiv" value="${esc(X.livello||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("rischio",`<label>Livello di rischio<select id="ddRis" data-nosearch="1" ${ro?"disabled":""}>${["","basso","medio","alto"].map(v=>`<option ${v===X.rischio?"selected":""}>${v}</option>`).join("")}</select></label>`)}
+    ${f("tronco",`<label>Tronco<input id="ddTr" value="${esc(X.tronco||"")}" placeholder="es. DT3" ${ro?"disabled":""}></label>`)}
+    ${f("contratto",`<label class="wide">Accordo quadro o attuativo<select id="ddCon" ${ro?"disabled":""}><option value="">—</option><optgroup label="Accordi quadro">${P.aq.map(a=>`<option value="aq:${a.id}" ${a.id===X.aqId&&!X.attId?"selected":""}>${esc(a.codice)} · ${esc(a.descrizione)}${a.cliente?" ("+esc(a.cliente)+")":""}</option>`).join("")}</optgroup><optgroup label="Attuativi">${P.att.map(a=>`<option value="att:${a.id}" ${a.id===X.attId?"selected":""}>${esc(a.codice)} · ${esc(a.descrizione)}${a.cliente?" ("+esc(a.cliente)+")":""}</option>`).join("")}</optgroup></select></label>
+      <label>Codice contratto del cliente<input id="ddCc" value="${esc(X.contratto||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("categorie",`<div class="wide"><b style="font-size:13px">Categorie e abilitazioni</b><table class="simple">${(X.categorie||[]).map((k,i)=>`<tr><td><select data-dcat="${i}" data-nosearch="1" ${ro?"disabled":""}>${P.categoriePatente.map(v=>`<option ${v===k.cat?"selected":""}>${v}</option>`).join("")}</select></td><td><input type="date" data-dcs="${i}" value="${esc(k.scadenza||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-dcdel="${i}">✕</button>`}</td></tr>`).join("")}</table>${ro?"":`<button class="btn small" type="button" id="ddCatAdd">+ Categoria</button>`}</div>`)}
+    ${f("giudizio",`<label>Giudizio<select id="ddGiu" data-nosearch="1" ${ro?"disabled":""}>${["","idoneo","idoneo con prescrizioni","idoneo con limitazioni","non idoneo temporaneo","non idoneo permanente"].map(v=>`<option ${v===X.giudizio?"selected":""}>${v}</option>`).join("")}</select></label>`)}
+    ${f("limitazioni",`<label class="wide">Limitazioni / prescrizioni (una per riga)<textarea id="ddLim" rows="3" ${ro?"disabled":""}>${esc(X.limitazioni||"")}</textarea></label>${t.speciale==="visita"&&!ro?`<label class="chk wide" style="flex-direction:row"><input type="checkbox" id="ddOds" ${X.id?"":"checked"}> genera l'ordine di servizio con le limitazioni (visibile a chi non vede i dati sensibili)</label>`:""}`)}
+    ${f("descrizione",`<label class="wide">Descrizione<textarea id="ddDesc" rows="2" ${ro?"disabled":""}>${esc(X.descrizione||"")}</textarea></label>`)}
+    <label class="wide">Note<input id="ddNote" value="${esc(X.note||"")}" ${ro?"disabled":""}></label>
+    ${X.id?allBoxHtml("str_dipdoc",X.id,"Allegati (documento firmato, attestato, copia della patente…)"):`<p class="note wide">Salva per allegare il documento.</p>`}
+    <div class="actions wide">${X.id&&!ro?`<button class="btn danger" type="button" id="ddDel">Elimina</button>`:""}${ro?"":`<button class="btn primary" type="submit">Salva documento</button>`}</div>
+   </form></div>`;
+}
+function pdLeggiDoc(){const X=S.docEd;if(!X||!$("pdDocForm"))return;const v=id=>$(id)?$(id).value:undefined;
+  Object.assign(X,{data:v("ddData")??X.data,scadenza:v("ddScad")??X.scadenza,prevista:v("ddPrev")??X.prevista,tipoContratto:v("ddTc")??X.tipoContratto,ccnlLivelloId:$("ddCcnl")?+$("ddCcnl").value||0:X.ccnlLivelloId,numero:v("ddNum")??X.numero,
+    stato:v("ddStato")??X.stato,ore:$("ddOre")?($("ddOre").value.trim()===""?null:parseImp($("ddOre").value)):X.ore,livello:v("ddLiv")??X.livello,rischio:v("ddRis")??X.rischio,tronco:v("ddTr")??X.tronco,contratto:v("ddCc")??X.contratto,
+    giudizio:v("ddGiu")??X.giudizio,limitazioni:v("ddLim")??X.limitazioni,descrizione:v("ddDesc")??X.descrizione,note:v("ddNote")??X.note});
+  if($("ddCon")){const [k,id]=($("ddCon").value||":").split(":");X.aqId=k==="aq"?+id:0;X.attId=k==="att"?+id:0}
+  document.querySelectorAll("[data-dcat]").forEach(s=>X.categorie[+s.dataset.dcat].cat=s.value);document.querySelectorAll("[data-dcs]").forEach(s=>X.categorie[+s.dataset.dcs].scadenza=s.value)}
+function pdLeggiDip(){const D=S.dipEd;if(!$("pdForm"))return;const v=id=>$(id).value;
+  Object.assign(D,{codiceProject:v("dpCp"),cognome:v("dpCog"),nome:v("dpNom"),sesso:v("dpSex"),codiceFiscale:v("dpCf"),dataNascita:v("dpDn"),luogoNascitaId:+v("dpLn")||0,cittadinanzaId:+v("dpCit")||0,email:v("dpMail"),telefono:v("dpTel"),
+    mansioneId:+v("dpMan")||0,areaId:+v("dpArea")||0,alloggioId:+v("dpAll")||0,tagliaScarpeId:+v("dpTs")||0,tagliaGiubbottoId:+v("dpTg")||0,tagliaMagliaId:+v("dpTm")||0,tagliaPantaloniId:+v("dpTp")||0,stato:v("dpStato"),note:v("dpNote"),
+    dettagli:[...document.querySelectorAll("[data-ddet]:checked")].map(x=>+x.dataset.ddet),aree:[...document.querySelectorAll("[data-darea]:checked")].map(x=>+x.dataset.darea)})}
+async function pdClickScheda(e,b){const D=S.dipEd;if(!D)return;
+  if(b.id==="pdBack"||b.id==="pdBack2"){S.dipEd=null;S.docEd=null;if(location.hash.startsWith("#strdip"))history.replaceState(null,"","#strpersonale");pdApri();return}
+  if(b.dataset.dnew){pdLeggiDip();const t=pdTipo(+b.dataset.dnew);S.docEd={id:0,tipoId:t.id,categorie:t.speciale==="patente"?[{cat:"B",scadenza:""}]:[],stato:""};renderPdScheda();scrollTo(0,0);return}
+  if(b.dataset.dvar){pdLeggiDip();const v=S.pd.tipi.find(t=>t.speciale==="variazione");if(!v){toast("Manca il tipo «variazione»");return}S.docEd={id:0,tipoId:v.id,padreId:+b.dataset.dvar,tipoContratto:"proroga"};renderPdScheda();scrollTo(0,0);return}
+  if(b.dataset.ded){pdLeggiDip();S.docEd=clone(D.docs.find(x=>x.id===+b.dataset.ded));renderPdScheda();scrollTo(0,0);return}
+  if(b.id==="ddAnn"){S.docEd=null;renderPdScheda();return}
+  if(b.id==="ddCatAdd"){pdLeggiDoc();S.docEd.categorie.push({cat:"C",scadenza:""});renderPdScheda();return}
+  if(b.dataset.dcdel!==undefined){pdLeggiDoc();S.docEd.categorie.splice(+b.dataset.dcdel,1);renderPdScheda();return}
+  if(b.id==="ddDel"){if(!(await ask("Eliminare il documento con i suoi allegati?","Elimina")))return;try{await api("str_dipdoc_elimina",{id:S.docEd.id});S.docEd=null;pdScheda(D.id)}catch(err){strErr(err)}return}
+  if(b.id==="dpDel"){if(!(await ask(`Eliminare ${dipNome(D)}?`,"Elimina")))return;try{await api("str_dip_elimina",{id:D.id});S.dipEd=null;pdApri()}catch(err){strErr(err)}}}
+$("spdBox").addEventListener("submit",async e=>{e.preventDefault();const D=S.dipEd;
+  if(e.target.id==="pdDocForm"){pdLeggiDoc();const X=S.docEd;
+    try{const r=await api("str_dipdoc_salva",{...X,dipendenteId:D.id,generaOds:$("ddOds")?$("ddOds").checked:false});toast(r.odsId?"Documento salvato e ordine di servizio generato":"Documento salvato");
+      await pdScheda(D.id);S.docEd=clone(S.dipEd.docs.find(x=>x.id===r.id))||null;renderPdScheda();if(r.odsId)window.open(`api.php?a=str_ods_stampa&id=${r.odsId}`,"_blank")}catch(err){strErr(err)}return}
+  pdLeggiDip();try{const r=await api("str_dip_salva",D);toast("Anagrafica salvata");await pdCarica();pdScheda(r.id)}catch(err){strErr(err)}});
+
+/* ---------- tabelle del personale: tipi di documento, valori, alloggi, CCNL ---------- */
+async function pcApri(){try{S.pd=await api("str_pers_dati")}catch(err){strErr(err);return}renderPc()}
+function renderPc(){
+  const P=S.pd,tab=S.pcTab||"tipi",M=P.modifica,E=S.pcEd;
+  const CAMPI=Object.keys(DIP_CAMPI_LAB);
+  let h="";
+  if(tab==="tipi")h=`<p class="note">Ogni tipo di documento può avere i campi che servono; «nel riepilogo» lo mostra come colonna; «sensibile» lo rende visibile solo a chi ha il permesso dei dati sensibili; la validità calcola la scadenza dalla data.</p>
+    ${E?`<form id="pcForm" class="frm" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px">
+      <label class="wide">Nome<input id="pcNome" value="${esc(E.nome||"")}" required></label><label>Gruppo<input id="pcGr" value="${esc(E.gruppo||"Formazione")}" list="pcGrL"><datalist id="pcGrL">${[...new Set(P.tipi.map(t=>t.gruppo))].map(g=>`<option value="${esc(g)}">`).join("")}</datalist></label>
+      <label>Validità (mesi)<input id="pcVal" inputmode="numeric" value="${E.validitaMesi||""}"></label><label>Ordine<input id="pcOrd" inputmode="numeric" value="${E.ordine||0}"></label>
+      <label class="chk"><input type="checkbox" id="pcRie" ${E.inRiepilogo!==0?"checked":""}> nel riepilogo</label><label class="chk"><input type="checkbox" id="pcSens" ${E.sensibile?"checked":""} ${P.sensibili?"":"disabled"}> sensibile</label><label class="chk"><input type="checkbox" id="pcAtt" ${E.attivo!==0?"checked":""}> attivo</label>
+      <div class="wide"><b style="font-size:13px">Campi</b>${E.speciale?` <span class="note">(tipo di sistema «${esc(E.speciale)}»)</span>`:""}<div class="flchk">${CAMPI.map(k=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-pccampo="${k}" ${(E.campi||["data","scadenza","prevista"]).includes(k)?"checked":""}> ${esc(DIP_CAMPI_LAB[k])}</label>`).join("")}</div></div>
+      <div class="actions wide">${E.id&&!E.speciale?`<button class="btn danger" type="button" id="pcDel">Elimina</button>`:""}<button class="btn" type="button" id="pcAnn">Chiudi</button><button class="btn primary" type="submit">Salva</button></div></form>`:""}
+    <table class="list"><thead><tr><th>Tipo di documento</th><th>Gruppo</th><th>Campi</th><th class="num">Validità</th><th>Riepilogo</th><th>Sensibile</th></tr></thead><tbody>${P.tipi.map(t=>`<tr class="click" data-pct="${t.id}"><td><b>${esc(t.nome)}</b>${t.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${esc(t.gruppo)}</td><td class="note">${t.campi.map(k=>DIP_CAMPI_LAB[k]).join(", ")}</td><td class="num">${t.validitaMesi?t.validitaMesi+" mesi":""}</td><td>${t.inRiepilogo?"✓":""}</td><td>${t.sensibile?"🔒":""}</td></tr>`).join("")}</tbody></table>`;
+  if(tab==="tabelle"){const tp=S.pcTabT||"mansione",L=P.tabelle[tp]||[];
+    h=`<div class="actions" style="justify-content:flex-start;margin-bottom:8px">${Object.entries(P.nomiTabelle).map(([k,v])=>`<button type="button" class="btn small ${k===tp?"primary":""}" data-pctt="${k}">${esc(v)}</button>`).join("")}</div>
+     ${M?`<div style="display:flex;gap:6px;margin-bottom:8px"><input id="pcVal1" placeholder="nuovo valore"${tp==="luogo_nascita"?"":""}>${tp==="luogo_nascita"?`<input id="pcCod1" placeholder="codice catastale" style="width:130px">`:""}<button class="btn small primary" type="button" id="pcAddVal">Aggiungi</button></div>`:""}
+     <table class="list" style="max-width:700px"><tbody>${L.map(x=>`<tr><td>${M?`<input data-pcv="${x.id}" value="${esc(x.valore)}">`:esc(x.valore)}</td>${tp==="luogo_nascita"?`<td>${M?`<input data-pcc="${x.id}" value="${esc(x.codice)}" style="width:90px">`:esc(x.codice)}</td>`:""}<td>${M?`<label class="chk" style="flex-direction:row"><input type="checkbox" data-pca="${x.id}" ${x.attivo?"checked":""}> attivo</label>`:""}</td><td>${M?`<button class="btn small" type="button" data-pcsv="${x.id}">Salva</button> <button class="btn small danger" type="button" data-pcdv="${x.id}">✕</button>`:""}</td></tr>`).join("")||`<tr><td class="empty">Nessun valore.</td></tr>`}</tbody></table>`}
+  if(tab==="alloggi")h=`${E?`<form id="pcForm" class="frm" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px"><label>Nome<input id="paNome" value="${esc(E.nome||"")}" required></label><label class="wide">Indirizzo<input id="paInd" value="${esc(E.indirizzo||"")}"></label><label>Posti letto<input id="paPosti" inputmode="numeric" value="${E.posti||""}"></label><label class="chk"><input type="checkbox" id="paAtt" ${E.attivo!==0?"checked":""}> attivo</label><label class="wide">Note<input id="paNote" value="${esc(E.note||"")}"></label>
+      <div class="actions wide">${E.id?`<button class="btn danger" type="button" id="pcDel">Elimina</button>`:""}<button class="btn" type="button" id="pcAnn">Chiudi</button><button class="btn primary" type="submit">Salva</button></div></form>`:""}
+    ${M?`<button class="btn small primary" type="button" id="pcNuovo">+ Nuovo alloggio</button>`:""}
+    <table class="list"><thead><tr><th>Alloggio</th><th>Indirizzo</th><th class="num">Posti</th><th class="num">Occupanti</th></tr></thead><tbody>${P.alloggi.map(a=>`<tr class="click" data-pcal="${a.id}"><td><b>${esc(a.nome)}</b>${a.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${esc(a.indirizzo)}</td><td class="num">${a.posti??""}</td><td class="num">${P.dipendenti.filter(d=>d.alloggioId===a.id).length}</td></tr>`).join("")}</tbody></table>`;
+  if(tab==="ccnl")h=`${E?`<form id="pcForm" class="frm" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px"><label>CCNL<input id="pcNome" value="${esc(E.nome||"")}" required placeholder="es. Agricoltura"></label><label>Variante territoriale<input id="pcVar" value="${esc(E.variante||"")}" placeholder="es. RA"></label><label class="chk"><input type="checkbox" id="pcAtt" ${E.attivo!==0?"checked":""}> attivo</label><label class="wide">Note<input id="pcNote" value="${esc(E.note||"")}"></label>
+      <div class="wide"><b style="font-size:13px">Livelli e qualifiche</b><table class="simple">${(E.livelli||[]).map((l,i)=>`<tr><td><input data-pcl="${i}" data-k="livello" value="${esc(l.livello)}" placeholder="livello" style="width:90px"></td><td><input data-pcl="${i}" data-k="qualifica" value="${esc(l.qualifica)}" placeholder="qualifica"></td><td><input data-pcl="${i}" data-k="descrizione" value="${esc(l.descrizione||"")}" placeholder="descrizione"></td><td><button class="btn small danger" type="button" data-pcld="${i}">✕</button></td></tr>`).join("")}</table><button class="btn small" type="button" id="pcLadd">+ Livello</button></div>
+      ${E.id?allBoxHtml("str_ccnl",E.id,"Testo del CCNL e allegati"):""}
+      <div class="actions wide">${E.id?`<button class="btn danger" type="button" id="pcDel">Elimina</button>`:""}<button class="btn" type="button" id="pcAnn">Chiudi</button><button class="btn primary" type="submit">Salva</button></div></form>`:""}
+    ${M?`<button class="btn small primary" type="button" id="pcNuovo">+ Nuovo CCNL</button>`:""}
+    <table class="list"><thead><tr><th>CCNL</th><th>Variante</th><th>Livelli</th><th></th></tr></thead><tbody>${P.ccnl.map(c=>`<tr class="click" data-pcc2="${c.id}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.variante)}</td><td class="note">${c.livelli.map(l=>`${esc(l.livello)} ${esc(l.qualifica)}`).join(", ")}</td><td class="note">${c.nAllegati?`📎 ${c.nAllegati}`:""}</td></tr>`).join("")}</tbody></table>`;
+  $("spcBox").innerHTML=`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">Personale: tabelle e tipi di documento</h2><button class="btn back" type="button" id="pcBack">← Personale</button></div>
+    <div class="actions" style="justify-content:flex-start;margin:8px 0">${[["tipi","Tipi di documento"],["tabelle","Tabelle"],["alloggi","Alloggi"],["ccnl","CCNL e livelli"]].map(([k,v])=>`<button type="button" class="btn ${k===tab?"primary":""}" data-pctab="${k}">${v}</button>`).join("")}</div>${h}</div>`;
+  if(E&&E.id&&tab==="ccnl")allCaricaTutti($("spcBox"));
+}
+function pcLeggiLiv(){document.querySelectorAll("[data-pcl]").forEach(i=>S.pcEd.livelli[+i.dataset.pcl][i.dataset.k]=i.value)}
+$("spcBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr");if(!b)return;const P=S.pd,tab=S.pcTab||"tipi";
+  if(b.id==="pcBack"){showView("strpersonale");return}
+  if(b.dataset.pctab){S.pcTab=b.dataset.pctab;S.pcEd=null;renderPc();return}
+  if(b.dataset.pctt){S.pcTabT=b.dataset.pctt;renderPc();return}
+  if(b.dataset.pct){S.pcEd=clone(P.tipi.find(t=>t.id===+b.dataset.pct));renderPc();return}
+  if(b.dataset.pcal){S.pcEd=clone(P.alloggi.find(t=>t.id===+b.dataset.pcal));renderPc();return}
+  if(b.dataset.pcc2){S.pcEd=clone(P.ccnl.find(t=>t.id===+b.dataset.pcc2));renderPc();return}
+  if(b.id==="pcNuovo"){S.pcEd=tab==="ccnl"?{id:0,livelli:[],attivo:1}:{id:0,attivo:1};renderPc();return}
+  if(b.id==="pcAnn"){S.pcEd=null;renderPc();return}
+  if(b.id==="pcLadd"){pcLeggiLiv();S.pcEd.livelli.push({id:0,livello:"",qualifica:"",descrizione:""});renderPc();return}
+  if(b.dataset.pcld!==undefined){pcLeggiLiv();S.pcEd.livelli.splice(+b.dataset.pcld,1);renderPc();return}
+  if(b.id==="pcDel"){if(!(await ask("Eliminare?","Elimina")))return;try{if(tab==="tipi")await api("str_doctipo_elimina",{id:S.pcEd.id});else await api("str_perstab_elimina",{cosa:tab==="alloggi"?"alloggio":"ccnl",id:S.pcEd.id});S.pcEd=null;pcApri()}catch(err){strErr(err)}return}
+  if(b.id==="pcAddVal"){try{await api("str_perstab_salva",{cosa:"tabella",tipo:S.pcTabT||"mansione",valore:$("pcVal1").value,codice:$("pcCod1")?$("pcCod1").value:"",attivo:1});pcApri()}catch(err){strErr(err)}return}
+  if(b.dataset.pcsv){const id=+b.dataset.pcsv;try{await api("str_perstab_salva",{cosa:"tabella",id,tipo:S.pcTabT||"mansione",valore:document.querySelector(`[data-pcv="${id}"]`).value,codice:document.querySelector(`[data-pcc="${id}"]`)?.value||"",attivo:document.querySelector(`[data-pca="${id}"]`).checked});toast("Salvato");pcApri()}catch(err){strErr(err)}return}
+  if(b.dataset.pcdv){try{await api("str_perstab_elimina",{cosa:"tabella",id:+b.dataset.pcdv});pcApri()}catch(err){strErr(err)}}});
+$("spcBox").addEventListener("submit",async e=>{e.preventDefault();const tab=S.pcTab||"tipi",E=S.pcEd;
+  try{if(tab==="tipi")await api("str_doctipo_salva",{id:E.id||0,nome:$("pcNome").value,gruppo:$("pcGr").value,validitaMesi:+$("pcVal").value||0,ordine:+$("pcOrd").value||0,inRiepilogo:$("pcRie").checked,sensibile:$("pcSens").checked,attivo:$("pcAtt").checked,campi:[...document.querySelectorAll("[data-pccampo]:checked")].map(x=>x.dataset.pccampo)});
+    if(tab==="alloggi")await api("str_perstab_salva",{cosa:"alloggio",id:E.id||0,nome:$("paNome").value,indirizzo:$("paInd").value,posti:+$("paPosti").value||0,note:$("paNote").value,attivo:$("paAtt").checked});
+    if(tab==="ccnl"){pcLeggiLiv();await api("str_perstab_salva",{cosa:"ccnl",id:E.id||0,nome:$("pcNome").value,variante:$("pcVar").value,note:$("pcNote").value,attivo:$("pcAtt").checked,livelli:E.livelli})}
+    toast("Salvato");S.pcEd=null;pcApri()}catch(err){strErr(err)}});
 
 /* ================= Acquisti (tutte le divisioni): fornitori, articoli, documenti, richieste d'acquisto, notifiche ================= */
 const acqF=()=>S.user&&S.user.divisione==="strade"?"str_anagrafiche":"acq_anagrafiche";

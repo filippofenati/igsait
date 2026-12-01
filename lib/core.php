@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 54;
+const SCHEMA_VERSIONE = 55;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -275,22 +275,24 @@ const FUNZIONI_STRADE = [
     'str_prestazioni' => ['Documenti prestazione dei cantieri (personale, mezzi, attrezzature, materiali, meteo)', 'sezione'],
     'str_costi'       => ['Costi e contabilità dei cantieri (vista del capo cantiere: costi per giorno, voci di elenco prezzi, costi/ricavi)', 'sezione'],
     'str_tariffe'     => ['Costi orari per mese di dipendenti, mezzi e attrezzature', 'sezione'],
+    'str_personale'   => ['Personale: anagrafica dei dipendenti, documenti, formazione e abilitazioni', 'sezione'],
+    'str_dip_sensibili' => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],
     'str_importi'     => ['Vedere importi e residui (accordi, attuativi, ODL, cantieri)', 'azione'],
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
 ];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'titolare'      => ['str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'acquisti'      => ['str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'capo_cantiere' => ['str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'capo_cantiere' => ['str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     'magazzino'     => ['str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
 const CLI_FACILITY = "(FIND_IN_SET('facility', c.divisioni) > 0 OR EXISTS (SELECT 1 FROM cantieri kx WHERE kx.cliente_id = c.id))";
-const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni'];   // allegati della divisione stradale => funzione
+const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
 const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)
@@ -386,7 +388,7 @@ function richiedi_perm(string $f, string $liv = 'L'): array
 
 /* ================= azienda di lavoro (scelta al login) ================= */
 /** Tabelle con i dati separati per azienda (colonna azienda_id). */
-const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_voci', 'str_listini', 'str_mezzi', 'str_attrezzature', 'str_prestazioni'];
+const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_voci', 'str_listini', 'str_mezzi', 'str_attrezzature', 'str_prestazioni', 'str_dipendenti', 'str_alloggi', 'str_ccnl', 'str_doc_tipi', 'str_tabelle'];
 
 /** tipo => [tabella, colonne che identificano lo stesso elemento in un'altra azienda] */
 const DUP_TABELLE = [
@@ -774,7 +776,7 @@ function aggiorna_schema(): void
         $pdo->exec("ALTER TABLE tipi_allegato ADD ambito ENUM('richiesta','cliente') NOT NULL DEFAULT 'richiesta', ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0");
         $pdo->exec("INSERT IGNORE INTO tipi_allegato (nome, in_fatturazione, attivo, ambito, campi_contratto) VALUES ('Contratto', 0, 1, 'cliente', 1), ('Capitolato', 0, 1, 'cliente', 0)");
     }
-    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
+    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_dipdoc','str_ccnl','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
     $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_cliente (
       id INT AUTO_INCREMENT PRIMARY KEY, cliente_id INT NOT NULL, tipo_allegato_id INT NULL, descrizione VARCHAR(200) NOT NULL DEFAULT '',
       data_inizio DATE NULL, data_fine DATE NULL, data_rinnovo DATE NULL, istat TINYINT(1) NOT NULL DEFAULT 0, note TEXT NULL,
@@ -1220,6 +1222,46 @@ function aggiorna_schema(): void
       origine VARCHAR(12) NOT NULL DEFAULT 'manuale', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_cont_cant (cantiere_id, data),
       CONSTRAINT fk_cont_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_cont_cant FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id),
       CONSTRAINT fk_cont_voce FOREIGN KEY (voce_id) REFERENCES str_voci(id), CONSTRAINT fk_cont_list FOREIGN KEY (listino_id) REFERENCES str_listini(id) ON DELETE SET NULL) $T");
+    // v55: personale della divisione Strade (anagrafica separata dalla Facility), tabelle, alloggi, CCNL con livelli, tipi di documento configurabili, documenti dei dipendenti,
+    //      abilitazioni richieste da mezzi e attrezzature; BAW e convalidatore su accordi quadro e attuativi
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_tabelle (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, tipo VARCHAR(30) NOT NULL, valore VARCHAR(150) NOT NULL, codice VARCHAR(20) NOT NULL DEFAULT '',
+      ordine INT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_stab (azienda_id, tipo, valore), CONSTRAINT fk_stab_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_alloggi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, nome VARCHAR(100) NOT NULL, indirizzo VARCHAR(200) NOT NULL DEFAULT '', posti SMALLINT NULL,
+      note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY uk_allog (azienda_id, nome),
+      CONSTRAINT fk_allog_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_ccnl (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, nome VARCHAR(100) NOT NULL, variante VARCHAR(60) NOT NULL DEFAULT '', note TEXT NULL,
+      attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY uk_ccnl (azienda_id, nome, variante),
+      CONSTRAINT fk_ccnl_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_ccnl_livelli (id INT AUTO_INCREMENT PRIMARY KEY, ccnl_id INT NOT NULL, livello VARCHAR(40) NOT NULL, qualifica VARCHAR(80) NOT NULL DEFAULT '',
+      descrizione VARCHAR(200) NOT NULL DEFAULT '', ordine INT NOT NULL DEFAULT 0, UNIQUE KEY uk_ccl (ccnl_id, livello, qualifica), CONSTRAINT fk_ccl_ccnl FOREIGN KEY (ccnl_id) REFERENCES str_ccnl(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_dipendenti (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice_project VARCHAR(20) NULL, cognome VARCHAR(80) NOT NULL, nome VARCHAR(80) NOT NULL DEFAULT '',
+      sesso CHAR(1) NOT NULL DEFAULT '', codice_fiscale VARCHAR(16) NOT NULL DEFAULT '', data_nascita DATE NULL, luogo_nascita_id INT NULL, cittadinanza_id INT NULL, email VARCHAR(160) NOT NULL DEFAULT '',
+      telefono VARCHAR(40) NOT NULL DEFAULT '', mansione_id INT NULL, dettagli_mansione VARCHAR(255) NOT NULL DEFAULT '', alloggio_id INT NULL, area_id INT NULL,
+      taglia_scarpe_id INT NULL, taglia_giubbotto_id INT NULL, taglia_maglia_id INT NULL, taglia_pantaloni_id INT NULL, stato ENUM('in_forza','cessato') NOT NULL DEFAULT 'in_forza',
+      note TEXT NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', versione INT NOT NULL DEFAULT 1,
+      UNIQUE KEY uk_sdip_prj (azienda_id, codice_project), KEY k_sdip_cf (codice_fiscale), KEY k_sdip_nome (cognome, nome),
+      CONSTRAINT fk_sdip_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_sdip_luogo FOREIGN KEY (luogo_nascita_id) REFERENCES str_tabelle(id),
+      CONSTRAINT fk_sdip_citt FOREIGN KEY (cittadinanza_id) REFERENCES str_tabelle(id), CONSTRAINT fk_sdip_mans FOREIGN KEY (mansione_id) REFERENCES str_tabelle(id),
+      CONSTRAINT fk_sdip_allog FOREIGN KEY (alloggio_id) REFERENCES str_alloggi(id), CONSTRAINT fk_sdip_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_dip_aree (dipendente_id INT NOT NULL, area_id INT NOT NULL, PRIMARY KEY (dipendente_id, area_id),
+      CONSTRAINT fk_sda_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE CASCADE, CONSTRAINT fk_sda_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_doc_tipi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(30) NOT NULL, nome VARCHAR(120) NOT NULL, gruppo VARCHAR(40) NOT NULL DEFAULT 'Formazione',
+      speciale VARCHAR(20) NOT NULL DEFAULT '', campi VARCHAR(255) NOT NULL DEFAULT 'scadenza,prevista', validita_mesi SMALLINT NULL, sensibile TINYINT(1) NOT NULL DEFAULT 0, in_riepilogo TINYINT(1) NOT NULL DEFAULT 1,
+      ordine INT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY uk_sdt (azienda_id, codice), CONSTRAINT fk_sdt_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_dip_doc (id INT AUTO_INCREMENT PRIMARY KEY, dipendente_id INT NOT NULL, tipo_id INT NOT NULL, padre_id INT NULL, data DATE NULL, scadenza DATE NULL, prevista DATE NULL,
+      stato VARCHAR(30) NOT NULL DEFAULT '', numero VARCHAR(60) NOT NULL DEFAULT '', ore DECIMAL(6,1) NULL, livello VARCHAR(40) NOT NULL DEFAULT '', rischio VARCHAR(20) NOT NULL DEFAULT '', tronco VARCHAR(20) NOT NULL DEFAULT '',
+      aq_id INT NULL, att_id INT NULL, contratto_cliente VARCHAR(60) NOT NULL DEFAULT '', ccnl_livello_id INT NULL, tipo_contratto VARCHAR(30) NOT NULL DEFAULT '', categorie TEXT NULL,
+      giudizio VARCHAR(60) NOT NULL DEFAULT '', limitazioni TEXT NULL, descrizione TEXT NULL, note TEXT NULL, origine VARCHAR(12) NOT NULL DEFAULT '',
+      creato DATETIME NOT NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_sdd_dip (dipendente_id, tipo_id), KEY k_sdd_scad (scadenza),
+      CONSTRAINT fk_sdd_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE CASCADE, CONSTRAINT fk_sdd_tipo FOREIGN KEY (tipo_id) REFERENCES str_doc_tipi(id),
+      CONSTRAINT fk_sdd_padre FOREIGN KEY (padre_id) REFERENCES str_dip_doc(id) ON DELETE CASCADE, CONSTRAINT fk_sdd_aq FOREIGN KEY (aq_id) REFERENCES str_accordi_quadro(id),
+      CONSTRAINT fk_sdd_att FOREIGN KEY (att_id) REFERENCES str_attuativi(id), CONSTRAINT fk_sdd_ccl FOREIGN KEY (ccnl_livello_id) REFERENCES str_ccnl_livelli(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_risorsa_abilitazioni (id INT AUTO_INCREMENT PRIMARY KEY, genere ENUM('mezzo','attrezzatura') NOT NULL, ref_id INT NOT NULL, tipo_id INT NOT NULL,
+      categoria VARCHAR(10) NOT NULL DEFAULT '', UNIQUE KEY uk_sra (genere, ref_id, tipo_id, categoria), CONSTRAINT fk_sra_tipo FOREIGN KEY (tipo_id) REFERENCES str_doc_tipi(id) ON DELETE CASCADE) $T");
+    foreach (['str_accordi_quadro', 'str_attuativi'] as $tab) if (!colonna_esiste($tab, 'baw_cantiere'))
+        $pdo->exec("ALTER TABLE $tab ADD convalidatore VARCHAR(100) NOT NULL DEFAULT '', ADD baw_cantiere VARCHAR(40) NOT NULL DEFAULT '', ADD baw_cantiere_scad DATE NULL, ADD baw_mezzi VARCHAR(40) NOT NULL DEFAULT '', ADD baw_mezzi_scad DATE NULL");
+    if (!colonna_esiste('str_prest_righe', 'operatore_id')) $pdo->exec('ALTER TABLE str_prest_righe ADD operatore_id INT NULL AFTER attrezzatura_id, ADD avvisi VARCHAR(500) NOT NULL DEFAULT \'\'');
+    if ($v < 55) migra_dipendenti_strade($pdo);
     foreach (STR_TABELLE as $tp => $tab) if (!colonna_esiste($tab, 'listino_id')) $pdo->exec("ALTER TABLE $tab ADD listino_id INT NULL, ADD CONSTRAINT fk_{$tp}_list FOREIGN KEY (listino_id) REFERENCES str_listini(id)");
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);
@@ -1259,6 +1301,24 @@ function migra_str_contratti(PDO $pdo): void
     try { $pdo->exec('ALTER TABLE str_cantieri DROP FOREIGN KEY fk_scant_contr'); } catch (Throwable $e) {}
     if (colonna_esiste('str_cantieri', 'contratto_id')) $pdo->exec('ALTER TABLE str_cantieri DROP COLUMN contratto_id');
     $pdo->exec('DROP TABLE str_contratti');
+}
+
+/** v55: le righe dei documenti prestazione e i costi orari passano dai dipendenti della Facility all'anagrafica del personale Strade (si copiano le persone già usate). */
+function migra_dipendenti_strade(PDO $pdo): void
+{
+    $map = [];
+    foreach ($pdo->query("SELECT DISTINCT d.* FROM dipendenti d WHERE d.id IN (SELECT dipendente_id FROM str_prest_righe WHERE dipendente_id IS NOT NULL) OR d.id IN (SELECT ref_id FROM str_costi_orari WHERE genere = 'dipendente')") as $d) {
+        $p = explode(' ', trim($d['nominativo']), 2);
+        $pdo->prepare("INSERT INTO str_dipendenti (azienda_id, codice_project, cognome, nome, codice_fiscale, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), 'aggiornamento')")
+            ->execute([$d['azienda_id'], $d['codice_project'] ?: null, $p[0], $p[1] ?? '', (string)($d['codice_fiscale'] ?? '')]);
+        $map[(int)$d['id']] = (int)$pdo->lastInsertId();
+    }
+    try { $pdo->exec('ALTER TABLE str_prest_righe DROP FOREIGN KEY fk_pr_dip'); } catch (Throwable $e) {}
+    foreach ($map as $old => $new) {
+        $pdo->prepare('UPDATE str_prest_righe SET dipendente_id = ? WHERE dipendente_id = ?')->execute([$new, $old]);
+        $pdo->prepare("UPDATE str_costi_orari SET ref_id = ? WHERE genere = 'dipendente' AND ref_id = ?")->execute([$new, $old]);
+    }
+    $pdo->exec('ALTER TABLE str_prest_righe ADD CONSTRAINT fk_pr_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id), ADD CONSTRAINT fk_pr_oper FOREIGN KEY (operatore_id) REFERENCES str_dipendenti(id)');
 }
 
 /* ---------- dipendenti (anagrafica) ---------- */
@@ -1959,3 +2019,4 @@ require_once __DIR__ . '/integrita.php';
 require_once __DIR__ . '/storico.php';
 require_once __DIR__ . '/posta.php';
 require_once __DIR__ . '/strade.php';
+require_once __DIR__ . '/personale.php';

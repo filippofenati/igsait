@@ -169,6 +169,8 @@ case 'importa_strade':
     $st = $pdo->prepare("SELECT 1 FROM divisioni WHERE azienda_id = ? AND codice = 'strade' AND attivo = 1"); $st->execute([$az]);
     if (!$st->fetch()) esci(['ok' => false, 'errore' => 'azienda senza divisione Strade'], 400);
     @set_time_limit(300);
+    if (isset($in['personale'])) { try { esci(['ok' => true, 'risultato' => str_personale_importa($az, (array)$in['personale'], 'aggiornamento')]); }
+        catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); } }
     $r = isset($in['listino']) ? str_importa_listino($az, (array)$in['listino'], 'aggiornamento') : str_importa_righe($az, (array)($in['righe'] ?? []), 'aggiornamento');
     esci(['ok' => true, 'risultato' => $r]);
 

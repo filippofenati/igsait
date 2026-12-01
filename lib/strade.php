@@ -77,8 +77,8 @@ function str_importa_righe(int $az, array $righe, string $chi): array
             $st = $pdo->prepare('SELECT id FROM str_cantieri WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $cod]); $kid = (int)$st->fetchColumn();
             $desc = mb_substr($r[12] !== '' ? $r[12] : $cod, 0, 255);
             if ($kid) {
-                $pdo->prepare("UPDATE str_cantieri SET descrizione = ?, committente_id = ?, aq_id = ?, att_id = ?, odl_id = ?, codice_committente = IF(? <> '', ?, codice_committente), aggiornato = ?, aggiornato_da = ? WHERE id = ?")
-                    ->execute([$desc, $com, $aq, $att, $odl, $numRap, mb_substr($numRap, 0, 80), $ora, $chi, $kid]);
+                $pdo->prepare("UPDATE str_cantieri SET descrizione = ?, committente_id = ?, aq_id = ?, att_id = ?, odl_id = ?" . ($numRap !== '' ? ', codice_committente = ?' : '') . ", aggiornato = ?, aggiornato_da = ? WHERE id = ?")
+                    ->execute(array_merge([$desc, $com, $aq, $att, $odl], $numRap !== '' ? [mb_substr($numRap, 0, 80)] : [], [$ora, $chi, $kid]));
                 $n['cantieri_aggiornati']++;
             } else {
                 $pdo->prepare("INSERT INTO str_cantieri (azienda_id, codice, codice_committente, descrizione, committente_id, aq_id, att_id, odl_id, attivo, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)")
@@ -108,7 +108,7 @@ function str_importa_listino(int $az, array $d, string $chi): array
         ->execute([$az, $cod, mb_substr((string)($d['nome'] ?? $cod), 0, 200), $comm, (float)($d['ribasso'] ?? 0), (string)($d['note'] ?? ''), $ora, $chi]); $lid = (int)$pdo->lastInsertId(); }
     $sv = $pdo->prepare('SELECT id FROM str_voci WHERE azienda_id = ? AND codice = ?');
     $iv = $pdo->prepare('INSERT INTO str_voci (azienda_id, codice, descrizione, um, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?)');
-    $uv = $pdo->prepare("UPDATE str_voci SET descrizione = IF(? <> '', ?, descrizione), um = IF(? <> '', ?, um), aggiornato = ?, aggiornato_da = ? WHERE id = ?");
+    $uv = $pdo->prepare("UPDATE str_voci SET descrizione = IF(CHAR_LENGTH(?) > 0, ?, descrizione), um = IF(CHAR_LENGTH(?) > 0, ?, um), aggiornato = ?, aggiornato_da = ? WHERE id = ?");
     $ir = $pdo->prepare('INSERT INTO str_listino_righe (listino_id, voce_id, prezzo) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo)');
     foreach ((array)($d['righe'] ?? []) as $r) {
         $r = array_values((array)$r); $vc = mb_substr(trim((string)($r[0] ?? '')), 0, 40); if ($vc === '') continue;
@@ -210,10 +210,10 @@ function str_costi_cantiere(int $kid, ?string $data): array
     $az = AZ();
     $w = 'p.cantiere_id = ?' . ($data ? ' AND p.data = ?' : ''); $par = $data ? [$kid, $data] : [$kid];
     $st = db()->prepare("SELECT r.*, p.data, p.id pid, p.anno, p.numero, YEAR(p.data) a, MONTH(p.data) m,
-        d.nominativo, mz.codice mz_cod, mz.descrizione mz_desc, at.codice at_cod, at.descrizione at_desc, ar.codice ar_cod, ar.descrizione ar_desc, f.ragione_sociale forn,
+        CONCAT(d.cognome, ' ', d.nome) nominativo, mz.codice mz_cod, mz.descrizione mz_desc, at.codice at_cod, at.descrizione at_desc, ar.codice ar_cod, ar.descrizione ar_desc, f.ragione_sociale forn,
         co.costo tariffa
         FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id
-        LEFT JOIN dipendenti d ON d.id = r.dipendente_id LEFT JOIN str_mezzi mz ON mz.id = r.mezzo_id LEFT JOIN str_attrezzature at ON at.id = r.attrezzatura_id
+        LEFT JOIN str_dipendenti d ON d.id = r.dipendente_id LEFT JOIN str_mezzi mz ON mz.id = r.mezzo_id LEFT JOIN str_attrezzature at ON at.id = r.attrezzatura_id
         LEFT JOIN articoli ar ON ar.id = r.articolo_id LEFT JOIN fornitori f ON f.id = r.fornitore_id
         LEFT JOIN str_costi_orari co ON co.azienda_id = p.azienda_id AND co.anno = YEAR(p.data) AND co.mese = MONTH(p.data)
             AND ((r.tipo = 'personale' AND co.genere = 'dipendente' AND co.ref_id = r.dipendente_id) OR (r.tipo = 'mezzo' AND co.genere = 'mezzo' AND co.ref_id = r.mezzo_id) OR (r.tipo = 'attrezzatura' AND co.genere = 'attrezzatura' AND co.ref_id = r.attrezzatura_id))
