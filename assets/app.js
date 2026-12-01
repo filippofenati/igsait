@@ -55,7 +55,7 @@ function nazionali(y){
 function regolaCode(s){s=String(s||"").toLowerCase();return s.includes("preced")?3:s.includes("succes")?4:s.startsWith("no")?2:1}
 function toast(msg,ms=3800){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),ms)}
 function banner(msg,err){const b=$("banner");b.textContent=msg||"";b.className="banner"+(err?" err":"")}
-function ask(msg,yes="Conferma"){return new Promise(res=>{const d=$("dlg");$("dlgTxt").textContent=msg;$("dlgYes").textContent=yes;
+function ask(msg,yes="Conferma",soloOk=false){return new Promise(res=>{const d=$("dlg");$("dlgTxt").textContent=msg;$("dlgYes").textContent=yes;$("dlgNo").hidden=soloOk;
   const done=v=>{d.close();$("dlgYes").onclick=$("dlgNo").onclick=null;res(v)};$("dlgYes").onclick=()=>done(true);$("dlgNo").onclick=()=>done(false);d.oncancel=()=>done(false);d.showModal()})}
 
 /* ================= stato ================= */
@@ -1553,10 +1553,10 @@ $("azForm").addEventListener("submit",async e=>{
   const scelti=[...document.querySelectorAll("[data-azg]:checked")].map(x=>x.dataset.azg);
   if(!scelti.length){toast("Scegli cosa azzerare");return}
   const cosa=scelti.map(k=>(S.azG.find(g=>g.chiave===k)||{}).titolo).join(", ");
-  if(!(await ask(`Ultima conferma: cancellare i dati inseriti di ${cosa} in ${$("azDove").textContent.replace(/^· /,"")}? Le anagrafiche non vengono toccate.`,"Azzera")))return;
+  if(!(await ask(`Ultima conferma: cancellare i dati inseriti di ${cosa} in ${$("azDove").textContent.replace(/^· /,"")}? Prima viene fatta una copia completa del database; tabelle di configurazione, parametri e tipi non vengono toccati.`,"Azzera")))return;
   $("azzBtn").disabled=true;
   try{const r=await api("azzera_dati",{conferma:"AZZERA",password:$("azPwd").value,gruppi:scelti});
-    const tot=Object.values(r.eliminati).reduce((a,b)=>a+b,0);toast(`Fatto: ${tot} righe eliminate. Copia di sicurezza: ${r.copia}`,8000);S.selMode=null;await caricaDati();await apriAzzera()}
+    const tot=Object.values(r.eliminati).reduce((a,b)=>a+b,0);await ask(`Fatto: ${tot} righe eliminate.\n\nCopia completa del database fatta prima della cancellazione: ${r.backupDb}\nCopia dei dati cancellati: ${r.copia}`,"OK",true);S.selMode=null;await caricaDati();await apriAzzera()}
   catch(err){toast(err.message,6000)}finally{$("azzBtn").disabled=false}
 });
 

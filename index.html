@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v97">
+<link rel="stylesheet" href="assets/app.css?v=v98">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -424,12 +424,12 @@
     <div class="page">
       <div class="card" style="max-width:760px;border-color:var(--bad)">
         <h2>Azzera i dati di prova <span class="note" id="azDove"></span></h2>
-        <p>Cancella <b>solo i dati inseriti</b> durante le prove, <b>nell'azienda e nella divisione su cui stai lavorando</b>. <b>Le anagrafiche non vengono toccate</b>: clienti, destinazioni, cantieri, contratti, canoni, budget ore e assunzioni, dipendenti, fornitori, articoli, utenti, aree, listini, documenti dei clienti, festivi e parametri restano come sono. Non vengono toccate nemmeno le rate fatturate e la contabilità analitica.</p>
+        <p>Cancella <b>solo i dati scelti qui sotto</b>, <b>nell'azienda e nella divisione su cui stai lavorando</b>. <b>Non vengono mai toccate tabelle di configurazione, parametri e tipi</b>: impostazioni, utenti, permessi, aree, flussi, tabelle, tipi documento e categorie, listini e voci di prezzo, CCNL, alloggi, mezzi, attrezzature, festivi. Restano sempre anche clienti e committenti, destinazioni, fornitori e articoli. In Facility restano cantieri, contratti, canoni, budget, assunzioni, dipendenti, rate e analitica; in Strade puoi scegliere di azzerare anche cantieri, AQ/attuativi/ODL e personale.</p>
         <form id="azForm" class="frm" style="grid-template-columns:1fr;margin-top:12px" autocomplete="off">
           <div id="azGruppi" class="note">Conteggio in corso…</div>
           <label for="azTxt">Per confermare scrivi <b>AZZERA</b><input id="azTxt" required></label>
           <label for="azPwd">La tua password<input type="password" id="azPwd" required autocomplete="current-password"></label>
-          <p class="note" style="margin:0">Prima di cancellare viene salvata una copia di sicurezza (dati e file) nella cartella protetta <code>allegati/backup_azzeramenti</code> sul server.</p>
+          <p class="note" style="margin:0">Prima di cancellare vengono salvate una copia completa del database (<code>allegati/backup_db</code>) e una copia dei dati e file cancellati (<code>allegati/backup_azzeramenti</code>), in cartelle protette sul server.</p>
           <div class="actions"><button class="btn danger" type="submit" id="azzBtn">Azzera i dati selezionati</button></div>
         </form>
       </div>
@@ -650,7 +650,7 @@
   </section>
 </main>
 
-<dialog id="dlg"><p id="dlgTxt"></p><div class="actions" style="justify-content:flex-end"><button class="btn" id="dlgNo">Annulla</button><button class="btn danger" id="dlgYes">Conferma</button></div></dialog>
+<dialog id="dlg"><p id="dlgTxt" style="white-space:pre-line;overflow-wrap:anywhere"></p><div class="actions" style="justify-content:flex-end"><button class="btn" id="dlgNo">Annulla</button><button class="btn danger" id="dlgYes">Conferma</button></div></dialog>
 <dialog id="azDlg" class="azdlg">
   <h2 style="margin:0 0 8px">Su quale azienda vuoi lavorare?</h2>
   <p class="note">Anagrafiche, rilevazione ore, extra, rate, analitica e ore paghe sono separati per azienda. Puoi cambiarla quando vuoi dal pulsante con il nome dell'azienda in alto.</p>
@@ -789,6 +789,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v97"></script>
+<script src="assets/app.js?v=v98"></script>
 </body>
 </html>

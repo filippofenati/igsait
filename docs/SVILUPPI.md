@@ -6,6 +6,18 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v98 — Azzera dati: gruppi Strade e copia completa del database prima di ogni azzeramento
+
+- Nella divisione Strade si possono azzerare anche:
+  - Prestazioni e contabilità: prestazioni, righe, meteo e contabilità dei cantieri;
+  - Cantieri, con i loro allegati;
+  - Personale: dipendenti con aree, documenti, file e costi orari dei dipendenti;
+  - Accordi quadro, attuativi e ODL, con i loro allegati.
+- Le dipendenze sono controllate prima di cancellare. Per esempio non si azzerano i cantieri se restano prestazioni, né gli AQ se restano cantieri o permessi del personale collegati.
+- Non vengono mai toccate tabelle di configurazione, parametri e tipi (impostazioni, utenti, permessi, aree, flussi, tabelle, tipi documento, categorie, listini, voci, CCNL, alloggi, mezzi, attrezzature, abilitazioni, festivi). Restano anche committenti e clienti.
+- Prima di ogni azzeramento (qualsiasi divisione) viene fatta una copia completa del database in `allegati/backup_db`. Se la copia non riesce, non si cancella nulla. A fine operazione l'utente vede i nomi delle due copie (database e dati cancellati).
+- La copia del database è ora in `lib/backup_db.php`, condivisa con l'azione `backup_db` di aggiorna.php.
+
 ### v97 — Personale: dettagli mansione e aree scelti e aggiunti dall'utente
 
 - Nella scheda dipendente i dettagli mansione e le aree non sono più elencati tutti con le caselle di spunta: si vedono solo quelli assegnati, come etichette con ✕ per toglierli.
@@ -216,6 +228,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 |---|---|---|---|
 | v96 | 01/12/2026 15:10 | 57 | api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v97 | 01/12/2026 | 57 | assets/app.js, index.html |
+| v98 | 01/12/2026 | 57 | aggiorna.php, api.php, assets/app.js, index.html, lib/backup_db.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

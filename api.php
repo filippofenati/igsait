@@ -1917,6 +1917,16 @@ case 'azzera_dati':
         [$ws, $wp] = azzera_q($G['extra']['tabelle'][0][1]); $st = db()->prepare("SELECT COUNT(*) FROM collegamenti_extra WHERE $ws"); $st->execute($wp);
         if ((int)$st->fetchColumn()) errore('Ci sono ore della Rilevazione collegate a richieste extra: per azzerare la Rilevazione ore azzera anche gli Extra.');
     }
+    foreach ($scelti as $k) foreach ($G[$k]['blocchi'] ?? [] as [$t, $w, $serve, $msg]) {
+        if (in_array($serve, $scelti, true)) continue;
+        [$ws, $wp] = azzera_q($w); $st = db()->prepare("SELECT COUNT(*) FROM $t WHERE $ws"); $st->execute($wp);
+        if ((int)$st->fetchColumn()) errore($msg);
+    }
+    // copia completa del database prima di qualsiasi cancellazione
+    require_once __DIR__ . '/lib/backup_db.php';
+    try { $bk = backup_db_esegui(db(), cartella_allegati() . '/backup_db', (string)SCHEMA_VERSIONE, 'prima-azzeramento'); }
+    catch (Throwable $e) { errore('Copia del database non riuscita: nessun dato cancellato. ' . $e->getMessage(), 500); }
+    registra('backup_database', "{$bk['file']}: {$bk['tabelle']} tabelle, {$bk['righe']} righe (prima dell'azzeramento)");
     // copia di sicurezza prima di cancellare (righe e file)
     $dirB = cartella_allegati() . '/backup_azzeramenti';
     if (!is_dir($dirB) && !@mkdir($dirB, 0750, true)) errore('Impossibile creare la cartella della copia di sicurezza.', 500);
@@ -1942,10 +1952,10 @@ case 'azzera_dati':
     }
     // collegamenti rimasti senza oggetto
     $pdo->exec('UPDATE preventivi SET richiesta_id = NULL WHERE richiesta_id IS NOT NULL AND richiesta_id NOT IN (SELECT id FROM richieste_extra)');
-    foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda'] as $og => $tab) $pdo->exec("DELETE FROM documenti_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
+    foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda', 'str_cantiere' => 'str_cantieri', 'str_aq' => 'str_accordi_quadro', 'str_att' => 'str_attuativi', 'str_odl' => 'str_odl', 'str_dipendente' => 'str_dipendenti'] as $og => $tab) $pdo->exec("DELETE FROM documenti_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
     $pdo->commit();
     registra('azzeramento_dati', ($d['nome'] ?? '') . ' ' . nome_azienda(AZ()) . ': ' . implode(', ', $scelti) . ' ' . json_encode($conti));
-    json_out(['ok' => true, 'eliminati' => $conti, 'copia' => "allegati/backup_azzeramenti/azzeramento_$stamp.json"]);
+    json_out(['ok' => true, 'eliminati' => $conti, 'copia' => "allegati/backup_azzeramenti/azzeramento_$stamp.json", 'backupDb' => "allegati/backup_db/{$bk['file']}"]);
 
 case 'utente_revoca_dispositivi':
     richiedi($ADMIN);
@@ -5545,7 +5555,8 @@ function tipo_documento_valido($v, string $ambito): ?int
     return $id;
 }
 /**
- * Gruppi di dati che si possono azzerare nella divisione corrente dell'azienda corrente (mai anagrafiche).
+ * Gruppi di dati che si possono azzerare nella divisione corrente dell'azienda corrente.
+ * Mai tabelle di configurazione, parametri o tipi (impostazioni, utenti, permessi, tabelle, tipi documento, listini, committenti...).
  * tabelle in ordine di cancellazione: [tabella, condizione con :az / :div, etichetta per il conteggio (vuota = non mostrata)].
  */
 function azzera_gruppi(): array
@@ -5565,6 +5576,28 @@ function azzera_gruppi(): array
             ['collegamenti_extra', "rapportino_id IN (SELECT id FROM rapportini WHERE segnalazione_id IN $S)", ''],
             ['allegati', "(tipo = 'segnalazione' AND ref_id IN $S) OR (tipo = 'rapportino' AND ref_id IN (SELECT id FROM rapportini WHERE segnalazione_id IN $S))", 'allegati'],
             ['rapportini', "segnalazione_id IN $S", 'rapportini'], ['segnalazioni', 'azienda_id = :az', 'segnalazioni']]];
+    }
+    if (($d['codice'] ?? '') === 'strade') {
+        // Strade: solo dati operativi. Mai committenti, listini, voci, mezzi, attrezzature, tabelle, tipi documento, CCNL, alloggi, impostazioni.
+        $C = '(SELECT id FROM str_cantieri WHERE azienda_id = :az)'; $P = '(SELECT id FROM str_prestazioni WHERE azienda_id = :az)';
+        $D = '(SELECT id FROM str_dipendenti WHERE azienda_id = :az)'; $DD = "(SELECT id FROM str_dip_doc WHERE dipendente_id IN $D)";
+        $A = fn(string $t) => '(SELECT id FROM ' . STR_TABELLE[$t] . ' WHERE azienda_id = :az)';
+        $G['str_prestazioni'] = ['titolo' => 'Prestazioni e contabilità', 'descrizione' => 'prestazioni giornaliere con righe e meteo, contabilità dei cantieri', 'tabelle' => [
+            ['allegati', "tipo = 'str_prest' AND ref_id IN $P", 'allegati'], ['str_prest_righe', "prestazione_id IN $P", 'righe di prestazione'],
+            ['str_prestazioni', 'azienda_id = :az', 'prestazioni'], ['str_contabilita', 'azienda_id = :az', 'righe di contabilità']]];
+        $G['str_cantieri'] = ['titolo' => 'Cantieri', 'descrizione' => 'cantieri con i loro allegati (i committenti restano)', 'tabelle' => [
+            ['allegati', "tipo = 'str_cantiere' AND ref_id IN $C", 'allegati'], ['str_cantieri', 'azienda_id = :az', 'cantieri']],
+            'blocchi' => [['str_prestazioni', 'azienda_id = :az', 'str_prestazioni', 'Ci sono prestazioni sui cantieri: per azzerare i Cantieri azzera anche Prestazioni e contabilità.'],
+                          ['str_contabilita', 'azienda_id = :az', 'str_prestazioni', 'C\'è contabilità sui cantieri: per azzerare i Cantieri azzera anche Prestazioni e contabilità.']]];
+        $G['str_personale'] = ['titolo' => 'Personale', 'descrizione' => 'dipendenti con aree, documenti e relativi file, costi orari dei dipendenti (tipi documento, tabelle, CCNL e alloggi restano)', 'tabelle' => [
+            ['allegati', "tipo = 'str_dipdoc' AND ref_id IN $DD", 'file dei documenti'], ['str_dip_doc', "dipendente_id IN $D", 'documenti'],
+            ['str_dip_aree', "dipendente_id IN $D", ''], ['str_costi_orari', "azienda_id = :az AND genere = 'dipendente'", 'costi orari'], ['str_dipendenti', 'azienda_id = :az', 'dipendenti']],
+            'blocchi' => [['str_prest_righe', "dipendente_id IN $D OR operatore_id IN $D", 'str_prestazioni', 'Ci sono dipendenti usati nelle prestazioni: per azzerare il Personale azzera anche Prestazioni e contabilità.']]];
+        $G['str_contratti'] = ['titolo' => 'Accordi quadro, attuativi e ODL', 'descrizione' => 'AQ, attuativi e ODL con i loro allegati (committenti e listini restano)', 'tabelle' => [
+            ['allegati', "(tipo = 'str_odl' AND ref_id IN {$A('odl')}) OR (tipo = 'str_att' AND ref_id IN {$A('att')}) OR (tipo = 'str_aq' AND ref_id IN {$A('aq')})", 'allegati'],
+            ['str_odl', 'azienda_id = :az', 'ODL'], ['str_attuativi', 'azienda_id = :az', 'attuativi'], ['str_accordi_quadro', 'azienda_id = :az', 'accordi quadro']],
+            'blocchi' => [['str_cantieri', 'azienda_id = :az AND (aq_id IS NOT NULL OR att_id IS NOT NULL OR odl_id IS NOT NULL)', 'str_cantieri', 'Ci sono cantieri collegati ad AQ, attuativi o ODL: per azzerarli azzera anche i Cantieri.'],
+                          ['str_dip_doc', "dipendente_id IN $D AND (aq_id IS NOT NULL OR att_id IS NOT NULL)", 'str_personale', 'Ci sono documenti del personale (permessi) collegati ad AQ o attuativi: per azzerarli azzera anche il Personale.']]];
     }
     $R = '(SELECT id FROM rda WHERE azienda_id = :az AND divisione_id = :div)';
     $G['rda'] = ['titolo' => 'Richieste d\'acquisto', 'descrizione' => 'richieste d\'acquisto della divisione con righe, offerte, passaggi, messaggi, notifiche e allegati', 'tabelle' => [
