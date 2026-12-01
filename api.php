@@ -4844,9 +4844,9 @@ case 'prog_dati':
     // cantieri proposti: già programmati di recente, con documenti prestazione recenti o dell'area dell'utente
     [$wk, $pk] = solo_area($u, 'k');
     $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, o.codice_committente odl FROM str_cantieri k LEFT JOIN str_odl o ON o.id = k.odl_id WHERE k.azienda_id = ? AND k.attivo = 1 AND $wk AND (
-        k.id IN (SELECT s.cantiere_id FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data BETWEEN ? - INTERVAL 30 DAY AND ? + INTERVAL 7 DAY) OR k.id IN (SELECT p.cantiere_id FROM str_prestazioni p WHERE p.azienda_id = ? AND p.data > ? - INTERVAL 30 DAY)
-        OR (k.eff_fine IS NULL AND k.eff_inizio IS NOT NULL) OR ? BETWEEN COALESCE(k.prog_inizio, '9999-01-01') AND COALESCE(k.prog_fine, '9999-12-31')) ORDER BY k.codice LIMIT 300");
-    $st->execute(array_merge([$az], $pk, [$az, $data, $data, $az, $data, $data]));
+        k.id IN (SELECT s.cantiere_id FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data BETWEEN CAST(? AS DATE) - INTERVAL 30 DAY AND CAST(? AS DATE) + INTERVAL 7 DAY) OR k.id IN (SELECT p.cantiere_id FROM str_prestazioni p WHERE p.azienda_id = ? AND p.data > CAST(? AS DATE) - INTERVAL 30 DAY)
+        OR (k.eff_fine IS NULL AND k.eff_inizio IS NOT NULL) OR (k.prog_inizio IS NOT NULL AND k.prog_inizio <= CAST(? AS DATE) AND (k.prog_fine IS NULL OR k.prog_fine >= CAST(? AS DATE)))) ORDER BY k.codice LIMIT 300");
+    $st->execute(array_merge([$az], $pk, [$az, $data, $data, $az, $data, $data, $data]));
     $aree = array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query("SELECT a.id, a.nome FROM aree a JOIN divisioni d ON d.id = a.divisione_id WHERE d.azienda_id = $az AND d.codice = 'strade' AND a.attivo = 1 ORDER BY a.nome")->fetchAll());
     json_out(['data' => $data, 'squadre' => $squadre, 'dipendenti' => $dip, 'risorse' => $ris, 'aree' => $aree, 'areaUtente' => $u['ruolo'] === 'admin' ? 0 : (int)($u['area_id'] ?? 0),
         'cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 120), 'odl' => $k['odl'] ?? ''], $st->fetchAll()),

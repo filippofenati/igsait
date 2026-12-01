@@ -28,6 +28,8 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 **Schede «3 minuti»** (Operativo → Schede «3 minuti»): elenco con filtri, PDF che ricostruisce i moduli cartacei con le risposte (`sic_pdf`), invio per email.
 
+**Correzione v104.1**: in produzione l'apertura della programmazione dava «Illegal mix of collations» (data passata come testo confrontata con date di default scritte come testo nella ricerca dei cantieri proposti): ora le date sono convertite con `CAST(? AS DATE)`.
+
 **Permessi e azzera**: nuovi `str_programma`, `str_anomalie`, `str_sicurezza`; nuovo gruppo di azzera «Programmazione delle squadre e anomalie dei mezzi» (le anagrafiche restano).
 
 ### v103 — Collegamento al GPS Record tramite API (schema 61)
