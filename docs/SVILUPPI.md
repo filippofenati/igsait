@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v109 — Materiale della squadra → richiesta al magazzino → lista di prelievo → BT (schema 65)
+
+- Programmazione: pulsante 📦 sulla squadra per le righe del materiale necessario (articolo di magazzino con U.M., oppure descrizione libera; quantità e note) in `str_prog_materiali`. La copia dal giorno prima copia anche il materiale.
+- Alla validazione si crea (o si aggiorna, se ancora da preparare) la **richiesta al magazzino** `str_rmag` / `str_rmag_righe` con cantiere, caposquadra (preposto) e furgone proposto (mezzo «furgone» della squadra, del preposto o guidato da lui). Ritirando la validazione la richiesta ancora da preparare si annulla; se è già in prelievo o evasa si avvisa.
+- Magazzini → «Richieste dalla programmazione»: il magazziniere sceglie magazzino, furgone e caposquadra, vede le giacenze, crea la **lista di prelievo** (stampabile), segna le quantità prelevate e crea il **BT** (magazzino → furgone) con `mag_bt_crea`; le righe fuori magazzino non entrano nel BT. Eliminando il BT la richiesta torna in prelievo.
+- Stati: da preparare, in prelievo, evasa (BT), annullata. Azzera: le richieste stanno nel gruppo «BT e movimenti di magazzino», il materiale delle squadre nel gruppo della programmazione.
+
 ### v108 — Documento prestazione: persona e mezzo sulla stessa riga
 
 - La sezione «Personale e mezzi» ha una riga per persona: Dipendente | Ore | Mezzo usato | Ore mezzo | Note. Il mezzo scelto prende le ore della persona (seguono le sue modifiche); se le ore del mezzo si scrivono a mano restano quelle («↺ come persona» per riallinearle).
@@ -413,6 +420,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v106 | 01/12/2026 | 64 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
 | v107 | 01/12/2026 | 64 | lib/presenze.php |
 | v108 | 01/12/2026 | 64 | assets/app.js, assets/app.css, index.html |
+| v109 | 01/12/2026 | 65 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

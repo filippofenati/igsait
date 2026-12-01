@@ -6443,9 +6443,34 @@ $("hmBox").addEventListener("submit",async e=>{if(e.target.id!=="hmForm")return;
 
 /* ================= Magazzini: BT (magazzino → furgone), carichi, resi e giacenze ================= */
 const MG_TIPI={bt:"BT magazzino → mezzo",carico:"Carico in magazzino",reso:"Reso mezzo → magazzino"};
-async function mgApri(){S.mg=S.mg||{tab:"documenti",ed:null,giac:null};try{S.mg.dati=await api("mag_dati")}catch(err){strErr(err);return}mgRender()}
+async function mgApri(){S.mg=S.mg||{tab:"richieste",ed:null,giac:null,rmStato:"aperte"};try{S.mg.dati=await api("mag_dati");S.mg.rm=await api("rmag_dati",undefined,`&stato=${S.mg.rmStato}`)}catch(err){strErr(err);return}mgRender()}
+/* richieste al magazzino dalla programmazione → lista di prelievo → BT */
+function mgRichiesteHtml(){const G=S.mg,P=G.dati,R=G.rm,M=P.modifica,X=G.rmEd;
+  const det=x=>{const E=X,dis=M&&E.stato!=="evasa"&&E.stato!=="annullata"?"":"disabled";
+    return `<tr><td colspan="8" style="background:#f6f9fb"><div class="frm" style="padding:6px 0">
+     <div class="wide"><b>Richiesta ${esc(x.numero)}</b> · per il ${itDate(E.data)} · ${esc(E.cantiere)}${E.squadra?` · squadra ${E.squadra}`:""}${E.lavori?`<br><span class="note">${esc(E.lavori)}</span>`:""}</div>
+     <label>Magazzino<select id="rmMag" data-nosearch="1" ${dis}><option value="">— scegli —</option>${P.magazzini.filter(m=>m.attivo).map(m=>`<option value="${m.id}" ${m.id===E.magazzinoId?"selected":""}>${esc(m.nome)}</option>`).join("")}</select></label>
+     <label>Furgone da caricare<select id="rmMz" ${dis}><option value="">— scegli —</option>${P.mezzi.map(m=>`<option value="${m.id}" ${m.id===E.mezzoId?"selected":""}>${esc(m.nome)}${m.capo?" · "+esc(m.capo):""}</option>`).join("")}</select></label>
+     <label>Caposquadra<select id="rmCs" ${dis}><option value="">—</option>${P.capisquadra.map(c=>`<option value="${c.id}" ${c.id===E.caposquadraId?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
+     <div class="wide"><table class="simple"><tr><th>Articolo</th><th class="num">Richiesto</th><th class="num">Giacenza${E.magazzinoId?"":" (scegli il magazzino)"}</th><th class="num">Prelevato</th><th>Note</th></tr>
+      ${E.righe.map(r=>`<tr><td>${esc(r.articolo||r.descrizione)}${r.articoloId?"":` <span class="pill warn" title="non è un articolo di magazzino: non entra nel BT">fuori magazzino</span>`}</td><td class="num"><b>${fmtQ(r.quantita)}</b> ${esc(r.um)}</td>
+        <td class="num ${r.giacenza!=null&&r.giacenza<r.quantita?"over":""}">${r.giacenza!=null&&E.magazzinoId?fmtQ(r.giacenza):""}</td><td class="num"><input data-rmq="${r.id}" inputmode="decimal" value="${r.prelevata!=null?esc(String(r.prelevata).replace(".",",")):""}" placeholder="${E.stato==="prelievo"?fmtQ(r.quantita):""}" style="width:80px;text-align:right" ${dis||(E.stato==="richiesta"?"disabled":"")}></td><td class="note">${esc(r.note)}</td></tr>`).join("")}</table></div>
+     <div class="actions wide" style="flex-wrap:wrap">${M&&E.stato!=="evasa"&&E.stato!=="annullata"?`<button class="btn danger" type="button" id="rmAnn">Annulla richiesta</button>`:""}<a class="btn" href="api.php?a=rmag_stampa&id=${E.id}" target="_blank" rel="noopener">🖨 Lista di prelievo</a>
+       ${M&&E.stato==="richiesta"?`<button class="btn primary" type="button" id="rmPrel">Crea lista di prelievo</button>`:""}
+       ${M&&E.stato==="prelievo"?`<button class="btn" type="button" id="rmTutto">Prelevato = richiesto</button><button class="btn" type="button" id="rmSalva">Salva</button><label style="margin:0">Data BT <input type="date" id="rmData" value="${oggiIso()}"></label><button class="btn primary" type="button" id="rmBt">Crea BT (magazzino → furgone)</button>`:""}
+       ${E.btId?`<span class="pill ok">BT creato</span>`:""}</div></div></td></tr>`};
+  return `<div class="actions" style="justify-content:flex-start;margin:6px 0;gap:6px"><select id="rmStato" data-nosearch="1"><option value="aperte" ${G.rmStato==="aperte"?"selected":""}>da preparare e in prelievo</option>${Object.entries(R.stati).map(([k,v])=>`<option value="${k}" ${G.rmStato===k?"selected":""}>${esc(v)}</option>`).join("")}<option value="tutte" ${G.rmStato==="tutte"?"selected":""}>tutte</option></select>
+    <span class="note">Le richieste nascono dalla programmazione validata (materiale della squadra). Il magazziniere le trasforma in lista di prelievo, segna le quantità prelevate e crea il BT verso il furgone del caposquadra.</span></div>
+   <table class="list"><thead><tr><th>Richiesta</th><th>Per il</th><th>Cantiere</th><th>Caposquadra / furgone</th><th>Magazzino</th><th class="num">Righe</th><th>Stato</th><th>BT</th></tr></thead><tbody>
+   ${R.richieste.map(x=>`<tr class="click" data-rm="${x.id}"><td><b>${esc(x.numero)}</b>${x.squadra?`<br><span class="note">squadra ${x.squadra}</span>`:""}</td><td>${itDate(x.data)}</td><td>${esc(x.cantiere)}</td><td>${esc(x.caposquadra)}${x.furgone?`<br><span class="note">${esc(x.furgone)}</span>`:""}</td><td>${esc(x.magazzino)}</td><td class="num">${x.righe}</td>
+     <td><span class="pill ${x.stato==="evasa"?"ok":x.stato==="prelievo"?"warn":x.stato==="annullata"?"bad":"rule"}">${esc(x.statoNome)}</span></td><td>${esc(x.bt)}</td></tr>${X&&X.id===x.id?det(x):""}`).join("")||`<tr><td colspan="8" class="note">Nessuna richiesta.</td></tr>`}</tbody></table>`}
+function rmLeggi(){const E=S.mg.rmEd;if(!E||!$("rmMag"))return;E.magazzinoId=+$("rmMag").value||0;E.mezzoId=+$("rmMz").value||0;E.caposquadraId=+$("rmCs").value||0;
+  document.querySelectorAll("[data-rmq]").forEach(x=>{const r=E.righe.find(y=>y.id===+x.dataset.rmq);if(r)r.prelevata=x.value.trim()===""?null:parseImp(x.value)})}
+async function rmSalva(extra){const E=S.mg.rmEd;rmLeggi();await api("rmag_salva",{id:E.id,magazzinoId:E.magazzinoId,mezzoId:E.mezzoId,caposquadraId:E.caposquadraId,note:E.note,righe:E.righe.map(r=>({id:r.id,prelevata:r.prelevata})),...(extra||{})})}
+async function rmRicarica(id){S.mg.rm=await api("rmag_dati",undefined,`&stato=${S.mg.rmStato}`);S.mg.rmEd=id?(await api("rmag",undefined,`&id=${id}`)).richiesta:null;mgRender()}
 function mgRender(){const G=S.mg,P=G.dati,M=P.modifica,mag=id=>(P.magazzini.find(x=>x.id===id)||{}).nome||"";
   let h="";
+  if(G.tab==="richieste")h=mgRichiesteHtml();
   if(G.tab==="documenti")h=`${M?`<div class="actions" style="justify-content:flex-start;margin:6px 0">${Object.entries(MG_TIPI).map(([k,v])=>`<button class="btn ${k==="bt"?"primary":""}" type="button" data-mgnew="${k}">+ ${v}</button>`).join("")}</div>`:""}
     ${G.ed&&!G.ed.id?mgFormHtml():""}
     <table class="list"><thead><tr><th>Documento</th><th>Data</th><th>Magazzino</th><th>Mezzo / caposquadra</th><th class="num">Righe</th><th>Creato da</th></tr></thead><tbody>
@@ -6458,7 +6483,7 @@ function mgRender(){const G=S.mg,P=G.dati,M=P.modifica,mag=id=>(P.magazzini.find
       :`<tr class="click" data-mga="${x.id}"><td><b>${esc(x.nome)}</b></td><td>${esc(x.indirizzo)}</td><td class="note">${x.lat!=null?x.lat+", "+x.lon:""}</td><td>${x.attivo?"✓":"no"}</td></tr>`).join("")}</tbody></table>`;
   $("mgBox").innerHTML=`<div class="card" style="max-width:none"><h2 style="margin:0">Magazzini e materiali</h2>
    <p class="note">Il BT scarica il magazzino e carica il mezzo (furgone) del caposquadra; nel documento prestazione il caposquadra indica quanto ha usato: scarica il furgone e carica il cantiere.</p>
-   <div class="seg" style="margin:8px 0">${[["documenti","BT, carichi e resi"],["giacenze","Giacenze"],["magazzini","Anagrafica magazzini"]].map(([k,v])=>`<button type="button" class="btn small ${G.tab===k?"primary":""}" data-mgtab="${k}">${v}</button>`).join("")}</div>${h}</div>`}
+   <div class="seg" style="margin:8px 0">${[["richieste",`Richieste dalla programmazione${G.rm&&G.rm.richieste.filter(x=>x.stato==="richiesta").length?" ("+G.rm.richieste.filter(x=>x.stato==="richiesta").length+")":""}`],["documenti","BT, carichi e resi"],["giacenze","Giacenze"],["magazzini","Anagrafica magazzini"]].map(([k,v])=>`<button type="button" class="btn small ${G.tab===k?"primary":""}" data-mgtab="${k}">${v}</button>`).join("")}</div>${h}</div>`}
 function mgFormHtml(){const P=S.mg.dati,E=S.mg.ed,M=P.modifica,dis=M?"":"disabled";
   return `<form id="mgForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0" autocomplete="off"><div class="wide rowflex"><b>${E.id?esc(E.numero):"Nuovo: "+esc(MG_TIPI[E.tipo])}</b><button class="btn small" type="button" id="mgChiudi">Chiudi</button></div>
    <label>Data<input type="date" id="mgData" value="${esc(E.data)}" ${dis}></label>
@@ -6473,7 +6498,13 @@ function mgFormHtml(){const P=S.mg.dati,E=S.mg.ed,M=P.modifica,dis=M?"":"disable
    <div class="actions wide">${E.id&&M?`<button class="btn danger" type="button" id="mgDel">Elimina</button>`:""}${M?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form>`}
 function mgLeggi(){const E=S.mg.ed;if(!$("mgForm"))return;E.data=$("mgData").value;E.magazzinoId=+$("mgMag").value||0;if($("mgMz")){E.mezzoId=+$("mgMz").value||0;E.caposquadraId=+$("mgCs").value||0}E.note=$("mgNote").value;
   document.querySelectorAll("[data-mgr]").forEach(x=>{const r=E.righe[+x.dataset.mgr],f=x.dataset.mgf;r[f]=f==="articoloId"?+x.value||0:f==="quantita"?(x.value.trim()===""?null:parseImp(x.value)):x.value})}
-$("mgBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr[data-mged],tr[data-mga]");if(!b||!S.mg)return;const G=S.mg;if(e.target.closest("#mgForm,#mgaForm")&&!b.matches("button"))return;
+$("mgBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr[data-mged],tr[data-mga],tr[data-rm]");if(!b||!S.mg)return;const G=S.mg;
+  if(b.dataset.rm){if(G.rmEd&&G.rmEd.id===+b.dataset.rm){G.rmEd=null;mgRender();return}try{G.rmEd=(await api("rmag",undefined,`&id=${b.dataset.rm}`)).richiesta;mgRender()}catch(err){strErr(err)}return}
+  if(b.id==="rmPrel"){try{rmLeggi();if(!G.rmEd.magazzinoId){toast("Scegli il magazzino da cui prelevare");return}await rmSalva({prelievo:1});toast("Lista di prelievo creata");await rmRicarica(G.rmEd.id)}catch(err){strErr(err)}return}
+  if(b.id==="rmSalva"){try{await rmSalva();toast("Salvato");await rmRicarica(G.rmEd.id)}catch(err){strErr(err)}return}
+  if(b.id==="rmTutto"){rmLeggi();G.rmEd.righe.forEach(r=>{if(r.prelevata==null)r.prelevata=r.quantita});mgRender();return}
+  if(b.id==="rmBt"){try{await rmSalva();const r=await api("rmag_bt",{id:G.rmEd.id,data:$("rmData").value});toast(`${r.bt} creato: magazzino scaricato e furgone caricato${r.senzaArticolo?` (${r.senzaArticolo} righe fuori magazzino non incluse)`:""}`,7000);G.dati=await api("mag_dati");await rmRicarica(G.rmEd.id)}catch(err){strErr(err)}return}
+  if(b.id==="rmAnn"){if(!(await ask("Annullare la richiesta al magazzino?","Annulla richiesta")))return;try{await api("rmag_annulla",{id:G.rmEd.id});await rmRicarica(0)}catch(err){strErr(err)}return}if(e.target.closest("#mgForm,#mgaForm")&&!b.matches("button"))return;
   if(b.dataset.mgtab){G.tab=b.dataset.mgtab;G.ed=null;mgRender();return}
   if(b.dataset.mgnew){G.ed={id:0,tipo:b.dataset.mgnew,data:oggiIso(),magazzinoId:(G.dati.magazzini[0]||{}).id||0,mezzoId:0,caposquadraId:0,note:"",righe:[{articoloId:0,quantita:null,note:""}]};mgRender();return}
   if(b.dataset.mged){if(G.ed&&G.ed.id===+b.dataset.mged){G.ed=null;mgRender();return}try{G.ed=(await api("bt",undefined,`&id=${b.dataset.mged}`)).documento;mgRender()}catch(err){strErr(err)}return}
@@ -6483,7 +6514,10 @@ $("mgBox").addEventListener("click",async e=>{const b=e.target.closest("button,t
   if(b.id==="mgAdd"){G.ed.righe.push({articoloId:0,quantita:null,note:""});mgRender();return}
   if(b.dataset.mgdel){G.ed.righe.splice(+b.dataset.mgdel,1);mgRender();return}
   if(b.id==="mgDel"){if(!(await ask("Eliminare il documento? I movimenti si annullano.","Elimina")))return;try{await api("bt_elimina",{id:G.ed.id});G.ed=null;mgApri()}catch(err){strErr(err)}}});
-$("mgBox").addEventListener("change",async e=>{const t=e.target;if(t.id==="mgLuogo"&&S.mg){S.mg.luogo=t.value;if(!t.value){S.mg.giac=null;mgRender();return}const [tp,id]=t.value.split("|");try{S.mg.giac=(await api("mag_giacenze",undefined,`&tipo=${tp}&id=${id}`)).giacenze;mgRender()}catch(err){strErr(err)}return}
+$("mgBox").addEventListener("change",async e=>{const t=e.target;
+  if(t.id==="rmStato"){S.mg.rmStato=t.value;S.mg.rmEd=null;try{await rmRicarica(0)}catch(err){strErr(err)}return}
+  if(t.id==="rmMag"&&S.mg.rmEd){try{await rmSalva();await rmRicarica(S.mg.rmEd.id)}catch(err){strErr(err)}return}
+  if(t.id==="rmMz"&&S.mg.rmEd){rmLeggi();const m=S.mg.dati.mezzi.find(x=>x.id===S.mg.rmEd.mezzoId);if(m&&m.caposquadraId&&!S.mg.rmEd.caposquadraId)S.mg.rmEd.caposquadraId=m.caposquadraId;mgRender();return}if(t.id==="mgLuogo"&&S.mg){S.mg.luogo=t.value;if(!t.value){S.mg.giac=null;mgRender();return}const [tp,id]=t.value.split("|");try{S.mg.giac=(await api("mag_giacenze",undefined,`&tipo=${tp}&id=${id}`)).giacenze;mgRender()}catch(err){strErr(err)}return}
   if(t.id==="mgMz"&&S.mg.ed){mgLeggi();const m=S.mg.dati.mezzi.find(x=>x.id===S.mg.ed.mezzoId);if(m&&m.caposquadraId&&!S.mg.ed.caposquadraId)S.mg.ed.caposquadraId=m.caposquadraId;mgRender()}});
 $("mgBox").addEventListener("submit",async e=>{e.preventDefault();const G=S.mg;
   if(e.target.id==="mgaForm"){const x=G.mag;try{await api("mag_salva",{id:x.id,nome:$("mgaNome").value,indirizzo:$("mgaInd").value,lat:$("mgaLat").value.trim()===""?null:+$("mgaLat").value.replace(",","."),lon:$("mgaLon").value.trim()===""?null:+$("mgaLon").value.replace(",","."),attivo:$("mgaAtt").checked});G.mag=null;toast("Salvato");mgApri()}catch(err){strErr(err)}return}
@@ -6561,13 +6595,14 @@ function pgRender(){
       <div class="pg-sqh"><b class="pg-n">${s.numero}</b>
         <div style="flex:1;min-width:0" data-pgsel="${s.id}">${s.cantiere?`<b>${esc(s.cantiere.codice)}</b>${s.cantiere.odl?` <span class="note">ODL ${esc(s.cantiere.odl)}</span>`:""}<br><span class="note">${esc(s.cantiere.descrizione)}</span>`:`<span class="over">trascina qui il cantiere</span>`}</div>
         <span class="pill ${s.stato==="bozza"?"rule":s.stato==="presa"?"ok":"warn"}" title="${s.stato==="presa"?`preso in carico da ${esc(s.presaDa)} ${itDateTime(s.presaIl)}`:s.validataIl?`validato da ${esc(s.validataDa)} ${itDateTime(s.validataIl)}`:""}">${{bozza:"bozza",validata:"validata",presa:"✔ presa in carico"}[s.stato]}</span>
-        ${nE?`<span class="pill bad">✖ ${nE}</span>`:""}${nA>0?`<span class="pill warn">⚠ ${nA}</span>`:""}
-        ${M?`<span class="actions">${s.stato==="bozza"?`<button class="btn small primary" type="button" data-pgval="${s.id}">Valida</button>`:`<button class="btn small" type="button" data-pgrit="${s.id}">Ritira</button>`}<button class="btn small" type="button" data-pgall="${s.id}">📎${s.nAllegati?" "+s.nAllegati:""}</button><button class="btn small danger" type="button" data-pgdel="${s.id}">✕</button></span>`:""}</div>
+        ${nE?`<span class="pill bad">✖ ${nE}</span>`:""}${nA>0?`<span class="pill warn">⚠ ${nA}</span>`:""}${s.rmag?`<span class="pill ${s.rmag.stato==="evasa"?"ok":"rule"}" title="richiesta al magazzino">📦 ${esc(s.rmag.numero)} ${esc(s.rmag.statoNome)}</span>`:""}
+        ${M?`<span class="actions">${s.stato==="bozza"?`<button class="btn small primary" type="button" data-pgval="${s.id}">Valida</button>`:`<button class="btn small" type="button" data-pgrit="${s.id}">Ritira</button>`}<button class="btn small" type="button" data-pgmat="${s.id}" title="Materiale necessario: alla validazione diventa la richiesta al magazzino">📦${s.materiali.length?" "+s.materiali.length:""}</button><button class="btn small" type="button" data-pgall="${s.id}">📎${s.nAllegati?" "+s.nAllegati:""}</button><button class="btn small danger" type="button" data-pgdel="${s.id}">✕</button></span>`:""}</div>
       <div class="pg-sqb"><div class="pg-lav"><textarea data-pgdesc="${s.id}" rows="3" placeholder="descrizione dei lavori" ${M?"":"disabled"}>${esc(s.descrizione)}</textarea>
           <div style="display:flex;gap:4px"><select data-pgturno="${s.id}" ${M?"":"disabled"}>${Object.entries(D.turni).map(([k,v])=>`<option value="${k}" ${s.turno===k?"selected":""}>${esc(v)}</option>`).join("")}</select><input data-pgorario="${s.id}" value="${esc(s.orario)}" placeholder="orario" style="width:90px" ${M?"":"disabled"}></div></div>
         <div style="flex:1;min-width:0"><table class="pg-mem">${membri||`<tr><td class="note">${M?"Trascina qui le persone":"Nessuna persona"}</td></tr>`}</table>
           ${libere.length?`<div class="pg-lib"><span class="note">Mezzi e attrezzature senza conducente in squadra:</span> ${libere.map(r=>`<span ${drag("ris",{genere:r.genere,id:r.refId,da:s.id})} class="pg-chip ris">${esc(r.targa||r.codice)} <small>${esc(r.tipo||r.descrizione)}</small></span>${M?`<a href="#" data-pgrtogli="${r.genere}|${r.refId}" data-sid="${s.id}">✕</a>`:""}${pgAvv(r.avvisi)}`).join(" ")}</div>`:""}
           ${pgAvv(s.avvisi)}</div></div>
+      ${P.matAperte&&P.matAperte.has(s.id)?pgMatHtml(s,M):s.materiali.length?`<div class="note" style="margin-top:4px">📦 ${s.materiali.map(m=>`${esc(m.articolo||m.descrizione)} <b>${fmtQ(m.quantita)}</b> ${esc(m.um)}`).join(" · ")}</div>`:""}
       ${P.aperte.has(s.id)?allBoxHtml("str_prog",s.id,"Documenti per la squadra (visibili al preposto)"):""}</div>`};
   $("pgBox").innerHTML=`<div class="pg-wrap">
    <div class="pg-col"><b>Cantieri</b><input type="search" id="pgQK" value="${esc(P.qK)}" placeholder="cerca codice, ODL, descrizione…"><div class="pg-list">${K.map(k=>`<div class="pg-it" ${drag("cantiere",{id:k.id})} data-pgadd="cantiere|${k.id}"><b>${esc(k.codice)}</b>${k.odl?` <span class="note">${esc(k.odl)}</span>`:""}<br><span class="note">${esc(k.descrizione)}</span></div>`).join("")||`<p class="note">Cerca il cantiere (almeno 2 caratteri).</p>`}</div></div>
@@ -6584,12 +6619,25 @@ function pgRender(){
   allCaricaTutti($("pgBox"));
   function in_ruolo(m,c){return m.ruoli.includes(c)}
 }
+/* materiale necessario per l'intervento (righe di articolo): alla validazione diventa la richiesta al magazzino */
+function pgMatHtml(s,M){const P=S.pg,D=P.dati,E=P.matEd[s.id];const dis=M?"":"disabled";
+  return `<div class="pg-mat" style="border:2px solid var(--accent);border-radius:10px;padding:8px;margin-top:6px"><b style="font-size:13px">📦 Materiale necessario</b> <span class="note">alla validazione si crea la richiesta al magazzino, che il magazziniere trasforma in lista di prelievo e poi in BT verso il furgone del caposquadra</span>
+   <table class="simple"><tr><th>Articolo di magazzino</th><th>oppure descrizione</th><th class="num">Quantità</th><th>U.M.</th><th>Note</th><th></th></tr>
+   ${E.map((r,i)=>`<tr><td style="min-width:240px"><select data-pgma="${s.id}|${i}" ${dis}><option value="">—</option>${D.articoli.map(a=>`<option value="${a.id}" ${a.id===r.articoloId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></td>
+     <td><input data-pgmf="${s.id}|${i}|descrizione" value="${esc(r.descrizione||"")}" ${r.articoloId?"disabled":""} ${dis}></td><td><input data-pgmf="${s.id}|${i}|quantita" inputmode="decimal" value="${r.quantita!=null?esc(String(r.quantita).replace(".",",")):""}" style="width:80px;text-align:right" ${dis}></td>
+     <td><input data-pgmf="${s.id}|${i}|um" value="${esc(r.um||"")}" style="width:55px" ${dis}></td><td><input data-pgmf="${s.id}|${i}|note" value="${esc(r.note||"")}" ${dis}></td><td>${M?`<button class="btn small danger" type="button" data-pgmdel="${s.id}|${i}">✕</button>`:""}</td></tr>`).join("")}</table>
+   ${M?`<div class="actions" style="justify-content:flex-start"><button class="btn small" type="button" data-pgmadd="${s.id}">+ Articolo</button><span style="flex:1"></span><button class="btn small" type="button" data-pgmchiudi="${s.id}">Chiudi</button><button class="btn small primary" type="button" data-pgmsalva="${s.id}">Salva materiale</button></div>`:""}
+   ${s.rmag&&s.rmag.stato!=="richiesta"?`<p class="over" style="margin:4px 0">La richiesta al magazzino ${esc(s.rmag.numero)} è già ${esc(s.rmag.statoNome.toLowerCase())}: le modifiche vanno comunicate al magazzino.</p>`:""}</div>`}
+function pgMatLeggi(sid){const E=S.pg.matEd[sid];if(!E)return;document.querySelectorAll(`[data-pgma^="${sid}|"]`).forEach(x=>{const i=+x.dataset.pgma.split("|")[1];E[i].articoloId=+x.value||0});
+  document.querySelectorAll(`[data-pgmf^="${sid}|"]`).forEach(x=>{const[,i,f]=x.dataset.pgmf.split("|");E[+i][f]=f==="quantita"?(x.value.trim()===""?null:parseImp(x.value)):x.value})}
 function pgRuoliHtml(){const D=S.pg.dati,R=S.pg.ruoliEd||(S.pg.ruoliEd=clone(D.ruoli));
   return `<div class="card" style="border:2px solid var(--accent);margin:6px 0;max-width:none"><b>Ruoli di sicurezza della squadra</b><p class="note">Per ogni ruolo: gli attestati che servono (basta uno dei tipi indicati, valido alla data). Il preposto è obbligatorio ed è unico.</p>
    <table class="simple">${R.map((r,i)=>`<tr><td style="width:180px"><input data-pgrn="${i}" value="${esc(r.nome)}" ${r.codice==="preposto"?"readonly":""}></td><td><div class="flchk">${D.tipiDoc.map(t=>`<label class="chk" style="flex-direction:row;font-size:12px"><input type="checkbox" data-pgrt="${i}" value="${esc(t.codice)}" ${r.tipi.includes(t.codice)?"checked":""}> ${esc(t.nome)}</label>`).join("")}</div></td>
      <td style="white-space:nowrap"><label class="chk" style="flex-direction:row"><input type="checkbox" data-pgrr="${i}" ${r.richiesto?"checked":""}> obbligatorio</label></td><td>${r.codice!=="preposto"?`<button class="btn small danger" type="button" data-pgrdel="${i}">✕</button>`:""}</td></tr>`).join("")}</table>
    <div class="actions"><button class="btn small" type="button" id="pgRAdd">+ Ruolo</button><span style="flex:1"></span><button class="btn" type="button" id="pgRChiudi">Chiudi</button><button class="btn primary" type="button" id="pgRSalva">Salva</button></div></div>`}
 function pgRuoliLeggi(){const R=S.pg.ruoliEd;R.forEach((r,i)=>{const n=document.querySelector(`[data-pgrn="${i}"]`);if(n)r.nome=n.value;r.tipi=[...document.querySelectorAll(`[data-pgrt="${i}"]:checked`)].map(x=>x.value);const q=document.querySelector(`[data-pgrr="${i}"]`);if(q)r.richiesto=q.checked?1:0})}
+async function pgValida(ids){try{const r=await api("prog_valida",{ids});const nm=S.pg.dati.squadre.filter(s=>ids.includes(s.id)&&s.materiali.length).length;
+  toast(`${r.n} squadre validate${nm?`: ${nm} richieste al magazzino`:""}`+(r.avvisi&&r.avvisi.length?"\n"+r.avvisi.join("\n"):""),r.avvisi&&r.avvisi.length?9000:4000);await pgCarica()}catch(err){strErr(err)}}
 async function pgAzione(a,body,msg){try{await api(a,body);if(msg)toast(msg);await pgCarica()}catch(err){strErr(err)}}
 async function pgDrop(o,t){const P=S.pg,sid=+t.dataset.sid||0,dip=+t.dataset.dip||0;
   if(o.k==="cantiere"){if(t.dataset.pgdrop==="nuova")return pgAzione("prog_squadra_salva",{data:P.data,cantiereId:o.id},"Squadra creata");
@@ -6606,6 +6654,8 @@ $("pgBox").addEventListener("drop",e=>{const t=e.target.closest("[data-pgdrop]")
 $("pgBox").addEventListener("input",e=>{const t=e.target,P=S.pg;if(t.id==="pgQK"){P.qK=t.value;clearTimeout(P.tk);P.tk=setTimeout(async()=>{if(P.qK.length>=2){try{P.cerca=(await api("prog_cantieri",undefined,`&q=${encodeURIComponent(P.qK)}`)).cantieri}catch(_){}}else P.cerca=null;pgRender();const x=$("pgQK");x.focus();x.setSelectionRange(x.value.length,x.value.length)},300);return}
   if(t.id==="pgQD"||t.id==="pgQR"){P[t.id==="pgQD"?"qD":"qR"]=t.value;clearTimeout(P.tk);P.tk=setTimeout(()=>{pgRender();const x=$(t.id);x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
 $("pgBox").addEventListener("change",e=>{const t=e.target,P=S.pg;
+  if(t.dataset.pgma){const[sid,i]=t.dataset.pgma.split("|").map(Number);pgMatLeggi(sid);const r=P.matEd[sid][i],a=P.dati.articoli.find(x=>x.id===r.articoloId);if(a){r.um=a.um||r.um;r.descrizione=""}pgRender();return}
+  if(t.dataset.pgmf)return;
   if(t.id==="pgData"){P.data=t.value;pgCarica();return}if(t.id==="pgLiberi"){P.liberi=t.checked;pgRender();return}if(t.id==="pgRG"){P.rG=t.value;pgRender();return}if(t.id==="pgSA"){P.senzaArea=t.checked;pgRender();return}
   const sid=+(t.dataset.pgdesc||t.dataset.pgturno||t.dataset.pgorario||0);if(sid){const s=P.dati.squadre.find(x=>x.id===sid);
     pgAzione("prog_squadra_salva",{id:sid,cantiereId:s.cantiereId,descrizione:document.querySelector(`[data-pgdesc="${sid}"]`).value,turno:document.querySelector(`[data-pgturno="${sid}"]`).value,orario:document.querySelector(`[data-pgorario="${sid}"]`).value,note:s.note})}});
@@ -6619,11 +6669,16 @@ $("pgBox").addEventListener("click",async e=>{const b=e.target.closest("button,a
     const ruoli=m.ruoli.includes(r)?m.ruoli.filter(x=>x!==r):[...m.ruoli,r];pgAzione("prog_membro",{squadraId:sid,dipendenteId:dip,ruoli});return}
   if(b.dataset.pgmtogli){e.preventDefault();pgAzione("prog_membro",{squadraId:+b.dataset.sid,dipendenteId:+b.dataset.pgmtogli,azione:"togli"});return}
   if(b.dataset.pgrtogli){e.preventDefault();const[g,id]=b.dataset.pgrtogli.split("|");pgAzione("prog_risorsa",{squadraId:+b.dataset.sid,genere:g,refId:+id,azione:"togli"});return}
-  if(b.dataset.pgval){const s=D.squadre.find(x=>x.id===+b.dataset.pgval);if(s.nErrori&&!(await ask(`Nella squadra ${s.numero} ci sono ${s.nErrori} incongruenze (documenti scaduti o mancanti). Validare comunque?`,"Valida")))return;pgAzione("prog_valida",{ids:[s.id]},"Squadra validata");return}
+  if(b.dataset.pgval){const s=D.squadre.find(x=>x.id===+b.dataset.pgval);if(s.nErrori&&!(await ask(`Nella squadra ${s.numero} ci sono ${s.nErrori} incongruenze (documenti scaduti o mancanti). Validare comunque?`,"Valida")))return;pgValida([s.id]);return}
   if(b.id==="pgValTutte"){const L=D.squadre.filter(s=>s.stato==="bozza");if(!L.length){toast("Nessuna squadra in bozza");return}const nE=L.reduce((a,s)=>a+s.nErrori,0);
-    if(!(await ask(`Validare ${L.length} squadre?${nE?` Ci sono ${nE} incongruenze.`:""}`,"Valida")))return;pgAzione("prog_valida",{ids:L.map(s=>s.id)},"Squadre validate");return}
+    if(!(await ask(`Validare ${L.length} squadre?${nE?` Ci sono ${nE} incongruenze.`:""}`,"Valida")))return;pgValida(L.map(s=>s.id));return}
   if(b.dataset.pgrit){pgAzione("prog_valida",{ids:[+b.dataset.pgrit],annulla:1},"Validazione ritirata");return}
   if(b.dataset.pgdel){if(!(await ask("Eliminare la squadra?","Elimina")))return;pgAzione("prog_squadra_elimina",{id:+b.dataset.pgdel});return}
+  if(b.dataset.pgmat){const id=+b.dataset.pgmat;P.matAperte=P.matAperte||new Set();P.matEd=P.matEd||{};if(P.matAperte.has(id)){P.matAperte.delete(id)}else{const s=D.squadre.find(x=>x.id===id);P.matEd[id]=clone(s.materiali);if(!P.matEd[id].length)P.matEd[id].push({articoloId:0,descrizione:"",quantita:null,um:"",note:""});P.matAperte.add(id)}pgRender();return}
+  if(b.dataset.pgmadd){const id=+b.dataset.pgmadd;pgMatLeggi(id);P.matEd[id].push({articoloId:0,descrizione:"",quantita:null,um:"",note:""});pgRender();return}
+  if(b.dataset.pgmdel){const[id,i]=b.dataset.pgmdel.split("|").map(Number);pgMatLeggi(id);P.matEd[id].splice(i,1);pgRender();return}
+  if(b.dataset.pgmchiudi){P.matAperte.delete(+b.dataset.pgmchiudi);pgRender();return}
+  if(b.dataset.pgmsalva){const id=+b.dataset.pgmsalva;pgMatLeggi(id);try{const r=await api("prog_materiali_salva",{squadraId:id,righe:P.matEd[id]});P.matAperte.delete(id);toast(`Materiale salvato (${r.n} righe)`);await pgCarica()}catch(err){strErr(err)}return}
   if(b.dataset.pgall){const id=+b.dataset.pgall;P.aperte.has(id)?P.aperte.delete(id):P.aperte.add(id);pgRender();return}
   if(b.id==="pgCopia"){const da=iso(fromIso(P.data)-1);if(!(await ask(`Copiare le squadre del ${itDate(da)} sul ${itDate(P.data)}?`,"Copia")))return;pgAzione("prog_copia",{da,a:P.data},"Squadre copiate");return}
   if(b.id==="pgStampa"){window.open(`api.php?a=prog_stampa&data=${P.data}`,"_blank");return}
