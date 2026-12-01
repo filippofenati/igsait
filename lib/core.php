@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 61;
+const SCHEMA_VERSIONE = 62;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -285,22 +285,25 @@ const FUNZIONI_STRADE = [
     'str_magazzino'   => ['Magazzini: BT (magazzino → mezzo), carichi, resi e giacenze', 'sezione'],
     'str_controlroom' => ['Control room: verifica delle ore (prestazioni, timbrature, GPS dei mezzi) e ore scelte', 'sezione'],
     'str_presenze'    => ['Rilevazione presenze (ore scelte) per le paghe', 'sezione'],
+    'str_programma'   => ['Operativo: programmazione delle squadre (cantiere, persone, mezzi, ruoli di sicurezza) e verifica dei documenti', 'sezione'],
+    'str_anomalie'    => ['Operativo: segnalazioni di anomalie dei mezzi (con foto) e loro gestione', 'sezione'],
+    'str_sicurezza'   => ['Schede di sicurezza «3 minuti» e checklist dei capisquadra: elenco, stampa e invio', 'sezione'],
     'str_importi'     => ['Vedere importi e residui (accordi, attuativi, ODL, cantieri)', 'azione'],
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
 ];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'titolare'      => ['str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'acquisti'      => ['str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'capo_cantiere' => ['str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
-    'magazzino'     => ['str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'capo_cantiere' => ['str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'magazzino'     => ['str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
 const CLI_FACILITY = "(FIND_IN_SET('facility', c.divisioni) > 0 OR EXISTS (SELECT 1 FROM cantieri kx WHERE kx.cliente_id = c.id))";
-const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr'];   // allegati della divisione stradale => funzione
+const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'str_mezzo' => 'str_anagrafiche'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
 const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)
@@ -784,7 +787,7 @@ function aggiorna_schema(): void
         $pdo->exec("ALTER TABLE tipi_allegato ADD ambito ENUM('richiesta','cliente') NOT NULL DEFAULT 'richiesta', ADD campi_contratto TINYINT(1) NOT NULL DEFAULT 0");
         $pdo->exec("INSERT IGNORE INTO tipi_allegato (nome, in_fatturazione, attivo, ambito, campi_contratto) VALUES ('Contratto', 0, 1, 'cliente', 1), ('Capitolato', 0, 1, 'cliente', 0)");
     }
-    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_dipdoc','str_ccnl','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda','str_hr_rich','str_hr_modello','str_hr_firma','str_hr_lettera') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
+    $pdo->exec("ALTER TABLE allegati MODIFY tipo ENUM('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_dipdoc','str_ccnl','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda','str_hr_rich','str_hr_modello','str_hr_firma','str_hr_lettera','str_prog','str_anomalia','str_mezzo') NOT NULL");   // prev_*: allegati dei preventivi; segnalazione: allegati delle segnalazioni
     $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_cliente (
       id INT AUTO_INCREMENT PRIMARY KEY, cliente_id INT NOT NULL, tipo_allegato_id INT NULL, descrizione VARCHAR(200) NOT NULL DEFAULT '',
       data_inizio DATE NULL, data_fine DATE NULL, data_rinnovo DATE NULL, istat TINYINT(1) NOT NULL DEFAULT 0, note TEXT NULL,
@@ -1288,6 +1291,8 @@ function aggiorna_schema(): void
     hr_tabelle_crea($pdo, $T);
     // v61: magazzini e BT, timbrature geolocalizzate, schede di sicurezza, GPS dei mezzi, ore scelte dalla control room
     pr_tabelle_crea($pdo, $T);
+    // v62: anagrafica completa di mezzi (gru collegate) e attrezzature con aree, programmazione delle squadre, anomalie dei mezzi
+    sq_tabelle_crea($pdo, $T);
     // v49: casella delle richieste da email unica (fuori dalle aziende) con posta in arrivo da smistare nell'azienda scelta
     posta_tabella_crea($pdo, $T);
     if ($v < 49 && !impostazione('posta_in', '')) {
@@ -2049,3 +2054,4 @@ require_once __DIR__ . '/eventi.php';
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/presenze.php';
 require_once __DIR__ . '/record.php';
+require_once __DIR__ . '/squadre.php';

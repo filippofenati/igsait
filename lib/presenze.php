@@ -229,7 +229,7 @@ async function carica(){try{Object.assign(S,await api("tb_dati"));document.getEl
 function render(){const d=S.dipendente,ap=S.aperta;let h='<div class="card"><h2>'+(ap?'Sei in attività':'Buongiorno '+e(d.nome.split(" ").slice(-1)[0]))+'</h2>';
   if(ap)h+='<p>Inizio alle <b>'+e(ap.ora)+'</b>'+(ap.cantiere?' · cantiere <b>'+e(ap.cantiere)+'</b>':'')+'</p>';
   h+=d.fisso?'<p class="note">Timbri presso: <b>'+e(d.luogo)+'</b></p>':'';
-  if(!ap){h+='<label>Cantiere'+(d.fisso?' (facoltativo)':'')+'</label><input id="q" placeholder="cerca: codice, descrizione, ODL…" value="'+e(S.q||"")+'"><div id="kl">'+lista()+'</div>'}
+  if(!ap){h+='<label>Cantiere'+(d.fisso?' (facoltativo)':'')+(S.programmati?' · <b>programmati per oggi</b>':'')+'</label>'+(S.programmati&&S.cantieri.length<6?'':'<input id="q" placeholder="cerca: codice, descrizione, ODL…" value="'+e(S.q||"")+'">')+'<div id="kl">'+lista()+'</div>'}
   h+='<button class="big ini" id="bi" '+(ap?'disabled':'')+'>▶ Timbra INIZIO</button><button class="big fin" id="bf" '+(ap?'':'disabled')+'>■ Timbra FINE</button><p class="note" id="msg">La posizione del telefono viene registrata con la timbratura.</p></div>';
   h+='<div class="card"><h2>Oggi</h2>'+(S.oggi.length?S.oggi.map(t=>'<div class="rig"><span>'+(t.tipo=="inizio"?"▶ inizio":"■ fine")+' <b>'+e(t.ora)+'</b> '+e(t.cantiere||"")+'</span><span class="'+(t.esito=="ok"?"ok":"ko")+'">'+({ok:"posizione ok",fuori:"fuori luogo",senza_gps:"senza GPS",senza_rif:"senza riferimento"}[t.esito]||t.esito)+(t.distanza!=null?' ('+t.distanza+' m)':'')+'</span></div>').join(""):'<p class="note">Nessuna timbratura.</p>')+'</div>';
   m.innerHTML=h;const q=document.getElementById("q");if(q)q.oninput=()=>{S.q=q.value;cerca()};

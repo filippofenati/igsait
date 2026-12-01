@@ -1,0 +1,516 @@
+<?php
+/**
+ * Lavori stradali: anagrafica completa di mezzi (con le gru montate, collegate sotto il mezzo) e attrezzature con area principale e aree secondarie,
+ * programmazione delle squadre (cantiere, persone, mezzi con chi li guida, ruoli di sicurezza) con i controlli sui documenti,
+ * presa in carico del preposto da smartphone, segnalazioni di anomalie dei mezzi e schede «3 minuti» in PDF.
+ */
+declare(strict_types=1);
+
+const SQ_STATI_RISORSA = ['in_forza' => 'In forza', 'non_in_forza' => 'Non in forza', 'da_dismettere' => 'Da demolire / vendere'];
+const SQ_STATI_ANOMALIA = ['aperta' => 'Aperta', 'in_carico' => 'In lavorazione', 'risolta' => 'Risolta'];
+const SQ_TURNI = ['diurno' => 'Diurno', 'notturno' => 'Notturno', 'diurno_notturno' => 'Diurno e notturno'];
+/** Ruoli di sicurezza della squadra (modificabili): documenti richiesti per codice del tipo. */
+const SQ_RUOLI_BASE = [
+    ['codice' => 'preposto', 'nome' => 'Preposto', 'tipi' => ['preposto'], 'richiesto' => 1, 'unico' => 1],
+    ['codice' => 'primo_soccorso', 'nome' => 'Primo soccorso', 'tipi' => ['primo_soccorso'], 'richiesto' => 1, 'unico' => 0],
+    ['codice' => 'antincendio', 'nome' => 'Antincendio', 'tipi' => ['antincendio'], 'richiesto' => 1, 'unico' => 0],
+];
+
+/**
+ * Campi dell'anagrafica (colonna => [etichetta, tipo, lunghezza o null, gruppo]); tipo: t testo, n numero, i intero, d data, x testo lungo.
+ * Valgono per la scheda, il salvataggio e l'importazione.
+ */
+const SQ_CAMPI_MEZZO = [
+    'marca_modello' => ['Marca / modello', 't', 150, 'Dati tecnici'], 'cespite' => ['Cespite', 't', 30, 'Dati tecnici'], 'matricola_int' => ['Matricola interna', 't', 30, 'Dati tecnici'],
+    'allegato' => ['Allegato (MQ)', 't', 255, 'Dati tecnici'], 'uso' => ['Uso', 't', 120, 'Dati tecnici'], 'accessori' => ['Descrizione / accessori', 'x', 4000, 'Dati tecnici'],
+    'portata' => ['Portata', 't', 60, 'Dati tecnici'], 'posti' => ['Posti', 't', 10, 'Dati tecnici'], 'euro' => ['Classe euro', 't', 10, 'Dati tecnici'], 'anno_imm' => ['Anno di immatricolazione', 'i', null, 'Dati tecnici'],
+    'telaio' => ['Telaio', 't', 60, 'Dati tecnici'], 'matricola' => ['Matricola / n° di fabbrica', 't', 60, 'Dati tecnici'], 'immatricolazione' => ['Immatricolazione', 't', 40, 'Dati tecnici'],
+    'classe' => ['Classe emissioni', 't', 80, 'Dati tecnici'], 'potenza' => ['Potenza', 't', 80, 'Dati tecnici'], 'retrocamere' => ['Retrocamere', 't', 60, 'Dati tecnici'], 'pmv' => ['PMV', 't', 60, 'Dati tecnici'],
+    'uso_manut' => ['Uso e manutenzione', 't', 20, 'Dati tecnici'], 'ce' => ['CE', 't', 20, 'Dati tecnici'],
+    'portata_max' => ['Portata massima gru (kg)', 't', 20, 'Gru'],
+    'albo_rifiuti' => ['Albo rifiuti', 't', 200, 'Scadenze'], 'scad_bollo' => ['Scadenza bollo', 'd', null, 'Scadenze'], 'scad_revisione' => ['Scadenza revisione', 'd', null, 'Scadenze'],
+    'scad_assicurazione' => ['Scadenza assicurazione', 'd', null, 'Scadenze'], 'scad_tachigrafo' => ['Scadenza tachigrafo', 'd', null, 'Scadenze'], 'scad_leasing' => ['Scadenza leasing', 'd', null, 'Scadenze'],
+    'note_scadenze' => ['Note sulle scadenze', 't', 500, 'Scadenze'],
+    'collegamento' => ['Collegamento (cartella libretti)', 't', 500, 'Utili'], 'proprieta' => ['Proprietà', 't', 200, 'Utili'], 'valore_stimato' => ['Valore stimato €', 'n', null, 'Utili'],
+    'anno_acquisto' => ['Anno di acquisto', 'i', null, 'Utili'], 'data_acquisto' => ['Data di acquisto', 'd', null, 'Utili'], 'valore_acquisto' => ['Valore di acquisto €', 'n', null, 'Utili'],
+    'quota_amm' => ['Quota di ammortamento annua €', 'n', null, 'Utili'], 'valore_comodato' => ['Valore comodato / usufrutto / sublocazione annuo €', 'n', null, 'Utili'],
+    'codice_project' => ['Codice Project', 't', 20, 'Project'], 'categoria_project' => ['Categoria Project', 't', 10, 'Project'], 'costo_project' => ['Costo Project', 'n', null, 'Project'],
+    'fine_utilizzo_project' => ['Fine utilizzo in Project', 'd', null, 'Project'],
+];
+const SQ_CAMPI_ATTR = [
+    'cespite' => ['Cespite', 't', 30, 'Dati tecnici'], 'accessori' => ['Descrizione / accessori', 'x', 4000, 'Dati tecnici'], 'uso_manut' => ['Uso e manutenzione', 't', 20, 'Dati tecnici'],
+    'ce' => ['CE', 't', 20, 'Dati tecnici'], 'data_acquisto' => ['Data di acquisto', 'd', null, 'Dati tecnici'],
+    'codice_project' => ['Codice Project', 't', 20, 'Project'], 'categoria_project' => ['Categoria Project', 't', 10, 'Project'], 'costo_project' => ['Costo Project', 'n', null, 'Project'],
+    'fine_utilizzo_project' => ['Fine utilizzo in Project', 'd', null, 'Project'],
+];
+/** Scadenze del mezzo controllate nella programmazione. */
+const SQ_SCADENZE = ['scad_bollo' => 'bollo', 'scad_revisione' => 'revisione', 'scad_assicurazione' => 'assicurazione', 'scad_tachigrafo' => 'tachigrafo'];
+
+function sq_tabelle_crea(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('str_mezzi', 'codice_project')) $pdo->exec("ALTER TABLE str_mezzi ADD codice_project VARCHAR(20) NULL, ADD stato VARCHAR(16) NOT NULL DEFAULT 'in_forza', ADD area_id INT NULL,
+      ADD ubicazione VARCHAR(255) NOT NULL DEFAULT '', ADD uso VARCHAR(120) NOT NULL DEFAULT '', ADD marca_modello VARCHAR(150) NOT NULL DEFAULT '', ADD cespite VARCHAR(30) NOT NULL DEFAULT '',
+      ADD matricola_int VARCHAR(30) NOT NULL DEFAULT '', ADD allegato VARCHAR(255) NOT NULL DEFAULT '', ADD accessori TEXT NULL, ADD portata VARCHAR(60) NOT NULL DEFAULT '', ADD posti VARCHAR(10) NOT NULL DEFAULT '',
+      ADD euro VARCHAR(10) NOT NULL DEFAULT '', ADD anno_imm SMALLINT NULL, ADD retrocamere VARCHAR(60) NOT NULL DEFAULT '', ADD pmv VARCHAR(60) NOT NULL DEFAULT '', ADD albo_rifiuti VARCHAR(200) NOT NULL DEFAULT '',
+      ADD scad_bollo DATE NULL, ADD scad_revisione DATE NULL, ADD scad_tachigrafo DATE NULL, ADD scad_leasing DATE NULL, ADD scad_assicurazione DATE NULL, ADD note_scadenze VARCHAR(500) NOT NULL DEFAULT '',
+      ADD collegamento VARCHAR(500) NOT NULL DEFAULT '', ADD proprieta VARCHAR(200) NOT NULL DEFAULT '', ADD valore_stimato DECIMAL(12,2) NULL, ADD anno_acquisto SMALLINT NULL, ADD valore_acquisto DECIMAL(12,2) NULL,
+      ADD quota_amm DECIMAL(12,2) NULL, ADD valore_comodato DECIMAL(12,2) NULL, ADD telaio VARCHAR(60) NOT NULL DEFAULT '', ADD matricola VARCHAR(60) NOT NULL DEFAULT '', ADD immatricolazione VARCHAR(40) NOT NULL DEFAULT '',
+      ADD uso_manut VARCHAR(20) NOT NULL DEFAULT '', ADD ce VARCHAR(20) NOT NULL DEFAULT '', ADD data_acquisto DATE NULL, ADD classe VARCHAR(80) NOT NULL DEFAULT '', ADD potenza VARCHAR(80) NOT NULL DEFAULT '',
+      ADD padre_id INT NULL, ADD portata_max VARCHAR(20) NOT NULL DEFAULT '', ADD portate TEXT NULL, ADD costo_project DECIMAL(10,4) NULL, ADD categoria_project VARCHAR(10) NOT NULL DEFAULT '', ADD fine_utilizzo_project DATE NULL,
+      ADD KEY k_mz_prj (azienda_id, codice_project), ADD KEY k_mz_targa (targa), ADD CONSTRAINT fk_mz_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL,
+      ADD CONSTRAINT fk_mz_padre FOREIGN KEY (padre_id) REFERENCES str_mezzi(id) ON DELETE SET NULL");
+    if (!colonna_esiste('str_attrezzature', 'codice_project')) $pdo->exec("ALTER TABLE str_attrezzature ADD codice_project VARCHAR(20) NULL, ADD stato VARCHAR(16) NOT NULL DEFAULT 'in_forza', ADD area_id INT NULL,
+      ADD ubicazione VARCHAR(255) NOT NULL DEFAULT '', ADD cespite VARCHAR(30) NOT NULL DEFAULT '', ADD accessori TEXT NULL, ADD uso_manut VARCHAR(20) NOT NULL DEFAULT '', ADD ce VARCHAR(20) NOT NULL DEFAULT '',
+      ADD data_acquisto DATE NULL, ADD costo_project DECIMAL(10,4) NULL, ADD categoria_project VARCHAR(10) NOT NULL DEFAULT '', ADD fine_utilizzo_project DATE NULL,
+      ADD KEY k_at_prj (azienda_id, codice_project), ADD CONSTRAINT fk_at_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_risorsa_aree (genere ENUM('mezzo','attrezzatura') NOT NULL, ref_id INT NOT NULL, area_id INT NOT NULL, PRIMARY KEY (genere, ref_id, area_id),
+      KEY k_ra_area (area_id), CONSTRAINT fk_ra_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_anomalie (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, mezzo_id INT NULL, targa VARCHAR(20) NOT NULL DEFAULT '', descrizione TEXT NOT NULL,
+      fermo TINYINT(1) NOT NULL DEFAULT 0, cantiere_id INT NULL, dipendente_id INT NULL, segnalato_da VARCHAR(60) NOT NULL DEFAULT '', creato DATETIME NOT NULL, stato VARCHAR(12) NOT NULL DEFAULT 'aperta',
+      gestito_da VARCHAR(60) NOT NULL DEFAULT '', gestito_il DATETIME NULL, note_gestione TEXT NULL, KEY k_an (azienda_id, stato, creato), KEY k_an_mz (mezzo_id),
+      CONSTRAINT fk_an_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_an_mz FOREIGN KEY (mezzo_id) REFERENCES str_mezzi(id) ON DELETE SET NULL,
+      CONSTRAINT fk_an_k FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id) ON DELETE SET NULL, CONSTRAINT fk_an_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prog_squadre (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, data DATE NOT NULL, numero SMALLINT NOT NULL DEFAULT 1, cantiere_id INT NULL,
+      area_id INT NULL, descrizione TEXT NULL, turno VARCHAR(20) NOT NULL DEFAULT 'diurno', orario VARCHAR(40) NOT NULL DEFAULT '', note TEXT NULL, stato VARCHAR(12) NOT NULL DEFAULT 'bozza',
+      creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+      validata_il DATETIME NULL, validata_da VARCHAR(60) NOT NULL DEFAULT '', presa_il DATETIME NULL, presa_da INT NULL, KEY k_ps (azienda_id, data),
+      CONSTRAINT fk_ps_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_ps_k FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id) ON DELETE SET NULL,
+      CONSTRAINT fk_ps_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL, CONSTRAINT fk_ps_presa FOREIGN KEY (presa_da) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prog_membri (id INT AUTO_INCREMENT PRIMARY KEY, squadra_id INT NOT NULL, dipendente_id INT NOT NULL, ruoli VARCHAR(200) NOT NULL DEFAULT '', ordine SMALLINT NOT NULL DEFAULT 0,
+      UNIQUE KEY uk_pm (squadra_id, dipendente_id), KEY k_pm_dip (dipendente_id), CONSTRAINT fk_pm_s FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE CASCADE,
+      CONSTRAINT fk_pm_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prog_risorse (id INT AUTO_INCREMENT PRIMARY KEY, squadra_id INT NOT NULL, genere ENUM('mezzo','attrezzatura') NOT NULL, ref_id INT NOT NULL, dipendente_id INT NULL,
+      ordine SMALLINT NOT NULL DEFAULT 0, UNIQUE KEY uk_pr (squadra_id, genere, ref_id), KEY k_pr_ref (genere, ref_id), CONSTRAINT fk_sqr_s FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE CASCADE,
+      CONSTRAINT fk_sqr_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
+}
+
+/* ================= anagrafica di mezzi e attrezzature ================= */
+function sq_campi(string $genere): array { return $genere === 'mezzo' ? SQ_CAMPI_MEZZO : SQ_CAMPI_ATTR; }
+/** Valore di un campo dall'input (validato secondo il tipo). */
+function sq_valore(array $def, $v)
+{
+    [$lab, $tp, $len] = $def;
+    if ($tp === 'd') return data_iso((string)($v ?? ''), $lab) ?: null;
+    if ($tp === 'n') return numero_o_null($v, $lab, 999999999);
+    if ($tp === 'i') { $v = trim((string)($v ?? '')); if ($v === '') return null; if (!preg_match('/^\d{1,4}$/', $v)) errore("$lab: numero non valido."); return (int)$v; }
+    return mb_substr(trim((string)($v ?? '')), 0, (int)$len);
+}
+/** Riga dell'anagrafica per il browser. */
+function sq_risorsa_json(array $x, string $genere, array $abil, array $aree): array
+{
+    $o = ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'tipo' => $x['tipo'], 'note' => $x['note'] ?? '', 'attivo' => (int)$x['attivo'],
+        'stato' => $x['stato'] ?? 'in_forza', 'areaId' => (int)($x['area_id'] ?? 0), 'aree' => $aree, 'ubicazione' => $x['ubicazione'] ?? '',
+        'costoOrario' => $x['costo_orario'] === null ? null : (float)$x['costo_orario'], 'abilitazioni' => $abil, 'nUsi' => (int)($x['n'] ?? 0)];
+    if ($genere === 'mezzo') $o += ['targa' => $x['targa'] ?? '', 'furgone' => (int)($x['furgone'] ?? 0), 'caposquadraId' => (int)($x['caposquadra_id'] ?? 0), 'padreId' => (int)($x['padre_id'] ?? 0),
+        'portate' => json_decode((string)($x['portate'] ?? ''), true) ?: []];
+    else $o['matricola'] = $x['matricola'] ?? '';
+    $c = [];
+    foreach (sq_campi($genere) as $k => [$l, $tp]) { $v = $x[$k] ?? null; $c[$k] = $v === null ? '' : ($tp === 'n' ? (float)$v : (string)$v); }
+    $o['campi'] = $c;
+    return $o;
+}
+/** Abilitazioni di base suggerite dal tipo di mezzo (usate solo se il mezzo non ne ha). [codice tipo documento, categoria patente] */
+function sq_abilitazioni_da_tipo(string $tipo, bool $gru): array
+{
+    $t = mb_strtolower($tipo);
+    if ($gru) return [['gru_autocarro', '']];
+    $R = [];
+    if (preg_match('/escavat|pala|terna|minipala|rullo/', $t)) return [['mmt', '']];
+    if (str_contains($t, 'carrello elevatore')) return [['carrelli', '']];
+    if (str_contains($t, 'ple')) $R[] = ['ple', ''];
+    if (preg_match('/trattore stradale/', $t)) $R[] = ['patente', 'CE'];
+    elseif (preg_match('/assi|60 - 65|spazzatric|operatrici servizio neve|ple/', $t)) $R[] = ['patente', 'C'];
+    elseif (preg_match('/trattrici|operatrici c\/braccio|operatrici combinate/', $t)) { $R[] = ['patente', 'B']; $R[] = ['trattori', '']; }
+    elseif (preg_match('/35 ql|uso tecnici|uso direzione|uso speciale/', $t)) $R[] = ['patente', 'B'];
+    if (str_contains($t, 'neve')) $R[] = ['spazzaneve', ''];
+    return $R;
+}
+/** Area per nome (divisione Strade): esistente o creata. */
+function sq_area(int $az, string $nome, array &$nuove): ?int
+{
+    $nome = trim($nome); if ($nome === '') return null;
+    $div = (int)db()->query("SELECT id FROM divisioni WHERE azienda_id = $az AND codice = 'strade'")->fetchColumn(); if (!$div) return null;
+    $st = db()->prepare('SELECT id FROM aree WHERE divisione_id = ? AND UPPER(nome) = UPPER(?)'); $st->execute([$div, $nome]); $id = $st->fetchColumn();
+    if ($id) return (int)$id;
+    db()->prepare('INSERT INTO aree (nome, divisione_id) VALUES (?, ?)')->execute([mb_substr($nome, 0, 100), $div]); $nuove[] = $nome;
+    return (int)db()->lastInsertId();
+}
+/**
+ * Importazione dell'elenco mezzi (dati già interpretati): ['mezzi' => [...campi, 'area', 'gru' => [...]], 'attrezzature' => [...]].
+ * Un mezzo esistente si riconosce dal codice Project, dalla targa o dal codice; si completano i campi senza cambiare codice e descrizione già presenti.
+ */
+function sq_risorse_importa(int $az, array $D, string $chi): array
+{
+    $pdo = db(); personale_inizializza($az);
+    $n = ['mezzi_nuovi' => 0, 'mezzi_aggiornati' => 0, 'gru' => 0, 'attrezzature_nuove' => 0, 'attrezzature_aggiornate' => 0, 'abilitazioni' => 0, 'aree_nuove' => []];
+    $tipiDoc = []; foreach ($pdo->query("SELECT id, codice FROM str_doc_tipi WHERE azienda_id = $az") as $t) $tipiDoc[$t['codice']] = (int)$t['id'];
+    $pdo->beginTransaction();
+    $salva = function (string $genere, array $r, ?int $padre) use ($pdo, $az, $chi, &$n, $tipiDoc): int {
+        $t = $genere === 'mezzo' ? 'str_mezzi' : 'str_attrezzature';
+        $id = 0;
+        if (!empty($r['codice_project'])) { $st = $pdo->prepare("SELECT id FROM $t WHERE azienda_id = ? AND (codice_project = ? OR codice = ?) LIMIT 1"); $st->execute([$az, $r['codice_project'], $r['codice_project']]); $id = (int)$st->fetchColumn(); }
+        if (!$id && $genere === 'mezzo' && !empty($r['targa'])) { $st = $pdo->prepare("SELECT id FROM str_mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', strtoupper($r['targa']))]); $id = (int)$st->fetchColumn(); }
+        if (!$id) { $st = $pdo->prepare("SELECT id FROM $t WHERE azienda_id = ? AND codice = ?"); $st->execute([$az, $r['codice']]); $id = (int)$st->fetchColumn(); }
+        $area = sq_area($az, (string)($r['area'] ?? ''), $n['aree_nuove']);
+        $c = ['tipo' => mb_substr((string)($r['tipo'] ?? ''), 0, 80), 'stato' => isset(SQ_STATI_RISORSA[$r['stato'] ?? '']) ? $r['stato'] : 'in_forza', 'area_id' => $area,
+            'ubicazione' => mb_substr((string)($r['ubicazione'] ?? ''), 0, 255)];
+        $c['attivo'] = $c['stato'] === 'in_forza' ? 1 : 0;
+        if ($genere === 'mezzo') { $c['targa'] = mb_substr(strtoupper((string)($r['targa'] ?? '')), 0, 20); $c['padre_id'] = $padre; $c['portate'] = isset($r['portate']) ? json_encode($r['portate']) : null; }
+        else $c['matricola'] = mb_substr((string)($r['matricola'] ?? ''), 0, 60);
+        foreach (sq_campi($genere) as $k => $def) if (array_key_exists($k, $r)) { $v = $r[$k]; $c[$k] = $def[1] === 'd' ? ($v ?: null) : ($def[1] === 'n' || $def[1] === 'i' ? ($v === '' || $v === null ? null : $v) : mb_substr((string)$v, 0, (int)$def[2])); }
+        $note = trim((string)($r['note'] ?? ''));
+        if ($id) {
+            $c = array_filter($c, fn($v) => $v !== null && $v !== '');   // si completa: i valori vuoti del file non cancellano quelli del programma
+            if ($note !== '') $c['note'] = $note;
+            $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c)));
+            $pdo->prepare("UPDATE $t SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($c), [$chi, $id]));
+            $n[$genere === 'mezzo' ? ($padre ? 'gru' : 'mezzi_aggiornati') : 'attrezzature_aggiornate']++;
+        } else {
+            $c += ['codice' => mb_substr((string)$r['codice'], 0, 40), 'descrizione' => mb_substr((string)($r['descrizione'] ?: $r['codice']), 0, 200), 'note' => $note];
+            $pdo->prepare("INSERT INTO $t (" . implode(', ', array_keys($c)) . ', azienda_id, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($c)) . '?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($c), [$az, $chi]));
+            $id = (int)$pdo->lastInsertId(); $n[$genere === 'mezzo' ? ($padre ? 'gru' : 'mezzi_nuovi') : 'attrezzature_nuove']++;
+        }
+        // abilitazioni richieste a chi guida/usa il mezzo: suggerite dal tipo se non ce ne sono
+        if ($genere === 'mezzo' && !(int)$pdo->query("SELECT COUNT(*) FROM str_risorsa_abilitazioni WHERE genere = 'mezzo' AND ref_id = $id")->fetchColumn())
+            foreach (sq_abilitazioni_da_tipo((string)($r['tipo'] ?? ''), (bool)$padre) as [$cod, $cat]) if (isset($tipiDoc[$cod])) {
+                $pdo->prepare("INSERT IGNORE INTO str_risorsa_abilitazioni (genere, ref_id, tipo_id, categoria) VALUES ('mezzo', ?, ?, ?)")->execute([$id, $tipiDoc[$cod], $cat]); $n['abilitazioni']++; }
+        return $id;
+    };
+    foreach ((array)($D['mezzi'] ?? []) as $m) { $id = $salva('mezzo', $m, null); if (!empty($m['gru'])) $salva('mezzo', $m['gru'] + ['codice' => $m['gru']['codice'] ?? ('GRU-' . $m['codice'])], $id); }
+    foreach ((array)($D['attrezzature'] ?? []) as $a) $salva('attrezzatura', $a, null);
+    $pdo->commit();
+    $n['aree_nuove'] = array_values(array_unique($n['aree_nuove']));
+    return $n;
+}
+/** Condizione sulle risorse visibili: chi ha un'area vede quelle dell'area (principale o secondaria). Alias x. */
+function sq_risorse_filtro(array $u, string $genere): array
+{
+    if ($u['ruolo'] === 'admin' || $u['area_id'] === null) return ['1=1', []];
+    // senza area = di tutti
+    return ["(x.area_id = ? OR EXISTS (SELECT 1 FROM str_risorsa_aree ra WHERE ra.genere = '$genere' AND ra.ref_id = x.id AND ra.area_id = ?)
+        OR (x.area_id IS NULL AND NOT EXISTS (SELECT 1 FROM str_risorsa_aree rb WHERE rb.genere = '$genere' AND rb.ref_id = x.id)))", [(int)$u['area_id'], (int)$u['area_id']]];
+}
+
+/* ================= controlli sui documenti ================= */
+function sq_dmy(?string $d): string { return $d ? date('d/m/Y', strtotime($d)) : ''; }
+/** Ultimo documento di ogni tipo del dipendente alla data: tipo_id => riga (con nome, codice, gruppo, speciale, sensibile). */
+function sq_doc_dip(int $dip, string $data): array
+{
+    $st = db()->prepare("SELECT d.*, t.nome tnome, t.codice tcodice, t.gruppo, t.speciale, t.sensibile FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id
+        WHERE d.dipendente_id = ? AND (d.data IS NULL OR d.data <= ?) AND d.stato NOT IN ('ritirata', 'da convertire', 'da fare', 'sospesa') AND t.attivo = 1 ORDER BY COALESCE(d.scadenza, '9999-12-31'), d.id");
+    $st->execute([$dip, $data]); $R = [];
+    foreach ($st as $d) $R[(int)$d['tipo_id']] = $d;   // vince il documento con la scadenza più lontana
+    return $R;
+}
+/** Contratto del dipendente alla data (assunzione o ultima variazione). */
+function sq_contratto(int $dip, string $data): ?array
+{
+    $st = db()->prepare("SELECT d.* FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale IN ('assunzione', 'variazione') AND (d.data IS NULL OR d.data <= ?) ORDER BY COALESCE(d.data, '1900-01-01') DESC, d.id DESC LIMIT 1");
+    $st->execute([$dip, $data]); return $st->fetch() ?: null;
+}
+/** Contratto del cliente del cantiere (per i permessi a manovre) e scadenze BAW di attuativo / accordo quadro. */
+function sq_cantiere_info(?int $kid): array
+{
+    if (!$kid) return ['contratto' => '', 'baw' => null, 'bawMezzi' => null, 'avvisi' => []];
+    $k = db()->query("SELECT k.*, a.codice_committente ac, a.baw_cantiere_scad abs, a.baw_mezzi_scad abm, a.baw_cantiere ab, q.codice_committente qc, q.baw_cantiere_scad qbs, q.baw_mezzi_scad qbm, q.baw_cantiere qb
+        FROM str_cantieri k LEFT JOIN str_attuativi a ON a.id = k.att_id LEFT JOIN str_accordi_quadro q ON q.id = k.aq_id WHERE k.id = $kid")->fetch();
+    if (!$k) return ['contratto' => '', 'baw' => null, 'bawMezzi' => null, 'avvisi' => []];
+    return ['contratto' => (string)(($k['ac'] ?? '') ?: ($k['qc'] ?? '') ?: ''), 'baw' => ($k['abs'] ?? null) ?: ($k['qbs'] ?? null), 'bawMezzi' => ($k['abm'] ?? null) ?: ($k['qbm'] ?? null),
+        'bawCodice' => (string)(($k['ab'] ?? '') ?: ($k['qb'] ?? '')), 'lat' => $k['latitudine'], 'lon' => $k['longitudine']];
+}
+/** Ruoli configurati (con gli id dei tipi di documento). */
+function sq_ruoli(int $az): array
+{
+    $R = json_decode(impostazione("str_prog_ruoli_$az", ''), true) ?: SQ_RUOLI_BASE;
+    $tipi = []; foreach (db()->query("SELECT id, codice, nome FROM str_doc_tipi WHERE azienda_id = $az") as $t) $tipi[$t['codice']] = ['id' => (int)$t['id'], 'nome' => $t['nome']];
+    foreach ($R as &$r) { $r['tipiId'] = []; $r['tipiNome'] = []; foreach ((array)$r['tipi'] as $c) if (isset($tipi[$c])) { $r['tipiId'][] = $tipi[$c]['id']; $r['tipiNome'][] = $tipi[$c]['nome']; } } unset($r);
+    return $R;
+}
+/**
+ * Avvisi sulla persona per il giorno e il cantiere: contratto, idoneità, documenti scaduti, formazione di base, permesso a manovre per il contratto del cantiere, ruoli.
+ * Ritorna [['livello' => 'errore'|'avviso', 'testo' => ...]]. Non dice nulla del contenuto dei documenti sensibili.
+ */
+function sq_verifica_dip(array $d, string $data, array $kinfo, array $ruoli, array $ruoliCfg): array
+{
+    $A = []; $dip = (int)$d['id'];
+    if ($d['stato'] !== 'in_forza') $A[] = ['errore', $d['stato'] === 'cessato' ? 'dipendente cessato' : 'dipendente non in forza'];
+    $c = sq_contratto($dip, $data);
+    if (!$c) $A[] = ['avviso', 'assunzione non registrata'];
+    elseif ($c['tipo_contratto'] === 'cessazione') $A[] = ['errore', 'rapporto cessato il ' . sq_dmy($c['data'])];
+    elseif ($c['scadenza'] && $c['scadenza'] < $data) $A[] = ['errore', 'contratto scaduto il ' . sq_dmy($c['scadenza'])];
+    foreach (str_verifica_persona($dip, $data) as $x) $A[] = ['errore', $x];
+    $D = sq_doc_dip($dip, $data); $perCod = [];
+    foreach ($D as $x) {
+        $perCod[$x['tcodice']] = $x;
+        if ((int)$x['sensibile'] || in_array($x['speciale'], ['assunzione', 'variazione', 'visita', 'ods', 'cv', 'proposta'], true)) continue;
+        if ($x['scadenza'] && $x['scadenza'] < $data) $A[] = [in_array($x['gruppo'], ['Guida', 'Permessi a manovre'], true) ? 'errore' : 'avviso', $x['tnome'] . ' scaduto il ' . sq_dmy($x['scadenza'])];
+    }
+    if (!isset($perCod['generale_specifica'])) $A[] = ['avviso', 'manca la formazione generale e specifica'];
+    elseif (($s = $perCod['generale_specifica']['scadenza']) && $s < $data) {}   // già segnalata
+    // permesso a manovre / BAW per il contratto del cantiere
+    if ($kinfo['contratto'] !== '') {
+        $st = db()->prepare("SELECT d.scadenza, d.contratto_cliente FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale = 'permesso' AND (d.data IS NULL OR d.data <= ?) AND d.stato NOT IN ('ritirata', 'sospesa')");
+        $st->execute([$dip, $data]); $ok = false; $scad = null;
+        foreach ($st as $p) { if ($p['contratto_cliente'] !== '' && strcasecmp(trim($p['contratto_cliente']), trim($kinfo['contratto'])) !== 0) continue; if ($p['scadenza'] && $p['scadenza'] < $data) { $scad = $p['scadenza']; continue; } $ok = true; }
+        if (!$ok) $A[] = ['errore', $scad ? 'permesso a manovre scaduto il ' . sq_dmy($scad) : 'manca il permesso a manovre per il contratto ' . $kinfo['contratto']];
+    }
+    // ruoli di sicurezza: attestati validi
+    foreach ($ruoli as $rc) {
+        $cfg = null; foreach ($ruoliCfg as $r) if ($r['codice'] === $rc) $cfg = $r; if (!$cfg || !$cfg['tipiId']) continue;
+        $ok = false; foreach ($cfg['tipiId'] as $tid) if (isset($D[$tid]) && (!$D[$tid]['scadenza'] || $D[$tid]['scadenza'] >= $data)) $ok = true;
+        if (!$ok) $A[] = ['errore', $cfg['nome'] . ': manca l\'attestato valido (' . implode(' o ', $cfg['tipiNome']) . ')'];
+    }
+    return array_map(fn($x) => ['livello' => $x[0], 'testo' => $x[1]], $A);
+}
+/** Avvisi sul mezzo o l'attrezzatura per il giorno (scadenze, stato, anomalie aperte, abilitazioni di chi lo guida, BAW mezzi). */
+function sq_verifica_risorsa(string $genere, array $x, ?int $dip, string $data, array $kinfo): array
+{
+    $A = [];
+    if (($x['stato'] ?? 'in_forza') !== 'in_forza' || !(int)$x['attivo']) $A[] = ['errore', SQ_STATI_RISORSA[$x['stato'] ?? ''] ?? 'non attivo'];
+    if ($genere === 'mezzo') {
+        foreach (SQ_SCADENZE as $k => $l) if (!empty($x[$k]) && $x[$k] < $data) $A[] = ['errore', "$l scaduto il " . sq_dmy($x[$k])];
+        foreach (db()->query("SELECT stato, fermo, descrizione FROM str_anomalie WHERE mezzo_id = {$x['id']} AND stato <> 'risolta' ORDER BY id DESC LIMIT 3") as $an)
+            $A[] = [(int)$an['fermo'] ? 'errore' : 'avviso', ((int)$an['fermo'] ? 'mezzo fermo: ' : 'anomalia aperta: ') . mb_substr($an['descrizione'], 0, 80)];
+        if (!empty($kinfo['bawMezzi']) && $kinfo['bawMezzi'] < $data) $A[] = ['avviso', 'BAW mezzi del contratto scaduto il ' . sq_dmy($kinfo['bawMezzi'])];
+    }
+    if ($dip) foreach (str_verifica_abilitazioni($dip, $genere, (int)$x['id'], $data) as $p) $A[] = ['errore', 'chi lo usa: ' . $p];
+    return array_map(fn($x) => ['livello' => $x[0], 'testo' => $x[1]], $A);
+}
+
+/* ================= programmazione delle squadre ================= */
+/** Squadre visibili all'utente (alias s): chi ha un'area vede quelle della sua area e quelle che ha creato. */
+function sq_prog_filtro(array $u): array
+{
+    if ($u['ruolo'] === 'admin' || $u['area_id'] === null) return ['1=1', []];
+    return ['(s.area_id = ? OR s.creato_da = ?)', [(int)$u['area_id'], $u['username']]];
+}
+function sq_squadra(array $u, int $id): array
+{
+    [$w, $p] = sq_prog_filtro($u);
+    $st = db()->prepare("SELECT s.* FROM str_prog_squadre s WHERE s.id = ? AND s.azienda_id = ? AND $w"); $st->execute(array_merge([$id, AZ()], $p));
+    $s = $st->fetch(); if (!$s) errore('Squadra non trovata o non visibile.', 404);
+    return $s;
+}
+/** Dopo una modifica la squadra torna in bozza (va validata di nuovo). */
+function sq_toccata(int $id, string $chi): void
+{
+    db()->prepare("UPDATE str_prog_squadre SET stato = 'bozza', validata_il = NULL, validata_da = '', presa_il = NULL, presa_da = NULL, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$chi, $id]);
+}
+/**
+ * Squadre di un giorno con persone, mezzi/attrezzature e avvisi.
+ * $ids: limita a queste squadre (null = tutte quelle in $where).
+ */
+function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
+{
+    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
+        FROM str_prog_squadre s LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN str_dipendenti pd ON pd.id = s.presa_da
+        WHERE s.azienda_id = ? AND s.data = ? AND $where ORDER BY s.numero, s.id");
+    $st->execute(array_merge([$az, $data], $par)); $S = $st->fetchAll(); if (!$S) return [];
+    $ids = implode(',', array_map(fn($s) => (int)$s['id'], $S));
+    $ruoliCfg = sq_ruoli($az);
+    // occupazione del giorno (tutte le squadre dell'azienda): persone e mezzi in più squadre
+    $occP = []; foreach (db()->query("SELECT m.dipendente_id, m.squadra_id FROM str_prog_membri m JOIN str_prog_squadre s ON s.id = m.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occP[(int)$r['dipendente_id']][] = (int)$r['squadra_id'];
+    $occR = []; foreach (db()->query("SELECT r.genere, r.ref_id, r.squadra_id FROM str_prog_risorse r JOIN str_prog_squadre s ON s.id = r.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occR[$r['genere'] . $r['ref_id']][] = (int)$r['squadra_id'];
+    $M = []; foreach (db()->query("SELECT m.*, d.cognome, d.nome, d.codice_project, d.stato, d.telefono, d.caposquadra FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id IN ($ids) ORDER BY m.ordine, m.id") as $m) $M[(int)$m['squadra_id']][] = $m;
+    $R = []; foreach (db()->query("SELECT r.*, COALESCE(mz.codice, at.codice) codice, COALESCE(mz.descrizione, at.descrizione) descrizione, mz.targa, COALESCE(mz.tipo, at.tipo) tipo, mz.padre_id
+        FROM str_prog_risorse r LEFT JOIN str_mezzi mz ON r.genere = 'mezzo' AND mz.id = r.ref_id LEFT JOIN str_attrezzature at ON r.genere = 'attrezzatura' AND at.id = r.ref_id WHERE r.squadra_id IN ($ids) ORDER BY r.ordine, r.id") as $r) $R[(int)$r['squadra_id']][] = $r;
+    $all = []; foreach (db()->query("SELECT tipo, ref_id, COUNT(*) n FROM allegati WHERE tipo = 'str_prog' AND ref_id IN ($ids) GROUP BY tipo, ref_id") as $a) $all[(int)$a['ref_id']] = (int)$a['n'];
+    $out = [];
+    foreach ($S as $s) {
+        $sid = (int)$s['id']; $ki = sq_cantiere_info($s['cantiere_id'] ? (int)$s['cantiere_id'] : null); $avS = [];
+        if ($avvisi && $s['cantiere_id'] && !empty($ki['baw']) && $ki['baw'] < $data) $avS[] = ['livello' => 'avviso', 'testo' => 'BAW del cantiere scaduto il ' . sq_dmy($ki['baw'])];
+        if (!$s['cantiere_id']) $avS[] = ['livello' => 'avviso', 'testo' => 'cantiere non indicato'];
+        $membri = [];
+        foreach ($M[$sid] ?? [] as $m) {
+            $ruoli = array_values(array_filter(explode(',', $m['ruoli'])));
+            $av = $avvisi ? sq_verifica_dip(['id' => $m['dipendente_id'], 'stato' => $m['stato']], $data, $ki, $ruoli, $ruoliCfg) : [];
+            if (count($occP[(int)$m['dipendente_id']] ?? []) > 1) $av[] = ['livello' => 'avviso', 'testo' => 'programmato anche in un\'altra squadra'];
+            $membri[] = ['dipendenteId' => (int)$m['dipendente_id'], 'nome' => trim($m['cognome'] . ' ' . $m['nome']), 'matricola' => $m['codice_project'] ?? '', 'telefono' => $m['telefono'] ?? '', 'ruoli' => $ruoli, 'avvisi' => $av];
+        }
+        $ris = [];
+        foreach ($R[$sid] ?? [] as $r) {
+            $x = $r['genere'] === 'mezzo' ? db()->query('SELECT * FROM str_mezzi WHERE id = ' . (int)$r['ref_id'])->fetch() : db()->query('SELECT * FROM str_attrezzature WHERE id = ' . (int)$r['ref_id'])->fetch();
+            $av = $avvisi && $x ? sq_verifica_risorsa($r['genere'], $x, $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, $data, $ki) : [];
+            if ($r['dipendente_id'] && !in_array((int)$r['dipendente_id'], array_map(fn($m) => (int)$m['dipendente_id'], $M[$sid] ?? []), true)) $av[] = ['livello' => 'avviso', 'testo' => 'chi lo guida non è nella squadra'];
+            if (count($occR[$r['genere'] . $r['ref_id']] ?? []) > 1) $av[] = ['livello' => 'avviso', 'testo' => 'programmato anche in un\'altra squadra'];
+            if ($avvisi && $r['genere'] === 'mezzo' && !$r['dipendente_id'] && !$r['padre_id']) $av[] = ['livello' => 'avviso', 'testo' => 'manca chi lo guida'];
+            $ris[] = ['id' => (int)$r['id'], 'genere' => $r['genere'], 'refId' => (int)$r['ref_id'], 'codice' => $r['codice'] ?? '', 'descrizione' => $r['descrizione'] ?? '', 'targa' => $r['targa'] ?? '', 'tipo' => $r['tipo'] ?? '',
+                'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'avvisi' => $av];
+        }
+        // ruoli richiesti mancanti
+        foreach ($ruoliCfg as $rc) {
+            $n = count(array_filter($membri, fn($m) => in_array($rc['codice'], $m['ruoli'], true)));
+            if ($rc['richiesto'] && !$n && $membri) $avS[] = ['livello' => $rc['codice'] === 'preposto' ? 'errore' : 'avviso', 'testo' => 'manca: ' . mb_strtolower($rc['nome'])];
+            if (!empty($rc['unico']) && $n > 1) $avS[] = ['livello' => 'avviso', 'testo' => 'più di un ' . mb_strtolower($rc['nome'])];
+        }
+        $out[] = ['id' => $sid, 'data' => $s['data'], 'numero' => (int)$s['numero'], 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => $s['cantiere_id'] ? ['codice' => $s['kc'], 'descrizione' => $s['kd'], 'odl' => $s['odl'] ?: $s['kcc'], 'lat' => $ki['lat'] ?? null, 'lon' => $ki['lon'] ?? null] : null,
+            'areaId' => (int)($s['area_id'] ?? 0), 'area' => $s['area'] ?? '', 'descrizione' => $s['descrizione'] ?? '', 'turno' => $s['turno'], 'orario' => $s['orario'], 'note' => $s['note'] ?? '', 'stato' => $s['stato'],
+            'creatoDa' => $s['creato_da'], 'validataIl' => $s['validata_il'], 'validataDa' => $s['validata_da'], 'presaIl' => $s['presa_il'], 'presaDa' => $s['presa_nome'] ?? '',
+            'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0,
+            'nErrori' => count(array_filter(array_merge($avS, ...array_map(fn($m) => $m['avvisi'], $membri), ...array_map(fn($r) => $r['avvisi'], $ris)), fn($a) => $a['livello'] === 'errore'))];
+    }
+    return $out;
+}
+/** Dipendente collegato all'utente (azienda corrente). */
+function sq_mio_dip(array $u): ?array
+{
+    $st = db()->prepare('SELECT * FROM str_dipendenti WHERE utente_id = ? AND azienda_id = ? LIMIT 1'); $st->execute([(int)$u['id'], AZ()]);
+    return $st->fetch() ?: null;
+}
+/** Cantieri della programmazione validata di oggi per il dipendente (vuoto = nessuna programmazione: scelta libera). */
+function sq_cantieri_programmati(int $dip, string $data): array
+{
+    $st = db()->prepare("SELECT DISTINCT k.id, k.codice, k.descrizione FROM str_prog_membri m JOIN str_prog_squadre s ON s.id = m.squadra_id JOIN str_cantieri k ON k.id = s.cantiere_id
+        WHERE m.dipendente_id = ? AND s.data = ? AND s.stato IN ('validata', 'presa') ORDER BY k.codice");
+    $st->execute([$dip, $data]);
+    return array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll());
+}
+/** Il preposto (o un membro) vede i documenti dei colleghi di squadra: verifica che il dipendente sia nella stessa squadra di oggi o di ieri. */
+function sq_vede_collega(array $u, int $dip): bool
+{
+    $io = sq_mio_dip($u); if (!$io) return false;
+    $st = db()->prepare("SELECT 1 FROM str_prog_membri a JOIN str_prog_squadre s ON s.id = a.squadra_id JOIN str_prog_membri b ON b.squadra_id = s.id
+        WHERE a.dipendente_id = ? AND FIND_IN_SET('preposto', a.ruoli) > 0 AND b.dipendente_id = ? AND s.stato IN ('validata', 'presa') AND s.data BETWEEN ? AND ? LIMIT 1");
+    $o = pr_oggi(); $st->execute([(int)$io['id'], $dip, date('Y-m-d', strtotime("$o -1 day")), date('Y-m-d', strtotime("$o +1 day"))]);
+    return (bool)$st->fetch();
+}
+function sq_membro_squadra(array $u, int $sid): bool
+{
+    $io = sq_mio_dip($u); if (!$io) return false;
+    return (bool)db()->query('SELECT 1 FROM str_prog_membri WHERE squadra_id = ' . $sid . ' AND dipendente_id = ' . (int)$io['id'])->fetchColumn();
+}
+/** Documenti dei membri di una squadra visibili al preposto (abilitazioni, formazione, guida, permessi, ordine di servizio), senza dati sensibili. */
+function sq_documenti_squadra(int $sid, string $data): array
+{
+    $out = [];
+    foreach (db()->query("SELECT d.id, d.cognome, d.nome FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id = $sid ORDER BY m.ordine, m.id") as $p) {
+        $D = [];
+        foreach (sq_doc_dip((int)$p['id'], $data) as $x) {
+            if ((int)$x['sensibile'] || !(in_array($x['gruppo'], ['Formazione', 'Abilitazioni', 'Guida', 'Permessi a manovre'], true) || $x['speciale'] === 'ods')) continue;
+            $all = db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_dipdoc' AND ref_id = " . (int)$x['id'] . ' ORDER BY id DESC')->fetchAll();
+            $D[] = ['tipo' => $x['tnome'], 'gruppo' => $x['speciale'] === 'ods' ? 'Ordine di servizio' : $x['gruppo'], 'data' => $x['data'], 'scadenza' => $x['scadenza'], 'scaduto' => $x['scadenza'] && $x['scadenza'] < $data,
+                'categorie' => $x['speciale'] === 'patente' ? implode(', ', array_map(fn($c) => $c['cat'] ?? '', json_decode((string)$x['categorie'], true) ?: [])) : '',
+                'limitazioni' => $x['speciale'] === 'ods' ? (string)($x['limitazioni'] ?? '') : '', 'allegati' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], $all)];
+        }
+        $out[] = ['dipendenteId' => (int)$p['id'], 'nome' => trim($p['cognome'] . ' ' . $p['nome']), 'documenti' => $D];
+    }
+    return $out;
+}
+
+/* ================= schede di sicurezza: ricostruzione grafica in PDF ================= */
+function sic_scheda_dati(int $id, int $az): array
+{
+    $x = db()->query("SELECT s.*, CONCAT(d.cognome, ' ', d.nome) dn, k.codice kc, k.descrizione kd, p.anno pa, p.numero pn FROM str_sic_schede s JOIN str_dipendenti d ON d.id = s.dipendente_id
+        LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_prestazioni p ON p.id = s.prestazione_id WHERE s.id = $id AND s.azienda_id = $az")->fetch();
+    if (!$x) errore('Scheda non trovata.', 404);
+    $R = []; foreach (db()->query("SELECT * FROM str_sic_risposte WHERE scheda_id = $id ORDER BY id") as $r) $R[$r['codice']] = $r;
+    return [$x, $R];
+}
+/** PDF di una o più schede (stesso giorno e caposquadra: 3 minuti + checklist + 3ª fase) che riproduce l'impaginazione dei moduli cartacei. */
+function sic_pdf(array $ids, int $az): string
+{
+    require_once __DIR__ . '/pdf.php'; $P = new PdfSemplice(); $P->m = 28; $P->piede = nome_azienda($az) . ' · schede di sicurezza del caposquadra';
+    $BLU = [18, 52, 120]; $ARA = [240, 120, 30]; $AZZ = [218, 228, 244]; $GR = [90, 100, 110]; $W = PdfSemplice::W - 56; $x0 = 28;
+    $cella = function (float $x, float $y, float $w, float $h, string $et, string $val, ?array $fill = null) use ($P, $GR) {
+        $P->rett($x, $y, $w, $h, $fill, [200, 160, 120], 0.6); $P->testo($x + 3, $y + 2, $et, 6.5, true, $GR);
+        $ll = $P->aCapo($val, $w - 6, 8.5); foreach (array_slice($ll, 0, max(1, (int)(($h - 10) / 10))) as $i => $l) $P->testo($x + 3, $y + 11 + $i * 10, $l, 8.5, false, [20, 30, 40]);
+    };
+    $segno = function (float $cx, float $cy, bool $pieno, array $col) use ($P) { $P->cerchio($cx, $cy, 5, $pieno ? $col : [255, 255, 255], [40, 70, 120], 0.8); if ($pieno) $P->cerchio($cx, $cy, 2, [255, 255, 255], null); };
+    foreach ($ids as $id) {
+        [$x, $R] = sic_scheda_dati((int)$id, $az); $M = sic_moduli()[$x['modulo']] ?? null; if (!$M) continue;
+        $I = fn($c) => (string)($R["i_$c"]['testo'] ?? ''); $V = fn($c) => (string)($R[$c]['valore'] ?? ''); $N = fn($c) => (string)($R[$c]['testo'] ?? '');
+        $data = date('d/m/Y', strtotime($x['data'])); $ora = substr($x['ora'], 0, 5); $cant = trim(($x['kc'] ?? '') . ' ' . ($x['kd'] ?? ''));
+        $P->nuovaPagina();
+        if ($x['modulo'] === '3minuti') {
+            // testata
+            $P->testo($x0, 30, '3', 34, true, $ARA); $P->testo($x0 + 24, 30, 'minuti', 22, true, $ARA); $P->testo($x0 + 24, 54, 'per la sicurezza', 11, true, $ARA);
+            $P->testo($x0 + 250, 40, nome_azienda($az), 12, true, $BLU, 'R', $W - 250);
+            $y = 78; $P->linea($x0, $y, $x0 + $W, $y, $ARA, 1.2); $y += 4;
+            $cella($x0, $y, 120, 30, 'Gruppo / appaltatore', $I('gruppo')); $cella($x0 + 120, $y, 150, 30, 'Nome società', $I('societa')); $cella($x0 + 270, $y, 140, 30, 'Luogo (km o area di cantiere)', $I('luogo') ?: $cant);
+            $cella($x0 + 410, $y, 70, 30, 'Data', $data); $cella($x0 + 480, $y, $W - 480, 30, 'Ora', $ora); $y += 30;
+            $cella($x0, $y, 170, 30, 'Impresa affidataria', $I('affidataria')); $cella($x0 + 170, $y, 170, 30, 'Impresa esecutrice', $I('esecutrice')); $cella($x0 + 340, $y, $W - 340, 30, 'Lavorazione', $I('lavorazione')); $y += 30;
+            $cella($x0, $y, 170, 30, 'Compilato da (ruolo)', $I('ruolo')); $cella($x0 + 170, $y, 200, 30, 'Nome e cognome', $x['dn']); $cella($x0 + 370, $y, $W - 370, 30, 'Firma', $x['firma']); $y += 40;
+            $P->testo($x0 + 20, $y, 'ARGOMENTO', 7, true, $GR); $P->testo($x0 + 300, $y, 'FATTO', 7, true, $GR); $P->testo($x0 + 360, $y, 'NOTE', 7, true, $GR); $y += 12;
+            $sz = $M['sezioni'][0]; $n = 0;
+            foreach ($sz['domande'] as $c => $q) {
+                $n++; $ll = $P->aCapo($q, 250, 8); $h = max(34, count($ll) * 10 + 10);
+                $P->rett($x0, $y, $W, $h, $AZZ); $P->testo($x0 + 4, $y + 6, (string)$n, 16, true, $ARA);
+                foreach ($ll as $i => $l) $P->testo($x0 + 22, $y + 6 + $i * 10, $l, 8, false, $BLU);
+                $segno($x0 + 312, $y + $h / 2, $V($c) === 'fatto', $BLU);
+                $P->rett($x0 + 335, $y + 3, $W - 338, $h - 6, [255, 255, 255]);
+                foreach (array_slice($P->aCapo($N($c), $W - 345, 7.5), 0, 4) as $i => $l) $P->testo($x0 + 339, $y + 6 + $i * 9, $l, 7.5);
+                $y += $h + 4;
+            }
+            $app = (string)($R['t_appunti']['testo'] ?? ''); $ll = $P->aCapo($app, $W - 200, 8); $h = max(40, count($ll) * 10 + 12);
+            $P->rett($x0, $y, $W, $h, $AZZ); $P->testo($x0 + 6, $y + 5, '> Spazio per gli appunti della squadra', 8, true, $ARA);
+            $P->testo($x0 + 6, $y + 16, 'Punti di attenzione, segnalazioni o proposte', 7, false, $BLU); $P->testo($x0 + 6, $y + 25, 'da condividere con il responsabile', 7, false, $BLU);
+            $P->rett($x0 + 190, $y + 3, $W - 193, $h - 6, [255, 255, 255]); foreach ($ll as $i => $l) $P->testo($x0 + 194, $y + 7 + $i * 10, $l, 8);
+            $y += $h + 10;
+            // controllo gestione rischi su due colonne
+            $sz = $M['sezioni'][1]; $D = $sz['domande']; $keys = array_keys($D); $met = (int)ceil(count($keys) / 2); $cw = ($W - 10) / 2;
+            foreach ([0, 1] as $col) { $xc = $x0 + $col * ($cw + 10); $P->testo($xc + 4, $y, 'CONTROLLO GESTIONE RISCHI', 6.5, true, $GR); $P->testo($xc + $cw - 78, $y - 4, 'NON', 6, true, $GR); $P->testo($xc + $cw - 82, $y + 3, 'PRESENTE', 6, true, $GR); $P->testo($xc + $cw - 40, $y - 4, 'PRESENTE', 6, true, $GR); $P->testo($xc + $cw - 40, $y + 3, 'E GESTITO', 6, true, $GR); }
+            $y += 14; $y0 = $y;
+            foreach ([0, 1] as $col) {
+                $y = $y0; $xc = $x0 + $col * ($cw + 10);
+                foreach (array_slice($keys, $col * $met, $met) as $c) {
+                    $ll = $P->aCapo($D[$c] . ($c === 'r16' && $N($c) !== '' ? ': ' . $N($c) : ''), $cw - 105, 7.5); $h = max(26, count($ll) * 9 + 8);
+                    $P->rett($xc, $y, $cw, $h, $AZZ); foreach ($ll as $i => $l) $P->testo($xc + 6, $y + 5 + $i * 9, $l, 7.5, false, $BLU);
+                    $segno($xc + $cw - 66, $y + $h / 2, $V($c) === 'np', $BLU); $segno($xc + $cw - 26, $y + $h / 2, $V($c) === 'pg', $BLU);
+                    $y += $h + 3;
+                }
+            }
+            $y = max($y, $y0) + 6;
+            $P->rett($x0 + $W - 250, $y, 250, 34, $BLU); $P->cerchio($x0 + $W - 232, $y + 17, 9, [255, 255, 255], null);
+            $P->testo($x0 + $W - 216, $y + 6, 'Ok, fatto tutto!', 11, true, [255, 160, 60]); $P->testo($x0 + $W - 216, $y + 20, 'Ora puoi procedere con le attività.', 8, true, [255, 255, 255]);
+            $P->testo($x0, $y + 40, '*attivate tutte le misure di sicurezza', 6.5, false, $GR, 'R', $W);
+        } else {
+            // checklist (1ª e 2ª fase) o 3ª fase
+            $ROS = [228, 30, 30]; $CEL = [0, 160, 220]; $VER = [0, 170, 80]; $GRIG = [215, 218, 222];
+            $P->testo($x0, 34, nome_azienda($az), 14, true, $CEL); $P->linea($x0 + 60, 64, $x0 + $W - 40, 64, [40, 40, 40], 0.8); $y = 74;
+            if ($x['modulo'] === 'checklist') {
+                $row = function (array $c) use ($P, &$y, $x0, $GRIG) { $xx = $x0; foreach ($c as [$t, $w, $grigio]) { $P->rett($xx, $y, $w, 16, $grigio ? $GRIG : null, [40, 40, 40], 0.5); $P->testo($xx + 3, $y + 4, $t, 8, false); $xx += $w; } $y += 16; };
+                [$cg, $nm] = array_pad(explode(' ', $x['dn'], 2), 2, '');
+                $row([['Nome', 36, false], [$nm, 80, true], ['Cognome', 48, false], [$cg, 84, true], ['Impresa', 42, false], [$I('impresa'), 80, true], ['Ruolo', 32, false], [$I('ruolo'), $W - 402, true]]);
+                $row([['Descrizione attività', 150, false], [$I('attivita') ?: $cant, $W - 150, true]]);
+                $row([['Durata prevista del cantiere', 150, false], [$I('durata'), 160, true], ['Schema disciplinare', 95, false], [$I('schema'), $W - 405, true]]);
+                $y += 10;
+            }
+            $fase = '';
+            foreach ($M['sezioni'] as $sz) {
+                $tit = $sz['titolo']; $f = preg_match('/^(\d)ª fase/u', $tit, $mm) ? $mm[1] : ($x['modulo'] === 'checklist3' ? '3' : '');
+                $sub = preg_replace('/^\dª fase – (Preparazione all\'attività: |Prima di chiamare la sala radio: )?/u', '', $tit);
+                $sub = mb_strtoupper(mb_substr($sub, 0, 1)) . mb_substr($sub, 1);
+                if ($f !== $fase) {
+                    if ($fase !== '' && $x['modulo'] === 'checklist') { $P->rett($x0, $y, 70, 16, null, [40, 40, 40]); $P->testo($x0 + 3, $y + 4, 'Commenti:', 8); $P->rett($x0 + 70, $y, $W - 70, 16, $GRIG, [40, 40, 40]); $y += 26; }
+                    $fase = $f; $P->spazio(40); if ($P->y > $y) $y = $P->y;
+                    $tf = ['1' => '1 FASE – PREPARAZIONE ALL\'ATTIVITÀ', '2' => '2 FASE – Prima di chiamare la sala radio', '3' => '3 FASE – Chiudiamo il cerchio – Analizziamo le attività anche quando vanno bene'][$f] ?? $tit;
+                    $P->rett($x0, $y, $W, 14, $ROS); $P->testo($x0, $y + 3, $tf, 8.5, true, [255, 255, 255], 'C', $W); $y += 14;
+                }
+                $ris = array_keys($sz['risposte']); $cw = 22; $wq = $W - $cw * count($ris);
+                if ($x['modulo'] !== 'checklist3') { $P->rett($x0, $y, $W, 13, $CEL); $P->testo($x0 + 6, $y + 3, $sub, 8.5, true, [255, 255, 255]); }
+                else $P->rett($x0, $y, $W, 4, $CEL);
+                foreach ($ris as $i => $rv) { $P->rett($x0 + $wq + $i * $cw, $y, $cw, 13, [255, 255, 255], [40, 40, 40]); $P->testo($x0 + $wq + $i * $cw, $y + 4, strtoupper($rv), 6, true, [40, 40, 40], 'C', $cw); }
+                $y += 13;
+                foreach ($sz['domande'] as $c => $q) {
+                    $ll = $P->aCapo($q, $wq - 8, 8); $h = count($ll) * 10 + 4;
+                    if ($y + $h > PdfSemplice::H - 60) { $P->nuovaPagina(); $y = 40; }
+                    $P->rett($x0, $y, $wq, $h, null, [40, 40, 40], 0.5); foreach ($ll as $i => $l) $P->testo($x0 + 3, $y + 3 + $i * 10, $l, 8);
+                    foreach ($ris as $i => $rv) { $P->rett($x0 + $wq + $i * $cw, $y, $cw, $h, $V($c) === $rv ? ($rv === 'no' ? [255, 210, 210] : [210, 240, 220]) : null, [40, 40, 40], 0.5); if ($V($c) === $rv) $P->testo($x0 + $wq + $i * $cw, $y + $h / 2 - 5, 'X', 10, true, $rv === 'no' ? $ROS : [20, 100, 50], 'C', $cw); }
+                    $y += $h;
+                }
+            }
+            foreach ($M['testi'] as $c => $l) {
+                $t = (string)($R["t_$c"]['testo'] ?? ''); $ll = $P->aCapo($t, $W - 90, 8); $h = max(18, count($ll) * 10 + 6);
+                $P->rett($x0, $y, 85, $h, null, [40, 40, 40]); foreach ($P->aCapo($l, 80, 7.5) as $i => $q) $P->testo($x0 + 3, $y + 3 + $i * 9, $q, 7.5);
+                $P->rett($x0 + 85, $y, $W - 85, $h, $GRIG, [40, 40, 40]); foreach ($ll as $i => $q) $P->testo($x0 + 89, $y + 3 + $i * 10, $q, 8); $y += $h;
+            }
+            $y += 4; $P->rett($x0, $y, $W, 22, $VER); $P->testo($x0, $y + 5, $M['chiusura'], 11, true, [255, 255, 255], 'C', $W); $y += 34;
+            $xx = $x0; foreach ([['Data', 60, false], [$data, 120, true], ['Ora', 40, false], [$ora, 110, true], ['Firma', 50, false], [$x['firma'] ?: $x['dn'], $W - 380, true]] as [$t, $w, $g]) { $P->rett($xx, $y, $w, 16, $g ? $GRIG : null, [40, 40, 40]); $P->testo($xx + 3, $y + 4, $t, 8); $xx += $w; }
+            $y += 22;
+            if ($x['esito'] !== 'ok') $P->testo($x0, $y, 'Attenzione: nella scheda ci sono risposte «NO».', 8, true, $ROS);
+        }
+        $P->testo($x0, PdfSemplice::H - 44, 'Cantiere: ' . $cant . ($x['pa'] ? ' · documento prestazione ' . $x['pa'] . '/' . $x['pn'] : '') . ' · compilata da ' . $x['dn'] . ' il ' . $data . ' alle ' . $ora . ' (registrazione elettronica n. ' . $x['id'] . ')', 6.5, false, $GR);
+    }
+    if (!$P->pagine()) errore('Nessuna scheda.');
+    return $P->output();
+}

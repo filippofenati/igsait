@@ -47,6 +47,17 @@ final class PdfSemplice
         elseif ($fill) $this->out(sprintf('%s rg %s f', self::rgb($fill), $r));
         elseif ($bordo) $this->out(sprintf('%s RG %.2f w %s S', self::rgb($bordo), $lw, $r));
     }
+    /** Cerchio (centro x, y dall'alto, raggio): vuoto, pieno o con bordo. */
+    public function cerchio(float $cx, float $cy, float $r, ?array $fill = null, ?array $bordo = [40, 60, 90], float $lw = 0.8): void
+    {
+        $k = 0.5523 * $r; $y = self::H - $cy;
+        $p = sprintf('%.2f %.2f m %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c %.2f %.2f %.2f %.2f %.2f %.2f c',
+            $cx + $r, $y, $cx + $r, $y + $k, $cx + $k, $y + $r, $cx, $y + $r, $cx - $k, $y + $r, $cx - $r, $y + $k, $cx - $r, $y,
+            $cx - $r, $y - $k, $cx - $k, $y - $r, $cx, $y - $r, $cx + $k, $y - $r, $cx + $r, $y - $k, $cx + $r, $y);
+        if ($fill && $bordo) $this->out(sprintf('%s rg %s RG %.2f w %s B', self::rgb($fill), self::rgb($bordo), $lw, $p));
+        elseif ($fill) $this->out(sprintf('%s rg %s f', self::rgb($fill), $p));
+        elseif ($bordo) $this->out(sprintf('%s RG %.2f w %s S', self::rgb($bordo), $lw, $p));
+    }
     public function linea(float $x1, float $y1, float $x2, float $y2, array $col = [200, 208, 214], float $lw = 0.5): void
     {
         $this->out(sprintf('%s RG %.2f w %.2f %.2f m %.2f %.2f l S', self::rgb($col), $lw, $x1, self::H - $y1, $x2, self::H - $y2));

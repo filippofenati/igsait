@@ -6,6 +6,30 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v104 — Anagrafica mezzi completa con gru, programmazione delle squadre, anomalie dei mezzi, schede «3 minuti» in PDF (schema 62)
+
+**Mezzi e attrezzature** (`lib/squadre.php`, Anagrafiche → Mezzi e attrezzature)
+- Tutti i campi dell'Elenco Mezzi IGSA: dati tecnici, scadenze (bollo, revisione, assicurazione, tachigrafo, leasing), dati utili (proprietà, valori), dati Project (codice, categoria, costo, fine utilizzo); stato (in forza, non in forza, da demolire/vendere).
+- Area principale e aree secondarie (`str_risorsa_aree`), come per i dipendenti: decidono quali capi cantiere li vedono nella programmazione.
+- Le gru sono mezzi collegati sotto il mezzo su cui sono montate (`padre_id`), con portata massima e diagramma di portata (`portate`).
+- «Cosa serve per guidarlo»: patente con categoria e abilitazioni (già esistenti), proposte all'importazione dalla tipologia.
+- Importazione dall'Excel (`importa_strade` con `risorse`): 479 mezzi (470 con codice Project), 32 gru, 1.449 attrezzature; colonna CANTIERE → area (create GHEMME, BUSTO, BRENNERO, A14, A31, ORTE, ALFONSINE, GLORIE, NEVE E45). Script in `deploy/prepara_mezzi.py`.
+- Elenco ad albero con filtri (stato, area, tipologia, scadenze entro 30 giorni), esportazione Excel, documenti del mezzo.
+
+**Programmazione delle squadre** (Operativo → Programmazione squadre; `str_prog_squadre`, `str_prog_membri`, `str_prog_risorse`)
+- Tre colonne (cantieri da cercare, persone dell'area, mezzi e attrezzature dell'area) da trascinare nel programma del giorno; il mezzo lasciato sulla persona è guidato da lei; la gru segue il mezzo.
+- Controlli: contratto (assunzione, scadenza, cessazione), idoneità, documenti scaduti, formazione generale e specifica, permesso a manovre per il contratto del cantiere, BAW di cantiere e mezzi, ruoli con attestati validi; mezzi: stato, scadenze, anomalie aperte o mezzo fermo, abilitazioni di chi lo guida; persone o mezzi in più squadre.
+- Ruoli parametrizzabili (preposto obbligatorio e unico, primo soccorso, antincendio) collegati ai tipi di documento.
+- Validazione (con avviso sulle incongruenze), copia dal giorno prima, stampa come il foglio «programma lavori», documenti allegati alla squadra (`str_prog`).
+- Smartphone (La mia giornata): il preposto vede la programmazione, la prende in carico, vede i documenti dei colleghi (abilitazioni, formazione, guida, permessi, ordine di servizio; mai i dati sensibili) e crea il documento prestazione già compilato con persone e mezzi programmati.
+- Timbrature: chi è programmato sceglie solo tra i cantieri della programmazione validata del giorno.
+
+**Anomalie dei mezzi** (`str_anomalie`, foto `str_anomalia`): segnalazione da smartphone (targa, descrizione, foto, mezzo fermo) e gestione da PC (stati aperta / in lavorazione / risolta, note).
+
+**Schede «3 minuti»** (Operativo → Schede «3 minuti»): elenco con filtri, PDF che ricostruisce i moduli cartacei con le risposte (`sic_pdf`), invio per email.
+
+**Permessi e azzera**: nuovi `str_programma`, `str_anomalie`, `str_sicurezza`; nuovo gruppo di azzera «Programmazione delle squadre e anomalie dei mezzi» (le anagrafiche restano).
+
 ### v103 — Collegamento al GPS Record tramite API (schema 61)
 
 - Nuovo `lib/record.php`: in Personale → Control room, pulsante «📡 Collegamento Record» con indirizzo delle API, metodo, tipo di accesso (chiave nell'intestazione o nell'indirizzo, utente e password basic, utente e password → token), parametri del periodo e formato delle date. Chiavi e password sono cifrate in `impostazioni` (`str_record_<azienda>`) e non tornano mai al browser.
@@ -359,6 +383,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v101 | 01/12/2026 | 60 | api.php, assets/app.js, index.html, lib/core.php, lib/eventi.php, lib/hr.php, lib/modelli/(hr_modelli.json, lettera_hr.docx, PDF moduli) |
 | v102 | 01/12/2026 | 61 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/strade.php, lib/presenze.php |
 | v103 | 01/12/2026 | 61 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/record.php |
+| v104 | 01/12/2026 | 62 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/hr.php, lib/integrita.php, lib/pdf.php, lib/presenze.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

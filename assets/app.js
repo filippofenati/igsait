@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strgiornata:"#strade",strcontrol:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strgiornata:"#strade",strprog:"str_programma",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
@@ -81,7 +81,7 @@ const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azz
 const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
-const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#mag")return livProg("strade")!=="N"&&(puoV("str_magazzino"));if(f==="#pres")return livProg("strade")!=="N"&&(puoV("str_presenze")||puoV("str_controlroom"));if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#mag")return livProg("strade")!=="N"&&(puoV("str_magazzino"));if(f==="#pres")return livProg("strade")!=="N"&&(puoV("str_presenze")||puoV("str_controlroom"));if(f==="#sic")return livProg("strade")!=="N"&&(puoV("str_sicurezza")||puoV("str_controlroom"));if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const vedeImporti=()=>puoV("canoni_importi");
 const vedeEconReport=()=>vedeImporti()&&!!S.user&&S.user.ruolo!=="gestore";   // report: il gestore non vede mai i dati economici   // dati economici dei canoni (parametrizzabile per ruolo)
@@ -2141,7 +2141,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2155,7 +2155,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri();if(v==="strgiornata")giApri();if(v==="strcontrol")crApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -4796,44 +4796,106 @@ $("sprBox").addEventListener("submit",async e=>{e.preventDefault();
 
 /* ---------- mezzi e attrezzature ---------- */
 async function srsApri(){try{S.srs=await api("str_risorse")}catch(err){strErr(err);return}renderSrs()}
+const SRS_SCAD={scad_bollo:"bollo",scad_revisione:"revisione",scad_assicurazione:"assicurazione",scad_tachigrafo:"tachigrafo"};
+function srsArea(id){const a=(S.srs.aree||[]).find(x=>x.id===id);return a?a.nome:""}
+/* scadenze: rosso scaduto, giallo entro 30 giorni */
+function srsScadHtml(x){const o=oggiIso(),tra=iso(fromIso(o)+30);return Object.entries(SRS_SCAD).filter(([k])=>x.campi[k]).map(([k,l])=>{const d=x.campi[k];return `<span class="pill ${d<o?"bad":d<=tra?"warn":"rule"}" title="${l}">${l.slice(0,3)} ${itDate(d)}</span>`}).join("")}
 function renderSrs(){
-  const R=S.srs,M=R.modifica,g=S.srsG||"mezzo",L=g==="mezzo"?R.mezzi:R.attrezzature,ed=S.srsEd,q=(S.srsQ||"").toLowerCase();
-  const F=L.filter(x=>!q||`${x.codice} ${x.descrizione} ${x.targa} ${x.matricola} ${x.tipo}`.toLowerCase().includes(q));
-  $("srsBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Mezzi e attrezzature</h2>${M?`<button class="btn primary" type="button" id="srsNuovo">+ Nuovo ${g==="mezzo"?"mezzo":"attrezzatura"}</button>`:""}</div>
-   <p class="note">Si usano nei documenti prestazione per registrare le ore lavorate; il costo orario è quello indicato qui. I furgoni di squadra ricevono i materiali con i BT del magazzino.</p>
-   <div class="actions" style="justify-content:flex-start;margin:6px 0 10px"><button type="button" class="btn ${g==="mezzo"?"primary":""}" data-srsg="mezzo">Mezzi (${R.mezzi.length})</button><button type="button" class="btn ${g!=="mezzo"?"primary":""}" data-srsg="attrezzatura">Attrezzature (${R.attrezzature.length})</button><input id="srsQ" type="search" value="${esc(S.srsQ||"")}" placeholder="cerca…" style="margin-left:10px"></div>
-   ${ed?`<form id="srsForm" class="frm" style="margin-bottom:10px;border:1px solid var(--line);border-radius:10px;padding:10px">
-     <label>Codice<input id="srCod" value="${esc(ed.codice||"")}" required maxlength="40" ${M?"":"disabled"}></label>
-     <label class="wide">Descrizione<input id="srDesc" value="${esc(ed.descrizione||"")}" required maxlength="200" ${M?"":"disabled"}></label>
-     <label>${g==="mezzo"?"Targa":"Matricola"}<input id="srTarga" value="${esc((g==="mezzo"?ed.targa:ed.matricola)||"")}" ${M?"":"disabled"}></label>
-     <label>Tipo<input id="srTipo" value="${esc(ed.tipo||"")}" placeholder="${g==="mezzo"?"es. autocarro, escavatore":"es. tagliaerba, generatore"}" ${M?"":"disabled"}></label>
-     <label>Costo orario €<input id="srCosto" inputmode="decimal" value="${ed.costoOrario!=null?esc(String(ed.costoOrario).replace(".",",")):""}" ${M?"":"disabled"}></label>
-     ${g==="mezzo"?`<label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="srFurg" ${ed.furgone?"checked":""} ${M?"":"disabled"}> furgone di squadra (carica materiali con i BT)</label>
-     <label>Caposquadra del furgone<select id="srCapo" ${M?"":"disabled"}><option value="">—</option>${(R.capisquadra||[]).map(x=>`<option value="${x.id}" ${x.id===ed.caposquadraId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>`:""}
-     <label class="chk"><input type="checkbox" id="srAtt" ${ed.attivo!==0?"checked":""} ${M?"":"disabled"}> Attivo</label>
-     <label class="wide">Note<input id="srNote" value="${esc(ed.note||"")}" ${M?"":"disabled"}></label>
-     <div class="wide"><b style="font-size:13px">Abilitazioni richieste a chi lo usa</b> <span class="note">(verificate sui documenti del dipendente nei documenti prestazione e nella programmazione)</span>
-       <table class="simple">${(ed.abilitazioni||[]).map((a,i)=>{const t=R.tipiDoc.find(x=>x.id===a.tipoId);return `<tr><td><select data-srab="${i}" data-nosearch="1" ${M?"":"disabled"}>${R.tipiDoc.map(x=>`<option value="${x.id}" ${x.id===a.tipoId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></td><td>${t&&t.speciale==="patente"?`<select data-srcat="${i}" data-nosearch="1" ${M?"":"disabled"}><option value="">qualsiasi categoria</option>${R.categoriePatente.map(c=>`<option ${c===a.categoria?"selected":""}>${c}</option>`).join("")}</select>`:""}</td><td>${M?`<button class="btn small danger" type="button" data-srabd="${i}">✕</button>`:""}</td></tr>`}).join("")}</table>
-       ${M?`<button class="btn small" type="button" id="srAbAdd">+ Abilitazione</button>`:""}</div>
-     <div class="actions wide">${ed.id&&M?`<button class="btn danger" type="button" id="srDel">Elimina</button>`:""}<button class="btn" type="button" id="srAnn">Chiudi</button>${M?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form>`:""}
-   <div class="cardwide"><table class="list"><thead><tr><th>Codice</th><th>Descrizione</th><th>${g==="mezzo"?"Targa":"Matricola"}</th><th>Tipo</th><th class="num">Usi</th></tr></thead><tbody>
-   ${F.map(x=>`<tr class="click" data-srs="${x.id}"><td><b>${esc(x.codice)}</b>${x.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${esc(x.descrizione)}</td><td>${esc(g==="mezzo"?x.targa:x.matricola)}</td><td>${esc(x.tipo)}</td><td class="num">${x.nUsi||""}</td></tr>`).join("")||`<tr><td colspan="5" class="empty">Nessun elemento.</td></tr>`}</tbody></table></div></div>`;
+  const R=S.srs,M=R.modifica,g=S.srsG||"mezzo",L=g==="mezzo"?R.mezzi:R.attrezzature,ed=S.srsEd,F=S.srsF=S.srsF||{stato:"in_forza"},q=(F.q||"").toLowerCase();
+  if(ed){renderSrsEd();return}
+  const tipi=[...new Set(L.map(x=>x.tipo).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const ok=x=>(!F.stato||x.stato===F.stato)&&(!F.area||x.areaId===+F.area||x.aree.includes(+F.area))&&(!F.tipo||x.tipo===F.tipo)&&(!F.scad||Object.keys(SRS_SCAD).some(k=>x.campi&&x.campi[k]&&x.campi[k]<=iso(fromIso(oggiIso())+30)))
+    &&(!q||`${x.codice} ${x.descrizione} ${x.targa||""} ${x.matricola||""} ${x.tipo} ${x.campi.marca_modello||""} ${x.campi.cespite||""} ${x.campi.codice_project||""} ${x.ubicazione}`.toLowerCase().includes(q));
+  // albero: le gru (montate) sotto il mezzo
+  const figli=new Map();if(g==="mezzo")L.forEach(x=>{if(x.padreId){if(!figli.has(x.padreId))figli.set(x.padreId,[]);figli.get(x.padreId).push(x)}});
+  const radici=L.filter(x=>!(g==="mezzo"&&x.padreId&&L.some(p=>p.id===x.padreId)));
+  const vis=radici.filter(x=>ok(x)||(figli.get(x.id)||[]).some(ok));
+  const riga=(x,liv)=>`<tr class="click" data-srs="${x.id}" style="${liv?"background:#f6f9fb":""}"><td>${liv?'<span style="color:var(--muted);margin-left:10px">└ </span>':""}<b>${esc(x.codice)}</b>${x.anomalie?` <span class="pill ${x.anomalie.fermo?"bad":"warn"}" title="anomalie aperte">⚠ ${x.anomalie.n}</span>`:""}</td>
+    ${g==="mezzo"?`<td>${esc(x.targa)}</td>`:`<td>${esc(x.matricola)}</td>`}<td>${esc(x.tipo)}</td><td>${esc(x.campi.marca_modello||x.descrizione)}${liv&&x.campi.portata_max?` <span class="note">max ${esc(x.campi.portata_max)} kg</span>`:""}</td>
+    <td>${esc(srsArea(x.areaId))}${x.aree.length?` <span class="note">+${x.aree.length}</span>`:""}${x.ubicazione&&!x.areaId?`<span class="note">${esc(x.ubicazione.slice(0,40))}</span>`:""}</td>
+    ${g==="mezzo"?`<td>${srsScadHtml(x)}</td>`:`<td>${esc(x.campi.cespite||"")}</td>`}<td>${esc(x.campi.codice_project||"")}</td><td>${x.stato!=="in_forza"?`<span class="pill bad">${esc(R.stati[x.stato]||x.stato)}</span>`:""}</td></tr>`;
+  let n=0;const righe=vis.slice(0,S.srsTutti?99999:400).map(x=>{n++;return riga(x,0)+(figli.get(x.id)||[]).map(f=>riga(f,1)).join("")}).join("");
+  $("srsBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Mezzi e attrezzature</h2>${M?`<span class="actions"><button class="btn primary" type="button" id="srsNuovo">+ Nuovo ${g==="mezzo"?"mezzo":"attrezzatura"}</button>${g==="mezzo"?`<button class="btn" type="button" id="srsXls">Excel</button>`:`<button class="btn" type="button" id="srsXls">Excel</button>`}</span>`:`<button class="btn" type="button" id="srsXls">Excel</button>`}</div>
+   <p class="note">Anagrafica completa (dall'elenco mezzi): area principale e aree secondarie decidono quali capi cantiere li vedono nella programmazione. Le gru sono collegate sotto il mezzo su cui sono montate. Le abilitazioni richieste a chi guida sono verificate nella programmazione e nei documenti prestazione.</p>
+   <div class="actions" style="justify-content:flex-start;margin:6px 0 10px;flex-wrap:wrap;gap:6px"><button type="button" class="btn ${g==="mezzo"?"primary":""}" data-srsg="mezzo">Mezzi (${R.mezzi.length})</button><button type="button" class="btn ${g!=="mezzo"?"primary":""}" data-srsg="attrezzatura">Attrezzature (${R.attrezzature.length})</button>
+    <input id="srsQ" type="search" value="${esc(F.q||"")}" placeholder="cerca: targa, codice, modello, cespite…" style="margin-left:10px;min-width:220px">
+    <select id="srsFS"><option value="">tutti gli stati</option>${Object.entries(R.stati).map(([k,v])=>`<option value="${k}" ${F.stato===k?"selected":""}>${esc(v)}</option>`).join("")}</select>
+    <select id="srsFA"><option value="">tutte le aree</option>${R.aree.map(a=>`<option value="${a.id}" ${+F.area===a.id?"selected":""}>${esc(a.nome)}</option>`).join("")}</select>
+    <select id="srsFT"><option value="">tutte le tipologie</option>${tipi.map(t=>`<option ${F.tipo===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
+    ${g==="mezzo"?`<label class="chk" style="flex-direction:row;align-items:center;margin:0"><input type="checkbox" id="srsFSc" ${F.scad?"checked":""}> scadenze entro 30 giorni</label>`:""}<span class="note">${vis.length} elementi</span></div>
+   <div style="overflow:auto"><table class="list"><thead><tr><th>Codice</th><th>${g==="mezzo"?"Targa":"Matricola"}</th><th>Tipologia</th><th>Marca / modello</th><th>Area</th><th>${g==="mezzo"?"Scadenze":"Cespite"}</th><th>Project</th><th></th></tr></thead><tbody>
+   ${righe||`<tr><td colspan="8" class="empty">Nessun elemento.</td></tr>`}</tbody></table>${vis.length>400&&!S.srsTutti?`<p class="note">Mostrati i primi 400. <a href="#" id="srsTutti">Mostra tutti</a></p>`:""}</div></div>`;
 }
-$("srsBox").addEventListener("input",e=>{if(e.target.id==="srsQ"){S.srsQ=e.target.value;renderSrs();const x=$("srsQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)}});
-$("srsBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr");if(!b)return;const g=S.srsG||"mezzo";
-  if(b.dataset.srsg){S.srsG=b.dataset.srsg;S.srsEd=null;renderSrs();return}
-  if(b.dataset.srs){S.srsEd=clone((g==="mezzo"?S.srs.mezzi:S.srs.attrezzature).find(x=>x.id===+b.dataset.srs));renderSrs();scrollTo(0,0);return}
-  if(b.id==="srsNuovo"){S.srsEd={id:0,attivo:1,abilitazioni:[]};renderSrs();return}
-  if(b.id==="srAbAdd"){srsLeggiAb();const p=S.srs.tipiDoc.find(x=>x.speciale==="patente")||S.srs.tipiDoc[0];S.srsEd.abilitazioni.push({tipoId:p.id,categoria:""});srsMantieni();renderSrs();return}
-  if(b.dataset.srabd!==undefined){srsLeggiAb();S.srsEd.abilitazioni.splice(+b.dataset.srabd,1);srsMantieni();renderSrs();return}
-  if(b.id==="srAnn"){S.srsEd=null;renderSrs();return}
-  if(b.id==="srDel"){if(!(await ask("Eliminare?","Elimina")))return;try{await api("str_risorsa_elimina",{id:S.srsEd.id,genere:g});S.srsEd=null;srsApri()}catch(err){strErr(err)}}});
+function renderSrsEd(){
+  const R=S.srs,M=R.modifica,g=S.srsG||"mezzo",ed=S.srsEd,C=R.campi[g],dis=M?"":"disabled",v=k=>ed.campi[k]==null?"":String(ed.campi[k]);
+  const campo=(k)=>{const c=C[k];const val=v(k);if(c.tipo==="x")return `<label class="wide">${esc(c.etichetta)}<textarea data-src="${k}" rows="2" ${dis}>${esc(val)}</textarea></label>`;
+    return `<label>${esc(c.etichetta)}<input data-src="${k}" ${c.tipo==="d"?'type="date"':c.tipo==="n"||c.tipo==="i"?'inputmode="decimal"':""} value="${esc(c.tipo==="n"&&val!==""?val.replace(".",","):val)}" ${dis}></label>`};
+  const gruppi=[...new Set(Object.values(C).map(c=>c.gruppo))].filter(x=>g==="mezzo"||x!=="Gru");
+  const isGru=g==="mezzo"&&(ed.padreId||/gru/i.test(ed.tipo||""));
+  const padri=g==="mezzo"?R.mezzi.filter(x=>!x.padreId&&x.id!==ed.id):[];
+  const sez=gr=>`<fieldset class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0"><legend style="font-size:13px;font-weight:700;padding:0 6px">${esc(gr)}</legend><div class="frm" style="padding:0">${Object.keys(C).filter(k=>C[k].gruppo===gr).map(campo).join("")}
+    ${gr==="Gru"?`<div class="wide"><b style="font-size:12.5px">Diagramma di portata</b> <span class="note">(raggio in metri → kg)</span><table class="simple" style="max-width:420px">${(ed.portate||[]).map((p,i)=>`<tr><td><input data-srpr="${i}" value="${esc(String(p[0]).replace(".",","))}" ${dis} style="width:80px"> m</td><td><input data-srpk="${i}" value="${esc(String(p[1]))}" ${dis} style="width:90px"> kg</td><td>${M?`<button class="btn small danger" type="button" data-srprd="${i}">✕</button>`:""}</td></tr>`).join("")}</table>${M?`<button class="btn small" type="button" id="srPrAdd">+ Raggio</button>`:""}</div>`:""}</div></fieldset>`;
+  $("srsBox").innerHTML=`<div class="card" style="max-width:1100px"><div class="rowflex"><h2 style="margin:0">${ed.id?esc(ed.codice):"Nuovo"} ${g==="mezzo"?(isGru?"· gru":"· mezzo"):"· attrezzatura"}</h2><button class="btn" type="button" id="srAnn">← Elenco</button></div>
+   <form id="srsForm" class="frm" style="margin-top:8px">
+     <label>Codice<input id="srCod" value="${esc(ed.codice||"")}" required maxlength="40" ${dis}></label>
+     <label class="wide">Descrizione<input id="srDesc" value="${esc(ed.descrizione||"")}" required maxlength="200" ${dis}></label>
+     <label>${g==="mezzo"?"Targa":"Matricola"}<input id="srTarga" value="${esc((g==="mezzo"?ed.targa:ed.matricola)||"")}" ${dis}></label>
+     <label>Tipologia<input id="srTipo" list="srTipi" value="${esc(ed.tipo||"")}" ${dis}><datalist id="srTipi">${[...new Set((g==="mezzo"?R.mezzi:R.attrezzature).map(x=>x.tipo).filter(Boolean))].sort().map(t=>`<option>${esc(t)}</option>`).join("")}</datalist></label>
+     <label>Stato<select id="srStato" ${dis}>${Object.entries(R.stati).map(([k,l])=>`<option value="${k}" ${ed.stato===k?"selected":""}>${esc(l)}</option>`).join("")}</select></label>
+     <label>Area principale<select id="srArea" ${dis}><option value="">—</option>${R.aree.map(a=>`<option value="${a.id}" ${a.id===ed.areaId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>
+     <div class="wide"><b style="font-size:13px">Aree secondarie</b> <span class="note">(anche questi capi cantiere lo vedono nella programmazione)</span><div class="flchk" style="align-items:center;gap:6px">${ed.aree.map(id=>`<span class="pill" style="font-size:12.5px">${esc(srsArea(id))}${M?` <a href="#" data-sraredel="${id}">✕</a>`:""}</span>`).join("")||`<span class="note">nessuna</span>`}
+       ${M?`<select id="srAreaAdd"><option value="">+ aggiungi area…</option>${R.aree.filter(a=>a.id!==ed.areaId&&!ed.aree.includes(a.id)).map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join("")}</select>`:""}</div></div>
+     <label class="wide">Ubicazione / dove si trova<input id="srUbi" value="${esc(ed.ubicazione||"")}" ${dis}></label>
+     ${g==="mezzo"?`<label>Montata su (per gru e attrezzature fisse)<select id="srPadre" ${dis}><option value="">— nessuno —</option>${padri.map(x=>`<option value="${x.id}" ${x.id===ed.padreId?"selected":""}>${esc(x.targa||x.codice)} · ${esc(x.campi.marca_modello||x.descrizione)}</option>`).join("")}</select></label>`:""}
+     <label>Costo orario €<input id="srCosto" inputmode="decimal" value="${ed.costoOrario!=null?esc(String(ed.costoOrario).replace(".",",")):""}" ${dis}></label>
+     ${g==="mezzo"?`<label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="srFurg" ${ed.furgone?"checked":""} ${dis}> furgone di squadra (carica materiali con i BT)</label>
+     <label>Caposquadra del furgone<select id="srCapo" ${dis}><option value="">—</option>${(R.capisquadra||[]).map(x=>`<option value="${x.id}" ${x.id===ed.caposquadraId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>`:""}
+     <label class="chk"><input type="checkbox" id="srAtt" ${ed.attivo!==0?"checked":""} ${dis}> Attivo</label>
+     <label class="wide">Note<textarea id="srNote" rows="2" ${dis}>${esc(ed.note||"")}</textarea></label>
+     ${gruppi.filter(gr=>gr!=="Gru"||isGru).map(sez).join("")}
+     <div class="wide"><b style="font-size:13px">Cosa serve per guidarlo / usarlo</b> <span class="note">(patente con categoria, abilitazioni: verificate sui documenti del dipendente nella programmazione e nei documenti prestazione)</span>
+       <table class="simple">${(ed.abilitazioni||[]).map((a,i)=>{const t=R.tipiDoc.find(x=>x.id===a.tipoId);return `<tr><td><select data-srab="${i}" data-nosearch="1" ${dis}>${R.tipiDoc.map(x=>`<option value="${x.id}" ${x.id===a.tipoId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></td><td>${t&&t.speciale==="patente"?`<select data-srcat="${i}" data-nosearch="1" ${dis}><option value="">qualsiasi categoria</option>${R.categoriePatente.map(c=>`<option ${c===a.categoria?"selected":""}>${c}</option>`).join("")}</select>`:""}</td><td>${M?`<button class="btn small danger" type="button" data-srabd="${i}">✕</button>`:""}</td></tr>`}).join("")}</table>
+       ${M?`<button class="btn small" type="button" id="srAbAdd">+ Requisito</button>`:""}</div>
+     ${ed.id&&g==="mezzo"?allBoxHtml("str_mezzo",ed.id,"Documenti del mezzo (libretto, assicurazione, certificazioni)"):""}
+     <div class="actions wide">${ed.id&&M?`<button class="btn danger" type="button" id="srDel">Elimina</button>`:""}<button class="btn" type="button" id="srAnn2">Chiudi</button>${M?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form></div>`;
+  allCaricaTutti($("srsBox"));
+}
 function srsLeggiAb(){const E=S.srsEd;document.querySelectorAll("[data-srab]").forEach(s=>E.abilitazioni[+s.dataset.srab].tipoId=+s.value);document.querySelectorAll("[data-srcat]").forEach(s=>E.abilitazioni[+s.dataset.srcat].categoria=s.value)}
-function srsMantieni(){const E=S.srsEd;if(!$("srCod"))return;E.costoOrario=$("srCosto").value.trim()===""?null:parseImp($("srCosto").value);if($("srFurg")){E.furgone=$("srFurg").checked?1:0;E.caposquadraId=+$("srCapo").value||0}E.codice=$("srCod").value;E.descrizione=$("srDesc").value;E.targa=E.matricola=$("srTarga").value;E.tipo=$("srTipo").value;E.note=$("srNote").value;E.attivo=$("srAtt").checked?1:0}
-$("srsBox").addEventListener("change",e=>{if(e.target.dataset.srab!==undefined){srsLeggiAb();srsMantieni();renderSrs()}});
-$("srsBox").addEventListener("submit",async e=>{e.preventDefault();const g=S.srsG||"mezzo";srsLeggiAb();
-  try{await api("str_risorsa_salva",{id:S.srsEd.id||0,genere:g,codice:$("srCod").value,descrizione:$("srDesc").value,targa:$("srTarga").value,matricola:$("srTarga").value,tipo:$("srTipo").value,note:$("srNote").value,attivo:$("srAtt").checked,abilitazioni:S.srsEd.abilitazioni||[],costoOrario:$("srCosto").value.trim()===""?null:parseImp($("srCosto").value),furgone:$("srFurg")?$("srFurg").checked:0,caposquadraId:$("srCapo")?+$("srCapo").value||0:0});
+function srsMantieni(){const E=S.srsEd;if(!$("srCod"))return;srsLeggiAb();const g=S.srsG||"mezzo";
+  E.codice=$("srCod").value;E.descrizione=$("srDesc").value;E.targa=E.matricola=$("srTarga").value;E.tipo=$("srTipo").value;E.note=$("srNote").value;E.attivo=$("srAtt").checked?1:0;E.stato=$("srStato").value;E.areaId=+$("srArea").value||0;E.ubicazione=$("srUbi").value;
+  E.costoOrario=$("srCosto").value.trim()===""?null:parseImp($("srCosto").value);if($("srFurg")){E.furgone=$("srFurg").checked?1:0;E.caposquadraId=+$("srCapo").value||0}if($("srPadre"))E.padreId=+$("srPadre").value||0;
+  document.querySelectorAll("[data-src]").forEach(x=>{const k=x.dataset.src,c=S.srs.campi[g][k];E.campi[k]=x.value});
+  document.querySelectorAll("[data-srpr]").forEach(x=>{const i=+x.dataset.srpr;E.portate[i]=[x.value,(document.querySelector(`[data-srpk="${i}"]`)||{}).value||""]})}
+$("srsBox").addEventListener("input",e=>{if(e.target.id==="srsQ"){S.srsF.q=e.target.value;clearTimeout(S.srsT);S.srsT=setTimeout(()=>{renderSrs();const x=$("srsQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
+$("srsBox").addEventListener("change",e=>{const t=e.target,F=S.srsF;
+  if(t.id==="srsFS"){F.stato=t.value;renderSrs();return}if(t.id==="srsFA"){F.area=t.value;renderSrs();return}if(t.id==="srsFT"){F.tipo=t.value;renderSrs();return}if(t.id==="srsFSc"){F.scad=t.checked;renderSrs();return}
+  if(!S.srsEd)return;
+  if(t.id==="srAreaAdd"&&t.value){srsMantieni();S.srsEd.aree.push(+t.value);renderSrsEd();return}
+  if(t.dataset.srab!==undefined||t.id==="srPadre"||t.id==="srTipo"){srsMantieni();renderSrsEd()}});
+$("srsBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr,a");if(!b)return;const g=S.srsG||"mezzo";
+  if(b.id==="srsTutti"){e.preventDefault();S.srsTutti=1;renderSrs();return}
+  if(b.dataset.srsg){S.srsG=b.dataset.srsg;S.srsEd=null;renderSrs();return}
+  if(b.dataset.srs){const x=clone((g==="mezzo"?S.srs.mezzi:S.srs.attrezzature).find(x=>x.id===+b.dataset.srs));x.portate=x.portate||[];S.srsEd=x;renderSrs();scrollTo(0,0);return}
+  if(b.id==="srsXls"){srsXls();return}
+  if(b.id==="srsNuovo"){S.srsEd={id:0,attivo:1,stato:"in_forza",abilitazioni:[],aree:[],campi:{},portate:[],areaId:S.srs.areaUtente||0};renderSrs();return}
+  if(!S.srsEd)return;
+  if(b.dataset.sraredel){e.preventDefault();srsMantieni();S.srsEd.aree=S.srsEd.aree.filter(x=>x!==+b.dataset.sraredel);renderSrsEd();return}
+  if(b.id==="srAbAdd"){srsMantieni();const p=S.srs.tipiDoc.find(x=>x.speciale==="patente")||S.srs.tipiDoc[0];S.srsEd.abilitazioni.push({tipoId:p.id,categoria:""});renderSrsEd();return}
+  if(b.dataset.srabd!==undefined){srsMantieni();S.srsEd.abilitazioni.splice(+b.dataset.srabd,1);renderSrsEd();return}
+  if(b.id==="srPrAdd"){srsMantieni();S.srsEd.portate.push(["",""]);renderSrsEd();return}
+  if(b.dataset.srprd!==undefined){srsMantieni();S.srsEd.portate.splice(+b.dataset.srprd,1);renderSrsEd();return}
+  if(b.id==="srAnn"||b.id==="srAnn2"){S.srsEd=null;renderSrs();return}
+  if(b.id==="srDel"){if(!(await ask("Eliminare?","Elimina")))return;try{await api("str_risorsa_elimina",{id:S.srsEd.id,genere:g});S.srsEd=null;srsApri()}catch(err){strErr(err)}}});
+$("srsBox").addEventListener("submit",async e=>{e.preventDefault();const g=S.srsG||"mezzo";srsMantieni();const E=S.srsEd;
+  try{await api("str_risorsa_salva",{id:E.id||0,genere:g,codice:E.codice,descrizione:E.descrizione,targa:E.targa,matricola:E.matricola,tipo:E.tipo,note:E.note,attivo:E.attivo,stato:E.stato,areaId:E.areaId,aree:E.aree,ubicazione:E.ubicazione,
+    abilitazioni:E.abilitazioni||[],costoOrario:E.costoOrario,furgone:E.furgone||0,caposquadraId:E.caposquadraId||0,padreId:E.padreId||0,campi:Object.fromEntries(Object.entries(E.campi).map(([k,v])=>[k,S.srs.campi[g][k]&&S.srs.campi[g][k].tipo==="n"&&v!==""&&v!=null?parseImp(String(v)):v])),
+    portate:(E.portate||[]).map(p=>[String(p[0]).replace(",","."),String(p[1]).replace(",",".")])});
     toast("Salvato");S.srsEd=null;srsApri()}catch(err){strErr(err)}});
+async function srsXls(){if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}const R=S.srs,g=S.srsG||"mezzo",L=g==="mezzo"?R.mezzi:R.attrezzature,C=R.campi[g];
+  const padre=id=>{const p=R.mezzi.find(x=>x.id===id);return p?(p.targa||p.codice):""};
+  const H=["Codice","Descrizione",g==="mezzo"?"Targa":"Matricola","Tipologia","Stato","Area","Aree secondarie","Ubicazione",...(g==="mezzo"?["Montata su"]:[]),...Object.values(C).map(c=>c.etichetta),"Note"];
+  const rows=L.map(x=>[x.codice,x.descrizione,g==="mezzo"?x.targa:x.matricola,x.tipo,R.stati[x.stato]||x.stato,srsArea(x.areaId),x.aree.map(srsArea).join(", "),x.ubicazione,...(g==="mezzo"?[padre(x.padreId)]:[]),...Object.keys(C).map(k=>x.campi[k]),x.note]);
+  const ws=XLSX.utils.aoa_to_sheet([H,...rows]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,g==="mezzo"?"Mezzi":"Attrezzature");XLSX.writeFile(wb,g==="mezzo"?"mezzi.xlsx":"attrezzature.xlsx")}
 
 /* ---------- documenti prestazione: uno o più per giorno e cantiere ---------- */
 const PS_TIPI={personale:"Personale",mezzo:"Mezzi",attrezzatura:"Attrezzature",materiale:"Materiali",noleggio:"Noleggi"};
@@ -6393,15 +6455,200 @@ $("mgBox").addEventListener("submit",async e=>{e.preventDefault();const G=S.mg;
   mgLeggi();const E=G.ed;try{await api("bt_salva",{...E,righe:E.righe.filter(r=>r.articoloId)});toast("Documento salvato: giacenze aggiornate");G.ed=null;mgApri()}catch(err){strErr(err)}});
 
 /* ================= La mia giornata (smartphone): timbratura con le schede di sicurezza e documento prestazione ================= */
-async function giApri(){const box=$("giBox");box.innerHTML=`<p class="note">Caricamento…</p>`;
-  try{const r=await api("tb_link");S.gi={url:r.url};box.innerHTML=`<div class="card" style="max-width:640px;padding:10px">
-    <div class="rowflex"><h2 style="margin:0">La mia giornata</h2><button class="btn primary" type="button" id="giPrest">📝 Documento prestazione di oggi</button></div>
-    <iframe src="${esc(r.url)}" style="width:100%;height:720px;border:1px solid var(--line);border-radius:10px;margin-top:8px" title="Timbratura"></iframe>
-    <p class="note">Puoi anche aprire la timbratura da sola (da salvare tra i preferiti del telefono): <a href="${esc(r.url)}" target="_blank" rel="noopener">link personale</a>.</p></div>`}
-  catch(err){box.innerHTML=`<div class="card"><p>${esc(err.message)}</p></div>`}}
-$("giBox").addEventListener("click",async e=>{if(e.target.id!=="giPrest")return;
-  try{await psTabelle();const io=S.psTab.io;const L=(await api("str_prestazioni",undefined,`&dal=${oggiIso()}&al=${oggiIso()}`)).prestazioni;
-    const mia=L.find(p=>io&&p.caposquadraId===io);if(mia){psApriDoc(mia.id);return}psNuova(0)}catch(err){strErr(err)}});
+async function giApri(){const box=$("giBox");box.innerHTML=`<p class="note">Caricamento…</p>`;S.gi=S.gi||{aperti:new Set()};
+  let url="",P={squadre:[],collegato:false,mezzi:[]};
+  try{url=(await api("tb_link")).url}catch(err){box.innerHTML=`<div class="card"><p>${esc(err.message)}</p></div>`;return}
+  try{P=await api("prog_mia")}catch(_){}
+  S.gi.url=url;S.gi.P=P;giRender()}
+function giRender(){const G=S.gi,P=G.P,url=G.url;
+  const sq=s=>{const pre=s.sonoPreposto;
+    return `<div class="card gi-sq" style="max-width:640px;padding:10px;border-left:6px solid ${s.stato==="presa"?"var(--ok)":"#e0a100"}">
+     <div class="rowflex"><div><b>Squadra ${s.numero}</b> · ${esc(({diurno:"diurno",notturno:"notturno",diurno_notturno:"diurno e notturno"})[s.turno]||s.turno)}${s.orario?` ${esc(s.orario)}`:""}<br>${s.cantiere?`<b>${esc(s.cantiere.codice)}</b> <span class="note">${esc(s.cantiere.descrizione)}</span>`:""}</div>
+      ${pre?(s.stato==="presa"?`<span class="pill ok">✔ presa in carico</span>`:`<button class="btn primary" type="button" data-gipresa="${s.id}">Prendo in carico</button>`):""}</div>
+     ${s.descrizione?`<p style="margin:6px 0;white-space:pre-wrap">${esc(s.descrizione)}</p>`:""}
+     <div class="note" style="margin:4px 0">${s.membri.map(m=>`<span class="pill ${m.ruoli.includes("preposto")?"warn":"rule"}">${esc(m.nome)}${m.ruoli.length?` (${m.ruoli.map(pgRuoloSig).join(", ")})`:""}</span>`).join(" ")}</div>
+     ${s.risorse.length?`<div class="note">${s.risorse.map(r=>`🚚 <b>${esc(r.targa||r.codice)}</b> ${esc(r.tipo||"")}${r.dipendenteId?` → ${esc((s.membri.find(m=>m.dipendenteId===r.dipendenteId)||{}).nome||"")}`:""}`).join("<br>")}</div>`:""}
+     ${pre&&s.nErrori?`<p class="over" style="margin:6px 0">⚠ ${s.nErrori} incongruenze sui documenti: vedi sotto.</p>`:""}
+     ${s.allegati.length?`<div style="margin:6px 0"><b style="font-size:13px">Documenti della squadra</b><br>${s.allegati.map(a=>`<a href="api.php?a=allegato&id=${a.id}" target="_blank" rel="noopener">📄 ${esc(a.nome)}</a>`).join("<br>")}</div>`:""}
+     ${pre?`<div class="actions" style="justify-content:flex-start;flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" data-gidoc="${s.id}">${G.aperti.has(s.id)?"▾":"▸"} Documenti delle persone</button>
+       <button class="btn primary" type="button" data-giprest="${s.id}">📝 ${s.prestazione?"Documento prestazione "+esc(s.prestazione.numero):"Crea documento prestazione"}</button></div>
+       ${G.aperti.has(s.id)?(s.documenti||[]).map(p=>{const av=(s.membri.find(m=>m.dipendenteId===p.dipendenteId)||{avvisi:[]}).avvisi;
+         return `<div style="border-top:1px solid var(--line);padding:6px 0"><b>${esc(p.nome)}</b>${av.length?pgAvv(av):""}${p.documenti.map(d=>`<div style="font-size:13px;margin:2px 0">${d.scaduto?'<span class="pill bad">scaduto</span>':""}${esc(d.tipo)}${d.categorie?` <b>${esc(d.categorie)}</b>`:""} <span class="note">${d.scadenza?"scad. "+itDate(d.scadenza):d.data?"del "+itDate(d.data):""}</span>${d.limitazioni?`<br><span class="note">limitazioni: ${esc(d.limitazioni)}</span>`:""} ${d.allegati.map(a=>`<a href="api.php?a=allegato&id=${a.id}" target="_blank" rel="noopener">📄</a>`).join(" ")}</div>`).join("")||`<span class="note"> nessun documento</span>`}</div>`}).join(""):""}`:""}
+    </div>`};
+  const targhe=[...new Map([...P.squadre.flatMap(s=>s.risorse.filter(r=>r.targa).map(r=>[r.targa,r.targa+" · "+(r.tipo||r.descrizione)])),...(P.mezzi||[]).map(m=>[m.targa,m.targa+" · "+m.nome])]).entries()];
+  $("giBox").innerHTML=`<div class="card" style="max-width:640px;padding:10px"><div class="rowflex"><h2 style="margin:0">La mia giornata</h2><button class="btn" type="button" id="giPrest">📝 Documento prestazione di oggi</button></div>
+     ${P.collegato?(P.squadre.length?"":`<p class="note">Nessuna programmazione validata per oggi.</p>`):`<p class="note">Il tuo utente non è collegato a un dipendente: chiedi all'ufficio personale di collegarlo (scheda del dipendente).</p>`}</div>
+    ${P.squadre.map(sq).join("")}
+    <div class="card" style="max-width:640px;padding:10px"><b>Timbratura</b><iframe src="${esc(url)}" style="width:100%;height:640px;border:1px solid var(--line);border-radius:10px;margin-top:8px" title="Timbratura"></iframe>
+    <p class="note">Puoi aprire la timbratura anche da sola (da salvare tra i preferiti del telefono): <a href="${esc(url)}" target="_blank" rel="noopener">link personale</a>.</p></div>
+    <div class="card" style="max-width:640px;padding:10px"><b>🔧 Segnala un'anomalia di un mezzo</b>
+     <form id="giAnForm" class="frm" style="padding:6px 0"><label class="wide">Targa<input id="giAnTarga" list="giAnL" required placeholder="targa" style="text-transform:uppercase"><datalist id="giAnL">${targhe.map(([t,l])=>`<option value="${esc(t)}">${esc(l)}</option>`).join("")}</datalist></label>
+      <label class="wide">Descrizione del problema<textarea id="giAnDesc" rows="3" required></textarea></label><label class="chk wide" style="flex-direction:row;align-items:center"><input type="checkbox" id="giAnFermo"> il mezzo non è utilizzabile</label>
+      <label class="wide">Foto<input type="file" id="giAnFoto" accept="image/*" capture="environment" multiple></label><div class="actions wide"><button class="btn primary" type="submit">Invia segnalazione</button></div></form></div>`}
+async function giPrestazione(s){try{await psTabelle()}catch(err){strErr(err);return}
+  if(s.prestazione){psApriDoc(s.prestazione.id);return}
+  const io=S.gi.P.io,T=S.psTab,fg=(T.furgoni||[]).find(x=>+x.caposquadra_id===io)||null;
+  const righe=[...s.membri.map(m=>({tipo:"personale",dipendenteId:m.dipendenteId,quantita:8})),...s.risorse.map(r=>r.genere==="mezzo"?{tipo:"mezzo",mezzoId:r.refId,operatoreId:r.dipendenteId||0,quantita:8}:{tipo:"attrezzatura",attrezzaturaId:r.refId,operatoreId:r.dipendenteId||0,quantita:8})];
+  S.psDoc={id:0,cantiereId:s.cantiereId,data:oggiIso(),descrizione:(s.descrizione||"").slice(0,250),note:"",righe,versione:0,modifica:true,caposquadraId:io,furgoneId:fg?+fg.id:0,schede:[]};S.psGiac=null;showView("strprestazioni");renderPsDoc();scrollTo(0,0);
+  toast("Documento preparato dalla programmazione: controlla le ore e salva (poi puoi aggiungere le foto).",6000)}
+$("giBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const G=S.gi;
+  if(b.id==="giPrest"){try{await psTabelle();const io=S.psTab.io;const L=(await api("str_prestazioni",undefined,`&dal=${oggiIso()}&al=${oggiIso()}`)).prestazioni;
+    const mia=L.find(p=>io&&p.caposquadraId===io);if(mia){psApriDoc(mia.id);return}psNuova(0)}catch(err){strErr(err)}return}
+  if(b.dataset.gipresa){try{await api("prog_presa",{id:+b.dataset.gipresa});toast("Programmazione presa in carico");giApri()}catch(err){strErr(err)}return}
+  if(b.dataset.gidoc){const id=+b.dataset.gidoc;G.aperti.has(id)?G.aperti.delete(id):G.aperti.add(id);giRender();return}
+  if(b.dataset.giprest){giPrestazione(G.P.squadre.find(s=>s.id===+b.dataset.giprest));return}});
+$("giBox").addEventListener("submit",async e=>{if(e.target.id!=="giAnForm")return;e.preventDefault();const s=(S.gi.P.squadre||[])[0];
+  try{await anInvia($("giAnTarga").value,$("giAnDesc").value,$("giAnFermo").checked,$("giAnFoto").files,s?s.cantiereId:0);toast("Segnalazione inviata");e.target.reset()}catch(err){strErr(err)}});
+
+/* ================= Programmazione delle squadre (trascina e rilascia) ================= */
+async function pgApri(){S.pg=S.pg||{data:iso(fromIso(oggiIso())+1),qK:"",qD:"",qR:"",aperte:new Set()};await pgCarica()}
+async function pgCarica(){try{const d=await api("prog_dati",undefined,`&data=${S.pg.data}`);Object.assign(S.pg,{dati:d});if(S.pg.areaF===undefined)S.pg.areaF=d.areaUtente||""}catch(err){strErr(err);return}pgRender()}
+const pgLiv=A=>A.some(a=>a.livello==="errore")?"bad":A.length?"warn":"";
+const pgAvv=A=>A.length?`<div class="pg-avv">${A.map(a=>`<span class="${a.livello==="errore"?"over":"note"}">${a.livello==="errore"?"✖":"⚠"} ${esc(a.testo)}</span>`).join("")}</div>`:"";
+function pgRuoloSig(c){return {preposto:"P",primo_soccorso:"PS",antincendio:"AI"}[c]||c.slice(0,2).toUpperCase()}
+function pgRender(){
+  const P=S.pg,D=P.dati,M=D.modifica,qK=P.qK.toLowerCase(),qD=P.qD.toLowerCase(),qR=P.qR.toLowerCase();
+  const gg=new Date(P.data+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+  const K=(P.cerca&&qK.length>=2?P.cerca:D.cantieri).filter(k=>!qK||`${k.codice} ${k.descrizione} ${k.odl}`.toLowerCase().includes(qK));
+  const Dp=D.dipendenti.filter(d=>(!qD||`${d.nome} ${d.matricola} ${d.mansione}`.toLowerCase().includes(qD))&&(!P.liberi||!d.squadre.length));
+  const R=D.risorse.filter(r=>!r.padreId&&(P.senzaArea||!D.areaUtente||r.areaId)&&(!qR||`${r.codice} ${r.targa} ${r.descrizione} ${r.tipo}`.toLowerCase().includes(qR))&&(!P.liberi||!r.squadre.length)&&(P.rG?r.genere===P.rG:true));
+  const drag=(k,o)=>M?`draggable="true" data-pgdrag='${esc(JSON.stringify({k,...o}))}'`:"";
+  const dipNome=id=>(D.dipendenti.find(x=>x.id===id)||{}).nome||"";
+  const squadra=s=>{const sel=P.sel===s.id,nomi=Object.fromEntries(D.ruoli.map(r=>[r.codice,r.nome]));
+    const membri=s.membri.map(m=>{const mm=s.risorse.filter(r=>r.dipendenteId===m.dipendenteId);
+      return `<tr data-pgdrop="membro" data-sid="${s.id}" data-dip="${m.dipendenteId}" class="${in_ruolo(m,"preposto")?"pg-pp":""}"><td style="width:38%"><span ${drag("dip",{id:m.dipendenteId,da:s.id})} class="pg-chip">${esc(m.nome)}</span> <span class="note">${esc(m.matricola)}</span>
+        <div class="pg-ruoli">${D.ruoli.map(r=>`<button type="button" class="pg-r ${m.ruoli.includes(r.codice)?"on":""}" data-pgruolo="${r.codice}" data-sid="${s.id}" data-dip="${m.dipendenteId}" title="${esc(r.nome)}" ${M?"":"disabled"}>${pgRuoloSig(r.codice)}</button>`).join("")}</div>${pgAvv(m.avvisi)}</td>
+        <td>${mm.map(r=>`<div><span ${drag("ris",{genere:r.genere,id:r.refId,da:s.id})} class="pg-chip ris">${esc(r.targa||r.codice)} <small>${esc(r.tipo||r.descrizione)}</small></span>${M?` <a href="#" data-pgrtogli="${r.genere}|${r.refId}" data-sid="${s.id}" title="togli">✕</a>`:""}${pgAvv(r.avvisi)}</div>`).join("")||`<span class="note">${M?"trascina qui il mezzo che guida":""}</span>`}</td>
+        <td style="width:24px">${M?`<a href="#" data-pgmtogli="${m.dipendenteId}" data-sid="${s.id}" title="togli dalla squadra">✕</a>`:""}</td></tr>`}).join("");
+    const libere=s.risorse.filter(r=>!r.dipendenteId||!s.membri.some(m=>m.dipendenteId===r.dipendenteId));
+    const nE=s.nErrori,nA=[...s.avvisi,...s.membri.flatMap(m=>m.avvisi),...s.risorse.flatMap(r=>r.avvisi)].length-nE;
+    return `<div class="pg-sq ${sel?"sel":""} ${s.turno}" data-pgdrop="squadra" data-sid="${s.id}">
+      <div class="pg-sqh"><b class="pg-n">${s.numero}</b>
+        <div style="flex:1;min-width:0" data-pgsel="${s.id}">${s.cantiere?`<b>${esc(s.cantiere.codice)}</b>${s.cantiere.odl?` <span class="note">ODL ${esc(s.cantiere.odl)}</span>`:""}<br><span class="note">${esc(s.cantiere.descrizione)}</span>`:`<span class="over">trascina qui il cantiere</span>`}</div>
+        <span class="pill ${s.stato==="bozza"?"rule":s.stato==="presa"?"ok":"warn"}" title="${s.stato==="presa"?`preso in carico da ${esc(s.presaDa)} ${itDateTime(s.presaIl)}`:s.validataIl?`validato da ${esc(s.validataDa)} ${itDateTime(s.validataIl)}`:""}">${{bozza:"bozza",validata:"validata",presa:"✔ presa in carico"}[s.stato]}</span>
+        ${nE?`<span class="pill bad">✖ ${nE}</span>`:""}${nA>0?`<span class="pill warn">⚠ ${nA}</span>`:""}
+        ${M?`<span class="actions">${s.stato==="bozza"?`<button class="btn small primary" type="button" data-pgval="${s.id}">Valida</button>`:`<button class="btn small" type="button" data-pgrit="${s.id}">Ritira</button>`}<button class="btn small" type="button" data-pgall="${s.id}">📎${s.nAllegati?" "+s.nAllegati:""}</button><button class="btn small danger" type="button" data-pgdel="${s.id}">✕</button></span>`:""}</div>
+      <div class="pg-sqb"><div class="pg-lav"><textarea data-pgdesc="${s.id}" rows="3" placeholder="descrizione dei lavori" ${M?"":"disabled"}>${esc(s.descrizione)}</textarea>
+          <div style="display:flex;gap:4px"><select data-pgturno="${s.id}" ${M?"":"disabled"}>${Object.entries(D.turni).map(([k,v])=>`<option value="${k}" ${s.turno===k?"selected":""}>${esc(v)}</option>`).join("")}</select><input data-pgorario="${s.id}" value="${esc(s.orario)}" placeholder="orario" style="width:90px" ${M?"":"disabled"}></div></div>
+        <div style="flex:1;min-width:0"><table class="pg-mem">${membri||`<tr><td class="note">${M?"Trascina qui le persone":"Nessuna persona"}</td></tr>`}</table>
+          ${libere.length?`<div class="pg-lib"><span class="note">Mezzi e attrezzature senza conducente in squadra:</span> ${libere.map(r=>`<span ${drag("ris",{genere:r.genere,id:r.refId,da:s.id})} class="pg-chip ris">${esc(r.targa||r.codice)} <small>${esc(r.tipo||r.descrizione)}</small></span>${M?`<a href="#" data-pgrtogli="${r.genere}|${r.refId}" data-sid="${s.id}">✕</a>`:""}${pgAvv(r.avvisi)}`).join(" ")}</div>`:""}
+          ${pgAvv(s.avvisi)}</div></div>
+      ${P.aperte.has(s.id)?allBoxHtml("str_prog",s.id,"Documenti per la squadra (visibili al preposto)"):""}</div>`};
+  $("pgBox").innerHTML=`<div class="pg-wrap">
+   <div class="pg-col"><b>Cantieri</b><input type="search" id="pgQK" value="${esc(P.qK)}" placeholder="cerca codice, ODL, descrizione…"><div class="pg-list">${K.map(k=>`<div class="pg-it" ${drag("cantiere",{id:k.id})} data-pgadd="cantiere|${k.id}"><b>${esc(k.codice)}</b>${k.odl?` <span class="note">${esc(k.odl)}</span>`:""}<br><span class="note">${esc(k.descrizione)}</span></div>`).join("")||`<p class="note">Cerca il cantiere (almeno 2 caratteri).</p>`}</div></div>
+   <div class="pg-col"><b>Persone</b> <span class="note">(${Dp.length})</span><input type="search" id="pgQD" value="${esc(P.qD)}" placeholder="cerca nome, matricola…"><div class="pg-list">${Dp.map(d=>`<div class="pg-it ${d.squadre.length?"usato":""}" ${drag("dip",{id:d.id})} data-pgadd="dip|${d.id}">${d.caposquadra?"★ ":""}<b>${esc(d.nome)}</b> <span class="note">${esc(d.matricola)}</span>${d.squadre.length?` <span class="pill rule">sq ${d.squadre.join(",")}</span>`:""}<br><span class="note">${esc(d.mansione)}</span></div>`).join("")}</div></div>
+   <div class="pg-col"><b>Mezzi e attrezzature</b> <select id="pgRG" style="font-size:12px"><option value="">tutti</option><option value="mezzo" ${P.rG==="mezzo"?"selected":""}>mezzi</option><option value="attrezzatura" ${P.rG==="attrezzatura"?"selected":""}>attrezzature</option></select><input type="search" id="pgQR" value="${esc(P.qR)}" placeholder="cerca targa, tipo…">${D.areaUtente?`<label class="chk" style="flex-direction:row;align-items:center;margin:0;font-size:12px"><input type="checkbox" id="pgSA" ${P.senzaArea?"checked":""}> anche quelli senza area</label>`:""}<div class="pg-list">${R.slice(0,400).map(r=>`<div class="pg-it ${r.squadre.length?"usato":""}" ${drag("ris",{genere:r.genere,id:r.id})} data-pgadd="ris|${r.genere}|${r.id}">${r.genere==="mezzo"?"🚚":"🔧"} <b>${esc(r.targa||r.codice)}</b>${r.squadre.length?` <span class="pill rule">sq ${r.squadre.join(",")}</span>`:""}<br><span class="note">${esc(r.tipo)} · ${esc(r.descrizione)}</span></div>`).join("")}</div></div>
+   <div class="pg-board"><div class="rowflex" style="flex-wrap:wrap;gap:6px"><h2 style="margin:0">Programmazione squadre</h2>
+      <span class="actions" style="flex-wrap:wrap"><button class="btn small" type="button" data-pgg="-1">‹</button><input type="date" id="pgData" value="${esc(P.data)}"><button class="btn small" type="button" data-pgg="1">›</button>
+      <label class="chk" style="flex-direction:row;align-items:center;margin:0"><input type="checkbox" id="pgLiberi" ${P.liberi?"checked":""}> solo liberi</label>
+      ${M?`<button class="btn" type="button" id="pgCopia">Copia dal giorno prima</button><button class="btn" type="button" id="pgValTutte">Valida tutte</button>`:""}<button class="btn" type="button" id="pgStampa">Stampa</button>${M?`<button class="btn" type="button" id="pgRuoli">Ruoli</button>`:""}</span></div>
+     <p class="note" style="margin:4px 0">${esc(gg)} · trascina un cantiere per creare la squadra, poi le persone e i mezzi (sopra la persona che lo guida). Ruoli: ${D.ruoli.map(r=>`<b>${pgRuoloSig(r.codice)}</b> ${esc(r.nome)}`).join(" · ")}. Dopo la validazione il preposto vede la squadra dallo smartphone e la prende in carico.</p>
+     ${P.ruoliAperti?pgRuoliHtml():""}
+     ${D.squadre.map(squadra).join("")}
+     ${M?`<div class="pg-nuova" data-pgdrop="nuova">＋ Trascina qui un cantiere per una nuova squadra (o <a href="#" id="pgNuova">squadra senza cantiere</a>)</div>`:""}</div></div>`;
+  allCaricaTutti($("pgBox"));
+  function in_ruolo(m,c){return m.ruoli.includes(c)}
+}
+function pgRuoliHtml(){const D=S.pg.dati,R=S.pg.ruoliEd||(S.pg.ruoliEd=clone(D.ruoli));
+  return `<div class="card" style="border:2px solid var(--accent);margin:6px 0;max-width:none"><b>Ruoli di sicurezza della squadra</b><p class="note">Per ogni ruolo: gli attestati che servono (basta uno dei tipi indicati, valido alla data). Il preposto è obbligatorio ed è unico.</p>
+   <table class="simple">${R.map((r,i)=>`<tr><td style="width:180px"><input data-pgrn="${i}" value="${esc(r.nome)}" ${r.codice==="preposto"?"readonly":""}></td><td><div class="flchk">${D.tipiDoc.map(t=>`<label class="chk" style="flex-direction:row;font-size:12px"><input type="checkbox" data-pgrt="${i}" value="${esc(t.codice)}" ${r.tipi.includes(t.codice)?"checked":""}> ${esc(t.nome)}</label>`).join("")}</div></td>
+     <td style="white-space:nowrap"><label class="chk" style="flex-direction:row"><input type="checkbox" data-pgrr="${i}" ${r.richiesto?"checked":""}> obbligatorio</label></td><td>${r.codice!=="preposto"?`<button class="btn small danger" type="button" data-pgrdel="${i}">✕</button>`:""}</td></tr>`).join("")}</table>
+   <div class="actions"><button class="btn small" type="button" id="pgRAdd">+ Ruolo</button><span style="flex:1"></span><button class="btn" type="button" id="pgRChiudi">Chiudi</button><button class="btn primary" type="button" id="pgRSalva">Salva</button></div></div>`}
+function pgRuoliLeggi(){const R=S.pg.ruoliEd;R.forEach((r,i)=>{const n=document.querySelector(`[data-pgrn="${i}"]`);if(n)r.nome=n.value;r.tipi=[...document.querySelectorAll(`[data-pgrt="${i}"]:checked`)].map(x=>x.value);const q=document.querySelector(`[data-pgrr="${i}"]`);if(q)r.richiesto=q.checked?1:0})}
+async function pgAzione(a,body,msg){try{await api(a,body);if(msg)toast(msg);await pgCarica()}catch(err){strErr(err)}}
+async function pgDrop(o,t){const P=S.pg,sid=+t.dataset.sid||0,dip=+t.dataset.dip||0;
+  if(o.k==="cantiere"){if(t.dataset.pgdrop==="nuova")return pgAzione("prog_squadra_salva",{data:P.data,cantiereId:o.id},"Squadra creata");
+    const s=P.dati.squadre.find(x=>x.id===sid);if(s)return pgAzione("prog_squadra_salva",{id:sid,cantiereId:o.id,descrizione:s.descrizione,turno:s.turno,orario:s.orario,note:s.note})}
+  if(!sid)return;
+  if(o.k==="dip")return pgAzione("prog_membro",{squadraId:sid,dipendenteId:o.id,daSquadraId:o.da||0});
+  if(o.k==="ris")return pgAzione("prog_risorsa",dip?{squadraId:sid,genere:o.genere,refId:o.id,dipendenteId:dip,daSquadraId:o.da||0}:{squadraId:sid,genere:o.genere,refId:o.id,daSquadraId:o.da||0})}
+$("pgBox").addEventListener("dragstart",e=>{const x=e.target.closest("[data-pgdrag]");if(!x)return;e.dataTransfer.setData("text/plain",x.dataset.pgdrag);e.dataTransfer.effectAllowed="move"});
+$("pgBox").addEventListener("dragover",e=>{const t=e.target.closest("[data-pgdrop]");if(!t)return;e.preventDefault();document.querySelectorAll(".pg-over").forEach(x=>x.classList.remove("pg-over"));t.classList.add("pg-over")});
+$("pgBox").addEventListener("dragleave",e=>{const t=e.target.closest("[data-pgdrop]");if(t&&!t.contains(e.relatedTarget))t.classList.remove("pg-over")});
+$("pgBox").addEventListener("drop",e=>{const t=e.target.closest("[data-pgdrop]");if(!t)return;e.preventDefault();t.classList.remove("pg-over");let o;try{o=JSON.parse(e.dataTransfer.getData("text/plain"))}catch(_){return}
+  // un mezzo lasciato sulla riga della persona: guidato da lei; altrove nella squadra: senza conducente
+  pgDrop(o,t)});
+$("pgBox").addEventListener("input",e=>{const t=e.target,P=S.pg;if(t.id==="pgQK"){P.qK=t.value;clearTimeout(P.tk);P.tk=setTimeout(async()=>{if(P.qK.length>=2){try{P.cerca=(await api("prog_cantieri",undefined,`&q=${encodeURIComponent(P.qK)}`)).cantieri}catch(_){}}else P.cerca=null;pgRender();const x=$("pgQK");x.focus();x.setSelectionRange(x.value.length,x.value.length)},300);return}
+  if(t.id==="pgQD"||t.id==="pgQR"){P[t.id==="pgQD"?"qD":"qR"]=t.value;clearTimeout(P.tk);P.tk=setTimeout(()=>{pgRender();const x=$(t.id);x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
+$("pgBox").addEventListener("change",e=>{const t=e.target,P=S.pg;
+  if(t.id==="pgData"){P.data=t.value;pgCarica();return}if(t.id==="pgLiberi"){P.liberi=t.checked;pgRender();return}if(t.id==="pgRG"){P.rG=t.value;pgRender();return}if(t.id==="pgSA"){P.senzaArea=t.checked;pgRender();return}
+  const sid=+(t.dataset.pgdesc||t.dataset.pgturno||t.dataset.pgorario||0);if(sid){const s=P.dati.squadre.find(x=>x.id===sid);
+    pgAzione("prog_squadra_salva",{id:sid,cantiereId:s.cantiereId,descrizione:document.querySelector(`[data-pgdesc="${sid}"]`).value,turno:document.querySelector(`[data-pgturno="${sid}"]`).value,orario:document.querySelector(`[data-pgorario="${sid}"]`).value,note:s.note})}});
+$("pgBox").addEventListener("click",async e=>{const b=e.target.closest("button,a,[data-pgadd],[data-pgsel]");if(!b)return;const P=S.pg,D=P.dati;
+  if(b.dataset.pgg){P.data=iso(fromIso(P.data)+(+b.dataset.pgg));pgCarica();return}
+  if(b.dataset.pgsel){P.sel=P.sel===+b.dataset.pgsel?0:+b.dataset.pgsel;pgRender();return}
+  if(b.dataset.pgadd&&D.modifica){if(!P.sel){if(b.dataset.pgadd.startsWith("cantiere|")){pgDrop({k:"cantiere",id:+b.dataset.pgadd.split("|")[1]},{dataset:{pgdrop:"nuova"}});return}toast("Seleziona prima una squadra (clic sul suo cantiere) o trascina l'elemento.");return}
+    const p=b.dataset.pgadd.split("|");const t={dataset:{sid:P.sel,pgdrop:"squadra"}};if(p[0]==="cantiere")pgDrop({k:"cantiere",id:+p[1]},t);else if(p[0]==="dip")pgDrop({k:"dip",id:+p[1]},t);else pgDrop({k:"ris",genere:p[1],id:+p[2]},t);return}
+  if(b.id==="pgNuova"){e.preventDefault();pgAzione("prog_squadra_salva",{data:P.data},"Squadra creata");return}
+  if(b.dataset.pgruolo){const sid=+b.dataset.sid,dip=+b.dataset.dip,s=D.squadre.find(x=>x.id===sid),m=s.membri.find(x=>x.dipendenteId===dip);const r=b.dataset.pgruolo;
+    const ruoli=m.ruoli.includes(r)?m.ruoli.filter(x=>x!==r):[...m.ruoli,r];pgAzione("prog_membro",{squadraId:sid,dipendenteId:dip,ruoli});return}
+  if(b.dataset.pgmtogli){e.preventDefault();pgAzione("prog_membro",{squadraId:+b.dataset.sid,dipendenteId:+b.dataset.pgmtogli,azione:"togli"});return}
+  if(b.dataset.pgrtogli){e.preventDefault();const[g,id]=b.dataset.pgrtogli.split("|");pgAzione("prog_risorsa",{squadraId:+b.dataset.sid,genere:g,refId:+id,azione:"togli"});return}
+  if(b.dataset.pgval){const s=D.squadre.find(x=>x.id===+b.dataset.pgval);if(s.nErrori&&!(await ask(`Nella squadra ${s.numero} ci sono ${s.nErrori} incongruenze (documenti scaduti o mancanti). Validare comunque?`,"Valida")))return;pgAzione("prog_valida",{ids:[s.id]},"Squadra validata");return}
+  if(b.id==="pgValTutte"){const L=D.squadre.filter(s=>s.stato==="bozza");if(!L.length){toast("Nessuna squadra in bozza");return}const nE=L.reduce((a,s)=>a+s.nErrori,0);
+    if(!(await ask(`Validare ${L.length} squadre?${nE?` Ci sono ${nE} incongruenze.`:""}`,"Valida")))return;pgAzione("prog_valida",{ids:L.map(s=>s.id)},"Squadre validate");return}
+  if(b.dataset.pgrit){pgAzione("prog_valida",{ids:[+b.dataset.pgrit],annulla:1},"Validazione ritirata");return}
+  if(b.dataset.pgdel){if(!(await ask("Eliminare la squadra?","Elimina")))return;pgAzione("prog_squadra_elimina",{id:+b.dataset.pgdel});return}
+  if(b.dataset.pgall){const id=+b.dataset.pgall;P.aperte.has(id)?P.aperte.delete(id):P.aperte.add(id);pgRender();return}
+  if(b.id==="pgCopia"){const da=iso(fromIso(P.data)-1);if(!(await ask(`Copiare le squadre del ${itDate(da)} sul ${itDate(P.data)}?`,"Copia")))return;pgAzione("prog_copia",{da,a:P.data},"Squadre copiate");return}
+  if(b.id==="pgStampa"){window.open(`api.php?a=prog_stampa&data=${P.data}`,"_blank");return}
+  if(b.id==="pgRuoli"){P.ruoliAperti=!P.ruoliAperti;P.ruoliEd=null;pgRender();return}if(b.id==="pgRChiudi"){P.ruoliAperti=false;pgRender();return}
+  if(b.id==="pgRAdd"){pgRuoliLeggi();P.ruoliEd.push({codice:"",nome:"Nuovo ruolo",tipi:[],richiesto:0,unico:0});pgRender();return}
+  if(b.dataset.pgrdel){pgRuoliLeggi();P.ruoliEd.splice(+b.dataset.pgrdel,1);pgRender();return}
+  if(b.id==="pgRSalva"){pgRuoliLeggi();try{await api("prog_ruoli_salva",{ruoli:P.ruoliEd});P.ruoliAperti=false;toast("Ruoli salvati");pgCarica()}catch(err){strErr(err)}return}});
+
+/* ================= Anomalie dei mezzi (PC) ================= */
+async function anApri(){S.an=S.an||{stato:"aperte"};try{S.an.dati=await api("anom_dati",undefined,`&stato=${S.an.stato}`)}catch(err){strErr(err);return}anRender()}
+function anRender(){const A=S.an,D=A.dati,M=D.modifica,q=(A.q||"").toLowerCase();
+  const L=D.anomalie.filter(a=>!q||`${a.targa} ${a.mezzo} ${a.descrizione} ${a.segnalatoDa} ${a.area} ${a.cantiere}`.toLowerCase().includes(q));
+  $("anBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Anomalie dei mezzi</h2><button class="btn primary" type="button" id="anNuova">+ Segnala</button></div>
+   <p class="note">Segnalazioni dei capi cantiere e capisquadra (anche da smartphone, con le foto). Un mezzo «fermo» compare come errore nella programmazione delle squadre finché l'anomalia non è risolta.</p>
+   <div class="actions" style="justify-content:flex-start;gap:6px;margin:6px 0"><select id="anStato"><option value="aperte" ${A.stato==="aperte"?"selected":""}>aperte e in lavorazione</option>${Object.entries(D.stati).map(([k,v])=>`<option value="${k}" ${A.stato===k?"selected":""}>${esc(v)}</option>`).join("")}<option value="tutte" ${A.stato==="tutte"?"selected":""}>tutte</option></select><input type="search" id="anQ" value="${esc(A.q||"")}" placeholder="cerca targa, descrizione…"><span class="note">${L.length} segnalazioni</span></div>
+   ${A.nuova?anFormHtml():""}
+   <table class="list"><thead><tr><th>Data</th><th>Mezzo</th><th>Problema</th><th>Segnalata da</th><th>Stato</th><th></th></tr></thead><tbody>
+   ${L.map(a=>`<tr class="click" data-an="${a.id}" style="${a.fermo&&a.stato!=="risolta"?"background:#fdecea":""}"><td>${itDateTime(a.creato)}</td><td><b>${esc(a.targa)}</b><br><span class="note">${esc(a.mezzo)}${a.area?` · ${esc(a.area)}`:""}</span></td><td>${a.fermo?'<span class="pill bad">fermo</span>':""}${esc(a.descrizione)}${a.nFoto?` <span class="note">📷 ${a.nFoto}</span>`:""}</td><td>${esc(a.segnalatoDa)}${a.cantiere?`<br><span class="note">${esc(a.cantiere)}</span>`:""}</td>
+     <td><span class="pill ${a.stato==="risolta"?"ok":a.stato==="in_carico"?"warn":"bad"}">${esc(D.stati[a.stato])}</span>${a.gestitoDa?`<br><span class="note">${esc(a.gestitoDa)} ${itDateTime(a.gestitoIl)}</span>`:""}</td><td></td></tr>
+     ${A.aperta===a.id?`<tr><td colspan="6" style="background:#f6f9fb"><div class="frm">${M?`<label>Stato<select id="anSt">${Object.entries(D.stati).map(([k,v])=>`<option value="${k}" ${a.stato===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label><label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="anFermo" ${a.fermo?"checked":""}> mezzo fermo (non utilizzabile)</label>
+       <label class="wide">Note di gestione (officina, intervento)<textarea id="anNote" rows="2">${esc(a.noteGestione)}</textarea></label><div class="actions wide"><button class="btn danger" type="button" data-andel="${a.id}">Elimina</button><button class="btn primary" type="button" data-ansalva="${a.id}">Salva</button></div>`:`<p class="wide">${esc(a.noteGestione)}</p>`}
+       ${allBoxHtml("str_anomalia",a.id,"Foto e documenti")}</div></td></tr>`:""}`).join("")||`<tr><td colspan="6" class="empty">Nessuna segnalazione.</td></tr>`}</tbody></table></div>`;
+  allCaricaTutti($("anBox"))}
+function anFormHtml(){return `<form id="anForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0"><label>Targa<input id="anTarga" required placeholder="es. GM 544 GA" style="text-transform:uppercase"></label>
+  <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="anFermoN"> il mezzo non è utilizzabile (fermo)</label><label class="wide">Descrizione del problema<textarea id="anDesc" rows="3" required></textarea></label>
+  <label class="wide">Foto<input type="file" id="anFoto" accept="image/*" capture="environment" multiple></label><div class="actions wide"><button class="btn" type="button" id="anAnn">Annulla</button><button class="btn primary" type="submit">Invia segnalazione</button></div></form>`}
+async function anInvia(targa,desc,fermo,files,cantiereId){const r=await api("anom_salva",{targa,descrizione:desc,fermo:fermo?1:0,cantiereId:cantiereId||0});if(files&&files.length)await caricaFile("str_anomalia",r.id,files);return r}
+$("anBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr");if(!b)return;const A=S.an;
+  if(b.id==="anNuova"){A.nuova=!A.nuova;anRender();return}if(b.id==="anAnn"){A.nuova=false;anRender();return}
+  if(b.dataset.an){A.aperta=A.aperta===+b.dataset.an?0:+b.dataset.an;anRender();return}
+  if(b.dataset.ansalva){try{await api("anom_salva",{id:+b.dataset.ansalva,stato:$("anSt").value,fermo:$("anFermo").checked?1:0,noteGestione:$("anNote").value});toast("Salvato");anApri()}catch(err){strErr(err)}return}
+  if(b.dataset.andel){if(!(await ask("Eliminare la segnalazione?","Elimina")))return;try{await api("anom_elimina",{id:+b.dataset.andel});A.aperta=0;anApri()}catch(err){strErr(err)}}});
+$("anBox").addEventListener("change",e=>{if(e.target.id==="anStato"){S.an.stato=e.target.value;anApri()}});
+$("anBox").addEventListener("input",e=>{if(e.target.id==="anQ"){S.an.q=e.target.value;clearTimeout(S.an.t);S.an.t=setTimeout(()=>{anRender();const x=$("anQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
+$("anBox").addEventListener("submit",async e=>{if(e.target.id!=="anForm")return;e.preventDefault();try{await anInvia($("anTarga").value,$("anDesc").value,$("anFermoN").checked,$("anFoto").files);toast("Segnalazione inviata");S.an.nuova=false;anApri()}catch(err){strErr(err)}});
+
+/* ================= Schede di sicurezza «3 minuti» (elenco, PDF, invio) ================= */
+async function scApri(){S.sc=S.sc||{dal:iso(fromIso(oggiIso())-30),al:oggiIso(),sel:new Set()};try{S.sc.dati=await api("sic_elenco",undefined,`&dal=${S.sc.dal}&al=${S.sc.al}`)}catch(err){strErr(err);return}scRender()}
+function scRender(){const C=S.sc,D=C.dati,q=(C.q||"").toLowerCase();
+  const L=D.schede.filter(x=>(!q||`${x.dipendente} ${x.cantiere} ${x.titolo}`.toLowerCase().includes(q))&&(!C.mod||x.modulo===C.mod)&&(!C.no||x.nNo));
+  const tutti=L.length&&L.every(x=>C.sel.has(x.id));
+  $("scBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Schede di sicurezza «3 minuti»</h2><span class="actions"><button class="btn" type="button" id="scPdf" ${C.sel.size?"":"disabled"}>PDF delle selezionate (${C.sel.size})</button><button class="btn primary" type="button" id="scMail" ${C.sel.size?"":"disabled"}>Invia per email</button></span></div>
+   <p class="note">Schede compilate dai capisquadra alla timbratura di inizio («3 minuti per la sicurezza» e checklist) e di fine (3ª fase). Il PDF ricostruisce i moduli cartacei con le risposte date: si stampa o si invia.</p>
+   <div class="actions" style="justify-content:flex-start;gap:6px;margin:6px 0;flex-wrap:wrap"><label>Dal <input type="date" id="scDal" value="${esc(C.dal)}"></label><label>al <input type="date" id="scAl" value="${esc(C.al)}"></label>
+    <select id="scMod"><option value="">tutti i moduli</option><option value="3minuti" ${C.mod==="3minuti"?"selected":""}>3 minuti per la sicurezza</option><option value="checklist" ${C.mod==="checklist"?"selected":""}>Checklist 3 minuti</option><option value="checklist3" ${C.mod==="checklist3"?"selected":""}>Checklist 3ª fase</option></select>
+    <label class="chk" style="flex-direction:row;align-items:center;margin:0"><input type="checkbox" id="scNo" ${C.no?"checked":""}> solo con risposte NO</label><input type="search" id="scQ" value="${esc(C.q||"")}" placeholder="cerca caposquadra, cantiere…"><span class="note">${L.length} schede</span></div>
+   ${C.mail?`<div class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0"><label class="wide">A (più indirizzi separati da virgola)<input id="scA" type="email" multiple></label><label class="wide">Messaggio<textarea id="scMsg" rows="2"></textarea></label><div class="actions wide"><button class="btn" type="button" id="scMailAnn">Annulla</button><button class="btn primary" type="button" id="scMailVai">Invia ${C.sel.size} schede</button></div></div>`:""}
+   <table class="list"><thead><tr><th><input type="checkbox" id="scTutti" ${tutti?"checked":""}></th><th>Data e ora</th><th>Modulo</th><th>Compilata da</th><th>Cantiere</th><th>Esito</th><th></th></tr></thead><tbody>
+   ${L.map(x=>`<tr><td><input type="checkbox" data-scsel="${x.id}" ${C.sel.has(x.id)?"checked":""}></td><td>${itDate(x.data)} ${esc(x.ora)}</td><td>${esc(x.titolo)}</td><td><b>${esc(x.dipendente)}</b>${x.firma&&x.firma!==x.dipendente?`<br><span class="note">firma: ${esc(x.firma)}</span>`:""}</td><td>${esc(x.cantiere)}${x.prestazione?`<br><a href="#" class="note" data-scps="${x.prestazione.id}">prestazione ${esc(x.prestazione.numero)}</a>`:""}</td>
+     <td>${x.nNo?`<span class="pill bad">${x.nNo} NO</span>`:'<span class="pill ok">ok</span>'}</td><td><a href="api.php?a=sic_pdf&ids=${x.id}" target="_blank" rel="noopener">PDF</a></td></tr>`).join("")||`<tr><td colspan="7" class="empty">Nessuna scheda nel periodo.</td></tr>`}</tbody></table></div>`;
+  C.vis=L}
+$("scBox").addEventListener("change",e=>{const t=e.target,C=S.sc;
+  if(t.id==="scDal"||t.id==="scAl"){C[t.id==="scDal"?"dal":"al"]=t.value;scApri();return}if(t.id==="scMod"){C.mod=t.value;scRender();return}if(t.id==="scNo"){C.no=t.checked;scRender();return}
+  if(t.id==="scTutti"){C.vis.forEach(x=>t.checked?C.sel.add(x.id):C.sel.delete(x.id));scRender();return}if(t.dataset.scsel){t.checked?C.sel.add(+t.dataset.scsel):C.sel.delete(+t.dataset.scsel);scRender()}});
+$("scBox").addEventListener("input",e=>{if(e.target.id==="scQ"){S.sc.q=e.target.value;clearTimeout(S.sc.t);S.sc.t=setTimeout(()=>{scRender();const x=$("scQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
+$("scBox").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b)return;const C=S.sc;
+  if(b.dataset.scps){e.preventDefault();psApriDoc(+b.dataset.scps);return}
+  if(b.id==="scPdf"){window.open(`api.php?a=sic_pdf&ids=${[...C.sel].join(",")}`,"_blank");return}
+  if(b.id==="scMail"){C.mail=true;scRender();return}if(b.id==="scMailAnn"){C.mail=false;scRender();return}
+  if(b.id==="scMailVai"){b.disabled=true;try{await api("sic_invia",{ids:[...C.sel],email:$("scA").value,messaggio:$("scMsg").value});toast("Schede inviate");C.mail=false;scRender()}catch(err){strErr(err);b.disabled=false}}});
 
 /* ================= Control room: verifica delle ore ================= */
 async function crApri(){S.cr=S.cr||{data:iso(fromIso(oggiIso())-1),sel:{}};try{S.cr.dati=await api("cr_verifica",undefined,`&data=${S.cr.data}`)}catch(err){strErr(err);return}S.cr.sel={};crRender()}
