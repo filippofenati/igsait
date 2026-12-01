@@ -6,6 +6,34 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v102 — Magazzini e BT, prestazione da smartphone, timbrature geolocalizzate, control room e presenze (schema 61)
+
+**Magazzini e BT** (`lib/presenze.php`, menu Operativo → Magazzini BT e giacenze)
+- Anagrafica `str_magazzini` con Ravenna, Olgiate Olona, Romagnano Sesia, Valsamoggia, Fiesso Umbertiano (aggiungibili altri).
+- Documenti `str_bt` / `str_bt_righe`: carico (entra in magazzino), BT (scarica il magazzino e carica il furgone/caposquadra), reso. Ogni riga genera movimenti in `str_movimenti`; le giacenze si calcolano dai movimenti per magazzino, mezzo e cantiere.
+
+**Documento prestazione**
+- Caposquadra e furgone in testata; sezione «Materiale sul furgone» con giacenza e quantità usata: l'uso scarica il furgone e carica il cantiere.
+- Mezzi con operatore (le ore si ereditano dal dipendente, modificabili) e attrezzature con ore.
+- Costi: personale dalla tabella costi mensili (se manca il mese, il primo mese precedente), mezzi e attrezzature dal nuovo campo `costo_orario` (se vuoto, il costo mensile).
+- Sezione foto; editor utilizzabile da smartphone.
+- Meteo dalle coordinate della timbratura di inizio del caposquadra (`meteo_fonte`), altrimenti dal cantiere.
+
+**Timbrature** (`str_timbrature`)
+- Pagina mobile con link personale (token, senza account): cerca cantiere, Timbra INIZIO, Timbra FINE, con posizione GPS.
+- Se il dipendente ha il flag «luogo fisso» con lat/lon, il riferimento è quello; altrimenti le coordinate del cantiere. Oltre il raggio (parametro) la timbratura è segnalata «fuori».
+- Il caposquadra all'inizio deve compilare «3 minuti per la sicurezza» e la «Checklist 3 minuti» (`str_sic_schede`, `str_sic_risposte`), collegate alla prestazione.
+- Dalla scheda dipendente: utente collegato, caposquadra, luogo fisso, link di timbratura (copia, WhatsApp, rigenera). Voce Operativo → La mia giornata.
+
+**GPS mezzi, control room e presenze**
+- Importazione del file esportato da Record Italia (`str_gps`): targa → mezzo, autista → dipendente, ore e km.
+- Control room: per dipendente e giorno confronta ore della prestazione, delle timbrature (nette della pausa automatica: oltre 6,5 h si toglie 1 h, parametri modificabili) e del mezzo; se coincidono (tolleranza) va bene, altrimenti si sceglie. Le ore scelte (`str_ore_scelte`) sostituiscono quelle della prestazione nei costi di cantiere.
+- Rilevazione presenze: griglia mensile delle ore scelte con esportazione Excel, base per le paghe.
+
+**Permessi e azzera**
+- Nuovi permessi `str_magazzino`, `str_controlroom`, `str_presenze`.
+- Azzera: nuovi gruppi «Timbrature, schede, GPS e ore scelte» e «BT e movimenti di magazzino»; azzerare le prestazioni toglie anche i movimenti dei materiali usati. Le anagrafiche e i parametri restano.
+
 ### v101 — Menu Personale e Operativo, listino fornitore sotto i corsi, selezione e assunzioni (schema 60)
 
 **Menu**
@@ -321,6 +349,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v99 | 01/12/2026 | 58 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v100 | 01/12/2026 | 59 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/eventi.php, lib/cron.php |
 | v101 | 01/12/2026 | 60 | api.php, assets/app.js, index.html, lib/core.php, lib/eventi.php, lib/hr.php, lib/modelli/(hr_modelli.json, lettera_hr.docx, PDF moduli) |
+| v102 | 01/12/2026 | 61 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/strade.php, lib/presenze.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

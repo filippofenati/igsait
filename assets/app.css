@@ -735,3 +735,11 @@ dialog.evdlg{max-width:920px;width:calc(100vw - 40px);max-height:calc(100vh - 40
 .calmc{min-height:104px;border-left:1px solid var(--line);border-top:1px solid var(--line);padding:3px;cursor:pointer;font-size:11px}.calmc.fuori{background:var(--bg);opacity:.7}.calmc:hover{background:var(--accent-soft)}
 .calmn{font-weight:700;font-size:12px;margin-bottom:2px}.calev b{font-weight:600}
 .calm .calev b{display:inline}
+
+/* documento prestazione su smartphone: righe impilate */
+@media (max-width:700px){
+  #psForm table.simple,#psForm table.simple tbody,#psForm table.simple tr,#psForm table.simple td{display:block;width:100%}
+  #psForm table.simple tr{border-bottom:1px solid var(--line);padding:6px 0}#psForm table.simple th{display:none}
+  #psForm select,#psForm input{max-width:100%}#psForm td.num{text-align:left}
+  #giBox iframe{height:80vh}
+}

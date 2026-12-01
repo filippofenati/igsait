@@ -211,7 +211,9 @@ function str_costi_cantiere(int $kid, ?string $data): array
     $w = 'p.cantiere_id = ?' . ($data ? ' AND p.data = ?' : ''); $par = $data ? [$kid, $data] : [$kid];
     $st = db()->prepare("SELECT r.*, p.data, p.id pid, p.anno, p.numero, YEAR(p.data) a, MONTH(p.data) m,
         CONCAT(d.cognome, ' ', d.nome) nominativo, mz.codice mz_cod, mz.descrizione mz_desc, at.codice at_cod, at.descrizione at_desc, ar.codice ar_cod, ar.descrizione ar_desc, f.ragione_sociale forn,
-        co.costo tariffa
+        CASE r.tipo
+          WHEN 'personale' THEN (SELECT c2.costo FROM str_costi_orari c2 WHERE c2.azienda_id = p.azienda_id AND c2.genere = 'dipendente' AND c2.ref_id = r.dipendente_id AND c2.anno * 12 + c2.mese <= YEAR(p.data) * 12 + MONTH(p.data) ORDER BY c2.anno DESC, c2.mese DESC LIMIT 1)
+          WHEN 'mezzo' THEN COALESCE(mz.costo_orario, co.costo) WHEN 'attrezzatura' THEN COALESCE(at.costo_orario, co.costo) ELSE NULL END tariffa
         FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id
         LEFT JOIN str_dipendenti d ON d.id = r.dipendente_id LEFT JOIN str_mezzi mz ON mz.id = r.mezzo_id LEFT JOIN str_attrezzature at ON at.id = r.attrezzatura_id
         LEFT JOIN articoli ar ON ar.id = r.articolo_id LEFT JOIN fornitori f ON f.id = r.fornitore_id
@@ -220,14 +222,20 @@ function str_costi_cantiere(int $kid, ?string $data): array
         WHERE $w ORDER BY p.data, p.id, r.ordine");
     $st->execute($par);
     $sez = ['personale' => [], 'mezzo' => [], 'attrezzatura' => [], 'materiale' => [], 'noleggio' => []]; $mancano = 0;
+    // ore del personale scelte dalla control room (per dipendente, giorno e cantiere): sostituiscono quelle dei documenti prestazione
+    $sc = db()->prepare('SELECT dipendente_id, data, SUM(ore) ore FROM str_ore_scelte WHERE cantiere_id = ?' . ($data ? ' AND data = ?' : '') . ' GROUP BY dipendente_id, data'); $sc->execute($par);
+    $scelte = []; foreach ($sc as $x) $scelte[$x['dipendente_id'] . '|' . $x['data']] = (float)$x['ore']; $usate = [];
     foreach ($st as $r) {
         $ore = in_array($r['tipo'], ['personale', 'mezzo', 'attrezzatura'], true);
+        if ($r['tipo'] === 'personale' && isset($scelte[$r['dipendente_id'] . '|' . $r['data']])) {
+            $ks = $r['dipendente_id'] . '|' . $r['data']; $r['quantita'] = isset($usate[$ks]) ? 0 : $scelte[$ks]; $usate[$ks] = 1; $r['scelta'] = 1; }
         if ($ore) {
             $nome = $r['tipo'] === 'personale' ? (string)$r['nominativo'] : ($r['tipo'] === 'mezzo' ? $r['mz_cod'] . ' · ' . $r['mz_desc'] : $r['at_cod'] . ' · ' . $r['at_desc']);
             $k = $r['tipo'] . '|' . ($r['dipendente_id'] ?: ($r['mezzo_id'] ?: $r['attrezzatura_id'])) . '|' . $r['a'] . '-' . $r['m'];
             $t = $r['tariffa'] === null ? null : (float)$r['tariffa']; if ($t === null) $mancano++;
             $x = &$sez[$r['tipo']][$k];
-            $x = ($x ?? ['nome' => $nome, 'mese' => sprintf('%02d/%d', $r['m'], $r['a']), 'quantita' => 0.0, 'um' => 'H', 'costoUnitario' => $t, 'importo' => 0.0, 'documenti' => []]);
+            $x = ($x ?? ['nome' => $nome, 'mese' => sprintf('%02d/%d', $r['m'], $r['a']), 'quantita' => 0.0, 'um' => 'H', 'costoUnitario' => $t, 'importo' => 0.0, 'documenti' => [], 'oreScelte' => 0]);
+            if (!empty($r['scelta'])) $x['oreScelte'] = 1;
             $x['quantita'] += (float)$r['quantita']; $x['importo'] += $t === null ? 0 : $t * (float)$r['quantita'];
             $x['documenti'][sprintf('P%d/%04d', $r['anno'], $r['numero'])] = (int)$r['pid']; unset($x);
         } else {
@@ -236,6 +244,16 @@ function str_costi_cantiere(int $kid, ?string $data): array
                 'origine' => $r['origine'], 'fornitore' => $r['forn'] ?? '', 'documento' => $r['documento'], 'quantita' => (float)$r['quantita'], 'um' => $r['um'], 'costoUnitario' => $cu,
                 'importo' => $cu === null ? 0 : round($cu * (float)$r['quantita'], 2), 'documenti' => [sprintf('P%d/%04d', $r['anno'], $r['numero']) => (int)$r['pid']], 'data' => $r['data']];
         }
+    }
+    // ore scelte di dipendenti che non sono nei documenti prestazione (es. solo timbrature)
+    foreach ($scelte as $ks => $q) if (!isset($usate[$ks])) {
+        [$dip, $g] = explode('|', $ks); $dip = (int)$dip;
+        $n = (string)db()->query("SELECT CONCAT(cognome, ' ', nome) FROM str_dipendenti WHERE id = $dip")->fetchColumn();
+        $t = db()->prepare("SELECT costo FROM str_costi_orari WHERE azienda_id = ? AND genere = 'dipendente' AND ref_id = ? AND anno * 12 + mese <= ? ORDER BY anno DESC, mese DESC LIMIT 1");
+        $t->execute([$az, $dip, (int)substr($g, 0, 4) * 12 + (int)substr($g, 5, 2)]); $t = $t->fetchColumn(); $t = $t === false ? null : (float)$t; if ($t === null) $mancano++;
+        $k = "personale|$dip|" . (int)substr($g, 0, 4) . '-' . (int)substr($g, 5, 2);
+        $x = &$sez['personale'][$k]; $x = ($x ?? ['nome' => $n, 'mese' => substr($g, 5, 2) . '/' . substr($g, 0, 4), 'quantita' => 0.0, 'um' => 'H', 'costoUnitario' => $t, 'importo' => 0.0, 'documenti' => [], 'oreScelte' => 1]);
+        $x['quantita'] += $q; $x['importo'] += $t === null ? 0 : $t * $q; unset($x);
     }
     $out = []; $tot = 0.0;
     foreach ($sez as $tp => $L) {

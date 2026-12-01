@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 60** (112 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 61** (121 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -42,7 +42,7 @@ erDiagram
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`, `str_mezzi`, `str_attrezzature`, `str_prestazioni`, `str_prest_righe`, `str_costi_orari`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dipendenti`, `str_dip_aree`, `str_dip_doc`, `str_doc_tipi`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
-11. Altre tabelle — `storico_modifiche`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_rp`
+11. Altre tabelle — `storico_modifiche`, `str_bt`, `str_bt_righe`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_movimenti`, `str_ore_scelte`, `str_rp`, `str_sic_risposte`, `str_sic_schede`, `str_timbrature`
 
 ## Organizzazione, utenti e permessi
 
@@ -1915,6 +1915,9 @@ Strade: anagrafica dei mezzi (codice, descrizione, targa, tipo).
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `costo_orario` | decimal(10,4) | sì | NULL |  |
+| `furgone` | tinyint(1) |  | 0 |  |
+| `caposquadra_id` | int(11) | sì | NULL |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -1936,6 +1939,7 @@ Strade: anagrafica delle attrezzature (codice, descrizione, matricola, tipo).
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `costo_orario` | decimal(10,4) | sì | NULL |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -1970,6 +1974,11 @@ Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `versione` | int(11) |  | 1 |  |
+| `caposquadra_id` | int(11) | sì | NULL |  |
+| `furgone_id` | int(11) | sì | NULL |  |
+| `meteo_lat` | decimal(9,6) | sì | NULL |  |
+| `meteo_lon` | decimal(9,6) | sì | NULL |  |
+| `meteo_fonte` | varchar(20) |  | '' |  |
 
 Univoci: `(azienda_id, anno, numero)`
 
@@ -2071,6 +2080,7 @@ erDiagram
     str_tabelle ||--o{ str_dipendenti : "cittadinanza_id"
     str_tabelle ||--o{ str_dipendenti : "luogo_nascita_id"
     str_tabelle ||--o{ str_dipendenti : "mansione_id"
+    utenti ||--o{ str_dipendenti : "utente_id"
 ```
 
 ### `str_dipendenti`
@@ -2108,10 +2118,17 @@ Personale Strade: anagrafica (codice Project, cognome, nome, CF, nascita, cittad
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `versione` | int(11) |  | 1 |  |
+| `utente_id` | int(11) | sì | NULL | → `utenti.id` |
+| `caposquadra` | tinyint(1) |  | 0 |  |
+| `timbra_fisso` | tinyint(1) |  | 0 |  |
+| `timbra_luogo` | varchar(150) |  | '' |  |
+| `timbra_lat` | decimal(9,6) | sì | NULL |  |
+| `timbra_lon` | decimal(9,6) | sì | NULL |  |
+| `token_timbra` | varchar(40) | sì | NULL |  |
 
-Univoci: `(azienda_id, codice_project)`
+Univoci: `(token_timbra)`; `(azienda_id, codice_project)`
 
-Relazioni: `alloggio_id` → `str_alloggi` (vincolo FK, alla cancellazione: restrict); `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cittadinanza_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `luogo_nascita_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `mansione_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `alloggio_id` → `str_alloggi` (vincolo FK, alla cancellazione: restrict); `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cittadinanza_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `luogo_nascita_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `mansione_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `utente_id` → `utenti` (vincolo FK, alla cancellazione: set null)
 
 ### `str_dip_aree`
 
@@ -2374,25 +2391,43 @@ Univoci: `(nome)`
 ```mermaid
 erDiagram
     aree ||--o{ str_hr_richieste : "area_id"
+    articoli ||--o{ str_bt_righe : "articolo_id"
+    articoli ||--o{ str_movimenti : "articolo_id"
     aziende ||--o{ storico_modifiche : "azienda_id (logica)"
+    aziende ||--o{ str_bt : "azienda_id"
     aziende ||--o{ str_eventi : "azienda_id"
     aziende ||--o{ str_forn_listino : "azienda_id"
+    aziende ||--o{ str_gps : "azienda_id"
     aziende ||--o{ str_hr_lettere : "azienda_id"
     aziende ||--o{ str_hr_modelli : "azienda_id"
     aziende ||--o{ str_hr_richieste : "azienda_id"
+    aziende ||--o{ str_magazzini : "azienda_id"
+    aziende ||--o{ str_movimenti : "azienda_id"
+    aziende ||--o{ str_ore_scelte : "azienda_id"
     aziende ||--o{ str_rp : "azienda_id"
+    aziende ||--o{ str_sic_schede : "azienda_id"
+    aziende ||--o{ str_timbrature : "azienda_id"
     dipendenti ||--o{ str_evento_avvisi : "dipendente_id (logica)"
     fornitori ||--o{ str_eventi : "fornitore_id"
     fornitori ||--o{ str_forn_listino : "fornitore_id"
     fornitori ||--o{ str_rp : "fornitore_id"
+    str_bt ||--o{ str_bt_righe : "bt_id"
+    str_cantieri ||--o{ str_ore_scelte : "cantiere_id"
+    str_cantieri ||--o{ str_sic_schede : "cantiere_id"
+    str_cantieri ||--o{ str_timbrature : "cantiere_id"
     str_ccnl ||--o{ str_hr_lettere : "ccnl_id"
     str_ccnl_livelli ||--o{ str_hr_lettere : "ccnl_livello_id"
     str_dip_doc ||--o{ str_dip_doc_rinnovi : "doc_id"
     str_dip_doc ||--o{ str_evento_part : "doc_id"
     str_dip_doc ||--o{ str_hr_lettere : "doc_id"
+    str_dipendenti ||--o{ str_bt : "caposquadra_id"
     str_dipendenti ||--o{ str_evento_part : "dipendente_id"
+    str_dipendenti ||--o{ str_gps : "dipendente_id"
     str_dipendenti ||--o{ str_hr_candidati : "dipendente_id"
     str_dipendenti ||--o{ str_hr_lettere : "dipendente_id"
+    str_dipendenti ||--o{ str_ore_scelte : "dipendente_id"
+    str_dipendenti ||--o{ str_sic_schede : "dipendente_id"
+    str_dipendenti ||--o{ str_timbrature : "dipendente_id"
     str_doc_tipi ||--o{ str_eventi : "tipo_id"
     str_eventi ||--o{ str_evento_avvisi : "evento_id"
     str_eventi ||--o{ str_evento_costi : "evento_id"
@@ -2402,7 +2437,13 @@ erDiagram
     str_hr_modelli ||--o{ str_hr_lettere : "modello_id"
     str_hr_richieste ||--o{ str_hr_candidati : "richiesta_id"
     str_hr_richieste ||--o{ str_hr_lettere : "richiesta_id"
+    str_magazzini ||--o{ str_bt : "magazzino_id"
+    str_mezzi ||--o{ str_bt : "mezzo_id"
+    str_mezzi ||--o{ str_gps : "mezzo_id"
+    str_prestazioni ||--o{ str_sic_schede : "prestazione_id"
     str_rp ||--o{ str_eventi : "rp_id"
+    str_sic_schede ||--o{ str_sic_risposte : "scheda_id"
+    str_timbrature ||--o{ str_sic_schede : "timbratura_id"
 ```
 
 ### `storico_modifiche`
@@ -2422,6 +2463,46 @@ Storico delle modifiche alle anagrafiche: chi, quando, operazione e per ogni cam
 | `modifiche` | mediumtext | sì | NULL |  |
 
 Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+
+### `str_bt`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `anno` | smallint(6) |  | \\N |  |
+| `numero` | int(11) |  | \\N |  |
+| `data` | date |  | \\N |  |
+| `tipo` | varchar(12) |  | 'bt' |  |
+| `magazzino_id` | int(11) | sì | NULL | → `str_magazzini.id` |
+| `mezzo_id` | int(11) | sì | NULL | → `str_mezzi.id` |
+| `caposquadra_id` | int(11) | sì | NULL | → `str_dipendenti.id` |
+| `note` | text | sì | NULL |  |
+| `creato` | datetime |  | \\N |  |
+| `creato_da` | varchar(60) |  | '' |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(azienda_id, tipo, anno, numero)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `caposquadra_id` → `str_dipendenti` (vincolo FK, alla cancellazione: set null); `magazzino_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict); `mezzo_id` → `str_mezzi` (vincolo FK, alla cancellazione: restrict)
+
+### `str_bt_righe`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `bt_id` | int(11) |  | \\N | → `str_bt.id` |
+| `articolo_id` | int(11) |  | \\N | → `articoli.id` |
+| `quantita` | decimal(12,3) |  | \\N |  |
+| `note` | varchar(255) |  | '' |  |
+| `ordine` | smallint(6) |  | 0 |  |
+
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `bt_id` → `str_bt` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_dip_doc_rinnovi`
 
@@ -2547,6 +2628,28 @@ Relazioni: `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione:
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: cascade)
 
+### `str_gps`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `mezzo_id` | int(11) | sì | NULL | → `str_mezzi.id` |
+| `targa` | varchar(20) |  | '' |  |
+| `data` | date |  | \\N |  |
+| `inizio` | time | sì | NULL |  |
+| `fine` | time | sì | NULL |  |
+| `ore` | decimal(5,2) | sì | NULL |  |
+| `km` | decimal(9,1) | sì | NULL |  |
+| `autista` | varchar(120) |  | '' |  |
+| `dipendente_id` | int(11) | sì | NULL | → `str_dipendenti.id` |
+| `importato` | datetime |  | \\N |  |
+| `importato_da` | varchar(60) |  | '' |  |
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: set null); `mezzo_id` → `str_mezzi` (vincolo FK, alla cancellazione: set null)
+
 ### `str_hr_candidati`
 
 
@@ -2665,6 +2768,72 @@ Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azi
 | `quando` | datetime |  | \\N |  |
 | `utente` | varchar(60) |  | '' |  |
 
+### `str_magazzini`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `nome` | varchar(100) |  | \\N |  |
+| `indirizzo` | varchar(200) |  | '' |  |
+| `latitudine` | decimal(9,6) | sì | NULL |  |
+| `longitudine` | decimal(9,6) | sì | NULL |  |
+| `note` | text | sì | NULL |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+
+Univoci: `(azienda_id, nome)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `str_movimenti`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `data` | date |  | \\N |  |
+| `articolo_id` | int(11) |  | \\N | → `articoli.id` |
+| `quantita` | decimal(12,3) |  | \\N |  |
+| `da_tipo` | varchar(10) |  | \\N |  |
+| `da_id` | int(11) |  | 0 |  |
+| `a_tipo` | varchar(10) |  | \\N |  |
+| `a_id` | int(11) |  | 0 |  |
+| `doc_tipo` | varchar(12) |  | \\N |  |
+| `doc_id` | int(11) |  | \\N |  |
+| `note` | varchar(255) |  | '' |  |
+| `creato` | datetime |  | \\N |  |
+| `creato_da` | varchar(60) |  | '' |  |
+
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `str_ore_scelte`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `dipendente_id` | int(11) |  | \\N | → `str_dipendenti.id` |
+| `data` | date |  | \\N |  |
+| `cantiere_id` | int(11) | sì | NULL | → `str_cantieri.id` |
+| `ore` | decimal(5,2) |  | \\N |  |
+| `inizio` | time | sì | NULL |  |
+| `fine` | time | sì | NULL |  |
+| `pausa` | decimal(4,2) |  | 0.00 |  |
+| `fonte` | varchar(12) |  | \\N |  |
+| `note` | varchar(255) |  | '' |  |
+| `scelto_il` | datetime |  | \\N |  |
+| `scelto_da` | varchar(60) |  | '' |  |
+
+Univoci: `(dipendente_id, data, cantiere_id)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: set null); `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: cascade)
+
 ### `str_rp`
 
 
@@ -2685,4 +2854,68 @@ Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azi
 Univoci: `(azienda_id, anno, numero)`
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: set null)
+
+### `str_sic_risposte`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `scheda_id` | int(11) |  | \\N | → `str_sic_schede.id` |
+| `codice` | varchar(20) |  | \\N |  |
+| `domanda` | varchar(400) |  | '' |  |
+| `valore` | varchar(20) |  | '' |  |
+| `testo` | text | sì | NULL |  |
+
+Relazioni: `scheda_id` → `str_sic_schede` (vincolo FK, alla cancellazione: cascade)
+
+### `str_sic_schede`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `modulo` | varchar(12) |  | \\N |  |
+| `dipendente_id` | int(11) |  | \\N | → `str_dipendenti.id` |
+| `cantiere_id` | int(11) | sì | NULL | → `str_cantieri.id` |
+| `data` | date |  | \\N |  |
+| `ora` | time |  | \\N |  |
+| `timbratura_id` | int(11) | sì | NULL | → `str_timbrature.id` |
+| `prestazione_id` | int(11) | sì | NULL | → `str_prestazioni.id` |
+| `firma` | varchar(150) |  | '' |  |
+| `esito` | varchar(12) |  | 'ok' |  |
+| `creato` | datetime |  | \\N |  |
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: set null); `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: cascade); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: set null); `timbratura_id` → `str_timbrature` (vincolo FK, alla cancellazione: set null)
+
+### `str_timbrature`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `dipendente_id` | int(11) |  | \\N | → `str_dipendenti.id` |
+| `cantiere_id` | int(11) | sì | NULL | → `str_cantieri.id` |
+| `tipo` | varchar(6) |  | \\N |  |
+| `quando` | datetime |  | \\N |  |
+| `lat` | decimal(9,6) | sì | NULL |  |
+| `lon` | decimal(9,6) | sì | NULL |  |
+| `precisione` | int(11) | sì | NULL |  |
+| `rif_lat` | decimal(9,6) | sì | NULL |  |
+| `rif_lon` | decimal(9,6) | sì | NULL |  |
+| `rif_luogo` | varchar(150) |  | '' |  |
+| `distanza` | int(11) | sì | NULL |  |
+| `esito` | varchar(12) |  | \\N |  |
+| `origine` | varchar(10) |  | 'link' |  |
+| `note` | varchar(255) |  | '' |  |
+| `annullata` | tinyint(1) |  | 0 |  |
+| `registrata` | datetime |  | \\N |  |
+| `registrata_da` | varchar(60) |  | '' |  |
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `str_cantieri` (vincolo FK, alla cancellazione: set null); `dipendente_id` → `str_dipendenti` (vincolo FK, alla cancellazione: cascade)
 

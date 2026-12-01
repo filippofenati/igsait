@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strselezione:"#hr",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strgiornata:"#strade",strcontrol:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
@@ -81,7 +81,7 @@ const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azz
 const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
-const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#mag")return livProg("strade")!=="N"&&(puoV("str_magazzino"));if(f==="#pres")return livProg("strade")!=="N"&&(puoV("str_presenze")||puoV("str_controlroom"));if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const vedeImporti=()=>puoV("canoni_importi");
 const vedeEconReport=()=>vedeImporti()&&!!S.user&&S.user.ruolo!=="gestore";   // report: il gestore non vede mai i dati economici   // dati economici dei canoni (parametrizzabile per ruolo)
@@ -2141,7 +2141,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2155,7 +2155,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri();if(v==="strgiornata")giApri();if(v==="strcontrol")crApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle"){renderTabelle();renderTipiAll()}if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -4800,13 +4800,16 @@ function renderSrs(){
   const R=S.srs,M=R.modifica,g=S.srsG||"mezzo",L=g==="mezzo"?R.mezzi:R.attrezzature,ed=S.srsEd,q=(S.srsQ||"").toLowerCase();
   const F=L.filter(x=>!q||`${x.codice} ${x.descrizione} ${x.targa} ${x.matricola} ${x.tipo}`.toLowerCase().includes(q));
   $("srsBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Mezzi e attrezzature</h2>${M?`<button class="btn primary" type="button" id="srsNuovo">+ Nuovo ${g==="mezzo"?"mezzo":"attrezzatura"}</button>`:""}</div>
-   <p class="note">Si usano nei documenti prestazione per registrare le ore lavorate; il costo orario per mese verrà dalla tabella dei costi.</p>
+   <p class="note">Si usano nei documenti prestazione per registrare le ore lavorate; il costo orario è quello indicato qui. I furgoni di squadra ricevono i materiali con i BT del magazzino.</p>
    <div class="actions" style="justify-content:flex-start;margin:6px 0 10px"><button type="button" class="btn ${g==="mezzo"?"primary":""}" data-srsg="mezzo">Mezzi (${R.mezzi.length})</button><button type="button" class="btn ${g!=="mezzo"?"primary":""}" data-srsg="attrezzatura">Attrezzature (${R.attrezzature.length})</button><input id="srsQ" type="search" value="${esc(S.srsQ||"")}" placeholder="cerca…" style="margin-left:10px"></div>
    ${ed?`<form id="srsForm" class="frm" style="margin-bottom:10px;border:1px solid var(--line);border-radius:10px;padding:10px">
      <label>Codice<input id="srCod" value="${esc(ed.codice||"")}" required maxlength="40" ${M?"":"disabled"}></label>
      <label class="wide">Descrizione<input id="srDesc" value="${esc(ed.descrizione||"")}" required maxlength="200" ${M?"":"disabled"}></label>
      <label>${g==="mezzo"?"Targa":"Matricola"}<input id="srTarga" value="${esc((g==="mezzo"?ed.targa:ed.matricola)||"")}" ${M?"":"disabled"}></label>
      <label>Tipo<input id="srTipo" value="${esc(ed.tipo||"")}" placeholder="${g==="mezzo"?"es. autocarro, escavatore":"es. tagliaerba, generatore"}" ${M?"":"disabled"}></label>
+     <label>Costo orario €<input id="srCosto" inputmode="decimal" value="${ed.costoOrario!=null?esc(String(ed.costoOrario).replace(".",",")):""}" ${M?"":"disabled"}></label>
+     ${g==="mezzo"?`<label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="srFurg" ${ed.furgone?"checked":""} ${M?"":"disabled"}> furgone di squadra (carica materiali con i BT)</label>
+     <label>Caposquadra del furgone<select id="srCapo" ${M?"":"disabled"}><option value="">—</option>${(R.capisquadra||[]).map(x=>`<option value="${x.id}" ${x.id===ed.caposquadraId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>`:""}
      <label class="chk"><input type="checkbox" id="srAtt" ${ed.attivo!==0?"checked":""} ${M?"":"disabled"}> Attivo</label>
      <label class="wide">Note<input id="srNote" value="${esc(ed.note||"")}" ${M?"":"disabled"}></label>
      <div class="wide"><b style="font-size:13px">Abilitazioni richieste a chi lo usa</b> <span class="note">(verificate sui documenti del dipendente nei documenti prestazione e nella programmazione)</span>
@@ -4826,10 +4829,10 @@ $("srsBox").addEventListener("click",async e=>{const b=e.target.closest("button,
   if(b.id==="srAnn"){S.srsEd=null;renderSrs();return}
   if(b.id==="srDel"){if(!(await ask("Eliminare?","Elimina")))return;try{await api("str_risorsa_elimina",{id:S.srsEd.id,genere:g});S.srsEd=null;srsApri()}catch(err){strErr(err)}}});
 function srsLeggiAb(){const E=S.srsEd;document.querySelectorAll("[data-srab]").forEach(s=>E.abilitazioni[+s.dataset.srab].tipoId=+s.value);document.querySelectorAll("[data-srcat]").forEach(s=>E.abilitazioni[+s.dataset.srcat].categoria=s.value)}
-function srsMantieni(){const E=S.srsEd;if(!$("srCod"))return;E.codice=$("srCod").value;E.descrizione=$("srDesc").value;E.targa=E.matricola=$("srTarga").value;E.tipo=$("srTipo").value;E.note=$("srNote").value;E.attivo=$("srAtt").checked?1:0}
+function srsMantieni(){const E=S.srsEd;if(!$("srCod"))return;E.costoOrario=$("srCosto").value.trim()===""?null:parseImp($("srCosto").value);if($("srFurg")){E.furgone=$("srFurg").checked?1:0;E.caposquadraId=+$("srCapo").value||0}E.codice=$("srCod").value;E.descrizione=$("srDesc").value;E.targa=E.matricola=$("srTarga").value;E.tipo=$("srTipo").value;E.note=$("srNote").value;E.attivo=$("srAtt").checked?1:0}
 $("srsBox").addEventListener("change",e=>{if(e.target.dataset.srab!==undefined){srsLeggiAb();srsMantieni();renderSrs()}});
 $("srsBox").addEventListener("submit",async e=>{e.preventDefault();const g=S.srsG||"mezzo";srsLeggiAb();
-  try{await api("str_risorsa_salva",{id:S.srsEd.id||0,genere:g,codice:$("srCod").value,descrizione:$("srDesc").value,targa:$("srTarga").value,matricola:$("srTarga").value,tipo:$("srTipo").value,note:$("srNote").value,attivo:$("srAtt").checked,abilitazioni:S.srsEd.abilitazioni||[]});
+  try{await api("str_risorsa_salva",{id:S.srsEd.id||0,genere:g,codice:$("srCod").value,descrizione:$("srDesc").value,targa:$("srTarga").value,matricola:$("srTarga").value,tipo:$("srTipo").value,note:$("srNote").value,attivo:$("srAtt").checked,abilitazioni:S.srsEd.abilitazioni||[],costoOrario:$("srCosto").value.trim()===""?null:parseImp($("srCosto").value),furgone:$("srFurg")?$("srFurg").checked:0,caposquadraId:$("srCapo")?+$("srCapo").value||0:0});
     toast("Salvato");S.srsEd=null;srsApri()}catch(err){strErr(err)}});
 
 /* ---------- documenti prestazione: uno o più per giorno e cantiere ---------- */
@@ -4842,7 +4845,7 @@ async function psApri(){
   try{S.ps=await api("str_prestazioni",undefined,`&dal=${F.dal||""}&al=${F.al||""}&q=${encodeURIComponent(F.q||"")}`)}catch(err){strErr(err);return}
   const L=S.ps.prestazioni,tot=k=>sum(L.map(p=>p[k]||0));
   $("sprsBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Documenti prestazione</h2>${S.ps.modifica?`<button class="btn primary" type="button" id="psNuova">+ Nuovo documento</button>`:""}</div>
-   <p class="note">Ogni documento è di un cantiere e di un giorno (anche più documenti nello stesso giorno): personale, mezzi e attrezzature con le ore, materiali scaricati da magazzino o da mezzo, da ordine o DDT del fornitore, noleggi. Il meteo del giorno si scarica da Open-Meteo con le coordinate del cantiere.</p>
+   <p class="note">Ogni documento è di un cantiere e di un giorno (anche più documenti nello stesso giorno): personale, mezzi e attrezzature con le ore, materiali scaricati da magazzino o da mezzo, da ordine o DDT del fornitore, noleggi. Il meteo del giorno si scarica da Open-Meteo con la posizione della timbratura di inizio del caposquadra (o le coordinate del cantiere). I materiali usati dal furgone scaricano il furgone e caricano il cantiere.</p>
    <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
      <label>Dal<input type="date" id="psDal" value="${esc(F.dal||"")}"></label><label>Al<input type="date" id="psAl" value="${esc(F.al||"")}"></label>
      <label>Cerca<input id="psQ" type="search" value="${esc(F.q||"")}" placeholder="cantiere, rapportino…"></label><button class="btn" type="button" id="psCerca">Cerca</button></div></div>
@@ -4868,17 +4871,18 @@ async function psDelCantiere(kid){
 }
 async function psTabelle(){if(!S.psTab){const d=await api("str_prestazione",undefined,"&tabelle=1");S.psTab=d.tabelle}if(!S.st)await strCarica();return S.psTab}
 async function psNuova(kid){try{await psTabelle()}catch(err){strErr(err);return}
-  S.psDoc={id:0,cantiereId:kid||0,data:oggiIso(),descrizione:"",note:"",righe:[],versione:0,modifica:true};showView("strprestazioni");renderPsDoc();scrollTo(0,0)}
+  const T=S.psTab,io=T.io||0,fg=(T.furgoni||[]).find(x=>+x.caposquadra_id===io);
+  S.psDoc={id:0,cantiereId:kid||0,data:oggiIso(),descrizione:"",note:"",righe:io?[{tipo:"personale",dipendenteId:io,quantita:8}]:[],versione:0,modifica:true,caposquadraId:io,furgoneId:fg?+fg.id:0,schede:[]};S.psGiac=null;showView("strprestazioni");renderPsDoc();scrollTo(0,0)}
 async function psApriDoc(id){let d;try{await psTabelle();d=await api("str_prestazione",undefined,`&id=${id}`)}catch(err){strErr(err);return}
-  S.psDoc={...d.prestazione,modifica:d.modifica};showView("strprestazioni");renderPsDoc();scrollTo(0,0)}
+  S.psDoc={...d.prestazione,modifica:d.modifica};S.psGiac=null;showView("strprestazioni");renderPsDoc();scrollTo(0,0)}
 function psMeteoHtml(D){
-  if(!D.id)return `<p class="note">Il meteo si scarica al salvataggio (servono latitudine e longitudine del cantiere).</p>`;
+  if(!D.id)return `<p class="note">Il meteo si scarica al salvataggio con la posizione della timbratura di inizio del caposquadra (altrimenti con le coordinate del cantiere).</p>`;
   const m=D.meteo;if(!m)return `<p class="note">${D.meteoErrore?`<span class="over">Meteo non disponibile: ${esc(D.meteoErrore)}</span>`:"Meteo non ancora scaricato."} ${D.modifica?`<button class="btn small" type="button" id="psMeteo">Scarica meteo</button>`:""}</p>`;
   const O=D.ore||[],T=O.map(o=>o[1]).filter(v=>v!=null),mn=Math.min(...T)-1,mx=Math.max(...T)+1,w=480,h=70;
   const pts=O.map((o,i)=>o[1]==null?"":`${(i/(Math.max(1,O.length-1))*w).toFixed(1)},${(h-(o[1]-mn)/(mx-mn||1)*h).toFixed(1)}`).filter(Boolean).join(" ");
   const pmax=Math.max(1,...O.map(o=>o[2]||0));const bars=O.map((o,i)=>o[2]>0?`<rect x="${(i/(Math.max(1,O.length-1))*w-4).toFixed(1)}" y="${(h-(o[2]/pmax)*h*0.6).toFixed(1)}" width="8" height="${((o[2]/pmax)*h*0.6).toFixed(1)}" fill="#7fb3e6"/>`:"").join("");
   return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div><b style="font-size:15px">${esc(m.descr)}</b><br>min <b>${m.tmin!=null?nf.format(m.tmin):"—"}°C</b> · max <b>${m.tmax!=null?nf.format(m.tmax):"—"}°C</b> · pioggia <b>${m.pioggia!=null?nf.format(m.pioggia):"—"} mm</b> · vento max <b>${m.vento!=null?nf.format(m.vento):"—"} km/h</b>
-     <br><span class="note">Fonte Open-Meteo, scaricato il ${esc(itDateTime(m.il))} · <a href="${esc(m.link)}" target="_blank" rel="noopener">apri la pagina del giorno ↗</a>${D.modifica?` · <a href="#" id="psMeteo">aggiorna</a>`:""}</span></div>
+     <br><span class="note">Fonte Open-Meteo${D.meteoFonte?` · posizione: ${D.meteoFonte==="timbratura"?"timbratura del caposquadra":"coordinate del cantiere"}`:""}, scaricato il ${esc(itDateTime(m.il))} · <a href="${esc(m.link)}" target="_blank" rel="noopener">apri la pagina del giorno ↗</a>${D.modifica?` · <a href="#" id="psMeteo">aggiorna</a>`:""}</span></div>
      ${pts?`<svg width="${w}" height="${h+14}" viewBox="0 -2 ${w} ${h+16}" style="background:#f7f9fb;border:1px solid var(--line);border-radius:6px">${bars}<polyline points="${pts}" fill="none" stroke="#d9534f" stroke-width="2"/>${[0,6,12,18,23].map(i=>`<text x="${(i/(Math.max(1,O.length-1))*w).toFixed(0)}" y="${h+12}" font-size="10" fill="#666" text-anchor="middle">${String(i).padStart(2,"0")}</text>`).join("")}</svg>`:""}</div>`;
 }
 function renderPsDoc(){
@@ -4906,16 +4910,29 @@ function renderPsDoc(){
     <label class="wide">Cantiere ${k?`<small class="note">${esc(strLivK(k).map(n=>strNodoLbl(n)+(n.codiceCommittente?" ("+n.codiceCommittente+")":"")).join(" · "))}</small>`:""}
       <div style="display:flex;gap:6px">${ro?"":`<input id="psKq" placeholder="cerca cantiere: codice, descrizione, ODL o rapportino del cliente…" style="flex:1">`}<b id="psKsel" style="align-self:center">${k?`${esc(k.codice)} · ${esc(k.descrizione)}`:"nessuno"}</b></div><div id="psKr" class="flchk"></div></label>
     <label>Data di esecuzione<input type="date" id="psData" value="${esc(D.data||"")}" required ${ro?"disabled":""}></label>
+    <label>Caposquadra<select id="psCapo" ${ro?"disabled":""}>${opt(T.dipendenti,D.caposquadraId,x=>x.nominativo)}</select></label>
+    <label>Furgone della squadra<select id="psFurg" ${ro?"disabled":""}><option value="">—</option>${(T.furgoni||[]).map(x=>`<option value="${x.id}" ${x.id===+D.furgoneId?"selected":""}>${esc(x.codice)} · ${esc(x.descrizione)}${x.targa?" ("+esc(x.targa)+")":""}</option>`).join("")}</select></label>
     <label class="wide">Descrizione<input id="psDesc" value="${esc(D.descrizione||"")}" maxlength="255" placeholder="lavorazioni eseguite" ${ro?"disabled":""}></label>
     <div class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b style="font-size:13px">Meteo del giorno</b><div id="psMeteoBox">${psMeteoHtml(D)}</div></div>
-    ${["personale","mezzo","attrezzatura","materiale","noleggio"].map(sez).join("")}
+    ${["personale","mezzo","attrezzatura"].map(sez).join("")}
+    ${psFurgoneHtml(D,ro)}
+    ${["materiale","noleggio"].map(sez).join("")}
+    ${(D.schede||[]).length?`<div class="wide"><b style="font-size:13px">Schede di sicurezza del giorno</b> ${D.schede.map(x=>`<a class="btn small" href="api.php?a=sic_scheda&id=${x.id}" target="_blank" rel="noopener">${esc(x.titolo)} · ${esc(x.dipendente)} ${esc(x.ora)}${x.esito==="con_no"?" ⚠":""}</a>`).join(" ")}</div>`:""}
+    ${D.id&&!ro?`<div class="wide" style="border:1px dashed var(--accent);border-radius:10px;padding:8px"><b style="font-size:13px">📷 Foto delle lavorazioni</b> <span class="note">(dal telefono si apre la fotocamera)</span><div class="actions" style="justify-content:flex-start;margin-top:4px"><input type="file" id="psFoto" accept="image/*" capture="environment" multiple><button class="btn" type="button" id="psFotoUp">Carica le foto</button></div></div>`:""}
     <label class="wide">Note<textarea id="psNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>
     ${D.id?`<div class="wide" id="stAll"></div>`:`<p class="note wide">Salva per caricare foto e documenti.</p>`}
     <div class="actions wide">${D.id&&!ro?`<button class="btn danger" type="button" id="psDel">Elimina</button><button class="btn" type="button" id="psCopia" title="Nuovo documento con le stesse righe, per un altro giorno">Copia su un altro giorno</button>`:""}<button class="btn back" type="button" id="psBack2">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
    </form></div>`;
   if(D.id)strAllegati("str_prest",D.id);
 }
-function psLeggi(){const D=S.psDoc;if(!D||!$("psForm"))return;D.data=$("psData").value;D.descrizione=$("psDesc").value;D.note=$("psNote").value;
+function psFurgoneHtml(D,ro){if(!D.furgoneId)return `<div class="wide note">Scegli il furgone della squadra per usare i materiali caricati con i BT.</div>`;
+  const G=S.psGiac&&S.psGiac.furgone===+D.furgoneId?S.psGiac.L:null;
+  if(!G){if(!S.psGiacCar){S.psGiacCar=1;api("mag_giacenze",undefined,`&tipo=mezzo&id=${D.furgoneId}&esclusa=${D.id||0}`).then(r=>{S.psGiac={furgone:+D.furgoneId,L:r.giacenze};S.psGiacCar=0;psLeggi();renderPsDoc()}).catch(err=>{S.psGiacCar=0;strErr(err)})}return `<div class="wide note">Carico i materiali del furgone…</div>`}
+  const usato=a=>{const r=D.righe.find(x=>x.tipo==="materiale"&&x.origine==="mezzo"&&+x.mezzoId===+D.furgoneId&&+x.articoloId===a);return r?r.quantita:null};
+  return `<div class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b style="font-size:13px">Materiali sul furgone</b> <span class="note">indica la quantità effettivamente usata: scarica il furgone e carica il cantiere</span>
+   ${G.length?`<table class="simple" style="width:100%"><tr><th>Articolo</th><th class="num">Sul furgone</th><th class="num">Usata</th></tr>${G.map(g=>{const u=usato(g.articoloId);return `<tr><td>${esc(g.codice)} · ${esc(g.descrizione)}</td><td class="num">${fmtQ(g.quantita)} ${esc(g.um||"")}</td>
+     <td class="num"><input data-psgu="${g.articoloId}" inputmode="decimal" value="${u!=null?esc(String(u).replace(".",",")):""}" style="width:80px;text-align:right" ${ro?"disabled":""}>${u!=null&&u>g.quantita?' <span class="over" title="più di quanto risulta sul furgone">⚠</span>':""}</td></tr>`}).join("")}</table>`:`<p class="note" style="margin:2px 0">Nessun materiale sul furgone (carica con un BT dal magazzino).</p>`}</div>`}
+function psLeggi(){const D=S.psDoc;if(!D||!$("psForm"))return;D.data=$("psData").value;if($("psCapo"))D.caposquadraId=+$("psCapo").value||0;if($("psFurg"))D.furgoneId=+$("psFurg").value||0;D.descrizione=$("psDesc").value;D.note=$("psNote").value;
   document.querySelectorAll("#psForm [data-psr]").forEach(tr=>{const r=D.righe[+tr.dataset.psr];tr.querySelectorAll("[data-pf]").forEach(el=>{const f=el.dataset.pf;let v=el.value;
     if(["quantita","costoUnitario"].includes(f))v=v.trim()===""?null:parseImp(v);else if(f.endsWith("Id"))v=+v||0;r[f]=v})})}
 async function psClick(e,b){const D=S.psDoc;if(!D)return;
@@ -4924,16 +4941,22 @@ async function psClick(e,b){const D=S.psDoc;if(!D)return;
   if(b.dataset.psdel!==undefined){psLeggi();D.righe.splice(+b.dataset.psdel,1);renderPsDoc();return}
   if(b.dataset.pskid){psLeggi();D.cantiereId=+b.dataset.pskid;renderPsDoc();return}
   if(b.id==="psMeteo"){e.preventDefault();try{const r=await api("str_prestazione_meteo",{id:D.id});if(r.meteoErrore)toast("Meteo: "+r.meteoErrore,7000);psApriDoc(D.id)}catch(err){strErr(err)}return}
+  if(b.id==="psFotoUp"){const f=$("psFoto").files;if(!f.length){toast("Scatta o scegli le foto");return}b.disabled=true;try{await caricaFile("str_prest",D.id,f);toast(`${f.length} foto caricate`);strAllegati("str_prest",D.id);$("psFoto").value=""}catch(err){strErr(err)}b.disabled=false;return}
   if(b.id==="psCopia"){psLeggi();S.psDoc={...clone(D),id:0,numero:"",data:"",meteo:null,meteoErrore:"",ore:[],versione:0,righe:D.righe.map(r=>({...r,id:0}))};renderPsDoc();toast("Copia pronta: scegli la data e salva");return}
   if(b.id==="psDel"){if(!(await ask(`Eliminare il documento ${D.numero} con i suoi allegati?`,"Elimina")))return;try{await api("str_prestazione_elimina",{id:D.id});S.psDoc=null;psApri()}catch(err){strErr(err)}}}
 $("sprsBox").addEventListener("input",e=>{const t=e.target;if(t.id!=="psKq")return;const q=t.value.trim().toLowerCase();if(q.length<2){$("psKr").innerHTML="";return}
   const L=S.st.cantieri.filter(k=>k.attivo&&`${k.codice} ${k.descrizione} ${k.codiceCommittente} ${strLivK(k).map(n=>n.codice+" "+n.codiceCommittente).join(" ")}`.toLowerCase().includes(q)).slice(0,25);
   $("psKr").innerHTML=L.map(k=>`<button class="btn small" type="button" data-pskid="${k.id}">${esc(k.codice)} · ${esc(k.descrizione.slice(0,50))}</button>`).join("")||`<span class="note">Nessun cantiere.</span>`});
-$("sprsBox").addEventListener("change",e=>{const t=e.target;if(t.dataset.pf&&["origine","articoloId"].includes(t.dataset.pf)){psLeggi();const D=S.psDoc,r=D.righe[+t.closest("[data-psr]").dataset.psr];
+$("sprsBox").addEventListener("change",e=>{const t=e.target;if(!S.psDoc)return;
+  if(t.dataset.psgu){psLeggi();const D=S.psDoc,a=+t.dataset.psgu,q=t.value.trim()===""?0:parseImp(t.value),i=D.righe.findIndex(x=>x.tipo==="materiale"&&x.origine==="mezzo"&&+x.mezzoId===+D.furgoneId&&+x.articoloId===a);
+    const g=(S.psGiac.L||[]).find(x=>x.articoloId===a);if(!q){if(i>=0)D.righe.splice(i,1)}else if(i>=0)D.righe[i].quantita=q;else D.righe.push({tipo:"materiale",origine:"mezzo",mezzoId:D.furgoneId,articoloId:a,quantita:q,um:g?g.um:"",costoUnitario:null,descrizione:""});renderPsDoc();return}
+  if(t.id==="psFurg"){psLeggi();S.psGiac=null;renderPsDoc();return}
+  if(t.dataset.pf==="operatoreId"){psLeggi();const D=S.psDoc,r=D.righe[+t.closest("[data-psr]").dataset.psr],p=D.righe.find(x=>x.tipo==="personale"&&+x.dipendenteId===+r.operatoreId);if(p&&p.quantita)r.quantita=p.quantita;renderPsDoc();return}
+  if(t.dataset.pf&&["origine","articoloId"].includes(t.dataset.pf)){psLeggi();const D=S.psDoc,r=D.righe[+t.closest("[data-psr]").dataset.psr];
   if(t.dataset.pf==="articoloId"){const a=S.psTab.articoli.find(x=>x.id===+t.value);if(a&&!r.um)r.um=a.um||""}renderPsDoc()}});
 $("sprsBox").addEventListener("submit",async e=>{e.preventDefault();psLeggi();const D=S.psDoc;
   if(!D.cantiereId){toast("Scegli il cantiere.");return}
-  try{const r=await api("str_prestazione_salva",{id:D.id,versione:D.versione,cantiereId:D.cantiereId,data:D.data,descrizione:D.descrizione,note:D.note,righe:D.righe});
+  try{const r=await api("str_prestazione_salva",{id:D.id,versione:D.versione,cantiereId:D.cantiereId,data:D.data,descrizione:D.descrizione,note:D.note,righe:D.righe,caposquadraId:D.caposquadraId||0,furgoneId:D.furgoneId||0});
     toast((r.avvisi&&r.avvisi.length?`Salvato con avvisi sui documenti del personale: ${r.avvisi.join("; ")}. `:"Documento salvato. ")+(r.meteoErrore?`Meteo non scaricato: ${r.meteoErrore}`:""),r.avvisi&&r.avvisi.length||r.meteoErrore?10000:3000);psApriDoc(r.id)}catch(err){strErr(err)}});
 
 /* ---------- costi orari per mese ---------- */
@@ -5262,6 +5285,15 @@ function renderPdScheda(){
     ${cs("alloggio",`<label>Alloggio IGSA${lk("alloggio")}${pdSel("dpAll",P.alloggi.filter(a=>a.attivo||a.id===D.alloggioId),D.alloggioId,x=>x.nome,ro,"nessuno")}</label>`,"Alloggio")}
     ${cs("taglie",`<label>Taglia scarpe${lk("taglie")}${pdSel("dpTs",T.taglia_scarpe||[],D.tagliaScarpeId,tv,ro)}</label><label>Taglia giubbotto${pdSel("dpTg",T.taglia_giubbotto||[],D.tagliaGiubbottoId,tv,ro)}</label>
     <label>Taglia maglia${pdSel("dpTm",T.taglia_maglia||[],D.tagliaMagliaId,tv,ro)}</label><label>Taglia pantaloni${pdSel("dpTp",T.taglia_pantaloni||[],D.tagliaPantaloniId,tv,ro)}</label>`,"Taglie")}
+    <div class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b style="font-size:13px">Timbrature e programma</b>
+     <div class="frm" style="padding:6px 0 0">
+      <label>Utente del programma<select id="dpUt" ${ro?"disabled":""}><option value="">— nessuno —</option>${(P.utenti||[]).map(x=>`<option value="${x.id}" ${x.id===D.utenteId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>
+      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="dpCapo" ${D.caposquadra?"checked":""} ${ro?"disabled":""}> caposquadra <small class="note">(compila le schede di sicurezza all'inizio)</small></label>
+      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="dpFisso" ${D.timbraFisso?"checked":""} ${ro?"disabled":""}> timbra sempre in un luogo fisso</label>
+      <label>Luogo fisso<input id="dpFLuogo" value="${esc(D.timbraLuogo||"")}" placeholder="es. magazzino Ravenna" ${ro?"disabled":""}></label>
+      <label>Latitudine<input id="dpFLat" inputmode="decimal" value="${D.timbraLat!=null?esc(String(D.timbraLat)):""}" ${ro?"disabled":""}></label><label>Longitudine<input id="dpFLon" inputmode="decimal" value="${D.timbraLon!=null?esc(String(D.timbraLon)):""}" ${ro?"disabled":""}></label>
+      ${D.id?`<div class="wide actions" style="justify-content:flex-start;flex-wrap:wrap"><span class="note">Link personale per timbrare dallo smartphone:</span><button class="btn small" type="button" data-tblink="${D.id}">Copia il link</button><button class="btn small" type="button" data-tbwa="${D.id}">Invia su WhatsApp</button>${M?`<button class="btn small" type="button" data-tbnuovo="${D.id}" title="Il link precedente smette di funzionare">Nuovo link</button>`:""}</div>`:""}
+     </div><p class="note" style="margin:2px 0 0">Senza luogo fisso la timbratura si confronta con le coordinate del cantiere scelto.</p></div>
     <label>Stato<select id="dpStato" data-nosearch="1" ${ro?"disabled":""}><option value="in_forza">In forza</option><option value="potenziale" ${D.stato==="potenziale"?"selected":""}>Potenziale (candidato)</option><option value="cessato" ${D.stato==="cessato"?"selected":""}>Cessato</option></select></label>
     ${cs("note",`<label class="wide">Note${lk("note")}<textarea id="dpNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>`,"Note")}
     <div class="actions wide">${D.id&&M?`<button class="btn danger" type="button" id="dpDel">Elimina</button>`:""}<button class="btn back" type="button" id="pdBack2">Annulla</button>${M?`<button class="btn primary" type="submit">Salva anagrafica</button>`:""}</div>
@@ -5315,11 +5347,16 @@ function pdLeggiDoc(){const X=S.docEd;if(!X||!$("pdDocForm"))return;const v=id=>
 function pdLeggiDip(){const D=S.dipEd;if(!$("pdForm"))return;const v=id=>$(id)?$(id).value:"";
   Object.assign(D,{codiceProject:v("dpCp"),cognome:v("dpCog"),nome:v("dpNom"),sesso:v("dpSex"),codiceFiscale:v("dpCf"),dataNascita:v("dpDn"),luogoNascitaId:+v("dpLn")||0,cittadinanzaId:+v("dpCit")||0,email:v("dpMail"),telefono:v("dpTel"),
     mansioneId:+v("dpMan")||0,areaId:+v("dpArea")||0,alloggioId:+v("dpAll")||0,tagliaScarpeId:+v("dpTs")||0,tagliaGiubbottoId:+v("dpTg")||0,tagliaMagliaId:+v("dpTm")||0,tagliaPantaloniId:+v("dpTp")||0,stato:v("dpStato"),note:v("dpNote"),
-    indirizzo:v("dpInd"),cap:v("dpCap"),comune:v("dpCom"),provincia:v("dpProv"),
+    indirizzo:v("dpInd"),cap:v("dpCap"),comune:v("dpCom"),provincia:v("dpProv"),utenteId:+v("dpUt")||0,caposquadra:$("dpCapo")&&$("dpCapo").checked?1:0,timbraFisso:$("dpFisso")&&$("dpFisso").checked?1:0,timbraLuogo:v("dpFLuogo"),
+    timbraLat:v("dpFLat").trim()===""?null:+v("dpFLat").replace(",","."),timbraLon:v("dpFLon").trim()===""?null:+v("dpFLon").replace(",","."),
   });D.aree=[...new Set([D.areaId,...D.aree].filter(Boolean))]}
 /* ridisegna la scheda senza spostare la pagina; il documento aperto resta sotto la sua riga */
 function pdRidisegna(vai=true){const y=scrollY;S.docVai=false;renderPdScheda();scrollTo(0,y);if(vai&&S.docEd){S.docVai=true;const el=$("pdDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 async function pdClickScheda(e,b){const D=S.dipEd;if(!D)return;
+  if(b.dataset.tblink||b.dataset.tbwa||b.dataset.tbnuovo){try{const nuovo=!!b.dataset.tbnuovo;if(nuovo&&!(await ask("Creare un nuovo link? Il precedente smette di funzionare.","Nuovo link")))return;
+    const r=nuovo?await api("tb_link",{id:+b.dataset.tbnuovo,nuovo:1}):await api("tb_link",undefined,`&id=${b.dataset.tblink||b.dataset.tbwa}`);
+    if(b.dataset.tbwa){if(!r.telefono){toast("Manca il cellulare del dipendente");return}window.open(`https://wa.me/${r.telefono}?text=${encodeURIComponent(`Ciao ${r.nome}, questo è il tuo link per timbrare inizio e fine del lavoro (aprilo dal telefono e salvalo tra i preferiti): ${r.url}`)}`,"_blank")}
+    else{try{await navigator.clipboard.writeText(r.url);toast("Link copiato: "+r.url,8000)}catch(x){await ask(r.url,"OK",true)}}}catch(err){strErr(err)}return}
   if(b.id==="pdBack"||b.id==="pdBack2"){S.dipEd=null;S.docEd=null;if(location.hash.startsWith("#strdip"))history.replaceState(null,"","#strpersonale");pdApri();return}
   if(b.dataset.ddetdel||b.dataset.dareadel){e.preventDefault();pdLeggiDip();const D=S.dipEd;if(b.dataset.ddetdel)D.dettagli=D.dettagli.filter(x=>x!==+b.dataset.ddetdel);else D.aree=D.aree.filter(x=>x!==+b.dataset.dareadel);pdRidisegna(false);return}
   if(b.dataset.talbero!==undefined){const ap=b.dataset.talbero==="1";S.treeChiusi.clear();if(ap)S.pd.tipi.forEach(t=>S.treeOpen.add(t.id));else{S.treeOpen.clear();S.pd.tipi.forEach(t=>S.treeChiusi.add(t.gruppo))}pdRidisegna(false);return}
@@ -6306,3 +6343,128 @@ $("hmBox").addEventListener("change",e=>{if(e.target.id==="hmTipo"&&S.hm&&S.hm.e
 $("hmBox").addEventListener("submit",async e=>{if(e.target.id!=="hmForm")return;e.preventDefault();const M=S.hm;hmLeggi();const E=M.ed;
   const C=E.tipoFile?{file:E.contenuto.file||E.fileSistema||"modulo.pdf",firme:"nessuna"}:E.contenuto;
   try{const r=await api("hr_modello_salva",{id:E.id,genere:E.genere,nome:E.nome,ccnl:E.ccnl,attivo:E.attivo,sempre:E.sempre,contenuto:C});toast("Modello salvato");const id=r.id;M.dati=await api("hr_dati");const x=await api("hr_modello",undefined,`&id=${id}`);M.ed=x.modello;M.ed.tipoFile=E.tipoFile;M.ed.contenuto.sezioni=M.ed.contenuto.sezioni||[];hmRender()}catch(err){strErr(err)}});
+
+/* ================= Magazzini: BT (magazzino → furgone), carichi, resi e giacenze ================= */
+const MG_TIPI={bt:"BT magazzino → mezzo",carico:"Carico in magazzino",reso:"Reso mezzo → magazzino"};
+async function mgApri(){S.mg=S.mg||{tab:"documenti",ed:null,giac:null};try{S.mg.dati=await api("mag_dati")}catch(err){strErr(err);return}mgRender()}
+function mgRender(){const G=S.mg,P=G.dati,M=P.modifica,mag=id=>(P.magazzini.find(x=>x.id===id)||{}).nome||"";
+  let h="";
+  if(G.tab==="documenti")h=`${M?`<div class="actions" style="justify-content:flex-start;margin:6px 0">${Object.entries(MG_TIPI).map(([k,v])=>`<button class="btn ${k==="bt"?"primary":""}" type="button" data-mgnew="${k}">+ ${v}</button>`).join("")}</div>`:""}
+    ${G.ed&&!G.ed.id?mgFormHtml():""}
+    <table class="list"><thead><tr><th>Documento</th><th>Data</th><th>Magazzino</th><th>Mezzo / caposquadra</th><th class="num">Righe</th><th>Creato da</th></tr></thead><tbody>
+    ${P.documenti.map(d=>`<tr class="click" data-mged="${d.id}"><td><b>${esc(d.numero)}</b><br><span class="note">${esc(MG_TIPI[d.tipo]||d.tipo)}</span></td><td>${itDate(d.data)}</td><td>${esc(d.magazzino)}</td><td>${esc(d.mezzo)}${d.caposquadra?`<br><span class="note">${esc(d.caposquadra)}</span>`:""}</td><td class="num">${d.righe}</td><td class="note">${esc(d.creatoDa)} ${hrDt(d.creato)}</td></tr>
+      ${G.ed&&G.ed.id===d.id?`<tr><td colspan="6" style="padding:0">${mgFormHtml()}</td></tr>`:""}`).join("")||`<tr><td colspan="6" class="note">Nessun documento.</td></tr>`}</tbody></table>`;
+  if(G.tab==="giacenze")h=`<div class="frm" style="display:flex;gap:10px;align-items:end;padding:0;margin:6px 0"><label>Luogo<select id="mgLuogo" data-nosearch="1"><option value="">— scegli —</option><optgroup label="Magazzini">${P.magazzini.map(x=>`<option value="magazzino|${x.id}" ${G.luogo==="magazzino|"+x.id?"selected":""}>${esc(x.nome)}</option>`).join("")}</optgroup><optgroup label="Mezzi e furgoni">${P.mezzi.map(x=>`<option value="mezzo|${x.id}" ${G.luogo==="mezzo|"+x.id?"selected":""}>${esc(x.nome)}${x.capo?" · "+esc(x.capo):""}</option>`).join("")}</optgroup></select></label></div>
+    ${G.giac?`<table class="list"><thead><tr><th>Articolo</th><th class="num">Giacenza</th><th>U.M.</th><th>Ultimo movimento</th></tr></thead><tbody>${G.giac.map(x=>`<tr><td>${esc(x.codice)} · ${esc(x.descrizione)}</td><td class="num ${x.quantita<0?"over":""}"><b>${fmtQ(x.quantita)}</b></td><td>${esc(x.um||"")}</td><td>${itDate(x.ultimo)}</td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessun articolo.</td></tr>`}</tbody></table>`:`<p class="note">Scegli un magazzino o un mezzo.</p>`}`;
+  if(G.tab==="magazzini")h=`${M?`<button class="btn small" type="button" data-mganew="1" style="margin:6px 0">+ Magazzino</button>`:""}<table class="list"><thead><tr><th>Magazzino</th><th>Indirizzo</th><th>Coordinate</th><th>Attivo</th></tr></thead><tbody>
+    ${[...P.magazzini,...(G.mag&&!G.mag.id?[G.mag]:[])].map(x=>G.mag&&G.mag.id===x.id?`<tr><td colspan="4"><form id="mgaForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px"><label>Nome<input id="mgaNome" value="${esc(x.nome||"")}" required></label><label class="wide">Indirizzo<input id="mgaInd" value="${esc(x.indirizzo||"")}"></label><label>Latitudine<input id="mgaLat" value="${x.lat!=null?x.lat:""}"></label><label>Longitudine<input id="mgaLon" value="${x.lon!=null?x.lon:""}"></label><label class="chk" style="flex-direction:row"><input type="checkbox" id="mgaAtt" ${x.attivo!==0?"checked":""}> attivo</label><div class="actions wide"><button class="btn" type="button" id="mgaChiudi">Chiudi</button><button class="btn primary" type="submit">Salva</button></div></form></td></tr>`
+      :`<tr class="click" data-mga="${x.id}"><td><b>${esc(x.nome)}</b></td><td>${esc(x.indirizzo)}</td><td class="note">${x.lat!=null?x.lat+", "+x.lon:""}</td><td>${x.attivo?"✓":"no"}</td></tr>`).join("")}</tbody></table>`;
+  $("mgBox").innerHTML=`<div class="card" style="max-width:none"><h2 style="margin:0">Magazzini e materiali</h2>
+   <p class="note">Il BT scarica il magazzino e carica il mezzo (furgone) del caposquadra; nel documento prestazione il caposquadra indica quanto ha usato: scarica il furgone e carica il cantiere.</p>
+   <div class="seg" style="margin:8px 0">${[["documenti","BT, carichi e resi"],["giacenze","Giacenze"],["magazzini","Anagrafica magazzini"]].map(([k,v])=>`<button type="button" class="btn small ${G.tab===k?"primary":""}" data-mgtab="${k}">${v}</button>`).join("")}</div>${h}</div>`}
+function mgFormHtml(){const P=S.mg.dati,E=S.mg.ed,M=P.modifica,dis=M?"":"disabled";
+  return `<form id="mgForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0" autocomplete="off"><div class="wide rowflex"><b>${E.id?esc(E.numero):"Nuovo: "+esc(MG_TIPI[E.tipo])}</b><button class="btn small" type="button" id="mgChiudi">Chiudi</button></div>
+   <label>Data<input type="date" id="mgData" value="${esc(E.data)}" ${dis}></label>
+   <label>Magazzino<select id="mgMag" data-nosearch="1" ${dis}><option value="">—</option>${P.magazzini.filter(x=>x.attivo||x.id===E.magazzinoId).map(x=>`<option value="${x.id}" ${x.id===E.magazzinoId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>
+   ${E.tipo!=="carico"?`<label>Mezzo / furgone<select id="mgMz" ${dis}><option value="">—</option>${P.mezzi.map(x=>`<option value="${x.id}" ${x.id===E.mezzoId?"selected":""}>${esc(x.nome)}${x.capo?" · "+esc(x.capo):""}</option>`).join("")}</select></label>
+   <label>Caposquadra<select id="mgCs" ${dis}><option value="">—</option>${P.capisquadra.map(x=>`<option value="${x.id}" ${x.id===E.caposquadraId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>`:""}
+   <div class="wide"><table class="simple" style="width:100%"><tr><th>Articolo</th><th class="num">Quantità</th><th>Note</th><th></th></tr>
+   ${E.righe.map((r,i)=>`<tr><td><select data-mgr="${i}" data-mgf="articoloId" ${dis}><option value="">— articolo —</option>${P.articoli.map(a=>`<option value="${a.id}" ${a.id===r.articoloId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></td>
+     <td class="num"><input data-mgr="${i}" data-mgf="quantita" inputmode="decimal" value="${r.quantita!=null?esc(String(r.quantita).replace(".",",")):""}" style="width:90px;text-align:right" ${dis}> <span class="note">${esc((P.articoli.find(a=>a.id===r.articoloId)||{}).um||"")}</span></td>
+     <td><input data-mgr="${i}" data-mgf="note" value="${esc(r.note||"")}" ${dis}></td><td>${M?`<button class="btn small" type="button" data-mgdel="${i}">✕</button>`:""}</td></tr>`).join("")}</table>${M?`<button class="btn small" type="button" id="mgAdd">+ Articolo</button>`:""}</div>
+   <label class="wide">Note<input id="mgNote" value="${esc(E.note||"")}" ${dis}></label>
+   <div class="actions wide">${E.id&&M?`<button class="btn danger" type="button" id="mgDel">Elimina</button>`:""}${M?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form>`}
+function mgLeggi(){const E=S.mg.ed;if(!$("mgForm"))return;E.data=$("mgData").value;E.magazzinoId=+$("mgMag").value||0;if($("mgMz")){E.mezzoId=+$("mgMz").value||0;E.caposquadraId=+$("mgCs").value||0}E.note=$("mgNote").value;
+  document.querySelectorAll("[data-mgr]").forEach(x=>{const r=E.righe[+x.dataset.mgr],f=x.dataset.mgf;r[f]=f==="articoloId"?+x.value||0:f==="quantita"?(x.value.trim()===""?null:parseImp(x.value)):x.value})}
+$("mgBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr[data-mged],tr[data-mga]");if(!b||!S.mg)return;const G=S.mg;if(e.target.closest("#mgForm,#mgaForm")&&!b.matches("button"))return;
+  if(b.dataset.mgtab){G.tab=b.dataset.mgtab;G.ed=null;mgRender();return}
+  if(b.dataset.mgnew){G.ed={id:0,tipo:b.dataset.mgnew,data:oggiIso(),magazzinoId:(G.dati.magazzini[0]||{}).id||0,mezzoId:0,caposquadraId:0,note:"",righe:[{articoloId:0,quantita:null,note:""}]};mgRender();return}
+  if(b.dataset.mged){if(G.ed&&G.ed.id===+b.dataset.mged){G.ed=null;mgRender();return}try{G.ed=(await api("bt",undefined,`&id=${b.dataset.mged}`)).documento;mgRender()}catch(err){strErr(err)}return}
+  if(b.id==="mgChiudi"){G.ed=null;mgRender();return}
+  if(b.dataset.mga){G.mag=clone(G.dati.magazzini.find(x=>x.id===+b.dataset.mga));mgRender();return}if(b.dataset.mganew){G.mag={id:0,nome:"",indirizzo:"",lat:null,lon:null,attivo:1};mgRender();return}if(b.id==="mgaChiudi"){G.mag=null;mgRender();return}
+  mgLeggi();
+  if(b.id==="mgAdd"){G.ed.righe.push({articoloId:0,quantita:null,note:""});mgRender();return}
+  if(b.dataset.mgdel){G.ed.righe.splice(+b.dataset.mgdel,1);mgRender();return}
+  if(b.id==="mgDel"){if(!(await ask("Eliminare il documento? I movimenti si annullano.","Elimina")))return;try{await api("bt_elimina",{id:G.ed.id});G.ed=null;mgApri()}catch(err){strErr(err)}}});
+$("mgBox").addEventListener("change",async e=>{const t=e.target;if(t.id==="mgLuogo"&&S.mg){S.mg.luogo=t.value;if(!t.value){S.mg.giac=null;mgRender();return}const [tp,id]=t.value.split("|");try{S.mg.giac=(await api("mag_giacenze",undefined,`&tipo=${tp}&id=${id}`)).giacenze;mgRender()}catch(err){strErr(err)}return}
+  if(t.id==="mgMz"&&S.mg.ed){mgLeggi();const m=S.mg.dati.mezzi.find(x=>x.id===S.mg.ed.mezzoId);if(m&&m.caposquadraId&&!S.mg.ed.caposquadraId)S.mg.ed.caposquadraId=m.caposquadraId;mgRender()}});
+$("mgBox").addEventListener("submit",async e=>{e.preventDefault();const G=S.mg;
+  if(e.target.id==="mgaForm"){const x=G.mag;try{await api("mag_salva",{id:x.id,nome:$("mgaNome").value,indirizzo:$("mgaInd").value,lat:$("mgaLat").value.trim()===""?null:+$("mgaLat").value.replace(",","."),lon:$("mgaLon").value.trim()===""?null:+$("mgaLon").value.replace(",","."),attivo:$("mgaAtt").checked});G.mag=null;toast("Salvato");mgApri()}catch(err){strErr(err)}return}
+  mgLeggi();const E=G.ed;try{await api("bt_salva",{...E,righe:E.righe.filter(r=>r.articoloId)});toast("Documento salvato: giacenze aggiornate");G.ed=null;mgApri()}catch(err){strErr(err)}});
+
+/* ================= La mia giornata (smartphone): timbratura con le schede di sicurezza e documento prestazione ================= */
+async function giApri(){const box=$("giBox");box.innerHTML=`<p class="note">Caricamento…</p>`;
+  try{const r=await api("tb_link");S.gi={url:r.url};box.innerHTML=`<div class="card" style="max-width:640px;padding:10px">
+    <div class="rowflex"><h2 style="margin:0">La mia giornata</h2><button class="btn primary" type="button" id="giPrest">📝 Documento prestazione di oggi</button></div>
+    <iframe src="${esc(r.url)}" style="width:100%;height:720px;border:1px solid var(--line);border-radius:10px;margin-top:8px" title="Timbratura"></iframe>
+    <p class="note">Puoi anche aprire la timbratura da sola (da salvare tra i preferiti del telefono): <a href="${esc(r.url)}" target="_blank" rel="noopener">link personale</a>.</p></div>`}
+  catch(err){box.innerHTML=`<div class="card"><p>${esc(err.message)}</p></div>`}}
+$("giBox").addEventListener("click",async e=>{if(e.target.id!=="giPrest")return;
+  try{await psTabelle();const io=S.psTab.io;const L=(await api("str_prestazioni",undefined,`&dal=${oggiIso()}&al=${oggiIso()}`)).prestazioni;
+    const mia=L.find(p=>io&&p.caposquadraId===io);if(mia){psApriDoc(mia.id);return}psNuova(0)}catch(err){strErr(err)}});
+
+/* ================= Control room: verifica delle ore ================= */
+async function crApri(){S.cr=S.cr||{data:iso(fromIso(oggiIso())-1),sel:{}};try{S.cr.dati=await api("cr_verifica",undefined,`&data=${S.cr.data}`)}catch(err){strErr(err);return}S.cr.sel={};crRender()}
+function crRender(){const C=S.cr,P=C.dati,M=P.modifica,cf=P.config;
+  const ore=v=>v==null?"—":fmtQ(v);
+  const riga=(r,i)=>{const s=C.sel[i]||(r.scelta?{fonte:r.scelta.fonte,ore:r.scelta.ore}:r.coincide?{fonte:r.prestazione?"prestazione":"timbrature",ore:r.prestazione?r.prestazione.ore:r.timbrature.nette}:null);
+    const opz=(f,v,lab)=>v==null?"":`<label class="chk" style="flex-direction:row;font-size:12.5px"><input type="radio" name="cr${i}" data-crf="${i}" value="${f}" data-v="${v}" ${s&&s.fonte===f?"checked":""} ${M?"":"disabled"}> ${lab} <b>${fmtQ(v)}</b></label>`;
+    const t=r.timbrature,g=r.gps;
+    return `<tr style="${r.scelta?"background:#eef8f1":r.coincide?"":"background:#fff7e6"}"><td><b>${esc(r.nome)}</b><br><span class="note">${esc(r.matricola)}</span></td><td class="note">${esc(r.cantiere||"—")}</td>
+     <td class="num">${r.prestazione?`<b>${ore(r.prestazione.ore)}</b><br>${r.prestazione.documenti.map(d=>`<a href="#" data-crps="${d.id}" class="note">${esc(d.numero)}</a>`).join(" ")}`:"—"}</td>
+     <td>${t?`${esc(t.inizio||"?")}–${esc(t.fine||(t.aperta?"aperta":"?"))}<br><span class="note">lorde ${ore(t.lorde)}${t.pausa?` − pausa ${fmtQ(t.pausa)}`:""} = </span><b>${ore(t.nette)}</b>${t.fuori?` <span class="over" title="${esc(t.dettaglio.filter(x=>x.esito!=="ok").map(x=>`${x.tipo} ${x.ora}: ${x.esito}${x.distanza!=null?" "+x.distanza+" m da "+x.luogo:""}`).join("\n"))}">⚠ luogo</span>`:""}`:"—"}</td>
+     <td>${g&&g.righe.length?`${g.righe.map(x=>`${esc(x.mezzo)} ${esc(x.inizio)}–${esc(x.fine)}${x.km!=null?` · ${fmtQ(x.km)} km`:""}`).join("<br>")}<br><span class="note">ore ${ore(g.ore)}${g.pausa?` − ${fmtQ(g.pausa)}`:""} = </span><b>${ore(g.nette)}</b>`:"—"}</td>
+     <td>${r.coincide?'<span class="pill ok">coincidono</span>':'<span class="pill warn">da scegliere</span>'}${r.scelta?`<br><span class="note">scelte ${fmtQ(r.scelta.ore)} (${esc(r.scelta.fonte)}) · ${esc(r.scelta.da)}</span>`:""}</td>
+     <td style="min-width:230px">${opz("prestazione",r.prestazione&&r.prestazione.ore,"prestazione")}${opz("timbrature",t&&t.nette,"timbrature")}${opz("gps",g&&g.nette,"GPS mezzo")}
+       <label class="chk" style="flex-direction:row;font-size:12.5px"><input type="radio" name="cr${i}" data-crf="${i}" value="manuale" ${s&&s.fonte==="manuale"?"checked":""} ${M?"":"disabled"}> altro <input data-crm="${i}" inputmode="decimal" value="${s&&s.fonte==="manuale"?esc(String(s.ore).replace(".",",")):""}" style="width:60px" ${M?"":"disabled"}></label>
+       ${r.scelta&&M?`<a href="#" class="note" data-crtogli="${i}">togli la scelta</a>`:""}</td></tr>`};
+  const nDa=P.righe.filter(r=>!r.scelta).length,nCo=P.righe.filter(r=>!r.scelta&&r.coincide).length;
+  $("crBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Control room: verifica delle ore</h2>
+    <span class="actions">${M?`<button class="btn" type="button" id="crGps">Importa GPS mezzi</button><button class="btn" type="button" id="crCfg">⚙ Parametri</button>`:""}</span></div>
+   <p class="note">Per ogni dipendente: ore del documento prestazione, ore dalle timbrature (pausa di ${fmtQ(cf.pausa)} h tolta oltre ${fmtQ(cf.sogliaPausa)} h) e ore del mezzo dal GPS. Se coincidono (scarto ≤ ${fmtQ(cf.tolleranza)} h) basta confermare; altrimenti scegli le ore giuste: valgono per presenze, paghe e costi del cantiere.</p>
+   ${C.cfgAperta?`<form id="crCfgForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0"><label>Raggio di tolleranza della posizione (m)<input id="crRag" value="${cf.raggio}"></label><label>Pausa automatica oltre (ore)<input id="crSog" value="${String(cf.sogliaPausa).replace(".",",")}"></label><label>Ore di pausa<input id="crPau" value="${String(cf.pausa).replace(".",",")}"></label><label>Scarto tollerato tra le fonti (ore)<input id="crTol" value="${String(cf.tolleranza).replace(".",",")}"></label><div class="actions wide"><button class="btn" type="button" id="crCfgChiudi">Chiudi</button><button class="btn primary" type="submit">Salva</button></div></form>`:""}
+   ${C.gpsAperta?`<div style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0"><b>Importa i dati GPS dei mezzi</b><p class="note">File Excel o CSV esportato dal software GPS (Record): servono le colonne targa, data, ora di inizio, ora di fine; facoltative km e autista. Il mezzo si riconosce dalla targa, il dipendente dal nome dell'autista (cognome nome).</p>
+     <input type="file" id="crGpsF" accept=".xlsx,.xls,.csv"> <button class="btn primary" type="button" id="crGpsVai">Importa</button> <button class="btn" type="button" id="crGpsChiudi">Chiudi</button><p class="note" id="crGpsEs"></p></div>`:""}
+   <div class="frm" style="display:flex;gap:10px;align-items:end;padding:0;margin:8px 0"><label>Giorno<input type="date" id="crData" value="${esc(C.data)}"></label><button class="btn small" type="button" data-crg="-1">‹</button><button class="btn small" type="button" data-crg="1">›</button>
+    <span class="note">${P.righe.length} righe · ${nDa} da confermare (${nCo} coincidenti)</span>${M?`<span class="actions"><button class="btn" type="button" id="crConfCo" ${nCo?"":"disabled"}>Conferma le coincidenti</button><button class="btn primary" type="button" id="crSalva">Salva le scelte</button></span>`:""}</div>
+   <div style="overflow:auto"><table class="list"><thead><tr><th>Dipendente</th><th>Cantiere</th><th class="num">Prestazione</th><th>Timbrature</th><th>GPS mezzo</th><th>Stato</th><th>Ore da usare</th></tr></thead><tbody>${P.righe.map(riga).join("")||`<tr><td colspan="7" class="note">Nessun dato per il giorno.</td></tr>`}</tbody></table></div></div>`}
+function crLeggi(){const C=S.cr;document.querySelectorAll("[data-crf]:checked").forEach(x=>{const i=+x.dataset.crf,f=x.value;const mi=document.querySelector(`[data-crm="${i}"]`);if(f==="manuale"&&(!mi||mi.value.trim()===""))return;const v=f==="manuale"?parseImp(mi.value):+x.dataset.v;C.sel[i]={fonte:f,ore:v}})}
+async function crSalva(righe){if(!righe.length){toast("Nessuna riga da salvare");return}try{const r=await api("cr_scelte_salva",{data:S.cr.data,righe});toast(`${r.n} righe salvate`);crApri()}catch(err){strErr(err)}}
+$("crBox").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b||!S.cr)return;const C=S.cr,P=C.dati;
+  if(b.dataset.crg){C.data=iso(fromIso(C.data)+(+b.dataset.crg));crApri();return}
+  if(b.dataset.crps){e.preventDefault();psApriDoc(+b.dataset.crps);return}
+  if(b.id==="crCfg"){C.cfgAperta=!C.cfgAperta;crRender();return}if(b.id==="crCfgChiudi"){C.cfgAperta=false;crRender();return}
+  if(b.id==="crGps"){C.gpsAperta=!C.gpsAperta;crRender();return}if(b.id==="crGpsChiudi"){C.gpsAperta=false;crRender();return}
+  if(b.id==="crGpsVai"){crGpsImporta();return}
+  if(b.dataset.crtogli){e.preventDefault();const r=P.righe[+b.dataset.crtogli];crSalva([{dipendenteId:r.dipendenteId,cantiereId:r.cantiereId,togli:1}]);return}
+  if(b.id==="crConfCo"){crSalva(P.righe.filter(r=>!r.scelta&&r.coincide).map(r=>({dipendenteId:r.dipendenteId,cantiereId:r.cantiereId,ore:r.prestazione?r.prestazione.ore:r.timbrature.nette,fonte:r.prestazione?"prestazione":"timbrature",inizio:r.timbrature?r.timbrature.inizio:"",fine:r.timbrature?r.timbrature.fine:"",pausa:r.timbrature?r.timbrature.pausa:0})));return}
+  if(b.id==="crSalva"){crLeggi();const R=Object.entries(C.sel).filter(([i,s])=>s&&s.ore!=null&&!isNaN(s.ore)).map(([i,s])=>{const r=P.righe[+i];return {dipendenteId:r.dipendenteId,cantiereId:r.cantiereId,ore:s.ore,fonte:s.fonte,inizio:r.timbrature?r.timbrature.inizio:"",fine:r.timbrature?r.timbrature.fine:"",pausa:s.fonte==="timbrature"&&r.timbrature?r.timbrature.pausa:0}});crSalva(R);return}});
+$("crBox").addEventListener("change",e=>{const t=e.target;if(!S.cr)return;if(t.id==="crData"){S.cr.data=t.value;crApri();return}if(t.dataset.crf||t.dataset.crm){crLeggi()}});
+$("crBox").addEventListener("submit",async e=>{if(e.target.id!=="crCfgForm")return;e.preventDefault();try{await api("cr_cfg_salva",{raggio:+$("crRag").value,sogliaPausa:$("crSog").value,pausa:$("crPau").value,tolleranza:$("crTol").value});S.cr.cfgAperta=false;toast("Parametri salvati");crApri()}catch(err){strErr(err)}});
+async function crGpsImporta(){const f=$("crGpsF").files[0];if(!f){toast("Scegli il file");return}if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+  const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});const R=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,dateNF:"yyyy-mm-dd"});
+  let hi=R.findIndex(r=>r.some(c=>/targa/i.test(String(c))));if(hi<0){toast("Non trovo la colonna «targa» nel file");return}
+  const H=R[hi].map(c=>String(c||"").toLowerCase()),col=re=>H.findIndex(h=>re.test(h));
+  const ct=col(/targa/),cd=col(/^data|giorno/),ci=col(/inizio|partenza|accensione|dalle/),cf=col(/fine|arrivo|spegnimento|alle/),ck=col(/km|chilometr/),ca=col(/autista|conducente|driver/);
+  if(cd<0||ci<0||cf<0){toast("Servono le colonne data, ora di inizio e ora di fine");return}
+  const dIso=v=>{v=String(v||"").trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return `${m[1]}-${m[2]}-${m[3]}`;m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return `${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`}return ""};
+  const ora=v=>{const m=String(v||"").match(/(\d{1,2}):(\d{2})/);return m?`${m[1].padStart(2,"0")}:${m[2]}`:""};
+  const righe=R.slice(hi+1).filter(r=>r[ct]).map(r=>({targa:r[ct],data:dIso(r[cd]),inizio:ora(r[ci]),fine:ora(r[cf]),km:ck>=0?r[ck]:"",autista:ca>=0?r[ca]:""})).filter(r=>r.data);
+  try{const x=await api("gps_importa",{righe});$("crGpsEs").textContent=`${x.n} righe importate${x.senzaMezzo?`, ${x.senzaMezzo} con targa non presente tra i mezzi`:""}.`;toast("GPS importato");setTimeout(crApri,800)}catch(err){strErr(err)}}
+
+/* ================= Rilevazione presenze (ore scelte) ================= */
+async function prApri(){S.prs=S.prs||{mese:oggiIso().slice(0,7)};try{S.prs.dati=await api("presenze",undefined,`&mese=${S.prs.mese}`)}catch(err){strErr(err);return}prRender()}
+function prRender(){const R=S.prs,P=R.dati,n=P.giorni,[a,m]=P.mese.split("-").map(Number),q=(R.q||"").toLowerCase();
+  const gg=Array.from({length:n},(_,i)=>i+1),dow=d=>new Date(a,m-1,d).getDay();
+  const L=P.righe.filter(r=>!q||r.nome.toLowerCase().includes(q));
+  $("prBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Rilevazione presenze</h2><span class="actions"><button class="btn" type="button" id="prXls">Excel per le paghe</button></span></div>
+   <p class="note">Ore scelte dalla control room per dipendente e giorno (somma dei cantieri). In giallo i giorni con ore nei documenti prestazione ancora da verificare.</p>
+   <div class="frm" style="display:flex;gap:10px;align-items:end;padding:0;margin:6px 0"><label>Mese<input type="month" id="prMese" value="${esc(P.mese)}"></label><label>Cerca<input id="prQ" value="${esc(R.q||"")}"></label></div>
+   <div style="overflow:auto"><table class="list" style="font-size:12px"><thead><tr><th style="position:sticky;left:0;background:var(--surface)">Dipendente</th>${gg.map(d=>`<th class="num" style="${[0,6].includes(dow(d))?"background:var(--sun)":""}">${d}</th>`).join("")}<th class="num">Totale</th></tr></thead><tbody>
+   ${L.map(r=>{const k=d=>`${P.mese}-${String(d).padStart(2,"0")}`;let tot=0;return `<tr><td style="position:sticky;left:0;background:var(--surface);white-space:nowrap"><b>${esc(r.nome)}</b> <span class="note">${esc(r.matricola)}</span></td>${gg.map(d=>{const s=r.scelte[k(d)],v=r.daVerificare[k(d)];if(s)tot+=s.ore;
+     return `<td class="num" style="${[0,6].includes(dow(d))?"background:var(--sun);":""}${v!=null?"background:#fff1cc":""}" title="${s?"fonte: "+esc(s.fonti):v!=null?"da verificare: "+fmtQ(v)+" h nel documento prestazione":""}">${s?fmtQ(s.ore):v!=null?`<span class="note">${fmtQ(v)}?</span>`:""}</td>`}).join("")}<td class="num"><b>${fmtQ(tot)}</b></td></tr>`}).join("")||`<tr><td colspan="${n+2}" class="note">Nessun dato.</td></tr>`}</tbody></table></div></div>`}
+$("prBox").addEventListener("change",e=>{if(e.target.id==="prMese"&&e.target.value){S.prs.mese=e.target.value;prApri()}});
+$("prBox").addEventListener("input",e=>{if(e.target.id==="prQ"){S.prs.q=e.target.value;prRender();const x=$("prQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)}});
+$("prBox").addEventListener("click",e=>{if(e.target.id!=="prXls")return;if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata");return}const P=S.prs.dati,n=P.giorni;
+  const aoa=[["Matricola","Dipendente",...Array.from({length:n},(_,i)=>i+1),"Totale"],...P.righe.map(r=>{let t=0;const c=Array.from({length:n},(_,i)=>{const s=r.scelte[`${P.mese}-${String(i+1).padStart(2,"0")}`];if(s){t+=s.ore;return s.ore}return ""});return [r.matricola,r.nome,...c,Math.round(t*100)/100]})];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Presenze");XLSX.writeFile(wb,`Presenze_${P.mese}.xlsx`)});
