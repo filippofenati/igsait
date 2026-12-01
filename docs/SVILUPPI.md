@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v95 — Riepilogo del personale: filtri avanzati e viste salvate
+- **Filtri avanzati**: si aggiungono solo i campi che servono («+ Aggiungi un filtro»), ognuno con più valori (basta uno dei valori; «escludi» per il contrario); più filtri insieme valgono tutti. Campi: area (principale o aggiuntiva), mansione, dettagli mansione, alloggio, cittadinanza, comune/stato di nascita, sesso, fascia d'età, contatti mancanti, taglie; categoria di patente valida, tipo di contratto, CCNL, livello/qualifica, termine del contratto (indeterminato, entro 30/90 giorni, passato); permesso a manovre valido per accordo quadro / attuativo; per **ogni tipo di documento** lo stato (valido, in scadenza, scaduto, da fare, mancante). Ricerca tra i valori quando sono molti.
+- **Viste salvate** (filtri e colonne) nel browser, da richiamare con un clic.
+- Barra dei filtri più snella (restano ricerca, area, gruppo di colonne e scadenze); nella vista compatta il nome del dipendente va a capo.
+
 ### v94 — Riepilogo del personale compatto, scelta delle colonne, esportazione Excel completa
 - Le colonne c'erano tutte (42) ma la tabella era larga oltre 7.000 pixel: ora la **vista compatta** (predefinita) ha intestazioni verticali e celle brevi (date gg/mm/aa, categorie della patente, numero di permessi validi, ⚠ per le limitazioni; dettagli nel suggerimento), con nome e area fissi; la vista estesa resta disponibile. Barra di scorrimento orizzontale anche sopra la tabella.
 - Pulsante **«Colonne»**: si scelgono le colonne da mostrare, per gruppo (scelta ricordata nel browser).
@@ -195,6 +200,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 
 | Versione | Data | Schema DB | File modificati |
 |---|---|---|---|
+| v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
 | v92 | 01/12/2026 13:20 | 56 | assets/app.js, index.html |

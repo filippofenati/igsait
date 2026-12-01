@@ -5073,10 +5073,63 @@ async function pdApri(){
 async function pdCarica(){S.pd=await api("str_pers_dati",undefined,S.pdF&&S.pdF.cessati?"&stato=tutti":"")}
 function pdNascoste(){if(!S.pdHide){try{S.pdHide=new Set(JSON.parse(localStorage.getItem("pdColNascoste")||"[]"))}catch(e){S.pdHide=new Set()}}return S.pdHide}
 function pdColonne(){const F=S.pdF,H=pdNascoste();return S.pd.tipi.filter(t=>t.attivo&&t.inRiepilogo&&t.speciale!=="variazione"&&(!F.gruppo||t.gruppo===F.gruppo)&&!H.has(t.id))}
-function pdFiltrati(){const F=S.pdF,q=F.q.toLowerCase(),pat=S.pd.tipi.find(t=>t.speciale==="patente");
-  return S.pd.dipendenti.filter(d=>(!q||`${d.codiceProject} ${dipNome(d)} ${d.codiceFiscale} ${d.email} ${d.telefono}`.toLowerCase().includes(q))&&(!F.area||d.aree.includes(+F.area)||d.areaId===+F.area)&&(!F.mans||d.mansioneId===+F.mans)
-    &&(!F.pat||(pat&&d.docs.some(x=>x.tipoId===pat.id&&(x.categorie||[]).some(c=>c.cat===F.pat))))
+/* ---------- filtri avanzati: un campo per filtro, più valori (OR tra i valori, AND tra i filtri) ---------- */
+const PD_STATI_DOC={valido:"Valido",scadenza:"In scadenza (60 gg)",scaduto:"Scaduto / non valido",dafare:"Da fare",mancante:"Mancante"};
+const PD_CLS2ST={ok:"valido",warn:"scadenza",bad:"scaduto",dafare:"dafare","":"mancante"};
+function pdCampiFiltro(){
+  const P=S.pd,T=P.tabelle,tab=t=>()=>(T[t]||[]).map(x=>[x.id,x.valore]),pat=P.tipi.find(t=>t.speciale==="patente"),ass=P.tipi.find(t=>t.speciale==="assunzione"),perm=P.tipi.find(t=>t.speciale==="permesso");
+  const liv=P.ccnl.flatMap(c=>c.livelli.map(l=>({...l,c})));
+  const assAtt=d=>{const L=ass?d.docs.filter(x=>x.tipoId===ass.id&&!x.padreId):[];return L.length?pdAttuale(L):null};
+  const F=[
+    {k:"area",g:"Anagrafica",n:"Area (principale o aggiuntiva)",o:()=>P.aree.map(a=>[a.id,a.nome]),v:d=>[...new Set([d.areaId,...d.aree])].filter(Boolean)},
+    {k:"mansione",g:"Anagrafica",n:"Mansione",o:tab("mansione"),v:d=>[d.mansioneId]},
+    {k:"dettagli",g:"Anagrafica",n:"Dettagli mansione",o:tab("dettaglio_mansione"),v:d=>d.dettagli},
+    {k:"alloggio",g:"Anagrafica",n:"Alloggio",o:()=>[[0,"(nessuno)"],...P.alloggi.map(a=>[a.id,a.nome])],v:d=>[d.alloggioId||0]},
+    {k:"cittadinanza",g:"Anagrafica",n:"Cittadinanza",o:tab("cittadinanza"),v:d=>[d.cittadinanzaId]},
+    {k:"luogo",g:"Anagrafica",n:"Comune / stato di nascita",o:tab("luogo_nascita"),v:d=>[d.luogoNascitaId]},
+    {k:"sesso",g:"Anagrafica",n:"Sesso",o:()=>[["M","M"],["F","F"],["","(non indicato)"]],v:d=>[d.sesso||""]},
+    {k:"eta",g:"Anagrafica",n:"Fascia d'età",o:()=>[["<30","meno di 30"],["30-44","30–44"],["45-59","45–59"],["60+","60 e oltre"],["?","(data mancante)"]],v:d=>{if(!d.dataNascita)return ["?"];const a=(Date.now()-Date.parse(d.dataNascita))/31557600000;return [a<30?"<30":a<45?"30-44":a<60?"45-59":"60+"]}},
+    {k:"contatti",g:"Anagrafica",n:"Contatti mancanti",o:()=>[["email","senza email"],["tel","senza telefono"],["cf","senza codice fiscale"]],v:d=>[!d.email&&"email",!d.telefono&&"tel",!d.codiceFiscale&&"cf"].filter(Boolean)},
+    {k:"t_scarpe",g:"Taglie",n:"Taglia scarpe",o:tab("taglia_scarpe"),v:d=>[d.tagliaScarpeId]},
+    {k:"t_giubbotto",g:"Taglie",n:"Taglia giubbotto",o:tab("taglia_giubbotto"),v:d=>[d.tagliaGiubbottoId]},
+    {k:"t_maglia",g:"Taglie",n:"Taglia maglia",o:tab("taglia_maglia"),v:d=>[d.tagliaMagliaId]},
+    {k:"t_pantaloni",g:"Taglie",n:"Taglia pantaloni",o:tab("taglia_pantaloni"),v:d=>[d.tagliaPantaloniId]},
+  ];
+  if(pat)F.push({k:"patcat",g:"Contratto e guida",n:"Patente: categoria valida",o:()=>P.categoriePatente.map(c=>[c,c]),v:d=>d.docs.filter(x=>x.tipoId===pat.id&&!["ritirata","da convertire","non può guidare"].includes(x.stato)).flatMap(x=>(x.categorie||[]).filter(c=>!c.scadenza||c.scadenza>=oggiIso()).map(c=>c.cat))});
+  if(ass){F.push({k:"contratto",g:"Contratto e guida",n:"Tipo di contratto",o:()=>Object.entries(P.tipiContratto).filter(([k])=>!["proroga","trasformazione","cessazione"].includes(k)),v:d=>{const x=assAtt(d);return x?[x.tipoContratto]:[]}});
+    F.push({k:"ccnl",g:"Contratto e guida",n:"CCNL",o:()=>P.ccnl.map(c=>[c.id,c.nome+(c.variante?" "+c.variante:"")]),v:d=>{const x=assAtt(d),l=x&&liv.find(y=>y.id===x.ccnlLivelloId);return l?[l.c.id]:[]}});
+    F.push({k:"livello",g:"Contratto e guida",n:"Livello / qualifica",o:()=>liv.map(l=>[l.id,`${l.c.nome}${l.c.variante?" "+l.c.variante:""} · ${l.livello} ${l.qualifica}`]),v:d=>{const x=assAtt(d);return x&&x.ccnlLivelloId?[x.ccnlLivelloId]:[]}});
+    F.push({k:"termine",g:"Contratto e guida",n:"Termine del contratto",o:()=>[["indet","indeterminato / senza termine"],["30","entro 30 giorni"],["90","entro 90 giorni"],["passato","già passato"]],v:d=>{const x=assAtt(d);if(!x)return [];const v=d.docs.filter(y=>y.padreId===x.id).sort((a,b)=>(b.data||"").localeCompare(a.data||""))[0];const term=v?v.scadenza:x.scadenza;const g=giorniA(term||null);return g==null?["indet"]:[g<0?"passato":g<=30?"30":g<=90?"90":"oltre"]}})}
+  if(perm)F.push({k:"permesso",g:"Permessi a manovre",n:"Permesso valido per",o:()=>[...P.aq.map(a=>["aq:"+a.id,"AQ "+a.codice+" · "+a.descrizione]),...P.att.map(a=>["att:"+a.id,"ATT "+a.codice+" · "+a.descrizione])],v:d=>d.docs.filter(x=>x.tipoId===perm.id&&pdStatoDoc(x)!=="bad").flatMap(x=>[x.attId&&"att:"+x.attId,x.aqId&&"aq:"+x.aqId].filter(Boolean))});
+  // ogni tipo di documento: stato (valido, in scadenza, scaduto, da fare, mancante)
+  for(const t of P.tipi.filter(t=>t.attivo&&t.speciale!=="variazione"&&t.speciale!=="permesso"))F.push({k:"doc:"+t.id,g:"Documenti: "+t.gruppo,n:t.nome,o:()=>Object.entries(PD_STATI_DOC),v:d=>[PD_CLS2ST[pdCella(d,t).cls||""]||"valido"]});
+  return F;
+}
+function pdFiltrati(){const F=S.pdF,q=F.q.toLowerCase(),AV=(F.av||[]).filter(f=>f.valori.length),C=pdCampiFiltro();
+  const def=Object.fromEntries(C.map(c=>[c.k,c]));
+  return S.pd.dipendenti.filter(d=>(!q||`${d.codiceProject} ${dipNome(d)} ${d.codiceFiscale} ${d.email} ${d.telefono}`.toLowerCase().includes(q))&&(!F.area||d.aree.includes(+F.area)||d.areaId===+F.area)
+    &&AV.every(f=>{const c=def[f.k];if(!c)return true;const v=c.v(d).map(String);return f.escludi?!f.valori.some(x=>v.includes(String(x))):f.valori.some(x=>v.includes(String(x)))})
     &&(!F.scad||pdColonne().some(t=>{const c=pdCella(d,t).cls;return F.scad==="scaduti"?c==="bad":F.scad==="60"?c==="warn"||c==="bad":c==="dafare"})))}
+/* viste salvate (filtri + colonne) nel browser */
+function pdViste(){try{return JSON.parse(localStorage.getItem("pdViste")||"{}")}catch(e){return {}}}
+function pdVisteSalva(v){try{localStorage.setItem("pdViste",JSON.stringify(v))}catch(e){toast("Il browser non permette di salvare le viste")}}
+function pdFiltriHtml(){
+  const F=S.pdF,AV=F.av||(F.av=[]),C=pdCampiFiltro(),def=Object.fromEntries(C.map(c=>[c.k,c])),gr=[...new Set(C.map(c=>c.g))];
+  const righe=AV.map((f,i)=>{const c=def[f.k];if(!c)return "";const O=c.o(),q=(f.q||"").toLowerCase();
+    const sel=f.valori.map(x=>(O.find(o=>String(o[0])===String(x))||[x,x])[1]);
+    return `<div class="rowflex" style="align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)">
+      <div style="min-width:220px"><b style="font-size:12.5px">${esc(c.n)}</b><br><span class="note">${esc(c.g)}</span><br><label class="chk" style="flex-direction:row;font-size:12px"><input type="checkbox" data-avesc="${i}" ${f.escludi?"checked":""}> escludi</label></div>
+      <div style="flex:1"><details ${f.aperto?"open":""} data-avdet="${i}"><summary style="cursor:pointer;font-size:12.5px">${sel.length?sel.map(x=>`<span class="pill">${esc(x)}</span>`).join(" "):`<span class="note">scegli uno o più valori…</span>`}</summary>
+        <div style="margin-top:4px">${O.length>12?`<input data-avq="${i}" value="${esc(f.q||"")}" placeholder="cerca tra ${O.length} valori…" style="width:260px;margin-bottom:4px">`:""}
+        <div class="flchk" style="max-height:180px;overflow:auto">${O.filter(o=>!q||String(o[1]).toLowerCase().includes(q)).slice(0,300).map(o=>`<label class="chk" style="flex-direction:row;font-size:12.5px"><input type="checkbox" data-avv="${i}" value="${esc(String(o[0]))}" ${f.valori.map(String).includes(String(o[0]))?"checked":""}> ${esc(o[1])}</label>`).join("")}</div></div></details></div>
+      <button class="btn small danger" type="button" data-avdel="${i}" title="Togli il filtro">✕</button></div>`}).join("");
+  const viste=pdViste();
+  return `<div class="card" style="max-width:none;padding:8px 10px;margin-bottom:8px"><div class="rowflex"><b>Filtri avanzati</b><span class="actions">
+     <select id="avAdd" style="max-width:280px"><option value="">+ Aggiungi un filtro…</option>${gr.map(g=>`<optgroup label="${esc(g)}">${C.filter(c=>c.g===g&&!AV.some(f=>f.k===c.k)).map(c=>`<option value="${c.k}">${esc(c.n)}</option>`).join("")}</optgroup>`).join("")}</select>
+     ${AV.length?`<button class="btn small" type="button" id="avReset">Azzera</button>`:""}<button class="btn small" type="button" id="avChiudi">Chiudi</button></span></div>
+    ${righe||`<p class="note" style="margin:4px 0">Aggiungi i campi su cui filtrare: per ognuno scegli uno o più valori (basta uno dei valori; con «escludi» il contrario). Più filtri insieme devono valere tutti. Per i documenti filtri per stato: valido, in scadenza, scaduto, da fare, mancante.</p>`}
+    <div class="rowflex" style="margin-top:6px"><span class="note">Viste salvate (filtri e colonne, in questo browser):</span><span class="actions"><select id="avVista"><option value="">—</option>${Object.keys(viste).map(n=>`<option>${esc(n)}</option>`).join("")}</select>${Object.keys(viste).length?`<button class="btn small danger" type="button" id="avVistaDel">Elimina vista</button>`:""}<input id="avVistaNome" placeholder="nome della vista" style="width:150px"><button class="btn small" type="button" id="avVistaSalva">Salva vista</button></span></div></div>`;
+}
 function renderPd(){
   const P=S.pd,F=S.pdF,C=pdColonne(),L=pdFiltrati(),M=P.modifica,comp=!F.estesa;
   const gruppi=[...new Set(P.tipi.filter(t=>t.inRiepilogo).map(t=>t.gruppo))];
@@ -5085,19 +5138,19 @@ function renderPd(){
    <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
     <label>Cerca<input id="pdQ" type="search" value="${esc(F.q)}" placeholder="nome, matricola, CF…"></label>
     <label>Area<select id="pdArea" data-nosearch="1"><option value="">Tutte</option>${P.aree.map(a=>`<option value="${a.id}" ${String(a.id)===F.area?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>
-    <label>Mansione<select id="pdMans" data-nosearch="1"><option value="">Tutte</option>${(P.tabelle.mansione||[]).map(a=>`<option value="${a.id}" ${String(a.id)===F.mans?"selected":""}>${esc(a.valore)}</option>`).join("")}</select></label>
-    <label>Patente<select id="pdPat" data-nosearch="1"><option value="">Tutte</option>${P.categoriePatente.map(c=>`<option ${c===F.pat?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
     <label>Colonne<select id="pdGr" data-nosearch="1"><option value="">Tutte</option>${gruppi.map(g=>`<option ${g===F.gruppo?"selected":""}>${esc(g)}</option>`).join("")}</select></label>
     <label>Scadenze<select id="pdScad" data-nosearch="1"><option value="">—</option><option value="scaduti" ${F.scad==="scaduti"?"selected":""}>con documenti scaduti</option><option value="60" ${F.scad==="60"?"selected":""}>scaduti o entro 60 giorni</option><option value="dafare" ${F.scad==="dafare"?"selected":""}>con formazioni da fare</option></select></label>
     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="pdCess" ${F.cessati?"checked":""}> anche cessati</label>
     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="pdComp" ${F.estesa?"":"checked"}> vista compatta</label>
+    <button class="btn small ${(F.av||[]).some(f=>f.valori.length)?"primary":""}" type="button" id="pdAvBtn">Filtri avanzati${(F.av||[]).filter(f=>f.valori.length).length?` (${(F.av||[]).filter(f=>f.valori.length).length})`:""}</button>
     <button class="btn small" type="button" id="pdColBtn">Colonne (${C.length} di ${P.tipi.filter(t=>t.attivo&&t.inRiepilogo&&t.speciale!=="variazione").length})</button></div></div>
+   ${S.pdAvAperto?pdFiltriHtml():""}
    ${S.pdColAperto?`<div class="card" style="max-width:none;padding:8px 10px;margin-bottom:8px"><div class="rowflex"><b>Colonne da mostrare</b><span class="actions"><button class="btn small" type="button" data-pdcolall="1">Tutte</button><button class="btn small" type="button" data-pdcolall="0">Nessuna</button><button class="btn small" type="button" id="pdColBtn">Chiudi</button></span></div>
      ${[...new Set(P.tipi.filter(t=>t.attivo&&t.inRiepilogo&&t.speciale!=="variazione").map(t=>t.gruppo))].map(g=>`<div style="margin-top:4px"><b style="font-size:12.5px">${esc(g)}</b><div class="flchk">${P.tipi.filter(t=>t.attivo&&t.inRiepilogo&&t.speciale!=="variazione"&&t.gruppo===g).map(t=>`<label class="chk" style="flex-direction:row;font-size:12.5px"><input type="checkbox" data-pdcol="${t.id}" ${pdNascoste().has(t.id)?"":"checked"}> ${esc(t.nome)}</label>`).join("")}</div></div>`).join("")}
      <p class="note" style="margin:4px 0 0">La scelta resta salvata in questo browser. Le colonne che non compaiono qui vanno segnate «nel riepilogo» in Tabelle → Tipi di documento.</p></div>`:""}
    <div id="pdTopBar" style="overflow-x:auto;overflow-y:hidden;height:14px"><div style="height:1px"></div></div>
    <div class="cardwide" id="pdTab" style="overflow:auto;max-height:75vh"><table class="list" style="font-size:12px"><thead style="position:sticky;top:0;z-index:2"><tr><th style="position:sticky;left:0;background:var(--bg2,#f4f6f8);z-index:3">Dipendente</th><th>Area</th>${comp?"":"<th>Mansione</th><th>Alloggio</th><th>Telefono</th>"}${C.map(t=>comp?`<th title="${esc(t.nome)}" style="vertical-align:bottom;padding:4px 2px;min-width:44px"><div style="writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:170px;overflow:hidden;text-overflow:ellipsis;font-size:11.5px">${esc(t.nome)}${t.sensibile?" 🔒":""}</div></th>`:`<th style="min-width:90px" title="${esc(t.nome)}">${esc(t.nome)}${t.sensibile?" 🔒":""}</th>`).join("")}</tr></thead><tbody>
-   ${L.map(d=>`<tr><td style="position:sticky;left:0;background:#fff;white-space:nowrap;${comp?"max-width:210px;overflow:hidden;text-overflow:ellipsis":""}" title="${esc(dipNome(d))} · ${esc(pdTab("mansione",d.mansioneId))}"><a href="#strdip/${d.id}" target="_blank" rel="noopener"><b>${esc(dipNome(d))}</b></a><br><span class="note">${esc(d.codiceProject||"")}${d.stato==="cessato"?" · cessato":""}</span></td>
+   ${L.map(d=>`<tr><td style="position:sticky;left:0;background:#fff;${comp?"min-width:150px;max-width:190px;white-space:normal;line-height:1.25":"white-space:nowrap"}" title="${esc(dipNome(d))} · ${esc(pdTab("mansione",d.mansioneId))}"><a href="#strdip/${d.id}" target="_blank" rel="noopener"><b>${esc(dipNome(d))}</b></a><br><span class="note">${esc(d.codiceProject||"")}${d.stato==="cessato"?" · cessato":""}</span></td>
      <td style="white-space:nowrap">${esc(pdArea(d.areaId))}${d.aree.length>1?` <span class="note">+${d.aree.length-1}</span>`:""}</td>${comp?"":`<td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(pdTab("mansione",d.mansioneId))}">${esc(pdTab("mansione",d.mansioneId))}</td><td>${esc(((P.alloggi.find(a=>a.id===d.alloggioId))||{}).nome||"")}</td><td style="white-space:nowrap">${esc(d.telefono)}</td>`}
      ${C.map(t=>{const c=comp?pdCellaBreve(d,t):pdCella(d,t);return `<td style="${c.cls?`background:${PD_COL[c.cls]};`:""}white-space:nowrap;max-width:${comp?90:220}px;overflow:hidden;text-overflow:ellipsis;${comp?"padding:4px 3px;text-align:center":""}" title="${esc(c.title||c.txt)}">${c.txt?`<a href="#strdip/${d.id}/${t.id}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(c.txt)}</a>`:""}</td>`}).join("")}</tr>`).join("")||`<tr><td colspan="${(comp?2:5)+C.length}" class="empty">Nessun dipendente.</td></tr>`}</tbody></table></div>
    <p class="note">${L.length} dipendenti · ${C.length} colonne di documenti${C.length>12?" (scorri in orizzontale: la barra è anche sopra la tabella)":""}.</p></div>`;
@@ -5107,13 +5160,24 @@ $("spdBox").addEventListener("change",e=>{const t=e.target,F=S.pdF;if(S.dipEd)re
   const m={pdArea:"area",pdMans:"mans",pdPat:"pat",pdGr:"gruppo",pdScad:"scad"};if(m[t.id]){F[m[t.id]]=t.value;renderPd();return}
   if(t.id==="pdCess"){F.cessati=t.checked;pdApri()}
   if(t.id==="pdComp"){F.estesa=!t.checked;renderPd()}
+  if(t.id==="avAdd"&&t.value){(F.av=F.av||[]).push({k:t.value,valori:[],aperto:true});renderPd();return}
+  if(t.dataset.avv!==undefined){const f=F.av[+t.dataset.avv];f.aperto=true;const v=t.value;f.valori=t.checked?[...new Set([...f.valori,v])]:f.valori.filter(x=>String(x)!==v);renderPd();return}
+  if(t.dataset.avesc!==undefined){F.av[+t.dataset.avesc].escludi=t.checked;renderPd();return}
+  if(t.id==="avVista"&&t.value){const v=pdViste()[t.value];if(v){S.pdF={...S.pdF,av:clone(v.av||[]),scad:v.scad||"",area:v.area||"",gruppo:v.gruppo||""};S.pdHide=new Set(v.nascoste||[]);try{localStorage.setItem("pdColNascoste",JSON.stringify(v.nascoste||[]))}catch(e){}toast(`Vista «${t.value}» applicata`)}renderPd();return}
   if(t.dataset.pdcol){const H=pdNascoste(),id=+t.dataset.pdcol;if(t.checked)H.delete(id);else H.add(id);try{localStorage.setItem("pdColNascoste",JSON.stringify([...H]))}catch(e){}renderPd()}});
-$("spdBox").addEventListener("input",e=>{if(e.target.id==="pdQ"){S.pdF.q=e.target.value;clearTimeout(S.pdT);S.pdT=setTimeout(()=>{renderPd();const x=$("pdQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
+$("spdBox").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.avdet!==undefined&&S.pdF.av[+d.dataset.avdet])S.pdF.av[+d.dataset.avdet].aperto=d.open},true);
+$("spdBox").addEventListener("input",e=>{if(e.target.dataset.avq!==undefined){const i=+e.target.dataset.avq;S.pdF.av[i].q=e.target.value;S.pdF.av[i].aperto=true;renderPd();const x=document.querySelector(`[data-avq="${i}"]`);if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}return}
+  if(e.target.id==="pdQ"){S.pdF.q=e.target.value;clearTimeout(S.pdT);S.pdT=setTimeout(()=>{renderPd();const x=$("pdQ");x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
 $("spdBox").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b)return;
   if(b.id==="pdNuovo"){S.dipEd={id:0,cognome:"",nome:"",aree:S.pd.areaUtente?[S.pd.areaUtente]:[],areaId:S.pd.areaUtente||0,dettagli:[],stato:"in_forza",docs:[],versione:0};S.docEd=null;renderPdScheda();return}
   if(b.id==="pdConf"){showView("strpersconf");return}
   if(b.id==="pdXls"){pdXls();return}
   if(b.id==="pdColBtn"){S.pdColAperto=!S.pdColAperto;renderPd();return}
+  if(b.id==="pdAvBtn"||b.id==="avChiudi"){S.pdAvAperto=b.id==="pdAvBtn"?!S.pdAvAperto:false;renderPd();return}
+  if(b.id==="avReset"){S.pdF.av=[];renderPd();return}
+  if(b.dataset.avdel!==undefined){S.pdF.av.splice(+b.dataset.avdel,1);renderPd();return}
+  if(b.id==="avVistaSalva"){const n=($("avVistaNome").value||"").trim();if(!n){toast("Scrivi il nome della vista");$("avVistaNome").focus();return}const v=pdViste();v[n.trim()]={av:(S.pdF.av||[]).map(f=>({k:f.k,valori:f.valori,escludi:!!f.escludi})),scad:S.pdF.scad||"",area:S.pdF.area||"",gruppo:S.pdF.gruppo||"",nascoste:[...pdNascoste()]};pdVisteSalva(v);toast("Vista salvata");renderPd();return}
+  if(b.id==="avVistaDel"){const n=$("avVista").value;if(!n){toast("Scegli prima la vista da eliminare");return}const v=pdViste();delete v[n];pdVisteSalva(v);renderPd();return}
   if(b.dataset.pdcolall!==undefined){const H=pdNascoste();H.clear();if(b.dataset.pdcolall==="0")S.pd.tipi.forEach(t=>H.add(t.id));try{localStorage.setItem("pdColNascoste",JSON.stringify([...H]))}catch(e){}renderPd();return}
   pdClickScheda(e,b)});
 function pdXls(){if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
