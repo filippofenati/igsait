@@ -153,7 +153,8 @@ function pr_giorno_utc(string $data): array
 function tb_riferimento(array $d, ?array $k): array
 {
     if ((int)$d['timbra_fisso'] && $d['timbra_lat'] !== null && $d['timbra_lon'] !== null) return [(float)$d['timbra_lat'], (float)$d['timbra_lon'], $d['timbra_luogo'] ?: 'luogo fisso del dipendente'];
-    if ($k && $k['latitudine'] !== null && $k['longitudine'] !== null) return [(float)$k['latitudine'], (float)$k['longitudine'], 'cantiere ' . $k['codice']];
+    if ($k && $k['latitudine'] !== null && $k['longitudine'] !== null) return [(float)$k['latitudine'], (float)$k['longitudine'], 'cantiere ' . $k['codice'] . (($k['latitudine_fine'] ?? null) !== null ? ' (tratto)' : ''),
+        ($k['latitudine_fine'] ?? null) !== null ? (float)$k['latitudine_fine'] : null, ($k['longitudine_fine'] ?? null) !== null ? (float)$k['longitudine_fine'] : null];
     return [null, null, $k ? 'cantiere ' . $k['codice'] . ' (senza coordinate)' : ''];
 }
 /** Registra una timbratura (inizio o fine) con la posizione; ritorna il record. */
@@ -162,9 +163,15 @@ function tb_registra(array $d, ?int $cantiere, string $tipo, ?float $lat, ?float
     $k = null;
     if ($cantiere) { $st = db()->prepare('SELECT * FROM v_cantieri_strade WHERE id = ? AND azienda_id = ?'); $st->execute([$cantiere, $d['azienda_id']]); $k = $st->fetch() ?: null; if (!$k) errore('Cantiere non valido.'); }
     elseif (!(int)$d['timbra_fisso']) errore('Scegli il cantiere.');
-    [$rl, $rn, $rluogo] = tb_riferimento($d, $k); $cfg = pr_cfg((int)$d['azienda_id']);
+    if ($k) {   // il tratto della squadra programmata oggi su quel cantiere, se ha le coordinate, è più preciso di quello del cantiere
+        $st = db()->prepare('SELECT s.latitudine, s.longitudine, s.latitudine_fine, s.longitudine_fine FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id
+            WHERE s.cantiere_id = ? AND s.data = ? AND m.dipendente_id = ? AND s.latitudine IS NOT NULL ORDER BY s.id DESC LIMIT 1');
+        $st->execute([$k['id'], pr_oggi(), $d['id']]);
+        if ($sq = $st->fetch()) $k = array_merge($k, $sq);
+    }
+    [$rl, $rn, $rluogo, $rl2, $rn2] = tb_riferimento($d, $k) + [3 => null, 4 => null]; $cfg = pr_cfg((int)$d['azienda_id']);
     $dist = null; $esito = 'senza_gps';
-    if ($lat !== null && $lon !== null) { if ($rl === null) $esito = 'senza_rif'; else { $dist = pr_distanza($lat, $lon, $rl, $rn); $esito = $dist <= (int)$cfg['raggio'] + min(500, (int)($prec ?? 0)) ? 'ok' : 'fuori'; } }
+    if ($lat !== null && $lon !== null) { if ($rl === null) $esito = 'senza_rif'; else { $dist = (int)round($rl2 !== null ? geo_dist_tratto($lat, $lon, $rl, $rn, $rl2, $rn2) : pr_distanza($lat, $lon, $rl, $rn)); $esito = $dist <= (int)$cfg['raggio'] + min(500, (int)($prec ?? 0)) ? 'ok' : 'fuori'; } }
     db()->prepare('INSERT INTO str_timbrature (azienda_id, dipendente_id, cantiere_id, tipo, quando, lat, lon, precisione, rif_lat, rif_lon, rif_luogo, distanza, esito, origine, note, registrata, registrata_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
         ->execute([$d['azienda_id'], $d['id'], $k['id'] ?? null, $tipo, $lat, $lon, $prec, $rl, $rn, mb_substr($rluogo, 0, 150), $dist, $esito, $origine, mb_substr($nota, 0, 255), $chi]);
     $id = (int)db()->lastInsertId();

@@ -111,15 +111,34 @@ function sg_geo_input(array $in): array
     $car = (string)($in['carreggiata'] ?? ''); if ($car !== '' && !isset(SG_CARREGGIATE[$car])) errore('Carreggiata non valida.');
     $da = sg_pkm($in['pkmDa'] ?? null, 'Progressiva di inizio'); $a = sg_pkm($in['pkmA'] ?? null, 'Progressiva di fine');
     if (($da !== null || $a !== null) && !$aut) errore('Indica l\'autostrada delle progressive.');
-    return ['autostrada_id' => $aut, 'carreggiata' => $car, 'pkm_da' => $da, 'pkm_a' => $a];
+    $r = ['autostrada_id' => $aut, 'carreggiata' => $car, 'pkm_da' => $da, 'pkm_a' => $a];
+    // coordinate di inizio e fine del tratto («lat, long» come si copiano da una mappa)
+    foreach (['coordInizio' => ['latitudine', 'longitudine', 'inizio'], 'coordFine' => ['latitudine_fine', 'longitudine_fine', 'fine']] as $k => [$cla, $clo, $n]) if (array_key_exists($k, $in)) {
+        $t = trim(str_replace(';', ',', (string)$in[$k]));
+        if ($t === '') { $r[$cla] = null; $r[$clo] = null; continue; }
+        if (!preg_match('/^(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/', $t, $m) || abs((float)$m[1]) > 90 || abs((float)$m[2]) > 180) errore("Coordinate di $n non valide: scrivi «latitudine, longitudine» (es. 44.53037, 11.34190).");
+        $r[$cla] = round((float)$m[1], 7); $r[$clo] = round((float)$m[2], 7);
+    }
+    return $r;
+}
+/** Distanza (m) di un punto dal tratto tra due punti (o dal punto, se ce n'è uno solo). */
+function geo_dist_tratto(float $la, float $lo, float $la1, float $lo1, ?float $la2, ?float $lo2): float
+{
+    $kx = 111320 * cos(deg2rad($la)); $ky = 110540;
+    $px = ($lo - $lo1) * $kx; $py = ($la - $la1) * $ky;
+    if ($la2 === null || $lo2 === null) return sqrt($px * $px + $py * $py);
+    $vx = ($lo2 - $lo1) * $kx; $vy = ($la2 - $la1) * $ky; $l2 = $vx * $vx + $vy * $vy;
+    $t = $l2 > 0 ? max(0, min(1, ($px * $vx + $py * $vy) / $l2)) : 0;
+    $dx = $px - $t * $vx; $dy = $py - $t * $vy; return sqrt($dx * $dx + $dy * $dy);
 }
 function sg_geo_json(array $r): array
 {
     $n = fn($k) => isset($r[$k]) && $r[$k] !== null ? (float)$r[$k] : null;
     $aut = (int)($r['autostrada_id'] ?? 0);
     return ['autostradaId' => $aut, 'autostrada' => $aut ? (string)db()->query("SELECT codice FROM str_autostrade WHERE id = $aut")->fetchColumn() : '', 'carreggiata' => (string)($r['carreggiata'] ?? ''),
-        'pkmDa' => $n('pkm_da'), 'pkmA' => $n('pkm_a')];
+        'pkmDa' => $n('pkm_da'), 'pkmA' => $n('pkm_a'), 'coordInizio' => geo_coord_testo($r['latitudine'] ?? null, $r['longitudine'] ?? null), 'coordFine' => geo_coord_testo($r['latitudine_fine'] ?? null, $r['longitudine_fine'] ?? null)];
 }
+function geo_coord_testo($la, $lo): string { return $la === null || $lo === null || $la === '' ? '' : rtrim(rtrim(number_format((float)$la, 6, '.', ''), '0'), '.') . ', ' . rtrim(rtrim(number_format((float)$lo, 6, '.', ''), '0'), '.'); }
 function sg_geo_testo(array $g): string
 {
     if (!$g['autostradaId']) return '';

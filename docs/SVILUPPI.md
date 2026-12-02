@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v135 — Portale Autostrade (AGE) e coordinate del tratto (schema 86)
+
+- `lib/age.php`: collegamento al portale «Google Earth Enterprise per Autostrade» dal server (accesso con le credenziali delle impostazioni, password cifrata, sessione rinnovata da sola): elenco dei rami ASPI (`age_rami`, in memoria un giorno), **coordinate da progressiva** per carreggiata crescente/decrescente o asse (`age_km_coord`, servizio `lanciaRecuperaKma`), oggetti vicini a un punto (`age_vicino`: svincoli, barriere, curve, dossi, piazzole, segnali…), **cantieri SIV** in un'area (`age_siv`). Azioni di aggiorna.php per impostare le credenziali e provare i servizi.
+- Coordinate dalla progressiva (`sg_pkm`): prima il portale Autostrade (per la carreggiata scelta), poi i punti noti di prima.
+- Coordinate di **inizio e fine** del tratto su cantiere (`cantieri.latitudine_fine/longitudine_fine`), squadra del programma lavori e documento prestazione (nuove colonne), con il pulsante «📍 Coordinate dai km» e l'inserimento «lat, long»; il programma e il documento prestazione le ereditano dal cantiere (e il documento dalla squadra del giorno).
+- Timbratura: confronto con il tratto (distanza dal segmento tra inizio e fine) della squadra programmata quel giorno o del cantiere; luogo fisso del dipendente invariato.
+
 ### v134 — Unione dei clienti doppi Basko e Nume; controllo doppioni (schema 85)
 
 - `clienti_unisci()` (lib/riorganizza.php, azione `clienti_unisci` di aggiorna.php con backup automatico prima): il cliente che resta tiene i suoi dati e completa quelli vuoti con l'altro; passano al cliente che resta tutti i collegamenti con vincolo (trovati dal database), file collegati, contatti, storico, impostazioni, suggerimenti della posta e le colonne senza vincolo (`CLIENTI_SENZA_VINCOLO`: cliente di fatturazione dei contratti, analitica); l'unione resta nello storico del cliente.
@@ -617,6 +624,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v132 | 02/12/2026 | 84 | api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php |
 | v133 | 02/12/2026 | 85 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v134 | 02/12/2026 | 85 | aggiorna.php, lib/integrita.php, lib/riorganizza.php |
+| v135 | 02/12/2026 | 86 | aggiorna.php, api.php, assets/app.js, index.html, lib/age.php, lib/core.php, lib/presenze.php, lib/riorganizza.php, lib/segnaletica.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -4605,9 +4605,7 @@ function renderStrCantEd(){
     <label>Codice del committente<input data-sf="codiceCommittente" value="${esc(E.codiceCommittente||"")}" maxlength="80" ${ro?"disabled":""}></label>
     <label class="wide">Descrizione<input data-sf="descrizione" value="${esc(E.descrizione||"")}" required maxlength="255" placeholder="es. A14 km 120+300 carreggiata nord" ${ro?"disabled":""}></label>
     <label class="wide">Descrizione lunga<textarea data-sf="descrizioneLunga" rows="4" ${ro?"disabled":""}>${esc(E.descrizioneLunga||"")}</textarea></label>
-    <label>Latitudine<input data-sf="latitudine" id="kLat" inputmode="decimal" value="${E.latitudine!=null?esc(String(E.latitudine)):""}" placeholder="es. 44.4183 (o incolla «lat, long»)" ${ro?"disabled":""}></label>
-    <label>Longitudine<input data-sf="longitudine" id="kLng" inputmode="decimal" value="${E.longitudine!=null?esc(String(E.longitudine)):""}" placeholder="es. 12.2035" ${ro?"disabled":""}></label>
-    ${czGeoHtml("kz",E,ro)}${ro?"":`<p class="note" style="align-self:end"><button class="btn small" type="button" id="kCoord">📍 Coordinate dalla progressiva di inizio</button></p>`}
+    ${czGeoHtml("kz",E,ro)}
     <p class="note" style="align-self:end" id="kMap">${m?`<a href="${m}" target="_blank" rel="noopener">📍 Apri sulla mappa</a>`:"Coordinate in gradi decimali (WGS84)."}</p>
     <label>Committente<select data-sf="committenteId" id="kComm" data-nosearch="1" required ${ro?"disabled":""}><option value="">— scegli —</option>${S.st.committenti.filter(c=>c.attivo||c.id===+E.committenteId).map(c=>`<option value="${c.id}" ${c.id===+E.committenteId?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
     <div class="wide frm" id="kLiv" style="padding:0">${strLivelliSel(E,ro)}</div>
@@ -4627,8 +4625,7 @@ $("scaBox").addEventListener("input",e=>{const t=e.target;
     const opts=S.st.contratti.filter(n=>n.committenteId===+E.committenteId&&n.tipo===l&&`${n.codice} ${n.codiceCommittente} ${n.descrizione}`.toLowerCase().includes(q)).slice(0,100);
     sel.innerHTML=`<option value="">— ${opts.length} trovati: scegli —</option>`+opts.map(x=>`<option value="${x.id}">${esc(x.codice)} · ${esc(x.descrizione)}${x.codiceCommittente?" ("+esc(x.codiceCommittente)+")":""}</option>`).join("");return}
   if(t.id==="kQS"){S.stF={...S.stF,kQ:t.value};renderStrCant();const q=$("kQS");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
-  if(t.id==="kLat"||t.id==="kLng"){const m=t.value.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/);if(m&&t.id==="kLat"){$("kLat").value=m[1].replace(",",".");$("kLng").value=m[2].replace(",",".")}
-    const la=+$("kLat").value.replace(",","."),lo=+$("kLng").value.replace(",",".");$("kMap").innerHTML=$("kLat").value&&$("kLng").value&&!isNaN(la)&&!isNaN(lo)?`<a href="https://www.google.com/maps?q=${la},${lo}" target="_blank" rel="noopener">📍 Apri sulla mappa</a>`:"Coordinate in gradi decimali (WGS84)."}});
+  if(t.id==="kzCI"){const m=t.value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/);$("kMap").innerHTML=m?`<a href="https://www.google.com/maps?q=${m[1]},${m[2]}" target="_blank" rel="noopener">📍 Apri sulla mappa</a>`:"Coordinate in gradi decimali (WGS84)."}});
 $("scaBox").addEventListener("change",e=>{const t=e.target,F=S.stF||{};
   const fl={kCommS:"kComm",kNodoS:"kNodo",kAreaS:"kArea",kStatoS:"kStato"};if(fl[t.id]){S.stF={...F,[fl[t.id]]:t.value,...(t.id==="kCommS"?{kNodo:""}:{})};renderStrCant();return}
   if(t.id==="kTuttiS"){S.stF={...F,kTutti:t.checked};renderStrCant();return}
@@ -4645,7 +4642,6 @@ $("scaBox").addEventListener("click",async e=>{
   const tr=e.target.closest("tr[data-kid]");if(tr){S.stEd={k:"cant",...clone(S.st.cantieri.find(k=>k.id===+tr.dataset.kid))};renderStrCant();scrollTo(0,0);return}
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.stback){S.stEd=null;renderStrCant();return}
-  if(b.id==="kCoord"){const c=await czCoord("kz");if(c){$("kLat").value=c.lat;$("kLng").value=c.lon;$("kLat").dispatchEvent(new Event("input",{bubbles:true}));toast(`Coordinate dell'inizio calcolate (posizione ${c.precisione})`)}return}
   if(b.dataset.psnuova){psNuova(+b.dataset.psnuova);return}
   if(b.dataset.psapri){psApriDoc(+b.dataset.psapri);return}
   if(b.id==="kNuovo"){const F=S.stF||{};const [nt,ni]=(F.kNodo||":").split(":");S.stEd={k:"cant",id:0,attivo:1,committenteId:+F.kComm||0,...(nt?{[nt+"Id"]:+ni}:{}),areaId:S.st.areaUtente||+F.kArea||0};renderStrCant();scrollTo(0,0);return}
@@ -4653,7 +4649,7 @@ $("scaBox").addEventListener("click",async e=>{
   if(b.id==="kDel"){if(!(await ask(`Eliminare il cantiere ${S.stEd.codice} con i suoi documenti?`,"Elimina")))return;try{await api("str_cantiere_elimina",{id:S.stEd.id});toast("Cantiere eliminato");S.stEd=null;strRicarica(renderStrCant)}catch(err){strErr(err)}}
 });
 $("scaBox").addEventListener("submit",async e=>{e.preventDefault();strLeggi();const E=S.stEd;
-  try{const body={...E,...czGeoLeggi("kz"),committenteId:+E.committenteId,aqId:+E.aqId||0,attId:+E.attId||0,odlId:+E.odlId||0,areaId:+E.areaId||0,attivo:E.attivo?1:0,latitudine:String(E.latitudine??"").replace(",","."),longitudine:String(E.longitudine??"").replace(",",".")};
+  try{const body={...E,...czGeoLeggi("kz"),committenteId:+E.committenteId,aqId:+E.aqId||0,attId:+E.attId||0,odlId:+E.odlId||0,areaId:+E.areaId||0,attivo:E.attivo?1:0};
     if(strImp())body.importoStimato=strNum(E.importoStimato,"Importo stimato");
     const r=await api("str_cantiere_salva",body);toast("Cantiere salvato");await strCarica();S.stEd={k:"cant",...clone(S.st.cantieri.find(k=>k.id===r.id))};renderStrCant()}catch(err){strErr(err)}});
 /* importazione dell'elenco cantieri del gestionale (colonne: cliente, descrizione, P.IVA, C.F., località, provincia, indirizzo, livello 1-4, Cod.Cantiere, Descr.Cantiere, n. rapportino, ODL cliente) */
@@ -7003,8 +6999,19 @@ function czGeoHtml(p,g,ro){g=g||{};const A=((S.czAut||{}).autostrade||[]).filter
   const kh=(id,k,h)=>`<span class="cz-kh"><input id="${p}${id}K" data-czg="${p}" inputmode="numeric" value="${esc(k)}" placeholder="km" ${dis}><b>+</b><input id="${p}${id}H" data-czg="${p}" inputmode="numeric" value="${esc(h)}" placeholder="hm" maxlength="1" ${dis}></span>`;
   return `<label>Autostrada<select id="${p}Aut" data-czg="${p}" ${dis}><option value="">—</option>${A.map(a=>`<option value="${a.id}" ${a.id===+g.autostradaId?"selected":""}>${esc(a.codice)} · ${esc(a.nome)}</option>`).join("")}</select></label>
    <label>Carreggiata<select id="${p}Car" data-czg="${p}" data-nosearch="1" ${dis}><option value="">—</option>${Object.entries(C).map(([k,v])=>`<option value="${k}" ${k===g.carreggiata?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
-   <label>Inizio: progressiva km + hm${kh("Da",dk,dh)}</label><label>Fine: progressiva km + hm${kh("A",ak,ah)}</label>`}
-function czGeoLeggi(p){const v=id=>(($(p+id)||{}).value||"").trim();return {autostradaId:+v("Aut")||0,carreggiata:v("Car"),pkmDa:{km:v("DaK"),hm:v("DaH")},pkmA:{km:v("AK"),hm:v("AH")}}}
+   <label>Inizio: progressiva km + hm${kh("Da",dk,dh)}</label><label>Fine: progressiva km + hm${kh("A",ak,ah)}</label>
+   <label>Inizio: latitudine, longitudine<input id="${p}CI" data-czg="${p}" value="${esc(g.coordInizio||"")}" placeholder="es. 44.53037, 11.34190" ${dis}></label>
+   <label>Fine: latitudine, longitudine<input id="${p}CF" data-czg="${p}" value="${esc(g.coordFine||"")}" placeholder="es. 44.52789, 11.35228" ${dis}></label>
+   ${ro?"":`<p class="note" style="align-self:end"><button class="btn small" type="button" data-czkm="${p}">📍 Coordinate dai km</button></p>`}`}
+/* coordinate di inizio e fine dalle progressive (portale Autostrade se collegato, altrimenti punti noti) */
+async function czKmCoord(p){const g=czGeoLeggi(p);if(!g.autostradaId||g.pkmDa.km===""){toast("Indica autostrada e progressiva di inizio.");return}
+  const q=x=>`&aut=${g.autostradaId}&carr=${encodeURIComponent(g.carreggiata)}&km=${encodeURIComponent(x.km+"+"+(x.hm||"0")+"00")}`;let msg=[];
+  try{const a=await api("sg_pkm",undefined,q(g.pkmDa));$(p+"CI").value=`${a.lat}, ${a.lon}`;msg.push("inizio "+a.precisione);
+    if(g.pkmA.km!==""){const b=await api("sg_pkm",undefined,q(g.pkmA));$(p+"CF").value=`${b.lat}, ${b.lon}`;msg.push("fine "+b.precisione)}
+    $(p+"CI").dispatchEvent(new Event("input",{bubbles:true}));$(p+"CI").dispatchEvent(new Event("change",{bubbles:true}));toast("Coordinate calcolate: "+msg.join("; "),6000)}catch(err){strErr(err)}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-czkm]");if(b){e.preventDefault();czKmCoord(b.dataset.czkm)}});
+function czGeoLeggi(p){const v=id=>(($(p+id)||{}).value||"").trim();const o={autostradaId:+v("Aut")||0,carreggiata:v("Car"),pkmDa:{km:v("DaK"),hm:v("DaH")},pkmA:{km:v("AK"),hm:v("AH")}};
+  if($(p+"CI")){o.coordInizio=v("CI");o.coordFine=v("CF")}return o}
 function czGeoNum(o){const f=x=>x.km===""&&x.hm===""?null:(+x.km||0)+(+x.hm||0)/10;return {autostradaId:o.autostradaId,carreggiata:o.carreggiata,pkmDa:f(o.pkmDa),pkmA:f(o.pkmA)}}
 function czGeoTesto(g){if(!g||!+g.autostradaId)return"";const a=((S.czAut||{}).autostrade||[]).find(x=>x.id===+g.autostradaId);
   return `${a?a.codice:g.autostrada||""}${g.pkmDa!=null?" da "+czPkm(g.pkmDa):""}${g.pkmA!=null?" a "+czPkm(g.pkmA):""}${g.carreggiata?" · "+(((S.czAut||{}).carreggiate||{})[g.carreggiata]||g.carreggiata):""}`}

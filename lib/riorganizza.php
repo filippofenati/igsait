@@ -119,6 +119,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 83) riorg_4a($pdo, $T);   // v83: costi mensili e orari in una sola tabella
     if ($v < 84) riorg_4b($pdo);       // v84: rilevazione Facility con i dipendenti per id (nomi dalle viste)
     if ($v < 85) riorg_4c($pdo, $T);   // v85: registro unico delle ore (rilevazione Facility e documenti prestazione Strade)
+    if ($v < 86) geo_tratto($pdo);    // v86: coordinate di inizio e fine del tratto su cantiere, programma e documento prestazione
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -564,7 +565,7 @@ function dip_div_scrivi(int $id, string $divCodice, int $az, array $div = []): v
 
 /* ---------------- fase 1D: cantieri (tabella unica con estensioni per divisione) ---------------- */
 /** Colonne comuni del cantiere e colonne proprie di ogni divisione (tabelle cantieri_facility, cantieri_strade). */
-const CANT_BASE = ['codice', 'codice_project', 'codice_committente', 'descrizione', 'descrizione_lunga', 'cliente_id', 'cliente_fatt_id', 'destinazione_id', 'area_id', 'latitudine', 'longitudine',
+const CANT_BASE = ['codice', 'codice_project', 'codice_committente', 'descrizione', 'descrizione_lunga', 'cliente_id', 'cliente_fatt_id', 'destinazione_id', 'area_id', 'latitudine', 'longitudine', 'latitudine_fine', 'longitudine_fine',
     'autostrada_id', 'carreggiata', 'pkm_da', 'pkm_a', 'prev_inizio', 'prev_fine', 'prog_inizio', 'prog_fine', 'eff_inizio', 'eff_fine', 'note', 'attivo', 'azienda_id'];
 const CANT_EXT = ['facility' => ['id_riga', 'tipologia', 'servizio_id', 'gestione_festivi', 'ore', 'canone_mensile', 'frequenza_id', 'fatturazione', 'conto_ricavo_id', 'cdc_project'],
     'strade' => ['aq_id', 'att_id', 'odl_id', 'importo_stimato']];
@@ -851,5 +852,15 @@ function clienti_rimappa_senza_vincolo(PDO $pdo, int $tiene, int $via): array
     $n = [];
     foreach (CLIENTI_SENZA_VINCOLO as [$t, $c]) { if (!colonna_esiste($t, $c)) continue; $st = $pdo->prepare("UPDATE `$t` SET `$c` = ? WHERE `$c` = ?"); $st->execute([$tiene, $via]); if ($st->rowCount()) $n["$t.$c"] = $st->rowCount(); }
     return $n;
+}
+
+/* ---------------- coordinate di inizio e fine del tratto (v86) ---------------- */
+function geo_tratto(PDO $pdo): void
+{
+    if (!colonna_esiste('cantieri', 'latitudine_fine')) $pdo->exec('ALTER TABLE cantieri ADD latitudine_fine DECIMAL(10,7) NULL AFTER longitudine, ADD longitudine_fine DECIMAL(10,7) NULL AFTER latitudine_fine');
+    if (!colonna_esiste('str_prog_squadre', 'latitudine_fine')) $pdo->exec('ALTER TABLE str_prog_squadre ADD latitudine_fine DECIMAL(10,7) NULL AFTER longitudine, ADD longitudine_fine DECIMAL(10,7) NULL AFTER latitudine_fine');
+    if (!colonna_esiste('str_prestazioni', 'latitudine')) $pdo->exec('ALTER TABLE str_prestazioni ADD latitudine DECIMAL(10,7) NULL AFTER pkm_a, ADD longitudine DECIMAL(10,7) NULL AFTER latitudine, ADD latitudine_fine DECIMAL(10,7) NULL AFTER longitudine, ADD longitudine_fine DECIMAL(10,7) NULL AFTER latitudine_fine');
+    riorg_viste_cantieri($pdo);
+    riorg_vista_genere($pdo, 'prestazione');
 }
 

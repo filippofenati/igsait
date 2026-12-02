@@ -182,6 +182,37 @@ case 'clienti_unisci':
     $log('clienti_unisci', json_encode($out));
     esci(['ok' => true, 'backup' => $bk['file'] ?? '', 'risultato' => $out]);
 
+case 'age_credenziali':
+    // credenziali del portale Autostrade (AGE): password cifrata nelle impostazioni, mai restituita
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php';
+    age_credenziali_salva(trim((string)($in['utente'] ?? '')), (string)($in['password'] ?? ''));
+    $log('age_credenziali', 'salvate'); esci(['ok' => true, 'utente' => impostazione('age_utente', '') !== '' ? 'impostato' : '', 'password' => impostazione('age_password', '') !== '' ? 'impostata' : '']);
+
+case 'age_test':
+    // prova dei servizi del portale usati dal programma (coordinate da km, oggetti vicini, cantieri SIV)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    $R = [];
+    try {
+        foreach ((array)($in['km'] ?? []) as $k) $R['km'][] = [$k, age_km_coord((string)$k[0], (float)$k[1], (string)($k[2] ?? ''))];
+        if (isset($in['vicino'])) $R['vicino'] = array_slice(age_vicino((float)$in['vicino'][0], (float)$in['vicino'][1], (int)($in['vicino'][2] ?? 300)), 0, 60);
+        if (isset($in['siv'])) $R['siv'] = age_siv(...array_map('floatval', $in['siv']));
+    } catch (Throwable $e) { $R['errore'] = $e->getMessage(); }
+    esci(['ok' => true] + $R);
+
+case 'age_esplora':
+    // esplorazione del portale per preparare il collegamento: passi GET/POST con la sessione del server; {UTENTE} e {PASSWORD} si sostituiscono qui
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php';
+    if (!empty($in['nuova'])) @unlink(age_cookie_file());
+    $cr = age_credenziali(); $out = [];
+    foreach ((array)($in['passi'] ?? []) as $p) {
+        $post = isset($p['post']) ? array_map(fn($v) => strtr((string)$v, ['{UTENTE}' => $cr['utente'], '{PASSWORD}' => $cr['password']]), (array)$p['post']) : null;
+        try { $r = age_http((string)$p['url'], $post, (array)($p['intestazioni'] ?? [])); } catch (Throwable $e) { $out[] = ['url' => $p['url'], 'errore' => $e->getMessage()]; continue; }
+        $x = age_riassunto($r, (int)($p['testo'] ?? 3000));
+        if (!empty($p['grezzo'])) $x['grezzo'] = str_replace([$cr['password'], htmlspecialchars($cr['password'])], '***', substr($r['corpo'], (int)($p['da'] ?? 0), min(200000, (int)$p['grezzo'])));
+        $out[] = $x;
+    }
+    esci(['ok' => true, 'passi' => $out]);
+
 case 'struttura':
     // solo la struttura delle tabelle (nessun dato): per la documentazione del database
     $T = [];

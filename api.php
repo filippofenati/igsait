@@ -3620,7 +3620,7 @@ case 'str_cantiere_salva':
         'latitudine' => $coord($in['latitudine'] ?? null, 'Latitudine', 90), 'longitudine' => $coord($in['longitudine'] ?? null, 'Longitudine', 180),
         'committente_id' => (int)$k['id'], 'aq_id' => $liv['aq'], 'att_id' => $liv['att'], 'odl_id' => $liv['odl'], 'area_id' => $area, 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
     if (($campi['latitudine'] === null) !== ($campi['longitudine'] === null)) errore('Indica sia la latitudine sia la longitudine (o nessuna delle due).');
-    if (array_key_exists('autostradaId', $in)) $campi += sg_geo_input($in);
+    if (array_key_exists('autostradaId', $in)) $campi = array_merge($campi, sg_geo_input($in));
     foreach (['prev' => 'prevista', 'prog' => 'programmata', 'eff' => 'effettiva'] as $p => $n) {
         $campi["{$p}_inizio"] = data_iso($in[$p . 'Inizio'] ?? '', "data $n di inizio"); $campi["{$p}_fine"] = data_iso($in[$p . 'Fine'] ?? '', "data $n di fine");
         if ($campi["{$p}_inizio"] && $campi["{$p}_fine"] && $campi["{$p}_fine"] < $campi["{$p}_inizio"]) errore("La data $n di fine è prima di quella di inizio.");
@@ -3888,11 +3888,12 @@ case 'str_prestazione_salva':
         $meteo = true;
     }
     // autostrada e progressive: indicate nel documento, altrimenti (documento nuovo) dalla squadra programmata del giorno o dal cantiere
-    if (array_key_exists('autostradaId', $in)) { $g = sg_geo_input($in); $pdo->prepare('UPDATE str_prestazioni SET autostrada_id = ?, carreggiata = ?, pkm_da = ?, pkm_a = ? WHERE id = ?')->execute([$g['autostrada_id'], $g['carreggiata'], $g['pkm_da'], $g['pkm_a'], $id]); }
+    if (array_key_exists('autostradaId', $in)) { $g = sg_geo_input($in); $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($g))) . ' WHERE id = ?')->execute(array_merge(array_values($g), [$id])); }
     elseif (empty($in['id'])) {
-        $st = $pdo->prepare('SELECT s.autostrada_id, s.carreggiata, s.pkm_da, s.pkm_a FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC LIMIT 1');
+        $st = $pdo->prepare('SELECT s.autostrada_id, s.carreggiata, s.pkm_da, s.pkm_a, s.latitudine, s.longitudine, s.latitudine_fine, s.longitudine_fine FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC LIMIT 1');
         $st->execute([AZ(), $data, $k['id'], (int)$capo]); $g = $st->fetch() ?: (($k['autostrada_id'] ?? null) ? $k : null);
-        if ($g) $pdo->prepare('UPDATE str_prestazioni SET autostrada_id = ?, carreggiata = ?, pkm_da = ?, pkm_a = ? WHERE id = ?')->execute([$g['autostrada_id'], $g['carreggiata'], $g['pkm_da'], $g['pkm_a'], $id]); }
+        if ($g) $pdo->prepare('UPDATE str_prestazioni SET autostrada_id = ?, carreggiata = ?, pkm_da = ?, pkm_a = ?, latitudine = ?, longitudine = ?, latitudine_fine = ?, longitudine_fine = ? WHERE id = ?')
+            ->execute([$g['autostrada_id'], $g['carreggiata'], $g['pkm_da'], $g['pkm_a'], $g['latitudine'] ?? null, $g['longitudine'] ?? null, $g['latitudine_fine'] ?? null, $g['longitudine_fine'] ?? null, $id]); }
     if ($righe) { $cols = array_keys($righe[0]);
         $ins = $pdo->prepare('INSERT INTO str_prest_righe (prestazione_id, ' . implode(', ', $cols) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')');
         foreach ($righe as $x) $ins->execute(array_merge([$id], array_values($x)));
@@ -4994,11 +4995,11 @@ case 'prog_squadra_salva':
         'orario' => testo($in['orario'] ?? '', 40, false, 'Orario'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
     if (array_key_exists('inizioOra', $in)) { $c['inizio_data'] = data_iso($in['inizioData'] ?? '', 'data di inizio') ?: null; $o = trim((string)($in['inizioOra'] ?? ''));
         if ($o !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $o)) errore('Ora di inizio non valida (hh:mm).'); $c['inizio_ora'] = $o === '' ? null : $o . ':00'; }
-    if (array_key_exists('autostradaId', $in)) $c += sg_geo_input($in);
+    if (array_key_exists('autostradaId', $in)) $c = array_merge($c, sg_geo_input($in));
     if (array_key_exists('lat', $in)) { $la = $in['lat']; $lo = $in['lon'] ?? null;
         $c['latitudine'] = $la === null || $la === '' ? null : numero_o_null($la, 'Latitudine', 90); $c['longitudine'] = $lo === null || $lo === '' ? null : numero_o_null($lo, 'Longitudine', 180); }
     $geoDa = function (int $sid, ?int $kid) { if (!$kid) return; $x = db()->query("SELECT autostrada_id, pkm_da FROM str_prog_squadre WHERE id = $sid")->fetch(); if ($x['autostrada_id'] || $x['pkm_da'] !== null) return;
-        db()->prepare('UPDATE str_prog_squadre s JOIN v_cantieri_strade k ON k.id = ? SET s.autostrada_id = k.autostrada_id, s.carreggiata = k.carreggiata, s.pkm_da = k.pkm_da, s.pkm_a = k.pkm_a, s.latitudine = k.latitudine, s.longitudine = k.longitudine WHERE s.id = ?')->execute([$kid, $sid]); };
+        db()->prepare('UPDATE str_prog_squadre s JOIN v_cantieri_strade k ON k.id = ? SET s.autostrada_id = k.autostrada_id, s.carreggiata = k.carreggiata, s.pkm_da = k.pkm_da, s.pkm_a = k.pkm_a, s.latitudine = k.latitudine, s.longitudine = k.longitudine, s.latitudine_fine = k.latitudine_fine, s.longitudine_fine = k.longitudine_fine WHERE s.id = ?')->execute([$kid, $sid]); };
     if ($id) {
         $s = sq_squadra($u, $id);
         if (isset($c['autostrada_id']) || array_key_exists('pkm_da', $c)) { if ((int)$s['autostrada_id'] !== (int)$c['autostrada_id'] || (string)$s['pkm_da'] !== (string)($c['pkm_da'] === null ? null : number_format($c['pkm_da'], 3, '.', '')) || (string)$s['pkm_a'] !== (string)($c['pkm_a'] === null ? null : number_format($c['pkm_a'], 3, '.', '')) || $s['carreggiata'] !== $c['carreggiata']) { $c['verifica'] = null; $c['verifica_il'] = null; if (!array_key_exists('lat', $in)) { $c['latitudine'] = null; $c['longitudine'] = null; } } }
@@ -5212,6 +5213,12 @@ case 'aut_cippi':
 case 'sg_pkm':
     // coordinate di una progressiva (per cantiere, programma e prestazione)
     str_richiedi(); $aid = (int)($_GET['aut'] ?? 0); $km = sg_pkm($_GET['km'] ?? '', 'Progressiva'); if (!$aid || $km === null) errore('Indica autostrada e progressiva.');
+    if (age_attivo()) {   // prima il portale di Autostrade (dati ufficiali per carreggiata), poi i punti noti
+        $cod = (string)db()->query('SELECT codice FROM str_autostrade WHERE id = ' . $aid)->fetchColumn();
+        try { $g = age_km_coord($cod, (float)$km, in_array($_GET['carr'] ?? '', ['crescente', 'decrescente'], true) ? $_GET['carr'] : '');
+            if ($g) json_out(['ok' => true, 'lat' => $g['lat'], 'lon' => $g['lon'], 'precisione' => 'dal portale Autostrade' . ($g['carreggiata'] ? ', carreggiata ' . $g['carreggiata'] : ', asse'), 'fonte' => 'autostrade']); }
+        catch (Throwable $e) { error_log('age_km_coord: ' . $e->getMessage()); }
+    }
     $P = sg_ancore($aid); if (count($P) < 2) errore('Per questa autostrada non ci sono ancora punti noti (cippi chilometrici di OpenStreetMap o inizi di cantieri con progressiva e coordinate): indica le coordinate a mano o dalla mappa.');
     $c = sg_coord($P, $km); if (!$c) errore('Non ci sono punti noti vicino a ' . sg_pkm_testo($km) . ': indica le coordinate a mano o dalla mappa (diventano un punto noto per le prossime volte).');
     json_out(['ok' => true, 'lat' => round($c['lat'], 7), 'lon' => round($c['lon'], 7), 'precisione' => $c['precisione']]);
@@ -7578,7 +7585,7 @@ function str_cantiere_json(array $k, bool $imp): array
         'descrizioneLunga' => $k['descrizione_lunga'] ?? '', 'latitudine' => $k['latitudine'] === null ? null : (float)$k['latitudine'], 'longitudine' => $k['longitudine'] === null ? null : (float)$k['longitudine'],
         'committenteId' => (int)$k['committente_id'], 'aqId' => (int)($k['aq_id'] ?? 0), 'attId' => (int)($k['att_id'] ?? 0), 'odlId' => (int)($k['odl_id'] ?? 0), 'areaId' => (int)($k['area_id'] ?? 0), 'area' => $k['area'] ?? '',
         'note' => $k['note'] ?? '', 'attivo' => (int)$k['attivo'], 'nAllegati' => (int)($k['n_all'] ?? 0), 'autostradaId' => (int)($k['autostrada_id'] ?? 0), 'carreggiata' => (string)($k['carreggiata'] ?? ''),
-        'pkmDa' => isset($k['pkm_da']) ? (float)$k['pkm_da'] : null, 'pkmA' => isset($k['pkm_a']) ? (float)$k['pkm_a'] : null, 'aggiornato' => $k['aggiornato'], 'aggiornatoDa' => $k['aggiornato_da']];
+        'pkmDa' => isset($k['pkm_da']) ? (float)$k['pkm_da'] : null, 'pkmA' => isset($k['pkm_a']) ? (float)$k['pkm_a'] : null, 'coordInizio' => geo_coord_testo($k['latitudine'] ?? null, $k['longitudine'] ?? null), 'coordFine' => geo_coord_testo($k['latitudine_fine'] ?? null, $k['longitudine_fine'] ?? null), 'aggiornato' => $k['aggiornato'], 'aggiornatoDa' => $k['aggiornato_da']];
     foreach (['prev', 'prog', 'eff'] as $p) { $j[$p . 'Inizio'] = $k[$p . '_inizio'] ?? ''; $j[$p . 'Fine'] = $k[$p . '_fine'] ?? ''; }
     if ($imp) $j['importoStimato'] = $k['importo_stimato'] === null ? null : (float)$k['importo_stimato'];
     return $j;
@@ -7839,7 +7846,7 @@ function str_prestazione_json(array $p, bool $righe = false): array
         'meteo' => $p['meteo_il'] ? ['tmin' => $p['meteo_tmin'] === null ? null : (float)$p['meteo_tmin'], 'tmax' => $p['meteo_tmax'] === null ? null : (float)$p['meteo_tmax'], 'codice' => $p['meteo_codice'] === null ? null : (int)$p['meteo_codice'],
             'descr' => $p['meteo_descr'], 'pioggia' => $p['meteo_pioggia'] === null ? null : (float)$p['meteo_pioggia'], 'vento' => $p['meteo_vento'] === null ? null : (float)$p['meteo_vento'], 'link' => $p['meteo_link'], 'il' => $p['meteo_il']] : null,
         'meteoErrore' => $p['meteo_errore'], 'meteoFonte' => $p['meteo_fonte'] ?? '', 'autostradaId' => (int)($p['autostrada_id'] ?? 0), 'carreggiata' => (string)($p['carreggiata'] ?? ''),
-        'pkmDa' => isset($p['pkm_da']) ? (float)$p['pkm_da'] : null, 'pkmA' => isset($p['pkm_a']) ? (float)$p['pkm_a'] : null, 'caposquadraId' => (int)($p['caposquadra_id'] ?? 0), 'furgoneId' => (int)($p['furgone_id'] ?? 0), 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da']];
+        'pkmDa' => isset($p['pkm_da']) ? (float)$p['pkm_da'] : null, 'pkmA' => isset($p['pkm_a']) ? (float)$p['pkm_a'] : null, 'coordInizio' => geo_coord_testo($p['latitudine'] ?? null, $p['longitudine'] ?? null), 'coordFine' => geo_coord_testo($p['latitudine_fine'] ?? null, $p['longitudine_fine'] ?? null), 'caposquadraId' => (int)($p['caposquadra_id'] ?? 0), 'furgoneId' => (int)($p['furgone_id'] ?? 0), 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da']];
     foreach (['k_codice' => 'cantiere', 'k_desc' => 'cantiereDesc', 'ore_personale' => 'orePersonale', 'ore_mezzi' => 'oreMezzi', 'ore_attr' => 'oreAttrezzature', 'n_mat' => 'nMateriali'] as $c => $k)
         if (array_key_exists($c, $p)) $j[$k] = in_array($c, ['k_codice', 'k_desc'], true) ? $p[$c] : (float)$p[$c];
     if ($righe) {

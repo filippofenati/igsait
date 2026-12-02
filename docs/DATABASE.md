@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 85** (137 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 86** (137 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -615,6 +615,8 @@ Anagrafica del cantiere (luogo di lavoro): cliente, destinazione, area, servizio
 | `descrizione_lunga` | text | sì | NULL |  |
 | `latitudine` | decimal(10,7) | sì | NULL |  |
 | `longitudine` | decimal(10,7) | sì | NULL |  |
+| `latitudine_fine` | decimal(10,7) | sì | NULL |  |
+| `longitudine_fine` | decimal(10,7) | sì | NULL |  |
 | `autostrada_id` | int(11) | sì | NULL | → `str_autostrade.id` |
 | `carreggiata` | varchar(12) |  | '' |  |
 | `pkm_da` | decimal(8,3) | sì | NULL |  |
@@ -1692,6 +1694,10 @@ Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n
 | `carreggiata` | varchar(12) |  | '' |  |
 | `pkm_da` | decimal(8,3) | sì | NULL |  |
 | `pkm_a` | decimal(8,3) | sì | NULL |  |
+| `latitudine` | decimal(10,7) | sì | NULL |  |
+| `longitudine` | decimal(10,7) | sì | NULL |  |
+| `latitudine_fine` | decimal(10,7) | sì | NULL |  |
+| `longitudine_fine` | decimal(10,7) | sì | NULL |  |
 | `meteo_tmin` | decimal(4,1) | sì | NULL |  |
 | `meteo_tmax` | decimal(4,1) | sì | NULL |  |
 | `meteo_codice` | smallint(6) | sì | NULL |  |
@@ -3098,6 +3104,8 @@ Relazioni: `riga_id` → `str_segn_righe` (vincolo FK, alla cancellazione: casca
 | `pkm_a` | decimal(8,3) | sì | NULL |  |
 | `latitudine` | decimal(10,7) | sì | NULL |  |
 | `longitudine` | decimal(10,7) | sì | NULL |  |
+| `latitudine_fine` | decimal(10,7) | sì | NULL |  |
+| `longitudine_fine` | decimal(10,7) | sì | NULL |  |
 | `area_id` | int(11) | sì | NULL | → `aree.id` |
 | `descrizione` | text | sì | NULL |  |
 | `turno` | varchar(20) |  | 'diurno' |  |
