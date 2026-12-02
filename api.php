@@ -292,7 +292,7 @@ case 'mese':
     $assenze = $st->fetchAll();
     $coll = [];
     $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, r.id AS rid, r.stato, q.id AS qid, q.anno AS qanno, q.numero, q.oggetto, s.id AS sid, s.anno AS sanno, s.numero AS snum, s.oggetto AS sogg
-        FROM collegamenti_extra c JOIN rapportini r ON r.id = c.rapportino_id LEFT JOIN richieste_extra q ON q.id = r.richiesta_id LEFT JOIN v_segnalazioni s ON s.id = r.segnalazione_id
+        FROM collegamenti_extra c JOIN v_rapportini r ON r.id = c.rapportino_id LEFT JOIN v_richieste_extra q ON q.id = r.richiesta_id LEFT JOIN v_segnalazioni s ON s.id = r.segnalazione_id
         JOIN v_cantieri_facility k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
     $st->execute($base);
     foreach ($st as $r) $coll[] = ['cantiereId' => (int)$r['cantiere_id'], 'riga' => $r['riga'], 'giorno' => (int)$r['giorno'], 'rapportinoId' => (int)$r['rid'],
@@ -310,7 +310,7 @@ case 'cella_salva':
     $riga = (string)($in['riga'] ?? '');
     $dip = norm_nome(nome_riga((int)$c['id'], $y, $m, $riga));
     $data = sprintf('%04d-%02d-%02d', $y, $m, $g);
-    $st = db()->prepare("SELECT r.id FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND ce.giorno = ? AND r.stato IN ('fatturabile','fatturato')");
+    $st = db()->prepare("SELECT r.id FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND ce.giorno = ? AND r.stato IN ('fatturabile','fatturato')");
     $st->execute([$c['id'], $y, $m, $riga, $g]);
     if ($st->fetch()) errore('Queste ore sono collegate a un rapportino già mandato in fatturazione: non si possono modificare.', 409);
     $val = $in['valore'] ?? null;
@@ -373,7 +373,7 @@ case 'riga_mese_elimina':
     $in = input();
     [$c, $y, $m] = cantiere_mese_modificabile($u, $in);
     $id = (int)($in['id'] ?? 0);
-    $st = db()->prepare("SELECT COUNT(*) n FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND r.stato IN ('fatturabile','fatturato')");
+    $st = db()->prepare("SELECT COUNT(*) n FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND r.stato IN ('fatturabile','fatturato')");
     $st->execute([$c['id'], $y, $m, 'x' . $id]);
     if ((int)$st->fetch()['n'] > 0) errore('La riga ha ore collegate a un rapportino mandato in fatturazione: non può essere eliminata.');
     db()->prepare('DELETE FROM collegamenti_extra WHERE cantiere_id = ? AND anno = ? AND mese = ? AND riga = ?')->execute([$c['id'], $y, $m, 'x' . $id]);
@@ -811,13 +811,13 @@ case 'richieste':
     [$w, $p] = solo_area($u, 'k');
     $sql = "SELECT q.*, c.ragione_sociale, cf.ragione_sociale AS cliente_fatt, d.nome AS destinazione, k0.nome AS cantiere, s.nome AS servizio,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'richiesta' AND a.ref_id = q.id) AS n_allegati,
-        (SELECT COUNT(*) FROM rapportini r WHERE r.richiesta_id = q.id) AS n_rapportini,
+        (SELECT COUNT(*) FROM v_rapportini r WHERE r.richiesta_id = q.id) AS n_rapportini,
         (SELECT CONCAT(pv.id, '|', pv.numero, '/', pv.revisione) FROM preventivi pv WHERE pv.richiesta_id = q.id ORDER BY pv.id DESC LIMIT 1) AS prev_orig,
         (SELECT ROUND(SUM(rr.quantita * rr.prezzo), 2) FROM richiesta_righe rr WHERE rr.richiesta_id = q.id) AS tot_rendiconto,
-        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id
             LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
             WHERE r.richiesta_id = q.id) AS ore_collegate
-        FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN clienti cf ON cf.id = q.cliente_fatt_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
+        FROM v_richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN clienti cf ON cf.id = q.cliente_fatt_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
         LEFT JOIN v_cantieri_facility k0 ON k0.id = q.cantiere_id LEFT JOIN servizi s ON s.id = q.servizio_id
         WHERE q.azienda_id = " . AZ() . " AND " . ($p ? "((q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM v_cantieri_facility k WHERE k.id = q.cantiere_id AND $w))
            OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM v_cantieri_facility k WHERE (k.cliente_id = q.cliente_id OR k.destinazione_id = q.destinazione_id) AND $w)))" : '1=1') . "
@@ -855,18 +855,11 @@ case 'richiesta_salva':
     $pdo->beginTransaction();
     if ($id) {
         richiesta_visibile($u, $id);
-        $pdo->prepare('UPDATE richieste_extra SET data_richiesta = ?, cliente_id = ?, destinazione_id = ?, cantiere_id = ?, servizio_id = ?, oggetto = ?, descrizione = ?, categoria = ?,
-            importo = ?, budget_ore = ?, stato = ?, cliente_fatt_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
-            ->execute([$data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $cliFatt, $u['username'], $id]);
+        gen_scrivi('richiesta', $id, ['data_richiesta' => $data, 'cliente_id' => $cli, 'destinazione_id' => $dest, 'cantiere_id' => $cant, 'servizio_id' => $serv, 'oggetto' => $ogg, 'descrizione' => $desc,
+            'categoria' => $cat, 'importo' => $imp, 'budget_ore' => $ore, 'stato' => $stato, 'cliente_fatt_id' => $cliFatt], $u['username']);
     } else {
-        $anno = (int)substr($data, 0, 4);
-        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 AS n FROM richieste_extra WHERE anno = ? AND azienda_id = ? FOR UPDATE');
-        $st->execute([$anno, AZ()]);
-        $num = (int)$st->fetch()['n'];
-        $pdo->prepare('INSERT INTO richieste_extra (anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, servizio_id, oggetto, descrizione, categoria, importo, budget_ore, stato, cliente_fatt_id, aggiornato_da, azienda_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$anno, $num, $data, $cli, $dest, $cant, $serv, $ogg, $desc, $cat, $imp, $ore, $stato, $cliFatt, $u['username'], AZ()]);
-        $id = (int)$pdo->lastInsertId();
+        $id = gen_scrivi('richiesta', 0, ['azienda_id' => AZ(), 'data_richiesta' => $data, 'cliente_id' => $cli, 'destinazione_id' => $dest, 'cantiere_id' => $cant, 'servizio_id' => $serv, 'oggetto' => $ogg,
+            'descrizione' => $desc, 'categoria' => $cat, 'importo' => $imp, 'budget_ore' => $ore, 'stato' => $stato, 'cliente_fatt_id' => $cliFatt], $u['username']);
     }
     $pdo->commit();
     registra('richiesta_salva', $ogg);
@@ -878,7 +871,7 @@ case 'richiesta_elimina':
     richiesta_visibile($u, $id);
     verifica_eliminabile('richieste_extra', $id, 'la richiesta', 'puoi segnarla come chiusa');
     elimina_allegati('richiesta', $id);
-    db()->prepare('DELETE FROM richieste_extra WHERE id = ?')->execute([$id]);
+    db()->prepare('DELETE FROM md_teste WHERE id = (SELECT testa_id FROM richieste_extra WHERE id = ?)')->execute([$id]);
     registra('richiesta_elimina', (string)$id);
     json_out(['ok' => true]);
 
@@ -889,11 +882,11 @@ case 'rapportini':
     $st = db()->prepare("SELECT r.*, q.anno AS qanno, q.numero, q.oggetto, q.importo, q.budget_ore, q.categoria, q.cliente_id, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, (SELECT nome FROM aziende WHERE id = k.azienda_id) AS azienda,
         (SELECT ragione_sociale FROM clienti WHERE id = COALESCE(q.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id)) AS cliente_fatt,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
-        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
         (SELECT MAX(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS al,
         (SELECT COUNT(*) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS n_celle
-        FROM rapportini r JOIN richieste_extra q ON q.id = r.richiesta_id JOIN v_cantieri_facility k ON k.id = r.cantiere_id JOIN clienti c ON c.id = k.cliente_id
+        FROM v_rapportini r JOIN v_richieste_extra q ON q.id = r.richiesta_id JOIN v_cantieri_facility k ON k.id = r.cantiere_id JOIN clienti c ON c.id = k.cliente_id
         LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE $w ORDER BY r.id DESC");
     $st->execute($p);
     $rows = $st->fetchAll();
@@ -954,10 +947,9 @@ case 'rapportino_salva':
         if ($chius) $pdo->prepare('UPDATE rapportini SET data_chiusura = ? WHERE id = ?')->execute([$chius, $id]);
         if ((int)$r['richiesta_id'] !== (int)$q['id'] || (int)$r['segnalazione_id'] !== $sid || (int)$r['cantiere_id'] !== (int)$c['id']) errore('Il rapportino scelto appartiene a un\'altra richiesta o segnalazione, o a un altro cantiere.');
         if (in_array($r['stato'], STATI_RAP_BLOCCATI, true)) errore('Il rapportino è già in fatturazione: non si possono aggiungere ore.');
-        if ($note !== '') $pdo->prepare('UPDATE rapportini SET note = ? WHERE id = ?')->execute([$note, $id]);
+        if ($note !== '') gen_scrivi('rapportino', $id, ['note' => $note], $u['username']);
     } else {
-        $pdo->prepare('INSERT INTO rapportini (richiesta_id, segnalazione_id, cantiere_id, note, creato_da, data_chiusura) VALUES (?, ?, ?, ?, ?, ?)')->execute([$q['id'], $sid ?: null, $c['id'], $note, $u['username'], $chius]);
-        $id = (int)$pdo->lastInsertId();
+        $id = gen_scrivi('rapportino', 0, ['richiesta_id' => $q['id'], 'segnalazione_id' => $sid ?: null, 'cantiere_id' => $c['id'], 'note' => $note, 'data_chiusura' => $chius], $u['username']);
     }
     blocca_se_fatturate($c['id'], $y, $m, $celle, $id);
     $ins = $pdo->prepare('INSERT INTO collegamenti_extra (rapportino_id, cantiere_id, anno, mese, riga, giorno) VALUES (?, ?, ?, ?, ?, ?)
@@ -1009,8 +1001,9 @@ case 'rapportino_stato':
     $num = testo($in['numeroFattura'] ?? $r['riferimento_fattura'], 80, false, 'Numero fattura');
     $dataF = array_key_exists('dataFattura', $in) ? data_iso($in['dataFattura'], 'data fattura') : $r['data_fattura'];
     if ($nuovo === 'fatturato' && $num === '') errore('Indica il numero della fattura.');
-    $set = 'stato = ?, riferimento_fattura = ?, data_fattura = ?';
-    $par = [$nuovo, $nuovo === 'fatturato' ? $num : '', $nuovo === 'fatturato' ? $dataF : null];
+    $set = 'riferimento_fattura = ?, data_fattura = ?';
+    $par = [$nuovo === 'fatturato' ? $num : '', $nuovo === 'fatturato' ? $dataF : null];
+    gen_scrivi('rapportino', (int)$r['id'], ['stato' => $nuovo], $u['username']);
     if ($nuovo === 'eseguito' && $da === 'in_corso') { $set .= ', eseguito_il = UTC_TIMESTAMP(), eseguito_da = ?'; $par[] = $u['username']; }
     if ($nuovo === 'in_corso') { $set .= ", eseguito_il = NULL, eseguito_da = ''"; }
     if ($nuovo === 'fatturato' && $da !== 'fatturato') { $set .= ', fatturato_il = UTC_TIMESTAMP(), fatturato_da = ?'; $par[] = $u['username']; }
@@ -1040,7 +1033,7 @@ case 'rapportino_elimina':
     $st->execute([$r['id']]);
     foreach ($st as $am) if (stato_cantiere((int)$r['cantiere_id'], (int)$am['anno'], (int)$am['mese']) !== 'da_inserire') errore('Il cantiere è già inserito/controllato per ' . $am['mese'] . '/' . $am['anno'] . ': riporta prima lo stato indietro.', 409);
     elimina_allegati('rapportino', (int)$r['id']);
-    db()->prepare('DELETE FROM rapportini WHERE id = ?')->execute([$r['id']]);
+    db()->prepare('DELETE FROM md_teste WHERE id = (SELECT testa_id FROM rapportini WHERE id = ?)')->execute([$r['id']]);
     registra('rapportino_elimina', "rapportino {$r['id']}");
     json_out(['ok' => true]);
 
@@ -1418,8 +1411,7 @@ case 'rapportino_manuale':
     $k = cantiere_visibile($u, $cid);
     if (!richiesta_per_cantiere($q, $k)) errore('Il cantiere non riguarda questa richiesta.');
     $note = testo($in['note'] ?? '', 255, false, 'Note');
-    db()->prepare('INSERT INTO rapportini (richiesta_id, cantiere_id, note, creato_da, manuale, data_chiusura) VALUES (?, ?, ?, ?, 1, ?)')->execute([$q['id'], $cid, $note, $u['username'], data_iso($in['dataChiusura'] ?? '', 'data chiusura')]);
-    $id = (int)db()->lastInsertId();
+    $id = gen_scrivi('rapportino', 0, ['richiesta_id' => $q['id'], 'cantiere_id' => $cid, 'note' => $note, 'manuale' => 1, 'data_chiusura' => data_iso($in['dataChiusura'] ?? '', 'data chiusura')], $u['username']);
     registra('rapportino_manuale', "rapportino $id richiesta {$q['id']}");
     json_out(['ok' => true, 'id' => $id]);
 
@@ -1948,7 +1940,7 @@ case 'azzera_dati':
         if ($t === 'allegati') foreach ($righe as $a) { $src = cartella_allegati() . '/' . $a['file']; if (is_file($src)) @rename($src, "$dirB/allegati_$stamp/" . basename($a['file'])); }
     }
     // collegamenti rimasti senza oggetto
-    $pdo->exec('UPDATE preventivi SET richiesta_id = NULL WHERE richiesta_id IS NOT NULL AND richiesta_id NOT IN (SELECT id FROM richieste_extra)');
+    $pdo->exec('UPDATE preventivi SET richiesta_id = NULL WHERE richiesta_id IS NOT NULL AND richiesta_id NOT IN (SELECT id FROM v_richieste_extra)');
     foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda', 'str_cantiere' => 'cantieri', 'str_aq' => 'str_accordi_quadro', 'str_att' => 'str_attuativi', 'str_odl' => 'str_odl', 'str_dipendente' => 'dipendenti'] as $og => $tab) $pdo->exec("DELETE FROM allegati_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
     $pdo->commit();
     registra('azzeramento_dati', ($d['nome'] ?? '') . ' ' . nome_azienda(AZ()) . ': ' . implode(', ', $scelti) . ' ' . json_encode($conti));
@@ -1981,7 +1973,7 @@ case 'importa':
         $pdo->exec('DELETE FROM assunzioni WHERE cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ' . AZ() . ')' . ($idsA ? ' AND id_riga NOT IN (' . implode(',', $idsA) . ')' : ''));
         $pdo->exec("DELETE FROM cantieri WHERE azienda_id = " . AZ() . " AND id IN (SELECT cantiere_id FROM cantieri_facility) AND id NOT IN (SELECT cantiere_id FROM stato_mese WHERE stato <> 'da_inserire')
             AND id NOT IN (SELECT cantiere_id FROM rate_fatturazione) AND id NOT IN (SELECT cantiere_id FROM movimenti_analitici WHERE cantiere_id IS NOT NULL)
-            AND id NOT IN (SELECT cantiere_id FROM rapportini)" . ($idsP ? ' AND id NOT IN (SELECT cantiere_id FROM cantieri_facility WHERE id_riga IN (' . implode(',', $idsP) . '))' : ''));
+            AND id NOT IN (SELECT cantiere_id FROM v_rapportini)" . ($idsP ? ' AND id NOT IN (SELECT cantiere_id FROM cantieri_facility WHERE id_riga IN (' . implode(',', $idsP) . '))' : ''));
     }
     $trovaCliente = $pdo->prepare('SELECT id FROM clienti WHERE LOWER(ragione_sociale) = LOWER(?) AND azienda_id = ' . AZ() . ' LIMIT 1');
     $nuovoCliente = $pdo->prepare('INSERT INTO clienti (ragione_sociale, aggiornato, aggiornato_da, azienda_id) VALUES (?, UTC_TIMESTAMP(), ?, ' . AZ() . ')');
@@ -2374,7 +2366,7 @@ case 'confronto':
     // richieste extra: valore (rendicontazione, o importo) nel mese di chiusura dei rapportini
     $st = db()->prepare("SELECT q.id, q.anno, q.numero, q.oggetto, q.importo, COALESCE(q.cantiere_id, MIN(r.cantiere_id)) cant, MAX(r.data_chiusura) chiusura,
         (SELECT ROUND(SUM(rr.quantita * rr.prezzo), 2) FROM richiesta_righe rr WHERE rr.richiesta_id = q.id) rend
-        FROM richieste_extra q JOIN rapportini r ON r.richiesta_id = q.id WHERE q.azienda_id = ? GROUP BY q.id HAVING chiusura BETWEEN ? AND ?");
+        FROM v_richieste_extra q JOIN v_rapportini r ON r.richiesta_id = q.id WHERE q.azienda_id = ? GROUP BY q.id HAVING chiusura BETWEEN ? AND ?");
     $st->execute([AZ(), $dal, $al]);
     $ric = [];
     foreach ($st as $r) $ric[] = ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'oggetto' => $r['oggetto'], 'cantiereId' => (int)$r['cant'], 'ym' => substr($r['chiusura'], 0, 7),
@@ -2430,7 +2422,7 @@ case 'preventivi':
     $st = db()->prepare("SELECT p.*, c.ragione_sociale, (SELECT MAX(p2.revisione) FROM preventivi p2 WHERE p2.azienda_id = p.azienda_id AND p2.anno = p.anno AND p2.numero = p.numero) AS ultima,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo IN ('prev_stampa','prev_corredo','prev_pdf') AND a.ref_id = p.id) AS n_all,
         (SELECT CONCAT(ct.numero, '/', ct.anno) FROM contratti ct WHERE ct.id = p.contratto_id) AS contr_num,
-        (SELECT CONCAT(rq.anno, '/', LPAD(rq.numero, 3, '0')) FROM richieste_extra rq WHERE rq.id = p.richiesta_id) AS ric_num
+        (SELECT CONCAT(rq.anno, '/', LPAD(rq.numero, 3, '0')) FROM v_richieste_extra rq WHERE rq.id = p.richiesta_id) AS ric_num
         FROM preventivi p LEFT JOIN clienti c ON c.id = p.cliente_id WHERE p.azienda_id = ? ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
     $st->execute([AZ()]);
     json_out(['preventivi' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'revisione' => (int)$r['revisione'], 'ultima' => (int)$r['revisione'] === (int)$r['ultima'],
@@ -3016,14 +3008,11 @@ case 'preventivo_richiesta':
     $pdo->beginTransaction();
     if ($az === 'crea') {
         $anno = (int)gmdate('Y');
-        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM richieste_extra WHERE azienda_id = ? AND anno = ? FOR UPDATE'); $st->execute([AZ(), $anno]);
-        $num = (int)$st->fetchColumn();
+        $num = gen_numero(AZ(), 'richiesta', $anno);
         $imp = $p['valore_totale'] ?? $p['importo'];
-        $pdo->prepare("INSERT INTO richieste_extra (azienda_id, anno, numero, data_richiesta, cliente_id, oggetto, descrizione, categoria, importo, stato, aggiornato_da)
-            VALUES (?, ?, ?, UTC_DATE(), ?, ?, ?, 'preventivo', ?, 'aperta', ?)")
-            ->execute([AZ(), $anno, $num, $p['cliente_id'], mb_substr('Preventivo ' . $p['numero'] . '/' . $p['revisione'] . ': ' . preg_replace('/\s+/', ' ', (string)$p['oggetto']), 0, 200),
-                $p['oggetto'], $imp, $u['username']]);
-        $qid = (int)$pdo->lastInsertId();
+        $qid = gen_scrivi('richiesta', 0, ['azienda_id' => AZ(), 'anno' => $anno, 'numero' => $num, 'data_richiesta' => gmdate('Y-m-d'), 'cliente_id' => $p['cliente_id'],
+            'oggetto' => mb_substr('Preventivo ' . $p['numero'] . '/' . $p['revisione'] . ': ' . preg_replace('/\s+/', ' ', (string)$p['oggetto']), 0, 200), 'descrizione' => $p['oggetto'], 'categoria' => 'preventivo',
+            'importo' => $imp, 'stato' => 'aperta'], $u['username']);
     } else {
         $q = richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
         $c = $pdo->prepare('SELECT COUNT(*) FROM preventivi WHERE richiesta_id = ? AND NOT (anno = ? AND numero = ?)'); $c->execute([$q['id'], $p['anno'], $p['numero']]);
@@ -3119,10 +3108,10 @@ case 'segnalazioni':
     $st = db()->prepare("SELECT s.*, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, t.nome AS tipo, ut.nome AS resp_nome, ut.username AS resp_user,
         q.anno AS qanno, q.numero AS qnum,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'segnalazione' AND a.ref_id = s.id) AS n_allegati,
-        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
             WHERE r.segnalazione_id = s.id OR (s.richiesta_id IS NOT NULL AND r.richiesta_id = s.richiesta_id)) AS ore
         FROM v_segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN v_cantieri_facility k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
-        LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN richieste_extra q ON q.id = s.richiesta_id
+        LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN v_richieste_extra q ON q.id = s.richiesta_id
         WHERE s.azienda_id = ? AND (s.cantiere_id IS NULL OR $w) ORDER BY s.anno DESC, s.numero DESC");
     $st->execute(array_merge([AZ()], $p));
     $L = array_map('segnalazione_json', $st->fetchAll());
@@ -3200,7 +3189,7 @@ case 'segnalazione_elimina':
     $s = segnalazione_visibile($u, (int)(input()['id'] ?? 0));
     verifica_eliminabile('segnalazioni', (int)$s['id'], 'la segnalazione', 'scollega prima le ore dalla Rilevazione ore, oppure annulla la segnalazione');
     elimina_allegati('segnalazione', (int)$s['id']);
-    db()->prepare('DELETE FROM md_teste WHERE id = (SELECT testa_id FROM v_segnalazioni WHERE id = ?)')->execute([$s['id']]);
+    db()->prepare('DELETE FROM md_teste WHERE id = (SELECT testa_id FROM segnalazioni WHERE id = ?)')->execute([$s['id']]);
     registra('segnalazione_elimina', segnalazione_numero($s) . ' ' . $s['oggetto']);
     json_out(['ok' => true]);
 
@@ -3213,13 +3202,9 @@ case 'segnalazione_richiesta':
     $pdo = db();
     $pdo->beginTransaction();
     $anno = (int)gmdate('Y');
-    $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM richieste_extra WHERE azienda_id = ? AND anno = ? FOR UPDATE'); $st->execute([AZ(), $anno]);
-    $num = (int)$st->fetchColumn();
-    $pdo->prepare("INSERT INTO richieste_extra (azienda_id, anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, oggetto, descrizione, categoria, stato, aggiornato_da)
-        VALUES (?, ?, ?, UTC_DATE(), ?, ?, ?, ?, ?, 'consuntivo', 'aperta', ?)")
-        ->execute([AZ(), $anno, $num, $s['cliente_id'], $s['destinazione_id'], $s['cantiere_id'], mb_substr('Segnalazione ' . segnalazione_numero($s) . ': ' . $s['oggetto'], 0, 200),
-            $s['descrizione'], $u['username']]);
-    $qid = (int)$pdo->lastInsertId();
+    $num = gen_numero(AZ(), 'richiesta', $anno);
+    $qid = gen_scrivi('richiesta', 0, ['azienda_id' => AZ(), 'anno' => $anno, 'numero' => $num, 'data_richiesta' => gmdate('Y-m-d'), 'cliente_id' => $s['cliente_id'], 'destinazione_id' => $s['destinazione_id'],
+        'cantiere_id' => $s['cantiere_id'], 'oggetto' => mb_substr('Segnalazione ' . segnalazione_numero($s) . ': ' . $s['oggetto'], 0, 200), 'descrizione' => $s['descrizione'], 'categoria' => 'consuntivo', 'stato' => 'aperta'], $u['username']);
     $pdo->prepare('UPDATE segnalazioni SET richiesta_id = ?, a_carico_cliente = 1, versione = versione + 1 WHERE id = ?')->execute([$qid, $s['id']]);   // dati propri: nella tabella della segnalazione
     $pdo->prepare('INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')
         ->execute([$s['id'], $s['stato'], sprintf('Creata la richiesta extra %d/%03d (a carico del cliente)', $anno, $num), $u['username']]);
@@ -6208,7 +6193,7 @@ case 'posta_arrivo':
     // posta in arrivo (unica per tutte le aziende) da smistare
     $u = richiedi_perm('richieste', 'L');
     $tutte = !empty($_GET['tutte']);
-    $rows = db()->query("SELECT p.*, a.nome AS azienda, r.anno, r.numero, sg.anno AS s_anno, sg.numero AS s_numero FROM posta_arrivo p LEFT JOIN aziende a ON a.id = p.azienda_id LEFT JOIN richieste_extra r ON r.id = p.richiesta_id LEFT JOIN v_segnalazioni sg ON sg.id = p.segnalazione_id
+    $rows = db()->query("SELECT p.*, a.nome AS azienda, r.anno, r.numero, sg.anno AS s_anno, sg.numero AS s_numero FROM posta_arrivo p LEFT JOIN aziende a ON a.id = p.azienda_id LEFT JOIN v_richieste_extra r ON r.id = p.richiesta_id LEFT JOIN v_segnalazioni sg ON sg.id = p.segnalazione_id
         WHERE " . ($tutte ? "p.ricevuta >= UTC_TIMESTAMP() - INTERVAL 60 DAY" : "p.stato = 'da_smistare'") . " ORDER BY p.stato = 'da_smistare' DESC, p.id DESC LIMIT 300")->fetchAll();
     $mie = array_values(array_filter(posta_aziende(), fn($a) => $u['ruolo_globale'] === 'admin' || array_filter(divisioni_utente($u, (int)$a['id']), fn($d) => $d['codice'] === 'facility' && !(int)$d['sola_lettura'])));
     $out = [];
@@ -6767,7 +6752,7 @@ function mese_analitica_aperto(array $in): array
 
 function rendiconto_bloccato(int $qid): bool
 {
-    $st = db()->prepare("SELECT COUNT(*) n FROM rapportini WHERE richiesta_id = ? AND stato IN ('fatturabile','fatturato')");
+    $st = db()->prepare("SELECT COUNT(*) n FROM v_rapportini WHERE richiesta_id = ? AND stato IN ('fatturabile','fatturato')");
     $st->execute([$qid]);
     return (int)$st->fetch()['n'] > 0;
 }
@@ -6828,7 +6813,7 @@ function richiesta_per_cantiere(array $q, array $k): bool
 
 function richiesta_visibile(array $u, int $id): array
 {
-    $st = db()->prepare('SELECT * FROM richieste_extra WHERE id = ? AND azienda_id = ?');
+    $st = db()->prepare('SELECT * FROM v_richieste_extra WHERE id = ? AND azienda_id = ?');
     $st->execute([$id, AZ()]);
     $q = $st->fetch();
     if (!$q) errore('Richiesta non trovata.', 404);
@@ -6842,7 +6827,7 @@ function richiesta_visibile(array $u, int $id): array
 
 function rapportino_visibile(array $u, int $id): array
 {
-    $st = db()->prepare('SELECT * FROM rapportini WHERE id = ?');
+    $st = db()->prepare('SELECT * FROM v_rapportini WHERE id = ?');
     $st->execute([$id]);
     $r = $st->fetch();
     if (!$r) errore('Rapportino non trovato.', 404);
@@ -6868,7 +6853,7 @@ function valida_celle($celle, int $cid, int $y, int $m): array
 
 function blocca_se_fatturate(int $cid, int $y, int $m, array $celle, int $escludi): void
 {
-    $st = db()->prepare("SELECT r.id FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id
+    $st = db()->prepare("SELECT r.id FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id
         WHERE ce.cantiere_id = ? AND ce.anno = ? AND ce.mese = ? AND ce.riga = ? AND ce.giorno = ? AND r.stato IN ('fatturabile','fatturato') AND r.id <> ?");
     foreach ($celle as [$riga, $g]) {
         $st->execute([$cid, $y, $m, $riga, $g, $escludi]);
@@ -6878,9 +6863,9 @@ function blocca_se_fatturate(int $cid, int $y, int $m, array $celle, int $esclud
 
 function pulisci_rapportini_vuoti(): void
 {
-    $vuoti = db()->query("SELECT r.id FROM rapportini r WHERE r.stato = 'in_corso' AND r.manuale = 0 AND NOT EXISTS (SELECT 1 FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id)
+    $vuoti = db()->query("SELECT r.id FROM v_rapportini r WHERE r.stato = 'in_corso' AND r.manuale = 0 AND NOT EXISTS (SELECT 1 FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id)
         AND NOT EXISTS (SELECT 1 FROM allegati a WHERE a.tipo = 'rapportino' AND a.ref_id = r.id)")->fetchAll();
-    foreach ($vuoti as $v) db()->prepare('DELETE FROM rapportini WHERE id = ?')->execute([$v['id']]);
+    foreach ($vuoti as $v) db()->prepare('DELETE FROM md_teste WHERE id = (SELECT testa_id FROM rapportini WHERE id = ?)')->execute([$v['id']]);
 }
 
 function completa_login(array $u, string $user, string $avviso = ''): void
@@ -7083,7 +7068,7 @@ function segnalazione_dettaglio(array $s): array
 {
     $st = db()->prepare("SELECT s.*, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, t.nome AS tipo, ut.nome AS resp_nome, ut.username AS resp_user, q.anno AS qanno, q.numero AS qnum
         FROM v_segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN v_cantieri_facility k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
-        LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN richieste_extra q ON q.id = s.richiesta_id WHERE s.id = ?");
+        LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN v_richieste_extra q ON q.id = s.richiesta_id WHERE s.id = ?");
     $st->execute([$s['id']]);
     $j = segnalazione_json($st->fetch());
     $st = db()->prepare('SELECT stato, nota, quando, utente FROM segnalazioni_stati WHERE segnalazione_id = ? ORDER BY id');
@@ -7095,7 +7080,7 @@ function segnalazione_dettaglio(array $s): array
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
         (SELECT MAX(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS al
-        FROM rapportini r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE r.segnalazione_id = ? OR (? > 0 AND r.richiesta_id = ?) ORDER BY r.id");
+        FROM v_rapportini r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE r.segnalazione_id = ? OR (? > 0 AND r.richiesta_id = ?) ORDER BY r.id");
     $st->execute([$s['id'], (int)$s['richiesta_id'], (int)$s['richiesta_id']]);
     $j['rapportini'] = array_map(fn($r) => ['id' => (int)$r['id'], 'stato' => $r['stato'], 'note' => $r['note'], 'cantiereId' => (int)$r['cantiere_id'], 'cantiere' => $r['cantiere'],
         'fatturabile' => $r['richiesta_id'] !== null, 'ore' => round((float)$r['ore'], 2), 'dal' => $r['dal'] ?? '', 'al' => $r['al'] ?? '', 'dataChiusura' => $r['data_chiusura'] ?? '',
@@ -7121,7 +7106,7 @@ function tipo_documento_valido($v, string $ambito): ?int
 function azzera_gruppi(): array
 {
     $d = divisione_corrente(); $fac = ($d['codice'] ?? 'facility') === 'facility';
-    $K = '(SELECT id FROM v_cantieri_facility WHERE azienda_id = :az)'; $Q = '(SELECT id FROM richieste_extra WHERE azienda_id = :az)'; $S = '(SELECT id FROM v_segnalazioni WHERE azienda_id = :az)';
+    $K = '(SELECT id FROM v_cantieri_facility WHERE azienda_id = :az)'; $Q = '(SELECT id FROM v_richieste_extra WHERE azienda_id = :az)'; $S = '(SELECT id FROM v_segnalazioni WHERE azienda_id = :az)';
     $G = [];
     if ($fac) {
         $G['previsto'] = ['titolo' => 'Rilevazione ore', 'descrizione' => 'stati dei cantieri (Inserito/Controllato), ore scritte a mano, dipendenti aggiunti nel mese, giustificativi di giornata', 'tabelle' => [
@@ -7129,12 +7114,12 @@ function azzera_gruppi(): array
             ['assenze_giornata', 'azienda_id = :az', 'giustificativi di giornata']]];
         $G['extra'] = ['titolo' => 'Richieste extra', 'descrizione' => 'richieste extra con rendicontazione, rapportini, ore collegate e allegati', 'tabelle' => [
             ['collegamenti_extra', "cantiere_id IN $K", 'giorni collegati a rapportini'],
-            ['allegati', "(tipo = 'richiesta' AND ref_id IN $Q) OR (tipo = 'rapportino' AND ref_id IN (SELECT id FROM rapportini WHERE richiesta_id IN $Q))", 'allegati'],
-            ['rapportini', "richiesta_id IN $Q", 'rapportini'], ['richiesta_righe', "richiesta_id IN $Q", 'righe di rendicontazione'], ['richieste_extra', 'azienda_id = :az', 'richieste extra']]];
+            ['allegati', "(tipo = 'richiesta' AND ref_id IN $Q) OR (tipo = 'rapportino' AND ref_id IN (SELECT id FROM v_rapportini WHERE richiesta_id IN $Q))", 'allegati'],
+            ['md_teste', "id IN (SELECT testa_id FROM (SELECT testa_id FROM v_rapportini WHERE richiesta_id IN $Q) z)", 'rapportini'], ['richiesta_righe', "richiesta_id IN $Q", 'righe di rendicontazione'], ['md_teste', "id IN (SELECT testa_id FROM (SELECT testa_id FROM v_richieste_extra WHERE azienda_id = :az) z)", 'richieste extra']]];
         $G['segnalazioni'] = ['titolo' => 'Segnalazioni', 'descrizione' => 'segnalazioni con storico, rapportini collegati, ore collegate e allegati', 'tabelle' => [
-            ['collegamenti_extra', "rapportino_id IN (SELECT id FROM rapportini WHERE segnalazione_id IN $S)", ''],
-            ['allegati', "(tipo = 'segnalazione' AND ref_id IN $S) OR (tipo = 'rapportino' AND ref_id IN (SELECT id FROM rapportini WHERE segnalazione_id IN $S))", 'allegati'],
-            ['rapportini', "segnalazione_id IN $S", 'rapportini'], ['md_teste', "id IN (SELECT testa_id FROM (SELECT testa_id FROM v_segnalazioni WHERE azienda_id = :az) z)", 'segnalazioni']]];
+            ['collegamenti_extra', "rapportino_id IN (SELECT id FROM v_rapportini WHERE segnalazione_id IN $S)", ''],
+            ['allegati', "(tipo = 'segnalazione' AND ref_id IN $S) OR (tipo = 'rapportino' AND ref_id IN (SELECT id FROM v_rapportini WHERE segnalazione_id IN $S))", 'allegati'],
+            ['md_teste', "id IN (SELECT testa_id FROM (SELECT testa_id FROM v_rapportini WHERE segnalazione_id IN $S) z)", 'rapportini'], ['md_teste', "id IN (SELECT testa_id FROM (SELECT testa_id FROM v_segnalazioni WHERE azienda_id = :az) z)", 'segnalazioni']]];
     }
     if (($d['codice'] ?? '') === 'strade') {
         // Strade: solo dati operativi. Mai committenti, listini, voci, mezzi, attrezzature, tabelle, tipi documento, CCNL, alloggi, impostazioni.
@@ -7423,13 +7408,13 @@ function preventivo_contratto_num(int $id): string
 function preventivo_richiesta_num(int $id): string
 {
     if (!$id) return '';
-    $st = db()->prepare('SELECT anno, numero FROM richieste_extra WHERE id = ?'); $st->execute([$id]); $r = $st->fetch();
+    $st = db()->prepare('SELECT anno, numero FROM v_richieste_extra WHERE id = ?'); $st->execute([$id]); $r = $st->fetch();
     return $r ? sprintf('%d/%03d', $r['anno'], $r['numero']) : '';
 }
 /** Richieste extra aperte dell'azienda, prima quelle del cliente del preventivo, non già collegate a un preventivo. */
 function preventivo_richieste_aperte(int $cli): array
 {
-    $st = db()->prepare("SELECT q.id, q.anno, q.numero, q.oggetto, q.cliente_id, c.ragione_sociale FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id
+    $st = db()->prepare("SELECT q.id, q.anno, q.numero, q.oggetto, q.cliente_id, c.ragione_sociale FROM v_richieste_extra q JOIN clienti c ON c.id = q.cliente_id
         WHERE q.azienda_id = ? AND q.stato = 'aperta' AND NOT EXISTS (SELECT 1 FROM preventivi p WHERE p.richiesta_id = q.id) ORDER BY q.cliente_id = ? DESC, q.anno DESC, q.numero DESC LIMIT 200");
     $st->execute([AZ(), $cli]);
     return array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'oggetto' => $r['oggetto'], 'cliente' => $r['ragione_sociale'], 'stessoCliente' => (int)$r['cliente_id'] === $cli], $st->fetchAll());
@@ -7458,7 +7443,7 @@ function documenti_elenco(array $u): array
         $O['cantiere'][(int)$r['id']] = $r['nome'];
         $info['cantiere'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id'], 'destinazione' => (int)($r['destinazione_id'] ?? 0)];
     }
-    foreach ($q('SELECT id, anno, numero, oggetto, cliente_id, cantiere_id, destinazione_id FROM richieste_extra WHERE azienda_id = ? ORDER BY anno DESC, numero DESC', [$az]) as $r) {
+    foreach ($q('SELECT id, anno, numero, oggetto, cliente_id, cantiere_id, destinazione_id FROM v_richieste_extra WHERE azienda_id = ? ORDER BY anno DESC, numero DESC', [$az]) as $r) {
         $O['richiesta'][(int)$r['id']] = sprintf('%d/%03d', $r['anno'], $r['numero']) . ' ' . mb_substr((string)$r['oggetto'], 0, 50);
         $info['richiesta'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id'], 'cantiere' => (int)($r['cantiere_id'] ?? 0), 'destinazione' => (int)($r['destinazione_id'] ?? 0)];
     }
@@ -7466,7 +7451,7 @@ function documenti_elenco(array $u): array
         $O['segnalazione'][(int)$r['id']] = sprintf('S%d/%03d', $r['anno'], $r['numero']) . ' ' . mb_substr((string)$r['oggetto'], 0, 50);
         $info['segnalazione'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id'], 'cantiere' => (int)($r['cantiere_id'] ?? 0), 'destinazione' => (int)($r['destinazione_id'] ?? 0)];
     }
-    foreach ($q('SELECT r.id, r.richiesta_id, r.segnalazione_id, r.cantiere_id FROM rapportini r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE k.azienda_id = ? ORDER BY r.id DESC', [$az]) as $r) {
+    foreach ($q('SELECT r.id, r.richiesta_id, r.segnalazione_id, r.cantiere_id FROM v_rapportini r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE k.azienda_id = ? ORDER BY r.id DESC', [$az]) as $r) {
         $O['rapportino'][(int)$r['id']] = 'Rapportino ' . $r['id'];
         $info['rapportino'][(int)$r['id']] = ['richiesta' => (int)($r['richiesta_id'] ?? 0), 'segnalazione' => (int)($r['segnalazione_id'] ?? 0), 'cantiere' => (int)$r['cantiere_id']];
     }

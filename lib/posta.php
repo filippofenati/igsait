@@ -356,11 +356,10 @@ function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'
         $pdo->commit();
         return [$sid, sprintf('S%d/%03d', $anno, $num)];
     }
-    $s = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM richieste_extra WHERE anno = ? AND azienda_id = ? FOR UPDATE'); $s->execute([$anno, $az]); $num = (int)$s->fetchColumn();
-    $pdo->prepare("INSERT INTO richieste_extra (anno, numero, data_richiesta, cliente_id, destinazione_id, cantiere_id, servizio_id, oggetto, descrizione, categoria, stato, cliente_fatt_id, aggiornato_da, azienda_id,
-        origine, email_mittente, email_id, riconoscimento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'preventivo', 'da_controllare', ?, ?, ?, 'email', ?, ?, ?)")
-        ->execute([$anno, $num, $A['data'], $cli, $dest, $cant ?: null, $serv, $ogg, mb_substr($intest . $desc, 0, 10000), $cliFatt, $chi, $az, mb_substr($A['da'], 0, 200), $P['message_id'], mb_substr(implode('; ', $note), 0, 2000)]);
-    $rid = (int)$pdo->lastInsertId();
+    $num = gen_numero($az, 'richiesta', $anno);
+    $rid = gen_scrivi('richiesta', 0, ['azienda_id' => $az, 'anno' => $anno, 'numero' => $num, 'data_richiesta' => $A['data'], 'cliente_id' => $cli, 'destinazione_id' => $dest, 'cantiere_id' => $cant ?: null,
+        'servizio_id' => $serv, 'oggetto' => $ogg, 'descrizione' => mb_substr($intest . $desc, 0, 10000), 'categoria' => 'preventivo', 'stato' => 'da_controllare', 'cliente_fatt_id' => $cliFatt,
+        'origine' => 'email', 'email_mittente' => mb_substr($A['da'], 0, 200), 'email_id' => $P['message_id'], 'riconoscimento' => mb_substr(implode('; ', $note), 0, 2000)], $chi);
     $cat = posta_categoria_email(); $ord = 0;
     $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, ordine, azienda_id, divisione_id) VALUES ('richiesta', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
     foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$rid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], 'email', !empty($f['email']) ? $cat : null, ++$ord, $az, divisione_di($az, 'facility')]);

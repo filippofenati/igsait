@@ -20,7 +20,7 @@ const USI_RECORD = [
         ['contratti', 'cliente_id = ?', 'contratto', 'contratti'],
         ['contratti', 'cliente_fatt_id = ?', 'contratto come cliente di fatturazione', 'contratti come cliente di fatturazione'],
         ['preventivi', 'cliente_id = ?', 'preventivo', 'preventivi'],
-        ['richieste_extra', 'cliente_id = ? OR cliente_fatt_id = ?', 'richiesta extra', 'richieste extra'],
+        ['v_richieste_extra', 'cliente_id = ? OR cliente_fatt_id = ?', 'richiesta extra', 'richieste extra'],
         ['v_segnalazioni', 'cliente_id = ?', 'segnalazione', 'segnalazioni'],
         ['listini', 'cliente_id = ?', 'listino', 'listini'],
         ['v_documenti_cliente', 'cliente_id = ?', 'documento del cliente', 'documenti del cliente'],
@@ -38,8 +38,8 @@ const USI_RECORD = [
         ['stato_mese', "cantiere_id = ? AND stato <> 'da_inserire'", 'mese inserito o controllato', 'mesi inseriti o controllati'],
         ['righe_mese', 'cantiere_id = ?', 'dipendente aggiunto in un mese', 'dipendenti aggiunti nei mesi'],
         ['celle_manuali', 'cantiere_id = ?', 'ora scritta in rilevazione', 'ore scritte in rilevazione'],
-        ['rapportini', 'cantiere_id = ?', 'rapportino', 'rapportini'],
-        ['richieste_extra', 'cantiere_id = ?', 'richiesta extra', 'richieste extra'],
+        ['v_rapportini', 'cantiere_id = ?', 'rapportino', 'rapportini'],
+        ['v_richieste_extra', 'cantiere_id = ?', 'richiesta extra', 'richieste extra'],
         ['v_segnalazioni', 'cantiere_id = ?', 'segnalazione', 'segnalazioni'],
         ['listini', 'cantiere_id = ?', 'listino', 'listini'],
         ['budget_mat', 'cantiere_id = ?', 'riga di budget materiali', 'righe di budget materiali'],
@@ -61,7 +61,7 @@ const USI_RECORD = [
     ],
     'destinazioni' => [
         ['cantieri', 'destinazione_id = ?', 'cantiere', 'cantieri'],
-        ['richieste_extra', 'destinazione_id = ?', 'richiesta extra', 'richieste extra'],
+        ['v_richieste_extra', 'destinazione_id = ?', 'richiesta extra', 'richieste extra'],
         ['v_segnalazioni', 'destinazione_id = ?', 'segnalazione', 'segnalazioni'],
         ['movimenti_analitici', 'destinazione_id = ?', 'movimento di analitica', 'movimenti di analitica'],
         ['allegati_link', "oggetto = 'destinazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
@@ -100,7 +100,7 @@ const USI_RECORD = [
     ],
     'servizi' => [
         ['cantieri', 'servizio_id = ?', 'cantiere', 'cantieri'],
-        ['richieste_extra', 'servizio_id = ?', 'richiesta extra', 'richieste extra'],
+        ['v_richieste_extra', 'servizio_id = ?', 'richiesta extra', 'richieste extra'],
         ['movimenti_analitici', 'servizio_id = ?', 'movimento di analitica', 'movimenti di analitica'],
     ],
     'frequenze_fatturazione' => [
@@ -122,18 +122,18 @@ const USI_RECORD = [
     'tipi_segnalazione' => [['v_segnalazioni', 'tipo_id = ?', 'segnalazione', 'segnalazioni']],
     'tipi_fornitore' => [['fornitori', 'FIND_IN_SET(?, tipi) > 0', 'fornitore', 'fornitori']],
     'richieste_extra' => [
-        ['rapportini', 'richiesta_id = ?', 'rapportino', 'rapportini'],
+        ['v_rapportini', 'richiesta_id = ?', 'rapportino', 'rapportini'],
         ['preventivi', 'richiesta_id = ?', 'preventivo collegato', 'preventivi collegati'],
         ['v_segnalazioni', 'richiesta_id = ?', 'segnalazione collegata', 'segnalazioni collegate'],
         ['allegati_link', "oggetto = 'richiesta' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'segnalazioni' => [
-        ['rapportini', 'segnalazione_id = ?', 'rapportino', 'rapportini'],
+        ['v_rapportini', 'segnalazione_id = ?', 'rapportino', 'rapportini'],
         ['allegati_link', "oggetto = 'segnalazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'preventivi' => [
         ['contratti', 'id = (SELECT contratto_id FROM preventivi WHERE id = ?)', 'contratto che lo evade', 'contratti che lo evadono'],
-        ['richieste_extra', 'id = (SELECT richiesta_id FROM preventivi WHERE id = ?)', 'richiesta extra che lo evade', 'richieste extra che lo evadono'],
+        ['v_richieste_extra', 'id = (SELECT richiesta_id FROM preventivi WHERE id = ?)', 'richiesta extra che lo evade', 'richieste extra che lo evadono'],
         ['allegati_link', "oggetto = 'preventivo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'str_accordi_quadro' => [['str_attuativi', 'aq_id = ?', 'attuativo', 'attuativi'], ['cantieri_strade', 'aq_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
@@ -277,7 +277,7 @@ function controlli_integrita(bool $dettagli = true): array
     $add('Fatturazione', 'Contratti con un cliente di fatturazione diverso da quello dei loro cantieri', $q("SELECT ct.id, CONCAT(ct.numero, '/', ct.anno) p, ct.azienda_id, x.ragione_sociale a, MIN(COALESCE(cf.ragione_sociale, c.ragione_sociale)) b
         FROM contratti ct JOIN clienti x ON x.id = ct.cliente_fatt_id JOIN canoni cn ON cn.contratto_id = ct.id JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
         WHERE ct.cliente_fatt_id IS NOT NULL GROUP BY ct.id HAVING SUM(COALESCE(k.cliente_fatt_id, k.cliente_id) <> ct.cliente_fatt_id) > 0"), fn($r) => "Contratto {$r['p']}: sul contratto {$r['a']}, sui cantieri {$r['b']}" . $nAz($r));
-    $add('Fatturazione', 'Richieste extra aperte con un cliente di fatturazione diverso da quello del cantiere', $q("SELECT q.id, q.anno, q.numero, q.azienda_id FROM richieste_extra q JOIN v_cantieri_facility k ON k.id = q.cantiere_id
+    $add('Fatturazione', 'Richieste extra aperte con un cliente di fatturazione diverso da quello del cantiere', $q("SELECT q.id, q.anno, q.numero, q.azienda_id FROM v_richieste_extra q JOIN v_cantieri_facility k ON k.id = q.cantiere_id
         WHERE q.stato NOT IN ('chiusa', 'annullata', 'fatturata') AND q.cliente_fatt_id IS NOT NULL AND q.cliente_fatt_id <> COALESCE(k.cliente_fatt_id, k.cliente_id)"), fn($r) => sprintf('Richiesta %d/%03d', $r['anno'], $r['numero']) . $nAz($r));
 
     // dati formalmente errati

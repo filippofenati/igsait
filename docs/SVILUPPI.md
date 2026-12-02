@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v127 — Riorganizzazione, fase 3B: richieste extra e rapportini nel motore documenti (schema 80)
+
+- Richieste extra (tipo RIC): anno, numero, data, stato, cliente, cantiere, oggetto, aggiornamento nella testata `md_teste`; dati propri (destinazione, servizio, descrizione, categoria, importo, budget ore, cliente di fatturazione, origine e dati della mail) in `richieste_extra`. Vista `v_richieste_extra`.
+- Rapportini (tipo RAP): stato, cantiere, note, creazione nella testata; l'azienda viene dal cantiere, anno e numero (nuovi) dalla data di creazione. Dati propri (richiesta, segnalazione, fatturazione, esecuzione, chiusura, manuale) in `rapportini`. Vista `v_rapportini`.
+- `gen_scrivi` generalizzato: colonna data propria del genere, stato predefinito, azienda ricavata dal cantiere; numerazione con `gen_numero` (richiesta extra da preventivo, da segnalazione, dalla posta). Eliminazioni ed azzeramento passano dalla testata.
+- `TABELLE_AZIENDA`: + `md_teste`, `documenti`; tolte `richieste_extra` (ora senza azienda propria) e `str_cantieri` (non esiste più dalla v121: il controllo prima di eliminare un'azienda dava errore).
+
 ### v126 — Riorganizzazione, fase 3A: testate dei documenti nel motore documenti; segnalazioni (schema 79)
 
 - `md_teste` diventa la testata di tutti i documenti: + `divisione_id`, `oggetto`, `stato` fino a 30 caratteri. `md_tipi.genere`: «motore» per i documenti di magazzino/acquisti/vendite, un tipo per ogni altro genere (SEG Segnalazione…), creato per azienda quando serve (`gen_tipo`). Il motore documenti (elenchi, configurazione, riepilogo del cantiere, azzeramento) considera solo il genere «motore».
@@ -561,6 +568,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v124 | 02/12/2026 | 77 | api.php, lib/core.php, lib/eventi.php, lib/integrita.php, lib/personale.php, lib/riorganizza.php |
 | v125 | 02/12/2026 | 78 | aggiorna.php, api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php |
 | v126 | 02/12/2026 | 79 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/posta.php, lib/riorganizza.php |
+| v127 | 02/12/2026 | 80 | api.php, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

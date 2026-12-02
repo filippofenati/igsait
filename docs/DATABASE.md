@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 79** (139 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 80** (139 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -937,21 +937,19 @@ erDiagram
     aziende ||--o{ posta_arrivo : "azienda_id (logica)"
     aziende ||--o{ preventivi : "azienda_id (logica)"
     aziende ||--o{ preventivi_modelli : "azienda_id (logica)"
-    aziende ||--o{ richieste_extra : "azienda_id (logica)"
     cantieri ||--o{ collegamenti_extra : "cantiere_id (logica)"
     cantieri ||--o{ listini : "cantiere_id"
-    cantieri ||--o{ rapportini : "cantiere_id"
-    cantieri ||--o{ richieste_extra : "cantiere_id"
     clienti ||--o{ listini : "cliente_id"
     clienti ||--o{ preventivi : "cliente_id (logica)"
     clienti ||--o{ richieste_extra : "cliente_fatt_id"
-    clienti ||--o{ richieste_extra : "cliente_id"
     contratti ||--o{ preventivi : "contratto_id (logica)"
     contratti_modelli ||--o{ preventivi : "modello_id (logica)"
     destinazioni ||--o{ richieste_extra : "destinazione_id"
     destinazioni ||--o{ segnalazioni : "destinazione_id"
     listini ||--o{ listino_righe : "listino_id"
     listini ||--o{ richiesta_righe : "listino_id"
+    md_teste ||--o{ rapportini : "testa_id"
+    md_teste ||--o{ richieste_extra : "testa_id"
     md_teste ||--o{ segnalazioni : "testa_id"
     preventivi ||--o{ preventivi_stati : "preventivo_id"
     rapportini ||--o{ collegamenti_extra : "rapportino_id"
@@ -974,31 +972,22 @@ Richieste di lavori extra del cliente (con preventivo, importo, budget ore, stat
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `anno` | smallint(6) |  | \\N |  |
-| `numero` | int(11) |  | \\N |  |
-| `data_richiesta` | date |  | \\N |  |
-| `cliente_id` | int(11) |  | \\N | → `clienti.id` |
+| `testa_id` | int(11) |  | \\N | → `md_teste.id` |
 | `destinazione_id` | int(11) | sì | NULL | → `destinazioni.id` |
-| `cantiere_id` | int(11) | sì | NULL | → `cantieri.id` |
 | `servizio_id` | int(11) | sì | NULL | → `servizi.id` |
-| `oggetto` | varchar(200) |  | \\N |  |
 | `descrizione` | text | sì | NULL |  |
 | `categoria` | enum('preventivo','consuntivo') |  | 'preventivo' |  |
 | `importo` | decimal(12,2) | sì | NULL |  |
 | `budget_ore` | decimal(8,2) | sì | NULL |  |
-| `stato` | enum('da_controllare','aperta','chiusa') |  | 'aperta' |  |
-| `aggiornato` | datetime |  | current_timestamp() |  |
-| `aggiornato_da` | varchar(60) |  | '' |  |
 | `cliente_fatt_id` | int(11) | sì | NULL | → `clienti.id` |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
 | `origine` | varchar(20) |  | '' |  |
 | `email_mittente` | varchar(200) |  | '' |  |
 | `email_id` | varchar(250) | sì | NULL |  |
 | `riconoscimento` | text | sì | NULL |  |
 
-Univoci: `(azienda_id, anno, numero)`
+Univoci: `(testa_id)`
 
-Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: set null); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: set null); `servizio_id` → `servizi` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: set null); `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: set null); `servizio_id` → `servizi` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
 ### `posta_arrivo`
 
@@ -1058,17 +1047,13 @@ Rapportini di intervento delle richieste extra o segnalazioni.
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
+| `testa_id` | int(11) |  | \\N | → `md_teste.id` |
 | `richiesta_id` | int(11) | sì | NULL | → `richieste_extra.id` |
-| `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
-| `stato` | enum('in_corso','eseguito','fatturabile','fatturato') |  | 'in_corso' |  |
-| `note` | varchar(255) |  | '' |  |
 | `riferimento_fattura` | varchar(80) |  | '' |  |
 | `eseguito_il` | datetime | sì | NULL |  |
 | `eseguito_da` | varchar(60) |  | '' |  |
 | `fatturato_il` | datetime | sì | NULL |  |
 | `fatturato_da` | varchar(60) |  | '' |  |
-| `creato` | datetime |  | current_timestamp() |  |
-| `creato_da` | varchar(60) |  | '' |  |
 | `fatt_richiesta_il` | datetime | sì | NULL |  |
 | `fatt_richiesta_da` | varchar(60) |  | '' |  |
 | `fatt_richiesta_a` | varchar(255) |  | '' |  |
@@ -1077,7 +1062,9 @@ Rapportini di intervento delle richieste extra o segnalazioni.
 | `data_chiusura` | date | sì | NULL |  |
 | `segnalazione_id` | int(11) | sì | NULL | → `segnalazioni.id` |
 
-Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: restrict); `segnalazione_id` → `segnalazioni` (vincolo FK, alla cancellazione: restrict)
+Univoci: `(testa_id)`
+
+Relazioni: `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: restrict); `segnalazione_id` → `segnalazioni` (vincolo FK, alla cancellazione: restrict); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
 ### `collegamenti_extra`
 

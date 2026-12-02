@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v127 — 02/12/2026 — fase 3B: richieste extra e rapportini nel motore documenti (schema 80)
+
+- **Richieste extra** e **rapportini** hanno ora la testata nel motore documenti (tipi «RIC Richiesta extra» e «RAP Rapportino»), con i dati propri nelle loro tabelle; stessi id, quindi ore collegate, rendicontazione, allegati e segnalazioni restano collegati. Le schermate sono le stesse.
+- I rapportini, che non avevano un numero, ora hanno anno e numero (dalla data di creazione) e l'azienda del loro cantiere.
+- Funzionano anche le richieste create da preventivo accettato, da segnalazione a carico del cliente e dalla posta in arrivo.
+- Corretto un errore nascosto dalla v121: il controllo prima di eliminare un'azienda cercava ancora la vecchia tabella dei cantieri Strade.
+- Provato in locale e sulla copia di produzione: nuova/modifica/eliminazione di richiesta, rapportino manuale, cambi di stato del rapportino, elenchi, rilevazione ore, archivio, azzeramento (conteggi). Pubblicato con backup; schema 80; integrità invariata.
+- Prossimi passi: 3C contratti e preventivi, 3D RdA e documenti prestazione.
+
 ## v126 — 02/12/2026 — fase 3A: testate dei documenti nel motore documenti, prime le segnalazioni (schema 79)
 
 Scelta di Filippo per la fase 3: **A, testate unificate** (le schermate restano le stesse).
