@@ -157,6 +157,20 @@ case 'importa_strade':
     $r = isset($in['listino']) ? str_importa_listino($az, (array)$in['listino'], 'aggiornamento') : str_importa_righe($az, (array)($in['righe'] ?? []), 'aggiornamento');
     esci(['ok' => true, 'risultato' => $r]);
 
+case 'analisi_unificazione':
+    // sola lettura: dati per preparare l'unificazione delle anagrafiche (dipendenti da abbinare, sedi e clienti, codici dei cantieri)
+    $R = [];
+    $R['dip_fm'] = $pdo->query('SELECT id, azienda_id, nominativo, codice_fiscale, codice_project, attivo FROM dipendenti')->fetchAll();
+    $R['dip_str'] = $pdo->query('SELECT id, azienda_id, cognome, nome, codice_fiscale, codice_project, stato FROM str_dipendenti')->fetchAll();
+    $R['dest'] = $pdo->query('SELECT d.id, d.azienda_id, d.nome, d.citta, d.attivo, GROUP_CONCAT(DISTINCT k.cliente_id) clienti, COUNT(k.id) n_cant FROM destinazioni d LEFT JOIN cantieri k ON k.destinazione_id = d.id GROUP BY d.id')->fetchAll();
+    $R['clienti'] = $pdo->query('SELECT id, azienda_id, ragione_sociale, divisioni FROM clienti')->fetchAll();
+    $R['cant_fm'] = $pdo->query('SELECT id, azienda_id, id_riga, nome, codice_project, cliente_id, destinazione_id FROM cantieri')->fetchAll();
+    $R['cant_str'] = $pdo->query('SELECT id, azienda_id, codice, codice_project FROM str_cantieri')->fetchAll();
+    $R['conteggi'] = [];
+    foreach (['ruoli', 'permessi', 'utenti_programmi', 'tipi_allegato', 'attivita_extra', 'str_bt', 'str_bt_righe', 'str_rmag', 'str_rmag_righe', 'fornitori', 'articoli', 'str_mezzi', 'str_attrezzature', 'allegati', 'documenti_link', 'str_dip_doc', 'documenti_cliente', 'md_teste', 'contratti', 'preventivi', 'richieste_extra', 'rapportini', 'rda', 'str_prestazioni', 'segnalazioni', 'celle_manuali', 'str_timbrature', 'str_prest_righe', 'str_ore_scelte', 'costi_orari', 'costi_mensili', 'str_costi_orari'] as $t)
+        { try { $R['conteggi'][$t] = (int)$pdo->query("SELECT COUNT(*) FROM $t")->fetchColumn(); } catch (Throwable $e) { $R['conteggi'][$t] = null; } }
+    esci(['ok' => true] + $R);
+
 case 'struttura':
     // solo la struttura delle tabelle (nessun dato): per la documentazione del database
     $T = [];

@@ -1,0 +1,51 @@
+# Riorganizzazione del database
+
+Obiettivo: un database ordinato, senza doppioni per divisione, secondo le regole dei database relazionali (una informazione in un solo posto, chiavi esterne vere, niente valori separati da virgola, niente colonne «di un'altra divisione» sempre vuote). Ogni anagrafica, documento, allegato e ora è distinto per **azienda** e, dove serve, per **divisione**; ogni divisione mostra solo i campi che usa.
+
+## Decisioni (02/12/2026)
+
+| Tema | Decisione |
+|---|---|
+| Metodo | Per fasi, ognuna rilasciata da sola con backup prima e controllo dei conteggi dopo; il programma resta sempre funzionante. Migrazioni anche di giorno, avvisando prima. |
+| Cantieri | Tabella unica `cantieri` (azienda, divisione, campi comuni) + estensioni 1:1 `cantieri_facility` e `cantieri_strade`. Codice univoco per azienda **e divisione**. Cantieri Facility senza codice: codice Project, altrimenti «FM-numero». |
+| Dipendenti | Persona unica per azienda (codice fiscale univoco) abbinata alle divisioni in cui lavora; dati propri per divisione in estensioni. Abbinamento automatico per codice fiscale o codice Project; casi con solo il nome uguale in un elenco da confermare. |
+| Clienti | Unici per azienda; la divisione passa dal testo «facility,strade» alla tabella di abbinamento `clienti_divisioni`. |
+| Destinazioni | Comuni alle divisioni e **sedi del cliente** (`destinazioni.cliente_id`); nel cantiere si scelgono le sedi del cliente. |
+| Fornitori, articoli | Comuni per azienda con abbinamento alle divisioni (`fornitori_divisioni`, `articoli_divisioni`). |
+| Mezzi, attrezzature | Comuni per azienda con abbinamento alle divisioni. |
+| Tabelle vecchie | ruoli, permessi, utenti_programmi, tipi_allegato, attivita_extra, str_bt(_righe), str_rmag(_righe): si verifica che i dati siano nelle tabelle nuove, poi si eliminano (restano nei backup). |
+| Allegati | Tabella unica dei file (azienda, divisione, categoria/sottocategoria, descrizione, data, scadenza) + tabella dei collegamenti a uno o più oggetti. Documenti con dati propri (personale: formazione, visite, patenti, rinnovi; cliente: inizio/fine/rinnovo) = documenti dell'archivio unico + tabella dei dati propri. |
+| Documenti | Tutti nel motore documenti (testa/righe comuni, tipi configurabili, evasione): contratti, preventivi, richieste extra, rapportini, RdA, prestazioni, segnalazioni, BT; dati propri in tabelle collegate. |
+| Ore | Registro unico delle ore (azienda, divisione, giorno, persona o mezzo, cantiere, ore, tipo, origine); ogni funzione lavora come oggi ma scrive lì; paghe, costi e analitica leggono lì. Costi orari in una tabella sola. |
+
+## Situazione dei dati in produzione (02/12/2026)
+
+- Dipendenti: 23 Facility, 460 Strade. Nessuna persona in comune nella stessa azienda (un solo omonimo, ma in aziende diverse): l'unione non richiede conferme.
+- Destinazioni: 21, ognuna usata da un solo cliente → assegnazione automatica al cliente.
+- Cantieri: 33 Facility (nessuno con codice Project → «FM-numero»), 12.202 Strade.
+- Clienti: 40 (31 solo Strade, 8 solo Facility, 1 entrambe).
+- Documenti: 8 contratti, 2 preventivi, 4 richieste extra, 2 rapportini, 1 segnalazione, nessuna RdA, prestazione, BT o documento del motore.
+- Allegati 198; documenti del personale 10.155; celle della rilevazione 469.
+- Tabelle vecchie: str_bt, str_rmag, attivita_extra, documenti_link, documenti_cliente vuote.
+
+## Fase 1 — anagrafiche
+
+Struttura di arrivo:
+
+- `clienti_divisioni (cliente_id, divisione_id)`; si toglie `clienti.divisioni`.
+- `destinazioni`: + `cliente_id` (FK), azienda obbligatoria.
+- `cantieri`: id, azienda_id, divisione_id, codice (univoco per azienda+divisione), codice_project, codice_committente, descrizione, descrizione_lunga, cliente_id (committente), cliente_fatt_id, destinazione_id, area_id, latitudine, longitudine, autostrada_id, carreggiata, pkm_da, pkm_a, date (prev/prog/eff inizio e fine), note, attivo, versione, aggiornato.
+- `cantieri_facility (cantiere_id)`: id_riga, tipologia, servizio_id, gestione_festivi, ore, canone_mensile, frequenza_id, fatturazione, conto_ricavo_id, cdc_project.
+- `cantieri_strade (cantiere_id)`: aq_id, att_id, odl_id, importo_stimato.
+- `dipendenti` (persona): id, azienda_id, codice_project, cognome, nome, codice_fiscale (univoco per azienda), nascita, cittadinanza, contatti, indirizzo, utente_id, stato, note.
+- `dipendenti_divisioni (dipendente_id, divisione_id)` e le estensioni per divisione (dati Strade: mansione, CCNL, caposquadra, timbratura, taglie…).
+- `fornitori_divisioni`, `articoli_divisioni`, `mezzi` e `attrezzature` (da str_mezzi e str_attrezzature) con `mezzi_divisioni` / `attrezzature_divisioni`.
+- Tutte le tabelle che puntano a `str_cantieri` / `str_dipendenti` passano a `cantieri` / `dipendenti` (gli id dei cantieri e dei dipendenti Strade si conservano; quelli Facility si rinumerano dopo).
+
+Ordine di lavoro: script di migrazione provato su una copia della struttura di produzione con i dati, controllo dei conteggi e delle chiavi, adeguamento del programma (api, app, librerie), prove complete in locale, backup, pubblicazione.
+
+## Fasi successive
+
+2. Allegati e archivio documentale unico (file + collegamenti + dati propri).
+3. Documenti nel motore (tipi per contratti, preventivi, richieste extra, rapportini, RdA, prestazioni, segnalazioni).
+4. Registro unico delle ore e costi orari unici.
