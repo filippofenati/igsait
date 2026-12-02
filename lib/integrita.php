@@ -52,8 +52,7 @@ const USI_RECORD = [
     'dipendenti' => [
         ['assunzioni', 'dipendente_id = ?', 'previsto su un budget', 'previsti su budget'],
         ['righe_mese', 'dipendente_id = ?', 'riga aggiunta in un mese', 'righe aggiunte nei mesi'],
-        ['costi_orari', 'dipendente_id = ?', 'costo orario', 'costi orari'],
-        ['costi_mensili', 'dipendente_id = ?', 'costo mensile', 'costi mensili'],
+        ['costi', "genere = 'dipendente' AND ref_id = ?", 'costo', 'costi'],
         ['movimenti_analitici', 'dipendente_id = ?', 'movimento di analitica', 'movimenti di analitica'],
         ['assenze_giornata', 'dipendente = (SELECT nominativo_norm FROM dipendenti WHERE id = ?)', 'assenza registrata', 'assenze registrate'],
         ['allegati_link', "oggetto = 'dipendente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],

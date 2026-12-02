@@ -2371,7 +2371,7 @@ case 'confronto':
     $ric = [];
     foreach ($st as $r) $ric[] = ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'oggetto' => $r['oggetto'], 'cantiereId' => (int)$r['cant'], 'ym' => substr($r['chiusura'], 0, 7),
         'valore' => $r['rend'] !== null ? (float)$r['rend'] : (float)($r['importo'] ?? 0), 'daRendiconto' => $r['rend'] !== null];
-    $st = db()->prepare('SELECT cm.dipendente_id, cm.anno, cm.mese, cm.costo, d.nominativo FROM costi_mensili cm JOIN v_dipendenti_facility d ON d.id = cm.dipendente_id
+    $st = db()->prepare('SELECT cm.dipendente_id, cm.anno, cm.mese, cm.costo, d.nominativo FROM v_costi_mensili cm JOIN v_dipendenti_facility d ON d.id = cm.dipendente_id
         WHERE d.azienda_id = ? AND cm.anno = ? AND cm.mese BETWEEN ? AND ?');
     $st->execute([AZ(), $y, $m1, $m2]);
     $cm = array_map(fn($r) => [(int)$r['dipendente_id'], (int)$r['mese'], (float)$r['costo'], $r['nominativo']], $st->fetchAll());
@@ -2383,7 +2383,7 @@ case 'costi_mensili':
     $y = (int)($_GET['anno'] ?? 0); $m = (int)($_GET['mese'] ?? 0);
     if ($y < 2000 || $m < 1 || $m > 12) errore('Mese non valido.');
     $st = db()->prepare('SELECT d.id, d.nominativo, d.codice_fiscale, d.codice_project, d.attivo, cm.costo, cm.aggiornato, cm.aggiornato_da
-        FROM v_dipendenti_facility d LEFT JOIN costi_mensili cm ON cm.dipendente_id = d.id AND cm.anno = ? AND cm.mese = ? WHERE d.azienda_id = ? ORDER BY d.nominativo');
+        FROM v_dipendenti_facility d LEFT JOIN v_costi_mensili cm ON cm.dipendente_id = d.id AND cm.anno = ? AND cm.mese = ? WHERE d.azienda_id = ? ORDER BY d.nominativo');
     $st->execute([$y, $m, AZ()]);
     json_out(['dipendenti' => array_map(fn($r) => ['id' => (int)$r['id'], 'nominativo' => $r['nominativo'], 'cf' => $r['codice_fiscale'] ?? '', 'codiceProject' => $r['codice_project'] ?? '', 'attivo' => (int)$r['attivo'],
         'costo' => $r['costo'] === null ? null : (float)$r['costo'], 'aggiornato' => $r['aggiornato'] ?? '', 'aggiornatoDa' => $r['aggiornato_da'] ?? ''], $st->fetchAll())]);
@@ -2406,10 +2406,10 @@ case 'costi_mensili_salva':
         if (!$id) { $k = strtoupper(preg_replace('/\s/', '', (string)($r['cf'] ?? ''))); if ($k === '') continue; $id = $cf[$k] ?? 0; if (!$id) { $nonTrovati[] = $k; continue; } }
         else della_azienda('dipendenti', $id, 'Dipendente');
         $c = $r['costo'] ?? null;
-        if ($c === null || $c === '') { $pdo->prepare('DELETE FROM costi_mensili WHERE dipendente_id = ? AND anno = ? AND mese = ?')->execute([$id, $y, $m]); $ok++; continue; }
+        if ($c === null || $c === '') { $pdo->prepare("DELETE FROM costi WHERE genere = 'dipendente' AND tipo = 'mensile' AND ref_id = ? AND anno = ? AND mese = ?")->execute([$id, $y, $m]); $ok++; continue; }
         if (!is_numeric($c) || (float)$c < 0 || (float)$c > 1000000) errore('Costo non valido: ' . $c);
-        $pdo->prepare('INSERT INTO costi_mensili (dipendente_id, anno, mese, costo, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?)
-            ON DUPLICATE KEY UPDATE costo = VALUES(costo), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')->execute([$id, $y, $m, round((float)$c, 2), $u['username']]);
+        $pdo->prepare("INSERT INTO costi (azienda_id, genere, ref_id, tipo, anno, mese, costo, aggiornato, aggiornato_da) VALUES (?, 'dipendente', ?, 'mensile', ?, ?, ?, UTC_TIMESTAMP(), ?)
+            ON DUPLICATE KEY UPDATE costo = VALUES(costo), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)")->execute([AZ(), $id, $y, $m, round((float)$c, 2), $u['username']]);
         $ok++;
     }
     $pdo->commit();
@@ -3932,12 +3932,12 @@ case 'str_tariffe':
     $g = (string)($_GET['genere'] ?? 'dipendente'); if (!in_array($g, ['dipendente', 'mezzo', 'attrezzatura'], true)) errore('Tipo non valido.');
     $anno = max(2000, min(2100, (int)($_GET['anno'] ?? gmdate('Y')))); $az = AZ(); $tutti = !empty($_GET['tutti']);
     $col = ['dipendente' => 'dipendente_id', 'mezzo' => 'mezzo_id', 'attrezzatura' => 'attrezzatura_id'][$g];
-    $usati = "EXISTS (SELECT 1 FROM str_prest_righe r JOIN v_str_prestazioni p ON p.id = r.prestazione_id WHERE r.$col = x.id AND YEAR(p.data) = $anno) OR EXISTS (SELECT 1 FROM str_costi_orari c WHERE c.azienda_id = $az AND c.genere = '$g' AND c.ref_id = x.id AND c.anno = $anno)";
+    $usati = "EXISTS (SELECT 1 FROM str_prest_righe r JOIN v_str_prestazioni p ON p.id = r.prestazione_id WHERE r.$col = x.id AND YEAR(p.data) = $anno) OR EXISTS (SELECT 1 FROM v_costi_orari c WHERE c.azienda_id = $az AND c.genere = '$g' AND c.ref_id = x.id AND c.anno = $anno)";
     $sql = ['dipendente' => "SELECT x.id, CONCAT(x.cognome, ' ', x.nome) nome, x.stato = 'in_forza' attivo FROM v_dipendenti_strade x WHERE x.azienda_id = $az", 'mezzo' => "SELECT x.id, CONCAT(x.codice, ' · ', x.descrizione) nome, x.attivo FROM mezzi x WHERE x.azienda_id = $az",
         'attrezzatura' => "SELECT x.id, CONCAT(x.codice, ' · ', x.descrizione) nome, x.attivo FROM attrezzature x WHERE x.azienda_id = $az"][$g] . ($tutti ? ($g === 'dipendente' ? " AND x.stato = 'in_forza'" : ' AND x.attivo = 1') : " AND ($usati)") . ' ORDER BY nome';
     $R = [];
     foreach (db()->query($sql) as $x) $R[(int)$x['id']] = ['id' => (int)$x['id'], 'nome' => $x['nome'], 'costi' => array_fill(0, 12, null)];
-    $st = db()->prepare("SELECT ref_id, mese, costo FROM str_costi_orari WHERE azienda_id = ? AND genere = ? AND anno = ?"); $st->execute([$az, $g, $anno]);
+    $st = db()->prepare("SELECT ref_id, mese, costo FROM v_costi_orari WHERE azienda_id = ? AND genere = ? AND anno = ?"); $st->execute([$az, $g, $anno]);
     foreach ($st as $c) if (isset($R[(int)$c['ref_id']])) $R[(int)$c['ref_id']]['costi'][(int)$c['mese'] - 1] = (float)$c['costo'];
     json_out(['righe' => array_values($R), 'modifica' => puo($u, 'str_tariffe', 'M')]);
 
@@ -3947,8 +3947,8 @@ case 'str_tariffe_salva':
     $anno = (int)($in['anno'] ?? 0); if ($anno < 2000 || $anno > 2100) errore('Anno non valido.');
     $tab = ['dipendente' => 'dipendenti', 'mezzo' => 'mezzi', 'attrezzatura' => 'attrezzature'][$g];
     $pdo = db(); $pdo->beginTransaction(); $n = 0; $ok = [];
-    $ins = $pdo->prepare("INSERT INTO str_costi_orari (azienda_id, genere, ref_id, anno, mese, costo, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE costo = VALUES(costo), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)");
-    $del = $pdo->prepare('DELETE FROM str_costi_orari WHERE azienda_id = ? AND genere = ? AND ref_id = ? AND anno = ? AND mese = ?');
+    $ins = $pdo->prepare("INSERT INTO costi (azienda_id, genere, ref_id, tipo, anno, mese, costo, aggiornato, aggiornato_da) VALUES (?, ?, ?, 'orario', ?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE costo = VALUES(costo), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)");
+    $del = $pdo->prepare("DELETE FROM costi WHERE azienda_id = ? AND genere = ? AND ref_id = ? AND tipo = 'orario' AND anno = ? AND mese = ?");
     foreach ((array)($in['celle'] ?? []) as $c) {
         $rid = (int)($c['refId'] ?? 0); $m = (int)($c['mese'] ?? 0); if ($m < 1 || $m > 12 || !$rid) continue;
         if (!isset($ok[$rid])) { della_azienda($tab, $rid, 'Elemento'); $ok[$rid] = 1; }
@@ -7149,7 +7149,7 @@ function azzera_gruppi(): array
                           ['str_contabilita', 'azienda_id = :az', 'str_prestazioni', 'C\'è contabilità sui cantieri: per azzerare i Cantieri azzera anche Prestazioni e contabilità.']]];
         $G['str_personale'] = ['titolo' => 'Personale', 'descrizione' => 'dipendenti con aree, documenti e relativi file, costi orari dei dipendenti (tipi documento, tabelle, CCNL e alloggi restano)', 'tabelle' => [
             ['allegati', "tipo = 'str_dipdoc' AND ref_id IN $DD", 'file dei documenti'], ['documenti', "id IN (SELECT documento_id FROM documenti_personale WHERE dipendente_id IN $D)", 'documenti'],
-            ['str_dip_aree', "dipendente_id IN $D", ''], ['str_costi_orari', "azienda_id = :az AND genere = 'dipendente'", 'costi orari'],
+            ['str_dip_aree', "dipendente_id IN $D", ''], ['costi', "azienda_id = :az AND genere = 'dipendente' AND tipo = 'orario'", 'costi orari'],
             ['dipendenti', "id IN (SELECT id FROM (SELECT dd.dipendente_id id FROM dipendenti_divisioni dd JOIN divisioni dv ON dv.id = dd.divisione_id WHERE dv.azienda_id = :az AND dv.codice = 'strade' AND NOT EXISTS (SELECT 1 FROM dipendenti_divisioni o JOIN divisioni ov ON ov.id = o.divisione_id WHERE o.dipendente_id = dd.dipendente_id AND ov.codice <> 'strade')) x)", 'dipendenti'],
             ['dipendenti_divisioni', "divisione_id IN (SELECT id FROM divisioni WHERE azienda_id = :az AND codice = 'strade')", '']],
             'blocchi' => [['str_hr_lettere', 'azienda_id = :az', 'str_selezione', 'Ci sono proposte o lettere di assunzione: per azzerare il Personale azzera anche Selezione e assunzioni.'], ['str_prest_righe', "dipendente_id IN $D OR operatore_id IN $D", 'str_prestazioni', 'Ci sono dipendenti usati nelle prestazioni: per azzerare il Personale azzera anche Prestazioni e contabilità.']]];

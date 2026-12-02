@@ -210,12 +210,12 @@ function str_costi_cantiere(int $kid, ?string $data): array
     $st = db()->prepare("SELECT r.*, p.data, p.id pid, p.anno, p.numero, YEAR(p.data) a, MONTH(p.data) m,
         CONCAT(d.cognome, ' ', d.nome) nominativo, mz.codice mz_cod, mz.descrizione mz_desc, at.codice at_cod, at.descrizione at_desc, ar.codice ar_cod, ar.descrizione ar_desc, f.ragione_sociale forn,
         CASE r.tipo
-          WHEN 'personale' THEN (SELECT c2.costo FROM str_costi_orari c2 WHERE c2.azienda_id = p.azienda_id AND c2.genere = 'dipendente' AND c2.ref_id = r.dipendente_id AND c2.anno * 12 + c2.mese <= YEAR(p.data) * 12 + MONTH(p.data) ORDER BY c2.anno DESC, c2.mese DESC LIMIT 1)
+          WHEN 'personale' THEN (SELECT c2.costo FROM v_costi_orari c2 WHERE c2.azienda_id = p.azienda_id AND c2.genere = 'dipendente' AND c2.ref_id = r.dipendente_id AND c2.anno * 12 + c2.mese <= YEAR(p.data) * 12 + MONTH(p.data) ORDER BY c2.anno DESC, c2.mese DESC LIMIT 1)
           WHEN 'mezzo' THEN COALESCE(mz.costo_orario, co.costo) WHEN 'attrezzatura' THEN COALESCE(at.costo_orario, co.costo) ELSE NULL END tariffa
         FROM str_prest_righe r JOIN v_str_prestazioni p ON p.id = r.prestazione_id
         LEFT JOIN v_dipendenti_strade d ON d.id = r.dipendente_id LEFT JOIN mezzi mz ON mz.id = r.mezzo_id LEFT JOIN attrezzature at ON at.id = r.attrezzatura_id
         LEFT JOIN articoli ar ON ar.id = r.articolo_id LEFT JOIN fornitori f ON f.id = r.fornitore_id
-        LEFT JOIN str_costi_orari co ON co.azienda_id = p.azienda_id AND co.anno = YEAR(p.data) AND co.mese = MONTH(p.data)
+        LEFT JOIN v_costi_orari co ON co.azienda_id = p.azienda_id AND co.anno = YEAR(p.data) AND co.mese = MONTH(p.data)
             AND ((r.tipo = 'personale' AND co.genere = 'dipendente' AND co.ref_id = r.dipendente_id) OR (r.tipo = 'mezzo' AND co.genere = 'mezzo' AND co.ref_id = r.mezzo_id) OR (r.tipo = 'attrezzatura' AND co.genere = 'attrezzatura' AND co.ref_id = r.attrezzatura_id))
         WHERE $w ORDER BY p.data, p.id, r.ordine");
     $st->execute($par);
@@ -247,7 +247,7 @@ function str_costi_cantiere(int $kid, ?string $data): array
     foreach ($scelte as $ks => $q) if (!isset($usate[$ks])) {
         [$dip, $g] = explode('|', $ks); $dip = (int)$dip;
         $n = (string)db()->query("SELECT CONCAT(cognome, ' ', nome) FROM v_dipendenti_strade WHERE id = $dip")->fetchColumn();
-        $t = db()->prepare("SELECT costo FROM str_costi_orari WHERE azienda_id = ? AND genere = 'dipendente' AND ref_id = ? AND anno * 12 + mese <= ? ORDER BY anno DESC, mese DESC LIMIT 1");
+        $t = db()->prepare("SELECT costo FROM v_costi_orari WHERE azienda_id = ? AND genere = 'dipendente' AND ref_id = ? AND anno * 12 + mese <= ? ORDER BY anno DESC, mese DESC LIMIT 1");
         $t->execute([$az, $dip, (int)substr($g, 0, 4) * 12 + (int)substr($g, 5, 2)]); $t = $t->fetchColumn(); $t = $t === false ? null : (float)$t; if ($t === null) $mancano++;
         $k = "personale|$dip|" . (int)substr($g, 0, 4) . '-' . (int)substr($g, 5, 2);
         $x = &$sez['personale'][$k]; $x = ($x ?? ['nome' => $n, 'mese' => substr($g, 5, 2) . '/' . substr($g, 0, 4), 'quantita' => 0.0, 'um' => 'H', 'costoUnitario' => $t, 'importo' => 0.0, 'documenti' => [], 'oreScelte' => 1]);

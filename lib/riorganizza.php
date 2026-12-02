@@ -116,6 +116,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 80) riorg_3b($pdo);       // v80: richieste extra e rapportini con la testata nel motore documenti
     if ($v < 81) riorg_3c($pdo);       // v81: contratti e preventivi con la testata nel motore documenti
     if ($v < 82) { riorg_genere($pdo, 'rda'); riorg_genere($pdo, 'prestazione'); }   // v82: RdA e documenti prestazione con la testata nel motore documenti
+    if ($v < 83) riorg_4a($pdo, $T);   // v83: costi mensili e orari in una sola tabella
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -660,5 +661,29 @@ function riorg_3c(PDO $pdo): void
     }
     riorg_genere($pdo, 'contratto');
     riorg_genere($pdo, 'preventivo');
+}
+
+/* ---------------- fase 4A: costi in una sola tabella ---------------- */
+/** costi: costo mensile o orario di un dipendente, mezzo o attrezzatura per mese (prima: costi_mensili e costi_orari Facility, str_costi_orari Strade). */
+function riorg_4a(PDO $pdo, string $T): void
+{
+    if (tabella_esiste('costi')) { riorg_viste_costi($pdo); return; }
+    $pdo->exec("CREATE TABLE costi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, genere ENUM('dipendente','mezzo','attrezzatura') NOT NULL, ref_id INT NOT NULL,
+        tipo ENUM('mensile','orario') NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL, costo DECIMAL(12,2) NOT NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+        UNIQUE KEY uk_costi (azienda_id, genere, ref_id, tipo, anno, mese), KEY k_costi_ref (genere, ref_id), CONSTRAINT fk_costi_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    if (tabella_esiste('costi_mensili')) $pdo->exec("INSERT IGNORE INTO costi (azienda_id, genere, ref_id, tipo, anno, mese, costo, aggiornato, aggiornato_da)
+        SELECT d.azienda_id, 'dipendente', c.dipendente_id, 'mensile', c.anno, c.mese, c.costo, c.aggiornato, c.aggiornato_da FROM costi_mensili c JOIN dipendenti d ON d.id = c.dipendente_id");
+    if (tabella_esiste('str_costi_orari')) $pdo->exec("INSERT IGNORE INTO costi (azienda_id, genere, ref_id, tipo, anno, mese, costo, aggiornato, aggiornato_da)
+        SELECT azienda_id, genere, ref_id, 'orario', anno, mese, costo, aggiornato, aggiornato_da FROM str_costi_orari");
+    if (tabella_esiste('costi_orari')) $pdo->exec("INSERT IGNORE INTO costi (azienda_id, genere, ref_id, tipo, anno, mese, costo, aggiornato, aggiornato_da)
+        SELECT d.azienda_id, 'dipendente', c.dipendente_id, 'orario', c.anno, c.mese, c.costo, c.aggiornato, c.aggiornato_da FROM costi_orari c JOIN dipendenti d ON d.id = c.dipendente_id");
+    foreach (['costi_mensili', 'str_costi_orari', 'costi_orari'] as $t) if (tabella_esiste($t)) $pdo->exec("DROP TABLE $t");
+    riorg_viste_costi($pdo);
+}
+/** Viste con i nomi di prima (solo lettura): costi mensili dei dipendenti e costi orari. */
+function riorg_viste_costi(PDO $pdo): void
+{
+    $pdo->exec("CREATE OR REPLACE VIEW v_costi_mensili AS SELECT ref_id AS dipendente_id, anno, mese, costo, aggiornato, aggiornato_da, azienda_id FROM costi WHERE genere = 'dipendente' AND tipo = 'mensile'");
+    $pdo->exec("CREATE OR REPLACE VIEW v_costi_orari AS SELECT id, azienda_id, genere, ref_id, anno, mese, costo, aggiornato, aggiornato_da FROM costi WHERE tipo = 'orario'");
 }
 

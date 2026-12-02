@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v131 — 02/12/2026 — fase 4A: costi in una sola tabella (schema 83)
+
+Scelta di Filippo per la fase 4: **A, tabella unica delle ore**. Piano: 4A costi ✔, 4B dipendenti per id nella rilevazione, 4C registro unico delle ore.
+- I costi del personale e dei mezzi sono ora in **una sola tabella `costi`** (azienda, dipendente/mezzo/attrezzatura, costo mensile o orario, mese) al posto di tre: costi mensili Facility (18 righe in produzione, tutte portate), costi orari Facility (vuota, non più usata) e tariffe orarie Strade.
+- Provato: costi mensili del personale (lettura, salvataggio, cancellazione) e schermate costi, analitica e confronto in Facility; tariffe orarie Strade (lettura, salvataggio, cancellazione), costi dei cantieri, schermate tariffe, costi e prestazioni.
+- Pubblicato con backup; schema 83; integrità invariata.
+
 ## v130 — 02/12/2026 — fase 3D: RdA e documenti prestazione nel motore documenti (schema 82) — fase 3 completa
 
 - **Richieste d'acquisto** (tipo «RDA», con la divisione della richiesta: Facility o Strade) e **documenti prestazione** (tipo «PRE») hanno la testata nel motore documenti; i dati propri restano nelle loro tabelle. Stessi id e numeri: righe, offerte, eventi, messaggi, notifiche, liste di prelievo, scarichi del furgone e liste di rientro restano collegati.

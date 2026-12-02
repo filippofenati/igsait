@@ -42,6 +42,7 @@ Obiettivo: un database ordinato, senza doppioni per divisione, secondo le regole
 - 3B (v127, schema 80): richieste extra (tipo RIC) e rapportini (tipo RAP: azienda dal cantiere, anno e numero nuovi dalla data di creazione) con la testata in `md_teste`; viste `v_richieste_extra`, `v_rapportini`; motore dei generi generalizzato (colonna data propria, stato predefinito, azienda dal cantiere). ✔
 - 3C (v128, schema 81): contratti (tipo CTR) e preventivi (tipo PRV) con la testata in `md_teste` (+ `revisione` nella chiave univoca, `oggetto` fino a 2000 caratteri); viste `v_contratti`, `v_preventivi`; numerazione unica di gruppo per anno mantenuta. ✔
 - 3D (v130, schema 82): RdA (tipo RDA, divisione propria della richiesta, data e numero dalla RdA) e documenti prestazione (tipo PRE, stato «registrata») con la testata in `md_teste`; viste `v_rda`, `v_str_prestazioni`. **Fase 3 completa.** ✔
+- 4A (v131, schema 83): `costi` unica (azienda, genere dipendente/mezzo/attrezzatura, riferimento, tipo mensile/orario, anno, mese, costo) al posto di `costi_mensili`, `costi_orari`, `str_costi_orari`; viste `v_costi_mensili`, `v_costi_orari`. ✔
 
 ## Fase 1 — anagrafiche
 
@@ -67,4 +68,5 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
    - 2C i collegamenti file → oggetti in `allegati_link`. I file d'archivio restano file con i loro metadati (categoria, descrizione, data, scadenza) e collegamenti: un documento strutturato (`documenti`) serve solo dove ci sono dati propri.
 3. Documenti nel motore (scelta A di Filippo: testate unificate, schermate invariate): ogni documento ha la testata in `md_teste` (tipo per genere, anno, numero, data, stato, cliente/fornitore, cantiere, azienda, divisione, oggetto, note, creato/aggiornato) e i dati propri nella sua tabella con `testa_id`; viste `v_<tabella>` con i nomi di prima; scritture con `gen_scrivi(genere, …)`.
    - 3A segnalazioni ✔ · 3B richieste extra e rapportini ✔ · 3C contratti e preventivi ✔ · 3D RdA e documenti prestazione ✔.
-4. Registro unico delle ore e costi orari unici.
+4. Ore e costi (scelta A di Filippo: tabella unica delle ore).
+   - 4A costi in una tabella ✔ · 4B dipendenti per id nella rilevazione (giustificativi di giornata, celle scritte a mano) · 4C registro unico delle ore lavorate e delle assenze (`ore_registro`: azienda, divisione, dipendente, cantiere, giorno, ore, giustificativo, origine e documento) scritto e letto dalla rilevazione Facility e dai documenti prestazione Strade; previsti Facility calcolati dalle assunzioni.
