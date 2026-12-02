@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v134 — 02/12/2026 — unione dei clienti doppi Basko e Nume
+
+Come indicato da Filippo, tenuti i clienti della divisione Strade:
+- **Basko**: #4 «Basko S.p.a.» unito in **#37 «BASKO SPA Unipersonale»**.
+- **Nume**: #5 «Nume S.r.l.» unito in **#38 «NUME SRL Unipersonale»**.
+
+I clienti che restano tengono i loro dati (i campi vuoti si completano con quelli dell'altro: qui non è servito, quelli Facility erano senza dati in più) e ora sono abbinati sia a Facility sia a Strade. Sono passati al cliente che resta: abbinamento alla divisione Facility, listini (1 per cliente), cantieri Facility che li hanno come cliente di fatturazione (7 Basko, 2 Nume), contratti che li hanno come cliente di fatturazione (1 + 1). L'unione è annotata nello storico del cliente. Backup del database fatto subito prima.
+- ANAS: le strutture territoriali restano separate e il controllo di integrità non le segnala più come doppioni.
+- Il controllo di integrità ora segnala **solo 1 cosa**: il codice fiscale non valido del dipendente #234 (da correggere nella sua scheda).
+- Nota: la prima esecuzione aveva lasciato i 2 contratti con il vecchio cliente di fatturazione (colonna senza vincolo nel database); corretto subito e ora la funzione di unione sposta anche quelle colonne.
+
 ## 02/12/2026 — clienti doppi segnalati dal controllo di integrità (domanda di Filippo)
 
 Non sono 3 clienti ma 3 gruppi con la stessa partita IVA (azienda IGSA):
@@ -9,7 +20,7 @@ Non sono 3 clienti ma 3 gruppi con la stessa partita IVA (azienda IGSA):
 - **Nume**: #5 «Nume S.r.l.» (Facility) e #38 «NUME SRL Unipersonale» (Strade), P.IVA 03383830100 → stessa società due volte.
 - **ANAS**: #11 «ANAS S.P.A.» e le Strutture Territoriali Marche (#22), Lombardia (#26), Piemonte-Valle d'Aosta (#30), Umbria (#31), Toscana (#32), tutte P.IVA 02133681003 / C.F. 80208450587 (Strade) → sono committenti distinti nel gestionale con la stessa P.IVA: corretto tenerli separati (l'importazione non li unisce apposta).
 
-Proposta: unire Basko #4 + #37 e Nume #5 + #38 in un solo cliente ciascuno, abbinato a entrambe le divisioni (i documenti, cantieri e collegamenti passano al cliente che resta); ANAS resta com'è e il controllo non lo segnalerà più come errore. In attesa di conferma di Filippo (le anagrafiche non si toccano senza il suo ok).
+Proposta: unire Basko #4 + #37 e Nume #5 + #38 in un solo cliente ciascuno, abbinato a entrambe le divisioni (i documenti, cantieri e collegamenti passano al cliente che resta); ANAS resta com'è e il controllo non lo segnalerà più come errore. Confermato da Filippo: «procedi, tieni quello che trovi nella divisione stradale» → fatto nella v134.
 
 ## v133 — 02/12/2026 — fase 4C: registro unico delle ore (schema 85) — fase 4 completa
 

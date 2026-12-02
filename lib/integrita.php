@@ -239,7 +239,9 @@ function controlli_integrita(bool $dettagli = true): array
 
     // doppioni
     foreach (['clienti' => 'Clienti', 'fornitori' => 'Fornitori'] as $t => $n) foreach (['partita_iva' => 'partita IVA', 'codice_fiscale' => 'codice fiscale'] as $c => $cn) {
-        $add('Doppioni', "$n con la stessa $cn", $q("SELECT MIN(id) id, azienda_id, REPLACE(UPPER($c), 'IT', '') v, GROUP_CONCAT(ragione_sociale ORDER BY id SEPARATOR ' / ') nomi FROM `$t` WHERE $c <> '' GROUP BY azienda_id, REPLACE(UPPER($c), 'IT', '') HAVING COUNT(*) > 1"),
+        // non sono doppioni i committenti distinti del gestionale Strade con la stessa partita IVA (es. strutture territoriali ANAS): tutti con il loro codice del gestionale
+        $add('Doppioni', "$n con la stessa $cn", $q("SELECT MIN(id) id, azienda_id, REPLACE(UPPER($c), 'IT', '') v, GROUP_CONCAT(ragione_sociale ORDER BY id SEPARATOR ' / ') nomi FROM `$t` WHERE $c <> '' GROUP BY azienda_id, REPLACE(UPPER($c), 'IT', '')
+            HAVING COUNT(*) > 1 AND SUM(COALESCE(note, '') LIKE '%Codice nel gestionale:%') < COUNT(*)"),
             fn($r) => "{$r['v']}: {$r['nomi']}" . $nAz($r));
     }
     $add('Doppioni', 'Clienti con la stessa ragione sociale', $q("SELECT MIN(id) id, azienda_id, ragione_sociale v, COUNT(*) n FROM clienti GROUP BY azienda_id, LOWER(TRIM(ragione_sociale)) HAVING COUNT(*) > 1"), fn($r) => "{$r['v']} ({$r['n']} volte)" . $nAz($r));

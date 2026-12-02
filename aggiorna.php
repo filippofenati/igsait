@@ -171,6 +171,17 @@ case 'analisi_unificazione':
         { try { $R['conteggi'][$t] = (int)$pdo->query("SELECT COUNT(*) FROM $t")->fetchColumn(); } catch (Throwable $e) { $R['conteggi'][$t] = null; } }
     esci(['ok' => true] + $R);
 
+case 'clienti_unisci':
+    // unione di clienti doppi della stessa azienda: coppie [resta, da unire]; prima un backup del database
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    require_once __DIR__ . '/lib/backup_db.php';
+    try { $bk = backup_db_esegui($pdo, dirname($BK) . '/backup_db', (string)($imp('schema') ?? ''), 'prima-unione-clienti'); } catch (Throwable $e) { agg_errore('Backup non riuscito: ' . $e->getMessage(), 500); }
+    $out = [];
+    foreach ((array)($in['ripara'] ?? []) as $c) $out[] = ['resta' => (int)$c[0], 'unito' => (int)$c[1], 'riparati' => clienti_rimappa_senza_vincolo($pdo, (int)$c[0], (int)$c[1])];
+    foreach ((array)($in['coppie'] ?? []) as $c) { try { $out[] = ['resta' => (int)$c[0], 'unito' => (int)$c[1], 'spostati' => clienti_unisci($pdo, (int)$c[0], (int)$c[1], 'aggiornamento')]; } catch (Throwable $e) { $out[] = ['resta' => (int)$c[0], 'unito' => (int)$c[1], 'errore' => $e->getMessage()]; } }
+    $log('clienti_unisci', json_encode($out));
+    esci(['ok' => true, 'backup' => $bk['file'] ?? '', 'risultato' => $out]);
+
 case 'struttura':
     // solo la struttura delle tabelle (nessun dato): per la documentazione del database
     $T = [];

@@ -801,3 +801,55 @@ function ore_prestazione_scrivi(int $prest, string $chi): void
     db()->prepare("UPDATE str_prest_righe r JOIN ore_registro o ON o.prest_riga_id = r.id SET r.quantita = NULL WHERE r.prestazione_id = ?")->execute([$prest]);
 }
 
+/* ---------------- unione di due clienti della stessa azienda ---------------- */
+/** Unisce il cliente $via in $tiene: i dati di $tiene restano, quelli vuoti si completano con $via; tutti i collegamenti (vincoli, file, contatti,
+ *  storico, divisioni, suggerimenti della posta) passano a $tiene; poi $via si elimina. Restituisce quante righe sono state spostate per tabella. */
+function clienti_unisci(PDO $pdo, int $tiene, int $via, string $chi): array
+{
+    $A = $pdo->query("SELECT * FROM clienti WHERE id = $tiene")->fetch(); $B = $pdo->query("SELECT * FROM clienti WHERE id = $via")->fetch();
+    if (!$A || !$B || $tiene === $via) throw new RuntimeException('Clienti non validi.');
+    if ((int)$A['azienda_id'] !== (int)$B['azienda_id']) throw new RuntimeException('I clienti sono di aziende diverse.');
+    $n = [];
+    $pdo->beginTransaction();
+    try {
+        // dati: quelli del cliente che resta; i campi vuoti si completano
+        $set = []; $par = [];
+        foreach ($A as $c => $v) {
+            if (in_array($c, ['id', 'azienda_id', 'aggiornato', 'aggiornato_da', 'versione'], true)) continue;
+            if (($v === null || $v === '') && $B[$c] !== null && $B[$c] !== '') { $set[] = "`$c` = ?"; $par[] = $B[$c]; }
+        }
+        if (trim((string)$B['note']) !== '' && trim((string)$A['note']) !== '' && strpos((string)$A['note'], trim((string)$B['note'])) === false) { $set[] = '`note` = ?'; $par[] = rtrim((string)$A['note']) . "\n" . trim((string)$B['note']); }
+        if ($set) { $pdo->prepare('UPDATE clienti SET ' . implode(', ', $set) . ' WHERE id = ?')->execute(array_merge($par, [$tiene])); $n['dati completati'] = count($set); }
+        // tabelle con vincolo verso clienti
+        foreach ($pdo->query("SELECT TABLE_NAME t, COLUMN_NAME c FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = 'clienti' AND REFERENCED_COLUMN_NAME = 'id'")->fetchAll() as $f) {
+            $st = $pdo->prepare("UPDATE IGNORE `{$f['t']}` SET `{$f['c']}` = ? WHERE `{$f['c']}` = ?"); $st->execute([$tiene, $via]);
+            if ($st->rowCount()) $n[$f['t'] . '.' . $f['c']] = $st->rowCount();
+            $pdo->prepare("DELETE FROM `{$f['t']}` WHERE `{$f['c']}` = ?")->execute([$via]);   // righe doppie rimaste (es. abbinamento alla stessa divisione)
+        }
+        // collegamenti senza vincolo
+        foreach ([["UPDATE IGNORE allegati_link SET ref_id = ? WHERE oggetto IN ('cliente','str_committente') AND ref_id = ?", 'collegamenti file'],
+                  ["UPDATE contatti SET ref_id = ? WHERE tipo = 'cliente' AND ref_id = ?", 'contatti'],
+                  ["UPDATE storico_modifiche SET record_id = ? WHERE tabella = 'clienti' AND record_id = ?", 'storico']] as [$q, $et]) {
+            if (!tabella_esiste(explode(' ', str_replace('IGNORE ', '', $q))[1])) continue;
+            $st = $pdo->prepare($q); $st->execute([$tiene, $via]); if ($st->rowCount()) $n[$et] = $st->rowCount();
+        }
+        $pdo->prepare("DELETE FROM allegati_link WHERE oggetto IN ('cliente','str_committente') AND ref_id = ?")->execute([$via]);
+        $n += clienti_rimappa_senza_vincolo($pdo, $tiene, $via);
+        $st = $pdo->prepare("UPDATE impostazioni SET valore = ? WHERE chiave LIKE 'cliente\\_%' AND valore = ?"); $st->execute([(string)$tiene, (string)$via]);
+        if (tabella_esiste('posta_arrivo')) { $st = $pdo->prepare("UPDATE posta_arrivo SET suggerimento = REPLACE(suggerimento, ?, ?) WHERE suggerimento LIKE ?"); $st->execute(['"clienteId":' . $via . ',', '"clienteId":' . $tiene . ',', '%"clienteId":' . $via . ',%']); if ($st->rowCount()) $n['posta in arrivo'] = $st->rowCount(); }
+        $pdo->prepare('DELETE FROM clienti WHERE id = ?')->execute([$via]);
+        $pdo->prepare('INSERT INTO storico_modifiche (quando, utente, azienda_id, tabella, record_id, azione, descrizione, modifiche) VALUES (UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$chi, $A['azienda_id'], 'clienti', $tiene, 'modifica', mb_substr("Unito il cliente #$via «{$B['ragione_sociale']}»", 0, 255), json_encode(['unito' => $B, 'spostati' => $n], JSON_UNESCAPED_UNICODE)]);
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    return $n;
+}
+/** Colonne che puntano ai clienti senza vincolo nel database (dati propri dei documenti, analitica): da $via a $tiene. */
+const CLIENTI_SENZA_VINCOLO = [['contratti', 'cliente_fatt_id'], ['movimenti_analitici', 'cliente_id']];
+function clienti_rimappa_senza_vincolo(PDO $pdo, int $tiene, int $via): array
+{
+    $n = [];
+    foreach (CLIENTI_SENZA_VINCOLO as [$t, $c]) { if (!colonna_esiste($t, $c)) continue; $st = $pdo->prepare("UPDATE `$t` SET `$c` = ? WHERE `$c` = ?"); $st->execute([$tiene, $via]); if ($st->rowCount()) $n["$t.$c"] = $st->rowCount(); }
+    return $n;
+}
+

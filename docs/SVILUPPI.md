@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v134 — Unione dei clienti doppi Basko e Nume; controllo doppioni (schema 85)
+
+- `clienti_unisci()` (lib/riorganizza.php, azione `clienti_unisci` di aggiorna.php con backup automatico prima): il cliente che resta tiene i suoi dati e completa quelli vuoti con l'altro; passano al cliente che resta tutti i collegamenti con vincolo (trovati dal database), file collegati, contatti, storico, impostazioni, suggerimenti della posta e le colonne senza vincolo (`CLIENTI_SENZA_VINCOLO`: cliente di fatturazione dei contratti, analitica); l'unione resta nello storico del cliente.
+- Uniti in produzione, tenendo i clienti della divisione Strade: #4 «Basko S.p.a.» in #37 «BASKO SPA Unipersonale», #5 «Nume S.r.l.» in #38 «NUME SRL Unipersonale» (ora abbinati a Facility e Strade).
+- Controllo di integrità: non sono doppioni i committenti distinti del gestionale Strade con la stessa partita IVA (es. strutture territoriali ANAS), cioè i gruppi in cui tutti hanno il codice del gestionale.
+
 ### v133 — Riorganizzazione, fase 4C: registro unico delle ore (schema 85)
 
 - `ore_registro`: ore lavorate e giustificativi per azienda, divisione, dipendente, cantiere e giorno, con `ore` (numero), `codice` (giustificativo), `valore` (com'è scritto nella griglia), `origine` (rilevazione Facility / documento prestazione Strade), `riga` della griglia o `prest_riga_id` della riga del documento; vincoli verso aziende, divisioni, dipendenti, cantieri e righe dei documenti.
@@ -610,6 +616,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v131 | 02/12/2026 | 83 | api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php, lib/strade.php |
 | v132 | 02/12/2026 | 84 | api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php |
 | v133 | 02/12/2026 | 85 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
+| v134 | 02/12/2026 | 85 | aggiorna.php, lib/integrita.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
