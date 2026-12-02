@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v144 — 02/12/2026 — mappa dei mezzi GPS: sfondo corretto
+
+Segnalazione di Filippo (con schermata): la mappa di «Mezzi GPS (Record)» mostrava «Access blocked» al posto delle strade.
+- **Causa:** per sicurezza il programma non comunica ai siti esterni da quale pagina arriva la richiesta, mentre OpenStreetMap lo pretende per dare le immagini della mappa e altrimenti le blocca.
+- **Corretto:** per le sole immagini della mappa il programma ora comunica il sito di provenienza (igsait.com), come chiede OpenStreetMap. Se le immagini non arrivano comunque, passa da solo a un altro sfondo con gli stessi dati (CARTO).
+- Pubblicato; ricaricare la pagina.
+
 ## v143 — 02/12/2026 — voce di menu «Mezzi GPS (Record)»
 
 Segnalazione di Filippo: «non vedo i comandi mezzi GPS Record».

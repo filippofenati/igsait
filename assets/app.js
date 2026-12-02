@@ -6926,10 +6926,14 @@ function crGpsHtml(){const G=S.cr.gps;if(!G)return `<div class="card"><p class="
     Il programma scarica da solo ogni 15 minuti i viaggi dei mezzi (chiave inserita → tolta, km, ore, autista) e la presenza sul cantiere programmato.</p>
    ${M?`<form id="crGpsCfg" class="frm" style="padding:0"><label class="chk"><input type="checkbox" id="crGpsAtt" ${G.attivo?"checked":""}> Collegamento attivo</label><label>Mezzo «sul cantiere» entro (m)<input id="crGpsRag" value="${G.raggio}" style="width:90px"></label><label>Nuova chiave segreta (SecretKey)<input id="crGpsKey" type="password" autocomplete="new-password" placeholder="${G.chiave?"impostata: scrivi per cambiarla":"non impostata"}"></label><div class="actions" style="align-self:end"><button class="btn small" type="submit">Salva</button></div></form>`:""}
    <div class="rowflex" style="margin:6px 0"><span>${tabs}</span><input type="search" id="crGpsQ" value="${esc(F.q)}" placeholder="cerca targa, mezzo, autista…" style="max-width:260px"></div>${h}</div>`}
+/* sfondo della mappa: OpenStreetMap vuole il sito di provenienza (il programma di norma non lo invia: si chiede per le sole immagini della mappa); se le immagini non arrivano, si passa a CARTO (dati OpenStreetMap) */
+function czTiles(map){let err=0,alt=false;const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap",referrerPolicy:"strict-origin-when-cross-origin"});
+  osm.on("tileerror",()=>{if(alt||++err<4)return;alt=true;map.removeLayer(osm);L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd",attribution:"© OpenStreetMap · © CARTO"}).addTo(map)});
+  osm.addTo(map);return osm}
 async function crGpsMappa(){const G=S.cr.gps,box=$("crGpsMap");if(!box)return;try{await czLeaflet()}catch(err){box.textContent=err.message;return}
   if(S.cr.gpsMap){try{S.cr.gpsMap.remove()}catch(_){}}const q=(S.cr.gpsF.q||"").toLowerCase();
   const L1=G.mezzi.filter(m=>m.lat!=null&&(!q||`${m.targa} ${m.nickname} ${m.mezzo} ${m.autista}`.toLowerCase().includes(q)));
-  const map=L.map(box);S.cr.gpsMap=map;L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+  const map=L.map(box);S.cr.gpsMap=map;czTiles(map);
   const pts=[];L1.forEach(m=>{const c=m.guasto||/alimentazione mancante/i.test(m.messaggio)?"#c62828":m.acceso?"#2e7d32":"#777";
     L.circleMarker([m.lat,m.lon],{radius:7,color:"#fff",weight:2,fillColor:c,fillOpacity:.95}).addTo(map).bindPopup(`<b>${esc(m.targa||m.nickname)}</b> ${esc(m.mezzo)}<br>${esc(m.indirizzo)}<br>${m.fix?esc(itDateTime(m.fix.replace(" ","T")+"Z")):""} · ${m.acceso?"motore acceso"+(m.velocita?" "+m.velocita+" km/h":""):"spento"}${m.autista?"<br>Autista: "+esc(m.autista):""}${m.messaggio?"<br>"+esc(m.messaggio):""}`);pts.push([m.lat,m.lon])});
   if(pts.length)map.fitBounds(pts,{padding:[20,20],maxZoom:14});else map.setView([44.2,12],8);setTimeout(()=>map.invalidateSize(),150)}

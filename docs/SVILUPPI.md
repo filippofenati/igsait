@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v144 — Mappa dei mezzi GPS: sfondo OpenStreetMap
+- Il sito invia `Referrer-Policy: same-origin`, quindi le richieste delle immagini di OpenStreetMap partivano senza il sito di provenienza e OpenStreetMap le bloccava («Access blocked»). Ora `czTiles()` chiede le immagini con `referrerPolicy: strict-origin-when-cross-origin` (solo per lo sfondo della mappa); se le immagini danno errore passa a CARTO Voyager (dati OpenStreetMap).
+
 ### v143 — Pagina «Mezzi GPS (Record)» nel menu
 - La gestione del GPS di Record diventa una pagina propria (`strgps`, permesso Control room) con le voci di menu «Mezzi GPS (Record)» in Operativo (dopo «Anomalie dei mezzi») e in Presenze (dopo la Control room); il pulsante della Control room porta alla pagina.
 
@@ -683,6 +686,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v141 | 02/12/2026 | 92 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
 | v142 | 02/12/2026 | 93 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/record.php, lib/riorganizza.php, lib/squadre.php |
 | v143 | 02/12/2026 | 93 | assets/app.js, index.html |
+| v144 | 02/12/2026 | 93 | assets/app.js, index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
