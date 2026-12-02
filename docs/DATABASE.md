@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 83** (137 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 84** (137 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -701,7 +701,6 @@ Dipendenti previsti sul budget (ore del mese teorico, periodo).
 | `id` | int(11) |  | \\N | **PK** auto |
 | `id_riga` | int(11) |  | \\N |  |
 | `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
-| `dipendente` | varchar(160) |  | \\N |  |
 | `cantiere_testo` | varchar(200) |  | '' |  |
 | `inizio` | date | sì | NULL |  |
 | `fine` | date | sì | NULL |  |
@@ -757,6 +756,7 @@ erDiagram
     cantieri ||--o{ celle_manuali : "cantiere_id"
     cantieri ||--o{ righe_mese : "cantiere_id"
     cantieri ||--o{ stato_mese : "cantiere_id"
+    dipendenti ||--o{ assenze_giornata : "dipendente_id"
     dipendenti ||--o{ righe_mese : "dipendente_id"
 ```
 
@@ -789,7 +789,6 @@ Dipendenti aggiunti nel mese a un cantiere, con la riga di budget su cui contano
 | `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
 | `anno` | smallint(6) |  | \\N |  |
 | `mese` | tinyint(4) |  | \\N |  |
-| `dipendente` | varchar(160) |  | \\N |  |
 | `note` | varchar(255) |  | '' |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -811,7 +810,6 @@ Valori scritti a mano nella rilevazione (riga, giorno, valore o codice).
 | `riga` | varchar(20) |  | \\N |  |
 | `giorno` | tinyint(4) |  | \\N |  |
 | `valore` | varchar(16) |  | \\N |  |
-| `dipendente` | varchar(160) |  | '' |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 
@@ -826,16 +824,16 @@ Assenze di giornata intera (ferie, malattia, …) valide su tutti i cantieri del
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `dipendente` | varchar(160) |  | \\N |  |
+| `dipendente_id` | int(11) |  | \\N | → `dipendenti.id` |
 | `data` | date |  | \\N |  |
 | `codice` | varchar(8) |  | \\N |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
 
-Univoci: `(azienda_id, dipendente, data)`
+Univoci: `(azienda_id, dipendente_id, data)`
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
 
 ### `giustificativi`
 

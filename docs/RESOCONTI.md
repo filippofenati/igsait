@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v132 — 02/12/2026 — fase 4B: rilevazione Facility con i dipendenti per id (schema 84)
+
+**Indicazione di Filippo (registrata anche in RIORGANIZZAZIONE_DB.md):** si uniforma la base dati, non le funzioni e le visibilità; i funzionamenti diversi tra divisioni e tra aziende devono restare. Tutte le fasi fatte finora rispettano questo principio: hanno cambiato solo dove sono salvati i dati, con le stesse schermate, flussi, permessi e regole per divisione e azienda.
+- Nella rilevazione Facility il dipendente non è più scritto per nome in 4 tabelle (giustificativi di giornata, celle scritte a mano, previsti, righe aggiunte nel mese): è collegato all'anagrafica per id e il nome si legge da lì. Cambiando il nome di un dipendente, rilevazione e giustificativi seguono da soli.
+- In produzione: 38 giustificativi, 469 celle, 23 previsti, 9 righe del mese portati senza perdite (tutti abbinati).
+- Provato: ore in una cella, giustificativo di giornata (ML) riportato e poi tolto da tutti i cantieri del dipendente, cancellazione di una cella, riga aggiunta nel mese con ore e sua eliminazione, mese della rilevazione, salvataggio del cantiere con i previsti, cambio del nome del dipendente, importazione dei previsti, paghe, schermate rilevazione, ore dipendenti, paghe, cantieri, dipendenti.
+- Pubblicato con backup; schema 84; integrità invariata.
+- Prossima: 4C, registro unico delle ore lavorate e delle assenze (Facility e Strade), mantenendo il funzionamento di ciascuna divisione.
+
 ## v131 — 02/12/2026 — fase 4A: costi in una sola tabella (schema 83)
 
 Scelta di Filippo per la fase 4: **A, tabella unica delle ore**. Piano: 4A costi ✔, 4B dipendenti per id nella rilevazione, 4C registro unico delle ore.

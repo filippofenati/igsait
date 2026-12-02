@@ -117,6 +117,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 81) riorg_3c($pdo);       // v81: contratti e preventivi con la testata nel motore documenti
     if ($v < 82) { riorg_genere($pdo, 'rda'); riorg_genere($pdo, 'prestazione'); }   // v82: RdA e documenti prestazione con la testata nel motore documenti
     if ($v < 83) riorg_4a($pdo, $T);   // v83: costi mensili e orari in una sola tabella
+    if ($v < 84) riorg_4b($pdo);       // v84: rilevazione Facility con i dipendenti per id (nomi dalle viste)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -685,5 +686,44 @@ function riorg_viste_costi(PDO $pdo): void
 {
     $pdo->exec("CREATE OR REPLACE VIEW v_costi_mensili AS SELECT ref_id AS dipendente_id, anno, mese, costo, aggiornato, aggiornato_da, azienda_id FROM costi WHERE genere = 'dipendente' AND tipo = 'mensile'");
     $pdo->exec("CREATE OR REPLACE VIEW v_costi_orari AS SELECT id, azienda_id, genere, ref_id, anno, mese, costo, aggiornato, aggiornato_da FROM costi WHERE tipo = 'orario'");
+}
+
+/* ---------------- fase 4B: rilevazione Facility con i dipendenti per id ---------------- */
+/** Il nome del dipendente non si ripete più nelle tabelle della rilevazione: si ricava dall'anagrafica (viste con la colonna «dipendente» di prima). */
+function riorg_4b(PDO $pdo): void
+{
+    if (colonna_esiste('assenze_giornata', 'dipendente')) {
+        if (!colonna_esiste('assenze_giornata', 'dipendente_id')) $pdo->exec('ALTER TABLE assenze_giornata ADD dipendente_id INT NULL AFTER id');
+        $pdo->exec('UPDATE assenze_giornata g SET g.dipendente_id = (SELECT MIN(d.id) FROM dipendenti d WHERE d.azienda_id = g.azienda_id AND d.nominativo_norm = g.dipendente) WHERE g.dipendente_id IS NULL');
+        $n = (int)$pdo->query('SELECT COUNT(*) FROM assenze_giornata WHERE dipendente_id IS NULL')->fetchColumn();
+        if ($n) { error_log("riorg_4b: $n giustificativi senza dipendente eliminati"); $pdo->exec('DELETE FROM assenze_giornata WHERE dipendente_id IS NULL'); }
+        $pdo->exec('ALTER TABLE assenze_giornata DROP INDEX uk_ass, DROP COLUMN dipendente, MODIFY dipendente_id INT NOT NULL, ADD UNIQUE KEY uk_ass (azienda_id, dipendente_id, data),
+            ADD CONSTRAINT fk_assg_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE');
+    }
+    if (colonna_esiste('celle_manuali', 'dipendente')) {
+        foreach ($pdo->query("SELECT DISTINCT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'celle_manuali' AND COLUMN_NAME = 'dipendente'")->fetchAll(PDO::FETCH_COLUMN) as $k)
+            $pdo->exec("ALTER TABLE celle_manuali DROP INDEX `$k`");
+        $pdo->exec('ALTER TABLE celle_manuali DROP COLUMN dipendente');
+    }
+    foreach (['assunzioni', 'righe_mese'] as $t) if (colonna_esiste($t, 'dipendente')) $pdo->exec("ALTER TABLE $t DROP COLUMN dipendente");
+    riorg_viste_rilevazione($pdo);
+}
+function riorg_viste_rilevazione(PDO $pdo): void
+{
+    $pdo->exec('CREATE OR REPLACE VIEW v_assunzioni AS SELECT a.*, COALESCE(d.nominativo, \'\') AS dipendente FROM assunzioni a LEFT JOIN dipendenti d ON d.id = a.dipendente_id');
+    $pdo->exec('CREATE OR REPLACE VIEW v_righe_mese AS SELECT r.*, COALESCE(d.nominativo, \'\') AS dipendente FROM righe_mese r LEFT JOIN dipendenti d ON d.id = r.dipendente_id');
+    $pdo->exec('CREATE OR REPLACE VIEW v_assenze_giornata AS SELECT g.*, d.nominativo_norm AS dipendente FROM assenze_giornata g JOIN dipendenti d ON d.id = g.dipendente_id');
+    $pdo->exec("CREATE OR REPLACE VIEW v_celle_manuali AS SELECT c.*, COALESCE(da.nominativo_norm, dr.nominativo_norm, '') AS dipendente,
+        COALESCE(a.dipendente_id, r.dipendente_id) AS dipendente_id FROM celle_manuali c
+        LEFT JOIN assunzioni a ON c.riga = CONCAT('a', a.id) LEFT JOIN dipendenti da ON da.id = a.dipendente_id
+        LEFT JOIN righe_mese r ON c.riga = CONCAT('x', r.id) LEFT JOIN dipendenti dr ON dr.id = r.dipendente_id");
+}
+/** Dipendente della riga della rilevazione (a<id> = assunzione, x<id> = riga aggiunta nel mese). */
+function riga_dipendente_id(string $riga): ?int
+{
+    if (preg_match('/^a(\d+)$/', $riga, $m)) $x = db()->query('SELECT dipendente_id FROM assunzioni WHERE id = ' . (int)$m[1])->fetchColumn();
+    elseif (preg_match('/^x(\d+)$/', $riga, $m)) $x = db()->query('SELECT dipendente_id FROM righe_mese WHERE id = ' . (int)$m[1])->fetchColumn();
+    else return null;
+    return $x ? (int)$x : null;
 }
 

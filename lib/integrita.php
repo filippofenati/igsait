@@ -54,7 +54,7 @@ const USI_RECORD = [
         ['righe_mese', 'dipendente_id = ?', 'riga aggiunta in un mese', 'righe aggiunte nei mesi'],
         ['costi', "genere = 'dipendente' AND ref_id = ?", 'costo', 'costi'],
         ['movimenti_analitici', 'dipendente_id = ?', 'movimento di analitica', 'movimenti di analitica'],
-        ['assenze_giornata', 'dipendente = (SELECT nominativo_norm FROM dipendenti WHERE id = ?)', 'assenza registrata', 'assenze registrate'],
+        ['assenze_giornata', 'dipendente_id = ?', 'assenza registrata', 'assenze registrate'],
         ['allegati_link', "oggetto = 'dipendente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
         ['str_prog_membri', 'dipendente_id = ?', 'squadra programmata', 'squadre programmate'], ['str_prest_righe', 'dipendente_id = ? OR operatore_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['v_str_dip_doc', 'dipendente_id = ?', 'documento', 'documenti'], ['allegati_link', "oggetto = 'str_dipendente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
@@ -267,7 +267,7 @@ function controlli_integrita(bool $dettagli = true): array
     ];
     foreach ($orf as $o) { [$t, $c, $p, $txt] = $o; $idc = $o[4] ?? 'id'; $add('Collegamenti rotti', $txt, $q("SELECT x.$idc AS id FROM `$t` x LEFT JOIN `$p` y ON y.id = x.$c WHERE x.$c IS NOT NULL AND x.$c <> 0 AND y.id IS NULL"), fn($r) => "#{$r['id']}"); }
     $add('Collegamenti rotti', 'Canoni senza contratto', $q('SELECT cn.id, k.nome FROM canoni cn JOIN v_cantieri_facility k ON k.id = cn.cantiere_id WHERE cn.contratto_id IS NULL'), fn($r) => "{$r['nome']} (canone #{$r['id']})");
-    $add('Collegamenti rotti', 'Assunzioni con dipendente non in anagrafica', $q('SELECT a.id, a.dipendente FROM assunzioni a LEFT JOIN dipendenti d ON d.id = a.dipendente_id WHERE d.id IS NULL'), fn($r) => $r['dipendente']);
+    $add('Collegamenti rotti', 'Assunzioni con dipendente non in anagrafica', $q('SELECT a.id, a.dipendente FROM v_assunzioni a LEFT JOIN dipendenti d ON d.id = a.dipendente_id WHERE d.id IS NULL'), fn($r) => $r['dipendente']);
 
     // cliente di fatturazione: è quello del cantiere (anche per contratti e richieste extra)
     $add('Fatturazione', 'Contratti con cantieri di clienti di fatturazione diversi', $q("SELECT ct.id, CONCAT(ct.numero, '/', ct.anno) p, ct.azienda_id, GROUP_CONCAT(DISTINCT COALESCE(cf.ragione_sociale, c.ragione_sociale) SEPARATOR ' / ') f

@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v132 — Riorganizzazione, fase 4B: rilevazione Facility con i dipendenti per id (schema 84)
+
+- `assenze_giornata`: `dipendente_id` (con vincolo) al posto del nome; chiave univoca azienda + dipendente + giorno.
+- `celle_manuali`, `assunzioni`, `righe_mese`: tolta la colonna con il nome del dipendente (era una copia dell'anagrafica); le viste `v_celle_manuali` (dipendente dalla riga: assunzione o riga del mese), `v_assunzioni`, `v_righe_mese`, `v_assenze_giornata` danno lo stesso nome di prima. Cambiando il nome in anagrafica non serve più aggiornare righe, celle e assenze.
+- Rilevazione: il giustificativo di giornata si registra e si toglie per id del dipendente della riga (`riga_dipendente_id`). Funzionamento invariato.
+
 ### v131 — Riorganizzazione, fase 4A: costi in una sola tabella (schema 83)
 
 - `costi` (azienda, genere dipendente/mezzo/attrezzatura, riferimento, tipo mensile/orario, anno, mese, costo, aggiornato) sostituisce `costi_mensili` (Facility), `costi_orari` (Facility, non più usata dalla v21) e `str_costi_orari` (Strade). Viste `v_costi_mensili` e `v_costi_orari` per le letture; scritture dirette su `costi` (costi mensili del personale, tariffe orarie Strade, azzeramento).
@@ -595,6 +601,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v129 | 02/12/2026 | 81 | api.php, lib/posta.php |
 | v130 | 02/12/2026 | 82 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/presenze.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v131 | 02/12/2026 | 83 | api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php, lib/strade.php |
+| v132 | 02/12/2026 | 84 | api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

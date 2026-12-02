@@ -203,10 +203,10 @@ case 'dati':
         }
     }
     $ass = []; $somm = [];
-    $st = db()->prepare("SELECT s.assunzione_id, s.budget_id FROM assunzioni_sommati s JOIN assunzioni a ON a.id = s.assunzione_id JOIN v_cantieri_facility k ON k.id = a.cantiere_id WHERE $w");
+    $st = db()->prepare("SELECT s.assunzione_id, s.budget_id FROM assunzioni_sommati s JOIN v_assunzioni a ON a.id = s.assunzione_id JOIN v_cantieri_facility k ON k.id = a.cantiere_id WHERE $w");
     $st->execute($p);
     foreach ($st as $r) $somm[(int)$r['assunzione_id']][] = (int)$r['budget_id'];
-    $st = db()->prepare("SELECT a.*, k.id_riga AS padre FROM assunzioni a JOIN v_cantieri_facility k ON k.id = a.cantiere_id WHERE $w ORDER BY a.id_riga");
+    $st = db()->prepare("SELECT a.*, k.id_riga AS padre FROM v_assunzioni a JOIN v_cantieri_facility k ON k.id = a.cantiere_id WHERE $w ORDER BY a.id_riga");
     $st->execute($p);
     foreach ($st as $r) {
         $ass[] = ['id' => (int)$r['id'], 'idRiga' => (int)$r['id_riga'], 'idPadre' => (int)$r['padre'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendenteId' => (int)$r['dipendente_id'],
@@ -279,15 +279,15 @@ case 'mese':
     foreach ($st as $r) $stati[] = ['cantiereId' => (int)$r['cantiere_id'], 'stato' => $r['stato'], 'snapshot' => $r['snapshot'] ? json_decode($r['snapshot'], true) : null,
         'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']];
     $righe = [];
-    $st = db()->prepare("SELECT r.* FROM righe_mese r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE $w AND r.anno = ? AND r.mese = ? ORDER BY r.id");
+    $st = db()->prepare("SELECT r.* FROM v_righe_mese r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE $w AND r.anno = ? AND r.mese = ? ORDER BY r.id");
     $st->execute($base);
     foreach ($st as $r) $righe[] = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendente' => $r['dipendente'], 'note' => $r['note'], 'budgetId' => (int)($r['budget_id'] ?? 0)];
     $celle = [];
-    $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, c.valore FROM celle_manuali c JOIN v_cantieri_facility k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
+    $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, c.valore FROM v_celle_manuali c JOIN v_cantieri_facility k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
     $st->execute($base);
     foreach ($st as $r) $celle[] = [(int)$r['cantiere_id'], $r['riga'], (int)$r['giorno'], $r['valore']];
     $da = sprintf('%04d-%02d-01', $y, $m);
-    $st = db()->prepare("SELECT dipendente, DATE_FORMAT(data,'%Y-%m-%d') AS data, codice FROM assenze_giornata WHERE azienda_id = ? AND data BETWEEN ? AND LAST_DAY(?)");
+    $st = db()->prepare("SELECT dipendente, DATE_FORMAT(data,'%Y-%m-%d') AS data, codice FROM v_assenze_giornata WHERE azienda_id = ? AND data BETWEEN ? AND LAST_DAY(?)");
     $st->execute([AZ(), $da, $da]);
     $assenze = $st->fetchAll();
     $coll = [];
@@ -319,24 +319,25 @@ case 'cella_salva':
     $pdo->beginTransaction();
     $tok = $val === null ? null : interpreta_valore((string)$val);
     // un valore diverso da un giustificativo di giornata cancella l'eventuale assenza del giorno (vale per tutti i cantieri)
-    $st = $pdo->prepare('SELECT codice FROM assenze_giornata WHERE dipendente = ? AND data = ? AND azienda_id = ?');
-    $st->execute([$dip, $data, AZ()]);
+    $didR = riga_dipendente_id($riga);
+    $st = $pdo->prepare('SELECT codice FROM v_assenze_giornata WHERE dipendente_id = ? AND data = ? AND azienda_id = ?');
+    $st->execute([$didR, $data, AZ()]);
     $assPrima = $st->fetch()['codice'] ?? null;
     if ($assPrima && (!$tok || $tok['tipo'] !== 'giornata')) {
-        $pdo->prepare('DELETE FROM assenze_giornata WHERE dipendente = ? AND data = ? AND azienda_id = ?')->execute([$dip, $data, AZ()]);
-        $pdo->prepare('DELETE FROM celle_manuali WHERE dipendente = ? AND anno = ? AND mese = ? AND giorno = ? AND valore = ? AND cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ?)')->execute([$dip, $y, $m, $g, $assPrima, AZ()]);
+        $pdo->prepare('DELETE FROM assenze_giornata WHERE dipendente_id = ? AND data = ? AND azienda_id = ?')->execute([$didR, $data, AZ()]);
+        $pdo->prepare('DELETE FROM celle_manuali WHERE id IN (SELECT id FROM (SELECT c.id FROM v_celle_manuali c WHERE c.dipendente = ? AND c.anno = ? AND c.mese = ? AND c.giorno = ? AND c.valore = ? AND c.cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ?)) z)')->execute([$dip, $y, $m, $g, $assPrima, AZ()]);
         $avviso = "$assPrima del " . sprintf('%02d/%02d', $g, $m) . " tolto da tutti i cantieri di questo dipendente.";
     }
     if ($tok === null) {
         $pdo->prepare('DELETE FROM celle_manuali WHERE cantiere_id = ? AND anno = ? AND mese = ? AND riga = ? AND giorno = ?')->execute([$c['id'], $y, $m, $riga, $g]);
     } else {
-        $pdo->prepare('INSERT INTO celle_manuali (cantiere_id, anno, mese, riga, giorno, valore, dipendente, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
-            ON DUPLICATE KEY UPDATE valore = VALUES(valore), dipendente = VALUES(dipendente), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')
-            ->execute([$c['id'], $y, $m, $riga, $g, $tok['valore'], $dip, $u['username']]);
+        $pdo->prepare('INSERT INTO celle_manuali (cantiere_id, anno, mese, riga, giorno, valore, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+            ON DUPLICATE KEY UPDATE valore = VALUES(valore), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')
+            ->execute([$c['id'], $y, $m, $riga, $g, $tok['valore'], $u['username']]);
         if ($tok['tipo'] === 'giornata') {
-            $pdo->prepare('INSERT INTO assenze_giornata (dipendente, data, codice, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?, ?)
+            if ($didR) $pdo->prepare('INSERT INTO assenze_giornata (dipendente_id, data, codice, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?, ?)
                 ON DUPLICATE KEY UPDATE codice = VALUES(codice), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)')
-                ->execute([$dip, $data, $tok['valore'], $u['username'], AZ()]);
+                ->execute([$didR, $data, $tok['valore'], $u['username'], AZ()]);
             $bloccati = cantieri_bloccati_dipendente($dip, $y, $m, (int)$c['id']);
             $avviso = $tok['valore'] . ' riportato su tutti i cantieri del dipendente in quel giorno.'
                 . ($bloccati ? ' Non riportato nei cantieri già inseriti/controllati: ' . implode(', ', $bloccati) . '.' : '');
@@ -357,12 +358,11 @@ case 'riga_mese_salva':
     if ($bud) { $st = db()->prepare('SELECT COUNT(*) FROM budget_ore WHERE id = ? AND cantiere_id = ?'); $st->execute([$bud, $c['id']]); if (!(int)$st->fetchColumn()) errore('Riga di budget non valida per questo cantiere.'); }
     $id = (int)($in['id'] ?? 0);
     if ($id) {
-        $st = db()->prepare('UPDATE righe_mese SET dipendente = ?, dipendente_id = ?, note = ?, budget_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?');
-        $st->execute([$dip, $did, $note, $bud, $u['username'], $id, $c['id'], $y, $m]);
-        db()->prepare('UPDATE celle_manuali SET dipendente = ? WHERE cantiere_id = ? AND anno = ? AND mese = ? AND riga = ?')->execute([norm_nome($dip), $c['id'], $y, $m, 'x' . $id]);
+        $st = db()->prepare('UPDATE righe_mese SET dipendente_id = ?, note = ?, budget_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?');
+        $st->execute([$did, $note, $bud, $u['username'], $id, $c['id'], $y, $m]);
     } else {
-        db()->prepare('INSERT INTO righe_mese (cantiere_id, anno, mese, dipendente, dipendente_id, note, budget_id, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$c['id'], $y, $m, $dip, $did, $note, $bud, $u['username']]);
+        db()->prepare('INSERT INTO righe_mese (cantiere_id, anno, mese, dipendente_id, note, budget_id, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$c['id'], $y, $m, $did, $note, $bud, $u['username']]);
         $id = (int)db()->lastInsertId();
         registra('riga_aggiunta', "$dip - {$c['nome']} ($m/$y)");
     }
@@ -603,7 +603,7 @@ case 'cantiere_salva':
     $st = $pdo->prepare('SELECT id FROM budget_ore WHERE cantiere_id = ?');
     $st->execute([$id]);
     foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $bid) if (!in_array((int)$bid, $tieniB, true)) $pdo->prepare('DELETE FROM budget_ore WHERE id = ?')->execute([$bid]);
-    $st = $pdo->prepare('SELECT id FROM assunzioni WHERE cantiere_id = ?');
+    $st = $pdo->prepare('SELECT id FROM v_assunzioni WHERE cantiere_id = ?');
     $st->execute([$id]);
     foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $aid) if (!in_array((int)$aid, $tieniA, true)) $pdo->prepare('DELETE FROM assunzioni WHERE id = ?')->execute([$aid]);
     // scrittura
@@ -611,10 +611,10 @@ case 'cantiere_salva':
     $salvaA = function (array $a, ?int $bid) use ($pdo, $id, $u, &$legami) {
         $did = dipendente_id_da_nome($a['dipendente'], $u['username']);
         $dip = nome_dipendente($did);
-        if ($a['id']) $pdo->prepare('UPDATE assunzioni SET dipendente = ?, dipendente_id = ?, inizio = ?, fine = ?, ore = ?, budget_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ?')
-            ->execute([$dip, $did, $a['inizio'], $a['fine'], $a['ore'], $bid, $u['username'], $a['id'], $id]);
-        else $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, budget_id, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
-            ->execute([prossimo_id_riga(), $id, $dip, $did, '', $a['inizio'], $a['fine'], $a['ore'], $bid, $u['username']]);
+        if ($a['id']) $pdo->prepare('UPDATE assunzioni SET dipendente_id = ?, inizio = ?, fine = ?, ore = ?, budget_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND cantiere_id = ?')
+            ->execute([$did, $a['inizio'], $a['fine'], $a['ore'], $bid, $u['username'], $a['id'], $id]);
+        else $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente_id, cantiere_testo, inizio, fine, ore, budget_id, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+            ->execute([prossimo_id_riga(), $id, $did, '', $a['inizio'], $a['fine'], $a['ore'], $bid, $u['username']]);
         $legami[] = [$a['id'] ?: (int)$pdo->lastInsertId(), $bid, $a['sommati'] ?? []];
     };
     $mappaB = [];   // "canone.budget" (posizioni nel salvataggio) => id del budget
@@ -642,7 +642,7 @@ case 'cantiere_salva':
     }
     foreach ($AL as $a) $salvaA($a, null);
     // budget sommati: oltre al budget principale, il previsto conta anche su questi (stesso cantiere)
-    $pdo->prepare('DELETE s FROM assunzioni_sommati s JOIN assunzioni a ON a.id = s.assunzione_id WHERE a.cantiere_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE s FROM assunzioni_sommati s JOIN v_assunzioni a ON a.id = s.assunzione_id WHERE a.cantiere_id = ?')->execute([$id]);
     $insS = $pdo->prepare('INSERT IGNORE INTO assunzioni_sommati (assunzione_id, budget_id) VALUES (?, ?)');
     foreach ($legami as [$aid, $bid, $somm]) foreach ($somm as [$ci, $bj]) { $sb = $mappaB["$ci.$bj"] ?? null; if ($sb && $sb !== $bid) $insS->execute([$aid, $sb]); }
     // budget "insieme" a un altro budget dello stesso cantiere (una sola riga in rilevazione)
@@ -797,7 +797,7 @@ case 'tabella_elimina':
         $st = db()->prepare('SELECT codice FROM giustificativi WHERE id = ?');
         $st->execute([$id]);
         $cod = $st->fetch()['codice'] ?? '';
-        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM assenze_giornata WHERE codice = ?) + (SELECT COUNT(*) FROM celle_manuali WHERE valore = ? OR valore LIKE ?) AS n');
+        $st = db()->prepare('SELECT (SELECT COUNT(*) FROM v_assenze_giornata WHERE codice = ?) + (SELECT COUNT(*) FROM v_celle_manuali WHERE valore = ? OR valore LIKE ?) AS n');
         $st->execute([$cod, $cod, $cod . '%']);
         if ((int)$st->fetch()['n'] > 0) errore('Il giustificativo è già stato usato: disattivalo invece di eliminarlo.');
         db()->prepare('DELETE FROM giustificativi WHERE id = ?')->execute([$id]);
@@ -815,7 +815,7 @@ case 'richieste':
         (SELECT CONCAT(pv.id, '|', pv.numero, '/', pv.revisione) FROM v_preventivi pv WHERE pv.richiesta_id = q.id ORDER BY pv.id DESC LIMIT 1) AS prev_orig,
         (SELECT ROUND(SUM(rr.quantita * rr.prezzo), 2) FROM richiesta_righe rr WHERE rr.richiesta_id = q.id) AS tot_rendiconto,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id
-            LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
+            LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
             WHERE r.richiesta_id = q.id) AS ore_collegate
         FROM v_richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN clienti cf ON cf.id = q.cliente_fatt_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
         LEFT JOIN v_cantieri_facility k0 ON k0.id = q.cantiere_id LEFT JOIN servizi s ON s.id = q.servizio_id
@@ -881,8 +881,8 @@ case 'rapportini':
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT r.*, q.anno AS qanno, q.numero, q.oggetto, q.importo, q.budget_ore, q.categoria, q.cliente_id, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, (SELECT nome FROM aziende WHERE id = k.azienda_id) AS azienda,
         (SELECT ragione_sociale FROM clienti WHERE id = COALESCE(q.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id)) AS cliente_fatt,
-        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
-        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
         (SELECT MAX(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS al,
         (SELECT COUNT(*) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS n_celle
@@ -896,8 +896,8 @@ case 'rapportini':
         foreach (db()->query("SELECT a.id, a.ref_id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.categoria_id, t.nome AS tipo_nome FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.categoria_id WHERE a.tipo = 'rapportino' AND a.ref_id IN ($ids) ORDER BY a.id") as $a) $all[(int)$a['ref_id']][] = allegato_json($a);
         $celle = [];
         foreach (db()->query("SELECT ce.rapportino_id, ce.anno, ce.mese, ce.giorno, ce.riga, COALESCE(rm.dipendente, an.dipendente, '') AS dipendente, cm.valore
-            FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
-            LEFT JOIN righe_mese rm ON ce.riga = CONCAT('x', rm.id) LEFT JOIN assunzioni an ON ce.riga = CONCAT('a', an.id)
+            FROM collegamenti_extra ce LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
+            LEFT JOIN v_righe_mese rm ON ce.riga = CONCAT('x', rm.id) LEFT JOIN v_assunzioni an ON ce.riga = CONCAT('a', an.id)
             WHERE ce.rapportino_id IN ($ids) ORDER BY ce.anno, ce.mese, ce.giorno") as $c)
             $celle[(int)$c['rapportino_id']][] = ['data' => sprintf('%04d-%02d-%02d', $c['anno'], $c['mese'], $c['giorno']), 'dipendente' => $c['dipendente'], 'valore' => $c['valore'] ?? ''];
     }
@@ -1200,7 +1200,7 @@ case 'riepilogo_extra':
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.id, cm.mese, SUM(" . sql_ore_cella() . ") AS ore,
         SUM(CASE WHEN ce.id IS NULL THEN 0 ELSE " . sql_ore_cella() . " END) AS collegate
-        FROM celle_manuali cm JOIN v_cantieri_facility k ON k.id = cm.cantiere_id
+        FROM v_celle_manuali cm JOIN v_cantieri_facility k ON k.id = cm.cantiere_id
         LEFT JOIN collegamenti_extra ce ON ce.cantiere_id = cm.cantiere_id AND ce.anno = cm.anno AND ce.mese = cm.mese AND ce.riga = cm.riga AND ce.giorno = cm.giorno
         WHERE k.tipologia = 'extra' AND cm.anno = ? AND $w GROUP BY k.id, cm.mese");
     $st->execute(array_merge([$y], $p));
@@ -1677,12 +1677,7 @@ case 'dipendente_salva':
         $vecchio = $st->fetch()['nominativo_norm'] ?? null;
         if ($vecchio === null) errore('Dipendente non trovato.', 404);
         dip_scrivi($id, ['nominativo' => $nome, 'codice_fiscale' => (string)$cf, 'codice_project' => $proj ?: null, 'stato' => $att ? 'in_forza' : 'cessato', 'note' => $note], 'facility', AZ(), $u['username']);
-        if ($vecchio !== $n) {   // il nome è cambiato: aggiorno righe, celle e assenze
-            $pdo->prepare('UPDATE assunzioni SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
-            $pdo->prepare('UPDATE righe_mese SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
-            $pdo->prepare('UPDATE celle_manuali SET dipendente = ? WHERE dipendente = ? AND cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ?)')->execute([$n, $vecchio, AZ()]);
-            $pdo->prepare('UPDATE assenze_giornata SET dipendente = ? WHERE dipendente = ? AND azienda_id = ?')->execute([$n, $vecchio, AZ()]);
-        }
+        // il nome si legge dall'anagrafica: righe, celle e assenze seguono da sole
     } else {
         $id = dip_scrivi(0, ['nominativo' => $nome, 'codice_fiscale' => (string)$cf, 'codice_project' => $proj ?: null, 'stato' => $att ? 'in_forza' : 'cessato', 'note' => $note], 'facility', AZ(), $u['username']);
     }
@@ -1998,9 +1993,9 @@ case 'importa':
         if ($kk && !ore_su_budget((int)$kk['id'], ore_valide($p['ore'] ?? null, 9999), $kk['inizio'], $u['username'])) $avvisi[] = "Cantiere Id $idr: ha più budget ore, il mese teorico non è stato aggiornato.";
     }
     $trovaCant = $pdo->prepare('SELECT id FROM v_cantieri_facility WHERE id_riga = ? AND azienda_id = ' . AZ());
-    $upA = $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da, budget_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)
-        ON DUPLICATE KEY UPDATE cantiere_id = VALUES(cantiere_id), dipendente = VALUES(dipendente), dipendente_id = VALUES(dipendente_id), cantiere_testo = VALUES(cantiere_testo),
+    $upA = $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente_id, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da, budget_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)
+        ON DUPLICATE KEY UPDATE cantiere_id = VALUES(cantiere_id), dipendente_id = VALUES(dipendente_id), cantiere_testo = VALUES(cantiere_testo),
         inizio = VALUES(inizio), fine = VALUES(fine), ore = VALUES(ore), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)');
     $nA = 0;
     foreach ($A as $a) {
@@ -2010,7 +2005,7 @@ case 'importa':
         $kid = $trovaCant->fetch()['id'] ?? null;
         if (!$kid) { $avvisi[] = 'Assunzione ' . ($a['dipendente'] ?? $idr) . ': Id padre ' . (int)($a['idPadre'] ?? 0) . ' non trovato, non importata.'; continue; }
         $did = dipendente_id_da_nome(testo($a['dipendente'] ?? '', 160) ?: "Dipendente $idr", $u['username']);
-        $upA->execute([$idr, $kid, nome_dipendente($did), $did, testo($a['cantiereTesto'] ?? '', 200),
+        $upA->execute([$idr, $kid, $did, testo($a['cantiereTesto'] ?? '', 200),
             data_iso($a['inizio'] ?? '', "riga $idr"), data_iso($a['fine'] ?? '', "riga $idr"), ore_valide($a['ore'] ?? null), $u['username'], budget_predefinito((int)$kid, $u['username'])]);
         $nA++;
     }
@@ -2050,8 +2045,8 @@ case 'paghe':
         return ['altro', $s, 0.0];
     };
     $dipDaKey = [];
-    foreach (db()->query('SELECT id, dipendente_id FROM assunzioni') as $a) $dipDaKey['a' . $a['id']] = (int)($a['dipendente_id'] ?? 0);
-    $st = db()->prepare('SELECT id, dipendente_id FROM righe_mese WHERE anno = ? AND mese = ?'); $st->execute([$y, $m]);
+    foreach (db()->query('SELECT id, dipendente_id FROM v_assunzioni') as $a) $dipDaKey['a' . $a['id']] = (int)($a['dipendente_id'] ?? 0);
+    $st = db()->prepare('SELECT id, dipendente_id FROM v_righe_mese WHERE anno = ? AND mese = ?'); $st->execute([$y, $m]);
     foreach ($st as $r) $dipDaKey['x' . $r['id']] = (int)($r['dipendente_id'] ?? 0);
     $dipNome = []; $dipInfo = [];
     foreach (db()->query('SELECT id, nominativo, nominativo_norm, codice_fiscale, codice_project FROM v_dipendenti_facility WHERE azienda_id = ' . AZ()) as $d) { $dipNome[$d['nominativo_norm']] = (int)$d['id']; $dipInfo[(int)$d['id']] = $d; }
@@ -2089,7 +2084,7 @@ case 'paghe':
         $d['attivo'] = array_fill(0, $nd, $d['id'] ? false : true);
         $d['sabato'] = false;
         if ($d['id']) {
-            $st = db()->prepare('SELECT inizio, fine, ore FROM assunzioni WHERE dipendente_id = ? AND (inizio IS NULL OR inizio <= ?) AND (fine IS NULL OR fine >= ?)');
+            $st = db()->prepare('SELECT inizio, fine, ore FROM v_assunzioni WHERE dipendente_id = ? AND (inizio IS NULL OR inizio <= ?) AND (fine IS NULL OR fine >= ?)');
             $st->execute([$d['id'], $ultimo, $primo]);
             $trovate = false;
             foreach ($st as $a) {
@@ -2111,7 +2106,7 @@ case 'paghe':
     // cantieri dell'azienda attivi nel mese ma non ancora Controllati
     $st = db()->prepare("SELECT k.nome, COALESCE(s.stato, 'da_inserire') AS stato FROM v_cantieri_facility k LEFT JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ?
         WHERE k.azienda_id = ? AND (k.inizio IS NULL OR k.inizio <= ?) AND (k.fine IS NULL OR k.fine >= ?) AND COALESCE(s.stato, 'da_inserire') <> 'controllato'
-        AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id) OR EXISTS (SELECT 1 FROM righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ?)) ORDER BY k.nome");
+        AND (EXISTS (SELECT 1 FROM v_assunzioni a WHERE a.cantiere_id = k.id) OR EXISTS (SELECT 1 FROM v_righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ?)) ORDER BY k.nome");
     $st->execute([$y, $m, $az, $ultimo, $primo, $y, $m]);
     $nonC = $st->fetchAll();
     $st = db()->prepare('SELECT * FROM paghe_mese WHERE anno = ? AND mese = ? AND azienda_id = ?');
@@ -3110,7 +3105,7 @@ case 'segnalazioni':
     $st = db()->prepare("SELECT s.*, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, t.nome AS tipo, ut.nome AS resp_nome, ut.username AS resp_user,
         q.anno AS qanno, q.numero AS qnum,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'segnalazione' AND a.ref_id = s.id) AS n_allegati,
-        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
             WHERE r.segnalazione_id = s.id OR (s.richiesta_id IS NOT NULL AND r.richiesta_id = s.richiesta_id)) AS ore
         FROM v_segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN v_cantieri_facility k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
         LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN v_richieste_extra q ON q.id = s.richiesta_id
@@ -6594,13 +6589,13 @@ function duplica_in_azienda(string $tipo, int $id, int $az, string $chi): array
                 ->execute([$nuovo, $mc[(int)$x['canone_id']], $x['descrizione'], $x['inizio'], $x['fine'], $x['ore'], $chi]);
             $mb[(int)$x['id']] = (int)db()->lastInsertId();
         }
-        $st = db()->prepare('SELECT * FROM assunzioni WHERE cantiere_id = ? ORDER BY id');
+        $st = db()->prepare('SELECT * FROM v_assunzioni WHERE cantiere_id = ? ORDER BY id');
         $st->execute([$id]);
         $sommA = db()->prepare('SELECT budget_id FROM assunzioni_sommati WHERE assunzione_id = ?');
         foreach ($st->fetchAll() as $a) {
             $did = $a['dipendente_id'] ? duplica_in_azienda('dipendente', (int)$a['dipendente_id'], $az, $chi)[0] : null;
-            db()->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, budget_id, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
-                ->execute([prossimo_id_riga(), $nuovo, $a['dipendente'], $did, $a['cantiere_testo'], $a['inizio'], $a['fine'], $a['ore'], $mb[(int)$a['budget_id']] ?? null, $chi]);
+            db()->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente_id, cantiere_testo, inizio, fine, ore, budget_id, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+                ->execute([prossimo_id_riga(), $nuovo, $did, $a['cantiere_testo'], $a['inizio'], $a['fine'], $a['ore'], $mb[(int)$a['budget_id']] ?? null, $chi]);
             $na = (int)db()->lastInsertId(); $sommA->execute([$a['id']]);
             foreach ($sommA->fetchAll(PDO::FETCH_COLUMN) as $sb) if (isset($mb[(int)$sb])) db()->prepare('INSERT IGNORE INTO assunzioni_sommati (assunzione_id, budget_id) VALUES (?, ?)')->execute([$na, $mb[(int)$sb]]);
         }
@@ -6961,10 +6956,10 @@ function cantiere_mese_modificabile(array $u, array $in): array
 function nome_riga(int $cid, int $y, int $m, string $riga): string
 {
     if (preg_match('/^a(\d+)$/', $riga, $mm)) {
-        $st = db()->prepare('SELECT dipendente FROM assunzioni WHERE id = ? AND cantiere_id = ?');
+        $st = db()->prepare('SELECT dipendente FROM v_assunzioni WHERE id = ? AND cantiere_id = ?');
         $st->execute([(int)$mm[1], $cid]);
     } elseif (preg_match('/^x(\d+)$/', $riga, $mm)) {
-        $st = db()->prepare('SELECT dipendente FROM righe_mese WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?');
+        $st = db()->prepare('SELECT dipendente FROM v_righe_mese WHERE id = ? AND cantiere_id = ? AND anno = ? AND mese = ?');
         $st->execute([(int)$mm[1], $cid, $y, $m]);
     } else errore('Riga non valida.');
     $r = $st->fetch();
@@ -7004,8 +6999,8 @@ function interpreta_valore(string $v): array
 function cantieri_bloccati_dipendente(string $dip, int $y, int $m, int $escludi): array
 {
     $st = db()->prepare("SELECT DISTINCT k.nome FROM v_cantieri_facility k JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ? AND s.stato <> 'da_inserire'
-        WHERE k.id <> ? AND k.azienda_id = " . AZ() . " AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id AND UPPER(TRIM(a.dipendente)) = ?)
-          OR EXISTS (SELECT 1 FROM righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ? AND UPPER(TRIM(r.dipendente)) = ?))");
+        WHERE k.id <> ? AND k.azienda_id = " . AZ() . " AND (EXISTS (SELECT 1 FROM v_assunzioni a WHERE a.cantiere_id = k.id AND UPPER(TRIM(a.dipendente)) = ?)
+          OR EXISTS (SELECT 1 FROM v_righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ? AND UPPER(TRIM(r.dipendente)) = ?))");
     $st->execute([$y, $m, $escludi, $dip, $y, $m, $dip]);
     return array_column($st->fetchAll(), 'nome');
 }
@@ -7074,7 +7069,7 @@ function segnalazione_dettaglio(array $s): array
     $j['allegati'] = array_map('allegato_json', allegati_di('segnalazione', (int)$s['id']));
     // rapportini con le ore: quelli della segnalazione e (se a carico del cliente) quelli della richiesta extra collegata
     $st = db()->prepare("SELECT r.id, r.stato, r.note, r.cantiere_id, r.richiesta_id, r.segnalazione_id, r.data_chiusura, k.nome AS cantiere,
-        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
+        (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
         (SELECT MAX(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS al
         FROM v_rapportini r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE r.segnalazione_id = ? OR (? > 0 AND r.richiesta_id = ?) ORDER BY r.id");
@@ -8250,7 +8245,7 @@ function report_contratti_pdf(array $u, array $ids, bool $conCanone = false): st
                 $P->y += 13;
                 $P->tabella(array_merge([['Budget', 113, 'L']], array_map(fn($g) => [$g, 46, 'C'], $GG), [['Totale', 92, 'R']]), rep_settimane($ore));
                 // assunzioni: del budget e sommate da altri budget
-                $sa = db()->prepare("SELECT a.*, 0 AS somm FROM assunzioni a WHERE a.budget_id = ? UNION ALL SELECT a.*, 1 AS somm FROM assunzioni a JOIN assunzioni_sommati s ON s.assunzione_id = a.id WHERE s.budget_id = ? ORDER BY somm, dipendente");
+                $sa = db()->prepare("SELECT a.*, 0 AS somm FROM v_assunzioni a WHERE a.budget_id = ? UNION ALL SELECT a.*, 1 AS somm FROM v_assunzioni a JOIN assunzioni_sommati s ON s.assunzione_id = a.id WHERE s.budget_id = ? ORDER BY somm, dipendente");
                 $sa->execute([$b['id'], $b['id']]);
                 $A = array_values(array_filter($sa->fetchAll(), fn($a) => !$a['fine'] || $a['fine'] >= $oggi));
                 $nomeB = function (int $bid): string { $q = db()->prepare('SELECT id, descrizione, canone_id FROM budget_ore WHERE id = ?'); $q->execute([$bid]); $x = $q->fetch(); if (!$x) return 'altro budget';
