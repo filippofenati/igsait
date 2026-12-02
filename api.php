@@ -37,9 +37,9 @@ avvia_sessione();
 aggiorna_schema();
 $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
+if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['dip_doc_upload', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2742,6 +2742,30 @@ case 'acc_divisione_salva':
     }
     registra('divisione_salva', $nome);
     json_out(['ok' => true, 'id' => $id]);
+
+case 'dip_doc_upload':
+    // caricamento dal PC dei file del piano di importazione dei documenti del personale (codice temporaneo, a pezzi)
+    $tok = (string)($_SERVER['HTTP_X_TOKEN'] ?? ''); if (!dip_doc_import_token_ok($tok)) errore('Codice non valido o scaduto.', 403);
+    if ($metodo === 'GET') {   // file ancora da caricare
+        json_out(['file' => array_map(fn($r) => [$r['k'], (int)$r['ricevuti']], db()->query('SELECT k, ricevuti FROM import_file WHERE caricato IS NULL ORDER BY k')->fetchAll())]); }
+    $k = (string)($_SERVER['HTTP_X_FILE'] ?? ''); $off = (int)($_SERVER['HTTP_X_OFFSET'] ?? 0); $tot = (int)($_SERVER['HTTP_X_TOTALE'] ?? -1);
+    $f = db()->prepare('SELECT f.*, d.azienda_id daz, d.divisione_id ddiv FROM import_file f JOIN documenti d ON d.id = f.doc_id WHERE f.k = ?'); $f->execute([$k]); $f = $f->fetch(); if (!$f) errore('File non previsto.', 404);
+    if ($f['caricato']) json_out(['ok' => true, 'gia' => 1]);
+    $dir = cartella_allegati() . '/_import'; if (!is_dir($dir)) @mkdir($dir, 0750, true); $tmp = "$dir/$k.part";
+    if ($off === 0) @unlink($tmp); clearstatcache(); $have = is_file($tmp) ? filesize($tmp) : 0;
+    if ($off !== $have) json_out(['ok' => false, 'ricevuti' => $have]);
+    $in = fopen('php://input', 'rb'); $out = fopen($tmp, 'ab'); stream_copy_to_stream($in, $out); fclose($out); fclose($in); clearstatcache(); $have = filesize($tmp);
+    db()->prepare('UPDATE import_file SET ricevuti = ? WHERE k = ?')->execute([$have, $k]);
+    if ($tot >= 0 && $have >= $tot) {
+        if ($have !== (int)$f['dimensione'] && (int)$f['dimensione'] > 0) { @unlink($tmp); db()->prepare('UPDATE import_file SET ricevuti = 0 WHERE k = ?')->execute([$k]); errore('Dimensione diversa da quella prevista: riprova.', 409); }
+        $ad = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($ad)) @mkdir($ad, 0750, true); $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
+        if (!rename($tmp, cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file.', 500);
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file(cartella_allegati() . '/' . $file) ?: 'application/octet-stream';
+        db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id, data_doc) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)')
+            ->execute(['str_dipdoc', $f['doc_id'], $f['nome'], $file, $mime, $have, 'importazione cartella personale', $f['daz'], $f['ddiv'], $f['data_doc']]);
+        db()->prepare('UPDATE import_file SET caricato = UTC_TIMESTAMP(), allegato_id = ? WHERE k = ?')->execute([(int)db()->lastInsertId(), $k]);
+        json_out(['ok' => true, 'fatto' => 1]); }
+    json_out(['ok' => true, 'ricevuti' => $have]);
 
 case 'menu_cfg':
     // menu e nomi delle funzioni di tutte le aziende e divisioni (solo l'amministratore generale)

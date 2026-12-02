@@ -2,6 +2,34 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v150 — 03/12/2026 — anagrafiche e documenti dei dipendenti dalla cartella del personale (schema 98)
+
+Richiesta di Filippo: completare anagrafiche e documenti dei dipendenti dalla cartella \\10.70.1.3\030_000_Personale\010_Personale\001_Anagrafiche (collegata come P:), riconoscendo i tipi documentali, con le versioni precedenti secondo le regole del tipo e aggiungendo i tipi mancanti. Decisioni: creare i dipendenti mancanti da Project, solo il personale in forza, procedere con la proposta.
+- **Analisi:**
+  - la cartella contiene 25.342 file (7,8 GB) in 986 cartelle;
+  - proposta in Excel (proposta_documenti_personale.xlsx) con abbinamenti, tipi, documenti e file da verificare.
+- **Dipendenti:** **creati 204 dipendenti in forza** che mancavano nel programma, dall'anagrafica di Project:
+  - dati anagrafici: codice, cognome e nome (separati con il codice fiscale), codice fiscale, sesso, data di nascita, telefono;
+  - documenti del contratto dalle date di assunzione, scadenza e cessazione, da cui si calcola lo stato.
+- **Tipi documentali nuovi (25):**
+  - documento d'identità, IBAN, tesserino, privacy, dichiarazioni;
+  - consegna DPI, verbale di formazione, nomine, ricevute di regolamenti e disciplinare ASPI, attestati da classificare;
+  - informativa trasparenza, lettera di passaggio, documenti del contratto (archivio), tirocinio;
+  - disciplinari, infortuni, pignoramenti, buste paga, documenti fiscali, sindacato, acconti (sensibili);
+  - trasferte, autorizzazione ai mezzi, comunicazioni, altri documenti (sensibile).
+- **Documenti preparati:** 12.064 documenti per 18.974 file (5,9 GB) del personale in forza:
+  - 11.170 documenti nuovi;
+  - 894 documenti già esistenti, a cui si aggiungono i file;
+  - 36 date precedenti nello storico dei documenti che si aggiornano.
+
+  I file del contratto vanno nei documenti del contratto dello stesso anno o nell'archivio, così lo stato resta quello calcolato dalle date.
+- **Caricamento dei file:**
+  - dal PC di Filippo con lo script carica_documenti.ps1, che usa l'elenco elenco_file.csv e un codice temporaneo valido 10 giorni;
+  - i file grandi passano a pezzi da 8 MB;
+  - lo script si può interrompere e rilanciare;
+  - finché un file non è caricato, il suo documento è vuoto.
+- **Esclusi:** cartelle «_NON IN FORZA» e «_DOCUMENTI D'IDENTITA'» (copie), Thumbs e pagine web salvate.
+
 ## v149 — 02/12/2026 — menu e nomi delle funzioni per azienda e divisione (schema 97)
 
 Richiesta di Filippo: decidere cosa mettere nel menu principale e come chiamare le funzioni nei singoli menu, per divisione e azienda, dal pannello amministrativo.

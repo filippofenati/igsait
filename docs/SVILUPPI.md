@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v150 — Importazione dei documenti del personale dalla cartella di rete (schema 98)
+- `import_file` (v98): file attesi del piano (chiave = sha1 del percorso, documento di destinazione, nome, dimensione, data, percorso; ricevuti, caricato, allegato).
+- `dip_doc_import_piano()` (lib/personale.php): tipi nuovi (con le sottocategorie della gestione documentale), documenti nuovi (origine `cartella`, date precedenti nello storico per i tipi «aggiorna») o file allegati a documenti esistenti; ripetibile (un file già nel piano non ricrea il documento). Codice temporaneo `dip_doc_import_token()` (hash in impostazioni, scadenza).
+- API `dip_doc_upload` (senza sessione, intestazione `X-Token`): GET = file ancora da caricare; POST = pezzo del file (`X-File`, `X-Offset`, `X-Totale`), alla fine allegato `str_dipdoc` al documento.
+- `aggiorna.php` `personale_doc`: spazio sul server, blocchi del piano, codice temporaneo, avanzamento, importazione dei dipendenti mancanti (`str_personale_importa`, che ora ricalcola lo stato dalle date).
+- `strumenti/carica_documenti.ps1` (script PowerShell per il PC, riprende da dove si è fermato) e `strumenti/personale_classi.py` (regole di riconoscimento dei tipi dal nome dei file).
+
 ### v149 — Menu e nomi delle funzioni per azienda e divisione (schema 97)
 - Tabella `menu_cfg` (v97): per divisione (e azienda) la chiave della voce (vista, con `#sotto-filtro` e `@n` se ripetuta; `g:<nome>` per i menu), il nome, il menu padre (`''` = menu principale), l'ordine e se è nascosta. Si salvano solo le voci diverse dal menu di base.
 - `pubblico()` restituisce `menu` della divisione corrente; `menuCatalogo()` ricava il menu di base da index.html (per Facility e Strade); `menuApplica()` ricompone la barra con gli stessi pulsanti (nomi, posizione, ordine, titoletti del menu di base per le voci rimaste nel loro menu); `aggiornaMenu()` nasconde voci e menu nascosti. I permessi non cambiano.
@@ -718,6 +725,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v147 | 02/12/2026 | 95 | api.php, assets/app.js, index.html, lib/personale.php |
 | v148 | 02/12/2026 | 96 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/squadre.php |
 | v149 | 02/12/2026 | 97 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
+| v150 | 03/12/2026 | 98 | aggiorna.php, api.php, lib/core.php, lib/personale.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

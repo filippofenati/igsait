@@ -201,6 +201,18 @@ case 'age_test':
     } catch (Throwable $e) { $R['errore'] = $e->getMessage(); }
     esci(['ok' => true] + $R);
 
+case 'personale_doc':
+    // documenti del personale dalla cartella di rete: spazio sul server, blocchi del piano, codice temporaneo per il caricamento dal PC, avanzamento
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; @set_time_limit(300); aggiorna_schema();
+    $az = (int)($in['azienda'] ?? 1); $R = [];
+    if (!empty($in['spazio'])) { $d = cartella_allegati(); $R['spazio'] = ['libero_gb' => round((float)@disk_free_space($d) / 1e9, 2), 'totale_gb' => round((float)@disk_total_space($d) / 1e9, 2),
+        'post_max_size' => ini_get('post_max_size'), 'upload_max_filesize' => ini_get('upload_max_filesize'), 'allegati_mb' => round((float)db()->query('SELECT COALESCE(SUM(dimensione), 0) FROM allegati')->fetchColumn() / 1e6)]; }
+    if (isset($in['piano'])) $R['piano'] = dip_doc_import_piano($az, (array)$in['piano'], 'importazione cartella personale');
+    if (!empty($in['token'])) { $R['token'] = dip_doc_import_token((int)($in['giorni'] ?? 7)); $log('import_doc_token', "azienda $az"); }
+    if (!empty($in['stato'])) $R['stato'] = db()->query('SELECT COUNT(*) file, SUM(caricato IS NOT NULL) caricati, COALESCE(SUM(dimensione), 0) byte, COALESCE(SUM(IF(caricato IS NULL, 0, dimensione)), 0) byte_caricati FROM import_file')->fetch();
+    if (isset($in['personale'])) $R['personale'] = str_personale_importa($az, (array)$in['personale'], 'importazione da Project');
+    esci(['ok' => true] + $R);
+
 case 'rec_chiave':
     // chiave segreta delle API di Record Italia (GPS) salvata cifrata nelle impostazioni dell'azienda: non torna mai indietro
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';

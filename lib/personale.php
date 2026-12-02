@@ -189,6 +189,7 @@ function str_personale_importa(int $az, array $D, string $chi): array
             $n['documenti']++;
         }
     }
+    str_dip_stati_aggiorna($az, null, $chi . ' (date del contratto)');   // stato dei nuovi dipendenti dalle date del contratto
     $pdo->commit();
     return $n;
 }
@@ -319,4 +320,48 @@ function dip_date_salva(int $az, int $dip, ?string $ass, ?string $cess, string $
         else dpers_scrivi(0, ['dipendente_id' => $dip, 'tipo_id' => $tv, 'tipo_contratto' => 'cessazione', 'data' => $cess, 'divisione_id' => $dv, 'origine' => $div, 'note' => 'Data di cessazione dall\'anagrafica ' . $div], $chi); }
     elseif ($c) db()->prepare('DELETE FROM documenti WHERE id = ?')->execute([$c['id']]);
     str_dip_stati_aggiorna($az, $dip, $chi . ' (date del contratto)');
+}
+
+/* ---------- importazione dei documenti del personale dalla cartella di rete (piano approvato + file caricati dal PC con un codice temporaneo) ---------- */
+/**
+ * Un blocco del piano: tipi nuovi, documenti (nuovi o esistenti) e file attesi (chiave = sha1 del percorso).
+ * Documento: dip (id del programma) o cp (codice Project), tipo, data, scadenza, esistente (id), storico [date precedenti], file [[k, nome, dimensione, data]].
+ * Si può ripetere: un file già nel piano non crea di nuovo il documento.
+ */
+function dip_doc_import_piano(int $az, array $P, string $chi): array
+{
+    $pdo = db(); $n = ['tipi' => 0, 'documenti' => 0, 'esistenti' => 0, 'file' => 0, 'gia' => 0, 'scartati' => 0, 'storico' => 0];
+    $pdo->beginTransaction();
+    $ord = (int)$pdo->query("SELECT COALESCE(MAX(ordine), 0) FROM str_doc_tipi WHERE azienda_id = $az")->fetchColumn();
+    $insT = $pdo->prepare("INSERT IGNORE INTO str_doc_tipi (azienda_id, codice, nome, gruppo, speciale, campi, validita_mesi, sensibile, in_riepilogo, ordine, rinnovo) VALUES (?, ?, ?, ?, '', 'data,scadenza,descrizione', NULL, ?, 0, ?, ?)");
+    foreach ((array)($P['tipi'] ?? []) as $t) { $insT->execute([$az, $t['codice'], mb_substr($t['nome'], 0, 100), mb_substr($t['gruppo'], 0, 60), (int)$t['sensibile'], $ord += 10, $t['rinnovo'] ?? 'nuovo']); $n['tipi'] += $insT->rowCount(); }
+    if ($n['tipi']) { $div = (int)$pdo->query("SELECT id FROM divisioni WHERE azienda_id = $az AND codice = 'strade'")->fetchColumn(); if ($div && function_exists('personale_categorie_doc')) personale_categorie_doc($div, $az); }
+    $T = []; foreach ($pdo->query("SELECT codice, id FROM str_doc_tipi WHERE azienda_id = $az") as $t) $T[$t['codice']] = (int)$t['id'];
+    $gia = $pdo->prepare('SELECT doc_id FROM import_file WHERE k = ?');
+    $insF = $pdo->prepare('INSERT INTO import_file (k, azienda_id, doc_id, nome, dimensione, data_doc, percorso, creato) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE doc_id = VALUES(doc_id)');
+    $dipCp = $pdo->prepare('SELECT id FROM dipendenti WHERE azienda_id = ? AND codice_project = ? LIMIT 1');
+    foreach ((array)($P['documenti'] ?? []) as $d) {
+        $dip = (int)($d['dip'] ?? 0); if (!$dip && !empty($d['cp'])) { $dipCp->execute([$az, $d['cp']]); $dip = (int)$dipCp->fetchColumn(); }
+        $tid = $T[$d['tipo']] ?? 0; if (!$dip || !$tid) { $n['scartati'] += count($d['file'] ?? []); continue; }
+        $doc = 0; foreach ((array)$d['file'] as $f) { $gia->execute([$f[0]]); if ($x = (int)$gia->fetchColumn()) { $doc = $x; break; } }
+        if ($doc) $n['gia']++;
+        elseif (!empty($d['esistente']) && (int)$pdo->query('SELECT COUNT(*) FROM documenti_personale WHERE documento_id = ' . (int)$d['esistente'] . " AND dipendente_id = $dip")->fetchColumn()) { $doc = (int)$d['esistente']; $n['esistenti']++; }
+        else { $doc = dpers_scrivi(0, ['dipendente_id' => $dip, 'tipo_id' => $tid, 'data' => $d['data'] ?: null, 'scadenza' => $d['scadenza'] ?: null, 'note' => 'Importato dalla cartella del personale', 'origine' => 'cartella'], $chi); $n['documenti']++;
+            foreach ((array)($d['storico'] ?? []) as $sd) { $pdo->prepare('INSERT INTO str_dip_doc_rinnovi (doc_id, data, registrato, registrato_da) VALUES (?, ?, UTC_TIMESTAMP(), ?)')->execute([$doc, $sd, $chi]); $n['storico']++; } }
+        foreach ((array)$d['file'] as $f) { $insF->execute([$f[0], $az, $doc, mb_substr((string)$f[1], 0, 200), (int)$f[2], $f[3] ?: null, mb_substr((string)($f[4] ?? ''), 0, 400)]); $n['file']++; }
+    }
+    $pdo->commit();
+    return $n;
+}
+/** Codice temporaneo per caricare i file del piano dal PC (valido $giorni giorni). */
+function dip_doc_import_token(int $giorni = 7): string
+{
+    $t = bin2hex(random_bytes(24));
+    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('import_doc_token', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode(['h' => hash('sha256', $t), 'scade' => time() + $giorni * 86400])]);
+    return $t;
+}
+function dip_doc_import_token_ok(string $t): bool
+{
+    $x = json_decode(impostazione('import_doc_token', ''), true) ?: [];
+    return $t !== '' && !empty($x['h']) && hash_equals($x['h'], hash('sha256', $t)) && ($x['scade'] ?? 0) > time();
 }
