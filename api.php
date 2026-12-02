@@ -5587,9 +5587,9 @@ case 'hr_lettera_stato':
         $tp = $pdo->query("SELECT id FROM str_doc_tipi WHERE azienda_id = $az AND speciale = 'assunzione' LIMIT 1")->fetchColumn();
         $ccnlNome = (string)$pdo->query('SELECT nome FROM str_ccnl WHERE id = ' . (int)$L['ccnl_id'])->fetchColumn();
         $tc = ($D['durata'] ?? '') === 'indeterminato' ? 'indeterminato' : (stripos($ccnlNome, 'agric') !== false ? 'otd' : 'determinato');
-        if ($tp) { dpers_scrivi(0, ['dipendente_id' => (int)$L['dipendente_id'], 'tipo_id' => (int)$tp, 'data' => ($D['decorrenza'] ?? '') ?: null, 'scadenza' => ($D['scadenza'] ?? '') ?: null, 'tipo_contratto' => $tc,
+        if ($tp) { $docNuovo = dpers_scrivi(0, ['dipendente_id' => (int)$L['dipendente_id'], 'tipo_id' => (int)$tp, 'data' => ($D['decorrenza'] ?? '') ?: null, 'scadenza' => ($D['scadenza'] ?? '') ?: null, 'tipo_contratto' => $tc,
                 'ccnl_livello_id' => $L['ccnl_livello_id'], 'note' => 'Lettera di assunzione ' . hr_numero($L), 'origine' => 'selezione'], $u['username']);
-            $doc = (int)$pdo->lastInsertId(); $pdo->prepare('UPDATE str_hr_lettere SET doc_id = ? WHERE id = ?')->execute([$doc, $L['id']]);
+            $doc = $docNuovo; $pdo->prepare('UPDATE str_hr_lettere SET doc_id = ? WHERE id = ?')->execute([$doc, $L['id']]);
             $f = hr_docx(hr_blocchi($L, hr_firma($L), true), hr_intest($L)); hr_allegato_salva('str_dipdoc', $doc, $f, hr_nome_file($L, 'docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', $u['username']); @unlink($f); }
         $pdo->prepare("UPDATE dipendenti SET stato = 'in_forza', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND stato <> 'in_forza'")->execute([$u['username'], $L['dipendente_id']]);
         if ($L['candidato_id']) $pdo->prepare("UPDATE str_hr_candidati SET stato = 'assunto' WHERE id = ?")->execute([$L['candidato_id']]);
@@ -5626,9 +5626,9 @@ case 'hr_lettera_invia':
     hr_storico('lettera', (int)$L['id'], 'inviata', ($canale === 'email' ? 'Email a ' : 'WhatsApp a ') . $dest, $u['username']);
     // la proposta inviata va anche tra i documenti del candidato
     if ($L['genere'] === 'proposta' && !$L['doc_id']) { $tp = $pdo->query('SELECT id FROM str_doc_tipi WHERE azienda_id = ' . AZ() . " AND speciale = 'proposta' LIMIT 1")->fetchColumn(); $D = json_decode((string)$L['dati'], true) ?: [];
-        if ($tp) { dpers_scrivi(0, ['dipendente_id' => (int)$L['dipendente_id'], 'tipo_id' => (int)$tp, 'data' => gmdate('Y-m-d'), 'scadenza' => ($D['validita'] ?? '') ?: null, 'ccnl_livello_id' => $L['ccnl_livello_id'],
+        if ($tp) { $docNuovo = dpers_scrivi(0, ['dipendente_id' => (int)$L['dipendente_id'], 'tipo_id' => (int)$tp, 'data' => gmdate('Y-m-d'), 'scadenza' => ($D['validita'] ?? '') ?: null, 'ccnl_livello_id' => $L['ccnl_livello_id'],
                 'note' => 'Proposta ' . hr_numero($L), 'origine' => 'selezione'], $u['username']);
-            $doc = (int)$pdo->lastInsertId(); $pdo->prepare('UPDATE str_hr_lettere SET doc_id = ? WHERE id = ?')->execute([$doc, $L['id']]);
+            $doc = $docNuovo; $pdo->prepare('UPDATE str_hr_lettere SET doc_id = ? WHERE id = ?')->execute([$doc, $L['id']]);
             $f = hr_docx(hr_blocchi($L, hr_firma($L), false), hr_intest($L)); hr_allegato_salva('str_dipdoc', $doc, $f, hr_nome_file($L, 'docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', $u['username']); @unlink($f); } }
     registra('hr_lettera_invia', hr_numero($L) . " $canale $dest");
     json_out(['ok' => true, 'link' => $link, 'whatsapp' => $canale === 'whatsapp' ? 'https://wa.me/' . $dest . '?text=' . rawurlencode($testo) : '']);

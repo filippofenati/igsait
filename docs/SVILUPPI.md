@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v129 — Prove complete delle funzioni riorganizzate e due correzioni (schema 81)
+
+- Provate tutte le funzioni toccate dalla riorganizzazione (elenco nei resoconti). Correzioni:
+  - posta in arrivo: un suggerimento salvato prima della rinumerazione dei cantieri (v121) puntava a un cantiere inesistente e lo smistamento come segnalazione si fermava: ora il cantiere si verifica e, se non c'è, la mail si riconosce di nuovo;
+  - selezione del personale: il documento creato alla firma della lettera e all'invio della proposta prende l'id restituito da `dpers_scrivi` (prima lo ricavava dall'ultimo inserimento, giusto solo per coincidenza).
+
 ### v128 — Riorganizzazione, fase 3C: contratti e preventivi nel motore documenti (schema 81)
 
 - `md_teste`: + `revisione` (nella chiave univoca: le revisioni dei preventivi hanno lo stesso numero), `oggetto` fino a 2000 caratteri.
@@ -576,6 +582,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v126 | 02/12/2026 | 79 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/posta.php, lib/riorganizza.php |
 | v127 | 02/12/2026 | 80 | api.php, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php |
 | v128 | 02/12/2026 | 81 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/posta.php, lib/riorganizza.php, lib/storico.php |
+| v129 | 02/12/2026 | 81 | api.php, lib/posta.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

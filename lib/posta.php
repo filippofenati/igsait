@@ -329,6 +329,10 @@ function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'
     $sug = json_decode((string)$P['suggerimento'], true) ?: [];
     $x = $sug['aziende'][$az] ?? null;
     [$cli, $cant, $note] = $x ? [(int)$x['clienteId'], (int)$x['cantiereId'], (array)$x['note']] : posta_riconosci($A, $az);
+    if ($x && $cant) {   // suggerimento salvato prima di una rinumerazione dei cantieri (v121): si riconosce di nuovo
+        $sk = db()->prepare('SELECT COUNT(*) FROM v_cantieri_facility WHERE id = ? AND azienda_id = ?'); $sk->execute([$cant, $az]);
+        if (!(int)$sk->fetchColumn()) [$cli, $cant, $note] = posta_riconosci($A, $az);
+    }
     $ogg = $A['oggetto']; $desc = $A['testo'];
     $ai = posta_ai($A, $az, posta_config());
     if ($ai && empty($ai['errore'])) {

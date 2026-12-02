@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v129 — 02/12/2026 — prove complete delle funzioni riorganizzate
+
+Su richiesta di Filippo ho provato **tutte** le funzioni toccate dalla riorganizzazione (fasi 1–3), in locale, ripristinando i dati dopo le prove che cancellano:
+- Contratti: unione di due contratti, collega/scollega preventivo, ordine dei file da stampare, report PDF, destinatari del report, invio del report per email, nuovo da preventivo, Word, stato, eliminazione.
+- Preventivi: ordine dei file, informazioni e spostamento in un'altra azienda (con copia del cliente: testata, tipo e divisione dell'altra azienda), revisione, richiesta extra da preventivo.
+- Posta in arrivo: smistamento come richiesta extra e come segnalazione.
+- Rilevazione ore: collegamento ore a un rapportino nuovo ed esistente, data di chiusura, scollegamento (il rapportino vuoto si elimina con la sua testata).
+- Azzeramento di richieste extra e segnalazioni: nessuna testata orfana.
+- Importazioni: cantieri Facility (aggiorna e sostituisci: i cantieri Strade non vengono toccati), elenco cantieri Strade (nuovo e aggiornamento), personale con documenti collegati (reimportazione senza doppioni).
+- Personale: visita medica con ordine di servizio, rinnovi (eliminazione), eventi formativi (documenti previsti, esito con presenti/assenti, eliminazione), selezione (candidato con CV, invio della proposta, firma della lettera di assunzione con documento e lettera allegata).
+
+Corretti 2 errori trovati con le prove (pubblicati con backup):
+- smistare come segnalazione una mail arrivata prima della v121 dava errore: il suggerimento puntava al vecchio numero del cantiere; ora il cantiere si verifica e, se non esiste, la mail viene riconosciuta di nuovo;
+- alla firma della lettera e all'invio della proposta il documento del dipendente veniva ricavato dall'«ultimo inserimento» (corretto solo per coincidenza): ora usa il numero restituito dalla scrittura.
+
 ## v128 — 02/12/2026 — fase 3C: contratti e preventivi nel motore documenti (schema 81)
 
 - **Contratti** (tipo «CTR») e **preventivi** (tipo «PRV») hanno la testata nel motore documenti; testi, sezioni, valori, modelli e collegamenti restano nelle loro tabelle. Stessi id e stessi numeri (numerazione unica di gruppo per anno come prima); le revisioni dei preventivi mantengono lo stesso numero.
