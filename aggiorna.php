@@ -208,6 +208,19 @@ case 'rec_chiave':
     $c = rec_cfg($az); $c['chiave'] = posta_cifra($k); rec_cfg_salva($az, $c); $log('record_chiave', "azienda $az");
     esci(['ok' => true, 'config' => rec_cfg_pubblica($c)]);
 
+case 'rec_giro':
+    // prova dal server del collegamento Record v2: posizioni dei mezzi, viaggi e presenze (al massimo 40 secondi)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php';
+    @set_time_limit(120); $az = (int)($in['azienda'] ?? 1);
+    if (!empty($in['diagnosi'])) esci(['ok' => true, 'ini' => ['max_execution_time' => ini_get('max_execution_time'), 'memory_limit' => ini_get('memory_limit')], 'errore' => impostazione('rec_errore', ''), 'in_corso' => impostazione('rec_in_corso', '')]);
+    register_shutdown_function(function () { $e = error_get_last(); if ($e && in_array($e['type'], [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR], true))
+        db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('rec_errore', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([gmdate('c') . ' ' . $e['message'] . ' @' . basename($e['file']) . ':' . $e['line']]); });
+    try { $r = rec_giro($az, (int)($in['budget'] ?? 25), !isset($in['mezzi']) || !empty($in['mezzi'])); } catch (Throwable $e) { $r = ['errore' => $e->getMessage()]; }
+    rec_db_viva(); $q = fn($x) => db()->query($x)->fetchAll(PDO::FETCH_ASSOC);   // la connessione di aggiorna può essere scaduta durante il giro
+    esci(['ok' => true, 'esito' => $r, 'mezzi' => $q("SELECT COUNT(*) n, SUM(mezzo_id IS NOT NULL) abbinati, SUM(elaborato_fino IS NOT NULL) elaborati FROM rec_mezzi WHERE azienda_id = $az"),
+        'autisti' => $q("SELECT COUNT(*) n, SUM(dipendente_id IS NOT NULL) abbinati FROM rec_autisti WHERE azienda_id = $az"), 'viaggi' => $q("SELECT data, COUNT(*) n, ROUND(SUM(km)) km FROM str_gps WHERE azienda_id = $az AND fonte = 'record' GROUP BY data"),
+        'presenze' => $q("SELECT COUNT(*) n FROM rec_presenze"), 'anomalie' => $q("SELECT rif, COUNT(*) n FROM str_anomalie WHERE fonte = 'gps' GROUP BY rif")]);
+
 case 'rec_esplora':
     // esplorazione delle API di Record Italia dal server: solo *.recorditalia.net; {CHIAVE} si sostituisce con la chiave salvata (mai restituita)
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';

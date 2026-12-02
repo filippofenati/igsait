@@ -125,7 +125,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 89) geo_punti($pdo);
     if ($v < 90) strade_committenti($pdo, $T);
     if ($v < 91 && !colonna_esiste('str_committenti_cfg', 'siv_richiesto')) $pdo->exec("ALTER TABLE str_committenti_cfg ADD siv_richiesto TINYINT(1) NOT NULL DEFAULT 0 AFTER portale_age");   // v91: SIV richiesto anche senza email fissa
-    if ($v < 92) $pdo->exec('UPDATE str_committenti_cfg SET siv_richiesto = 1 WHERE portale_age = 1');   // v92: il SIV è di Autostrade: richiesto per i committenti con il portale   // v90: strade dei committenti, configurazione dei committenti (portale, SIV), validazione provvisoria e SIV, posizioni sugli schemi   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
+    if ($v < 92) $pdo->exec('UPDATE str_committenti_cfg SET siv_richiesto = 1 WHERE portale_age = 1');
+    if ($v < 93) record_v2($pdo, $T);   // v93: Record (GPS) v2: mezzi, autisti, viaggi, presenze sul cantiere, km nelle prestazioni, anomalie dal GPS   // v92: il SIV è di Autostrade: richiesto per i committenti con il portale   // v90: strade dei committenti, configurazione dei committenti (portale, SIV), validazione provvisoria e SIV, posizioni sugli schemi   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -775,7 +776,7 @@ function riorg_viste_ore(PDO $pdo): void
         COALESCE(d.nominativo_norm, '') AS dipendente, o.dipendente_id FROM ore_registro o LEFT JOIN dipendenti d ON d.id = o.dipendente_id WHERE o.origine = 'rilevazione'");
     // righe dei documenti prestazione: per il personale la quantità (ore) viene dal registro
     $pdo->exec("CREATE OR REPLACE VIEW v_str_prest_righe AS SELECT r.id, r.prestazione_id, r.tipo, r.dipendente_id, r.mezzo_id, r.attrezzatura_id, r.operatore_id, r.articolo_id, r.fornitore_id, r.origine, r.descrizione,
-        COALESCE(o.ore, r.quantita, 0) AS quantita, r.um, r.costo_unitario, r.documento, r.note, r.ordine, r.avvisi, r.ore_da_dip FROM str_prest_righe r LEFT JOIN ore_registro o ON o.prest_riga_id = r.id");
+        COALESCE(o.ore, r.quantita, 0) AS quantita, r.um, r.costo_unitario, r.documento, r.note, r.ordine, r.avvisi, r.ore_da_dip" . (colonna_esiste('str_prest_righe', 'km') ? ', r.km, r.km_gps' : '') . " FROM str_prest_righe r LEFT JOIN ore_registro o ON o.prest_riga_id = r.id");
 }
 /** Ore e codice di un valore della griglia: «8» → 8 ore; «RO1.5» → RO, 1,5 ore; «ML» → ML. */
 function ore_da_valore(string $v): array
@@ -932,5 +933,34 @@ function strade_committenti(PDO $pdo, string $T): void
         }
     }
     riorg_vista_genere($pdo, 'prestazione');
+}
+/** v93: tabelle del collegamento a Record (GPS): mezzi del localizzatore abbinati ai mezzi, autisti abbinati ai dipendenti, presenze dei mezzi sul cantiere; km nelle righe mezzo delle prestazioni; fonte delle anomalie. */
+function record_v2(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rec_mezzi (servizio_id INT NOT NULL PRIMARY KEY, azienda_id INT NOT NULL, flotta_id INT NULL, mezzo_id INT NULL, abbinato_manuale TINYINT(1) NOT NULL DEFAULT 0,
+        targa VARCHAR(30) NOT NULL DEFAULT '', nickname VARCHAR(120) NOT NULL DEFAULT '', tipologia VARCHAR(60) NOT NULL DEFAULT '', marca VARCHAR(60) NOT NULL DEFAULT '', modello VARCHAR(80) NOT NULL DEFAULT '',
+        telaio VARCHAR(40) NOT NULL DEFAULT '', imei VARCHAR(30) NOT NULL DEFAULT '', km_totali DECIMAL(12,2) NULL, ore_totali INT NULL, lat DECIMAL(10,7) NULL, lon DECIMAL(10,7) NULL, velocita SMALLINT NULL,
+        chiave VARCHAR(5) NOT NULL DEFAULT '', indirizzo VARCHAR(255) NOT NULL DEFAULT '', fix_gps DATETIME NULL, messaggio VARCHAR(80) NOT NULL DEFAULT '', guasto TINYINT(1) NOT NULL DEFAULT 0, lista_guasti VARCHAR(255) NOT NULL DEFAULT '',
+        tensione DECIMAL(6,2) NULL, batteria SMALLINT NULL, autista_id INT NULL, autista_nome VARCHAR(120) NOT NULL DEFAULT '', aggiornato DATETIME NULL, elaborato_fino DATETIME NULL, trip TEXT NULL,
+        KEY k_rm_az (azienda_id), KEY k_rm_mz (mezzo_id), CONSTRAINT fk_rm_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_rm_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rec_autisti (id INT NOT NULL PRIMARY KEY, azienda_id INT NOT NULL, nome VARCHAR(120) NOT NULL DEFAULT '', unitcode VARCHAR(40) NOT NULL DEFAULT '', tipo VARCHAR(20) NOT NULL DEFAULT '',
+        dipendente_id INT NULL, manuale TINYINT(1) NOT NULL DEFAULT 0, visto DATETIME NULL, KEY k_ra_az (azienda_id), KEY k_ra_dip (dipendente_id),
+        CONSTRAINT fk_ra_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_ra_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS rec_presenze (squadra_id INT NOT NULL, mezzo_id INT NOT NULL, data DATE NOT NULL, arrivo DATETIME NULL, partenza DATETIME NULL, minuti INT NOT NULL DEFAULT 0, dist_min INT NOT NULL DEFAULT 999999,
+        aggiornato DATETIME NULL, PRIMARY KEY (squadra_id, mezzo_id), KEY k_rp_mz (mezzo_id, data),
+        CONSTRAINT fk_rp_sq FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE CASCADE, CONSTRAINT fk_rp_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id) ON DELETE CASCADE) $T");
+    if (!colonna_esiste('str_gps', 'rec_servizio_id')) $pdo->exec("ALTER TABLE str_gps ADD rec_servizio_id INT NULL, ADD inizio_ts DATETIME NULL, ADD fine_ts DATETIME NULL, ADD km_inizio DECIMAL(12,2) NULL, ADD km_fine DECIMAL(12,2) NULL,
+        ADD lat_inizio DECIMAL(10,7) NULL, ADD lon_inizio DECIMAL(10,7) NULL, ADD lat_fine DECIMAL(10,7) NULL, ADD lon_fine DECIMAL(10,7) NULL, ADD rec_autista_id INT NULL, ADD fonte VARCHAR(10) NOT NULL DEFAULT 'file',
+        ADD UNIQUE KEY u_gps_rec (rec_servizio_id, inizio_ts), ADD KEY k_gps_mz (mezzo_id, data)");
+    if (!colonna_esiste('str_prest_righe', 'km')) $pdo->exec("ALTER TABLE str_prest_righe ADD km DECIMAL(9,1) NULL, ADD km_gps TINYINT(1) NOT NULL DEFAULT 0");
+    if (!colonna_esiste('str_anomalie', 'fonte')) $pdo->exec("ALTER TABLE str_anomalie ADD fonte VARCHAR(10) NOT NULL DEFAULT 'manuale', ADD rif VARCHAR(80) NOT NULL DEFAULT ''");
+    $pdo->exec("CREATE OR REPLACE VIEW v_str_prest_righe AS SELECT r.id, r.prestazione_id, r.tipo, r.dipendente_id, r.mezzo_id, r.attrezzatura_id, r.operatore_id, r.articolo_id, r.fornitore_id, r.origine, r.descrizione,
+        COALESCE(o.ore, r.quantita, 0) AS quantita, r.um, r.costo_unitario, r.documento, r.note, r.ordine, r.avvisi, r.ore_da_dip, r.km, r.km_gps FROM str_prest_righe r LEFT JOIN ore_registro o ON o.prest_riga_id = r.id");
+    // chiave di Record già salvata: collegamento v2 attivo
+    foreach ($pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave REGEXP '^str_record_[0-9]+$'")->fetchAll() as $r) {
+        $c = json_decode($r['valore'], true) ?: []; if (($c['chiave'] ?? '') === '') continue;
+        $c['v2'] = 1; $c['raggio'] = $c['raggio'] ?? 300;
+        $pdo->prepare('UPDATE impostazioni SET valore = ? WHERE chiave = ?')->execute([json_encode($c, JSON_UNESCAPED_UNICODE), $r['chiave']]);
+    }
 }
 

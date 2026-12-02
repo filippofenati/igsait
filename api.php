@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['rec_v2_stato', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -3851,6 +3851,7 @@ case 'str_prestazione_salva':
         $q = numero_o_null($r['quantita'] ?? null, 'Quantità', 999999) ?? 0;
         $x = ['tipo' => $tp, 'dipendente_id' => null, 'mezzo_id' => null, 'attrezzatura_id' => null, 'operatore_id' => null, 'avvisi' => '', 'articolo_id' => null, 'fornitore_id' => null, 'origine' => '', 'descrizione' => testo($r['descrizione'] ?? '', 255, false, 'Descrizione'),
             'quantita' => $q, 'um' => strtoupper(testo($r['um'] ?? '', 12, false, 'U.M.')), 'costo_unitario' => null, 'documento' => testo($r['documento'] ?? '', 80, false, 'Documento'), 'note' => testo($r['note'] ?? '', 255, false, 'Note'), 'ordine' => $i];
+        if (colonna_esiste('str_prest_righe', 'km')) { $x['km'] = null; $x['km_gps'] = 0; }
         [$col, $tab] = $TIPI[$tp];
         if ($col) {
             $rid = (int)($r[['personale' => 'dipendenteId', 'mezzo' => 'mezzoId', 'attrezzatura' => 'attrezzaturaId'][$tp]] ?? 0);
@@ -3862,6 +3863,10 @@ case 'str_prestazione_salva':
                 $x['avvisi'] = mb_substr(implode('; ', str_verifica_abilitazioni($op, $tp, $rid, $data)), 0, 500); }
             if ($tp === 'personale') $x['avvisi'] = mb_substr(implode('; ', str_verifica_persona($rid, $data)), 0, 500);
             if ($q <= 0 || $q > 24) errore('Le ore di ogni riga devono essere tra 0 e 24.');
+            // km del mezzo per questa prestazione (costo del gasolio): scritti a mano, altrimenti dal GPS di Record
+            if ($tp === 'mezzo' && array_key_exists('km', $x)) { $x['km'] = numero_o_null($r['km'] ?? null, 'Km', 99999);
+                if ($x['km'] === null && function_exists('rec_km_prestazione') && tabella_esiste('rec_mezzi')) { $x['km'] = rec_km_prestazione($rid, $data, (float)$q, $id); $x['km_gps'] = $x['km'] !== null ? 1 : 0; }
+                elseif (!empty($r['kmGps']) && $x['km'] !== null) $x['km_gps'] = 1; }
         } else {
             $x['origine'] = in_array($r['origine'] ?? '', ['magazzino', 'mezzo', 'ordine', 'ddt', 'noleggio'], true) ? $r['origine'] : ($tp === 'noleggio' ? 'noleggio' : 'magazzino');
             if ($a = (int)($r['articoloId'] ?? 0)) { della_azienda('articoli', $a, 'Articolo'); $x['articolo_id'] = $a; }
@@ -4880,6 +4885,47 @@ case 'gps_importa':
     $r = gps_salva(AZ(), (array)($in['righe'] ?? []), $u['username']); registra('gps_importa', "{$r['n']} righe"); json_out(['ok' => true] + $r);
 
 /* ================= collegamento al GPS Record (API) ================= */
+case 'rec_v2_stato':
+case 'rec_v2_aggiorna':
+case 'rec_v2_elabora':
+    // Record (GPS) v2: mezzi del localizzatore con l'ultima posizione e l'abbinamento ai mezzi, autisti abbinati ai dipendenti, esito dell'elaborazione
+    $u = str_richiedi('str_controlroom'); $az = AZ(); $esito = null;
+    if (!tabella_esiste('rec_mezzi')) errore('Collegamento non ancora pronto: aggiorna il programma.');
+    if ($a !== 'rec_v2_stato') { if (!puo($u, 'str_controlroom', 'M')) errore('Non hai i permessi.', 403); if (!rec_v2_attivo($az)) errore('Il collegamento a Record non è attivo (chiave non impostata).');
+        @set_time_limit(120);
+        try { $esito = $a === 'rec_v2_aggiorna' ? rec_aggiorna_mezzi($az) : rec_giro($az, 25, false); } catch (Throwable $e) { errore('Record: ' . $e->getMessage()); }
+        registra($a, json_encode($esito, JSON_UNESCAPED_UNICODE)); }
+    $c = rec_cfg($az);
+    $M = db()->query("SELECT r.*, m.codice mc, m.descrizione md FROM rec_mezzi r LEFT JOIN mezzi m ON m.id = r.mezzo_id WHERE r.azienda_id = $az ORDER BY r.mezzo_id IS NULL, r.targa")->fetchAll();
+    $AU = db()->query("SELECT x.*, CONCAT(d.cognome, ' ', d.nome) dn FROM rec_autisti x LEFT JOIN dipendenti d ON d.id = x.dipendente_id WHERE x.azienda_id = $az ORDER BY x.dipendente_id IS NULL, x.nome")->fetchAll();
+    json_out(['attivo' => rec_v2_attivo($az), 'chiave' => $c['chiave'] !== '', 'raggio' => (int)($c['raggio'] ?? 300), 'mezziIl' => $c['mezziIl'] ?? null, 'mezziEsito' => $c['mezziEsito'] ?? null, 'giro' => $c['giro'] ?? null, 'esito' => $esito,
+        'modifica' => puo($u, 'str_controlroom', 'M'),
+        'mezzi' => array_map(fn($r) => ['servizio' => (int)$r['servizio_id'], 'targa' => $r['targa'], 'nickname' => $r['nickname'], 'tipologia' => $r['tipologia'], 'modello' => trim($r['marca'] . ' ' . $r['modello']),
+            'mezzoId' => (int)($r['mezzo_id'] ?? 0), 'mezzo' => $r['mc'] ? $r['mc'] . ' · ' . $r['md'] : '', 'manuale' => (int)$r['abbinato_manuale'], 'km' => $r['km_totali'] === null ? null : (float)$r['km_totali'], 'ore' => $r['ore_totali'] === null ? null : (int)$r['ore_totali'],
+            'lat' => $r['lat'] === null ? null : (float)$r['lat'], 'lon' => $r['lon'] === null ? null : (float)$r['lon'], 'velocita' => $r['velocita'] === null ? null : (int)$r['velocita'], 'acceso' => $r['chiave'] !== '' && $r['chiave'] !== '0',
+            'indirizzo' => $r['indirizzo'], 'fix' => $r['fix_gps'], 'messaggio' => $r['messaggio'], 'guasto' => (int)$r['guasto'], 'autista' => $r['autista_nome']], $M),
+        'autisti' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['nome'], 'tipo' => $x['tipo'], 'dipendenteId' => (int)($x['dipendente_id'] ?? 0), 'dipendente' => $x['dn'] ?? '', 'manuale' => (int)$x['manuale'], 'visto' => $x['visto']], $AU),
+        'mezziOpz' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => trim($m['codice'] . ' · ' . $m['descrizione'] . ($m['targa'] ? ' (' . $m['targa'] . ')' : ''))], db()->query("SELECT id, codice, descrizione, targa FROM mezzi WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll()),
+        'dipendentiOpz' => array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => $d['n']], db()->query("SELECT id, CONCAT(cognome, ' ', nome) n FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza' ORDER BY cognome, nome")->fetchAll())]);
+
+case 'rec_v2_abbina':
+    // abbinamento fatto a mano: localizzatore → mezzo, autista di Record → dipendente (non viene più cambiato in automatico)
+    $u = str_richiedi('str_controlroom', 'M'); $in = input(); $az = AZ();
+    if (isset($in['servizio'])) { $m = (int)($in['mezzoId'] ?? 0) ?: null; if ($m) della_azienda('mezzi', $m, 'Mezzo');
+        db()->prepare('UPDATE rec_mezzi SET mezzo_id = ?, abbinato_manuale = 1 WHERE servizio_id = ? AND azienda_id = ?')->execute([$m, (int)$in['servizio'], $az]);
+        db()->prepare('UPDATE str_gps SET mezzo_id = ? WHERE rec_servizio_id = ?')->execute([$m, (int)$in['servizio']]); }
+    if (isset($in['autista'])) { $d = (int)($in['dipendenteId'] ?? 0) ?: null; if ($d) della_azienda('dipendenti', $d, 'Dipendente');
+        db()->prepare('UPDATE rec_autisti SET dipendente_id = ?, manuale = 1 WHERE id = ? AND azienda_id = ?')->execute([$d, (int)$in['autista'], $az]);
+        db()->prepare('UPDATE str_gps SET dipendente_id = ? WHERE rec_autista_id = ? AND azienda_id = ?')->execute([$d, (int)$in['autista'], $az]); }
+    registra('rec_v2_abbina', json_encode($in)); json_out(['ok' => true]);
+
+case 'rec_v2_cfg':
+    $u = str_richiedi('str_controlroom', 'M'); $in = input(); $az = AZ(); $c = rec_cfg($az);
+    if (array_key_exists('attivo', $in)) $c['v2'] = empty($in['attivo']) ? 0 : 1;
+    if (array_key_exists('raggio', $in)) { $r = (int)$in['raggio']; if ($r < 50 || $r > 5000) errore('Distanza dal cantiere: tra 50 e 5000 metri.'); $c['raggio'] = $r; }
+    if (trim((string)($in['chiave'] ?? '')) !== '') { $c['chiave'] = posta_cifra(trim((string)$in['chiave'])); $c['v2'] = 1; }
+    rec_cfg_salva($az, $c); registra('rec_v2_cfg', !empty($c['v2']) ? 'attivo' : 'non attivo'); json_out(['ok' => true]);
+
 case 'rec_cfg':
     str_richiedi('str_controlroom', 'M'); json_out(['config' => rec_cfg_pubblica(rec_cfg(AZ())), 'campi' => array_keys(REC_CAMPI)]);
 
@@ -4925,7 +4971,7 @@ case 'anom_dati':
         WHERE $w ORDER BY a.stato = 'risolta', a.fermo DESC, a.creato DESC LIMIT 500"); $st->execute($p);
     json_out(['anomalie' => array_map(fn($a) => ['id' => (int)$a['id'], 'mezzoId' => (int)($a['mezzo_id'] ?? 0), 'mezzo' => $a['mc'] ? $a['mc'] . ' · ' . $a['md'] : '', 'targa' => $a['targa'] ?: ($a['mt'] ?? ''), 'area' => $a['area'] ?? '',
         'descrizione' => $a['descrizione'], 'fermo' => (int)$a['fermo'], 'cantiere' => $a['kc'] ?? '', 'segnalatoDa' => ($a['dn'] ?? '') ?: $a['segnalato_da'], 'creato' => $a['creato'], 'stato' => $a['stato'],
-        'gestitoDa' => $a['gestito_da'], 'gestitoIl' => $a['gestito_il'], 'noteGestione' => $a['note_gestione'] ?? '', 'nFoto' => (int)$a['nf']], $st->fetchAll()),
+        'gestitoDa' => $a['gestito_da'], 'gestitoIl' => $a['gestito_il'], 'noteGestione' => $a['note_gestione'] ?? '', 'nFoto' => (int)$a['nf'], 'fonte' => $a['fonte'] ?? 'manuale'], $st->fetchAll()),
         'stati' => SQ_STATI_ANOMALIA, 'modifica' => puo($u, 'str_anomalie', 'M')]);
 
 case 'anom_salva':
@@ -6208,7 +6254,8 @@ case 'rda_messaggio':
 
 case 'notifiche':
     $u = richiedi();
-    if (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600)
+    if (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600
+        || impostazione('str_record_giro2', '') === '' || strtotime(impostazione('str_record_giro2', '') . ' UTC') < time() - REC_GIRO_OGNI)
         register_shutdown_function(function () { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } });
     $st = db()->prepare('SELECT n.*, r.anno, r.numero, r.oggetto, a.nome az, d.nome dv FROM notifiche n LEFT JOIN v_rda r ON r.id = n.rda_id LEFT JOIN aziende a ON a.id = n.azienda_id LEFT JOIN divisioni d ON d.id = n.divisione_id
         WHERE n.utente_id = ? ORDER BY n.id DESC LIMIT 40');
@@ -7983,7 +8030,9 @@ function str_prestazione_json(array $p, bool $righe = false): array
         $st = db()->prepare('SELECT * FROM v_str_prest_righe WHERE prestazione_id = ? ORDER BY FIELD(tipo, \'personale\', \'mezzo\', \'attrezzatura\', \'materiale\', \'noleggio\'), ordine, id'); $st->execute([$p['id']]);
         $j['righe'] = array_map(fn($r) => ['id' => (int)$r['id'], 'tipo' => $r['tipo'], 'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'mezzoId' => (int)($r['mezzo_id'] ?? 0), 'attrezzaturaId' => (int)($r['attrezzatura_id'] ?? 0),
             'articoloId' => (int)($r['articolo_id'] ?? 0), 'fornitoreId' => (int)($r['fornitore_id'] ?? 0), 'origine' => $r['origine'], 'descrizione' => $r['descrizione'], 'quantita' => (float)$r['quantita'], 'um' => $r['um'],
-            'costoUnitario' => $r['costo_unitario'] === null ? null : (float)$r['costo_unitario'], 'documento' => $r['documento'], 'note' => $r['note'], 'operatoreId' => (int)($r['operatore_id'] ?? 0), 'oreDaDip' => (int)($r['ore_da_dip'] ?? 0), 'avvisi' => $r['avvisi'] ?? ''], $st->fetchAll());
+            'costoUnitario' => $r['costo_unitario'] === null ? null : (float)$r['costo_unitario'], 'documento' => $r['documento'], 'note' => $r['note'], 'operatoreId' => (int)($r['operatore_id'] ?? 0), 'oreDaDip' => (int)($r['ore_da_dip'] ?? 0), 'avvisi' => $r['avvisi'] ?? '',
+            'km' => isset($r['km']) && $r['km'] !== null ? (float)$r['km'] : null, 'kmGps' => (int)($r['km_gps'] ?? 0),
+            'kmProposta' => $r['tipo'] === 'mezzo' && $r['mezzo_id'] && ($r['km'] ?? null) === null && function_exists('rec_km_prestazione') && tabella_esiste('rec_mezzi') ? rec_km_prestazione((int)$r['mezzo_id'], $p['data'], (float)$r['quantita'], (int)$p['id']) : null], $st->fetchAll());
     }
     return $j;
 }

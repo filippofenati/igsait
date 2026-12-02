@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v142 — Record (GPS dei mezzi) v2: posizioni, abbinamenti, viaggi, presenza sul cantiere, km nelle prestazioni, anomalie (schema 93)
+- `lib/record.php`: API v2 di Record (`https://api.recorditalia.net`, intestazione `secret`, 5 chiamate/s): `rec_api`, `rec_aggiorna_mezzi` (flotte → dispositivi con ultima posizione; abbinamento al mezzo per targa/telaio/matricola, autisti abbinati ai dipendenti per nome; telaio e marca/modello del mezzo se vuoti), `rec_anomalie` (guasto, alimentazione mancante e batteria di riserva bassa se attuali, nessun segnale da 7 giorni per i mezzi programmati negli ultimi 30 giorni; una aperta per mezzo e tipo), `rec_storico`, `rec_elabora` (viaggi chiave inserita → tolta in `str_gps` con km dal contachilometri, ore, autista; presenza dei mezzi nella zona del cantiere delle squadre del giorno in `rec_presenze`), `rec_giro` (incrementale, da ieri alle 00:00, 24 ore per chiamata, con limite di tempo; riprende al giro dopo), `rec_km_prestazione`. Giro automatico ogni 15 minuti (richieste «notifiche» dopo la risposta e `lib/cron.php`). Connessione al database riaperta dopo le chiamate lunghe (`rec_db_viva`).
+- Database v93 (`record_v2`): `rec_mezzi`, `rec_autisti`, `rec_presenze`; `str_gps` + servizio, inizio/fine UTC, km del contachilometri, coordinate, autista Record, fonte; `str_prest_righe.km`, `km_gps` (vista `v_str_prest_righe` aggiornata); `str_anomalie.fonte`, `rif`. Collegamento attivo se la chiave è salvata.
+- API: `rec_v2_stato`, `rec_v2_aggiorna`, `rec_v2_elabora`, `rec_v2_abbina`, `rec_v2_cfg`; squadra: `risorse[].gps` (presenza, km, autisti, posizione attuale e distanza dal cantiere) con avvisi «guidato da …» e «non risulta arrivato sul cantiere»; prestazione: km per riga mezzo (dal GPS se vuoti, divisi tra le prestazioni del giorno in proporzione alle ore), proposta `kmProposta`; anomalie con `fonte`.
+- Interfaccia: Control room → «🛰️ Mezzi GPS (Record)» (mappa, abbinamenti mezzi e autisti, aggiorna/elabora, distanza dal cantiere, chiave); scheda squadra con le righe GPS dei mezzi; prestazione con la colonna Km (anche nelle coppie persona-mezzo); anomalie con il segno «🛰️ GPS».
+- `aggiorna.php`: `rec_giro` (prova e diagnosi dal server).
+
 ### v141 — SIV visibile per Autostrade per l'Italia (schema 92)
 - v92: `siv_richiesto = 1` per i committenti con il portale Autostrade (Autostrade per l'Italia), che finora non l'avevano: per questo il campo SIV non compariva.
 - Squadre già validate di un committente con SIV: sulla scheda il campo «numero SIV» e «📧 Richiedi SIV» (se manca), stato «validata · SIV mancante»; `prog_siv_richiesta` accettato anche per squadre validate o prese in carico.
@@ -671,6 +678,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v139 | 02/12/2026 | 90 | api.php, assets/app.css, assets/app.js, index.html, lib/age.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v140 | 02/12/2026 | 91 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/segnaletica.php |
 | v141 | 02/12/2026 | 92 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
+| v142 | 02/12/2026 | 93 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/record.php, lib/riorganizza.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

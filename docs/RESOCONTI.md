@@ -2,6 +2,33 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v142 — 02/12/2026 — GPS Record nel programma: mezzi, autisti, viaggi, presenza sul cantiere, km nelle prestazioni, anomalie (schema 93)
+
+Filippo ha scelto tutti gli usi proposti. In più ha chiesto: collegare gli autisti di Record ai dipendenti e ai mezzi; riportare sulla prestazione, per ogni mezzo, i km percorsi per quella prestazione (per il costo del gasolio: km × costo al km, quando ci sarà il registro del gasolio); integrare i dati di Record con le anomalie dei mezzi.
+- **Control room → «🛰️ Mezzi GPS (Record)»:**
+  - **Mappa:** i mezzi nella posizione attuale. Verde = motore acceso, grigio = spento, rosso = localizzatore guasto o alimentazione mancante; nei dettagli ci sono indirizzo, ora, velocità e autista.
+  - **Mezzi:** abbinamento localizzatore → mezzo del programma (automatico per targa, telaio o matricola; si corregge a mano), km e ore motore totali, ultima posizione.
+  - **Autisti:** abbinamento autista riconosciuto da Record (radiocomando o tessera) → dipendente (automatico per nome; si corregge a mano).
+  - I pulsanti «Aggiorna le posizioni» ed «Elabora viaggi e presenze» lanciano a mano quello che il programma fa già da solo **ogni 15 minuti**.
+  - Nella stessa schermata si impostano la distanza entro cui il mezzo è «sul cantiere» (300 m) e la chiave.
+- **Viaggi:** per ogni mezzo ogni accensione (chiave inserita → tolta) con orario, ore, **km dal contachilometri** e autista (abbinato al dipendente). Vanno nella tabella GPS già usata dalla Control room per confrontare le ore.
+- **Programmazione:** sotto ogni mezzo della squadra ci sono:
+  - l'orario in cui è stato sul cantiere (arrivo–partenza e tempo);
+  - km e orario di accensione del giorno, con gli autisti;
+  - per oggi, la posizione attuale con la distanza dal cantiere.
+
+  Avvisi: «GPS: guidato da …, non da chi è programmato» e «GPS: il mezzo non risulta arrivato sul cantiere».
+- **Prestazione:** per ogni mezzo c'è la colonna **Km**, anche sulla riga persona + mezzo. Se resta vuota, al salvataggio si usano i km del GPS del giorno, divisi tra le prestazioni dello stesso giorno in proporzione alle ore; il segno 🛰️ indica i km presi dal GPS. I km si possono sempre correggere. Con il registro del gasolio basterà moltiplicare per il costo al km.
+- **Anagrafica:** telaio e marca/modello del mezzo vengono completati da Record solo se sono vuoti.
+- **Anomalie dei mezzi:** il programma le apre da solo con il segno «🛰️ GPS», una sola aperta per mezzo e tipo:
+  - localizzatore guasto;
+  - alimentazione mancante (batteria del mezzo staccata o scarica);
+  - batteria di riserva del localizzatore bassa;
+  - nessuna posizione da 7 giorni per un mezzo programmato nell'ultimo mese.
+- **In produzione ora:** 335 localizzatori, 293 abbinati a un mezzo; 132 autisti, 108 abbinati a un dipendente. Sono elaborati il 01/12 (1.006 viaggi, 27.577 km) e il 02/12 fino ad ora (688 viaggi, 16.116 km), con 22 anomalie aperte (11 guasti, 4 alimentazione, 5 batteria, 2 senza segnale). La presenza sul cantiere comparirà quando le squadre avranno il punto di lavoro o le coordinate del cantiere.
+- Provato in locale con i dati reali scaricati da Record (abbinamenti, mappa, elaborazione, viaggi del furgone EL757DF del 01/12, presenza sul cantiere, avviso autista, km nella prestazione dal GPS e corretti a mano, anomalie) e in produzione (giro completo). Corretti durante le prove: anomalie solo attuali (la prima versione ne apriva 119), connessione al database riaperta dopo i download lunghi, localizzatori installati da poco. Pubblicato con backup; schema 93.
+- Da sapere: il programma tiene lo storico da ieri in avanti (Record ne conserva 6 mesi; se servono i mesi passati si possono scaricare a parte). Gli abbinamenti mancanti (42 localizzatori, quasi tutti macchine operatrici con matricola, e 24 autisti) si completano nella Control room.
+
 ## 02/12/2026 — collegamento a Record Italia (GPS dei mezzi): dati disponibili e proposta
 
 Richiesta di Filippo: collegarsi a Record con la SecretKey e capire quali dati ci sono e come usarli nel programma.

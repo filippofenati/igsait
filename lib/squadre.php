@@ -358,8 +358,9 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             if ($r['dipendente_id'] && !in_array((int)$r['dipendente_id'], array_map(fn($m) => (int)$m['dipendente_id'], $M[$sid] ?? []), true)) $av[] = ['livello' => 'avviso', 'testo' => 'chi lo guida non è nella squadra'];
             if (count($occR[$r['genere'] . $r['ref_id']] ?? []) > 1) $av[] = ['livello' => 'avviso', 'testo' => 'programmato anche in un\'altra squadra'];
             if ($avvisi && $r['genere'] === 'mezzo' && !$r['dipendente_id'] && !$r['padre_id']) $av[] = ['livello' => 'avviso', 'testo' => 'manca chi lo guida'];
+            $gps = $r['genere'] === 'mezzo' ? sq_gps_mezzo($s, (int)$r['ref_id'], $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, $av) : null;
             $ris[] = ['id' => (int)$r['id'], 'genere' => $r['genere'], 'refId' => (int)$r['ref_id'], 'codice' => $r['codice'] ?? '', 'descrizione' => $r['descrizione'] ?? '', 'targa' => $r['targa'] ?? '', 'tipo' => $r['tipo'] ?? '',
-                'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'avvisi' => $av];
+                'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'avvisi' => $av, 'gps' => $gps];
         }
         // ruoli richiesti mancanti
         foreach ($ruoliCfg as $rc) {
@@ -595,5 +596,32 @@ function sq_posizionamento_json(array $s): array
     return ['primo' => sq_km_testo($s['pos_primo'] ?? null), 'testata' => sq_km_testo($s['pos_testata'] ?? null), 'il' => $s['pos_il'] ?? null, 'da' => $s['pos_da'] ?? '',
         'tratto' => !empty($s['pos_tratto']) ? json_decode($s['pos_tratto'], true) : null,
         'note' => array_map(fn($n) => ['km' => sq_km_testo($n['km']), 'kmN' => $n['km'] === null ? null : (float)$n['km'], 'testo' => $n['testo'], 'tipo' => $n['tipo'], 'origine' => $n['origine'], 'critico' => (int)$n['critico'], 'scelta' => (int)($n['scelta'] ?? 1)], $N)];
+}
+/**
+ * GPS di Record per un mezzo della squadra: presenza sul cantiere (arrivo, partenza, minuti), ultima posizione e distanza dal cantiere (giorno di oggi),
+ * km e autisti del giorno; aggiunge gli avvisi (autista diverso da chi lo guida, mezzo non arrivato sul cantiere).
+ */
+function sq_gps_mezzo(array $s, int $mz, ?int $guida, array &$av): ?array
+{
+    static $ok = null; if ($ok === null) $ok = tabella_esiste('rec_mezzi');
+    if (!$ok) return null;
+    $rm = db()->query("SELECT * FROM rec_mezzi WHERE mezzo_id = $mz ORDER BY fix_gps DESC LIMIT 1")->fetch(); if (!$rm) return null;
+    $sid = (int)$s['id']; $data = (string)$s['data']; $hm = fn($u) => $u ? rec_locale($u)->format('H:i') : '';
+    $g = ['collegato' => true];
+    if ($p = db()->query("SELECT * FROM rec_presenze WHERE squadra_id = $sid AND mezzo_id = $mz")->fetch())
+        $g += ['arrivo' => $hm($p['arrivo']), 'partenza' => $hm($p['partenza']), 'minuti' => (int)$p['minuti'], 'distMin' => (int)$p['dist_min']];
+    $st = db()->prepare('SELECT SUM(km) km, MIN(inizio) da, MAX(fine) a, GROUP_CONCAT(DISTINCT NULLIF(autista, \'\') SEPARATOR \', \') aut, GROUP_CONCAT(DISTINCT dipendente_id) dips FROM str_gps WHERE mezzo_id = ? AND data = ?');
+    $st->execute([$mz, $data]); $v = $st->fetch();
+    if ($v && $v['km'] !== null) $g += ['km' => round((float)$v['km'], 1), 'acceso' => substr((string)$v['da'], 0, 5) . '–' . substr((string)$v['a'], 0, 5), 'autisti' => (string)$v['aut']];
+    if ($data === pr_oggi() && $rm['lat'] !== null) {
+        $la1 = $s['lat_integrativo'] ?? $s['latitudine'] ?? $s['lat_lavoro'] ?? null; $lo1 = $s['lon_integrativo'] ?? $s['longitudine'] ?? $s['lon_lavoro'] ?? null;
+        $g += ['ora' => $hm($rm['fix_gps']), 'indirizzo' => $rm['indirizzo'], 'lat' => (float)$rm['lat'], 'lon' => (float)$rm['lon'], 'motore' => $rm['chiave'] !== '' && $rm['chiave'] !== '0'];
+        if ($la1 !== null) $g['distanza'] = (int)round(geo_dist_tratto((float)$rm['lat'], (float)$rm['lon'], (float)$la1, (float)$lo1, isset($s['latitudine_fine']) ? (float)$s['latitudine_fine'] : null, isset($s['longitudine_fine']) ? (float)$s['longitudine_fine'] : null));
+    }
+    if ($guida && $v && $v['dips'] !== null && $v['dips'] !== '' && !in_array((string)$guida, explode(',', (string)$v['dips']), true))
+        $av[] = ['livello' => 'avviso', 'testo' => 'GPS: guidato da ' . ($v['aut'] ?: 'altro autista') . ', non da chi è programmato'];
+    if ($data < pr_oggi() && empty($g['arrivo']) && isset($g['km']) && !empty(rec_zone((int)$s['azienda_id'], $data)[$mz]))
+        $av[] = ['livello' => 'avviso', 'testo' => 'GPS: il mezzo non risulta arrivato sul cantiere'];
+    return $g;
 }
 
