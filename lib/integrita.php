@@ -30,7 +30,7 @@ const USI_RECORD = [
         ['str_attuativi', 'committente_id = ?', 'attuativo (Strade)', 'attuativi (Strade)'],
         ['str_odl', 'committente_id = ?', 'ODL (Strade)', 'ODL (Strade)'],
         ['str_listini', 'committente_id = ?', 'listino (Strade)', 'listini (Strade)'],
-        ['documenti_link', "oggetto = 'cliente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'cliente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'cantieri' => [
         ['canoni', 'cantiere_id = ?', 'canone (con budget e assunzioni)', 'canoni (con budget e assunzioni)'],
@@ -46,8 +46,8 @@ const USI_RECORD = [
         ['rate_fatturazione', 'cantiere_id = ?', 'rata fatturata', 'rate fatturate'],
         ['movimenti_analitici', 'cantiere_id = ?', 'movimento di analitica', 'movimenti di analitica'],
         ['collegamenti_extra', 'cantiere_id = ?', 'ora collegata a un rapportino', 'ore collegate a rapportini'],
-        ['documenti_link', "oggetto = 'cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
-        ['str_prestazioni', 'cantiere_id = ?', 'documento prestazione', 'documenti prestazione'], ['str_contabilita', 'cantiere_id = ?', 'riga di contabilità', 'righe di contabilità'], ['documenti_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['str_prestazioni', 'cantiere_id = ?', 'documento prestazione', 'documenti prestazione'], ['str_contabilita', 'cantiere_id = ?', 'riga di contabilità', 'righe di contabilità'], ['allegati_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'dipendenti' => [
         ['assunzioni', 'dipendente_id = ?', 'previsto su un budget', 'previsti su budget'],
@@ -56,21 +56,21 @@ const USI_RECORD = [
         ['costi_mensili', 'dipendente_id = ?', 'costo mensile', 'costi mensili'],
         ['movimenti_analitici', 'dipendente_id = ?', 'movimento di analitica', 'movimenti di analitica'],
         ['assenze_giornata', 'dipendente = (SELECT nominativo_norm FROM dipendenti WHERE id = ?)', 'assenza registrata', 'assenze registrate'],
-        ['documenti_link', "oggetto = 'dipendente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
-        ['str_prog_membri', 'dipendente_id = ?', 'squadra programmata', 'squadre programmate'], ['str_prest_righe', 'dipendente_id = ? OR operatore_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['v_str_dip_doc', 'dipendente_id = ?', 'documento', 'documenti'], ['documenti_link', "oggetto = 'str_dipendente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'dipendente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['str_prog_membri', 'dipendente_id = ?', 'squadra programmata', 'squadre programmate'], ['str_prest_righe', 'dipendente_id = ? OR operatore_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['v_str_dip_doc', 'dipendente_id = ?', 'documento', 'documenti'], ['allegati_link', "oggetto = 'str_dipendente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'destinazioni' => [
         ['cantieri', 'destinazione_id = ?', 'cantiere', 'cantieri'],
         ['richieste_extra', 'destinazione_id = ?', 'richiesta extra', 'richieste extra'],
         ['segnalazioni', 'destinazione_id = ?', 'segnalazione', 'segnalazioni'],
         ['movimenti_analitici', 'destinazione_id = ?', 'movimento di analitica', 'movimenti di analitica'],
-        ['documenti_link', "oggetto = 'destinazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'destinazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'contratti' => [
         ['canoni', 'contratto_id = ?', 'canone', 'canoni'],
         ['rate_fatturazione', 'contratto_id = ?', 'rata fatturata', 'rate fatturate'],
         ['preventivi', 'contratto_id = ?', 'preventivo collegato', 'preventivi collegati'],
-        ['documenti_link', "oggetto = 'contratto' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'contratto' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'listini' => [['richiesta_righe', 'listino_id = ?', 'riga di richiesta extra', 'righe di richieste extra']],
     'utenti' => [
@@ -86,7 +86,7 @@ const USI_RECORD = [
         ['rda_offerte', 'fornitore_id = ?', 'offerta', 'offerte'],
         ['rda', 'fornitore_prop_id = ?', 'proposta in richiesta d\'acquisto', 'proposte in richieste d\'acquisto'],
         ['articoli_fornitori', 'fornitore_id = ?', 'codice articolo del fornitore', 'codici articolo del fornitore'],
-        ['documenti_link', "oggetto = 'fornitore' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'fornitore' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'articoli' => [
         ['md_righe', 'articolo_id = ?', 'riga di documento di magazzino o acquisto', 'righe di documenti di magazzino o acquisto'],
@@ -96,7 +96,7 @@ const USI_RECORD = [
         ['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'],
         ['richiesta_righe', 'articolo_id = ?', 'riga di richiesta extra', 'righe di richieste extra'],
         ['rda_righe', 'articolo_id = ?', 'riga di richiesta d\'acquisto', 'righe di richieste d\'acquisto'],
-        ['documenti_link', "oggetto = 'articolo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'articolo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'servizi' => [
         ['cantieri', 'servizio_id = ?', 'cantiere', 'cantieri'],
@@ -125,19 +125,19 @@ const USI_RECORD = [
         ['rapportini', 'richiesta_id = ?', 'rapportino', 'rapportini'],
         ['preventivi', 'richiesta_id = ?', 'preventivo collegato', 'preventivi collegati'],
         ['segnalazioni', 'richiesta_id = ?', 'segnalazione collegata', 'segnalazioni collegate'],
-        ['documenti_link', "oggetto = 'richiesta' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'richiesta' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'segnalazioni' => [
         ['rapportini', 'segnalazione_id = ?', 'rapportino', 'rapportini'],
-        ['documenti_link', "oggetto = 'segnalazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'segnalazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'preventivi' => [
         ['contratti', 'id = (SELECT contratto_id FROM preventivi WHERE id = ?)', 'contratto che lo evade', 'contratti che lo evadono'],
         ['richieste_extra', 'id = (SELECT richiesta_id FROM preventivi WHERE id = ?)', 'richiesta extra che lo evade', 'richieste extra che lo evadono'],
-        ['documenti_link', "oggetto = 'preventivo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['allegati_link', "oggetto = 'preventivo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
-    'str_accordi_quadro' => [['str_attuativi', 'aq_id = ?', 'attuativo', 'attuativi'], ['cantieri_strade', 'aq_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
-    'str_attuativi' => [['str_odl', 'att_id = ?', 'ODL', 'ODL'], ['cantieri_strade', 'att_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_att' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_accordi_quadro' => [['str_attuativi', 'aq_id = ?', 'attuativo', 'attuativi'], ['cantieri_strade', 'aq_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_attuativi' => [['str_odl', 'att_id = ?', 'ODL', 'ODL'], ['cantieri_strade', 'att_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_att' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
     'str_doc_tipi' => [['v_str_dip_doc', 'tipo_id = ?', 'documento di dipendente', 'documenti di dipendenti'], ['str_risorsa_abilitazioni', 'tipo_id = ?', 'abilitazione richiesta da mezzi o attrezzature', 'abilitazioni richieste da mezzi o attrezzature']],
     'str_alloggi' => [['dipendenti', 'alloggio_id = ?', 'dipendente', 'dipendenti']],
     'str_ccnl' => [['v_str_dip_doc', 'ccnl_livello_id IN (SELECT id FROM str_ccnl_livelli WHERE ccnl_id = ?)', 'assunzione', 'assunzioni']],
@@ -146,7 +146,7 @@ const USI_RECORD = [
     'attrezzature' => [['str_prest_righe', 'attrezzatura_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['str_prog_risorse', "genere = 'attrezzatura' AND ref_id = ?", 'squadra programmata', 'squadre programmate']],
     'str_voci' => [['str_listino_righe', 'voce_id = ?', 'riga di listino', 'righe di listino'], ['str_contabilita', 'voce_id = ?', 'riga di contabilità', 'righe di contabilità']],
     'str_listini' => [['str_accordi_quadro', 'listino_id = ?', 'accordo quadro', 'accordi quadro'], ['str_attuativi', 'listino_id = ?', 'attuativo', 'attuativi'], ['str_odl', 'listino_id = ?', 'ODL', 'ODL']],
-    'str_odl' => [['cantieri_strade', 'odl_id = ?', 'cantiere', 'cantieri'], ['documenti_link', "oggetto = 'str_odl' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
+    'str_odl' => [['cantieri_strade', 'odl_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_odl' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
 ];
 
 /** Dove è usato il record: ['3 contratti', '1 rapportino', …] (vuoto = non usato). */

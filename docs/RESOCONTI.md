@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v125 — 02/12/2026 — fase 2C: collegamenti dei file agli oggetti (schema 78) — fase 2 completa
+
+- La tabella dei collegamenti `documenti_link` si chiama ora `allegati_link` (collega un file a uno o più oggetti: cliente, cantiere, dipendente, contratto…), per non confonderla con la nuova tabella `documenti`; il collegamento si elimina insieme al file e l'elenco degli oggetti collegabili non è più fisso.
+- Struttura finale della gestione documentale: **file** in `allegati` (azienda, divisione, categoria, oggetto proprietario, descrizione/data/scadenza) + **collegamenti** in `allegati_link`; **documenti con dati propri** in `documenti` + `documenti_personale` / `documenti_clienti`.
+- Provato in locale e sulla copia di produzione (archivio in entrambe le divisioni, salvataggio di metadati e collegamenti). Pubblicato con backup; schema 78; integrità invariata.
+- Prossima: **fase 3**, tutti i documenti (contratti, preventivi, richieste extra, rapportini, RdA, prestazioni, segnalazioni) nel motore documenti.
+
 ## v124 — 02/12/2026 — fase 2B: documento unico con i dati propri (schema 77)
 
 - Nuova tabella unica **`documenti`**: ogni documento ha azienda, divisione, genere (personale, cliente, archivio), categoria, descrizione, data, scadenza, stato, numero e note. I file (`allegati`) appartengono al documento.

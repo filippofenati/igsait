@@ -111,6 +111,17 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 75) riorg_1e($pdo);       // v75: via le tabelle della struttura precedente
     if ($v < 76) riorg_2a($pdo);       // v76: allegati con azienda e divisione, categoria unica
     if ($v < 77) riorg_2b($pdo, $T);   // v77: documento unico (documenti) con i dati propri del personale e dei clienti
+    if ($v < 78) riorg_2c($pdo);       // v78: collegamenti dei file agli oggetti in allegati_link
+}
+/** Fase 2C: i collegamenti di un file (allegato) a uno o più oggetti si chiamano allegati_link (prima documenti_link, nome che si confondeva con la tabella dei documenti); vincolo verso il file. */
+function riorg_2c(PDO $pdo): void
+{
+    if (!tabella_esiste('documenti_link')) return;
+    $pdo->exec('DELETE FROM documenti_link WHERE allegato_id NOT IN (SELECT id FROM allegati)');
+    $pdo->exec('RENAME TABLE documenti_link TO allegati_link');
+    $fk = $pdo->query("SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'allegati_link'")->fetchColumn();
+    if (!(int)$fk) $pdo->exec('ALTER TABLE allegati_link ADD CONSTRAINT fk_al_all FOREIGN KEY (allegato_id) REFERENCES allegati(id) ON DELETE CASCADE');
+    $pdo->exec("ALTER TABLE allegati_link MODIFY oggetto VARCHAR(20) NOT NULL");
 }
 
 /* ---------------- fase 2B: documento unico + dati propri ---------------- */

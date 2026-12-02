@@ -1124,7 +1124,7 @@ case 'allegato_carica':
         foreach ($nuovi as $nid) {
             db()->prepare('UPDATE allegati SET azienda_id = ?, divisione_id = ?, categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
                 ->execute([AZ(), (int)(divisione_corrente()['id'] ?? 0) ?: null, $cat, testo($_POST['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($_POST['dataDoc'] ?? '', 'Data del documento'), data_iso($_POST['scadenza'] ?? '', 'Scadenza'), $nid]);
-            documenti_link_salva($nid, $link, $E['oggetti']);
+            allegati_link_salva($nid, $link, $E['oggetti']);
         }
     }
     if ($tipo === 'rda') {
@@ -1949,7 +1949,7 @@ case 'azzera_dati':
     }
     // collegamenti rimasti senza oggetto
     $pdo->exec('UPDATE preventivi SET richiesta_id = NULL WHERE richiesta_id IS NOT NULL AND richiesta_id NOT IN (SELECT id FROM richieste_extra)');
-    foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda', 'str_cantiere' => 'cantieri', 'str_aq' => 'str_accordi_quadro', 'str_att' => 'str_attuativi', 'str_odl' => 'str_odl', 'str_dipendente' => 'dipendenti'] as $og => $tab) $pdo->exec("DELETE FROM documenti_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
+    foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda', 'str_cantiere' => 'cantieri', 'str_aq' => 'str_accordi_quadro', 'str_att' => 'str_attuativi', 'str_odl' => 'str_odl', 'str_dipendente' => 'dipendenti'] as $og => $tab) $pdo->exec("DELETE FROM allegati_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
     $pdo->commit();
     registra('azzeramento_dati', ($d['nome'] ?? '') . ' ' . nome_azienda(AZ()) . ': ' . implode(', ', $scelti) . ' ' . json_encode($conti));
     json_out(['ok' => true, 'eliminati' => $conti, 'copia' => "allegati/backup_azzeramenti/azzeramento_$stamp.json", 'backupDb' => "allegati/backup_db/{$bk['file']}"]);
@@ -2833,7 +2833,7 @@ case 'doc_salva':
     $pdo->beginTransaction();
     $pdo->prepare('UPDATE allegati SET categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
         ->execute([$cat, testo($in['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($in['dataDoc'] ?? '', 'Data del documento'), data_iso($in['scadenza'] ?? '', 'Scadenza'), $id]);
-    documenti_link_salva($id, $in['link'] ?? [], $E['oggetti']);
+    allegati_link_salva($id, $in['link'] ?? [], $E['oggetti']);
     $pdo->commit();
     registra('documento_salva', "documento $id");
     json_out(['ok' => true]);
@@ -7491,7 +7491,7 @@ function documenti_elenco(array $u): array
     foreach ($cats as $c) { $cat[(int)$c['id']] = $c; if (($c['ambito'] ?? 'archivio') === 'archivio') $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
     $catDi = fn(string $n) => $perNome[mb_strtolower($n)] ?? ($perNome['altro'] ?? null);
     $links = [];
-    foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
+    foreach ($q('SELECT allegato_id, oggetto, ref_id FROM allegati_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $puo = ['ric' => puo($u, 'richieste') || puo($u, 'rapportini'), 'ana' => puo($u, 'anagrafiche'), 'prev' => puo($u, 'preventivi'), 'contr' => puo($u, 'contratti'), 'segn' => puo($u, 'segnalazioni')];
     $docs = [];
     foreach ($q('SELECT id, tipo, ref_id, nome, mime, dimensione, caricato, caricato_da, categoria_id, descrizione, data_doc, scadenza, azienda_id, divisione_id FROM allegati WHERE azienda_id = ? AND (divisione_id IS NULL OR divisione_id = ?) ORDER BY id DESC', [$az, $dvId]) as $a) {
@@ -7526,10 +7526,10 @@ function documenti_elenco(array $u): array
     return ['documenti' => $docs, 'oggetti' => $oggetti, 'tipiOggetto' => array_map(fn($k) => [$k, DOC_ETICHETTE[$k]], DOC_OGGETTI), 'categorie' => array_map('categoria_json', $cats)];
 }
 /** Sostituisce i collegamenti propri del documento con quelli indicati (solo oggetti dell'azienda corrente). */
-function documenti_link_salva(int $id, $link, array $oggetti): void
+function allegati_link_salva(int $id, $link, array $oggetti): void
 {
-    db()->prepare('DELETE FROM documenti_link WHERE allegato_id = ?')->execute([$id]);
-    $ins = db()->prepare('INSERT IGNORE INTO documenti_link (allegato_id, oggetto, ref_id) VALUES (?, ?, ?)');
+    db()->prepare('DELETE FROM allegati_link WHERE allegato_id = ?')->execute([$id]);
+    $ins = db()->prepare('INSERT IGNORE INTO allegati_link (allegato_id, oggetto, ref_id) VALUES (?, ?, ?)');
     foreach (array_keys($oggetti) as $og) {
         $validi = array_flip(array_map(fn($x) => (int)$x[0], $oggetti[$og] ?? []));
         foreach ((array)($link[$og] ?? []) as $rid) if (isset($validi[(int)$rid])) $ins->execute([$id, $og, (int)$rid]);
@@ -8363,7 +8363,7 @@ function documenti_elenco_strade(array $u): array
     foreach ($cats as $c) { $cat[(int)$c['id']] = $c; if (($c['ambito'] ?? 'archivio') === 'archivio') $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
     $catDi = fn(string $n) => $perNome[mb_strtolower($n)] ?? ($perNome['altro'] ?? null);
     $links = [];
-    foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
+    foreach ($q('SELECT allegato_id, oggetto, ref_id FROM allegati_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
     $docs = [];
     foreach ($q("SELECT * FROM allegati WHERE azienda_id = ? AND ((tipo = 'documento' AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl')) ORDER BY id DESC", [$az, $dv['id']]) as $a) {

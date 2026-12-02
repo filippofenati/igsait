@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 77;
+const SCHEMA_VERSIONE = 78;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1714,8 +1714,9 @@ function contratti_unisci_dati(PDO $pdo, int $dest, array $da, string $chi): voi
     $pdo->exec("UPDATE rate_fatturazione SET contratto_id = $dest WHERE contratto_id IN ($in)");
     $pdo->exec("UPDATE allegati SET tipo = 'contr_corredo' WHERE tipo = 'contr_pdf' AND ref_id IN ($in)");   // il PDF firmato di un contratto unito resta tra i documenti a corredo
     $pdo->exec("UPDATE allegati SET ref_id = $dest WHERE tipo IN ('contr_stampa', 'contr_corredo', 'contr_pdf') AND ref_id IN ($in)");
-    $pdo->exec("UPDATE IGNORE documenti_link SET ref_id = $dest WHERE oggetto = 'contratto' AND ref_id IN ($in)");
-    $pdo->exec("DELETE FROM documenti_link WHERE oggetto = 'contratto' AND ref_id IN ($in)");
+    $lk = tabella_esiste('allegati_link') ? 'allegati_link' : 'documenti_link';   // nome dalla v78
+    $pdo->exec("UPDATE IGNORE $lk SET ref_id = $dest WHERE oggetto = 'contratto' AND ref_id IN ($in)");
+    $pdo->exec("DELETE FROM $lk WHERE oggetto = 'contratto' AND ref_id IN ($in)");
     $pdo->prepare('UPDATE contratti SET decorrenza = ?, scadenza = ?, cliente_fatt_id = COALESCE(cliente_fatt_id, ?), aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')
         ->execute([$r['dec_'], (int)$r['aperti'] ? null : $r['sca'], $r['cf'], $chi, $dest]);
     $pdo->prepare("INSERT INTO contratti_stati (contratto_id, stato, nota, quando, utente) SELECT id, stato, ?, UTC_TIMESTAMP(), ? FROM contratti WHERE id = ?")

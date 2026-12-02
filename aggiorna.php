@@ -167,7 +167,7 @@ case 'analisi_unificazione':
     $R['cant_fm'] = $pdo->query('SELECT id, azienda_id, id_riga, nome, codice_project, cliente_id, destinazione_id FROM v_cantieri_facility')->fetchAll();
     $R['cant_str'] = $pdo->query('SELECT id, azienda_id, codice, codice_project FROM v_cantieri_strade')->fetchAll();
     $R['conteggi'] = [];
-    foreach (['ruoli', 'permessi', 'utenti_programmi', 'tipi_allegato', 'attivita_extra', 'str_bt', 'str_bt_righe', 'str_rmag', 'str_rmag_righe', 'fornitori', 'articoli', 'mezzi', 'attrezzature', 'allegati', 'documenti_link', 'str_dip_doc', 'documenti_cliente', 'md_teste', 'contratti', 'preventivi', 'richieste_extra', 'rapportini', 'rda', 'str_prestazioni', 'segnalazioni', 'celle_manuali', 'str_timbrature', 'str_prest_righe', 'str_ore_scelte', 'costi_orari', 'costi_mensili', 'str_costi_orari'] as $t)
+    foreach (['ruoli', 'permessi', 'utenti_programmi', 'tipi_allegato', 'attivita_extra', 'str_bt', 'str_bt_righe', 'str_rmag', 'str_rmag_righe', 'fornitori', 'articoli', 'mezzi', 'attrezzature', 'allegati', 'allegati_link', 'str_dip_doc', 'documenti_cliente', 'md_teste', 'contratti', 'preventivi', 'richieste_extra', 'rapportini', 'rda', 'str_prestazioni', 'segnalazioni', 'celle_manuali', 'str_timbrature', 'str_prest_righe', 'str_ore_scelte', 'costi_orari', 'costi_mensili', 'str_costi_orari'] as $t)
         { try { $R['conteggi'][$t] = (int)$pdo->query("SELECT COUNT(*) FROM $t")->fetchColumn(); } catch (Throwable $e) { $R['conteggi'][$t] = null; } }
     esci(['ok' => true] + $R);
 

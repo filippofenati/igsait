@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v125 — Riorganizzazione, fase 2C: collegamenti dei file (schema 78)
+
+- `documenti_link` rinominata `allegati_link`: collega un file a uno o più oggetti (cliente, cantiere, dipendente, contratto…); `oggetto` diventa testo libero (non più elenco fisso) e il collegamento si elimina con il file. Aggiornati archivio documentale, unione dei contratti, azzeramento, controllo di integrità.
+
 ### v124 — Riorganizzazione, fase 2B: documento unico con i dati propri (schema 77)
 
 - `documenti`: tabella unica dei documenti (azienda, divisione, genere, categoria, descrizione, data, scadenza, stato, numero, note, creato/aggiornato). Nasce dalla tabella dei documenti del personale (stessi id: rinnovi, lettere di assunzione ed eventi restano collegati).
@@ -550,6 +554,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v122 | 02/12/2026 | 75 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php, lib/squadre.php |
 | v123 | 02/12/2026 | 76 | api.php, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php, lib/segnaletica.php |
 | v124 | 02/12/2026 | 77 | api.php, lib/core.php, lib/eventi.php, lib/integrita.php, lib/personale.php, lib/riorganizza.php |
+| v125 | 02/12/2026 | 78 | aggiorna.php, api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
