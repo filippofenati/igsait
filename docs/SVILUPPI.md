@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v119 — Riorganizzazione, fase 1B: mezzi e attrezzature dell'azienda (schema 72)
+
+- `str_mezzi` → `mezzi`, `str_attrezzature` → `attrezzature` (rinominate all'inizio dell'aggiornamento con `riorg_rinomine()`, anche nello storico delle modifiche; i vincoli seguono le tabelle).
+- `mezzi_divisioni`, `attrezzature_divisioni`: abbinamento alle divisioni (i mezzi esistenti alla divisione Strade); elenchi di mezzi e attrezzature filtrati sulla divisione corrente; i nuovi si abbinano a Strade.
+
 ### v118 — Riorganizzazione del database, fase 1A: anagrafiche abbinate alle divisioni (schema 71)
 
 - `clienti_divisioni`, `fornitori_divisioni`, `articoli_divisioni`: tabelle di collegamento tra l'anagrafica (unica per azienda) e le divisioni in cui si usa; eliminata la colonna `clienti.divisioni` (testo «facility,strade»). Funzioni `in_div()`, `cli_div_sql()`, `anag_div()`, `anag_div_salva()` (lib/riorganizza.php).
@@ -505,6 +510,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v116 | 01/12/2026 | 70 | api.php, assets/app.js, lib/core.php, lib/strade.php |
 | v117 | 02/12/2026 | 70 | api.php, assets/app.js |
 | v118 | 02/12/2026 | 71 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php, lib/strade.php |
+| v119 | 02/12/2026 | 72 | aggiorna.php, api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/presenze.php, lib/record.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

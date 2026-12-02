@@ -70,7 +70,7 @@ function pr_tabelle_crea(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_bt (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, anno SMALLINT NOT NULL, numero INT NOT NULL, data DATE NOT NULL, tipo VARCHAR(12) NOT NULL DEFAULT 'bt',
       magazzino_id INT NULL, mezzo_id INT NULL, caposquadra_id INT NULL, note TEXT NULL, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
       UNIQUE KEY uk_bt (azienda_id, tipo, anno, numero), CONSTRAINT fk_bt_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_bt_mag FOREIGN KEY (magazzino_id) REFERENCES str_magazzini(id),
-      CONSTRAINT fk_bt_mz FOREIGN KEY (mezzo_id) REFERENCES str_mezzi(id), CONSTRAINT fk_bt_cs FOREIGN KEY (caposquadra_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
+      CONSTRAINT fk_bt_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id), CONSTRAINT fk_bt_cs FOREIGN KEY (caposquadra_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_bt_righe (id INT AUTO_INCREMENT PRIMARY KEY, bt_id INT NOT NULL, articolo_id INT NOT NULL, quantita DECIMAL(12,3) NOT NULL, note VARCHAR(255) NOT NULL DEFAULT '', ordine SMALLINT NOT NULL DEFAULT 0,
       CONSTRAINT fk_btr_bt FOREIGN KEY (bt_id) REFERENCES str_bt(id) ON DELETE CASCADE, CONSTRAINT fk_btr_art FOREIGN KEY (articolo_id) REFERENCES articoli(id)) $T");
     // movimenti: da / a (magazzino, mezzo, cantiere, esterno) — la giacenza di un luogo è entrate − uscite
@@ -82,8 +82,8 @@ function pr_tabelle_crea(PDO $pdo, string $T): void
     if (!colonna_esiste('str_dipendenti', 'utente_id')) $pdo->exec("ALTER TABLE str_dipendenti ADD utente_id INT NULL, ADD caposquadra TINYINT(1) NOT NULL DEFAULT 0, ADD timbra_fisso TINYINT(1) NOT NULL DEFAULT 0,
       ADD timbra_luogo VARCHAR(150) NOT NULL DEFAULT '', ADD timbra_lat DECIMAL(9,6) NULL, ADD timbra_lon DECIMAL(9,6) NULL, ADD token_timbra VARCHAR(40) NULL, ADD UNIQUE KEY uk_dip_tok (token_timbra),
       ADD CONSTRAINT fk_dip_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE SET NULL");
-    foreach (['str_mezzi', 'str_attrezzature'] as $t) if (!colonna_esiste($t, 'costo_orario')) $pdo->exec("ALTER TABLE $t ADD costo_orario DECIMAL(10,4) NULL");
-    if (!colonna_esiste('str_mezzi', 'furgone')) $pdo->exec('ALTER TABLE str_mezzi ADD furgone TINYINT(1) NOT NULL DEFAULT 0, ADD caposquadra_id INT NULL');
+    foreach (['mezzi', 'attrezzature'] as $t) if (!colonna_esiste($t, 'costo_orario')) $pdo->exec("ALTER TABLE $t ADD costo_orario DECIMAL(10,4) NULL");
+    if (!colonna_esiste('mezzi', 'furgone')) $pdo->exec('ALTER TABLE mezzi ADD furgone TINYINT(1) NOT NULL DEFAULT 0, ADD caposquadra_id INT NULL');
     if (!colonna_esiste('str_prestazioni', 'caposquadra_id')) $pdo->exec('ALTER TABLE str_prestazioni ADD caposquadra_id INT NULL, ADD furgone_id INT NULL, ADD meteo_lat DECIMAL(9,6) NULL, ADD meteo_lon DECIMAL(9,6) NULL, ADD meteo_fonte VARCHAR(20) NOT NULL DEFAULT \'\'');
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_timbrature (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, dipendente_id INT NOT NULL, cantiere_id INT NULL, tipo VARCHAR(6) NOT NULL, quando DATETIME NOT NULL,
       lat DECIMAL(9,6) NULL, lon DECIMAL(9,6) NULL, precisione INT NULL, rif_lat DECIMAL(9,6) NULL, rif_lon DECIMAL(9,6) NULL, rif_luogo VARCHAR(150) NOT NULL DEFAULT '', distanza INT NULL, esito VARCHAR(12) NOT NULL,
@@ -100,7 +100,7 @@ function pr_tabelle_crea(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_gps (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, mezzo_id INT NULL, targa VARCHAR(20) NOT NULL DEFAULT '', data DATE NOT NULL, inizio TIME NULL, fine TIME NULL,
       ore DECIMAL(5,2) NULL, km DECIMAL(9,1) NULL, autista VARCHAR(120) NOT NULL DEFAULT '', dipendente_id INT NULL, importato DATETIME NOT NULL, importato_da VARCHAR(60) NOT NULL DEFAULT '',
       KEY k_gps (azienda_id, data), KEY k_gps_dip (dipendente_id, data), CONSTRAINT fk_gps_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
-      CONSTRAINT fk_gps_mz FOREIGN KEY (mezzo_id) REFERENCES str_mezzi(id) ON DELETE SET NULL, CONSTRAINT fk_gps_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
+      CONSTRAINT fk_gps_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id) ON DELETE SET NULL, CONSTRAINT fk_gps_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_ore_scelte (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, dipendente_id INT NOT NULL, data DATE NOT NULL, cantiere_id INT NULL, ore DECIMAL(5,2) NOT NULL,
       inizio TIME NULL, fine TIME NULL, pausa DECIMAL(4,2) NOT NULL DEFAULT 0, fonte VARCHAR(12) NOT NULL, note VARCHAR(255) NOT NULL DEFAULT '', scelto_il DATETIME NOT NULL, scelto_da VARCHAR(60) NOT NULL DEFAULT '',
       UNIQUE KEY uk_os (dipendente_id, data, cantiere_id), KEY k_os (azienda_id, data), CONSTRAINT fk_os_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),

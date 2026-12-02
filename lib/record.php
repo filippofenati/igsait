@@ -150,7 +150,7 @@ function rec_mappa(array $R, array $mappa): array
 function gps_salva(int $az, array $righe, string $utente): array
 {
     $n = 0; $senza = 0;
-    $mz = []; foreach (db()->query("SELECT id, UPPER(REPLACE(targa, ' ', '')) t FROM str_mezzi WHERE azienda_id = $az AND CHAR_LENGTH(targa) > 2") as $m) $mz[$m['t']] = (int)$m['id'];
+    $mz = []; foreach (db()->query("SELECT id, UPPER(REPLACE(targa, ' ', '')) t FROM mezzi WHERE azienda_id = $az AND CHAR_LENGTH(targa) > 2") as $m) $mz[$m['t']] = (int)$m['id'];
     $dips = []; foreach (db()->query("SELECT id, UPPER(CONCAT(cognome, ' ', nome)) a, UPPER(CONCAT(nome, ' ', cognome)) b FROM str_dipendenti WHERE azienda_id = $az") as $d) { $dips[$d['a']] = (int)$d['id']; $dips[$d['b']] = (int)$d['id']; }
     $pdo = db(); $pdo->beginTransaction();
     $del = $pdo->prepare('DELETE FROM str_gps WHERE azienda_id = ? AND targa = ? AND data = ? AND inizio <=> ?');

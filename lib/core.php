@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 71;
+const SCHEMA_VERSIONE = 72;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -406,7 +406,7 @@ function richiedi_perm(string $f, string $liv = 'L'): array
 
 /* ================= azienda di lavoro (scelta al login) ================= */
 /** Tabelle con i dati separati per azienda (colonna azienda_id). */
-const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_voci', 'str_listini', 'str_mezzi', 'str_attrezzature', 'str_prestazioni', 'str_dipendenti', 'str_alloggi', 'str_ccnl', 'str_doc_tipi', 'str_tabelle'];
+const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_voci', 'str_listini', 'mezzi', 'attrezzature', 'str_prestazioni', 'str_dipendenti', 'str_alloggi', 'str_ccnl', 'str_doc_tipi', 'str_tabelle'];
 
 /** tipo => [tabella, colonne che identificano lo stesso elemento in un'altra azienda] */
 const DUP_TABELLE = [
@@ -590,6 +590,7 @@ function aggiorna_schema(): void
     if ($v >= SCHEMA_VERSIONE) return;
     $pdo = db();
     $T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    riorg_rinomine($pdo);   // v72: tabelle rinominate (prima di tutto, così i passi successivi trovano i nomi nuovi)
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS impostazioni (chiave VARCHAR(40) PRIMARY KEY, valore VARCHAR(255) NOT NULL DEFAULT '') $T");
 
@@ -1212,10 +1213,10 @@ function aggiorna_schema(): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_listino_righe (id INT AUTO_INCREMENT PRIMARY KEY, listino_id INT NOT NULL, voce_id INT NOT NULL, prezzo DECIMAL(14,4) NOT NULL,
       UNIQUE KEY uk_slr (listino_id, voce_id), CONSTRAINT fk_slr_l FOREIGN KEY (listino_id) REFERENCES str_listini(id) ON DELETE CASCADE, CONSTRAINT fk_slr_v FOREIGN KEY (voce_id) REFERENCES str_voci(id)) $T");
     // v53: documenti prestazione del cantiere (uno o più per giorno) con personale, mezzi, attrezzature, materiali e noleggi; anagrafiche di mezzi e attrezzature; meteo del giorno
-    $pdo->exec("CREATE TABLE IF NOT EXISTS str_mezzi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(40) NOT NULL, descrizione VARCHAR(200) NOT NULL, targa VARCHAR(20) NOT NULL DEFAULT '',
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mezzi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(40) NOT NULL, descrizione VARCHAR(200) NOT NULL, targa VARCHAR(20) NOT NULL DEFAULT '',
       tipo VARCHAR(80) NOT NULL DEFAULT '', note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
       UNIQUE KEY uk_mezzo (azienda_id, codice), CONSTRAINT fk_mezzo_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
-    $pdo->exec("CREATE TABLE IF NOT EXISTS str_attrezzature (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(40) NOT NULL, descrizione VARCHAR(200) NOT NULL, matricola VARCHAR(60) NOT NULL DEFAULT '',
+    $pdo->exec("CREATE TABLE IF NOT EXISTS attrezzature (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(40) NOT NULL, descrizione VARCHAR(200) NOT NULL, matricola VARCHAR(60) NOT NULL DEFAULT '',
       tipo VARCHAR(80) NOT NULL DEFAULT '', note TEXT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
       UNIQUE KEY uk_attr (azienda_id, codice), CONSTRAINT fk_attr_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_prestazioni (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, cantiere_id INT NOT NULL, anno SMALLINT NOT NULL, numero INT NOT NULL, data DATE NOT NULL,
@@ -1229,7 +1230,7 @@ function aggiorna_schema(): void
       descrizione VARCHAR(255) NOT NULL DEFAULT '', quantita DECIMAL(12,3) NOT NULL DEFAULT 0, um VARCHAR(12) NOT NULL DEFAULT '', costo_unitario DECIMAL(14,4) NULL, documento VARCHAR(80) NOT NULL DEFAULT '',
       note VARCHAR(255) NOT NULL DEFAULT '', ordine SMALLINT NOT NULL DEFAULT 0, KEY k_pr_prest (prestazione_id), KEY k_pr_dip (dipendente_id), KEY k_pr_mezzo (mezzo_id),
       CONSTRAINT fk_pr_prest FOREIGN KEY (prestazione_id) REFERENCES str_prestazioni(id) ON DELETE CASCADE, CONSTRAINT fk_pr_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id),
-      CONSTRAINT fk_pr_mezzo FOREIGN KEY (mezzo_id) REFERENCES str_mezzi(id), CONSTRAINT fk_pr_attr FOREIGN KEY (attrezzatura_id) REFERENCES str_attrezzature(id),
+      CONSTRAINT fk_pr_mezzo FOREIGN KEY (mezzo_id) REFERENCES mezzi(id), CONSTRAINT fk_pr_attr FOREIGN KEY (attrezzatura_id) REFERENCES attrezzature(id),
       CONSTRAINT fk_pr_art FOREIGN KEY (articolo_id) REFERENCES articoli(id), CONSTRAINT fk_pr_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id)) $T");
     // v54: costi orari per mese (dipendenti, mezzi, attrezzature) e contabilità del cantiere sulle voci di elenco prezzi (per giorno)
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_costi_orari (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, genere ENUM('dipendente','mezzo','attrezzatura') NOT NULL, ref_id INT NOT NULL,
@@ -1309,6 +1310,8 @@ function aggiorna_schema(): void
     if (colonna_esiste('clienti', 'livelli_str')) $pdo->exec('ALTER TABLE clienti DROP COLUMN livelli_str');
     // v71: riorganizzazione fase 1A: clienti, fornitori e articoli abbinati alle divisioni (tabelle di collegamento); destinazioni sedi del cliente
     riorg_1a($pdo, $T);
+    // v72: fase 1B: mezzi e attrezzature comuni all'azienda (prima str_mezzi, str_attrezzature) con l'abbinamento alle divisioni
+    riorg_1b($pdo, $T);
     // v63: ruoli «Caposquadra» e «Operaio» nella divisione stradale (permessi di base in PERMESSI_DEFAULT_STRADE)
     foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $ds)
         foreach ([['caposquadra', 'Caposquadra', 6], ['operaio', 'Operaio', 7]] as [$c, $n, $o]) $pdo->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)')->execute([$ds, $c, $n, $o]);

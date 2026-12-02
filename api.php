@@ -3777,8 +3777,8 @@ case 'str_risorse':
     $u = str_richiedi();
     if (!puo($u, 'str_anagrafiche') && !puo($u, 'str_prestazioni') && !puo($u, 'str_programma')) errore('Non hai accesso a mezzi e attrezzature.', 403);
     $out = []; $az = AZ(); personale_inizializza($az);
-    foreach (['mezzi' => ['str_mezzi', 'mezzo'], 'attrezzature' => ['str_attrezzature', 'attrezzatura']] as $k => [$t, $g]) {
-        $st = db()->prepare("SELECT x.*, (SELECT COUNT(*) FROM str_prest_righe r WHERE r." . ($g === 'mezzo' ? 'mezzo_id' : 'attrezzatura_id') . " = x.id) n FROM $t x WHERE x.azienda_id = ? ORDER BY x.codice"); $st->execute([$az]);
+    foreach (['mezzi' => ['mezzi', 'mezzo'], 'attrezzature' => ['attrezzature', 'attrezzatura']] as $k => [$t, $g]) {
+        $st = db()->prepare("SELECT x.*, (SELECT COUNT(*) FROM str_prest_righe r WHERE r." . ($g === 'mezzo' ? 'mezzo_id' : 'attrezzatura_id') . " = x.id) n FROM $t x WHERE x.azienda_id = ? AND " . in_div($t, 'x') . " ORDER BY x.codice"); $st->execute([$az]);
         $abil = []; foreach (db()->query("SELECT ref_id, tipo_id, categoria FROM str_risorsa_abilitazioni WHERE genere = '$g'") as $a) $abil[(int)$a['ref_id']][] = ['tipoId' => (int)$a['tipo_id'], 'categoria' => $a['categoria']];
         $ar = []; foreach (db()->query("SELECT ref_id, area_id FROM str_risorsa_aree WHERE genere = '$g'") as $a) $ar[(int)$a['ref_id']][] = (int)$a['area_id'];
         $out[$k] = array_map(fn($x) => sq_risorsa_json($x, $g, $abil[(int)$x['id']] ?? [], $ar[(int)$x['id']] ?? []), $st->fetchAll());
@@ -3795,7 +3795,7 @@ case 'str_risorse':
 
 case 'str_risorsa_salva':
     $u = str_richiedi('str_anagrafiche', 'M');
-    $in = input(); $id = (int)($in['id'] ?? 0); $mz = ($in['genere'] ?? '') === 'mezzo'; $t = $mz ? 'str_mezzi' : 'str_attrezzature'; $g = $mz ? 'mezzo' : 'attrezzatura';
+    $in = input(); $id = (int)($in['id'] ?? 0); $mz = ($in['genere'] ?? '') === 'mezzo'; $t = $mz ? 'mezzi' : 'attrezzature'; $g = $mz ? 'mezzo' : 'attrezzatura';
     $c = ['codice' => testo($in['codice'] ?? '', 40, true, 'Codice'), 'descrizione' => testo($in['descrizione'] ?? '', 200, true, 'Descrizione'), ($mz ? 'targa' : 'matricola') => strtoupper(testo($in[$mz ? 'targa' : 'matricola'] ?? '', $mz ? 20 : 60, false, $mz ? 'Targa' : 'Matricola')),
         'tipo' => testo($in['tipo'] ?? '', 80, false, 'Tipo'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
         'costo_orario' => numero_o_null($in['costoOrario'] ?? null, 'Costo orario', 99999),
@@ -3805,7 +3805,7 @@ case 'str_risorsa_salva':
     foreach (sq_campi($g) as $k => $def) if (array_key_exists($k, (array)($in['campi'] ?? []))) $c[$k] = sq_valore($def, $in['campi'][$k]);
     if ($mz) {
         $c['furgone'] = empty($in['furgone']) ? 0 : 1; $cs = (int)($in['caposquadraId'] ?? 0) ?: null; if ($cs) della_azienda('str_dipendenti', $cs, 'Caposquadra'); $c['caposquadra_id'] = $cs;
-        $pa = (int)($in['padreId'] ?? 0) ?: null; if ($pa) { if ($pa === $id) errore('Un mezzo non può essere montato su se stesso.'); della_azienda('str_mezzi', $pa, 'Mezzo su cui è montato'); } $c['padre_id'] = $pa;
+        $pa = (int)($in['padreId'] ?? 0) ?: null; if ($pa) { if ($pa === $id) errore('Un mezzo non può essere montato su se stesso.'); della_azienda('mezzi', $pa, 'Mezzo su cui è montato'); } $c['padre_id'] = $pa;
         $por = []; foreach ((array)($in['portate'] ?? []) as $x) { $r = (float)str_replace(',', '.', (string)($x[0] ?? '')); $kg = (float)str_replace(',', '.', (string)($x[1] ?? '')); if ($r > 0 && $kg > 0) $por[] = [$r, $kg]; }
         usort($por, fn($a, $b) => $a[0] <=> $b[0]); $c['portate'] = $por ? json_encode($por) : null;
     }
@@ -3814,7 +3814,8 @@ case 'str_risorsa_salva':
     $pdo = db(); $pdo->beginTransaction();
     if ($id) { della_azienda($t, $id, $mz ? 'Mezzo' : 'Attrezzatura'); $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c)));
         $pdo->prepare("UPDATE $t SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($c), [$u['username'], $id])); }
-    else { $pdo->prepare("INSERT INTO $t (" . implode(', ', array_keys($c)) . ', aggiornato, aggiornato_da, azienda_id) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?, ?)')->execute(array_merge(array_values($c), [$u['username'], AZ()])); $id = (int)$pdo->lastInsertId(); }
+    else { $pdo->prepare("INSERT INTO $t (" . implode(', ', array_keys($c)) . ', aggiornato, aggiornato_da, azienda_id) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?, ?)')->execute(array_merge(array_values($c), [$u['username'], AZ()])); $id = (int)$pdo->lastInsertId(); anag_div($t, $id, 'strade', AZ()); }
+    if (isset($in['divisioni'])) anag_div_salva($t, $id, $in['divisioni'], AZ());
     // aree secondarie (decidono quali capi cantiere vedono il mezzo nella programmazione; la principale è compresa)
     if (isset($in['aree'])) { $pdo->prepare('DELETE FROM str_risorsa_aree WHERE genere = ? AND ref_id = ?')->execute([$g, $id]);
         foreach (array_unique(array_map('intval', (array)$in['aree'])) as $a) if ($a && $a !== $area && db()->query("SELECT 1 FROM aree a JOIN divisioni d ON d.id = a.divisione_id WHERE a.id = $a AND d.azienda_id = " . AZ())->fetchColumn())
@@ -3829,7 +3830,7 @@ case 'str_risorsa_salva':
 
 case 'str_risorsa_elimina':
     $u = str_richiedi('str_anagrafiche', 'M');
-    $in = input(); $id = (int)($in['id'] ?? 0); $t = ($in['genere'] ?? '') === 'mezzo' ? 'str_mezzi' : 'str_attrezzature';
+    $in = input(); $id = (int)($in['id'] ?? 0); $t = ($in['genere'] ?? '') === 'mezzo' ? 'mezzi' : 'attrezzature';
     della_azienda($t, $id, 'Elemento');
     verifica_eliminabile($t, $id, 'l\'elemento', 'segnalo come non attivo');
     db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
@@ -3862,11 +3863,11 @@ case 'str_prestazione':
         $az = AZ();
         [$wd, $pd] = str_dip_filtro($u); $sd = db()->prepare("SELECT d.id, CONCAT(d.cognome, ' ', d.nome) nominativo FROM str_dipendenti d WHERE d.azienda_id = ? AND d.stato = 'in_forza' AND $wd ORDER BY d.cognome, d.nome"); $sd->execute(array_merge([$az], $pd));
         $tab['dipendenti'] = $sd->fetchAll();
-        $tab['mezzi'] = db()->query("SELECT id, codice, descrizione, targa FROM str_mezzi WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll();
-        $tab['attrezzature'] = db()->query("SELECT id, codice, descrizione FROM str_attrezzature WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll();
+        $tab['mezzi'] = db()->query("SELECT id, codice, descrizione, targa FROM mezzi x WHERE azienda_id = $az AND attivo = 1 AND " . in_div('mezzi', 'x') . " ORDER BY codice")->fetchAll();
+        $tab['attrezzature'] = db()->query("SELECT id, codice, descrizione FROM attrezzature x WHERE azienda_id = $az AND attivo = 1 AND " . in_div('attrezzature', 'x') . " ORDER BY codice")->fetchAll();
         $tab['articoli'] = db()->query("SELECT id, codice, descrizione, um FROM articoli a WHERE azienda_id = $az AND attivo = 1 AND " . in_div('articoli', 'a') . " ORDER BY codice")->fetchAll();
         $tab['fornitori'] = db()->query("SELECT id, ragione_sociale nome FROM fornitori f WHERE azienda_id = $az AND attivo = 1 AND " . in_div('fornitori', 'f') . " ORDER BY ragione_sociale")->fetchAll();
-        $tab['furgoni'] = db()->query("SELECT id, codice, descrizione, targa, caposquadra_id FROM str_mezzi WHERE azienda_id = $az AND attivo = 1 AND furgone = 1 ORDER BY codice")->fetchAll();
+        $tab['furgoni'] = db()->query("SELECT id, codice, descrizione, targa, caposquadra_id FROM mezzi x WHERE azienda_id = $az AND attivo = 1 AND furgone = 1 AND " . in_div('mezzi', 'x') . "  ORDER BY codice")->fetchAll();
         $tab['io'] = (int)db()->query('SELECT id FROM str_dipendenti WHERE utente_id = ' . (int)$u['id'] . ' LIMIT 1')->fetchColumn();
     }
     json_out(['prestazione' => $id ? str_prestazione_json(str_prestazione_visibile($u, $id), true) : null, 'tabelle' => $tab, 'modifica' => puo($u, 'str_prestazioni', 'M')]);
@@ -3878,8 +3879,8 @@ case 'str_prestazione_salva':
     $data = data_iso($in['data'] ?? '', 'data di esecuzione'); if (!$data) errore('Indica la data di esecuzione.');
     $desc = testo($in['descrizione'] ?? '', 255, false, 'Descrizione'); $note = testo($in['note'] ?? '', 8000, false, 'Note');
     $capo = (int)($in['caposquadraId'] ?? 0) ?: null; if ($capo) della_azienda('str_dipendenti', $capo, 'Caposquadra');
-    $furg = (int)($in['furgoneId'] ?? 0) ?: null; if ($furg) della_azienda('str_mezzi', $furg, 'Furgone');
-    $TIPI = ['personale' => ['dipendente_id', 'str_dipendenti'], 'mezzo' => ['mezzo_id', 'str_mezzi'], 'attrezzatura' => ['attrezzatura_id', 'str_attrezzature'], 'materiale' => [null, null], 'noleggio' => [null, null]];
+    $furg = (int)($in['furgoneId'] ?? 0) ?: null; if ($furg) della_azienda('mezzi', $furg, 'Furgone');
+    $TIPI = ['personale' => ['dipendente_id', 'str_dipendenti'], 'mezzo' => ['mezzo_id', 'mezzi'], 'attrezzatura' => ['attrezzatura_id', 'attrezzature'], 'materiale' => [null, null], 'noleggio' => [null, null]];
     $righe = [];
     foreach ((array)($in['righe'] ?? []) as $i => $r) {
         $tp = (string)($r['tipo'] ?? ''); if (!isset($TIPI[$tp])) continue;
@@ -3901,7 +3902,7 @@ case 'str_prestazione_salva':
             $x['origine'] = in_array($r['origine'] ?? '', ['magazzino', 'mezzo', 'ordine', 'ddt', 'noleggio'], true) ? $r['origine'] : ($tp === 'noleggio' ? 'noleggio' : 'magazzino');
             if ($a = (int)($r['articoloId'] ?? 0)) { della_azienda('articoli', $a, 'Articolo'); $x['articolo_id'] = $a; }
             if ($f = (int)($r['fornitoreId'] ?? 0)) { della_azienda('fornitori', $f, 'Fornitore'); $x['fornitore_id'] = $f; }
-            if ($x['origine'] === 'mezzo' && ($m = (int)($r['mezzoId'] ?? 0))) { della_azienda('str_mezzi', $m, 'Mezzo'); $x['mezzo_id'] = $m; }
+            if ($x['origine'] === 'mezzo' && ($m = (int)($r['mezzoId'] ?? 0))) { della_azienda('mezzi', $m, 'Mezzo'); $x['mezzo_id'] = $m; }
             if (!$x['articolo_id'] && $x['descrizione'] === '') errore('Riga di ' . $tp . ': indica l\'articolo o la descrizione.');
             if ($q <= 0) errore('Riga di ' . $tp . ': indica la quantità.');
             $x['costo_unitario'] = numero_o_null($r['costoUnitario'] ?? null, 'Costo unitario', 99999999);
@@ -3970,8 +3971,8 @@ case 'str_tariffe':
     $anno = max(2000, min(2100, (int)($_GET['anno'] ?? gmdate('Y')))); $az = AZ(); $tutti = !empty($_GET['tutti']);
     $col = ['dipendente' => 'dipendente_id', 'mezzo' => 'mezzo_id', 'attrezzatura' => 'attrezzatura_id'][$g];
     $usati = "EXISTS (SELECT 1 FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id WHERE r.$col = x.id AND YEAR(p.data) = $anno) OR EXISTS (SELECT 1 FROM str_costi_orari c WHERE c.azienda_id = $az AND c.genere = '$g' AND c.ref_id = x.id AND c.anno = $anno)";
-    $sql = ['dipendente' => "SELECT x.id, CONCAT(x.cognome, ' ', x.nome) nome, x.stato = 'in_forza' attivo FROM str_dipendenti x WHERE x.azienda_id = $az", 'mezzo' => "SELECT x.id, CONCAT(x.codice, ' · ', x.descrizione) nome, x.attivo FROM str_mezzi x WHERE x.azienda_id = $az",
-        'attrezzatura' => "SELECT x.id, CONCAT(x.codice, ' · ', x.descrizione) nome, x.attivo FROM str_attrezzature x WHERE x.azienda_id = $az"][$g] . ($tutti ? ($g === 'dipendente' ? " AND x.stato = 'in_forza'" : ' AND x.attivo = 1') : " AND ($usati)") . ' ORDER BY nome';
+    $sql = ['dipendente' => "SELECT x.id, CONCAT(x.cognome, ' ', x.nome) nome, x.stato = 'in_forza' attivo FROM str_dipendenti x WHERE x.azienda_id = $az", 'mezzo' => "SELECT x.id, CONCAT(x.codice, ' · ', x.descrizione) nome, x.attivo FROM mezzi x WHERE x.azienda_id = $az",
+        'attrezzatura' => "SELECT x.id, CONCAT(x.codice, ' · ', x.descrizione) nome, x.attivo FROM attrezzature x WHERE x.azienda_id = $az"][$g] . ($tutti ? ($g === 'dipendente' ? " AND x.stato = 'in_forza'" : ' AND x.attivo = 1') : " AND ($usati)") . ' ORDER BY nome';
     $R = [];
     foreach (db()->query($sql) as $x) $R[(int)$x['id']] = ['id' => (int)$x['id'], 'nome' => $x['nome'], 'costi' => array_fill(0, 12, null)];
     $st = db()->prepare("SELECT ref_id, mese, costo FROM str_costi_orari WHERE azienda_id = ? AND genere = ? AND anno = ?"); $st->execute([$az, $g, $anno]);
@@ -3982,7 +3983,7 @@ case 'str_tariffe_salva':
     $u = str_richiedi('str_tariffe', 'M');
     $in = input(); $g = (string)($in['genere'] ?? ''); if (!in_array($g, ['dipendente', 'mezzo', 'attrezzatura'], true)) errore('Tipo non valido.');
     $anno = (int)($in['anno'] ?? 0); if ($anno < 2000 || $anno > 2100) errore('Anno non valido.');
-    $tab = ['dipendente' => 'str_dipendenti', 'mezzo' => 'str_mezzi', 'attrezzatura' => 'str_attrezzature'][$g];
+    $tab = ['dipendente' => 'str_dipendenti', 'mezzo' => 'mezzi', 'attrezzatura' => 'attrezzature'][$g];
     $pdo = db(); $pdo->beginTransaction(); $n = 0; $ok = [];
     $ins = $pdo->prepare("INSERT INTO str_costi_orari (azienda_id, genere, ref_id, anno, mese, costo, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE costo = VALUES(costo), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)");
     $del = $pdo->prepare('DELETE FROM str_costi_orari WHERE azienda_id = ? AND genere = ? AND ref_id = ? AND anno = ? AND mese = ?');
@@ -4598,7 +4599,7 @@ case 'tb_anomalia':
     // segnalazione di un'anomalia di un mezzo dal link personale (targa, descrizione, foto)
     $d = tb_dipendente((string)($_GET['t'] ?? '')); $az = (int)$d['azienda_id'];
     $targa = strtoupper(testo($_POST['targa'] ?? '', 20, true, 'Targa')); $desc = testo($_POST['descrizione'] ?? '', 4000, true, 'Descrizione del problema');
-    $st = db()->prepare("SELECT id FROM str_mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null;
+    $st = db()->prepare("SELECT id FROM mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null;
     $prog = sq_cantieri_programmati((int)$d['id'], pr_oggi()); $k = (int)($_POST['cantiereId'] ?? 0); if (!in_array($k, array_column($prog, 'id'), true)) $k = $prog[0]['id'] ?? null;
     $chi = 'link:' . trim($d['cognome'] . ' ' . $d['nome']);
     db()->prepare('INSERT INTO str_anomalie (azienda_id, mezzo_id, targa, descrizione, fermo, cantiere_id, dipendente_id, segnalato_da, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
@@ -4643,8 +4644,8 @@ case 'sic_scheda':
 case 'mag_dati':
     $u = str_richiedi(); if (!puo($u, 'str_magazzino') && !puo($u, 'str_prestazioni')) errore('Non hai accesso.', 403); $az = AZ(); pr_inizializza($az);
     $mag = db()->query("SELECT * FROM str_magazzini WHERE azienda_id = $az ORDER BY nome")->fetchAll();
-    $mz = db()->query("SELECT m.id, m.codice, m.descrizione, m.targa, m.furgone, m.caposquadra_id, CONCAT(d.cognome, ' ', d.nome) capo FROM str_mezzi m LEFT JOIN str_dipendenti d ON d.id = m.caposquadra_id WHERE m.azienda_id = $az AND m.attivo = 1 ORDER BY m.furgone DESC, m.codice")->fetchAll();
-    $bt = db()->query("SELECT b.*, g.nome mag, m.codice mz, CONCAT(d.cognome, ' ', d.nome) capo, (SELECT COUNT(*) FROM str_bt_righe r WHERE r.bt_id = b.id) n FROM str_bt b LEFT JOIN str_magazzini g ON g.id = b.magazzino_id LEFT JOIN str_mezzi m ON m.id = b.mezzo_id LEFT JOIN str_dipendenti d ON d.id = b.caposquadra_id WHERE b.azienda_id = $az ORDER BY b.data DESC, b.id DESC LIMIT 300")->fetchAll();
+    $mz = db()->query("SELECT m.id, m.codice, m.descrizione, m.targa, m.furgone, m.caposquadra_id, CONCAT(d.cognome, ' ', d.nome) capo FROM mezzi m LEFT JOIN str_dipendenti d ON d.id = m.caposquadra_id WHERE m.azienda_id = $az AND m.attivo = 1 ORDER BY m.furgone DESC, m.codice")->fetchAll();
+    $bt = db()->query("SELECT b.*, g.nome mag, m.codice mz, CONCAT(d.cognome, ' ', d.nome) capo, (SELECT COUNT(*) FROM str_bt_righe r WHERE r.bt_id = b.id) n FROM str_bt b LEFT JOIN str_magazzini g ON g.id = b.magazzino_id LEFT JOIN mezzi m ON m.id = b.mezzo_id LEFT JOIN str_dipendenti d ON d.id = b.caposquadra_id WHERE b.azienda_id = $az ORDER BY b.data DESC, b.id DESC LIMIT 300")->fetchAll();
     $MA = []; foreach (db()->query('SELECT magazzino_id, area_id FROM str_magazzino_aree') as $x) $MA[(int)$x['magazzino_id']][] = (int)$x['area_id'];
     $MU = []; foreach (db()->query('SELECT magazzino_id, utente_id FROM str_magazzino_utenti') as $x) $MU[(int)$x['magazzino_id']][] = (int)$x['utente_id'];
     json_out(['magazzini' => array_map(fn($g) => ['id' => (int)$g['id'], 'nome' => $g['nome'], 'indirizzo' => $g['indirizzo'], 'lat' => $g['latitudine'] === null ? null : (float)$g['latitudine'], 'lon' => $g['longitudine'] === null ? null : (float)$g['longitudine'], 'note' => $g['note'] ?? '', 'attivo' => (int)$g['attivo'],
@@ -4676,7 +4677,7 @@ case 'mag_salva':
 case 'mag_giacenze':
     // giacenze di un magazzino o di un mezzo (furgone)
     $u = str_richiedi(); if (!puo($u, 'str_magazzino') && !puo($u, 'str_prestazioni')) errore('Non hai accesso.', 403); $az = AZ();
-    $tipo = ($_GET['tipo'] ?? '') === 'mezzo' ? 'mezzo' : 'magazzino'; $id = (int)($_GET['id'] ?? 0); della_azienda($tipo === 'mezzo' ? 'str_mezzi' : 'str_magazzini', $id, 'Luogo');
+    $tipo = ($_GET['tipo'] ?? '') === 'mezzo' ? 'mezzo' : 'magazzino'; $id = (int)($_GET['id'] ?? 0); della_azienda($tipo === 'mezzo' ? 'mezzi' : 'str_magazzini', $id, 'Luogo');
     $G = mag_giacenze($az, $tipo, $id);
     $escl = (int)($_GET['esclusa'] ?? 0);   // prestazione in modifica: le sue quantità tornano disponibili
     if ($escl) foreach (db()->query("SELECT articolo_id, SUM(quantita) q FROM str_movimenti WHERE ((doc_tipo = 'prestazione' AND doc_id = $escl) OR (doc_tipo = 'md' AND doc_id IN (SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $escl AND t.codice = 'SF'))) AND da_tipo = " . db()->quote($tipo) . " AND da_id = $id GROUP BY articolo_id") as $r) $G[(int)$r['articolo_id']] = round(($G[(int)$r['articolo_id']] ?? 0) + (float)$r['q'], 3);
@@ -4701,7 +4702,7 @@ case 'bt_salva':
     $tipo = in_array($in['tipo'] ?? '', ['bt', 'carico', 'reso'], true) ? $in['tipo'] : 'bt';
     $data = data_iso($in['data'] ?? '', 'data') ?? errore('Indica la data.');
     $mag = (int)($in['magazzinoId'] ?? 0); della_azienda('str_magazzini', $mag, 'Magazzino');
-    $mz = (int)($in['mezzoId'] ?? 0) ?: null; if ($tipo !== 'carico') { if (!$mz) errore('Scegli il mezzo.'); della_azienda('str_mezzi', $mz, 'Mezzo'); }
+    $mz = (int)($in['mezzoId'] ?? 0) ?: null; if ($tipo !== 'carico') { if (!$mz) errore('Scegli il mezzo.'); della_azienda('mezzi', $mz, 'Mezzo'); }
     $cs = (int)($in['caposquadraId'] ?? 0) ?: null; if ($cs) della_azienda('str_dipendenti', $cs, 'Caposquadra');
     $R = [];
     foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) { $a2 = (int)($r['articoloId'] ?? 0); if (!$a2) continue; della_azienda('articoli', $a2, 'Articolo');
@@ -4719,7 +4720,7 @@ case 'bt_salva':
             'da_tipo' => ['bt' => 'magazzino', 'carico' => 'esterno', 'reso' => 'mezzo'][$tipo], 'da_id' => ['bt' => $mag, 'carico' => 0, 'reso' => (int)$mz][$tipo],
             'a_tipo' => ['bt' => 'mezzo', 'carico' => 'magazzino', 'reso' => 'magazzino'][$tipo], 'a_id' => ['bt' => (int)$mz, 'carico' => $mag, 'reso' => $mag][$tipo]]; }
     mag_movimenti($az, 'bt', $id, $mov, $u['username']);
-    if ($tipo === 'bt' && $cs && $mz) $pdo->prepare('UPDATE str_mezzi SET caposquadra_id = ?, furgone = 1 WHERE id = ?')->execute([$cs, $mz]);   // il mezzo è il furgone del caposquadra
+    if ($tipo === 'bt' && $cs && $mz) $pdo->prepare('UPDATE mezzi SET caposquadra_id = ?, furgone = 1 WHERE id = ?')->execute([$cs, $mz]);   // il mezzo è il furgone del caposquadra
     $pdo->commit();
     registra('bt_salva', "$tipo $id");
     json_out(['ok' => true, 'id' => $id]);
@@ -4741,8 +4742,8 @@ case 'md_dati':
     if (!empty($_GET['mag'])) { $w .= " AND ((h.orig_tipo = 'magazzino' AND h.orig_id = ?) OR (h.dest_tipo = 'magazzino' AND h.dest_id = ?))"; $p[] = (int)$_GET['mag']; $p[] = (int)$_GET['mag']; }
     if (($q = trim((string)($_GET['q'] ?? ''))) !== '') { $w .= " AND (CONCAT(t.codice, ' ', h.anno, '/', h.numero) LIKE ? OR h.riferimento LIKE ? OR cl.ragione_sociale LIKE ? OR f.ragione_sociale LIKE ? OR k.codice LIKE ? OR k.descrizione LIKE ?)"; array_push($p, "%$q%", "%$q%", "%$q%", "%$q%", "%$q%", "%$q%"); }
     $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr,
-        CASE h.orig_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.orig_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM str_mezzi WHERE id = h.orig_id) ELSE '' END orig,
-        CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM str_mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM str_cantieri WHERE id = h.dest_id) ELSE '' END dest
+        CASE h.orig_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.orig_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.orig_id) ELSE '' END orig,
+        CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM str_cantieri WHERE id = h.dest_id) ELSE '' END dest
         FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN str_cantieri k ON k.id = h.cantiere_id WHERE $w ORDER BY h.data DESC, h.id DESC LIMIT 500");
     $st->execute($p);
     $mieiMag = md_miei_magazzini($u);
@@ -4761,7 +4762,7 @@ case 'md_config':
     $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso.', 403); $az = AZ();
     json_out(['magazzini' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => $m['nome'], 'centrale' => (int)$m['centrale']], db()->query("SELECT id, nome, centrale FROM str_magazzini WHERE azienda_id = $az AND attivo = 1 ORDER BY centrale DESC, nome")->fetchAll()),
         'mezzi' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => ($m['targa'] ? $m['targa'] . ' · ' : '') . $m['codice'] . ' · ' . $m['descrizione'] . ($m['capo'] ? ' · ' . $m['capo'] : ''), 'caposquadraId' => (int)($m['caposquadra_id'] ?? 0)],
-            db()->query("SELECT m.id, m.codice, m.descrizione, m.targa, m.caposquadra_id, CONCAT(d.cognome, ' ', d.nome) capo FROM str_mezzi m LEFT JOIN str_dipendenti d ON d.id = m.caposquadra_id WHERE m.azienda_id = $az AND m.attivo = 1 AND m.padre_id IS NULL ORDER BY m.furgone DESC, m.targa")->fetchAll()),
+            db()->query("SELECT m.id, m.codice, m.descrizione, m.targa, m.caposquadra_id, CONCAT(d.cognome, ' ', d.nome) capo FROM mezzi m LEFT JOIN str_dipendenti d ON d.id = m.caposquadra_id WHERE m.azienda_id = $az AND m.attivo = 1 AND m.padre_id IS NULL ORDER BY m.furgone DESC, m.targa")->fetchAll()),
         'articoli' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' · ' . $x['descrizione'], 'um' => $x['um']], db()->query("SELECT id, codice, descrizione, um FROM articoli a WHERE azienda_id = $az AND attivo = 1 AND " . in_div('articoli', 'a') . " ORDER BY codice")->fetchAll()),
         'fornitori' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['ragione_sociale']], db()->query("SELECT id, ragione_sociale FROM fornitori f WHERE azienda_id = $az AND attivo = 1 AND " . in_div('fornitori', 'f') . " ORDER BY ragione_sociale")->fetchAll()),
         'clienti' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['ragione_sociale']], db()->query("SELECT id, ragione_sociale FROM clienti WHERE azienda_id = $az AND attivo = 1 ORDER BY ragione_sociale")->fetchAll()),
@@ -4800,7 +4801,7 @@ case 'md_salva':
     $cli = (int)($in['clienteId'] ?? 0) ?: null; if ($cli) della_azienda('clienti', $cli, 'Cliente'); $for = (int)($in['fornitoreId'] ?? 0) ?: null; if ($for) della_azienda('fornitori', $for, 'Fornitore');
     if ($t['intestatario'] === 'cliente' && !$cli && $t['ciclo'] !== 'attivo') errore('Scegli il cliente.'); if ($t['intestatario'] === 'fornitore' && !$for && $t['ciclo'] === 'passivo') errore('Scegli il fornitore.');
     $luogo = function ($tp, $lid, $lab) { $tp = (string)$tp; if (!isset(MD_LUOGHI[$tp]) || $tp === 'esterno') return ['', null]; $lid = (int)$lid ?: null;
-        if ($lid) della_azienda(['magazzino' => 'str_magazzini', 'mezzo' => 'str_mezzi', 'cantiere' => 'str_cantieri'][$tp], $lid, $lab); return [$tp, $lid]; };
+        if ($lid) della_azienda(['magazzino' => 'str_magazzini', 'mezzo' => 'mezzi', 'cantiere' => 'str_cantieri'][$tp], $lid, $lab); return [$tp, $lid]; };
     [$ot, $oi] = $luogo($in['origTipo'] ?? '', $in['origId'] ?? 0, 'Origine'); [$dt, $di] = $luogo($in['destTipo'] ?? '', $in['destId'] ?? 0, 'Destinazione');
     $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('str_cantieri', $k, 'Cantiere'); $cs = (int)($in['caposquadraId'] ?? 0) ?: null; if ($cs) della_azienda('str_dipendenti', $cs, 'Caposquadra');
     $rda = (int)($in['rdaId'] ?? 0) ?: null; if ($rda) della_azienda('rda', $rda, 'RdA'); $sq = (int)($in['squadraId'] ?? 0) ?: null;
@@ -4895,7 +4896,7 @@ case 'cr_verifica':
         $pr = db()->prepare("SELECT pp.cantiere_id, SUM(r.quantita) ore, GROUP_CONCAT(DISTINCT CONCAT('P', pp.anno, '/', LPAD(pp.numero, 4, '0'), ':', pp.id)) docs FROM str_prest_righe r JOIN str_prestazioni pp ON pp.id = r.prestazione_id WHERE pp.azienda_id = ? AND pp.data = ? AND r.tipo = 'personale' AND r.dipendente_id = ? GROUP BY pp.cantiere_id");
         $pr->execute([$az, $data, $dip]); $P = []; foreach ($pr as $x) $P[(int)$x['cantiere_id']] = ['ore' => (float)$x['ore'], 'docs' => $x['docs']];
         $TB = tb_giorno($dip, $data, $cfg);
-        $gp = db()->prepare("SELECT g.*, m.codice FROM str_gps g LEFT JOIN str_mezzi m ON m.id = g.mezzo_id WHERE g.azienda_id = ? AND g.data = ? AND (g.dipendente_id = ? OR g.mezzo_id IN (SELECT r.mezzo_id FROM str_prest_righe r JOIN str_prestazioni pp ON pp.id = r.prestazione_id WHERE pp.data = ? AND r.tipo = 'mezzo' AND r.operatore_id = ?)) ORDER BY g.inizio");
+        $gp = db()->prepare("SELECT g.*, m.codice FROM str_gps g LEFT JOIN mezzi m ON m.id = g.mezzo_id WHERE g.azienda_id = ? AND g.data = ? AND (g.dipendente_id = ? OR g.mezzo_id IN (SELECT r.mezzo_id FROM str_prest_righe r JOIN str_prestazioni pp ON pp.id = r.prestazione_id WHERE pp.data = ? AND r.tipo = 'mezzo' AND r.operatore_id = ?)) ORDER BY g.inizio");
         $gp->execute([$az, $data, $dip, $data, $dip]);
         $G = array_map(fn($g) => ['mezzo' => $g['codice'] ?: $g['targa'], 'inizio' => $g['inizio'] ? substr($g['inizio'], 0, 5) : '', 'fine' => $g['fine'] ? substr($g['fine'], 0, 5) : '', 'ore' => $g['ore'] === null ? null : (float)$g['ore'], 'km' => $g['km'] === null ? null : (float)$g['km'], 'autista' => $g['autista']], $gp->fetchAll());
         $oreG = $G ? round(array_sum(array_map(fn($g) => (float)($g['ore'] ?? 0), $G)), 2) : null; [$pG, $nG] = $oreG !== null ? pr_netto($oreG, $cfg) : [0, null];
@@ -4998,7 +4999,7 @@ case 'anom_dati':
     if ($stato === 'aperte') $w .= " AND a.stato <> 'risolta'"; elseif (isset(SQ_STATI_ANOMALIA[$stato])) { $w .= ' AND a.stato = ?'; $p[] = $stato; }
     if (!puo($u, 'str_anomalie', 'M')) { $io = (int)(sq_mio_dip($u)['id'] ?? 0); $w .= " AND (a.segnalato_da = ? OR a.dipendente_id = $io" . ($u['area_id'] !== null ? ' OR m.area_id = ?' : '') . ')'; $p[] = $u['username']; if ($u['area_id'] !== null) $p[] = (int)$u['area_id']; }
     $st = db()->prepare("SELECT a.*, m.codice mc, m.descrizione md, m.targa mt, ar.nome area, k.codice kc, CONCAT(d.cognome, ' ', d.nome) dn, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'str_anomalia' AND x.ref_id = a.id) nf
-        FROM str_anomalie a LEFT JOIN str_mezzi m ON m.id = a.mezzo_id LEFT JOIN aree ar ON ar.id = m.area_id LEFT JOIN str_cantieri k ON k.id = a.cantiere_id LEFT JOIN str_dipendenti d ON d.id = a.dipendente_id
+        FROM str_anomalie a LEFT JOIN mezzi m ON m.id = a.mezzo_id LEFT JOIN aree ar ON ar.id = m.area_id LEFT JOIN str_cantieri k ON k.id = a.cantiere_id LEFT JOIN str_dipendenti d ON d.id = a.dipendente_id
         WHERE $w ORDER BY a.stato = 'risolta', a.fermo DESC, a.creato DESC LIMIT 500"); $st->execute($p);
     json_out(['anomalie' => array_map(fn($a) => ['id' => (int)$a['id'], 'mezzoId' => (int)($a['mezzo_id'] ?? 0), 'mezzo' => $a['mc'] ? $a['mc'] . ' · ' . $a['md'] : '', 'targa' => $a['targa'] ?: ($a['mt'] ?? ''), 'area' => $a['area'] ?? '',
         'descrizione' => $a['descrizione'], 'fermo' => (int)$a['fermo'], 'cantiere' => $a['kc'] ?? '', 'segnalatoDa' => ($a['dn'] ?? '') ?: $a['segnalato_da'], 'creato' => $a['creato'], 'stato' => $a['stato'],
@@ -5016,8 +5017,8 @@ case 'anom_salva':
         registra('anomalia_stato', "$id $stato"); json_out(['ok' => true, 'id' => $id]);
     }
     $mz = (int)($in['mezzoId'] ?? 0) ?: null; $targa = strtoupper(testo($in['targa'] ?? '', 20, false, 'Targa'));
-    if (!$mz && $targa !== '') { $st = db()->prepare("SELECT id FROM str_mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null; }
-    if ($mz) { della_azienda('str_mezzi', $mz, 'Mezzo'); if ($targa === '') $targa = (string)db()->query("SELECT targa FROM str_mezzi WHERE id = $mz")->fetchColumn(); }
+    if (!$mz && $targa !== '') { $st = db()->prepare("SELECT id FROM mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null; }
+    if ($mz) { della_azienda('mezzi', $mz, 'Mezzo'); if ($targa === '') $targa = (string)db()->query("SELECT targa FROM mezzi WHERE id = $mz")->fetchColumn(); }
     if (!$mz && $targa === '') errore('Indica la targa o scegli il mezzo.');
     $desc = testo($in['descrizione'] ?? '', 4000, true, 'Descrizione del problema');
     $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('str_cantieri', $k, 'Cantiere');
@@ -5046,9 +5047,9 @@ case 'prog_dati':
     $dip = array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'matricola' => $d['codice_project'] ?? '', 'caposquadra' => (int)$d['caposquadra'], 'mansione' => $d['mansione'] ?? '', 'areaId' => (int)($d['area_id'] ?? 0), 'squadre' => $occ[(int)$d['id']] ?? []], $st->fetchAll());
     $occR = []; foreach (db()->query("SELECT r.genere, r.ref_id, s.numero FROM str_prog_risorse r JOIN str_prog_squadre s ON s.id = r.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occR[$r['genere'] . $r['ref_id']][] = (int)$r['numero'];
     $ris = [];
-    foreach (['mezzo' => 'str_mezzi', 'attrezzatura' => 'str_attrezzature'] as $g => $t) {
+    foreach (['mezzo' => 'mezzi', 'attrezzatura' => 'attrezzature'] as $g => $t) {
         [$wr, $pr] = sq_risorse_filtro($u, $g);
-        $st = db()->prepare("SELECT x.id, x.codice, x.descrizione, x.tipo, x.area_id, " . ($g === 'mezzo' ? 'x.targa, x.padre_id, x.furgone' : "'' targa, NULL padre_id, 0 furgone") . " FROM $t x WHERE x.azienda_id = ? AND x.attivo = 1 AND x.stato = 'in_forza' AND $wr ORDER BY x.codice");
+        $st = db()->prepare("SELECT x.id, x.codice, x.descrizione, x.tipo, x.area_id, " . ($g === 'mezzo' ? 'x.targa, x.padre_id, x.furgone' : "'' targa, NULL padre_id, 0 furgone") . " FROM $t x WHERE x.azienda_id = ? AND x.attivo = 1 AND x.stato = 'in_forza' AND " . in_div($t, 'x') . " AND $wr ORDER BY x.codice");
         $st->execute(array_merge([$az], $pr));
         foreach ($st as $x) $ris[] = ['genere' => $g, 'id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'tipo' => $x['tipo'], 'targa' => $x['targa'] ?? '', 'padreId' => (int)($x['padre_id'] ?? 0), 'areaId' => (int)($x['area_id'] ?? 0), 'squadre' => $occR[$g . $x['id']] ?? []];
     }
@@ -5141,7 +5142,7 @@ case 'prog_membro':
 case 'prog_risorsa':
     // aggiungi / togli un mezzo o un'attrezzatura, con chi lo guida
     $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); sq_squadra($u, $sid);
-    $g = ($in['genere'] ?? '') === 'attrezzatura' ? 'attrezzatura' : 'mezzo'; $ref = (int)($in['refId'] ?? 0); della_azienda($g === 'mezzo' ? 'str_mezzi' : 'str_attrezzature', $ref, ucfirst($g));
+    $g = ($in['genere'] ?? '') === 'attrezzatura' ? 'attrezzatura' : 'mezzo'; $ref = (int)($in['refId'] ?? 0); della_azienda($g === 'mezzo' ? 'mezzi' : 'attrezzature', $ref, ucfirst($g));
     if (($in['azione'] ?? '') === 'togli') db()->prepare('DELETE FROM str_prog_risorse WHERE squadra_id = ? AND genere = ? AND ref_id = ?')->execute([$sid, $g, $ref]);
     else {
         if (!empty($in['daSquadraId']) && (int)$in['daSquadraId'] !== $sid) { $da = sq_squadra($u, (int)$in['daSquadraId']); db()->prepare('DELETE FROM str_prog_risorse WHERE squadra_id = ? AND genere = ? AND ref_id = ?')->execute([$da['id'], $g, $ref]); sq_toccata((int)$da['id'], $u['username']); }
@@ -5151,7 +5152,7 @@ case 'prog_risorsa':
         db()->prepare('INSERT INTO str_prog_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) VALUES (?, ?, ?, ?, ?)' . ($dip === false ? ' ON DUPLICATE KEY UPDATE ordine = ordine' : ' ON DUPLICATE KEY UPDATE dipendente_id = VALUES(dipendente_id)'))
             ->execute([$sid, $g, $ref, $dip ?: null, $ord]);
         // la gru montata segue il mezzo
-        if ($g === 'mezzo') foreach (db()->query("SELECT id FROM str_mezzi WHERE padre_id = $ref AND attivo = 1")->fetchAll(PDO::FETCH_COLUMN) as $gru)
+        if ($g === 'mezzo') foreach (db()->query("SELECT id FROM mezzi WHERE padre_id = $ref AND attivo = 1")->fetchAll(PDO::FETCH_COLUMN) as $gru)
             db()->prepare("INSERT IGNORE INTO str_prog_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) VALUES (?, 'mezzo', ?, ?, ?)")->execute([$sid, $gru, $dip ?: null, $ord]);
     }
     sq_toccata($sid, $u['username']); json_out(['ok' => true]);
@@ -5244,7 +5245,7 @@ case 'prog_mia':
         $s['prestazione'] = ($p = $st->fetch()) ? ['id' => (int)$p['id'], 'numero' => $p['anno'] . '/' . $p['numero']] : null;
     } unset($s);
     json_out(['collegato' => true, 'io' => (int)$io['id'], 'data' => $data, 'squadre' => $S, 'mezzi' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => $m['codice'] . ' · ' . $m['descrizione'], 'targa' => $m['targa']],
-        db()->query('SELECT id, codice, descrizione, targa FROM str_mezzi WHERE azienda_id = ' . AZ() . " AND attivo = 1 AND padre_id IS NULL AND CHAR_LENGTH(targa) > 2 ORDER BY targa")->fetchAll())]);
+        db()->query('SELECT id, codice, descrizione, targa FROM mezzi WHERE azienda_id = ' . AZ() . " AND attivo = 1 AND padre_id IS NULL AND CHAR_LENGTH(targa) > 2 ORDER BY targa")->fetchAll())]);
 
 case 'prog_presa':
     $u = str_richiedi(); $io = sq_mio_dip($u); if (!$io) errore('Il tuo utente non è collegato a un dipendente.');
@@ -7704,7 +7705,7 @@ function tb_squadre(int $dip): array
         $sid = (int)$s['id'];
         $pre = db()->query("SELECT CONCAT(d.cognome, ' ', d.nome) FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id = $sid AND FIND_IN_SET('preposto', m.ruoli) > 0 LIMIT 1")->fetchColumn();
         $col = db()->query("SELECT CONCAT(d.cognome, ' ', d.nome) FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id = $sid ORDER BY m.ordine, m.id")->fetchAll(PDO::FETCH_COLUMN);
-        $mz = db()->query("SELECT COALESCE(NULLIF(x.targa, ''), x.codice) t, x.tipo FROM str_prog_risorse r JOIN str_mezzi x ON x.id = r.ref_id WHERE r.squadra_id = $sid AND r.genere = 'mezzo' AND x.padre_id IS NULL")->fetchAll();
+        $mz = db()->query("SELECT COALESCE(NULLIF(x.targa, ''), x.codice) t, x.tipo FROM str_prog_risorse r JOIN mezzi x ON x.id = r.ref_id WHERE r.squadra_id = $sid AND r.genere = 'mezzo' AND x.padre_id IS NULL")->fetchAll();
         $out[] = ['id' => $sid, 'numero' => (int)$s['numero'], 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => trim(($s['kc'] ?? '') . ' ' . ($s['kd'] ?? '')), 'descrizione' => (string)($s['descrizione'] ?? ''),
             'turno' => SQ_TURNI[$s['turno']] ?? $s['turno'], 'orario' => $s['orario'], 'preposto' => (string)$pre, 'squadra' => $col, 'mezzi' => array_map(fn($m) => ['targa' => $m['t'], 'tipo' => $m['tipo']], $mz),
             'allegati' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = $sid ORDER BY id")->fetchAll())];
@@ -7975,7 +7976,7 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
         if ($tipo === 'str_segn_img') { $d = db()->query("SELECT d.azienda_id FROM str_segn_righe r JOIN str_segn_doc d ON d.id = r.doc_id WHERE r.id = $ref")->fetchColumn(); if ((int)$d !== AZ()) errore('Schema non trovato.', 404);
             if (puo($u, 'str_segnaletica')) return permesso($u, 'str_segnaletica'); if (puo($u, 'str_programma')) return 'L';
             $io = sq_mio_dip($u); return $io && db()->query("SELECT 1 FROM str_prog_segn p JOIN str_prog_membri m ON m.squadra_id = p.squadra_id WHERE p.riga_id = $ref AND m.dipendente_id = " . (int)$io['id'] . ' LIMIT 1')->fetchColumn() ? 'L' : 'N'; }
-        if ($tipo === 'str_mezzo') { della_azienda('str_mezzi', $ref, 'Mezzo'); return puo($u, 'str_anagrafiche') ? permesso($u, 'str_anagrafiche') : (puo($u, 'str_programma') ? 'L' : 'N'); }
+        if ($tipo === 'str_mezzo') { della_azienda('mezzi', $ref, 'Mezzo'); return puo($u, 'str_anagrafiche') ? permesso($u, 'str_anagrafiche') : (puo($u, 'str_programma') ? 'L' : 'N'); }
         if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); elseif ($tipo === 'str_prest') str_prestazione_visibile($u, $ref); else della_azienda(STR_TABELLE[substr($tipo, 4)], $ref, 'Elemento');
         return permesso($u, STR_ALLEGATI[$tipo]);
     }

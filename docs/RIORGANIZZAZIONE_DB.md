@@ -31,6 +31,7 @@ Obiettivo: un database ordinato, senza doppioni per divisione, secondo le regole
 ## Avanzamento
 
 - 1A (v118, schema 71): clienti, fornitori e articoli abbinati alle divisioni; destinazioni sedi del cliente. ✔
+- 1B (v119, schema 72): mezzi e attrezzature dell'azienda con abbinamento alle divisioni. ✔
 
 ## Fase 1 — anagrafiche
 

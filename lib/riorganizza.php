@@ -7,11 +7,32 @@
 declare(strict_types=1);
 
 /** Anagrafiche abbinate alle divisioni: tabella => [tabella di collegamento, colonna]. */
-const ANAG_DIVISIONI = ['clienti' => ['clienti_divisioni', 'cliente_id'], 'fornitori' => ['fornitori_divisioni', 'fornitore_id'], 'articoli' => ['articoli_divisioni', 'articolo_id']];
+const ANAG_DIVISIONI = ['clienti' => ['clienti_divisioni', 'cliente_id'], 'fornitori' => ['fornitori_divisioni', 'fornitore_id'], 'articoli' => ['articoli_divisioni', 'articolo_id'],
+    'mezzi' => ['mezzi_divisioni', 'mezzo_id'], 'attrezzature' => ['attrezzature_divisioni', 'attrezzatura_id']];
+/** Tabelle rinominate dalla riorganizzazione: vecchio nome => nuovo (anche nello storico delle modifiche). */
+const RIORG_RINOMINE = ['str_mezzi' => 'mezzi', 'str_attrezzature' => 'attrezzature'];
+
+function riorg_rinomine(PDO $pdo): void
+{
+    foreach (RIORG_RINOMINE as $da => $a) {
+        if (!tabella_esiste($da) || tabella_esiste($a)) continue;
+        $pdo->exec("RENAME TABLE $da TO $a");
+        if (tabella_esiste('storico_modifiche')) $pdo->prepare('UPDATE storico_modifiche SET tabella = ? WHERE tabella = ?')->execute([$a, $da]);
+    }
+}
+function riorg_1b(PDO $pdo, string $T): void
+{
+    foreach (['mezzi', 'attrezzature'] as $tab) {
+        [$lk, $col] = ANAG_DIVISIONI[$tab]; $nuova = !tabella_esiste($lk);
+        $pdo->exec("CREATE TABLE IF NOT EXISTS $lk ($col INT NOT NULL, divisione_id INT NOT NULL, PRIMARY KEY ($col, divisione_id), KEY k_{$lk}_div (divisione_id),
+            CONSTRAINT fk_{$lk}_x FOREIGN KEY ($col) REFERENCES $tab(id) ON DELETE CASCADE, CONSTRAINT fk_{$lk}_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE) $T");
+        if ($nuova) $pdo->exec("INSERT IGNORE INTO $lk ($col, divisione_id) SELECT x.id, d.id FROM $tab x JOIN divisioni d ON d.azienda_id = x.azienda_id AND d.codice = 'strade'");
+    }
+}
 
 function riorg_1a(PDO $pdo, string $T): void
 {
-    foreach (ANAG_DIVISIONI as $tab => [$lk, $col]) {
+    foreach (['clienti', 'fornitori', 'articoli'] as $tab) { [$lk, $col] = ANAG_DIVISIONI[$tab];
         $nuova = !tabella_esiste($lk);
         $pdo->exec("CREATE TABLE IF NOT EXISTS $lk ($col INT NOT NULL, divisione_id INT NOT NULL, PRIMARY KEY ($col, divisione_id), KEY k_{$lk}_div (divisione_id),
             CONSTRAINT fk_{$lk}_x FOREIGN KEY ($col) REFERENCES $tab(id) ON DELETE CASCADE, CONSTRAINT fk_{$lk}_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE) $T");

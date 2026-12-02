@@ -215,7 +215,7 @@ function str_costi_cantiere(int $kid, ?string $data): array
           WHEN 'personale' THEN (SELECT c2.costo FROM str_costi_orari c2 WHERE c2.azienda_id = p.azienda_id AND c2.genere = 'dipendente' AND c2.ref_id = r.dipendente_id AND c2.anno * 12 + c2.mese <= YEAR(p.data) * 12 + MONTH(p.data) ORDER BY c2.anno DESC, c2.mese DESC LIMIT 1)
           WHEN 'mezzo' THEN COALESCE(mz.costo_orario, co.costo) WHEN 'attrezzatura' THEN COALESCE(at.costo_orario, co.costo) ELSE NULL END tariffa
         FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id
-        LEFT JOIN str_dipendenti d ON d.id = r.dipendente_id LEFT JOIN str_mezzi mz ON mz.id = r.mezzo_id LEFT JOIN str_attrezzature at ON at.id = r.attrezzatura_id
+        LEFT JOIN str_dipendenti d ON d.id = r.dipendente_id LEFT JOIN mezzi mz ON mz.id = r.mezzo_id LEFT JOIN attrezzature at ON at.id = r.attrezzatura_id
         LEFT JOIN articoli ar ON ar.id = r.articolo_id LEFT JOIN fornitori f ON f.id = r.fornitore_id
         LEFT JOIN str_costi_orari co ON co.azienda_id = p.azienda_id AND co.anno = YEAR(p.data) AND co.mese = MONTH(p.data)
             AND ((r.tipo = 'personale' AND co.genere = 'dipendente' AND co.ref_id = r.dipendente_id) OR (r.tipo = 'mezzo' AND co.genere = 'mezzo' AND co.ref_id = r.mezzo_id) OR (r.tipo = 'attrezzatura' AND co.genere = 'attrezzatura' AND co.ref_id = r.attrezzatura_id))

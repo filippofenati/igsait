@@ -48,7 +48,7 @@ const SQ_SCADENZE = ['scad_bollo' => 'bollo', 'scad_revisione' => 'revisione', '
 
 function sq_tabelle_crea(PDO $pdo, string $T): void
 {
-    if (!colonna_esiste('str_mezzi', 'codice_project')) $pdo->exec("ALTER TABLE str_mezzi ADD codice_project VARCHAR(20) NULL, ADD stato VARCHAR(16) NOT NULL DEFAULT 'in_forza', ADD area_id INT NULL,
+    if (!colonna_esiste('mezzi', 'codice_project')) $pdo->exec("ALTER TABLE mezzi ADD codice_project VARCHAR(20) NULL, ADD stato VARCHAR(16) NOT NULL DEFAULT 'in_forza', ADD area_id INT NULL,
       ADD ubicazione VARCHAR(255) NOT NULL DEFAULT '', ADD uso VARCHAR(120) NOT NULL DEFAULT '', ADD marca_modello VARCHAR(150) NOT NULL DEFAULT '', ADD cespite VARCHAR(30) NOT NULL DEFAULT '',
       ADD matricola_int VARCHAR(30) NOT NULL DEFAULT '', ADD allegato VARCHAR(255) NOT NULL DEFAULT '', ADD accessori TEXT NULL, ADD portata VARCHAR(60) NOT NULL DEFAULT '', ADD posti VARCHAR(10) NOT NULL DEFAULT '',
       ADD euro VARCHAR(10) NOT NULL DEFAULT '', ADD anno_imm SMALLINT NULL, ADD retrocamere VARCHAR(60) NOT NULL DEFAULT '', ADD pmv VARCHAR(60) NOT NULL DEFAULT '', ADD albo_rifiuti VARCHAR(200) NOT NULL DEFAULT '',
@@ -58,8 +58,8 @@ function sq_tabelle_crea(PDO $pdo, string $T): void
       ADD uso_manut VARCHAR(20) NOT NULL DEFAULT '', ADD ce VARCHAR(20) NOT NULL DEFAULT '', ADD data_acquisto DATE NULL, ADD classe VARCHAR(80) NOT NULL DEFAULT '', ADD potenza VARCHAR(80) NOT NULL DEFAULT '',
       ADD padre_id INT NULL, ADD portata_max VARCHAR(20) NOT NULL DEFAULT '', ADD portate TEXT NULL, ADD costo_project DECIMAL(10,4) NULL, ADD categoria_project VARCHAR(10) NOT NULL DEFAULT '', ADD fine_utilizzo_project DATE NULL,
       ADD KEY k_mz_prj (azienda_id, codice_project), ADD KEY k_mz_targa (targa), ADD CONSTRAINT fk_mz_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL,
-      ADD CONSTRAINT fk_mz_padre FOREIGN KEY (padre_id) REFERENCES str_mezzi(id) ON DELETE SET NULL");
-    if (!colonna_esiste('str_attrezzature', 'codice_project')) $pdo->exec("ALTER TABLE str_attrezzature ADD codice_project VARCHAR(20) NULL, ADD stato VARCHAR(16) NOT NULL DEFAULT 'in_forza', ADD area_id INT NULL,
+      ADD CONSTRAINT fk_mz_padre FOREIGN KEY (padre_id) REFERENCES mezzi(id) ON DELETE SET NULL");
+    if (!colonna_esiste('attrezzature', 'codice_project')) $pdo->exec("ALTER TABLE attrezzature ADD codice_project VARCHAR(20) NULL, ADD stato VARCHAR(16) NOT NULL DEFAULT 'in_forza', ADD area_id INT NULL,
       ADD ubicazione VARCHAR(255) NOT NULL DEFAULT '', ADD cespite VARCHAR(30) NOT NULL DEFAULT '', ADD accessori TEXT NULL, ADD uso_manut VARCHAR(20) NOT NULL DEFAULT '', ADD ce VARCHAR(20) NOT NULL DEFAULT '',
       ADD data_acquisto DATE NULL, ADD costo_project DECIMAL(10,4) NULL, ADD categoria_project VARCHAR(10) NOT NULL DEFAULT '', ADD fine_utilizzo_project DATE NULL,
       ADD KEY k_at_prj (azienda_id, codice_project), ADD CONSTRAINT fk_at_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL");
@@ -72,7 +72,7 @@ function sq_tabelle_crea(PDO $pdo, string $T): void
       creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', prelievo_il DATETIME NULL, prelievo_da VARCHAR(60) NOT NULL DEFAULT '',
       UNIQUE KEY uk_rmag (azienda_id, anno, numero), KEY k_rmag (azienda_id, stato, data), CONSTRAINT fk_rmag_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
       CONSTRAINT fk_rmag_s FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE SET NULL, CONSTRAINT fk_rmag_k FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id) ON DELETE SET NULL,
-      CONSTRAINT fk_rmag_mag FOREIGN KEY (magazzino_id) REFERENCES str_magazzini(id), CONSTRAINT fk_rmag_mz FOREIGN KEY (mezzo_id) REFERENCES str_mezzi(id) ON DELETE SET NULL,
+      CONSTRAINT fk_rmag_mag FOREIGN KEY (magazzino_id) REFERENCES str_magazzini(id), CONSTRAINT fk_rmag_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id) ON DELETE SET NULL,
       CONSTRAINT fk_rmag_cs FOREIGN KEY (caposquadra_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL, CONSTRAINT fk_rmag_bt FOREIGN KEY (bt_id) REFERENCES str_bt(id) ON DELETE SET NULL) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_rmag_righe (id INT AUTO_INCREMENT PRIMARY KEY, rmag_id INT NOT NULL, articolo_id INT NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '', um VARCHAR(12) NOT NULL DEFAULT '',
       quantita DECIMAL(12,3) NOT NULL, qta_prelevata DECIMAL(12,3) NULL, note VARCHAR(255) NOT NULL DEFAULT '', ordine SMALLINT NOT NULL DEFAULT 0, KEY k_rmr (rmag_id),
@@ -84,7 +84,7 @@ function sq_tabelle_crea(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_anomalie (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, mezzo_id INT NULL, targa VARCHAR(20) NOT NULL DEFAULT '', descrizione TEXT NOT NULL,
       fermo TINYINT(1) NOT NULL DEFAULT 0, cantiere_id INT NULL, dipendente_id INT NULL, segnalato_da VARCHAR(60) NOT NULL DEFAULT '', creato DATETIME NOT NULL, stato VARCHAR(12) NOT NULL DEFAULT 'aperta',
       gestito_da VARCHAR(60) NOT NULL DEFAULT '', gestito_il DATETIME NULL, note_gestione TEXT NULL, KEY k_an (azienda_id, stato, creato), KEY k_an_mz (mezzo_id),
-      CONSTRAINT fk_an_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_an_mz FOREIGN KEY (mezzo_id) REFERENCES str_mezzi(id) ON DELETE SET NULL,
+      CONSTRAINT fk_an_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_an_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id) ON DELETE SET NULL,
       CONSTRAINT fk_an_k FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id) ON DELETE SET NULL, CONSTRAINT fk_an_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_prog_squadre (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, data DATE NOT NULL, numero SMALLINT NOT NULL DEFAULT 1, cantiere_id INT NULL,
       area_id INT NULL, descrizione TEXT NULL, turno VARCHAR(20) NOT NULL DEFAULT 'diurno', orario VARCHAR(40) NOT NULL DEFAULT '', note TEXT NULL, stato VARCHAR(12) NOT NULL DEFAULT 'bozza',
@@ -162,10 +162,10 @@ function sq_risorse_importa(int $az, array $D, string $chi): array
     $tipiDoc = []; foreach ($pdo->query("SELECT id, codice FROM str_doc_tipi WHERE azienda_id = $az") as $t) $tipiDoc[$t['codice']] = (int)$t['id'];
     $pdo->beginTransaction();
     $salva = function (string $genere, array $r, ?int $padre) use ($pdo, $az, $chi, &$n, $tipiDoc): int {
-        $t = $genere === 'mezzo' ? 'str_mezzi' : 'str_attrezzature';
+        $t = $genere === 'mezzo' ? 'mezzi' : 'attrezzature';
         $id = 0;
         if (!empty($r['codice_project'])) { $st = $pdo->prepare("SELECT id FROM $t WHERE azienda_id = ? AND (codice_project = ? OR codice = ?) LIMIT 1"); $st->execute([$az, $r['codice_project'], $r['codice_project']]); $id = (int)$st->fetchColumn(); }
-        if (!$id && $genere === 'mezzo' && !empty($r['targa'])) { $st = $pdo->prepare("SELECT id FROM str_mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', strtoupper($r['targa']))]); $id = (int)$st->fetchColumn(); }
+        if (!$id && $genere === 'mezzo' && !empty($r['targa'])) { $st = $pdo->prepare("SELECT id FROM mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', strtoupper($r['targa']))]); $id = (int)$st->fetchColumn(); }
         if (!$id) { $st = $pdo->prepare("SELECT id FROM $t WHERE azienda_id = ? AND codice = ?"); $st->execute([$az, $r['codice']]); $id = (int)$st->fetchColumn(); }
         $area = sq_area($az, (string)($r['area'] ?? ''), $n['aree_nuove']);
         $c = ['tipo' => mb_substr((string)($r['tipo'] ?? ''), 0, 80), 'stato' => isset(SQ_STATI_RISORSA[$r['stato'] ?? '']) ? $r['stato'] : 'in_forza', 'area_id' => $area,
@@ -184,7 +184,7 @@ function sq_risorse_importa(int $az, array $D, string $chi): array
         } else {
             $c += ['codice' => mb_substr((string)$r['codice'], 0, 40), 'descrizione' => mb_substr((string)($r['descrizione'] ?: $r['codice']), 0, 200), 'note' => $note];
             $pdo->prepare("INSERT INTO $t (" . implode(', ', array_keys($c)) . ', azienda_id, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($c)) . '?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($c), [$az, $chi]));
-            $id = (int)$pdo->lastInsertId(); $n[$genere === 'mezzo' ? ($padre ? 'gru' : 'mezzi_nuovi') : 'attrezzature_nuove']++;
+            $id = (int)$pdo->lastInsertId(); anag_div($t, $id, 'strade', $az); $n[$genere === 'mezzo' ? ($padre ? 'gru' : 'mezzi_nuovi') : 'attrezzature_nuove']++;
         }
         // abilitazioni richieste a chi guida/usa il mezzo: suggerite dal tipo se non ce ne sono
         if ($genere === 'mezzo' && !(int)$pdo->query("SELECT COUNT(*) FROM str_risorsa_abilitazioni WHERE genere = 'mezzo' AND ref_id = $id")->fetchColumn())
@@ -329,7 +329,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
     $occR = []; foreach (db()->query("SELECT r.genere, r.ref_id, r.squadra_id FROM str_prog_risorse r JOIN str_prog_squadre s ON s.id = r.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occR[$r['genere'] . $r['ref_id']][] = (int)$r['squadra_id'];
     $M = []; foreach (db()->query("SELECT m.*, d.cognome, d.nome, d.codice_project, d.stato, d.telefono, d.caposquadra FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id IN ($ids) ORDER BY m.ordine, m.id") as $m) $M[(int)$m['squadra_id']][] = $m;
     $R = []; foreach (db()->query("SELECT r.*, COALESCE(mz.codice, at.codice) codice, COALESCE(mz.descrizione, at.descrizione) descrizione, mz.targa, COALESCE(mz.tipo, at.tipo) tipo, mz.padre_id
-        FROM str_prog_risorse r LEFT JOIN str_mezzi mz ON r.genere = 'mezzo' AND mz.id = r.ref_id LEFT JOIN str_attrezzature at ON r.genere = 'attrezzatura' AND at.id = r.ref_id WHERE r.squadra_id IN ($ids) ORDER BY r.ordine, r.id") as $r) $R[(int)$r['squadra_id']][] = $r;
+        FROM str_prog_risorse r LEFT JOIN mezzi mz ON r.genere = 'mezzo' AND mz.id = r.ref_id LEFT JOIN attrezzature at ON r.genere = 'attrezzatura' AND at.id = r.ref_id WHERE r.squadra_id IN ($ids) ORDER BY r.ordine, r.id") as $r) $R[(int)$r['squadra_id']][] = $r;
     $all = []; foreach (db()->query("SELECT tipo, ref_id, COUNT(*) n FROM allegati WHERE tipo = 'str_prog' AND ref_id IN ($ids) GROUP BY tipo, ref_id") as $a) $all[(int)$a['ref_id']] = (int)$a['n'];
     $MAT = []; foreach (db()->query("SELECT p.*, a.codice ac, a.descrizione ad FROM str_prog_materiali p LEFT JOIN articoli a ON a.id = p.articolo_id WHERE p.squadra_id IN ($ids) ORDER BY p.ordine, p.id") as $m)
         $MAT[(int)$m['squadra_id']][] = ['articoloId' => (int)($m['articolo_id'] ?? 0), 'articolo' => $m['ac'] ? $m['ac'] . ' · ' . $m['ad'] : '', 'descrizione' => $m['descrizione'], 'um' => $m['um'], 'quantita' => (float)$m['quantita'], 'note' => $m['note']];
@@ -353,7 +353,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
         }
         $ris = [];
         foreach ($R[$sid] ?? [] as $r) {
-            $x = $r['genere'] === 'mezzo' ? db()->query('SELECT * FROM str_mezzi WHERE id = ' . (int)$r['ref_id'])->fetch() : db()->query('SELECT * FROM str_attrezzature WHERE id = ' . (int)$r['ref_id'])->fetch();
+            $x = $r['genere'] === 'mezzo' ? db()->query('SELECT * FROM mezzi WHERE id = ' . (int)$r['ref_id'])->fetch() : db()->query('SELECT * FROM attrezzature WHERE id = ' . (int)$r['ref_id'])->fetch();
             $av = $avvisi && $x ? sq_verifica_risorsa($r['genere'], $x, $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, $data, $ki) : [];
             if ($r['dipendente_id'] && !in_array((int)$r['dipendente_id'], array_map(fn($m) => (int)$m['dipendente_id'], $M[$sid] ?? []), true)) $av[] = ['livello' => 'avviso', 'testo' => 'chi lo guida non è nella squadra'];
             if (count($occR[$r['genere'] . $r['ref_id']] ?? []) > 1) $av[] = ['livello' => 'avviso', 'testo' => 'programmato anche in un\'altra squadra'];
@@ -548,9 +548,9 @@ const RMAG_STATI = ['richiesta' => 'Da preparare', 'prelievo' => 'In prelievo', 
 /** Furgone della squadra: mezzo «furgone» della squadra, altrimenti il furgone del preposto, altrimenti il mezzo guidato dal preposto. */
 function sq_furgone(int $sid, ?int $preposto): ?int
 {
-    $f = db()->query("SELECT m.id FROM str_prog_risorse r JOIN str_mezzi m ON m.id = r.ref_id WHERE r.squadra_id = $sid AND r.genere = 'mezzo' AND m.furgone = 1 ORDER BY r.ordine LIMIT 1")->fetchColumn();
-    if (!$f && $preposto) $f = db()->query("SELECT id FROM str_mezzi WHERE caposquadra_id = $preposto AND furgone = 1 AND attivo = 1 ORDER BY id LIMIT 1")->fetchColumn();
-    if (!$f && $preposto) $f = db()->query("SELECT r.ref_id FROM str_prog_risorse r JOIN str_mezzi m ON m.id = r.ref_id WHERE r.squadra_id = $sid AND r.genere = 'mezzo' AND r.dipendente_id = $preposto AND m.padre_id IS NULL LIMIT 1")->fetchColumn();
+    $f = db()->query("SELECT m.id FROM str_prog_risorse r JOIN mezzi m ON m.id = r.ref_id WHERE r.squadra_id = $sid AND r.genere = 'mezzo' AND m.furgone = 1 ORDER BY r.ordine LIMIT 1")->fetchColumn();
+    if (!$f && $preposto) $f = db()->query("SELECT id FROM mezzi WHERE caposquadra_id = $preposto AND furgone = 1 AND attivo = 1 ORDER BY id LIMIT 1")->fetchColumn();
+    if (!$f && $preposto) $f = db()->query("SELECT r.ref_id FROM str_prog_risorse r JOIN mezzi m ON m.id = r.ref_id WHERE r.squadra_id = $sid AND r.genere = 'mezzo' AND r.dipendente_id = $preposto AND m.padre_id IS NULL LIMIT 1")->fetchColumn();
     return $f ? (int)$f : null;
 }
 /**
@@ -593,6 +593,6 @@ function mag_bt_crea(int $az, string $data, int $mag, int $mz, ?int $cs, array $
     foreach (array_values($R) as $i => $r) { $ins->execute([$id, $r['articolo_id'], $r['quantita'], $r['note'] ?? '', $i + 1]);
         $mov[] = ['data' => $data, 'articolo_id' => $r['articolo_id'], 'quantita' => $r['quantita'], 'note' => $r['note'] ?? '', 'da_tipo' => 'magazzino', 'da_id' => $mag, 'a_tipo' => 'mezzo', 'a_id' => $mz]; }
     mag_movimenti($az, 'bt', $id, $mov, $chi);
-    if ($cs) $pdo->prepare('UPDATE str_mezzi SET caposquadra_id = ?, furgone = 1 WHERE id = ?')->execute([$cs, $mz]);
+    if ($cs) $pdo->prepare('UPDATE mezzi SET caposquadra_id = ?, furgone = 1 WHERE id = ?')->execute([$cs, $mz]);
     return $id;
 }
