@@ -249,9 +249,11 @@ function sq_ruoli(int $az): array
 function sq_verifica_dip(array $d, string $data, array $kinfo, array $ruoli, array $ruoliCfg): array
 {
     $A = []; $dip = (int)$d['id'];
-    if ($d['stato'] !== 'in_forza') $A[] = ['errore', $d['stato'] === 'cessato' ? 'dipendente cessato' : 'dipendente non in forza'];
     $c = sq_contratto($dip, $data);
-    if (!$c) $A[] = ['avviso', 'assunzione non registrata'];
+    // assunzione programmata: va bene dal giorno dell'assunzione (contratto in vigore alla data)
+    if ($d['stato'] === 'assunzione_programmata') { if (!$c) $A[] = ['errore', 'assunzione programmata: non ancora assunto in questa data']; }
+    elseif ($d['stato'] !== 'in_forza') $A[] = ['errore', $d['stato'] === 'cessato' ? 'dipendente cessato' : 'dipendente non in forza'];
+    if (!$c) { if ($d['stato'] !== 'assunzione_programmata') $A[] = ['avviso', 'assunzione non registrata']; }
     elseif ($c['tipo_contratto'] === 'cessazione') $A[] = ['errore', 'rapporto cessato il ' . sq_dmy($c['data'])];
     elseif ($c['scadenza'] && $c['scadenza'] < $data) $A[] = ['errore', 'contratto scaduto il ' . sq_dmy($c['scadenza'])];
     foreach (str_verifica_persona($dip, $data) as $x) $A[] = ['errore', $x];

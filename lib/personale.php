@@ -227,3 +227,58 @@ function str_dip_campi_sensibili(int $az): array
 }
 /** Campi nascosti all'utente (sensibili e senza permesso). */
 function str_dip_campi_nascosti(array $u): array { return puo($u, 'str_dip_sensibili') ? [] : str_dip_campi_sensibili(AZ()); }
+
+/* ---------- stato del dipendente dalle date del contratto ---------- */
+const STR_DIP_STATI = ['in_forza' => 'In forza', 'assunzione_programmata' => 'Assunzione programmata', 'potenziale' => 'Potenziale (candidato)', 'cessato' => 'Cessato'];
+/**
+ * Stato dalle date dei documenti del contratto (assunzione, proroga / trasformazione / cessazione), alla data $oggi:
+ * contratto in vigore = ultimo documento con data ≤ oggi; finisce alla data della cessazione o alla scadenza (tempo determinato).
+ * - nessun contratto in vigore e un'assunzione futura → assunzione programmata;
+ * - contratto finito (cessazione o scadenza prima di oggi) → cessato, o assunzione programmata se c'è una nuova assunzione futura;
+ * - altrimenti → in forza.
+ * $D: documenti [data, scadenza, tipo_contratto, speciale] in ordine di data. Senza documenti: null (resta lo stato scritto a mano).
+ */
+function str_dip_stato_date(array $D, string $oggi): ?string
+{
+    if (!$D) return null;
+    $cur = null; $fut = false;
+    foreach ($D as $d) { $dt = $d['data'] ?: '1900-01-01'; if ($dt <= $oggi) $cur = $d; elseif ($d['speciale'] === 'assunzione') $fut = true; }
+    if (!$cur) return $fut ? 'assunzione_programmata' : null;
+    $fine = $cur['tipo_contratto'] === 'cessazione' ? ($cur['data'] ?: null) : ($cur['scadenza'] ?: null);
+    if ($fine !== null && $fine < $oggi) return $fut ? 'assunzione_programmata' : 'cessato';
+    return 'in_forza';
+}
+/**
+ * Allinea lo stato dei dipendenti della divisione Strade alle date del contratto (tutti, o uno solo).
+ * Non tocca i dipendenti che sono anche nella divisione Facility né chi non ha documenti di contratto. Ritorna i cambi [id => [prima, dopo]].
+ */
+function str_dip_stati_aggiorna(int $az, ?int $dip = null, string $chi = 'automatico (date del contratto)'): array
+{
+    $oggi = pr_oggi(); $w = $dip ? ' AND d.id = ' . (int)$dip : '';
+    $sql = "SELECT d.id, d.stato FROM dipendenti d WHERE d.azienda_id = $az$w
+        AND EXISTS (SELECT 1 FROM dipendenti_divisioni x JOIN divisioni v ON v.id = x.divisione_id WHERE x.dipendente_id = d.id AND v.codice = 'strade')
+        AND NOT EXISTS (SELECT 1 FROM dipendenti_divisioni x JOIN divisioni v ON v.id = x.divisione_id WHERE x.dipendente_id = d.id AND v.codice = 'facility')";
+    $S = db()->query($sql)->fetchAll(PDO::FETCH_KEY_PAIR); if (!$S) return [];
+    $DOC = [];
+    foreach (db()->query("SELECT p.dipendente_id, d.data_doc data, d.scadenza, p.tipo_contratto, t.speciale FROM documenti d JOIN documenti_personale p ON p.documento_id = d.id JOIN str_doc_tipi t ON t.id = p.tipo_id
+        WHERE t.speciale IN ('assunzione', 'variazione') AND p.dipendente_id IN (" . implode(',', array_map('intval', array_keys($S))) . ") ORDER BY COALESCE(d.data_doc, '1900-01-01'), d.id") as $x) $DOC[(int)$x['dipendente_id']][] = $x;
+    $up = db()->prepare('UPDATE dipendenti SET stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?'); $cambi = [];
+    foreach ($S as $id => $st) {
+        $n = str_dip_stato_date($DOC[(int)$id] ?? [], $oggi);
+        if ($n !== null && $n !== $st) { $up->execute([$n, $chi, $id]); $cambi[(int)$id] = [$st, $n]; }
+    }
+    return $cambi;
+}
+/** Una volta al giorno (le date passano): stato dei dipendenti Strade di tutte le aziende. */
+function str_dip_stati_giro(): array
+{
+    if (impostazione('str_dip_stati_giorno', '') === pr_oggi()) return [];
+    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('str_dip_stati_giorno', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([pr_oggi()]);
+    $n = 0; foreach (db()->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) $n += count(str_dip_stati_aggiorna((int)$az));
+    return ['cambiati' => $n];
+}
+/** Il dipendente ha documenti di contratto con data (lo stato lo decidono le date). */
+function str_dip_stato_da_date(int $dip): bool
+{
+    return (bool)db()->query("SELECT 1 FROM documenti d JOIN documenti_personale p ON p.documento_id = d.id JOIN str_doc_tipi t ON t.id = p.tipo_id WHERE p.dipendente_id = $dip AND t.speciale IN ('assunzione', 'variazione') LIMIT 1")->fetchColumn();
+}

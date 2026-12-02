@@ -4089,7 +4089,7 @@ case 'str_contabilita_salva':
 
 /* ---------- personale della divisione Strade ---------- */
 case 'str_pers_dati':
-    $u = str_richiedi('str_personale', 'L'); $az = AZ(); personale_inizializza($az);
+    $u = str_richiedi('str_personale', 'L'); $az = AZ(); personale_inizializza($az); str_dip_stati_giro();
     $sens = puo($u, 'str_dip_sensibili');
     $tipi = array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'speciale' => $t['speciale'], 'campi' => array_values(array_filter(explode(',', $t['campi']))),
         'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'], 'rinnovo' => $t['rinnovo'] ?? 'nuovo', 'occorrente' => $t['occorrente'] ?? '', 'sensibile' => (int)$t['sensibile'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']],
@@ -4102,7 +4102,7 @@ case 'str_pers_dati':
     foreach (db()->query("SELECT c.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_ccnl' AND a.ref_id = c.id) n_all FROM str_ccnl c WHERE c.azienda_id = $az ORDER BY c.nome, c.variante") as $c)
         $ccnl[] = ['id' => (int)$c['id'], 'nome' => $c['nome'], 'variante' => $c['variante'], 'note' => $c['note'] ?? '', 'attivo' => (int)$c['attivo'], 'nAllegati' => (int)$c['n_all'],
             'livelli' => array_map(fn($l) => ['id' => (int)$l['id'], 'livello' => $l['livello'], 'qualifica' => $l['qualifica'], 'descrizione' => $l['descrizione']], db()->query('SELECT * FROM str_ccnl_livelli WHERE ccnl_id = ' . (int)$c['id'] . ' ORDER BY ordine, livello, qualifica')->fetchAll())];
-    [$w, $p] = str_dip_filtro($u); $sv = (string)($_GET['stato'] ?? 'in_forza'); $stato = $sv === 'tutti' ? '' : " AND d.stato = " . db()->quote(in_array($sv, ['potenziale', 'cessato'], true) ? $sv : 'in_forza');
+    [$w, $p] = str_dip_filtro($u); $sv = (string)($_GET['stato'] ?? 'in_forza'); $stato = $sv === 'tutti' ? '' : " AND d.stato = " . db()->quote(isset(STR_DIP_STATI[$sv]) ? $sv : 'in_forza');
     $st = db()->prepare("SELECT d.*, (SELECT GROUP_CONCAT(area_id) FROM str_dip_aree x WHERE x.dipendente_id = d.id) aree FROM v_dipendenti_strade d WHERE d.azienda_id = ? AND $w$stato ORDER BY d.cognome, d.nome"); $st->execute(array_merge([$az], $p));
     $dip = []; $ids = [];
     $nasc = str_dip_campi_nascosti($u);
@@ -4133,7 +4133,7 @@ case 'str_dip':
                 'livello' => $r['livello'], 'stato' => $r['stato'], 'registrato' => $r['registrato'], 'registratoDa' => $r['registrato_da']];
         foreach ($docs as &$x) $x['rinnovi'] = $R[$x['id']] ?? []; unset($x);
     }
-    json_out(['dipendente' => str_dip_json($d, str_dip_campi_nascosti($u)) + ['docs' => $docs]]);
+    json_out(['dipendente' => str_dip_json($d, str_dip_campi_nascosti($u)) + ['docs' => $docs, 'statoDaDate' => str_dip_stato_da_date((int)$d['id']) ? 1 : 0]]);
 
 case 'str_dip_salva':
     $u = str_richiedi('str_personale', 'M');
@@ -4152,7 +4152,7 @@ case 'str_dip_salva':
         'luogo_nascita_id' => $t('luogoNascitaId', 'luogo_nascita'), 'cittadinanza_id' => $t('cittadinanzaId', 'cittadinanza'), 'email' => strtolower(testo($in['email'] ?? '', 160, false, 'Email')), 'telefono' => testo($in['telefono'] ?? '', 40, false, 'Telefono'),
         'mansione_id' => $t('mansioneId', 'mansione'), 'dettagli_mansione' => $det, 'alloggio_id' => $al, 'area_id' => $area,
         'taglia_scarpe_id' => $t('tagliaScarpeId', 'taglia_scarpe'), 'taglia_giubbotto_id' => $t('tagliaGiubbottoId', 'taglia_giubbotto'), 'taglia_maglia_id' => $t('tagliaMagliaId', 'taglia_maglia'), 'taglia_pantaloni_id' => $t('tagliaPantaloniId', 'taglia_pantaloni'),
-        'stato' => in_array($in['stato'] ?? '', ['cessato', 'potenziale'], true) ? $in['stato'] : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
+        'stato' => isset(STR_DIP_STATI[$in['stato'] ?? '']) ? $in['stato'] : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
         'caposquadra' => empty($in['caposquadra']) ? 0 : 1, 'timbra_fisso' => empty($in['timbraFisso']) ? 0 : 1, 'timbra_luogo' => testo($in['timbraLuogo'] ?? '', 150, false, 'Luogo di timbratura'),
         'timbra_lat' => numero_o_null($in['timbraLat'] ?? null, 'Latitudine', 90), 'timbra_lon' => numero_o_null($in['timbraLon'] ?? null, 'Longitudine', 180), 'utente_id' => (function () use ($in) { $x = (int)($in['utenteId'] ?? 0); if (!$x) return null;
             $st = db()->prepare('SELECT 1 FROM utenti_aziende WHERE utente_id = ? AND azienda_id = ?'); $st->execute([$x, AZ()]); if (!$st->fetch()) errore('Utente non valido.'); return $x; })(),
@@ -4171,6 +4171,7 @@ case 'str_dip_salva':
     $id = dip_scrivi($id, $c, 'strade', $az, $u['username']);
     $pdo->prepare('DELETE FROM str_dip_aree WHERE dipendente_id = ?')->execute([$id]);
     foreach ($aree as $a) $pdo->prepare('INSERT INTO str_dip_aree (dipendente_id, area_id) VALUES (?, ?)')->execute([$id, $a]);
+    str_dip_stati_aggiorna($az, $id, $u['username'] . ' (date del contratto)');   // con i documenti del contratto lo stato lo decidono le date
     $pdo->commit();
     registra('str_dip_salva', $c['cognome'] . ' ' . $c['nome']);
     json_out(['ok' => true, 'id' => $id]);
@@ -4221,8 +4222,9 @@ case 'str_dipdoc_salva':
         $to = db()->query("SELECT id FROM str_doc_tipi WHERE azienda_id = " . AZ() . " AND speciale = 'ods' LIMIT 1")->fetchColumn();
         if ($to) $ods = dpers_scrivi(0, ['dipendente_id' => (int)$dip['id'], 'tipo_id' => (int)$to, 'data' => $data ?: gmdate('Y-m-d'), 'limitazioni' => $c['limitazioni'], 'note' => 'Generato dalla visita medica', 'origine' => 'manuale'], $u['username']);
     }
+    $cambio = in_array($tp['speciale'], ['assunzione', 'variazione'], true) ? (str_dip_stati_aggiorna(AZ(), (int)$dip['id'], $u['username'] . ' (date del contratto)')[(int)$dip['id']] ?? null) : null;
     registra('str_dipdoc_salva', $tp['nome'] . ' · ' . $dip['cognome'] . ' ' . $dip['nome'] . ($rinnovato ? ' (rinnovo)' : ''));
-    json_out(['ok' => true, 'id' => $id, 'odsId' => $ods, 'rinnovato' => $rinnovato]);
+    json_out(['ok' => true, 'id' => $id, 'odsId' => $ods, 'rinnovato' => $rinnovato, 'stato' => $cambio ? STR_DIP_STATI[$cambio[1]] : null]);
 
 case 'str_dipdoc_rinnovo_elimina':
     // toglie una riga dallo storico delle date (es. inserita per errore)
@@ -4241,6 +4243,7 @@ case 'str_dipdoc_elimina':
     str_dip_visibile($u, (int)$x['dipendente_id']); if ((int)$x['sensibile'] && !puo($u, 'str_dip_sensibili')) errore('Non hai i permessi.', 403);
     foreach (array_merge([$id], db()->query("SELECT id FROM v_str_dip_doc WHERE padre_id = $id")->fetchAll(PDO::FETCH_COLUMN)) as $did) elimina_allegati('str_dipdoc', (int)$did);
     db()->prepare('DELETE FROM documenti WHERE id = ?')->execute([$id]);
+    str_dip_stati_aggiorna(AZ(), (int)$x['dipendente_id'], $u['username'] . ' (date del contratto)');
     registra('str_dipdoc_elimina', $x['nome'] . " doc $id");
     json_out(['ok' => true]);
 
@@ -5868,6 +5871,7 @@ case 'hr_lettera_stato':
             $doc = $docNuovo; $pdo->prepare('UPDATE str_hr_lettere SET doc_id = ? WHERE id = ?')->execute([$doc, $L['id']]);
             $f = hr_docx(hr_blocchi($L, hr_firma($L), true), hr_intest($L)); hr_allegato_salva('str_dipdoc', $doc, $f, hr_nome_file($L, 'docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', $u['username']); @unlink($f); }
         $pdo->prepare("UPDATE dipendenti SET stato = 'in_forza', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND stato <> 'in_forza'")->execute([$u['username'], $L['dipendente_id']]);
+        str_dip_stati_aggiorna($az, (int)$L['dipendente_id'], $u['username'] . ' (date del contratto)');   // con la decorrenza futura: assunzione programmata
         if ($L['candidato_id']) $pdo->prepare("UPDATE str_hr_candidati SET stato = 'assunto' WHERE id = ?")->execute([$L['candidato_id']]);
         if ($L['richiesta_id']) { $r = $pdo->query('SELECT * FROM str_hr_richieste WHERE id = ' . (int)$L['richiesta_id'])->fetch();
             $assunti = (int)$pdo->query("SELECT COUNT(*) FROM str_hr_candidati WHERE richiesta_id = {$r['id']} AND stato = 'assunto'")->fetchColumn();
@@ -6356,8 +6360,8 @@ case 'rda_messaggio':
 case 'notifiche':
     $u = richiedi();
     if (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600
-        || impostazione('str_record_giro2', '') === '' || strtotime(impostazione('str_record_giro2', '') . ' UTC') < time() - REC_GIRO_OGNI)
-        register_shutdown_function(function () { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } });
+        || impostazione('str_record_giro2', '') === '' || strtotime(impostazione('str_record_giro2', '') . ' UTC') < time() - REC_GIRO_OGNI || impostazione('str_dip_stati_giorno', '') !== pr_oggi())
+        register_shutdown_function(function () { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); try { str_dip_stati_giro(); } catch (Throwable $e) { error_log('[stati dipendenti] ' . $e->getMessage()); } try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } });
     $st = db()->prepare('SELECT n.*, r.anno, r.numero, r.oggetto, a.nome az, d.nome dv FROM notifiche n LEFT JOIN v_rda r ON r.id = n.rda_id LEFT JOIN aziende a ON a.id = n.azienda_id LEFT JOIN divisioni d ON d.id = n.divisione_id
         WHERE n.utente_id = ? ORDER BY n.id DESC LIMIT 40');
     $st->execute([$u['id']]);

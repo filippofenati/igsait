@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 94** (146 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 95** (146 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -391,7 +391,7 @@ Anagrafica dei dipendenti.
 | `taglia_giubbotto_id` | int(11) | sì | NULL |  |
 | `taglia_maglia_id` | int(11) | sì | NULL |  |
 | `taglia_pantaloni_id` | int(11) | sì | NULL |  |
-| `stato` | enum('in_forza','cessato','potenziale') |  | 'in_forza' |  |
+| `stato` | enum('in_forza','cessato','potenziale','assunzione_programmata') |  | 'in_forza' |  |
 | `note` | text | sì | NULL |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |

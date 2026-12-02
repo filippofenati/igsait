@@ -2,6 +2,28 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v146 — 02/12/2026 — stato del dipendente dalle date di assunzione e cessazione (schema 95)
+
+Richiesta di Filippo: gli stati in forza, cessato, potenziale, assunzione programmata si decidono dalle date di assunzione e cessazione.
+- **Nuovo stato «Assunzione programmata».**
+- **Come si decide lo stato** dai documenti del contratto nella scheda del dipendente (Assunzione; Proroga / trasformazione / cessazione):
+  - **assunzione programmata**: la data di assunzione è futura;
+  - **in forza**: il contratto è iniziato e non è finito;
+  - **cessato**: il contratto è finito, cioè c'è una cessazione con data passata oppure il tempo determinato o stagionale è scaduto senza proroga. Il giorno della cessazione o della scadenza il dipendente è ancora in forza; dal giorno dopo è cessato;
+  - un cessato con una nuova assunzione futura torna «assunzione programmata»;
+  - **potenziale**: il candidato della selezione, finché non ha un documento di assunzione.
+- **Quando si aggiorna:**
+  - salvando o eliminando un documento del contratto (il messaggio dice il nuovo stato);
+  - salvando il dipendente;
+  - alla firma della lettera di assunzione;
+  - **una volta al giorno in automatico**, perché le date passano.
+- Nella scheda del dipendente, se ci sono i documenti del contratto, lo stato è bloccato con la scritta «dalle date del contratto»: per cambiarlo si modificano quei documenti. Chi non ha documenti del contratto mantiene lo stato scritto a mano.
+- Elenco del personale: nel filtro c'è anche «Assunzione programmata».
+- Programmazione: chi ha l'assunzione programmata dà errore solo nei giorni prima dell'assunzione.
+- Vale solo per il personale Strade: i dipendenti della Facility non sono toccati.
+- **In produzione:** 6 dipendenti con l'assunzione dal 10/12/2026 (BONVENTRE, ISLAMI, MEMEDI A., MEMEDI S., REDJEP) o dall'01/01/2027 (SGUERRI) sono passati da «in forza» ad «assunzione programmata». Nessun cessato: non ci sono cessazioni registrate e nessun contratto a termine è scaduto.
+- Provato in locale (casi di calcolo, cessazione passata e futura, eliminazione del documento, programmazione) e sulla copia del database di produzione. Pubblicato; ricaricare la pagina.
+
 ## v145 — 02/12/2026 — contabilità del cantiere, documento Contabilità, SAL e fattura con evasione libera (schema 94)
 
 Richiesta di Filippo sulla funzione «Costi e contabilità» del cantiere. Cosa è stato fatto, punto per punto.

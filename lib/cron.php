@@ -10,4 +10,4 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit("Solo da riga di comando
 define('PREVISTO', 1);
 require __DIR__ . '/core.php';
 aggiorna_schema();
-echo json_encode(['ora' => gmdate('c'), 'promemoria' => ev_promemoria(true), 'record' => rec_automatico(true)], JSON_UNESCAPED_UNICODE), "\n";
+echo json_encode(['ora' => gmdate('c'), 'promemoria' => ev_promemoria(true), 'record' => rec_automatico(true), 'statiDipendenti' => str_dip_stati_giro()], JSON_UNESCAPED_UNICODE), "\n";

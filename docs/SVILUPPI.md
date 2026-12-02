@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v146 — Stato del dipendente Strade dalle date del contratto (schema 95)
+- `dipendenti.stato` con il nuovo valore `assunzione_programmata` (v95). `str_dip_stato_date()` (lib/personale.php): contratto in vigore = ultimo documento assunzione/variazione con data ≤ oggi; fine = data della cessazione o scadenza; nessun contratto in vigore e assunzione futura → assunzione programmata; contratto finito → cessato (o assunzione programmata se c'è una nuova assunzione futura); altrimenti in forza. Senza documenti del contratto lo stato resta quello scritto a mano.
+- `str_dip_stati_aggiorna()` solo per i dipendenti della divisione Strade che non sono anche nella Facility; chiamata al salvataggio del dipendente, dei documenti del contratto (anche all'eliminazione), alla firma della lettera di assunzione, una volta al giorno (`str_dip_stati_giro`: richiesta «notifiche», `lib/cron.php`, apertura del personale) e dalla migrazione v95.
+- Interfaccia: filtro e scheda con «Assunzione programmata»; nella scheda lo stato è bloccato («dalle date del contratto») se ci sono documenti del contratto. Programmazione: per chi ha l'assunzione programmata l'errore c'è solo nei giorni prima dell'assunzione.
+
 ### v145 — Contabilità del cantiere: costi «evasi», documento Contabilità, SAL, fattura con evasione libera (schema 94)
 - Costi e contabilità: vista «Per giorno» (`str_costi_data`: cantieri con documenti prestazione, ore scelte o contabilità nel giorno, con costi, ricavi e stato della contabilità) accanto a «Per cantiere».
 - Righe di costo con chiave stabile (`tipo|risorsa|giorno` per manodopera, mezzi, attrezzature; `riga|id` per materiali e noleggi). Nella contabilità di un giorno ogni riga si contabilizza in tutto o in parte (`str_cont_costi`: cantiere, giorno della contabilità, giorno del costo, chiave, quantità; controllo del residuo in `str_contabilita_salva`). Colonne «Contab. altre» e «In questa contabilità», «mostra le righe già contabilizzate», «aggiungi i costi non contabilizzati dei giorni precedenti» (120 giorni, `cont_precedenti`), «Contabilizza tutto il residuo».
@@ -696,6 +701,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v143 | 02/12/2026 | 93 | assets/app.js, index.html |
 | v144 | 02/12/2026 | 93 | assets/app.js, index.html |
 | v145 | 02/12/2026 | 94 | api.php, assets/app.js, index.html, lib/contabilita.php, lib/core.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
+| v146 | 02/12/2026 | 95 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/personale.php, lib/riorganizza.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -126,8 +126,10 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 90) strade_committenti($pdo, $T);
     if ($v < 91 && !colonna_esiste('str_committenti_cfg', 'siv_richiesto')) $pdo->exec("ALTER TABLE str_committenti_cfg ADD siv_richiesto TINYINT(1) NOT NULL DEFAULT 0 AFTER portale_age");   // v91: SIV richiesto anche senza email fissa
     if ($v < 92) $pdo->exec('UPDATE str_committenti_cfg SET siv_richiesto = 1 WHERE portale_age = 1');
-    if ($v < 94) contabilita_sal($pdo, $T);   // v94: contabilità del cantiere che «evade» le righe di costo, documento Contabilità (SAL, AQ, attuativo) → SAL → fattura con evasione libera
     if ($v < 93) record_v2($pdo, $T);   // v93: Record (GPS) v2: mezzi, autisti, viaggi, presenze sul cantiere, km nelle prestazioni, anomalie dal GPS   // v92: il SIV è di Autostrade: richiesto per i committenti con il portale   // v90: strade dei committenti, configurazione dei committenti (portale, SIV), validazione provvisoria e SIV, posizioni sugli schemi   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
+    if ($v < 94) contabilita_sal($pdo, $T);   // v94: contabilità del cantiere che «evade» le righe di costo, documento Contabilità (SAL, AQ, attuativo) → SAL → fattura con evasione libera
+    if ($v < 95) { $pdo->exec("ALTER TABLE dipendenti MODIFY stato ENUM('in_forza','cessato','potenziale','assunzione_programmata') NOT NULL DEFAULT 'in_forza'");   // v95: stato «assunzione programmata»; stati dei dipendenti Strade dalle date del contratto
+        foreach ($pdo->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) str_dip_stati_aggiorna((int)$az); }
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
