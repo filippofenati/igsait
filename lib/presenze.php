@@ -84,7 +84,7 @@ function pr_tabelle_crea(PDO $pdo, string $T): void
       ADD CONSTRAINT fk_dip_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE SET NULL");
     foreach (['mezzi', 'attrezzature'] as $t) if (!colonna_esiste($t, 'costo_orario')) $pdo->exec("ALTER TABLE $t ADD costo_orario DECIMAL(10,4) NULL");
     if (!colonna_esiste('mezzi', 'furgone')) $pdo->exec('ALTER TABLE mezzi ADD furgone TINYINT(1) NOT NULL DEFAULT 0, ADD caposquadra_id INT NULL');
-    if (!colonna_esiste('str_prestazioni', 'caposquadra_id')) $pdo->exec('ALTER TABLE str_prestazioni ADD caposquadra_id INT NULL, ADD furgone_id INT NULL, ADD meteo_lat DECIMAL(9,6) NULL, ADD meteo_lon DECIMAL(9,6) NULL, ADD meteo_fonte VARCHAR(20) NOT NULL DEFAULT \'\'');
+    if (!colonna_esiste('str_prestazioni', 'caposquadra_id') && !colonna_esiste('str_prestazioni', 'testa_id')) $pdo->exec('ALTER TABLE str_prestazioni ADD caposquadra_id INT NULL, ADD furgone_id INT NULL, ADD meteo_lat DECIMAL(9,6) NULL, ADD meteo_lon DECIMAL(9,6) NULL, ADD meteo_fonte VARCHAR(20) NOT NULL DEFAULT \'\'');
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_timbrature (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, dipendente_id INT NOT NULL, cantiere_id INT NULL, tipo VARCHAR(6) NOT NULL, quando DATETIME NOT NULL,
       lat DECIMAL(9,6) NULL, lon DECIMAL(9,6) NULL, precisione INT NULL, rif_lat DECIMAL(9,6) NULL, rif_lon DECIMAL(9,6) NULL, rif_luogo VARCHAR(150) NOT NULL DEFAULT '', distanza INT NULL, esito VARCHAR(12) NOT NULL,
       origine VARCHAR(10) NOT NULL DEFAULT 'link', note VARCHAR(255) NOT NULL DEFAULT '', annullata TINYINT(1) NOT NULL DEFAULT 0, registrata DATETIME NOT NULL, registrata_da VARCHAR(60) NOT NULL DEFAULT '',

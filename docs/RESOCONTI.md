@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v130 — 02/12/2026 — fase 3D: RdA e documenti prestazione nel motore documenti (schema 82) — fase 3 completa
+
+- **Richieste d'acquisto** (tipo «RDA», con la divisione della richiesta: Facility o Strade) e **documenti prestazione** (tipo «PRE») hanno la testata nel motore documenti; i dati propri restano nelle loro tabelle. Stessi id e numeri: righe, offerte, eventi, messaggi, notifiche, liste di prelievo, scarichi del furgone e liste di rientro restano collegati.
+- Ora **tutti i documenti** (segnalazioni, richieste extra, rapportini, contratti, preventivi, RdA, prestazioni e i documenti di magazzino/acquisti/vendite) hanno la testata unica nel motore documenti.
+- Provato tutto in entrambe le divisioni:
+  - RdA: nuova, modifica, inserisci, rimanda al richiedente, verifica del magazzino parziale (con lista di prelievo creata) e totale, ritiro e chiusura, presa in carico, offerte, invio in autorizzazione sotto soglia (autorizzata subito) e sopra soglia, rimanda agli acquisti, approvazione, rifiuto, annullamento, chat, elenchi;
+  - prestazioni: nuova, modifica (con il controllo delle modifiche concorrenti), scarico del furgone e lista di rientro collegati, meteo (in prova il servizio esterno non è raggiungibile: l'errore viene registrato correttamente), elenco, eliminazione; schermate prestazioni, costi, la mia giornata, programma, documenti.
+- Pubblicato con backup; schema 82; integrità invariata.
+- Prossima: **fase 4**, registro ore unico (rilevazione Facility e presenze Strade) e costi orari in una sola tabella.
+
 ## v129 — 02/12/2026 — prove complete delle funzioni riorganizzate
 
 Su richiesta di Filippo ho provato **tutte** le funzioni toccate dalla riorganizzazione (fasi 1–3), in locale, ripristinando i dati dopo le prove che cancellano:

@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 81** (139 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 82** (139 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -1429,14 +1429,11 @@ Richieste d'acquisto con righe, fornitori interpellati, offerte, eventi del flus
 
 ```mermaid
 erDiagram
-    aree ||--o{ rda : "area_id (logica)"
     articoli ||--o{ rda_righe : "articolo_id"
-    aziende ||--o{ rda : "azienda_id"
-    cantieri ||--o{ rda : "cantiere_id (logica)"
-    divisioni ||--o{ rda : "divisione_id"
     fornitori ||--o{ rda : "fornitore_prop_id"
     fornitori ||--o{ rda_fornitori : "fornitore_id"
     fornitori ||--o{ rda_offerte : "fornitore_id"
+    md_teste ||--o{ rda : "testa_id"
     rda ||--o{ rda_eventi : "rda_id"
     rda ||--o{ rda_fornitori : "rda_id"
     rda ||--o{ rda_messaggi : "rda_id"
@@ -1454,31 +1451,22 @@ Richieste d'acquisto (RdA).
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
-| `divisione_id` | int(11) |  | \\N | → `divisioni.id` |
-| `anno` | smallint(6) |  | \\N |  |
-| `numero` | int(11) |  | \\N |  |
+| `testa_id` | int(11) |  | \\N | → `md_teste.id` |
 | `richiedente_id` | int(11) |  | \\N | → `utenti.id` |
-| `cantiere_id` | int(11) | sì | NULL | → `cantieri` (logica) |
-| `oggetto` | varchar(200) |  | \\N |  |
 | `descrizione` | text | sì | NULL |  |
 | `data_esecuzione` | date | sì | NULL |  |
 | `fornitore_prop_id` | int(11) | sì | NULL | → `fornitori.id` |
 | `fornitore_prop` | varchar(200) |  | '' |  |
-| `area_id` | int(11) | sì | NULL | → `aree` (logica) |
-| `stato` | varchar(20) |  | 'bozza' |  |
 | `parziale` | tinyint(1) |  | 0 |  |
 | `data_pronto` | date | sì | NULL |  |
 | `ritirato_il` | datetime | sì | NULL |  |
 | `note_magazzino` | text | sì | NULL |  |
 | `passo_aut` | tinyint(4) |  | 0 |  |
 | `totale` | decimal(14,2) | sì | NULL |  |
-| `creato` | datetime |  | \\N |  |
-| `aggiornato` | datetime |  | \\N |  |
 
-Univoci: `(azienda_id, anno, numero)`
+Univoci: `(testa_id)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: restrict); `fornitore_prop_id` → `fornitori` (vincolo FK, alla cancellazione: set null); `richiedente_id` → `utenti` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (relazione logica (gestita dal programma)); `area_id` → `aree` (relazione logica (gestita dal programma))
+Relazioni: `fornitore_prop_id` → `fornitori` (vincolo FK, alla cancellazione: set null); `richiedente_id` → `utenti` (vincolo FK, alla cancellazione: restrict); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
 ### `rda_righe`
 
@@ -1574,10 +1562,8 @@ erDiagram
     aziende ||--o{ str_costi_orari : "azienda_id"
     aziende ||--o{ str_listini : "azienda_id"
     aziende ||--o{ str_odl : "azienda_id"
-    aziende ||--o{ str_prestazioni : "azienda_id"
     aziende ||--o{ str_voci : "azienda_id"
     cantieri ||--o{ str_contabilita : "cantiere_id"
-    cantieri ||--o{ str_prestazioni : "cantiere_id"
     clienti ||--o{ str_accordi_quadro : "committente_id"
     clienti ||--o{ str_attuativi : "committente_id"
     clienti ||--o{ str_listini : "committente_id"
@@ -1585,6 +1571,7 @@ erDiagram
     dipendenti ||--o{ str_prest_righe : "dipendente_id"
     dipendenti ||--o{ str_prest_righe : "operatore_id"
     fornitori ||--o{ str_prest_righe : "fornitore_id"
+    md_teste ||--o{ str_prestazioni : "testa_id"
     mezzi ||--o{ str_prest_righe : "mezzo_id"
     str_accordi_quadro ||--o{ str_attuativi : "aq_id"
     str_attuativi ||--o{ str_odl : "att_id"
@@ -1758,17 +1745,12 @@ Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
-| `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
-| `anno` | smallint(6) |  | \\N |  |
-| `numero` | int(11) |  | \\N |  |
-| `data` | date |  | \\N |  |
+| `testa_id` | int(11) |  | \\N | → `md_teste.id` |
 | `descrizione` | varchar(255) |  | '' |  |
 | `autostrada_id` | int(11) | sì | NULL | → `str_autostrade.id` |
 | `carreggiata` | varchar(12) |  | '' |  |
 | `pkm_da` | decimal(8,3) | sì | NULL |  |
 | `pkm_a` | decimal(8,3) | sì | NULL |  |
-| `note` | text | sì | NULL |  |
 | `meteo_tmin` | decimal(4,1) | sì | NULL |  |
 | `meteo_tmax` | decimal(4,1) | sì | NULL |  |
 | `meteo_codice` | smallint(6) | sì | NULL |  |
@@ -1779,20 +1761,15 @@ Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n
 | `meteo_dati` | mediumtext | sì | NULL |  |
 | `meteo_il` | datetime | sì | NULL |  |
 | `meteo_errore` | varchar(255) |  | '' |  |
-| `creato` | datetime |  | \\N |  |
-| `creato_da` | varchar(60) |  | '' |  |
-| `aggiornato` | datetime |  | \\N |  |
-| `aggiornato_da` | varchar(60) |  | '' |  |
 | `versione` | int(11) |  | 1 |  |
-| `caposquadra_id` | int(11) | sì | NULL |  |
 | `furgone_id` | int(11) | sì | NULL |  |
 | `meteo_lat` | decimal(9,6) | sì | NULL |  |
 | `meteo_lon` | decimal(9,6) | sì | NULL |  |
 | `meteo_fonte` | varchar(20) |  | '' |  |
 
-Univoci: `(azienda_id, anno, numero)`
+Univoci: `(testa_id)`
 
-Relazioni: `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_prest_righe`
 

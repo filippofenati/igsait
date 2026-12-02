@@ -204,7 +204,7 @@ function md_json(int $id): array
 {
     $h = db()->query("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, t.intestatario, t.valorizzato, t.causali tcaus, c.codice cc, c.nome cn, c.da_tipo, c.a_tipo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, k.descrizione kd,
         CONCAT(d.cognome, ' ', d.nome) cs, rd.anno rda_a, rd.numero rda_n FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
-        LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN rda rd ON rd.id = h.rda_id WHERE h.id = $id")->fetch();
+        LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id WHERE h.id = $id")->fetch();
     if (!$h) errore('Documento non trovato.', 404);
     $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, o.testa_id ot FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
     $orig = []; foreach (db()->query("SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id JOIN md_teste h ON h.id = o.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id") as $o) $orig[] = ['id' => (int)$o['id'], 'numero' => $o['codice'] . ' ' . $o['anno'] . '/' . $o['numero'], 'stato' => $o['stato']];
@@ -239,7 +239,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0): array
     $cc = $D['causaliAmmesse'] ? md_causale_cod($az, $D['causaliAmmesse'][0]) : null; if ($cc) { $D['causaleId'] = (int)$cc['id']; $D['origTipo'] = $cc['da_tipo'] === 'esterno' ? '' : $cc['da_tipo']; $D['destTipo'] = $cc['a_tipo'] === 'esterno' ? '' : $cc['a_tipo']; }
     if ($rda) {
         if (!in_array('RDA', $ammessi, true)) errore("Il tipo {$t['nome']} non si genera da una richiesta d'acquisto.");
-        $r = db()->query("SELECT * FROM rda WHERE id = $rda AND azienda_id = $az")->fetch(); if (!$r) errore('RdA non trovata.', 404);
+        $r = db()->query("SELECT * FROM v_rda WHERE id = $rda AND azienda_id = $az")->fetch(); if (!$r) errore('RdA non trovata.', 404);
         $D['rdaId'] = $rda; $D['cantiereId'] = (int)($r['cantiere_id'] ?? 0); $D['areaId'] = (int)($r['area_id'] ?? 0);
         $cen = (int)db()->query("SELECT id FROM str_magazzini WHERE azienda_id = $az AND centrale = 1 ORDER BY id LIMIT 1")->fetchColumn();
         if ($tipo === 'LP' && $cen) { $D['origTipo'] = 'magazzino'; $D['origId'] = $cen; }
@@ -375,7 +375,7 @@ function md_cantiere_riepilogo(int $az, int $k): array
  */
 function md_prestazione_documenti(int $az, int $pid, string $chi): array
 {
-    $p = db()->query("SELECT p.*, k.area_id karea FROM str_prestazioni p JOIN v_cantieri_strade k ON k.id = p.cantiere_id WHERE p.id = $pid")->fetch(); if (!$p) return [];
+    $p = db()->query("SELECT p.*, k.area_id karea FROM v_str_prestazioni p JOIN v_cantieri_strade k ON k.id = p.cantiere_id WHERE p.id = $pid")->fetch(); if (!$p) return [];
     $avv = []; $furg = $p['furgone_id'] ? (int)$p['furgone_id'] : null;
     // vecchi movimenti diretti della prestazione (prima del motore documenti)
     mag_movimenti($az, 'prestazione', $pid, [], $chi);

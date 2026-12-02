@@ -47,7 +47,7 @@ const USI_RECORD = [
         ['movimenti_analitici', 'cantiere_id = ?', 'movimento di analitica', 'movimenti di analitica'],
         ['collegamenti_extra', 'cantiere_id = ?', 'ora collegata a un rapportino', 'ore collegate a rapportini'],
         ['allegati_link', "oggetto = 'cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
-        ['str_prestazioni', 'cantiere_id = ?', 'documento prestazione', 'documenti prestazione'], ['str_contabilita', 'cantiere_id = ?', 'riga di contabilità', 'righe di contabilità'], ['allegati_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
+        ['v_str_prestazioni', 'cantiere_id = ?', 'documento prestazione', 'documenti prestazione'], ['str_contabilita', 'cantiere_id = ?', 'riga di contabilità', 'righe di contabilità'], ['allegati_link', "oggetto = 'str_cantiere' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'dipendenti' => [
         ['assunzioni', 'dipendente_id = ?', 'previsto su un budget', 'previsti su budget'],
@@ -74,7 +74,7 @@ const USI_RECORD = [
     ],
     'listini' => [['richiesta_righe', 'listino_id = ?', 'riga di richiesta extra', 'righe di richieste extra']],
     'utenti' => [
-        ['rda', 'richiedente_id = ?', 'richiesta d\'acquisto', 'richieste d\'acquisto'],
+        ['v_rda', 'richiedente_id = ?', 'richiesta d\'acquisto', 'richieste d\'acquisto'],
         ['rda_eventi', 'utente_id = ?', 'passaggio di approvazione', 'passaggi di approvazione'],
         ['rda_messaggi', 'utente_id = ?', 'messaggio', 'messaggi'],
         ['v_segnalazioni', 'responsabile_id = ?', 'segnalazione come responsabile', 'segnalazioni come responsabile'],
@@ -84,7 +84,7 @@ const USI_RECORD = [
         ['str_prest_righe', 'fornitore_id = ?', 'riga di documento prestazione (Strade)', 'righe di documenti prestazione (Strade)'],
         ['rda_fornitori', 'fornitore_id = ?', 'richiesta d\'acquisto', 'richieste d\'acquisto'],
         ['rda_offerte', 'fornitore_id = ?', 'offerta', 'offerte'],
-        ['rda', 'fornitore_prop_id = ?', 'proposta in richiesta d\'acquisto', 'proposte in richieste d\'acquisto'],
+        ['v_rda', 'fornitore_prop_id = ?', 'proposta in richiesta d\'acquisto', 'proposte in richieste d\'acquisto'],
         ['articoli_fornitori', 'fornitore_id = ?', 'codice articolo del fornitore', 'codici articolo del fornitore'],
         ['allegati_link', "oggetto = 'fornitore' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],

@@ -115,6 +115,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 79) riorg_3a($pdo);       // v79: testate dei documenti nel motore documenti; prime: segnalazioni
     if ($v < 80) riorg_3b($pdo);       // v80: richieste extra e rapportini con la testata nel motore documenti
     if ($v < 81) riorg_3c($pdo);       // v81: contratti e preventivi con la testata nel motore documenti
+    if ($v < 82) { riorg_genere($pdo, 'rda'); riorg_genere($pdo, 'prestazione'); }   // v82: RdA e documenti prestazione con la testata nel motore documenti
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -132,6 +133,13 @@ const DOC_GENERI = [
                    'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
     'preventivo' => ['tab' => 'preventivi', 'codice' => 'PRV', 'nome' => 'Preventivo', 'div' => 'facility', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'richiesto'],
         'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'revisione' => 'revisione', 'stato' => 'stato', 'cliente_id' => 'cliente_id', 'oggetto' => 'oggetto', 'note' => 'note',
+                   'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
+    // RdA: la divisione è quella della richiesta (Facility o Strade); data e numero della testata dalla creazione/anno della RdA
+    'rda' => ['tab' => 'rda', 'codice' => 'RDA', 'nome' => "Richiesta d'acquisto", 'div' => null, 'data' => null, 'ora' => false, 'predef' => ['stato' => 'bozza'],
+        'base' => ['azienda_id' => 'azienda_id', 'divisione_id' => 'divisione_id', 'anno' => 'anno', 'numero' => 'numero', 'stato' => 'stato', 'oggetto' => 'oggetto', 'cantiere_id' => 'cantiere_id',
+                   'area_id' => 'area_id', 'creato' => 'creato', 'aggiornato' => 'aggiornato']],
+    'prestazione' => ['tab' => 'str_prestazioni', 'codice' => 'PRE', 'nome' => 'Documento prestazione', 'div' => 'strade', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'registrata'],
+        'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'cantiere_id' => 'cantiere_id', 'caposquadra_id' => 'caposquadra_id', 'note' => 'note',
                    'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
     // il rapportino non aveva numero né azienda: azienda dal cantiere, data e numero dalla creazione (nuovi nella testata)
     'rapportino' => ['tab' => 'rapportini', 'codice' => 'RAP', 'nome' => 'Rapportino', 'div' => 'facility', 'data' => null, 'ora' => false, 'az' => 'cantiere_id', 'predef' => ['stato' => 'in_corso'],
@@ -175,7 +183,8 @@ function gen_scrivi(string $genere, int $id, array $campi, string $chi): int
     if (isset($G['az'])) { $k = (int)($B[$G['base'][$G['az']] ?? $G['az']] ?? $E[$G['az']] ?? 0); $az = (int)db()->query('SELECT azienda_id FROM cantieri WHERE id = ' . $k)->fetchColumn(); unset($E['azienda_id']); }
     else $az = (int)($B['azienda_id'] ?? AZ());
     if (!$az) throw new RuntimeException("Azienda del documento $genere non trovata.");
-    $B['azienda_id'] = $az; $B['tipo_id'] = gen_tipo($az, $genere); $B['divisione_id'] = divisione_di($az, $G['div']);
+    $B['azienda_id'] = $az; $B['tipo_id'] = gen_tipo($az, $genere);
+    $B['divisione_id'] = $B['divisione_id'] ?? ($G['div'] ? divisione_di($az, $G['div']) : (((int)(divisione_corrente()['id'] ?? 0)) ?: null));
     $B += $G['predef'] ?? [];
     $B['data'] = $B['data'] ?? gmdate('Y-m-d'); $B['anno'] = $B['anno'] ?? (int)substr($B['data'], 0, 4); $B['numero'] = $B['numero'] ?? gen_numero($az, $genere, (int)$B['anno']);
     $B['creato_da'] = $B['creato_da'] ?? $chi; $B['aggiornato_da'] = $B['aggiornato_da'] ?? $chi;
@@ -200,7 +209,8 @@ function riorg_genere(PDO $pdo, string $genere): void
         foreach ($G['base'] as $k => $c) $B[$c] = $r[$k];
         if (array_key_exists('oggetto', $B)) $B['oggetto'] = (string)$B['oggetto'];
         $d = $G['data'] !== null ? (string)$r[$G['data']] : (string)($r['creato'] ?? $r['aggiornato'] ?? gmdate('Y-m-d'));
-        $B['data'] = substr($d, 0, 10); $B['azienda_id'] = $az; $B['tipo_id'] = gen_tipo($az, $genere); $B['divisione_id'] = divisione_di($az, $G['div']);
+        $B['data'] = substr($d, 0, 10); $B['azienda_id'] = $az; $B['tipo_id'] = gen_tipo($az, $genere); $B['divisione_id'] = $B['divisione_id'] ?? ($G['div'] ? divisione_di($az, $G['div']) : null);
+        $B += $G['predef'] ?? [];
         if (!isset($B['anno'])) { $B['anno'] = (int)substr($B['data'], 0, 4); $prog["$az|{$B['anno']}"] = ($prog["$az|{$B['anno']}"] ?? 0) + 1; $B['numero'] = $prog["$az|{$B['anno']}"]; }
         $B['creato'] = $B['creato'] ?? ($r['aggiornato'] ?? gmdate('Y-m-d H:i:s')); $B['aggiornato'] = $B['aggiornato'] ?? $B['creato'];
         $B['creato_da'] = $B['creato_da'] ?? ($r['aggiornato_da'] ?? ''); $B['aggiornato_da'] = $B['aggiornato_da'] ?? $B['creato_da'];
@@ -230,7 +240,7 @@ function riorg_vista_genere(PDO $pdo, string $genere): void
     if ($G['data'] !== null) $sel[] = ($G['ora'] ? 'IF(x.ora IS NULL, CAST(h.data AS DATETIME), TIMESTAMP(h.data, x.ora))' : 'h.data') . ' AS ' . $G['data'];
     if (!isset($G['base']['azienda_id'])) $sel[] = 'h.azienda_id AS azienda_id';
     foreach (['anno', 'numero'] as $c) if (!isset($G['base'][$c])) $sel[] = "h.$c AS $c";
-    $sel[] = 'h.divisione_id AS divisione_id';
+    if (!isset($G['base']['divisione_id'])) $sel[] = 'h.divisione_id AS divisione_id';
     $pdo->exec("CREATE OR REPLACE VIEW v_$tab AS SELECT " . implode(', ', $sel) . " FROM $tab x JOIN md_teste h ON h.id = x.testa_id");
 }
 function riorg_3a(PDO $pdo): void

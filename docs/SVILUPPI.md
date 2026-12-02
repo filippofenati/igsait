@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v130 — Riorganizzazione, fase 3D: RdA e documenti prestazione nel motore documenti (schema 82)
+
+- RdA (tipo RDA): azienda, divisione (quella della richiesta), anno, numero, stato, oggetto, cantiere, area, creazione/aggiornamento nella testata; dati propri (richiedente, descrizione, data di esecuzione, fornitore proposto, magazzino, ritiro, passo di autorizzazione, totale…) in `rda`. Vista `v_rda`.
+- Documenti prestazione (tipo PRE, stato «registrata»): anno, numero, data, cantiere, caposquadra, note, creazione/aggiornamento nella testata; dati propri (descrizione, autostrada e progressive, meteo, furgone, versione) in `str_prestazioni`. Vista `v_str_prestazioni`.
+- Motore dei generi: divisione presa dal documento quando ce l'ha (RdA), altrimenti dalla divisione corrente. `TABELLE_AZIENDA` senza `str_prestazioni`. Azzeramento di RdA e prestazioni dalla testata.
+
 ### v129 — Prove complete delle funzioni riorganizzate e due correzioni (schema 81)
 
 - Provate tutte le funzioni toccate dalla riorganizzazione (elenco nei resoconti). Correzioni:
@@ -583,6 +589,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v127 | 02/12/2026 | 80 | api.php, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php |
 | v128 | 02/12/2026 | 81 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/posta.php, lib/riorganizza.php, lib/storico.php |
 | v129 | 02/12/2026 | 81 | api.php, lib/posta.php |
+| v130 | 02/12/2026 | 82 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/presenze.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

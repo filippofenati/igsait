@@ -212,7 +212,7 @@ function sq_dmy(?string $d): string { return $d ? date('d/m/Y', strtotime($d)) :
 /** Ultimo documento di ogni tipo del dipendente alla data: tipo_id => riga (con nome, codice, gruppo, speciale, sensibile). */
 function sq_doc_dip(int $dip, string $data): array
 {
-    $st = db()->prepare("SELECT d.*, t.nome tnome, t.codice tcodice, t.gruppo, t.speciale, t.sensibile FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id
+    $st = db()->prepare("SELECT d.*, t.nome tnome, t.codice tcodice, t.gruppo, t.speciale, t.sensibile FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id
         WHERE d.dipendente_id = ? AND (d.data IS NULL OR d.data <= ?) AND d.stato NOT IN ('ritirata', 'da convertire', 'da fare', 'sospesa') AND t.attivo = 1 ORDER BY COALESCE(d.scadenza, '9999-12-31'), d.id");
     $st->execute([$dip, $data]); $R = [];
     foreach ($st as $d) $R[(int)$d['tipo_id']] = $d;   // vince il documento con la scadenza più lontana
@@ -221,7 +221,7 @@ function sq_doc_dip(int $dip, string $data): array
 /** Contratto del dipendente alla data (assunzione o ultima variazione). */
 function sq_contratto(int $dip, string $data): ?array
 {
-    $st = db()->prepare("SELECT d.* FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale IN ('assunzione', 'variazione') AND (d.data IS NULL OR d.data <= ?) ORDER BY COALESCE(d.data, '1900-01-01') DESC, d.id DESC LIMIT 1");
+    $st = db()->prepare("SELECT d.* FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale IN ('assunzione', 'variazione') AND (d.data IS NULL OR d.data <= ?) ORDER BY COALESCE(d.data, '1900-01-01') DESC, d.id DESC LIMIT 1");
     $st->execute([$dip, $data]); return $st->fetch() ?: null;
 }
 /** Contratto del cliente del cantiere (per i permessi a manovre) e scadenze BAW di attuativo / accordo quadro. */
@@ -265,7 +265,7 @@ function sq_verifica_dip(array $d, string $data, array $kinfo, array $ruoli, arr
     elseif (($s = $perCod['generale_specifica']['scadenza']) && $s < $data) {}   // già segnalata
     // permesso a manovre / BAW per il contratto del cantiere
     if ($kinfo['contratto'] !== '') {
-        $st = db()->prepare("SELECT d.scadenza, d.contratto_cliente FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale = 'permesso' AND (d.data IS NULL OR d.data <= ?) AND d.stato NOT IN ('ritirata', 'sospesa')");
+        $st = db()->prepare("SELECT d.scadenza, d.contratto_cliente FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale = 'permesso' AND (d.data IS NULL OR d.data <= ?) AND d.stato NOT IN ('ritirata', 'sospesa')");
         $st->execute([$dip, $data]); $ok = false; $scad = null;
         foreach ($st as $p) { if ($p['contratto_cliente'] !== '' && strcasecmp(trim($p['contratto_cliente']), trim($kinfo['contratto'])) !== 0) continue; if ($p['scadenza'] && $p['scadenza'] < $data) { $scad = $p['scadenza']; continue; } $ok = true; }
         if (!$ok) $A[] = ['errore', $scad ? 'permesso a manovre scaduto il ' . sq_dmy($scad) : 'manca il permesso a manovre per il contratto ' . $kinfo['contratto']];
@@ -429,7 +429,7 @@ function sq_documenti_squadra(int $sid, string $data): array
 function sic_scheda_dati(int $id, int $az): array
 {
     $x = db()->query("SELECT s.*, CONCAT(d.cognome, ' ', d.nome) dn, k.codice kc, k.descrizione kd, p.anno pa, p.numero pn FROM str_sic_schede s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id
-        LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_prestazioni p ON p.id = s.prestazione_id WHERE s.id = $id AND s.azienda_id = $az")->fetch();
+        LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN v_str_prestazioni p ON p.id = s.prestazione_id WHERE s.id = $id AND s.azienda_id = $az")->fetch();
     if (!$x) errore('Scheda non trovata.', 404);
     $R = []; foreach (db()->query("SELECT * FROM str_sic_risposte WHERE scheda_id = $id ORDER BY id") as $r) $R[$r['codice']] = $r;
     return [$x, $R];
