@@ -17,13 +17,13 @@ const STORICO_AZIONI = [
     'contratto_salva' => ['contratti', 'id'], 'contratto_elimina' => ['contratti', 'id', true], 'contratto_stato' => ['contratti', 'id'],
     'acc_utente_salva' => ['utenti', 'id'], 'acc_utente_elimina' => ['utenti', 'id', true],
     'art_salva' => ['articoli', 'id'], 'art_elimina' => ['articoli', 'id', true],
-    'str_cantiere_salva' => ['str_cantieri', 'id'], 'str_cantiere_elimina' => ['str_cantieri', 'id', true],
+    'str_cantiere_salva' => ['cantieri', 'id'], 'str_cantiere_elimina' => ['cantieri', 'id', true],
 ];
 /** tabelle gestite da tabella_salva / tabella_elimina */
 const STORICO_TABELLE = ['piano_conti' => 'piano_conti', 'servizi' => 'servizi', 'frequenze' => 'frequenze_fatturazione', 'giustificativi' => 'giustificativi', 'articoli' => 'articoli'];
 /** nome leggibile del record */
-const STORICO_ETICHETTA = ['clienti' => 'ragione_sociale', 'fornitori' => 'ragione_sociale', 'dipendenti' => 'nominativo', 'destinazioni' => 'nome', 'cantieri' => 'nome',
-    'contratti' => "CONCAT(numero, '/', anno, ' ', oggetto)", 'utenti' => 'username', 'articoli' => "CONCAT(codice, ' ', descrizione)", 'str_cantieri' => "CONCAT(codice, ' ', descrizione)",
+const STORICO_ETICHETTA = ['clienti' => 'ragione_sociale', 'fornitori' => 'ragione_sociale', 'dipendenti' => 'nominativo', 'destinazioni' => 'nome', 'cantieri' => 'descrizione',
+    'contratti' => "CONCAT(numero, '/', anno, ' ', oggetto)", 'utenti' => 'username', 'articoli' => "CONCAT(codice, ' ', descrizione)",
     'piano_conti' => "CONCAT(codice, ' ', descrizione)", 'servizi' => 'nome', 'frequenze_fatturazione' => 'nome', 'giustificativi' => "CONCAT(codice, ' ', descrizione)"];
 /** campi che non si registrano (tecnici) o di cui si annota solo che sono cambiati (testi lunghi, password) */
 const STORICO_IGNORA = ['aggiornato', 'aggiornato_da', 'versione', 'creato', 'creato_da', 'nominativo_norm', 'ultimo_accesso', 'ore'];

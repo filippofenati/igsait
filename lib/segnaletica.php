@@ -69,7 +69,7 @@ function sg_tabelle_crea(PDO $pdo, string $T): void
         KEY k_cip (autostrada_id, km), CONSTRAINT fk_cip_aut FOREIGN KEY (autostrada_id) REFERENCES str_autostrade(id) ON DELETE CASCADE) $T");
     $geo = fn(string $t, string $dopo) => colonna_esiste($t, 'autostrada_id') ? null : $pdo->exec("ALTER TABLE $t ADD autostrada_id INT NULL AFTER $dopo, ADD carreggiata VARCHAR(12) NOT NULL DEFAULT '' AFTER autostrada_id,
         ADD pkm_da DECIMAL(8,3) NULL AFTER carreggiata, ADD pkm_a DECIMAL(8,3) NULL AFTER pkm_da, ADD CONSTRAINT fk_{$t}_aut FOREIGN KEY (autostrada_id) REFERENCES str_autostrade(id) ON DELETE SET NULL");
-    $geo('str_cantieri', 'longitudine'); $geo('str_prestazioni', 'descrizione'); $geo('str_prog_squadre', 'cantiere_id');
+    if (tabella_esiste('str_cantieri')) $geo('str_cantieri', 'longitudine'); $geo('str_prestazioni', 'descrizione'); $geo('str_prog_squadre', 'cantiere_id');
     if (!colonna_esiste('str_prog_squadre', 'inizio_data')) $pdo->exec("ALTER TABLE str_prog_squadre ADD inizio_data DATE NULL AFTER data, ADD inizio_ora TIME NULL AFTER inizio_data,
         ADD latitudine DECIMAL(10,7) NULL AFTER pkm_a, ADD longitudine DECIMAL(10,7) NULL AFTER latitudine, ADD verifica MEDIUMTEXT NULL, ADD verifica_il DATETIME NULL");
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_segn_doc (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, cliente_id INT NULL, titolo VARCHAR(200) NOT NULL, codice VARCHAR(80) NOT NULL DEFAULT '',
@@ -260,7 +260,7 @@ function sg_ancore(int $aid): array
 {
     $P = sg_polilinea($aid); $G = [];
     foreach ($P as [$k, $la, $lo]) $G[(string)round($k, 1)] = [$k, $la, $lo];
-    foreach (["SELECT pkm_da k, latitudine la, longitudine lo FROM str_cantieri WHERE autostrada_id = $aid AND pkm_da IS NOT NULL AND latitudine IS NOT NULL",
+    foreach (["SELECT pkm_da k, latitudine la, longitudine lo FROM v_cantieri_strade WHERE autostrada_id = $aid AND pkm_da IS NOT NULL AND latitudine IS NOT NULL",
               "SELECT pkm_da k, latitudine la, longitudine lo FROM str_prog_squadre WHERE autostrada_id = $aid AND pkm_da IS NOT NULL AND latitudine IS NOT NULL ORDER BY id DESC LIMIT 2000"] as $q)
         foreach (db()->query($q) as $r) { $k = (string)round((float)$r['k'], 1); if (!isset($G[$k])) $G[$k] = [(float)$r['k'], (float)$r['la'], (float)$r['lo']]; }
     $A = array_values($G); usort($A, fn($x, $y) => $x[0] <=> $y[0]);

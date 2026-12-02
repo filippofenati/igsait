@@ -74,15 +74,13 @@ function str_importa_righe(int $az, array $righe, string $chi): array
             if ($c4 === '000') continue;
             // cantiere (livello 4 = rapportino)
             $cod = preg_replace('/\D/', '', $r[11]) ?: ($c1 . $c2 . $c3 . $c4);
-            $st = $pdo->prepare('SELECT id FROM str_cantieri WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $cod]); $kid = (int)$st->fetchColumn();
+            $st = $pdo->prepare('SELECT id FROM v_cantieri_strade WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $cod]); $kid = (int)$st->fetchColumn();
             $desc = mb_substr($r[12] !== '' ? $r[12] : $cod, 0, 255);
             if ($kid) {
-                $pdo->prepare("UPDATE str_cantieri SET descrizione = ?, committente_id = ?, aq_id = ?, att_id = ?, odl_id = ?" . ($numRap !== '' ? ', codice_committente = ?' : '') . ", aggiornato = ?, aggiornato_da = ? WHERE id = ?")
-                    ->execute(array_merge([$desc, $com, $aq, $att, $odl], $numRap !== '' ? [mb_substr($numRap, 0, 80)] : [], [$ora, $chi, $kid]));
+                cant_scrivi($kid, ['descrizione' => $desc, 'cliente_id' => $com, 'aq_id' => $aq, 'att_id' => $att, 'odl_id' => $odl] + ($numRap !== '' ? ['codice_committente' => mb_substr($numRap, 0, 80)] : []), 'strade', $az, $chi);
                 $n['cantieri_aggiornati']++;
             } else {
-                $pdo->prepare("INSERT INTO str_cantieri (azienda_id, codice, codice_committente, descrizione, committente_id, aq_id, att_id, odl_id, attivo, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)")
-                    ->execute([$az, $cod, mb_substr($numRap, 0, 80), $desc, $com, $aq, $att, $odl, $ora, $chi]);
+                cant_scrivi(0, ['azienda_id' => $az, 'codice' => $cod, 'codice_committente' => mb_substr($numRap, 0, 80), 'descrizione' => $desc, 'cliente_id' => $com, 'aq_id' => $aq, 'att_id' => $att, 'odl_id' => $odl, 'attivo' => 1], 'strade', $az, $chi);
                 $n['cantieri_nuovi']++;
             }
         }

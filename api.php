@@ -168,7 +168,7 @@ case 'dati':
     $admin = puo($u, 'anagrafiche') || puo($u, 'listini') || puo($u, 'rate') || puo($u, 'analitica') || puo($u, 'preventivi') || puo($u, 'segnalazioni') || puo($u, 'contratti');
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.*, c.ragione_sociale, a.nome AS area, s.nome AS servizio, d.nome AS destinazione, cf.ragione_sociale AS cliente_fatt, az.nome AS azienda, f.nome AS frequenza, f.mesi AS freq_mesi
-        FROM cantieri k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
+        FROM v_cantieri_facility k JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id LEFT JOIN frequenze_fatturazione f ON f.id = k.frequenza_id
         LEFT JOIN aziende az ON az.id = k.azienda_id LEFT JOIN aree a ON a.id = k.area_id LEFT JOIN servizi s ON s.id = k.servizio_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE $w ORDER BY c.ragione_sociale, k.id_riga");
     $st->execute($p);
     $cant = [];
@@ -187,7 +187,7 @@ case 'dati':
             'frequenza' => $r['frequenza'] ?? '', 'fatturazione' => $r['fatturazione'], 'contoRicavoId' => (int)($r['conto_ricavo_id'] ?? 0)];
     }
     if ($admin) {
-        $clienti = db()->query("SELECT c.*, (SELECT COUNT(*) FROM cantieri k WHERE k.cliente_id = c.id) AS n_cantieri,
+        $clienti = db()->query("SELECT c.*, (SELECT COUNT(*) FROM v_cantieri_facility k WHERE k.cliente_id = c.id) AS n_cantieri,
             (SELECT COUNT(*) FROM documenti_cliente d WHERE d.cliente_id = c.id) AS n_documenti,
             (SELECT MIN(d.data_rinnovo) FROM documenti_cliente d WHERE d.cliente_id = c.id AND d.data_rinnovo >= (UTC_DATE() - INTERVAL 60 DAY)) AS prossimo_rinnovo
             FROM clienti c WHERE c.azienda_id = " . AZ() . " AND " . CLI_FACILITY . " ORDER BY ragione_sociale")->fetchAll();
@@ -203,10 +203,10 @@ case 'dati':
         }
     }
     $ass = []; $somm = [];
-    $st = db()->prepare("SELECT s.assunzione_id, s.budget_id FROM assunzioni_sommati s JOIN assunzioni a ON a.id = s.assunzione_id JOIN cantieri k ON k.id = a.cantiere_id WHERE $w");
+    $st = db()->prepare("SELECT s.assunzione_id, s.budget_id FROM assunzioni_sommati s JOIN assunzioni a ON a.id = s.assunzione_id JOIN v_cantieri_facility k ON k.id = a.cantiere_id WHERE $w");
     $st->execute($p);
     foreach ($st as $r) $somm[(int)$r['assunzione_id']][] = (int)$r['budget_id'];
-    $st = db()->prepare("SELECT a.*, k.id_riga AS padre FROM assunzioni a JOIN cantieri k ON k.id = a.cantiere_id WHERE $w ORDER BY a.id_riga");
+    $st = db()->prepare("SELECT a.*, k.id_riga AS padre FROM assunzioni a JOIN v_cantieri_facility k ON k.id = a.cantiere_id WHERE $w ORDER BY a.id_riga");
     $st->execute($p);
     foreach ($st as $r) {
         $ass[] = ['id' => (int)$r['id'], 'idRiga' => (int)$r['id_riga'], 'idPadre' => (int)$r['padre'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendenteId' => (int)$r['dipendente_id'],
@@ -215,7 +215,7 @@ case 'dati':
     }
     // canoni (importi solo a chi vede anagrafiche/contabilità) e budget ore
     $canoni = [];
-    $st = db()->prepare("SELECT cn.*, f.nome AS frequenza, (SELECT MAX(r.periodo_al) FROM rate_fatturazione r WHERE r.canone_id = cn.id) AS fatt_fino FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id WHERE $w ORDER BY cn.inizio IS NULL DESC, cn.inizio, cn.id");
+    $st = db()->prepare("SELECT cn.*, f.nome AS frequenza, (SELECT MAX(r.periodo_al) FROM rate_fatturazione r WHERE r.canone_id = cn.id) AS fatt_fino FROM canoni cn JOIN v_cantieri_facility k ON k.id = cn.cantiere_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id WHERE $w ORDER BY cn.inizio IS NULL DESC, cn.inizio, cn.id");
     $st->execute($p);
     foreach ($st as $r) {
         $x = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'contrattoId' => (int)($r['contratto_id'] ?? 0), 'descrizione' => $r['descrizione'], 'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? ''];
@@ -224,7 +224,7 @@ case 'dati':
         $canoni[] = $x;
     }
     $budgetOre = [];
-    $st = db()->prepare("SELECT b.* FROM budget_ore b JOIN cantieri k ON k.id = b.cantiere_id WHERE $w ORDER BY b.id");
+    $st = db()->prepare("SELECT b.* FROM budget_ore b JOIN v_cantieri_facility k ON k.id = b.cantiere_id WHERE $w ORDER BY b.id");
     $st->execute($p);
     foreach ($st as $r) $budgetOre[] = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'canoneId' => (int)$r['canone_id'], 'descrizione' => $r['descrizione'],
         'inizio' => $r['inizio'] ?? '', 'fine' => $r['fine'] ?? '', 'ore' => json_decode($r['ore'], true), 'insiemeA' => (int)($r['insieme_a'] ?? 0)];
@@ -239,7 +239,7 @@ case 'dati':
     $giust = array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'attivo' => (int)$r['attivo'], 'codicePaghe' => $r['codice_paghe'] ?? ''],
         db()->query('SELECT * FROM giustificativi ORDER BY codice')->fetchAll());
     if ($admin) {
-        $dest = db()->query('SELECT d.*, (SELECT COUNT(*) FROM cantieri k WHERE k.destinazione_id = d.id) AS n_cantieri FROM destinazioni d WHERE d.azienda_id = ' . AZ() . ' ORDER BY nome')->fetchAll();
+        $dest = db()->query('SELECT d.*, (SELECT COUNT(*) FROM v_cantieri_facility k WHERE k.destinazione_id = d.id) AS n_cantieri FROM destinazioni d WHERE d.azienda_id = ' . AZ() . ' ORDER BY nome')->fetchAll();
         foreach ($dest as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['n_cantieri'] = (int)$d['n_cantieri']; $d['note'] = $d['note'] ?? ''; }
         unset($d);
         $dip = db()->query('SELECT d.id, d.nominativo, d.codice_fiscale, d.codice_project, d.attivo, d.note, d.aggiornato, d.aggiornato_da FROM v_dipendenti_facility d WHERE d.azienda_id = ' . AZ() . ' ORDER BY nominativo')->fetchAll();
@@ -274,16 +274,16 @@ case 'mese':
     [$w, $p] = filtro_area($u, 'k');
     $base = array_merge($p, [$y, $m]);
     $stati = [];
-    $st = db()->prepare("SELECT s.* FROM stato_mese s JOIN cantieri k ON k.id = s.cantiere_id WHERE $w AND s.anno = ? AND s.mese = ?");
+    $st = db()->prepare("SELECT s.* FROM stato_mese s JOIN v_cantieri_facility k ON k.id = s.cantiere_id WHERE $w AND s.anno = ? AND s.mese = ?");
     $st->execute($base);
     foreach ($st as $r) $stati[] = ['cantiereId' => (int)$r['cantiere_id'], 'stato' => $r['stato'], 'snapshot' => $r['snapshot'] ? json_decode($r['snapshot'], true) : null,
         'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']];
     $righe = [];
-    $st = db()->prepare("SELECT r.* FROM righe_mese r JOIN cantieri k ON k.id = r.cantiere_id WHERE $w AND r.anno = ? AND r.mese = ? ORDER BY r.id");
+    $st = db()->prepare("SELECT r.* FROM righe_mese r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE $w AND r.anno = ? AND r.mese = ? ORDER BY r.id");
     $st->execute($base);
     foreach ($st as $r) $righe[] = ['id' => (int)$r['id'], 'cantiereId' => (int)$r['cantiere_id'], 'dipendente' => $r['dipendente'], 'note' => $r['note'], 'budgetId' => (int)($r['budget_id'] ?? 0)];
     $celle = [];
-    $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, c.valore FROM celle_manuali c JOIN cantieri k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
+    $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, c.valore FROM celle_manuali c JOIN v_cantieri_facility k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
     $st->execute($base);
     foreach ($st as $r) $celle[] = [(int)$r['cantiere_id'], $r['riga'], (int)$r['giorno'], $r['valore']];
     $da = sprintf('%04d-%02d-01', $y, $m);
@@ -293,7 +293,7 @@ case 'mese':
     $coll = [];
     $st = db()->prepare("SELECT c.cantiere_id, c.riga, c.giorno, r.id AS rid, r.stato, q.id AS qid, q.anno AS qanno, q.numero, q.oggetto, s.id AS sid, s.anno AS sanno, s.numero AS snum, s.oggetto AS sogg
         FROM collegamenti_extra c JOIN rapportini r ON r.id = c.rapportino_id LEFT JOIN richieste_extra q ON q.id = r.richiesta_id LEFT JOIN segnalazioni s ON s.id = r.segnalazione_id
-        JOIN cantieri k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
+        JOIN v_cantieri_facility k ON k.id = c.cantiere_id WHERE $w AND c.anno = ? AND c.mese = ?");
     $st->execute($base);
     foreach ($st as $r) $coll[] = ['cantiereId' => (int)$r['cantiere_id'], 'riga' => $r['riga'], 'giorno' => (int)$r['giorno'], 'rapportinoId' => (int)$r['rid'],
         'stato' => $r['stato'], 'richiestaId' => (int)$r['qid'], 'segnalazioneId' => (int)$r['sid'],
@@ -324,7 +324,7 @@ case 'cella_salva':
     $assPrima = $st->fetch()['codice'] ?? null;
     if ($assPrima && (!$tok || $tok['tipo'] !== 'giornata')) {
         $pdo->prepare('DELETE FROM assenze_giornata WHERE dipendente = ? AND data = ? AND azienda_id = ?')->execute([$dip, $data, AZ()]);
-        $pdo->prepare('DELETE FROM celle_manuali WHERE dipendente = ? AND anno = ? AND mese = ? AND giorno = ? AND valore = ? AND cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ?)')->execute([$dip, $y, $m, $g, $assPrima, AZ()]);
+        $pdo->prepare('DELETE FROM celle_manuali WHERE dipendente = ? AND anno = ? AND mese = ? AND giorno = ? AND valore = ? AND cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ?)')->execute([$dip, $y, $m, $g, $assPrima, AZ()]);
         $avviso = "$assPrima del " . sprintf('%02d/%02d', $g, $m) . " tolto da tutti i cantieri di questo dipendente.";
     }
     if ($tok === null) {
@@ -484,7 +484,7 @@ case 'cantiere_salva':
     $c = $in['cantiere'] ?? null;
     if (!is_array($c)) errore('Dati del cantiere mancanti.');
     if ($modoContratto) {
-        $st = db()->prepare('SELECT * FROM cantieri WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($c['id'] ?? 0), AZ()]); $kc = $st->fetch();
+        $st = db()->prepare('SELECT * FROM v_cantieri_facility WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($c['id'] ?? 0), AZ()]); $kc = $st->fetch();
         if (!$kc) errore('Cantiere non trovato in questa azienda.', 404);
         $c = ['id' => (int)$kc['id'], 'cantiere' => $kc['nome'], 'clienteId' => (int)$kc['cliente_id'], 'inizio' => $kc['inizio'] ?? '', 'fine' => $kc['fine'] ?? '', 'gestione' => $kc['gestione_festivi'],
             'tipologia' => $kc['tipologia'], 'areaId' => (int)($kc['area_id'] ?? 0), 'servizioId' => (int)($kc['servizio_id'] ?? 0), 'destinazioneId' => (int)($kc['destinazione_id'] ?? 0),
@@ -493,8 +493,8 @@ case 'cantiere_salva':
     $nome = testo($c['cantiere'] ?? '', 200, true, 'Cantiere');
     if (!$modoContratto) {   // nome univoco nell'azienda (controllato quando è nuovo o cambia)
         $cid0 = (int)($c['id'] ?? 0);
-        $st = db()->prepare('SELECT nome FROM cantieri WHERE id = ?'); $st->execute([$cid0]); $prima = $st->fetchColumn();
-        $st = db()->prepare('SELECT COUNT(*) FROM cantieri WHERE azienda_id = ? AND LOWER(TRIM(nome)) = LOWER(TRIM(?)) AND id <> ?'); $st->execute([AZ(), $nome, $cid0]);
+        $st = db()->prepare('SELECT nome FROM v_cantieri_facility WHERE id = ?'); $st->execute([$cid0]); $prima = $st->fetchColumn();
+        $st = db()->prepare('SELECT COUNT(*) FROM v_cantieri_facility WHERE azienda_id = ? AND LOWER(TRIM(nome)) = LOWER(TRIM(?)) AND id <> ?'); $st->execute([AZ(), $nome, $cid0]);
         if ($prima !== $nome && (int)$st->fetchColumn()) errore("Esiste già un cantiere chiamato \"$nome\": usa un nome diverso (es. aggiungi il servizio o la sede).");
     }
     $clienteId = (int)($c['clienteId'] ?? 0);
@@ -519,7 +519,7 @@ case 'cantiere_salva':
     $proj = $proj === '' ? null : $proj;
     $cdcP = implode(',', lista_cdc($c['cdcProject'] ?? '')) ?: null;
     if ($proj !== null) {
-        $st = db()->prepare('SELECT nome FROM cantieri WHERE codice_project = ? AND id <> ? AND azienda_id = ?');
+        $st = db()->prepare('SELECT nome FROM v_cantieri_facility WHERE codice_project = ? AND id <> ? AND azienda_id = ?');
         $st->execute([$proj, $id, AZ()]);
         if ($dup = $st->fetch()) errore("Il codice project $proj è già usato dal cantiere \"{$dup['nome']}\".");
     }
@@ -576,16 +576,13 @@ case 'cantiere_salva':
     $pdo->beginTransaction();
     $st0 = $pdo->prepare('SELECT DISTINCT contratto_id FROM canoni WHERE cantiere_id = ? AND contratto_id IS NOT NULL'); $st0->execute([(int)($c['id'] ?? 0)]); $ctPrima = array_map('intval', $st0->fetchAll(PDO::FETCH_COLUMN));
     if ($id) {
-        $st = $pdo->prepare('UPDATE cantieri SET cliente_id = ?, nome = ?, inizio = ?, fine = ?, gestione_festivi = ?, tipologia = ?, area_id = ?, servizio_id = ?,
-            destinazione_id = ?, codice_project = ?, note = ?, cliente_fatt_id = ?, azienda_id = ?, cdc_project = ?,
-            versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND versione = ?');
-        $st->execute([$clienteId, $nome, $ini, $fin, $regola, $tipologia, $areaId, $servId, $destId, $proj, $noteC, $cliFatt, $azId, $cdcP, $u['username'], $id, (int)($c['versione'] ?? 0)]);
+        $st = $pdo->prepare('UPDATE cantieri SET versione = versione + 1 WHERE id = ? AND versione = ?'); $st->execute([$id, (int)($c['versione'] ?? 0)]);
         if ($st->rowCount() === 0) errore('Il cantiere è stato modificato da un altro utente: ricarica e riprova.', 409);
+        cant_scrivi($id, ['cliente_id' => $clienteId, 'nome' => $nome, 'inizio' => $ini, 'fine' => $fin, 'gestione_festivi' => $regola, 'tipologia' => $tipologia, 'area_id' => $areaId, 'servizio_id' => $servId,
+            'destinazione_id' => $destId, 'codice_project' => $proj ?: null, 'note' => $noteC, 'cliente_fatt_id' => $cliFatt, 'azienda_id' => $azId, 'cdc_project' => $cdcP], 'facility', $azId, $u['username']);
     } else {
-        $pdo->prepare('INSERT INTO cantieri (id_riga, cliente_id, nome, inizio, fine, gestione_festivi, ore, tipologia, area_id, servizio_id, destinazione_id, codice_project, note,
-            cliente_fatt_id, azienda_id, cdc_project, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
-            ->execute([prossimo_id_riga(), $clienteId, $nome, $ini, $fin, $regola, json_encode(array_fill(0, 28, 0.0)), $tipologia, $areaId, $servId, $destId, $proj, $noteC, $cliFatt, $azId, $cdcP, $u['username']]);
-        $id = (int)$pdo->lastInsertId();
+        $id = cant_scrivi(0, ['cliente_id' => $clienteId, 'nome' => $nome, 'inizio' => $ini, 'fine' => $fin, 'gestione_festivi' => $regola, 'tipologia' => $tipologia, 'area_id' => $areaId, 'servizio_id' => $servId,
+            'destinazione_id' => $destId, 'codice_project' => $proj ?: null, 'note' => $noteC, 'cliente_fatt_id' => $cliFatt, 'azienda_id' => $azId, 'cdc_project' => $cdcP], 'facility', $azId, $u['username']);
     }
     // elementi tolti dalla scheda
     $tieniC = array_filter(array_column($C, 'id'));
@@ -659,7 +656,7 @@ case 'cantiere_salva':
     $toccati = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
     foreach ($toccati as $ct) {
         $st = $pdo->prepare("SELECT CONCAT(c.numero, '/', c.anno) p, GROUP_CONCAT(DISTINCT COALESCE(cf.ragione_sociale, cl.ragione_sociale) SEPARATOR ', ') f, COUNT(DISTINCT COALESCE(k.cliente_fatt_id, k.cliente_id)) n
-            FROM contratti c JOIN canoni cn ON cn.contratto_id = c.id JOIN cantieri k ON k.id = cn.cantiere_id JOIN clienti cl ON cl.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id WHERE c.id = ? GROUP BY c.id");
+            FROM contratti c JOIN canoni cn ON cn.contratto_id = c.id JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti cl ON cl.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id WHERE c.id = ? GROUP BY c.id");
         $st->execute([$ct]); $x = $st->fetch();
         if ($x && (int)$x['n'] > 1) errore("Il contratto {$x['p']} avrebbe cantieri con clienti di fatturazione diversi ({$x['f']}): il cliente di fatturazione è quello del cantiere e un contratto ne ha uno solo. Metti il cantiere in un altro contratto, oppure correggi il cliente di fatturazione dei cantieri.");
     }
@@ -673,7 +670,7 @@ case 'cantiere_elimina':
     $id = (int)(input()['id'] ?? 0);
     della_azienda('cantieri', $id, 'Cantiere');
     verifica_eliminabile('cantieri', $id, 'il cantiere', 'imposta una data fine per chiuderlo');
-    $st = db()->prepare('SELECT nome FROM cantieri WHERE id = ?');
+    $st = db()->prepare('SELECT nome FROM v_cantieri_facility WHERE id = ?');
     $st->execute([$id]);
     $nome = $st->fetch()['nome'] ?? '';
     db()->prepare('DELETE FROM cantieri WHERE id = ?')->execute([$id]);
@@ -825,9 +822,9 @@ case 'richieste':
             LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
             WHERE r.richiesta_id = q.id) AS ore_collegate
         FROM richieste_extra q JOIN clienti c ON c.id = q.cliente_id LEFT JOIN clienti cf ON cf.id = q.cliente_fatt_id LEFT JOIN destinazioni d ON d.id = q.destinazione_id
-        LEFT JOIN cantieri k0 ON k0.id = q.cantiere_id LEFT JOIN servizi s ON s.id = q.servizio_id
-        WHERE q.azienda_id = " . AZ() . " AND " . ($p ? "((q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE k.id = q.cantiere_id AND $w))
-           OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM cantieri k WHERE (k.cliente_id = q.cliente_id OR k.destinazione_id = q.destinazione_id) AND $w)))" : '1=1') . "
+        LEFT JOIN v_cantieri_facility k0 ON k0.id = q.cantiere_id LEFT JOIN servizi s ON s.id = q.servizio_id
+        WHERE q.azienda_id = " . AZ() . " AND " . ($p ? "((q.cantiere_id IS NOT NULL AND EXISTS (SELECT 1 FROM v_cantieri_facility k WHERE k.id = q.cantiere_id AND $w))
+           OR (q.cantiere_id IS NULL AND EXISTS (SELECT 1 FROM v_cantieri_facility k WHERE (k.cliente_id = q.cliente_id OR k.destinazione_id = q.destinazione_id) AND $w)))" : '1=1') . "
         ORDER BY q.anno DESC, q.numero DESC";
     $st = db()->prepare($sql);
     $st->execute($p ? array_merge($p, $p) : []);
@@ -900,7 +897,7 @@ case 'rapportini':
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
         (SELECT MAX(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS al,
         (SELECT COUNT(*) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS n_celle
-        FROM rapportini r JOIN richieste_extra q ON q.id = r.richiesta_id JOIN cantieri k ON k.id = r.cantiere_id JOIN clienti c ON c.id = k.cliente_id
+        FROM rapportini r JOIN richieste_extra q ON q.id = r.richiesta_id JOIN v_cantieri_facility k ON k.id = r.cantiere_id JOIN clienti c ON c.id = k.cliente_id
         LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE $w ORDER BY r.id DESC");
     $st->execute($p);
     $rows = $st->fetchAll();
@@ -1214,7 +1211,7 @@ case 'riepilogo_extra':
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT k.id, cm.mese, SUM(" . sql_ore_cella() . ") AS ore,
         SUM(CASE WHEN ce.id IS NULL THEN 0 ELSE " . sql_ore_cella() . " END) AS collegate
-        FROM celle_manuali cm JOIN cantieri k ON k.id = cm.cantiere_id
+        FROM celle_manuali cm JOIN v_cantieri_facility k ON k.id = cm.cantiere_id
         LEFT JOIN collegamenti_extra ce ON ce.cantiere_id = cm.cantiere_id AND ce.anno = cm.anno AND ce.mese = cm.mese AND ce.riga = cm.riga AND ce.giorno = cm.giorno
         WHERE k.tipologia = 'extra' AND cm.anno = ? AND $w GROUP BY k.id, cm.mese");
     $st->execute(array_merge([$y], $p));
@@ -1283,14 +1280,14 @@ case 'destinazione_da_cantiere':
     $u = richiedi_perm('anagrafiche', 'M');
     $in = input();
     $ids = !empty($in['tutti'])
-        ? array_map('intval', array_column(db()->query('SELECT id FROM cantieri WHERE destinazione_id IS NULL AND azienda_id = ' . AZ())->fetchAll(), 'id'))
+        ? array_map('intval', array_column(db()->query('SELECT id FROM v_cantieri_facility WHERE destinazione_id IS NULL AND azienda_id = ' . AZ())->fetchAll(), 'id'))
         : [(int)($in['cantiereId'] ?? 0)];
     $pdo = db();
     $pdo->beginTransaction();
     $create = 0; $collegati = 0; $ultima = null;
     $trova = $pdo->prepare('SELECT id FROM destinazioni WHERE nome = ? AND cliente_id = ? AND azienda_id = ' . AZ());
     foreach ($ids as $kid) {
-        $st = $pdo->prepare('SELECT id, nome, cliente_id FROM cantieri WHERE id = ? AND azienda_id = ?');
+        $st = $pdo->prepare('SELECT id, nome, cliente_id FROM v_cantieri_facility WHERE id = ? AND azienda_id = ?');
         $st->execute([$kid, AZ()]);
         $k = $st->fetch();
         if (!$k) errore('Cantiere non trovato.', 404);
@@ -1316,7 +1313,7 @@ case 'listini':
     richiedi_perm('listini', 'L');
     $L = db()->query('SELECT l.*, c.ragione_sociale AS cliente, k.nome AS cantiere, kc.ragione_sociale AS cliente_cantiere,
         (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) AS n_righe
-        FROM listini l LEFT JOIN clienti c ON c.id = l.cliente_id LEFT JOIN cantieri k ON k.id = l.cantiere_id LEFT JOIN clienti kc ON kc.id = k.cliente_id
+        FROM listini l LEFT JOIN clienti c ON c.id = l.cliente_id LEFT JOIN v_cantieri_facility k ON k.id = l.cantiere_id LEFT JOIN clienti kc ON kc.id = k.cliente_id
         WHERE l.azienda_id = ' . AZ() . '
         ORDER BY COALESCE(c.ragione_sociale, kc.ragione_sociale), l.cantiere_id IS NOT NULL, k.nome, l.valido_dal DESC')->fetchAll();
     $righe = [];
@@ -1458,7 +1455,7 @@ case 'rate':
         }
     }
     // rate già segnate per questo mese il cui cantiere non ha più canone (per non perderle di vista)
-    $st = db()->prepare('SELECT r.*, k.nome, c.ragione_sociale FROM rate_fatturazione r JOIN cantieri k ON k.id = r.cantiere_id JOIN clienti c ON c.id = COALESCE(r.cliente_fatt_id, k.cliente_id) WHERE r.anno = ? AND r.mese = ? AND r.azienda_id = ?');
+    $st = db()->prepare('SELECT r.*, k.nome, c.ragione_sociale FROM rate_fatturazione r JOIN v_cantieri_facility k ON k.id = r.cantiere_id JOIN clienti c ON c.id = COALESCE(r.cliente_fatt_id, k.cliente_id) WHERE r.anno = ? AND r.mese = ? AND r.azienda_id = ?');
     $st->execute([$y, $m, AZ()]);
     $giaIn = array_flip(array_map(fn($o) => $o['rataId'], $out));
     foreach ($st as $f) if (!isset($giaIn[(int)$f['id']])) $out[] = ['aziendaId' => (int)($f['azienda_id'] ?? 0), 'azienda' => nome_azienda($f['azienda_id']), 'dal' => $f['periodo_dal'], 'al' => $f['periodo_al'], 'anno' => (int)$f['anno'], 'mese' => (int)$f['mese'], 'mesi' => (int)$f['mesi'],
@@ -1516,7 +1513,7 @@ case 'analitica':
     if ($y < 2000 || $m < 0 || $m > 12) errore('Periodo non valido.');
     $st = db()->prepare('SELECT ma.*, pc.codice AS conto_codice, pc.descrizione AS conto, pc.tipo, k.nome AS cantiere, k.codice_project, c.ragione_sociale AS cliente,
         cf.ragione_sociale AS cliente_fatt, d.nome AS destinazione, s.nome AS servizio, a.nome AS area, az.nome AS azienda
-        FROM movimenti_analitici ma LEFT JOIN aziende az ON az.id = ma.azienda_id JOIN piano_conti pc ON pc.id = ma.conto_id LEFT JOIN cantieri k ON k.id = ma.cantiere_id LEFT JOIN clienti c ON c.id = ma.cliente_id
+        FROM movimenti_analitici ma LEFT JOIN aziende az ON az.id = ma.azienda_id JOIN piano_conti pc ON pc.id = ma.conto_id LEFT JOIN v_cantieri_facility k ON k.id = ma.cantiere_id LEFT JOIN clienti c ON c.id = ma.cliente_id
         LEFT JOIN clienti cf ON cf.id = ma.cliente_fatt_id LEFT JOIN destinazioni d ON d.id = ma.destinazione_id LEFT JOIN servizi s ON s.id = ma.servizio_id LEFT JOIN aree a ON a.id = ma.area_id
         WHERE ma.azienda_id = ' . AZ() . ' AND ma.anno = ? AND (? = 0 OR ma.mese = ?) ORDER BY ma.mese, c.ragione_sociale, k.nome, pc.tipo DESC, pc.codice');
     $st->execute([$y, $m, $m]);
@@ -1587,7 +1584,7 @@ case 'movimento_salva':
     $desc = testo($in['descrizione'] ?? '', 255, false, 'Descrizione');
     $cid = id_o_null('cantieri', $in['cantiereId'] ?? 0, 'Cantiere');
     $k = null;
-    if ($cid) { $st = db()->prepare('SELECT * FROM cantieri WHERE id = ?'); $st->execute([$cid]); $k = $st->fetch(); }
+    if ($cid) { $st = db()->prepare('SELECT * FROM v_cantieri_facility WHERE id = ?'); $st->execute([$cid]); $k = $st->fetch(); }
     else $k = ['cliente_id' => null, 'cliente_fatt_id' => null];
     $k['azienda_id'] = AZ();
     $val = [$y, $m, $cid, $conto, $imp * $neg, $desc, $k['cliente_id'] ?? null, $cid ? ($k['cliente_fatt_id'] ?: $k['cliente_id']) : null, $k['destinazione_id'] ?? null, $k['servizio_id'] ?? null, $k['area_id'] ?? null, $k['tipologia'] ?? '', $k['azienda_id'] ?? null];
@@ -1634,7 +1631,7 @@ case 'destinazione_salva':
     ];
     if (!$campi['cliente_id']) errore('Indica il cliente di cui è sede la destinazione.'); della_azienda('clienti', $campi['cliente_id'], 'Cliente');
     $id = (int)($in['id'] ?? 0);
-    if ($id) { $st = db()->prepare('SELECT COUNT(*) FROM cantieri WHERE destinazione_id = ? AND cliente_id <> ?'); $st->execute([$id, $campi['cliente_id']]); if ((int)$st->fetchColumn()) errore('La destinazione è usata da cantieri di un altro cliente: non puoi cambiarle cliente.'); }
+    if ($id) { $st = db()->prepare('SELECT COUNT(*) FROM v_cantieri_facility WHERE destinazione_id = ? AND cliente_id <> ?'); $st->execute([$id, $campi['cliente_id']]); if ((int)$st->fetchColumn()) errore('La destinazione è usata da cantieri di un altro cliente: non puoi cambiarle cliente.'); }
     $st = db()->prepare('SELECT id FROM destinazioni WHERE nome = ? AND id <> ? AND azienda_id = ?');
     $st->execute([$campi['nome'], $id, AZ()]);
     if ($st->fetch()) errore('Esiste già una destinazione con questo nome.');
@@ -1698,7 +1695,7 @@ case 'dipendente_salva':
         if ($vecchio !== $n) {   // il nome è cambiato: aggiorno righe, celle e assenze
             $pdo->prepare('UPDATE assunzioni SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
             $pdo->prepare('UPDATE righe_mese SET dipendente = ? WHERE dipendente_id = ?')->execute([$nome, $id]);
-            $pdo->prepare('UPDATE celle_manuali SET dipendente = ? WHERE dipendente = ? AND cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ?)')->execute([$n, $vecchio, AZ()]);
+            $pdo->prepare('UPDATE celle_manuali SET dipendente = ? WHERE dipendente = ? AND cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ?)')->execute([$n, $vecchio, AZ()]);
             $pdo->prepare('UPDATE assenze_giornata SET dipendente = ? WHERE dipendente = ? AND azienda_id = ?')->execute([$n, $vecchio, AZ()]);
         }
     } else {
@@ -1723,7 +1720,7 @@ case 'budget':
     richiedi_perm('anagrafiche', 'L');
     $cid = (int)($_GET['cantiere'] ?? 0);
     $y = (int)($_GET['anno'] ?? 0);
-    $where = 'b.anno = ? AND b.cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ' . AZ() . ')';
+    $where = 'b.anno = ? AND b.cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ' . AZ() . ')';
     $par = [$y];
     if ($cid) { $where .= ' AND b.cantiere_id = ?'; $par[] = $cid; }
     $st = db()->prepare("SELECT b.*, a.codice, a.descrizione, a.um, a.categoria FROM budget_mat b JOIN articoli a ON a.id = b.articolo_id WHERE $where ORDER BY a.codice");
@@ -1775,7 +1772,7 @@ case 'budget_duplica':
     if (!$dest) errore('Seleziona almeno un cantiere di destinazione.');
     if ($y < 2000 || $y > 2100) errore('Anno non valido.');
     $ph = implode(',', array_fill(0, count($ids), '?'));
-    $st = db()->prepare("SELECT * FROM budget_mat WHERE id IN ($ph) AND cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = " . AZ() . ")");
+    $st = db()->prepare("SELECT * FROM budget_mat WHERE id IN ($ph) AND cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = " . AZ() . ")");
     $st->execute($ids);
     $righe = $st->fetchAll();
     if (!$righe) errore('Righe di budget non trovate.');
@@ -1801,7 +1798,7 @@ case 'budget_duplica':
 
 case 'budget_elimina':
     richiedi_perm('anagrafiche', 'M');
-    db()->prepare('DELETE FROM budget_mat WHERE id = ? AND cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ?)')->execute([(int)(input()['id'] ?? 0), AZ()]);
+    db()->prepare('DELETE FROM budget_mat WHERE id = ? AND cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ?)')->execute([(int)(input()['id'] ?? 0), AZ()]);
     registra('budget_elimina');
     json_out(['ok' => true]);
 
@@ -1863,18 +1860,17 @@ case 'importa_anagrafiche':
         $reg = regola_valida($k['gestione'] ?? '');
         $ore = isset($k['ore']) ? ore_valide($k['ore'], 9999) : null;
         $id = null;
-        if ($proj !== '') { $st = $pdo->prepare('SELECT id FROM cantieri WHERE codice_project = ? AND azienda_id = ?'); $st->execute([$proj, AZ()]); $id = $st->fetch()['id'] ?? null; }
-        if (!$id) { $st = $pdo->prepare('SELECT id FROM cantieri WHERE cliente_id = ? AND nome = ?'); $st->execute([$cliId, $nome]); $id = $st->fetch()['id'] ?? null; }
+        if ($proj !== '') { $st = $pdo->prepare('SELECT id FROM v_cantieri_facility WHERE codice_project = ? AND azienda_id = ?'); $st->execute([$proj, AZ()]); $id = $st->fetch()['id'] ?? null; }
+        if (!$id) { $st = $pdo->prepare('SELECT id FROM v_cantieri_facility WHERE cliente_id = ? AND nome = ?'); $st->execute([$cliId, $nome]); $id = $st->fetch()['id'] ?? null; }
         if ($id) {
-            $pdo->prepare('UPDATE cantieri SET nome = ?, cliente_id = ?, destinazione_id = ?, servizio_id = ?, area_id = ?, tipologia = ?, codice_project = ?, inizio = ?, fine = ?, gestione_festivi = ?'
-                . ($ore !== null ? ', ore = ?' : '') . ($azId ? ', azienda_id = ?' : '') . ', versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
-                ->execute(array_merge([$nome, $cliId, $destId, $servId, $areaId, $tip, $proj ?: null, $ini, $fin, $reg], $ore !== null ? [$ore] : [], $azId ? [$azId] : [], [$u['username'], $id]));
+            $pdo->prepare('UPDATE cantieri SET versione = versione + 1 WHERE id = ?')->execute([$id]);
+            cant_scrivi((int)$id, ['nome' => $nome, 'cliente_id' => $cliId, 'destinazione_id' => $destId, 'servizio_id' => $servId, 'area_id' => $areaId, 'tipologia' => $tip, 'codice_project' => $proj ?: null,
+                'inizio' => $ini, 'fine' => $fin, 'gestione_festivi' => $reg] + ($ore !== null ? ['ore' => $ore] : []) + ($azId ? ['azienda_id' => $azId] : []), 'facility', AZ(), $u['username']);
             $cont['cantAgg']++;
             if ($ore !== null && !ore_su_budget((int)$id, $ore, $ini, $u['username'])) $avvisi[] = "$riga: il cantiere ha più budget ore, il mese teorico non è stato aggiornato (modificalo nella scheda del cantiere).";
         } else {
-            $pdo->prepare('INSERT INTO cantieri (id_riga, cliente_id, nome, inizio, fine, gestione_festivi, ore, tipologia, area_id, servizio_id, destinazione_id, codice_project, azienda_id, aggiornato_da)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                ->execute([prossimo_id_riga(), $cliId, $nome, $ini, $fin, $reg, $ore ?? json_encode(array_fill(0, 28, 0.0)), $tip, $areaId, $servId, $destId, $proj ?: null, $azId, $u['username']]);
+            cant_scrivi(0, ['cliente_id' => $cliId, 'nome' => $nome, 'inizio' => $ini, 'fine' => $fin, 'gestione_festivi' => $reg, 'ore' => $ore ?? json_encode(array_fill(0, 28, 0.0)), 'tipologia' => $tip,
+                'area_id' => $areaId, 'servizio_id' => $servId, 'destinazione_id' => $destId, 'codice_project' => $proj ?: null, 'azienda_id' => $azId], 'facility', AZ(), $u['username']);
             $cont['cantNuovi']++;
             if ($tip !== 'extra') ore_su_budget((int)$pdo->lastInsertId(), $ore ?? json_encode(array_fill(0, 28, 0.0)), $ini, $u['username']);
         }
@@ -1960,7 +1956,7 @@ case 'azzera_dati':
     }
     // collegamenti rimasti senza oggetto
     $pdo->exec('UPDATE preventivi SET richiesta_id = NULL WHERE richiesta_id IS NOT NULL AND richiesta_id NOT IN (SELECT id FROM richieste_extra)');
-    foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda', 'str_cantiere' => 'str_cantieri', 'str_aq' => 'str_accordi_quadro', 'str_att' => 'str_attuativi', 'str_odl' => 'str_odl', 'str_dipendente' => 'dipendenti'] as $og => $tab) $pdo->exec("DELETE FROM documenti_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
+    foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda', 'str_cantiere' => 'cantieri', 'str_aq' => 'str_accordi_quadro', 'str_att' => 'str_attuativi', 'str_odl' => 'str_odl', 'str_dipendente' => 'dipendenti'] as $og => $tab) $pdo->exec("DELETE FROM documenti_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
     $pdo->commit();
     registra('azzeramento_dati', ($d['nome'] ?? '') . ' ' . nome_azienda(AZ()) . ': ' . implode(', ', $scelti) . ' ' . json_encode($conti));
     json_out(['ok' => true, 'eliminati' => $conti, 'copia' => "allegati/backup_azzeramenti/azzeramento_$stamp.json", 'backupDb' => "allegati/backup_db/{$bk['file']}"]);
@@ -1989,18 +1985,16 @@ case 'importa':
         $idsP = array_map(fn($p) => (int)($p['idRiga'] ?? 0), $P);
         $idsA = array_map(fn($a) => (int)($a['idRiga'] ?? 0), $A);
         // solo i cantieri dell'azienda su cui si sta lavorando
-        $pdo->exec('DELETE FROM assunzioni WHERE cantiere_id IN (SELECT id FROM cantieri WHERE azienda_id = ' . AZ() . ')' . ($idsA ? ' AND id_riga NOT IN (' . implode(',', $idsA) . ')' : ''));
-        $pdo->exec("DELETE FROM cantieri WHERE azienda_id = " . AZ() . " AND id NOT IN (SELECT cantiere_id FROM stato_mese WHERE stato <> 'da_inserire')
+        $pdo->exec('DELETE FROM assunzioni WHERE cantiere_id IN (SELECT id FROM v_cantieri_facility WHERE azienda_id = ' . AZ() . ')' . ($idsA ? ' AND id_riga NOT IN (' . implode(',', $idsA) . ')' : ''));
+        $pdo->exec("DELETE FROM cantieri WHERE azienda_id = " . AZ() . " AND id IN (SELECT cantiere_id FROM cantieri_facility) AND id NOT IN (SELECT cantiere_id FROM stato_mese WHERE stato <> 'da_inserire')
             AND id NOT IN (SELECT cantiere_id FROM rate_fatturazione) AND id NOT IN (SELECT cantiere_id FROM movimenti_analitici WHERE cantiere_id IS NOT NULL)
-            AND id NOT IN (SELECT cantiere_id FROM rapportini)" . ($idsP ? ' AND id_riga NOT IN (' . implode(',', $idsP) . ')' : ''));
+            AND id NOT IN (SELECT cantiere_id FROM rapportini)" . ($idsP ? ' AND id NOT IN (SELECT cantiere_id FROM cantieri_facility WHERE id_riga IN (' . implode(',', $idsP) . '))' : ''));
     }
     $trovaCliente = $pdo->prepare('SELECT id FROM clienti WHERE LOWER(ragione_sociale) = LOWER(?) AND azienda_id = ' . AZ() . ' LIMIT 1');
     $nuovoCliente = $pdo->prepare('INSERT INTO clienti (ragione_sociale, aggiornato, aggiornato_da, azienda_id) VALUES (?, UTC_TIMESTAMP(), ?, ' . AZ() . ')');
-    $altraAz = $pdo->prepare('SELECT azienda_id FROM cantieri WHERE id_riga = ?');
-    $upP = $pdo->prepare('INSERT INTO cantieri (id_riga, cliente_id, nome, inizio, fine, gestione_festivi, ore, aggiornato, aggiornato_da, azienda_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ' . AZ() . ')
-        ON DUPLICATE KEY UPDATE cliente_id = VALUES(cliente_id), nome = VALUES(nome), inizio = VALUES(inizio), fine = VALUES(fine),
-        gestione_festivi = VALUES(gestione_festivi), ore = VALUES(ore), versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)');
+    $altraAz = $pdo->prepare('SELECT azienda_id FROM v_cantieri_facility WHERE id_riga = ?');
+    $idDaRiga = $pdo->prepare('SELECT id FROM v_cantieri_facility WHERE id_riga = ?');
+
     foreach ($P as $p) {
         $idr = (int)($p['idRiga'] ?? 0);
         if ($idr <= 0) continue;
@@ -2010,12 +2004,15 @@ case 'importa':
         $trovaCliente->execute([$cli]);
         $cid = $trovaCliente->fetch()['id'] ?? null;
         if (!$cid) { $nuovoCliente->execute([$cli, $u['username']]); $cid = (int)$pdo->lastInsertId(); anag_div('clienti', $cid, 'facility', AZ()); $nuoviClienti++; }
-        $upP->execute([$idr, $cid, testo($p['cantiere'] ?? '', 200) ?: "Cantiere $idr", data_iso($p['inizio'] ?? '', "riga $idr"), data_iso($p['fine'] ?? '', "riga $idr"),
-            regola_valida($p['gestione'] ?? ''), ore_valide($p['ore'] ?? null, 9999), $u['username']]);
-        $trovaCant0 = $pdo->prepare('SELECT id, inizio FROM cantieri WHERE id_riga = ?'); $trovaCant0->execute([$idr]); $kk = $trovaCant0->fetch();
+        $campiP = ['cliente_id' => $cid, 'nome' => testo($p['cantiere'] ?? '', 200) ?: "Cantiere $idr", 'inizio' => data_iso($p['inizio'] ?? '', "riga $idr"), 'fine' => data_iso($p['fine'] ?? '', "riga $idr"),
+            'gestione_festivi' => regola_valida($p['gestione'] ?? ''), 'ore' => ore_valide($p['ore'] ?? null, 9999)];
+        $idDaRiga->execute([$idr]);
+        if ($idEs = (int)$idDaRiga->fetchColumn()) { $pdo->prepare('UPDATE cantieri SET versione = versione + 1 WHERE id = ?')->execute([$idEs]); cant_scrivi($idEs, $campiP, 'facility', AZ(), $u['username']); }
+        else cant_scrivi(0, $campiP + ['id_riga' => $idr], 'facility', AZ(), $u['username']);
+        $trovaCant0 = $pdo->prepare('SELECT id, inizio FROM v_cantieri_facility WHERE id_riga = ?'); $trovaCant0->execute([$idr]); $kk = $trovaCant0->fetch();
         if ($kk && !ore_su_budget((int)$kk['id'], ore_valide($p['ore'] ?? null, 9999), $kk['inizio'], $u['username'])) $avvisi[] = "Cantiere Id $idr: ha più budget ore, il mese teorico non è stato aggiornato.";
     }
-    $trovaCant = $pdo->prepare('SELECT id FROM cantieri WHERE id_riga = ? AND azienda_id = ' . AZ());
+    $trovaCant = $pdo->prepare('SELECT id FROM v_cantieri_facility WHERE id_riga = ? AND azienda_id = ' . AZ());
     $upA = $pdo->prepare('INSERT INTO assunzioni (id_riga, cantiere_id, dipendente, dipendente_id, cantiere_testo, inizio, fine, ore, aggiornato, aggiornato_da, budget_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)
         ON DUPLICATE KEY UPDATE cantiere_id = VALUES(cantiere_id), dipendente = VALUES(dipendente), dipendente_id = VALUES(dipendente_id), cantiere_testo = VALUES(cantiere_testo),
@@ -2073,7 +2070,7 @@ case 'paghe':
     foreach ($st as $r) $dipDaKey['x' . $r['id']] = (int)($r['dipendente_id'] ?? 0);
     $dipNome = []; $dipInfo = [];
     foreach (db()->query('SELECT id, nominativo, nominativo_norm, codice_fiscale, codice_project FROM v_dipendenti_facility WHERE azienda_id = ' . AZ()) as $d) { $dipNome[$d['nominativo_norm']] = (int)$d['id']; $dipInfo[(int)$d['id']] = $d; }
-    $st = db()->prepare("SELECT s.snapshot, k.id, k.nome, k.codice_project FROM stato_mese s JOIN cantieri k ON k.id = s.cantiere_id
+    $st = db()->prepare("SELECT s.snapshot, k.id, k.nome, k.codice_project FROM stato_mese s JOIN v_cantieri_facility k ON k.id = s.cantiere_id
         WHERE s.anno = ? AND s.mese = ? AND s.stato = 'controllato' AND k.azienda_id = ? ORDER BY k.codice_project, k.nome");
     $st->execute([$y, $m, $az]);
     $D = [];
@@ -2127,7 +2124,7 @@ case 'paghe':
     $L = array_values($D);
     usort($L, fn($a, $b) => strcmp($a['nome'], $b['nome']));
     // cantieri dell'azienda attivi nel mese ma non ancora Controllati
-    $st = db()->prepare("SELECT k.nome, COALESCE(s.stato, 'da_inserire') AS stato FROM cantieri k LEFT JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ?
+    $st = db()->prepare("SELECT k.nome, COALESCE(s.stato, 'da_inserire') AS stato FROM v_cantieri_facility k LEFT JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ?
         WHERE k.azienda_id = ? AND (k.inizio IS NULL OR k.inizio <= ?) AND (k.fine IS NULL OR k.fine >= ?) AND COALESCE(s.stato, 'da_inserire') <> 'controllato'
         AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id) OR EXISTS (SELECT 1 FROM righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ?)) ORDER BY k.nome");
     $st->execute([$y, $m, $az, $ultimo, $primo, $y, $m]);
@@ -2193,7 +2190,7 @@ case 'prj_stato':
     $I = array_map(fn($r) => ['id' => (int)$r['id'], 'file' => $r['file'], 'stato' => $r['stato'], 'dal' => $r['dal'] ?? '', 'al' => $r['al'] ?? '', 'mesi' => $r['mesi'] ?? '', 'rami' => $r['rami'], 'righe' => (int)$r['righe'],
         'sostituite' => (int)$r['sostituite'], 'ricavi' => (float)$r['ricavi'], 'costi' => (float)$r['costi'], 'creato' => $r['creato'], 'creatoDa' => $r['creato_da']], $st->fetchAll());
     $cant = [];
-    $st = db()->prepare('SELECT k.id, k.nome, k.cdc_project, k.codice_project, k.tipologia, k.cliente_id, c.ragione_sociale FROM cantieri k JOIN clienti c ON c.id = k.cliente_id WHERE k.azienda_id = ? ORDER BY c.ragione_sociale, k.nome');
+    $st = db()->prepare('SELECT k.id, k.nome, k.cdc_project, k.codice_project, k.tipologia, k.cliente_id, c.ragione_sociale FROM v_cantieri_facility k JOIN clienti c ON c.id = k.cliente_id WHERE k.azienda_id = ? ORDER BY c.ragione_sociale, k.nome');
     $st->execute([AZ()]);
     foreach ($st as $r) $cant[] = ['id' => (int)$r['id'], 'nome' => $r['nome'], 'cliente' => $r['ragione_sociale'], 'clienteId' => (int)$r['cliente_id'], 'cdc' => lista_cdc($r['cdc_project'] ?? ''), 'codiceProject' => $r['codice_project'] ?? '', 'tipologia' => $r['tipologia']];
     $cdc = db()->query("SELECT pa.cdc, MAX(pa.cdc_desc) d, MAX(pa.cdc_l1) l1, MAX(pa.cdc_l2) l2, MAX(pa.cdc_l3) l3, SUM(pa.ricavi) r, SUM(pa.costi) c, COUNT(*) n, MIN(pa.anno * 100 + pa.mese) dal, MAX(pa.anno * 100 + pa.mese) al
@@ -2320,12 +2317,13 @@ case 'prj_cdc_collega':
     della_azienda('cantieri', $cid, 'Cantiere');
     $cdc = preg_replace('/[^0-9A-Za-z]/', '', (string)($in['cdc'] ?? ''));
     if ($cdc === '') errore('Centro di costo mancante.');
-    $st = db()->prepare('SELECT cdc_project FROM cantieri WHERE id = ?');
+    $st = db()->prepare('SELECT cdc_project FROM v_cantieri_facility WHERE id = ?');
     $st->execute([$cid]);
     $L = lista_cdc($st->fetch()['cdc_project'] ?? '');
     $togli = ($in['azione'] ?? '') === 'togli';
     $L = $togli ? array_values(array_diff($L, [$cdc])) : array_values(array_unique(array_merge($L, [$cdc])));
-    db()->prepare('UPDATE cantieri SET cdc_project = ?, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$L ? implode(',', $L) : null, $u['username'], $cid]);
+    db()->prepare('UPDATE cantieri SET versione = versione + 1 WHERE id = ?')->execute([$cid]);
+    cant_scrivi($cid, ['cdc_project' => $L ? implode(',', $L) : null], 'facility', AZ(), $u['username']);
     registra('cdc_collega', "cantiere $cid " . ($togli ? '-' : '+') . " $cdc");
     json_out(['ok' => true]);
 
@@ -2338,10 +2336,8 @@ case 'prj_cdc_generale':
     $nome = testo($in['nome'] ?? '', 200, true, 'Nome del cantiere');
     $cli = (int)($in['clienteId'] ?? 0);
     della_azienda('clienti', $cli, 'Cliente');
-    db()->prepare("INSERT INTO cantieri (id_riga, cliente_id, nome, gestione_festivi, ore, tipologia, cdc_project, azienda_id, note, aggiornato, aggiornato_da)
-        VALUES (?, ?, ?, 'Previsto', ?, 'generale', ?, ?, ?, UTC_TIMESTAMP(), ?)")
-        ->execute([prossimo_id_riga(), $cli, $nome, json_encode(array_fill(0, 28, 0.0)), $cdc, AZ(), "Cantiere generale: costi e ricavi comuni del centro di costo $cdc di Project.", $u['username']]);
-    $id = (int)db()->lastInsertId();
+    $id = cant_scrivi(0, ['cliente_id' => $cli, 'nome' => $nome, 'gestione_festivi' => 'Previsto', 'tipologia' => 'generale', 'cdc_project' => $cdc, 'codice' => 'GEN-' . $cdc,
+        'note' => "Cantiere generale: costi e ricavi comuni del centro di costo $cdc di Project."], 'facility', AZ(), $u['username']);
     registra('cdc_generale', "$nome ($cdc)");
     json_out(['ok' => true, 'id' => $id]);
 
@@ -2379,7 +2375,7 @@ case 'confronto':
     $st->execute([$y, $m1, $m2]);
     $prj = array_map(fn($r) => [$r['cdc'], $r['ym'], (int)$r['conto'], $r['vds'], (float)$r['r'], (float)$r['c'], (float)$r['q'], (int)$r['n'], $r['d']], $st->fetchAll());
     [$w, $p] = filtro_area($u, 'k');
-    $st = db()->prepare("SELECT b.cantiere_id, b.mesi, a.conto_id, a.codice, a.descrizione FROM budget_mat b JOIN articoli a ON a.id = b.articolo_id JOIN cantieri k ON k.id = b.cantiere_id WHERE b.anno = ? AND $w");
+    $st = db()->prepare("SELECT b.cantiere_id, b.mesi, a.conto_id, a.codice, a.descrizione FROM budget_mat b JOIN articoli a ON a.id = b.articolo_id JOIN v_cantieri_facility k ON k.id = b.cantiere_id WHERE b.anno = ? AND $w");
     $st->execute(array_merge([$y], $p));
     $bud = array_map(fn($r) => [(int)$r['cantiere_id'], (int)($r['conto_id'] ?? 0), json_decode($r['mesi'], true), $r['codice'] . ' ' . $r['descrizione']], $st->fetchAll());
     // richieste extra: valore (rendicontazione, o importo) nel mese di chiusura dei rapportini
@@ -2763,7 +2759,7 @@ case 'acc_aree':
     $u = richiedi_amministratore();
     $d = acc_divisione($u, (int)($_GET['divisione'] ?? 0));
     $st = db()->prepare("SELECT a.*, (SELECT COUNT(*) FROM utenti_accessi x WHERE x.area_id = a.id) n_ut,
-        (SELECT COUNT(*) FROM cantieri k WHERE k.area_id = a.id) + (SELECT COUNT(*) FROM str_cantieri k WHERE k.area_id = a.id) n_cant,
+        (SELECT COUNT(*) FROM v_cantieri_facility k WHERE k.area_id = a.id) + (SELECT COUNT(*) FROM v_cantieri_strade k WHERE k.area_id = a.id) n_cant,
         (SELECT COUNT(*) FROM movimenti_analitici m WHERE m.area_id = a.id) + (SELECT COUNT(*) FROM rda r WHERE r.area_id = a.id) n_altro FROM aree a WHERE a.divisione_id = ? ORDER BY a.nome");
     $st->execute([$d['id']]);
     json_out(['aree' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome'], 'attivo' => (int)$a['attivo'], 'utenti' => (int)$a['n_ut'], 'cantieri' => (int)$a['n_cant'], 'altro' => (int)$a['n_altro']], $st->fetchAll())]);
@@ -2787,7 +2783,7 @@ case 'acc_area_elimina':
     $d = acc_divisione($u, (int)($in['divisioneId'] ?? 0));
     $id = area_della_divisione($in['id'] ?? 0, (int)$d['id']);
     if (!$id) errore('Area non trovata.', 404);
-    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM utenti_accessi WHERE area_id = ?) + (SELECT COUNT(*) FROM cantieri WHERE area_id = ?) + (SELECT COUNT(*) FROM str_cantieri WHERE area_id = ?)
+    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM utenti_accessi WHERE area_id = ?) + (SELECT COUNT(*) FROM v_cantieri_facility WHERE area_id = ?) + (SELECT COUNT(*) FROM v_cantieri_strade WHERE area_id = ?)
         + (SELECT COUNT(*) FROM movimenti_analitici WHERE area_id = ?) + (SELECT COUNT(*) FROM rda WHERE area_id = ?)');
     $st->execute([$id, $id, $id, $id, $id]);
     if ((int)$st->fetchColumn()) errore("L'area è usata da utenti, cantieri, movimenti o richieste d'acquisto: rendila non attiva invece di eliminarla.");
@@ -3132,7 +3128,7 @@ case 'segnalazioni':
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'segnalazione' AND a.ref_id = s.id) AS n_allegati,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN rapportini r ON r.id = ce.rapportino_id LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
             WHERE r.segnalazione_id = s.id OR (s.richiesta_id IS NOT NULL AND r.richiesta_id = s.richiesta_id)) AS ore
-        FROM segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN cantieri k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
+        FROM segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN v_cantieri_facility k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
         LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN richieste_extra q ON q.id = s.richiesta_id
         WHERE s.azienda_id = ? AND (s.cantiere_id IS NULL OR $w) ORDER BY s.anno DESC, s.numero DESC");
     $st->execute(array_merge([AZ()], $p));
@@ -3154,7 +3150,7 @@ case 'segnalazione_salva':
     $cant = id_o_null('cantieri', $in['cantiereId'] ?? 0, 'Cantiere');
     if ($cant) { della_azienda('cantieri', $cant, 'Cantiere'); cantiere_visibile($u, $cant); }
     $dest = id_o_null('destinazioni', $in['destinazioneId'] ?? 0, 'Destinazione');
-    if ($cant && !$dest) { $x = db()->prepare('SELECT destinazione_id FROM cantieri WHERE id = ?'); $x->execute([$cant]); $dest = $x->fetchColumn() ?: null; }
+    if ($cant && !$dest) { $x = db()->prepare('SELECT destinazione_id FROM v_cantieri_facility WHERE id = ?'); $x->execute([$cant]); $dest = $x->fetchColumn() ?: null; }
     $resp = (int)($in['responsabileId'] ?? 0) ?: null;
     if ($resp && !in_array($resp, array_column(segnalazioni_tabelle()['utenti'], 'id'), true)) errore('Responsabile non valido.');
     $dataS = trim((string)($in['data'] ?? ''));
@@ -3431,8 +3427,8 @@ case 'str_dati':
     $cont = [];
     if ($vA) foreach (db()->query("SELECT * FROM contatti WHERE tipo IN ('cliente','fornitore') ORDER BY ordine, id") as $c)
         $cont[$c['tipo']][(int)$c['ref_id']][] = ['nome' => $c['nome'], 'ruolo' => $c['ruolo'], 'email' => $c['email'], 'telefono' => $c['telefono'], 'scopi' => array_values(array_filter(explode(',', $c['scopi']))), 'note' => $c['note']];
-    $st = db()->prepare("SELECT c.*, ((SELECT COUNT(*) FROM str_accordi_quadro x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_attuativi x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_odl x WHERE x.committente_id = c.id)) n_contr, (SELECT COUNT(*) FROM str_cantieri x WHERE x.committente_id = c.id) n_cant,
-        (SELECT COUNT(*) FROM cantieri x WHERE x.cliente_id = c.id) n_fac, (SELECT GROUP_CONCAT(dd.codice) FROM clienti_divisioni xd JOIN divisioni dd ON dd.id = xd.divisione_id WHERE xd.cliente_id = c.id) divs
+    $st = db()->prepare("SELECT c.*, ((SELECT COUNT(*) FROM str_accordi_quadro x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_attuativi x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_odl x WHERE x.committente_id = c.id)) n_contr, (SELECT COUNT(*) FROM v_cantieri_strade x WHERE x.committente_id = c.id) n_cant,
+        (SELECT COUNT(*) FROM v_cantieri_facility x WHERE x.cliente_id = c.id) n_fac, (SELECT GROUP_CONCAT(dd.codice) FROM clienti_divisioni xd JOIN divisioni dd ON dd.id = xd.divisione_id WHERE xd.cliente_id = c.id) divs
         FROM clienti c WHERE c.azienda_id = ? AND " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale");
     $st->execute([$az]);
     $comm = array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale'], 'attivo' => (int)$c['attivo'],
@@ -3449,8 +3445,8 @@ case 'str_dati':
     // accordi quadro, attuativi e ODL (tre tabelle separate) con i cantieri collegati e i loro importi stimati
     $contr = [];
     if ($vC || $vK) foreach (STR_TABELLE as $tp => $tab) {
-        $st = db()->prepare("SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_$tp' AND a.ref_id = x.id) n_all, (SELECT COUNT(*) FROM str_cantieri k WHERE k.{$tp}_id = x.id) n_cant,
-            (SELECT COALESCE(SUM(k.importo_stimato), 0) FROM str_cantieri k WHERE k.{$tp}_id = x.id) stimato FROM $tab x WHERE x.azienda_id = ? ORDER BY x.data_inizio IS NULL, x.data_inizio, x.codice");
+        $st = db()->prepare("SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_$tp' AND a.ref_id = x.id) n_all, (SELECT COUNT(*) FROM v_cantieri_strade k WHERE k.{$tp}_id = x.id) n_cant,
+            (SELECT COALESCE(SUM(k.importo_stimato), 0) FROM v_cantieri_strade k WHERE k.{$tp}_id = x.id) stimato FROM $tab x WHERE x.azienda_id = ? ORDER BY x.data_inizio IS NULL, x.data_inizio, x.codice");
         $st->execute([$az]);
         foreach ($st as $x) $contr[] = ['id' => (int)$x['id'], 'tipo' => $tp, 'committenteId' => (int)$x['committente_id'], 'aqId' => (int)($x['aq_id'] ?? 0), 'attId' => (int)($x['att_id'] ?? 0), 'listinoId' => (int)($x['listino_id'] ?? 0),
             'codice' => $x['codice'], 'codiceCommittente' => $x['codice_committente'], 'descrizione' => $x['descrizione'], 'cig' => $x['cig'], 'cup' => $x['cup'],
@@ -3461,7 +3457,7 @@ case 'str_dati':
     $cant = [];
     if ($vK) {
         [$w, $p] = solo_area($u, 'k');
-        $st = db()->prepare("SELECT k.*, a.nome area, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'str_cantiere' AND x.ref_id = k.id) n_all FROM str_cantieri k LEFT JOIN aree a ON a.id = k.area_id WHERE k.azienda_id = ? AND $w ORDER BY k.codice");
+        $st = db()->prepare("SELECT k.*, a.nome area, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'str_cantiere' AND x.ref_id = k.id) n_all FROM v_cantieri_strade k LEFT JOIN aree a ON a.id = k.area_id WHERE k.azienda_id = ? AND $w ORDER BY k.codice");
         $st->execute(array_merge([$az], $p));
         foreach ($st as $k) $cant[] = str_cantiere_json($k, $imp);
     }
@@ -3487,7 +3483,7 @@ case 'str_committente_salva':
     $pdo->beginTransaction();
     if ($id) {
         $k = str_committente($id);
-        $fac = (int)$pdo->query('SELECT COUNT(*) FROM cantieri WHERE cliente_id = ' . $id)->fetchColumn();
+        $fac = (int)$pdo->query('SELECT COUNT(*) FROM v_cantieri_facility WHERE cliente_id = ' . $id)->fetchColumn();
         anag_div('clienti', $id, 'strade', AZ()); anag_div('clienti', $id, 'facility', AZ(), !empty($in['ancheFacility']) || $fac);
         $sets = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($campi)));
         $st = $pdo->prepare("UPDATE clienti SET $sets, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id AND versione = :v");
@@ -3517,7 +3513,7 @@ case 'str_committente_aggiungi':
 case 'str_committente_togli':
     $u = str_richiedi('str_anagrafiche', 'M');
     $k = str_committente((int)(input()['id'] ?? 0));
-    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM str_accordi_quadro WHERE committente_id = ?) + (SELECT COUNT(*) FROM str_attuativi WHERE committente_id = ?) + (SELECT COUNT(*) FROM str_odl WHERE committente_id = ?) + (SELECT COUNT(*) FROM str_cantieri WHERE committente_id = ?)'); $st->execute(array_fill(0, 4, $k['id']));
+    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM str_accordi_quadro WHERE committente_id = ?) + (SELECT COUNT(*) FROM str_attuativi WHERE committente_id = ?) + (SELECT COUNT(*) FROM str_odl WHERE committente_id = ?) + (SELECT COUNT(*) FROM v_cantieri_strade WHERE committente_id = ?)'); $st->execute(array_fill(0, 4, $k['id']));
     if ((int)$st->fetchColumn()) errore('Il committente ha accordi, attuativi, ODL o cantieri: eliminali prima, oppure segnalo come non attivo.');
     $div = array_values(array_diff(cli_div_codici((int)$k['id']), ['strade']));
     if ($div) {   // resta cliente delle altre divisioni (Facility Management)
@@ -3600,7 +3596,7 @@ case 'str_contratto_salva':
     if ($id) {
         $st = db()->prepare("SELECT * FROM $tab WHERE id = ? AND azienda_id = ?"); $st->execute([$id, AZ()]); $old = $st->fetch();
         if (!$old) errore('Non trovato in questa azienda.', 404);
-        $nk = (int)db()->query("SELECT COUNT(*) FROM str_cantieri WHERE {$tipo}_id = $id")->fetchColumn();
+        $nk = (int)db()->query("SELECT COUNT(*) FROM v_cantieri_strade WHERE {$tipo}_id = $id")->fetchColumn();
         if ($nk && (int)$old['committente_id'] !== (int)$k['id']) errore('Ha già cantieri collegati: non puoi cambiare il committente.');
         $sets = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($campi)));
         db()->prepare("UPDATE $tab SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id")->execute($campi + ['u' => $u['username'], 'id' => $id]);
@@ -3659,17 +3655,10 @@ case 'str_cantiere_salva':
     }
     if ($campi['eff_fine'] && !$campi['eff_inizio']) errore('Indica anche la data effettiva di inizio.');
     if (puo($u, 'str_importi', 'M')) $campi['importo_stimato'] = numero_o_null($in['importoStimato'] ?? null, 'Importo stimato', 9999999999);
-    $st = db()->prepare('SELECT codice, codice_project FROM str_cantieri WHERE azienda_id = ? AND id <> ? AND (LOWER(codice) = LOWER(?) OR (codice_project IS NOT NULL AND LOWER(codice_project) = LOWER(?)))');
+    $st = db()->prepare('SELECT codice, codice_project FROM v_cantieri_strade WHERE azienda_id = ? AND id <> ? AND (LOWER(codice) = LOWER(?) OR (codice_project IS NOT NULL AND LOWER(codice_project) = LOWER(?)))');
     $st->execute([AZ(), $id, $campi['codice'], $campi['codice_project'] ?? '']);
     if ($r = $st->fetch()) errore(mb_strtolower($r['codice']) === mb_strtolower($campi['codice']) ? 'Esiste già un cantiere con questo codice.' : 'Il codice Project è già usato dal cantiere ' . $r['codice'] . '.');
-    if ($id) {
-        $sets = implode(', ', array_map(fn($c) => "$c = :$c", array_keys($campi)));
-        db()->prepare("UPDATE str_cantieri SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = :u WHERE id = :id")->execute($campi + ['u' => $u['username'], 'id' => $id]);
-    } else {
-        $cols = implode(', ', array_keys($campi)); $vals = implode(', ', array_map(fn($c) => ":$c", array_keys($campi)));
-        db()->prepare("INSERT INTO str_cantieri ($cols, aggiornato, aggiornato_da, azienda_id) VALUES ($vals, UTC_TIMESTAMP(), :u, :az)")->execute($campi + ['u' => $u['username'], 'az' => AZ()]);
-        $id = (int)db()->lastInsertId();
-    }
+    $id = cant_scrivi($id, $campi, 'strade', AZ(), $u['username']);
     registra('str_cantiere_salva', $campi['codice']);
     json_out(['ok' => true, 'id' => $id]);
 
@@ -3849,7 +3838,7 @@ case 'str_prestazioni':
         (SELECT COALESCE(SUM(quantita), 0) FROM str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo = 'mezzo') ore_mezzi,
         (SELECT COALESCE(SUM(quantita), 0) FROM str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo = 'attrezzatura') ore_attr,
         (SELECT COUNT(*) FROM str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo IN ('materiale', 'noleggio')) n_mat
-        FROM str_prestazioni p JOIN str_cantieri k ON k.id = p.cantiere_id WHERE " . implode(' AND ', $W) . ' ORDER BY p.data DESC, p.id DESC LIMIT 500');
+        FROM str_prestazioni p JOIN v_cantieri_strade k ON k.id = p.cantiere_id WHERE " . implode(' AND ', $W) . ' ORDER BY p.data DESC, p.id DESC LIMIT 500');
     $st->execute($P);
     json_out(['prestazioni' => array_map(fn($x) => str_prestazione_json($x), $st->fetchAll()), 'modifica' => puo($u, 'str_prestazioni', 'M')]);
 
@@ -4006,7 +3995,7 @@ case 'str_costi_cantieri':
     if ($con) $W[] = '(EXISTS (SELECT 1 FROM str_prestazioni x WHERE x.cantiere_id = k.id) OR EXISTS (SELECT 1 FROM str_contabilita x WHERE x.cantiere_id = k.id))';
     $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.codice_committente, c.ragione_sociale comm, o.codice_committente odl_cli,
         (SELECT COUNT(DISTINCT x.data) FROM str_prestazioni x WHERE x.cantiere_id = k.id) giorni, (SELECT MAX(x.data) FROM str_prestazioni x WHERE x.cantiere_id = k.id) ultima
-        FROM str_cantieri k JOIN clienti c ON c.id = k.committente_id LEFT JOIN str_odl o ON o.id = k.odl_id WHERE " . implode(' AND ', $W) . ' ORDER BY ultima IS NULL, ultima DESC, k.codice LIMIT 300');
+        FROM v_cantieri_strade k JOIN clienti c ON c.id = k.committente_id LEFT JOIN str_odl o ON o.id = k.odl_id WHERE " . implode(' AND ', $W) . ' ORDER BY ultima IS NULL, ultima DESC, k.codice LIMIT 300');
     $st->execute($P);
     json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => $k['descrizione'], 'codiceCommittente' => $k['codice_committente'], 'odlCliente' => $k['odl_cli'] ?? '',
         'committente' => $k['comm'], 'giorni' => (int)$k['giorni'], 'ultima' => $k['ultima'] ?? ''], $st->fetchAll())]);
@@ -4547,12 +4536,12 @@ case 'tb_registra':
     if ($a === 'tb_cantieri') {
         $q = trim((string)($_GET['q'] ?? '')); if (mb_strlen($q) < 2) json_out(['cantieri' => []]);
         if ($prog) json_out(['cantieri' => array_values(array_filter($prog, fn($k) => mb_stripos($k['codice'] . ' ' . $k['descrizione'], $q) !== false))]);
-        $st = db()->prepare("SELECT k.id, k.codice, k.descrizione FROM str_cantieri k LEFT JOIN str_odl o ON o.id = k.odl_id WHERE k.azienda_id = ? AND k.attivo = 1 AND (k.codice LIKE ? OR k.descrizione LIKE ? OR k.codice_committente LIKE ? OR o.codice_committente LIKE ?) ORDER BY k.codice LIMIT 25");
+        $st = db()->prepare("SELECT k.id, k.codice, k.descrizione FROM v_cantieri_strade k LEFT JOIN str_odl o ON o.id = k.odl_id WHERE k.azienda_id = ? AND k.attivo = 1 AND (k.codice LIKE ? OR k.descrizione LIKE ? OR k.codice_committente LIKE ? OR o.codice_committente LIKE ?) ORDER BY k.codice LIMIT 25");
         $st->execute([$az, "%$q%", "%$q%", "%$q%", "%$q%"]);
         json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll())]);
     }
     [$da, $al] = pr_giorno_utc(pr_oggi());
-    $oggi = db()->prepare('SELECT t.*, k.codice FROM str_timbrature t LEFT JOIN str_cantieri k ON k.id = t.cantiere_id WHERE t.dipendente_id = ? AND t.annullata = 0 AND t.quando BETWEEN ? AND ? ORDER BY t.quando, t.id'); $oggi->execute([$d['id'], $da, $al]); $oggi = $oggi->fetchAll();
+    $oggi = db()->prepare('SELECT t.*, k.codice FROM str_timbrature t LEFT JOIN v_cantieri_strade k ON k.id = t.cantiere_id WHERE t.dipendente_id = ? AND t.annullata = 0 AND t.quando BETWEEN ? AND ? ORDER BY t.quando, t.id'); $oggi->execute([$d['id'], $da, $al]); $oggi = $oggi->fetchAll();
     $ult = $oggi ? end($oggi) : null; $aperta = $ult && $ult['tipo'] === 'inizio' ? $ult : null;
     if ($a === 'tb_registra') {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') errore('Metodo non consentito.', 405);
@@ -4576,10 +4565,10 @@ case 'tb_registra':
     }
     // cantieri recenti: timbrature e documenti prestazione degli ultimi 30 giorni
     $rec = db()->prepare("SELECT k.id, k.codice, k.descrizione, MAX(x.q) q FROM (SELECT cantiere_id kid, quando q FROM str_timbrature WHERE dipendente_id = ? AND cantiere_id IS NOT NULL AND quando > UTC_TIMESTAMP() - INTERVAL 30 DAY
-        UNION ALL SELECT p.cantiere_id, p.data FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id WHERE (r.dipendente_id = ? OR p.caposquadra_id = ?) AND p.data > CURDATE() - INTERVAL 30 DAY) x JOIN str_cantieri k ON k.id = x.kid GROUP BY k.id, k.codice, k.descrizione ORDER BY q DESC LIMIT 12");
+        UNION ALL SELECT p.cantiere_id, p.data FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id WHERE (r.dipendente_id = ? OR p.caposquadra_id = ?) AND p.data > CURDATE() - INTERVAL 30 DAY) x JOIN v_cantieri_strade k ON k.id = x.kid GROUP BY k.id, k.codice, k.descrizione ORDER BY q DESC LIMIT 12");
     $rec->execute([$d['id'], $d['id'], $d['id']]);
     $K = array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $rec->fetchAll());
-    $kn = fn($id) => $id ? (string)db()->query('SELECT codice FROM str_cantieri WHERE id = ' . (int)$id)->fetchColumn() : '';
+    $kn = fn($id) => $id ? (string)db()->query('SELECT codice FROM v_cantieri_strade WHERE id = ' . (int)$id)->fetchColumn() : '';
     json_out(['dipendente' => ['nome' => trim($d['cognome'] . ' ' . $d['nome']), 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'], 'caposquadra' => (int)$d['caposquadra']],
         'aperta' => $aperta ? ['ora' => pr_locale($aperta['quando'], 'H:i'), 'cantiereId' => (int)($aperta['cantiere_id'] ?? 0), 'cantiere' => $aperta['codice'] ?? ''] : null,
         'oggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $oggi),
@@ -4627,7 +4616,7 @@ case 'tb_link':
 case 'sic_scheda':
     // scheda di sicurezza compilata dal caposquadra (stampabile)
     $u = str_richiedi(); if (!puo($u, 'str_prestazioni') && !puo($u, 'str_controlroom')) errore('Non hai accesso.', 403);
-    $id = (int)($_GET['id'] ?? 0); $x = db()->query('SELECT s.*, CONCAT(d.cognome, \' \', d.nome) dn, k.codice kc, k.descrizione kd FROM str_sic_schede s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id LEFT JOIN str_cantieri k ON k.id = s.cantiere_id WHERE s.id = ' . $id . ' AND s.azienda_id = ' . AZ())->fetch();
+    $id = (int)($_GET['id'] ?? 0); $x = db()->query('SELECT s.*, CONCAT(d.cognome, \' \', d.nome) dn, k.codice kc, k.descrizione kd FROM str_sic_schede s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id WHERE s.id = ' . $id . ' AND s.azienda_id = ' . AZ())->fetch();
     if (!$x) errore('Scheda non trovata.', 404); $M = sic_moduli()[$x['modulo']]; $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $R = []; foreach (db()->query("SELECT * FROM str_sic_risposte WHERE scheda_id = $id ORDER BY id") as $r) $R[$r['codice']] = $r;
     $out = '';
@@ -4683,7 +4672,7 @@ case 'mag_giacenze':
     if ($escl) foreach (db()->query("SELECT articolo_id, SUM(quantita) q FROM str_movimenti WHERE ((doc_tipo = 'prestazione' AND doc_id = $escl) OR (doc_tipo = 'md' AND doc_id IN (SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $escl AND t.codice = 'SF'))) AND da_tipo = " . db()->quote($tipo) . " AND da_id = $id GROUP BY articolo_id") as $r) $G[(int)$r['articolo_id']] = round(($G[(int)$r['articolo_id']] ?? 0) + (float)$r['q'], 3);
     $A = $G ? db()->query('SELECT id, codice, descrizione, um FROM articoli WHERE id IN (' . implode(',', array_keys($G)) . ') ORDER BY codice')->fetchAll() : [];
     $RIS = $tipo === 'magazzino' ? md_riservate($az, $id) : []; $KC = [];
-    foreach ($RIS as $K) foreach (array_keys($K) as $kk) $KC[$kk] = true; if ($KC) foreach (db()->query('SELECT id, codice FROM str_cantieri WHERE id IN (' . implode(',', array_keys($KC)) . ')') as $x) $KC[(int)$x['id']] = $x['codice'];
+    foreach ($RIS as $K) foreach (array_keys($K) as $kk) $KC[$kk] = true; if ($KC) foreach (db()->query('SELECT id, codice FROM v_cantieri_strade WHERE id IN (' . implode(',', array_keys($KC)) . ')') as $x) $KC[(int)$x['id']] = $x['codice'];
     $ult = db()->prepare('SELECT MAX(data) FROM str_movimenti WHERE azienda_id = ? AND articolo_id = ? AND ((a_tipo = ? AND a_id = ?) OR (da_tipo = ? AND da_id = ?))');
     json_out(['giacenze' => array_map(function ($x) use ($G, $ult, $az, $tipo, $id, $RIS, $KC) { $ult->execute([$az, $x['id'], $tipo, $id, $tipo, $id]); $R2 = $RIS[(int)$x['id']] ?? [];
         return ['articoloId' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'quantita' => $G[(int)$x['id']], 'ultimo' => $ult->fetchColumn() ?: '',
@@ -4743,8 +4732,8 @@ case 'md_dati':
     if (($q = trim((string)($_GET['q'] ?? ''))) !== '') { $w .= " AND (CONCAT(t.codice, ' ', h.anno, '/', h.numero) LIKE ? OR h.riferimento LIKE ? OR cl.ragione_sociale LIKE ? OR f.ragione_sociale LIKE ? OR k.codice LIKE ? OR k.descrizione LIKE ?)"; array_push($p, "%$q%", "%$q%", "%$q%", "%$q%", "%$q%", "%$q%"); }
     $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr,
         CASE h.orig_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.orig_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.orig_id) ELSE '' END orig,
-        CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM str_cantieri WHERE id = h.dest_id) ELSE '' END dest
-        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN str_cantieri k ON k.id = h.cantiere_id WHERE $w ORDER BY h.data DESC, h.id DESC LIMIT 500");
+        CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM v_cantieri_strade WHERE id = h.dest_id) ELSE '' END dest
+        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id WHERE $w ORDER BY h.data DESC, h.id DESC LIMIT 500");
     $st->execute($p);
     $mieiMag = md_miei_magazzini($u);
     json_out(['tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'causali' => array_values(array_filter(explode(',', $t['causali']))),
@@ -4773,7 +4762,7 @@ case 'md_config':
 case 'md_voci':
     // voci dell'elenco prezzi valido per il cantiere (righe degli ordini cliente)
     $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso.', 403);
-    $k = (int)($_GET['cantiere'] ?? 0); della_azienda('str_cantieri', $k, 'Cantiere'); $kr = db()->query("SELECT * FROM str_cantieri WHERE id = $k")->fetch();
+    $k = (int)($_GET['cantiere'] ?? 0); della_azienda('cantieri', $k, 'Cantiere'); $kr = db()->query("SELECT * FROM v_cantieri_strade WHERE id = $k")->fetch();
     $l = str_listino_cantiere($kr); $V = [];
     if ($l) { $st = db()->prepare('SELECT v.id, v.codice, v.descrizione, v.um, r.prezzo FROM str_listino_righe r JOIN str_voci v ON v.id = r.voce_id WHERE r.listino_id = ? AND v.attivo = 1 ORDER BY v.codice'); $st->execute([$l['id']]);
         $V = array_map(fn($v) => ['id' => (int)$v['id'], 'nome' => $v['codice'] . ' · ' . $v['descrizione'], 'um' => $v['um'], 'prezzo' => round((float)$v['prezzo'] * (1 - (float)$l['ribasso'] / 100), 4)], $st->fetchAll()); }
@@ -4801,9 +4790,9 @@ case 'md_salva':
     $cli = (int)($in['clienteId'] ?? 0) ?: null; if ($cli) della_azienda('clienti', $cli, 'Cliente'); $for = (int)($in['fornitoreId'] ?? 0) ?: null; if ($for) della_azienda('fornitori', $for, 'Fornitore');
     if ($t['intestatario'] === 'cliente' && !$cli && $t['ciclo'] !== 'attivo') errore('Scegli il cliente.'); if ($t['intestatario'] === 'fornitore' && !$for && $t['ciclo'] === 'passivo') errore('Scegli il fornitore.');
     $luogo = function ($tp, $lid, $lab) { $tp = (string)$tp; if (!isset(MD_LUOGHI[$tp]) || $tp === 'esterno') return ['', null]; $lid = (int)$lid ?: null;
-        if ($lid) della_azienda(['magazzino' => 'str_magazzini', 'mezzo' => 'mezzi', 'cantiere' => 'str_cantieri'][$tp], $lid, $lab); return [$tp, $lid]; };
+        if ($lid) della_azienda(['magazzino' => 'str_magazzini', 'mezzo' => 'mezzi', 'cantiere' => 'cantieri'][$tp], $lid, $lab); return [$tp, $lid]; };
     [$ot, $oi] = $luogo($in['origTipo'] ?? '', $in['origId'] ?? 0, 'Origine'); [$dt, $di] = $luogo($in['destTipo'] ?? '', $in['destId'] ?? 0, 'Destinazione');
-    $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('str_cantieri', $k, 'Cantiere'); $cs = (int)($in['caposquadraId'] ?? 0) ?: null; if ($cs) della_azienda('dipendenti', $cs, 'Caposquadra');
+    $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('cantieri', $k, 'Cantiere'); $cs = (int)($in['caposquadraId'] ?? 0) ?: null; if ($cs) della_azienda('dipendenti', $cs, 'Caposquadra');
     $rda = (int)($in['rdaId'] ?? 0) ?: null; if ($rda) della_azienda('rda', $rda, 'RdA'); $sq = (int)($in['squadraId'] ?? 0) ?: null;
     $R = [];
     foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) {
@@ -4818,7 +4807,7 @@ case 'md_salva':
     }
     if (!$R) errore('Aggiungi almeno una riga.');
     // ciclo attivo: documenti collegati al cantiere (cliente = committente del cantiere, se non indicato)
-    if ($t['ciclo'] === 'attivo') { if (!$k) errore('Indica il cantiere: gli ordini e i documenti al cliente si collegano al cantiere.'); if (!$cli) $cli = (int)db()->query("SELECT committente_id FROM str_cantieri WHERE id = $k")->fetchColumn() ?: null; if (!$cli) errore('Scegli il cliente.'); }
+    if ($t['ciclo'] === 'attivo') { if (!$k) errore('Indica il cantiere: gli ordini e i documenti al cliente si collegano al cantiere.'); if (!$cli) $cli = (int)db()->query("SELECT committente_id FROM v_cantieri_strade WHERE id = $k")->fetchColumn() ?: null; if (!$cli) errore('Scegli il cliente.'); }
     $h = ['data' => $data, 'causale_id' => $caus, 'cliente_id' => $cli, 'fornitore_id' => $for, 'orig_tipo' => $ot, 'orig_id' => $oi, 'dest_tipo' => $dt, 'dest_id' => $di, 'cantiere_id' => $k, 'caposquadra_id' => $cs, 'rda_id' => $rda, 'squadra_id' => $sq,
         'riferimento' => testo($in['riferimento'] ?? '', 80, false, 'Riferimento'), 'data_rif' => data_iso($in['dataRif'] ?? '', 'data del riferimento'), 'data_consegna' => data_iso($in['dataConsegna'] ?? '', 'data di consegna'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
     $pdo = db(); $pdo->beginTransaction();
@@ -4906,7 +4895,7 @@ case 'cr_verifica':
             $t = $TB[$k] ?? null; $s = $SC[$k] ?? null;
             $vals = array_filter([$P[$k]['ore'] ?? null, $t ? $t['nette'] : null, count($kids) === 1 ? $nG : null], fn($v) => $v !== null);
             $coincide = count($vals) >= 2 && max($vals) - min($vals) <= (float)$cfg['tolleranza'];
-            $righe[] = ['dipendenteId' => $dip, 'nome' => $nomi[$dip]['n'] ?? '', 'matricola' => $nomi[$dip]['codice_project'] ?? '', 'cantiereId' => $k, 'cantiere' => $k ? (string)db()->query("SELECT CONCAT(codice, ' · ', LEFT(descrizione, 50)) FROM str_cantieri WHERE id = $k")->fetchColumn() : '',
+            $righe[] = ['dipendenteId' => $dip, 'nome' => $nomi[$dip]['n'] ?? '', 'matricola' => $nomi[$dip]['codice_project'] ?? '', 'cantiereId' => $k, 'cantiere' => $k ? (string)db()->query("SELECT CONCAT(codice, ' · ', LEFT(descrizione, 50)) FROM v_cantieri_strade WHERE id = $k")->fetchColumn() : '',
                 'prestazione' => isset($P[$k]) ? ['ore' => $P[$k]['ore'], 'documenti' => array_map(fn($x) => ['numero' => explode(':', $x)[0], 'id' => (int)explode(':', $x)[1]], explode(',', $P[$k]['docs']))] : null,
                 'timbrature' => $t ? ['inizio' => $t['inizio'], 'fine' => $t['fine'], 'lorde' => $t['lorde'], 'pausa' => $t['pausa'], 'nette' => $t['nette'], 'aperta' => $t['aperta'], 'fuori' => count(array_filter($t['esiti'], fn($e) => $e !== 'ok')), 'dettaglio' => $t['timbrature']] : null,
                 'gps' => count($kids) === 1 || $k === array_values($kids)[0] ? ['righe' => $G, 'ore' => $oreG, 'pausa' => $pG, 'nette' => $nG] : null,
@@ -4923,7 +4912,7 @@ case 'cr_scelte_salva':
         ON DUPLICATE KEY UPDATE ore = VALUES(ore), inizio = VALUES(inizio), fine = VALUES(fine), pausa = VALUES(pausa), fonte = VALUES(fonte), note = VALUES(note), scelto_il = VALUES(scelto_il), scelto_da = VALUES(scelto_da)');
     $ora = fn($v) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', trim((string)$v)) ? trim((string)$v) . ':00' : null;
     foreach ((array)($in['righe'] ?? []) as $r) {
-        $dip = (int)($r['dipendenteId'] ?? 0); str_dip_visibile($u, $dip); $k = (int)($r['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('str_cantieri', $k, 'Cantiere');
+        $dip = (int)($r['dipendenteId'] ?? 0); str_dip_visibile($u, $dip); $k = (int)($r['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('cantieri', $k, 'Cantiere');
         if (!empty($r['togli'])) { db()->prepare('DELETE FROM str_ore_scelte WHERE dipendente_id = ? AND data = ? AND cantiere_id <=> ?')->execute([$dip, $data, $k]); $n++; continue; }
         $ore = numero_o_null($r['ore'] ?? null, 'Ore', 24); if ($ore === null || $ore < 0) errore('Ore non valide.');
         $fonte = in_array($r['fonte'] ?? '', ['prestazione', 'timbrature', 'gps', 'manuale'], true) ? $r['fonte'] : 'manuale';
@@ -4947,7 +4936,7 @@ case 'cr_timbratura':
     $d = str_dip_visibile($u, (int)($in['dipendenteId'] ?? 0)); $data = data_iso($in['data'] ?? '', 'data') ?? errore('Data mancante.');
     $o = trim((string)($in['ora'] ?? '')); if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $o)) errore('Ora non valida.');
     $q = (new DateTimeImmutable("$data $o:00", new DateTimeZone(PR_TZ)))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-    $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('str_cantieri', $k, 'Cantiere');
+    $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('cantieri', $k, 'Cantiere');
     db()->prepare("INSERT INTO str_timbrature (azienda_id, dipendente_id, cantiere_id, tipo, quando, esito, origine, note, registrata, registrata_da) VALUES (?, ?, ?, ?, ?, 'manuale', 'manuale', ?, UTC_TIMESTAMP(), ?)")
         ->execute([AZ(), $d['id'], $k, ($in['tipo'] ?? '') === 'fine' ? 'fine' : 'inizio', $q, testo($in['nota'] ?? '', 255, true, 'Motivo'), $u['username']]);
     registra('cr_timbratura', "dipendente {$d['id']} $data $o"); json_out(['ok' => true]);
@@ -4999,7 +4988,7 @@ case 'anom_dati':
     if ($stato === 'aperte') $w .= " AND a.stato <> 'risolta'"; elseif (isset(SQ_STATI_ANOMALIA[$stato])) { $w .= ' AND a.stato = ?'; $p[] = $stato; }
     if (!puo($u, 'str_anomalie', 'M')) { $io = (int)(sq_mio_dip($u)['id'] ?? 0); $w .= " AND (a.segnalato_da = ? OR a.dipendente_id = $io" . ($u['area_id'] !== null ? ' OR m.area_id = ?' : '') . ')'; $p[] = $u['username']; if ($u['area_id'] !== null) $p[] = (int)$u['area_id']; }
     $st = db()->prepare("SELECT a.*, m.codice mc, m.descrizione md, m.targa mt, ar.nome area, k.codice kc, CONCAT(d.cognome, ' ', d.nome) dn, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'str_anomalia' AND x.ref_id = a.id) nf
-        FROM str_anomalie a LEFT JOIN mezzi m ON m.id = a.mezzo_id LEFT JOIN aree ar ON ar.id = m.area_id LEFT JOIN str_cantieri k ON k.id = a.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = a.dipendente_id
+        FROM str_anomalie a LEFT JOIN mezzi m ON m.id = a.mezzo_id LEFT JOIN aree ar ON ar.id = m.area_id LEFT JOIN v_cantieri_strade k ON k.id = a.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = a.dipendente_id
         WHERE $w ORDER BY a.stato = 'risolta', a.fermo DESC, a.creato DESC LIMIT 500"); $st->execute($p);
     json_out(['anomalie' => array_map(fn($a) => ['id' => (int)$a['id'], 'mezzoId' => (int)($a['mezzo_id'] ?? 0), 'mezzo' => $a['mc'] ? $a['mc'] . ' · ' . $a['md'] : '', 'targa' => $a['targa'] ?: ($a['mt'] ?? ''), 'area' => $a['area'] ?? '',
         'descrizione' => $a['descrizione'], 'fermo' => (int)$a['fermo'], 'cantiere' => $a['kc'] ?? '', 'segnalatoDa' => ($a['dn'] ?? '') ?: $a['segnalato_da'], 'creato' => $a['creato'], 'stato' => $a['stato'],
@@ -5021,7 +5010,7 @@ case 'anom_salva':
     if ($mz) { della_azienda('mezzi', $mz, 'Mezzo'); if ($targa === '') $targa = (string)db()->query("SELECT targa FROM mezzi WHERE id = $mz")->fetchColumn(); }
     if (!$mz && $targa === '') errore('Indica la targa o scegli il mezzo.');
     $desc = testo($in['descrizione'] ?? '', 4000, true, 'Descrizione del problema');
-    $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('str_cantieri', $k, 'Cantiere');
+    $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('cantieri', $k, 'Cantiere');
     $io = sq_mio_dip($u);
     db()->prepare('INSERT INTO str_anomalie (azienda_id, mezzo_id, targa, descrizione, fermo, cantiere_id, dipendente_id, segnalato_da, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
         ->execute([$az, $mz, $targa, $desc, empty($in['fermo']) ? 0 : 1, $k, $io['id'] ?? null, $u['username']]);
@@ -5055,7 +5044,7 @@ case 'prog_dati':
     }
     // cantieri proposti: già programmati di recente, con documenti prestazione recenti o dell'area dell'utente
     [$wk, $pk] = solo_area($u, 'k');
-    $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, o.codice_committente odl FROM str_cantieri k LEFT JOIN str_odl o ON o.id = k.odl_id WHERE k.azienda_id = ? AND k.attivo = 1 AND $wk AND (
+    $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, o.codice_committente odl FROM v_cantieri_strade k LEFT JOIN str_odl o ON o.id = k.odl_id WHERE k.azienda_id = ? AND k.attivo = 1 AND $wk AND (
         k.id IN (SELECT s.cantiere_id FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data BETWEEN CAST(? AS DATE) - INTERVAL 30 DAY AND CAST(? AS DATE) + INTERVAL 7 DAY) OR k.id IN (SELECT p.cantiere_id FROM str_prestazioni p WHERE p.azienda_id = ? AND p.data > CAST(? AS DATE) - INTERVAL 30 DAY)
         OR (k.eff_fine IS NULL AND k.eff_inizio IS NOT NULL) OR (k.prog_inizio IS NOT NULL AND k.prog_inizio <= CAST(? AS DATE) AND (k.prog_fine IS NULL OR k.prog_fine >= CAST(? AS DATE)))) ORDER BY k.codice LIMIT 300");
     $st->execute(array_merge([$az], $pk, [$az, $data, $data, $az, $data, $data, $data]));
@@ -5069,7 +5058,7 @@ case 'prog_dati':
 case 'prog_cantieri':
     $u = str_richiedi('str_programma'); $q = trim((string)($_GET['q'] ?? '')); if (mb_strlen($q) < 2) json_out(['cantieri' => []]);
     [$wk, $pk] = solo_area($u, 'k');
-    $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, o.codice_committente odl FROM str_cantieri k LEFT JOIN str_odl o ON o.id = k.odl_id WHERE k.azienda_id = ? AND k.attivo = 1 AND $wk AND (k.codice LIKE ? OR k.descrizione LIKE ? OR k.codice_committente LIKE ? OR o.codice_committente LIKE ?) ORDER BY k.codice LIMIT 60");
+    $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, o.codice_committente odl FROM v_cantieri_strade k LEFT JOIN str_odl o ON o.id = k.odl_id WHERE k.azienda_id = ? AND k.attivo = 1 AND $wk AND (k.codice LIKE ? OR k.descrizione LIKE ? OR k.codice_committente LIKE ? OR o.codice_committente LIKE ?) ORDER BY k.codice LIMIT 60");
     $st->execute(array_merge([AZ()], $pk, ["%$q%", "%$q%", "%$q%", "%$q%"]));
     json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 120), 'odl' => $k['odl'] ?? ''], $st->fetchAll())]);
 
@@ -5084,7 +5073,7 @@ case 'prog_squadra_salva':
     if (array_key_exists('lat', $in)) { $la = $in['lat']; $lo = $in['lon'] ?? null;
         $c['latitudine'] = $la === null || $la === '' ? null : numero_o_null($la, 'Latitudine', 90); $c['longitudine'] = $lo === null || $lo === '' ? null : numero_o_null($lo, 'Longitudine', 180); }
     $geoDa = function (int $sid, ?int $kid) { if (!$kid) return; $x = db()->query("SELECT autostrada_id, pkm_da FROM str_prog_squadre WHERE id = $sid")->fetch(); if ($x['autostrada_id'] || $x['pkm_da'] !== null) return;
-        db()->prepare('UPDATE str_prog_squadre s JOIN str_cantieri k ON k.id = ? SET s.autostrada_id = k.autostrada_id, s.carreggiata = k.carreggiata, s.pkm_da = k.pkm_da, s.pkm_a = k.pkm_a, s.latitudine = k.latitudine, s.longitudine = k.longitudine WHERE s.id = ?')->execute([$kid, $sid]); };
+        db()->prepare('UPDATE str_prog_squadre s JOIN v_cantieri_strade k ON k.id = ? SET s.autostrada_id = k.autostrada_id, s.carreggiata = k.carreggiata, s.pkm_da = k.pkm_da, s.pkm_a = k.pkm_a, s.latitudine = k.latitudine, s.longitudine = k.longitudine WHERE s.id = ?')->execute([$kid, $sid]); };
     if ($id) {
         $s = sq_squadra($u, $id);
         if (isset($c['autostrada_id']) || array_key_exists('pkm_da', $c)) { if ((int)$s['autostrada_id'] !== (int)$c['autostrada_id'] || (string)$s['pkm_da'] !== (string)($c['pkm_da'] === null ? null : number_format($c['pkm_da'], 3, '.', '')) || (string)$s['pkm_a'] !== (string)($c['pkm_a'] === null ? null : number_format($c['pkm_a'], 3, '.', '')) || $s['carreggiata'] !== $c['carreggiata']) { $c['verifica'] = null; $c['verifica_il'] = null; if (!array_key_exists('lat', $in)) { $c['latitudine'] = null; $c['longitudine'] = null; } } }
@@ -5094,7 +5083,7 @@ case 'prog_squadra_salva':
     } else {
         $data = data_iso($in['data'] ?? '', 'data'); if (!$data) errore('Indica il giorno.');
         $area = $u['ruolo'] === 'admin' ? null : ($u['area_id'] !== null ? (int)$u['area_id'] : null);
-        if ($kid && $area === null) $area = (int)db()->query("SELECT area_id FROM str_cantieri WHERE id = $kid")->fetchColumn() ?: null;
+        if ($kid && $area === null) $area = (int)db()->query("SELECT area_id FROM v_cantieri_strade WHERE id = $kid")->fetchColumn() ?: null;
         $num = (int)db()->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM str_prog_squadre WHERE azienda_id = $az AND data = " . db()->quote($data))->fetchColumn();
         db()->prepare('INSERT INTO str_prog_squadre (azienda_id, data, numero, area_id, cantiere_id, descrizione, turno, orario, note, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
             ->execute([$az, $data, $num, $area, $kid, $c['descrizione'], $c['turno'], $c['orario'], $c['note'], $u['username'], $u['username']]);
@@ -5307,7 +5296,7 @@ case 'sg_dati':
     $u = str_richiedi(); if (!puo($u, 'str_segnaletica') && !puo($u, 'str_programma')) errore('Non hai accesso.', 403); $az = AZ();
     $D = db()->query("SELECT d.*, c.ragione_sociale cliente, (SELECT COUNT(*) FROM str_segn_righe r WHERE r.doc_id = d.id) nr, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_segn' AND a.ref_id = d.id) na
         FROM str_segn_doc d LEFT JOIN clienti c ON c.id = d.cliente_id WHERE d.azienda_id = $az ORDER BY d.attivo DESC, c.ragione_sociale, d.titolo")->fetchAll();
-    $cli = db()->query("SELECT DISTINCT c.id, c.ragione_sociale FROM clienti c WHERE c.attivo = 1 AND (c.azienda_id = $az OR c.azienda_id IS NULL) AND (" . cli_div_sql('c', 'strade') . " OR c.id IN (SELECT committente_id FROM str_cantieri WHERE azienda_id = $az)) ORDER BY c.ragione_sociale")->fetchAll();
+    $cli = db()->query("SELECT DISTINCT c.id, c.ragione_sociale FROM clienti c WHERE c.attivo = 1 AND (c.azienda_id = $az OR c.azienda_id IS NULL) AND (" . cli_div_sql('c', 'strade') . " OR c.id IN (SELECT committente_id FROM v_cantieri_strade WHERE azienda_id = $az)) ORDER BY c.ragione_sociale")->fetchAll();
     json_out(['documenti' => array_map(fn($d) => ['id' => (int)$d['id'], 'clienteId' => (int)($d['cliente_id'] ?? 0), 'cliente' => $d['cliente'] ?? '', 'titolo' => $d['titolo'], 'codice' => $d['codice'], 'revisione' => $d['revisione'],
         'dataDoc' => $d['data_doc'] ?? '', 'note' => $d['note'] ?? '', 'attivo' => (int)$d['attivo'], 'nRighe' => (int)$d['nr'], 'nAllegati' => (int)$d['na']], $D),
         'clienti' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale']], $cli), 'gruppi' => SG_GRUPPI, 'modifica' => puo($u, 'str_segnaletica', 'M')]);
@@ -5408,7 +5397,7 @@ case 'prog_log':
     $u = str_richiedi('str_programma'); $az = AZ();
     $dal = data_iso($_GET['dal'] ?? '', 'dal') ?: date('Y-m-d', strtotime(pr_oggi() . ' -14 days')); $al = data_iso($_GET['al'] ?? '', 'al') ?: pr_oggi();
     [$w, $p] = sq_prog_filtro($u);
-    $st = db()->prepare("SELECT l.*, s.data sdata, s.numero, k.codice kc, k.descrizione kd, CONCAT(d.cognome, ' ', d.nome) dn FROM str_prog_log l LEFT JOIN str_prog_squadre s ON s.id = l.squadra_id LEFT JOIN str_cantieri k ON k.id = s.cantiere_id
+    $st = db()->prepare("SELECT l.*, s.data sdata, s.numero, k.codice kc, k.descrizione kd, CONCAT(d.cognome, ' ', d.nome) dn FROM str_prog_log l LEFT JOIN str_prog_squadre s ON s.id = l.squadra_id LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id
         LEFT JOIN v_dipendenti_strade d ON d.id = l.dipendente_id WHERE l.azienda_id = ? AND l.quando BETWEEN CAST(? AS DATETIME) - INTERVAL 1 DAY AND CAST(? AS DATETIME) + INTERVAL 2 DAY AND (l.squadra_id IS NULL OR $w) ORDER BY l.quando DESC, l.id DESC LIMIT 3000");
     $st->execute(array_merge([$az, $dal, $al], $p));
     $L = array_values(array_filter($st->fetchAll(), fn($l) => ($q = pr_locale($l['quando'], 'Y-m-d')) >= $dal && $q <= $al));
@@ -5422,7 +5411,7 @@ case 'sic_elenco':
     $dal = data_iso($_GET['dal'] ?? '', 'dal') ?: date('Y-m-d', strtotime(pr_oggi() . ' -30 days')); $al = data_iso($_GET['al'] ?? '', 'al') ?: pr_oggi();
     [$wd, $pd] = str_dip_filtro($u);
     $st = db()->prepare("SELECT s.*, CONCAT(d.cognome, ' ', d.nome) dn, k.codice kc, k.descrizione kd, p.anno pa, p.numero pn, (SELECT COUNT(*) FROM str_sic_risposte r WHERE r.scheda_id = s.id AND r.valore = 'no') nno
-        FROM str_sic_schede s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_prestazioni p ON p.id = s.prestazione_id
+        FROM str_sic_schede s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_prestazioni p ON p.id = s.prestazione_id
         WHERE s.azienda_id = ? AND s.data BETWEEN ? AND ? AND $wd ORDER BY s.data DESC, s.ora DESC, s.id DESC LIMIT 2000");
     $st->execute(array_merge([$az, $dal, $al], $pd));
     json_out(['dal' => $dal, 'al' => $al, 'schede' => array_map(fn($x) => ['id' => (int)$x['id'], 'modulo' => $x['modulo'], 'titolo' => sic_moduli()[$x['modulo']]['titolo'] ?? $x['modulo'], 'data' => $x['data'], 'ora' => substr($x['ora'], 0, 5),
@@ -5837,9 +5826,9 @@ case 'str_perstab_elimina':
 case 'str_cantiere_elimina':
     $u = str_richiedi('str_cantieri', 'M');
     $k = str_cantiere_visibile($u, (int)(input()['id'] ?? 0));
-    verifica_eliminabile('str_cantieri', (int)$k['id'], 'il cantiere', 'segnalo come non attivo');
+    verifica_eliminabile('cantieri', (int)$k['id'], 'il cantiere', 'segnalo come non attivo');
     elimina_allegati('str_cantiere', (int)$k['id']);
-    db()->prepare('DELETE FROM str_cantieri WHERE id = ?')->execute([$k['id']]);
+    db()->prepare('DELETE FROM cantieri WHERE id = ?')->execute([$k['id']]);
     registra('str_cantiere_elimina', $k['codice']);
     json_out(['ok' => true]);
 
@@ -5971,9 +5960,9 @@ case 'rda_dati':
         'tocca' => (bool)array_diff(rda_azioni($u, $r, $F), ['salva', 'annulla', 'messaggio', 'conferma_ritiro'])] + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []), $R);
     // per la compilazione: cantieri, articoli, fornitori
     $cant = [];
-    if ($d['codice'] === 'strade') { [$w2, $p2] = solo_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.attivo FROM str_cantieri k WHERE k.azienda_id = ? AND $w2 ORDER BY k.codice"); $st->execute(array_merge([AZ()], $p2));
+    if ($d['codice'] === 'strade') { [$w2, $p2] = solo_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.attivo FROM v_cantieri_strade k WHERE k.azienda_id = ? AND $w2 ORDER BY k.codice"); $st->execute(array_merge([AZ()], $p2));
         foreach ($st as $k) $cant[] = ['id' => (int)$k['id'], 'nome' => $k['codice'] . ' · ' . $k['descrizione'], 'attivo' => (int)$k['attivo']]; }
-    else { [$w2, $p2] = filtro_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.nome, k.codice_project, k.fine FROM cantieri k WHERE $w2 ORDER BY k.nome"); $st->execute($p2);
+    else { [$w2, $p2] = filtro_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.nome, k.codice_project, k.fine FROM v_cantieri_facility k WHERE $w2 ORDER BY k.nome"); $st->execute($p2);
         foreach ($st as $k) $cant[] = ['id' => (int)$k['id'], 'nome' => $k['nome'] . ($k['codice_project'] ? ' (' . $k['codice_project'] . ')' : ''), 'attivo' => !$k['fine'] || $k['fine'] >= date('Y-m-d', strtotime('-60 days')) ? 1 : 0]; }
     $st = db()->prepare('SELECT id, codice, descrizione, um, dpi, attivo FROM articoli a WHERE azienda_id = ? AND ' . in_div('articoli', 'a') . ' ORDER BY codice'); $st->execute([AZ()]);
     $art = array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'dpi' => (int)$a['dpi'], 'attivo' => (int)$a['attivo']], $st->fetchAll());
@@ -5999,7 +5988,7 @@ case 'rda_salva':
     $cid = (int)($in['cantiereId'] ?? 0) ?: null; $area = $u['area_id'] === null ? null : (int)$u['area_id'];
     if ($cid) {
         if ($d['codice'] === 'strade') $area = str_cantiere_visibile($u, $cid)['area_id'];
-        else { [$w, $p] = filtro_area($u, 'k'); $st = db()->prepare("SELECT k.area_id FROM cantieri k WHERE k.id = ? AND $w"); $st->execute(array_merge([$cid], $p)); $k = $st->fetch();
+        else { [$w, $p] = filtro_area($u, 'k'); $st = db()->prepare("SELECT k.area_id FROM v_cantieri_facility k WHERE k.id = ? AND $w"); $st->execute(array_merge([$cid], $p)); $k = $st->fetch();
             if (!$k) errore('Cantiere non trovato o non visibile.'); $area = $k['area_id']; }
     }
     $fp = (int)($in['fornitorePropId'] ?? 0) ?: null; if ($fp) della_azienda('fornitori', $fp, 'Fornitore');
@@ -6334,7 +6323,8 @@ case 'storico':
     $glob = (function () use ($u) { $st = db()->prepare('SELECT ruolo FROM utenti WHERE id = ?'); $st->execute([$u['id']]); return $st->fetchColumn() === 'admin'; })();
     $tab = (string)($_GET['tabella'] ?? ''); $rid = (int)($_GET['id'] ?? 0);
     $FUNZ = ['clienti' => 'anagrafiche', 'destinazioni' => 'anagrafiche', 'dipendenti' => 'anagrafiche', 'cantieri' => 'anagrafiche', 'contratti' => 'contratti', 'fornitori' => 'acq_anagrafiche',
-        'articoli' => 'acq_anagrafiche', 'str_cantieri' => 'str_cantieri', 'piano_conti' => 'analitica', 'servizi' => 'impostazioni', 'frequenze_fatturazione' => 'impostazioni', 'giustificativi' => 'impostazioni', 'utenti' => ''];
+        'articoli' => 'acq_anagrafiche', 'piano_conti' => 'analitica', 'servizi' => 'impostazioni', 'frequenze_fatturazione' => 'impostazioni', 'giustificativi' => 'impostazioni', 'utenti' => ''];
+    if ((divisione_corrente()['codice'] ?? '') === 'strade') { $FUNZ['cantieri'] = 'str_cantieri'; $FUNZ['dipendenti'] = 'str_personale'; }   // tabelle uniche: il permesso dipende dalla divisione
     if ($tab !== '' && !isset($FUNZ[$tab])) errore('Tabella non valida.');
     if ($rid) {   // storico di un record: chi può vedere quell'anagrafica
         if (!$glob && ($FUNZ[$tab] === '' || !puo($u, $FUNZ[$tab]))) errore('Non hai accesso a questo storico.', 403);
@@ -6602,6 +6592,8 @@ function copia_riga(string $tab, int $id, int $az, array $cambia): int
     $st->execute([$id]);
     $r = $st->fetch();
     unset($r['id']);
+    $g = db()->prepare("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND EXTRA LIKE '%GENERATED%'"); $g->execute([$tab]);
+    foreach ($g->fetchAll(PDO::FETCH_COLUMN) as $c) unset($r[$c]);   // colonne calcolate (es. dipendenti.nominativo)
     $r = array_merge($r, array_intersect_key($cambia, $r), ['azienda_id' => $az]);
     foreach (['aggiornato', 'creato'] as $c) if (array_key_exists($c, $r)) $r[$c] = gmdate('Y-m-d H:i:s');
     if (array_key_exists('versione', $r)) $r['versione'] = 1;
@@ -6649,12 +6641,20 @@ function duplica_in_azienda(string $tipo, int $id, int $az, string $chi): array
     if ($tipo === 'cantiere') {
         $cambia['id_riga'] = prossimo_id_riga();
         if ($r['codice_project']) {
-            $st = db()->prepare('SELECT nome FROM cantieri WHERE azienda_id = ? AND codice_project = ?');
+            $st = db()->prepare('SELECT nome FROM v_cantieri_facility WHERE azienda_id = ? AND codice_project = ?');
             $st->execute([$az, $r['codice_project']]);
             if ($x = $st->fetch()) errore("Il codice project {$r['codice_project']} in " . nome_azienda($az) . " è già usato dal cantiere \"{$x['nome']}\".");
         }
     }
-    $nuovo = copia_riga($tab, $id, $az, $cambia);
+    if ($tipo === 'cantiere') {
+        $c = array_intersect_key($r, array_flip(array_merge(CANT_BASE, CANT_EXT['facility'])));
+        foreach ($cambia as $k => $v) if ($k !== 'aggiornato_da') $c[$k] = $v;
+        $c['azienda_id'] = $az; $c['area_id'] = null;
+        $st = db()->prepare('SELECT 1 FROM v_cantieri_facility WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $c['codice']]);
+        if ($st->fetch() || str_starts_with((string)$c['codice'], 'FM-')) $c['codice'] = 'FM-' . $c['id_riga'];
+        $nuovo = cant_scrivi(0, $c, 'facility', $az, $chi);
+    } else $nuovo = copia_riga($tab, $id, $az, $cambia);
+    if ($tipo === 'dipendente') dip_div_scrivi($nuovo, 'facility', $az);
     if ($tipo === 'cantiere') {   // anche canoni, budget ore e previsti dei dipendenti (con i dipendenti dell'altra azienda)
         $mc = []; $mb = [];
         $st = db()->prepare('SELECT * FROM canoni WHERE cantiere_id = ? ORDER BY id');
@@ -6713,7 +6713,7 @@ function budget_predefinito(int $cid, string $chi): int
     $st = db()->prepare('SELECT b.id FROM budget_ore b JOIN canoni cn ON cn.id = b.canone_id WHERE b.cantiere_id = ? ORDER BY cn.inizio DESC, b.id DESC LIMIT 1');
     $st->execute([$cid]);
     if ($id = $st->fetch()['id'] ?? null) return (int)$id;
-    $st = db()->prepare('SELECT inizio, fine FROM cantieri WHERE id = ?');
+    $st = db()->prepare('SELECT inizio, fine FROM v_cantieri_facility WHERE id = ?');
     $st->execute([$cid]);
     $k = $st->fetch();
     db()->prepare('INSERT INTO canoni (cantiere_id, inizio, fine, aggiornato_da) VALUES (?, ?, ?, ?)')->execute([$cid, $k['inizio'] ?? null, $k['fine'] ?? null, $chi]);
@@ -6738,7 +6738,7 @@ function sql_canoni_rate(): string
     return 'SELECT k.*, cn.id AS canone_id, cn.descrizione AS canone_desc, cn.importo AS canone_mensile, cn.inizio, cn.fine, cn.fatturazione, cn.frequenza_id, cn.conto_ricavo_id,
         f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
         COALESCE(k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot, ct.magg_parziale
-        FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
+        FROM canoni cn JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
         LEFT JOIN contratti ct ON ct.id = cn.contratto_id LEFT JOIN clienti cfc ON cfc.id = ct.cliente_fatt_id
         LEFT JOIN aziende az ON az.id = k.azienda_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id
         WHERE cn.importo > 0';
@@ -6837,7 +6837,7 @@ function prezzi_disponibili(array $q): array
     $data = $q['data_richiesta'] ?: gmdate('Y-m-d');
     $cant = $q['cantiere_id'] !== null ? (int)$q['cantiere_id'] : 0;
     $cli = (int)$q['cliente_id'];
-    if ($cant) { $st = db()->prepare('SELECT COALESCE(cliente_fatt_id, cliente_id) c FROM cantieri WHERE id = ?'); $st->execute([$cant]); $cli = (int)($st->fetch()['c'] ?? $cli); }
+    if ($cant) { $st = db()->prepare('SELECT COALESCE(cliente_fatt_id, cliente_id) c FROM v_cantieri_facility WHERE id = ?'); $st->execute([$cant]); $cli = (int)($st->fetch()['c'] ?? $cli); }
     if (!empty($q['cliente_fatt_id'])) $cli = (int)$q['cliente_fatt_id'];   // il cliente di fatturazione della richiesta individua il listino
     $out = [];
     $visti = [];
@@ -6892,7 +6892,7 @@ function richiesta_visibile(array $u, int $id): array
     $q = $st->fetch();
     if (!$q) errore('Richiesta non trovata.', 404);
     if ($u['ruolo'] !== 'admin' && $u['area_id'] !== null) {
-        $st = $q['cantiere_id'] !== null ? db()->prepare('SELECT 1 FROM cantieri WHERE id = ? AND area_id = ?') : db()->prepare('SELECT 1 FROM cantieri WHERE cliente_id = ? AND area_id = ? LIMIT 1');
+        $st = $q['cantiere_id'] !== null ? db()->prepare('SELECT 1 FROM v_cantieri_facility WHERE id = ? AND area_id = ?') : db()->prepare('SELECT 1 FROM v_cantieri_facility WHERE cliente_id = ? AND area_id = ? LIMIT 1');
         $st->execute([$q['cantiere_id'] ?? $q['cliente_id'], (int)$u['area_id']]);
         if (!$st->fetch()) errore('Richiesta non visibile per la tua area.', 404);
     }
@@ -7080,7 +7080,7 @@ function interpreta_valore(string $v): array
 
 function cantieri_bloccati_dipendente(string $dip, int $y, int $m, int $escludi): array
 {
-    $st = db()->prepare("SELECT DISTINCT k.nome FROM cantieri k JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ? AND s.stato <> 'da_inserire'
+    $st = db()->prepare("SELECT DISTINCT k.nome FROM v_cantieri_facility k JOIN stato_mese s ON s.cantiere_id = k.id AND s.anno = ? AND s.mese = ? AND s.stato <> 'da_inserire'
         WHERE k.id <> ? AND k.azienda_id = " . AZ() . " AND (EXISTS (SELECT 1 FROM assunzioni a WHERE a.cantiere_id = k.id AND UPPER(TRIM(a.dipendente)) = ?)
           OR EXISTS (SELECT 1 FROM righe_mese r WHERE r.cantiere_id = k.id AND r.anno = ? AND r.mese = ? AND UPPER(TRIM(r.dipendente)) = ?))");
     $st->execute([$y, $m, $escludi, $dip, $y, $m, $dip]);
@@ -7141,7 +7141,7 @@ function segnalazione_json(array $r): array
 function segnalazione_dettaglio(array $s): array
 {
     $st = db()->prepare("SELECT s.*, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, t.nome AS tipo, ut.nome AS resp_nome, ut.username AS resp_user, q.anno AS qanno, q.numero AS qnum
-        FROM segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN cantieri k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
+        FROM segnalazioni s JOIN clienti c ON c.id = s.cliente_id LEFT JOIN v_cantieri_facility k ON k.id = s.cantiere_id LEFT JOIN destinazioni d ON d.id = s.destinazione_id
         LEFT JOIN tipi_segnalazione t ON t.id = s.tipo_id LEFT JOIN utenti ut ON ut.id = s.responsabile_id LEFT JOIN richieste_extra q ON q.id = s.richiesta_id WHERE s.id = ?");
     $st->execute([$s['id']]);
     $j = segnalazione_json($st->fetch());
@@ -7154,7 +7154,7 @@ function segnalazione_dettaglio(array $s): array
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
         (SELECT MAX(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS al
-        FROM rapportini r JOIN cantieri k ON k.id = r.cantiere_id WHERE r.segnalazione_id = ? OR (? > 0 AND r.richiesta_id = ?) ORDER BY r.id");
+        FROM rapportini r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE r.segnalazione_id = ? OR (? > 0 AND r.richiesta_id = ?) ORDER BY r.id");
     $st->execute([$s['id'], (int)$s['richiesta_id'], (int)$s['richiesta_id']]);
     $j['rapportini'] = array_map(fn($r) => ['id' => (int)$r['id'], 'stato' => $r['stato'], 'note' => $r['note'], 'cantiereId' => (int)$r['cantiere_id'], 'cantiere' => $r['cantiere'],
         'fatturabile' => $r['richiesta_id'] !== null, 'ore' => round((float)$r['ore'], 2), 'dal' => $r['dal'] ?? '', 'al' => $r['al'] ?? '', 'dataChiusura' => $r['data_chiusura'] ?? '',
@@ -7180,7 +7180,7 @@ function tipo_documento_valido($v, string $ambito): ?int
 function azzera_gruppi(): array
 {
     $d = divisione_corrente(); $fac = ($d['codice'] ?? 'facility') === 'facility';
-    $K = '(SELECT id FROM cantieri WHERE azienda_id = :az)'; $Q = '(SELECT id FROM richieste_extra WHERE azienda_id = :az)'; $S = '(SELECT id FROM segnalazioni WHERE azienda_id = :az)';
+    $K = '(SELECT id FROM v_cantieri_facility WHERE azienda_id = :az)'; $Q = '(SELECT id FROM richieste_extra WHERE azienda_id = :az)'; $S = '(SELECT id FROM segnalazioni WHERE azienda_id = :az)';
     $G = [];
     if ($fac) {
         $G['previsto'] = ['titolo' => 'Rilevazione ore', 'descrizione' => 'stati dei cantieri (Inserito/Controllato), ore scritte a mano, dipendenti aggiunti nel mese, giustificativi di giornata', 'tabelle' => [
@@ -7197,7 +7197,7 @@ function azzera_gruppi(): array
     }
     if (($d['codice'] ?? '') === 'strade') {
         // Strade: solo dati operativi. Mai committenti, listini, voci, mezzi, attrezzature, tabelle, tipi documento, CCNL, alloggi, impostazioni.
-        $C = '(SELECT id FROM str_cantieri WHERE azienda_id = :az)'; $P = '(SELECT id FROM str_prestazioni WHERE azienda_id = :az)';
+        $C = '(SELECT id FROM v_cantieri_strade WHERE azienda_id = :az)'; $P = '(SELECT id FROM str_prestazioni WHERE azienda_id = :az)';
         $D = '(SELECT id FROM v_dipendenti_strade WHERE azienda_id = :az)'; $DD = "(SELECT id FROM str_dip_doc WHERE dipendente_id IN $D)";
         $A = fn(string $t) => '(SELECT id FROM ' . STR_TABELLE[$t] . ' WHERE azienda_id = :az)';
         $G['str_prestazioni'] = ['titolo' => 'Prestazioni e contabilità', 'descrizione' => 'prestazioni giornaliere con righe e meteo, contabilità dei cantieri', 'tabelle' => [
@@ -7224,7 +7224,7 @@ function azzera_gruppi(): array
             ['str_hr_storico', "(oggetto = 'richiesta' AND ref_id IN $HR) OR (oggetto = 'lettera' AND ref_id IN (SELECT id FROM str_hr_lettere WHERE azienda_id = :az)) OR (oggetto = 'candidato' AND ref_id IN (SELECT id FROM str_hr_candidati WHERE richiesta_id IN $HR))", 'righe di storico'],
             ['str_hr_lettere', 'azienda_id = :az', 'proposte e lettere'], ['str_hr_candidati', "richiesta_id IN $HR", 'candidati'], ['str_hr_richieste', 'azienda_id = :az', 'richieste']]];
         $G['str_cantieri'] = ['titolo' => 'Cantieri', 'descrizione' => 'cantieri con i loro allegati (i committenti restano)', 'tabelle' => [
-            ['allegati', "tipo = 'str_cantiere' AND ref_id IN $C", 'allegati'], ['str_cantieri', 'azienda_id = :az', 'cantieri']],
+            ['allegati', "tipo = 'str_cantiere' AND ref_id IN $C", 'allegati'], ['cantieri', "id IN (SELECT cantiere_id FROM (SELECT s.cantiere_id FROM cantieri_strade s JOIN cantieri k ON k.id = s.cantiere_id WHERE k.azienda_id = :az) x)", 'cantieri']],
             'blocchi' => [['str_prestazioni', 'azienda_id = :az', 'str_prestazioni', 'Ci sono prestazioni sui cantieri: per azzerare i Cantieri azzera anche Prestazioni e contabilità.'],
                           ['str_contabilita', 'azienda_id = :az', 'str_prestazioni', 'C\'è contabilità sui cantieri: per azzerare i Cantieri azzera anche Prestazioni e contabilità.']]];
         $G['str_personale'] = ['titolo' => 'Personale', 'descrizione' => 'dipendenti con aree, documenti e relativi file, costi orari dei dipendenti (tipi documento, tabelle, CCNL e alloggi restano)', 'tabelle' => [
@@ -7236,7 +7236,7 @@ function azzera_gruppi(): array
         $G['str_contratti'] = ['titolo' => 'Accordi quadro, attuativi e ODL', 'descrizione' => 'AQ, attuativi e ODL con i loro allegati (committenti e listini restano)', 'tabelle' => [
             ['allegati', "(tipo = 'str_odl' AND ref_id IN {$A('odl')}) OR (tipo = 'str_att' AND ref_id IN {$A('att')}) OR (tipo = 'str_aq' AND ref_id IN {$A('aq')})", 'allegati'],
             ['str_odl', 'azienda_id = :az', 'ODL'], ['str_attuativi', 'azienda_id = :az', 'attuativi'], ['str_accordi_quadro', 'azienda_id = :az', 'accordi quadro']],
-            'blocchi' => [['str_cantieri', 'azienda_id = :az AND (aq_id IS NOT NULL OR att_id IS NOT NULL OR odl_id IS NOT NULL)', 'str_cantieri', 'Ci sono cantieri collegati ad AQ, attuativi o ODL: per azzerarli azzera anche i Cantieri.'],
+            'blocchi' => [['v_cantieri_strade', 'azienda_id = :az AND (aq_id IS NOT NULL OR att_id IS NOT NULL OR odl_id IS NOT NULL)', 'str_cantieri', 'Ci sono cantieri collegati ad AQ, attuativi o ODL: per azzerarli azzera anche i Cantieri.'],
                           ['str_dip_doc', "dipendente_id IN $D AND (aq_id IS NOT NULL OR att_id IS NOT NULL)", 'str_personale', 'Ci sono documenti del personale (permessi) collegati ad AQ o attuativi: per azzerarli azzera anche il Personale.']]];
     }
     $R = '(SELECT id FROM rda WHERE azienda_id = :az AND divisione_id = :div)';
@@ -7255,7 +7255,7 @@ function azzera_q(string $w): array
 }
 function contratto_cliente_fatt(int $cid): ?int
 {
-    $st = db()->prepare('SELECT DISTINCT COALESCE(k.cliente_fatt_id, k.cliente_id) FROM canoni cn JOIN cantieri k ON k.id = cn.cantiere_id WHERE cn.contratto_id = ?'); $st->execute([$cid]);
+    $st = db()->prepare('SELECT DISTINCT COALESCE(k.cliente_fatt_id, k.cliente_id) FROM canoni cn JOIN v_cantieri_facility k ON k.id = cn.cantiere_id WHERE cn.contratto_id = ?'); $st->execute([$cid]);
     $L = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
     return count($L) === 1 ? $L[0] : null;
 }
@@ -7514,9 +7514,9 @@ function documenti_elenco(array $u): array
     foreach ($q('SELECT id, nome FROM destinazioni WHERE azienda_id = ? ORDER BY nome', [$az]) as $r) $O['destinazione'][(int)$r['id']] = $r['nome'];
     foreach ($q('SELECT id, nominativo FROM v_dipendenti_facility WHERE azienda_id = ? ORDER BY nominativo', [$az]) as $r) $O['dipendente'][(int)$r['id']] = $r['nominativo'];
     [$w, $p] = filtro_area($u, 'k');
-    $vis = array_flip(array_map('intval', array_column($q("SELECT k.id FROM cantieri k WHERE k.azienda_id = ? AND $w", array_merge([$az], $p)), 'id')));
+    $vis = array_flip(array_map('intval', array_column($q("SELECT k.id FROM v_cantieri_facility k WHERE k.azienda_id = ? AND $w", array_merge([$az], $p)), 'id')));
     $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
-    foreach ($q('SELECT id, nome, cliente_id, destinazione_id FROM cantieri WHERE azienda_id = ? ORDER BY nome', [$az]) as $r) {
+    foreach ($q('SELECT id, nome, cliente_id, destinazione_id FROM v_cantieri_facility WHERE azienda_id = ? ORDER BY nome', [$az]) as $r) {
         $O['cantiere'][(int)$r['id']] = $r['nome'];
         $info['cantiere'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id'], 'destinazione' => (int)($r['destinazione_id'] ?? 0)];
     }
@@ -7528,7 +7528,7 @@ function documenti_elenco(array $u): array
         $O['segnalazione'][(int)$r['id']] = sprintf('S%d/%03d', $r['anno'], $r['numero']) . ' ' . mb_substr((string)$r['oggetto'], 0, 50);
         $info['segnalazione'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id'], 'cantiere' => (int)($r['cantiere_id'] ?? 0), 'destinazione' => (int)($r['destinazione_id'] ?? 0)];
     }
-    foreach ($q('SELECT r.id, r.richiesta_id, r.segnalazione_id, r.cantiere_id FROM rapportini r JOIN cantieri k ON k.id = r.cantiere_id WHERE k.azienda_id = ? ORDER BY r.id DESC', [$az]) as $r) {
+    foreach ($q('SELECT r.id, r.richiesta_id, r.segnalazione_id, r.cantiere_id FROM rapportini r JOIN v_cantieri_facility k ON k.id = r.cantiere_id WHERE k.azienda_id = ? ORDER BY r.id DESC', [$az]) as $r) {
         $O['rapportino'][(int)$r['id']] = 'Rapportino ' . $r['id'];
         $info['rapportino'][(int)$r['id']] = ['richiesta' => (int)($r['richiesta_id'] ?? 0), 'segnalazione' => (int)($r['segnalazione_id'] ?? 0), 'cantiere' => (int)$r['cantiere_id']];
     }
@@ -7671,7 +7671,7 @@ function str_cantiere_json(array $k, bool $imp): array
 function str_cantiere_visibile(array $u, int $id): array
 {
     [$w, $p] = solo_area($u, 'k');
-    $st = db()->prepare("SELECT k.* FROM str_cantieri k WHERE k.id = ? AND k.azienda_id = ? AND $w");
+    $st = db()->prepare("SELECT k.* FROM v_cantieri_strade k WHERE k.id = ? AND k.azienda_id = ? AND $w");
     $st->execute(array_merge([$id, AZ()], $p));
     $k = $st->fetch();
     if (!$k) errore('Cantiere non trovato o non visibile per il tuo gruppo.', 404);
@@ -7700,7 +7700,7 @@ function str_dip_json(array $d, array $nascosti = []): array
 /** Squadre validate di oggi del dipendente (per il link personale): cantiere, lavori, preposto, mezzi, documenti allegati. */
 function tb_squadre(int $dip): array
 {
-    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id LEFT JOIN str_cantieri k ON k.id = s.cantiere_id
+    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id
         WHERE m.dipendente_id = ? AND s.data = ? AND s.stato IN ('validata', 'presa') ORDER BY s.numero"); $st->execute([$dip, pr_oggi()]);
     $out = [];
     foreach ($st->fetchAll() as $s) {
@@ -7898,7 +7898,7 @@ function str_prest_numero(array $p): string { return sprintf('P%d/%04d', $p['ann
 /** Scarica e salva il meteo del giorno della prestazione (con la scheda SVG tra i documenti). Restituisce l'errore o ''. */
 function str_prestazione_meteo(int $id, string $chi): string
 {
-    $p = db()->query('SELECT p.*, k.latitudine, k.longitudine, k.codice kcod, k.descrizione kdesc FROM str_prestazioni p JOIN str_cantieri k ON k.id = p.cantiere_id WHERE p.id = ' . $id)->fetch();
+    $p = db()->query('SELECT p.*, k.latitudine, k.longitudine, k.codice kcod, k.descrizione kdesc FROM str_prestazioni p JOIN v_cantieri_strade k ON k.id = p.cantiere_id WHERE p.id = ' . $id)->fetch();
     // posizione: la timbratura di inizio del caposquadra su quel cantiere quel giorno; altrimenti le coordinate del cantiere
     $lat = $p['latitudine']; $lon = $p['longitudine']; $fonte = 'cantiere';
     if ($p['caposquadra_id']) { [$da, $a] = pr_giorno_utc($p['data']);
@@ -8130,8 +8130,8 @@ function rda_cantieri_label(array $R): array
     $ids = array_values(array_unique(array_filter(array_map(fn($r) => (int)($r['cantiere_id'] ?? 0), $R))));
     if (!$ids) return [];
     $d = divisione_corrente(); $in = implode(',', $ids); $out = [];
-    if (($d['codice'] ?? '') === 'strade') foreach (db()->query("SELECT id, codice, descrizione FROM str_cantieri WHERE id IN ($in)") as $k) $out[(int)$k['id']] = $k['codice'] . ' · ' . $k['descrizione'];
-    else foreach (db()->query("SELECT id, nome, codice_project FROM cantieri WHERE id IN ($in)") as $k) $out[(int)$k['id']] = $k['nome'] . ($k['codice_project'] ? ' (' . $k['codice_project'] . ')' : '');
+    if (($d['codice'] ?? '') === 'strade') foreach (db()->query("SELECT id, codice, descrizione FROM v_cantieri_strade WHERE id IN ($in)") as $k) $out[(int)$k['id']] = $k['codice'] . ' · ' . $k['descrizione'];
+    else foreach (db()->query("SELECT id, nome, codice_project FROM v_cantieri_facility WHERE id IN ($in)") as $k) $out[(int)$k['id']] = $k['nome'] . ($k['codice_project'] ? ' (' . $k['codice_project'] . ')' : '');
     return $out;
 }
 /** Totale della RdA con le offerte scelte (quantità da acquistare × prezzo). */
@@ -8294,7 +8294,7 @@ function report_contratti_pdf(array $u, array $ids, bool $conCanone = false): st
                 'Cliente di fatturazione' => $cf, 'Maggiorazione rate non piene' => $c['magg_parziale'] !== null ? fmt_ore((float)$c['magg_parziale']) . '%' : '']);
             if ($v) { $P->paragrafo(implode('   ·   ', array_map(fn($k, $x) => "$k: $x", array_keys($v), $v)), 9, false, $BLU); $P->y += 4; }
         }
-        $st = db()->prepare("SELECT cn.*, kt.nome AS cant, kt.inizio AS kini, kt.fine AS kfin, d.nome AS dest, d.indirizzo, d.citta FROM canoni cn JOIN cantieri kt ON kt.id = cn.cantiere_id
+        $st = db()->prepare("SELECT cn.*, kt.nome AS cant, kt.inizio AS kini, kt.fine AS kfin, d.nome AS dest, d.indirizzo, d.citta FROM canoni cn JOIN v_cantieri_facility kt ON kt.id = cn.cantiere_id
             LEFT JOIN destinazioni d ON d.id = kt.destinazione_id WHERE cn.contratto_id = ? AND $w ORDER BY kt.nome, cn.inizio, cn.id");
         $st->execute(array_merge([$cid], $par));
         $C = $st->fetchAll();
@@ -8393,7 +8393,7 @@ function documenti_elenco_strade(array $u): array
     $puo = ['ana' => puo($u, 'str_anagrafiche'), 'contr' => puo($u, 'str_contratti'), 'cant' => puo($u, 'str_cantieri'), 'rda' => puo($u, 'rda')];
     foreach ($q("SELECT c.id, c.ragione_sociale FROM clienti c WHERE c.azienda_id = ? AND " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale", [$az]) as $r) $O['cliente'][(int)$r['id']] = $r['ragione_sociale'];
     [$w, $p] = solo_area($u, 'k');
-    foreach ($q("SELECT k.id, k.codice, k.descrizione, k.committente_id, k.aq_id, k.att_id, k.odl_id FROM str_cantieri k WHERE k.azienda_id = ? AND $w ORDER BY k.codice", array_merge([$az], $p)) as $r) {
+    foreach ($q("SELECT k.id, k.codice, k.descrizione, k.committente_id, k.aq_id, k.att_id, k.odl_id FROM v_cantieri_strade k WHERE k.azienda_id = ? AND $w ORDER BY k.codice", array_merge([$az], $p)) as $r) {
         $O['str_cantiere'][(int)$r['id']] = $r['codice'] . ' · ' . mb_substr((string)$r['descrizione'], 0, 60);
         $info['str_cantiere'][(int)$r['id']] = ['cliente' => (int)$r['committente_id'], 'str_aq' => (int)($r['aq_id'] ?? 0), 'str_att' => (int)($r['att_id'] ?? 0), 'str_odl' => (int)($r['odl_id'] ?? 0)];
     }

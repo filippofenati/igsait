@@ -4635,7 +4635,7 @@ function renderStrCantEd(){
     <label class="wide">Note<textarea data-sf="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
     ${E.id?`<div class="wide" id="kPrest"><b style="font-size:13px">Documenti prestazione</b> <span class="note">caricamento…</span></div>`:""}
     ${E.id?`<div class="wide" id="stAll"></div>`:`<p class="note wide">Salva il cantiere per caricare i documenti (foto, verbali, planimetrie, KML…).</p>`}
-    <div class="actions wide">${E.id?btnStorico("str_cantieri",E.id):""}${E.id&&!ro?`<button class="btn danger" type="button" id="kDel">Elimina cantiere</button>`:""}<button class="btn back" type="button" data-stback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
+    <div class="actions wide">${E.id?btnStorico("cantieri",E.id):""}${E.id&&!ro?`<button class="btn danger" type="button" id="kDel">Elimina cantiere</button>`:""}<button class="btn back" type="button" data-stback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
    </form></div>`;
   if(E.id){strAllegati("str_cantiere",E.id);if(puoV("str_prestazioni"))psDelCantiere(E.id);else $("kPrest").remove()}
 }

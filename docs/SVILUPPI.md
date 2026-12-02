@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v121 — Riorganizzazione, fase 1D: anagrafica unica dei cantieri (schema 74)
+
+- `cantieri` è ora la tabella unica dei cantieri di tutte le divisioni (dalla tabella dei cantieri Strade, id conservati), con `divisione_id`; i 33 cantieri Facility aggiunti con nuovi id (vecchio id + 12202) e codice = codice Project oppure «FM-numero riga». Codice univoco per azienda e divisione.
+- Dati propri della divisione in tabelle di estensione: `cantieri_facility` (riga, tipologia, servizio, festivi, ore, canone, fatturazione, conto, centri di costo Project) e `cantieri_strade` (AQ, attuativo, ODL, importo stimato). Nomi unificati: descrizione, cliente, date effettive.
+- Riferimenti Facility rinumerati (rilevazione, budget, canoni, rate, analitica, rapportini, richieste extra, chiavi delle paghe, storico, collegamenti documenti); 25 vincoli ricreati verso la tabella unica.
+- Viste `v_cantieri_strade` e `v_cantieri_facility` con i nomi usati finora; scritture con `cant_scrivi()` (salvataggio, importazioni, cantieri generali Project, copia in altra azienda). L'importazione Facility elimina solo cantieri Facility.
+- Corretta la copia di un dipendente in un'altra azienda (colonna calcolata `nominativo`; abbinamento alla divisione Facility).
+
 ### v120 — Riorganizzazione, fase 1C: anagrafica unica dei dipendenti (schema 73)
 
 - `dipendenti` è ora l'anagrafica unica delle persone dell'azienda (dalla tabella del personale Strade, con gli id conservati); le 23 persone della Facility sono state aggiunte con nuovi id (vecchio id + 460) e cognome/nome separati (con il codice fiscale quando c'è; altrimenti il cognome è la prima parola, con le particelle De, Di, La…). Colonne `nominativo` (calcolata da cognome e nome) e `nominativo_norm`.
@@ -520,6 +528,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v118 | 02/12/2026 | 71 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php, lib/strade.php |
 | v119 | 02/12/2026 | 72 | aggiorna.php, api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/presenze.php, lib/record.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v120 | 02/12/2026 | 73 | aggiorna.php, api.php, lib/core.php, lib/eventi.php, lib/hr.php, lib/integrita.php, lib/motore_doc.php, lib/personale.php, lib/record.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
+| v121 | 02/12/2026 | 74 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/posta.php, lib/presenze.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php, lib/storico.php, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

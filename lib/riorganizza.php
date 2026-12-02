@@ -107,6 +107,7 @@ function anag_div_salva(string $tab, int $id, $scelte, int $az): void
 function migra_dopo_72(PDO $pdo, string $T, int $v): void
 {
     if ($v < 73) riorg_1c($pdo, $T);   // v73: dipendenti in un'anagrafica unica per azienda, abbinati alle divisioni
+    if ($v < 74) riorg_1d($pdo, $T);   // v74: cantieri in una tabella unica (azienda, divisione) con le estensioni Facility e Strade
 }
 
 /* ---------------- fase 1C: dipendenti (persona unica per azienda) ---------------- */
@@ -202,4 +203,98 @@ function dip_div_scrivi(int $id, string $divCodice, int $az, array $div = []): v
     $st = db()->prepare('SELECT id FROM divisioni WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $divCodice]); $d = (int)$st->fetchColumn(); if (!$d) return;
     db()->prepare('INSERT IGNORE INTO dipendenti_divisioni (dipendente_id, divisione_id) VALUES (?, ?)')->execute([$id, $d]);
     if ($div) db()->prepare('UPDATE dipendenti_divisioni SET ' . implode(', ', array_map(fn($c) => "$c = ?", array_keys($div))) . ' WHERE dipendente_id = ? AND divisione_id = ?')->execute(array_merge(array_values($div), [$id, $d]));
+}
+
+/* ---------------- fase 1D: cantieri (tabella unica con estensioni per divisione) ---------------- */
+/** Colonne comuni del cantiere e colonne proprie di ogni divisione (tabelle cantieri_facility, cantieri_strade). */
+const CANT_BASE = ['codice', 'codice_project', 'codice_committente', 'descrizione', 'descrizione_lunga', 'cliente_id', 'cliente_fatt_id', 'destinazione_id', 'area_id', 'latitudine', 'longitudine',
+    'autostrada_id', 'carreggiata', 'pkm_da', 'pkm_a', 'prev_inizio', 'prev_fine', 'prog_inizio', 'prog_fine', 'eff_inizio', 'eff_fine', 'note', 'attivo', 'azienda_id'];
+const CANT_EXT = ['facility' => ['id_riga', 'tipologia', 'servizio_id', 'gestione_festivi', 'ore', 'canone_mensile', 'frequenza_id', 'fatturazione', 'conto_ricavo_id', 'cdc_project'],
+    'strade' => ['aq_id', 'att_id', 'odl_id', 'importo_stimato']];
+/** Nomi usati finora dal programma => colonna della tabella unica. */
+const CANT_ALIAS = ['nome' => 'descrizione', 'inizio' => 'eff_inizio', 'fine' => 'eff_fine', 'committente_id' => 'cliente_id'];
+
+function riorg_1d(PDO $pdo, string $T): void
+{
+    if (!tabella_esiste('str_cantieri')) return;   // già fatto
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+    $base = (int)$pdo->query('SELECT COALESCE(MAX(id), 0) FROM str_cantieri')->fetchColumn();
+    $fk = $pdo->query("SELECT k.table_name t, k.column_name c, k.constraint_name n, r.delete_rule d FROM information_schema.key_column_usage k JOIN information_schema.referential_constraints r
+        ON r.constraint_schema = k.constraint_schema AND r.constraint_name = k.constraint_name WHERE k.table_schema = DATABASE() AND k.referenced_table_name = 'cantieri'")->fetchAll();
+    foreach ($fk as $f) $pdo->exec("ALTER TABLE `{$f['t']}` DROP FOREIGN KEY `{$f['n']}`");
+    // riferimenti ai cantieri Facility: con vincolo e senza (collegamenti delle ore ai rapportini, RdA Facility, archivio documenti, storico, chiavi delle paghe)
+    $col = array_unique(array_map(fn($f) => $f['t'] . '|' . $f['c'], $fk));
+    if (tabella_esiste('collegamenti_extra')) $col[] = 'collegamenti_extra|cantiere_id';
+    foreach (array_unique($col) as $tc) { [$t, $c] = explode('|', $tc); $pdo->exec("UPDATE `$t` SET `$c` = `$c` + $base WHERE `$c` IS NOT NULL"); }
+    if (colonna_esiste('rda', 'cantiere_id')) $pdo->exec("UPDATE rda r JOIN divisioni d ON d.id = r.divisione_id SET r.cantiere_id = r.cantiere_id + $base WHERE r.cantiere_id IS NOT NULL AND d.codice = 'facility'");
+    foreach ($pdo->query('SELECT * FROM paghe_mese')->fetchAll() as $pm) {
+        $d = json_decode($pm['dati'], true) ?: []; $n = [];
+        foreach ($d as $k => $v) { [$dip, $c] = array_pad(explode('|', (string)$k, 2), 2, ''); $n["$dip|" . ($c !== '' && ctype_digit($c) ? (int)$c + $base : $c)] = $v; }
+        $pdo->prepare('UPDATE paghe_mese SET dati = ? WHERE anno = ? AND mese = ? AND azienda_id = ?')->execute([json_encode($n), $pm['anno'], $pm['mese'], $pm['azienda_id']]);
+    }
+    if (tabella_esiste('storico_modifiche')) { $pdo->exec("UPDATE storico_modifiche SET record_id = record_id + $base WHERE tabella = 'cantieri'"); $pdo->exec("UPDATE storico_modifiche SET tabella = 'cantieri' WHERE tabella = 'str_cantieri'"); }
+    if (tabella_esiste('documenti_link')) $pdo->exec("UPDATE documenti_link SET ref_id = ref_id + $base WHERE oggetto = 'cantiere'");
+    // estensioni
+    $pdo->exec("CREATE TABLE IF NOT EXISTS cantieri_strade (cantiere_id INT NOT NULL PRIMARY KEY, aq_id INT NULL, att_id INT NULL, odl_id INT NULL, importo_stimato DECIMAL(14,2) NULL,
+        KEY k_cs_aq (aq_id), KEY k_cs_att (att_id), KEY k_cs_odl (odl_id),
+        CONSTRAINT fk_cs_k FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id) ON DELETE CASCADE, CONSTRAINT fk_cs_aq FOREIGN KEY (aq_id) REFERENCES str_accordi_quadro(id),
+        CONSTRAINT fk_cs_att FOREIGN KEY (att_id) REFERENCES str_attuativi(id), CONSTRAINT fk_cs_odl FOREIGN KEY (odl_id) REFERENCES str_odl(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS cantieri_facility (cantiere_id INT NOT NULL PRIMARY KEY, id_riga INT NOT NULL, tipologia ENUM('ordinario','extra','periodico','generale') NOT NULL DEFAULT 'ordinario',
+        servizio_id INT NULL, gestione_festivi VARCHAR(40) NOT NULL DEFAULT 'Previsto', ore TEXT NOT NULL, canone_mensile DECIMAL(12,2) NULL, frequenza_id INT NULL,
+        fatturazione ENUM('anticipata','posticipata') NOT NULL DEFAULT 'posticipata', conto_ricavo_id INT NULL, cdc_project VARCHAR(255) NULL,
+        UNIQUE KEY uk_cf_riga (id_riga), KEY k_cf_cdc (cdc_project),
+        CONSTRAINT fk_cf_k FOREIGN KEY (cantiere_id) REFERENCES str_cantieri(id) ON DELETE CASCADE, CONSTRAINT fk_cf_serv FOREIGN KEY (servizio_id) REFERENCES servizi(id) ON DELETE SET NULL,
+        CONSTRAINT fk_cf_freq FOREIGN KEY (frequenza_id) REFERENCES frequenze_fatturazione(id) ON DELETE SET NULL, CONSTRAINT fk_cf_conto FOREIGN KEY (conto_ricavo_id) REFERENCES piano_conti(id) ON DELETE SET NULL) $T");
+    $pdo->exec('INSERT IGNORE INTO cantieri_strade (cantiere_id, aq_id, att_id, odl_id, importo_stimato) SELECT id, aq_id, att_id, odl_id, importo_stimato FROM str_cantieri');
+    // tabella unica: colonne comuni (divisione, cliente di fatturazione, destinazione, versione) e i cantieri Facility con i nuovi id
+    $pdo->exec("ALTER TABLE str_cantieri DROP FOREIGN KEY fk_scant_aq, DROP FOREIGN KEY fk_scant_att, DROP FOREIGN KEY fk_scant_odl, DROP FOREIGN KEY fk_scant_cli,
+        DROP COLUMN aq_id, DROP COLUMN att_id, DROP COLUMN odl_id, DROP COLUMN importo_stimato, CHANGE committente_id cliente_id INT NOT NULL,
+        ADD divisione_id INT NULL AFTER azienda_id, ADD cliente_fatt_id INT NULL AFTER cliente_id, ADD destinazione_id INT NULL AFTER cliente_fatt_id, ADD versione INT NOT NULL DEFAULT 1 AFTER attivo,
+        DROP INDEX uk_scant_cod, DROP INDEX uk_scant_prj");
+    $pdo->exec("UPDATE str_cantieri k JOIN divisioni d ON d.azienda_id = k.azienda_id AND d.codice = 'strade' SET k.divisione_id = d.id");
+    $FM = $pdo->query('SELECT k.*, d.id div_id FROM cantieri k LEFT JOIN divisioni d ON d.azienda_id = k.azienda_id AND d.codice = \'facility\' ORDER BY k.id')->fetchAll();
+    $insB = $pdo->prepare('INSERT INTO str_cantieri (id, azienda_id, divisione_id, codice, codice_project, codice_committente, descrizione, cliente_id, cliente_fatt_id, destinazione_id, area_id, eff_inizio, eff_fine, note, attivo, versione, aggiornato, aggiornato_da)
+        VALUES (?, ?, ?, ?, ?, \'\', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)');
+    $insF = $pdo->prepare('INSERT INTO cantieri_facility (cantiere_id, id_riga, tipologia, servizio_id, gestione_festivi, ore, canone_mensile, frequenza_id, fatturazione, conto_ricavo_id, cdc_project) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    foreach ($FM as $k) { $nid = (int)$k['id'] + $base;
+        $insB->execute([$nid, $k['azienda_id'], $k['div_id'], $k['codice_project'] ?: 'FM-' . $k['id_riga'], $k['codice_project'], mb_substr((string)$k['nome'], 0, 255), $k['cliente_id'], $k['cliente_fatt_id'], $k['destinazione_id'], $k['area_id'],
+            $k['inizio'], $k['fine'], $k['note'], $k['versione'], $k['aggiornato'], $k['aggiornato_da']]);
+        $insF->execute([$nid, $k['id_riga'], $k['tipologia'], $k['servizio_id'], $k['gestione_festivi'], $k['ore'], $k['canone_mensile'], $k['frequenza_id'], $k['fatturazione'], $k['conto_ricavo_id'], $k['cdc_project']]); }
+    $pdo->exec('DROP TABLE cantieri');   // (i nomi dei suoi vincoli si riusano qui sotto)
+    $pdo->exec("ALTER TABLE str_cantieri MODIFY divisione_id INT NOT NULL, ADD UNIQUE KEY uk_cant_cod (azienda_id, divisione_id, codice), ADD UNIQUE KEY uk_cant_prj (azienda_id, codice_project), ADD KEY k_cant_div (divisione_id),
+        ADD CONSTRAINT fk_cant_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id), ADD CONSTRAINT fk_cant_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id),
+        ADD CONSTRAINT fk_cant_clifatt FOREIGN KEY (cliente_fatt_id) REFERENCES clienti(id) ON DELETE SET NULL, ADD CONSTRAINT fk_cant_dest FOREIGN KEY (destinazione_id) REFERENCES destinazioni(id) ON DELETE SET NULL");
+    $pdo->exec('RENAME TABLE str_cantieri TO cantieri');
+    foreach ($fk as $f) $pdo->exec("ALTER TABLE `{$f['t']}` ADD CONSTRAINT `{$f['n']}` FOREIGN KEY (`{$f['c']}`) REFERENCES cantieri(id) ON DELETE {$f['d']}");
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+    riorg_viste_cantieri($pdo);
+}
+function riorg_viste_cantieri(PDO $pdo): void
+{
+    $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_strade AS SELECT k.*, k.cliente_id AS committente_id, s.aq_id, s.att_id, s.odl_id, s.importo_stimato FROM cantieri k JOIN cantieri_strade s ON s.cantiere_id = k.id");
+    $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_facility AS SELECT k.*, k.descrizione AS nome, k.eff_inizio AS inizio, k.eff_fine AS fine, f.id_riga, f.tipologia, f.servizio_id, f.gestione_festivi, f.ore, f.canone_mensile,
+        f.frequenza_id, f.fatturazione, f.conto_ricavo_id, f.cdc_project FROM cantieri k JOIN cantieri_facility f ON f.cantiere_id = k.id");
+}
+/**
+ * Scrive un cantiere (tabella unica + estensione della divisione). Accetta anche i nomi usati finora (nome, inizio, fine, committente_id).
+ * $id = 0: nuovo (azienda e divisione dalla divisione indicata; codice Facility se manca: codice Project o «FM-riga»). Restituisce l'id.
+ */
+function cant_scrivi(int $id, array $campi, string $div, int $az, string $chi): int
+{
+    $c = []; foreach ($campi as $k => $v) $c[CANT_ALIAS[$k] ?? $k] = $v;
+    $B = array_intersect_key($c, array_flip(CANT_BASE)); $E = array_intersect_key($c, array_flip(CANT_EXT[$div]));
+    if ($x = array_diff_key($c, $B, $E)) throw new RuntimeException('Campi del cantiere non previsti: ' . implode(', ', array_keys($x)));
+    if ($id) {
+        if ($B) db()->prepare('UPDATE cantieri SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($B))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($B), [$chi, $id]));
+        else db()->prepare('UPDATE cantieri SET aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$chi, $id]);
+        if ($E) db()->prepare('UPDATE cantieri_' . $div . ' SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($E))) . ' WHERE cantiere_id = ?')->execute(array_merge(array_values($E), [$id]));
+        return $id;
+    }
+    $st = db()->prepare('SELECT id FROM divisioni WHERE azienda_id = ? AND codice = ?'); $st->execute([$B['azienda_id'] ?? $az, $div]); $d = (int)$st->fetchColumn(); if (!$d) throw new RuntimeException("Azienda senza divisione $div.");
+    if ($div === 'facility') { $E['id_riga'] = $E['id_riga'] ?? prossimo_id_riga(); $E['ore'] = $E['ore'] ?? json_encode(array_fill(0, 28, 0.0)); if (empty($B['codice'])) $B['codice'] = ($B['codice_project'] ?? '') ?: 'FM-' . $E['id_riga']; }
+    $B['azienda_id'] = $B['azienda_id'] ?? $az; $B['divisione_id'] = $d;
+    db()->prepare('INSERT INTO cantieri (' . implode(', ', array_keys($B)) . ', aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($B)) . 'UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($B), [$chi]));
+    $id = (int)db()->lastInsertId();
+    db()->prepare('INSERT INTO cantieri_' . $div . ' (cantiere_id' . ($E ? ', ' . implode(', ', array_keys($E)) : '') . ') VALUES (?' . str_repeat(', ?', count($E)) . ')')->execute(array_merge([$id], array_values($E)));
+    return $id;
 }

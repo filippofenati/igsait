@@ -160,7 +160,7 @@ function tb_riferimento(array $d, ?array $k): array
 function tb_registra(array $d, ?int $cantiere, string $tipo, ?float $lat, ?float $lon, ?int $prec, string $origine, string $chi, string $nota = ''): array
 {
     $k = null;
-    if ($cantiere) { $st = db()->prepare('SELECT * FROM str_cantieri WHERE id = ? AND azienda_id = ?'); $st->execute([$cantiere, $d['azienda_id']]); $k = $st->fetch() ?: null; if (!$k) errore('Cantiere non valido.'); }
+    if ($cantiere) { $st = db()->prepare('SELECT * FROM v_cantieri_strade WHERE id = ? AND azienda_id = ?'); $st->execute([$cantiere, $d['azienda_id']]); $k = $st->fetch() ?: null; if (!$k) errore('Cantiere non valido.'); }
     elseif (!(int)$d['timbra_fisso']) errore('Scegli il cantiere.');
     [$rl, $rn, $rluogo] = tb_riferimento($d, $k); $cfg = pr_cfg((int)$d['azienda_id']);
     $dist = null; $esito = 'senza_gps';

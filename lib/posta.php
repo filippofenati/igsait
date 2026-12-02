@@ -200,7 +200,7 @@ function posta_riconosci(array $A, int $az): array
     }
     // cantiere: nomi, destinazioni e codici project citati in oggetto e testo
     $txt = ' ' . posta_norm($A['oggetto'] . ' ' . $A['testo']) . ' ';
-    $sql = "SELECT k.id, k.nome, k.cliente_id, k.codice_project, d.nome AS dest FROM cantieri k LEFT JOIN destinazioni d ON d.id = k.destinazione_id
+    $sql = "SELECT k.id, k.nome, k.cliente_id, k.codice_project, d.nome AS dest FROM v_cantieri_facility k LEFT JOIN destinazioni d ON d.id = k.destinazione_id
         WHERE k.azienda_id = ? AND k.tipologia <> 'generale' AND (k.fine IS NULL OR k.fine >= CURDATE() - INTERVAL 60 DAY)" . ($cli ? ' AND (k.cliente_id = ? OR k.cliente_fatt_id = ?)' : '');
     $st = db()->prepare($sql); $st->execute($cli ? [$az, $cli, $cli] : [$az]); $K = $st->fetchAll();
     $stop = array_flip(['via', 'viale', 'piazza', 'corso', 'strada', 'pulizie', 'pulizia', 'reparti', 'cantiere', 'servizio', 'servizi', 'presso', 'sede', 'della', 'delle', 'degli', 'stabilimento', 'provinciale', 'extra']);
@@ -231,7 +231,7 @@ function posta_ai(array $A, int $az, array $cfg): array
     if (empty($cfg['ai_attiva']) || $chiave === '') return [];
     $st = db()->prepare("SELECT id, ragione_sociale FROM clienti WHERE azienda_id = ? AND attivo = 1 ORDER BY ragione_sociale LIMIT 400"); $st->execute([$az]);
     $C = array_map(fn($r) => $r['id'] . ' | ' . $r['ragione_sociale'], $st->fetchAll());
-    $st = db()->prepare("SELECT k.id, k.nome, k.cliente_id, IFNULL(d.nome, '') dest FROM cantieri k LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE k.azienda_id = ? AND k.tipologia <> 'generale' AND (k.fine IS NULL OR k.fine >= CURDATE() - INTERVAL 60 DAY) ORDER BY k.nome LIMIT 800"); $st->execute([$az]);
+    $st = db()->prepare("SELECT k.id, k.nome, k.cliente_id, IFNULL(d.nome, '') dest FROM v_cantieri_facility k LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE k.azienda_id = ? AND k.tipologia <> 'generale' AND (k.fine IS NULL OR k.fine >= CURDATE() - INTERVAL 60 DAY) ORDER BY k.nome LIMIT 800"); $st->execute([$az]);
     $K = array_map(fn($r) => $r['id'] . ' | ' . $r['nome'] . ' | cliente ' . $r['cliente_id'] . ($r['dest'] !== '' ? ' | ' . $r['dest'] : ''), $st->fetchAll());
     $prompt = "Sei l'assistente di un'impresa di pulizie e facility management. Da questa email di un cliente va creata una richiesta di lavoro extra.\n"
         . "Scegli il cliente e il cantiere SOLO tra quelli elencati (usa l'id; 0 se non sei sicuro). Rispondi solo con JSON: {\"cliente_id\": n, \"cantiere_id\": n, \"oggetto\": \"max 120 caratteri\", \"descrizione\": \"cosa chiede il cliente, chiaro e completo, in italiano\", \"motivo\": \"come hai riconosciuto cliente e cantiere\"}.\n\n"
@@ -290,7 +290,7 @@ function posta_suggerisci(array $A): array
     foreach (posta_aziende() as $a) {
         [$cli, $cant, $note, $pt] = posta_riconosci($A, (int)$a['id']);
         $nc = $cli ? (string)db()->query('SELECT ragione_sociale FROM clienti WHERE id = ' . (int)$cli)->fetchColumn() : '';
-        $nk = $cant ? (string)db()->query('SELECT nome FROM cantieri WHERE id = ' . (int)$cant)->fetchColumn() : '';
+        $nk = $cant ? (string)db()->query('SELECT nome FROM v_cantieri_facility WHERE id = ' . (int)$cant)->fetchColumn() : '';
         $per[(int)$a['id']] = ['azienda' => $a['nome'], 'clienteId' => $cli, 'cliente' => $nc, 'cantiereId' => $cant, 'cantiere' => $nk, 'note' => $note, 'punti' => $pt];
     }
     $best = 0; $max = 0; $pari = false;
@@ -332,7 +332,7 @@ function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'
     $ogg = $A['oggetto']; $desc = $A['testo'];
     $ai = posta_ai($A, $az, posta_config());
     if ($ai && empty($ai['errore'])) {
-        $s1 = db()->prepare('SELECT COUNT(*) FROM clienti WHERE id = ? AND azienda_id = ?'); $s2 = db()->prepare('SELECT cliente_id FROM cantieri WHERE id = ? AND azienda_id = ?');
+        $s1 = db()->prepare('SELECT COUNT(*) FROM clienti WHERE id = ? AND azienda_id = ?'); $s2 = db()->prepare('SELECT cliente_id FROM v_cantieri_facility WHERE id = ? AND azienda_id = ?');
         if (!empty($ai['cliente_id'])) { $s1->execute([(int)$ai['cliente_id'], $az]); if ((int)$s1->fetchColumn()) { if ((int)$ai['cliente_id'] !== $cli) $note[] = 'cliente scelto dall\'AI'; $cli = (int)$ai['cliente_id']; } }
         if (!empty($ai['cantiere_id'])) { $s2->execute([(int)$ai['cantiere_id'], $az]); $kc = $s2->fetchColumn(); if ($kc && (!$cli || (int)$kc === $cli)) { if ((int)$ai['cantiere_id'] !== $cant) $note[] = 'cantiere scelto dall\'AI'; $cant = (int)$ai['cantiere_id']; $cli = $cli ?: (int)$kc; } }
         if (!empty($ai['oggetto'])) $ogg = mb_substr(trim((string)$ai['oggetto']), 0, 200);
@@ -340,7 +340,7 @@ function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'
         if (!empty($ai['motivo'])) $note[] = 'AI: ' . mb_substr((string)$ai['motivo'], 0, 300);
     } elseif (!empty($ai['errore'])) $note[] = 'AI non disponibile: ' . $ai['errore'];
     $dest = null; $cliFatt = null; $serv = null;
-    if ($cant) { $s = db()->prepare('SELECT * FROM cantieri WHERE id = ?'); $s->execute([$cant]); $k = $s->fetch(); $dest = $k['destinazione_id'] ?: null; $cliFatt = (int)($k['cliente_fatt_id'] ?: $k['cliente_id']); $serv = $k['servizio_id'] ?: null; $cli = (int)$k['cliente_id']; }
+    if ($cant) { $s = db()->prepare('SELECT * FROM v_cantieri_facility WHERE id = ?'); $s->execute([$cant]); $k = $s->fetch(); $dest = $k['destinazione_id'] ?: null; $cliFatt = (int)($k['cliente_fatt_id'] ?: $k['cliente_id']); $serv = $k['servizio_id'] ?: null; $cli = (int)$k['cliente_id']; }
     if (!$cli) { $cli = posta_cliente_segnaposto($az); $note[] = 'cliente non riconosciuto: da assegnare'; }
     $intest = 'Ricevuta via email da ' . trim(($A['nome_da'] !== '' ? $A['nome_da'] . ' ' : '') . "<{$A['da']}>") . ($A['inoltrata_da'] !== '' ? " (inoltrata da {$A['inoltrata_da']})" : '') . ' il ' . date('d/m/Y', strtotime($A['data'])) . ".\n\n";
     $anno = (int)substr($A['data'], 0, 4) ?: (int)gmdate('Y');

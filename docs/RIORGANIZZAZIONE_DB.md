@@ -33,6 +33,7 @@ Obiettivo: un database ordinato, senza doppioni per divisione, secondo le regole
 - 1A (v118, schema 71): clienti, fornitori e articoli abbinati alle divisioni; destinazioni sedi del cliente. ✔
 - 1B (v119, schema 72): mezzi e attrezzature dell'azienda con abbinamento alle divisioni. ✔
 - 1C (v120, schema 73): anagrafica unica dei dipendenti, `dipendenti_divisioni` (area, caposquadra), viste `v_dipendenti_strade` / `v_dipendenti_facility`. ✔
+- 1D (v121, schema 74): anagrafica unica dei cantieri con `divisione_id`, estensioni `cantieri_facility` / `cantieri_strade`, viste `v_cantieri_strade` / `v_cantieri_facility`. ✔
 
 ## Fase 1 — anagrafiche
 

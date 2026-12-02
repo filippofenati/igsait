@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 73;
+const SCHEMA_VERSIONE = 74;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -309,7 +309,7 @@ const PERMESSI_DEFAULT_STRADE = [
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
-const CLI_FACILITY = "(EXISTS (SELECT 1 FROM clienti_divisioni xcd JOIN divisioni xdd ON xdd.id = xcd.divisione_id WHERE xcd.cliente_id = c.id AND xdd.codice = 'facility') OR EXISTS (SELECT 1 FROM cantieri kx WHERE kx.cliente_id = c.id))";
+const CLI_FACILITY = "(EXISTS (SELECT 1 FROM clienti_divisioni xcd JOIN divisioni xdd ON xdd.id = xcd.divisione_id WHERE xcd.cliente_id = c.id AND xdd.codice = 'facility') OR EXISTS (SELECT 1 FROM v_cantieri_facility kx WHERE kx.cliente_id = c.id))";
 const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'str_mezzo' => 'str_anagrafiche', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
@@ -411,7 +411,7 @@ const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'a
 /** tipo => [tabella, colonne che identificano lo stesso elemento in un'altra azienda] */
 const DUP_TABELLE = [
     'cliente' => ['clienti', ['ragione_sociale']], 'destinazione' => ['destinazioni', ['nome']], 'dipendente' => ['dipendenti', ['nominativo_norm']],
-    'articolo' => ['articoli', ['codice']], 'conto' => ['piano_conti', ['codice']], 'cantiere' => ['cantieri', ['nome', 'cliente_id']], 'listino' => ['listini', ['nome']],
+    'articolo' => ['articoli', ['codice']], 'conto' => ['piano_conti', ['codice']], 'cantiere' => ['v_cantieri_facility', ['nome', 'cliente_id']], 'listino' => ['listini', ['nome']],
 ];
 
 /** Nome del programma: IgsaFacility (i vecchi nomi "Previsto..." eventualmente rimasti in config.php vengono ignorati). */
@@ -477,7 +477,7 @@ function solo_area(array $u, string $alias = 'k'): array
 function cantiere_visibile(array $u, int $cantiereId): array
 {
     [$w, $p] = filtro_area($u, 'k');
-    $st = db()->prepare("SELECT k.* FROM cantieri k WHERE k.id = ? AND $w");
+    $st = db()->prepare("SELECT k.* FROM v_cantieri_facility k WHERE k.id = ? AND $w");
     $st->execute(array_merge([$cantiereId], $p));
     $c = $st->fetch();
     if (!$c) errore('Cantiere non trovato o non assegnato alla tua area.', 404);
@@ -553,7 +553,8 @@ function giorni_mese(int $y, int $m): int
 
 function prossimo_id_riga(): int
 {
-    $r = db()->query('SELECT GREATEST(COALESCE((SELECT MAX(id_riga) FROM cantieri),0), COALESCE((SELECT MAX(id_riga) FROM assunzioni),0)) AS m')->fetch();
+    $t = tabella_esiste('cantieri_facility') ? 'cantieri_facility' : 'cantieri';
+    $r = db()->query('SELECT GREATEST(COALESCE((SELECT MAX(id_riga) FROM ' . $t . '),0), COALESCE((SELECT MAX(id_riga) FROM assunzioni),0)) AS m')->fetch();
     return (int)$r['m'] + 1;
 }
 
@@ -1344,7 +1345,7 @@ function migra_str_contratti(PDO $pdo): void
             x.codice_committente, x.descrizione, x.cig, x.cup, x.importo, x.data_stipula, x.data_inizio, x.data_scadenza, x.stato, x.note, x.aggiornato, x.aggiornato_da FROM str_contratti x WHERE x.tipo = " . $pdo->quote($tp));
     }
     $up = $pdo->prepare('UPDATE str_cantieri SET aq_id = ?, att_id = ?, odl_id = ? WHERE id = ?');
-    foreach ($pdo->query('SELECT id, contratto_id FROM str_cantieri WHERE contratto_id IS NOT NULL')->fetchAll() as $k) {
+    foreach ($pdo->query('SELECT id, contratto_id FROM v_cantieri_strade WHERE contratto_id IS NOT NULL')->fetchAll() as $k) {
         $L = ['aq' => null, 'att' => null, 'odl' => null]; $n = (int)$k['contratto_id']; $g = 0;
         while ($n && isset($nodi[$n]) && $g++ < 5) { if (array_key_exists($nodi[$n]['tipo'], $L) && !$L[$nodi[$n]['tipo']]) $L[$nodi[$n]['tipo']] = $n; $n = (int)$nodi[$n]['padre_id']; }
         $up->execute([$L['aq'], $L['att'], $L['odl'], $k['id']]);

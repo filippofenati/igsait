@@ -229,7 +229,7 @@ function sq_cantiere_info(?int $kid): array
 {
     if (!$kid) return ['contratto' => '', 'baw' => null, 'bawMezzi' => null, 'avvisi' => []];
     $k = db()->query("SELECT k.*, a.codice_committente ac, a.baw_cantiere_scad abs, a.baw_mezzi_scad abm, a.baw_cantiere ab, q.codice_committente qc, q.baw_cantiere_scad qbs, q.baw_mezzi_scad qbm, q.baw_cantiere qb
-        FROM str_cantieri k LEFT JOIN str_attuativi a ON a.id = k.att_id LEFT JOIN str_accordi_quadro q ON q.id = k.aq_id WHERE k.id = $kid")->fetch();
+        FROM v_cantieri_strade k LEFT JOIN str_attuativi a ON a.id = k.att_id LEFT JOIN str_accordi_quadro q ON q.id = k.aq_id WHERE k.id = $kid")->fetch();
     if (!$k) return ['contratto' => '', 'baw' => null, 'bawMezzi' => null, 'avvisi' => []];
     return ['contratto' => (string)(($k['ac'] ?? '') ?: ($k['qc'] ?? '') ?: ''), 'baw' => ($k['abs'] ?? null) ?: ($k['qbs'] ?? null), 'bawMezzi' => ($k['abm'] ?? null) ?: ($k['qbm'] ?? null),
         'bawCodice' => (string)(($k['ab'] ?? '') ?: ($k['qb'] ?? '')), 'lat' => $k['latitudine'], 'lon' => $k['longitudine']];
@@ -319,7 +319,7 @@ function sq_toccata(int $id, string $chi): void
 function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
 {
     $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
-        FROM str_prog_squadre s LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN v_dipendenti_strade pd ON pd.id = s.presa_da
+        FROM str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN v_dipendenti_strade pd ON pd.id = s.presa_da
         WHERE s.azienda_id = ? AND s.data = ? AND $where ORDER BY s.numero, s.id");
     $st->execute(array_merge([$az, $data], $par)); $S = $st->fetchAll(); if (!$S) return [];
     $ids = implode(',', array_map(fn($s) => (int)$s['id'], $S));
@@ -388,7 +388,7 @@ function sq_mio_dip(array $u): ?array
 /** Cantieri della programmazione validata di oggi per il dipendente (vuoto = nessuna programmazione: scelta libera). */
 function sq_cantieri_programmati(int $dip, string $data): array
 {
-    $st = db()->prepare("SELECT DISTINCT k.id, k.codice, k.descrizione FROM str_prog_membri m JOIN str_prog_squadre s ON s.id = m.squadra_id JOIN str_cantieri k ON k.id = s.cantiere_id
+    $st = db()->prepare("SELECT DISTINCT k.id, k.codice, k.descrizione FROM str_prog_membri m JOIN str_prog_squadre s ON s.id = m.squadra_id JOIN v_cantieri_strade k ON k.id = s.cantiere_id
         WHERE m.dipendente_id = ? AND s.data = ? AND s.stato IN ('validata', 'presa') ORDER BY k.codice");
     $st->execute([$dip, $data]);
     return array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll());
@@ -429,7 +429,7 @@ function sq_documenti_squadra(int $sid, string $data): array
 function sic_scheda_dati(int $id, int $az): array
 {
     $x = db()->query("SELECT s.*, CONCAT(d.cognome, ' ', d.nome) dn, k.codice kc, k.descrizione kd, p.anno pa, p.numero pn FROM str_sic_schede s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id
-        LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_prestazioni p ON p.id = s.prestazione_id WHERE s.id = $id AND s.azienda_id = $az")->fetch();
+        LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_prestazioni p ON p.id = s.prestazione_id WHERE s.id = $id AND s.azienda_id = $az")->fetch();
     if (!$x) errore('Scheda non trovata.', 404);
     $R = []; foreach (db()->query("SELECT * FROM str_sic_risposte WHERE scheda_id = $id ORDER BY id") as $r) $R[$r['codice']] = $r;
     return [$x, $R];
@@ -560,7 +560,7 @@ function sq_furgone(int $sid, ?int $preposto): ?int
  */
 function sq_rmag_genera(int $sid, string $chi): string
 {
-    $s = db()->query("SELECT s.*, k.area_id karea FROM str_prog_squadre s LEFT JOIN str_cantieri k ON k.id = s.cantiere_id WHERE s.id = $sid")->fetch(); if (!$s) return '';
+    $s = db()->query("SELECT s.*, k.area_id karea FROM str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id WHERE s.id = $sid")->fetch(); if (!$s) return '';
     $az = (int)$s['azienda_id'];
     $M = db()->query("SELECT * FROM str_prog_materiali WHERE squadra_id = $sid ORDER BY ordine, id")->fetchAll();
     $old = db()->query("SELECT h.* FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.squadra_id = $sid AND t.codice = 'RM' AND h.stato <> 'annullato' ORDER BY h.id DESC LIMIT 1")->fetch();
