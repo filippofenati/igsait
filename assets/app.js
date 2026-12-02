@@ -1397,11 +1397,12 @@ $("dEditor").addEventListener("click",async e=>{
 
 /* ================= Dipendenti (admin) ================= */
 let pDirty=false;
+const DIP_STATI={in_forza:"In forza",assunzione_programmata:"Assunzione programmata",potenziale:"Potenziale (candidato)",cessato:"Cessato"};
 function renderPList(){
   const q=$("pText").value.trim().toLowerCase(),soloAtt=$("pAttivi").checked,today=Math.floor(Date.now()/DAY);
   const L=[...S.dipendenti.values()].filter(p=>(!soloAtt||p.attivo)&&(!q||`${p.nominativo} ${p.codice_fiscale} ${p.codice_project||""}`.toLowerCase().includes(q)));
   $("pList").innerHTML=L.map(p=>{const n=[...S.assunzioni.values()].filter(a=>a.dipendenteId===p.id&&overlap(a.inizio,a.fine,today,today)).length;
-    return `<li><button data-id="${p.id}" aria-current="${S.pSel===p.id}"><span class="t">${esc(p.nominativo)}${p.attivo?"":` <span class="badge-off">(non attivo)</span>`}</span><span class="s">${p.note?`<span class="pill nota" style="font-size:10px">Note</span> `:""}${p.codice_project?"Project "+esc(p.codice_project)+" · ":""}${p.codice_fiscale?esc(p.codice_fiscale):`<span class="pill warn" style="font-size:10px">CF mancante</span>`} · ${n} ${n===1?"cantiere attivo":"cantieri attivi"}</span></button></li>`}).join("")
+    return `<li><button data-id="${p.id}" aria-current="${S.pSel===p.id}"><span class="t">${esc(p.nominativo)}${p.attivo?"":` <span class="badge-off">(${p.stato==="assunzione_programmata"?"assunzione programmata"+(p.dataAssunzione?" dal "+itDate(p.dataAssunzione):""):p.stato==="cessato"&&p.dataCessazione?"cessato il "+itDate(p.dataCessazione):"non attivo"})</span>`}</span><span class="s">${p.note?`<span class="pill nota" style="font-size:10px">Note</span> `:""}${p.codice_project?"Project "+esc(p.codice_project)+" · ":""}${p.codice_fiscale?esc(p.codice_fiscale):`<span class="pill warn" style="font-size:10px">CF mancante</span>`} · ${n} ${n===1?"cantiere attivo":"cantieri attivi"}</span></button></li>`}).join("")
     ||`<li class="empty">Nessun dipendente.</li>`;
 }
 $("pText").addEventListener("input",renderPList);$("pAttivi").addEventListener("change",renderPList);
@@ -1417,13 +1418,18 @@ function renderPEditor(){
       <label for="p_cf">Codice fiscale<input id="p_cf" data-pf="codice_fiscale" maxlength="16" style="text-transform:uppercase" value="${esc(p.codice_fiscale)}"></label>
       <label for="p_proj">Codice project (codice di costo per le paghe)<input id="p_proj" data-pf="codice_project" maxlength="20" style="text-transform:uppercase" value="${esc(p.codice_project||"")}" placeholder="es. 01091"></label>
       <label class="wide" for="p_note">Note<textarea id="p_note" data-pf="note">${esc(p.note)}</textarea></label>
-      <label class="chk wide"><input type="checkbox" data-pf="attivo" ${p.attivo?"checked":""}> Dipendente attivo</label>
+      <label for="p_dass">Data di assunzione<input id="p_dass" type="date" data-pf="dataAssunzione" value="${esc(p.dataAssunzione||"")}"></label>
+      <label for="p_dces">Data di cessazione<input id="p_dces" type="date" data-pf="dataCessazione" value="${esc(p.dataCessazione||"")}"></label>
+      ${p.dataAssunzione||p.dataCessazione?`<p class="wide" style="margin:0"><b>Stato: ${esc(DIP_STATI[p.stato]||"dalle date (al salvataggio)")}</b> <span class="note">— lo decidono le date: in forza dall'assunzione, cessato dal giorno dopo la cessazione, «assunzione programmata» se l'assunzione è futura.</span></p>`
+       :`<label class="chk wide"><input type="checkbox" data-pf="attivo" ${p.attivo?"checked":""}> Dipendente attivo <span class="note">(senza date di assunzione e cessazione si indica a mano)</span></label>`}
       <p class="note wide" style="margin:0">Il nome è quello usato in tutti i cantieri e nei giustificativi: se lo correggi qui, si aggiorna ovunque.</p>
       <div class="actions wide"><button class="btn primary" type="submit">Salva dipendente</button></div></form></div>
     ${p.id?`<div class="card"><h2>Assunzioni</h2>${ass.length?`<table class="simple"><tr><th>Cliente</th><th>Cantiere</th><th>Periodo</th><th class="num">Ore / 28 gg</th></tr>${ass.map(({a,c})=>`<tr class="click" data-cid="${c.id}"><td>${esc(c.cliente)}</td><td>${esc(c.cantiere)}</td><td>${esc(itDate(a.inizio))} – ${esc(itDate(a.fine)||"…")}</td><td class="num">${fmt(sum(a.ore||[]))}</td></tr>`).join("")}</table>`:`<p class="note">Nessuna assunzione.</p>`}</div>`:""}`;
 }
 $("pEditor").addEventListener("input",e=>{const f=e.target.dataset.pf;if(!f)return;S.pDraft[f]=f==="attivo"?(e.target.checked?1:0):e.target.value;pDirty=true});
-$("pEditor").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("dipendente_salva",S.pDraft);pDirty=false;toast("Dipendente salvato");await caricaDati();apriDip(r.id)}catch(err){toast(err.message,6000)}});
+$("pEditor").addEventListener("change",e=>{const f=e.target.dataset.pf;if(f!=="dataAssunzione"&&f!=="dataCessazione")return;S.pDraft[f]=e.target.value;pDirty=true;
+  const conChk=!!document.querySelector('#pEditor [data-pf="attivo"]'),ora=!!(S.pDraft.dataAssunzione||S.pDraft.dataCessazione);if(conChk===ora)setTimeout(renderPEditor,0)});
+$("pEditor").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("dipendente_salva",S.pDraft);pDirty=false;toast("Dipendente salvato"+(r.stato?` · stato: ${r.stato}`:""));await caricaDati();apriDip(r.id)}catch(err){toast(err.message,6000)}});
 $("pEditor").addEventListener("click",async e=>{
   const row=e.target.closest("tr[data-cid]");if(row){showView("cantieri");openCantiere(+row.dataset.cid);return}
   if(e.target.id==="bDelP"){if(!(await ask(`Eliminare ${S.pDraft.nominativo}?`,"Elimina")))return;

@@ -249,15 +249,13 @@ function str_dip_stato_date(array $D, string $oggi): ?string
     return 'in_forza';
 }
 /**
- * Allinea lo stato dei dipendenti della divisione Strade alle date del contratto (tutti, o uno solo).
- * Non tocca i dipendenti che sono anche nella divisione Facility né chi non ha documenti di contratto. Ritorna i cambi [id => [prima, dopo]].
+ * Allinea lo stato dei dipendenti alle date del contratto (tutti quelli dell'azienda, di tutte le divisioni, o uno solo).
+ * Non tocca chi non ha documenti di contratto (resta lo stato scritto a mano). Ritorna i cambi [id => [prima, dopo]].
  */
 function str_dip_stati_aggiorna(int $az, ?int $dip = null, string $chi = 'automatico (date del contratto)'): array
 {
     $oggi = pr_oggi(); $w = $dip ? ' AND d.id = ' . (int)$dip : '';
-    $sql = "SELECT d.id, d.stato FROM dipendenti d WHERE d.azienda_id = $az$w
-        AND EXISTS (SELECT 1 FROM dipendenti_divisioni x JOIN divisioni v ON v.id = x.divisione_id WHERE x.dipendente_id = d.id AND v.codice = 'strade')
-        AND NOT EXISTS (SELECT 1 FROM dipendenti_divisioni x JOIN divisioni v ON v.id = x.divisione_id WHERE x.dipendente_id = d.id AND v.codice = 'facility')";
+    $sql = "SELECT d.id, d.stato FROM dipendenti d WHERE d.azienda_id = $az$w";
     $S = db()->query($sql)->fetchAll(PDO::FETCH_KEY_PAIR); if (!$S) return [];
     $DOC = [];
     foreach (db()->query("SELECT p.dipendente_id, d.data_doc data, d.scadenza, p.tipo_contratto, t.speciale FROM documenti d JOIN documenti_personale p ON p.documento_id = d.id JOIN str_doc_tipi t ON t.id = p.tipo_id
@@ -269,7 +267,7 @@ function str_dip_stati_aggiorna(int $az, ?int $dip = null, string $chi = 'automa
     }
     return $cambi;
 }
-/** Una volta al giorno (le date passano): stato dei dipendenti Strade di tutte le aziende. */
+/** Una volta al giorno (le date passano): stato dei dipendenti di tutte le aziende e divisioni. */
 function str_dip_stati_giro(): array
 {
     if (impostazione('str_dip_stati_giorno', '') === pr_oggi()) return [];
@@ -281,4 +279,44 @@ function str_dip_stati_giro(): array
 function str_dip_stato_da_date(int $dip): bool
 {
     return (bool)db()->query("SELECT 1 FROM documenti d JOIN documenti_personale p ON p.documento_id = d.id JOIN str_doc_tipi t ON t.id = p.tipo_id WHERE p.dipendente_id = $dip AND t.speciale IN ('assunzione', 'variazione') LIMIT 1")->fetchColumn();
+}
+
+/** Tipi di documento del contratto dell'azienda (assunzione; proroga / trasformazione / cessazione), creati se mancano. [assunzione, variazione] */
+function dip_tipi_contratto(int $az): array
+{
+    $T = db()->query("SELECT speciale, id FROM str_doc_tipi WHERE azienda_id = $az AND speciale IN ('assunzione', 'variazione') ORDER BY id DESC")->fetchAll(PDO::FETCH_KEY_PAIR);
+    if (count($T) < 2) {
+        $ins = db()->prepare('INSERT IGNORE INTO str_doc_tipi (azienda_id, codice, nome, gruppo, speciale, campi, validita_mesi, sensibile, in_riepilogo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach (STR_DOC_TIPI_BASE as $i => $t) if (in_array($t[3], ['assunzione', 'variazione'], true) && !isset($T[$t[3]])) $ins->execute([$az, $t[0], $t[1], $t[2], $t[3], $t[4], $t[5], $t[6], $t[7], ($i + 1) * 10]);
+        $T = db()->query("SELECT speciale, id FROM str_doc_tipi WHERE azienda_id = $az AND speciale IN ('assunzione', 'variazione') ORDER BY id DESC")->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+    return [(int)($T['assunzione'] ?? 0), (int)($T['variazione'] ?? 0)];
+}
+/** Ultima data di assunzione e di cessazione dei dipendenti: [id => ['assunzione' => data, 'cessazione' => data]]. */
+function dip_date_contratto(array $ids): array
+{
+    $ids = array_filter(array_map('intval', $ids)); if (!$ids) return [];
+    $R = [];
+    foreach (db()->query("SELECT p.dipendente_id, t.speciale, p.tipo_contratto, MAX(d.data_doc) dt FROM documenti d JOIN documenti_personale p ON p.documento_id = d.id JOIN str_doc_tipi t ON t.id = p.tipo_id
+        WHERE p.dipendente_id IN (" . implode(',', $ids) . ") AND (t.speciale = 'assunzione' OR (t.speciale = 'variazione' AND p.tipo_contratto = 'cessazione')) GROUP BY p.dipendente_id, t.speciale, p.tipo_contratto") as $x)
+        $R[(int)$x['dipendente_id']][$x['speciale'] === 'assunzione' ? 'assunzione' : 'cessazione'] = $x['dt'];
+    return $R;
+}
+/**
+ * Date di assunzione e di cessazione scritte nell'anagrafica semplice (Facility): aggiornano l'ultimo documento di assunzione / di cessazione
+ * del dipendente o lo creano; data vuota = documento tolto (l'assunzione solo se era stata scritta da qui). Poi lo stato si ricalcola dalle date.
+ */
+function dip_date_salva(int $az, int $dip, ?string $ass, ?string $cess, string $div, string $chi): void
+{
+    if ($ass && $cess && $cess < $ass) errore('La data di cessazione è prima di quella di assunzione.');
+    [$ta, $tv] = dip_tipi_contratto($az); $dv = divisione_di($az, $div);
+    $ult = function (string $w) use ($dip) { return db()->query("SELECT d.id, d.data_doc, p.origine FROM documenti d JOIN documenti_personale p ON p.documento_id = d.id WHERE p.dipendente_id = $dip AND $w ORDER BY COALESCE(d.data_doc, '1900-01-01') DESC, d.id DESC LIMIT 1")->fetch() ?: null; };
+    $a = $ult("p.tipo_id = $ta"); $c = $ult("p.tipo_id = $tv AND p.tipo_contratto = 'cessazione'");
+    if ($ass) { if ($a) { if ($a['data_doc'] !== $ass) dpers_scrivi((int)$a['id'], ['data' => $ass], $chi); }
+        else dpers_scrivi(0, ['dipendente_id' => $dip, 'tipo_id' => $ta, 'data' => $ass, 'divisione_id' => $dv, 'origine' => $div, 'note' => 'Data di assunzione dall\'anagrafica ' . $div], $chi); }
+    elseif ($a && $a['origine'] === $div) db()->prepare('DELETE FROM documenti WHERE id = ?')->execute([$a['id']]);
+    if ($cess) { if ($c) { if ($c['data_doc'] !== $cess) dpers_scrivi((int)$c['id'], ['data' => $cess], $chi); }
+        else dpers_scrivi(0, ['dipendente_id' => $dip, 'tipo_id' => $tv, 'tipo_contratto' => 'cessazione', 'data' => $cess, 'divisione_id' => $dv, 'origine' => $div, 'note' => 'Data di cessazione dall\'anagrafica ' . $div], $chi); }
+    elseif ($c) db()->prepare('DELETE FROM documenti WHERE id = ?')->execute([$c['id']]);
+    str_dip_stati_aggiorna($az, $dip, $chi . ' (date del contratto)');
 }

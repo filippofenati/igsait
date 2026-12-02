@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v147 — Stato dalle date del contratto per tutte le divisioni e le aziende
+- `str_dip_stati_aggiorna()` senza filtro di divisione: tutti i dipendenti di ogni azienda con documenti del contratto (assunzione, cessazione) ricevono lo stato dalle date; chi non ne ha mantiene lo stato scritto a mano.
+- Anagrafica dipendenti Facility: campi «Data di assunzione» e «Data di cessazione» (`dipendente_salva` → `dip_date_salva()`): scrivono gli stessi documenti del contratto della scheda Strade (`documenti` + `documenti_personale`, divisione Facility, origine `facility`; tipi creati per l'azienda se mancano con `dip_tipi_contratto()`). Con una data lo stato lo decidono le date e la casella «Dipendente attivo» sparisce; elenco con «assunzione programmata dal …» / «cessato il …». `dati` restituisce `stato`, `dataAssunzione`, `dataCessazione` (`dip_date_contratto()`).
+
 ### v146 — Stato del dipendente Strade dalle date del contratto (schema 95)
 - `dipendenti.stato` con il nuovo valore `assunzione_programmata` (v95). `str_dip_stato_date()` (lib/personale.php): contratto in vigore = ultimo documento assunzione/variazione con data ≤ oggi; fine = data della cessazione o scadenza; nessun contratto in vigore e assunzione futura → assunzione programmata; contratto finito → cessato (o assunzione programmata se c'è una nuova assunzione futura); altrimenti in forza. Senza documenti del contratto lo stato resta quello scritto a mano.
 - `str_dip_stati_aggiorna()` solo per i dipendenti della divisione Strade che non sono anche nella Facility; chiamata al salvataggio del dipendente, dei documenti del contratto (anche all'eliminazione), alla firma della lettera di assunzione, una volta al giorno (`str_dip_stati_giro`: richiesta «notifiche», `lib/cron.php`, apertura del personale) e dalla migrazione v95.
@@ -702,6 +706,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v144 | 02/12/2026 | 93 | assets/app.js, index.html |
 | v145 | 02/12/2026 | 94 | api.php, assets/app.js, index.html, lib/contabilita.php, lib/core.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v146 | 02/12/2026 | 95 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/personale.php, lib/riorganizza.php, lib/squadre.php |
+| v147 | 02/12/2026 | 95 | api.php, assets/app.js, index.html, lib/personale.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -242,8 +242,10 @@ case 'dati':
         $dest = db()->query('SELECT d.*, (SELECT COUNT(*) FROM v_cantieri_facility k WHERE k.destinazione_id = d.id) AS n_cantieri FROM destinazioni d WHERE d.azienda_id = ' . AZ() . ' ORDER BY nome')->fetchAll();
         foreach ($dest as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['n_cantieri'] = (int)$d['n_cantieri']; $d['note'] = $d['note'] ?? ''; }
         unset($d);
-        $dip = db()->query('SELECT d.id, d.nominativo, d.codice_fiscale, d.codice_project, d.attivo, d.note, d.aggiornato, d.aggiornato_da FROM v_dipendenti_facility d WHERE d.azienda_id = ' . AZ() . ' ORDER BY nominativo')->fetchAll();
-        foreach ($dip as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['codice_fiscale'] = $d['codice_fiscale'] ?? ''; $d['codice_project'] = $d['codice_project'] ?? ''; $d['note'] = $d['note'] ?? ''; }
+        $dip = db()->query('SELECT d.id, d.nominativo, d.codice_fiscale, d.codice_project, d.attivo, d.stato, d.note, d.aggiornato, d.aggiornato_da FROM v_dipendenti_facility d WHERE d.azienda_id = ' . AZ() . ' ORDER BY nominativo')->fetchAll();
+        $DC = dip_date_contratto(array_column($dip, 'id'));   // date di assunzione e cessazione (documenti del contratto, comuni a tutte le divisioni)
+        foreach ($dip as &$d) { $d['id'] = (int)$d['id']; $d['attivo'] = (int)$d['attivo']; $d['codice_fiscale'] = $d['codice_fiscale'] ?? ''; $d['codice_project'] = $d['codice_project'] ?? ''; $d['note'] = $d['note'] ?? '';
+            $d['dataAssunzione'] = $DC[$d['id']]['assunzione'] ?? ''; $d['dataCessazione'] = $DC[$d['id']]['cessazione'] ?? ''; }
         unset($d);
         $art = db()->query('SELECT * FROM articoli a WHERE a.azienda_id = ' . AZ() . ' AND ' . in_div('articoli', 'a') . ' ORDER BY a.codice')->fetchAll();
         foreach ($art as &$x) { $x['id'] = (int)$x['id']; $x['attivo'] = (int)$x['attivo']; $x['note'] = $x['note'] ?? ''; $x['contoId'] = (int)($x['conto_id'] ?? 0); }
@@ -1663,6 +1665,8 @@ case 'dipendente_salva':
     }
     $note = testo($in['note'] ?? '', 4000, false, 'Note');
     $att = empty($in['attivo']) ? 0 : 1;
+    $dAss = data_iso($in['dataAssunzione'] ?? '', 'data di assunzione'); $dCess = data_iso($in['dataCessazione'] ?? '', 'data di cessazione');
+    if ($dAss && $dCess && $dCess < $dAss) errore('La data di cessazione è prima di quella di assunzione.');
     $proj = strtoupper(str_replace(' ', '', testo($in['codice_project'] ?? '', 20, false, 'Codice project')));
     if ($proj !== '') {
         $st = db()->prepare('SELECT nominativo FROM dipendenti WHERE codice_project = ? AND id <> ? AND azienda_id = ?');
@@ -1681,9 +1685,12 @@ case 'dipendente_salva':
     } else {
         $id = dip_scrivi(0, ['nominativo' => $nome, 'codice_fiscale' => (string)$cf, 'codice_project' => $proj ?: null, 'stato' => $att ? 'in_forza' : 'cessato', 'note' => $note], 'facility', AZ(), $u['username']);
     }
+    // date di assunzione e cessazione: con una data lo stato lo decidono le date (come in tutte le divisioni)
+    dip_date_salva(AZ(), $id, $dAss, $dCess, 'facility', $u['username']);
     $pdo->commit();
+    $stato = (string)db()->query("SELECT stato FROM dipendenti WHERE id = $id")->fetchColumn();
     registra('dipendente_salva', $nome);
-    json_out(['ok' => true, 'id' => $id]);
+    json_out(['ok' => true, 'id' => $id, 'stato' => STR_DIP_STATI[$stato] ?? $stato]);
 
 case 'dipendente_elimina':
     richiedi_perm('anagrafiche', 'M');

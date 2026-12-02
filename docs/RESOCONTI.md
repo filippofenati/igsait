@@ -2,6 +2,27 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v147 — 02/12/2026 — stato dalle date di assunzione e cessazione per tutte le divisioni e aziende
+
+Richiesta di Filippo: la regola sullo stato deve valere per tutte le divisioni e tutte le aziende.
+- **Il calcolo dello stato vale ora per tutti i dipendenti di tutte le aziende** (IGSA, IGSA FM) e di tutte le divisioni. È la stessa regola della v146:
+  - assunzione futura → assunzione programmata;
+  - contratto iniziato → in forza;
+  - contratto finito → cessato dal giorno dopo la cessazione o la scadenza.
+- **Facility:** nella scheda del dipendente (Anagrafiche → Dipendenti) ci sono **«Data di assunzione»** e **«Data di cessazione»**.
+  - Quando c'è almeno una data, lo stato lo decidono le date e la casella «Dipendente attivo» sparisce.
+  - Senza date, la casella resta e lo stato si indica a mano, come prima.
+  - Nell'elenco compare «assunzione programmata dal …» o «cessato il …».
+- **Stessa base dati:** le date della Facility sono salvate negli stessi documenti del contratto della scheda del personale Strade (Assunzione; Cessazione). Funzioni e schermate restano diverse tra le divisioni.
+- L'aggiornamento automatico giornaliero passa tutte le aziende.
+- **Effetto oggi:** nessun cambiamento sui dipendenti Facility (23 tra IGSA e IGSA FM), perché non hanno ancora date di assunzione o cessazione: lo prendono man mano che le inserite.
+- Provato in locale con un dipendente Facility:
+  - assunzione futura → «assunzione programmata»;
+  - assunzione passata e cessazione passata → «cessato»;
+  - tolta la cessazione → «in forza»;
+  - tolte le date → torna la casella a mano.
+- Pubblicato; ricaricare la pagina.
+
 ## v146 — 02/12/2026 — stato del dipendente dalle date di assunzione e cessazione (schema 95)
 
 Richiesta di Filippo: gli stati in forza, cessato, potenziale, assunzione programmata si decidono dalle date di assunzione e cessazione.
