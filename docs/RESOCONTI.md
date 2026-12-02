@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## 02/12/2026 — collegamento al portale Autostrade (Google Earth Enterprise) e coordinate dei cantieri: analisi e proposta
+
+**Domanda di Filippo:** collegare il programma a https://www2.autostrade.it/AGE/ (con utente e password) per: 1) latitudine e longitudine dai km; 2) suggerire la segnaletica; 3) arricchire lo schema segnaletico con le informazioni di dettaglio (km del primo cartello e della prima freccia della testata, e vedi gli schemi T06 Nord allegati: «favorire il rientro 14+900 zebratura uscita 7», «mezzo integrativo 15+100 piazzola tecnica», «13+400 fine della corsia di accelerazione», «fermarsi in piazzola tecnica e camminare dietro il guard rail»…), verificando curve, dossi, svincoli e proponendo di spostare i cartelli; nel programma lavori anche ogni informazione utile alla sicurezza (cantieri SIV presenti, criticità).
+
+**Risposta:**
+- Il portale è un'area riservata con accesso (utente e password); dalla pagina pubblica non si vede nessuna interfaccia per i programmi. Collegarsi è tecnicamente possibile solo se dopo l'accesso i dati (progressive, svincoli, aree, esazione, SIV) arrivano come dati leggibili (livelli KML/vettoriali o servizi): se sono solo immagini della mappa non si possono interrogare. Va verificato entrando.
+- Prima di collegare il programma serve il consenso di Autostrade all'uso automatico dell'area riservata da parte di un programma (le credenziali sono personali o aziendali per l'uso a video); meglio chiedere ad ASPI un accesso dedicato o un servizio dati per gli appaltatori.
+- Le credenziali **non vanno scritte in chat**: si inseriscono nelle impostazioni del programma (come le altre chiavi), il programma le usa solo dal server.
+- Situazione attuale (dalla v114): coordinate sul dipendente con luogo fisso di timbratura (confronto con la timbratura: già così); sul cantiere un solo punto (inizio) con autostrada, carreggiata, da km/a km; sulla squadra del programma e sul documento prestazione autostrada, carreggiata e km; verifica della testata da OpenStreetMap (curve, svincoli, gallerie, corsie di accelerazione/decelerazione, esazione, aree) con proposta di allungare inizio e fine; timbratura confrontata con il luogo fisso del dipendente o con il punto del cantiere.
+
+**Proposta di lavoro:**
+- A (subito, senza il portale): sul cantiere latitudine e longitudine sia del km di inizio sia del km di fine (calcolate dai km con i dati disponibili, modificabili); ereditate dal programma lavori e dal documento prestazione (modificabili per il giorno); timbratura confrontata con il tratto del cantiere (distanza dal tratto tra i due punti) o con il luogo fisso del dipendente.
+- B (subito): sullo schema scelto per la squadra le «indicazioni di posizionamento»: km del primo cartello e della prima freccia della testata e un elenco di note con km (rientro, mezzo integrativo, piazzole, zebrature, uscite, fine corsia di accelerazione, cosa fare…), proposte in automatico dalla verifica del tratto e modificabili dal capo cantiere; stampate nel programma e visibili nella «mia giornata»; nel programma anche le informazioni di sicurezza del tratto.
+- C (quando ci sono credenziali e consenso): collegamento al portale per km → coordinate, elementi del tratto e cantieri SIV, al posto/in aggiunta di OpenStreetMap.
+
 ## v134 — 02/12/2026 — unione dei clienti doppi Basko e Nume
 
 Come indicato da Filippo, tenuti i clienti della divisione Strade:
