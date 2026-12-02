@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 70;
+const SCHEMA_VERSIONE = 71;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -309,7 +309,7 @@ const PERMESSI_DEFAULT_STRADE = [
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
-const CLI_FACILITY = "(FIND_IN_SET('facility', c.divisioni) > 0 OR EXISTS (SELECT 1 FROM cantieri kx WHERE kx.cliente_id = c.id))";
+const CLI_FACILITY = "(EXISTS (SELECT 1 FROM clienti_divisioni xcd JOIN divisioni xdd ON xdd.id = xcd.divisione_id WHERE xcd.cliente_id = c.id AND xdd.codice = 'facility') OR EXISTS (SELECT 1 FROM cantieri kx WHERE kx.cliente_id = c.id))";
 const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'str_mezzo' => 'str_anagrafiche', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
@@ -1090,7 +1090,7 @@ function aggiorna_schema(): void
       CONSTRAINT fk_cm_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
     if (is_dir(cartella_allegati() . '/project_tmp')) { foreach (glob(cartella_allegati() . '/project_tmp/*') ?: [] as $f) @unlink($f); @rmdir(cartella_allegati() . '/project_tmp'); }
     // v37: divisione Strade e autostrade: committenti (clienti dell'azienda con le divisioni in cui si usano), fornitori, contatti, accordi quadro / attuativi / ODL, cantieri stradali
-    if (!colonna_esiste('clienti', 'divisioni')) $pdo->exec("ALTER TABLE clienti ADD divisioni VARCHAR(60) NOT NULL DEFAULT 'facility'");
+    // (v37 aggiungeva clienti.divisioni: dalla v71 le divisioni del cliente sono nella tabella clienti_divisioni)
     $pdo->exec("CREATE TABLE IF NOT EXISTS fornitori (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, ragione_sociale VARCHAR(200) NOT NULL, partita_iva VARCHAR(20) NOT NULL DEFAULT '',
       codice_fiscale VARCHAR(20) NOT NULL DEFAULT '', indirizzo VARCHAR(200) NOT NULL DEFAULT '', cap VARCHAR(10) NOT NULL DEFAULT '', citta VARCHAR(100) NOT NULL DEFAULT '', provincia VARCHAR(4) NOT NULL DEFAULT '',
       email VARCHAR(160) NOT NULL DEFAULT '', pec VARCHAR(160) NOT NULL DEFAULT '', telefono VARCHAR(40) NOT NULL DEFAULT '', iban VARCHAR(34) NOT NULL DEFAULT '', categorie VARCHAR(255) NOT NULL DEFAULT '',
@@ -1307,6 +1307,8 @@ function aggiorna_schema(): void
     sg_tabelle_crea($pdo, $T);
     // v70: i committenti non hanno più i «livelli usati» (accordo quadro, attuativo, ODL sono campi indipendenti e facoltativi del cantiere)
     if (colonna_esiste('clienti', 'livelli_str')) $pdo->exec('ALTER TABLE clienti DROP COLUMN livelli_str');
+    // v71: riorganizzazione fase 1A: clienti, fornitori e articoli abbinati alle divisioni (tabelle di collegamento); destinazioni sedi del cliente
+    riorg_1a($pdo, $T);
     // v63: ruoli «Caposquadra» e «Operaio» nella divisione stradale (permessi di base in PERMESSI_DEFAULT_STRADE)
     foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $ds)
         foreach ([['caposquadra', 'Caposquadra', 6], ['operaio', 'Operaio', 7]] as [$c, $n, $o]) $pdo->prepare('INSERT IGNORE INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, ?)')->execute([$ds, $c, $n, $o]);
@@ -2074,3 +2076,4 @@ require_once __DIR__ . '/record.php';
 require_once __DIR__ . '/squadre.php';
 require_once __DIR__ . '/motore_doc.php';
 require_once __DIR__ . '/segnaletica.php';
+require_once __DIR__ . '/riorganizza.php';

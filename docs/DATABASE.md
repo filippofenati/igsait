@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 70** (141 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 71** (144 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -42,7 +42,7 @@ erDiagram
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_cantieri`, `str_voci`, `str_listini`, `str_listino_righe`, `str_mezzi`, `str_attrezzature`, `str_prestazioni`, `str_prest_righe`, `str_costi_orari`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dipendenti`, `str_dip_aree`, `str_dip_doc`, `str_doc_tipi`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`, `tipi_allegato`
-11. Altre tabelle — `md_causali`, `md_righe`, `md_teste`, `md_tipi`, `storico_modifiche`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_bt`, `str_bt_righe`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_risorsa_aree`, `str_rmag`, `str_rmag_righe`, `str_rp`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_timbrature`
+11. Altre tabelle — `articoli_divisioni`, `clienti_divisioni`, `fornitori_divisioni`, `md_causali`, `md_righe`, `md_teste`, `md_tipi`, `storico_modifiche`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_bt`, `str_bt_righe`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_risorsa_aree`, `str_rmag`, `str_rmag_righe`, `str_rp`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_timbrature`
 
 ## Organizzazione, utenti e permessi
 
@@ -315,6 +315,7 @@ erDiagram
     aziende ||--o{ destinazioni : "azienda_id (logica)"
     aziende ||--o{ dipendenti : "azienda_id (logica)"
     aziende ||--o{ fornitori : "azienda_id"
+    clienti ||--o{ destinazioni : "cliente_id"
     clienti ||--o{ documenti_cliente : "cliente_id"
     doc_categorie ||--o{ documenti_cliente : "tipo_allegato_id"
     fornitori ||--o{ articoli_fornitori : "fornitore_id"
@@ -346,7 +347,6 @@ Clienti; sono anche clienti di fatturazione e committenti della divisione Strade
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
-| `divisioni` | varchar(60) |  | 'facility' |  |
 
 Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
 
@@ -357,6 +357,7 @@ Destinazioni (sedi/stabilimenti) dei clienti.
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
+| `cliente_id` | int(11) |  | \\N | → `clienti.id` |
 | `nome` | varchar(200) |  | \\N |  |
 | `indirizzo` | varchar(200) |  | '' |  |
 | `cap` | varchar(10) |  | '' |  |
@@ -370,7 +371,7 @@ Destinazioni (sedi/stabilimenti) dei clienti.
 
 Univoci: `(azienda_id, nome)`
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
 
 ### `contatti`
 
@@ -2465,6 +2466,7 @@ erDiagram
     aree ||--o{ str_magazzino_aree : "area_id"
     aree ||--o{ str_prog_squadre : "area_id"
     aree ||--o{ str_risorsa_aree : "area_id"
+    articoli ||--o{ articoli_divisioni : "articolo_id"
     articoli ||--o{ md_righe : "articolo_id"
     articoli ||--o{ str_bt_righe : "articolo_id"
     articoli ||--o{ str_movimenti : "articolo_id"
@@ -2492,9 +2494,14 @@ erDiagram
     aziende ||--o{ str_segn_doc : "azienda_id"
     aziende ||--o{ str_sic_schede : "azienda_id"
     aziende ||--o{ str_timbrature : "azienda_id"
+    clienti ||--o{ clienti_divisioni : "cliente_id"
     clienti ||--o{ md_teste : "cliente_id"
     clienti ||--o{ str_segn_doc : "cliente_id"
     dipendenti ||--o{ str_evento_avvisi : "dipendente_id (logica)"
+    divisioni ||--o{ articoli_divisioni : "divisione_id"
+    divisioni ||--o{ clienti_divisioni : "divisione_id"
+    divisioni ||--o{ fornitori_divisioni : "divisione_id"
+    fornitori ||--o{ fornitori_divisioni : "fornitore_id"
     fornitori ||--o{ md_teste : "fornitore_id"
     fornitori ||--o{ str_eventi : "fornitore_id"
     fornitori ||--o{ str_forn_listino : "fornitore_id"
@@ -2571,6 +2578,39 @@ erDiagram
     str_voci ||--o{ md_righe : "voce_id"
     utenti ||--o{ str_magazzino_utenti : "utente_id"
 ```
+
+### `articoli_divisioni`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `articolo_id` | int(11) |  | \\N | **PK** → `articoli.id` |
+| `divisione_id` | int(11) |  | \\N | **PK** → `divisioni.id` |
+
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade)
+
+### `clienti_divisioni`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `cliente_id` | int(11) |  | \\N | **PK** → `clienti.id` |
+| `divisione_id` | int(11) |  | \\N | **PK** → `divisioni.id` |
+
+Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade)
+
+### `fornitori_divisioni`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `fornitore_id` | int(11) |  | \\N | **PK** → `fornitori.id` |
+| `divisione_id` | int(11) |  | \\N | **PK** → `divisioni.id` |
+
+Relazioni: `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: cascade)
 
 ### `md_causali`
 

@@ -14,6 +14,7 @@ const USI_RECORD = [
     'clienti' => [
         ['md_teste', 'cliente_id = ?', 'documento (ordine, DDT, fattura)', 'documenti (ordini, DDT, fatture)'],
         ['str_segn_doc', 'cliente_id = ?', 'documento di schemi segnaletici', 'documenti di schemi segnaletici'],
+        ['destinazioni', 'cliente_id = ?', 'destinazione (sede)', 'destinazioni (sedi)'],
         ['cantieri', 'cliente_id = ?', 'cantiere', 'cantieri'],
         ['cantieri', 'cliente_fatt_id = ?', 'cantiere come cliente di fatturazione', 'cantieri come cliente di fatturazione'],
         ['contratti', 'cliente_id = ?', 'contratto', 'contratti'],

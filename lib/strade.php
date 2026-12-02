@@ -32,15 +32,15 @@ function str_importa_righe(int $az, array $righe, string $chi): array
             $kc = $az . '|' . $r[0];
             if (!isset($cli[$kc])) {
                 $pi = str_piva_norm($r[2]); $cf = strtoupper(preg_replace('/\s/', '', $r[3]));
-                $st = $pdo->prepare("SELECT id, divisioni FROM clienti WHERE azienda_id = ? AND (note LIKE ? OR LOWER(TRIM(ragione_sociale)) = LOWER(?)) ORDER BY (note LIKE ?) DESC, id LIMIT 1");
+                $st = $pdo->prepare("SELECT id FROM clienti WHERE azienda_id = ? AND (note LIKE ? OR LOWER(TRIM(ragione_sociale)) = LOWER(?)) ORDER BY (note LIKE ?) DESC, id LIMIT 1");
                 $st->execute([$az, '%Codice nel gestionale: ' . $r[0] . '%', $r[1], '%Codice nel gestionale: ' . $r[0] . '%']); $c = $st->fetch();
                 if ($c) {
-                    if (!in_array('strade', explode(',', (string)$c['divisioni']), true)) { $pdo->prepare("UPDATE clienti SET divisioni = CONCAT(divisioni, ',strade'), versione = versione + 1 WHERE id = ?")->execute([$c['id']]); $n['committenti_abilitati']++; }
+                    if (!in_array('strade', cli_div_codici((int)$c['id']), true)) { anag_div('clienti', (int)$c['id'], 'strade', $az); $n['committenti_abilitati']++; }
                     $cli[$kc] = (int)$c['id'];
                 } else {
-                    $pdo->prepare("INSERT INTO clienti (ragione_sociale, partita_iva, codice_fiscale, indirizzo, citta, provincia, note, divisioni, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, 'strade', ?, ?, ?)")
+                    $pdo->prepare("INSERT INTO clienti (ragione_sociale, partita_iva, codice_fiscale, indirizzo, citta, provincia, note, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                         ->execute([mb_substr($r[1], 0, 200), $pi, $cf, mb_substr($r[6] ?? '', 0, 200), mb_substr($r[4] ?? '', 0, 100), mb_substr($r[5] ?? '', 0, 4), 'Codice nel gestionale: ' . $r[0], $ora, $chi, $az]);
-                    $cli[$kc] = (int)$pdo->lastInsertId(); $n['committenti_nuovi']++;
+                    $cli[$kc] = (int)$pdo->lastInsertId(); anag_div('clienti', $cli[$kc], 'strade', $az); $n['committenti_nuovi']++;
                 }
             }
             $com = $cli[$kc];

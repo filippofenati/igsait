@@ -883,7 +883,7 @@ function renderEditor(){
       <label for="e_cantiere">Cantiere<input id="e_cantiere" value="${esc(c.cantiere)}"></label>
       <label for="e_project">Codice project<input id="e_project" value="${esc(c.codiceProject||"")}" maxlength="50"></label>
       <label for="e_cdc">Centri di costo Project (IV livello)<input id="e_cdc" value="${esc((c.cdcProject||"").split(",").filter(Boolean).join(", "))}" maxlength="250" placeholder="es. 221001001001, 221001001002"></label>
-      <label for="e_dest">Destinazione (luogo fisico)<span class="inl"><select id="e_dest">${opz([...S.destinazioni.values()].filter(d=>d.attivo||d.id===c.destinazioneId).map(d=>({id:d.id,nome:d.nome+(d.citta?" · "+d.citta:"")})).sort((a,b)=>a.nome.localeCompare(b.nome,"it")),c.destinazioneId||0,"— non indicata —")}</select>${D.isNew?"":`<button class="btn small" id="bDestDaC" type="button" title="Crea la destinazione con il nome del cantiere fino al carattere _ e la collega">Crea da nome</button>`}</span></label>
+      <label for="e_dest">Destinazione (luogo fisico)<span class="inl"><select id="e_dest">${opz([...S.destinazioni.values()].filter(d=>(d.attivo&&(!d.cliente_id||+d.cliente_id===+c.clienteId))||d.id===c.destinazioneId).map(d=>({id:d.id,nome:d.nome+(d.citta?" · "+d.citta:"")})).sort((a,b)=>a.nome.localeCompare(b.nome,"it")),c.destinazioneId||0,"— non indicata —")}</select>${D.isNew?"":`<button class="btn small" id="bDestDaC" type="button" title="Crea la destinazione con il nome del cantiere fino al carattere _ e la collega">Crea da nome</button>`}</span></label>
       <label for="e_tipologia">Tipologia<select id="e_tipologia">${Object.entries(TIPOLOGIE).map(([k,v])=>`<option value="${k}" ${c.tipologia===k?"selected":""}>${v}</option>`).join("")}</select></label>
       <label for="e_servizio">Tipo servizio<select id="e_servizio">${opz(S.servizi,c.servizioId,"— non indicato —")}</select></label>
       <label for="e_area">Area<select id="e_area">${opz(S.aree,c.areaId,"— nessuna (visibile a chi non ha area) —")}</select></label>
@@ -1375,17 +1375,18 @@ $("bDestTutti").onclick=async()=>{
   const nomi=[...new Set(L.map(c=>nomeDestDaCantiere(c.cantiere)).filter(Boolean))];
   if(!(await ask(`${L.length} ${L.length===1?"cantiere":"cantieri"} senza destinazione. Verranno collegati a ${nomi.length} ${nomi.length===1?"destinazione":"destinazioni"} (create se non esistono), con il nome che precede il carattere "_". Procedere?`,"Procedi")))return;
   try{const r=await api("destinazione_da_cantiere",{tutti:true});toast(`${r.create} destinazioni create, ${r.collegati} cantieri collegati`,5000);await caricaDati();renderDList()}catch(err){toast(err.message,6000)}};
-$("bNewD").onclick=async()=>{if(dDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;S.dSel=null;S.dDraft={id:0,nome:"",indirizzo:"",cap:"",citta:"",provincia:"",note:"",attivo:1,n_cantieri:0};dDirty=false;renderDList();renderDEditor();$("d_nome")?.focus()};
+$("bNewD").onclick=async()=>{if(dDirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;S.dSel=null;S.dDraft={id:0,cliente_id:0,nome:"",indirizzo:"",cap:"",citta:"",provincia:"",note:"",attivo:1,n_cantieri:0};dDirty=false;renderDList();renderDEditor();$("d_nome")?.focus()};
 function renderDEditor(){
   const d=S.dDraft;if(!d){$("dEditor").innerHTML=`<div class="empty">Seleziona una destinazione.</div>`;return}
   const cant=ordinaCantieri().filter(c=>c.destinazioneId===d.id&&d.id);
   $("dEditor").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">${d.id?esc(d.nome):"Nuova destinazione"}</h2><div class="actions">${d.id?`${btnStorico("destinazioni",d.id)}${btnDuplica("destinazione",d.id)}<button class="btn danger" id="bDelD">Elimina</button>`:""}</div></div>
-    <form id="dForm" class="frm">${CAMPI_D.map(([f,l])=>`<label for="d_${f}">${l}<input id="d_${f}" data-df="${f}" value="${esc(d[f])}" ${f==="nome"?"required":""}></label>`).join("")}
+    <form id="dForm" class="frm"><label class="wide" for="d_cli">Cliente (la destinazione è una sua sede) *<select id="d_cli" data-df="cliente_id" required><option value="">— scegli —</option>${[...S.clienti.values()].filter(c=>c.attivo||c.id===+d.cliente_id).sort((a,b)=>a.ragione_sociale.localeCompare(b.ragione_sociale,"it")).map(c=>`<option value="${c.id}" ${c.id===+d.cliente_id?"selected":""}>${esc(c.ragione_sociale)}</option>`).join("")}</select></label>${CAMPI_D.map(([f,l])=>`<label for="d_${f}">${l}<input id="d_${f}" data-df="${f}" value="${esc(d[f])}" ${f==="nome"?"required":""}></label>`).join("")}
       <label class="wide" for="d_note">Note<textarea id="d_note" data-df="note">${esc(d.note)}</textarea></label>
       <label class="chk wide"><input type="checkbox" data-df="attivo" ${d.attivo?"checked":""}> Destinazione attiva</label>
       <div class="actions wide"><button class="btn primary" type="submit">Salva destinazione</button></div></form></div>
     ${d.id?`<div class="card"><h2>Cantieri in questa destinazione</h2>${cant.length?`<table class="simple"><tr><th>Cliente</th><th>Cantiere</th><th>Project</th><th>Servizio</th><th>Tipologia</th></tr>${cant.map(c=>`<tr class="click" data-cid="${c.id}"><td>${esc(c.cliente)}</td><td>${esc(c.cantiere)}</td><td>${esc(c.codiceProject)}</td><td>${esc(c.servizio)}</td><td>${esc(TIPOLOGIE[c.tipologia])}</td></tr>`).join("")}</table>`:`<p class="note">Nessun cantiere collegato. Il collegamento si fa dalla scheda del cantiere.</p>`}</div>`:""}`;
 }
+$("dEditor").addEventListener("change",e=>{if(e.target.id==="d_cli"){S.dDraft.cliente_id=+e.target.value||0;dDirty=true}});
 $("dEditor").addEventListener("input",e=>{const f=e.target.dataset.df;if(!f)return;S.dDraft[f]=f==="attivo"?(e.target.checked?1:0):e.target.value;dDirty=true});
 $("dEditor").addEventListener("submit",async e=>{e.preventDefault();try{const r=await api("destinazione_salva",S.dDraft);dDirty=false;toast("Destinazione salvata");await caricaDati();apriDest(r.id)}catch(err){toast(err.message)}});
 $("dEditor").addEventListener("click",async e=>{
@@ -1562,14 +1563,14 @@ $("azForm").addEventListener("submit",async e=>{
 
 /* ================= Tabelle: articoli ================= */
 /* ================= Import destinazioni e cantieri (admin) ================= */
-const H_DEST=["Nome","Indirizzo","CAP","Città","Provincia","Note"];
+const H_DEST=["Nome","Cliente","Indirizzo","CAP","Città","Provincia","Note"];
 const H_CANT=["Codice project","Azienda","Cantiere","Cliente","Destinazione","Tipologia","Tipo servizio","Area","Data inizio","Data fine","Gestione festivi",...Array.from({length:28},(_,i)=>`S${Math.floor(i/7)+1} ${GG[i%7]}`)];
 $("bModello").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
-  const D=[H_DEST,...[...S.destinazioni.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"it")).map(d=>[d.nome,d.indirizzo,d.cap,d.citta,d.provincia,d.note])];
+  const D=[H_DEST,...[...S.destinazioni.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"it")).map(d=>[d.nome,(S.clienti.get(+d.cliente_id)||{}).ragione_sociale||"",d.indirizzo,d.cap,d.citta,d.provincia,d.note])];
   const K=[H_CANT,...ordinaCantieri().map(c=>[c.codiceProject,c.azienda,c.cantiere,c.cliente,c.destinazione,TIPOLOGIE[c.tipologia],c.servizio,c.area,itDate(c.inizio),itDate(c.fine),c.gestione,...oreCorrenti(c)])];
   const wb=XLSX.utils.book_new(),w1=XLSX.utils.aoa_to_sheet(D),w2=XLSX.utils.aoa_to_sheet(K);
-  w1["!cols"]=[{wch:36},{wch:30},{wch:7},{wch:20},{wch:6},{wch:30}];w2["!cols"]=[{wch:14},{wch:36},{wch:24},{wch:30},{wch:16},{wch:14},{wch:12},{wch:11},{wch:11},{wch:24},...Array(28).fill({wch:6})];
+  w1["!cols"]=[{wch:36},{wch:36},{wch:30},{wch:7},{wch:20},{wch:6},{wch:30}];w2["!cols"]=[{wch:14},{wch:36},{wch:24},{wch:30},{wch:16},{wch:14},{wch:12},{wch:11},{wch:11},{wch:24},...Array(28).fill({wch:6})];
   XLSX.utils.book_append_sheet(wb,w1,"Destinazioni");XLSX.utils.book_append_sheet(wb,w2,"Cantieri");
   XLSX.writeFile(wb,"Modello_destinazioni_cantieri.xlsx");
 };
@@ -1587,7 +1588,7 @@ async function leggiAnagrafiche(file){
   const val=(r,h,k)=>{const i=h[hnorm(k)];return i===undefined||r[i]==null?"":String(r[i]).trim()};
   const out={destinazioni:[],cantieri:[],nome:file.name,warn:[]};
   if(sD){const {head,rows}=righeFoglio(sD);if(head.nome===undefined)out.warn.push("Foglio Destinazioni: manca la colonna Nome.");
-    else rows.forEach(r=>out.destinazioni.push({nome:val(r,head,"Nome"),indirizzo:val(r,head,"Indirizzo"),cap:val(r,head,"CAP"),citta:val(r,head,"Città"),provincia:val(r,head,"Provincia"),note:val(r,head,"Note")}))}
+    else rows.forEach(r=>out.destinazioni.push({nome:val(r,head,"Nome"),cliente:val(r,head,"Cliente"),indirizzo:val(r,head,"Indirizzo"),cap:val(r,head,"CAP"),citta:val(r,head,"Città"),provincia:val(r,head,"Provincia"),note:val(r,head,"Note")}))}
   if(sK){const {head,rows}=righeFoglio(sK);
     if(head.cantiere===undefined||head.cliente===undefined)out.warn.push("Foglio Cantieri: servono almeno le colonne Cantiere e Cliente.");
     else{const oreCols=H_CANT.slice(10).map(h=>head[hnorm(h)]),haOre=oreCols.every(i=>i!==undefined);
@@ -5589,6 +5590,10 @@ function renderForn(){
    ${L.map(f=>`<tr class="click" data-foid="${f.id}"><td><b>${esc(f.nome)}</b>${f.attivo?"":` <span class="pill bad">non attivo</span>`}</td><td>${f.tipi.map(t=>`<span class="pill tip">${esc(tipoFNome(t))}</span>`).join(" ")}</td><td>${esc(f.partitaIva)}</td><td>${esc(f.citta)}${f.provincia?` (${esc(f.provincia)})`:""}</td><td>${esc(f.categorie)}</td>
      <td class="note">${esc(f.email)}${f.pec?`<br>${esc(f.pec)}`:""}</td><td class="num">${f.contatti.length||""}</td><td class="num">${f.nArticoli||""}</td><td class="num">${f.nAllegati||""}</td></tr>`).join("")||`<tr><td colspan="9" class="empty">Nessun fornitore.</td></tr>`}</tbody></table></div></div>`;
 }
+/* divisioni dell'azienda in cui si usa un fornitore o un articolo (ogni divisione vede quelli abbinati) */
+function anDivHtml(E,ro,p){const D=(S.an&&S.an.divisioniAzienda)||[];if(D.length<2)return "";const sel=E.id?(E.divisioni||[]):[S.an.divisioneId];
+  return `<div class="wide"><b style="font-size:13px">Divisioni in cui si usa</b><div class="flchk">${D.map(d=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-${p}div="${d.id}" ${sel.includes(d.id)?"checked":""} ${ro?"disabled":""}> ${esc(d.nome)}</label>`).join("")}</div></div>`}
+function anDivLeggi(p,E){const x=[...document.querySelectorAll(`[data-${p}div]`)];return x.length?x.filter(i=>i.checked).map(i=>+i.dataset[p+"div"]):(E.divisioni||[])}
 function renderFornEd(){
   const E=S.fnEd,ro=!anM();
   const T=S.an.tipiFornitore.filter(t=>t.attivo||(E.tipi||[]).includes(t.id));
@@ -5601,6 +5606,7 @@ function renderFornEd(){
     <label class="wide">Categorie merceologiche / lavorazioni<input data-sf="categorie" value="${esc(E.categorie||"")}" placeholder="es. bitumi, segnaletica, noleggio mezzi" ${ro?"disabled":""}></label>
     <label class="chk"><input type="checkbox" data-sf="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
     <label class="wide">Note<textarea data-sf="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
+    ${anDivHtml(E,ro,"fo")}
     <div id="foCont" class="wide">${strContattiHtml(E.contatti,ro)}</div>
     ${E.id?allBoxHtml("str_fornitore",E.id,"Documenti (DURC, visura, certificazioni…)"):`<p class="note wide">Salva il fornitore per caricare i documenti.</p>`}
     <div class="actions wide">${E.id?btnStorico("fornitori",E.id):""}${E.id&&!ro?`<button class="btn danger" type="button" id="foDel">Elimina fornitore</button>`:""}<button class="btn back" type="button" data-fnback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
@@ -5623,7 +5629,7 @@ $("sfoBox").addEventListener("click",async e=>{
   if(b.id==="foDel"){if(!(await ask(`Eliminare il fornitore ${S.fnEd.nome} con i suoi documenti e i codici articolo?`,"Elimina")))return;try{await api("str_fornitore_elimina",{id:S.fnEd.id});toast("Fornitore eliminato");S.fnEd=null;fornApri()}catch(err){toast(err.message,7000)}}
 });
 $("sfoBox").addEventListener("submit",async e=>{e.preventDefault();fnLeggi();const E=S.fnEd;
-  try{const r=await api("str_fornitore_salva",{...E,attivo:E.attivo?1:0});toast("Fornitore salvato");await anagCarica();S.fnEd=clone(S.anForn.get(r.id));renderForn()}catch(err){toast(err.message,7000)}});
+  try{const r=await api("str_fornitore_salva",{...E,attivo:E.attivo?1:0,divisioni:anDivLeggi("fo",E)});toast("Fornitore salvato");await anagCarica();S.fnEd=clone(S.anForn.get(r.id));renderForn()}catch(err){toast(err.message,7000)}});
 function xlsForn(){
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const aoa=[["Fornitore","Tipologia","Partita IVA","Codice fiscale","Indirizzo","CAP","Città","Provincia","Telefono","Email","PEC","IBAN","Categorie","Attivo","Contatti"]];
@@ -5685,6 +5691,7 @@ function renderArtEd(){
     <label class="chk"><input type="checkbox" data-af="dpi" ${E.dpi?"checked":""} ${ro?"disabled":""}> È un DPI (dispositivo di protezione individuale)</label>
     <label class="chk"><input type="checkbox" data-af="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
     <label class="wide">Note<textarea data-af="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
+    ${anDivHtml(E,ro,"ar")}
     <div class="wide"><div class="rowflex"><b style="font-size:13px">Fornitori e loro codici</b>${ro?"":`<button class="btn small" type="button" data-afadd="1">+ Fornitore</button>`}</div>
      <p class="note" style="margin:2px 0 6px">Il codice e la descrizione con cui il fornitore identifica l'articolo (compaiono nelle richieste d'offerta).${pz?" Il prezzo è l'ultimo noto, proposto nel confronto offerte delle RdA.":""}</p>
      ${E.fornitori.length?`<div style="overflow:auto"><table class="simple stcont"><tr><th>Fornitore</th><th>Codice del fornitore</th><th>Descrizione del fornitore</th>${pz?"<th>Prezzo (€)</th>":""}<th>Preferito</th><th>Note</th><th></th></tr>
@@ -5712,7 +5719,7 @@ $("artBox").addEventListener("click",async e=>{
 });
 $("artBox").addEventListener("submit",async e=>{e.preventDefault();arLeggi();const E=S.arEd;
   try{const body={...E,attivo:E.attivo?1:0,dpi:E.dpi?1:0,contoId:+E.contoId||0,fornitori:E.fornitori.filter(f=>f.fornitoreId).map(f=>({...f,prezzo:S.an.prezzi?(f.prezzo===null||f.prezzo===undefined||f.prezzo===""?null:(isNaN(f.prezzo)?(()=>{throw new Error("Prezzo non valido")})():f.prezzo)):null}))};
-    if(S.an.divisione!=="facility")delete body.contoId;
+    if(S.an.divisione!=="facility")delete body.contoId;body.divisioni=anDivLeggi("ar",E);
     const r=await api("art_salva",body);toast("Articolo salvato");await anagCarica();S.arEd=clone(S.an.articoli.find(a=>a.id===r.id));renderArt();if(S.user.divisione==="facility")caricaDati()}catch(err){toast(err.message,7000)}});
 function xlsArt(){
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}

@@ -28,6 +28,10 @@ Obiettivo: un database ordinato, senza doppioni per divisione, secondo le regole
 - Allegati 198; documenti del personale 10.155; celle della rilevazione 469.
 - Tabelle vecchie: str_bt, str_rmag, attivita_extra, documenti_link, documenti_cliente vuote.
 
+## Avanzamento
+
+- 1A (v118, schema 71): clienti, fornitori e articoli abbinati alle divisioni; destinazioni sedi del cliente. ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

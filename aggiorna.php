@@ -163,7 +163,7 @@ case 'analisi_unificazione':
     $R['dip_fm'] = $pdo->query('SELECT id, azienda_id, nominativo, codice_fiscale, codice_project, attivo FROM dipendenti')->fetchAll();
     $R['dip_str'] = $pdo->query('SELECT id, azienda_id, cognome, nome, codice_fiscale, codice_project, stato FROM str_dipendenti')->fetchAll();
     $R['dest'] = $pdo->query('SELECT d.id, d.azienda_id, d.nome, d.citta, d.attivo, GROUP_CONCAT(DISTINCT k.cliente_id) clienti, COUNT(k.id) n_cant FROM destinazioni d LEFT JOIN cantieri k ON k.destinazione_id = d.id GROUP BY d.id')->fetchAll();
-    $R['clienti'] = $pdo->query('SELECT id, azienda_id, ragione_sociale, divisioni FROM clienti')->fetchAll();
+    $R['clienti'] = $pdo->query('SELECT id, azienda_id, ragione_sociale FROM clienti')->fetchAll();
     $R['cant_fm'] = $pdo->query('SELECT id, azienda_id, id_riga, nome, codice_project, cliente_id, destinazione_id FROM cantieri')->fetchAll();
     $R['cant_str'] = $pdo->query('SELECT id, azienda_id, codice, codice_project FROM str_cantieri')->fetchAll();
     $R['conteggi'] = [];
@@ -176,6 +176,12 @@ case 'struttura':
     $T = [];
     foreach ($pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_NUM) as [$t]) $T[$t] = $pdo->query("SHOW CREATE TABLE `$t`")->fetch(PDO::FETCH_NUM)[1];
     esci(['ok' => true, 'schema' => $imp('schema'), 'tabelle' => $T]);
+
+case 'backup_db_scarica':
+    // copia del backup del database (per provare le migrazioni su una copia fedele); solo con la chiave di aggiornamento
+    $dirDb = dirname($BK) . '/backup_db'; $f = basename((string)($in['file'] ?? ''));
+    if (!preg_match('/^db_[0-9_]+_schema\d+\.sql\.gz$/', $f) || !is_file("$dirDb/$f")) agg_errore('Backup non trovato.', 404);
+    $log('backup_scaricato', $f); esci(['ok' => true, 'file' => $f, 'contenuto' => base64_encode((string)file_get_contents("$dirDb/$f"))]);
 
 case 'backup_db_elenco':
     $dirDb = dirname($BK) . '/backup_db'; $L = [];

@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v118 — Riorganizzazione del database, fase 1A: anagrafiche abbinate alle divisioni (schema 71)
+
+- `clienti_divisioni`, `fornitori_divisioni`, `articoli_divisioni`: tabelle di collegamento tra l'anagrafica (unica per azienda) e le divisioni in cui si usa; eliminata la colonna `clienti.divisioni` (testo «facility,strade»). Funzioni `in_div()`, `cli_div_sql()`, `anag_div()`, `anag_div_salva()` (lib/riorganizza.php).
+- Migrazione: i clienti dalle divisioni scritte nel testo (e Facility se hanno cantieri Facility); fornitori e articoli abbinati a tutte le divisioni della loro azienda (come erano visibili finora).
+- Fornitori e articoli: ogni divisione vede quelli abbinati; nella scheda «Divisioni in cui si usa»; i nuovi si abbinano alla divisione corrente.
+- `destinazioni.cliente_id` (obbligatorio): la destinazione è una sede del cliente (assegnata dal cliente dei cantieri che la usano); scheda con il cliente, nel cantiere Facility si scelgono le sedi del suo cliente, controllo al salvataggio; importazione con la colonna «Cliente».
+- aggiorna.php: `analisi_unificazione` (sola lettura) e `backup_db_scarica` per provare le migrazioni su una copia fedele del database.
+
 ### v117 — La mia giornata: scelta del giorno; correzione dell'accesso alle prestazioni
 
 - «La mia giornata» ha il campo data con le frecce ‹ › (e «Oggi»): si vedono la programmazione, i documenti e la prestazione del giorno scelto, si prende in carico e si crea o apre la prestazione di quel giorno (la timbratura resta quella di oggi).
@@ -496,6 +504,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v115 | 01/12/2026 | 69 | api.php, assets/app.js, lib/segnaletica.php |
 | v116 | 01/12/2026 | 70 | api.php, assets/app.js, lib/core.php, lib/strade.php |
 | v117 | 02/12/2026 | 70 | api.php, assets/app.js |
+| v118 | 02/12/2026 | 71 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

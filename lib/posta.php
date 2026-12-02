@@ -257,7 +257,7 @@ function posta_cliente_segnaposto(int $az): int
     $k = "cliente_da_assegnare_$az"; $id = (int)impostazione($k, '0');
     if ($id) { $st = db()->prepare('SELECT COUNT(*) FROM clienti WHERE id = ?'); $st->execute([$id]); if ((int)$st->fetchColumn()) return $id; }
     db()->prepare("INSERT INTO clienti (ragione_sociale, note, attivo, aggiornato, aggiornato_da, azienda_id) VALUES ('— DA ASSEGNARE (richieste da email) —', 'Segnaposto: le richieste extra arrivate per email senza cliente riconosciuto. Non usarlo per altro.', 0, UTC_TIMESTAMP(), 'sistema', ?)")->execute([$az]);
-    $id = (int)db()->lastInsertId();
+    $id = (int)db()->lastInsertId(); anag_div('clienti', $id, 'facility', $az);
     db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute([$k, (string)$id]);
     return $id;
 }
