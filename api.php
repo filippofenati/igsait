@@ -3890,10 +3890,10 @@ case 'str_prestazione_salva':
     // autostrada e progressive: indicate nel documento, altrimenti (documento nuovo) dalla squadra programmata del giorno o dal cantiere
     if (array_key_exists('autostradaId', $in)) { $g = sg_geo_input($in); $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($g))) . ' WHERE id = ?')->execute(array_merge(array_values($g), [$id])); }
     elseif (empty($in['id'])) {
-        $st = $pdo->prepare('SELECT s.autostrada_id, s.carreggiata, s.pkm_da, s.pkm_a, s.latitudine, s.longitudine, s.latitudine_fine, s.longitudine_fine FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC LIMIT 1');
+        $st = $pdo->prepare('SELECT ' . implode(', ', array_map(fn($c) => "s.$c", geo_colonne())) . ' FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC LIMIT 1');
         $st->execute([AZ(), $data, $k['id'], (int)$capo]); $g = $st->fetch() ?: (($k['autostrada_id'] ?? null) ? $k : null);
-        if ($g) $pdo->prepare('UPDATE str_prestazioni SET autostrada_id = ?, carreggiata = ?, pkm_da = ?, pkm_a = ?, latitudine = ?, longitudine = ?, latitudine_fine = ?, longitudine_fine = ? WHERE id = ?')
-            ->execute([$g['autostrada_id'], $g['carreggiata'], $g['pkm_da'], $g['pkm_a'], $g['latitudine'] ?? null, $g['longitudine'] ?? null, $g['latitudine_fine'] ?? null, $g['longitudine_fine'] ?? null, $id]); }
+        if ($g) $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($c) => "$c = ?", geo_colonne())) . ' WHERE id = ?')
+            ->execute(array_merge(array_map(fn($c) => $g[$c] ?? null, geo_colonne()), [$id])); }
     if ($righe) { $cols = array_keys($righe[0]);
         $ins = $pdo->prepare('INSERT INTO str_prest_righe (prestazione_id, ' . implode(', ', $cols) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')');
         foreach ($righe as $x) $ins->execute(array_merge([$id], array_values($x)));
@@ -4998,8 +4998,8 @@ case 'prog_squadra_salva':
     if (array_key_exists('autostradaId', $in)) $c = array_merge($c, sg_geo_input($in));
     if (array_key_exists('lat', $in)) { $la = $in['lat']; $lo = $in['lon'] ?? null;
         $c['latitudine'] = $la === null || $la === '' ? null : numero_o_null($la, 'Latitudine', 90); $c['longitudine'] = $lo === null || $lo === '' ? null : numero_o_null($lo, 'Longitudine', 180); }
-    $geoDa = function (int $sid, ?int $kid) { if (!$kid) return; $x = db()->query("SELECT autostrada_id, pkm_da FROM str_prog_squadre WHERE id = $sid")->fetch(); if ($x['autostrada_id'] || $x['pkm_da'] !== null) return;
-        db()->prepare('UPDATE str_prog_squadre s JOIN v_cantieri_strade k ON k.id = ? SET s.autostrada_id = k.autostrada_id, s.carreggiata = k.carreggiata, s.pkm_da = k.pkm_da, s.pkm_a = k.pkm_a, s.latitudine = k.latitudine, s.longitudine = k.longitudine, s.latitudine_fine = k.latitudine_fine, s.longitudine_fine = k.longitudine_fine WHERE s.id = ?')->execute([$kid, $sid]); };
+    $geoDa = function (int $sid, ?int $kid) { if (!$kid) return; $x = db()->query("SELECT autostrada_id, pkm_da, pkm_lavoro FROM str_prog_squadre WHERE id = $sid")->fetch(); if ($x['autostrada_id'] || $x['pkm_da'] !== null || $x['pkm_lavoro'] !== null) return;
+        db()->prepare('UPDATE str_prog_squadre s JOIN v_cantieri_strade k ON k.id = ? SET ' . implode(', ', array_map(fn($c) => "s.$c = k.$c", geo_colonne())) . ' WHERE s.id = ?')->execute([$kid, $sid]); };
     if ($id) {
         $s = sq_squadra($u, $id);
         if (isset($c['autostrada_id']) || array_key_exists('pkm_da', $c)) { if ((int)$s['autostrada_id'] !== (int)$c['autostrada_id'] || (string)$s['pkm_da'] !== (string)($c['pkm_da'] === null ? null : number_format($c['pkm_da'], 3, '.', '')) || (string)$s['pkm_a'] !== (string)($c['pkm_a'] === null ? null : number_format($c['pkm_a'], 3, '.', '')) || $s['carreggiata'] !== $c['carreggiata']) { $c['verifica'] = null; $c['verifica_il'] = null; if (!array_key_exists('lat', $in)) { $c['latitudine'] = null; $c['longitudine'] = null; } } }
@@ -5137,15 +5137,16 @@ case 'prog_stampa':
         $o .= '<table class="sq"><tr><th class="num" rowspan="2">' . $s['numero'] . '</th><th class="k">' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ($s['cantiere']['odl'] ? ' · ' . $s['cantiere']['odl'] : '') : '') . '<br><span>' . $h($s['cantiere']['descrizione'] ?? '') . '</span>' . ($extra ? '<br><span class="ex">' . $h($extra) . '</span>' : '') . '</th>'
             . '<td class="lav" rowspan="2" style="background:' . $col . '33">' . nl2br($h($s['descrizione'])) . '</td><td class="tur" rowspan="2" style="background:' . $col . '">' . $h(SQ_TURNI[$s['turno']] ?? '') . '<br>' . $h($s['orario']) . '</td></tr>'
             . '<tr><td class="mem"><table>' . $mem . '</table></td></tr></table>';
-        $P = $s['pos'] ?? []; $P['note'] = array_values(array_filter($P['note'] ?? [], fn($n) => $n['scelta'])); if (($P['primo'] ?? '') !== '' || ($P['testata'] ?? '') !== '' || !empty($P['note'])) {
-            $o = substr($o, 0, -8) . '<tr><td colspan="4" class="pos"><b>Posizionamento:</b> ' . ($P['primo'] !== '' ? 'primo cartello km ' . $h($P['primo']) : '') . ($P['testata'] !== '' ? ($P['primo'] !== '' ? ' · ' : '') . 'prima freccia della testata km ' . $h($P['testata']) : '')
-                . implode('', array_map(fn($n) => '<br>' . ($n['tipo'] === 'sicurezza' ? '⚠ ' : '• ') . ($n['km'] !== '' ? '<b>' . $h($n['km']) . '</b> ' : '') . ($n['critico'] ? '<span class="cr">' . $h($n['testo']) . '</span>' : $h($n['testo'])), $P['note'])) . '</td></tr></table>';
+        $P = $s['pos'] ?? []; $P['note'] = array_values(array_filter($P['note'] ?? [], fn($n) => $n['scelta'])); $tp = geo_punti_html($s['geo']);
+        if ($tp !== '' || !empty($P['note'])) {
+            $o = substr($o, 0, -8) . '<tr><td colspan="4" class="pos"><b>Posizionamento della segnaletica</b>' . ($s['geo']['corsia'] ? ' · corsia interessata: ' . $h(SG_GRUPPI['chiuse'][1][$s['geo']['corsia']] ?? $s['geo']['corsia']) : '') . $tp
+                . implode('', array_map(fn($n) => '<br><span class="tg">' . ($n['tipo'] === 'sicurezza' ? 'SICUREZZA' : 'POSIZIONAMENTO') . '</span> ' . ($n['km'] !== '' ? '<b>km ' . $h($n['km']) . '</b> ' : '') . ($n['critico'] ? '<span class="cr">' . $h($n['testo']) . '</span>' : $h($n['testo'])), $P['note'])) . '</td></tr></table>';
         }
     }
     header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff');
     echo '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Programma lavori ' . $h(date('d/m/Y', strtotime($data))) . '</title><style>body{font:11px/1.3 Arial,sans-serif;margin:14px}h1{font-size:15px;margin:0}.t{display:flex;justify-content:space-between;align-items:end;border-bottom:3px solid #f2c300;padding-bottom:4px;margin-bottom:6px}
       .y{background:#fff59d;padding:2px 4px;font-size:10px}table.sq{width:100%;border-collapse:collapse;margin-bottom:8px;page-break-inside:avoid}table.sq>tbody>tr>*{border:1px solid #999;vertical-align:top;padding:3px}th.num{width:22px;background:#ddd;font-size:13px}th.k{text-align:left;width:46%;background:#eee}th.k span{font-weight:400}.lav{text-align:center;vertical-align:middle!important;font-weight:600}.tur{width:70px;text-align:center;vertical-align:middle!important;font-weight:700;font-size:9px}
-      .mem table{width:100%;border-collapse:collapse}.mem td{border-bottom:1px solid #eee;padding:1px 3px}.mem td.n{width:34px;color:#555}.ex{font-weight:700;color:#7a4b00}.pp{background:#fff59d}small{color:#555}td.pos{background:#f3f8ff;font-size:10px}.cr{color:#b00020;font-weight:700}.note{color:#888}@media print{button{display:none}}</style></head><body><button onclick="print()">Stampa</button>'
+      .mem table{width:100%;border-collapse:collapse}.mem td{border-bottom:1px solid #eee;padding:1px 3px}.mem td.n{width:34px;color:#555}.ex{font-weight:700;color:#7a4b00}.pp{background:#fff59d}small{color:#555}td.pos{background:#f3f8ff;font-size:10px}table.punti{border-collapse:collapse;margin:3px 0}table.punti td{border:0;border-bottom:1px solid #dde;padding:1px 6px;vertical-align:middle}.tg{font-size:8px;border:1px solid #889;border-radius:3px;padding:0 3px;color:#445}.cr{color:#b00020;font-weight:700}.note{color:#888}@media print{button{display:none}}</style></head><body><button onclick="print()">Stampa</button>'
         . '<div class="t"><div><h1>' . $h(nome_azienda($az)) . ' · PROGRAMMA LAVORI</h1><span class="y">IN GIALLO IL PREPOSTO (P) — il preposto è responsabile della qualità dei lavori e della sicurezza per la sua squadra</span></div><div style="text-align:right"><b>' . $h($gg . ' ' . date('d/m/Y', strtotime($data))) . '</b><br>settimana ' . (int)date('W', strtotime($data)) . '</div></div>'
         . ($o ?: '<p>Nessuna squadra programmata.</p>') . '</body></html>';
     exit;
@@ -5183,7 +5184,7 @@ case 'aut_elenco':
     str_richiedi();
     json_out(['autostrade' => array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'nome' => $a['nome'], 'gestore' => $a['gestore'], 'kmInizio' => $a['km_inizio'] === null ? null : (float)$a['km_inizio'],
         'kmFine' => $a['km_fine'] === null ? null : (float)$a['km_fine'], 'osmId' => $a['osm_id'] === null ? null : (int)$a['osm_id'], 'cippi' => (int)$a['cippi_n'], 'cippiIl' => $a['cippi_il'], 'cippiEsito' => $a['cippi_esito'], 'attivo' => (int)$a['attivo']],
-        db()->query('SELECT * FROM str_autostrade ORDER BY attivo DESC, CAST(SUBSTRING(codice, 2) AS UNSIGNED), codice')->fetchAll()), 'carreggiate' => SG_CARREGGIATE,
+        db()->query('SELECT * FROM str_autostrade ORDER BY attivo DESC, CAST(SUBSTRING(codice, 2) AS UNSIGNED), codice')->fetchAll()), 'carreggiate' => SG_CARREGGIATE, 'corsieChiuse' => SG_GRUPPI['chiuse'][1], 'puntiNomi' => array_map(fn($x) => $x[0], GEO_PUNTI),
         'modifica' => puo(utente_corrente(), 'str_segnaletica', 'M'), 'parametri' => sg_parametri(AZ()), 'parametriBase' => SG_PARAMETRI,
         'parametriDef' => array_map(fn($d) => ['nome' => $d[0], 'min' => $d[1], 'max' => $d[2]], SG_PARAMETRI_DEF)]);
 
@@ -5283,34 +5284,55 @@ case 'sg_riga_elimina':
     if (db()->query("SELECT 1 FROM str_prog_segn WHERE riga_id = $id LIMIT 1")->fetchColumn()) errore('Lo schema è usato nella programmazione: disattivalo invece di eliminarlo.');
     elimina_allegati('str_segn_img', $id); db()->prepare('DELETE FROM str_segn_righe WHERE id = ?')->execute([$id]); json_out(['ok' => true]);
 
+case 'sg_punti':
+    // punti del cantiere dal punto di lavoro (portale Autostrade): per le schede cantiere e prestazione; non salva niente
+    $u = str_richiedi(); if (!puo($u, 'str_cantieri') && !puo($u, 'str_programma') && !puo($u, 'str_prestazioni')) errore('Non hai accesso.', 403);
+    if (!age_attivo()) errore('Il collegamento al portale Autostrade non è impostato.');
+    $in = input(); $g = sg_geo_input(['autostradaId' => $in['autostradaId'] ?? 0, 'carreggiata' => $in['carreggiata'] ?? '', 'punti' => ['lavoro' => ['km' => $in['km'] ?? '']]]);
+    $cod = $g['autostrada_id'] ? (string)db()->query('SELECT codice FROM str_autostrade WHERE id = ' . (int)$g['autostrada_id'])->fetchColumn() : '';
+    if ($cod === '' || $g['pkm_lavoro'] === null) errore('Indica autostrada e km del punto di lavoro.');
+    if (!in_array($g['carreggiata'], ['crescente', 'decrescente'], true)) errore('Indica la carreggiata (verso km crescenti o decrescenti).');
+    $dist = ($rid = (int)($in['schemaId'] ?? 0)) ? (int)db()->query("SELECT dist_lavori FROM str_segn_righe WHERE id = $rid")->fetchColumn() : 0;
+    try { $R = age_punti($cod, $g['carreggiata'], (float)$g['pkm_lavoro'], $dist ?: null, sg_parametri(AZ())); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
+    json_out(['ok' => true, 'punti' => array_map(fn($q) => ['km' => km_testo($q['km']), 'coord' => geo_coord_testo($q['lat'], $q['lon'])], $R['punti']), 'spostamento' => $R['spostamento'],
+        'distLavori' => $R['distLavori'], 'distDaSchema' => $R['distDaSchema'], 'note' => array_values(array_filter($R['note'], fn($n) => $n['critico'])), 'tratto' => $R['tratto']]);
+
 case 'prog_posiziona':
-    // proposta dal portale Autostrade: km del primo cartello e della testata, note con km, criticità e cantieri SIV (le note scritte a mano restano)
+    // punti del cantiere della squadra dal punto di lavoro (portale Autostrade), indicazioni con km, criticità e cantieri SIV (le note scritte a mano restano)
     $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); $s = sq_squadra($u, $sid); $az = AZ();
     if (!age_attivo()) errore('Il collegamento al portale Autostrade non è impostato.');
     @set_time_limit(240);
-    $x = db()->query("SELECT s.carreggiata, s.pkm_da, a.codice FROM str_prog_squadre s LEFT JOIN str_autostrade a ON a.id = s.autostrada_id WHERE s.id = $sid")->fetch();
-    if (!$x['codice'] || $x['pkm_da'] === null) errore('Indica autostrada e progressiva di inizio della squadra.');
-    if (!in_array($x['carreggiata'], ['crescente', 'decrescente'], true)) errore('Indica la carreggiata (verso km crescenti o decrescenti): serve per sapere dove va il primo cartello.');
-    $pres = (float)($in['presegnalamento'] ?? 0) ?: (float)sg_parametri($az)['presegnalamento'];
-    try { $P = age_posizionamento($x['codice'], $x['carreggiata'], (float)$x['pkm_da'], $pres); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
-    $P['tratto']['chiave'] = $x['codice'] . '|' . $x['carreggiata'] . '|' . number_format((float)$x['pkm_da'], 3, '.', '');   // per capire se km o carreggiata sono cambiati dopo l'analisi
+    $x = db()->query("SELECT s.carreggiata, s.pkm_lavoro, a.codice FROM str_prog_squadre s LEFT JOIN str_autostrade a ON a.id = s.autostrada_id WHERE s.id = $sid")->fetch();
+    if (!$x['codice'] || $x['pkm_lavoro'] === null) errore('Indica autostrada e km del punto di lavoro della squadra.');
+    if (!in_array($x['carreggiata'], ['crescente', 'decrescente'], true)) errore('Indica la carreggiata (verso km crescenti o decrescenti): serve per sapere dove vanno testata e cartelli.');
+    // distanza del «lavori in corso» dagli schemi scelti per la squadra (la più lunga), altrimenti il valore impostato
+    $dist = (int)db()->query("SELECT MAX(r.dist_lavori) FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid")->fetchColumn();
+    try { $P = age_punti($x['codice'], $x['carreggiata'], (float)$x['pkm_lavoro'], $dist ?: null, sg_parametri($az)); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
+    $P['tratto']['chiave'] = $x['codice'] . '|' . $x['carreggiata'] . '|' . number_format((float)$x['pkm_lavoro'], 3, '.', '');   // per capire se km o carreggiata sono cambiati dopo l'analisi
+    $P['tratto'] += ['spostamento' => $P['spostamento'], 'distLavori' => $P['distLavori'], 'distDaSchema' => $P['distDaSchema']];
+    $set = []; foreach (GEO_PUNTI as $k => [, $ck, $cla, $clo]) if ($k !== 'lavoro') { $set[$ck] = $P['punti'][$k]['km']; $set[$cla] = $P['punti'][$k]['lat']; $set[$clo] = $P['punti'][$k]['lon']; }
+    $set['lat_lavoro'] = $P['punti']['lavoro']['lat']; $set['lon_lavoro'] = $P['punti']['lavoro']['lon'];
     $pdo = db(); $pdo->beginTransaction();
-    $pdo->prepare("UPDATE str_prog_squadre SET pos_primo = ?, pos_testata = ?, pos_tratto = ?, pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?")->execute([$P['primo'], $P['testata'], json_encode($P['tratto'], JSON_UNESCAPED_UNICODE), $u['username'], $sid]);
+    $pdo->prepare('UPDATE str_prog_squadre SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($set))) . ', pos_primo = ?, pos_testata = ?, pos_tratto = ?, pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?')
+        ->execute(array_merge(array_values($set), [$P['punti']['integrativo']['km'], $P['punti']['testata']['km'], json_encode($P['tratto'], JSON_UNESCAPED_UNICODE), $u['username'], $sid]));
     $prima = []; foreach ($pdo->query("SELECT testo, scelta FROM str_prog_note WHERE squadra_id = $sid AND origine = 'auto'") as $n) $prima[$n['testo']] = (int)$n['scelta'];   // scelte fatte a mano: restano
     $pdo->prepare("DELETE FROM str_prog_note WHERE squadra_id = ? AND origine = 'auto'")->execute([$sid]);
     // nella stampa e nella «mia giornata» vanno le indicazioni critiche e di sicurezza; le altre si scelgono a mano
     $ins = $pdo->prepare("INSERT INTO str_prog_note (squadra_id, km, testo, tipo, origine, critico, scelta, ordine) VALUES (?, ?, ?, ?, 'auto', ?, ?, ?)");
     foreach ($P['note'] as $i => $n) $ins->execute([$sid, $n['km'], mb_substr($n['testo'], 0, 500), $n['tipo'], $n['critico'] ? 1 : 0, $prima[mb_substr($n['testo'], 0, 500)] ?? (($n['critico'] || $n['tipo'] === 'sicurezza') ? 1 : 0), 100 + $i]);
     $pdo->commit();
-    registra('prog_posiziona', "squadra $sid: primo cartello {$P['primoTesto']}, testata {$P['testataTesto']}, " . count($P['note']) . ' note');
-    json_out(['ok' => true, 'primo' => $P['primoTesto'], 'testata' => $P['testataTesto'], 'note' => count($P['note'])]);
+    registra('prog_posiziona', "squadra $sid: testata " . km_testo($P['punti']['testata']['km']) . ($P['spostamento'] ? " (anticipata di {$P['spostamento']} m)" : '') . ', ' . count($P['note']) . ' note');
+    json_out(['ok' => true, 'testata' => km_testo($P['punti']['testata']['km']), 'spostamento' => $P['spostamento'], 'note' => count($P['note'])]);
 
 case 'prog_note_salva':
     // indicazioni della squadra corrette dal capo cantiere: km del primo cartello e della testata, note (km + testo)
     $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); sq_squadra($u, $sid);
     $km = fn($v, $n) => ($v === null || trim((string)$v) === '') ? null : (preg_match('/^\s*(\d+)\s*[+.,]\s*(\d{1,3})\s*$/', (string)$v, $m) ? round((int)$m[1] + (int)str_pad($m[2], 3, '0') / 1000, 3) : (is_numeric($v) ? round((float)$v, 3) : errore("$n: scrivi i km come 13+050.")));
     $pdo = db(); $pdo->beginTransaction();
-    $pdo->prepare('UPDATE str_prog_squadre SET pos_primo = ?, pos_testata = ?, pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?')->execute([$km($in['primo'] ?? null, 'Primo cartello'), $km($in['testata'] ?? null, 'Testata'), $u['username'], $sid]);
+    if (isset($in['punti'])) { $sq = db()->query("SELECT autostrada_id, carreggiata FROM str_prog_squadre WHERE id = $sid")->fetch();
+        $g = sg_geo_input(['autostradaId' => $sq['autostrada_id'], 'carreggiata' => $sq['carreggiata'], 'punti' => (array)$in['punti']]); unset($g['autostrada_id'], $g['carreggiata']);
+        if ($g) $pdo->prepare('UPDATE str_prog_squadre SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($g))) . ' WHERE id = ?')->execute(array_merge(array_values($g), [$sid])); }
+    $pdo->prepare('UPDATE str_prog_squadre SET pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?')->execute([$u['username'], $sid]);
     $pdo->prepare('DELETE FROM str_prog_note WHERE squadra_id = ?')->execute([$sid]);
     $ins = $pdo->prepare('INSERT INTO str_prog_note (squadra_id, km, testo, tipo, origine, critico, scelta, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     foreach (array_values((array)($in['note'] ?? [])) as $i => $n) { $t = testo($n['testo'] ?? '', 500, false, 'Nota'); if ($t === '') continue;
@@ -7625,7 +7647,7 @@ function str_cantiere_json(array $k, bool $imp): array
         'descrizioneLunga' => $k['descrizione_lunga'] ?? '', 'latitudine' => $k['latitudine'] === null ? null : (float)$k['latitudine'], 'longitudine' => $k['longitudine'] === null ? null : (float)$k['longitudine'],
         'committenteId' => (int)$k['committente_id'], 'aqId' => (int)($k['aq_id'] ?? 0), 'attId' => (int)($k['att_id'] ?? 0), 'odlId' => (int)($k['odl_id'] ?? 0), 'areaId' => (int)($k['area_id'] ?? 0), 'area' => $k['area'] ?? '',
         'note' => $k['note'] ?? '', 'attivo' => (int)$k['attivo'], 'nAllegati' => (int)($k['n_all'] ?? 0), 'autostradaId' => (int)($k['autostrada_id'] ?? 0), 'carreggiata' => (string)($k['carreggiata'] ?? ''),
-        'pkmDa' => isset($k['pkm_da']) ? (float)$k['pkm_da'] : null, 'pkmA' => isset($k['pkm_a']) ? (float)$k['pkm_a'] : null, 'coordInizio' => geo_coord_testo($k['latitudine'] ?? null, $k['longitudine'] ?? null), 'coordFine' => geo_coord_testo($k['latitudine_fine'] ?? null, $k['longitudine_fine'] ?? null), 'aggiornato' => $k['aggiornato'], 'aggiornatoDa' => $k['aggiornato_da']];
+        'pkmDa' => isset($k['pkm_da']) ? (float)$k['pkm_da'] : null, 'pkmA' => isset($k['pkm_a']) ? (float)$k['pkm_a'] : null, 'coordInizio' => geo_coord_testo($k['latitudine'] ?? null, $k['longitudine'] ?? null), 'coordFine' => geo_coord_testo($k['latitudine_fine'] ?? null, $k['longitudine_fine'] ?? null), 'corsia' => (string)($k['corsia'] ?? ''), 'punti' => geo_punti_json($k), 'aggiornato' => $k['aggiornato'], 'aggiornatoDa' => $k['aggiornato_da']];
     foreach (['prev', 'prog', 'eff'] as $p) { $j[$p . 'Inizio'] = $k[$p . '_inizio'] ?? ''; $j[$p . 'Fine'] = $k[$p . '_fine'] ?? ''; }
     if ($imp) $j['importoStimato'] = $k['importo_stimato'] === null ? null : (float)$k['importo_stimato'];
     return $j;
@@ -7886,7 +7908,7 @@ function str_prestazione_json(array $p, bool $righe = false): array
         'meteo' => $p['meteo_il'] ? ['tmin' => $p['meteo_tmin'] === null ? null : (float)$p['meteo_tmin'], 'tmax' => $p['meteo_tmax'] === null ? null : (float)$p['meteo_tmax'], 'codice' => $p['meteo_codice'] === null ? null : (int)$p['meteo_codice'],
             'descr' => $p['meteo_descr'], 'pioggia' => $p['meteo_pioggia'] === null ? null : (float)$p['meteo_pioggia'], 'vento' => $p['meteo_vento'] === null ? null : (float)$p['meteo_vento'], 'link' => $p['meteo_link'], 'il' => $p['meteo_il']] : null,
         'meteoErrore' => $p['meteo_errore'], 'meteoFonte' => $p['meteo_fonte'] ?? '', 'autostradaId' => (int)($p['autostrada_id'] ?? 0), 'carreggiata' => (string)($p['carreggiata'] ?? ''),
-        'pkmDa' => isset($p['pkm_da']) ? (float)$p['pkm_da'] : null, 'pkmA' => isset($p['pkm_a']) ? (float)$p['pkm_a'] : null, 'coordInizio' => geo_coord_testo($p['latitudine'] ?? null, $p['longitudine'] ?? null), 'coordFine' => geo_coord_testo($p['latitudine_fine'] ?? null, $p['longitudine_fine'] ?? null), 'caposquadraId' => (int)($p['caposquadra_id'] ?? 0), 'furgoneId' => (int)($p['furgone_id'] ?? 0), 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da']];
+        'pkmDa' => isset($p['pkm_da']) ? (float)$p['pkm_da'] : null, 'pkmA' => isset($p['pkm_a']) ? (float)$p['pkm_a'] : null, 'coordInizio' => geo_coord_testo($p['latitudine'] ?? null, $p['longitudine'] ?? null), 'coordFine' => geo_coord_testo($p['latitudine_fine'] ?? null, $p['longitudine_fine'] ?? null), 'corsia' => (string)($p['corsia'] ?? ''), 'punti' => geo_punti_json($p), 'caposquadraId' => (int)($p['caposquadra_id'] ?? 0), 'furgoneId' => (int)($p['furgone_id'] ?? 0), 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da']];
     foreach (['k_codice' => 'cantiere', 'k_desc' => 'cantiereDesc', 'ore_personale' => 'orePersonale', 'ore_mezzi' => 'oreMezzi', 'ore_attr' => 'oreAttrezzature', 'n_mat' => 'nMateriali'] as $c => $k)
         if (array_key_exists($c, $p)) $j[$k] = in_array($c, ['k_codice', 'k_desc'], true) ? $p[$c] : (float)$p[$c];
     if ($righe) {

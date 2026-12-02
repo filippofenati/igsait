@@ -25,7 +25,8 @@ const SG_GRUPPI = [
 ];
 const SG_CARREGGIATE = ['crescente' => 'verso km crescenti', 'decrescente' => 'verso km decrescenti', 'entrambe' => 'entrambe le carreggiate'];
 /** Parametri della verifica della testata (metri; raggio di curva minimo). */
-const SG_PARAMETRI = ['presegnalamento' => 1000, 'testata' => 150, 'fine' => 300, 'margine' => 150, 'raggio' => 600, 'massimo' => 3000];
+const SG_PARAMETRI = ['presegnalamento' => 1000, 'testata' => 150, 'fine' => 300, 'margine' => 150, 'raggio' => 600, 'massimo' => 3000,
+    'fine_cantiere' => 50, 'testata_lavoro' => 200, 'lavori' => 800, 'rientro' => 1000, 'integrativo' => 200, 'ostacolo' => 400, 'cartelli' => 150];
 /** Parametri modificabili della verifica (Tabelle → Autostrade): etichetta, minimo, massimo (metri). */
 const SG_PARAMETRI_DEF = [
     'presegnalamento' => ['Zona di presegnalamento prima della testata (m)', 100, 5000],
@@ -33,8 +34,33 @@ const SG_PARAMETRI_DEF = [
     'fine' => ['Zona di rientro dopo la fine del cantiere (m)', 0, 3000],
     'margine' => ['Margine di sicurezza oltre l\'elemento critico (m)', 0, 1000],
     'raggio' => ['Raggio minimo di curva: sotto è una curva stretta (m)', 100, 3000],
-    'massimo' => ['Allungamento massimo proposto per inizio o fine (m)', 200, 20000],
+    'massimo' => ['Spostamento massimo proposto per l\'inizio del cantiere (m)', 200, 20000],
+    'fine_cantiere' => ['Fine del cantiere: metri dopo il punto di lavoro', 0, 2000],
+    'testata_lavoro' => ['Ultima freccia della testata: metri prima del punto di lavoro', 0, 2000],
+    'lavori' => ['Cartello «lavori in corso»: metri prima della testata se lo schema non lo indica', 100, 5000],
+    'rientro' => ['Cartello «favorire il rientro»: metri prima del «lavori in corso»', 100, 5000],
+    'integrativo' => ['Mezzo integrativo: metri prima del «favorire il rientro»', 0, 3000],
+    'ostacolo' => ['Ostacolo (curva, dosso, galleria, svincolo…) a meno di questi metri prima della testata: anticipare l\'inizio del cantiere', 0, 3000],
+    'cartelli' => ['Cartello a meno di questi metri da un ostacolo: segnalare', 0, 1000],
 ];
+/** Punti del cantiere nel verso di marcia: etichetta, colonne km, latitudine, longitudine. Testata e fine usano le colonne del tratto (inizio e fine). */
+const GEO_PUNTI = [
+    'integrativo' => ['Mezzo integrativo', 'pkm_integrativo', 'lat_integrativo', 'lon_integrativo'],
+    'rientro' => ['Cartello «favorire il rientro»', 'pkm_rientro', 'lat_rientro', 'lon_rientro'],
+    'lavori' => ['Cartello «lavori in corso»', 'pkm_lavori', 'lat_lavori', 'lon_lavori'],
+    'testata' => ['Ultima freccia della testata (inizio del cantiere)', 'pkm_da', 'latitudine', 'longitudine'],
+    'lavoro' => ['Punto di lavoro', 'pkm_lavoro', 'lat_lavoro', 'lon_lavoro'],
+    'fine' => ['Fine del cantiere', 'pkm_a', 'latitudine_fine', 'longitudine_fine'],
+];
+/** Colonne di posizione copiate dal cantiere alla programmazione e al documento prestazione. */
+function geo_colonne(): array
+{
+    $c = ['autostrada_id', 'carreggiata', 'corsia'];
+    foreach (GEO_PUNTI as [, $k, $la, $lo]) array_push($c, $k, $la, $lo);
+    return $c;
+}
+/** Testo della progressiva (13+050). */
+function km_testo($k): string { if ($k === null || $k === '') return ''; $k = (float)$k; $i = (int)floor($k + 1e-9); return sprintf('%d+%03d', $i, (int)round(($k - $i) * 1000)); }
 /** Parametri della verifica dell'azienda (impostazione sg_parametri_<azienda>, altrimenti i valori di base). */
 function sg_parametri(int $az): array
 {
@@ -100,7 +126,7 @@ function sg_pkm($v, string $nome): ?float
         return round((int)$km + (int)$hm / 10, 3); }
     $s = str_replace(' ', '', (string)$v);
     if (preg_match('/^(\d{1,4})\+(\d{1,3})$/', $s, $m)) return round((int)$m[1] + (int)str_pad($m[2], 3, '0', STR_PAD_LEFT) / 1000, 3);
-    $s = str_replace(',', '.', $s); if (!is_numeric($s) || (float)$s < 0 || (float)$s > 9999) errore("$nome non valida."); return round((float)$s, 3);
+    $s = str_replace(',', '.', $s); if (!is_numeric($s) || (float)$s < 0 || (float)$s > 9999) errore(str_ends_with($nome, '.') ? $nome : "$nome non valida."); return round((float)$s, 3);
 }
 function sg_pkm_testo(?float $k): string { if ($k === null) return ''; $m = (int)round($k * 1000); return 'km ' . intdiv($m, 1000) . '+' . str_pad((string)($m % 1000), 3, '0', STR_PAD_LEFT); }
 /** Campi di posizione (autostrada, carreggiata, da/a) letti dalla richiesta. */
@@ -111,15 +137,34 @@ function sg_geo_input(array $in): array
     $car = (string)($in['carreggiata'] ?? ''); if ($car !== '' && !isset(SG_CARREGGIATE[$car])) errore('Carreggiata non valida.');
     $da = sg_pkm($in['pkmDa'] ?? null, 'Progressiva di inizio'); $a = sg_pkm($in['pkmA'] ?? null, 'Progressiva di fine');
     if (($da !== null || $a !== null) && !$aut) errore('Indica l\'autostrada delle progressive.');
-    $r = ['autostrada_id' => $aut, 'carreggiata' => $car, 'pkm_da' => $da, 'pkm_a' => $a];
+    $r = ['autostrada_id' => $aut, 'carreggiata' => $car];
+    if (array_key_exists('pkmDa', $in)) $r['pkm_da'] = $da; if (array_key_exists('pkmA', $in)) $r['pkm_a'] = $a;
+    if (array_key_exists('corsia', $in)) { $co = (string)$in['corsia']; if ($co !== '' && !isset(SG_GRUPPI['chiuse'][1][$co])) errore('Corsia interessata non valida.'); $r['corsia'] = $co; }
+    // punti del cantiere: {lavoro: {km: "13+200", coord: "44.53, 11.34"}, …}; si scrivono solo quelli indicati
+    foreach ((array)($in['punti'] ?? []) as $p => $v) { if (!isset(GEO_PUNTI[$p])) continue; [$nome, $ck, $cla, $clo] = GEO_PUNTI[$p]; $v = (array)$v;
+        if (array_key_exists('km', $v)) { $r[$ck] = sg_pkm(is_string($v['km']) ? trim($v['km']) : $v['km'], "$nome: km non validi, scrivili come 13+050."); if ($r[$ck] !== null && !$aut) errore('Indica l\'autostrada delle progressive.'); }
+        if (array_key_exists('coord', $v)) [$r[$cla], $r[$clo]] = geo_coord_leggi((string)$v['coord'], mb_strtolower($nome)); }
     // coordinate di inizio e fine del tratto («lat, long» come si copiano da una mappa)
     foreach (['coordInizio' => ['latitudine', 'longitudine', 'inizio'], 'coordFine' => ['latitudine_fine', 'longitudine_fine', 'fine']] as $k => [$cla, $clo, $n]) if (array_key_exists($k, $in)) {
         $t = trim(str_replace(';', ',', (string)$in[$k]));
         if ($t === '') { $r[$cla] = null; $r[$clo] = null; continue; }
-        if (!preg_match('/^(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/', $t, $m) || abs((float)$m[1]) > 90 || abs((float)$m[2]) > 180) errore("Coordinate di $n non valide: scrivi «latitudine, longitudine» (es. 44.53037, 11.34190).");
-        $r[$cla] = round((float)$m[1], 7); $r[$clo] = round((float)$m[2], 7);
+        [$r[$cla], $r[$clo]] = geo_coord_leggi($t, $n);
     }
     return $r;
+}
+/** «lat, long» → [lat, lon] (vuoto → [null, null]). */
+function geo_coord_leggi(string $t, string $n): array
+{
+    $t = trim(str_replace(';', ',', $t)); if ($t === '') return [null, null];
+    if (!preg_match('/^(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/', $t, $m) || abs((float)$m[1]) > 90 || abs((float)$m[2]) > 180) errore("Coordinate di $n non valide: scrivi «latitudine, longitudine» (es. 44.53037, 11.34190).");
+    return [round((float)$m[1], 7), round((float)$m[2], 7)];
+}
+/** Punti del cantiere per l'interfaccia: {lavoro: {km: "13+200", kmN: 13.2, coord: "…"}, …}. */
+function geo_punti_json(array $r): array
+{
+    $o = [];
+    foreach (GEO_PUNTI as $p => [, $ck, $cla, $clo]) $o[$p] = ['km' => km_testo($r[$ck] ?? null), 'kmN' => isset($r[$ck]) && $r[$ck] !== null ? (float)$r[$ck] : null, 'coord' => geo_coord_testo($r[$cla] ?? null, $r[$clo] ?? null)];
+    return $o;
 }
 /** Distanza (m) di un punto dal tratto tra due punti (o dal punto, se ce n'è uno solo). */
 function geo_dist_tratto(float $la, float $lo, float $la1, float $lo1, ?float $la2, ?float $lo2): float
@@ -136,13 +181,16 @@ function sg_geo_json(array $r): array
     $n = fn($k) => isset($r[$k]) && $r[$k] !== null ? (float)$r[$k] : null;
     $aut = (int)($r['autostrada_id'] ?? 0);
     return ['autostradaId' => $aut, 'autostrada' => $aut ? (string)db()->query("SELECT codice FROM str_autostrade WHERE id = $aut")->fetchColumn() : '', 'carreggiata' => (string)($r['carreggiata'] ?? ''),
-        'pkmDa' => $n('pkm_da'), 'pkmA' => $n('pkm_a'), 'coordInizio' => geo_coord_testo($r['latitudine'] ?? null, $r['longitudine'] ?? null), 'coordFine' => geo_coord_testo($r['latitudine_fine'] ?? null, $r['longitudine_fine'] ?? null)];
+        'pkmDa' => $n('pkm_da'), 'pkmA' => $n('pkm_a'), 'coordInizio' => geo_coord_testo($r['latitudine'] ?? null, $r['longitudine'] ?? null), 'coordFine' => geo_coord_testo($r['latitudine_fine'] ?? null, $r['longitudine_fine'] ?? null),
+        'corsia' => (string)($r['corsia'] ?? ''), 'punti' => geo_punti_json($r)];
 }
 function geo_coord_testo($la, $lo): string { return $la === null || $lo === null || $la === '' ? '' : rtrim(rtrim(number_format((float)$la, 6, '.', ''), '0'), '.') . ', ' . rtrim(rtrim(number_format((float)$lo, 6, '.', ''), '0'), '.'); }
 function sg_geo_testo(array $g): string
 {
     if (!$g['autostradaId']) return '';
-    return trim($g['autostrada'] . ' ' . ($g['pkmDa'] !== null ? 'da ' . sg_pkm_testo($g['pkmDa']) : '') . ($g['pkmA'] !== null ? ' a ' . sg_pkm_testo($g['pkmA']) : '') . ($g['carreggiata'] ? ' · ' . SG_CARREGGIATE[$g['carreggiata']] : ''));
+    $lav = $g['punti']['lavoro']['km'] ?? '';
+    return trim($g['autostrada'] . ' ' . ($lav !== '' ? 'punto di lavoro km ' . $lav : ($g['pkmDa'] !== null ? 'da ' . sg_pkm_testo($g['pkmDa']) : '') . ($g['pkmA'] !== null ? ' a ' . sg_pkm_testo($g['pkmA']) : ''))
+        . ($g['carreggiata'] ? ' · ' . SG_CARREGGIATE[$g['carreggiata']] : '') . (!empty($g['corsia']) ? ' · corsia ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$g['corsia']] ?? $g['corsia']) : ''));
 }
 
 /* ---------------- servizio dati: OpenStreetMap (Overpass) ---------------- */
@@ -431,7 +479,7 @@ function sg_riga_json(array $r, array $img): array
     return ['id' => (int)$r['id'], 'docId' => (int)$r['doc_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'pagina' => $r['pagina'] === null ? null : (int)$r['pagina'],
         'tipologia' => $r['tipologia'], 'sede' => $r['sede'], 'corsie' => $r['corsie'] === null ? '' : (string)$r['corsie'], 'chiuse' => array_values(array_filter(explode(',', $r['chiuse']))), 'intervento' => $r['intervento'],
         'durata' => $r['durata'], 'condizioni' => array_values(array_filter(explode(',', $r['condizioni']))), 'gruppo' => $r['gruppo'], 'note' => $r['note'] ?? '', 'ordine' => (int)$r['ordine'], 'attivo' => (int)$r['attivo'],
-        'immagine' => $img[(int)$r['id']] ?? 0];
+        'immagine' => $img[(int)$r['id']] ?? 0, 'distLavori' => isset($r['dist_lavori']) && $r['dist_lavori'] !== null ? (int)$r['dist_lavori'] : null];
 }
 /** Immagini delle righe (allegato più recente per riga). */
 function sg_immagini(array $ids): array
@@ -449,7 +497,8 @@ function sg_righe_input(array $r): array
         'tipologia' => $uno($r['tipologia'] ?? '', 'tipologia'), 'sede' => $uno($r['sede'] ?? '', 'sede'), 'corsie' => $uno($r['corsie'] ?? '', 'corsie') === '' ? null : (int)$r['corsie'],
         'chiuse' => $multi($r['chiuse'] ?? [], 'chiuse'), 'intervento' => $uno($r['intervento'] ?? '', 'intervento'), 'durata' => $uno($r['durata'] ?? '', 'durata'),
         'condizioni' => $multi($r['condizioni'] ?? [], 'condizioni'), 'gruppo' => testo($r['gruppo'] ?? '', 100, false, 'Gruppo libero'), 'note' => testo($r['note'] ?? '', 4000, false, 'Note'),
-        'attivo' => array_key_exists('attivo', $r) && empty($r['attivo']) ? 0 : 1];
+        'attivo' => array_key_exists('attivo', $r) && empty($r['attivo']) ? 0 : 1,
+        'dist_lavori' => ($r['distLavori'] ?? '') === '' || $r['distLavori'] === null ? null : max(0, min(9999, (int)$r['distLavori']))];
 }
 /** Salva un file come allegato (contenuto binario). */
 function sg_allegato_scrivi(string $tipo, int $ref, string $nome, string $bin, string $mime, string $chi, int $az): int
@@ -509,4 +558,29 @@ function sg_da_aprire(int $sid, string $utente): array
     foreach (db()->query("SELECT r.id, r.codice, r.descrizione FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid ORDER BY p.ordine, r.ordine") as $r)
         $L[] = ['tipo' => 'schema', 'id' => (int)$r['id'], 'nome' => 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'], 'aperto' => isset($aperti['schema' . $r['id']])];
     return $L;
+}
+/** Simbolo di un punto del cantiere per stampe e anteprime: cartelli veri (immagini dagli schemi ASPI) o segni neutri per i punti che non sono cartelli. $px: altezza. */
+function geo_simbolo(string $p, string $corsia = '', int $px = 34): string
+{
+    $sx = !in_array($corsia, ['sorpasso'], true);   // corsie di destra chiuse: passaggio obbligatorio a sinistra
+    switch ($p) {
+        case 'rientro': return '<img src="assets/segnale_favorire_rientro.png" alt="favorire il rientro" style="height:' . $px . 'px">';
+        case 'lavori': return '<img src="assets/segnale_lavori_in_corso.png" alt="lavori in corso" style="height:' . (int)round($px * 0.8) . 'px">';
+        case 'testata': return '<svg viewBox="0 0 24 24" style="height:' . (int)round($px * 0.75) . 'px"><circle cx="12" cy="12" r="11" fill="#1a5fb4" stroke="#fff" stroke-width="1.4"/>'
+            . ($sx ? '<path d="M16.5 7.5 L9.5 14.5" stroke="#fff" stroke-width="2.8"/><path d="M6.5 11 L6.5 17.5 L13 17.5 Z" fill="#fff"/>' : '<path d="M7.5 7.5 L14.5 14.5" stroke="#fff" stroke-width="2.8"/><path d="M17.5 11 L17.5 17.5 L11 17.5 Z" fill="#fff"/>') . '</svg>';
+        case 'integrativo': return '<svg viewBox="0 0 40 24" style="height:' . (int)round($px * 0.7) . 'px"><rect x="2" y="6" width="26" height="12" rx="2" fill="#eee" stroke="#333"/><rect x="28" y="9" width="9" height="9" rx="2" fill="#eee" stroke="#333"/>'
+            . '<rect x="4" y="2" width="14" height="9" fill="#222"/><path d="M7 6.5 h6 l-2 -2 m2 2 l-2 2" stroke="#ffd400" stroke-width="1.4" fill="none"/><circle cx="9" cy="19" r="3" fill="#333"/><circle cx="31" cy="19" r="3" fill="#333"/><circle cx="21" cy="3.5" r="2" fill="#f5a400"/></svg>';
+        case 'lavoro': return '<svg viewBox="0 0 24 24" style="height:' . (int)round($px * 0.6) . 'px"><path d="M12 2 L22 12 L12 22 L2 12 Z" fill="#222"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>';
+        case 'fine': return '<svg viewBox="0 0 24 24" style="height:' . (int)round($px * 0.6) . 'px"><path d="M5 2 v20" stroke="#222" stroke-width="2"/><path d="M6 3 h14 v10 h-14 Z" fill="#fff" stroke="#222"/><path d="M6 3h3.5v3.3h-3.5zM13 3h3.5v3.3h-3.5zM9.5 6.3h3.5v3.4h-3.5zM16.5 6.3h3.5v3.4h-3.5zM6 9.7h3.5v3.3h-3.5zM13 9.7h3.5v3.3h-3.5z" fill="#222"/></svg>';
+    }
+    return '';
+}
+/** Tabella dei punti del cantiere (nel verso di marcia) per le stampe. $geo: sg_geo_json. */
+function geo_punti_html(array $geo): string
+{
+    $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); $r = '';
+    foreach (GEO_PUNTI as $p => [$nome]) { $q = $geo['punti'][$p] ?? null; if (!$q || ($q['km'] === '' && $q['coord'] === '')) continue;
+        $r .= '<tr><td style="text-align:center;width:60px">' . geo_simbolo($p, (string)($geo['corsia'] ?? ''), 30) . '</td><td>' . $h($nome) . '</td><td><b>' . $h($q['km'] !== '' ? 'km ' . $q['km'] : '') . '</b></td><td>'
+            . ($q['coord'] !== '' ? '<a href="https://www.google.com/maps?q=' . $h(str_replace(' ', '', $q['coord'])) . '">' . $h($q['coord']) . '</a>' : '') . '</td></tr>'; }
+    return $r ? '<table class="punti">' . $r . '</table>' : '';
 }

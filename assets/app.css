@@ -785,3 +785,6 @@ dialog.czdlg{max-width:1300px;width:calc(100vw - 30px)}
 @media(max-width:800px){.cz-mappe{grid-template-columns:1fr}}
 .gi-segn{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:4px}.gi-segn a{display:flex;flex-direction:column;gap:3px;font-size:12px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:8px;padding:4px}.gi-segn .cz-th{height:100px}
 .cz-map{height:320px;border:1px solid var(--line);border-radius:8px;margin-top:4px}
+.cz-tag{font-size:10px;border:1px solid #889;border-radius:3px;padding:0 3px;color:#445;font-weight:400}
+.cz-punti-tab{border-collapse:collapse;margin:4px 0}.cz-punti-tab td{padding:2px 6px;border-bottom:1px solid #dde;vertical-align:middle}
+.cz-punti input{width:100%}

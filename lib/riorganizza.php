@@ -122,6 +122,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 86) geo_tratto($pdo);    // v86: coordinate di inizio e fine del tratto su cantiere, programma e documento prestazione
     if ($v < 87) geo_posizionamento($pdo, $T);   // v87: indicazioni di posizionamento e sicurezza delle squadre
     if ($v < 88) geo_posizionamento_2($pdo);   // v88: dati del tratto dal portale e indicazioni scelte per la stampa
+    if ($v < 89) geo_punti($pdo);   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -568,7 +569,8 @@ function dip_div_scrivi(int $id, string $divCodice, int $az, array $div = []): v
 /* ---------------- fase 1D: cantieri (tabella unica con estensioni per divisione) ---------------- */
 /** Colonne comuni del cantiere e colonne proprie di ogni divisione (tabelle cantieri_facility, cantieri_strade). */
 const CANT_BASE = ['codice', 'codice_project', 'codice_committente', 'descrizione', 'descrizione_lunga', 'cliente_id', 'cliente_fatt_id', 'destinazione_id', 'area_id', 'latitudine', 'longitudine', 'latitudine_fine', 'longitudine_fine',
-    'autostrada_id', 'carreggiata', 'pkm_da', 'pkm_a', 'prev_inizio', 'prev_fine', 'prog_inizio', 'prog_fine', 'eff_inizio', 'eff_fine', 'note', 'attivo', 'azienda_id'];
+    'autostrada_id', 'carreggiata', 'corsia', 'pkm_lavoro', 'lat_lavoro', 'lon_lavoro', 'pkm_lavori', 'lat_lavori', 'lon_lavori', 'pkm_rientro', 'lat_rientro', 'lon_rientro',
+    'pkm_integrativo', 'lat_integrativo', 'lon_integrativo', 'pkm_da', 'pkm_a', 'prev_inizio', 'prev_fine', 'prog_inizio', 'prog_fine', 'eff_inizio', 'eff_fine', 'note', 'attivo', 'azienda_id'];
 const CANT_EXT = ['facility' => ['id_riga', 'tipologia', 'servizio_id', 'gestione_festivi', 'ore', 'canone_mensile', 'frequenza_id', 'fatturazione', 'conto_ricavo_id', 'cdc_project'],
     'strade' => ['aq_id', 'att_id', 'odl_id', 'importo_stimato']];
 /** Nomi usati finora dal programma => colonna della tabella unica. */
@@ -877,3 +879,21 @@ function geo_posizionamento_2(PDO $pdo): void
     if (!colonna_esiste('str_prog_squadre', 'pos_tratto')) $pdo->exec('ALTER TABLE str_prog_squadre ADD pos_tratto VARCHAR(2000) NULL');
     if (!colonna_esiste('str_prog_note', 'scelta')) $pdo->exec('ALTER TABLE str_prog_note ADD scelta TINYINT(1) NOT NULL DEFAULT 1');
 }
+/** v89: punti del cantiere sul cantiere, sulla squadra del programma e sul documento prestazione; distanza del «lavori in corso» sullo schema. */
+function geo_punti(PDO $pdo): void
+{
+    foreach (['cantieri', 'str_prog_squadre', 'str_prestazioni'] as $t) {
+        if (!colonna_esiste($t, 'corsia')) $pdo->exec("ALTER TABLE $t ADD corsia VARCHAR(30) NOT NULL DEFAULT '' AFTER carreggiata");
+        foreach (['lavoro', 'lavori', 'rientro', 'integrativo'] as $p) if (!colonna_esiste($t, "pkm_$p"))
+            $pdo->exec("ALTER TABLE $t ADD pkm_$p DECIMAL(8,3) NULL, ADD lat_$p DECIMAL(10,7) NULL, ADD lon_$p DECIMAL(10,7) NULL");
+    }
+    if (!colonna_esiste('str_segn_righe', 'dist_lavori')) {
+        $pdo->exec('ALTER TABLE str_segn_righe ADD dist_lavori SMALLINT NULL');
+        // distanze lette sugli schemi ASPI (dal cartello «lavori in corso» all'ultima freccia della testata più vicina ai lavori)
+        $st = $pdo->prepare("UPDATE str_segn_righe r JOIN str_segn_doc d ON d.id = r.doc_id SET r.dist_lavori = ? WHERE d.codice LIKE 'ASPI%' AND r.codice = ?");
+        foreach (['F.2' => 804, 'F.3' => 804, 'F.14' => 804, 'F.18' => 804, 'F.15' => 1164, 'F.35' => 1164, 'F.49' => 1164, 'F.16' => 1320, 'F.19' => 1320] as $c => $d) $st->execute([$d, $c]);
+    }
+    riorg_viste_cantieri($pdo);
+    riorg_vista_genere($pdo, 'prestazione');
+}
+

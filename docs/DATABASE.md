@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 88** (138 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 89** (138 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -619,6 +619,7 @@ Anagrafica del cantiere (luogo di lavoro): cliente, destinazione, area, servizio
 | `longitudine_fine` | decimal(10,7) | sì | NULL |  |
 | `autostrada_id` | int(11) | sì | NULL | → `str_autostrade.id` |
 | `carreggiata` | varchar(12) |  | '' |  |
+| `corsia` | varchar(30) |  | '' |  |
 | `pkm_da` | decimal(8,3) | sì | NULL |  |
 | `pkm_a` | decimal(8,3) | sì | NULL |  |
 | `cliente_id` | int(11) |  | \\N | → `clienti.id` |
@@ -636,6 +637,18 @@ Anagrafica del cantiere (luogo di lavoro): cliente, destinazione, area, servizio
 | `versione` | int(11) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `pkm_lavoro` | decimal(8,3) | sì | NULL |  |
+| `lat_lavoro` | decimal(10,7) | sì | NULL |  |
+| `lon_lavoro` | decimal(10,7) | sì | NULL |  |
+| `pkm_lavori` | decimal(8,3) | sì | NULL |  |
+| `lat_lavori` | decimal(10,7) | sì | NULL |  |
+| `lon_lavori` | decimal(10,7) | sì | NULL |  |
+| `pkm_rientro` | decimal(8,3) | sì | NULL |  |
+| `lat_rientro` | decimal(10,7) | sì | NULL |  |
+| `lon_rientro` | decimal(10,7) | sì | NULL |  |
+| `pkm_integrativo` | decimal(8,3) | sì | NULL |  |
+| `lat_integrativo` | decimal(10,7) | sì | NULL |  |
+| `lon_integrativo` | decimal(10,7) | sì | NULL |  |
 
 Univoci: `(azienda_id, divisione_id, codice)`; `(azienda_id, codice_project)`
 
@@ -1692,6 +1705,7 @@ Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n
 | `descrizione` | varchar(255) |  | '' |  |
 | `autostrada_id` | int(11) | sì | NULL | → `str_autostrade.id` |
 | `carreggiata` | varchar(12) |  | '' |  |
+| `corsia` | varchar(30) |  | '' |  |
 | `pkm_da` | decimal(8,3) | sì | NULL |  |
 | `pkm_a` | decimal(8,3) | sì | NULL |  |
 | `latitudine` | decimal(10,7) | sì | NULL |  |
@@ -1713,6 +1727,18 @@ Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n
 | `meteo_lat` | decimal(9,6) | sì | NULL |  |
 | `meteo_lon` | decimal(9,6) | sì | NULL |  |
 | `meteo_fonte` | varchar(20) |  | '' |  |
+| `pkm_lavoro` | decimal(8,3) | sì | NULL |  |
+| `lat_lavoro` | decimal(10,7) | sì | NULL |  |
+| `lon_lavoro` | decimal(10,7) | sì | NULL |  |
+| `pkm_lavori` | decimal(8,3) | sì | NULL |  |
+| `lat_lavori` | decimal(10,7) | sì | NULL |  |
+| `lon_lavori` | decimal(10,7) | sì | NULL |  |
+| `pkm_rientro` | decimal(8,3) | sì | NULL |  |
+| `lat_rientro` | decimal(10,7) | sì | NULL |  |
+| `lon_rientro` | decimal(10,7) | sì | NULL |  |
+| `pkm_integrativo` | decimal(8,3) | sì | NULL |  |
+| `lat_integrativo` | decimal(10,7) | sì | NULL |  |
+| `lon_integrativo` | decimal(10,7) | sì | NULL |  |
 
 Univoci: `(testa_id)`
 
@@ -3119,6 +3145,7 @@ Relazioni: `riga_id` → `str_segn_righe` (vincolo FK, alla cancellazione: casca
 | `cantiere_id` | int(11) | sì | NULL | → `cantieri.id` |
 | `autostrada_id` | int(11) | sì | NULL | → `str_autostrade.id` |
 | `carreggiata` | varchar(12) |  | '' |  |
+| `corsia` | varchar(30) |  | '' |  |
 | `pkm_da` | decimal(8,3) | sì | NULL |  |
 | `pkm_a` | decimal(8,3) | sì | NULL |  |
 | `latitudine` | decimal(10,7) | sì | NULL |  |
@@ -3146,6 +3173,18 @@ Relazioni: `riga_id` → `str_segn_righe` (vincolo FK, alla cancellazione: casca
 | `pos_il` | datetime | sì | NULL |  |
 | `pos_da` | varchar(60) |  | '' |  |
 | `pos_tratto` | varchar(2000) | sì | NULL |  |
+| `pkm_lavoro` | decimal(8,3) | sì | NULL |  |
+| `lat_lavoro` | decimal(10,7) | sì | NULL |  |
+| `lon_lavoro` | decimal(10,7) | sì | NULL |  |
+| `pkm_lavori` | decimal(8,3) | sì | NULL |  |
+| `lat_lavori` | decimal(10,7) | sì | NULL |  |
+| `lon_lavori` | decimal(10,7) | sì | NULL |  |
+| `pkm_rientro` | decimal(8,3) | sì | NULL |  |
+| `lat_rientro` | decimal(10,7) | sì | NULL |  |
+| `lon_rientro` | decimal(10,7) | sì | NULL |  |
+| `pkm_integrativo` | decimal(8,3) | sì | NULL |  |
+| `lat_integrativo` | decimal(10,7) | sì | NULL |  |
+| `lon_integrativo` | decimal(10,7) | sì | NULL |  |
 
 Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `presa_da` → `dipendenti` (vincolo FK, alla cancellazione: set null)
 
@@ -3226,6 +3265,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `note` | text | sì | NULL |  |
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `dist_lavori` | smallint(6) | sì | NULL |  |
 
 Relazioni: `doc_id` → `str_segn_doc` (vincolo FK, alla cancellazione: cascade)
 

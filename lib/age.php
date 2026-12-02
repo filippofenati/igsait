@@ -197,74 +197,135 @@ function age_elemento(array $o): ?array
     }
     return null;
 }
-/** Proposta delle indicazioni per una squadra: km del primo cartello e della testata (inizio dei lavori nel verso di marcia),
- *  elementi del portale lungo il tratto con il km, criticità con lo spostamento consigliato, cantieri SIV. $pres: metri di presegnalamento. */
-function age_posizionamento(string $cod, string $carr, float $testata, float $pres, float $raggio = 150): array
+/** Rete intera di un livello del portale (curve, dossi…): per carreggiata (C_PER) gli estremi [lat1, lon1, lat2, lon2]; in memoria (file) per un giorno. */
+function age_rete(string $grp, string $tipo): array
 {
-    $verso = $carr === 'decrescente' ? -1 : 1;   // nel verso di marcia i km crescono (crescente) o calano (decrescente)
-    $primo = round($testata - $verso * $pres / 1000, 3);
-    $pT = age_km_coord($cod, $testata, $carr); $pP = age_km_coord($cod, $primo, $carr);
-    if (!$pT || !$pP) throw new RuntimeException('Il portale Autostrade non ha la progressiva indicata su questa autostrada.');
-    $kmTesto = fn(float $k) => sprintf('%d+%03d', (int)floor($k + 1e-9), (int)round(($k - floor($k + 1e-9)) * 1000));
-    // coordinate locali in metri: asse dal primo cartello (s = 0) alla testata (s = L)
-    $kx = 111320 * cos(deg2rad($pP['lat'])); $ky = 110540;
-    $vx = ($pT['lon'] - $pP['lon']) * $kx; $vy = ($pT['lat'] - $pP['lat']) * $ky; $L = max(1.0, sqrt($vx * $vx + $vy * $vy)); $ux = $vx / $L; $uy = $vy / $L;
-    $kmDi = fn(float $sm) => round($primo + $verso * $sm / 1000 * ($pres / $L), 3);   // metri lungo l'asse → km (scala sul presegnalamento)
-    $E = []; $visti = [];
-    $mLa = ($pT['lat'] + $pP['lat']) / 2; $mLo = ($pT['lon'] + $pP['lon']) / 2;
-    foreach ([[$pT, $raggio + 150], [$pP, $raggio + 150], [['lat' => $mLa, 'lon' => $mLo], (int)ceil($L / 2) + 80]] as [$p, $r]) {
-        foreach ((array)age_json('lanciaSearchGeneraleByCoords.php', ['LAT' => $p['lat'], 'LON' => $p['lon'], 'DIST' => (int)$r], false) as $o) {
-            $e = age_elemento($o); if (!$e) continue;
-            if ($e[0] === 'piazzola' && preg_match('/_(DX|SX)_/', (string)($o['T_DEN_UFF'] ?? ''), $mm) && $mm[1] !== ($verso > 0 ? 'DX' : 'SX')) continue;   // piazzola dell'altra carreggiata
-            $la = $o['LAT'] ?? ($o['GEO'][0][0]['LAT'] ?? null); $lo = $o['LON'] ?? ($o['GEO'][0][0]['LON'] ?? null);
-            $key = ($o['TIPO_OBJ'] ?? '') . '|' . ($o['C_OBJ_RIC'] ?? $e[1]); if (isset($visti[$key])) continue; $visti[$key] = 1;
-            if ($la === null || $lo === null) { if ($e[0] === 'cantiere SIV') $E[] = ['s' => null, 'km' => null, 'e' => $e, 'n' => $o['N_PRG_CAN'] ?? '']; continue; }
-            $px = ((float)$lo - $pP['lon']) * $kx; $py = ((float)$la - $pP['lat']) * $ky;
-            $sm = $px * $ux + $py * $uy; $lat = abs($px * $uy - $py * $ux);   // posizione lungo l'asse e distanza dall'asse
-            if ($lat > 90 || $sm < -$raggio - 150 || $sm > $L + $raggio + 150) continue;   // altre strade o troppo lontano
-            $E[] = ['s' => $sm, 'km' => isset($o['N_KMA']) ? (float)$o['N_KMA'] : $kmDi($sm), 'e' => $e, 'n' => $o['N_PRG_CAN'] ?? ''];
-        }
+    static $M = []; if (isset($M[$tipo])) return $M[$tipo];
+    $f = dirname(age_cookie_file()) . '/rete2_' . preg_replace('/\W/', '', $tipo) . '.json';
+    if (is_file($f) && filemtime($f) > time() - 86400 && is_array($j = json_decode((string)file_get_contents($f), true))) return $M[$tipo] = $j;
+    $R = [];
+    foreach ((array)(age_json('lanciaRecuperaAutostrada.php', ['GRP' => $grp, 'TIPO_OBJ' => $tipo], false)['features'] ?? []) as $ft) {
+        $c = $ft['geometry']['coordinates'] ?? []; if (($ft['geometry']['type'] ?? '') === 'MultiLineString') $c = array_merge(...$c); if (count($c) < 1) continue;
+        $p = (string)($ft['properties']['C_PER'] ?? ''); $a = $c[0]; $b = $c[count($c) - 1];
+        // raggio medio della curva: lunghezza / angolo di deviazione (metri locali)
+        $kx = 111320 * cos(deg2rad((float)$a[1])); $len = 0; $ang = 0; $hp = null;
+        for ($i = 1; $i < count($c); $i++) { $dx = ((float)$c[$i][0] - (float)$c[$i - 1][0]) * $kx; $dy = ((float)$c[$i][1] - (float)$c[$i - 1][1]) * 110540; $d = sqrt($dx * $dx + $dy * $dy); if ($d < 0.5) continue;
+            $len += $d; $h = atan2($dy, $dx); if ($hp !== null) { $dh = $h - $hp; while ($dh > M_PI) $dh -= 2 * M_PI; while ($dh < -M_PI) $dh += 2 * M_PI; $ang += $dh; } $hp = $h; }
+        $R[$p][] = [round((float)$a[1], 6), round((float)$a[0], 6), round((float)$b[1], 6), round((float)$b[0], 6), abs($ang) > 0.005 ? (int)round($len / abs($ang)) : 99999];
     }
-    usort($E, fn($a, $b) => ($a['s'] ?? 1e9) <=> ($b['s'] ?? 1e9));
-    $note = []; $crit = []; $cd = []; $sivVisti = [];
-    foreach ($E as $x) {
-        [$et, $ds, $cr] = $x['e']; if ($et === 'cantiere SIV') $sivVisti[(string)$x['n']] = 1;
-        $dove = $x['s'] === null ? '' : ($x['s'] < -5 ? ' — ' . (int)round(-$x['s']) . ' m prima del primo cartello' : ($x['s'] > $L + 5 ? ' — ' . (int)round($x['s'] - $L) . ' m dopo la testata, dentro la zona dei lavori' : ' — tra il primo cartello e la testata'));
-        $note[] = ['km' => $x['km'], 'testo' => ucfirst($et) . ($ds !== '' ? ': ' . $ds : '') . $dove, 'tipo' => $et === 'cantiere SIV' ? 'sicurezza' : 'posizionamento', 'origine' => 'auto', 'critico' => $cr];
-        if (!$cr || $x['s'] === null || $et === 'cantiere SIV') continue;
-        $dP = abs($x['s']); $dT = abs($x['s'] - $L);
-        if ($dP <= $raggio && $dP < ($cd['primo|' . $et] ?? 1e9) && ($cd['primo|' . $et] = $dP) !== null) $crit['primo|' . $et] = ucfirst($et) . ' a ' . (int)round($dP) . ' m dal primo cartello: valuta di anticipare il primo cartello al km ' . $kmTesto($kmDi($x['s'] - $raggio)) . ' (più indietro nel verso di marcia), in un punto ben visibile.';
-        if ($dT <= $raggio && $dT < ($cd['testata|' . $et] ?? 1e9) && ($cd['testata|' . $et] = $dT) !== null) $crit['testata|' . $et] = ucfirst($et) . ' a ' . (int)round($dT) . ' m dalla prima freccia della testata: valuta di spostare la testata al km ' . $kmTesto($kmDi($x['s'] - $raggio))
-            . ' (prima dell\'elemento) o al km ' . $kmTesto($kmDi($x['s'] + $raggio)) . ' (dopo, allungando la zona di lavoro), così le frecce restano visibili.';
+    if ($R) @file_put_contents($f, json_encode($R));
+    return $M[$tipo] = $R;
+}
+/** Ostacoli che impongono di anticipare l'inizio del cantiere se sono a meno della distanza impostata prima della testata. */
+const AGE_OSTACOLI = ['curva', 'dosso', 'galleria', 'svincolo', 'area di servizio', 'area di parcheggio', 'corsia di accelerazione', 'corsia di decelerazione'];
+/** Km (W) di un punto sulla carreggiata $per; null se il punto è a più di $max metri dalla carreggiata (altra strada o altra carreggiata). */
+function age_km_di(float $lat, float $lon, string $per, int $max = 40): ?float
+{
+    foreach ((array)age_json('lanciaRecuperaKmaDaCoordCPer.php', ['LAT' => $lat, 'LNG' => $lon, 'CPER' => $per, 'DISTMT' => max(60, $max)], false) as $x)
+        if ((string)($x['C_PER'] ?? '') === $per && isset($x['W'])) return (float)($x['DIST'] ?? 0) <= $max ? round((float)$x['W'], 3) : null;
+    return null;
+}
+/**
+ * Punti del cantiere dal punto di lavoro (nel verso di marcia): mezzo integrativo, «favorire il rientro», «lavori in corso», ultima freccia della testata, punto di lavoro, fine.
+ * Testata = lavoro − testata_lavoro; se c'è un ostacolo (curva, dosso, galleria, svincolo, area, corsie di immissione/uscita) a meno di «ostacolo» metri prima della testata,
+ * la testata va prima dell'ostacolo (meno «margine») e si ripete il controllo; poi «lavori in corso» = testata − distanza dello schema, «favorire il rientro» = lavori − rientro,
+ * mezzo integrativo = rientro − integrativo, fine = lavoro + fine_cantiere. Coordinate di tutti i punti, elementi del tratto con il km, cantieri SIV.
+ */
+function age_punti(string $cod, string $carr, float $kmLav, ?int $distLavori, array $P): array
+{
+    @set_time_limit(300);
+    $v = $carr === 'decrescente' ? -1 : 1;
+    $su = fn(float $k, float $m) => round($k - $v * $m / 1000, 3);   // $m metri prima (a monte, nel verso di marcia)
+    $giu = fn(float $k, float $m) => round($k + $v * $m / 1000, 3);
+    $monte = fn(float $da, float $k) => $v * ($da - $k) * 1000;     // metri di $k prima di $da (negativo se dopo)
+    $pL = age_km_coord($cod, $kmLav, $carr);
+    if (!$pL || empty($pL['per'])) throw new RuntimeException('Il portale Autostrade non ha il km ' . km_testo($kmLav) . ' su questa autostrada e carreggiata.');
+    $per = $pL['per'];
+    // elementi del tratto: corsie (immissioni, uscite, emergenza), gallerie, piazzole e cantieri SIV per rettangolo; curve e dossi dalla rete intera (in memoria per un giorno)
+    $E = []; $visti = []; $fatto = [null, null]; $corsie = []; $box = null;
+    $raggio = (float)$P['raggio'];
+    $raccogli = function (float $k1, float $k2) use (&$E, &$visti, &$fatto, &$corsie, &$box, $cod, $carr, $per, $raggio) {
+        $lo = min($k1, $k2); $hi = max($k1, $k2);
+        if ($fatto[0] !== null && $lo >= $fatto[0] - 1e-6 && $hi <= $fatto[1] + 1e-6) return;
+        $lo = $fatto[0] === null ? $lo : min($lo, $fatto[0]); $hi = $fatto[1] === null ? $hi : max($hi, $fatto[1]); $fatto = [$lo, $hi];
+        $b = [90, 180, -90, -180];   // rettangolo del tratto dai punti della carreggiata ogni 500 m
+        for ($k = $lo; $k <= $hi + 0.25; $k += 0.5) { $c = age_km_coord($cod, min($k, $hi), $carr); if ($c) $b = [min($b[0], $c['lat']), min($b[1], $c['lon']), max($b[2], $c['lat']), max($b[3], $c['lon'])]; }
+        if ($b[0] > $b[2]) return;
+        $box = [$b[0] - 0.004, $b[1] - 0.005, $b[2] + 0.004, $b[3] + 0.005]; $bb = ['LATNE' => $box[2], 'LNGNE' => $box[3], 'LATSW' => $box[0], 'LNGSW' => $box[1]];
+        $add = function (string $id, ?float $a, ?float $b2, array $e, string $n = '') use (&$E, &$visti) { if (isset($visti[$id])) return; $visti[$id] = 1; $b2 = $b2 ?? $a;
+            if ($a !== null && str_starts_with($id, 'crs')) foreach ($E as &$x) if ($x['e'][0] === $e[0] && $x['a'] !== null && (abs(max($x['a'], $x['b']) - min($a, $b2)) < 0.003 || abs(min($x['a'], $x['b']) - max($a, $b2)) < 0.003)) {   // tratti contigui della stessa corsia
+                $lo = min($x['a'], $x['b'], $a, $b2); $hi = max($x['a'], $x['b'], $a, $b2); $x['a'] = $lo; $x['b'] = $hi; $x['e'][1] = 'dal ' . km_testo($lo) . ' al ' . km_testo($hi); return; }
+            unset($x);
+            if ($a !== null && $b2 !== null && abs($a - $b2) > 0.0005 && !str_contains($e[1], ' dal ')) $e[1] = trim($e[1] . ($e[1] !== '' ? ', ' : '') . 'dal ' . km_testo(min($a, $b2)) . ' al ' . km_testo(max($a, $b2)));
+            $E[] = ['a' => $a, 'b' => $b2, 'e' => $e, 'n' => $n]; };
+        try { foreach (age_corsie($per, ...$box) as $c) { $corsie["{$c['ini']}"] = $c;
+            if (in_array($c['ban'], [6, 7], true)) $add('crs' . $c['ini'], $c['ini'], $c['fin'], [$c['banchina'], 'dal ' . km_testo($c['ini']) . ' al ' . km_testo($c['fin']), true]); } } catch (Throwable $e) { }
+        try { foreach ((array)age_json('lanciaRecuperaListaOpereAgeGeomBBOX.php', ['C_CAT_OPE' => 'GA', 'C_SOC' => 6] + $bb, false) as $o) if ((string)($o['C_PER'] ?? '') === $per)
+            $add('ga' . $o['C_OPE'], (float)$o['N_KM_INI'], (float)$o['N_KM_FIN'], ['galleria', trim((string)($o['T_DEN'] ?? '')) . ' dal ' . km_testo((float)$o['N_KM_INI']) . ' al ' . km_testo((float)$o['N_KM_FIN']), true]); } catch (Throwable $e) { }
+        try { foreach ((array)age_json('lanciaRecuperaHub.php', ['TYPE' => 'PSE'] + $bb, false) as $o) if ((string)($o['C_PER'] ?? '') === $per)
+            $add('pse' . $o['C_PSO'], (float)$o['N_KMA'], null, ['piazzola', trim((string)($o['T_DEN'] ?? '')), false]); } catch (Throwable $e) { }
+        try { foreach (age_siv(...$box) as $c) $add('siv' . $c['numero'], null, null, ['cantiere SIV', 'n. ' . $c['numero'] . ' (' . $c['tipo'] . ', stato ' . $c['stato'] . ')', true], $c['numero']); } catch (Throwable $e) { }
+        foreach ([['PLA', 'PLA_CUR', 'curva'], ['ALT', 'ALT_DOS', 'dosso']] as [$g, $t, $et])
+            foreach (age_rete($g, $t)[$per] ?? [] as $i => $q) {
+                if (!(($q[0] >= $box[0] && $q[0] <= $box[2] && $q[1] >= $box[1] && $q[1] <= $box[3]) || ($q[2] >= $box[0] && $q[2] <= $box[2] && $q[3] >= $box[1] && $q[3] <= $box[3]))) continue;
+                if (isset($visti["$t$i"]) || ($t === 'PLA_CUR' && ($q[4] ?? 0) >= 3 * $raggio)) continue;   // curve molto ampie: non interessano
+                $a = age_km_di($q[0], $q[1], $per, 60); $b2 = age_km_di($q[2], $q[3], $per, 60); if ($a === null && $b2 === null) continue;
+                $add("$t$i", $a ?? $b2, $b2 ?? $a, $t === 'PLA_CUR' ? ['curva', 'raggio circa ' . $q[4] . ' m', $q[4] < $raggio] : [$et, '', true]);
+            }
+    };
+    $L = $distLavori ?: (int)$P['lavori'];
+    $raccogli($su($kmLav, (float)$P['testata_lavoro'] + $L + (float)$P['rientro'] + (float)$P['integrativo'] + (float)$P['cartelli'] + (float)$P['ostacolo']), $giu($kmLav, (float)$P['fine_cantiere'] + 150));
+    $T0 = $su($kmLav, (float)$P['testata_lavoro']);
+    // testata: prima degli ostacoli a meno di «ostacolo» metri a monte
+    $T = $T0; $mosse = []; $osta = (float)$P['ostacolo']; $marg = (float)$P['margine'];
+    for ($i = 0; $i < 12; $i++) {
+        $hit = null;
+        foreach ($E as $x) { if ($x['a'] === null || !$x['e'][2] || !in_array($x['e'][0], AGE_OSTACOLI, true)) continue;
+            $mu = max($monte($T, $x['a']), $monte($T, $x['b'])); $md = min($monte($T, $x['a']), $monte($T, $x['b']));   // estremo a monte e a valle (metri prima della testata)
+            if ($mu >= 0 && $md < $osta && (!$hit || $mu > $hit['mu'])) $hit = $x + ['mu' => $mu, 'md' => $md]; }
+        if (!$hit) break;
+        $u = $v > 0 ? min($hit['a'], $hit['b']) : max($hit['a'], $hit['b']);   // inizio dell'ostacolo nel verso di marcia
+        $nT = $su($u, $marg);
+        if ($monte($T0, $nT) > (float)$P['massimo']) { $mosse[] = ['ostacolo' => $hit, 'da' => $T, 'a' => null]; break; }
+        $mosse[] = ['ostacolo' => $hit, 'da' => $T, 'a' => $nT]; $T = $nT;
+        $raccogli($su($T, $osta + $L + (float)$P['rientro'] + (float)$P['integrativo'] + (float)$P['cartelli']), $T);
     }
-    // corsie e banchina della carreggiata (grafo corsie del portale): numero di corsie alla testata, corsie di accelerazione/decelerazione e cambi lungo il tratto
+    $K = ['lavoro' => $kmLav, 'fine' => $giu($kmLav, (float)$P['fine_cantiere']), 'testata' => $T];
+    $K['lavori'] = $su($T, $L); $K['rientro'] = $su($K['lavori'], (float)$P['rientro']); $K['integrativo'] = $su($K['rientro'], (float)$P['integrativo']);
+    $punti = [];
+    foreach (GEO_PUNTI as $p => $d) { $c = $p === 'lavoro' ? $pL : age_km_coord($cod, $K[$p], $carr); $punti[$p] = ['km' => $K[$p], 'lat' => $c['lat'] ?? null, 'lon' => $c['lon'] ?? null]; }
+    // indicazioni
+    $nomi = ['integrativo' => 'il mezzo integrativo', 'rientro' => 'il cartello «favorire il rientro»', 'lavori' => 'il cartello «lavori in corso»'];
+    $note = [];
+    foreach ($mosse as $m) { $o = $m['ostacolo']; $ok = ucfirst($o['e'][0]) . ($o['a'] !== $o['b'] ? ' (' . $o['e'][1] . ')' : ' al km ' . km_testo($o['a']));
+        $note[] = $m['a'] === null
+            ? ['km' => $o['a'], 'testo' => "$ok " . ($o['md'] < 0 ? 'in corrispondenza della testata' : 'a ' . (int)round($o['md']) . ' m prima della testata') . ': per superarlo l\'inizio del cantiere andrebbe spostato oltre il massimo impostato (' . (int)$P['massimo'] . ' m). Valuta un altro schema o un\'altra posizione.', 'tipo' => 'sicurezza', 'origine' => 'auto', 'critico' => true]
+            : ['km' => $m['a'], 'testo' => ($o['md'] < 0 ? 'La testata al km ' . km_testo($m['da']) . ' cadrebbe in corrispondenza di ' . mb_strtolower($ok) . ':' : "$ok a " . (int)round($o['md']) . ' m prima della testata (meno di ' . (int)$osta . ' m):') . ' inizio del cantiere anticipato dal km ' . km_testo($m['da']) . ' al km ' . km_testo($m['a']) . ', prima dell\'ostacolo; spostati di conseguenza «lavori in corso», «favorire il rientro» e mezzo integrativo.', 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true]; }
+    foreach ($nomi as $p => $n) foreach ($E as $x) { if ($x['a'] === null || !$x['e'][2] || !in_array($x['e'][0], AGE_OSTACOLI, true)) continue;
+        $d = min(abs($monte($K[$p], $x['a'])), abs($monte($K[$p], $x['b']))); if (($x['a'] - $K[$p]) * ($x['b'] - $K[$p]) <= 0) $d = 0;
+        if ($d <= (float)$P['cartelli']) $note[] = ['km' => $K[$p], 'testo' => ucfirst($n) . ' (km ' . km_testo($K[$p]) . ') cade ' . ($d ? "a " . (int)round($d) . ' m da ' : 'in corrispondenza di ') . $x['e'][0] . ($x['a'] !== $x['b'] ? ' (' . $x['e'][1] . ')' : ' (km ' . km_testo($x['a']) . ')') . ': spostalo in un punto ben visibile.', 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true]; }
+    $piazz = array_filter($E, fn($x) => $x['e'][0] === 'piazzola' && $x['a'] !== null && abs($monte($K['integrativo'], $x['a'])) <= 300);
+    usort($piazz, fn($a, $b) => abs($a['a'] - $K['integrativo']) <=> abs($b['a'] - $K['integrativo']));
+    if ($piazz) { $x = reset($piazz); $note[] = ['km' => $x['a'], 'testo' => 'Piazzola a ' . (int)round(abs($monte($K['integrativo'], $x['a']))) . ' m ' . ($monte($K['integrativo'], $x['a']) > 0 ? 'prima' : 'dopo') . ' del punto del mezzo integrativo: fermare il mezzo integrativo in piazzola', 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => false]; }
+    // elementi dal mezzo integrativo a 150 m dopo la fine
+    $da = $su($K['integrativo'], 150); $a = $giu($K['fine'], 150);
+    foreach ($E as $x) { if ($x['a'] === null || $x['e'][0] === 'piazzola' && $piazz && $x === reset($piazz)) continue;
+        if (max($monte($da, $x['a']), $monte($da, $x['b'])) > 0 || min($monte($a, $x['a']), $monte($a, $x['b'])) < 0) continue;
+        $note[] = ['km' => $v > 0 ? min($x['a'], $x['b']) : max($x['a'], $x['b']), 'testo' => ucfirst($x['e'][0]) . ($x['e'][1] !== '' ? ': ' . $x['e'][1] : ''), 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => $x['e'][2]]; }
+    // corsie: tratto alla testata e cambi
     $tr = ['corsie' => null, 'banchina' => '', 'emergenza' => '', 'larghezza' => null, 'galleria' => false, 'svincolo' => false, 'area' => false];
-    foreach ($E as $x) if ($x['s'] !== null && $x['s'] > -$raggio && $x['s'] < $L + 300) { if ($x['e'][0] === 'galleria') $tr['galleria'] = true; if ($x['e'][0] === 'svincolo') $tr['svincolo'] = true; if ($x['e'][0] === 'area di servizio') $tr['area'] = true; }
-    if (!empty($pT['per'])) try {
-        $C = age_corsie($pT['per'], min($pT['lat'], $pP['lat']) - 0.004, min($pT['lon'], $pP['lon']) - 0.005, max($pT['lat'], $pP['lat']) + 0.004, max($pT['lon'], $pP['lon']) + 0.005);
-        $k1 = min($primo, $testata) - 0.15; $k2 = max($primo, $testata) + 0.3;   // dal primo cartello a 300 m oltre la testata (nel verso dei km)
-        if ($verso < 0) { $k1 = min($primo, $testata) - 0.3; $k2 = max($primo, $testata) + 0.15; }
-        foreach ($C as $c) if ($testata >= $c['ini'] - 0.0005 && $testata <= $c['fin'] + 0.0005) { $tr['corsie'] = $c['corsie']; $tr['banchina'] = $c['banchina']; $tr['larghezza'] = $c['larghezza'];
-            $tr['emergenza'] = [4 => 'si', 3 => 'ridotta', 1 => 'no', 2 => 'no'][$c['ban']] ?? ''; }
-        $prec = null;
-        foreach ($verso > 0 ? $C : array_reverse($C) as $c) {
-            if ($c['fin'] < $k1 || $c['ini'] > $k2) continue;
-            [$da, $a] = $verso > 0 ? [$c['ini'], $c['fin']] : [$c['fin'], $c['ini']];   // nel verso di marcia
-            if ($c['ban'] === 7) $note[] = ['km' => $a, 'testo' => 'Fine della corsia di accelerazione (inizia al ' . $kmTesto($da) . '): attenzione ai veicoli in immissione, favorisci il rientro', 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true];
-            elseif ($c['ban'] === 6) $note[] = ['km' => $da, 'testo' => 'Inizio della corsia di decelerazione (fino al ' . $kmTesto($a) . '): uscita vicina', 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true];
-            elseif ($c['ban'] === 1 || $c['ban'] === 2) $note[] = ['km' => $da, 'testo' => 'Senza corsia di emergenza (' . $c['banchina'] . ') fino al ' . $kmTesto($a) . ': niente spazio per fermarsi, valuta piazzole e protezioni', 'tipo' => 'sicurezza', 'origine' => 'auto', 'critico' => true];
-            if ($prec !== null && $prec !== $c['corsie']) $note[] = ['km' => $da, 'testo' => "La carreggiata passa da $prec a {$c['corsie']} corsie", 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true];
-            $prec = $c['corsie'];
-        }
-    } catch (Throwable $e) { }
-    // cantieri SIV nel tratto e nei dintorni non già trovati (sicurezza dei lavoratori)
-    try {
-        $box = [min($pT['lat'], $pP['lat']) - 0.004, min($pT['lon'], $pP['lon']) - 0.005, max($pT['lat'], $pP['lat']) + 0.004, max($pT['lon'], $pP['lon']) + 0.005];
-        foreach (age_siv(...$box) as $c) { if (isset($sivVisti[$c['numero']])) continue; $sivVisti[$c['numero']] = 1;
-            $note[] = ['km' => null, 'testo' => 'Cantiere SIV n. ' . $c['numero'] . ' (' . $c['tipo'] . ', stato ' . $c['stato'] . ') nella zona: verifica le interferenze', 'tipo' => 'sicurezza', 'origine' => 'auto', 'critico' => true]; }
-    } catch (Throwable $e) { }
-    foreach ($note as &$n) if ($n['tipo'] === 'sicurezza' && $n['km'] === null && str_starts_with($n['testo'], 'Cantiere SIV:')) $n['testo'] .= ': verifica le interferenze con i lavori'; unset($n);
-    usort($note, fn($a, $b) => ($a['km'] === null ? 1e9 : $verso * $a['km']) <=> ($b['km'] === null ? 1e9 : $verso * $b['km']));   // nel verso di marcia
-    $note = array_merge(array_map(fn($c) => ['km' => null, 'testo' => $c, 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true], array_values($crit)), array_slice($note, 0, 40));
-    return ['primo' => $primo, 'testata' => $testata, 'primoTesto' => $kmTesto($primo), 'testataTesto' => $kmTesto($testata), 'coordPrimo' => $pP, 'coordTestata' => $pT, 'note' => $note, 'tratto' => $tr];
+    $senza = [];
+    foreach ($corsie as $c) { if ($T >= $c['ini'] - 0.0005 && $T <= $c['fin'] + 0.0005) { $tr['corsie'] = $c['corsie']; $tr['banchina'] = $c['banchina']; $tr['larghezza'] = $c['larghezza']; $tr['emergenza'] = [4 => 'si', 3 => 'ridotta', 1 => 'no', 2 => 'no'][$c['ban']] ?? ''; }
+        if (in_array($c['ban'], [1, 2], true) && $c['fin'] >= min($da, $a) && $c['ini'] <= max($da, $a)) $senza[] = [$c['ini'], $c['fin']]; }
+    // tratti senza corsia di emergenza: uniti se contigui
+    usort($senza, fn($x, $y) => $x[0] <=> $y[0]); $U = [];
+    foreach ($senza as $q) { if ($U && $q[0] <= $U[count($U) - 1][1] + 0.003) $U[count($U) - 1][1] = max($U[count($U) - 1][1], $q[1]); else $U[] = $q; }
+    foreach ($U as [$i1, $i2]) $note[] = ['km' => $v > 0 ? $i1 : $i2, 'testo' => 'Senza corsia di emergenza (solo banchina) dal ' . km_testo($v > 0 ? $i1 : $i2) . ' al ' . km_testo($v > 0 ? $i2 : $i1) . ': niente spazio per fermarsi', 'tipo' => 'sicurezza', 'origine' => 'auto', 'critico' => true];
+    foreach ($E as $x) if ($x['a'] !== null && max($monte($T, $x['a']), $monte($T, $x['b'])) > -50 && min($monte($T, $x['a']), $monte($T, $x['b'])) < (float)$P['ostacolo'] + 300) {
+        if ($x['e'][0] === 'galleria') $tr['galleria'] = true; if (in_array($x['e'][0], ['svincolo', 'corsia di accelerazione', 'corsia di decelerazione'], true)) $tr['svincolo'] = true; if ($x['e'][0] === 'area di servizio') $tr['area'] = true; }
+    // cantieri SIV della zona
+    foreach ($E as $x) if ($x['e'][0] === 'cantiere SIV') $note[] = ['km' => null, 'testo' => 'Cantiere SIV ' . $x['e'][1] . ' nella zona: verifica le interferenze con i lavori', 'tipo' => 'sicurezza', 'origine' => 'auto', 'critico' => true];
+    $vis = []; $note = array_values(array_filter($note, function ($n) use (&$vis) { $k = $n['testo'] . '|' . $n['km']; if (isset($vis[$k])) return false; return $vis[$k] = true; }));
+    usort($note, fn($a, $b) => [$a['km'] === null ? 1 : 0, $a['km'] === null ? 0 : $v * $a['km']] <=> [$b['km'] === null ? 1 : 0, $b['km'] === null ? 0 : $v * $b['km']]);
+    return ['punti' => $punti, 'testataBase' => $T0, 'spostamento' => (int)round($monte($T0, $T)), 'distLavori' => $L, 'distDaSchema' => (bool)$distLavori, 'note' => array_slice($note, 0, 60), 'tratto' => $tr];
 }
