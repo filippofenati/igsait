@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v140 — Email della richiesta SIV indicata dall'utente (schema 91)
+- `str_committenti_cfg.siv_richiesto` (v91): il committente può richiedere il SIV anche senza un'email fissa; la validazione in due tempi vale se `siv_richiesto` o se c'è un'email.
+- `prog_siv_richiesta`: destinatari `a` scelti nella finestra di invio (proposti quelli del committente), controllati; con `salva` (solo chi modifica le anagrafiche) diventano l'email proposta del committente.
+- Scheda del committente: casella «Richiede il SIV» ed «Email proposta per la richiesta di apertura SIV».
+
 ### v139 — Strade dei committenti, SIV e validazione in due tempi, km sullo schema, barriere dello spartitraffico (schema 90)
 - Database v90 (`strade_committenti`): `str_strade_committenti` (strada ↔ committente), `str_committenti_cfg` (portale Autostrade AGE sì/no, email per la richiesta SIV) — tabelle separate, l'anagrafica `clienti` non cambia; `str_prog_squadre` + `siv`, `siv_richiesta_il/da`, `prov_il/da` (stato `provvisoria`), `pos_tratto` MEDIUMTEXT; `str_prestazioni.siv`; `str_segn_righe.posizioni` (JSON: verso del traffico nel disegno e posizioni relative di «lavori in corso», ultima freccia della testata, punto di lavoro, fine) letto per F.1, F.2, F.3, F.13, F.14, F.16, F.18, F.19, F.48 («lavori in corso» e testata). Autostrade per l'Italia: portale AGE attivo e strade collegate (rami del portale o gestore ASPI).
 - Strade: «Autostrade» diventa «Strade e autostrade», ogni strada ha i suoi committenti; nei campi di cantiere, programma e prestazione si vedono le strade del committente del cantiere (tutte se il committente non ne ha).
@@ -660,6 +665,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v137 | 02/12/2026 | 88 | api.php, assets/app.js, index.html, lib/age.php, lib/core.php, lib/riorganizza.php, lib/squadre.php |
 | v138 | 02/12/2026 | 89 | aggiorna.php, api.php, assets/app.css, assets/app.js, assets/segnale_favorire_rientro.png, assets/segnale_lavori_in_corso.png, index.html, lib/age.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v139 | 02/12/2026 | 90 | api.php, assets/app.css, assets/app.js, index.html, lib/age.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
+| v140 | 02/12/2026 | 91 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/segnaletica.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

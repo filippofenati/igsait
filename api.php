@@ -3401,10 +3401,10 @@ case 'str_dati':
         $cont[$c['tipo']][(int)$c['ref_id']][] = ['nome' => $c['nome'], 'ruolo' => $c['ruolo'], 'email' => $c['email'], 'telefono' => $c['telefono'], 'scopi' => array_values(array_filter(explode(',', $c['scopi']))), 'note' => $c['note']];
     $st = db()->prepare("SELECT c.*, ((SELECT COUNT(*) FROM str_accordi_quadro x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_attuativi x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_odl x WHERE x.committente_id = c.id)) n_contr, (SELECT COUNT(*) FROM v_cantieri_strade x WHERE x.committente_id = c.id) n_cant,
         (SELECT COUNT(*) FROM v_cantieri_facility x WHERE x.cliente_id = c.id) n_fac, (SELECT GROUP_CONCAT(dd.codice) FROM clienti_divisioni xd JOIN divisioni dd ON dd.id = xd.divisione_id WHERE xd.cliente_id = c.id) divs
-        , g.portale_age, g.siv_email FROM clienti c LEFT JOIN str_committenti_cfg g ON g.cliente_id = c.id WHERE c.azienda_id = ? AND " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale");
+        , g.portale_age, g.siv_email, g.siv_richiesto FROM clienti c LEFT JOIN str_committenti_cfg g ON g.cliente_id = c.id WHERE c.azienda_id = ? AND " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale");
     $st->execute([$az]);
     $comm = array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale'], 'attivo' => (int)$c['attivo'],
-        'ancheFacility' => in_array('facility', explode(',', (string)$c['divs']), true), 'nFacility' => (int)$c['n_fac'], 'nContratti' => (int)$c['n_contr'], 'nCantieri' => (int)$c['n_cant'], 'versione' => (int)$c['versione'], 'portaleAge' => (int)($c['portale_age'] ?? 0), 'sivEmail' => (string)($c['siv_email'] ?? '')]
+        'ancheFacility' => in_array('facility', explode(',', (string)$c['divs']), true), 'nFacility' => (int)$c['n_fac'], 'nContratti' => (int)$c['n_contr'], 'nCantieri' => (int)$c['n_cant'], 'versione' => (int)$c['versione'], 'portaleAge' => (int)($c['portale_age'] ?? 0), 'sivEmail' => (string)($c['siv_email'] ?? ''), 'sivRichiesto' => (int)(!empty($c['siv_richiesto']) || (string)($c['siv_email'] ?? '') !== '')]
         + ($vA ? ['partitaIva' => $c['partita_iva'], 'codiceFiscale' => $c['codice_fiscale'], 'indirizzo' => $c['indirizzo'], 'cap' => $c['cap'], 'citta' => $c['citta'], 'provincia' => $c['provincia'],
             'email' => $c['email'], 'pec' => $c['pec'], 'telefono' => $c['telefono'], 'codiceSdi' => $c['codice_sdi'], 'note' => $c['note'] ?? '', 'contatti' => $cont['cliente'][(int)$c['id']] ?? []] : []), $st->fetchAll());
     $forn = [];
@@ -3470,11 +3470,11 @@ case 'str_committente_salva':
         $id = (int)$pdo->lastInsertId(); anag_div('clienti', $id, 'strade', AZ()); if (!empty($in['ancheFacility'])) anag_div('clienti', $id, 'facility', AZ());
     }
     contatti_salva('cliente', $id, $in['contatti'] ?? []);
-    if (array_key_exists('sivEmail', $in) || array_key_exists('portaleAge', $in)) {   // portale Autostrade e richiesta SIV
+    if (array_key_exists('sivEmail', $in) || array_key_exists('portaleAge', $in) || array_key_exists('sivRichiesto', $in)) {   // portale Autostrade e richiesta SIV
         $sv = implode(', ', array_filter(array_map('trim', preg_split('/[,;\s]+/', (string)($in['sivEmail'] ?? '')))));
         foreach (array_filter(explode(', ', $sv)) as $e) if (!filter_var($e, FILTER_VALIDATE_EMAIL)) errore("Email per la richiesta SIV non valida: $e");
-        $pdo->prepare('INSERT INTO str_committenti_cfg (cliente_id, portale_age, siv_email, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE portale_age = VALUES(portale_age), siv_email = VALUES(siv_email), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
-            ->execute([$id, empty($in['portaleAge']) ? 0 : 1, mb_substr($sv, 0, 300), $u['username']]); }
+        $pdo->prepare('INSERT INTO str_committenti_cfg (cliente_id, portale_age, siv_richiesto, siv_email, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE portale_age = VALUES(portale_age), siv_richiesto = VALUES(siv_richiesto), siv_email = VALUES(siv_email), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
+            ->execute([$id, empty($in['portaleAge']) ? 0 : 1, empty($in['sivRichiesto']) && $sv === '' ? 0 : 1, mb_substr($sv, 0, 300), $u['username']]); }
     $pdo->commit();
     registra('str_committente_salva', $campi['ragione_sociale']);
     json_out(['ok' => true, 'id' => $id]);
@@ -5089,7 +5089,7 @@ case 'prog_valida':
             $n++; continue; }
         if (!(int)db()->query("SELECT COUNT(*) FROM str_prog_membri WHERE squadra_id = $sid AND FIND_IN_SET('preposto', ruoli) > 0")->fetchColumn()) errore("Squadra {$s['numero']}: indica il preposto prima di validare.");
         // committenti con richiesta SIV: prima la validazione provvisoria (poi si chiede il SIV), la definitiva solo con il numero SIV
-        $siv = comm_cfg(sq_committente($sid))['siv'] !== '';
+        $siv = comm_cfg(sq_committente($sid))['sivRichiesto'];
         if ($siv && $s['stato'] === 'bozza') { db()->prepare("UPDATE str_prog_squadre SET stato = 'provvisoria', prov_il = UTC_TIMESTAMP(), prov_da = ? WHERE id = ?")->execute([$u['username'], $sid]); $n++; continue; }
         if ($siv && $s['stato'] === 'provvisoria') {
             if (isset($in['siv'])) db()->prepare('UPDATE str_prog_squadre SET siv = ? WHERE id = ?')->execute([testo($in['siv'], 200, false, 'SIV'), $sid]);
@@ -5103,7 +5103,7 @@ case 'prog_valida':
 case 'prog_siv_richiesta':
     // richiesta di apertura SIV ad Autostrade (email al committente) dopo la validazione provvisoria: senza «invia» restituisce l'anteprima
     $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); $s = sq_squadra($u, $sid);
-    $cid = sq_committente($sid); $cfg = comm_cfg($cid); if ($cfg['siv'] === '') errore('Per il committente di questo cantiere non è indicata l\'email per la richiesta SIV (Anagrafiche → Committenti).');
+    $cid = sq_committente($sid); $cfg = comm_cfg($cid);
     if ($s['stato'] !== 'provvisoria') errore('La richiesta SIV si invia dopo la validazione provvisoria.');
     $S = sq_squadre_json(AZ(), $s['data'], 's.id = ?', [$sid], false)[0] ?? null; if (!$S) errore('Squadra non trovata.', 404);
     $g = $S['geo']; $pre = array_values(array_filter($S['membri'], fn($m) => in_array('preposto', $m['ruoli'], true)));
@@ -5121,7 +5121,16 @@ case 'prog_siv_richiesta':
         . ($pre ? 'Preposto: ' . $pre[0]['nome'] . "\n" : '')
         . "\nVi preghiamo di rispondere a questa email con il numero SIV.\n\nCordiali saluti\n" . ($u['nome'] ?? $u['username']) . "\n" . nome_azienda(AZ());
     $rispA = (string)db()->query('SELECT email FROM utenti WHERE id = ' . (int)$u['id'])->fetchColumn();
-    if (empty($in['invia'])) json_out(['ok' => true, 'a' => $cfg['siv'], 'rispondiA' => $rispA, 'oggetto' => $ogg, 'testo' => $testo, 'giaInviata' => $s['siv_richiesta_il'] ?? null]);
+    if (empty($in['invia'])) json_out(['ok' => true, 'a' => $cfg['siv'], 'rispondiA' => $rispA, 'oggetto' => $ogg, 'testo' => $testo, 'giaInviata' => $s['siv_richiesta_il'] ?? null,
+        'puoSalvare' => puo($u, 'str_anagrafiche', 'M'), 'committente' => (string)db()->query("SELECT ragione_sociale FROM clienti WHERE id = $cid")->fetchColumn()]);
+    // destinatari scelti dall'utente (proposti quelli del committente)
+    $dest = array_values(array_filter(array_map('trim', preg_split('/[,;\s]+/', (string)($in['a'] ?? $cfg['siv'])))));
+    if (!$dest) errore('Indica l\'email a cui mandare la richiesta SIV.');
+    foreach ($dest as $e) if (!filter_var($e, FILTER_VALIDATE_EMAIL)) errore("Email non valida: $e");
+    $cfg['siv'] = implode(', ', $dest);
+    if (!empty($in['salva']) && puo($u, 'str_anagrafiche', 'M') && $cid)   // da usare anche le prossime volte per questo committente
+        db()->prepare('INSERT INTO str_committenti_cfg (cliente_id, siv_richiesto, siv_email, aggiornato, aggiornato_da) VALUES (?, 1, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE siv_richiesto = 1, siv_email = VALUES(siv_email), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
+            ->execute([$cid, mb_substr($cfg['siv'], 0, 300), $u['username']]);
     $ogg = testo($in['oggetto'] ?? $ogg, 300, true, 'Oggetto'); $testo = testo($in['testo'] ?? $testo, 20000, true, 'Testo');
     try { invia_email($cfg['siv'], $ogg, $testo, [], $rispA); } catch (Throwable $e) { errore('Email non inviata: ' . $e->getMessage()); }
     db()->prepare('UPDATE str_prog_squadre SET siv_richiesta_il = UTC_TIMESTAMP(), siv_richiesta_da = ? WHERE id = ?')->execute([$u['username'], $sid]);
@@ -5229,7 +5238,7 @@ case 'prog_presa':
 /* ================= cantierizzazioni: autostrade, progressive, schemi segnaletici, verifica della testata ================= */
 case 'aut_elenco':
     str_richiedi(); $SC = []; if (tabella_esiste('str_strade_committenti')) foreach (db()->query('SELECT strada_id, cliente_id FROM str_strade_committenti') as $x) $SC[(int)$x['strada_id']][] = (int)$x['cliente_id'];
-    $CC = []; if (tabella_esiste('str_committenti_cfg')) foreach (db()->query('SELECT g.* FROM str_committenti_cfg g JOIN clienti c ON c.id = g.cliente_id WHERE c.azienda_id = ' . AZ()) as $x) $CC[(int)$x['cliente_id']] = ['age' => (int)$x['portale_age'], 'siv' => $x['siv_email']];
+    $CC = []; if (tabella_esiste('str_committenti_cfg')) foreach (db()->query('SELECT g.* FROM str_committenti_cfg g JOIN clienti c ON c.id = g.cliente_id WHERE c.azienda_id = ' . AZ()) as $x) $CC[(int)$x['cliente_id']] = ['age' => (int)$x['portale_age'], 'siv' => $x['siv_email'] !== '' || !empty($x['siv_richiesto']) ? ($x['siv_email'] ?: 'da indicare') : ''];
     json_out(['autostrade' => array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'nome' => $a['nome'], 'gestore' => $a['gestore'], 'kmInizio' => $a['km_inizio'] === null ? null : (float)$a['km_inizio'],
         'kmFine' => $a['km_fine'] === null ? null : (float)$a['km_fine'], 'osmId' => $a['osm_id'] === null ? null : (int)$a['osm_id'], 'cippi' => (int)$a['cippi_n'], 'cippiIl' => $a['cippi_il'], 'cippiEsito' => $a['cippi_esito'], 'attivo' => (int)$a['attivo'], 'committenti' => $SC[(int)$a['id']] ?? []],
         db()->query('SELECT * FROM str_autostrade ORDER BY attivo DESC, CAST(SUBSTRING(codice, 2) AS UNSIGNED), codice')->fetchAll()), 'carreggiate' => SG_CARREGGIATE, 'committentiCfg' => (object)$CC, 'ageAttivo' => age_attivo(),

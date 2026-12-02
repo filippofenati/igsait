@@ -123,7 +123,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 87) geo_posizionamento($pdo, $T);   // v87: indicazioni di posizionamento e sicurezza delle squadre
     if ($v < 88) geo_posizionamento_2($pdo);   // v88: dati del tratto dal portale e indicazioni scelte per la stampa
     if ($v < 89) geo_punti($pdo);
-    if ($v < 90) strade_committenti($pdo, $T);   // v90: strade dei committenti, configurazione dei committenti (portale, SIV), validazione provvisoria e SIV, posizioni sugli schemi   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
+    if ($v < 90) strade_committenti($pdo, $T);
+    if ($v < 91 && !colonna_esiste('str_committenti_cfg', 'siv_richiesto')) $pdo->exec("ALTER TABLE str_committenti_cfg ADD siv_richiesto TINYINT(1) NOT NULL DEFAULT 0 AFTER portale_age");   // v91: SIV richiesto anche senza email fissa   // v90: strade dei committenti, configurazione dei committenti (portale, SIV), validazione provvisoria e SIV, posizioni sugli schemi   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

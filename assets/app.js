@@ -4436,7 +4436,8 @@ function renderStrCommEd(){
     ${hf?`<label class="chk"><input type="checkbox" data-sf="ancheFacility" ${E.ancheFacility?"checked":""} ${ro||E.nFacility?"disabled":""}> È anche cliente di Facility Management${E.nFacility?` (ha ${E.nFacility} cantieri Facility)`:""}</label>`:""}
     <label class="wide">Note<textarea data-sf="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
     <label class="chk"><input type="checkbox" data-sf="portaleAge" ${E.portaleAge?"checked":""} ${ro?"disabled":""}> Usa il portale Autostrade (AGE) per posizionamento e segnaletica</label>
-    <label class="wide">Email per la richiesta di apertura SIV <small class="note">(se indicata, la programmazione si valida prima in provvisorio, poi si chiede il SIV e si valida in definitivo)</small><input data-sf="sivEmail" value="${esc(E.sivEmail||"")}" placeholder="indirizzi separati da virgola" ${ro?"disabled":""}></label>
+    <label class="chk"><input type="checkbox" data-sf="sivRichiesto" ${E.sivRichiesto?"checked":""} ${ro?"disabled":""}> Richiede il SIV: la programmazione si valida prima in provvisorio, poi si chiede il SIV e si valida in definitivo</label>
+    <label class="wide">Email proposta per la richiesta di apertura SIV <small class="note">(si può cambiare a ogni invio)</small><input data-sf="sivEmail" value="${esc(E.sivEmail||"")}" placeholder="indirizzi separati da virgola" ${ro?"disabled":""}></label>
     <div id="coCont" class="wide">${strContattiHtml(E.contatti,ro)}</div>
     <div class="actions wide">${E.id?btnStorico("clienti",E.id):""}${E.id&&!ro?`<button class="btn danger" type="button" id="coTogli">${E.ancheFacility||E.nFacility?"Togli dalla divisione Strade":"Elimina committente"}</button>`:""}<button class="btn back" type="button" data-stback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
    </form></div>`;
@@ -7287,12 +7288,13 @@ $("pgBox").addEventListener("change",async e=>{const t=e.target;if(!t.dataset.pg
 async function sivApri(sid){let r;try{r=await api("prog_siv_richiesta",{squadraId:sid})}catch(err){strErr(err);return}
   let d=$("sivDlg");if(!d){d=document.createElement("dialog");d.id="sivDlg";d.style.maxWidth="760px";document.body.appendChild(d)}
   d.innerHTML=`<h2 style="margin-top:0">Richiesta di apertura SIV</h2>${r.giaInviata?`<p class="pill warn">Già inviata il ${esc(itDateTime(r.giaInviata))}: inviandola di nuovo parte un'altra email.</p>`:""}
-   <form id="sivForm" class="frm" style="padding:0"><label class="wide">A<input value="${esc(r.a)}" disabled></label><label class="wide">Risposte a<input value="${esc(r.rispondiA||"")}" disabled></label>
+   <form id="sivForm" class="frm" style="padding:0"><label class="wide">A <small class="note">(uno o più indirizzi separati da virgola)</small><input id="sivA" value="${esc(r.a)}" placeholder="es. siv.tronco3@autostrade.it" required></label>
+   ${r.puoSalvare?`<label class="chk wide"><input type="checkbox" id="sivSalva" ${r.a?"":"checked"}> Usa questo indirizzo anche le prossime volte per ${esc(r.committente||"il committente")}</label>`:""}<label class="wide">Risposte a<input value="${esc(r.rispondiA||"")}" disabled></label>
    <label class="wide">Oggetto<input id="sivOgg" value="${esc(r.oggetto)}" maxlength="300"></label><label class="wide">Testo<textarea id="sivTesto" rows="16">${esc(r.testo)}</textarea></label>
    <div class="actions wide"><button class="btn" type="button" id="sivNo">Annulla</button><button class="btn primary" type="submit">📧 Invia la richiesta</button></div></form>
    <p class="note">Quando Autostrade risponde con il numero SIV, scrivilo nella squadra e premi «Valida definitiva».</p>`;
   d.showModal();$("sivNo").onclick=()=>d.close();
-  $("sivForm").onsubmit=async e=>{e.preventDefault();const bt=e.submitter;if(bt)bt.disabled=true;try{await api("prog_siv_richiesta",{squadraId:sid,invia:1,oggetto:$("sivOgg").value,testo:$("sivTesto").value});d.close();toast("Richiesta SIV inviata");await pgCarica()}catch(err){strErr(err);if(bt)bt.disabled=false}}}
+  $("sivForm").onsubmit=async e=>{e.preventDefault();const bt=e.submitter;if(bt)bt.disabled=true;try{await api("prog_siv_richiesta",{squadraId:sid,invia:1,a:$("sivA").value,salva:$("sivSalva")&&$("sivSalva").checked?1:0,oggetto:$("sivOgg").value,testo:$("sivTesto").value});S.czAut=null;await czAut();d.close();toast("Richiesta SIV inviata");await pgCarica()}catch(err){strErr(err);if(bt)bt.disabled=false}}}
 $("czDlg").addEventListener("change",e=>{const W=S.czW,t=e.target,k=t.dataset.czwf;if(k&&k!=="q"){W.F[k]=t.value;W.altri=1;czWinRender()}
   const c=t.dataset.czpc;if(c){W.C[c]=t.type==="checkbox"?t.checked:t.value;czWinRender()}});
 $("czDlg").addEventListener("input",e=>{const W=S.czW,t=e.target;if(t.dataset.czwf==="q"){W.F.q=t.value;clearTimeout(W.tq);W.tq=setTimeout(()=>{czWinRender();const x=document.querySelector('[data-czwf="q"]');x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});

@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v140 — 02/12/2026 — email della richiesta SIV indicata dall'utente (schema 91)
+
+Richiesta di Filippo: dare all'utente la possibilità di indicare la mail a cui mandare la richiesta di SIV.
+- Nella finestra «Richiesta di apertura SIV» il campo **A** è modificabile: si scrivono uno o più indirizzi (separati da virgola); è proposto quello del committente, se c'è. Gli indirizzi sbagliati vengono segnalati.
+- Casella **«Usa questo indirizzo anche le prossime volte per …»** (per chi può modificare le anagrafiche): l'indirizzo diventa quello proposto per quel committente. È già spuntata quando il committente non ne ha ancora uno.
+- Nella scheda del committente: casella **«Richiede il SIV»** (validazione provvisoria, richiesta SIV, validazione definitiva) anche senza un'email fissa, e il campo «Email proposta per la richiesta di apertura SIV».
+- Provato: committente che richiede il SIV senza email, validazione provvisoria, finestra con «A» vuoto, email sbagliata segnalata, invio a due indirizzi (ricevute), indirizzo salvato sul committente e riproposto all'invio successivo. Pubblicato con backup; schema 91.
+
 ## v139 — 02/12/2026 — barriere dello spartitraffico, km sullo schema, SIV e validazione in due tempi, strade dei committenti (schema 90)
 
 Richiesta di Filippo: 1) mostrare al capo cantiere i tipologici di barriera del margine sinistro (spartitraffico) dal «lavori in corso» all'ultima testata, per scegliere i supporti dei cartelli; 2) scrivere km e posizioni sullo stesso schema segnaletico invece di un nuovo disegno; 3) validazione provvisoria, richiesta di apertura SIV ad Autostrade, SIV sulla prestazione, validazione definitiva e solo allora programma sullo smartphone; 4) strade/autostrade legate ai committenti, schemi legati al committente, coordinate dai km da OpenStreetMap per gli altri committenti, posizionamento manuale per chi non è Autostrade per l'Italia.

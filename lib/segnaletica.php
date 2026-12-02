@@ -597,8 +597,8 @@ function geo_punti_html(array $geo): string
 function comm_cfg(int $cid): array
 {
     static $M = []; if (isset($M[$cid])) return $M[$cid];
-    $r = $cid && tabella_esiste('str_committenti_cfg') ? db()->query("SELECT portale_age, siv_email FROM str_committenti_cfg WHERE cliente_id = $cid")->fetch() : null;
-    return $M[$cid] = ['age' => (bool)($r['portale_age'] ?? false), 'siv' => (string)($r['siv_email'] ?? '')];
+    $r = $cid && tabella_esiste('str_committenti_cfg') ? db()->query("SELECT * FROM str_committenti_cfg WHERE cliente_id = $cid")->fetch() : null;
+    return $M[$cid] = ['age' => (bool)($r['portale_age'] ?? false), 'siv' => (string)($r['siv_email'] ?? ''), 'sivRichiesto' => !empty($r['siv_richiesto']) || (string)($r['siv_email'] ?? '') !== ''];
 }
 /** Il committente usa il portale Autostrade (e il collegamento è impostato). */
 function comm_age(int $cid): bool { return comm_cfg($cid)['age'] && age_attivo(); }
