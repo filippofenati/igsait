@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v143 — 02/12/2026 — voce di menu «Mezzi GPS (Record)»
+
+Segnalazione di Filippo: «non vedo i comandi mezzi GPS Record».
+- I comandi erano solo dentro «Control room: verifica ore», un posto difficile da trovare. Ora **«Mezzi GPS (Record)» è una voce di menu**: in **Operativo** (subito dopo «Anomalie dei mezzi») e in **Presenze** (subito dopo la Control room). La vede chi ha accesso alla Control room.
+- La pagina ha mappa, abbinamenti di mezzi e autisti, «Aggiorna le posizioni», «Elabora viaggi e presenze» e le impostazioni; il pulsante nella Control room porta alla stessa pagina.
+- Provato in locale: le due voci di menu, l'apertura della pagina con i 335 localizzatori, il passaggio dalla Control room. Pubblicato.
+
 ## v142 — 02/12/2026 — GPS Record nel programma: mezzi, autisti, viaggi, presenza sul cantiere, km nelle prestazioni, anomalie (schema 93)
 
 Filippo ha scelto tutti gli usi proposti. In più ha chiesto: collegare gli autisti di Record ai dipendenti e ai mezzi; riportare sulla prestazione, per ogni mezzo, i km percorsi per quella prestazione (per il costo del gasolio: km × costo al km, quando ci sarà il registro del gasolio); integrare i dati di Record con le anomalie dei mezzi.
