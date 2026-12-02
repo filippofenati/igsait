@@ -48,6 +48,7 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 - 3D (v130, schema 82): RdA (tipo RDA, divisione propria della richiesta, data e numero dalla RdA) e documenti prestazione (tipo PRE, stato «registrata») con la testata in `md_teste`; viste `v_rda`, `v_str_prestazioni`. **Fase 3 completa.** ✔
 - 4A (v131, schema 83): `costi` unica (azienda, genere dipendente/mezzo/attrezzatura, riferimento, tipo mensile/orario, anno, mese, costo) al posto di `costi_mensili`, `costi_orari`, `str_costi_orari`; viste `v_costi_mensili`, `v_costi_orari`. ✔
 - 4B (v132, schema 84): rilevazione Facility con i dipendenti per id: `assenze_giornata.dipendente_id` al posto del nome; tolto il nome ripetuto da `celle_manuali`, `assunzioni`, `righe_mese` (si legge dall'anagrafica con le viste `v_assenze_giornata`, `v_celle_manuali`, `v_assunzioni`, `v_righe_mese`). ✔
+- 4C (v133, schema 85): registro unico `ore_registro` (azienda, divisione, dipendente, cantiere, giorno, ore, codice, valore, origine rilevazione/prestazione, riga della griglia o riga del documento): sostituisce `celle_manuali` e contiene le ore del personale dei documenti prestazione; viste `v_celle_manuali`, `v_str_prest_righe`. **Fase 4 completa.** ✔
 
 ## Fase 1 — anagrafiche
 
@@ -74,4 +75,4 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 3. Documenti nel motore (scelta A di Filippo: testate unificate, schermate invariate): ogni documento ha la testata in `md_teste` (tipo per genere, anno, numero, data, stato, cliente/fornitore, cantiere, azienda, divisione, oggetto, note, creato/aggiornato) e i dati propri nella sua tabella con `testa_id`; viste `v_<tabella>` con i nomi di prima; scritture con `gen_scrivi(genere, …)`.
    - 3A segnalazioni ✔ · 3B richieste extra e rapportini ✔ · 3C contratti e preventivi ✔ · 3D RdA e documenti prestazione ✔.
 4. Ore e costi (scelta A di Filippo: tabella unica delle ore).
-   - 4A costi in una tabella ✔ · 4B dipendenti per id nella rilevazione ✔ · 4C registro unico delle ore lavorate e delle assenze (`ore_registro`: azienda, divisione, dipendente, cantiere, giorno, ore, giustificativo, origine e documento) scritto e letto dalla rilevazione Facility e dai documenti prestazione Strade; previsti Facility calcolati dalle assunzioni.
+   - 4A costi in una tabella ✔ · 4B dipendenti per id nella rilevazione ✔ · 4C ✔ registro unico delle ore lavorate e delle assenze (`ore_registro`: azienda, divisione, dipendente, cantiere, giorno, ore, giustificativo, origine e documento) scritto e letto dalla rilevazione Facility e dai documenti prestazione Strade; previsti Facility calcolati dalle assunzioni.

@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 84** (137 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 85** (137 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -35,14 +35,14 @@ erDiagram
 1. [Organizzazione, utenti e permessi](#organizzazione-utenti-e-permessi) — `aziende`, `divisioni`, `utenti`, `utenti_aziende`, `utenti_accessi`, `ruoli_div`, `permessi_div`, `aree`, `flussi`, `dispositivi_fidati`, `login_tentativi`, `impostazioni`, `registro`, `notifiche`
 2. [Anagrafiche](#anagrafiche) — `clienti`, `destinazioni`, `contatti`, `dipendenti`, `servizi`, `fornitori`, `tipi_fornitore`, `articoli`, `articoli_fornitori`
 3. [Contratti, canoni, budget ore e assunzioni](#contratti-canoni-budget-ore-e-assunzioni) — `contratti`, `contratti_stati`, `contratti_modelli`, `cantieri`, `canoni`, `frequenze_fatturazione`, `budget_ore`, `assunzioni`, `assunzioni_sommati`, `budget_mat`
-4. [Rilevazione ore e paghe](#rilevazione-ore-e-paghe) — `stato_mese`, `righe_mese`, `celle_manuali`, `assenze_giornata`, `giustificativi`, `festivi`, `paghe_mese`
+4. [Rilevazione ore e paghe](#rilevazione-ore-e-paghe) — `stato_mese`, `righe_mese`, `assenze_giornata`, `giustificativi`, `festivi`, `paghe_mese`
 5. [Extra, segnalazioni e commerciale](#extra-segnalazioni-e-commerciale) — `richieste_extra`, `posta_arrivo`, `richiesta_righe`, `rapportini`, `collegamenti_extra`, `segnalazioni`, `segnalazioni_stati`, `tipi_segnalazione`, `preventivi`, `preventivi_stati`, `preventivi_modelli`, `listini`, `listino_righe`
 6. [Fatturazione e contabilità analitica](#fatturazione-e-contabilit-analitica) — `rate_fatturazione`, `movimenti_analitici`, `mesi_analitica`, `piano_conti`, `prj_analitica`, `prj_import_excel`, `prj_vds_map`
 7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_righe`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_voci`, `str_listini`, `str_listino_righe`, `str_prestazioni`, `str_prest_righe`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dip_aree`, `str_doc_tipi`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `doc_categorie`
-11. Altre tabelle — `allegati_link`, `articoli_divisioni`, `attrezzature`, `attrezzature_divisioni`, `cantieri_facility`, `cantieri_strade`, `clienti_divisioni`, `costi`, `dipendenti_divisioni`, `documenti`, `documenti_clienti`, `documenti_personale`, `fornitori_divisioni`, `md_causali`, `md_righe`, `md_teste`, `md_tipi`, `mezzi`, `mezzi_divisioni`, `storico_modifiche`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_risorsa_aree`, `str_rp`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_timbrature`
+11. Altre tabelle — `allegati_link`, `articoli_divisioni`, `attrezzature`, `attrezzature_divisioni`, `cantieri_facility`, `cantieri_strade`, `clienti_divisioni`, `costi`, `dipendenti_divisioni`, `documenti`, `documenti_clienti`, `documenti_personale`, `fornitori_divisioni`, `md_causali`, `md_righe`, `md_teste`, `md_tipi`, `mezzi`, `mezzi_divisioni`, `ore_registro`, `storico_modifiche`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_risorsa_aree`, `str_rp`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_timbrature`
 
 ## Organizzazione, utenti e permessi
 
@@ -753,7 +753,6 @@ erDiagram
     aziende ||--o{ assenze_giornata : "azienda_id (logica)"
     aziende ||--o{ paghe_mese : "azienda_id"
     budget_ore ||--o{ righe_mese : "budget_id (logica)"
-    cantieri ||--o{ celle_manuali : "cantiere_id"
     cantieri ||--o{ righe_mese : "cantiere_id"
     cantieri ||--o{ stato_mese : "cantiere_id"
     dipendenti ||--o{ assenze_giornata : "dipendente_id"
@@ -796,26 +795,6 @@ Dipendenti aggiunti nel mese a un cantiere, con la riga di budget su cui contano
 | `budget_id` | int(11) | sì | NULL | → `budget_ore` (logica) |
 
 Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: no action); `budget_id` → `budget_ore` (relazione logica (gestita dal programma))
-
-### `celle_manuali`
-
-Valori scritti a mano nella rilevazione (riga, giorno, valore o codice).
-
-| Colonna | Tipo | Null | Default | Note |
-|---|---|---|---|---|
-| `id` | int(11) |  | \\N | **PK** auto |
-| `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
-| `anno` | smallint(6) |  | \\N |  |
-| `mese` | tinyint(4) |  | \\N |  |
-| `riga` | varchar(20) |  | \\N |  |
-| `giorno` | tinyint(4) |  | \\N |  |
-| `valore` | varchar(16) |  | \\N |  |
-| `aggiornato` | datetime |  | current_timestamp() |  |
-| `aggiornato_da` | varchar(60) |  | '' |  |
-
-Univoci: `(cantiere_id, anno, mese, riga, giorno)`
-
-Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade)
 
 ### `assenze_giornata`
 
@@ -1750,7 +1729,7 @@ Strade: righe del documento prestazione: personale (dipendente e ore), mezzo e a
 | `fornitore_id` | int(11) | sì | NULL | → `fornitori.id` |
 | `origine` | varchar(12) |  | '' |  |
 | `descrizione` | varchar(255) |  | '' |  |
-| `quantita` | decimal(12,3) |  | 0.000 |  |
+| `quantita` | decimal(12,3) | sì | NULL |  |
 | `um` | varchar(12) |  | '' |  |
 | `costo_unitario` | decimal(14,4) | sì | NULL |  |
 | `documento` | varchar(80) |  | '' |  |
@@ -2013,6 +1992,7 @@ erDiagram
     aziende ||--o{ md_teste : "azienda_id"
     aziende ||--o{ md_tipi : "azienda_id"
     aziende ||--o{ mezzi : "azienda_id"
+    aziende ||--o{ ore_registro : "azienda_id"
     aziende ||--o{ storico_modifiche : "azienda_id (logica)"
     aziende ||--o{ str_anomalie : "azienda_id"
     aziende ||--o{ str_eventi : "azienda_id"
@@ -2034,6 +2014,7 @@ erDiagram
     cantieri ||--o{ cantieri_strade : "cantiere_id"
     cantieri ||--o{ md_righe : "cantiere_id"
     cantieri ||--o{ md_teste : "cantiere_id"
+    cantieri ||--o{ ore_registro : "cantiere_id"
     cantieri ||--o{ str_anomalie : "cantiere_id"
     cantieri ||--o{ str_ore_scelte : "cantiere_id"
     cantieri ||--o{ str_prog_squadre : "cantiere_id"
@@ -2046,6 +2027,7 @@ erDiagram
     dipendenti ||--o{ dipendenti_divisioni : "dipendente_id"
     dipendenti ||--o{ documenti_personale : "dipendente_id"
     dipendenti ||--o{ md_teste : "caposquadra_id"
+    dipendenti ||--o{ ore_registro : "dipendente_id"
     dipendenti ||--o{ str_anomalie : "dipendente_id"
     dipendenti ||--o{ str_evento_avvisi : "dipendente_id (logica)"
     dipendenti ||--o{ str_evento_part : "dipendente_id"
@@ -2067,6 +2049,7 @@ erDiagram
     divisioni ||--o{ fornitori_divisioni : "divisione_id"
     divisioni ||--o{ md_teste : "divisione_id"
     divisioni ||--o{ mezzi_divisioni : "divisione_id"
+    divisioni ||--o{ ore_registro : "divisione_id"
     doc_categorie ||--o{ documenti : "categoria_id"
     documenti ||--o{ documenti_clienti : "documento_id"
     documenti ||--o{ documenti_personale : "documento_id"
@@ -2112,6 +2095,7 @@ erDiagram
     str_magazzini ||--o{ str_magazzino_aree : "magazzino_id"
     str_magazzini ||--o{ str_magazzino_utenti : "magazzino_id"
     str_odl ||--o{ cantieri_strade : "odl_id"
+    str_prest_righe ||--o{ ore_registro : "prest_riga_id"
     str_prestazioni ||--o{ md_teste : "prestazione_id"
     str_prestazioni ||--o{ str_sic_schede : "prestazione_id"
     str_prog_squadre ||--o{ md_teste : "squadra_id"
@@ -2554,6 +2538,31 @@ Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azi
 | `divisione_id` | int(11) |  | \\N | **PK** → `divisioni.id` |
 
 Relazioni: `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade); `mezzo_id` → `mezzi` (vincolo FK, alla cancellazione: cascade)
+
+### `ore_registro`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
+| `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
+| `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
+| `data` | date |  | \\N |  |
+| `ore` | decimal(6,2) | sì | NULL |  |
+| `codice` | varchar(10) |  | '' |  |
+| `valore` | varchar(16) |  | '' |  |
+| `origine` | enum('rilevazione','prestazione') |  | \\N |  |
+| `riga` | varchar(12) | sì | NULL |  |
+| `prest_riga_id` | int(11) | sì | NULL | → `str_prest_righe.id` |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(cantiere_id, riga, data)`; `(prest_riga_id)`
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null); `prest_riga_id` → `str_prest_righe` (vincolo FK, alla cancellazione: cascade)
 
 ### `storico_modifiche`
 

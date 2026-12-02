@@ -382,7 +382,7 @@ function md_prestazione_documenti(int $az, int $pid, string $chi): array
     $esist = fn($cod) => db()->query("SELECT h.* FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $pid AND t.codice = " . db()->quote($cod) . " AND h.stato <> 'annullato' ORDER BY h.id DESC LIMIT 1")->fetch() ?: null;
     $succ = fn($id) => (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = $id AND h.stato <> 'annullato'")->fetchColumn();
     // 1) materiale usato: per ogni mezzo di origine uno scarico al cantiere
-    $U = []; foreach (db()->query("SELECT r.mezzo_id, r.articolo_id, SUM(r.quantita) q, MAX(a.um) um FROM str_prest_righe r JOIN articoli a ON a.id = r.articolo_id WHERE r.prestazione_id = $pid AND r.tipo = 'materiale' AND r.origine = 'mezzo' AND r.mezzo_id IS NOT NULL GROUP BY r.mezzo_id, r.articolo_id") as $x) $U[(int)$x['mezzo_id']][] = $x;
+    $U = []; foreach (db()->query("SELECT r.mezzo_id, r.articolo_id, SUM(r.quantita) q, MAX(a.um) um FROM v_str_prest_righe r JOIN articoli a ON a.id = r.articolo_id WHERE r.prestazione_id = $pid AND r.tipo = 'materiale' AND r.origine = 'mezzo' AND r.mezzo_id IS NOT NULL GROUP BY r.mezzo_id, r.articolo_id") as $x) $U[(int)$x['mezzo_id']][] = $x;
     foreach (db()->query("SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $pid AND t.codice = 'SF' AND h.stato <> 'annullato'")->fetchAll(PDO::FETCH_COLUMN) as $sf) {
         $o = (int)db()->query("SELECT orig_id FROM md_teste WHERE id = $sf")->fetchColumn();
         if (!isset($U[$o])) md_annulla((int)$sf, $chi);

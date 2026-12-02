@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v133 — 02/12/2026 — fase 4C: registro unico delle ore (schema 85) — fase 4 completa
+
+- Nuova tabella **`ore_registro`**: tutte le ore lavorate e i giustificativi di tutte le divisioni (azienda, divisione, dipendente, cantiere, giorno, ore, giustificativo, valore scritto, origine e riferimento alla riga della griglia o al documento).
+- **Facility:** le celle della rilevazione sono confluite nel registro (469 in produzione); la griglia mostra e salva esattamente come prima (stesso valore scritto: «8», «RO1», «ML»…). Controllato che celle prima e dopo siano identiche.
+- **Strade:** le ore del personale dei documenti prestazione sono nel registro; il documento, i costi e le presenze mostrano le stesse quantità di prima (controllato che siano identiche).
+- Come da tua indicazione, i funzionamenti restano diversi per divisione: in Facility la griglia di rilevazione, in Strade i documenti prestazione; cambia solo dove sono salvate le ore.
+- Provato: celle (ore, giustificativo di giornata riportato e tolto su tutti i cantieri, cancellazione), righe del mese, collegamento ore ai rapportini e scollegamento, salvataggio del cantiere con i previsti, cambio nome del dipendente, importazione previsti, paghe; documenti prestazione nuovo/modifica/eliminazione con scarico e rientro del furgone, costi del personale e tariffe; tutte le schermate di rilevazione, paghe, costi, presenze, prestazioni, la mia giornata, programma, controllo.
+- Pubblicato con backup; schema 85; integrità invariata.
+- **La riorganizzazione del database (fasi 1–4) è completa.**
+
 ## v132 — 02/12/2026 — fase 4B: rilevazione Facility con i dipendenti per id (schema 84)
 
 **Indicazione di Filippo (registrata anche in RIORGANIZZAZIONE_DB.md):** si uniforma la base dati, non le funzioni e le visibilità; i funzionamenti diversi tra divisioni e tra aziende devono restare. Tutte le fasi fatte finora rispettano questo principio: hanno cambiato solo dove sono salvati i dati, con le stesse schermate, flussi, permessi e regole per divisione e azienda.

@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v133 — Riorganizzazione, fase 4C: registro unico delle ore (schema 85)
+
+- `ore_registro`: ore lavorate e giustificativi per azienda, divisione, dipendente, cantiere e giorno, con `ore` (numero), `codice` (giustificativo), `valore` (com'è scritto nella griglia), `origine` (rilevazione Facility / documento prestazione Strade), `riga` della griglia o `prest_riga_id` della riga del documento; vincoli verso aziende, divisioni, dipendenti, cantieri e righe dei documenti.
+- Facility: `celle_manuali` è confluita nel registro (469 celle in produzione, controllo di uguaglianza fatto); `ore_cella_scrivi()` scrive e toglie le celle, `ore_allinea_righe()` tiene il dipendente della cella uguale a quello della riga (previsti e righe del mese). Vista `v_celle_manuali` con le colonne di prima.
+- Strade: le ore delle righe «personale» dei documenti prestazione stanno nel registro (`ore_prestazione_scrivi()` al salvataggio); la vista `v_str_prest_righe` dà la stessa quantità di prima (controllo di uguaglianza fatto). Costi, presenze e documenti invariati.
+- Funzionamento invariato in entrambe le divisioni.
+
 ### v132 — Riorganizzazione, fase 4B: rilevazione Facility con i dipendenti per id (schema 84)
 
 - `assenze_giornata`: `dipendente_id` (con vincolo) al posto del nome; chiave univoca azienda + dipendente + giorno.
@@ -602,6 +609,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v130 | 02/12/2026 | 82 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/presenze.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v131 | 02/12/2026 | 83 | api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php, lib/strade.php |
 | v132 | 02/12/2026 | 84 | api.php, lib/core.php, lib/integrita.php, lib/riorganizza.php |
+| v133 | 02/12/2026 | 85 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

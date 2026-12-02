@@ -212,7 +212,7 @@ function str_costi_cantiere(int $kid, ?string $data): array
         CASE r.tipo
           WHEN 'personale' THEN (SELECT c2.costo FROM v_costi_orari c2 WHERE c2.azienda_id = p.azienda_id AND c2.genere = 'dipendente' AND c2.ref_id = r.dipendente_id AND c2.anno * 12 + c2.mese <= YEAR(p.data) * 12 + MONTH(p.data) ORDER BY c2.anno DESC, c2.mese DESC LIMIT 1)
           WHEN 'mezzo' THEN COALESCE(mz.costo_orario, co.costo) WHEN 'attrezzatura' THEN COALESCE(at.costo_orario, co.costo) ELSE NULL END tariffa
-        FROM str_prest_righe r JOIN v_str_prestazioni p ON p.id = r.prestazione_id
+        FROM v_str_prest_righe r JOIN v_str_prestazioni p ON p.id = r.prestazione_id
         LEFT JOIN v_dipendenti_strade d ON d.id = r.dipendente_id LEFT JOIN mezzi mz ON mz.id = r.mezzo_id LEFT JOIN attrezzature at ON at.id = r.attrezzatura_id
         LEFT JOIN articoli ar ON ar.id = r.articolo_id LEFT JOIN fornitori f ON f.id = r.fornitore_id
         LEFT JOIN v_costi_orari co ON co.azienda_id = p.azienda_id AND co.anno = YEAR(p.data) AND co.mese = MONTH(p.data)

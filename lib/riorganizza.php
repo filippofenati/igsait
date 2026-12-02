@@ -118,6 +118,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 82) { riorg_genere($pdo, 'rda'); riorg_genere($pdo, 'prestazione'); }   // v82: RdA e documenti prestazione con la testata nel motore documenti
     if ($v < 83) riorg_4a($pdo, $T);   // v83: costi mensili e orari in una sola tabella
     if ($v < 84) riorg_4b($pdo);       // v84: rilevazione Facility con i dipendenti per id (nomi dalle viste)
+    if ($v < 85) riorg_4c($pdo, $T);   // v85: registro unico delle ore (rilevazione Facility e documenti prestazione Strade)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -725,5 +726,78 @@ function riga_dipendente_id(string $riga): ?int
     elseif (preg_match('/^x(\d+)$/', $riga, $m)) $x = db()->query('SELECT dipendente_id FROM righe_mese WHERE id = ' . (int)$m[1])->fetchColumn();
     else return null;
     return $x ? (int)$x : null;
+}
+
+/* ---------------- fase 4C: registro unico delle ore ---------------- */
+/** ore_registro: ore lavorate e giustificativi per dipendente, cantiere e giorno, di tutte le divisioni.
+ *  origine «rilevazione» (Facility: una riga per cella della griglia, con il valore scritto com'è) o «prestazione» (Strade: ore delle righe «personale» dei documenti prestazione). */
+function riorg_4c(PDO $pdo, string $T): void
+{
+    if (!tabella_esiste('ore_registro')) {
+        $pdo->exec("CREATE TABLE ore_registro (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, divisione_id INT NULL, dipendente_id INT NULL, cantiere_id INT NOT NULL, data DATE NOT NULL,
+            ore DECIMAL(6,2) NULL, codice VARCHAR(10) NOT NULL DEFAULT '', valore VARCHAR(16) NOT NULL DEFAULT '', origine ENUM('rilevazione','prestazione') NOT NULL, riga VARCHAR(12) NULL, prest_riga_id INT NULL,
+            aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+            UNIQUE KEY uk_or_cella (cantiere_id, riga, data), UNIQUE KEY uk_or_prest (prest_riga_id), KEY k_or_dip (dipendente_id, data), KEY k_or_az (azienda_id, divisione_id, data),
+            CONSTRAINT fk_or_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_or_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE SET NULL,
+            CONSTRAINT fk_or_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE, CONSTRAINT fk_or_k FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE,
+            CONSTRAINT fk_or_pr FOREIGN KEY (prest_riga_id) REFERENCES str_prest_righe(id) ON DELETE CASCADE) $T");
+    }
+    if (tabella_esiste('celle_manuali')) {
+        $ins = $pdo->prepare("INSERT INTO ore_registro (azienda_id, divisione_id, dipendente_id, cantiere_id, data, ore, codice, valore, origine, riga, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'rilevazione', ?, ?, ?)");
+        foreach ($pdo->query('SELECT c.*, k.azienda_id, k.divisione_id FROM celle_manuali c JOIN cantieri k ON k.id = c.cantiere_id ORDER BY c.id')->fetchAll() as $c) {
+            [$ore, $cod] = ore_da_valore((string)$c['valore']);
+            $ins->execute([$c['azienda_id'], $c['divisione_id'], riga_dipendente_id((string)$c['riga']), $c['cantiere_id'], sprintf('%04d-%02d-%02d', $c['anno'], $c['mese'], $c['giorno']), $ore, $cod, $c['valore'], $c['riga'], $c['aggiornato'], $c['aggiornato_da']]);
+        }
+        $pdo->exec('DROP VIEW IF EXISTS v_celle_manuali');
+        $pdo->exec('DROP TABLE celle_manuali');
+    }
+    if (colonna_esiste('str_prest_righe', 'quantita') && !(int)$pdo->query("SELECT COUNT(*) FROM ore_registro WHERE origine = 'prestazione'")->fetchColumn()) {
+        $pdo->exec("INSERT INTO ore_registro (azienda_id, divisione_id, dipendente_id, cantiere_id, data, ore, origine, prest_riga_id, aggiornato, aggiornato_da)
+            SELECT h.azienda_id, h.divisione_id, r.dipendente_id, h.cantiere_id, h.data, r.quantita, 'prestazione', r.id, h.aggiornato, h.aggiornato_da
+            FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id JOIN md_teste h ON h.id = p.testa_id WHERE r.tipo = 'personale' AND h.cantiere_id IS NOT NULL");
+        $pdo->exec("ALTER TABLE str_prest_righe MODIFY quantita DECIMAL(12,3) NULL");
+        $pdo->exec("UPDATE str_prest_righe r JOIN ore_registro o ON o.prest_riga_id = r.id SET r.quantita = NULL");   // le ore del personale stanno nel registro
+    }
+    riorg_viste_ore($pdo);
+}
+function riorg_viste_ore(PDO $pdo): void
+{
+    // celle della rilevazione Facility con le colonne di prima
+    $pdo->exec("CREATE OR REPLACE VIEW v_celle_manuali AS SELECT o.id, o.cantiere_id, YEAR(o.data) AS anno, MONTH(o.data) AS mese, o.riga, DAY(o.data) AS giorno, o.valore, o.aggiornato, o.aggiornato_da,
+        COALESCE(d.nominativo_norm, '') AS dipendente, o.dipendente_id FROM ore_registro o LEFT JOIN dipendenti d ON d.id = o.dipendente_id WHERE o.origine = 'rilevazione'");
+    // righe dei documenti prestazione: per il personale la quantità (ore) viene dal registro
+    $pdo->exec("CREATE OR REPLACE VIEW v_str_prest_righe AS SELECT r.id, r.prestazione_id, r.tipo, r.dipendente_id, r.mezzo_id, r.attrezzatura_id, r.operatore_id, r.articolo_id, r.fornitore_id, r.origine, r.descrizione,
+        COALESCE(o.ore, r.quantita, 0) AS quantita, r.um, r.costo_unitario, r.documento, r.note, r.ordine, r.avvisi, r.ore_da_dip FROM str_prest_righe r LEFT JOIN ore_registro o ON o.prest_riga_id = r.id");
+}
+/** Ore e codice di un valore della griglia: «8» → 8 ore; «RO1.5» → RO, 1,5 ore; «ML» → ML. */
+function ore_da_valore(string $v): array
+{
+    $v = strtoupper(str_replace(',', '.', trim($v)));
+    if (preg_match('/^([A-Z]*)(\d+(?:\.\d+)?)?$/', $v, $m)) return [isset($m[2]) && $m[2] !== '' ? (float)$m[2] : null, mb_substr($m[1], 0, 10)];
+    return [null, mb_substr($v, 0, 10)];
+}
+/** Scrive (o toglie, se $valore è null) una cella della rilevazione Facility nel registro delle ore. */
+function ore_cella_scrivi(int $cantiere, string $riga, string $data, ?string $valore, string $chi): void
+{
+    if ($valore === null) { db()->prepare("DELETE FROM ore_registro WHERE origine = 'rilevazione' AND cantiere_id = ? AND riga = ? AND data = ?")->execute([$cantiere, $riga, $data]); return; }
+    $k = db()->query('SELECT azienda_id, divisione_id FROM cantieri WHERE id = ' . $cantiere)->fetch();
+    [$ore, $cod] = ore_da_valore($valore);
+    db()->prepare("INSERT INTO ore_registro (azienda_id, divisione_id, dipendente_id, cantiere_id, data, ore, codice, valore, origine, riga, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'rilevazione', ?, UTC_TIMESTAMP(), ?)
+        ON DUPLICATE KEY UPDATE dipendente_id = VALUES(dipendente_id), ore = VALUES(ore), codice = VALUES(codice), valore = VALUES(valore), aggiornato = UTC_TIMESTAMP(), aggiornato_da = VALUES(aggiornato_da)")
+        ->execute([$k['azienda_id'], $k['divisione_id'], riga_dipendente_id($riga), $cantiere, $data, $ore, $cod, $valore, $riga, $chi]);
+}
+/** Allinea il dipendente delle celle del cantiere alle sue righe (assunzioni e righe del mese), dopo che sono cambiate. */
+function ore_allinea_righe(int $cantiere): void
+{
+    db()->prepare("UPDATE ore_registro o JOIN assunzioni a ON o.riga = CONCAT('a', a.id) SET o.dipendente_id = a.dipendente_id WHERE o.origine = 'rilevazione' AND o.cantiere_id = ?")->execute([$cantiere]);
+    db()->prepare("UPDATE ore_registro o JOIN righe_mese r ON o.riga = CONCAT('x', r.id) SET o.dipendente_id = r.dipendente_id WHERE o.origine = 'rilevazione' AND o.cantiere_id = ?")->execute([$cantiere]);
+}
+/** Ore delle righe «personale» di un documento prestazione nel registro (dopo che le righe sono state scritte). */
+function ore_prestazione_scrivi(int $prest, string $chi): void
+{
+    db()->prepare("INSERT INTO ore_registro (azienda_id, divisione_id, dipendente_id, cantiere_id, data, ore, origine, prest_riga_id, aggiornato, aggiornato_da)
+        SELECT h.azienda_id, h.divisione_id, r.dipendente_id, h.cantiere_id, h.data, r.quantita, 'prestazione', r.id, UTC_TIMESTAMP(), ?
+        FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id JOIN md_teste h ON h.id = p.testa_id WHERE r.prestazione_id = ? AND r.tipo = 'personale' AND r.quantita IS NOT NULL")->execute([$chi, $prest]);
+    db()->prepare("UPDATE str_prest_righe r JOIN ore_registro o ON o.prest_riga_id = r.id SET r.quantita = NULL WHERE r.prestazione_id = ?")->execute([$prest]);
 }
 
