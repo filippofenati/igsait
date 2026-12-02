@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v124 — Riorganizzazione, fase 2B: documento unico con i dati propri (schema 77)
+
+- `documenti`: tabella unica dei documenti (azienda, divisione, genere, categoria, descrizione, data, scadenza, stato, numero, note, creato/aggiornato). Nasce dalla tabella dei documenti del personale (stessi id: rinnovi, lettere di assunzione ed eventi restano collegati).
+- `documenti_personale`: dati propri dei documenti del personale (dipendente, tipo, documento collegato, data prevista, ore, livello, rischio, tronco, AQ/attuativo, contratto del cliente, CCNL, giudizio, limitazioni, origine, tag); la categoria del documento è quella del suo tipo.
+- `documenti_clienti`: dati propri dei documenti dei clienti (cliente, inizio, fine, rinnovo, ISTAT); i file dei documenti dei clienti puntano al nuovo id.
+- Viste `v_str_dip_doc` e `v_documenti_cliente` con i nomi usati finora; scritture con `dpers_scrivi()` e `dcli_scrivi()` (scheda dipendente, visite con ordine di servizio, selezione e lettere, eventi formativi, importazione del personale, documenti del cliente).
+
 ### v123 — Riorganizzazione, fase 2A: archivio unico dei file (schema 76)
 
 - `allegati`: ogni file ha l'azienda (obbligatoria) e la divisione dell'oggetto a cui appartiene, ricavate dall'oggetto per i file esistenti (`ALL_PROPRIETARI`); divisione vuota per i file comuni a tutte le divisioni (articoli, fornitori, mezzi). I nuovi file le ricevono al caricamento (`all_ctx`), anche quelli dalla posta e dall'importazione degli schemi segnaletici.
@@ -542,6 +549,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v121 | 02/12/2026 | 74 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/posta.php, lib/presenze.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php, lib/storico.php, lib/strade.php |
 | v122 | 02/12/2026 | 75 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php, lib/squadre.php |
 | v123 | 02/12/2026 | 76 | api.php, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php, lib/segnaletica.php |
+| v124 | 02/12/2026 | 77 | api.php, lib/core.php, lib/eventi.php, lib/integrita.php, lib/personale.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

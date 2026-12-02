@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 76** (138 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 77** (139 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -33,16 +33,16 @@ erDiagram
 ## Indice
 
 1. [Organizzazione, utenti e permessi](#organizzazione-utenti-e-permessi) — `aziende`, `divisioni`, `utenti`, `utenti_aziende`, `utenti_accessi`, `ruoli_div`, `permessi_div`, `aree`, `flussi`, `dispositivi_fidati`, `login_tentativi`, `impostazioni`, `registro`, `notifiche`
-2. [Anagrafiche](#anagrafiche) — `clienti`, `destinazioni`, `contatti`, `dipendenti`, `servizi`, `fornitori`, `tipi_fornitore`, `articoli`, `articoli_fornitori`, `documenti_cliente`
+2. [Anagrafiche](#anagrafiche) — `clienti`, `destinazioni`, `contatti`, `dipendenti`, `servizi`, `fornitori`, `tipi_fornitore`, `articoli`, `articoli_fornitori`
 3. [Contratti, canoni, budget ore e assunzioni](#contratti-canoni-budget-ore-e-assunzioni) — `contratti`, `contratti_stati`, `contratti_modelli`, `cantieri`, `canoni`, `frequenze_fatturazione`, `budget_ore`, `assunzioni`, `assunzioni_sommati`, `budget_mat`
 4. [Rilevazione ore e paghe](#rilevazione-ore-e-paghe) — `stato_mese`, `righe_mese`, `celle_manuali`, `assenze_giornata`, `giustificativi`, `festivi`, `costi_orari`, `costi_mensili`, `paghe_mese`
 5. [Extra, segnalazioni e commerciale](#extra-segnalazioni-e-commerciale) — `richieste_extra`, `posta_arrivo`, `richiesta_righe`, `rapportini`, `collegamenti_extra`, `segnalazioni`, `segnalazioni_stati`, `tipi_segnalazione`, `preventivi`, `preventivi_stati`, `preventivi_modelli`, `listini`, `listino_righe`
 6. [Fatturazione e contabilità analitica](#fatturazione-e-contabilit-analitica) — `rate_fatturazione`, `movimenti_analitici`, `mesi_analitica`, `piano_conti`, `prj_analitica`, `prj_import_excel`, `prj_vds_map`
 7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_righe`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_voci`, `str_listini`, `str_listino_righe`, `str_prestazioni`, `str_prest_righe`, `str_costi_orari`, `str_contabilita`
-9. [Personale Strade](#personale-strade) — `str_dip_aree`, `str_dip_doc`, `str_doc_tipi`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
+9. [Personale Strade](#personale-strade) — `str_dip_aree`, `str_doc_tipi`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `documenti_link`, `doc_categorie`
-11. Altre tabelle — `articoli_divisioni`, `attrezzature`, `attrezzature_divisioni`, `cantieri_facility`, `cantieri_strade`, `clienti_divisioni`, `dipendenti_divisioni`, `fornitori_divisioni`, `md_causali`, `md_righe`, `md_teste`, `md_tipi`, `mezzi`, `mezzi_divisioni`, `storico_modifiche`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_risorsa_aree`, `str_rp`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_timbrature`
+11. Altre tabelle — `articoli_divisioni`, `attrezzature`, `attrezzature_divisioni`, `cantieri_facility`, `cantieri_strade`, `clienti_divisioni`, `dipendenti_divisioni`, `documenti`, `documenti_clienti`, `documenti_personale`, `fornitori_divisioni`, `md_causali`, `md_righe`, `md_teste`, `md_tipi`, `mezzi`, `mezzi_divisioni`, `storico_modifiche`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_risorsa_aree`, `str_rp`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_timbrature`
 
 ## Organizzazione, utenti e permessi
 
@@ -283,8 +283,6 @@ erDiagram
     aziende ||--o{ dipendenti : "azienda_id"
     aziende ||--o{ fornitori : "azienda_id"
     clienti ||--o{ destinazioni : "cliente_id"
-    clienti ||--o{ documenti_cliente : "cliente_id"
-    doc_categorie ||--o{ documenti_cliente : "tipo_allegato_id"
     fornitori ||--o{ articoli_fornitori : "fornitore_id"
     piano_conti ||--o{ articoli : "conto_id"
     str_alloggi ||--o{ dipendenti : "alloggio_id"
@@ -500,26 +498,6 @@ Codici e prezzi degli articoli presso i fornitori.
 Univoci: `(articolo_id, fornitore_id)`
 
 Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: cascade); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: cascade)
-
-### `documenti_cliente`
-
-Documenti dell'anagrafica cliente con date (inizio, fine, rinnovo) e flag ISTAT.
-
-| Colonna | Tipo | Null | Default | Note |
-|---|---|---|---|---|
-| `id` | int(11) |  | \\N | **PK** auto |
-| `cliente_id` | int(11) |  | \\N | → `clienti.id` |
-| `tipo_allegato_id` | int(11) | sì | NULL | → `doc_categorie.id` |
-| `descrizione` | varchar(200) |  | '' |  |
-| `data_inizio` | date | sì | NULL |  |
-| `data_fine` | date | sì | NULL |  |
-| `data_rinnovo` | date | sì | NULL |  |
-| `istat` | tinyint(1) |  | 0 |  |
-| `note` | text | sì | NULL |  |
-| `aggiornato` | datetime |  | current_timestamp() |  |
-| `aggiornato_da` | varchar(60) |  | '' |  |
-
-Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade); `tipo_allegato_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null)
 
 ## Contratti, canoni, budget ore e assunzioni
 
@@ -1950,13 +1928,8 @@ erDiagram
     aziende ||--o{ str_doc_tipi : "azienda_id"
     aziende ||--o{ str_tabelle : "azienda_id"
     dipendenti ||--o{ str_dip_aree : "dipendente_id"
-    dipendenti ||--o{ str_dip_doc : "dipendente_id"
     doc_categorie ||--o{ str_doc_tipi : "categoria_id"
-    str_accordi_quadro ||--o{ str_dip_doc : "aq_id"
-    str_attuativi ||--o{ str_dip_doc : "att_id"
     str_ccnl ||--o{ str_ccnl_livelli : "ccnl_id"
-    str_ccnl_livelli ||--o{ str_dip_doc : "ccnl_livello_id"
-    str_doc_tipi ||--o{ str_dip_doc : "tipo_id"
     str_doc_tipi ||--o{ str_risorsa_abilitazioni : "tipo_id"
 ```
 
@@ -1970,43 +1943,6 @@ Personale Strade: aree del dipendente (più di una): decidono quali capi cantier
 | `area_id` | int(11) |  | \\N | **PK** → `aree.id` |
 
 Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade)
-
-### `str_dip_doc`
-
-Personale Strade: documenti del dipendente con storico: data, scadenza, data prevista, stato, numero, ore, livello, rischio, tronco, accordo quadro/attuativo (permessi a manovre), CCNL e livello (assunzione), categorie della patente, giudizio e limitazioni (visita medica, ordine di servizio); padre_id collega proroghe/variazioni all assunzione.
-
-| Colonna | Tipo | Null | Default | Note |
-|---|---|---|---|---|
-| `id` | int(11) |  | \\N | **PK** auto |
-| `dipendente_id` | int(11) |  | \\N | → `dipendenti.id` |
-| `tipo_id` | int(11) |  | \\N | → `str_doc_tipi.id` |
-| `padre_id` | int(11) | sì | NULL | → `str_dip_doc.id` |
-| `data` | date | sì | NULL |  |
-| `scadenza` | date | sì | NULL |  |
-| `prevista` | date | sì | NULL |  |
-| `stato` | varchar(30) |  | '' |  |
-| `numero` | varchar(60) |  | '' |  |
-| `ore` | decimal(6,1) | sì | NULL |  |
-| `livello` | varchar(40) |  | '' |  |
-| `rischio` | varchar(20) |  | '' |  |
-| `tronco` | varchar(20) |  | '' |  |
-| `aq_id` | int(11) | sì | NULL | → `str_accordi_quadro.id` |
-| `att_id` | int(11) | sì | NULL | → `str_attuativi.id` |
-| `contratto_cliente` | varchar(60) |  | '' |  |
-| `ccnl_livello_id` | int(11) | sì | NULL | → `str_ccnl_livelli.id` |
-| `tipo_contratto` | varchar(30) |  | '' |  |
-| `categorie` | text | sì | NULL |  |
-| `giudizio` | varchar(60) |  | '' |  |
-| `limitazioni` | text | sì | NULL |  |
-| `descrizione` | text | sì | NULL |  |
-| `note` | text | sì | NULL |  |
-| `origine` | varchar(12) |  | '' |  |
-| `creato` | datetime |  | \\N |  |
-| `aggiornato` | datetime |  | \\N |  |
-| `aggiornato_da` | varchar(60) |  | '' |  |
-| `tag` | varchar(500) |  | '' |  |
-
-Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: restrict); `att_id` → `str_attuativi` (vincolo FK, alla cancellazione: restrict); `ccnl_livello_id` → `str_ccnl_livelli` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `padre_id` → `str_dip_doc` (vincolo FK, alla cancellazione: cascade); `tipo_id` → `str_doc_tipi` (vincolo FK, alla cancellazione: restrict)
 
 ### `str_doc_tipi`
 
@@ -2218,6 +2154,7 @@ erDiagram
     articoli ||--o{ str_prog_materiali : "articolo_id"
     attrezzature ||--o{ attrezzature_divisioni : "attrezzatura_id"
     aziende ||--o{ attrezzature : "azienda_id"
+    aziende ||--o{ documenti : "azienda_id"
     aziende ||--o{ md_causali : "azienda_id"
     aziende ||--o{ md_teste : "azienda_id"
     aziende ||--o{ md_tipi : "azienda_id"
@@ -2249,9 +2186,11 @@ erDiagram
     cantieri ||--o{ str_sic_schede : "cantiere_id"
     cantieri ||--o{ str_timbrature : "cantiere_id"
     clienti ||--o{ clienti_divisioni : "cliente_id"
+    clienti ||--o{ documenti_clienti : "cliente_id"
     clienti ||--o{ md_teste : "cliente_id"
     clienti ||--o{ str_segn_doc : "cliente_id"
     dipendenti ||--o{ dipendenti_divisioni : "dipendente_id"
+    dipendenti ||--o{ documenti_personale : "dipendente_id"
     dipendenti ||--o{ md_teste : "caposquadra_id"
     dipendenti ||--o{ str_anomalie : "dipendente_id"
     dipendenti ||--o{ str_evento_avvisi : "dipendente_id (logica)"
@@ -2270,8 +2209,16 @@ erDiagram
     divisioni ||--o{ attrezzature_divisioni : "divisione_id"
     divisioni ||--o{ clienti_divisioni : "divisione_id"
     divisioni ||--o{ dipendenti_divisioni : "divisione_id"
+    divisioni ||--o{ documenti : "divisione_id"
     divisioni ||--o{ fornitori_divisioni : "divisione_id"
     divisioni ||--o{ mezzi_divisioni : "divisione_id"
+    doc_categorie ||--o{ documenti : "categoria_id"
+    documenti ||--o{ documenti_clienti : "documento_id"
+    documenti ||--o{ documenti_personale : "documento_id"
+    documenti ||--o{ documenti_personale : "padre_id"
+    documenti ||--o{ str_dip_doc_rinnovi : "doc_id"
+    documenti ||--o{ str_evento_part : "doc_id"
+    documenti ||--o{ str_hr_lettere : "doc_id"
     fornitori ||--o{ fornitori_divisioni : "fornitore_id"
     fornitori ||--o{ md_teste : "fornitore_id"
     fornitori ||--o{ str_eventi : "fornitore_id"
@@ -2289,14 +2236,15 @@ erDiagram
     rda_righe ||--o{ md_righe : "origine_rda_riga_id"
     servizi ||--o{ cantieri_facility : "servizio_id"
     str_accordi_quadro ||--o{ cantieri_strade : "aq_id"
+    str_accordi_quadro ||--o{ documenti_personale : "aq_id"
     str_attuativi ||--o{ cantieri_strade : "att_id"
+    str_attuativi ||--o{ documenti_personale : "att_id"
     str_autostrade ||--o{ str_autostrade_cippi : "autostrada_id"
     str_autostrade ||--o{ str_prog_squadre : "autostrada_id"
     str_ccnl ||--o{ str_hr_lettere : "ccnl_id"
+    str_ccnl_livelli ||--o{ documenti_personale : "ccnl_livello_id"
     str_ccnl_livelli ||--o{ str_hr_lettere : "ccnl_livello_id"
-    str_dip_doc ||--o{ str_dip_doc_rinnovi : "doc_id"
-    str_dip_doc ||--o{ str_evento_part : "doc_id"
-    str_dip_doc ||--o{ str_hr_lettere : "doc_id"
+    str_doc_tipi ||--o{ documenti_personale : "tipo_id"
     str_doc_tipi ||--o{ str_eventi : "tipo_id"
     str_eventi ||--o{ str_evento_avvisi : "evento_id"
     str_eventi ||--o{ str_evento_costi : "evento_id"
@@ -2441,6 +2389,73 @@ Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade);
 | `caposquadra` | tinyint(1) |  | 0 |  |
 
 Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade)
+
+### `documenti`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
+| `genere` | varchar(20) |  | 'archivio' |  |
+| `categoria_id` | int(11) | sì | NULL | → `doc_categorie.id` |
+| `descrizione` | text | sì | NULL |  |
+| `data_doc` | date | sì | NULL |  |
+| `scadenza` | date | sì | NULL |  |
+| `stato` | varchar(30) |  | '' |  |
+| `numero` | varchar(60) |  | '' |  |
+| `note` | text | sì | NULL |  |
+| `creato` | datetime |  | \\N |  |
+| `creato_da` | varchar(60) |  | '' |  |
+| `aggiornato` | datetime |  | \\N |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `categoria_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null)
+
+### `documenti_clienti`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `documento_id` | int(11) |  | \\N | **PK** → `documenti.id` |
+| `cliente_id` | int(11) |  | \\N | → `clienti.id` |
+| `data_inizio` | date | sì | NULL |  |
+| `data_fine` | date | sì | NULL |  |
+| `data_rinnovo` | date | sì | NULL |  |
+| `istat` | tinyint(1) |  | 0 |  |
+
+Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade); `documento_id` → `documenti` (vincolo FK, alla cancellazione: cascade)
+
+### `documenti_personale`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `documento_id` | int(11) |  | \\N | **PK** → `documenti.id` |
+| `dipendente_id` | int(11) |  | \\N | → `dipendenti.id` |
+| `tipo_id` | int(11) |  | \\N | → `str_doc_tipi.id` |
+| `padre_id` | int(11) | sì | NULL | → `documenti.id` |
+| `prevista` | date | sì | NULL |  |
+| `ore` | decimal(6,1) | sì | NULL |  |
+| `livello` | varchar(40) |  | '' |  |
+| `rischio` | varchar(20) |  | '' |  |
+| `tronco` | varchar(20) |  | '' |  |
+| `aq_id` | int(11) | sì | NULL | → `str_accordi_quadro.id` |
+| `att_id` | int(11) | sì | NULL | → `str_attuativi.id` |
+| `contratto_cliente` | varchar(60) |  | '' |  |
+| `ccnl_livello_id` | int(11) | sì | NULL | → `str_ccnl_livelli.id` |
+| `tipo_contratto` | varchar(30) |  | '' |  |
+| `categorie` | text | sì | NULL |  |
+| `giudizio` | varchar(60) |  | '' |  |
+| `limitazioni` | text | sì | NULL |  |
+| `origine` | varchar(12) |  | '' |  |
+| `tag` | varchar(500) |  | '' |  |
+
+Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: restrict); `att_id` → `str_attuativi` (vincolo FK, alla cancellazione: restrict); `ccnl_livello_id` → `str_ccnl_livelli` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `documento_id` → `documenti` (vincolo FK, alla cancellazione: cascade); `padre_id` → `documenti` (vincolo FK, alla cancellazione: cascade); `tipo_id` → `str_doc_tipi` (vincolo FK, alla cancellazione: restrict)
 
 ### `fornitori_divisioni`
 
@@ -2729,7 +2744,7 @@ Relazioni: `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione:
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `doc_id` | int(11) |  | \\N | → `str_dip_doc.id` |
+| `doc_id` | int(11) |  | \\N | → `documenti.id` |
 | `data` | date | sì | NULL |  |
 | `scadenza` | date | sì | NULL |  |
 | `prevista` | date | sì | NULL |  |
@@ -2740,7 +2755,7 @@ Relazioni: `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione:
 | `registrato` | datetime |  | \\N |  |
 | `registrato_da` | varchar(60) |  | '' |  |
 
-Relazioni: `doc_id` → `str_dip_doc` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `doc_id` → `documenti` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_eventi`
 
@@ -2819,14 +2834,14 @@ Relazioni: `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade
 | `id` | int(11) |  | \\N | **PK** auto |
 | `evento_id` | int(11) |  | \\N | → `str_eventi.id` |
 | `dipendente_id` | int(11) |  | \\N | → `dipendenti.id` |
-| `doc_id` | int(11) | sì | NULL | → `str_dip_doc.id` |
+| `doc_id` | int(11) | sì | NULL | → `documenti.id` |
 | `doc_creato` | tinyint(1) |  | 0 |  |
 | `esito` | varchar(10) |  | '' |  |
 | `aggiunto` | datetime |  | \\N |  |
 
 Univoci: `(evento_id, dipendente_id)`
 
-Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `doc_id` → `str_dip_doc` (vincolo FK, alla cancellazione: set null); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `doc_id` → `documenti` (vincolo FK, alla cancellazione: set null); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_forn_listino`
 
@@ -2917,7 +2932,7 @@ Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cas
 | `esito_il` | datetime | sì | NULL |  |
 | `token` | varchar(48) | sì | NULL |  |
 | `token_scade` | datetime | sì | NULL |  |
-| `doc_id` | int(11) | sì | NULL | → `str_dip_doc.id` |
+| `doc_id` | int(11) | sì | NULL | → `documenti.id` |
 | `creato` | datetime |  | \\N |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `aggiornato` | datetime |  | \\N |  |
@@ -2925,7 +2940,7 @@ Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cas
 
 Univoci: `(azienda_id, genere, anno, numero)`; `(token)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `candidato_id` → `str_hr_candidati` (vincolo FK, alla cancellazione: set null); `ccnl_id` → `str_ccnl` (vincolo FK, alla cancellazione: set null); `ccnl_livello_id` → `str_ccnl_livelli` (vincolo FK, alla cancellazione: set null); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `doc_id` → `str_dip_doc` (vincolo FK, alla cancellazione: set null); `modello_id` → `str_hr_modelli` (vincolo FK, alla cancellazione: set null); `proposta_id` → `str_hr_lettere` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `str_hr_richieste` (vincolo FK, alla cancellazione: set null)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `candidato_id` → `str_hr_candidati` (vincolo FK, alla cancellazione: set null); `ccnl_id` → `str_ccnl` (vincolo FK, alla cancellazione: set null); `ccnl_livello_id` → `str_ccnl_livelli` (vincolo FK, alla cancellazione: set null); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `doc_id` → `documenti` (vincolo FK, alla cancellazione: set null); `modello_id` → `str_hr_modelli` (vincolo FK, alla cancellazione: set null); `proposta_id` → `str_hr_lettere` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `str_hr_richieste` (vincolo FK, alla cancellazione: set null)
 
 ### `str_hr_modelli`
 

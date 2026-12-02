@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v124 — 02/12/2026 — fase 2B: documento unico con i dati propri (schema 77)
+
+- Nuova tabella unica **`documenti`**: ogni documento ha azienda, divisione, genere (personale, cliente, archivio), categoria, descrizione, data, scadenza, stato, numero e note. I file (`allegati`) appartengono al documento.
+- **Dati propri** in tabelle di estensione: `documenti_personale` (i 10.155 documenti del personale, con gli stessi numeri: rinnovi, lettere di assunzione ed eventi restano collegati) e `documenti_clienti` (inizio, fine, rinnovo, ISTAT).
+- Il programma funziona come prima (stesse schermate); sotto legge e scrive la nuova struttura: scheda dipendente, visite mediche con ordine di servizio, selezione e lettere, eventi formativi, importazione del personale, documenti dei clienti.
+- Provato in locale e sulla copia dei dati di produzione (conteggi uguali, nessun collegamento perso); prove in entrambe le divisioni (nuovo, modifica con rinnovo, eliminazione, elenchi e schermate). Pubblicato con backup; in produzione 10.155 documenti = 10.155 dati del personale; integrità invariata.
+- Prossimo passo (2C): i file dell'archivio documentale diventano documenti con i loro file e i collegamenti agli oggetti (cliente, cantiere, dipendente…) passano al documento.
+
 ## v123 — 02/12/2026 — fase 2A: archivio unico dei file (schema 76)
 
 Iniziata la fase 2 (gestione documentale unica). Piano, scritto in RIORGANIZZAZIONE_DB.md:

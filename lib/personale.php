@@ -100,7 +100,7 @@ function str_verifica_abilitazioni(int $dip, string $genere, int $ref, string $d
     $st = db()->prepare('SELECT a.categoria, t.id tipo_id, t.nome, t.speciale FROM str_risorsa_abilitazioni a JOIN str_doc_tipi t ON t.id = a.tipo_id WHERE a.genere = ? AND a.ref_id = ?'); $st->execute([$genere, $ref]);
     $out = [];
     foreach ($st->fetchAll() as $req) {
-        $s2 = db()->prepare("SELECT * FROM str_dip_doc WHERE dipendente_id = ? AND tipo_id = ? AND (data IS NULL OR data <= ?) AND stato NOT IN ('ritirata', 'da convertire', 'da fare', 'sospesa') ORDER BY COALESCE(scadenza, '9999-12-31') DESC");
+        $s2 = db()->prepare("SELECT * FROM v_str_dip_doc WHERE dipendente_id = ? AND tipo_id = ? AND (data IS NULL OR data <= ?) AND stato NOT IN ('ritirata', 'da convertire', 'da fare', 'sospesa') ORDER BY COALESCE(scadenza, '9999-12-31') DESC");
         $s2->execute([$dip, $req['tipo_id'], $data]); $ok = false; $msg = 'manca: ' . $req['nome'];
         foreach ($s2->fetchAll() as $d) {
             if ($req['speciale'] === 'patente' && $req['categoria'] !== '') {
@@ -121,7 +121,7 @@ function str_verifica_abilitazioni(int $dip, string $genere, int $ref, string $d
 /** Controlli sulla persona in un giorno (idoneità sanitaria valida, senza dire nulla del contenuto). */
 function str_verifica_persona(int $dip, string $data): array
 {
-    $st = db()->prepare("SELECT d.scadenza FROM str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale = 'visita' AND (d.data IS NULL OR d.data <= ?) ORDER BY COALESCE(d.scadenza, '9999-12-31') DESC LIMIT 1");
+    $st = db()->prepare("SELECT d.scadenza FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale = 'visita' AND (d.data IS NULL OR d.data <= ?) ORDER BY COALESCE(d.scadenza, '9999-12-31') DESC LIMIT 1");
     $st->execute([$dip, $data]); $s = $st->fetchColumn();
     if ($s === false) return [];   // nessuna visita registrata: non si segnala (dati non ancora caricati)
     return $s && $s < $data ? ['idoneità sanitaria scaduta il ' . date('d/m/Y', strtotime($s))] : [];
@@ -161,8 +161,6 @@ function str_personale_importa(int $az, array $D, string $chi): array
             codice_committente = IF(codice_committente = '', ?, codice_committente) WHERE id = ?")->execute([mb_substr((string)$b['convalidatore'], 0, 100), (string)$b['baw'], $b['scadenza'] ?: null, mb_substr((string)$b['contratto'], 0, 80), $att ?: $aq]);
         $n['baw']++;
     }
-    $insDoc = $pdo->prepare('INSERT INTO str_dip_doc (dipendente_id, tipo_id, padre_id, data, scadenza, prevista, stato, numero, ore, livello, rischio, tronco, aq_id, att_id, contratto_cliente, ccnl_livello_id, tipo_contratto, categorie, giudizio, limitazioni, descrizione, note, origine, creato, aggiornato, aggiornato_da)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'importato\', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)');
     foreach ((array)($D['dipendenti'] ?? []) as $d) {
         $cp = trim((string)($d['codice_project'] ?? '')) ?: null;
         $cf = strtoupper((string)($d['codice_fiscale'] ?? '')); $w = []; $p = [$az];
@@ -175,18 +173,19 @@ function str_personale_importa(int $az, array $D, string $chi): array
             'dettagli_mansione' => implode(',', array_filter(array_map(fn($x) => $tab('dettaglio_mansione', $x), (array)($d['dettagli'] ?? [])))), 'alloggio_id' => $allog((string)($d['alloggio'] ?? '')), 'area_id' => $aid,
             'note' => (string)($d['note'] ?? '')];
         if ($id) { dip_scrivi($id, $campi, 'strade', $az, $chi);
-            $pdo->prepare("DELETE FROM str_dip_doc WHERE dipendente_id = ? AND origine = 'importato'")->execute([$id]); $n['dipendenti_aggiornati']++; }
+            $pdo->prepare("DELETE FROM documenti WHERE id IN (SELECT documento_id FROM documenti_personale WHERE dipendente_id = ? AND origine = 'importato')")->execute([$id]); $n['dipendenti_aggiornati']++; }
         else { $id = dip_scrivi(0, $campi, 'strade', $az, $chi); $n['dipendenti_nuovi']++; }
         if ($aid) $pdo->prepare('INSERT IGNORE INTO str_dip_aree (dipendente_id, area_id) VALUES (?, ?)')->execute([$id, $aid]);
         $padri = [];
         foreach ((array)($d['docs'] ?? []) as $x) {
             $tid = $tipi[$x['tipo']] ?? null; if (!$tid) continue;
             [$aq, $att] = isset($x['igsa']) ? $contr((string)$x['igsa']) : [null, null];
-            $insDoc->execute([$id, $tid, isset($x['padre']) ? ($padri[$x['padre']] ?? null) : null, $x['data'] ?? null, $x['scadenza'] ?? null, $x['prevista'] ?? null, (string)($x['stato'] ?? ''), mb_substr((string)($x['numero'] ?? ''), 0, 60),
-                $x['ore'] ?? null, (string)($x['livello'] ?? ''), (string)($x['rischio'] ?? ''), (string)($x['tronco'] ?? ''), $aq, $att, mb_substr((string)($x['contratto'] ?? ''), 0, 60),
-                isset($x['ccnl']) ? $livello($x['ccnl']) : null, (string)($x['tipo_contratto'] ?? ''), isset($x['categorie']) ? json_encode($x['categorie']) : null, (string)($x['giudizio'] ?? ''),
-                $x['limitazioni'] ?? null, $x['descrizione'] ?? null, $x['note'] ?? null, $chi]);
-            if (isset($x['chiave'])) $padri[$x['chiave']] = (int)$pdo->lastInsertId();
+            $did = dpers_scrivi(0, ['dipendente_id' => $id, 'tipo_id' => $tid, 'padre_id' => isset($x['padre']) ? ($padri[$x['padre']] ?? null) : null, 'data' => $x['data'] ?? null, 'scadenza' => $x['scadenza'] ?? null,
+                'prevista' => $x['prevista'] ?? null, 'stato' => (string)($x['stato'] ?? ''), 'numero' => mb_substr((string)($x['numero'] ?? ''), 0, 60), 'ore' => $x['ore'] ?? null, 'livello' => (string)($x['livello'] ?? ''),
+                'rischio' => (string)($x['rischio'] ?? ''), 'tronco' => (string)($x['tronco'] ?? ''), 'aq_id' => $aq, 'att_id' => $att, 'contratto_cliente' => mb_substr((string)($x['contratto'] ?? ''), 0, 60),
+                'ccnl_livello_id' => isset($x['ccnl']) ? $livello($x['ccnl']) : null, 'tipo_contratto' => (string)($x['tipo_contratto'] ?? ''), 'categorie' => isset($x['categorie']) ? json_encode($x['categorie']) : null,
+                'giudizio' => (string)($x['giudizio'] ?? ''), 'limitazioni' => $x['limitazioni'] ?? null, 'descrizione' => $x['descrizione'] ?? null, 'note' => $x['note'] ?? null, 'origine' => 'importato'], $chi);
+            if (isset($x['chiave'])) $padri[$x['chiave']] = $did;
             $n['documenti']++;
         }
     }

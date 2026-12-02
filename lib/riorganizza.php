@@ -110,6 +110,120 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 74) riorg_1d($pdo, $T);   // v74: cantieri in una tabella unica (azienda, divisione) con le estensioni Facility e Strade
     if ($v < 75) riorg_1e($pdo);       // v75: via le tabelle della struttura precedente
     if ($v < 76) riorg_2a($pdo);       // v76: allegati con azienda e divisione, categoria unica
+    if ($v < 77) riorg_2b($pdo, $T);   // v77: documento unico (documenti) con i dati propri del personale e dei clienti
+}
+
+/* ---------------- fase 2B: documento unico + dati propri ---------------- */
+/** Colonne della tabella unica dei documenti (le altre dei documenti del personale sono nell'estensione). */
+const DOC_BASE = ['azienda_id', 'divisione_id', 'genere', 'categoria_id', 'descrizione', 'data_doc', 'scadenza', 'stato', 'numero', 'note'];
+const DOC_PERS = ['dipendente_id', 'tipo_id', 'padre_id', 'prevista', 'ore', 'livello', 'rischio', 'tronco', 'aq_id', 'att_id', 'contratto_cliente', 'ccnl_livello_id', 'tipo_contratto', 'categorie', 'giudizio', 'limitazioni', 'origine', 'tag'];
+const DOC_CLI = ['cliente_id', 'data_inizio', 'data_fine', 'data_rinnovo', 'istat'];
+function riorg_2b(PDO $pdo, string $T): void
+{
+    if (tabella_esiste('str_dip_doc')) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_personale (documento_id INT NOT NULL PRIMARY KEY, dipendente_id INT NOT NULL, tipo_id INT NOT NULL, padre_id INT NULL, prevista DATE NULL,
+            ore DECIMAL(6,1) NULL, livello VARCHAR(40) NOT NULL DEFAULT '', rischio VARCHAR(20) NOT NULL DEFAULT '', tronco VARCHAR(20) NOT NULL DEFAULT '', aq_id INT NULL, att_id INT NULL,
+            contratto_cliente VARCHAR(60) NOT NULL DEFAULT '', ccnl_livello_id INT NULL, tipo_contratto VARCHAR(30) NOT NULL DEFAULT '', categorie TEXT NULL, giudizio VARCHAR(60) NOT NULL DEFAULT '',
+            limitazioni TEXT NULL, origine VARCHAR(12) NOT NULL DEFAULT '', tag VARCHAR(500) NOT NULL DEFAULT '', KEY k_dp_dip (dipendente_id, tipo_id), KEY k_dp_tipo (tipo_id), KEY k_dp_padre (padre_id)) $T");
+        $c = implode(', ', DOC_PERS);
+        $pdo->exec("INSERT IGNORE INTO documenti_personale (documento_id, $c) SELECT id, $c FROM str_dip_doc");
+        // la tabella dei documenti del personale diventa la tabella unica dei documenti (stessi id: i vincoli di rinnovi, lettere ed eventi la seguono)
+        foreach ($pdo->query("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'str_dip_doc' AND CONSTRAINT_TYPE = 'FOREIGN KEY'")->fetchAll(PDO::FETCH_COLUMN) as $f)
+            $pdo->exec("ALTER TABLE str_dip_doc DROP FOREIGN KEY `$f`");
+        $pdo->exec("ALTER TABLE str_dip_doc ADD azienda_id INT NULL AFTER id, ADD divisione_id INT NULL AFTER azienda_id, ADD genere VARCHAR(20) NOT NULL DEFAULT 'archivio' AFTER divisione_id,
+            ADD categoria_id INT NULL AFTER genere, CHANGE data data_doc DATE NULL, MODIFY descrizione TEXT NULL AFTER categoria_id, ADD creato_da VARCHAR(60) NOT NULL DEFAULT '' AFTER creato");
+        $pdo->exec("UPDATE str_dip_doc x JOIN dipendenti d ON d.id = x.dipendente_id LEFT JOIN divisioni v ON v.azienda_id = d.azienda_id AND v.codice = 'strade' LEFT JOIN str_doc_tipi t ON t.id = x.tipo_id
+            SET x.azienda_id = d.azienda_id, x.divisione_id = v.id, x.genere = 'personale', x.categoria_id = t.categoria_id, x.creato_da = x.aggiornato_da");
+        foreach ($pdo->query("SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'str_dip_doc' AND INDEX_NAME <> 'PRIMARY' GROUP BY INDEX_NAME")->fetchAll(PDO::FETCH_COLUMN) as $k)
+            $pdo->exec("ALTER TABLE str_dip_doc DROP INDEX `$k`");
+        $pdo->exec('ALTER TABLE str_dip_doc DROP COLUMN ' . implode(', DROP COLUMN ', DOC_PERS));
+        $pdo->exec('RENAME TABLE str_dip_doc TO documenti');
+        $pdo->exec("UPDATE storico_modifiche SET tabella = 'documenti' WHERE tabella = 'str_dip_doc'");
+    } elseif (!tabella_esiste('documenti')) {
+        $pdo->exec("CREATE TABLE documenti (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NULL, divisione_id INT NULL, genere VARCHAR(20) NOT NULL DEFAULT 'archivio', categoria_id INT NULL, descrizione TEXT NULL,
+            data_doc DATE NULL, scadenza DATE NULL, stato VARCHAR(30) NOT NULL DEFAULT '', numero VARCHAR(60) NOT NULL DEFAULT '', note TEXT NULL, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '',
+            aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '') $T");
+    }
+    // documenti dei clienti: testata nella tabella unica, dati propri in documenti_clienti
+    $pdo->exec("CREATE TABLE IF NOT EXISTS documenti_clienti (documento_id INT NOT NULL PRIMARY KEY, cliente_id INT NOT NULL, data_inizio DATE NULL, data_fine DATE NULL, data_rinnovo DATE NULL,
+        istat TINYINT(1) NOT NULL DEFAULT 0, KEY k_dc_cli (cliente_id)) $T");
+    if (tabella_esiste('documenti_cliente')) {
+        $ins = $pdo->prepare("INSERT INTO documenti (azienda_id, divisione_id, genere, categoria_id, descrizione, data_doc, scadenza, note, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, 'cliente', ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $ext = $pdo->prepare('INSERT INTO documenti_clienti (documento_id, cliente_id, data_inizio, data_fine, data_rinnovo, istat) VALUES (?, ?, ?, ?, ?, ?)');
+        $mappa = [];
+        foreach ($pdo->query("SELECT d.*, c.azienda_id az, v.id div_id FROM documenti_cliente d JOIN clienti c ON c.id = d.cliente_id LEFT JOIN divisioni v ON v.azienda_id = c.azienda_id AND v.codice = 'facility' ORDER BY d.id")->fetchAll() as $r) {
+            $ins->execute([$r['az'], $r['div_id'], $r['tipo_allegato_id'], $r['descrizione'], $r['data_inizio'], $r['data_fine'], $r['note'], $r['aggiornato'], $r['aggiornato_da'], $r['aggiornato'], $r['aggiornato_da']]);
+            $nid = (int)$pdo->lastInsertId(); $mappa[(int)$r['id']] = $nid;
+            $ext->execute([$nid, $r['cliente_id'], $r['data_inizio'], $r['data_fine'], $r['data_rinnovo'], $r['istat']]);
+        }
+        // i file puntano al nuovo id (prima in negativo per non confondere vecchi e nuovi numeri)
+        foreach ($mappa as $o => $n) $pdo->prepare("UPDATE allegati SET ref_id = ? WHERE tipo = 'cliente' AND ref_id = ?")->execute([-$n, $o]);
+        $pdo->exec("UPDATE allegati SET ref_id = -ref_id WHERE tipo = 'cliente' AND ref_id < 0");
+        $pdo->exec("DELETE FROM allegati WHERE tipo = 'cliente' AND ref_id NOT IN (SELECT documento_id FROM documenti_clienti)");
+        $pdo->exec('DROP TABLE documenti_cliente');
+    }
+    // vincoli
+    $pdo->exec("UPDATE documenti SET categoria_id = NULL WHERE categoria_id IS NOT NULL AND categoria_id NOT IN (SELECT id FROM doc_categorie)");
+    $pdo->exec("ALTER TABLE documenti MODIFY azienda_id INT NOT NULL, ADD KEY k_doc_az (azienda_id, divisione_id, genere), ADD KEY k_doc_scad (scadenza),
+        ADD CONSTRAINT fk_doc_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), ADD CONSTRAINT fk_doc_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE SET NULL,
+        ADD CONSTRAINT fk_doc_cat FOREIGN KEY (categoria_id) REFERENCES doc_categorie(id) ON DELETE SET NULL");
+    $pdo->exec("ALTER TABLE documenti_personale ADD CONSTRAINT fk_dp_doc FOREIGN KEY (documento_id) REFERENCES documenti(id) ON DELETE CASCADE,
+        ADD CONSTRAINT fk_dp_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE, ADD CONSTRAINT fk_dp_tipo FOREIGN KEY (tipo_id) REFERENCES str_doc_tipi(id),
+        ADD CONSTRAINT fk_dp_padre FOREIGN KEY (padre_id) REFERENCES documenti(id) ON DELETE CASCADE, ADD CONSTRAINT fk_dp_aq FOREIGN KEY (aq_id) REFERENCES str_accordi_quadro(id),
+        ADD CONSTRAINT fk_dp_att FOREIGN KEY (att_id) REFERENCES str_attuativi(id), ADD CONSTRAINT fk_dp_ccl FOREIGN KEY (ccnl_livello_id) REFERENCES str_ccnl_livelli(id)");
+    $pdo->exec("ALTER TABLE documenti_clienti ADD CONSTRAINT fk_dc_doc FOREIGN KEY (documento_id) REFERENCES documenti(id) ON DELETE CASCADE,
+        ADD CONSTRAINT fk_dc_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE CASCADE");
+    riorg_viste_documenti($pdo);
+}
+/** Viste con i nomi usati finora dal programma: documenti del personale (come str_dip_doc) e dei clienti (come documenti_cliente). */
+function riorg_viste_documenti(PDO $pdo): void
+{
+    $pdo->exec('CREATE OR REPLACE VIEW v_str_dip_doc AS SELECT d.id, p.dipendente_id, p.tipo_id, p.padre_id, d.data_doc AS data, d.scadenza, p.prevista, d.stato, d.numero, p.ore, p.livello, p.rischio, p.tronco,
+        p.aq_id, p.att_id, p.contratto_cliente, p.ccnl_livello_id, p.tipo_contratto, p.categorie, p.giudizio, p.limitazioni, d.descrizione, d.note, p.origine, d.creato, d.aggiornato, d.aggiornato_da, p.tag,
+        d.azienda_id, d.divisione_id, d.categoria_id FROM documenti d JOIN documenti_personale p ON p.documento_id = d.id');
+    $pdo->exec('CREATE OR REPLACE VIEW v_documenti_cliente AS SELECT d.id, c.cliente_id, d.categoria_id AS tipo_allegato_id, d.descrizione, c.data_inizio, c.data_fine, c.data_rinnovo, c.istat, d.note,
+        d.aggiornato, d.aggiornato_da, d.azienda_id FROM documenti d JOIN documenti_clienti c ON c.documento_id = d.id');
+}
+/** Scrive un documento del personale (nomi come la vecchia str_dip_doc: data, dipendente_id, tipo_id…): testata in documenti, dati propri in documenti_personale. */
+function dpers_scrivi(int $id, array $campi, string $chi): int
+{
+    if (array_key_exists('data', $campi)) { $campi['data_doc'] = $campi['data']; unset($campi['data']); }
+    unset($campi['creato'], $campi['aggiornato'], $campi['aggiornato_da']);
+    $B = array_intersect_key($campi, array_flip(DOC_BASE)); $E = array_intersect_key($campi, array_flip(DOC_PERS));
+    if ($x = array_diff_key($campi, $B, $E)) throw new RuntimeException('Campi del documento non previsti: ' . implode(', ', array_keys($x)));
+    if (isset($E['tipo_id'])) $B['categoria_id'] = db()->query('SELECT categoria_id FROM str_doc_tipi WHERE id = ' . (int)$E['tipo_id'])->fetchColumn() ?: null;
+    if ($id) {
+        db()->prepare('UPDATE documenti SET ' . implode('', array_map(fn($k) => "$k = ?, ", array_keys($B))) . 'aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($B), [$chi, $id]));
+        if ($E) db()->prepare('UPDATE documenti_personale SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($E))) . ' WHERE documento_id = ?')->execute(array_merge(array_values($E), [$id]));
+        return $id;
+    }
+    $az = (int)db()->query('SELECT azienda_id FROM dipendenti WHERE id = ' . (int)($E['dipendente_id'] ?? 0))->fetchColumn(); if (!$az) throw new RuntimeException('Dipendente del documento non trovato.');
+    $B += ['azienda_id' => $az, 'divisione_id' => divisione_di($az, 'strade'), 'genere' => 'personale'];
+    db()->prepare('INSERT INTO documenti (' . implode(', ', array_keys($B)) . ', creato, creato_da, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($B)) . 'UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
+        ->execute(array_merge(array_values($B), [$chi, $chi]));
+    $id = (int)db()->lastInsertId();
+    db()->prepare('INSERT INTO documenti_personale (documento_id, ' . implode(', ', array_keys($E)) . ') VALUES (?' . str_repeat(', ?', count($E)) . ')')->execute(array_merge([$id], array_values($E)));
+    return $id;
+}
+/** Scrive un documento del cliente (nomi come la vecchia documenti_cliente). */
+function dcli_scrivi(int $id, array $campi, string $chi): int
+{
+    $B = []; $E = array_intersect_key($campi, array_flip(DOC_CLI));
+    foreach (['tipo_allegato_id' => 'categoria_id', 'descrizione' => 'descrizione', 'note' => 'note'] as $k => $c) if (array_key_exists($k, $campi)) $B[$c] = $campi[$k];
+    if (array_key_exists('data_inizio', $E)) $B['data_doc'] = $E['data_inizio'];
+    if (array_key_exists('data_fine', $E)) $B['scadenza'] = $E['data_fine'];
+    if ($id) {
+        db()->prepare('UPDATE documenti SET ' . implode('', array_map(fn($k) => "$k = ?, ", array_keys($B))) . 'aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($B), [$chi, $id]));
+        if ($E) db()->prepare('UPDATE documenti_clienti SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($E))) . ' WHERE documento_id = ?')->execute(array_merge(array_values($E), [$id]));
+        return $id;
+    }
+    $az = (int)db()->query('SELECT azienda_id FROM clienti WHERE id = ' . (int)($E['cliente_id'] ?? 0))->fetchColumn(); if (!$az) throw new RuntimeException('Cliente del documento non trovato.');
+    $B += ['azienda_id' => $az, 'divisione_id' => divisione_di($az, 'facility'), 'genere' => 'cliente'];
+    db()->prepare('INSERT INTO documenti (' . implode(', ', array_keys($B)) . ', creato, creato_da, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($B)) . 'UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
+        ->execute(array_merge(array_values($B), [$chi, $chi]));
+    $id = (int)db()->lastInsertId();
+    db()->prepare('INSERT INTO documenti_clienti (documento_id, ' . implode(', ', array_keys($E)) . ') VALUES (?' . str_repeat(', ?', count($E)) . ')')->execute(array_merge([$id], array_values($E)));
+    return $id;
 }
 
 /* ---------------- fase 2A: archivio unico dei file (allegati) ---------------- */

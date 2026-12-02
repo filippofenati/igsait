@@ -236,33 +236,31 @@ function ev_collega_documenti(int $evId, string $chi): void
     $agg = ($tp['rinnovo'] ?? 'nuovo') === 'aggiorna';
     foreach (db()->query("SELECT * FROM str_evento_part WHERE evento_id = $evId")->fetchAll() as $p) {
         if ($e['stato'] === 'svolto' && $p['esito'] !== '') continue;   // già registrato
-        $doc = $p['doc_id'] ? db()->query('SELECT * FROM str_dip_doc WHERE id = ' . (int)$p['doc_id'])->fetch() : null;
+        $doc = $p['doc_id'] ? db()->query('SELECT * FROM v_str_dip_doc WHERE id = ' . (int)$p['doc_id'])->fetch() : null;
         if ($doc && (int)$doc['tipo_id'] !== (int)$e['tipo_id']) { ev_scollega($p, $e); $doc = null; }   // cambiato il tipo dell'evento
         if (!$doc) {
             // aggiorna: il documento del dipendente (il più recente); nuovo: un documento ancora da fare (senza data), altrimenti se ne crea uno
-            $doc = db()->query('SELECT * FROM str_dip_doc WHERE dipendente_id = ' . (int)$p['dipendente_id'] . ' AND tipo_id = ' . (int)$e['tipo_id'] . ' AND padre_id IS NULL'
+            $doc = db()->query('SELECT * FROM v_str_dip_doc WHERE dipendente_id = ' . (int)$p['dipendente_id'] . ' AND tipo_id = ' . (int)$e['tipo_id'] . ' AND padre_id IS NULL'
                 . ($agg ? '' : ' AND data IS NULL') . ' ORDER BY COALESCE(scadenza, data, prevista) DESC, id DESC LIMIT 1')->fetch() ?: null;
             $creato = 0;
             if (!$doc) {
-                db()->prepare("INSERT INTO str_dip_doc (dipendente_id, tipo_id, prevista, note, origine, creato, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, 'evento', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)")
-                    ->execute([$p['dipendente_id'], $e['tipo_id'], $e['data'], 'Da fare: ' . mb_substr($e['titolo'], 0, 200), $chi]);
-                $doc = ['id' => (int)db()->lastInsertId()]; $creato = 1;
+                $doc = ['id' => dpers_scrivi(0, ['dipendente_id' => (int)$p['dipendente_id'], 'tipo_id' => (int)$e['tipo_id'], 'prevista' => $e['data'], 'note' => 'Da fare: ' . mb_substr($e['titolo'], 0, 200), 'origine' => 'evento'], $chi)]; $creato = 1;
             }
             db()->prepare('UPDATE str_evento_part SET doc_id = ?, doc_creato = ? WHERE id = ?')->execute([$doc['id'], $creato, $p['id']]);
         }
-        db()->prepare('UPDATE str_dip_doc SET prevista = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$e['data'], $chi, $doc['id']]);
+        dpers_scrivi((int)$doc['id'], ['prevista' => $e['data']], $chi);
     }
 }
 /** Toglie il collegamento al documento: il documento creato dall'evento e mai compilato si elimina, altrimenti si toglie la data prevista. */
 function ev_scollega(array $p, array $e): void
 {
     if (!$p['doc_id']) return;
-    $doc = db()->query('SELECT d.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_dipdoc\' AND a.ref_id = d.id) n_all FROM str_dip_doc d WHERE d.id = ' . (int)$p['doc_id'])->fetch();
+    $doc = db()->query('SELECT d.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_dipdoc\' AND a.ref_id = d.id) n_all FROM v_str_dip_doc d WHERE d.id = ' . (int)$p['doc_id'])->fetch();
     if (!$doc) return;
     if ((int)$p['doc_creato'] && !$doc['data'] && !$doc['scadenza'] && !(int)$doc['n_all']) {
         db()->prepare('UPDATE str_evento_part SET doc_id = NULL WHERE id = ?')->execute([$p['id']]);
-        db()->prepare('DELETE FROM str_dip_doc WHERE id = ?')->execute([$doc['id']]);
-    } elseif ($doc['prevista'] === $e['data']) db()->prepare('UPDATE str_dip_doc SET prevista = NULL WHERE id = ?')->execute([$doc['id']]);
+        db()->prepare('DELETE FROM documenti WHERE id = ?')->execute([$doc['id']]);
+    } elseif ($doc['prevista'] === $e['data']) db()->prepare('UPDATE documenti_personale SET prevista = NULL WHERE documento_id = ?')->execute([$doc['id']]);
 }
 /**
  * Corso svolto: per i presenti il documento prende la data del corso (e la scadenza dalla validità del tipo);
@@ -280,14 +278,13 @@ function ev_registra_esito(int $evId, array $presenti, string $chi): array
         if (!$pres) { $n['assenti']++; ev_scollega($p, $e); continue; }
         $n['presenti']++;
         if (!$tp || !$p['doc_id']) continue;
-        $doc = db()->query('SELECT * FROM str_dip_doc WHERE id = ' . (int)$p['doc_id'])->fetch(); if (!$doc) continue;
+        $doc = db()->query('SELECT * FROM v_str_dip_doc WHERE id = ' . (int)$p['doc_id'])->fetch(); if (!$doc) continue;
         if ($doc['data'] === $e['data']) continue;   // già aggiornato
         if (($tp['rinnovo'] ?? 'nuovo') === 'aggiorna' && ($doc['data'] || $doc['scadenza']))
             db()->prepare('INSERT INTO str_dip_doc_rinnovi (doc_id, data, scadenza, prevista, numero, ore, livello, stato, registrato, registrato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
                 ->execute([$doc['id'], $doc['data'], $doc['scadenza'], $doc['prevista'], $doc['numero'], $doc['ore'], $doc['livello'], $doc['stato'], $chi]);
         $note = trim((string)$doc['note']); if (str_starts_with($note, 'Da fare: ')) $note = 'Da evento: ' . substr($note, 9);
-        db()->prepare('UPDATE str_dip_doc SET data = ?, scadenza = ?, prevista = NULL, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
-            ->execute([$e['data'], ev_scadenza($tp, $e['data']), $note, $chi, $doc['id']]);
+        dpers_scrivi((int)$doc['id'], ['data' => $e['data'], 'scadenza' => ev_scadenza($tp, $e['data']), 'prevista' => null, 'note' => $note], $chi);
         $n['documenti']++;
     }
     db()->prepare("UPDATE str_eventi SET stato = 'svolto', svolto_il = UTC_TIMESTAMP(), svolto_da = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$chi, $chi, $evId]);

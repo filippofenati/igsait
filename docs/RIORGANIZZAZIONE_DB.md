@@ -36,6 +36,7 @@ Obiettivo: un database ordinato, senza doppioni per divisione, secondo le regole
 - 1D (v121, schema 74): anagrafica unica dei cantieri con `divisione_id`, estensioni `cantieri_facility` / `cantieri_strade`, viste `v_cantieri_strade` / `v_cantieri_facility`. ✔
 - 1E (v122, schema 75): eliminate le tabelle della struttura precedente (ruoli, permessi, utenti_programmi, tipi_allegato, attivita_extra, str_bt, str_rmag con le righe). ✔
 - 2A (v123, schema 76): allegati con azienda (obbligatoria) e divisione dell'oggetto proprietario, categoria unica (tolto `tipo_allegato_id`), vincoli verso aziende, divisioni e categorie. ✔
+- 2B (v124, schema 77): documento unico `documenti` (azienda, divisione, genere, categoria, descrizione, data, scadenza, stato, numero, note) con i dati propri in `documenti_personale` (ex `str_dip_doc`, stessi id) e `documenti_clienti` (ex `documenti_cliente`); viste `v_str_dip_doc` e `v_documenti_cliente`, scritture con `dpers_scrivi` / `dcli_scrivi`. ✔
 
 ## Fase 1 — anagrafiche
 
