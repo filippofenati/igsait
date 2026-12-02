@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'bt', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -712,8 +712,6 @@ case 'tabella_salva':
         if ($id) db()->prepare("UPDATE $t SET nome = ? WHERE id = ?")->execute([$nome, $id]);
         else db()->prepare("INSERT INTO $t (nome) VALUES (?)")->execute([$nome]);
         registra($t . '_salva', $nome);
-    } elseif ($t === 'tipi_allegato') {
-        errore('I tipi di documento dei clienti e degli allegati delle richieste extra ora sono sottocategorie: si gestiscono in Documenti → Categorie.');
     } elseif ($t === 'articoli') {
         $cod = testo($in['codice'] ?? '', 40, true, 'Codice articolo');
         $desc = testo($in['descrizione'] ?? '', 200, true, 'Descrizione');
@@ -784,8 +782,6 @@ case 'tabella_elimina':
     } elseif ($t === 'servizi') {
         verifica_eliminabile('servizi', $id, 'il servizio', 'rinominalo se serve');
         db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
-    } elseif ($t === 'tipi_allegato') {
-        errore('I tipi di documento ora sono sottocategorie: si gestiscono in Documenti → Categorie.');
     } elseif ($t === 'articoli') {
         della_azienda('articoli', $id, 'Articolo');
         verifica_eliminabile('articoli', $id, 'l\'articolo', 'disattivalo invece di eliminarlo');
@@ -4634,7 +4630,6 @@ case 'mag_dati':
     $u = str_richiedi(); if (!puo($u, 'str_magazzino') && !puo($u, 'str_prestazioni')) errore('Non hai accesso.', 403); $az = AZ(); pr_inizializza($az);
     $mag = db()->query("SELECT * FROM str_magazzini WHERE azienda_id = $az ORDER BY nome")->fetchAll();
     $mz = db()->query("SELECT m.id, m.codice, m.descrizione, m.targa, m.furgone, m.caposquadra_id, CONCAT(d.cognome, ' ', d.nome) capo FROM mezzi m LEFT JOIN v_dipendenti_strade d ON d.id = m.caposquadra_id WHERE m.azienda_id = $az AND m.attivo = 1 ORDER BY m.furgone DESC, m.codice")->fetchAll();
-    $bt = db()->query("SELECT b.*, g.nome mag, m.codice mz, CONCAT(d.cognome, ' ', d.nome) capo, (SELECT COUNT(*) FROM str_bt_righe r WHERE r.bt_id = b.id) n FROM str_bt b LEFT JOIN str_magazzini g ON g.id = b.magazzino_id LEFT JOIN mezzi m ON m.id = b.mezzo_id LEFT JOIN v_dipendenti_strade d ON d.id = b.caposquadra_id WHERE b.azienda_id = $az ORDER BY b.data DESC, b.id DESC LIMIT 300")->fetchAll();
     $MA = []; foreach (db()->query('SELECT magazzino_id, area_id FROM str_magazzino_aree') as $x) $MA[(int)$x['magazzino_id']][] = (int)$x['area_id'];
     $MU = []; foreach (db()->query('SELECT magazzino_id, utente_id FROM str_magazzino_utenti') as $x) $MU[(int)$x['magazzino_id']][] = (int)$x['utente_id'];
     json_out(['magazzini' => array_map(fn($g) => ['id' => (int)$g['id'], 'nome' => $g['nome'], 'indirizzo' => $g['indirizzo'], 'lat' => $g['latitudine'] === null ? null : (float)$g['latitudine'], 'lon' => $g['longitudine'] === null ? null : (float)$g['longitudine'], 'note' => $g['note'] ?? '', 'attivo' => (int)$g['attivo'],
@@ -4644,8 +4639,6 @@ case 'mag_dati':
         'mezzi' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => $m['codice'] . ' · ' . $m['descrizione'] . ($m['targa'] ? ' (' . $m['targa'] . ')' : ''), 'furgone' => (int)$m['furgone'], 'caposquadraId' => (int)($m['caposquadra_id'] ?? 0), 'capo' => $m['capo'] ?? ''], $mz),
         'articoli' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' · ' . $x['descrizione'], 'um' => $x['um']], db()->query("SELECT id, codice, descrizione, um FROM articoli a WHERE azienda_id = $az AND attivo = 1 AND " . in_div('articoli', 'a') . " ORDER BY codice")->fetchAll()),
         'capisquadra' => array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => $d['n']], db()->query("SELECT id, CONCAT(cognome, ' ', nome) n FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza' ORDER BY caposquadra DESC, cognome")->fetchAll()),
-        'documenti' => array_map(fn($b) => ['id' => (int)$b['id'], 'tipo' => $b['tipo'], 'numero' => strtoupper($b['tipo']) . ' ' . $b['anno'] . '/' . $b['numero'], 'data' => $b['data'], 'magazzinoId' => (int)($b['magazzino_id'] ?? 0), 'magazzino' => $b['mag'] ?? '', 'mezzoId' => (int)($b['mezzo_id'] ?? 0), 'mezzo' => $b['mz'] ?? '',
-            'caposquadraId' => (int)($b['caposquadra_id'] ?? 0), 'caposquadra' => $b['capo'] ?? '', 'note' => $b['note'] ?? '', 'righe' => (int)$b['n'], 'creatoDa' => $b['creato_da'], 'creato' => $b['creato']], $bt),
         'modifica' => puo($u, 'str_magazzino', 'M') ? 1 : 0]);
 
 case 'mag_salva':
@@ -4677,48 +4670,6 @@ case 'mag_giacenze':
     json_out(['giacenze' => array_map(function ($x) use ($G, $ult, $az, $tipo, $id, $RIS, $KC) { $ult->execute([$az, $x['id'], $tipo, $id, $tipo, $id]); $R2 = $RIS[(int)$x['id']] ?? [];
         return ['articoloId' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'quantita' => $G[(int)$x['id']], 'ultimo' => $ult->fetchColumn() ?: '',
             'riservata' => round(array_sum($R2), 3), 'riservataPer' => implode(', ', array_map(fn($k, $q) => ($KC[$k] ?? $k) . ': ' . rtrim(rtrim(number_format($q, 3, ',', ''), '0'), ','), array_keys($R2), $R2))]; }, $A)]);
-
-case 'bt':
-    $u = str_richiedi(); if (!puo($u, 'str_magazzino')) errore('Non hai accesso.', 403);
-    $id = (int)($_GET['id'] ?? 0); della_azienda('str_bt', $id, 'Documento');
-    $b = db()->query("SELECT * FROM str_bt WHERE id = $id")->fetch();
-    json_out(['documento' => ['id' => $id, 'tipo' => $b['tipo'], 'numero' => strtoupper($b['tipo']) . ' ' . $b['anno'] . '/' . $b['numero'], 'data' => $b['data'], 'magazzinoId' => (int)($b['magazzino_id'] ?? 0), 'mezzoId' => (int)($b['mezzo_id'] ?? 0), 'caposquadraId' => (int)($b['caposquadra_id'] ?? 0), 'note' => $b['note'] ?? '',
-        'righe' => array_map(fn($r) => ['articoloId' => (int)$r['articolo_id'], 'quantita' => (float)$r['quantita'], 'note' => $r['note']], db()->query("SELECT * FROM str_bt_righe WHERE bt_id = $id ORDER BY ordine, id")->fetchAll())]]);
-
-case 'bt_salva':
-    // BT: scarica il magazzino e carica il mezzo/caposquadra; carico: entrata in magazzino; reso: dal mezzo al magazzino
-    $u = str_richiedi('str_magazzino', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
-    $tipo = in_array($in['tipo'] ?? '', ['bt', 'carico', 'reso'], true) ? $in['tipo'] : 'bt';
-    $data = data_iso($in['data'] ?? '', 'data') ?? errore('Indica la data.');
-    $mag = (int)($in['magazzinoId'] ?? 0); della_azienda('str_magazzini', $mag, 'Magazzino');
-    $mz = (int)($in['mezzoId'] ?? 0) ?: null; if ($tipo !== 'carico') { if (!$mz) errore('Scegli il mezzo.'); della_azienda('mezzi', $mz, 'Mezzo'); }
-    $cs = (int)($in['caposquadraId'] ?? 0) ?: null; if ($cs) della_azienda('dipendenti', $cs, 'Caposquadra');
-    $R = [];
-    foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) { $a2 = (int)($r['articoloId'] ?? 0); if (!$a2) continue; della_azienda('articoli', $a2, 'Articolo');
-        $q = numero_o_null($r['quantita'] ?? null, 'Quantità', 999999); if (!$q || $q <= 0) errore('Riga ' . ($i + 1) . ': indica la quantità.'); $R[] = ['articolo_id' => $a2, 'quantita' => $q, 'note' => testo($r['note'] ?? '', 255, false, 'Note')]; }
-    if (!$R) errore('Aggiungi almeno un articolo.');
-    $pdo = db(); $pdo->beginTransaction();
-    if ($id) { della_azienda('str_bt', $id, 'Documento'); $pdo->prepare('UPDATE str_bt SET tipo = ?, data = ?, magazzino_id = ?, mezzo_id = ?, caposquadra_id = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
-        ->execute([$tipo, $data, $mag, $mz, $cs, testo($in['note'] ?? '', 2000, false, 'Note'), $u['username'], $id]); $pdo->prepare('DELETE FROM str_bt_righe WHERE bt_id = ?')->execute([$id]); }
-    else { $anno = (int)substr($data, 0, 4); $num = (int)$pdo->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM str_bt WHERE azienda_id = $az AND tipo = " . $pdo->quote($tipo) . " AND anno = $anno FOR UPDATE")->fetchColumn();
-        $pdo->prepare('INSERT INTO str_bt (azienda_id, anno, numero, data, tipo, magazzino_id, mezzo_id, caposquadra_id, note, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')
-            ->execute([$az, $anno, $num, $data, $tipo, $mag, $mz, $cs, testo($in['note'] ?? '', 2000, false, 'Note'), $u['username'], $u['username']]); $id = (int)$pdo->lastInsertId(); }
-    $ins = $pdo->prepare('INSERT INTO str_bt_righe (bt_id, articolo_id, quantita, note, ordine) VALUES (?, ?, ?, ?, ?)'); $mov = [];
-    foreach ($R as $i => $r) { $ins->execute([$id, $r['articolo_id'], $r['quantita'], $r['note'], $i + 1]);
-        $mov[] = ['data' => $data, 'articolo_id' => $r['articolo_id'], 'quantita' => $r['quantita'], 'note' => $r['note'],
-            'da_tipo' => ['bt' => 'magazzino', 'carico' => 'esterno', 'reso' => 'mezzo'][$tipo], 'da_id' => ['bt' => $mag, 'carico' => 0, 'reso' => (int)$mz][$tipo],
-            'a_tipo' => ['bt' => 'mezzo', 'carico' => 'magazzino', 'reso' => 'magazzino'][$tipo], 'a_id' => ['bt' => (int)$mz, 'carico' => $mag, 'reso' => $mag][$tipo]]; }
-    mag_movimenti($az, 'bt', $id, $mov, $u['username']);
-    if ($tipo === 'bt' && $cs && $mz) $pdo->prepare('UPDATE mezzi SET caposquadra_id = ?, furgone = 1 WHERE id = ?')->execute([$cs, $mz]);   // il mezzo è il furgone del caposquadra
-    $pdo->commit();
-    registra('bt_salva', "$tipo $id");
-    json_out(['ok' => true, 'id' => $id]);
-
-case 'bt_elimina':
-    $u = str_richiedi('str_magazzino', 'M'); $id = (int)(input()['id'] ?? 0); della_azienda('str_bt', $id, 'Documento');
-    db()->prepare("UPDATE str_rmag SET stato = 'prelievo', bt_id = NULL WHERE bt_id = ?")->execute([$id]);   // la richiesta del magazzino torna in prelievo
-    db()->prepare("DELETE FROM str_movimenti WHERE doc_tipo = 'bt' AND doc_id = ?")->execute([$id]); db()->prepare('DELETE FROM str_bt WHERE id = ?')->execute([$id]);
-    registra('bt_elimina', "documento $id"); json_out(['ok' => true]);
 
 /* ================= motore documenti: magazzino, acquisti, vendite ================= */
 case 'md_dati':
@@ -7216,9 +7167,6 @@ function azzera_gruppi(): array
             ['allegati', "tipo = 'str_anomalia' AND ref_id IN (SELECT id FROM str_anomalie WHERE azienda_id = :az)", 'foto delle anomalie'], ['str_anomalie', 'azienda_id = :az', 'anomalie dei mezzi']]];
         $G['str_documenti'] = ['titolo' => 'Documenti: ordini, DDT, fatture, richieste, liste di prelievo e scarichi', 'descrizione' => 'tutti i documenti del motore documenti con le righe e i movimenti di magazzino che hanno generato (tipi di documento, causali e magazzini restano)', 'tabelle' => [
             ['str_movimenti', "azienda_id = :az AND doc_tipo = 'md'", 'movimenti di magazzino'], ['md_righe', 'testa_id IN (SELECT id FROM md_teste WHERE azienda_id = :az)', 'righe'], ['md_teste', 'azienda_id = :az', 'documenti']]];
-        $G['str_magazzino'] = ['titolo' => 'BT e movimenti di magazzino', 'descrizione' => 'BT, carichi e resi con i movimenti (le giacenze ripartono da zero; l\'anagrafica dei magazzini resta)', 'tabelle' => [
-            ['str_rmag_righe', 'rmag_id IN (SELECT id FROM str_rmag WHERE azienda_id = :az)', ''], ['str_rmag', 'azienda_id = :az', 'richieste al magazzino'],
-            ['str_movimenti', "azienda_id = :az AND doc_tipo = 'bt'", 'movimenti'], ['str_bt_righe', 'bt_id IN (SELECT id FROM str_bt WHERE azienda_id = :az)', 'righe'], ['str_bt', 'azienda_id = :az', 'documenti']]];
         $HR = '(SELECT id FROM str_hr_richieste WHERE azienda_id = :az)';
         $G['str_selezione'] = ['titolo' => 'Selezione e assunzioni', 'descrizione' => 'richieste al personale, candidati, proposte e lettere di assunzione con il loro storico (modelli e moduli restano; i dipendenti potenziali restano nel Personale)', 'tabelle' => [
             ['str_hr_storico', "(oggetto = 'richiesta' AND ref_id IN $HR) OR (oggetto = 'lettera' AND ref_id IN (SELECT id FROM str_hr_lettere WHERE azienda_id = :az)) OR (oggetto = 'candidato' AND ref_id IN (SELECT id FROM str_hr_candidati WHERE richiesta_id IN $HR))", 'righe di storico'],

@@ -108,6 +108,26 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
 {
     if ($v < 73) riorg_1c($pdo, $T);   // v73: dipendenti in un'anagrafica unica per azienda, abbinati alle divisioni
     if ($v < 74) riorg_1d($pdo, $T);   // v74: cantieri in una tabella unica (azienda, divisione) con le estensioni Facility e Strade
+    if ($v < 75) riorg_1e($pdo);       // v75: via le tabelle della struttura precedente
+}
+
+/* ---------------- fase 1E: tabelle della struttura precedente ---------------- */
+/** Tabelle sostituite: ruoli e permessi (ora per divisione), accessi ai programmi (ora divisioni), tipi di allegato (ora sottocategorie dei documenti),
+ *  attività extra (ora richieste extra), BT e richieste al magazzino (ora nel motore documenti). Si eliminano solo se vuote o già trasferite. */
+const RIORG_VECCHIE = ['utenti_programmi' => 1, 'permessi' => 1, 'ruoli' => 1, 'tipi_allegato' => 1, 'attivita_extra' => 0, 'str_rmag_righe' => 0, 'str_rmag' => 0, 'str_bt_righe' => 0, 'str_bt' => 0];
+function riorg_1e(PDO $pdo): void
+{
+    $md = (int)$pdo->query("SELECT COUNT(*) FROM impostazioni WHERE chiave LIKE 'md_migrato_%'")->fetchColumn();
+    foreach (RIORG_VECCHIE as $t => $giaTrasferita) {
+        if (!tabella_esiste($t)) continue;
+        $n = (int)$pdo->query("SELECT COUNT(*) FROM $t")->fetchColumn();
+        // i dati di BT e richieste al magazzino sono stati copiati nel motore documenti (md_migra) se l'azienda lo ha inizializzato
+        $ok = $giaTrasferita || $n === 0 || (str_starts_with($t, 'str_') && $md);
+        if (!$ok) { error_log("riorg_1e: $t non eliminata ($n righe)"); continue; }
+        foreach ($pdo->query("SELECT TABLE_NAME, CONSTRAINT_NAME FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = " . $pdo->quote($t))->fetchAll() as $f)
+            $pdo->exec("ALTER TABLE `{$f['TABLE_NAME']}` DROP FOREIGN KEY `{$f['CONSTRAINT_NAME']}`");
+        $pdo->exec("DROP TABLE $t");
+    }
 }
 
 /* ---------------- fase 1C: dipendenti (persona unica per azienda) ---------------- */

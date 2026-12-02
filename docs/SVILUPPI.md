@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v122 — Riorganizzazione, fase 1E: via le tabelle della struttura precedente (schema 75)
+
+- Eliminate (restano nei backup): `ruoli`, `permessi`, `utenti_programmi` (sostituite da ruoli e permessi per divisione), `tipi_allegato` (ora sottocategorie dei documenti), `attivita_extra` (ora richieste extra), `str_bt`, `str_bt_righe`, `str_rmag`, `str_rmag_righe` (ora nel motore documenti). L'aggiornamento elimina una tabella solo se è vuota o se i dati sono già stati trasferiti.
+- Tolto il codice che le usava: vecchie funzioni dei BT (`bt`, `bt_salva`, `bt_elimina`, `mag_bt_crea`), permessi e ruoli globali, finestra nascosta dei tipi di allegato, gruppo «BT e movimenti» dell'azzeramento; l'analisi dei dati legge le viste dei cantieri.
+
 ### v121 — Riorganizzazione, fase 1D: anagrafica unica dei cantieri (schema 74)
 
 - `cantieri` è ora la tabella unica dei cantieri di tutte le divisioni (dalla tabella dei cantieri Strade, id conservati), con `divisione_id`; i 33 cantieri Facility aggiunti con nuovi id (vecchio id + 12202) e codice = codice Project oppure «FM-numero riga». Codice univoco per azienda e divisione.
@@ -529,6 +534,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v119 | 02/12/2026 | 72 | aggiorna.php, api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/presenze.php, lib/record.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v120 | 02/12/2026 | 73 | aggiorna.php, api.php, lib/core.php, lib/eventi.php, lib/hr.php, lib/integrita.php, lib/motore_doc.php, lib/personale.php, lib/record.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v121 | 02/12/2026 | 74 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/posta.php, lib/presenze.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php, lib/storico.php, lib/strade.php |
+| v122 | 02/12/2026 | 75 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

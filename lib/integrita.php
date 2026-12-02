@@ -30,7 +30,6 @@ const USI_RECORD = [
         ['str_attuativi', 'committente_id = ?', 'attuativo (Strade)', 'attuativi (Strade)'],
         ['str_odl', 'committente_id = ?', 'ODL (Strade)', 'ODL (Strade)'],
         ['str_listini', 'committente_id = ?', 'listino (Strade)', 'listini (Strade)'],
-        ['attivita_extra', 'cliente_id = ?', 'attività extra storica', 'attività extra storiche'],
         ['documenti_link', "oggetto = 'cliente' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'cantieri' => [

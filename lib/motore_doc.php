@@ -299,7 +299,7 @@ function md_migra(int $az, string $chi): void
     if (impostazione("md_migrato_$az", '') !== '') return;
     $pdo = db(); $mapBt = [];
     $TIP = ['bt' => ['SM', 'TRF_FURG', 'magazzino', 'mezzo'], 'carico' => ['CM', 'CAR_MAG', '', 'magazzino'], 'reso' => ['RS', 'RESO_FURG', 'mezzo', 'magazzino']];
-    foreach ($pdo->query("SELECT * FROM str_bt WHERE azienda_id = $az ORDER BY id")->fetchAll() as $b) {
+    if (tabella_esiste('str_bt')) foreach ($pdo->query("SELECT * FROM str_bt WHERE azienda_id = $az ORDER BY id")->fetchAll() as $b) {
         [$tc, $cc, $ot, $dt] = $TIP[$b['tipo']] ?? $TIP['bt'];
         $t = md_tipo($az, $tc); $c = md_causale_cod($az, $cc);
         $orig = $ot === 'magazzino' ? $b['magazzino_id'] : ($ot === 'mezzo' ? $b['mezzo_id'] : null); $dest = $dt === 'magazzino' ? $b['magazzino_id'] : ($dt === 'mezzo' ? $b['mezzo_id'] : null);
@@ -310,7 +310,7 @@ function md_migra(int $az, string $chi): void
         md_righe_scrivi($nid, $R);
         $pdo->prepare("UPDATE str_movimenti SET doc_tipo = 'md', doc_id = ? WHERE doc_tipo = 'bt' AND doc_id = ?")->execute([$nid, $b['id']]);
     }
-    foreach ($pdo->query("SELECT * FROM str_rmag WHERE azienda_id = $az ORDER BY id")->fetchAll() as $q) {
+    if (tabella_esiste('str_rmag')) foreach ($pdo->query("SELECT * FROM str_rmag WHERE azienda_id = $az ORDER BY id")->fetchAll() as $q) {
         $t = md_tipo($az, 'RM');
         $pdo->prepare("INSERT INTO md_teste (azienda_id, tipo_id, anno, numero, data, stato, orig_tipo, orig_id, dest_tipo, dest_id, cantiere_id, caposquadra_id, squadra_id, note, creato, creato_da, aggiornato, aggiornato_da, confermato_il, confermato_da) VALUES (?, ?, ?, ?, ?, ?, 'magazzino', ?, 'mezzo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
             ->execute([$az, $t['id'], $q['anno'], md_numero_nuovo($az, (int)$t['id'], (int)$q['anno']), $q['data'], ['richiesta' => 'confermato', 'prelievo' => 'confermato', 'evasa' => 'evaso', 'annullata' => 'annullato'][$q['stato']] ?? 'confermato',

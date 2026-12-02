@@ -582,17 +582,3 @@ function sq_rmag_genera(int $sid, string $chi): string
     } else md_crea($az, 'RM', $h + ['stato' => 'confermato'], $R, $chi);
     return '';
 }
-/** Crea un BT (magazzino → mezzo) con le righe [articolo_id, quantita, note]: movimenti e furgone del caposquadra. */
-function mag_bt_crea(int $az, string $data, int $mag, int $mz, ?int $cs, array $R, string $note, string $chi): int
-{
-    $pdo = db(); $anno = (int)substr($data, 0, 4);
-    $num = (int)$pdo->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM str_bt WHERE azienda_id = $az AND tipo = 'bt' AND anno = $anno FOR UPDATE")->fetchColumn();
-    $pdo->prepare("INSERT INTO str_bt (azienda_id, anno, numero, data, tipo, magazzino_id, mezzo_id, caposquadra_id, note, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, 'bt', ?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)")
-        ->execute([$az, $anno, $num, $data, $mag, $mz, $cs, $note, $chi, $chi]); $id = (int)$pdo->lastInsertId();
-    $ins = $pdo->prepare('INSERT INTO str_bt_righe (bt_id, articolo_id, quantita, note, ordine) VALUES (?, ?, ?, ?, ?)'); $mov = [];
-    foreach (array_values($R) as $i => $r) { $ins->execute([$id, $r['articolo_id'], $r['quantita'], $r['note'] ?? '', $i + 1]);
-        $mov[] = ['data' => $data, 'articolo_id' => $r['articolo_id'], 'quantita' => $r['quantita'], 'note' => $r['note'] ?? '', 'da_tipo' => 'magazzino', 'da_id' => $mag, 'a_tipo' => 'mezzo', 'a_id' => $mz]; }
-    mag_movimenti($az, 'bt', $id, $mov, $chi);
-    if ($cs) $pdo->prepare('UPDATE mezzi SET caposquadra_id = ?, furgone = 1 WHERE id = ?')->execute([$cs, $mz]);
-    return $id;
-}

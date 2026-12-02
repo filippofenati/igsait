@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v121">
+<link rel="stylesheet" href="assets/app.css?v=v122">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -351,7 +351,7 @@
         <div class="card"><h2>Aree</h2><p class="note">Le aree ora sono di ogni azienda e divisione e si creano e modificano in <b>Amministrazione → Aree</b> (amministratore generale o di azienda).</p></div>
         <div class="card"><h2>Tipi di servizio</h2><p class="note">Pulizie, facchinaggio, verde… da indicare sul cantiere.</p><div id="tbServizi"></div></div>
         <div class="card"><h2>Frequenze di fatturazione</h2><p class="note">Ogni quanti mesi si fattura un canone.</p><div id="tbFreq"></div></div>
-        <div class="card wide"><h2>Tipi di documento</h2><p class="note">I tipi dei documenti dei clienti (es. Contratto, Capitolato) e degli allegati delle richieste extra (es. Rapportino, Preventivo) ora sono sottocategorie della gestione documentale, insieme a tutte le altre categorie.</p><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" data-view-go="doccategorie">Apri Categorie dei documenti</button></div><div id="tbTipiAll" hidden></div></div>
+        <div class="card wide"><h2>Tipi di documento</h2><p class="note">I tipi dei documenti dei clienti (es. Contratto, Capitolato) e degli allegati delle richieste extra (es. Rapportino, Preventivo) ora sono sottocategorie della gestione documentale, insieme a tutte le altre categorie.</p><div class="actions" style="justify-content:flex-start"><button class="btn" type="button" data-view-go="doccategorie">Apri Categorie dei documenti</button></div></div>
         <div class="card wide"><h2>Giustificativi di assenza</h2>
           <p class="note"><b>Giornata</b> (es. ML, FE, 104): vale per tutta la giornata e viene riportato su tutti i cantieri del dipendente in quel giorno. <b>A ore</b> (es. RO): vale solo per il cantiere e il giorno in cui è inserito e va seguito dalle ore, es. RO1 o RO1,5; le ore lavorate diventano le ore previste meno le ore di permesso. <b>Ore lavorate</b> (es. N): ore lavorate con un codice, es. N2 = 2 ore notturne.</p>
           <div class="tscroll" id="tbGiust"></div></div>
@@ -816,6 +816,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v121"></script>
+<script src="assets/app.js?v=v122"></script>
 </body>
 </html>

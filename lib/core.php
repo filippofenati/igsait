@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 74;
+const SCHEMA_VERSIONE = 75;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -321,26 +321,6 @@ const LIVELLI_STR = ['aq' => 'Accordo quadro', 'att' => 'Attuativo', 'odl' => 'O
 const STATI_STR_CONTRATTO = ['attivo' => 'Attivo', 'sospeso' => 'Sospeso', 'concluso' => 'Concluso'];
 const SCOPI_CONTATTO = ['ordini' => 'Ordini', 'preventivi' => 'Preventivi / offerte', 'amministrazione' => 'Amministrazione', 'alert' => 'Avvisi (alert)', 'pec' => 'PEC', 'tecnico' => 'Tecnico / cantiere'];
 
-/** Tabella completa dei permessi (default + personalizzazioni salvate). */
-function permessi_tutti(): array
-{
-    static $p = null;
-    if ($p !== null) return $p;
-    $p = [];
-    foreach (array_keys(ruoli_tutti()) as $r) foreach (FUNZIONI as $f => $x) $p[$r][$f] = $r === 'admin' ? 'M' : (PERMESSI_DEFAULT[$r][$f] ?? ($f === 'canoni_importi' ? 'M' : 'N'));
-    foreach (db()->query('SELECT ruolo, funzione, livello FROM permessi') as $x)
-        if ($x['ruolo'] !== 'admin' && isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) $p[$x['ruolo']][$x['funzione']] = $x['livello'];
-    return $p;
-}
-/** Ruoli definiti nella tabella "ruoli" (codice => nome); admin sempre presente. */
-function ruoli_tutti(): array
-{
-    static $r = null;
-    if ($r !== null) return $r;
-    $r = tabella_esiste('ruoli') ? array_column(db()->query('SELECT codice, nome FROM ruoli ORDER BY ordine, nome')->fetchAll(), 'nome', 'codice') : RUOLI;
-    if (!isset($r['admin'])) $r = ['admin' => 'Admin'] + $r;
-    return $r;
-}
 
 /* ================= programmi (Facility Management, Dati Project, ...) =================
    Per ogni utente e programma: N nessun accesso, L consultazione, M gestione. L'admin ha sempre tutto. */
