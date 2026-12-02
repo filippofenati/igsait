@@ -12,7 +12,7 @@ Richiesta di Filippo: togliere «Verifica», un solo pulsante «Segnaletica» co
 - Esempi reali: T06 decrescente 13+200 → 2 corsie con emergenza, svincolo vicino; A14 crescente 111+000 → 3 corsie, carreggiata 14 m, inizio della corsia di decelerazione al 110+966.
 - Corretto: il portale rispondeva vuoto quando la sessione dell'applicazione scadeva; ora il programma la riprepara da solo.
 - Provato: un solo pulsante, analisi automatica all'apertura, criteri e proposte (anche cambiando la corsia interessata), scelta e salvataggio dello schema, colonna «Da usare», nuova indicazione a mano, anteprima con striscia e schema, stampa dell'anteprima, nuova analisi che conserva le scelte, programma stampato, «mia giornata», migrazione su copia dei dati di produzione, dati reali del portale dal server. Pubblicato con backup; schema 88.
-- Nota: la corrispondenza «corsia 1 = marcia, ultima = sorpasso, in mezzo = centrale» è un'ipotesi: se nei vostri programmi la numerazione è diversa, ditemelo.
+- Numerazione delle corsie nella descrizione dei lavori: corsia 1 = marcia, ultima = sorpasso, quelle in mezzo = centrale. **Confermata da Filippo** il 02/12/2026: resta così.
 
 ## v136 — 02/12/2026 — indicazioni di posizionamento della segnaletica e informazioni di sicurezza (schema 87)
 
