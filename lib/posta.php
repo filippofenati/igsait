@@ -352,8 +352,8 @@ function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'
                 mb_substr('Creata dalla mail. Riconoscimento: ' . implode('; ', $note), 0, 5000), $az, $anno, $num, $chi, $chi]);
         $sid = (int)$pdo->lastInsertId();
         $pdo->prepare("INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, 'aperta', 'Segnalazione registrata dalla mail', UTC_TIMESTAMP(), ?)")->execute([$sid, $chi]);
-        $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES ('segnalazione', ?, ?, ?, ?, ?, 'email', ?)"); $ord = 0;
-        foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$sid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], ++$ord]);
+        $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('segnalazione', ?, ?, ?, ?, ?, 'email', ?, ?, ?)"); $ord = 0;
+        foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$sid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], ++$ord, $az, divisione_di($az, 'facility')]);
         $pdo->prepare("UPDATE posta_arrivo SET stato = 'smistata', creata_come = 'segnalazione', azienda_id = ?, segnalazione_id = ?, smistata_da = ?, smistata_il = UTC_TIMESTAMP() WHERE id = ?")->execute([$az, $sid, $chi, $pid]);
         $pdo->commit();
         return [$sid, sprintf('S%d/%03d', $anno, $num)];
@@ -364,8 +364,8 @@ function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'
         ->execute([$anno, $num, $A['data'], $cli, $dest, $cant ?: null, $serv, $ogg, mb_substr($intest . $desc, 0, 10000), $cliFatt, $chi, $az, mb_substr($A['da'], 0, 200), $P['message_id'], mb_substr(implode('; ', $note), 0, 2000)]);
     $rid = (int)$pdo->lastInsertId();
     $cat = posta_categoria_email(); $ord = 0;
-    $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, tipo_allegato_id, ordine) VALUES ('richiesta', ?, ?, ?, ?, ?, ?, ?, ?)");
-    foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$rid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], 'email', !empty($f['email']) ? $cat : null, ++$ord]);
+    $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, ordine, azienda_id, divisione_id) VALUES ('richiesta', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$rid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], 'email', !empty($f['email']) ? $cat : null, ++$ord, $az, divisione_di($az, 'facility')]);
     $pdo->prepare("UPDATE posta_arrivo SET stato = 'smistata', creata_come = 'richiesta', azienda_id = ?, richiesta_id = ?, smistata_da = ?, smistata_il = UTC_TIMESTAMP() WHERE id = ?")->execute([$az, $rid, $chi, $pid]);
     $pdo->commit();
     return [$rid, sprintf('%d/%03d', $anno, $num)];

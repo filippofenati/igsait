@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 75** (138 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 76** (138 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -2131,11 +2131,10 @@ Tutti i file caricati (allegati, con tipo e riferimento), archivio documentale c
 ```mermaid
 erDiagram
     allegati ||--o{ documenti_link : "allegato_id"
-    aziende ||--o{ allegati : "azienda_id (logica)"
-    divisioni ||--o{ allegati : "divisione_id (logica)"
+    aziende ||--o{ allegati : "azienda_id"
+    divisioni ||--o{ allegati : "divisione_id"
     divisioni ||--o{ doc_categorie : "divisione_id (logica)"
-    doc_categorie ||--o{ allegati : "categoria_id (logica)"
-    doc_categorie ||--o{ allegati : "tipo_allegato_id"
+    doc_categorie ||--o{ allegati : "categoria_id"
 ```
 
 ### `allegati`
@@ -2153,17 +2152,16 @@ Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nom
 | `dimensione` | int(11) |  | \\N |  |
 | `caricato` | datetime |  | current_timestamp() |  |
 | `caricato_da` | varchar(60) |  | '' |  |
-| `tipo_allegato_id` | int(11) | sì | NULL | → `doc_categorie.id` |
 | `ordine` | int(11) |  | 0 |  |
 | `gruppo` | varchar(5) |  | '' |  |
-| `categoria_id` | int(11) | sì | NULL | → `doc_categorie` (logica) |
+| `categoria_id` | int(11) | sì | NULL | → `doc_categorie.id` |
 | `descrizione` | varchar(255) |  | '' |  |
 | `data_doc` | date | sì | NULL |  |
 | `scadenza` | date | sì | NULL |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
-| `divisione_id` | int(11) | sì | NULL | → `divisioni` (logica) |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
 
-Relazioni: `tipo_allegato_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null); `categoria_id` → `doc_categorie` (relazione logica (gestita dal programma)); `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `divisione_id` → `divisioni` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `categoria_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null)
 
 ### `documenti_link`
 

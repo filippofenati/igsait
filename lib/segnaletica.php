@@ -433,12 +433,12 @@ function sg_righe_input(array $r): array
         'attivo' => array_key_exists('attivo', $r) && empty($r['attivo']) ? 0 : 1];
 }
 /** Salva un file come allegato (contenuto binario). */
-function sg_allegato_scrivi(string $tipo, int $ref, string $nome, string $bin, string $mime, string $chi): int
+function sg_allegato_scrivi(string $tipo, int $ref, string $nome, string $bin, string $mime, string $chi, int $az): int
 {
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
     if (file_put_contents(cartella_allegati() . '/' . $file, $bin) === false) throw new RuntimeException('impossibile scrivere il file');
-    db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$tipo, $ref, mb_substr($nome, 0, 200), $file, $mime, strlen($bin), mb_substr($chi, 0, 60)]);
+    db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$tipo, $ref, mb_substr($nome, 0, 200), $file, $mime, strlen($bin), mb_substr($chi, 0, 60), $az, divisione_di($az, 'strade')]);
     return (int)db()->lastInsertId();
 }
 /**
@@ -464,13 +464,13 @@ function sg_importa(int $az, array $in, string $chi): array
         if (!empty($r['immagine'])) { $bin = base64_decode((string)$r['immagine'], true); if ($bin === false || strlen($bin) > 8 * 1024 * 1024) continue;
             $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bin) ?: ''; if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) continue;
             $st = db()->prepare("SELECT file FROM allegati WHERE tipo = 'str_segn_img' AND ref_id = ?"); $st->execute([$rid]); foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $f) @unlink(cartella_allegati() . '/' . $f);
-            db()->prepare("DELETE FROM allegati WHERE tipo = 'str_segn_img' AND ref_id = ?")->execute([$rid]); sg_allegato_scrivi('str_segn_img', $rid, preg_replace('/[^A-Za-z0-9._-]/', '_', $c['codice']) . ($mime === 'image/png' ? '.png' : '.jpg'), $bin, $mime, $chi); $img++; }
+            db()->prepare("DELETE FROM allegati WHERE tipo = 'str_segn_img' AND ref_id = ?")->execute([$rid]); sg_allegato_scrivi('str_segn_img', $rid, preg_replace('/[^A-Za-z0-9._-]/', '_', $c['codice']) . ($mime === 'image/png' ? '.png' : '.jpg'), $bin, $mime, $chi, $az); $img++; }
     }
     $na = 0;   // documenti del cliente allegati alla testa (si salta un file con lo stesso nome già presente)
     foreach ((array)($in['allegati'] ?? []) as $f) { $nome = mb_substr(preg_replace('/[^\p{L}\p{N} ._()\'’-]/u', '_', (string)($f['nome'] ?? 'documento.pdf')), 0, 200);
         $st = db()->prepare("SELECT 1 FROM allegati WHERE tipo = 'str_segn' AND ref_id = ? AND nome = ?"); $st->execute([$did, $nome]); if ($st->fetch()) continue;
         $bin = base64_decode((string)($f['contenuto'] ?? ''), true); if ($bin === false || $bin === '') continue; $mime = (new finfo(FILEINFO_MIME_TYPE))->buffer($bin) ?: 'application/octet-stream';
-        if ($mime !== 'application/pdf') continue; sg_allegato_scrivi('str_segn', $did, $nome, $bin, $mime, $chi); $na++; }
+        if ($mime !== 'application/pdf') continue; sg_allegato_scrivi('str_segn', $did, $nome, $bin, $mime, $chi, $az); $na++; }
     return ['documento' => $did, 'cliente' => $cli, 'righe' => $n, 'immagini' => $img, 'allegati' => $na];
 }
 

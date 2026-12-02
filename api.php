@@ -900,7 +900,7 @@ case 'rapportini':
     $all = [];
     if ($rows) {
         $ids = implode(',', array_map(fn($r) => (int)$r['id'], $rows));
-        foreach (db()->query("SELECT a.id, a.ref_id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.tipo_allegato_id, t.nome AS tipo_nome FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.tipo_allegato_id WHERE a.tipo = 'rapportino' AND a.ref_id IN ($ids) ORDER BY a.id") as $a) $all[(int)$a['ref_id']][] = allegato_json($a);
+        foreach (db()->query("SELECT a.id, a.ref_id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.categoria_id, t.nome AS tipo_nome FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.categoria_id WHERE a.tipo = 'rapportino' AND a.ref_id IN ($ids) ORDER BY a.id") as $a) $all[(int)$a['ref_id']][] = allegato_json($a);
         $celle = [];
         foreach (db()->query("SELECT ce.rapportino_id, ce.anno, ce.mese, ce.giorno, ce.riga, COALESCE(rm.dipendente, an.dipendente, '') AS dipendente, cm.valore
             FROM collegamenti_extra ce LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
@@ -1111,8 +1111,8 @@ case 'allegato_carica':
         if (!move_uploaded_file($files['tmp_name'][$i], cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file sul server.', 500);
         $nomeOk = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$nome)), 0, 200);
         $ord = (int)db()->query('SELECT COALESCE(MAX(ordine),0) + 1 o FROM allegati WHERE tipo = ' . db()->quote($tipo) . ' AND ref_id = ' . (int)$ref)->fetch()['o'];
-        db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, tipo_allegato_id, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$tipo, $ref, $nomeOk, $file, $mime, (int)$files['size'][$i], $u['username'], $tipoAll, $ord]);
+        db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute(array_merge([$tipo, $ref, $nomeOk, $file, $mime, (int)$files['size'][$i], $u['username'], $tipoAll, $ord], all_ctx($tipo)));
         $nuovi[] = (int)db()->lastInsertId();
         $salvati++;
     }
@@ -1167,7 +1167,7 @@ case 'allegato_classifica':
     $a = $st->fetch();
     if (!$a) errore('Allegato non trovato.', 404);
     richiesta_visibile($u, (int)$a['ref_id']);
-    db()->prepare('UPDATE allegati SET tipo_allegato_id = ? WHERE id = ?')->execute([tipo_documento_valido($in['tipoAllegatoId'] ?? 0, 'richiesta'), $a['id']]);
+    db()->prepare('UPDATE allegati SET categoria_id = ? WHERE id = ?')->execute([tipo_documento_valido($in['tipoAllegatoId'] ?? 0, 'richiesta'), $a['id']]);
     json_out(['ok' => true]);
 
 case 'allegato_elimina':
@@ -3329,8 +3329,8 @@ case 'preventivo_revisione':
         $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
         @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0750, true);
         if (!@copy($src, cartella_allegati() . '/' . $file)) continue;
-        $pdo->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$a['tipo'], $nuovo, $a['nome'], $file, $a['mime'], $a['dimensione'], $u['username'], $a['ordine']]);
+        $pdo->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute(array_merge([$a['tipo'], $nuovo, $a['nome'], $file, $a['mime'], $a['dimensione'], $u['username'], $a['ordine']], all_ctx($a['tipo'])));
     }
     $pdo->commit();
     registra('preventivo_revisione', "{$p['numero']}/$rev");
@@ -4595,7 +4595,7 @@ case 'tb_anomalia':
         foreach (array_keys($f['name']) as $i) { if ($n >= 6 || $f['error'][$i] !== UPLOAD_ERR_OK || $f['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($f['tmp_name'][$i]) ?: ''; if (!isset($ammessi[$mime])) continue;
             $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
             if (!move_uploaded_file($f['tmp_name'][$i], cartella_allegati() . '/' . $file)) continue;
-            db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES ('str_anomalia', ?, ?, ?, ?, ?, ?, ?)")->execute([$id, mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$f['name'][$i])), 0, 200), $file, $mime, (int)$f['size'][$i], mb_substr($chi, 0, 60), ++$n]); } }
+            db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('str_anomalia', ?, ?, ?, ?, ?, ?, ?, ?, ?)")->execute(array_merge([$id, mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$f['name'][$i])), 0, 200), $file, $mime, (int)$f['size'][$i], mb_substr($chi, 0, 60), ++$n], all_ctx('str_anomalia'))); } }
     registra('anomalia_nuova', "$id $targa (link)"); json_out(['ok' => true, 'id' => $id, 'foto' => $n]);
 
 case 'tb_link':
@@ -6737,13 +6737,13 @@ function richiesta_json_base(array $r): array
 function allegato_json(array $a): array
 {
     return ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
-        'tipoAllegatoId' => (int)($a['tipo_allegato_id'] ?? 0), 'tipoAllegato' => $a['tipo_nome'] ?? ''];
+        'tipoAllegatoId' => (int)($a['categoria_id'] ?? 0), 'tipoAllegato' => $a['tipo_nome'] ?? ''];
 }
 
 function allegati_di(string $tipo, int $ref): array
 {
-    $st = db()->prepare('SELECT a.id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.tipo_allegato_id, t.nome AS tipo_nome, COALESCE(t.in_fatturazione, 0) AS in_fatturazione
-        FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.tipo_allegato_id WHERE a.tipo = ? AND a.ref_id = ? ORDER BY a.id');
+    $st = db()->prepare('SELECT a.id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.categoria_id, t.nome AS tipo_nome, COALESCE(t.in_fatturazione, 0) AS in_fatturazione
+        FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.categoria_id WHERE a.tipo = ? AND a.ref_id = ? ORDER BY a.id');
     $st->execute([$tipo, $ref]);
     return $st->fetchAll();
 }
@@ -7499,7 +7499,7 @@ function documenti_elenco(array $u): array
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $puo = ['ric' => puo($u, 'richieste') || puo($u, 'rapportini'), 'ana' => puo($u, 'anagrafiche'), 'prev' => puo($u, 'preventivi'), 'contr' => puo($u, 'contratti'), 'segn' => puo($u, 'segnalazioni')];
     $docs = [];
-    foreach ($q('SELECT id, tipo, ref_id, nome, mime, dimensione, caricato, caricato_da, tipo_allegato_id, categoria_id, descrizione, data_doc, scadenza, azienda_id, divisione_id FROM allegati ORDER BY id DESC') as $a) {
+    foreach ($q('SELECT id, tipo, ref_id, nome, mime, dimensione, caricato, caricato_da, categoria_id, descrizione, data_doc, scadenza, azienda_id, divisione_id FROM allegati WHERE azienda_id = ? AND (divisione_id IS NULL OR divisione_id = ?) ORDER BY id DESC', [$az, $dvId]) as $a) {
         $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $origine = ''; $apri = null; $catDef = 'Altro'; $data = $a['data_doc']; $scad = $a['scadenza']; $descr = $a['descrizione'];
         if ($t === 'documento') { if ((int)$a['azienda_id'] !== $az || ($a['divisione_id'] !== null && (int)$a['divisione_id'] !== $dvId)) continue; $origine = 'Gestione documentale'; }
         elseif ($t === 'richiesta') { if (!$puo['ric'] || !isset($O['richiesta'][$ref])) continue; $R['richiesta'][] = $ref; $origine = 'Richiesta extra'; $apri = ['richiesta', $ref]; $catDef = 'Richiesta extra'; }
@@ -7520,7 +7520,7 @@ function documenti_elenco(array $u): array
         foreach ($R as $k => $v) $R[$k] = array_values(array_unique(array_filter($v, fn($i) => isset($O[$k][$i]))));
         if ($conArea && !empty($R['cantiere']) && !array_filter($R['cantiere'], fn($i) => isset($vis[$i]))) continue;
         // categoria: quella scelta; per documenti dei clienti e allegati delle richieste il loro tipo (sottocategoria); altrimenti per nome
-        $tipoCat = $t === 'cliente' ? (int)($dc[$ref]['tipo_id'] ?? 0) : (in_array($t, ['richiesta', 'rapportino'], true) ? (int)($a['tipo_allegato_id'] ?? 0) : 0);
+        $tipoCat = $t === 'cliente' ? (int)($dc[$ref]['tipo_id'] ?? 0) : (in_array($t, ['richiesta', 'rapportino'], true) ? (int)($a['categoria_id'] ?? 0) : 0);
         $cid = $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]) ? (int)$a['categoria_id'] : ($tipoCat && isset($cat[$tipoCat]) ? $tipoCat : $catDi($catDef));
         $docs[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
             'tipo' => $t, 'origine' => $origine, 'apri' => $apri, 'categoriaId' => $cid, 'categoriaImpostata' => $a['categoria_id'] !== null, 'descrizione' => $descr,
@@ -7707,7 +7707,7 @@ function hr_allegato_salva(string $tipo, int $ref, string $path, string $nome, s
     $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir)) @mkdir($dir, 0750, true);
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
     if (!copy($path, cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file sul server.', 500);
-    db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, 1)')->execute([$tipo, $ref, mb_substr($nome, 0, 200), $file, $mime, (int)filesize($path), $chi]);
+    db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)')->execute(array_merge([$tipo, $ref, mb_substr($nome, 0, 200), $file, $mime, (int)filesize($path), $chi], all_ctx($tipo)));
     return (int)db()->lastInsertId();
 }
 /** Dipendente in forma breve per le liste della selezione. */
@@ -7864,7 +7864,7 @@ function str_prestazione_meteo(int $id, string $chi): string
     $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir)) @mkdir($dir, 0750, true);
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
     if (file_put_contents(cartella_allegati() . '/' . $file, $svg) !== false)
-        db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine) VALUES ('str_prest', ?, ?, ?, 'image/svg+xml', ?, ?, 0)")->execute([$id, 'Meteo_' . $p['data'] . '.svg', $file, strlen($svg), $chi]);
+        db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('str_prest', ?, ?, ?, 'image/svg+xml', ?, ?, 0, ?, ?)")->execute(array_merge([$id, 'Meteo_' . $p['data'] . '.svg', $file, strlen($svg), $chi], all_ctx('str_prest', (int)$p['azienda_id'])));
     return '';
 }
 function str_prestazione_json(array $p, bool $righe = false): array
@@ -8373,7 +8373,7 @@ function documenti_elenco_strade(array $u): array
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM documenti_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
     $docs = [];
-    foreach ($q("SELECT * FROM allegati WHERE (tipo = 'documento' AND azienda_id = ? AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl') ORDER BY id DESC", [$az, $dv['id']]) as $a) {
+    foreach ($q("SELECT * FROM allegati WHERE azienda_id = ? AND ((tipo = 'documento' AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl')) ORDER BY id DESC", [$az, $dv['id']]) as $a) {
         $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $apri = null; $catDef = 'Altro'; $catFissa = null; $dd = null;
         if ($t === 'documento') $origine = 'Gestione documentale';
         elseif ($t === 'str_dipdoc') { $dd = $dipDoc[$ref] ?? null; if (!$dd || ((int)$dd['sensibile'] && !$sens) || !isset($O['str_dipendente'][(int)$dd['dipendente_id']])) continue;

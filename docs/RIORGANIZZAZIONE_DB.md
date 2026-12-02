@@ -35,6 +35,7 @@ Obiettivo: un database ordinato, senza doppioni per divisione, secondo le regole
 - 1C (v120, schema 73): anagrafica unica dei dipendenti, `dipendenti_divisioni` (area, caposquadra), viste `v_dipendenti_strade` / `v_dipendenti_facility`. ✔
 - 1D (v121, schema 74): anagrafica unica dei cantieri con `divisione_id`, estensioni `cantieri_facility` / `cantieri_strade`, viste `v_cantieri_strade` / `v_cantieri_facility`. ✔
 - 1E (v122, schema 75): eliminate le tabelle della struttura precedente (ruoli, permessi, utenti_programmi, tipi_allegato, attivita_extra, str_bt, str_rmag con le righe). ✔
+- 2A (v123, schema 76): allegati con azienda (obbligatoria) e divisione dell'oggetto proprietario, categoria unica (tolto `tipo_allegato_id`), vincoli verso aziende, divisioni e categorie. ✔
 
 ## Fase 1 — anagrafiche
 
@@ -54,6 +55,9 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 
 ## Fasi successive
 
-2. Allegati e archivio documentale unico (file + collegamenti + dati propri).
+2. Allegati e archivio documentale unico (file + collegamenti + dati propri):
+   - 2A `allegati` = archivio unico dei file: ogni file ha azienda e divisione (nulla = comune a tutte le divisioni, es. schede di articoli, fornitori, mezzi), la categoria, l'oggetto proprietario (`tipo`, `ref_id`: chi lo contiene e ne decide permessi ed eliminazione).
+   - 2B `documenti` = documento unico (azienda, divisione, categoria, descrizione, data, scadenza, stato, numero, note) a cui appartengono i file; `documenti_link` collega il documento a uno o più oggetti (cliente, cantiere, dipendente, contratto…); dati propri in tabelle di estensione: `documenti_personale` (da `str_dip_doc`: tipo, rinnovi, ore, livello, giudizio…), `documenti_clienti` (da `documenti_cliente`: inizio, fine, rinnovo, ISTAT). I file dell'archivio (oggi allegati di tipo «documento» con i metadati sul file) diventano documenti con i loro file.
+   - 2C viste e programma sulla nuova struttura, prove, pubblicazione.
 3. Documenti nel motore (tipi per contratti, preventivi, richieste extra, rapportini, RdA, prestazioni, segnalazioni).
 4. Registro unico delle ore e costi orari unici.

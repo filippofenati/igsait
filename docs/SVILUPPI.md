@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v123 — Riorganizzazione, fase 2A: archivio unico dei file (schema 76)
+
+- `allegati`: ogni file ha l'azienda (obbligatoria) e la divisione dell'oggetto a cui appartiene, ricavate dall'oggetto per i file esistenti (`ALL_PROPRIETARI`); divisione vuota per i file comuni a tutte le divisioni (articoli, fornitori, mezzi). I nuovi file le ricevono al caricamento (`all_ctx`), anche quelli dalla posta e dall'importazione degli schemi segnaletici.
+- Categoria unica: il tipo di allegato delle richieste extra e dei rapportini (`tipo_allegato_id`) è confluito in `categoria_id`; vincoli verso aziende, divisioni e categorie dei documenti.
+- L'archivio documentale legge solo i file dell'azienda e della divisione (prima scorreva tutti i file).
+
 ### v122 — Riorganizzazione, fase 1E: via le tabelle della struttura precedente (schema 75)
 
 - Eliminate (restano nei backup): `ruoli`, `permessi`, `utenti_programmi` (sostituite da ruoli e permessi per divisione), `tipi_allegato` (ora sottocategorie dei documenti), `attivita_extra` (ora richieste extra), `str_bt`, `str_bt_righe`, `str_rmag`, `str_rmag_righe` (ora nel motore documenti). L'aggiornamento elimina una tabella solo se è vuota o se i dati sono già stati trasferiti.
@@ -535,6 +541,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v120 | 02/12/2026 | 73 | aggiorna.php, api.php, lib/core.php, lib/eventi.php, lib/hr.php, lib/integrita.php, lib/motore_doc.php, lib/personale.php, lib/record.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v121 | 02/12/2026 | 74 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/posta.php, lib/presenze.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php, lib/storico.php, lib/strade.php |
 | v122 | 02/12/2026 | 75 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php, lib/squadre.php |
+| v123 | 02/12/2026 | 76 | api.php, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php, lib/segnaletica.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

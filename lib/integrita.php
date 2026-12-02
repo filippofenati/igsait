@@ -116,7 +116,7 @@ const USI_RECORD = [
     ],
     'doc_categorie' => [
         ['doc_categorie', 'padre_id = ?', 'sottocategoria', 'sottocategorie'],
-        ['allegati', 'categoria_id = ? OR tipo_allegato_id = ?', 'documento', 'documenti'],
+        ['allegati', 'categoria_id = ?', 'documento', 'documenti'],
         ['documenti_cliente', 'tipo_allegato_id = ?', 'documento del cliente', 'documenti del cliente'],
     ],
     'tipi_segnalazione' => [['segnalazioni', 'tipo_id = ?', 'segnalazione', 'segnalazioni']],

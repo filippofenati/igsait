@@ -109,6 +109,70 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 73) riorg_1c($pdo, $T);   // v73: dipendenti in un'anagrafica unica per azienda, abbinati alle divisioni
     if ($v < 74) riorg_1d($pdo, $T);   // v74: cantieri in una tabella unica (azienda, divisione) con le estensioni Facility e Strade
     if ($v < 75) riorg_1e($pdo);       // v75: via le tabelle della struttura precedente
+    if ($v < 76) riorg_2a($pdo);       // v76: allegati con azienda e divisione, categoria unica
+}
+
+/* ---------------- fase 2A: archivio unico dei file (allegati) ---------------- */
+/** Proprietario di ogni tipo di allegato: [SQL che dà l'azienda dell'oggetto ref_id (alias x = allegati), divisione: codice, 'col' (dall'oggetto) o null = comune a tutte]. */
+const ALL_PROPRIETARI = [
+    'richiesta' => ['SELECT o.azienda_id FROM richieste_extra o WHERE o.id = x.ref_id', 'facility'],
+    'rapportino' => ['SELECT k.azienda_id FROM rapportini o JOIN cantieri k ON k.id = o.cantiere_id WHERE o.id = x.ref_id', 'facility'],
+    'cliente' => ['SELECT c.azienda_id FROM documenti_cliente o JOIN clienti c ON c.id = o.cliente_id WHERE o.id = x.ref_id', 'facility'],
+    'prev_stampa' => ['SELECT o.azienda_id FROM preventivi o WHERE o.id = x.ref_id', 'facility'], 'prev_corredo' => ['SELECT o.azienda_id FROM preventivi o WHERE o.id = x.ref_id', 'facility'],
+    'prev_pdf' => ['SELECT o.azienda_id FROM preventivi o WHERE o.id = x.ref_id', 'facility'], 'segnalazione' => ['SELECT o.azienda_id FROM segnalazioni o WHERE o.id = x.ref_id', 'facility'],
+    'contr_stampa' => ['SELECT o.azienda_id FROM contratti o WHERE o.id = x.ref_id', 'facility'], 'contr_corredo' => ['SELECT o.azienda_id FROM contratti o WHERE o.id = x.ref_id', 'facility'],
+    'contr_pdf' => ['SELECT o.azienda_id FROM contratti o WHERE o.id = x.ref_id', 'facility'],
+    'str_aq' => ['SELECT o.azienda_id FROM str_accordi_quadro o WHERE o.id = x.ref_id', 'strade'], 'str_att' => ['SELECT o.azienda_id FROM str_attuativi o WHERE o.id = x.ref_id', 'strade'],
+    'str_odl' => ['SELECT o.azienda_id FROM str_odl o WHERE o.id = x.ref_id', 'strade'], 'str_prest' => ['SELECT o.azienda_id FROM str_prestazioni o WHERE o.id = x.ref_id', 'strade'],
+    'str_dipdoc' => ['SELECT d.azienda_id FROM str_dip_doc o JOIN dipendenti d ON d.id = o.dipendente_id WHERE o.id = x.ref_id', 'strade'],
+    'str_ccnl' => ['SELECT o.azienda_id FROM str_ccnl o WHERE o.id = x.ref_id', 'strade'],
+    'str_cantiere' => ['SELECT o.azienda_id FROM cantieri o WHERE o.id = x.ref_id', 'col', 'SELECT o.divisione_id FROM cantieri o WHERE o.id = x.ref_id'],
+    'str_fornitore' => ['SELECT o.azienda_id FROM fornitori o WHERE o.id = x.ref_id', null], 'art_tecnica' => ['SELECT o.azienda_id FROM articoli o WHERE o.id = x.ref_id', null],
+    'art_sicurezza' => ['SELECT o.azienda_id FROM articoli o WHERE o.id = x.ref_id', null],
+    'rda' => ['SELECT o.azienda_id FROM rda o WHERE o.id = x.ref_id', 'col', 'SELECT o.divisione_id FROM rda o WHERE o.id = x.ref_id'],
+    'str_hr_rich' => ['SELECT o.azienda_id FROM str_hr_richieste o WHERE o.id = x.ref_id', 'strade'], 'str_hr_modello' => ['SELECT o.azienda_id FROM str_hr_modelli o WHERE o.id = x.ref_id', 'strade'],
+    'str_hr_lettera' => ['SELECT o.azienda_id FROM str_hr_lettere o WHERE o.id = x.ref_id', 'strade'],
+    'str_hr_firma' => ['SELECT MIN(o.azienda_id) FROM utenti_aziende o WHERE o.utente_id = x.ref_id', 'strade'],
+    'str_prog' => ['SELECT o.azienda_id FROM str_prog_squadre o WHERE o.id = x.ref_id', 'strade'], 'str_anomalia' => ['SELECT o.azienda_id FROM str_anomalie o WHERE o.id = x.ref_id', 'strade'],
+    'str_mezzo' => ['SELECT o.azienda_id FROM mezzi o WHERE o.id = x.ref_id', null], 'str_segn' => ['SELECT o.azienda_id FROM str_segn_doc o WHERE o.id = x.ref_id', 'strade'],
+    'str_segn_img' => ['SELECT d.azienda_id FROM str_segn_righe o JOIN str_segn_doc d ON d.id = o.doc_id WHERE o.id = x.ref_id', 'strade'],
+];
+/** Id della divisione con questo codice nell'azienda (null se non c'è). */
+function divisione_di(int $az, string $codice): ?int
+{
+    static $c = [];
+    if (!array_key_exists("$az|$codice", $c)) { $st = db()->prepare('SELECT id FROM divisioni WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $codice]); $c["$az|$codice"] = ($x = (int)$st->fetchColumn()) ?: null; }
+    return $c["$az|$codice"];
+}
+/** Azienda e divisione di un nuovo allegato del tipo indicato (azienda corrente o quella data; divisione corrente o di quel tipo; null per gli allegati comuni a tutte le divisioni). */
+function all_ctx(string $tipo, ?int $az = null): array
+{
+    $az = $az ?? AZ(); $p = ALL_PROPRIETARI[$tipo] ?? [null, 'corrente'];
+    if ($p[1] === null) return [$az, null];
+    if ($p[1] === 'facility' || $p[1] === 'strade') return [$az, divisione_di($az, $p[1])];
+    return [$az, ((int)(divisione_corrente()['id'] ?? 0)) ?: null];
+}
+function riorg_2a(PDO $pdo): void
+{
+    if (!colonna_esiste('allegati', 'tipo_allegato_id')) return;   // già fatto
+    // categoria unica: il tipo dell'allegato (richieste, rapportini) era una sottocategoria dei documenti
+    $pdo->exec('UPDATE allegati SET categoria_id = tipo_allegato_id WHERE categoria_id IS NULL AND tipo_allegato_id IS NOT NULL');
+    foreach ($pdo->query("SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'allegati' AND CONSTRAINT_TYPE = 'FOREIGN KEY'")->fetchAll(PDO::FETCH_COLUMN) as $f)
+        $pdo->exec("ALTER TABLE allegati DROP FOREIGN KEY `$f`");
+    $pdo->exec('ALTER TABLE allegati DROP COLUMN tipo_allegato_id');
+    // azienda e divisione dall'oggetto proprietario
+    foreach (ALL_PROPRIETARI as $t => $p) {
+        $pdo->exec("UPDATE allegati x SET x.azienda_id = ($p[0]) WHERE x.tipo = '$t' AND x.azienda_id IS NULL");
+        if ($p[1] === 'facility' || $p[1] === 'strade') $pdo->exec("UPDATE allegati x JOIN divisioni d ON d.azienda_id = x.azienda_id AND d.codice = '$p[1]' SET x.divisione_id = d.id WHERE x.tipo = '$t' AND x.divisione_id IS NULL");
+        elseif ($p[1] === 'col') $pdo->exec("UPDATE allegati x SET x.divisione_id = ($p[2]) WHERE x.tipo = '$t' AND x.divisione_id IS NULL");
+    }
+    // allegati rimasti senza oggetto (oggetto eliminato): all'azienda più bassa, segnati nella descrizione
+    $orf = (int)$pdo->query('SELECT COUNT(*) FROM allegati WHERE azienda_id IS NULL')->fetchColumn();
+    if ($orf) { $pdo->exec("UPDATE allegati SET descrizione = LEFT(CONCAT('[senza oggetto] ', descrizione), 255), azienda_id = (SELECT MIN(id) FROM aziende) WHERE azienda_id IS NULL"); error_log("riorg_2a: $orf allegati senza oggetto"); }
+    $pdo->exec('UPDATE allegati SET categoria_id = NULL WHERE categoria_id IS NOT NULL AND categoria_id NOT IN (SELECT id FROM doc_categorie)');
+    $pdo->exec('ALTER TABLE allegati MODIFY azienda_id INT NOT NULL, ADD KEY k_all_az (azienda_id, divisione_id),
+        ADD CONSTRAINT fk_all_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), ADD CONSTRAINT fk_all_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE SET NULL,
+        ADD CONSTRAINT fk_all_cat FOREIGN KEY (categoria_id) REFERENCES doc_categorie(id) ON DELETE SET NULL');
 }
 
 /* ---------------- fase 1E: tabelle della struttura precedente ---------------- */

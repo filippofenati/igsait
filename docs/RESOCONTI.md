@@ -1,0 +1,23 @@
+# Resoconti delle versioni
+
+Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
+
+## v123 — 02/12/2026 — fase 2A: archivio unico dei file (schema 76)
+
+Iniziata la fase 2 (gestione documentale unica). Piano, scritto in RIORGANIZZAZIONE_DB.md:
+- **2A (fatta)**: `allegati` è l'archivio unico dei file. Ogni file ha ora sempre l'azienda e la divisione (prese dall'oggetto a cui appartiene; vuota per i file comuni a tutte le divisioni, come schede di articoli, fornitori e mezzi) e una sola categoria (il vecchio «tipo di allegato» delle richieste extra e dei rapportini è confluito nella categoria). Vincoli del database verso aziende, divisioni e categorie. L'archivio documentale ora legge solo i file dell'azienda e della divisione su cui si lavora.
+- **2B (prossima)**: il «documento unico» (`documenti`: azienda, divisione, categoria, descrizione, data, scadenza, stato…) a cui appartengono uno o più file e che si collega a uno o più oggetti (cliente, cantiere, dipendente, contratto…); i dati propri in tabelle di estensione: documenti del personale (gli oltre 10.000 di `str_dip_doc`) e documenti dei clienti.
+- **2C**: programma sulla nuova struttura, prove, pubblicazione.
+
+Provato in locale e sulla copia dei dati di produzione (tutti i file hanno azienda e divisione, nessun file senza oggetto), caricamenti e archivio in entrambe le divisioni. Pubblicato con backup prima; schema 76 verificato, integrità invariata (3 segnalazioni sui dati: clienti con P.IVA/CF doppi, CF del dipendente #234).
+
+## v122 — 02/12/2026 — fase 1E: eliminate le tabelle della vecchia struttura (schema 75)
+
+Eliminate ruoli, permessi, utenti_programmi, tipi_allegato, attivita_extra e le tabelle vecchie di BT e richieste al magazzino (str_bt, str_rmag con le righe): erano vuote o già sostituite (restano nei backup). Tolto anche il codice che le usava (vecchie funzioni dei BT, permessi globali, finestra nascosta dei tipi di allegato). Con questo la **fase 1 (anagrafiche) è completa**.
+
+## v121 — 02/12/2026 — fase 1D: anagrafica unica dei cantieri (schema 74)
+
+- **Cantieri unificati**: una sola tabella `cantieri` per tutte le divisioni, distinta per azienda e divisione, con le tabelle `cantieri_facility` e `cantieri_strade` per i campi propri di ciascuna. I 33 cantieri Facility hanno nuovi id e codice = codice Project oppure «FM-numero». Tutti i collegamenti (rilevazione, budget, canoni, rate, analitica, rapportini, paghe, storico) sono stati rinumerati: nessun dato orfano.
+- Provato in entrambe le divisioni (tutte le schermate, salvataggio/nuovo/elimina cantiere, cantieri generali Project, copia in altra azienda): nessun errore.
+- Corretto un errore della v120: la copia di un dipendente in un'altra azienda dava errore.
+- Sicurezza: l'importazione Facility ora può eliminare solo cantieri Facility, mai quelli Strade.
