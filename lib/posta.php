@@ -345,12 +345,10 @@ function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'
     $intest = 'Ricevuta via email da ' . trim(($A['nome_da'] !== '' ? $A['nome_da'] . ' ' : '') . "<{$A['da']}>") . ($A['inoltrata_da'] !== '' ? " (inoltrata da {$A['inoltrata_da']})" : '') . ' il ' . date('d/m/Y', strtotime($A['data'])) . ".\n\n";
     $anno = (int)substr($A['data'], 0, 4) ?: (int)gmdate('Y');
     if ($come === 'segnalazione') {
-        $s = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM segnalazioni WHERE azienda_id = ? AND anno = ? FOR UPDATE'); $s->execute([$az, $anno]); $num = (int)$s->fetchColumn();
-        $pdo->prepare("INSERT INTO segnalazioni SET cliente_id = ?, destinazione_id = ?, cantiere_id = ?, priorita = 'media', oggetto = ?, descrizione = ?, data = ?, segnalato_da = ?, canale = 'email', note = ?,
-            azienda_id = ?, anno = ?, numero = ?, stato = 'aperta', creato = UTC_TIMESTAMP(), creato_da = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?")
-            ->execute([$cli, $dest, $cant ?: null, $ogg, mb_substr($intest . $desc, 0, 20000), $A['data'] . ' ' . gmdate('H:i:s'), mb_substr(trim(($A['nome_da'] !== '' ? $A['nome_da'] . ' ' : '') . "<{$A['da']}>"), 0, 150),
-                mb_substr('Creata dalla mail. Riconoscimento: ' . implode('; ', $note), 0, 5000), $az, $anno, $num, $chi, $chi]);
-        $sid = (int)$pdo->lastInsertId();
+        $sid = gen_scrivi('segnalazione', 0, ['azienda_id' => $az, 'anno' => $anno, 'stato' => 'aperta', 'cliente_id' => $cli, 'destinazione_id' => $dest, 'cantiere_id' => $cant ?: null, 'priorita' => 'media', 'oggetto' => $ogg,
+            'descrizione' => mb_substr($intest . $desc, 0, 20000), 'data' => $A['data'] . ' ' . gmdate('H:i:s'), 'segnalato_da' => mb_substr(trim(($A['nome_da'] !== '' ? $A['nome_da'] . ' ' : '') . "<{$A['da']}>"), 0, 150),
+            'canale' => 'email', 'note' => mb_substr('Creata dalla mail. Riconoscimento: ' . implode('; ', $note), 0, 5000)], $chi);
+        $num = (int)$pdo->query("SELECT numero FROM v_segnalazioni WHERE id = $sid")->fetchColumn();
         $pdo->prepare("INSERT INTO segnalazioni_stati (segnalazione_id, stato, nota, quando, utente) VALUES (?, 'aperta', 'Segnalazione registrata dalla mail', UTC_TIMESTAMP(), ?)")->execute([$sid, $chi]);
         $ins = $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('segnalazione', ?, ?, ?, ?, ?, 'email', ?, ?, ?)"); $ord = 0;
         foreach (json_decode((string)$P['allegati'], true) ?: [] as $f) $ins->execute([$sid, $f['nome'], $f['file'], $f['mime'], (int)$f['byte'], ++$ord, $az, divisione_di($az, 'facility')]);

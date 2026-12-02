@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v126 — 02/12/2026 — fase 3A: testate dei documenti nel motore documenti, prime le segnalazioni (schema 79)
+
+Scelta di Filippo per la fase 3: **A, testate unificate** (le schermate restano le stesse).
+- La tabella delle testate del motore documenti (`md_teste`) è ora la testata di tutti i documenti: tipo, anno, numero, data, stato, cliente/fornitore, cantiere, azienda, **divisione**, **oggetto**, note, chi ha creato/modificato. Ogni genere di documento ha il suo tipo (es. «SEG Segnalazione»), creato in automatico per azienda; il motore documenti (elenchi, configurazione, riepilogo del cantiere, azzeramento) continua a mostrare solo i suoi documenti di magazzino, acquisti e vendite.
+- **Segnalazioni** portate sulla nuova struttura: la testata nel motore, i dati propri (canale, priorità, responsabile, causa, azione…) nella tabella delle segnalazioni, stessi numeri e stessi id; funziona anche la creazione dalla posta in arrivo.
+- Provato in locale e sulla copia dei dati di produzione: nuova, modifica (con controllo delle modifiche concorrenti), cambio di stato, richiesta extra collegata, eliminazione; schermate di Facility e del motore documenti Strade. Pubblicato con backup; schema 79; integrità invariata.
+- Prossimi passi: 3B richieste extra e rapportini, 3C contratti e preventivi, 3D RdA e documenti prestazione.
+
 ## v125 — 02/12/2026 — fase 2C: collegamenti dei file agli oggetti (schema 78) — fase 2 completa
 
 - La tabella dei collegamenti `documenti_link` si chiama ora `allegati_link` (collega un file a uno o più oggetti: cliente, cantiere, dipendente, contratto…), per non confonderla con la nuova tabella `documenti`; il collegamento si elimina insieme al file e l'elenco degli oggetti collegabili non è più fisso.

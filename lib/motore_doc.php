@@ -362,7 +362,7 @@ function md_cantiere_riepilogo(int $az, int $k): array
         $T[$x['codice']] = ['tipo' => $x['nome'], 'ciclo' => $x['ciclo'], 'documenti' => (int)$x['n'], 'importo' => $x['imp'] === null ? null : round((float)$x['imp'], 2)];
     $D = array_map(fn($h) => ['id' => (int)$h['id'], 'numero' => $h['codice'] . ' ' . $h['anno'] . '/' . $h['numero'], 'tipo' => $h['nome'], 'data' => $h['data'], 'stato' => $h['stato'], 'intestatario' => ($h['cli'] ?? '') ?: ($h['forn'] ?? ''), 'totale' => $h['totale'] === null ? null : (float)$h['totale']],
         db()->query("SELECT h.*, t.codice, t.nome, cl.ragione_sociale cli, f.ragione_sociale forn FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id
-            WHERE h.azienda_id = $az AND h.cantiere_id = $k AND h.stato <> 'annullato' ORDER BY h.data DESC, h.id DESC LIMIT 200")->fetchAll());
+            WHERE h.azienda_id = $az AND h.cantiere_id = $k AND h.stato <> 'annullato' AND t.genere = 'motore' ORDER BY h.data DESC, h.id DESC LIMIT 200")->fetchAll());
     $imp = fn($c) => $T[$c]['importo'] ?? 0;
     return ['perTipo' => $T, 'documenti' => $D, 'ordinatoCliente' => $imp('OC'), 'fatturatoCliente' => $imp('FT'), 'daFatturare' => round($imp('OC') - $imp('FT'), 2),
         'ordinatoFornitori' => $imp('OF'), 'ricevutoFornitori' => $imp('DF'), 'fatturatoFornitori' => $imp('FF')];

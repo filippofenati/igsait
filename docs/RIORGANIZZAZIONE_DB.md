@@ -38,6 +38,7 @@ Obiettivo: un database ordinato, senza doppioni per divisione, secondo le regole
 - 2A (v123, schema 76): allegati con azienda (obbligatoria) e divisione dell'oggetto proprietario, categoria unica (tolto `tipo_allegato_id`), vincoli verso aziende, divisioni e categorie. ✔
 - 2B (v124, schema 77): documento unico `documenti` (azienda, divisione, genere, categoria, descrizione, data, scadenza, stato, numero, note) con i dati propri in `documenti_personale` (ex `str_dip_doc`, stessi id) e `documenti_clienti` (ex `documenti_cliente`); viste `v_str_dip_doc` e `v_documenti_cliente`, scritture con `dpers_scrivi` / `dcli_scrivi`. ✔
 - 2C (v125, schema 78): `documenti_link` → `allegati_link` (collegamenti di un file a uno o più oggetti, oggetto libero). Modello finale: file in `allegati` (azienda, divisione, categoria, proprietario, metadati del file d'archivio) + `allegati_link`; documenti strutturati in `documenti` + estensioni. **Fase 2 completa.** ✔
+- 3A (v126, schema 79): testate dei documenti in `md_teste` (+ `divisione_id`, `oggetto`, stato fino a 30 caratteri) con un tipo per genere (`md_tipi.genere`; il motore documenti mostra solo il genere «motore»). Prime: le segnalazioni (`segnalazioni` = dati propri + `testa_id`, vista `v_segnalazioni`, scritture con `gen_scrivi`). ✔
 
 ## Fase 1 — anagrafiche
 
@@ -61,5 +62,6 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
    - 2A `allegati` = archivio unico dei file: ogni file ha azienda e divisione (nulla = comune a tutte le divisioni, es. schede di articoli, fornitori, mezzi), la categoria, l'oggetto proprietario (`tipo`, `ref_id`: chi lo contiene e ne decide permessi ed eliminazione).
    - 2B `documenti` = documento unico (azienda, divisione, categoria, descrizione, data, scadenza, stato, numero, note) a cui appartengono i file; `documenti_link` collega il documento a uno o più oggetti (cliente, cantiere, dipendente, contratto…); dati propri in tabelle di estensione: `documenti_personale` (da `str_dip_doc`: tipo, rinnovi, ore, livello, giudizio…), `documenti_clienti` (da `documenti_cliente`: inizio, fine, rinnovo, ISTAT). I file dell'archivio (oggi allegati di tipo «documento» con i metadati sul file) diventano documenti con i loro file.
    - 2C i collegamenti file → oggetti in `allegati_link`. I file d'archivio restano file con i loro metadati (categoria, descrizione, data, scadenza) e collegamenti: un documento strutturato (`documenti`) serve solo dove ci sono dati propri.
-3. Documenti nel motore (tipi per contratti, preventivi, richieste extra, rapportini, RdA, prestazioni, segnalazioni).
+3. Documenti nel motore (scelta A di Filippo: testate unificate, schermate invariate): ogni documento ha la testata in `md_teste` (tipo per genere, anno, numero, data, stato, cliente/fornitore, cantiere, azienda, divisione, oggetto, note, creato/aggiornato) e i dati propri nella sua tabella con `testa_id`; viste `v_<tabella>` con i nomi di prima; scritture con `gen_scrivi(genere, …)`.
+   - 3A segnalazioni ✔ · 3B richieste extra e rapportini · 3C contratti e preventivi · 3D RdA e documenti prestazione.
 4. Registro unico delle ore e costi orari unici.

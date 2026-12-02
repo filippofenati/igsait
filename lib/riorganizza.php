@@ -112,6 +112,106 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 76) riorg_2a($pdo);       // v76: allegati con azienda e divisione, categoria unica
     if ($v < 77) riorg_2b($pdo, $T);   // v77: documento unico (documenti) con i dati propri del personale e dei clienti
     if ($v < 78) riorg_2c($pdo);       // v78: collegamenti dei file agli oggetti in allegati_link
+    if ($v < 79) riorg_3a($pdo);       // v79: testate dei documenti nel motore documenti; prime: segnalazioni
+}
+
+/* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
+/** Generi di documento con testata in md_teste e dati propri nella loro tabella (colonna testa_id):
+ *  tabella, codice e nome del tipo, divisione, colonne della testata (nome usato dal programma => colonna di md_teste). */
+const DOC_GENERI = [
+    'segnalazione' => ['tab' => 'segnalazioni', 'codice' => 'SEG', 'nome' => 'Segnalazione', 'div' => 'facility',
+        'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'stato' => 'stato', 'cliente_id' => 'cliente_id', 'cantiere_id' => 'cantiere_id', 'oggetto' => 'oggetto', 'note' => 'note',
+                   'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
+];
+/** Tipo (md_tipi) del genere di documento nell'azienda: lo crea se manca. */
+function gen_tipo(int $az, string $genere): int
+{
+    static $c = [];
+    if (isset($c["$az|$genere"])) return $c["$az|$genere"];
+    $G = DOC_GENERI[$genere];
+    $st = db()->prepare('SELECT id FROM md_tipi WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $G['codice']]); $id = (int)$st->fetchColumn();
+    if (!$id) { db()->prepare("INSERT INTO md_tipi (azienda_id, codice, nome, ciclo, genere, attivo, ordine) VALUES (?, ?, ?, 'interno', ?, 1, 900)")->execute([$az, $G['codice'], $G['nome'], $genere]); $id = (int)db()->lastInsertId(); }
+    return $c["$az|$genere"] = $id;
+}
+/** Prossimo numero dell'anno per il genere di documento nell'azienda (da chiamare dentro una transazione). */
+function gen_numero(int $az, string $genere, int $anno): int
+{
+    return (int)db()->query('SELECT COALESCE(MAX(numero), 0) + 1 FROM md_teste WHERE azienda_id = ' . $az . ' AND tipo_id = ' . gen_tipo($az, $genere) . " AND anno = $anno FOR UPDATE")->fetchColumn();
+}
+/** Scrive un documento del genere indicato con i nomi delle colonne usati finora: testata in md_teste, dati propri nella sua tabella. $id = id della tabella del genere.
+ *  'data' (anche con l'ora) va nella testata (data) e nell'estensione (ora). Restituisce l'id della tabella del genere. */
+function gen_scrivi(string $genere, int $id, array $campi, string $chi): int
+{
+    $G = DOC_GENERI[$genere]; $tab = $G['tab'];
+    $B = []; $E = [];
+    foreach ($campi as $k => $v) {
+        if ($k === 'data') { $B['data'] = $v === null ? null : substr((string)$v, 0, 10); $E['ora'] = $v !== null && strlen((string)$v) > 10 ? substr((string)$v, 11, 8) : null; }
+        elseif (isset($G['base'][$k])) $B[$G['base'][$k]] = $v;
+        else $E[$k] = $v;
+    }
+    foreach (['aggiornato', 'creato'] as $k) if (array_key_exists($k, $B) && $B[$k] === null) unset($B[$k]);
+    $B['aggiornato_da'] = $B['aggiornato_da'] ?? $chi;
+    if ($id) {
+        $tid = (int)db()->query("SELECT testa_id FROM $tab WHERE id = $id")->fetchColumn(); if (!$tid) throw new RuntimeException("Documento $genere $id senza testata.");
+        db()->prepare('UPDATE md_teste SET ' . implode('', array_map(fn($k) => "$k = ?, ", array_keys($B))) . (isset($B['aggiornato']) ? '' : 'aggiornato = UTC_TIMESTAMP(), ') . 'id = id WHERE id = ?')->execute(array_merge(array_values($B), [$tid]));
+        if ($E) db()->prepare("UPDATE $tab SET " . implode(', ', array_map(fn($k) => "$k = ?", array_keys($E))) . ' WHERE id = ?')->execute(array_merge(array_values($E), [$id]));
+        return $id;
+    }
+    $az = (int)($B['azienda_id'] ?? AZ()); $B['azienda_id'] = $az; $B['tipo_id'] = gen_tipo($az, $genere); $B['divisione_id'] = divisione_di($az, $G['div']);
+    $B['data'] = $B['data'] ?? gmdate('Y-m-d'); $B['anno'] = $B['anno'] ?? (int)substr($B['data'], 0, 4); $B['numero'] = $B['numero'] ?? gen_numero($az, $genere, (int)$B['anno']);
+    $B['creato_da'] = $B['creato_da'] ?? $chi;
+    $agg = ['creato' => 'UTC_TIMESTAMP()', 'aggiornato' => 'UTC_TIMESTAMP()'];
+    foreach (array_keys($agg) as $k) if (isset($B[$k])) unset($agg[$k]);
+    db()->prepare('INSERT INTO md_teste (' . implode(', ', array_merge(array_keys($B), array_keys($agg))) . ') VALUES (' . implode(', ', array_merge(array_fill(0, count($B), '?'), array_values($agg))) . ')')->execute(array_values($B));
+    $tid = (int)db()->lastInsertId(); $E['testa_id'] = $tid;
+    db()->prepare("INSERT INTO $tab (" . implode(', ', array_keys($E)) . ') VALUES (' . implode(', ', array_fill(0, count($E), '?')) . ')')->execute(array_values($E));
+    return (int)db()->lastInsertId();
+}
+/** Porta le colonne della testata di una tabella di genere in md_teste (stessi valori), lasciando nella tabella i dati propri e testa_id. */
+function riorg_genere(PDO $pdo, string $genere, string $T): void
+{
+    $G = DOC_GENERI[$genere]; $tab = $G['tab'];
+    if (colonna_esiste($tab, 'testa_id')) return;
+    $pdo->exec("ALTER TABLE $tab ADD testa_id INT NULL AFTER id, ADD ora TIME NULL AFTER testa_id");
+    $cols = array_keys($G['base']);
+    foreach ($pdo->query("SELECT * FROM $tab ORDER BY id")->fetchAll() as $r) {
+        $az = (int)$r['azienda_id']; $B = [];
+        foreach ($G['base'] as $k => $c) $B[$c] = $r[$k];
+        $B['data'] = substr((string)$r['data'], 0, 10); $B['tipo_id'] = gen_tipo($az, $genere); $B['divisione_id'] = divisione_di($az, $G['div']);
+        $pdo->prepare('INSERT INTO md_teste (' . implode(', ', array_keys($B)) . ') VALUES (' . implode(', ', array_fill(0, count($B), '?')) . ')')->execute(array_values($B));
+        $pdo->prepare("UPDATE $tab SET testa_id = ?, ora = ? WHERE id = ?")->execute([(int)$pdo->lastInsertId(), strlen((string)$r['data']) > 10 ? substr((string)$r['data'], 11, 8) : null, $r['id']]);
+    }
+    // via dalla tabella le colonne passate alla testata (con indici e vincoli che le usano)
+    $via = array_merge($cols, ['data']);
+    $q = $pdo->quote($tab); $in = implode(',', array_map(fn($c) => $pdo->quote($c), $via));
+    foreach ($pdo->query("SELECT DISTINCT k.CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_NAME = k.CONSTRAINT_NAME AND r.CONSTRAINT_SCHEMA = k.TABLE_SCHEMA
+        WHERE k.TABLE_SCHEMA = DATABASE() AND k.TABLE_NAME = $q AND k.COLUMN_NAME IN ($in)")->fetchAll(PDO::FETCH_COLUMN) as $f) $pdo->exec("ALTER TABLE $tab DROP FOREIGN KEY `$f`");
+    foreach ($pdo->query("SELECT DISTINCT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = $q AND COLUMN_NAME IN ($in) AND INDEX_NAME <> 'PRIMARY'")->fetchAll(PDO::FETCH_COLUMN) as $k)
+        $pdo->exec("ALTER TABLE $tab DROP INDEX `$k`");
+    $pdo->exec("ALTER TABLE $tab DROP COLUMN " . implode(', DROP COLUMN ', $via) . ", MODIFY testa_id INT NOT NULL, ADD UNIQUE KEY uk_{$tab}_testa (testa_id), ADD CONSTRAINT fk_{$tab}_testa FOREIGN KEY (testa_id) REFERENCES md_teste(id) ON DELETE CASCADE");
+    if (tabella_esiste('storico_modifiche')) {}   // gli id della tabella non cambiano: lo storico resta valido
+    riorg_vista_genere($pdo, $genere);
+}
+/** Vista con le colonne di prima: dati propri + colonne della testata con i loro nomi. */
+function riorg_vista_genere(PDO $pdo, string $genere): void
+{
+    $G = DOC_GENERI[$genere]; $tab = $G['tab'];
+    $own = array_values(array_filter($pdo->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = " . $pdo->quote($tab) . " ORDER BY ORDINAL_POSITION")->fetchAll(PDO::FETCH_COLUMN), fn($c) => $c !== 'ora'));
+    $sel = array_map(fn($c) => "x.$c", $own);
+    foreach ($G['base'] as $k => $c) $sel[] = "h.$c AS $k";
+    $sel[] = 'IF(x.ora IS NULL, CAST(h.data AS DATETIME), TIMESTAMP(h.data, x.ora)) AS data';
+    $sel[] = 'h.divisione_id AS divisione_id';
+    $pdo->exec("CREATE OR REPLACE VIEW v_$tab AS SELECT " . implode(', ', $sel) . " FROM $tab x JOIN md_teste h ON h.id = x.testa_id");
+}
+function riorg_3a(PDO $pdo): void
+{
+    if (!colonna_esiste('md_tipi', 'genere')) $pdo->exec("ALTER TABLE md_tipi ADD genere VARCHAR(20) NOT NULL DEFAULT 'motore' AFTER codice");
+    if (!colonna_esiste('md_teste', 'divisione_id')) {
+        $pdo->exec("ALTER TABLE md_teste ADD divisione_id INT NULL AFTER azienda_id, ADD oggetto VARCHAR(255) NOT NULL DEFAULT '' AFTER riferimento, MODIFY stato VARCHAR(30) NOT NULL DEFAULT 'bozza'");
+        $pdo->exec("UPDATE md_teste h JOIN divisioni d ON d.azienda_id = h.azienda_id AND d.codice = 'strade' SET h.divisione_id = d.id");
+        $pdo->exec('ALTER TABLE md_teste ADD CONSTRAINT fk_mdh_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE SET NULL');
+    }
+    riorg_genere($pdo, 'segnalazione', '');
 }
 /** Fase 2C: i collegamenti di un file (allegato) a uno o più oggetti si chiamano allegati_link (prima documenti_link, nome che si confondeva con la tabella dei documenti); vincolo verso il file. */
 function riorg_2c(PDO $pdo): void

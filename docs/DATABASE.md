@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 78** (139 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 79** (139 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -938,23 +938,21 @@ erDiagram
     aziende ||--o{ preventivi : "azienda_id (logica)"
     aziende ||--o{ preventivi_modelli : "azienda_id (logica)"
     aziende ||--o{ richieste_extra : "azienda_id (logica)"
-    aziende ||--o{ segnalazioni : "azienda_id (logica)"
     cantieri ||--o{ collegamenti_extra : "cantiere_id (logica)"
     cantieri ||--o{ listini : "cantiere_id"
     cantieri ||--o{ rapportini : "cantiere_id"
     cantieri ||--o{ richieste_extra : "cantiere_id"
-    cantieri ||--o{ segnalazioni : "cantiere_id"
     clienti ||--o{ listini : "cliente_id"
     clienti ||--o{ preventivi : "cliente_id (logica)"
     clienti ||--o{ richieste_extra : "cliente_fatt_id"
     clienti ||--o{ richieste_extra : "cliente_id"
-    clienti ||--o{ segnalazioni : "cliente_id"
     contratti ||--o{ preventivi : "contratto_id (logica)"
     contratti_modelli ||--o{ preventivi : "modello_id (logica)"
     destinazioni ||--o{ richieste_extra : "destinazione_id"
     destinazioni ||--o{ segnalazioni : "destinazione_id"
     listini ||--o{ listino_righe : "listino_id"
     listini ||--o{ richiesta_righe : "listino_id"
+    md_teste ||--o{ segnalazioni : "testa_id"
     preventivi ||--o{ preventivi_stati : "preventivo_id"
     rapportini ||--o{ collegamenti_extra : "rapportino_id"
     richieste_extra ||--o{ posta_arrivo : "richiesta_id (logica)"
@@ -1106,38 +1104,27 @@ Segnalazioni (reclami, non conformità, guasti).
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende` (logica) |
-| `anno` | smallint(6) |  | \\N |  |
-| `numero` | int(11) |  | \\N |  |
-| `data` | datetime |  | \\N |  |
+| `testa_id` | int(11) |  | \\N | → `md_teste.id` |
+| `ora` | time | sì | NULL |  |
 | `segnalato_da` | varchar(150) |  | '' |  |
 | `canale` | varchar(30) |  | '' |  |
-| `cliente_id` | int(11) |  | \\N | → `clienti.id` |
 | `destinazione_id` | int(11) | sì | NULL | → `destinazioni.id` |
-| `cantiere_id` | int(11) | sì | NULL | → `cantieri.id` |
 | `tipo_id` | int(11) | sì | NULL | → `tipi_segnalazione.id` |
 | `priorita` | enum('bassa','media','alta','urgente') |  | 'media' |  |
-| `oggetto` | varchar(200) |  | \\N |  |
 | `descrizione` | text | sì | NULL |  |
 | `scadenza` | date | sì | NULL |  |
 | `responsabile_id` | int(11) | sì | NULL |  |
-| `stato` | enum('aperta','presa_in_carico','in_lavorazione','risolta','chiusa','annullata') |  | 'aperta' |  |
 | `a_carico_cliente` | tinyint(1) |  | 0 |  |
 | `richiesta_id` | int(11) | sì | NULL | → `richieste_extra.id` |
 | `causa` | text | sì | NULL |  |
 | `azione` | text | sì | NULL |  |
-| `note` | text | sì | NULL |  |
 | `risolta_il` | datetime | sì | NULL |  |
 | `chiusa_il` | datetime | sì | NULL |  |
-| `creato` | datetime |  | \\N |  |
-| `creato_da` | varchar(60) |  | '' |  |
-| `aggiornato` | datetime |  | \\N |  |
-| `aggiornato_da` | varchar(60) |  | '' |  |
 | `versione` | int(11) |  | 1 |  |
 
-Univoci: `(azienda_id, anno, numero)`
+Univoci: `(testa_id)`
 
-Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: set null); `tipo_id` → `tipi_segnalazione` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `tipo_id` → `tipi_segnalazione` (vincolo FK, alla cancellazione: set null)
 
 ### `segnalazioni_stati`
 
@@ -2196,6 +2183,7 @@ erDiagram
     divisioni ||--o{ dipendenti_divisioni : "divisione_id"
     divisioni ||--o{ documenti : "divisione_id"
     divisioni ||--o{ fornitori_divisioni : "divisione_id"
+    divisioni ||--o{ md_teste : "divisione_id"
     divisioni ||--o{ mezzi_divisioni : "divisione_id"
     doc_categorie ||--o{ documenti : "categoria_id"
     documenti ||--o{ documenti_clienti : "documento_id"
@@ -2523,11 +2511,12 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
 | `tipo_id` | int(11) |  | \\N | → `md_tipi.id` |
 | `anno` | smallint(6) |  | \\N |  |
 | `numero` | int(11) |  | \\N |  |
 | `data` | date |  | \\N |  |
-| `stato` | varchar(12) |  | 'bozza' |  |
+| `stato` | varchar(30) |  | 'bozza' |  |
 | `causale_id` | int(11) | sì | NULL | → `md_causali.id` |
 | `cliente_id` | int(11) | sì | NULL | → `clienti.id` |
 | `fornitore_id` | int(11) | sì | NULL | → `fornitori.id` |
@@ -2541,6 +2530,7 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 | `rda_id` | int(11) | sì | NULL | → `rda.id` |
 | `area_id` | int(11) | sì | NULL | → `aree.id` |
 | `riferimento` | varchar(80) |  | '' |  |
+| `oggetto` | varchar(255) |  | '' |  |
 | `data_rif` | date | sì | NULL |  |
 | `data_consegna` | date | sì | NULL |  |
 | `note` | text | sì | NULL |  |
@@ -2555,7 +2545,7 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 
 Univoci: `(azienda_id, tipo_id, anno, numero)`
 
-Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `caposquadra_id` → `dipendenti` (vincolo FK, alla cancellazione: set null); `causale_id` → `md_causali` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: set null); `rda_id` → `rda` (vincolo FK, alla cancellazione: set null); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: set null); `tipo_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `caposquadra_id` → `dipendenti` (vincolo FK, alla cancellazione: set null); `causale_id` → `md_causali` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: set null); `rda_id` → `rda` (vincolo FK, alla cancellazione: set null); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: set null); `tipo_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict)
 
 ### `md_tipi`
 
@@ -2566,6 +2556,7 @@ Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azi
 | `id` | int(11) |  | \\N | **PK** auto |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `codice` | varchar(10) |  | \\N |  |
+| `genere` | varchar(20) |  | 'motore' |  |
 | `nome` | varchar(100) |  | \\N |  |
 | `ciclo` | varchar(10) |  | \\N |  |
 | `intestatario` | varchar(10) |  | '' |  |
