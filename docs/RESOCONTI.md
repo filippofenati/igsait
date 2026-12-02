@@ -8,6 +8,10 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
 - Struttura finale della gestione documentale: **file** in `allegati` (azienda, divisione, categoria, oggetto proprietario, descrizione/data/scadenza) + **collegamenti** in `allegati_link`; **documenti con dati propri** in `documenti` + `documenti_personale` / `documenti_clienti`.
 - Provato in locale e sulla copia di produzione (archivio in entrambe le divisioni, salvataggio di metadati e collegamenti). Pubblicato con backup; schema 78; integrità invariata.
 - Prossima: **fase 3**, tutti i documenti (contratti, preventivi, richieste extra, rapportini, RdA, prestazioni, segnalazioni) nel motore documenti.
+- **Domanda aperta a Filippo** sulla fase 3 (come portare contratti, preventivi, richieste extra, rapportini, RdA, prestazioni e segnalazioni nel motore documenti):
+  - A (consigliata): stesso metodo delle fasi 1-2. Ogni documento ha la sua testata nel motore documenti (tipo, numero, data, stato, cliente/fornitore, cantiere, azienda e divisione) e i dati propri in tabelle di estensione; le schermate restano quelle di oggi. Rischio basso.
+  - B: tutto riscritto sul motore documenti, con un'unica schermata per tutti i tipi; le schermate attuali vengono sostituite. Lavoro lungo e rischio alto.
+  - C: prima la fase 4 (registro ore unico e costi orari), poi la fase 3.
 
 ## v124 — 02/12/2026 — fase 2B: documento unico con i dati propri (schema 77)
 
