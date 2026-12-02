@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v141 — 02/12/2026 — campo SIV visibile per Autostrade per l'Italia (schema 92)
+
+Segnalazione di Filippo: «non vedo il campo richiedi SIV».
+- **Causa:** il SIV compare solo per i committenti che lo richiedono, e su Autostrade per l'Italia la casella «Richiede il SIV» non era ancora spuntata; inoltre le squadre del 01–03/12 erano già state validate col vecchio passo unico.
+- **Corretto:** per i committenti che usano il portale Autostrade (Autostrade per l'Italia) il SIV ora è richiesto. Le squadre in bozza mostrano «Valida provvisoria»; quelle in provvisorio «📧 Richiedi SIV», il campo «numero SIV» e «Valida definitiva».
+- Le squadre **già validate** senza SIV mostrano lo stato «validata · SIV mancante», il pulsante «📧 Richiedi SIV» e il campo per scrivere il numero, senza doverle ritirare.
+- Provato in locale con le stesse impostazioni della produzione (squadra validata senza SIV e squadra in bozza); migrazione su copia dei dati di produzione. Pubblicato con backup; schema 92.
+
 ## v140 — 02/12/2026 — email della richiesta SIV indicata dall'utente (schema 91)
 
 Richiesta di Filippo: dare all'utente la possibilità di indicare la mail a cui mandare la richiesta di SIV.

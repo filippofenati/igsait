@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v141 — SIV visibile per Autostrade per l'Italia (schema 92)
+- v92: `siv_richiesto = 1` per i committenti con il portale Autostrade (Autostrade per l'Italia), che finora non l'avevano: per questo il campo SIV non compariva.
+- Squadre già validate di un committente con SIV: sulla scheda il campo «numero SIV» e «📧 Richiedi SIV» (se manca), stato «validata · SIV mancante»; `prog_siv_richiesta` accettato anche per squadre validate o prese in carico.
+
 ### v140 — Email della richiesta SIV indicata dall'utente (schema 91)
 - `str_committenti_cfg.siv_richiesto` (v91): il committente può richiedere il SIV anche senza un'email fissa; la validazione in due tempi vale se `siv_richiesto` o se c'è un'email.
 - `prog_siv_richiesta`: destinatari `a` scelti nella finestra di invio (proposti quelli del committente), controllati; con `salva` (solo chi modifica le anagrafiche) diventano l'email proposta del committente.
@@ -666,6 +670,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v138 | 02/12/2026 | 89 | aggiorna.php, api.php, assets/app.css, assets/app.js, assets/segnale_favorire_rientro.png, assets/segnale_lavori_in_corso.png, index.html, lib/age.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v139 | 02/12/2026 | 90 | api.php, assets/app.css, assets/app.js, index.html, lib/age.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v140 | 02/12/2026 | 91 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/segnaletica.php |
+| v141 | 02/12/2026 | 92 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -5104,7 +5104,7 @@ case 'prog_siv_richiesta':
     // richiesta di apertura SIV ad Autostrade (email al committente) dopo la validazione provvisoria: senza «invia» restituisce l'anteprima
     $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); $s = sq_squadra($u, $sid);
     $cid = sq_committente($sid); $cfg = comm_cfg($cid);
-    if ($s['stato'] !== 'provvisoria') errore('La richiesta SIV si invia dopo la validazione provvisoria.');
+    if (!in_array($s['stato'], ['provvisoria', 'validata', 'presa'], true)) errore('La richiesta SIV si invia dopo la validazione provvisoria.');
     $S = sq_squadre_json(AZ(), $s['data'], 's.id = ?', [$sid], false)[0] ?? null; if (!$S) errore('Squadra non trovata.', 404);
     $g = $S['geo']; $pre = array_values(array_filter($S['membri'], fn($m) => in_array('preposto', $m['ruoli'], true)));
     $righe = [];
