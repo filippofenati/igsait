@@ -2,6 +2,25 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## 02/12/2026 — avvio migrazione da Project Edilizia e collegamento con Odoo (analisi, nessuna modifica al programma)
+
+Obiettivo di Filippo: il programma gestisce operatività e anagrafiche e prepara i documenti di ricavo e costo; Odoo registra e fa gli adempimenti contabili e fiscali. Fasi: Project → programma, poi verso Odoo, poi scambio continuo; importazioni a «corse» ripetibili (prove e definitiva).
+- Letti in sola lettura i dati di Project da J:\Ditte\IGSA (Visual FoxPro, 432 tabelle). Analizzate le anagrafiche:
+  - clienti e fornitori (117 + 1.674);
+  - destinazioni;
+  - dipendenti (con le date di assunzione e licenziamento);
+  - mezzi;
+  - articoli (20.621);
+  - piano dei conti, IVA, pagamenti, causali e registri;
+  - voci di costo, ODL, cespiti.
+- Confronto con il programma:
+  - i clienti si ritrovano tutti per P.IVA o codice fiscale;
+  - 454 dipendenti su 480 si collegano;
+  - 470 mezzi su 511 hanno il codice Project;
+  - i fornitori nel programma sono ancora 0.
+- Gli archivi grandi (cantieri, documenti, prima nota, scadenzario, rapportini) non passano attraverso la VPN: serve una copia compressa.
+- Il piano, le corrispondenze verso il programma e verso Odoo e le decisioni da prendere sono in [MIGRAZIONE_PROJECT.md](MIGRAZIONE_PROJECT.md).
+
 ## v147 — 02/12/2026 — stato dalle date di assunzione e cessazione per tutte le divisioni e aziende
 
 Richiesta di Filippo: la regola sullo stato deve valere per tutte le divisioni e tutte le aziende.
