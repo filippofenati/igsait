@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v148 — Data e ora di fine dei lavori della squadra (schema 96)
+- `str_prog_squadre.fine_data`, `fine_ora` (v96). `prog_squadra_salva` con `fineData`/`fineOra`: senza data la fine è il giorno dell'inizio, o il giorno dopo se l'ora è prima di quella di inizio (turno notturno); errore se la fine è prima dell'inizio. Copiate con la squadra (stessa distanza in giorni dall'inizio).
+- Scheda della squadra: «Fine dei lavori» (data e ora) accanto a «Inizio del cantiere»; mostrata nella mia giornata, nella stampa del programma e nella richiesta SIV.
+
 ### v147 — Stato dalle date del contratto per tutte le divisioni e le aziende
 - `str_dip_stati_aggiorna()` senza filtro di divisione: tutti i dipendenti di ogni azienda con documenti del contratto (assunzione, cessazione) ricevono lo stato dalle date; chi non ne ha mantiene lo stato scritto a mano.
 - Anagrafica dipendenti Facility: campi «Data di assunzione» e «Data di cessazione» (`dipendente_salva` → `dip_date_salva()`): scrivono gli stessi documenti del contratto della scheda Strade (`documenti` + `documenti_personale`, divisione Facility, origine `facility`; tipi creati per l'azienda se mancano con `dip_tipi_contratto()`). Con una data lo stato lo decidono le date e la casella «Dipendente attivo» sparisce; elenco con «assunzione programmata dal …» / «cessato il …». `dati` restituisce `stato`, `dataAssunzione`, `dataCessazione` (`dip_date_contratto()`).
@@ -707,6 +711,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v145 | 02/12/2026 | 94 | api.php, assets/app.js, index.html, lib/contabilita.php, lib/core.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v146 | 02/12/2026 | 95 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/personale.php, lib/riorganizza.php, lib/squadre.php |
 | v147 | 02/12/2026 | 95 | api.php, assets/app.js, index.html, lib/personale.php |
+| v148 | 02/12/2026 | 96 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

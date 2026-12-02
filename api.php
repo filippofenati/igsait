@@ -5159,6 +5159,13 @@ case 'prog_squadra_salva':
         'orario' => testo($in['orario'] ?? '', 40, false, 'Orario'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
     if (array_key_exists('inizioOra', $in)) { $c['inizio_data'] = data_iso($in['inizioData'] ?? '', 'data di inizio') ?: null; $o = trim((string)($in['inizioOra'] ?? ''));
         if ($o !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $o)) errore('Ora di inizio non valida (hh:mm).'); $c['inizio_ora'] = $o === '' ? null : $o . ':00'; }
+    if (array_key_exists('fineOra', $in)) {   // fine dei lavori: senza data, il giorno dell'inizio (o il giorno dopo se l'ora è prima dell'inizio: turno notturno)
+        $fd = data_iso($in['fineData'] ?? '', 'data di fine') ?: null; $o = trim((string)($in['fineOra'] ?? ''));
+        if ($o !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $o)) errore('Ora di fine non valida (hh:mm).');
+        $idt = $c['inizio_data'] ?? ($id ? db()->query("SELECT COALESCE(inizio_data, data) FROM str_prog_squadre WHERE id = $id")->fetchColumn() : null); $iora = array_key_exists('inizio_ora', $c) ? $c['inizio_ora'] : ($id ? db()->query("SELECT inizio_ora FROM str_prog_squadre WHERE id = $id")->fetchColumn() : null);
+        if (!$fd && $o !== '' && $idt) $fd = $iora && $o . ':00' <= $iora ? date('Y-m-d', strtotime("$idt +1 day")) : $idt;
+        if ($fd && $idt && ($fd . ' ' . ($o !== '' ? $o . ':00' : '23:59:59')) <= ($idt . ' ' . ($iora ?: '00:00:00'))) errore('La fine dei lavori è prima dell\'inizio.');
+        $c['fine_data'] = $fd; $c['fine_ora'] = $o === '' ? null : $o . ':00'; }
     if (array_key_exists('autostradaId', $in)) $c = array_merge($c, sg_geo_input($in));
     if (array_key_exists('lat', $in)) { $la = $in['lat']; $lo = $in['lon'] ?? null;
         $c['latitudine'] = $la === null || $la === '' ? null : numero_o_null($la, 'Latitudine', 90); $c['longitudine'] = $lo === null || $lo === '' ? null : numero_o_null($lo, 'Longitudine', 180); }
@@ -5270,7 +5277,7 @@ case 'prog_siv_richiesta':
     $testo = "Buongiorno,\n\nchiediamo l'apertura del SIV per il cantiere indicato di seguito.\n\n"
         . 'Impresa: ' . nome_azienda(AZ()) . "\n"
         . 'Cantiere: ' . ($S['cantiere'] ? $S['cantiere']['codice'] . ' – ' . $S['cantiere']['descrizione'] . ($S['cantiere']['odl'] ? ' (ODL ' . $S['cantiere']['odl'] . ')' : '') : '') . "\n"
-        . 'Data e ora di inizio: ' . date('d/m/Y', strtotime($S['inizioData'] ?: $S['data'])) . ($S['inizioOra'] ? ' ore ' . $S['inizioOra'] : '') . ' · turno ' . (SQ_TURNI[$S['turno']] ?? $S['turno']) . ($S['orario'] ? ' (' . $S['orario'] . ')' : '') . "\n"
+        . 'Data e ora di inizio: ' . date('d/m/Y', strtotime($S['inizioData'] ?: $S['data'])) . ($S['inizioOra'] ? ' ore ' . $S['inizioOra'] : '') . ($S['fineData'] || $S['fineOra'] ? ' · fine ' . ($S['fineData'] ? date('d/m/Y', strtotime($S['fineData'])) : '') . ($S['fineOra'] ? ' ore ' . $S['fineOra'] : '') : '') . ' · turno ' . (SQ_TURNI[$S['turno']] ?? $S['turno']) . ($S['orario'] ? ' (' . $S['orario'] . ')' : '') . "\n"
         . 'Strada/autostrada: ' . $g['autostrada'] . ($g['carreggiata'] ? ' · ' . (SG_CARREGGIATE[$g['carreggiata']] ?? $g['carreggiata']) : '') . ($g['corsia'] ? ' · corsia interessata: ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$g['corsia']] ?? $g['corsia']) : '') . "\n"
         . ($righe ? "Posizione:\n" . implode("\n", $righe) . "\n" : '')
         . ($S['segnaletica'] ? 'Schemi segnaletici: ' . implode(', ', array_map(fn($x) => $x['codice'] . ' ' . $x['descrizione'], $S['segnaletica'])) . "\n" : '')
@@ -5313,7 +5320,7 @@ case 'prog_copia':
         $pdo->exec("INSERT INTO str_prog_membri (squadra_id, dipendente_id, ruoli, ordine) SELECT $nid, m.dipendente_id, m.ruoli, m.ordine FROM str_prog_membri m JOIN v_dipendenti_strade d ON d.id = m.dipendente_id WHERE m.squadra_id = {$s['id']} AND d.stato = 'in_forza'");
         $pdo->exec("INSERT INTO str_prog_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) SELECT $nid, genere, ref_id, dipendente_id, ordine FROM str_prog_risorse WHERE squadra_id = {$s['id']}");
         $pdo->exec("INSERT INTO str_prog_materiali (squadra_id, articolo_id, descrizione, um, quantita, note, ordine) SELECT $nid, articolo_id, descrizione, um, quantita, note, ordine FROM str_prog_materiali WHERE squadra_id = {$s['id']}");
-        $pdo->prepare('UPDATE str_prog_squadre n JOIN str_prog_squadre o ON o.id = ? SET n.inizio_data = n.data, n.inizio_ora = o.inizio_ora, n.autostrada_id = o.autostrada_id, n.carreggiata = o.carreggiata, n.pkm_da = o.pkm_da, n.pkm_a = o.pkm_a,
+        $pdo->prepare('UPDATE str_prog_squadre n JOIN str_prog_squadre o ON o.id = ? SET n.inizio_data = n.data, n.inizio_ora = o.inizio_ora, n.fine_ora = o.fine_ora, n.fine_data = IF(o.fine_data IS NULL, NULL, DATE_ADD(n.data, INTERVAL DATEDIFF(o.fine_data, COALESCE(o.inizio_data, o.data)) DAY)), n.autostrada_id = o.autostrada_id, n.carreggiata = o.carreggiata, n.pkm_da = o.pkm_da, n.pkm_a = o.pkm_a,
             n.latitudine = o.latitudine, n.longitudine = o.longitudine, n.verifica = o.verifica, n.verifica_il = o.verifica_il WHERE n.id = ?')->execute([$s['id'], $nid]);
         $pdo->exec("INSERT INTO str_prog_segn (squadra_id, riga_id, ordine, scelto_da, scelto_il) SELECT $nid, riga_id, ordine, scelto_da, scelto_il FROM str_prog_segn WHERE squadra_id = {$s['id']}");
         $n++;
@@ -5345,7 +5352,8 @@ case 'prog_stampa':
             $mm = array_values(array_filter($s['risorse'], fn($r) => $r['dipendenteId'] === $m['dipendenteId']));
             $mem .= '<tr><td class="n">' . $h($m['matricola']) . '</td><td' . ($pp ? ' class="pp"' : '') . '>' . $h($m['nome']) . ($pp ? ' <b>(P)</b>' : '') . ($altri ? ' <small>' . $h(implode(', ', $altri)) . '</small>' : '') . '</td><td>' . $h(implode(', ', array_map(fn($r) => trim($r['tipo'] ?: $r['descrizione']), $mm))) . '</td><td>' . $h(implode(', ', array_map(fn($r) => $r['targa'], $mm))) . '</td></tr>'; }
         foreach (array_filter($s['risorse'], fn($r) => !$r['dipendenteId']) as $r) $mem .= '<tr><td></td><td class="note">—</td><td>' . $h(trim($r['tipo'] ?: $r['descrizione'])) . '</td><td>' . $h($r['targa']) . '</td></tr>';
-        $extra = trim(($s['inizioOra'] ? 'Inizio ' . ($s['inizioData'] && $s['inizioData'] !== $s['data'] ? date('d/m', strtotime($s['inizioData'])) . ' ' : '') . 'ore ' . $s['inizioOra'] : '') . ($s['geo']['autostradaId'] ? ' · ' . sg_geo_testo($s['geo']) : '')
+        $extra = trim(($s['inizioOra'] ? 'Inizio ' . ($s['inizioData'] && $s['inizioData'] !== $s['data'] ? date('d/m', strtotime($s['inizioData'])) . ' ' : '') . 'ore ' . $s['inizioOra'] : '')
+            . ($s['fineOra'] || $s['fineData'] ? ' · Fine ' . ($s['fineData'] && $s['fineData'] !== ($s['inizioData'] ?: $s['data']) ? date('d/m', strtotime($s['fineData'])) . ' ' : '') . ($s['fineOra'] ? 'ore ' . $s['fineOra'] : '') : '') . ($s['geo']['autostradaId'] ? ' · ' . sg_geo_testo($s['geo']) : '')
             . ($s['segnaletica'] ? ' · Schemi: ' . implode(', ', array_column($s['segnaletica'], 'codice')) : '') . ($s['siv'] !== '' ? ' · SIV ' . $s['siv'] : ($s['stato'] === 'provvisoria' ? ' · SIV da ricevere (validazione provvisoria)' : '')), ' ·');
         $o .= '<table class="sq"><tr><th class="num" rowspan="2">' . $s['numero'] . '</th><th class="k">' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ($s['cantiere']['odl'] ? ' · ' . $s['cantiere']['odl'] : '') : '') . '<br><span>' . $h($s['cantiere']['descrizione'] ?? '') . '</span>' . ($extra ? '<br><span class="ex">' . $h($extra) . '</span>' : '') . '</th>'
             . '<td class="lav" rowspan="2" style="background:' . $col . '33">' . nl2br($h($s['descrizione'])) . '</td><td class="tur" rowspan="2" style="background:' . $col . '">' . $h(SQ_TURNI[$s['turno']] ?? '') . '<br>' . $h($s['orario']) . '</td></tr>'

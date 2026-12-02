@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v148 — 02/12/2026 — data e ora di fine nel programma lavori (schema 96)
+
+Richiesta di Filippo: nel programma lavori inserire anche data e ora di fine.
+- Nella scheda della squadra, accanto a «Inizio del cantiere», c'è **«Fine dei lavori»** con data e ora.
+- Se si scrive solo l'ora, la data è quella dell'inizio. Se l'ora di fine è prima di quella di inizio (turno notturno, es. 21:00 → 06:00) la fine va da sola al giorno dopo.
+- Se la fine è prima dell'inizio, il programma lo segnala e non salva.
+- La fine compare nella «mia giornata» del caposquadra, nella stampa del programma («Inizio ore 21:00 · Fine 02/12 ore 06:00») e nel testo della richiesta SIV.
+- Quando si copia una squadra su un altro giorno, si copia anche l'orario di fine.
+- Provato in locale:
+  - fine diurna;
+  - turno notturno con passaggio al giorno dopo;
+  - errore per fine prima dell'inizio;
+  - stampa.
+- Pubblicato; ricaricare la pagina.
+
 ## 02/12/2026 — avvio migrazione da Project Edilizia e collegamento con Odoo (analisi, nessuna modifica al programma)
 
 Obiettivo di Filippo: il programma gestisce operatività e anagrafiche e prepara i documenti di ricavo e costo; Odoo registra e fa gli adempimenti contabili e fiscali. Fasi: Project → programma, poi verso Odoo, poi scambio continuo; importazioni a «corse» ripetibili (prove e definitiva).

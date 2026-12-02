@@ -130,6 +130,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 94) contabilita_sal($pdo, $T);   // v94: contabilità del cantiere che «evade» le righe di costo, documento Contabilità (SAL, AQ, attuativo) → SAL → fattura con evasione libera
     if ($v < 95) { $pdo->exec("ALTER TABLE dipendenti MODIFY stato ENUM('in_forza','cessato','potenziale','assunzione_programmata') NOT NULL DEFAULT 'in_forza'");   // v95: stato «assunzione programmata»; stati dei dipendenti Strade dalle date del contratto
         foreach ($pdo->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) str_dip_stati_aggiorna((int)$az); }
+    if ($v < 96 && !colonna_esiste('str_prog_squadre', 'fine_data')) $pdo->exec('ALTER TABLE str_prog_squadre ADD fine_data DATE NULL AFTER inizio_ora, ADD fine_ora TIME NULL AFTER fine_data');   // v96: data e ora di fine dei lavori della squadra
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
