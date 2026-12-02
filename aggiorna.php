@@ -201,6 +201,29 @@ case 'age_test':
     } catch (Throwable $e) { $R['errore'] = $e->getMessage(); }
     esci(['ok' => true] + $R);
 
+case 'rec_chiave':
+    // chiave segreta delle API di Record Italia (GPS) salvata cifrata nelle impostazioni dell'azienda: non torna mai indietro
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';
+    $az = (int)($in['azienda'] ?? 1); $k = trim((string)($in['chiave'] ?? '')); if ($k === '') agg_errore('Chiave vuota.');
+    $c = rec_cfg($az); $c['chiave'] = posta_cifra($k); rec_cfg_salva($az, $c); $log('record_chiave', "azienda $az");
+    esci(['ok' => true, 'config' => rec_cfg_pubblica($c)]);
+
+case 'rec_esplora':
+    // esplorazione delle API di Record Italia dal server: solo *.recorditalia.net; {CHIAVE} si sostituisce con la chiave salvata (mai restituita)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';
+    $az = (int)($in['azienda'] ?? 1); $c = rec_cfg($az); $K = $c['chiave'] !== '' ? posta_decifra($c['chiave']) : ''; $out = [];
+    foreach ((array)($in['passi'] ?? []) as $p) {
+        $url = str_replace('{CHIAVE}', rawurlencode($K), (string)$p['url']); $h = parse_url($url, PHP_URL_HOST) ?: '';
+        if (!preg_match('/(^|\.)recorditalia\.(net|it|com)$/i', $h)) { $out[] = ['url' => $p['url'], 'errore' => 'dominio non consentito']; continue; }
+        $H = array_map(fn($x) => str_replace('{CHIAVE}', $K, (string)$x), (array)($p['intestazioni'] ?? []));
+        $body = isset($p['corpo']) ? str_replace('{CHIAVE}', $K, is_string($p['corpo']) ? $p['corpo'] : json_encode($p['corpo'])) : null;
+        if ($body !== null && isset($p['tipo'])) $H[] = 'Content-Type: ' . $p['tipo'];
+        [$code, $ct, $b] = rec_http($url, $body !== null ? 'POST' : (string)($p['metodo'] ?? 'GET'), $H, $body);
+        if ($K !== '') $b = str_replace([$K, rawurlencode($K)], '***', $b);
+        $out[] = ['url' => $p['url'], 'codice' => $code, 'tipo' => $ct, 'byte' => strlen($b), 'corpo' => substr($b, (int)($p['da'] ?? 0), min(200000, (int)($p['max'] ?? 6000)))];
+    }
+    esci(['ok' => true, 'passi' => $out]);
+
 case 'age_esplora':
     // esplorazione del portale per preparare il collegamento: passi GET/POST con la sessione del server; {UTENTE} e {PASSWORD} si sostituiscono qui
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php';

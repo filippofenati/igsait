@@ -2,6 +2,32 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## 02/12/2026 — collegamento a Record Italia (GPS dei mezzi): dati disponibili e proposta
+
+Richiesta di Filippo: collegarsi a Record con la SecretKey e capire quali dati ci sono e come usarli nel programma.
+- **Collegamento fatto.** La chiave è salvata solo nelle impostazioni del programma sul server, cifrata; **non è su GitHub**. Visto che è passata in chat conviene farla rigenerare a Record e poi aggiornarla nelle impostazioni. Le API sono `https://api.recorditalia.net` (intestazione `secret`, al massimo 5 chiamate al secondo), con la documentazione pubblica in `/docs/api-docs.json`. Utente API: `igsa_api`; flotta «IGSA SRL» (id 15335).
+- **Servizi disponibili:**
+  - `GET /owner/flotta` restituisce le flotte;
+  - `POST /owner/posizione/flotta/{id}` restituisce tutti i dispositivi con l'ultima posizione;
+  - `POST /owner/posizione/servizio/{id}` restituisce un dispositivo;
+  - `POST /owner/storico/{id}` restituisce lo storico delle posizioni di un periodo (fino a 6 mesi indietro, date in UTC).
+- **Dati di ogni dispositivo** (335 dispositivi: 144 furgoni, 83 macchine operatrici, 55 trattori stradali, 34 auto, 16 motrici):
+  - anagrafica: targa, marca e modello, tipologia, telaio, IMEI, data di installazione;
+  - contatori: km totali e ore di moto totali;
+  - stato del dispositivo: guasto, connessione e alimentazione;
+  - ultima posizione: latitudine e longitudine, velocità, indirizzo, ora, chiave inserita o tolta, tensione e batteria, ultimo evento (chiave inserita o tolta, alimentazione mancante, batteria bassa…);
+  - **autista riconosciuto** con il radiocomando o il tachigrafo (nome).
+- **Storico:** un punto ogni 30 secondi circa con posizione, velocità, km del contachilometri, chiave, autista ed eventi. Esempio: il furgone EL757DF del 01/12 ha 1.903 punti (circa 2 MB) e 409 km; la chiave è stata inserita alle 05:57 e tolta alle 14:34 (ora UTC); gli autisti riconosciuti sono tre.
+- **Abbinamento con il programma:** 287 delle 315 targhe corrispondono a mezzi in anagrafica. Le 28 restanti sono per lo più macchine operatrici con matricola al posto della targa. 89 dei 124 autisti riconosciuti hanno lo stesso nome di un dipendente in forza.
+- **Proposte d'uso:**
+  1. viaggi del giorno (chiave inserita → tolta, km, ore, autista) scaricati in automatico nella tabella GPS già usata dalla Control room, al posto della configurazione generica;
+  2. mezzo sul cantiere: confronto tra la posizione dei mezzi della squadra e i punti del cantiere programmato (arrivo, partenza, permanenza) e avviso se il mezzo è altrove;
+  3. ore e km dei mezzi nella prestazione proposti dal GPS e confrontati con quelli dichiarati;
+  4. autista riconosciuto confrontato con il conducente assegnato nella programmazione;
+  5. km e ore totali aggiornati sui mezzi (manutenzioni e scadenze), e marca, modello, telaio e IMEI in anagrafica;
+  6. posizione in tempo reale dei mezzi nella Control room e nella programmazione, con avvisi per guasto, alimentazione mancante e batteria bassa.
+- Tecnico: in `aggiorna.php` ci sono due nuove azioni, solo con la chiave di aggiornamento. `rec_chiave` salva la chiave cifrata; `rec_esplora` fa chiamate di prova verso `*.recorditalia.net` senza mai restituire la chiave.
+
 ## v141 — 02/12/2026 — campo SIV visibile per Autostrade per l'Italia (schema 92)
 
 Segnalazione di Filippo: «non vedo il campo richiedi SIV».
