@@ -71,14 +71,14 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strmaganag:"#mag",strsegn:"str_segnaletica",strautostrade:"str_segnaletica",strproglog:"str_programma",strgiornata:"#strade",strprog:"str_programma",strdoc:"#doc",strdocconf:"#doc",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strgps:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",menucfg:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strmaganag:"#mag",strsegn:"str_segnaletica",strautostrade:"str_segnaletica",strproglog:"str_programma",strgiornata:"#strade",strprog:"str_programma",strdoc:"#doc",strdocconf:"#doc",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strgps:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
   admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, aree, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
 const ICONA_DIV={facility:"🏢",strade:"🛣️"};
 const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azzera"];   // stesse viste in tutte le divisioni
-const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
+const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","menucfg","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
 const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#mag")return livProg("strade")!=="N"&&(puoV("str_magazzino"));if(f==="#pres")return livProg("strade")!=="N"&&(puoV("str_presenze")||puoV("str_controlroom"));if(f==="#doc")return livProg("strade")!=="N"&&(puoV("str_documenti")||puoV("str_magazzino"));if(f==="#sic")return livProg("strade")!=="N"&&(puoV("str_sicurezza")||puoV("str_controlroom"));if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
@@ -227,10 +227,38 @@ function apriDuplica(tipo,id,nome){
 }
 $("azDupNo").onclick=()=>$("azDupDlg").close();
 
-/* menu: solo le voci del programma corrente che il ruolo può vedere */
+/* ---------- menu configurabile per azienda e divisione (Amministrazione → Menu e nomi delle funzioni) ----------
+   Catalogo = il menu di base di index.html: per programma (facility, strade) i menu (gruppi) e le voci (chiave = vista, con il sotto-filtro e un numero se ripetuta).
+   La configurazione della divisione (S.user.menu: chiave → [nome, menu padre ("" = menu principale), ordine, nascosta]) ricompone la barra riusando gli stessi pulsanti. */
+const mcSlug=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+function menuCatalogo(){if(S.menuCat)return S.menuCat;const C={},nav=document.querySelector("nav.tabs");
+  ["facility","strade"].forEach(p=>{const G=[],V=[],vis={};let ord=0;
+    const voce=(b,padre,sez)=>{let k=b.dataset.view+(b.dataset.pcsub?"#"+b.dataset.pcsub:"");vis[k]=(vis[k]||0)+1;if(vis[k]>1)k+="@"+vis[k];b.dataset.mck=k;
+      V.push({k,view:b.dataset.view,nome:b.textContent.trim(),padre,sez,ordine:(ord+=10),el:b})};
+    [...nav.children].forEach(x=>{if(x.dataset.prog!==p)return;
+      if(x.classList.contains("grp")){const gb=x.querySelector(".gbtn"),nome=gb.textContent.replace("▾","").trim(),id="g:"+mcSlug(nome);x.dataset.gid=id;G.push({k:id,nome,ordine:(ord+=10),el:x,cls:x.className});
+        let sez="";[...x.querySelector(".gmenu").children].forEach(c=>{if(c.classList.contains("gsep"))sez=c.textContent.trim();else if(c.matches("button[data-view]")&&c.dataset.prog===p)voce(c,id,sez)})}
+      else if(x.matches("button[data-view]"))voce(x,"","")});
+    C[p]={gruppi:G,voci:V}});
+  return S.menuCat=C}
+function menuApplica(){const p=S.user&&S.user.divisione,Cat=menuCatalogo()[p];if(!Cat)return;const M=(S.user&&S.user.menu)||{};
+  const nav=document.querySelector("nav.tabs"),cfg=k=>M[k]||null;
+  // menu (gruppi): nome, ordine, nascosto
+  const G=Cat.gruppi.map(g=>{const c=cfg(g.k);return {...g,nomeV:c&&c[0]?c[0]:g.nome,ord:c&&c[2]!=null?c[2]:g.ordine,hide:!!(c&&c[3])}});
+  const V=Cat.voci.map(v=>{const c=cfg(v.k);const padre=c&&c[1]!=null?c[1]:v.padre;return {...v,nomeV:c&&c[0]?c[0]:v.nome,padreV:G.some(g=>g.k===padre)?padre:"",ord:c&&c[2]!=null?c[2]:v.ordine,hide:!!(c&&c[3])}});
+  const fine=[...nav.children].find(x=>x.dataset.prog!==p&&x.dataset.prog!=="facility"&&x.dataset.prog!=="strade")||null;   // i pulsanti di amministrazione restano in fondo
+  const top=[...G.map(g=>({t:"g",o:g.ord,g})),...V.filter(v=>v.padreV==="").map(v=>({t:"v",o:v.ord,v}))].sort((a,b)=>a.o-b.o);
+  top.forEach(x=>{if(x.t==="g"){const g=x.g,gm=g.el.querySelector(".gmenu");g.el.querySelector(".gbtn").textContent=g.nomeV+" ▾";g.el.dataset.mcHide=g.hide?"1":"";
+      // voci del menu: in ordine, con i titoletti del menu di base (solo per le voci rimaste nel loro menu)
+      const altri=[...gm.children].filter(c=>c.matches("button[data-view]")&&c.dataset.prog!==p);gm.innerHTML="";let sez=null;
+      V.filter(v=>v.padreV===g.k).sort((a,b)=>a.ord-b.ord).forEach(v=>{const s=v.padre===g.k?v.sez:"";if(s&&s!==sez){const d=document.createElement("div");d.className="gsep";d.textContent=s;gm.appendChild(d)}sez=s||sez;
+        v.el.textContent=v.nomeV;v.el.dataset.mcHide=v.hide?"1":"";gm.appendChild(v.el)});
+      altri.forEach(a=>gm.appendChild(a));nav.insertBefore(g.el,fine)}
+    else{const v=x.v;v.el.textContent=v.nomeV;v.el.dataset.mcHide=v.hide?"1":"";nav.insertBefore(v.el,fine)}})}
+/* menu: solo le voci del programma corrente che il ruolo può vedere (e non nascoste dal menu configurato) */
 function aggiornaMenu(){
-  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.hidden=b.dataset.prog!==S.prog||!vedeVista(b.dataset.view));
-  document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=g.dataset.prog!==S.prog||![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
+  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.hidden=b.dataset.prog!==S.prog||!vedeVista(b.dataset.view)||b.dataset.mcHide==="1");
+  document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=g.dataset.prog!==S.prog||g.dataset.mcHide==="1"||![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
   // titoletti dentro i menu: visibili solo se sotto c'è almeno una voce visibile
   document.querySelectorAll("nav.tabs .gsep").forEach(sep=>{let n=sep.nextElementSibling,vis=false;while(n&&!n.classList.contains("gsep")){if(n.matches("button[data-view]")&&!n.hidden){vis=true;break}n=n.nextElementSibling}sep.hidden=!vis});
   const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=S.prog==="admin"?"Amministrazione":S.user&&S.user.divisioneNome?S.user.divisioneNome+" ▾":S.user&&S.user.aziendaId?"Scegli la divisione":p?p.nome:"Pagina iniziale";
@@ -263,6 +291,7 @@ $("azSeg").addEventListener("click",e=>{const b=e.target.closest("[data-azs]");i
 $("progBtn").onclick=async()=>{if((S.dirty||S.kDirty)&&!(await ask("Ci sono modifiche non salvate. Uscire comunque?","Esci")))return;S.dirty=S.kDirty=false;showView("home")};
 
 function avviaSessione(){
+  try{menuApplica()}catch(e){console.error(e)}
   applicaRuolo();
   const az=(S.user.aziende||[]).find(a=>a.id===S.user.aziendaId);
   // aziende in alto (al posto del vecchio pulsante del programma), poi la divisione
@@ -2131,7 +2160,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["menucfg","strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2145,7 +2174,7 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri(false);if(v==="strmaganag")mgApri(true);if(v==="strsegn")czSegApri();if(v==="strautostrade")czAutApri();if(v==="strproglog")czLogApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="strdoc")mdApri();if(v==="strdocconf")mcApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strgps")gpsApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle")renderTabelle();if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="menucfg")mcfgApri();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri(false);if(v==="strmaganag")mgApri(true);if(v==="strsegn")czSegApri();if(v==="strautostrade")czAutApri();if(v==="strproglog")czLogApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="strdoc")mdApri();if(v==="strdocconf")mcApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strgps")gpsApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle")renderTabelle();if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -6754,6 +6783,41 @@ $("mdBox").addEventListener("change",e=>{const M=S.md;if(!M||!M.fl)return;const 
   if(t.dataset.floq!==undefined||t.dataset.flf)mdFlAggiorna()},true);
 $("mdBox").addEventListener("input",e=>{if(!S.md||!S.md.fl)return;e.stopImmediatePropagation();const t=e.target;if(t.dataset.floq!==undefined||["quantita","prezzo","sconto"].includes(t.dataset.flf))mdFlAggiorna()},true);
 $("mdBox").addEventListener("submit",e=>{if(S.md&&S.md.fl){e.preventDefault();e.stopImmediatePropagation()}},true);
+
+/* ---------- Amministrazione: menu e nomi delle funzioni per azienda e divisione ---------- */
+async function mcfgApri(){try{S.mcfg=await api("menu_cfg")}catch(err){toast(err.message,6000);return}mcfgRender()}
+function mcfgRender(){const X=S.mcfg,Cat=menuCatalogo(),D=X.divisioni,cfg=(d,k)=>(X.cfg[d.id]||{})[k]||null;
+  const PN={facility:"Facility",strade:"Strade e autostrade"};
+  const cellaG=(d,g)=>{const c=cfg(d,g.k);return `<td data-mcd="${d.id}" data-mck="${g.k}" data-mct="g"><input data-f="etichetta" value="${esc(c&&c.etichetta||"")}" placeholder="${esc(g.nome)}" style="width:150px">
+     <div style="display:flex;gap:4px;align-items:center;margin-top:3px"><span class="note">ordine</span><input data-f="ordine" type="number" step="1" value="${c&&c.ordine!=null?c.ordine:g.ordine}" style="width:60px"><label class="chk" style="flex-direction:row;font-size:12px"><input type="checkbox" data-f="nascosta" ${c&&c.nascosta?"checked":""}> nascosto</label></div></td>`};
+  const cellaV=(d,v,G)=>{const c=cfg(d,v.k),pad=c&&c.padre!=null?c.padre:v.padre;
+    return `<td data-mcd="${d.id}" data-mck="${esc(v.k)}" data-mct="v"><input data-f="etichetta" value="${esc(c&&c.etichetta||"")}" placeholder="${esc(v.nome)}" style="width:190px">
+     <div style="display:flex;gap:4px;align-items:center;margin-top:3px;flex-wrap:wrap"><select data-f="padre" data-nosearch="1" style="max-width:150px"><option value="" ${pad===""?"selected":""}>menu principale</option>${G.map(g=>`<option value="${g.k}" ${pad===g.k?"selected":""}>sottomenu: ${esc((cfg(d,g.k)||{}).etichetta||g.nome)}</option>`).join("")}</select>
+     <input data-f="ordine" type="number" step="1" value="${c&&c.ordine!=null?c.ordine:v.ordine}" style="width:58px" title="ordine"><label class="chk" style="flex-direction:row;font-size:12px"><input type="checkbox" data-f="nascosta" ${c&&c.nascosta?"checked":""}> nascosta</label></div></td>`};
+  let rows="";
+  ["facility","strade"].forEach(p=>{const C=Cat[p];if(!C)return;const Dp=D.filter(d=>d.codice===p);if(!Dp.length)return;
+    const na=D.map(d=>d.codice===p?null:`<td class="note" style="text-align:center">—</td>`);
+    rows+=`<tr class="sthead"><td colspan="${D.length+1}"><b>Divisione ${PN[p]}</b> — menu principali</td></tr>`;
+    C.gruppi.forEach(g=>{rows+=`<tr><td style="position:sticky;left:0;background:#fff"><b>${esc(g.nome)}</b><br><span class="note">menu · ${esc(g.k)}</span></td>${D.map((d,i)=>na[i]||cellaG(d,g)).join("")}</tr>`});
+    const gruppiDi=[...C.gruppi.map(g=>({k:g.k,nome:g.nome})),{k:"",nome:"Voci nel menu principale"}];
+    gruppiDi.forEach(gg=>{const L=C.voci.filter(v=>v.padre===gg.k);if(!L.length)return;
+      rows+=`<tr class="sthead"><td colspan="${D.length+1}">${gg.k?`Funzioni del menu «${esc(gg.nome)}»`:esc(gg.nome)} <span class="note">(${PN[p]})</span></td></tr>`;
+      L.forEach(v=>{rows+=`<tr><td style="position:sticky;left:0;background:#fff">${esc(v.nome)}${v.sez?`<br><span class="note">${esc(v.sez)}</span>`:""}<br><span class="note">${esc(v.k)}</span></td>${D.map((d,i)=>na[i]||cellaV(d,v,C.gruppi)).join("")}</tr>`})})});
+  $("mcfgBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Menu e nomi delle funzioni</h2><span class="actions"><button class="btn primary" type="button" id="mcfgSalva">Salva</button></span></div>
+   <p class="note">Per ogni azienda e divisione: il nome con cui compare ogni funzione (vuoto = nome di base), se è una voce del <b>menu principale</b> o di un <b>sottomenu</b> (e di quale), l'ordine e se nasconderla. Anche i menu principali si possono rinominare, riordinare e nascondere. La prima colonna è la funzione, uguale in tutte le aziende e divisioni. I permessi non cambiano: una voce si vede solo se il ruolo la può usare. Le modifiche valgono al prossimo accesso o ricaricando la pagina.</p>
+   <div style="overflow:auto;max-height:75vh"><table class="list" style="min-width:${300+D.length*260}px"><thead><tr><th style="position:sticky;left:0;top:0;background:#fff;z-index:2">Funzione</th>${D.map(d=>`<th style="position:sticky;top:0;background:#fff;z-index:1">${esc(d.azienda)}<br><span class="note">${esc(d.nome)}</span><br><button class="btn small" type="button" data-mcfgrip="${d.id}">Menu di base</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></div>`}
+function mcfgLeggi(){const Cat=menuCatalogo(),out={};
+  document.querySelectorAll("#mcfgBox td[data-mcd]").forEach(td=>{const d=+td.dataset.mcd,k=td.dataset.mck,dv=S.mcfg.divisioni.find(x=>x.id===d),C=Cat[dv.codice];
+    const base=td.dataset.mct==="g"?C.gruppi.find(g=>g.k===k):C.voci.find(v=>v.k===k);if(!base)return;
+    const f=n=>td.querySelector(`[data-f="${n}"]`),et=f("etichetta").value.trim(),ord=f("ordine").value===""?null:+f("ordine").value,hid=f("nascosta").checked,pad=f("padre")?f("padre").value:null;
+    const diverso=et!==""||hid||(ord!=null&&ord!==base.ordine)||(pad!=null&&pad!==base.padre);
+    (out[d]=out[d]||[]);if(diverso)out[d].push({chiave:k,etichetta:et,padre:pad,ordine:ord,nascosta:hid?1:0})});
+  return out}
+$("mcfgBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id==="mcfgSalva"){const O=mcfgLeggi();try{for(const d of S.mcfg.divisioni)await api("menu_cfg_salva",{divisioneId:d.id,voci:O[d.id]||[]});toast("Menu salvati: valgono ricaricando la pagina",5000);await mcfgApri();
+      if(S.user.divisioneId&&O[S.user.divisioneId]!==undefined){const M={};(O[S.user.divisioneId]||[]).forEach(v=>M[v.chiave]=[v.etichetta,v.padre,v.ordine,v.nascosta]);S.user.menu=M;menuApplica();aggiornaMenu()}}catch(err){toast(err.message,6000)}return}
+  if(b.dataset.mcfgrip){if(!(await ask("Tornare al menu di base per questa azienda e divisione (nomi, posizioni e voci nascoste)?","Menu di base")))return;
+    try{await api("menu_cfg_salva",{divisioneId:+b.dataset.mcfgrip,voci:[]});toast("Menu di base ripristinato");await mcfgApri()}catch(err){toast(err.message,6000)}}});
 
 /* ---------- parametri: riepilogo e configurazione di tipi di documento e causali ---------- */
 async function mcApri(){try{S.mc={dati:await api("md_dati",undefined,"&stato=tutti&tipo=__nessuno"),ed:null}}catch(err){strErr(err);return}mcRender()}

@@ -2,6 +2,31 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v149 — 02/12/2026 — menu e nomi delle funzioni per azienda e divisione (schema 97)
+
+Richiesta di Filippo: decidere cosa mettere nel menu principale e come chiamare le funzioni nei singoli menu, per divisione e azienda, dal pannello amministrativo.
+- **Amministrazione → «Menu e nomi delle funzioni»**, visibile solo all'amministratore generale.
+- **La tabella:**
+  - **righe:** prima i menu principali (Anagrafiche, Operativo, Costi…), poi tutte le funzioni raggruppate per il menu in cui sono oggi. La prima colonna è il nome della funzione, uguale in tutte le aziende e divisioni;
+  - **colonne:** una per ogni azienda e divisione (IGSA Facility, IGSA Strade e autostrade, IGSA FM Facility).
+- **In ogni casella si sceglie:**
+  - il **nome** con cui compare (vuoto = nome di base);
+  - se è una voce del **menu principale** o di un **sottomenu**, e di quale;
+  - l'**ordine**;
+  - se **nasconderla**.
+
+  Anche i menu principali si possono rinominare, riordinare e nascondere.
+- «Salva» salva tutte le colonne; «Menu di base» sotto il nome di una colonna riporta quella azienda e divisione al menu standard.
+- **Permessi:** non cambiano; una voce si vede solo se il ruolo la può usare. Le modifiche valgono ricaricando la pagina.
+- **Provato in locale** su IGSA Strade e autostrade:
+  - menu «Costi» rinominato «Contabilità»;
+  - «Costi e contabilità dei cantieri» portata nel menu principale con il nome «Contabilità cantieri»;
+  - «Costi orari» nascosta;
+  - «Programmazione squadre» spostata nel sottomenu «Contabilità».
+
+  Poi «Menu di base» ha riportato il menu identico a prima; le altre divisioni non sono cambiate.
+- Pubblicato; ricaricare la pagina.
+
 ## v148 — 02/12/2026 — data e ora di fine nel programma lavori (schema 96)
 
 Richiesta di Filippo: nel programma lavori inserire anche data e ora di fine.

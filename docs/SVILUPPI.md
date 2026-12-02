@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v149 — Menu e nomi delle funzioni per azienda e divisione (schema 97)
+- Tabella `menu_cfg` (v97): per divisione (e azienda) la chiave della voce (vista, con `#sotto-filtro` e `@n` se ripetuta; `g:<nome>` per i menu), il nome, il menu padre (`''` = menu principale), l'ordine e se è nascosta. Si salvano solo le voci diverse dal menu di base.
+- `pubblico()` restituisce `menu` della divisione corrente; `menuCatalogo()` ricava il menu di base da index.html (per Facility e Strade); `menuApplica()` ricompone la barra con gli stessi pulsanti (nomi, posizione, ordine, titoletti del menu di base per le voci rimaste nel loro menu); `aggiornaMenu()` nasconde voci e menu nascosti. I permessi non cambiano.
+- Amministrazione → «Menu e nomi delle funzioni» (`menucfg`, solo amministratore generale; API `menu_cfg`, `menu_cfg_salva`): righe = menu e funzioni (prima colonna il nome di base e la chiave), colonne = aziende e divisioni con nome, menu principale / sottomenu, ordine e nascosta; «Menu di base» per tornare al menu standard.
+
 ### v148 — Data e ora di fine dei lavori della squadra (schema 96)
 - `str_prog_squadre.fine_data`, `fine_ora` (v96). `prog_squadra_salva` con `fineData`/`fineOra`: senza data la fine è il giorno dell'inizio, o il giorno dopo se l'ora è prima di quella di inizio (turno notturno); errore se la fine è prima dell'inizio. Copiate con la squadra (stessa distanza in giorni dall'inizio).
 - Scheda della squadra: «Fine dei lavori» (data e ora) accanto a «Inizio del cantiere»; mostrata nella mia giornata, nella stampa del programma e nella richiesta SIV.
@@ -712,6 +717,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v146 | 02/12/2026 | 95 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/personale.php, lib/riorganizza.php, lib/squadre.php |
 | v147 | 02/12/2026 | 95 | api.php, assets/app.js, index.html, lib/personale.php |
 | v148 | 02/12/2026 | 96 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/squadre.php |
+| v149 | 02/12/2026 | 97 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

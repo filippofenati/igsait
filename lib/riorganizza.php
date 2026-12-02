@@ -131,6 +131,9 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 95) { $pdo->exec("ALTER TABLE dipendenti MODIFY stato ENUM('in_forza','cessato','potenziale','assunzione_programmata') NOT NULL DEFAULT 'in_forza'");   // v95: stato «assunzione programmata»; stati dei dipendenti Strade dalle date del contratto
         foreach ($pdo->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) str_dip_stati_aggiorna((int)$az); }
     if ($v < 96 && !colonna_esiste('str_prog_squadre', 'fine_data')) $pdo->exec('ALTER TABLE str_prog_squadre ADD fine_data DATE NULL AFTER inizio_ora, ADD fine_ora TIME NULL AFTER fine_data');   // v96: data e ora di fine dei lavori della squadra
+    if ($v < 97) $pdo->exec("CREATE TABLE IF NOT EXISTS menu_cfg (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, divisione_id INT NOT NULL, chiave VARCHAR(60) NOT NULL, etichetta VARCHAR(120) NOT NULL DEFAULT '',
+        padre VARCHAR(60) NULL, ordine INT NULL, nascosta TINYINT(1) NOT NULL DEFAULT 0, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY u_menu (divisione_id, chiave),
+        CONSTRAINT fk_menu_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_menu_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE) $T");   // v97: menu e nomi delle funzioni per azienda e divisione
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

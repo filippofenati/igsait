@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['rec_v2_stato', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2742,6 +2742,27 @@ case 'acc_divisione_salva':
     }
     registra('divisione_salva', $nome);
     json_out(['ok' => true, 'id' => $id]);
+
+case 'menu_cfg':
+    // menu e nomi delle funzioni di tutte le aziende e divisioni (solo l'amministratore generale)
+    $u = richiedi(['admin']);
+    $D = array_map(fn($d) => ['id' => (int)$d['id'], 'aziendaId' => (int)$d['azienda_id'], 'azienda' => $d['az'], 'codice' => $d['codice'], 'nome' => $d['nome']],
+        db()->query("SELECT d.id, d.azienda_id, d.codice, d.nome, a.nome az FROM divisioni d JOIN aziende a ON a.id = d.azienda_id WHERE d.codice IN ('facility', 'strade') ORDER BY a.id, d.id")->fetchAll());
+    $R = []; foreach (db()->query('SELECT * FROM menu_cfg') as $m) $R[(int)$m['divisione_id']][$m['chiave']] = ['etichetta' => $m['etichetta'], 'padre' => $m['padre'], 'ordine' => $m['ordine'] === null ? null : (int)$m['ordine'], 'nascosta' => (int)$m['nascosta']];
+    json_out(['divisioni' => $D, 'cfg' => (object)array_map(fn($x) => (object)$x, $R)]);
+
+case 'menu_cfg_salva':
+    // una divisione: le voci diverse dal menu di base (etichetta, menu in cui stanno o menu principale, ordine, nascosta)
+    $u = richiedi(['admin']); $in = input(); $did = (int)($in['divisioneId'] ?? 0);
+    $az = (int)db()->query("SELECT azienda_id FROM divisioni WHERE id = $did")->fetchColumn(); if (!$az) errore('Divisione non trovata.', 404);
+    $pdo = db(); $pdo->beginTransaction(); $pdo->prepare('DELETE FROM menu_cfg WHERE divisione_id = ?')->execute([$did]);
+    $ins = $pdo->prepare('INSERT INTO menu_cfg (azienda_id, divisione_id, chiave, etichetta, padre, ordine, nascosta, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
+    foreach ((array)($in['voci'] ?? []) as $v) {
+        $k = (string)($v['chiave'] ?? ''); if (!preg_match('/^[a-z0-9:#@_\-]{1,60}$/i', $k)) continue;
+        $p = array_key_exists('padre', $v) && $v['padre'] !== null ? mb_substr((string)$v['padre'], 0, 60) : null;
+        $ins->execute([$az, $did, $k, testo($v['etichetta'] ?? '', 120, false, 'Nome'), $p, isset($v['ordine']) && $v['ordine'] !== '' && $v['ordine'] !== null ? (int)$v['ordine'] : null, empty($v['nascosta']) ? 0 : 1, $u['username']]);
+    }
+    $pdo->commit(); registra('menu_cfg_salva', "divisione $did"); json_out(['ok' => true]);
 
 case 'acc_aree':
     $u = richiedi_amministratore();
@@ -6916,7 +6937,9 @@ function pubblico(array $u): array
     $d = divisione_corrente(); $az = (int)($_SESSION['azienda'] ?? 0);
     $divs = $az ? array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'nome' => $x['nome'], 'ruolo' => $x['ruolo'], 'solaLettura' => (int)$x['sola_lettura'],
         'ruoloNome' => $x['ruolo'] === 'admin' ? 'Amministratore generale' : (ruoli_div((int)$x['id'])[$x['ruolo']] ?? $x['ruolo'])], divisioni_utente($u, $az)) : [];
-    return ['divisioni' => $divs, 'divisioneId' => $d ? (int)$d['id'] : 0, 'divisione' => $d['codice'] ?? '', 'divisioneNome' => $d['nome'] ?? '',
+    $menu = [];   // menu configurato per la divisione: [chiave => [etichetta, padre, ordine, nascosta]]
+    if ($d) foreach (db()->query('SELECT chiave, etichetta, padre, ordine, nascosta FROM menu_cfg WHERE divisione_id = ' . (int)$d['id']) as $m) $menu[$m['chiave']] = [$m['etichetta'], $m['padre'], $m['ordine'] === null ? null : (int)$m['ordine'], (int)$m['nascosta']];
+    return ['divisioni' => $divs, 'divisioneId' => $d ? (int)$d['id'] : 0, 'divisione' => $d['codice'] ?? '', 'divisioneNome' => $d['nome'] ?? '', 'menu' => (object)$menu,
         'adminAzienda' => $az ? admin_azienda($u, $az) : false, 'puoAmministrare' => (bool)aziende_amministrate($u),
         'id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'],
         'ruoloNome' => $u['ruolo'] === 'admin' ? 'Amministratore generale' : ($d ? (ruoli_div((int)$d['id'])[$u['ruolo']] ?? $u['ruolo']) : ''),
