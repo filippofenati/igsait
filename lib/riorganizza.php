@@ -120,6 +120,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 84) riorg_4b($pdo);       // v84: rilevazione Facility con i dipendenti per id (nomi dalle viste)
     if ($v < 85) riorg_4c($pdo, $T);   // v85: registro unico delle ore (rilevazione Facility e documenti prestazione Strade)
     if ($v < 86) geo_tratto($pdo);    // v86: coordinate di inizio e fine del tratto su cantiere, programma e documento prestazione
+    if ($v < 87) geo_posizionamento($pdo, $T);   // v87: indicazioni di posizionamento e sicurezza delle squadre
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -862,5 +863,12 @@ function geo_tratto(PDO $pdo): void
     if (!colonna_esiste('str_prestazioni', 'latitudine')) $pdo->exec('ALTER TABLE str_prestazioni ADD latitudine DECIMAL(10,7) NULL AFTER pkm_a, ADD longitudine DECIMAL(10,7) NULL AFTER latitudine, ADD latitudine_fine DECIMAL(10,7) NULL AFTER longitudine, ADD longitudine_fine DECIMAL(10,7) NULL AFTER latitudine_fine');
     riorg_viste_cantieri($pdo);
     riorg_vista_genere($pdo, 'prestazione');
+}
+function geo_posizionamento(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('str_prog_squadre', 'pos_primo')) $pdo->exec('ALTER TABLE str_prog_squadre ADD pos_primo DECIMAL(8,3) NULL, ADD pos_testata DECIMAL(8,3) NULL, ADD pos_il DATETIME NULL, ADD pos_da VARCHAR(60) NOT NULL DEFAULT \'\'');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prog_note (id INT AUTO_INCREMENT PRIMARY KEY, squadra_id INT NOT NULL, km DECIMAL(8,3) NULL, testo VARCHAR(500) NOT NULL,
+        tipo ENUM('posizionamento','sicurezza') NOT NULL DEFAULT 'posizionamento', origine ENUM('auto','manuale') NOT NULL DEFAULT 'manuale', critico TINYINT(1) NOT NULL DEFAULT 0, ordine INT NOT NULL DEFAULT 0,
+        KEY k_pn_sq (squadra_id, ordine), CONSTRAINT fk_pn_sq FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE CASCADE) $T");
 }
 

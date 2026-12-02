@@ -5137,11 +5137,15 @@ case 'prog_stampa':
         $o .= '<table class="sq"><tr><th class="num" rowspan="2">' . $s['numero'] . '</th><th class="k">' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ($s['cantiere']['odl'] ? ' · ' . $s['cantiere']['odl'] : '') : '') . '<br><span>' . $h($s['cantiere']['descrizione'] ?? '') . '</span>' . ($extra ? '<br><span class="ex">' . $h($extra) . '</span>' : '') . '</th>'
             . '<td class="lav" rowspan="2" style="background:' . $col . '33">' . nl2br($h($s['descrizione'])) . '</td><td class="tur" rowspan="2" style="background:' . $col . '">' . $h(SQ_TURNI[$s['turno']] ?? '') . '<br>' . $h($s['orario']) . '</td></tr>'
             . '<tr><td class="mem"><table>' . $mem . '</table></td></tr></table>';
+        $P = $s['pos'] ?? []; if (($P['primo'] ?? '') !== '' || ($P['testata'] ?? '') !== '' || !empty($P['note'])) {
+            $o = substr($o, 0, -8) . '<tr><td colspan="4" class="pos"><b>Posizionamento:</b> ' . ($P['primo'] !== '' ? 'primo cartello km ' . $h($P['primo']) : '') . ($P['testata'] !== '' ? ($P['primo'] !== '' ? ' · ' : '') . 'prima freccia della testata km ' . $h($P['testata']) : '')
+                . implode('', array_map(fn($n) => '<br>' . ($n['tipo'] === 'sicurezza' ? '⚠ ' : '• ') . ($n['km'] !== '' ? '<b>' . $h($n['km']) . '</b> ' : '') . ($n['critico'] ? '<span class="cr">' . $h($n['testo']) . '</span>' : $h($n['testo'])), $P['note'])) . '</td></tr></table>';
+        }
     }
     header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff');
     echo '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Programma lavori ' . $h(date('d/m/Y', strtotime($data))) . '</title><style>body{font:11px/1.3 Arial,sans-serif;margin:14px}h1{font-size:15px;margin:0}.t{display:flex;justify-content:space-between;align-items:end;border-bottom:3px solid #f2c300;padding-bottom:4px;margin-bottom:6px}
       .y{background:#fff59d;padding:2px 4px;font-size:10px}table.sq{width:100%;border-collapse:collapse;margin-bottom:8px;page-break-inside:avoid}table.sq>tbody>tr>*{border:1px solid #999;vertical-align:top;padding:3px}th.num{width:22px;background:#ddd;font-size:13px}th.k{text-align:left;width:46%;background:#eee}th.k span{font-weight:400}.lav{text-align:center;vertical-align:middle!important;font-weight:600}.tur{width:70px;text-align:center;vertical-align:middle!important;font-weight:700;font-size:9px}
-      .mem table{width:100%;border-collapse:collapse}.mem td{border-bottom:1px solid #eee;padding:1px 3px}.mem td.n{width:34px;color:#555}.ex{font-weight:700;color:#7a4b00}.pp{background:#fff59d}small{color:#555}.note{color:#888}@media print{button{display:none}}</style></head><body><button onclick="print()">Stampa</button>'
+      .mem table{width:100%;border-collapse:collapse}.mem td{border-bottom:1px solid #eee;padding:1px 3px}.mem td.n{width:34px;color:#555}.ex{font-weight:700;color:#7a4b00}.pp{background:#fff59d}small{color:#555}td.pos{background:#f3f8ff;font-size:10px}.cr{color:#b00020;font-weight:700}.note{color:#888}@media print{button{display:none}}</style></head><body><button onclick="print()">Stampa</button>'
         . '<div class="t"><div><h1>' . $h(nome_azienda($az)) . ' · PROGRAMMA LAVORI</h1><span class="y">IN GIALLO IL PREPOSTO (P) — il preposto è responsabile della qualità dei lavori e della sicurezza per la sua squadra</span></div><div style="text-align:right"><b>' . $h($gg . ' ' . date('d/m/Y', strtotime($data))) . '</b><br>settimana ' . (int)date('W', strtotime($data)) . '</div></div>'
         . ($o ?: '<p>Nessuna squadra programmata.</p>') . '</body></html>';
     exit;
@@ -5278,6 +5282,39 @@ case 'sg_riga_elimina':
     $r = db()->query("SELECT r.*, d.azienda_id FROM str_segn_righe r JOIN str_segn_doc d ON d.id = r.doc_id WHERE r.id = $id")->fetch(); if (!$r || (int)$r['azienda_id'] !== AZ()) errore('Riga non trovata.', 404);
     if (db()->query("SELECT 1 FROM str_prog_segn WHERE riga_id = $id LIMIT 1")->fetchColumn()) errore('Lo schema è usato nella programmazione: disattivalo invece di eliminarlo.');
     elimina_allegati('str_segn_img', $id); db()->prepare('DELETE FROM str_segn_righe WHERE id = ?')->execute([$id]); json_out(['ok' => true]);
+
+case 'prog_posiziona':
+    // proposta dal portale Autostrade: km del primo cartello e della testata, note con km, criticità e cantieri SIV (le note scritte a mano restano)
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); $s = sq_squadra($u, $sid); $az = AZ();
+    if (!age_attivo()) errore('Il collegamento al portale Autostrade non è impostato.');
+    @set_time_limit(240);
+    $x = db()->query("SELECT s.carreggiata, s.pkm_da, a.codice FROM str_prog_squadre s LEFT JOIN str_autostrade a ON a.id = s.autostrada_id WHERE s.id = $sid")->fetch();
+    if (!$x['codice'] || $x['pkm_da'] === null) errore('Indica autostrada e progressiva di inizio della squadra.');
+    if (!in_array($x['carreggiata'], ['crescente', 'decrescente'], true)) errore('Indica la carreggiata (verso km crescenti o decrescenti): serve per sapere dove va il primo cartello.');
+    $pres = (float)($in['presegnalamento'] ?? 0) ?: (float)sg_parametri($az)['presegnalamento'];
+    try { $P = age_posizionamento($x['codice'], $x['carreggiata'], (float)$x['pkm_da'], $pres); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
+    $pdo = db(); $pdo->beginTransaction();
+    $pdo->prepare("UPDATE str_prog_squadre SET pos_primo = ?, pos_testata = ?, pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?")->execute([$P['primo'], $P['testata'], $u['username'], $sid]);
+    $pdo->prepare("DELETE FROM str_prog_note WHERE squadra_id = ? AND origine = 'auto'")->execute([$sid]);
+    $ins = $pdo->prepare("INSERT INTO str_prog_note (squadra_id, km, testo, tipo, origine, critico, ordine) VALUES (?, ?, ?, ?, 'auto', ?, ?)");
+    foreach ($P['note'] as $i => $n) $ins->execute([$sid, $n['km'], mb_substr($n['testo'], 0, 500), $n['tipo'], $n['critico'] ? 1 : 0, 100 + $i]);
+    $pdo->commit();
+    registra('prog_posiziona', "squadra $sid: primo cartello {$P['primoTesto']}, testata {$P['testataTesto']}, " . count($P['note']) . ' note');
+    json_out(['ok' => true, 'primo' => $P['primoTesto'], 'testata' => $P['testataTesto'], 'note' => count($P['note'])]);
+
+case 'prog_note_salva':
+    // indicazioni della squadra corrette dal capo cantiere: km del primo cartello e della testata, note (km + testo)
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); sq_squadra($u, $sid);
+    $km = fn($v, $n) => ($v === null || trim((string)$v) === '') ? null : (preg_match('/^\s*(\d+)\s*[+.,]\s*(\d{1,3})\s*$/', (string)$v, $m) ? round((int)$m[1] + (int)str_pad($m[2], 3, '0') / 1000, 3) : (is_numeric($v) ? round((float)$v, 3) : errore("$n: scrivi i km come 13+050.")));
+    $pdo = db(); $pdo->beginTransaction();
+    $pdo->prepare('UPDATE str_prog_squadre SET pos_primo = ?, pos_testata = ?, pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?')->execute([$km($in['primo'] ?? null, 'Primo cartello'), $km($in['testata'] ?? null, 'Testata'), $u['username'], $sid]);
+    $pdo->prepare('DELETE FROM str_prog_note WHERE squadra_id = ?')->execute([$sid]);
+    $ins = $pdo->prepare('INSERT INTO str_prog_note (squadra_id, km, testo, tipo, origine, critico, ordine) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    foreach (array_values((array)($in['note'] ?? [])) as $i => $n) { $t = testo($n['testo'] ?? '', 500, false, 'Nota'); if ($t === '') continue;
+        $ins->execute([$sid, $km($n['km'] ?? null, 'Km della nota'), $t, ($n['tipo'] ?? '') === 'sicurezza' ? 'sicurezza' : 'posizionamento', ($n['origine'] ?? '') === 'auto' ? 'auto' : 'manuale', empty($n['critico']) ? 0 : 1, $i]); }
+    $pdo->commit();
+    registra('prog_note_salva', "squadra $sid");
+    json_out(['ok' => true]);
 
 case 'prog_segn_salva':
     // schemi segnaletici scelti per la squadra (dal capo cantiere, dalla finestra di scelta con filtri e anteprima)

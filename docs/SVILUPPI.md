@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v136 — Indicazioni di posizionamento e sicurezza delle squadre (schema 87)
+- Database (migrazione `geo_posizionamento`, v87): `str_prog_squadre` + `pos_primo`, `pos_testata` (km), `pos_il`, `pos_da`; nuova tabella `str_prog_note` (squadra_id FK cascade, km, testo, tipo posizionamento/sicurezza, origine auto/manuale, critico, ordine).
+- `lib/age.php`: `age_elemento()` classifica gli oggetti del portale (curva da PLA, dosso/avvallamento/pendenza da ALT, svincolo SL, piazzola PSE/PSO della carreggiata giusta, ponte/viadotto/galleria da OPE_MAG/OPE_MIN, area di servizio VER_AS/ADS, PMV, cantiere SIV non concluso); `age_posizionamento()` calcola il primo cartello (testata − verso × presegnalamento), interroga gli oggetti intorno a testata, primo cartello e tratto, li proietta sull'asse primo→testata (km stimato, scarta quelli a più di 90 m dall'asse), propone gli spostamenti (anticipare il primo cartello; testata prima o dopo l'elemento) e aggiunge i cantieri SIV della zona.
+- API: `prog_posiziona` (proposta dal portale: sostituisce solo le note automatiche) e `prog_note_salva` (km come 13+050); `pos` nel JSON della squadra (programma, «mia giornata»), nel programma stampato.
+- Interfaccia: pulsante «📝 Posizionamento» sulla squadra e scheda «Indicazioni di posizionamento e sicurezza» nella finestra del capo cantiere; riquadro nella «mia giornata».
+- `aggiorna.php age_test`: parametri `posiziona` e `grezzo` per le prove dal server.
+
 ### v135 — Portale Autostrade (AGE) e coordinate del tratto (schema 86)
 
 - `lib/age.php`: collegamento al portale «Google Earth Enterprise per Autostrade» dal server (accesso con le credenziali delle impostazioni, password cifrata, sessione rinnovata da sola): elenco dei rami ASPI (`age_rami`, in memoria un giorno), **coordinate da progressiva** per carreggiata crescente/decrescente o asse (`age_km_coord`, servizio `lanciaRecuperaKma`), oggetti vicini a un punto (`age_vicino`: svincoli, barriere, curve, dossi, piazzole, segnali…), **cantieri SIV** in un'area (`age_siv`). Azioni di aggiorna.php per impostare le credenziali e provare i servizi.
@@ -625,6 +632,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v133 | 02/12/2026 | 85 | api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v134 | 02/12/2026 | 85 | aggiorna.php, lib/integrita.php, lib/riorganizza.php |
 | v135 | 02/12/2026 | 86 | aggiorna.php, api.php, assets/app.js, index.html, lib/age.php, lib/core.php, lib/presenze.php, lib/riorganizza.php, lib/segnaletica.php |
+| v136 | 02/12/2026 | 87 | aggiorna.php, api.php, assets/app.js, index.html, lib/age.php, lib/core.php, lib/riorganizza.php, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

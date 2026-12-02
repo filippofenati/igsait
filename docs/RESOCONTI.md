@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v136 — 02/12/2026 — indicazioni di posizionamento della segnaletica e informazioni di sicurezza (schema 87)
+
+- **Nuovo pulsante «📝 Posizionamento»** su ogni squadra del programma lavori (e nuova scheda nella finestra Segnaletica/Verifica): km del primo cartello, km della prima freccia della testata e un elenco di indicazioni con km, tipo (📌 posizionamento o ⚠️ sicurezza) e «critica», come negli schemi T06 Nord (es. «14+900 favorire il rientro zebratura uscita 7», «15+100 mezzo integrativo in piazzola tecnica»). Il capo cantiere le scrive, corregge, aggiunge o toglie.
+- **«🛣️ Proponi dal portale Autostrade»:** dalla progressiva di inizio e dalla carreggiata della squadra il programma calcola il primo cartello (presegnalamento impostato, oggi 1000 m) e interroga il portale intorno al primo cartello, alla testata e lungo il tratto. Elenca con il km: curve, dossi, avvallamenti, pendenze forti, svincoli, piazzole della carreggiata (utili per il mezzo integrativo), ponti e viadotti, gallerie, aree di servizio, pannelli a messaggio variabile, cantieri SIV ancora aperti. Se un elemento critico è a meno di 150 m dal primo cartello o dalla testata propone lo spostamento con il km: anticipare il primo cartello, oppure spostare la testata prima o dopo l'elemento. Le indicazioni scritte a mano restano; si rigenerano solo quelle automatiche.
+- Esempio reale (T06, carreggiata decrescente, inizio 13+200): primo cartello 13+900; curva a 92 m dal primo cartello → anticiparlo al 14+129; curva a 69 m dalla testata → testata al 13+407 o al 13+123; svincolo 6 Castelmaggiore al 13+681; piazzola al 13+880; ponte Canali Battiferro e Navile al 13+007; 4 cantieri SIV in zona (viadotto, pali luce, ispezione opera d'arte).
+- **Dove si vedono:** nel programma lavori stampato (riquadro sotto la squadra, le critiche in rosso) e nella «mia giornata» della squadra sullo smartphone.
+- I km degli elementi senza progressiva nel portale sono stimati proiettandoli sul tratto: vanno sempre controllati sul posto. Il portale non distingue sempre la carreggiata per curve e dossi.
+- Provato: scheda, aggiunta/rimozione/salvataggio, km errato segnalato, proposta (dati del portale reali sul server di produzione su T06 e A14, e scrittura simulata in locale), ripetizione della proposta senza doppioni, stampa, «mia giornata», migrazione su copia dei dati di produzione. Pubblicato con backup; schema 87.
+- Da ricordare: cambiare la password del portale Autostrade (è passata in chat) e aggiornarla nelle impostazioni.
+
 ## v135 — 02/12/2026 — collegamento al portale Autostrade e coordinate di inizio e fine del tratto (schema 86)
 
 Filippo ha deciso di procedere e ha fornito le credenziali (salvate solo nelle impostazioni del programma sul server, password cifrata; **non sono su GitHub**; consigliato cambiarle dato che sono passate in chat, poi aggiornarle nelle impostazioni).

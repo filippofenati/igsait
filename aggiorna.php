@@ -196,6 +196,8 @@ case 'age_test':
         foreach ((array)($in['km'] ?? []) as $k) $R['km'][] = [$k, age_km_coord((string)$k[0], (float)$k[1], (string)($k[2] ?? ''))];
         if (isset($in['vicino'])) $R['vicino'] = array_slice(age_vicino((float)$in['vicino'][0], (float)$in['vicino'][1], (int)($in['vicino'][2] ?? 300)), 0, 60);
         if (isset($in['siv'])) $R['siv'] = age_siv(...array_map('floatval', $in['siv']));
+        if (isset($in['grezzo'])) $R['grezzo'] = age_json((string)$in['grezzo'][0], (array)$in['grezzo'][1], !empty($in['grezzo'][2]));
+        if (isset($in['posiziona'])) $R['posiziona'] = age_posizionamento((string)$in['posiziona'][0], (string)$in['posiziona'][1], (float)$in['posiziona'][2], (float)($in['posiziona'][3] ?? 1000));
     } catch (Throwable $e) { $R['errore'] = $e->getMessage(); }
     esci(['ok' => true] + $R);
 

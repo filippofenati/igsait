@@ -373,6 +373,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             'inizioData' => $s['inizio_data'] ?? '', 'inizioOra' => isset($s['inizio_ora']) ? substr((string)$s['inizio_ora'], 0, 5) : '',
             'geo' => sg_geo_json($s) + ['lat' => $s['latitudine'] === null ? null : (float)$s['latitudine'], 'lon' => $s['longitudine'] === null ? null : (float)$s['longitudine']],
             'verificaIl' => $s['verifica_il'] ?? null, 'verifica' => $s['verifica'] ? json_decode($s['verifica'], true) : null,
+            'pos' => sq_posizionamento_json($s),
             'segnaletica' => array_map(fn($g) => $g + ['immagine' => $IMG[$g['id']] ?? 0], $SG[$sid] ?? []),
             'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0, 'materiali' => $MAT[$sid] ?? [], 'rmag' => $RM[$sid] ?? null,
             'nErrori' => count(array_filter(array_merge($avS, ...array_map(fn($m) => $m['avvisi'], $membri), ...array_map(fn($r) => $r['avvisi'], $ris)), fn($a) => $a['livello'] === 'errore'))];
@@ -582,3 +583,13 @@ function sq_rmag_genera(int $sid, string $chi): string
     } else md_crea($az, 'RM', $h + ['stato' => 'confermato'], $R, $chi);
     return '';
 }
+/** Indicazioni di posizionamento e sicurezza della squadra (km del primo cartello e della testata, note). */
+function sq_km_testo($k): string { if ($k === null || $k === '') return ''; $k = (float)$k; return sprintf('%d+%03d', (int)floor($k + 1e-9), (int)round(($k - floor($k + 1e-9)) * 1000)); }
+function sq_posizionamento_json(array $s): array
+{
+    if (!tabella_esiste('str_prog_note')) return ['primo' => '', 'testata' => '', 'note' => []];
+    $N = db()->query('SELECT * FROM str_prog_note WHERE squadra_id = ' . (int)$s['id'] . ' ORDER BY tipo, ordine, id')->fetchAll();
+    return ['primo' => sq_km_testo($s['pos_primo'] ?? null), 'testata' => sq_km_testo($s['pos_testata'] ?? null), 'il' => $s['pos_il'] ?? null, 'da' => $s['pos_da'] ?? '',
+        'note' => array_map(fn($n) => ['km' => sq_km_testo($n['km']), 'testo' => $n['testo'], 'tipo' => $n['tipo'], 'origine' => $n['origine'], 'critico' => (int)$n['critico']], $N)];
+}
+
