@@ -82,6 +82,7 @@ function age_accedi(): void
     @unlink(age_cookie_file());
     $r = age_http('/pkmslogin.form', ['username' => $c['utente'], 'password' => $c['password'], 'login-form-type' => 'pwd']);
     if (stripos($r['corpo'], 'pkmslogin.form') !== false && stripos($r['corpo'], 'jsonMenuGEE') === false) throw new RuntimeException('Accesso al portale Autostrade non riuscito: controlla utente e password nelle impostazioni.');
+    age_http('/AGE/', null);   // la pagina dell'applicazione prepara la sessione (società dell'utente): senza, i servizi rispondono vuoti
 }
 /** Dati JSON da un servizio del portale (/AGE/php/...): rientra da solo se la sessione è scaduta. */
 function age_json(string $servizio, array $par = [], bool $post = true)
@@ -90,7 +91,9 @@ function age_json(string $servizio, array $par = [], bool $post = true)
     for ($i = 0; $i < 2; $i++) {
         $r = age_http($url, $post ? [] : null);
         $b = trim($r['corpo']);
-        if ($b !== '' && ($b[0] === '[' || $b[0] === '{')) { $j = json_decode($b, true); if ($j !== null) return $j; }
+        if ($b !== '' && ($b[0] === '[' || $b[0] === '{')) { $j = json_decode($b, true);
+            if ($j === [] && $i === 0) { age_http('/AGE/', null); continue; }   // sessione dell'applicazione scaduta: la riprepara e riprova
+            if ($j !== null) return $j; }
         if ($i === 0) age_accedi();   // pagina di accesso o risposta non valida: nuova sessione e riprova
     }
     throw new RuntimeException('Il portale Autostrade non ha restituito dati (' . $servizio . ').');
@@ -127,7 +130,7 @@ function age_km_coord(string $codAutostrada, float $km, string $carreggiata = ''
         $mx /= $n; $my /= $n;
         $lato = []; foreach ($ok as $c => $v) { $wx = $v[0][1] - $mx; $wy = $v[0][0] - $my; $lato[$c] = $vx * $wy - $vy * $wx < 0 ? 'crescente' : 'decrescente'; }
         $pk = fn($v) => $km <= $km2 ? $v[0] : $v[1];   // il punto del km richiesto
-        foreach ($ok as $c => $v) if ($carreggiata !== '' && $lato[$c] === $carreggiata) { $q = $pk($v); return ['lat' => round($q[0], 7), 'lon' => round($q[1], 7), 'fonte' => 'Autostrade', 'carreggiata' => $carreggiata]; }
+        foreach ($ok as $c => $v) if ($carreggiata !== '' && $lato[$c] === $carreggiata) { $q = $pk($v); return ['lat' => round($q[0], 7), 'lon' => round($q[1], 7), 'fonte' => 'Autostrade', 'carreggiata' => $carreggiata, 'per' => (string)$c]; }
         $la = 0; $lo = 0; foreach ($ok as $v) { $q = $pk($v); $la += $q[0]; $lo += $q[1]; }
         return ['lat' => round($la / count($ok), 7), 'lon' => round($lo / count($ok), 7), 'fonte' => 'Autostrade (asse)', 'carreggiata' => ''];
     }
@@ -155,6 +158,19 @@ function age_siv(float $latS, float $lonW, float $latN, float $lonE): array
 
 /* ---------------- indicazioni di posizionamento e sicurezza (programma lavori) ---------------- */
 /** Elementi del portale che contano per la segnaletica: tipo => [etichetta, critico vicino ai cartelli]. */
+const AGE_BANCHINE = [1 => 'banchina ridotta', 2 => 'banchina', 3 => 'emergenza ridotta', 4 => 'emergenza', 5 => 'isola di traffico', 6 => 'corsia di decelerazione', 7 => 'corsia di accelerazione', 8 => 'barriera di esazione'];
+/** Tratte del grafo corsie del portale (numero di corsie e tipo di banchina a destra) della carreggiata $per nel rettangolo: ordinate per km. */
+function age_corsie(string $per, float $latS, float $lonW, float $latN, float $lonE): array
+{
+    $out = []; $visti = [];
+    foreach (['CRS_NEW_EMERG_SI', 'CRS_NEW_EMERG_NO'] as $t)
+        foreach ((array)age_json('lanciaManageCorsie.php', ['ACT' => 'GET_BBOX_LIST', 'TIPO_OBJ' => $t, 'C_SOC' => 6, 'LATNE' => $latN, 'LNGNE' => $lonE, 'LATSW' => $latS, 'LNGSW' => $lonW], false) as $c) {
+            if ((string)($c['C_PER'] ?? '') !== $per || isset($visti[$c['C_CRS']])) continue; $visti[$c['C_CRS']] = 1;
+            $out[] = ['ini' => (float)$c['N_KMA_INI'], 'fin' => (float)$c['N_KMA_FIN'], 'corsie' => (int)$c['N_COR'], 'ban' => (int)$c['N_TIP_BAN'], 'banchina' => AGE_BANCHINE[(int)$c['N_TIP_BAN']] ?? '', 'larghezza' => (float)($c['N_LAR_CAR'] ?? 0)];
+        }
+    usort($out, fn($a, $b) => $a['ini'] <=> $b['ini']);
+    return $out;
+}
 /** Classifica un oggetto del portale per il posizionamento dei cartelli: [etichetta, descrizione, critico] o null se non interessa. */
 function age_elemento(array $o): ?array
 {
@@ -221,6 +237,26 @@ function age_posizionamento(string $cod, string $carr, float $testata, float $pr
         if ($dT <= $raggio && $dT < ($cd['testata|' . $et] ?? 1e9) && ($cd['testata|' . $et] = $dT) !== null) $crit['testata|' . $et] = ucfirst($et) . ' a ' . (int)round($dT) . ' m dalla prima freccia della testata: valuta di spostare la testata al km ' . $kmTesto($kmDi($x['s'] - $raggio))
             . ' (prima dell\'elemento) o al km ' . $kmTesto($kmDi($x['s'] + $raggio)) . ' (dopo, allungando la zona di lavoro), così le frecce restano visibili.';
     }
+    // corsie e banchina della carreggiata (grafo corsie del portale): numero di corsie alla testata, corsie di accelerazione/decelerazione e cambi lungo il tratto
+    $tr = ['corsie' => null, 'banchina' => '', 'emergenza' => '', 'larghezza' => null, 'galleria' => false, 'svincolo' => false, 'area' => false];
+    foreach ($E as $x) if ($x['s'] !== null && $x['s'] > -$raggio && $x['s'] < $L + 300) { if ($x['e'][0] === 'galleria') $tr['galleria'] = true; if ($x['e'][0] === 'svincolo') $tr['svincolo'] = true; if ($x['e'][0] === 'area di servizio') $tr['area'] = true; }
+    if (!empty($pT['per'])) try {
+        $C = age_corsie($pT['per'], min($pT['lat'], $pP['lat']) - 0.004, min($pT['lon'], $pP['lon']) - 0.005, max($pT['lat'], $pP['lat']) + 0.004, max($pT['lon'], $pP['lon']) + 0.005);
+        $k1 = min($primo, $testata) - 0.15; $k2 = max($primo, $testata) + 0.3;   // dal primo cartello a 300 m oltre la testata (nel verso dei km)
+        if ($verso < 0) { $k1 = min($primo, $testata) - 0.3; $k2 = max($primo, $testata) + 0.15; }
+        foreach ($C as $c) if ($testata >= $c['ini'] - 0.0005 && $testata <= $c['fin'] + 0.0005) { $tr['corsie'] = $c['corsie']; $tr['banchina'] = $c['banchina']; $tr['larghezza'] = $c['larghezza'];
+            $tr['emergenza'] = [4 => 'si', 3 => 'ridotta', 1 => 'no', 2 => 'no'][$c['ban']] ?? ''; }
+        $prec = null;
+        foreach ($verso > 0 ? $C : array_reverse($C) as $c) {
+            if ($c['fin'] < $k1 || $c['ini'] > $k2) continue;
+            [$da, $a] = $verso > 0 ? [$c['ini'], $c['fin']] : [$c['fin'], $c['ini']];   // nel verso di marcia
+            if ($c['ban'] === 7) $note[] = ['km' => $a, 'testo' => 'Fine della corsia di accelerazione (inizia al ' . $kmTesto($da) . '): attenzione ai veicoli in immissione, favorisci il rientro', 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true];
+            elseif ($c['ban'] === 6) $note[] = ['km' => $da, 'testo' => 'Inizio della corsia di decelerazione (fino al ' . $kmTesto($a) . '): uscita vicina', 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true];
+            elseif ($c['ban'] === 1 || $c['ban'] === 2) $note[] = ['km' => $da, 'testo' => 'Senza corsia di emergenza (' . $c['banchina'] . ') fino al ' . $kmTesto($a) . ': niente spazio per fermarsi, valuta piazzole e protezioni', 'tipo' => 'sicurezza', 'origine' => 'auto', 'critico' => true];
+            if ($prec !== null && $prec !== $c['corsie']) $note[] = ['km' => $da, 'testo' => "La carreggiata passa da $prec a {$c['corsie']} corsie", 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true];
+            $prec = $c['corsie'];
+        }
+    } catch (Throwable $e) { }
     // cantieri SIV nel tratto e nei dintorni non già trovati (sicurezza dei lavoratori)
     try {
         $box = [min($pT['lat'], $pP['lat']) - 0.004, min($pT['lon'], $pP['lon']) - 0.005, max($pT['lat'], $pP['lat']) + 0.004, max($pT['lon'], $pP['lon']) + 0.005];
@@ -228,6 +264,7 @@ function age_posizionamento(string $cod, string $carr, float $testata, float $pr
             $note[] = ['km' => null, 'testo' => 'Cantiere SIV n. ' . $c['numero'] . ' (' . $c['tipo'] . ', stato ' . $c['stato'] . ') nella zona: verifica le interferenze', 'tipo' => 'sicurezza', 'origine' => 'auto', 'critico' => true]; }
     } catch (Throwable $e) { }
     foreach ($note as &$n) if ($n['tipo'] === 'sicurezza' && $n['km'] === null && str_starts_with($n['testo'], 'Cantiere SIV:')) $n['testo'] .= ': verifica le interferenze con i lavori'; unset($n);
+    usort($note, fn($a, $b) => ($a['km'] === null ? 1e9 : $verso * $a['km']) <=> ($b['km'] === null ? 1e9 : $verso * $b['km']));   // nel verso di marcia
     $note = array_merge(array_map(fn($c) => ['km' => null, 'testo' => $c, 'tipo' => 'posizionamento', 'origine' => 'auto', 'critico' => true], array_values($crit)), array_slice($note, 0, 40));
-    return ['primo' => $primo, 'testata' => $testata, 'primoTesto' => $kmTesto($primo), 'testataTesto' => $kmTesto($testata), 'coordPrimo' => $pP, 'coordTestata' => $pT, 'note' => $note];
+    return ['primo' => $primo, 'testata' => $testata, 'primoTesto' => $kmTesto($primo), 'testataTesto' => $kmTesto($testata), 'coordPrimo' => $pP, 'coordTestata' => $pT, 'note' => $note, 'tratto' => $tr];
 }

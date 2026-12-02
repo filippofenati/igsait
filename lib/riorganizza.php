@@ -121,6 +121,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 85) riorg_4c($pdo, $T);   // v85: registro unico delle ore (rilevazione Facility e documenti prestazione Strade)
     if ($v < 86) geo_tratto($pdo);    // v86: coordinate di inizio e fine del tratto su cantiere, programma e documento prestazione
     if ($v < 87) geo_posizionamento($pdo, $T);   // v87: indicazioni di posizionamento e sicurezza delle squadre
+    if ($v < 88) geo_posizionamento_2($pdo);   // v88: dati del tratto dal portale e indicazioni scelte per la stampa
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -871,4 +872,8 @@ function geo_posizionamento(PDO $pdo, string $T): void
         tipo ENUM('posizionamento','sicurezza') NOT NULL DEFAULT 'posizionamento', origine ENUM('auto','manuale') NOT NULL DEFAULT 'manuale', critico TINYINT(1) NOT NULL DEFAULT 0, ordine INT NOT NULL DEFAULT 0,
         KEY k_pn_sq (squadra_id, ordine), CONSTRAINT fk_pn_sq FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE CASCADE) $T");
 }
-
+function geo_posizionamento_2(PDO $pdo): void
+{
+    if (!colonna_esiste('str_prog_squadre', 'pos_tratto')) $pdo->exec('ALTER TABLE str_prog_squadre ADD pos_tratto VARCHAR(2000) NULL');
+    if (!colonna_esiste('str_prog_note', 'scelta')) $pdo->exec('ALTER TABLE str_prog_note ADD scelta TINYINT(1) NOT NULL DEFAULT 1');
+}

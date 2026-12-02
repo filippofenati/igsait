@@ -6648,7 +6648,7 @@ async function giApri(){const box=$("giBox");box.innerHTML=`<p class="note">Cari
   if(!S.gi.data)S.gi.data=oggiIso();
   try{P=await api("prog_mia",undefined,`&data=${S.gi.data}`)}catch(_){}
   S.gi.url=url;S.gi.P=P;giRender()}
-function posHtml(P){if(!P||(!P.primo&&!P.testata&&!(P.note||[]).length))return "";
+function posHtml(P){if(P)P={...P,note:(P.note||[]).filter(n=>n.scelta!==0)};if(!P||(!P.primo&&!P.testata&&!(P.note||[]).length))return "";
   const r=n=>`<li style="${n.critico?"color:#b00020;font-weight:600":""}">${n.tipo==="sicurezza"?"⚠️":"📌"} ${n.km?`<b>${esc(n.km)}</b> `:""}${esc(n.testo)}</li>`;
   return `<div style="background:#f3f8ff;border:1px solid #cfe0f5;border-radius:6px;padding:6px 8px;margin:6px 0"><b>Posizionamento della segnaletica</b>${P.primo?` · primo cartello km <b>${esc(P.primo)}</b>`:""}${P.testata?` · prima freccia della testata km <b>${esc(P.testata)}</b>`:""}${(P.note||[]).length?`<ul style="margin:4px 0 0 0;padding-left:18px">${P.note.map(r).join("")}</ul>`:""}</div>`;}
 function giRender(){const G=S.gi,P=G.P,url=G.url;
@@ -6731,9 +6731,7 @@ function pgRender(){
         ${M?`<span class="actions">${s.stato==="bozza"?`<button class="btn small primary" type="button" data-pgval="${s.id}">Valida</button>`:`<button class="btn small" type="button" data-pgrit="${s.id}">Ritira</button>`}<button class="btn small" type="button" data-pgmat="${s.id}" title="Materiale necessario: alla validazione diventa la richiesta al magazzino">📦${s.materiali.length?" "+s.materiali.length:""}</button><button class="btn small" type="button" data-pgall="${s.id}">📎${s.nAllegati?" "+s.nAllegati:""}</button><button class="btn small danger" type="button" data-pgdel="${s.id}">✕</button></span>`:""}</div>
       <div class="pg-geo" data-pggeo="${s.id}"><label>Inizio del cantiere<span style="display:flex;gap:3px"><input type="date" id="pg${s.id}DI" value="${esc(s.inizioData||s.data)}" ${M?"":"disabled"}><input type="time" id="pg${s.id}OI" value="${esc(s.inizioOra||"")}" ${M?"":"disabled"}></span></label>
         <span class="pg-geof">${czGeoHtml("pg"+s.id,s.geo,!M)}</span>
-        <button class="btn small" type="button" data-czwin="${s.id}" data-czt="schemi" title="Schemi segnaletici da applicare (scelta con filtri e anteprima)">🚧 Segnaletica${s.segnaletica.length?" "+s.segnaletica.length:""}</button>
-        <button class="btn small" type="button" data-czwin="${s.id}" data-czt="posizione" title="Posizione dell'inizio e verifica della testata">📍 Verifica${s.verifica?(s.verifica.proposte&&s.verifica.proposte.length?" ⚠":" ✓"):""}</button>
-        <button class="btn small" type="button" data-czwin="${s.id}" data-czt="indicazioni" title="Km del primo cartello e della testata, indicazioni di posizionamento e di sicurezza">📝 Posizionamento${s.pos&&(s.pos.primo||s.pos.note.length)?` (${s.pos.note.length})${s.pos.note.some(n=>n.critico)?" ⚠":""}`:""}</button>
+        <button class="btn small" type="button" data-czwin="${s.id}" data-czt="schemi" title="Schema segnaletico proposto dal portale Autostrade, indicazioni di posizionamento e sicurezza, anteprima">🚧 Segnaletica${s.segnaletica.length?" "+s.segnaletica.length:""}${s.pos&&s.pos.primo?" · 📍":""}${s.pos&&s.pos.note.some(n=>n.critico&&n.scelta)?" ⚠":""}</button>
         ${s.segnaletica.length?`<span class="note">${s.segnaletica.map(g=>`<b>${esc(g.codice)}</b>`).join(", ")}</span>`:""}</div>
       <div class="pg-sqb"><div class="pg-lav"><textarea data-pgdesc="${s.id}" rows="3" placeholder="descrizione dei lavori" ${M?"":"disabled"}>${esc(s.descrizione)}</textarea>
           <div style="display:flex;gap:4px"><select data-pgturno="${s.id}" ${M?"":"disabled"}>${Object.entries(D.turni).map(([k,v])=>`<option value="${k}" ${s.turno===k?"selected":""}>${esc(v)}</option>`).join("")}</select><input data-pgorario="${s.id}" value="${esc(s.orario)}" placeholder="orario" style="width:90px" ${M?"":"disabled"}></div></div>
@@ -7121,84 +7119,110 @@ async function czWin(sid,tab){const s=S.pg.dati.squadre.find(x=>x.id===sid);if(!
   try{await czAut();if(!S.czRighe)S.czRighe=await api("sg_righe")}catch(err){strErr(err);return}
   const docs=[...new Map(S.czRighe.righe.map(r=>[r.docId,{id:r.docId,titolo:r.documento,clienteId:r.clienteId}])).values()];
   const dDef=docs.find(d=>s.cantiere&&d.clienteId&&d.clienteId===s.cantiere.committenteId)||(docs.length===1?docs[0]:null);
-  S.czW={sid,tab:tab||"schemi",P:clone(s.pos||{primo:"",testata:"",note:[]}),sel:s.segnaletica.map(x=>x.id),F:{doc:dDef?String(dDef.id):""},docs,V:s.verifica,anteprima:0};czWinRender();$("czDlg").showModal()}
+  S.czW={sid,tab:["schemi","indicazioni","anteprima"].includes(tab)?tab:"schemi",P:clone(s.pos||{primo:"",testata:"",note:[]}),C:czCriteri(s),sel:s.segnaletica.map(x=>x.id),F:{doc:dDef?String(dDef.id):""},docs,V:s.verifica,anteprima:0};czWinRender();$("czDlg").showModal();if(S.pg.dati.modifica&&czPronta(s)&&!czTrattoOk(s))czAnalizza(false)}
 function czWinRender(){const W=S.czW,s=S.pg.dati.squadre.find(x=>x.id===W.sid),M=S.pg.dati.modifica,G=S.czRighe.gruppi;if(!s){$("czDlg").close();return}
   const L=czFiltro(S.czRighe.righe,W.F),byId=Object.fromEntries(S.czRighe.righe.map(r=>[r.id,r]));
-  const tabs=`<div class="seg" style="margin:6px 0">${[["schemi",`🚧 Schemi segnaletici (${W.sel.length})`],["posizione","📍 Posizione e verifica della testata"],["indicazioni",`📝 Indicazioni di posizionamento e sicurezza (${(W.P.note||[]).length})`]].map(([k,v])=>`<button type="button" class="btn small ${W.tab===k?"primary":""}" data-czwt="${k}">${v}</button>`).join("")}</div>`;
+  const tabs=`<div class="seg" style="margin:6px 0">${[["schemi",`🚧 Schema segnaletico (${W.sel.length})`],["indicazioni",`📝 Posizionamento e sicurezza (${(W.P.note||[]).filter(n=>n.scelta!==0).length}/${(W.P.note||[]).length})`],["anteprima","👁️ Anteprima"]].map(([k,v])=>`<button type="button" class="btn small ${W.tab===k?"primary":""}" data-czwt="${k}">${v}</button>`).join("")}</div>`;
   let h="";
   if(W.tab==="schemi"){const ant=W.anteprima&&byId[W.anteprima];
-    h=`${czFiltriHtml(W.F,G,W.docs,"czw")}
+    h=`${czPropHtml(s,W,G,byId,M)}<details ${W.altri?"open":""} id="czAltri"><summary><b>Tutti gli schemi</b> <span class="note">(scelta libera con i filtri)</span></summary>${czFiltriHtml(W.F,G,W.docs,"czw")}
      <div class="cz-sel"><b>Scelti per la squadra:</b> ${W.sel.map(id=>byId[id]?`<span class="pill warn">${esc(byId[id].codice)} <a href="#" data-czwtogli="${id}">✕</a></span>`:"").join(" ")||`<span class="note">nessuno: clicca sugli schemi qui sotto</span>`}
       ${M?`<button class="btn primary small" type="button" id="czWSalva">Salva gli schemi per la squadra</button>`:""}</div>
      ${ant?`<div class="cz-ant"><div class="rowflex"><b>${esc(ant.codice)} · ${esc(ant.descrizione)}</b><span class="actions"><button class="btn small ${W.sel.includes(ant.id)?"":"primary"}" type="button" data-czwsel="${ant.id}">${W.sel.includes(ant.id)?"Togli":"Scegli"}</button><button class="btn small" type="button" data-czwant="0">Chiudi anteprima</button></span></div>${czImg(ant.immagine,"cz-big")}</div>`:""}
      <p class="note">${L.length} schemi · clic sull'immagine per l'anteprima, su «Scegli» per collegarlo alla squadra.</p>
      <div class="cz-grid">${L.slice(0,300).map(r=>`<div class="cz-card ${W.sel.includes(r.id)?"on":""}"><div data-czwant="${r.id}" style="cursor:zoom-in">${czImg(r.immagine)}</div><div><b>${esc(r.codice)}</b> ${esc(r.descrizione)}<div class="cz-tags">${czTag(r,G)}</div>
-       ${M?`<button class="btn small ${W.sel.includes(r.id)?"":"primary"}" type="button" data-czwsel="${r.id}" style="margin-top:4px">${W.sel.includes(r.id)?"✓ scelto · togli":"Scegli"}</button>`:""}</div></div>`).join("")}</div>`}
+       ${M?`<button class="btn small ${W.sel.includes(r.id)?"":"primary"}" type="button" data-czwsel="${r.id}" style="margin-top:4px">${W.sel.includes(r.id)?"✓ scelto · togli":"Scegli"}</button>`:""}</div></div>`).join("")}</div></details>`}
   else if(W.tab==="indicazioni"){const P=W.P,d=M?"":"disabled";
     h=`<form id="czWPos" class="frm" style="padding:0">
       <label>Km del primo cartello<input id="czpPrimo" placeholder="es. 13+900" value="${esc(P.primo||"")}" ${d}></label>
       <label>Km della prima freccia della testata<input id="czpTest" placeholder="es. 13+200" value="${esc(P.testata||"")}" ${d}></label>
-      ${M?`<p class="note" style="align-self:end"><button class="btn primary small" type="button" id="czPProponi">🛣️ Proponi dal portale Autostrade</button></p>`:""}
-      <div class="wide"><table class="simple"><tr><th>Tipo</th><th style="width:90px">Km</th><th>Indicazione</th><th>Critica</th><th></th></tr>
+      ${M?`<p class="note" style="align-self:end"><button class="btn primary small" type="button" id="czPProponi" ${W.analisi?"disabled":""}>${W.analisi?"Analisi del tratto in corso…":"🛣️ Aggiorna dal portale Autostrade"}</button></p>`:""}
+      <div class="wide"><table class="simple"><tr><th>Tipo</th><th style="width:90px">Km</th><th>Indicazione</th><th>Critica</th><th title="nell'anteprima, nel programma stampato e nella «mia giornata»">Da usare</th><th></th></tr>
        ${(P.note||[]).map((n,i)=>`<tr data-czpn="${i}"><td><select class="czpTipo" ${d}><option value="posizionamento">📌 posizionamento</option><option value="sicurezza" ${n.tipo==="sicurezza"?"selected":""}>⚠️ sicurezza</option></select></td>
          <td><input class="czpKm" value="${esc(n.km||"")}" placeholder="13+400" ${d} style="width:85px"></td><td><textarea class="czpTesto" rows="2" ${d} style="width:100%" maxlength="500">${esc(n.testo)}</textarea>${n.origine==="auto"?`<small class="note">dal portale</small>`:""}</td>
-         <td><input type="checkbox" class="czpCrit" ${n.critico?"checked":""} ${d}></td><td>${M?`<button class="btn small" type="button" data-czptogli="${i}">✕</button>`:""}</td></tr>`).join("")||`<tr><td colspan="5" class="note">Nessuna indicazione.</td></tr>`}</table>
+         <td><input type="checkbox" class="czpCrit" ${n.critico?"checked":""} ${d}></td><td><input type="checkbox" class="czpScelta" ${n.scelta!==0?"checked":""} ${d}></td><td>${M?`<button class="btn small" type="button" data-czptogli="${i}">✕</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="note">Nessuna indicazione.</td></tr>`}</table>
        ${M?`<button class="btn small" type="button" id="czPAggiungi">＋ Aggiungi un'indicazione</button>`:""}</div>
       ${M?`<div class="actions wide"><button class="btn primary" type="submit">Salva le indicazioni</button></div>`:""}</form>
      <p class="note">Esempi: «14+900 favorire il rientro dalla zebratura dell'uscita 7», «15+100 mezzo integrativo in piazzola tecnica», «fermarsi in piazzola tecnica e camminare dietro il guard rail». La proposta dal portale Autostrade calcola il primo cartello a ${czPar().presegnalamento} m prima dell'inizio (nel verso di marcia), cerca curve, dossi e pendenze, svincoli, piazzole, ponti e viadotti, gallerie, aree di servizio, pannelli a messaggio variabile e cantieri SIV ancora aperti vicino ai due punti e suggerisce gli spostamenti; le indicazioni scritte a mano restano. Compaiono nel programma stampato e nella «mia giornata» della squadra.${P.il?` Ultimo aggiornamento ${esc(itDateTime(P.il))}${P.da?" ("+esc(P.da)+")":""}.`:""}</p>`}
-  else{const V=W.V,g=s.geo||{};
-    h=`<form id="czWGeo" class="frm" style="padding:0"><label>Data di inizio<input type="date" id="czwDI" value="${esc(s.inizioData||s.data)}" ${M?"":"disabled"}></label><label>Ora di inizio<input type="time" id="czwOI" value="${esc(s.inizioOra||"")}" ${M?"":"disabled"}></label>
-      ${czGeoHtml("czw",g,!M)}
-      <label>Latitudine dell'inizio<input id="czwLat" inputmode="decimal" value="${g.lat!=null?esc(String(g.lat)):""}" ${M?"":"disabled"}></label><label>Longitudine dell'inizio<input id="czwLon" inputmode="decimal" value="${g.lon!=null?esc(String(g.lon)):""}" ${M?"":"disabled"}></label>
-      ${M?`<p class="note" style="align-self:end"><button class="btn small" type="button" id="czWGps">📱 Usa la mia posizione</button> <button class="btn small" type="button" id="czWPulisci">Togli</button></p>`:""}
-      <div class="wide"><div id="czwMap" class="cz-map"></div><p class="note" style="margin:2px 0">Clic sulla mappa (o trascina il segnaposto) nel punto in cui inizia il cantiere, sulla carreggiata dei lavori. Se non indichi il punto, il programma lo ricava dalla progressiva quando conosce punti vicini (cippi chilometrici di OpenStreetMap o inizi di altri cantieri).</p></div>
-      ${M?`<div class="actions wide"><button class="btn" type="submit">Salva la posizione</button><button class="btn primary" type="button" id="czWVer">🔎 Verifica la testata</button></div>`:""}</form>
-     <p class="note">La verifica scarica da OpenStreetMap la carreggiata intorno all'inizio e, nel verso di marcia, controlla la zona di presegnalamento e testata (${czPar().presegnalamento} m prima e ${czPar().testata} m dopo l'inizio) e la zona di rientro (${czPar().fine} m dopo la fine): curve con raggio sotto ${czPar().raggio} m, svincoli, uscite (corsia di decelerazione) ed entrate (corsia di accelerazione), gallerie, piste di esazione e aree di servizio. Se ne trova, propone di allungare l'inizio e/o la fine.</p>
-     ${V?`<div class="cz-ver"><b>Esito della verifica</b> <span class="note">${esc(itDateTime((V.quando||"").replace("T"," ")))} · inizio ${esc(V.inizio.testo)} (${(+V.inizio.lat).toFixed(5)}, ${(+V.inizio.lon).toFixed(5)}, posizione ${esc(V.inizio.precisione||"")}) · fine ${esc(V.fine.testo)}</span>
-       ${V.nota?`<p class="note">${esc(V.nota)}</p>`:""}${V.parametri?`<p class="note">Parametri usati: presegnalamento ${V.parametri.presegnalamento} m · testata ${V.parametri.testata} m · rientro ${V.parametri.fine} m · margine ${V.parametri.margine} m · raggio minimo ${V.parametri.raggio} m · allungamento massimo ${V.parametri.massimo} m.</p>`:""}
-       ${V.proposte.length?`<div class="cz-prop">${V.proposte.map(p=>`<p>⚠ ${esc(p)}</p>`).join("")}${M&&(V.nuovoDa!=null||V.nuovoA!=null)?`<button class="btn primary" type="button" id="czWApplica">Applica: ${V.nuovoDa!=null?"inizio "+esc(czPkm(V.nuovoDa)):""}${V.nuovoDa!=null&&V.nuovoA!=null?" · ":""}${V.nuovoA!=null?"fine "+esc(czPkm(V.nuovoA)):""}</button>`:""}</div>`:`<p class="ok-t">✓ Nessun elemento critico nelle zone di testata e di rientro.</p>`}
-       <table class="simple"><tr><th></th><th>Elemento</th><th>Progressiva</th><th class="num">Rispetto all'inizio</th><th>Zona</th><th></th></tr>${V.elementi.map(x=>`<tr class="${x.zona?"cz-crit":""}"><td>${CZ_ICONE[x.tipo]||"•"}</td><td>${esc(x.nome)}</td><td>${esc(x.testo)}</td><td class="num">${x.rispettoInizio>0?"+":""}${x.rispettoInizio} m</td><td>${x.zona==="inizio"?"testata":x.zona==="fine"?"rientro":""}</td>
-         <td>${x.lat?`<a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${x.lat},${x.lon}" target="_blank" rel="noopener">Street View</a>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="note">Nessun elemento nei dintorni.</td></tr>`}</table>
-       <div class="cz-mappe"><div><b>Street View all'inizio (verso di marcia)</b> <a href="${esc(V.streetview)}" target="_blank" rel="noopener">apri</a><iframe src="${esc(V.streetviewEmbed)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
-        <div><b>Mappa</b> <a href="${esc(V.mappa)}" target="_blank" rel="noopener">apri</a><iframe loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${V.inizio.lon-0.012},${V.inizio.lat-0.007},${V.inizio.lon+0.012},${V.inizio.lat+0.007}&layer=mapnik&marker=${V.inizio.lat},${V.inizio.lon}"></iframe></div></div></div>`:""}`}
-  if(W.map){try{W.map.remove()}catch(_){}W.map=null;W.mk=null}
-  $("czDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">Squadra ${s.numero} · ${esc(s.cantiere?s.cantiere.codice+" "+s.cantiere.descrizione:"senza cantiere")}</h2><button class="btn" type="button" id="czWChiudi">Chiudi</button></div>${tabs}${h}`;if(W.tab==="posizione")czWinMappa()}
-async function czWinGeoSalva(extra){const W=S.czW,s=S.pg.dati.squadre.find(x=>x.id===W.sid);const g={...czGeoLeggi("czw"),lat:$("czwLat").value.replace(",","."),lon:$("czwLon").value.replace(",",".")};
-  await api("prog_squadra_salva",{id:s.id,cantiereId:s.cantiereId,descrizione:s.descrizione,turno:s.turno,orario:s.orario,note:s.note,inizioData:$("czwDI").value,inizioOra:$("czwOI").value,...g,...(extra||{})});
-  await pgCarica();}
+  else h=czAntHtml(s,W,byId);
+  $("czDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">Squadra ${s.numero} · ${esc(s.cantiere?s.cantiere.codice+" "+s.cantiere.descrizione:"senza cantiere")}</h2><button class="btn" type="button" id="czWChiudi">Chiudi</button></div>${tabs}${h}`}
 $("czDlg").addEventListener("click",async e=>{const W=S.czW;if(!W)return;const b=e.target.closest("button,a,[data-czwant]");if(!b)return;
   if(b.id==="czWChiudi"){$("czDlg").close();return}
   if(b.dataset.czwt){if(W.tab==="indicazioni")czPosLeggi();W.tab=b.dataset.czwt;czWinRender();return}
-  if(b.id==="czPAggiungi"){czPosLeggi();W.P.note.push({km:"",testo:"",tipo:"posizionamento",origine:"manuale",critico:0});czWinRender();return}
+  if(b.id==="czPAggiungi"){czPosLeggi();W.P.note.push({km:"",testo:"",tipo:"posizionamento",origine:"manuale",critico:0,scelta:1});czWinRender();return}
   if(b.dataset.czptogli!==undefined){czPosLeggi();W.P.note.splice(+b.dataset.czptogli,1);czWinRender();return}
-  if(b.id==="czPProponi"){b.disabled=true;b.textContent="Interrogo il portale Autostrade…";
-    try{czPosLeggi();await czPosSalva();const r=await api("prog_posiziona",{squadraId:W.sid});await pgCarica();W.P=clone(S.pg.dati.squadre.find(x=>x.id===W.sid).pos);toast(`Primo cartello ${r.primo} · testata ${r.testata} · ${r.note} indicazioni dal portale`);czWinRender()}catch(err){strErr(err);czWinRender()}return}
+  if(b.id==="czPProponi"||b.id==="czAnalizza"){czAnalizza(true);return}
+  if(b.id==="czAntStampa"){czAntStampa();return}
   if(b.dataset.czwant!==undefined){W.anteprima=+b.dataset.czwant;czWinRender();if(W.anteprima)$("czDlg").scrollTop=0;return}
   if(b.dataset.czwsel){const id=+b.dataset.czwsel;W.sel=W.sel.includes(id)?W.sel.filter(x=>x!==id):[...W.sel,id];czWinRender();return}
   if(b.dataset.czwtogli){e.preventDefault();W.sel=W.sel.filter(x=>x!==+b.dataset.czwtogli);czWinRender();return}
   if(b.id==="czWSalva"){try{await api("prog_segn_salva",{squadraId:W.sid,righe:W.sel});toast("Schemi collegati alla squadra (la squadra torna da validare)");await pgCarica();czWinRender()}catch(err){strErr(err)}return}
-  if(b.id==="czWVer"){b.disabled=true;b.textContent="Verifica in corso…";try{await czWinGeoSalva();W.V=await czVerifica(W.sid,m=>b.textContent=m);await pgCarica();czWinRender()}catch(err){strErr(err);czWinRender()}return}
-  if(b.id==="czWGps"){if(!navigator.geolocation){toast("Posizione non disponibile");return}navigator.geolocation.getCurrentPosition(p=>{czWinPunto(p.coords.latitude,p.coords.longitude);toast("Posizione del telefono impostata come inizio: salva")},()=>toast("Posizione non disponibile: attiva la localizzazione"),{enableHighAccuracy:true,timeout:15000});return}
-  if(b.id==="czWPulisci"){czWinPunto(null,null);return}
-  if(b.id==="czWApplica"){const V=W.V;const sp=v=>{const m=Math.round(v*10);return {km:String(Math.floor(m/10)),hm:String(m%10)}};const g=czGeoLeggi("czw");
-    if(V.nuovoDa!=null)g.pkmDa=sp(V.nuovoDa);if(V.nuovoA!=null)g.pkmA=sp(V.nuovoA);
-    try{await api("prog_squadra_salva",(s=>({id:s.id,cantiereId:s.cantiereId,descrizione:s.descrizione,turno:s.turno,orario:s.orario,note:s.note,inizioData:$("czwDI").value,inizioOra:$("czwOI").value,...g,...(V.nuovoInizio?{lat:V.nuovoInizio.lat,lon:V.nuovoInizio.lon}:{lat:$("czwLat").value.replace(",","."),lon:$("czwLon").value.replace(",",".")})}))(S.pg.dati.squadre.find(x=>x.id===W.sid)));
-      W.V=await czVerifica(W.sid);await pgCarica();czWinRender();toast("Progressive aggiornate e verificate di nuovo")}catch(err){strErr(err)}return}});
+});
+/* proposta dello schema: dati del tratto dal portale (corsie, emergenza, svincolo, galleria) + descrizione dei lavori */
+function czPronta(s){const g=s.geo||{};return !!(g.autostradaId&&["crescente","decrescente"].includes(g.carreggiata)&&g.pkmDa!=null)}
+function czChiave(s){const g=s.geo||{};return `${g.autostrada}|${g.carreggiata}|${(+g.pkmDa).toFixed(3)}`}
+function czTrattoOk(s){const t=s.pos&&s.pos.tratto;return !!(t&&t.chiave===czChiave(s))}
+function czDaDescr(t,n){t=(t||"").toLowerCase();const o={};
+  if(/emergenz/.test(t))o.chiuse="emergenza";else if(/sorpasso/.test(t))o.chiuse="sorpasso";else if(/centrale/.test(t))o.chiuse="centrale";else if(/\bmarcia\b/.test(t))o.chiuse="marcia";
+  else{const m=t.match(/corsi[ae]\s*(?:n\.?\s*)?(\d)/);if(m){const k=+m[1];o.chiuse=k<=1?"marcia":(n&&k>=n?"sorpasso":"centrale")}}
+  if(/chius\w*\s+(?:della\s+|intera\s+)?carreggiata/.test(t))o.chiuse="carreggiata";
+  o.tipologia=/mobil|avanzament|lento movimento/.test(t)?"mobile":"fisso";return o}
+function czCriteri(s){const t=(s.pos&&s.pos.tratto)||{};return {corsie:t.corsie?String(t.corsie):"",emergenza:t.emergenza||"",svincolo:!!t.svincolo,sede:t.galleria?"galleria":"carreggiata",chiuse:"",...czDaDescr(s.descrizione,t.corsie)}}
+function czPunti(r,C,docDef){if(r.tipologia==="generale")return null;let p=0;const why=[];const G=S.czRighe.gruppi;
+  if(C.sede){if(r.sede&&r.sede!==C.sede)return null;if(r.sede===C.sede)p+=2}
+  if(C.corsie){if(r.corsie&&String(r.corsie)!==C.corsie)return null;if(String(r.corsie)===C.corsie){p+=3;why.push(C.corsie+" corsie")}}
+  const rc=r.chiuse||[];if(C.chiuse){if(rc.length&&!rc.includes(C.chiuse))return null;if(rc.includes(C.chiuse)){p+=4;why.push("corsia "+(G.chiuse[1][C.chiuse]||C.chiuse).toLowerCase())}
+    if(C.chiuse==="carreggiata"?["chiusura_carreggiata","deviazione"].includes(r.intervento):r.intervento==="chiusura_corsia")p+=1}
+  if(C.tipologia&&r.tipologia){if(r.tipologia===C.tipologia){p+=1;why.push(G.tipologia[1][r.tipologia].toLowerCase())}else p-=3}
+  const cd=r.condizioni||[];if(C.emergenza==="no"||C.emergenza==="ridotta"){if(cd.includes("emergenza_ridotta")){p+=2;why.push("emergenza ridotta")}}else if(C.emergenza==="si"&&cd.includes("emergenza_ridotta"))p-=2;
+  if(cd.includes("zona_svincolo")){if(C.svincolo){p+=1;why.push("zona di svincolo")}else p-=1}
+  if(r.durata==="le7")p+=.5;if(docDef&&r.docId===+docDef)p+=1;return {p,why}}
+function czProposte(W){const L=[];for(const r of S.czRighe.righe){const x=czPunti(r,W.C,W.F.doc);if(x&&x.p>=3)L.push({r,...x})}return L.sort((a,b)=>b.p-a.p).slice(0,6)}
+function czPropHtml(s,W,G,byId,M){const t=s.pos&&s.pos.tratto,ok=czTrattoOk(s),C=W.C,EM={si:"presente",ridotta:"ridotta",no:"assente","":"non indicata"};
+  const sel=(k,lab,o)=>`<label>${lab}<select data-czpc="${k}" data-nosearch="1"><option value="">—</option>${Object.entries(o).map(([a,b])=>`<option value="${esc(a)}" ${String(C[k]||"")===a?"selected":""}>${esc(b)}</option>`).join("")}</select></label>`;
+  const stato=W.analisi?`<span class="note">⏳ Analisi del tratto dal portale Autostrade in corso (circa 40 secondi)…</span>`
+    :!czPronta(s)?`<span class="note">Indica sulla squadra autostrada, carreggiata (verso km crescenti o decrescenti) e km di inizio: il programma analizza il tratto dal portale Autostrade.</span>`
+    :t?`<span>Tratto dal portale Autostrade${ok?"":` <b class="over">(dati di prima della modifica di km o carreggiata)</b>`}: <b>${t.corsie||"?"} corsie</b> · corsia di emergenza ${EM[t.emergenza||""]}${t.larghezza?` · carreggiata ${t.larghezza} m`:""}${t.svincolo?" · svincolo vicino":""}${t.galleria?" · galleria":""}${t.area?" · area di servizio":""} · primo cartello km <b>${esc(s.pos.primo)}</b> · testata km <b>${esc(s.pos.testata)}</b></span>`:"";
+  const P=czProposte(W);
+  return `<div class="cz-ant"><div class="rowflex"><b>Schema proposto</b>${M&&czPronta(s)&&!W.analisi?`<button class="btn small" type="button" id="czAnalizza">🛣️ ${t?"Analizza di nuovo":"Analizza"} il tratto</button>`:""}</div>
+    <p style="margin:4px 0">${stato}</p>
+    <div class="cz-filtri">${sel("corsie","Corsie della carreggiata",G.corsie[1])}${sel("chiuse","Corsia interessata",G.chiuse[1])}${sel("tipologia","Tipo di cantiere",{fisso:"Fisso",mobile:"Mobile"})}${sel("emergenza","Corsia di emergenza",{si:"presente",ridotta:"ridotta",no:"assente"})}${sel("sede","Sede",G.sede[1])}<label>Svincolo vicino<input type="checkbox" data-czpc="svincolo" ${C.svincolo?"checked":""}></label></div>
+    <p class="note" style="margin:2px 0">Corsie, emergenza, svincolo e galleria arrivano dal portale; corsia interessata e tipo di cantiere dalla descrizione dei lavori («${esc((s.descrizione||"").slice(0,80))}»). Correggili se serve: la proposta si aggiorna.</p>
+    ${P.length?`<div class="cz-grid">${P.map((x,i)=>`<div class="cz-card ${W.sel.includes(x.r.id)?"on":""}"><div data-czwant="${x.r.id}" style="cursor:zoom-in">${czImg(x.r.immagine)}</div><div>${i===0?`<span class="pill ok">consigliato</span> `:""}<b>${esc(x.r.codice)}</b> ${esc(x.r.descrizione)}
+      <div class="note">${esc(x.why.join(" · "))}${x.r.documento?` · ${esc(x.r.documento)}`:""}</div>${M?`<button class="btn small ${W.sel.includes(x.r.id)?"":"primary"}" type="button" data-czwsel="${x.r.id}" style="margin-top:4px">${W.sel.includes(x.r.id)?"✓ scelto · togli":"Scegli"}</button>`:""}</div></div>`).join("")}</div>`
+      :`<p class="note">Nessuno schema corrisponde ai criteri: correggi i criteri o scegli tra tutti gli schemi qui sotto.</p>`}
+    <div class="cz-sel"><b>Scelti per la squadra:</b> ${W.sel.map(id=>byId[id]?`<span class="pill warn">${esc(byId[id].codice)} <a href="#" data-czwtogli="${id}">✕</a></span>`:"").join(" ")||`<span class="note">nessuno</span>`} ${M?`<button class="btn primary small" type="button" id="czWSalva">Salva gli schemi per la squadra</button>`:""}</div></div>`}
+async function czAnalizza(manuale){const W=S.czW;if(!W||W.analisi)return;const sid=W.sid;W.analisi=true;czWinRender();
+  try{if(manuale&&W.tab==="indicazioni"){czPosLeggi();await czPosSalva()}const r=await api("prog_posiziona",{squadraId:sid});await pgCarica();
+    if(S.czW&&S.czW.sid===sid){const s=S.pg.dati.squadre.find(x=>x.id===sid);S.czW.P=clone(s.pos);const ch=S.czW.C.chiuse,ti=S.czW.C.tipologia;S.czW.C={...czCriteri(s),...(manuale?{}:{})};if(manuale){if(ch)S.czW.C.chiuse=ch;if(ti)S.czW.C.tipologia=ti}}
+    toast(`Tratto analizzato: primo cartello ${r.primo}, testata ${r.testata}, ${r.note} indicazioni`)}catch(err){strErr(err)}
+  if(S.czW&&S.czW.sid===sid){S.czW.analisi=false;if($("czDlg").open)czWinRender()}}
+function czKmN(t){const m=String(t||"").match(/^\s*(\d+)\s*[+.,]\s*(\d{1,3})\s*$/);return m?+m[1]+(+m[2].padEnd(3,"0"))/1000:null}
+function czAntHtml(s,W,byId){if($("czpPrimo"))czPosLeggi();const P=W.P,g=s.geo||{},v=g.carreggiata==="decrescente"?-1:1;
+  const N=(P.note||[]).filter(n=>n.scelta!==0&&n.testo.trim()),kp=czKmN(P.primo),kt=czKmN(P.testata);
+  const conKm=N.map(n=>({...n,k:czKmN(n.km)})).filter(n=>n.k!=null).sort((a,b)=>v*a.k-v*b.k),senza=N.filter(n=>czKmN(n.km)==null);
+  const ks=[kp,kt,...conKm.map(n=>n.k)].filter(x=>x!=null).map(x=>v*x);let svg="";
+  if(ks.length>=2){const lo=Math.min(...ks),hi=Math.max(...ks),W0=900,x=k=>40+(v*k-lo)/((hi-lo)||1)*(W0-80),an=k=>x(k)<130?"start":x(k)>W0-130?"end":"middle",ax=k=>x(k)<130?x(k)-12:x(k)>W0-130?x(k)+14:x(k);
+    svg=`<svg viewBox="0 0 ${W0} 150" style="width:100%;max-width:${W0}px;background:#fafafa;border:1px solid #ddd;border-radius:8px"><line x1="20" y1="70" x2="${W0-20}" y2="70" stroke="#555" stroke-width="10"/><line x1="20" y1="70" x2="${W0-20}" y2="70" stroke="#fff" stroke-width="1.5" stroke-dasharray="12 10"/>
+      <text x="${W0-24}" y="140" text-anchor="end" font-size="12" fill="#555">verso di marcia →</text>
+      ${kp!=null?`<g><polygon points="${x(kp)},20 ${x(kp)-11},40 ${x(kp)+11},40" fill="#fff" stroke="#c00" stroke-width="3"/><line x1="${x(kp)}" y1="40" x2="${x(kp)}" y2="64" stroke="#333" stroke-width="2"/><text x="${ax(kp)}" y="14" text-anchor="${an(kp)}" font-size="11" font-weight="700">primo cartello ${esc(P.primo)}</text></g>`:""}
+      ${kt!=null?`<g><rect x="${x(kt)-14}" y="24" width="28" height="20" fill="#ffd400" stroke="#333"/><text x="${x(kt)}" y="39" text-anchor="middle" font-size="14" font-weight="700">➜</text><line x1="${x(kt)}" y1="44" x2="${x(kt)}" y2="64" stroke="#333" stroke-width="2"/><text x="${ax(kt)}" y="14" text-anchor="${an(kt)}" font-size="11" font-weight="700">testata ${esc(P.testata)}</text></g>`:""}
+      ${conKm.map((n,i)=>`<g><circle cx="${x(n.k)}" cy="${i%2?112:96}" r="9" fill="${n.critico?"#b00020":n.tipo==="sicurezza"?"#e08a00":"#1b6ec2"}"/><line x1="${x(n.k)}" y1="76" x2="${x(n.k)}" y2="${i%2?103:87}" stroke="#999"/><text x="${x(n.k)}" y="${(i%2?112:96)+4}" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">${i+1}</text></g>`).join("")}</svg>`}
+  const sel=W.sel.map(id=>byId[id]).filter(Boolean);
+  return `<div class="cz-antp" id="czAntBox"><div class="rowflex"><div><b>Squadra ${s.numero}</b> · ${esc(s.cantiere?s.cantiere.codice+" "+s.cantiere.descrizione:"")}<br><span class="note">${esc([g.autostrada,{crescente:"carreggiata verso km crescenti",decrescente:"carreggiata verso km decrescenti"}[g.carreggiata]||"",g.pkmDa!=null?"inizio "+czPkm(g.pkmDa):""].filter(Boolean).join(" · "))}</span></div><button class="btn small" type="button" id="czAntStampa">🖨️ Stampa</button></div>
+    <p style="font-size:15px;margin:8px 0">📍 Primo cartello al km <b>${esc(P.primo||"—")}</b> · ➜ Prima freccia della testata al km <b>${esc(P.testata||"—")}</b></p>${svg}
+    ${conKm.length||senza.length?`<ol style="margin:6px 0;padding-left:22px">${conKm.map(n=>`<li style="${n.critico?"color:#b00020;font-weight:600":""}">${n.tipo==="sicurezza"?"⚠️":"📌"} <b>${esc(n.km)}</b> ${esc(n.testo)}</li>`).join("")}</ol>${senza.length?`<ul style="margin:4px 0;padding-left:22px">${senza.map(n=>`<li style="${n.critico?"color:#b00020;font-weight:600":""}">${n.tipo==="sicurezza"?"⚠️":"📌"} ${esc(n.testo)}</li>`).join("")}</ul>`:""}`:`<p class="note">Nessuna indicazione scelta (scheda «Posizionamento e sicurezza», colonna «Da usare»).</p>`}
+    ${sel.length?sel.map(r=>`<div style="margin-top:8px"><b>${esc(r.codice)}</b> ${esc(r.descrizione)}${czImg(r.immagine,"cz-big")}</div>`).join(""):`<p class="note">Nessuno schema scelto: sceglilo nella scheda «Schema segnaletico».</p>`}</div>`}
+function czAntStampa(){const b=$("czAntBox");if(!b)return;const w=window.open("","_blank");if(!w){toast("Consenti le finestre del programma per stampare");return}
+  w.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Segnaletica squadra</title><base href="${location.href}"><style>body{font:13px Arial,sans-serif;margin:16px}.note{color:#555}button{display:none}img{max-width:100%;max-height:none!important}.rowflex{display:flex;justify-content:space-between}</style></head><body>${b.innerHTML}<script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
 function czPosLeggi(){const W=S.czW;if(!$("czpPrimo"))return;W.P.primo=$("czpPrimo").value.trim();W.P.testata=$("czpTest").value.trim();
-  document.querySelectorAll("#czDlg [data-czpn]").forEach(tr=>{const n=W.P.note[+tr.dataset.czpn];n.tipo=tr.querySelector(".czpTipo").value;n.km=tr.querySelector(".czpKm").value.trim();n.testo=tr.querySelector(".czpTesto").value;n.critico=tr.querySelector(".czpCrit").checked?1:0})}
+  document.querySelectorAll("#czDlg [data-czpn]").forEach(tr=>{const n=W.P.note[+tr.dataset.czpn];n.tipo=tr.querySelector(".czpTipo").value;n.km=tr.querySelector(".czpKm").value.trim();n.testo=tr.querySelector(".czpTesto").value;n.critico=tr.querySelector(".czpCrit").checked?1:0;n.scelta=tr.querySelector(".czpScelta").checked?1:0})}
 async function czPosSalva(){const W=S.czW;await api("prog_note_salva",{squadraId:W.sid,primo:W.P.primo,testata:W.P.testata,note:W.P.note.filter(n=>n.testo.trim())})}
 $("czDlg").addEventListener("submit",async e=>{if(e.target.id!=="czWPos")return;e.preventDefault();const W=S.czW;czPosLeggi();
   try{await czPosSalva();await pgCarica();W.P=clone(S.pg.dati.squadre.find(x=>x.id===W.sid).pos);toast("Indicazioni salvate");czWinRender()}catch(err){strErr(err)}});
-async function czVerifica(sid,msg){const q=await api("prog_verifica",{squadraId:sid});const el=await czOverpass(q.query,msg);if(msg)msg("analisi…");return (await api("prog_verifica",{squadraId:sid,elementi:el})).verifica}
-function czWinPunto(la,lo){$("czwLat").value=la==null?"":(+la).toFixed(7);$("czwLon").value=lo==null?"":(+lo).toFixed(7);const W=S.czW;if(W&&W.map){if(la==null){if(W.mk){W.mk.remove();W.mk=null}return}
-  if(W.mk)W.mk.setLatLng([la,lo]);else{W.mk=L.marker([la,lo],{draggable:true}).addTo(W.map);W.mk.on("dragend",()=>{const p=W.mk.getLatLng();czWinPunto(p.lat,p.lng)})}W.map.setView([la,lo],Math.max(W.map.getZoom(),15))}}
-async function czWinMappa(){const W=S.czW,box=$("czwMap");if(!box)return;try{await czLeaflet()}catch(err){box.textContent=err.message;return}
-  const la=+$("czwLat").value||null,lo=+$("czwLon").value||null;W.map=L.map(box).setView(la?[la,lo]:[44.2,12.0],la?16:8);W.mk=null;
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(W.map);if(la)czWinPunto(la,lo);
-  W.map.on("click",e=>czWinPunto(e.latlng.lat,e.latlng.lng));setTimeout(()=>W.map.invalidateSize(),200)}
-$("czDlg").addEventListener("change",e=>{const W=S.czW,t=e.target,k=t.dataset.czwf;if(k&&k!=="q"){W.F[k]=t.value;czWinRender()}});
+$("czDlg").addEventListener("change",e=>{const W=S.czW,t=e.target,k=t.dataset.czwf;if(k&&k!=="q"){W.F[k]=t.value;W.altri=1;czWinRender()}
+  const c=t.dataset.czpc;if(c){W.C[c]=t.type==="checkbox"?t.checked:t.value;czWinRender()}});
 $("czDlg").addEventListener("input",e=>{const W=S.czW,t=e.target;if(t.dataset.czwf==="q"){W.F.q=t.value;clearTimeout(W.tq);W.tq=setTimeout(()=>{czWinRender();const x=document.querySelector('[data-czwf="q"]');x.focus();x.setSelectionRange(x.value.length,x.value.length)},250)}});
-$("czDlg").addEventListener("submit",async e=>{e.preventDefault();if(e.target.id==="czWPos")return;try{await czWinGeoSalva();S.czW.V=null;toast("Posizione salvata");czWinRender()}catch(err){strErr(err)}});
 
 /* ---------- Operativo → Registro delle prese in carico ---------- */
 async function czLogApri(){const F=S.czLog||(S.czLog={dal:iso(fromIso(oggiIso())-14),al:oggiIso(),q:"",az:""});try{F.dati=await api("prog_log",undefined,`&dal=${F.dal}&al=${F.al}`)}catch(err){strErr(err);return}czLogRender()}

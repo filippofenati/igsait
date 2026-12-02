@@ -78,3 +78,4 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
    - 4A costi in una tabella ✔ · 4B dipendenti per id nella rilevazione ✔ · 4C ✔ registro unico delle ore lavorate e delle assenze (`ore_registro`: azienda, divisione, dipendente, cantiere, giorno, ore, giustificativo, origine e documento) scritto e letto dalla rilevazione Facility e dai documenti prestazione Strade; previsti Facility calcolati dalle assunzioni.
 
 - v87 (`geo_posizionamento`): indicazioni di posizionamento della squadra in `str_prog_squadre.pos_*` e nella tabella figlia `str_prog_note` (FK con cancellazione a cascata), secondo il principio di tabelle figlie legate alla testata.
+- v88 (`geo_posizionamento_2`): `str_prog_squadre.pos_tratto` (dati del tratto dal portale, JSON) e `str_prog_note.scelta` (indicazione da usare in anteprima, stampa e «mia giornata»).

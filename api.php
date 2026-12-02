@@ -5137,7 +5137,7 @@ case 'prog_stampa':
         $o .= '<table class="sq"><tr><th class="num" rowspan="2">' . $s['numero'] . '</th><th class="k">' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ($s['cantiere']['odl'] ? ' · ' . $s['cantiere']['odl'] : '') : '') . '<br><span>' . $h($s['cantiere']['descrizione'] ?? '') . '</span>' . ($extra ? '<br><span class="ex">' . $h($extra) . '</span>' : '') . '</th>'
             . '<td class="lav" rowspan="2" style="background:' . $col . '33">' . nl2br($h($s['descrizione'])) . '</td><td class="tur" rowspan="2" style="background:' . $col . '">' . $h(SQ_TURNI[$s['turno']] ?? '') . '<br>' . $h($s['orario']) . '</td></tr>'
             . '<tr><td class="mem"><table>' . $mem . '</table></td></tr></table>';
-        $P = $s['pos'] ?? []; if (($P['primo'] ?? '') !== '' || ($P['testata'] ?? '') !== '' || !empty($P['note'])) {
+        $P = $s['pos'] ?? []; $P['note'] = array_values(array_filter($P['note'] ?? [], fn($n) => $n['scelta'])); if (($P['primo'] ?? '') !== '' || ($P['testata'] ?? '') !== '' || !empty($P['note'])) {
             $o = substr($o, 0, -8) . '<tr><td colspan="4" class="pos"><b>Posizionamento:</b> ' . ($P['primo'] !== '' ? 'primo cartello km ' . $h($P['primo']) : '') . ($P['testata'] !== '' ? ($P['primo'] !== '' ? ' · ' : '') . 'prima freccia della testata km ' . $h($P['testata']) : '')
                 . implode('', array_map(fn($n) => '<br>' . ($n['tipo'] === 'sicurezza' ? '⚠ ' : '• ') . ($n['km'] !== '' ? '<b>' . $h($n['km']) . '</b> ' : '') . ($n['critico'] ? '<span class="cr">' . $h($n['testo']) . '</span>' : $h($n['testo'])), $P['note'])) . '</td></tr></table>';
         }
@@ -5293,11 +5293,14 @@ case 'prog_posiziona':
     if (!in_array($x['carreggiata'], ['crescente', 'decrescente'], true)) errore('Indica la carreggiata (verso km crescenti o decrescenti): serve per sapere dove va il primo cartello.');
     $pres = (float)($in['presegnalamento'] ?? 0) ?: (float)sg_parametri($az)['presegnalamento'];
     try { $P = age_posizionamento($x['codice'], $x['carreggiata'], (float)$x['pkm_da'], $pres); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
+    $P['tratto']['chiave'] = $x['codice'] . '|' . $x['carreggiata'] . '|' . number_format((float)$x['pkm_da'], 3, '.', '');   // per capire se km o carreggiata sono cambiati dopo l'analisi
     $pdo = db(); $pdo->beginTransaction();
-    $pdo->prepare("UPDATE str_prog_squadre SET pos_primo = ?, pos_testata = ?, pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?")->execute([$P['primo'], $P['testata'], $u['username'], $sid]);
+    $pdo->prepare("UPDATE str_prog_squadre SET pos_primo = ?, pos_testata = ?, pos_tratto = ?, pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?")->execute([$P['primo'], $P['testata'], json_encode($P['tratto'], JSON_UNESCAPED_UNICODE), $u['username'], $sid]);
+    $prima = []; foreach ($pdo->query("SELECT testo, scelta FROM str_prog_note WHERE squadra_id = $sid AND origine = 'auto'") as $n) $prima[$n['testo']] = (int)$n['scelta'];   // scelte fatte a mano: restano
     $pdo->prepare("DELETE FROM str_prog_note WHERE squadra_id = ? AND origine = 'auto'")->execute([$sid]);
-    $ins = $pdo->prepare("INSERT INTO str_prog_note (squadra_id, km, testo, tipo, origine, critico, ordine) VALUES (?, ?, ?, ?, 'auto', ?, ?)");
-    foreach ($P['note'] as $i => $n) $ins->execute([$sid, $n['km'], mb_substr($n['testo'], 0, 500), $n['tipo'], $n['critico'] ? 1 : 0, 100 + $i]);
+    // nella stampa e nella «mia giornata» vanno le indicazioni critiche e di sicurezza; le altre si scelgono a mano
+    $ins = $pdo->prepare("INSERT INTO str_prog_note (squadra_id, km, testo, tipo, origine, critico, scelta, ordine) VALUES (?, ?, ?, ?, 'auto', ?, ?, ?)");
+    foreach ($P['note'] as $i => $n) $ins->execute([$sid, $n['km'], mb_substr($n['testo'], 0, 500), $n['tipo'], $n['critico'] ? 1 : 0, $prima[mb_substr($n['testo'], 0, 500)] ?? (($n['critico'] || $n['tipo'] === 'sicurezza') ? 1 : 0), 100 + $i]);
     $pdo->commit();
     registra('prog_posiziona', "squadra $sid: primo cartello {$P['primoTesto']}, testata {$P['testataTesto']}, " . count($P['note']) . ' note');
     json_out(['ok' => true, 'primo' => $P['primoTesto'], 'testata' => $P['testataTesto'], 'note' => count($P['note'])]);
@@ -5309,9 +5312,9 @@ case 'prog_note_salva':
     $pdo = db(); $pdo->beginTransaction();
     $pdo->prepare('UPDATE str_prog_squadre SET pos_primo = ?, pos_testata = ?, pos_il = UTC_TIMESTAMP(), pos_da = ? WHERE id = ?')->execute([$km($in['primo'] ?? null, 'Primo cartello'), $km($in['testata'] ?? null, 'Testata'), $u['username'], $sid]);
     $pdo->prepare('DELETE FROM str_prog_note WHERE squadra_id = ?')->execute([$sid]);
-    $ins = $pdo->prepare('INSERT INTO str_prog_note (squadra_id, km, testo, tipo, origine, critico, ordine) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $ins = $pdo->prepare('INSERT INTO str_prog_note (squadra_id, km, testo, tipo, origine, critico, scelta, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     foreach (array_values((array)($in['note'] ?? [])) as $i => $n) { $t = testo($n['testo'] ?? '', 500, false, 'Nota'); if ($t === '') continue;
-        $ins->execute([$sid, $km($n['km'] ?? null, 'Km della nota'), $t, ($n['tipo'] ?? '') === 'sicurezza' ? 'sicurezza' : 'posizionamento', ($n['origine'] ?? '') === 'auto' ? 'auto' : 'manuale', empty($n['critico']) ? 0 : 1, $i]); }
+        $ins->execute([$sid, $km($n['km'] ?? null, 'Km della nota'), $t, ($n['tipo'] ?? '') === 'sicurezza' ? 'sicurezza' : 'posizionamento', ($n['origine'] ?? '') === 'auto' ? 'auto' : 'manuale', empty($n['critico']) ? 0 : 1, array_key_exists('scelta', $n) && empty($n['scelta']) ? 0 : 1, $i]); }
     $pdo->commit();
     registra('prog_note_salva', "squadra $sid");
     json_out(['ok' => true]);

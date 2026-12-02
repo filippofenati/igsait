@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 87** (138 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 88** (138 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -3069,6 +3069,7 @@ Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cas
 | `origine` | enum('auto','manuale') |  | 'manuale' |  |
 | `critico` | tinyint(1) |  | 0 |  |
 | `ordine` | int(11) |  | 0 |  |
+| `scelta` | tinyint(1) |  | 1 |  |
 
 Relazioni: `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: cascade)
 
@@ -3144,6 +3145,7 @@ Relazioni: `riga_id` → `str_segn_righe` (vincolo FK, alla cancellazione: casca
 | `pos_testata` | decimal(8,3) | sì | NULL |  |
 | `pos_il` | datetime | sì | NULL |  |
 | `pos_da` | varchar(60) |  | '' |  |
+| `pos_tratto` | varchar(2000) | sì | NULL |  |
 
 Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `presa_da` → `dipendenti` (vincolo FK, alla cancellazione: set null)
 

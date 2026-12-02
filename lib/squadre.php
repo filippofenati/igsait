@@ -588,8 +588,11 @@ function sq_km_testo($k): string { if ($k === null || $k === '') return ''; $k =
 function sq_posizionamento_json(array $s): array
 {
     if (!tabella_esiste('str_prog_note')) return ['primo' => '', 'testata' => '', 'note' => []];
-    $N = db()->query('SELECT * FROM str_prog_note WHERE squadra_id = ' . (int)$s['id'] . ' ORDER BY tipo, ordine, id')->fetchAll();
+    $N = db()->query('SELECT * FROM str_prog_note WHERE squadra_id = ' . (int)$s['id'] . ' ORDER BY ordine, id')->fetchAll();
+    $v = ($s['carreggiata'] ?? '') === 'decrescente' ? -1 : 1;   // nel verso di marcia; le indicazioni senza km in fondo
+    usort($N, fn($a, $b) => [$a['km'] === null ? 1 : 0, $a['km'] === null ? 0 : $v * (float)$a['km']] <=> [$b['km'] === null ? 1 : 0, $b['km'] === null ? 0 : $v * (float)$b['km']]);
     return ['primo' => sq_km_testo($s['pos_primo'] ?? null), 'testata' => sq_km_testo($s['pos_testata'] ?? null), 'il' => $s['pos_il'] ?? null, 'da' => $s['pos_da'] ?? '',
-        'note' => array_map(fn($n) => ['km' => sq_km_testo($n['km']), 'testo' => $n['testo'], 'tipo' => $n['tipo'], 'origine' => $n['origine'], 'critico' => (int)$n['critico']], $N)];
+        'tratto' => !empty($s['pos_tratto']) ? json_decode($s['pos_tratto'], true) : null,
+        'note' => array_map(fn($n) => ['km' => sq_km_testo($n['km']), 'kmN' => $n['km'] === null ? null : (float)$n['km'], 'testo' => $n['testo'], 'tipo' => $n['tipo'], 'origine' => $n['origine'], 'critico' => (int)$n['critico'], 'scelta' => (int)($n['scelta'] ?? 1)], $N)];
 }
 
