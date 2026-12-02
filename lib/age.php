@@ -292,6 +292,19 @@ function age_punti(string $cod, string $carr, float $kmLav, ?int $distLavori, ar
     }
     $K = ['lavoro' => $kmLav, 'fine' => $giu($kmLav, (float)$P['fine_cantiere']), 'testata' => $T];
     $K['lavori'] = $su($T, $L); $K['rientro'] = $su($K['lavori'], (float)$P['rientro']); $K['integrativo'] = $su($K['rientro'], (float)$P['integrativo']);
+    // barriere sul margine sinistro (spartitraffico) dal «lavori in corso» all'ultima testata: tipologici per i supporti dei cartelli
+    $barr = [];
+    try { $k1 = min($K['lavori'], $T); $k2 = max($K['lavori'], $T); $bb = $box ? ['LATNE' => $box[2], 'LNGNE' => $box[3], 'LATSW' => $box[0], 'LNGSW' => $box[1]] : null;
+        if ($bb) foreach ((array)age_json('lanciaRecuperaListaBarriereGeom.php', $bb, false) as $o) {
+            if ((string)($o['C_PER'] ?? '') !== $per || strtolower((string)($o['T_LAT'] ?? '')) !== 'centrale') continue;
+            $a = (float)$o['N_KMA_INI']; $b = (float)$o['N_KMA_FIN']; if ($b < $k1 || $a > $k2) continue;
+            $smp = trim((string)($o['C_CAT_SMP'] ?? ''));
+            $barr[] = ['da' => round(max($a, $k1), 3), 'a' => round(min($b, $k2), 3), 'famiglia' => barriera_famiglia($smp), 'tipo' => $smp, 'codice' => trim((string)($o['C_CAT'] ?? '')),
+                'descrizione' => trim((string)($o['T_NOT_CAT'] ?? '')), 'materiale' => trim((string)($o['T_MAT'] ?? '')), 'filare' => trim((string)($o['T_TIP'] ?? '')), 'posa' => trim((string)($o['T_DOV'] ?? '')),
+                'generazione' => trim((string)($o['T_DES_GEN'] ?? ''))];
+        }
+        usort($barr, fn($x, $y) => $v * $x['da'] <=> $v * $y['da']);
+    } catch (Throwable $e) { }
     $punti = [];
     foreach (GEO_PUNTI as $p => $d) { $c = $p === 'lavoro' ? $pL : age_km_coord($cod, $K[$p], $carr); $punti[$p] = ['km' => $K[$p], 'lat' => $c['lat'] ?? null, 'lon' => $c['lon'] ?? null]; }
     // indicazioni
@@ -327,5 +340,5 @@ function age_punti(string $cod, string $carr, float $kmLav, ?int $distLavori, ar
     foreach ($E as $x) if ($x['e'][0] === 'cantiere SIV') $note[] = ['km' => null, 'testo' => 'Cantiere SIV ' . $x['e'][1] . ' nella zona: verifica le interferenze con i lavori', 'tipo' => 'sicurezza', 'origine' => 'auto', 'critico' => true];
     $vis = []; $note = array_values(array_filter($note, function ($n) use (&$vis) { $k = $n['testo'] . '|' . $n['km']; if (isset($vis[$k])) return false; return $vis[$k] = true; }));
     usort($note, fn($a, $b) => [$a['km'] === null ? 1 : 0, $a['km'] === null ? 0 : $v * $a['km']] <=> [$b['km'] === null ? 1 : 0, $b['km'] === null ? 0 : $v * $b['km']]);
-    return ['punti' => $punti, 'testataBase' => $T0, 'spostamento' => (int)round($monte($T0, $T)), 'distLavori' => $L, 'distDaSchema' => (bool)$distLavori, 'note' => array_slice($note, 0, 60), 'tratto' => $tr];
+    return ['punti' => $punti, 'barriere' => $barr, 'testataBase' => $T0, 'spostamento' => (int)round($monte($T0, $T)), 'distLavori' => $L, 'distDaSchema' => (bool)$distLavori, 'note' => array_slice($note, 0, 60), 'tratto' => $tr];
 }

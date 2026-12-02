@@ -122,7 +122,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 86) geo_tratto($pdo);    // v86: coordinate di inizio e fine del tratto su cantiere, programma e documento prestazione
     if ($v < 87) geo_posizionamento($pdo, $T);   // v87: indicazioni di posizionamento e sicurezza delle squadre
     if ($v < 88) geo_posizionamento_2($pdo);   // v88: dati del tratto dal portale e indicazioni scelte per la stampa
-    if ($v < 89) geo_punti($pdo);   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
+    if ($v < 89) geo_punti($pdo);
+    if ($v < 90) strade_committenti($pdo, $T);   // v90: strade dei committenti, configurazione dei committenti (portale, SIV), validazione provvisoria e SIV, posizioni sugli schemi   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -894,6 +895,40 @@ function geo_punti(PDO $pdo): void
         foreach (['F.2' => 804, 'F.3' => 804, 'F.14' => 804, 'F.18' => 804, 'F.15' => 1164, 'F.35' => 1164, 'F.49' => 1164, 'F.16' => 1320, 'F.19' => 1320] as $c => $d) $st->execute([$d, $c]);
     }
     riorg_viste_cantieri($pdo);
+    riorg_vista_genere($pdo, 'prestazione');
+}
+/** v90: strade e autostrade collegate ai committenti; configurazione del committente (portale Autostrade, email per la richiesta SIV); SIV e validazione provvisoria; posizioni dei punti sugli schemi. */
+function strade_committenti(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_strade_committenti (strada_id INT NOT NULL, cliente_id INT NOT NULL, PRIMARY KEY (strada_id, cliente_id), KEY k_ssc_cli (cliente_id),
+        CONSTRAINT fk_ssc_str FOREIGN KEY (strada_id) REFERENCES str_autostrade(id) ON DELETE CASCADE, CONSTRAINT fk_ssc_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_committenti_cfg (cliente_id INT NOT NULL PRIMARY KEY, portale_age TINYINT(1) NOT NULL DEFAULT 0, siv_email VARCHAR(300) NOT NULL DEFAULT '',
+        aggiornato DATETIME NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', CONSTRAINT fk_scc_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE CASCADE) $T");
+    if (!colonna_esiste('str_prog_squadre', 'siv')) $pdo->exec("ALTER TABLE str_prog_squadre ADD siv VARCHAR(200) NOT NULL DEFAULT '', ADD siv_richiesta_il DATETIME NULL, ADD siv_richiesta_da VARCHAR(60) NOT NULL DEFAULT '',
+        ADD prov_il DATETIME NULL, ADD prov_da VARCHAR(60) NOT NULL DEFAULT ''");
+    if (!colonna_esiste('str_prestazioni', 'siv')) $pdo->exec("ALTER TABLE str_prestazioni ADD siv VARCHAR(200) NOT NULL DEFAULT ''");
+    $pdo->exec('ALTER TABLE str_prog_squadre MODIFY pos_tratto MEDIUMTEXT NULL');
+    if (!colonna_esiste('str_segn_righe', 'posizioni')) {
+        $pdo->exec('ALTER TABLE str_segn_righe ADD posizioni VARCHAR(600) NULL');
+        // posizioni (frazione della larghezza e dell'altezza dell'immagine) del cartello «lavori in corso» e dell'ultima freccia della testata, lette sugli schemi ASPI
+        $st = $pdo->prepare("UPDATE str_segn_righe r JOIN str_segn_doc d ON d.id = r.doc_id SET r.posizioni = ? WHERE d.codice LIKE 'ASPI%' AND r.codice = ?");
+        foreach (['F.1' => [[0.9224, 0.5332], [0.6214, 0.6625]], 'F.2' => [[0.9714, 0.5705], [0.4308, 0.7009]], 'F.3' => [[0.9539, 0.5832], [0.4104, 0.7248]], 'F.13' => [[0.905, 0.5037], [0.6038, 0.633]],
+            'F.14' => [[0.9657, 0.4829], [0.4118, 0.613]], 'F.16' => [[0.9622, 0.5081], [0.2692, 0.6457]], 'F.18' => [[0.9648, 0.4797], [0.4119, 0.6587]], 'F.19' => [[0.962, 0.5177], [0.2728, 0.6395]],
+            'F.48' => [[0.92, 0.5647], [0.6106, 0.5834]]] as $c => [$l, $t]) $st->execute([json_encode(['verso' => 'sx', 'lavori' => $l, 'testata' => $t]), $c]);
+    }
+    // Autostrade per l'Italia: portale AGE e strade del portale (o con gestore ASPI)
+    $aspi = $pdo->query("SELECT id FROM clienti WHERE UPPER(ragione_sociale) LIKE 'AUTOSTRADE PER L%ITALIA%'")->fetchAll(PDO::FETCH_COLUMN);
+    if ($aspi) {
+        $ins = $pdo->prepare('INSERT IGNORE INTO str_committenti_cfg (cliente_id, portale_age, aggiornato, aggiornato_da) VALUES (?, 1, UTC_TIMESTAMP(), \'migrazione\')');
+        foreach ($aspi as $c) $ins->execute([$c]);
+        $rami = []; $j = json_decode((string)$pdo->query("SELECT valore FROM impostazioni WHERE chiave = 'age_rami'")->fetchColumn(), true);
+        foreach ((array)($j['rami'] ?? []) as $r) $rami[$r['ram']] = 1;
+        $lk = $pdo->prepare('INSERT IGNORE INTO str_strade_committenti (strada_id, cliente_id) VALUES (?, ?)');
+        foreach ($pdo->query('SELECT id, codice, gestore FROM str_autostrade') as $a) {
+            $c = preg_match('/^([A-Z])(\d)$/', strtoupper($a['codice']), $m) ? $m[1] . '0' . $m[2] : strtoupper($a['codice']);
+            if (isset($rami[$c]) || stripos((string)$a['gestore'], 'autostrade per l') !== false) foreach ($aspi as $cl) $lk->execute([$a['id'], $cl]);
+        }
+    }
     riorg_vista_genere($pdo, 'prestazione');
 }
 

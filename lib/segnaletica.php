@@ -84,7 +84,7 @@ const SG_AUTOSTRADE = [
     ['E45', 'Strada europea E45 (SS 3 bis Tiberina, Orte – Ravenna)'], ['E55', 'Strada europea E55 (SS 309 Romea)'],
 ];
 /** Azioni del registro della presa in carico. */
-const SG_AZIONI_LOG = ['allegato' => 'Apertura documento', 'schema' => 'Apertura schema segnaletico', 'presa' => 'Presa in carico', 'rifiuto' => 'Presa in carico non consentita'];
+const SG_AZIONI_LOG = ['siv' => 'Richiesta di apertura SIV', 'allegato' => 'Apertura documento', 'schema' => 'Apertura schema segnaletico', 'presa' => 'Presa in carico', 'rifiuto' => 'Presa in carico non consentita'];
 
 function sg_tabelle_crea(PDO $pdo, string $T): void
 {
@@ -479,7 +479,8 @@ function sg_riga_json(array $r, array $img): array
     return ['id' => (int)$r['id'], 'docId' => (int)$r['doc_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'pagina' => $r['pagina'] === null ? null : (int)$r['pagina'],
         'tipologia' => $r['tipologia'], 'sede' => $r['sede'], 'corsie' => $r['corsie'] === null ? '' : (string)$r['corsie'], 'chiuse' => array_values(array_filter(explode(',', $r['chiuse']))), 'intervento' => $r['intervento'],
         'durata' => $r['durata'], 'condizioni' => array_values(array_filter(explode(',', $r['condizioni']))), 'gruppo' => $r['gruppo'], 'note' => $r['note'] ?? '', 'ordine' => (int)$r['ordine'], 'attivo' => (int)$r['attivo'],
-        'immagine' => $img[(int)$r['id']] ?? 0, 'distLavori' => isset($r['dist_lavori']) && $r['dist_lavori'] !== null ? (int)$r['dist_lavori'] : null];
+        'immagine' => $img[(int)$r['id']] ?? 0, 'distLavori' => isset($r['dist_lavori']) && $r['dist_lavori'] !== null ? (int)$r['dist_lavori'] : null,
+        'posizioni' => !empty($r['posizioni']) ? json_decode($r['posizioni'], true) : null];
 }
 /** Immagini delle righe (allegato più recente per riga). */
 function sg_immagini(array $ids): array
@@ -498,7 +499,15 @@ function sg_righe_input(array $r): array
         'chiuse' => $multi($r['chiuse'] ?? [], 'chiuse'), 'intervento' => $uno($r['intervento'] ?? '', 'intervento'), 'durata' => $uno($r['durata'] ?? '', 'durata'),
         'condizioni' => $multi($r['condizioni'] ?? [], 'condizioni'), 'gruppo' => testo($r['gruppo'] ?? '', 100, false, 'Gruppo libero'), 'note' => testo($r['note'] ?? '', 4000, false, 'Note'),
         'attivo' => array_key_exists('attivo', $r) && empty($r['attivo']) ? 0 : 1,
-        'dist_lavori' => ($r['distLavori'] ?? '') === '' || $r['distLavori'] === null ? null : max(0, min(9999, (int)$r['distLavori']))];
+        'dist_lavori' => ($r['distLavori'] ?? '') === '' || $r['distLavori'] === null ? null : max(0, min(9999, (int)$r['distLavori']))] + (array_key_exists('posizioni', $r) ? ['posizioni' => sg_posizioni_input($r['posizioni'])] : []);
+}
+/** Posizioni dei punti sull'immagine dello schema: verso del traffico e coordinate relative (0–1) di lavori in corso, testata, punto di lavoro, fine. */
+function sg_posizioni_input($p): ?string
+{
+    if (!is_array($p)) return null; $o = ['verso' => ($p['verso'] ?? 'sx') === 'dx' ? 'dx' : 'sx'];
+    foreach (['lavori', 'testata', 'lavoro', 'fine'] as $k) if (isset($p[$k][0], $p[$k][1]) && is_numeric($p[$k][0]) && is_numeric($p[$k][1])) $o[$k] = [round(max(0, min(1, (float)$p[$k][0])), 4), round(max(0, min(1, (float)$p[$k][1])), 4)];
+    return count($o) > 1 ? json_encode($o) : null;
+
 }
 /** Salva un file come allegato (contenuto binario). */
 function sg_allegato_scrivi(string $tipo, int $ref, string $nome, string $bin, string $mime, string $chi, int $az): int
@@ -584,3 +593,31 @@ function geo_punti_html(array $geo): string
             . ($q['coord'] !== '' ? '<a href="https://www.google.com/maps?q=' . $h(str_replace(' ', '', $q['coord'])) . '">' . $h($q['coord']) . '</a>' : '') . '</td></tr>'; }
     return $r ? '<table class="punti">' . $r . '</table>' : '';
 }
+/** Configurazione del committente per la divisione Strade: portale Autostrade (AGE) e email per la richiesta di apertura SIV. */
+function comm_cfg(int $cid): array
+{
+    static $M = []; if (isset($M[$cid])) return $M[$cid];
+    $r = $cid && tabella_esiste('str_committenti_cfg') ? db()->query("SELECT portale_age, siv_email FROM str_committenti_cfg WHERE cliente_id = $cid")->fetch() : null;
+    return $M[$cid] = ['age' => (bool)($r['portale_age'] ?? false), 'siv' => (string)($r['siv_email'] ?? '')];
+}
+/** Il committente usa il portale Autostrade (e il collegamento è impostato). */
+function comm_age(int $cid): bool { return comm_cfg($cid)['age'] && age_attivo(); }
+/** Committente del cantiere di una squadra. */
+function sq_committente(int $sid): int { return (int)db()->query("SELECT k.cliente_id FROM str_prog_squadre s JOIN cantieri k ON k.id = s.cantiere_id WHERE s.id = $sid")->fetchColumn(); }
+/** Famiglia della barriera (tipologico) per il supporto dei cartelli. */
+function barriera_famiglia(string $smp): string
+{
+    $s = strtolower($smp);
+    if (str_starts_with($s, 'nj')) return 'New Jersey in calcestruzzo';
+    if (preg_match('/^3n/', $s)) return 'Guardrail metallico a tripla onda';
+    if (preg_match('/^2n/', $s)) return 'Guardrail metallico a doppia onda';
+    return ['muro' => 'Muro', 'varco' => 'Varco (barriera amovibile)', 'integrata' => 'Barriera integrata (antirumore)', 'assorbitore' => 'Attenuatore d\'urto', 'assenza' => 'Senza barriera', 'rete' => 'Rete'][$s] ?? ($smp !== '' ? $smp : 'Non indicata');
+}
+/** Barriere sul margine sinistro dal «lavori in corso» alla testata (tipologici per i supporti dei cartelli), per le stampe. */
+function geo_barriere_html(array $B): string
+{
+    if (!$B) return ''; $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); $r = '';
+    foreach ($B as $b) $r .= '<tr><td>km ' . $h(km_testo($b['da'])) . ' – ' . $h(km_testo($b['a'])) . '</td><td><b>' . $h($b['famiglia']) . '</b></td><td>' . $h(trim($b['codice'] . ' ' . ($b['filare'] !== '' ? mb_strtolower($b['filare']) : '') . ($b['posa'] !== '' ? ', su ' . $b['posa'] : ''))) . '</td><td>' . $h($b['descrizione']) . '</td></tr>';
+    return '<p style="margin:4px 0 1px"><b>Margine sinistro (spartitraffico) dal «lavori in corso» alla testata</b> — tipologici di barriera per i supporti dei cartelli</p><table class="punti">' . $r . '</table>';
+}
+

@@ -788,3 +788,8 @@ dialog.czdlg{max-width:1300px;width:calc(100vw - 30px)}
 .cz-tag{font-size:10px;border:1px solid #889;border-radius:3px;padding:0 3px;color:#445;font-weight:400}
 .cz-punti-tab{border-collapse:collapse;margin:4px 0}.cz-punti-tab td{padding:2px 6px;border-bottom:1px solid #dde;vertical-align:middle}
 .cz-punti input{width:100%}
+.cz-skw{display:flex;align-items:center;gap:6px}.cz-skb{position:relative;flex:1;min-width:0}.cz-skb img{width:100%;display:block;max-height:none}
+.cz-sk{position:absolute;width:0;height:0}.cz-skp{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border:3px solid #d0006f;border-radius:50%;box-sizing:border-box}
+.cz-skl{position:absolute;left:0;transform:translateX(-50%);background:#d0006f;color:#fff;font-size:11px;line-height:1.15;padding:2px 5px;border-radius:4px;white-space:nowrap;text-align:center}
+.cz-skx{display:flex;gap:12px;align-items:flex-end;min-width:120px}.cz-skxi{text-align:center;font-size:11px}
+.cz-pos-ed{position:relative;cursor:crosshair}.cz-pos-ed img{width:100%;display:block}

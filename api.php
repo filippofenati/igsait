@@ -3401,10 +3401,10 @@ case 'str_dati':
         $cont[$c['tipo']][(int)$c['ref_id']][] = ['nome' => $c['nome'], 'ruolo' => $c['ruolo'], 'email' => $c['email'], 'telefono' => $c['telefono'], 'scopi' => array_values(array_filter(explode(',', $c['scopi']))), 'note' => $c['note']];
     $st = db()->prepare("SELECT c.*, ((SELECT COUNT(*) FROM str_accordi_quadro x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_attuativi x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_odl x WHERE x.committente_id = c.id)) n_contr, (SELECT COUNT(*) FROM v_cantieri_strade x WHERE x.committente_id = c.id) n_cant,
         (SELECT COUNT(*) FROM v_cantieri_facility x WHERE x.cliente_id = c.id) n_fac, (SELECT GROUP_CONCAT(dd.codice) FROM clienti_divisioni xd JOIN divisioni dd ON dd.id = xd.divisione_id WHERE xd.cliente_id = c.id) divs
-        FROM clienti c WHERE c.azienda_id = ? AND " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale");
+        , g.portale_age, g.siv_email FROM clienti c LEFT JOIN str_committenti_cfg g ON g.cliente_id = c.id WHERE c.azienda_id = ? AND " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale");
     $st->execute([$az]);
     $comm = array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale'], 'attivo' => (int)$c['attivo'],
-        'ancheFacility' => in_array('facility', explode(',', (string)$c['divs']), true), 'nFacility' => (int)$c['n_fac'], 'nContratti' => (int)$c['n_contr'], 'nCantieri' => (int)$c['n_cant'], 'versione' => (int)$c['versione']]
+        'ancheFacility' => in_array('facility', explode(',', (string)$c['divs']), true), 'nFacility' => (int)$c['n_fac'], 'nContratti' => (int)$c['n_contr'], 'nCantieri' => (int)$c['n_cant'], 'versione' => (int)$c['versione'], 'portaleAge' => (int)($c['portale_age'] ?? 0), 'sivEmail' => (string)($c['siv_email'] ?? '')]
         + ($vA ? ['partitaIva' => $c['partita_iva'], 'codiceFiscale' => $c['codice_fiscale'], 'indirizzo' => $c['indirizzo'], 'cap' => $c['cap'], 'citta' => $c['citta'], 'provincia' => $c['provincia'],
             'email' => $c['email'], 'pec' => $c['pec'], 'telefono' => $c['telefono'], 'codiceSdi' => $c['codice_sdi'], 'note' => $c['note'] ?? '', 'contatti' => $cont['cliente'][(int)$c['id']] ?? []] : []), $st->fetchAll());
     $forn = [];
@@ -3470,6 +3470,11 @@ case 'str_committente_salva':
         $id = (int)$pdo->lastInsertId(); anag_div('clienti', $id, 'strade', AZ()); if (!empty($in['ancheFacility'])) anag_div('clienti', $id, 'facility', AZ());
     }
     contatti_salva('cliente', $id, $in['contatti'] ?? []);
+    if (array_key_exists('sivEmail', $in) || array_key_exists('portaleAge', $in)) {   // portale Autostrade e richiesta SIV
+        $sv = implode(', ', array_filter(array_map('trim', preg_split('/[,;\s]+/', (string)($in['sivEmail'] ?? '')))));
+        foreach (array_filter(explode(', ', $sv)) as $e) if (!filter_var($e, FILTER_VALIDATE_EMAIL)) errore("Email per la richiesta SIV non valida: $e");
+        $pdo->prepare('INSERT INTO str_committenti_cfg (cliente_id, portale_age, siv_email, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE portale_age = VALUES(portale_age), siv_email = VALUES(siv_email), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
+            ->execute([$id, empty($in['portaleAge']) ? 0 : 1, mb_substr($sv, 0, 300), $u['username']]); }
     $pdo->commit();
     registra('str_committente_salva', $campi['ragione_sociale']);
     json_out(['ok' => true, 'id' => $id]);
@@ -3890,10 +3895,12 @@ case 'str_prestazione_salva':
     // autostrada e progressive: indicate nel documento, altrimenti (documento nuovo) dalla squadra programmata del giorno o dal cantiere
     if (array_key_exists('autostradaId', $in)) { $g = sg_geo_input($in); $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($g))) . ' WHERE id = ?')->execute(array_merge(array_values($g), [$id])); }
     elseif (empty($in['id'])) {
-        $st = $pdo->prepare('SELECT ' . implode(', ', array_map(fn($c) => "s.$c", geo_colonne())) . ' FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC LIMIT 1');
+        $st = $pdo->prepare('SELECT s.siv, ' . implode(', ', array_map(fn($c) => "s.$c", geo_colonne())) . ' FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC, s.siv <> \'\' DESC, s.id DESC LIMIT 1');
         $st->execute([AZ(), $data, $k['id'], (int)$capo]); $g = $st->fetch() ?: (($k['autostrada_id'] ?? null) ? $k : null);
         if ($g) $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($c) => "$c = ?", geo_colonne())) . ' WHERE id = ?')
-            ->execute(array_merge(array_map(fn($c) => $g[$c] ?? null, geo_colonne()), [$id])); }
+            ->execute(array_merge(array_map(fn($c) => $g[$c] ?? null, geo_colonne()), [$id]));
+        if ($g && !empty($g['siv'])) $pdo->prepare('UPDATE str_prestazioni SET siv = ? WHERE id = ?')->execute([$g['siv'], $id]); }
+    if (array_key_exists('siv', $in)) $pdo->prepare('UPDATE str_prestazioni SET siv = ? WHERE id = ?')->execute([testo($in['siv'], 200, false, 'SIV'), $id]);
     if ($righe) { $cols = array_keys($righe[0]);
         $ins = $pdo->prepare('INSERT INTO str_prest_righe (prestazione_id, ' . implode(', ', $cols) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')');
         foreach ($righe as $x) $ins->execute(array_merge([$id], array_values($x)));
@@ -5077,14 +5084,54 @@ case 'prog_valida':
     $u = str_richiedi('str_programma', 'M'); $in = input(); $n = 0; $avvisiV = []; md_inizializza(AZ(), $u['username']);
     foreach (array_map('intval', (array)($in['ids'] ?? [])) as $sid) {
         $s = sq_squadra($u, $sid);
-        if (!empty($in['annulla'])) { db()->prepare("UPDATE str_prog_squadre SET stato = 'bozza', validata_il = NULL, validata_da = '', presa_il = NULL, presa_da = NULL WHERE id = ?")->execute([$sid]);
+        if (!empty($in['annulla'])) { db()->prepare("UPDATE str_prog_squadre SET stato = 'bozza', validata_il = NULL, validata_da = '', presa_il = NULL, presa_da = NULL, prov_il = NULL, prov_da = '' WHERE id = ?")->execute([$sid]);
             foreach (db()->query("SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.codice = 'RM' AND h.squadra_id = $sid AND h.stato = 'confermato' AND NOT EXISTS (SELECT 1 FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = h.id AND x.stato <> 'annullato')")->fetchAll(PDO::FETCH_COLUMN) as $rm) md_annulla((int)$rm, $u['username']);
             $n++; continue; }
         if (!(int)db()->query("SELECT COUNT(*) FROM str_prog_membri WHERE squadra_id = $sid AND FIND_IN_SET('preposto', ruoli) > 0")->fetchColumn()) errore("Squadra {$s['numero']}: indica il preposto prima di validare.");
+        // committenti con richiesta SIV: prima la validazione provvisoria (poi si chiede il SIV), la definitiva solo con il numero SIV
+        $siv = comm_cfg(sq_committente($sid))['siv'] !== '';
+        if ($siv && $s['stato'] === 'bozza') { db()->prepare("UPDATE str_prog_squadre SET stato = 'provvisoria', prov_il = UTC_TIMESTAMP(), prov_da = ? WHERE id = ?")->execute([$u['username'], $sid]); $n++; continue; }
+        if ($siv && $s['stato'] === 'provvisoria') {
+            if (isset($in['siv'])) db()->prepare('UPDATE str_prog_squadre SET siv = ? WHERE id = ?')->execute([testo($in['siv'], 200, false, 'SIV'), $sid]);
+            if (trim((string)db()->query("SELECT siv FROM str_prog_squadre WHERE id = $sid")->fetchColumn()) === '') errore("Squadra {$s['numero']}: scrivi il numero SIV ricevuto da Autostrade prima della validazione definitiva.");
+            $s['stato'] = 'bozza'; }
         if ($s['stato'] === 'bozza') { db()->prepare("UPDATE str_prog_squadre SET stato = 'validata', validata_il = UTC_TIMESTAMP(), validata_da = ? WHERE id = ?")->execute([$u['username'], $sid]); $n++;
             if ($x = sq_rmag_genera($sid, $u['username'])) $avvisiV[] = $x; }
     }
     registra('prog_valida', ($in['annulla'] ?? 0 ? 'ritiro ' : '') . implode(',', (array)($in['ids'] ?? []))); json_out(['ok' => true, 'n' => $n, 'avvisi' => $avvisiV]);
+
+case 'prog_siv_richiesta':
+    // richiesta di apertura SIV ad Autostrade (email al committente) dopo la validazione provvisoria: senza «invia» restituisce l'anteprima
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); $s = sq_squadra($u, $sid);
+    $cid = sq_committente($sid); $cfg = comm_cfg($cid); if ($cfg['siv'] === '') errore('Per il committente di questo cantiere non è indicata l\'email per la richiesta SIV (Anagrafiche → Committenti).');
+    if ($s['stato'] !== 'provvisoria') errore('La richiesta SIV si invia dopo la validazione provvisoria.');
+    $S = sq_squadre_json(AZ(), $s['data'], 's.id = ?', [$sid], false)[0] ?? null; if (!$S) errore('Squadra non trovata.', 404);
+    $g = $S['geo']; $pre = array_values(array_filter($S['membri'], fn($m) => in_array('preposto', $m['ruoli'], true)));
+    $righe = [];
+    foreach (GEO_PUNTI as $p => [$nome]) { $q = $g['punti'][$p] ?? null; if ($q && $q['km'] !== '') $righe[] = "  - $nome: km {$q['km']}" . ($q['coord'] !== '' ? " ({$q['coord']})" : ''); }
+    $ogg = 'Richiesta apertura SIV – ' . nome_azienda(AZ()) . ' – ' . ($S['cantiere']['codice'] ?? '') . ' – ' . date('d/m/Y', strtotime($S['inizioData'] ?: $S['data'])) . ($g['autostrada'] ? ' – ' . $g['autostrada'] : '');
+    $testo = "Buongiorno,\n\nchiediamo l'apertura del SIV per il cantiere indicato di seguito.\n\n"
+        . 'Impresa: ' . nome_azienda(AZ()) . "\n"
+        . 'Cantiere: ' . ($S['cantiere'] ? $S['cantiere']['codice'] . ' – ' . $S['cantiere']['descrizione'] . ($S['cantiere']['odl'] ? ' (ODL ' . $S['cantiere']['odl'] . ')' : '') : '') . "\n"
+        . 'Data e ora di inizio: ' . date('d/m/Y', strtotime($S['inizioData'] ?: $S['data'])) . ($S['inizioOra'] ? ' ore ' . $S['inizioOra'] : '') . ' · turno ' . (SQ_TURNI[$S['turno']] ?? $S['turno']) . ($S['orario'] ? ' (' . $S['orario'] . ')' : '') . "\n"
+        . 'Strada/autostrada: ' . $g['autostrada'] . ($g['carreggiata'] ? ' · ' . (SG_CARREGGIATE[$g['carreggiata']] ?? $g['carreggiata']) : '') . ($g['corsia'] ? ' · corsia interessata: ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$g['corsia']] ?? $g['corsia']) : '') . "\n"
+        . ($righe ? "Posizione:\n" . implode("\n", $righe) . "\n" : '')
+        . ($S['segnaletica'] ? 'Schemi segnaletici: ' . implode(', ', array_map(fn($x) => $x['codice'] . ' ' . $x['descrizione'], $S['segnaletica'])) . "\n" : '')
+        . 'Lavori: ' . trim($S['descrizione']) . "\n"
+        . ($pre ? 'Preposto: ' . $pre[0]['nome'] . "\n" : '')
+        . "\nVi preghiamo di rispondere a questa email con il numero SIV.\n\nCordiali saluti\n" . ($u['nome'] ?? $u['username']) . "\n" . nome_azienda(AZ());
+    $rispA = (string)db()->query('SELECT email FROM utenti WHERE id = ' . (int)$u['id'])->fetchColumn();
+    if (empty($in['invia'])) json_out(['ok' => true, 'a' => $cfg['siv'], 'rispondiA' => $rispA, 'oggetto' => $ogg, 'testo' => $testo, 'giaInviata' => $s['siv_richiesta_il'] ?? null]);
+    $ogg = testo($in['oggetto'] ?? $ogg, 300, true, 'Oggetto'); $testo = testo($in['testo'] ?? $testo, 20000, true, 'Testo');
+    try { invia_email($cfg['siv'], $ogg, $testo, [], $rispA); } catch (Throwable $e) { errore('Email non inviata: ' . $e->getMessage()); }
+    db()->prepare('UPDATE str_prog_squadre SET siv_richiesta_il = UTC_TIMESTAMP(), siv_richiesta_da = ? WHERE id = ?')->execute([$u['username'], $sid]);
+    sg_log(AZ(), $sid, null, $u['username'], 'siv', 'A: ' . $cfg['siv'], $sid);
+    registra('prog_siv_richiesta', "squadra $sid → {$cfg['siv']}"); json_out(['ok' => true]);
+
+case 'prog_siv_salva':
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); sq_squadra($u, $sid);
+    db()->prepare('UPDATE str_prog_squadre SET siv = ? WHERE id = ?')->execute([testo($in['siv'] ?? '', 200, false, 'SIV'), $sid]);
+    registra('prog_siv_salva', "squadra $sid"); json_out(['ok' => true]);
 
 case 'prog_copia':
     // copia le squadre di un giorno su un altro (in bozza): cantiere, lavori, persone, ruoli, mezzi
@@ -5133,11 +5180,11 @@ case 'prog_stampa':
             $mem .= '<tr><td class="n">' . $h($m['matricola']) . '</td><td' . ($pp ? ' class="pp"' : '') . '>' . $h($m['nome']) . ($pp ? ' <b>(P)</b>' : '') . ($altri ? ' <small>' . $h(implode(', ', $altri)) . '</small>' : '') . '</td><td>' . $h(implode(', ', array_map(fn($r) => trim($r['tipo'] ?: $r['descrizione']), $mm))) . '</td><td>' . $h(implode(', ', array_map(fn($r) => $r['targa'], $mm))) . '</td></tr>'; }
         foreach (array_filter($s['risorse'], fn($r) => !$r['dipendenteId']) as $r) $mem .= '<tr><td></td><td class="note">—</td><td>' . $h(trim($r['tipo'] ?: $r['descrizione'])) . '</td><td>' . $h($r['targa']) . '</td></tr>';
         $extra = trim(($s['inizioOra'] ? 'Inizio ' . ($s['inizioData'] && $s['inizioData'] !== $s['data'] ? date('d/m', strtotime($s['inizioData'])) . ' ' : '') . 'ore ' . $s['inizioOra'] : '') . ($s['geo']['autostradaId'] ? ' · ' . sg_geo_testo($s['geo']) : '')
-            . ($s['segnaletica'] ? ' · Schemi: ' . implode(', ', array_column($s['segnaletica'], 'codice')) : ''), ' ·');
+            . ($s['segnaletica'] ? ' · Schemi: ' . implode(', ', array_column($s['segnaletica'], 'codice')) : '') . ($s['siv'] !== '' ? ' · SIV ' . $s['siv'] : ($s['stato'] === 'provvisoria' ? ' · SIV da ricevere (validazione provvisoria)' : '')), ' ·');
         $o .= '<table class="sq"><tr><th class="num" rowspan="2">' . $s['numero'] . '</th><th class="k">' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ($s['cantiere']['odl'] ? ' · ' . $s['cantiere']['odl'] : '') : '') . '<br><span>' . $h($s['cantiere']['descrizione'] ?? '') . '</span>' . ($extra ? '<br><span class="ex">' . $h($extra) . '</span>' : '') . '</th>'
             . '<td class="lav" rowspan="2" style="background:' . $col . '33">' . nl2br($h($s['descrizione'])) . '</td><td class="tur" rowspan="2" style="background:' . $col . '">' . $h(SQ_TURNI[$s['turno']] ?? '') . '<br>' . $h($s['orario']) . '</td></tr>'
             . '<tr><td class="mem"><table>' . $mem . '</table></td></tr></table>';
-        $P = $s['pos'] ?? []; $P['note'] = array_values(array_filter($P['note'] ?? [], fn($n) => $n['scelta'])); $tp = geo_punti_html($s['geo']);
+        $P = $s['pos'] ?? []; $P['note'] = array_values(array_filter($P['note'] ?? [], fn($n) => $n['scelta'])); $tp = geo_punti_html($s['geo']) . geo_barriere_html($P['tratto']['barriere'] ?? []);
         if ($tp !== '' || !empty($P['note'])) {
             $o = substr($o, 0, -8) . '<tr><td colspan="4" class="pos"><b>Posizionamento della segnaletica</b>' . ($s['geo']['corsia'] ? ' · corsia interessata: ' . $h(SG_GRUPPI['chiuse'][1][$s['geo']['corsia']] ?? $s['geo']['corsia']) : '') . $tp
                 . implode('', array_map(fn($n) => '<br><span class="tg">' . ($n['tipo'] === 'sicurezza' ? 'SICUREZZA' : 'POSIZIONAMENTO') . '</span> ' . ($n['km'] !== '' ? '<b>km ' . $h($n['km']) . '</b> ' : '') . ($n['critico'] ? '<span class="cr">' . $h($n['testo']) . '</span>' : $h($n['testo'])), $P['note'])) . '</td></tr></table>';
@@ -5181,10 +5228,12 @@ case 'prog_presa':
 
 /* ================= cantierizzazioni: autostrade, progressive, schemi segnaletici, verifica della testata ================= */
 case 'aut_elenco':
-    str_richiedi();
+    str_richiedi(); $SC = []; if (tabella_esiste('str_strade_committenti')) foreach (db()->query('SELECT strada_id, cliente_id FROM str_strade_committenti') as $x) $SC[(int)$x['strada_id']][] = (int)$x['cliente_id'];
+    $CC = []; if (tabella_esiste('str_committenti_cfg')) foreach (db()->query('SELECT g.* FROM str_committenti_cfg g JOIN clienti c ON c.id = g.cliente_id WHERE c.azienda_id = ' . AZ()) as $x) $CC[(int)$x['cliente_id']] = ['age' => (int)$x['portale_age'], 'siv' => $x['siv_email']];
     json_out(['autostrade' => array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'nome' => $a['nome'], 'gestore' => $a['gestore'], 'kmInizio' => $a['km_inizio'] === null ? null : (float)$a['km_inizio'],
-        'kmFine' => $a['km_fine'] === null ? null : (float)$a['km_fine'], 'osmId' => $a['osm_id'] === null ? null : (int)$a['osm_id'], 'cippi' => (int)$a['cippi_n'], 'cippiIl' => $a['cippi_il'], 'cippiEsito' => $a['cippi_esito'], 'attivo' => (int)$a['attivo']],
-        db()->query('SELECT * FROM str_autostrade ORDER BY attivo DESC, CAST(SUBSTRING(codice, 2) AS UNSIGNED), codice')->fetchAll()), 'carreggiate' => SG_CARREGGIATE, 'corsieChiuse' => SG_GRUPPI['chiuse'][1], 'puntiNomi' => array_map(fn($x) => $x[0], GEO_PUNTI),
+        'kmFine' => $a['km_fine'] === null ? null : (float)$a['km_fine'], 'osmId' => $a['osm_id'] === null ? null : (int)$a['osm_id'], 'cippi' => (int)$a['cippi_n'], 'cippiIl' => $a['cippi_il'], 'cippiEsito' => $a['cippi_esito'], 'attivo' => (int)$a['attivo'], 'committenti' => $SC[(int)$a['id']] ?? []],
+        db()->query('SELECT * FROM str_autostrade ORDER BY attivo DESC, CAST(SUBSTRING(codice, 2) AS UNSIGNED), codice')->fetchAll()), 'carreggiate' => SG_CARREGGIATE, 'committentiCfg' => (object)$CC, 'ageAttivo' => age_attivo(),
+        'committentiElenco' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale']], db()->query('SELECT c.id, c.ragione_sociale FROM clienti c WHERE c.azienda_id = ' . AZ() . ' AND c.attivo = 1 AND ' . cli_div_sql('c', 'strade') . ' ORDER BY c.ragione_sociale')->fetchAll()), 'corsieChiuse' => SG_GRUPPI['chiuse'][1], 'puntiNomi' => array_map(fn($x) => $x[0], GEO_PUNTI),
         'modifica' => puo(utente_corrente(), 'str_segnaletica', 'M'), 'parametri' => sg_parametri(AZ()), 'parametriBase' => SG_PARAMETRI,
         'parametriDef' => array_map(fn($d) => ['nome' => $d[0], 'min' => $d[1], 'max' => $d[2]], SG_PARAMETRI_DEF)]);
 
@@ -5203,6 +5252,10 @@ case 'aut_salva':
     $st = db()->prepare('SELECT id FROM str_autostrade WHERE codice = ? AND id <> ?'); $st->execute([$c['codice'], $id]); if ($st->fetch()) errore('Esiste già un\'autostrada con questo codice.');
     if ($id) db()->prepare('UPDATE str_autostrade SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id]));
     else { db()->prepare('INSERT INTO str_autostrade (' . implode(', ', array_keys($c)) . ', aggiornato, aggiornato_da) VALUES (' . implode(', ', array_fill(0, count($c), '?')) . ', UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($c), [$u['username']])); $id = (int)db()->lastInsertId(); }
+    if (isset($in['committenti']) && tabella_esiste('str_strade_committenti')) {   // committenti dell'azienda corrente collegati alla strada (quelli delle altre aziende restano)
+        db()->prepare('DELETE sc FROM str_strade_committenti sc JOIN clienti c ON c.id = sc.cliente_id WHERE sc.strada_id = ? AND c.azienda_id = ?')->execute([$id, AZ()]);
+        $ins = db()->prepare('INSERT IGNORE INTO str_strade_committenti (strada_id, cliente_id) SELECT ?, id FROM clienti WHERE id = ? AND azienda_id = ?');
+        foreach (array_map('intval', (array)$in['committenti']) as $cl) $ins->execute([$id, $cl, AZ()]); }
     registra('autostrada_salva', $c['codice']); json_out(['ok' => true, 'id' => $id]);
 
 case 'aut_aggiorna':
@@ -5218,7 +5271,7 @@ case 'aut_cippi':
 case 'sg_pkm':
     // coordinate di una progressiva (per cantiere, programma e prestazione)
     str_richiedi(); $aid = (int)($_GET['aut'] ?? 0); $km = sg_pkm($_GET['km'] ?? '', 'Progressiva'); if (!$aid || $km === null) errore('Indica autostrada e progressiva.');
-    if (age_attivo()) {   // prima il portale di Autostrade (dati ufficiali per carreggiata), poi i punti noti
+    if (age_attivo() && (empty($_GET['comm']) || comm_cfg((int)$_GET['comm'])['age'])) {   // committente con il portale Autostrade: dati ufficiali per carreggiata; gli altri: punti noti (OpenStreetMap)
         $cod = (string)db()->query('SELECT codice FROM str_autostrade WHERE id = ' . $aid)->fetchColumn();
         try { $g = age_km_coord($cod, (float)$km, in_array($_GET['carr'] ?? '', ['crescente', 'decrescente'], true) ? $_GET['carr'] : '');
             if ($g) json_out(['ok' => true, 'lat' => $g['lat'], 'lon' => $g['lon'], 'precisione' => 'dal portale Autostrade' . ($g['carreggiata'] ? ', carreggiata ' . $g['carreggiata'] : ', asse'), 'fonte' => 'autostrade']); }
@@ -5288,7 +5341,8 @@ case 'sg_punti':
     // punti del cantiere dal punto di lavoro (portale Autostrade): per le schede cantiere e prestazione; non salva niente
     $u = str_richiedi(); if (!puo($u, 'str_cantieri') && !puo($u, 'str_programma') && !puo($u, 'str_prestazioni')) errore('Non hai accesso.', 403);
     if (!age_attivo()) errore('Il collegamento al portale Autostrade non è impostato.');
-    $in = input(); $g = sg_geo_input(['autostradaId' => $in['autostradaId'] ?? 0, 'carreggiata' => $in['carreggiata'] ?? '', 'punti' => ['lavoro' => ['km' => $in['km'] ?? '']]]);
+    $in = input(); if (!empty($in['committenteId']) && !comm_cfg((int)$in['committenteId'])['age']) errore('Per questo committente il posizionamento è manuale: il portale Autostrade si usa solo per i committenti indicati (Anagrafiche → Committenti).');
+    $g = sg_geo_input(['autostradaId' => $in['autostradaId'] ?? 0, 'carreggiata' => $in['carreggiata'] ?? '', 'punti' => ['lavoro' => ['km' => $in['km'] ?? '']]]);
     $cod = $g['autostrada_id'] ? (string)db()->query('SELECT codice FROM str_autostrade WHERE id = ' . (int)$g['autostrada_id'])->fetchColumn() : '';
     if ($cod === '' || $g['pkm_lavoro'] === null) errore('Indica autostrada e km del punto di lavoro.');
     if (!in_array($g['carreggiata'], ['crescente', 'decrescente'], true)) errore('Indica la carreggiata (verso km crescenti o decrescenti).');
@@ -5301,6 +5355,7 @@ case 'prog_posiziona':
     // punti del cantiere della squadra dal punto di lavoro (portale Autostrade), indicazioni con km, criticità e cantieri SIV (le note scritte a mano restano)
     $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); $s = sq_squadra($u, $sid); $az = AZ();
     if (!age_attivo()) errore('Il collegamento al portale Autostrade non è impostato.');
+    if (!comm_cfg(sq_committente($sid))['age']) errore('Per il committente di questo cantiere il posizionamento è manuale (il portale Autostrade si usa solo per i committenti indicati).');
     @set_time_limit(240);
     $x = db()->query("SELECT s.carreggiata, s.pkm_lavoro, a.codice FROM str_prog_squadre s LEFT JOIN str_autostrade a ON a.id = s.autostrada_id WHERE s.id = $sid")->fetch();
     if (!$x['codice'] || $x['pkm_lavoro'] === null) errore('Indica autostrada e km del punto di lavoro della squadra.');
@@ -5309,7 +5364,7 @@ case 'prog_posiziona':
     $dist = (int)db()->query("SELECT MAX(r.dist_lavori) FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid")->fetchColumn();
     try { $P = age_punti($x['codice'], $x['carreggiata'], (float)$x['pkm_lavoro'], $dist ?: null, sg_parametri($az)); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
     $P['tratto']['chiave'] = $x['codice'] . '|' . $x['carreggiata'] . '|' . number_format((float)$x['pkm_lavoro'], 3, '.', '');   // per capire se km o carreggiata sono cambiati dopo l'analisi
-    $P['tratto'] += ['spostamento' => $P['spostamento'], 'distLavori' => $P['distLavori'], 'distDaSchema' => $P['distDaSchema']];
+    $P['tratto'] += ['spostamento' => $P['spostamento'], 'distLavori' => $P['distLavori'], 'distDaSchema' => $P['distDaSchema'], 'barriere' => $P['barriere']];
     $set = []; foreach (GEO_PUNTI as $k => [, $ck, $cla, $clo]) if ($k !== 'lavoro') { $set[$ck] = $P['punti'][$k]['km']; $set[$cla] = $P['punti'][$k]['lat']; $set[$clo] = $P['punti'][$k]['lon']; }
     $set['lat_lavoro'] = $P['punti']['lavoro']['lat']; $set['lon_lavoro'] = $P['punti']['lavoro']['lon'];
     $pdo = db(); $pdo->beginTransaction();
@@ -7904,11 +7959,11 @@ function str_prestazione_meteo(int $id, string $chi): string
 }
 function str_prestazione_json(array $p, bool $righe = false): array
 {
-    $j = ['id' => (int)$p['id'], 'numero' => str_prest_numero($p), 'cantiereId' => (int)$p['cantiere_id'], 'data' => $p['data'], 'descrizione' => $p['descrizione'], 'note' => $p['note'] ?? '',
+    $j = ['id' => (int)$p['id'], 'numero' => str_prest_numero($p), 'cantiereId' => (int)$p['cantiere_id'], 'committenteId' => $righe ? (int)db()->query('SELECT cliente_id FROM cantieri WHERE id = ' . (int)$p['cantiere_id'])->fetchColumn() : 0, 'data' => $p['data'], 'descrizione' => $p['descrizione'], 'note' => $p['note'] ?? '',
         'meteo' => $p['meteo_il'] ? ['tmin' => $p['meteo_tmin'] === null ? null : (float)$p['meteo_tmin'], 'tmax' => $p['meteo_tmax'] === null ? null : (float)$p['meteo_tmax'], 'codice' => $p['meteo_codice'] === null ? null : (int)$p['meteo_codice'],
             'descr' => $p['meteo_descr'], 'pioggia' => $p['meteo_pioggia'] === null ? null : (float)$p['meteo_pioggia'], 'vento' => $p['meteo_vento'] === null ? null : (float)$p['meteo_vento'], 'link' => $p['meteo_link'], 'il' => $p['meteo_il']] : null,
         'meteoErrore' => $p['meteo_errore'], 'meteoFonte' => $p['meteo_fonte'] ?? '', 'autostradaId' => (int)($p['autostrada_id'] ?? 0), 'carreggiata' => (string)($p['carreggiata'] ?? ''),
-        'pkmDa' => isset($p['pkm_da']) ? (float)$p['pkm_da'] : null, 'pkmA' => isset($p['pkm_a']) ? (float)$p['pkm_a'] : null, 'coordInizio' => geo_coord_testo($p['latitudine'] ?? null, $p['longitudine'] ?? null), 'coordFine' => geo_coord_testo($p['latitudine_fine'] ?? null, $p['longitudine_fine'] ?? null), 'corsia' => (string)($p['corsia'] ?? ''), 'punti' => geo_punti_json($p), 'caposquadraId' => (int)($p['caposquadra_id'] ?? 0), 'furgoneId' => (int)($p['furgone_id'] ?? 0), 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da']];
+        'pkmDa' => isset($p['pkm_da']) ? (float)$p['pkm_da'] : null, 'pkmA' => isset($p['pkm_a']) ? (float)$p['pkm_a'] : null, 'coordInizio' => geo_coord_testo($p['latitudine'] ?? null, $p['longitudine'] ?? null), 'coordFine' => geo_coord_testo($p['latitudine_fine'] ?? null, $p['longitudine_fine'] ?? null), 'corsia' => (string)($p['corsia'] ?? ''), 'punti' => geo_punti_json($p), 'siv' => (string)($p['siv'] ?? ''), 'caposquadraId' => (int)($p['caposquadra_id'] ?? 0), 'furgoneId' => (int)($p['furgone_id'] ?? 0), 'versione' => (int)$p['versione'], 'creato' => $p['creato'], 'creatoDa' => $p['creato_da'], 'aggiornato' => $p['aggiornato'], 'aggiornatoDa' => $p['aggiornato_da']];
     foreach (['k_codice' => 'cantiere', 'k_desc' => 'cantiereDesc', 'ore_personale' => 'orePersonale', 'ore_mezzi' => 'oreMezzi', 'ore_attr' => 'oreAttrezzature', 'n_mat' => 'nMateriali'] as $c => $k)
         if (array_key_exists($c, $p)) $j[$k] = in_array($c, ['k_codice', 'k_desc'], true) ? $p[$c] : (float)$p[$c];
     if ($righe) {
