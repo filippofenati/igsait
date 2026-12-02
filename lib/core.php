@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 80;
+const SCHEMA_VERSIONE = 81;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1707,8 +1707,9 @@ function contratti_unisci_dati(PDO $pdo, int $dest, array $da, string $chi): voi
 {
     if (!$da) return;
     $in = implode(',', array_map('intval', $da));
-    $prot = $pdo->query("SELECT GROUP_CONCAT(CONCAT(numero, '/', anno) ORDER BY anno, numero SEPARATOR ', ') FROM contratti WHERE id IN ($in)")->fetchColumn();
-    $r = $pdo->query("SELECT MIN(decorrenza) dec_, MAX(scadenza) sca, SUM(scadenza IS NULL) aperti, MAX(cliente_fatt_id) cf FROM contratti WHERE id IN ($in, $dest)")->fetch();
+    $testa = colonna_esiste('contratti', 'testa_id'); $C = $testa ? 'v_contratti' : 'contratti';   // dalla v81 la testata è nel motore documenti
+    $prot = $pdo->query("SELECT GROUP_CONCAT(CONCAT(numero, '/', anno) ORDER BY anno, numero SEPARATOR ', ') FROM $C WHERE id IN ($in)")->fetchColumn();
+    $r = $pdo->query("SELECT MIN(decorrenza) dec_, MAX(scadenza) sca, SUM(scadenza IS NULL) aperti, MAX(cliente_fatt_id) cf FROM $C WHERE id IN ($in, $dest)")->fetch();
     $pdo->exec("UPDATE canoni SET contratto_id = $dest WHERE contratto_id IN ($in)");
     $pdo->exec("UPDATE preventivi SET contratto_id = $dest WHERE contratto_id IN ($in)");
     $pdo->exec("UPDATE rate_fatturazione SET contratto_id = $dest WHERE contratto_id IN ($in)");
@@ -1717,11 +1718,14 @@ function contratti_unisci_dati(PDO $pdo, int $dest, array $da, string $chi): voi
     $lk = tabella_esiste('allegati_link') ? 'allegati_link' : 'documenti_link';   // nome dalla v78
     $pdo->exec("UPDATE IGNORE $lk SET ref_id = $dest WHERE oggetto = 'contratto' AND ref_id IN ($in)");
     $pdo->exec("DELETE FROM $lk WHERE oggetto = 'contratto' AND ref_id IN ($in)");
-    $pdo->prepare('UPDATE contratti SET decorrenza = ?, scadenza = ?, cliente_fatt_id = COALESCE(cliente_fatt_id, ?), aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')
+    if ($testa) {
+        $pdo->prepare('UPDATE contratti SET decorrenza = ?, scadenza = ?, cliente_fatt_id = COALESCE(cliente_fatt_id, ?), versione = versione + 1 WHERE id = ?')->execute([$r['dec_'], (int)$r['aperti'] ? null : $r['sca'], $r['cf'], $dest]);
+        $pdo->prepare('UPDATE md_teste SET aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = (SELECT testa_id FROM contratti WHERE id = ?)')->execute([$chi, $dest]);
+    } else $pdo->prepare('UPDATE contratti SET decorrenza = ?, scadenza = ?, cliente_fatt_id = COALESCE(cliente_fatt_id, ?), aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')
         ->execute([$r['dec_'], (int)$r['aperti'] ? null : $r['sca'], $r['cf'], $chi, $dest]);
-    $pdo->prepare("INSERT INTO contratti_stati (contratto_id, stato, nota, quando, utente) SELECT id, stato, ?, UTC_TIMESTAMP(), ? FROM contratti WHERE id = ?")
+    $pdo->prepare("INSERT INTO contratti_stati (contratto_id, stato, nota, quando, utente) SELECT id, stato, ?, UTC_TIMESTAMP(), ? FROM $C WHERE id = ?")
         ->execute([mb_substr("Uniti in questo contratto i contratti $prot", 0, 500), $chi, $dest]);
-    $pdo->exec("DELETE FROM contratti WHERE id IN ($in)");
+    $pdo->exec($testa ? "DELETE FROM md_teste WHERE id IN (SELECT testa_id FROM contratti WHERE id IN ($in))" : "DELETE FROM contratti WHERE id IN ($in)");
 }
 
 

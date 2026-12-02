@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v128 — 02/12/2026 — fase 3C: contratti e preventivi nel motore documenti (schema 81)
+
+- **Contratti** (tipo «CTR») e **preventivi** (tipo «PRV») hanno la testata nel motore documenti; testi, sezioni, valori, modelli e collegamenti restano nelle loro tabelle. Stessi id e stessi numeri (numerazione unica di gruppo per anno come prima); le revisioni dei preventivi mantengono lo stesso numero.
+- Funzionano come prima: salvataggio (con il controllo se un altro utente ha modificato nel frattempo), cambio di stato, Word, nuovo contratto da preventivo accettato, richiesta extra da preventivo, revisione, spostamento del preventivo in un'altra azienda, eliminazione, unione dei contratti, storico delle modifiche.
+- Provato in locale e sulla copia di produzione (tutte le operazioni sopra e le schermate contratti, preventivi, rate, storico, integrità, archivio). Pubblicato con backup; schema 81; integrità invariata.
+- Prossimo passo: 3D RdA e documenti prestazione (Strade), poi la fase 4 (registro ore unico e costi orari).
+
 ## v127 — 02/12/2026 — fase 3B: richieste extra e rapportini nel motore documenti (schema 80)
 
 - **Richieste extra** e **rapportini** hanno ora la testata nel motore documenti (tipi «RIC Richiesta extra» e «RAP Rapportino»), con i dati propri nelle loro tabelle; stessi id, quindi ore collegate, rendicontazione, allegati e segnalazioni restano collegati. Le schermate sono le stesse.

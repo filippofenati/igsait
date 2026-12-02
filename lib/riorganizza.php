@@ -114,6 +114,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 78) riorg_2c($pdo);       // v78: collegamenti dei file agli oggetti in allegati_link
     if ($v < 79) riorg_3a($pdo);       // v79: testate dei documenti nel motore documenti; prime: segnalazioni
     if ($v < 80) riorg_3b($pdo);       // v80: richieste extra e rapportini con la testata nel motore documenti
+    if ($v < 81) riorg_3c($pdo);       // v81: contratti e preventivi con la testata nel motore documenti
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -126,6 +127,12 @@ const DOC_GENERI = [
     'richiesta' => ['tab' => 'richieste_extra', 'codice' => 'RIC', 'nome' => 'Richiesta extra', 'div' => 'facility', 'data' => 'data_richiesta', 'ora' => false, 'predef' => ['stato' => 'aperta'],
         'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'stato' => 'stato', 'cliente_id' => 'cliente_id', 'cantiere_id' => 'cantiere_id', 'oggetto' => 'oggetto',
                    'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
+    'contratto' => ['tab' => 'contratti', 'codice' => 'CTR', 'nome' => 'Contratto', 'div' => 'facility', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'bozza'],
+        'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'stato' => 'stato', 'cliente_id' => 'cliente_id', 'oggetto' => 'oggetto', 'note' => 'note',
+                   'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
+    'preventivo' => ['tab' => 'preventivi', 'codice' => 'PRV', 'nome' => 'Preventivo', 'div' => 'facility', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'richiesto'],
+        'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'revisione' => 'revisione', 'stato' => 'stato', 'cliente_id' => 'cliente_id', 'oggetto' => 'oggetto', 'note' => 'note',
+                   'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
     // il rapportino non aveva numero né azienda: azienda dal cantiere, data e numero dalla creazione (nuovi nella testata)
     'rapportino' => ['tab' => 'rapportini', 'codice' => 'RAP', 'nome' => 'Rapportino', 'div' => 'facility', 'data' => null, 'ora' => false, 'az' => 'cantiere_id', 'predef' => ['stato' => 'in_corso'],
         'base' => ['stato' => 'stato', 'cantiere_id' => 'cantiere_id', 'note' => 'note', 'creato' => 'creato', 'creato_da' => 'creato_da']],
@@ -191,6 +198,7 @@ function riorg_genere(PDO $pdo, string $genere): void
         if (!$az) $az = (int)$pdo->query('SELECT MIN(id) FROM aziende')->fetchColumn();
         $B = [];
         foreach ($G['base'] as $k => $c) $B[$c] = $r[$k];
+        if (array_key_exists('oggetto', $B)) $B['oggetto'] = (string)$B['oggetto'];
         $d = $G['data'] !== null ? (string)$r[$G['data']] : (string)($r['creato'] ?? $r['aggiornato'] ?? gmdate('Y-m-d'));
         $B['data'] = substr($d, 0, 10); $B['azienda_id'] = $az; $B['tipo_id'] = gen_tipo($az, $genere); $B['divisione_id'] = divisione_di($az, $G['div']);
         if (!isset($B['anno'])) { $B['anno'] = (int)substr($B['data'], 0, 4); $prog["$az|{$B['anno']}"] = ($prog["$az|{$B['anno']}"] ?? 0) + 1; $B['numero'] = $prog["$az|{$B['anno']}"]; }
@@ -634,3 +642,13 @@ function cant_scrivi(int $id, array $campi, string $div, int $az, string $chi): 
     db()->prepare('INSERT INTO cantieri_' . $div . ' (cantiere_id' . ($E ? ', ' . implode(', ', array_keys($E)) : '') . ') VALUES (?' . str_repeat(', ?', count($E)) . ')')->execute(array_merge([$id], array_values($E)));
     return $id;
 }
+function riorg_3c(PDO $pdo): void
+{
+    if (!colonna_esiste('md_teste', 'revisione')) {   // le revisioni dei preventivi hanno lo stesso numero
+        $pdo->exec("ALTER TABLE md_teste ADD revisione SMALLINT NOT NULL DEFAULT 0 AFTER numero, MODIFY oggetto VARCHAR(2000) NOT NULL DEFAULT ''");
+        $pdo->exec('ALTER TABLE md_teste DROP INDEX uk_mdh, ADD UNIQUE KEY uk_mdh (azienda_id, tipo_id, anno, numero, revisione)');
+    }
+    riorg_genere($pdo, 'contratto');
+    riorg_genere($pdo, 'preventivo');
+}
+

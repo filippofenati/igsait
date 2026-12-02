@@ -232,7 +232,7 @@ case 'dati':
     foreach ($fest as &$f) $f['id'] = (int)$f['id'];
     unset($f);
     $aree = aree_divisione((int)(divisione_corrente()['id'] ?? 0));
-    $st = db()->prepare('SELECT c.id, c.anno, c.numero, c.cliente_id, c.oggetto, c.stato, c.decorrenza, c.scadenza, c.cliente_fatt_id, c.magg_parziale, cf.ragione_sociale AS cliente_fatt FROM contratti c LEFT JOIN clienti cf ON cf.id = c.cliente_fatt_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC'); $st->execute([AZ()]);
+    $st = db()->prepare('SELECT c.id, c.anno, c.numero, c.cliente_id, c.oggetto, c.stato, c.decorrenza, c.scadenza, c.cliente_fatt_id, c.magg_parziale, cf.ragione_sociale AS cliente_fatt FROM v_contratti c LEFT JOIN clienti cf ON cf.id = c.cliente_fatt_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC'); $st->execute([AZ()]);
     $contrBrevi = array_map(fn($r) => ['id' => (int)$r['id'], 'protocollo' => $r['numero'] . '/' . $r['anno'], 'clienteId' => (int)$r['cliente_id'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'maggParziale' => $r['magg_parziale'] === null ? null : (float)$r['magg_parziale'], 'oggetto' => $r['oggetto'], 'stato' => $r['stato'],
         'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? ''], $st->fetchAll());
     $serv = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], db()->query('SELECT id, nome FROM servizi ORDER BY nome')->fetchAll());
@@ -564,7 +564,7 @@ case 'cantiere_salva':
                 'insieme' => is_array($b['insieme'] ?? null) && count($b['insieme']) === 2 ? [(int)$b['insieme'][0], (int)$b['insieme'][1]] : null];   // il budget è il monte ore del cantiere: nessun limite di 24 ore al giorno
         }
         $ctr = (int)($x['contrattoId'] ?? 0) ?: null;
-        if ($ctr) { $st = db()->prepare('SELECT cliente_id FROM contratti WHERE id = ? AND azienda_id = ?'); $st->execute([$ctr, AZ()]); $cc = $st->fetchColumn();
+        if ($ctr) { $st = db()->prepare('SELECT cliente_id FROM v_contratti WHERE id = ? AND azienda_id = ?'); $st->execute([$ctr, AZ()]); $cc = $st->fetchColumn();
             if ($cc === false) errore("$nc: contratto non trovato in questa azienda.");
             if ((int)$cc !== $clienteId) errore("$nc: il contratto è di un altro cliente rispetto al cantiere."); }
         $C[] = ['id' => (int)($x['id'] ?? 0), 'contratto' => $ctr, 'descrizione' => testo($x['descrizione'] ?? '', 150, false, "$nc: descrizione"), 'importo' => $imp, 'frequenza' => $freq,
@@ -656,7 +656,7 @@ case 'cantiere_salva':
     $toccati = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
     foreach ($toccati as $ct) {
         $st = $pdo->prepare("SELECT CONCAT(c.numero, '/', c.anno) p, GROUP_CONCAT(DISTINCT COALESCE(cf.ragione_sociale, cl.ragione_sociale) SEPARATOR ', ') f, COUNT(DISTINCT COALESCE(k.cliente_fatt_id, k.cliente_id)) n
-            FROM contratti c JOIN canoni cn ON cn.contratto_id = c.id JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti cl ON cl.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id WHERE c.id = ? GROUP BY c.id");
+            FROM v_contratti c JOIN canoni cn ON cn.contratto_id = c.id JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti cl ON cl.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id WHERE c.id = ? GROUP BY c.id");
         $st->execute([$ct]); $x = $st->fetch();
         if ($x && (int)$x['n'] > 1) errore("Il contratto {$x['p']} avrebbe cantieri con clienti di fatturazione diversi ({$x['f']}): il cliente di fatturazione è quello del cantiere e un contratto ne ha uno solo. Metti il cantiere in un altro contratto, oppure correggi il cliente di fatturazione dei cantieri.");
     }
@@ -812,7 +812,7 @@ case 'richieste':
     $sql = "SELECT q.*, c.ragione_sociale, cf.ragione_sociale AS cliente_fatt, d.nome AS destinazione, k0.nome AS cantiere, s.nome AS servizio,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'richiesta' AND a.ref_id = q.id) AS n_allegati,
         (SELECT COUNT(*) FROM v_rapportini r WHERE r.richiesta_id = q.id) AS n_rapportini,
-        (SELECT CONCAT(pv.id, '|', pv.numero, '/', pv.revisione) FROM preventivi pv WHERE pv.richiesta_id = q.id ORDER BY pv.id DESC LIMIT 1) AS prev_orig,
+        (SELECT CONCAT(pv.id, '|', pv.numero, '/', pv.revisione) FROM v_preventivi pv WHERE pv.richiesta_id = q.id ORDER BY pv.id DESC LIMIT 1) AS prev_orig,
         (SELECT ROUND(SUM(rr.quantita * rr.prezzo), 2) FROM richiesta_righe rr WHERE rr.richiesta_id = q.id) AS tot_rendiconto,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r ON r.id = ce.rapportino_id
             LEFT JOIN celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno
@@ -2419,11 +2419,11 @@ case 'costi_mensili_salva':
 /* ================= Commerciale: preventivi ================= */
 case 'preventivi':
     richiedi_perm('preventivi', 'L');
-    $st = db()->prepare("SELECT p.*, c.ragione_sociale, (SELECT MAX(p2.revisione) FROM preventivi p2 WHERE p2.azienda_id = p.azienda_id AND p2.anno = p.anno AND p2.numero = p.numero) AS ultima,
+    $st = db()->prepare("SELECT p.*, c.ragione_sociale, (SELECT MAX(p2.revisione) FROM v_preventivi p2 WHERE p2.azienda_id = p.azienda_id AND p2.anno = p.anno AND p2.numero = p.numero) AS ultima,
         (SELECT COUNT(*) FROM allegati a WHERE a.tipo IN ('prev_stampa','prev_corredo','prev_pdf') AND a.ref_id = p.id) AS n_all,
-        (SELECT CONCAT(ct.numero, '/', ct.anno) FROM contratti ct WHERE ct.id = p.contratto_id) AS contr_num,
+        (SELECT CONCAT(ct.numero, '/', ct.anno) FROM v_contratti ct WHERE ct.id = p.contratto_id) AS contr_num,
         (SELECT CONCAT(rq.anno, '/', LPAD(rq.numero, 3, '0')) FROM v_richieste_extra rq WHERE rq.id = p.richiesta_id) AS ric_num
-        FROM preventivi p LEFT JOIN clienti c ON c.id = p.cliente_id WHERE p.azienda_id = ? ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
+        FROM v_preventivi p LEFT JOIN clienti c ON c.id = p.cliente_id WHERE p.azienda_id = ? ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
     $st->execute([AZ()]);
     json_out(['preventivi' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'revisione' => (int)$r['revisione'], 'ultima' => (int)$r['revisione'] === (int)$r['ultima'],
         'protocollo' => $r['numero'] . '/' . $r['revisione'], 'data' => $r['data'], 'clienteId' => (int)($r['cliente_id'] ?? 0), 'cliente' => $r['ragione_sociale'] ?? '', 'oggetto' => $r['oggetto'] ?? '',
@@ -2453,28 +2453,27 @@ case 'preventivo_salva':
     $pdo->beginTransaction();
     if ($id) {
         $p = preventivo_carica($id);
-        $st = $pdo->prepare('UPDATE preventivi SET data = ?, cliente_id = ?, destinatario = ?, attenzione = ?, luogo = ?, referente = ?, oggetto = ?, sezioni = ?, importo = ?, note = ?,
-            aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ? AND versione = ?');
-        $st->execute([$data, $cli, $v['destinatario'], $v['attenzione'], $v['luogo'], $v['referente'], $v['oggetto'], json_encode($sez, JSON_UNESCAPED_UNICODE), $haImp ? $importo : null, $v['note'], $u['username'], $id, (int)($in['versione'] ?? 0)]);
+        $st = $pdo->prepare('UPDATE preventivi SET versione = versione + 1 WHERE id = ? AND versione = ?');
+        $st->execute([$id, (int)($in['versione'] ?? 0)]);
         if ($st->rowCount() === 0) errore('Il preventivo è stato modificato da un altro utente: ricarica e riprova.', 409);
+        gen_scrivi('preventivo', $id, ['data' => $data, 'cliente_id' => $cli, 'destinatario' => $v['destinatario'], 'attenzione' => $v['attenzione'], 'luogo' => $v['luogo'], 'referente' => $v['referente'],
+            'oggetto' => $v['oggetto'], 'sezioni' => json_encode($sez, JSON_UNESCAPED_UNICODE), 'importo' => $haImp ? $importo : null, 'note' => $v['note']], $u['username']);
     } else {
         $anno = (int)substr($data, 0, 4);
         // progressivo unico per tutte le aziende del gruppo: un preventivo si può spostare tra aziende senza cambiare numero
-        $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 n FROM preventivi WHERE anno = ? FOR UPDATE');
+        $st = $pdo->prepare("SELECT COALESCE(MAX(h.numero),0) + 1 n FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.genere = 'preventivo' AND h.anno = ? FOR UPDATE");
         $st->execute([$anno]);
         $num = (int)$st->fetch()['n'];
         $man = (int)($in['numero'] ?? 0);
         if ($man > 0) {
-            $c = $pdo->prepare('SELECT a.nome FROM preventivi p JOIN aziende a ON a.id = p.azienda_id WHERE p.anno = ? AND p.numero = ? LIMIT 1');
+            $c = $pdo->prepare('SELECT a.nome FROM v_preventivi p JOIN aziende a ON a.id = p.azienda_id WHERE p.anno = ? AND p.numero = ? LIMIT 1');
             $c->execute([$anno, $man]);
             if ($az = $c->fetchColumn()) errore("Il numero $man/$anno è già usato (da $az): lascia vuoto per il numero automatico ($num).");
             $num = $man;
         }
-        $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da, modello_id)
-            VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?, ?)')
-            ->execute([AZ(), $anno, $num, $data, $cli, $v['destinatario'], $v['attenzione'], $v['luogo'], $v['referente'], $v['oggetto'], json_encode($sez, JSON_UNESCAPED_UNICODE), $haImp ? $importo : null, $v['note'], $u['username'], $u['username'],
-                modello_preventivo_versione($data, (int)($in['modelloId'] ?? 0))[1]['id'] ?? null]);
-        $id = (int)$pdo->lastInsertId();
+        $id = gen_scrivi('preventivo', 0, ['azienda_id' => AZ(), 'anno' => $anno, 'numero' => $num, 'revisione' => 1, 'data' => $data, 'cliente_id' => $cli, 'destinatario' => $v['destinatario'], 'attenzione' => $v['attenzione'],
+            'luogo' => $v['luogo'], 'referente' => $v['referente'], 'oggetto' => $v['oggetto'], 'sezioni' => json_encode($sez, JSON_UNESCAPED_UNICODE), 'importo' => $haImp ? $importo : null, 'note' => $v['note'], 'stato' => 'richiesto',
+            'modello_id' => modello_preventivo_versione($data, (int)($in['modelloId'] ?? 0))[1]['id'] ?? null], $u['username']);
         $pdo->prepare("INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, 'richiesto', 'Preventivo creato', UTC_TIMESTAMP(), ?)")->execute([$id, $u['username']]);
     }
     $pdo->prepare('UPDATE preventivi SET valore_annuo = ?, valore_totale = ? WHERE id = ?')
@@ -2491,7 +2490,8 @@ case 'preventivo_stato':
     if (!array_key_exists($stato, STATI_PREVENTIVO)) errore('Stato non valido.');
     $nota = testo($in['nota'] ?? '', 500, false, 'Nota');
     if ($stato === $p['stato'] && $nota === '') json_out(['ok' => true]);
-    db()->prepare('UPDATE preventivi SET stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ?')->execute([$stato, $u['username'], $p['id']]);
+    db()->prepare('UPDATE preventivi SET versione = versione + 1 WHERE id = ?')->execute([$p['id']]);
+    gen_scrivi('preventivo', (int)$p['id'], ['stato' => $stato], $u['username']);
     db()->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$p['id'], $stato, $nota, $u['username']]);
     registra('preventivo_stato', "{$p['numero']}/{$p['revisione']}: " . STATI_PREVENTIVO[$stato]);
     json_out(['ok' => true]);
@@ -2876,8 +2876,8 @@ case 'doc_categorie_salva':
 case 'contratti':
     richiedi_perm('contratti', 'L');
     $st = db()->prepare("SELECT c.*, k.ragione_sociale, (SELECT COUNT(*) FROM allegati a WHERE a.tipo LIKE 'contr\\_%' AND a.ref_id = c.id) AS n_allegati,
-        (SELECT GROUP_CONCAT(CONCAT(p.numero, '/', p.revisione) ORDER BY p.numero SEPARATOR ', ') FROM preventivi p WHERE p.contratto_id = c.id) AS preventivi,
-        (SELECT COUNT(DISTINCT cn.cantiere_id) FROM canoni cn WHERE cn.contratto_id = c.id) AS n_cant, cf.ragione_sociale AS cliente_fatt FROM contratti c JOIN clienti k ON k.id = c.cliente_id LEFT JOIN clienti cf ON cf.id = c.cliente_fatt_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC");
+        (SELECT GROUP_CONCAT(CONCAT(p.numero, '/', p.revisione) ORDER BY p.numero SEPARATOR ', ') FROM v_preventivi p WHERE p.contratto_id = c.id) AS preventivi,
+        (SELECT COUNT(DISTINCT cn.cantiere_id) FROM canoni cn WHERE cn.contratto_id = c.id) AS n_cant, cf.ragione_sociale AS cliente_fatt FROM v_contratti c JOIN clienti k ON k.id = c.cliente_id LEFT JOIN clienti cf ON cf.id = c.cliente_fatt_id WHERE c.azienda_id = ? ORDER BY c.anno DESC, c.numero DESC");
     $st->execute([AZ()]);
     json_out(['contratti' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'numero' => (int)$r['numero'], 'protocollo' => $r['numero'] . '/' . $r['anno'],
         'data' => $r['data'], 'clienteId' => (int)$r['cliente_id'], 'cliente' => $r['ragione_sociale'], 'clienteFattId' => (int)($r['cliente_fatt_id'] ?? 0), 'clienteFatt' => $r['cliente_fatt'] ?? '', 'oggetto' => $r['oggetto'], 'decorrenza' => $r['decorrenza'] ?? '', 'scadenza' => $r['scadenza'] ?? '',
@@ -2915,9 +2915,10 @@ case 'contratto_salva':
     $set = implode(', ', array_map(fn($k) => "$k = ?", array_keys($v)));
     if ($id) {
         contratto_carica($id);
-        $st = $pdo->prepare("UPDATE contratti SET $set, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ?, versione = versione + 1 WHERE id = ? AND versione = ?");
-        $st->execute(array_merge(array_values($v), [$u['username'], $id, (int)($in['versione'] ?? 0)]));
+        $st = $pdo->prepare('UPDATE contratti SET versione = versione + 1 WHERE id = ? AND versione = ?');
+        $st->execute([$id, (int)($in['versione'] ?? 0)]);
         if ($st->rowCount() === 0) errore('Il contratto è stato modificato da un altro utente: ricarica e riprova.', 409);
+        gen_scrivi('contratto', $id, $v, $u['username']);
     } else {
         $id = contratto_nuovo($pdo, $u, $v, (int)($in['modelloId'] ?? 0) ?: null);
     }
@@ -2937,7 +2938,8 @@ case 'contratto_stato':
     $ora = gmdate('Y-m-d H:i:s');
     $pdo = db();
     $pdo->beginTransaction();
-    $pdo->prepare('UPDATE contratti SET stato = ?, aggiornato = ?, aggiornato_da = ?, versione = versione + 1 WHERE id = ?')->execute([$nuovo, $ora, $u['username'], (int)$c['id']]);
+    $pdo->prepare('UPDATE contratti SET versione = versione + 1 WHERE id = ?')->execute([(int)$c['id']]);
+    gen_scrivi('contratto', (int)$c['id'], ['stato' => $nuovo, 'aggiornato' => $ora], $u['username']);
     $pdo->prepare('INSERT INTO contratti_stati (contratto_id, stato, nota, quando, utente) VALUES (?, ?, ?, ?, ?)')->execute([(int)$c['id'], $nuovo, $nota, $ora, $u['username']]);
     $pdo->commit();
     registra('contratto_stato', "contratto {$c['numero']}/{$c['anno']} -> $nuovo");
@@ -2949,7 +2951,7 @@ case 'contratto_elimina':
     if (in_array($c['stato'], ['firmato', 'scaduto', 'disdetto'], true)) errore('Il contratto è stato firmato: non si elimina, al massimo si annulla.');
     verifica_eliminabile('contratti', (int)$c['id'], 'il contratto', 'sposta o elimina prima i canoni e scollega i preventivi, oppure segnalo come annullato');
     foreach (['contr_stampa', 'contr_corredo', 'contr_pdf'] as $t) elimina_allegati($t, (int)$c['id']);
-    db()->prepare('DELETE FROM contratti WHERE id = ?')->execute([$c['id']]);
+    db()->prepare('DELETE FROM md_teste WHERE id = (SELECT testa_id FROM contratti WHERE id = ?)')->execute([$c['id']]);
     registra('contratto_elimina', "{$c['numero']}/{$c['anno']}");
     json_out(['ok' => true]);
 
@@ -3015,7 +3017,7 @@ case 'preventivo_richiesta':
             'importo' => $imp, 'stato' => 'aperta'], $u['username']);
     } else {
         $q = richiesta_visibile($u, (int)($in['richiestaId'] ?? 0));
-        $c = $pdo->prepare('SELECT COUNT(*) FROM preventivi WHERE richiesta_id = ? AND NOT (anno = ? AND numero = ?)'); $c->execute([$q['id'], $p['anno'], $p['numero']]);
+        $c = $pdo->prepare('SELECT COUNT(*) FROM v_preventivi WHERE richiesta_id = ? AND NOT (anno = ? AND numero = ?)'); $c->execute([$q['id'], $p['anno'], $p['numero']]);
         if ($c->fetchColumn() > 0) errore('Quella richiesta è già collegata a un altro preventivo.');
         $qid = (int)$q['id'];
     }
@@ -3070,7 +3072,7 @@ case 'modello_contratto':
     modelli_contratto_init($u);
     $d = data_iso($_GET['data'] ?? '', 'data') ?? gmdate('Y-m-d');
     [$m, $ver] = modello_contratto_versione($d, (int)($_GET['id'] ?? 0));
-    $st = db()->prepare('SELECT cm.id, cm.valido_dal, cm.nota, cm.aggiornato, cm.aggiornato_da, (SELECT COUNT(*) FROM contratti c WHERE c.modello_id = cm.id) n FROM contratti_modelli cm WHERE cm.azienda_id = ? ORDER BY cm.valido_dal DESC');
+    $st = db()->prepare('SELECT cm.id, cm.valido_dal, cm.nota, cm.aggiornato, cm.aggiornato_da, (SELECT COUNT(*) FROM v_contratti c WHERE c.modello_id = cm.id) n FROM contratti_modelli cm WHERE cm.azienda_id = ? ORDER BY cm.valido_dal DESC');
     $st->execute([AZ()]);
     json_out(['modello' => $m, 'versione' => $ver, 'versioni' => array_map(fn($r) => ['id' => (int)$r['id'], 'dal' => $r['valido_dal'], 'nota' => $r['nota'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'], 'nContratti' => (int)$r['n']], $st->fetchAll())]);
 
@@ -3097,7 +3099,7 @@ case 'modello_contratto_salva':
 case 'modello_contratto_elimina':
     richiedi_perm('contratti', 'M');
     $id = (int)(input()['id'] ?? 0);
-    db()->prepare('UPDATE contratti SET modello_id = NULL WHERE modello_id = ? AND azienda_id = ?')->execute([$id, AZ()]);
+    db()->prepare('UPDATE contratti SET modello_id = NULL WHERE modello_id = ? AND testa_id IN (SELECT id FROM md_teste WHERE azienda_id = ?)')->execute([$id, AZ()]);
     db()->prepare('DELETE FROM contratti_modelli WHERE id = ? AND azienda_id = ?')->execute([$id, AZ()]);
     json_out(['ok' => true]);
 
@@ -3245,7 +3247,7 @@ case 'preventivo_sposta_info':
         }
         if (!$sugg) foreach ($rows as $r) if ($norm($r['ragione_sociale']) === $norm($o['ragione_sociale'])) { $sugg = (int)$r['id']; break; }
     }
-    $nr = db()->prepare('SELECT COUNT(*) FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $nr->execute([AZ(), $p['anno'], $p['numero']]);
+    $nr = db()->prepare('SELECT COUNT(*) FROM v_preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $nr->execute([AZ(), $p['anno'], $p['numero']]);
     json_out(['aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], $az), 'clienti' => $cli, 'suggerito' => $sugg, 'clienteOrigine' => $o['ragione_sociale'], 'revisioni' => (int)$nr->fetchColumn()]);
 
 case 'preventivo_sposta':
@@ -3257,7 +3259,7 @@ case 'preventivo_sposta':
     if ($dest === AZ() || !in_array($dest, array_map(fn($a) => (int)$a['id'], aziende_utente($u)), true)) errore('Scegli un\'altra azienda su cui sei abilitato.');
     $pdo = db();
     $pdo->beginTransaction();
-    $c = $pdo->prepare('SELECT COUNT(*) FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $c->execute([$dest, $p['anno'], $p['numero']]);
+    $c = $pdo->prepare('SELECT COUNT(*) FROM v_preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $c->execute([$dest, $p['anno'], $p['numero']]);
     if ($c->fetchColumn() > 0) errore("Nell'azienda di destinazione esiste già un preventivo {$p['numero']}/{$p['anno']}: non si può spostare.");
     if (!empty($in['copiaCliente'])) {
         $o = $pdo->prepare('SELECT * FROM clienti WHERE id = ?'); $o->execute([$p['cliente_id']]); $o = $o->fetch();
@@ -3271,12 +3273,14 @@ case 'preventivo_sposta':
         $c = $pdo->prepare('SELECT COUNT(*) FROM clienti WHERE id = ? AND azienda_id = ?'); $c->execute([$cli, $dest]);
         if (!$cli || !$c->fetchColumn()) errore('Scegli il cliente nell\'azienda di destinazione (oppure copia l\'anagrafica del cliente).');
     }
-    $ids = $pdo->prepare('SELECT id FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $ids->execute([AZ(), $p['anno'], $p['numero']]);
+    $ids = $pdo->prepare('SELECT id FROM v_preventivi WHERE azienda_id = ? AND anno = ? AND numero = ?'); $ids->execute([AZ(), $p['anno'], $p['numero']]);
     $ids = array_map('intval', $ids->fetchAll(PDO::FETCH_COLUMN));
     $daNome = nome_azienda(AZ()); $aNome = nome_azienda($dest);
     $in_ = implode(',', $ids);
-    $pdo->exec("UPDATE preventivi SET azienda_id = $dest, modello_id = NULL, versione = versione + 1, aggiornato = UTC_TIMESTAMP(), aggiornato_da = " . $pdo->quote($u['username']) . ", cliente_id = $cli WHERE id IN ($in_)");
-    $sl = $pdo->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) SELECT id, stato, ?, UTC_TIMESTAMP(), ? FROM preventivi WHERE id IN (' . $in_ . ')');
+    $pdo->exec("UPDATE preventivi SET modello_id = NULL, versione = versione + 1 WHERE id IN ($in_)");
+    $pdo->prepare("UPDATE md_teste SET azienda_id = ?, tipo_id = ?, divisione_id = ?, cliente_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id IN (SELECT testa_id FROM preventivi WHERE id IN ($in_))")
+        ->execute([$dest, gen_tipo($dest, 'preventivo'), divisione_di($dest, 'facility'), $cli, $u['username']]);
+    $sl = $pdo->prepare('INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) SELECT id, stato, ?, UTC_TIMESTAMP(), ? FROM v_preventivi WHERE id IN (' . $in_ . ')');
     $sl->execute(["Spostato da $daNome a $aNome", $u['username']]);
     registra('preventivo_sposta', "{$p['numero']}/{$p['anno']} da $daNome a $aNome");
     $pdo->commit();
@@ -3288,13 +3292,12 @@ case 'preventivo_revisione':
     $p = preventivo_carica((int)(input()['id'] ?? 0));
     $pdo = db();
     $pdo->beginTransaction();
-    $st = $pdo->prepare('SELECT COALESCE(MAX(revisione),0) + 1 r FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ? FOR UPDATE');
+    $st = $pdo->prepare("SELECT COALESCE(MAX(h.revisione),0) + 1 r FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.genere = 'preventivo' AND h.azienda_id = ? AND h.anno = ? AND h.numero = ? FOR UPDATE");
     $st->execute([AZ(), $p['anno'], $p['numero']]);
     $rev = (int)$st->fetch()['r'];
-    $pdo->prepare('INSERT INTO preventivi (azienda_id, anno, numero, revisione, data, cliente_id, destinatario, attenzione, luogo, referente, oggetto, sezioni, importo, note, stato, creato, creato_da, aggiornato, aggiornato_da, modello_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'richiesto\', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?, ?)')
-        ->execute([AZ(), $p['anno'], $p['numero'], $rev, gmdate('Y-m-d'), $p['cliente_id'], $p['destinatario'], $p['attenzione'], $p['luogo'], $p['referente'], $p['oggetto'], $p['sezioni'], $p['importo'], $p['note'], $u['username'], $u['username'], $p['modello_id'] ?? null]);
-    $nuovo = (int)$pdo->lastInsertId();
+    $nuovo = gen_scrivi('preventivo', 0, ['azienda_id' => AZ(), 'anno' => $p['anno'], 'numero' => $p['numero'], 'revisione' => $rev, 'data' => gmdate('Y-m-d'), 'cliente_id' => $p['cliente_id'], 'destinatario' => $p['destinatario'],
+        'attenzione' => $p['attenzione'], 'luogo' => $p['luogo'], 'referente' => $p['referente'], 'oggetto' => (string)$p['oggetto'], 'sezioni' => $p['sezioni'], 'importo' => $p['importo'], 'note' => $p['note'], 'stato' => 'richiesto',
+        'modello_id' => $p['modello_id'] ?? null], $u['username']);
     $pdo->prepare('UPDATE preventivi SET valore_annuo = ?, valore_totale = ? WHERE id = ?')->execute([$p['valore_annuo'] ?? null, $p['valore_totale'] ?? null, $nuovo]);
     $pdo->prepare("INSERT INTO preventivi_stati (preventivo_id, stato, nota, quando, utente) VALUES (?, 'richiesto', ?, UTC_TIMESTAMP(), ?)")->execute([$nuovo, "Revisione creata dalla {$p['numero']}/{$p['revisione']}", $u['username']]);
     // copia fisica degli allegati (ogni revisione ha i suoi file)
@@ -3318,7 +3321,7 @@ case 'preventivo_elimina':
     $p = preventivo_carica((int)(input()['id'] ?? 0));
     verifica_eliminabile('preventivi', (int)$p['id'], 'il preventivo', 'scollegalo prima, oppure segnalo come annullato');
     foreach (['prev_stampa', 'prev_corredo', 'prev_pdf'] as $t) elimina_allegati($t, (int)$p['id']);
-    db()->prepare('DELETE FROM preventivi WHERE id = ?')->execute([$p['id']]);
+    db()->prepare('DELETE FROM md_teste WHERE id = (SELECT testa_id FROM preventivi WHERE id = ?)')->execute([$p['id']]);
     registra('preventivo_elimina', "{$p['numero']}/{$p['revisione']}");
     json_out(['ok' => true]);
 
@@ -3350,7 +3353,7 @@ case 'modello_preventivo':
     modelli_preventivo_init($u);
     $d = data_iso($_GET['data'] ?? '', 'data') ?? gmdate('Y-m-d');
     [$m, $ver] = modello_preventivo_versione($d, (int)($_GET['id'] ?? 0));
-    $st = db()->prepare('SELECT pm.id, pm.valido_dal, pm.nota, pm.aggiornato, pm.aggiornato_da, (SELECT COUNT(*) FROM preventivi p WHERE p.modello_id = pm.id) n FROM preventivi_modelli pm WHERE pm.azienda_id = ? ORDER BY pm.valido_dal DESC');
+    $st = db()->prepare('SELECT pm.id, pm.valido_dal, pm.nota, pm.aggiornato, pm.aggiornato_da, (SELECT COUNT(*) FROM v_preventivi p WHERE p.modello_id = pm.id) n FROM preventivi_modelli pm WHERE pm.azienda_id = ? ORDER BY pm.valido_dal DESC');
     $st->execute([AZ()]);
     $vers = array_map(fn($r) => ['id' => (int)$r['id'], 'dal' => $r['valido_dal'], 'nota' => $r['nota'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da'], 'nPreventivi' => (int)$r['n']], $st->fetchAll());
     json_out(['modello' => $m, 'versione' => $ver, 'versioni' => $vers]);
@@ -6118,7 +6121,7 @@ case 'contratti_report_dest':
     $out = [];
     if ($ids) {
         $in = implode(',', $ids);
-        $st = db()->prepare("SELECT DISTINCT k.id, k.ragione_sociale, k.email, k.pec FROM contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.azienda_id = ? AND c.id IN ($in)"); $st->execute([AZ()]);
+        $st = db()->prepare("SELECT DISTINCT k.id, k.ragione_sociale, k.email, k.pec FROM v_contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.azienda_id = ? AND c.id IN ($in)"); $st->execute([AZ()]);
         foreach ($st->fetchAll() as $k) {
             foreach (['email' => 'email', 'pec' => 'PEC'] as $f => $l) if (filter_var($k[$f], FILTER_VALIDATE_EMAIL)) $out[] = ['email' => $k[$f], 'nome' => "{$k['ragione_sociale']} ($l)"];
             $c = db()->prepare("SELECT nome, ruolo, email FROM contatti WHERE tipo = 'cliente' AND ref_id = ? AND email <> '' ORDER BY ordine"); $c->execute([$k['id']]);
@@ -6325,7 +6328,7 @@ default:
 /* ---------- preventivi ---------- */
 function preventivo_carica(int $id): array
 {
-    $st = db()->prepare('SELECT * FROM preventivi WHERE id = ? AND azienda_id = ?');
+    $st = db()->prepare('SELECT * FROM v_preventivi WHERE id = ? AND azienda_id = ?');
     $st->execute([$id, AZ()]);
     $p = $st->fetch();
     if (!$p) errore('Preventivo non trovato.', 404);
@@ -6371,7 +6374,7 @@ function preventivo_json(array $p): array
     $st = db()->prepare('SELECT stato, nota, quando, utente FROM preventivi_stati WHERE preventivo_id = ? ORDER BY id');
     $st->execute([$p['id']]);
     $stati = array_map(fn($r) => ['stato' => $r['stato'], 'nota' => $r['nota'], 'quando' => $r['quando'], 'utente' => $r['utente']], $st->fetchAll());
-    $st = db()->prepare('SELECT id, revisione, stato, data FROM preventivi WHERE azienda_id = ? AND anno = ? AND numero = ? ORDER BY revisione');
+    $st = db()->prepare('SELECT id, revisione, stato, data FROM v_preventivi WHERE azienda_id = ? AND anno = ? AND numero = ? ORDER BY revisione');
     $st->execute([AZ(), $p['anno'], $p['numero']]);
     $rev = array_map(fn($r) => ['id' => (int)$r['id'], 'revisione' => (int)$r['revisione'], 'stato' => $r['stato'], 'data' => $r['data']], $st->fetchAll());
     $all = [];
@@ -6665,7 +6668,7 @@ function sql_canoni_rate(): string
         f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
         COALESCE(k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot, ct.magg_parziale
         FROM canoni cn JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
-        LEFT JOIN contratti ct ON ct.id = cn.contratto_id LEFT JOIN clienti cfc ON cfc.id = ct.cliente_fatt_id
+        LEFT JOIN v_contratti ct ON ct.id = cn.contratto_id LEFT JOIN clienti cfc ON cfc.id = ct.cliente_fatt_id
         LEFT JOIN aziende az ON az.id = k.azienda_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id
         WHERE cn.importo > 0';
 }
@@ -7186,14 +7189,14 @@ function contratto_cliente_fatt(int $cid): ?int
 function contratti_allinea_fatturazione(array $ids): void
 {
     foreach (array_unique(array_filter(array_map('intval', $ids))) as $c) {
-        $st = db()->prepare('SELECT cliente_id FROM contratti WHERE id = ?'); $st->execute([$c]); $cli = (int)$st->fetchColumn();
+        $st = db()->prepare('SELECT cliente_id FROM v_contratti WHERE id = ?'); $st->execute([$c]); $cli = (int)$st->fetchColumn();
         $cf = contratto_cliente_fatt($c);
         db()->prepare('UPDATE contratti SET cliente_fatt_id = ? WHERE id = ?')->execute([$cf && $cf !== $cli ? $cf : null, $c]);
     }
 }
 function contratto_carica(int $id): array
 {
-    $st = db()->prepare('SELECT * FROM contratti WHERE id = ? AND azienda_id = ?');
+    $st = db()->prepare('SELECT * FROM v_contratti WHERE id = ? AND azienda_id = ?');
     $st->execute([$id, AZ()]);
     $c = $st->fetch();
     if (!$c) errore('Contratto non trovato.', 404);
@@ -7255,11 +7258,10 @@ function contratto_nuovo(PDO $pdo, array $u, array $v, ?int $modelloId = null, b
     }
     if (empty($v['committente'])) $v['committente'] = contratto_committente((int)$v['cliente_id']);
     $anno = (int)substr($v['data'], 0, 4);
-    $st = $pdo->prepare('SELECT COALESCE(MAX(numero),0) + 1 FROM contratti WHERE anno = ? FOR UPDATE'); $st->execute([$anno]);
+    $st = $pdo->prepare("SELECT COALESCE(MAX(h.numero),0) + 1 FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.genere = 'contratto' AND h.anno = ? FOR UPDATE"); $st->execute([$anno]);
     $v += ['azienda_id' => AZ(), 'anno' => $anno, 'numero' => (int)$st->fetchColumn(), 'stato' => 'bozza', 'modello_id' => $ver['id'] ?? null,
         'creato' => gmdate('Y-m-d H:i:s'), 'creato_da' => $u['username'], 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $u['username']];
-    $pdo->prepare('INSERT INTO contratti (' . implode(', ', array_keys($v)) . ') VALUES (' . implode(', ', array_fill(0, count($v), '?')) . ')')->execute(array_values($v));
-    $id = (int)$pdo->lastInsertId();
+    $id = gen_scrivi('contratto', 0, $v, $u['username']);
     $pdo->prepare("INSERT INTO contratti_stati (contratto_id, stato, nota, quando, utente) VALUES (?, 'bozza', 'Contratto creato', ?, ?)")->execute([$id, gmdate('Y-m-d H:i:s'), $u['username']]);
     return $id;
 }
@@ -7274,7 +7276,7 @@ function contratto_json(array $c): array
         $all[$t] = array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'], 'gruppo' => $a['gruppo'] ?? ''], $st->fetchAll());
     }
     $prev = function (string $where, array $par) {
-        $st = db()->prepare("SELECT p.id, p.numero, p.revisione, p.data, p.oggetto, p.stato, p.importo, p.valore_annuo, p.valore_totale, p.contratto_id, k.ragione_sociale FROM preventivi p JOIN clienti k ON k.id = p.cliente_id WHERE $where ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
+        $st = db()->prepare("SELECT p.id, p.numero, p.revisione, p.data, p.oggetto, p.stato, p.importo, p.valore_annuo, p.valore_totale, p.contratto_id, k.ragione_sociale FROM v_preventivi p JOIN clienti k ON k.id = p.cliente_id WHERE $where ORDER BY p.anno DESC, p.numero DESC, p.revisione DESC");
         $st->execute($par);
         return array_map(fn($r) => ['id' => (int)$r['id'], 'protocollo' => $r['numero'] . '/' . $r['revisione'], 'data' => $r['data'], 'oggetto' => $r['oggetto'] ?? '', 'cliente' => $r['ragione_sociale'],
             'valoreAnnuo' => $r['valore_annuo'] === null ? null : (float)$r['valore_annuo'], 'valoreTotale' => $r['valore_totale'] === null ? ($r['importo'] === null ? null : (float)$r['importo']) : (float)$r['valore_totale']], $st->fetchAll());
@@ -7402,7 +7404,7 @@ function contratto_docx(array $c): string
 function preventivo_contratto_num(int $id): string
 {
     if (!$id) return '';
-    $st = db()->prepare('SELECT numero, anno FROM contratti WHERE id = ?'); $st->execute([$id]); $r = $st->fetch();
+    $st = db()->prepare('SELECT numero, anno FROM v_contratti WHERE id = ?'); $st->execute([$id]); $r = $st->fetch();
     return $r ? $r['numero'] . '/' . $r['anno'] : '';
 }
 function preventivo_richiesta_num(int $id): string
@@ -7415,7 +7417,7 @@ function preventivo_richiesta_num(int $id): string
 function preventivo_richieste_aperte(int $cli): array
 {
     $st = db()->prepare("SELECT q.id, q.anno, q.numero, q.oggetto, q.cliente_id, c.ragione_sociale FROM v_richieste_extra q JOIN clienti c ON c.id = q.cliente_id
-        WHERE q.azienda_id = ? AND q.stato = 'aperta' AND NOT EXISTS (SELECT 1 FROM preventivi p WHERE p.richiesta_id = q.id) ORDER BY q.cliente_id = ? DESC, q.anno DESC, q.numero DESC LIMIT 200");
+        WHERE q.azienda_id = ? AND q.stato = 'aperta' AND NOT EXISTS (SELECT 1 FROM v_preventivi p WHERE p.richiesta_id = q.id) ORDER BY q.cliente_id = ? DESC, q.anno DESC, q.numero DESC LIMIT 200");
     $st->execute([AZ(), $cli]);
     return array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => sprintf('%d/%03d', $r['anno'], $r['numero']), 'oggetto' => $r['oggetto'], 'cliente' => $r['ragione_sociale'], 'stessoCliente' => (int)$r['cliente_id'] === $cli], $st->fetchAll());
 }
@@ -7455,11 +7457,11 @@ function documenti_elenco(array $u): array
         $O['rapportino'][(int)$r['id']] = 'Rapportino ' . $r['id'];
         $info['rapportino'][(int)$r['id']] = ['richiesta' => (int)($r['richiesta_id'] ?? 0), 'segnalazione' => (int)($r['segnalazione_id'] ?? 0), 'cantiere' => (int)$r['cantiere_id']];
     }
-    foreach ($q('SELECT id, numero, revisione, oggetto, cliente_id FROM preventivi WHERE azienda_id = ? ORDER BY anno DESC, numero DESC, revisione DESC', [$az]) as $r) {
+    foreach ($q('SELECT id, numero, revisione, oggetto, cliente_id FROM v_preventivi WHERE azienda_id = ? ORDER BY anno DESC, numero DESC, revisione DESC', [$az]) as $r) {
         $O['preventivo'][(int)$r['id']] = $r['numero'] . '/' . $r['revisione'] . ' ' . mb_substr(preg_replace('/\s+/', ' ', (string)$r['oggetto']), 0, 50);
         $info['preventivo'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id']];
     }
-    foreach ($q('SELECT id, numero, anno, oggetto, cliente_id FROM contratti WHERE azienda_id = ? ORDER BY anno DESC, numero DESC', [$az]) as $r) {
+    foreach ($q('SELECT id, numero, anno, oggetto, cliente_id FROM v_contratti WHERE azienda_id = ? ORDER BY anno DESC, numero DESC', [$az]) as $r) {
         $O['contratto'][(int)$r['id']] = $r['numero'] . '/' . $r['anno'] . ' ' . mb_substr((string)$r['oggetto'], 0, 50);
         $info['contratto'][(int)$r['id']] = ['cliente' => (int)$r['cliente_id']];
     }
@@ -8194,7 +8196,7 @@ function report_contratti_pdf(array $u, array $ids, bool $conCanone = false): st
     [$w, $par] = filtro_area($u, 'kt');
     $oggi = date('Y-m-d');
     foreach ($ids as $cid) {
-        $st = db()->prepare('SELECT c.*, k.ragione_sociale FROM contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.id = ? AND c.azienda_id = ?'); $st->execute([$cid, AZ()]);
+        $st = db()->prepare('SELECT c.*, k.ragione_sociale FROM v_contratti c JOIN clienti k ON k.id = c.cliente_id WHERE c.id = ? AND c.azienda_id = ?'); $st->execute([$cid, AZ()]);
         $c = $st->fetch(); if (!$c) continue;
         $P->nuovaPagina();
         // intestazione

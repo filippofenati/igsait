@@ -35,10 +35,12 @@ function storico_tabella_crea(PDO $pdo, string $T): void
       tabella VARCHAR(40) NOT NULL, record_id INT NOT NULL, azione ENUM('nuovo','modifica','eliminato') NOT NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '', modifiche MEDIUMTEXT NULL,
       KEY k_sm_rec (tabella, record_id), KEY k_sm_quando (quando), KEY k_sm_az (azienda_id)) $T");
 }
+/** Da dove leggere il record: la vista con i nomi di sempre se la tabella ha la testata nel motore documenti (es. contratti). */
+function storico_sorgente(string $tab): string { return colonna_esiste($tab, 'testa_id') ? "v_$tab" : $tab; }
 function storico_riga(string $tab, int $id): ?array
 {
     if (!$id) return null;
-    try { $st = db()->prepare("SELECT * FROM `$tab` WHERE id = ?"); $st->execute([$id]); return $st->fetch() ?: null; } catch (Throwable $e) { return null; }
+    try { $st = db()->prepare("SELECT * FROM `" . storico_sorgente($tab) . "` WHERE id = ?"); $st->execute([$id]); return $st->fetch() ?: null; } catch (Throwable $e) { return null; }
 }
 /** Prima dell'azione: memorizza il record com'era. */
 function storico_apri(string $azione): void
@@ -78,7 +80,7 @@ function storico_chiudi($risposta): void
         if ($azione === 'modifica' && !$mod) return;   // salvato senza cambiare nulla
         $et = STORICO_ETICHETTA[$S['tab']] ?? 'id';
         $r = $dopo ?? $prima; $desc = '';
-        try { if ($dopo) { $st = db()->prepare("SELECT $et FROM `{$S['tab']}` WHERE id = ?"); $st->execute([$id]); $desc = (string)$st->fetchColumn(); } } catch (Throwable $e) {}
+        try { if ($dopo) { $st = db()->prepare("SELECT $et FROM `" . storico_sorgente($S['tab']) . "` WHERE id = ?"); $st->execute([$id]); $desc = (string)$st->fetchColumn(); } } catch (Throwable $e) {}
         if ($desc === '') { $k = preg_match('/^[a-z_]+$/', $et) ? $et : null; $desc = (string)($k ? ($r[$k] ?? '') : ($r['nome'] ?? $r['ragione_sociale'] ?? $r['descrizione'] ?? $r['codice'] ?? "#$id")); }
         $u = utente_corrente();
         $az = isset($r['azienda_id']) ? (int)$r['azienda_id'] : (int)($_SESSION['azienda'] ?? 0);

@@ -17,9 +17,9 @@ const USI_RECORD = [
         ['destinazioni', 'cliente_id = ?', 'destinazione (sede)', 'destinazioni (sedi)'],
         ['cantieri', 'cliente_id = ?', 'cantiere', 'cantieri'],
         ['cantieri', 'cliente_fatt_id = ?', 'cantiere come cliente di fatturazione', 'cantieri come cliente di fatturazione'],
-        ['contratti', 'cliente_id = ?', 'contratto', 'contratti'],
-        ['contratti', 'cliente_fatt_id = ?', 'contratto come cliente di fatturazione', 'contratti come cliente di fatturazione'],
-        ['preventivi', 'cliente_id = ?', 'preventivo', 'preventivi'],
+        ['v_contratti', 'cliente_id = ?', 'contratto', 'contratti'],
+        ['v_contratti', 'cliente_fatt_id = ?', 'contratto come cliente di fatturazione', 'contratti come cliente di fatturazione'],
+        ['v_preventivi', 'cliente_id = ?', 'preventivo', 'preventivi'],
         ['v_richieste_extra', 'cliente_id = ? OR cliente_fatt_id = ?', 'richiesta extra', 'richieste extra'],
         ['v_segnalazioni', 'cliente_id = ?', 'segnalazione', 'segnalazioni'],
         ['listini', 'cliente_id = ?', 'listino', 'listini'],
@@ -69,7 +69,7 @@ const USI_RECORD = [
     'contratti' => [
         ['canoni', 'contratto_id = ?', 'canone', 'canoni'],
         ['rate_fatturazione', 'contratto_id = ?', 'rata fatturata', 'rate fatturate'],
-        ['preventivi', 'contratto_id = ?', 'preventivo collegato', 'preventivi collegati'],
+        ['v_preventivi', 'contratto_id = ?', 'preventivo collegato', 'preventivi collegati'],
         ['allegati_link', "oggetto = 'contratto' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'listini' => [['richiesta_righe', 'listino_id = ?', 'riga di richiesta extra', 'righe di richieste extra']],
@@ -123,7 +123,7 @@ const USI_RECORD = [
     'tipi_fornitore' => [['fornitori', 'FIND_IN_SET(?, tipi) > 0', 'fornitore', 'fornitori']],
     'richieste_extra' => [
         ['v_rapportini', 'richiesta_id = ?', 'rapportino', 'rapportini'],
-        ['preventivi', 'richiesta_id = ?', 'preventivo collegato', 'preventivi collegati'],
+        ['v_preventivi', 'richiesta_id = ?', 'preventivo collegato', 'preventivi collegati'],
         ['v_segnalazioni', 'richiesta_id = ?', 'segnalazione collegata', 'segnalazioni collegate'],
         ['allegati_link', "oggetto = 'richiesta' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
@@ -132,8 +132,8 @@ const USI_RECORD = [
         ['allegati_link', "oggetto = 'segnalazione' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'preventivi' => [
-        ['contratti', 'id = (SELECT contratto_id FROM preventivi WHERE id = ?)', 'contratto che lo evade', 'contratti che lo evadono'],
-        ['v_richieste_extra', 'id = (SELECT richiesta_id FROM preventivi WHERE id = ?)', 'richiesta extra che lo evade', 'richieste extra che lo evadono'],
+        ['v_contratti', 'id = (SELECT contratto_id FROM v_preventivi WHERE id = ?)', 'contratto che lo evade', 'contratti che lo evadono'],
+        ['v_richieste_extra', 'id = (SELECT richiesta_id FROM v_preventivi WHERE id = ?)', 'richiesta extra che lo evade', 'richieste extra che lo evadono'],
         ['allegati_link', "oggetto = 'preventivo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'str_accordi_quadro' => [['str_attuativi', 'aq_id = ?', 'attuativo', 'attuativi'], ['cantieri_strade', 'aq_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
@@ -256,9 +256,9 @@ function controlli_integrita(bool $dettagli = true): array
         ['righe_mese', 'budget_id', 'budget_ore', 'Dipendenti aggiunti nel mese su un budget che non esiste'],
         ['rate_fatturazione', 'canone_id', 'canoni', 'Rate fatturate di un canone che non esiste più'],
         ['rate_fatturazione', 'contratto_id', 'contratti', 'Rate fatturate di un contratto che non esiste'],
-        ['contratti', 'cliente_fatt_id', 'clienti', 'Contratti con un cliente di fatturazione che non esiste'],
-        ['preventivi', 'cliente_id', 'clienti', 'Preventivi di un cliente che non esiste'],
-        ['preventivi', 'contratto_id', 'contratti', 'Preventivi evasi da un contratto che non esiste'],
+        ['v_contratti', 'cliente_fatt_id', 'clienti', 'Contratti con un cliente di fatturazione che non esiste'],
+        ['v_preventivi', 'cliente_id', 'clienti', 'Preventivi di un cliente che non esiste'],
+        ['v_preventivi', 'contratto_id', 'contratti', 'Preventivi evasi da un contratto che non esiste'],
         ['movimenti_analitici', 'canone_id', 'canoni', 'Movimenti di analitica di un canone che non esiste più'],
         ['movimenti_analitici', 'cliente_id', 'clienti', 'Movimenti di analitica di un cliente che non esiste'],
         ['collegamenti_extra', 'cantiere_id', 'cantieri', 'Ore collegate a rapportini di un cantiere che non esiste'],
@@ -272,10 +272,10 @@ function controlli_integrita(bool $dettagli = true): array
 
     // cliente di fatturazione: è quello del cantiere (anche per contratti e richieste extra)
     $add('Fatturazione', 'Contratti con cantieri di clienti di fatturazione diversi', $q("SELECT ct.id, CONCAT(ct.numero, '/', ct.anno) p, ct.azienda_id, GROUP_CONCAT(DISTINCT COALESCE(cf.ragione_sociale, c.ragione_sociale) SEPARATOR ' / ') f
-        FROM contratti ct JOIN canoni cn ON cn.contratto_id = ct.id JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
+        FROM v_contratti ct JOIN canoni cn ON cn.contratto_id = ct.id JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
         GROUP BY ct.id HAVING COUNT(DISTINCT COALESCE(k.cliente_fatt_id, k.cliente_id)) > 1"), fn($r) => "Contratto {$r['p']}: {$r['f']}" . $nAz($r));
     $add('Fatturazione', 'Contratti con un cliente di fatturazione diverso da quello dei loro cantieri', $q("SELECT ct.id, CONCAT(ct.numero, '/', ct.anno) p, ct.azienda_id, x.ragione_sociale a, MIN(COALESCE(cf.ragione_sociale, c.ragione_sociale)) b
-        FROM contratti ct JOIN clienti x ON x.id = ct.cliente_fatt_id JOIN canoni cn ON cn.contratto_id = ct.id JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
+        FROM v_contratti ct JOIN clienti x ON x.id = ct.cliente_fatt_id JOIN canoni cn ON cn.contratto_id = ct.id JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
         WHERE ct.cliente_fatt_id IS NOT NULL GROUP BY ct.id HAVING SUM(COALESCE(k.cliente_fatt_id, k.cliente_id) <> ct.cliente_fatt_id) > 0"), fn($r) => "Contratto {$r['p']}: sul contratto {$r['a']}, sui cantieri {$r['b']}" . $nAz($r));
     $add('Fatturazione', 'Richieste extra aperte con un cliente di fatturazione diverso da quello del cantiere', $q("SELECT q.id, q.anno, q.numero, q.azienda_id FROM v_richieste_extra q JOIN v_cantieri_facility k ON k.id = q.cantiere_id
         WHERE q.stato NOT IN ('chiusa', 'annullata', 'fatturata') AND q.cliente_fatt_id IS NOT NULL AND q.cliente_fatt_id <> COALESCE(k.cliente_fatt_id, k.cliente_id)"), fn($r) => sprintf('Richiesta %d/%03d', $r['anno'], $r['numero']) . $nAz($r));
@@ -294,7 +294,7 @@ function controlli_integrita(bool $dettagli = true): array
 
     // date incoerenti
     foreach ([['cantieri', 'descrizione', 'eff_inizio', 'eff_fine', 'Cantieri'], ['canoni', 'descrizione', 'inizio', 'fine', 'Canoni'], ['budget_ore', 'descrizione', 'inizio', 'fine', 'Budget ore'],
-              ['assunzioni', 'dipendente', 'inizio', 'fine', 'Dipendenti previsti'], ['contratti', 'oggetto', 'decorrenza', 'scadenza', 'Contratti']] as [$t, $n, $i, $f, $et])
+              ['assunzioni', 'dipendente', 'inizio', 'fine', 'Dipendenti previsti'], ['v_contratti', 'oggetto', 'decorrenza', 'scadenza', 'Contratti']] as [$t, $n, $i, $f, $et])
         $add('Date incoerenti', "$et con data fine precedente alla data inizio", $q("SELECT id, $n v, $i i, $f f FROM `$t` WHERE $i IS NOT NULL AND $f IS NOT NULL AND $f < $i"), fn($r) => trim("{$r['v']} #{$r['id']}") . ': ' . date('d/m/Y', strtotime($r['i'])) . ' → ' . date('d/m/Y', strtotime($r['f'])));
     $add('Date incoerenti', 'Budget ore fuori dal periodo del loro canone', $q('SELECT b.id, k.nome FROM budget_ore b JOIN canoni cn ON cn.id = b.canone_id JOIN v_cantieri_facility k ON k.id = b.cantiere_id
         WHERE (b.inizio IS NOT NULL AND cn.fine IS NOT NULL AND b.inizio > cn.fine) OR (b.fine IS NOT NULL AND cn.inizio IS NOT NULL AND b.fine < cn.inizio)'), fn($r) => "{$r['nome']} (budget #{$r['id']})");
