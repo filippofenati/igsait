@@ -11,6 +11,11 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
   - prestazioni: nuova, modifica (con il controllo delle modifiche concorrenti), scarico del furgone e lista di rientro collegati, meteo (in prova il servizio esterno non è raggiungibile: l'errore viene registrato correttamente), elenco, eliminazione; schermate prestazioni, costi, la mia giornata, programma, documenti.
 - Pubblicato con backup; schema 82; integrità invariata.
 - Prossima: **fase 4**, registro ore unico (rilevazione Facility e presenze Strade) e costi orari in una sola tabella.
+- Situazione attuale della fase 4: in Facility le ore sono nella griglia della rilevazione (celle scritte a mano, giustificativi di giornata, righe aggiunte nel mese, previsti dalle assunzioni) con i dipendenti scritti **per nome** in 4 tabelle; in Strade sono nelle righe «personale» dei documenti prestazione e nelle timbrature. I costi sono in 3 tabelle (costi mensili e orari dei dipendenti Facility, costi orari Strade di dipendenti/mezzi/attrezzature).
+- Da fare in ogni caso: dipendenti collegati per id (non più per nome) e **una sola tabella dei costi** (azienda, genere dipendente/mezzo/attrezzatura, mese, costo mensile o orario).
+- **Domanda aperta a Filippo** sul registro ore:
+  - A (consigliata): una sola tabella delle ore lavorate e delle assenze (azienda, divisione, dipendente, cantiere, giorno, ore, giustificativo, origine e documento), che la rilevazione Facility e i documenti prestazione Strade scrivono e leggono. I previsti Facility restano calcolati dalle assunzioni.
+  - B: le fonti restano separate, unite solo da una vista comune per paghe, costi e report. Rischio minimo.
 
 ## v129 — 02/12/2026 — prove complete delle funzioni riorganizzate
 
