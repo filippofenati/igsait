@@ -215,7 +215,7 @@ function str_costi_cantiere(int $kid, ?string $data): array
           WHEN 'personale' THEN (SELECT c2.costo FROM str_costi_orari c2 WHERE c2.azienda_id = p.azienda_id AND c2.genere = 'dipendente' AND c2.ref_id = r.dipendente_id AND c2.anno * 12 + c2.mese <= YEAR(p.data) * 12 + MONTH(p.data) ORDER BY c2.anno DESC, c2.mese DESC LIMIT 1)
           WHEN 'mezzo' THEN COALESCE(mz.costo_orario, co.costo) WHEN 'attrezzatura' THEN COALESCE(at.costo_orario, co.costo) ELSE NULL END tariffa
         FROM str_prest_righe r JOIN str_prestazioni p ON p.id = r.prestazione_id
-        LEFT JOIN str_dipendenti d ON d.id = r.dipendente_id LEFT JOIN mezzi mz ON mz.id = r.mezzo_id LEFT JOIN attrezzature at ON at.id = r.attrezzatura_id
+        LEFT JOIN v_dipendenti_strade d ON d.id = r.dipendente_id LEFT JOIN mezzi mz ON mz.id = r.mezzo_id LEFT JOIN attrezzature at ON at.id = r.attrezzatura_id
         LEFT JOIN articoli ar ON ar.id = r.articolo_id LEFT JOIN fornitori f ON f.id = r.fornitore_id
         LEFT JOIN str_costi_orari co ON co.azienda_id = p.azienda_id AND co.anno = YEAR(p.data) AND co.mese = MONTH(p.data)
             AND ((r.tipo = 'personale' AND co.genere = 'dipendente' AND co.ref_id = r.dipendente_id) OR (r.tipo = 'mezzo' AND co.genere = 'mezzo' AND co.ref_id = r.mezzo_id) OR (r.tipo = 'attrezzatura' AND co.genere = 'attrezzatura' AND co.ref_id = r.attrezzatura_id))
@@ -248,7 +248,7 @@ function str_costi_cantiere(int $kid, ?string $data): array
     // ore scelte di dipendenti che non sono nei documenti prestazione (es. solo timbrature)
     foreach ($scelte as $ks => $q) if (!isset($usate[$ks])) {
         [$dip, $g] = explode('|', $ks); $dip = (int)$dip;
-        $n = (string)db()->query("SELECT CONCAT(cognome, ' ', nome) FROM str_dipendenti WHERE id = $dip")->fetchColumn();
+        $n = (string)db()->query("SELECT CONCAT(cognome, ' ', nome) FROM v_dipendenti_strade WHERE id = $dip")->fetchColumn();
         $t = db()->prepare("SELECT costo FROM str_costi_orari WHERE azienda_id = ? AND genere = 'dipendente' AND ref_id = ? AND anno * 12 + mese <= ? ORDER BY anno DESC, mese DESC LIMIT 1");
         $t->execute([$az, $dip, (int)substr($g, 0, 4) * 12 + (int)substr($g, 5, 2)]); $t = $t->fetchColumn(); $t = $t === false ? null : (float)$t; if ($t === null) $mancano++;
         $k = "personale|$dip|" . (int)substr($g, 0, 4) . '-' . (int)substr($g, 5, 2);

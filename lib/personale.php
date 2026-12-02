@@ -86,7 +86,7 @@ function str_dip_filtro(array $u): array
 function str_dip_visibile(array $u, int $id): array
 {
     [$w, $p] = str_dip_filtro($u);
-    $st = db()->prepare("SELECT d.* FROM str_dipendenti d WHERE d.id = ? AND d.azienda_id = ? AND $w"); $st->execute(array_merge([$id, AZ()], $p));
+    $st = db()->prepare("SELECT d.* FROM v_dipendenti_strade d WHERE d.id = ? AND d.azienda_id = ? AND $w"); $st->execute(array_merge([$id, AZ()], $p));
     $d = $st->fetch(); if (!$d) errore('Dipendente non trovato o non visibile per la tua area.', 404);
     return $d;
 }
@@ -167,16 +167,16 @@ function str_personale_importa(int $az, array $D, string $chi): array
         $cp = trim((string)($d['codice_project'] ?? '')) ?: null;
         $cf = strtoupper((string)($d['codice_fiscale'] ?? '')); $w = []; $p = [$az];
         if ($cp !== null) { $w[] = 'codice_project = ?'; $p[] = $cp; } if ($cf !== '') { $w[] = 'codice_fiscale = ?'; $p[] = $cf; }
-        $id = 0; if ($w) { $st = $pdo->prepare('SELECT id FROM str_dipendenti WHERE azienda_id = ? AND (' . implode(' OR ', $w) . ') LIMIT 1'); $st->execute($p); $id = (int)$st->fetchColumn(); }
+        $id = 0; if ($w) { $st = $pdo->prepare('SELECT id FROM dipendenti WHERE azienda_id = ? AND (' . implode(' OR ', $w) . ') LIMIT 1'); $st->execute($p); $id = (int)$st->fetchColumn(); }
         $aid = $area((string)($d['area'] ?? ''));
         $campi = ['codice_project' => $cp, 'cognome' => mb_substr($d['cognome'], 0, 80), 'nome' => mb_substr((string)$d['nome'], 0, 80), 'sesso' => (string)($d['sesso'] ?? ''), 'codice_fiscale' => strtoupper((string)($d['codice_fiscale'] ?? '')),
             'data_nascita' => $d['data_nascita'] ?: null, 'luogo_nascita_id' => $tab('luogo_nascita', (string)($d['luogo_nascita'] ?? '')), 'cittadinanza_id' => $tab('cittadinanza', (string)($d['cittadinanza'] ?? '')),
             'email' => mb_substr((string)($d['email'] ?? ''), 0, 160), 'telefono' => mb_substr((string)($d['telefono'] ?? ''), 0, 40), 'mansione_id' => $tab('mansione', (string)($d['mansione'] ?? '')),
             'dettagli_mansione' => implode(',', array_filter(array_map(fn($x) => $tab('dettaglio_mansione', $x), (array)($d['dettagli'] ?? [])))), 'alloggio_id' => $allog((string)($d['alloggio'] ?? '')), 'area_id' => $aid,
             'note' => (string)($d['note'] ?? '')];
-        if ($id) { $sets = implode(', ', array_map(fn($c) => "$c = ?", array_keys($campi))); $pdo->prepare("UPDATE str_dipendenti SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($campi), [$chi, $id]));
+        if ($id) { dip_scrivi($id, $campi, 'strade', $az, $chi);
             $pdo->prepare("DELETE FROM str_dip_doc WHERE dipendente_id = ? AND origine = 'importato'")->execute([$id]); $n['dipendenti_aggiornati']++; }
-        else { $pdo->prepare('INSERT INTO str_dipendenti (' . implode(', ', array_keys($campi)) . ', azienda_id, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($campi)) . '?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($campi), [$az, $chi])); $id = (int)$pdo->lastInsertId(); $n['dipendenti_nuovi']++; }
+        else { $id = dip_scrivi(0, $campi, 'strade', $az, $chi); $n['dipendenti_nuovi']++; }
         if ($aid) $pdo->prepare('INSERT IGNORE INTO str_dip_aree (dipendente_id, area_id) VALUES (?, ?)')->execute([$id, $aid]);
         $padri = [];
         foreach ((array)($d['docs'] ?? []) as $x) {

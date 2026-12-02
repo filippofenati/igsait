@@ -319,7 +319,7 @@ function sq_toccata(int $id, string $chi): void
 function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
 {
     $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
-        FROM str_prog_squadre s LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN str_dipendenti pd ON pd.id = s.presa_da
+        FROM str_prog_squadre s LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN v_dipendenti_strade pd ON pd.id = s.presa_da
         WHERE s.azienda_id = ? AND s.data = ? AND $where ORDER BY s.numero, s.id");
     $st->execute(array_merge([$az, $data], $par)); $S = $st->fetchAll(); if (!$S) return [];
     $ids = implode(',', array_map(fn($s) => (int)$s['id'], $S));
@@ -327,7 +327,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
     // occupazione del giorno (tutte le squadre dell'azienda): persone e mezzi in più squadre
     $occP = []; foreach (db()->query("SELECT m.dipendente_id, m.squadra_id FROM str_prog_membri m JOIN str_prog_squadre s ON s.id = m.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occP[(int)$r['dipendente_id']][] = (int)$r['squadra_id'];
     $occR = []; foreach (db()->query("SELECT r.genere, r.ref_id, r.squadra_id FROM str_prog_risorse r JOIN str_prog_squadre s ON s.id = r.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occR[$r['genere'] . $r['ref_id']][] = (int)$r['squadra_id'];
-    $M = []; foreach (db()->query("SELECT m.*, d.cognome, d.nome, d.codice_project, d.stato, d.telefono, d.caposquadra FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id IN ($ids) ORDER BY m.ordine, m.id") as $m) $M[(int)$m['squadra_id']][] = $m;
+    $M = []; foreach (db()->query("SELECT m.*, d.cognome, d.nome, d.codice_project, d.stato, d.telefono, d.caposquadra FROM str_prog_membri m JOIN v_dipendenti_strade d ON d.id = m.dipendente_id WHERE m.squadra_id IN ($ids) ORDER BY m.ordine, m.id") as $m) $M[(int)$m['squadra_id']][] = $m;
     $R = []; foreach (db()->query("SELECT r.*, COALESCE(mz.codice, at.codice) codice, COALESCE(mz.descrizione, at.descrizione) descrizione, mz.targa, COALESCE(mz.tipo, at.tipo) tipo, mz.padre_id
         FROM str_prog_risorse r LEFT JOIN mezzi mz ON r.genere = 'mezzo' AND mz.id = r.ref_id LEFT JOIN attrezzature at ON r.genere = 'attrezzatura' AND at.id = r.ref_id WHERE r.squadra_id IN ($ids) ORDER BY r.ordine, r.id") as $r) $R[(int)$r['squadra_id']][] = $r;
     $all = []; foreach (db()->query("SELECT tipo, ref_id, COUNT(*) n FROM allegati WHERE tipo = 'str_prog' AND ref_id IN ($ids) GROUP BY tipo, ref_id") as $a) $all[(int)$a['ref_id']] = (int)$a['n'];
@@ -382,7 +382,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
 /** Dipendente collegato all'utente (azienda corrente). */
 function sq_mio_dip(array $u): ?array
 {
-    $st = db()->prepare('SELECT * FROM str_dipendenti WHERE utente_id = ? AND azienda_id = ? LIMIT 1'); $st->execute([(int)$u['id'], AZ()]);
+    $st = db()->prepare('SELECT * FROM v_dipendenti_strade WHERE utente_id = ? AND azienda_id = ? LIMIT 1'); $st->execute([(int)$u['id'], AZ()]);
     return $st->fetch() ?: null;
 }
 /** Cantieri della programmazione validata di oggi per il dipendente (vuoto = nessuna programmazione: scelta libera). */
@@ -411,7 +411,7 @@ function sq_membro_squadra(array $u, int $sid): bool
 function sq_documenti_squadra(int $sid, string $data): array
 {
     $out = [];
-    foreach (db()->query("SELECT d.id, d.cognome, d.nome FROM str_prog_membri m JOIN str_dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id = $sid ORDER BY m.ordine, m.id") as $p) {
+    foreach (db()->query("SELECT d.id, d.cognome, d.nome FROM str_prog_membri m JOIN v_dipendenti_strade d ON d.id = m.dipendente_id WHERE m.squadra_id = $sid ORDER BY m.ordine, m.id") as $p) {
         $D = [];
         foreach (sq_doc_dip((int)$p['id'], $data) as $x) {
             if ((int)$x['sensibile'] || !(in_array($x['gruppo'], ['Formazione', 'Abilitazioni', 'Guida', 'Permessi a manovre'], true) || $x['speciale'] === 'ods')) continue;
@@ -428,7 +428,7 @@ function sq_documenti_squadra(int $sid, string $data): array
 /* ================= schede di sicurezza: ricostruzione grafica in PDF ================= */
 function sic_scheda_dati(int $id, int $az): array
 {
-    $x = db()->query("SELECT s.*, CONCAT(d.cognome, ' ', d.nome) dn, k.codice kc, k.descrizione kd, p.anno pa, p.numero pn FROM str_sic_schede s JOIN str_dipendenti d ON d.id = s.dipendente_id
+    $x = db()->query("SELECT s.*, CONCAT(d.cognome, ' ', d.nome) dn, k.codice kc, k.descrizione kd, p.anno pa, p.numero pn FROM str_sic_schede s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id
         LEFT JOIN str_cantieri k ON k.id = s.cantiere_id LEFT JOIN str_prestazioni p ON p.id = s.prestazione_id WHERE s.id = $id AND s.azienda_id = $az")->fetch();
     if (!$x) errore('Scheda non trovata.', 404);
     $R = []; foreach (db()->query("SELECT * FROM str_sic_risposte WHERE scheda_id = $id ORDER BY id") as $r) $R[$r['codice']] = $r;

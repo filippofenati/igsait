@@ -156,7 +156,7 @@ function ev_avvisa(int $evId, string $momento, array $dipIds = []): array
 {
     $e = ev_carica($evId); if (!$e) return [];
     $cfg = ev_config((int)$e['azienda_id']);
-    $q = 'SELECT d.* FROM str_evento_part p JOIN str_dipendenti d ON d.id = p.dipendente_id WHERE p.evento_id = ' . $evId . ($dipIds ? ' AND d.id IN (' . implode(',', array_map('intval', $dipIds)) . ')' : '') . " AND p.esito <> 'assente'";
+    $q = 'SELECT d.* FROM str_evento_part p JOIN v_dipendenti_strade d ON d.id = p.dipendente_id WHERE p.evento_id = ' . $evId . ($dipIds ? ' AND d.id IN (' . implode(',', array_map('intval', $dipIds)) . ')' : '') . " AND p.esito <> 'assente'";
     $gia = db()->prepare("SELECT 1 FROM str_evento_avvisi WHERE evento_id = ? AND dipendente_id = ? AND momento = ? AND canale = ? AND esito = 'ok' LIMIT 1");
     $ins = db()->prepare('INSERT INTO str_evento_avvisi (evento_id, dipendente_id, momento, canale, destinatario, esito, dettaglio, inviato) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())');
     $n = ['email' => 0, 'messaggi' => 0, 'errori' => 0, 'senzaEmail' => 0, 'senzaTelefono' => 0];

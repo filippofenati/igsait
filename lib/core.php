@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 72;
+const SCHEMA_VERSIONE = 73;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -406,7 +406,7 @@ function richiedi_perm(string $f, string $liv = 'L'): array
 
 /* ================= azienda di lavoro (scelta al login) ================= */
 /** Tabelle con i dati separati per azienda (colonna azienda_id). */
-const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_voci', 'str_listini', 'mezzi', 'attrezzature', 'str_prestazioni', 'str_dipendenti', 'str_alloggi', 'str_ccnl', 'str_doc_tipi', 'str_tabelle'];
+const TABELLE_AZIENDA = ['clienti', 'destinazioni', 'cantieri', 'dipendenti', 'articoli', 'piano_conti', 'listini', 'richieste_extra', 'rate_fatturazione', 'movimenti_analitici', 'fornitori', 'str_accordi_quadro', 'str_attuativi', 'str_odl', 'str_cantieri', 'str_voci', 'str_listini', 'mezzi', 'attrezzature', 'str_prestazioni', 'dipendenti', 'str_alloggi', 'str_ccnl', 'str_doc_tipi', 'str_tabelle'];
 
 /** tipo => [tabella, colonne che identificano lo stesso elemento in un'altra azienda] */
 const DUP_TABELLE = [
@@ -593,6 +593,8 @@ function aggiorna_schema(): void
     riorg_rinomine($pdo);   // v72: tabelle rinominate (prima di tutto, così i passi successivi trovano i nomi nuovi)
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS impostazioni (chiave VARCHAR(40) PRIMARY KEY, valore VARCHAR(255) NOT NULL DEFAULT '') $T");
+    // dalla v72 la catena storica qui sotto non si ripete: i passi successivi sono in migra_dopo_72() (lib/riorganizza.php)
+    if ($v >= 72) { migra_dopo_72($pdo, $T, $v); $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)"); return; }
 
     // v2: attività extra (sostituita in v3, serve solo per la conversione)
     $pdo->exec("CREATE TABLE IF NOT EXISTS attivita_extra (
@@ -1325,6 +1327,7 @@ function aggiorna_schema(): void
         }
         if ($mig) { unset($mig['ultimo'], $mig['esito'], $mig['importate']); posta_config_salva($mig); }
     }
+    migra_dopo_72($pdo, $T, $v);
 
     $pdo->exec("INSERT INTO impostazioni (chiave, valore) VALUES ('schema', '" . SCHEMA_VERSIONE . "') ON DUPLICATE KEY UPDATE valore = VALUES(valore)");
 }
@@ -1379,12 +1382,11 @@ function dipendente_id_da_nome(string $nome, string $utente): int
     $nome = preg_replace('/\s+/', ' ', trim($nome));
     if ($nome === '') errore('Indica il nome del dipendente.');
     $n = norm_nome($nome);
-    $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ? AND azienda_id = ?');
+    $st = db()->prepare('SELECT id FROM dipendenti WHERE nominativo_norm = ? AND azienda_id = ? ORDER BY id LIMIT 1');   // anche se è già nel personale di un'altra divisione: si abbina alla Facility
     $st->execute([$n, AZ()]);
     $id = $st->fetch()['id'] ?? null;
-    if ($id) return (int)$id;
-    db()->prepare('INSERT INTO dipendenti (nominativo, nominativo_norm, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?)')->execute([$nome, $n, $utente, AZ()]);
-    return (int)db()->lastInsertId();
+    if ($id) { dip_div_scrivi((int)$id, 'facility', AZ()); return (int)$id; }
+    return dip_scrivi(0, ['nominativo' => $nome], 'facility', AZ(), $utente);
 }
 
 function nome_dipendente(int $id): string

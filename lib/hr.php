@@ -99,7 +99,7 @@ function hr_it(?string $d): string { return $d ? date('d/m/Y', strtotime($d)) : 
 function hr_segnaposto(array $L): array
 {
     $az = (int)$L['azienda_id']; $cfg = hr_cfg($az); $D = json_decode((string)$L['dati'], true) ?: [];
-    $d = db()->query('SELECT d.*, ln.valore luogo_nascita, ci.valore cittadinanza, ma.valore mansione FROM str_dipendenti d LEFT JOIN str_tabelle ln ON ln.id = d.luogo_nascita_id
+    $d = db()->query('SELECT d.*, ln.valore luogo_nascita, ci.valore cittadinanza, ma.valore mansione FROM v_dipendenti_strade d LEFT JOIN str_tabelle ln ON ln.id = d.luogo_nascita_id
         LEFT JOIN str_tabelle ci ON ci.id = d.cittadinanza_id LEFT JOIN str_tabelle ma ON ma.id = d.mansione_id WHERE d.id = ' . (int)$L['dipendente_id'])->fetch() ?: [];
     $c = $L['ccnl_id'] ? db()->query('SELECT * FROM str_ccnl WHERE id = ' . (int)$L['ccnl_id'])->fetch() : null;
     $lv = $L['ccnl_livello_id'] ? db()->query('SELECT * FROM str_ccnl_livelli WHERE id = ' . (int)$L['ccnl_livello_id'])->fetch() : null;

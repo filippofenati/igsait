@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v120 — Riorganizzazione, fase 1C: anagrafica unica dei dipendenti (schema 73)
+
+- `dipendenti` è ora l'anagrafica unica delle persone dell'azienda (dalla tabella del personale Strade, con gli id conservati); le 23 persone della Facility sono state aggiunte con nuovi id (vecchio id + 460) e cognome/nome separati (con il codice fiscale quando c'è; altrimenti il cognome è la prima parola, con le particelle De, Di, La…). Colonne `nominativo` (calcolata da cognome e nome) e `nominativo_norm`.
+- `dipendenti_divisioni`: abbinamento persona-divisione con i dati che dipendono dalla divisione (area, caposquadra), tolti dall'anagrafica.
+- Riferimenti Facility rinumerati (assunzioni, righe del mese, costi mensili/orari, analitica, chiavi «dipendente|cantiere» delle paghe preparate, storico); vincoli ricreati verso l'anagrafica unica.
+- Viste `v_dipendenti_strade` e `v_dipendenti_facility` (persone abbinate alla divisione con area, caposquadra, «attivo»): il programma legge dalle viste e scrive sulle tabelle (`dip_scrivi`, `dip_div_scrivi`). Eliminando una persona da una divisione resta nelle altre.
+- Aggiornamento dello schema: dalla v72 la catena storica non si ripete; i passi nuovi sono in `migra_dopo_72()`.
+
 ### v119 — Riorganizzazione, fase 1B: mezzi e attrezzature dell'azienda (schema 72)
 
 - `str_mezzi` → `mezzi`, `str_attrezzature` → `attrezzature` (rinominate all'inizio dell'aggiornamento con `riorg_rinomine()`, anche nello storico delle modifiche; i vincoli seguono le tabelle).
@@ -511,6 +519,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v117 | 02/12/2026 | 70 | api.php, assets/app.js |
 | v118 | 02/12/2026 | 71 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/posta.php, lib/riorganizza.php, lib/strade.php |
 | v119 | 02/12/2026 | 72 | aggiorna.php, api.php, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/presenze.php, lib/record.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
+| v120 | 02/12/2026 | 73 | aggiorna.php, api.php, lib/core.php, lib/eventi.php, lib/hr.php, lib/integrita.php, lib/motore_doc.php, lib/personale.php, lib/record.php, lib/riorganizza.php, lib/squadre.php, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

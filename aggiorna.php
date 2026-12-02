@@ -160,8 +160,8 @@ case 'importa_strade':
 case 'analisi_unificazione':
     // sola lettura: dati per preparare l'unificazione delle anagrafiche (dipendenti da abbinare, sedi e clienti, codici dei cantieri)
     $R = [];
-    $R['dip_fm'] = $pdo->query('SELECT id, azienda_id, nominativo, codice_fiscale, codice_project, attivo FROM dipendenti')->fetchAll();
-    $R['dip_str'] = $pdo->query('SELECT id, azienda_id, cognome, nome, codice_fiscale, codice_project, stato FROM str_dipendenti')->fetchAll();
+    $R['dip_fm'] = $pdo->query('SELECT id, azienda_id, nominativo, codice_fiscale, codice_project, attivo FROM v_dipendenti_facility')->fetchAll();
+    $R['dip_str'] = $pdo->query('SELECT id, azienda_id, cognome, nome, codice_fiscale, codice_project, stato FROM v_dipendenti_strade')->fetchAll();
     $R['dest'] = $pdo->query('SELECT d.id, d.azienda_id, d.nome, d.citta, d.attivo, GROUP_CONCAT(DISTINCT k.cliente_id) clienti, COUNT(k.id) n_cant FROM destinazioni d LEFT JOIN cantieri k ON k.destinazione_id = d.id GROUP BY d.id')->fetchAll();
     $R['clienti'] = $pdo->query('SELECT id, azienda_id, ragione_sociale FROM clienti')->fetchAll();
     $R['cant_fm'] = $pdo->query('SELECT id, azienda_id, id_riga, nome, codice_project, cliente_id, destinazione_id FROM cantieri')->fetchAll();

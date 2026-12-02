@@ -102,3 +102,104 @@ function anag_div_salva(string $tab, int $id, $scelte, int $az): void
     db()->prepare("DELETE FROM $lk WHERE $col = ? AND divisione_id IN (" . implode(',', $ok ?: [0]) . ')')->execute([$id]);
     $ins = db()->prepare("INSERT IGNORE INTO $lk ($col, divisione_id) VALUES (?, ?)"); foreach ($S as $d) $ins->execute([$id, $d]);
 }
+
+/** Passi di aggiornamento dopo la v72 (la catena storica in core.php si esegue solo per le installazioni più vecchie). */
+function migra_dopo_72(PDO $pdo, string $T, int $v): void
+{
+    if ($v < 73) riorg_1c($pdo, $T);   // v73: dipendenti in un'anagrafica unica per azienda, abbinati alle divisioni
+}
+
+/* ---------------- fase 1C: dipendenti (persona unica per azienda) ---------------- */
+/** Colonne che dipendono dalla coppia persona-divisione (in dipendenti_divisioni). */
+const DIP_COLONNE_DIV = ['area_id', 'caposquadra'];
+
+/** Divide «ROSSI MARIO» in cognome e nome: con il codice fiscale si sceglie il punto in cui le lettere del cognome corrispondono; altrimenti l'ultima parola è il nome. */
+function riorg_dividi_nome(string $nominativo, ?string $cf): array
+{
+    $p = preg_split('/\s+/', trim($nominativo)); if (count($p) < 2) return [trim($nominativo), ''];
+    $cod = function (string $s, bool $nome): string { $s = strtoupper(preg_replace('/[^A-Za-z]/', '', iconv('UTF-8', 'ASCII//TRANSLIT', $s) ?: $s));
+        $c = preg_replace('/[AEIOU]/', '', $s); $v = preg_replace('/[^AEIOU]/', '', $s);
+        if ($nome && strlen($c) >= 4) $c = $c[0] . $c[2] . $c[3];
+        return substr(str_pad(substr($c . $v, 0, 3), 3, 'X'), 0, 3); };
+    $cf = strtoupper(trim((string)$cf));
+    if (strlen($cf) === 16) for ($i = 1; $i < count($p); $i++) {
+        $cg = implode(' ', array_slice($p, 0, $i)); $nm = implode(' ', array_slice($p, $i));
+        if ($cod($cg, false) === substr($cf, 0, 3) && $cod($nm, true) === substr($cf, 3, 3)) return [$cg, $nm];
+    }
+    // senza codice fiscale: il cognome è la prima parola (con le particelle De, Di, Da, Del, Della, La, Lo, Van, Von…), il resto è il nome
+    $n = 1; while ($n < count($p) - 1 && in_array(mb_strtoupper(rtrim($p[$n - 1], "'")), ['DE', 'DI', 'DA', 'DEL', 'DELLA', 'DELLE', 'DEI', 'DEGLI', 'DAL', 'DALLA', 'LA', 'LO', 'LE', 'LI', 'VAN', 'VON', 'D', 'MC', 'MAC', 'EL', 'AL', 'BEN', 'ABU'], true)) $n++;
+    return [implode(' ', array_slice($p, 0, $n)), implode(' ', array_slice($p, $n))];
+}
+
+function riorg_1c(PDO $pdo, string $T): void
+{
+    if (!tabella_esiste('str_dipendenti')) return;   // già fatto
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+    $base = (int)$pdo->query('SELECT COALESCE(MAX(id), 0) FROM str_dipendenti')->fetchColumn();
+    // vincoli verso i dipendenti Facility: si tolgono, si rinumerano i riferimenti, si ricreano verso l'anagrafica unica
+    $fk = $pdo->query("SELECT k.table_name t, k.column_name c, k.constraint_name n, r.delete_rule d FROM information_schema.key_column_usage k JOIN information_schema.referential_constraints r
+        ON r.constraint_schema = k.constraint_schema AND r.constraint_name = k.constraint_name WHERE k.table_schema = DATABASE() AND k.referenced_table_name = 'dipendenti'")->fetchAll();
+    foreach ($fk as $f) $pdo->exec("ALTER TABLE `{$f['t']}` DROP FOREIGN KEY `{$f['n']}`");
+    foreach (array_unique(array_map(fn($f) => $f['t'] . '|' . $f['c'], $fk)) as $tc) { [$t, $c] = explode('|', $tc); $pdo->exec("UPDATE `$t` SET `$c` = `$c` + $base WHERE `$c` IS NOT NULL"); }
+    foreach ($pdo->query('SELECT * FROM paghe_mese')->fetchAll() as $pm) {   // ore paghe preparate: chiavi «dipendente|cantiere»
+        $d = json_decode($pm['dati'], true) ?: []; $n = [];
+        foreach ($d as $k => $v) { [$dip, $c] = array_pad(explode('|', (string)$k, 2), 2, ''); $n[((int)$dip + $base) . "|$c"] = $v; }
+        $pdo->prepare('UPDATE paghe_mese SET dati = ? WHERE anno = ? AND mese = ? AND azienda_id = ?')->execute([json_encode($n), $pm['anno'], $pm['mese'], $pm['azienda_id']]);
+    }
+    if (tabella_esiste('storico_modifiche')) { $pdo->exec("UPDATE storico_modifiche SET record_id = record_id + $base WHERE tabella = 'dipendenti'"); $pdo->exec("UPDATE storico_modifiche SET tabella = 'dipendenti' WHERE tabella = 'str_dipendenti'"); }
+    if (tabella_esiste('documenti_link')) $pdo->exec("UPDATE documenti_link SET ref_id = ref_id + $base WHERE oggetto = 'dipendente'");
+    // persone Facility nell'anagrafica unica (con cognome e nome separati)
+    if (!colonna_esiste('str_dipendenti', 'nominativo_norm')) $pdo->exec("ALTER TABLE str_dipendenti ADD nominativo VARCHAR(161) AS (TRIM(CONCAT(cognome, ' ', nome))) VIRTUAL AFTER nome,
+        ADD nominativo_norm VARCHAR(160) NOT NULL DEFAULT '' AFTER nominativo, ADD KEY k_dip_norm (azienda_id, nominativo_norm)");
+    $pdo->exec("UPDATE str_dipendenti SET nominativo_norm = UPPER(TRIM(REGEXP_REPLACE(CONCAT(cognome, ' ', nome), '\\\\s+', ' ')))");
+    $ins = $pdo->prepare("INSERT INTO str_dipendenti (id, azienda_id, codice_project, cognome, nome, codice_fiscale, nominativo_norm, stato, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $FM = $pdo->query('SELECT * FROM dipendenti ORDER BY id')->fetchAll();
+    foreach ($FM as $d) { [$cg, $nm] = riorg_dividi_nome((string)$d['nominativo'], $d['codice_fiscale']);
+        $ins->execute([(int)$d['id'] + $base, $d['azienda_id'], $d['codice_project'], mb_substr($cg, 0, 80), mb_substr($nm, 0, 80), (string)($d['codice_fiscale'] ?? ''), $d['nominativo_norm'],
+            (int)$d['attivo'] ? 'in_forza' : 'cessato', $d['note'], $d['aggiornato'], $d['aggiornato_da']]); }
+    // abbinamento alle divisioni con i dati propri della coppia persona-divisione (area, caposquadra)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS dipendenti_divisioni (dipendente_id INT NOT NULL, divisione_id INT NOT NULL, area_id INT NULL, caposquadra TINYINT(1) NOT NULL DEFAULT 0,
+        PRIMARY KEY (dipendente_id, divisione_id), KEY k_dd_div (divisione_id), KEY k_dd_area (area_id),
+        CONSTRAINT fk_dd_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE CASCADE, CONSTRAINT fk_dd_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE,
+        CONSTRAINT fk_dd_area FOREIGN KEY (area_id) REFERENCES aree(id) ON DELETE SET NULL) $T");
+    $pdo->exec("INSERT IGNORE INTO dipendenti_divisioni (dipendente_id, divisione_id, area_id, caposquadra) SELECT s.id, d.id, s.area_id, s.caposquadra FROM str_dipendenti s
+        JOIN divisioni d ON d.azienda_id = s.azienda_id AND d.codice = 'strade' WHERE s.id <= $base");
+    $pdo->exec("INSERT IGNORE INTO dipendenti_divisioni (dipendente_id, divisione_id) SELECT s.id, d.id FROM str_dipendenti s JOIN divisioni d ON d.azienda_id = s.azienda_id AND d.codice = 'facility' WHERE s.id > $base");
+    $pdo->exec('ALTER TABLE str_dipendenti DROP FOREIGN KEY fk_sdip_area'); $pdo->exec('ALTER TABLE str_dipendenti DROP COLUMN area_id, DROP COLUMN caposquadra');
+    $pdo->exec('DROP TABLE dipendenti');
+    $pdo->exec('RENAME TABLE str_dipendenti TO dipendenti');
+    foreach ($fk as $f) $pdo->exec("ALTER TABLE `{$f['t']}` ADD CONSTRAINT `{$f['n']}` FOREIGN KEY (`{$f['c']}`) REFERENCES dipendenti(id) ON DELETE {$f['d']}");
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+    riorg_viste_dipendenti($pdo);
+}
+/** Viste per divisione: le persone abbinate alla divisione con i dati della coppia persona-divisione (si leggono come una tabella). */
+function riorg_viste_dipendenti(PDO $pdo): void
+{
+    $pdo->exec("CREATE OR REPLACE VIEW v_dipendenti_strade AS SELECT d.*, dd.area_id, dd.caposquadra, dd.divisione_id FROM dipendenti d JOIN dipendenti_divisioni dd ON dd.dipendente_id = d.id
+        JOIN divisioni dv ON dv.id = dd.divisione_id AND dv.codice = 'strade'");
+    $pdo->exec("CREATE OR REPLACE VIEW v_dipendenti_facility AS SELECT d.*, (d.stato = 'in_forza') attivo, dd.area_id, dd.divisione_id FROM dipendenti d JOIN dipendenti_divisioni dd ON dd.dipendente_id = d.id
+        JOIN divisioni dv ON dv.id = dd.divisione_id AND dv.codice = 'facility'");
+}
+/**
+ * Scrive una persona dell'anagrafica unica e i suoi dati nella divisione (area, caposquadra) e la abbina alla divisione.
+ * $id = 0: nuova. Restituisce l'id.
+ */
+function dip_scrivi(int $id, array $campi, string $divCodice, int $az, string $chi): int
+{
+    $div = array_intersect_key($campi, array_flip(DIP_COLONNE_DIV)); $per = array_diff_key($campi, $div);
+    if (isset($per['cognome']) || isset($per['nome']) || isset($per['nominativo'])) {
+        if (isset($per['nominativo'])) { [$per['cognome'], $per['nome']] = riorg_dividi_nome((string)$per['nominativo'], $per['codice_fiscale'] ?? null); unset($per['nominativo']); }
+        $per['nominativo_norm'] = norm_nome(trim(($per['cognome'] ?? '') . ' ' . ($per['nome'] ?? '')));
+    }
+    if ($id) { if ($per) db()->prepare('UPDATE dipendenti SET ' . implode(', ', array_map(fn($c) => "$c = ?", array_keys($per))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($per), [$chi, $id])); }
+    else { db()->prepare('INSERT INTO dipendenti (' . implode(', ', array_keys($per)) . ', azienda_id, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($per)) . '?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($per), [$az, $chi])); $id = (int)db()->lastInsertId(); }
+    dip_div_scrivi($id, $divCodice, $az, $div);
+    return $id;
+}
+/** Abbina la persona alla divisione (codice) e scrive area e caposquadra se indicati. */
+function dip_div_scrivi(int $id, string $divCodice, int $az, array $div = []): void
+{
+    $st = db()->prepare('SELECT id FROM divisioni WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $divCodice]); $d = (int)$st->fetchColumn(); if (!$d) return;
+    db()->prepare('INSERT IGNORE INTO dipendenti_divisioni (dipendente_id, divisione_id) VALUES (?, ?)')->execute([$id, $d]);
+    if ($div) db()->prepare('UPDATE dipendenti_divisioni SET ' . implode(', ', array_map(fn($c) => "$c = ?", array_keys($div))) . ' WHERE dipendente_id = ? AND divisione_id = ?')->execute(array_merge(array_values($div), [$id, $d]));
+}
