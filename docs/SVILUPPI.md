@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v145 — Contabilità del cantiere: costi «evasi», documento Contabilità, SAL, fattura con evasione libera (schema 94)
+- Costi e contabilità: vista «Per giorno» (`str_costi_data`: cantieri con documenti prestazione, ore scelte o contabilità nel giorno, con costi, ricavi e stato della contabilità) accanto a «Per cantiere».
+- Righe di costo con chiave stabile (`tipo|risorsa|giorno` per manodopera, mezzi, attrezzature; `riga|id` per materiali e noleggi). Nella contabilità di un giorno ogni riga si contabilizza in tutto o in parte (`str_cont_costi`: cantiere, giorno della contabilità, giorno del costo, chiave, quantità; controllo del residuo in `str_contabilita_salva`). Colonne «Contab. altre» e «In questa contabilità», «mostra le righe già contabilizzate», «aggiungi i costi non contabilizzati dei giorni precedenti» (120 giorni, `cont_precedenti`), «Contabilizza tutto il residuo».
+- `str_contabilita_valida`: numero SAL, codice accordo quadro e codice attuativo (codice interno o del committente) devono coincidere con AQ e attuativo del cantiere, altrimenti errore e niente validazione (`cont_codice_coerente`). Le righe vanno nel documento CON aperto con lo stesso SAL/AQ/attuativo o in uno nuovo se quello è tutto evaso (`cont_documento`); `str_contabilita.md_riga_id` collega la riga di contabilità alla riga del documento; `str_cont_giorni` registra la validazione. `str_contabilita_riapri` toglie le righe se non sono in un SAL (testata vuota eliminata).
+- Motore documenti: tipi CON «Contabilità» e SAL «Stato avanzamento lavori» (ciclo attivo, SAL evade CON, FT evade anche SAL); `md_teste.sal_numero`, `aq_id`, `att_id` in testata (copiati dal documento di origine, numero SAL modificabile con `md_sal_numero`), righe con il proprio cantiere (documenti di più cantieri). CON non si modifica né si annulla dall'editor: `md_con_sposta` sposta righe non ancora in un SAL in un altro CON con lo stesso AQ/attuativo o in uno nuovo con il SAL indicato (`md_con_dest` per le destinazioni).
+- Evasione libera SAL → fattura (`md_ft_da_sal`, `cont_ft_da_sal`): gruppi di righe del SAL (con la quantità evasa) → una o più righe di fattura con articolo, descrizione, quantità e prezzo diversi; in ogni gruppo il totale deve coincidere. Collegamenti in `md_evasioni` (riga creata, riga di origine, gruppo, quota di quantità e di importo ripartite in proporzione); `md_ricalcola`, `md_aggiorna_origini`, `md_annulla` e `md_json` (origini, successivi, `da`/`a` per riga) li considerano. Una fattura con evasione libera non si riapre (si annulla e si rifà).
+- Prezzi a 4 decimali e quantità a 3 nei documenti (`numero_dec_o_null`): prima il salvataggio arrotondava il prezzo netto a 2 decimali. Stampa del documento con SAL, AQ, attuativo e cantiere della riga.
+
 ### v144 — Mappa dei mezzi GPS: sfondo OpenStreetMap
 - Il sito invia `Referrer-Policy: same-origin`, quindi le richieste delle immagini di OpenStreetMap partivano senza il sito di provenienza e OpenStreetMap le bloccava («Access blocked»). Ora `czTiles()` chiede le immagini con `referrerPolicy: strict-origin-when-cross-origin` (solo per lo sfondo della mappa); se le immagini danno errore passa a CARTO Voyager (dati OpenStreetMap).
 
@@ -687,6 +695,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v142 | 02/12/2026 | 93 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/record.php, lib/riorganizza.php, lib/squadre.php |
 | v143 | 02/12/2026 | 93 | assets/app.js, index.html |
 | v144 | 02/12/2026 | 93 | assets/app.js, index.html |
+| v145 | 02/12/2026 | 94 | api.php, assets/app.js, index.html, lib/contabilita.php, lib/core.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

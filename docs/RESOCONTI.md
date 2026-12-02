@@ -2,6 +2,87 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v145 — 02/12/2026 — contabilità del cantiere, documento Contabilità, SAL e fattura con evasione libera (schema 94)
+
+Richiesta di Filippo sulla funzione «Costi e contabilità» del cantiere. Cosa è stato fatto, punto per punto.
+
+**1) Scegliere un giorno e vedere tutti i cantieri con costi**
+- A sinistra ci sono due modi: **Per cantiere** (come prima) e **Per giorno**.
+- «Per giorno»: scegli la data e compaiono tutti i cantieri con costi quel giorno, con ore, costi, ricavi e lo stato della contabilità (✔ validata, da validare, nessuna).
+- Un clic apre il cantiere direttamente su quel giorno.
+
+**2) Righe di costo «evase» dalla contabilità**
+- Nel giorno, ogni riga di costo ha due colonne nuove:
+  - **«Contab. altre»**: quanto è già stato considerato in altre contabilità (passando il mouse si vedono le date);
+  - **«In questa contabilità»**: la quantità che questa contabilità remunera.
+- In «In questa contabilità» si scrive la quantità parziale, oppure si preme **«tutta»** per il residuo. C'è anche **«Contabilizza tutto il residuo»** per tutte le righe insieme.
+- Non si può superare il residuo: il programma lo blocca con un messaggio.
+- Le righe di costo sono quelle già esistenti:
+  - manodopera, mezzi e attrezzature: una riga per risorsa e giorno;
+  - materiali e noleggi: una riga per riga del documento prestazione.
+- **«Mostra le righe di costo già contabilizzate»**: togliendo la spunta il capo cantiere nasconde le righe già remunerate del tutto in altre contabilità.
+- **«Aggiungi i costi non contabilizzati dei giorni precedenti»**: mostra anche le righe dei giorni prima (ultimi 120 giorni) che hanno ancora un residuo, così una contabilità può remunerare costi di altri giorni.
+- Nell'analisi del giorno compaiono anche i «costi considerati in questa contabilità» e il margine su quei costi.
+
+**3) Validazione → documento «Contabilità» del ciclo attivo**
+- Pulsante **«✔ Valida e genera Contabilità…»**: il programma chiede **N° SAL**, **codice dell'accordo quadro** e **codice dell'attuativo** (vale sia il codice interno sia quello del committente).
+- Per comodità si può scegliere da un elenco uno dei documenti Contabilità aperti del committente, che compila i tre campi.
+- **Se AQ o attuativo non sono quelli del cantiere**, compare un avviso con i codici giusti e la contabilità **non viene validata**.
+- Se sono giusti, le righe della contabilità entrano nel documento **Contabilità** che ha in testata quel SAL, quell'AQ e quell'attuativo:
+  - se c'è già un documento così ancora da evadere, le righe si aggiungono lì;
+  - se quel documento è già tutto evaso da un SAL, il programma ne crea uno nuovo con gli stessi dati e lo dice.
+- In testata ci sono N° SAL, AQ e attuativo; il **numero SAL si può modificare** anche a documento confermato.
+- Le righe portano il cantiere e la data della contabilità.
+- Ogni riga di contabilità è collegata nel database alla riga del documento.
+- Una contabilità validata non si modifica. Si può **riaprire** finché non è in un SAL: le sue righe escono dal documento, che si elimina se resta vuoto.
+
+**4) Contabilità → SAL → fattura**
+- Dal documento Contabilità il pulsante **«→ Stato avanzamento lavori (SAL)»** evade le righe: l'evasione è normale, totale o parziale, con il collegamento riga per riga.
+- Il SAL riporta in testata SAL, AQ e attuativo.
+- Dal SAL si genera la fattura in due modi:
+  - normale: «→ Fattura a cliente»;
+  - **«→ Fattura con evasione libera»** (vedi il punto 6).
+
+**5) Spostare righe tra documenti Contabilità**
+- Nel documento Contabilità si spuntano le righe e si sceglie dove spostarle:
+  - un altro documento Contabilità con lo stesso AQ e attuativo;
+  - un nuovo documento con il **numero SAL** indicato.
+- Si spostano solo le righe non ancora evase in un SAL.
+
+**6) Fattura dal SAL con evasione libera**
+- Si lavora per **gruppi**: ogni gruppo prende una o più righe del SAL, ciascuna con la quantità da evadere, e le trasforma in una o più righe di fattura con articolo, descrizione, quantità e prezzo diversi.
+- Così si fanno tutti i casi:
+  - una riga di SAL → più righe di fattura;
+  - più righe di SAL → una riga di fattura;
+  - anche molte → molte.
+- **Il programma controlla che in ogni gruppo il totale delle righe di fattura sia uguale a quello delle righe del SAL**, e quindi anche i totali dei due documenti. Finché non coincidono la fattura non si crea.
+- Comandi rapidi:
+  - «Una riga per riga (1:1)»;
+  - «Tutto in una riga»;
+  - «Pareggia il totale», che mette nell'ultima riga il prezzo che fa tornare il conto.
+- Nel database resta il collegamento di ogni riga di fattura alle righe del SAL che evade, con la quota di quantità e di importo. Così si vede quali righe del SAL sono fatturate e quali no.
+- Sul SAL e sulla fattura ogni riga mostra a quali righe è collegata.
+- Una fattura fatta così non si riapre in bozza: per cambiarla si annulla (il SAL torna da evadere) e si rifà.
+
+**Corretto**
+- I documenti arrotondavano il prezzo unitario a 2 decimali: un prezzo netto di listino con ribasso, per esempio 21,805, diventava 21,81 e i totali non tornavano.
+- Ora prezzi a 4 decimali e quantità a 3.
+
+**Provato in locale**, tutto il giro:
+- vista per giorno;
+- contabilità parziale e totale delle righe di costo, con il blocco oltre il residuo;
+- validazione con AQ sbagliato (bloccata) e giusto;
+- seconda contabilità accodata allo stesso documento;
+- spostamento di righe in un nuovo SAL e ritorno;
+- modifica del numero SAL;
+- SAL dalla Contabilità;
+- fattura con evasione libera, una riga divisa in due con il controllo dei totali;
+- nuova contabilità sul SAL già fatturato, che crea un nuovo documento;
+- riapertura della contabilità, bloccata se già in un SAL;
+- stampa con SAL, AQ e attuativo.
+
+Migrazione provata sulla copia del database di produzione, poi pubblicata (schema 94); il controllo di integrità è come prima. Ricaricare la pagina.
+
 ## v144 — 02/12/2026 — mappa dei mezzi GPS: sfondo corretto
 
 Segnalazione di Filippo (con schermata): la mappa di «Mezzi GPS (Record)» mostrava «Access blocked» al posto delle strade.

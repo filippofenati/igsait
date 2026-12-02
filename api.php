@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['rec_v2_stato', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['rec_v2_stato', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -3989,10 +3989,10 @@ case 'str_costi_cantiere':
     // date del cantiere con costi o contabilità, con i totali del giorno; listino valido per il cantiere
     $u = str_richiedi('str_costi', 'L');
     $k = str_cantiere_visibile($u, (int)($_GET['id'] ?? 0));
-    $date = [];
+    $date = []; $VAL = db()->query("SELECT data, 1 FROM str_cont_giorni WHERE cantiere_id = {$k['id']}")->fetchAll(PDO::FETCH_KEY_PAIR);
     foreach (db()->query("SELECT DISTINCT data FROM v_str_prestazioni WHERE cantiere_id = {$k['id']} UNION SELECT DISTINCT data FROM str_contabilita WHERE cantiere_id = {$k['id']} ORDER BY data DESC") as $d) {
         $c = str_costi_cantiere((int)$k['id'], $d['data']);
-        $date[] = ['data' => $d['data'], 'costi' => $c['totaleCosti'], 'ricavi' => $c['ricavi'], 'ore' => $c['costi']['personale']['quantita'], 'mancanti' => $c['costiMancanti']];
+        $date[] = ['data' => $d['data'], 'costi' => $c['totaleCosti'], 'ricavi' => $c['ricavi'], 'ore' => $c['costi']['personale']['quantita'], 'mancanti' => $c['costiMancanti'], 'validata' => isset($VAL[$d['data']]) ? 1 : 0];
     }
     $l = str_listino_cantiere($k); $voci = [];
     if ($l) { $st = db()->prepare('SELECT v.id, v.codice, v.descrizione, v.um, r.prezzo FROM str_listino_righe r JOIN str_voci v ON v.id = r.voce_id WHERE r.listino_id = ? AND v.attivo = 1 ORDER BY v.codice'); $st->execute([$l['id']]);
@@ -4007,7 +4007,47 @@ case 'str_costi_giorno':
     $u = str_richiedi('str_costi', 'L');
     $k = str_cantiere_visibile($u, (int)($_GET['id'] ?? 0));
     $data = data_iso($_GET['data'] ?? '', 'data');
-    json_out(str_costi_cantiere((int)$k['id'], $data ?: null) + ['data' => $data ?: '']);
+    $R = str_costi_cantiere((int)$k['id'], $data ?: null) + ['data' => $data ?: ''];
+    if ($data) {   // righe di costo contabilizzate (in questa contabilità e nelle altre), costi non contabilizzati dei giorni precedenti, stato della validazione
+        $M = cont_mappa((int)$k['id']); cont_annota($R['costi'], $M, $data);
+        $R['precedenti'] = !empty($_GET['prec']) ? cont_precedenti((int)$k['id'], $data, $M) : null;
+        $R['validata'] = cont_validata((int)$k['id'], $data);
+        $R['salAperti'] = array_map(fn($h) => ['id' => (int)$h['id'], 'numero' => 'CON ' . $h['anno'] . '/' . $h['numero'], 'sal' => (int)$h['sal_numero'], 'aq' => $h['aqc'], 'att' => $h['attc'] ?? '', 'stato' => $h['stato']],
+            db()->query("SELECT h.id, h.anno, h.numero, h.sal_numero, h.stato, aq.codice aqc, att.codice attc FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id JOIN str_accordi_quadro aq ON aq.id = h.aq_id LEFT JOIN str_attuativi att ON att.id = h.att_id
+                WHERE h.azienda_id = " . AZ() . " AND t.codice = 'CON' AND h.stato IN ('confermato', 'parziale') AND h.cliente_id = " . (int)$k['committente_id'] . " ORDER BY h.sal_numero DESC, h.id DESC LIMIT 30")->fetchAll());
+    }
+    json_out($R);
+
+case 'str_costi_data':
+    // cantieri con costi (documenti prestazione, ore scelte) o contabilità in un giorno, con i totali e lo stato della contabilità
+    $u = str_richiedi('str_costi', 'L');
+    $data = data_iso($_GET['data'] ?? '', 'data') ?: errore('Scegli il giorno.');
+    [$w, $p] = solo_area($u, 'k');
+    $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.codice_committente, c.ragione_sociale comm FROM v_cantieri_strade k JOIN clienti c ON c.id = k.committente_id WHERE k.azienda_id = ? AND $w
+        AND (EXISTS (SELECT 1 FROM v_str_prestazioni x WHERE x.cantiere_id = k.id AND x.data = ?) OR EXISTS (SELECT 1 FROM str_contabilita x WHERE x.cantiere_id = k.id AND x.data = ?) OR EXISTS (SELECT 1 FROM str_ore_scelte x WHERE x.cantiere_id = k.id AND x.data = ?))
+        ORDER BY k.codice LIMIT 300");
+    $st->execute(array_merge([AZ()], $p, [$data, $data, $data]));
+    $L = [];
+    foreach ($st->fetchAll() as $k) { $c = str_costi_cantiere((int)$k['id'], $data); $v = (int)db()->query("SELECT COUNT(*) FROM str_cont_giorni WHERE cantiere_id = {$k['id']} AND data = " . db()->quote($data))->fetchColumn();
+        $L[] = ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => $k['descrizione'], 'committente' => $k['comm'], 'codiceCommittente' => $k['codice_committente'], 'costi' => $c['totaleCosti'], 'ricavi' => $c['ricavi'],
+            'ore' => $c['costi']['personale']['quantita'], 'mancanti' => $c['costiMancanti'], 'contabilita' => count($c['contabilita']), 'validata' => $v]; }
+    json_out(['data' => $data, 'cantieri' => $L]);
+
+case 'str_contabilita_valida':
+    // valida la contabilità del giorno: numero SAL, accordo quadro e attuativo (devono essere quelli del cantiere) → documento Contabilità
+    $u = str_richiedi('str_costi', 'M');
+    $in = input(); $k = str_cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
+    $data = data_iso($in['data'] ?? '', 'data') ?: errore('Scegli il giorno.');
+    $pdo = db(); $pdo->beginTransaction();
+    $r = cont_valida($k, $data, (int)($in['sal'] ?? 0), (string)($in['aq'] ?? ''), (string)($in['att'] ?? ''), $u['username']);
+    $pdo->commit(); registra('str_contabilita_valida', "cantiere {$k['codice']} $data → {$r['numero']}"); json_out(['ok' => true] + $r);
+
+case 'str_contabilita_riapri':
+    $u = str_richiedi('str_costi', 'M');
+    $in = input(); $k = str_cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
+    $data = data_iso($in['data'] ?? '', 'data') ?: errore('Scegli il giorno.');
+    $pdo = db(); $pdo->beginTransaction(); cont_riapri((int)$k['id'], $data, $u['username']); $pdo->commit();
+    registra('str_contabilita_riapri', "cantiere {$k['codice']} $data"); json_out(['ok' => true]);
 
 case 'str_contabilita_salva':
     // righe di contabilità del cantiere in un giorno (sostituiscono quelle esistenti): voce dell'elenco prezzi e quantità; prezzo e ribasso dal listino del cantiere
@@ -4015,7 +4055,24 @@ case 'str_contabilita_salva':
     $in = input(); $k = str_cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
     $data = data_iso($in['data'] ?? '', 'data'); if (!$data) errore('Scegli il giorno.');
     $l = str_listino_cantiere($k);
+    if (cont_validata((int)$k['id'], $data)) errore('La contabilità di questo giorno è validata: per modificarla riaprila.');
     $pdo = db(); $pdo->beginTransaction();
+    // righe di costo contabilizzate in questa contabilità (quantità non oltre il residuo)
+    if (isset($in['costi'])) {
+        $M = cont_mappa((int)$k['id']); $Q = []; $ok = [];
+        $pdo->prepare('DELETE FROM str_cont_costi WHERE cantiere_id = ? AND cont_data = ?')->execute([$k['id'], $data]);
+        $insC = $pdo->prepare('INSERT INTO str_cont_costi (azienda_id, cantiere_id, cont_data, costo_data, chiave, descrizione, quantita, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
+        foreach ((array)$in['costi'] as $c) {
+            $q = round((float)($c['quantita'] ?? 0), 3); $ch = (string)($c['chiave'] ?? ''); $cd = data_iso($c['costoData'] ?? '', 'data del costo'); if ($q <= 0 || $ch === '' || !$cd) continue;
+            if ($cd > $data) errore('Non si contabilizzano costi di giorni successivi alla contabilità.');
+            if (!isset($Q[$cd])) { $Q[$cd] = []; foreach (str_costi_cantiere((int)$k['id'], $cd)['costi'] as $X) foreach ($X['righe'] as $r) if (!empty($r['chiave'])) $Q[$cd][$r['chiave']] = [(float)$r['quantita'], $r['nome']]; }
+            if (!isset($Q[$cd][$ch])) continue;
+            $E = $M[$ch] ?? []; unset($E[$data]); $res = $Q[$cd][$ch][0] - array_sum($E);
+            if ($q > $res + 0.0005) errore('«' . $Q[$cd][$ch][1] . '»: la quantità contabilizzata (' . str_replace('.', ',', (string)$q) . ') supera il residuo (' . str_replace('.', ',', (string)round($res, 3)) . ').');
+            if (isset($ok[$ch])) continue; $ok[$ch] = 1;
+            $insC->execute([AZ(), $k['id'], $data, $cd, $ch, mb_substr((string)$Q[$cd][$ch][1], 0, 255), $q, $u['username']]);
+        }
+    }
     $pdo->prepare('DELETE FROM str_contabilita WHERE cantiere_id = ? AND data = ?')->execute([$k['id'], $data]);
     $ins = $pdo->prepare('INSERT INTO str_contabilita (azienda_id, cantiere_id, data, voce_id, quantita, prezzo, ribasso, listino_id, note, ordine, origine, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
     $pz = $l ? $pdo->prepare('SELECT prezzo FROM str_listino_righe WHERE listino_id = ? AND voce_id = ?') : null;
@@ -4668,7 +4725,7 @@ case 'md_dati':
     $stf = (string)($_GET['stato'] ?? 'aperti'); if ($stf === 'aperti') $w .= " AND h.stato IN ('bozza', 'confermato', 'parziale')"; elseif (isset(MD_STATI[$stf])) { $w .= ' AND h.stato = ?'; $p[] = $stf; }
     if (!empty($_GET['mag'])) { $w .= " AND ((h.orig_tipo = 'magazzino' AND h.orig_id = ?) OR (h.dest_tipo = 'magazzino' AND h.dest_id = ?))"; $p[] = (int)$_GET['mag']; $p[] = (int)$_GET['mag']; }
     if (($q = trim((string)($_GET['q'] ?? ''))) !== '') { $w .= " AND (CONCAT(t.codice, ' ', h.anno, '/', h.numero) LIKE ? OR h.riferimento LIKE ? OR cl.ragione_sociale LIKE ? OR f.ragione_sociale LIKE ? OR k.codice LIKE ? OR k.descrizione LIKE ?)"; array_push($p, "%$q%", "%$q%", "%$q%", "%$q%", "%$q%", "%$q%"); }
-    $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr,
+    $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr, (SELECT codice FROM str_accordi_quadro WHERE id = h.aq_id) aqc, (SELECT codice FROM str_attuativi WHERE id = h.att_id) attc,
         CASE h.orig_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.orig_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.orig_id) ELSE '' END orig,
         CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM v_cantieri_strade WHERE id = h.dest_id) ELSE '' END dest
         FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' ORDER BY h.data DESC, h.id DESC LIMIT 500");
@@ -4680,7 +4737,7 @@ case 'md_dati':
         'causali' => array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'nome' => $c['nome'], 'daTipo' => $c['da_tipo'], 'aTipo' => $c['a_tipo'], 'attivo' => (int)$c['attivo'], 'note' => $c['note']], db()->query("SELECT * FROM md_causali WHERE azienda_id = $az ORDER BY codice")->fetchAll()),
         'documenti' => array_map(fn($h) => ['id' => (int)$h['id'], 'tipo' => $h['tc'], 'tipoNome' => $h['tn'], 'ciclo' => $h['ciclo'], 'numero' => $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero'], 'data' => $h['data'], 'stato' => $h['stato'],
             'intestatario' => ($h['cli'] ?? '') ?: ($h['forn'] ?? ''), 'cantiere' => $h['kc'] ?? '', 'orig' => $h['orig'] ?? '', 'dest' => $h['dest'] ?? '', 'righe' => (int)$h['nr'], 'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'riferimento' => $h['riferimento'],
-            'rdaId' => (int)($h['rda_id'] ?? 0)], $st->fetchAll()),
+            'rdaId' => (int)($h['rda_id'] ?? 0), 'sal' => $h['sal_numero'] !== null ? 'SAL ' . $h['sal_numero'] . ($h['aqc'] ? ' · AQ ' . $h['aqc'] : '') . ($h['attc'] ? ' · Att. ' . $h['attc'] : '') : ''], $st->fetchAll()),
         'stati' => MD_STATI, 'cicli' => MD_CICLI, 'luoghi' => MD_LUOGHI, 'intestatari' => MD_INTEST, 'mieiMagazzini' => $mieiMag,
         'modifica' => puo($u, 'str_documenti', 'M') || puo($u, 'str_magazzino', 'M'), 'config' => puo($u, 'str_doc_config', 'M') || $u['ruolo'] === 'admin']);
 
@@ -4720,7 +4777,9 @@ case 'md_salva':
     // testa e righe (solo in bozza); «conferma» la rende da evadere e movimenta il magazzino
     $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M') && !puo($u, 'str_magazzino', 'M')) errore('Non hai i permessi.', 403);
     $in = input(); $az = AZ(); $id = (int)($in['id'] ?? 0); $t = md_tipo($az, (string)($in['tipo'] ?? ''));
-    if ($id) { della_azienda('md_teste', $id, 'Documento'); $old = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); if ($old['stato'] !== 'bozza') errore('Il documento è confermato: per modificarlo riaprilo.'); }
+    if ($t['codice'] === 'CON') errore('Il documento Contabilità si genera validando la contabilità del cantiere (Costi e contabilità); le righe si spostano con «Sposta righe».');
+    if ($id) { della_azienda('md_teste', $id, 'Documento'); $old = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); if ($old['stato'] !== 'bozza') errore('Il documento è confermato: per modificarlo riaprilo.');
+        if ((int)db()->query("SELECT COUNT(*) FROM md_evasioni e JOIN md_righe r ON r.id = e.riga_id WHERE r.testa_id = $id")->fetchColumn()) errore('Il documento è stato creato con l\'evasione libera: annullalo e ricrealo.'); }
     $data = data_iso($in['data'] ?? '', 'data') ?: errore('Indica la data.');
     $caus = (int)($in['causaleId'] ?? 0) ?: null;
     if (!$caus && ($cc0 = array_values(array_filter(explode(',', $t['causali']))))) $caus = (int)(md_causale_cod($az, $cc0[0])['id'] ?? 0) ?: null;   // causale proposta dal tipo
@@ -4735,19 +4794,25 @@ case 'md_salva':
     $R = [];
     foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) {
         $a2 = (int)($r['articoloId'] ?? 0) ?: null; if ($a2) della_azienda('articoli', $a2, 'Articolo'); $d = testo($r['descrizione'] ?? '', 255, false, 'Descrizione'); if (!$a2 && $d === '') continue;
-        $q = numero_o_null($r['quantita'] ?? null, 'Quantità', 9999999); if ($q === null || $q <= 0) errore('Riga ' . ($i + 1) . ': indica la quantità.');
+        $q = numero_dec_o_null($r['quantita'] ?? null, 'Quantità', 9999999, 3); if ($q === null || $q <= 0) errore('Riga ' . ($i + 1) . ': indica la quantità.');
         $or = (int)($r['origineRigaId'] ?? 0) ?: null; if ($or && !db()->query("SELECT 1 FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE r.id = $or AND h.azienda_id = $az")->fetchColumn()) $or = null;
         $ord = (int)($r['origineRdaRigaId'] ?? 0) ?: null; if ($ord && !db()->query("SELECT 1 FROM rda_righe x JOIN v_rda r ON r.id = x.rda_id WHERE x.id = $ord AND r.azienda_id = $az")->fetchColumn()) $ord = null;
         $vo = (int)($r['voceId'] ?? 0) ?: null; if ($vo) della_azienda('str_voci', $vo, 'Voce di elenco prezzi');
-        $R[] = ['articolo_id' => $a2, 'descrizione' => $d, 'um' => mb_substr(trim((string)($r['um'] ?? '')), 0, 12), 'quantita' => $q, 'riservata' => empty($r['riservata']) ? 0 : 1, 'voce_id' => $vo, 'prezzo' => (int)$t['valorizzato'] ? numero_o_null($r['prezzo'] ?? null, 'Prezzo', 99999999) : null,
-            'sconto' => (int)$t['valorizzato'] ? numero_o_null($r['sconto'] ?? null, 'Sconto', 100) : null, 'iva' => (int)$t['valorizzato'] ? numero_o_null($r['iva'] ?? null, 'IVA', 100) : null, 'cantiere_id' => $k,
+        $kr = (int)($r['cantiereRigaId'] ?? 0) ?: null; if ($kr && $kr !== $k) della_azienda('cantieri', $kr, 'Cantiere della riga');
+        $R[] = ['articolo_id' => $a2, 'descrizione' => $d, 'um' => mb_substr(trim((string)($r['um'] ?? '')), 0, 12), 'quantita' => $q, 'riservata' => empty($r['riservata']) ? 0 : 1, 'voce_id' => $vo, 'prezzo' => (int)$t['valorizzato'] ? numero_dec_o_null($r['prezzo'] ?? null, 'Prezzo', 99999999, 4) : null,
+            'sconto' => (int)$t['valorizzato'] ? numero_o_null($r['sconto'] ?? null, 'Sconto', 100) : null, 'iva' => (int)$t['valorizzato'] ? numero_o_null($r['iva'] ?? null, 'IVA', 100) : null, 'cantiere_id' => $kr ?: $k,
             'origine_riga_id' => $or, 'origine_rda_riga_id' => $ord, 'note' => testo($r['note'] ?? '', 255, false, 'Note')];
     }
     if (!$R) errore('Aggiungi almeno una riga.');
     // ciclo attivo: documenti collegati al cantiere (cliente = committente del cantiere, se non indicato)
-    if ($t['ciclo'] === 'attivo') { if (!$k) errore('Indica il cantiere: gli ordini e i documenti al cliente si collegano al cantiere.'); if (!$cli) $cli = (int)db()->query("SELECT committente_id FROM v_cantieri_strade WHERE id = $k")->fetchColumn() ?: null; if (!$cli) errore('Scegli il cliente.'); }
+    // SAL e fatture da SAL: numero SAL, accordo quadro e attuativo (le righe possono essere di più cantieri)
+    $sal = isset($in['salNumero']) && $in['salNumero'] !== '' && $in['salNumero'] !== null ? (int)$in['salNumero'] : null; if ($sal !== null && $sal < 1) errore('Numero SAL non valido.');
+    $aq = (int)($in['aqId'] ?? 0) ?: null; if ($aq) della_azienda('str_accordi_quadro', $aq, 'Accordo quadro'); $att = (int)($in['attId'] ?? 0) ?: null; if ($att) della_azienda('str_attuativi', $att, 'Attuativo');
+    if ($t['codice'] === 'SAL' && (!$sal || !$aq)) errore('Il SAL deve avere numero SAL e accordo quadro: generalo da un documento Contabilità.');
+    if ($t['ciclo'] === 'attivo') { if (!$k && !$aq) errore('Indica il cantiere: gli ordini e i documenti al cliente si collegano al cantiere.');
+        if (!$cli) $cli = (int)($k ? db()->query("SELECT committente_id FROM v_cantieri_strade WHERE id = $k")->fetchColumn() : db()->query("SELECT committente_id FROM str_accordi_quadro WHERE id = $aq")->fetchColumn()) ?: null; if (!$cli) errore('Scegli il cliente.'); }
     $h = ['data' => $data, 'causale_id' => $caus, 'cliente_id' => $cli, 'fornitore_id' => $for, 'orig_tipo' => $ot, 'orig_id' => $oi, 'dest_tipo' => $dt, 'dest_id' => $di, 'cantiere_id' => $k, 'caposquadra_id' => $cs, 'rda_id' => $rda, 'squadra_id' => $sq,
-        'riferimento' => testo($in['riferimento'] ?? '', 80, false, 'Riferimento'), 'data_rif' => data_iso($in['dataRif'] ?? '', 'data del riferimento'), 'data_consegna' => data_iso($in['dataConsegna'] ?? '', 'data di consegna'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
+        'riferimento' => testo($in['riferimento'] ?? '', 80, false, 'Riferimento'), 'data_rif' => data_iso($in['dataRif'] ?? '', 'data del riferimento'), 'data_consegna' => data_iso($in['dataConsegna'] ?? '', 'data di consegna'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'sal_numero' => $sal, 'aq_id' => $aq, 'att_id' => $att];
     $pdo = db(); $pdo->beginTransaction();
     if ($id) { $sets = implode(', ', array_map(fn($x) => "$x = ?", array_keys($h))); $pdo->prepare("UPDATE md_teste SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($h), [$u['username'], $id])); md_righe_scrivi($id, $R); md_totale($id); }
     else $id = md_crea($az, $t['codice'], $h, $R, $u['username']);
@@ -4760,24 +4825,60 @@ case 'md_azione':
     $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $h = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); $az2 = (string)($in['azione'] ?? '');
     $pdo = db(); $pdo->beginTransaction();
     if ($az2 === 'elimina') { if ($h['stato'] !== 'bozza') errore('Si eliminano solo le bozze (gli altri si annullano).'); $pdo->prepare('DELETE FROM md_teste WHERE id = ?')->execute([$id]); }
+    elseif (in_array($az2, ['annulla', 'riapri'], true) && db()->query("SELECT t.codice FROM md_tipi t WHERE t.id = {$h['tipo_id']}")->fetchColumn() === 'CON') errore('Il documento Contabilità si toglie riaprendo le contabilità del cantiere (Costi e contabilità) o spostandone le righe.');
+    elseif ($az2 === 'riapri' && (int)db()->query("SELECT COUNT(*) FROM md_evasioni e JOIN md_righe r ON r.id = e.riga_id WHERE r.testa_id = $id")->fetchColumn()) errore('Il documento è stato creato con l\'evasione libera: per cambiarlo annullalo e ricrealo.');
     elseif ($az2 === 'annulla') md_annulla($id, $u['username']);
     elseif ($az2 === 'riapri') { md_annulla($id, $u['username']); $pdo->prepare("UPDATE md_teste SET stato = 'bozza', confermato_il = NULL, confermato_da = '' WHERE id = ?")->execute([$id]); }
     elseif ($az2 === 'chiudi') { $pdo->exec("UPDATE md_righe SET chiusa = 1 WHERE testa_id = $id AND qta_evasa < quantita"); $pdo->prepare("UPDATE md_teste SET stato = 'evaso' WHERE id = ? AND stato IN ('confermato', 'parziale')")->execute([$id]); }
     else errore('Azione non valida.');
     $pdo->commit(); registra('md_' . $az2, (string)$id); json_out(['ok' => true]);
 
+case 'md_sal_numero':
+    // numero SAL nella testata del documento Contabilità o SAL (modificabile)
+    $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M') && !puo($u, 'str_costi', 'M')) errore('Non hai i permessi.', 403);
+    $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento');
+    $h = db()->query("SELECT h.stato, t.codice FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $id")->fetch();
+    if (!in_array($h['codice'], ['CON', 'SAL', 'FT'], true) || $h['stato'] === 'annullato') errore('Il numero SAL si modifica nei documenti Contabilità, SAL e fattura non annullati.');
+    $sal = (int)($in['sal'] ?? 0); if ($sal < 1) errore('Numero SAL non valido.');
+    db()->prepare('UPDATE md_teste SET sal_numero = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$sal, $u['username'], $id]);
+    registra('md_sal_numero', "$id → SAL $sal"); json_out(['ok' => true, 'documento' => md_json($id)]);
+
+case 'md_con_dest':
+    // documenti Contabilità aperti con lo stesso accordo quadro e attuativo (destinazioni per lo spostamento delle righe)
+    $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_costi')) errore('Non hai accesso.', 403);
+    $id = (int)($_GET['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $h = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch();
+    json_out(['documenti' => array_map(fn($x) => ['id' => (int)$x['id'], 'numero' => 'CON ' . $x['anno'] . '/' . $x['numero'], 'sal' => (int)$x['sal_numero'], 'stato' => $x['stato'], 'totale' => (float)$x['totale']],
+        db()->query("SELECT h.* FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.azienda_id = " . AZ() . " AND t.codice = 'CON' AND h.id <> $id AND h.aq_id <=> " . ($h['aq_id'] === null ? 'NULL' : (int)$h['aq_id']) . " AND h.att_id <=> " . ($h['att_id'] === null ? 'NULL' : (int)$h['att_id']) . " AND h.stato IN ('bozza', 'confermato', 'parziale') ORDER BY h.sal_numero, h.id")->fetchAll())]);
+
+case 'md_con_sposta':
+    // righe di un documento Contabilità in un altro (stesso AQ e attuativo) o in uno nuovo con un altro numero SAL
+    $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M') && !puo($u, 'str_costi', 'M')) errore('Non hai i permessi.', 403);
+    $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $dest = (int)($in['destId'] ?? 0); if ($dest) della_azienda('md_teste', $dest, 'Documento');
+    $pdo = db(); $pdo->beginTransaction(); $d = cont_sposta(AZ(), $id, (array)($in['righe'] ?? []), $dest, (int)($in['sal'] ?? 0), $u['username']); $pdo->commit();
+    $esiste = (int)db()->query("SELECT COUNT(*) FROM md_teste WHERE id = $id")->fetchColumn();
+    registra('md_con_sposta', "$id → $d"); json_out(['ok' => true, 'destId' => $d, 'origineEsiste' => $esiste]);
+
+case 'md_ft_da_sal':
+    // fattura dal SAL con evasione libera (una riga di SAL → più righe di fattura, più righe → una); i totali di ogni gruppo devono coincidere
+    $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M')) errore('Non hai i permessi.', 403);
+    $in = input(); $id = (int)($in['salId'] ?? 0); della_azienda('md_teste', $id, 'SAL');
+    $data = data_iso($in['data'] ?? '', 'data') ?: errore('Indica la data della fattura.');
+    $pdo = db(); $pdo->beginTransaction(); $f = cont_ft_da_sal(AZ(), $id, $data, testo($in['note'] ?? '', 4000, false, 'Note'), (array)($in['gruppi'] ?? []), $u['username']); $pdo->commit();
+    registra('md_ft_da_sal', "SAL $id → FT $f"); json_out(['ok' => true, 'id' => $f, 'documento' => md_json($f)]);
+
 case 'md_stampa':
     $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso.', 403);
     $id = (int)($_GET['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $D = md_json($id); $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $f = fn($v) => $v === null ? '' : rtrim(rtrim(number_format((float)$v, 3, ',', '.'), '0'), ',');
     $V = $D['valorizzato']; $LP = $D['tipo'] === 'LP';
-    $rows = ''; foreach ($D['righe'] as $r) $rows .= '<tr><td>' . $h($r['articolo'] ?: $r['descrizione']) . ($r['note'] ? '<br><small>' . $h($r['note']) . '</small>' : '') . '</td><td class="n">' . $f($r['quantita']) . ' ' . $h($r['um']) . '</td>'
+    $rows = ''; foreach ($D['righe'] as $r) $rows .= '<tr><td>' . $h($r['articolo'] ?: $r['descrizione']) . ($r['note'] ? '<br><small>' . $h($r['note']) . '</small>' : '') . ($r['cantiereRiga'] && $r['cantiereRigaId'] !== $D['cantiereId'] ? '<br><small>Cantiere ' . $h($r['cantiereRiga']) . '</small>' : '') . '</td><td class="n">' . $f($r['quantita']) . ' ' . $h($r['um']) . '</td>'
         . ($LP ? '<td class="n">' . ($r['giacenza'] !== null ? $f($r['giacenza']) : '') . '</td><td class="box"></td><td class="box"></td>' : '') . ($V ? '<td class="n">' . ($r['prezzo'] !== null ? number_format($r['prezzo'], 2, ',', '.') : '') . '</td><td class="n">' . ($r['sconto'] ? $f($r['sconto']) . '%' : '') . '</td><td class="n">' . ($r['importo'] !== null ? number_format($r['importo'], 2, ',', '.') : '') . '</td>' : '') . '</tr>';
     header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff');
     echo '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>' . $h($D['numero']) . '</title><style>body{font:12px/1.35 Arial,sans-serif;margin:18px}h1{font-size:17px;margin:0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#eee}.n{text-align:right;white-space:nowrap}.box{width:70px}.k td{border:0;padding:2px 10px 2px 0}@media print{button{display:none}}</style></head><body><button onclick="print()">Stampa</button>'
         . '<h1>' . $h(nome_azienda(AZ())) . ' · ' . $h($D['tipoNome']) . ' n. ' . $h(preg_replace('/^\S+ /', '', $D['numero'])) . '</h1><table class="k"><tr><td>Data: <b>' . date('d/m/Y', strtotime($D['data'])) . '</b></td><td>Stato: <b>' . $h(MD_STATI[$D['stato']]) . '</b></td>'
         . ($D['cliente'] ? '<td>Cliente: <b>' . $h($D['cliente']) . '</b></td>' : '') . ($D['fornitore'] ? '<td>Fornitore: <b>' . $h($D['fornitore']) . '</b></td>' : '') . '</tr><tr>'
         . ($D['orig'] ? '<td>Da: <b>' . $h($D['orig']) . '</b></td>' : '') . ($D['dest'] ? '<td>A: <b>' . $h($D['dest']) . '</b></td>' : '') . ($D['cantiere'] ? '<td>Cantiere: <b>' . $h($D['cantiere']) . '</b></td>' : '') . ($D['caposquadra'] ? '<td>Caposquadra: <b>' . $h($D['caposquadra']) . '</b></td>' : '') . '</tr>'
+        . ($D['salNumero'] || $D['aq'] ? '<tr>' . ($D['salNumero'] ? '<td>SAL n.: <b>' . (int)$D['salNumero'] . '</b></td>' : '') . ($D['aq'] ? '<td>Accordo quadro: <b>' . $h($D['aq']) . '</b></td>' : '') . ($D['att'] ? '<td>Attuativo: <b>' . $h($D['att']) . '</b></td>' : '') . '</tr>' : '')
         . ($D['causale'] || $D['riferimento'] || $D['origini'] ? '<tr><td colspan="4">' . ($D['causale'] ? 'Causale: ' . $h($D['causale']) . ' · ' : '') . ($D['riferimento'] ? 'Rif.: ' . $h($D['riferimento']) . ' · ' : '') . ($D['origini'] ? 'Da: ' . $h(implode(', ', array_column($D['origini'], 'numero'))) : '') . ($D['rda'] ? ' · ' . $h($D['rda']) : '') . '</td></tr>' : '') . '</table>'
         . '<table><tr><th>Articolo</th><th class="n">Quantità</th>' . ($LP ? '<th class="n">Giacenza</th><th>Prelevato</th><th>✓</th>' : '') . ($V ? '<th class="n">Prezzo</th><th class="n">Sconto</th><th class="n">Importo</th>' : '') . '</tr>' . $rows
         . ($V && $D['totale'] !== null ? '<tr><td colspan="' . ($LP ? 7 : 4) . '" class="n"><b>Totale ' . number_format($D['totale'], 2, ',', '.') . ' €</b></td></tr>' : '') . '</table>'
@@ -6857,6 +6958,15 @@ function assunzione_valida($a): array
     return ['id' => (int)($a['id'] ?? 0), 'dipendente' => $nome, 'inizio' => $ai, 'fine' => $af, 'ore' => ore_valide($a['ore'] ?? null), 'sommati' => $somm];
 }
 
+/** Come numero_o_null ma con più decimali (prezzi a 4, quantità a 3 decimali nei documenti). */
+function numero_dec_o_null($v, string $campo, float $max, int $dec): ?float
+{
+    if ($v === null || $v === '') return null;
+    if (!is_numeric($v)) errore("$campo non valido.");
+    $f = round((float)$v, $dec);
+    if ($f < 0 || $f > $max) errore("$campo fuori dai limiti.");
+    return $f;
+}
 function numero_o_null($v, string $campo, float $max): ?float
 {
     if ($v === null || $v === '') return null;

@@ -126,6 +126,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 90) strade_committenti($pdo, $T);
     if ($v < 91 && !colonna_esiste('str_committenti_cfg', 'siv_richiesto')) $pdo->exec("ALTER TABLE str_committenti_cfg ADD siv_richiesto TINYINT(1) NOT NULL DEFAULT 0 AFTER portale_age");   // v91: SIV richiesto anche senza email fissa
     if ($v < 92) $pdo->exec('UPDATE str_committenti_cfg SET siv_richiesto = 1 WHERE portale_age = 1');
+    if ($v < 94) contabilita_sal($pdo, $T);   // v94: contabilità del cantiere che «evade» le righe di costo, documento Contabilità (SAL, AQ, attuativo) → SAL → fattura con evasione libera
     if ($v < 93) record_v2($pdo, $T);   // v93: Record (GPS) v2: mezzi, autisti, viaggi, presenze sul cantiere, km nelle prestazioni, anomalie dal GPS   // v92: il SIV è di Autostrade: richiesto per i committenti con il portale   // v90: strade dei committenti, configurazione dei committenti (portale, SIV), validazione provvisoria e SIV, posizioni sugli schemi   // v89: punti del cantiere (lavoro, fine, testata, lavori in corso, favorire il rientro, mezzo integrativo), corsia interessata
 }
 
@@ -961,6 +962,33 @@ function record_v2(PDO $pdo, string $T): void
         $c = json_decode($r['valore'], true) ?: []; if (($c['chiave'] ?? '') === '') continue;
         $c['v2'] = 1; $c['raggio'] = $c['raggio'] ?? 300;
         $pdo->prepare('UPDATE impostazioni SET valore = ? WHERE chiave = ?')->execute([json_encode($c, JSON_UNESCAPED_UNICODE), $r['chiave']]);
+    }
+}
+
+/** v94: costi «contabilizzati» dalla contabilità del cantiere, contabilità validate, documenti Contabilità e SAL (numero SAL, accordo quadro, attuativo), evasione libera SAL → fattura. */
+function contabilita_sal(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('md_teste', 'sal_numero')) $pdo->exec('ALTER TABLE md_teste ADD sal_numero INT NULL, ADD aq_id INT NULL, ADD att_id INT NULL, ADD KEY k_mdh_sal (azienda_id, aq_id, att_id, sal_numero),
+        ADD CONSTRAINT fk_mdh_aq FOREIGN KEY (aq_id) REFERENCES str_accordi_quadro(id) ON DELETE SET NULL, ADD CONSTRAINT fk_mdh_att FOREIGN KEY (att_id) REFERENCES str_attuativi(id) ON DELETE SET NULL');
+    if (!colonna_esiste('str_contabilita', 'md_riga_id')) $pdo->exec('ALTER TABLE str_contabilita ADD md_riga_id INT NULL, ADD KEY k_cont_mdr (md_riga_id), ADD CONSTRAINT fk_cont_mdr FOREIGN KEY (md_riga_id) REFERENCES md_righe(id) ON DELETE SET NULL');
+    // contabilità del cantiere in un giorno validata: numero SAL, accordo quadro e attuativo dichiarati
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_cont_giorni (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, cantiere_id INT NOT NULL, data DATE NOT NULL, sal_numero INT NOT NULL, aq_id INT NULL, att_id INT NULL,
+        validata_il DATETIME NOT NULL, validata_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY u_contg (cantiere_id, data),
+        CONSTRAINT fk_contg_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_contg_k FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE) $T");
+    // righe di costo considerate (in tutto o in parte) nella contabilità di un giorno: chiave della riga di costo e quantità
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_cont_costi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, cantiere_id INT NOT NULL, cont_data DATE NOT NULL, costo_data DATE NOT NULL,
+        chiave VARCHAR(80) NOT NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '', quantita DECIMAL(14,3) NOT NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+        UNIQUE KEY u_contc (cantiere_id, cont_data, chiave), KEY k_contc_c (cantiere_id, costo_data, chiave),
+        CONSTRAINT fk_contc_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_contc_k FOREIGN KEY (cantiere_id) REFERENCES cantieri(id) ON DELETE CASCADE) $T");
+    // evasione libera (es. SAL → fattura): collegamenti riga creata ↔ riga di origine con la quota di quantità e di importo
+    $pdo->exec("CREATE TABLE IF NOT EXISTS md_evasioni (id INT AUTO_INCREMENT PRIMARY KEY, riga_id INT NOT NULL, origine_riga_id INT NOT NULL, gruppo SMALLINT NOT NULL DEFAULT 1,
+        quantita DECIMAL(12,3) NOT NULL DEFAULT 0, importo DECIMAL(14,2) NOT NULL DEFAULT 0, KEY k_mde_r (riga_id), KEY k_mde_o (origine_riga_id),
+        CONSTRAINT fk_mde_r FOREIGN KEY (riga_id) REFERENCES md_righe(id) ON DELETE CASCADE, CONSTRAINT fk_mde_o FOREIGN KEY (origine_riga_id) REFERENCES md_righe(id) ON DELETE CASCADE) $T");
+    // tipi Contabilità e SAL nel ciclo attivo; la fattura si genera anche dal SAL
+    $ins = $pdo->prepare("INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione) VALUES (?, ?, ?, 'attivo', 'cliente', '', 1, ?, ?, '')");
+    foreach ($pdo->query('SELECT DISTINCT azienda_id FROM md_tipi')->fetchAll(PDO::FETCH_COLUMN) as $az) {
+        $ins->execute([$az, 'CON', 'Contabilità', '', 24]); $ins->execute([$az, 'SAL', 'Stato avanzamento lavori (SAL)', 'CON', 26]);
+        $pdo->exec("UPDATE md_tipi SET evadibile_da = TRIM(BOTH ',' FROM CONCAT(evadibile_da, ',SAL')) WHERE azienda_id = " . (int)$az . " AND codice = 'FT' AND FIND_IN_SET('SAL', evadibile_da) = 0");
     }
 }
 

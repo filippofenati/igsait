@@ -29,7 +29,9 @@ const MD_CAUSALI_BASE = [
 const MD_TIPI_BASE = [
     ['OC', 'Ordine cliente', 'attivo', 'cliente', '', 1, '', 10, ''],
     ['DDT', 'DDT a cliente', 'attivo', 'cliente', 'VEND_CLI', 1, 'OC', 20, ''],
-    ['FT', 'Fattura a cliente', 'attivo', 'cliente', '', 1, 'OC,DDT', 30, ''],
+    ['CON', 'Contabilità', 'attivo', 'cliente', '', 1, '', 24, ''],
+    ['SAL', 'Stato avanzamento lavori (SAL)', 'attivo', 'cliente', '', 1, 'CON', 26, ''],
+    ['FT', 'Fattura a cliente', 'attivo', 'cliente', '', 1, 'OC,DDT,SAL', 30, ''],
     ['OF', 'Ordine a fornitore', 'passivo', 'fornitore', '', 1, 'RDA', 40, 'magazzino'],
     ['DF', 'DDT di fornitore', 'passivo', 'fornitore', 'CAR_FORN,CONS_CANT', 1, 'OF', 50, ''],
     ['FF', 'Fattura di fornitore', 'passivo', 'fornitore', '', 1, 'OF,DF', 60, ''],
@@ -123,7 +125,7 @@ function md_crea(int $az, string $tipoCod, array $h, array $R, string $chi): int
     $data = $h['data'] ?? pr_oggi(); $anno = (int)substr($data, 0, 4);
     if (!array_key_exists('causale_id', $h)) { $cc = array_values(array_filter(explode(',', $t['causali']))); $h['causale_id'] = $cc ? (md_causale_cod($az, $cc[0])['id'] ?? null) : null; }
     $c = ['azienda_id' => $az, 'tipo_id' => (int)$t['id'], 'anno' => $anno, 'numero' => md_numero_nuovo($az, (int)$t['id'], $anno), 'data' => $data, 'stato' => $h['stato'] ?? 'bozza'];
-    foreach (['causale_id', 'cliente_id', 'fornitore_id', 'orig_tipo', 'orig_id', 'dest_tipo', 'dest_id', 'cantiere_id', 'caposquadra_id', 'squadra_id', 'rda_id', 'area_id', 'riferimento', 'data_rif', 'data_consegna', 'note'] as $k) if (array_key_exists($k, $h)) $c[$k] = $h[$k];
+    foreach (['causale_id', 'cliente_id', 'fornitore_id', 'orig_tipo', 'orig_id', 'dest_tipo', 'dest_id', 'cantiere_id', 'caposquadra_id', 'squadra_id', 'rda_id', 'area_id', 'riferimento', 'data_rif', 'data_consegna', 'note', 'sal_numero', 'aq_id', 'att_id'] as $k) if (array_key_exists($k, $h)) $c[$k] = $h[$k];
     $pdo->prepare('INSERT INTO md_teste (' . implode(', ', array_keys($c)) . ', creato, creato_da, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($c), [$chi, $chi]));
     $id = (int)$pdo->lastInsertId(); md_righe_scrivi($id, $R); md_totale($id);
     if ($c['stato'] !== 'bozza') md_conferma($id, $chi, true);
@@ -176,14 +178,16 @@ function md_conferma(int $id, string $chi, bool $interno = false): void
 /** Ricalcola l'evasione delle righe di origine (documenti e RdA) collegate a questo documento. */
 function md_aggiorna_origini(int $id): void
 {
-    $o = db()->query("SELECT DISTINCT o.testa_id FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id")->fetchAll(PDO::FETCH_COLUMN);
+    $o = db()->query("SELECT DISTINCT o.testa_id FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id
+        UNION SELECT DISTINCT o.testa_id FROM md_righe r JOIN md_evasioni e ON e.riga_id = r.id JOIN md_righe o ON o.id = e.origine_riga_id WHERE r.testa_id = $id")->fetchAll(PDO::FETCH_COLUMN);
     foreach ($o as $t) md_ricalcola((int)$t);
     $rd = db()->query("SELECT DISTINCT x.rda_id FROM md_righe r JOIN rda_righe x ON x.id = r.origine_rda_riga_id WHERE r.testa_id = $id")->fetchAll(PDO::FETCH_COLUMN);
     foreach ($rd as $r) db()->exec("UPDATE rda_righe x SET qta_evasa = COALESCE((SELECT SUM(r.quantita) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE r.origine_rda_riga_id = x.id AND r.origine_riga_id IS NULL AND h.stato NOT IN ('bozza', 'annullato')), 0) WHERE x.rda_id = " . (int)$r);   // contano solo i documenti generati direttamente dalla RdA
 }
 function md_ricalcola(int $t): void
 {
-    db()->exec("UPDATE md_righe x SET qta_evasa = COALESCE((SELECT SUM(r.quantita) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE r.origine_riga_id = x.id AND h.stato NOT IN ('bozza', 'annullato')), 0) WHERE x.testa_id = $t");
+    db()->exec("UPDATE md_righe x SET qta_evasa = COALESCE((SELECT SUM(r.quantita) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE r.origine_riga_id = x.id AND h.stato NOT IN ('bozza', 'annullato')), 0)
+        + COALESCE((SELECT SUM(e.quantita) FROM md_evasioni e JOIN md_righe r ON r.id = e.riga_id JOIN md_teste h ON h.id = r.testa_id WHERE e.origine_riga_id = x.id AND h.stato NOT IN ('bozza', 'annullato')), 0) WHERE x.testa_id = $t");
     $h = db()->query("SELECT stato FROM md_teste WHERE id = $t")->fetchColumn();
     if (!in_array($h, ['confermato', 'parziale', 'evaso'], true)) return;
     $r = db()->query("SELECT SUM(CASE WHEN chiusa = 0 AND qta_evasa < quantita - 0.0005 THEN 1 ELSE 0 END) aperte, SUM(CASE WHEN qta_evasa > 0 THEN 1 ELSE 0 END) toccate FROM md_righe WHERE testa_id = $t")->fetch();
@@ -193,7 +197,8 @@ function md_ricalcola(int $t): void
 /** Annulla: tolgono i movimenti e l'evasione delle origini. Non si annulla se ha documenti successivi confermati. */
 function md_annulla(int $id, string $chi): void
 {
-    $n = (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = $id AND h.stato NOT IN ('bozza', 'annullato')")->fetchColumn();
+    $n = (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = $id AND h.stato NOT IN ('bozza', 'annullato')")->fetchColumn()
+        + (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_evasioni e ON e.origine_riga_id = r.id JOIN md_righe f ON f.id = e.riga_id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = $id AND h.stato NOT IN ('bozza', 'annullato')")->fetchColumn();
     if ($n) errore('Il documento è già stato evaso da altri documenti: annulla prima quelli.');
     db()->prepare("UPDATE md_teste SET stato = 'annullato', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$chi, $id]);
     mag_movimenti((int)db()->query("SELECT azienda_id FROM md_teste WHERE id = $id")->fetchColumn(), 'md', $id, [], $chi);
@@ -203,12 +208,21 @@ function md_annulla(int $id, string $chi): void
 function md_json(int $id): array
 {
     $h = db()->query("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, t.intestatario, t.valorizzato, t.causali tcaus, c.codice cc, c.nome cn, c.da_tipo, c.a_tipo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, k.descrizione kd,
-        CONCAT(d.cognome, ' ', d.nome) cs, rd.anno rda_a, rd.numero rda_n FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
-        LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id WHERE h.id = $id")->fetch();
+        CONCAT(d.cognome, ' ', d.nome) cs, rd.anno rda_a, rd.numero rda_n, aq.codice aq_c, aq.codice_committente aq_cc, att.codice att_c, att.codice_committente att_cc FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
+        LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id LEFT JOIN str_accordi_quadro aq ON aq.id = h.aq_id LEFT JOIN str_attuativi att ON att.id = h.att_id WHERE h.id = $id")->fetch();
     if (!$h) errore('Documento non trovato.', 404);
-    $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, o.testa_id ot FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
-    $orig = []; foreach (db()->query("SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id JOIN md_teste h ON h.id = o.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id") as $o) $orig[] = ['id' => (int)$o['id'], 'numero' => $o['codice'] . ' ' . $o['anno'] . '/' . $o['numero'], 'stato' => $o['stato']];
-    $figli = []; foreach (db()->query("SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id") as $o) $figli[] = ['id' => (int)$o['id'], 'numero' => $o['codice'] . ' ' . $o['anno'] . '/' . $o['numero'], 'stato' => $o['stato']];
+    $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, o.testa_id ot, kk.codice rkc FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id LEFT JOIN cantieri kk ON kk.id = r.cantiere_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
+    // evasione libera (SAL → fattura): righe di origine di ogni riga creata e righe create da ogni riga di origine
+    $EL = []; foreach (db()->query("SELECT e.*, o.ordine oo, f.ordine fo, ho.id hoi, CONCAT(tho.codice, ' ', ho.anno, '/', ho.numero) hon, CONCAT(thf.codice, ' ', hf.anno, '/', hf.numero) hfn FROM md_evasioni e
+        JOIN md_righe o ON o.id = e.origine_riga_id JOIN md_teste ho ON ho.id = o.testa_id JOIN md_tipi tho ON tho.id = ho.tipo_id JOIN md_righe f ON f.id = e.riga_id JOIN md_teste hf ON hf.id = f.testa_id JOIN md_tipi thf ON thf.id = hf.tipo_id
+        WHERE (f.testa_id = $id OR o.testa_id = $id) AND hf.stato <> 'annullato'") as $e) {
+        $EL['d'][(int)$e['riga_id']][] = ['doc' => $e['hon'], 'riga' => (int)$e['oo'], 'quantita' => (float)$e['quantita'], 'importo' => (float)$e['importo'], 'gruppo' => (int)$e['gruppo']];
+        $EL['o'][(int)$e['origine_riga_id']][] = ['doc' => $e['hfn'], 'riga' => (int)$e['fo'], 'quantita' => (float)$e['quantita'], 'importo' => (float)$e['importo'], 'gruppo' => (int)$e['gruppo']]; }
+    $contK = []; if ($h['tc'] === 'CON') foreach (db()->query("SELECT c.md_riga_id, c.data, c.cantiere_id FROM str_contabilita c JOIN md_righe r ON r.id = c.md_riga_id WHERE r.testa_id = $id") as $c) $contK[(int)$c['md_riga_id']] = ['data' => $c['data'], 'cantiereId' => (int)$c['cantiere_id']];
+    $orig = []; foreach (db()->query("SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id JOIN md_teste h ON h.id = o.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id
+        UNION SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_evasioni e ON e.riga_id = r.id JOIN md_righe o ON o.id = e.origine_riga_id JOIN md_teste h ON h.id = o.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id") as $o) $orig[] = ['id' => (int)$o['id'], 'numero' => $o['codice'] . ' ' . $o['anno'] . '/' . $o['numero'], 'stato' => $o['stato']];
+    $figli = []; foreach (db()->query("SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id
+        UNION SELECT DISTINCT h.id, t.codice, h.anno, h.numero, h.stato FROM md_righe r JOIN md_evasioni e ON e.origine_riga_id = r.id JOIN md_righe f ON f.id = e.riga_id JOIN md_teste h ON h.id = f.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.testa_id = $id") as $o) $figli[] = ['id' => (int)$o['id'], 'numero' => $o['codice'] . ' ' . $o['anno'] . '/' . $o['numero'], 'stato' => $o['stato']];
     $luogo = fn($tp, $lid) => !$lid ? '' : ($tp === 'magazzino' ? (string)db()->query('SELECT nome FROM str_magazzini WHERE id = ' . (int)$lid)->fetchColumn() : ($tp === 'mezzo' ? (string)db()->query("SELECT CONCAT(COALESCE(NULLIF(targa, ''), codice), ' · ', descrizione) FROM mezzi WHERE id = " . (int)$lid)->fetchColumn() : ($tp === 'cantiere' ? (string)db()->query("SELECT CONCAT(codice, ' · ', descrizione) FROM v_cantieri_strade WHERE id = " . (int)$lid)->fetchColumn() : '')));
     $G = $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? mag_giacenze((int)$h['azienda_id'], 'magazzino', (int)$h['orig_id']) : [];
     $RIS = $G ? md_riservate((int)$h['azienda_id'], (int)$h['orig_id']) : [];
@@ -225,7 +239,11 @@ function md_json(int $id): array
             'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
             'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'origineRdaRigaId' => (int)($r['origine_rda_riga_id'] ?? 0), 'note' => $r['note'],
             'giacenza' => $r['articolo_id'] && $G !== [] ? ($G[(int)$r['articolo_id']] ?? 0) : ($r['articolo_id'] && $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? 0 : null),
-            'libera' => $libera((int)$r['articolo_id']), 'riservata' => (int)$r['riservata'], 'voceId' => (int)($r['voce_id'] ?? 0)], $R)];
+            'libera' => $libera((int)$r['articolo_id']), 'riservata' => (int)$r['riservata'], 'voceId' => (int)($r['voce_id'] ?? 0),
+            'cantiereRiga' => $r['rkc'] ?? '', 'cantiereRigaId' => (int)($r['cantiere_id'] ?? 0), 'contabilita' => $contK[(int)$r['id']] ?? null, 'da' => $EL['d'][(int)$r['id']] ?? [], 'a' => $EL['o'][(int)$r['id']] ?? []], $R),
+        'salNumero' => $h['sal_numero'] === null ? null : (int)$h['sal_numero'], 'aqId' => (int)($h['aq_id'] ?? 0), 'attId' => (int)($h['att_id'] ?? 0),
+        'aq' => $h['aq_c'] ? $h['aq_c'] . ($h['aq_cc'] ? ' (' . $h['aq_cc'] . ')' : '') : '', 'att' => $h['att_c'] ? $h['att_c'] . ($h['att_cc'] ? ' (' . $h['att_cc'] . ')' : '') : '',
+        'evasioneLibera' => !empty($EL['d']) && array_intersect(array_keys($EL['d']), array_map(fn($r) => (int)$r['id'], $R)) ? 1 : 0];
 }
 /**
  * Proposta di evasione: nuovo documento del tipo $tipo con le righe residue dei documenti $ids (o delle righe di una RdA).
@@ -262,7 +280,8 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0): array
         $o = md_json((int)$oid);
         if (!in_array($o['tipo'], $ammessi, true)) errore("{$t['nome']} non si genera da {$o['tipoNome']}.");
         if (!in_array($o['stato'], ['confermato', 'parziale'], true)) errore("{$o['numero']}: si evadono solo i documenti confermati e non ancora evasi.");
-        foreach (['clienteId', 'fornitoreId', 'cantiereId', 'caposquadraId', 'squadraId', 'rdaId'] as $k) if (!empty($o[$k]) && empty($D[$k])) $D[$k] = $o[$k];
+        foreach (['clienteId', 'fornitoreId', 'cantiereId', 'caposquadraId', 'squadraId', 'rdaId', 'salNumero', 'aqId', 'attId', 'aq', 'att'] as $k) if (!empty($o[$k]) && empty($D[$k])) $D[$k] = $o[$k];
+        if ((!empty($o['aqId']) && $o['aqId'] !== $D['aqId']) || (!empty($o['attId']) && $o['attId'] !== $D['attId'])) errore("{$o['numero']}: accordo quadro o attuativo diversi dagli altri documenti scelti.");
         // il luogo di destinazione del documento di origine resta tale (es. il furgone della richiesta); l'origine è il magazzino
         if (empty($D['causaleId'])) {   // senza causale (documenti che non movimentano): stessi luoghi del documento di origine
             if ($o['origTipo'] && empty($D['origId'])) { $D['origTipo'] = $o['origTipo']; $D['origId'] = $o['origId']; }
@@ -275,7 +294,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0): array
         $D['origini'][] = ['id' => $o['id'], 'numero' => $o['numero']];
         foreach ($o['righe'] as $r) { if ($r['chiusa']) continue; $res = round($r['quantita'] - $r['evasa'], 3); if ($res <= 0.0005) continue;
             $D['righe'][] = ['articoloId' => $r['articoloId'], 'articolo' => $r['articolo'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => $res, 'prezzo' => $r['prezzo'], 'sconto' => $r['sconto'], 'iva' => $r['iva'],
-                'origineRigaId' => $r['id'], 'origineRdaRigaId' => $r['origineRdaRigaId'] ?: 0, 'note' => $r['note'], 'riservata' => $r['riservata'], 'voceId' => $r['voceId']]; }
+                'origineRigaId' => $r['id'], 'origineRdaRigaId' => $r['origineRdaRigaId'] ?: 0, 'note' => $r['note'], 'riservata' => $r['riservata'], 'voceId' => $r['voceId'], 'cantiereRigaId' => $r['cantiereRigaId'], 'cantiereRiga' => $r['cantiereRiga']]; }
     }
     if (!$D['righe']) errore('Non ci sono quantità residue da evadere.');
     return $D;
