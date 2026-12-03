@@ -12,7 +12,7 @@ $Elenco = @{}
 Import-Csv -LiteralPath (Join-Path $Cartella "elenco_mezzi_file.csv") -Delimiter ";" -Encoding UTF8 | ForEach-Object { $Elenco[$_.k] = $_ }
 Write-Host "File nell'elenco: $($Elenco.Count)"
 $h = @{ "X-Token" = $Token }
-$daFare = (Invoke-RestMethod -Uri $Url -Headers $h -Method Get).file
+$daFare = @((Invoke-RestMethod -Uri $Url -Headers $h -Method Get).file | Where-Object { $Elenco.ContainsKey($_[0]) })   # solo i file dei mezzi
 Write-Host "Da caricare: $($daFare.Count)"
 $n = 0; $errori = 0; $inizio = Get-Date
 foreach ($x in $daFare) {
