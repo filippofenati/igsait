@@ -138,6 +138,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
         creato DATETIME NOT NULL, caricato DATETIME NULL, allegato_id INT NULL, ricevuti BIGINT NOT NULL DEFAULT 0, KEY k_imf_doc (doc_id), KEY k_imf_car (azienda_id, caricato)) $T");   // v98: file dei documenti del personale da caricare dalla cartella di rete
     if ($v < 99) { mz_tabelle($pdo, $T); foreach ($pdo->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) mz_inizializza((int)$az); }   // v99: documenti dei mezzi come quelli del personale, modelli e manuali, eventi dei mezzi nel calendario
     if ($v < 100) migra_maiuscole($pdo, $T);   // v100: stile IGSA, niente tutto maiuscolo: nomi dei dipendenti, ragioni sociali, descrizioni di mezzi e attrezzature (valori di prima in conv_maiuscole)
+    if ($v < 101) prj_tabelle($pdo, $T);   // v101: collegamento continuo con Project: copia fedele delle tabelle (prj_rec), elenco delle tabelle e giri dell'agente
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

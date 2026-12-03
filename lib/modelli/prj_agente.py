@@ -1,0 +1,237 @@
+# Agente del collegamento Project -> programma IGSA (igsait.com)
+# Legge in sola lettura gli archivi .dbf di Project e manda al programma solo le differenze (record nuovi, cambiati, eliminati).
+# Si avvia da solo (operazione pianificata di Windows) ogni pochi minuti; si può lanciare a mano: python prj_agente.py [--tutto] [--tabella nome]
+import sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, configparser, traceback, struct, socket
+
+QUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, QUI)
+from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
+
+VERSIONE = '1.0'
+LOTTO = 1500
+
+
+def log(msg):
+    riga = '%s %s' % (datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), msg)
+    print(riga)
+    try:
+        p = os.path.join(QUI, 'prj_agente.log')
+        if os.path.exists(p) and os.path.getsize(p) > 5_000_000:
+            os.replace(p, p + '.1')
+        with open(p, 'a', encoding='utf-8') as f:
+            f.write(riga + '\n')
+    except Exception:
+        pass
+
+
+cfg = configparser.ConfigParser()
+cfg.read(os.path.join(QUI, 'prj_agente.ini'), encoding='utf-8')
+URL = cfg.get('agente', 'url', fallback='https://igsait.com/api.php?a=prjc_sync')
+CODICE = cfg.get('agente', 'codice', fallback='')
+CARTELLA = cfg.get('agente', 'cartella', fallback=r'J:\Ditte\IGSA')
+STATO = os.path.join(QUI, 'stato')
+os.makedirs(STATO, exist_ok=True)
+
+
+def chiama(fase, dati=None, query=''):
+    url = URL + '&fase=' + fase + query
+    corpo = None
+    h = {'X-Token': CODICE, 'User-Agent': 'IGSA-agente-project/' + VERSIONE}
+    if dati is not None:
+        corpo = gzip.compress(json.dumps(dati, ensure_ascii=False, default=str).encode('utf-8'))
+        h['Content-Type'] = 'application/json'
+        h['Content-Encoding'] = 'gzip'
+    for tentativo in range(4):
+        try:
+            r = urllib.request.Request(url, data=corpo, headers=h, method='POST' if corpo is not None else 'GET')
+            with urllib.request.urlopen(r, timeout=180) as x:
+                return json.loads(x.read().decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            testo = e.read()[:300].decode('utf-8', 'replace')
+            if e.code in (400, 401, 403, 404, 409):
+                raise RuntimeError('HTTP %s %s' % (e.code, testo))
+            err = 'HTTP %s %s' % (e.code, testo)
+        except Exception as e:
+            err = str(e)
+        log('  nuovo tentativo (%s): %s' % (tentativo + 1, err))
+        time.sleep(5 * (tentativo + 1))
+    raise RuntimeError(err)
+
+
+def intestazione(p):
+    """Numero di record e campi letti dall'intestazione del .dbf (veloce, senza leggere i dati)."""
+    with open(p, 'rb') as f:
+        h = f.read(32)
+        n = struct.unpack('<I', h[4:8])[0]
+        lh = struct.unpack('<H', h[8:10])[0]
+        d = f.read(lh - 32)
+    campi = []
+    for i in range(0, len(d), 32):
+        if d[i] in (0x0D, 0x00):
+            break
+        nome = d[i:i + 11].split(b'\0')[0].decode('ascii', 'replace')
+        campi.append([nome, chr(d[i + 11]), d[i + 16], d[i + 17]])
+    return n, campi
+
+
+def valore(v):
+    if v is None:
+        return None
+    if isinstance(v, str):
+        v = v.strip()
+        return v or None
+    if isinstance(v, (datetime.datetime,)):
+        return v.isoformat(sep=' ')
+    if isinstance(v, datetime.date):
+        return v.isoformat()
+    if isinstance(v, decimal.Decimal):
+        return float(v)
+    if isinstance(v, (bytes, bytearray)):
+        return None  # campi binari / generali: non servono
+    return v
+
+
+def leggi(p):
+    t = DBF(p, encoding='cp1252', char_decode_errors='replace', ignore_missing_memofile=True, load=False)
+    for r in t:
+        d = {}
+        for k, v in r.items():
+            x = valore(v)
+            if x is not None and x != '':
+                d[k] = x
+        yield d
+
+
+def scegli_chiave(righe, richiesta):
+    """Chiave del record: quella indicata dal programma, altrimenti ID o CODICE se unici, altrimenti l'impronta del record."""
+    cand = [c.strip().upper() for c in richiesta.split(',') if c.strip()] if richiesta else None
+    if cand:
+        return cand
+    campi = set().union(*[r.keys() for r in righe[:200]]) if righe else set()
+    for c in ('ID', 'CODICE'):
+        if c in campi:
+            vals = [r.get(c) for r in righe]
+            if None not in vals and len(set(map(str, vals))) == len(vals):
+                return [c]
+    return []
+
+
+def impronta(d):
+    return hashlib.sha1(json.dumps(d, sort_keys=True, ensure_ascii=False, default=str).encode('utf-8')).hexdigest()
+
+
+def stato_carica(tab):
+    try:
+        with open(os.path.join(STATO, tab + '.json'), encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def stato_salva(tab, s):
+    p = os.path.join(STATO, tab + '.json')
+    with open(p + '.tmp', 'w', encoding='utf-8') as f:
+        json.dump(s, f)
+    os.replace(p + '.tmp', p)
+
+
+def chiavi_server(tab):
+    base, da = {}, 0
+    while True:
+        r = chiama('chiavi', query='&tabella=%s&da=%d' % (tab, da))
+        for k, h in r['chiavi']:
+            base[k] = h
+        if len(r['chiavi']) < 50000:
+            return base
+        da += len(r['chiavi'])
+
+
+def sincronizza(run, t, forza):
+    tab, file = t['tabella'], t['file']
+    p = os.path.join(CARTELLA, file)
+    st = os.stat(p)
+    prec = stato_carica(tab)
+    if not forza and prec and prec.get('mtime') == st.st_mtime and prec.get('size') == st.st_size and len(prec.get('hash', {})) == t['righeServer'] and prec.get('chiaveRichiesta', '') == t['chiave']:
+        return None  # file non cambiato
+    righe = [r for r in leggi(p)]
+    chiave = scegli_chiave(righe, t['chiave'])
+    nuovo, visti = {}, {}
+    dati = {}
+    for r in righe:
+        h = impronta(r)
+        k = '|'.join(str(r.get(c, '')) for c in chiave) if chiave else h
+        if k in visti:  # chiave ripetuta: si distingue con un contatore
+            visti[k] += 1
+            k = '%s#%d' % (k, visti[k])
+        else:
+            visti[k] = 1
+        nuovo[k] = h
+        dati[k] = r
+    if prec and len(prec.get('hash', {})) == t['righeServer'] and prec.get('chiave') == chiave:
+        base = prec['hash']
+    else:
+        base = chiavi_server(tab)  # stato locale assente o diverso dal programma: si riparte da quello che ha il programma
+    su = [[k, h, dati[k]] for k, h in nuovo.items() if base.get(k) != h]
+    giu = [k for k in base if k not in nuovo]
+    n = {'nuovi': 0, 'cambiati': 0, 'eliminati': 0}
+    pezzi = [su[i:i + LOTTO] for i in range(0, len(su), LOTTO)] or [[]]
+    for i, pz in enumerate(pezzi):
+        ultimo = i == len(pezzi) - 1
+        r = chiama('lotto', {'run': run, 'tabella': tab, 'upsert': pz, 'elimina': giu if ultimo else [], 'fine': ultimo, 'chiaveUsata': ','.join(chiave) or '(impronta)'})
+        for x in n:
+            n[x] += r.get(x, 0)
+    stato_salva(tab, {'mtime': st.st_mtime, 'size': st.st_size, 'chiave': chiave, 'chiaveRichiesta': t['chiave'], 'hash': nuovo})
+    return n
+
+
+def main():
+    if not CODICE:
+        log('Manca il codice nel file prj_agente.ini')
+        return 2
+    forza = '--tutto' in sys.argv
+    solo = sys.argv[sys.argv.index('--tabella') + 1].lower() if '--tabella' in sys.argv else None
+    blocco = os.path.join(QUI, 'in_corso.lock')
+    if os.path.exists(blocco) and time.time() - os.path.getmtime(blocco) < 3 * 3600:
+        log('Un altro giro è ancora in corso: esco.')
+        return 0
+    open(blocco, 'w').close()
+    errori, errT = [], {}
+    try:
+        inv = []
+        for p in sorted(glob.glob(os.path.join(CARTELLA, '*.[dD][bB][fF]'))):
+            try:
+                n, campi = intestazione(p)
+                s = os.stat(p)
+                inv.append({'file': os.path.basename(p), 'dimensione': s.st_size, 'modificato': int(s.st_mtime), 'righe': n, 'campi': campi})
+            except Exception as e:
+                errori.append('%s: %s' % (os.path.basename(p), e))
+        r = chiama('inventario', {'agente': socket.gethostname(), 'versione': VERSIONE, 'cartella': CARTELLA, 'tabelle': inv})
+        run = r['run']
+        log('Giro %s: %d archivi, %d da tenere allineati' % (run, len(inv), len(r['tabelle'])))
+        for t in r['tabelle']:
+            if solo and t['tabella'] != solo:
+                continue
+            try:
+                inizio = time.time()
+                n = sincronizza(run, t, forza)
+                if n is not None:
+                    log('  %-20s +%d ~%d -%d (%.0f s)' % (t['tabella'], n['nuovi'], n['cambiati'], n['eliminati'], time.time() - inizio))
+            except Exception as e:
+                errT[t['tabella']] = str(e)[:400]
+                errori.append('%s: %s' % (t['tabella'], e))
+                log('  ERRORE %s: %s' % (t['tabella'], e))
+        chiama('fine', {'run': run, 'errori': errori, 'erroriTabelle': errT})
+        log('Fine del giro %s (%d errori)' % (run, len(errori)))
+        return 1 if errori else 0
+    except Exception as e:
+        log('ERRORE: %s\n%s' % (e, traceback.format_exc()))
+        return 1
+    finally:
+        try:
+            os.remove(blocco)
+        except Exception:
+            pass
+
+
+if __name__ == '__main__':
+    sys.exit(main())

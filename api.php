@@ -37,9 +37,9 @@ avvia_sessione();
 aggiorna_schema();
 $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
+if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2771,6 +2771,47 @@ case 'dip_doc_upload':
         db()->prepare('UPDATE import_file SET caricato = UTC_TIMESTAMP(), allegato_id = ? WHERE k = ?')->execute([(int)db()->lastInsertId(), $k]);
         json_out(['ok' => true, 'fatto' => 1]); }
     json_out(['ok' => true, 'ricevuti' => $have]);
+
+case 'prjc_sync':
+    // agente del collegamento Project (senza sessione, codice dedicato): inventario, lotti di differenze, chiavi, fine del giro
+    if (!prj_token_ok((string)($_SERVER['HTTP_X_TOKEN'] ?? ''))) errore('Codice non valido.', 403);
+    @set_time_limit(300);
+    $fase = (string)($_GET['fase'] ?? '');
+    if ($fase === 'chiavi') json_out(['chiavi' => prj_chiavi((string)($_GET['tabella'] ?? ''), (int)($_GET['da'] ?? 0), 50000)]);
+    $raw = file_get_contents('php://input') ?: '';
+    if (stripos((string)($_SERVER['HTTP_CONTENT_ENCODING'] ?? ''), 'gzip') !== false) { $raw = @gzdecode($raw); if ($raw === false) errore('Dati compressi non validi.'); }
+    $in = json_decode($raw, true); if (!is_array($in)) errore('Richiesta non valida.');
+    if ($fase === 'inventario') { if (!empty($in['cartella'])) db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('prj_cartella', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([mb_substr((string)$in['cartella'], 0, 255)]); json_out(prj_inventario($in)); }
+    if ($fase === 'lotto') json_out(prj_lotto($in));
+    if ($fase === 'fine') json_out(prj_fine($in));
+    errore('Fase non valida.');
+
+case 'prjc_stato':
+    // collegamento Project: tabelle, righe, giri dell'agente (solo amministratore)
+    richiedi(['admin']); json_out(prj_stato());
+
+case 'prjc_tab_salva':
+    $u = richiedi(['admin']); $in = input(); $t = prj_nome((string)($in['tabella'] ?? ''));
+    $st = db()->prepare('UPDATE prj_sync_tab SET attiva = ?, chiave = ?, note = ? WHERE tabella = ?');
+    $st->execute([empty($in['attiva']) ? 0 : 1, mb_substr(strtoupper(preg_replace('/[^A-Za-z0-9_,]/', '', (string)($in['chiave'] ?? ''))), 0, 200), mb_substr(trim((string)($in['note'] ?? '')), 0, 255), $t]);
+    if (!$st->rowCount() && !db()->query('SELECT 1 FROM prj_sync_tab WHERE tabella = ' . db()->quote($t))->fetch()) errore('Tabella non trovata.', 404);
+    registra('prj_tab_salva', $t); json_out(['ok' => true]);
+
+case 'prjc_codice_nuovo':
+    // nuovo codice dell'agente: quello di prima smette di funzionare (bisogna riscaricare il pacchetto)
+    $u = richiedi(['admin']); prj_token_nuovo(); registra('prj_codice_nuovo', 'agente Project'); json_out(['ok' => true]);
+
+case 'prjc_agente_scarica':
+    $u = richiedi(['admin']); $f = prj_pacchetto(); registra('prj_agente_scarica', 'pacchetto agente Project');
+    header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="IGSA_agente_Project.zip"'); header('Content-Length: ' . filesize($f)); readfile($f); @unlink($f); exit;
+
+case 'prjc_dati':
+    // copia di Project: righe di una tabella con ricerca (solo amministratore)
+    richiedi(['admin']); $t = prj_nome((string)($_GET['tabella'] ?? '')); $q = trim((string)($_GET['q'] ?? '')); $pag = max(0, (int)($_GET['pag'] ?? 0)); $tutte = !empty($_GET['eliminati']);
+    $w = 'tabella = ?' . ($tutte ? '' : ' AND eliminato IS NULL') . ($q !== '' ? ' AND (chiave LIKE ? OR dati LIKE ?)' : ''); $p = $q !== '' ? [$t, "%$q%", "%$q%"] : [$t];
+    $st = db()->prepare("SELECT COUNT(*) FROM prj_rec WHERE $w"); $st->execute($p); $n = (int)$st->fetchColumn();
+    $st = db()->prepare("SELECT chiave, dati, aggiornato, eliminato FROM prj_rec WHERE $w ORDER BY chiave LIMIT 100 OFFSET " . ($pag * 100)); $st->execute($p);
+    json_out(['tabella' => $t, 'totale' => $n, 'righe' => array_map(fn($r) => ['chiave' => $r['chiave'], 'dati' => json_decode($r['dati'], true), 'aggiornato' => $r['aggiornato'], 'eliminato' => $r['eliminato'] ?? ''], $st->fetchAll())]);
 
 case 'menu_cfg':
     // menu e nomi delle funzioni di tutte le aziende e divisioni (solo l'amministratore generale)

@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v158 — 03/12/2026 — collegamento continuo con Project
+
+Richiesta di Filippo: prima di tutto l'integrazione Project → programma, con un meccanismo strutturato (non una tantum), per avere nel programma tutti i dati che serviranno a Odoo.
+- **Come funziona:** un agente installato su un PC o server dell'ufficio legge gli archivi di Project ogni 15 minuti, in sola lettura, e manda al programma solo le differenze (righe nuove, cambiate, eliminate). Nel programma c'è una copia fedele di Project, tabella per tabella, sempre aggiornata: da questa partiranno le importazioni nelle anagrafiche e poi verso Odoo.
+- **Amministrazione → «Collegamento Project»:** scarica l'agente, stato dell'ultimo giro, elenco delle tabelle (allineata sì/no, chiave, righe in Project e nella copia, errori), dati di ogni tabella con ricerca, storico dei giri.
+- **Tabelle allineate di base:** tutte le tabelle piccole e le anagrafiche (clienti e fornitori, destinazioni, piano dei conti, VDS, cantieri, articoli, mezzi, dipendenti, costi, pagamenti, IVA, banche). Movimenti e documenti grandi si accendono dalla pagina quando servono.
+- **Installazione (una volta):** scarica l'agente dalla pagina, estrai la cartella sul PC o server che resta sempre acceso in ufficio e vede J:\Ditte\IGSA, tasto destro su prj_installa.ps1 → Esegui con PowerShell. Scarica Python portatile, fa la prima copia e crea l'operazione pianificata.
+- **Sicurezza:** l'agente legge soltanto; usa un codice dedicato, salvato cifrato nel programma e mai su GitHub; «Nuovo codice» lo cambia.
+
+Provato in locale con 44 archivi di Project: prima copia (43.173 righe in 6 secondi), secondo giro senza differenze, riga cambiata ed eliminata riconosciute, riallineamento dopo la perdita dello stato. Pubblicato (schema 101).
+
 ## v157 — 03/12/2026 — programmazione: persone e mezzi impegnati nel calendario
 
 Richiesta di Filippo: la programmazione deve leggere il calendario degli eventi delle persone e dei mezzi e segnalare chi, in quel giorno, è impegnato (corso, visita, revisione…).

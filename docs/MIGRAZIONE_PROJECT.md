@@ -9,6 +9,25 @@ Le fasi sono tre:
 
 Ogni passaggio è parametrizzato con «corse» numerate, di prova o definitive, che si possono ripetere.
 
+## Strategia (03/12/2026)
+
+Indicazione di Filippo: prima di tutto l'integrazione **Project → programma**, con un meccanismo strutturato e continuo, non una copia una tantum.
+- Nel programma devono esserci tutti i dati che servono a Odoo: clienti e fornitori completi, piano dei conti, voci di spesa, cantieri e ogni anagrafica.
+- Il programma non fa adempimenti contabili e fiscali (solo il magazzino, da definire): fatture del ciclo attivo e passivo in Odoo.
+- Da Odoo tornano al programma la conciliazione con la fattura del fornitore arrivata dallo SdI e le informazioni su pagamenti e incassi.
+
+## Collegamento continuo Project → programma (v158)
+
+```
+Project (J:\Ditte\IGSA, .dbf)  --sola lettura-->  agente (PC/server in ufficio, ogni 15 min)  --HTTPS, solo differenze-->  programma: prj_rec (copia fedele)  --corse-->  anagrafiche e documenti  -->  Odoo
+```
+- **Agente** (`lib/modelli/prj_agente.py`, Python portatile + libreria dbfread): legge l'intestazione di tutti i `.dbf`, manda l'inventario, e per le tabelle attive e cambiate (data o dimensione del file) legge le righe, calcola l'impronta di ogni riga e manda solo nuove, cambiate ed eliminate, a lotti compressi. Tiene lo stato in `stato/`; se lo perde o non torna il conteggio, si riallinea con le chiavi del programma.
+- **Installazione** (`lib/modelli/prj_installa.ps1`): copia in C:\IGSA\AgenteProject, scarica Python portatile da python.org, usa il percorso di rete al posto dell'unità J:, prima prova, operazione pianificata «IGSA Agente Project» ogni 15 minuti con l'utente che vede la cartella.
+- **Programma**: API `prjc_sync` (codice dedicato `X-Token`, impronta e copia cifrata nelle impostazioni, mai nel codice); tabelle `prj_sync_tab` (elenco delle tabelle: attiva, chiave, righe, errori), `prj_rec` (una riga per record: tabella, chiave, impronta, dati JSON, eliminato), `prj_sync_log` (giri). Pagina Amministrazione → «Collegamento Project»: scarica l'agente, stato, tabelle da allineare e chiavi, dati di ogni tabella con ricerca, giri.
+- **Tabelle allineate di base**: tutte quelle sotto 5 MB più anagrafe, destinaz, conti, canvds, cdcedili, magart, mezzi, dipendenti, costi, pagament, aliquote, banclist, banche. Movimenti e documenti grandi (canrighe, docrig, doctes, righe, teste, scadenze, magmov…) si accendono dalla pagina.
+- **Chiave** delle righe: indicata nella pagina, altrimenti ID o CODICE se unici, altrimenti l'impronta della riga (destinaz: CODICECF,CODICEDES).
+- **Prossimi passi**: corse dalla copia alle anagrafiche del programma (clienti e fornitori completi per Odoo, piano dei conti, VDS, cantieri…), poi Odoo.
+
 ## Fonte: Project Edilizia (J:\Ditte\IGSA)
 
 Archivio Visual FoxPro (`.dbf` con memo `.fpt` e indici `.cdx`):
