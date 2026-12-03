@@ -141,6 +141,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 101) prj_tabelle($pdo, $T);   // v101: collegamento continuo con Project: copia fedele delle tabelle (prj_rec), elenco delle tabelle e giri dell'agente
     if ($v < 102) prj_tabelle_2($pdo);   // v102: indirizzo dell'agente nei giri del collegamento Project
     if ($v < 103) prj_tabelle_3($pdo, $T);   // v103: registro archiviato del collegamento Project: dettaglio per tabella di ogni giro, anomalie, origine e chi ha chiesto il giro
+    if ($v < 104) prji_tabelle($pdo, $T);   // v104: importazioni da Project nelle anagrafiche (corse di prova e definitive con il rapporto) e centri di costo
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

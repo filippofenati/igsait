@@ -223,6 +223,21 @@ case 'project_stato':
     $R['contatti'] = json_decode(impostazione('prj_contatti', '{}'), true); $R['richiestaDa'] = impostazione('prj_richiesta_da', ''); $R['oraServer'] = gmdate('c');
     esci(['ok' => true] + $R);
 
+case 'project_dati':
+    // copia di Project: righe di una tabella per l'analisi delle importazioni (sola lettura)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    $t = prj_nome((string)($in['tabella'] ?? '')); $da = max(0, (int)($in['da'] ?? 0)); $n = max(1, min(50000, (int)($in['quanti'] ?? 5000)));
+    $st = db()->prepare("SELECT chiave, dati FROM prj_rec WHERE tabella = ? AND eliminato IS NULL ORDER BY chiave LIMIT $n OFFSET $da"); $st->execute([$t]);
+    esci(['ok' => true, 'righe' => array_map(fn($r) => [$r['chiave'], json_decode($r['dati'], true)], $st->fetchAll())]);
+
+case 'project_corsa':
+    // importazione dalla copia di Project nelle anagrafiche: prova (rapporto) o definitiva; rapporto riga per riga in prj_corse_righe
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    $r = prji_corsa((int)($in['azienda'] ?? 1), (string)($in['archivio'] ?? ''), !empty($in['definitiva']), (string)($in['chi'] ?? 'aggiornamento') . ' (Project)');
+    $q = db()->prepare('SELECT oggetto, azione, COUNT(*) n FROM prj_corse_righe WHERE corsa_id = ? GROUP BY oggetto, azione'); $q->execute([$r['id']]);
+    $e = db()->prepare("SELECT oggetto, codice, descrizione, azione, dettaglio, motivo FROM prj_corse_righe WHERE corsa_id = ? AND (azione = 'scarto' OR id % 400 = 0) LIMIT 200"); $e->execute([$r['id']]);
+    esci(['ok' => true, 'corsa' => $r, 'conteggi' => $q->fetchAll(PDO::FETCH_ASSOC), 'esempi' => $e->fetchAll(PDO::FETCH_ASSOC)]);
+
 case 'rec_chiave':
     // chiave segreta delle API di Record Italia (GPS) salvata cifrata nelle impostazioni dell'azienda: non torna mai indietro
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';

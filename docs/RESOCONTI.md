@@ -9,6 +9,18 @@ L'agente non era installato sul PC (manca C:\IGSA\AgenteProject\python). Correzi
 - l'installazione sblocca i file scaricati, mostra gli errori in chiaro (es. Python non scaricabile da python.org) e aspetta Invio prima di chiudere la finestra.
 Riscaricare il pacchetto dalla pagina «Collegamento Project».
 
+## v165 — 03/12/2026 — importazioni da Project: prova di AQ, attuativi, ODL, cantieri e centri di costo
+
+Indicazioni di Filippo: centri di costo con lettere a parte, vince Project sui dati diversi; procedere con le importazioni.
+- **Nuova sezione** «Importazioni nelle anagrafiche» in Amministrazione → Collegamento Project: per ogni archivio «Prova» (rapporto senza scrivere nulla) ed «Esegui definitiva» (solo dopo una prova); rapporto riga per riga con nuovi, aggiornati (campo prima → dopo) e scartati con il motivo; tutto archiviato.
+- **Prova sui dati reali (03/12):**
+  - accordi quadro: 4 nuovi, 125 da aggiornare, 3 scartati; attuativi: 185 da aggiornare, 2 scartati; ODL: 11 nuovi, 6.288 da aggiornare, 2 scartati; cantieri: 117 nuovi, 12.199 da aggiornare, 5 scartati; 982 già uguali;
+  - cosa si aggiorna: codice Project su tutti i cantieri; CIG, importi e date di AQ, attuativi e ODL (prima vuoti); 1.864 descrizioni; 185 ODL e 202 cantieri chiusi in Project → «concluso» / non attivi; coordinate di 18 cantieri che non le avevano;
+  - il committente degli esistenti non cambia (strutture territoriali ANAS, punti vendita restano come nel programma);
+  - scarti: 3 accordi quadro senza cliente in Project (Ponte Scolo Calcarata A13, Lotto 2 Sogesid, «Altre commesse») e i loro livelli sotto; 3 cantieri sotto un livello «000» (DA ASSEGNARE, ODS 4 Figline) e 1 senza ODL;
+  - centri di costo: 2.901 nuovi (ZPM parco mezzi, AT1, GEN generali, MAG magazzino, IMM immobili…).
+- La definitiva si esegue dopo l'OK di Filippo.
+
 ## v164 — 03/12/2026 — primo giro dell'agente: 0 archivi letti
 
 Segnalazione di Filippo: dopo l'installazione e «Allinea adesso» il giro risulta «ok» ma con 0 tabelle.

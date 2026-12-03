@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2811,6 +2811,26 @@ case 'prjc_impostazioni':
     if (array_key_exists('principale', $in)) $set('prj_principale', mb_substr(trim((string)$in['principale']), 0, 80));
     registra('prjc_impostazioni', json_encode(array_intersect_key($in, ['orari' => 1, 'ip' => 1, 'subito' => 1, 'principale' => 1])));
     json_out(['ok' => true]);
+
+case 'prjc_corse':
+    // importazioni dalla copia di Project nelle anagrafiche: archivi e ultime corse (prova e definitive)
+    richiedi(['admin']);
+    $C = array_map(fn($r) => ['id' => (int)$r['id'], 'archivio' => $r['archivio'], 'tipo' => $r['tipo'], 'creato' => $r['creato'], 'creatoDa' => $r['creato_da'], 'durata' => $r['durata'] === null ? null : (float)$r['durata'],
+        'riepilogo' => json_decode($r['riepilogo'] ?? '{}', true) ?: (object)[], 'esito' => $r['esito'], 'messaggio' => $r['messaggio']], db()->query('SELECT * FROM prj_corse WHERE azienda_id = ' . AZ() . ' ORDER BY id DESC LIMIT 60')->fetchAll());
+    json_out(['archivi' => array_map(fn($k, $v) => ['codice' => $k, 'nome' => $v[0], 'descrizione' => $v[1]], array_keys(PRJI_ARCHIVI), PRJI_ARCHIVI), 'corse' => $C, 'azioni' => PRJI_AZIONI]);
+
+case 'prjc_corsa':
+    $u = richiedi(['admin']); $in = input(); $def = !empty($in['definitiva']);
+    $r = prji_corsa(AZ(), (string)($in['archivio'] ?? ''), $def, $u['username'] . ' (Project)');
+    registra('prjc_corsa', ($def ? 'definitiva ' : 'prova ') . ($in['archivio'] ?? '') . ' ' . json_encode($r));
+    json_out(['ok' => true] + $r);
+
+case 'prjc_corsa_righe':
+    richiedi(['admin']); $id = (int)($_GET['id'] ?? 0); $az = (string)($_GET['azione'] ?? ''); $q = trim((string)($_GET['q'] ?? '')); $pag = max(0, (int)($_GET['pag'] ?? 0));
+    $w = 'corsa_id = ?'; $p = [$id]; if ($az !== '') { $w .= ' AND azione = ?'; $p[] = $az; } if ($q !== '') { $w .= ' AND (codice LIKE ? OR descrizione LIKE ? OR motivo LIKE ?)'; array_push($p, "%$q%", "%$q%", "%$q%"); }
+    $st = db()->prepare("SELECT COUNT(*) FROM prj_corse_righe WHERE $w"); $st->execute($p); $n = (int)$st->fetchColumn();
+    $st = db()->prepare("SELECT * FROM prj_corse_righe WHERE $w ORDER BY id LIMIT 200 OFFSET " . ($pag * 200)); $st->execute($p);
+    json_out(['totale' => $n, 'righe' => array_map(fn($r) => ['oggetto' => $r['oggetto'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'azione' => $r['azione'], 'dettaglio' => json_decode($r['dettaglio'] ?? 'null', true), 'motivo' => $r['motivo']], $st->fetchAll())]);
 
 case 'prjc_registro':
     // registro archiviato dei giri (dettaglio per tabella) e delle anomalie, con filtri

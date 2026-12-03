@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v165 — Importazioni da Project nelle anagrafiche: AQ, attuativi, ODL, cantieri e centri di costo (schema 104)
+- `lib/prjimporta.php`: corse di prova (rapporto senza scrivere) e definitive (in transazione), archiviate in `prj_corse` e `prj_corse_righe` (una riga per nuovo, aggiornato o scartato, con i campi prima → dopo o il motivo); nuova tabella `centri_costo` (v104).
+- `prji_cdc()`: da `cdcedili`, codici di 12 cifre: livello 1 accordo quadro, 2 attuativo, 3 ODL, 4 cantiere. Esistenti: descrizione, CIG, importo, date, stato (STATOCDC 3 = concluso / cantiere non attivo) e collegamento al livello superiore se sbagliato, come in Project; coordinate del cantiere solo se mancano; codice Project sul cantiere. Il committente degli esistenti non cambia; lo stesso codice presente più volte nel programma (committenti diversi) si aggiorna su tutte le righe e i figli si collegano al padre dello stesso committente. Nuovi: committente dal cliente di Project (codice annotato nel cliente, P.IVA univoca o ragione sociale). Scarti con il motivo (cliente non indicato in Project, livello superiore scartato o assente).
+- `prji_centri()`: codici con lettere di `cdcedili` → `centri_costo` (livello, padre, gruppo = prime 3 lettere, attivo, note).
+- API `prjc_corse`, `prjc_corsa`, `prjc_corsa_righe`; `aggiorna.php` `project_corsa`, `project_dati`. Pagina «Collegamento Project» → «Importazioni nelle anagrafiche»: prova, definitiva (solo dopo una prova), rapporto con filtro ed esito.
+
 ### v164 — Agente Project 1.3.2: unità di rete e cartella non raggiungibile
 - `percorso_rete()`: un percorso con lettera di unità che non esiste per la sessione (operazione pianificata, PowerShell da amministratore) si trasforma nel percorso UNC di `HKCU\Network\<lettera>\RemotePath`.
 - Cartella assente o senza `.dbf`: errore del giro (inventario vuoto, `prj_fine` con errori generali → anomalia «errore»); con l'inventario vuoto niente anomalie «tabella sparita».
@@ -814,6 +820,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v162 | 03/12/2026 | 103 | api.php, assets/app.js, index.html, lib/core.php |
 | v163 | 03/12/2026 | 103 | aggiorna.php, assets/app.js, index.html, lib/prjsync.php |
 | v164 | 03/12/2026 | 103 | assets/app.js, index.html, lib/prjsync.php, lib/modelli/prj_agente.py, lib/modelli/prj_installa.ps1 |
+| v165 | 03/12/2026 | 104 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

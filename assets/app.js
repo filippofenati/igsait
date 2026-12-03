@@ -7882,8 +7882,29 @@ function renderPrjs(){const P=S.prjs,D=P.d,q=P.q.toLowerCase(),ult=D.corse[0];
    <p class="note">La chiave è il campo (o i campi separati da virgola) che identifica la riga; vuota = automatica (ID o CODICE se unici, altrimenti l'impronta della riga). Le tabelle piccole e le anagrafiche si allineano da sole; movimenti e documenti grandi si accendono qui.</p>
    ${P.vedi?prjsDatiHtml():""}
    ${prjsAnomalieHtml()}
+   ${prjsCorseHtml()}
    ${prjsRegistroHtml()}</div>`;
-  if(!S.prjs.reg)prjsRegistro()}
+  if(!S.prjs.reg)prjsRegistro();if(!S.prjs.corse)prjsCorse()}
+/* importazioni dalla copia di Project nelle anagrafiche: prova (rapporto senza scrivere) e definitiva */
+async function prjsCorse(){try{S.prjs.corse=await api("prjc_corse")}catch(err){toast(err.message);return}renderPrjs()}
+function prjsCorseHtml(){const P=S.prjs,C=P.corse;if(!C)return `<h3 style="margin-top:14px">Importazioni nelle anagrafiche</h3><p class="note">Caricamento…</p>`;
+  const rie=r=>Object.entries(C.azioni).filter(([k])=>r[k]!=null).map(([k,v])=>`<span class="pill ${k==="nuovo"?"ok":k==="aggiorna"?"warn":k==="scarto"?"bad":"rule"}">${v}: ${(r[k]||0).toLocaleString("it-IT")}</span>`).join(" ");
+  return `<h3 style="margin-top:14px">Importazioni nelle anagrafiche</h3>
+   <p class="note">Dalla copia di Project alle anagrafiche del programma. La <b>prova</b> calcola cosa cambierebbe senza scrivere nulla; la <b>definitiva</b> scrive (vince Project sui dati amministrativi; il committente di AQ, attuativi, ODL e cantieri già nel programma non cambia). Ogni corsa resta archiviata con il rapporto riga per riga.</p>
+   <table class="simple" style="font-size:12.5px"><thead><tr><th>Archivio</th><th>Ultima prova</th><th>Ultima definitiva</th><th></th></tr></thead><tbody>
+   ${C.archivi.map(a=>{const pr=C.corse.find(c=>c.archivio===a.codice&&c.tipo==="prova"),de=C.corse.find(c=>c.archivio===a.codice&&c.tipo==="definitiva");
+     const cel=c=>c?`<a href="#" data-prjcorsa="${c.id}">${itDateTime(c.creato)} · ${esc(c.creatoDa)}</a>${c.esito!=="ok"?` <span class="pill bad">${esc(c.esito)}</span> <span class="over">${esc(c.messaggio)}</span>`:`<br>${rie(c.riepilogo)}`}`:`<span class="note">mai</span>`;
+     return `<tr><td><b>${esc(a.nome)}</b><br><span class="note">${esc(a.descrizione)}</span></td><td>${cel(pr)}</td><td>${cel(de)}</td>
+       <td style="white-space:nowrap"><button class="btn small" type="button" data-prjprova="${a.codice}">▶ Prova</button> <button class="btn small primary" type="button" data-prjdef="${a.codice}" ${pr?"":"disabled title='Fai prima una prova'"}>Esegui definitiva</button></td></tr>`}).join("")}</tbody></table>
+   ${P.cv?prjsCorsaHtml():""}`}
+function prjsCorsaHtml(){const V=S.prjs.cv,C=S.prjs.corse,c=C.corse.find(x=>x.id===V.id)||{},R=V.r;
+  const det=d=>!d?"":Object.entries(d).map(([k,x])=>Array.isArray(x)?`<b>${esc(k)}</b>: ${esc(x[0]==null||x[0]===""?"—":String(x[0]))} → ${esc(x[1]==null||x[1]===""?"—":String(x[1]))}`:`<b>${esc(k)}</b>: ${esc(String(x??""))}`).join("<br>");
+  return `<div id="prjsCV" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:10px 0"><div class="rowflex"><b>Corsa ${V.id} · ${esc((C.archivi.find(a=>a.codice===c.archivio)||{}).nome||"")} · ${esc(c.tipo||"")} ${c.creato?itDateTime(c.creato):""}</b>
+    <span class="actions"><select id="prjsCVA" data-nosearch="1"><option value="">tutte le righe</option>${Object.entries(C.azioni).filter(([k])=>k!=="uguale").map(([k,v])=>`<option value="${k}" ${V.azione===k?"selected":""}>${v}</option>`).join("")}</select><input id="prjsCVQ" value="${esc(V.q)}" placeholder="cerca codice o descrizione…"><button class="btn small" type="button" id="prjsCVC">Cerca</button><button class="btn small" type="button" id="prjsCVX">Chiudi</button></span></div>
+   ${!R?`<p class="note">Caricamento…</p>`:`<p class="note">${R.totale.toLocaleString("it-IT")} righe${R.totale>200?` · pagina ${V.pag+1} di ${Math.ceil(R.totale/200)} <button class="btn small" type="button" data-prjcvp="-1" ${V.pag?"":"disabled"}>‹</button> <button class="btn small" type="button" data-prjcvp="1" ${(V.pag+1)*200>=R.totale?"disabled":""}>›</button>`:""} · le righe uguali non sono elencate</p>
+   <div style="overflow:auto;max-height:60vh"><table class="simple" style="font-size:12px"><thead><tr><th>Oggetto</th><th>Codice</th><th>Descrizione</th><th>Esito</th><th>Cosa cambia / motivo</th></tr></thead><tbody>
+   ${R.righe.map(r=>`<tr><td>${esc({aq:"Accordo quadro",att:"Attuativo",odl:"ODL",cantiere:"Cantiere",centro:"Centro di costo"}[r.oggetto]||r.oggetto)}</td><td>${esc(r.codice)}</td><td>${esc(r.descrizione)}</td><td><span class="pill ${r.azione==="nuovo"?"ok":r.azione==="aggiorna"?"warn":"bad"}">${esc(C.azioni[r.azione]||r.azione)}</span></td><td>${det(r.dettaglio)}${r.motivo?`<div class="${r.azione==="scarto"?"over":"note"}">${esc(r.motivo)}</div>`:""}</td></tr>`).join("")||`<tr><td colspan="5" class="note">Nessuna riga.</td></tr>`}</tbody></table></div>`}</div>`}
+async function prjsCorsaRighe(){const V=S.prjs.cv;V.r=null;renderPrjs();try{V.r=await api("prjc_corsa_righe",undefined,`&id=${V.id}&azione=${V.azione}&q=${encodeURIComponent(V.q)}&pag=${V.pag}`)}catch(err){toast(err.message);return}renderPrjs();const el=$("prjsCV");if(el)el.scrollIntoView({block:"nearest"})}
 const PRJ_ORIG={orario:"agli orari",richiesta:"richiesto dalla pagina",manuale:"lanciato a mano",riserva:"agente di riserva"};
 function prjsAnomalieHtml(){const D=S.prjs.d,A=D.anomalie||[];if(!A.length)return `<p class="note" style="margin-top:12px">✔ Nessuna anomalia da vedere.</p>`;
   return `<div style="border:2px solid var(--bad);border-radius:10px;padding:8px 10px;margin:12px 0"><div class="rowflex"><b>Anomalie da vedere (${A.length})</b><button class="btn small" type="button" id="prjsViste">Segna tutte come viste</button></div>
@@ -7907,12 +7928,21 @@ function prjsDatiHtml(){const V=S.prjs.vedi,t=S.prjs.d.tabelle.find(x=>x.tabella
    <div style="overflow:auto;max-height:60vh"><table class="simple" style="font-size:12px"><thead><tr><th>Chiave</th>${campi.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
    ${V.r.righe.map(r=>`<tr><td><b>${esc(r.chiave.length>30?r.chiave.slice(0,12)+"…":r.chiave)}</b></td>${campi.map(c=>{const v=r.dati[c];return `<td style="white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis" title="${esc(v==null?"":String(v))}">${esc(v==null?"":String(v))}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`}</div>`}
 async function prjsDati(){const V=S.prjs.vedi;V.r=null;renderPrjs();try{V.r=await api("prjc_dati",undefined,`&tabella=${encodeURIComponent(V.tabella)}&pag=${V.pag}&q=${encodeURIComponent(V.q)}`)}catch(err){toast(err.message);return}renderPrjs();const el=$("prjsDati");if(el)el.scrollIntoView({block:"nearest"})}
-$("prjsBox").addEventListener("click",async e=>{const tr=e.target.closest("tr[data-prjgiro]");if(tr&&S.prjs){S.prjs.aperto=S.prjs.aperto===+tr.dataset.prjgiro?null:+tr.dataset.prjgiro;renderPrjs();return}
+$("prjsBox").addEventListener("click",async e=>{const lk=e.target.closest("a[data-prjcorsa]");if(lk&&S.prjs){e.preventDefault();S.prjs.cv={id:+lk.dataset.prjcorsa,azione:"",q:"",pag:0,r:null};prjsCorsaRighe();return}
+  const tr=e.target.closest("tr[data-prjgiro]");if(tr&&S.prjs){S.prjs.aperto=S.prjs.aperto===+tr.dataset.prjgiro?null:+tr.dataset.prjgiro;renderPrjs();return}
   const b=e.target.closest("button");if(!b||!S.prjs)return;const P=S.prjs;
   try{
-    if(b.id==="prjsAgg"){P.reg=null;prjsApri();return}
+    if(b.id==="prjsAgg"){P.reg=null;P.corse=null;prjsApri();return}
     if(b.id==="prjsViste"||b.dataset.prjvista){await api("prjc_anomalie_viste",{ids:b.dataset.prjvista?[+b.dataset.prjvista]:P.d.anomalie.map(a=>a.id)});P.reg=null;prjsApri();return}
     if(b.id==="prjsRXls"){prjsXls();return}
+    if(b.dataset.prjprova||b.dataset.prjdef){const a=b.dataset.prjprova||b.dataset.prjdef,def=!!b.dataset.prjdef,nome=(P.corse.archivi.find(x=>x.codice===a)||{}).nome;
+      if(def&&!(await ask(`Eseguire l'importazione DEFINITIVA di «${nome}»? Le anagrafiche del programma vengono aggiornate come nell'ultima prova (ricalcolata adesso sulla copia di Project).`,"Esegui definitiva")))return;
+      b.disabled=true;b.textContent="In corso…";const r=await api("prjc_corsa",{archivio:a,definitiva:def});
+      toast(`${def?"Importazione eseguita":"Prova eseguita"}: ${r.nuovo} nuovi, ${r.aggiorna} aggiornati, ${r.scarto} scartati, ${r.uguale} uguali.`,8000);
+      P.corse=null;P.cv={id:r.id,azione:"",q:"",pag:0,r:null};await prjsCorse();prjsCorsaRighe();return}
+    if(b.id==="prjsCVX"){P.cv=null;renderPrjs();return}
+    if(b.id==="prjsCVC"){P.cv.q=$("prjsCVQ").value;P.cv.pag=0;prjsCorsaRighe();return}
+    if(b.dataset.prjcvp){P.cv.pag+=+b.dataset.prjcvp;prjsCorsaRighe();return}
     if(b.id==="prjsImp"){await api("prjc_impostazioni",{orari:$("prjsOrari").value,ip:$("prjsIp").value,principale:$("prjsPrinc").value});toast("Impostazioni salvate");prjsApri();return}
     if(b.id==="prjsSubito"){await api("prjc_impostazioni",{subito:1});toast("Giro richiesto: l'agente parte entro 15 minuti.",5000);prjsApri();return}
     if(b.id==="prjsCod"){if(!(await ask("Creare un nuovo codice per l'agente? Quello installato smette di funzionare finché non riscarichi il pacchetto e lo reinstalli.","Nuovo codice")))return;await api("prjc_codice_nuovo",{});toast("Nuovo codice creato: riscarica l'agente.");return}
@@ -7923,6 +7953,7 @@ $("prjsBox").addEventListener("click",async e=>{const tr=e.target.closest("tr[da
   }catch(err){toast(err.message)}});
 $("prjsBox").addEventListener("change",async e=>{const x=e.target,P=S.prjs;if(!P)return;
   if(x.id==="prjsQ"){P.q=x.value;renderPrjs();return}
+  if(x.id==="prjsCVA"){P.cv.azione=x.value;P.cv.pag=0;prjsCorsaRighe();return}
   if(["prjsRDal","prjsRAl","prjsRTab","prjsRAn"].includes(x.id)){const F=P.regF;F.dal=$("prjsRDal").value;F.al=$("prjsRAl").value;F.tabella=$("prjsRTab").value;F.anomalie=$("prjsRAn").checked;P.reg=null;renderPrjs();prjsRegistro();return}if(x.id==="prjsSolo"){P.solo=x.value;renderPrjs();return}
   const tab=x.dataset.prjatt||x.dataset.prjch||x.dataset.prjnote;if(!tab)return;const t=P.d.tabelle.find(y=>y.tabella===tab);if(!t)return;
   if(x.dataset.prjatt)t.attiva=x.checked?1:0;if(x.dataset.prjch)t.chiave=x.value.toUpperCase();if(x.dataset.prjnote)t.note=x.value;
