@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v163 — 03/12/2026 — giro di Project chiesto ma senza esito
+
+Segnalazione di Filippo: un giro di importazione da Project fatto partire non dà esito.
+- **Causa:** la richiesta «Allinea adesso» è registrata (03/12 alle 15:51, da andrea.pinza), ma nessun agente si è mai collegato al programma: nessun giro, nessun contatto. L'agente non è installato o, se installato, non riesce a collegarsi a igsait.com.
+- **Correzione:** la pagina ora lo dice chiaramente («nessun agente si è mai collegato») invece di «parte entro 15 minuti», mostra l'ultimo contatto di ogni agente e dopo 30 minuti segnala l'anomalia con la causa probabile.
+
 ## v162 — 03/12/2026 — documenti dei mezzi dentro «Mezzi e attrezzature»
 
 Osservazione di Filippo: «Documenti dei mezzi» e «Mezzi e attrezzature» erano due funzioni ridondanti; meglio portare i documenti nei mezzi e attrezzature.

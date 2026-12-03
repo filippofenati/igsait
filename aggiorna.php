@@ -215,6 +215,14 @@ case 'personale_doc':
     if (isset($in['personale'])) $R['personale'] = str_personale_importa($az, (array)$in['personale'], 'importazione da Project');
     esci(['ok' => true] + $R);
 
+case 'project_stato':
+    // collegamento Project: stato, ultimi giri con il registro, anomalie, contatti degli agenti (nessun codice)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    $R = prj_stato(); $R['tabelle'] = array_values(array_filter($R['tabelle'], fn($t) => $t['attiva'] || $t['errore'])); foreach ($R['tabelle'] as &$t) unset($t['campi']); unset($t);
+    $R['ultimi'] = db()->query('SELECT id, inizio, fine, agente, ip, origine, esito, tabelle, letti, nuovi, messaggio, RIGHT(COALESCE(registro, ""), 3000) registro FROM prj_sync_log ORDER BY id DESC LIMIT 5')->fetchAll(PDO::FETCH_ASSOC);
+    $R['contatti'] = json_decode(impostazione('prj_contatti', '{}'), true); $R['richiestaDa'] = impostazione('prj_richiesta_da', ''); $R['oraServer'] = gmdate('c');
+    esci(['ok' => true] + $R);
+
 case 'rec_chiave':
     // chiave segreta delle API di Record Italia (GPS) salvata cifrata nelle impostazioni dell'azienda: non torna mai indietro
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';

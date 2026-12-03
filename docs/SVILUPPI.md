@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v163 — Collegamento Project: richiesta in attesa senza agente
+- Se si chiede un giro ma nessun agente si è mai collegato, la pagina lo dice (al posto di «parte entro 15 minuti») e dopo 30 minuti c'è l'anomalia «Richiesta non eseguita» con la causa probabile. Nella pagina l'ultimo contatto di ogni agente.
+- `aggiorna.php` azione `project_stato` (stato, ultimi giri con il registro, anomalie, contatti degli agenti; nessun codice) per la diagnosi a distanza.
+
 ### v162 — Documenti dei mezzi dentro «Mezzi e attrezzature»
 - Tolta la pagina separata «Documenti dei mezzi» (vista `strmezzidoc`): i documenti stanno nella scheda del mezzo o dell'attrezzatura (`renderSrsEd`, area `#srsMz`, sotto l'anagrafica, fuori dal suo modulo) con scadenze, modello e manuali, eventi e albero dei documenti (`renderMzDocs`, `mzDocsCarica`).
 - Nell'elenco: «📄 Riepilogo documenti» (griglia mezzi × tipi con scadenze colorate e filtri, `mzRiepilogo`/`renderMzRiep`) e «⚙ Tipi di documento» (`renderMzConf` nella stessa pagina).
@@ -803,6 +807,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v160 | 03/12/2026 | 102 | api.php, assets/app.js, index.html, lib/prjsync.php, lib/modelli/prj_agente.py |
 | v161 | 03/12/2026 | 103 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/prjsync.php, lib/riorganizza.php, lib/modelli/prj_agente.py |
 | v162 | 03/12/2026 | 103 | api.php, assets/app.js, index.html, lib/core.php |
+| v163 | 03/12/2026 | 103 | aggiorna.php, assets/app.js, index.html, lib/prjsync.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -82,7 +82,12 @@ function prj_controlli(): array
     foreach ($pdo->query("SELECT id, agente, inizio FROM prj_sync_log WHERE fine IS NULL AND inizio < UTC_TIMESTAMP() - INTERVAL 3 HOUR")->fetchAll() as $g) {
         $pdo->prepare("UPDATE prj_sync_log SET fine = UTC_TIMESTAMP(), esito = 'interrotto' WHERE id = ?")->execute([$g['id']]);
         prj_anomalia('giro_interrotto', 'Il giro ' . $g['id'] . ' iniziato il ' . $g['inizio'] . ' UTC non si è concluso (agente spento o rete caduta durante il giro).', 'errore', ['run' => (int)$g['id'], 'agente' => $g['agente'], 'chiave' => 'int' . $g['id']]); $n++; }
-    $primo = $pdo->query('SELECT MIN(inizio) FROM prj_sync_log')->fetchColumn(); if (!$primo) return ['controlli' => $n];   // agente non ancora installato
+    $primo = $pdo->query('SELECT MIN(inizio) FROM prj_sync_log')->fetchColumn();
+    if (!$primo) {   // nessun agente ha mai fatto un giro: si segnala solo la richiesta rimasta in attesa
+        $rich = impostazione('prj_richiesta', '');
+        if ($rich !== '' && strtotime($rich . ' UTC') < time() - 1800 && !(json_decode(impostazione('prj_contatti', '{}'), true) ?: [])) {
+            prj_anomalia('richiesta_non_eseguita', 'Il giro chiesto il ' . $rich . ' UTC non è partito: nessun agente si è mai collegato al programma (agente non installato, o installato ma senza accesso a internet verso igsait.com).', 'errore', ['chiave' => 'rich' . $rich]); $n++; }
+        return ['controlli' => $n]; }
     foreach ([0, 1] as $g) foreach (array_filter(array_map('trim', explode(',', impostazione('prj_orari', PRJ_ORARI)))) as $o) {
         if (!preg_match('/^(\d\d):(\d\d)$/', $o, $m)) continue; $slot = $ora->modify("-$g day")->setTime((int)$m[1], (int)$m[2]);
         if ($ora->getTimestamp() - $slot->getTimestamp() < 90 * 60 || $ora->getTimestamp() - $slot->getTimestamp() > 36 * 3600 || $slot->getTimestamp() < strtotime($primo . ' UTC')) continue;
@@ -222,7 +227,7 @@ function prj_stato(): array
         $pdo->query('SELECT * FROM prj_sync_log ORDER BY id DESC LIMIT 30')->fetchAll());
     $A = tabella_esiste('prj_sync_anomalie') ? array_map('prj_anomalia_json', $pdo->query("SELECT * FROM prj_sync_anomalie WHERE vista_il IS NULL AND tipo <> 'richiesta' ORDER BY id DESC LIMIT 200")->fetchAll()) : [];
     return ['tabelle' => $T, 'corse' => $L, 'anomalie' => $A, 'tipiAnomalia' => PRJ_ANOMALIE, 'codice' => impostazione('prj_sync_token', '') !== '', 'versioneAgente' => PRJ_AGENTE_VERSIONE,
-        'orari' => impostazione('prj_orari', PRJ_ORARI), 'principale' => impostazione('prj_principale', ''), 'agenti' => $pdo->query("SELECT agente, MAX(inizio) u FROM prj_sync_log WHERE agente <> '' GROUP BY agente ORDER BY u DESC")->fetchAll(PDO::FETCH_COLUMN), 'ip' => impostazione('prj_ip', ''), 'richiesta' => impostazione('prj_richiesta', ''),
+        'orari' => impostazione('prj_orari', PRJ_ORARI), 'contatti' => (object)(json_decode(impostazione('prj_contatti', '{}'), true) ?: []), 'principale' => impostazione('prj_principale', ''), 'agenti' => $pdo->query("SELECT agente, MAX(inizio) u FROM prj_sync_log WHERE agente <> '' GROUP BY agente ORDER BY u DESC")->fetchAll(PDO::FETCH_COLUMN), 'ip' => impostazione('prj_ip', ''), 'richiesta' => impostazione('prj_richiesta', ''),
         'totale' => (int)$pdo->query('SELECT COUNT(*) FROM prj_rec WHERE eliminato IS NULL')->fetchColumn()];
 }
 function prj_anomalia_json(array $r): array
