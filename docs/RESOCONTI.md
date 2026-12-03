@@ -2,6 +2,24 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v161 — 03/12/2026 — registro archiviato delle acquisizioni da Project
+
+Richiesta di Filippo: archiviare nel programma i log dell'acquisizione dei dati da Project, per verificare che le operazioni siano andate bene o se ci sono state anomalie, anche per i giri chiesti a mano.
+- **Registro delle acquisizioni** (Amministrazione → Collegamento Project), archiviato senza cancellazioni:
+  - per ogni giro: inizio e fine, origine (agli orari, richiesto dalla pagina con il nome di chi l'ha chiesto, lanciato a mano, agente di riserva), computer, indirizzo, tabelle, righe lette, nuove, cambiate, eliminate, esito;
+  - cliccando il giro: il dettaglio di ogni tabella cambiata (righe lette in Project, nuove, cambiate, eliminate, righe nella copia, secondi, esito) e il registro completo dell'agente;
+  - filtri per periodo, tabella e «solo giri con errori o anomalie»; esportazione in Excel.
+- **Anomalie riconosciute da sole:**
+  - errori su una tabella o file di Project illeggibile;
+  - righe nella copia diverse da quelle lette;
+  - molte righe eliminate in un solo giro (più del 20%);
+  - tabella sparita dalla cartella di Project;
+  - collegamento rifiutato (codice sbagliato o indirizzo non abilitato);
+  - giro non partito all'orario, giro interrotto, «Allinea adesso» non eseguito entro un'ora, agente che non si collega da 2 ore.
+- **Avvisi:** le anomalie compaiono in cima alla pagina («Anomalie da vedere», da segnare come viste); gli errori arrivano anche nelle notifiche 🔔 degli amministratori.
+
+Provato in locale: giro normale, file illeggibile, metà delle righe eliminate, codice sbagliato, giro interrotto, giro mancato all'orario, dettaglio, registro dell'agente. Pubblicato (schema 103).
+
 ## v160 — 03/12/2026 — agente su due PC, livelli dei cantieri
 
 Indicazioni di Filippo: agente su due PC (il suo e quello della control room, sempre acceso); cantieri di Project a 4 livelli → AQ, attuativi, ODL e cantieri.

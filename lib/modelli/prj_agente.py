@@ -10,13 +10,17 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.2'
+VERSIONE = '1.3'
 LOTTO = 1500
+
+
+REGISTRO = []  # righe del giro, mandate al programma alla fine (registro archiviato)
 
 
 def log(msg):
     riga = '%s %s' % (datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), msg)
     print(riga)
+    REGISTRO.append(riga)
     try:
         p = os.path.join(QUI, 'prj_agente.log')
         if os.path.exists(p) and os.path.getsize(p) > 5_000_000:
@@ -150,6 +154,7 @@ def chiavi_server(tab):
 
 
 def sincronizza(run, t, forza):
+    inizio = time.time()
     tab, file = t['tabella'], t['file']
     p = os.path.join(CARTELLA, file)
     st = os.stat(p)
@@ -180,7 +185,8 @@ def sincronizza(run, t, forza):
     pezzi = [su[i:i + LOTTO] for i in range(0, len(su), LOTTO)] or [[]]
     for i, pz in enumerate(pezzi):
         ultimo = i == len(pezzi) - 1
-        r = chiama('lotto', {'run': run, 'tabella': tab, 'upsert': pz, 'elimina': giu if ultimo else [], 'fine': ultimo, 'chiaveUsata': ','.join(chiave) or '(impronta)'})
+        r = chiama('lotto', {'run': run, 'tabella': tab, 'upsert': pz, 'elimina': giu if ultimo else [], 'fine': ultimo, 'chiaveUsata': ','.join(chiave) or '(impronta)',
+                             'letti': len(nuovo), 'durata': round(time.time() - inizio, 1)})
         for x in n:
             n[x] += r.get(x, 0)
     stato_salva(tab, {'mtime': st.st_mtime, 'size': st.st_size, 'chiave': chiave, 'chiaveRichiesta': t['chiave'], 'hash': nuovo})
@@ -193,6 +199,7 @@ def main():
         return 2
     forza = '--tutto' in sys.argv
     solo = sys.argv[sys.argv.index('--tabella') + 1].lower() if '--tabella' in sys.argv else None
+    origine = 'manuale'
     if not ('--subito' in sys.argv or forza or solo):
         try:
             o = chiama('ordine', query='&agente=' + urllib.parse.quote(socket.gethostname()))
@@ -201,6 +208,7 @@ def main():
             return 1
         if not o.get('esegui'):
             return 0  # non è ora: nessun giro
+        origine = o.get('origine', 'orario')
         log('Giro: %s' % o.get('motivo', ''))
     blocco = os.path.join(QUI, 'in_corso.lock')
     if os.path.exists(blocco) and time.time() - os.path.getmtime(blocco) < 3 * 3600:
@@ -216,8 +224,9 @@ def main():
                 s = os.stat(p)
                 inv.append({'file': os.path.basename(p), 'dimensione': s.st_size, 'modificato': int(s.st_mtime), 'righe': n, 'campi': campi})
             except Exception as e:
+                inv.append({'file': os.path.basename(p), 'errore': str(e)[:300]})
                 errori.append('%s: %s' % (os.path.basename(p), e))
-        r = chiama('inventario', {'agente': socket.gethostname(), 'versione': VERSIONE, 'cartella': CARTELLA, 'tabelle': inv})
+        r = chiama('inventario', {'agente': socket.gethostname(), 'versione': VERSIONE, 'cartella': CARTELLA, 'tabelle': inv, 'origine': origine})
         run = r['run']
         log('Giro %s: %d archivi, %d da tenere allineati' % (run, len(inv), len(r['tabelle'])))
         for t in r['tabelle']:
@@ -232,8 +241,8 @@ def main():
                 errT[t['tabella']] = str(e)[:400]
                 errori.append('%s: %s' % (t['tabella'], e))
                 log('  ERRORE %s: %s' % (t['tabella'], e))
-        chiama('fine', {'run': run, 'errori': errori, 'erroriTabelle': errT})
         log('Fine del giro %s (%d errori)' % (run, len(errori)))
+        chiama('fine', {'run': run, 'errori': errori, 'erroriTabelle': errT, 'registro': '\n'.join(REGISTRO)})
         return 1 if errori else 0
     except Exception as e:
         log('ERRORE: %s\n%s' % (e, traceback.format_exc()))

@@ -45,6 +45,10 @@ Il codice Project resta il riferimento in tutte e quattro le anagrafiche; AQ, at
 
 L'agente si installa su più computer (es. PC della control room sempre acceso e portatile di Filippo). Uno è il principale; gli altri fanno il giro solo se il principale non l'ha fatto entro 30 minuti. Un giro alla volta.
 
+## Registro e anomalie
+
+Ogni acquisizione resta archiviata nel programma (Amministrazione → Collegamento Project → Registro): giro (quando, origine, chi l'ha chiesto, agente, indirizzo), dettaglio per tabella (righe lette, nuove, cambiate, eliminate, righe nella copia, durata, esito) e registro dell'agente. Le anomalie (errori, conteggi che non tornano, eliminazioni massive, tabelle sparite o illeggibili, accessi rifiutati, giri mancati o interrotti, richieste non eseguite, agente fermo) si segnano come viste e gli errori arrivano agli amministratori nelle notifiche. Esportazione in Excel.
+
 ## Fonte: Project Edilizia (J:\Ditte\IGSA)
 
 Archivio Visual FoxPro (`.dbf` con memo `.fpt` e indici `.cdx`):

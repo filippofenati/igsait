@@ -7,7 +7,7 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.2';
+const PRJ_AGENTE_VERSIONE = '1.3';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
@@ -49,11 +49,65 @@ function prj_pacchetto(): string
 }
 /** v102: indirizzo da cui arriva l'agente nei giri. */
 function prj_tabelle_2(PDO $pdo): void { if (!colonna_esiste('prj_sync_log', 'ip')) $pdo->exec("ALTER TABLE prj_sync_log ADD ip VARCHAR(45) NOT NULL DEFAULT '' AFTER versione"); }
+/** v103: registro dettagliato (una riga per tabella e giro) e anomalie, archiviati senza scadenza. */
+function prj_tabelle_3(PDO $pdo, string $T): void
+{
+    foreach (["origine VARCHAR(20) NOT NULL DEFAULT ''", "richiesto_da VARCHAR(60) NOT NULL DEFAULT ''", "letti INT NOT NULL DEFAULT 0", "anomalie INT NOT NULL DEFAULT 0", "registro TEXT NULL"] as $c) {
+        $n = strtok($c, ' '); if (!colonna_esiste('prj_sync_log', $n)) $pdo->exec("ALTER TABLE prj_sync_log ADD $c"); }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS prj_sync_det (id INT AUTO_INCREMENT PRIMARY KEY, run_id INT NOT NULL, tabella VARCHAR(60) NOT NULL, letti INT NOT NULL DEFAULT 0, nuovi INT NOT NULL DEFAULT 0, cambiati INT NOT NULL DEFAULT 0,
+        eliminati INT NOT NULL DEFAULT 0, righe_copia INT NOT NULL DEFAULT 0, durata DECIMAL(9,1) NULL, esito VARCHAR(12) NOT NULL DEFAULT 'ok', messaggio VARCHAR(1000) NOT NULL DEFAULT '', creato DATETIME NOT NULL,
+        KEY k_prjd_run (run_id), KEY k_prjd_tab (tabella, creato), CONSTRAINT fk_prjd_run FOREIGN KEY (run_id) REFERENCES prj_sync_log(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS prj_sync_anomalie (id INT AUTO_INCREMENT PRIMARY KEY, quando DATETIME NOT NULL, tipo VARCHAR(30) NOT NULL, livello VARCHAR(10) NOT NULL DEFAULT 'avviso', run_id INT NULL,
+        agente VARCHAR(80) NOT NULL DEFAULT '', tabella VARCHAR(60) NOT NULL DEFAULT '', messaggio VARCHAR(1000) NOT NULL DEFAULT '', chiave VARCHAR(120) NULL, vista_da VARCHAR(60) NOT NULL DEFAULT '', vista_il DATETIME NULL,
+        UNIQUE KEY u_prja (chiave), KEY k_prja (quando)) $T");
+}
+const PRJ_ANOMALIE = ['errore' => 'Errore in una tabella', 'giro_mancato' => 'Giro non eseguito all\'orario', 'giro_interrotto' => 'Giro interrotto', 'richiesta_non_eseguita' => 'Richiesta non eseguita',
+    'agente_assente' => 'Agente non raggiungibile', 'conteggio' => 'Righe della copia diverse da quelle lette', 'eliminazioni' => 'Molte righe eliminate in un giro', 'accesso_negato' => 'Accesso rifiutato (codice o indirizzo)',
+    'tabella_sparita' => 'Tabella non più presente in Project', 'richiesta' => 'Giro richiesto a mano'];
+/** Registra un'anomalia (o un evento): con $chiave non si ripete la stessa; per gli errori avvisa gli amministratori nelle notifiche. */
+function prj_anomalia(string $tipo, string $msg, string $livello = 'avviso', array $x = []): void
+{
+    $st = db()->prepare('INSERT IGNORE INTO prj_sync_anomalie (quando, tipo, livello, run_id, agente, tabella, messaggio, chiave) VALUES (UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?)');
+    $st->execute([$tipo, $livello, $x['run'] ?? null, mb_substr((string)($x['agente'] ?? ''), 0, 80), mb_substr((string)($x['tabella'] ?? ''), 0, 60), mb_substr($msg, 0, 1000), $x['chiave'] ?? null]);
+    if ($st->rowCount() && $livello === 'errore') {
+        $n = db()->prepare('INSERT INTO notifiche (utente_id, ts, testo) VALUES (?, UTC_TIMESTAMP(), ?)');
+        foreach (db()->query("SELECT id FROM utenti WHERE ruolo = 'admin' AND attivo = 1")->fetchAll(PDO::FETCH_COLUMN) as $u) $n->execute([$u, mb_substr('Collegamento Project: ' . (PRJ_ANOMALIE[$tipo] ?? $tipo) . ' — ' . $msg, 0, 500)]);
+    }
+}
+/** Controlli periodici (cron, richieste al programma, contatti dell'agente): giri mancati o interrotti, richieste non eseguite, agente assente. */
+function prj_controlli(): array
+{
+    if (!tabella_esiste('prj_sync_anomalie') || impostazione('prj_sync_token', '') === '') return [];
+    $pdo = db(); $tz = new DateTimeZone('Europe/Rome'); $utc = new DateTimeZone('UTC'); $ora = new DateTimeImmutable('now', $tz); $n = 0;
+    foreach ($pdo->query("SELECT id, agente, inizio FROM prj_sync_log WHERE fine IS NULL AND inizio < UTC_TIMESTAMP() - INTERVAL 3 HOUR")->fetchAll() as $g) {
+        $pdo->prepare("UPDATE prj_sync_log SET fine = UTC_TIMESTAMP(), esito = 'interrotto' WHERE id = ?")->execute([$g['id']]);
+        prj_anomalia('giro_interrotto', 'Il giro ' . $g['id'] . ' iniziato il ' . $g['inizio'] . ' UTC non si è concluso (agente spento o rete caduta durante il giro).', 'errore', ['run' => (int)$g['id'], 'agente' => $g['agente'], 'chiave' => 'int' . $g['id']]); $n++; }
+    $primo = $pdo->query('SELECT MIN(inizio) FROM prj_sync_log')->fetchColumn(); if (!$primo) return ['controlli' => $n];   // agente non ancora installato
+    foreach ([0, 1] as $g) foreach (array_filter(array_map('trim', explode(',', impostazione('prj_orari', PRJ_ORARI)))) as $o) {
+        if (!preg_match('/^(\d\d):(\d\d)$/', $o, $m)) continue; $slot = $ora->modify("-$g day")->setTime((int)$m[1], (int)$m[2]);
+        if ($ora->getTimestamp() - $slot->getTimestamp() < 90 * 60 || $ora->getTimestamp() - $slot->getTimestamp() > 36 * 3600 || $slot->getTimestamp() < strtotime($primo . ' UTC')) continue;
+        $su = $slot->setTimezone($utc)->format('Y-m-d H:i:s');
+        if (!$pdo->query("SELECT COUNT(*) FROM prj_sync_log WHERE inizio >= '$su' AND inizio < '$su' + INTERVAL 6 HOUR")->fetchColumn()) {
+            prj_anomalia('giro_mancato', 'Nessun giro dopo l\'orario delle ' . $slot->format('H:i') . ' del ' . $slot->format('d/m/Y') . '.', 'errore', ['chiave' => 'slot' . $slot->format('YmdHi')]); $n++; } }
+    $rich = impostazione('prj_richiesta', '');
+    if ($rich !== '' && strtotime($rich . ' UTC') < time() - 3600 && !$pdo->query("SELECT COUNT(*) FROM prj_sync_log WHERE inizio >= " . $pdo->quote($rich))->fetchColumn()) {
+        prj_anomalia('richiesta_non_eseguita', 'Il giro chiesto il ' . $rich . ' UTC non è partito entro un\'ora.', 'errore', ['chiave' => 'rich' . $rich]); $n++; }
+    $C = json_decode(impostazione('prj_contatti', '{}'), true) ?: [];
+    foreach ($C as $ag => $t) if ($t < time() - 2 * 3600 && $t > time() - 7 * 86400) { prj_anomalia('agente_assente', "L'agente $ag non si collega dal " . gmdate('d/m/Y H:i', $t) . ' UTC (PC spento, rete o operazione pianificata ferma).', strcasecmp($ag, impostazione('prj_principale', '')) === 0 ? 'errore' : 'avviso', ['agente' => $ag, 'chiave' => 'ass' . $ag . gmdate('Ymd', $t)]); $n++; }
+    return ['controlli' => $n];
+}
+/** Ultimo contatto di ogni agente (per riconoscere un agente fermo). */
+function prj_contatto(string $agente): void
+{
+    if ($agente === '') return; $C = json_decode(impostazione('prj_contatti', '{}'), true) ?: []; $C[$agente] = time();
+    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('prj_contatti', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode($C)]);
+}
 /** Indirizzi da cui l'agente può collegarsi (vuoto = qualsiasi, con il solo codice). */
 function prj_ip_ok(): bool { $L = array_filter(array_map('trim', explode(',', impostazione('prj_ip', '')))); return !$L || in_array(ip_client(), $L, true); }
 /** L'agente controlla ogni 15 minuti se deve fare il giro: agli orari stabiliti (ora italiana) o quando lo si chiede dalla pagina. Risposta minima. */
 function prj_ordine(string $agente = ''): array
 {
+    prj_contatto($agente); try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); }
     $tz = new DateTimeZone('Europe/Rome'); $ora = new DateTimeImmutable('now', $tz); $utc = new DateTimeZone('UTC');
     // un giro alla volta: se un altro agente sta lavorando (iniziato da meno di 3 ore e non finito) si aspetta
     if ((int)db()->query("SELECT COUNT(*) FROM prj_sync_log WHERE fine IS NULL AND inizio > UTC_TIMESTAMP() - INTERVAL 3 HOUR")->fetchColumn()) return ['esegui' => false, 'motivo' => 'giro in corso'];
@@ -61,12 +115,12 @@ function prj_ordine(string $agente = ''): array
     $attesa = fn(DateTimeImmutable $da) => !$riserva || $ora->getTimestamp() - $da->getTimestamp() >= PRJ_ATTESA_RISERVA * 60;   // la riserva lascia tempo al principale
     $ult = db()->query("SELECT MAX(inizio) FROM prj_sync_log")->fetchColumn(); $ult = $ult ? new DateTimeImmutable($ult, $utc) : null;
     $rich = impostazione('prj_richiesta', '');
-    if ($rich !== '' && (!$ult || ($r = new DateTimeImmutable($rich, $utc)) > $ult)) return ['esegui' => $attesa($r ?? new DateTimeImmutable($rich, $utc)), 'motivo' => 'richiesto dalla pagina'];
+    if ($rich !== '' && (!$ult || ($r = new DateTimeImmutable($rich, $utc)) > $ult)) return ['esegui' => $attesa($r ?? new DateTimeImmutable($rich, $utc)), 'motivo' => 'richiesto dalla pagina', 'origine' => 'richiesta'];
     $slot = null;   // ultimo orario passato (oggi o ieri)
     foreach ([0, 1] as $g) { foreach (array_filter(array_map('trim', explode(',', impostazione('prj_orari', PRJ_ORARI)))) as $o) {
         if (!preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $o, $m)) continue;
         $x = $ora->modify("-$g day")->setTime((int)$m[1], (int)$m[2]); if ($x <= $ora && (!$slot || $x > $slot)) $slot = $x; } if ($slot) break; }
-    return ['esegui' => $slot && (!$ult || $ult < $slot) && $attesa($slot), 'motivo' => $slot ? 'giro delle ' . $slot->format('H:i') . ($riserva ? ' (agente di riserva)' : '') : ''];
+    return ['esegui' => $slot && (!$ult || $ult < $slot) && $attesa($slot), 'motivo' => $slot ? 'giro delle ' . $slot->format('H:i') . ($riserva ? ' (agente di riserva)' : '') : '', 'origine' => $riserva ? 'riserva' : 'orario'];
 }
 function prj_token_ok(string $t): bool { $h = impostazione('prj_sync_token', ''); return $t !== '' && $h !== '' && hash_equals($h, hash('sha256', $t)); }
 function prj_nome(string $f): string { return strtolower(preg_replace('/\.dbf$/i', '', basename($f))); }
@@ -75,18 +129,25 @@ function prj_nome(string $f): string { return strtolower(preg_replace('/\.dbf$/i
 function prj_inventario(array $in): array
 {
     $pdo = db(); $ora = gmdate('Y-m-d H:i:s');
-    $pdo->prepare('INSERT INTO prj_sync_log (inizio, agente, versione, ip) VALUES (UTC_TIMESTAMP(), ?, ?, ?)')->execute([mb_substr((string)($in['agente'] ?? ''), 0, 80), mb_substr((string)($in['versione'] ?? ''), 0, 20), ip_client()]);
-    $run = (int)$pdo->lastInsertId();
+    $orig = in_array($in['origine'] ?? '', ['orario', 'richiesta', 'manuale', 'riserva'], true) ? $in['origine'] : 'manuale';
+    $chi = $orig === 'richiesta' ? impostazione('prj_richiesta_da', '') : '';
+    $pdo->prepare('INSERT INTO prj_sync_log (inizio, agente, versione, ip, origine, richiesto_da) VALUES (UTC_TIMESTAMP(), ?, ?, ?, ?, ?)')->execute([mb_substr((string)($in['agente'] ?? ''), 0, 80), mb_substr((string)($in['versione'] ?? ''), 0, 20), ip_client(), $orig, $chi]);
+    $run = (int)$pdo->lastInsertId(); prj_contatto((string)($in['agente'] ?? ''));
     $ins = $pdo->prepare('INSERT INTO prj_sync_tab (tabella, file, attiva, dimensione, modificato, righe_project, campi, visto, chiave) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE file = VALUES(file), dimensione = VALUES(dimensione), modificato = VALUES(modificato), righe_project = VALUES(righe_project), campi = VALUES(campi), visto = VALUES(visto)');
     foreach ((array)($in['tabelle'] ?? []) as $t) {
         $n = prj_nome((string)($t['file'] ?? '')); if ($n === '' || str_contains($n, '_dup')) continue;
+        if (!empty($t['errore'])) {   // file presente ma illeggibile: resta nell'elenco con l'errore, la copia non cambia
+            $pdo->prepare('UPDATE prj_sync_tab SET visto = ?, errore = ? WHERE tabella = ?')->execute([$ora, mb_substr('file illeggibile: ' . $t['errore'], 0, 500), $n]);
+            prj_anomalia('errore', "Tabella $n: il file non si riesce a leggere (" . mb_substr((string)$t['errore'], 0, 300) . '). La copia resta com\'era.', 'errore', ['run' => $run, 'tabella' => $n, 'chiave' => "inv$run$n"]); continue; }
         $dim = (int)($t['dimensione'] ?? 0);
         $ins->execute([$n, mb_substr((string)$t['file'], 0, 80), in_array($n, PRJ_SEMPRE, true) || $dim < PRJ_LIMITE_AUTO ? 1 : 0, $dim, !empty($t['modificato']) ? gmdate('Y-m-d H:i:s', (int)$t['modificato']) : null,
             (int)($t['righe'] ?? 0), json_encode($t['campi'] ?? [], JSON_UNESCAPED_UNICODE), $ora, PRJ_CHIAVI[$n] ?? '']);
     }
     $out = [];
-    $q = $pdo->prepare('SELECT tabella, file, chiave, righe FROM prj_sync_tab WHERE attiva = 1 AND visto = ? ORDER BY dimensione'); $q->execute([$ora]);   // solo i file presenti in questo inventario
+    foreach ($pdo->query("SELECT tabella FROM prj_sync_tab WHERE attiva = 1 AND righe > 0 AND (visto IS NULL OR visto < " . $pdo->quote($ora) . ")")->fetchAll(PDO::FETCH_COLUMN) as $t)
+        prj_anomalia('tabella_sparita', "La tabella $t non c'è più nella cartella di Project: la copia resta com'era.", 'avviso', ['run' => $run, 'tabella' => $t, 'chiave' => 'spar' . $t]);
+    $q = $pdo->prepare("SELECT tabella, file, chiave, righe FROM prj_sync_tab WHERE attiva = 1 AND visto = ? AND errore NOT LIKE 'file illeggibile%' ORDER BY dimensione"); $q->execute([$ora]);   // solo i file presenti in questo inventario
     foreach ($q as $r) $out[] = ['tabella' => $r['tabella'], 'file' => $r['file'], 'chiave' => $r['chiave'], 'righeServer' => (int)$r['righe']];
     return ['ok' => true, 'run' => $run, 'tabelle' => $out];
 }
@@ -105,13 +166,26 @@ function prj_lotto(array $in): array
     }
     $del = $pdo->prepare('UPDATE prj_rec SET eliminato = UTC_TIMESTAMP() WHERE tabella = ? AND chiave = ? AND eliminato IS NULL');
     foreach ((array)($in['elimina'] ?? []) as $k) { $del->execute([$tab, mb_substr((string)$k, 0, 190)]); $n['eliminati'] += $del->rowCount(); }
-    if (!empty($in['fine'])) {   // fine della tabella: conteggio e chiave usata
+    $run = (int)($in['run'] ?? 0);
+    if ($run) {   // registro della tabella nel giro (una riga, sommata lotto per lotto)
+        $d = $pdo->query("SELECT id FROM prj_sync_det WHERE run_id = $run AND tabella = " . $pdo->quote($tab))->fetchColumn();
+        if (!$d) { $pdo->prepare('INSERT INTO prj_sync_det (run_id, tabella, creato) VALUES (?, ?, UTC_TIMESTAMP())')->execute([$run, $tab]); $d = (int)$pdo->lastInsertId(); }
+        $pdo->prepare('UPDATE prj_sync_det SET nuovi = nuovi + ?, cambiati = cambiati + ?, eliminati = eliminati + ? WHERE id = ?')->execute([$n['nuovi'], $n['cambiati'], $n['eliminati'], $d]);
+    }
+    if (!empty($in['fine'])) {   // fine della tabella: conteggio, controlli e chiave usata
         $righe = (int)$pdo->query('SELECT COUNT(*) FROM prj_rec WHERE tabella = ' . $pdo->quote($tab) . ' AND eliminato IS NULL')->fetchColumn();
         $pdo->prepare("UPDATE prj_sync_tab SET righe = ?, chiave_usata = ?, sincronizzato = UTC_TIMESTAMP(), errore = '' WHERE tabella = ?")->execute([$righe, mb_substr((string)($in['chiaveUsata'] ?? ''), 0, 200), $tab]);
-        $n['righe'] = $righe;
+        $n['righe'] = $righe; $letti = (int)($in['letti'] ?? -1); $msg = []; $esito = 'ok';
+        if ($letti >= 0 && $letti !== $righe) { $esito = 'anomalia'; $msg[] = "lette $letti righe, nella copia $righe";
+            prj_anomalia('conteggio', "Tabella $tab: lette $letti righe in Project, nella copia ce ne sono $righe.", 'errore', ['run' => $run, 'tabella' => $tab, 'chiave' => "cnt$run$tab"]); }
+        if ($run) { $el = (int)$pdo->query("SELECT eliminati FROM prj_sync_det WHERE run_id = $run AND tabella = " . $pdo->quote($tab))->fetchColumn();
+            if ($el > 50 && $el > 0.2 * ($righe + $el)) { $esito = 'anomalia'; $msg[] = "$el righe eliminate";
+                prj_anomalia('eliminazioni', "Tabella $tab: $el righe risultano eliminate in Project in un solo giro (" . round(100 * $el / ($righe + $el)) . '%). Le righe restano nella copia segnate come eliminate.', 'errore', ['run' => $run, 'tabella' => $tab, 'chiave' => "el$run$tab"]); }
+            $pdo->prepare('UPDATE prj_sync_det SET letti = ?, righe_copia = ?, durata = ?, esito = ?, messaggio = ? WHERE run_id = ? AND tabella = ?')->execute([max(0, $letti), $righe, isset($in['durata']) ? round((float)$in['durata'], 1) : null, $esito, implode('; ', $msg), $run, $tab]);
+            if ($esito !== 'ok') $pdo->prepare('UPDATE prj_sync_log SET anomalie = anomalie + 1 WHERE id = ?')->execute([$run]); }
     }
-    if ($run = (int)($in['run'] ?? 0)) $pdo->prepare('UPDATE prj_sync_log SET nuovi = nuovi + ?, cambiati = cambiati + ?, eliminati = eliminati + ?, tabelle = tabelle + ? WHERE id = ?')
-        ->execute([$n['nuovi'], $n['cambiati'], $n['eliminati'], empty($in['fine']) ? 0 : 1, $run]);
+    if ($run) $pdo->prepare('UPDATE prj_sync_log SET nuovi = nuovi + ?, cambiati = cambiati + ?, eliminati = eliminati + ?, tabelle = tabelle + ?, letti = letti + ? WHERE id = ?')
+        ->execute([$n['nuovi'], $n['cambiati'], $n['eliminati'], empty($in['fine']) ? 0 : 1, empty($in['fine']) ? 0 : max(0, (int)($in['letti'] ?? 0)), $run]);
     $pdo->commit();
     return ['ok' => true] + $n;
 }
@@ -123,11 +197,17 @@ function prj_chiavi(string $tab, int $da, int $quanti): array
 }
 function prj_fine(array $in): array
 {
-    $run = (int)($in['run'] ?? 0);
-    db()->prepare('UPDATE prj_sync_log SET fine = UTC_TIMESTAMP(), esito = ?, messaggio = ? WHERE id = ?')->execute([empty($in['errori']) ? 'ok' : 'con errori', mb_substr(implode("\n", (array)($in['errori'] ?? [])), 0, 4000), $run]);
-    foreach ((array)($in['erroriTabelle'] ?? []) as $t => $e) db()->prepare('UPDATE prj_sync_tab SET errore = ? WHERE tabella = ?')->execute([mb_substr((string)$e, 0, 500), prj_nome((string)$t)]);
-    db()->exec("DELETE FROM prj_sync_log WHERE inizio < UTC_TIMESTAMP() - INTERVAL 60 DAY");
-    return ['ok' => true];
+    $pdo = db(); $run = (int)($in['run'] ?? 0); $ag = (string)$pdo->query("SELECT agente FROM prj_sync_log WHERE id = $run")->fetchColumn();
+    foreach ((array)($in['erroriTabelle'] ?? []) as $t => $e) { $t = prj_nome((string)$t); $e = mb_substr((string)$e, 0, 500);
+        $pdo->prepare('UPDATE prj_sync_tab SET errore = ? WHERE tabella = ?')->execute([$e, $t]);
+        $d = $pdo->query("SELECT id FROM prj_sync_det WHERE run_id = $run AND tabella = " . $pdo->quote($t))->fetchColumn();
+        if ($d) $pdo->prepare("UPDATE prj_sync_det SET esito = 'errore', messaggio = ? WHERE id = ?")->execute([$e, $d]);
+        else $pdo->prepare("INSERT INTO prj_sync_det (run_id, tabella, esito, messaggio, creato) VALUES (?, ?, 'errore', ?, UTC_TIMESTAMP())")->execute([$run, $t, $e]);
+        prj_anomalia('errore', "Tabella $t: $e", 'errore', ['run' => $run, 'agente' => $ag, 'tabella' => $t, 'chiave' => "err$run$t"]); }
+    $an = (int)$pdo->query("SELECT COUNT(*) FROM prj_sync_det WHERE run_id = $run AND esito <> 'ok'")->fetchColumn();
+    $pdo->prepare('UPDATE prj_sync_log SET fine = UTC_TIMESTAMP(), esito = ?, messaggio = ?, anomalie = ?, registro = ? WHERE id = ?')->execute([empty($in['errori']) ? ($an ? 'con anomalie' : 'ok') : 'con errori',
+        mb_substr(implode("\n", (array)($in['errori'] ?? [])), 0, 4000), $an, mb_substr((string)($in['registro'] ?? ''), -20000), $run]);
+    return ['ok' => true];   // il registro resta archiviato (nessuna cancellazione automatica)
 }
 /** Stato per la pagina di amministrazione. */
 function prj_stato(): array
@@ -137,8 +217,31 @@ function prj_stato(): array
         'modificato' => $r['modificato'] ?? '', 'righeProject' => (int)$r['righe_project'], 'righe' => (int)$r['righe'], 'campi' => json_decode($r['campi'] ?? '[]', true) ?: [], 'sincronizzato' => $r['sincronizzato'] ?? '', 'errore' => $r['errore'], 'note' => $r['note']],
         $pdo->query('SELECT * FROM prj_sync_tab ORDER BY tabella')->fetchAll());
     $L = array_map(fn($r) => ['inizio' => $r['inizio'], 'fine' => $r['fine'] ?? '', 'agente' => $r['agente'], 'versione' => $r['versione'], 'tabelle' => (int)$r['tabelle'], 'nuovi' => (int)$r['nuovi'], 'cambiati' => (int)$r['cambiati'],
-        'eliminati' => (int)$r['eliminati'], 'esito' => $r['esito'], 'messaggio' => $r['messaggio'] ?? '', 'ip' => $r['ip'] ?? ''], $pdo->query('SELECT * FROM prj_sync_log ORDER BY id DESC LIMIT 30')->fetchAll());
-    return ['tabelle' => $T, 'corse' => $L, 'codice' => impostazione('prj_sync_token', '') !== '', 'versioneAgente' => PRJ_AGENTE_VERSIONE,
+        'eliminati' => (int)$r['eliminati'], 'esito' => $r['esito'], 'messaggio' => $r['messaggio'] ?? '', 'ip' => $r['ip'] ?? '', 'id' => (int)$r['id'], 'origine' => $r['origine'] ?? '', 'richiestoDa' => $r['richiesto_da'] ?? '',
+        'letti' => (int)($r['letti'] ?? 0), 'anomalie' => (int)($r['anomalie'] ?? 0)],
+        $pdo->query('SELECT * FROM prj_sync_log ORDER BY id DESC LIMIT 30')->fetchAll());
+    $A = tabella_esiste('prj_sync_anomalie') ? array_map('prj_anomalia_json', $pdo->query("SELECT * FROM prj_sync_anomalie WHERE vista_il IS NULL AND tipo <> 'richiesta' ORDER BY id DESC LIMIT 200")->fetchAll()) : [];
+    return ['tabelle' => $T, 'corse' => $L, 'anomalie' => $A, 'tipiAnomalia' => PRJ_ANOMALIE, 'codice' => impostazione('prj_sync_token', '') !== '', 'versioneAgente' => PRJ_AGENTE_VERSIONE,
         'orari' => impostazione('prj_orari', PRJ_ORARI), 'principale' => impostazione('prj_principale', ''), 'agenti' => $pdo->query("SELECT agente, MAX(inizio) u FROM prj_sync_log WHERE agente <> '' GROUP BY agente ORDER BY u DESC")->fetchAll(PDO::FETCH_COLUMN), 'ip' => impostazione('prj_ip', ''), 'richiesta' => impostazione('prj_richiesta', ''),
         'totale' => (int)$pdo->query('SELECT COUNT(*) FROM prj_rec WHERE eliminato IS NULL')->fetchColumn()];
+}
+function prj_anomalia_json(array $r): array
+{
+    return ['id' => (int)$r['id'], 'quando' => $r['quando'], 'tipo' => $r['tipo'], 'livello' => $r['livello'], 'runId' => (int)($r['run_id'] ?? 0), 'agente' => $r['agente'], 'tabella' => $r['tabella'], 'messaggio' => $r['messaggio'],
+        'vistaDa' => $r['vista_da'], 'vistaIl' => $r['vista_il'] ?? ''];
+}
+/** Registro archiviato con filtri: giri (con il dettaglio per tabella) e anomalie/eventi del periodo. */
+function prj_registro(string $dal, string $al, string $tabella, bool $soloAnomalie): array
+{
+    $pdo = db(); $p = [$dal . ' 00:00:00', $al . ' 23:59:59'];
+    $G = $pdo->prepare('SELECT * FROM prj_sync_log WHERE inizio BETWEEN ? AND ?' . ($soloAnomalie ? " AND esito <> 'ok'" : '') . ($tabella !== '' ? ' AND id IN (SELECT run_id FROM prj_sync_det WHERE tabella = ?)' : '') . ' ORDER BY id DESC LIMIT 500');
+    $G->execute($tabella !== '' ? array_merge($p, [$tabella]) : $p); $G = $G->fetchAll();
+    $D = [];
+    if ($G) { $q = $pdo->query('SELECT * FROM prj_sync_det WHERE run_id IN (' . implode(',', array_map(fn($g) => (int)$g['id'], $G)) . ')' . ($tabella !== '' ? ' AND tabella = ' . $pdo->quote($tabella) : '') . ' ORDER BY id');
+        foreach ($q as $d) if (!$soloAnomalie || $d['esito'] !== 'ok' || $tabella !== '') $D[(int)$d['run_id']][] = ['tabella' => $d['tabella'], 'letti' => (int)$d['letti'], 'nuovi' => (int)$d['nuovi'], 'cambiati' => (int)$d['cambiati'], 'eliminati' => (int)$d['eliminati'],
+            'righeCopia' => (int)$d['righe_copia'], 'durata' => $d['durata'] === null ? null : (float)$d['durata'], 'esito' => $d['esito'], 'messaggio' => $d['messaggio']]; }
+    $A = $pdo->prepare('SELECT * FROM prj_sync_anomalie WHERE quando BETWEEN ? AND ?' . ($tabella !== '' ? ' AND tabella = ?' : '') . ' ORDER BY id DESC LIMIT 1000'); $A->execute($tabella !== '' ? array_merge($p, [$tabella]) : $p);
+    return ['giri' => array_map(fn($g) => ['id' => (int)$g['id'], 'inizio' => $g['inizio'], 'fine' => $g['fine'] ?? '', 'agente' => $g['agente'], 'versione' => $g['versione'], 'ip' => $g['ip'] ?? '', 'origine' => $g['origine'] ?? '',
+        'richiestoDa' => $g['richiesto_da'] ?? '', 'tabelle' => (int)$g['tabelle'], 'letti' => (int)($g['letti'] ?? 0), 'nuovi' => (int)$g['nuovi'], 'cambiati' => (int)$g['cambiati'], 'eliminati' => (int)$g['eliminati'], 'anomalie' => (int)($g['anomalie'] ?? 0),
+        'esito' => $g['esito'], 'messaggio' => $g['messaggio'] ?? '', 'registro' => $g['registro'] ?? '', 'dettaglio' => $D[(int)$g['id']] ?? []], $G), 'anomalie' => array_map('prj_anomalia_json', $A->fetchAll())];
 }

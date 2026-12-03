@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2774,8 +2774,10 @@ case 'dip_doc_upload':
 
 case 'prjc_sync':
     // agente del collegamento Project (senza sessione, codice dedicato): inventario, lotti di differenze, chiavi, fine del giro
-    if (!prj_token_ok((string)($_SERVER['HTTP_X_TOKEN'] ?? ''))) errore('Codice non valido.', 403);
-    if (!prj_ip_ok()) errore('Indirizzo non abilitato.', 403);
+    if (!prj_token_ok((string)($_SERVER['HTTP_X_TOKEN'] ?? '')) || !prj_ip_ok()) {
+        $perche = prj_token_ok((string)($_SERVER['HTTP_X_TOKEN'] ?? '')) ? 'indirizzo non abilitato' : 'codice non valido';
+        if (tabella_esiste('prj_sync_anomalie')) prj_anomalia('accesso_negato', "Collegamento rifiutato da " . ip_client() . ": $perche.", 'errore', ['chiave' => 'acc' . ip_client() . gmdate('YmdH')]);
+        errore($perche === 'indirizzo non abilitato' ? 'Indirizzo non abilitato.' : 'Codice non valido.', 403); }
     @set_time_limit(300);
     $fase = (string)($_GET['fase'] ?? '');
     if ($fase === 'ordine') json_out(prj_ordine(mb_substr((string)($_GET['agente'] ?? ''), 0, 80)));
@@ -2790,7 +2792,7 @@ case 'prjc_sync':
 
 case 'prjc_stato':
     // collegamento Project: tabelle, righe, giri dell'agente (solo amministratore)
-    richiedi(['admin']); json_out(prj_stato());
+    richiedi(['admin']); try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); } json_out(prj_stato());
 
 case 'prjc_tab_salva':
     $u = richiedi(['admin']); $in = input(); $t = prj_nome((string)($in['tabella'] ?? ''));
@@ -2805,9 +2807,19 @@ case 'prjc_impostazioni':
     if (array_key_exists('orari', $in)) { $O = []; foreach (preg_split('/[\s,;]+/', (string)$in['orari']) as $o) { if ($o === '') continue; if (!preg_match('/^([01]?\d|2[0-3])[:.]([0-5]\d)$/', $o, $m)) errore("Orario non valido: $o (es. 06:30)"); $O[] = sprintf('%02d:%02d', $m[1], $m[2]); }
         if (!$O) errore('Indica almeno un orario.'); sort($O); $set('prj_orari', implode(',', array_unique($O))); }
     if (array_key_exists('ip', $in)) { $I = array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string)$in['ip'])))); foreach ($I as $x) if (!filter_var($x, FILTER_VALIDATE_IP)) errore("Indirizzo non valido: $x"); $set('prj_ip', implode(',', $I)); }
-    if (!empty($in['subito'])) $set('prj_richiesta', gmdate('Y-m-d H:i:s'));
+    if (!empty($in['subito'])) { $t = gmdate('Y-m-d H:i:s'); $set('prj_richiesta', $t); $set('prj_richiesta_da', $u['username']); prj_anomalia('richiesta', 'Giro richiesto da ' . $u['username'] . '.', 'info', ['chiave' => 'req' . $t]); }
     if (array_key_exists('principale', $in)) $set('prj_principale', mb_substr(trim((string)$in['principale']), 0, 80));
     registra('prjc_impostazioni', json_encode(array_intersect_key($in, ['orari' => 1, 'ip' => 1, 'subito' => 1, 'principale' => 1])));
+    json_out(['ok' => true]);
+
+case 'prjc_registro':
+    // registro archiviato dei giri (dettaglio per tabella) e delle anomalie, con filtri
+    richiedi(['admin']); $dal = data_iso($_GET['dal'] ?? '', 'dal') ?? gmdate('Y-m-d', strtotime('-30 days')); $al = data_iso($_GET['al'] ?? '', 'al') ?? gmdate('Y-m-d');
+    json_out(prj_registro($dal, $al, prj_nome((string)($_GET['tabella'] ?? '')), !empty($_GET['anomalie'])));
+
+case 'prjc_anomalie_viste':
+    $u = richiedi(['admin']); $ids = array_values(array_filter(array_map('intval', (array)(input()['ids'] ?? []))));
+    if ($ids) db()->prepare('UPDATE prj_sync_anomalie SET vista_da = ?, vista_il = UTC_TIMESTAMP() WHERE vista_il IS NULL AND id IN (' . implode(',', $ids) . ')')->execute([$u['username']]);
     json_out(['ok' => true]);
 
 case 'prjc_codice_nuovo':
@@ -6597,7 +6609,7 @@ case 'notifiche':
     $u = richiedi();
     if (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600
         || impostazione('str_record_giro2', '') === '' || strtotime(impostazione('str_record_giro2', '') . ' UTC') < time() - REC_GIRO_OGNI || impostazione('str_dip_stati_giorno', '') !== pr_oggi())
-        register_shutdown_function(function () { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); try { str_dip_stati_giro(); } catch (Throwable $e) { error_log('[stati dipendenti] ' . $e->getMessage()); } try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } });
+        register_shutdown_function(function () { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); try { str_dip_stati_giro(); } catch (Throwable $e) { error_log('[stati dipendenti] ' . $e->getMessage()); } try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); } });
     $st = db()->prepare('SELECT n.*, r.anno, r.numero, r.oggetto, a.nome az, d.nome dv FROM notifiche n LEFT JOIN v_rda r ON r.id = n.rda_id LEFT JOIN aziende a ON a.id = n.azienda_id LEFT JOIN divisioni d ON d.id = n.divisione_id
         WHERE n.utente_id = ? ORDER BY n.id DESC LIMIT 40');
     $st->execute([$u['id']]);
