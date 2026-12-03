@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v162 — 03/12/2026 — documenti dei mezzi dentro «Mezzi e attrezzature»
+
+Osservazione di Filippo: «Documenti dei mezzi» e «Mezzi e attrezzature» erano due funzioni ridondanti; meglio portare i documenti nei mezzi e attrezzature.
+- **Una sola funzione:** Anagrafiche → «Mezzi e attrezzature». La voce «Documenti dei mezzi» non c'è più.
+- **Scheda del mezzo o dell'attrezzatura:** sopra l'anagrafica (come prima), sotto «📄 Documenti, scadenze e manuali»: scadenze, modello con i manuali e le CE, eventi del calendario, documenti per gruppo e tipo con attuale, storico, rinnovo e file. Come la scheda del dipendente.
+- **Nell'elenco:** il pulsante «📄 Riepilogo documenti» mostra la griglia con le scadenze per tipo (libretto, bollo, revisione…) e i filtri; clic sulla riga per la scheda. «⚙ Tipi di documento» per configurarli.
+- I link «Scheda» del calendario aprono la scheda in Mezzi e attrezzature. Nessun dato spostato o cambiato.
+
 ## v161 — 03/12/2026 — registro archiviato delle acquisizioni da Project
 
 Richiesta di Filippo: archiviare nel programma i log dell'acquisizione dei dati da Project, per verificare che le operazioni siano andate bene o se ci sono state anomalie, anche per i giri chiesti a mano.

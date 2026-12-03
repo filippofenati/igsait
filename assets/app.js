@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",menucfg:"#admin",prjsync:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"#cal",strmezzidoc:"str_mezzi_doc",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strmaganag:"#mag",strsegn:"str_segnaletica",strautostrade:"str_segnaletica",strproglog:"str_programma",strgiornata:"#strade",strprog:"str_programma",strdoc:"#doc",strdocconf:"#doc",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strgps:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",menucfg:"#admin",prjsync:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"#mezzi",strpersonale:"str_personale",strcalendario:"#cal",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strmaganag:"#mag",strsegn:"str_segnaletica",strautostrade:"str_segnaletica",strproglog:"str_programma",strgiornata:"#strade",strprog:"str_programma",strdoc:"#doc",strdocconf:"#doc",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strgps:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
@@ -81,7 +81,7 @@ const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azz
 const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","menucfg","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
-const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#mag")return livProg("strade")!=="N"&&(puoV("str_magazzino"));if(f==="#pres")return livProg("strade")!=="N"&&(puoV("str_presenze")||puoV("str_controlroom"));if(f==="#doc")return livProg("strade")!=="N"&&(puoV("str_documenti")||puoV("str_magazzino"));if(f==="#sic")return livProg("strade")!=="N"&&(puoV("str_sicurezza")||puoV("str_controlroom"));if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#cal")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_eventi_mezzi"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#mag")return livProg("strade")!=="N"&&(puoV("str_magazzino"));if(f==="#pres")return livProg("strade")!=="N"&&(puoV("str_presenze")||puoV("str_controlroom"));if(f==="#doc")return livProg("strade")!=="N"&&(puoV("str_documenti")||puoV("str_magazzino"));if(f==="#sic")return livProg("strade")!=="N"&&(puoV("str_sicurezza")||puoV("str_controlroom"));if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#mezzi")return livProg("strade")!=="N"&&(puoV("str_anagrafiche")||puoV("str_mezzi_doc"));if(f==="#cal")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_eventi_mezzi"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const vedeImporti=()=>puoV("canoni_importi");
 const vedeEconReport=()=>vedeImporti()&&!!S.user&&S.user.ruolo!=="gestore";   // report: il gestore non vede mai i dati economici   // dati economici dei canoni (parametrizzabile per ruolo)
@@ -314,7 +314,7 @@ function avviaSessione(){
   // pagina iniziale: senza azienda o divisione si sceglie lì; altrimenti la vista dell'indirizzo o la prima della divisione
   let v=location.hash.slice(1);const mh=v.match(/^cantieri\/(\d+)$/);if(mh){v="cantieri";S.apriCantId=+mh[1]}const mr=v.match(/^rda\/(\d+)$/);if(mr){v="rda";S.rdaApri=+mr[1]}
   const md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/);if(md){v="strpersonale";S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null}
-  const mzm=v.match(/^strmezzo\/([ma])\/(\d+)(?:\/(\d+))?$/);if(mzm){v="strmezzidoc";S.mzApri={ogg:mzm[1],id:+mzm[2],tipo:mzm[3]?+mzm[3]:null}}
+  const mzm=v.match(/^strmezzo\/([ma])\/(\d+)(?:\/(\d+))?$/);if(mzm){v="strrisorse";S.mzApri={ogg:mzm[1],id:+mzm[2],tipo:mzm[3]?+mzm[3]:null}}if(v==="strmezzidoc")v="strrisorse";
   avviaNotifiche();
   if(!az||!S.user.divisioneId){showView(VIEWS.includes(v)&&progDi(v)==="admin"&&vedeVista(v)?v:"home")}
   else showView(VIEWS.includes(v)&&v!=="home"&&vedeVista(v)?v:primaVista(S.user.divisione));
@@ -2171,7 +2171,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["prjsync","strmezzidoc","menucfg","strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["prjsync","menucfg","strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){if(modificheAperte()&&!confirm("Ci sono modifiche non salvate in questa pagina. Uscire senza salvare?"))return;modSporco=null;
@@ -2185,14 +2185,14 @@ function showView(v){if(modificheAperte()&&!confirm("Ci sono modifiche non salva
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="menucfg")mcfgApri();if(v==="prjsync")prjsApri();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strmezzidoc")mzApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri(false);if(v==="strmaganag")mgApri(true);if(v==="strsegn")czSegApri();if(v==="strautostrade")czAutApri();if(v==="strproglog")czLogApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="strdoc")mdApri();if(v==="strdocconf")mcApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strgps")gpsApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle")renderTabelle();if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="menucfg")mcfgApri();if(v==="prjsync")prjsApri();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri(false);if(v==="strmaganag")mgApri(true);if(v==="strsegn")czSegApri();if(v==="strautostrade")czAutApri();if(v==="strproglog")czLogApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="strdoc")mdApri();if(v==="strdocconf")mcApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strgps")gpsApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle")renderTabelle();if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
   document.querySelectorAll("nav.tabs .grp").forEach(x=>x.classList.remove("open"));g.classList.toggle("open",o);b.setAttribute("aria-expanded",o)});
 document.addEventListener("click",()=>document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open"))});
-window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/),mzm=v.match(/^strmezzo\/([ma])\/(\d+)(?:\/(\d+))?$/);if(mzm&&vedeVista("strmezzidoc")){S.mzApri={ogg:mzm[1],id:+mzm[2],tipo:mzm[3]?+mzm[3]:null};showView("strmezzidoc");return}if(md&&vedeVista("strpersonale")){S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null;showView("strpersonale");return}const mh=v.match(/^cantieri\/(\d+)$/),mr=v.match(/^rda\/(\d+)$/);if(mr&&vedeVista("rda")){S.rdaApri=+mr[1];showView("rda");return}if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/),mzm=v.match(/^strmezzo\/([ma])\/(\d+)(?:\/(\d+))?$/);if(mzm&&vedeVista("strrisorse")){S.mzApri={ogg:mzm[1],id:+mzm[2],tipo:mzm[3]?+mzm[3]:null};showView("strrisorse");return}if(md&&vedeVista("strpersonale")){S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null;showView("strpersonale");return}const mh=v.match(/^cantieri\/(\d+)$/),mr=v.match(/^rda\/(\d+)$/);if(mr&&vedeVista("rda")){S.rdaApri=+mr[1];showView("rda");return}if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
 window.addEventListener("beforeunload",e=>{if(S.dirty||S.kDirty){e.preventDefault();e.returnValue=""}});
 function rerender(){
   renderPrevisto();
@@ -4863,7 +4863,8 @@ $("sprBox").addEventListener("submit",async e=>{e.preventDefault();
     toast("Listino salvato");S.spr=await api("str_prezzi");await strCarica();await sprApriListino(r.id)}catch(err){strErr(err)}});
 
 /* ---------- mezzi e attrezzature ---------- */
-async function srsApri(){try{S.srs=await api("str_risorse")}catch(err){strErr(err);return}renderSrs()}
+async function srsApri(){try{S.srs=await api("str_risorse")}catch(err){strErr(err);return}
+  if(S.mzApri){const a=S.mzApri;S.mzApri=null;srsApriScheda(a.ogg==="a"?"attrezzatura":"mezzo",a.id,a.tipo);return}renderSrs()}
 const SRS_SCAD={scad_bollo:"bollo",scad_revisione:"revisione",scad_assicurazione:"assicurazione",scad_tachigrafo:"tachigrafo"};
 function srsArea(id){const a=(S.srs.aree||[]).find(x=>x.id===id);return a?a.nome:""}
 /* scadenze: rosso scaduto, giallo entro 30 giorni */
@@ -4871,6 +4872,8 @@ function srsScadHtml(x){const o=oggiIso(),tra=iso(fromIso(o)+30);return Object.e
 function renderSrs(){
   const R=S.srs,M=R.modifica,g=S.srsG||"mezzo",L=g==="mezzo"?R.mezzi:R.attrezzature,ed=S.srsEd,F=S.srsF=S.srsF||{stato:"in_forza"},q=(F.q||"").toLowerCase();
   if(ed){renderSrsEd();return}
+  if(S.srsConf&&S.mz&&S.mz.tipi){renderMzConf();return}
+  const doc=S.srsDoc&&puoV("str_mezzi_doc");
   const tipi=[...new Set(L.map(x=>x.tipo).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const ok=x=>(!F.stato||x.stato===F.stato)&&(!F.area||x.areaId===+F.area||x.aree.includes(+F.area))&&(!F.tipo||x.tipo===F.tipo)&&(!F.scad||Object.keys(SRS_SCAD).some(k=>x.campi&&x.campi[k]&&x.campi[k]<=iso(fromIso(oggiIso())+30)))
     &&(!q||`${x.codice} ${x.descrizione} ${x.targa||""} ${x.matricola||""} ${x.tipo} ${x.campi.marca_modello||""} ${x.campi.cespite||""} ${x.campi.codice_project||""} ${x.ubicazione}`.toLowerCase().includes(q));
@@ -4883,7 +4886,7 @@ function renderSrs(){
     <td>${esc(srsArea(x.areaId))}${x.aree.length?` <span class="note">+${x.aree.length}</span>`:""}${x.ubicazione&&!x.areaId?`<span class="note">${esc(x.ubicazione.slice(0,40))}</span>`:""}</td>
     ${g==="mezzo"?`<td>${srsScadHtml(x)}</td>`:`<td>${esc(x.campi.cespite||"")}</td>`}<td>${esc(x.campi.codice_project||"")}</td><td>${x.stato!=="in_forza"?`<span class="pill bad">${esc(R.stati[x.stato]||x.stato)}</span>`:""}</td></tr>`;
   let n=0;const righe=vis.slice(0,S.srsTutti?99999:400).map(x=>{n++;return riga(x,0)+(figli.get(x.id)||[]).map(f=>riga(f,1)).join("")}).join("");
-  $("srsBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Mezzi e attrezzature</h2>${M?`<span class="actions"><button class="btn primary" type="button" id="srsNuovo">+ Nuovo ${g==="mezzo"?"mezzo":"attrezzatura"}</button>${g==="mezzo"?`<button class="btn" type="button" id="srsXls">Excel</button>`:`<button class="btn" type="button" id="srsXls">Excel</button>`}</span>`:`<button class="btn" type="button" id="srsXls">Excel</button>`}</div>
+  $("srsBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Mezzi e attrezzature</h2>${M?`<span class="actions">${puoV("str_mezzi_doc")?`<button class="btn ${doc?"primary":""}" type="button" id="srsDoc" title="Riepilogo dei documenti e delle scadenze per tipo (libretto, bollo, revisione…)">📄 ${doc?"Elenco anagrafico":"Riepilogo documenti"}</button>`:""}${puoM("str_mezzi_doc")?`<button class="btn" type="button" id="srsTipiDoc">⚙ Tipi di documento</button>`:""}<button class="btn primary" type="button" id="srsNuovo">+ Nuovo ${g==="mezzo"?"mezzo":"attrezzatura"}</button><button class="btn" type="button" id="srsXls">Excel</button></span>`:`<span class="actions">${puoV("str_mezzi_doc")?`<button class="btn ${doc?"primary":""}" type="button" id="srsDoc">📄 ${doc?"Elenco anagrafico":"Riepilogo documenti"}</button>`:""}<button class="btn" type="button" id="srsXls">Excel</button></span>`}</div>
    <p class="note">Anagrafica completa (dall'elenco mezzi): area principale e aree secondarie decidono quali capi cantiere li vedono nella programmazione. Le gru sono collegate sotto il mezzo su cui sono montate. Le abilitazioni richieste a chi guida sono verificate nella programmazione e nei documenti prestazione.</p>
    <div class="actions" style="justify-content:flex-start;margin:6px 0 10px;flex-wrap:wrap;gap:6px"><button type="button" class="btn ${g==="mezzo"?"primary":""}" data-srsg="mezzo">Mezzi (${R.mezzi.length})</button><button type="button" class="btn ${g!=="mezzo"?"primary":""}" data-srsg="attrezzatura">Attrezzature (${R.attrezzature.length})</button>
     <input id="srsQ" type="search" value="${esc(F.q||"")}" placeholder="cerca: targa, codice, modello, cespite…" style="margin-left:10px;min-width:220px">
@@ -4891,9 +4894,13 @@ function renderSrs(){
     <select id="srsFA"><option value="">tutte le aree</option>${R.aree.map(a=>`<option value="${a.id}" ${+F.area===a.id?"selected":""}>${esc(a.nome)}</option>`).join("")}</select>
     <select id="srsFT"><option value="">tutte le tipologie</option>${tipi.map(t=>`<option ${F.tipo===t?"selected":""}>${esc(t)}</option>`).join("")}</select>
     ${g==="mezzo"?`<label class="chk" style="flex-direction:row;align-items:center;margin:0"><input type="checkbox" id="srsFSc" ${F.scad?"checked":""}> scadenze entro 30 giorni</label>`:""}<span class="note">${vis.length} elementi</span></div>
-   <div style="overflow:auto"><table class="list"><thead><tr><th>Codice</th><th>${g==="mezzo"?"Targa":"Matricola"}</th><th>Tipologia</th><th>Marca / modello</th><th>Area</th><th>${g==="mezzo"?"Scadenze":"Cespite"}</th><th>Project</th><th></th></tr></thead><tbody>
-   ${righe||`<tr><td colspan="8" class="empty">Nessun elemento.</td></tr>`}</tbody></table>${vis.length>400&&!S.srsTutti?`<p class="note">Mostrati i primi 400. <a href="#" id="srsTutti">Mostra tutti</a></p>`:""}</div></div>`;
+   ${doc?`<div class="mzwrap" id="srsMzRiep"><p class="note">Caricamento dei documenti…</p></div>`:`<div style="overflow:auto"><table class="list"><thead><tr><th>Codice</th><th>${g==="mezzo"?"Targa":"Matricola"}</th><th>Tipologia</th><th>Marca / modello</th><th>Area</th><th>${g==="mezzo"?"Scadenze":"Cespite"}</th><th>Project</th><th></th></tr></thead><tbody>
+   ${righe||`<tr><td colspan="8" class="empty">Nessun elemento.</td></tr>`}</tbody></table>${vis.length>400&&!S.srsTutti?`<p class="note">Mostrati i primi 400. <a href="#" id="srsTutti">Mostra tutti</a></p>`:""}</div>`}</div>`;
+  if(doc){if(S.mz&&S.mz.righe&&S.mz.og===(g==="mezzo"?"m":"a"))renderMzRiep();else mzRiepilogo()}
 }
+/* apre la scheda di un mezzo o di un'attrezzatura (anche da link: #strmezzo/m|a/<id>[/<tipo>]) */
+function srsApriScheda(g,id,tipo){const x=(g==="mezzo"?S.srs.mezzi:S.srs.attrezzature).find(y=>y.id===id);if(!x){toast("Elemento non trovato.");return}
+  const c=clone(x);c.portate=c.portate||[];S.srsG=g;S.srsEd=c;S.mzVaiTipo=tipo||null;renderSrs();scrollTo(0,0)}
 function renderSrsEd(){
   const R=S.srs,M=R.modifica,g=S.srsG||"mezzo",ed=S.srsEd,C=R.campi[g],dis=M?"":"disabled",v=k=>ed.campi[k]==null?"":String(ed.campi[k]);
   const campo=(k)=>{const c=C[k];const val=v(k);if(c.tipo==="x")return `<label class="wide">${esc(c.etichetta)}<textarea data-src="${k}" rows="2" ${dis}>${esc(val)}</textarea></label>`;
@@ -4924,9 +4931,10 @@ function renderSrsEd(){
      <div class="wide"><b style="font-size:13px">Cosa serve per guidarlo / usarlo</b> <span class="note">(patente con categoria, abilitazioni: verificate sui documenti del dipendente nella programmazione e nei documenti prestazione)</span>
        <table class="simple">${(ed.abilitazioni||[]).map((a,i)=>{const t=R.tipiDoc.find(x=>x.id===a.tipoId);return `<tr><td><select data-srab="${i}" data-nosearch="1" ${dis}>${R.tipiDoc.map(x=>`<option value="${x.id}" ${x.id===a.tipoId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></td><td>${t&&t.speciale==="patente"?`<select data-srcat="${i}" data-nosearch="1" ${dis}><option value="">qualsiasi categoria</option>${R.categoriePatente.map(c=>`<option ${c===a.categoria?"selected":""}>${c}</option>`).join("")}</select>`:""}</td><td>${M?`<button class="btn small danger" type="button" data-srabd="${i}">✕</button>`:""}</td></tr>`}).join("")}</table>
        ${M?`<button class="btn small" type="button" id="srAbAdd">+ Requisito</button>`:""}</div>
-     ${ed.id&&vedeVista("strmezzidoc")?`<div class="wide"><a class="btn" href="#strmezzo/${g==="mezzo"?"m":"a"}/${ed.id}">📄 Documenti, scadenze e manuali ${g==="mezzo"?"del mezzo":"dell'attrezzatura"}</a> <span class="note">(libretto, bollo, revisione, assicurazione… con storico e file, come per i dipendenti)</span></div>`:""}
      ${ed.id&&g==="mezzo"?allBoxHtml("str_mezzo",ed.id,"Altri file del mezzo"):""}
-     <div class="actions wide">${ed.id&&M?`<button class="btn danger" type="button" id="srDel">Elimina</button>`:""}<button class="btn" type="button" id="srAnn2">Chiudi</button>${M?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form></div>`;
+     <div class="actions wide">${ed.id&&M?`<button class="btn danger" type="button" id="srDel">Elimina</button>`:""}<button class="btn" type="button" id="srAnn2">Chiudi</button>${M?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form>
+   ${ed.id&&puoV("str_mezzi_doc")?`<div class="mzwrap" id="srsMz"><p class="note">Caricamento dei documenti…</p></div>`:ed.id?"":`<p class="note">Salva l'anagrafica per aggiungere i documenti.</p>`}</div>`;
+  if(ed.id&&puoV("str_mezzi_doc")){const og=g==="mezzo"?"m":"a";if(S.mzEd&&S.mzEd.id===ed.id&&S.mzEd.ogg===og&&S.mz&&S.mz.tipi)renderMzDocs();else{S.mzEd=null;mzDocsCarica(og,ed.id,S.mzVaiTipo);S.mzVaiTipo=null}}
   allCaricaTutti($("srsBox"));
 }
 function srsLeggiAb(){const E=S.srsEd;document.querySelectorAll("[data-srab]").forEach(s=>E.abilitazioni[+s.dataset.srab].tipoId=+s.value);document.querySelectorAll("[data-srcat]").forEach(s=>E.abilitazioni[+s.dataset.srcat].categoria=s.value)}
@@ -4943,9 +4951,11 @@ $("srsBox").addEventListener("change",e=>{const t=e.target,F=S.srsF;
   if(t.dataset.srab!==undefined||t.id==="srPadre"||t.id==="srTipo"){srsMantieni();renderSrsEd()}});
 $("srsBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr,a");if(!b)return;const g=S.srsG||"mezzo";
   if(b.id==="srsTutti"){e.preventDefault();S.srsTutti=1;renderSrs();return}
-  if(b.dataset.srsg){S.srsG=b.dataset.srsg;S.srsEd=null;renderSrs();return}
+  if(b.dataset.srsg){S.srsG=b.dataset.srsg;S.srsEd=null;S.srsConf=false;renderSrs();return}
   if(b.dataset.srs){const x=clone((g==="mezzo"?S.srs.mezzi:S.srs.attrezzature).find(x=>x.id===+b.dataset.srs));x.portate=x.portate||[];S.srsEd=x;renderSrs();scrollTo(0,0);return}
   if(b.id==="srsXls"){srsXls();return}
+  if(b.id==="srsDoc"){S.srsDoc=!S.srsDoc;renderSrs();return}
+  if(b.id==="srsTipiDoc"){S.mzTEd=null;mzConfCarica();return}
   if(b.id==="srsNuovo"){S.srsEd={id:0,attivo:1,stato:"in_forza",abilitazioni:[],aree:[],campi:{},portate:[],areaId:S.srs.areaUtente||0};renderSrs();return}
   if(!S.srsEd)return;
   if(b.dataset.sraredel){e.preventDefault();srsMantieni();S.srsEd.aree=S.srsEd.aree.filter(x=>x!==+b.dataset.sraredel);renderSrsEd();return}
@@ -4953,9 +4963,9 @@ $("srsBox").addEventListener("click",async e=>{const b=e.target.closest("button,
   if(b.dataset.srabd!==undefined){srsMantieni();S.srsEd.abilitazioni.splice(+b.dataset.srabd,1);renderSrsEd();return}
   if(b.id==="srPrAdd"){srsMantieni();S.srsEd.portate.push(["",""]);renderSrsEd();return}
   if(b.dataset.srprd!==undefined){srsMantieni();S.srsEd.portate.splice(+b.dataset.srprd,1);renderSrsEd();return}
-  if(b.id==="srAnn"||b.id==="srAnn2"){S.srsEd=null;renderSrs();return}
+  if(b.id==="srAnn"||b.id==="srAnn2"){S.srsEd=null;S.mzEd=null;if(S.mzCambiato){S.mzCambiato=0;if(S.mz)S.mz.righe=null;srsApri();return}renderSrs();return}
   if(b.id==="srDel"){if(!(await ask("Eliminare?","Elimina")))return;try{await api("str_risorsa_elimina",{id:S.srsEd.id,genere:g});S.srsEd=null;srsApri()}catch(err){strErr(err)}}});
-$("srsBox").addEventListener("submit",async e=>{e.preventDefault();const g=S.srsG||"mezzo";srsMantieni();const E=S.srsEd;
+$("srsBox").addEventListener("submit",async e=>{if(e.target.id!=="srsForm")return;e.preventDefault();const g=S.srsG||"mezzo";srsMantieni();const E=S.srsEd;
   try{await api("str_risorsa_salva",{id:E.id||0,genere:g,codice:E.codice,descrizione:E.descrizione,targa:E.targa,matricola:E.matricola,tipo:E.tipo,note:E.note,attivo:E.attivo,stato:E.stato,areaId:E.areaId,aree:E.aree,ubicazione:E.ubicazione,
     abilitazioni:E.abilitazioni||[],costoOrario:E.costoOrario,furgone:E.furgone||0,caposquadraId:E.caposquadraId||0,padreId:E.padreId||0,campi:Object.fromEntries(Object.entries(E.campi).map(([k,v])=>[k,S.srs.campi[g][k]&&S.srs.campi[g][k].tipo==="n"&&v!==""&&v!=null?parseImp(String(v)):v])),
     portate:(E.portate||[]).map(p=>[String(p[0]).replace(",","."),String(p[1]).replace(",",".")])});
@@ -6206,7 +6216,7 @@ function renderEvMz(){const C=S.cal,P=C.dati,E=C.ed,M=calAmbM("mezzi"),ro=!M||E.
         ${C.sugg.L.length?`<div class="flchk" style="max-height:180px;overflow:auto">${C.sugg.L.filter(x=>!E.partecipanti.some(p=>p.id===x.id)).map(x=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-evsgm="${x.id}" checked> ${esc((mz.get(x.id)||{}).nome||x.id)} <span class="note">${x.stato}${x.scadenza?" "+itDate(x.scadenza):""}</span></label>`).join("")}</div>`:`<p class="note" style="margin:4px 0">Nessuno.</p>`}</div>`:""}
       <table class="simple" style="width:100%;margin-top:4px"><thead><tr><th>Mezzo</th>${E.mzTipoId?"<th>Documento</th>":""}${E.stato==="svolto"?"<th>Esito</th>":""}<th></th></tr></thead><tbody>
       ${E.partecipanti.map(p=>`<tr><td>${esc(p.nome||(mz.get(p.id)||{}).nome||"")}</td>${E.mzTipoId?`<td class="note">${docTxt(p)}</td>`:""}${E.stato==="svolto"?`<td>${p.esito==="presente"?'<span class="pill ok">fatto</span>':p.esito==="assente"?'<span class="pill bad">non fatto</span>':""}</td>`:""}
-        <td style="text-align:right">${vedeVista("strmezzidoc")?`<a class="btn small" href="#strmezzo/m/${p.id}" title="Apri la scheda documenti del mezzo">Scheda</a>`:""}${!ro?` <button class="btn small" type="button" data-evdel="${p.id}" title="Togli">✕</button>`:""}</td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessun mezzo.</td></tr>`}</tbody></table></div>
+        <td style="text-align:right">${vedeVista("strrisorse")?`<a class="btn small" href="#strmezzo/m/${p.id}" title="Apri la scheda del mezzo con i documenti">Scheda</a>`:""}${!ro?` <button class="btn small" type="button" data-evdel="${p.id}" title="Togli">✕</button>`:""}</td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessun mezzo.</td></tr>`}</tbody></table></div>
     ${passato&&M?`<div class="wide" style="border:2px solid var(--ok);border-radius:8px;padding:8px"><b>Esito</b> <span class="note">spunta i mezzi per cui l'evento è stato fatto: il documento prende la data dell'evento${tp&&tp.validitaMesi?` e la scadenza a ${tp.validitaMesi} mesi`:""}; per gli altri si toglie la data prevista.</span>
       <div class="flchk">${E.partecipanti.map(p=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-evpres="${p.id}" checked> ${esc(p.nome)}</label>`).join("")}</div><button class="btn" type="button" id="evEsitoMz" style="margin-top:6px">Registra evento svolto${E.mzTipoId?" e aggiorna i documenti":""}</button></div>`:""}
     <div class="actions wide">${E.id&&M&&E.stato!=="svolto"?`<button class="btn danger" type="button" id="evDel">Elimina</button>`:""}${E.id&&M&&E.stato==="programmato"?`<button class="btn danger" type="button" id="evAnn">Annulla evento</button>`:""}
@@ -7697,46 +7707,63 @@ $("czLogBox").addEventListener("input",e=>{if(e.target.id==="czLQ"){S.czLog.q=e.
 $("czLogBox").addEventListener("click",e=>{if(e.target.id!=="czLogXls")return;if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata");return}const D=S.czLog.dati;
   const aoa=[["Data e ora","Azione","Persona","Utente","Squadra","Cantiere","Documento","IP","Dispositivo"],...S.czLog.L.map(r=>[r.quando,D.azioni[r.azione]||r.azione,r.persona,r.utente,r.squadra,r.cantiere,r.oggetto,r.ip,r.dispositivo])];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Registro");XLSX.writeFile(wb,`Registro_prese_in_carico_${S.czLog.dal}_${S.czLog.al}.xlsx`)});
-/* ================= documenti dei mezzi e delle attrezzature (stessa organizzazione dell'anagrafica dei dipendenti) ================= */
+/* ================= documenti dei mezzi e delle attrezzature: dentro l'anagrafica «Mezzi e attrezzature» (come i documenti nella scheda del dipendente) ================= */
 const MZ_BREVE={libretto:"Libretto",bollo:"Bollo",revisione:"Revisione",tachigrafo:"Tachigrafo",assicurazione:"Assicurazione",conto_proprio:"Conto proprio",leasing:"Leasing",verifica_gru:"Verifiche gru",registro_controllo:"Registro controllo"};
 const MZ_STATI=["valido","da fare","in rinnovo","appuntamento","sospeso","non valido"];
-async function mzApri(){const F=S.mzF||(S.mzF={q:"",gruppo:"",scad:"",ogg:"m",tutti:false,modello:""});
-  if(S.mzApri){const a=S.mzApri;S.mzApri=null;F.ogg=a.ogg;try{await mzCarica()}catch(err){strErr(err);return}mzScheda(a.ogg,a.id,a.tipo);return}
-  try{await mzCarica()}catch(err){strErr(err);return}
-  if(S.mzEd)renderMzScheda();else renderMz()}
-async function mzCarica(){const F=S.mzF;S.mz=await api("str_mz_dati",undefined,`&ogg=${F.ogg}${F.tutti?"&tutti=1":""}`)}
 function mzTipo(id){return S.mz.tipi.find(t=>t.id===id)||{id,nome:"?",gruppo:"",campi:[],rinnovo:"nuovo"}}
-function mzColonne(){const F=S.mzF;return S.mz.tipi.filter(t=>t.attivo&&t.inRiepilogo&&(!F.gruppo||t.gruppo===F.gruppo))}
 function mzScadenza(t){return t.rinnovo==="aggiorna"||!!t.campoMezzo}
 function mzCella(r,t){const L=r.docs.filter(x=>x.tipoId===t.id);if(!L.length)return {txt:"",cls:""};const x=pdAttuale(L);
   return {txt:x.stato==="da fare"?(x.prevista?"→"+dBreve(x.prevista):"da fare"):(dBreve(x.scadenza)||dBreve(x.data)||"✓"),cls:pdStatoDoc(x),
     title:`${t.nome}: ${[x.data?"data "+itDate(x.data):"",x.scadenza?"scadenza "+itDate(x.scadenza):"",x.prevista?"prevista "+itDate(x.prevista):"",x.stato].filter(Boolean).join(" · ")}${L.length>1?`\n${L.length} documenti`:""}`}}
 function mzNome(r){return [r.codice,r.targa,r.descrizione].filter(Boolean).join(" · ")}
 function mzModello(id){return (S.mz.modelli||[]).find(m=>m.id===id)}
-function mzFiltrati(){const F=S.mzF,q=F.q.toLowerCase(),C=mzColonne();
+function mzDocDi(id){return (S.mzEd&&S.mzEd.docs||[]).find(x=>x.id===id)}
+function mzDocForm(){const P=S.mz,X=S.mzDoc,t=mzTipo(X.tipoId),c=t.campi,ro=!P.modifica,f=(k,h)=>c.includes(k)?h:"",R=X.rinnovi||[];
+  const dt=x=>[x.data?"data "+itDate(x.data):"",x.scadenza?"scadenza "+itDate(x.scadenza):""].filter(Boolean).join(" · ")||"senza date";
+  return `<div id="mzDocBox" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:8px 0"><div class="rowflex"><b>${X.rinnovo||X.rinnovoDa?"Rinnovo":X.id?"Modifica":"Nuovo"}: ${esc(t.nome)}</b><button class="btn small" type="button" id="mzDdAnn">Chiudi</button></div>
+   ${X.rinnovo?`<p class="note" style="background:#eef6ff;padding:6px 8px;border-radius:6px;margin:6px 0">Rinnovo sullo stesso documento: inserisci le <b>nuove date</b> e allega il <b>nuovo file</b> qui sotto. Le date attuali (${esc(dt(X.prec||{}))}) passano nello storico del documento; i file precedenti restano.</p>`:""}
+   ${X.rinnovoDa?`<p class="note" style="background:#eef6ff;padding:6px 8px;border-radius:6px;margin:6px 0">Rinnovo con un <b>nuovo documento</b>: quello precedente (${esc(dt(mzDocDi(X.rinnovoDa)||{}))}) resta nello storico con i suoi file.</p>`:""}
+   <form id="mzDocForm" class="frm" autocomplete="off">
+    ${f("data",`<label>Data<input type="date" id="mzdData" value="${esc(X.data||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("scadenza",`<label>Scadenza${t.validitaMesi?` <small class="note">(vuota = data + ${t.validitaMesi} mesi)</small>`:""}<input type="date" id="mzdScad" value="${esc(X.scadenza||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("prevista",`<label>Data prevista<input type="date" id="mzdPrev" value="${esc(X.prevista||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("numero",`<label>Numero<input id="mzdNum" value="${esc(X.numero||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("stato",`<label>Stato<input id="mzdStato" value="${esc(X.stato||"")}" list="mzdStati" ${ro?"disabled":""}><datalist id="mzdStati">${MZ_STATI.map(v=>`<option value="${v}">`).join("")}</datalist></label>`)}
+    ${f("descrizione",`<label class="wide">Descrizione<textarea id="mzdDesc" rows="2" ${ro?"disabled":""}>${esc(X.descrizione||"")}</textarea></label>`)}
+    <label class="wide">Note<input id="mzdNote" value="${esc(X.note||"")}" ${ro?"disabled":""}></label>
+    ${X.id&&R.length?`<div class="wide"><b style="font-size:13px">Storico delle date</b> <span class="note">(validità precedenti dello stesso documento)</span><table class="simple">${R.map(r=>`<tr><td>${r.data?itDate(r.data):"—"}</td><td>${r.scadenza?"scad. "+itDate(r.scadenza):""}</td><td class="note">${[r.numero?"n. "+esc(r.numero):"",r.stato?esc(r.stato):"",`registrato ${esc(itDateTime(r.registrato))} ${esc(r.registratoDa||"")}`].filter(Boolean).join(" · ")}</td><td>${ro?"":`<button class="btn small danger" type="button" data-mzrdel="${r.id}" title="Togli dallo storico">✕</button>`}</td></tr>`).join("")}</table></div>`:""}
+    ${X.id?allBoxHtml("str_mezzodoc",X.id,"File del documento"):`<p class="note wide">Salva per allegare i file.</p>`}
+    <div class="actions wide">${X.id&&!ro?`<button class="btn danger" type="button" id="mzdDel">Elimina documento</button>`:""}${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
+    ${X.id&&X.aggiornato?`<p class="note wide" style="margin:0">Ultima modifica ${esc(itDateTime(X.aggiornato))} ${esc(X.aggiornatoDa||"")}${X.origine&&X.origine!=="manuale"?" · origine: "+esc(X.origine):""}</p>`:""}
+   </form></div>`}
+function mzLeggiDoc(){const X=S.mzDoc;if(!X||!$("mzDocForm"))return;const v=id=>$(id)?$(id).value:undefined;
+  [["data","mzdData"],["scadenza","mzdScad"],["prevista","mzdPrev"],["numero","mzdNum"],["stato","mzdStato"],["descrizione","mzdDesc"],["note","mzdNote"]].forEach(([k,id])=>{const x=v(id);if(x!==undefined)X[k]=x})}
+function mzColonne(){const F=S.mzF;return S.mz.tipi.filter(t=>t.attivo&&t.inRiepilogo&&(!F.gruppo||t.gruppo===F.gruppo))}
+function mzFiltrati(){const F=S.mzF,q=(F.q||"").toLowerCase(),C=mzColonne();
   return S.mz.righe.filter(r=>(!q||`${r.codice} ${r.targa} ${r.descrizione} ${r.tipo} ${r.uso} ${r.marcaModello} ${r.matricola} ${r.matricolaInt} ${(mzModello(r.modelloId)||{}).nome||""}`.toLowerCase().includes(q))
     &&(!F.modello||(F.modello==="0"?!r.modelloId:r.modelloId===+F.modello))
     &&(!F.scad||C.some(t=>{const c=mzCella(r,t).cls;return F.scad==="scaduti"?c==="bad":F.scad==="60"?c==="warn"||c==="bad":F.scad==="mancanti"?c==="":c==="dafare"})))}
-function renderMz(){const P=S.mz,F=S.mzF,M=P.modifica,gruppi=[...new Set(P.tipi.map(t=>t.gruppo))];
-  $("mzBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Documenti dei ${F.ogg==="m"?"mezzi":"attrezzature"}</h2>
-    <span class="actions">${vedeVista("strcalendario")?`<a class="btn" href="#strcalendario">📅 Calendario</a>`:""}${M?`<button class="btn" type="button" id="mzConf">⚙ Tipi di documento</button>`:""}</span></div>
-    <div class="rowflex mzf" style="flex-wrap:wrap;gap:8px;margin:8px 0;align-items:flex-end;justify-content:flex-start">
-     <span class="seg"><button type="button" class="btn small ${F.ogg==="m"?"primary":""}" data-mzogg="m">Mezzi</button><button type="button" class="btn small ${F.ogg==="a"?"primary":""}" data-mzogg="a">Attrezzature</button></span>
+/* riepilogo documenti (mezzi × tipi) nella lista di Mezzi e attrezzature */
+async function mzRiepilogo(){const g=S.srsG||"mezzo",og=g==="mezzo"?"m":"a",F=S.mzF||(S.mzF={q:"",gruppo:"",scad:"",modello:"",tutti:false});
+  try{S.mz=await api("str_mz_dati",undefined,`&ogg=${og}${F.tutti?"&tutti=1":""}`);S.mz.og=og}catch(err){strErr(err);return}renderMzRiep()}
+function renderMzRiep(){const el=$("srsMzRiep");if(!el||!S.mz||!S.mz.righe)return;const P=S.mz,F=S.mzF,gruppi=[...new Set(P.tipi.map(t=>t.gruppo))];
+  el.innerHTML=`<div class="rowflex mzf" style="flex-wrap:wrap;gap:8px;margin:4px 0 8px;align-items:flex-end;justify-content:flex-start">
      <label>Cerca<input id="mzQ" value="${esc(F.q)}" placeholder="codice, targa, descrizione, modello…" style="min-width:240px"></label>
      <label>Gruppo<select id="mzGr" data-nosearch="1"><option value="">tutti</option>${gruppi.map(g=>`<option ${g===F.gruppo?"selected":""}>${esc(g)}</option>`).join("")}</select></label>
      <label>Scadenze<select id="mzSc" data-nosearch="1">${[["","tutte"],["scaduti","scaduti"],["60","scaduti o in scadenza (60 gg)"],["dafare","da fare"],["mancanti","con documenti mancanti"]].map(([k,v])=>`<option value="${k}" ${k===F.scad?"selected":""}>${v}</option>`).join("")}</select></label>
      <label>Modello / tipo<select id="mzMod"><option value="">tutti</option><option value="0" ${F.modello==="0"?"selected":""}>— senza modello —</option>${(P.modelli||[]).map(m=>`<option value="${m.id}" ${String(m.id)===F.modello?"selected":""}>${esc(m.nome)}</option>`).join("")}</select></label>
      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="mzTutti" ${F.tutti?"checked":""}> anche non in forza</label></div>
-    <p class="note" style="margin:0 0 6px">Clicca su un ${F.ogg==="m"?"mezzo":"attrezzatura"} per la scheda con tutti i documenti (attuali e storico), i file e i manuali del modello. <span class="pill" style="background:${PD_COL.bad}">scaduto</span> <span class="pill" style="background:${PD_COL.warn}">entro 60 gg</span> <span class="pill" style="background:${PD_COL.ok}">valido</span> <span class="pill" style="background:${PD_COL.dafare}">da fare</span></p>
-    <div id="mzGrid"></div></div>`;
+    <p class="note" style="margin:0 0 6px">Clic sulla riga per la scheda con i dati e tutti i documenti. <span class="pill" style="background:${PD_COL.bad}">scaduto</span> <span class="pill" style="background:${PD_COL.warn}">entro 60 gg</span> <span class="pill" style="background:${PD_COL.ok}">valido</span> <span class="pill" style="background:${PD_COL.dafare}">da fare</span></p>
+    <div id="mzGrid"></div>`;
   renderMzGrid()}
-function renderMzGrid(){const C=mzColonne(),L=mzFiltrati(),og=S.mzF.ogg;
-  $("mzGrid").innerHTML=`<p class="note" style="margin:0 0 4px">${L.length} di ${S.mz.righe.length}</p><div style="overflow:auto;max-height:70vh"><table class="simple" style="font-size:12.5px"><thead style="position:sticky;top:0;background:var(--card)"><tr><th>Codice</th>${og==="m"?"<th>Targa</th>":"<th>Matricola</th>"}<th>Descrizione</th><th>Modello / tipo</th>${C.map(t=>`<th title="${esc(t.nome)}" style="max-width:100px;white-space:normal">${esc(MZ_BREVE[t.codice]||t.nome.split(/[(/,]/)[0].trim())}</th>`).join("")}<th>Doc.</th></tr></thead><tbody>
+function renderMzGrid(){const el=$("mzGrid");if(!el)return;const C=mzColonne(),L=mzFiltrati(),og=S.mz.og;
+  el.innerHTML=`<p class="note" style="margin:0 0 4px">${L.length} di ${S.mz.righe.length}</p><div style="overflow:auto;max-height:70vh"><table class="simple" style="font-size:12.5px"><thead><tr><th>Codice</th>${og==="m"?"<th>Targa</th>":"<th>Matricola</th>"}<th>Descrizione</th><th>Modello / tipo</th>${C.map(t=>`<th title="${esc(t.nome)}" style="max-width:100px;white-space:normal">${esc(MZ_BREVE[t.codice]||t.nome.split(/[(/,]/)[0].trim())}</th>`).join("")}<th>Doc.</th></tr></thead><tbody>
    ${L.map(r=>`<tr class="click" data-mzr="${r.id}"><td><b>${esc(r.codice)}</b></td><td>${esc(og==="m"?r.targa:r.matricola)}</td><td>${esc(r.descrizione)}${r.stato&&r.stato!=="in_forza"?` <span class="pill">${esc(r.stato.replace(/_/g," "))}</span>`:""}</td><td class="note">${esc((mzModello(r.modelloId)||{}).nome||"")}</td>
      ${C.map(t=>{const c=mzCella(r,t);return `<td style="background:${PD_COL[c.cls]||""};white-space:nowrap" title="${esc(c.title||"")}">${esc(c.txt)}</td>`}).join("")}<td class="note">${r.docs.length||""}</td></tr>`).join("")||`<tr><td colspan="${C.length+5}" class="note">Nessun risultato.</td></tr>`}</tbody></table></div>`}
-async function mzScheda(og,id,tipo){let d;try{d=(await api("str_mz",undefined,`&ogg=${og}&id=${id}`)).mezzo}catch(err){strErr(err);return}S.mzEd=d;S.mzDoc=null;S.mzVai=tipo||null;S.mzConf=false;renderMzScheda()}
-function mzDocDi(id){return (S.mzEd&&S.mzEd.docs||[]).find(x=>x.id===id)}
-function renderMzScheda(){const P=S.mz,D=S.mzEd,M=P.modifica,og=D.ogg;S.mzOpen=S.mzOpen||new Set();
+/* documenti nella scheda del mezzo o dell'attrezzatura */
+async function mzDocsCarica(og,id,tipo){let r;try{r=await api("str_mz",undefined,`&ogg=${og}&id=${id}`)}catch(err){strErr(err);return}
+  S.mz=Object.assign(S.mz&&S.mz.og===og?S.mz:{og},r.conf);S.mzEd=r.mezzo;S.mzDoc=null;S.mzVai=tipo||null;renderMzDocs()}
+function renderMzDocs(){const el=$("srsMz");if(!el||!S.mzEd)return;const P=S.mz,D=S.mzEd,M=P.modifica,og=D.ogg;S.mzOpen=S.mzOpen||new Set();
   const tipi=P.tipi.filter(t=>t.attivo||D.docs.some(x=>x.tipoId===t.id)),gruppi=[...new Set(tipi.map(t=>t.gruppo))],ord=(a,b)=>((b.scadenza||b.data||"")+"").localeCompare((a.scadenza||a.data||"")+"");
   const docRiga=(x,t,att)=>{const v=[];if(x.data)v.push(`data ${itDate(x.data)}`);if(x.scadenza)v.push(`scadenza <b>${itDate(x.scadenza)}</b>`);if(x.prevista)v.push(`prevista ${itDate(x.prevista)}`);
     if(x.stato)v.push(`<i>${esc(x.stato)}</i>`);if(x.numero)v.push(`n. ${esc(x.numero)}`);if(x.descrizione)v.push(esc(x.descrizione));if(x.note)v.push(`<span class="note">${esc(x.note)}</span>`);
@@ -7760,8 +7787,7 @@ function renderMzScheda(){const P=S.mz,D=S.mzEd,M=P.modifica,og=D.ogg;S.mzOpen=S
   const info=[["Tipo",D.tipo],["Uso",D.uso],["Marca e modello",D.marcaModello],["Matricola",D.matricola],["Matricola interna",D.matricolaInt],["Telaio",D.telaio],["Anno immatricolazione",D.annoImm],["Proprietà",D.proprieta],["Stato",(D.stato||"").replace(/_/g," ")]].filter(x=>x[1]);
   const scad=Object.entries(D.scad||{}).filter(([,v])=>v).map(([k,v])=>{const g=giorniA(v);return `<span class="pill ${g<0?"bad":g<=60?"warn":"ok"}">${esc(P.campiScadenza[k]||k)} ${itDate(v)}</span>`}).join(" ");
   const mod=mzModello(D.modelloId);
-  $("mzBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">${og==="m"?"🚚":"🔧"} ${esc(mzNome(D))}</h2><span class="actions">${og==="m"&&vedeVista("strrisorse")?`<button class="btn" type="button" id="mzAna" title="Anagrafica del mezzo (dati tecnici, costi, requisiti)">Anagrafica</button>`:""}<button class="btn back" type="button" id="mzBack">← Riepilogo</button></span></div>
-   <div class="frm" style="padding-top:6px">${info.map(([k,v])=>`<label>${esc(k)}<input value="${esc(String(v))}" disabled></label>`).join("")}
+  el.innerHTML=`<h3 style="margin:14px 0 4px">📄 Documenti, scadenze e manuali</h3><div class="frm" style="padding-top:4px">
     ${scad?`<div class="wide"><b style="font-size:13px">Scadenze nella scheda del mezzo</b> <span class="note">(si aggiornano dai documenti collegati)</span><div style="margin-top:4px">${scad}</div></div>`:""}
     <div class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b style="font-size:13px">Modello / tipo di attrezzatura</b> <span class="note">(serve a trovare i manuali d'uso e manutenzione e le dichiarazioni CE del modello nella gestione documentale)</span>
       <div class="rowflex" style="flex-wrap:wrap;gap:8px;margin-top:6px;justify-content:flex-start"><select id="mzModSel" ${M?"":"disabled"} style="min-width:280px"><option value="">— nessuno —</option>${(P.modelli||[]).map(m=>`<option value="${m.id}" ${m.id===D.modelloId?"selected":""}>${esc(m.nome)} (${m.nFile} file)</option>`).join("")}</select>
@@ -7769,35 +7795,14 @@ function renderMzScheda(){const P=S.mz,D=S.mzEd,M=P.modifica,og=D.ogg;S.mzOpen=S
       ${mod?`<div style="margin-top:6px"><b style="font-size:13px">Manuali e CE di «${esc(mod.nome)}»</b> ${(D.manuali||[]).length?`<ul style="margin:4px 0">${D.manuali.map(a=>`<li><a href="api.php?a=allegato&id=${a.id}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">${a.data?itDate(a.data)+" · ":""}${(a.dimensione/1048576).toFixed(1).replace(".",",")} MB</span></li>`).join("")}</ul>`:`<span class="note">nessun file: caricali nella gestione documentale, cartella «Manuali e CE di attrezzature e macchine › ${esc(mod.nome)}».</span>`}</div>`:""}</div>
     ${(D.eventi||[]).length?`<div class="wide"><b style="font-size:13px">Eventi nel calendario</b> <span class="note">${D.eventi.map(e=>`<a href="#strcalendario" data-mzev="${e.id}" data-mzevd="${e.data}">${itDate(e.data)} ${esc(e.titolo)}${e.stato!=="programmato"?" ("+e.stato+")":""}</a>`).join(" · ")}</span></div>`:""}
    </div>
-   <div class="frm"><div class="wide" style="margin-top:10px"><h3 style="margin:0">Documenti</h3>${gruppi.map(sez).join("")}</div></div></div>`;
+   <div class="frm"><div class="wide" style="margin-top:6px">${gruppi.map(sez).join("")}</div></div>`;
   if(S.mzDoc&&S.mzDoc.id)allCaricaTutti($("mzDocBox"));
   if(S.mzVai){const el=$("mzt-"+S.mzVai);if(el)el.scrollIntoView({block:"center"});S.mzVai=null}
   if(S.mzDocVai){const el=$("mzDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"});S.mzDocVai=false}}
-function mzDocForm(){const P=S.mz,X=S.mzDoc,t=mzTipo(X.tipoId),c=t.campi,ro=!P.modifica,f=(k,h)=>c.includes(k)?h:"",R=X.rinnovi||[];
-  const dt=x=>[x.data?"data "+itDate(x.data):"",x.scadenza?"scadenza "+itDate(x.scadenza):""].filter(Boolean).join(" · ")||"senza date";
-  return `<div id="mzDocBox" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:8px 0"><div class="rowflex"><b>${X.rinnovo||X.rinnovoDa?"Rinnovo":X.id?"Modifica":"Nuovo"}: ${esc(t.nome)}</b><button class="btn small" type="button" id="mzDdAnn">Chiudi</button></div>
-   ${X.rinnovo?`<p class="note" style="background:#eef6ff;padding:6px 8px;border-radius:6px;margin:6px 0">Rinnovo sullo stesso documento: inserisci le <b>nuove date</b> e allega il <b>nuovo file</b> qui sotto. Le date attuali (${esc(dt(X.prec||{}))}) passano nello storico del documento; i file precedenti restano.</p>`:""}
-   ${X.rinnovoDa?`<p class="note" style="background:#eef6ff;padding:6px 8px;border-radius:6px;margin:6px 0">Rinnovo con un <b>nuovo documento</b>: quello precedente (${esc(dt(mzDocDi(X.rinnovoDa)||{}))}) resta nello storico con i suoi file.</p>`:""}
-   <form id="mzDocForm" class="frm" autocomplete="off">
-    ${f("data",`<label>Data<input type="date" id="mzdData" value="${esc(X.data||"")}" ${ro?"disabled":""}></label>`)}
-    ${f("scadenza",`<label>Scadenza${t.validitaMesi?` <small class="note">(vuota = data + ${t.validitaMesi} mesi)</small>`:""}<input type="date" id="mzdScad" value="${esc(X.scadenza||"")}" ${ro?"disabled":""}></label>`)}
-    ${f("prevista",`<label>Data prevista<input type="date" id="mzdPrev" value="${esc(X.prevista||"")}" ${ro?"disabled":""}></label>`)}
-    ${f("numero",`<label>Numero<input id="mzdNum" value="${esc(X.numero||"")}" ${ro?"disabled":""}></label>`)}
-    ${f("stato",`<label>Stato<input id="mzdStato" value="${esc(X.stato||"")}" list="mzdStati" ${ro?"disabled":""}><datalist id="mzdStati">${MZ_STATI.map(v=>`<option value="${v}">`).join("")}</datalist></label>`)}
-    ${f("descrizione",`<label class="wide">Descrizione<textarea id="mzdDesc" rows="2" ${ro?"disabled":""}>${esc(X.descrizione||"")}</textarea></label>`)}
-    <label class="wide">Note<input id="mzdNote" value="${esc(X.note||"")}" ${ro?"disabled":""}></label>
-    ${X.id&&R.length?`<div class="wide"><b style="font-size:13px">Storico delle date</b> <span class="note">(validità precedenti dello stesso documento)</span><table class="simple">${R.map(r=>`<tr><td>${r.data?itDate(r.data):"—"}</td><td>${r.scadenza?"scad. "+itDate(r.scadenza):""}</td><td class="note">${[r.numero?"n. "+esc(r.numero):"",r.stato?esc(r.stato):"",`registrato ${esc(itDateTime(r.registrato))} ${esc(r.registratoDa||"")}`].filter(Boolean).join(" · ")}</td><td>${ro?"":`<button class="btn small danger" type="button" data-mzrdel="${r.id}" title="Togli dallo storico">✕</button>`}</td></tr>`).join("")}</table></div>`:""}
-    ${X.id?allBoxHtml("str_mezzodoc",X.id,"File del documento"):`<p class="note wide">Salva per allegare i file.</p>`}
-    <div class="actions wide">${X.id&&!ro?`<button class="btn danger" type="button" id="mzdDel">Elimina documento</button>`:""}${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
-    ${X.id&&X.aggiornato?`<p class="note wide" style="margin:0">Ultima modifica ${esc(itDateTime(X.aggiornato))} ${esc(X.aggiornatoDa||"")}${X.origine&&X.origine!=="manuale"?" · origine: "+esc(X.origine):""}</p>`:""}
-   </form></div>`}
-function mzLeggiDoc(){const X=S.mzDoc;if(!X||!$("mzDocForm"))return;const v=id=>$(id)?$(id).value:undefined;
-  [["data","mzdData"],["scadenza","mzdScad"],["prevista","mzdPrev"],["numero","mzdNum"],["stato","mzdStato"],["descrizione","mzdDesc"],["note","mzdNote"]].forEach(([k,id])=>{const x=v(id);if(x!==undefined)X[k]=x})}
-function mzRidisegna(){const y=scrollY;renderMzScheda();scrollTo(0,y);if(S.mzDoc){const el=$("mzDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
-async function mzRicarica(){const D=S.mzEd;try{await mzCarica();S.mzEd=(await api("str_mz",undefined,`&ogg=${D.ogg}&id=${D.id}`)).mezzo}catch(err){strErr(err);return}}
-/* tipi di documento dei mezzi */
+function mzRidisegna(){renderMzDocs();if(S.mzDoc){const el=$("mzDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+async function mzRicarica(){const D=S.mzEd;S.mzCambiato=1;try{const r=await api("str_mz",undefined,`&ogg=${D.ogg}&id=${D.id}`);S.mzEd=r.mezzo;Object.assign(S.mz,r.conf)}catch(err){strErr(err)}}
 function renderMzConf(){const P=S.mz,E=S.mzTEd,CAMPI={data:"data",scadenza:"scadenza",prevista:"data prevista",numero:"numero",stato:"stato",descrizione:"descrizione"};
-  $("mzBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">Tipi di documento dei mezzi</h2><button class="btn back" type="button" id="mzConfBack">← Riepilogo</button></div>
+  $("srsBox").innerHTML=`<div class="card mzwrap" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">Tipi di documento dei mezzi</h2><button class="btn back" type="button" id="mzConfBack">← Mezzi e attrezzature</button></div>
    <p class="note">Ogni tipo è un documento distinto (libretto, bollo, revisione, tachigrafo, assicurazione…); il <b>gruppo</b> serve solo a ordinarli nella scheda e nei filtri. «Si aggiorna»: un solo documento con le date che cambiano (le precedenti nello storico); «nuovo»: un documento nuovo ogni volta. La scadenza collegata aggiorna la scheda del mezzo.</p>
    <table class="simple" style="width:100%"><thead><tr><th>Gruppo</th><th>Tipo</th><th>Rinnovo</th><th>Scadenza del mezzo</th><th>Validità</th><th>Riepilogo</th><th>Attivo</th><th></th></tr></thead><tbody>
    ${P.tipi.map(t=>`<tr><td>${esc(t.gruppo)}</td><td><b>${esc(t.nome)}</b></td><td>${t.rinnovo==="aggiorna"?"↻ si aggiorna":"＋ nuovo"}</td><td>${esc(P.campiScadenza[t.campoMezzo]||"")}</td><td>${t.validitaMesi?t.validitaMesi+" mesi":""}</td><td>${t.inRiepilogo?"✓":""}</td><td>${t.attivo?"✓":"—"}</td><td><button class="btn small" type="button" data-mzted="${t.id}">Modifica</button></td></tr>
@@ -7811,44 +7816,42 @@ function renderMzConf(){const P=S.mz,E=S.mzTEd,CAMPI={data:"data",scadenza:"scad
     <div class="wide flchk"><b style="font-size:13px">Campi</b> ${Object.entries(CAMPI).map(([k,v])=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-mztc="${k}" ${E.campi.includes(k)?"checked":""}> ${v}</label>`).join("")}</div>
     <label class="chk" style="flex-direction:row"><input type="checkbox" id="mztRiep" ${E.inRiepilogo?"checked":""}> colonna nel riepilogo</label><label class="chk" style="flex-direction:row"><input type="checkbox" id="mztAtt" ${E.attivo?"checked":""}> attivo</label>
     <div class="actions wide">${E.id?`<button class="btn danger" type="button" id="mztDel">Elimina</button>`:""}<button class="btn" type="button" id="mztAnn">Annulla</button><button class="btn primary" type="submit">Salva</button></div></form>`}}
-$("mzBox").addEventListener("input",e=>{if(e.target.id==="mzQ"){S.mzF.q=e.target.value;renderMzGrid()}});
-$("mzBox").addEventListener("change",async e=>{const t=e.target,F=S.mzF;if(!F)return;
+/* eventi: tutti dentro le aree .mzwrap (riepilogo, documenti della scheda, tipi di documento) */
+const mzIn=e=>e.target.closest&&e.target.closest(".mzwrap");
+document.addEventListener("input",e=>{if(!mzIn(e))return;if(e.target.id==="mzQ"){S.mzF.q=e.target.value;renderMzGrid()}});
+document.addEventListener("change",async e=>{if(!mzIn(e))return;const t=e.target,F=S.mzF;if(!F)return;
   if(t.id==="mzGr"){F.gruppo=t.value;renderMzGrid();return}if(t.id==="mzSc"){F.scad=t.value;renderMzGrid();return}if(t.id==="mzMod"){F.modello=t.value;renderMzGrid();return}
-  if(t.id==="mzTutti"){F.tutti=t.checked;try{await mzCarica()}catch(err){strErr(err);return}renderMz();return}});
-$("mzBox").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.mztn){S.mzOpen=S.mzOpen||new Set();d.open?S.mzOpen.add(+d.dataset.mztn):S.mzOpen.delete(+d.dataset.mztn)}},true);
-$("mzBox").addEventListener("click",async e=>{const b=e.target.closest("button,a,tr[data-mzr]");if(!b||!S.mz)return;const F=S.mzF,D=S.mzEd;
-  if(b.dataset.mzr){location.hash=`strmezzo/${F.ogg}/${b.dataset.mzr}`;return}
-  if(b.dataset.mzogg){F.ogg=b.dataset.mzogg;F.modello="";try{await mzCarica()}catch(err){strErr(err);return}renderMz();return}
-  if(b.id==="mzBack"){S.mzEd=null;S.mzDoc=null;if(location.hash.startsWith("#strmezzo"))history.replaceState(null,"","#strmezzidoc");try{await mzCarica()}catch(err){strErr(err);return}renderMz();return}
-  if(b.id==="mzAna"){showView("strrisorse");return}
+  if(t.id==="mzTutti"){F.tutti=t.checked;mzRiepilogo();return}});
+document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.mztn){S.mzOpen=S.mzOpen||new Set();d.open?S.mzOpen.add(+d.dataset.mztn):S.mzOpen.delete(+d.dataset.mztn)}},true);
+document.addEventListener("click",async e=>{if(!mzIn(e))return;const b=e.target.closest("button,a,tr[data-mzr]");if(!b||!S.mz)return;const D=S.mzEd;
+  if(b.dataset.mzr){e.stopPropagation();srsApriScheda(S.mz.og==="m"?"mezzo":"attrezzatura",+b.dataset.mzr);return}
   if(b.dataset.mzev){e.preventDefault();S.cal=S.cal||{vista:"settimana"};S.cal.rif=b.dataset.mzevd;S.cal.apri=+b.dataset.mzev;location.hash="strcalendario";return}
-  if(b.id==="mzConf"){S.mzConf=true;S.mzTEd=null;renderMzConf();return}
-  if(b.id==="mzConfBack"){S.mzConf=false;renderMz();return}
+  if(b.id==="mzConfBack"){S.srsConf=false;renderSrs();return}
   if(b.id==="mzTNuovo"){S.mzTEd={id:0,nome:"",gruppo:"",rinnovo:"nuovo",campoMezzo:"",validitaMesi:null,ordine:(S.mz.tipi.length+1)*10,campi:["data","scadenza","numero","descrizione"],inRiepilogo:0,attivo:1};renderMzConf();return}
   if(b.dataset.mzted){S.mzTEd=clone(S.mz.tipi.find(t=>t.id===+b.dataset.mzted));renderMzConf();return}
   if(b.id==="mztAnn"){S.mzTEd=null;renderMzConf();return}
   try{
-    if(b.id==="mztDel"){if(!(await ask("Eliminare il tipo di documento?","Elimina")))return;await api("str_mztipo_elimina",{id:S.mzTEd.id});S.mzTEd=null;await mzCarica();renderMzConf();toast("Tipo eliminato");return}
+    if(b.id==="mztDel"){if(!(await ask(`Eliminare il tipo di documento «${S.mzTEd.nome}»?`,"Elimina")))return;await api("str_mztipo_elimina",{id:S.mzTEd.id});S.mzTEd=null;await mzConfCarica();toast("Tipo eliminato");return}
     if(!D)return;
-    if(b.id==="mzModSalva"){const r=await api("str_mz_modello_salva",{ogg:D.ogg,id:D.id,modelloId:+$("mzModSel").value||0,nuovo:$("mzModNuovo").value.trim()});S.mz.modelli=r.modelli;D.modelloId=r.modelloId||0;await mzRicarica();renderMzScheda();toast("Modello salvato");return}
-    if(b.dataset.mznew){S.mzDoc={id:0,tipoId:+b.dataset.mznew,data:"",scadenza:"",prevista:"",numero:"",stato:"",descrizione:"",note:""};S.mzDocVai=true;mzRidisegna();return}
+    if(b.id==="mzModSalva"){const r=await api("str_mz_modello_salva",{ogg:D.ogg,id:D.id,modelloId:+$("mzModSel").value||0,nuovo:$("mzModNuovo").value.trim()});S.mz.modelli=r.modelli;await mzRicarica();renderMzDocs();toast("Modello salvato");return}
+    if(b.dataset.mznew){S.mzDoc={id:0,tipoId:+b.dataset.mznew,data:"",scadenza:"",prevista:"",numero:"",stato:"",descrizione:"",note:""};mzRidisegna();return}
     if(b.dataset.mzded){const x=mzDocDi(+b.dataset.mzded);S.mzDoc=S.mzDoc&&S.mzDoc.id===x.id?null:clone(x);mzRidisegna();return}
     if(b.dataset.mzren){const x=mzDocDi(+b.dataset.mzren),t=mzTipo(x.tipoId);
       S.mzDoc=t.rinnovo==="aggiorna"?{...clone(x),rinnovo:true,prec:{data:x.data,scadenza:x.scadenza},data:"",scadenza:"",prevista:"",stato:""}:{id:0,tipoId:x.tipoId,rinnovoDa:x.id,data:"",scadenza:"",prevista:"",numero:"",stato:"",descrizione:"",note:""};mzRidisegna();return}
     if(b.id==="mzDdAnn"){S.mzDoc=null;mzRidisegna();return}
     if(b.dataset.mzrdel){if(!(await ask("Togliere questa riga dallo storico delle date?","Togli")))return;await api("str_mzdoc_rinnovo_elimina",{id:+b.dataset.mzrdel});const id=S.mzDoc&&S.mzDoc.id;await mzRicarica();S.mzDoc=id?clone(mzDocDi(id)):null;mzRidisegna();return}
-    if(b.id==="mzdDel"){if(!(await ask("Eliminare il documento con i suoi file?","Elimina")))return;await api("str_mzdoc_elimina",{id:S.mzDoc.id});S.mzDoc=null;await mzRicarica();mzRidisegna();toast("Documento eliminato");return}
+    if(b.id==="mzdDel"){if(!(await ask(`Eliminare il documento «${mzTipo(S.mzDoc.tipoId).nome}» con i suoi file?`,"Elimina")))return;await api("str_mzdoc_elimina",{id:S.mzDoc.id});S.mzDoc=null;await mzRicarica();mzRidisegna();toast("Documento eliminato");return}
   }catch(err){strErr(err)}});
-$("mzBox").addEventListener("submit",async e=>{e.preventDefault();const D=S.mzEd;
+document.addEventListener("submit",async e=>{if(!mzIn(e))return;e.preventDefault();e.stopPropagation();const D=S.mzEd;
   try{
     if(e.target.id==="mzTForm"){const E=S.mzTEd,v=id=>$(id).value;
       await api("str_mztipo_salva",{id:E.id,nome:v("mztNome"),gruppo:v("mztGr"),rinnovo:v("mztRin"),campoMezzo:v("mztCm"),validitaMesi:+v("mztVal")||0,ordine:+v("mztOrd")||0,campi:[...document.querySelectorAll("[data-mztc]:checked")].map(x=>x.dataset.mztc),inRiepilogo:$("mztRiep").checked?1:0,attivo:$("mztAtt").checked?1:0});
-      S.mzTEd=null;await mzCarica();renderMzConf();toast("Tipo salvato");return}
+      S.mzTEd=null;await mzConfCarica();toast("Tipo salvato");return}
     if(e.target.id==="mzDocForm"){mzLeggiDoc();const X=S.mzDoc;
       if((X.rinnovo||X.rinnovoDa)&&!X.data&&!X.scadenza){toast("Inserisci la nuova data o la nuova scadenza.");return}
       const r=await api("str_mzdoc_salva",{...X,ogg:D.ogg,mezzoId:D.id});await mzRicarica();S.mzDoc=clone(mzDocDi(r.id))||null;mzRidisegna();toast(r.rinnovato?"Rinnovo salvato: le date precedenti sono nello storico. Allega il nuovo file.":X.id?"Documento salvato":"Documento creato: ora puoi allegare i file.",6000)}
-  }catch(err){strErr(err)}});
-
+  }catch(err){strErr(err)}},true);
+async function mzConfCarica(){try{const r=await api("str_mz_dati",undefined,"&ogg=m");S.mz=Object.assign(r,{og:"m"})}catch(err){strErr(err);return}S.srsConf=true;renderMzConf()}
 /* ================= collegamento Project: agente in ufficio, copia fedele delle tabelle, stato e dati ================= */
 async function prjsApri(){S.prjs=S.prjs||{q:"",solo:"",vedi:null};try{S.prjs.d=await api("prjc_stato")}catch(err){toast(err.message);return}renderPrjs()}
 const prjMB=b=>b>=1e6?(b/1e6).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(b/1e3))+" KB";

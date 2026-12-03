@@ -3862,7 +3862,7 @@ case 'str_importa':
 /* ---------- mezzi e attrezzature (anagrafiche della divisione Strade) ---------- */
 case 'str_risorse':
     $u = str_richiedi();
-    if (!puo($u, 'str_anagrafiche') && !puo($u, 'str_prestazioni') && !puo($u, 'str_programma')) errore('Non hai accesso a mezzi e attrezzature.', 403);
+    if (!puo($u, 'str_anagrafiche') && !puo($u, 'str_prestazioni') && !puo($u, 'str_programma') && !puo($u, 'str_mezzi_doc')) errore('Non hai accesso a mezzi e attrezzature.', 403);
     $out = []; $az = AZ(); personale_inizializza($az);
     foreach (['mezzi' => ['mezzi', 'mezzo'], 'attrezzature' => ['attrezzature', 'attrezzatura']] as $k => [$t, $g]) {
         $st = db()->prepare("SELECT x.*, (SELECT COUNT(*) FROM v_str_prest_righe r WHERE r." . ($g === 'mezzo' ? 'mezzo_id' : 'attrezzatura_id') . " = x.id) n FROM $t x WHERE x.azienda_id = ? AND " . in_div($t, 'x') . " ORDER BY x.codice"); $st->execute([$az]);
@@ -4425,7 +4425,9 @@ case 'str_mz':
     $man = []; if ($m['modello_cat_id']) foreach (db()->query('SELECT id, nome, dimensione, data_doc FROM allegati WHERE tipo = \'documento\' AND azienda_id = ' . $az . ' AND categoria_id = ' . (int)$m['modello_cat_id'] . ' ORDER BY nome') as $a)
         $man[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'dimensione' => (int)$a['dimensione'], 'data' => $a['data_doc'] ?? ''];
     $ev = array_map(fn($e) => ['id' => (int)$e['id'], 'data' => $e['data'], 'titolo' => $e['titolo'], 'stato' => $e['stato']], db()->query("SELECT e.id, e.data, e.titolo, e.stato FROM str_eventi e JOIN str_evento_mezzi p ON p.evento_id = e.id WHERE p.mezzo_id = " . ($og === 'm' ? $id : 0) . ' ORDER BY e.data DESC LIMIT 30')->fetchAll());
-    json_out(['mezzo' => ($og === 'm' ? mz_mezzo_json($m) : mz_attr_json($m)) + ['ogg' => $og, 'docs' => $docs, 'manuali' => $man, 'eventi' => $ev]]);
+    mz_inizializza($az);
+    json_out(['mezzo' => ($og === 'm' ? mz_mezzo_json($m) : mz_attr_json($m)) + ['ogg' => $og, 'docs' => $docs, 'manuali' => $man, 'eventi' => $ev],
+        'conf' => ['tipi' => array_map('mz_tipo_json', db()->query("SELECT * FROM mezzi_doc_tipi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll()), 'modelli' => mz_modelli($az), 'campiScadenza' => MZ_CAMPI_SCAD, 'modifica' => puo($u, 'str_mezzi_doc', 'M') ? 1 : 0]]);
 
 case 'str_mz_modello_salva':
     // modello / tipo di attrezzatura del mezzo: la cartella dei manuali e delle CE nella gestione documentale (anche nuova)

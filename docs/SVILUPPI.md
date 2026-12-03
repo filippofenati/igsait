@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v162 — Documenti dei mezzi dentro «Mezzi e attrezzature»
+- Tolta la pagina separata «Documenti dei mezzi» (vista `strmezzidoc`): i documenti stanno nella scheda del mezzo o dell'attrezzatura (`renderSrsEd`, area `#srsMz`, sotto l'anagrafica, fuori dal suo modulo) con scadenze, modello e manuali, eventi e albero dei documenti (`renderMzDocs`, `mzDocsCarica`).
+- Nell'elenco: «📄 Riepilogo documenti» (griglia mezzi × tipi con scadenze colorate e filtri, `mzRiepilogo`/`renderMzRiep`) e «⚙ Tipi di documento» (`renderMzConf` nella stessa pagina).
+- Eventi del modulo documenti delegati sul documento per le aree `.mzwrap`; il salvataggio dell'anagrafica risponde solo a `#srsForm`. I link `#strmezzo/m|a/<id>[/<tipo>]` (calendario) aprono la scheda in «Mezzi e attrezzature».
+- `str_mz` restituisce anche la configurazione (tipi, modelli, campi di scadenza, modifica); `str_risorse` aperto anche a chi ha solo il permesso dei documenti dei mezzi (vista `#mezzi`).
+
 ### v161 — Registro archiviato delle acquisizioni da Project e anomalie (schema 103)
 - v103 (`prj_tabelle_3`): `prj_sync_log` + origine (orario, richiesta, manuale, riserva), richiesto_da, righe lette, anomalie, registro dell'agente; `prj_sync_det` (una riga per tabella cambiata in ogni giro: lette, nuove, cambiate, eliminate, righe nella copia, secondi, esito); `prj_sync_anomalie` (anomalie ed eventi, una sola volta per chiave, vista da/il). Nessuna cancellazione automatica (prima i giri si cancellavano dopo 60 giorni).
 - Anomalie: errore di una tabella o file illeggibile, righe della copia diverse da quelle lette, più del 20% di righe eliminate in un giro (oltre 50), tabella sparita da Project, accesso rifiutato (codice o indirizzo), giro non eseguito entro 90 minuti dall'orario, giro interrotto (più di 3 ore senza fine), richiesta non eseguita entro un'ora, agente che non si collega da 2 ore. Gli errori arrivano agli amministratori nelle notifiche (🔔). Le richieste «Allinea adesso» restano nel registro con l'utente.
@@ -796,6 +802,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v159 | 03/12/2026 | 102 | api.php, assets/app.js, index.html, lib/core.php, lib/prjsync.php, lib/riorganizza.php, lib/modelli/prj_* |
 | v160 | 03/12/2026 | 102 | api.php, assets/app.js, index.html, lib/prjsync.php, lib/modelli/prj_agente.py |
 | v161 | 03/12/2026 | 103 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/prjsync.php, lib/riorganizza.php, lib/modelli/prj_agente.py |
+| v162 | 03/12/2026 | 103 | api.php, assets/app.js, index.html, lib/core.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
