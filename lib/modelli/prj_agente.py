@@ -10,7 +10,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.3.1'
+VERSIONE = '1.3.2'
 LOTTO = 1500
 
 
@@ -36,6 +36,22 @@ cfg.read(os.path.join(QUI, 'prj_agente.ini'), encoding='utf-8-sig')  # utf-8-sig
 URL = cfg.get('agente', 'url', fallback='https://igsait.com/api.php?a=prjc_sync')
 CODICE = cfg.get('agente', 'codice', fallback='')
 CARTELLA = cfg.get('agente', 'cartella', fallback=r'J:\Ditte\IGSA')
+
+
+def percorso_rete(c):
+    """Un'unità mappata (J:) non si vede dalle operazioni pianificate né da PowerShell come amministratore: si usa il percorso di rete (\\\\server\\...) salvato da Windows."""
+    if os.path.isdir(c) or len(c) < 2 or c[1] != ':' or os.name != 'nt':
+        return c
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 'Network\\' + c[0].upper()) as k:
+            unc = winreg.QueryValueEx(k, 'RemotePath')[0]
+        return unc.rstrip('\\') + c[2:]
+    except Exception:
+        return c
+
+
+CARTELLA = percorso_rete(CARTELLA)
 STATO = os.path.join(QUI, 'stato')
 os.makedirs(STATO, exist_ok=True)
 
@@ -218,7 +234,14 @@ def main():
     errori, errT = [], {}
     try:
         inv = []
-        for p in sorted(glob.glob(os.path.join(CARTELLA, '*.[dD][bB][fF]'))):
+        file_dbf = sorted(glob.glob(os.path.join(CARTELLA, '*.[dD][bB][fF]'))) if os.path.isdir(CARTELLA) else []
+        if not os.path.isdir(CARTELLA):
+            errori.append('Cartella di Project non raggiungibile: %s (unità di rete non collegata per questo utente o percorso sbagliato in prj_agente.ini)' % CARTELLA)
+        elif not file_dbf:
+            errori.append('Nella cartella %s non ci sono archivi di Project (.dbf): controlla il percorso in prj_agente.ini' % CARTELLA)
+        for e in errori:
+            log('ERRORE: ' + e)
+        for p in file_dbf:
             try:
                 n, campi = intestazione(p)
                 s = os.stat(p)

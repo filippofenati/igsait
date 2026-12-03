@@ -7,7 +7,7 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.3.1';
+const PRJ_AGENTE_VERSIONE = '1.3.2';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
@@ -150,7 +150,7 @@ function prj_inventario(array $in): array
             (int)($t['righe'] ?? 0), json_encode($t['campi'] ?? [], JSON_UNESCAPED_UNICODE), $ora, PRJ_CHIAVI[$n] ?? '']);
     }
     $out = [];
-    foreach ($pdo->query("SELECT tabella FROM prj_sync_tab WHERE attiva = 1 AND righe > 0 AND (visto IS NULL OR visto < " . $pdo->quote($ora) . ")")->fetchAll(PDO::FETCH_COLUMN) as $t)
+    if (!empty($in['tabelle'])) foreach ($pdo->query("SELECT tabella FROM prj_sync_tab WHERE attiva = 1 AND righe > 0 AND (visto IS NULL OR visto < " . $pdo->quote($ora) . ")")->fetchAll(PDO::FETCH_COLUMN) as $t)   // con l'inventario vuoto (cartella non raggiungibile) l'errore è già del giro
         prj_anomalia('tabella_sparita', "La tabella $t non c'è più nella cartella di Project: la copia resta com'era.", 'avviso', ['run' => $run, 'tabella' => $t, 'chiave' => 'spar' . $t]);
     $q = $pdo->prepare("SELECT tabella, file, chiave, righe FROM prj_sync_tab WHERE attiva = 1 AND visto = ? AND errore NOT LIKE 'file illeggibile%' ORDER BY dimensione"); $q->execute([$ora]);   // solo i file presenti in questo inventario
     foreach ($q as $r) $out[] = ['tabella' => $r['tabella'], 'file' => $r['file'], 'chiave' => $r['chiave'], 'righeServer' => (int)$r['righe']];
@@ -209,6 +209,8 @@ function prj_fine(array $in): array
         if ($d) $pdo->prepare("UPDATE prj_sync_det SET esito = 'errore', messaggio = ? WHERE id = ?")->execute([$e, $d]);
         else $pdo->prepare("INSERT INTO prj_sync_det (run_id, tabella, esito, messaggio, creato) VALUES (?, ?, 'errore', ?, UTC_TIMESTAMP())")->execute([$run, $t, $e]);
         prj_anomalia('errore', "Tabella $t: $e", 'errore', ['run' => $run, 'agente' => $ag, 'tabella' => $t, 'chiave' => "err$run$t"]); }
+    $altri = array_filter((array)($in['errori'] ?? []), fn($e) => !preg_match('/^(\\S+): /', (string)$e, $m) || !isset(($in['erroriTabelle'] ?? [])[$m[1]]));
+    foreach ($altri as $e) prj_anomalia('errore', mb_substr((string)$e, 0, 900), 'errore', ['run' => $run, 'agente' => $ag, 'chiave' => "gen$run" . md5((string)$e)]);
     $an = (int)$pdo->query("SELECT COUNT(*) FROM prj_sync_det WHERE run_id = $run AND esito <> 'ok'")->fetchColumn();
     $pdo->prepare('UPDATE prj_sync_log SET fine = UTC_TIMESTAMP(), esito = ?, messaggio = ?, anomalie = ?, registro = ? WHERE id = ?')->execute([empty($in['errori']) ? ($an ? 'con anomalie' : 'ok') : 'con errori',
         mb_substr(implode("\n", (array)($in['errori'] ?? [])), 0, 4000), $an, mb_substr((string)($in['registro'] ?? ''), -20000), $run]);
@@ -226,7 +228,7 @@ function prj_stato(): array
         'letti' => (int)($r['letti'] ?? 0), 'anomalie' => (int)($r['anomalie'] ?? 0)],
         $pdo->query('SELECT * FROM prj_sync_log ORDER BY id DESC LIMIT 30')->fetchAll());
     $A = tabella_esiste('prj_sync_anomalie') ? array_map('prj_anomalia_json', $pdo->query("SELECT * FROM prj_sync_anomalie WHERE vista_il IS NULL AND tipo <> 'richiesta' ORDER BY id DESC LIMIT 200")->fetchAll()) : [];
-    return ['tabelle' => $T, 'corse' => $L, 'anomalie' => $A, 'tipiAnomalia' => PRJ_ANOMALIE, 'codice' => impostazione('prj_sync_token', '') !== '', 'versioneAgente' => PRJ_AGENTE_VERSIONE,
+    return ['cartella' => impostazione('prj_cartella', ''), 'tabelle' => $T, 'corse' => $L, 'anomalie' => $A, 'tipiAnomalia' => PRJ_ANOMALIE, 'codice' => impostazione('prj_sync_token', '') !== '', 'versioneAgente' => PRJ_AGENTE_VERSIONE,
         'orari' => impostazione('prj_orari', PRJ_ORARI), 'contatti' => (object)(json_decode(impostazione('prj_contatti', '{}'), true) ?: []), 'principale' => impostazione('prj_principale', ''), 'agenti' => $pdo->query("SELECT agente, MAX(inizio) u FROM prj_sync_log WHERE agente <> '' GROUP BY agente ORDER BY u DESC")->fetchAll(PDO::FETCH_COLUMN), 'ip' => impostazione('prj_ip', ''), 'richiesta' => impostazione('prj_richiesta', ''),
         'totale' => (int)$pdo->query('SELECT COUNT(*) FROM prj_rec WHERE eliminato IS NULL')->fetchColumn()];
 }

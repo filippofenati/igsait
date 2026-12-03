@@ -21,7 +21,9 @@ $ini = Join-Path $Destinazione "prj_agente.ini"
 $testo = Get-Content -LiteralPath $ini -Raw -Encoding UTF8
 if ($testo -match "cartella\s*=\s*([A-Za-z]):\\(.*)") {
   $lettera = $Matches[1]; $resto = $Matches[2].Trim()
-  $unc = (Get-CimInstance Win32_MappedLogicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.DeviceID -eq "$($lettera):" }).ProviderName
+  $unc = (Get-ItemProperty -Path "HKCU:\Network\$lettera" -ErrorAction SilentlyContinue).RemotePath   # unità mappata salvata (si vede anche da amministratore)
+  if (-not $unc) { $unc = (Get-CimInstance Win32_MappedLogicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.DeviceID -eq "$($lettera):" }).ProviderName }
+  if (-not $unc) { $unc = Read-Host "Percorso di rete dell'unità $($lettera): (es. \\server\condivisione; lo vedi con il comando 'net use' in un PowerShell normale)" }
   if ($unc) { $nuova = Join-Path $unc $resto; $testo = $testo -replace "cartella\s*=.*", "cartella = $nuova"; Set-Content -LiteralPath $ini -Value $testo -Encoding UTF8; Write-Host "Cartella di Project: $nuova" }
   else { Write-Host "Attenzione: non trovo il percorso di rete di $($lettera): uso $($lettera):\$resto (funziona solo con l'utente collegato)" -ForegroundColor Yellow }
 }

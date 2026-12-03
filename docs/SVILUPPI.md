@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v164 — Agente Project 1.3.2: unità di rete e cartella non raggiungibile
+- `percorso_rete()`: un percorso con lettera di unità che non esiste per la sessione (operazione pianificata, PowerShell da amministratore) si trasforma nel percorso UNC di `HKCU\Network\<lettera>\RemotePath`.
+- Cartella assente o senza `.dbf`: errore del giro (inventario vuoto, `prj_fine` con errori generali → anomalia «errore»); con l'inventario vuoto niente anomalie «tabella sparita».
+- Installazione: percorso di rete da `HKCU\Network`, poi da `Win32_MappedLogicalDisk`, altrimenti chiesto. Pagina: cartella usata dall'agente (`prj_cartella`).
+
 ### v163 — Collegamento Project: richiesta in attesa senza agente
 - Se si chiede un giro ma nessun agente si è mai collegato, la pagina lo dice (al posto di «parte entro 15 minuti») e dopo 30 minuti c'è l'anomalia «Richiesta non eseguita» con la causa probabile. Nella pagina l'ultimo contatto di ogni agente.
 - `aggiorna.php` azione `project_stato` (stato, ultimi giri con il registro, anomalie, contatti degli agenti; nessun codice) per la diagnosi a distanza.
@@ -808,6 +813,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v161 | 03/12/2026 | 103 | api.php, assets/app.js, index.html, lib/core.php, lib/cron.php, lib/prjsync.php, lib/riorganizza.php, lib/modelli/prj_agente.py |
 | v162 | 03/12/2026 | 103 | api.php, assets/app.js, index.html, lib/core.php |
 | v163 | 03/12/2026 | 103 | aggiorna.php, assets/app.js, index.html, lib/prjsync.php |
+| v164 | 03/12/2026 | 103 | assets/app.js, index.html, lib/prjsync.php, lib/modelli/prj_agente.py, lib/modelli/prj_installa.ps1 |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

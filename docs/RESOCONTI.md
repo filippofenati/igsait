@@ -9,6 +9,17 @@ L'agente non era installato sul PC (manca C:\IGSA\AgenteProject\python). Correzi
 - l'installazione sblocca i file scaricati, mostra gli errori in chiaro (es. Python non scaricabile da python.org) e aspetta Invio prima di chiudere la finestra.
 Riscaricare il pacchetto dalla pagina «Collegamento Project».
 
+## v164 — 03/12/2026 — primo giro dell'agente: 0 archivi letti
+
+Segnalazione di Filippo: dopo l'installazione e «Allinea adesso» il giro risulta «ok» ma con 0 tabelle.
+- **Causa:** l'agente (sul PC GSABANB003) si collega, ma nella cartella indicata (J:\Ditte\IGSA) non vede nessun archivio: l'unità J: è mappata per l'utente, ma non si vede da PowerShell aperto come amministratore né dalle operazioni pianificate. L'agente non lo segnalava come errore.
+- **Correzioni (agente 1.3.2):**
+  - l'agente trasforma da solo J: nel percorso di rete (\\server\…) salvato da Windows per l'utente;
+  - cartella non raggiungibile o senza archivi = giro «con errori» e anomalia nella pagina, con la causa;
+  - l'installazione ricava il percorso di rete anche da amministratore (o lo chiede);
+  - la pagina mostra la cartella di Project usata dall'agente.
+- Da fare: riscaricare il pacchetto e rilanciare l'installazione.
+
 ## v163 — 03/12/2026 — giro di Project chiesto ma senza esito
 
 Segnalazione di Filippo: un giro di importazione da Project fatto partire non dà esito.
