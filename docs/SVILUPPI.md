@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v155 — Regole fisse di stile (docs/REGOLE_SVILUPPO.md)
+- Testi: `frase()` e ascoltatore `change` globale: il testo tutto maiuscolo nei campi di testo diventa maiuscola solo all'inizio (esclusi campi di codici, `data-maiusc`, `text-transform:uppercase`, liste, cognome e nome del dipendente; mantenute parole con cifre e sigle di 2-3 lettere).
+- Tabelle `table.simple` e `table.list`: righe e colonne alternate leggere (sovrapposte, non coprono i colori di stato; `table.nostripe` per escludere); righe alternate anche nella griglia ore.
+- `azioniDoppie()`: nei moduli con 8 o più campi i pulsanti finali (salva, annulla, torna) ripetuti in cima (`.azioni-su`), senza i pulsanti di eliminazione.
+
 ### v154 — Documenti dei mezzi come l'anagrafica del personale, manuali per modello, eventi dei mezzi nel calendario (schema 99)
 - `lib/mezzidoc.php`. Tipi documentali dei mezzi in `mezzi_doc_tipi` (per azienda; 21 tipi di base distinti: libretto, bollo, revisione, tachigrafo, assicurazione, conto proprio, autorizzazioni, carte, leasing, proprietà, verifiche gru, registro di controllo, CE, manuali, garanzia, foto, manutenzioni, sinistri, multe, comunicazioni, altro). Ogni tipo ha: gruppo (solo per ordinare), campi, rinnovo `aggiorna`/`nuovo`, validità, colonna nel riepilogo e scadenza collegata della scheda del mezzo (`campo_mezzo`: scad_bollo, scad_revisione, scad_tachigrafo, scad_assicurazione, scad_leasing). Ogni tipo è anche una sottocategoria della gestione documentale («Personale e mezzi › Mezzi e attrezzature › …»).
 - Documenti nella testata unica `documenti` (genere `mezzo`) con l'estensione `documenti_mezzi` (mezzo o attrezzatura, tipo, prevista, origine), vista `v_mz_doc`, date precedenti nello storico `str_dip_doc_rinnovi` (per documento), file `allegati.tipo = 'str_mezzodoc'`. `mz_scrivi()` aggiorna la scadenza della scheda del mezzo se è più avanti.
@@ -750,6 +755,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v152 | 03/12/2026 | 98 | api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v153 | 03/12/2026 | 98 | index.html |
 | v154 | 03/12/2026 | 99 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/mezzidoc.php, lib/riorganizza.php |
+| v155 | 03/12/2026 | 99 | assets/app.css, assets/app.js, index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

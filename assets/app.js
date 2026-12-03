@@ -2562,6 +2562,31 @@ let ssPend=false;
 function ssScansiona(){ssPend=false;document.querySelectorAll("select:not(.ss-native)").forEach(ssPotenzia)}
 new MutationObserver(()=>{if(!ssPend){ssPend=true;requestAnimationFrame(ssScansiona)}}).observe(document.body,{childList:true,subtree:true});
 ssScansiona();
+/* ===== regole di stile fisse (docs/REGOLE_SVILUPPO.md) ===== */
+/* 1) testi: niente tutto maiuscolo, maiuscola solo all'inizio. Restano come scritti: codici, sigle, targhe, CF, email…
+      (campi con data-maiusc, text-transform:uppercase, tipi non di testo, nomi di codici) e le parole con cifre o sigle di 2-3 lettere. */
+const MIN_PAROLE=new Set("di del della dello dei degli delle da dal dalla dai dalle in nel nella nei nelle con per su sul sulla tra fra a al alla ai alle e ed o il lo la i gli le un uno una che non".split(" "));
+const CAMPO_CODICE=/^(dpCog|dpNom|hnCog|hnNom)$|cod|cf$|fisc|piva|iva|targa|matr|prov|^cap|cap$|iban|tronco|sigla|num|telaio|cup|cig|tel|mail|user|pass|lat|lon|url|token|chiave|cat$|lettera/i;
+function frase(v){if(/[a-zà-ÿ]/.test(v)||(v.match(/[A-ZÀ-Þ]/g)||[]).length<6)return v;   // c'è già il minuscolo o è una sigla corta
+  let primo=true;return v.replace(/[^\s]+/g,w=>{const L=w.replace(/[^A-Za-zÀ-ÿ]/g,"");let r;
+    if(/\d/.test(w)||(L.length>1&&L.length<=3&&!MIN_PAROLE.has(L.toLowerCase())))r=w;   // codici e sigle (SRL, SPA, A14…)
+    else{r=w.toLowerCase();if(primo)r=r.replace(/[a-zà-ÿ]/,c=>c.toUpperCase())}
+    if(L)primo=/[.!?]$/.test(w);return r})}
+function campoTesto(el){if(!el||el.readOnly||el.disabled||el.dataset.maiusc!==undefined||el.closest("[data-maiusc]"))return false;
+  if(el.tagName==="TEXTAREA")return true;if(el.tagName!=="INPUT"||!["text","search",""].includes(el.getAttribute("type")||""))return false;
+  if((el.getAttribute("style")||"").includes("uppercase")||CAMPO_CODICE.test(el.id||"")||CAMPO_CODICE.test(el.name||"")||CAMPO_CODICE.test(Object.keys(el.dataset).map(k=>el.dataset[k]).join(" ")))return false;
+  if(el.list||el.closest(".ss-pop"))return false;   // scelte da elenco
+  return true}
+document.addEventListener("change",e=>{const el=e.target;if(!campoTesto(el))return;const v=frase(el.value);if(v!==el.value){el.value=v;toast("Testo in maiuscolo convertito: maiuscola solo all'inizio.",2500)}},true);
+/* 3) pulsanti del modulo (salva, torna all'elenco…) anche in cima ai moduli lunghi: copie che premono gli originali */
+function azioniDoppie(){document.querySelectorAll("form:not([data-adup])").forEach(f=>{
+  if(f.querySelectorAll("input:not([type=hidden]),select,textarea").length<8)return;
+  const acts=[...f.querySelectorAll(".actions")].filter(a=>a.closest("form")===f&&a.querySelector("button[type=submit],.back,button.primary"));const ult=acts[acts.length-1];if(!ult)return;
+  f.dataset.adup="1";const top=document.createElement("div");top.className=ult.className+" azioni-su";
+  [...ult.children].forEach(o=>{if(!o.matches("button,a")||o.classList.contains("danger")||o.hidden)return;const c=o.cloneNode(true);c.removeAttribute("id");Object.keys(c.dataset).forEach(k=>delete c.dataset[k]);
+    if(c.tagName==="BUTTON"){c.type="button";c.addEventListener("click",ev=>{ev.preventDefault();ev.stopPropagation();o.click()})}top.appendChild(c)});
+  if(top.children.length)f.insertBefore(top,f.firstElementChild)})}
+let adPend=false;new MutationObserver(()=>{if(!adPend){adPend=true;requestAnimationFrame(()=>{adPend=false;azioniDoppie()})}}).observe(document.body,{childList:true,subtree:true});
 
 
 /* ================= Sola lettura generica =================

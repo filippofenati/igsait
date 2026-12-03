@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v155 — 03/12/2026 — regole fisse di stile
+
+Richiesta di Filippo: tre indicazioni di impostazione da applicare a tutti gli sviluppi, scritte anche su GitHub in docs/REGOLE_SVILUPPO.md.
+1. **Niente tutto maiuscolo nei testi:** quando si scrive un testo tutto maiuscolo, il programma lo converte con la maiuscola solo all'inizio (e dopo il punto) e lo segnala. Restano come scritti codici, targhe, codice fiscale, partita IVA, email, le parole con numeri (A14) e le sigle corte (SRL, SPA). I dati già salvati non sono stati toccati. Cognome e nome dei dipendenti per ora restano in maiuscolo come oggi (in attesa di decisione).
+2. **Righe e colonne alternate** leggermente evidenziate in tutte le tabelle ed elenchi, senza coprire i colori di stato (scadenze ecc.).
+3. **Pulsanti in cima e in fondo:** nei moduli lunghi i pulsanti finali (Salva, Annulla, Torna all'elenco) sono ripetuti anche in cima; Elimina resta solo in fondo.
+
+Provato in locale (conversione, codici non toccati, salvataggio dal pulsante in cima, tabelle). Pubblicato; ricaricare la pagina.
+
 ## v154 — 03/12/2026 — documenti dei mezzi come l'anagrafica dei dipendenti, manuali per modello, eventi dei mezzi nel calendario
 
 Richiesta di Filippo: importare i documenti dei mezzi come per il personale (solo i mezzi in uso), manuali nel documentale con un campo sul mezzo per trovare il manuale giusto, anagrafica del mezzo con la stessa struttura di quella del dipendente, eventi dei mezzi nello stesso calendario del personale.
