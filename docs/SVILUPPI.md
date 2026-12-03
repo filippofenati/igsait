@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v151 — Menu e nomi delle funzioni: editor a trascinamento
+- Amministrazione → «Menu e nomi delle funzioni»: una azienda e divisione alla volta (scelta in alto). Barra con menu principali e voci dirette da riordinare trascinando; colonne per menu (nome modificabile, ✕ per toglierlo), «Voci dirette nella barra» e «Nascoste»; le funzioni si trascinano tra colonne e nell'ordine, con il nome scritto nella funzione. «+ Nuovo menu» crea menu principali propri (chiave `n:…` in `menu_cfg`), che `menuApplica()` aggiunge alla barra.
+
 ### v150 — Importazione dei documenti del personale dalla cartella di rete (schema 98)
 - `import_file` (v98): file attesi del piano (chiave = sha1 del percorso, documento di destinazione, nome, dimensione, data, percorso; ricevuti, caricato, allegato).
 - `dip_doc_import_piano()` (lib/personale.php): tipi nuovi (con le sottocategorie della gestione documentale), documenti nuovi (origine `cartella`, date precedenti nello storico per i tipi «aggiorna») o file allegati a documenti esistenti; ripetibile (un file già nel piano non ricrea il documento). Codice temporaneo `dip_doc_import_token()` (hash in impostazioni, scadenza).
@@ -726,6 +729,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v148 | 02/12/2026 | 96 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/squadre.php |
 | v149 | 02/12/2026 | 97 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
 | v150 | 03/12/2026 | 98 | aggiorna.php, api.php, lib/core.php, lib/personale.php, lib/riorganizza.php |
+| v151 | 03/12/2026 | 98 | assets/app.css, assets/app.js, index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -2,6 +2,24 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v151 — 03/12/2026 — menu e nomi delle funzioni: più semplice, con il trascinamento
+
+Richiesta di Filippo: tenere la videata per divisione e azienda, poter aggiungere o togliere i menu principali, spostare le funzioni sotto i menu trascinandole e rinominarle.
+- **Una azienda e divisione alla volta:** si sceglie in alto (IGSA · Facility, IGSA · Strade e autostrade, IGSA FM · Facility).
+- **Barra in alto:** mostra il menu com'è, con i menu principali e le voci dirette; si trascinano per cambiarne l'ordine.
+- **Colonne sotto:** una per ogni menu principale, con le sue funzioni, più «Voci dirette nella barra» e «Nascoste»:
+  - le funzioni si **trascinano** da una colonna all'altra e nell'ordine voluto;
+  - il **nome** si scrive direttamente nella funzione (vuoto = nome di base).
+- **Menu principali:** «+ Nuovo menu» ne aggiunge uno, il nome si cambia in testa alla colonna, ✕ lo toglie e le sue funzioni passano tra le nascoste.
+- «Salva» e «Menu di base» come prima. I permessi non cambiano.
+- **Provato in locale:**
+  - creato un menu «Preferiti» messo per primo nella barra, con «Contabilità cantieri» (rinominata) e «Programmazione squadre»;
+  - nascosta «Costi orari»;
+  - tolto il menu «Costi»;
+  - controllata la barra del programma dopo il salvataggio;
+  - «Menu di base» riporta tutto com'era.
+- Pubblicato; ricaricare la pagina.
+
 ## v150 — 03/12/2026 — anagrafiche e documenti dei dipendenti dalla cartella del personale (schema 98)
 
 Richiesta di Filippo: completare anagrafiche e documenti dei dipendenti dalla cartella \\10.70.1.3\030_000_Personale\010_Personale\001_Anagrafiche (collegata come P:), riconoscendo i tipi documentali, con le versioni precedenti secondo le regole del tipo e aggiungendo i tipi mancanti. Decisioni: creare i dipendenti mancanti da Project, solo il personale in forza, procedere con la proposta.

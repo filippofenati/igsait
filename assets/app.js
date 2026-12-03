@@ -244,7 +244,13 @@ function menuCatalogo(){if(S.menuCat)return S.menuCat;const C={},nav=document.qu
 function menuApplica(){const p=S.user&&S.user.divisione,Cat=menuCatalogo()[p];if(!Cat)return;const M=(S.user&&S.user.menu)||{};
   const nav=document.querySelector("nav.tabs"),cfg=k=>M[k]||null;
   // menu (gruppi): nome, ordine, nascosto
-  const G=Cat.gruppi.map(g=>{const c=cfg(g.k);return {...g,nomeV:c&&c[0]?c[0]:g.nome,ord:c&&c[2]!=null?c[2]:g.ordine,hide:!!(c&&c[3])}});
+  // menu aggiunti dall'amministratore (chiave n:…): elementi creati una volta e riusati
+  S.menuNuovi=S.menuNuovi||{};Object.entries(S.menuNuovi).forEach(([k,el])=>{if(!M[k]||el.dataset.prog!==p){el.remove();delete S.menuNuovi[k]}});
+  const NG=Object.keys(M).filter(k=>k.startsWith("n:")).map(k=>{let el=S.menuNuovi[k];if(!el){el=document.createElement("div");el.className="grp";el.dataset.prog=p;el.dataset.gid=k;
+      el.innerHTML=`<button class="gbtn" aria-haspopup="true" aria-expanded="false"></button><div class="gmenu"></div>`;const b=el.querySelector(".gbtn");
+      b.onclick=e=>{e.stopPropagation();const o=!el.classList.contains("open");document.querySelectorAll("nav.tabs .grp").forEach(x=>x.classList.remove("open"));el.classList.toggle("open",o);b.setAttribute("aria-expanded",o)};S.menuNuovi[k]=el}
+    return {k,nome:M[k][0]||"Menu",ordine:M[k][2]??9000,el,nuovo:1}});
+  const G=[...Cat.gruppi,...NG].map(g=>{const c=cfg(g.k);return {...g,nomeV:c&&c[0]?c[0]:g.nome,ord:c&&c[2]!=null?c[2]:g.ordine,hide:!!(c&&c[3])}});
   const V=Cat.voci.map(v=>{const c=cfg(v.k);const padre=c&&c[1]!=null?c[1]:v.padre;return {...v,nomeV:c&&c[0]?c[0]:v.nome,padreV:G.some(g=>g.k===padre)?padre:"",ord:c&&c[2]!=null?c[2]:v.ordine,hide:!!(c&&c[3])}});
   const fine=[...nav.children].find(x=>x.dataset.prog!==p&&x.dataset.prog!=="facility"&&x.dataset.prog!=="strade")||null;   // i pulsanti di amministrazione restano in fondo
   const top=[...G.map(g=>({t:"g",o:g.ord,g})),...V.filter(v=>v.padreV==="").map(v=>({t:"v",o:v.ord,v}))].sort((a,b)=>a.o-b.o);
@@ -6784,41 +6790,60 @@ $("mdBox").addEventListener("change",e=>{const M=S.md;if(!M||!M.fl)return;const 
 $("mdBox").addEventListener("input",e=>{if(!S.md||!S.md.fl)return;e.stopImmediatePropagation();const t=e.target;if(t.dataset.floq!==undefined||["quantita","prezzo","sconto"].includes(t.dataset.flf))mdFlAggiorna()},true);
 $("mdBox").addEventListener("submit",e=>{if(S.md&&S.md.fl){e.preventDefault();e.stopImmediatePropagation()}},true);
 
-/* ---------- Amministrazione: menu e nomi delle funzioni per azienda e divisione ---------- */
-async function mcfgApri(){try{S.mcfg=await api("menu_cfg")}catch(err){toast(err.message,6000);return}mcfgRender()}
-function mcfgRender(){const X=S.mcfg,Cat=menuCatalogo(),D=X.divisioni,cfg=(d,k)=>(X.cfg[d.id]||{})[k]||null;
-  const PN={facility:"Facility",strade:"Strade e autostrade"};
-  const cellaG=(d,g)=>{const c=cfg(d,g.k);return `<td data-mcd="${d.id}" data-mck="${g.k}" data-mct="g"><input data-f="etichetta" value="${esc(c&&c.etichetta||"")}" placeholder="${esc(g.nome)}" style="width:150px">
-     <div style="display:flex;gap:4px;align-items:center;margin-top:3px"><span class="note">ordine</span><input data-f="ordine" type="number" step="1" value="${c&&c.ordine!=null?c.ordine:g.ordine}" style="width:60px"><label class="chk" style="flex-direction:row;font-size:12px"><input type="checkbox" data-f="nascosta" ${c&&c.nascosta?"checked":""}> nascosto</label></div></td>`};
-  const cellaV=(d,v,G)=>{const c=cfg(d,v.k),pad=c&&c.padre!=null?c.padre:v.padre;
-    return `<td data-mcd="${d.id}" data-mck="${esc(v.k)}" data-mct="v"><input data-f="etichetta" value="${esc(c&&c.etichetta||"")}" placeholder="${esc(v.nome)}" style="width:190px">
-     <div style="display:flex;gap:4px;align-items:center;margin-top:3px;flex-wrap:wrap"><select data-f="padre" data-nosearch="1" style="max-width:150px"><option value="" ${pad===""?"selected":""}>menu principale</option>${G.map(g=>`<option value="${g.k}" ${pad===g.k?"selected":""}>sottomenu: ${esc((cfg(d,g.k)||{}).etichetta||g.nome)}</option>`).join("")}</select>
-     <input data-f="ordine" type="number" step="1" value="${c&&c.ordine!=null?c.ordine:v.ordine}" style="width:58px" title="ordine"><label class="chk" style="flex-direction:row;font-size:12px"><input type="checkbox" data-f="nascosta" ${c&&c.nascosta?"checked":""}> nascosta</label></div></td>`};
-  let rows="";
-  ["facility","strade"].forEach(p=>{const C=Cat[p];if(!C)return;const Dp=D.filter(d=>d.codice===p);if(!Dp.length)return;
-    const na=D.map(d=>d.codice===p?null:`<td class="note" style="text-align:center">—</td>`);
-    rows+=`<tr class="sthead"><td colspan="${D.length+1}"><b>Divisione ${PN[p]}</b> — menu principali</td></tr>`;
-    C.gruppi.forEach(g=>{rows+=`<tr><td style="position:sticky;left:0;background:#fff"><b>${esc(g.nome)}</b><br><span class="note">menu · ${esc(g.k)}</span></td>${D.map((d,i)=>na[i]||cellaG(d,g)).join("")}</tr>`});
-    const gruppiDi=[...C.gruppi.map(g=>({k:g.k,nome:g.nome})),{k:"",nome:"Voci nel menu principale"}];
-    gruppiDi.forEach(gg=>{const L=C.voci.filter(v=>v.padre===gg.k);if(!L.length)return;
-      rows+=`<tr class="sthead"><td colspan="${D.length+1}">${gg.k?`Funzioni del menu «${esc(gg.nome)}»`:esc(gg.nome)} <span class="note">(${PN[p]})</span></td></tr>`;
-      L.forEach(v=>{rows+=`<tr><td style="position:sticky;left:0;background:#fff">${esc(v.nome)}${v.sez?`<br><span class="note">${esc(v.sez)}</span>`:""}<br><span class="note">${esc(v.k)}</span></td>${D.map((d,i)=>na[i]||cellaV(d,v,C.gruppi)).join("")}</tr>`})})});
-  $("mcfgBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Menu e nomi delle funzioni</h2><span class="actions"><button class="btn primary" type="button" id="mcfgSalva">Salva</button></span></div>
-   <p class="note">Per ogni azienda e divisione: il nome con cui compare ogni funzione (vuoto = nome di base), se è una voce del <b>menu principale</b> o di un <b>sottomenu</b> (e di quale), l'ordine e se nasconderla. Anche i menu principali si possono rinominare, riordinare e nascondere. La prima colonna è la funzione, uguale in tutte le aziende e divisioni. I permessi non cambiano: una voce si vede solo se il ruolo la può usare. Le modifiche valgono al prossimo accesso o ricaricando la pagina.</p>
-   <div style="overflow:auto;max-height:75vh"><table class="list" style="min-width:${300+D.length*260}px"><thead><tr><th style="position:sticky;left:0;top:0;background:#fff;z-index:2">Funzione</th>${D.map(d=>`<th style="position:sticky;top:0;background:#fff;z-index:1">${esc(d.azienda)}<br><span class="note">${esc(d.nome)}</span><br><button class="btn small" type="button" data-mcfgrip="${d.id}">Menu di base</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></div>`}
-function mcfgLeggi(){const Cat=menuCatalogo(),out={};
-  document.querySelectorAll("#mcfgBox td[data-mcd]").forEach(td=>{const d=+td.dataset.mcd,k=td.dataset.mck,dv=S.mcfg.divisioni.find(x=>x.id===d),C=Cat[dv.codice];
-    const base=td.dataset.mct==="g"?C.gruppi.find(g=>g.k===k):C.voci.find(v=>v.k===k);if(!base)return;
-    const f=n=>td.querySelector(`[data-f="${n}"]`),et=f("etichetta").value.trim(),ord=f("ordine").value===""?null:+f("ordine").value,hid=f("nascosta").checked,pad=f("padre")?f("padre").value:null;
-    const diverso=et!==""||hid||(ord!=null&&ord!==base.ordine)||(pad!=null&&pad!==base.padre);
-    (out[d]=out[d]||[]);if(diverso)out[d].push({chiave:k,etichetta:et,padre:pad,ordine:ord,nascosta:hid?1:0})});
+/* ---------- Amministrazione: menu e nomi delle funzioni, per azienda e divisione (editor a trascinamento) ----------
+   Stato S.mce: divisione scelta, menu (gruppi) con nome e ordine, voci con nome e posizione: menu (chiave del gruppo), «» = voce diretta della barra, «#nasc» = nascosta. */
+async function mcfgApri(){try{S.mcfg=await api("menu_cfg")}catch(err){toast(err.message,6000);return}
+  const D=S.mcfg.divisioni;if(!S.mce||!D.some(d=>d.id===S.mce.did))mceCarica((D.find(d=>d.id===S.user.divisioneId)||D[0]||{}).id);else mceCarica(S.mce.did)}
+function mceCarica(did){const X=S.mcfg,d=X.divisioni.find(x=>x.id===did);if(!d){$("mcfgBox").innerHTML=`<div class="card"><p class="note">Nessuna divisione.</p></div>`;return}
+  const C=menuCatalogo()[d.codice],cfg=k=>(X.cfg[did]||{})[k]||null;
+  const G=[...C.gruppi.map(g=>({k:g.k,base:g.nome,nome:(cfg(g.k)||{}).etichetta||g.nome,ord:(cfg(g.k)||{}).ordine??g.ordine,via:!!(cfg(g.k)||{}).nascosta})),
+    ...Object.entries(X.cfg[did]||{}).filter(([k])=>k.startsWith("n:")).map(([k,c])=>({k,base:"",nome:c.etichetta||"Menu",ord:c.ordine??9000,via:!!c.nascosta,nuovo:1}))];
+  const V={};C.voci.forEach(v=>{const c=cfg(v.k)||{};const pad=c.padre!=null?c.padre:v.padre;V[v.k]={k:v.k,base:v.nome,sez:v.sez,nome:c.etichetta||"",pos:c.nascosta?"#nasc":(pad===""||G.some(g=>g.k===pad&&!g.via)?pad:"#nasc"),ord:c.ordine??v.ordine}});
+  // barra: menu e voci dirette in ordine
+  const bar=[...G.filter(g=>!g.via).map(g=>({k:g.k,o:g.ord})),...Object.values(V).filter(v=>v.pos==="").map(v=>({k:v.k,o:v.ord}))].sort((a,b)=>a.o-b.o).map(x=>x.k);
+  const liste={};G.forEach(g=>liste[g.k]=Object.values(V).filter(v=>v.pos===g.k).sort((a,b)=>a.ord-b.ord).map(v=>v.k));liste["#nasc"]=Object.values(V).filter(v=>v.pos==="#nasc").map(v=>v.k);
+  S.mce={did,codice:d.codice,G,V,bar,liste,mod:false};mceRender()}
+function mceRender(){const X=S.mcfg,E=S.mce,G=E.G.filter(g=>!g.via).sort((a,b)=>E.bar.indexOf(a.k)-E.bar.indexOf(b.k)),V=E.V,gn=k=>(E.G.find(g=>g.k===k)||{}).nome||"";
+  const chip=k=>{const v=V[k];return `<div class="mce-v" draggable="true" data-mcev="${esc(k)}"><span class="mce-h" title="trascina">⠿</span><input data-mcen="${esc(k)}" value="${esc(v.nome)}" placeholder="${esc(v.base)}" title="nome con cui compare (vuoto = ${esc(v.base)})">${v.nome&&v.nome!==v.base?`<span class="note" title="nome di base">${esc(v.base)}</span>`:""}</div>`};
+  const col=(k,tit,cls)=>`<div class="mce-col ${cls||""}" data-mcecol="${esc(k)}">${tit}<div class="mce-list" data-mcedrop="${esc(k)}">${(E.liste[k]||[]).map(chip).join("")||`<p class="note mce-vuota">trascina qui le funzioni</p>`}</div></div>`;
+  const dirette=E.bar.filter(k=>V[k]);
+  $("mcfgBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Menu e nomi delle funzioni</h2><span class="actions">
+     <select id="mceDiv" data-nosearch="1">${X.divisioni.map(d=>`<option value="${d.id}" ${d.id===E.did?"selected":""}>${esc(d.azienda)} · ${esc(d.nome)}</option>`).join("")}</select>
+     <button class="btn" type="button" id="mceBase">Menu di base</button><button class="btn primary" type="button" id="mceSalva">Salva${E.mod?" *":""}</button></span></div>
+   <p class="note">Trascina le funzioni da un menu all'altro (o nelle «voci dirette» della barra, o tra le nascoste) e nell'ordine voluto; scrivi il nuovo nome direttamente nella funzione (vuoto = nome di base). Nella barra in alto trascina menu e voci dirette per cambiarne l'ordine. «+ Nuovo menu» aggiunge un menu principale, ✕ lo toglie (le sue funzioni passano tra le nascoste). I permessi non cambiano; le modifiche valgono ricaricando la pagina.</p>
+   <div class="mce-bar" data-mcedrop="#bar">${E.bar.map(k=>{const g=E.G.find(x=>x.k===k);return `<span class="mce-b ${g?"g":""}" draggable="true" data-mceb="${esc(k)}">${g?esc(g.nome)+" ▾":esc(V[k].nome||V[k].base)}</span>`}).join("")}<button class="btn small" type="button" id="mceNuovo">+ Nuovo menu</button></div>
+   <div class="mce-board">${G.map(g=>col(g.k,`<div class="mce-tit"><input data-mceg="${esc(g.k)}" value="${esc(g.nome)}" title="nome del menu principale${g.base?` (di base: ${esc(g.base)})`:""}"><button class="btn small danger" type="button" data-mcetogli="${esc(g.k)}" title="togli il menu">✕</button></div>`)).join("")}
+     ${`<div class="mce-col dir" data-mcecol=""><div class="mce-tit"><b>Voci dirette nella barra</b></div><div class="mce-list" data-mcedrop="">${dirette.map(chip).join("")||`<p class="note mce-vuota">trascina qui le funzioni da mettere direttamente nella barra</p>`}</div></div>`}
+     ${col("#nasc",`<div class="mce-tit"><b>Nascoste</b></div>`,"nasc")}</div></div>`}
+function mceLeggi(){const E=S.mce;document.querySelectorAll("[data-mcen]").forEach(i=>{E.V[i.dataset.mcen].nome=i.value.trim()});document.querySelectorAll("[data-mceg]").forEach(i=>{const g=E.G.find(x=>x.k===i.dataset.mceg);if(g)g.nome=i.value.trim()||g.base||"Menu"})}
+function mceTogliDa(k){const E=S.mce;Object.keys(E.liste).forEach(l=>{E.liste[l]=E.liste[l].filter(x=>x!==k)});E.bar=E.bar.filter(x=>x!==k)}
+/* sposta la funzione k nella lista dest («» = voce diretta) prima di «prima» (o in fondo) */
+function mceSposta(k,dest,prima){const E=S.mce;mceTogliDa(k);E.V[k].pos=dest;
+  if(dest===""){const i=prima&&E.bar.includes(prima)?E.bar.indexOf(prima):E.bar.length;E.bar.splice(i,0,k)}
+  else{const L=E.liste[dest]=E.liste[dest]||[];const i=prima&&L.includes(prima)?L.indexOf(prima):L.length;L.splice(i,0,k)}E.mod=true}
+function mceVoci(){const E=S.mce,out=[];
+  E.bar.forEach((k,i)=>{const g=E.G.find(x=>x.k===k);if(g)out.push({chiave:k,etichetta:g.nuovo||g.nome!==g.base?g.nome:"",padre:null,ordine:(i+1)*10,nascosta:0});else{const v=E.V[k];out.push({chiave:k,etichetta:v.nome,padre:"",ordine:(i+1)*10,nascosta:0})}});
+  E.G.filter(g=>g.via&&!g.nuovo).forEach(g=>out.push({chiave:g.k,etichetta:g.nome!==g.base?g.nome:"",padre:null,ordine:null,nascosta:1}));
+  Object.entries(E.liste).forEach(([l,L])=>L.forEach((k,i)=>{const v=E.V[k];out.push({chiave:k,etichetta:v.nome,padre:l==="#nasc"?(v.pos==="#nasc"?null:v.pos):l,ordine:(i+1)*10,nascosta:l==="#nasc"?1:0})}));
   return out}
-$("mcfgBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.id==="mcfgSalva"){const O=mcfgLeggi();try{for(const d of S.mcfg.divisioni)await api("menu_cfg_salva",{divisioneId:d.id,voci:O[d.id]||[]});toast("Menu salvati: valgono ricaricando la pagina",5000);await mcfgApri();
-      if(S.user.divisioneId&&O[S.user.divisioneId]!==undefined){const M={};(O[S.user.divisioneId]||[]).forEach(v=>M[v.chiave]=[v.etichetta,v.padre,v.ordine,v.nascosta]);S.user.menu=M;menuApplica();aggiornaMenu()}}catch(err){toast(err.message,6000)}return}
-  if(b.dataset.mcfgrip){if(!(await ask("Tornare al menu di base per questa azienda e divisione (nomi, posizioni e voci nascoste)?","Menu di base")))return;
-    try{await api("menu_cfg_salva",{divisioneId:+b.dataset.mcfgrip,voci:[]});toast("Menu di base ripristinato");await mcfgApri()}catch(err){toast(err.message,6000)}}});
-
+$("mcfgBox").addEventListener("dragstart",e=>{const v=e.target.closest("[data-mcev],[data-mceb]");if(!v)return;S.mceDrag=v.dataset.mcev?{t:"v",k:v.dataset.mcev}:{t:"b",k:v.dataset.mceb};e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",S.mceDrag.k);v.classList.add("drag")});
+$("mcfgBox").addEventListener("dragend",e=>{document.querySelectorAll("#mcfgBox .drag,#mcfgBox .over").forEach(x=>x.classList.remove("drag","over"))});
+$("mcfgBox").addEventListener("dragover",e=>{const d=S.mceDrag;if(!d)return;const z=d.t==="v"?e.target.closest("[data-mcedrop]"):e.target.closest(".mce-bar");if(!z)return;e.preventDefault();document.querySelectorAll("#mcfgBox .over").forEach(x=>x!==z&&x.classList.remove("over"));z.classList.add("over")});
+$("mcfgBox").addEventListener("drop",e=>{const d=S.mceDrag;S.mceDrag=null;if(!d)return;e.preventDefault();mceLeggi();const E=S.mce;
+  if(d.t==="v"){const z=e.target.closest("[data-mcedrop]");if(!z)return;let dest=z.dataset.mcedrop;if(dest==="#bar")dest="";const p=e.target.closest("[data-mcev],[data-mceb]");const prima=p?(p.dataset.mcev||p.dataset.mceb):null;if(prima===d.k)return;mceSposta(d.k,dest,prima)}
+  else{const p=e.target.closest("[data-mceb]");E.bar=E.bar.filter(x=>x!==d.k);const i=p&&p.dataset.mceb!==d.k?E.bar.indexOf(p.dataset.mceb):E.bar.length;E.bar.splice(i,0,d.k);E.mod=true}
+  mceRender()});
+$("mcfgBox").addEventListener("input",e=>{if(e.target.dataset.mcen!==undefined||e.target.dataset.mceg!==undefined){S.mce.mod=true;const b=$("mceSalva");if(b&&!b.textContent.endsWith("*"))b.textContent="Salva *"}});
+$("mcfgBox").addEventListener("change",e=>{if(e.target.id==="mceDiv"){if(S.mce.mod&&!confirm("Ci sono modifiche non salvate: cambiare divisione e perderle?")){e.target.value=S.mce.did;return}mceCarica(+e.target.value)}
+  if(e.target.dataset.mceg!==undefined){mceLeggi();const k=e.target.dataset.mceg,c=document.querySelector(`[data-mceb="${CSS.escape(k)}"]`),g=S.mce.G.find(x=>x.k===k);if(c&&g)c.textContent=g.nome+" ▾"}});
+$("mcfgBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.mce)return;const E=S.mce;
+  if(b.id==="mceNuovo"){mceLeggi();const k="n:"+Date.now().toString(36);E.G.push({k,base:"",nome:"Nuovo menu",ord:0,via:false,nuovo:1});E.liste[k]=[];E.bar.push(k);E.mod=true;mceRender();const i=document.querySelector(`[data-mceg="${k}"]`);if(i){i.focus();i.select()}return}
+  if(b.dataset.mcetogli){const k=b.dataset.mcetogli,g=E.G.find(x=>x.k===k);if(!(await ask(`Togliere il menu «${g.nome}»? Le sue funzioni passano tra le nascoste (poi puoi trascinarle altrove).`,"Togli")))return;mceLeggi();
+    (E.liste[k]||[]).slice().forEach(v=>mceSposta(v,"#nasc"));delete E.liste[k];E.bar=E.bar.filter(x=>x!==k);if(g.nuovo)E.G=E.G.filter(x=>x.k!==k);else g.via=true;E.mod=true;mceRender();return}
+  if(b.id==="mceSalva"){mceLeggi();const voci=mceVoci();try{await api("menu_cfg_salva",{divisioneId:E.did,voci});toast("Menu salvato: vale ricaricando la pagina",5000);
+      if(S.user.divisioneId===E.did){const M={};voci.forEach(v=>M[v.chiave]=[v.etichetta,v.padre,v.ordine,v.nascosta]);S.user.menu=M}const did=E.did;S.mcfg=await api("menu_cfg");mceCarica(did)}catch(err){toast(err.message,6000)}return}
+  if(b.id==="mceBase"){if(!(await ask("Tornare al menu di base per questa azienda e divisione (nomi, posizioni, menu aggiunti e voci nascoste)?","Menu di base")))return;
+    try{await api("menu_cfg_salva",{divisioneId:E.did,voci:[]});if(S.user.divisioneId===E.did)S.user.menu={};toast("Menu di base ripristinato");const did=E.did;S.mcfg=await api("menu_cfg");mceCarica(did)}catch(err){toast(err.message,6000)}}});
 /* ---------- parametri: riepilogo e configurazione di tipi di documento e causali ---------- */
 async function mcApri(){try{S.mc={dati:await api("md_dati",undefined,"&stato=tutti&tipo=__nessuno"),ed:null}}catch(err){strErr(err);return}mcRender()}
 function mcRender(){const C=S.mc,D=C.dati,cfg=D.config,E=C.ed;const caus=D.causali,cod=c=>(caus.find(x=>x.codice===c)||{}).nome||c;
