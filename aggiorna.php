@@ -220,6 +220,8 @@ case 'project_stato':
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     $R = prj_stato(); $R['tabelle'] = array_values(array_filter($R['tabelle'], fn($t) => $t['attiva'] || $t['errore'])); foreach ($R['tabelle'] as &$t) unset($t['campi']); unset($t);
     $R['ultimi'] = db()->query('SELECT id, inizio, fine, agente, ip, origine, esito, tabelle, letti, nuovi, messaggio, RIGHT(COALESCE(registro, ""), 3000) registro FROM prj_sync_log ORDER BY id DESC LIMIT 5')->fetchAll(PDO::FETCH_ASSOC);
+    $R['importazioni'] = tabella_esiste('prj_corse') ? db()->query('SELECT id, archivio, tipo, creato, creato_da, durata, riepilogo, esito, messaggio FROM prj_corse ORDER BY id DESC LIMIT 10')->fetchAll(PDO::FETCH_ASSOC) : [];
+    $R['conteggi'] = ['aq' => (int)db()->query('SELECT COUNT(*) FROM str_accordi_quadro')->fetchColumn(), 'odl' => (int)db()->query('SELECT COUNT(*) FROM str_odl')->fetchColumn(), 'cantieri_prj' => (int)db()->query('SELECT COUNT(*) FROM cantieri WHERE codice_project IS NOT NULL')->fetchColumn(), 'cantieri_non_attivi' => (int)db()->query('SELECT COUNT(*) FROM v_cantieri_strade WHERE attivo = 0')->fetchColumn(), 'centri' => tabella_esiste('centri_costo') ? (int)db()->query('SELECT COUNT(*) FROM centri_costo')->fetchColumn() : 0];
     $R['contatti'] = json_decode(impostazione('prj_contatti', '{}'), true); $R['richiestaDa'] = impostazione('prj_richiesta_da', ''); $R['oraServer'] = gmdate('c');
     esci(['ok' => true] + $R);
 

@@ -9,6 +9,12 @@ L'agente non era installato sul PC (manca C:\IGSA\AgenteProject\python). Correzi
 - l'installazione sblocca i file scaricati, mostra gli errori in chiaro (es. Python non scaricabile da python.org) e aspetta Invio prima di chiudere la finestra.
 Riscaricare il pacchetto dalla pagina «Collegamento Project».
 
+## 03/12/2026 — importazioni definitive da Project: cantieri e centri di costo
+
+- **AQ, attuativi, ODL e cantieri:** definitiva eseguita da Filippo alle 17:24 (132 nuovi, 18.797 aggiornati, 12 scartati); una seconda definitiva alle 17:25 non ha trovato più nulla da cambiare (19.911 uguali): conferma che i dati sono allineati. Ora: 143 accordi quadro, 7.256 ODL, 12.316 cantieri con il codice Project, 202 cantieri non attivi perché chiusi in Project.
+- **Centri di costo:** la definitiva dalla pagina non era arrivata al programma (nessuna corsa registrata); eseguita su richiesta di Filippo: 2.901 centri di costo creati.
+- Restano i 12 scarti da sistemare in Project (accordi quadro senza cliente, livelli «000», ODL mancante).
+
 ## v165 — 03/12/2026 — importazioni da Project: prova di AQ, attuativi, ODL, cantieri e centri di costo
 
 Indicazioni di Filippo: centri di costo con lettere a parte, vince Project sui dati diversi; procedere con le importazioni.
