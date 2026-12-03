@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v159 — Collegamento Project: giri a orari, «Allinea adesso», indirizzi abilitati (schema 102)
+- Agente 1.1: l'operazione pianificata lo avvia ogni 15 minuti ma fa solo una richiesta minima (`prjc_sync&fase=ordine`); il giro parte solo agli orari stabiliti (`prj_orari`, di base 06:30 e 13:30, ora italiana) o dopo «Allinea adesso» (`prj_richiesta`). A mano: `--subito`.
+- Indirizzi abilitati per l'agente (`prj_ip`, vuoto = tutti con il codice); indirizzo di ogni giro in `prj_sync_log.ip` (v102). API `prjc_impostazioni`.
+- `prj_inventario()` restituisce solo le tabelle presenti nell'inventario del giro (un file tolto da Project non dà errore).
+- Installazione: utente Windows dedicato con sola lettura consigliato; cartella dell'agente modificabile solo da amministratori e sistema (l'utente dell'agente scrive solo stato e registro).
+
 ### v158 — Collegamento continuo con Project (schema 101)
 - `lib/prjsync.php`: tabelle `prj_sync_tab`, `prj_rec`, `prj_sync_log` (v101); `prj_inventario()`, `prj_lotto()` (inserimento/aggiornamento per impronta, eliminazione logica), `prj_chiavi()`, `prj_fine()`, `prj_stato()`; codice dell'agente `prj_token_nuovo()` (impronta sha256 + copia cifrata con `posta_cifra`), pacchetto `prj_pacchetto()` (zip con agente, dbfread, installazione, impostazioni).
 - API `prjc_sync` (senza sessione, `X-Token`, corpo JSON compresso gzip; fasi inventario, lotto, chiavi, fine), `prjc_stato`, `prjc_tab_salva`, `prjc_codice_nuovo`, `prjc_agente_scarica`, `prjc_dati` (solo amministratore). Prefisso `prjc_` perché `prj_stato` esiste già (analitica di Project).
@@ -775,6 +781,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v156 | 03/12/2026 | 100 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
 | v157 | 03/12/2026 | 100 | api.php, assets/app.js, index.html, lib/squadre.php |
 | v158 | 03/12/2026 | 101 | api.php, assets/app.js, index.html, lib/core.php, lib/prjsync.php, lib/riorganizza.php, lib/modelli/prj_* |
+| v159 | 03/12/2026 | 102 | api.php, assets/app.js, index.html, lib/core.php, lib/prjsync.php, lib/riorganizza.php, lib/modelli/prj_* |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

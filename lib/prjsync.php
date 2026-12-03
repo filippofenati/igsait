@@ -7,7 +7,8 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.0';
+const PRJ_AGENTE_VERSIONE = '1.1';
+const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
 const PRJ_SEMPRE = ['anagrafe', 'destinaz', 'conti', 'canvds', 'cdcedili', 'magart', 'mezzi', 'dipendenti', 'costi', 'pagament', 'aliquote', 'banclist', 'banche'];
 /** Chiavi note (le altre le sceglie l'agente: ID o CODICE se unici). */
@@ -22,7 +23,7 @@ function prj_tabelle(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS prj_rec (tabella VARCHAR(60) NOT NULL, chiave VARCHAR(190) NOT NULL, hash CHAR(40) NOT NULL, dati MEDIUMTEXT NOT NULL, creato DATETIME NOT NULL, aggiornato DATETIME NOT NULL,
         eliminato DATETIME NULL, PRIMARY KEY (tabella, chiave), KEY k_prj_agg (tabella, aggiornato)) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS prj_sync_log (id INT AUTO_INCREMENT PRIMARY KEY, inizio DATETIME NOT NULL, fine DATETIME NULL, agente VARCHAR(80) NOT NULL DEFAULT '', versione VARCHAR(20) NOT NULL DEFAULT '',
-        tabelle INT NOT NULL DEFAULT 0, nuovi INT NOT NULL DEFAULT 0, cambiati INT NOT NULL DEFAULT 0, eliminati INT NOT NULL DEFAULT 0, esito VARCHAR(20) NOT NULL DEFAULT 'in corso', messaggio TEXT NULL, KEY k_prjl (inizio)) $T");
+        ip VARCHAR(45) NOT NULL DEFAULT '', tabelle INT NOT NULL DEFAULT 0, nuovi INT NOT NULL DEFAULT 0, cambiati INT NOT NULL DEFAULT 0, eliminati INT NOT NULL DEFAULT 0, esito VARCHAR(20) NOT NULL DEFAULT 'in corso', messaggio TEXT NULL, KEY k_prjl (inizio)) $T");
 }
 /** Codice dell'agente: impronta per il controllo e copia cifrata (per rimetterlo nel pacchetto da scaricare). Mai nel codice o su GitHub. */
 function prj_token_nuovo(): string
@@ -45,6 +46,23 @@ function prj_pacchetto(): string
     $z->close();
     return $f;
 }
+/** v102: indirizzo da cui arriva l'agente nei giri. */
+function prj_tabelle_2(PDO $pdo): void { if (!colonna_esiste('prj_sync_log', 'ip')) $pdo->exec("ALTER TABLE prj_sync_log ADD ip VARCHAR(45) NOT NULL DEFAULT '' AFTER versione"); }
+/** Indirizzi da cui l'agente può collegarsi (vuoto = qualsiasi, con il solo codice). */
+function prj_ip_ok(): bool { $L = array_filter(array_map('trim', explode(',', impostazione('prj_ip', '')))); return !$L || in_array(ip_client(), $L, true); }
+/** L'agente controlla ogni 15 minuti se deve fare il giro: agli orari stabiliti (ora italiana) o quando lo si chiede dalla pagina. Risposta minima. */
+function prj_ordine(): array
+{
+    $tz = new DateTimeZone('Europe/Rome'); $ora = new DateTimeImmutable('now', $tz);
+    $ult = db()->query("SELECT MAX(inizio) FROM prj_sync_log")->fetchColumn(); $ult = $ult ? new DateTimeImmutable($ult, new DateTimeZone('UTC')) : null;
+    $rich = impostazione('prj_richiesta', '');
+    if ($rich !== '' && (!$ult || new DateTimeImmutable($rich, new DateTimeZone('UTC')) > $ult)) return ['esegui' => true, 'motivo' => 'richiesto dalla pagina'];
+    $slot = null;   // ultimo orario passato (oggi o ieri)
+    foreach ([0, 1] as $g) { foreach (array_filter(array_map('trim', explode(',', impostazione('prj_orari', PRJ_ORARI)))) as $o) {
+        if (!preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $o, $m)) continue;
+        $x = $ora->modify("-$g day")->setTime((int)$m[1], (int)$m[2]); if ($x <= $ora && (!$slot || $x > $slot)) $slot = $x; } if ($slot) break; }
+    return ['esegui' => $slot && (!$ult || $ult < $slot), 'motivo' => $slot ? 'giro delle ' . $slot->format('H:i') : ''];
+}
 function prj_token_ok(string $t): bool { $h = impostazione('prj_sync_token', ''); return $t !== '' && $h !== '' && hash_equals($h, hash('sha256', $t)); }
 function prj_nome(string $f): string { return strtolower(preg_replace('/\.dbf$/i', '', basename($f))); }
 
@@ -52,7 +70,7 @@ function prj_nome(string $f): string { return strtolower(preg_replace('/\.dbf$/i
 function prj_inventario(array $in): array
 {
     $pdo = db(); $ora = gmdate('Y-m-d H:i:s');
-    $pdo->prepare('INSERT INTO prj_sync_log (inizio, agente, versione) VALUES (UTC_TIMESTAMP(), ?, ?)')->execute([mb_substr((string)($in['agente'] ?? ''), 0, 80), mb_substr((string)($in['versione'] ?? ''), 0, 20)]);
+    $pdo->prepare('INSERT INTO prj_sync_log (inizio, agente, versione, ip) VALUES (UTC_TIMESTAMP(), ?, ?, ?)')->execute([mb_substr((string)($in['agente'] ?? ''), 0, 80), mb_substr((string)($in['versione'] ?? ''), 0, 20), ip_client()]);
     $run = (int)$pdo->lastInsertId();
     $ins = $pdo->prepare('INSERT INTO prj_sync_tab (tabella, file, attiva, dimensione, modificato, righe_project, campi, visto, chiave) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE file = VALUES(file), dimensione = VALUES(dimensione), modificato = VALUES(modificato), righe_project = VALUES(righe_project), campi = VALUES(campi), visto = VALUES(visto)');
@@ -63,7 +81,8 @@ function prj_inventario(array $in): array
             (int)($t['righe'] ?? 0), json_encode($t['campi'] ?? [], JSON_UNESCAPED_UNICODE), $ora, PRJ_CHIAVI[$n] ?? '']);
     }
     $out = [];
-    foreach ($pdo->query('SELECT tabella, file, chiave, righe FROM prj_sync_tab WHERE attiva = 1 ORDER BY dimensione') as $r) $out[] = ['tabella' => $r['tabella'], 'file' => $r['file'], 'chiave' => $r['chiave'], 'righeServer' => (int)$r['righe']];
+    $q = $pdo->prepare('SELECT tabella, file, chiave, righe FROM prj_sync_tab WHERE attiva = 1 AND visto = ? ORDER BY dimensione'); $q->execute([$ora]);   // solo i file presenti in questo inventario
+    foreach ($q as $r) $out[] = ['tabella' => $r['tabella'], 'file' => $r['file'], 'chiave' => $r['chiave'], 'righeServer' => (int)$r['righe']];
     return ['ok' => true, 'run' => $run, 'tabelle' => $out];
 }
 /** Lotto di differenze di una tabella: [chiave, hash, dati] da inserire o aggiornare, chiavi da eliminare. */
@@ -113,7 +132,8 @@ function prj_stato(): array
         'modificato' => $r['modificato'] ?? '', 'righeProject' => (int)$r['righe_project'], 'righe' => (int)$r['righe'], 'campi' => json_decode($r['campi'] ?? '[]', true) ?: [], 'sincronizzato' => $r['sincronizzato'] ?? '', 'errore' => $r['errore'], 'note' => $r['note']],
         $pdo->query('SELECT * FROM prj_sync_tab ORDER BY tabella')->fetchAll());
     $L = array_map(fn($r) => ['inizio' => $r['inizio'], 'fine' => $r['fine'] ?? '', 'agente' => $r['agente'], 'versione' => $r['versione'], 'tabelle' => (int)$r['tabelle'], 'nuovi' => (int)$r['nuovi'], 'cambiati' => (int)$r['cambiati'],
-        'eliminati' => (int)$r['eliminati'], 'esito' => $r['esito'], 'messaggio' => $r['messaggio'] ?? ''], $pdo->query('SELECT * FROM prj_sync_log ORDER BY id DESC LIMIT 30')->fetchAll());
+        'eliminati' => (int)$r['eliminati'], 'esito' => $r['esito'], 'messaggio' => $r['messaggio'] ?? '', 'ip' => $r['ip'] ?? ''], $pdo->query('SELECT * FROM prj_sync_log ORDER BY id DESC LIMIT 30')->fetchAll());
     return ['tabelle' => $T, 'corse' => $L, 'codice' => impostazione('prj_sync_token', '') !== '', 'versioneAgente' => PRJ_AGENTE_VERSIONE,
+        'orari' => impostazione('prj_orari', PRJ_ORARI), 'ip' => impostazione('prj_ip', ''), 'richiesta' => impostazione('prj_richiesta', ''),
         'totale' => (int)$pdo->query('SELECT COUNT(*) FROM prj_rec WHERE eliminato IS NULL')->fetchColumn()];
 }

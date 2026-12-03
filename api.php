@@ -2775,8 +2775,10 @@ case 'dip_doc_upload':
 case 'prjc_sync':
     // agente del collegamento Project (senza sessione, codice dedicato): inventario, lotti di differenze, chiavi, fine del giro
     if (!prj_token_ok((string)($_SERVER['HTTP_X_TOKEN'] ?? ''))) errore('Codice non valido.', 403);
+    if (!prj_ip_ok()) errore('Indirizzo non abilitato.', 403);
     @set_time_limit(300);
     $fase = (string)($_GET['fase'] ?? '');
+    if ($fase === 'ordine') json_out(prj_ordine());
     if ($fase === 'chiavi') json_out(['chiavi' => prj_chiavi((string)($_GET['tabella'] ?? ''), (int)($_GET['da'] ?? 0), 50000)]);
     $raw = file_get_contents('php://input') ?: '';
     if (stripos((string)($_SERVER['HTTP_CONTENT_ENCODING'] ?? ''), 'gzip') !== false) { $raw = @gzdecode($raw); if ($raw === false) errore('Dati compressi non validi.'); }
@@ -2796,6 +2798,16 @@ case 'prjc_tab_salva':
     $st->execute([empty($in['attiva']) ? 0 : 1, mb_substr(strtoupper(preg_replace('/[^A-Za-z0-9_,]/', '', (string)($in['chiave'] ?? ''))), 0, 200), mb_substr(trim((string)($in['note'] ?? '')), 0, 255), $t]);
     if (!$st->rowCount() && !db()->query('SELECT 1 FROM prj_sync_tab WHERE tabella = ' . db()->quote($t))->fetch()) errore('Tabella non trovata.', 404);
     registra('prj_tab_salva', $t); json_out(['ok' => true]);
+
+case 'prjc_impostazioni':
+    // orari dei giri (ora italiana), indirizzi abilitati per l'agente, giro subito
+    $u = richiedi(['admin']); $in = input(); $set = fn($k, $v) => db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute([$k, $v]);
+    if (array_key_exists('orari', $in)) { $O = []; foreach (preg_split('/[\s,;]+/', (string)$in['orari']) as $o) { if ($o === '') continue; if (!preg_match('/^([01]?\d|2[0-3])[:.]([0-5]\d)$/', $o, $m)) errore("Orario non valido: $o (es. 06:30)"); $O[] = sprintf('%02d:%02d', $m[1], $m[2]); }
+        if (!$O) errore('Indica almeno un orario.'); sort($O); $set('prj_orari', implode(',', array_unique($O))); }
+    if (array_key_exists('ip', $in)) { $I = array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string)$in['ip'])))); foreach ($I as $x) if (!filter_var($x, FILTER_VALIDATE_IP)) errore("Indirizzo non valido: $x"); $set('prj_ip', implode(',', $I)); }
+    if (!empty($in['subito'])) $set('prj_richiesta', gmdate('Y-m-d H:i:s'));
+    registra('prjc_impostazioni', json_encode(array_intersect_key($in, ['orari' => 1, 'ip' => 1, 'subito' => 1])));
+    json_out(['ok' => true]);
 
 case 'prjc_codice_nuovo':
     // nuovo codice dell'agente: quello di prima smette di funzionare (bisogna riscaricare il pacchetto)

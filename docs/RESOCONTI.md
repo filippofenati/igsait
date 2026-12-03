@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v159 — 03/12/2026 — collegamento Project: sicurezza, orari dei giri, piano per le anagrafiche
+
+Domande di Filippo: sicurezza della rete, prestazioni (giri 2 volte al giorno o a richiesta), IGSA FM più avanti, integrazione nelle anagrafiche esistenti, mezzi e dipendenti.
+- **Sicurezza:** l'agente legge soltanto (apre i file in lettura), si collega solo in uscita verso igsait.com in HTTPS, non apre porte, non riceve comandi dall'esterno e non installa servizi. Rafforzato:
+  - installazione consigliata con un utente Windows dedicato che ha solo la lettura sulla cartella di Project;
+  - cartella dell'agente modificabile solo dagli amministratori;
+  - nella pagina si possono indicare gli indirizzi da cui l'agente può collegarsi (quello dell'ufficio), visibile in ogni giro;
+  - codice dedicato, cifrato nel programma, cambiabile con «Nuovo codice». Con il codice si possono solo mandare dati alla copia di Project, non leggere altri dati del programma.
+- **Prestazioni:** i giri ora sono 2 al giorno (06:30 e 13:30, modificabili) più «Allinea adesso» dalla pagina. Ogni 15 minuti l'agente fa solo una domanda minima («è ora?») ed esce: nessun carico per il programma.
+- **Anagrafiche:** la copia di Project è solo d'appoggio; i dati vanno nelle anagrafiche esistenti (piano nel resoconto della risposta, da approvare).
+- **Mezzi e dipendenti:** già nella copia, con le tabelle collegate.
+
 ## v158 — 03/12/2026 — collegamento continuo con Project
 
 Richiesta di Filippo: prima di tutto l'integrazione Project → programma, con un meccanismo strutturato (non una tantum), per avere nel programma tutti i dati che serviranno a Odoo.

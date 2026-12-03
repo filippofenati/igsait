@@ -1,13 +1,15 @@
 # Agente del collegamento Project -> programma IGSA (igsait.com)
 # Legge in sola lettura gli archivi .dbf di Project e manda al programma solo le differenze (record nuovi, cambiati, eliminati).
-# Si avvia da solo (operazione pianificata di Windows) ogni pochi minuti; si può lanciare a mano: python prj_agente.py [--tutto] [--tabella nome]
+# L'operazione pianificata lo avvia ogni 15 minuti: chiede al programma se è ora del giro (orari stabiliti o richiesta dalla pagina) e, se no, esce subito.
+# A mano: python prj_agente.py --subito [--tutto] [--tabella nome]
+# Sicurezza: legge soltanto (file aperti in lettura), si collega solo in uscita a igsait.com (HTTPS), non apre porte e non riceve comandi.
 import sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, configparser, traceback, struct, socket
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.0'
+VERSIONE = '1.1'
 LOTTO = 1500
 
 
@@ -190,6 +192,15 @@ def main():
         return 2
     forza = '--tutto' in sys.argv
     solo = sys.argv[sys.argv.index('--tabella') + 1].lower() if '--tabella' in sys.argv else None
+    if not ('--subito' in sys.argv or forza or solo):
+        try:
+            o = chiama('ordine')
+        except Exception as e:
+            log('Programma non raggiungibile: %s' % e)
+            return 1
+        if not o.get('esegui'):
+            return 0  # non è ora: nessun giro
+        log('Giro: %s' % o.get('motivo', ''))
     blocco = os.path.join(QUI, 'in_corso.lock')
     if os.path.exists(blocco) and time.time() - os.path.getmtime(blocco) < 3 * 3600:
         log('Un altro giro è ancora in corso: esco.')

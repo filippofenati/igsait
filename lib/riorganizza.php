@@ -139,6 +139,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 99) { mz_tabelle($pdo, $T); foreach ($pdo->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) mz_inizializza((int)$az); }   // v99: documenti dei mezzi come quelli del personale, modelli e manuali, eventi dei mezzi nel calendario
     if ($v < 100) migra_maiuscole($pdo, $T);   // v100: stile IGSA, niente tutto maiuscolo: nomi dei dipendenti, ragioni sociali, descrizioni di mezzi e attrezzature (valori di prima in conv_maiuscole)
     if ($v < 101) prj_tabelle($pdo, $T);   // v101: collegamento continuo con Project: copia fedele delle tabelle (prj_rec), elenco delle tabelle e giri dell'agente
+    if ($v < 102) prj_tabelle_2($pdo);   // v102: indirizzo dell'agente nei giri del collegamento Project
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
