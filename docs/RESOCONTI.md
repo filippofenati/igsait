@@ -8,7 +8,12 @@ Eseguite su richiesta di Filippo («procedi tu»), dopo un backup del database (
 - **Tabelle di base**: 2.062 righe nuove (piano dei conti, voci di spesa, pagamenti, aliquote IVA, banche).
 - **Clienti e fornitori**: 32 clienti aggiornati, 85 clienti e 1.676 fornitori nuovi, nessuno scarto.
 - **Articoli** usati nel 2026: 6.177 articoli e 100 classi nuovi, nessuno scarto.
-- Le prove ripetute subito dopo trovano tutto uguale: i dati sono allineati a Project. Controllo di integrità invariato (solo il CF già noto).
+- Le prove ripetute subito dopo trovano tutto uguale: i dati sono allineati a Project.
+- **Controllo di integrità**: oltre al CF già noto (dipendente #234) compaiono avvisi che vengono dai dati di Project, da sistemare là (al prossimo giro arrivano da soli):
+  - clienti con la stessa partita IVA/codice fiscale: le strutture territoriali ANAS (voluto);
+  - 11 fornitori con la stessa partita IVA (es. Hera e società del gruppo, doppioni come «C.i.l.s.e.a.», «G.m.a. Gorla Gomme / GMA Gomme», «Eni Gas e Luce / Eni Plenitude»);
+  - 55 partite IVA non valide: 51 sono fornitori esteri (formato diverso dall'italiano), 4 italiane da correggere; 6 codici fiscali, 11 email/PEC e 6 IBAN non validi.
+
 
 ## v169 — 03/12/2026 — dati amministrativi in due tabelle, articoli da Project
 
