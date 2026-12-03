@@ -6,7 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v170 — 03/12/2026 — Project: mezzi, attrezzature e dipendenti (schema 108)
+### v171 — 03/12/2026 — Registro gasolio, controllo dei consumi, accise e Dogane (schema 109)
+
+Nuova funzione Strade «Gasolio» (permesso `str_gasolio`: titolare e magazzino in modifica, acquisti e capo cantiere in lettura), `lib/gasolio.php`.
+- **Schema 109 (`gas_tabelle`)**: `gas_cisterne` (fisse, mobili, distributori esterni: capacità, codice ditta delle Dogane, matricola, comune/provincia, coordinate e raggio per il GPS, centro di costo, consuntivo Dogane, tolleranze ‰, scadenza della verifica), `gas_alias` (testi del software delle pompe → cisterna o mezzo/attrezzatura), `gas_badge` (badge → dipendente), `gas_movimenti` (carico, erogazione, travaso in cisterna mobile, calo, rettifica; mezzo o attrezzatura, operatore, km/ore, fornitore, DAS, documento, ordine, prezzo, anomalie, origine manuale/excel/software, chiave univoca per non duplicare), `gas_misure` (giacenze misurate), `mezzi_gasolio` (serbatoio, km o ore, consumo di riferimento, rimborso accise con titolo e periodo di possesso), `gas_dichiarazioni` (accise, Dogane, Trento: stato, protocollo, data d'invio e fotografia dei dati).
+- **Importazione** (`gas_importa`, pagina e `aggiorna.php gas_importa`): Excel del software delle pompe; cisterne riconosciute dal testo (`gas_chiave_pompa`: «CISTERNA S. MICHELE POMPA 4 SX» = «S.MICHELE POMPA 4 SX», matricole MAT/MATR), create alla prima importazione (Ravenna IT00RAY00858M e Fiesso IT00ROY00544F con il consuntivo Dogane; Brennero in provincia di Trento); mezzi per codice Project, targa o testo abbinato; travasi nelle cisterne mobili; badge e operatori; DAS, documento, ordine e fornitore dai carichi; giacenze al 31/12 come misure.
+- **Controlli** (`gas_controlla`): km/ore all'indietro o mancanti, litri oltre il serbatoio o fuori scala, consumo oltre il doppio del solito del mezzo, rifornimenti ravvicinati; con Record: km diversi dal contachilometri GPS, mezzo non passato dalla cisterna (coordinate della cisterna), nessun viaggio il giorno del rifornimento (solo se il GPS del mezzo funzionava in quei giorni).
+- **Consumi** (`gas_consumi`): per mezzo sui tratti tra due rifornimenti con contatore coerente (l/100 km o l/ora secondo la categoria), storico del mezzo nei 12 mesi precedenti, riferimento, scostamento, km e l/100 km del GPS; dettaglio dei rifornimenti del mezzo.
+- **Cisterne** (`gas_bilancio`): giacenza contabile (misura iniziale + carichi e travasi ricevuti − erogato, travasi fatti, cali), giacenze misurate, tolleranze.
+- **Adempimenti**: rimborso accise trimestrale (`gas_accise`, prospetto mensile come «Cartel1» ed elenco mezzi come «Allegato 1», Euro 4 o inferiori segnalati), consuntivo annuale alle Dogane (`gas_dogane`, quattro fogli come il registro attuale: carico, scarico settimanale, riallineamento, riepilogo a…i con tolleranze), comunicazione annuale dell'erogato alla Provincia di Trento (`gas_trento`); Excel per l'invio e registrazione dell'invio.
+
+## v170 — 03/12/2026 — Project: mezzi, attrezzature e dipendenti (schema 108)
 
 - **Schema 108 (`prji_tabelle_5`)**: `mezzi_classi` (categorie catmezzi «C-», titoli di possesso tipimez «P-»), `mezzi_amm` e `attrezzature_amm` (chiave = id: categoria, possesso, centro di costo dell'officina FK `centri_costo`), `dipendenti_amm` (chiave = id: sede, codici e costi orari diurno/notturno da `costi`, voce di spesa, assunzione e cessazione di Project).
 - **Corsa «mezzi»** (`prji_mezzi`): esistenti per codice Project (anche in attrezzature): si aggiornano solo costo, categoria e fine utilizzo di Project + estensione; descrizione, targa e stato del programma restano. Nuovi esclusi i generici/fittizi (tipo 11), la scorta d'officina, i dismessi e i «non utilizzare»; categorie AT01/ME01/MP01/TR01/RA01 → attrezzature; «TARGA_descrizione» divisa (targhe nella targa, altri codici nella matricola); divisione Strade.
@@ -855,6 +865,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v168 | 03/12/2026 | 106 | api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v169 | 03/12/2026 | 107 | api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v170 | 03/12/2026 | 108 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
+| v171 | 03/12/2026 | 109 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/gasolio.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

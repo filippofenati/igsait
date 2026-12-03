@@ -248,6 +248,13 @@ case 'project_corsa_rapporto':
     $e = db()->prepare("SELECT oggetto, codice, descrizione, azione, LEFT(dettaglio, 400) dettaglio, motivo FROM prj_corse_righe WHERE corsa_id = ? AND motivo <> '' AND motivo NOT LIKE 'collegato per codice.' LIMIT 500"); $e->execute([$id]);
     esci(['ok' => true, 'gruppi' => $q->fetchAll(PDO::FETCH_ASSOC), 'righe' => $e->fetchAll(PDO::FETCH_ASSOC)]);
 
+case 'gas_importa':
+    // registro gasolio dall'Excel del software delle pompe (stesse regole della pagina Gasolio → Importa): prova o scrittura, poi i controlli
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema(); @set_time_limit(600);
+    $az = (int)($in['azienda'] ?? 1); $R = (array)($in['righe'] ?? []); $r = gas_importa($az, $R, !empty($in['scrivi']), (string)($in['chi'] ?? 'aggiornamento'));
+    if (!empty($in['scrivi']) && $r['nuovi']) { $d = array_filter(array_map(fn($x) => substr((string)($x['data'] ?? ''), 0, 10), $R)); $r['controlli'] = gas_controlla($az, min($d), max($d)); }
+    $log('gas_importa', $r['nuovi'] . ' movimenti'); esci(['ok' => true] + $r);
+
 case 'rec_chiave':
     // chiave segreta delle API di Record Italia (GPS) salvata cifrata nelle impostazioni dell'azienda: non torna mai indietro
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';

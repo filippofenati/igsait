@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v171 — 03/12/2026 — Registro gasolio, controllo dei consumi, accise e Dogane
+
+Nuova pagina **Gasolio** (menu Operativo e Control room) con: Registro, Consumi, Controlli, Cisterne, Adempimenti, Mezzi e badge, Importa. Schema 109, solo tabelle nuove.
+- **Registro**: importato in produzione il registro 2026 del software delle pompe: 21.338 movimenti (20.618 erogazioni, 423 travasi nelle cisterne mobili, 297 carichi), 236 badge, 22 cisterne (7 fisse, 13 mobili, Q8, una matricola 22880 da verificare), giacenze al 31/12/2025. Reimportare lo stesso file non duplica nulla; domani i dati arriveranno direttamente dal software.
+- 935 erogazioni (4,5%) non hanno un mezzo riconosciuto (taniche, idropulitrice, Asphaltherm, torri faro, noleggi…): si abbinano da «Mezzi e badge».
+- **Controlli** sulle erogazioni 2026: 1.445 senza km/ore, 258 km all'indietro, 460 consumi oltre il doppio del solito, 193 rifornimenti ravvicinati, 1 quantità fuori scala (02/09/2026, cisterna mob. 22980: 429.817 litri a un Ducato, probabilmente i km scritti nei litri). I controlli con il GPS (posizione alla cisterna, km reali) partono da quando ci sono i dati di Record e dopo aver inserito le coordinate delle cisterne.
+- **Cisterne**: dalla giacenza contabile emergono incongruenze del registro: Ravenna −7.861 l (mancano carichi: per esempio l'ordine OF2322 da 5.000 l non è registrato e l'OF943 risulta 4.000 l su Alfonsine invece di 5.000 su Ravenna), Brennero −7.610 l (carichi registrati 17.247 l, erogati 24.857), Fiesso +13.345 l (oltre la capacità: mancano erogazioni o carichi doppi).
+- **Adempimenti**: rimborso accise trimestrale (prospetto mensile per targa come «Cartel1» ed elenco mezzi come «Allegato 1»), consuntivo annuale alle Dogane per Ravenna e Fiesso (stessi fogli del file attuale: carico, scarico settimanale, riallineamento, riepilogo a…i con tolleranze), comunicazione annuale dell'erogato alla Provincia di Trento (Brennero); Excel per l'invio e registrazione di data e protocollo.
+- **Da completare** (scheda Mezzi e badge / Cisterne): mezzi del rimborso accise con titolo e periodo di possesso, serbatoi, coordinate delle cisterne, giacenze misurate; tolleranze delle Dogane da confermare (impostate come nel file: 0,83‰ in deficienza, 5‰ in eccedenza).
+
 ## 03/12/2026 — importazioni definitive: mezzi, attrezzature e dipendenti (anche Facility)
 
 Su OK di Filippo («importa anche facility»), dopo il backup db_20261203_182318_schema108:

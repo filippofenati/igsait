@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -3894,6 +3894,182 @@ case 'str_importa':
     $r = str_importa_righe(AZ(), $righe, $u['username']);
     registra('str_importa', json_encode($r));
     json_out(['ok' => true] + $r);
+
+/* ---------- registro gasolio (Strade): cisterne, movimenti, consumi, controlli, adempimenti ---------- */
+case 'gas_dati':
+    $u = str_richiedi('str_gasolio'); $az = AZ(); $pdo = db();
+    $ci = array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'capacita' => $c['capacita'] !== null ? (float)$c['capacita'] : null, 'codiceDitta' => $c['codice_ditta'],
+        'matricola' => $c['matricola'], 'indirizzo' => $c['indirizzo'], 'comune' => $c['comune'], 'provincia' => $c['provincia'], 'lat' => $c['lat'] !== null ? (float)$c['lat'] : null, 'lon' => $c['lon'] !== null ? (float)$c['lon'] : null,
+        'raggio' => (int)$c['raggio'], 'centroCostoId' => $c['centro_costo_id'] ? (int)$c['centro_costo_id'] : null, 'dogane' => (int)$c['dogane'], 'tollDef' => (float)$c['toll_deficienza'], 'tollEcc' => (float)$c['toll_eccedenza'],
+        'scadVerifica' => $c['scad_verifica'] ?? '', 'attiva' => (int)$c['attiva'], 'note' => $c['note'] ?? '', 'alias' => $c['alias'] ? explode("\n", $c['alias']) : [],
+        'misure' => $c['misure'] ? array_map(fn($m) => ['data' => explode('=', $m)[0], 'litri' => (float)explode('=', $m)[1]], explode(',', $c['misure'])) : []],
+        $pdo->query("SELECT c.*, (SELECT GROUP_CONCAT(a.testo SEPARATOR '\n') FROM gas_alias a WHERE a.cisterna_id = c.id) alias, (SELECT GROUP_CONCAT(CONCAT(m.data, '=', m.litri) ORDER BY m.data DESC SEPARATOR ',') FROM gas_misure m WHERE m.cisterna_id = c.id) misure FROM gas_cisterne c WHERE c.azienda_id = $az ORDER BY c.tipo, c.codice")->fetchAll());
+    $mz = array_map(fn($m) => ['id' => (int)$m['id'], 'codice' => $m['codice'], 'targa' => $m['targa'], 'descrizione' => $m['descrizione'], 'categoria' => $m['categoria_project'], 'euro' => $m['euro'], 'attivo' => (int)$m['attivo'],
+        'gas' => $m['g'] ? ['serbatoio' => $m['serbatoio'] !== null ? (float)$m['serbatoio'] : null, 'unita' => $m['unita'], 'consumoRif' => $m['consumo_rif'] !== null ? (float)$m['consumo_rif'] : null, 'accise' => (int)$m['accise'],
+            'titolo' => $m['titolo_possesso'], 'dal' => $m['possesso_dal'] ?? '', 'al' => $m['possesso_al'] ?? ''] : null],
+        $pdo->query("SELECT x.id, x.codice, x.targa, x.descrizione, x.categoria_project, x.euro, x.attivo, g.mezzo_id g, g.serbatoio, g.unita, g.consumo_rif, g.accise, g.titolo_possesso, g.possesso_dal, g.possesso_al FROM mezzi x LEFT JOIN mezzi_gasolio g ON g.mezzo_id = x.id WHERE x.azienda_id = $az ORDER BY x.codice")->fetchAll());
+    $bd = array_map(fn($b) => ['id' => (int)$b['id'], 'badge' => $b['badge'], 'nome' => $b['nome'], 'dipendenteId' => $b['dipendente_id'] ? (int)$b['dipendente_id'] : null, 'dipendente' => $b['dn'], 'attivo' => (int)$b['attivo']],
+        $pdo->query("SELECT b.*, CONCAT(d.cognome, ' ', d.nome) dn FROM gas_badge b LEFT JOIN dipendenti d ON d.id = b.dipendente_id WHERE b.azienda_id = $az ORDER BY b.nome")->fetchAll());
+    $al = $pdo->query("SELECT a.id, a.testo, a.mezzo_id, a.attrezzatura_id FROM gas_alias a WHERE a.azienda_id = $az AND a.tipo = 'mezzo' ORDER BY a.testo")->fetchAll();
+    $att = array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione']], $pdo->query("SELECT id, codice, descrizione FROM attrezzature WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll());
+    $dip = array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => $d['n']], $pdo->query("SELECT id, CONCAT(cognome, ' ', nome) n FROM dipendenti WHERE azienda_id = $az AND stato IN ('in_forza','assunzione_programmata') ORDER BY cognome, nome")->fetchAll());
+    $an = (int)date('Y');
+    json_out(['cisterne' => $ci, 'mezzi' => $mz, 'attrezzature' => $att, 'badge' => $bd, 'dipendenti' => $dip, 'aliasMezzi' => array_map(fn($a) => ['id' => (int)$a['id'], 'testo' => $a['testo'], 'mezzoId' => $a['mezzo_id'] ? (int)$a['mezzo_id'] : null, 'attrezzaturaId' => $a['attrezzatura_id'] ? (int)$a['attrezzatura_id'] : null], $al),
+        'tipi' => GAS_TIPI_MOV, 'anomalie' => GAS_ANOMALIE, 'scadenze' => gas_scadenze($an - 1) + ['accise' => gas_scadenze($an)['accise']], 'anno' => $an, 'modifica' => puo($u, 'str_gasolio', 'M') ? 1 : 0,
+        'ultimo' => $pdo->query("SELECT MAX(data) FROM gas_movimenti WHERE azienda_id = $az")->fetchColumn() ?: '', 'totale' => (int)$pdo->query("SELECT COUNT(*) FROM gas_movimenti WHERE azienda_id = $az")->fetchColumn()]);
+
+case 'gas_movimenti':
+    str_richiedi('str_gasolio'); $az = AZ(); $pdo = db();
+    $dal = data_o_null($_GET['dal'] ?? '') ?? date('Y-m-01'); $al = data_o_null($_GET['al'] ?? '') ?? date('Y-m-d');
+    $w = ["m.azienda_id = $az", 'm.data BETWEEN ' . $pdo->quote($dal) . ' AND ' . $pdo->quote($al)];
+    if ($c = (int)($_GET['cisterna'] ?? 0)) $w[] = "(m.cisterna_id = $c OR m.cisterna_dest_id = $c)";
+    if ($mz = (int)($_GET['mezzo'] ?? 0)) $w[] = "m.mezzo_id = $mz";
+    if (($t = (string)($_GET['tipo'] ?? '')) !== '' && isset(GAS_TIPI_MOV[$t])) $w[] = 'm.tipo = ' . $pdo->quote($t);
+    if (!empty($_GET['anomalie'])) $w[] = "m.anomalie <> ''";
+    if (($q = trim((string)($_GET['q'] ?? ''))) !== '') { $qq = $pdo->quote('%' . $q . '%'); $w[] = "(m.destinatario LIKE $qq OR x.targa LIKE $qq OR x.codice LIKE $qq OR b.nome LIKE $qq OR m.fornitore LIKE $qq OR m.das LIKE $qq)"; }
+    $R = $pdo->query("SELECT m.*, c.nome cn, c2.nome dn, x.codice mc, x.targa mt, x.descrizione md, a.codice ac, a.descrizione ad, b.nome bn, b.badge bb, CONCAT(d.cognome, ' ', d.nome) dipn FROM gas_movimenti m JOIN gas_cisterne c ON c.id = m.cisterna_id
+        LEFT JOIN gas_cisterne c2 ON c2.id = m.cisterna_dest_id LEFT JOIN mezzi x ON x.id = m.mezzo_id LEFT JOIN attrezzature a ON a.id = m.attrezzatura_id LEFT JOIN gas_badge b ON b.id = m.badge_id LEFT JOIN dipendenti d ON d.id = m.dipendente_id
+        WHERE " . implode(' AND ', $w) . ' ORDER BY m.data DESC, m.id DESC LIMIT 3001')->fetchAll();
+    $tot = $pdo->query("SELECT m.tipo, SUM(m.litri) l, COUNT(*) n FROM gas_movimenti m LEFT JOIN mezzi x ON x.id = m.mezzo_id LEFT JOIN gas_badge b ON b.id = m.badge_id WHERE " . implode(' AND ', $w) . ' GROUP BY m.tipo')->fetchAll();
+    json_out(['dal' => $dal, 'al' => $al, 'troppi' => count($R) > 3000 ? 1 : 0, 'totali' => array_map(fn($t) => ['tipo' => $t['tipo'], 'litri' => round((float)$t['l'], 2), 'n' => (int)$t['n']], $tot),
+        'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'data' => $r['data'], 'tipo' => $r['tipo'], 'litri' => (float)$r['litri'], 'cisternaId' => (int)$r['cisterna_id'], 'cisterna' => $r['cn'], 'destId' => $r['cisterna_dest_id'] ? (int)$r['cisterna_dest_id'] : null, 'dest' => $r['dn'],
+            'mezzoId' => $r['mezzo_id'] ? (int)$r['mezzo_id'] : null, 'mezzo' => $r['mezzo_id'] ? trim($r['mc'] . ' ' . $r['mt'] . ' ' . $r['md']) : null, 'attrezzaturaId' => $r['attrezzatura_id'] ? (int)$r['attrezzatura_id'] : null,
+            'attrezzatura' => $r['attrezzatura_id'] ? $r['ac'] . ' ' . $r['ad'] : null, 'destinatario' => $r['destinatario'], 'badge' => $r['bn'] ? $r['bn'] . ' (' . $r['bb'] . ')' : '', 'dipendenteId' => $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, 'dipendente' => $r['dipn'],
+            'km' => $r['km'] !== null ? (int)$r['km'] : null, 'fornitore' => $r['fornitore'], 'fornitoreId' => $r['fornitore_id'] ? (int)$r['fornitore_id'] : null, 'das' => $r['das'], 'documento' => $r['documento'], 'ordine' => $r['ordine'],
+            'prezzo' => $r['prezzo'] !== null ? (float)$r['prezzo'] : null, 'note' => $r['note'], 'anomalie' => $r['anomalie'] !== '' ? explode(',', $r['anomalie']) : [], 'origine' => $r['origine']], array_slice($R, 0, 3000))]);
+
+case 'gas_mov_salva':
+    $u = str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); $pdo = db(); $id = (int)($in['id'] ?? 0);
+    if ($id) della_azienda('gas_movimenti', $id, 'Movimento');
+    $tipo = (string)($in['tipo'] ?? ''); if (!isset(GAS_TIPI_MOV[$tipo])) errore('Tipo di movimento non valido.');
+    $data = data_o_null($in['data'] ?? '') ?? errore('Data obbligatoria.');
+    $ci = (int)($in['cisternaId'] ?? 0); della_azienda('gas_cisterne', $ci, 'Cisterna');
+    $litri = round((float)str_replace(',', '.', (string)($in['litri'] ?? 0)), 2); if ($litri <= 0) errore('Indica i litri.');
+    $dest = $tipo === 'trasferimento' ? (int)($in['destId'] ?? 0) : 0; if ($tipo === 'trasferimento') { della_azienda('gas_cisterne', $dest, 'Cisterna di destinazione'); if ($dest === $ci) errore('La cisterna di destinazione deve essere diversa.'); }
+    $mz = $tipo === 'erogazione' ? ((int)($in['mezzoId'] ?? 0) ?: null) : null; if ($mz) della_azienda('mezzi', $mz, 'Mezzo');
+    $at = $tipo === 'erogazione' ? ((int)($in['attrezzaturaId'] ?? 0) ?: null) : null; if ($at) della_azienda('attrezzature', $at, 'Attrezzatura');
+    $dip = (int)($in['dipendenteId'] ?? 0) ?: null; $km = (int)($in['km'] ?? 0) ?: null;
+    $f = ['cisterna_id' => $ci, 'data' => $data, 'tipo' => $tipo, 'litri' => $litri, 'mezzo_id' => $mz, 'attrezzatura_id' => $at, 'cisterna_dest_id' => $dest ?: null, 'destinatario' => testo($in['destinatario'] ?? '', 160, false, 'Destinatario'),
+        'dipendente_id' => $dip, 'km' => $tipo === 'erogazione' ? $km : null, 'fornitore_id' => $tipo === 'carico' ? ((int)($in['fornitoreId'] ?? 0) ?: null) : null, 'fornitore' => testo($in['fornitore'] ?? '', 160, false, 'Fornitore'),
+        'das' => testo($in['das'] ?? '', 40, false, 'DAS'), 'documento' => testo($in['documento'] ?? '', 60, false, 'Documento'), 'ordine' => testo($in['ordine'] ?? '', 40, false, 'Ordine'), 'note' => testo($in['note'] ?? '', 500, false, 'Note')];
+    if ($id) $pdo->prepare('UPDATE gas_movimenti SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($f))) . ' WHERE id = ?')->execute(array_merge(array_values($f), [$id]));
+    else { $f += ['azienda_id' => $az, 'origine' => 'manuale', 'creato' => gmdate('Y-m-d H:i:s'), 'creato_da' => $u['username']];
+        $pdo->prepare('INSERT INTO gas_movimenti (' . implode(', ', array_keys($f)) . ') VALUES (' . implode(', ', array_fill(0, count($f), '?')) . ')')->execute(array_values($f)); $id = (int)$pdo->lastInsertId(); }
+    if ($mz) gas_controlla($az, date('Y-m-d', strtotime("$data -1 day")), date('Y-m-d', strtotime("$data +60 days")));
+    registra('gas_mov_salva', "#$id $tipo $litri l"); json_out(['ok' => true, 'id' => $id]);
+
+case 'gas_mov_elimina':
+    str_richiedi('str_gasolio', 'M'); $id = (int)(input()['id'] ?? 0); della_azienda('gas_movimenti', $id, 'Movimento');
+    db()->prepare('DELETE FROM gas_movimenti WHERE id = ?')->execute([$id]); registra('gas_mov_elimina', "#$id"); json_out(['ok' => true]);
+
+case 'gas_cisterna_salva':
+    $u = str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); $pdo = db(); $id = (int)($in['id'] ?? 0); if ($id) della_azienda('gas_cisterne', $id, 'Cisterna');
+    $num = fn($k) => ($v = trim(str_replace(',', '.', (string)($in[$k] ?? '')))) === '' ? null : (float)$v;
+    $f = ['codice' => strtoupper(testo($in['codice'] ?? '', 20, true, 'Codice')), 'nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'tipo' => in_array($in['tipo'] ?? '', ['fissa', 'mobile', 'esterno'], true) ? $in['tipo'] : 'fissa',
+        'capacita' => $num('capacita'), 'codice_ditta' => strtoupper(testo($in['codiceDitta'] ?? '', 20, false, 'Codice ditta')), 'matricola' => testo($in['matricola'] ?? '', 40, false, 'Matricola'),
+        'indirizzo' => testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'), 'comune' => testo($in['comune'] ?? '', 100, false, 'Comune'), 'provincia' => strtoupper(testo($in['provincia'] ?? '', 2, false, 'Provincia')),
+        'lat' => $num('lat'), 'lon' => $num('lon'), 'raggio' => max(50, (int)($in['raggio'] ?? 500)), 'dogane' => empty($in['dogane']) ? 0 : 1, 'toll_deficienza' => $num('tollDef') ?? 0.83, 'toll_eccedenza' => $num('tollEcc') ?? 5,
+        'scad_verifica' => data_o_null($in['scadVerifica'] ?? ''), 'attiva' => empty($in['attiva']) ? 0 : 1, 'note' => testo($in['note'] ?? '', 2000, false, 'Note'), 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $u['username']];
+    $st = $pdo->prepare('SELECT id FROM gas_cisterne WHERE azienda_id = ? AND codice = ? AND id <> ?'); $st->execute([$az, $f['codice'], $id]); if ($st->fetchColumn()) errore('Codice già usato da un\'altra cisterna.');
+    if ($id) $pdo->prepare('UPDATE gas_cisterne SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($f))) . ' WHERE id = ?')->execute(array_merge(array_values($f), [$id]));
+    else { $f['azienda_id'] = $az; $pdo->prepare('INSERT INTO gas_cisterne (' . implode(', ', array_keys($f)) . ') VALUES (' . implode(', ', array_fill(0, count($f), '?')) . ')')->execute(array_values($f)); $id = (int)$pdo->lastInsertId(); }
+    if (isset($in['alias'])) { $pdo->prepare("DELETE FROM gas_alias WHERE cisterna_id = ?")->execute([$id]);
+        foreach (array_unique(array_filter(array_map('trim', (array)$in['alias']))) as $a) $pdo->prepare("INSERT INTO gas_alias (azienda_id, tipo, testo, cisterna_id) VALUES (?, 'cisterna', ?, ?) ON DUPLICATE KEY UPDATE cisterna_id = VALUES(cisterna_id)")->execute([$az, mb_substr($a, 0, 160), $id]); }
+    registra('gas_cisterna_salva', $f['codice']); json_out(['ok' => true, 'id' => $id]);
+
+case 'gas_misura_salva':
+    $u = str_richiedi('str_gasolio', 'M'); $in = input(); $ci = (int)($in['cisternaId'] ?? 0); della_azienda('gas_cisterne', $ci, 'Cisterna');
+    $d = data_o_null($in['data'] ?? '') ?? errore('Data obbligatoria.');
+    if (!empty($in['elimina'])) db()->prepare('DELETE FROM gas_misure WHERE cisterna_id = ? AND data = ?')->execute([$ci, $d]);
+    else db()->prepare('INSERT INTO gas_misure (cisterna_id, data, litri, note, creato, creato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE litri = VALUES(litri), note = VALUES(note)')
+        ->execute([$ci, $d, round((float)str_replace(',', '.', (string)($in['litri'] ?? 0)), 2), testo($in['note'] ?? '', 255, false, 'Note'), $u['username']]);
+    registra('gas_misura_salva', "cisterna $ci $d"); json_out(['ok' => true]);
+
+case 'gas_badge_salva':
+    str_richiedi('str_gasolio', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('gas_badge', $id, 'Badge');
+    $dip = (int)($in['dipendenteId'] ?? 0) ?: null; if ($dip) della_azienda('dipendenti', $dip, 'Dipendente');
+    db()->prepare('UPDATE gas_badge SET dipendente_id = ?, attivo = ? WHERE id = ?')->execute([$dip, empty($in['attivo']) ? 0 : 1, $id]);
+    if ($dip) db()->prepare('UPDATE gas_movimenti SET dipendente_id = ? WHERE badge_id = ? AND dipendente_id IS NULL')->execute([$dip, $id]);
+    json_out(['ok' => true]);
+
+case 'gas_mezzo_salva':
+    $u = str_richiedi('str_gasolio', 'M'); $in = input(); $mz = (int)($in['mezzoId'] ?? 0); della_azienda('mezzi', $mz, 'Mezzo');
+    $num = fn($k) => ($v = trim(str_replace(',', '.', (string)($in[$k] ?? '')))) === '' ? null : (float)$v;
+    db()->prepare('INSERT INTO mezzi_gasolio (mezzo_id, serbatoio, unita, consumo_rif, accise, titolo_possesso, possesso_dal, possesso_al, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+        ON DUPLICATE KEY UPDATE serbatoio = VALUES(serbatoio), unita = VALUES(unita), consumo_rif = VALUES(consumo_rif), accise = VALUES(accise), titolo_possesso = VALUES(titolo_possesso), possesso_dal = VALUES(possesso_dal), possesso_al = VALUES(possesso_al), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
+        ->execute([$mz, $num('serbatoio'), ($in['unita'] ?? '') === 'ore' ? 'ore' : 'km', $num('consumoRif'), empty($in['accise']) ? 0 : 1, testo($in['titolo'] ?? '', 160, false, 'Titolo di possesso'), data_o_null($in['dal'] ?? ''), data_o_null($in['al'] ?? ''), $u['username']]);
+    json_out(['ok' => true]);
+
+case 'gas_alias_salva':
+    // testo del software delle pompe (es. «AAF282 SILVER100») abbinato a un mezzo o a un'attrezzatura: i movimenti già importati con quel testo si abbinano subito
+    str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); $pdo = db(); $t = trim((string)($in['testo'] ?? '')); if ($t === '') errore('Testo mancante.');
+    $mz = (int)($in['mezzoId'] ?? 0) ?: null; $at = (int)($in['attrezzaturaId'] ?? 0) ?: null; if ($mz) della_azienda('mezzi', $mz, 'Mezzo'); if ($at) della_azienda('attrezzature', $at, 'Attrezzatura');
+    if (!$mz && !$at) $pdo->prepare("DELETE FROM gas_alias WHERE azienda_id = ? AND tipo = 'mezzo' AND testo = ?")->execute([$az, $t]);
+    else $pdo->prepare("INSERT INTO gas_alias (azienda_id, tipo, testo, mezzo_id, attrezzatura_id) VALUES (?, 'mezzo', ?, ?, ?) ON DUPLICATE KEY UPDATE mezzo_id = VALUES(mezzo_id), attrezzatura_id = VALUES(attrezzatura_id)")->execute([$az, mb_substr($t, 0, 160), $mz, $at]);
+    $n = 0; if ($mz || $at) { $q = $pdo->prepare("UPDATE gas_movimenti SET mezzo_id = ?, attrezzatura_id = ? WHERE azienda_id = ? AND tipo = 'erogazione' AND destinatario = ? AND mezzo_id IS NULL AND attrezzatura_id IS NULL"); $q->execute([$mz, $at, $az, $t]); $n = $q->rowCount(); }
+    json_out(['ok' => true, 'abbinati' => $n]);
+
+case 'gas_senza_mezzo':
+    // testi delle erogazioni non abbinate a un mezzo (per abbinarli)
+    str_richiedi('str_gasolio'); $az = AZ();
+    json_out(['righe' => array_map(fn($r) => ['testo' => $r['destinatario'], 'n' => (int)$r['n'], 'litri' => round((float)$r['l'], 1), 'ultima' => $r['u']],
+        db()->query("SELECT destinatario, COUNT(*) n, SUM(litri) l, MAX(data) u FROM gas_movimenti WHERE azienda_id = $az AND tipo = 'erogazione' AND mezzo_id IS NULL AND attrezzatura_id IS NULL GROUP BY destinatario ORDER BY l DESC LIMIT 500")->fetchAll())]);
+
+case 'gas_importa':
+    $u = str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); @set_time_limit(600);
+    $righe = (array)($in['righe'] ?? []); if (count($righe) > 40000) errore('Massimo 40.000 righe per volta.');
+    $r = gas_importa($az, $righe, !empty($in['scrivi']), $u['username']);
+    if (!empty($in['scrivi']) && $r['nuovi']) { $d = array_filter(array_map(fn($x) => substr((string)($x['data'] ?? ''), 0, 10), $righe), fn($x) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $x));
+        if ($d) $r['controlli'] = gas_controlla($az, min($d), max($d)); registra('gas_importa', $r['nuovi'] . ' movimenti'); }
+    json_out(['ok' => true] + $r);
+
+case 'gas_controlla':
+    str_richiedi('str_gasolio', 'M'); $in = input(); @set_time_limit(300);
+    json_out(['ok' => true] + gas_controlla(AZ(), data_o_null($in['dal'] ?? '') ?? date('Y-01-01'), data_o_null($in['al'] ?? '') ?? date('Y-m-d')));
+
+case 'gas_consumi':
+    str_richiedi('str_gasolio'); $dal = data_o_null($_GET['dal'] ?? '') ?? date('Y-m-01', strtotime('-2 months')); $al = data_o_null($_GET['al'] ?? '') ?? date('Y-m-d');
+    json_out(['dal' => $dal, 'al' => $al, 'righe' => gas_consumi(AZ(), $dal, $al)]);
+
+case 'gas_mezzo_storico':
+    // rifornimenti di un mezzo con km tra un rifornimento e l'altro, consumo e km del GPS del periodo
+    str_richiedi('str_gasolio'); $az = AZ(); $mz = (int)($_GET['mezzo'] ?? 0); della_azienda('mezzi', $mz, 'Mezzo'); $pdo = db();
+    $dal = data_o_null($_GET['dal'] ?? '') ?? date('Y-01-01'); $al = data_o_null($_GET['al'] ?? '') ?? date('Y-m-d');
+    $R = $pdo->query("SELECT m.id, m.data, m.litri, m.km, m.anomalie, c.nome cn, b.nome bn FROM gas_movimenti m JOIN gas_cisterne c ON c.id = m.cisterna_id LEFT JOIN gas_badge b ON b.id = m.badge_id WHERE m.mezzo_id = $mz AND m.tipo = 'erogazione' AND m.data BETWEEN " . $pdo->quote($dal) . ' AND ' . $pdo->quote($al) . ' ORDER BY m.data, m.km IS NULL, m.km, m.id')->fetchAll();
+    $G = []; foreach ($pdo->query("SELECT data, SUM(km) km, MAX(km_fine) odo FROM str_gps WHERE mezzo_id = $mz AND data BETWEEN " . $pdo->quote($dal) . ' AND ' . $pdo->quote($al) . ' GROUP BY data') as $g) $G[$g['data']] = $g;
+    $o = []; $prev = null; $gpsDa = $dal;
+    foreach ($R as $r) { $kmd = $r['km'] && $prev && $prev['km'] ? (int)$r['km'] - (int)$prev['km'] : null;
+        $kg = 0.0; $ok = false; foreach ($G as $d => $g) if ($d > $gpsDa && $d <= $r['data'] && $g['km'] !== null) { $kg += (float)$g['km']; $ok = true; }
+        $o[] = ['id' => (int)$r['id'], 'data' => $r['data'], 'litri' => (float)$r['litri'], 'km' => $r['km'] !== null ? (int)$r['km'] : null, 'kmTratto' => $kmd, 'kmGps' => $prev && $ok ? round($kg) : null,
+            'l100' => $kmd && $kmd > 0 ? round((float)$r['litri'] / $kmd * 100, 1) : null, 'odo' => isset($G[$r['data']]['odo']) ? (float)$G[$r['data']]['odo'] : null, 'cisterna' => $r['cn'], 'operatore' => $r['bn'], 'anomalie' => $r['anomalie'] !== '' ? explode(',', $r['anomalie']) : []];
+        if ($r['km']) $prev = $r; $gpsDa = $r['data']; }
+    json_out(['righe' => $o]);
+
+case 'gas_bilancio':
+    str_richiedi('str_gasolio'); $ci = (int)($_GET['cisterna'] ?? 0); della_azienda('gas_cisterne', $ci, 'Cisterna');
+    json_out(gas_bilancio($ci, data_o_null($_GET['dal'] ?? '') ?? date('Y-01-01'), data_o_null($_GET['al'] ?? '') ?? date('Y-m-d')));
+
+case 'gas_adempimento':
+    str_richiedi('str_gasolio'); $az = AZ(); $t = (string)($_GET['tipo'] ?? ''); $anno = (int)($_GET['anno'] ?? date('Y')); $per = (int)($_GET['periodo'] ?? 0); $ci = (int)($_GET['cisterna'] ?? 0) ?: null;
+    if ($t === 'accise') { if ($per < 1 || $per > 4) errore('Indica il trimestre.'); $d = gas_accise($az, $anno, $per); }
+    elseif ($t === 'dogane') { if (!$ci) errore('Indica la cisterna.'); della_azienda('gas_cisterne', $ci, 'Cisterna'); $d = gas_dogane($ci, $anno); }
+    elseif ($t === 'trento') $d = gas_trento($az, $anno);
+    else errore('Adempimento non previsto.');
+    $st = db()->prepare('SELECT id, stato, protocollo, inviata, note, creato, creato_da FROM gas_dichiarazioni WHERE azienda_id = ? AND tipo = ? AND anno = ? AND periodo = ? AND cisterna_id <=> ? ORDER BY id DESC'); $st->execute([$az, $t, $anno, $per, $ci]);
+    json_out(['tipo' => $t, 'dati' => $d, 'salvate' => $st->fetchAll()]);
+
+case 'gas_dich_salva':
+    // fotografia dei dati inviati (bozza o inviata, con protocollo e data di invio)
+    $u = str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); $pdo = db(); $t = (string)($in['tipo'] ?? ''); if (!in_array($t, ['accise', 'dogane', 'trento'], true)) errore('Adempimento non previsto.');
+    $id = (int)($in['id'] ?? 0); if ($id) della_azienda('gas_dichiarazioni', $id, 'Dichiarazione');
+    $ci = (int)($in['cisterna'] ?? 0) ?: null; if ($ci) della_azienda('gas_cisterne', $ci, 'Cisterna');
+    $f = ['stato' => ($in['stato'] ?? '') === 'inviata' ? 'inviata' : 'bozza', 'protocollo' => testo($in['protocollo'] ?? '', 60, false, 'Protocollo'), 'inviata' => data_o_null($in['inviata'] ?? ''), 'note' => testo($in['note'] ?? '', 2000, false, 'Note'),
+        'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $u['username']];
+    if (isset($in['dati'])) $f['dati'] = json_encode($in['dati'], JSON_UNESCAPED_UNICODE);
+    if ($id) $pdo->prepare('UPDATE gas_dichiarazioni SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($f))) . ' WHERE id = ?')->execute(array_merge(array_values($f), [$id]));
+    else { $f += ['azienda_id' => $az, 'tipo' => $t, 'anno' => (int)($in['anno'] ?? 0), 'periodo' => (int)($in['periodo'] ?? 0), 'cisterna_id' => $ci, 'creato' => gmdate('Y-m-d H:i:s'), 'creato_da' => $u['username']];
+        $pdo->prepare('INSERT INTO gas_dichiarazioni (' . implode(', ', array_keys($f)) . ') VALUES (' . implode(', ', array_fill(0, count($f), '?')) . ')')->execute(array_values($f)); $id = (int)$pdo->lastInsertId(); }
+    registra('gas_dich_salva', "$t #$id " . $f['stato']); json_out(['ok' => true, 'id' => $id]);
 
 /* ---------- mezzi e attrezzature (anagrafiche della divisione Strade) ---------- */
 case 'str_risorse':

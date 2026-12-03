@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 108;
+const SCHEMA_VERSIONE = 109;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -282,6 +282,7 @@ const FUNZIONI_STRADE = [
     'str_personale'   => ['Personale: anagrafica dei dipendenti, documenti, formazione e abilitazioni', 'sezione'],
     'str_dip_sensibili' => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],
     'str_mezzi_doc'   => ['Mezzi e attrezzature: documenti (libretto, bollo, revisione, assicurazione…), scadenze, modelli e manuali nella scheda', 'sezione'],
+    'str_gasolio'     => ['Gasolio: registro delle cisterne, rifornimenti, controllo dei consumi, accise, consuntivi Dogane e comunicazioni', 'sezione'],
     'str_eventi_mezzi' => ['Calendario: vedere e programmare gli eventi dei mezzi (revisioni, verifiche, manutenzioni)', 'sezione'],
     'str_eventi'      => ['Personale: calendario di corsi, visite ed eventi, avvisi ai dipendenti, costi dei corsi e richiesta di pagamento', 'sezione'],
     'str_pagamenti'   => ['Corsi: dichiarare pagati i corsi (amministrazione) e preparare gli RP di prefatturazione', 'azione'],
@@ -303,14 +304,14 @@ const FUNZIONI_STRADE = [
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
 ];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'acquisti'      => ['str_mezzi_doc' => 'M', 'str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'capo_cantiere' => ['str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'L', 'str_segnaletica' => 'L', 'str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'titolare'      => ['str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'acquisti'      => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'M', 'str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'capo_cantiere' => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'L', 'str_segnaletica' => 'L', 'str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // caposquadra: dal telefono vede la programmazione della sua squadra, timbra, compila il documento prestazione, vede i documenti allegati e segnala anomalie dei mezzi
     'caposquadra'   => ['str_prestazioni' => 'M', 'str_anomalie' => 'L'],
     // operaio: timbra, vede la squadra del giorno e i documenti allegati, segnala anomalie dei mezzi
     'operaio'       => ['str_anomalie' => 'L'],
-    'magazzino'     => ['str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'magazzino'     => ['str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
@@ -2123,6 +2124,7 @@ require_once __DIR__ . '/eventi.php';
 require_once __DIR__ . '/mezzidoc.php';
 require_once __DIR__ . '/prjsync.php';
 require_once __DIR__ . '/prjimporta.php';
+require_once __DIR__ . '/gasolio.php';
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/presenze.php';
 require_once __DIR__ . '/record.php';

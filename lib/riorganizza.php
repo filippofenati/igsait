@@ -153,6 +153,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 106) prji_tabelle_3($pdo, $T);   // v106: dati amministrativi di clienti e fornitori in una tabella collegata (codice Project, nazione, regime fiscale, pagamento, IVA, conto, banca)
     if ($v < 107) prji_tabelle_4($pdo, $T);   // v107: dati amministrativi in due tabelle (clienti_amm, fornitori_amm) al posto di anagrafiche_amm; classi e dati aggiuntivi degli articoli; data del prezzo del fornitore
     if ($v < 108) prji_tabelle_5($pdo, $T);   // v108: dati di Project di mezzi, attrezzature e dipendenti in tabelle proprie (mezzi_amm, attrezzature_amm, dipendenti_amm) e classi dei mezzi
+    if ($v < 109) gas_tabelle($pdo, $T);   // v109: registro gasolio (cisterne, movimenti, misure, badge, dati dei mezzi, dichiarazioni)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
