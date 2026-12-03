@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v153 — 03/12/2026 — Facility: tolta «Dipendenti sui cantieri (previsti)»
+
+Richiesta di Filippo: togliere la funzione «Dipendenti sui cantieri», perché le assunzioni sui cantieri si gestiscono dalla funzione dei contratti.
+- Tolta la voce dal menu Anagrafiche della Facility; restano «Dipendenti» (anagrafica completa) e, per le assunzioni sui cantieri, Operativo → Contratti.
+- Nessun dato toccato. Pubblicato; ricaricare la pagina.
+
 ## v152 — 03/12/2026 — anagrafica del personale della Facility uguale a quella dello stradale
 
 Richiesta di Filippo: la struttura dell'anagrafica del personale della Facility deve essere uguale a quella dello stradale.

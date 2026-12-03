@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v153 — Facility: tolta la voce «Dipendenti sui cantieri (previsti)»
+- Tolto il pulsante della vista `dipendenti` dal menu Facility (le assunzioni sui cantieri si gestiscono dai contratti); la vista resta nel codice ma non è più raggiungibile dal menu.
+
 ### v152 — Anagrafica del personale della Facility uguale a quella dello stradale
 - Le viste `strpersonale` e `strpersconf` diventano comuni (VISTE_COMUNI): nella Facility «Anagrafiche → Dipendenti» apre la stessa anagrafica completa (dati, documenti, formazione, stato dalle date) e «Impostazioni → Personale: tipi di documento, CCNL e tabelle» la stessa configurazione; resta «Dipendenti sui cantieri (previsti)» (pagina precedente con le assunzioni sui cantieri).
 - API del personale con `pers_richiedi()` (Strade o Facility), `pers_vista()` (`v_dipendenti_strade` / `v_dipendenti_facility`) e `pers_div()`; i documenti nuovi prendono la divisione corrente; allegati `str_dipdoc` e `str_ccnl` visibili anche nella Facility.
@@ -736,6 +739,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v150 | 03/12/2026 | 98 | aggiorna.php, api.php, lib/core.php, lib/personale.php, lib/riorganizza.php |
 | v151 | 03/12/2026 | 98 | assets/app.css, assets/app.js, index.html |
 | v152 | 03/12/2026 | 98 | api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
+| v153 | 03/12/2026 | 98 | index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
