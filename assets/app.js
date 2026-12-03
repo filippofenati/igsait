@@ -95,7 +95,7 @@ const puoFatturabile=()=>puoM("rap_fatturabile");
 let apiInCorso=0,apiBarT=null;
 function apiBarra(d){apiInCorso+=d;let b=document.getElementById("apiBar");if(!b){b=document.createElement("div");b.id="apiBar";document.body.appendChild(b)}
   clearTimeout(apiBarT);if(apiInCorso>0)apiBarT=setTimeout(()=>b.classList.add("on"),300);else b.classList.remove("on")}
-async function api(action,body,query=""){apiBarra(1);try{return await apiEsegui(action,body,query)}finally{apiBarra(-1)}}
+async function api(action,body,query=""){apiBarra(1);try{const r=await apiEsegui(action,body,query);if(body!==undefined)modSporco=null;return r}finally{apiBarra(-1)}}   // dopo un salvataggio riuscito non ci sono più modifiche in sospeso
 async function apiEsegui(action,body,query=""){
   const opt={method:body===undefined?"GET":"POST",credentials:"same-origin",headers:{}};
   if(body!==undefined){opt.headers["Content-Type"]="application/json";opt.headers["X-CSRF-Token"]=S.csrf;opt.body=JSON.stringify(body)}
@@ -2602,10 +2602,10 @@ function azioniDoppie(){document.querySelectorAll("form:not([data-adup])").forEa
 function segnaObbligatori(){document.querySelectorAll("label>[required]:not([data-req])").forEach(c=>{c.dataset.req="1";const l=c.parentElement;if(l.querySelector(".req"))return;const s=document.createElement("span");s.className="req";s.textContent=" *";s.title="Obbligatorio";l.insertBefore(s,c)})}
 let adPend=false;new MutationObserver(()=>{if(!adPend){adPend=true;requestAnimationFrame(()=>{adPend=false;azioniDoppie();segnaObbligatori()})}}).observe(document.body,{childList:true,subtree:true});
 /* modifiche non salvate: avviso se si lascia la pagina o si cambia funzione con un modulo modificato */
-let modSporco=null;
-document.addEventListener("input",e=>{const f=e.target.closest&&e.target.closest("form");if(f&&f.querySelector("button[type=submit]")&&!e.target.closest(".ss-pop")&&e.target.type!=="search")modSporco=f},true);
+var modSporco=null;
+document.addEventListener("input",e=>{const t=e.target,f=t.closest&&t.closest("form");if(f&&e.isTrusted&&f.querySelector("button[type=submit]")&&!t.closest(".ss-pop")&&t.type!=="search"&&t.dataset.libero===undefined&&!t.closest("[data-libero]"))modSporco=f},true);
 document.addEventListener("submit",()=>{modSporco=null},true);
-function modificheAperte(){if(modSporco&&!modSporco.isConnected)modSporco=null;return !!modSporco}
+function modificheAperte(){if(modSporco&&(!modSporco.isConnected||!modSporco.offsetParent))modSporco=null;return !!modSporco}   // solo un modulo ancora visibile
 window.addEventListener("beforeunload",e=>{if(modificheAperte()){e.preventDefault();e.returnValue=""}});
 
 

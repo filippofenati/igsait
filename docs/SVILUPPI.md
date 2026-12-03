@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v166 — Avviso di modifiche non salvate più preciso; lavori in coda senza bloccare
+- `modSporco`: si segna solo per modifiche fatte dall'utente (non da codice), fuori dai campi `data-libero` e di ricerca; si azzera dopo ogni salvataggio riuscito (qualsiasi chiamata POST, non solo il pulsante «Salva» del modulo); vale solo se il modulo è ancora visibile.
+- Lavori in coda dopo la risposta di `notifiche` (stati dei dipendenti, promemoria, GPS Record, controlli Project): prima `session_write_close()` (la sessione non resta bloccata per le altre richieste, es. il cambio di azienda) e chiusura della risposta anche su LiteSpeed (`litespeed_finish_request`).
+
 ### v165 — Importazioni da Project nelle anagrafiche: AQ, attuativi, ODL, cantieri e centri di costo (schema 104)
 - `lib/prjimporta.php`: corse di prova (rapporto senza scrivere) e definitive (in transazione), archiviate in `prj_corse` e `prj_corse_righe` (una riga per nuovo, aggiornato o scartato, con i campi prima → dopo o il motivo); nuova tabella `centri_costo` (v104).
 - `prji_cdc()`: da `cdcedili`, codici di 12 cifre: livello 1 accordo quadro, 2 attuativo, 3 ODL, 4 cantiere. Esistenti: descrizione, CIG, importo, date, stato (STATOCDC 3 = concluso / cantiere non attivo) e collegamento al livello superiore se sbagliato, come in Project; coordinate del cantiere solo se mancano; codice Project sul cantiere. Il committente degli esistenti non cambia; lo stesso codice presente più volte nel programma (committenti diversi) si aggiorna su tutte le righe e i figli si collegano al padre dello stesso committente. Nuovi: committente dal cliente di Project (codice annotato nel cliente, P.IVA univoca o ragione sociale). Scarti con il motivo (cliente non indicato in Project, livello superiore scartato o assente).
@@ -821,6 +825,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v163 | 03/12/2026 | 103 | aggiorna.php, assets/app.js, index.html, lib/prjsync.php |
 | v164 | 03/12/2026 | 103 | assets/app.js, index.html, lib/prjsync.php, lib/modelli/prj_agente.py, lib/modelli/prj_installa.ps1 |
 | v165 | 03/12/2026 | 104 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
+| v166 | 03/12/2026 | 104 | api.php, assets/app.js, index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

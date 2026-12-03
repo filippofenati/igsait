@@ -15,6 +15,12 @@ Riscaricare il pacchetto dalla pagina «Collegamento Project».
 - **Centri di costo:** la definitiva dalla pagina non era arrivata al programma (nessuna corsa registrata); eseguita su richiesta di Filippo: 2.901 centri di costo creati.
 - Restano i 12 scarti da sistemare in Project (accordi quadro senza cliente, livelli «000», ODL mancante).
 
+## v166 — 03/12/2026 — ritardi sul pulsante dell'azienda e avvisi «modifiche non salvate» troppo frequenti
+
+Segnalazione di Filippo: a volte il pulsante dell'azienda è lento; l'avviso «modifiche non salvate» compare troppo spesso e senza motivo.
+- **Avviso:** compariva anche dopo aver salvato (molte schede salvano con pulsanti diversi da «Salva» del modulo) e anche per moduli non più visibili. Ora si azzera dopo ogni salvataggio riuscito, vale solo per il modulo che si vede, ignora i campi di ricerca e le modifiche fatte dal programma. Compare solo se si esce davvero con modifiche non salvate.
+- **Ritardo:** ogni tanto (circa una volta l'ora) il programma fa dei lavori in coda (promemoria, GPS, stati dei dipendenti, controlli Project) dopo una risposta; nel frattempo la sessione restava bloccata e le altre richieste, come il cambio di azienda, aspettavano. Ora la sessione si libera subito e i lavori in coda non rallentano nulla. Il cambio di azienda ricarica comunque la pagina (qualche secondo è normale).
+
 ## v165 — 03/12/2026 — importazioni da Project: prova di AQ, attuativi, ODL, cantieri e centri di costo
 
 Indicazioni di Filippo: centri di costo con lettere a parte, vince Project sui dati diversi; procedere con le importazioni.
