@@ -83,6 +83,13 @@ function cli_div_codici(int $cid): array
 {
     return db()->query("SELECT d.codice FROM clienti_divisioni x JOIN divisioni d ON d.id = x.divisione_id WHERE x.cliente_id = $cid ORDER BY d.codice")->fetchAll(PDO::FETCH_COLUMN);
 }
+/** Divisioni (id) di tutte le anagrafiche di un tipo in una sola lettura: [id anagrafica => [id divisione…]]. */
+function anag_div_mappa(string $tab): array
+{
+    [$lk, $col] = ANAG_DIVISIONI[$tab]; $o = [];
+    foreach (db()->query("SELECT $col, divisione_id FROM $lk", PDO::FETCH_NUM) as [$a, $d]) $o[(int)$a][] = (int)$d;
+    return $o;
+}
 /** Divisioni (id) abbinate a un'anagrafica e divisioni dell'azienda corrente (per le caselle nella scheda). */
 function anag_div_ids(string $tab, int $id): array
 {
@@ -144,6 +151,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 104) prji_tabelle($pdo, $T);   // v104: importazioni da Project nelle anagrafiche (corse di prova e definitive con il rapporto) e centri di costo
     if ($v < 105) prji_tabelle_2($pdo, $T);   // v105: tabelle di base di Project: voci di spesa, piano dei conti (contabilità generale), pagamenti, aliquote IVA, banche dell'azienda
     if ($v < 106) prji_tabelle_3($pdo, $T);   // v106: dati amministrativi di clienti e fornitori in una tabella collegata (codice Project, nazione, regime fiscale, pagamento, IVA, conto, banca)
+    if ($v < 107) prji_tabelle_4($pdo, $T);   // v107: dati amministrativi in due tabelle (clienti_amm, fornitori_amm) al posto di anagrafiche_amm; classi e dati aggiuntivi degli articoli; data del prezzo del fornitore
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

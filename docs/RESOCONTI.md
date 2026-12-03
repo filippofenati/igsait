@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v169 — 03/12/2026 — dati amministrativi in due tabelle, articoli da Project
+
+Pubblicata (schema 107), solo tabelle nuove o vuote: nessuna anagrafica esistente modificata.
+- **Clienti e fornitori**: i dati aggiuntivi sono in due tabelle distinte, una per i clienti (codice Project, nazione, persona fisica, PA, pagamento, IVA, conto, banca, IBAN) e una per i fornitori (in più regime fiscale, ritenuta, REA; l'IBAN resta nel fornitore). La tabella unica della v168 era vuota in produzione ed è stata tolta. La prova resta la stessa: 32 clienti da aggiornare, 85 clienti e 1.676 fornitori nuovi, nessuno scarto.
+- **Articoli**: solo quelli usati nel 2026 (scarichi e carichi di magazzino, officina, materiali degli ODL, dotazioni al personale, ultimo acquisto): **6.177** su 20.637. Prova sulla copia di produzione: 6.177 articoli nuovi + 100 classi/sottoclassi/tipologie, nessuno scarto; seconda definitiva: tutto uguale.
+  - categoria dalla classe di Project: 5.338 materiali, 491 attrezzature, 169 servizi, 199 altro (senza classe);
+  - unità di misura: n 5.592, pz 178, kg 85…; 5.978 con classe, 6.123 con voce di spesa;
+  - 6.093 con l'ultimo fornitore, il prezzo e la data (richiedono prima l'importazione dei fornitori);
+  - nuovi articoli nella divisione Strade.
+- Scheda articolo: riquadro «Dati da Project» (classe, sottoclasse, tipologia, voce di spesa, marca).
+- Elenchi di fornitori e articoli più veloci (divisioni lette in una volta sola).
+- **Ordine delle definitive** (da «Collegamento Project → Importazioni»): 1) Tabelle di base, 2) Clienti e fornitori, 3) Articoli. In produzione non è ancora stata lanciata la prima.
+
 ## v168 — 03/12/2026 — Project: tabelle di base, clienti e fornitori
 
 Pubblicata (schema 106). Solo tabelle nuove: nessuna anagrafica esistente è stata modificata.

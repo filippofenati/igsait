@@ -6,7 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v168 — 03/12/2026 — Project: tabelle di base, clienti e fornitori (schema 106)
+### v169 — 03/12/2026 — dati amministrativi in due tabelle, articoli da Project (schema 107)
+
+Richiesta di Filippo: dati aggiuntivi di clienti e fornitori in due tabelle distinte; articoli solo quelli usati nel 2026.
+- **Schema 107 (`prji_tabelle_4`)**: `clienti_amm` (chiave `cliente_id`: codice Project, nazione, persona fisica, PA, pagamento, IVA, conto, banca d'appoggio, IBAN) e `fornitori_amm` (chiave `fornitore_id`: codice Project, nazione, persona fisica, regime fiscale, ritenuta, pagamento, IVA, conto, banca d'appoggio, REA; IBAN in `fornitori.iban`). I dati di `anagrafiche_amm` (v106) si copiano e la tabella si toglie solo se copiata tutta (in produzione era vuota).
+- `articoli_classi` (classi u_classi «C-», sottoclassi u_subcls «S-», tipologie magcls «T-»), `articoli_amm` (chiave `articolo_id`: classe, sottoclasse, tipologia, voce di spesa, marca), `articoli_fornitori.data_prezzo`.
+- **Corsa «articoli»** (`prji_articoli`): articoli di magart usati da `PRJI_ART_DAL` = 01/01/2026 (u_scarico, u_odlmag, u_carico, u_officina, movdotop o ultimo acquisto/vendita) o già presenti con lo stesso codice. Descrizione con lo stile IGSA, unità di misura (NR → n), categoria dalla classe (10/20 materiale, 30/40/50/80 attrezzatura, 60/70 servizio), DPI, attivo; nuovi nella divisione Strade; ultimo fornitore con prezzo e data (preferito se non ce n'è un altro).
+- Scheda articolo: riquadro «Dati da Project». Elenchi di fornitori e articoli: divisioni lette con una sola query (`anag_div_mappa`) invece di una per riga.
+
+## v168 — 03/12/2026 — Project: tabelle di base, clienti e fornitori (schema 106)
 
 Comprende il lavoro preparato come v167 (non pubblicato da solo).
 - **Schema 105 (`prji_tabelle_2`)**: tabelle di base dell'amministrazione, alimentate da Project con la corsa «basi»: `voci_spesa` (canvds, albero con `padre_id`), `pdc` (conti: natura, livello, padre, voce di spesa, analitica), `pagamenti` (pagament: modalità, condizioni, decorrenza, rate, giorni), `aliquote_iva` (aliquote: %, natura, indetraibile, esigibilità, split payment), `banche` (banche dell'azienda: IBAN, BIC, conto). Tutte con `azienda_id`, `codice` univoco per azienda, `attivo`, FK.
@@ -837,6 +845,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v165 | 03/12/2026 | 104 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v166 | 03/12/2026 | 104 | api.php, assets/app.js, index.html |
 | v168 | 03/12/2026 | 106 | api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
+| v169 | 03/12/2026 | 107 | api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

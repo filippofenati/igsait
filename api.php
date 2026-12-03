@@ -6339,20 +6339,20 @@ case 'anag_dati':
         $cont[(int)$c['ref_id']][] = ['nome' => $c['nome'], 'ruolo' => $c['ruolo'], 'email' => $c['email'], 'telefono' => $c['telefono'], 'scopi' => array_values(array_filter(explode(',', $c['scopi']))), 'note' => $c['note']];
     $forn = [];
     $st = db()->prepare("SELECT f.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_fornitore' AND a.ref_id = f.id) n_all, (SELECT COUNT(*) FROM articoli_fornitori x WHERE x.fornitore_id = f.id) n_art
-        FROM fornitori f WHERE f.azienda_id = ? AND " . in_div('fornitori', 'f') . " ORDER BY f.ragione_sociale"); $st->execute([$az]); $AMMF = amm_json($az, 'fornitore_id');
+        FROM fornitori f WHERE f.azienda_id = ? AND " . in_div('fornitori', 'f') . " ORDER BY f.ragione_sociale"); $st->execute([$az]); $AMMF = amm_json($az, 'fornitore_id'); $DIVF = anag_div_mappa('fornitori');
     foreach ($st as $f) $forn[] = ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'partitaIva' => $f['partita_iva'], 'codiceFiscale' => $f['codice_fiscale'], 'indirizzo' => $f['indirizzo'],
         'cap' => $f['cap'], 'citta' => $f['citta'], 'provincia' => $f['provincia'], 'email' => $f['email'], 'pec' => $f['pec'], 'telefono' => $f['telefono'], 'iban' => $f['iban'],
         'categorie' => $f['categorie'], 'tipi' => array_map('intval', array_values(array_filter(explode(',', $f['tipi'])))), 'note' => $f['note'] ?? '', 'attivo' => (int)$f['attivo'],
-        'nAllegati' => (int)$f['n_all'], 'nArticoli' => (int)$f['n_art'], 'contatti' => $cont[(int)$f['id']] ?? [], 'divisioni' => anag_div_ids('fornitori', (int)$f['id']), 'amm' => $AMMF[(int)$f['id']] ?? null];
+        'nAllegati' => (int)$f['n_all'], 'nArticoli' => (int)$f['n_art'], 'contatti' => $cont[(int)$f['id']] ?? [], 'divisioni' => $DIVF[(int)$f['id']] ?? [], 'amm' => $AMMF[(int)$f['id']] ?? null];
     $af = [];
     $st = db()->prepare('SELECT x.* FROM articoli_fornitori x JOIN articoli a ON a.id = x.articolo_id WHERE a.azienda_id = ? ORDER BY x.preferito DESC, x.id'); $st->execute([$az]);
     foreach ($st as $x) $af[(int)$x['articolo_id']][] = ['fornitoreId' => (int)$x['fornitore_id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'preferito' => (int)$x['preferito'], 'note' => $x['note']]
         + ($prezzi ? ['prezzo' => $x['prezzo'] === null ? null : (float)$x['prezzo']] : []);
     $art = [];
     $st = db()->prepare("SELECT a.*, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_tecnica' AND x.ref_id = a.id) n_tec, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_sicurezza' AND x.ref_id = a.id) n_sic
-        FROM articoli a WHERE a.azienda_id = ? AND " . in_div('articoli', 'a') . " ORDER BY a.codice"); $st->execute([$az]);
+        FROM articoli a WHERE a.azienda_id = ? AND " . in_div('articoli', 'a') . " ORDER BY a.codice"); $st->execute([$az]); $AMMA = art_amm_json($az); $DIVA = anag_div_mappa('articoli');
     foreach ($st as $a) $art[] = ['id' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'categoria' => $a['categoria'], 'note' => $a['note'] ?? '',
-        'contoId' => (int)($a['conto_id'] ?? 0), 'attivo' => (int)$a['attivo'], 'dpi' => (int)$a['dpi'], 'nTecnica' => (int)$a['n_tec'], 'nSicurezza' => (int)$a['n_sic'], 'fornitori' => $af[(int)$a['id']] ?? [], 'divisioni' => anag_div_ids('articoli', (int)$a['id'])];
+        'contoId' => (int)($a['conto_id'] ?? 0), 'attivo' => (int)$a['attivo'], 'dpi' => (int)$a['dpi'], 'nTecnica' => (int)$a['n_tec'], 'nSicurezza' => (int)$a['n_sic'], 'fornitori' => $af[(int)$a['id']] ?? [], 'divisioni' => $DIVA[(int)$a['id']] ?? [], 'amm' => $AMMA[(int)$a['id']] ?? null];
     $d = divisione_corrente();
     $conti = [];
     if (($d['codice'] ?? '') === 'facility') { $st = db()->prepare('SELECT id, codice, descrizione, tipo, attivo FROM piano_conti WHERE azienda_id = ? ORDER BY codice'); $st->execute([$az]);
@@ -8968,15 +8968,24 @@ function documenti_elenco_strade(array $u): array
         'categorie' => array_map('categoria_json', $cats)];
 }
 
-/** v168: dati amministrativi di clienti o fornitori (da Project) con le descrizioni di pagamento, IVA e conto, per la scheda (sola lettura). */
+/** v169: dati amministrativi di clienti (`clienti_amm`) o fornitori (`fornitori_amm`) da Project, con le descrizioni di pagamento, IVA e conto, per la scheda (sola lettura). */
 function amm_json(int $az, string $col): array
 {
-    $o = [];
-    if (!tabella_esiste('anagrafiche_amm')) return $o;
-    foreach (db()->query("SELECT a.*, p.descrizione pag, i.descrizione iva, c.codice pdc_cod, c.descrizione pdc FROM anagrafiche_amm a LEFT JOIN pagamenti p ON p.id = a.pagamento_id LEFT JOIN aliquote_iva i ON i.id = a.aliquota_iva_id
-        LEFT JOIN pdc c ON c.id = a.pdc_id WHERE a.azienda_id = $az AND a.$col IS NOT NULL") as $r)
-        $o[(int)$r[$col]] = ['codice' => $r['codice_project'], 'nazione' => $r['nazione'], 'personaFisica' => (int)$r['persona_fisica'], 'regime' => $r['regime_fiscale'], 'ritenuta' => (int)$r['ritenuta'],
-            'pagamento' => $r['pag'], 'iva' => $r['iva'], 'conto' => $r['pdc_id'] ? $r['pdc_cod'] . ' ' . $r['pdc'] : null, 'banca' => $r['banca_appoggio'], 'iban' => $r['iban'], 'rea' => $r['rea'], 'aggiornato' => $r['aggiornato']];
+    $o = []; $at = $col === 'cliente_id' ? 'clienti_amm' : 'fornitori_amm';
+    if (!tabella_esiste($at)) return $o;
+    foreach (db()->query("SELECT a.*, p.descrizione pag, i.descrizione iva, c.codice pdc_cod, c.descrizione pdc FROM $at a LEFT JOIN pagamenti p ON p.id = a.pagamento_id LEFT JOIN aliquote_iva i ON i.id = a.aliquota_iva_id
+        LEFT JOIN pdc c ON c.id = a.pdc_id WHERE a.azienda_id = $az") as $r)
+        $o[(int)$r[$col]] = ['codice' => $r['codice_project'], 'nazione' => $r['nazione'], 'personaFisica' => (int)$r['persona_fisica'], 'pa' => (int)($r['pa'] ?? 0), 'regime' => $r['regime_fiscale'] ?? '', 'ritenuta' => (int)($r['ritenuta'] ?? 0),
+            'pagamento' => $r['pag'], 'iva' => $r['iva'], 'conto' => $r['pdc_id'] ? $r['pdc_cod'] . ' ' . $r['pdc'] : null, 'banca' => $r['banca_appoggio'], 'iban' => $r['iban'] ?? '', 'rea' => $r['rea'] ?? '', 'aggiornato' => $r['aggiornato']];
     return $o;
 }
-
+/** v169: dati aggiuntivi degli articoli da Project (classe, sottoclasse, tipologia, voce di spesa, marca). */
+function art_amm_json(int $az): array
+{
+    $o = [];
+    if (!tabella_esiste('articoli_amm')) return $o;
+    foreach (db()->query("SELECT m.*, c.descrizione cl, s.descrizione scl, t.descrizione tip, v.codice vcod, v.descrizione vds FROM articoli_amm m JOIN articoli a ON a.id = m.articolo_id
+        LEFT JOIN articoli_classi c ON c.id = m.classe_id LEFT JOIN articoli_classi s ON s.id = m.sottoclasse_id LEFT JOIN articoli_classi t ON t.id = m.tipologia_id LEFT JOIN voci_spesa v ON v.id = m.voce_spesa_id WHERE a.azienda_id = $az") as $r)
+        $o[(int)$r['articolo_id']] = ['classe' => $r['cl'], 'sottoclasse' => $r['scl'], 'tipologia' => $r['tip'], 'voceSpesa' => $r['voce_spesa_id'] ? $r['vcod'] . ' ' . $r['vds'] : null, 'marca' => $r['marca'], 'aggiornato' => $r['aggiornato']];
+    return $o;
+}

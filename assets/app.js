@@ -4513,9 +4513,15 @@ function renderStrComm(){
      <td class="num">${(c.contatti||[]).length||""}</td><td class="num">${c.nContratti||""}</td><td class="num">${c.nCantieri||""}</td><td>${c.ancheFacility?"Sì":""}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">Nessun committente.</td></tr>`}</tbody></table></div></div>`;
 }
 /** Dati amministrativi presi da Project (sola lettura: si cambiano in Project e arrivano con l'importazione). */
+function ammArtHtml(a){
+  if(!a)return "";
+  const r=[["Classe",a.classe],["Sottoclasse",a.sottoclasse],["Tipologia",a.tipologia],["Voce di spesa",a.voceSpesa],["Marca",a.marca]].filter(x=>x[1]);
+  return `<fieldset class="wide"><legend>Dati da Project <small class="note">(aggiornati il ${itDate(String(a.aggiornato).slice(0,10))}; si cambiano in Project)</small></legend>
+    <table class="simple"><tbody>${r.map(([l,v])=>`<tr><th>${l}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table></fieldset>`;
+}
 function ammHtml(a){
   if(!a)return "";
-  const r=[["Codice Project",a.codice],["Nazione",a.nazione],["Persona fisica",a.personaFisica?"Sì":""],["Regime fiscale",a.regime],["Ritenuta d'acconto",a.ritenuta?"Sì":""],["Pagamento",a.pagamento],["Aliquota IVA",a.iva],
+  const r=[["Codice Project",a.codice],["Nazione",a.nazione],["Persona fisica",a.personaFisica?"Sì":""],["Pubblica amministrazione",a.pa?"Sì":""],["Regime fiscale",a.regime],["Ritenuta d'acconto",a.ritenuta?"Sì":""],["Pagamento",a.pagamento],["Aliquota IVA",a.iva],
     ["Conto",a.conto],["Banca d'appoggio",a.banca],["IBAN",a.iban],["REA",a.rea]].filter(x=>x[1]);
   return `<fieldset class="wide"><legend>Dati amministrativi <small class="note">(da Project, aggiornati il ${itDate(String(a.aggiornato).slice(0,10))}; si cambiano in Project)</small></legend>
     <table class="simple"><tbody>${r.map(([l,v])=>`<tr><th>${l}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table></fieldset>`;
@@ -5840,6 +5846,7 @@ function renderArtEd(){
     <label class="chk"><input type="checkbox" data-af="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
     <label class="wide">Note<textarea data-af="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
     ${anDivHtml(E,ro,"ar")}
+    ${ammArtHtml(E.amm)}
     <div class="wide"><div class="rowflex"><b style="font-size:13px">Fornitori e loro codici</b>${ro?"":`<button class="btn small" type="button" data-afadd="1">+ Fornitore</button>`}</div>
      <p class="note" style="margin:2px 0 6px">Il codice e la descrizione con cui il fornitore identifica l'articolo (compaiono nelle richieste d'offerta).${pz?" Il prezzo è l'ultimo noto, proposto nel confronto offerte delle RdA.":""}</p>
      ${E.fornitori.length?`<div style="overflow:auto"><table class="simple stcont"><tr><th>Fornitore</th><th>Codice del fornitore</th><th>Descrizione del fornitore</th>${pz?"<th>Prezzo (€)</th>":""}<th>Preferito</th><th>Note</th><th></th></tr>

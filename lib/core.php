@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 106;
+const SCHEMA_VERSIONE = 107;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -528,7 +528,7 @@ function regola_valida($v): string
 }
 
 /* ---- stile IGSA: niente tutto maiuscolo (docs/STILE_IGSA.md) ---- */
-const MAIUSC_MINORI = ['di', 'del', 'della', 'dello', 'dei', 'degli', 'delle', 'da', 'dal', 'dalla', 'dai', 'dalle', 'in', 'nel', 'nella', 'nei', 'nelle', 'con', 'per', 'su', 'sul', 'sulla', 'tra', 'fra', 'a', 'al', 'alla', 'ai', 'alle', 'e', 'ed', 'o', 'il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una'];
+const MAIUSC_MINORI = ['di', 'del', 'della', 'dello', 'dei', 'degli', 'delle', 'da', 'dal', 'dalla', 'dai', 'dalle', 'in', 'nel', 'nella', 'nei', 'nelle', 'con', 'per', 'su', 'sul', 'sulla', 'tra', 'fra', 'a', 'ad', 'al', 'alla', 'ai', 'alle', 'e', 'ed', 'o', 'il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una'];
 const MAIUSC_SIGLE = ['ANAS', 'IGSA', 'ENEL', 'SNAM', 'ASPI', 'EFCO', 'SPA', 'SRL', 'SNC', 'SAS', 'SPA'];   // sigle di 4 lettere che restano maiuscole
 const MAIUSC_PAROLE = ['san', 'sud', 'est', 'de', 'bar', 'tre', 'due', 'sei', 'tir', 'gas', 'eco', 'bio', 'geo', 'oro', 'mar', 'sol', 'vie', 'avv', 'soc', 'max', 'res'];   // parole brevi che non sono sigle
 function maiusc_tutto(string $s): bool { return !preg_match('/\p{Ll}/u', $s) && preg_match_all('/\p{Lu}/u', $s) >= 2; }
