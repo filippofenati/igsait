@@ -11,6 +11,8 @@ declare(strict_types=1);
 const PRJI_ARCHIVI = [
     'cdc' => ['Accordi quadro, attuativi, ODL e cantieri', 'cdcedili: 1° livello accordo quadro, 2° attuativo, 3° ODL, 4° cantiere (codici di 12 cifre)'],
     'centri' => ['Centri di costo', 'cdcedili: codici con lettere (parco mezzi, generali, magazzino, immobili, officina…)'],
+    'basi' => ['Tabelle di base', 'canvds voci di spesa, conti piano dei conti, pagament condizioni di pagamento, aliquote IVA, banche dell\'azienda'],
+    'soggetti' => ['Clienti e fornitori', 'anagrafe (C… clienti, F… fornitori) con banche d\'appoggio (banclist): dati anagrafici e amministrativi'],
 ];
 const PRJI_AZIONI = ['nuovo' => 'Nuovo', 'aggiorna' => 'Da aggiornare', 'scarto' => 'Scartato', 'uguale' => 'Uguale'];
 
@@ -23,6 +25,163 @@ function prji_tabelle(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS centri_costo (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(20) NOT NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '', livello TINYINT NOT NULL DEFAULT 1,
         padre_id INT NULL, gruppo VARCHAR(10) NOT NULL DEFAULT '', attivo TINYINT(1) NOT NULL DEFAULT 1, note TEXT NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
         UNIQUE KEY u_cc (azienda_id, codice), KEY k_cc_padre (padre_id), CONSTRAINT fk_cc_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_cc_padre FOREIGN KEY (padre_id) REFERENCES centri_costo(id) ON DELETE SET NULL) $T");
+}
+/** v105: tabelle di base di Project (riferimento per anagrafiche e documenti; il codice è quello di Project). Analitica nel programma, contabilità generale in Project. */
+function prji_tabelle_2(PDO $pdo, string $T): void
+{
+    $base = "id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(20) NOT NULL, descrizione VARCHAR(255) NOT NULL DEFAULT ''";
+    $fine = "attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT ''";
+    $pdo->exec("CREATE TABLE IF NOT EXISTS voci_spesa ($base, livello TINYINT NOT NULL DEFAULT 1, padre_id INT NULL, tipo VARCHAR(10) NOT NULL DEFAULT '', $fine,
+        UNIQUE KEY u_vds (azienda_id, codice), KEY k_vds_padre (padre_id), CONSTRAINT fk_vds_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_vds_padre FOREIGN KEY (padre_id) REFERENCES voci_spesa(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS pdc ($base, natura CHAR(1) NOT NULL DEFAULT '', livello TINYINT NOT NULL DEFAULT 1, padre_id INT NULL, voce_spesa_id INT NULL, analitica TINYINT(1) NOT NULL DEFAULT 0, $fine,
+        UNIQUE KEY u_pdc (azienda_id, codice), KEY k_pdc_padre (padre_id), CONSTRAINT fk_pdc_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_pdc_padre FOREIGN KEY (padre_id) REFERENCES pdc(id) ON DELETE SET NULL,
+        CONSTRAINT fk_pdc_vds FOREIGN KEY (voce_spesa_id) REFERENCES voci_spesa(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS pagamenti ($base, modalita VARCHAR(4) NOT NULL DEFAULT '', condizioni VARCHAR(4) NOT NULL DEFAULT '', decorrenza CHAR(1) NOT NULL DEFAULT 'D', rate TINYINT NOT NULL DEFAULT 1,
+        giorni_prima SMALLINT NOT NULL DEFAULT 0, giorni_tra SMALLINT NOT NULL DEFAULT 0, $fine, UNIQUE KEY u_pag (azienda_id, codice), CONSTRAINT fk_pag_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS aliquote_iva ($base, aliquota DECIMAL(5,2) NOT NULL DEFAULT 0, natura VARCHAR(5) NOT NULL DEFAULT '', indetraibile DECIMAL(5,2) NOT NULL DEFAULT 0, esigibilita CHAR(1) NOT NULL DEFAULT 'I',
+        split TINYINT(1) NOT NULL DEFAULT 0, $fine, UNIQUE KEY u_iva (azienda_id, codice), CONSTRAINT fk_iva_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS banche ($base, iban VARCHAR(34) NOT NULL DEFAULT '', bic VARCHAR(11) NOT NULL DEFAULT '', pdc_id INT NULL, $fine,
+        UNIQUE KEY u_banca (azienda_id, codice), CONSTRAINT fk_banca_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_banca_pdc FOREIGN KEY (pdc_id) REFERENCES pdc(id) ON DELETE SET NULL) $T");
+}
+/** v106: dati amministrativi di clienti e fornitori (una tabella per entrambi, collegata all'uno o all'altro): codice Project, nazione, regime fiscale, pagamento, IVA, conto, banca. */
+function prji_tabelle_3(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS anagrafiche_amm (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, cliente_id INT NULL, fornitore_id INT NULL, codice_project VARCHAR(12) NULL,
+        nazione CHAR(2) NOT NULL DEFAULT 'IT', persona_fisica TINYINT(1) NOT NULL DEFAULT 0, regime_fiscale VARCHAR(4) NOT NULL DEFAULT '', ritenuta TINYINT(1) NOT NULL DEFAULT 0,
+        pagamento_id INT NULL, aliquota_iva_id INT NULL, pdc_id INT NULL, banca_appoggio VARCHAR(120) NOT NULL DEFAULT '', iban VARCHAR(34) NOT NULL DEFAULT '', rea VARCHAR(20) NOT NULL DEFAULT '',
+        aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+        UNIQUE KEY u_amm_cli (cliente_id), UNIQUE KEY u_amm_forn (fornitore_id), UNIQUE KEY u_amm_prj (azienda_id, codice_project),
+        CONSTRAINT fk_amm_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_amm_cli FOREIGN KEY (cliente_id) REFERENCES clienti(id) ON DELETE CASCADE,
+        CONSTRAINT fk_amm_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id) ON DELETE CASCADE, CONSTRAINT fk_amm_pag FOREIGN KEY (pagamento_id) REFERENCES pagamenti(id) ON DELETE SET NULL,
+        CONSTRAINT fk_amm_iva FOREIGN KEY (aliquota_iva_id) REFERENCES aliquote_iva(id) ON DELETE SET NULL, CONSTRAINT fk_amm_pdc FOREIGN KEY (pdc_id) REFERENCES pdc(id) ON DELETE SET NULL,
+        CONSTRAINT ck_amm_uno CHECK ((cliente_id IS NULL) <> (fornitore_id IS NULL))) $T");
+}
+/** IBAN dai campi bancari di Project (nazione, CIN europeo, CIN, ABI+CAB, conto). */
+function prji_iban($iso, $cinue, $cin, $abicab, $conto): string
+{
+    $x = strtoupper(preg_replace('/\s/', '', ((string)$iso ?: 'IT') . $cinue . $cin . $abicab . $conto)); return preg_match('/^IT\d{2}[A-Z]\d{10}[0-9A-Z]{12}$/', $x) ? $x : '';
+}
+/**
+ * Corsa di clienti e fornitori. Esistenti (codice Project già annotato, partita IVA o codice fiscale univoci, ragione sociale): i dati di Project sostituiscono quelli del programma
+ * solo dove Project ha un valore; testi con lo stile IGSA (niente tutto maiuscolo). Nuovi: clienti nella divisione Strade, fornitori nelle divisioni dell'azienda.
+ */
+function prji_soggetti(int $az, bool $scrivi, string $chi, callable $riga): array
+{
+    $pdo = db(); $n = ['nuovo' => 0, 'aggiorna' => 0, 'uguale' => 0, 'scarto' => 0];
+    $ids = fn($tab) => array_column($pdo->query("SELECT id, codice FROM $tab WHERE azienda_id = $az")->fetchAll(), 'id', 'codice');
+    $PAG = $ids('pagamenti'); $IVA = $ids('aliquote_iva'); $PDC = $ids('pdc');
+    if (!$PDC) errore('Esegui prima l\'importazione delle «Tabelle di base» (piano dei conti, pagamenti, IVA).');
+    $BL = []; foreach (prji_righe('banclist') as $b) { $c = (string)($b['CODICECF'] ?? ''); if ($c !== '' && !isset($BL[$c])) $BL[$c] = $b; }
+    $AMM = []; foreach ($pdo->query("SELECT * FROM anagrafiche_amm WHERE azienda_id = $az") as $r) $AMM[$r['cliente_id'] ? 'c' . $r['cliente_id'] : 'f' . $r['fornitore_id']] = $r;
+    foreach (['C' => ['clienti', 'cliente'], 'F' => ['fornitori', 'fornitore']] as $pre => [$tab, $og]) {
+        $G = $pdo->query("SELECT * FROM $tab WHERE azienda_id = $az")->fetchAll(); $byNota = $byPrj = $byPiva = $byCf = $byNome = [];
+        foreach ($G as $g) { $id = (int)$g['id'];
+            if (preg_match('/Codice nel gestionale:\s*(' . $pre . '\d+)/', (string)$g['note'], $m)) $byNota[$m[1]] = $id;
+            if ($a = $AMM[strtolower($pre) . $id] ?? null) if ($a['codice_project']) $byPrj[$a['codice_project']] = $id;
+            if ($g['partita_iva'] !== '') $byPiva[$g['partita_iva']][] = $id; if ($g['codice_fiscale'] !== '') $byCf[$g['codice_fiscale']][] = $id;
+            $byNome[mb_strtolower(prji_t($g['ragione_sociale']))][] = $id; }
+        $GI = array_column($G, null, 'id'); $usati = [];
+        foreach (prji_righe('anagrafe') as $d) { $c = (string)($d['CODICE'] ?? ''); if (($c[0] ?? '') !== $pre) continue;
+            $piva = preg_replace('/\D/', '', (string)($d['PARTIVA'] ?? '')); $cf = strtoupper(preg_replace('/\s/', '', (string)($d['CODFISCALE'] ?? ''))); $nome = prji_ragione($d['DESCRIZION'] ?? '', $d['SUPRAGSOC'] ?? '');
+            if ($nome === '') { $n['scarto']++; $riga($og, $c, '', 'scarto', null, 'senza ragione sociale in Project'); continue; }
+            $id = $byPrj[$c] ?? $byNota[$c] ?? null; $come = $id ? 'codice' : '';
+            if (!$id && $piva !== '' && count($byPiva[$piva] ?? []) === 1 && !isset($usati[$byPiva[$piva][0]])) { $id = $byPiva[$piva][0]; $come = 'partita IVA'; }
+            if (!$id && $cf !== '' && count($byCf[$cf] ?? []) === 1 && !isset($usati[$byCf[$cf][0]])) { $id = $byCf[$cf][0]; $come = 'codice fiscale'; }
+            if (!$id && count($byNome[mb_strtolower($nome)] ?? []) === 1 && !isset($usati[$byNome[mb_strtolower($nome)][0]])) { $id = $byNome[mb_strtolower($nome)][0]; $come = 'ragione sociale'; }
+            if ($id) $usati[$id] = 1;
+            $iban = prji_iban($d['ISOSTATO'] ?? $d['CODICEISO'] ?? 'IT', $d['CINUE'] ?? '', $d['CIN'] ?? '', $d['ABICAB'] ?? '', $d['CONTOCORR'] ?? '');
+            if ($iban === '' && isset($BL[$c])) $iban = prji_iban($BL[$c]['ISO'] ?? 'IT', $BL[$c]['CIN_UE'] ?? '', $BL[$c]['CIN'] ?? '', $BL[$c]['ABICAB'] ?? '', $BL[$c]['CONTOCORR'] ?? '');
+            $banca = mb_substr(maiusc_ragione(prji_t($d['BANCAAPP'] ?? ($BL[$c]['DESCRIZION'] ?? ''))), 0, 120);
+            // dati del soggetto (solo i valori presenti in Project)
+            $v = ['ragione_sociale' => mb_substr($nome, 0, 200), 'partita_iva' => $piva, 'codice_fiscale' => $cf, 'indirizzo' => mb_substr(maiusc_luogo(prji_t($d['INDIRIZZO'] ?? '')), 0, 200), 'cap' => prji_t($d['CAP'] ?? ''),
+                'citta' => mb_substr(maiusc_luogo(prji_t($d['LOCALITA'] ?? '')), 0, 100), 'provincia' => strtoupper(mb_substr(prji_t($d['PROV'] ?? ''), 0, 4)), 'email' => strtolower(prji_t($d['EMAIL'] ?? '')),
+                'pec' => strtolower(prji_t($d['EMAILPEC'] ?? '')), 'telefono' => prji_t($d['TELEFONO'] ?? '') ?: prji_t($d['TELCELL'] ?? '')];
+            if ($pre === 'C') $v['codice_sdi'] = strtoupper(mb_substr(prji_t($d['PA_UFFICIO'] ?? ''), 0, 7)); else $v['iban'] = $iban;
+            $v = array_filter($v, fn($x) => $x !== '' && strpos($x, '?') === false);   // un «?» è un carattere perso nella lettura: si tiene il valore del programma
+            $w = ['codice_project' => $c, 'nazione' => strtoupper(substr(prji_t($d['ISOSTATO'] ?? $d['CODICEISO'] ?? 'IT'), 0, 2)) ?: 'IT', 'persona_fisica' => empty($d['PERSFIS']) ? 0 : 1, 'regime_fiscale' => prji_t($d['REGFISC'] ?? ''),
+                'ritenuta' => empty($d['RITACC']) ? 0 : 1, 'pagamento_id' => $PAG[prji_t($d['PAG'] ?? '')] ?? null, 'aliquota_iva_id' => $IVA[prji_t($d['ALIIVA'] ?? '')] ?? null, 'pdc_id' => $PDC[prji_t($d['CONTRPART'] ?? '')] ?? null,
+                'banca_appoggio' => $banca, 'iban' => $pre === 'C' ? $iban : '', 'rea' => trim(prji_t($d['REA_PROV'] ?? '') . ' ' . prji_t($d['REA_NUM'] ?? ''))];
+            $attivo = empty($d['NASCOSTO']) ? 1 : 0;
+            if ($id) {
+                $g = $GI[$id]; $D = []; foreach ($v as $k => $x) if ((string)$x !== (string)$g[$k]) $D[$k] = [$g[$k], $x];
+                $a = $AMM[strtolower($pre) . $id] ?? null; $DA = []; foreach ($w as $k => $x) if ((string)$x !== (string)($a[$k] ?? '')) $DA[$k] = [$a[$k] ?? null, $x];
+                if (!$D && !$DA) { $n['uguale']++; continue; }
+                $n['aggiorna']++; $riga($og, $c, $nome, 'aggiorna', $D + array_intersect_key($DA, array_flip(['codice_project', 'pagamento_id', 'aliquota_iva_id', 'pdc_id', 'iban'])), "collegato per $come");
+                if ($scrivi) { if ($D) $pdo->prepare("UPDATE $tab SET " . implode(', ', array_map(fn($k) => "$k = ?", array_keys($D))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_column($D, 1), [$chi, $id]));
+                    prji_amm_scrivi($az, $pre === 'C' ? 'cliente_id' : 'fornitore_id', $id, $w, $chi); }
+                continue;
+            }
+            $n['nuovo']++; $riga($og, $c, $nome, 'nuovo', null, '');
+            if ($scrivi) { $cols = $v + ['azienda_id' => $az, 'attivo' => $attivo, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi];
+                $pdo->prepare("INSERT INTO $tab (" . implode(', ', array_keys($cols)) . ') VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')')->execute(array_values($cols)); $nid = (int)$pdo->lastInsertId();
+                if ($pre === 'C') anag_div('clienti', $nid, 'strade', $az); else foreach (['strade', 'facility'] as $dv) anag_div('fornitori', $nid, $dv, $az);
+                prji_amm_scrivi($az, $pre === 'C' ? 'cliente_id' : 'fornitore_id', $nid, $w, $chi); }
+        }
+    }
+    return $n;
+}
+/** Ragione sociale da Project: le due righe (DESCRIZION, SUPRAGSOC) sistemate ciascuna con lo stile IGSA e unite senza ripetere la parte in comune. */
+function prji_ragione($a, $b): string
+{
+    $a = maiusc_ragione(prji_t($a)); $b = maiusc_ragione(prji_t($b)); if ($b === '') return $a; if ($a === '') return $b;
+    for ($k = min(mb_strlen($a), mb_strlen($b)); $k >= 3; $k--) if (mb_strtolower(mb_substr($a, -$k)) === mb_strtolower(mb_substr($b, 0, $k))) return $a . mb_substr($b, $k);
+    return $a . (in_array(mb_substr($b, 0, 1), ['-', '_', ',', '.'], true) ? '' : ' ') . $b;
+}
+function prji_amm_scrivi(int $az, string $col, int $id, array $w, string $chi): void
+{
+    $pdo = db(); $pdo->prepare('UPDATE anagrafiche_amm SET codice_project = NULL WHERE azienda_id = ? AND codice_project = ? AND NOT (' . $col . ' <=> ?)')->execute([$az, $w['codice_project'], $id]);   // il codice resta su un solo soggetto
+    $x = $pdo->query("SELECT id FROM anagrafiche_amm WHERE $col = $id")->fetchColumn();
+    if ($x) $pdo->prepare('UPDATE anagrafiche_amm SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($w))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($w), [$chi, $x]));
+    else { $c = $w + ['azienda_id' => $az, $col => $id, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi];
+        $pdo->prepare('INSERT INTO anagrafiche_amm (' . implode(', ', array_keys($c)) . ') VALUES (' . implode(', ', array_fill(0, count($c), '?')) . ')')->execute(array_values($c)); }
+}
+const PRJI_BASI = ['voci_spesa' => 'Voce di spesa', 'pdc' => 'Conto', 'pagamenti' => 'Pagamento', 'aliquote_iva' => 'Aliquota IVA', 'banche' => 'Banca'];
+/** Aggiorna una tabella di base dai record di Project [codice => campi]: nuovi, cambiati (prima → dopo), padri per prefisso del codice. */
+function prji_base_tab(int $az, string $tab, array $R, bool $scrivi, string $chi, callable $riga, ?callable $padre = null): array
+{
+    $pdo = db(); $n = ['nuovo' => 0, 'aggiorna' => 0, 'uguale' => 0, 'scarto' => 0]; $og = $tab;
+    $G = []; foreach ($pdo->query("SELECT * FROM $tab WHERE azienda_id = $az") as $r) $G[(string)$r['codice']] = $r;
+    foreach ($R as $c => $v) { $c = (string)$c; $g = $G[$c] ?? null;
+        if ($g) { $D = []; foreach ($v as $k => $x) { $p = $g[$k]; if (is_numeric($x) && is_numeric($p) ? abs((float)$x - (float)$p) > 0.0001 : (string)$x !== (string)$p) $D[$k] = [$p, $x]; }
+            if (!$D) { $n['uguale']++; continue; }
+            $n['aggiorna']++; $riga($og, $c, $v['descrizione'], 'aggiorna', $D, '');
+            if ($scrivi) $pdo->prepare("UPDATE $tab SET " . implode(', ', array_map(fn($k) => "$k = ?", array_keys($D))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_column($D, 1), [$chi, $g['id']]));
+            continue; }
+        $n['nuovo']++; $riga($og, $c, $v['descrizione'], 'nuovo', null, '');
+        if ($scrivi) { $cols = $v + ['azienda_id' => $az, 'codice' => $c, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi];
+            $pdo->prepare("INSERT INTO $tab (" . implode(', ', array_keys($cols)) . ') VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')')->execute(array_values($cols)); }
+    }
+    if ($scrivi && $padre) { $ID = []; foreach ($pdo->query("SELECT id, codice FROM $tab WHERE azienda_id = $az") as $r) $ID[(string)$r['codice']] = (int)$r['id'];
+        $up = $pdo->prepare("UPDATE $tab SET padre_id = ? WHERE id = ? AND NOT (padre_id <=> ?)");
+        foreach ($ID as $c => $id) { $pc = $padre((string)$c, $ID); $up->execute([$pc !== null ? $ID[$pc] : null, $id, $pc !== null ? $ID[$pc] : null]); } }
+    return $n;
+}
+/** Corsa delle tabelle di base: voci di spesa, piano dei conti, pagamenti, aliquote IVA, banche dell'azienda. */
+function prji_basi(int $az, bool $scrivi, string $chi, callable $riga): array
+{
+    $tot = ['nuovo' => 0, 'aggiorna' => 0, 'uguale' => 0, 'scarto' => 0]; $somma = function ($n) use (&$tot) { foreach ($n as $k => $v) $tot[$k] += $v; };
+    $att = fn($d) => empty($d['NASCOSTO']) ? 1 : 0; $t = fn($v, $l = 255) => mb_substr(prji_t($v), 0, $l);
+    $V = []; foreach (prji_righe('canvds') as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue;
+        $V[$c] = ['descrizione' => $t($d['DESCRIZION'] ?? '') ?: $c, 'livello' => (int)($d['LIVELLO'] ?? 1), 'tipo' => [1 => 'costo', 2 => 'ricavo'][(int)($d['TIPO'] ?? 0)] ?? '', 'attivo' => 1]; }
+    $somma(prji_base_tab($az, 'voci_spesa', $V, $scrivi, $chi, $riga, fn($c, $ID) => strlen($c) > 4 && isset($ID[substr($c, 0, 4)]) ? substr($c, 0, 4) : (strlen($c) > 2 && isset($ID[substr($c, 0, 2)]) ? substr($c, 0, 2) : null)));
+    $VID = []; foreach (db()->query("SELECT id, codice FROM voci_spesa WHERE azienda_id = $az") as $r) $VID[(string)$r['codice']] = (int)$r['id'];
+    $C = []; foreach (prji_righe('conti') as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue; $lv = 1; foreach ([2, 4, 6, 8] as $i => $k) if (substr($c, $k) !== str_repeat('0', strlen($c) - $k)) $lv = $i + 2;
+        $C[$c] = ['descrizione' => $t($d['DESCRIZION'] ?? '') ?: $c, 'natura' => substr((string)($d['TIPOCONTO'] ?? ''), 0, 1), 'livello' => $lv, 'voce_spesa_id' => $VID[(string)($d['CODVDS'] ?? '')] ?? null, 'analitica' => empty($d['GESANA']) ? 0 : 1, 'attivo' => $att($d)]; }
+    $somma(prji_base_tab($az, 'pdc', $C, $scrivi, $chi, $riga, function ($c, $ID) { foreach ([8, 6, 4, 2] as $k) { $p = str_pad(substr($c, 0, $k), strlen($c), '0'); if ($p !== $c && isset($ID[$p])) return $p; } return null; }));
+    $P = []; foreach (prji_righe('pagament') as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue;
+        $P[$c] = ['descrizione' => $t($d['DESCRIZION'] ?? '') ?: $c, 'modalita' => $t($d['PA_CODPAG'] ?? '', 4), 'condizioni' => $t($d['PA_TIPOPAG'] ?? '', 4), 'decorrenza' => substr((string)($d['PARTENZA'] ?? 'D'), 0, 1) ?: 'D',
+            'rate' => max(1, (int)($d['NUMERORA'] ?? 1)), 'giorni_prima' => (int)($d['GGPRIMARA'] ?? 0), 'giorni_tra' => (int)($d['OGNINGIOR'] ?? 0), 'attivo' => $att($d)]; }
+    $somma(prji_base_tab($az, 'pagamenti', $P, $scrivi, $chi, $riga));
+    $I = []; foreach (prji_righe('aliquote') as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue;
+        $I[$c] = ['descrizione' => $t($d['DESCRIZION'] ?? '') ?: $c, 'aliquota' => round((float)($d['ALIQUOTA'] ?? 0), 2), 'natura' => $t($d['PA_NATURA'] ?? '', 5), 'indetraibile' => round((float)($d['INDETRA'] ?? 0), 2),
+            'esigibilita' => substr((string)($d['PA_ESIGIB'] ?? 'I'), 0, 1) ?: 'I', 'split' => empty($d['SPLIT_PAY']) ? 0 : 1, 'attivo' => $att($d)]; }
+    $somma(prji_base_tab($az, 'aliquote_iva', $I, $scrivi, $chi, $riga));
+    $PID = []; foreach (db()->query("SELECT id, codice FROM pdc WHERE azienda_id = $az") as $r) $PID[(string)$r['codice']] = (int)$r['id'];
+    $B = []; foreach (prji_righe('banche') as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue;
+        $iban = strtoupper(preg_replace('/\s/', '', ($d['CB_NAZIONE'] ?? 'IT') . ($d['CB_CIN_UE'] ?? '') . ($d['CIN'] ?? '') . ($d['ABICAB'] ?? '') . ($d['CONTOCORR'] ?? '')));
+        $B[$c] = ['descrizione' => $t($d['DESCRIZION'] ?? '') ?: $c, 'iban' => strlen($iban) === 27 ? $iban : '', 'bic' => $t($d['CB_BIC'] ?? '', 11), 'pdc_id' => $PID[(string)($d['CONTO'] ?? '')] ?? null, 'attivo' => 1]; }
+    $somma(prji_base_tab($az, 'banche', $B, $scrivi, $chi, $riga));
+    return $tot;
 }
 /** Righe vive di una tabella della copia di Project. */
 function prji_righe(string $tab): array
@@ -155,7 +314,8 @@ function prji_centri(int $az, bool $scrivi, string $chi, callable $riga): array
 function prji_corsa(int $az, string $archivio, bool $definitiva, string $chi): array
 {
     if (!isset(PRJI_ARCHIVI[$archivio])) errore('Archivio non previsto.');
-    if (!(int)db()->query("SELECT COUNT(*) FROM prj_rec WHERE tabella = 'cdcedili'")->fetchColumn()) errore('La copia di Project non ha ancora la tabella cdcedili: fai prima un giro dell\'agente.');
+    $serve = ['basi' => 'conti', 'soggetti' => 'anagrafe'][$archivio] ?? 'cdcedili';
+    if (!(int)db()->query("SELECT COUNT(*) FROM prj_rec WHERE tabella = '$serve'")->fetchColumn()) errore("La copia di Project non ha ancora la tabella $serve: fai prima un giro dell'agente.");
     @set_time_limit(600); $t = microtime(true); $pdo = db();
     $pdo->prepare('INSERT INTO prj_corse (azienda_id, archivio, tipo, creato, creato_da, esito) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?, ?)')->execute([$az, $archivio, $definitiva ? 'definitiva' : 'prova', $chi, 'in corso']);
     $id = (int)$pdo->lastInsertId(); $buf = [];
@@ -165,7 +325,7 @@ function prji_corsa(int $az, string $archivio, bool $definitiva, string $chi): a
         $buf[] = [$og, $cod, mb_substr($desc, 0, 255), $az2, $det ? json_encode($det, JSON_UNESCAPED_UNICODE) : null, mb_substr($motivo, 0, 500)]; if (count($buf) >= 300) $flush(); };
     try {
         if ($definitiva) $pdo->beginTransaction();
-        $n = $archivio === 'cdc' ? prji_cdc($az, $definitiva, $chi, $riga) : prji_centri($az, $definitiva, $chi, $riga);
+        $n = ['cdc' => 'prji_cdc', 'centri' => 'prji_centri', 'basi' => 'prji_basi', 'soggetti' => 'prji_soggetti'][$archivio]($az, $definitiva, $chi, $riga);
         if ($definitiva) $pdo->commit();
         $flush();
         $pdo->prepare("UPDATE prj_corse SET durata = ?, riepilogo = ?, esito = 'ok' WHERE id = ?")->execute([round(microtime(true) - $t, 1), json_encode($n), $id]);

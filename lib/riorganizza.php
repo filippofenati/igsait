@@ -142,6 +142,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 102) prj_tabelle_2($pdo);   // v102: indirizzo dell'agente nei giri del collegamento Project
     if ($v < 103) prj_tabelle_3($pdo, $T);   // v103: registro archiviato del collegamento Project: dettaglio per tabella di ogni giro, anomalie, origine e chi ha chiesto il giro
     if ($v < 104) prji_tabelle($pdo, $T);   // v104: importazioni da Project nelle anagrafiche (corse di prova e definitive con il rapporto) e centri di costo
+    if ($v < 105) prji_tabelle_2($pdo, $T);   // v105: tabelle di base di Project: voci di spesa, piano dei conti (contabilità generale), pagamenti, aliquote IVA, banche dell'azienda
+    if ($v < 106) prji_tabelle_3($pdo, $T);   // v106: dati amministrativi di clienti e fornitori in una tabella collegata (codice Project, nazione, regime fiscale, pagamento, IVA, conto, banca)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

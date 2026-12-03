@@ -6,7 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v166 — Avviso di modifiche non salvate più preciso; lavori in coda senza bloccare
+### v168 — 03/12/2026 — Project: tabelle di base, clienti e fornitori (schema 106)
+
+Comprende il lavoro preparato come v167 (non pubblicato da solo).
+- **Schema 105 (`prji_tabelle_2`)**: tabelle di base dell'amministrazione, alimentate da Project con la corsa «basi»: `voci_spesa` (canvds, albero con `padre_id`), `pdc` (conti: natura, livello, padre, voce di spesa, analitica), `pagamenti` (pagament: modalità, condizioni, decorrenza, rate, giorni), `aliquote_iva` (aliquote: %, natura, indetraibile, esigibilità, split payment), `banche` (banche dell'azienda: IBAN, BIC, conto). Tutte con `azienda_id`, `codice` univoco per azienda, `attivo`, FK.
+- **Schema 106 (`prji_tabelle_3`)**: `anagrafiche_amm`, una sola tabella di estensione per clienti e fornitori (esattamente uno dei due, vincolo CHECK; FK con cancellazione a cascata): codice Project (univoco per azienda), nazione, persona fisica, regime fiscale, ritenuta, pagamento, aliquota IVA, conto (FK verso le tabelle di base), banca d'appoggio, IBAN (clienti; per i fornitori resta `fornitori.iban`), REA. Le anagrafiche clienti/fornitori non cambiano struttura.
+- **Corsa «soggetti»** (`prji_soggetti`): anagrafe C… → clienti, F… → fornitori. Abbinamento: codice Project già registrato → nota «Codice nel gestionale» → partita IVA univoca → codice fiscale univoco → ragione sociale. Project vince solo dove ha un valore; valori con «?» (carattere perso nella lettura) ignorati. Nuovi clienti nella divisione Strade, nuovi fornitori in tutte le divisioni dell'azienda. Ragione sociale = DESCRIZION + SUPRAGSOC unite senza ripetizioni (`prji_ragione`). IBAN da ISO+CIN UE+CIN+ABI/CAB+conto (o da banclist).
+- **Stile**: `maiusc_luogo()` per indirizzi e località (Via Monzambano 10, Reggio nell'Emilia, SS 16); `MAIUSC_PAROLE` (san, de, sud…: parole brevi che non sono sigle).
+- **Schede**: committente (Strade) e fornitore mostrano il riquadro «Dati amministrativi (da Project)» in sola lettura (`amm_json`).
+- Pagina «Tabelle da Project» (`ptbApri`, endpoint `tabelle_base`) per consultare le tabelle di base.
+
+## v166 — Avviso di modifiche non salvate più preciso; lavori in coda senza bloccare
 - `modSporco`: si segna solo per modifiche fatte dall'utente (non da codice), fuori dai campi `data-libero` e di ricerca; si azzera dopo ogni salvataggio riuscito (qualsiasi chiamata POST, non solo il pulsante «Salva» del modulo); vale solo se il modulo è ancora visibile.
 - Lavori in coda dopo la risposta di `notifiche` (stati dei dipendenti, promemoria, GPS Record, controlli Project): prima `session_write_close()` (la sessione non resta bloccata per le altre richieste, es. il cambio di azienda) e chiusura della risposta anche su LiteSpeed (`litespeed_finish_request`).
 
@@ -826,6 +836,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v164 | 03/12/2026 | 103 | assets/app.js, index.html, lib/prjsync.php, lib/modelli/prj_agente.py, lib/modelli/prj_installa.ps1 |
 | v165 | 03/12/2026 | 104 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v166 | 03/12/2026 | 104 | api.php, assets/app.js, index.html |
+| v168 | 03/12/2026 | 106 | api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

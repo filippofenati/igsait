@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2832,6 +2832,22 @@ case 'prjc_corsa_righe':
     $st = db()->prepare("SELECT * FROM prj_corse_righe WHERE $w ORDER BY id LIMIT 200 OFFSET " . ($pag * 200)); $st->execute($p);
     json_out(['totale' => $n, 'righe' => array_map(fn($r) => ['oggetto' => $r['oggetto'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'azione' => $r['azione'], 'dettaglio' => json_decode($r['dettaglio'] ?? 'null', true), 'motivo' => $r['motivo']], $st->fetchAll())]);
 
+case 'tabelle_base':
+    // tabelle di base di Project (sola lettura: si aggiornano dalle importazioni): centri di costo, piano dei conti, voci di spesa, pagamenti, aliquote IVA, banche
+    $u = richiedi(); if ($u['ruolo'] !== 'admin' && !puo($u, 'str_anagrafiche') && !puo($u, 'anagrafiche')) errore('Non hai accesso alle tabelle.', 403);
+    $T = ['centri_costo' => 'Centri di costo', 'pdc' => 'Piano dei conti', 'voci_spesa' => 'Voci di spesa', 'pagamenti' => 'Pagamenti', 'aliquote_iva' => 'Aliquote IVA', 'banche' => 'Banche dell\'azienda'];
+    $t = (string)($_GET['tipo'] ?? 'centri_costo'); if (!isset($T[$t])) errore('Tabella non prevista.'); $az = AZ();
+    $conta = []; foreach ($T as $k => $x) $conta[$k] = tabella_esiste($k) ? (int)db()->query("SELECT COUNT(*) FROM $k WHERE azienda_id = $az")->fetchColumn() : 0;
+    $R = tabella_esiste($t) ? db()->query("SELECT * FROM $t WHERE azienda_id = $az ORDER BY codice")->fetchAll() : [];
+    $cod = array_column($R, 'codice', 'id');
+    $extra = $t === 'pdc' ? array_column(db()->query("SELECT id, codice FROM voci_spesa WHERE azienda_id = $az")->fetchAll(), 'codice', 'id') : ($t === 'banche' ? array_column(db()->query("SELECT id, codice FROM pdc WHERE azienda_id = $az")->fetchAll(), 'codice', 'id') : []);
+    json_out(['tabelle' => $T, 'conteggi' => $conta, 'tipo' => $t, 'righe' => array_map(function ($r) use ($cod, $extra, $t) {
+        $x = array_diff_key($r, array_flip(['id', 'azienda_id', 'aggiornato_da', 'padre_id', 'voce_spesa_id', 'pdc_id']));
+        if (array_key_exists('padre_id', $r)) $x['padre'] = $r['padre_id'] ? ($cod[$r['padre_id']] ?? '') : '';
+        if ($t === 'pdc') $x['voce_spesa'] = $r['voce_spesa_id'] ? ($extra[$r['voce_spesa_id']] ?? '') : '';
+        if ($t === 'banche') $x['conto'] = $r['pdc_id'] ? ($extra[$r['pdc_id']] ?? '') : '';
+        return $x; }, $R)]);
+
 case 'prjc_registro':
     // registro archiviato dei giri (dettaglio per tabella) e delle anomalie, con filtri
     richiedi(['admin']); $dal = data_iso($_GET['dal'] ?? '', 'dal') ?? gmdate('Y-m-d', strtotime('-30 days')); $al = data_iso($_GET['al'] ?? '', 'al') ?? gmdate('Y-m-d');
@@ -3545,17 +3561,17 @@ case 'str_dati':
     $st = db()->prepare("SELECT c.*, ((SELECT COUNT(*) FROM str_accordi_quadro x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_attuativi x WHERE x.committente_id = c.id) + (SELECT COUNT(*) FROM str_odl x WHERE x.committente_id = c.id)) n_contr, (SELECT COUNT(*) FROM v_cantieri_strade x WHERE x.committente_id = c.id) n_cant,
         (SELECT COUNT(*) FROM v_cantieri_facility x WHERE x.cliente_id = c.id) n_fac, (SELECT GROUP_CONCAT(dd.codice) FROM clienti_divisioni xd JOIN divisioni dd ON dd.id = xd.divisione_id WHERE xd.cliente_id = c.id) divs
         , g.portale_age, g.siv_email, g.siv_richiesto FROM clienti c LEFT JOIN str_committenti_cfg g ON g.cliente_id = c.id WHERE c.azienda_id = ? AND " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale");
-    $st->execute([$az]);
+    $st->execute([$az]); $AMMC = $vA ? amm_json($az, 'cliente_id') : []; $AMMF = $vA ? amm_json($az, 'fornitore_id') : [];
     $comm = array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale'], 'attivo' => (int)$c['attivo'],
         'ancheFacility' => in_array('facility', explode(',', (string)$c['divs']), true), 'nFacility' => (int)$c['n_fac'], 'nContratti' => (int)$c['n_contr'], 'nCantieri' => (int)$c['n_cant'], 'versione' => (int)$c['versione'], 'portaleAge' => (int)($c['portale_age'] ?? 0), 'sivEmail' => (string)($c['siv_email'] ?? ''), 'sivRichiesto' => (int)(!empty($c['siv_richiesto']) || (string)($c['siv_email'] ?? '') !== '')]
         + ($vA ? ['partitaIva' => $c['partita_iva'], 'codiceFiscale' => $c['codice_fiscale'], 'indirizzo' => $c['indirizzo'], 'cap' => $c['cap'], 'citta' => $c['citta'], 'provincia' => $c['provincia'],
-            'email' => $c['email'], 'pec' => $c['pec'], 'telefono' => $c['telefono'], 'codiceSdi' => $c['codice_sdi'], 'note' => $c['note'] ?? '', 'contatti' => $cont['cliente'][(int)$c['id']] ?? []] : []), $st->fetchAll());
+            'email' => $c['email'], 'pec' => $c['pec'], 'telefono' => $c['telefono'], 'codiceSdi' => $c['codice_sdi'], 'note' => $c['note'] ?? '', 'contatti' => $cont['cliente'][(int)$c['id']] ?? [], 'amm' => $AMMC[(int)$c['id']] ?? null] : []), $st->fetchAll());
     $forn = [];
     if ($vA) {
         $st = db()->prepare('SELECT f.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_fornitore\' AND a.ref_id = f.id) n_all FROM fornitori f WHERE f.azienda_id = ? AND ' . in_div('fornitori', 'f') . ' ORDER BY f.ragione_sociale'); $st->execute([$az]);
         foreach ($st as $f) $forn[] = ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'partitaIva' => $f['partita_iva'], 'codiceFiscale' => $f['codice_fiscale'], 'indirizzo' => $f['indirizzo'],
             'cap' => $f['cap'], 'citta' => $f['citta'], 'provincia' => $f['provincia'], 'email' => $f['email'], 'pec' => $f['pec'], 'telefono' => $f['telefono'], 'iban' => $f['iban'],
-            'categorie' => $f['categorie'], 'note' => $f['note'] ?? '', 'attivo' => (int)$f['attivo'], 'nAllegati' => (int)$f['n_all'], 'contatti' => $cont['fornitore'][(int)$f['id']] ?? []];
+            'categorie' => $f['categorie'], 'note' => $f['note'] ?? '', 'attivo' => (int)$f['attivo'], 'nAllegati' => (int)$f['n_all'], 'contatti' => $cont['fornitore'][(int)$f['id']] ?? [], 'amm' => $AMMF[(int)$f['id']] ?? null];
     }
     // accordi quadro, attuativi e ODL (tre tabelle separate) con i cantieri collegati e i loro importi stimati
     $contr = [];
@@ -6323,11 +6339,11 @@ case 'anag_dati':
         $cont[(int)$c['ref_id']][] = ['nome' => $c['nome'], 'ruolo' => $c['ruolo'], 'email' => $c['email'], 'telefono' => $c['telefono'], 'scopi' => array_values(array_filter(explode(',', $c['scopi']))), 'note' => $c['note']];
     $forn = [];
     $st = db()->prepare("SELECT f.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_fornitore' AND a.ref_id = f.id) n_all, (SELECT COUNT(*) FROM articoli_fornitori x WHERE x.fornitore_id = f.id) n_art
-        FROM fornitori f WHERE f.azienda_id = ? AND " . in_div('fornitori', 'f') . " ORDER BY f.ragione_sociale"); $st->execute([$az]);
+        FROM fornitori f WHERE f.azienda_id = ? AND " . in_div('fornitori', 'f') . " ORDER BY f.ragione_sociale"); $st->execute([$az]); $AMMF = amm_json($az, 'fornitore_id');
     foreach ($st as $f) $forn[] = ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'partitaIva' => $f['partita_iva'], 'codiceFiscale' => $f['codice_fiscale'], 'indirizzo' => $f['indirizzo'],
         'cap' => $f['cap'], 'citta' => $f['citta'], 'provincia' => $f['provincia'], 'email' => $f['email'], 'pec' => $f['pec'], 'telefono' => $f['telefono'], 'iban' => $f['iban'],
         'categorie' => $f['categorie'], 'tipi' => array_map('intval', array_values(array_filter(explode(',', $f['tipi'])))), 'note' => $f['note'] ?? '', 'attivo' => (int)$f['attivo'],
-        'nAllegati' => (int)$f['n_all'], 'nArticoli' => (int)$f['n_art'], 'contatti' => $cont[(int)$f['id']] ?? [], 'divisioni' => anag_div_ids('fornitori', (int)$f['id'])];
+        'nAllegati' => (int)$f['n_all'], 'nArticoli' => (int)$f['n_art'], 'contatti' => $cont[(int)$f['id']] ?? [], 'divisioni' => anag_div_ids('fornitori', (int)$f['id']), 'amm' => $AMMF[(int)$f['id']] ?? null];
     $af = [];
     $st = db()->prepare('SELECT x.* FROM articoli_fornitori x JOIN articoli a ON a.id = x.articolo_id WHERE a.azienda_id = ? ORDER BY x.preferito DESC, x.id'); $st->execute([$az]);
     foreach ($st as $x) $af[(int)$x['articolo_id']][] = ['fornitoreId' => (int)$x['fornitore_id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'preferito' => (int)$x['preferito'], 'note' => $x['note']]
@@ -8951,3 +8967,16 @@ function documenti_elenco_strade(array $u): array
     return ['documenti' => $docs, 'oggetti' => $oggetti, 'tipiOggetto' => array_map(fn($k) => [$k, $k === 'cliente' ? 'Committente' : DOC_ETICHETTE[$k]], DOC_OGGETTI_STRADE),
         'categorie' => array_map('categoria_json', $cats)];
 }
+
+/** v168: dati amministrativi di clienti o fornitori (da Project) con le descrizioni di pagamento, IVA e conto, per la scheda (sola lettura). */
+function amm_json(int $az, string $col): array
+{
+    $o = [];
+    if (!tabella_esiste('anagrafiche_amm')) return $o;
+    foreach (db()->query("SELECT a.*, p.descrizione pag, i.descrizione iva, c.codice pdc_cod, c.descrizione pdc FROM anagrafiche_amm a LEFT JOIN pagamenti p ON p.id = a.pagamento_id LEFT JOIN aliquote_iva i ON i.id = a.aliquota_iva_id
+        LEFT JOIN pdc c ON c.id = a.pdc_id WHERE a.azienda_id = $az AND a.$col IS NOT NULL") as $r)
+        $o[(int)$r[$col]] = ['codice' => $r['codice_project'], 'nazione' => $r['nazione'], 'personaFisica' => (int)$r['persona_fisica'], 'regime' => $r['regime_fiscale'], 'ritenuta' => (int)$r['ritenuta'],
+            'pagamento' => $r['pag'], 'iva' => $r['iva'], 'conto' => $r['pdc_id'] ? $r['pdc_cod'] . ' ' . $r['pdc'] : null, 'banca' => $r['banca_appoggio'], 'iban' => $r['iban'], 'rea' => $r['rea'], 'aggiornato' => $r['aggiornato']];
+    return $o;
+}
+

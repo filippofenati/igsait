@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 104;
+const SCHEMA_VERSIONE = 106;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -530,6 +530,7 @@ function regola_valida($v): string
 /* ---- stile IGSA: niente tutto maiuscolo (docs/STILE_IGSA.md) ---- */
 const MAIUSC_MINORI = ['di', 'del', 'della', 'dello', 'dei', 'degli', 'delle', 'da', 'dal', 'dalla', 'dai', 'dalle', 'in', 'nel', 'nella', 'nei', 'nelle', 'con', 'per', 'su', 'sul', 'sulla', 'tra', 'fra', 'a', 'al', 'alla', 'ai', 'alle', 'e', 'ed', 'o', 'il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una'];
 const MAIUSC_SIGLE = ['ANAS', 'IGSA', 'ENEL', 'SNAM', 'ASPI', 'EFCO', 'SPA', 'SRL', 'SNC', 'SAS', 'SPA'];   // sigle di 4 lettere che restano maiuscole
+const MAIUSC_PAROLE = ['san', 'sud', 'est', 'de', 'bar', 'tre', 'due', 'sei', 'tir', 'gas', 'eco', 'bio', 'geo', 'oro', 'mar', 'sol', 'vie', 'avv', 'soc', 'max', 'res'];   // parole brevi che non sono sigle
 function maiusc_tutto(string $s): bool { return !preg_match('/\p{Ll}/u', $s) && preg_match_all('/\p{Lu}/u', $s) >= 2; }
 function maiusc_cap(string $w): string { return preg_replace_callback("/(^[^\p{L}]*|['\-])(\p{L})/u", fn($m) => $m[1] . mb_strtoupper($m[2]), mb_strtolower($w)); }
 /** Testo libero: maiuscola solo all'inizio (e dopo il punto); restano parole con cifre e sigle di 2-3 lettere. Solo se è tutto maiuscolo. */
@@ -549,9 +550,20 @@ function maiusc_ragione(?string $s): ?string
 {
     if ($s === null || !maiusc_tutto($s)) return $s; $i = 0;
     return preg_replace_callback('/[^\s\-]+/u', function ($m) use (&$i) { $w = $m[0]; $L = preg_replace('/[^\p{L}]/u', '', $w); $k = $i++;
-        if (preg_match('/\d/', $w) || (mb_strlen($L) <= 3 || in_array($L, MAIUSC_SIGLE, true)) && !in_array(mb_strtolower($L), MAIUSC_MINORI, true)) return $w;
+        if (preg_match('/\d/', $w) || (mb_strlen($L) <= 3 && !in_array(mb_strtolower($L), MAIUSC_PAROLE, true) || in_array($L, MAIUSC_SIGLE, true)) && !in_array(mb_strtolower($L), MAIUSC_MINORI, true)) return $w;
         if ($k && in_array(mb_strtolower($L), MAIUSC_MINORI, true)) return mb_strtolower($w);
         $r = maiusc_cap($w); return $k ? preg_replace_callback("/^(\p{Lu}{1,4})'/u", fn($x) => mb_strtolower($x[1]) . "'", $r) : $r; }, $s);
+}
+/** Indirizzi e località: parole con l'iniziale maiuscola, preposizioni minuscole, sigle stradali (SS, SP, SR) maiuscole; se solo il toponimo è in maiuscolo (VIA Roma) si sistema quello. */
+function maiusc_luogo(?string $s): ?string
+{
+    if ($s === null || $s === '') return $s;
+    if (!maiusc_tutto($s)) return preg_replace_callback('/^(\p{Lu}{2,})(?=\s)/u', fn($m) => maiusc_cap($m[1]), $s);
+    $i = 0;
+    return preg_replace_callback("/\p{L}+('?)/u", function ($m) use (&$i) { $w = $m[0]; $L = rtrim($w, "'"); $k = $i++;
+        if (preg_match('/^(SS|SP|SR|SC|SNC|SPA|SRL)$/u', $L)) return $w;
+        if ($k && ($m[1] !== '' && mb_strlen($L) <= 4 || in_array(mb_strtolower($L), MAIUSC_MINORI, true))) return mb_strtolower($w);
+        return maiusc_cap($L) . $m[1]; }, $s);
 }
 /** v100: conversione dei testi già salvati tutti in maiuscolo, con i valori di prima in conv_maiuscole (si possono ripristinare). */
 function migra_maiuscole(PDO $pdo, string $T): void

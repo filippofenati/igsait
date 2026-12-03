@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v168 — 03/12/2026 — Project: tabelle di base, clienti e fornitori
+
+Pubblicata (schema 106). Solo tabelle nuove: nessuna anagrafica esistente è stata modificata.
+- **Tabelle di base** (nuove): piano dei conti (1.126), voci di spesa (785), condizioni di pagamento (75), aliquote IVA (64), banche dell'azienda (12). Prova eseguita in produzione: 2.062 nuove, nessuno scarto. La definitiva va lanciata dalla pagina «Collegamento Project → Importazioni → Tabelle di base» (non l'ho eseguita io: la scrittura in produzione la avvii tu).
+- **Clienti e fornitori**: una sola tabella collegata (`anagrafiche_amm`) con i dati amministrativi di Project (codice, nazione, regime fiscale, ritenuta, pagamento, IVA, conto, banca, IBAN, REA); le anagrafiche restano come sono. Prova sulla copia di produzione:
+  - clienti: 117 in Project → 32 già presenti da aggiornare (30 per codice, 1 per partita IVA, 1 per ragione sociale), 85 nuovi (Strade);
+  - fornitori: 1.676 nuovi (il gestionale oggi non ne ha), in tutte le divisioni; 465 con IBAN;
+  - nessuno scarto; seconda definitiva sulla copia: 1.793 uguali (dati allineati).
+  - Per i 32 esistenti Project vince solo dove ha un valore (es. CAP, PEC, codice SDI, indirizzo con lo stile IGSA); le note e i contatti non si toccano.
+- Le schede committente e fornitore mostrano il riquadro «Dati amministrativi (da Project)» in sola lettura.
+- Stile: indirizzi e località senza tutto maiuscolo (Via Monzambano 10, Reggio nell'Emilia).
+- **Da decidere**: OK alla definitiva dei clienti/fornitori (dopo quella delle tabelle di base); articoli: tutti i 20.637 o solo gli 11.390 usati dal 2024.
+
 ## 03/12/2026 — installazione dell'agente Project (correzioni)
 
 L'agente non era installato sul PC (manca C:\IGSA\AgenteProject\python). Correzioni al pacchetto (agente 1.3.1):
