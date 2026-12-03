@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## 03/12/2026 — installazione dell'agente Project (correzioni)
+
+L'agente non era installato sul PC (manca C:\IGSA\AgenteProject\python). Correzioni al pacchetto (agente 1.3.1):
+- l'agente legge correttamente il file di impostazioni anche quando l'installazione lo riscrive con il percorso di rete (prima avrebbe dato errore);
+- l'installazione sblocca i file scaricati, mostra gli errori in chiaro (es. Python non scaricabile da python.org) e aspetta Invio prima di chiudere la finestra.
+Riscaricare il pacchetto dalla pagina «Collegamento Project».
+
 ## v163 — 03/12/2026 — giro di Project chiesto ma senza esito
 
 Segnalazione di Filippo: un giro di importazione da Project fatto partire non dà esito.

@@ -7,7 +7,7 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.3';
+const PRJ_AGENTE_VERSIONE = '1.3.1';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */

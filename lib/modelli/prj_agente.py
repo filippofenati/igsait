@@ -10,7 +10,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.3'
+VERSIONE = '1.3.1'
 LOTTO = 1500
 
 
@@ -32,7 +32,7 @@ def log(msg):
 
 
 cfg = configparser.ConfigParser()
-cfg.read(os.path.join(QUI, 'prj_agente.ini'), encoding='utf-8')
+cfg.read(os.path.join(QUI, 'prj_agente.ini'), encoding='utf-8-sig')  # utf-8-sig: il file salvato da PowerShell ha il BOM
 URL = cfg.get('agente', 'url', fallback='https://igsait.com/api.php?a=prjc_sync')
 CODICE = cfg.get('agente', 'codice', fallback='')
 CARTELLA = cfg.get('agente', 'cartella', fallback=r'J:\Ditte\IGSA')

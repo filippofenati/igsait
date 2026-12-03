@@ -11,6 +11,8 @@ $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Qui = Split-Path -Parent $MyInvocation.MyCommand.Path
 Write-Host "Installazione dell'agente Project in $Destinazione" -ForegroundColor Cyan
+trap { Write-Host "ERRORE: $_" -ForegroundColor Red; Read-Host "Premi Invio per chiudere"; exit 1 }
+Get-ChildItem -Path $Qui -Recurse | Unblock-File -ErrorAction SilentlyContinue   # file scaricati da internet
 New-Item -ItemType Directory -Force -Path $Destinazione | Out-Null
 Copy-Item -Path (Join-Path $Qui "*") -Destination $Destinazione -Recurse -Force
 
@@ -29,7 +31,8 @@ $py = Join-Path $Destinazione "python\python.exe"
 if (-not (Test-Path $py)) {
   Write-Host "Scarico Python portatile da python.org..."
   $zip = Join-Path $env:TEMP "python-embed.zip"
-  Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip" -OutFile $zip -UseBasicParsing
+  try { Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip" -OutFile $zip -UseBasicParsing }
+  catch { throw "Non riesco a scaricare Python da python.org (firewall o proxy?): $($_.Exception.Message)" }
   Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $Destinazione "python") -Force
   Remove-Item $zip
 }
@@ -51,3 +54,4 @@ $quando = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -Repetitio
 $opz = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Hours 3) -MultipleInstances IgnoreNew -StartWhenAvailable
 Register-ScheduledTask -TaskName "IGSA Agente Project" -Action $azione -Trigger $quando -Settings $opz -User $cred.UserName -Password $cred.GetNetworkCredential().Password -RunLevel Limited -Force | Out-Null
 Write-Host "Fatto. L'agente parte ogni $Minuti minuti; lo stato si vede nel programma: Amministrazione -> Collegamento Project." -ForegroundColor Green
+Read-Host "Premi Invio per chiudere"
