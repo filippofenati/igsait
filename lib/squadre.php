@@ -318,6 +318,30 @@ function sq_toccata(int $id, string $chi): void
  * Squadre di un giorno con persone, mezzi/attrezzature e avvisi.
  * $ids: limita a queste squadre (null = tutte quelle in $where).
  */
+/**
+ * Impegni dal calendario (eventi del personale e dei mezzi non annullati) dal giorno $dal al giorno $al:
+ * [data => ['d<id>' | 'm<id>' => [testo, ...]]]. Per gli eventi con tipo di documento sensibile, senza il permesso, solo «evento riservato».
+ */
+function sq_impegni(int $az, string $dal, string $al): array
+{
+    $u = utente_corrente(); $sens = $u && puo($u, 'str_dip_sensibili'); $I = [];
+    $txt = function ($e) use ($sens) { $ora = $e['ora_inizio'] ? substr($e['ora_inizio'], 0, 5) . ($e['ora_fine'] ? '-' . substr($e['ora_fine'], 0, 5) : '') : 'tutto il giorno';
+        return ((int)$e['sens'] && !$sens ? 'evento riservato' : $e['titolo']) . ' (' . $ora . ($e['luogo'] && (!(int)$e['sens'] || $sens) ? ', ' . $e['luogo'] : '') . ')'; };
+    $q = db()->prepare("SELECT e.id, e.data, e.titolo, e.ora_inizio, e.ora_fine, e.luogo, COALESCE(t.sensibile, 0) sens, p.dipendente_id FROM str_eventi e JOIN str_evento_part p ON p.evento_id = e.id LEFT JOIN str_doc_tipi t ON t.id = e.tipo_id
+        WHERE e.azienda_id = ? AND e.data BETWEEN ? AND ? AND e.stato <> 'annullato' AND p.esito <> 'assente'"); $q->execute([$az, $dal, $al]);
+    foreach ($q as $e) $I[$e['data']]['d' . $e['dipendente_id']][] = $txt($e);
+    if (tabella_esiste('str_evento_mezzi')) { $q = db()->prepare("SELECT e.id, e.data, e.titolo, e.ora_inizio, e.ora_fine, e.luogo, 0 sens, p.mezzo_id FROM str_eventi e JOIN str_evento_mezzi p ON p.evento_id = e.id
+        WHERE e.azienda_id = ? AND e.data BETWEEN ? AND ? AND e.stato <> 'annullato' AND p.esito <> 'assente'"); $q->execute([$az, $dal, $al]);
+        foreach ($q as $e) $I[$e['data']]['m' . $e['mezzo_id']][] = $txt($e); }
+    return $I;
+}
+/** Impegni di una persona ('d') o di un mezzo ('m') nei giorni della squadra (dalla data all'eventuale fine dei lavori, al massimo 14 giorni). */
+function sq_impegni_squadra(array $I, array $s, string $k): array
+{
+    $A = []; $d = $s['data']; $f = $s['fine_data'] ?? null; $f = $f && $f > $d ? min($f, date('Y-m-d', strtotime("$d +14 days"))) : $d;
+    for ($x = $d; $x <= $f; $x = date('Y-m-d', strtotime("$x +1 day"))) foreach ($I[$x][$k] ?? [] as $t) $A[] = ['livello' => 'avviso', 'testo' => '📅 impegnato' . ($x !== $d ? ' il ' . sq_dmy($x) : '') . ': ' . $t];
+    return $A;
+}
 function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
 {
     $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
@@ -341,6 +365,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
     $SG = []; foreach (db()->query("SELECT p.squadra_id, r.id, r.codice, r.descrizione, d.titolo FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id JOIN str_segn_doc d ON d.id = r.doc_id WHERE p.squadra_id IN ($ids) ORDER BY p.ordine, r.ordine") as $g)
         $SG[(int)$g['squadra_id']][] = ['id' => (int)$g['id'], 'codice' => $g['codice'], 'descrizione' => $g['descrizione'], 'documento' => $g['titolo']];
     $IMG = sg_immagini(array_merge([], ...array_map(fn($L) => array_column($L, 'id'), array_values($SG))));
+    $maxF = max(array_map(fn($s) => (string)($s['fine_data'] ?? '') ?: $data, $S)); $IMP = sq_impegni($az, $data, min($maxF > $data ? $maxF : $data, date('Y-m-d', strtotime("$data +14 days"))));
     $out = [];
     foreach ($S as $s) {
         $sid = (int)$s['id']; $ki = sq_cantiere_info($s['cantiere_id'] ? (int)$s['cantiere_id'] : null); $avS = [];
@@ -351,6 +376,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             $ruoli = array_values(array_filter(explode(',', $m['ruoli'])));
             $av = $avvisi ? sq_verifica_dip(['id' => $m['dipendente_id'], 'stato' => $m['stato']], $data, $ki, $ruoli, $ruoliCfg) : [];
             if (count($occP[(int)$m['dipendente_id']] ?? []) > 1) $av[] = ['livello' => 'avviso', 'testo' => 'programmato anche in un\'altra squadra'];
+            if ($avvisi) $av = array_merge($av, sq_impegni_squadra($IMP, $s, 'd' . $m['dipendente_id']));
             $membri[] = ['dipendenteId' => (int)$m['dipendente_id'], 'nome' => trim($m['cognome'] . ' ' . $m['nome']), 'matricola' => $m['codice_project'] ?? '', 'telefono' => $m['telefono'] ?? '', 'ruoli' => $ruoli, 'avvisi' => $av];
         }
         $ris = [];
@@ -359,6 +385,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             $av = $avvisi && $x ? sq_verifica_risorsa($r['genere'], $x, $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, $data, $ki) : [];
             if ($r['dipendente_id'] && !in_array((int)$r['dipendente_id'], array_map(fn($m) => (int)$m['dipendente_id'], $M[$sid] ?? []), true)) $av[] = ['livello' => 'avviso', 'testo' => 'chi lo guida non è nella squadra'];
             if (count($occR[$r['genere'] . $r['ref_id']] ?? []) > 1) $av[] = ['livello' => 'avviso', 'testo' => 'programmato anche in un\'altra squadra'];
+            if ($avvisi && $r['genere'] === 'mezzo') $av = array_merge($av, sq_impegni_squadra($IMP, $s, 'm' . $r['ref_id']));
             if ($avvisi && $r['genere'] === 'mezzo' && !$r['dipendente_id'] && !$r['padre_id']) $av[] = ['livello' => 'avviso', 'testo' => 'manca chi lo guida'];
             $gps = $r['genere'] === 'mezzo' ? sq_gps_mezzo($s, (int)$r['ref_id'], $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, $av) : null;
             $ris[] = ['id' => (int)$r['id'], 'genere' => $r['genere'], 'refId' => (int)$r['ref_id'], 'codice' => $r['codice'] ?? '', 'descrizione' => $r['descrizione'] ?? '', 'targa' => $r['targa'] ?? '', 'tipo' => $r['tipo'] ?? '',

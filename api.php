@@ -5289,14 +5289,15 @@ case 'prog_dati':
     $occ = []; foreach (db()->query("SELECT m.dipendente_id, s.numero FROM str_prog_membri m JOIN str_prog_squadre s ON s.id = m.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occ[(int)$r['dipendente_id']][] = (int)$r['numero'];
     $st = db()->prepare("SELECT d.id, d.cognome, d.nome, d.codice_project, d.caposquadra, d.area_id, m.valore mansione FROM v_dipendenti_strade d LEFT JOIN str_tabelle m ON m.id = d.mansione_id WHERE d.azienda_id = ? AND d.stato = 'in_forza' AND $wd ORDER BY d.cognome, d.nome");
     $st->execute(array_merge([$az], $pd));
-    $dip = array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'matricola' => $d['codice_project'] ?? '', 'caposquadra' => (int)$d['caposquadra'], 'mansione' => $d['mansione'] ?? '', 'areaId' => (int)($d['area_id'] ?? 0), 'squadre' => $occ[(int)$d['id']] ?? []], $st->fetchAll());
+    $IMP = sq_impegni($az, $data, $data)[$data] ?? [];   // corsi, visite, revisioni… del giorno dal calendario
+    $dip = array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'matricola' => $d['codice_project'] ?? '', 'caposquadra' => (int)$d['caposquadra'], 'mansione' => $d['mansione'] ?? '', 'areaId' => (int)($d['area_id'] ?? 0), 'squadre' => $occ[(int)$d['id']] ?? [], 'impegni' => $IMP['d' . $d['id']] ?? []], $st->fetchAll());
     $occR = []; foreach (db()->query("SELECT r.genere, r.ref_id, s.numero FROM str_prog_risorse r JOIN str_prog_squadre s ON s.id = r.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occR[$r['genere'] . $r['ref_id']][] = (int)$r['numero'];
     $ris = [];
     foreach (['mezzo' => 'mezzi', 'attrezzatura' => 'attrezzature'] as $g => $t) {
         [$wr, $pr] = sq_risorse_filtro($u, $g);
         $st = db()->prepare("SELECT x.id, x.codice, x.descrizione, x.tipo, x.area_id, " . ($g === 'mezzo' ? 'x.targa, x.padre_id, x.furgone' : "'' targa, NULL padre_id, 0 furgone") . " FROM $t x WHERE x.azienda_id = ? AND x.attivo = 1 AND x.stato = 'in_forza' AND " . in_div($t, 'x') . " AND $wr ORDER BY x.codice");
         $st->execute(array_merge([$az], $pr));
-        foreach ($st as $x) $ris[] = ['genere' => $g, 'id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'tipo' => $x['tipo'], 'targa' => $x['targa'] ?? '', 'padreId' => (int)($x['padre_id'] ?? 0), 'areaId' => (int)($x['area_id'] ?? 0), 'squadre' => $occR[$g . $x['id']] ?? []];
+        foreach ($st as $x) $ris[] = ['genere' => $g, 'id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'tipo' => $x['tipo'], 'targa' => $x['targa'] ?? '', 'padreId' => (int)($x['padre_id'] ?? 0), 'areaId' => (int)($x['area_id'] ?? 0), 'squadre' => $occR[$g . $x['id']] ?? [], 'impegni' => $g === 'mezzo' ? ($IMP['m' . $x['id']] ?? []) : []];
     }
     // cantieri proposti: già programmati di recente, con documenti prestazione recenti o dell'area dell'utente
     [$wk, $pk] = solo_area($u, 'k');

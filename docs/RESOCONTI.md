@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v157 — 03/12/2026 — programmazione: persone e mezzi impegnati nel calendario
+
+Richiesta di Filippo: la programmazione deve leggere il calendario degli eventi delle persone e dei mezzi e segnalare chi, in quel giorno, è impegnato (corso, visita, revisione…).
+- **Elenchi da trascinare** (Persone, Mezzi): accanto a chi è impegnato quel giorno compare il segno 📅 con l'evento e l'orario (es. «📅 Corso preposti (08:30-12:30, Sede Ravenna)», «📅 Revisione (09:00)»); passando sopra si vedono tutti gli eventi.
+- **Nelle squadre:** sotto la persona o il mezzo l'avviso «📅 impegnato: …», contato tra gli avvisi della squadra. Se la squadra dura più giorni (fine dei lavori), si controllano tutti i giorni.
+- **Quando si mette in squadra** una persona o un mezzo impegnati, il programma lo segnala subito.
+- Contano gli eventi programmati e svolti, non quelli annullati né le persone o i mezzi segnati assenti. Per le visite mediche e gli altri eventi con dati sensibili, chi non ha il permesso vede solo «evento riservato».
+- È un avviso: la programmazione resta possibile (es. corso solo al mattino).
+
+Provato in locale con un corso e una revisione nello stesso giorno di una squadra. Pubblicato; ricaricare la pagina.
+
 ## v156 — 03/12/2026 — stile IGSA formalizzato e applicato
 
 Richiesta di Filippo: procedere con tutte le proposte e formalizzare su GitHub lo stile IGSA.

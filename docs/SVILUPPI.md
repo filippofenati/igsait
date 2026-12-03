@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v157 — Programmazione: impegni dal calendario per persone e mezzi
+- `sq_impegni($az, $dal, $al)` (lib/squadre.php): eventi non annullati del calendario per giorno, per dipendente (`str_evento_part`, esclusi gli assenti) e per mezzo (`str_evento_mezzi`), con titolo, orario e luogo; per i tipi sensibili senza permesso solo «evento riservato».
+- `sq_squadre_json()`: avviso «📅 impegnato: …» su membri e mezzi della squadra, per tutti i giorni dalla data alla fine dei lavori (`sq_impegni_squadra()`, al massimo 14 giorni).
+- `prog_dati`: `impegni` del giorno su dipendenti e mezzi; nella programmazione il segno 📅 negli elenchi da trascinare (`pgImp`) e l'avviso quando si mette in squadra una persona o un mezzo impegnati.
+
 ### v156 — Stile IGSA formalizzato (docs/STILE_IGSA.md) e testi già salvati senza tutto maiuscolo (schema 100)
 - `lib/core.php`: `maiusc_frase()`, `maiusc_nome()`, `maiusc_ragione()` (sigle note in `MAIUSC_SIGLE`); `migra_maiuscole()` (v100) converte i valori tutti maiuscoli di dipendenti (cognome, nome), clienti e fornitori (ragione sociale), mezzi e attrezzature (descrizione) e registra prima/dopo in `conv_maiuscole`. Cognome e nome dei dipendenti e dei candidati si salvano con `maiusc_nome()` invece di `mb_strtoupper()`.
 - assets/app.js: `nomeProprio()` e `ragione()` accanto a `frase()` (scelta per campo con `tipoTesto()`); asterisco sui campi obbligatori (`segnaObbligatori()`); avviso delle modifiche non salvate (`modificheAperte()` in `showView()` e `beforeunload`); barra di caricamento delle richieste (`apiBarra()`); intestazioni fisse di `table.simple`.
@@ -762,6 +767,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v154 | 03/12/2026 | 99 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/mezzidoc.php, lib/riorganizza.php |
 | v155 | 03/12/2026 | 99 | assets/app.css, assets/app.js, index.html |
 | v156 | 03/12/2026 | 100 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
+| v157 | 03/12/2026 | 100 | api.php, assets/app.js, index.html, lib/squadre.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
