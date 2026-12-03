@@ -2,6 +2,30 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v152 — 03/12/2026 — anagrafica del personale della Facility uguale a quella dello stradale
+
+Richiesta di Filippo: la struttura dell'anagrafica del personale della Facility deve essere uguale a quella dello stradale.
+- **Facility → Anagrafiche → «Dipendenti»** apre ora la stessa anagrafica dello stradale:
+  - dati personali, contatti, mansione, taglie, aree;
+  - documenti con i tipi documentali, versioni e storico;
+  - formazione e abilitazioni;
+  - stato dalle date del contratto;
+  - campi e documenti sensibili.
+
+  Sono gli stessi dipendenti di prima (nessun dato spostato: l'anagrafica è unica).
+- **Facility → Impostazioni → «Personale: tipi di documento, CCNL e tabelle»:** è la stessa configurazione dello stradale. I tipi documentali, le tabelle e i CCNL sono dell'azienda, quindi comuni alle due divisioni.
+- **«Dipendenti sui cantieri (previsti)»:** la pagina precedente della Facility resta con questo nome, perché mostra le assunzioni sui cantieri usate dalla rilevazione ore.
+- **Permessi:** nei ruoli della Facility ci sono anche «Personale: anagrafica dei dipendenti…» e «Personale: vedere i dati sensibili». All'inizio l'anagrafica ha lo stesso livello delle Anagrafiche di ogni ruolo e i dati sensibili li vede il ruolo «Personale»; si cambiano in Ruoli e permessi.
+- **Provato in locale nella Facility:**
+  - elenco dei 23 dipendenti;
+  - scheda;
+  - salvataggio dei dati;
+  - documento di cessazione con lo stato che passa a «cessato»;
+  - configurazione dei tipi documentali.
+
+  Lo stradale funziona come prima.
+- Pubblicato; ricaricare la pagina.
+
 ## v151 — 03/12/2026 — menu e nomi delle funzioni: più semplice, con il trascinamento
 
 Richiesta di Filippo: tenere la videata per divisione e azienda, poter aggiungere o togliere i menu principali, spostare le funzioni sotto i menu trascinandole e rinominarle.

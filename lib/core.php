@@ -210,6 +210,8 @@ function permessi_div(int $div): array
     $cod = (string)$st->fetchColumn();
     $DEF = $cod === 'strade' ? PERMESSI_DEFAULT_STRADE : PERMESSI_DEFAULT;
     foreach (array_keys(ruoli_div($div)) as $r) foreach (funzioni_div($cod) as $f => $x) $p[$r][$f] = $DEF[$r][$f] ?? ($f === 'canoni_importi' ? 'M' : 'N');
+    // Facility: l'anagrafica del personale (come nello stradale) parte con il livello delle anagrafiche; i dati sensibili al ruolo «personale»
+    if ($cod === 'facility') foreach ($p as $r => $x) { if (!isset($DEF[$r]['str_personale'])) $p[$r]['str_personale'] = $r === 'personale' ? 'M' : ($x['anagrafiche'] ?? 'N'); if (!isset($DEF[$r]['str_dip_sensibili'])) $p[$r]['str_dip_sensibili'] = $r === 'personale' ? 'M' : 'N'; }
     $st = db()->prepare('SELECT ruolo, funzione, livello FROM permessi_div WHERE divisione_id = ?');
     $st->execute([$div]);
     foreach ($st as $x) if (isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) $p[$x['ruolo']][$x['funzione']] = $x['livello'];
@@ -250,6 +252,8 @@ const FUNZIONI = [
     'acq_anagrafiche'       => ['Acquisti: fornitori e articoli (codici fornitore, schede tecniche e di sicurezza, DPI)', 'sezione'],
     'rda'                   => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'            => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
+    'str_personale'         => ['Personale: anagrafica dei dipendenti, documenti, formazione e abilitazioni', 'sezione'],
+    'str_dip_sensibili'     => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',

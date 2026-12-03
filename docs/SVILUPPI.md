@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v152 — Anagrafica del personale della Facility uguale a quella dello stradale
+- Le viste `strpersonale` e `strpersconf` diventano comuni (VISTE_COMUNI): nella Facility «Anagrafiche → Dipendenti» apre la stessa anagrafica completa (dati, documenti, formazione, stato dalle date) e «Impostazioni → Personale: tipi di documento, CCNL e tabelle» la stessa configurazione; resta «Dipendenti sui cantieri (previsti)» (pagina precedente con le assunzioni sui cantieri).
+- API del personale con `pers_richiedi()` (Strade o Facility), `pers_vista()` (`v_dipendenti_strade` / `v_dipendenti_facility`) e `pers_div()`; i documenti nuovi prendono la divisione corrente; allegati `str_dipdoc` e `str_ccnl` visibili anche nella Facility.
+- Permessi: `str_personale` e `str_dip_sensibili` anche tra le funzioni della Facility (di base: anagrafica al livello delle «Anagrafiche», dati sensibili al ruolo «personale»).
+
 ### v151 — Menu e nomi delle funzioni: editor a trascinamento
 - Amministrazione → «Menu e nomi delle funzioni»: una azienda e divisione alla volta (scelta in alto). Barra con menu principali e voci dirette da riordinare trascinando; colonne per menu (nome modificabile, ✕ per toglierlo), «Voci dirette nella barra» e «Nascoste»; le funzioni si trascinano tra colonne e nell'ordine, con il nome scritto nella funzione. «+ Nuovo menu» crea menu principali propri (chiave `n:…` in `menu_cfg`), che `menuApplica()` aggiunge alla barra.
 
@@ -730,6 +735,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v149 | 02/12/2026 | 97 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
 | v150 | 03/12/2026 | 98 | aggiorna.php, api.php, lib/core.php, lib/personale.php, lib/riorganizza.php |
 | v151 | 03/12/2026 | 98 | assets/app.css, assets/app.js, index.html |
+| v152 | 03/12/2026 | 98 | api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

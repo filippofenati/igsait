@@ -83,10 +83,13 @@ function str_dip_filtro(array $u): array
     if ($u['ruolo'] === 'admin' || $u['area_id'] === null) return ['1=1', []];
     return ['(d.area_id = ? OR EXISTS (SELECT 1 FROM str_dip_aree x WHERE x.dipendente_id = d.id AND x.area_id = ?))', [(int)$u['area_id'], (int)$u['area_id']]];
 }
+/** Vista dei dipendenti della divisione corrente (stessa anagrafica in Strade e Facility). */
+function pers_vista(): string { return (divisione_corrente()['codice'] ?? '') === 'facility' ? 'v_dipendenti_facility' : 'v_dipendenti_strade'; }
+function pers_div(): string { return (divisione_corrente()['codice'] ?? '') === 'facility' ? 'facility' : 'strade'; }
 function str_dip_visibile(array $u, int $id): array
 {
     [$w, $p] = str_dip_filtro($u);
-    $st = db()->prepare("SELECT d.* FROM v_dipendenti_strade d WHERE d.id = ? AND d.azienda_id = ? AND $w"); $st->execute(array_merge([$id, AZ()], $p));
+    $st = db()->prepare("SELECT d.* FROM " . pers_vista() . " d WHERE d.id = ? AND d.azienda_id = ? AND $w"); $st->execute(array_merge([$id, AZ()], $p));
     $d = $st->fetch(); if (!$d) errore('Dipendente non trovato o non visibile per la tua area.', 404);
     return $d;
 }

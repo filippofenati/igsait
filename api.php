@@ -4141,7 +4141,7 @@ case 'str_contabilita_salva':
 
 /* ---------- personale della divisione Strade ---------- */
 case 'str_pers_dati':
-    $u = str_richiedi('str_personale', 'L'); $az = AZ(); personale_inizializza($az); str_dip_stati_giro();
+    $u = pers_richiedi('str_personale', 'L'); $az = AZ(); personale_inizializza($az); str_dip_stati_giro();
     $sens = puo($u, 'str_dip_sensibili');
     $tipi = array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'speciale' => $t['speciale'], 'campi' => array_values(array_filter(explode(',', $t['campi']))),
         'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'], 'rinnovo' => $t['rinnovo'] ?? 'nuovo', 'occorrente' => $t['occorrente'] ?? '', 'sensibile' => (int)$t['sensibile'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']],
@@ -4155,7 +4155,7 @@ case 'str_pers_dati':
         $ccnl[] = ['id' => (int)$c['id'], 'nome' => $c['nome'], 'variante' => $c['variante'], 'note' => $c['note'] ?? '', 'attivo' => (int)$c['attivo'], 'nAllegati' => (int)$c['n_all'],
             'livelli' => array_map(fn($l) => ['id' => (int)$l['id'], 'livello' => $l['livello'], 'qualifica' => $l['qualifica'], 'descrizione' => $l['descrizione']], db()->query('SELECT * FROM str_ccnl_livelli WHERE ccnl_id = ' . (int)$c['id'] . ' ORDER BY ordine, livello, qualifica')->fetchAll())];
     [$w, $p] = str_dip_filtro($u); $sv = (string)($_GET['stato'] ?? 'in_forza'); $stato = $sv === 'tutti' ? '' : " AND d.stato = " . db()->quote(isset(STR_DIP_STATI[$sv]) ? $sv : 'in_forza');
-    $st = db()->prepare("SELECT d.*, (SELECT GROUP_CONCAT(area_id) FROM str_dip_aree x WHERE x.dipendente_id = d.id) aree FROM v_dipendenti_strade d WHERE d.azienda_id = ? AND $w$stato ORDER BY d.cognome, d.nome"); $st->execute(array_merge([$az], $p));
+    $st = db()->prepare("SELECT d.*, (SELECT GROUP_CONCAT(area_id) FROM str_dip_aree x WHERE x.dipendente_id = d.id) aree FROM " . pers_vista() . " d WHERE d.azienda_id = ? AND $w$stato ORDER BY d.cognome, d.nome"); $st->execute(array_merge([$az], $p));
     $dip = []; $ids = [];
     $nasc = str_dip_campi_nascosti($u);
     foreach ($st as $d) { $ids[] = (int)$d['id']; $dip[(int)$d['id']] = str_dip_json($d, $nasc) + ['docs' => []]; }
@@ -4174,7 +4174,7 @@ case 'str_pers_dati':
         'modifica' => puo($u, 'str_personale', 'M'), 'sensibili' => $sens, 'areaUtente' => $u['ruolo'] === 'admin' || $u['area_id'] === null ? 0 : (int)$u['area_id']]);
 
 case 'str_dip':
-    $u = str_richiedi('str_personale', 'L');
+    $u = pers_richiedi('str_personale', 'L');
     $d = str_dip_visibile($u, (int)($_GET['id'] ?? 0)); $sens = puo($u, 'str_dip_sensibili');
     $d['aree'] = implode(',', db()->query('SELECT area_id FROM str_dip_aree WHERE dipendente_id = ' . (int)$d['id'])->fetchAll(PDO::FETCH_COLUMN));
     $q = db()->prepare('SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = \'str_dipdoc\' AND a.ref_id = x.id) n_all FROM v_str_dip_doc x JOIN str_doc_tipi t ON t.id = x.tipo_id WHERE x.dipendente_id = ?' . ($sens ? '' : ' AND t.sensibile = 0') . ' ORDER BY t.ordine, COALESCE(x.data, x.scadenza) DESC, x.id DESC');
@@ -4188,7 +4188,7 @@ case 'str_dip':
     json_out(['dipendente' => str_dip_json($d, str_dip_campi_nascosti($u)) + ['docs' => $docs, 'statoDaDate' => str_dip_stato_da_date((int)$d['id']) ? 1 : 0]]);
 
 case 'str_dip_salva':
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
     $t = function ($k, $tipo) use ($in, $az) { $v = (int)($in[$k] ?? 0); if (!$v) return null; $s = db()->prepare('SELECT 1 FROM str_tabelle WHERE id = ? AND azienda_id = ? AND tipo = ?'); $s->execute([$v, $az, $tipo]); if (!$s->fetch()) errore('Valore non valido.'); return $v; };
     $cf = strtoupper(preg_replace('/\s/', '', (string)($in['codiceFiscale'] ?? '')));
@@ -4220,7 +4220,7 @@ case 'str_dip_salva':
     if ($id) { str_dip_visibile($u, $id); $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c)));
         $st = $pdo->prepare('UPDATE dipendenti SET versione = versione + 1 WHERE id = ? AND versione = ?'); $st->execute([$id, (int)($in['versione'] ?? 0)]);
         if (!$st->rowCount()) errore('Il dipendente è stato modificato da un altro utente: ricarica e riprova.', 409); }
-    $id = dip_scrivi($id, $c, 'strade', $az, $u['username']);
+    $id = dip_scrivi($id, $c, pers_div(), $az, $u['username']);
     $pdo->prepare('DELETE FROM str_dip_aree WHERE dipendente_id = ?')->execute([$id]);
     foreach ($aree as $a) $pdo->prepare('INSERT INTO str_dip_aree (dipendente_id, area_id) VALUES (?, ?)')->execute([$id, $a]);
     str_dip_stati_aggiorna($az, $id, $u['username'] . ' (date del contratto)');   // con i documenti del contratto lo stato lo decidono le date
@@ -4229,17 +4229,17 @@ case 'str_dip_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'str_dip_elimina':
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $d = str_dip_visibile($u, (int)(input()['id'] ?? 0));
     verifica_eliminabile('dipendenti', (int)$d['id'], 'il dipendente', 'segnalo come cessato');
-    $altre = (int)db()->query('SELECT COUNT(*) FROM dipendenti_divisioni dd JOIN divisioni dv ON dv.id = dd.divisione_id WHERE dd.dipendente_id = ' . (int)$d['id'] . " AND dv.codice <> 'strade'")->fetchColumn();
+    $altre = (int)db()->query('SELECT COUNT(*) FROM dipendenti_divisioni dd JOIN divisioni dv ON dv.id = dd.divisione_id WHERE dd.dipendente_id = ' . (int)$d['id'] . " AND dv.codice <> '" . pers_div() . "'")->fetchColumn();
     if ($altre) db()->prepare('DELETE FROM dipendenti_divisioni WHERE dipendente_id = ? AND divisione_id = ?')->execute([$d['id'], $d['divisione_id']]);   // resta nelle altre divisioni
     else db()->prepare('DELETE FROM dipendenti WHERE id = ?')->execute([$d['id']]);
     registra('str_dip_elimina', $d['cognome'] . ' ' . $d['nome']);
     json_out(['ok' => true]);
 
 case 'str_dipdoc_salva':
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $in = input(); $id = (int)($in['id'] ?? 0);
     $dip = str_dip_visibile($u, (int)($in['dipendenteId'] ?? 0));
     $st = db()->prepare('SELECT * FROM str_doc_tipi WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($in['tipoId'] ?? 0), AZ()]); $tp = $st->fetch();
@@ -4267,7 +4267,7 @@ case 'str_dipdoc_salva':
             ->execute([$id, $o['data'], $o['scadenza'], $o['prevista'], $o['numero'], $o['ore'], $o['livello'], $o['stato'], $u['username']]);
         $rinnovato = true;
     }
-    $id = $id ? dpers_scrivi($id, $c, $u['username']) : dpers_scrivi(0, ['dipendente_id' => (int)$dip['id']] + $c + ['origine' => 'manuale'], $u['username']);
+    $id = $id ? dpers_scrivi($id, $c, $u['username']) : dpers_scrivi(0, ['dipendente_id' => (int)$dip['id'], 'divisione_id' => (int)(divisione_corrente()['id'] ?? 0) ?: null] + $c + ['origine' => 'manuale'], $u['username']);
     // dalla visita medica con limitazioni nasce l'ordine di servizio (senza dati sanitari: solo le limitazioni operative)
     $ods = null;
     if ($tp['speciale'] === 'visita' && !empty($in['generaOds']) && trim((string)$c['limitazioni']) !== '') {
@@ -4280,7 +4280,7 @@ case 'str_dipdoc_salva':
 
 case 'str_dipdoc_rinnovo_elimina':
     // toglie una riga dallo storico delle date (es. inserita per errore)
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $id = (int)(input()['id'] ?? 0);
     $x = db()->query("SELECT r.id, d.dipendente_id, t.sensibile FROM str_dip_doc_rinnovi r JOIN v_str_dip_doc d ON d.id = r.doc_id JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE r.id = $id")->fetch(); if (!$x) errore('Riga non trovata.', 404);
     str_dip_visibile($u, (int)$x['dipendente_id']); if ((int)$x['sensibile'] && !puo($u, 'str_dip_sensibili')) errore('Non hai i permessi.', 403);
@@ -4289,7 +4289,7 @@ case 'str_dipdoc_rinnovo_elimina':
     json_out(['ok' => true]);
 
 case 'str_dipdoc_elimina':
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $id = (int)(input()['id'] ?? 0);
     $x = db()->query('SELECT d.*, t.sensibile, t.nome FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.id = ' . $id)->fetch(); if (!$x) errore('Documento non trovato.', 404);
     str_dip_visibile($u, (int)$x['dipendente_id']); if ((int)$x['sensibile'] && !puo($u, 'str_dip_sensibili')) errore('Non hai i permessi.', 403);
@@ -4301,7 +4301,7 @@ case 'str_dipdoc_elimina':
 
 case 'str_ods_stampa':
     // ordine di servizio da stampare e far firmare (solo le limitazioni operative)
-    $u = str_richiedi('str_personale', 'L');
+    $u = pers_richiedi('str_personale', 'L');
     $id = (int)($_GET['id'] ?? 0);
     $x = db()->query("SELECT d.*, t.speciale FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.id = $id")->fetch();
     if (!$x || $x['speciale'] !== 'ods') errore('Ordine di servizio non trovato.', 404);
@@ -4316,7 +4316,7 @@ case 'str_ods_stampa':
     exit;
 
 case 'str_doctipo_salva':
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $in = input(); $id = (int)($in['id'] ?? 0);
     $CAMPI = ['data', 'scadenza', 'prevista', 'numero', 'ore', 'livello', 'rischio', 'tronco', 'contratto', 'categorie', 'stato', 'giudizio', 'limitazioni', 'tipo_contratto', 'ccnl', 'tag', 'descrizione'];
     $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 40, false, 'Gruppo') ?: 'Formazione', 'campi' => implode(',', array_values(array_intersect($CAMPI, (array)($in['campi'] ?? [])))),
@@ -6036,7 +6036,7 @@ case 'hr_cfg_salva':
     json_out(['ok' => true, 'config' => $c]);
 
 case 'str_campi_sensibili_salva':
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     if (!puo($u, 'str_dip_sensibili')) errore('Solo chi vede i dati sensibili decide quali campi lo sono.', 403);
     $v = array_values(array_intersect(array_keys(STR_DIP_CAMPI), (array)(input()['campi'] ?? [])));
     db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['str_campi_sensibili_' . AZ(), json_encode($v)]);
@@ -6044,7 +6044,7 @@ case 'str_campi_sensibili_salva':
     json_out(['ok' => true]);
 
 case 'str_doctipo_elimina':
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $id = (int)(input()['id'] ?? 0); della_azienda('str_doc_tipi', $id, 'Tipo');
     verifica_eliminabile('str_doc_tipi', $id, 'il tipo di documento', 'disattivalo invece di eliminarlo');
     db()->prepare('DELETE FROM str_doc_tipi WHERE id = ?')->execute([$id]);
@@ -6052,7 +6052,7 @@ case 'str_doctipo_elimina':
 
 case 'str_perstab_salva':
     // valori delle tabelle (mansioni, taglie, cittadinanze, …), alloggi, CCNL con livelli
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $in = input(); $cosa = (string)($in['cosa'] ?? ''); $id = (int)($in['id'] ?? 0); $az = AZ();
     if ($cosa === 'tabella') {
         $tipo = (string)($in['tipo'] ?? ''); if (!isset(STR_TABELLE_PERS[$tipo])) errore('Tabella non valida.');
@@ -6083,10 +6083,10 @@ case 'str_perstab_salva':
     json_out(['ok' => true, 'id' => $id]);
 
 case 'str_perstab_elimina':
-    $u = str_richiedi('str_personale', 'M');
+    $u = pers_richiedi('str_personale', 'M');
     $in = input(); $id = (int)($in['id'] ?? 0); $t = ['tabella' => 'str_tabelle', 'alloggio' => 'str_alloggi', 'ccnl' => 'str_ccnl'][$in['cosa'] ?? ''] ?? errore('Richiesta non valida.');
     della_azienda($t, $id, 'Elemento');
-    if ($t === 'str_tabelle' && (int)db()->query("SELECT COUNT(*) FROM v_dipendenti_strade WHERE FIND_IN_SET($id, dettagli_mansione)")->fetchColumn()) errore('Il valore è usato nei dettagli mansione di alcuni dipendenti.');
+    if ($t === 'str_tabelle' && (int)db()->query("SELECT COUNT(*) FROM dipendenti WHERE azienda_id = " . AZ() . " AND FIND_IN_SET($id, dettagli_mansione)")->fetchColumn()) errore('Il valore è usato nei dettagli mansione di alcuni dipendenti.');
     verifica_eliminabile($t, $id, 'l\'elemento', 'disattivalo invece di eliminarlo');
     if ($t === 'str_ccnl') elimina_allegati('str_ccnl', $id);
     db()->prepare("DELETE FROM $t WHERE id = ?")->execute([$id]);
@@ -7884,6 +7884,13 @@ function acc_divisione(array $u, int $id): array
 
 /* ================= divisione Strade e autostrade: funzioni di supporto ================= */
 /** Utente nella divisione Strade e autostrade (con il permesso sulla funzione, se indicata). */
+/** Anagrafica del personale: uguale nelle divisioni Strade e Facility. */
+function pers_richiedi(string $f, string $liv = 'L'): array
+{
+    $u = richiedi_perm($f, $liv); $d = divisione_corrente();
+    if (!$d || !in_array($d['codice'], ['strade', 'facility'], true)) errore('Entra in una divisione per usare l\'anagrafica del personale.', 403);
+    return $u;
+}
 function str_richiedi(string $f = '', string $liv = 'L'): array
 {
     $u = $f ? richiedi_perm($f, $liv) : richiedi();
@@ -8225,7 +8232,7 @@ function richiedi_acq(string $liv = 'L'): array
 function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
 {
     if (isset(STR_ALLEGATI[$tipo])) {
-        $d = divisione_corrente(); if (!$d || $d['codice'] !== 'strade') return 'N';
+        $d = divisione_corrente(); if (!$d || ($d['codice'] !== 'strade' && !($d['codice'] === 'facility' && in_array($tipo, ['str_dipdoc', 'str_ccnl'], true)))) return 'N';
         if ($tipo === 'str_dipdoc') { $x = db()->query('SELECT d.dipendente_id, t.sensibile, t.speciale FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.id = ' . $ref)->fetch();
             if (!$x) errore('Documento non trovato.', 404); str_dip_visibile($u, (int)$x['dipendente_id']);
             if ((int)$x['sensibile'] && !puo($u, 'str_dip_sensibili')) return 'N';
