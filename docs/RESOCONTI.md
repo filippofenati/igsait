@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v170 — 03/12/2026 — Project: mezzi, attrezzature e dipendenti (prova)
+
+Pubblicata (schema 108), solo tabelle nuove. In produzione fatta **solo la prova**, nulla scritto nelle anagrafiche.
+- **Mezzi e attrezzature** (657 in Project): 470 mezzi e 25 attrezzature già presenti da aggiornare (codice, costo, categoria, fine utilizzo, titolo di possesso, centro di costo dell'officina; descrizione, targa e stato restano quelli del programma). Nuovi: 84 mezzi e 23 attrezzature (molti a noleggio, es. PLE, e mezzi «Proprietà/Noleggio GSA»), più 50 tra categorie e titoli di possesso. Non importati: 51 generici/fittizi, 2 dismessi, 1 «non utilizzare», la scorta d'officina.
+- **Dipendenti** (1.151 in Project): 653 già presenti da aggiornare (codice, dati mancanti come indirizzo/telefono, sede, costi orari diurno e notturno, date di Project); nomi e stato non si toccano. Nessuno nuovo da creare: chi è attivo in Project è già nel programma.
+  - Non importati: 40 della sede «Pulizie» (Facility); 2 persone già presenti con un altro codice Project (rapporti diversi).
+  - Avvisi da verificare: 22 date di nascita diverse, 5 codici fiscali diversi, 7 risultano cessati in Project ma in forza nel programma.
+- Schede mezzo/attrezzatura e dipendente: riquadro «Dati da Project» (costi orari visibili solo con il permesso sugli importi).
+- Definitive dopo l'OK di Filippo.
+
 ## 03/12/2026 — importazioni definitive: tabelle di base, clienti e fornitori, articoli
 
 Eseguite su richiesta di Filippo («procedi tu»), dopo un backup del database (db_20261203_175805_schema107) e una prova prima di ogni definitiva:

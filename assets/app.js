@@ -4513,6 +4513,19 @@ function renderStrComm(){
      <td class="num">${(c.contatti||[]).length||""}</td><td class="num">${c.nContratti||""}</td><td class="num">${c.nCantieri||""}</td><td>${c.ancheFacility?"Sì":""}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">Nessun committente.</td></tr>`}</tbody></table></div></div>`;
 }
 /** Dati amministrativi presi da Project (sola lettura: si cambiano in Project e arrivano con l'importazione). */
+function prjDipHtml(a){
+  if(!a)return "";
+  const eu=v=>v==null?"":new Intl.NumberFormat("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)+" €";
+  const r=[["Sede",a.sede],["Assunzione",a.assunzione?itDate(a.assunzione):""],["Cessazione",a.cessazione?itDate(a.cessazione):""],["Costo orario",eu(a.costoOrario)],["Costo orario notturno",eu(a.costoNotturno)],["Voce di spesa",a.voceSpesa]].filter(x=>x[1]);
+  return r.length?`<fieldset class="wide"><legend>Dati da Project <small class="note">(aggiornati il ${itDate(String(a.aggiornato).slice(0,10))}; si cambiano in Project)</small></legend>
+    <table class="simple"><tbody>${r.map(([l,v])=>`<tr><th>${l}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table></fieldset>`:"";
+}
+function prjRisHtml(a){
+  if(!a)return "";
+  const r=[["Categoria",a.categoria],["Titolo di possesso",a.possesso],["Centro di costo dell'officina",a.centroCosto]].filter(x=>x[1]);
+  return r.length?`<fieldset class="wide"><legend>Dati da Project <small class="note">(aggiornati il ${itDate(String(a.aggiornato).slice(0,10))}; si cambiano in Project)</small></legend>
+    <table class="simple"><tbody>${r.map(([l,v])=>`<tr><th>${l}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table></fieldset>`:"";
+}
 function ammArtHtml(a){
   if(!a)return "";
   const r=[["Classe",a.classe],["Sottoclasse",a.sottoclasse],["Tipologia",a.tipologia],["Voce di spesa",a.voceSpesa],["Marca",a.marca]].filter(x=>x[1]);
@@ -4943,6 +4956,7 @@ function renderSrsEd(){
      <label class="chk"><input type="checkbox" id="srAtt" ${ed.attivo!==0?"checked":""} ${dis}> Attivo</label>
      <label class="wide">Note<textarea id="srNote" rows="2" ${dis}>${esc(ed.note||"")}</textarea></label>
      ${gruppi.filter(gr=>gr!=="Gru"||isGru).map(sez).join("")}
+     ${prjRisHtml(ed.prj)}
      <div class="wide"><b style="font-size:13px">Cosa serve per guidarlo / usarlo</b> <span class="note">(patente con categoria, abilitazioni: verificate sui documenti del dipendente nella programmazione e nei documenti prestazione)</span>
        <table class="simple">${(ed.abilitazioni||[]).map((a,i)=>{const t=R.tipiDoc.find(x=>x.id===a.tipoId);return `<tr><td><select data-srab="${i}" data-nosearch="1" ${dis}>${R.tipiDoc.map(x=>`<option value="${x.id}" ${x.id===a.tipoId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></td><td>${t&&t.speciale==="patente"?`<select data-srcat="${i}" data-nosearch="1" ${dis}><option value="">qualsiasi categoria</option>${R.categoriePatente.map(c=>`<option ${c===a.categoria?"selected":""}>${c}</option>`).join("")}</select>`:""}</td><td>${M?`<button class="btn small danger" type="button" data-srabd="${i}">✕</button>`:""}</td></tr>`}).join("")}</table>
        ${M?`<button class="btn small" type="button" id="srAbAdd">+ Requisito</button>`:""}</div>
@@ -5557,6 +5571,7 @@ function renderPdScheda(){
      </div><p class="note" style="margin:2px 0 0">Senza luogo fisso la timbratura si confronta con le coordinate del cantiere scelto.</p></div>
     <label>Stato${D.statoDaDate?` <small class="note" title="Lo stato lo decidono le date dei documenti del contratto (assunzione, proroga, trasformazione, cessazione): per cambiarlo modifica quei documenti">· dalle date del contratto</small>`:""}<select id="dpStato" data-nosearch="1" ${ro||D.statoDaDate?"disabled":""}>${[["in_forza","In forza"],["assunzione_programmata","Assunzione programmata"],["potenziale","Potenziale (candidato)"],["cessato","Cessato"]].map(([k,v])=>`<option value="${k}" ${D.stato===k?"selected":""}>${v}</option>`).join("")}</select></label>
     ${cs("note",`<label class="wide">Note${lk("note")}<textarea id="dpNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>`,"Note")}
+    ${prjDipHtml(D.prj)}
     <div class="actions wide">${D.id&&M?`<button class="btn danger" type="button" id="dpDel">Elimina</button>`:""}<button class="btn back" type="button" id="pdBack2">Annulla</button>${M?`<button class="btn primary" type="submit">Salva anagrafica</button>`:""}</div>
    </form>
    <div class="frm">${D.id?albero:`<p class="note wide">Salva l'anagrafica per aggiungere documenti, formazione e permessi.</p>`}</div></div>`;

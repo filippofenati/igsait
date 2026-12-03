@@ -240,6 +240,14 @@ case 'project_corsa':
     $e = db()->prepare("SELECT oggetto, codice, descrizione, azione, dettaglio, motivo FROM prj_corse_righe WHERE corsa_id = ? AND (azione = 'scarto' OR id % 400 = 0) LIMIT 200"); $e->execute([$r['id']]);
     esci(['ok' => true, 'corsa' => $r, 'conteggi' => $q->fetchAll(PDO::FETCH_ASSOC), 'esempi' => $e->fetchAll(PDO::FETCH_ASSOC)]);
 
+case 'project_corsa_rapporto':
+    // rapporto di una corsa già fatta (sola lettura): conteggi per motivo e righe con un motivo
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    $id = (int)($in['id'] ?? 0);
+    $q = db()->prepare('SELECT oggetto, azione, LEFT(motivo, 60) m, COUNT(*) n FROM prj_corse_righe WHERE corsa_id = ? GROUP BY oggetto, azione, m ORDER BY n DESC'); $q->execute([$id]);
+    $e = db()->prepare("SELECT oggetto, codice, descrizione, azione, LEFT(dettaglio, 400) dettaglio, motivo FROM prj_corse_righe WHERE corsa_id = ? AND motivo <> '' AND motivo NOT LIKE 'collegato per codice.' LIMIT 500"); $e->execute([$id]);
+    esci(['ok' => true, 'gruppi' => $q->fetchAll(PDO::FETCH_ASSOC), 'righe' => $e->fetchAll(PDO::FETCH_ASSOC)]);
+
 case 'rec_chiave':
     // chiave segreta delle API di Record Italia (GPS) salvata cifrata nelle impostazioni dell'azienda: non torna mai indietro
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';

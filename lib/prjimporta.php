@@ -13,6 +13,8 @@ const PRJI_ARCHIVI = [
     'centri' => ['Centri di costo', 'cdcedili: codici con lettere (parco mezzi, generali, magazzino, immobili, officina…)'],
     'basi' => ['Tabelle di base', 'canvds voci di spesa, conti piano dei conti, pagament condizioni di pagamento, aliquote IVA, banche dell\'azienda'],
     'soggetti' => ['Clienti e fornitori', 'anagrafe (C… clienti, F… fornitori) con banche d\'appoggio (banclist): dati anagrafici e amministrativi'],
+    'mezzi' => ['Mezzi e attrezzature', 'mezzi: codice Project, costo, categoria (catmezzi), titolo di possesso (tipimez), centro di costo dell\'officina, fine utilizzo; nuovi esclusi i fittizi e i dismessi'],
+    'dipendenti' => ['Dipendenti', 'dipendenti: codice Project, dati mancanti (indirizzo, telefono, nascita), sede, costi orari diurno e notturno (costi); nuovi solo se in forza in Project'],
     'articoli' => ['Articoli', 'magart: articoli usati dal 2026 (magazzino, officina, ODL, dotazioni, ultimo acquisto) con classi (u_classi, u_subcls, magcls), voce di spesa e ultimo fornitore con prezzo'],
 ];
 const PRJI_AZIONI = ['nuovo' => 'Nuovo', 'aggiorna' => 'Da aggiornare', 'scarto' => 'Scartato', 'uguale' => 'Uguale'];
@@ -175,6 +177,147 @@ function prji_amm_scrivi(int $az, string $tab, int $id, array $w, string $chi): 
 }
 /** Articoli da importare: quelli usati da questa data (movimenti di magazzino, officina, ODL, dotazioni o ultimo acquisto/vendita). */
 const PRJI_ART_DAL = '2026-01-01';
+/**
+ * v108: dati di Project di mezzi, attrezzature e dipendenti in tabelle proprie (una riga per risorsa, chiave = id): `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm`;
+ * categorie e titoli di possesso dei mezzi in `mezzi_classi`.
+ */
+function prji_tabelle_5(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mezzi_classi (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(12) NOT NULL, tipo ENUM('categoria','possesso') NOT NULL,
+        descrizione VARCHAR(120) NOT NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY u_mcl (azienda_id, codice),
+        CONSTRAINT fk_mcl_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
+    foreach (['mezzi' => ['mezzo_id', 'mam'], 'attrezzature' => ['attrezzatura_id', 'aam2']] as $tb => [$col, $p])
+        $pdo->exec("CREATE TABLE IF NOT EXISTS {$tb}_amm ($col INT PRIMARY KEY, categoria_id INT NULL, possesso_id INT NULL, centro_costo_id INT NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+            CONSTRAINT fk_{$p}_x FOREIGN KEY ($col) REFERENCES $tb(id) ON DELETE CASCADE, CONSTRAINT fk_{$p}_cat FOREIGN KEY (categoria_id) REFERENCES mezzi_classi(id) ON DELETE SET NULL,
+            CONSTRAINT fk_{$p}_pos FOREIGN KEY (possesso_id) REFERENCES mezzi_classi(id) ON DELETE SET NULL, CONSTRAINT fk_{$p}_cdc FOREIGN KEY (centro_costo_id) REFERENCES centri_costo(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS dipendenti_amm (dipendente_id INT PRIMARY KEY, sede VARCHAR(60) NOT NULL DEFAULT '', costo_codice VARCHAR(10) NOT NULL DEFAULT '', costo_orario DECIMAL(10,4) NULL,
+        costo_notturno_codice VARCHAR(10) NOT NULL DEFAULT '', costo_notturno DECIMAL(10,4) NULL, voce_spesa_id INT NULL, assunzione DATE NULL, cessazione DATE NULL, aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+        CONSTRAINT fk_dam_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE, CONSTRAINT fk_dam_vds FOREIGN KEY (voce_spesa_id) REFERENCES voci_spesa(id) ON DELETE SET NULL) $T");
+}
+/** Scrive (inserisce o aggiorna) la riga di una tabella di estensione con chiave = id della risorsa. */
+/** Data di nascita: Project a volte scrive l'anno con il secolo sbagliato (2066 per 1966). */
+function prji_nascita($v): ?string { $d = prji_data($v); return $d && $d > gmdate('Y-m-d') ? sprintf('%04d', (int)substr($d, 0, 4) - 100) . substr($d, 4) : $d; }
+function prji_ext(string $tab, string $col, int $id, array $w, string $chi): void
+{
+    $c = [$col => $id] + $w + ['aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi];
+    db()->prepare("INSERT INTO $tab (" . implode(', ', array_keys($c)) . ') VALUES (' . implode(', ', array_fill(0, count($c), '?')) . ') ON DUPLICATE KEY UPDATE '
+        . implode(', ', array_map(fn($k) => "$k = VALUES($k)", array_diff(array_keys($c), [$col]))))->execute(array_values($c));
+}
+/** Differenze tra i valori nuovi e quelli registrati (numeri con tolleranza). */
+function prji_diff(array $v, ?array $g): array
+{
+    $D = []; foreach ($v as $k => $x) { $p = $g[$k] ?? null;
+        if (is_numeric($x) && is_numeric($p) ? abs((float)$x - (float)$p) > 0.0101 : (string)$x !== (string)$p) $D[$k] = [$p, $x]; }
+    return $D;
+}
+const PRJI_MZ_ATTR = ['AT01', 'ME01', 'MP01', 'TR01', 'RA01'];   // categorie di Project che diventano attrezzature (le altre mezzi)
+/** Targa nel formato del programma (AB 123 CD); se non è una targa italiana resta com'è. */
+function prji_targa(string $t): string { $t = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $t)); return preg_match('/^([A-Z]{2})(\d{3})([A-Z]{2})$/', $t, $m) ? "$m[1] $m[2] $m[3]" : $t; }
+/**
+ * Corsa di mezzi e attrezzature. Esistenti (per codice Project): si aggiornano solo i dati di Project (costo, categoria, fine utilizzo, possesso, centro di costo dell'officina);
+ * descrizione, targa e stato restano quelli del programma. Nuovi: esclusi i fittizi/generici, la scorta d'officina, i dismessi e quelli «non utilizzare»; categorie di attrezzatura → attrezzature.
+ */
+function prji_mezzi(int $az, bool $scrivi, string $chi, callable $riga): array
+{
+    $pdo = db(); $n = ['nuovo' => 0, 'aggiorna' => 0, 'uguale' => 0, 'scarto' => 0]; $t = fn($v, $l = 120) => mb_substr(prji_t($v), 0, $l);
+    $K = [];
+    foreach (prji_righe('catmezzi') as $d) if (($c = (string)($d['CODICE'] ?? '')) !== '') $K['C-' . $c] = ['tipo' => 'categoria', 'descrizione' => prji_frase($t($d['DESCRIZION'] ?? '')) ?: $c, 'attivo' => 1];
+    foreach (prji_righe('tipimez') as $d) if (($c = (string)($d['CODICE'] ?? '')) !== '') $K['P-' . $c] = ['tipo' => 'possesso', 'descrizione' => prji_frase($t($d['DESCRIZION'] ?? '')) ?: $c, 'attivo' => 1];
+    foreach (prji_base_tab($az, 'mezzi_classi', $K, $scrivi, $chi, $riga) as $k => $v) $n[$k] += $v;
+    $CL = $scrivi ? [] : array_combine(array_keys($K), array_keys($K));   // nella prova le classi nuove non hanno ancora un id: si mostra il codice
+    foreach ($pdo->query("SELECT id, codice FROM mezzi_classi WHERE azienda_id = $az") as $r) $CL[$r['codice']] = (int)$r['id'];
+    $CDC = []; foreach ($pdo->query("SELECT id, codice FROM centri_costo WHERE azienda_id = $az") as $r) $CDC[$r['codice']] = (int)$r['id'];
+    $G = [];
+    foreach (['mezzi' => 'mezzo_id', 'attrezzature' => 'attrezzatura_id'] as $tb => $col)
+        foreach ($pdo->query("SELECT x.*, m.categoria_id, m.possesso_id, m.centro_costo_id, m.$col amm FROM $tb x LEFT JOIN {$tb}_amm m ON m.$col = x.id WHERE x.azienda_id = $az AND x.codice_project IS NOT NULL AND x.codice_project <> ''") as $r)
+            $G[ltrim($r['codice_project'], "'")] = [$tb, $col, $r];
+    $COD = ['mezzi' => array_flip($pdo->query("SELECT codice FROM mezzi WHERE azienda_id = $az")->fetchAll(PDO::FETCH_COLUMN)), 'attrezzature' => array_flip($pdo->query("SELECT codice FROM attrezzature WHERE azienda_id = $az")->fetchAll(PDO::FETCH_COLUMN))];
+    $oggi = gmdate('Y-m-d');
+    foreach (prji_righe('mezzi') as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue;
+        $desc0 = prji_t($d['DESCRIZION'] ?? ''); $cat = (string)($d['CATEGORIA'] ?? ''); $tm = (string)($d['TIPOMEZ'] ?? '');
+        $fine = !empty($d['FLUTIL']) ? prji_data($d['DATFUT'] ?? null) : null;
+        $v = ['costo_project' => round((float)($d['COSTORARIO'] ?? 0), 4) ?: null, 'categoria_project' => mb_substr($cat, 0, 10), 'fine_utilizzo_project' => $fine];
+        $w = ['categoria_id' => $CL['C-' . $cat] ?? null, 'possesso_id' => $CL['P-' . $tm] ?? null, 'centro_costo_id' => $CDC[(string)($d['U_CDCOFF'] ?? '')] ?? null];
+        if ($x = $G[$c] ?? null) { [$tb, $col, $g] = $x;
+            $D = prji_diff($v, $g); if ($g['codice_project'] !== $c) $D['codice_project'] = [$g['codice_project'], $c];
+            $DA = $g['amm'] ? prji_diff($w, $g) : array_map(fn($y) => [null, $y], $w);
+            if (!$D && !$DA) { $n['uguale']++; continue; }
+            $n['aggiorna']++; $riga($tb === 'mezzi' ? 'mezzo' : 'attrezzatura', $c, $g['descrizione'], 'aggiorna', $D + $DA, $fine && $fine <= $oggi && $g['stato'] === 'in_forza' ? "dismesso in Project dal $fine: nel programma è ancora in forza" : '');
+            if ($scrivi) { if ($D) $pdo->prepare("UPDATE $tb SET " . implode(', ', array_map(fn($k) => "$k = ?", array_keys($D))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_column($D, 1), [$chi, $g['id']]));
+                prji_ext("{$tb}_amm", $col, (int)$g['id'], $w, $chi); }
+            continue;
+        }
+        // nuovo
+        $perche = $tm === '11' ? 'generico o fittizio in Project' : ($tm === 'SC' || $cat === 'SCORTA' ? 'scorta d\'officina' : ($fine ? "non più utilizzato dal $fine" : (stripos($desc0, 'NON UTILIZZARE') !== false ? 'segnato «non utilizzare» in Project' : '')));
+        if ($perche) { $n['scarto']++; $riga('mezzo', $c, $desc0, 'scarto', null, "non importato: $perche"); continue; }
+        $tb = in_array($cat, PRJI_MZ_ATTR, true) ? 'attrezzature' : 'mezzi'; $col = $tb === 'mezzi' ? 'mezzo_id' : 'attrezzatura_id';
+        [$pre, $resto] = array_pad(explode('_', $desc0, 2), 2, '');
+        $mod = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($d['MODELLO'] ?? ''))); $targa = '';
+        $matr = $t($d['MATRICOLA'] ?? '', 60);
+        if ($resto !== '' && strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $pre)) === $mod) { $desc = $resto;   // «TARGA_descrizione»: targhe (AB123CD, macchine AB123C/XA006HFO) nella targa, altri codici nella matricola
+            if (preg_match('/^[A-Z]{2}\d{3}[A-Z0-9]{1,3}$/', $mod)) $targa = prji_targa($pre); elseif ($matr === '') $matr = mb_substr(prji_t($pre), 0, 60); } else $desc = $desc0;
+        $desc = mb_substr(maiusc_ragione($desc), 0, 200); $cod = isset($COD[$tb][$c]) ? 'P' . $c : $c;
+        $n['nuovo']++; $riga($tb === 'mezzi' ? 'mezzo' : 'attrezzatura', $c, ($targa ? "$targa · " : '') . $desc, 'nuovo', null, '');
+        if ($scrivi) { $cols = ['azienda_id' => $az, 'codice' => $cod, 'descrizione' => $desc, 'codice_project' => $c, 'matricola' => $matr, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi] + $v
+                + ($tb === 'mezzi' ? ['targa' => $targa] : []);
+            $pdo->prepare("INSERT INTO $tb (" . implode(', ', array_keys($cols)) . ') VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')')->execute(array_values($cols)); $id = (int)$pdo->lastInsertId();
+            anag_div($tb, $id, 'strade', $az); prji_ext("{$tb}_amm", $col, $id, $w, $chi); }
+    }
+    return $n;
+}
+/**
+ * Corsa dei dipendenti. Esistenti (codice Project, poi codice fiscale): si scrive il codice Project e si completano solo i dati mancanti (codice fiscale, nascita, indirizzo, telefono)
+ * delle persone della divisione Strade; nomi e stato non si toccano (lo stato viene dai documenti del contratto). In `dipendenti_amm`: sede, costi orari diurno e notturno, voce di spesa, date di Project.
+ * Nuovi: solo se attivi in Project e non cessati, nella divisione Strade; la sede «Pulizie» (Facility) non si importa.
+ */
+function prji_dipendenti(int $az, bool $scrivi, string $chi, callable $riga): array
+{
+    $pdo = db(); $n = ['nuovo' => 0, 'aggiorna' => 0, 'uguale' => 0, 'scarto' => 0]; $t = fn($v, $l = 200) => mb_substr(prji_t($v), 0, $l); $oggi = gmdate('Y-m-d');
+    $SEDI = []; foreach (prji_righe('dipcat') as $d) $SEDI[(string)($d['CODICE'] ?? '')] = maiusc_ragione($t($d['DESCRIZION'] ?? '', 60));
+    $COSTI = []; foreach (prji_righe('costi') as $d) $COSTI[(string)($d['CODICE'] ?? '')] = $d;
+    $VDS = []; foreach ($pdo->query("SELECT id, codice FROM voci_spesa WHERE azienda_id = $az") as $r) $VDS[(string)$r['codice']] = (int)$r['id'];
+    $G = []; $byCp = []; $byCf = [];
+    foreach ($pdo->query("SELECT d.*, (SELECT GROUP_CONCAT(dv.codice) FROM dipendenti_divisioni x JOIN divisioni dv ON dv.id = x.divisione_id WHERE x.dipendente_id = d.id) divs, m.dipendente_id amm, m.sede, m.costo_codice, m.costo_orario,
+        m.costo_notturno_codice, m.costo_notturno, m.voce_spesa_id, m.assunzione, m.cessazione FROM dipendenti d LEFT JOIN dipendenti_amm m ON m.dipendente_id = d.id WHERE d.azienda_id = $az") as $r) {
+        $G[(int)$r['id']] = $r; if ($r['codice_project']) $byCp[ltrim($r['codice_project'], "'")] = (int)$r['id']; if ($r['codice_fiscale']) $byCf[strtoupper($r['codice_fiscale'])][] = (int)$r['id']; }
+    $P = prji_righe('dipendenti'); $PC = array_flip(array_map(fn($d) => (string)($d['CODICE'] ?? ''), $P)); $attivo = fn($d) => !empty($d['STATO']) && (!prji_data($d['LICENZIAM'] ?? null) || prji_data($d['LICENZIAM']) >= $oggi);
+    usort($P, fn($a, $b) => [$attivo($b), (string)($b['DTASSUN'] ?? '')] <=> [$attivo($a), (string)($a['DTASSUN'] ?? '')]);   // per lo stesso codice fiscale vale prima il rapporto attivo, poi il più recente
+    $presi = [];
+    foreach ($P as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue; $cf = strtoupper(prji_t($d['CODFISC'] ?? ''));
+        $id = $byCp[$c] ?? null; $come = 'codice';
+        if (!$id && $cf !== '' && count($byCf[$cf] ?? []) === 1 && isset($G[$byCf[$cf][0]])) { $x = $byCf[$cf][0]; $cpx = ltrim((string)$G[$x]['codice_project'], "'");
+            if (!isset($presi[$x]) && ($cpx === '' || !isset($PC[$cpx]))) { $id = $x; $come = 'codice fiscale'; } }
+        if ($id && isset($presi[$id])) continue;   // rapporto precedente della stessa persona
+        $nome = $t($d['DESCRIZION'] ?? '');
+        $cs = $COSTI[(string)($d['CODCOSTO'] ?? '')] ?? null; $cn = $COSTI[(string)($d['CODCOSTOST'] ?? '')] ?? null;
+        $w = ['sede' => $SEDI[(string)($d['CATEGORIA'] ?? '')] ?? '', 'costo_codice' => (string)($d['CODCOSTO'] ?? ''), 'costo_orario' => $cs ? round((float)$cs['COSTORARIO'], 4) : null,
+              'costo_notturno_codice' => (string)($d['CODCOSTOST'] ?? ''), 'costo_notturno' => $cn ? round((float)$cn['COSTORARIO'], 4) : null, 'voce_spesa_id' => $cs ? ($VDS[(string)($cs['VDS'] ?? '')] ?? null) : null,
+              'assunzione' => prji_data($d['DTASSUN'] ?? null), 'cessazione' => prji_data($d['LICENZIAM'] ?? null)];
+        $v = ['codice_fiscale' => $cf, 'data_nascita' => prji_nascita($d['DTNASC'] ?? null), 'indirizzo' => maiusc_luogo($t($d['INDIRIZ'] ?? '')), 'cap' => $t($d['CAP'] ?? '', 10), 'comune' => maiusc_luogo($t($d['LOCALITA'] ?? '', 100)),
+              'provincia' => strtoupper($t($d['PROV'] ?? '', 4)), 'telefono' => $t($d['CELLDIP'] ?? '', 40) ?: $t($d['TELDIP'] ?? '', 40)];
+        if ($id) { $presi[$id] = 1; $g = $G[$id]; $strade = in_array('strade', explode(',', (string)$g['divs']), true);
+            $D = []; if (ltrim((string)$g['codice_project'], "'") !== $c || $g['codice_project'] !== $c) $D['codice_project'] = [$g['codice_project'], $c];
+            if ($strade) foreach ($v as $k => $x) if ($x !== null && $x !== '' && ($g[$k] === null || $g[$k] === '') && ($k !== 'indirizzo' || preg_match('/\d|\s\S{3,}/u', $x))) $D[$k] = [$g[$k], $x];   // solo i dati mancanti (non un «Via» da solo)
+            $avv = []; if ($cf !== '' && $g['codice_fiscale'] !== '' && strtoupper($g['codice_fiscale']) !== $cf) $avv[] = "codice fiscale diverso in Project ($cf)";
+            if ($v['data_nascita'] && $g['data_nascita'] && $g['data_nascita'] !== $v['data_nascita']) $avv[] = 'data di nascita diversa in Project (' . $v['data_nascita'] . ')';
+            if (!$attivo($d) && $g['stato'] === 'in_forza' && $w['cessazione']) $avv[] = 'cessato in Project il ' . $w['cessazione'];
+            $DA = $g['amm'] ? prji_diff($w, $g) : array_map(fn($y) => [null, $y], array_filter($w, fn($y) => $y !== null && $y !== ''));
+            if (!$D && !$DA) { $n['uguale']++; if ($avv) $riga('dipendente', $c, $g['cognome'] . ' ' . $g['nome'], 'uguale', null, implode('; ', $avv)); continue; }
+            $n['aggiorna']++; $riga('dipendente', $c, $g['cognome'] . ' ' . $g['nome'], 'aggiorna', $D + $DA, trim("collegato per $come. " . implode('; ', $avv)));
+            if ($scrivi) { if ($D) $pdo->prepare('UPDATE dipendenti SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($D))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_column($D, 1), [$chi, $id]));
+                prji_ext('dipendenti_amm', 'dipendente_id', $id, $w, $chi); }
+            continue;
+        }
+        if (!$attivo($d)) continue;   // non attivo in Project e non nel programma: niente da fare
+        if ($cf !== '' && isset($byCf[$cf])) { $n['scarto']++; $riga('dipendente', $c, $nome, 'scarto', null, 'persona già nel programma con un altro codice Project (' . implode(', ', array_map(fn($i) => isset($G[$i]) ? $G[$i]['codice_project'] : 'importato ora', $byCf[$cf])) . ')'); continue; }
+        if (mb_strtoupper($w['sede']) === 'PULIZIE') { $n['scarto']++; $riga('dipendente', $c, $nome, 'scarto', null, 'sede Pulizie (Facility): non importato'); continue; }
+        $n['nuovo']++; $riga('dipendente', $c, maiusc_nome($nome), 'nuovo', null, $w['sede']);
+        if ($scrivi) { $sx = strlen($cf) === 16 ? ((int)substr($cf, 9, 2) > 40 ? 'F' : 'M') : '';
+            $id = dip_scrivi(0, ['nominativo' => maiusc_nome($nome), 'codice_project' => $c, 'sesso' => $sx, 'stato' => 'in_forza', 'note' => $t($d['NOTE'] ?? '', 500)] + array_filter($v, fn($y) => $y !== null && $y !== ''), 'strade', $az, $chi);
+            if ($cf !== '') $byCf[$cf][] = $id; $presi[$id] = 1; prji_ext('dipendenti_amm', 'dipendente_id', $id, $w, $chi); }
+    }
+    return $n;
+}
 const PRJI_ART_UM = ['NR' => 'n', 'N' => 'n', 'NUM' => 'n', 'ORE' => 'h', 'H' => 'h', 'HH' => 'h'];
 /** Categoria dell'articolo dalla classe di Project (10 consumo, 20 ricambi, 30/40/50/80 attrezzatura, 60/70 servizi). */
 /** Frase con lo stile IGSA: niente tutto maiuscolo, prima lettera maiuscola. */
@@ -412,7 +555,7 @@ function prji_centri(int $az, bool $scrivi, string $chi, callable $riga): array
 function prji_corsa(int $az, string $archivio, bool $definitiva, string $chi): array
 {
     if (!isset(PRJI_ARCHIVI[$archivio])) errore('Archivio non previsto.');
-    $serve = ['basi' => 'conti', 'soggetti' => 'anagrafe', 'articoli' => 'magart'][$archivio] ?? 'cdcedili';
+    $serve = ['basi' => 'conti', 'soggetti' => 'anagrafe', 'articoli' => 'magart', 'mezzi' => 'mezzi', 'dipendenti' => 'dipendenti'][$archivio] ?? 'cdcedili';
     if (!(int)db()->query("SELECT COUNT(*) FROM prj_rec WHERE tabella = '$serve'")->fetchColumn()) errore("La copia di Project non ha ancora la tabella $serve: fai prima un giro dell'agente.");
     @set_time_limit(600); $t = microtime(true); $pdo = db();
     $pdo->prepare('INSERT INTO prj_corse (azienda_id, archivio, tipo, creato, creato_da, esito) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?, ?)')->execute([$az, $archivio, $definitiva ? 'definitiva' : 'prova', $chi, 'in corso']);
@@ -423,7 +566,7 @@ function prji_corsa(int $az, string $archivio, bool $definitiva, string $chi): a
         $buf[] = [$og, $cod, mb_substr($desc, 0, 255), $az2, $det ? json_encode($det, JSON_UNESCAPED_UNICODE) : null, mb_substr($motivo, 0, 500)]; if (count($buf) >= 300) $flush(); };
     try {
         if ($definitiva) $pdo->beginTransaction();
-        $n = ['cdc' => 'prji_cdc', 'centri' => 'prji_centri', 'basi' => 'prji_basi', 'soggetti' => 'prji_soggetti', 'articoli' => 'prji_articoli'][$archivio]($az, $definitiva, $chi, $riga);
+        $n = ['cdc' => 'prji_cdc', 'centri' => 'prji_centri', 'basi' => 'prji_basi', 'soggetti' => 'prji_soggetti', 'articoli' => 'prji_articoli', 'mezzi' => 'prji_mezzi', 'dipendenti' => 'prji_dipendenti'][$archivio]($az, $definitiva, $chi, $riga);
         if ($definitiva) $pdo->commit();
         $flush();
         $pdo->prepare("UPDATE prj_corse SET durata = ?, riepilogo = ?, esito = 'ok' WHERE id = ?")->execute([round(microtime(true) - $t, 1), json_encode($n), $id]);

@@ -6,7 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v169 — 03/12/2026 — dati amministrativi in due tabelle, articoli da Project (schema 107)
+### v170 — 03/12/2026 — Project: mezzi, attrezzature e dipendenti (schema 108)
+
+- **Schema 108 (`prji_tabelle_5`)**: `mezzi_classi` (categorie catmezzi «C-», titoli di possesso tipimez «P-»), `mezzi_amm` e `attrezzature_amm` (chiave = id: categoria, possesso, centro di costo dell'officina FK `centri_costo`), `dipendenti_amm` (chiave = id: sede, codici e costi orari diurno/notturno da `costi`, voce di spesa, assunzione e cessazione di Project).
+- **Corsa «mezzi»** (`prji_mezzi`): esistenti per codice Project (anche in attrezzature): si aggiornano solo costo, categoria e fine utilizzo di Project + estensione; descrizione, targa e stato del programma restano. Nuovi esclusi i generici/fittizi (tipo 11), la scorta d'officina, i dismessi e i «non utilizzare»; categorie AT01/ME01/MP01/TR01/RA01 → attrezzature; «TARGA_descrizione» divisa (targhe nella targa, altri codici nella matricola); divisione Strade.
+- **Corsa «dipendenti»** (`prji_dipendenti`): abbinamento per codice Project (anche con l'apostrofo iniziale dell'importazione Excel), poi codice fiscale; per la stessa persona con più rapporti vale quello attivo o più recente. Si scrive il codice e si completano solo i dati vuoti (codice fiscale, nascita con correzione del secolo `prji_nascita`, indirizzo, CAP, comune, provincia, telefono) delle persone della divisione Strade; nomi e stato non si toccano. Avvisi per codice fiscale o nascita diversi e cessati in Project. Nuovi solo se attivi in Project (con `dip_scrivi`, cognome e nome divisi con il codice fiscale); sede «Pulizie» (Facility) non importata.
+- Schede: mezzo/attrezzatura e dipendente con il riquadro «Dati da Project» (i costi orari solo con il permesso sugli importi).
+- `aggiorna.php` `project_corsa_rapporto`: rapporto di una corsa (sola lettura).
+
+## v169 — 03/12/2026 — dati amministrativi in due tabelle, articoli da Project (schema 107)
 
 Richiesta di Filippo: dati aggiuntivi di clienti e fornitori in due tabelle distinte; articoli solo quelli usati nel 2026.
 - **Schema 107 (`prji_tabelle_4`)**: `clienti_amm` (chiave `cliente_id`: codice Project, nazione, persona fisica, PA, pagamento, IVA, conto, banca d'appoggio, IBAN) e `fornitori_amm` (chiave `fornitore_id`: codice Project, nazione, persona fisica, regime fiscale, ritenuta, pagamento, IVA, conto, banca d'appoggio, REA; IBAN in `fornitori.iban`). I dati di `anagrafiche_amm` (v106) si copiano e la tabella si toglie solo se copiata tutta (in produzione era vuota).
@@ -846,6 +854,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v166 | 03/12/2026 | 104 | api.php, assets/app.js, index.html |
 | v168 | 03/12/2026 | 106 | api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v169 | 03/12/2026 | 107 | api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
+| v170 | 03/12/2026 | 108 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

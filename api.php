@@ -3905,6 +3905,12 @@ case 'str_risorse':
         $abil = []; foreach (db()->query("SELECT ref_id, tipo_id, categoria FROM str_risorsa_abilitazioni WHERE genere = '$g'") as $a) $abil[(int)$a['ref_id']][] = ['tipoId' => (int)$a['tipo_id'], 'categoria' => $a['categoria']];
         $ar = []; foreach (db()->query("SELECT ref_id, area_id FROM str_risorsa_aree WHERE genere = '$g'") as $a) $ar[(int)$a['ref_id']][] = (int)$a['area_id'];
         $out[$k] = array_map(fn($x) => sq_risorsa_json($x, $g, $abil[(int)$x['id']] ?? [], $ar[(int)$x['id']] ?? []), $st->fetchAll());
+        if (tabella_esiste($t . '_amm')) {   // v170: dati di Project (categoria, titolo di possesso, centro di costo dell'officina), sola lettura
+            $col = $g === 'mezzo' ? 'mezzo_id' : 'attrezzatura_id'; $P = [];
+            foreach (db()->query("SELECT m.$col i, c.descrizione cat, p.descrizione pos, k.codice kc, k.descrizione kd, m.aggiornato FROM {$t}_amm m LEFT JOIN mezzi_classi c ON c.id = m.categoria_id LEFT JOIN mezzi_classi p ON p.id = m.possesso_id
+                LEFT JOIN centri_costo k ON k.id = m.centro_costo_id") as $r) $P[(int)$r['i']] = ['categoria' => $r['cat'], 'possesso' => $r['pos'], 'centroCosto' => $r['kc'] ? $r['kc'] . ' ' . $r['kd'] : null, 'aggiornato' => $r['aggiornato']];
+            foreach ($out[$k] as &$x) $x['prj'] = $P[$x['id']] ?? null; unset($x);
+        }
     }
     $an = []; foreach (db()->query("SELECT mezzo_id, COUNT(*) n, MAX(fermo) f FROM str_anomalie WHERE azienda_id = $az AND stato <> 'risolta' AND mezzo_id IS NOT NULL GROUP BY mezzo_id") as $a) $an[(int)$a['mezzo_id']] = ['n' => (int)$a['n'], 'fermo' => (int)$a['f']];
     foreach ($out['mezzi'] as &$m) $m['anomalie'] = $an[$m['id']] ?? null; unset($m);
@@ -4292,7 +4298,13 @@ case 'str_dip':
                 'livello' => $r['livello'], 'stato' => $r['stato'], 'registrato' => $r['registrato'], 'registratoDa' => $r['registrato_da']];
         foreach ($docs as &$x) $x['rinnovi'] = $R[$x['id']] ?? []; unset($x);
     }
-    json_out(['dipendente' => str_dip_json($d, str_dip_campi_nascosti($u)) + ['docs' => $docs, 'statoDaDate' => str_dip_stato_da_date((int)$d['id']) ? 1 : 0]]);
+    $prj = null;   // v170: dati di Project (sede, date, costi orari: i costi solo a chi vede gli importi)
+    if (tabella_esiste('dipendenti_amm') && ($r = db()->query('SELECT m.*, v.codice vc, v.descrizione vd FROM dipendenti_amm m LEFT JOIN voci_spesa v ON v.id = m.voce_spesa_id WHERE m.dipendente_id = ' . (int)$d['id'])->fetch())) {
+        $imp = puo($u, 'str_importi');
+        $prj = ['sede' => $r['sede'], 'assunzione' => $r['assunzione'] ?? '', 'cessazione' => $r['cessazione'] ?? '', 'aggiornato' => $r['aggiornato']]
+            + ($imp ? ['costoOrario' => $r['costo_orario'] === null ? null : (float)$r['costo_orario'], 'costoNotturno' => $r['costo_notturno'] === null ? null : (float)$r['costo_notturno'], 'voceSpesa' => $r['vc'] ? $r['vc'] . ' ' . $r['vd'] : null] : []);
+    }
+    json_out(['dipendente' => str_dip_json($d, str_dip_campi_nascosti($u)) + ['docs' => $docs, 'statoDaDate' => str_dip_stato_da_date((int)$d['id']) ? 1 : 0, 'prj' => $prj]]);
 
 case 'str_dip_salva':
     $u = pers_richiedi('str_personale', 'M');
