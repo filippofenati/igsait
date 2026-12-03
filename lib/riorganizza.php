@@ -137,6 +137,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 98) $pdo->exec("CREATE TABLE IF NOT EXISTS import_file (k CHAR(40) NOT NULL PRIMARY KEY, azienda_id INT NOT NULL, doc_id INT NOT NULL, nome VARCHAR(200) NOT NULL, dimensione BIGINT NOT NULL DEFAULT 0, data_doc DATE NULL, percorso VARCHAR(400) NOT NULL DEFAULT '',
         creato DATETIME NOT NULL, caricato DATETIME NULL, allegato_id INT NULL, ricevuti BIGINT NOT NULL DEFAULT 0, KEY k_imf_doc (doc_id), KEY k_imf_car (azienda_id, caricato)) $T");   // v98: file dei documenti del personale da caricare dalla cartella di rete
     if ($v < 99) { mz_tabelle($pdo, $T); foreach ($pdo->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) mz_inizializza((int)$az); }   // v99: documenti dei mezzi come quelli del personale, modelli e manuali, eventi dei mezzi nel calendario
+    if ($v < 100) migra_maiuscole($pdo, $T);   // v100: stile IGSA, niente tutto maiuscolo: nomi dei dipendenti, ragioni sociali, descrizioni di mezzi e attrezzature (valori di prima in conv_maiuscole)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

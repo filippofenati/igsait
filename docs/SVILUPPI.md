@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v156 — Stile IGSA formalizzato (docs/STILE_IGSA.md) e testi già salvati senza tutto maiuscolo (schema 100)
+- `lib/core.php`: `maiusc_frase()`, `maiusc_nome()`, `maiusc_ragione()` (sigle note in `MAIUSC_SIGLE`); `migra_maiuscole()` (v100) converte i valori tutti maiuscoli di dipendenti (cognome, nome), clienti e fornitori (ragione sociale), mezzi e attrezzature (descrizione) e registra prima/dopo in `conv_maiuscole`. Cognome e nome dei dipendenti e dei candidati si salvano con `maiusc_nome()` invece di `mb_strtoupper()`.
+- assets/app.js: `nomeProprio()` e `ragione()` accanto a `frase()` (scelta per campo con `tipoTesto()`); asterisco sui campi obbligatori (`segnaObbligatori()`); avviso delle modifiche non salvate (`modificheAperte()` in `showView()` e `beforeunload`); barra di caricamento delle richieste (`apiBarra()`); intestazioni fisse di `table.simple`.
+- Documentazione: `docs/STILE_IGSA.md` (testi, numeri e date, colori, elenchi, moduli, telefono, verifica prima del rilascio), richiamato da `docs/REGOLE_SVILUPPO.md` e dal README.
+
 ### v155 — Regole fisse di stile (docs/REGOLE_SVILUPPO.md)
 - Testi: `frase()` e ascoltatore `change` globale: il testo tutto maiuscolo nei campi di testo diventa maiuscola solo all'inizio (esclusi campi di codici, `data-maiusc`, `text-transform:uppercase`, liste, cognome e nome del dipendente; mantenute parole con cifre e sigle di 2-3 lettere).
 - Tabelle `table.simple` e `table.list`: righe e colonne alternate leggere (sovrapposte, non coprono i colori di stato; `table.nostripe` per escludere); righe alternate anche nella griglia ore.
@@ -756,6 +761,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v153 | 03/12/2026 | 98 | index.html |
 | v154 | 03/12/2026 | 99 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/mezzidoc.php, lib/riorganizza.php |
 | v155 | 03/12/2026 | 99 | assets/app.css, assets/app.js, index.html |
+| v156 | 03/12/2026 | 100 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -811,3 +811,8 @@ table.simple:not(.nostripe) tbody tr:nth-child(even)>td,table.list:not(.nostripe
 table.simple:not(.nostripe) tbody td:nth-child(even),table.list:not(.nostripe) tbody td:nth-child(even){box-shadow:inset 0 0 0 9999px rgba(16,42,67,.02)}
 table.cal tbody tr:nth-child(even)>td{box-shadow:inset 0 0 0 9999px rgba(16,42,67,.03)}
 .azioni-su{margin-bottom:4px;padding-bottom:6px;border-bottom:1px dashed var(--line)}
+.req{color:var(--bad);font-weight:700}
+#apiBar{position:fixed;top:0;left:0;height:3px;width:100%;z-index:9999;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,var(--accent),transparent);background-size:40% 100%;background-repeat:no-repeat;transition:opacity .2s}
+#apiBar.on{opacity:1;animation:apibar 1.1s linear infinite}
+@keyframes apibar{from{background-position:-40% 0}to{background-position:140% 0}}
+table.simple thead th{position:sticky;top:0;z-index:1;background:var(--surface)}

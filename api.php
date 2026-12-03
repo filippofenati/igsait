@@ -4204,7 +4204,7 @@ case 'str_dip_salva':
     if ($u['ruolo'] !== 'admin' && $u['area_id'] !== null && !in_array((int)$u['area_id'], $aree, true)) errore('Il dipendente deve avere anche la tua area.');
     $al = (int)($in['alloggioId'] ?? 0) ?: null; if ($al) della_azienda('str_alloggi', $al, 'Alloggio');
     $det = implode(',', array_filter(array_map(fn($x) => (int)$x, (array)($in['dettagli'] ?? []))));
-    $c = ['codice_project' => testo($in['codiceProject'] ?? '', 20, false, 'Codice Project') ?: null, 'cognome' => mb_strtoupper(testo($in['cognome'] ?? '', 80, true, 'Cognome')), 'nome' => mb_strtoupper(testo($in['nome'] ?? '', 80, true, 'Nome')),
+    $c = ['codice_project' => testo($in['codiceProject'] ?? '', 20, false, 'Codice Project') ?: null, 'cognome' => maiusc_nome(testo($in['cognome'] ?? '', 80, true, 'Cognome')), 'nome' => maiusc_nome(testo($in['nome'] ?? '', 80, true, 'Nome')),
         'sesso' => in_array($in['sesso'] ?? '', ['M', 'F'], true) ? $in['sesso'] : '', 'codice_fiscale' => $cf, 'data_nascita' => data_iso($in['dataNascita'] ?? '', 'data di nascita'),
         'luogo_nascita_id' => $t('luogoNascitaId', 'luogo_nascita'), 'cittadinanza_id' => $t('cittadinanzaId', 'cittadinanza'), 'email' => strtolower(testo($in['email'] ?? '', 160, false, 'Email')), 'telefono' => testo($in['telefono'] ?? '', 40, false, 'Telefono'),
         'mansione_id' => $t('mansioneId', 'mansione'), 'dettagli_mansione' => $det, 'alloggio_id' => $al, 'area_id' => $area,
@@ -8170,7 +8170,7 @@ function hr_dip_breve(array $d): array
 /** Crea (o ritrova per nome e telefono/email) un dipendente potenziale. */
 function hr_potenziale(array $c, ?int $area, string $chi): int
 {
-    $cog = mb_strtoupper(testo($c['cognome'] ?? '', 80, true, 'Cognome del candidato')); $nom = mb_strtoupper(testo($c['nome'] ?? '', 80, false, 'Nome del candidato'));
+    $cog = maiusc_nome(testo($c['cognome'] ?? '', 80, true, 'Cognome del candidato')); $nom = maiusc_nome(testo($c['nome'] ?? '', 80, false, 'Nome del candidato'));
     $tel = testo($c['telefono'] ?? '', 40, false, 'Telefono'); $mail = testo($c['email'] ?? '', 160, false, 'Email');
     if ($mail !== '' && !filter_var($mail, FILTER_VALIDATE_EMAIL)) errore('Email del candidato non valida.');
     $st = db()->prepare("SELECT id FROM v_dipendenti_strade WHERE azienda_id = ? AND cognome = ? AND nome = ? AND ((CHAR_LENGTH(telefono) > 4 AND telefono = ?) OR (CHAR_LENGTH(email) > 4 AND email = ?)) LIMIT 1");

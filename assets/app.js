@@ -92,7 +92,11 @@ const puoFatturare=()=>puoM("rap_fatturato");
 const puoFatturabile=()=>puoM("rap_fatturabile");
 
 /* ================= API ================= */
-async function api(action,body,query=""){
+let apiInCorso=0,apiBarT=null;
+function apiBarra(d){apiInCorso+=d;let b=document.getElementById("apiBar");if(!b){b=document.createElement("div");b.id="apiBar";document.body.appendChild(b)}
+  clearTimeout(apiBarT);if(apiInCorso>0)apiBarT=setTimeout(()=>b.classList.add("on"),300);else b.classList.remove("on")}
+async function api(action,body,query=""){apiBarra(1);try{return await apiEsegui(action,body,query)}finally{apiBarra(-1)}}
+async function apiEsegui(action,body,query=""){
   const opt={method:body===undefined?"GET":"POST",credentials:"same-origin",headers:{}};
   if(body!==undefined){opt.headers["Content-Type"]="application/json";opt.headers["X-CSRF-Token"]=S.csrf;opt.body=JSON.stringify(body)}
   let r;
@@ -2170,7 +2174,7 @@ $("hXls").onclick=()=>{
 const VIEWS=["strmezzidoc","menucfg","strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
-function showView(v){
+function showView(v){if(modificheAperte()&&!confirm("Ci sono modifiche non salvate in questa pagina. Uscire senza salvare?"))return;modSporco=null;
   if(!vedeVista(v))v="home";
   if($("editor").parentNode!==EDITOR_CASA.p){S.draft=null;S.dirty=false;S.sel=null;rimettiEditor();renderEditor()}
   S.prog=progDi(v);aggiornaMenu();
@@ -2566,18 +2570,26 @@ ssScansiona();
 /* 1) testi: niente tutto maiuscolo, maiuscola solo all'inizio. Restano come scritti: codici, sigle, targhe, CF, email…
       (campi con data-maiusc, text-transform:uppercase, tipi non di testo, nomi di codici) e le parole con cifre o sigle di 2-3 lettere. */
 const MIN_PAROLE=new Set("di del della dello dei degli delle da dal dalla dai dalle in nel nella nei nelle con per su sul sulla tra fra a al alla ai alle e ed o il lo la i gli le un uno una che non".split(" "));
-const CAMPO_CODICE=/^(dpCog|dpNom|hnCog|hnNom)$|cod|cf$|fisc|piva|iva|targa|matr|prov|^cap|cap$|iban|tronco|sigla|num|telaio|cup|cig|tel|mail|user|pass|lat|lon|url|token|chiave|cat$|lettera/i;
+const CAMPO_CODICE=/cod|cf$|fisc|piva|iva|targa|matr|prov|^cap|cap$|iban|tronco|sigla|num|telaio|cup|cig|tel|mail|user|pass|lat|lon|url|token|chiave|cat$|lettera/i;
 function frase(v){if(/[a-zà-ÿ]/.test(v)||(v.match(/[A-ZÀ-Þ]/g)||[]).length<6)return v;   // c'è già il minuscolo o è una sigla corta
   let primo=true;return v.replace(/[^\s]+/g,w=>{const L=w.replace(/[^A-Za-zÀ-ÿ]/g,"");let r;
     if(/\d/.test(w)||(L.length>1&&L.length<=3&&!MIN_PAROLE.has(L.toLowerCase())))r=w;   // codici e sigle (SRL, SPA, A14…)
     else{r=w.toLowerCase();if(primo)r=r.replace(/[a-zà-ÿ]/,c=>c.toUpperCase())}
     if(L)primo=/[.!?]$/.test(w);return r})}
+const MAIUSC_SIGLE=new Set(["ANAS","IGSA","ENEL","SNAM","ASPI","EFCO"]);
+const capParola=w=>w.toLowerCase().replace(/(^[^A-Za-zÀ-ÿ]*|['\-])([a-zà-ÿ])/g,(m,a,c)=>a+c.toUpperCase());
+/* nomi di persona: iniziale maiuscola per parola; ragioni sociali e prodotti: idem, con sigle e parole minori */
+function nomeProprio(v){if(/[a-zà-ÿ]/.test(v)||(v.match(/[A-ZÀ-Þ]/g)||[]).length<2)return v;return v.replace(/\S+/g,capParola)}
+function ragione(v){if(/[a-zà-ÿ]/.test(v)||(v.match(/[A-ZÀ-Þ]/g)||[]).length<2)return v;let i=0;
+  return v.replace(/[^\s\-]+/g,w=>{const L=w.replace(/[^A-Za-zÀ-ÿ]/g,""),k=i++,min=MIN_PAROLE.has(L.toLowerCase());
+    if(/\d/.test(w)||((L.length<=3||MAIUSC_SIGLE.has(L))&&!min))return w;if(k&&min)return w.toLowerCase();const r=capParola(w);return k?r.replace(/^([A-ZÀ-Þ]{1,4})'/,(m,a)=>a.toLowerCase()+"'"):r})}
+function tipoTesto(el){const k=`${el.id||""} ${Object.values(el.dataset).join(" ")}`;if(/^(dpCog|dpNom|hnCog|hnNom)\b/.test(k))return nomeProprio;if(/ragione_sociale/.test(k)||(el.dataset.sf==="nome"&&el.closest("form")&&/Ragione sociale/.test(el.parentElement.textContent)))return ragione;return frase}
 function campoTesto(el){if(!el||el.readOnly||el.disabled||el.dataset.maiusc!==undefined||el.closest("[data-maiusc]"))return false;
   if(el.tagName==="TEXTAREA")return true;if(el.tagName!=="INPUT"||!["text","search",""].includes(el.getAttribute("type")||""))return false;
   if((el.getAttribute("style")||"").includes("uppercase")||CAMPO_CODICE.test(el.id||"")||CAMPO_CODICE.test(el.name||"")||CAMPO_CODICE.test(Object.keys(el.dataset).map(k=>el.dataset[k]).join(" ")))return false;
   if(el.list||el.closest(".ss-pop"))return false;   // scelte da elenco
   return true}
-document.addEventListener("change",e=>{const el=e.target;if(!campoTesto(el))return;const v=frase(el.value);if(v!==el.value){el.value=v;toast("Testo in maiuscolo convertito: maiuscola solo all'inizio.",2500)}},true);
+document.addEventListener("change",e=>{const el=e.target;if(!campoTesto(el))return;const v=tipoTesto(el)(el.value);if(v!==el.value){el.value=v;toast("Testo in maiuscolo convertito: maiuscola solo all'inizio.",2500)}},true);
 /* 3) pulsanti del modulo (salva, torna all'elenco…) anche in cima ai moduli lunghi: copie che premono gli originali */
 function azioniDoppie(){document.querySelectorAll("form:not([data-adup])").forEach(f=>{
   if(f.querySelectorAll("input:not([type=hidden]),select,textarea").length<8)return;
@@ -2586,7 +2598,15 @@ function azioniDoppie(){document.querySelectorAll("form:not([data-adup])").forEa
   [...ult.children].forEach(o=>{if(!o.matches("button,a")||o.classList.contains("danger")||o.hidden)return;const c=o.cloneNode(true);c.removeAttribute("id");Object.keys(c.dataset).forEach(k=>delete c.dataset[k]);
     if(c.tagName==="BUTTON"){c.type="button";c.addEventListener("click",ev=>{ev.preventDefault();ev.stopPropagation();o.click()})}top.appendChild(c)});
   if(top.children.length)f.insertBefore(top,f.firstElementChild)})}
-let adPend=false;new MutationObserver(()=>{if(!adPend){adPend=true;requestAnimationFrame(()=>{adPend=false;azioniDoppie()})}}).observe(document.body,{childList:true,subtree:true});
+/* campi obbligatori: asterisco nell'etichetta */
+function segnaObbligatori(){document.querySelectorAll("label>[required]:not([data-req])").forEach(c=>{c.dataset.req="1";const l=c.parentElement;if(l.querySelector(".req"))return;const s=document.createElement("span");s.className="req";s.textContent=" *";s.title="Obbligatorio";l.insertBefore(s,c)})}
+let adPend=false;new MutationObserver(()=>{if(!adPend){adPend=true;requestAnimationFrame(()=>{adPend=false;azioniDoppie();segnaObbligatori()})}}).observe(document.body,{childList:true,subtree:true});
+/* modifiche non salvate: avviso se si lascia la pagina o si cambia funzione con un modulo modificato */
+let modSporco=null;
+document.addEventListener("input",e=>{const f=e.target.closest&&e.target.closest("form");if(f&&f.querySelector("button[type=submit]")&&!e.target.closest(".ss-pop")&&e.target.type!=="search")modSporco=f},true);
+document.addEventListener("submit",()=>{modSporco=null},true);
+function modificheAperte(){if(modSporco&&!modSporco.isConnected)modSporco=null;return !!modSporco}
+window.addEventListener("beforeunload",e=>{if(modificheAperte()){e.preventDefault();e.returnValue=""}});
 
 
 /* ================= Sola lettura generica =================

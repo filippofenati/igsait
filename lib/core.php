@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 99;
+const SCHEMA_VERSIONE = 100;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -527,6 +527,47 @@ function regola_valida($v): string
     return REGOLE[0];
 }
 
+/* ---- stile IGSA: niente tutto maiuscolo (docs/STILE_IGSA.md) ---- */
+const MAIUSC_MINORI = ['di', 'del', 'della', 'dello', 'dei', 'degli', 'delle', 'da', 'dal', 'dalla', 'dai', 'dalle', 'in', 'nel', 'nella', 'nei', 'nelle', 'con', 'per', 'su', 'sul', 'sulla', 'tra', 'fra', 'a', 'al', 'alla', 'ai', 'alle', 'e', 'ed', 'o', 'il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una'];
+const MAIUSC_SIGLE = ['ANAS', 'IGSA', 'ENEL', 'SNAM', 'ASPI', 'EFCO', 'SPA', 'SRL', 'SNC', 'SAS', 'SPA'];   // sigle di 4 lettere che restano maiuscole
+function maiusc_tutto(string $s): bool { return !preg_match('/\p{Ll}/u', $s) && preg_match_all('/\p{Lu}/u', $s) >= 2; }
+function maiusc_cap(string $w): string { return preg_replace_callback("/(^[^\p{L}]*|['\-])(\p{L})/u", fn($m) => $m[1] . mb_strtoupper($m[2]), mb_strtolower($w)); }
+/** Testo libero: maiuscola solo all'inizio (e dopo il punto); restano parole con cifre e sigle di 2-3 lettere. Solo se è tutto maiuscolo. */
+function maiusc_frase(?string $s): ?string
+{
+    if ($s === null || !maiusc_tutto($s) || preg_match_all('/\p{Lu}/u', $s) < 6) return $s;
+    $primo = true;
+    return preg_replace_callback('/\S+/u', function ($m) use (&$primo) { $w = $m[0]; $L = preg_replace('/[^\p{L}]/u', '', $w);
+        if (preg_match('/\d/', $w) || (mb_strlen($L) > 1 && mb_strlen($L) <= 3 && !in_array(mb_strtolower($L), MAIUSC_MINORI, true))) $r = $w;
+        else { $r = mb_strtolower($w); if ($primo) $r = preg_replace_callback('/\p{L}/u', fn($c) => mb_strtoupper($c[0]), $r, 1); }
+        if ($L !== '') $primo = (bool)preg_match('/[.!?]$/', $w); return $r; }, $s);
+}
+/** Nomi di persona: iniziale maiuscola per ogni parola (anche dopo l'apostrofo: D'Angelo). */
+function maiusc_nome(?string $s): ?string { return $s === null || !maiusc_tutto($s) ? $s : preg_replace_callback('/\S+/u', fn($m) => maiusc_cap($m[0]), $s); }
+/** Ragioni sociali e nomi di prodotti: iniziale maiuscola per parola; restano sigle fino a 3 lettere, quelle note di 4 (ANAS, IGSA…) e parole con cifre. */
+function maiusc_ragione(?string $s): ?string
+{
+    if ($s === null || !maiusc_tutto($s)) return $s; $i = 0;
+    return preg_replace_callback('/[^\s\-]+/u', function ($m) use (&$i) { $w = $m[0]; $L = preg_replace('/[^\p{L}]/u', '', $w); $k = $i++;
+        if (preg_match('/\d/', $w) || (mb_strlen($L) <= 3 || in_array($L, MAIUSC_SIGLE, true)) && !in_array(mb_strtolower($L), MAIUSC_MINORI, true)) return $w;
+        if ($k && in_array(mb_strtolower($L), MAIUSC_MINORI, true)) return mb_strtolower($w);
+        $r = maiusc_cap($w); return $k ? preg_replace_callback("/^(\p{Lu}{1,4})'/u", fn($x) => mb_strtolower($x[1]) . "'", $r) : $r; }, $s);
+}
+/** v100: conversione dei testi già salvati tutti in maiuscolo, con i valori di prima in conv_maiuscole (si possono ripristinare). */
+function migra_maiuscole(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS conv_maiuscole (id INT AUTO_INCREMENT PRIMARY KEY, tabella VARCHAR(40) NOT NULL, ref_id INT NOT NULL, campo VARCHAR(40) NOT NULL, prima TEXT NULL, dopo TEXT NULL, quando DATETIME NOT NULL, KEY k_cm (tabella, ref_id)) $T");
+    $log = $pdo->prepare('INSERT INTO conv_maiuscole (tabella, ref_id, campo, prima, dopo, quando) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())');
+    foreach ([['dipendenti', 'cognome', 'maiusc_nome'], ['dipendenti', 'nome', 'maiusc_nome'], ['clienti', 'ragione_sociale', 'maiusc_ragione'], ['fornitori', 'ragione_sociale', 'maiusc_ragione'],
+              ['mezzi', 'descrizione', 'maiusc_ragione'], ['attrezzature', 'descrizione', 'maiusc_ragione']] as [$t, $c, $f]) {
+        if (!colonna_esiste($t, $c)) continue;
+        $up = $pdo->prepare("UPDATE $t SET $c = ? WHERE id = ?");
+        foreach ($pdo->query("SELECT id, $c v FROM $t WHERE $c IS NOT NULL AND $c <> ''")->fetchAll() as $r) {
+            $n = $f($r['v']); if ($n === $r['v']) continue;
+            $log->execute([$t, $r['id'], $c, $r['v'], $n]); $up->execute([$n, $r['id']]);
+        }
+    }
+}
 function norm_nome(string $s): string
 {
     return mb_strtoupper(preg_replace('/\s+/', ' ', trim($s)));

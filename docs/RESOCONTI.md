@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v156 — 03/12/2026 — stile IGSA formalizzato e applicato
+
+Richiesta di Filippo: procedere con tutte le proposte e formalizzare su GitHub lo stile IGSA.
+- **Stile IGSA** scritto in docs/STILE_IGSA.md come regola fissa: testi, numeri e date, colori e caratteri, elenchi e tabelle, schede e moduli, telefono, verifica prima di ogni rilascio. Le regole di sviluppo (docs/REGOLE_SVILUPPO.md) lo richiamano.
+- **Testi già salvati convertiti** (prima erano tutti maiuscoli): cognomi e nomi dei dipendenti («Rossi Gian Marco»), ragioni sociali di committenti, clienti e fornitori («Autostrade per l'Italia S.P.A.», «Comune di Roma»), descrizioni di mezzi e attrezzature («Decespugliatore EFCO OM BCF550»). Sigle, codici e parole con numeri restano come erano. Sulla copia dei dati di produzione: circa 490 dipendenti, 20-25 committenti e clienti, 83 mezzi, 1.185 attrezzature. Ogni valore di prima è salvato e si può ripristinare.
+- **Nomi nuovi:** cognome e nome dei dipendenti e dei candidati si salvano con l'iniziale maiuscola per parola (non più tutto maiuscolo).
+- **Campi obbligatori** con l'asterisco rosso.
+- **Modifiche non salvate:** se si cambia funzione o si chiude la pagina con un modulo modificato, il programma chiede conferma.
+- **Caricamento:** una barra sottile in alto quando il programma sta caricando.
+- **Tabelle:** intestazioni fisse in alto quando si scorre.
+- Date gg/mm/aaaa, importi 1.234,56 €, conferma di ogni eliminazione e funzioni di cantiere dal telefono sono nello stile come regola per tutti gli sviluppi.
+
+Provato in locale: conversione dei nomi e delle ragioni sociali, asterischi, avviso di modifiche non salvate (e nessun avviso dopo il salvataggio), salvataggio del nome con la nuova regola. Pubblicato (schema 100); ricaricare la pagina.
+
 ## v155 — 03/12/2026 — regole fisse di stile
 
 Richiesta di Filippo: tre indicazioni di impostazione da applicare a tutti gli sviluppi, scritte anche su GitHub in docs/REGOLE_SVILUPPO.md.
