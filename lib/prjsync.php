@@ -7,7 +7,8 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.1';
+const PRJ_AGENTE_VERSIONE = '1.2';
+const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
 const PRJ_SEMPRE = ['anagrafe', 'destinaz', 'conti', 'canvds', 'cdcedili', 'magart', 'mezzi', 'dipendenti', 'costi', 'pagament', 'aliquote', 'banclist', 'banche'];
@@ -51,17 +52,21 @@ function prj_tabelle_2(PDO $pdo): void { if (!colonna_esiste('prj_sync_log', 'ip
 /** Indirizzi da cui l'agente può collegarsi (vuoto = qualsiasi, con il solo codice). */
 function prj_ip_ok(): bool { $L = array_filter(array_map('trim', explode(',', impostazione('prj_ip', '')))); return !$L || in_array(ip_client(), $L, true); }
 /** L'agente controlla ogni 15 minuti se deve fare il giro: agli orari stabiliti (ora italiana) o quando lo si chiede dalla pagina. Risposta minima. */
-function prj_ordine(): array
+function prj_ordine(string $agente = ''): array
 {
-    $tz = new DateTimeZone('Europe/Rome'); $ora = new DateTimeImmutable('now', $tz);
-    $ult = db()->query("SELECT MAX(inizio) FROM prj_sync_log")->fetchColumn(); $ult = $ult ? new DateTimeImmutable($ult, new DateTimeZone('UTC')) : null;
+    $tz = new DateTimeZone('Europe/Rome'); $ora = new DateTimeImmutable('now', $tz); $utc = new DateTimeZone('UTC');
+    // un giro alla volta: se un altro agente sta lavorando (iniziato da meno di 3 ore e non finito) si aspetta
+    if ((int)db()->query("SELECT COUNT(*) FROM prj_sync_log WHERE fine IS NULL AND inizio > UTC_TIMESTAMP() - INTERVAL 3 HOUR")->fetchColumn()) return ['esegui' => false, 'motivo' => 'giro in corso'];
+    $princ = impostazione('prj_principale', ''); $riserva = $princ !== '' && $agente !== '' && strcasecmp($princ, $agente) !== 0;
+    $attesa = fn(DateTimeImmutable $da) => !$riserva || $ora->getTimestamp() - $da->getTimestamp() >= PRJ_ATTESA_RISERVA * 60;   // la riserva lascia tempo al principale
+    $ult = db()->query("SELECT MAX(inizio) FROM prj_sync_log")->fetchColumn(); $ult = $ult ? new DateTimeImmutable($ult, $utc) : null;
     $rich = impostazione('prj_richiesta', '');
-    if ($rich !== '' && (!$ult || new DateTimeImmutable($rich, new DateTimeZone('UTC')) > $ult)) return ['esegui' => true, 'motivo' => 'richiesto dalla pagina'];
+    if ($rich !== '' && (!$ult || ($r = new DateTimeImmutable($rich, $utc)) > $ult)) return ['esegui' => $attesa($r ?? new DateTimeImmutable($rich, $utc)), 'motivo' => 'richiesto dalla pagina'];
     $slot = null;   // ultimo orario passato (oggi o ieri)
     foreach ([0, 1] as $g) { foreach (array_filter(array_map('trim', explode(',', impostazione('prj_orari', PRJ_ORARI)))) as $o) {
         if (!preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $o, $m)) continue;
         $x = $ora->modify("-$g day")->setTime((int)$m[1], (int)$m[2]); if ($x <= $ora && (!$slot || $x > $slot)) $slot = $x; } if ($slot) break; }
-    return ['esegui' => $slot && (!$ult || $ult < $slot), 'motivo' => $slot ? 'giro delle ' . $slot->format('H:i') : ''];
+    return ['esegui' => $slot && (!$ult || $ult < $slot) && $attesa($slot), 'motivo' => $slot ? 'giro delle ' . $slot->format('H:i') . ($riserva ? ' (agente di riserva)' : '') : ''];
 }
 function prj_token_ok(string $t): bool { $h = impostazione('prj_sync_token', ''); return $t !== '' && $h !== '' && hash_equals($h, hash('sha256', $t)); }
 function prj_nome(string $f): string { return strtolower(preg_replace('/\.dbf$/i', '', basename($f))); }
@@ -134,6 +139,6 @@ function prj_stato(): array
     $L = array_map(fn($r) => ['inizio' => $r['inizio'], 'fine' => $r['fine'] ?? '', 'agente' => $r['agente'], 'versione' => $r['versione'], 'tabelle' => (int)$r['tabelle'], 'nuovi' => (int)$r['nuovi'], 'cambiati' => (int)$r['cambiati'],
         'eliminati' => (int)$r['eliminati'], 'esito' => $r['esito'], 'messaggio' => $r['messaggio'] ?? '', 'ip' => $r['ip'] ?? ''], $pdo->query('SELECT * FROM prj_sync_log ORDER BY id DESC LIMIT 30')->fetchAll());
     return ['tabelle' => $T, 'corse' => $L, 'codice' => impostazione('prj_sync_token', '') !== '', 'versioneAgente' => PRJ_AGENTE_VERSIONE,
-        'orari' => impostazione('prj_orari', PRJ_ORARI), 'ip' => impostazione('prj_ip', ''), 'richiesta' => impostazione('prj_richiesta', ''),
+        'orari' => impostazione('prj_orari', PRJ_ORARI), 'principale' => impostazione('prj_principale', ''), 'agenti' => $pdo->query("SELECT agente, MAX(inizio) u FROM prj_sync_log WHERE agente <> '' GROUP BY agente ORDER BY u DESC")->fetchAll(PDO::FETCH_COLUMN), 'ip' => impostazione('prj_ip', ''), 'richiesta' => impostazione('prj_richiesta', ''),
         'totale' => (int)$pdo->query('SELECT COUNT(*) FROM prj_rec WHERE eliminato IS NULL')->fetchColumn()];
 }

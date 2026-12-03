@@ -2,14 +2,15 @@
 # Legge in sola lettura gli archivi .dbf di Project e manda al programma solo le differenze (record nuovi, cambiati, eliminati).
 # L'operazione pianificata lo avvia ogni 15 minuti: chiede al programma se è ora del giro (orari stabiliti o richiesta dalla pagina) e, se no, esce subito.
 # A mano: python prj_agente.py --subito [--tutto] [--tabella nome]
+# Più agenti (es. PC della control room e portatile): uno è il principale, gli altri fanno il giro solo se il principale non l'ha fatto entro 30 minuti.
 # Sicurezza: legge soltanto (file aperti in lettura), si collega solo in uscita a igsait.com (HTTPS), non apre porte e non riceve comandi.
-import sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, configparser, traceback, struct, socket
+import sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.1'
+VERSIONE = '1.2'
 LOTTO = 1500
 
 
@@ -194,7 +195,7 @@ def main():
     solo = sys.argv[sys.argv.index('--tabella') + 1].lower() if '--tabella' in sys.argv else None
     if not ('--subito' in sys.argv or forza or solo):
         try:
-            o = chiama('ordine')
+            o = chiama('ordine', query='&agente=' + urllib.parse.quote(socket.gethostname()))
         except Exception as e:
             log('Programma non raggiungibile: %s' % e)
             return 1

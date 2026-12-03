@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v160 — Collegamento Project: più agenti (principale e riserva)
+- Agente 1.2: manda il nome del computer nella richiesta `ordine`. `prj_ordine($agente)`: un giro alla volta (nessun giro se un altro è in corso da meno di 3 ore); con un agente principale (`prj_principale`) gli altri fanno il giro solo se il principale non l'ha fatto entro 30 minuti dall'orario o dalla richiesta.
+- Pagina: scelta dell'agente principale tra quelli che si sono collegati.
+- Livelli dei cantieri di Project (codice di 12 cifre, 3 per livello): livello 1 `xxx000000000` = accordo quadro, livello 2 `xxxyyy000000` = attuativo, livello 3 `xxxyyyzzz000` = ODL, livello 4 = cantiere. Nei dati di produzione la corrispondenza c'è già: 138 AQ su 139, 201 attuativi su 202, tutti i 7.245 ODL e i 12.202 cantieri; i collegamenti AQ → attuativo → ODL rispettano i prefissi del codice.
+
 ### v159 — Collegamento Project: giri a orari, «Allinea adesso», indirizzi abilitati (schema 102)
 - Agente 1.1: l'operazione pianificata lo avvia ogni 15 minuti ma fa solo una richiesta minima (`prjc_sync&fase=ordine`); il giro parte solo agli orari stabiliti (`prj_orari`, di base 06:30 e 13:30, ora italiana) o dopo «Allinea adesso» (`prj_richiesta`). A mano: `--subito`.
 - Indirizzi abilitati per l'agente (`prj_ip`, vuoto = tutti con il codice); indirizzo di ogni giro in `prj_sync_log.ip` (v102). API `prjc_impostazioni`.
@@ -782,6 +787,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v157 | 03/12/2026 | 100 | api.php, assets/app.js, index.html, lib/squadre.php |
 | v158 | 03/12/2026 | 101 | api.php, assets/app.js, index.html, lib/core.php, lib/prjsync.php, lib/riorganizza.php, lib/modelli/prj_* |
 | v159 | 03/12/2026 | 102 | api.php, assets/app.js, index.html, lib/core.php, lib/prjsync.php, lib/riorganizza.php, lib/modelli/prj_* |
+| v160 | 03/12/2026 | 102 | api.php, assets/app.js, index.html, lib/prjsync.php, lib/modelli/prj_agente.py |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

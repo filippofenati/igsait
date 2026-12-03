@@ -7861,7 +7861,8 @@ function renderPrjs(){const P=S.prjs,D=P.d,q=P.q.toLowerCase(),ult=D.corse[0];
    <div class="rowflex mzf" style="flex-wrap:wrap;gap:10px;justify-content:flex-start;align-items:flex-end;margin:6px 0">
     <label>Orari dei giri (ora italiana)<input id="prjsOrari" value="${esc(D.orari)}" placeholder="06:30, 13:30" style="width:160px"></label>
     <label>Indirizzi abilitati per l'agente <small class="note">(vuoto = tutti, con il codice)</small><input id="prjsIp" value="${esc(D.ip)}" placeholder="es. ${esc((D.corse[0]||{}).ip||"93.40.1.2")}" style="width:220px" data-maiusc></label>
-    <button class="btn small" type="button" id="prjsImp">Salva</button><button class="btn small primary" type="button" id="prjsSubito">Allinea adesso</button>
+    <label>Agente principale <small class="note">(gli altri fanno da riserva)</small><select id="prjsPrinc" data-nosearch="1"><option value="">— nessuno: il primo che arriva —</option>${[...new Set([...(D.agenti||[]),D.principale].filter(Boolean))].map(a=>`<option ${a===D.principale?"selected":""}>${esc(a)}</option>`).join("")}</select></label>
+        <button class="btn small" type="button" id="prjsImp">Salva</button><button class="btn small primary" type="button" id="prjsSubito">Allinea adesso</button>
     ${D.richiesta&&(!ult||D.richiesta>ult.inizio)?`<span class="pill rule">giro richiesto ${itDateTime(D.richiesta)}: parte entro 15 minuti</span>`:""}</div>
    <div class="rowflex" style="flex-wrap:wrap;gap:12px;justify-content:flex-start">
     <span class="pill ${!ult?"warn":ult.esito==="ok"?"ok":ult.esito==="in corso"?"rule":"bad"}">${!ult?"Agente mai collegato":`Ultimo giro ${itDateTime(ult.inizio)} · ${esc(ult.agente)} · ${esc(ult.esito)}`}</span>
@@ -7888,7 +7889,7 @@ async function prjsDati(){const V=S.prjs.vedi;V.r=null;renderPrjs();try{V.r=awai
 $("prjsBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.prjs)return;const P=S.prjs;
   try{
     if(b.id==="prjsAgg"){prjsApri();return}
-    if(b.id==="prjsImp"){await api("prjc_impostazioni",{orari:$("prjsOrari").value,ip:$("prjsIp").value});toast("Impostazioni salvate");prjsApri();return}
+    if(b.id==="prjsImp"){await api("prjc_impostazioni",{orari:$("prjsOrari").value,ip:$("prjsIp").value,principale:$("prjsPrinc").value});toast("Impostazioni salvate");prjsApri();return}
     if(b.id==="prjsSubito"){await api("prjc_impostazioni",{subito:1});toast("Giro richiesto: l'agente parte entro 15 minuti.",5000);prjsApri();return}
     if(b.id==="prjsCod"){if(!(await ask("Creare un nuovo codice per l'agente? Quello installato smette di funzionare finché non riscarichi il pacchetto e lo reinstalli.","Nuovo codice")))return;await api("prjc_codice_nuovo",{});toast("Nuovo codice creato: riscarica l'agente.");return}
     if(b.dataset.prjvedi){P.vedi={tabella:b.dataset.prjvedi,pag:0,q:"",r:null};prjsDati();return}

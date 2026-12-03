@@ -2778,7 +2778,7 @@ case 'prjc_sync':
     if (!prj_ip_ok()) errore('Indirizzo non abilitato.', 403);
     @set_time_limit(300);
     $fase = (string)($_GET['fase'] ?? '');
-    if ($fase === 'ordine') json_out(prj_ordine());
+    if ($fase === 'ordine') json_out(prj_ordine(mb_substr((string)($_GET['agente'] ?? ''), 0, 80)));
     if ($fase === 'chiavi') json_out(['chiavi' => prj_chiavi((string)($_GET['tabella'] ?? ''), (int)($_GET['da'] ?? 0), 50000)]);
     $raw = file_get_contents('php://input') ?: '';
     if (stripos((string)($_SERVER['HTTP_CONTENT_ENCODING'] ?? ''), 'gzip') !== false) { $raw = @gzdecode($raw); if ($raw === false) errore('Dati compressi non validi.'); }
@@ -2806,7 +2806,8 @@ case 'prjc_impostazioni':
         if (!$O) errore('Indica almeno un orario.'); sort($O); $set('prj_orari', implode(',', array_unique($O))); }
     if (array_key_exists('ip', $in)) { $I = array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string)$in['ip'])))); foreach ($I as $x) if (!filter_var($x, FILTER_VALIDATE_IP)) errore("Indirizzo non valido: $x"); $set('prj_ip', implode(',', $I)); }
     if (!empty($in['subito'])) $set('prj_richiesta', gmdate('Y-m-d H:i:s'));
-    registra('prjc_impostazioni', json_encode(array_intersect_key($in, ['orari' => 1, 'ip' => 1, 'subito' => 1])));
+    if (array_key_exists('principale', $in)) $set('prj_principale', mb_substr(trim((string)$in['principale']), 0, 80));
+    registra('prjc_impostazioni', json_encode(array_intersect_key($in, ['orari' => 1, 'ip' => 1, 'subito' => 1, 'principale' => 1])));
     json_out(['ok' => true]);
 
 case 'prjc_codice_nuovo':

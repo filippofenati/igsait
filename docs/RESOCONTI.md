@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v160 — 03/12/2026 — agente su due PC, livelli dei cantieri
+
+Indicazioni di Filippo: agente su due PC (il suo e quello della control room, sempre acceso); cantieri di Project a 4 livelli → AQ, attuativi, ODL e cantieri.
+- **Due agenti:** nella pagina «Collegamento Project» si sceglie l'agente principale (il PC della control room). L'altro fa da riserva: parte solo se il principale non ha fatto il giro entro 30 minuti. Mai due giri insieme.
+- **Livelli:** 1° livello = accordo quadro, 2° = attuativo, 3° = ODL, 4° = cantiere, legati dal codice Project di 12 cifre (3 per livello). Nei dati attuali la corrispondenza c'è già quasi tutta: 138 AQ su 139, 201 attuativi su 202, tutti gli ODL (7.245) e i cantieri (12.202). Le importazioni da Project manterranno questa regola.
+
 ## v159 — 03/12/2026 — collegamento Project: sicurezza, orari dei giri, piano per le anagrafiche
 
 Domande di Filippo: sicurezza della rete, prestazioni (giri 2 volte al giorno o a richiesta), IGSA FM più avanti, integrazione nelle anagrafiche esistenti, mezzi e dipendenti.

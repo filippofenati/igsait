@@ -28,6 +28,23 @@ Project (J:\Ditte\IGSA, .dbf)  --sola lettura-->  agente (PC/server in ufficio, 
 - **Chiave** delle righe: indicata nella pagina, altrimenti ID o CODICE se unici, altrimenti l'impronta della riga (destinaz: CODICECF,CODICEDES).
 - **Prossimi passi**: corse dalla copia alle anagrafiche del programma (clienti e fornitori completi per Odoo, piano dei conti, VDS, cantieri…), poi Odoo.
 
+## Cantieri: 4 livelli di Project → AQ, attuativi, ODL, cantieri (03/12/2026)
+
+Indicazione di Filippo: nel programma il cantiere è solo il 4° livello; gli altri livelli sono anagrafiche a parte. Si mantiene la corrispondenza:
+
+| Livello Project (cdcedili, codice di 12 cifre) | Forma del codice | Anagrafica del programma |
+|---|---|---|
+| 1° | `001000000000` | accordo quadro (`str_accordi_quadro`) |
+| 2° | `001002000000` | attuativo (`str_attuativi`, collegato all'AQ) |
+| 3° | `001002003000` | ODL (`str_odl`, collegato all'attuativo) |
+| 4° | `001002003001` | cantiere (`cantieri`, collegato a ODL, attuativo e AQ) |
+
+Il codice Project resta il riferimento in tutte e quattro le anagrafiche; AQ, attuativi e ODL creati solo nel programma (senza livello in Project) restano del programma.
+
+## Più agenti
+
+L'agente si installa su più computer (es. PC della control room sempre acceso e portatile di Filippo). Uno è il principale; gli altri fanno il giro solo se il principale non l'ha fatto entro 30 minuti. Un giro alla volta.
+
 ## Fonte: Project Edilizia (J:\Ditte\IGSA)
 
 Archivio Visual FoxPro (`.dbf` con memo `.fpt` e indici `.cdx`):
