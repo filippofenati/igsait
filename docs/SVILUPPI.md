@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v154 — Documenti dei mezzi come l'anagrafica del personale, manuali per modello, eventi dei mezzi nel calendario (schema 99)
+- `lib/mezzidoc.php`. Tipi documentali dei mezzi in `mezzi_doc_tipi` (per azienda; 21 tipi di base distinti: libretto, bollo, revisione, tachigrafo, assicurazione, conto proprio, autorizzazioni, carte, leasing, proprietà, verifiche gru, registro di controllo, CE, manuali, garanzia, foto, manutenzioni, sinistri, multe, comunicazioni, altro). Ogni tipo ha: gruppo (solo per ordinare), campi, rinnovo `aggiorna`/`nuovo`, validità, colonna nel riepilogo e scadenza collegata della scheda del mezzo (`campo_mezzo`: scad_bollo, scad_revisione, scad_tachigrafo, scad_assicurazione, scad_leasing). Ogni tipo è anche una sottocategoria della gestione documentale («Personale e mezzi › Mezzi e attrezzature › …»).
+- Documenti nella testata unica `documenti` (genere `mezzo`) con l'estensione `documenti_mezzi` (mezzo o attrezzatura, tipo, prevista, origine), vista `v_mz_doc`, date precedenti nello storico `str_dip_doc_rinnovi` (per documento), file `allegati.tipo = 'str_mezzodoc'`. `mz_scrivi()` aggiorna la scadenza della scheda del mezzo se è più avanti.
+- `mezzi.modello_cat_id` e `attrezzature.modello_cat_id`: modello / tipo di attrezzatura = cartella della gestione documentale sotto «Manuali e CE di attrezzature e macchine»; la scheda elenca i manuali del modello (scaricabili anche da chi ha solo il permesso dei documenti dei mezzi).
+- Pagina «Anagrafiche → Documenti dei mezzi» (`strmezzidoc`, `#strmezzo/m|a/<id>[/<tipo>]`): riepilogo mezzi o attrezzature × tipi con le scadenze colorate e i filtri; scheda con dati del mezzo, scadenze, modello e manuali, eventi, albero gruppo → tipo → documento attuale e storico, rinnovo (stesso documento o nuovo), storico delle date, file; configurazione dei tipi. API `str_mz_dati`, `str_mz`, `str_mz_modello_salva`, `str_mzdoc_salva`, `str_mzdoc_elimina`, `str_mzdoc_rinnovo_elimina`, `str_mztipo_salva`, `str_mztipo_elimina`. Nuovo permesso `str_mezzi_doc`; dall'editor del mezzo il pulsante «Documenti, scadenze e manuali». I documenti dei mezzi compaiono nella gestione documentale.
+- Calendario unico: `str_eventi.ambito` (`personale` | `mezzi`) e `mz_tipo_id`, mezzi dell'evento in `str_evento_mezzi` (documento collegato o creato «da fare» con la data prevista; esito = data dell'evento sul documento, date precedenti nello storico). Permessi separati `str_eventi` (eventi del personale) e `str_eventi_mezzi` (eventi dei mezzi): ognuno vede gli ambiti abilitati, con il filtro in alto se li vede entrambi. API `str_eventi_scadenze_mz` (mezzi con il documento scaduto o in scadenza).
+- Importazione dalla cartella dei mezzi (Z:): `import_file` con `doc_id` facoltativo e `all_tipo`/`all_ref`/`categoria_id`/`scadenza` per i file diretti della gestione documentale; `mz_import_piano()` (`aggiorna.php personale_doc` con `mezzi`, avanzamento con `stato_mezzi`); `dip_doc_upload` sceglie l'allegato dal genere del documento. Caricati nel piano 3.345 documenti (6.223 file, 9,95 GB, 1.886 date nello storico) dei 392 mezzi in forza o da dismettere e 1.686 manuali in 171 modelli (6,49 GB); script `strumenti/carica_documenti_mezzi.ps1`, regole in `strumenti/mezzi_*.py`.
+- Non si eliminano mezzi o attrezzature con documenti (controllo di integrità).
+
 ### v153 — Facility: tolta la voce «Dipendenti sui cantieri (previsti)»
 - Tolto il pulsante della vista `dipendenti` dal menu Facility (le assunzioni sui cantieri si gestiscono dai contratti); la vista resta nel codice ma non è più raggiungibile dal menu.
 
@@ -740,6 +749,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v151 | 03/12/2026 | 98 | assets/app.css, assets/app.js, index.html |
 | v152 | 03/12/2026 | 98 | api.php, assets/app.js, index.html, lib/core.php, lib/personale.php |
 | v153 | 03/12/2026 | 98 | index.html |
+| v154 | 03/12/2026 | 99 | aggiorna.php, api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/mezzidoc.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

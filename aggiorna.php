@@ -210,6 +210,8 @@ case 'personale_doc':
     if (isset($in['piano'])) $R['piano'] = dip_doc_import_piano($az, (array)$in['piano'], 'importazione cartella personale');
     if (!empty($in['token'])) { $R['token'] = dip_doc_import_token((int)($in['giorni'] ?? 7)); $log('import_doc_token', "azienda $az"); }
     if (!empty($in['stato'])) $R['stato'] = db()->query('SELECT COUNT(*) file, SUM(caricato IS NOT NULL) caricati, COALESCE(SUM(dimensione), 0) byte, COALESCE(SUM(IF(caricato IS NULL, 0, dimensione)), 0) byte_caricati FROM import_file')->fetch();
+    if (isset($in['mezzi'])) $R['mezzi'] = mz_import_piano($az, (array)$in['mezzi'], 'importazione cartella mezzi');
+    if (!empty($in['stato_mezzi'])) $R['stato_mezzi'] = db()->query("SELECT COUNT(*) file, SUM(f.caricato IS NOT NULL) caricati, COALESCE(SUM(f.dimensione), 0) byte FROM import_file f LEFT JOIN documenti d ON d.id = f.doc_id WHERE f.all_tipo IS NOT NULL OR d.genere = 'mezzo'")->fetch();
     if (isset($in['personale'])) $R['personale'] = str_personale_importa($az, (array)$in['personale'], 'importazione da Project');
     esci(['ok' => true] + $R);
 

@@ -71,7 +71,7 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return "M";const 
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",menucfg:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"str_eventi",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strmaganag:"#mag",strsegn:"str_segnaletica",strautostrade:"str_segnaletica",strproglog:"str_programma",strgiornata:"#strade",strprog:"str_programma",strdoc:"#doc",strdocconf:"#doc",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strgps:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",menucfg:"#admin",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"str_anagrafiche",strpersonale:"str_personale",strcalendario:"#cal",strmezzidoc:"str_mezzi_doc",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strmaganag:"#mag",strsegn:"str_segnaletica",strautostrade:"str_segnaletica",strproglog:"str_programma",strgiornata:"#strade",strprog:"str_programma",strdoc:"#doc",strdocconf:"#doc",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strgps:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
@@ -81,7 +81,7 @@ const VISTE_COMUNI=["fornitori","articoli","rda","documenti","doccategorie","azz
 const progDi=v=>v==="home"?null:["utenti","permessi","aree","flussi","aziende","menucfg","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
-const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#mag")return livProg("strade")!=="N"&&(puoV("str_magazzino"));if(f==="#pres")return livProg("strade")!=="N"&&(puoV("str_presenze")||puoV("str_controlroom"));if(f==="#doc")return livProg("strade")!=="N"&&(puoV("str_documenti")||puoV("str_magazzino"));if(f==="#sic")return livProg("strade")!=="N"&&(puoV("str_sicurezza")||puoV("str_controlroom"));if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
+const vedeVista=v=>{const f=VIEW_FUNZ[v];if(f==="#home")return true;if(f==="#admin")return isAdmin();if(f==="#amm")return puoAmm();if(f==="#strade")return livProg("strade")!=="N";if(f==="#mag")return livProg("strade")!=="N"&&(puoV("str_magazzino"));if(f==="#pres")return livProg("strade")!=="N"&&(puoV("str_presenze")||puoV("str_controlroom"));if(f==="#doc")return livProg("strade")!=="N"&&(puoV("str_documenti")||puoV("str_magazzino"));if(f==="#sic")return livProg("strade")!=="N"&&(puoV("str_sicurezza")||puoV("str_controlroom"));if(f==="#hr")return livProg("strade")!=="N"&&(puoV("str_hr")||puoM("str_hr_autorizza"));if(f==="#cal")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_eventi_mezzi"));if(f==="#corsi")return livProg("strade")!=="N"&&(puoV("str_eventi")||puoV("str_pagamenti"));if(f==="#acq")return livProg(progDi(v))!=="N"&&puoV(acqF());return livProg(progDi(v))!=="N"&&puoV(f)};
 const puoPrevisto=()=>puoM("rilevazione");
 const vedeImporti=()=>puoV("canoni_importi");
 const vedeEconReport=()=>vedeImporti()&&!!S.user&&S.user.ruolo!=="gestore";   // report: il gestore non vede mai i dati economici   // dati economici dei canoni (parametrizzabile per ruolo)
@@ -310,6 +310,7 @@ function avviaSessione(){
   // pagina iniziale: senza azienda o divisione si sceglie lì; altrimenti la vista dell'indirizzo o la prima della divisione
   let v=location.hash.slice(1);const mh=v.match(/^cantieri\/(\d+)$/);if(mh){v="cantieri";S.apriCantId=+mh[1]}const mr=v.match(/^rda\/(\d+)$/);if(mr){v="rda";S.rdaApri=+mr[1]}
   const md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/);if(md){v="strpersonale";S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null}
+  const mzm=v.match(/^strmezzo\/([ma])\/(\d+)(?:\/(\d+))?$/);if(mzm){v="strmezzidoc";S.mzApri={ogg:mzm[1],id:+mzm[2],tipo:mzm[3]?+mzm[3]:null}}
   avviaNotifiche();
   if(!az||!S.user.divisioneId){showView(VIEWS.includes(v)&&progDi(v)==="admin"&&vedeVista(v)?v:"home")}
   else showView(VIEWS.includes(v)&&v!=="home"&&vedeVista(v)?v:primaVista(S.user.divisione));
@@ -2166,7 +2167,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["menucfg","strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["strmezzidoc","menucfg","strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){
@@ -2180,14 +2181,14 @@ function showView(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="menucfg")mcfgApri();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri(false);if(v==="strmaganag")mgApri(true);if(v==="strsegn")czSegApri();if(v==="strautostrade")czAutApri();if(v==="strproglog")czLogApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="strdoc")mdApri();if(v==="strdocconf")mcApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strgps")gpsApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle")renderTabelle();if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="menucfg")mcfgApri();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strmezzidoc")mzApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri(false);if(v==="strmaganag")mgApri(true);if(v==="strsegn")czSegApri();if(v==="strautostrade")czAutApri();if(v==="strproglog")czLogApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="strdoc")mdApri();if(v==="strdocconf")mcApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strgps")gpsApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle")renderTabelle();if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
   document.querySelectorAll("nav.tabs .grp").forEach(x=>x.classList.remove("open"));g.classList.toggle("open",o);b.setAttribute("aria-expanded",o)});
 document.addEventListener("click",()=>document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open")));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open"))});
-window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/);if(md&&vedeVista("strpersonale")){S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null;showView("strpersonale");return}const mh=v.match(/^cantieri\/(\d+)$/),mr=v.match(/^rda\/(\d+)$/);if(mr&&vedeVista("rda")){S.rdaApri=+mr[1];showView("rda");return}if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1),md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/),mzm=v.match(/^strmezzo\/([ma])\/(\d+)(?:\/(\d+))?$/);if(mzm&&vedeVista("strmezzidoc")){S.mzApri={ogg:mzm[1],id:+mzm[2],tipo:mzm[3]?+mzm[3]:null};showView("strmezzidoc");return}if(md&&vedeVista("strpersonale")){S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null;showView("strpersonale");return}const mh=v.match(/^cantieri\/(\d+)$/),mr=v.match(/^rda\/(\d+)$/);if(mr&&vedeVista("rda")){S.rdaApri=+mr[1];showView("rda");return}if(mh&&vedeVista("cantieri")){showView("cantieri");if(S.cantieri.has(+mh[1]))openCantiere(+mh[1]);return}if(VIEWS.includes(v))showView(v)});
 window.addEventListener("beforeunload",e=>{if(S.dirty||S.kDirty){e.preventDefault();e.returnValue=""}});
 function rerender(){
   renderPrevisto();
@@ -4878,7 +4879,8 @@ function renderSrsEd(){
      <div class="wide"><b style="font-size:13px">Cosa serve per guidarlo / usarlo</b> <span class="note">(patente con categoria, abilitazioni: verificate sui documenti del dipendente nella programmazione e nei documenti prestazione)</span>
        <table class="simple">${(ed.abilitazioni||[]).map((a,i)=>{const t=R.tipiDoc.find(x=>x.id===a.tipoId);return `<tr><td><select data-srab="${i}" data-nosearch="1" ${dis}>${R.tipiDoc.map(x=>`<option value="${x.id}" ${x.id===a.tipoId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></td><td>${t&&t.speciale==="patente"?`<select data-srcat="${i}" data-nosearch="1" ${dis}><option value="">qualsiasi categoria</option>${R.categoriePatente.map(c=>`<option ${c===a.categoria?"selected":""}>${c}</option>`).join("")}</select>`:""}</td><td>${M?`<button class="btn small danger" type="button" data-srabd="${i}">✕</button>`:""}</td></tr>`}).join("")}</table>
        ${M?`<button class="btn small" type="button" id="srAbAdd">+ Requisito</button>`:""}</div>
-     ${ed.id&&g==="mezzo"?allBoxHtml("str_mezzo",ed.id,"Documenti del mezzo (libretto, assicurazione, certificazioni)"):""}
+     ${ed.id&&vedeVista("strmezzidoc")?`<div class="wide"><a class="btn" href="#strmezzo/${g==="mezzo"?"m":"a"}/${ed.id}">📄 Documenti, scadenze e manuali ${g==="mezzo"?"del mezzo":"dell'attrezzatura"}</a> <span class="note">(libretto, bollo, revisione, assicurazione… con storico e file, come per i dipendenti)</span></div>`:""}
+     ${ed.id&&g==="mezzo"?allBoxHtml("str_mezzo",ed.id,"Altri file del mezzo"):""}
      <div class="actions wide">${ed.id&&M?`<button class="btn danger" type="button" id="srDel">Elimina</button>`:""}<button class="btn" type="button" id="srAnn2">Chiudi</button>${M?`<button class="btn primary" type="submit">Salva</button>`:""}</div></form></div>`;
   allCaricaTutti($("srsBox"));
 }
@@ -6064,11 +6066,14 @@ function calTitolo(){const C=S.cal,[a,b]=calRange();
   if(C.vista==="giorno"){const d=calD(C.rif);return `${["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"][d.getDay()]} ${d.getDate()} ${MESI_IT[d.getMonth()]} ${d.getFullYear()}`}
   if(C.vista==="mese"){const d=calD(C.rif);return `${MESI_IT[d.getMonth()]} ${d.getFullYear()}`}
   const x=calD(a),y=calD(b);return `${x.getDate()} ${x.getMonth()!==y.getMonth()?MESI_IT[x.getMonth()]+" ":""}– ${y.getDate()} ${MESI_IT[y.getMonth()]} ${y.getFullYear()}`}
-function calEvHtml(e,compatto){const n=e.partecipanti.length;
-  return `<div class="calev st-${e.stato}" data-cev="${e.id}" title="${esc(`${e.oraInizio?e.oraInizio+(e.oraFine?"-"+e.oraFine:"")+" · ":""}${e.titolo}\n${e.luogo||""}${e.fornitore?" · "+e.fornitore:""}\n${n} partecipanti`)}">
-    <b>${e.oraInizio?esc(e.oraInizio)+" ":""}${esc(e.titolo)}</b>${compatto?` <span>(${n})</span>`:`<span>${n} part.${e.luogo?" · "+esc(e.luogo):""}</span>`}</div>`}
-function renderCal(){const C=S.cal,P=C.dati,M=P.modifica,[dal,al]=calRange(),oggi=P.oggi;
-  const per={};P.eventi.forEach(e=>(per[e.data]=per[e.data]||[]).push(e));
+function calEvHtml(e,compatto){const n=e.partecipanti.length,mz=e.ambito==="mezzi";
+  return `<div class="calev st-${e.stato}${mz?" amb-mezzi":""}" data-cev="${e.id}" title="${esc(`${mz?"Mezzi · ":""}${e.oraInizio?e.oraInizio+(e.oraFine?"-"+e.oraFine:"")+" · ":""}${e.titolo}\n${e.luogo||""}${e.fornitore?" · "+e.fornitore:""}\n${n} ${mz?"mezzi":"partecipanti"}`)}">
+    <b>${mz?"🚚 ":""}${e.oraInizio?esc(e.oraInizio)+" ":""}${esc(e.titolo)}</b>${compatto?` <span>(${n})</span>`:`<span>${n} ${mz?"mezzi":"part."}${e.luogo?" · "+esc(e.luogo):""}</span>`}</div>`}
+/* ambiti del calendario (personale, mezzi): quelli visibili all'utente e quelli scelti nel filtro */
+function calAmbM(a){const A=(S.cal.dati||{}).ambiti||{};return A[a]==="M"}
+function calFiltro(){const C=S.cal,A=Object.keys(C.dati.ambiti||{});C.filtro=C.filtro||{};return A.filter(a=>C.filtro[a]!==false)}
+function renderCal(){const C=S.cal,P=C.dati,M=P.modifica,[dal,al]=calRange(),oggi=P.oggi,AMB=Object.keys(P.ambiti||{}),vis=calFiltro();
+  const per={};P.eventi.filter(e=>vis.includes(e.ambito||"personale")).forEach(e=>(per[e.data]=per[e.data]||[]).push(e));
   let corpo="";
   if(C.vista==="mese"){const mese=C.rif.slice(0,7);let h=`<div class="calm">${CAL_GG.map(g=>`<div class="calmh">${g}</div>`).join("")}`;
     for(let d=dal;d<=al;d=calAdd(d,1)){const L=per[d]||[];h+=`<div class="calmc ${d.slice(0,7)!==mese?"fuori":""} ${d===oggi?"oggi":""}" data-cday="${d}"><div class="calmn"><a href="#" data-cgo="${d}">${+d.slice(8)}</a></div>${L.slice(0,4).map(e=>calEvHtml(e,true)).join("")}${L.length>4?`<a href="#" class="note" data-cgo="${d}">+${L.length-4} altri</a>`:""}</div>`}
@@ -6083,32 +6088,34 @@ function renderCal(){const C=S.cal,P=C.dati,M=P.modifica,[dal,al]=calRange(),ogg
       <div class="calore" style="height:${H}px">${Array.from({length:CAL_H1-CAL_H0},(_,i)=>`<div style="height:${CAL_PX}px">${String(CAL_H0+i).padStart(2,"0")}:00</div>`).join("")}</div>
       ${giorni.map(d=>`<div class="calcol ${d===oggi?"oggi":""}" style="height:${H}px">${Array.from({length:(CAL_H1-CAL_H0)*2},(_,i)=>`<div class="calslot" data-cslot="${d}|${String(CAL_H0+Math.floor(i/2)).padStart(2,"0")}:${i%2?"30":"00"}"></div>`).join("")}${col(d)}</div>`).join("")}</div>`}
   const cfg=P.config;
-  $("calBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Calendario personale</h2>
-    <span class="actions" style="flex-wrap:wrap">${M?`<button class="btn primary" type="button" id="calNuovo">+ Nuovo evento</button>`:""}<button class="btn" type="button" data-cstampa="giorno">🖨 Stampa giorno</button><button class="btn" type="button" data-cstampa="settimana">🖨 Stampa settimana</button>${M?`<button class="btn" type="button" id="calCfg">⚙ Avvisi</button>`:""}</span></div>
+  $("calBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">${AMB.length>1?"Calendario del personale e dei mezzi":AMB[0]==="mezzi"?"Calendario dei mezzi":"Calendario personale"}</h2>
+    <span class="actions" style="flex-wrap:wrap">${M?`<button class="btn primary" type="button" id="calNuovo">+ Nuovo evento</button>`:""}<button class="btn" type="button" data-cstampa="giorno">🖨 Stampa giorno</button><button class="btn" type="button" data-cstampa="settimana">🖨 Stampa settimana</button>${calAmbM("personale")?`<button class="btn" type="button" id="calCfg">⚙ Avvisi</button>`:""}</span></div>
     <div class="rowflex" style="margin:10px 0 6px;flex-wrap:wrap;gap:8px"><span class="actions"><button class="btn small" type="button" data-cnav="-1">‹</button><button class="btn small" type="button" data-cnav="0">Oggi</button><button class="btn small" type="button" data-cnav="1">›</button>
       <b style="font-size:16px;margin-left:8px">${esc(calTitolo())}</b></span>
+      ${AMB.length>1?`<span class="actions">${AMB.map(a=>`<label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" data-camb="${a}" ${vis.includes(a)?"checked":""}> ${a==="mezzi"?"🚚 eventi dei mezzi":"👷 eventi del personale"}</label>`).join("")}</span>`:""}
       <span class="seg">${["giorno","settimana","mese"].map(v=>`<button type="button" class="btn small ${C.vista===v?"primary":""}" data-cvista="${v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</span></div>
-    ${M&&cfg&&cfg.canale==="nessuno"?`<p class="note" style="margin:0 0 6px">Avvisi ai dipendenti: per ora solo email. Per WhatsApp o SMS apri ⚙ Avvisi.</p>`:""}
+    ${calAmbM("personale")&&cfg&&cfg.canale==="nessuno"?`<p class="note" style="margin:0 0 6px">Avvisi ai dipendenti: per ora solo email. Per WhatsApp o SMS apri ⚙ Avvisi.</p>`:""}
     <p class="note" style="margin:0 0 6px">${M?"Clicca su un orario libero per creare l'evento in quell'ora, su un evento per aprirlo. ":""}<span class="calev st-programmato" style="display:inline-block;padding:0 6px">programmato</span> <span class="calev st-svolto" style="display:inline-block;padding:0 6px">svolto</span> <span class="calev st-annullato" style="display:inline-block;padding:0 6px">annullato</span></p>
     ${corpo}</div>`;
   if(C.vista!=="mese"){const el=document.querySelector(".calw");if(el&&!C.scrollato){C.scrollato=1}}
 }
 function calNuovo(data,ora){const P=S.cal.dati;if(!P.modifica)return;
   const fine=ora?(()=>{const m=calMin(ora)+60;return `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`})():"";
-  calEdita({id:0,titolo:"",tipoId:0,data,oraInizio:ora||"08:30",oraFine:ora?fine:"12:30",fornitoreId:0,luogo:"",occorrente:"",note:"",stato:"programmato",partecipanti:[]})}
+  const amb=calAmbM("personale")&&calFiltro().includes("personale")?"personale":"mezzi";
+  calEdita({id:0,ambito:amb,mzTipoId:0,titolo:"",tipoId:0,data,oraInizio:ora||"08:30",oraFine:ora?fine:"12:30",fornitoreId:0,luogo:"",occorrente:"",note:"",stato:"programmato",partecipanti:[]})}
 function calEdita(e){S.cal.ed=clone(e);S.cal.sugg=null;renderEv();const d=$("evDlg");if(!d.open)d.showModal()}
 function calTipo(id){return S.cal.dati.tipi.find(t=>t.id===id)}
 function calAvvisiHtml(p){const A=p.avvisi||[];if(!A.length)return `<span class="note">—</span>`;
   const ult={};A.forEach(a=>{ult[a.canale]=a});
   return Object.values(ult).map(a=>`<span title="${esc(`${a.canale} · ${a.momento==="conferma"?"conferma":a.momento==="modifica"?"variazione":a.momento==="annullato"?"annullamento":"promemoria "+a.momento+" gg"} · ${itDateTime(a.inviato)}${a.dettaglio?"\n"+a.dettaglio:""}`)}" style="margin-right:6px">${a.canale==="email"?"✉":a.canale==="whatsapp"?"🟢":"💬"}${a.esito==="ok"?"✓":"⚠"}</span>`).join("")+`<span class="note">${A.filter(a=>a.esito==="ok").length} inviati</span>`}
-function renderEv(){const C=S.cal,P=C.dati,E=C.ed,M=P.modifica,ro=!M||E.stato!=="programmato",dis=ro?"disabled":"";
+function renderEv(){if(S.cal.ed.ambito==="mezzi"){renderEvMz();return}const C=S.cal,P=C.dati,E=C.ed,M=calAmbM("personale"),ro=!M||E.stato!=="programmato",dis=ro?"disabled":"";
   const tp=calTipo(E.tipoId),gruppi=[...new Set(P.tipi.map(t=>t.gruppo))];
   const dip=new Map(P.dipendenti.map(d=>[d.id,d]));
   const docTxt=p=>{if(!E.tipoId)return "";if(p.docData&&p.esito==="presente")return `fatto il ${itDate(p.docData)}${p.docScadenza?" · scad. "+itDate(p.docScadenza):""}`;
     if(!p.docId)return `<span class="note">collegato al salvataggio</span>`;return `${p.docScadenza?`scad. attuale ${itDate(p.docScadenza)}`:"da fare"}${p.docPrevista?` · prevista ${itDate(p.docPrevista)}`:""}`};
   const passato=E.id&&E.data<=P.oggi&&E.stato==="programmato";
   $("evDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">${E.id?(ro?"Evento":"Modifica evento"):"Nuovo evento"} ${E.stato!=="programmato"?`<span class="pill ${E.stato==="svolto"?"ok":"bad"}">${E.stato}</span>`:""}</h2><button class="btn small" type="button" id="evChiudi">Chiudi</button></div>
-   <form id="evForm" class="frm" autocomplete="off" style="margin-top:8px">
+   <form id="evForm" class="frm" autocomplete="off" style="margin-top:8px">${calAmbSel(E)}
     <label class="wide">Documento da fare / aggiornare<select id="evTipo" ${dis}><option value="">— nessuno (evento generico) —</option>${gruppi.map(g=>`<optgroup label="${esc(g)}">${P.tipi.filter(t=>t.gruppo===g&&(t.attivo||t.id===E.tipoId)).map(t=>`<option value="${t.id}" ${t.id===E.tipoId?"selected":""}>${esc(t.nome)}${t.sensibile?" 🔒":""}</option>`).join("")}</optgroup>`).join("")}</select>
       ${tp?`<small class="note">${tp.rinnovo==="aggiorna"?"Al corso svolto si aggiornano data e scadenza del documento del dipendente (le precedenti vanno nello storico).":"Al corso svolto il documento da fare prende la data del corso."} La data prevista di acquisizione è quella dell'evento.</small>`:""}</label>
     <label class="wide">Descrizione<input id="evTit" value="${esc(E.titolo)}" required maxlength="200" ${dis}></label>
@@ -6130,8 +6137,41 @@ function renderEv(){const C=S.cal,P=C.dati,E=C.ed,M=P.modifica,ro=!M||E.stato!==
       ${E.id?`<a class="btn" href="api.php?a=str_eventi_stampa&dal=${E.data}&al=${E.data}" target="_blank" rel="noopener">🖨 Stampa</a>`:""}${!ro?`<button class="btn primary" type="submit">Salva${E.id?"":" e avvisa"}</button>`:""}</div>
     ${E.id?`<p class="note wide" style="margin:0">Ultima modifica ${esc(itDateTime(E.aggiornato))} ${esc(E.aggiornatoDa||"")}</p>`:""}
    </form>`}
+/* scelta dell'ambito per un nuovo evento (solo chi gestisce sia il personale sia i mezzi) */
+function calAmbSel(E){if(E.id||!(calAmbM("personale")&&calAmbM("mezzi")))return "";
+  return `<label class="wide">Evento di<select id="evAmb" data-nosearch="1"><option value="personale" ${E.ambito!=="mezzi"?"selected":""}>👷 personale (corsi, visite, eventi dei dipendenti)</option><option value="mezzi" ${E.ambito==="mezzi"?"selected":""}>🚚 mezzi (revisioni, verifiche, manutenzioni)</option></select></label>`}
+/* evento dei mezzi: tipo di documento del mezzo, mezzi coinvolti, esito */
+function renderEvMz(){const C=S.cal,P=C.dati,E=C.ed,M=calAmbM("mezzi"),ro=!M||E.stato!=="programmato",dis=ro?"disabled":"";
+  const T=P.mzTipi||[],tp=T.find(t=>t.id===E.mzTipoId),gruppi=[...new Set(T.map(t=>t.gruppo))],mz=new Map((P.mezzi||[]).map(m=>[m.id,m]));
+  const docTxt=p=>{if(!E.mzTipoId)return "";if(p.docData&&p.esito==="presente")return `fatto il ${itDate(p.docData)}${p.docScadenza?" · scad. "+itDate(p.docScadenza):""}`;
+    if(!p.docId)return `<span class="note">collegato al salvataggio</span>`;return `${p.docScadenza?`scad. attuale ${itDate(p.docScadenza)}`:"da fare"}${p.docPrevista?` · prevista ${itDate(p.docPrevista)}`:""}`};
+  const passato=E.id&&E.data<=P.oggi&&E.stato==="programmato";
+  $("evDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">🚚 ${E.id?(ro?"Evento dei mezzi":"Modifica evento dei mezzi"):"Nuovo evento dei mezzi"} ${E.stato!=="programmato"?`<span class="pill ${E.stato==="svolto"?"ok":"bad"}">${E.stato}</span>`:""}</h2><button class="btn small" type="button" id="evChiudi">Chiudi</button></div>
+   <form id="evForm" class="frm" autocomplete="off" style="margin-top:8px">${calAmbSel(E)}
+    <label class="wide">Documento del mezzo da fare / aggiornare<select id="evMzTipo" ${dis}><option value="">— nessuno (evento generico) —</option>${gruppi.map(g=>`<optgroup label="${esc(g)}">${T.filter(t=>t.gruppo===g&&(t.attivo||t.id===E.mzTipoId)).map(t=>`<option value="${t.id}" ${t.id===E.mzTipoId?"selected":""}>${esc(t.nome)}</option>`).join("")}</optgroup>`).join("")}</select>
+      ${tp?`<small class="note">${tp.rinnovo==="aggiorna"?"A evento svolto si aggiornano le date del documento del mezzo (le precedenti vanno nello storico).":"A evento svolto il documento da fare prende la data dell'evento."} La data prevista è quella dell'evento.</small>`:""}</label>
+    <label class="wide">Descrizione<input id="evTit" value="${esc(E.titolo)}" required maxlength="200" ${dis}></label>
+    <label>Data<input type="date" id="evData" value="${esc(E.data)}" required ${dis}></label><label>Dalle<input type="time" id="evOi" value="${esc(E.oraInizio)}" step="900" ${dis}></label><label>Alle<input type="time" id="evOf" value="${esc(E.oraFine)}" step="900" ${dis}></label>
+    <label>Officina / fornitore<select id="evForn" ${dis}><option value="">—</option>${P.fornitori.filter(f=>f.attivo||f.id===E.fornitoreId).map(f=>`<option value="${f.id}" ${f.id===E.fornitoreId?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>
+    <label class="wide">Luogo<input id="evLuogo" value="${esc(E.luogo)}" maxlength="255" placeholder="officina, centro revisioni, sede" ${dis}></label>
+    <label class="wide">Occorrente <small class="note">(documenti da portare, accessori…)</small><textarea id="evOcc" rows="2" ${dis}>${esc(E.occorrente)}</textarea></label>
+    <label class="wide">Note<textarea id="evNote" rows="2" ${dis}>${esc(E.note)}</textarea></label>
+    <div class="wide"><div class="rowflex"><b>Mezzi (${E.partecipanti.length})</b>${!ro?`<span class="actions">${E.mzTipoId?`<button class="btn small" type="button" id="evSuggMz">Suggeriti: scaduti e in scadenza</button>`:""}<select id="evAddMz" style="max-width:320px"><option value="">+ aggiungi mezzo…</option>${(P.mezzi||[]).filter(m=>m.inForza&&!E.partecipanti.some(p=>p.id===m.id)).map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join("")}</select></span>`:""}</div>
+      ${C.sugg?`<div style="border:1px dashed var(--line);border-radius:8px;padding:6px 8px;margin:6px 0"><div class="rowflex"><span class="note">Mezzi in uso con «${esc(tp?tp.nome:"")}» scaduto o in scadenza entro <input id="evSggMz" value="${C.sugg.giorni}" inputmode="numeric" style="width:46px"> giorni <label class="chk" style="display:inline-flex;flex-direction:row"><input type="checkbox" id="evSmanMz" ${C.sugg.mancanti?"checked":""}> anche chi non lo ha</label>, non già programmati</span><span class="actions"><button class="btn small" type="button" id="evSaggTuttiMz">Aggiungi selezionati</button><button class="btn small" type="button" id="evSchiudi">✕</button></span></div>
+        ${C.sugg.L.length?`<div class="flchk" style="max-height:180px;overflow:auto">${C.sugg.L.filter(x=>!E.partecipanti.some(p=>p.id===x.id)).map(x=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-evsgm="${x.id}" checked> ${esc((mz.get(x.id)||{}).nome||x.id)} <span class="note">${x.stato}${x.scadenza?" "+itDate(x.scadenza):""}</span></label>`).join("")}</div>`:`<p class="note" style="margin:4px 0">Nessuno.</p>`}</div>`:""}
+      <table class="simple" style="width:100%;margin-top:4px"><thead><tr><th>Mezzo</th>${E.mzTipoId?"<th>Documento</th>":""}${E.stato==="svolto"?"<th>Esito</th>":""}<th></th></tr></thead><tbody>
+      ${E.partecipanti.map(p=>`<tr><td>${esc(p.nome||(mz.get(p.id)||{}).nome||"")}</td>${E.mzTipoId?`<td class="note">${docTxt(p)}</td>`:""}${E.stato==="svolto"?`<td>${p.esito==="presente"?'<span class="pill ok">fatto</span>':p.esito==="assente"?'<span class="pill bad">non fatto</span>':""}</td>`:""}
+        <td style="text-align:right">${vedeVista("strmezzidoc")?`<a class="btn small" href="#strmezzo/m/${p.id}" title="Apri la scheda documenti del mezzo">Scheda</a>`:""}${!ro?` <button class="btn small" type="button" data-evdel="${p.id}" title="Togli">✕</button>`:""}</td></tr>`).join("")||`<tr><td colspan="4" class="note">Nessun mezzo.</td></tr>`}</tbody></table></div>
+    ${passato&&M?`<div class="wide" style="border:2px solid var(--ok);border-radius:8px;padding:8px"><b>Esito</b> <span class="note">spunta i mezzi per cui l'evento è stato fatto: il documento prende la data dell'evento${tp&&tp.validitaMesi?` e la scadenza a ${tp.validitaMesi} mesi`:""}; per gli altri si toglie la data prevista.</span>
+      <div class="flchk">${E.partecipanti.map(p=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-evpres="${p.id}" checked> ${esc(p.nome)}</label>`).join("")}</div><button class="btn" type="button" id="evEsitoMz" style="margin-top:6px">Registra evento svolto${E.mzTipoId?" e aggiorna i documenti":""}</button></div>`:""}
+    <div class="actions wide">${E.id&&M&&E.stato!=="svolto"?`<button class="btn danger" type="button" id="evDel">Elimina</button>`:""}${E.id&&M&&E.stato==="programmato"?`<button class="btn danger" type="button" id="evAnn">Annulla evento</button>`:""}
+      ${E.id?`<a class="btn" href="api.php?a=str_eventi_stampa&dal=${E.data}&al=${E.data}" target="_blank" rel="noopener">🖨 Stampa</a>`:""}${!ro?`<button class="btn primary" type="submit">Salva</button>`:""}</div>
+    ${E.id?`<p class="note wide" style="margin:0">Ultima modifica ${esc(itDateTime(E.aggiornato))} ${esc(E.aggiornatoDa||"")}</p>`:""}
+   </form>`}
+async function evSuggerisciMz(giorni=60,mancanti=false){const C=S.cal;evLeggi();try{const r=await api("str_eventi_scadenze_mz",undefined,`&tipo=${C.ed.mzTipoId}&giorni=${giorni}${mancanti?"&mancanti=1":""}`);C.sugg={giorni,mancanti,L:r.mezzi};renderEv()}catch(err){strErr(err)}}
 function evLeggi(){const E=S.cal.ed;if(!$("evForm")||!$("evTit"))return;const v=id=>$(id)?$(id).value:"";
-  Object.assign(E,{tipoId:+v("evTipo")||0,titolo:v("evTit"),data:v("evData"),oraInizio:v("evOi"),oraFine:v("evOf"),fornitoreId:+v("evForn")||0,luogo:v("evLuogo"),occorrente:v("evOcc"),note:v("evNote")})}
+  if(E.ambito==="mezzi")E.mzTipoId=+v("evMzTipo")||0;
+  Object.assign(E,{tipoId:E.ambito==="mezzi"?0:+v("evTipo")||0,titolo:v("evTit"),data:v("evData"),oraInizio:v("evOi"),oraFine:v("evOf"),fornitoreId:+v("evForn")||0,luogo:v("evLuogo"),occorrente:v("evOcc"),note:v("evNote")})}
 function evAvvisiMsg(a){if(!a)return "";const t=[];["conferma","modifica"].forEach(k=>{const n=a[k];if(!n||Array.isArray(n))return;if(n.email)t.push(`${n.email} email`);if(n.messaggi)t.push(`${n.messaggi} messaggi`);if(n.errori)t.push(`${n.errori} errori`);if(n.senzaEmail)t.push(`${n.senzaEmail} senza email`);if(n.senzaTelefono)t.push(`${n.senzaTelefono} senza telefono`)});return t.length?" Avvisi: "+t.join(", ")+".":""}
 async function evRicarica(id){await calApri();const e=S.cal.dati.eventi.find(x=>x.id===id);if(e&&$("evDlg").open){S.cal.ed=clone(e);renderEv()}}
 $("calBox").addEventListener("click",e=>{const b=e.target.closest("button,a,[data-cslot],[data-cday],[data-cev]");if(!b||!S.cal)return;const C=S.cal;
@@ -6144,7 +6184,12 @@ $("calBox").addEventListener("click",e=>{const b=e.target.closest("button,a,[dat
   if(b.id==="calCfg"){calCfgApri();return}
   if(b.dataset.cslot){const [d,o]=b.dataset.cslot.split("|");calNuovo(d,o);return}
   if(b.dataset.cday&&e.target===b){calNuovo(b.dataset.cday,C.vista==="mese"?"08:30":"");return}});
+$("calBox").addEventListener("change",e=>{const x=e.target;if(!x.dataset.camb||!S.cal)return;S.cal.filtro=S.cal.filtro||{};S.cal.filtro[x.dataset.camb]=x.checked;renderCal()});
 $("evDlg").addEventListener("change",e=>{const C=S.cal;if(!C||!C.ed)return;
+  if(e.target.id==="evAmb"){evLeggi();C.ed.ambito=e.target.value;C.ed.partecipanti=[];C.ed.tipoId=0;C.ed.mzTipoId=0;C.sugg=null;renderEv();return}
+  if(e.target.id==="evMzTipo"){const prima=(C.dati.mzTipi||[]).find(t=>t.id===C.ed.mzTipoId);evLeggi();const t=(C.dati.mzTipi||[]).find(x=>x.id===C.ed.mzTipoId);if(!C.ed.titolo.trim()||(prima&&C.ed.titolo===prima.nome))C.ed.titolo=t?t.nome:"";C.sugg=null;renderEv();return}
+  if(e.target.id==="evAddMz"&&e.target.value){evLeggi();const m=C.dati.mezzi.find(x=>x.id===+e.target.value);if(m)C.ed.partecipanti.push({id:m.id,nome:m.nome,esito:"",docId:0});renderEv();return}
+  if(e.target.id==="evSggMz"||e.target.id==="evSmanMz"){evSuggerisciMz(+$("evSggMz").value||60,$("evSmanMz").checked);return}
   if(e.target.id==="evTipo"){const prima=calTipo(C.ed.tipoId);evLeggi();const t=calTipo(C.ed.tipoId);
     if(!C.ed.titolo.trim()||(prima&&C.ed.titolo===prima.nome))C.ed.titolo=t?t.nome:"";if(!C.ed.occorrente.trim()||(prima&&C.ed.occorrente===prima.occorrente))C.ed.occorrente=t?t.occorrente||"":"";C.sugg=null;renderEv();return}
   if(e.target.id==="evAdd"&&e.target.value){evLeggi();const d=C.dati.dipendenti.find(x=>x.id===+e.target.value);if(d)C.ed.partecipanti.push({id:d.id,nome:d.nome,matricola:d.matricola,esito:"",docId:0,avvisi:[]});renderEv();return}
@@ -6155,17 +6200,22 @@ $("evDlg").addEventListener("click",async e=>{const b=e.target.closest("button,a
   if(b.getAttribute("href")&&b.getAttribute("href").startsWith("#strdip")){$("evDlg").close();return}
   if(b.dataset.evdel){evLeggi();E.partecipanti=E.partecipanti.filter(p=>p.id!==+b.dataset.evdel);renderEv();return}
   if(b.id==="evSugg"){evSuggerisci();return}
+  if(b.id==="evSuggMz"){evSuggerisciMz();return}
+  if(b.id==="evSaggTuttiMz"){evLeggi();document.querySelectorAll("[data-evsgm]:checked").forEach(x=>{const m=C.dati.mezzi.find(y=>y.id===+x.dataset.evsgm);if(m&&!E.partecipanti.some(p=>p.id===m.id))E.partecipanti.push({id:m.id,nome:m.nome,esito:"",docId:0})});C.sugg=null;renderEv();return}
+  if(b.getAttribute("href")&&b.getAttribute("href").startsWith("#strmezzo")){$("evDlg").close();return}
   if(b.id==="evSchiudi"){evLeggi();C.sugg=null;renderEv();return}
   if(b.id==="evSaggTutti"){evLeggi();document.querySelectorAll("[data-evsg]:checked").forEach(x=>{const d=C.dati.dipendenti.find(y=>y.id===+x.dataset.evsg);if(d&&!E.partecipanti.some(p=>p.id===d.id))E.partecipanti.push({id:d.id,nome:d.nome,matricola:d.matricola,esito:"",docId:0,avvisi:[]})});C.sugg=null;renderEv();return}
   try{
     if(b.id==="evDel"){if(!(await ask("Eliminare l'evento? I documenti «da fare» creati dall'evento e mai compilati vengono tolti.","Elimina")))return;await api("str_evento_elimina",{id:E.id});$("evDlg").close();toast("Evento eliminato");calApri();return}
-    if(b.id==="evAnn"){if(!(await ask(`Annullare l'evento?${E.data>=C.dati.oggi?" I partecipanti ricevono l'avviso di annullamento.":""}`,"Annulla evento")))return;const r=await api("str_evento_annulla",{id:E.id});toast("Evento annullato"+evAvvisiMsg({conferma:r.avvisi}),7000);evRicarica(E.id);return}
+    if(b.id==="evAnn"){if(!(await ask(`Annullare l'evento?${E.data>=C.dati.oggi&&E.ambito!=="mezzi"?" I partecipanti ricevono l'avviso di annullamento.":""}`,"Annulla evento")))return;const r=await api("str_evento_annulla",{id:E.id});toast("Evento annullato"+evAvvisiMsg({conferma:r.avvisi}),7000);evRicarica(E.id);return}
     if(b.id==="evRiavv"){const r=await api("str_evento_riavvisa",{id:E.id});toast("Fatto."+(evAvvisiMsg({conferma:r.avvisi})||" Nessun avviso mancante."),7000);evRicarica(E.id);return}
+    if(b.id==="evEsitoMz"){const pres=[...document.querySelectorAll("[data-evpres]:checked")].map(x=>+x.dataset.evpres);if(!(await ask(`Registrare l'evento come svolto per ${pres.length} mezzi su ${E.partecipanti.length}?${E.mzTipoId?" I documenti dei mezzi fatti prendono la data dell'evento.":""}`,"Registra")))return;
+      const r=await api("str_evento_esito",{id:E.id,presenti:pres});toast(`Evento registrato: ${r.presenti} mezzi fatti, ${r.assenti} no, ${r.documenti} documenti aggiornati. Carica i certificati nella scheda del mezzo.`,8000);evRicarica(E.id);return}
     if(b.id==="evEsito"){const pres=[...document.querySelectorAll("[data-evpres]:checked")].map(x=>+x.dataset.evpres);if(!(await ask(`Registrare il corso come svolto con ${pres.length} presenti su ${E.partecipanti.length}?${E.tipoId?" I documenti dei presenti prendono la data del corso.":""}`,"Registra")))return;
       const r=await api("str_evento_esito",{id:E.id,presenti:pres});toast(`Corso registrato: ${r.presenti} presenti, ${r.assenti} assenti, ${r.documenti} documenti aggiornati. Carica gli attestati nella scheda dei dipendenti.`,8000);evRicarica(E.id);return}
   }catch(err){strErr(err)}});
 $("evDlg").addEventListener("submit",async e=>{if(e.target.id!=="evForm")return;e.preventDefault();const C=S.cal;evLeggi();const E=C.ed;
-  try{const r=await api("str_evento_salva",{...E,partecipanti:E.partecipanti.map(p=>p.id)});toast("Evento salvato."+evAvvisiMsg(r.avvisi),8000);C.rif=E.data;await evRicarica(r.id)}catch(err){strErr(err)}});
+  try{const r=await api("str_evento_salva",E.ambito==="mezzi"?{...E,partecipanti:[],mezzi:E.partecipanti.map(p=>p.id)}:{...E,partecipanti:E.partecipanti.map(p=>p.id)});toast("Evento salvato."+evAvvisiMsg(r.avvisi),8000);C.rif=E.data;await evRicarica(r.id)}catch(err){strErr(err)}});
 /* impostazioni degli avvisi: canale dei messaggi, telefono da avvisare, email dell'amministrazione */
 function calCfgApri(){const c=S.cal.dati.config;$("evDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">Avvisi ai dipendenti</h2><button class="btn small" type="button" id="evChiudi">Chiudi</button></div>
   <form id="cfgForm" class="frm" autocomplete="off" style="margin-top:8px">
@@ -7598,3 +7648,154 @@ $("czLogBox").addEventListener("input",e=>{if(e.target.id==="czLQ"){S.czLog.q=e.
 $("czLogBox").addEventListener("click",e=>{if(e.target.id!=="czLogXls")return;if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata");return}const D=S.czLog.dati;
   const aoa=[["Data e ora","Azione","Persona","Utente","Squadra","Cantiere","Documento","IP","Dispositivo"],...S.czLog.L.map(r=>[r.quando,D.azioni[r.azione]||r.azione,r.persona,r.utente,r.squadra,r.cantiere,r.oggetto,r.ip,r.dispositivo])];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Registro");XLSX.writeFile(wb,`Registro_prese_in_carico_${S.czLog.dal}_${S.czLog.al}.xlsx`)});
+/* ================= documenti dei mezzi e delle attrezzature (stessa organizzazione dell'anagrafica dei dipendenti) ================= */
+const MZ_BREVE={libretto:"Libretto",bollo:"Bollo",revisione:"Revisione",tachigrafo:"Tachigrafo",assicurazione:"Assicurazione",conto_proprio:"Conto proprio",leasing:"Leasing",verifica_gru:"Verifiche gru",registro_controllo:"Registro controllo"};
+const MZ_STATI=["valido","da fare","in rinnovo","appuntamento","sospeso","non valido"];
+async function mzApri(){const F=S.mzF||(S.mzF={q:"",gruppo:"",scad:"",ogg:"m",tutti:false,modello:""});
+  if(S.mzApri){const a=S.mzApri;S.mzApri=null;F.ogg=a.ogg;try{await mzCarica()}catch(err){strErr(err);return}mzScheda(a.ogg,a.id,a.tipo);return}
+  try{await mzCarica()}catch(err){strErr(err);return}
+  if(S.mzEd)renderMzScheda();else renderMz()}
+async function mzCarica(){const F=S.mzF;S.mz=await api("str_mz_dati",undefined,`&ogg=${F.ogg}${F.tutti?"&tutti=1":""}`)}
+function mzTipo(id){return S.mz.tipi.find(t=>t.id===id)||{id,nome:"?",gruppo:"",campi:[],rinnovo:"nuovo"}}
+function mzColonne(){const F=S.mzF;return S.mz.tipi.filter(t=>t.attivo&&t.inRiepilogo&&(!F.gruppo||t.gruppo===F.gruppo))}
+function mzScadenza(t){return t.rinnovo==="aggiorna"||!!t.campoMezzo}
+function mzCella(r,t){const L=r.docs.filter(x=>x.tipoId===t.id);if(!L.length)return {txt:"",cls:""};const x=pdAttuale(L);
+  return {txt:x.stato==="da fare"?(x.prevista?"→"+dBreve(x.prevista):"da fare"):(dBreve(x.scadenza)||dBreve(x.data)||"✓"),cls:pdStatoDoc(x),
+    title:`${t.nome}: ${[x.data?"data "+itDate(x.data):"",x.scadenza?"scadenza "+itDate(x.scadenza):"",x.prevista?"prevista "+itDate(x.prevista):"",x.stato].filter(Boolean).join(" · ")}${L.length>1?`\n${L.length} documenti`:""}`}}
+function mzNome(r){return [r.codice,r.targa,r.descrizione].filter(Boolean).join(" · ")}
+function mzModello(id){return (S.mz.modelli||[]).find(m=>m.id===id)}
+function mzFiltrati(){const F=S.mzF,q=F.q.toLowerCase(),C=mzColonne();
+  return S.mz.righe.filter(r=>(!q||`${r.codice} ${r.targa} ${r.descrizione} ${r.tipo} ${r.uso} ${r.marcaModello} ${r.matricola} ${r.matricolaInt} ${(mzModello(r.modelloId)||{}).nome||""}`.toLowerCase().includes(q))
+    &&(!F.modello||(F.modello==="0"?!r.modelloId:r.modelloId===+F.modello))
+    &&(!F.scad||C.some(t=>{const c=mzCella(r,t).cls;return F.scad==="scaduti"?c==="bad":F.scad==="60"?c==="warn"||c==="bad":F.scad==="mancanti"?c==="":c==="dafare"})))}
+function renderMz(){const P=S.mz,F=S.mzF,M=P.modifica,gruppi=[...new Set(P.tipi.map(t=>t.gruppo))];
+  $("mzBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Documenti dei ${F.ogg==="m"?"mezzi":"attrezzature"}</h2>
+    <span class="actions">${vedeVista("strcalendario")?`<a class="btn" href="#strcalendario">📅 Calendario</a>`:""}${M?`<button class="btn" type="button" id="mzConf">⚙ Tipi di documento</button>`:""}</span></div>
+    <div class="rowflex mzf" style="flex-wrap:wrap;gap:8px;margin:8px 0;align-items:flex-end;justify-content:flex-start">
+     <span class="seg"><button type="button" class="btn small ${F.ogg==="m"?"primary":""}" data-mzogg="m">Mezzi</button><button type="button" class="btn small ${F.ogg==="a"?"primary":""}" data-mzogg="a">Attrezzature</button></span>
+     <label>Cerca<input id="mzQ" value="${esc(F.q)}" placeholder="codice, targa, descrizione, modello…" style="min-width:240px"></label>
+     <label>Gruppo<select id="mzGr" data-nosearch="1"><option value="">tutti</option>${gruppi.map(g=>`<option ${g===F.gruppo?"selected":""}>${esc(g)}</option>`).join("")}</select></label>
+     <label>Scadenze<select id="mzSc" data-nosearch="1">${[["","tutte"],["scaduti","scaduti"],["60","scaduti o in scadenza (60 gg)"],["dafare","da fare"],["mancanti","con documenti mancanti"]].map(([k,v])=>`<option value="${k}" ${k===F.scad?"selected":""}>${v}</option>`).join("")}</select></label>
+     <label>Modello / tipo<select id="mzMod"><option value="">tutti</option><option value="0" ${F.modello==="0"?"selected":""}>— senza modello —</option>${(P.modelli||[]).map(m=>`<option value="${m.id}" ${String(m.id)===F.modello?"selected":""}>${esc(m.nome)}</option>`).join("")}</select></label>
+     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="mzTutti" ${F.tutti?"checked":""}> anche non in forza</label></div>
+    <p class="note" style="margin:0 0 6px">Clicca su un ${F.ogg==="m"?"mezzo":"attrezzatura"} per la scheda con tutti i documenti (attuali e storico), i file e i manuali del modello. <span class="pill" style="background:${PD_COL.bad}">scaduto</span> <span class="pill" style="background:${PD_COL.warn}">entro 60 gg</span> <span class="pill" style="background:${PD_COL.ok}">valido</span> <span class="pill" style="background:${PD_COL.dafare}">da fare</span></p>
+    <div id="mzGrid"></div></div>`;
+  renderMzGrid()}
+function renderMzGrid(){const C=mzColonne(),L=mzFiltrati(),og=S.mzF.ogg;
+  $("mzGrid").innerHTML=`<p class="note" style="margin:0 0 4px">${L.length} di ${S.mz.righe.length}</p><div style="overflow:auto;max-height:70vh"><table class="simple" style="font-size:12.5px"><thead style="position:sticky;top:0;background:var(--card)"><tr><th>Codice</th>${og==="m"?"<th>Targa</th>":"<th>Matricola</th>"}<th>Descrizione</th><th>Modello / tipo</th>${C.map(t=>`<th title="${esc(t.nome)}" style="max-width:100px;white-space:normal">${esc(MZ_BREVE[t.codice]||t.nome.split(/[(/,]/)[0].trim())}</th>`).join("")}<th>Doc.</th></tr></thead><tbody>
+   ${L.map(r=>`<tr class="click" data-mzr="${r.id}"><td><b>${esc(r.codice)}</b></td><td>${esc(og==="m"?r.targa:r.matricola)}</td><td>${esc(r.descrizione)}${r.stato&&r.stato!=="in_forza"?` <span class="pill">${esc(r.stato.replace(/_/g," "))}</span>`:""}</td><td class="note">${esc((mzModello(r.modelloId)||{}).nome||"")}</td>
+     ${C.map(t=>{const c=mzCella(r,t);return `<td style="background:${PD_COL[c.cls]||""};white-space:nowrap" title="${esc(c.title||"")}">${esc(c.txt)}</td>`}).join("")}<td class="note">${r.docs.length||""}</td></tr>`).join("")||`<tr><td colspan="${C.length+5}" class="note">Nessun risultato.</td></tr>`}</tbody></table></div>`}
+async function mzScheda(og,id,tipo){let d;try{d=(await api("str_mz",undefined,`&ogg=${og}&id=${id}`)).mezzo}catch(err){strErr(err);return}S.mzEd=d;S.mzDoc=null;S.mzVai=tipo||null;S.mzConf=false;renderMzScheda()}
+function mzDocDi(id){return (S.mzEd&&S.mzEd.docs||[]).find(x=>x.id===id)}
+function renderMzScheda(){const P=S.mz,D=S.mzEd,M=P.modifica,og=D.ogg;S.mzOpen=S.mzOpen||new Set();
+  const tipi=P.tipi.filter(t=>t.attivo||D.docs.some(x=>x.tipoId===t.id)),gruppi=[...new Set(tipi.map(t=>t.gruppo))],ord=(a,b)=>((b.scadenza||b.data||"")+"").localeCompare((a.scadenza||a.data||"")+"");
+  const docRiga=(x,t,att)=>{const v=[];if(x.data)v.push(`data ${itDate(x.data)}`);if(x.scadenza)v.push(`scadenza <b>${itDate(x.scadenza)}</b>`);if(x.prevista)v.push(`prevista ${itDate(x.prevista)}`);
+    if(x.stato)v.push(`<i>${esc(x.stato)}</i>`);if(x.numero)v.push(`n. ${esc(x.numero)}`);if(x.descrizione)v.push(esc(x.descrizione));if(x.note)v.push(`<span class="note">${esc(x.note)}</span>`);
+    if((x.rinnovi||[]).length)v.push(`<span class="note" title="Date precedenti nello storico del documento">🔁 ${x.rinnovi.length} precedent${x.rinnovi.length===1?"e":"i"}</span>`);
+    return `<tr style="background:${mzScadenza(t)?PD_COL[pdStatoDoc(x)]||"":""}"><td>${v.join(" · ")||'<span class="note">senza date</span>'}</td><td class="note" style="white-space:nowrap">${x.nAllegati?`📎 ${x.nAllegati}`:""}</td>
+      <td style="white-space:nowrap;text-align:right">${M&&att&&mzScadenza(t)?`<button class="btn small" type="button" data-mzren="${x.id}" title="${t.rinnovo==="aggiorna"?"Nuove date e nuovo file sullo stesso documento: le date attuali passano nello storico":"Nuovo documento dello stesso tipo: questo passa nello storico"}">🔁 Rinnova</button>`:""}<button class="btn small" type="button" data-mzded="${x.id}">${M?"Modifica":"Apri"}</button></td></tr>
+      ${S.mzDoc&&S.mzDoc.id===x.id?`<tr><td colspan="3" style="padding:0">${mzDocForm()}</td></tr>`:""}`};
+  const tipoNodo=t=>{const L=D.docs.filter(x=>x.tipoId===t.id).sort(ord);const att=mzScadenza(t)?L.slice(0,1):L,sto=mzScadenza(t)?L.slice(1):[];const c=mzCella(D,t);
+    const nuovo=S.mzDoc&&!S.mzDoc.id&&S.mzDoc.tipoId===t.id,aperto=S.mzOpen.has(t.id)||S.mzVai===t.id||nuovo||(S.mzDoc&&S.mzDoc.tipoId===t.id);
+    return `<details id="mzt-${t.id}" data-mztn="${t.id}" ${aperto?"open":""} style="margin:2px 0 2px 14px;${S.mzVai===t.id?"outline:2px solid var(--accent);border-radius:6px;padding:2px 4px":""}">
+      <summary style="cursor:pointer;padding:3px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-weight:600;font-size:13px">${esc(t.nome)}</span><span class="note">${t.rinnovo==="aggiorna"?"↻ si aggiorna":"＋ nuovo a ogni documento"}${t.campoMezzo?" · aggiorna la "+esc((P.campiScadenza[t.campoMezzo]||"").toLowerCase()):""}</span>
+        ${L.length?(mzScadenza(t)?`<span class="pill" style="background:${PD_COL[c.cls]||"#eef1f4"};color:#123">${esc(c.title.split("\n")[0].replace(t.nome+": ",""))}</span>`:`<span class="pill">${L.length} document${L.length===1?"o":"i"}</span>`):`<span class="note">nessun documento</span>`}
+        ${sto.length?`<span class="note">${sto.length} nello storico</span>`:""}
+        ${M&&(t.rinnovo!=="aggiorna"||!L.length)?`<button class="btn small" type="button" data-mznew="${t.id}" style="margin-left:auto">+ Nuovo</button>`:""}</summary>
+      <div style="padding:2px 0 6px 14px">${nuovo?mzDocForm():""}
+        ${att.length?`<table class="simple" style="width:100%">${att.map(x=>docRiga(x,t,true)).join("")}</table>`:""}
+        ${sto.length?`<details style="margin-top:4px"><summary class="note" style="cursor:pointer">Storico: ${sto.length} document${sto.length===1?"o passato":"i passati"}</summary><table class="simple" style="width:100%;opacity:.85">${sto.map(x=>docRiga(x,t,false)).join("")}</table></details>`:""}
+        ${!L.length&&!nuovo?`<p class="note" style="margin:2px 0">Nessun documento.</p>`:""}</div></details>`};
+  const sez=g=>{const T=tipi.filter(t=>t.gruppo===g),n=T.reduce((a,t)=>a+D.docs.filter(x=>x.tipoId===t.id).length,0),scad=T.filter(t=>mzScadenza(t)&&mzCella(D,t).cls==="bad").length;
+    return `<details open style="margin-top:6px;border-left:3px solid var(--line);padding-left:6px"><summary style="cursor:pointer;font-size:15px;font-weight:700;padding:4px 0">${esc(g)} <span class="note" style="font-weight:400">${T.length} tipi · ${n} documenti${scad?` · <span style="color:#b42318">${scad} scadut${scad===1?"o":"i"}</span>`:""}</span></summary>${T.map(tipoNodo).join("")}</details>`};
+  const info=[["Tipo",D.tipo],["Uso",D.uso],["Marca e modello",D.marcaModello],["Matricola",D.matricola],["Matricola interna",D.matricolaInt],["Telaio",D.telaio],["Anno immatricolazione",D.annoImm],["Proprietà",D.proprieta],["Stato",(D.stato||"").replace(/_/g," ")]].filter(x=>x[1]);
+  const scad=Object.entries(D.scad||{}).filter(([,v])=>v).map(([k,v])=>{const g=giorniA(v);return `<span class="pill ${g<0?"bad":g<=60?"warn":"ok"}">${esc(P.campiScadenza[k]||k)} ${itDate(v)}</span>`}).join(" ");
+  const mod=mzModello(D.modelloId);
+  $("mzBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">${og==="m"?"🚚":"🔧"} ${esc(mzNome(D))}</h2><span class="actions">${og==="m"&&vedeVista("strrisorse")?`<button class="btn" type="button" id="mzAna" title="Anagrafica del mezzo (dati tecnici, costi, requisiti)">Anagrafica</button>`:""}<button class="btn back" type="button" id="mzBack">← Riepilogo</button></span></div>
+   <div class="frm" style="padding-top:6px">${info.map(([k,v])=>`<label>${esc(k)}<input value="${esc(String(v))}" disabled></label>`).join("")}
+    ${scad?`<div class="wide"><b style="font-size:13px">Scadenze nella scheda del mezzo</b> <span class="note">(si aggiornano dai documenti collegati)</span><div style="margin-top:4px">${scad}</div></div>`:""}
+    <div class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b style="font-size:13px">Modello / tipo di attrezzatura</b> <span class="note">(serve a trovare i manuali d'uso e manutenzione e le dichiarazioni CE del modello nella gestione documentale)</span>
+      <div class="rowflex" style="flex-wrap:wrap;gap:8px;margin-top:6px;justify-content:flex-start"><select id="mzModSel" ${M?"":"disabled"} style="min-width:280px"><option value="">— nessuno —</option>${(P.modelli||[]).map(m=>`<option value="${m.id}" ${m.id===D.modelloId?"selected":""}>${esc(m.nome)} (${m.nFile} file)</option>`).join("")}</select>
+        ${M?`<input id="mzModNuovo" placeholder="oppure nuovo modello…" maxlength="80" style="width:220px"><button class="btn small" type="button" id="mzModSalva">Salva modello</button>`:""}</div>
+      ${mod?`<div style="margin-top:6px"><b style="font-size:13px">Manuali e CE di «${esc(mod.nome)}»</b> ${(D.manuali||[]).length?`<ul style="margin:4px 0">${D.manuali.map(a=>`<li><a href="api.php?a=allegato&id=${a.id}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">${a.data?itDate(a.data)+" · ":""}${(a.dimensione/1048576).toFixed(1).replace(".",",")} MB</span></li>`).join("")}</ul>`:`<span class="note">nessun file: caricali nella gestione documentale, cartella «Manuali e CE di attrezzature e macchine › ${esc(mod.nome)}».</span>`}</div>`:""}</div>
+    ${(D.eventi||[]).length?`<div class="wide"><b style="font-size:13px">Eventi nel calendario</b> <span class="note">${D.eventi.map(e=>`<a href="#strcalendario" data-mzev="${e.id}" data-mzevd="${e.data}">${itDate(e.data)} ${esc(e.titolo)}${e.stato!=="programmato"?" ("+e.stato+")":""}</a>`).join(" · ")}</span></div>`:""}
+   </div>
+   <div class="frm"><div class="wide" style="margin-top:10px"><h3 style="margin:0">Documenti</h3>${gruppi.map(sez).join("")}</div></div></div>`;
+  if(S.mzDoc&&S.mzDoc.id)allCaricaTutti($("mzDocBox"));
+  if(S.mzVai){const el=$("mzt-"+S.mzVai);if(el)el.scrollIntoView({block:"center"});S.mzVai=null}
+  if(S.mzDocVai){const el=$("mzDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"});S.mzDocVai=false}}
+function mzDocForm(){const P=S.mz,X=S.mzDoc,t=mzTipo(X.tipoId),c=t.campi,ro=!P.modifica,f=(k,h)=>c.includes(k)?h:"",R=X.rinnovi||[];
+  const dt=x=>[x.data?"data "+itDate(x.data):"",x.scadenza?"scadenza "+itDate(x.scadenza):""].filter(Boolean).join(" · ")||"senza date";
+  return `<div id="mzDocBox" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:8px 0"><div class="rowflex"><b>${X.rinnovo||X.rinnovoDa?"Rinnovo":X.id?"Modifica":"Nuovo"}: ${esc(t.nome)}</b><button class="btn small" type="button" id="mzDdAnn">Chiudi</button></div>
+   ${X.rinnovo?`<p class="note" style="background:#eef6ff;padding:6px 8px;border-radius:6px;margin:6px 0">Rinnovo sullo stesso documento: inserisci le <b>nuove date</b> e allega il <b>nuovo file</b> qui sotto. Le date attuali (${esc(dt(X.prec||{}))}) passano nello storico del documento; i file precedenti restano.</p>`:""}
+   ${X.rinnovoDa?`<p class="note" style="background:#eef6ff;padding:6px 8px;border-radius:6px;margin:6px 0">Rinnovo con un <b>nuovo documento</b>: quello precedente (${esc(dt(mzDocDi(X.rinnovoDa)||{}))}) resta nello storico con i suoi file.</p>`:""}
+   <form id="mzDocForm" class="frm" autocomplete="off">
+    ${f("data",`<label>Data<input type="date" id="mzdData" value="${esc(X.data||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("scadenza",`<label>Scadenza${t.validitaMesi?` <small class="note">(vuota = data + ${t.validitaMesi} mesi)</small>`:""}<input type="date" id="mzdScad" value="${esc(X.scadenza||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("prevista",`<label>Data prevista<input type="date" id="mzdPrev" value="${esc(X.prevista||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("numero",`<label>Numero<input id="mzdNum" value="${esc(X.numero||"")}" ${ro?"disabled":""}></label>`)}
+    ${f("stato",`<label>Stato<input id="mzdStato" value="${esc(X.stato||"")}" list="mzdStati" ${ro?"disabled":""}><datalist id="mzdStati">${MZ_STATI.map(v=>`<option value="${v}">`).join("")}</datalist></label>`)}
+    ${f("descrizione",`<label class="wide">Descrizione<textarea id="mzdDesc" rows="2" ${ro?"disabled":""}>${esc(X.descrizione||"")}</textarea></label>`)}
+    <label class="wide">Note<input id="mzdNote" value="${esc(X.note||"")}" ${ro?"disabled":""}></label>
+    ${X.id&&R.length?`<div class="wide"><b style="font-size:13px">Storico delle date</b> <span class="note">(validità precedenti dello stesso documento)</span><table class="simple">${R.map(r=>`<tr><td>${r.data?itDate(r.data):"—"}</td><td>${r.scadenza?"scad. "+itDate(r.scadenza):""}</td><td class="note">${[r.numero?"n. "+esc(r.numero):"",r.stato?esc(r.stato):"",`registrato ${esc(itDateTime(r.registrato))} ${esc(r.registratoDa||"")}`].filter(Boolean).join(" · ")}</td><td>${ro?"":`<button class="btn small danger" type="button" data-mzrdel="${r.id}" title="Togli dallo storico">✕</button>`}</td></tr>`).join("")}</table></div>`:""}
+    ${X.id?allBoxHtml("str_mezzodoc",X.id,"File del documento"):`<p class="note wide">Salva per allegare i file.</p>`}
+    <div class="actions wide">${X.id&&!ro?`<button class="btn danger" type="button" id="mzdDel">Elimina documento</button>`:""}${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
+    ${X.id&&X.aggiornato?`<p class="note wide" style="margin:0">Ultima modifica ${esc(itDateTime(X.aggiornato))} ${esc(X.aggiornatoDa||"")}${X.origine&&X.origine!=="manuale"?" · origine: "+esc(X.origine):""}</p>`:""}
+   </form></div>`}
+function mzLeggiDoc(){const X=S.mzDoc;if(!X||!$("mzDocForm"))return;const v=id=>$(id)?$(id).value:undefined;
+  [["data","mzdData"],["scadenza","mzdScad"],["prevista","mzdPrev"],["numero","mzdNum"],["stato","mzdStato"],["descrizione","mzdDesc"],["note","mzdNote"]].forEach(([k,id])=>{const x=v(id);if(x!==undefined)X[k]=x})}
+function mzRidisegna(){const y=scrollY;renderMzScheda();scrollTo(0,y);if(S.mzDoc){const el=$("mzDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+async function mzRicarica(){const D=S.mzEd;try{await mzCarica();S.mzEd=(await api("str_mz",undefined,`&ogg=${D.ogg}&id=${D.id}`)).mezzo}catch(err){strErr(err);return}}
+/* tipi di documento dei mezzi */
+function renderMzConf(){const P=S.mz,E=S.mzTEd,CAMPI={data:"data",scadenza:"scadenza",prevista:"data prevista",numero:"numero",stato:"stato",descrizione:"descrizione"};
+  $("mzBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">Tipi di documento dei mezzi</h2><button class="btn back" type="button" id="mzConfBack">← Riepilogo</button></div>
+   <p class="note">Ogni tipo è un documento distinto (libretto, bollo, revisione, tachigrafo, assicurazione…); il <b>gruppo</b> serve solo a ordinarli nella scheda e nei filtri. «Si aggiorna»: un solo documento con le date che cambiano (le precedenti nello storico); «nuovo»: un documento nuovo ogni volta. La scadenza collegata aggiorna la scheda del mezzo.</p>
+   <table class="simple" style="width:100%"><thead><tr><th>Gruppo</th><th>Tipo</th><th>Rinnovo</th><th>Scadenza del mezzo</th><th>Validità</th><th>Riepilogo</th><th>Attivo</th><th></th></tr></thead><tbody>
+   ${P.tipi.map(t=>`<tr><td>${esc(t.gruppo)}</td><td><b>${esc(t.nome)}</b></td><td>${t.rinnovo==="aggiorna"?"↻ si aggiorna":"＋ nuovo"}</td><td>${esc(P.campiScadenza[t.campoMezzo]||"")}</td><td>${t.validitaMesi?t.validitaMesi+" mesi":""}</td><td>${t.inRiepilogo?"✓":""}</td><td>${t.attivo?"✓":"—"}</td><td><button class="btn small" type="button" data-mzted="${t.id}">Modifica</button></td></tr>
+     ${E&&E.id===t.id?`<tr><td colspan="8">${mzTipoForm()}</td></tr>`:""}`).join("")}</tbody></table>
+   ${E&&!E.id?mzTipoForm():`<button class="btn" type="button" id="mzTNuovo" style="margin-top:8px">+ Nuovo tipo</button>`}</div>`;
+  function mzTipoForm(){return `<form id="mzTForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0">
+    <label>Nome<input id="mztNome" value="${esc(E.nome)}" required maxlength="120"></label><label>Gruppo<input id="mztGr" value="${esc(E.gruppo)}" list="mztGrL" maxlength="40"><datalist id="mztGrL">${[...new Set(P.tipi.map(t=>t.gruppo))].map(g=>`<option value="${esc(g)}">`).join("")}</datalist></label>
+    <label>Rinnovo<select id="mztRin" data-nosearch="1"><option value="aggiorna" ${E.rinnovo==="aggiorna"?"selected":""}>si aggiorna (storico delle date)</option><option value="nuovo" ${E.rinnovo!=="aggiorna"?"selected":""}>nuovo documento ogni volta</option></select></label>
+    <label>Scadenza della scheda del mezzo<select id="mztCm" data-nosearch="1"><option value="">nessuna</option>${Object.entries(P.campiScadenza).map(([k,v])=>`<option value="${k}" ${k===E.campoMezzo?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+    <label>Validità (mesi)<input id="mztVal" inputmode="numeric" value="${E.validitaMesi||""}"></label><label>Ordine<input id="mztOrd" inputmode="numeric" value="${E.ordine||0}"></label>
+    <div class="wide flchk"><b style="font-size:13px">Campi</b> ${Object.entries(CAMPI).map(([k,v])=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-mztc="${k}" ${E.campi.includes(k)?"checked":""}> ${v}</label>`).join("")}</div>
+    <label class="chk" style="flex-direction:row"><input type="checkbox" id="mztRiep" ${E.inRiepilogo?"checked":""}> colonna nel riepilogo</label><label class="chk" style="flex-direction:row"><input type="checkbox" id="mztAtt" ${E.attivo?"checked":""}> attivo</label>
+    <div class="actions wide">${E.id?`<button class="btn danger" type="button" id="mztDel">Elimina</button>`:""}<button class="btn" type="button" id="mztAnn">Annulla</button><button class="btn primary" type="submit">Salva</button></div></form>`}}
+$("mzBox").addEventListener("input",e=>{if(e.target.id==="mzQ"){S.mzF.q=e.target.value;renderMzGrid()}});
+$("mzBox").addEventListener("change",async e=>{const t=e.target,F=S.mzF;if(!F)return;
+  if(t.id==="mzGr"){F.gruppo=t.value;renderMzGrid();return}if(t.id==="mzSc"){F.scad=t.value;renderMzGrid();return}if(t.id==="mzMod"){F.modello=t.value;renderMzGrid();return}
+  if(t.id==="mzTutti"){F.tutti=t.checked;try{await mzCarica()}catch(err){strErr(err);return}renderMz();return}});
+$("mzBox").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.mztn){S.mzOpen=S.mzOpen||new Set();d.open?S.mzOpen.add(+d.dataset.mztn):S.mzOpen.delete(+d.dataset.mztn)}},true);
+$("mzBox").addEventListener("click",async e=>{const b=e.target.closest("button,a,tr[data-mzr]");if(!b||!S.mz)return;const F=S.mzF,D=S.mzEd;
+  if(b.dataset.mzr){location.hash=`strmezzo/${F.ogg}/${b.dataset.mzr}`;return}
+  if(b.dataset.mzogg){F.ogg=b.dataset.mzogg;F.modello="";try{await mzCarica()}catch(err){strErr(err);return}renderMz();return}
+  if(b.id==="mzBack"){S.mzEd=null;S.mzDoc=null;if(location.hash.startsWith("#strmezzo"))history.replaceState(null,"","#strmezzidoc");try{await mzCarica()}catch(err){strErr(err);return}renderMz();return}
+  if(b.id==="mzAna"){showView("strrisorse");return}
+  if(b.dataset.mzev){e.preventDefault();S.cal=S.cal||{vista:"settimana"};S.cal.rif=b.dataset.mzevd;S.cal.apri=+b.dataset.mzev;location.hash="strcalendario";return}
+  if(b.id==="mzConf"){S.mzConf=true;S.mzTEd=null;renderMzConf();return}
+  if(b.id==="mzConfBack"){S.mzConf=false;renderMz();return}
+  if(b.id==="mzTNuovo"){S.mzTEd={id:0,nome:"",gruppo:"",rinnovo:"nuovo",campoMezzo:"",validitaMesi:null,ordine:(S.mz.tipi.length+1)*10,campi:["data","scadenza","numero","descrizione"],inRiepilogo:0,attivo:1};renderMzConf();return}
+  if(b.dataset.mzted){S.mzTEd=clone(S.mz.tipi.find(t=>t.id===+b.dataset.mzted));renderMzConf();return}
+  if(b.id==="mztAnn"){S.mzTEd=null;renderMzConf();return}
+  try{
+    if(b.id==="mztDel"){if(!(await ask("Eliminare il tipo di documento?","Elimina")))return;await api("str_mztipo_elimina",{id:S.mzTEd.id});S.mzTEd=null;await mzCarica();renderMzConf();toast("Tipo eliminato");return}
+    if(!D)return;
+    if(b.id==="mzModSalva"){const r=await api("str_mz_modello_salva",{ogg:D.ogg,id:D.id,modelloId:+$("mzModSel").value||0,nuovo:$("mzModNuovo").value.trim()});S.mz.modelli=r.modelli;D.modelloId=r.modelloId||0;await mzRicarica();renderMzScheda();toast("Modello salvato");return}
+    if(b.dataset.mznew){S.mzDoc={id:0,tipoId:+b.dataset.mznew,data:"",scadenza:"",prevista:"",numero:"",stato:"",descrizione:"",note:""};S.mzDocVai=true;mzRidisegna();return}
+    if(b.dataset.mzded){const x=mzDocDi(+b.dataset.mzded);S.mzDoc=S.mzDoc&&S.mzDoc.id===x.id?null:clone(x);mzRidisegna();return}
+    if(b.dataset.mzren){const x=mzDocDi(+b.dataset.mzren),t=mzTipo(x.tipoId);
+      S.mzDoc=t.rinnovo==="aggiorna"?{...clone(x),rinnovo:true,prec:{data:x.data,scadenza:x.scadenza},data:"",scadenza:"",prevista:"",stato:""}:{id:0,tipoId:x.tipoId,rinnovoDa:x.id,data:"",scadenza:"",prevista:"",numero:"",stato:"",descrizione:"",note:""};mzRidisegna();return}
+    if(b.id==="mzDdAnn"){S.mzDoc=null;mzRidisegna();return}
+    if(b.dataset.mzrdel){if(!(await ask("Togliere questa riga dallo storico delle date?","Togli")))return;await api("str_mzdoc_rinnovo_elimina",{id:+b.dataset.mzrdel});const id=S.mzDoc&&S.mzDoc.id;await mzRicarica();S.mzDoc=id?clone(mzDocDi(id)):null;mzRidisegna();return}
+    if(b.id==="mzdDel"){if(!(await ask("Eliminare il documento con i suoi file?","Elimina")))return;await api("str_mzdoc_elimina",{id:S.mzDoc.id});S.mzDoc=null;await mzRicarica();mzRidisegna();toast("Documento eliminato");return}
+  }catch(err){strErr(err)}});
+$("mzBox").addEventListener("submit",async e=>{e.preventDefault();const D=S.mzEd;
+  try{
+    if(e.target.id==="mzTForm"){const E=S.mzTEd,v=id=>$(id).value;
+      await api("str_mztipo_salva",{id:E.id,nome:v("mztNome"),gruppo:v("mztGr"),rinnovo:v("mztRin"),campoMezzo:v("mztCm"),validitaMesi:+v("mztVal")||0,ordine:+v("mztOrd")||0,campi:[...document.querySelectorAll("[data-mztc]:checked")].map(x=>x.dataset.mztc),inRiepilogo:$("mztRiep").checked?1:0,attivo:$("mztAtt").checked?1:0});
+      S.mzTEd=null;await mzCarica();renderMzConf();toast("Tipo salvato");return}
+    if(e.target.id==="mzDocForm"){mzLeggiDoc();const X=S.mzDoc;
+      if((X.rinnovo||X.rinnovoDa)&&!X.data&&!X.scadenza){toast("Inserisci la nuova data o la nuova scadenza.");return}
+      const r=await api("str_mzdoc_salva",{...X,ogg:D.ogg,mezzoId:D.id});await mzRicarica();S.mzDoc=clone(mzDocDi(r.id))||null;mzRidisegna();toast(r.rinnovato?"Rinnovo salvato: le date precedenti sono nello storico. Allega il nuovo file.":X.id?"Documento salvato":"Documento creato: ora puoi allegare i file.",6000)}
+  }catch(err){strErr(err)}});

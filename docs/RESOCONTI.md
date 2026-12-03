@@ -2,6 +2,32 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v154 — 03/12/2026 — documenti dei mezzi come l'anagrafica dei dipendenti, manuali per modello, eventi dei mezzi nel calendario
+
+Richiesta di Filippo: importare i documenti dei mezzi come per il personale (solo i mezzi in uso), manuali nel documentale con un campo sul mezzo per trovare il manuale giusto, anagrafica del mezzo con la stessa struttura di quella del dipendente, eventi dei mezzi nello stesso calendario del personale.
+
+**Tipi documentali: ogni tipo è un documento distinto.** Libretto, bollo, revisione, tachigrafo, assicurazione, conto proprio, leasing, verifiche gru, CE, manuali, foto, manutenzioni, sinistri, multe… sono 21 tipi separati: il libretto si trova come «Libretto», la revisione come «Revisione», ecc. «Circolazione», «Sicurezza», «Tecnici»… sono solo i gruppi che li ordinano nella scheda e nei filtri (come per il personale). I tipi si aggiungono o cambiano da «⚙ Tipi di documento».
+
+**Anagrafiche → «Documenti dei mezzi»** (stessa organizzazione dell'anagrafica dei dipendenti):
+- riepilogo mezzi (o attrezzature) × tipi, con le scadenze colorate (scaduto, entro 60 giorni, valido, da fare) e i filtri (ricerca, gruppo, scadenze, modello, anche non in forza);
+- scheda del mezzo: dati, scadenze, modello e manuali, eventi del calendario, documenti per gruppo → tipo → documento attuale e storico, rinnovo, storico delle date, file;
+- bollo, revisione, tachigrafo, assicurazione e leasing aggiornano la scadenza nella scheda del mezzo (solo se più avanti);
+- dall'editor del mezzo (Mezzi e attrezzature) il pulsante «📄 Documenti, scadenze e manuali»;
+- i documenti dei mezzi compaiono anche nella gestione documentale, sotto «Personale e mezzi › Mezzi e attrezzature › tipo».
+
+**Modello / tipo di attrezzatura (campo sul mezzo e sull'attrezzatura):** indica la cartella dei manuali del modello nella gestione documentale («Manuali e CE di attrezzature e macchine › modello»). Nella scheda si sceglie (o si crea) e compaiono subito i manuali e le CE da aprire. I 171 modelli della cartella A07_04 sono già creati; il collegamento mezzo → modello va fatto una volta dalla scheda.
+
+**Calendario unico del personale e dei mezzi:** nuovo evento «di personale» o «dei mezzi» (revisione, verifica, manutenzione), con il documento del mezzo da fare/aggiornare, i mezzi coinvolti, i suggeriti (scaduti o in scadenza) e l'esito, che aggiorna i documenti dei mezzi. Due permessi separati: «Personale: calendario…» e «Calendario: eventi dei mezzi»; chi li ha entrambi vede i due tipi con il filtro in alto. All'inizio i mezzi li vedono titolare e magazzino (modifica) e capo cantiere (lettura); si cambia in Ruoli e permessi. Nuovo permesso anche per la pagina «Mezzi: documenti dei mezzi…».
+
+**Importazione dalla cartella dei mezzi (Z:)** — nel programma è già pronto il piano:
+- 3.345 documenti con 6.223 file (9,95 GB) dei 392 mezzi in forza o da dismettere, con 1.886 date precedenti nello storico; esclusi i mezzi non in forza e le cartelle dei dismessi;
+- 1.686 manuali e CE (6,49 GB) in 171 modelli nella gestione documentale.
+I file arrivano dal PC con `carica_documenti_mezzi.ps1` (stesso codice temporaneo dello script del personale, che non viene toccato): mettere lo script e `elenco_mezzi_file.csv` nella stessa cartella e lanciarlo; si può fermare e rilanciare.
+
+**Personale:** caricati 18.955 file su 18.974; ne mancano 19 (vedi `caricamento_log.txt` dello script del personale).
+
+Provato in locale: importazione e caricamento, riepilogo e filtri, scheda, modello con i manuali, rinnovo con lo storico, nuovo documento con file, nuovo tipo, evento dei mezzi con i suggeriti, esito con l'aggiornamento del documento, filtro del calendario, stampa, eventi del personale invariati. Pubblicato (schema 99); ricaricare la pagina.
+
 ## v153 — 03/12/2026 — Facility: tolta «Dipendenti sui cantieri (previsti)»
 
 Richiesta di Filippo: togliere la funzione «Dipendenti sui cantieri», perché le assunzioni sui cantieri si gestiscono dalla funzione dei contratti.

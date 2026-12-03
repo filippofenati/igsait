@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['dip_doc_upload', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1141,6 +1141,7 @@ case 'allegato':
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'L'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'L'); contratto_carica((int)$a['ref_id']); }
     elseif (allegato_extra_richiedi($u, $a['tipo'], (int)$a['ref_id'], 'L')) {}
+    elseif ($a['tipo'] === 'documento' && !puo($u, 'documenti') && puo($u, 'str_mezzi_doc') && mz_cat_manuali((int)$a['categoria_id'])) { if ((int)$a['azienda_id'] !== AZ()) errore('Documento di un\'altra azienda.', 403); }   // manuali dei modelli dalla scheda del mezzo
     elseif ($a['tipo'] === 'documento') { richiedi_perm('documenti', 'L'); if ((int)$a['azienda_id'] !== AZ()) errore('Documento di un\'altra azienda.', 403); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
@@ -2749,7 +2750,8 @@ case 'dip_doc_upload':
     if ($metodo === 'GET') {   // file ancora da caricare
         json_out(['file' => array_map(fn($r) => [$r['k'], (int)$r['ricevuti']], db()->query('SELECT k, ricevuti FROM import_file WHERE caricato IS NULL ORDER BY k')->fetchAll())]); }
     $k = (string)($_SERVER['HTTP_X_FILE'] ?? ''); $off = (int)($_SERVER['HTTP_X_OFFSET'] ?? 0); $tot = (int)($_SERVER['HTTP_X_TOTALE'] ?? -1);
-    $f = db()->prepare('SELECT f.*, d.azienda_id daz, d.divisione_id ddiv FROM import_file f JOIN documenti d ON d.id = f.doc_id WHERE f.k = ?'); $f->execute([$k]); $f = $f->fetch(); if (!$f) errore('File non previsto.', 404);
+    $f = db()->prepare('SELECT f.*, d.azienda_id daz, d.divisione_id ddiv, d.genere FROM import_file f LEFT JOIN documenti d ON d.id = f.doc_id WHERE f.k = ?'); $f->execute([$k]); $f = $f->fetch();
+    if (!$f || (!$f['doc_id'] && !$f['all_tipo'])) errore('File non previsto.', 404);
     if ($f['caricato']) json_out(['ok' => true, 'gia' => 1]);
     $dir = cartella_allegati() . '/_import'; if (!is_dir($dir)) @mkdir($dir, 0750, true); $tmp = "$dir/$k.part";
     if ($off === 0) @unlink($tmp); clearstatcache(); $have = is_file($tmp) ? filesize($tmp) : 0;
@@ -2761,8 +2763,11 @@ case 'dip_doc_upload':
         $ad = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($ad)) @mkdir($ad, 0750, true); $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
         if (!rename($tmp, cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file.', 500);
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file(cartella_allegati() . '/' . $file) ?: 'application/octet-stream';
-        db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id, data_doc) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)')
-            ->execute(['str_dipdoc', $f['doc_id'], $f['nome'], $file, $mime, $have, 'importazione cartella personale', $f['daz'], $f['ddiv'], $f['data_doc']]);
+        // documenti del personale, documenti dei mezzi o file diretti della gestione documentale (manuali per modello)
+        if ($f['all_tipo']) { $tipo = $f['all_tipo']; $ref = (int)$f['all_ref']; $az = (int)$f['azienda_id']; $div = mz_div($az) ?: null; $chi = 'importazione cartella mezzi'; }
+        else { $tipo = $f['genere'] === 'mezzo' ? 'str_mezzodoc' : 'str_dipdoc'; $ref = (int)$f['doc_id']; $az = (int)$f['daz']; $div = $f['ddiv']; $chi = $f['genere'] === 'mezzo' ? 'importazione cartella mezzi' : 'importazione cartella personale'; }
+        db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id, data_doc, scadenza, categoria_id) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)')
+            ->execute([$tipo, $ref, $f['nome'], $file, $mime, $have, $chi, $az, $div, $f['data_doc'], $f['scadenza'] ?? null, $f['categoria_id'] ?? null]);
         db()->prepare('UPDATE import_file SET caricato = UTC_TIMESTAMP(), allegato_id = ? WHERE k = ?')->execute([(int)db()->lastInsertId(), $k]);
         json_out(['ok' => true, 'fatto' => 1]); }
     json_out(['ok' => true, 'ricevuti' => $have]);
@@ -4328,9 +4333,103 @@ case 'str_doctipo_salva':
     registra('str_doctipo_salva', $c['nome']);
     json_out(['ok' => true, 'id' => $id]);
 
+case 'str_mz_dati':
+    // documenti dei mezzi: riepilogo (mezzi o attrezzature × tipi di documento), tipi, modelli con i manuali
+    $u = str_richiedi('str_mezzi_doc', 'L'); $az = AZ(); mz_inizializza($az);
+    $og = ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm'; $tutti = !empty($_GET['tutti']);
+    $tipi = array_map('mz_tipo_json', db()->query("SELECT * FROM mezzi_doc_tipi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll());
+    $R = [];
+    if ($og === 'm') foreach (db()->query("SELECT * FROM mezzi WHERE azienda_id = $az" . ($tutti ? '' : " AND stato <> 'non_in_forza'") . ' ORDER BY codice') as $m) $R[(int)$m['id']] = mz_mezzo_json($m) + ['docs' => []];
+    else foreach (db()->query("SELECT * FROM attrezzature WHERE azienda_id = $az" . ($tutti ? '' : " AND stato <> 'non_in_forza'") . ' ORDER BY codice') as $m) $R[(int)$m['id']] = mz_attr_json($m) + ['docs' => []];
+    $col = $og === 'm' ? 'mezzo_id' : 'attrezzatura_id';
+    if ($R) foreach (db()->query("SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_mezzodoc' AND a.ref_id = x.id) n_all FROM v_mz_doc x WHERE x.azienda_id = $az AND x.$col IS NOT NULL ORDER BY COALESCE(x.data, x.scadenza), x.id") as $x)
+        if (isset($R[(int)$x[$col]])) $R[(int)$x[$col]]['docs'][] = mz_doc_json($x);
+    json_out(['ogg' => $og, 'tipi' => $tipi, 'righe' => array_values($R), 'modelli' => mz_modelli($az), 'campiScadenza' => MZ_CAMPI_SCAD, 'modifica' => puo($u, 'str_mezzi_doc', 'M') ? 1 : 0, 'oggi' => date('Y-m-d')]);
+
+case 'str_mz':
+    // scheda documenti del mezzo (o dell'attrezzatura): documenti con lo storico delle date, manuali del modello
+    $u = str_richiedi('str_mezzi_doc', 'L'); $az = AZ();
+    $og = ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm'; $id = (int)($_GET['id'] ?? 0);
+    $m = db()->query('SELECT * FROM ' . ($og === 'm' ? 'mezzi' : 'attrezzature') . " WHERE id = $id AND azienda_id = $az")->fetch(); if (!$m) errore('Mezzo non trovato.', 404);
+    $col = $og === 'm' ? 'mezzo_id' : 'attrezzatura_id';
+    $docs = array_map('mz_doc_json', db()->query("SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_mezzodoc' AND a.ref_id = x.id) n_all FROM v_mz_doc x JOIN mezzi_doc_tipi t ON t.id = x.tipo_id WHERE x.$col = $id ORDER BY t.ordine, COALESCE(x.data, x.scadenza) DESC, x.id DESC")->fetchAll());
+    if ($docs) { $RR = []; foreach (db()->query('SELECT * FROM str_dip_doc_rinnovi WHERE doc_id IN (' . implode(',', array_column($docs, 'id')) . ') ORDER BY COALESCE(scadenza, data) DESC, id DESC') as $r)
+            $RR[(int)$r['doc_id']][] = ['id' => (int)$r['id'], 'data' => $r['data'] ?? '', 'scadenza' => $r['scadenza'] ?? '', 'numero' => $r['numero'], 'stato' => $r['stato'], 'registrato' => $r['registrato'], 'registratoDa' => $r['registrato_da']];
+        foreach ($docs as &$x) $x['rinnovi'] = $RR[$x['id']] ?? []; unset($x); }
+    $man = []; if ($m['modello_cat_id']) foreach (db()->query('SELECT id, nome, dimensione, data_doc FROM allegati WHERE tipo = \'documento\' AND azienda_id = ' . $az . ' AND categoria_id = ' . (int)$m['modello_cat_id'] . ' ORDER BY nome') as $a)
+        $man[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'dimensione' => (int)$a['dimensione'], 'data' => $a['data_doc'] ?? ''];
+    $ev = array_map(fn($e) => ['id' => (int)$e['id'], 'data' => $e['data'], 'titolo' => $e['titolo'], 'stato' => $e['stato']], db()->query("SELECT e.id, e.data, e.titolo, e.stato FROM str_eventi e JOIN str_evento_mezzi p ON p.evento_id = e.id WHERE p.mezzo_id = " . ($og === 'm' ? $id : 0) . ' ORDER BY e.data DESC LIMIT 30')->fetchAll());
+    json_out(['mezzo' => ($og === 'm' ? mz_mezzo_json($m) : mz_attr_json($m)) + ['ogg' => $og, 'docs' => $docs, 'manuali' => $man, 'eventi' => $ev]]);
+
+case 'str_mz_modello_salva':
+    // modello / tipo di attrezzatura del mezzo: la cartella dei manuali e delle CE nella gestione documentale (anche nuova)
+    $u = str_richiedi('str_mezzi_doc', 'M'); $az = AZ(); $in = input();
+    $og = ($in['ogg'] ?? 'm') === 'a' ? 'a' : 'm'; $tab = $og === 'm' ? 'mezzi' : 'attrezzature'; $id = (int)($in['id'] ?? 0); della_azienda($tab, $id, 'Mezzo');
+    $cat = (int)($in['modelloId'] ?? 0) ?: null; $nuovo = trim((string)($in['nuovo'] ?? ''));
+    if ($nuovo !== '') $cat = mz_categoria(mz_div($az), mz_cat_manuali_radice($az), testo($nuovo, 80, true, 'Modello'));
+    elseif ($cat && !isset(array_column(mz_modelli($az), null, 'id')[$cat])) errore('Modello non valido.');
+    db()->prepare("UPDATE $tab SET modello_cat_id = ? WHERE id = ?")->execute([$cat, $id]);
+    registra('str_mz_modello_salva', "$tab $id → " . ($cat ?? '—'));
+    json_out(['ok' => true, 'modelloId' => $cat, 'modelli' => mz_modelli($az)]);
+
+case 'str_mzdoc_salva':
+    $u = str_richiedi('str_mezzi_doc', 'M'); $az = AZ(); $in = input(); $id = (int)($in['id'] ?? 0);
+    $og = ($in['ogg'] ?? 'm') === 'a' ? 'a' : 'm'; $ref = (int)($in['mezzoId'] ?? 0); della_azienda($og === 'm' ? 'mezzi' : 'attrezzature', $ref, 'Mezzo');
+    $st = db()->prepare('SELECT * FROM mezzi_doc_tipi WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($in['tipoId'] ?? 0), $az]); $tp = $st->fetch(); if (!$tp) errore('Tipo di documento non valido.');
+    $col = $og === 'm' ? 'mezzo_id' : 'attrezzatura_id';
+    if ($id) { $o = db()->query("SELECT * FROM v_mz_doc WHERE id = $id")->fetch(); if (!$o || (int)$o[$col] !== $ref) errore('Documento non trovato.', 404); }
+    $data = data_iso($in['data'] ?? '', 'data'); $scad = data_iso($in['scadenza'] ?? '', 'scadenza');
+    if (!$scad && $data && $tp['validita_mesi'] && empty($in['senzaScadenza'])) $scad = date('Y-m-d', strtotime("$data +{$tp['validita_mesi']} months -1 day"));
+    if ($data && $scad && $scad < $data) errore('La scadenza è prima della data.');
+    $c = ['tipo_id' => (int)$tp['id'], 'data' => $data, 'scadenza' => $scad, 'prevista' => data_iso($in['prevista'] ?? '', 'data prevista'), 'stato' => testo($in['stato'] ?? '', 30, false, 'Stato'),
+        'numero' => testo($in['numero'] ?? '', 60, false, 'Numero'), 'descrizione' => testo($in['descrizione'] ?? '', 4000, false, 'Descrizione'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note')];
+    // documento che si aggiorna (bollo, revisione, assicurazione…): se cambiano le date, quelle di prima vanno nello storico del documento
+    $rinnovato = false;
+    if ($id && $tp['rinnovo'] === 'aggiorna' && ($o['data'] || $o['scadenza']) && ($o['data'] !== $c['data'] || $o['scadenza'] !== $c['scadenza'])) {
+        db()->prepare('INSERT INTO str_dip_doc_rinnovi (doc_id, data, scadenza, prevista, numero, stato, registrato, registrato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$id, $o['data'], $o['scadenza'], $o['prevista'], $o['numero'], $o['stato'], $u['username']]);
+        $rinnovato = true; }
+    $id = mz_scrivi($id, $c + ($id ? [] : [$col => $ref, 'origine' => 'manuale']), $u['username']);
+    registra('str_mzdoc_salva', $tp['nome'] . " · $col $ref" . ($rinnovato ? ' (rinnovo)' : ''));
+    json_out(['ok' => true, 'id' => $id, 'rinnovato' => $rinnovato]);
+
+case 'str_mzdoc_elimina':
+    $u = str_richiedi('str_mezzi_doc', 'M'); $id = (int)(input()['id'] ?? 0);
+    $x = db()->query("SELECT x.*, t.nome FROM v_mz_doc x JOIN mezzi_doc_tipi t ON t.id = x.tipo_id WHERE x.id = $id AND x.azienda_id = " . AZ())->fetch(); if (!$x) errore('Documento non trovato.', 404);
+    elimina_allegati('str_mezzodoc', $id);
+    db()->prepare('DELETE FROM documenti WHERE id = ?')->execute([$id]);
+    registra('str_mzdoc_elimina', $x['nome'] . " doc $id");
+    json_out(['ok' => true]);
+
+case 'str_mzdoc_rinnovo_elimina':
+    $u = str_richiedi('str_mezzi_doc', 'M'); $id = (int)(input()['id'] ?? 0);
+    $x = db()->query("SELECT r.id FROM str_dip_doc_rinnovi r JOIN v_mz_doc d ON d.id = r.doc_id WHERE r.id = $id AND d.azienda_id = " . AZ())->fetch(); if (!$x) errore('Riga non trovata.', 404);
+    db()->prepare('DELETE FROM str_dip_doc_rinnovi WHERE id = ?')->execute([$id]);
+    registra('str_mzdoc_rinnovo_elimina', "riga $id");
+    json_out(['ok' => true]);
+
+case 'str_mztipo_salva':
+    $u = str_richiedi('str_mezzi_doc', 'M'); $az = AZ(); $in = input(); $id = (int)($in['id'] ?? 0);
+    $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 40, false, 'Gruppo') ?: 'Altro',
+        'campi' => implode(',', array_values(array_intersect(['data', 'scadenza', 'prevista', 'numero', 'stato', 'descrizione'], (array)($in['campi'] ?? [])))),
+        'validita_mesi' => ($v = (int)($in['validitaMesi'] ?? 0)) > 0 ? $v : null, 'rinnovo' => ($in['rinnovo'] ?? '') === 'aggiorna' ? 'aggiorna' : 'nuovo',
+        'campo_mezzo' => isset(MZ_CAMPI_SCAD[$in['campoMezzo'] ?? '']) ? $in['campoMezzo'] : '', 'in_riepilogo' => empty($in['inRiepilogo']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
+    if ($id) { della_azienda('mezzi_doc_tipi', $id, 'Tipo'); db()->prepare('UPDATE mezzi_doc_tipi SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ' WHERE id = ?')->execute(array_merge(array_values($c), [$id])); }
+    else { $cod = substr(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $c['nome']))), 0, 24) . '_' . bin2hex(random_bytes(2));
+        db()->prepare('INSERT INTO mezzi_doc_tipi (azienda_id, codice, ' . implode(', ', array_keys($c)) . ') VALUES (?, ?' . str_repeat(', ?', count($c)) . ')')->execute(array_merge([$az, $cod], array_values($c))); $id = (int)db()->lastInsertId();
+        $div = mz_div($az); db()->prepare('UPDATE mezzi_doc_tipi SET categoria_id = ? WHERE id = ?')->execute([mz_categoria($div, mz_categoria($div, mz_radice($div), 'Mezzi e attrezzature', 60), $c['nome'], $c['ordine']), $id]); }
+    registra('str_mztipo_salva', $c['nome']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'str_mztipo_elimina':
+    $u = str_richiedi('str_mezzi_doc', 'M'); $id = (int)(input()['id'] ?? 0); della_azienda('mezzi_doc_tipi', $id, 'Tipo');
+    if ((int)db()->query("SELECT COUNT(*) FROM documenti_mezzi WHERE tipo_id = $id")->fetchColumn()) errore('Ci sono documenti di questo tipo: disattivalo invece di eliminarlo.');
+    db()->prepare('DELETE FROM mezzi_doc_tipi WHERE id = ?')->execute([$id]);
+    registra('str_mztipo_elimina', "tipo $id");
+    json_out(['ok' => true]);
+
 case 'str_eventi_dati':
     // calendario: eventi nel periodo con partecipanti, tipi di documento, fornitori, dipendenti
-    $u = str_richiedi('str_eventi', 'L'); $az = AZ(); personale_inizializza($az); ev_url_salva();
+    $u = ev_richiedi('L'); $az = AZ(); personale_inizializza($az); mz_inizializza($az); ev_url_salva(); $AMB = ev_ambiti($u);
     $sens = puo($u, 'str_dip_sensibili');
     $dal = data_iso($_GET['dal'] ?? '', 'dal') ?? date('Y-m-01'); $al = data_iso($_GET['al'] ?? '', 'al') ?? date('Y-m-t', strtotime($dal));
     if ((strtotime($al) - strtotime($dal)) / 86400 > 120) errore('Periodo troppo lungo.');
@@ -4340,8 +4439,12 @@ case 'str_eventi_dati':
     [$w, $p] = str_dip_filtro($u);
     $st = db()->prepare("SELECT d.id, d.cognome, d.nome, d.codice_project, d.stato, d.area_id, CHAR_LENGTH(d.email) > 3 has_mail, CHAR_LENGTH(d.telefono) > 5 has_tel FROM v_dipendenti_strade d WHERE d.azienda_id = ? AND $w ORDER BY d.cognome, d.nome"); $st->execute(array_merge([$az], $p));
     $dip = array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'matricola' => $d['codice_project'] ?? '', 'inForza' => $d['stato'] === 'in_forza' ? 1 : 0, 'email' => (int)$d['has_mail'], 'tel' => (int)$d['has_tel']], $st->fetchAll());
-    json_out(['eventi' => ev_elenco($u, "e.azienda_id = $az AND e.data BETWEEN " . db()->quote($dal) . ' AND ' . db()->quote($al)), 'tipi' => $tipi, 'fornitori' => $forn, 'dipendenti' => $dip,
-        'modifica' => puo($u, 'str_eventi', 'M') ? 1 : 0, 'pagamenti' => puo($u, 'str_pagamenti', 'M') ? 1 : 0, 'config' => puo($u, 'str_eventi', 'M') ? ev_config_json($az) : null, 'oggi' => ev_oggi()]);
+    $mzTipi = isset($AMB['mezzi']) ? array_map('mz_tipo_json', db()->query("SELECT * FROM mezzi_doc_tipi WHERE azienda_id = $az ORDER BY gruppo, ordine, nome")->fetchAll()) : [];
+    $mezzi = isset($AMB['mezzi']) ? array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => trim($m['codice'] . ' · ' . ($m['targa'] ? $m['targa'] . ' · ' : '') . $m['descrizione']), 'inForza' => $m['stato'] !== 'non_in_forza' ? 1 : 0],
+        db()->query("SELECT id, codice, targa, descrizione, stato FROM mezzi WHERE azienda_id = $az ORDER BY codice")->fetchAll()) : [];
+    json_out(['eventi' => ev_elenco($u, "e.azienda_id = $az AND e.data BETWEEN " . db()->quote($dal) . ' AND ' . db()->quote($al)), 'tipi' => isset($AMB['personale']) ? $tipi : [], 'fornitori' => $forn, 'dipendenti' => isset($AMB['personale']) ? $dip : [],
+        'ambiti' => $AMB, 'mzTipi' => $mzTipi, 'mezzi' => $mezzi,
+        'modifica' => in_array('M', $AMB, true) ? 1 : 0, 'pagamenti' => puo($u, 'str_pagamenti', 'M') ? 1 : 0, 'config' => puo($u, 'str_eventi', 'M') ? ev_config_json($az) : null, 'oggi' => ev_oggi()]);
 
 case 'str_eventi_scadenze':
     // dipendenti in forza con il documento del tipo scaduto, in scadenza (entro N giorni) o mancante, non già programmati
@@ -4360,8 +4463,24 @@ case 'str_eventi_scadenze':
         if ($r['scad'] && $r['scad'] <= $lim) $L[] = ['id' => (int)$r['id'], 'scadenza' => $r['scad'], 'stato' => $r['scad'] < ev_oggi() ? 'scaduto' : 'in scadenza']; }
     json_out(['dipendenti' => $L]);
 
+case 'str_eventi_scadenze_mz':
+    // mezzi in uso con il documento del tipo scaduto, in scadenza (entro N giorni) o mancante, non già programmati
+    $u = ev_richiedi('L', 'mezzi'); $az = AZ();
+    $tipo = (int)($_GET['tipo'] ?? 0); $gg = max(0, min(365, (int)($_GET['giorni'] ?? 60))); $manc = !empty($_GET['mancanti']);
+    if (!db()->query("SELECT 1 FROM mezzi_doc_tipi WHERE id = $tipo AND azienda_id = $az")->fetch()) errore('Tipo non valido.');
+    $lim = date('Y-m-d', strtotime(ev_oggi() . " +$gg days")); $L = [];
+    $st = db()->prepare("SELECT m.id, (SELECT MAX(x.scadenza) FROM v_mz_doc x WHERE x.mezzo_id = m.id AND x.tipo_id = ? AND x.data IS NOT NULL) scad, (SELECT COUNT(*) FROM v_mz_doc x WHERE x.mezzo_id = m.id AND x.tipo_id = ? AND (x.data IS NOT NULL OR x.scadenza IS NOT NULL)) n,
+        (SELECT MIN(x.prevista) FROM v_mz_doc x WHERE x.mezzo_id = m.id AND x.tipo_id = ? AND x.prevista >= ?) prev FROM mezzi m WHERE m.azienda_id = ? AND m.stato <> 'non_in_forza'");
+    $st->execute([$tipo, $tipo, $tipo, ev_oggi(), $az]);
+    foreach ($st as $r) { if ($r['prev']) continue; if ((int)$r['n'] === 0) { if ($manc) $L[] = ['id' => (int)$r['id'], 'scadenza' => '', 'stato' => 'mancante']; continue; }
+        if ($r['scad'] && $r['scad'] <= $lim) $L[] = ['id' => (int)$r['id'], 'scadenza' => $r['scad'], 'stato' => $r['scad'] < ev_oggi() ? 'scaduto' : 'in scadenza']; }
+    json_out(['mezzi' => $L]);
+
 case 'str_evento_salva':
-    $u = str_richiedi('str_eventi', 'M'); $az = AZ(); $in = input(); $id = (int)($in['id'] ?? 0); ev_url_salva();
+    $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    if ($id) $amb = (string)(db()->query("SELECT ambito FROM str_eventi WHERE id = $id AND azienda_id = $az")->fetchColumn() ?: 'personale'); else $amb = ($in['ambito'] ?? '') === 'mezzi' ? 'mezzi' : 'personale';
+    $u = ev_richiedi('M', $amb); ev_url_salva();
+    if ($amb === 'mezzi') mz_evento_salva($u, $id, $in);
     $sens = puo($u, 'str_dip_sensibili');
     $tipo = (int)($in['tipoId'] ?? 0) ?: null;
     if ($tipo) { $tp = db()->query("SELECT * FROM str_doc_tipi WHERE id = $tipo AND azienda_id = $az")->fetch(); if (!$tp) errore('Tipo di documento non valido.'); if ((int)$tp['sensibile'] && !$sens) errore('Tipo di documento sensibile: non hai i permessi.', 403); }
@@ -4401,49 +4520,51 @@ case 'str_evento_salva':
     json_out(['ok' => true, 'id' => $id, 'avvisi' => $avvisi]);
 
 case 'str_evento_annulla':
-    $u = str_richiedi('str_eventi', 'M'); $id = (int)(input()['id'] ?? 0); $e = ev_mio($u, $id);
+    $u = ev_richiedi('M'); $id = (int)(input()['id'] ?? 0); $e = ev_mio($u, $id, 'M');
     if ($e['stato'] !== 'programmato') errore('Si annullano solo gli eventi programmati.');
     db()->prepare("UPDATE str_eventi SET stato = 'annullato', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$u['username'], $id]);
     foreach (db()->query("SELECT * FROM str_evento_part WHERE evento_id = $id")->fetchAll() as $p) ev_scollega($p, $e);
+    foreach (db()->query("SELECT * FROM str_evento_mezzi WHERE evento_id = $id")->fetchAll() as $p) mz_ev_scollega($p, $e);
     $n = $e['data'] >= ev_oggi() ? ev_avvisa($id, 'annullato') : [];
     registra('str_evento_annulla', $e['data'] . ' ' . $e['titolo']);
     json_out(['ok' => true, 'avvisi' => $n]);
 
 case 'str_evento_elimina':
-    $u = str_richiedi('str_eventi', 'M'); $id = (int)(input()['id'] ?? 0); $e = ev_mio($u, $id);
+    $u = ev_richiedi('M'); $id = (int)(input()['id'] ?? 0); $e = ev_mio($u, $id, 'M');
     if ($e['pagamento'] === 'pagato' || $e['rp_id']) errore('Evento pagato o in un RP: non si elimina.');
     if ($e['stato'] === 'svolto') errore('Evento già svolto (i documenti sono stati aggiornati): non si elimina.');
     $inviati = (int)db()->query("SELECT COUNT(*) FROM str_evento_avvisi WHERE evento_id = $id AND esito = 'ok'")->fetchColumn();
     if ($inviati && $e['stato'] === 'programmato' && $e['data'] >= ev_oggi()) errore('Ai partecipanti sono già arrivati gli avvisi: annulla l\'evento (ricevono l\'avviso di annullamento) invece di eliminarlo.');
     foreach (db()->query("SELECT * FROM str_evento_part WHERE evento_id = $id")->fetchAll() as $p) ev_scollega($p, $e);
+    foreach (db()->query("SELECT * FROM str_evento_mezzi WHERE evento_id = $id")->fetchAll() as $p) mz_ev_scollega($p, $e);
     db()->prepare('DELETE FROM str_eventi WHERE id = ?')->execute([$id]);
     registra('str_evento_elimina', $e['data'] . ' ' . $e['titolo']);
     json_out(['ok' => true]);
 
 case 'str_evento_esito':
-    $u = str_richiedi('str_eventi', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $e = ev_mio($u, $id);
+    $u = ev_richiedi('M'); $in = input(); $id = (int)($in['id'] ?? 0); $e = ev_mio($u, $id, 'M');
     if ($e['stato'] !== 'programmato') errore('Esito già registrato o evento annullato.');
     if ($e['data'] > ev_oggi()) errore("L'evento non si è ancora svolto.");
-    $n = ev_registra_esito($id, array_map('intval', (array)($in['presenti'] ?? [])), $u['username']);
+    $n = $e['ambito'] === 'mezzi' ? mz_ev_esito($id, array_map('intval', (array)($in['presenti'] ?? [])), $u['username']) : ev_registra_esito($id, array_map('intval', (array)($in['presenti'] ?? [])), $u['username']);
     registra('str_evento_esito', $e['data'] . ' ' . $e['titolo'] . ": {$n['presenti']} presenti, {$n['assenti']} assenti");
     json_out(['ok' => true] + $n);
 
 case 'str_evento_riavvisa':
     // reinvia la conferma a chi non l'ha ricevuta (errori o dati mancanti poi corretti)
-    $u = str_richiedi('str_eventi', 'M'); $id = (int)(input()['id'] ?? 0); $e = ev_mio($u, $id);
+    $u = ev_richiedi('M'); $id = (int)(input()['id'] ?? 0); $e = ev_mio($u, $id, 'M');
     if ($e['stato'] !== 'programmato' || $e['data'] < ev_oggi()) errore('Evento non più da avvisare.');
     json_out(['ok' => true, 'avvisi' => ev_avvisa($id, 'conferma')]);
 
 case 'str_eventi_stampa':
     // riepilogo stampabile del giorno o della settimana
-    $u = str_richiedi('str_eventi', 'L'); $az = AZ();
+    $u = ev_richiedi('L'); $az = AZ();
     $dal = data_iso($_GET['dal'] ?? '', 'dal') ?? ev_oggi(); $al = data_iso($_GET['al'] ?? '', 'al') ?? $dal;
     $E = array_filter(ev_elenco($u, "e.azienda_id = $az AND e.data BETWEEN " . db()->quote($dal) . ' AND ' . db()->quote($al)), fn($e) => $e['stato'] !== 'annullato');
     $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); $it = fn($d) => date('d/m/Y', strtotime($d));
     header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff');
     echo '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Eventi ' . $h($it($dal)) . ($al !== $dal ? ' - ' . $h($it($al)) : '') . '</title><style>body{font:12.5px/1.4 Arial,sans-serif;margin:24px}h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #333}
       .ev{border:1px solid #999;border-radius:6px;padding:8px 10px;margin:8px 0;page-break-inside:avoid}.ev b.t{font-size:14px}table{border-collapse:collapse;width:100%;margin-top:6px}td,th{border:1px solid #bbb;padding:3px 6px;text-align:left;font-size:12px}th{background:#eee}.k{color:#555;width:150px}@media print{button{display:none}}</style></head><body>'
-        . '<button onclick="print()">Stampa</button><h1>' . $h(nome_azienda($az)) . ' · Calendario personale</h1><div>' . ($al === $dal ? 'Giorno ' . $h(ev_quando(['data' => $dal])) : 'Dal ' . $h($it($dal)) . ' al ' . $h($it($al))) . ' · ' . count($E) . ' eventi</div>';
+        . '<button onclick="print()">Stampa</button><h1>' . $h(nome_azienda($az)) . ' · Calendario</h1><div>' . ($al === $dal ? 'Giorno ' . $h(ev_quando(['data' => $dal])) : 'Dal ' . $h($it($dal)) . ' al ' . $h($it($al))) . ' · ' . count($E) . ' eventi</div>';
     $per = []; foreach ($E as $e) $per[$e['data']][] = $e;
     if (!$per) echo '<p>Nessun evento nel periodo.</p>';
     foreach ($per as $g => $L) {
@@ -4453,7 +4574,7 @@ case 'str_eventi_stampa':
                 . '<table><tr><td class="k">Documento da fare/aggiornare</td><td>' . $h($e['tipoNome'] ?: '-') . '</td></tr><tr><td class="k">Fornitore</td><td>' . $h($e['fornitore'] ?: '-') . '</td></tr><tr><td class="k">Luogo</td><td>' . $h($e['luogo'] ?: '-') . '</td></tr>'
                 . '<tr><td class="k">DPI e attrezzatura</td><td>' . nl2br($h($e['occorrente'] ?: '-')) . '</td></tr>' . ($e['note'] ? '<tr><td class="k">Note</td><td>' . nl2br($h($e['note'])) . '</td></tr>' : '') . '</table>'
                 . '<table><tr><th>#</th><th>Partecipante</th><th>Matricola</th><th>Esito</th><th>Firma</th></tr>';
-            foreach ($e['partecipanti'] as $i => $p) echo '<tr><td>' . ($i + 1) . '</td><td>' . $h($p['nome']) . '</td><td>' . $h($p['matricola']) . '</td><td>' . $h($p['esito']) . '</td><td style="width:180px"></td></tr>';
+            foreach ($e['partecipanti'] as $i => $p) echo '<tr><td>' . ($i + 1) . '</td><td>' . $h($p['nome']) . '</td><td>' . $h($p['matricola'] ?? '') . '</td><td>' . $h($p['esito']) . '</td><td style="width:180px"></td></tr>';
             echo '</table></div>';
         }
     }
@@ -8123,20 +8244,23 @@ function hr_avvisa(string $a, string $oggetto, string $testo): void
 function ev_elenco(array $u, string $where, bool $tutti = false): array
 {
     $sens = $tutti || puo($u, 'str_dip_sensibili');
-    $q = db()->query("SELECT e.*, f.ragione_sociale fornitore, t.nome tipo_nome, t.sensibile tipo_sens, r.anno rp_anno, r.numero rp_num FROM str_eventi e LEFT JOIN fornitori f ON f.id = e.fornitore_id
-        LEFT JOIN str_doc_tipi t ON t.id = e.tipo_id LEFT JOIN str_rp r ON r.id = e.rp_id WHERE $where" . ($sens ? '' : ' AND COALESCE(t.sensibile, 0) = 0') . ' ORDER BY e.data, e.ora_inizio, e.id');
+    $q = db()->query("SELECT e.*, f.ragione_sociale fornitore, COALESCE(t.nome, mt.nome) tipo_nome, t.sensibile tipo_sens, r.anno rp_anno, r.numero rp_num FROM str_eventi e LEFT JOIN fornitori f ON f.id = e.fornitore_id
+        LEFT JOIN str_doc_tipi t ON t.id = e.tipo_id LEFT JOIN mezzi_doc_tipi mt ON mt.id = e.mz_tipo_id LEFT JOIN str_rp r ON r.id = e.rp_id WHERE $where" . ($sens ? '' : ' AND COALESCE(t.sensibile, 0) = 0') . ($tutti ? '' : ' AND ' . ev_ambiti_sql($u)) . ' ORDER BY e.data, e.ora_inizio, e.id');
     $E = []; foreach ($q as $e) $E[(int)$e['id']] = $e;
     if (!$E) return [];
     $ids = implode(',', array_keys($E)); $P = []; $A = [];
     foreach (db()->query("SELECT p.*, d.cognome, d.nome, d.codice_project, x.data doc_data, x.scadenza doc_scad, x.prevista doc_prev FROM str_evento_part p JOIN v_dipendenti_strade d ON d.id = p.dipendente_id
         LEFT JOIN v_str_dip_doc x ON x.id = p.doc_id WHERE p.evento_id IN ($ids) ORDER BY d.cognome, d.nome") as $p) $P[(int)$p['evento_id']][] = $p;
+    $MZ = []; foreach (db()->query("SELECT p.*, m.codice, m.targa, m.descrizione, x.data doc_data, x.scadenza doc_scad, x.prevista doc_prev FROM str_evento_mezzi p JOIN mezzi m ON m.id = p.mezzo_id LEFT JOIN v_mz_doc x ON x.id = p.doc_id WHERE p.evento_id IN ($ids) ORDER BY m.codice") as $p)
+        $MZ[(int)$p['evento_id']][] = ['id' => (int)$p['mezzo_id'], 'nome' => trim($p['codice'] . ' · ' . ($p['targa'] ? $p['targa'] . ' · ' : '') . $p['descrizione']), 'esito' => $p['esito'], 'docId' => (int)($p['doc_id'] ?? 0), 'docData' => $p['doc_data'] ?? '', 'docScadenza' => $p['doc_scad'] ?? '', 'docPrevista' => $p['doc_prev'] ?? ''];
     $K = []; foreach (db()->query("SELECT * FROM str_evento_costi WHERE evento_id IN ($ids) ORDER BY ordine, id") as $k) $K[(int)$k['evento_id']][] = ['voceId' => (int)($k['voce_id'] ?? 0), 'descrizione' => $k['descrizione'], 'um' => $k['um'], 'quantita' => (float)$k['quantita'], 'prezzo' => (float)$k['prezzo']];
     foreach (db()->query("SELECT * FROM str_evento_avvisi WHERE evento_id IN ($ids) ORDER BY id") as $a) $A[(int)$a['evento_id']][(int)$a['dipendente_id']][] = ['momento' => $a['momento'], 'canale' => $a['canale'], 'esito' => $a['esito'], 'dettaglio' => $a['dettaglio'], 'inviato' => $a['inviato']];
     $out = [];
     foreach ($E as $id => $e) {
         $part = array_map(fn($p) => ['id' => (int)$p['dipendente_id'], 'nome' => trim($p['cognome'] . ' ' . $p['nome']), 'matricola' => $p['codice_project'] ?? '', 'esito' => $p['esito'], 'docId' => (int)($p['doc_id'] ?? 0),
             'docData' => $p['doc_data'] ?? '', 'docScadenza' => $p['doc_scad'] ?? '', 'docPrevista' => $p['doc_prev'] ?? '', 'avvisi' => $A[$id][(int)$p['dipendente_id']] ?? []], $P[$id] ?? []);
-        $out[] = ['id' => $id, 'titolo' => $e['titolo'], 'tipoId' => (int)($e['tipo_id'] ?? 0), 'tipoNome' => $e['tipo_nome'] ?? '', 'data' => $e['data'], 'oraInizio' => $e['ora_inizio'] ? substr($e['ora_inizio'], 0, 5) : '',
+        if ($e['ambito'] === 'mezzi') $part = $MZ[$id] ?? [];
+        $out[] = ['id' => $id, 'ambito' => $e['ambito'], 'mzTipoId' => (int)($e['mz_tipo_id'] ?? 0), 'titolo' => $e['titolo'], 'tipoId' => (int)($e['tipo_id'] ?? 0), 'tipoNome' => $e['tipo_nome'] ?? '', 'data' => $e['data'], 'oraInizio' => $e['ora_inizio'] ? substr($e['ora_inizio'], 0, 5) : '',
             'oraFine' => $e['ora_fine'] ? substr($e['ora_fine'], 0, 5) : '', 'fornitoreId' => (int)($e['fornitore_id'] ?? 0), 'fornitore' => $e['fornitore'] ?? '', 'luogo' => $e['luogo'], 'occorrente' => $e['occorrente'] ?? '',
             'note' => $e['note'] ?? '', 'stato' => $e['stato'], 'svoltoIl' => $e['svolto_il'] ?? '', 'importo' => $e['importo'] === null ? null : (float)$e['importo'], 'pagamento' => $e['pagamento'],
             'pagRichiesto' => $e['pag_richiesto'] ?? '', 'pagRichiestoDa' => $e['pag_richiesto_da'], 'pagatoIl' => $e['pagato_il'] ?? '', 'pagatoDa' => $e['pagato_da'], 'rpId' => (int)($e['rp_id'] ?? 0),
@@ -8146,10 +8270,11 @@ function ev_elenco(array $u, string $where, bool $tutti = false): array
     return $out;
 }
 /** Evento dell'azienda corrente visibile all'utente. */
-function ev_mio(array $u, int $id): array
+function ev_mio(array $u, int $id, string $liv = 'L'): array
 {
     $e = db()->query("SELECT e.*, COALESCE(t.sensibile, 0) sens FROM str_eventi e LEFT JOIN str_doc_tipi t ON t.id = e.tipo_id WHERE e.id = $id AND e.azienda_id = " . AZ())->fetch();
     if (!$e) errore('Evento non trovato.', 404);
+    $A = ev_ambiti($u); if (!isset($A[$e['ambito']]) || ($liv === 'M' && $A[$e['ambito']] !== 'M')) errore('Non hai i permessi per questo evento.', 403);
     if ((int)$e['sens'] && !puo($u, 'str_dip_sensibili')) errore('Non hai i permessi.', 403);
     return $e;
 }
@@ -8255,6 +8380,7 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
         if ($tipo === 'str_segn_img') { $d = db()->query("SELECT d.azienda_id FROM str_segn_righe r JOIN str_segn_doc d ON d.id = r.doc_id WHERE r.id = $ref")->fetchColumn(); if ((int)$d !== AZ()) errore('Schema non trovato.', 404);
             if (puo($u, 'str_segnaletica')) return permesso($u, 'str_segnaletica'); if (puo($u, 'str_programma')) return 'L';
             $io = sq_mio_dip($u); return $io && db()->query("SELECT 1 FROM str_prog_segn p JOIN str_prog_membri m ON m.squadra_id = p.squadra_id WHERE p.riga_id = $ref AND m.dipendente_id = " . (int)$io['id'] . ' LIMIT 1')->fetchColumn() ? 'L' : 'N'; }
+        if ($tipo === 'str_mezzodoc') { if (!db()->query("SELECT 1 FROM v_mz_doc WHERE id = $ref AND azienda_id = " . AZ())->fetch()) errore('Documento non trovato.', 404); return permesso($u, 'str_mezzi_doc'); }
         if ($tipo === 'str_mezzo') { della_azienda('mezzi', $ref, 'Mezzo'); return puo($u, 'str_anagrafiche') ? permesso($u, 'str_anagrafiche') : (puo($u, 'str_programma') ? 'L' : 'N'); }
         if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); elseif ($tipo === 'str_prest') str_prestazione_visibile($u, $ref); else della_azienda(STR_TABELLE[substr($tipo, 4)], $ref, 'Elemento');
         return permesso($u, STR_ALLEGATI[$tipo]);
@@ -8696,6 +8822,10 @@ function documenti_elenco_strade(array $u): array
         $catTipo = personale_categorie_doc((int)$dv['id'], $az);
         foreach ($q("SELECT x.id, x.dipendente_id, x.tipo_id, x.data, x.scadenza, t.nome, t.sensibile FROM v_str_dip_doc x JOIN str_doc_tipi t ON t.id = x.tipo_id WHERE t.azienda_id = ?", [$az]) as $r) $dipDoc[(int)$r['id']] = $r;
     }
+    // mezzi: documenti dei mezzi e delle attrezzature (categoria dal tipo di documento)
+    $mzDoc = [];
+    if (puo($u, 'str_mezzi_doc')) foreach ($q("SELECT x.id, x.data, x.scadenza, t.nome, t.categoria_id, COALESCE(m.codice, a.codice) cod, COALESCE(m.targa, a.matricola) tg FROM v_mz_doc x JOIN mezzi_doc_tipi t ON t.id = x.tipo_id
+        LEFT JOIN mezzi m ON m.id = x.mezzo_id LEFT JOIN attrezzature a ON a.id = x.attrezzatura_id WHERE x.azienda_id = ?", [$az]) as $r) $mzDoc[(int)$r['id']] = $r;
     $cats = doc_categorie_div();
     $cat = []; $perNome = [];
     foreach ($cats as $c) { $cat[(int)$c['id']] = $c; if (($c['ambito'] ?? 'archivio') === 'archivio') $perNome[mb_strtolower($c['nome'])] = (int)$c['id']; }
@@ -8704,11 +8834,12 @@ function documenti_elenco_strade(array $u): array
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM allegati_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
     $docs = [];
-    foreach ($q("SELECT * FROM allegati WHERE azienda_id = ? AND ((tipo = 'documento' AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl')) ORDER BY id DESC", [$az, $dv['id']]) as $a) {
+    foreach ($q("SELECT * FROM allegati WHERE azienda_id = ? AND ((tipo = 'documento' AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl', 'str_mezzodoc')) ORDER BY id DESC", [$az, $dv['id']]) as $a) {
         $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $apri = null; $catDef = 'Altro'; $catFissa = null; $dd = null;
         if ($t === 'documento') $origine = 'Gestione documentale';
         elseif ($t === 'str_dipdoc') { $dd = $dipDoc[$ref] ?? null; if (!$dd || ((int)$dd['sensibile'] && !$sens) || !isset($O['str_dipendente'][(int)$dd['dipendente_id']])) continue;
             $R['str_dipendente'][] = (int)$dd['dipendente_id']; $origine = 'Personale · ' . $dd['nome']; $apri = ['str_dipendente', (int)$dd['dipendente_id']]; $catFissa = $catTipo[(int)$dd['tipo_id']] ?? null; $catDef = 'Personale e mezzi'; }
+        elseif ($t === 'str_mezzodoc') { $dd = $mzDoc[$ref] ?? null; if (!$dd) continue; $origine = 'Mezzi · ' . $dd['nome'] . ' · ' . trim($dd['cod'] . ' ' . ($dd['tg'] ?? '')); $catFissa = $dd['categoria_id'] ? (int)$dd['categoria_id'] : null; $catDef = 'Personale e mezzi'; }
         elseif ($t === 'str_ccnl') { if (!$puo['pers']) continue; $origine = 'CCNL'; $catDef = 'Personale e mezzi'; }
         elseif ($t === 'str_cantiere') { if (!$puo['cant'] || !isset($O['str_cantiere'][$ref])) continue; $R['str_cantiere'][] = $ref; $origine = 'Cantiere'; $apri = ['str_cantiere', $ref]; $catDef = 'Cantiere'; }
         elseif (isset(STR_TABELLE[substr($t, 4)]) && str_starts_with($t, 'str_')) { if (!$puo['contr'] || !isset($O[$t][$ref])) continue; $R[$t][] = $ref; $origine = LIVELLI_STR[substr($t, 4)]; $apri = [$t, $ref]; $catDef = 'Contratti e ordini'; }
