@@ -267,8 +267,8 @@ function prji_mezzi(int $az, bool $scrivi, string $chi, callable $riga): array
 }
 /**
  * Corsa dei dipendenti. Esistenti (codice Project, poi codice fiscale): si scrive il codice Project e si completano solo i dati mancanti (codice fiscale, nascita, indirizzo, telefono)
- * delle persone della divisione Strade; nomi e stato non si toccano (lo stato viene dai documenti del contratto). In `dipendenti_amm`: sede, costi orari diurno e notturno, voce di spesa, date di Project.
- * Nuovi: solo se attivi in Project e non cessati, nella divisione Strade; la sede «Pulizie» (Facility) non si importa.
+ * (tutte le divisioni); nomi e stato non si toccano (lo stato viene dai documenti del contratto). In `dipendenti_amm`: sede, costi orari diurno e notturno, voce di spesa, date di Project.
+ * Nuovi: solo se attivi in Project e non cessati, nella divisione Strade; la sede «Pulizie» nella divisione Facility.
  */
 function prji_dipendenti(int $az, bool $scrivi, string $chi, callable $riga): array
 {
@@ -295,7 +295,7 @@ function prji_dipendenti(int $az, bool $scrivi, string $chi, callable $riga): ar
               'assunzione' => prji_data($d['DTASSUN'] ?? null), 'cessazione' => prji_data($d['LICENZIAM'] ?? null)];
         $v = ['codice_fiscale' => $cf, 'data_nascita' => prji_nascita($d['DTNASC'] ?? null), 'indirizzo' => maiusc_luogo($t($d['INDIRIZ'] ?? '')), 'cap' => $t($d['CAP'] ?? '', 10), 'comune' => maiusc_luogo($t($d['LOCALITA'] ?? '', 100)),
               'provincia' => strtoupper($t($d['PROV'] ?? '', 4)), 'telefono' => $t($d['CELLDIP'] ?? '', 40) ?: $t($d['TELDIP'] ?? '', 40)];
-        if ($id) { $presi[$id] = 1; $g = $G[$id]; $strade = in_array('strade', explode(',', (string)$g['divs']), true);
+        if ($id) { $presi[$id] = 1; $g = $G[$id]; $strade = true;   // dati mancanti completati per tutte le divisioni (OK di Filippo anche per Facility)
             $D = []; if (ltrim((string)$g['codice_project'], "'") !== $c || $g['codice_project'] !== $c) $D['codice_project'] = [$g['codice_project'], $c];
             if ($strade) foreach ($v as $k => $x) if ($x !== null && $x !== '' && ($g[$k] === null || $g[$k] === '') && ($k !== 'indirizzo' || preg_match('/\d|\s\S{3,}/u', $x))) $D[$k] = [$g[$k], $x];   // solo i dati mancanti (non un «Via» da solo)
             $avv = []; if ($cf !== '' && $g['codice_fiscale'] !== '' && strtoupper($g['codice_fiscale']) !== $cf) $avv[] = "codice fiscale diverso in Project ($cf)";
@@ -310,10 +310,10 @@ function prji_dipendenti(int $az, bool $scrivi, string $chi, callable $riga): ar
         }
         if (!$attivo($d)) continue;   // non attivo in Project e non nel programma: niente da fare
         if ($cf !== '' && isset($byCf[$cf])) { $n['scarto']++; $riga('dipendente', $c, $nome, 'scarto', null, 'persona già nel programma con un altro codice Project (' . implode(', ', array_map(fn($i) => isset($G[$i]) ? $G[$i]['codice_project'] : 'importato ora', $byCf[$cf])) . ')'); continue; }
-        if (mb_strtoupper($w['sede']) === 'PULIZIE') { $n['scarto']++; $riga('dipendente', $c, $nome, 'scarto', null, 'sede Pulizie (Facility): non importato'); continue; }
-        $n['nuovo']++; $riga('dipendente', $c, maiusc_nome($nome), 'nuovo', null, $w['sede']);
+        $dv = mb_strtoupper($w['sede']) === 'PULIZIE' ? 'facility' : 'strade';   // la sede Pulizie è della divisione Facility
+        $n['nuovo']++; $riga('dipendente', $c, maiusc_nome($nome), 'nuovo', null, $w['sede'] . ($dv === 'facility' ? ' (Facility)' : ''));
         if ($scrivi) { $sx = strlen($cf) === 16 ? ((int)substr($cf, 9, 2) > 40 ? 'F' : 'M') : '';
-            $id = dip_scrivi(0, ['nominativo' => maiusc_nome($nome), 'codice_project' => $c, 'sesso' => $sx, 'stato' => 'in_forza', 'note' => $t($d['NOTE'] ?? '', 500)] + array_filter($v, fn($y) => $y !== null && $y !== ''), 'strade', $az, $chi);
+            $id = dip_scrivi(0, ['nominativo' => maiusc_nome($nome), 'codice_project' => $c, 'sesso' => $sx, 'stato' => 'in_forza', 'note' => $t($d['NOTE'] ?? '', 500)] + array_filter($v, fn($y) => $y !== null && $y !== ''), $dv, $az, $chi);
             if ($cf !== '') $byCf[$cf][] = $id; $presi[$id] = 1; prji_ext('dipendenti_amm', 'dipendente_id', $id, $w, $chi); }
     }
     return $n;

@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## 03/12/2026 — importazioni definitive: mezzi, attrezzature e dipendenti (anche Facility)
+
+Su OK di Filippo («importa anche facility»), dopo il backup db_20261203_182318_schema108:
+- i 40 dipendenti attivi della sede «Pulizie» sono creati nella divisione **Facility** (prima esclusi); i dati mancanti (indirizzo, telefono, nascita…) si completano per le persone di tutte le divisioni;
+- **mezzi**: 470 mezzi e 25 attrezzature aggiornati, 84 mezzi e 23 attrezzature nuovi, 50 categorie/titoli di possesso; 55 non importati (fittizi, dismessi, scorta);
+- **dipendenti**: 653 aggiornati, 40 nuovi (Facility), 2 scartati (stessa persona con un altro codice Project);
+- prove ripetute dopo le definitive: tutto uguale; controllo di integrità invariato (105 avvisi, già noti, dai dati di Project).
+- Restano da verificare in Project gli avvisi dei dipendenti (date di nascita, codici fiscali, cessati in Project ma in forza nel programma).
+
 ## v170 — 03/12/2026 — Project: mezzi, attrezzature e dipendenti (prova)
 
 Pubblicata (schema 108), solo tabelle nuove. In produzione fatta **solo la prova**, nulla scritto nelle anagrafiche.
