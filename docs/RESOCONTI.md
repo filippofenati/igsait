@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v172 — 04/12/2026 — Programma lavori: carreggiata Nord/Sud/Est/Ovest e finestra Segnaletica
+
+- **Latitudine e longitudine del punto di lavoro**: tolte dalla squadra nel programma lavori; restano nella finestra Segnaletica (posizionamento), dove si calcolano.
+- **Finestra Segnaletica**: il problema dei filtri vuoti e dell'interrogazione del portale Autostrade che non partiva c'era quando si cliccava «Segnaletica» subito dopo aver scritto km, autostrada o carreggiata: la finestra si apriva con i dati di prima mentre il salvataggio era ancora in corso. Ora il programma salva, aspetta, poi apre la finestra e avvia l'analisi del tratto con i dati nuovi.
+- **Carreggiata**: al posto di «verso km crescenti/decrescenti» si sceglie Nord/Sud o Est/Ovest. Per ogni strada c'è la direzione dei km crescenti (es. A14 → Sud, A4 → Est, A22 → Sud, A13 → Nord): già impostata per le autostrade principali, per le altre si ricava dai cippi; si controlla e si corregge in Tabelle → Strade e autostrade (colonna «Km crescenti verso»). Dove manca, resta la dicitura di prima. Anche la richiesta SIV e le stampe usano «carreggiata Nord/Sud…».
+
 ## v171 — 03/12/2026 — Registro gasolio, controllo dei consumi, accise e Dogane
 
 Nuova pagina **Gasolio** (menu Operativo e Control room) con: Registro, Consumi, Controlli, Cisterne, Adempimenti, Mezzi e badge, Importa. Schema 109, solo tabelle nuove.

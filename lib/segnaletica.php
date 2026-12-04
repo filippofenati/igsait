@@ -24,6 +24,33 @@ const SG_GRUPPI = [
         'freccia_croce' => 'Impianto freccia/croce all\'imbocco', 'senza_freccia_croce' => 'Senza impianto freccia/croce', 'galleria_le500' => 'Galleria ≤ 500 m', 'galleria_500_2000' => 'Galleria 500–2000 m', 'galleria_gt2000' => 'Galleria > 2000 m']],
 ];
 const SG_CARREGGIATE = ['crescente' => 'verso km crescenti', 'decrescente' => 'verso km decrescenti', 'entrambe' => 'entrambe le carreggiate'];
+/** Carreggiate con il nome della direzione: per ogni strada la direzione dei km crescenti (Nord, Sud, Est, Ovest); l'altra carreggiata è l'opposta. */
+const SG_DIR = ['N' => 'Nord', 'S' => 'Sud', 'E' => 'Est', 'O' => 'Ovest'];
+const SG_DIR_OPP = ['N' => 'S', 'S' => 'N', 'E' => 'O', 'O' => 'E'];
+/** Direzione dei km crescenti delle autostrade principali (si corregge in Tabelle → Strade e autostrade). */
+const SG_DIR_BASE = ['A1' => 'S', 'A2' => 'S', 'A3' => 'S', 'A4' => 'E', 'A5' => 'N', 'A6' => 'S', 'A7' => 'S', 'A8' => 'N', 'A9' => 'N', 'A10' => 'O', 'A11' => 'O', 'A12' => 'S', 'A13' => 'N', 'A14' => 'S', 'A15' => 'S',
+    'A16' => 'E', 'A18' => 'S', 'A19' => 'E', 'A20' => 'O', 'A21' => 'E', 'A22' => 'S', 'A23' => 'N', 'A24' => 'E', 'A25' => 'E', 'A26' => 'N', 'A27' => 'N', 'A30' => 'S', 'A31' => 'N', 'A32' => 'O', 'A33' => 'S', 'A35' => 'O'];
+/** Nome della carreggiata: «carreggiata Sud» se si conosce la direzione dei km crescenti della strada, altrimenti «verso km crescenti/decrescenti». */
+function sg_carr_nome(?string $dir, string $carr): string
+{
+    if (($carr === 'crescente' || $carr === 'decrescente') && $dir && isset(SG_DIR[$dir])) return 'carreggiata ' . SG_DIR[$carr === 'crescente' ? $dir : SG_DIR_OPP[$dir]];
+    return SG_CARREGGIATE[$carr] ?? $carr;
+}
+function sg_dir_strada(int $aid): string { return $aid ? (string)db()->query("SELECT dir_crescente FROM str_autostrade WHERE id = $aid")->fetchColumn() : ''; }
+/** Direzione dei km crescenti dai cippi: dal primo all'ultimo, la componente prevalente (latitudine → Nord/Sud, longitudine → Est/Ovest). */
+function sg_dir_da_cippi(int $aid): string
+{
+    $q = db()->query("SELECT lat, lon FROM str_autostrade_cippi WHERE autostrada_id = $aid ORDER BY km"); $P = $q->fetchAll(); if (count($P) < 2) return '';
+    $a = $P[0]; $b = $P[count($P) - 1]; $dy = (float)$b['lat'] - (float)$a['lat']; $dx = ((float)$b['lon'] - (float)$a['lon']) * cos(deg2rad((float)$a['lat']));
+    return abs($dy) >= abs($dx) ? ($dy >= 0 ? 'N' : 'S') : ($dx >= 0 ? 'E' : 'O');
+}
+/** v110: direzione dei km crescenti di ogni strada (dalla tabella delle autostrade principali, altrimenti dai cippi). */
+function sg_dir_tabelle(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('str_autostrade', 'dir_crescente')) $pdo->exec("ALTER TABLE str_autostrade ADD dir_crescente CHAR(1) NOT NULL DEFAULT '' AFTER km_fine");
+    $up = $pdo->prepare("UPDATE str_autostrade SET dir_crescente = ? WHERE id = ? AND dir_crescente = ''");
+    foreach ($pdo->query('SELECT id, codice FROM str_autostrade')->fetchAll() as $a) { $d = SG_DIR_BASE[strtoupper($a['codice'])] ?? sg_dir_da_cippi((int)$a['id']); if ($d) $up->execute([$d, $a['id']]); }
+}
 /** Parametri della verifica della testata (metri; raggio di curva minimo). */
 const SG_PARAMETRI = ['presegnalamento' => 1000, 'testata' => 150, 'fine' => 300, 'margine' => 150, 'raggio' => 600, 'massimo' => 3000,
     'fine_cantiere' => 50, 'testata_lavoro' => 200, 'lavori' => 800, 'rientro' => 1000, 'integrativo' => 200, 'ostacolo' => 400, 'cartelli' => 150];
@@ -190,7 +217,7 @@ function sg_geo_testo(array $g): string
     if (!$g['autostradaId']) return '';
     $lav = $g['punti']['lavoro']['km'] ?? '';
     return trim($g['autostrada'] . ' ' . ($lav !== '' ? 'punto di lavoro km ' . $lav : ($g['pkmDa'] !== null ? 'da ' . sg_pkm_testo($g['pkmDa']) : '') . ($g['pkmA'] !== null ? ' a ' . sg_pkm_testo($g['pkmA']) : ''))
-        . ($g['carreggiata'] ? ' · ' . SG_CARREGGIATE[$g['carreggiata']] : '') . (!empty($g['corsia']) ? ' · corsia ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$g['corsia']] ?? $g['corsia']) : ''));
+        . ($g['carreggiata'] ? ' · ' . sg_carr_nome(sg_dir_strada((int)$g['autostradaId']), $g['carreggiata']) : '') . (!empty($g['corsia']) ? ' · corsia ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$g['corsia']] ?? $g['corsia']) : ''));
 }
 
 /* ---------------- servizio dati: OpenStreetMap (Overpass) ---------------- */
@@ -253,6 +280,7 @@ function sg_cippi_scarica(int $aid, string $chi, ?array $E = null): array
     $esito = count($P) ? count($P) . ' cippi da km ' . round($km[0], 1) . ' a km ' . round($km[1], 1) : 'nessun cippo chilometrico su OpenStreetMap per questa autostrada';
     db()->prepare('UPDATE str_autostrade SET cippi_n = ?, cippi_il = UTC_TIMESTAMP(), cippi_esito = ?, km_inizio = COALESCE(km_inizio, ?), km_fine = COALESCE(km_fine, ?) WHERE id = ?')->execute([count($P), $esito, $km[0], $km[1], $aid]);
     db()->commit(); registra('autostrada_cippi', "{$a['codice']}: $esito");
+    if (($a['dir_crescente'] ?? '') === '' && ($d = sg_dir_da_cippi($aid))) db()->prepare('UPDATE str_autostrade SET dir_crescente = ? WHERE id = ?')->execute([$d, $aid]);
     return ['n' => count($P), 'esito' => $esito];
 }
 /** Polilinea dei cippi (km, lat, lon) ordinata, con le due carreggiate unite (media per progressiva). */

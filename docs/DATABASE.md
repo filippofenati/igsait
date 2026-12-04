@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 109** (180 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 110** (180 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -3512,6 +3512,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `gestore` | varchar(150) |  | '' |  |
 | `km_inizio` | decimal(8,3) | sì | NULL |  |
 | `km_fine` | decimal(8,3) | sì | NULL |  |
+| `dir_crescente` | char(1) |  | '' |  |
 | `osm_id` | bigint(20) | sì | NULL |  |
 | `cippi_n` | int(11) |  | 0 |  |
 | `cippi_il` | datetime | sì | NULL |  |

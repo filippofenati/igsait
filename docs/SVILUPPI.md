@@ -6,7 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v171 — 03/12/2026 — Registro gasolio, controllo dei consumi, accise e Dogane (schema 109)
+### v172 — 04/12/2026 — Programma lavori: carreggiata Nord/Sud/Est/Ovest, finestra Segnaletica (schema 110)
+
+- **Carreggiata con la direzione**: `str_autostrade.dir_crescente` (N, S, E, O: direzione dei km crescenti; l'altra carreggiata è l'opposta). Migrazione `sg_dir_tabelle`: valori delle autostrade principali (`SG_DIR_BASE`), altrimenti dai cippi (`sg_dir_da_cippi`, anche dopo «Scarica i cippi»); si corregge in Tabelle → Strade e autostrade. I valori salvati restano `crescente`/`decrescente`: cambiano solo i nomi (`sg_carr_nome` nei testi e nella richiesta SIV, `czCarrNome`/`czCarrOpt` nell'app; le opzioni si aggiornano quando si cambia strada).
+- **Programma lavori**: tolto dalla squadra il campo «Punto di lavoro: latitudine, longitudine» (resta un campo nascosto per non perdere il valore); le coordinate si gestiscono nella finestra Segnaletica e in cantieri/prestazioni.
+- **Finestra Segnaletica**: se si cliccava «Segnaletica» subito dopo aver scritto km o carreggiata, la finestra si apriva con i dati vecchi mentre il salvataggio era ancora in corso (filtri vuoti, analisi del portale Autostrade non avviata). Ora prima si attende il salvataggio (`P.geoSave`), poi si apre la finestra, che con i dati nuovi avvia l'analisi del tratto.
+
+## v171 — 03/12/2026 — Registro gasolio, controllo dei consumi, accise e Dogane (schema 109)
 
 Nuova funzione Strade «Gasolio» (permesso `str_gasolio`: titolare e magazzino in modifica, acquisti e capo cantiere in lettura), `lib/gasolio.php`.
 - **Schema 109 (`gas_tabelle`)**: `gas_cisterne` (fisse, mobili, distributori esterni: capacità, codice ditta delle Dogane, matricola, comune/provincia, coordinate e raggio per il GPS, centro di costo, consuntivo Dogane, tolleranze ‰, scadenza della verifica), `gas_alias` (testi del software delle pompe → cisterna o mezzo/attrezzatura), `gas_badge` (badge → dipendente), `gas_movimenti` (carico, erogazione, travaso in cisterna mobile, calo, rettifica; mezzo o attrezzatura, operatore, km/ore, fornitore, DAS, documento, ordine, prezzo, anomalie, origine manuale/excel/software, chiave univoca per non duplicare), `gas_misure` (giacenze misurate), `mezzi_gasolio` (serbatoio, km o ore, consumo di riferimento, rimborso accise con titolo e periodo di possesso), `gas_dichiarazioni` (accise, Dogane, Trento: stato, protocollo, data d'invio e fotografia dei dati).
@@ -866,6 +872,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v169 | 03/12/2026 | 107 | api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v170 | 03/12/2026 | 108 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v171 | 03/12/2026 | 109 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/gasolio.php, lib/riorganizza.php |
+| v172 | 04/12/2026 | 110 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/segnaletica.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
