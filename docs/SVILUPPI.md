@@ -6,7 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v174 — 04/12/2026 — Costi e contabilità: periodo, documenti delle voci di costo in un'altra finestra
+### v175 — 04/12/2026 — Squadre tipo (schema 111)
+
+Nuova pagina Operativo → «Squadre tipo» (`lib/squadretipo.php`, permesso della programmazione `str_programma`).
+- **Schema 111 (`sqt_tabelle`)**: `str_tipi_lavorazione`; `cantieri_strade.tipo_lavorazione_id` (FK, vista `v_cantieri_strade` ricreata con la colonna; `CANT_EXT['strade']`); `str_squadre_tipo` (area, tipo di lavorazione, nome, descrizione, turno, orario, attiva), `str_squadre_tipo_membri` (titolari con ruoli), `str_squadre_tipo_sostituti` (per posto, in ordine), `str_squadre_tipo_risorse` (mezzi/attrezzature con chi li guida). Tutte con FK e cancellazione a cascata.
+- **Pagina**: come la programmazione (stessi elenchi da trascinare e stessi stili) ma senza ODL e segnaletica: al posto dei cantieri i tipi di lavorazione; prefiltro per area (elenchi di persone e mezzi dell'area e squadre dell'area); colonna «Sostituti» per ogni posto (trascina o «+ sostituto» e clic sulla persona, ordine con ▲); duplica; ruoli di sicurezza.
+- **Controlli** (`sqt_json`): gli stessi della programmazione alla data di oggi e senza cantiere (`sq_verifica_dip`, `sq_verifica_risorsa`: contratto, documenti scaduti, formazione, ruoli, scadenze e anomalie dei mezzi, abilitazioni di chi guida), anche sui sostituti (con le abilitazioni per i mezzi del titolare); persone o mezzi in più squadre tipo dello stesso tipo e area; ruoli richiesti mancanti; posti senza sostituto.
+- **Cantiere**: campo «Tipo di lavorazione».
+- **Programmazione** (`pgTipoHtml`, `prog_applica_tipo`, `sqt_applica`): per la squadra di un cantiere con il tipo di lavorazione, «Usa la squadra tipo» (prima quelle dell'area della squadra): per ogni posto il titolare o il primo sostituto disponibile quel giorno (non in altre squadre, non impegnato nel calendario, senza errori nei controlli con il cantiere, es. permesso a manovre; se nessuno è senza errori il primo disponibile, segnalato); ruoli del posto; mezzi non già programmati con chi li guida (il sostituto prende i mezzi del titolare); descrizione, turno e orario se vuoti. Rapporto delle sostituzioni.
+
+## v174 — 04/12/2026 — Costi e contabilità: periodo, documenti delle voci di costo in un'altra finestra
 
 - **Periodo**: `str_costi_cantiere($kid, $data, $al)` e gli endpoint `str_costi_giorno`/`str_costi_data` accettano `al`; `str_costi_al()` controlla che la fine sia dopo l'inizio e nello stesso mese e anno. «Per giorno» ha Dal/Al (stesso mese: se si sceglie un altro mese la fine va all'ultimo giorno del mese); nel cantiere il riquadro «Periodo». Il periodo è in consultazione (come «Tutto il cantiere»): la contabilità si fa giorno per giorno.
 - **Voci di costo espandibili**: ogni riga ha `dettaglio` (data, documento prestazione, quantità, importo, ore scelte dalla control room); ▸ mostra i documenti che hanno generato il costo, «Apri / chiudi tutte».
@@ -886,6 +895,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v172 | 04/12/2026 | 110 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/segnaletica.php |
 | v173 | 04/12/2026 | 110 | assets/app.js, index.html |
 | v174 | 04/12/2026 | 110 | api.php, assets/app.js, index.html, lib/strade.php |
+| v175 | 04/12/2026 | 111 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/squadre.php, lib/squadretipo.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -39,7 +39,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -3600,6 +3600,7 @@ case 'str_dati':
         foreach ($st as $l) $listini[] = ['id' => (int)$l['id'], 'codice' => $l['codice'], 'nome' => $l['nome'], 'ribasso' => (float)$l['ribasso'], 'committenteId' => (int)($l['committente_id'] ?? 0), 'attivo' => (int)$l['attivo'], 'nVoci' => (int)$l['n']]; }
     json_out(['committenti' => $comm, 'fornitori' => $forn, 'contratti' => $contr, 'cantieri' => $cant, 'altriClienti' => $altri, 'listini' => $listini,
         'aree' => aree_divisione((int)(divisione_corrente()['id'] ?? 0)),
+        'tipiLavorazione' => tabella_esiste('str_tipi_lavorazione') ? array_map(fn($t) => ['id' => (int)$t['id'], 'nome' => $t['nome'], 'attivo' => (int)$t['attivo']], db()->query('SELECT id, nome, attivo FROM str_tipi_lavorazione WHERE azienda_id = ' . AZ() . ' ORDER BY ordine, nome')->fetchAll()) : [],
         'areaUtente' => $u['ruolo'] === 'admin' || $u['area_id'] === null ? 0 : (int)$u['area_id'], 'livelli' => LIVELLI_STR, 'stati' => STATI_STR_CONTRATTO, 'scopi' => SCOPI_CONTATTO,
         'haFacility' => (bool)db()->query("SELECT 1 FROM divisioni WHERE azienda_id = $az AND codice = 'facility' AND attivo = 1")->fetchColumn(),
         'perm' => ['anagrafiche' => permesso($u, 'str_anagrafiche'), 'contratti' => permesso($u, 'str_contratti'), 'cantieri' => permesso($u, 'str_cantieri'), 'importi' => $imp]]);
@@ -3791,6 +3792,7 @@ case 'str_cantiere_salva':
     }
     if ($campi['eff_fine'] && !$campi['eff_inizio']) errore('Indica anche la data effettiva di inizio.');
     if (puo($u, 'str_importi', 'M')) $campi['importo_stimato'] = numero_o_null($in['importoStimato'] ?? null, 'Importo stimato', 9999999999);
+    if (array_key_exists('tipoLavorazioneId', $in)) { $tl = (int)$in['tipoLavorazioneId'] ?: null; if ($tl) della_azienda('str_tipi_lavorazione', $tl, 'Tipo di lavorazione'); $campi['tipo_lavorazione_id'] = $tl; }
     $st = db()->prepare('SELECT codice, codice_project FROM v_cantieri_strade WHERE azienda_id = ? AND id <> ? AND (LOWER(codice) = LOWER(?) OR (codice_project IS NOT NULL AND LOWER(codice_project) = LOWER(?)))');
     $st->execute([AZ(), $id, $campi['codice'], $campi['codice_project'] ?? '']);
     if ($r = $st->fetch()) errore(mb_strtolower($r['codice']) === mb_strtolower($campi['codice']) ? 'Esiste già un cantiere con questo codice.' : 'Il codice Project è già usato dal cantiere ' . $r['codice'] . '.');
@@ -3894,6 +3896,101 @@ case 'str_importa':
     $r = str_importa_righe(AZ(), $righe, $u['username']);
     registra('str_importa', json_encode($r));
     json_out(['ok' => true] + $r);
+
+/* ---------- squadre tipo: squadre e programma tipo per tipo di lavorazione e area ---------- */
+case 'sqt_dati':
+    $u = str_richiedi('str_programma'); $az = AZ(); personale_inizializza($az); [$w, $p] = sqt_filtro($u);
+    [$wd, $pd] = str_dip_filtro($u);
+    $DA = []; foreach (db()->query('SELECT dipendente_id, area_id FROM str_dip_aree') as $x) $DA[(int)$x['dipendente_id']][] = (int)$x['area_id'];
+    $st = db()->prepare("SELECT d.id, d.cognome, d.nome, d.codice_project, d.caposquadra, d.area_id, m.valore mansione FROM v_dipendenti_strade d LEFT JOIN str_tabelle m ON m.id = d.mansione_id WHERE d.azienda_id = ? AND d.stato IN ('in_forza','assunzione_programmata') AND $wd ORDER BY d.cognome, d.nome");
+    $st->execute(array_merge([$az], $pd));
+    $dip = array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'matricola' => $d['codice_project'] ?? '', 'caposquadra' => (int)$d['caposquadra'], 'mansione' => $d['mansione'] ?? '', 'aree' => array_values(array_unique(array_filter(array_merge([(int)($d['area_id'] ?? 0)], $DA[(int)$d['id']] ?? []))))], $st->fetchAll());
+    $RA = []; foreach (db()->query('SELECT genere, ref_id, area_id FROM str_risorsa_aree') as $x) $RA[$x['genere'] . $x['ref_id']][] = (int)$x['area_id'];
+    $ris = [];
+    foreach (['mezzo' => 'mezzi', 'attrezzatura' => 'attrezzature'] as $g => $t) { [$wr, $pr] = sq_risorse_filtro($u, $g);
+        $st = db()->prepare("SELECT x.id, x.codice, x.descrizione, x.tipo, x.area_id, " . ($g === 'mezzo' ? 'x.targa, x.padre_id' : "'' targa, NULL padre_id") . " FROM $t x WHERE x.azienda_id = ? AND x.attivo = 1 AND x.stato = 'in_forza' AND " . in_div($t, 'x') . " AND $wr ORDER BY x.codice");
+        $st->execute(array_merge([$az], $pr));
+        foreach ($st as $x) $ris[] = ['genere' => $g, 'id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'tipo' => $x['tipo'], 'targa' => $x['targa'] ?? '', 'padreId' => (int)($x['padre_id'] ?? 0),
+            'aree' => array_values(array_unique(array_filter(array_merge([(int)($x['area_id'] ?? 0)], $RA[$g . $x['id']] ?? []))))]; }
+    $aree = array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query("SELECT a.id, a.nome FROM aree a JOIN divisioni d ON d.id = a.divisione_id WHERE d.azienda_id = $az AND d.codice = 'strade' AND a.attivo = 1 ORDER BY a.nome")->fetchAll());
+    json_out(['squadre' => sqt_json($az, $w, $p), 'dipendenti' => $dip, 'risorse' => $ris, 'aree' => $aree, 'areaUtente' => $u['ruolo'] === 'admin' ? 0 : (int)($u['area_id'] ?? 0),
+        'tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'nome' => $t['nome'], 'attivo' => (int)$t['attivo'], 'nCantieri' => (int)$t['nk']], db()->query("SELECT t.*, (SELECT COUNT(*) FROM cantieri_strade s WHERE s.tipo_lavorazione_id = t.id) nk FROM str_tipi_lavorazione t WHERE t.azienda_id = $az ORDER BY t.ordine, t.nome")->fetchAll()),
+        'ruoli' => sq_ruoli($az), 'turni' => SQ_TURNI, 'oggi' => pr_oggi(), 'modifica' => puo($u, 'str_programma', 'M')]);
+
+case 'sqt_tipo_salva':
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $az = AZ(); $id = (int)($in['id'] ?? 0); if ($id) della_azienda('str_tipi_lavorazione', $id, 'Tipo di lavorazione');
+    if (!empty($in['elimina'])) { db()->prepare('DELETE FROM str_tipi_lavorazione WHERE id = ?')->execute([$id]); registra('sqt_tipo_elimina', "#$id"); json_out(['ok' => true]); }
+    $nome = maiusc_frase(testo($in['nome'] ?? '', 120, true, 'Nome'));
+    $st = db()->prepare('SELECT id FROM str_tipi_lavorazione WHERE azienda_id = ? AND nome = ? AND id <> ?'); $st->execute([$az, $nome, $id]); if ($st->fetch()) errore('Esiste già un tipo di lavorazione con questo nome.');
+    if ($id) db()->prepare('UPDATE str_tipi_lavorazione SET nome = ?, attivo = ? WHERE id = ?')->execute([$nome, empty($in['attivo']) ? 0 : 1, $id]);
+    else { db()->prepare('INSERT INTO str_tipi_lavorazione (azienda_id, nome, ordine) VALUES (?, ?, (SELECT COALESCE(MAX(x.ordine), 0) + 10 FROM str_tipi_lavorazione x WHERE x.azienda_id = ?))')->execute([$az, $nome, $az]); $id = (int)db()->lastInsertId(); }
+    registra('sqt_tipo_salva', $nome); json_out(['ok' => true, 'id' => $id]);
+
+case 'sqt_salva':
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $az = AZ(); $id = (int)($in['id'] ?? 0); if ($id) sqt_squadra($u, $id);
+    $tl = (int)($in['tipoId'] ?? 0) ?: null; if ($tl) della_azienda('str_tipi_lavorazione', $tl, 'Tipo di lavorazione');
+    $area = array_key_exists('areaId', $in) ? area_della_divisione($in['areaId'] ?? 0, (int)(divisione_corrente()['id'] ?? 0)) : null;
+    if ($u['ruolo'] !== 'admin' && $u['area_id'] !== null) $area = (int)$u['area_id'];
+    $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'tipo_lavorazione_id' => $tl, 'area_id' => $area, 'descrizione' => testo($in['descrizione'] ?? '', 4000, false, 'Descrizione dei lavori'),
+        'turno' => isset(SQ_TURNI[$in['turno'] ?? '']) ? $in['turno'] : 'diurno', 'orario' => testo($in['orario'] ?? '', 40, false, 'Orario'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attiva' => array_key_exists('attiva', $in) && empty($in['attiva']) ? 0 : 1];
+    if ($id) db()->prepare('UPDATE str_squadre_tipo SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id]));
+    else { $c += ['azienda_id' => $az, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $u['username']]; db()->prepare('INSERT INTO str_squadre_tipo (' . implode(', ', array_keys($c)) . ') VALUES (' . implode(', ', array_fill(0, count($c), '?')) . ')')->execute(array_values($c)); $id = (int)db()->lastInsertId(); }
+    if (!empty($in['copiaDa'])) { $src = sqt_squadra($u, (int)$in['copiaDa']); $sid0 = (int)$src['id'];   // duplicato: stesse persone, sostituti e mezzi
+        foreach (db()->query("SELECT * FROM str_squadre_tipo_membri WHERE squadra_id = $sid0")->fetchAll() as $m) { db()->prepare('INSERT INTO str_squadre_tipo_membri (squadra_id, dipendente_id, ruoli, ordine) VALUES (?, ?, ?, ?)')->execute([$id, $m['dipendente_id'], $m['ruoli'], $m['ordine']]); $nm = (int)db()->lastInsertId();
+            db()->exec("INSERT INTO str_squadre_tipo_sostituti (membro_id, dipendente_id, ordine) SELECT $nm, dipendente_id, ordine FROM str_squadre_tipo_sostituti WHERE membro_id = {$m['id']}"); }
+        db()->exec("INSERT INTO str_squadre_tipo_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) SELECT $id, genere, ref_id, dipendente_id, ordine FROM str_squadre_tipo_risorse WHERE squadra_id = $sid0"); }
+    registra('sqt_salva', $c['nome']); json_out(['ok' => true, 'id' => $id]);
+
+case 'sqt_elimina':
+    $u = str_richiedi('str_programma', 'M'); $id = (int)(input()['id'] ?? 0); $t = sqt_squadra($u, $id);
+    db()->prepare('DELETE FROM str_squadre_tipo WHERE id = ?')->execute([$id]); registra('sqt_elimina', $t['nome']); json_out(['ok' => true]);
+
+case 'sqt_membro':
+    // aggiungi / togli una persona (titolare), ruoli di sicurezza; da un'altra squadra tipo si copia (la stessa persona può stare in più squadre tipo)
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); sqt_squadra($u, $sid); $dip = (int)($in['dipendenteId'] ?? 0); str_dip_visibile($u, $dip);
+    if (($in['azione'] ?? '') === 'togli') { db()->prepare('DELETE FROM str_squadre_tipo_membri WHERE squadra_id = ? AND dipendente_id = ?')->execute([$sid, $dip]); db()->prepare('UPDATE str_squadre_tipo_risorse SET dipendente_id = NULL WHERE squadra_id = ? AND dipendente_id = ?')->execute([$sid, $dip]); }
+    else {
+        if (!empty($in['daSquadraId']) && (int)$in['daSquadraId'] !== $sid && !empty($in['sposta'])) { $da = sqt_squadra($u, (int)$in['daSquadraId']); db()->prepare('DELETE FROM str_squadre_tipo_membri WHERE squadra_id = ? AND dipendente_id = ?')->execute([$da['id'], $dip]); db()->prepare('UPDATE str_squadre_tipo_risorse SET dipendente_id = NULL WHERE squadra_id = ? AND dipendente_id = ?')->execute([$da['id'], $dip]); }
+        $validi = array_column(sq_ruoli(AZ()), 'codice'); $ruoli = isset($in['ruoli']) ? implode(',', array_intersect(array_map('strval', (array)$in['ruoli']), $validi)) : null;
+        $ord = (int)db()->query("SELECT COALESCE(MAX(ordine), 0) + 1 FROM str_squadre_tipo_membri WHERE squadra_id = $sid")->fetchColumn();
+        db()->prepare('INSERT INTO str_squadre_tipo_membri (squadra_id, dipendente_id, ruoli, ordine) VALUES (?, ?, ?, ?)' . ($ruoli === null ? ' ON DUPLICATE KEY UPDATE ordine = ordine' : ' ON DUPLICATE KEY UPDATE ruoli = VALUES(ruoli)'))->execute([$sid, $dip, $ruoli ?? '', $ord]);
+        if ($ruoli !== null && in_array('preposto', explode(',', $ruoli), true)) foreach (db()->query("SELECT id, ruoli FROM str_squadre_tipo_membri WHERE squadra_id = $sid AND dipendente_id <> $dip AND FIND_IN_SET('preposto', ruoli) > 0") as $o)
+            db()->prepare('UPDATE str_squadre_tipo_membri SET ruoli = ? WHERE id = ?')->execute([implode(',', array_diff(explode(',', $o['ruoli']), ['preposto'])), $o['id']]);
+        // chi diventa titolare non resta sostituto nella stessa squadra
+        db()->prepare('DELETE x FROM str_squadre_tipo_sostituti x JOIN str_squadre_tipo_membri m ON m.id = x.membro_id WHERE m.squadra_id = ? AND x.dipendente_id = ?')->execute([$sid, $dip]);
+    }
+    sqt_toccata($sid, $u['username']); json_out(['ok' => true]);
+
+case 'sqt_sostituto':
+    // sostituti di un posto (in ordine di preferenza)
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $mid = (int)($in['membroId'] ?? 0);
+    $m = db()->query("SELECT m.*, t.azienda_id FROM str_squadre_tipo_membri m JOIN str_squadre_tipo t ON t.id = m.squadra_id WHERE m.id = $mid")->fetch(); if (!$m || (int)$m['azienda_id'] !== AZ()) errore('Posto non trovato.', 404);
+    sqt_squadra($u, (int)$m['squadra_id']); $dip = (int)($in['dipendenteId'] ?? 0); str_dip_visibile($u, $dip);
+    if ($dip === (int)$m['dipendente_id']) errore('È già il titolare del posto.');
+    if (($in['azione'] ?? '') === 'togli') db()->prepare('DELETE FROM str_squadre_tipo_sostituti WHERE membro_id = ? AND dipendente_id = ?')->execute([$mid, $dip]);
+    else { if ((int)db()->query("SELECT COUNT(*) FROM str_squadre_tipo_membri WHERE squadra_id = {$m['squadra_id']} AND dipendente_id = $dip")->fetchColumn()) errore('È già titolare di un altro posto della squadra.');
+        $ord = isset($in['ordine']) ? (int)$in['ordine'] : (int)db()->query("SELECT COALESCE(MAX(ordine), 0) + 1 FROM str_squadre_tipo_sostituti WHERE membro_id = $mid")->fetchColumn();
+        db()->prepare('INSERT INTO str_squadre_tipo_sostituti (membro_id, dipendente_id, ordine) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE ordine = VALUES(ordine)')->execute([$mid, $dip, $ord]); }
+    sqt_toccata((int)$m['squadra_id'], $u['username']); json_out(['ok' => true]);
+
+case 'sqt_risorsa':
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); sqt_squadra($u, $sid);
+    $g = ($in['genere'] ?? '') === 'attrezzatura' ? 'attrezzatura' : 'mezzo'; $ref = (int)($in['refId'] ?? 0); della_azienda($g === 'mezzo' ? 'mezzi' : 'attrezzature', $ref, ucfirst($g));
+    if (($in['azione'] ?? '') === 'togli') db()->prepare('DELETE FROM str_squadre_tipo_risorse WHERE squadra_id = ? AND genere = ? AND ref_id = ?')->execute([$sid, $g, $ref]);
+    else {
+        if (!empty($in['daSquadraId']) && (int)$in['daSquadraId'] !== $sid && !empty($in['sposta'])) { $da = sqt_squadra($u, (int)$in['daSquadraId']); db()->prepare('DELETE FROM str_squadre_tipo_risorse WHERE squadra_id = ? AND genere = ? AND ref_id = ?')->execute([$da['id'], $g, $ref]); }
+        $dip = array_key_exists('dipendenteId', $in) ? ((int)$in['dipendenteId'] ?: null) : false; if ($dip) str_dip_visibile($u, $dip);
+        $ord = (int)db()->query("SELECT COALESCE(MAX(ordine), 0) + 1 FROM str_squadre_tipo_risorse WHERE squadra_id = $sid")->fetchColumn();
+        db()->prepare('INSERT INTO str_squadre_tipo_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) VALUES (?, ?, ?, ?, ?)' . ($dip === false ? ' ON DUPLICATE KEY UPDATE ordine = ordine' : ' ON DUPLICATE KEY UPDATE dipendente_id = VALUES(dipendente_id)'))->execute([$sid, $g, $ref, $dip ?: null, $ord]);
+        if ($g === 'mezzo') foreach (db()->query("SELECT id FROM mezzi WHERE padre_id = $ref AND attivo = 1")->fetchAll(PDO::FETCH_COLUMN) as $gru)
+            db()->prepare("INSERT IGNORE INTO str_squadre_tipo_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) VALUES (?, 'mezzo', ?, ?, ?)")->execute([$sid, $gru, $dip ?: null, $ord]);
+    }
+    sqt_toccata($sid, $u['username']); json_out(['ok' => true]);
+
+case 'prog_applica_tipo':
+    // nella programmazione: la squadra tipo scelta riempie la squadra del giorno (titolari o sostituti disponibili, mezzi con chi li guida)
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $r = sqt_applica($u, (int)($in['squadraId'] ?? 0), (int)($in['tipoId'] ?? 0));
+    registra('prog_applica_tipo', 'squadra ' . (int)$in['squadraId'] . ' tipo ' . (int)$in['tipoId']); json_out(['ok' => true] + $r);
 
 /* ---------- registro gasolio (Strade): cisterne, movimenti, consumi, controlli, adempimenti ---------- */
 case 'gas_dati':
@@ -5601,6 +5698,8 @@ case 'prog_dati':
     json_out(['data' => $data, 'squadre' => $squadre, 'dipendenti' => $dip, 'risorse' => $ris, 'aree' => $aree, 'areaUtente' => $u['ruolo'] === 'admin' ? 0 : (int)($u['area_id'] ?? 0),
         'cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 120), 'odl' => $k['odl'] ?? ''], $st->fetchAll()),
         'articoli' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' · ' . $x['descrizione'], 'um' => $x['um']], db()->query("SELECT id, codice, descrizione, um FROM articoli a WHERE azienda_id = $az AND attivo = 1 AND " . in_div('articoli', 'a') . " ORDER BY codice")->fetchAll()),
+        'squadreTipo' => tabella_esiste('str_squadre_tipo') ? array_map(fn($t) => ['id' => (int)$t['id'], 'nome' => $t['nome'], 'tipoId' => (int)$t['tipo_lavorazione_id'], 'tipo' => $t['tipo'] ?? '', 'areaId' => (int)($t['area_id'] ?? 0), 'n' => (int)$t['n']],
+            db()->query("SELECT t.id, t.nome, t.tipo_lavorazione_id, t.area_id, l.nome tipo, (SELECT COUNT(*) FROM str_squadre_tipo_membri m WHERE m.squadra_id = t.id) n FROM str_squadre_tipo t LEFT JOIN str_tipi_lavorazione l ON l.id = t.tipo_lavorazione_id WHERE t.azienda_id = $az AND t.attiva = 1 ORDER BY l.nome, t.nome")->fetchAll()) : [],
         'ruoli' => sq_ruoli($az), 'turni' => SQ_TURNI, 'tipiDoc' => array_map(fn($t) => ['codice' => $t['codice'], 'nome' => $t['nome']], db()->query("SELECT codice, nome FROM str_doc_tipi WHERE azienda_id = $az AND attivo = 1 ORDER BY ordine")->fetchAll()),
         'modifica' => puo($u, 'str_programma', 'M')]);
 
@@ -8354,7 +8453,7 @@ function str_cantiere_json(array $k, bool $imp): array
 {
     $j = ['id' => (int)$k['id'], 'codice' => $k['codice'], 'codiceProject' => $k['codice_project'] ?? '', 'codiceCommittente' => $k['codice_committente'], 'descrizione' => $k['descrizione'],
         'descrizioneLunga' => $k['descrizione_lunga'] ?? '', 'latitudine' => $k['latitudine'] === null ? null : (float)$k['latitudine'], 'longitudine' => $k['longitudine'] === null ? null : (float)$k['longitudine'],
-        'committenteId' => (int)$k['committente_id'], 'aqId' => (int)($k['aq_id'] ?? 0), 'attId' => (int)($k['att_id'] ?? 0), 'odlId' => (int)($k['odl_id'] ?? 0), 'areaId' => (int)($k['area_id'] ?? 0), 'area' => $k['area'] ?? '',
+        'committenteId' => (int)$k['committente_id'], 'aqId' => (int)($k['aq_id'] ?? 0), 'attId' => (int)($k['att_id'] ?? 0), 'odlId' => (int)($k['odl_id'] ?? 0), 'tipoLavorazioneId' => (int)($k['tipo_lavorazione_id'] ?? 0), 'areaId' => (int)($k['area_id'] ?? 0), 'area' => $k['area'] ?? '',
         'note' => $k['note'] ?? '', 'attivo' => (int)$k['attivo'], 'nAllegati' => (int)($k['n_all'] ?? 0), 'autostradaId' => (int)($k['autostrada_id'] ?? 0), 'carreggiata' => (string)($k['carreggiata'] ?? ''),
         'pkmDa' => isset($k['pkm_da']) ? (float)$k['pkm_da'] : null, 'pkmA' => isset($k['pkm_a']) ? (float)$k['pkm_a'] : null, 'coordInizio' => geo_coord_testo($k['latitudine'] ?? null, $k['longitudine'] ?? null), 'coordFine' => geo_coord_testo($k['latitudine_fine'] ?? null, $k['longitudine_fine'] ?? null), 'corsia' => (string)($k['corsia'] ?? ''), 'punti' => geo_punti_json($k), 'aggiornato' => $k['aggiornato'], 'aggiornatoDa' => $k['aggiornato_da']];
     foreach (['prev', 'prog', 'eff'] as $p) { $j[$p . 'Inizio'] = $k[$p . '_inizio'] ?? ''; $j[$p . 'Fine'] = $k[$p . '_fine'] ?? ''; }

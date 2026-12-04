@@ -10,7 +10,7 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 110;
+const SCHEMA_VERSIONE = 111;
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -2125,6 +2125,7 @@ require_once __DIR__ . '/mezzidoc.php';
 require_once __DIR__ . '/prjsync.php';
 require_once __DIR__ . '/prjimporta.php';
 require_once __DIR__ . '/gasolio.php';
+require_once __DIR__ . '/squadretipo.php';
 require_once __DIR__ . '/hr.php';
 require_once __DIR__ . '/presenze.php';
 require_once __DIR__ . '/record.php';

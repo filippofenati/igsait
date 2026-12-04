@@ -155,6 +155,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 108) prji_tabelle_5($pdo, $T);   // v108: dati di Project di mezzi, attrezzature e dipendenti in tabelle proprie (mezzi_amm, attrezzature_amm, dipendenti_amm) e classi dei mezzi
     if ($v < 109) gas_tabelle($pdo, $T);   // v109: registro gasolio (cisterne, movimenti, misure, badge, dati dei mezzi, dichiarazioni)
     if ($v < 110) sg_dir_tabelle($pdo, $T);   // v110: direzione dei km crescenti delle strade (carreggiata Nord/Sud/Est/Ovest)
+    if ($v < 111) sqt_tabelle($pdo, $T);   // v111: tipi di lavorazione (anche sul cantiere) e squadre tipo con membri, sostituti e mezzi
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -604,7 +605,7 @@ const CANT_BASE = ['codice', 'codice_project', 'codice_committente', 'descrizion
     'autostrada_id', 'carreggiata', 'corsia', 'pkm_lavoro', 'lat_lavoro', 'lon_lavoro', 'pkm_lavori', 'lat_lavori', 'lon_lavori', 'pkm_rientro', 'lat_rientro', 'lon_rientro',
     'pkm_integrativo', 'lat_integrativo', 'lon_integrativo', 'pkm_da', 'pkm_a', 'prev_inizio', 'prev_fine', 'prog_inizio', 'prog_fine', 'eff_inizio', 'eff_fine', 'note', 'attivo', 'azienda_id'];
 const CANT_EXT = ['facility' => ['id_riga', 'tipologia', 'servizio_id', 'gestione_festivi', 'ore', 'canone_mensile', 'frequenza_id', 'fatturazione', 'conto_ricavo_id', 'cdc_project'],
-    'strade' => ['aq_id', 'att_id', 'odl_id', 'importo_stimato']];
+    'strade' => ['aq_id', 'att_id', 'odl_id', 'importo_stimato', 'tipo_lavorazione_id']];
 /** Nomi usati finora dal programma => colonna della tabella unica. */
 const CANT_ALIAS = ['nome' => 'descrizione', 'inizio' => 'eff_inizio', 'fine' => 'eff_fine', 'committente_id' => 'cliente_id'];
 

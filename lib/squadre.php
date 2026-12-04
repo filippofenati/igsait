@@ -344,7 +344,7 @@ function sq_impegni_squadra(array $I, array $s, string $k): array
 }
 function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
 {
-    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
+    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, k.tipo_lavorazione_id ktl, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
         FROM str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN v_dipendenti_strade pd ON pd.id = s.presa_da
         WHERE s.azienda_id = ? AND s.data = ? AND $where ORDER BY s.numero, s.id");
     $st->execute(array_merge([$az, $data], $par)); $S = $st->fetchAll(); if (!$S) return [];
@@ -397,7 +397,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             if ($rc['richiesto'] && !$n && $membri) $avS[] = ['livello' => $rc['codice'] === 'preposto' ? 'errore' : 'avviso', 'testo' => 'manca: ' . mb_strtolower($rc['nome'])];
             if (!empty($rc['unico']) && $n > 1) $avS[] = ['livello' => 'avviso', 'testo' => 'più di un ' . mb_strtolower($rc['nome'])];
         }
-        $out[] = ['id' => $sid, 'data' => $s['data'], 'numero' => (int)$s['numero'], 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => $s['cantiere_id'] ? ['codice' => $s['kc'], 'descrizione' => $s['kd'], 'committenteId' => (int)$s['kcom'], 'odl' => $s['odl'] ?: $s['kcc'], 'lat' => $ki['lat'] ?? null, 'lon' => $ki['lon'] ?? null] : null,
+        $out[] = ['id' => $sid, 'data' => $s['data'], 'numero' => (int)$s['numero'], 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => $s['cantiere_id'] ? ['codice' => $s['kc'], 'descrizione' => $s['kd'], 'committenteId' => (int)$s['kcom'], 'tipoLavorazioneId' => (int)($s['ktl'] ?? 0), 'odl' => $s['odl'] ?: $s['kcc'], 'lat' => $ki['lat'] ?? null, 'lon' => $ki['lon'] ?? null] : null,
             'areaId' => (int)($s['area_id'] ?? 0), 'area' => $s['area'] ?? '', 'descrizione' => $s['descrizione'] ?? '', 'turno' => $s['turno'], 'orario' => $s['orario'], 'note' => $s['note'] ?? '', 'stato' => $s['stato'],
             'creatoDa' => $s['creato_da'], 'validataIl' => $s['validata_il'], 'validataDa' => $s['validata_da'], 'presaIl' => $s['presa_il'], 'presaDa' => $s['presa_nome'] ?? '',
             'inizioData' => $s['inizio_data'] ?? '', 'inizioOra' => isset($s['inizio_ora']) ? substr((string)$s['inizio_ora'], 0, 5) : '',

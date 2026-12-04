@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v175 — 04/12/2026 — Squadre tipo
+
+Nuova funzione **Operativo → Squadre tipo**, costruita come la programmazione ma senza ODL e segnaletica.
+- **Tipi di lavorazione**: al posto dei cantieri, nella prima colonna; si aggiungono e rinominano lì. Il campo «Tipo di lavorazione» è anche nella scheda del cantiere.
+- **Prefiltro per area**: in alto si sceglie l'area; gli elenchi di persone e mezzi mostrano quelli dell'area (e quelli senza area) e si vedono le squadre tipo dell'area. Chi ha un'area vede solo la sua.
+- **Costruire la squadra tipo**: si trascina un tipo di lavorazione (nuova squadra tipo), poi le persone (titolari) e i mezzi sopra la persona che li guida; ruoli di sicurezza (P, PS, AI) come nella programmazione; descrizione, turno e orario tipo; «Duplica» per partire da una squadra esistente.
+- **Sostituti**: per ogni posto la colonna «Sostituti», in ordine di preferenza (trascinando la persona, o con «+ sostituto» e un clic sulla persona; ▲ per cambiare l'ordine).
+- **Controlli**: gli stessi della programmazione su persone e mezzi (contratto, documenti e formazione scaduti, attestati dei ruoli, scadenze e anomalie dei mezzi, patenti e abilitazioni di chi guida), anche sui sostituti; in più si segnalano i posti senza sostituto e le persone o i mezzi presenti in più squadre tipo dello stesso tipo e area. Non essendoci giorno e cantiere, valgono alla data di oggi e senza i permessi a manovre del contratto (che si controllano nella programmazione).
+- **Nella programmazione**: per la squadra di un cantiere con il tipo di lavorazione compare «👥 Usa la squadra tipo» (se ce n'è più di una si sceglie; prima quelle dell'area). Il programma mette per ogni posto il titolare oppure, se quel giorno non è disponibile (già in un'altra squadra, impegnato nel calendario, documenti o permesso a manovre del cantiere mancanti), il primo sostituto disponibile, con i ruoli del posto e i mezzi (il sostituto prende quelli del titolare); alla fine mostra chi ha sostituito chi e cosa resta da sistemare.
+
 ## v174 — 04/12/2026 — Costi e contabilità: periodo e documenti delle voci di costo
 
 - **Periodo**: oltre al singolo giorno si può scegliere un periodo, sempre dentro lo stesso mese e anno. In «Per giorno» ci sono Dal e Al (se la fine cade in un altro mese viene portata all'ultimo giorno del mese, con un avviso); nel cantiere c'è il riquadro «Periodo» sotto l'elenco dei giorni. Il periodo serve per consultare costi, contabilità e analisi: la contabilità si compila e si valida sempre giorno per giorno.
