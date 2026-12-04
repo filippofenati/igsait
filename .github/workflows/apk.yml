@@ -1,0 +1,33 @@
+# Compila l'app Android di prova (APK di debug) e la pubblica nella release «app-prova».
+name: APK di prova
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', 'mobile/**', '.github/workflows/apk.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Prepara il progetto
+        working-directory: mobile
+        run: npm ci && npm run www && npx cap sync android
+      - name: Compila l'APK
+        working-directory: mobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Rinomina
+        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk IGSA-lavoro-prova.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: IGSA-lavoro-prova, path: IGSA-lavoro-prova.apk }
+      - name: Pubblica nella release app-prova
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete app-prova --yes --cleanup-tag || true
+          gh release create app-prova IGSA-lavoro-prova.apk --prerelease --title "App IGSA lavoro – versione di prova" --notes "APK di prova (debug) compilato da ${{ github.sha }}. Da installare su Android consentendo le app da origini sconosciute."
