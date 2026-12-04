@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v177 — 04/12/2026 — Ricarica automatica delle pagine vecchie (schema 112)
+- `VERSIONE_WEB` in `lib/core.php` (uguale a `?v=` di app.js in index.html, da aggiornare a ogni rilascio); ogni risposta JSON ha l'intestazione `X-Versione-Web`. La pagina confronta con la sua versione e, se è più vecchia, si ricarica una volta da sola (con modifiche non salvate avvisa soltanto). Motivo: `index.html` senza regole di cache poteva restare nella copia vecchia del browser (riquadro «App IGSA sul telefono» non visibile).
+
 ### v176 — 04/12/2026 — App degli operai, fase 1, e ore notturne (schema 112)
 - **Schema 112** (`app_tabelle` in `lib/app.php`): `app_dispositivi` (telefono attivato: impronta SHA-256 del token, nome, piattaforma, versione, ultimo accesso, revoca), `app_attivazioni` (codice monouso di 8 caratteri, impronta, scadenza 48 ore), `app_posizioni` (posizioni periodiche con uuid unico, collegate alla timbratura aperta); `str_timbrature.uuid` (unico), `dispositivo_id`, `quando_dispositivo`; `str_anomalie.uuid` (unico); `str_ore_scelte.ore_notturne`.
 - **API dell'app** (`a=app_*`, gestite da `app_api()` prima della sessione, intestazione `X-App-Token`, CORS solo per le origini Capacitor): `app_attiva` (codice → token; disattiva gli altri telefoni del dipendente; tentativi sbagliati limitati, contati a parte rispetto al login), `app_stato` (profilo operaio/caposquadra, timbratura aperta anche dal giorno prima, squadre di oggi e domani con documenti, cantieri, schede di sicurezza, parametri GPS), `app_cantieri`, `app_sync` (eventi in ordine di tempo, esito per evento, uuid = una volta sola; `errore()` diventa eccezione con `$GLOBALS['ERRORE_ECCEZIONE']`), `app_anomalia` (multipart, uuid), `app_storico`, `app_allegato`, `app_esci`.
@@ -908,6 +911,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v174 | 04/12/2026 | 110 | api.php, assets/app.js, index.html, lib/strade.php |
 | v175 | 04/12/2026 | 111 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/squadre.php, lib/squadretipo.php |
 | v176 | 04/12/2026 | 112 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/presenze.php, lib/riorganizza.php |
+| v177 | 04/12/2026 | 112 | assets/app.js, index.html, lib/core.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

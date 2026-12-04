@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v177 — 04/12/2026 — Le pagine si aggiornano da sole
+
+Il riquadro «App IGSA sul telefono» non si vedeva perché il browser teneva la copia vecchia del programma. Ora, quando pubblico una nuova versione, le pagine aperte si ricaricano da sole (se c'è una modifica non salvata compare solo un avviso). Per questa volta serve ancora un aggiornamento manuale: Ctrl+F5 sul computer (sul Mac Cmd+Maiusc+R). Il riquadro è nella scheda del dipendente (Personale → Anagrafica), nella sezione «Timbrature e programma», sotto il link personale di timbratura.
+
+Aggiunta anche la compilazione automatica dell'app Android di prova su GitHub: l'APK aggiornato è sempre in https://github.com/filippofenati/igsait/releases/tag/app-prova.
+
 ## v176 — 04/12/2026 — App degli operai (fase 1) e ore notturne
 
 **L'app c'è già e funziona dal telefono** all'indirizzo https://igsait.com/app/ (si può aggiungere alla schermata Home). È anche pronta per diventare l'app degli store (Android già preparato; iPhone da completare su un Mac).

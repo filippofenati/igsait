@@ -11,6 +11,8 @@ const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupe
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
 const SCHEMA_VERSIONE = 112;
+/** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
+const VERSIONE_WEB = 'v177';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -84,6 +86,7 @@ function json_out($data, int $status = 200): void
     if ($status < 400 && !empty($GLOBALS['STORICO']) && function_exists('storico_chiudi')) storico_chiudi($data);   // storico delle modifiche alle anagrafiche
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
+    header('X-Versione-Web: ' . VERSIONE_WEB);
     header('Cache-Control: no-store');
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;

@@ -1,4 +1,6 @@
 "use strict";
+/* versione di questa pagina (?v= di app.js): se il server ne ha una più nuova, la pagina si ricarica da sola (una volta), così non resta in uso la copia vecchia del browser */
+const VERSIONE_PAGINA=(()=>{try{return new URL(document.currentScript.src).searchParams.get("v")||""}catch(e){return ""}})();
 /* =====================================================================
    Previsto Cantieri - IGSA  ·  v3
    Previsto mensile con stati (Da inserire / Inserito / Controllato),
@@ -95,12 +97,18 @@ const puoFatturabile=()=>puoM("rap_fatturabile");
 let apiInCorso=0,apiBarT=null;
 function apiBarra(d){apiInCorso+=d;let b=document.getElementById("apiBar");if(!b){b=document.createElement("div");b.id="apiBar";document.body.appendChild(b)}
   clearTimeout(apiBarT);if(apiInCorso>0)apiBarT=setTimeout(()=>b.classList.add("on"),300);else b.classList.remove("on")}
+async function versioneControlla(sv){if(!sv||!VERSIONE_PAGINA||sv===VERSIONE_PAGINA||S.versioneAvvisata)return;S.versioneAvvisata=1;
+  let gia=null;try{gia=sessionStorage.getItem("ricaricata")}catch(e){}
+  if(gia===sv)return;   // già ricaricata per questa versione: non insistere
+  if(typeof modificheAperte==="function"&&modificheAperte()){toast("È disponibile una nuova versione del programma: salva il lavoro e ricarica la pagina.",15000);return}
+  try{sessionStorage.setItem("ricaricata",sv);await fetch("index.html",{cache:"reload"})}catch(e){}location.reload()}
 async function api(action,body,query=""){apiBarra(1);try{const r=await apiEsegui(action,body,query);if(body!==undefined)modSporco=null;return r}finally{apiBarra(-1)}}   // dopo un salvataggio riuscito non ci sono più modifiche in sospeso
 async function apiEsegui(action,body,query=""){
   const opt={method:body===undefined?"GET":"POST",credentials:"same-origin",headers:{}};
   if(body!==undefined){opt.headers["Content-Type"]="application/json";opt.headers["X-CSRF-Token"]=S.csrf;opt.body=JSON.stringify(body)}
   let r;
   try{r=await fetch("api.php?a="+encodeURIComponent(action)+query,opt)}catch(e){setSync("off","Server non raggiungibile");throw new Error("Server non raggiungibile: controlla la connessione.")}
+  versioneControlla(r.headers.get("X-Versione-Web"));
   let data={};try{data=await r.json()}catch(e){}
   if(r.status===401&&action!=="login"){mostraLogin();throw new Error(data.errore||"Sessione scaduta.")}
   if(r.status===419){await caricaMe();throw new Error("Sessione rinnovata: ripeti l'operazione.")}
