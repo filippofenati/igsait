@@ -33,13 +33,15 @@ if (is_file(__DIR__ . '/install.php') && !is_file(__DIR__ . '/installato.lock'))
     errore('Installazione non completata: apri install.php.', 503);
 }
 
+// app degli operai: autenticata dal token del telefono, senza la sessione del gestionale
+if (str_starts_with((string)($_GET['a'] ?? ''), 'app_')) { aggiorna_schema(); app_api((string)$_GET['a']); exit; }
 avvia_sessione();
 aggiorna_schema();
 $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['appdisp_dati', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -5147,12 +5149,12 @@ case 'tb_registra':
     }
     [$da, $al] = pr_giorno_utc(pr_oggi());
     $oggi = db()->prepare('SELECT t.*, k.codice FROM str_timbrature t LEFT JOIN v_cantieri_strade k ON k.id = t.cantiere_id WHERE t.dipendente_id = ? AND t.annullata = 0 AND t.quando BETWEEN ? AND ? ORDER BY t.quando, t.id'); $oggi->execute([$d['id'], $da, $al]); $oggi = $oggi->fetchAll();
-    $ult = $oggi ? end($oggi) : null; $aperta = $ult && $ult['tipo'] === 'inizio' ? $ult : null;
+    $aperta = tb_aperta((int)$d['id']);   // anche iniziata ieri sera (turno notturno)
     if ($a === 'tb_registra') {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') errore('Metodo non consentito.', 405);
         $in = input(); $tipo = ($in['tipo'] ?? '') === 'fine' ? 'fine' : 'inizio';
         if ($tipo === 'inizio' && $aperta) errore('Hai già timbrato l\'inizio: timbra prima la fine.');
-        if ($tipo === 'fine' && !$aperta) errore('Non c\'è un inizio da chiudere oggi.');
+        if ($tipo === 'fine' && !$aperta) errore('Non c\'è un inizio da chiudere.');
         $kid = $tipo === 'fine' ? ((int)($aperta['cantiere_id'] ?? 0) ?: null) : ((int)($in['cantiereId'] ?? 0) ?: null);
         if ($tipo === 'inizio' && $prog && $kid && !in_array($kid, array_column($prog, 'id'), true)) errore('Oggi sei programmato su: ' . implode(', ', array_column($prog, 'codice')) . '. Scegli uno di questi cantieri.');
         $lat = isset($in['lat']) && is_numeric($in['lat']) ? (float)$in['lat'] : null; $lon = isset($in['lon']) && is_numeric($in['lon']) ? (float)$in['lon'] : null;
@@ -5168,11 +5170,7 @@ case 'tb_registra':
         $msg = ['ok' => '', 'fuori' => 'sei a ' . $t['distanza'] . ' m dal luogo previsto (' . $t['rif_luogo'] . '): la timbratura è registrata ma segnalata.', 'senza_gps' => 'posizione non disponibile: attiva la localizzazione del telefono. La timbratura è registrata ma segnalata.', 'senza_rif' => 'il luogo previsto non ha coordinate: la timbratura è registrata.'][$t['esito']] ?? '';
         json_out(['ok' => true, 'ora' => pr_locale($t['quando'], 'H:i'), 'esito' => $t['esito'], 'messaggio' => $msg]);
     }
-    // cantieri recenti: timbrature e documenti prestazione degli ultimi 30 giorni
-    $rec = db()->prepare("SELECT k.id, k.codice, k.descrizione, MAX(x.q) q FROM (SELECT cantiere_id kid, quando q FROM str_timbrature WHERE dipendente_id = ? AND cantiere_id IS NOT NULL AND quando > UTC_TIMESTAMP() - INTERVAL 30 DAY
-        UNION ALL SELECT p.cantiere_id, p.data FROM v_str_prest_righe r JOIN v_str_prestazioni p ON p.id = r.prestazione_id WHERE (r.dipendente_id = ? OR p.caposquadra_id = ?) AND p.data > CURDATE() - INTERVAL 30 DAY) x JOIN v_cantieri_strade k ON k.id = x.kid GROUP BY k.id, k.codice, k.descrizione ORDER BY q DESC LIMIT 12");
-    $rec->execute([$d['id'], $d['id'], $d['id']]);
-    $K = array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $rec->fetchAll());
+    $K = tb_recenti((int)$d['id']);   // cantieri recenti: timbrature e documenti prestazione degli ultimi 30 giorni
     $kn = fn($id) => $id ? (string)db()->query('SELECT codice FROM v_cantieri_strade WHERE id = ' . (int)$id)->fetchColumn() : '';
     json_out(['dipendente' => ['nome' => trim($d['cognome'] . ' ' . $d['nome']), 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'], 'caposquadra' => (int)$d['caposquadra']],
         'aperta' => $aperta ? ['ora' => pr_locale($aperta['quando'], 'H:i'), 'cantiereId' => (int)($aperta['cantiere_id'] ?? 0), 'cantiere' => $aperta['codice'] ?? ''] : null,
@@ -5191,21 +5189,25 @@ case 'tb_allegato':
 
 case 'tb_anomalia':
     // segnalazione di un'anomalia di un mezzo dal link personale (targa, descrizione, foto)
-    $d = tb_dipendente((string)($_GET['t'] ?? '')); $az = (int)$d['azienda_id'];
-    $targa = strtoupper(testo($_POST['targa'] ?? '', 20, true, 'Targa')); $desc = testo($_POST['descrizione'] ?? '', 4000, true, 'Descrizione del problema');
-    $st = db()->prepare("SELECT id FROM mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null;
-    $prog = sq_cantieri_programmati((int)$d['id'], pr_oggi()); $k = (int)($_POST['cantiereId'] ?? 0); if (!in_array($k, array_column($prog, 'id'), true)) $k = $prog[0]['id'] ?? null;
-    $chi = 'link:' . trim($d['cognome'] . ' ' . $d['nome']);
-    db()->prepare('INSERT INTO str_anomalie (azienda_id, mezzo_id, targa, descrizione, fermo, cantiere_id, dipendente_id, segnalato_da, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
-        ->execute([$az, $mz, $targa, $desc, empty($_POST['fermo']) ? 0 : 1, $k ?: null, $d['id'], mb_substr($chi, 0, 60)]);
-    $id = (int)db()->lastInsertId(); $n = 0;
-    $f = $_FILES['file'] ?? null; $ammessi = ['image/jpeg' => 1, 'image/png' => 1, 'image/heic' => 1, 'image/heif' => 1, 'image/webp' => 1];
-    if ($f && is_array($f['name'])) { $fi = new finfo(FILEINFO_MIME_TYPE);
-        foreach (array_keys($f['name']) as $i) { if ($n >= 6 || $f['error'][$i] !== UPLOAD_ERR_OK || $f['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($f['tmp_name'][$i]) ?: ''; if (!isset($ammessi[$mime])) continue;
-            $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-            if (!move_uploaded_file($f['tmp_name'][$i], cartella_allegati() . '/' . $file)) continue;
-            db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('str_anomalia', ?, ?, ?, ?, ?, ?, ?, ?, ?)")->execute(array_merge([$id, mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$f['name'][$i])), 0, 200), $file, $mime, (int)$f['size'][$i], mb_substr($chi, 0, 60), ++$n], all_ctx('str_anomalia'))); } }
-    registra('anomalia_nuova', "$id $targa (link)"); json_out(['ok' => true, 'id' => $id, 'foto' => $n]);
+    $d = tb_dipendente((string)($_GET['t'] ?? ''));
+    json_out(['ok' => true] + tb_anomalia_salva($d, $_POST, $_FILES['file'] ?? null, 'link:' . trim($d['cognome'] . ' ' . $d['nome'])));
+
+case 'appdisp_dati':
+case 'appdisp_codice':
+case 'appdisp_revoca':
+    // app degli operai dalla scheda del dipendente: codice di attivazione del telefono, telefoni attivati, disattivazione
+    $u = str_richiedi(); $in = $metodo === 'POST' ? input() : $_GET;
+    if (!puo($u, 'str_personale', 'M') && !puo($u, 'str_controlroom', 'M')) errore('Non hai i permessi.', 403);
+    if ($a === 'appdisp_revoca') {
+        $x = db()->query('SELECT * FROM app_dispositivi WHERE id = ' . (int)($in['id'] ?? 0) . ' AND azienda_id = ' . AZ())->fetch(); if (!$x) errore('Telefono non trovato.', 404);
+        str_dip_visibile($u, (int)$x['dipendente_id']);
+        db()->prepare('UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = ? WHERE id = ? AND revocato IS NULL')->execute([$u['username'], $x['id']]);
+        registra('app_revoca', "dispositivo {$x['id']} dipendente {$x['dipendente_id']}"); json_out(['ok' => true] + app_dispositivi_json((int)$x['dipendente_id']));
+    }
+    $d = str_dip_visibile($u, (int)($in['id'] ?? 0));
+    if ($a === 'appdisp_dati') json_out(app_dispositivi_json((int)$d['id']) + ['url' => ev_url() . 'app/']);
+    $c = app_codice_nuovo($d, $u['username']); registra('app_codice', "dipendente {$d['id']}"); ev_url_salva();
+    json_out(['ok' => true] + $c + app_dispositivi_json((int)$d['id']) + ['url' => ev_url() . 'app/', 'telefono' => ev_telefono((string)$d['telefono']), 'nome' => trim($d['cognome'] . ' ' . $d['nome'])]);
 
 case 'tb_link':
     // link personale di timbratura del dipendente (si crea alla prima richiesta; «nuovo» lo sostituisce)
@@ -5501,9 +5503,9 @@ case 'cr_verifica':
             $coincide = count($vals) >= 2 && max($vals) - min($vals) <= (float)$cfg['tolleranza'];
             $righe[] = ['dipendenteId' => $dip, 'nome' => $nomi[$dip]['n'] ?? '', 'matricola' => $nomi[$dip]['codice_project'] ?? '', 'cantiereId' => $k, 'cantiere' => $k ? (string)db()->query("SELECT CONCAT(codice, ' · ', LEFT(descrizione, 50)) FROM v_cantieri_strade WHERE id = $k")->fetchColumn() : '',
                 'prestazione' => isset($P[$k]) ? ['ore' => $P[$k]['ore'], 'documenti' => array_map(fn($x) => ['numero' => explode(':', $x)[0], 'id' => (int)explode(':', $x)[1]], explode(',', $P[$k]['docs']))] : null,
-                'timbrature' => $t ? ['inizio' => $t['inizio'], 'fine' => $t['fine'], 'lorde' => $t['lorde'], 'pausa' => $t['pausa'], 'nette' => $t['nette'], 'aperta' => $t['aperta'], 'fuori' => count(array_filter($t['esiti'], fn($e) => $e !== 'ok')), 'dettaglio' => $t['timbrature']] : null,
+                'timbrature' => $t ? ['inizio' => $t['inizio'], 'fine' => $t['fine'], 'fineGiornoDopo' => $t['fineGiornoDopo'], 'lorde' => $t['lorde'], 'pausa' => $t['pausa'], 'nette' => $t['nette'], 'diurne' => $t['diurne'], 'notturne' => $t['notturne'], 'aperta' => $t['aperta'], 'fuori' => count(array_filter($t['esiti'], fn($e) => $e !== 'ok')), 'dettaglio' => $t['timbrature']] : null,
                 'gps' => count($kids) === 1 || $k === array_values($kids)[0] ? ['righe' => $G, 'ore' => $oreG, 'pausa' => $pG, 'nette' => $nG] : null,
-                'coincide' => $coincide, 'scelta' => $s ? ['ore' => (float)$s['ore'], 'fonte' => $s['fonte'], 'inizio' => $s['inizio'] ? substr($s['inizio'], 0, 5) : '', 'fine' => $s['fine'] ? substr($s['fine'], 0, 5) : '', 'pausa' => (float)$s['pausa'], 'note' => $s['note'], 'da' => $s['scelto_da'], 'il' => $s['scelto_il']] : null];
+                'coincide' => $coincide, 'scelta' => $s ? ['ore' => (float)$s['ore'], 'notturne' => (float)$s['ore_notturne'], 'fonte' => $s['fonte'], 'inizio' => $s['inizio'] ? substr($s['inizio'], 0, 5) : '', 'fine' => $s['fine'] ? substr($s['fine'], 0, 5) : '', 'pausa' => (float)$s['pausa'], 'note' => $s['note'], 'da' => $s['scelto_da'], 'il' => $s['scelto_il']] : null];
         }
     }
     usort($righe, fn($a, $b) => strcmp($a['nome'], $b['nome']) ?: $a['cantiereId'] <=> $b['cantiereId']);
@@ -5512,8 +5514,9 @@ case 'cr_verifica':
 case 'cr_scelte_salva':
     // ore scelte dalla control room (una per dipendente, giorno e cantiere): valgono per presenze, paghe e costi del cantiere
     $u = str_richiedi('str_controlroom', 'M'); $in = input(); $az = AZ(); $data = data_iso($in['data'] ?? '', 'data') ?? errore('Data mancante.'); $n = 0;
-    $ins = db()->prepare('INSERT INTO str_ore_scelte (azienda_id, dipendente_id, data, cantiere_id, ore, inizio, fine, pausa, fonte, note, scelto_il, scelto_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
-        ON DUPLICATE KEY UPDATE ore = VALUES(ore), inizio = VALUES(inizio), fine = VALUES(fine), pausa = VALUES(pausa), fonte = VALUES(fonte), note = VALUES(note), scelto_il = VALUES(scelto_il), scelto_da = VALUES(scelto_da)');
+    $cfg = pr_cfg($az);
+    $ins = db()->prepare('INSERT INTO str_ore_scelte (azienda_id, dipendente_id, data, cantiere_id, ore, ore_notturne, inizio, fine, pausa, fonte, note, scelto_il, scelto_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+        ON DUPLICATE KEY UPDATE ore = VALUES(ore), ore_notturne = VALUES(ore_notturne), inizio = VALUES(inizio), fine = VALUES(fine), pausa = VALUES(pausa), fonte = VALUES(fonte), note = VALUES(note), scelto_il = VALUES(scelto_il), scelto_da = VALUES(scelto_da)');
     $ora = fn($v) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', trim((string)$v)) ? trim((string)$v) . ':00' : null;
     foreach ((array)($in['righe'] ?? []) as $r) {
         $dip = (int)($r['dipendenteId'] ?? 0); str_dip_visibile($u, $dip); $k = (int)($r['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('cantieri', $k, 'Cantiere');
@@ -5521,7 +5524,10 @@ case 'cr_scelte_salva':
         $ore = numero_o_null($r['ore'] ?? null, 'Ore', 24); if ($ore === null || $ore < 0) errore('Ore non valide.');
         $fonte = in_array($r['fonte'] ?? '', ['prestazione', 'timbrature', 'gps', 'manuale'], true) ? $r['fonte'] : 'manuale';
         db()->prepare('DELETE FROM str_ore_scelte WHERE dipendente_id = ? AND data = ? AND cantiere_id IS NULL AND ? IS NULL')->execute([$dip, $data, $k]);
-        $ins->execute([$az, $dip, $data, $k, $ore, $ora($r['inizio'] ?? ''), $ora($r['fine'] ?? ''), numero_o_null($r['pausa'] ?? 0, 'Pausa', 12) ?? 0, $fonte, testo($r['note'] ?? '', 255, false, 'Note'), $u['username']]); $n++;
+        $pausa = numero_o_null($r['pausa'] ?? 0, 'Pausa', 12) ?? 0; $oi = $ora($r['inizio'] ?? ''); $of = $ora($r['fine'] ?? '');
+        // ore notturne: indicate a mano oppure calcolate dall'orario inizio–fine con la fascia notturna e la regola della pausa
+        $nt = isset($r['oreNotturne']) && $r['oreNotturne'] !== '' && $r['oreNotturne'] !== null ? min($ore, max(0, (float)numero_o_null($r['oreNotturne'], 'Ore notturne', 24))) : pr_notturne_orario($data, $oi, $of, $ore, (float)$pausa, $cfg);
+        $ins->execute([$az, $dip, $data, $k, $ore, $nt, $oi, $of, $pausa, $fonte, testo($r['note'] ?? '', 255, false, 'Note'), $u['username']]); $n++;
     }
     registra('cr_scelte', "$data: $n righe");
     json_out(['ok' => true, 'n' => $n]);
@@ -5530,6 +5536,10 @@ case 'cr_cfg_salva':
     $u = str_richiedi('str_controlroom', 'M'); $in = input(); $c = pr_cfg(AZ());
     $c['raggio'] = max(50, min(5000, (int)($in['raggio'] ?? 300))); $c['sogliaPausa'] = max(0, min(24, (float)str_replace(',', '.', (string)($in['sogliaPausa'] ?? 6.5))));
     $c['pausa'] = max(0, min(4, (float)str_replace(',', '.', (string)($in['pausa'] ?? 1)))); $c['tolleranza'] = max(0, min(4, (float)str_replace(',', '.', (string)($in['tolleranza'] ?? 0.25))));
+    $hh = fn($v, $def) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', trim((string)$v)) ? trim((string)$v) : $def;
+    if (isset($in['notteDa'])) { $c['notteDa'] = $hh($in['notteDa'], '22:00'); $c['notteA'] = $hh($in['notteA'] ?? '', '05:00'); }
+    if (isset($in['pausaNotte'])) $c['pausaNotte'] = isset(PR_PAUSA_NOTTE[$in['pausaNotte']]) ? $in['pausaNotte'] : 'diurne';
+    if (isset($in['gpsPeriodico'])) { $c['gpsPeriodico'] = empty($in['gpsPeriodico']) ? 0 : 1; $c['gpsOre'] = max(0.5, min(8, (float)str_replace(',', '.', (string)($in['gpsOre'] ?? 2)))); $c['gpsGiorni'] = max(7, min(365, (int)($in['gpsGiorni'] ?? 90))); }
     pr_cfg_salva(AZ(), $c); registra('cr_cfg', json_encode($c)); json_out(['ok' => true, 'config' => $c]);
 
 case 'cr_timbratura':
@@ -6225,8 +6235,8 @@ case 'presenze':
     $mese = preg_match('/^\d{4}-\d{2}$/', (string)($_GET['mese'] ?? '')) ? $_GET['mese'] : substr(pr_oggi(), 0, 7);
     $dal = "$mese-01"; $al = date('Y-m-t', strtotime($dal));
     [$w, $p] = str_dip_filtro($u);
-    $st = db()->prepare("SELECT s.dipendente_id, s.data, SUM(s.ore) ore, GROUP_CONCAT(DISTINCT s.fonte) fonti FROM str_ore_scelte s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id WHERE s.azienda_id = ? AND s.data BETWEEN ? AND ? AND $w GROUP BY s.dipendente_id, s.data");
-    $st->execute(array_merge([$az, $dal, $al], $p)); $O = []; foreach ($st as $r) $O[(int)$r['dipendente_id']][$r['data']] = ['ore' => (float)$r['ore'], 'fonti' => $r['fonti']];
+    $st = db()->prepare("SELECT s.dipendente_id, s.data, SUM(s.ore) ore, SUM(s.ore_notturne) notte, GROUP_CONCAT(DISTINCT s.fonte) fonti FROM str_ore_scelte s JOIN v_dipendenti_strade d ON d.id = s.dipendente_id WHERE s.azienda_id = ? AND s.data BETWEEN ? AND ? AND $w GROUP BY s.dipendente_id, s.data");
+    $st->execute(array_merge([$az, $dal, $al], $p)); $O = []; foreach ($st as $r) $O[(int)$r['dipendente_id']][$r['data']] = ['ore' => (float)$r['ore'], 'notte' => (float)$r['notte'], 'fonti' => $r['fonti']];
     // giorni ancora da verificare: ore nei documenti prestazione senza scelta
     $st = db()->prepare("SELECT r.dipendente_id, pp.data, SUM(r.quantita) ore FROM v_str_prest_righe r JOIN v_str_prestazioni pp ON pp.id = r.prestazione_id JOIN v_dipendenti_strade d ON d.id = r.dipendente_id WHERE pp.azienda_id = ? AND pp.data BETWEEN ? AND ? AND r.tipo = 'personale' AND $w GROUP BY r.dipendente_id, pp.data");
     $st->execute(array_merge([$az, $dal, $al], $p)); $D = []; foreach ($st as $r) $D[(int)$r['dipendente_id']][$r['data']] = (float)$r['ore'];
@@ -8491,10 +8501,10 @@ function str_dip_json(array $d, array $nascosti = []): array
 }
 /** Dipendente dal link personale di timbratura. */
 /** Squadre validate di oggi del dipendente (per il link personale): cantiere, lavori, preposto, mezzi, documenti allegati. */
-function tb_squadre(int $dip): array
+function tb_squadre(int $dip, ?string $data = null): array
 {
     $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id
-        WHERE m.dipendente_id = ? AND s.data = ? AND s.stato IN ('validata', 'presa') ORDER BY s.numero"); $st->execute([$dip, pr_oggi()]);
+        WHERE m.dipendente_id = ? AND s.data = ? AND s.stato IN ('validata', 'presa') ORDER BY s.numero"); $st->execute([$dip, $data ?? pr_oggi()]);
     $out = [];
     foreach ($st->fetchAll() as $s) {
         $sid = (int)$s['id'];
@@ -8515,12 +8525,12 @@ function tb_dipendente(string $t): array
     return $d;
 }
 /** Salva una scheda di sicurezza con le risposte. */
-function sic_salva(array $d, ?int $k, int $tb, string $mod, array $r, string $firma): int
+function sic_salva(array $d, ?int $k, int $tb, string $mod, array $r, string $firma, ?string $quando = null): int
 {
     $M = sic_moduli()[$mod] ?? null; if (!$M) errore('Scheda non valida.');
     $no = 0; foreach ($M['sezioni'] as $s) foreach ($s['domande'] as $c => $q) { $v = (string)($r['risposte'][$c] ?? ''); if (!isset($s['risposte'][$v])) errore('Scheda «' . $M['titolo'] . '»: manca la risposta a «' . mb_substr($q, 0, 60) . '».'); if ($v === 'no') $no++; }
     db()->prepare('INSERT INTO str_sic_schede (azienda_id, modulo, dipendente_id, cantiere_id, data, ora, timbratura_id, firma, esito, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
-        ->execute([$d['azienda_id'], $mod, $d['id'], $k, pr_oggi(), (new DateTimeImmutable('now', new DateTimeZone(PR_TZ)))->format('H:i:s'), $tb, mb_substr($firma, 0, 150), $mod === 'checklist' && $no ? 'con_no' : 'ok']);
+        ->execute([$d['azienda_id'], $mod, $d['id'], $k, $quando ? pr_locale($quando, 'Y-m-d') : pr_oggi(), $quando ? pr_locale($quando, 'H:i:s') : (new DateTimeImmutable('now', new DateTimeZone(PR_TZ)))->format('H:i:s'), $tb, mb_substr($firma, 0, 150), $mod === 'checklist' && $no ? 'con_no' : 'ok']);
     $id = (int)db()->lastInsertId(); $ins = db()->prepare('INSERT INTO str_sic_risposte (scheda_id, codice, domanda, valore, testo) VALUES (?, ?, ?, ?, ?)');
     foreach ($M['intestazione'] as $c => $l) $ins->execute([$id, "i_$c", mb_substr($l, 0, 400), '', mb_substr((string)($r['intestazione'][$c] ?? ''), 0, 2000)]);
     foreach ($M['sezioni'] as $s) foreach ($s['domande'] as $c => $q) $ins->execute([$id, $c, mb_substr($q, 0, 400), (string)$r['risposte'][$c], mb_substr((string)($r['note'][$c] ?? ''), 0, 2000)]);

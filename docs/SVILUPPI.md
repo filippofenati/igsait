@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v176 — 04/12/2026 — App degli operai, fase 1, e ore notturne (schema 112)
+- **Schema 112** (`app_tabelle` in `lib/app.php`): `app_dispositivi` (telefono attivato: impronta SHA-256 del token, nome, piattaforma, versione, ultimo accesso, revoca), `app_attivazioni` (codice monouso di 8 caratteri, impronta, scadenza 48 ore), `app_posizioni` (posizioni periodiche con uuid unico, collegate alla timbratura aperta); `str_timbrature.uuid` (unico), `dispositivo_id`, `quando_dispositivo`; `str_anomalie.uuid` (unico); `str_ore_scelte.ore_notturne`.
+- **API dell'app** (`a=app_*`, gestite da `app_api()` prima della sessione, intestazione `X-App-Token`, CORS solo per le origini Capacitor): `app_attiva` (codice → token; disattiva gli altri telefoni del dipendente; tentativi sbagliati limitati, contati a parte rispetto al login), `app_stato` (profilo operaio/caposquadra, timbratura aperta anche dal giorno prima, squadre di oggi e domani con documenti, cantieri, schede di sicurezza, parametri GPS), `app_cantieri`, `app_sync` (eventi in ordine di tempo, esito per evento, uuid = una volta sola; `errore()` diventa eccezione con `$GLOBALS['ERRORE_ECCEZIONE']`), `app_anomalia` (multipart, uuid), `app_storico`, `app_allegato`, `app_esci`.
+- **Ora delle timbrature senza rete**: vale l'ora del telefono se non è nel futuro e non è più vecchia di 72 ore (altrimenti l'ora di ricezione, con nota); `tb_registra()` accetta istante, uuid e dispositivo; `sic_salva()` accetta l'istante.
+- **Posizione periodica**: si conserva solo con la timbratura aperta e il parametro attivo (spento di base); pulizia automatica oltre `gpsGiorni`.
+- **Gestionale**: nella scheda del dipendente il riquadro «App IGSA sul telefono» (codice di attivazione con WhatsApp/copia, telefoni attivi, disattivazione) — `appdisp_dati`, `appdisp_codice`, `appdisp_revoca` (permesso personale o control room in modifica).
+- **Ore notturne**: parametri `notteDa`/`notteA` (22:00–05:00) e `pausaNotte` (diurne/notturne/proporzionale) in `pr_cfg`; `pr_minuti_notte`, `pr_ripartisci`, `pr_notturne_orario`. `tb_giorno` ricostruito: coppie inizio/fine per cantiere anche oltre la mezzanotte (il turno è del giorno in cui inizia), con `diurne`, `notturne`, `fineGiornoDopo`. `tb_aperta()` per la timbratura aperta (anche nel link personale). Control room: notturne nelle timbrature e nelle scelte; `cr_scelte_salva` calcola `ore_notturne` dall'orario (o le prende indicate); presenze con `notte`.
+- Rifattorizzati `tb_recenti()` e `tb_anomalia_salva()` (link personale e app).
+- **App** in `app/` (anche dal browser: https://igsait.com/app/): IndexedDB (kv, coda, file), service worker, PIN locale (SHA-256 con sale, 5 errori = azzeramento), schermate guidate; `mobile/`: progetto Capacitor 7 (Android già generato con autorizzazioni e icone; iOS da aggiungere su Mac), istruzioni in `mobile/LEGGIMI.md`.
+- `aggiorna.php`: ammessi i file di `app/`.
+
 ### v175 — 04/12/2026 — Squadre tipo (schema 111)
 
 Nuova pagina Operativo → «Squadre tipo» (`lib/squadretipo.php`, permesso della programmazione `str_programma`).
@@ -896,6 +907,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v173 | 04/12/2026 | 110 | assets/app.js, index.html |
 | v174 | 04/12/2026 | 110 | api.php, assets/app.js, index.html, lib/strade.php |
 | v175 | 04/12/2026 | 111 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/squadre.php, lib/squadretipo.php |
+| v176 | 04/12/2026 | 112 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/presenze.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

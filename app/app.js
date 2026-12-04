@@ -1,0 +1,449 @@
+/* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
+   Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
+"use strict";
+const VERSIONE = "1.0.0";
+const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
+const CAP = window.Capacitor || null;
+const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const PLUG = n => { try { return CAP ? (CAP.registerPlugin ? CAP.registerPlugin(n) : CAP.Plugins[n]) : null } catch (x) { return null } };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ore = n => (Math.round((+n || 0) * 100) / 100).toLocaleString("it-IT", { maximumFractionDigits: 2 });
+const GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"], MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+const dataTesto = iso => { const d = new Date(iso + "T12:00:00"); return `${GIORNI[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]}` };
+const oraLocale = d => new Date(d).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const S = { token: null, stato: null, coda: [], esiti: {}, online: navigator.onLine, sync: false, flusso: null };
+
+/* ---------------- archivio nel telefono (IndexedDB) ---------------- */
+const DB = {
+  db: null,
+  apri() { return new Promise((ok, ko) => { const r = indexedDB.open("igsa-app", 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("kv"); d.createObjectStore("coda", { keyPath: "uuid" }); d.createObjectStore("file") }; r.onsuccess = () => { this.db = r.result; ok() }; r.onerror = () => ko(r.error) }) },
+  _t(st, modo, f) { return new Promise((ok, ko) => { const t = this.db.transaction(st, modo); const r = f(t.objectStore(st)); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error) }) },
+  get(st, k) { return this._t(st, "readonly", s => s.get(k)) },
+  put(st, v, k) { return this._t(st, "readwrite", s => k === undefined ? s.put(v) : s.put(v, k)) },
+  del(st, k) { return this._t(st, "readwrite", s => s.delete(k)) },
+  tutti(st) { return this._t(st, "readonly", s => s.getAll()) },
+  chiavi(st) { return this._t(st, "readonly", s => s.getAllKeys()) },
+  svuota(st) { return this._t(st, "readwrite", s => s.clear()) }
+};
+const kv = (k, v) => v === undefined ? DB.get("kv", k) : DB.put("kv", v, k);
+
+/* ---------------- chiamate al gestionale ---------------- */
+class ErrRete extends Error { }
+async function api(a, { body, form, q = "", tempo = 20000 } = {}) {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), tempo);
+  const h = { "X-App-Versione": VERSIONE }; if (S.token) h["X-App-Token"] = S.token;
+  let o = { method: "GET", headers: h, signal: ac.signal };
+  if (body) o = { ...o, method: "POST", headers: { ...h, "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  if (form) o = { ...o, method: "POST", body: form };
+  let r;
+  try { r = await fetch(BASE + "api.php?a=" + a + q, o) } catch (x) { reteStato(false); throw new ErrRete("Senza rete") } finally { clearTimeout(t) }
+  reteStato(true);
+  if (r.status === 401 && a !== "app_attiva") { let d = {}; try { d = await r.json() } catch (x) { } await disattivato(d.errore); throw new Error(d.errore || "Telefono non attivo") }
+  if (a === "app_allegato") { if (!r.ok) { let d = {}; try { d = await r.json() } catch (x) { } throw new Error(d.errore || "Documento non disponibile") } return r }
+  let d = {}; try { d = await r.json() } catch (x) { if (r.status >= 500 || r.status === 0) throw new ErrRete("Server non raggiungibile") }
+  if (!r.ok) { if (r.status >= 500) throw new ErrRete(d.errore || "Server non raggiungibile"); throw new Error(d.errore || "Errore") }
+  return d;
+}
+function reteStato(on) { S.online = on; testa() }
+function testa() {
+  const n = S.coda.filter(x => x.stato !== "errore").length; const r = $("rete"); if (!r) return;
+  r.className = "rete" + (S.online ? "" : " off"); r.textContent = (S.online ? "● in linea" : "○ senza rete") + (n ? ` · ${n} da inviare` : "");
+  $("chi").textContent = S.stato ? S.stato.dipendente.nome : "";
+}
+
+/* ---------------- avvio, attivazione e PIN ---------------- */
+async function avvio() {
+  try { await DB.apri() } catch (x) { vista(`<div class="card ko">Il telefono non permette di salvare i dati dell'app (${esc(x.message)}).</div>`); return }
+  if ("serviceWorker" in navigator && !NATIVO && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
+  S.token = await kv("token"); S.stato = await kv("stato") || null; S.coda = await DB.tutti("coda");
+  window.addEventListener("online", () => { reteStato(true); aggiorna() }); window.addEventListener("offline", () => reteStato(false));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { S.nascosta = Date.now(); return }
+    if (S.token && S.sbloccato && S.nascosta && Date.now() - S.nascosta > 10 * 60000 && !S.inCorso) { S.sbloccato = false; pinVista("sblocca") } else if (S.sbloccato) aggiorna();
+  });
+  setInterval(() => { if (!document.hidden && S.sbloccato) aggiorna() }, 120000);
+  setInterval(() => { if (S.sbloccato) gpsControlla() }, 60000);
+  testa();
+  if (!S.token) return attivaVista();
+  if (!(await kv("pin"))) return pinVista("nuovo");
+  pinVista("sblocca");
+}
+function vista(h, nome) { S.schermata = nome || null; $("m").innerHTML = h; scrollTo(0, 0); testa() }
+function attivaVista(msg) {
+  vista(`<div class="card centro"><h1>Benvenuto</h1><p>Per usare l'app scrivi il <b>codice di attivazione</b> che ti ha dato l'ufficio.</p>
+    <input id="cod" class="codice" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX">
+    <button class="big verde" id="vai">Attiva</button><p class="ko" id="err">${esc(msg || "")}</p></div>`);
+  const c = $("cod"); c.oninput = () => { let v = c.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8); c.value = v.length > 4 ? v.slice(0, 4) + "-" + v.slice(4) : v };
+  $("vai").onclick = async () => {
+    const b = $("vai"); b.disabled = true; $("err").textContent = "";
+    try {
+      const r = await api("app_attiva", { body: { codice: c.value, nome: navigator.userAgent.match(/\(([^)]+)\)/)?.[1]?.slice(0, 100) || "", piattaforma: NATIVO ? CAP.getPlatform() : "web", versione: VERSIONE } });
+      S.token = r.token; await kv("token", r.token); await kv("nome", r.nome); pinVista("nuovo", r.nome);
+    } catch (x) { $("err").textContent = x instanceof ErrRete ? "Serve la rete per attivare l'app: riprova quando c'è campo." : x.message; b.disabled = false }
+  };
+}
+async function hashPin(pin, sale) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sale + ":" + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("") }
+function pinVista(modo, nome, primo) {
+  let p = "";
+  const tit = { nuovo: "Scegli un PIN di 4 cifre", conferma: "Scrivi di nuovo il PIN", sblocca: "Scrivi il tuo PIN" }[modo];
+  vista(`<div class="card centro">${nome ? `<p>Ciao <b>${esc(nome)}</b>, il telefono è attivato.</p>` : ""}<h1>${tit}</h1>${modo === "nuovo" ? `<p class="nota">Il PIN protegge l'app se qualcun altro usa il tuo telefono.</p>` : ""}
+    <div class="pin">${"<span></span>".repeat(4)}</div><p class="ko" id="err"></p>
+    <div class="tast">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join("")}<button data-n="c">⌫</button><button data-n="0">0</button><button data-n=""></button></div>
+    ${modo === "sblocca" ? `<button class="btn chiaro piccolo" id="dim" style="margin-top:18px">Ho dimenticato il PIN</button>` : ""}</div>`);
+  const pallini = () => document.querySelectorAll(".pin span").forEach((s, i) => s.className = i < p.length ? "si" : "");
+  document.querySelectorAll(".tast button").forEach(b => b.onclick = async () => {
+    const n = b.dataset.n; if (n === "") return; if (n === "c") { p = p.slice(0, -1); pallini(); return }
+    if (p.length >= 4) return; p += n; pallini(); if (p.length < 4) return;
+    if (modo === "nuovo") return pinVista("conferma", null, p);
+    if (modo === "conferma") { if (p !== primo) { pinVista("nuovo"); setTimeout(() => $("err").textContent = "I due PIN non coincidono: riprova.", 0); return } const sale = uuid(); await kv("pin", { sale, h: await hashPin(p, sale), errori: 0 }); return sbloccato() }
+    const P = await kv("pin");
+    if (await hashPin(p, P.sale) === P.h) { P.errori = 0; await kv("pin", P); return sbloccato() }
+    P.errori = (P.errori || 0) + 1; await kv("pin", P); p = ""; pallini();
+    if (P.errori >= 5) { await disattivato("PIN sbagliato 5 volte: per sicurezza l'app è stata azzerata. Chiedi un nuovo codice all'ufficio."); return }
+    $("err").textContent = `PIN sbagliato (ancora ${5 - P.errori} tentativi).`;
+  });
+  const d = $("dim"); if (d) d.onclick = async () => { if (await conferma("Per un nuovo PIN devi riattivare l'app con un nuovo codice dell'ufficio. Le azioni non ancora inviate verranno perse. Continuare?")) disattivato("Chiedi un nuovo codice all'ufficio.") };
+}
+async function sbloccato() { S.sbloccato = true; home(); aggiorna() }
+async function disattivato(msg) {
+  S.token = null; S.stato = null; S.coda = []; S.sbloccato = false; gpsFerma();
+  for (const st of ["kv", "coda", "file"]) try { await DB.svuota(st) } catch (x) { }
+  attivaVista(msg || "Questo telefono è stato disattivato.");
+}
+function conferma(testo, si = "Sì", no = "No") {
+  return new Promise(ok => {
+    const box = document.createElement("div"); box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center";
+    box.innerHTML = `<div class="card" style="width:100%;max-width:560px;margin:0;border-radius:18px 18px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))"><p style="font-size:19px">${esc(testo)}</p><button class="big verde" data-r="1">${esc(si)}</button><button class="big chiaro" data-r="0">${esc(no)}</button></div>`;
+    box.onclick = e => { const b = e.target.closest("[data-r]"); if (!b) return; box.remove(); ok(b.dataset.r === "1") }; document.body.appendChild(box);
+  });
+}
+
+/* ---------------- dati: aggiornamento e coda degli invii ---------------- */
+async function aggiorna() {
+  await sincronizza();
+  try { const st = await api("app_stato"); S.stato = st; await kv("stato", st); testa(); if (S.schermata === "home") home(); scaricaDocumenti() } catch (x) { }
+  gpsControlla();
+}
+async function accoda(ev) { ev.uuid = uuid(); ev.creato = new Date().toISOString(); ev.stato = "attesa"; await DB.put("coda", ev); S.coda = await DB.tutti("coda"); testa(); return ev }
+async function sincronizza() {
+  if (S.sync || !S.token) return; S.sync = true;
+  try {
+    S.coda = await DB.tutti("coda");
+    const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
+    const ev = da.filter(x => x.tipo !== "anomalia");
+    if (ev.length) {
+      const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
+      for (const e of r.esiti) {
+        const x = ev.find(c => c.uuid === e.uuid); if (!x) continue; S.esiti[x.uuid] = e;
+        if (e.ok) { await DB.del("coda", x.uuid); applica(x, e) } else { x.stato = "errore"; x.errore = e.errore; await DB.put("coda", x) }
+      }
+      if (S.stato) await kv("stato", S.stato);
+    }
+    for (const x of da.filter(c => c.tipo === "anomalia")) {
+      const fd = new FormData(); fd.append("uuid", x.uuid); for (const [k, v] of Object.entries(x.dati)) fd.append(k, v);
+      (x.foto || []).forEach((f, i) => fd.append("file[]", f, `foto${i + 1}.jpg`));
+      try { const r = await api("app_anomalia", { form: fd, tempo: 90000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
+    }
+  } catch (x) { if (!(x instanceof ErrRete)) console.warn(x) }
+  finally { S.coda = await DB.tutti("coda"); S.sync = false; testa() }
+}
+/* evento accettato dal gestionale: aggiorna i dati salvati, così sono giusti anche se poi manca la rete */
+function applica(x, e) {
+  if (x.tipo !== "timbratura" || !S.stato) return;
+  const t = { tipo: x.dati.tbTipo, ora: e.ora || oraLocale(x.quando), cantiere: x.cantiere || "", esito: e.esito || "ok" };
+  if (!e.doppia) S.stato.timbratureOggi = [...(S.stato.timbratureOggi || []), t];
+  S.stato.aperta = x.dati.tbTipo === "inizio" ? { ora: t.ora, quando: x.quando, cantiereId: x.dati.cantiereId || 0, cantiere: x.cantiere || "" } : null;
+}
+/* stato attuale: quello del gestionale più le timbrature non ancora inviate */
+function aperta() {
+  let a = S.stato ? S.stato.aperta : null;
+  for (const x of S.coda.filter(c => c.tipo === "timbratura" && c.stato !== "errore").sort((p, q) => p.quando.localeCompare(q.quando)))
+    a = x.dati.tbTipo === "inizio" ? { ora: oraLocale(x.quando), quando: x.quando, cantiereId: x.dati.cantiereId || 0, cantiere: x.cantiere || "", locale: true } : null;
+  return a;
+}
+
+/* ---------------- home ---------------- */
+function home() {
+  S.flusso = null;
+  const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
+  if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
+  const d = st.dipendente, sq = st.squadre || [];
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${x.tipo === "anomalia" ? "Segnalazione" : x.dati.tbTipo === "inizio" ? "Inizio" : "Fine"} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  h += `<div class="card"><h1>${ap ? "Sei al lavoro" : "Ciao " + esc(d.nomeBreve || d.nome)}</h1>`;
+  h += ap ? `<p>Dalle <b>${esc(ap.ora)}</b>${ap.cantiere ? ` · cantiere <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
+    : `<p class="nota">${esc(st.oggiTesto ? "Oggi " + st.oggiTesto : "")}${sq.length ? ` · sei in squadra su <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
+  h += ap ? `<button class="big rosso" id="fine">■ Fine lavoro</button>` : `<button class="big verde" id="ini">▶ Inizio lavoro</button>`;
+  h += `</div><div class="griglia">
+    <button class="big chiaro" id="squ"><span class="ic">📋</span>La mia squadra e i documenti</button>
+    <button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>
+    <button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>
+    <button class="big chiaro" id="imp"><span class="ic">⚙️</span>Telefono e aiuto</button></div>`;
+  if (st.profilo === "caposquadra") h += `<p class="nota centro" style="margin-top:12px">Sei caposquadra: all'inizio compili i «3 minuti per la sicurezza» e la checklist.</p>`;
+  vista(h, "home");
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
+  on("ini", inizioFlusso); on("fine", fineFlusso); on("squ", squadraVista); on("ano", anomaliaFlusso); on("sto", storicoVista); on("imp", impostazioniVista);
+  document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
+}
+const indietro = (f = home, t = "◀ Indietro") => `<button class="indietro" data-ind>${t}</button>`;
+function legaIndietro(f = home) { document.querySelectorAll("[data-ind]").forEach(b => b.onclick = f) }
+
+/* ---------------- timbratura: inizio ---------------- */
+function inizioFlusso() { S.flusso = { tipo: "inizio", passo: 0 }; cantiereVista() }
+function cantiereVista(cercati) {
+  const st = S.stato, d = st.dipendente, F = S.flusso; const L = cercati || st.cantieri || [];
+  let h = `<div class="card">${indietro()}<h1>Dove lavori?</h1>${st.programmati ? `<p class="nota">Cantieri della tua squadra di oggi:</p>` : `<p class="nota">Scegli il cantiere.</p>`}`;
+  if (d.fisso) h += `<button class="scelta" data-k="0"><b>📍 ${esc(d.luogo || "Sede")}</b><span class="nota">luogo fisso di timbratura</span></button>`;
+  h += L.map(k => `<button class="scelta" data-k="${k.id}"><b>${esc(k.codice)}</b><span class="nota">${esc(k.descrizione)}</span></button>`).join("") || (cercati ? `<p class="nota">Nessun cantiere trovato.</p>` : "");
+  if (!st.programmati) h += `<label>Cerca un altro cantiere</label><input id="q" placeholder="codice o descrizione" value="${esc(F.q || "")}">`;
+  vista(h + `</div>`); legaIndietro();
+  const q = $("q"); let tq; if (q) q.oninput = () => { F.q = q.value; clearTimeout(tq); tq = setTimeout(() => cerca(q.value), 400) };
+  document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    const id = +b.dataset.k; const k = [...L, ...(st.recenti || []), ...(st.cantieri || [])].find(x => x.id === id);
+    F.cantiereId = id; F.cantiere = k ? k.codice : (d.luogo || ""); dopoCantiere();
+  });
+}
+async function cerca(t) {
+  if (t.length < 2) return cantiereVista();
+  let r;
+  if (S.online) try { r = (await api("app_cantieri", { q: "&q=" + encodeURIComponent(t) })).cantieri } catch (x) { }
+  if (!r) { const l = t.toLowerCase(); r = [...(S.stato.cantieri || []), ...(S.stato.recenti || [])].filter((k, i, a) => a.findIndex(y => y.id === k.id) === i && (k.codice + " " + k.descrizione).toLowerCase().includes(l)) }
+  cantiereVista(r); const q = $("q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length) }
+}
+function dopoCantiere() {
+  const F = S.flusso;
+  if (S.stato.profilo === "caposquadra" && S.stato.moduli) { F.passi = passiSchede(["3minuti", "checklist"]); F.i = 0; F.schede = {}; return schedaPasso() }
+  confermaTimbra();
+}
+
+/* ---------------- schede di sicurezza del caposquadra, una domanda per schermata ---------------- */
+function passiSchede(mods) {
+  const P = [];
+  for (const m of mods) {
+    const M = S.stato.moduli[m];
+    if (M.intestazione && Object.keys(M.intestazione).length) P.push({ m, tipo: "intestazione" });
+    M.sezioni.forEach((s, si) => Object.keys(s.domande).forEach(c => P.push({ m, tipo: "domanda", si, c })));
+    if (M.testi && Object.keys(M.testi).length) P.push({ m, tipo: "testi" });
+  }
+  return P;
+}
+function schedaDi(m) { const F = S.flusso; return F.schede[m] = F.schede[m] || { intestazione: { ...((S.stato.precompila || {})[m] || {}) }, risposte: {}, note: {}, testi: {} } }
+function schedaPasso() {
+  const F = S.flusso, P = F.passi, p = P[F.i];
+  if (!p) return F.tipo === "inizio" ? firmaVista() : confermaTimbra();
+  const M = S.stato.moduli[p.m], R = schedaDi(p.m), n = P.filter(x => x.tipo === "domanda").length, k = P.slice(0, F.i + 1).filter(x => x.tipo === "domanda").length;
+  let h = `<div class="card">${indietro()}<p class="nota"><b>${esc(M.titolo)}</b>${p.tipo === "domanda" ? ` · domanda ${k} di ${n}` : ""}</p><div class="barra"><i style="width:${Math.round(100 * F.i / P.length)}%"></i></div>`;
+  if (p.tipo === "intestazione") h += `<h2>Dati della scheda</h2>${Object.entries(M.intestazione).map(([c, l]) => `<label>${esc(l)}</label><input data-i="${c}" value="${esc(R.intestazione[c] || "")}">`).join("")}<button class="big" id="avanti">Avanti ▶</button>`;
+  else if (p.tipo === "testi") h += `<h2>Note</h2>${Object.entries(M.testi).map(([c, l]) => `<label>${esc(l)}</label><textarea data-t="${c}" rows="3">${esc(R.testi[c] || "")}</textarea>`).join("")}<button class="big" id="avanti">Avanti ▶</button>`;
+  else {
+    const s = M.sezioni[p.si];
+    h += `<p class="nota">${esc(s.titolo)}</p><div class="domanda">${esc(s.domande[p.c])}</div>${s.note ? `<input id="nota" placeholder="note (facoltative)" value="${esc(R.note[p.c] || "")}">` : ""}
+      <div class="risposte">${Object.entries(s.risposte).map(([v, l]) => `<button class="big ${v === "si" ? "verde" : v === "no" ? "rosso" : "chiaro"}" data-r="${esc(v)}" style="${R.risposte[p.c] === v ? "outline:5px solid #f2b705" : ""}">${esc(({ SI: "Sì", NO: "No", NA: "Non applicabile" })[l] || l)}</button>`).join("")}</div>`;
+  }
+  if (F.tipo === "fine" && F.i === 0) h += `<button class="btn chiaro" id="salta">Salta la scheda e timbra la fine</button>`;
+  vista(h + `</div>`);
+  legaIndietro(() => { if (F.i > 0) { F.i--; schedaPasso() } else if (F.tipo === "inizio") cantiereVista(); else home() });
+  const salva = () => { document.querySelectorAll("[data-i]").forEach(x => R.intestazione[x.dataset.i] = x.value); document.querySelectorAll("[data-t]").forEach(x => R.testi[x.dataset.t] = x.value); const nt = $("nota"); if (nt) R.note[p.c] = nt.value };
+  const av = $("avanti"); if (av) av.onclick = () => { salva(); F.i++; schedaPasso() };
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { salva(); R.risposte[p.c] = b.dataset.r; F.i++; schedaPasso() });
+  const sk = $("salta"); if (sk) sk.onclick = () => { F.fase3 = { salta: 1 }; F.passi = []; confermaTimbra() };
+}
+function firmaVista() {
+  const F = S.flusso, no = Object.values((F.schede.checklist || {}).risposte || {}).filter(v => v === "no").length;
+  vista(`<div class="card">${indietro()}<h1>Firma</h1>${no ? `<p class="ko" style="font-size:19px"><b>Attenzione:</b> nella checklist ci sono ${no} risposte NO. Non contattare la sala radio finché non sono risolte.</p>` : `<p class="ok">Schede compilate.</p>`}
+    <label>Nome e cognome</label><input id="firma" value="${esc(F.firma || S.stato.dipendente.nome)}"><button class="big verde" id="avanti">Avanti ▶</button></div>`);
+  legaIndietro(() => { F.i = F.passi.length - 1; schedaPasso() });
+  $("avanti").onclick = () => { F.firma = $("firma").value.trim(); if (!F.firma) return; confermaTimbra() };
+}
+
+/* ---------------- timbratura: fine ---------------- */
+function fineFlusso() {
+  const ap = aperta(); S.flusso = { tipo: "fine", cantiereId: ap ? ap.cantiereId : 0, cantiere: ap ? ap.cantiere : "" };
+  if (S.stato.profilo === "caposquadra" && S.stato.moduli && S.stato.moduli.checklist3) { const F = S.flusso; F.passi = passiSchede(["checklist3"]); F.i = 0; F.schede = {}; return schedaPasso() }
+  confermaTimbra();
+}
+
+/* ---------------- conferma, posizione e registrazione ---------------- */
+function confermaTimbra() {
+  const F = S.flusso, ini = F.tipo === "inizio";
+  vista(`<div class="card centro">${indietro()}<h1>${ini ? "Inizio lavoro" : "Fine lavoro"}</h1>${F.cantiere ? `<p>Cantiere <b>${esc(F.cantiere)}</b></p>` : ""}
+    <button class="big ${ini ? "verde" : "rosso"}" id="ora" style="min-height:120px;font-size:28px">${ini ? "▶ Timbra l'inizio" : "■ Timbra la fine"}<small>adesso</small></button>
+    <p class="nota">Il telefono registra la tua posizione solo in questo momento${S.stato.gps && S.stato.gps.periodico ? " e, mentre lavori, ogni " + ore(S.stato.gps.ore) + " ore (per gli avvisi sul caldo e sul freddo)" : ""}.</p></div>`);
+  legaIndietro(() => { if (F.passi && F.passi.length) { F.i = F.passi.length - 1; schedaPasso() } else home() });
+  $("ora").onclick = () => timbra();
+}
+async function posizione(tempo = 20000) {
+  const G = NATIVO ? PLUG("Geolocation") : null;
+  try {
+    if (G && G.getCurrentPosition) { const p = await G.getCurrentPosition({ enableHighAccuracy: true, timeout: tempo, maximumAge: 30000 }); return { lat: p.coords.latitude, lon: p.coords.longitude, prec: Math.round(p.coords.accuracy) } }
+  } catch (x) { }
+  return new Promise(ok => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude, prec: Math.round(p.coords.accuracy) }), () => ok(null), { enableHighAccuracy: true, timeout: tempo, maximumAge: 30000 }) });
+}
+async function timbra() {
+  const F = S.flusso; const quando = new Date().toISOString(); S.inCorso = true;
+  vista(`<div class="card centro"><h2>Rilevo la posizione…</h2><div class="giro"></div><p class="nota">Pochi secondi. Tieni il telefono all'aperto se puoi.</p></div>`);
+  const p = await posizione();
+  const dati = { tbTipo: F.tipo, cantiereId: F.cantiereId || 0, lat: p && p.lat, lon: p && p.lon, prec: p && p.prec };
+  if (F.tipo === "inizio" && F.schede && F.schede["3minuti"]) dati.schede = { "3minuti": F.schede["3minuti"], checklist: F.schede.checklist, firma: F.firma || "" };
+  if (F.tipo === "fine") dati.fase3 = F.fase3 || (F.schede && F.schede.checklist3) || null;
+  const ev = await accoda({ tipo: "timbratura", quando, dati, cantiere: F.cantiere || "" });
+  await kv("ultimaPos", Date.now());
+  vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`);
+  await sincronizza(); S.inCorso = false;
+  const e = S.esiti[ev.uuid], ini = F.tipo === "inizio", ora = oraLocale(quando);
+  let h;
+  if (e && e.ok) h = `<div class="fatto ok">✔</div><h1>${ini ? "Inizio registrato" : "Fine registrata"}</h1><p style="font-size:22px">alle <b>${esc(e.ora || ora)}</b></p>${e.messaggio ? `<p class="avv">${esc(e.messaggio)}</p>` : ""}`;
+  else if (e && !e.ok) h = `<div class="fatto ko">✖</div><h1>Non registrato</h1><p class="ko">${esc(e.errore)}</p>`;
+  else h = `<div class="fatto avv">✔</div><h1>${ini ? "Inizio salvato" : "Fine salvata"} sul telefono</h1><p style="font-size:22px">alle <b>${esc(ora)}</b></p><p class="avv">Adesso non c'è rete: la timbratura verrà inviata da sola appena il telefono si collega. Vale l'ora di adesso.</p>`;
+  if (!p) h += `<p class="avv">Posizione non disponibile: attiva la localizzazione del telefono.</p>`;
+  vista(`<div class="card centro">${h}<button class="big" id="ok">OK</button></div>`); $("ok").onclick = home;
+  if (e && e.ok && S.online) aggiorna(); gpsControlla();
+}
+
+/* ---------------- squadra e documenti ---------------- */
+async function squadraVista() {
+  const st = S.stato; const salvati = new Set((await DB.chiavi("file")).map(Number));
+  const blocco = (s, quando) => `<div class="card"><p class="nota">${quando}</p><h2>${esc(s.cantiere)}</h2><p>${esc(s.turno)}${s.orario ? " · " + esc(s.orario) : ""}</p>${s.descrizione ? `<p style="white-space:pre-wrap">${esc(s.descrizione)}</p>` : ""}
+    <p><span class="nota">Preposto</span><br><b>${esc(s.preposto || "—")}</b></p><p><span class="nota">Squadra</span><br>${s.squadra.map(esc).join("<br>")}</p>
+    ${s.mezzi.length ? `<p><span class="nota">Mezzi</span><br>${s.mezzi.map(m => `<b>${esc(m.targa)}</b> ${esc(m.tipo || "")}`).join("<br>")}</p>` : ""}
+    ${s.allegati.length ? `<h3>Documenti</h3>${s.allegati.map(a => `<button class="scelta" data-doc="${a.id}" data-nome="${esc(a.nome)}"><b>📄 ${esc(a.nome)}</b><span class="nota">${salvati.has(a.id) ? "✔ salvato sul telefono, si apre anche senza rete" : "da scaricare"}</span></button>`).join("")}` : `<p class="nota">Nessun documento allegato.</p>`}</div>`;
+  let h = `<div class="card">${indietro()}<h1>La mia squadra</h1>${(st.squadre || []).length || (st.squadreDomani || []).length ? "" : `<p class="nota">Oggi non sei in una squadra programmata.</p>`}</div>`;
+  h += (st.squadre || []).map(s => blocco(s, "Oggi")).join("") + (st.squadreDomani || []).map(s => blocco(s, "Domani")).join("");
+  vista(h, "squadra"); legaIndietro();
+  document.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => apriDocumento(+b.dataset.doc, b.dataset.nome));
+}
+async function scaricaDocumenti() {
+  if (!S.stato || S.scaricando) return; S.scaricando = true;
+  try {
+    const voluti = [...(S.stato.squadre || []), ...(S.stato.squadreDomani || [])].flatMap(s => s.allegati);
+    const ci = new Set((await DB.chiavi("file")).map(Number));
+    for (const k of ci) if (!voluti.some(a => a.id === k)) await DB.del("file", k);   // i documenti vecchi si tolgono dal telefono
+    for (const a of voluti) if (!ci.has(a.id)) { const r = await api("app_allegato", { q: "&id=" + a.id, tempo: 60000 }); await DB.put("file", { nome: a.nome, mime: r.headers.get("Content-Type") || "", blob: await r.blob() }, a.id) }
+  } catch (x) { } finally { S.scaricando = false }
+}
+async function apriDocumento(id, nome) {
+  let f = await DB.get("file", id);
+  if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); const r = await api("app_allegato", { q: "&id=" + id, tempo: 60000 }); f = { nome, mime: r.headers.get("Content-Type") || "", blob: await r.blob() }; await DB.put("file", f, id) } catch (x) { alert(x instanceof ErrRete ? "Senza rete il documento non si può scaricare." : x.message); return squadraVista() } }
+  const FS = NATIVO ? PLUG("Filesystem") : null, FO = NATIVO ? PLUG("FileOpener") : null;
+  if (FS && FO) {   // app installata: il documento si apre con l'app del telefono (lettore PDF, foto)
+    try {
+      const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(f.blob) });
+      const w = await FS.writeFile({ path: "doc-" + id + "-" + f.nome.replace(/[^\w.\-]/g, "_"), data: b64, directory: "CACHE" });
+      await FO.openFile({ path: w.uri, mimeType: f.mime }); return squadraVista();
+    } catch (x) { }
+  }
+  const u = URL.createObjectURL(f.blob);
+  if (f.mime.startsWith("image/")) { vista(`<div class="card viewer">${indietro(squadraVista)}<h2>${esc(f.nome)}</h2><img src="${u}" alt=""></div>`); legaIndietro(squadraVista); return }
+  const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; if (!f.mime.includes("pdf")) a.download = f.nome; document.body.appendChild(a); a.click(); a.remove();
+  squadraVista();
+}
+
+/* ---------------- anomalia di un mezzo ---------------- */
+function anomaliaFlusso() { S.flusso = { tipo: "anomalia", foto: [], fermo: null }; anomaliaTarga() }
+function anomaliaTarga() {
+  const F = S.flusso, tg = [...new Set([...(S.stato.squadre || [])].flatMap(s => s.mezzi.map(m => m.targa)))];
+  vista(`<div class="card">${indietro()}<h1>Quale mezzo?</h1>${tg.map(t => `<button class="scelta" data-t="${esc(t)}"><b>🚚 ${esc(t)}</b></button>`).join("")}
+    <label>${tg.length ? "Un altro mezzo: scrivi la targa" : "Scrivi la targa"}</label><input id="tg" style="text-transform:uppercase" value="${esc(F.targa && !tg.includes(F.targa) ? F.targa : "")}"><button class="big" id="avanti">Avanti ▶</button></div>`);
+  legaIndietro();
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { F.targa = b.dataset.t; anomaliaDescr() });
+  $("avanti").onclick = () => { const v = $("tg").value.trim().toUpperCase(); if (!v) { $("tg").focus(); return } F.targa = v; anomaliaDescr() };
+}
+function anomaliaDescr() {
+  const F = S.flusso;
+  vista(`<div class="card">${indietro()}<h1>Cosa non va?</h1><p>Mezzo <b>${esc(F.targa)}</b></p><textarea id="ds" rows="5" placeholder="Descrivi il problema">${esc(F.descrizione || "")}</textarea>
+    <h3>Il mezzo si può usare?</h3><div class="risposte"><button class="big verde" data-f="0" style="${F.fermo === 0 ? "outline:5px solid #f2b705" : ""}">Sì, si può usare</button><button class="big rosso" data-f="1" style="${F.fermo === 1 ? "outline:5px solid #f2b705" : ""}">No, è fermo</button></div></div>`);
+  legaIndietro(anomaliaTarga);
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { F.descrizione = $("ds").value.trim(); if (!F.descrizione) { $("ds").focus(); $("ds").placeholder = "Scrivi prima cosa non va"; return } F.fermo = +b.dataset.f; anomaliaFoto() });
+}
+function anomaliaFoto() {
+  const F = S.flusso;
+  vista(`<div class="card">${indietro()}<h1>Foto</h1><p class="nota">Facoltative, al massimo 6.</p><div class="foto">${F.foto.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join("")}</div>
+    ${F.foto.length < 6 ? `<label class="big chiaro" style="color:#0f4c5c">📷 Scatta una foto<input type="file" id="ff" accept="image/*" capture="environment" style="display:none"></label>` : ""}
+    <button class="big" id="avanti">${F.foto.length ? "Avanti ▶" : "Avanti senza foto ▶"}</button></div>`);
+  legaIndietro(anomaliaDescr);
+  const ff = $("ff"); if (ff) ff.onchange = async () => { const f = ff.files[0]; if (f) { S.inCorso = true; F.foto.push(await riduci(f)); S.inCorso = false } anomaliaFoto() };
+  $("avanti").onclick = anomaliaRiepilogo;
+}
+/* foto ridotte (lato lungo 1600 px) per inviarle anche con poca rete */
+function riduci(f) {
+  return new Promise(ok => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const r = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => ok(b || f), "image/jpeg", 0.8) };
+    im.onerror = () => ok(f); im.src = u;
+  });
+}
+function anomaliaRiepilogo() {
+  const F = S.flusso;
+  vista(`<div class="card">${indietro()}<h1>Controlla e invia</h1><p><span class="nota">Mezzo</span><br><b>${esc(F.targa)}</b></p><p><span class="nota">Problema</span><br>${esc(F.descrizione)}</p>
+    <p><span class="nota">Si può usare?</span><br><b class="${F.fermo ? "ko" : "ok"}">${F.fermo ? "No, è fermo" : "Sì"}</b></p><p><span class="nota">Foto</span><br>${F.foto.length || "nessuna"}</p><button class="big verde" id="invia">Invia la segnalazione</button></div>`);
+  legaIndietro(anomaliaFoto);
+  $("invia").onclick = async () => {
+    $("invia").disabled = true; const s0 = (S.stato.squadre || [])[0];
+    const ev = await accoda({ tipo: "anomalia", quando: new Date().toISOString(), dati: { targa: F.targa, descrizione: F.descrizione, fermo: F.fermo ? "1" : "", cantiereId: s0 ? String(s0.cantiereId) : "" }, foto: F.foto });
+    vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`); await sincronizza();
+    const e = S.esiti[ev.uuid];
+    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>Segnalazione inviata</h1><p>Grazie!</p>` : e ? `<div class="fatto ko">✖</div><h1>Non inviata</h1><p class="ko">${esc(e.errore)}</p>` : `<div class="fatto avv">✔</div><h1>Salvata sul telefono</h1><p class="avv">Verrà inviata da sola appena c'è rete.</p>`}<button class="big" id="ok">OK</button></div>`);
+    $("ok").onclick = home;
+  };
+}
+
+/* ---------------- storico delle timbrature ---------------- */
+async function storicoVista() {
+  let D = await kv("storico");
+  const disegna = (D, carica) => {
+    const da = S.coda.filter(x => x.tipo === "timbratura").sort((a, b) => b.quando.localeCompare(a.quando));
+    let h = `<div class="card">${indietro()}<h1>Le mie timbrature</h1>${D ? `<p class="nota">Ore notturne: dalle ${esc(D.notte.da)} alle ${esc(D.notte.a)}.</p>` : ""}${carica ? `<p class="nota">Aggiorno…</p>` : ""}</div>`;
+    if (da.length) h += `<div class="card"><h2>Da inviare</h2>${da.map(x => `<div class="riga"><span>${x.dati.tbTipo === "inizio" ? "▶ inizio" : "■ fine"} ${esc(new Date(x.quando).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</span><span class="pill ${x.stato === "errore" ? "ko" : "avv"}">${x.stato === "errore" ? "non accettata" : "in attesa di rete"}</span></div>`).join("")}</div>`;
+    if (D) h += D.giorni.map(g => `<div class="card"><h2>${esc(dataTesto(g.data))}</h2>${g.righe.map(r => `<div class="riga"><span><b>${esc(r.cantiere || "sede")}</b><br>${esc(r.inizio || "?")}–${esc(r.fine || (r.aperta ? "in corso" : "?"))}${r.fineGiornoDopo ? " (giorno dopo)" : ""}${r.segnalate ? ` <span class="pill avv">posizione da verificare</span>` : ""}</span>
+      <span style="text-align:right"><b>${ore(r.nette)} h</b>${r.pausa ? `<br><span class="nota">pausa ${ore(r.pausa)}</span>` : ""}${r.notturne ? `<br><span class="nota">🌙 ${ore(r.notturne)} notturne</span>` : ""}</span></div>`).join("")}
+      ${g.confermate.length ? `<p class="nota ok">✔ Confermate dall'ufficio: ${g.confermate.map(c => `${ore(c.ore)} h${c.notturne ? ` (🌙 ${ore(c.notturne)})` : ""}${c.cantiere ? " " + esc(c.cantiere) : ""}`).join(", ")}</p>` : ""}</div>`).join("") || `<div class="card"><p class="nota">Nessuna timbratura negli ultimi giorni.</p></div>`;
+    else if (!carica) h += `<div class="card"><p class="nota">Serve la rete per vedere lo storico la prima volta.</p></div>`;
+    vista(h, "storico"); legaIndietro();
+  };
+  disegna(D, true);
+  try { D = await api("app_storico", { q: "&giorni=45" }); await kv("storico", D) } catch (x) { }
+  if (S.schermata === "storico") disegna(D, false);
+}
+
+/* ---------------- telefono e aiuto ---------------- */
+async function impostazioniVista() {
+  const st = S.stato;
+  vista(`<div class="card">${indietro()}<h1>Telefono e aiuto</h1><p><span class="nota">Utente</span><br><b>${esc(st.dipendente.nome)}</b> · ${esc(st.profilo)}</p><p><span class="nota">Azienda</span><br>${esc(st.dipendente.azienda)}</p>
+    <p><span class="nota">App</span><br>versione ${VERSIONE}${NATIVO ? " · " + esc(CAP.getPlatform()) : " · dal browser"}</p>
+    <p><span class="nota">Posizione</span><br>${st.gps && st.gps.periodico ? `alla timbratura di inizio e di fine e, mentre lavori, ogni ${ore(st.gps.ore)} ore. Fuori dal lavoro mai.` : "solo alla timbratura di inizio e di fine."}</p>
+    <button class="btn" id="agg">Aggiorna i dati adesso</button><button class="btn chiaro" id="pin">Cambia il PIN</button><button class="btn rosso" id="esci">Disattiva l'app su questo telefono</button></div>`);
+  legaIndietro();
+  $("agg").onclick = async () => { $("agg").textContent = "Aggiorno…"; await aggiorna(); if (S.token && S.stato) impostazioniVista() };
+  $("pin").onclick = () => pinVista("nuovo");
+  $("esci").onclick = async () => {
+    const n = S.coda.filter(x => x.stato !== "errore").length;
+    if (!(await conferma(n ? `Ci sono ${n} azioni non ancora inviate che andranno perse. Disattivare comunque?` : "Disattivare l'app su questo telefono? Per riattivarla servirà un nuovo codice.", "Disattiva", "Annulla"))) return;
+    try { await api("app_esci", { body: {} }) } catch (x) { }
+    disattivato("App disattivata su questo telefono.");
+  };
+}
+
+/* ---------------- posizione periodica (solo con la timbratura aperta) ---------------- */
+async function gpsControlla() {
+  const st = S.stato, ap = aperta();
+  if (!S.token || !st || !st.gps || !st.gps.periodico || !ap) return gpsFerma();
+  const ogni = st.gps.ore * 3600000;
+  const BG = NATIVO ? PLUG("BackgroundGeolocation") : null;
+  if (BG && !S.watcher) {   // app installata: la posizione arriva anche con il telefono in tasca
+    try {
+      S.watcher = await BG.addWatcher({ backgroundTitle: "IGSA · al lavoro", backgroundMessage: "Posizione ogni " + ore(st.gps.ore) + " ore mentre la timbratura è aperta", requestPermissions: true, stale: false, distanceFilter: 100 },
+        (loc, err) => { if (!err && loc) gpsRegistra({ lat: loc.latitude, lon: loc.longitude, prec: Math.round(loc.accuracy || 0) }, ogni) });
+    } catch (x) { S.watcher = null }
+  }
+  const ult = (await kv("ultimaPos")) || 0;
+  if (Date.now() - ult >= ogni - 60000) { const p = await posizione(15000); if (p) gpsRegistra(p, ogni) }
+}
+async function gpsRegistra(p, ogni) {
+  const ult = (await kv("ultimaPos")) || 0; if (Date.now() - ult < ogni - 60000 || !aperta()) return;
+  await kv("ultimaPos", Date.now()); await accoda({ tipo: "posizione", quando: new Date().toISOString(), dati: { lat: p.lat, lon: p.lon, prec: p.prec } }); sincronizza();
+}
+function gpsFerma() { const BG = NATIVO ? PLUG("BackgroundGeolocation") : null; if (BG && S.watcher) { BG.removeWatcher({ id: S.watcher }).catch(() => { }); } S.watcher = null }
+
+avvio();

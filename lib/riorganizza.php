@@ -156,6 +156,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 109) gas_tabelle($pdo, $T);   // v109: registro gasolio (cisterne, movimenti, misure, badge, dati dei mezzi, dichiarazioni)
     if ($v < 110) sg_dir_tabelle($pdo, $T);   // v110: direzione dei km crescenti delle strade (carreggiata Nord/Sud/Est/Ovest)
     if ($v < 111) sqt_tabelle($pdo, $T);   // v111: tipi di lavorazione (anche sul cantiere) e squadre tipo con membri, sostituti e mezzi
+    if ($v < 112) app_tabelle($pdo, $T);   // v112: app degli operai (dispositivi, codici di attivazione, posizioni periodiche), timbrature dall'app (uuid), ore notturne
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

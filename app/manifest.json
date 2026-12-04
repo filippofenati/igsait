@@ -1,0 +1,16 @@
+{
+  "name": "IGSA lavoro",
+  "short_name": "IGSA",
+  "description": "Timbrature, squadra, documenti e segnalazioni per gli operai IGSA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f6",
+  "theme_color": "#14313b",
+  "lang": "it",
+  "icons": [
+    {"src": "icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

@@ -2,6 +2,35 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v176 — 04/12/2026 — App degli operai (fase 1) e ore notturne
+
+**L'app c'è già e funziona dal telefono** all'indirizzo https://igsait.com/app/ (si può aggiungere alla schermata Home). È anche pronta per diventare l'app degli store (Android già preparato; iPhone da completare su un Mac).
+
+**Come si attiva un telefono**
+- Nella scheda del dipendente (Personale), sotto il link di timbratura, c'è il riquadro **«App IGSA sul telefono»**: «Crea il codice di attivazione» dà un codice di 8 caratteri (valido 48 ore, una sola volta) da mandare con WhatsApp.
+- Il dipendente apre l'app, scrive il codice e sceglie un PIN di 4 cifre. Se attiva un altro telefono, il precedente si disattiva da solo; dalla scheda si vede il telefono attivo e lo si può disattivare.
+
+**Cosa fa l'app (operai e capisquadra)**
+- Pagina iniziale con un grande pulsante **Inizio lavoro / Fine lavoro** e quattro pulsanti: la mia squadra e i documenti, problema a un mezzo, le mie timbrature, telefono e aiuto.
+- **Timbratura guidata**: scelta del cantiere (quelli della squadra di oggi), poi per il caposquadra i «3 minuti per la sicurezza» e la checklist **una domanda per schermata** con pulsanti Sì/No grandi, firma, conferma. A fine lavoro il caposquadra compila (o salta) la checklist di fine. Le regole sono quelle già impostate.
+- **Senza rete funziona**: la timbratura vale con l'ora in cui si preme il pulsante, resta nel telefono e si invia da sola appena c'è campo (in alto si vede «senza rete · 1 da inviare»). Se il gestionale la rifiuta (es. inizio doppio) l'app lo dice in rosso.
+- **Documenti della squadra** (di oggi e di domani) scaricati nel telefono: si aprono anche senza rete.
+- **Problema a un mezzo** in 4 passi: targa, cosa non va, si può usare sì/no, foto.
+- **Le mie timbrature**: ultimi 45 giorni con ore, pausa, ore notturne e le ore confermate dall'ufficio.
+- **Posizione**: solo alla timbratura di inizio e fine; ogni 2 ore solo mentre la timbratura è aperta e **solo se si attiva** il parametro (di base è spento, vedi sotto).
+
+**Ore notturne (vale per tutti)**
+- In Control room → Parametri: fascia notturna (22:00–05:00) e **da dove si toglie la pausa**: dalle ore diurne, dalle notturne o in proporzione.
+- Esempio 21:00–05:00 (pausa dalle diurne): 8 ore lorde, pausa 1, **0 diurne e 7 notturne**. Con «dalle notturne»: 1 diurna e 6 notturne.
+- I turni che passano la mezzanotte ora si calcolano bene (appartengono al giorno in cui iniziano). Le ore notturne si vedono in Control room e vengono salvate con le ore scelte, e quindi finiscono nelle presenze.
+
+**Da fare da parte vostra**
+1. Provare l'app dal browser con un caposquadra e un operaio.
+2. Prima di attivare la posizione ogni 2 ore: informativa ai lavoratori, accordo sindacale o autorizzazione dell'Ispettorato (art. 4 Statuto dei lavoratori), DPIA.
+3. Per gli store: account Google Play Console e Apple Developer intestati a IGSA srl; per iPhone serve un Mac con Xcode. Istruzioni in `mobile/LEGGIMI.md`.
+
+**Prossime fasi**: presa in carico della programmazione dopo la lettura dei documenti, documenti di AQ/attuativo/ODL, documenti generali con conferma di lettura, prestazione guidata del caposquadra, notifiche, profilo tecnici.
+
 ## v175 — 04/12/2026 — Squadre tipo
 
 Nuova funzione **Operativo → Squadre tipo**, costruita come la programmazione ma senza ODL e segnaletica.

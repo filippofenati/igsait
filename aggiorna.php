@@ -46,12 +46,12 @@ function percorso_ok(string $p): bool
 {
     if (str_contains($p, '..') || str_starts_with($p, '/')) return false;
     if (in_array($p, ['config.php', 'config.sample.php', 'installato.lock', '.htaccess', 'lib/.htaccess'], true)) return false;
-    return (bool)preg_match('#^(index\.html|api\.php|aggiorna\.php|install\.php|assets/[A-Za-z0-9_.-]+\.(js|css|jpg|jpeg|png|svg|ico|webp|woff2?)|lib/[A-Za-z0-9_-]+\.php|lib/modelli/[A-Za-z0-9_.-]+)$#', $p);
+    return (bool)preg_match('#^(index\.html|api\.php|aggiorna\.php|install\.php|assets/[A-Za-z0-9_.-]+\.(js|css|jpg|jpeg|png|svg|ico|webp|woff2?)|lib/[A-Za-z0-9_-]+\.php|lib/modelli/[A-Za-z0-9_.-]+|app/[A-Za-z0-9_-]+\.(html|js|css|json|png))$#', $p);
 }
 function elenco(string $root): array
 {
     $L = ['index.html', 'api.php', 'aggiorna.php', 'install.php'];
-    foreach (['assets', 'lib', 'lib/modelli'] as $d) foreach (glob("$root/$d/*") ?: [] as $f) if (is_file($f)) $L[] = $d . '/' . basename($f);
+    foreach (['assets', 'lib', 'lib/modelli', 'app'] as $d) foreach (glob("$root/$d/*") ?: [] as $f) if (is_file($f)) $L[] = $d . '/' . basename($f);
     $out = [];
     foreach ($L as $p) if (percorso_ok($p) && is_file("$root/$p")) $out[$p] = ['sha1' => sha1_file("$root/$p"), 'byte' => filesize("$root/$p"), 'modificato' => gmdate('Y-m-d H:i:s', filemtime("$root/$p"))];
     return $out;

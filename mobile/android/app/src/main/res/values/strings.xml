@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">IGSA lavoro</string>
+    <string name="title_activity_main">IGSA lavoro</string>
+    <string name="package_name">it.igsasrl.lavoro</string>
+    <string name="custom_url_scheme">it.igsasrl.lavoro</string>
+</resources>

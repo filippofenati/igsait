@@ -117,7 +117,45 @@ function pr_inizializza(int $az): void
 function pr_cfg(int $az): array
 {
     $c = json_decode(impostazione("str_presenze_$az", ''), true) ?: [];
-    return $c + ['raggio' => 300, 'sogliaPausa' => 6.5, 'pausa' => 1.0, 'tolleranza' => 0.25];
+    // notteDa–notteA: fascia notturna (vale per tutti); pausaNotte: da quali ore si toglie la pausa (diurne, notturne o in proporzione);
+    // gpsPeriodico/gpsOre/gpsGiorni: posizione dall'app ogni gpsOre ore, solo mentre la timbratura è aperta, conservata gpsGiorni giorni
+    return $c + ['raggio' => 300, 'sogliaPausa' => 6.5, 'pausa' => 1.0, 'tolleranza' => 0.25, 'notteDa' => '22:00', 'notteA' => '05:00', 'pausaNotte' => 'diurne',
+        'gpsPeriodico' => 0, 'gpsOre' => 2, 'gpsGiorni' => 90];
+}
+const PR_PAUSA_NOTTE = ['diurne' => 'dalle ore diurne', 'notturne' => 'dalle ore notturne', 'proporzionale' => 'in proporzione tra diurne e notturne'];
+/** Minuti nella fascia notturna tra due istanti (la fascia può passare la mezzanotte: 22:00–05:00 del giorno dopo). */
+function pr_minuti_notte(DateTimeImmutable $a, DateTimeImmutable $b, array $cfg): int
+{
+    if ($b <= $a) return 0;
+    $tz = new DateTimeZone(PR_TZ); $a = $a->setTimezone($tz); $b = $b->setTimezone($tz);
+    [$h1, $m1] = array_map('intval', explode(':', (string)$cfg['notteDa'])); [$h2, $m2] = array_map('intval', explode(':', (string)$cfg['notteA']));
+    $n = 0;
+    for ($g = $a->setTime(0, 0)->modify('-1 day'); $g <= $b; $g = $g->modify('+1 day')) {
+        $s = $g->setTime($h1, $m1); $e = $g->setTime($h2, $m2); if ($e <= $s) $e = $e->modify('+1 day');
+        $x = $a > $s ? $a : $s; $y = $b < $e ? $b : $e;
+        if ($y > $x) $n += intdiv($y->getTimestamp() - $x->getTimestamp(), 60);
+    }
+    return $n;
+}
+/** Ore lorde e lorde notturne, pausa da togliere → [diurne, notturne] nette, secondo il parametro pausaNotte. */
+function pr_ripartisci(float $lorde, float $notteLorde, float $pausa, array $cfg): array
+{
+    $nl = min($notteLorde, $lorde); $dl = max(0, $lorde - $nl);
+    switch ($cfg['pausaNotte'] ?? 'diurne') {
+        case 'notturne': $pn = min($pausa, $nl); break;
+        case 'proporzionale': $pn = $lorde > 0 ? $pausa * $nl / $lorde : 0; break;
+        default: $pn = max(0, $pausa - $dl);
+    }
+    $notte = round(max(0, $nl - $pn), 2); $nette = round(max(0, $lorde - $pausa), 2);
+    return [round(max(0, $nette - $notte), 2), min($notte, $nette)];
+}
+/** Ore notturne di un orario inizio–fine (fine prima dell'inizio = giorno dopo) con le ore e la pausa scelte. */
+function pr_notturne_orario(string $data, ?string $inizio, ?string $fine, float $ore, float $pausa, array $cfg): float
+{
+    if (!$inizio || !$fine) return 0.0;
+    $tz = new DateTimeZone(PR_TZ); $a = new DateTimeImmutable("$data $inizio", $tz); $b = new DateTimeImmutable("$data $fine", $tz); if ($b <= $a) $b = $b->modify('+1 day');
+    $lorde = ($b->getTimestamp() - $a->getTimestamp()) / 3600; [, $nt] = pr_ripartisci($lorde, pr_minuti_notte($a, $b, $cfg) / 60, $pausa, $cfg);
+    return round(min($nt, $ore), 2);
 }
 function pr_cfg_salva(int $az, array $c): void
 {
@@ -158,7 +196,7 @@ function tb_riferimento(array $d, ?array $k): array
     return [null, null, $k ? 'cantiere ' . $k['codice'] . ' (senza coordinate)' : ''];
 }
 /** Registra una timbratura (inizio o fine) con la posizione; ritorna il record. */
-function tb_registra(array $d, ?int $cantiere, string $tipo, ?float $lat, ?float $lon, ?int $prec, string $origine, string $chi, string $nota = ''): array
+function tb_registra(array $d, ?int $cantiere, string $tipo, ?float $lat, ?float $lon, ?int $prec, string $origine, string $chi, string $nota = '', ?string $quando = null, ?string $uuid = null, ?int $disp = null, ?string $quandoDisp = null): array
 {
     $k = null;
     if ($cantiere) { $st = db()->prepare('SELECT * FROM v_cantieri_strade WHERE id = ? AND azienda_id = ?'); $st->execute([$cantiere, $d['azienda_id']]); $k = $st->fetch() ?: null; if (!$k) errore('Cantiere non valido.'); }
@@ -166,34 +204,90 @@ function tb_registra(array $d, ?int $cantiere, string $tipo, ?float $lat, ?float
     if ($k) {   // il tratto della squadra programmata oggi su quel cantiere, se ha le coordinate, è più preciso di quello del cantiere
         $st = db()->prepare('SELECT s.latitudine, s.longitudine, s.latitudine_fine, s.longitudine_fine FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id
             WHERE s.cantiere_id = ? AND s.data = ? AND m.dipendente_id = ? AND s.latitudine IS NOT NULL ORDER BY s.id DESC LIMIT 1');
-        $st->execute([$k['id'], pr_oggi(), $d['id']]);
+        $st->execute([$k['id'], $quando ? pr_locale($quando, 'Y-m-d') : pr_oggi(), $d['id']]);
         if ($sq = $st->fetch()) $k = array_merge($k, $sq);
     }
     [$rl, $rn, $rluogo, $rl2, $rn2] = tb_riferimento($d, $k) + [3 => null, 4 => null]; $cfg = pr_cfg((int)$d['azienda_id']);
     $dist = null; $esito = 'senza_gps';
     if ($lat !== null && $lon !== null) { if ($rl === null) $esito = 'senza_rif'; else { $dist = (int)round($rl2 !== null ? geo_dist_tratto($lat, $lon, $rl, $rn, $rl2, $rn2) : pr_distanza($lat, $lon, $rl, $rn)); $esito = $dist <= (int)$cfg['raggio'] + min(500, (int)($prec ?? 0)) ? 'ok' : 'fuori'; } }
-    db()->prepare('INSERT INTO str_timbrature (azienda_id, dipendente_id, cantiere_id, tipo, quando, lat, lon, precisione, rif_lat, rif_lon, rif_luogo, distanza, esito, origine, note, registrata, registrata_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
-        ->execute([$d['azienda_id'], $d['id'], $k['id'] ?? null, $tipo, $lat, $lon, $prec, $rl, $rn, mb_substr($rluogo, 0, 150), $dist, $esito, $origine, mb_substr($nota, 0, 255), $chi]);
+    db()->prepare('INSERT INTO str_timbrature (azienda_id, dipendente_id, cantiere_id, tipo, quando, lat, lon, precisione, rif_lat, rif_lon, rif_luogo, distanza, esito, origine, note, registrata, registrata_da, uuid, dispositivo_id, quando_dispositivo)
+        VALUES (?, ?, ?, ?, COALESCE(?, UTC_TIMESTAMP()), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?)')
+        ->execute([$d['azienda_id'], $d['id'], $k['id'] ?? null, $tipo, $quando, $lat, $lon, $prec, $rl, $rn, mb_substr($rluogo, 0, 150), $dist, $esito, $origine, mb_substr($nota, 0, 255), $chi, $uuid, $disp, $quandoDisp]);
     $id = (int)db()->lastInsertId();
     return db()->query("SELECT * FROM str_timbrature WHERE id = $id")->fetch();
 }
-/** Coppie inizio/fine di un dipendente in un giorno, per cantiere: [cantiere_id => [inizio, fine, lorde, pausa, nette, esiti]]. */
+/** Coppie inizio/fine di un dipendente in un giorno, per cantiere: [cantiere_id => [inizio, fine, lorde, pausa, nette, diurne, notturne, esiti]].
+ *  Un turno che passa la mezzanotte (21:00–05:00) è del giorno in cui inizia: la fine del giorno dopo si cerca fino a 20 ore oltre. */
 function tb_giorno(int $dip, string $data, array $cfg): array
 {
     [$da, $a] = pr_giorno_utc($data);
-    $st = db()->prepare('SELECT * FROM str_timbrature WHERE dipendente_id = ? AND quando BETWEEN ? AND ? AND annullata = 0 ORDER BY quando, id'); $st->execute([$dip, $da, $a]);
-    $per = []; $aperta = [];
+    $w0 = gmdate('Y-m-d H:i:s', strtotime("$da UTC") - 20 * 3600); $w1 = gmdate('Y-m-d H:i:s', strtotime("$a UTC") + 20 * 3600);
+    $st = db()->prepare('SELECT * FROM str_timbrature WHERE dipendente_id = ? AND quando BETWEEN ? AND ? AND annullata = 0 ORDER BY quando, id'); $st->execute([$dip, $w0, $w1]);
+    // coppie per cantiere, in ordine di tempo
+    $coppie = []; $ap = [];
     foreach ($st as $t) {
         $k = (int)($t['cantiere_id'] ?? 0);
-        $x = &$per[$k]; $x = $x ?? ['inizio' => null, 'fine' => null, 'minuti' => 0, 'esiti' => [], 'timbrature' => []];
-        $x['timbrature'][] = ['id' => (int)$t['id'], 'tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza'], 'luogo' => $t['rif_luogo'], 'lat' => $t['lat'], 'lon' => $t['lon'], 'origine' => $t['origine']];
-        $x['esiti'][] = $t['esito'];
-        if ($t['tipo'] === 'inizio') { $aperta[$k] = $t['quando']; if ($x['inizio'] === null) $x['inizio'] = pr_locale($t['quando'], 'H:i'); }
-        elseif ($t['tipo'] === 'fine') { $x['fine'] = pr_locale($t['quando'], 'H:i'); if (!empty($aperta[$k])) { $x['minuti'] += (int)round((strtotime($t['quando'] . ' UTC') - strtotime($aperta[$k] . ' UTC')) / 60); $aperta[$k] = null; } }
+        if ($t['tipo'] === 'inizio') { if (isset($ap[$k])) $coppie[] = [$k, $ap[$k], null]; $ap[$k] = $t; }
+        elseif (isset($ap[$k])) { $coppie[] = [$k, $ap[$k], $t]; unset($ap[$k]); }
+        else $coppie[] = [$k, null, $t];
+    }
+    foreach ($ap as $k => $t) $coppie[] = [$k, $t, null, true];
+    usort($coppie, fn($x, $y) => strcmp(($x[1] ?? $x[2])['quando'], ($y[1] ?? $y[2])['quando']));
+    $per = []; $dentro = fn($q) => $q >= $da && $q <= $a; $utc = new DateTimeZone('UTC');
+    foreach ($coppie as $c) {
+        [$k, $i, $f] = $c; $aperta = !empty($c[3]);
+        if (!$dentro(($i ?? $f)['quando'])) continue;   // la coppia è del giorno in cui inizia
+        $x = &$per[$k]; $x = $x ?? ['inizio' => null, 'fine' => null, 'fineGiornoDopo' => false, 'minuti' => 0, 'minutiNotte' => 0, 'esiti' => [], 'timbrature' => [], 'aperta' => false];
+        foreach ([$i, $f] as $t) if ($t) {
+            $x['timbrature'][] = ['id' => (int)$t['id'], 'tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'giorno' => pr_locale($t['quando'], 'Y-m-d'), 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza'],
+                'luogo' => $t['rif_luogo'], 'lat' => $t['lat'], 'lon' => $t['lon'], 'origine' => $t['origine']];
+            $x['esiti'][] = $t['esito'];
+        }
+        if ($i && $x['inizio'] === null) $x['inizio'] = pr_locale($i['quando'], 'H:i');
+        if ($f) { $x['fine'] = pr_locale($f['quando'], 'H:i'); $x['fineGiornoDopo'] = pr_locale($f['quando'], 'Y-m-d') > $data; }
+        if ($i && $f) { $ta = new DateTimeImmutable($i['quando'], $utc); $tb = new DateTimeImmutable($f['quando'], $utc);
+            $x['minuti'] += (int)round(($tb->getTimestamp() - $ta->getTimestamp()) / 60); $x['minutiNotte'] += pr_minuti_notte($ta, $tb, $cfg); }
+        if ($aperta) $x['aperta'] = true;
         unset($x);
     }
-    foreach ($per as $k => &$x) { $l = round($x['minuti'] / 60, 2); [$p, $n] = pr_netto($l, $cfg); $x += ['lorde' => $l, 'pausa' => $p, 'nette' => $n, 'aperta' => !empty($aperta[$k])]; } unset($x);
+    foreach ($per as &$x) { $l = round($x['minuti'] / 60, 2); [$p, $n] = pr_netto($l, $cfg); [$di, $nt] = pr_ripartisci($l, $x['minutiNotte'] / 60, $p, $cfg);
+        $x += ['lorde' => $l, 'pausa' => $p, 'nette' => $n, 'diurne' => $di, 'notturne' => $nt]; } unset($x);
     return $per;
+}
+/** Timbratura aperta del dipendente (ultima entro 20 ore, se è un inizio), anche se iniziata il giorno prima. */
+function tb_aperta(int $dip, ?string $prima = null): ?array
+{
+    $q = $prima ? db()->quote($prima) : 'UTC_TIMESTAMP()';
+    $t = db()->query("SELECT t.*, k.codice FROM str_timbrature t LEFT JOIN v_cantieri_strade k ON k.id = t.cantiere_id WHERE t.dipendente_id = $dip AND t.annullata = 0
+        AND t.quando <= $q AND t.quando > $q - INTERVAL 20 HOUR ORDER BY t.quando DESC, t.id DESC LIMIT 1")->fetch();
+    return $t && $t['tipo'] === 'inizio' ? $t : null;
+}
+/** Cantieri recenti del dipendente: timbrature e documenti prestazione degli ultimi 30 giorni. */
+function tb_recenti(int $dip): array
+{
+    $rec = db()->prepare("SELECT k.id, k.codice, k.descrizione, MAX(x.q) q FROM (SELECT cantiere_id kid, quando q FROM str_timbrature WHERE dipendente_id = ? AND cantiere_id IS NOT NULL AND quando > UTC_TIMESTAMP() - INTERVAL 30 DAY
+        UNION ALL SELECT p.cantiere_id, p.data FROM v_str_prest_righe r JOIN v_str_prestazioni p ON p.id = r.prestazione_id WHERE (r.dipendente_id = ? OR p.caposquadra_id = ?) AND p.data > CURDATE() - INTERVAL 30 DAY) x JOIN v_cantieri_strade k ON k.id = x.kid GROUP BY k.id, k.codice, k.descrizione ORDER BY q DESC LIMIT 12");
+    $rec->execute([$dip, $dip, $dip]);
+    return array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $rec->fetchAll());
+}
+/** Segnalazione di un'anomalia di un mezzo (dal link personale o dall'app): targa, descrizione, fermo, foto. Con uuid non si duplica. */
+function tb_anomalia_salva(array $d, array $in, ?array $f, string $chi, ?string $uuid = null): array
+{
+    $az = (int)$d['azienda_id'];
+    if ($uuid) { $st = db()->prepare('SELECT id FROM str_anomalie WHERE uuid = ?'); $st->execute([$uuid]); if ($id = (int)$st->fetchColumn()) return ['id' => $id, 'foto' => 0, 'doppia' => 1]; }
+    $targa = strtoupper(testo($in['targa'] ?? '', 20, true, 'Targa')); $desc = testo($in['descrizione'] ?? '', 4000, true, 'Descrizione del problema');
+    $st = db()->prepare("SELECT id FROM mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null;
+    $prog = sq_cantieri_programmati((int)$d['id'], pr_oggi()); $k = (int)($in['cantiereId'] ?? 0); if (!in_array($k, array_column($prog, 'id'), true)) $k = $prog[0]['id'] ?? null;
+    db()->prepare('INSERT INTO str_anomalie (azienda_id, mezzo_id, targa, descrizione, fermo, cantiere_id, dipendente_id, segnalato_da, creato, uuid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+        ->execute([$az, $mz, $targa, $desc, empty($in['fermo']) ? 0 : 1, $k ?: null, $d['id'], mb_substr($chi, 0, 60), $uuid]);
+    $id = (int)db()->lastInsertId(); $n = 0; $ammessi = ['image/jpeg' => 1, 'image/png' => 1, 'image/heic' => 1, 'image/heif' => 1, 'image/webp' => 1];
+    if ($f && is_array($f['name'])) { $fi = new finfo(FILEINFO_MIME_TYPE);
+        foreach (array_keys($f['name']) as $i) { if ($n >= 6 || $f['error'][$i] !== UPLOAD_ERR_OK || $f['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($f['tmp_name'][$i]) ?: ''; if (!isset($ammessi[$mime])) continue;
+            $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
+            if (!move_uploaded_file($f['tmp_name'][$i], cartella_allegati() . '/' . $file)) continue;
+            db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('str_anomalia', ?, ?, ?, ?, ?, ?, ?, ?, ?)")->execute(array_merge([$id, mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$f['name'][$i])), 0, 200), $file, $mime, (int)$f['size'][$i], mb_substr($chi, 0, 60), ++$n], all_ctx('str_anomalia', $az))); } }
+    registra('anomalia_nuova', "$id $targa (" . (str_starts_with($chi, 'app:') ? 'app' : 'link') . ')');
+    return ['id' => $id, 'foto' => $n];
 }
 
 /* ---------------- materiali: giacenze e movimenti ---------------- */

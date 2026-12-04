@@ -1,0 +1,7 @@
+{
+  "appId": "it.igsasrl.lavoro",
+  "appName": "IGSA lavoro",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "always" }
+}
