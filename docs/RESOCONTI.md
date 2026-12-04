@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v173 — 04/12/2026 — Menu: voci doppie e togliere una voce
+
+- Le voci doppie non erano normali: «Mezzi GPS (Record)» e «Gasolio» erano sia in Personale → Presenze sia in Operativo. Ora sono solo in Operativo, quindi anche l'editor dei menu non le mostra più doppie.
+- Nell'editor dei menu (Amministrazione → Menu e nomi delle funzioni) ogni funzione ha una ✕ per toglierla dal menu: va tra le «Nascoste» e si rimette trascinandola in un menu. Poi si salva. Togliere una voce dal menu non cambia i permessi.
+
 ## v172 — 04/12/2026 — Programma lavori: carreggiata Nord/Sud/Est/Ovest e finestra Segnaletica
 
 - **Latitudine e longitudine del punto di lavoro**: tolte dalla squadra nel programma lavori; restano nella finestra Segnaletica (posizionamento), dove si calcolano.

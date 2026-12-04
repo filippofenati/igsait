@@ -6,7 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v172 — 04/12/2026 — Programma lavori: carreggiata Nord/Sud/Est/Ovest, finestra Segnaletica (schema 110)
+### v173 — 04/12/2026 — Menu: voci doppie e togliere una voce
+
+- Strade: «Mezzi GPS (Record)» e «Gasolio» comparivano due volte (Personale → Presenze e Operativo), quindi l'editor dei menu le mostrava doppie (chiavi `strgps@2`, `strgasolio@2`): restano solo in Operativo.
+- Editor dei menu (`mceRender`): ✕ su ogni funzione per toglierla dal menu (passa tra le nascoste; si rimette trascinandola). Le funzioni non si cancellano: i permessi non cambiano.
+
+## v172 — 04/12/2026 — Programma lavori: carreggiata Nord/Sud/Est/Ovest, finestra Segnaletica (schema 110)
 
 - **Carreggiata con la direzione**: `str_autostrade.dir_crescente` (N, S, E, O: direzione dei km crescenti; l'altra carreggiata è l'opposta). Migrazione `sg_dir_tabelle`: valori delle autostrade principali (`SG_DIR_BASE`), altrimenti dai cippi (`sg_dir_da_cippi`, anche dopo «Scarica i cippi»); si corregge in Tabelle → Strade e autostrade. I valori salvati restano `crescente`/`decrescente`: cambiano solo i nomi (`sg_carr_nome` nei testi e nella richiesta SIV, `czCarrNome`/`czCarrOpt` nell'app; le opzioni si aggiornano quando si cambia strada).
 - **Programma lavori**: tolto dalla squadra il campo «Punto di lavoro: latitudine, longitudine» (resta un campo nascosto per non perdere il valore); le coordinate si gestiscono nella finestra Segnaletica e in cantieri/prestazioni.
@@ -873,6 +878,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v170 | 03/12/2026 | 108 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/prjimporta.php, lib/riorganizza.php |
 | v171 | 03/12/2026 | 109 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/gasolio.php, lib/riorganizza.php |
 | v172 | 04/12/2026 | 110 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/segnaletica.php |
+| v173 | 04/12/2026 | 110 | assets/app.js, index.html |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |
