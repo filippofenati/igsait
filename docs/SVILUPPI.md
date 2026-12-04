@@ -6,7 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v173 — 04/12/2026 — Menu: voci doppie e togliere una voce
+### v174 — 04/12/2026 — Costi e contabilità: periodo, documenti delle voci di costo in un'altra finestra
+
+- **Periodo**: `str_costi_cantiere($kid, $data, $al)` e gli endpoint `str_costi_giorno`/`str_costi_data` accettano `al`; `str_costi_al()` controlla che la fine sia dopo l'inizio e nello stesso mese e anno. «Per giorno» ha Dal/Al (stesso mese: se si sceglie un altro mese la fine va all'ultimo giorno del mese); nel cantiere il riquadro «Periodo». Il periodo è in consultazione (come «Tutto il cantiere»): la contabilità si fa giorno per giorno.
+- **Voci di costo espandibili**: ogni riga ha `dettaglio` (data, documento prestazione, quantità, importo, ore scelte dalla control room); ▸ mostra i documenti che hanno generato il costo, «Apri / chiudi tutte».
+- **Documenti in un'altra finestra**: link `#strprest/ID` (documento prestazione) e `#strdoc/ID` (documenti del motore) con apertura in una nuova scheda (`coApriDoc`); nuove rotte all'avvio (`S.psApriId`, `S.md.apri`).
+
+## v173 — 04/12/2026 — Menu: voci doppie e togliere una voce
 
 - Strade: «Mezzi GPS (Record)» e «Gasolio» comparivano due volte (Personale → Presenze e Operativo), quindi l'editor dei menu le mostrava doppie (chiavi `strgps@2`, `strgasolio@2`): restano solo in Operativo.
 - Editor dei menu (`mceRender`): ✕ su ogni funzione per toglierla dal menu (passa tra le nascoste; si rimette trascinandola). Le funzioni non si cancellano: i permessi non cambiano.
@@ -879,6 +885,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v171 | 03/12/2026 | 109 | aggiorna.php, api.php, assets/app.js, index.html, lib/core.php, lib/gasolio.php, lib/riorganizza.php |
 | v172 | 04/12/2026 | 110 | api.php, assets/app.js, index.html, lib/core.php, lib/riorganizza.php, lib/segnaletica.php |
 | v173 | 04/12/2026 | 110 | assets/app.js, index.html |
+| v174 | 04/12/2026 | 110 | api.php, assets/app.js, index.html, lib/strade.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

@@ -313,6 +313,7 @@ function avviaSessione(){
   if(S.user.cambioPassword)apriPwd(true);
   // pagina iniziale: senza azienda o divisione si sceglie lì; altrimenti la vista dell'indirizzo o la prima della divisione
   let v=location.hash.slice(1);const mh=v.match(/^cantieri\/(\d+)$/);if(mh){v="cantieri";S.apriCantId=+mh[1]}const mr=v.match(/^rda\/(\d+)$/);if(mr){v="rda";S.rdaApri=+mr[1]}
+  const mps=v.match(/^strprest\/(\d+)$/);if(mps){v="strprestazioni";S.psApriId=+mps[1]}const mdd=v.match(/^strdoc\/(\d+)$/);if(mdd){v="strdoc";S.md={F:{stato:"aperti"},ed:null,apri:{id:+mdd[1]}}}
   const md=v.match(/^strdip\/(\d+)(?:\/(\d+))?$/);if(md){v="strpersonale";S.dipApri=+md[1];S.dipVaiT=md[2]?+md[2]:null}
   const mzm=v.match(/^strmezzo\/([ma])\/(\d+)(?:\/(\d+))?$/);if(mzm){v="strrisorse";S.mzApri={ogg:mzm[1],id:+mzm[2],tipo:mzm[3]?+mzm[3]:null}}if(v==="strmezzidoc")v="strrisorse";
   avviaNotifiche();
@@ -5010,6 +5011,7 @@ const PS_TIPI={personale:"Personale",mezzo:"Mezzi",attrezzatura:"Attrezzature",m
 const PS_ORIGINI={magazzino:"Scarico da magazzino",mezzo:"Scarico da mezzo",ordine:"Ordine fornitore",ddt:"DDT fornitore"};
 const fmtQ=v=>v==null?"":new Intl.NumberFormat("it-IT",{maximumFractionDigits:3}).format(v);
 async function psApri(){
+  if(S.psApriId){const id=S.psApriId;S.psApriId=null;psApriDoc(id);return}   // aperto in un'altra finestra da un link #strprest/ID
   if(S.psDoc){renderPsDoc();return}
   const F=S.psF||(S.psF={dal:iso(fromIso(oggiIso())-30),al:"",q:""});
   try{S.ps=await api("str_prestazioni",undefined,`&dal=${F.dal||""}&al=${F.al||""}&q=${encodeURIComponent(F.q||"")}`)}catch(err){strErr(err);return}
@@ -5203,14 +5205,17 @@ $("stfBox").addEventListener("click",async e=>{const b=e.target.closest("button,
 
 /* ---------- vista del capo cantiere: costi per giorno, contabilità sulle voci di elenco prezzi, costi/ricavi ---------- */
 const CO_SEZ={personale:"Manodopera",mezzo:"Mezzi",attrezzatura:"Attrezzature",materiale:"Materiali",noleggio:"Noleggi"};
-async function coApri(){const F=S.coF||(S.coF={q:"",con:true,modo:"k",data:oggiIso(),evase:true,prec:false});
-  try{if(F.modo==="d")S.coDL=(await api("str_costi_data",undefined,`&data=${F.data}`)).cantieri;else S.coK=(await api("str_costi_cantieri",undefined,`&q=${encodeURIComponent(F.q)}${F.con?"&conCosti=1":""}`)).cantieri}catch(err){strErr(err);return}renderCo()}
+/* periodo dei costi: dal giorno «data» al giorno «al», sempre nello stesso mese e anno (vuoto o uguale = un giorno) */
+function coPeriodo(dal,al){if(!al||al<=dal)return "";if(al.slice(0,7)!==dal.slice(0,7)){toast("Il periodo deve stare nello stesso mese: fine portata all'ultimo giorno del mese",5000);const d=new Date(+dal.slice(0,4),+dal.slice(5,7),0,12);return d.toISOString().slice(0,10)}return al}
+const coApriDoc=(t,id)=>window.open(location.pathname+location.search+`#${t}/${id}`,"_blank","noopener");
+async function coApri(){const F=S.coF||(S.coF={q:"",con:true,modo:"k",data:oggiIso(),al:"",evase:true,prec:false});
+  try{if(F.modo==="d")S.coDL=(await api("str_costi_data",undefined,`&data=${F.data}${F.al?"&al="+F.al:""}`)).cantieri;else S.coK=(await api("str_costi_cantieri",undefined,`&q=${encodeURIComponent(F.q)}${F.con?"&conCosti=1":""}`)).cantieri}catch(err){strErr(err);return}renderCo()}
 function renderCo(){
   const F=S.coF,C=S.co,G=S.coG;
   const seg=`<div class="seg" style="margin:4px 0 6px"><button type="button" class="btn small ${F.modo!=="d"?"primary":""}" data-comodo="k">Per cantiere</button><button type="button" class="btn small ${F.modo==="d"?"primary":""}" data-comodo="d">Per giorno</button></div>`;
-  const lista=F.modo==="d"?`<div class="card" style="padding:10px;max-width:none"><b>Cantieri con costi nel giorno</b>${seg}
-     <input type="date" id="coDataG" value="${esc(F.data)}" style="width:100%;margin-bottom:6px">
-     <div style="max-height:70vh;overflow:auto">${(S.coDL||[]).map(k=>`<div class="click" data-cokd="${k.id}" style="padding:5px 6px;border-radius:6px;cursor:pointer;${C&&C.cantiere.id===k.id?"background:var(--accent-soft)":""}"><b>${esc(k.codice)}</b> ${k.validata?`<span class="pill ok" title="Contabilità validata">✔ contab.</span>`:k.contabilita?`<span class="pill warn" title="Contabilità da validare">contab.</span>`:`<span class="pill rule" title="Nessuna contabilità">—</span>`}${k.mancanti?` <span class="pill warn" title="Costi orari o unitari mancanti">!</span>`:""}<br><span style="font-size:12.5px">${esc(k.descrizione)}</span><br><span class="note">${esc(k.committente)} · ${fmtQ(k.ore)} h · costi ${eurP(k.costi)}${k.ricavi?` · ricavi ${eurP(k.ricavi)}`:""}</span></div>`).join("")||`<p class="note">Nessun cantiere con costi in questo giorno.</p>`}</div>
+  const lista=F.modo==="d"?`<div class="card" style="padding:10px;max-width:none"><b>Cantieri con costi ${F.al?"nel periodo":"nel giorno"}</b>${seg}
+     <div style="display:flex;gap:6px;margin-bottom:6px"><label style="flex:1;font-size:12.5px">Dal<input type="date" id="coDataG" value="${esc(F.data)}" style="width:100%" data-libero="1"></label><label style="flex:1;font-size:12.5px">Al <span class="note">(stesso mese)</span><input type="date" id="coDataA" value="${esc(F.al||"")}" min="${F.data}" max="${new Date(+F.data.slice(0,4),+F.data.slice(5,7),0,12).toISOString().slice(0,10)}" style="width:100%" data-libero="1"></label></div>
+     <div style="max-height:70vh;overflow:auto">${(S.coDL||[]).map(k=>`<div class="click" data-cokd="${k.id}" style="padding:5px 6px;border-radius:6px;cursor:pointer;${C&&C.cantiere.id===k.id?"background:var(--accent-soft)":""}"><b>${esc(k.codice)}</b> ${k.validata?`<span class="pill ok" title="Contabilità validata">✔ contab.</span>`:k.contabilita?`<span class="pill warn" title="Contabilità da validare">contab.</span>`:`<span class="pill rule" title="Nessuna contabilità">—</span>`}${k.mancanti?` <span class="pill warn" title="Costi orari o unitari mancanti">!</span>`:""}<br><span style="font-size:12.5px">${esc(k.descrizione)}</span><br><span class="note">${esc(k.committente)} · ${fmtQ(k.ore)} h · costi ${eurP(k.costi)}${k.ricavi?` · ricavi ${eurP(k.ricavi)}`:""}</span></div>`).join("")||`<p class="note">Nessun cantiere con costi ${F.al?"nel periodo":"in questo giorno"}.</p>`}</div>
      ${(S.coDL||[]).length?`<p class="note">${S.coDL.length} cantieri · costi ${eurP(S.coDL.reduce((a,k)=>a+k.costi,0))} · ricavi ${eurP(S.coDL.reduce((a,k)=>a+k.ricavi,0))}</p>`:""}</div>`
    :`<div class="card" style="padding:10px;max-width:none"><b>Cantieri</b>${seg}
      <input id="coQ" type="search" value="${esc(F.q)}" placeholder="codice, descrizione, ODL o rapportino…" style="width:100%;margin:6px 0">
@@ -5220,7 +5225,10 @@ function renderCo(){
   const date=C?`<div class="card" style="padding:10px;max-width:none"><b>Giorni con costi</b>
      <div style="max-height:70vh;overflow:auto;margin-top:6px"><div class="click" data-cod="" style="padding:5px 6px;border-radius:6px;cursor:pointer;${G&&G.data===""?"background:var(--accent-soft)":""}"><b>Tutto il cantiere</b></div>
      ${C.date.map(d=>`<div class="click" data-cod="${d.data}" style="padding:5px 6px;border-radius:6px;cursor:pointer;${G&&G.data===d.data?"background:var(--accent-soft)":""}"><b>${itDate(d.data)}</b>${d.validata?` <span class="pill ok" title="Contabilità validata">✔</span>`:""}${d.mancanti?` <span class="pill warn" title="Costi orari o unitari mancanti">!</span>`:""}<br><span class="note">${fmtQ(d.ore)} h · costi ${eurP(d.costi)}${d.ricavi?` · ricavi ${eurP(d.ricavi)}`:""}</span></div>`).join("")||`<p class="note">Nessun costo registrato.</p>`}</div>
-     ${C.modifica?`<div style="margin-top:8px"><label style="font-size:12.5px">Altro giorno<input type="date" id="coAltro"></label></div>`:""}</div>`:"";
+     ${C.modifica?`<div style="margin-top:8px"><label style="font-size:12.5px">Altro giorno<input type="date" id="coAltro"></label></div>`:""}
+     <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b style="font-size:12.5px">Periodo</b> <span class="note">(nello stesso mese)</span>
+      <label style="font-size:12.5px">Dal<input type="date" id="coPDal" value="${esc((G&&G.al&&G.data)||"")}" data-libero="1"></label><label style="font-size:12.5px">Al<input type="date" id="coPAl" value="${esc((G&&G.al)||"")}" data-libero="1"></label>
+      <button class="btn small" type="button" id="coPVai" style="margin-top:4px">Mostra il periodo</button></div></div>`:"";
   $("scoBox2").innerHTML=`<div style="display:grid;grid-template-columns:300px ${C?"210px":""} 1fr;gap:12px;align-items:start">${lista}${date}<div id="coDett">${C?(G?coDettHtml():`<div class="card"><p class="note">Scegli un giorno (o «Tutto il cantiere»).</p></div>`):`<div class="card"><h2 style="margin-top:0">Costi e contabilità dei cantieri</h2><p class="note">Scegli un cantiere a sinistra (o, «Per giorno», un giorno e uno dei cantieri con costi in quel giorno): vedrai i giorni con costi e, per ogni giorno, il dettaglio dei costi (manodopera persona per persona, mezzi, attrezzature, materiali, noleggi), la contabilità sulle voci di elenco prezzi e l'analisi costi/ricavi.</p></div>`}</div></div>`;
 }
 /* quantità della riga di costo considerata nella contabilità del giorno (S.coEv: chiave → {q, data, nome}) */
@@ -5228,13 +5236,17 @@ const coEvQ=r=>{const x=S.coEv&&S.coEv[r.chiave];return x?x.q:(r.evasaQui||0)};
 function coRigaHtml(r,tp,tutto,M,prec){const ore=["personale","mezzo","attrezzatura"].includes(tp),ev=!tutto&&r.chiave;
   const tutta=ev&&r.evasaAltre>=r.quantita-0.0005&&r.quantita>0,q=ev?coEvQ(r):0,res=ev?Math.round((r.quantita-r.evasaAltre)*1000)/1000:0;
   if(ev&&!S.coF.evase&&tutta)return "";
-  return `<tr ${tutta?'style="opacity:.55"':""}><td>${prec?`<span class="note">${itDate(r.data)} · ${CO_SEZ[tp]}</span><br>`:""}${esc(r.nome)}${r.origine&&tp==="materiale"?` <span class="note">(${esc(PS_ORIGINI[r.origine]||r.origine)}${r.fornitore?" · "+esc(r.fornitore):""}${r.documento?" · "+esc(r.documento):""})</span>`:""}${tp==="noleggio"&&r.fornitore?` <span class="note">(${esc(r.fornitore)}${r.documento?" · "+esc(r.documento):""})</span>`:""}</td>
-      ${tutto?`<td class="note">${ore?esc(r.mese):itDate(r.data)}</td>`:""}<td class="note">${Object.entries(r.documenti).map(([n,id])=>`<a href="#" data-psapri="${id}">${esc(n)}</a>`).join(" ")}</td>
+  const D=r.dettaglio||[],dk=`${tp}|${r.nome}|${r.mese||r.data||""}|${prec?1:0}`,ap=S.coAp&&S.coAp.has(dk),nc=tutto?2:3;
+  const det=ap?D.map(x=>`<tr class="co-det"><td style="padding-left:30px" class="note">${itDate(x.data)}</td>${tutto?"<td></td>":""}<td>${x.id?`<a href="#strprest/${x.id}" target="_blank" rel="noopener" data-psapri="${x.id}" title="Apre il documento prestazione in un'altra finestra">${esc(x.documento)} ↗</a>`:`<span class="note">ore scelte dalla control room</span>`}${x.scelta&&x.id?` <span class="note" title="Le ore del dipendente sono quelle scelte dalla control room">(ore scelte)</span>`:""}</td>
+      <td class="num">${fmtQ(x.quantita)} ${esc(r.um||"")}</td><td></td><td class="num">${x.importo==null?"":eurP(x.importo)}</td><td colspan="${nc-1}"></td></tr>`).join(""):"";
+  return `<tr ${tutta?'style="opacity:.55"':""}><td>${D.length>1||(D.length===1&&ore)?`<button class="btn small" type="button" data-codet="${esc(dk)}" title="${ap?"Chiudi":"Mostra"} i documenti che hanno generato il costo" style="padding:0 6px;margin-right:4px">${ap?"▾":"▸"}</button>`:""}${prec?`<span class="note">${itDate(r.data)} · ${CO_SEZ[tp]}</span><br>`:""}${esc(r.nome)}${r.origine&&tp==="materiale"?` <span class="note">(${esc(PS_ORIGINI[r.origine]||r.origine)}${r.fornitore?" · "+esc(r.fornitore):""}${r.documento?" · "+esc(r.documento):""})</span>`:""}${tp==="noleggio"&&r.fornitore?` <span class="note">(${esc(r.fornitore)}${r.documento?" · "+esc(r.documento):""})</span>`:""}</td>
+      ${tutto?`<td class="note">${ore?esc(r.mese):itDate(r.data)}</td>`:""}<td class="note">${Object.entries(r.documenti).map(([n,id])=>`<a href="#strprest/${id}" target="_blank" rel="noopener" data-psapri="${id}" title="Apre il documento in un'altra finestra">${esc(n)}</a>`).join(" ")}</td>
       <td class="num">${fmtQ(r.quantita)} ${esc(r.um||"")}</td><td class="num">${r.costoUnitario==null?`<span class="pill warn" title="${ore?"Manca il costo orario del mese":"Manca il costo unitario"}">manca</span>`:eurP(r.costoUnitario)}</td><td class="num">${eurP(r.importo)}</td>
       ${tutto?"<td></td>":`<td class="num">${ev&&r.evasaAltre?`<span title="Contabilità del ${(r.contAltre||[]).map(itDate).join(", ")}">${fmtQ(r.evasaAltre)}</span>${tutta?` <span class="pill ok">✔</span>`:""}`:""}</td>
-      <td class="num" style="white-space:nowrap">${!ev?"":M?`<input data-coev="${esc(r.chiave)}" data-coevd="${esc(r.data||S.coG.data)}" data-coevn="${esc(r.nome)}" inputmode="decimal" value="${q?esc(String(q).replace(".",",")):""}" placeholder="0" style="width:64px;text-align:right" ${res<=0.0005&&!q?"disabled":""}> <button class="btn small" type="button" data-cotutto="${esc(r.chiave)}" data-cores="${res}" title="Tutta la quantità residua (${fmtQ(res)})" ${res<=0.0005?"disabled":""}>tutta</button>`:(q?fmtQ(q):"")}</td>`}</tr>`}
+      <td class="num" style="white-space:nowrap">${!ev?"":M?`<input data-coev="${esc(r.chiave)}" data-coevd="${esc(r.data||S.coG.data)}" data-coevn="${esc(r.nome)}" inputmode="decimal" value="${q?esc(String(q).replace(".",",")):""}" placeholder="0" style="width:64px;text-align:right" ${res<=0.0005&&!q?"disabled":""}> <button class="btn small" type="button" data-cotutto="${esc(r.chiave)}" data-cores="${res}" title="Tutta la quantità residua (${fmtQ(res)})" ${res<=0.0005?"disabled":""}>tutta</button>`:(q?fmtQ(q):"")}</td>`}</tr>${det}`}
 function coDettHtml(){
-  const C=S.co,G=S.coG,tutto=G.data==="",V=G.validata,M=C.modifica&&!tutto&&!V,L=C.listino,F=S.coF;
+  const C=S.co,G=S.coG,tutto=G.data===""||!!G.al,V=G.validata,M=C.modifica&&!tutto&&!V,L=C.listino,F=S.coF;S.coAp=S.coAp||new Set();
+  const titolo=G.data===""?"tutto il cantiere":G.al?`dal ${itDate(G.data)} al ${itDate(G.al)}`:itDate(G.data);
   const sez=tp=>{const X=G.costi[tp];if(!X.righe.length)return "";const ore=["personale","mezzo","attrezzatura"].includes(tp);
     return `<tr class="sthead"><td colspan="${tutto?8:7}"><b>${CO_SEZ[tp]}</b></td></tr>${X.righe.map(r=>coRigaHtml(r,tp,tutto,M,false)).join("")}
       <tr><td colspan="${tutto?3:2}" class="num"><i>Totale ${CO_SEZ[tp].toLowerCase()}</i></td><td class="num"><b>${ore?fmtQ(X.quantita)+" h":""}</b></td><td></td><td class="num"><b>${eurP(X.importo)}</b></td><td colspan="2"></td></tr>`};
@@ -5246,7 +5258,7 @@ function coDettHtml(){
   const cont=G.contabilita;
   const stato=V?`<div class="pill ok" style="display:block;padding:8px;margin:6px 0">✔ Validata il ${esc(itDateTime(V.il))} da ${esc(V.da)} · <b>SAL ${V.salNumero}</b> · AQ <b>${esc(V.aq)}</b>${V.att?` · attuativo <b>${esc(V.att)}</b>`:""}
       ${V.documenti.length?` → ${V.documenti.map(d=>`<a href="#" data-codoc="${d.id}">${esc(d.numero)}</a> (SAL ${d.salNumero}, ${esc((S.md&&S.md.dati?S.md.dati.stati:{})[d.stato]||d.stato)})`).join(", ")}`:""}${V.inSal?" · già in un SAL":""}</div>`:"";
-  const contHtml=`<div class="card" style="max-width:none;margin-top:10px"><div class="rowflex"><h3 style="margin:0">Contabilità — voci di elenco prezzi${tutto?" (tutti i giorni)":""}</h3>
+  const contHtml=`<div class="card" style="max-width:none;margin-top:10px"><div class="rowflex"><h3 style="margin:0">Contabilità — voci di elenco prezzi${G.al?" (giorni del periodo)":tutto?" (tutti i giorni)":""}</h3>
     ${M?`<span class="actions"><button class="btn" type="button" disabled title="Arriverà con la fase 4: proposta di voci e quantità dalle contabilità passate">Proponi con AI</button><button class="btn" type="button" id="coContSalva">Salva contabilità</button><button class="btn primary" type="button" id="coContValida" title="Chiede numero SAL, accordo quadro e attuativo e riporta la contabilità nel documento Contabilità">✔ Valida e genera Contabilità…</button></span>`:""}
     ${V&&C.modifica&&!V.inSal?`<button class="btn" type="button" id="coContRiapri">Riapri la contabilità</button>`:""}</div>${stato}
     <p class="note">${L?`Listino <b>${esc(L.codice)}</b> · ${esc(L.nome)} · ribasso <b>${nf.format(L.ribasso)}%</b> (da ${esc(L.da)})`:`<span class="over">Nessun listino collegato ad accordo quadro, attuativo o ODL del cantiere: collegalo in Elenco prezzi e listini.</span>`}</p>
@@ -5256,22 +5268,23 @@ function coDettHtml(){
     <tfoot><tr><td colspan="${tutto?7:6}" class="num"><b>Totale ricavi</b></td><td class="num"><b>${eurP(G.ricavi)}</b></td>${M?"<td></td>":""}</tr></tfoot></table>
     ${M&&L?`<div style="margin-top:6px"><input id="coVq" placeholder="aggiungi voce: cerca codice o descrizione…" style="width:420px"><div id="coVr" class="flchk"></div></div>`:""}</div>`;
   const cc=G.costi,marg=G.margine;
-  const analisi=`<div class="card" style="max-width:none;margin-top:10px"><h3 style="margin-top:0">Analisi costi / ricavi${tutto?" del cantiere":" del giorno"}</h3>
+  const analisi=`<div class="card" style="max-width:none;margin-top:10px"><h3 style="margin-top:0">Analisi costi / ricavi${G.data===""?" del cantiere":G.al?" del periodo":" del giorno"}</h3>
     <table class="list" style="max-width:520px"><tbody><tr><td><b>Ricavi</b> (contabilità netta)</td><td class="num"><b>${eurP(G.ricavi)}</b></td></tr>
     ${Object.keys(CO_SEZ).map(tp=>`<tr><td style="padding-left:20px">${CO_SEZ[tp]}</td><td class="num">${eurP(cc[tp].importo)}</td></tr>`).join("")}
     <tr><td><b>Costi</b></td><td class="num"><b>${eurP(G.totaleCosti)}</b></td></tr>
     <tr><td><b>Margine</b></td><td class="num ${marg<0?"neg":""}"><b>${eurP(marg)}</b>${G.marginePerc!=null?` (${nf.format(G.marginePerc)}%)`:""}</td></tr>
     ${!tutto?`<tr><td>Costi considerati in questa contabilità</td><td class="num">${eurP(coperti)}</td></tr><tr><td>Margine sui costi considerati</td><td class="num ${G.ricavi-coperti<0?"neg":""}">${eurP(G.ricavi-coperti)}</td></tr>`:""}</tbody></table>
     ${G.costiMancanti?`<p class="note"><span class="pill warn">!</span> ${G.costiMancanti} righe senza costo (orario del mese o unitario): il costo è sottostimato. Inserisci i costi in Costi → Costi orari.</p>`:""}</div>`;
-  return `<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">${esc(C.cantiere.codice)} · ${tutto?"tutto il cantiere":itDate(G.data)}</h2>${!tutto&&C.modifica&&puoM("str_prestazioni")?`<button class="btn small" type="button" data-conuova="1">+ Documento prestazione</button>`:""}</div>
+  return `<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">${esc(C.cantiere.codice)} · ${titolo}</h2>${!tutto&&C.modifica&&puoM("str_prestazioni")?`<button class="btn small" type="button" data-conuova="1">+ Documento prestazione</button>`:""}</div>
     <p class="note">${esc(C.cantiere.descrizione)} · ${C.cantiere.livelli.map(n=>`${STR_SIGLE[n.tipo]} ${esc(n.codice)}${n.codiceCommittente?` (${esc(n.codiceCommittente)})`:""}`).join(" · ")}${C.cantiere.codiceCommittente?` · rapportino ${esc(C.cantiere.codiceCommittente)}`:""}</p>
     ${!tutto?`<div class="actions" style="justify-content:flex-start;gap:14px;flex-wrap:wrap;margin:4px 0"><label class="chk" style="flex-direction:row;font-size:12.5px"><input type="checkbox" id="coEvase" ${F.evase?"checked":""}> mostra le righe di costo già contabilizzate</label>
       <label class="chk" style="flex-direction:row;font-size:12.5px"><input type="checkbox" id="coPrec" ${F.prec?"checked":""}> aggiungi i costi non contabilizzati dei giorni precedenti</label>
       ${M?`<button class="btn small" type="button" id="coEvTutto" title="In ogni riga di costo la quantità residua">Contabilizza tutto il residuo</button><button class="btn small" type="button" id="coEvNiente">Azzera</button>`:""}</div>
       <p class="note">Per ogni riga di costo indica quanta quantità è remunerata da questa contabilità (tutta o una parte): le righe già contabilizzate in altre contabilità si possono nascondere.</p>`:""}
+    <p class="note" style="margin:4px 0">▸ accanto a una voce di costo mostra i documenti che l'hanno generata; clic sul documento per aprirlo in un'altra finestra. <button class="btn small" type="button" id="coDetTutti">Apri / chiudi tutte</button></p>
     <table class="list"><thead><tr><th>Voce di costo</th>${tutto?"<th>Mese / data</th>":""}<th>Documenti</th><th class="num">Quantità</th><th class="num">Costo unit.</th><th class="num">Importo</th>${tutto?"<th></th>":`<th class="num" title="Quantità contabilizzata in altre contabilità">Contab. altre</th><th class="num">In questa contabilità</th>`}</tr></thead>
     <tbody>${Object.keys(CO_SEZ).map(sez).join("")||`<tr><td colspan="7" class="empty">Nessun costo registrato${tutto?"":" in questo giorno"}.</td></tr>`}${precHtml}</tbody>
-    <tfoot><tr><td colspan="${tutto?5:4}" class="num"><b>Totale costi del ${tutto?"cantiere":"giorno"}</b></td><td class="num"><b>${eurP(G.totaleCosti)}</b></td><td colspan="2"></td></tr></tfoot></table></div>${contHtml}${analisi}${tutto&&C.documenti?coDocHtml(C.documenti):""}`;
+    <tfoot><tr><td colspan="${tutto?5:4}" class="num"><b>Totale costi ${G.data===""?"del cantiere":G.al?"del periodo":"del giorno"}</b></td><td class="num"><b>${eurP(G.totaleCosti)}</b></td><td colspan="2"></td></tr></tfoot></table></div>${contHtml}${analisi}${tutto&&C.documenti?coDocHtml(C.documenti):""}`;
 }
 /* ordini e documenti del cantiere (motore documenti): ordinato e fatturato al cliente, acquisti dai fornitori */
 function coDocHtml(X){const r=(l,v,b)=>`<tr><td>${b?"<b>":""}${l}${b?"</b>":""}</td><td class="num">${b?"<b>":""}${v==null?"—":eurP(v)}${b?"</b>":""}</td></tr>`;
@@ -5281,8 +5294,8 @@ function coDocHtml(X){const r=(l,v,b)=>`<tr><td>${b?"<b>":""}${l}${b?"</b>":""}<
     <table class="list" style="max-width:420px"><tbody><tr class="sthead"><td colspan="2"><b>Fornitori</b></td></tr>${r("Ordinato ai fornitori",X.ordinatoFornitori,1)}${r("Ricevuto (DDT)",X.ricevutoFornitori)}${r("Fatturato dai fornitori",X.fatturatoFornitori)}</tbody></table></div>
    ${X.documenti.length?`<table class="list" style="margin-top:8px"><thead><tr><th>Documento</th><th>Data</th><th>Intestatario</th><th class="num">Totale</th><th>Stato</th></tr></thead><tbody>${X.documenti.map(d=>`<tr class="click" data-codoc="${d.id}"><td><b>${esc(d.numero)}</b> <span class="note">${esc(d.tipo)}</span></td><td>${itDate(d.data)}</td><td>${esc(d.intestatario)}</td><td class="num">${d.totale!=null?eurP(d.totale):""}</td><td>${esc((S.md&&S.md.dati?S.md.dati.stati:{})[d.stato]||d.stato)}</td></tr>`).join("")}</tbody></table>`:`<p class="note">Nessun documento collegato al cantiere.</p>`}</div>`;
 }
-async function coApriCantiere(id,giorno){try{S.co=await api("str_costi_cantiere",undefined,`&id=${id}`)}catch(err){strErr(err);return}S.coG=null;renderCo();const d=giorno||(S.co.date.length?S.co.date[0].data:"");if(d||giorno===undefined&&S.co.date.length)coApriGiorno(d)}
-async function coApriGiorno(d){try{S.coG=await api("str_costi_giorno",undefined,`&id=${S.co.cantiere.id}&data=${d}${d&&S.coF.prec?"&prec=1":""}`)}catch(err){strErr(err);return}S.coEv={};renderCo()}
+async function coApriCantiere(id,giorno,al){try{S.co=await api("str_costi_cantiere",undefined,`&id=${id}`)}catch(err){strErr(err);return}S.coG=null;renderCo();const d=giorno||(S.co.date.length?S.co.date[0].data:"");if(d||giorno===undefined&&S.co.date.length)coApriGiorno(d,al)}
+async function coApriGiorno(d,al){try{S.coG=await api("str_costi_giorno",undefined,`&id=${S.co.cantiere.id}&data=${d}${al?"&al="+al:""}${d&&!al&&S.coF.prec?"&prec=1":""}`)}catch(err){strErr(err);return}S.coEv={};S.coAp=new Set();renderCo()}
 function coLeggi(){document.querySelectorAll("[data-coq]").forEach(i=>{const r=S.coG.contabilita[+i.dataset.coq];const n=parseImp(i.value);if(!isNaN(n)){r.quantita=n;r.importo=Math.round(n*r.netto*100)/100}});
   S.coEv=S.coEv||{};document.querySelectorAll("[data-coev]").forEach(i=>{const v=i.value.trim(),n=v===""?0:parseImp(v);S.coEv[i.dataset.coev]={q:isNaN(n)?0:n,data:i.dataset.coevd,nome:i.dataset.coevn}})}
 /* righe di costo da salvare con la contabilità: quelle a video e quelle già contabilizzate qui ma non a video */
@@ -5301,12 +5314,15 @@ async function coValida(){const G=S.coG,C=S.co;if(!G.contabilita.length){toast("
   $("coValForm").onsubmit=async e=>{e.preventDefault();const bt=e.submitter;if(bt)bt.disabled=true;
     try{await coSalva(true);const r=await api("str_contabilita_valida",{cantiereId:C.cantiere.id,data:G.data,sal:+$("coValSal").value,aq:$("coValAq").value,att:$("coValAtt").value});d.close();
       toast(`Contabilità validata → ${r.numero}${r.nuovo?" (nuovo documento)":""}${r.evaso?` · ${r.evaso} era già tutto evaso da un SAL`:""}`,7000);await coRicarica()}catch(err){if(bt)bt.disabled=false;await ask(err.message||String(err),"OK",true)}}}
-$("scoBox2").addEventListener("click",async e=>{const dc=e.target.closest("[data-codoc]");if(dc){e.preventDefault();S.md=S.md||{F:{stato:"aperti"},ed:null};S.md.apri={id:+dc.dataset.codoc};showView("strdoc");return}const b=e.target.closest("[data-cok],[data-cokd],[data-cod],button,a");if(!b)return;
+$("scoBox2").addEventListener("click",async e=>{const dc=e.target.closest("[data-codoc]");if(dc){e.preventDefault();coApriDoc("strdoc",dc.dataset.codoc);return}const b=e.target.closest("[data-cok],[data-cokd],[data-cod],button,a");if(!b)return;
   if(b.dataset.comodo){S.coF.modo=b.dataset.comodo;coApri();return}
   if(b.dataset.cok){coApriCantiere(+b.dataset.cok);return}
-  if(b.dataset.cokd){coApriCantiere(+b.dataset.cokd,S.coF.data);return}
+  if(b.dataset.cokd){coApriCantiere(+b.dataset.cokd,S.coF.data,S.coF.al);return}
+  if(b.id==="coPVai"){const d=$("coPDal").value,a=coPeriodo(d,$("coPAl").value);if(!d){toast("Indica l'inizio del periodo.");return}coApriGiorno(d,a);return}
+  if(b.dataset.codet!==undefined){const k=b.dataset.codet;S.coAp.has(k)?S.coAp.delete(k):S.coAp.add(k);renderCo();return}
+  if(b.id==="coDetTutti"){const K=[...document.querySelectorAll("[data-codet]")].map(x=>x.dataset.codet);const tutti=K.every(k=>S.coAp.has(k));S.coAp=tutti?new Set():new Set(K);renderCo();return}
   if(b.dataset.cod!==undefined){coApriGiorno(b.dataset.cod);return}
-  if(b.dataset.psapri){e.preventDefault();psApriDoc(+b.dataset.psapri);return}
+  if(b.dataset.psapri){e.preventDefault();coApriDoc("strprest",b.dataset.psapri);return}
   if(b.dataset.conuova){await psTabelle().catch(()=>{});S.psDoc={id:0,cantiereId:S.co.cantiere.id,data:S.coG.data,descrizione:"",note:"",righe:[],versione:0,modifica:true};showView("strprestazioni");renderPsDoc();return}
   if(b.dataset.codel!==undefined){coLeggi();S.coG.contabilita.splice(+b.dataset.codel,1);renderCo();return}
   if(b.dataset.cotutto){coLeggi();const i=document.querySelector(`[data-coev="${CSS.escape(b.dataset.cotutto)}"]`);S.coEv[b.dataset.cotutto]={q:+b.dataset.cores,data:i.dataset.coevd,nome:i.dataset.coevn};renderCo();return}
@@ -5319,7 +5335,8 @@ $("scoBox2").addEventListener("click",async e=>{const dc=e.target.closest("[data
     try{await api("str_contabilita_riapri",{cantiereId:S.co.cantiere.id,data:S.coG.data});toast("Contabilità riaperta");await coRicarica()}catch(err){strErr(err)}}});
 $("scoBox2").addEventListener("change",e=>{const t=e.target;
   if(t.id==="coCon"){S.coF.con=t.checked;coApri()}
-  if(t.id==="coDataG"&&t.value){S.coF.data=t.value;coApri()}
+  if(t.id==="coDataG"&&t.value){S.coF.data=t.value;if(S.coF.al&&S.coF.al.slice(0,7)!==t.value.slice(0,7)||S.coF.al<=t.value)S.coF.al="";coApri()}
+  if(t.id==="coDataA"){S.coF.al=coPeriodo(S.coF.data,t.value);coApri()}
   if(t.id==="coEvase"){coLeggi();S.coF.evase=t.checked;renderCo()}
   if(t.id==="coPrec"){coLeggi();const ev=S.coEv;S.coF.prec=t.checked;coApriGiorno(S.coG.data).then(()=>{S.coEv=Object.assign(S.coEv||{},ev);renderCo()})}
   if(t.dataset.coev!==undefined)coLeggi();

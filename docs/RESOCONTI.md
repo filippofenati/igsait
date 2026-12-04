@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v174 — 04/12/2026 — Costi e contabilità: periodo e documenti delle voci di costo
+
+- **Periodo**: oltre al singolo giorno si può scegliere un periodo, sempre dentro lo stesso mese e anno. In «Per giorno» ci sono Dal e Al (se la fine cade in un altro mese viene portata all'ultimo giorno del mese, con un avviso); nel cantiere c'è il riquadro «Periodo» sotto l'elenco dei giorni. Il periodo serve per consultare costi, contabilità e analisi: la contabilità si compila e si valida sempre giorno per giorno.
+- **Voci di costo**: con ▸ accanto a una voce si vedono i documenti prestazione che l'hanno generata (data, numero, quantità, importo; anche le ore scelte dalla control room). «Apri / chiudi tutte» le espande tutte insieme.
+- **Aprire i documenti**: cliccando un documento (nella voce di costo, nella colonna Documenti o tra gli ordini e documenti del cantiere) si apre in un'altra finestra del browser; la pagina dei costi resta dov'era.
+
 ## v173 — 04/12/2026 — Menu: voci doppie e togliere una voce
 
 - Le voci doppie non erano normali: «Mezzi GPS (Record)» e «Gasolio» erano sia in Personale → Presenze sia in Operativo. Ora sono solo in Operativo, quindi anche l'editor dei menu non le mostra più doppie.

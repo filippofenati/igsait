@@ -203,10 +203,12 @@ function str_meteo_svg(array $m, string $titolo): string
  * Costi registrati sul cantiere (nel giorno $data, o in tutto se null): righe dei documenti prestazione valorizzate con i costi orari del mese
  * (dipendenti, mezzi, attrezzature) e con il costo unitario dei documenti per materiali e noleggi.
  */
-function str_costi_cantiere(int $kid, ?string $data): array
+function str_costi_cantiere(int $kid, ?string $data, ?string $al = null): array
 {
-    $az = AZ();
-    $w = 'p.cantiere_id = ?' . ($data ? ' AND p.data = ?' : ''); $par = $data ? [$kid, $data] : [$kid];
+    $az = AZ(); $per = $data && $al && $al !== $data;   // periodo (dal $data al $al, nello stesso mese): solo consultazione
+    $fd = fn(string $c) => $data ? ($per ? " AND $c BETWEEN ? AND ?" : " AND $c = ?") : '';
+    $w = 'p.cantiere_id = ?' . $fd('p.data'); $par = $data ? ($per ? [$kid, $data, $al] : [$kid, $data]) : [$kid];
+    $chiaveData = $per ? null : $data;
     $st = db()->prepare("SELECT r.*, p.data, p.id pid, p.anno, p.numero, YEAR(p.data) a, MONTH(p.data) m,
         CONCAT(d.cognome, ' ', d.nome) nominativo, mz.codice mz_cod, mz.descrizione mz_desc, at.codice at_cod, at.descrizione at_desc, ar.codice ar_cod, ar.descrizione ar_desc, f.ragione_sociale forn,
         CASE r.tipo
@@ -221,7 +223,7 @@ function str_costi_cantiere(int $kid, ?string $data): array
     $st->execute($par);
     $sez = ['personale' => [], 'mezzo' => [], 'attrezzatura' => [], 'materiale' => [], 'noleggio' => []]; $mancano = 0;
     // ore del personale scelte dalla control room (per dipendente, giorno e cantiere): sostituiscono quelle dei documenti prestazione
-    $sc = db()->prepare('SELECT dipendente_id, data, SUM(ore) ore FROM str_ore_scelte WHERE cantiere_id = ?' . ($data ? ' AND data = ?' : '') . ' GROUP BY dipendente_id, data'); $sc->execute($par);
+    $sc = db()->prepare('SELECT dipendente_id, data, SUM(ore) ore FROM str_ore_scelte WHERE cantiere_id = ?' . $fd('data') . ' GROUP BY dipendente_id, data'); $sc->execute($par);
     $scelte = []; foreach ($sc as $x) $scelte[$x['dipendente_id'] . '|' . $x['data']] = (float)$x['ore']; $usate = [];
     foreach ($st as $r) {
         $ore = in_array($r['tipo'], ['personale', 'mezzo', 'attrezzatura'], true);
@@ -233,15 +235,17 @@ function str_costi_cantiere(int $kid, ?string $data): array
             $t = $r['tariffa'] === null ? null : (float)$r['tariffa']; if ($t === null) $mancano++;
             $x = &$sez[$r['tipo']][$k];
             $x = ($x ?? ['nome' => $nome, 'mese' => sprintf('%02d/%d', $r['m'], $r['a']), 'quantita' => 0.0, 'um' => 'H', 'costoUnitario' => $t, 'importo' => 0.0, 'documenti' => [], 'oreScelte' => 0,
-                'chiave' => $data ? $r['tipo'] . '|' . ($r['dipendente_id'] ?: ($r['mezzo_id'] ?: $r['attrezzatura_id'])) . '|' . $data : null, 'data' => $data]);
+                'chiave' => $chiaveData ? $r['tipo'] . '|' . ($r['dipendente_id'] ?: ($r['mezzo_id'] ?: $r['attrezzatura_id'])) . '|' . $chiaveData : null, 'data' => $chiaveData, 'dettaglio' => []]);
             if (!empty($r['scelta'])) $x['oreScelte'] = 1;
             $x['quantita'] += (float)$r['quantita']; $x['importo'] += $t === null ? 0 : $t * (float)$r['quantita'];
-            $x['documenti'][sprintf('P%d/%04d', $r['anno'], $r['numero'])] = (int)$r['pid']; unset($x);
+            $dn = sprintf('P%d/%04d', $r['anno'], $r['numero']); $x['documenti'][$dn] = (int)$r['pid'];
+            $x['dettaglio'][] = ['data' => $r['data'], 'documento' => $dn, 'id' => (int)$r['pid'], 'quantita' => (float)$r['quantita'], 'importo' => $t === null ? null : round($t * (float)$r['quantita'], 2), 'scelta' => !empty($r['scelta']) ? 1 : 0]; unset($x);
         } else {
             $cu = $r['costo_unitario'] === null ? null : (float)$r['costo_unitario']; if ($cu === null) $mancano++;
             $sez[$r['tipo']][] = ['nome' => $r['ar_cod'] ? $r['ar_cod'] . ' · ' . $r['ar_desc'] . ($r['descrizione'] !== '' ? ' — ' . $r['descrizione'] : '') : $r['descrizione'],
                 'origine' => $r['origine'], 'fornitore' => $r['forn'] ?? '', 'documento' => $r['documento'], 'quantita' => (float)$r['quantita'], 'um' => $r['um'], 'costoUnitario' => $cu,
-                'importo' => $cu === null ? 0 : round($cu * (float)$r['quantita'], 2), 'documenti' => [sprintf('P%d/%04d', $r['anno'], $r['numero']) => (int)$r['pid']], 'data' => $r['data'], 'chiave' => 'riga|' . $r['id']];
+                'importo' => $cu === null ? 0 : round($cu * (float)$r['quantita'], 2), 'documenti' => [sprintf('P%d/%04d', $r['anno'], $r['numero']) => (int)$r['pid']], 'data' => $r['data'], 'chiave' => $per ? null : 'riga|' . $r['id'],
+                'dettaglio' => [['data' => $r['data'], 'documento' => sprintf('P%d/%04d', $r['anno'], $r['numero']), 'id' => (int)$r['pid'], 'quantita' => (float)$r['quantita'], 'importo' => $cu === null ? null : round($cu * (float)$r['quantita'], 2), 'scelta' => 0]]];
         }
     }
     // ore scelte di dipendenti che non sono nei documenti prestazione (es. solo timbrature)
@@ -252,8 +256,9 @@ function str_costi_cantiere(int $kid, ?string $data): array
         $t->execute([$az, $dip, (int)substr($g, 0, 4) * 12 + (int)substr($g, 5, 2)]); $t = $t->fetchColumn(); $t = $t === false ? null : (float)$t; if ($t === null) $mancano++;
         $k = "personale|$dip|" . (int)substr($g, 0, 4) . '-' . (int)substr($g, 5, 2);
         $x = &$sez['personale'][$k]; $x = ($x ?? ['nome' => $n, 'mese' => substr($g, 5, 2) . '/' . substr($g, 0, 4), 'quantita' => 0.0, 'um' => 'H', 'costoUnitario' => $t, 'importo' => 0.0, 'documenti' => [], 'oreScelte' => 1,
-            'chiave' => $data ? "personale|$dip|$data" : null, 'data' => $data]);
-        $x['quantita'] += $q; $x['importo'] += $t === null ? 0 : $t * $q; unset($x);
+            'chiave' => $chiaveData ? "personale|$dip|$chiaveData" : null, 'data' => $chiaveData, 'dettaglio' => []]);
+        $x['quantita'] += $q; $x['importo'] += $t === null ? 0 : $t * $q; $x['oreScelte'] = 1;
+        $x['dettaglio'][] = ['data' => $g, 'documento' => '', 'id' => 0, 'quantita' => $q, 'importo' => $t === null ? null : round($t * $q, 2), 'scelta' => 1]; unset($x);
     }
     $out = []; $tot = 0.0;
     foreach ($sez as $tp => $L) {
@@ -262,7 +267,7 @@ function str_costi_cantiere(int $kid, ?string $data): array
         $out[$tp] = ['righe' => $L, 'quantita' => round($q, 3), 'importo' => $i];
     }
     // ricavi: contabilità sulle voci di elenco prezzi (prezzo netto = prezzo × (1 − ribasso))
-    $st = db()->prepare('SELECT c.*, v.codice, v.descrizione, v.um FROM str_contabilita c JOIN str_voci v ON v.id = c.voce_id WHERE c.cantiere_id = ?' . ($data ? ' AND c.data = ?' : '') . ' ORDER BY c.data, c.ordine, c.id');
+    $st = db()->prepare('SELECT c.*, v.codice, v.descrizione, v.um FROM str_contabilita c JOIN str_voci v ON v.id = c.voce_id WHERE c.cantiere_id = ?' . $fd('c.data') . ' ORDER BY c.data, c.ordine, c.id');
     $st->execute($par);
     $cont = array_map(function ($c) { $n = round((float)$c['prezzo'] * (1 - (float)$c['ribasso'] / 100), 4);
         return ['id' => (int)$c['id'], 'data' => $c['data'], 'voceId' => (int)$c['voce_id'], 'codice' => $c['codice'], 'descrizione' => $c['descrizione'], 'um' => $c['um'], 'quantita' => (float)$c['quantita'],

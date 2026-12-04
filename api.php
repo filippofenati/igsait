@@ -4347,9 +4347,9 @@ case 'str_costi_cantiere':
 case 'str_costi_giorno':
     $u = str_richiedi('str_costi', 'L');
     $k = str_cantiere_visibile($u, (int)($_GET['id'] ?? 0));
-    $data = data_iso($_GET['data'] ?? '', 'data');
-    $R = str_costi_cantiere((int)$k['id'], $data ?: null) + ['data' => $data ?: ''];
-    if ($data) {   // righe di costo contabilizzate (in questa contabilità e nelle altre), costi non contabilizzati dei giorni precedenti, stato della validazione
+    $data = data_iso($_GET['data'] ?? '', 'data'); $al = str_costi_al($data, $_GET['al'] ?? '');
+    $R = str_costi_cantiere((int)$k['id'], $data ?: null, $al) + ['data' => $data ?: '', 'al' => $al ?? ''];
+    if ($data && !$al) {   // righe di costo contabilizzate (in questa contabilità e nelle altre), costi non contabilizzati dei giorni precedenti, stato della validazione
         $M = cont_mappa((int)$k['id']); cont_annota($R['costi'], $M, $data);
         $R['precedenti'] = !empty($_GET['prec']) ? cont_precedenti((int)$k['id'], $data, $M) : null;
         $R['validata'] = cont_validata((int)$k['id'], $data);
@@ -4362,17 +4362,17 @@ case 'str_costi_giorno':
 case 'str_costi_data':
     // cantieri con costi (documenti prestazione, ore scelte) o contabilità in un giorno, con i totali e lo stato della contabilità
     $u = str_richiedi('str_costi', 'L');
-    $data = data_iso($_GET['data'] ?? '', 'data') ?: errore('Scegli il giorno.');
+    $data = data_iso($_GET['data'] ?? '', 'data') ?: errore('Scegli il giorno.'); $al = str_costi_al($data, $_GET['al'] ?? ''); $fine = $al ?? $data;
     [$w, $p] = solo_area($u, 'k');
     $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.codice_committente, c.ragione_sociale comm FROM v_cantieri_strade k JOIN clienti c ON c.id = k.committente_id WHERE k.azienda_id = ? AND $w
-        AND (EXISTS (SELECT 1 FROM v_str_prestazioni x WHERE x.cantiere_id = k.id AND x.data = ?) OR EXISTS (SELECT 1 FROM str_contabilita x WHERE x.cantiere_id = k.id AND x.data = ?) OR EXISTS (SELECT 1 FROM str_ore_scelte x WHERE x.cantiere_id = k.id AND x.data = ?))
+        AND (EXISTS (SELECT 1 FROM v_str_prestazioni x WHERE x.cantiere_id = k.id AND x.data BETWEEN ? AND ?) OR EXISTS (SELECT 1 FROM str_contabilita x WHERE x.cantiere_id = k.id AND x.data BETWEEN ? AND ?) OR EXISTS (SELECT 1 FROM str_ore_scelte x WHERE x.cantiere_id = k.id AND x.data BETWEEN ? AND ?))
         ORDER BY k.codice LIMIT 300");
-    $st->execute(array_merge([AZ()], $p, [$data, $data, $data]));
+    $st->execute(array_merge([AZ()], $p, [$data, $fine, $data, $fine, $data, $fine]));
     $L = [];
-    foreach ($st->fetchAll() as $k) { $c = str_costi_cantiere((int)$k['id'], $data); $v = (int)db()->query("SELECT COUNT(*) FROM str_cont_giorni WHERE cantiere_id = {$k['id']} AND data = " . db()->quote($data))->fetchColumn();
+    foreach ($st->fetchAll() as $k) { $c = str_costi_cantiere((int)$k['id'], $data, $al); $v = (int)db()->query("SELECT COUNT(*) FROM str_cont_giorni WHERE cantiere_id = {$k['id']} AND data BETWEEN " . db()->quote($data) . ' AND ' . db()->quote($fine))->fetchColumn();
         $L[] = ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => $k['descrizione'], 'committente' => $k['comm'], 'codiceCommittente' => $k['codice_committente'], 'costi' => $c['totaleCosti'], 'ricavi' => $c['ricavi'],
             'ore' => $c['costi']['personale']['quantita'], 'mancanti' => $c['costiMancanti'], 'contabilita' => count($c['contabilita']), 'validata' => $v]; }
-    json_out(['data' => $data, 'cantieri' => $L]);
+    json_out(['data' => $data, 'al' => $al ?? '', 'cantieri' => $L]);
 
 case 'str_contabilita_valida':
     // valida la contabilità del giorno: numero SAL, accordo quadro e attuativo (devono essere quelli del cantiere) → documento Contabilità
@@ -9177,4 +9177,13 @@ function art_amm_json(int $az): array
         LEFT JOIN articoli_classi c ON c.id = m.classe_id LEFT JOIN articoli_classi s ON s.id = m.sottoclasse_id LEFT JOIN articoli_classi t ON t.id = m.tipologia_id LEFT JOIN voci_spesa v ON v.id = m.voce_spesa_id WHERE a.azienda_id = $az") as $r)
         $o[(int)$r['articolo_id']] = ['classe' => $r['cl'], 'sottoclasse' => $r['scl'], 'tipologia' => $r['tip'], 'voceSpesa' => $r['voce_spesa_id'] ? $r['vcod'] . ' ' . $r['vds'] : null, 'marca' => $r['marca'], 'aggiornato' => $r['aggiornato']];
     return $o;
+}
+
+/** Fine del periodo dei costi: vuota o uguale all'inizio = un solo giorno; altrimenti dopo l'inizio e nello stesso mese e anno. */
+function str_costi_al(?string $dal, $al): ?string
+{
+    $al = data_iso($al ?? '', 'al'); if (!$dal || !$al || $al === $dal) return null;
+    if ($al < $dal) errore('La fine del periodo è prima dell\'inizio.');
+    if (substr($al, 0, 7) !== substr($dal, 0, 7)) errore('Il periodo deve stare nello stesso mese e anno.');
+    return $al;
 }
