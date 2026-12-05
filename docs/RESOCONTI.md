@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v182 — 05/12/2026 — Tipo di allegato nella programmazione e nella prestazione
+
+- Nella programmazione, nel riquadro «Documenti per la squadra», accanto a «Scegli file» c'è ora la scelta **Tipo**: *Documento per la squadra (da leggere)*, *Foto prima dei lavori*, *Foto dopo i lavori*, *Altre foto dei lavori*.
+- Per gli allegati già caricati, sulla riga di ogni file c'è la stessa tendina: si può **cambiare il tipo** in qualsiasi momento.
+- Le foto non sono tra i documenti che il caposquadra deve leggere per la presa in carico. Le *foto prima dei lavori* compaiono nell'app nella pagina della programmazione.
+- Stessa scelta nei documenti della **prestazione**. Il pulsante rapido delle foto della prestazione ora le carica già come *Foto dopo i lavori*.
+- Nessuna modifica al database: il tipo è il campo «tipo di allegato» già esistente, con i tipi di foto creati nella v181.
+
 ## v181 — 05/12/2026 — Programmazione come documento; prestazione completa dall'app (app 1.4.0)
 
 **Programmazione = documento**

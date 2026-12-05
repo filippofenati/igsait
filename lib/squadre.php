@@ -662,6 +662,16 @@ const PRG_TESTA = ['azienda_id', 'data', 'stato', 'cantiere_id', 'area_id', 'not
 /** Ambito e nomi dei tipi di allegato delle foto dei lavori (doc_categorie). */
 const FOTO_AMBITO = 'lavori';
 const FOTO_TIPI = ['pre' => 'Foto prima dei lavori', 'post' => 'Foto dopo i lavori', 'altre' => 'Altre foto dei lavori'];
+/** Allegati con il tipo «foto dei lavori» (nessun tipo = documento): nome del tipo base mostrato nella scelta. */
+const ALL_TIPI_LAVORI = ['str_prog' => 'Documento per la squadra (da leggere)', 'str_prest' => 'Documento'];
+/** Tipi di allegato delle foto dei lavori della divisione corrente (per la scelta nel gestionale). */
+function all_tipi_lavori(): array
+{
+    $az = AZ(); prg_foto_tipo($az, 'pre');   // crea i tipi se mancano
+    $st = db()->prepare('SELECT id, nome FROM doc_categorie WHERE ambito = ? AND divisione_id = ? AND padre_id IS NOT NULL AND attivo = 1 ORDER BY ordine, nome'); $st->execute([FOTO_AMBITO, divisione_di($az, 'strade')]);
+    $k = array_flip(FOTO_TIPI);
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'k' => $k[$r['nome']] ?? ''], $st->fetchAll());
+}
 
 /** v115: programmazione nel motore documenti (testata in md_teste), versioni congelate (validazione, presa in carico), tipi di allegato delle foto dei lavori. */
 function prg_tabelle(PDO $pdo, string $T): void

@@ -1086,7 +1086,7 @@ case 'allegato_carica':
             'text/plain' => 'txt', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'application/octet-stream' => 'bin'];
     }
     elseif (allegato_extra_richiedi($u, $tipo, $ref, 'M')) {
-        $tipoAll = null;
+        $tipoAll = isset(ALL_TIPI_LAVORI[$tipo]) ? tipo_documento_valido($_POST['tipoAllegato'] ?? 0, FOTO_AMBITO) : null;   // programmazione e prestazione: documento o foto dei lavori
         $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'application/vnd.ms-excel.sheet.macroEnabled.12' => 'xlsm',
             'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg', 'text/plain' => 'txt', 'text/csv' => 'csv', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip',
@@ -6657,7 +6657,14 @@ case 'all_elenco':
     $l = allegato_extra_liv($u, $tipo, $ref);
     if ($l === null) errore('Tipo di allegato non valido.');
     if ($l === 'N') errore('Non hai accesso a questi documenti.', 403);
-    json_out(['allegati' => array_map('allegato_json', allegati_di($tipo, $ref)), 'modifica' => $l === 'M']);
+    json_out(['allegati' => array_map('allegato_json', allegati_di($tipo, $ref)), 'modifica' => $l === 'M'] + (isset(ALL_TIPI_LAVORI[$tipo]) ? ['tipi' => all_tipi_lavori(), 'tipoBase' => ALL_TIPI_LAVORI[$tipo]] : []));
+
+case 'all_tipo':
+    // tipo di un allegato della programmazione o della prestazione: documento (nessun tipo) o foto dei lavori (prima, dopo, altre)
+    $u = richiedi(); $in = input(); $a = db()->query('SELECT * FROM allegati WHERE id = ' . (int)($in['id'] ?? 0))->fetch(); if (!$a || !isset(ALL_TIPI_LAVORI[$a['tipo']])) errore('Allegato non trovato.', 404);
+    if (allegato_extra_liv($u, $a['tipo'], (int)$a['ref_id']) !== 'M') errore('Non hai i permessi.', 403);
+    db()->prepare('UPDATE allegati SET categoria_id = ? WHERE id = ?')->execute([tipo_documento_valido($in['tipoAllegato'] ?? 0, FOTO_AMBITO), $a['id']]);
+    registra('all_tipo', "allegato {$a['id']}"); json_out(['ok' => true]);
 
 /* ================= richieste d'acquisto (RdA) ================= */
 case 'rda_dati':

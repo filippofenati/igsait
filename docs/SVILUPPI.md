@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v182 — 05/12/2026 — Tipo di allegato per str_prog / str_prest (schema 115)
+
+- `allegato_carica`: per i tipi in `ALL_TIPI_LAVORI` (str_prog, str_prest) accetta `tipoAllegato` validato con `tipo_documento_valido(…, FOTO_AMBITO)`; nessun tipo = documento.
+- `all_elenco` restituisce anche `tipi` (`all_tipi_lavori()`: id, nome, k pre/post/altre) e `tipoBase`; nuova azione `all_tipo` (id, tipoAllegato) con controllo `allegato_extra_liv` = M.
+- Gestionale: `allCarica` mostra la tendina Tipo per il caricamento e una per riga per riclassificare; il caricamento rapido foto della prestazione usa il tipo «post».
+
 ### v181 — 05/12/2026 — Programmazione nel motore documenti; prestazione completa dall'app (schema 115)
 - **Schema 115** (`prg_tabelle` in lib/squadre.php): genere `programmazione` in `DOC_GENERI` (tipo PRG, divisione Strade): `riorg_genere` porta in `md_teste` azienda, data, stato, cantiere, area, note, creato/aggiornato; `str_prog_squadre.testa_id` (unico, FK a cascata); vista `v_str_prog_squadre` con le colonne di prima più `doc_anno`, `doc_numero` (opzione `alias` di `DOC_GENERI` perché `numero` resta il numero della squadra nel giorno). Indice `md_teste (tipo_id, data)`.
 - Letture da `v_str_prog_squadre` in tutto il programma; scritture con `prog_scrivi()` (testata dalla vista aggiornabile, dati propri sulla tabella), `prog_crea()` (`gen_scrivi`), `prog_elimina()` (cancella la testata, a cascata la squadra e le righe figlie); «Azzera» cancella le testate PRG.
@@ -954,6 +960,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v182 | 05/12/2026 | 115 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
 | v181 | 05/12/2026 | 115 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/presenze.php, lib/record.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php, lib/squadretipo.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |

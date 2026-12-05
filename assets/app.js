@@ -5106,7 +5106,7 @@ function renderPsDoc(){
     ${["materiale","noleggio"].map(sez).join("")}
     ${(D.documentiMag||[]).length?`<div class="wide"><b style="font-size:13px">Documenti di magazzino</b> <span class="note">(generati al salvataggio: scarico del furgone al cantiere per il materiale usato, lista di rientro al magazzino per quello rimasto sul furgone)</span><br>${D.documentiMag.map(x=>`<a class="btn small" href="#" data-psmd="${x.id}">${esc(x.numero)} · ${esc(x.tipo)} (${esc(x.statoNome)})</a>`).join(" ")}</div>`:""}
     ${(D.schede||[]).length?`<div class="wide"><b style="font-size:13px">Schede di sicurezza del giorno</b> ${D.schede.map(x=>`<a class="btn small" href="api.php?a=sic_scheda&id=${x.id}" target="_blank" rel="noopener">${esc(x.titolo)} · ${esc(x.dipendente)} ${esc(x.ora)}${x.esito==="con_no"?" ⚠":""}</a>`).join(" ")}</div>`:""}
-    ${D.id&&!ro?`<div class="wide" style="border:1px dashed var(--accent);border-radius:10px;padding:8px"><b style="font-size:13px">📷 Foto delle lavorazioni</b> <span class="note">(dal telefono si apre la fotocamera)</span><div class="actions" style="justify-content:flex-start;margin-top:4px"><input type="file" id="psFoto" accept="image/*" capture="environment" multiple><button class="btn" type="button" id="psFotoUp">Carica le foto</button></div></div>`:""}
+    ${D.id&&!ro?`<div class="wide" style="border:1px dashed var(--accent);border-radius:10px;padding:8px"><b style="font-size:13px">📷 Foto dopo i lavori</b> <span class="note">(dal telefono si apre la fotocamera; il tipo si può cambiare nei documenti qui sotto)</span><div class="actions" style="justify-content:flex-start;margin-top:4px"><input type="file" id="psFoto" accept="image/*" capture="environment" multiple><button class="btn" type="button" id="psFotoUp">Carica le foto</button></div></div>`:""}
     <label class="wide">Note<textarea id="psNote" rows="2" ${ro?"disabled":""}>${esc(D.note||"")}</textarea></label>
     ${D.id?`<div class="wide" id="stAll"></div>`:`<p class="note wide">Salva per caricare foto e documenti.</p>`}
     <div class="actions wide">${D.id&&!ro?`<button class="btn danger" type="button" id="psDel">Elimina</button><button class="btn" type="button" id="psCopia" title="Nuovo documento con le stesse righe, per un altro giorno">Copia su un altro giorno</button>`:""}<button class="btn back" type="button" id="psBack2">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
@@ -5157,7 +5157,7 @@ async function psClick(e,b){const D=S.psDoc;if(!D)return;
     D.righe=D.righe.filter(x=>x!==r&&x!==m);renderPsDoc();return}
   if(b.dataset.pskid){psLeggi();D.cantiereId=+b.dataset.pskid;renderPsDoc();return}
   if(b.id==="psMeteo"){e.preventDefault();try{const r=await api("str_prestazione_meteo",{id:D.id});if(r.meteoErrore)toast("Meteo: "+r.meteoErrore,7000);psApriDoc(D.id)}catch(err){strErr(err)}return}
-  if(b.id==="psFotoUp"){const f=$("psFoto").files;if(!f.length){toast("Scatta o scegli le foto");return}b.disabled=true;try{await caricaFile("str_prest",D.id,f);toast(`${f.length} foto caricate`);strAllegati("str_prest",D.id);$("psFoto").value=""}catch(err){strErr(err)}b.disabled=false;return}
+  if(b.id==="psFotoUp"){const f=$("psFoto").files;if(!f.length){toast("Scatta o scegli le foto");return}b.disabled=true;try{await caricaFile("str_prest",D.id,f,((S.allTipiLavori||[]).find(t=>t.k==="post")||{}).id||0);toast(`${f.length} foto caricate`);strAllegati("str_prest",D.id);$("psFoto").value=""}catch(err){strErr(err)}b.disabled=false;return}
   if(b.id==="psCopia"){psLeggi();S.psDoc={...clone(D),id:0,numero:"",data:"",meteo:null,meteoErrore:"",ore:[],versione:0,righe:D.righe.map(r=>({...r,id:0}))};renderPsDoc();toast("Copia pronta: scegli la data e salva");return}
   if(b.id==="psDel"){if(!(await ask(`Eliminare il documento ${D.numero} con i suoi allegati?`,"Elimina")))return;try{await api("str_prestazione_elimina",{id:D.id});S.psDoc=null;psApri()}catch(err){strErr(err)}}}
 $("sprsBox").addEventListener("input",e=>{const t=e.target;if(t.id!=="psKq")return;const q=t.value.trim().toLowerCase();if(q.length<2){$("psKr").innerHTML="";return}
@@ -5778,12 +5778,16 @@ function allBoxHtml(tipo,ref,titolo){return `<div class="wide allbox" data-allbo
 async function allCarica(box){
   const [tipo,ref]=box.dataset.allbox.split("|");const tit=box.querySelector("b")?.outerHTML||"";
   try{const d=await api("all_elenco",undefined,`&tipo=${tipo}&ref=${ref}`);
-    box.innerHTML=`${tit}${listaAllegati(d.allegati,d.modifica,false)}${d.modifica?`<div class="actions" style="justify-content:flex-start;margin-top:6px"><input type="file" multiple data-libero="1" data-allf="1"><button class="btn small" type="button" data-allup="1">Carica</button></div>`:""}`;
+    if(d.tipi)S.allTipiLavori=d.tipi;
+    const opz=sel=>[`<option value="0">${esc(d.tipoBase||"Documento")}</option>`,...(d.tipi||[]).map(t=>`<option value="${t.id}" ${t.id===sel?"selected":""}>${esc(t.nome)}</option>`)].join("");
+    box.innerHTML=`${tit}${listaAllegati(d.allegati,d.modifica,false)}${d.modifica?`<div class="actions" style="justify-content:flex-start;margin-top:6px;flex-wrap:wrap">${d.tipi?`<label style="font-size:13px">Tipo <select data-alltipo="1">${opz(0)}</select></label>`:""}<input type="file" multiple data-libero="1" data-allf="1"><button class="btn small" type="button" data-allup="1">Carica</button></div>`:""}`;
+    if(d.tipi&&d.modifica)box.querySelectorAll(".att .row").forEach((r,i)=>{const a=d.allegati[i];if(!a)return;const p=r.querySelector(".pill.tip");if(p)p.remove();r.querySelector(".actions").insertAdjacentHTML("afterbegin",`<select data-allcambia="${a.id}" title="Tipo di allegato" style="max-width:220px">${opz(a.tipoAllegatoId)}</select>`)});
   }catch(err){box.innerHTML=`${tit}<p class="note">${esc(err.message)}</p>`}
 }
+document.addEventListener("change",async e=>{const sel=e.target.closest("[data-allcambia]");if(!sel)return;const box=sel.closest("[data-allbox]");try{await api("all_tipo",{id:+sel.dataset.allcambia,tipoAllegato:+sel.value});toast("Tipo aggiornato");if(box)allCarica(box)}catch(err){toast(err.message);if(box)allCarica(box)}});
 function allCaricaTutti(root){(root||document).querySelectorAll("[data-allbox]").forEach(allCarica)}
 document.addEventListener("click",async e=>{const box=e.target.closest("[data-allbox]");if(!box)return;const b=e.target.closest("button");if(!b)return;const [tipo,ref]=box.dataset.allbox.split("|");
-  if(b.dataset.allup){e.stopPropagation();const f=box.querySelector("[data-allf]").files;if(!f.length){toast("Scegli i file");return}b.disabled=true;try{await caricaFile(tipo,+ref,f);toast("Documenti caricati");allCarica(box)}catch(err){toast(err.message,7000)}b.disabled=false}
+  if(b.dataset.allup){e.stopPropagation();const f=box.querySelector("[data-allf]").files;if(!f.length){toast("Scegli i file");return}b.disabled=true;try{await caricaFile(tipo,+ref,f,+((box.querySelector("[data-alltipo]")||{}).value||0)||0);toast("Documenti caricati");allCarica(box)}catch(err){toast(err.message,7000)}b.disabled=false}
   if(b.dataset.adel){e.stopPropagation();if(!(await ask("Eliminare il documento?","Elimina")))return;try{await api("allegato_elimina",{id:+b.dataset.adel});toast("Documento eliminato");allCarica(box)}catch(err){toast(err.message,7000)}}},true);
 
 /* ---------- fornitori ---------- */
