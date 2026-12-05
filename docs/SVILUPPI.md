@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v184 — 05/12/2026 — App 1.4.1: foto grandi e visore (schema 115)
+
+- `app/app.css`: `.foto` griglia a 2 colonne, immagini 4:3; `#visore`. `app/app.js`: `visore(U,i)` (pointer events: pinch, pan, doppio tocco, swipe), click delegato su `.foto img`. Cache `igsa-app-7`, `?v=` css 4 / js 7.
+
 ### v183 — 05/12/2026 — Intestazione squadra della programmazione (schema 115)
 
 - `pgRender`: titolo in `.pg-sqt` (flex 1 1 320px, min 240px), numero PRG come pill accanto al codice; stato, avvisi, RM e azioni in `.pg-sqst` (flex-wrap, a destra). Solo assets/app.js e app.css.
@@ -964,6 +968,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v184 | 05/12/2026 | 115 | app/app.css, app/app.js, app/index.html, app/sw.js |
 | v183 | 05/12/2026 | 115 | assets/app.css, assets/app.js, index.html, lib/core.php |
 | v182 | 05/12/2026 | 115 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |
 | v181 | 05/12/2026 | 115 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/presenze.php, lib/record.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php, lib/squadretipo.php |

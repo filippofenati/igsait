@@ -26,6 +26,11 @@ label{display:block;font-size:15px;color:#5d6b73;margin-top:8px}
 .fatto{font-size:72px;line-height:1}.giro{width:56px;height:56px;border:6px solid #e1eef1;border-top-color:#0f4c5c;border-radius:50%;margin:16px auto;animation:g 1s linear infinite}@keyframes g{to{transform:rotate(360deg)}}
 .riga{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #eef1f3}.riga:first-child{border-top:0}
 .pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;background:#e1eef1;color:#0f4c5c}.pill.avv{background:#fff1dc;color:#9a5b00}.pill.ko{background:#fde4e2;color:#b3261e}
-.foto{display:flex;gap:8px;flex-wrap:wrap}.foto img{width:88px;height:88px;object-fit:cover;border-radius:10px}
+.foto{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0}.foto>div{width:100%}.foto img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;cursor:zoom-in;background:#e8eef0}
+#visore{position:fixed;inset:0;z-index:999;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+#visore img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-drag:none}
+#visore button{position:absolute;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:30px;width:56px;height:56px;line-height:56px;padding:0}
+#visore .vx{top:calc(12px + env(safe-area-inset-top));right:12px}#visore .vp{left:10px;top:50%;margin-top:-28px}#visore .vn{right:10px;top:50%;margin-top:-28px}
+#visore .vc{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff;font-size:15px;opacity:.8}
 .indietro{background:none;border:0;color:#0f4c5c;font-size:17px;font-weight:700;padding:6px 0;margin-bottom:6px;cursor:pointer}
 .viewer img{max-width:100%;border-radius:8px}

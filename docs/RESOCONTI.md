@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v184 — 05/12/2026 — Foto grandi e visore nell'app (app 1.4.1)
+
+- Nell'app le foto (prima dei lavori, dopo i lavori, altre) non sono più miniature da 88 pixel: sono **due per riga** e occupano tutta la larghezza.
+- **Toccando una foto si apre a schermo intero** su fondo nero. Si ingrandisce con **due dita** o con un **doppio tocco**, e da ingrandita si sposta col dito. Si passa alla foto successiva scorrendo di lato o con le frecce ‹ ›, e si chiude con ✕.
+- Le foto restano salvate a 1600 pixel, quindi ingrandendole si leggono anche i dettagli.
+
 ## v183 — 05/12/2026 — Impaginazione dell'intestazione della squadra nella programmazione
 
 - L'intestazione della squadra non si schiaccia più quando, dopo la validazione, compaiono stato, SIV e pulsanti: codice del cantiere, ODL e numero PRG restano su una riga e la descrizione sotto, a tutta larghezza.

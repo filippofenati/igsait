@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.4.0";
+const VERSIONE = "1.4.1";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -669,6 +669,36 @@ function anomaliaFoto() {
   $("avanti").onclick = anomaliaRiepilogo;
 }
 /* foto ridotte (lato lungo 1600 px) per inviarle anche con poca rete */
+/* ---------------- visore delle foto: tocca una foto per vederla a schermo intero; due dita o doppio tocco per ingrandire ---------------- */
+document.addEventListener("click", e => { const im = e.target.closest(".foto img"); if (!im || e.target.closest("button")) return; const L = [...document.querySelectorAll("#app .foto img, .foto img")].filter((x, i, a) => a.indexOf(x) === i); visore(L.map(x => x.src), L.indexOf(im)) });
+function visore(U, i) {
+  let v = document.getElementById("visore"); if (v) v.remove();
+  v = document.createElement("div"); v.id = "visore"; v.className = "no-tr";
+  v.innerHTML = `<img alt=""><button class="vx" aria-label="chiudi">✕</button>${U.length > 1 ? `<button class="vp" aria-label="precedente">‹</button><button class="vn" aria-label="successiva">›</button><div class="vc"></div>` : ""}`;
+  document.body.appendChild(v); const img = v.querySelector("img"); let z = { s: 1, x: 0, y: 0 }, P = new Map(), g = null, tap = 0;
+  const applica = () => { img.style.transform = `translate(${z.x}px,${z.y}px) scale(${z.s})` };
+  const mostra = k => { i = (k + U.length) % U.length; img.src = U[i]; z = { s: 1, x: 0, y: 0 }; applica(); const c = v.querySelector(".vc"); if (c) c.textContent = `${i + 1} / ${U.length}` };
+  const chiudi = () => { v.remove(); document.removeEventListener("keydown", tasti) };
+  const tasti = e => { if (e.key === "Escape") chiudi(); if (e.key === "ArrowLeft") mostra(i - 1); if (e.key === "ArrowRight") mostra(i + 1) };
+  document.addEventListener("keydown", tasti);
+  v.querySelector(".vx").onclick = chiudi; if (U.length > 1) { v.querySelector(".vp").onclick = () => mostra(i - 1); v.querySelector(".vn").onclick = () => mostra(i + 1) }
+  // zoom attorno a un punto dello schermo (px,py) portando la scala a s
+  const zoomA = (s, px, py) => { const r = img.getBoundingClientRect(), b = img.offsetLeft, c = img.offsetTop; s = Math.max(1, Math.min(6, s));
+    const ix = (px - r.left) / z.s, iy = (py - r.top) / z.s; z.x = px - b - ix * s; z.y = py - c - iy * s; z.s = s; if (s === 1) { z.x = 0; z.y = 0 } applica() };
+  img.addEventListener("pointerdown", e => { img.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 2) { const [a, b] = [...P.values()]; g = { d: Math.hypot(a.x - b.x, a.y - b.y), s: z.s } } else g = { px: e.clientX, py: e.clientY, x: z.x, y: z.y, t: Date.now(), mosso: false } });
+  img.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (P.size === 2 && g && g.d) { const [a, b] = [...P.values()]; zoomA(g.s * Math.hypot(a.x - b.x, a.y - b.y) / g.d, (a.x + b.x) / 2, (a.y + b.y) / 2) }
+    else if (P.size === 1 && g && !g.d) { const dx = e.clientX - g.px, dy = e.clientY - g.py; if (Math.abs(dx) + Math.abs(dy) > 8) g.mosso = true; if (z.s > 1) { z.x = g.x + dx; z.y = g.y + dy; applica() } } });
+  const fine = e => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId);
+    if (P.size === 0 && g && !g.d) { const dx = e.clientX - g.px;
+      if (z.s === 1 && g.mosso && Math.abs(dx) > 60 && U.length > 1) mostra(i + (dx < 0 ? 1 : -1));   // scorri per cambiare foto
+      else if (!g.mosso) { const ora = Date.now(); if (ora - tap < 320) { zoomA(z.s > 1 ? 1 : 2.5, e.clientX, e.clientY); tap = 0 } else tap = ora } }
+    if (P.size < 2 && g && g.d) g = null };
+  img.addEventListener("pointerup", fine); img.addEventListener("pointercancel", fine);
+  v.addEventListener("click", e => { if (e.target === v) chiudi() });
+  mostra(i);
+}
 function riduci(f) {
   return new Promise(ok => {
     const u = URL.createObjectURL(f), im = new Image();

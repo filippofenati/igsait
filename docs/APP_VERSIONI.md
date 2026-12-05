@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.4.1 | v184 | 05/12/2026 | Foto più grandi (due per riga) e visore a schermo intero: tocca una foto per aprirla, due dita o doppio tocco per ingrandire, scorri o frecce per passare alla successiva |
 | 1.4.0 | v181 | 05/12/2026 | Prestazione completa: persone, mezzi e attrezzature dall'anagrafica con «chi lo usa», materiali dal furgone con rientro al magazzino, foto dopo i lavori e altre foto, stato provvisoria/definitiva; foto prima dei lavori; avviso di programmazione cambiata dopo la presa in carico |
 | 1.3.1 | v180.2 | 05/12/2026 | Il foglio della segnaletica si apre dentro l'app installata (prima apriva il browser) |
 | 1.3.0 | v180, v180.1 | 05/12/2026 | Foglio della segnaletica (schemi con i km dei punti, cartelli prima del cantiere sotto lo schema, posizionamento, barriere, indicazioni) al posto dei singoli schemi |
