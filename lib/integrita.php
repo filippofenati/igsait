@@ -95,6 +95,10 @@ const USI_RECORD = [
         ['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'],
         ['richiesta_righe', 'articolo_id = ?', 'riga di richiesta extra', 'righe di richieste extra'],
         ['rda_righe', 'articolo_id = ?', 'riga di richiesta d\'acquisto', 'righe di richieste d\'acquisto'],
+        ['str_listino_righe', 'voce_id = ?', 'riga di listino (elenco prezzi)', 'righe di listino (elenco prezzi)'],
+        ['str_contabilita', 'voce_id = ?', 'riga di contabilità', 'righe di contabilità'],
+        ['md_righe', 'voce_id = ?', 'riga di documento con la voce di elenco prezzi', 'righe di documenti con la voce di elenco prezzi'],
+        ['sto_cont_righe', 'articolo_id = ?', 'riga dello storico contabilità del committente', 'righe dello storico contabilità del committente'],
         ['allegati_link', "oggetto = 'articolo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'servizi' => [

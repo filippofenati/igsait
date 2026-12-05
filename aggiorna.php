@@ -144,6 +144,19 @@ case 'diagnosi':
     $R['registro'] = $pdo->query("SELECT ts, azione, LEFT(dettaglio, 200) d FROM registro WHERE azione LIKE 'posta%' OR (azione = 'errore' AND dettaglio LIKE 'posta%') ORDER BY id DESC LIMIT 15")->fetchAll();
     esci(['ok' => true] + $R);
 
+case 'storico_cont':
+    // storico contabilità del committente: importazione a lotti dello stesso file che si carica dal gestionale (inizio, lotto, chiudi)
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    @set_time_limit(300);
+    try {
+        $f = (string)($in['fase'] ?? '');
+        if ($f === 'inizio') esci(['ok' => true, 'id' => sto_importa_inizio((int)$in['azienda_id'], (int)$in['committente_id'], (string)($in['file'] ?? ''), (string)($in['impronta'] ?? ''), 'aggiornamento')]);
+        if ($f === 'lotto') esci(['ok' => true, 'n' => sto_importa_lotto((int)$in['id'], (array)($in['rapportini'] ?? []), 'aggiornamento')]);
+        if ($f === 'chiudi') esci(['ok' => true] + sto_importa_chiudi((int)$in['id']));
+        esci(['ok' => false, 'errore' => 'fase non valida'], 400);
+    } catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); }
+
 case 'importa_strade':
     // importazione dati della divisione Strade (elenco cantieri del gestionale o listino): stessa logica dell'importazione dal programma
     if (!defined('PREVISTO')) define('PREVISTO', 1);

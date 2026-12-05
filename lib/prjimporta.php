@@ -345,7 +345,8 @@ function prji_articoli(int $az, bool $scrivi, string $chi, callable $riga): arra
         foreach (prji_righe($tb) as $d) if ((string)($d[$cd] ?? '') >= PRJI_ART_DAL) $usati[(string)($d[$ca] ?? '')] = 1;
     $G = []; foreach ($pdo->query("SELECT a.*, m.classe_id, m.sottoclasse_id, m.tipologia_id, m.voce_spesa_id, m.marca, m.articolo_id amm FROM articoli a LEFT JOIN articoli_amm m ON m.articolo_id = a.id WHERE a.azienda_id = $az") as $r) $G[$r['codice']] = $r;
     $AF = []; foreach ($pdo->query("SELECT x.* FROM articoli_fornitori x JOIN articoli a ON a.id = x.articolo_id WHERE a.azienda_id = $az") as $r) $AF[$r['articolo_id'] . '-' . $r['fornitore_id']] = $r;
-    $insA = $pdo->prepare('INSERT INTO articoli (azienda_id, codice, descrizione, um, categoria, dpi, attivo) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $insA = $pdo->prepare('INSERT INTO articoli (azienda_id, codice, descrizione, um, tipo_id, movimenta, attivo) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $TA = art_tipi($az);   // tipologia dalla classe di Project e dalla spunta DPI (gli articoli di contabilità non vengono da Project e non si toccano)
     $amm = $pdo->prepare('INSERT INTO articoli_amm (articolo_id, classe_id, sottoclasse_id, tipologia_id, voce_spesa_id, marca, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
         ON DUPLICATE KEY UPDATE classe_id = VALUES(classe_id), sottoclasse_id = VALUES(sottoclasse_id), tipologia_id = VALUES(tipologia_id), voce_spesa_id = VALUES(voce_spesa_id), marca = VALUES(marca), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)');
     $af = $pdo->prepare('INSERT INTO articoli_fornitori (articolo_id, fornitore_id, prezzo, data_prezzo, preferito) VALUES (?, ?, ?, ?, (SELECT IF(COUNT(*), 0, 1) FROM articoli_fornitori y WHERE y.articolo_id = ? AND y.preferito = 1))
@@ -356,7 +357,9 @@ function prji_articoli(int $az, bool $scrivi, string $chi, callable $riga): arra
         $desc = mb_substr(maiusc_ragione($t($d['DESCRIZION'] ?? '', 200)), 0, 200); if ($desc === '') { $n['scarto']++; $riga('articolo', $c, '', 'scarto', null, 'senza descrizione in Project'); continue; }
         if (mb_strlen($c) > 40) { $n['scarto']++; $riga('articolo', $c, $desc, 'scarto', null, 'codice più lungo di 40 caratteri'); continue; }
         $um = strtoupper($t($d['UNMISURA'] ?? '', 10)); $cl = (string)($d['U_CLASSE'] ?? '');
-        $v = ['descrizione' => $desc, 'um' => PRJI_ART_UM[$um] ?? strtolower($um), 'categoria' => prji_art_categoria($cl), 'dpi' => empty($d['U_DPI']) ? 0 : 1, 'attivo' => empty($d['NASCOSTO']) ? 1 : 0];
+        $tp = $TA[art_tipo_codice(prji_art_categoria($cl), !empty($d['U_DPI']))];
+        $v = ['descrizione' => $desc, 'um' => PRJI_ART_UM[$um] ?? strtolower($um), 'tipo_id' => (int)$tp['id'], 'attivo' => empty($d['NASCOSTO']) ? 1 : 0];
+        if ($g && (int)$g['tipo_id'] === (int)$TA['CON']['id']) unset($v['tipo_id']);
         $w = ['classe_id' => $CL['C-' . $cl] ?? null, 'sottoclasse_id' => $CL['S-' . ($d['U_SUBCLS'] ?? '')] ?? null, 'tipologia_id' => $CL['T-' . ($d['CLASSE'] ?? '')] ?? null,
               'voce_spesa_id' => $VDS[(string)($d['CANVDS'] ?? '')] ?? null, 'marca' => $t($d['MARCA'] ?? '', 60)];
         $fo = $FO[(string)($d['UAFORNITOR'] ?? '')] ?? null; $pz = isset($d['UAPREZZON']) && (float)$d['UAPREZZON'] > 0 ? round((float)$d['UAPREZZON'], 4) : null;
@@ -371,7 +374,7 @@ function prji_articoli(int $az, bool $scrivi, string $chi, callable $riga): arra
             continue;
         }
         $n['nuovo']++; $riga('articolo', $c, $desc, 'nuovo', null, '');
-        if ($scrivi) { $insA->execute([$az, $c, $v['descrizione'], $v['um'], $v['categoria'], $v['dpi'], $v['attivo']]); $id = (int)$pdo->lastInsertId();
+        if ($scrivi) { $insA->execute([$az, $c, $v['descrizione'], $v['um'], $v['tipo_id'], (int)$tp['movimenta'], $v['attivo']]); $id = (int)$pdo->lastInsertId();
             anag_div('articoli', $id, 'strade', $az); $amm->execute(array_merge([$id], array_values($w), [$chi])); if ($fo && $pz !== null) $af->execute([$id, $fo, $pz, $ua, $id]); }
     }
     return $n;

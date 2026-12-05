@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v188">
+<link rel="stylesheet" href="assets/app.css?v=v189">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -63,7 +63,7 @@
       <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="apputenti">Utenti dell'app</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="menucfg">Menu e nomi delle funzioni</button><button data-prog="admin" data-view="prjsync">Collegamento Project</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="storico">Storico modifiche</button><button data-prog="admin" data-view="postaemail">Richieste da email</button>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
-      <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button></div></div>
+      <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button><button data-prog="strade" data-view="strstorico">Storico contabilità del committente</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="strcalendario">Calendario</button><button data-prog="strade" data-view="strcorsi">Corsi e pagamenti</button>
       <div class="gsep">Presenze</div><button data-prog="strade" data-view="strcontrol">Control room: verifica ore</button><button data-prog="strade" data-view="strpresenze">Rilevazione presenze</button>
@@ -517,6 +517,7 @@
   <section class="view" id="v-strtariffe"><div class="page"><div id="stfBox"></div></div></section>
   <section class="view" id="v-strrisorse"><div class="page"><div id="srsBox"></div></div></section>
   <section class="view" id="v-strprestazioni"><div class="page"><div id="sprsBox"></div></div></section>
+  <section class="view" id="v-strstorico"><div class="page"><div id="scnBox"></div></div></section>
   <section class="view" id="v-strprezzi"><div class="page"><div id="sprBox"></div></div></section>
   <section class="view" id="v-strade">
     <div class="page"><div id="strBox"></div></div>
@@ -687,6 +688,7 @@
 <dialog id="evDlg" class="evdlg"></dialog>
 <dialog id="czDlg" class="evdlg czdlg"></dialog>
 <dialog id="flDlg" class="evdlg"></dialog>
+<dialog id="scnDlg" class="evdlg" style="max-width:1100px;width:95vw"></dialog>
 <dialog id="dlg"><p id="dlgTxt" style="white-space:pre-line;overflow-wrap:anywhere"></p><div class="actions" style="justify-content:flex-end"><button class="btn" id="dlgNo">Annulla</button><button class="btn danger" id="dlgYes">Conferma</button></div></dialog>
 <dialog id="azDlg" class="azdlg">
   <h2 style="margin:0 0 8px">Su quale azienda vuoi lavorare?</h2>
@@ -826,6 +828,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v188"></script>
+<script src="assets/app.js?v=v189"></script>
 </body>
 </html>

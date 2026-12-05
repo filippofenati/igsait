@@ -2,6 +2,97 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v189 — 05/12/2026 — Tipologie degli articoli, storico contabilità ASPI, tipo di lavorazione e stato dei cantieri, «Proponi da storico»
+
+**I tre Excel**
+- I file 2024, 2025 e 2026 sono **identici**: stesse 72.934 righe, stesso totale di 59.721.842,94 €. Il filtro per anno di creazione non è stato applicato all'esportazione.
+- Ci sono 9.884 rapportini di tutte le imprese (IGSA, GSA, Intergeos, Giustiniana, Edil San Felice, Bigalli, AVR).
+- Li ho importati una volta sola: alla prossima esportazione, anche per anno, basta importare il nuovo file.
+
+**1. Tipologia degli articoli e «genera movimenti di magazzino»**
+- La vecchia «categoria» (materiale, attrezzatura, servizio, altro) e la spunta DPI erano già due modi di tipizzare l'articolo. Ora sono un solo campo tabellato, **Tipologia** (tabella `articoli_tipi`):
+  - Articoli contabilità;
+  - Merce e materiali;
+  - Attrezzature;
+  - DPI;
+  - Servizi e prestazioni;
+  - Altro.
+- I 30 DPI che erano «attrezzatura» sono diventati DPI; l'elenco è nel registro.
+- Nuova spunta **Genera movimenti di magazzino** (carichi, scarichi, giacenze e, in seguito, libro di magazzino). Di base la decide la tipologia: gli articoli contabilità non generano movimenti. Si può cambiare sul singolo articolo.
+- Nuova **descrizione estesa** per i testi lunghi (le voci dell'elenco prezzi). La descrizione resta di 200 caratteri per elenchi e documenti.
+- Gli articoli contabilità non compaiono tra gli articoli di magazzino:
+  - materiali della prestazione;
+  - magazzino;
+  - furgone;
+  - app.
+- La classe di Project continua a dare la tipologia agli articoli che arrivano da Project.
+
+**2–3. Voci ASPI come articoli**
+- Le 131 voci del listino ASPI sono ora articoli di tipologia «Articoli contabilità».
+- Listino, contabilità e righe dei documenti puntano all'articolo: c'è un'anagrafica sola, senza doppioni.
+- Dagli Excel sono entrati **855 articoli contabilità nuovi**, cioè le voci che non erano nel listino. Non ho creato listini.
+- Ora gli articoli contabilità sono 986.
+
+**4. Tipo di lavorazione del cantiere**
+- Il campo esisteva già, collegato alle squadre tipo, ma era vuoto. Ho creato 23 tipi ricavati dalle descrizioni degli ordini di lavoro:
+  - Ripristino barriere;
+  - Sostituzione new jersey;
+  - Sfalcio totale;
+  - Sfalcio banchina;
+  - Tosature aree di servizio;
+  - Pulizia rete;
+  - Pulizia meccanizzata;
+  - Pulizia piazzole e aree di servizio;
+  - Spurgo pozzetti, canalette e fossi;
+  - Segnaletica;
+  - Disgaggio;
+  - Potature;
+  - Ripristino pavimentazione;
+  - Opere civili;
+  - Bonifica rifiuti;
+  - Ripristino recinzione;
+  - e altri.
+- Il tipo si assegna solo quando la descrizione indica un tipo solo: 5.253 ODL su 7.673 classificati, 945 ambigui lasciati vuoti.
+- **3.637 cantieri** hanno ora il tipo: solo quelli collegati in modo certo o quasi certo e con un tipo univoco. Il tipo già scritto su un cantiere non si tocca.
+
+**5. Storico contabilità del committente**
+- Nuova pagina **Anagrafiche › Storico contabilità del committente**. Le tabelle sono:
+  - importazioni;
+  - ODL del committente;
+  - rapportini;
+  - righe.
+- La chiave è committente + codice del rapportino (R-…). Una nuova importazione riscrive solo i rapportini cambiati (stato o righe) e lascia gli altri. Il pulsante **Importa Excel…** legge il report così com'è.
+- Collegamento dei rapportini ai cantieri:
+  - 5.137 **certi**: il codice del committente del cantiere è il numero del rapportino e l'ODL coincide;
+  - 73 **quasi certi**: coincide solo il rapportino;
+  - 15 non collegati perché nel gestionale ci sono due cantieri con lo stesso rapportino;
+  - 4.659 senza cantiere, quasi tutti di altre imprese.
+- 3.557 ODL sono collegati a quelli del gestionale.
+- Ogni rapportino si apre con le sue righe e si può collegare a mano a un cantiere.
+
+**Stato del cantiere e programmazione**
+- Lo stato del cantiere tiene conto del committente, solo dai collegamenti certi: chiuso, rendicontato, lavorazione conclusa o cancellato vuol dire «Concluso». Nella scheda del cantiere si vedono lo stato del committente e il rapportino.
+- Nella programmazione i 5.064 cantieri chiusi dal committente non compaiono più. La casella «anche i chiusi dal committente» li fa vedere.
+- Nei documenti la ricerca dei cantieri li trova tutti.
+
+**«Proponi da storico»**
+- Il pulsante c'è nella prestazione (nuovo riquadro «Contabilità del giorno») e nella contabilità del giorno, al posto di «Proponi con AI».
+- Mostra gli articoli più usati nello storico per il tipo di lavorazione del cantiere, con:
+  - la percentuale di contabilità in cui compaiono;
+  - la quantità tipica (mediana);
+  - il prezzo del listino o dello storico.
+- Sono già scelti quelli presenti in almeno 4 contabilità su 10. Si scelgono gli articoli e si correggono le quantità.
+- C'è l'opzione «solo stessa autostrada». Se il cantiere non ha il tipo, si ricava dalla descrizione quando è chiara.
+
+**Criteri proposti per migliorare la proposta (da decidere)**
+- Chilometrica: preferire le contabilità con il km vicino a quello del cantiere (le descrizioni degli ODL hanno spesso «KM 165+950»).
+- Contratto ASPI ↔ accordo quadro o attuativo: con una tabella di corrispondenza, preferire le contabilità dello stesso contratto (prezzi e voci coerenti).
+- Sottotipi: per le barriere, distinguere tripla onda, BROH, new jersey e attenuatori dalle parole della descrizione; per lo sfalcio, aree interne, scarpate e ADS.
+- Peso degli anni: contare di più le contabilità recenti, quando ci saranno i file per anno.
+
+**Altro**
+- Integrità invariata (105).
+
 ## v188 — 05/12/2026 — Ferie e permessi: richiesta, autorizzazione, giustificativi, scadenze (app 1.7.0)
 
 **Richiesta**

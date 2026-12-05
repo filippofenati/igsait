@@ -6,6 +6,32 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v189 — 05/12/2026 — Tipologie degli articoli, storico contabilità del committente (schema 120)
+
+- `lib/articoli.php` (nuovo):
+  - v120 `art_tipi_tabelle`:
+    - `articoli_tipi` (CON, MER, ATT, DPI, SER, ALT con `movimenta` e la vecchia macro-categoria);
+    - nell'anagrafica: `articoli.tipo_id` (NOT NULL, FK), `movimenta`, `descrizione_estesa`, `aggiornato`, `aggiornato_da`; tolte `categoria` e `dpi`;
+    - `str_voci` diventa articoli CON (FK di `str_listino_righe`, `str_contabilita`, `md_righe.voce_id` verso `articoli`) e resta come vista.
+  - Funzioni: `art_tipi`, `art_tipo_codice`, `art_voce_crea`, `art_descrizioni`.
+- `lib/stocont.php` (nuovo):
+  - v120 `sto_tabelle`: `sto_cont_importazioni`, `sto_cont_odl`, `sto_cont_rapportini`, `sto_cont_righe`; vista `v_sto_cantieri`.
+  - Importazione incrementale con impronta per rapportino: `sto_importa_inizio`, `sto_importa_lotto`, `sto_importa_chiudi`.
+  - `sto_collega` (certo / quasi certo); `sto_classifica` (`STO_TIPI_LAV`, `sto_tipi_testo`); `sto_proposta`.
+- Endpoint:
+  - `sto_dati`, `sto_rapportino`, `sto_importa_*`, `sto_collega`, `sto_proposta`, `sto_proposta_applica`;
+  - `aggiorna.php` `storico_cont`;
+  - `prog_dati` e `prog_cantieri` con `chiusi`;
+  - cantieri con `committente`;
+  - `art_salva` con `tipoId`, `movimenta` e `descrizioneEstesa`.
+- Gestionale:
+  - vista `strstorico`;
+  - articoli con tipologia e movimenti;
+  - «Proponi da storico» (`stoProponi`) in prestazione e contabilità;
+  - stato del cantiere con il committente;
+  - casella dei chiusi nella programmazione.
+- Importati i rapportini ASPI (`strumenti/storico-contabilita/importa_prod.py`).
+
 ### v188 — 05/12/2026 — Ferie e permessi; app 1.7.0 (schema 119)
 
 - `lib/ferie.php` (nuovo):
@@ -1015,6 +1041,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
 | v186 | 05/12/2026 | 117 | api.php, assets/app.css, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/hr.php, lib/mezzidoc.php, lib/personale.php, lib/riorganizza.php, lib/squadre.php |

@@ -483,7 +483,7 @@ function app_anagrafiche(array $d): array
     $P = db()->query("SELECT id, CONCAT(cognome, ' ', nome) n, codice_project FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza' ORDER BY cognome, nome")->fetchAll(PDO::FETCH_NUM);
     $M = db()->query("SELECT id, COALESCE(NULLIF(targa, ''), codice) t, TRIM(CONCAT(COALESCE(tipo, ''), ' ', COALESCE(descrizione, ''))) d FROM mezzi WHERE azienda_id = $az AND attivo = 1 AND padre_id IS NULL ORDER BY t")->fetchAll(PDO::FETCH_NUM);
     $T = db()->query("SELECT id, codice, TRIM(CONCAT(COALESCE(tipo, ''), ' ', COALESCE(descrizione, ''))) d FROM attrezzature WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll(PDO::FETCH_NUM);
-    $A = db()->query("SELECT id, CONCAT(codice, ' · ', descrizione) t, um FROM articoli WHERE azienda_id = $az AND attivo = 1 ORDER BY descrizione")->fetchAll(PDO::FETCH_NUM);
+    $A = db()->query("SELECT id, CONCAT(codice, ' · ', descrizione) t, um FROM articoli WHERE azienda_id = $az AND attivo = 1 AND movimenta = 1 ORDER BY descrizione")->fetchAll(PDO::FETCH_NUM);
     $n = fn($L) => array_map(fn($r) => [(int)$r[0], (string)$r[1], (string)($r[2] ?? '')], $L);
     return ['il' => gmdate('c'), 'persone' => $n($P), 'mezzi' => $n($M), 'attrezzature' => $n($T), 'articoli' => $n($A)];
 }

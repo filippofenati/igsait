@@ -104,17 +104,17 @@ function str_importa_listino(int $az, array $d, string $chi): array
     if ($lid) $pdo->prepare('UPDATE str_listini SET nome = ?, aggiornato = ?, aggiornato_da = ? WHERE id = ?')->execute([mb_substr((string)($d['nome'] ?? $cod), 0, 200), $ora, $chi, $lid]);
     else { $pdo->prepare('INSERT INTO str_listini (azienda_id, codice, nome, committente_id, ribasso, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$az, $cod, mb_substr((string)($d['nome'] ?? $cod), 0, 200), $comm, (float)($d['ribasso'] ?? 0), (string)($d['note'] ?? ''), $ora, $chi]); $lid = (int)$pdo->lastInsertId(); }
-    $sv = $pdo->prepare('SELECT id FROM str_voci WHERE azienda_id = ? AND codice = ?');
-    $iv = $pdo->prepare('INSERT INTO str_voci (azienda_id, codice, descrizione, um, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?)');
-    $uv = $pdo->prepare("UPDATE str_voci SET descrizione = IF(CHAR_LENGTH(?) > 0, ?, descrizione), um = IF(CHAR_LENGTH(?) > 0, ?, um), aggiornato = ?, aggiornato_da = ? WHERE id = ?");
+    // le voci sono articoli di tipologia «Articoli contabilità»
+    $sv = $pdo->prepare('SELECT id FROM articoli WHERE azienda_id = ? AND codice = ?');
+    $uv = $pdo->prepare("UPDATE articoli SET descrizione = IF(CHAR_LENGTH(?) > 0, ?, descrizione), descrizione_estesa = IF(CHAR_LENGTH(?) > 0, ?, descrizione_estesa), um = IF(CHAR_LENGTH(?) > 0, ?, um), aggiornato = ?, aggiornato_da = ? WHERE id = ?");
     $ir = $pdo->prepare('INSERT INTO str_listino_righe (listino_id, voce_id, prezzo) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo)');
     foreach ((array)($d['righe'] ?? []) as $r) {
         $r = array_values((array)$r); $vc = mb_substr(trim((string)($r[0] ?? '')), 0, 40); if ($vc === '') continue;
         $ds = trim((string)($r[1] ?? '')); $um = mb_substr(strtoupper(trim((string)($r[2] ?? ''))), 0, 12);
         $pz = $r[3] ?? null; $pz = is_numeric($pz) ? (float)$pz : (is_string($pz) && $pz !== '' ? (float)str_replace(['.', ',', "'"], ['', '.', ''], $pz) : null);
         $sv->execute([$az, $vc]); $vid = (int)$sv->fetchColumn();
-        if ($vid) { $uv->execute([$ds, $ds, $um, $um, $ora, $chi, $vid]); $n['voci_aggiornate']++; }
-        else { $iv->execute([$az, $vc, $ds !== '' ? $ds : $vc, $um, $ora, $chi]); $vid = (int)$pdo->lastInsertId(); $n['voci_nuove']++; }
+        if ($vid) { [$b, $e] = $ds !== '' ? art_descrizioni($ds) : ['', null]; $uv->execute([$b, $b, $ds, $e, $um, mb_substr($um, 0, 10), $ora, $chi, $vid]); $n['voci_aggiornate']++; }
+        else { $vid = art_voce_crea($az, $vc, $ds !== '' ? $ds : $vc, $um, $chi); $n['voci_nuove']++; }
         if ($pz !== null) { $ir->execute([$lid, $vid, round($pz, 4)]); $n['prezzi']++; }
     }
     foreach ((array)($d['collega'] ?? []) as $c) {
