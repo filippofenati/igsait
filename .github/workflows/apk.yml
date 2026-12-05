@@ -1,4 +1,4 @@
-# Compila l'app Android di prova (APK di debug) e la pubblica nella release «app-prova».
+# Compila l'app Android di prova (APK) e la pubblica: «app-prova» (sempre l'ultima) e «app-<versione>» (una per versione, conservata).
 name: APK di prova
 on:
   workflow_dispatch:
@@ -16,6 +16,9 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - name: Versione dell'app
+        id: v
+        run: echo "versione=$(grep -oP 'const VERSIONE = "\K[0-9.]+' app/app.js)" >> "$GITHUB_OUTPUT"
       - name: Prepara il progetto
         working-directory: mobile
         run: npm ci && npm run www && npx cap sync android
@@ -23,11 +26,19 @@ jobs:
         working-directory: mobile/android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - name: Rinomina
-        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk IGSA-lavoro-prova.apk
+        run: |
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk IGSA-lavoro-prova.apk
+          cp IGSA-lavoro-prova.apk "IGSA-lavoro-${{ steps.v.outputs.versione }}.apk"
       - uses: actions/upload-artifact@v4
         with: { name: IGSA-lavoro-prova, path: IGSA-lavoro-prova.apk }
-      - name: Pubblica nella release app-prova
+      - name: Pubblica nella release app-prova (l'ultima)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release delete app-prova --yes --cleanup-tag || true
-          gh release create app-prova IGSA-lavoro-prova.apk --prerelease --title "App IGSA lavoro – versione di prova" --notes "APK di prova (debug) compilato da ${{ github.sha }}. Da installare su Android consentendo le app da origini sconosciute."
+          gh release create app-prova IGSA-lavoro-prova.apk --prerelease --title "App IGSA lavoro – ultima versione di prova (${{ steps.v.outputs.versione }})" --notes "APK di prova compilato da ${{ github.sha }}. Si installa sopra la versione precedente. Novità: docs/APP_VERSIONI.md"
+      - name: Archivia la versione (app-<versione>)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V="${{ steps.v.outputs.versione }}"
+          if gh release view "app-$V" >/dev/null 2>&1; then gh release upload "app-$V" "IGSA-lavoro-$V.apk" --clobber
+          else gh release create "app-$V" "IGSA-lavoro-$V.apk" --prerelease --title "App IGSA lavoro $V" --notes "APK della versione $V (compilato da ${{ github.sha }}). Novità: docs/APP_VERSIONI.md e docs/RESOCONTI.md"; fi
