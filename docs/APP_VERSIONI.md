@@ -1,0 +1,14 @@
+# App «IGSA lavoro»: versioni
+
+Ogni versione dell'app (cartella `app/`, numero in `app/app.js`, costante `VERSIONE`) con il rilascio del gestionale in cui è uscita.
+Il dettaglio di quello che è stato fatto e spiegato a Filippo è in [RESOCONTI.md](RESOCONTI.md); i dettagli tecnici in [SVILUPPI.md](SVILUPPI.md).
+Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, dalla 1.3.0, `app-<versione>` (uno per versione, conservato).
+
+| App | Rilascio | Data | Novità |
+|---|---|---|---|
+| 1.3.0 | v180, v180.1 | 05/12/2026 | Foglio della segnaletica (schemi con i km dei punti, cartelli prima del cantiere sotto lo schema, posizionamento, barriere, indicazioni) al posto dei singoli schemi |
+| 1.2.0 | v179, v179.1 | 05/12/2026 | Lingua: italiano o quella della nazionalità (12 lingue, arabo e urdu da destra a sinistra), scelta all'ingresso; correzione dell'attivazione dall'app installata |
+| 1.1.0 | v178 | 05/12/2026 | La mia programmazione (giorno, documenti, squadra e mezzi, presa in carico, prestazione guidata); correzione degli invii «senza rete» |
+| 1.0.0 | v176, v177 | 04/12/2026 | Prima versione: attivazione con codice e PIN, timbratura guidata con 3 minuti e checklist, funzionamento senza rete, problema a un mezzo, storico, ore notturne |
+
+APK di prova: dal 05/12/2026 firmati sempre con la stessa chiave di prova e numero di versione crescente, quindi si installano sopra la versione precedente.

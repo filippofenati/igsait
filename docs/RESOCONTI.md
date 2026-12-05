@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## 05/12/2026 — Archivio delle versioni dell'app
+
+Domanda: «fai tutte le versioni dell'app e le archivi su git compresi i commenti?» Risposta:
+- **Codice**: ogni versione è su GitHub con la sua etichetta (v176 … v180), sia l'app (`app/`, `mobile/`) sia il gestionale.
+- **Resoconti**: ogni messaggio di fine lavoro è in `docs/RESOCONTI.md` (il più recente in alto); da oggi c'è anche `docs/APP_VERSIONI.md` con l'elenco delle versioni dell'app.
+- **APK**: la release `app-prova` conteneva solo l'ultimo. Per conservarli tutti serve una modifica al file `.github/workflows/apk.yml`, che può fare solo Filippo (l'accesso di Claude non ha l'autorizzazione per quei file): testo nel resoconto di Claude del 05/12/2026.
+
 ## v180.1 — 05/12/2026 — Foglio della segnaletica: cartelli sotto lo schema
 
 Nel foglio della segnaletica dell'app i cartelli prima del cantiere («favorire il rientro» e mezzo integrativo) sono ora **sotto** lo schema, così lo schema occupa tutta la larghezza del telefono. Restano nell'ordine del verso di marcia, indicato dalla freccia. Le etichette dei km vicine ai bordi dello schema restano dentro l'immagine. Non serve aggiornare l'app: il foglio si rigenera dal server.
