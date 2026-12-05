@@ -7,8 +7,8 @@ android {
         applicationId "it.igsasrl.lavoro"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer)   // ogni APK di prova ha un numero più alto del precedente
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,7 +16,19 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // chiave fissa SOLO per l'APK di prova: così le versioni nuove si installano sopra le vecchie (per gli store si usa la chiave vera, mai nel repository)
+    signingConfigs {
+        prova {
+            storeFile file('prova.keystore')
+            storePassword 'igsaprova'
+            keyAlias 'igsaprova'
+            keyPassword 'igsaprova'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.prova
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
