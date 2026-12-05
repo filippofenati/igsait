@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v183 — 05/12/2026 — Impaginazione dell'intestazione della squadra nella programmazione
+
+- L'intestazione della squadra non si schiaccia più quando, dopo la validazione, compaiono stato, SIV e pulsanti: codice del cantiere, ODL e numero PRG restano su una riga e la descrizione sotto, a tutta larghezza.
+- Stato, avvisi, richiesta al magazzino, SIV e pulsanti stanno in un gruppo allineato a destra che, se lo spazio non basta, va a capo sotto il titolo.
+
 ## v182 — 05/12/2026 — Tipo di allegato nella programmazione e nella prestazione
 
 - Nella programmazione, nel riquadro «Documenti per la squadra», accanto a «Scegli file» c'è ora la scelta **Tipo**: *Documento per la squadra (da leggere)*, *Foto prima dei lavori*, *Foto dopo i lavori*, *Altre foto dei lavori*.

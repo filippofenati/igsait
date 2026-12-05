@@ -754,6 +754,8 @@ dialog.evdlg{max-width:920px;width:calc(100vw - 40px);max-height:calc(100vh - 40
 .pg-sq{background:#fff;border:1px solid var(--line);border-left:6px solid #f2c300;border-radius:10px;margin:8px 0;padding:6px 8px}
 .pg-sq.notturno{border-left-color:#5b8fd6}.pg-sq.diurno_notturno{border-left-color:#9b7fd1}.pg-sq.sel{box-shadow:0 0 0 2px var(--accent)}
 .pg-sqh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer}.pg-n{font-size:20px;min-width:26px;text-align:center}
+.pg-sqt{flex:1 1 320px;min-width:240px;line-height:1.35}.pg-sqd{overflow-wrap:anywhere;margin-top:2px}
+.pg-sqst{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}.pg-sqst .actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pg-sqst input{width:110px}
 .pg-sqb{display:flex;gap:10px;margin-top:6px}.pg-lav{width:220px;display:flex;flex-direction:column;gap:4px}.pg-lav textarea{width:100%;font-size:12.5px}
 table.pg-mem{width:100%;border-collapse:collapse;font-size:12.5px}table.pg-mem td{border-top:1px solid #eef1f3;padding:4px;vertical-align:top}
 tr.pg-pp td:first-child{background:#fff8c4}
