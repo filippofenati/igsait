@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v180.2 — 05/12/2026 — App 1.3.1: la segnaletica si apre dentro l'app
+
+Nell'app installata il foglio della segnaletica veniva passato al browser del telefono (come si fa per i PDF). Ora si apre sempre dentro l'app, anche senza rete; i PDF allegati continuano ad aprirsi con il lettore PDF del telefono. Verifica dell'archivio: la release `app-1.3.0` con il suo APK è stata creata dal nuovo workflow; con questa modifica nasce anche `app-1.3.1`.
+
 ## 05/12/2026 — Archivio delle versioni dell'app
 
 Domanda: «fai tutte le versioni dell'app e le archivi su git compresi i commenti?» Risposta:

@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v180.2 — 05/12/2026 — App 1.3.1
+- `apriDocumento`: i documenti HTML (foglio della segnaletica) si mostrano nell'iframe dell'app prima del ramo nativo FileOpener, che ora li esclude (prima li apriva nel browser).
+
 ### v180.1 — 05/12/2026 — Foglio della segnaletica a tutta larghezza
 - `sg_foglio_html`: cartelli a monte sotto lo schema (riga allineata al lato da cui arriva il traffico), etichette dei punti spostate dentro l'immagine vicino ai bordi.
 

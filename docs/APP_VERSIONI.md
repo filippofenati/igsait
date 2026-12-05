@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.3.1 | v180.2 | 05/12/2026 | Il foglio della segnaletica si apre dentro l'app installata (prima apriva il browser) |
 | 1.3.0 | v180, v180.1 | 05/12/2026 | Foglio della segnaletica (schemi con i km dei punti, cartelli prima del cantiere sotto lo schema, posizionamento, barriere, indicazioni) al posto dei singoli schemi |
 | 1.2.0 | v179, v179.1 | 05/12/2026 | Lingua: italiano o quella della nazionalità (12 lingue, arabo e urdu da destra a sinistra), scelta all'ingresso; correzione dell'attivazione dall'app installata |
 | 1.1.0 | v178 | 05/12/2026 | La mia programmazione (giorno, documenti, squadra e mezzi, presa in carico, prestazione guidata); correzione degli invii «senza rete» |

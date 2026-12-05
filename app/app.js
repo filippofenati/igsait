@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.3.0";
+const VERSIONE = "1.3.1";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -437,17 +437,17 @@ async function apriDocumento(s, x) {
   let f = await DB.get("file", chiaveDoc(s.id, x));
   if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); f = await scaricaFile(s.id, x) } catch (e) { alert(e instanceof ErrRete ? "Senza rete questo documento non si può scaricare." : e.message); return docVista(s.id) } }
   await segnaAperto(s, x);
+  if (f.mime.includes("html")) {   // foglio della segnaletica: si legge dentro l'app (anche senza rete)
+    vista(`<div class="card viewer" style="padding:8px">${indietro(() => docVista(s.id))}<iframe id="fg" class="no-tr" style="width:100%;border:0;min-height:70vh" title=""></iframe></div>`, "foglio");
+    legaIndietro(() => docVista(s.id)); const fr = $("fg"); fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px" } catch (e) { } }; fr.srcdoc = await f.blob.text(); return
+  }
   const FS = NATIVO ? PLUG("Filesystem") : null, FO = NATIVO ? PLUG("FileOpener") : null;
-  if (FS && FO && !f.mime.startsWith("image/")) {   // app installata: il documento si apre con l'app del telefono (lettore PDF)
+  if (FS && FO && !f.mime.startsWith("image/") && !f.mime.includes("html")) {   // app installata: il documento si apre con l'app del telefono (lettore PDF)
     try {
       const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(f.blob) });
       const w = await FS.writeFile({ path: "doc-" + chiaveDoc(s.id, x) + "-" + f.nome.replace(/[^\w.\-]/g, "_"), data: b64, directory: "CACHE" });
       await FO.openFile({ path: w.uri, mimeType: f.mime }); return docVista(s.id);
     } catch (e) { }
-  }
-  if (f.mime.includes("html")) {   // foglio della segnaletica: si legge dentro l'app (anche senza rete)
-    vista(`<div class="card viewer" style="padding:8px">${indietro(() => docVista(s.id))}<iframe id="fg" class="no-tr" style="width:100%;border:0;min-height:70vh" title=""></iframe></div>`, "foglio");
-    legaIndietro(() => docVista(s.id)); const fr = $("fg"); fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px" } catch (e) { } }; fr.srcdoc = await f.blob.text(); return
   }
   const u = URL.createObjectURL(f.blob);
   if (f.mime.startsWith("image/")) { vista(`<div class="card viewer">${indietro(() => docVista(s.id))}<h2>${esc(x.nome)}</h2><img src="${u}" alt=""></div>`); legaIndietro(() => docVista(s.id)); return }
