@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v179 — 05/12/2026 — App tradotta nella lingua della nazionalità (schema 114)
+- **Schema 114** (`app_tabelle_3`): `lingue` (codice ISO 639-1 chiave primaria, nome, nome nella lingua, da destra a sinistra), `cittadinanze_lingue` (una riga per cittadinanza, FK su `str_tabelle` con cancellazione a cascata e su `lingue`), `app_dispositivi.lingua` (FK, lingua scelta sul telefono, arriva con l'intestazione `X-App-Lingua`). Le cittadinanze esistenti sono state abbinate alla lingua dal nome (anche con errori di battitura, es. «MARORCCHINA» → arabo); quelle nuove ricevono la proposta in automatico.
+- **Gestionale**: nelle tabelle del personale, cittadinanze, colonna «Lingua» (solo italiano o una delle lingue; segnala quelle senza traduzione dell'app). `str_pers_dati` restituisce `lingue`; `str_perstab_salva` salva la lingua.
+- **App 1.2.0**: dopo l'attivazione si sceglie la lingua (italiano o quella della nazionalità); all'ingresso (schermata del PIN) c'è l'interruttore Italiano / lingua; si cambia anche da «Telefono e aiuto». Traduzioni in `app/lingue/<codice>.json` (chiave = testo italiano), applicate a ogni schermata; arabo e urdu da destra a sinistra; date nella lingua scelta. Le domande delle schede di sicurezza sono tradotte con il testo italiano originale sotto. Restano in italiano nomi, cantieri, descrizioni e i messaggi del server non previsti.
+- Lingue tradotte: arabo, rumeno, bengalese, inglese, albanese, francese, urdu, ucraino, bulgaro, spagnolo, hindi, polacco (macedone non ancora: nessun dipendente in forza). Sorgenti e generatore in `strumenti/traduzioni-app/`.
+- `aggiorna.php`: ammessa la cartella `app/lingue/`. APK di prova: chiave di firma fissa e numero di versione crescente (si aggiorna senza disinstallare); `prepara-www.js` copia anche le sottocartelle.
+
 ### v178 — 05/12/2026 — App: la mia programmazione, presa in carico e prestazione (schema 113)
 - **Correzione**: in produzione l'app non inviava nulla dopo i primi 5 minuti («senza rete» anche con internet): l'aggiornamento dell'ultimo accesso confrontava due stringhe in SQL (`IF(? = '', …)`) con collation diverse tra connessione e server → errore 500 su `app_stato`, `app_sync`, `app_storico`. Ora il valore si decide in PHP.
 - **Schema 113** (`app_tabelle_2`): `app_invii` (uuid degli invii già ricevuti, per la prestazione creata senza rete).
@@ -922,6 +929,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v176 | 04/12/2026 | 112 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/presenze.php, lib/riorganizza.php |
 | v177 | 04/12/2026 | 112 | assets/app.js, index.html, lib/core.php |
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
+| v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

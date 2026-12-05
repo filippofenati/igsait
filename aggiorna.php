@@ -46,12 +46,12 @@ function percorso_ok(string $p): bool
 {
     if (str_contains($p, '..') || str_starts_with($p, '/')) return false;
     if (in_array($p, ['config.php', 'config.sample.php', 'installato.lock', '.htaccess', 'lib/.htaccess'], true)) return false;
-    return (bool)preg_match('#^(index\.html|api\.php|aggiorna\.php|install\.php|assets/[A-Za-z0-9_.-]+\.(js|css|jpg|jpeg|png|svg|ico|webp|woff2?)|lib/[A-Za-z0-9_-]+\.php|lib/modelli/[A-Za-z0-9_.-]+|app/[A-Za-z0-9_-]+\.(html|js|css|json|png))$#', $p);
+    return (bool)preg_match('#^(index\.html|api\.php|aggiorna\.php|install\.php|assets/[A-Za-z0-9_.-]+\.(js|css|jpg|jpeg|png|svg|ico|webp|woff2?)|lib/[A-Za-z0-9_-]+\.php|lib/modelli/[A-Za-z0-9_.-]+|app/(lingue/)?[A-Za-z0-9_-]+\.(html|js|css|json|png))$#', $p);
 }
 function elenco(string $root): array
 {
     $L = ['index.html', 'api.php', 'aggiorna.php', 'install.php'];
-    foreach (['assets', 'lib', 'lib/modelli', 'app'] as $d) foreach (glob("$root/$d/*") ?: [] as $f) if (is_file($f)) $L[] = $d . '/' . basename($f);
+    foreach (['assets', 'lib', 'lib/modelli', 'app', 'app/lingue'] as $d) foreach (glob("$root/$d/*") ?: [] as $f) if (is_file($f)) $L[] = $d . '/' . basename($f);
     $out = [];
     foreach ($L as $p) if (percorso_ok($p) && is_file("$root/$p")) $out[$p] = ['sha1' => sha1_file("$root/$p"), 'byte' => filesize("$root/$p"), 'modificato' => gmdate('Y-m-d H:i:s', filemtime("$root/$p"))];
     return $out;
@@ -122,6 +122,7 @@ case 'app_diagnosi':
         'timbrature' => $pdo->query("SELECT id, dipendente_id, cantiere_id, tipo, quando, esito, registrata FROM str_timbrature WHERE origine = 'app' ORDER BY id DESC LIMIT 20")->fetchAll(),
         'errori' => $pdo->query("SELECT ts, utente, LEFT(dettaglio, 300) d FROM registro WHERE azione = 'errore' AND (dettaglio LIKE 'app\\_%' OR ts > UTC_TIMESTAMP() - INTERVAL 1 DAY) ORDER BY id DESC LIMIT 20")->fetchAll(),
         'registro' => $pdo->query("SELECT ts, utente, azione, LEFT(dettaglio, 120) d FROM registro WHERE azione LIKE 'app\\_%' OR azione LIKE 'anomalia%' ORDER BY id DESC LIMIT 15")->fetchAll(),
+        'cittadinanze' => $pdo->query("SELECT t.id, t.azienda_id, t.valore, COUNT(d.id) n FROM str_tabelle t LEFT JOIN dipendenti d ON d.cittadinanza_id = t.id AND d.stato = 'in_forza' WHERE t.tipo = 'cittadinanza' GROUP BY t.id ORDER BY n DESC")->fetchAll(),
         'squadre' => $pdo->query("SELECT s.id, s.data, s.stato, m.dipendente_id, m.ruoli FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id WHERE m.dipendente_id IN (SELECT dipendente_id FROM app_dispositivi) AND s.data >= CURDATE() - INTERVAL 3 DAY ORDER BY s.data")->fetchAll()]);
 
 case 'diagnosi':

@@ -40,6 +40,57 @@ function app_tabelle_2(PDO $pdo, string $T): void
         KEY k_appi_dip (dipendente_id), CONSTRAINT fk_appi_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
 }
 
+/** Lingue: codice ISO 639-1 => [nome in italiano, nome nella lingua, da destra a sinistra]. La traduzione dell'app c'è se esiste app/lingue/<codice>.json. */
+const LINGUE = ['it' => ['Italiano', 'Italiano', 0], 'ar' => ['Arabo', 'العربية', 1], 'ro' => ['Rumeno', 'Română', 0], 'bn' => ['Bengalese', 'বাংলা', 0], 'en' => ['Inglese', 'English', 0],
+    'sq' => ['Albanese', 'Shqip', 0], 'fr' => ['Francese', 'Français', 0], 'ur' => ['Urdu', 'اردو', 1], 'uk' => ['Ucraino', 'Українська', 0], 'bg' => ['Bulgaro', 'Български', 0],
+    'es' => ['Spagnolo', 'Español', 0], 'hi' => ['Hindi', 'हिन्दी', 0], 'pl' => ['Polacco', 'Polski', 0], 'mk' => ['Macedone', 'Македонски', 0], 'pa' => ['Punjabi', 'ਪੰਜਾਬੀ', 0],
+    'zh' => ['Cinese', '中文', 0], 'ru' => ['Russo', 'Русский', 0], 'pt' => ['Portoghese', 'Português', 0], 'de' => ['Tedesco', 'Deutsch', 0], 'sr' => ['Serbo', 'Српски', 0],
+    'tl' => ['Filippino', 'Filipino', 0], 'ta' => ['Tamil', 'தமிழ்', 0], 'si' => ['Singalese', 'සිංහල', 0], 'ti' => ['Tigrino', 'ትግርኛ', 0], 'so' => ['Somalo', 'Soomaali', 0]];
+/** Cittadinanza (aggettivo, maiuscolo senza spazi) => lingua proposta; l'ufficio la può cambiare nelle tabelle del personale. */
+const CITT_LINGUA = ['ITALIANA' => 'it', 'SAMMARINESE' => 'it', 'MAROCCHINA' => 'ar', 'TUNISINA' => 'ar', 'EGIZIANA' => 'ar', 'ALGERINA' => 'ar', 'LIBICA' => 'ar', 'SIRIANA' => 'ar', 'IRACHENA' => 'ar', 'GIORDANA' => 'ar',
+    'LIBANESE' => 'ar', 'SUDANESE' => 'ar', 'MAURITANA' => 'ar', 'ROMENA' => 'ro', 'ROMANIA' => 'ro', 'RUMENA' => 'ro', 'MOLDAVA' => 'ro', 'BANGLADESE' => 'bn', 'BENGALESE' => 'bn',
+    'NIGERIANA' => 'en', 'GAMBIANA' => 'en', 'GHANESE' => 'en', 'GHANA' => 'en', 'LIBERIANA' => 'en', 'SIERRALEONESE' => 'en', 'INGLESE' => 'en', 'BRITANNICA' => 'en', 'STATUNITENSE' => 'en', 'KENIOTA' => 'en',
+    'ALBANESE' => 'sq', 'KOSOVARA' => 'sq', 'IVORIANA' => 'fr', 'SENEGALESE' => 'fr', 'GUINEANA' => 'fr', 'BURKINA' => 'fr', 'BURKINABE' => 'fr', 'MALIANA' => 'fr', 'TOGOLESE' => 'fr', 'BENINESE' => 'fr',
+    'CAMERUNENSE' => 'fr', 'FRANCESE' => 'fr', 'CONGOLESE' => 'fr', 'NIGERINA' => 'fr', 'PAKISTANA' => 'ur', 'UCRAINA' => 'uk', 'BULGARA' => 'bg', 'SALVADOREGNA' => 'es', 'PERUVIANA' => 'es',
+    'ECUADORIANA' => 'es', 'SPAGNOLA' => 'es', 'COLOMBIANA' => 'es', 'DOMINICANA' => 'es', 'ARGENTINA' => 'es', 'CUBANA' => 'es', 'BOLIVIANA' => 'es', 'INDIANA' => 'hi', 'POLACCA' => 'pl', 'MACEDONE' => 'mk',
+    'CINESE' => 'zh', 'RUSSA' => 'ru', 'BRASILIANA' => 'pt', 'PORTOGHESE' => 'pt', 'CAPOVERDIANA' => 'pt', 'TEDESCA' => 'de', 'SERBA' => 'sr', 'FILIPPINA' => 'tl', 'SRILANKESE' => 'si', 'ERITREA' => 'ti', 'SOMALA' => 'so'];
+
+/** Lingua proposta per una cittadinanza: nome uguale oppure quasi uguale (errori di battitura, es. «MARORCCHINA»). */
+function app_lingua_indovina(string $valore): ?string
+{
+    $v = preg_replace('/[^A-Z]/', '', strtoupper(iconv('UTF-8', 'ASCII//TRANSLIT', $valore) ?: $valore)); if ($v === '') return null;
+    if (isset(CITT_LINGUA[$v])) return CITT_LINGUA[$v];
+    $best = null; $d = 3; foreach (CITT_LINGUA as $k => $l) { $x = levenshtein($v, $k); if ($x < $d) { $d = $x; $best = $l; } }
+    return $best;
+}
+/** v114: lingue, lingua di ogni cittadinanza (tabelle del personale), lingua scelta sul telefono. */
+function app_tabelle_3(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS lingue (codice VARCHAR(8) NOT NULL PRIMARY KEY, nome VARCHAR(60) NOT NULL, nome_nativo VARCHAR(60) NOT NULL, rtl TINYINT(1) NOT NULL DEFAULT 0, ordine SMALLINT NOT NULL DEFAULT 0) $T");
+    $ins = $pdo->prepare('INSERT INTO lingue (codice, nome, nome_nativo, rtl, ordine) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE nome_nativo = VALUES(nome_nativo), rtl = VALUES(rtl)');
+    $o = 0; foreach (LINGUE as $c => [$n, $nn, $r]) $ins->execute([$c, $n, $nn, $r, ++$o]);
+    $pdo->exec("CREATE TABLE IF NOT EXISTS cittadinanze_lingue (cittadinanza_id INT NOT NULL PRIMARY KEY, lingua VARCHAR(8) NOT NULL, KEY k_cl_l (lingua),
+        CONSTRAINT fk_cl_citt FOREIGN KEY (cittadinanza_id) REFERENCES str_tabelle(id) ON DELETE CASCADE, CONSTRAINT fk_cl_lingua FOREIGN KEY (lingua) REFERENCES lingue(codice) ON UPDATE CASCADE) $T");
+    if (!colonna_esiste('app_dispositivi', 'lingua')) $pdo->exec('ALTER TABLE app_dispositivi ADD lingua VARCHAR(8) NULL AFTER versione, ADD CONSTRAINT fk_appd_lingua FOREIGN KEY (lingua) REFERENCES lingue(codice) ON UPDATE CASCADE ON DELETE SET NULL');
+    $ins = $pdo->prepare('INSERT IGNORE INTO cittadinanze_lingue (cittadinanza_id, lingua) VALUES (?, ?)');
+    foreach ($pdo->query("SELECT id, valore FROM str_tabelle WHERE tipo = 'cittadinanza'")->fetchAll() as $c) if ($l = app_lingua_indovina($c['valore'])) $ins->execute([$c['id'], $l]);
+}
+/** Lingue che il dipendente può scegliere nell'app: italiano e quella della sua cittadinanza, se l'app è tradotta. */
+function app_lingue_dip(array $d): array
+{
+    $L = [['codice' => 'it', 'nome' => 'Italiano', 'nativo' => 'Italiano', 'rtl' => 0]];
+    if (empty($d['cittadinanza_id'])) return $L;
+    $st = db()->prepare('SELECT l.* FROM cittadinanze_lingue c JOIN lingue l ON l.codice = c.lingua WHERE c.cittadinanza_id = ?'); $st->execute([(int)$d['cittadinanza_id']]); $x = $st->fetch();
+    if ($x && $x['codice'] !== 'it' && is_file(__DIR__ . '/../app/lingue/' . $x['codice'] . '.json')) $L[] = ['codice' => $x['codice'], 'nome' => $x['nome'], 'nativo' => $x['nome_nativo'], 'rtl' => (int)$x['rtl']];
+    return $L;
+}
+/** Lingue con la traduzione dell'app (per il gestionale). */
+function app_lingue_elenco(): array
+{
+    return array_map(fn($l) => ['codice' => $l['codice'], 'nome' => $l['nome'], 'nativo' => $l['nome_nativo'], 'app' => is_file(__DIR__ . '/../app/lingue/' . $l['codice'] . '.json') || $l['codice'] === 'it'],
+        db()->query('SELECT * FROM lingue ORDER BY ordine, nome')->fetchAll());
+}
+
 /* ---------------- gestionale: codici di attivazione e dispositivi ---------------- */
 function app_codice_norm(string $c): string { return preg_replace('/[^A-Z0-9]/', '', strtoupper($c)); }
 /** Nuovo codice di attivazione (8 caratteri, valido 48 ore, una sola volta): sostituisce quelli non usati del dipendente. */
@@ -78,6 +129,8 @@ function app_dispositivo(): array
     $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE id = ? AND stato = 'in_forza'"); $st->execute([$x['dipendente_id']]); $d = $st->fetch();
     if (!$d) errore('Il tuo profilo non è attivo: rivolgiti all\'ufficio personale.', 401);
     $v = mb_substr(preg_replace('/[^\w.\-]/', '', (string)($_SERVER['HTTP_X_APP_VERSIONE'] ?? '')), 0, 20);
+    $lg = preg_replace('/[^a-z]/', '', strtolower((string)($_SERVER['HTTP_X_APP_LINGUA'] ?? '')));   // lingua scelta sul telefono (per avvisi e notifiche future)
+    if ($lg && $lg !== ($x['lingua'] ?? '') && isset(LINGUE[$lg])) db()->prepare('UPDATE app_dispositivi SET lingua = ? WHERE id = ?')->execute([$lg, $x['id']]);
     if (!$x['ultimo_accesso'] || strtotime($x['ultimo_accesso'] . ' UTC') < time() - 300 || ($v && $v !== $x['versione']))
         db()->prepare('UPDATE app_dispositivi SET ultimo_accesso = UTC_TIMESTAMP(), versione = ? WHERE id = ?')->execute([$v ?: $x['versione'], $x['id']]);   // niente confronti tra stringhe in SQL: in produzione le collation della connessione e del server sono diverse
     return [$x, $d];
@@ -271,7 +324,7 @@ function app_attiva(): void
     $pdo->prepare('UPDATE app_attivazioni SET usato = UTC_TIMESTAMP(), dispositivo_id = ? WHERE id = ?')->execute([$did, $x['id']]);
     $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES (?, 'app_attiva', ?)")->execute(['app:' . $d['id'], mb_substr("dispositivo $did di " . $d['cognome'] . ' ' . $d['nome'], 0, 255)]);
     $pdo->commit();
-    json_out(['ok' => true, 'token' => $tok, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'azienda' => nome_azienda((int)$d['azienda_id'])]);
+    json_out(['ok' => true, 'token' => $tok, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'azienda' => nome_azienda((int)$d['azienda_id']), 'lingue' => app_lingue_dip($d)]);
 }
 
 /** Tutto quello che serve all'app (anche per lavorare senza rete): profilo, timbratura aperta, oggi, squadre e documenti, cantieri, schede di sicurezza, parametri. */
@@ -288,7 +341,7 @@ function app_stato(array $d, array $disp): array
     return ['ok' => true, 'ora' => gmdate('c'), 'oggi' => $oggi, 'oggiTesto' => (int)substr($oggi, 8) . ' ' . $mesi[(int)substr($oggi, 5, 2)],
         'dipendente' => ['id' => $dip, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'nomeBreve' => $d['nome'], 'caposquadra' => (int)$d['caposquadra'], 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'],
             'azienda' => nome_azienda($az)],
-        'profilo' => app_profilo($d),
+        'profilo' => app_profilo($d), 'lingue' => app_lingue_dip($d),
         'aperta' => $ap ? ['ora' => pr_locale($ap['quando'], 'H:i'), 'giorno' => pr_locale($ap['quando'], 'Y-m-d'), 'quando' => gmdate('c', strtotime($ap['quando'] . ' UTC')), 'cantiereId' => (int)($ap['cantiere_id'] ?? 0), 'cantiere' => $ap['codice'] ?? ''] : null,
         'timbratureOggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $st->fetchAll()),
         'squadre' => tb_squadre($dip), 'squadreDomani' => tb_squadre($dip, $domani),

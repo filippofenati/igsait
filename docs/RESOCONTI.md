@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v179 — 05/12/2026 — App nella lingua del dipendente
+
+- **Scelta della lingua**: dopo l'attivazione l'app chiede la lingua: **italiano** oppure quella della **nazionalità** del dipendente (es. arabo per un dipendente marocchino). All'ingresso, sopra il PIN, ci sono sempre i due pulsanti per cambiarla; si cambia anche da «Telefono e aiuto».
+- **Cosa si traduce**: tutte le schermate, i pulsanti e i messaggi dell'app; le **domande dei 3 minuti e delle checklist di sicurezza** (con sotto il testo italiano originale, che resta quello valido); le date. Arabo e urdu si leggono da destra a sinistra. Restano in italiano i nomi, i cantieri, le descrizioni scritte dall'ufficio e alcuni messaggi particolari del server.
+- **Lingue pronte**: arabo, rumeno, bengalese, inglese, albanese, francese, urdu, ucraino, bulgaro, spagnolo, hindi, polacco: coprono tutte le nazionalità dei dipendenti in forza.
+- **Database**: nuova tabella delle lingue e abbinamento cittadinanza → lingua (in tabella separata). Le cittadinanze esistenti sono già abbinate in automatico, anche quelle scritte con errori (es. «MARORCCHINA»). Per cambiare l'abbinamento: Personale → Tabelle → Cittadinanza, colonna «Lingua».
+- **Da fare**: le traduzioni le ho fatte io; prima dell'uso in cantiere conviene farle controllare da un collega madrelingua, soprattutto le domande di sicurezza.
+- **APK**: da questa versione si aggiorna sopra la precedente senza disinstallare (ultima disinstallazione necessaria: quella di oggi).
+
 ## v178 — 05/12/2026 — App: la mia programmazione e la prestazione
 
 **Perché non funzionava**: sul server, dopo i primi minuti, ogni invio dell'app andava in errore per un confronto di testi nel database. L'app leggeva l'errore come «senza rete». Corretto: le timbrature rimaste sul telefono partono da sole alla prossima apertura dell'app.

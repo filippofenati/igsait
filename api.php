@@ -4455,7 +4455,8 @@ case 'str_pers_dati':
         'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'], 'rinnovo' => $t['rinnovo'] ?? 'nuovo', 'occorrente' => $t['occorrente'] ?? '', 'sensibile' => (int)$t['sensibile'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']],
         db()->query("SELECT * FROM str_doc_tipi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll());
     $vis = array_column(array_filter($tipi, fn($t) => $sens || !$t['sensibile']), 'id');
-    $tab = []; foreach (db()->query("SELECT id, tipo, valore, codice, attivo FROM str_tabelle WHERE azienda_id = $az ORDER BY tipo, ordine, valore") as $r) $tab[$r['tipo']][] = ['id' => (int)$r['id'], 'valore' => $r['valore'], 'codice' => $r['codice'], 'attivo' => (int)$r['attivo']];
+    $tab = []; foreach (db()->query("SELECT t.id, t.tipo, t.valore, t.codice, t.attivo, cl.lingua FROM str_tabelle t LEFT JOIN cittadinanze_lingue cl ON cl.cittadinanza_id = t.id WHERE t.azienda_id = $az ORDER BY t.tipo, t.ordine, t.valore") as $r)
+        $tab[$r['tipo']][] = ['id' => (int)$r['id'], 'valore' => $r['valore'], 'codice' => $r['codice'], 'attivo' => (int)$r['attivo']] + ($r['tipo'] === 'cittadinanza' ? ['lingua' => $r['lingua'] ?? ''] : []);
     $allog = array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome'], 'indirizzo' => $a['indirizzo'], 'posti' => $a['posti'] === null ? null : (int)$a['posti'], 'note' => $a['note'] ?? '', 'attivo' => (int)$a['attivo']],
         db()->query("SELECT * FROM str_alloggi WHERE azienda_id = $az ORDER BY nome")->fetchAll());
     $ccnl = [];
@@ -4473,7 +4474,7 @@ case 'str_pers_dati':
     }
     $aq = db()->query("SELECT id, codice, descrizione, codice_committente FROM str_accordi_quadro WHERE azienda_id = $az ORDER BY codice")->fetchAll();
     $att = db()->query("SELECT id, codice, descrizione, codice_committente, aq_id FROM str_attuativi WHERE azienda_id = $az ORDER BY codice")->fetchAll();
-    json_out(['tipi' => $tipi, 'tabelle' => $tab, 'nomiTabelle' => STR_TABELLE_PERS, 'alloggi' => $allog, 'ccnl' => $ccnl, 'aree' => aree_divisione((int)(divisione_corrente()['id'] ?? 0)),
+    json_out(['tipi' => $tipi, 'tabelle' => $tab, 'lingue' => app_lingue_elenco(), 'nomiTabelle' => STR_TABELLE_PERS, 'alloggi' => $allog, 'ccnl' => $ccnl, 'aree' => aree_divisione((int)(divisione_corrente()['id'] ?? 0)),
         'dipendenti' => array_values($dip), 'tipiContratto' => STR_TIPI_CONTRATTO, 'categoriePatente' => STR_PATENTE_CAT,
         'aq' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'cliente' => $x['codice_committente']], $aq),
         'att' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'cliente' => $x['codice_committente'], 'aqId' => (int)($x['aq_id'] ?? 0)], $att),
@@ -6504,6 +6505,11 @@ case 'str_perstab_salva':
         $st = db()->prepare('SELECT id FROM str_tabelle WHERE azienda_id = ? AND tipo = ? AND valore = ? AND id <> ?'); $st->execute([$az, $tipo, $v, $id]); if ($st->fetch()) errore('Valore già presente.');
         if ($id) { della_azienda('str_tabelle', $id, 'Valore'); db()->prepare('UPDATE str_tabelle SET valore = ?, codice = ?, attivo = ? WHERE id = ?')->execute([$v, $cod, empty($in['attivo']) ? 0 : 1, $id]); }
         else { db()->prepare('INSERT INTO str_tabelle (azienda_id, tipo, valore, codice, ordine) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(x.ordine), 0) + 1 FROM str_tabelle x WHERE x.azienda_id = ? AND x.tipo = ?))')->execute([$az, $tipo, $v, $cod, $az, $tipo]); $id = (int)db()->lastInsertId(); }
+        // cittadinanza: lingua dell'app (indicata, oppure proposta dal nome per una cittadinanza nuova)
+        if ($tipo === 'cittadinanza') { $lg = array_key_exists('lingua', $in) ? (string)$in['lingua'] : (app_lingua_indovina($v) ?? '');
+            if ($lg !== '' && !isset(LINGUE[$lg])) errore('Lingua non valida.');
+            if ($lg === '') db()->prepare('DELETE FROM cittadinanze_lingue WHERE cittadinanza_id = ?')->execute([$id]);
+            else db()->prepare('INSERT INTO cittadinanze_lingue (cittadinanza_id, lingua) VALUES (?, ?) ON DUPLICATE KEY UPDATE lingua = VALUES(lingua)')->execute([$id, $lg]); }
     } elseif ($cosa === 'alloggio') {
         $c = [testo($in['nome'] ?? '', 100, true, 'Nome'), testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'), ($p = (int)($in['posti'] ?? 0)) > 0 ? $p : null, testo($in['note'] ?? '', 4000, false, 'Note'), empty($in['attivo']) ? 0 : 1];
         if ($id) { della_azienda('str_alloggi', $id, 'Alloggio'); db()->prepare('UPDATE str_alloggi SET nome = ?, indirizzo = ?, posti = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($c, [$u['username'], $id])); }
