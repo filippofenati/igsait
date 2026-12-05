@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v190 — 05/12/2026 — Tolta l'intelligenza artificiale dalla posta in arrivo
+
+- Il programma è ora tutto senza intelligenza artificiale: funziona solo con regole e calcoli.
+- È stata tolta l'unica funzione con AI, quella facoltativa della posta in arrivo di Facility, che sceglieva cliente e cantiere dalla mail e riassumeva la richiesta.
+  - Il riconoscimento resta con le regole: mittente, dominio, nomi dei cantieri.
+  - Dalla configurazione della casella sono spariti chiave API, modello e «Usa l'AI».
+- Sul server l'AI non era mai stata attivata e la chiave era vuota. Le voci rimaste nelle impostazioni si cancellano alla prima lettura della configurazione della casella, con una riga nel registro (posta_ai_tolta).
+- Le funzioni con AI si aggiungeranno più avanti, una per volta, con le API di Claude. Lo schema previsto:
+  - un solo modulo per tutte le chiamate;
+  - una sola configurazione, con chiave cifrata, interruttore per funzione e tetto di spesa;
+  - registro dei costi;
+  - sempre solo proposte, con la funzione classica quando l'AI è spenta.
+
 ## v189 — 05/12/2026 — Tipologie degli articoli, storico contabilità ASPI, tipo di lavorazione e stato dei cantieri, «Proponi da storico»
 
 **I tre Excel**

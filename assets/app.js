@@ -1562,16 +1562,10 @@ async function apriPosta(msg){
       <label>Password ${c.passwordImpostata?`<small class="note">(impostata: lascia vuoto per non cambiarla)</small>`:""}<input id="poPwd" type="password" autocomplete="new-password"></label>
       <label>Server POP3<input id="poSrv" value="${esc(c.server)}"></label><label>Porta<input id="poPorta" inputmode="numeric" value="${c.porta}" style="max-width:100px"></label>
       <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAtt" ${c.attiva?"checked":""}> Attiva</label>
-      <div class="wide" style="border-top:1px solid var(--line);padding-top:8px"><b>Intelligenza artificiale (facoltativa)</b><p class="note" style="margin:2px 0">Senza chiave il riconoscimento usa le regole (mittente, dominio, nomi dei cantieri). Con una chiave API Anthropic, quando crei la richiesta, l'AI sceglie cliente e cantiere tra quelli dell'azienda scelta e riassume la richiesta; costa pochi centesimi per mail.</p></div>
-      <label>Chiave API ${c.aiChiaveImpostata?`<small class="note">(impostata)</small>`:""}<input id="poAiKey" type="password" autocomplete="off" placeholder="${c.aiChiaveImpostata?"lascia vuoto per non cambiarla":"sk-ant-..."}"></label>
-      <label>Modello<input id="poAiMod" value="${esc(c.aiModello)}"></label>
-      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAiAtt" ${c.aiAttiva?"checked":""}> Usa l'AI</label>
-      ${c.aiChiaveImpostata?`<label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="poAiTogli"> Togli la chiave</label>`:""}
       <div class="actions wide" style="justify-content:flex-start"><button class="btn primary" type="submit">Salva</button><button class="btn" type="button" id="poProva">Salva e prova il collegamento</button><button class="btn" type="button" id="poOra">Controlla la posta adesso</button></div>
     </form>
     ${msg?`<p class="rcalc">${esc(msg)}</p>`:""}`;
-  const salva=async prova=>{try{const r=await api("posta_config_salva",{indirizzo:$("poInd").value.trim(),password:$("poPwd").value,server:$("poSrv").value.trim(),porta:+$("poPorta").value||995,attiva:$("poAtt").checked,
-      aiChiave:$("poAiKey").value.trim(),aiModello:$("poAiMod").value.trim(),aiAttiva:$("poAiAtt").checked,aiTogli:$("poAiTogli")?$("poAiTogli").checked:false,prova});toast("Impostazioni salvate");apriPosta(r.prova)}catch(err){toast(err.message,7000)}};
+  const salva=async prova=>{try{const r=await api("posta_config_salva",{indirizzo:$("poInd").value.trim(),password:$("poPwd").value,server:$("poSrv").value.trim(),porta:+$("poPorta").value||995,attiva:$("poAtt").checked,prova});toast("Impostazioni salvate");apriPosta(r.prova)}catch(err){toast(err.message,7000)}};
   $("postaForm").onsubmit=e=>{e.preventDefault();salva(false)};$("poProva").onclick=()=>salva(true);
   $("poOra").onclick=async()=>{try{const r=await api("posta_controlla",{forza:1});apriPosta(r.errore?`Controllo: ${r.errore}`:`Controllo eseguito: ${r.importate} nuove mail in arrivo (da smistare: ${r.daSmistare}).`)}catch(err){toast(err.message,7000)}};
 }

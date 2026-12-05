@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v190 — 05/12/2026 — Senza intelligenza artificiale
+
+- `lib/posta.php`: tolta `posta_ai` (chiamata alle API di Anthropic) e il suo uso nella creazione della richiesta; `posta_config` cancella `ai_chiave`, `ai_modello`, `ai_attiva` dall'impostazione `posta_in` se ci sono (registro `posta_ai_tolta`).
+- `api.php` `posta_config`/`posta_config_salva` e `assets/app.js` (configurazione della casella): tolti i campi dell'AI.
+
 ### v189 — 05/12/2026 — Tipologie degli articoli, storico contabilità del committente (schema 120)
 
 - `lib/articoli.php` (nuovo):
@@ -1041,6 +1046,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v190 | 05/12/2026 | 120 | api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

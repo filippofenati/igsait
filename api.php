@@ -7135,7 +7135,7 @@ case 'posta_config':
     $u = richiedi(); if ($u['ruolo_globale'] !== 'admin') errore('La casella delle richieste da email la configura l\'amministratore generale.', 403);
     $c = posta_config();
     json_out(['indirizzo' => $c['indirizzo'], 'server' => $c['server'], 'porta' => (int)$c['porta'], 'passwordImpostata' => $c['password'] !== '', 'attiva' => (int)$c['attiva'],
-        'aiAttiva' => (int)$c['ai_attiva'], 'aiChiaveImpostata' => $c['ai_chiave'] !== '', 'aiModello' => $c['ai_modello'], 'ultimo' => $c['ultimo'], 'esito' => $c['esito'], 'importate' => (int)$c['importate'],
+        'ultimo' => $c['ultimo'], 'esito' => $c['esito'], 'importate' => (int)$c['importate'],
         'aziende' => array_map(fn($a) => $a['nome'], posta_aziende())]);
 
 case 'posta_config_salva':
@@ -7145,12 +7145,8 @@ case 'posta_config_salva':
     if ($ind !== '' && !filter_var($ind, FILTER_VALIDATE_EMAIL)) errore('Indirizzo email non valido.');
     $srv = testo($in['server'] ?? 'pop.hostinger.com', 120, true, 'Server');
     if (!preg_match('/^[a-z0-9.-]+$/i', $srv)) errore('Server non valido.');
-    $c = array_merge($c, ['indirizzo' => $ind, 'server' => $srv, 'porta' => max(1, min(65535, (int)($in['porta'] ?? 995))), 'attiva' => empty($in['attiva']) ? 0 : 1,
-        'ai_attiva' => empty($in['aiAttiva']) ? 0 : 1, 'ai_modello' => testo($in['aiModello'] ?? 'claude-haiku-4-5', 80, false, 'Modello') ?: 'claude-haiku-4-5']);
+    $c = array_merge($c, ['indirizzo' => $ind, 'server' => $srv, 'porta' => max(1, min(65535, (int)($in['porta'] ?? 995))), 'attiva' => empty($in['attiva']) ? 0 : 1]);
     if (($pw = (string)($in['password'] ?? '')) !== '') $c['password'] = posta_cifra($pw);
-    if (($k = trim((string)($in['aiChiave'] ?? ''))) !== '') $c['ai_chiave'] = posta_cifra($k);
-    if (!empty($in['aiTogli'])) { $c['ai_chiave'] = ''; $c['ai_attiva'] = 0; }
-    if ($c['ai_attiva'] && $c['ai_chiave'] === '') errore('Per usare l\'intelligenza artificiale inserisci la chiave API.');
     if ($c['attiva'] && ($c['indirizzo'] === '' || $c['password'] === '')) errore('Per attivare la casella servono indirizzo e password.');
     posta_config_salva($c);
     registra('posta_config', $ind);

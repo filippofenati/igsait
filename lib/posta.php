@@ -2,7 +2,7 @@
 /**
  * Richieste extra da email: una casella dedicata (es. ticket@igsafm.it) riceve le mail inoltrate da Outlook;
  * il programma le scarica (POP3 su SSL, senza estensioni PHP particolari), riconosce cliente, cantiere, oggetto e
- * descrizione con regole (e, se configurata, con l'intelligenza artificiale) e crea una richiesta extra "da controllare"
+ * descrizione con regole (mittente, dominio, nomi dei cantieri) e crea una richiesta extra "da controllare"
  * con la mail allegata (.eml) e i suoi allegati.
  */
 if (!defined('PREVISTO')) { http_response_code(403); exit; }
@@ -31,8 +31,9 @@ function posta_decifra(string $v): string
 function posta_config(): array
 {
     $j = json_decode(impostazione('posta_in', '{}'), true) ?: [];
-    return $j + ['indirizzo' => '', 'server' => 'pop.hostinger.com', 'porta' => 995, 'password' => '', 'attiva' => 0, 'ai_chiave' => '', 'ai_modello' => 'claude-haiku-4-5', 'ai_attiva' => 0,
-        'ultimo' => '', 'esito' => '', 'importate' => 0];
+    // v190: tolta l'intelligenza artificiale (chiave, modello, attivazione): se erano salvate si cancellano subito
+    if (array_intersect_key($j, ['ai_chiave' => 1, 'ai_modello' => 1, 'ai_attiva' => 1])) { unset($j['ai_chiave'], $j['ai_modello'], $j['ai_attiva']); posta_config_salva($j); registra('posta_ai_tolta', 'chiave e impostazioni dell\'AI cancellate'); }
+    return $j + ['indirizzo' => '', 'server' => 'pop.hostinger.com', 'porta' => 995, 'password' => '', 'attiva' => 0, 'ultimo' => '', 'esito' => '', 'importate' => 0];
 }
 function posta_config_salva(array $c): void
 {
@@ -223,33 +224,6 @@ function posta_riconosci(array $A, int $az): array
     return [$cli, $cant, $note, $forza];
 }
 
-/* ---------- intelligenza artificiale (facoltativa) ---------- */
-/** Chiede all'AI cliente, cantiere, oggetto e descrizione scegliendo tra gli elenchi forniti. Restituisce [] se non configurata o in errore. */
-function posta_ai(array $A, int $az, array $cfg): array
-{
-    $chiave = posta_decifra((string)$cfg['ai_chiave']);
-    if (empty($cfg['ai_attiva']) || $chiave === '') return [];
-    $st = db()->prepare("SELECT id, ragione_sociale FROM clienti WHERE azienda_id = ? AND attivo = 1 ORDER BY ragione_sociale LIMIT 400"); $st->execute([$az]);
-    $C = array_map(fn($r) => $r['id'] . ' | ' . $r['ragione_sociale'], $st->fetchAll());
-    $st = db()->prepare("SELECT k.id, k.nome, k.cliente_id, IFNULL(d.nome, '') dest FROM v_cantieri_facility k LEFT JOIN destinazioni d ON d.id = k.destinazione_id WHERE k.azienda_id = ? AND k.tipologia <> 'generale' AND (k.fine IS NULL OR k.fine >= CURDATE() - INTERVAL 60 DAY) ORDER BY k.nome LIMIT 800"); $st->execute([$az]);
-    $K = array_map(fn($r) => $r['id'] . ' | ' . $r['nome'] . ' | cliente ' . $r['cliente_id'] . ($r['dest'] !== '' ? ' | ' . $r['dest'] : ''), $st->fetchAll());
-    $prompt = "Sei l'assistente di un'impresa di pulizie e facility management. Da questa email di un cliente va creata una richiesta di lavoro extra.\n"
-        . "Scegli il cliente e il cantiere SOLO tra quelli elencati (usa l'id; 0 se non sei sicuro). Rispondi solo con JSON: {\"cliente_id\": n, \"cantiere_id\": n, \"oggetto\": \"max 120 caratteri\", \"descrizione\": \"cosa chiede il cliente, chiaro e completo, in italiano\", \"motivo\": \"come hai riconosciuto cliente e cantiere\"}.\n\n"
-        . "CLIENTI (id | nome):\n" . implode("\n", $C) . "\n\nCANTIERI (id | nome | cliente | destinazione):\n" . implode("\n", $K)
-        . "\n\nEMAIL\nMittente: {$A['nome_da']} <{$A['da']}>\nOggetto: {$A['oggetto']}\nData: {$A['data']}\nTesto:\n" . mb_substr($A['testo'], 0, 6000);
-    if (!function_exists('curl_init')) return ['errore' => 'estensione curl non disponibile sul server'];
-    $ch = curl_init('https://api.anthropic.com/v1/messages');
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 40,
-        CURLOPT_HTTPHEADER => ['x-api-key: ' . $chiave, 'anthropic-version: 2023-06-01', 'content-type: application/json'],
-        CURLOPT_POSTFIELDS => json_encode(['model' => $cfg['ai_modello'] ?: 'claude-haiku-4-5', 'max_tokens' => 800, 'messages' => [['role' => 'user', 'content' => $prompt]]])]);
-    $res = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
-    if ($res === false || $code !== 200) return ['errore' => "risposta AI non valida (HTTP $code)"];
-    $t = json_decode($res, true)['content'][0]['text'] ?? '';
-    if (!preg_match('/\{.*\}/s', $t, $m)) return ['errore' => 'risposta AI non leggibile'];
-    $j = json_decode($m[0], true);
-    return is_array($j) ? $j : ['errore' => 'risposta AI non leggibile'];
-}
-
 /* ---------- creazione delle richieste ---------- */
 /** Cliente segnaposto "da assegnare" dell'azienda (le richieste da email senza cliente riconosciuto). */
 function posta_cliente_segnaposto(int $az): int
@@ -334,15 +308,6 @@ function posta_smista(int $pid, int $az, string $chi, string $come = 'richiesta'
         if (!(int)$sk->fetchColumn()) [$cli, $cant, $note] = posta_riconosci($A, $az);
     }
     $ogg = $A['oggetto']; $desc = $A['testo'];
-    $ai = posta_ai($A, $az, posta_config());
-    if ($ai && empty($ai['errore'])) {
-        $s1 = db()->prepare('SELECT COUNT(*) FROM clienti WHERE id = ? AND azienda_id = ?'); $s2 = db()->prepare('SELECT cliente_id FROM v_cantieri_facility WHERE id = ? AND azienda_id = ?');
-        if (!empty($ai['cliente_id'])) { $s1->execute([(int)$ai['cliente_id'], $az]); if ((int)$s1->fetchColumn()) { if ((int)$ai['cliente_id'] !== $cli) $note[] = 'cliente scelto dall\'AI'; $cli = (int)$ai['cliente_id']; } }
-        if (!empty($ai['cantiere_id'])) { $s2->execute([(int)$ai['cantiere_id'], $az]); $kc = $s2->fetchColumn(); if ($kc && (!$cli || (int)$kc === $cli)) { if ((int)$ai['cantiere_id'] !== $cant) $note[] = 'cantiere scelto dall\'AI'; $cant = (int)$ai['cantiere_id']; $cli = $cli ?: (int)$kc; } }
-        if (!empty($ai['oggetto'])) $ogg = mb_substr(trim((string)$ai['oggetto']), 0, 200);
-        if (!empty($ai['descrizione'])) $desc = trim((string)$ai['descrizione']) . "\n\n— Testo originale della mail —\n" . $A['testo'];
-        if (!empty($ai['motivo'])) $note[] = 'AI: ' . mb_substr((string)$ai['motivo'], 0, 300);
-    } elseif (!empty($ai['errore'])) $note[] = 'AI non disponibile: ' . $ai['errore'];
     $dest = null; $cliFatt = null; $serv = null;
     if ($cant) { $s = db()->prepare('SELECT * FROM v_cantieri_facility WHERE id = ?'); $s->execute([$cant]); $k = $s->fetch(); $dest = $k['destinazione_id'] ?: null; $cliFatt = (int)($k['cliente_fatt_id'] ?: $k['cliente_id']); $serv = $k['servizio_id'] ?: null; $cli = (int)$k['cliente_id']; }
     if (!$cli) { $cli = posta_cliente_segnaposto($az); $note[] = 'cliente non riconosciuto: da assegnare'; }
