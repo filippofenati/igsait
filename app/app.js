@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.3.1";
+const VERSIONE = "1.4.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -69,7 +69,7 @@ async function api(a, { body, form, q = "", tempo = 20000 } = {}) {
   if (r.status === 401 && a !== "app_attiva") { let d = {}; try { d = await r.json() } catch (x) { } await disattivato(d.errore); throw new Error(d.errore || "Telefono non attivo") }
   if (a === "app_allegato") { if (!r.ok) { let d = {}; try { d = await r.json() } catch (x) { } throw new Error(d.errore || "Documento non disponibile") } return r }
   let d = {}; try { d = await r.json() } catch (x) { if (r.status >= 500 || r.status === 0) throw new ErrRete("Server non raggiungibile") }
-  if (!r.ok) { if (r.status >= 500) throw new ErrRete(d.errore || "Server non raggiungibile"); throw new Error(d.errore || "Errore") }
+  if (!r.ok) { if (r.status >= 500) throw new ErrRete(d.errore || "Server non raggiungibile"); throw Object.assign(new Error(d.errore || "Errore"), { status: r.status }) }
   return d;
 }
 function reteStato(on) { S.online = on; testa() }
@@ -152,6 +152,7 @@ function conferma(testo, si = "Sì", no = "No") {
 /* ---------------- dati: aggiornamento e coda degli invii ---------------- */
 async function aggiorna() {
   await sincronizza();
+  anagrafiche();
   try { const st = await api("app_stato"); S.stato = st; await kv("stato", st); await kv("lingue", st.lingue || null); if (!(st.lingue || []).some(x => x.codice === L.cod)) await linguaImposta("it"); testa(); if (S.schermata === "home") home(); scaricaDocumenti() } catch (x) { }
   gpsControlla();
 }
@@ -161,12 +162,14 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "anomalia");
+    const ev = da.filter(x => x.tipo !== "anomalia" && x.tipo !== "foto");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
         const x = ev.find(c => c.uuid === e.uuid); if (!x) continue; S.esiti[x.uuid] = e;
         if (e.ok) { await DB.del("coda", x.uuid); applica(x, e) } else if (!e.riprova) { x.stato = "errore"; x.errore = e.errore; await DB.put("coda", x) }
+        if (x.tipo === "prestazione" && (e.ok || !e.riprova)) { const B = await kv(bozzaKey(x.dati.sid)); if (B && B.uuid === x.uuid) { B.stato = e.ok ? "inviata" : "provvisoria"; if (e.ok) B.numero = e.numero; await kv(bozzaKey(x.dati.sid), B) }
+          if (!e.ok) for (const f of S.coda.filter(c => c.tipo === "foto" && c.dati.prestazione === x.uuid)) await DB.del("coda", f.uuid) }
       }
       if (S.stato) await kv("stato", S.stato);
     }
@@ -175,6 +178,13 @@ async function sincronizza() {
       (x.foto || []).forEach((f, i) => fd.append("file[]", f, `foto${i + 1}.jpg`));
       try { const r = await api("app_anomalia", { form: fd, tempo: 90000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
       catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
+    }
+    for (const x of (await DB.tutti("coda")).filter(c => c.tipo === "foto" && c.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando))) {
+      const f = await kv(x.dati.fotoKey); if (!f) { await DB.del("coda", x.uuid); continue }
+      const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("quando", x.quando); fd.append("contesto", x.dati.contesto);
+      if (x.dati.sid) fd.append("sid", x.dati.sid); if (x.dati.prestazione) fd.append("prestazione", x.dati.prestazione); fd.append("file", f.blob, "foto.jpg");
+      try { await api("app_foto", { form: fd, tempo: 90000 }); await DB.del("coda", x.uuid); await DB.del("kv", x.dati.fotoKey) }
+      catch (e) { if (e instanceof ErrRete) throw e; if (e.status === 409) continue; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x) }   // 409: la prestazione non è ancora arrivata, si riprova
     }
   } catch (x) { if (!(x instanceof ErrRete)) console.warn(x) }
   finally { S.coda = await DB.tutti("coda"); S.sync = false; testa() }
@@ -214,7 +224,7 @@ function home() {
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", foto: "Foto", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : esc(t("Ciao {nome}", { nome: d.nomeBreve || d.nome }))}</h1>`;
   h += ap ? `<p>${esc(t("Dalle {ora}", { ora: ap.ora }))}${ap.cantiere ? ` · ${esc(t("cantiere"))} <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
@@ -384,22 +394,24 @@ async function sqCorrente(sid) { const L = S.progL || []; const s = L.find(x => 
   const A = await apertiLocali(); s.documenti.forEach(x => { if (A.has(`${sid}:${x.tipo}:${x.id}`)) x.aperto = true }); return s }
 async function sqVista(sid) {
   S.progSq = sid; const s = await sqCorrente(sid); if (!s) return progVista();
-  const ap = s.documenti.filter(x => x.aperto).length, tutti = ap === s.documenti.length, presaInv = inCoda("presa", sid).length, prestInv = inCoda("prestazione", sid).length;
-  let h = `<div class="card">${indietro(() => progVista(), "◀ Programmazione")}<p class="nota">${esc(dataTesto(s.data))} · ${esc(t("squadra {n}", { n: s.numero }))}</p><h1>${s.cantiere ? esc(s.cantiere.codice) : esc(t("Squadra {n}", { n: s.numero }))}</h1>
+  const ap = s.documenti.filter(x => x.aperto).length, tutti = ap === s.documenti.length, presaInv = inCoda("presa", sid).length, B = await kv(bozzaKey(sid)), nFotoPre = (s.fotoPre || []).length + inCoda("foto", sid).length;
+  let h = `<div class="card">${indietro(() => progVista(), "◀ Programmazione")}<p class="nota">${esc(dataTesto(s.data))} · ${esc(t("squadra {n}", { n: s.numero }))}</p><h1>${s.cantiere ? esc(s.cantiere.codice) : esc(t("Squadra {n}", { n: s.numero }))}</h1>${s.documento ? `<p class="nota no-tr">${esc(s.documento)}</p>` : ""}
+    ${s.cambiata ? `<div style="border:2px solid #b3261e;border-radius:12px;padding:10px;margin:8px 0"><b class="ko">⚠ ${esc(t("L'ufficio ha cambiato la programmazione dopo la presa in carico del {quando}.", { quando: s.cambiata.presaIl }))}</b>${s.cambiata.sezioni.length ? `<p>${esc(t("Cambiato"))}: <b>${s.cambiata.sezioni.map(x => esc(t(x))).join(", ")}</b></p>` : ""}<p class="nota">${esc(t("Rileggi i documenti e prendi di nuovo in carico."))}</p></div>` : ""}
     ${s.cantiere ? `<p>${esc(s.cantiere.descrizione)}${s.cantiere.odl ? `<br><span class="nota">ODL ${esc(s.cantiere.odl)}</span>` : ""}</p>` : ""}
     <p><b>${esc(t(s.turno))}</b>${s.orario ? " · " + esc(s.orario) : ""}${s.inizio ? `<br>${esc(t("Inizio {ora}", { ora: s.inizio }))}` : ""}${s.fine ? ` · ${esc(t("fine {ora}", { ora: s.fine }))}` : ""}</p>
     ${s.luogo ? `<p>🛣️ ${esc(s.luogo)}</p>` : ""}${s.lat != null ? `<a class="btn chiaro piccolo" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}" target="_blank" rel="noopener">📍 Apri la mappa</a>` : ""}
     ${s.siv ? `<p><b>SIV ${esc(s.siv)}</b></p>` : ""}${s.descrizione ? `<p style="white-space:pre-wrap">${esc(s.descrizione)}</p>` : ""}${s.note ? `<p class="nota" style="white-space:pre-wrap">${esc(s.note)}</p>` : ""}</div>
     <button class="big ${tutti ? "chiaro" : ""}" id="doc">📄 Documenti<small>${esc(s.documenti.length ? t("{a} di {n} aperti", { a: ap, n: s.documenti.length }) : t("nessun documento"))}</small></button>
-    <button class="big chiaro" id="mem">👷 Squadra e mezzi<small>${esc(t("{p} persone · {m} mezzi", { p: s.membri.length, m: s.risorse.length }))}</small></button>`;
+    <button class="big chiaro" id="mem">👷 Squadra e mezzi<small>${esc(t("{p} persone · {m} mezzi", { p: s.membri.length, m: s.risorse.length }))}</small></button>
+    <button class="big chiaro" id="fpre">📷 ${esc(t("Foto prima dei lavori"))}<small>${nFotoPre}</small></button>`;
   if (s.sonoPreposto) h += s.stato === "presa" ? `<button class="big verde" disabled>✔ Presa in carico<small>${esc(s.presaIl)}</small></button>`
     : presaInv ? `<button class="big verde" disabled>✔ Presa in carico<small>in attesa di rete</small></button>`
     : `<button class="big verde" id="presa">✅ Prendo in carico<small>${tutti ? "hai aperto tutti i documenti" : "prima apri tutti i documenti"}</small></button>`;
   if (s.puoPrestazione) h += s.prestazione ? `<button class="big chiaro" id="pvedi">📝 Prestazione ${esc(s.prestazione.numero)}<small>vedi le ore</small></button>`
-    : prestInv ? `<button class="big chiaro" disabled>📝 Prestazione<small>in attesa di rete</small></button>` : `<button class="big" id="pnuova">📝 Genera la prestazione</button>`;
+    : B ? `<button class="big ${B.stato === "provvisoria" ? "" : "chiaro"}" id="pnuova">📝 ${esc(t("Prestazione"))}<small>${esc(t(B.stato === "provvisoria" ? "provvisoria · continua" : B.stato === "inviata" ? "inviata" : "in attesa di rete"))}</small></button>` : `<button class="big" id="pnuova">📝 Genera la prestazione</button>`;
   vista(h, "sq"); legaIndietro(() => progVista());
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
-  on("doc", () => docVista(sid)); on("mem", () => membriVista(sid)); on("pnuova", () => prestFlusso(sid)); on("pvedi", () => prestVedi(sid));
+  on("doc", () => docVista(sid)); on("mem", () => membriVista(sid)); on("fpre", () => fotoPreVista(sid)); on("pnuova", () => prestFlusso(sid)); on("pvedi", () => prestVedi(sid));
   on("presa", async () => {
     if (!tutti) return docVista(sid, "Per prendere in carico apri prima tutti i documenti.");
     if (!(await conferma("Prendi in carico la programmazione? Confermi di aver letto i documenti e di averli condivisi con la squadra.", "Prendo in carico", "Annulla"))) return;
@@ -466,58 +478,168 @@ async function prestVedi(sid) {
   vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>Prestazione ${esc(p.numero)}</h1>${p.descrizione ? `<p>${esc(p.descrizione)}</p>` : ""}${p.righe.map(r => `<div class="riga"><span>${r.tipo === "personale" ? "👷" : "🚚"} ${esc(r.nome)}</span><b>${ore(r.ore)} h</b></div>`).join("")}
     <p class="nota">Per modificarla usa il gestionale.</p></div>`, "pv"); legaIndietro(() => sqVista(sid));
 }
-/* prestazione guidata: persone, mezzi, lavori eseguiti, riepilogo */
-async function prestFlusso(sid) {
-  const s = await sqCorrente(sid); const P = s.oreProposte || {};
-  S.flusso = { tipo: "prestazione", sid, persone: s.membri.map(m => ({ id: m.dipendenteId, nome: m.nome, ore: +(P[m.dipendenteId] ?? 8) })),
-    mezzi: s.risorse.map(r => ({ genere: r.genere, refId: r.refId, nome: (r.targa || r.codice) + " " + (r.tipo || ""), op: r.dipendenteId, opNome: (s.membri.find(m => m.dipendenteId === r.dipendenteId) || {}).nome || "", daDip: !!r.dipendenteId, ore: 8 })),
-    descrizione: s.descrizione || "", note: "" };
-  prestPersone();
+/* ---------------- prestazione dalla programmazione: bozza sul telefono (provvisoria) e invio (definitiva) ----------------
+   La bozza resta solo sul telefono e si può modificare; «definitiva» la invia al gestionale e non si modifica più dall'app. */
+const qta = n => (Math.round((+n || 0) * 1000) / 1000).toLocaleString("it-IT", { maximumFractionDigits: 3 });
+async function anagrafiche(forza) {
+  let A = await kv("anag");
+  if (S.online && (forza || !A || Date.now() - (A.preso || 0) > 12 * 3600000)) try { A = await api("app_anagrafiche", { tempo: 60000 }); A.preso = Date.now(); await kv("anag", A) } catch (x) { }
+  return A || { persone: [], mezzi: [], attrezzature: [], articoli: [] };
 }
-const oreCtrl = (k, v) => `<div style="display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:center;margin-top:6px"><button class="big chiaro" data-meno="${k}" style="min-height:56px;margin:0">−</button><div class="centro" style="font-size:26px;font-weight:800">${ore(v)} h</div><button class="big chiaro" data-piu="${k}" style="min-height:56px;margin:0">+</button></div>`;
-function legaOre(L, ridisegna) {
-  document.querySelectorAll("[data-meno]").forEach(b => b.onclick = () => { const x = L[+b.dataset.meno]; x.ore = Math.max(0, Math.round((x.ore - 0.5) * 2) / 2); ridisegna() });
-  document.querySelectorAll("[data-piu]").forEach(b => b.onclick = () => { const x = L[+b.dataset.piu]; x.ore = Math.min(24, Math.round((x.ore + 0.5) * 2) / 2); ridisegna() });
+const bozzaKey = sid => "bozza:" + sid;
+async function bozzaSalva(B) { B.aggiornata = new Date().toISOString(); await kv(bozzaKey(B.sid), B) }
+async function prestFlusso(sid) {
+  const s = await sqCorrente(sid); let B = await kv(bozzaKey(sid));
+  if (!B) {
+    const P = s.oreProposte || {}, M = s.materiali || { righe: [] }, nome = id => (s.membri.find(m => m.dipendenteId === id) || {}).nome || "";
+    B = { sid, stato: "provvisoria", creata: new Date().toISOString(), descrizione: s.descrizione || "", note: "", fotoPost: [], fotoAltre: [],
+      persone: s.membri.map(m => ({ id: m.dipendenteId, nome: m.nome, ore: +(P[m.dipendenteId] ?? 8) })),
+      mezzi: s.risorse.filter(r => r.genere === "mezzo").map(r => ({ refId: r.refId, nome: ((r.targa || r.codice) + " " + (r.tipo || "")).trim(), op: r.dipendenteId || 0, daDip: !!r.dipendenteId, ore: 8 })),
+      attrezzature: s.risorse.filter(r => r.genere === "attrezzatura").map(r => ({ refId: r.refId, nome: ((r.codice || "") + " " + (r.tipo || r.descrizione || "")).trim(), op: r.dipendenteId || 0, daDip: !!r.dipendenteId, ore: 8 })),
+      fonteMat: M.fonte || "", furgone: M.furgone ? M.furgone.targa : "",
+      materiali: (M.righe || []).map(r => ({ articoloId: r.articoloId, descrizione: r.descrizione, um: r.um, caricati: r.caricati, usati: r.caricati, fonte: M.fonte === "furgone" ? "furgone" : "prog" })) };
+    await bozzaSalva(B);
+  }
+  S.bozza = B; prestHub();
+}
+function prestHub() {
+  const B = S.bozza, inv = B.stato !== "provvisoria", s = (S.progL || []).find(x => x.id === B.sid) || {};
+  const oreP = B.persone.reduce((a, p) => a + (+p.ore || 0), 0), np = B.persone.filter(p => p.ore > 0).length;
+  vista(`<div class="card">${indietro(() => sqVista(B.sid))}<p class="nota">${esc(s.cantiere ? s.cantiere.codice : "")} · ${esc(dataTesto(s.data || oggiIso()))}</p><h1>Prestazione</h1>
+    <p>${inv ? `<span class="pill ok">${esc(t("✔ Definitiva: inviata al gestionale"))}</span>` : `<span class="pill avv">${esc(t("Provvisoria: solo sul telefono, modificabile"))}</span>`}</p></div>
+    <div class="griglia">
+     <button class="big chiaro" data-v="persone"><span class="ic">👷</span>${esc(t("Persone"))}<small>${np} · ${ore(oreP)} h</small></button>
+     <button class="big chiaro" data-v="mezzi"><span class="ic">🚚</span>${esc(t("Mezzi"))}<small>${B.mezzi.length}</small></button>
+     <button class="big chiaro" data-v="attrezzature"><span class="ic">🛠️</span>${esc(t("Attrezzature"))}<small>${B.attrezzature.length}</small></button>
+     <button class="big chiaro" data-v="materiali"><span class="ic">📦</span>${esc(t("Materiali"))}<small>${B.materiali.filter(m => m.usati > 0).length}</small></button>
+     <button class="big chiaro" data-v="lavori"><span class="ic">📝</span>${esc(t("Lavori eseguiti"))}</button>
+     <button class="big chiaro" data-v="post"><span class="ic">📷</span>${esc(t("Foto dopo i lavori"))}<small>${B.fotoPost.length}</small></button>
+     <button class="big chiaro" data-v="altre"><span class="ic">🖼️</span>${esc(t("Altre foto"))}<small>${B.fotoAltre.length}</small></button></div>
+    ${inv ? `<p class="nota centro">${esc(t(B.stato === "inviata" ? "Inviata: per modificarla usa il gestionale." : "In attesa di rete: verrà inviata da sola."))}</p>` : `<button class="big" id="salva">💾 ${esc(t("Salva provvisoria"))}</button><button class="big verde" id="def">✅ ${esc(t("Rendi definitiva e invia"))}</button>`}`, "prest");
+  legaIndietro(() => sqVista(B.sid));
+  const vai = { persone: prestPersone, mezzi: () => prestRisorse("mezzi"), attrezzature: () => prestRisorse("attrezzature"), materiali: prestMateriali, lavori: prestLavori, post: () => prestFoto("post"), altre: () => prestFoto("altre") };
+  document.querySelectorAll("[data-v]").forEach(b => b.onclick = vai[b.dataset.v]);
+  if ($("salva")) $("salva").onclick = async () => { await bozzaSalva(B); alert("Salvata sul telefono."); sqVista(B.sid) };
+  if ($("def")) $("def").onclick = prestDefinitiva;
+}
+const sola = () => S.bozza.stato !== "provvisoria";
+const oreCtrl = (k, v, um) => `<div style="display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:center;margin-top:6px"><button class="big chiaro" data-meno="${k}" style="min-height:56px;margin:0" ${sola() ? "disabled" : ""}>−</button><div class="centro" style="font-size:24px;font-weight:800">${um ? qta(v) + " " + esc(um) : ore(v) + " h"}</div><button class="big chiaro" data-piu="${k}" style="min-height:56px;margin:0" ${sola() ? "disabled" : ""}>+</button></div>`;
+function legaOre(L, campo, passo, ridisegna) {
+  const cambia = async (i, d) => { const x = L[+i]; x[campo] = Math.max(0, Math.round((x[campo] + d) * 1000) / 1000); if (campo === "ore") x[campo] = Math.min(24, x[campo]); await bozzaSalva(S.bozza); ridisegna() };
+  document.querySelectorAll("[data-meno]").forEach(b => b.onclick = () => cambia(b.dataset.meno, -passo));
+  document.querySelectorAll("[data-piu]").forEach(b => b.onclick = () => cambia(b.dataset.piu, passo));
 }
 function prestPersone() {
-  const F = S.flusso, y = scrollY;
-  vista(`<div class="card">${indietro(() => sqVista(F.sid))}<p class="nota">${esc(t("Prestazione · passo {p} di 4", { p: 1 }))}</p><h1>Ore delle persone</h1><p class="nota">Proposte dalle timbrature o dall'orario della squadra. 0 = non ha lavorato.</p></div>
-    ${F.persone.map((p, i) => `<div class="card" style="${p.ore ? "" : "opacity:.55"}"><b>${esc(p.nome)}</b>${oreCtrl(i, p.ore)}</div>`).join("")}<button class="big" id="avanti">Avanti ▶</button>`, "prest");
-  scrollTo(0, y); legaIndietro(() => sqVista(F.sid)); legaOre(F.persone, prestPersone);
-  $("avanti").onclick = () => { if (!F.persone.some(p => p.ore > 0)) { alert("Indica le ore di almeno una persona."); return } F.mezzi.length ? prestMezzi() : prestLavori() };
+  const B = S.bozza, y = scrollY;
+  vista(`<div class="card">${indietro(prestHub)}<h1>${esc(t("Ore delle persone"))}</h1><p class="nota">${esc(t("Proposte dalle timbrature o dall'orario della squadra. 0 = non ha lavorato."))}</p></div>
+    ${B.persone.map((p, i) => `<div class="card" style="${p.ore ? "" : "opacity:.55"}"><b class="no-tr">${esc(p.nome)}</b>${oreCtrl(i, p.ore)}</div>`).join("")}
+    ${sola() ? "" : `<button class="big chiaro" id="agg">➕ ${esc(t("Aggiungi una persona"))}</button>`}<button class="big" id="ok">${esc(t("Fatto"))} ✔</button>`, "prest");
+  scrollTo(0, y); legaIndietro(prestHub); legaOre(B.persone, "ore", 0.5, prestPersone); $("ok").onclick = prestHub;
+  if ($("agg")) $("agg").onclick = () => cerca1("persone", async x => { if (!B.persone.some(p => p.id === x[0])) B.persone.push({ id: x[0], nome: x[1], ore: 8 }); await bozzaSalva(B); prestPersone() }, prestPersone);
 }
-function prestMezzi() {
-  const F = S.flusso, y = scrollY, oreDi = id => (F.persone.find(p => p.id === id) || { ore: 0 }).ore;
-  vista(`<div class="card">${indietro(prestPersone)}<p class="nota">${esc(t("Prestazione · passo {p} di 4", { p: 2 }))}</p><h1>Ore dei mezzi</h1></div>
-    ${F.mezzi.map((m, i) => `<div class="card"><b>🚚 ${esc(m.nome)}</b>${m.op ? `<button class="scelta ${m.daDip ? "sel" : ""}" data-dd="${i}" style="margin-top:8px">${m.daDip ? "✔" : "○"} ${esc(t("Stesse ore di {nome}", { nome: m.opNome }))} (${ore(oreDi(m.op))} h)</button>` : ""}${m.daDip ? "" : oreCtrl(i, m.ore)}</div>`).join("")}<button class="big" id="avanti">Avanti ▶</button>`, "prest");
-  scrollTo(0, y); legaIndietro(prestPersone); legaOre(F.mezzi, prestMezzi);
-  document.querySelectorAll("[data-dd]").forEach(b => b.onclick = () => { const m = F.mezzi[+b.dataset.dd]; m.daDip = !m.daDip; if (!m.daDip) m.ore = oreDi(m.op) || 8; prestMezzi() });
-  $("avanti").onclick = prestLavori;
+/* mezzi o attrezzature: ore proprie o «stesse ore di chi guida»; chi guida è una persona della prestazione */
+function prestRisorse(k) {
+  const B = S.bozza, L = B[k], y = scrollY, nomeP = id => (B.persone.find(p => p.id === id) || {}).nome || "", oreDi = id => (B.persone.find(p => p.id === id) || { ore: 0 }).ore;
+  vista(`<div class="card">${indietro(prestHub)}<h1>${esc(t(k === "mezzi" ? "Mezzi" : "Attrezzature"))}</h1></div>
+    ${L.map((m, i) => `<div class="card"><b class="no-tr">${k === "mezzi" ? "🚚" : "🛠️"} ${esc(m.nome)}</b>
+      <button class="scelta" data-op="${i}" ${sola() ? "disabled" : ""}>${esc(t("Chi lo usa"))}: <b class="no-tr">${esc(m.op ? nomeP(m.op) : "—")}</b></button>
+      ${m.op ? `<button class="scelta ${m.daDip ? "sel" : ""}" data-dd="${i}" ${sola() ? "disabled" : ""}>${m.daDip ? "✔" : "○"} ${esc(t("Stesse ore di {nome}", { nome: nomeP(m.op) }))} (${ore(oreDi(m.op))} h)</button>` : ""}
+      ${m.daDip && m.op ? "" : oreCtrl(i, m.ore)}${sola() ? "" : `<button class="btn chiaro piccolo" data-tg="${i}">✕ ${esc(t("Togli"))}</button>`}</div>`).join("") || `<div class="card"><p class="nota">${esc(t("Nessuno."))}</p></div>`}
+    ${sola() ? "" : `<button class="big chiaro" id="agg">➕ ${esc(t(k === "mezzi" ? "Aggiungi un mezzo" : "Aggiungi un'attrezzatura"))}</button>`}<button class="big" id="ok">${esc(t("Fatto"))} ✔</button>`, "prest");
+  scrollTo(0, y); legaIndietro(prestHub); legaOre(L, "ore", 0.5, () => prestRisorse(k)); $("ok").onclick = prestHub;
+  document.querySelectorAll("[data-dd]").forEach(b => b.onclick = async () => { const m = L[+b.dataset.dd]; m.daDip = !m.daDip; if (!m.daDip) m.ore = oreDi(m.op) || 8; await bozzaSalva(B); prestRisorse(k) });
+  document.querySelectorAll("[data-tg]").forEach(b => b.onclick = async () => { L.splice(+b.dataset.tg, 1); await bozzaSalva(B); prestRisorse(k) });
+  document.querySelectorAll("[data-op]").forEach(b => b.onclick = () => sceltaGuida(L[+b.dataset.op], () => prestRisorse(k)));
+  if ($("agg")) $("agg").onclick = () => cerca1(k, x => { if (L.some(m => m.refId === x[0])) return prestRisorse(k); const m = { refId: x[0], nome: (x[1] + " " + (x[2] || "")).trim(), op: 0, daDip: false, ore: 8 }; L.push(m); sceltaGuida(m, () => prestRisorse(k)) }, () => prestRisorse(k));
+}
+/* chi usa il mezzo: una delle persone della prestazione, nessuno, o un'altra persona dall'anagrafica (che entra anche nella prestazione) */
+function sceltaGuida(m, poi) {
+  const B = S.bozza;
+  vista(`<div class="card">${indietro(poi)}<p class="nota no-tr">${esc(m.nome)}</p><h1>${esc(t("Chi lo usa?"))}</h1>
+    ${B.persone.map(p => `<button class="scelta ${m.op === p.id ? "sel" : ""}" data-p="${p.id}"><b class="no-tr">👷 ${esc(p.nome)}</b></button>`).join("")}
+    <button class="scelta" data-p="0"><b>— ${esc(t("Nessuno"))}</b></button><button class="big chiaro" id="altra">➕ ${esc(t("Un'altra persona"))}</button></div>`, "prest");
+  legaIndietro(poi);
+  const fine = async op => { m.op = op; m.daDip = !!op; await bozzaSalva(B); poi() };
+  document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => fine(+b.dataset.p));
+  $("altra").onclick = () => cerca1("persone", x => { if (!B.persone.some(p => p.id === x[0])) B.persone.push({ id: x[0], nome: x[1], ore: 8 }); fine(x[0]) }, () => sceltaGuida(m, poi));
+}
+/* ricerca in un'anagrafica (anche senza rete, dall'elenco salvato sul telefono) */
+async function cerca1(k, scelto, indietroF) {
+  const A = await anagrafiche(), L = A[k] || [], tit = { persone: "Aggiungi una persona", mezzi: "Aggiungi un mezzo", attrezzature: "Aggiungi un'attrezzatura", articoli: "Aggiungi un materiale" }[k];
+  vista(`<div class="card">${indietro(indietroF)}<h1>${esc(t(tit))}</h1><input id="q" placeholder="${esc(t("Cerca"))}" autocomplete="off"><div id="ris"></div>
+    ${L.length ? "" : `<p class="nota">${esc(t("Elenco non ancora scaricato: serve la rete la prima volta."))}</p>`}</div>`, "cerca");
+  legaIndietro(indietroF);
+  const q = $("q"), ris = $("ris");
+  const mostra = () => { const v = q.value.trim().toLowerCase(); const R = v.length < 2 ? [] : L.filter(x => (x[1] + " " + x[2]).toLowerCase().includes(v)).slice(0, 30);
+    ris.innerHTML = R.map((x, i) => `<button class="scelta" data-i="${i}"><b>${esc(x[1])}</b>${x[2] ? `<span class="nota">${esc(x[2])}</span>` : ""}</button>`).join("") || (v.length >= 2 ? `<p class="nota">${esc(t("Nessun risultato."))}</p>` : "");
+    ris.querySelectorAll("[data-i]").forEach(b => b.onclick = () => scelto(R[+b.dataset.i])); traduci(ris) };
+  q.oninput = mostra; q.focus();
+}
+function prestMateriali() {
+  const B = S.bozza, y = scrollY, F = B.materiali.filter(m => m.fonte === "furgone"), P = B.materiali.filter(m => m.fonte === "prog"), X = B.materiali.filter(m => m.fonte === "aggiunto");
+  const riga = m => { const i = B.materiali.indexOf(m), rest = Math.max(0, (m.caricati || 0) - m.usati);
+    return `<div class="card"><b class="no-tr">📦 ${esc(m.descrizione)}</b>${m.caricati != null && m.fonte !== "aggiunto" ? `<p class="nota">${esc(t(m.fonte === "furgone" ? "Caricati sul furgone" : "Previsti"))}: ${qta(m.caricati)} ${esc(m.um)}</p>` : ""}
+      <p class="nota">${esc(t("Usati"))}</p>${oreCtrl(i, m.usati, m.um || " ")}${m.fonte === "furgone" ? `<p class="${rest ? "avv" : "nota"}">↩ ${esc(t("Rientro al magazzino"))}: <b>${qta(rest)} ${esc(m.um)}</b></p>` : ""}
+      ${m.fonte === "aggiunto" && !sola() ? `<button class="btn chiaro piccolo" data-tg="${i}">✕ ${esc(t("Togli"))}</button>` : ""}</div>` };
+  vista(`<div class="card">${indietro(prestHub)}<h1>${esc(t("Materiali"))}</h1>
+    ${F.length ? `<p>${esc(t("Caricati dal magazzino sul furgone"))} <b class="no-tr">${esc(B.furgone)}</b>. ${esc(t("Indica quanto hai usato: il resto va nella lista di rientro al magazzino."))}</p>` : P.length ? `<p class="avv">${esc(t("Nessun carico del furgone registrato dal magazzino: ti propongo i materiali previsti nella programmazione. Si registra solo quanto hai usato."))}</p>` : `<p class="nota">${esc(t("Nessun materiale caricato o previsto."))}</p>`}</div>
+    ${[...F, ...P, ...X].map(riga).join("")}${sola() ? "" : `<button class="big chiaro" id="agg">➕ ${esc(t("Aggiungi un materiale"))}</button>`}<button class="big" id="ok">${esc(t("Fatto"))} ✔</button>`, "prest");
+  scrollTo(0, y); legaIndietro(prestHub); legaOre(B.materiali, "usati", 1, prestMateriali); $("ok").onclick = prestHub;
+  document.querySelectorAll("[data-tg]").forEach(b => b.onclick = async () => { B.materiali.splice(+b.dataset.tg, 1); await bozzaSalva(B); prestMateriali() });
+  if ($("agg")) $("agg").onclick = () => cerca1("articoli", async x => { B.materiali.push({ articoloId: x[0], descrizione: x[1], um: x[2], caricati: null, usati: 1, fonte: "aggiunto" }); await bozzaSalva(B); prestMateriali() }, prestMateriali);
 }
 function prestLavori() {
-  const F = S.flusso;
-  vista(`<div class="card">${indietro(() => F.mezzi.length ? prestMezzi() : prestPersone())}<p class="nota">${esc(t("Prestazione · passo {p} di 4", { p: 3 }))}</p><h1>Lavori eseguiti</h1>
-    <label>Descrizione</label><textarea id="ds" rows="4">${esc(F.descrizione)}</textarea><label>Note (facoltative)</label><textarea id="nt" rows="3">${esc(F.note)}</textarea><button class="big" id="avanti">Avanti ▶</button></div>`, "prest");
-  const salva = () => { F.descrizione = $("ds").value.trim(); F.note = $("nt").value.trim() };
-  legaIndietro(() => { salva(); F.mezzi.length ? prestMezzi() : prestPersone() }); $("avanti").onclick = () => { salva(); prestRiepilogo() };
+  const B = S.bozza;
+  vista(`<div class="card">${indietro(prestHub)}<h1>${esc(t("Lavori eseguiti"))}</h1><label>${esc(t("Descrizione"))}</label><textarea id="ds" rows="5" ${sola() ? "disabled" : ""}>${esc(B.descrizione)}</textarea>
+    <label>${esc(t("Note (facoltative)"))}</label><textarea id="nt" rows="3" ${sola() ? "disabled" : ""}>${esc(B.note)}</textarea><button class="big" id="ok">${esc(t("Fatto"))} ✔</button></div>`, "prest");
+  const salva = async () => { if (sola()) return; B.descrizione = $("ds").value.trim(); B.note = $("nt").value.trim(); await bozzaSalva(B) };
+  legaIndietro(async () => { await salva(); prestHub() }); $("ok").onclick = async () => { await salva(); prestHub() };
 }
-function prestRiepilogo() {
-  const F = S.flusso, oreDi = id => (F.persone.find(p => p.id === id) || { ore: 0 }).ore;
-  vista(`<div class="card">${indietro(prestLavori)}<p class="nota">${esc(t("Prestazione · passo {p} di 4", { p: 4 }))}</p><h1>Controlla e crea</h1>
-    ${F.persone.filter(p => p.ore > 0).map(p => `<div class="riga"><span>👷 ${esc(p.nome)}</span><b>${ore(p.ore)} h</b></div>`).join("")}
-    ${F.mezzi.map(m => `<div class="riga"><span>🚚 ${esc(m.nome)}</span><b>${ore(m.daDip ? oreDi(m.op) : m.ore)} h</b></div>`).join("")}
-    ${F.descrizione ? `<p><span class="nota">Lavori</span><br>${esc(F.descrizione)}</p>` : ""}<button class="big verde" id="crea">📝 Crea la prestazione</button></div>`, "prest");
-  legaIndietro(prestLavori);
-  $("crea").onclick = async () => {
-    $("crea").disabled = true;
-    const righe = [...F.persone.filter(p => p.ore > 0).map(p => ({ tipo: "personale", dipendenteId: p.id, quantita: p.ore })),
-      ...F.mezzi.map(m => ({ tipo: m.genere, refId: m.refId, oreDaDip: m.daDip ? 1 : 0, quantita: m.daDip ? oreDi(m.op) : m.ore })).filter(r => r.quantita > 0)];
-    const ev = await accoda({ tipo: "prestazione", quando: new Date().toISOString(), dati: { sid: F.sid, righe, descrizione: F.descrizione, note: F.note } });
-    vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`); await sincronizza(); const e = S.esiti[ev.uuid];
-    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>Prestazione ${esc(e.numero || "")} creata</h1>${(e.avvisi || []).length ? `<p class="avv">${e.avvisi.map(esc).join("<br>")}</p>` : ""}`
-      : e && !e.riprova ? `<div class="fatto ko">✖</div><h1>Non creata</h1><p class="ko">${esc(t(e.errore))}</p>` : `<div class="fatto avv">✔</div><h1>Salvata sul telefono</h1><p class="avv">La prestazione verrà creata appena c'è rete.</p>`}<button class="big" id="ok">OK</button></div>`);
-    $("ok").onclick = async () => { await progDati(S.progData, true).then(L => S.progL = L); sqVista(F.sid) };
-  };
+/* foto: «dopo i lavori» (tipo già scelto) e «altre foto»; restano sul telefono finché la prestazione non è definitiva */
+async function prestFoto(k) {
+  const B = S.bozza, L = k === "post" ? B.fotoPost : B.fotoAltre, U = [];
+  for (const id of L) { const f = await kv("foto:" + id); if (f) U.push([id, URL.createObjectURL(f.blob)]) }
+  vista(`<div class="card">${indietro(prestHub)}<h1>${esc(t(k === "post" ? "Foto dopo i lavori" : "Altre foto"))}</h1>${k === "post" ? `<p class="nota">${esc(t("Il lavoro finito: queste foto vanno nella prestazione come «foto dopo i lavori»."))}</p>` : ""}
+    <div class="foto">${U.map(([id, u]) => `<div style="position:relative"><img src="${u}" alt="">${sola() ? "" : `<button data-del="${id}" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:28px;height:28px;background:#b3261e;color:#fff">✕</button>`}</div>`).join("")}</div>
+    ${sola() ? "" : `<label class="big chiaro" style="color:#0f4c5c">📷 ${esc(t("Scatta una foto"))}<input type="file" id="ff" accept="image/*" capture="environment" style="display:none"></label>
+    <label class="big chiaro" style="color:#0f4c5c">🖼️ ${esc(t("Scegli dalla galleria"))}<input type="file" id="fg" accept="image/*" multiple style="display:none"></label>`}
+    <button class="big" id="ok">${esc(t(k === "post" ? "Avanti: altre foto ▶" : "Fatto"))}${k === "post" ? "" : " ✔"}</button></div>`, "prest");
+  legaIndietro(prestHub); $("ok").onclick = () => k === "post" ? prestFoto("altre") : prestHub();
+  const aggiungi = async files => { S.inCorso = true; for (const f of files) { const id = uuid(); await kv("foto:" + id, { blob: await riduci(f), quando: new Date().toISOString() }); L.push(id) } S.inCorso = false; await bozzaSalva(B); prestFoto(k) };
+  if ($("ff")) $("ff").onchange = e => aggiungi([...e.target.files]); if ($("fg")) $("fg").onchange = e => aggiungi([...e.target.files]);
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { L.splice(L.indexOf(b.dataset.del), 1); await DB.del("kv", "foto:" + b.dataset.del); await bozzaSalva(B); prestFoto(k) });
+}
+async function prestDefinitiva() {
+  const B = S.bozza, oreDi = id => (B.persone.find(p => p.id === id) || { ore: 0 }).ore;
+  if (!B.persone.some(p => p.ore > 0)) { alert("Indica le ore di almeno una persona."); return prestPersone() }
+  if (!(await conferma("Rendere definitiva la prestazione e inviarla al gestionale? Dopo non si potrà più modificare dall'app.", "Rendi definitiva", "Annulla"))) return;
+  const ris = (L, g) => L.map(m => ({ tipo: g, refId: m.refId, operatoreId: m.op || 0, oreDaDip: m.op && m.daDip ? 1 : 0, quantita: m.op && m.daDip ? oreDi(m.op) : m.ore }));
+  const righe = [...B.persone.filter(p => p.ore > 0).map(p => ({ tipo: "personale", dipendenteId: p.id, quantita: p.ore })), ...ris(B.mezzi, "mezzo"), ...ris(B.attrezzature, "attrezzatura"),
+    ...B.materiali.filter(m => m.usati > 0).map(m => ({ tipo: "materiale", articoloId: m.articoloId || 0, descrizione: m.descrizione, um: m.um, quantita: m.usati, origine: m.fonte === "furgone" ? "mezzo" : "magazzino" }))].filter(r => r.quantita > 0);
+  const ev = await accoda({ tipo: "prestazione", quando: new Date().toISOString(), dati: { sid: B.sid, righe, descrizione: B.descrizione, note: B.note } });
+  for (const [k, L] of [["post", B.fotoPost], ["altre", B.fotoAltre]]) for (const id of L) await accoda({ tipo: "foto", quando: new Date().toISOString(), dati: { contesto: k, prestazione: ev.uuid, fotoKey: "foto:" + id } });
+  B.stato = "in_invio"; B.uuid = ev.uuid; await bozzaSalva(B);
+  vista(`<div class="card centro"><h2>${esc(t("Invio…"))}</h2><div class="giro"></div></div>`); await sincronizza(); const e = S.esiti[ev.uuid];
+  if (e && !e.ok && !e.riprova) { B.stato = "provvisoria"; await bozzaSalva(B); S.coda.filter(x => x.tipo === "foto" && x.dati.prestazione === ev.uuid).forEach(x => DB.del("coda", x.uuid)); }
+  else if (e && e.ok) { B.stato = "inviata"; B.numero = e.numero; await bozzaSalva(B) }
+  vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>${esc(t("Prestazione {n} creata", { n: e.numero || "" }))}</h1>${(e.avvisi || []).length ? `<p class="avv">${e.avvisi.map(esc).join("<br>")}</p>` : ""}`
+    : e && !e.riprova ? `<div class="fatto ko">✖</div><h1>Non creata</h1><p class="ko">${esc(t(e.errore))}</p><p class="nota">${esc(t("La prestazione è tornata provvisoria: correggi e riprova."))}</p>` : `<div class="fatto avv">✔</div><h1>Salvata sul telefono</h1><p class="avv">La prestazione verrà creata appena c'è rete.</p>`}<button class="big" id="ok">OK</button></div>`);
+  $("ok").onclick = async () => { S.progL = await progDati(S.progData, true); sqVista(B.sid) };
+}
+/* foto prima dei lavori, nella programmazione */
+async function fotoPreVista(sid) {
+  const s = await sqCorrente(sid), loc = S.coda.filter(x => x.tipo === "foto" && x.dati.contesto === "pre" && +x.dati.sid === sid), U = [];
+  for (const x of loc) { const f = await kv(x.dati.fotoKey); if (f) U.push(URL.createObjectURL(f.blob)) }
+  vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>${esc(t("Foto prima dei lavori"))}</h1><p class="nota">${esc(t("Lo stato dei luoghi prima di iniziare: vanno nella programmazione."))}</p>
+    <div class="foto" id="srv"></div>${U.length ? `<p class="nota">${esc(t("Da inviare"))}: ${U.length}</p><div class="foto">${U.map(u => `<img src="${u}" alt="">`).join("")}</div>` : ""}
+    <label class="big chiaro" style="color:#0f4c5c">📷 ${esc(t("Scatta una foto"))}<input type="file" id="ff" accept="image/*" capture="environment" style="display:none"></label>
+    <label class="big chiaro" style="color:#0f4c5c">🖼️ ${esc(t("Scegli dalla galleria"))}<input type="file" id="fg" accept="image/*" multiple style="display:none"></label><button class="big" id="ok">${esc(t("Fatto"))} ✔</button></div>`, "fotopre");
+  legaIndietro(() => sqVista(sid)); $("ok").onclick = () => sqVista(sid);
+  const aggiungi = async files => { S.inCorso = true; for (const f of files) { const id = uuid(); await kv("foto:" + id, { blob: await riduci(f), quando: new Date().toISOString() });
+    await accoda({ tipo: "foto", quando: new Date().toISOString(), dati: { contesto: "pre", sid, fotoKey: "foto:" + id } }) } S.inCorso = false; sincronizza().then(() => { if (S.schermata === "fotopre") fotoPreVista(sid) }); fotoPreVista(sid) };
+  $("ff").onchange = e => aggiungi([...e.target.files]); $("fg").onchange = e => aggiungi([...e.target.files]);
+  const box = $("srv"); for (const a of (s.fotoPre || [])) { try { let f = await DB.get("file", "foto-pre-" + a.id); if (!f && S.online) { const r = await api("app_allegato", { q: `&tipo=allegato&id=${a.id}` }); f = { blob: await r.blob() }; await DB.put("file", f, "foto-pre-" + a.id) }
+    if (f && $("srv") === box) box.insertAdjacentHTML("beforeend", `<img src="${URL.createObjectURL(f.blob)}" alt="">`) } catch (x) { } }
 }
 
 /* ---------------- anomalia di un mezzo ---------------- */

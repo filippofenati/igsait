@@ -305,14 +305,14 @@ function sq_prog_filtro(array $u): array
 function sq_squadra(array $u, int $id): array
 {
     [$w, $p] = sq_prog_filtro($u);
-    $st = db()->prepare("SELECT s.* FROM str_prog_squadre s WHERE s.id = ? AND s.azienda_id = ? AND $w"); $st->execute(array_merge([$id, AZ()], $p));
+    $st = db()->prepare("SELECT s.* FROM v_str_prog_squadre s WHERE s.id = ? AND s.azienda_id = ? AND $w"); $st->execute(array_merge([$id, AZ()], $p));
     $s = $st->fetch(); if (!$s) errore('Squadra non trovata o non visibile.', 404);
     return $s;
 }
 /** Dopo una modifica la squadra torna in bozza (va validata di nuovo). */
 function sq_toccata(int $id, string $chi): void
 {
-    db()->prepare("UPDATE str_prog_squadre SET stato = 'bozza', validata_il = NULL, validata_da = '', presa_il = NULL, presa_da = NULL, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$chi, $id]);
+    prog_scrivi($id, ['stato' => 'bozza', 'validata_il' => null, 'validata_da' => '', 'presa_il' => null, 'presa_da' => null, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi]);   // ogni modifica: di nuovo da validare e da prendere in carico
 }
 /**
  * Squadre di un giorno con persone, mezzi/attrezzature e avvisi.
@@ -345,14 +345,14 @@ function sq_impegni_squadra(array $I, array $s, string $k): array
 function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
 {
     $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, k.tipo_lavorazione_id ktl, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
-        FROM str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN v_dipendenti_strade pd ON pd.id = s.presa_da
+        FROM v_str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN v_dipendenti_strade pd ON pd.id = s.presa_da
         WHERE s.azienda_id = ? AND s.data = ? AND $where ORDER BY s.numero, s.id");
     $st->execute(array_merge([$az, $data], $par)); $S = $st->fetchAll(); if (!$S) return [];
     $ids = implode(',', array_map(fn($s) => (int)$s['id'], $S));
     $ruoliCfg = sq_ruoli($az);
     // occupazione del giorno (tutte le squadre dell'azienda): persone e mezzi in più squadre
-    $occP = []; foreach (db()->query("SELECT m.dipendente_id, m.squadra_id FROM str_prog_membri m JOIN str_prog_squadre s ON s.id = m.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occP[(int)$r['dipendente_id']][] = (int)$r['squadra_id'];
-    $occR = []; foreach (db()->query("SELECT r.genere, r.ref_id, r.squadra_id FROM str_prog_risorse r JOIN str_prog_squadre s ON s.id = r.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occR[$r['genere'] . $r['ref_id']][] = (int)$r['squadra_id'];
+    $occP = []; foreach (db()->query("SELECT m.dipendente_id, m.squadra_id FROM str_prog_membri m JOIN v_str_prog_squadre s ON s.id = m.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occP[(int)$r['dipendente_id']][] = (int)$r['squadra_id'];
+    $occR = []; foreach (db()->query("SELECT r.genere, r.ref_id, r.squadra_id FROM str_prog_risorse r JOIN v_str_prog_squadre s ON s.id = r.squadra_id WHERE s.azienda_id = $az AND s.data = '$data'") as $r) $occR[$r['genere'] . $r['ref_id']][] = (int)$r['squadra_id'];
     $M = []; foreach (db()->query("SELECT m.*, d.cognome, d.nome, d.codice_project, d.stato, d.telefono, d.caposquadra FROM str_prog_membri m JOIN v_dipendenti_strade d ON d.id = m.dipendente_id WHERE m.squadra_id IN ($ids) ORDER BY m.ordine, m.id") as $m) $M[(int)$m['squadra_id']][] = $m;
     $R = []; foreach (db()->query("SELECT r.*, COALESCE(mz.codice, at.codice) codice, COALESCE(mz.descrizione, at.descrizione) descrizione, mz.targa, COALESCE(mz.tipo, at.tipo) tipo, mz.padre_id
         FROM str_prog_risorse r LEFT JOIN mezzi mz ON r.genere = 'mezzo' AND mz.id = r.ref_id LEFT JOIN attrezzature at ON r.genere = 'attrezzatura' AND at.id = r.ref_id WHERE r.squadra_id IN ($ids) ORDER BY r.ordine, r.id") as $r) $R[(int)$r['squadra_id']][] = $r;
@@ -397,7 +397,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             if ($rc['richiesto'] && !$n && $membri) $avS[] = ['livello' => $rc['codice'] === 'preposto' ? 'errore' : 'avviso', 'testo' => 'manca: ' . mb_strtolower($rc['nome'])];
             if (!empty($rc['unico']) && $n > 1) $avS[] = ['livello' => 'avviso', 'testo' => 'più di un ' . mb_strtolower($rc['nome'])];
         }
-        $out[] = ['id' => $sid, 'data' => $s['data'], 'numero' => (int)$s['numero'], 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => $s['cantiere_id'] ? ['codice' => $s['kc'], 'descrizione' => $s['kd'], 'committenteId' => (int)$s['kcom'], 'tipoLavorazioneId' => (int)($s['ktl'] ?? 0), 'odl' => $s['odl'] ?: $s['kcc'], 'lat' => $ki['lat'] ?? null, 'lon' => $ki['lon'] ?? null] : null,
+        $out[] = ['id' => $sid, 'data' => $s['data'], 'numero' => (int)$s['numero'], 'documento' => isset($s['doc_numero']) ? 'PRG ' . $s['doc_anno'] . '/' . $s['doc_numero'] : '', 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => $s['cantiere_id'] ? ['codice' => $s['kc'], 'descrizione' => $s['kd'], 'committenteId' => (int)$s['kcom'], 'tipoLavorazioneId' => (int)($s['ktl'] ?? 0), 'odl' => $s['odl'] ?: $s['kcc'], 'lat' => $ki['lat'] ?? null, 'lon' => $ki['lon'] ?? null] : null,
             'areaId' => (int)($s['area_id'] ?? 0), 'area' => $s['area'] ?? '', 'descrizione' => $s['descrizione'] ?? '', 'turno' => $s['turno'], 'orario' => $s['orario'], 'note' => $s['note'] ?? '', 'stato' => $s['stato'],
             'creatoDa' => $s['creato_da'], 'validataIl' => $s['validata_il'], 'validataDa' => $s['validata_da'], 'presaIl' => $s['presa_il'], 'presaDa' => $s['presa_nome'] ?? '',
             'inizioData' => $s['inizio_data'] ?? '', 'inizioOra' => isset($s['inizio_ora']) ? substr((string)$s['inizio_ora'], 0, 5) : '',
@@ -421,7 +421,7 @@ function sq_mio_dip(array $u): ?array
 /** Cantieri della programmazione validata di oggi per il dipendente (vuoto = nessuna programmazione: scelta libera). */
 function sq_cantieri_programmati(int $dip, string $data): array
 {
-    $st = db()->prepare("SELECT DISTINCT k.id, k.codice, k.descrizione FROM str_prog_membri m JOIN str_prog_squadre s ON s.id = m.squadra_id JOIN v_cantieri_strade k ON k.id = s.cantiere_id
+    $st = db()->prepare("SELECT DISTINCT k.id, k.codice, k.descrizione FROM str_prog_membri m JOIN v_str_prog_squadre s ON s.id = m.squadra_id JOIN v_cantieri_strade k ON k.id = s.cantiere_id
         WHERE m.dipendente_id = ? AND s.data = ? AND s.stato IN ('validata', 'presa') ORDER BY k.codice");
     $st->execute([$dip, $data]);
     return array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll());
@@ -430,7 +430,7 @@ function sq_cantieri_programmati(int $dip, string $data): array
 function sq_vede_collega(array $u, int $dip): bool
 {
     $io = sq_mio_dip($u); if (!$io) return false;
-    $st = db()->prepare("SELECT 1 FROM str_prog_membri a JOIN str_prog_squadre s ON s.id = a.squadra_id JOIN str_prog_membri b ON b.squadra_id = s.id
+    $st = db()->prepare("SELECT 1 FROM str_prog_membri a JOIN v_str_prog_squadre s ON s.id = a.squadra_id JOIN str_prog_membri b ON b.squadra_id = s.id
         WHERE a.dipendente_id = ? AND FIND_IN_SET('preposto', a.ruoli) > 0 AND b.dipendente_id = ? AND s.stato IN ('validata', 'presa') AND s.data BETWEEN ? AND ? LIMIT 1");
     $o = pr_oggi(); $st->execute([(int)$io['id'], $dip, date('Y-m-d', strtotime("$o -1 day")), date('Y-m-d', strtotime("$o +1 day"))]);
     return (bool)$st->fetch();
@@ -593,7 +593,7 @@ function sq_furgone(int $sid, ?int $preposto): ?int
  */
 function sq_rmag_genera(int $sid, string $chi): string
 {
-    $s = db()->query("SELECT s.*, k.area_id karea FROM str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id WHERE s.id = $sid")->fetch(); if (!$s) return '';
+    $s = db()->query("SELECT s.*, k.area_id karea FROM v_str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id WHERE s.id = $sid")->fetch(); if (!$s) return '';
     $az = (int)$s['azienda_id'];
     $M = db()->query("SELECT * FROM str_prog_materiali WHERE squadra_id = $sid ORDER BY ordine, id")->fetchAll();
     $old = db()->query("SELECT h.* FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.squadra_id = $sid AND t.codice = 'RM' AND h.stato <> 'annullato' ORDER BY h.id DESC LIMIT 1")->fetch();
@@ -655,3 +655,98 @@ function sq_gps_mezzo(array $s, int $mz, ?int $guida, array &$av): ?array
     return $g;
 }
 
+
+/* ---------------- programmazione come documento (v115) ---------------- */
+/** Colonne della programmazione che stanno nella testata del documento (md_teste, tipo PRG): si scrivono dalla vista v_str_prog_squadre. */
+const PRG_TESTA = ['azienda_id', 'data', 'stato', 'cantiere_id', 'area_id', 'note', 'creato', 'creato_da', 'aggiornato', 'aggiornato_da'];
+/** Ambito e nomi dei tipi di allegato delle foto dei lavori (doc_categorie). */
+const FOTO_AMBITO = 'lavori';
+const FOTO_TIPI = ['pre' => 'Foto prima dei lavori', 'post' => 'Foto dopo i lavori', 'altre' => 'Altre foto dei lavori'];
+
+/** v115: programmazione nel motore documenti (testata in md_teste), versioni congelate (validazione, presa in carico), tipi di allegato delle foto dei lavori. */
+function prg_tabelle(PDO $pdo, string $T): void
+{
+    riorg_genere($pdo, 'programmazione');   // testata in md_teste, vista v_str_prog_squadre con le colonne di prima (+ doc_anno, doc_numero)
+    if (!(int)$pdo->query("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'md_teste' AND INDEX_NAME = 'k_mdh_td'")->fetchColumn())
+        $pdo->exec('ALTER TABLE md_teste ADD KEY k_mdh_td (tipo_id, data)');   // documenti di un tipo in un giorno (programmazione del giorno)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prog_versioni (id INT AUTO_INCREMENT PRIMARY KEY, squadra_id INT NOT NULL, versione SMALLINT NOT NULL, evento ENUM('validazione','presa') NOT NULL,
+        impronta CHAR(64) NOT NULL, dati MEDIUMTEXT NOT NULL, creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', dipendente_id INT NULL,
+        UNIQUE KEY u_spv (squadra_id, versione), CONSTRAINT fk_spv_sq FOREIGN KEY (squadra_id) REFERENCES str_prog_squadre(id) ON DELETE CASCADE,
+        CONSTRAINT fk_spv_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE SET NULL) $T");
+    foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $div) prg_foto_tipi($pdo, (int)$div);
+}
+/** Tipi di allegato delle foto dei lavori nella divisione (gruppo «Foto dei lavori» con i tre tipi): li crea se mancano, ritorna chiave => id. */
+function prg_foto_tipi(PDO $pdo, int $div): array
+{
+    $q = $pdo->prepare('SELECT id FROM doc_categorie WHERE ambito = ? AND divisione_id = ? AND nome = ? AND padre_id <=> ?');
+    $ins = $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, attivo, divisione_id, ambito) VALUES (?, ?, ?, 1, ?, ?)');
+    $q->execute([FOTO_AMBITO, $div, 'Foto dei lavori', null]); $root = (int)$q->fetchColumn();
+    if (!$root) { $ins->execute(['Foto dei lavori', null, 900, $div, FOTO_AMBITO]); $root = (int)$pdo->lastInsertId(); }
+    $o = []; $i = 0;
+    foreach (FOTO_TIPI as $k => $n) { $q->execute([FOTO_AMBITO, $div, $n, $root]); $id = (int)$q->fetchColumn();
+        if (!$id) { $ins->execute([$n, $root, ++$i, $div, FOTO_AMBITO]); $id = (int)$pdo->lastInsertId(); } $o[$k] = $id; }
+    return $o;
+}
+/** Id del tipo di allegato foto ('pre', 'post', 'altre') per l'azienda (divisione Strade). */
+function prg_foto_tipo(int $az, string $k): ?int
+{
+    static $c = []; $div = divisione_di($az, 'strade'); if (!$div) return null;
+    $c[$div] = $c[$div] ?? prg_foto_tipi(db(), $div);
+    return $c[$div][$k] ?? null;
+}
+/** Tutti gli id dei tipi di allegato foto (per escluderli dai documenti da leggere). */
+function prg_foto_ids(): array
+{
+    static $ids = null;
+    return $ids ??= array_map('intval', db()->query("SELECT id FROM doc_categorie WHERE ambito = '" . FOTO_AMBITO . "' AND padre_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN));
+}
+/** Scrive i campi di una squadra programmata: quelli della testata nella testata del documento (dalla vista), gli altri nella sua tabella. */
+function prog_scrivi(int $sid, array $c): void
+{
+    $T = array_intersect_key($c, array_flip(PRG_TESTA)); $P = array_diff_key($c, $T);
+    $set = fn($A) => implode(', ', array_map(fn($k) => "$k = ?", array_keys($A)));
+    if ($T) db()->prepare('UPDATE v_str_prog_squadre SET ' . $set($T) . ' WHERE id = ?')->execute(array_merge(array_values($T), [$sid]));
+    if ($P) db()->prepare('UPDATE str_prog_squadre SET ' . $set($P) . ' WHERE id = ?')->execute(array_merge(array_values($P), [$sid]));
+}
+/** Nuova squadra programmata: documento PRG (testata) + riga della squadra. Ritorna l'id della squadra. */
+function prog_crea(array $c, string $chi): int { return gen_scrivi('programmazione', 0, $c, $chi); }
+/** Elimina una squadra programmata con il suo documento (righe figlie per vincolo a cascata). */
+function prog_elimina(int $sid): void
+{
+    elimina_allegati('str_prog', $sid);
+    db()->prepare('DELETE h FROM md_teste h JOIN str_prog_squadre s ON s.testa_id = h.id WHERE s.id = ?')->execute([$sid]);
+}
+/** Contenuto della programmazione che conta per chi lavora (per le versioni e per capire cosa è cambiato): sezione => dati. */
+function prog_contenuto(int $sid): array
+{
+    $sq = db()->query("SELECT azienda_id, data FROM v_str_prog_squadre WHERE id = $sid")->fetch(); if (!$sq) return [];
+    $s = sq_squadre_json((int)$sq['azienda_id'], (string)$sq['data'], 's.id = ?', [$sid], false)[0] ?? null; if (!$s) return [];
+    $foto = prg_foto_ids(); $all = db()->query("SELECT id, nome, categoria_id FROM allegati WHERE tipo = 'str_prog' AND ref_id = $sid ORDER BY id")->fetchAll();
+    return ['cantiere' => [$s['cantiereId'], $s['cantiere']['codice'] ?? '', $s['cantiere']['descrizione'] ?? ''],
+        'orario' => [$s['data'], $s['turno'], $s['orario'], $s['inizioData'], $s['inizioOra'], $s['fineData'], $s['fineOra']],
+        'lavori' => [$s['descrizione'], $s['note']],
+        'persone' => array_map(fn($m) => [$m['dipendenteId'], $m['nome'], array_values($m['ruoli'])], $s['membri']),
+        'mezzi' => array_map(fn($r) => [$r['genere'], $r['refId'], $r['targa'] ?: $r['codice'], $r['dipendenteId']], $s['risorse']),
+        'segnaletica' => ['geo' => $s['geo'], 'schemi' => array_column($s['segnaletica'], 'id'), 'indicazioni' => array_values(array_map(fn($n) => [$n['km'], $n['testo'], $n['tipo'], $n['critico']], array_filter($s['pos']['note'] ?? [], fn($n) => $n['scelta']))), 'siv' => $s['siv']],
+        'documenti' => array_values(array_map(fn($a) => [(int)$a['id'], $a['nome']], array_filter($all, fn($a) => !in_array((int)$a['categoria_id'], $foto, true)))),
+        'materiali' => array_map(fn($m) => [$m['articoloId'] ?? null, $m['descrizione'] ?? '', $m['quantita'] ?? null], $s['materiali'] ?? [])];
+}
+const PRG_SEZIONI = ['cantiere' => 'cantiere', 'orario' => 'giorno e orario', 'lavori' => 'lavori e note', 'persone' => 'persone', 'mezzi' => 'mezzi e attrezzature', 'segnaletica' => 'segnaletica e posizionamento', 'documenti' => 'documenti', 'materiali' => 'materiali'];
+/** Congela la programmazione (alla validazione e alla presa in carico): versione numerata con il contenuto e la sua impronta. */
+function prog_versione(int $sid, string $evento, string $chi, ?int $dip = null): void
+{
+    $C = prog_contenuto($sid); if (!$C) return;
+    $j = json_encode($C, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+    $n = (int)db()->query("SELECT COALESCE(MAX(versione), 0) + 1 FROM str_prog_versioni WHERE squadra_id = $sid")->fetchColumn();
+    db()->prepare('INSERT INTO str_prog_versioni (squadra_id, versione, evento, impronta, dati, creato, creato_da, dipendente_id) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)')
+        ->execute([$sid, $n, $evento, hash('sha256', $j), $j, mb_substr($chi, 0, 60), $dip]);
+}
+/** Cambiamenti dall'ultima presa in carico (se la programmazione era stata presa in carico e ora non lo è più): [quando, sezioni cambiate] o null. */
+function prog_cambiata_dopo_presa(int $sid, string $stato): ?array
+{
+    if ($stato === 'presa') return null;
+    $v = db()->query("SELECT dati, creato FROM str_prog_versioni WHERE squadra_id = $sid AND evento = 'presa' ORDER BY versione DESC LIMIT 1")->fetch(); if (!$v) return null;
+    $A = json_decode($v['dati'], true) ?: []; $B = prog_contenuto($sid);
+    $cam = array_values(array_map(fn($k) => PRG_SEZIONI[$k] ?? $k, array_filter(array_keys(PRG_SEZIONI), fn($k) => json_encode($A[$k] ?? null) !== json_encode($B[$k] ?? null))));
+    return ['presaIl' => pr_locale($v['creato'], 'd/m H:i'), 'sezioni' => $cam];
+}

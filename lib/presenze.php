@@ -202,7 +202,7 @@ function tb_registra(array $d, ?int $cantiere, string $tipo, ?float $lat, ?float
     if ($cantiere) { $st = db()->prepare('SELECT * FROM v_cantieri_strade WHERE id = ? AND azienda_id = ?'); $st->execute([$cantiere, $d['azienda_id']]); $k = $st->fetch() ?: null; if (!$k) errore('Cantiere non valido.'); }
     elseif (!(int)$d['timbra_fisso']) errore('Scegli il cantiere.');
     if ($k) {   // il tratto della squadra programmata oggi su quel cantiere, se ha le coordinate, è più preciso di quello del cantiere
-        $st = db()->prepare('SELECT s.latitudine, s.longitudine, s.latitudine_fine, s.longitudine_fine FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id
+        $st = db()->prepare('SELECT s.latitudine, s.longitudine, s.latitudine_fine, s.longitudine_fine FROM v_str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id
             WHERE s.cantiere_id = ? AND s.data = ? AND m.dipendente_id = ? AND s.latitudine IS NOT NULL ORDER BY s.id DESC LIMIT 1');
         $st->execute([$k['id'], $quando ? pr_locale($quando, 'Y-m-d') : pr_oggi(), $d['id']]);
         if ($sq = $st->fetch()) $k = array_merge($k, $sq);

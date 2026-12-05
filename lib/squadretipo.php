@@ -104,8 +104,8 @@ function sqt_applica(array $u, int $sid, int $tid): array
 {
     $pdo = db(); $s = sq_squadra($u, $sid); $t = sqt_squadra($u, $tid); $az = AZ(); $data = $s['data'];
     $ki = sq_cantiere_info($s['cantiere_id'] ? (int)$s['cantiere_id'] : null); $ruoliCfg = sq_ruoli($az); $IMP = sq_impegni($az, $data, $data)[$data] ?? [];
-    $occP = []; foreach ($pdo->query("SELECT m.dipendente_id FROM str_prog_membri m JOIN str_prog_squadre x ON x.id = m.squadra_id WHERE x.azienda_id = $az AND x.data = '$data' AND x.id <> $sid") as $r) $occP[(int)$r['dipendente_id']] = 1;
-    $occR = []; foreach ($pdo->query("SELECT r.genere, r.ref_id FROM str_prog_risorse r JOIN str_prog_squadre x ON x.id = r.squadra_id WHERE x.azienda_id = $az AND x.data = '$data' AND x.id <> $sid") as $r) $occR[$r['genere'] . $r['ref_id']] = 1;
+    $occP = []; foreach ($pdo->query("SELECT m.dipendente_id FROM str_prog_membri m JOIN v_str_prog_squadre x ON x.id = m.squadra_id WHERE x.azienda_id = $az AND x.data = '$data' AND x.id <> $sid") as $r) $occP[(int)$r['dipendente_id']] = 1;
+    $occR = []; foreach ($pdo->query("SELECT r.genere, r.ref_id FROM str_prog_risorse r JOIN v_str_prog_squadre x ON x.id = r.squadra_id WHERE x.azienda_id = $az AND x.data = '$data' AND x.id <> $sid") as $r) $occR[$r['genere'] . $r['ref_id']] = 1;
     $stato = []; foreach ($pdo->query("SELECT id, stato, CONCAT(cognome, ' ', nome) n FROM dipendenti WHERE azienda_id = $az") as $d) $stato[(int)$d['id']] = $d;
     // [assente: già in un'altra squadra o impegnato nel calendario, primo errore dei controlli]
     $perche = function (int $dip, array $ruoli) use ($occP, $IMP, $data, $ki, $ruoliCfg, $stato): array {

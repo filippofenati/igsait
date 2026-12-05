@@ -356,7 +356,7 @@ function sg_ancore(int $aid): array
     $P = sg_polilinea($aid); $G = [];
     foreach ($P as [$k, $la, $lo]) $G[(string)round($k, 1)] = [$k, $la, $lo];
     foreach (["SELECT pkm_da k, latitudine la, longitudine lo FROM v_cantieri_strade WHERE autostrada_id = $aid AND pkm_da IS NOT NULL AND latitudine IS NOT NULL",
-              "SELECT pkm_da k, latitudine la, longitudine lo FROM str_prog_squadre WHERE autostrada_id = $aid AND pkm_da IS NOT NULL AND latitudine IS NOT NULL ORDER BY id DESC LIMIT 2000"] as $q)
+              "SELECT pkm_da k, latitudine la, longitudine lo FROM v_str_prog_squadre WHERE autostrada_id = $aid AND pkm_da IS NOT NULL AND latitudine IS NOT NULL ORDER BY id DESC LIMIT 2000"] as $q)
         foreach (db()->query($q) as $r) { $k = (string)round((float)$r['k'], 1); if (!isset($G[$k])) $G[$k] = [(float)$r['k'], (float)$r['la'], (float)$r['lo']]; }
     $A = array_values($G); usort($A, fn($x, $y) => $x[0] <=> $y[0]);
     // scarta i punti incoerenti (distanza in linea d'aria molto più grande della differenza di progressiva)
@@ -591,7 +591,8 @@ function sg_da_aprire(int $sid, string $utente): array
     $aperti = []; $st = db()->prepare("SELECT azione, ref_id FROM str_prog_log WHERE squadra_id = ? AND utente = ? AND azione IN ('allegato', 'schema')"); $st->execute([$sid, $utente]);
     foreach ($st as $r) $aperti[$r['azione'] . $r['ref_id']] = true;
     $L = [];
-    foreach (db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = $sid ORDER BY id") as $a) $L[] = ['tipo' => 'allegato', 'id' => (int)$a['id'], 'nome' => $a['nome'], 'aperto' => isset($aperti['allegato' . $a['id']])];
+    $foto = function_exists('prg_foto_ids') && tabella_esiste('str_prog_versioni') ? implode(',', prg_foto_ids() ?: [0]) : '0';   // le foto dei lavori non sono documenti da leggere
+    foreach (db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = $sid AND (categoria_id IS NULL OR categoria_id NOT IN ($foto)) ORDER BY id") as $a) $L[] = ['tipo' => 'allegato', 'id' => (int)$a['id'], 'nome' => $a['nome'], 'aperto' => isset($aperti['allegato' . $a['id']])];
     foreach (db()->query("SELECT r.id, r.codice, r.descrizione FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid ORDER BY p.ordine, r.ordine") as $r)
         $L[] = ['tipo' => 'schema', 'id' => (int)$r['id'], 'nome' => 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'], 'aperto' => isset($aperti['schema' . $r['id']])];
     return $L;
@@ -631,7 +632,7 @@ function comm_cfg(int $cid): array
 /** Il committente usa il portale Autostrade (e il collegamento è impostato). */
 function comm_age(int $cid): bool { return comm_cfg($cid)['age'] && age_attivo(); }
 /** Committente del cantiere di una squadra. */
-function sq_committente(int $sid): int { return (int)db()->query("SELECT k.cliente_id FROM str_prog_squadre s JOIN cantieri k ON k.id = s.cantiere_id WHERE s.id = $sid")->fetchColumn(); }
+function sq_committente(int $sid): int { return (int)db()->query("SELECT k.cliente_id FROM v_str_prog_squadre s JOIN cantieri k ON k.id = s.cantiere_id WHERE s.id = $sid")->fetchColumn(); }
 /** Famiglia della barriera (tipologico) per il supporto dei cartelli. */
 function barriera_famiglia(string $smp): string
 {

@@ -159,6 +159,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 112) app_tabelle($pdo, $T);   // v112: app degli operai (dispositivi, codici di attivazione, posizioni periodiche), timbrature dall'app (uuid), ore notturne
     if ($v < 113) app_tabelle_2($pdo, $T);   // v113: invii dell'app già ricevuti (prestazioni create senza rete: una volta sola)
     if ($v < 114) app_tabelle_3($pdo, $T);   // v114: lingue, lingua di ogni cittadinanza, lingua scelta sul telefono
+    if ($v < 115) prg_tabelle($pdo, $T);   // v115: la programmazione della squadra è un documento (testata in md_teste, tipo PRG), versioni congelate, tipi di allegato foto pre/post
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -183,6 +184,11 @@ const DOC_GENERI = [
                    'area_id' => 'area_id', 'creato' => 'creato', 'aggiornato' => 'aggiornato']],
     'prestazione' => ['tab' => 'str_prestazioni', 'codice' => 'PRE', 'nome' => 'Documento prestazione', 'div' => 'strade', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'registrata'],
         'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'cantiere_id' => 'cantiere_id', 'caposquadra_id' => 'caposquadra_id', 'note' => 'note',
+                   'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
+    // programmazione della squadra (v115): il numero della squadra nel giorno resta nella sua tabella; anno e numero del documento si leggono come doc_anno e doc_numero
+    'programmazione' => ['tab' => 'str_prog_squadre', 'codice' => 'PRG', 'nome' => 'Programmazione della squadra', 'div' => 'strade', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'bozza'],
+        'alias' => ['anno' => 'doc_anno', 'numero' => 'doc_numero'],
+        'base' => ['azienda_id' => 'azienda_id', 'stato' => 'stato', 'cantiere_id' => 'cantiere_id', 'area_id' => 'area_id', 'note' => 'note',
                    'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
     // il rapportino non aveva numero né azienda: azienda dal cantiere, data e numero dalla creazione (nuovi nella testata)
     'rapportino' => ['tab' => 'rapportini', 'codice' => 'RAP', 'nome' => 'Rapportino', 'div' => 'facility', 'data' => null, 'ora' => false, 'az' => 'cantiere_id', 'predef' => ['stato' => 'in_corso'],
@@ -282,7 +288,7 @@ function riorg_vista_genere(PDO $pdo, string $genere): void
     foreach ($G['base'] as $k => $c) $sel[] = "h.$c AS $k";
     if ($G['data'] !== null) $sel[] = ($G['ora'] ? 'IF(x.ora IS NULL, CAST(h.data AS DATETIME), TIMESTAMP(h.data, x.ora))' : 'h.data') . ' AS ' . $G['data'];
     if (!isset($G['base']['azienda_id'])) $sel[] = 'h.azienda_id AS azienda_id';
-    foreach (['anno', 'numero'] as $c) if (!isset($G['base'][$c])) $sel[] = "h.$c AS $c";
+    foreach (['anno', 'numero'] as $c) if (!isset($G['base'][$c])) $sel[] = "h.$c AS " . ($G['alias'][$c] ?? $c);
     if (!isset($G['base']['divisione_id'])) $sel[] = 'h.divisione_id AS divisione_id';
     $pdo->exec("CREATE OR REPLACE VIEW v_$tab AS SELECT " . implode(', ', $sel) . " FROM $tab x JOIN md_teste h ON h.id = x.testa_id");
 }

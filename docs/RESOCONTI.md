@@ -2,6 +2,25 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v181 — 05/12/2026 — Programmazione come documento; prestazione completa dall'app (app 1.4.0)
+
+**Programmazione = documento**
+- Ogni squadra programmata è ora un **documento PRG** con anno e numero (es. «PRG 2026/10», visibile nella programmazione del gestionale e nell'app), nella tabella comune dei documenti come le prestazioni. Le 5 programmazioni già presenti hanno ricevuto il numero.
+- Alla **validazione** e alla **presa in carico** il programma **congela una copia** (persone, mezzi, orari, segnaletica, documenti, materiali).
+- Se l'ufficio cambia la programmazione dopo la presa in carico (come prima torna da validare e poi da prendere in carico), l'app mostra al caposquadra un **avviso rosso** con cosa è cambiato (es. «persone, giorno e orario») e chiede di rileggere e prendere di nuovo in carico.
+
+**Prestazione dall'app** (dalla programmazione, pulsanti grandi), una pagina con sette pulsanti:
+- **👷 Persone**: ore con − / +, ➕ aggiungi una persona dall'anagrafica.
+- **🚚 Mezzi** e **🛠️ Attrezzature** (due scelte separate, come le due anagrafiche): ore, ➕ aggiungi dall'anagrafica e subito «**Chi lo usa?**» (una persona della prestazione, nessuno o ➕ un'altra persona, che entra anche nella prestazione); «stesse ore di chi lo usa».
+- **📦 Materiali**: quelli **caricati dal magazzino sul furgone**; si indica quanto è stato usato e il resto va da solo nella **lista di rientro al magazzino** (con lo scarico del furgone al cantiere). Se il magazzino non ha registrato il carico, propone i **materiali previsti nella programmazione** (si registra solo il consumo). ➕ aggiungi un materiale dall'anagrafica di magazzino.
+- **📝 Lavori eseguiti**, **📷 Foto dopo i lavori** (tipo già scelto), poi **🖼️ Altre foto**.
+- **Stato**: «💾 Salva provvisoria» (resta solo sul telefono, si modifica quando si vuole) e «✅ Rendi definitiva e invia» (va al gestionale con le foto e non si modifica più dall'app; anche senza rete parte appena c'è campo).
+- Le anagrafiche (persone, mezzi, attrezzature, articoli) restano sul telefono e si cercano anche senza rete.
+
+**Foto**: due nuovi tipi di allegato, **Foto prima dei lavori** (pulsante «📷 Foto prima dei lavori» nella programmazione dell'app) e **Foto dopo i lavori** (nella prestazione), più «Altre foto dei lavori». Nel gestionale si vedono con il loro tipo negli allegati della programmazione e della prestazione. Le foto non contano come documenti da leggere per la presa in carico.
+
+**Da sapere**: la prestazione provvisoria è solo sul telefono (se il telefono si perde, si perde la bozza). Le traduzioni dei nuovi testi sono pronte in tutte le 12 lingue.
+
 ## 05/12/2026 — Domanda: la programmazione è un documento? Cosa si salva nel database?
 
 - **Oggi la programmazione non è un documento** del motore documenti (`md_teste`, con tipo, anno e numero): ogni squadra di un giorno è una riga di `str_prog_squadre` (testata: data, numero squadra, cantiere, turno, orario, inizio/fine, autostrada, carreggiata, corsia, km e coordinate dei punti, descrizione, note, SIV, stato bozza → provvisoria → validata → presa in carico, chi e quando ha validato e preso in carico), con le tabelle figlie `str_prog_membri` (persone e ruoli), `str_prog_risorse` (mezzi e attrezzature con chi li guida), `str_prog_segn` (schemi segnaletici scelti), `str_prog_note` (indicazioni di posizionamento e sicurezza), `str_prog_materiali`, gli allegati in `allegati` (tipo `str_prog`) e il registro `str_prog_log` (aperture dei documenti, presa in carico, rifiuti, SIV), tutte legate alla testata con chiavi esterne.

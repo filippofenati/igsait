@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v181 — 05/12/2026 — Programmazione nel motore documenti; prestazione completa dall'app (schema 115)
+- **Schema 115** (`prg_tabelle` in lib/squadre.php): genere `programmazione` in `DOC_GENERI` (tipo PRG, divisione Strade): `riorg_genere` porta in `md_teste` azienda, data, stato, cantiere, area, note, creato/aggiornato; `str_prog_squadre.testa_id` (unico, FK a cascata); vista `v_str_prog_squadre` con le colonne di prima più `doc_anno`, `doc_numero` (opzione `alias` di `DOC_GENERI` perché `numero` resta il numero della squadra nel giorno). Indice `md_teste (tipo_id, data)`.
+- Letture da `v_str_prog_squadre` in tutto il programma; scritture con `prog_scrivi()` (testata dalla vista aggiornabile, dati propri sulla tabella), `prog_crea()` (`gen_scrivi`), `prog_elimina()` (cancella la testata, a cascata la squadra e le righe figlie); «Azzera» cancella le testate PRG.
+- `str_prog_versioni` (squadra, versione, evento validazione/presa, impronta SHA-256, contenuto JSON, chi, dipendente): `prog_versione()` alla validazione e alla presa in carico (gestionale e app); `prog_cambiata_dopo_presa()` confronta l'ultima presa con il contenuto attuale per sezione (`PRG_SEZIONI`).
+- Tipi di allegato delle foto: `doc_categorie` ambito `lavori`, gruppo «Foto dei lavori» con «Foto prima dei lavori», «Foto dopo i lavori», «Altre foto dei lavori» (`prg_foto_tipi`, `prg_foto_tipo`, `prg_foto_ids`); esclusi da `sg_da_aprire`.
+- App API: `app_anagrafiche` (persone in forza, mezzi, attrezzature, articoli; liste compatte), `app_foto` (multipart con uuid in `app_invii`; «pre» sulla squadra, «post»/«altre» sulla prestazione indicata dall'uuid del suo invio; 409 se la prestazione non è ancora arrivata); `app_prog`: `documento`, `cambiata`, `fotoPre`, `materiali` proposti (`app_materiali_proposti`: giacenza del furgone del caposquadra o della squadra, altrimenti `str_prog_materiali`). `app_prestazione` riscritta: persone, mezzi e attrezzature dall'anagrafica (chi guida deve essere tra le persone), materiali dal furgone (origine `mezzo`: scarico SF e lista di rientro LR) o altri (origine `magazzino`), collegamento `md_teste.squadra_id` della prestazione alla programmazione.
+- App 1.4.0: prestazione con bozza sul telefono (provvisoria/definitiva), pagine Persone, Mezzi, Attrezzature (con «Chi lo usa?»), Materiali (usati e rientro), Lavori, Foto dopo i lavori, Altre foto; foto prima dei lavori nella programmazione; avviso di programmazione cambiata dopo la presa in carico; nuove traduzioni (`strumenti/traduzioni-app/*_v181.py`).
+- Gestionale: numero PRG nella scheda della squadra in programmazione.
+
 ### v180.2 — 05/12/2026 — App 1.3.1
 - `apriDocumento`: i documenti HTML (foglio della segnaletica) si mostrano nell'iframe dell'app prima del ramo nativo FileOpener, che ora li esclude (prima li apriva nel browser).
 
@@ -945,6 +954,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v181 | 05/12/2026 | 115 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/presenze.php, lib/record.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php, lib/squadretipo.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

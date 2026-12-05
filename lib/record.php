@@ -289,7 +289,7 @@ function rec_anomalie(int $az): int
     $esiste = $pdo->prepare("SELECT 1 FROM str_anomalie WHERE azienda_id = ? AND mezzo_id = ? AND rif = ? AND stato <> 'risolta'");
     $ins = $pdo->prepare("INSERT INTO str_anomalie (azienda_id, mezzo_id, targa, descrizione, fermo, segnalato_da, creato, stato, fonte, rif) VALUES (?, ?, ?, ?, 0, 'GPS Record', UTC_TIMESTAMP(), 'aperta', 'gps', ?)");
     // «nessun segnale» solo per i mezzi programmati negli ultimi 30 giorni (in uso ma senza posizioni)
-    $usati = array_map('intval', $pdo->query("SELECT DISTINCT r.ref_id FROM str_prog_risorse r JOIN str_prog_squadre s ON s.id = r.squadra_id WHERE r.genere = 'mezzo' AND s.azienda_id = $az AND s.data >= CURDATE() - INTERVAL 30 DAY")->fetchAll(PDO::FETCH_COLUMN));
+    $usati = array_map('intval', $pdo->query("SELECT DISTINCT r.ref_id FROM str_prog_risorse r JOIN v_str_prog_squadre s ON s.id = r.squadra_id WHERE r.genere = 'mezzo' AND s.azienda_id = $az AND s.data >= CURDATE() - INTERVAL 30 DAY")->fetchAll(PDO::FETCH_COLUMN));
     foreach ($pdo->query("SELECT r.*, m.targa mt FROM rec_mezzi r JOIN mezzi m ON m.id = r.mezzo_id WHERE r.azienda_id = $az AND m.attivo = 1") as $r) {
         $A = [];
         if ((int)$r['guasto']) $A['guasto'] = 'GPS: localizzatore guasto' . ($r['lista_guasti'] !== '' ? ' (' . $r['lista_guasti'] . ')' : '');
@@ -318,7 +318,7 @@ function rec_zone(int $az, string $data): array
     $Z = [];
     $st = db()->prepare("SELECT s.id, COALESCE(s.lat_integrativo, s.latitudine, s.lat_lavoro, k.latitudine, k.lat_lavoro) la1, COALESCE(s.lon_integrativo, s.longitudine, s.lon_lavoro, k.longitudine, k.lon_lavoro) lo1,
         COALESCE(s.latitudine_fine, s.lat_lavoro, k.latitudine_fine) la2, COALESCE(s.longitudine_fine, s.lon_lavoro, k.longitudine_fine) lo2, r.ref_id mezzo
-        FROM str_prog_squadre s JOIN str_prog_risorse r ON r.squadra_id = s.id AND r.genere = 'mezzo' LEFT JOIN cantieri k ON k.id = s.cantiere_id WHERE s.azienda_id = ? AND s.data = ?");
+        FROM v_str_prog_squadre s JOIN str_prog_risorse r ON r.squadra_id = s.id AND r.genere = 'mezzo' LEFT JOIN cantieri k ON k.id = s.cantiere_id WHERE s.azienda_id = ? AND s.data = ?");
     $st->execute([$az, $data]);
     foreach ($st as $x) if ($x['la1'] !== null) $Z[(int)$x['mezzo']][] = [(int)$x['id'], (float)$x['la1'], (float)$x['lo1'], $x['la2'] === null ? null : (float)$x['la2'], $x['lo2'] === null ? null : (float)$x['lo2']];
     return $C["$az|$data"] = $Z;
