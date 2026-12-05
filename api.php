@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2631,18 +2631,39 @@ case 'acc_utente_elimina':
     registra('utente_elimina', $un);
     json_out(['ok' => true]);
 
+case 'funzdiv_dati':
+case 'funzdiv_salva':
+    // Amministrazione → Funzioni delle divisioni: catalogo delle funzioni e quali sono accese in ogni divisione
+    $u = richiedi_amministratore();
+    $AZ = aziende_amministrate($u);
+    if ($a === 'funzdiv_salva') {
+        $in = input(); $d = acc_divisione($u, (int)($in['divisioneId'] ?? 0)); $f = (string)($in['funzione'] ?? ''); $on = !empty($in['attiva']) ? 1 : 0;
+        $TUTTE = FUNZIONI + FUNZIONI_STRADE;
+        if (!isset($TUTTE[$f]) || isset(FUNZ_SEZIONE[$f])) errore('Funzione non trovata.');
+        if (!in_array($d['codice'], funz_native($f), true)) errore('Questa funzione è di un altro tipo di divisione: va prima adattata.');
+        db()->prepare('INSERT INTO divisioni_funzioni (divisione_id, funzione, attiva, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE attiva = VALUES(attiva), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
+            ->execute([$d['id'], $f, $on, $u['username']]);
+        registra('funzdiv_salva', ($on ? 'accesa: ' : 'spenta: ') . $TUTTE[$f][0] . ' (' . $d['nome'] . ' ' . nome_azienda((int)$d['azienda_id']) . ')');
+    }
+    $D = db()->query("SELECT d.id, d.codice, d.nome, d.azienda_id, a.nome az FROM divisioni d JOIN aziende a ON a.id = d.azienda_id WHERE d.attivo = 1 ORDER BY a.id, d.ordine, d.nome")->fetchAll();
+    $D = array_values(array_filter($D, fn($x) => in_array((int)$x['azienda_id'], $AZ, true)));
+    $ult = db()->query("SELECT ts, utente, dettaglio FROM registro WHERE azione = 'funzdiv_salva' ORDER BY id DESC LIMIT 10")->fetchAll();
+    json_out(['divisioni' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'nome' => $x['nome'], 'azienda' => $x['az'], 'tipo' => TIPI_DIVISIONE[$x['codice']] ?? $x['codice']], $D),
+        'catalogo' => funz_catalogo($D), 'ultimi' => $ult]);
+
 case 'acc_permessi':
     // ruoli e permessi di una divisione
     $u = richiedi_amministratore();
     $d = acc_divisione($u, (int)($_GET['divisione'] ?? 0));
     $f = [];
-    foreach (funzioni_div($d['codice']) as $k => [$nome, $tipo]) $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo];
+    $spente = [];
+    foreach (funzioni_div($d['codice']) as $k => [$nome, $tipo]) { if (funzione_spenta((int)$d['id'], $d['codice'], $k)) { $spente[] = $nome; continue; } $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo]; }
     $st = db()->prepare('SELECT ruolo, COUNT(*) n FROM utenti_accessi WHERE divisione_id = ? GROUP BY ruolo'); $st->execute([$d['id']]);
     $nUt = array_column($st->fetchAll(), 'n', 'ruolo');
     $ruoli = [];
     $SA = colonna_esiste('ruoli_div', 'solo_app') ? ruoli_solo_app((int)$d['id']) : [];
     foreach (ruoli_div((int)$d['id']) as $c => $n) $ruoli[] = ['codice' => $c, 'nome' => $n, 'utenti' => (int)($nUt[$c] ?? 0), 'soloApp' => in_array($c, $SA, true) ? 1 : 0];
-    json_out(['divisione' => ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome']], 'funzioni' => $f, 'elencoRuoli' => $ruoli,
+    json_out(['divisione' => ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome']], 'funzioni' => $f, 'spente' => $spente, 'elencoRuoli' => $ruoli,
         'ruoli' => ruoli_div((int)$d['id']), 'permessi' => (object)permessi_div((int)$d['id'])]);
 
 case 'acc_ruolo_salva':
@@ -7546,7 +7567,7 @@ function pubblico(array $u): array
         'id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'], 'ruolo' => $u['ruolo'],
         'ruoloNome' => $u['ruolo'] === 'admin' ? 'Amministratore generale' : ($d ? (ruoli_div((int)$d['id'])[$u['ruolo']] ?? $u['ruolo']) : ''),
         'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1,
-        'permessi' => $u['ruolo'] === 'admin' ? array_fill_keys(array_keys(FUNZIONI + FUNZIONI_STRADE), 'M') : (($d && $u['ruolo'] !== '') ? (permessi_div((int)$d['id'])[$u['ruolo']] ?? []) : []),
+        'permessi' => array_map(fn($f) => permesso($u, $f), array_combine($fk = array_keys(FUNZIONI + FUNZIONI_STRADE), $fk)),   // v193: dal calcolo del server (funzioni spente nella divisione comprese)
         'aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], aziende_utente($u)),
         'aziendaId' => (int)($_SESSION['azienda'] ?? 0), 'azienda' => nome_azienda($_SESSION['azienda'] ?? 0),
         'programmi' => array_map(fn($p) => livello_programma($u, $p), array_combine(array_keys(TIPI_DIVISIONE), array_keys(TIPI_DIVISIONE)))];

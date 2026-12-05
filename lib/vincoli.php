@@ -169,7 +169,7 @@ const TAB_ETICHETTE = [
     'articoli' => 'articoli', 'mezzi' => 'mezzi', 'attrezzature' => 'attrezzature', 'rda' => 'richieste d\'acquisto', 'gas_movimenti' => 'movimenti del gasolio',
     'sto_cont_rapportini' => 'rapportini dello storico contabilità', 'sto_cont_righe' => 'righe dello storico contabilità', 'str_contabilita' => 'righe di contabilità',
     'str_listino_righe' => 'righe di listino', 'canoni' => 'canoni', 'rate_fatturazione' => 'rate fatturate', 'movimenti_analitici' => 'movimenti di analitica', 'allegati' => 'documenti allegati',
-    'utenti_accessi' => 'accessi degli utenti', 'doc_tipi_personale' => 'tipi di documento del personale', 'doc_tipi_mezzi' => 'tipi di documento dei mezzi', 'cittadinanze_lingue' => 'cittadinanze',
+    'utenti_accessi' => 'accessi degli utenti', 'doc_tipi_personale' => 'tipi di documento del personale', 'doc_tipi_mezzi' => 'tipi di documento dei mezzi', 'cittadinanze_lingue' => 'cittadinanze', 'divisioni_funzioni' => 'funzioni delle divisioni',
 ];
 function tab_etichetta(string $t): string { return TAB_ETICHETTE[$t] ?? str_replace('_', ' ', preg_replace('/^(str_|v_)/', '', $t)); }
 /** Tabelle e colonne che puntano a $tab con un vincolo che blocca la cancellazione. */

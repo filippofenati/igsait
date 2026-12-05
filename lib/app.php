@@ -155,7 +155,7 @@ function app_funzioni(array $d): array
     if (!$x || !(int)$x['attivo']) return $c[$k] = [];
     $P = ($x['ruolo'] ?? '') !== '' ? (permessi_div($div)[$x['ruolo']] ?? []) : [];
     $f = [];
-    foreach (FUNZIONI_STRADE as $n => [, $t]) if ($t === 'app' && ($x['g'] === 'admin' || ($P[$n] ?? 'N') === 'M')) $f[] = substr($n, 4);
+    foreach (FUNZIONI_STRADE as $n => [, $t]) if ($t === 'app' && !funzione_spenta($div, 'strade', $n) && ($x['g'] === 'admin' || ($P[$n] ?? 'N') === 'M')) $f[] = substr($n, 4);   // v193: non le funzioni spente nella divisione
     return $c[$k] = $f;
 }
 function app_puo(array $d, string $f): bool { return in_array($f, app_funzioni($d), true); }

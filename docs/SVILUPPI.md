@@ -6,6 +6,23 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v193 — 05/12/2026 — Funzioni delle divisioni (schema 122)
+
+- `lib/funzdiv.php` (nuovo):
+  - costanti `FUNZ_SEZIONE` (azioni → sezione), `FUNZ_AREE`, `FUNZ_SIMILI`;
+  - funzioni `funz_native`, `funz_scelte`, `funzione_attiva`, `funzione_spenta`, `funzioni_div_attive`, `funz_catalogo`;
+  - v122 `funz_tabelle`: `divisioni_funzioni` (PK divisione + funzione, FK su divisioni con cascata, CHECK su `attiva`). Contiene solo le scelte dell'amministratore: senza riga, la funzione nativa è accesa.
+- `lib/core.php` `permesso()`: una funzione spenta nella divisione vale N per tutti, amministratore compreso.
+- `api.php`:
+  - `pubblico()` manda i permessi calcolati dal server;
+  - `acc_permessi` esclude le funzioni spente (`spente`);
+  - nuovi endpoint `funzdiv_dati` e `funzdiv_salva` (registro `funzdiv_salva`).
+- `lib/app.php` `app_funzioni`: escluse le funzioni dell'app spente.
+- `assets/app.js`:
+  - `perm()` per l'admin rispetta le funzioni spente;
+  - vista `funzdiv` (`fdApri`, `fdRender`);
+  - nota sulle funzioni spente in Ruoli e permessi.
+
 ### v192 — 05/12/2026 — Copie cifrate, app 1.8.0
 
 - `lib/backup_cifra.php` (nuovo):
@@ -1102,6 +1119,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v190 | 05/12/2026 | 120 | api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v191 | 05/12/2026 | 121 | aggiorna.php, api.php, assets/app.js, assets/xlsx, pdf-lib, leaflet, index.html, lib/core.php, lib/integrita.php, lib/presenze.php, lib/riorganizza.php, lib/vincoli.php |
 | v192 | 05/12/2026 | 121 | aggiorna.php, api.php, app/ (1.8.0), index.html, lib/app.php, lib/backup_cifra.php, lib/backup_db.php, lib/core.php |
+| v193 | 05/12/2026 | 122 | api.php, assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/riorganizza.php, lib/vincoli.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

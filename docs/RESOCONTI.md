@@ -2,6 +2,30 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v193 — 05/12/2026 — Funzioni delle divisioni
+
+**Come sono fatte oggi le due divisioni**
+- Il database è uno solo: cantieri, dipendenti, fornitori, articoli e documenti stanno nelle stesse tabelle, con la divisione come campo. Le divisioni hanno però menu e permessi diversi.
+- Già comuni: anagrafica dei dipendenti, fornitori, articoli, richieste d'acquisto, documenti, tabelle da Project.
+- Solo in Strade, ma di uso generale: ferie e permessi, calendario e corsi, selezione e assunzioni, mezzi e documenti dei mezzi, gasolio, magazzini e documenti di magazzino, anomalie dei mezzi, app IGSA lavoro.
+- Solo in Facility, ma di uso generale: preventivi, segnalazioni, piano dei conti, festivi.
+- Legate al modo di lavorare (la stessa cosa fatta in due modi):
+  - contratti: in Facility con canoni e budget ore, in Strade accordi quadro, attuativi e ODL;
+  - rilevazione ore: in Facility una griglia mensile per cantiere sul budget del contratto, in Strade da timbrature, prestazioni e GPS.
+
+**Nuova pagina: Amministrazione → Funzioni delle divisioni**
+- L'elenco di tutte le funzioni, raggruppate per area, dice per ognuna:
+  - dove nasce: Facility, Strade o entrambe;
+  - la funzione simile nell'altro tipo di divisione;
+  - lo stato in ogni divisione: IGSA Facility, IGSA Strade e IGSA FM Facility.
+- Nelle divisioni del suo tipo una funzione si **spegne e si riaccende** con una spunta. Spenta, sparisce per tutti, amministratore compreso:
+  - dal menu;
+  - dalle pagine e dal server;
+  - da Ruoli e permessi, dove una nota elenca le funzioni spente;
+  - dall'app.
+- I permessi dei ruoli restano salvati e tornano quando la funzione si riaccende. Ogni modifica è nel registro.
+- Le funzioni dell'altro tipo di divisione sono segnate «**da adattare**»: lavorano sui dati e sul modo di lavorare della loro divisione. Le adatto una per volta quando mi dici quale e in quale divisione.
+
 ## v192 — 05/12/2026 — Copie del database cifrate, app 1.8.0 con PIN di 6 cifre e dati cifrati
 
 **Copie del database cifrate**

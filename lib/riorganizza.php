@@ -166,6 +166,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 119) ferie_tabelle($pdo, $T);   // v119: ferie e permessi (documento FER con flusso autorizzativo, giorni, storico), collegamento delle notifiche   // v118: documenti dei mezzi e delle attrezzature nell'app (tipi visibili agli operai), funzione app_mezzi
     if ($v < 120) { art_tipi_tabelle($pdo, $T); sto_tabelle($pdo, $T); }   // v120: tipologie degli articoli e «genera movimenti di magazzino», voci dell'elenco prezzi come articoli di contabilità; storico contabilità del committente
     if ($v < 121) vincoli_applica($pdo, $T);   // v121: vincoli del database allineati con il programma (chiavi esterne, regole di cancellazione, CHECK), nominativo normalizzato calcolato, link di timbratura tolto
+    if ($v < 122) funz_tabelle($pdo, $T);   // v122: funzioni accese o spente per divisione (Amministrazione → Funzioni delle divisioni)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
