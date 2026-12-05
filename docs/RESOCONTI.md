@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## 05/12/2026 — Domanda: la programmazione è un documento? Cosa si salva nel database?
+
+- **Oggi la programmazione non è un documento** del motore documenti (`md_teste`, con tipo, anno e numero): ogni squadra di un giorno è una riga di `str_prog_squadre` (testata: data, numero squadra, cantiere, turno, orario, inizio/fine, autostrada, carreggiata, corsia, km e coordinate dei punti, descrizione, note, SIV, stato bozza → provvisoria → validata → presa in carico, chi e quando ha validato e preso in carico), con le tabelle figlie `str_prog_membri` (persone e ruoli), `str_prog_risorse` (mezzi e attrezzature con chi li guida), `str_prog_segn` (schemi segnaletici scelti), `str_prog_note` (indicazioni di posizionamento e sicurezza), `str_prog_materiali`, gli allegati in `allegati` (tipo `str_prog`) e il registro `str_prog_log` (aperture dei documenti, presa in carico, rifiuti, SIV), tutte legate alla testata con chiavi esterne.
+- **Il documento prestazione invece sì**: testata in `md_teste` (tipo PRE, anno e numero), dati propri in `str_prestazioni`, righe in `str_prest_righe`, ore del personale nel registro unico `ore_registro`.
+- **Stampa e foglio della segnaletica non si salvano**: si generano ogni volta dai dati. Quindi, se la programmazione cambia dopo la presa in carico, non resta la copia di ciò che il caposquadra aveva visto (restano solo le aperture nel registro).
+- Proposta (da decidere): portare la programmazione nel motore documenti (tipo PRG, numero dell'anno) e congelare una copia alla validazione e alla presa in carico, con avviso al caposquadra se la programmazione cambia dopo.
+
 ## v180.2 — 05/12/2026 — App 1.3.1: la segnaletica si apre dentro l'app
 
 Nell'app installata il foglio della segnaletica veniva passato al browser del telefono (come si fa per i PDF). Ora si apre sempre dentro l'app, anche senza rete; i PDF allegati continuano ad aprirsi con il lettore PDF del telefono. Verifica dell'archivio: la release `app-1.3.0` con il suo APK è stata creata dal nuovo workflow; con questa modifica nasce anche `app-1.3.1`.
