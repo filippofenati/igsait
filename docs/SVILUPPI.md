@@ -6,6 +6,25 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v192 — 05/12/2026 — Copie cifrate, app 1.8.0
+
+- `lib/backup_cifra.php` (nuovo):
+  - certificato pubblico `BACKUP_CERTIFICATO` (RSA 4096);
+  - `backup_cifra_file` (`openssl_cms_encrypt`, AES-256, DER → `.p7m`, l'originale si cancella);
+  - `backup_cifra_esistenti` (backup_db, backup_azzeramenti, archivio).
+- `lib/backup_db.php`: la copia si cifra subito; tiene le ultime 30 (`db_*.sql.gz*`).
+- `api.php` azzeramento: la copia JSON si cifra prima di cancellare (se la cifratura non riesce, non si cancella niente).
+- `aggiorna.php`: `backup_db_elenco` con `cifrato`; `backup_db_scarica` accetta `.p7m` e i nomi con nota; `stato` con `cifratura`.
+- `lib/core.php` `aggiorna_schema`: `GET_LOCK('igsa_aggiorna_schema')`, poi rilegge la versione.
+- `lib/app.php` `app_dispositivo`: dopo 30 giorni senza uso il dispositivo si revoca (`revocato_da` = scaduto) e risponde 401.
+- App 1.8.0 (`app/app.js`, `app.js?v=11`, cache `igsa-app-11`):
+  - `DB.get/put/tutti` cifrano con AES-GCM (`impacchetta`/`spacchetta` per i Blob);
+  - chiave dei dati casuale, protetta con PBKDF2 (200.000 giri) dal PIN di 6 cifre (`pinSalva`, `pinApri`);
+  - passaggio dalla 1.7: vecchio PIN, poi `cifraTutto`;
+  - token letto solo dopo lo sblocco;
+  - 4 testi nuovi tradotti nelle 12 lingue.
+- Strumenti (non nel programma): `deploy/scarica_backup.py` scarica e decifra con la chiave privata in `deploy/`.
+
 ### v191 — 05/12/2026 — Vincoli nel database, sicurezza (schema 121)
 
 - `lib/vincoli.php` (nuovo), v121 `vincoli_applica`:
@@ -1082,6 +1101,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
 | v190 | 05/12/2026 | 120 | api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
 | v191 | 05/12/2026 | 121 | aggiorna.php, api.php, assets/app.js, assets/xlsx, pdf-lib, leaflet, index.html, lib/core.php, lib/integrita.php, lib/presenze.php, lib/riorganizza.php, lib/vincoli.php |
+| v192 | 05/12/2026 | 121 | aggiorna.php, api.php, app/ (1.8.0), index.html, lib/app.php, lib/backup_cifra.php, lib/backup_db.php, lib/core.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

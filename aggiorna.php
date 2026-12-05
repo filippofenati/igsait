@@ -82,7 +82,7 @@ function elenco(string $root): array
 $az = (string)($in['azione'] ?? 'stato');
 switch ($az) {
 case 'stato':
-    esci(['ok' => true, 'php' => PHP_VERSION, 'schema' => $imp('schema'), 'db' => $pdo->query("SELECT VERSION() v, @@collation_connection cc, @@collation_server cs, @@collation_database cd")->fetch(), 'file' => elenco($ROOT)]);
+    esci(['ok' => true, 'php' => PHP_VERSION, 'schema' => $imp('schema'), 'db' => $pdo->query("SELECT VERSION() v, @@collation_connection cc, @@collation_server cs, @@collation_database cd")->fetch(), 'cifratura' => function_exists('openssl_cms_encrypt'), 'file' => elenco($ROOT)]);
 
 case 'leggi':
     $p = (string)($in['percorso'] ?? '');
@@ -361,12 +361,12 @@ case 'struttura':
 case 'backup_db_scarica':
     // copia del backup del database (per provare le migrazioni su una copia fedele); solo con la chiave di aggiornamento
     $dirDb = dirname($BK) . '/backup_db'; $f = basename((string)($in['file'] ?? ''));
-    if (!preg_match('/^db_[0-9_]+_schema\d+\.sql\.gz$/', $f) || !is_file("$dirDb/$f")) agg_errore('Backup non trovato.', 404);
+    if (!preg_match('/^db_[0-9_]+_schema\d+(_[A-Za-z0-9-]+)?\.sql\.gz(\.p7m)?$/', $f) || !is_file("$dirDb/$f")) agg_errore('Backup non trovato.', 404);
     $log('backup_scaricato', $f); esci(['ok' => true, 'file' => $f, 'contenuto' => base64_encode((string)file_get_contents("$dirDb/$f"))]);
 
 case 'backup_db_elenco':
     $dirDb = dirname($BK) . '/backup_db'; $L = [];
-    foreach (glob("$dirDb/db_*.sql.gz") ?: [] as $f) $L[] = ['file' => basename($f), 'byte' => filesize($f), 'creato' => gmdate('Y-m-d H:i:s', filemtime($f))];
+    foreach (glob("$dirDb/db_*.sql.gz*") ?: [] as $f) $L[] = ['file' => basename($f), 'byte' => filesize($f), 'creato' => gmdate('Y-m-d H:i:s', filemtime($f)), 'cifrato' => str_ends_with($f, '.p7m')];
     usort($L, fn($a, $b) => strcmp($b['file'], $a['file']));
     esci(['ok' => true, 'backup' => $L]);
 

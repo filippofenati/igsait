@@ -1934,6 +1934,8 @@ case 'azzera_dati':
     foreach ($scelti as $k) foreach ($G[$k]['tabelle'] as [$t, $w]) { [$ws, $wp] = azzera_q($w); $st = db()->prepare("SELECT * FROM $t WHERE $ws"); $st->execute($wp); $righe = $st->fetchAll();
         $copia['tabelle']["$k.$t"] = $righe; $piano[] = [$t, $w, $righe]; }
     if (file_put_contents("$dirB/azzeramento_$stamp.json", json_encode($copia, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) === false) errore('Copia di sicurezza non riuscita: nessun dato cancellato.', 500);
+    require_once __DIR__ . '/lib/backup_cifra.php';
+    try { $copiaFile = basename(backup_cifra_file("$dirB/azzeramento_$stamp.json")); } catch (Throwable $e) { @unlink("$dirB/azzeramento_$stamp.json"); errore('Cifratura della copia di sicurezza non riuscita: nessun dato cancellato. ' . $e->getMessage(), 500); }
     @mkdir("$dirB/allegati_$stamp", 0750, true);
     $pdo = db();
     $pdo->beginTransaction();
@@ -1952,7 +1954,7 @@ case 'azzera_dati':
     foreach (['richiesta' => 'richieste_extra', 'segnalazione' => 'segnalazioni', 'rapportino' => 'rapportini', 'rda' => 'rda', 'str_cantiere' => 'cantieri', 'str_aq' => 'str_accordi_quadro', 'str_att' => 'str_attuativi', 'str_odl' => 'str_odl', 'str_dipendente' => 'dipendenti'] as $og => $tab) $pdo->exec("DELETE FROM allegati_link WHERE oggetto = '$og' AND ref_id NOT IN (SELECT id FROM $tab)");
     $pdo->commit();
     registra('azzeramento_dati', ($d['nome'] ?? '') . ' ' . nome_azienda(AZ()) . ': ' . implode(', ', $scelti) . ' ' . json_encode($conti));
-    json_out(['ok' => true, 'eliminati' => $conti, 'copia' => "allegati/backup_azzeramenti/azzeramento_$stamp.json", 'backupDb' => "allegati/backup_db/{$bk['file']}"]);
+    json_out(['ok' => true, 'eliminati' => $conti, 'copia' => "allegati/backup_azzeramenti/$copiaFile", 'backupDb' => "allegati/backup_db/{$bk['file']}"]);
 
 case 'utente_revoca_dispositivi':
     richiedi($ADMIN);

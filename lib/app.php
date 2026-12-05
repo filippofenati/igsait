@@ -295,6 +295,12 @@ function app_dispositivo(): array
     if (!preg_match('/^[a-f0-9]{64}$/', $t)) errore('Telefono non attivato.', 401);
     $st = db()->prepare('SELECT * FROM app_dispositivi WHERE token_hash = ? AND revocato IS NULL'); $st->execute([hash('sha256', $t)]); $x = $st->fetch();
     if (!$x) errore('Questo telefono è stato scollegato: entra di nuovo con il tuo utente e la password.', 401);
+    // v192: dopo 30 giorni senza uso il telefono si scollega da solo (si rientra con utente e password)
+    $ult = $x['ultimo_accesso'] ?: $x['creato'];
+    if ($ult && strtotime($ult . ' UTC') < time() - 30 * 86400) {
+        db()->prepare("UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = 'scaduto (30 giorni senza uso)' WHERE id = ?")->execute([$x['id']]);
+        errore('Il telefono non è stato usato per più di 30 giorni: entra di nuovo con il tuo utente e la password.', 401);
+    }
     if (!$x['utente_id']) errore('Da questa versione si entra con utente e password: chiedili all\'ufficio.', 401);
     $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE id = ? AND stato = 'in_forza'"); $st->execute([$x['dipendente_id']]); $d = $st->fetch();
     if (!$d) errore('Il tuo profilo non è attivo: rivolgiti all\'ufficio personale.', 401);

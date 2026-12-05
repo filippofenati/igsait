@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.7.0";
+const VERSIONE = "1.8.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -41,19 +41,71 @@ function traduci(root) {
 async function lingueDisponibili() { return (S.stato && S.stato.lingue) || (await kv("lingue")) || [{ codice: "it", nome: "Italiano" }] }
 const _alert = window.alert.bind(window); window.alert = m => _alert(t(String(m)));
 
-/* ---------------- archivio nel telefono (IndexedDB) ---------------- */
+/* ---------------- archivio nel telefono (IndexedDB), cifrato con il PIN (dalla 1.8.0) ----------------
+   I dati (token, programmazione, coda degli invii, foto, documenti) sono cifrati con AES-GCM con una chiave casuale dell'app;
+   quella chiave è salvata cifrata con una chiave ricavata dal PIN (PBKDF2). Restano in chiaro solo PIN (sale e chiave cifrata), lingua e traduzioni. */
+const KV_CHIARO = k => k === "pin" || k === "lingua" || k === "lingue" || String(k).startsWith("diz:");
+const CIFRA = { dk: null, raw: null };   // chiave dei dati, solo in memoria dopo il PIN
+async function impacchetta(v) {
+  const blobs = []; const j = new TextEncoder().encode(JSON.stringify(v, (k, x) => x instanceof Blob ? { __b: blobs.push(x) - 1, t: x.type } : x));
+  const parti = [j, ...await Promise.all(blobs.map(async b => new Uint8Array(await b.arrayBuffer())))];
+  const out = new Uint8Array(parti.reduce((n, x) => n + 4 + x.length, 0)); const dv = new DataView(out.buffer); let o = 0;
+  for (const x of parti) { dv.setUint32(o, x.length); out.set(x, o + 4); o += 4 + x.length }
+  return out;
+}
+function spacchetta(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(u.buffer, u.byteOffset, u.byteLength), parti = []; let o = 0;
+  while (o < u.length) { const n = dv.getUint32(o); parti.push(u.subarray(o + 4, o + 4 + n)); o += 4 + n }
+  return JSON.parse(new TextDecoder().decode(parti[0]), (k, x) => x && typeof x === "object" && x.__b !== undefined && typeof x.t === "string" ? new Blob([parti[x.__b + 1]], { type: x.t }) : x);
+}
+async function cifra(v) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { __c: 1, iv, d: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, CIFRA.dk, await impacchetta(v)) } }
+async function decifra(x) { return spacchetta(await crypto.subtle.decrypt({ name: "AES-GCM", iv: x.iv }, CIFRA.dk, x.d)) }
+const cifrato = x => !!(x && typeof x === "object" && x.__c === 1 && x.d);
 const DB = {
   db: null,
   apri() { return new Promise((ok, ko) => { const r = indexedDB.open("igsa-app", 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("kv"); d.createObjectStore("coda", { keyPath: "uuid" }); d.createObjectStore("file") }; r.onsuccess = () => { this.db = r.result; ok() }; r.onerror = () => ko(r.error) }) },
   _t(st, modo, f) { return new Promise((ok, ko) => { const t = this.db.transaction(st, modo); const r = f(t.objectStore(st)); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error) }) },
-  get(st, k) { return this._t(st, "readonly", s => s.get(k)) },
-  put(st, v, k) { return this._t(st, "readwrite", s => k === undefined ? s.put(v) : s.put(v, k)) },
+  rget(st, k) { return this._t(st, "readonly", s => s.get(k)) },
+  rput(st, v, k) { return this._t(st, "readwrite", s => k === undefined ? s.put(v) : s.put(v, k)) },
+  rtutti(st) { return this._t(st, "readonly", s => s.getAll()) },
+  async _da(st, k, x) {   // valore letto → valore in chiaro (undefined se cifrato e l'app è bloccata o la chiave non è quella giusta)
+    if (!cifrato(x)) return x;   // dati in chiaro della 1.7 (prima del passaggio) e voci in chiaro
+    if (!CIFRA.dk) return undefined;
+    try { return await decifra(x) } catch (e) { return undefined }
+  },
+  async _a(st, v, k) {   // valore da scrivere → cifrato (tranne PIN, lingua e traduzioni)
+    if (st === "kv" && KV_CHIARO(k)) return v;
+    if (!CIFRA.dk) throw new Error("App bloccata: scrivi il PIN.");
+    const c = await cifra(v); if (st === "coda") c.uuid = v.uuid; return c;
+  },
+  async get(st, k) { return this._da(st, k, await this.rget(st, k)) },
+  async put(st, v, k) { return this.rput(st, await this._a(st, v, k), k) },
   del(st, k) { return this._t(st, "readwrite", s => s.delete(k)) },
-  tutti(st) { return this._t(st, "readonly", s => s.getAll()) },
+  async tutti(st) { return (await Promise.all((await this.rtutti(st)).map(x => this._da(st, null, x)))).filter(x => x !== undefined) },
   chiavi(st) { return this._t(st, "readonly", s => s.getAllKeys()) },
   svuota(st) { return this._t(st, "readwrite", s => s.clear()) }
 };
 const kv = (k, v) => v === undefined ? DB.get("kv", k) : DB.put("kv", v, k);
+/* chiave dei dati: nuova (al primo accesso o passando dal vecchio PIN), protetta dal PIN, sbloccata con il PIN */
+async function chiaveNuova() { CIFRA.raw = crypto.getRandomValues(new Uint8Array(32)); CIFRA.dk = await crypto.subtle.importKey("raw", CIFRA.raw, "AES-GCM", false, ["encrypt", "decrypt"]) }
+async function chiaveDaPin(pin, sale, giri) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: sale, iterations: giri, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function pinSalva(pin) {   // PIN nuovo o cambiato: la chiave dei dati resta la stessa, cambia solo come è protetta
+  const sale = crypto.getRandomValues(new Uint8Array(16)), giri = 200000, iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await chiaveDaPin(pin, sale, giri);
+  await kv("pin", { v: 2, sale, giri, iv, dk: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, CIFRA.raw), errori: 0 });
+}
+async function pinApri(pin, P) {   // true se il PIN è giusto (la chiave dei dati si decifra)
+  try { const k = await chiaveDaPin(pin, P.sale, P.giri); CIFRA.raw = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: P.iv }, k, P.dk));
+    CIFRA.dk = await crypto.subtle.importKey("raw", CIFRA.raw, "AES-GCM", false, ["encrypt", "decrypt"]); return true } catch (e) { return false }
+}
+async function cifraTutto() {   // passaggio dalla 1.7: i dati salvati in chiaro si cifrano con la chiave nuova
+  for (const k of await DB.chiavi("kv")) { if (KV_CHIARO(k)) continue; const x = await DB.rget("kv", k); if (x !== undefined && !cifrato(x)) await DB.put("kv", x, k) }
+  for (const x of await DB.rtutti("coda")) if (!cifrato(x)) await DB.put("coda", x);
+  for (const k of await DB.chiavi("file")) { const x = await DB.rget("file", k); if (x !== undefined && !cifrato(x)) await DB.put("file", x, k) }
+}
 
 /* ---------------- chiamate al gestionale ---------------- */
 class ErrRete extends Error { }
@@ -83,7 +135,7 @@ function testa() {
 async function avvio() {
   try { await DB.apri() } catch (x) { vista(`<div class="card ko">Il telefono non permette di salvare i dati dell'app (${esc(x.message)}).</div>`); return }
   if ("serviceWorker" in navigator && !NATIVO && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
-  S.token = await kv("token"); S.stato = await kv("stato") || null; S.coda = await DB.tutti("coda"); await linguaImposta(await kv("lingua"));
+  S.coda = []; await linguaImposta(await kv("lingua"));
   window.addEventListener("online", () => { reteStato(true); aggiorna() }); window.addEventListener("offline", () => reteStato(false));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { S.nascosta = Date.now(); return }
@@ -92,9 +144,11 @@ async function avvio() {
   setInterval(() => { if (!document.hidden && S.sbloccato) aggiorna() }, 120000);
   setInterval(() => { if (S.sbloccato) gpsControlla() }, 60000);
   testa();
-  if (!S.token) return attivaVista();
-  if (!(await kv("pin"))) return pinVista("nuovo");
-  pinVista("sblocca");
+  const P = await kv("pin");
+  if (P && P.v === 2) return pinVista("sblocca");
+  if (P && P.h && await DB.rget("kv", "token")) return pinVista("vecchio");   // app 1.7: PIN di 4 cifre e dati in chiaro
+  for (const st of ["kv", "coda", "file"]) try { await DB.svuota(st) } catch (x) { }   // attivazione non finita (PIN mai scelto): si riparte da capo
+  attivaVista();
 }
 function vista(h, nome) { S.schermata = nome || null; $("m").innerHTML = h; traduci($("m")); scrollTo(0, 0); testa() }
 function attivaVista(msg) {
@@ -109,7 +163,8 @@ function attivaVista(msg) {
     b.disabled = true; $("err").textContent = "";
     try {
       const r = await api("app_accedi", { body: { username: u, password: pw, nome: navigator.userAgent.match(/\(([^)]+)\)/)?.[1]?.slice(0, 100) || "", piattaforma: NATIVO ? CAP.getPlatform() : "web", versione: VERSIONE } });
-      S.token = r.token; await kv("token", r.token); await kv("nome", r.nome); await kv("lingue", r.lingue || null);
+      for (const st of ["kv", "coda", "file"]) try { await DB.svuota(st) } catch (x) { }
+      await chiaveNuova(); S.token = r.token; await kv("token", r.token); await kv("nome", r.nome); await kv("lingue", r.lingue || null);   // il token resta leggibile solo dopo la scelta del PIN
       const dopo = () => r.cambioPassword ? passwordVista(pw, () => pinVista("nuovo", r.nome)) : pinVista("nuovo", r.nome);
       if ((r.lingue || []).length > 1) return linguaVista(dopo, r.nome);
       dopo();
@@ -134,30 +189,43 @@ function passwordVista(attuale, poi, indietroF) {
 }
 async function hashPin(pin, sale) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sale + ":" + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("") }
 function pinVista(modo, nome, primo) {
-  let p = "";
-  const tit = { nuovo: "Scegli un PIN di 4 cifre", conferma: "Scrivi di nuovo il PIN", sblocca: "Scrivi il tuo PIN" }[modo];
-  vista(`<div class="card centro"><div id="lsw"></div>${nome ? `<p>${esc(t("Ciao {nome}, il telefono è attivato.", { nome }))}</p>` : ""}<h1>${tit}</h1>${modo === "nuovo" ? `<p class="nota">Il PIN protegge l'app se qualcun altro usa il tuo telefono.</p>` : ""}
-    <div class="pin">${"<span></span>".repeat(4)}</div><p class="ko" id="err"></p>
+  let p = ""; const N = modo === "vecchio" ? 4 : 6;
+  const tit = { nuovo: "Scegli un PIN di 6 cifre", conferma: "Scrivi di nuovo il PIN", sblocca: "Scrivi il tuo PIN", vecchio: "Scrivi il tuo PIN" }[modo];
+  const nota = modo === "nuovo" ? (S.daVecchio ? "Per sicurezza il PIN ora è di 6 cifre: scegline uno nuovo." : "Il PIN protegge l'app se qualcun altro usa il tuo telefono.") : "";
+  vista(`<div class="card centro"><div id="lsw"></div>${nome ? `<p>${esc(t("Ciao {nome}, il telefono è attivato.", { nome }))}</p>` : ""}<h1>${tit}</h1>${nota ? `<p class="nota">${nota}</p>` : ""}
+    <div class="pin">${"<span></span>".repeat(N)}</div><p class="ko" id="err"></p>
     <div class="tast">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join("")}<button data-n="c">⌫</button><button data-n="0">0</button><button data-n=""></button></div>
-    ${modo === "sblocca" ? `<button class="btn chiaro piccolo" id="dim" style="margin-top:18px">Ho dimenticato il PIN</button>` : ""}</div>`);
+    ${modo === "sblocca" || modo === "vecchio" ? `<button class="btn chiaro piccolo" id="dim" style="margin-top:18px">Ho dimenticato il PIN</button>` : ""}</div>`);
   linguaInterruttore($("lsw"), () => pinVista(modo, nome, primo));
   const pallini = () => document.querySelectorAll(".pin span").forEach((s, i) => s.className = i < p.length ? "si" : "");
-  document.querySelectorAll(".tast button").forEach(b => b.onclick = async () => {
-    const n = b.dataset.n; if (n === "") return; if (n === "c") { p = p.slice(0, -1); pallini(); return }
-    if (p.length >= 4) return; p += n; pallini(); if (p.length < 4) return;
-    if (modo === "nuovo") return pinVista("conferma", null, p);
-    if (modo === "conferma") { if (p !== primo) { pinVista("nuovo"); setTimeout(() => $("err").textContent = t("I due PIN non coincidono: riprova."), 0); return } const sale = uuid(); await kv("pin", { sale, h: await hashPin(p, sale), errori: 0 }); return sbloccato() }
-    const P = await kv("pin");
-    if (await hashPin(p, P.sale) === P.h) { P.errori = 0; await kv("pin", P); return sbloccato() }
+  const sbagliato = async P => {
     P.errori = (P.errori || 0) + 1; await kv("pin", P); p = ""; pallini();
     if (P.errori >= 5) { await disattivato("PIN sbagliato 5 volte: per sicurezza l'app è stata azzerata. Entra di nuovo con utente e password."); return }
     $("err").textContent = t("PIN sbagliato (ancora {n} tentativi).", { n: 5 - P.errori });
+  };
+  let occupato = false;
+  document.querySelectorAll(".tast button").forEach(b => b.onclick = async () => {
+    const n = b.dataset.n; if (n === "" || occupato) return; if (n === "c") { p = p.slice(0, -1); pallini(); return }
+    if (p.length >= N) return; p += n; pallini(); if (p.length < N) return;
+    if (modo === "nuovo") return pinVista("conferma", null, p);
+    occupato = true;
+    try {
+      if (modo === "conferma") {
+        if (p !== primo) { pinVista("nuovo"); setTimeout(() => $("err").textContent = t("I due PIN non coincidono: riprova."), 0); return }
+        if (!CIFRA.raw) { await chiaveNuova(); await cifraTutto() }   // dalla 1.7: i dati si cifrano adesso
+        await pinSalva(p); S.daVecchio = false; return sbloccato();
+      }
+      const P = await kv("pin");
+      if (modo === "vecchio") { if (await hashPin(p, P.sale) === P.h) { S.daVecchio = true; return pinVista("nuovo") } return sbagliato(P) }
+      if (await pinApri(p, P)) { if (P.errori) { P.errori = 0; await kv("pin", P) } return sbloccato() }
+      return sbagliato(P);
+    } finally { occupato = false }
   });
   const d = $("dim"); if (d) d.onclick = async () => { if (await conferma("Per un nuovo PIN entra di nuovo con utente e password. Le azioni non ancora inviate verranno perse. Continuare?")) disattivato("Entra con utente e password, poi scegli un nuovo PIN.") };
 }
-async function sbloccato() { S.sbloccato = true; home(); aggiorna() }
+async function sbloccato() { S.sbloccato = true; S.token = await kv("token"); S.stato = await kv("stato") || null; S.coda = await DB.tutti("coda"); if (!S.token) return disattivato(); home(); aggiorna() }
 async function disattivato(msg) {
-  S.token = null; S.stato = null; S.coda = []; S.sbloccato = false; gpsFerma();
+  S.token = null; S.stato = null; S.coda = []; S.sbloccato = false; S.daVecchio = false; CIFRA.dk = null; CIFRA.raw = null; gpsFerma();
   for (const st of ["kv", "coda", "file"]) try { await DB.svuota(st) } catch (x) { }
   attivaVista(msg || "Sei uscito dall'app su questo telefono.");
 }

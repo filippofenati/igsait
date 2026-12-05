@@ -2,6 +2,24 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v192 — 05/12/2026 — Copie del database cifrate, app 1.8.0 con PIN di 6 cifre e dati cifrati
+
+**Copie del database cifrate**
+- Le copie del database sul server (le ultime 30) e le copie fatte prima degli azzeramenti ora sono **cifrate**. Le 30 copie che c'erano sono già state cifrate.
+- Sul server c'è solo la parte pubblica della chiave: chi entrasse nel server o negli allegati non può leggerle.
+- Per leggere una copia serve la **chiave privata**, che ti mando a parte: conservala fuori dal server (per esempio nel gestore delle password o su una chiavetta). Senza quella chiave le copie non si possono più aprire.
+- Per aprire una copia basta il comando standard `openssl cms -decrypt -binary -inform DER -in copia.sql.gz.p7m -inkey backup_chiave_privata.pem -out copia.sql.gz`.
+
+**App IGSA lavoro 1.8.0**
+- Il PIN è di **6 cifre**. Chi ha la 1.7 scrive una volta il vecchio PIN di 4 cifre e poi ne sceglie uno nuovo di 6.
+- I dati salvati sul telefono sono **cifrati con il PIN**: chiave di accesso, programmazione, invii in attesa, foto, documenti. Senza il PIN non si leggono, anche togliendoli dal telefono. Restano in chiaro solo la lingua e le traduzioni.
+- Restano come prima: 5 PIN sbagliati azzerano l'app; dopo 10 minuti in background chiede di nuovo il PIN.
+- Se un telefono non usa l'app per **30 giorni** si scollega da solo e si rientra con utente e password. Il motivo resta scritto sul telefono nell'elenco dei telefoni.
+- Lo sblocco con l'impronta non c'è ancora: serve un componente nativo nell'app e una modifica alla compilazione dell'APK. Lo propongo quando vuoi.
+
+**Altro**
+- Una sola migrazione del database alla volta: nel rilascio della v191 era partita due volte in parallelo, senza danni.
+
 ## v191 — 05/12/2026 — Vincoli nel database uguali a quelli del programma, sicurezza
 
 **Database: stesse regole nel programma e nel database**

@@ -12,7 +12,7 @@ const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
 const SCHEMA_VERSIONE = 121;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v191';
+const VERSIONE_WEB = 'v192';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -655,6 +655,9 @@ function aggiorna_schema(): void
     $v = versione_schema();   // versione di partenza: le modifiche non ripetibili si applicano solo se servono
     if ($v >= SCHEMA_VERSIONE) return;
     $pdo = db();
+    // una sola migrazione alla volta: chi arriva mentre un'altra è in corso aspetta e poi riparte dalla versione aggiornata
+    // (il blocco si libera da solo a fine richiesta, quando si chiude la connessione)
+    if ($v >= 2) { $pdo->query("SELECT GET_LOCK('igsa_aggiorna_schema', 900)")->fetchColumn(); $v = versione_schema(); if ($v >= SCHEMA_VERSIONE) return; }
     $T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
     riorg_rinomine($pdo);   // v72: tabelle rinominate (prima di tutto, così i passi successivi trovano i nomi nuovi)
 
