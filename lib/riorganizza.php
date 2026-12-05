@@ -168,6 +168,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 121) vincoli_applica($pdo, $T);   // v121: vincoli del database allineati con il programma (chiavi esterne, regole di cancellazione, CHECK), nominativo normalizzato calcolato, link di timbratura tolto
     if ($v < 122) funz_tabelle($pdo, $T);   // v122: funzioni accese o spente per divisione (Amministrazione → Funzioni delle divisioni)
     if ($v < 123) creazione_colonne($pdo, $T);   // v123: chi ha creato il record e quando (data dal database, autore dalla sessione)
+    if ($v < 124) listini_unifica($pdo, $T);   // v124: listini clienti e fornitori in una sola testata e righe; prezzi dei fornitori fuori dall'articolo
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

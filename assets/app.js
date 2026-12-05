@@ -73,13 +73,13 @@ const perm=f=>{if(!S.user)return "N";if(S.user.ruolo==="admin")return (S.user.pe
 const puoV=f=>perm(f)!=="N",puoM=f=>perm(f)==="M";
 const VIEW_FUNZ={conti:"analitica",paghe:"paghe",previsto:"rilevazione",documenti:"documenti",doccategorie:"documenti",segnalazioni:"segnalazioni",contratti:"contratti",contrmodello:"contratti",oredip:"rilevazione",ctrlcant:"rilevazione",richieste:"richieste",oreextra:"richieste",rapportini:"rapportini",cantieri:"anagrafiche",clienti:"anagrafiche",destinazioni:"anagrafiche",
   dipendenti:"anagrafiche",articoli:"#acq",budget:"anagrafiche",listini:"listini",rate:"rate",analitica:"analitica",festivi:"impostazioni",importa:"impostazioni",tabelle:"impostazioni",
-  fornitori:"#acq",rda:"rda",utenti:"#amm",apputenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",menucfg:"#admin",funzdiv:"#amm",prjsync:"#admin",prjtabelle:"#tabb",strgasolio:"str_gasolio",strsqtipo:"str_programma",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"#mezzi",strpersonale:"str_personale",strferie:"#strade",strstorico:"str_contratti",strcalendario:"#cal",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strmaganag:"#mag",strsegn:"str_segnaletica",strautostrade:"str_segnaletica",strproglog:"str_programma",strgiornata:"#strade",strprog:"str_programma",strdoc:"#doc",strdocconf:"#doc",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strgps:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
+  fornitori:"#acq",rda:"rda",utenti:"#amm",apputenti:"#amm",permessi:"#amm",aree:"#amm",flussi:"#amm",aziende:"#admin",menucfg:"#admin",funzdiv:"#amm",lisforn:"listini_fornitori",prjsync:"#admin",prjtabelle:"#tabb",strgasolio:"str_gasolio",strsqtipo:"str_programma",integrita:"#admin",storico:"#admin",postaemail:"#admin",strade:"#strade",strcommittenti:"str_anagrafiche",strcontratti:"str_contratti",strcantieri:"str_cantieri",strprezzi:"str_contratti",strrisorse:"#mezzi",strpersonale:"str_personale",strferie:"#strade",strstorico:"str_contratti",strcalendario:"#cal",strcorsi:"#corsi",strselezione:"#hr",strmagazzini:"#mag",strmaganag:"#mag",strsegn:"str_segnaletica",strautostrade:"str_segnaletica",strproglog:"str_programma",strgiornata:"#strade",strprog:"str_programma",strdoc:"#doc",strdocconf:"#doc",stranomalie:"str_anomalie",strsicurezza:"#sic",strcontrol:"str_controlroom",strgps:"str_controlroom",strpresenze:"#pres",strrichieste:"str_selezione",strhrmodelli:"str_hr",strpersconf:"str_personale",strcosti:"str_costi",strtariffe:"str_tariffe",strprestazioni:"str_prestazioni",azzera:"#admin",home:"#home",prjimport:"prj_analitica",prjdati:"prj_analitica",prjcdc:"prj_analitica",prjvds:"prj_analitica",costipers:"paghe",confronto:"prj_analitica",preventivi:"preventivi",prevmodello:"preventivi"};
 /* programmi: Facility Management (tutto quanto esisteva), Dati Project, Amministrazione (utenti e accessi) */
 const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, extra e rapportini, commerciale, anagrafiche, contabilità, documenti.",icona:"🏢"},
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
   admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, aree, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
 const ICONA_DIV={facility:"🏢",strade:"🛣️"};
-const VISTE_COMUNI=["prjtabelle","fornitori","articoli","rda","documenti","doccategorie","azzera","strpersonale","strpersconf"];   // stesse viste in più divisioni (l'anagrafica del personale è uguale in Strade e Facility)   // stesse viste in tutte le divisioni
+const VISTE_COMUNI=["lisforn","prjtabelle","fornitori","articoli","rda","documenti","doccategorie","azzera","strpersonale","strpersconf"];   // stesse viste in più divisioni (l'anagrafica del personale è uguale in Strade e Facility)   // stesse viste in tutte le divisioni
 const progDi=v=>v==="home"?null:["utenti","apputenti","permessi","aree","flussi","aziende","menucfg","funzdiv","integrita","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
@@ -2175,7 +2175,7 @@ $("hXls").onclick=()=>{
 };
 
 /* ================= navigazione ================= */
-const VIEWS=["funzdiv","strstorico","strferie","apputenti","strsqtipo","strgasolio","prjtabelle","prjsync","menucfg","strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
+const VIEWS=["lisforn","funzdiv","strstorico","strferie","apputenti","strsqtipo","strgasolio","prjtabelle","prjsync","menucfg","strgps","strdoc","strdocconf","strmaganag","strsegn","strautostrade","strproglog","strprog","stranomalie","strsicurezza","strmagazzini","strgiornata","strcontrol","strpresenze","strselezione","strrichieste","strhrmodelli","strcalendario","strcorsi","strpersonale","strpersconf","strcosti","strtariffe","strrisorse","strprestazioni","strprezzi","postaemail","storico","doccategorie","integrita","aree","rda","fornitori","strcommittenti","strcontratti","strcantieri","flussi","aziende","strade","documenti","contratti","contrmodello","segnalazioni","ctrlcant","preventivi","prevmodello","home","prjimport","prjdati","prjcdc","prjvds","costipers","confronto","previsto","oredip","rapportini","paghe","conti","permessi","azzera","articoli","listini","rate","analitica","richieste","rapportini","oreextra","cantieri","clienti","destinazioni","dipendenti","budget","festivi","importa","tabelle","utenti"];
 const VIEWS_EXTRA=["richieste","rapportini","oreextra"];
 const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){if(modificheAperte()&&!confirm("Ci sono modifiche non salvate in questa pagina. Uscire senza salvare?"))return;modSporco=null;
@@ -2189,7 +2189,7 @@ function showView(v){if(modificheAperte()&&!confirm("Ci sono modifiche non salva
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="v-"+v));
   impostaSolaLettura(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
-  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="apputenti")apriAppUtenti();if(v==="strferie")ferApri();if(v==="strstorico")stoApri();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="menucfg")mcfgApri();if(v==="funzdiv")fdApri();if(v==="prjsync")prjsApri();if(v==="prjtabelle")ptbApri();if(v==="strgasolio")gasApri();if(v==="strsqtipo")sqtApri();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri(false);if(v==="strmaganag")mgApri(true);if(v==="strsegn")czSegApri();if(v==="strautostrade")czAutApri();if(v==="strproglog")czLogApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="strdoc")mdApri();if(v==="strdocconf")mcApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strgps")gpsApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle")renderTabelle();if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
+  if(v==="cantieri")renderList();if(v==="clienti")renderKList();if(v==="festivi")renderFestivi();if(v==="utenti")apriAccUtenti();if(v==="permessi")apriAccPermessi();if(v==="apputenti")apriAppUtenti();if(v==="strferie")ferApri();if(v==="strstorico")stoApri();if(v==="aree")apriAccAree();if(v==="integrita")apriIntegrita();if(v==="storico")apriStoricoGen();if(v==="postaemail")apriPosta();if(v==="doccategorie")apriDocCategorie();if(v==="flussi")apriAccFlussi();if(v==="aziende")apriAccAziende();if(v==="menucfg")mcfgApri();if(v==="funzdiv")fdApri();if(v==="lisforn")lfApri();if(v==="prjsync")prjsApri();if(v==="prjtabelle")ptbApri();if(v==="strgasolio")gasApri();if(v==="strsqtipo")sqtApri();if(v==="strade")apriStrade();if(v==="strprezzi")sprApri();if(v==="strrisorse")srsApri();if(v==="strpersonale")pdApri();if(v==="strcalendario")calApri();if(v==="strselezione")hrApri("personale");if(v==="strmagazzini")mgApri(false);if(v==="strmaganag")mgApri(true);if(v==="strsegn")czSegApri();if(v==="strautostrade")czAutApri();if(v==="strproglog")czLogApri();if(v==="strgiornata")giApri();if(v==="strprog")pgApri();if(v==="strdoc")mdApri();if(v==="strdocconf")mcApri();if(v==="stranomalie")anApri();if(v==="strsicurezza")scApri();if(v==="strcontrol")crApri();if(v==="strgps")gpsApri();if(v==="strpresenze")prApri();if(v==="strrichieste")hrApri("operativo");if(v==="strhrmodelli")hmApri();if(v==="strcorsi")coPApri();if(v==="strpersconf")pcApri();if(v==="strcosti")coApri();if(v==="strtariffe")tfApri();if(v==="strprestazioni")psApri();if(["strcommittenti","strcontratti","strcantieri"].includes(v))strApri(v);if(v==="fornitori")fornApri();if(v==="rda")rdaApri();if(v==="paghe")apriPaghe();if(v==="tabelle")renderTabelle();if(v==="articoli")renderArticoli();if(v==="azzera")apriAzzera();if(v==="destinazioni")renderDList();if(v==="dipendenti")renderPList();if(v==="budget")apriBudget();if(v==="oredip")renderOreDip();if(v==="richieste")apriRichieste();if(v==="rapportini")apriRapportini();if(v==="oreextra")apriOreExtra();if(v==="listini")apriListini();if(v==="rate")apriRate();if(v==="analitica")apriAnalitica();if(v==="tabelle")renderFreqConti();if(v==="conti")renderFreqConti();
 }
 document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.pcsub){const [t,tt]=b.dataset.pcsub.split(":");S.pcTab=t;if(tt)S.pcTabT=tt;S.pcEd=null}showView(b.dataset.view)});
 document.querySelectorAll("nav.tabs .gbtn").forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.parentElement,o=!g.classList.contains("open");
@@ -5977,11 +5977,12 @@ function renderArtEd(){
     ${anDivHtml(E,ro,"ar")}
     ${ammArtHtml(E.amm)}
     <div class="wide"><div class="rowflex"><b style="font-size:13px">Fornitori e loro codici</b>${ro?"":`<button class="btn small" type="button" data-afadd="1">+ Fornitore</button>`}</div>
-     <p class="note" style="margin:2px 0 6px">Il codice e la descrizione con cui il fornitore identifica l'articolo (compaiono nelle richieste d'offerta).${pz?" Il prezzo è l'ultimo noto, proposto nel confronto offerte delle RdA.":""}</p>
-     ${E.fornitori.length?`<div style="overflow:auto"><table class="simple stcont"><tr><th>Fornitore</th><th>Codice del fornitore</th><th>Descrizione del fornitore</th>${pz?"<th>Prezzo (€)</th>":""}<th>Preferito</th><th>Note</th><th></th></tr>
+     <p class="note" style="margin:2px 0 6px">Il codice e la descrizione con cui il fornitore identifica l'articolo (compaiono nelle richieste d'offerta). I prezzi sono nei <b>listini dei fornitori</b> (Acquisti → Listini fornitori).</p>
+     ${E.fornitori.length?`<div style="overflow:auto"><table class="simple stcont"><tr><th>Fornitore</th><th>Codice del fornitore</th><th>Descrizione del fornitore</th><th>Preferito</th><th>Note</th><th></th></tr>
      ${E.fornitori.map((f,i)=>`<tr data-afi="${i}"><td><select data-aff="fornitoreId" ${ro?"disabled":""}>${fopt(f.fornitoreId)}</select></td><td><input data-aff="codice" value="${esc(f.codice||"")}" ${ro?"disabled":""}></td><td><input data-aff="descrizione" value="${esc(f.descrizione||"")}" ${ro?"disabled":""}></td>
-       ${pz?`<td><input data-aff="prezzo" inputmode="decimal" value="${f.prezzo!=null?esc(fmtIn(f.prezzo)):""}" style="width:100px" ${ro?"disabled":""}></td>`:""}<td style="text-align:center"><input type="radio" name="afpref" data-afpref="${i}" ${f.preferito?"checked":""} ${ro?"disabled":""} aria-label="Preferito"></td>
+       <td style="text-align:center"><input type="radio" name="afpref" data-afpref="${i}" ${f.preferito?"checked":""} ${ro?"disabled":""} aria-label="Preferito"></td>
        <td><input data-aff="note" value="${esc(f.note||"")}" ${ro?"disabled":""}></td><td>${ro?"":`<button class="btn small danger" type="button" data-afdel="${i}" aria-label="Togli">✕</button>`}</td></tr>`).join("")}</table></div>`:`<p class="note">Nessun fornitore collegato.</p>`}</div>
+    ${pz&&E.id?artPrezziHtml(E):""}
     ${E.id?allBoxHtml("art_tecnica",E.id,"Scheda tecnica")+allBoxHtml("art_sicurezza",E.id,"Scheda di sicurezza"):`<p class="note wide">Salva l'articolo per caricare scheda tecnica e scheda di sicurezza.</p>`}
     <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="arDel">Elimina articolo</button>`:""}${E.id&&fac&&typeof btnDuplica==="function"?btnDuplica("articolo",E.id):""}<button class="btn back" type="button" data-arback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
    </form></div>`;
@@ -6003,7 +6004,7 @@ $("artBox").addEventListener("click",async e=>{
   if(b.id==="arDel"){if(!(await ask(`Eliminare l'articolo ${S.arEd.codice} con le sue schede?`,"Elimina")))return;try{await api("art_elimina",{id:S.arEd.id});toast("Articolo eliminato");S.arEd=null;await renderArticoli();if(S.user.divisione==="facility")caricaDati()}catch(err){toast(err.message,7000)}}
 });
 $("artBox").addEventListener("submit",async e=>{e.preventDefault();arLeggi();const E=S.arEd;
-  try{const body={...E,attivo:E.attivo?1:0,tipoId:+E.tipoId,movimenta:E.movimenta?1:0,contoId:+E.contoId||0,fornitori:E.fornitori.filter(f=>f.fornitoreId).map(f=>({...f,prezzo:S.an.prezzi?(f.prezzo===null||f.prezzo===undefined||f.prezzo===""?null:(isNaN(f.prezzo)?(()=>{throw new Error("Prezzo non valido")})():f.prezzo)):null}))};
+  try{const body={...E,attivo:E.attivo?1:0,tipoId:+E.tipoId,movimenta:E.movimenta?1:0,contoId:+E.contoId||0,fornitori:E.fornitori.filter(f=>f.fornitoreId).map(f=>({fornitoreId:f.fornitoreId,codice:f.codice,descrizione:f.descrizione,preferito:f.preferito,note:f.note}))};
     if(S.an.divisione!=="facility")delete body.contoId;body.divisioni=anDivLeggi("ar",E);
     const r=await api("art_salva",body);toast("Articolo salvato");await anagCarica();S.arEd=clone(S.an.articoli.find(a=>a.id===r.id));renderArt();if(S.user.divisione==="facility")caricaDati()}catch(err){toast(err.message,7000)}});
 function xlsArt(){
@@ -6519,22 +6520,9 @@ $("cpBox").addEventListener("click",async e=>{const b=e.target.closest("[data-ck
 $("cpBox").addEventListener("change",e=>{const t=e.target;if(!S.cp)return;
   if(t.dataset.cklist&&t.value){coPCkLeggi();const ev=S.cp.dati.eventi.find(x=>x.id===+t.dataset.cklist),v=(S.cp.listini[ev.fornitoreId]||[]).find(x=>x.id===+t.value);if(v)S.cp.ck[ev.id].push({voceId:v.id,descrizione:(v.codice?v.codice+" · ":"")+v.descrizione,um:v.um,quantita:v.um==="cad"||v.um==="pers"?(ev.nPresenti||1):1,prezzo:v.prezzo});renderCoP();e.stopPropagation();return}
   if(t.dataset.ckr){coPCkLeggi();renderCoP();e.stopPropagation()}},true);
-/* listino del fornitore: voci dei corsi con prezzo */
-async function flApri(fid){let r;try{r=await api("str_forn_listino",undefined,`&fornitore=${fid}`)}catch(err){strErr(err);return}S.fl={fid,voci:r.voci,nome:(S.cp.dati.eventi.find(x=>x.fornitoreId===fid)||{}).fornitore||""};flRender();const d=$("flDlg");if(!d.open)d.showModal()}
-function flRender(){const F=S.fl;$("flDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">Listino di ${esc(F.nome)}</h2><button class="btn small" type="button" id="flChiudi">Chiudi</button></div>
-  <p class="note">Voci dei corsi del fornitore (es. corso antincendio a persona). Nelle righe di costo dei corsi si scelgono da qui; la quantità proposta è il numero di partecipanti per le voci a persona («pers» o «cad»).</p>
-  <table class="simple" style="width:100%"><thead><tr><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="num">Prezzo €</th><th>Attiva</th><th></th></tr></thead><tbody>
-  ${F.voci.map((v,i)=>`<tr><td><input class="tbin" data-flf="codice" data-fli="${i}" value="${esc(v.codice)}" style="width:90px"></td><td><input class="tbin" data-flf="descrizione" data-fli="${i}" value="${esc(v.descrizione)}" style="width:100%"></td>
-    <td><input class="tbin" data-flf="um" data-fli="${i}" value="${esc(v.um)}" style="width:60px"></td><td class="num"><input class="tbin" data-flf="prezzo" data-fli="${i}" value="${esc(String(v.prezzo).replace(".",","))}" inputmode="decimal" style="width:90px;text-align:right"></td>
-    <td><input type="checkbox" data-flf="attivo" data-fli="${i}" ${v.attivo?"checked":""}></td><td><button class="btn small" type="button" data-fldel="${i}">✕</button></td></tr>`).join("")}</tbody></table>
-  <div class="actions" style="margin-top:8px"><button class="btn" type="button" id="flAdd">+ Voce</button><button class="btn primary" type="button" id="flSalva">Salva listino</button></div>`}
-function flLeggi(){document.querySelectorAll("[data-fli]").forEach(x=>{const v=S.fl.voci[+x.dataset.fli],f=x.dataset.flf;v[f]=f==="attivo"?(x.checked?1:0):f==="prezzo"?parseImp(x.value):x.value})}
-$("flDlg").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.fl)return;
-  if(b.id==="flChiudi"){$("flDlg").close();return}
-  flLeggi();
-  if(b.id==="flAdd"){S.fl.voci.push({id:0,codice:"",descrizione:"",um:"pers",prezzo:0,attivo:1});flRender();return}
-  if(b.dataset.fldel){S.fl.voci.splice(+b.dataset.fldel,1);flRender();return}
-  if(b.id==="flSalva"){try{await api("str_forn_listino_salva",{fornitoreId:S.fl.fid,voci:S.fl.voci});toast("Listino salvato");$("flDlg").close();delete S.cp.listini[S.fl.fid];delete S.cp.listini["c"+S.fl.fid];renderCoP()}catch(err){strErr(err)}}});
+/* listino del fornitore: dalla v197 è in Acquisti → Listini fornitori (voci = articoli con prezzo e validità) */
+async function flApri(fid){if(!puoV("listini_fornitori")){toast("Il listino del fornitore si gestisce in Acquisti → Listini fornitori: chiedi a chi ha accesso.",7000);return}
+  S.lf=Object.assign(S.lf||{q:"",stato:"attuali"},{forn:fid,ed:null,dirty:false});showView("lisforn")}
 
 /* ================= Selezione e assunzioni (Personale) e Richieste al personale (Operativo) ================= */
 const HR_COL={inviata:"#e8eef9",presa_in_carico:"#fff1cc",programmato:"#ffe7c2",colloquio_fatto:"#e6f2ff",proposta:"#efe8f7",chiusa:"#dff1e6",annullata:"#eee",
@@ -8726,3 +8714,110 @@ function fdRender(){const D=S.fd,DV=D.divisioni,TIPO={facility:"Facility",strade
 $("fdBox").addEventListener("change",async e=>{const c=e.target.closest("[data-fdk]");if(!c)return;const on=c.checked,v=S.fd.catalogo.flatMap(a=>a.voci).find(x=>x.chiave===c.dataset.fdk),d=S.fd.divisioni.find(x=>x.id===+c.dataset.fdd);
   if(!on&&!(await ask(`Spegnere «${v.nome}» in ${d.azienda} · ${d.nome}? Sparisce dal menu e dai permessi per tutti gli utenti di questa divisione (i dati restano).`,"Spegni"))){c.checked=true;return}
   try{await fdApri(await api("funzdiv_salva",{divisioneId:d.id,funzione:v.chiave,attiva:on?1:0}));toast(on?"Funzione accesa":"Funzione spenta");if(d.id===S.user.divisioneId)toast("Ricarica la pagina per vedere il menu aggiornato",5000)}catch(err){c.checked=!on;toast(err.message,6000)}});
+
+/* ================= Acquisti → Listini fornitori (v197) =================
+   Testata (fornitore, codice, nome, validità dal/al, attivo) e righe (articolo, unità di misura, prezzo, note). Il codice con cui il fornitore
+   chiama l'articolo è nella scheda dell'articolo (codifica del fornitore); qui si vede e si usa per importare da Excel. */
+const LF_STATI={in_vigore:["in vigore","ok"],futuro:["futuro","warn"],scaduto:["scaduto","rule"],non_attivo:["non attivo","rule"]};
+async function lfApri(x){let d=x;if(!d)try{d=await api("lf_dati")}catch(err){toast(err.message,6000);return}
+  S.lf=Object.assign(S.lf||{q:"",forn:0,stato:"attuali"},{dati:d});if(S.lf.ed&&S.lf.ed.id&&!S.lf.dirty)S.lf.ed=null;lfRender()}
+function lfRender(){const F=S.lf,D=F.dati,q=F.q.toLowerCase();
+  if(F.ed)return lfEditor();
+  const L=D.listini.filter(l=>(!F.forn||l.fornitoreId===F.forn)&&(F.stato==="tutti"||(F.stato==="attuali"?["in_vigore","futuro"].includes(l.stato):l.stato===F.stato))&&(!q||`${l.fornitore} ${l.codice} ${l.nome}`.toLowerCase().includes(q)));
+  const fConL=[...new Set(D.listini.map(l=>l.fornitoreId))];
+  $("lfBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Listini fornitori</h2>${D.modifica?`<button class="btn primary" type="button" id="lfNuovo">+ Nuovo listino</button>`:""}</div>
+    <p class="note">I prezzi dei fornitori per articolo, con la validità. Lo stesso articolo non può avere due prezzi validi nello stesso periodo per lo stesso fornitore: per un nuovo prezzo si fa una nuova versione del listino e si chiude la vecchia (valido al). Il codice con cui il fornitore chiama l'articolo si indica nella scheda dell'articolo.</p>
+    <div class="actions" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;margin:6px 0"><input id="lfQ" type="search" placeholder="Cerca fornitore, codice, nome" value="${esc(F.q)}" style="min-width:240px">
+     <select id="lfForn" aria-label="Fornitore"><option value="0">tutti i fornitori</option>${D.fornitori.filter(f=>fConL.includes(f.id)).map(f=>`<option value="${f.id}" ${F.forn===f.id?"selected":""}>${esc(f.nome)}</option>`).join("")}</select>
+     <select id="lfStato" aria-label="Stato" data-nosearch="1">${[["attuali","in vigore e futuri"],["in_vigore","in vigore"],["futuro","futuri"],["scaduto","scaduti"],["non_attivo","non attivi"],["tutti","tutti"]].map(([k,v])=>`<option value="${k}" ${F.stato===k?"selected":""}>${v}</option>`).join("")}</select></div>
+    <table class="list"><thead><tr><th>Fornitore</th><th>Codice</th><th>Listino</th><th>Valido dal</th><th>Valido al</th><th class="num">Articoli</th><th>Stato</th><th>Modificato</th></tr></thead><tbody>
+    ${L.map(l=>`<tr class="click" data-lf="${l.id}"><td>${esc(l.fornitore)}</td><td>${esc(l.codice)}</td><td><b>${esc(l.nome)}</b></td><td>${esc(itDate(l.validoDal))}</td><td>${l.validoAl?esc(itDate(l.validoAl)):'<span class="note">—</span>'}</td><td class="num">${l.nRighe}</td>
+      <td><span class="pill ${LF_STATI[l.stato][1]}">${LF_STATI[l.stato][0]}</span></td><td class="note">${l.aggiornatoDa?esc(l.aggiornatoDa)+" "+esc(itDateTime(l.aggiornato)):""}</td></tr>`).join("")||`<tr><td colspan="8" class="empty">${D.listini.length?"Nessun listino con questi filtri.":"Nessun listino dei fornitori."}</td></tr>`}</tbody></table></div>`}
+$("lfBox").addEventListener("input",e=>{if(e.target.id==="lfQ"){S.lf.q=e.target.value;const p=e.target.selectionStart;lfRender();const q=$("lfQ");q.focus();q.setSelectionRange(p,p)}});
+async function lfArticoli(fid){if(!fid){S.lf.art=null;return}if(S.lf.art&&S.lf.art.fid===fid)return;try{S.lf.art={fid,L:(await api("lf_articoli",undefined,`&fornitore=${fid}`)).articoli}}catch(err){toast(err.message,6000)}}
+async function lfApriListino(id){const l=S.lf.dati.listini.find(x=>x.id===id);if(!l)return;let r;try{r=await api("lf_listino",undefined,`&id=${id}`)}catch(err){toast(err.message,6000);return}
+  S.lf.ed={...clone(l),righe:r.righe};S.lf.dirty=false;await lfArticoli(l.fornitoreId);lfRender();scrollTo(0,0)}
+function lfEditor(){const F=S.lf,E=F.ed,D=F.dati,ro=!D.modifica,A=(F.art&&F.art.fid===E.fornitoreId)?F.art.L:[],usati=new Set(E.righe.map(r=>r.articoloId));
+  const disp=A.filter(a=>!usati.has(a.id)),conCod=disp.filter(a=>a.delFornitore);
+  const bott=`<span class="${F.dirty?"dirty":"note"}">${F.dirty?"Modifiche non salvate":""}</span>${ro?"":`<button class="btn primary" type="button" data-lfsalva="1">Salva listino</button>`}`;
+  $("lfBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">${E.id?esc(E.nome):"Nuovo listino fornitore"}${E.creatoDa?` <span class="note" style="font-weight:400">· creato da ${esc(E.creatoDa)} il ${esc(itDateTime(E.creato))}</span>`:""}</h2>
+     <span class="actions"><button class="btn back" type="button" data-lfchiudi="1">← Elenco</button>${E.id&&!ro?`<button class="btn" type="button" id="lfVers">Nuova versione</button><button class="btn danger" type="button" id="lfDel">Elimina</button>`:""}${bott}</span></div>
+    <div class="frm" style="margin-top:8px">
+     <label class="wide">Fornitore<select id="lfF" ${ro?"disabled":""}><option value="0">— scegli —</option>${D.fornitori.filter(f=>f.attivo||f.id===E.fornitoreId).map(f=>`<option value="${f.id}" ${f.id===E.fornitoreId?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>
+     <label>Codice<input id="lfCod" value="${esc(E.codice||"")}" maxlength="40" placeholder="facoltativo" ${ro?"disabled":""}></label>
+     <label class="wide">Nome del listino<input id="lfNome" value="${esc(E.nome||"")}" maxlength="200" placeholder="es. Listino 2027" ${ro?"disabled":""}></label>
+     <label>Valido dal<input type="date" id="lfDal" value="${esc(E.validoDal||"")}" ${ro?"disabled":""}></label>
+     <label>Valido al<input type="date" id="lfAl" value="${esc(E.validoAl||"")}" ${ro?"disabled":""}></label>
+     <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="lfAtt" ${E.attivo?"checked":""} ${ro?"disabled":""}> Listino attivo</label>
+     <label class="wide">Note<textarea id="lfNote" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label></div></div>
+   <div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Articoli e prezzi (${E.righe.length})</h2>
+     ${ro||!E.fornitoreId?"":`<span class="actions"><label class="btn" style="cursor:pointer">Importa da Excel<input type="file" id="lfXls" accept=".xlsx,.xls,.csv" hidden></label></span>`}</div>
+    ${!E.fornitoreId?`<p class="note">Scegli prima il fornitore.</p>`:`<p class="note">Importa da Excel: una riga per articolo, con le colonne <b>codice</b> (il nostro codice dell'articolo) oppure <b>codice fornitore</b>, e <b>prezzo</b>; facoltative <b>um</b> e <b>note</b>. Gli articoli già nel listino prendono il prezzo nuovo.</p>`}
+    ${F.esito?`<p class="note" style="background:#fff6e0;padding:6px 8px;border-radius:6px">${F.esito}</p>`:""}
+    ${E.righe.length?`<div style="overflow:auto;max-height:calc(100vh - 220px)"><table class="simple"><thead><tr><th>Codice</th><th>Articolo</th><th>Codice del fornitore</th><th>UM</th><th class="num">Prezzo €</th><th>Note</th><th></th></tr></thead><tbody>
+     ${E.righe.map((r,i)=>`<tr><td>${esc(r.codice)}</td><td>${esc(r.descrizione)}</td><td class="note">${esc(r.codiceFornitore||"")}</td>
+      <td><input class="tbin" data-lfum="${i}" value="${esc(r.um||"")}" maxlength="10" style="width:64px" ${ro?"disabled":""} aria-label="Unità di misura"></td>
+      <td class="num"><input class="tbin num" data-lfpz="${i}" inputmode="decimal" value="${esc(fmtIn(r.prezzo))}" style="width:110px;text-align:right" ${ro?"disabled":""} aria-label="Prezzo"></td>
+      <td><input class="tbin" data-lfnt="${i}" value="${esc(r.note||"")}" maxlength="255" ${ro?"disabled":""} aria-label="Note"></td>
+      <td>${ro?"":`<button class="btn small danger" type="button" data-lfdel="${i}" aria-label="Togli">✕</button>`}</td></tr>`).join("")}</tbody></table></div>`:`<p class="note">Nessun articolo nel listino.</p>`}
+    ${ro||!E.fornitoreId?"":`<div class="actions" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px"><select id="lfArt" aria-label="Articolo da aggiungere"><option value="">— articolo da aggiungere —</option>
+      ${conCod.length?`<optgroup label="Con la codifica di questo fornitore">${conCod.map(a=>`<option value="${a.id}">${esc(a.codice)} · ${esc(a.descrizione)}${a.codiceFornitore?` (${esc(a.codiceFornitore)})`:""}</option>`).join("")}</optgroup>`:""}
+      <optgroup label="Altri articoli">${disp.filter(a=>!a.delFornitore).map(a=>`<option value="${a.id}">${esc(a.codice)} · ${esc(a.descrizione)}</option>`).join("")}</optgroup></select>
+      <button class="btn" type="button" id="lfAdd">+ Aggiungi</button>${conCod.length?`<button class="btn" type="button" id="lfAddCod">Aggiungi tutti quelli con la codifica del fornitore (${conCod.length})</button>`:""}</div>`}
+    <div class="actions" style="margin-top:10px"><button class="btn back" type="button" data-lfchiudi="1">← Elenco</button>${bott}</div></div>`}
+function lfSporco(){S.lf.dirty=true;document.querySelectorAll("#lfBox .dirty, #lfBox .actions > span.note").forEach(x=>{x.className="dirty";x.textContent="Modifiche non salvate"})}
+function lfRiga(a){return {articoloId:a.id,codice:a.codice,descrizione:a.descrizione,um:a.um,prezzo:0,note:"",codiceFornitore:a.codiceFornitore||""}}
+$("lfBox").addEventListener("change",async e=>{const t=e.target,F=S.lf;
+  if(t.id==="lfForn"){F.forn=+t.value;lfRender();return}if(t.id==="lfStato"){F.stato=t.value;lfRender();return}
+  const E=F.ed;if(!E)return;
+  if(t.id==="lfF"){if(E.righe.length&&!(await ask("Cambiare fornitore? Gli articoli restano, ma controlla i prezzi.","Cambia"))){t.value=E.fornitoreId;return}E.fornitoreId=+t.value;await lfArticoli(E.fornitoreId);lfSporco();lfRender();return}
+  if(t.id==="lfXls"&&t.files[0]){await lfImporta(t.files[0]);return}
+  const m={lfCod:"codice",lfNome:"nome",lfDal:"validoDal",lfAl:"validoAl",lfNote:"note"};if(m[t.id])E[m[t.id]]=t.value;if(t.id==="lfAtt")E.attivo=t.checked?1:0;
+  if(t.dataset.lfum!==undefined)E.righe[+t.dataset.lfum].um=t.value;if(t.dataset.lfnt!==undefined)E.righe[+t.dataset.lfnt].note=t.value;
+  if(t.dataset.lfpz!==undefined){const v=parseImp(t.value);if(isNaN(v)||v<0){toast("Prezzo non valido");t.value=fmtIn(E.righe[+t.dataset.lfpz].prezzo);return}E.righe[+t.dataset.lfpz].prezzo=v;t.value=fmtIn(v)}
+  lfSporco()});
+$("lfBox").addEventListener("click",async e=>{const F=S.lf,tr=e.target.closest("tr[data-lf]");if(tr&&!F.ed){lfApriListino(+tr.dataset.lf);return}
+  const b=e.target.closest("button");if(!b)return;const E=F.ed;
+  if(b.id==="lfNuovo"){F.ed={id:0,codice:"",nome:"",fornitoreId:F.forn||0,validoDal:oggiIso(),validoAl:"",note:"",attivo:1,righe:[]};F.dirty=true;F.esito="";await lfArticoli(F.ed.fornitoreId);lfRender();return}
+  if(b.dataset.lfchiudi){if(F.dirty&&!(await ask("Ci sono modifiche non salvate. Vuoi scartarle?","Scarta")))return;F.ed=null;F.dirty=false;F.esito="";lfRender();return}
+  if(!E)return;
+  if(b.id==="lfAdd"){const id=+$("lfArt").value;if(!id){toast("Scegli l'articolo");return}const a=F.art.L.find(x=>x.id===id);E.righe.push(lfRiga(a));lfSporco();lfRender();document.querySelector(`[data-lfpz="${E.righe.length-1}"]`)?.focus();return}
+  if(b.id==="lfAddCod"){const u=new Set(E.righe.map(r=>r.articoloId));F.art.L.filter(a=>a.delFornitore&&!u.has(a.id)).forEach(a=>E.righe.push(lfRiga(a)));lfSporco();lfRender();return}
+  if(b.dataset.lfdel!==undefined){E.righe.splice(+b.dataset.lfdel,1);lfSporco();lfRender();return}
+  if(b.id==="lfVers"){if(F.dirty){toast("Salva o annulla prima le modifiche");return}
+    F.ed={...clone(E),id:0,codice:"",nome:E.nome+" (nuova versione)",validoDal:"",validoAl:"",creatoDa:""};F.dirty=true;F.esito="Nuova versione pronta con gli stessi articoli e prezzi: indica da quando vale, aggiorna i prezzi e salva. Poi chiudi il listino precedente con la data «valido al» del giorno prima.";lfRender();return}
+  if(b.id==="lfDel"){if(!(await ask(`Eliminare il listino «${E.nome}»? I prezzi già usati nelle richieste d'acquisto restano.`,"Elimina")))return;
+    try{await api("lf_elimina",{id:E.id});F.ed=null;F.dirty=false;toast("Listino eliminato");lfApri()}catch(err){toast(err.message,6000)}return}
+  if(b.dataset.lfsalva){if(!E.fornitoreId){toast("Scegli il fornitore");return}if(!E.nome.trim()){toast("Indica il nome del listino");return}if(!E.validoDal){toast("Indica da quando vale il listino");return}
+    b.disabled=true;try{const r=await api("lf_salva",{id:E.id,fornitoreId:E.fornitoreId,codice:E.codice,nome:E.nome,validoDal:E.validoDal,validoAl:E.validoAl,note:E.note,attivo:E.attivo,
+      righe:E.righe.map(x=>({articoloId:x.articoloId,um:x.um,prezzo:x.prezzo,note:x.note}))});F.dirty=false;F.esito="";toast("Listino salvato");
+      const d=await api("lf_dati");F.dati=d;await lfApriListino(r.id)}catch(err){toast(err.message,8000);b.disabled=false}}});
+/* Excel: colonne riconosciute dall'intestazione (codice, codice fornitore, prezzo, um, note) */
+async function lfImporta(file){const F=S.lf,E=F.ed,A=F.art?F.art.L:[];
+  if(typeof XLSX==="undefined"){toast("Lettore Excel non ancora pronto: riprova tra un attimo");return}
+  let R;try{const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});R=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""})}catch(err){toast("File non leggibile: "+err.message,6000);return}
+  const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z]/g,"");
+  let h=-1,col={};for(let i=0;i<Math.min(R.length,15)&&h<0;i++){const c={};R[i].forEach((v,j)=>{const n=norm(v);
+      if(/^cod.*forn|^codfor|^codicefornitore/.test(n))c.cf=j;else if(/^(cod|codice|codart|codicearticolo|articolo)$/.test(n)&&c.cod===undefined)c.cod=j;
+      else if(/prezz|importo|costo|euro/.test(n)&&c.pz===undefined)c.pz=j;else if(/^(um|unita|unitadimisura|udm)$/.test(n))c.um=j;else if(/^note/.test(n))c.nt=j});
+    if(c.pz!==undefined&&(c.cod!==undefined||c.cf!==undefined)){h=i;col=c}}
+  if(h<0){toast("Non trovo le colonne: servono «codice» (o «codice fornitore») e «prezzo» nella riga d'intestazione.",8000);return}
+  const perCod=new Map(A.map(a=>[a.codice.toLowerCase(),a])),perCf=new Map(A.filter(a=>a.codiceFornitore).map(a=>[String(a.codiceFornitore).toLowerCase(),a]));
+  let nuovi=0,agg=0;const nf=[],np=[];
+  for(const r of R.slice(h+1)){const cod=String(col.cod!==undefined?r[col.cod]:"").trim(),cf=String(col.cf!==undefined?r[col.cf]:"").trim();if(!cod&&!cf)continue;
+    const a=(cod&&perCod.get(cod.toLowerCase()))||(cf&&perCf.get(cf.toLowerCase()));if(!a){nf.push(cod||cf);continue}
+    const v=r[col.pz],pz=typeof v==="number"?v:parseImp(v);if(v===""||isNaN(pz)||pz<0){np.push(a.codice);continue}
+    let x=E.righe.find(y=>y.articoloId===a.id);if(x)agg++;else{x=lfRiga(a);E.righe.push(x);nuovi++}
+    x.prezzo=Math.round(pz*10000)/10000;if(col.um!==undefined&&String(r[col.um]).trim())x.um=String(r[col.um]).trim().slice(0,10);if(col.nt!==undefined)x.note=String(r[col.nt]||"").slice(0,255)}
+  F.esito=`Da Excel: ${nuovi} articoli aggiunti, ${agg} prezzi aggiornati.`+(nf.length?` <b>Non trovati</b> (${nf.length}): ${nf.slice(0,15).map(esc).join(", ")}${nf.length>15?"…":""}.`:"")+(np.length?` <b>Senza prezzo valido</b>: ${np.slice(0,10).map(esc).join(", ")}.`:"")+" Controlla e salva.";
+  if(nuovi||agg)lfSporco();lfRender()}
+
+/* scheda dell'articolo: prezzi dei fornitori (solo consultazione) dai listini in vigore oggi e ultimo prezzo d'acquisto da Project */
+function artPrezziHtml(E){const P=E.prezziFornitori||[],U=E.ultimiAcquisti||[],nomeF=id=>((S.an.fornitori||[]).find(f=>f.id===id)||{}).nome||"#"+id;
+  const ids=[...new Set([...P.map(x=>x.fornitoreId),...U.map(x=>x.fornitoreId)])];
+  return `<div class="wide"><b style="font-size:13px">Prezzi dei fornitori</b>${ids.length?`<div style="overflow:auto"><table class="simple stcont"><tr><th>Fornitore</th><th class="num">Listino in vigore oggi</th><th>Listino</th><th class="num">Ultimo acquisto (Project)</th><th>Data</th></tr>
+    ${ids.map(id=>{const p=P.find(x=>x.fornitoreId===id),u=U.find(x=>x.fornitoreId===id);return `<tr><td>${esc(nomeF(id))}</td><td class="num">${p?esc(n4.format(p.prezzo))+" €"+(p.um?"/"+esc(p.um):""):'<span class="note">—</span>'}</td>
+      <td class="note">${p?`<a href="#lisforn" data-lfvai="${p.listinoId}">${esc(p.listino)}</a>${p.al?" · fino al "+esc(itDate(p.al)):""}`:""}</td><td class="num">${u?esc(n4.format(u.prezzo))+" €":'<span class="note">—</span>'}</td><td class="note">${u&&u.data?esc(itDate(u.data)):""}</td></tr>`}).join("")}</table></div>`
+    :`<p class="note">Nessun prezzo: l'articolo non è in nessun listino fornitore in vigore e non ha acquisti da Project.</p>`}</div>`}
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-lfvai]");if(!a)return;e.preventDefault();const id=+a.dataset.lfvai;showView("lisforn");
+  for(let i=0;i<30&&!(S.lf&&S.lf.dati);i++)await new Promise(r=>setTimeout(r,100));if(S.lf&&S.lf.dati)lfApriListino(id)});

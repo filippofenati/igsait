@@ -344,13 +344,17 @@ function prji_articoli(int $az, bool $scrivi, string $chi, callable $riga): arra
     foreach ([['u_scarico', 'ARTICOLO', 'DATA'], ['u_odlmag', 'ARTICOLO', 'DATA'], ['u_carico', 'ARTICOLO', 'DATA'], ['u_officina', 'ARTICOLO', 'DATA'], ['movdotop', 'DOTAZIONE', 'DATAMOV']] as [$tb, $ca, $cd])
         foreach (prji_righe($tb) as $d) if ((string)($d[$cd] ?? '') >= PRJI_ART_DAL) $usati[(string)($d[$ca] ?? '')] = 1;
     $G = []; foreach ($pdo->query("SELECT a.*, m.classe_id, m.sottoclasse_id, m.tipologia_id, m.voce_spesa_id, m.marca, m.articolo_id amm FROM articoli a LEFT JOIN articoli_amm m ON m.articolo_id = a.id WHERE a.azienda_id = $az") as $r) $G[$r['codice']] = $r;
-    $AF = []; foreach ($pdo->query("SELECT x.* FROM articoli_fornitori x JOIN articoli a ON a.id = x.articolo_id WHERE a.azienda_id = $az") as $r) $AF[$r['articolo_id'] . '-' . $r['fornitore_id']] = $r;
+    // ultimo prezzo d'acquisto per articolo e fornitore (dalla v124 in articoli_ultimo_acquisto; sull'articolo resta la codifica del fornitore)
+    $AF = []; foreach ($pdo->query("SELECT u.articolo_id, u.fornitore_id, u.prezzo, u.data data_prezzo FROM articoli_ultimo_acquisto u JOIN articoli a ON a.id = u.articolo_id WHERE a.azienda_id = $az") as $r) $AF[$r['articolo_id'] . '-' . $r['fornitore_id']] = $r;
     $insA = $pdo->prepare('INSERT INTO articoli (azienda_id, codice, descrizione, um, tipo_id, movimenta, attivo) VALUES (?, ?, ?, ?, ?, ?, ?)');
     $TA = art_tipi($az);   // tipologia dalla classe di Project e dalla spunta DPI (gli articoli di contabilità non vengono da Project e non si toccano)
     $amm = $pdo->prepare('INSERT INTO articoli_amm (articolo_id, classe_id, sottoclasse_id, tipologia_id, voce_spesa_id, marca, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
         ON DUPLICATE KEY UPDATE classe_id = VALUES(classe_id), sottoclasse_id = VALUES(sottoclasse_id), tipologia_id = VALUES(tipologia_id), voce_spesa_id = VALUES(voce_spesa_id), marca = VALUES(marca), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)');
-    $af = $pdo->prepare('INSERT INTO articoli_fornitori (articolo_id, fornitore_id, prezzo, data_prezzo, preferito) VALUES (?, ?, ?, ?, (SELECT IF(COUNT(*), 0, 1) FROM articoli_fornitori y WHERE y.articolo_id = ? AND y.preferito = 1))
-        ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo), data_prezzo = VALUES(data_prezzo)');
+    $afc = $pdo->prepare('INSERT IGNORE INTO articoli_fornitori (articolo_id, fornitore_id, preferito) VALUES (?, ?, (SELECT IF(COUNT(*), 0, 1) FROM articoli_fornitori y WHERE y.articolo_id = ? AND y.preferito = 1))');
+    $afu = $pdo->prepare("INSERT INTO articoli_ultimo_acquisto (articolo_id, fornitore_id, prezzo, data, origine, aggiornato) VALUES (?, ?, ?, ?, 'project', UTC_TIMESTAMP())
+        ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo), data = VALUES(data), aggiornato = VALUES(aggiornato)");
+    $af = new class($afc, $afu) { public function __construct(private PDOStatement $c, private PDOStatement $u) {}
+        public function execute(array $p): void { [$art, $forn, $pz, $data] = $p; $this->c->execute([$art, $forn, $art]); $this->u->execute([$art, $forn, $pz, $data]); } };
     foreach (prji_righe('magart') as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue; $g = $G[$c] ?? null;
         $ua = prji_data($d['UADATA'] ?? null); $uv = prji_data($d['UVDATA'] ?? null);
         if (!$g && !isset($usati[$c]) && max((string)$ua, (string)$uv) < PRJI_ART_DAL) continue;

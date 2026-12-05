@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1308,15 +1308,89 @@ case 'listini':
     $L = db()->query('SELECT l.*, c.ragione_sociale AS cliente, k.nome AS cantiere, kc.ragione_sociale AS cliente_cantiere,
         (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) AS n_righe
         FROM listini l LEFT JOIN clienti c ON c.id = l.cliente_id LEFT JOIN v_cantieri_facility k ON k.id = l.cantiere_id LEFT JOIN clienti kc ON kc.id = k.cliente_id
-        WHERE l.azienda_id = ' . AZ() . '
+        WHERE l.azienda_id = ' . AZ() . " AND l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . '
         ORDER BY COALESCE(c.ragione_sociale, kc.ragione_sociale), l.cantiere_id IS NOT NULL, k.nome, l.valido_dal DESC')->fetchAll();
     $righe = [];
-    foreach (db()->query('SELECT r.*, a.codice, a.descrizione, a.um AS um_art FROM listino_righe r JOIN articoli a ON a.id = r.articolo_id ORDER BY a.codice') as $r)
+    foreach (db()->query("SELECT r.*, a.codice, a.descrizione, a.um AS um_art FROM listino_righe r JOIN articoli a ON a.id = r.articolo_id JOIN listini l ON l.id = r.listino_id
+        WHERE l.azienda_id = " . AZ() . " AND l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY a.codice') as $r)
         $righe[(int)$r['listino_id']][] = ['id' => (int)$r['id'], 'articoloId' => (int)$r['articolo_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo']];
     json_out(['listini' => array_map(fn($l) => ['id' => (int)$l['id'], 'nome' => $l['nome'], 'clienteId' => (int)($l['cliente_id'] ?? 0), 'cantiereId' => (int)($l['cantiere_id'] ?? 0),
         'cliente' => $l['cliente'] ?? $l['cliente_cantiere'] ?? '', 'cantiere' => $l['cantiere'] ?? '', 'validoDal' => $l['valido_dal'] ?? '', 'validoAl' => $l['valido_al'] ?? '',
         'note' => $l['note'] ?? '', 'attivo' => (int)$l['attivo'], 'nRighe' => (int)$l['n_righe'], 'aggiornato' => $l['aggiornato'], 'aggiornatoDa' => $l['aggiornato_da'],
         'righe' => $righe[(int)$l['id']] ?? []], $L)]);
+
+case 'lf_dati':
+    // Acquisti → Listini fornitori: elenco dei listini (testata) e fornitori
+    $u = richiedi_perm('listini_fornitori', 'L'); $az = AZ();
+    $st = db()->prepare("SELECT l.*, f.ragione_sociale fornitore, (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) n FROM listini l JOIN fornitori f ON f.id = l.fornitore_id
+        WHERE l.azienda_id = ? AND l.tipo = 'fornitore' ORDER BY f.ragione_sociale, l.valido_dal IS NULL, l.valido_dal DESC, l.id DESC"); $st->execute([$az]);
+    $L = array_map(fn($l) => ['id' => (int)$l['id'], 'codice' => $l['codice'] ?? '', 'nome' => $l['nome'], 'fornitoreId' => (int)$l['fornitore_id'], 'fornitore' => $l['fornitore'],
+        'validoDal' => $l['valido_dal'] ?? '', 'validoAl' => $l['valido_al'] ?? '', 'note' => $l['note'] ?? '', 'attivo' => (int)$l['attivo'], 'nRighe' => (int)$l['n'], 'stato' => listino_stato($l),
+        'aggiornato' => $l['aggiornato'], 'aggiornatoDa' => $l['aggiornato_da'], 'creato' => $l['creato'], 'creatoDa' => $l['creato_da']], $st->fetchAll());
+    $st = db()->prepare('SELECT id, ragione_sociale, attivo FROM fornitori WHERE azienda_id = ? ORDER BY ragione_sociale'); $st->execute([$az]);
+    json_out(['listini' => $L, 'fornitori' => array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'attivo' => (int)$f['attivo']], $st->fetchAll()),
+        'modifica' => puo($u, 'listini_fornitori', 'M')]);
+
+case 'lf_listino':
+    richiedi_perm('listini_fornitori', 'L');
+    $l = listino_mio((int)($_GET['id'] ?? 0), 'fornitore');
+    $st = db()->prepare('SELECT r.*, a.codice, a.descrizione, a.um um_art, af.codice cod_forn FROM listino_righe r JOIN articoli a ON a.id = r.articolo_id
+        LEFT JOIN articoli_fornitori af ON af.articolo_id = r.articolo_id AND af.fornitore_id = ? WHERE r.listino_id = ? ORDER BY a.codice'); $st->execute([$l['fornitore_id'], $l['id']]);
+    json_out(['righe' => array_map(fn($r) => ['articoloId' => (int)$r['articolo_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'] ?: $r['um_art'],
+        'prezzo' => (float)$r['prezzo'], 'note' => $r['note'] ?? '', 'codiceFornitore' => $r['cod_forn'] ?? ''], $st->fetchAll())]);
+
+case 'lf_articoli':
+    // articoli attivi da mettere nel listino, con il codice del fornitore (codifica sull'articolo)
+    richiedi_perm('listini_fornitori', 'L'); $az = AZ(); $f = (int)($_GET['fornitore'] ?? 0);
+    $st = db()->prepare('SELECT a.id, a.codice, a.descrizione, a.um, af.codice cod_forn FROM articoli a LEFT JOIN articoli_fornitori af ON af.articolo_id = a.id AND af.fornitore_id = ?
+        WHERE a.azienda_id = ? AND a.attivo = 1 ORDER BY af.articolo_id IS NULL, a.codice'); $st->execute([$f, $az]);
+    json_out(['articoli' => array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'codiceFornitore' => $a['cod_forn'], 'delFornitore' => $a['cod_forn'] !== null ? 1 : 0], $st->fetchAll())]);
+
+case 'lf_salva':
+    $u = richiedi_perm('listini_fornitori', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $forn = (int)($in['fornitoreId'] ?? 0); if (!$forn) errore('Scegli il fornitore.'); della_azienda('fornitori', $forn, 'Fornitore');
+    $cod = testo($in['codice'] ?? '', 40, false, 'Codice') ?: null; $nome = testo($in['nome'] ?? '', 200, true, 'Nome del listino');
+    $dal = data_iso($in['validoDal'] ?? '', 'valido dal'); $al = data_iso($in['validoAl'] ?? '', 'valido al');
+    if (!$dal) errore('Indica da quando vale il listino (valido dal).');
+    if ($al && $al < $dal) errore('La data «valido al» è prima di «valido dal».');
+    $note = testo($in['note'] ?? '', 4000, false, 'Note'); $att = empty($in['attivo']) ? 0 : 1;
+    if ($cod !== null) { $st = db()->prepare('SELECT id FROM listini WHERE azienda_id = ? AND LOWER(codice) = LOWER(?) AND id <> ?'); $st->execute([$az, $cod, $id]); if ($st->fetch()) errore("Il codice $cod è già usato da un altro listino."); }
+    $R = []; $chk = db()->prepare('SELECT id, codice, um FROM articoli WHERE id = ? AND azienda_id = ?');
+    foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) {
+        $aid = (int)($r['articoloId'] ?? 0); $chk->execute([$aid, $az]); $a = $chk->fetch(); if (!$a) errore('Riga ' . ($i + 1) . ': articolo non trovato.');
+        if (isset($R[$aid])) errore("L'articolo {$a['codice']} compare due volte nel listino.");
+        $pz = numero_o_null($r['prezzo'] ?? null, 'Prezzo dell\'articolo ' . $a['codice'], 99999999); if ($pz === null) errore("Manca il prezzo dell'articolo {$a['codice']}.");
+        $R[$aid] = [testo($r['um'] ?? '', 10, false, 'Unità di misura') ?: $a['um'], $pz, testo($r['note'] ?? '', 255, false, 'Note della riga')];
+    }
+    // lo stesso articolo non può avere due prezzi validi nello stesso periodo per lo stesso fornitore
+    if ($att && $R) {
+        $st = db()->prepare("SELECT DISTINCT a.codice, l.nome FROM listino_righe r JOIN listini l ON l.id = r.listino_id JOIN articoli a ON a.id = r.articolo_id
+            WHERE l.tipo = 'fornitore' AND l.attivo = 1 AND l.fornitore_id = ? AND l.id <> ? AND r.articolo_id IN (" . implode(',', array_keys($R)) . ")
+            AND (l.valido_al IS NULL OR l.valido_al >= ?) AND (? IS NULL OR l.valido_dal IS NULL OR l.valido_dal <= ?) ORDER BY a.codice LIMIT 6");
+        $st->execute([$forn, $id, $dal, $al, $al]); $X = $st->fetchAll();
+        if ($X) errore('Questi articoli hanno già un prezzo valido nello stesso periodo in un altro listino del fornitore («' . $X[0]['nome'] . '»): ' . implode(', ', array_slice(array_column($X, 'codice'), 0, 5))
+            . (count($X) > 5 ? '…' : '') . '. Chiudi prima l\'altro listino (valido al) o togli gli articoli.');
+    }
+    $pdo = db(); $pdo->beginTransaction();
+    if ($id) { listino_mio($id, 'fornitore');
+        $pdo->prepare('UPDATE listini SET codice = ?, nome = ?, fornitore_id = ?, valido_dal = ?, valido_al = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
+            ->execute([$cod, $nome, $forn, $dal, $al, $note, $att, $u['username'], $id]); }
+    else { $pdo->prepare("INSERT INTO listini (tipo, azienda_id, codice, nome, fornitore_id, valido_dal, valido_al, note, attivo, aggiornato, aggiornato_da) VALUES ('fornitore', ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)")
+            ->execute([$az, $cod, $nome, $forn, $dal, $al, $note, $att, $u['username']]); $id = (int)$pdo->lastInsertId(); }
+    $pdo->prepare('DELETE FROM listino_righe WHERE listino_id = ?')->execute([$id]);
+    $ins = $pdo->prepare('INSERT INTO listino_righe (listino_id, articolo_id, um, prezzo, note) VALUES (?, ?, ?, ?, ?)');
+    foreach ($R as $aid => [$um, $pz, $nt]) $ins->execute([$id, $aid, $um, $pz, $nt]);
+    $pdo->commit();
+    registra('lf_salva', "$nome (" . count($R) . ' articoli)');
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'lf_elimina':
+    richiedi_perm('listini_fornitori', 'M');
+    $l = listino_mio((int)(input()['id'] ?? 0), 'fornitore');
+    verifica_eliminabile('listini', (int)$l['id'], 'il listino', 'segnalo come non attivo');
+    db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$l['id']]);
+    registra('lf_elimina', $l['nome']);
+    json_out(['ok' => true]);
 
 case 'listino_salva':
     $u = richiedi_perm('listini', 'M');
@@ -1336,12 +1410,12 @@ case 'listino_salva':
     $pdo = db();
     $pdo->beginTransaction();
     if ($id) {
-        della_azienda('listini', $id, 'Listino');
+        listino_mio($id, 'cliente');
         $pdo->prepare('UPDATE listini SET nome = ?, cliente_id = ?, cantiere_id = ?, valido_dal = ?, valido_al = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
             ->execute([$nome, $cli, $cant, $dal, $al, $note, $att, $u['username'], $id]);
     } else {
-        $pdo->prepare('INSERT INTO listini (nome, cliente_id, cantiere_id, valido_dal, valido_al, note, attivo, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$nome, $cli, $cant, $dal, $al, $note, $att, $u['username'], AZ()]);
+        $pdo->prepare("INSERT INTO listini (tipo, divisione_id, nome, cliente_id, cantiere_id, valido_dal, valido_al, note, attivo, aggiornato_da, azienda_id) VALUES ('cliente', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            ->execute([(int)divisione_corrente()['id'], $nome, $cli, $cant, $dal, $al, $note, $att, $u['username'], AZ()]);
         $id = (int)$pdo->lastInsertId();
     }
     $pdo->prepare('DELETE FROM listino_righe WHERE listino_id = ?')->execute([$id]);
@@ -1362,7 +1436,7 @@ case 'listino_salva':
 case 'listino_elimina':
     richiedi_perm('listini', 'M');
     $id = (int)(input()['id'] ?? 0);
-    della_azienda('listini', $id, 'Listino');
+    listino_mio($id, 'cliente');
     verifica_eliminabile('listini', $id, 'il listino', 'segnalo come non attivo');
     db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$id]);
     registra('listino_elimina', (string)$id);
@@ -3638,7 +3712,7 @@ case 'str_dati':
     if (puo($u, 'str_anagrafiche', 'M')) { $st = db()->prepare("SELECT c.id, c.ragione_sociale FROM clienti c WHERE c.azienda_id = ? AND NOT " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale"); $st->execute([$az]);
         $altri = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['ragione_sociale']], $st->fetchAll()); }
     $listini = [];
-    if ($vC || $vK) { $st = db()->prepare('SELECT l.id, l.codice, l.nome, l.ribasso, l.committente_id, l.attivo, (SELECT COUNT(*) FROM str_listino_righe r WHERE r.listino_id = l.id) n FROM str_listini l WHERE l.azienda_id = ? ORDER BY l.codice'); $st->execute([$az]);
+    if ($vC || $vK) { $st = db()->prepare("SELECT l.id, l.codice, l.nome, l.ribasso, l.cliente_id committente_id, l.attivo, (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) n FROM listini l WHERE l.azienda_id = ? AND l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY l.codice'); $st->execute([$az]);
         foreach ($st as $l) $listini[] = ['id' => (int)$l['id'], 'codice' => $l['codice'], 'nome' => $l['nome'], 'ribasso' => (float)$l['ribasso'], 'committenteId' => (int)($l['committente_id'] ?? 0), 'attivo' => (int)$l['attivo'], 'nVoci' => (int)$l['n']]; }
     json_out(['committenti' => $comm, 'fornitori' => $forn, 'contratti' => $contr, 'cantieri' => $cant, 'altriClienti' => $altri, 'listini' => $listini,
         'aree' => aree_divisione((int)(divisione_corrente()['id'] ?? 0)),
@@ -3767,7 +3841,7 @@ case 'str_contratto_salva':
             if ((int)$s2->fetchColumn() !== (int)$k['id']) errore(LIVELLI_STR[$sup[0]] . ' non valido per questo committente.'); }
         $campi[$sup[1]] = $pid; }
     $lis = (int)($in['listinoId'] ?? 0) ?: null;
-    if ($lis) della_azienda('str_listini', $lis, 'Listino');
+    if ($lis) listino_mio($lis, 'cliente');
     $campi['listino_id'] = $lis;
     $st = db()->prepare("SELECT id FROM $tab WHERE azienda_id = ? AND committente_id = ? AND LOWER(codice) = LOWER(?) AND id <> ?");
     $st->execute([AZ(), $k['id'], $campi['codice'], $id]);
@@ -3845,10 +3919,10 @@ case 'str_cantiere_salva':
 case 'str_prezzi':
     // elenco prezzi: voci (distinte dagli articoli di magazzino) e listini con ribasso
     $u = str_richiedi('str_contratti', 'L'); $az = AZ();
-    $st = db()->prepare('SELECT v.*, (SELECT COUNT(*) FROM str_listino_righe r WHERE r.voce_id = v.id) n FROM str_voci v WHERE v.azienda_id = ? ORDER BY v.codice'); $st->execute([$az]);
+    $st = db()->prepare("SELECT v.*, (SELECT COUNT(*) FROM listino_righe r JOIN listini l ON l.id = r.listino_id WHERE r.articolo_id = v.id AND l.tipo = 'cliente') n FROM str_voci v WHERE v.azienda_id = ? ORDER BY v.codice"); $st->execute([$az]);
     $voci = array_map(fn($v) => ['id' => (int)$v['id'], 'codice' => $v['codice'], 'descrizione' => $v['descrizione'], 'um' => $v['um'], 'note' => $v['note'] ?? '', 'attivo' => (int)$v['attivo'], 'nListini' => (int)$v['n']], $st->fetchAll());
     $lst = [];
-    $st = db()->prepare('SELECT l.*, (SELECT COUNT(*) FROM str_listino_righe r WHERE r.listino_id = l.id) n FROM str_listini l WHERE l.azienda_id = ? ORDER BY l.codice'); $st->execute([$az]);
+    $st = db()->prepare("SELECT l.*, l.cliente_id committente_id, (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) n FROM listini l WHERE l.azienda_id = ? AND l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY l.codice'); $st->execute([$az]);
     foreach ($st as $l) {
         $col = [];
         foreach (STR_TABELLE as $tp => $tab) foreach (db()->query("SELECT id, codice, descrizione FROM $tab WHERE listino_id = " . (int)$l['id'] . ' ORDER BY codice') as $x) $col[] = ['tipo' => $tp, 'id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione']];
@@ -3859,8 +3933,8 @@ case 'str_prezzi':
 
 case 'str_listino':
     $u = str_richiedi('str_contratti', 'L');
-    $id = (int)($_GET['id'] ?? 0); della_azienda('str_listini', $id, 'Listino');
-    $st = db()->prepare('SELECT r.voce_id, r.prezzo, v.codice, v.descrizione, v.um FROM str_listino_righe r JOIN str_voci v ON v.id = r.voce_id WHERE r.listino_id = ? ORDER BY v.codice'); $st->execute([$id]);
+    $id = (int)($_GET['id'] ?? 0); listino_mio($id, 'cliente');
+    $st = db()->prepare('SELECT r.articolo_id voce_id, r.prezzo, v.codice, v.descrizione, v.um FROM listino_righe r JOIN str_voci v ON v.id = r.articolo_id WHERE r.listino_id = ? ORDER BY v.codice'); $st->execute([$id]);
     json_out(['righe' => array_map(fn($r) => ['voceId' => (int)$r['voce_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo']], $st->fetchAll())]);
 
 case 'str_voce_salva':
@@ -3889,21 +3963,21 @@ case 'str_listino_salva':
     // testata e righe del listino (le righe passate sostituiscono quelle esistenti); collegamenti ad AQ / attuativi / ODL
     $u = str_richiedi('str_contratti', 'M');
     $in = input(); $id = (int)($in['id'] ?? 0);
-    $c = ['codice' => testo($in['codice'] ?? '', 40, true, 'Codice'), 'nome' => testo($in['nome'] ?? '', 200, true, 'Nome'), 'committente_id' => (int)($in['committenteId'] ?? 0) ?: null,
+    $c = ['codice' => testo($in['codice'] ?? '', 40, true, 'Codice'), 'nome' => testo($in['nome'] ?? '', 200, true, 'Nome'), 'cliente_id' => (int)($in['committenteId'] ?? 0) ?: null,
         'ribasso' => numero_o_null($in['ribasso'] ?? 0, 'Ribasso', 100) ?? 0, 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
     if ($c['ribasso'] < 0) errore('Il ribasso non può essere negativo.');
-    if ($c['committente_id']) str_committente($c['committente_id']);
-    $st = db()->prepare('SELECT id FROM str_listini WHERE azienda_id = ? AND LOWER(codice) = LOWER(?) AND id <> ?'); $st->execute([AZ(), $c['codice'], $id]);
+    if ($c['cliente_id']) str_committente($c['cliente_id']);
+    $st = db()->prepare('SELECT id FROM listini WHERE azienda_id = ? AND LOWER(codice) = LOWER(?) AND id <> ?'); $st->execute([AZ(), $c['codice'], $id]);
     if ($st->fetch()) errore('Esiste già un listino con questo codice.');
     $pdo = db(); $pdo->beginTransaction();
-    if ($id) { della_azienda('str_listini', $id, 'Listino'); $pdo->prepare('UPDATE str_listini SET codice = ?, nome = ?, committente_id = ?, ribasso = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id])); }
-    else { $pdo->prepare('INSERT INTO str_listini (codice, nome, committente_id, ribasso, note, attivo, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)')->execute(array_merge(array_values($c), [$u['username'], AZ()])); $id = (int)$pdo->lastInsertId(); }
+    if ($id) { listino_mio($id, 'cliente'); $pdo->prepare('UPDATE listini SET codice = ?, nome = ?, cliente_id = ?, ribasso = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id])); }
+    else { $pdo->prepare("INSERT INTO listini (codice, nome, cliente_id, ribasso, note, attivo, aggiornato, aggiornato_da, azienda_id, tipo, divisione_id) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?, 'cliente', ?)")->execute(array_merge(array_values($c), [$u['username'], AZ(), (int)divisione_corrente()['id']])); $id = (int)$pdo->lastInsertId(); }
     if (isset($in['righe']) && is_array($in['righe'])) {
-        $pdo->prepare('DELETE FROM str_listino_righe WHERE listino_id = ?')->execute([$id]);
-        $ins = $pdo->prepare('INSERT INTO str_listino_righe (listino_id, voce_id, prezzo) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo)');
+        $pdo->prepare('DELETE FROM listino_righe WHERE listino_id = ?')->execute([$id]);
+        $ins = $pdo->prepare('INSERT INTO listino_righe (listino_id, articolo_id, um, prezzo) SELECT ?, id, um, ? FROM articoli WHERE id = ? ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo)');
         $chk = $pdo->prepare('SELECT 1 FROM str_voci WHERE id = ? AND azienda_id = ?');
         foreach ($in['righe'] as $r) { $v = (int)($r['voceId'] ?? 0); $chk->execute([$v, AZ()]); if (!$chk->fetch()) continue;
-            $p = numero_o_null($r['prezzo'] ?? null, 'Prezzo', 99999999); if ($p === null) continue; $ins->execute([$id, $v, $p]); }
+            $p = numero_o_null($r['prezzo'] ?? null, 'Prezzo', 99999999); if ($p === null) continue; $ins->execute([$id, $p, $v]); }
     }
     if (isset($in['collegati']) && is_array($in['collegati'])) {
         foreach (STR_TABELLE as $tp => $tab) $pdo->prepare("UPDATE $tab SET listino_id = NULL WHERE listino_id = ? AND azienda_id = ?")->execute([$id, AZ()]);
@@ -3916,17 +3990,16 @@ case 'str_listino_salva':
 
 case 'str_listino_elimina':
     $u = str_richiedi('str_contratti', 'M');
-    $id = (int)(input()['id'] ?? 0); della_azienda('str_listini', $id, 'Listino');
-    verifica_eliminabile('str_listini', $id, 'il listino', 'scollegalo prima da accordi quadro, attuativi e ODL');
-    db()->prepare('DELETE FROM str_listini WHERE id = ?')->execute([$id]);
+    $id = (int)(input()['id'] ?? 0); listino_mio($id, 'cliente');
+    verifica_eliminabile('listini', $id, 'il listino', 'scollegalo prima da accordi quadro, attuativi e ODL');
+    db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$id]);
     registra('str_listino_elimina', "listino $id");
     json_out(['ok' => true]);
 
 case 'str_listino_importa':
     // righe incollate o lette da Excel: codice, descrizione, unità di misura, prezzo (crea le voci mancanti)
     $u = str_richiedi('str_contratti', 'M');
-    $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('str_listini', $id, 'Listino');
-    $l = db()->query('SELECT codice, nome FROM str_listini WHERE id = ' . $id)->fetch();
+    $in = input(); $id = (int)($in['id'] ?? 0); $l = listino_mio($id, 'cliente');
     $r = str_importa_listino(AZ(), ['codice' => $l['codice'], 'nome' => $l['nome'], 'righe' => array_slice((array)($in['righe'] ?? []), 0, 20000)], $u['username']);
     registra('str_listino_importa', $l['codice'] . ': ' . $r['prezzi'] . ' prezzi');
     json_out(['ok' => true] + $r);
@@ -4397,7 +4470,7 @@ case 'str_costi_cantiere':
         $date[] = ['data' => $d['data'], 'costi' => $c['totaleCosti'], 'ricavi' => $c['ricavi'], 'ore' => $c['costi']['personale']['quantita'], 'mancanti' => $c['costiMancanti'], 'validata' => isset($VAL[$d['data']]) ? 1 : 0];
     }
     $l = str_listino_cantiere($k); $voci = [];
-    if ($l) { $st = db()->prepare('SELECT v.id, v.codice, v.descrizione, v.um, r.prezzo FROM str_listino_righe r JOIN str_voci v ON v.id = r.voce_id WHERE r.listino_id = ? AND v.attivo = 1 ORDER BY v.codice'); $st->execute([$l['id']]);
+    if ($l) { $st = db()->prepare('SELECT v.id, v.codice, v.descrizione, v.um, r.prezzo FROM listino_righe r JOIN str_voci v ON v.id = r.articolo_id WHERE r.listino_id = ? AND v.attivo = 1 ORDER BY v.codice'); $st->execute([$l['id']]);
         $voci = array_map(fn($v) => ['id' => (int)$v['id'], 'codice' => $v['codice'], 'descrizione' => $v['descrizione'], 'um' => $v['um'], 'prezzo' => (float)$v['prezzo']], $st->fetchAll()); }
     $liv = [];
     foreach (STR_TABELLE as $tp => $tab) if ($k[$tp . '_id']) { $x = db()->query("SELECT codice, descrizione, codice_committente FROM $tab WHERE id = " . (int)$k[$tp . '_id'])->fetch(); if ($x) $liv[] = ['tipo' => $tp, 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'codiceCommittente' => $x['codice_committente']]; }
@@ -4477,7 +4550,7 @@ case 'str_contabilita_salva':
     }
     $pdo->prepare('DELETE FROM str_contabilita WHERE cantiere_id = ? AND data = ?')->execute([$k['id'], $data]);
     $ins = $pdo->prepare('INSERT INTO str_contabilita (azienda_id, cantiere_id, data, voce_id, quantita, prezzo, ribasso, listino_id, note, ordine, origine, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
-    $pz = $l ? $pdo->prepare('SELECT prezzo FROM str_listino_righe WHERE listino_id = ? AND voce_id = ?') : null;
+    $pz = $l ? $pdo->prepare('SELECT prezzo FROM listino_righe WHERE listino_id = ? AND articolo_id = ?') : null;
     foreach ((array)($in['righe'] ?? []) as $i => $r) {
         $v = (int)($r['voceId'] ?? 0); della_azienda('str_voci', $v, 'Voce');
         $q = numero_o_null($r['quantita'] ?? null, 'Quantità', 99999999); if (!$q) continue;
@@ -4975,29 +5048,14 @@ case 'str_corso_importo':
     json_out(['ok' => true]);
 
 case 'str_forn_listino':
-    // listino del fornitore (voci dei corsi) per le righe di costo
+    // voci dei listini del fornitore in vigore oggi (articoli con prezzo), per le righe di costo dei corsi
     $u = richiedi(); if (!puo($u, 'str_eventi') && !puo($u, 'str_pagamenti')) errore('Non hai accesso.', 403); str_richiedi();
-    $f = (int)($_GET['fornitore'] ?? 0); della_azienda('fornitori', $f, 'Fornitore');
-    json_out(['voci' => array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo'], 'attivo' => (int)$r['attivo']],
-        db()->query("SELECT * FROM str_forn_listino WHERE fornitore_id = $f ORDER BY ordine, descrizione")->fetchAll())]);
-
-case 'str_forn_listino_salva':
-    $u = str_richiedi('str_eventi', 'M'); $in = input(); $f = (int)($in['fornitoreId'] ?? 0); della_azienda('fornitori', $f, 'Fornitore');
-    $pdo = db(); $pdo->beginTransaction(); $tenuti = [];
-    foreach (array_values((array)($in['voci'] ?? [])) as $i => $v) {
-        $c = ['codice' => testo($v['codice'] ?? '', 40, false, 'Codice'), 'descrizione' => testo($v['descrizione'] ?? '', 255, true, 'Descrizione della voce ' . ($i + 1)), 'um' => testo($v['um'] ?? '', 12, false, 'U.M.') ?: 'cad',
-            'prezzo' => numero_o_null($v['prezzo'] ?? 0, 'Prezzo', 9999999) ?? 0, 'attivo' => empty($v['attivo']) ? 0 : 1, 'ordine' => $i + 1];
-        $id = (int)($v['id'] ?? 0);
-        if ($id && $pdo->query("SELECT 1 FROM str_forn_listino WHERE id = $id AND fornitore_id = $f")->fetch()) { $pdo->prepare('UPDATE str_forn_listino SET codice = ?, descrizione = ?, um = ?, prezzo = ?, attivo = ?, ordine = ? WHERE id = ?')->execute(array_merge(array_values($c), [$id])); }
-        else { $pdo->prepare('INSERT INTO str_forn_listino (azienda_id, fornitore_id, codice, descrizione, um, prezzo, attivo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute(array_merge([AZ(), $f], array_values($c))); $id = (int)$pdo->lastInsertId(); }
-        $tenuti[] = $id;
-    }
-    // le voci tolte: si eliminano se mai usate, altrimenti si disattivano
-    foreach ($pdo->query("SELECT id, (SELECT COUNT(*) FROM str_evento_costi c WHERE c.voce_id = l.id) n FROM str_forn_listino l WHERE fornitore_id = $f")->fetchAll() as $r) if (!in_array((int)$r['id'], $tenuti, true)) {
-        if ((int)$r['n']) $pdo->exec('UPDATE str_forn_listino SET attivo = 0 WHERE id = ' . (int)$r['id']); else $pdo->exec('DELETE FROM str_forn_listino WHERE id = ' . (int)$r['id']); }
-    $pdo->commit();
-    registra('str_forn_listino', 'fornitore ' . $f . ': ' . count($tenuti) . ' voci');
-    json_out(['ok' => true]);
+    $f = (int)($_GET['fornitore'] ?? 0); della_azienda('fornitori', $f, 'Fornitore'); $oggi = gmdate('Y-m-d'); $V = [];
+    $st = db()->prepare("SELECT a.id, a.codice, a.descrizione, r.um, r.prezzo FROM listino_righe r JOIN listini l ON l.id = r.listino_id JOIN articoli a ON a.id = r.articolo_id
+        WHERE l.tipo = 'fornitore' AND l.fornitore_id = ? AND l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)
+        ORDER BY a.codice, l.valido_dal DESC"); $st->execute([$f, $oggi, $oggi]);
+    foreach ($st as $r) if (!isset($V[(int)$r['id']])) $V[(int)$r['id']] = ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo'], 'attivo' => 1];
+    json_out(['voci' => array_values($V), 'gestisce' => puo($u, 'listini_fornitori')]);
 
 case 'str_evento_costi_salva':
     // righe di costo sotto il corso (dal listino del fornitore o libere): il totale da pagare è la loro somma
@@ -5006,9 +5064,9 @@ case 'str_evento_costi_salva':
     $pdo = db(); $pdo->beginTransaction(); $pdo->exec('DELETE FROM str_evento_costi WHERE evento_id = ' . (int)$e['id']); $tot = 0.0; $n = 0;
     foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) {
         $voce = (int)($r['voceId'] ?? 0) ?: null;
-        if ($voce && !$pdo->query("SELECT 1 FROM str_forn_listino WHERE id = $voce AND azienda_id = " . AZ())->fetch()) $voce = null;
+        if ($voce && !$pdo->query("SELECT 1 FROM articoli WHERE id = $voce AND azienda_id = " . AZ())->fetch()) $voce = null;   // la voce è un articolo del listino del fornitore
         $q = numero_o_null($r['quantita'] ?? 1, 'Quantità', 99999) ?? 0; $pz = numero_o_null($r['prezzo'] ?? 0, 'Prezzo', 9999999) ?? 0;
-        $pdo->prepare('INSERT INTO str_evento_costi (evento_id, voce_id, descrizione, um, quantita, prezzo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        $pdo->prepare('INSERT INTO str_evento_costi (evento_id, articolo_id, descrizione, um, quantita, prezzo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?)')
             ->execute([$e['id'], $voce, testo($r['descrizione'] ?? '', 255, true, 'Descrizione della riga ' . ($i + 1)), testo($r['um'] ?? '', 12, false, 'U.M.') ?: 'cad', $q, $pz, $i + 1]);
         $tot += round($q * $pz, 2); $n++;
     }
@@ -5272,7 +5330,7 @@ case 'md_voci':
     $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso.', 403);
     $k = (int)($_GET['cantiere'] ?? 0); della_azienda('cantieri', $k, 'Cantiere'); $kr = db()->query("SELECT * FROM v_cantieri_strade WHERE id = $k")->fetch();
     $l = str_listino_cantiere($kr); $V = [];
-    if ($l) { $st = db()->prepare('SELECT v.id, v.codice, v.descrizione, v.um, r.prezzo FROM str_listino_righe r JOIN str_voci v ON v.id = r.voce_id WHERE r.listino_id = ? AND v.attivo = 1 ORDER BY v.codice'); $st->execute([$l['id']]);
+    if ($l) { $st = db()->prepare('SELECT v.id, v.codice, v.descrizione, v.um, r.prezzo FROM listino_righe r JOIN str_voci v ON v.id = r.articolo_id WHERE r.listino_id = ? AND v.attivo = 1 ORDER BY v.codice'); $st->execute([$l['id']]);
         $V = array_map(fn($v) => ['id' => (int)$v['id'], 'nome' => $v['codice'] . ' · ' . $v['descrizione'], 'um' => $v['um'], 'prezzo' => round((float)$v['prezzo'] * (1 - (float)$l['ribasso'] / 100), 4)], $st->fetchAll()); }
     $cli = (int)$kr['committente_id'];
     json_out(['voci' => $V, 'listino' => $l ? $l['codice'] . ' · ' . $l['nome'] . ((float)$l['ribasso'] ? ' (ribasso ' . (float)$l['ribasso'] . '%)' : '') : '', 'committenteId' => $cli, 'importoStimato' => $kr['importo_stimato'] === null ? null : (float)$kr['importo_stimato']]);
@@ -6604,13 +6662,24 @@ case 'anag_dati':
         'nAllegati' => (int)$f['n_all'], 'nArticoli' => (int)$f['n_art'], 'contatti' => $cont[(int)$f['id']] ?? [], 'divisioni' => $DIVF[(int)$f['id']] ?? [], 'amm' => $AMMF[(int)$f['id']] ?? null];
     $af = [];
     $st = db()->prepare('SELECT x.* FROM articoli_fornitori x JOIN articoli a ON a.id = x.articolo_id WHERE a.azienda_id = ? ORDER BY x.preferito DESC, x.id'); $st->execute([$az]);
-    foreach ($st as $x) $af[(int)$x['articolo_id']][] = ['fornitoreId' => (int)$x['fornitore_id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'preferito' => (int)$x['preferito'], 'note' => $x['note']]
-        + ($prezzi ? ['prezzo' => $x['prezzo'] === null ? null : (float)$x['prezzo']] : []);
+    foreach ($st as $x) $af[(int)$x['articolo_id']][] = ['fornitoreId' => (int)$x['fornitore_id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'preferito' => (int)$x['preferito'], 'note' => $x['note']];
+    // prezzi (solo consultazione): listini dei fornitori in vigore oggi e ultimo prezzo d'acquisto da Project
+    $PZ = []; $UA = [];
+    if ($prezzi) {
+        $oggi = gmdate('Y-m-d');
+        $st = db()->prepare("SELECT r.articolo_id, l.fornitore_id, r.prezzo, r.um, l.id lid, l.nome, l.valido_dal, l.valido_al FROM listino_righe r JOIN listini l ON l.id = r.listino_id
+            WHERE l.azienda_id = ? AND l.tipo = 'fornitore' AND l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?) ORDER BY l.valido_dal IS NULL, l.valido_dal DESC, l.id DESC");
+        $st->execute([$az, $oggi, $oggi]);
+        foreach ($st as $x) { $k = (int)$x['articolo_id']; $f = (int)$x['fornitore_id']; if (isset($PZ[$k][$f])) continue;
+            $PZ[$k][$f] = ['fornitoreId' => $f, 'prezzo' => (float)$x['prezzo'], 'um' => $x['um'], 'listinoId' => (int)$x['lid'], 'listino' => $x['nome'], 'dal' => $x['valido_dal'], 'al' => $x['valido_al']]; }
+        $st = db()->prepare('SELECT u.* FROM articoli_ultimo_acquisto u JOIN articoli a ON a.id = u.articolo_id WHERE a.azienda_id = ?'); $st->execute([$az]);
+        foreach ($st as $x) $UA[(int)$x['articolo_id']][] = ['fornitoreId' => (int)$x['fornitore_id'], 'prezzo' => (float)$x['prezzo'], 'data' => $x['data']];
+    }
     $art = [];
     $st = db()->prepare("SELECT a.*, t.categoria, t.codice tcod, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_tecnica' AND x.ref_id = a.id) n_tec, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_sicurezza' AND x.ref_id = a.id) n_sic
         FROM articoli a JOIN articoli_tipi t ON t.id = a.tipo_id WHERE a.azienda_id = ? AND " . in_div('articoli', 'a') . " ORDER BY a.codice"); $st->execute([$az]); $AMMA = art_amm_json($az); $DIVA = anag_div_mappa('articoli');
     foreach ($st as $a) $art[] = ['id' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'categoria' => $a['categoria'], 'note' => $a['note'] ?? '',
-        'contoId' => (int)($a['conto_id'] ?? 0), 'attivo' => (int)$a['attivo'], 'dpi' => $a['tcod'] === 'DPI' ? 1 : 0, 'tipoId' => (int)$a['tipo_id'], 'movimenta' => (int)$a['movimenta'], 'descrizioneEstesa' => $a['descrizione_estesa'] ?? '', 'nTecnica' => (int)$a['n_tec'], 'nSicurezza' => (int)$a['n_sic'], 'fornitori' => $af[(int)$a['id']] ?? [], 'divisioni' => $DIVA[(int)$a['id']] ?? [], 'amm' => $AMMA[(int)$a['id']] ?? null];
+        'contoId' => (int)($a['conto_id'] ?? 0), 'attivo' => (int)$a['attivo'], 'dpi' => $a['tcod'] === 'DPI' ? 1 : 0, 'tipoId' => (int)$a['tipo_id'], 'movimenta' => (int)$a['movimenta'], 'descrizioneEstesa' => $a['descrizione_estesa'] ?? '', 'nTecnica' => (int)$a['n_tec'], 'nSicurezza' => (int)$a['n_sic'], 'fornitori' => $af[(int)$a['id']] ?? [], 'prezziFornitori' => array_values($PZ[(int)$a['id']] ?? []), 'ultimiAcquisti' => $UA[(int)$a['id']] ?? [], 'divisioni' => $DIVA[(int)$a['id']] ?? [], 'amm' => $AMMA[(int)$a['id']] ?? null];
     $d = divisione_corrente();
     $conti = [];
     if (($d['codice'] ?? '') === 'facility') { $st = db()->prepare('SELECT id, codice, descrizione, tipo, attivo FROM piano_conti WHERE azienda_id = ? ORDER BY codice'); $st->execute([$az]);
@@ -6658,14 +6727,12 @@ case 'art_salva':
         $fid = (int)$x['fornitoreId']; della_azienda('fornitori', $fid, 'Fornitore');
         if (isset($F[$fid])) errore('Lo stesso fornitore è indicato due volte: un fornitore, un codice.');
         $F[$fid] = ['codice' => testo($x['codice'] ?? '', 60, false, 'Codice del fornitore'), 'descrizione' => testo($x['descrizione'] ?? '', 200, false, 'Descrizione del fornitore'),
-            'prezzo' => $prezzi ? numero_o_null($x['prezzo'] ?? null, 'Prezzo', 99999999) : null, 'preferito' => empty($x['preferito']) ? 0 : 1, 'note' => testo($x['note'] ?? '', 255, false, 'Note')];
+            'preferito' => empty($x['preferito']) ? 0 : 1, 'note' => testo($x['note'] ?? '', 255, false, 'Note')];   // solo la codifica: i prezzi sono nei listini dei fornitori
     }
     if (count(array_filter($F, fn($x) => $x['preferito'])) > 1) errore('Indica un solo fornitore preferito.');
     $pdo = db(); $pdo->beginTransaction();
     if ($id) {
         della_azienda('articoli', $id, 'Articolo');
-        if (!$prezzi) { $st = $pdo->prepare('SELECT fornitore_id, prezzo FROM articoli_fornitori WHERE articolo_id = ?'); $st->execute([$id]);
-            foreach ($st as $r) if (isset($F[(int)$r['fornitore_id']])) $F[(int)$r['fornitore_id']]['prezzo'] = $r['prezzo']; }
         $sets = implode(', ', array_map(fn($k) => "$k = :$k", array_keys($c)));
         $pdo->prepare("UPDATE articoli SET $sets WHERE id = :id")->execute($c + ['id' => $id]);
     } else {
@@ -6675,8 +6742,8 @@ case 'art_salva':
     }
     if (isset($in['divisioni']) || empty($in['id'])) anag_div_salva('articoli', $id, $in['divisioni'] ?? [], AZ());
     $pdo->prepare('DELETE FROM articoli_fornitori WHERE articolo_id = ?')->execute([$id]);
-    $ins = $pdo->prepare('INSERT INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione, prezzo, preferito, note) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    foreach ($F as $fid => $x) $ins->execute([$id, $fid, $x['codice'], $x['descrizione'], $x['prezzo'], $x['preferito'], $x['note']]);
+    $ins = $pdo->prepare('INSERT INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione, preferito, note) VALUES (?, ?, ?, ?, ?, ?)');
+    foreach ($F as $fid => $x) $ins->execute([$id, $fid, $x['codice'], $x['descrizione'], $x['preferito'], $x['note']]);
     $pdo->commit();
     registra('articolo_salva', $c['codice']);
     json_out(['ok' => true, 'id' => $id]);
@@ -6981,7 +7048,7 @@ case 'sto_proposta_applica':
     $u = richiedi(); if (!puo($u, 'str_prestazioni', 'M') && !puo($u, 'str_costi', 'M')) errore('Non hai i permessi per modificare la contabilità.', 403); str_richiedi();
     $in = input(); $k = str_cantiere_visibile($u, (int)($in['cantiereId'] ?? 0)); $data = data_iso($in['data'] ?? '', 'data') ?: errore('Indica il giorno.');
     if (cont_validata((int)$k['id'], $data)) errore('La contabilità di questo giorno è validata: per aggiungere voci riaprila.');
-    $l = str_listino_cantiere($k); $pz = $l ? db()->prepare('SELECT prezzo FROM str_listino_righe WHERE listino_id = ? AND voce_id = ?') : null;
+    $l = str_listino_cantiere($k); $pz = $l ? db()->prepare('SELECT prezzo FROM listino_righe WHERE listino_id = ? AND articolo_id = ?') : null;
     $o = (int)db()->query("SELECT COALESCE(MAX(ordine), -1) + 1 FROM str_contabilita WHERE cantiere_id = {$k['id']} AND data = " . db()->quote($data))->fetchColumn();
     $ins = db()->prepare("INSERT INTO str_contabilita (azienda_id, cantiere_id, data, voce_id, quantita, prezzo, ribasso, listino_id, note, ordine, origine, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, 'storico', UTC_TIMESTAMP(), ?)");
     $n = 0; db()->beginTransaction();
@@ -7491,6 +7558,8 @@ function duplica_in_azienda(string $tipo, int $id, int $az, string $chi): array
     }
     if ($tipo === 'articolo') $cambia['conto_id'] = $rif('conto', $r['conto_id']);
     if ($tipo === 'listino') {
+        if ($r['tipo'] !== 'cliente') errore('Si duplicano in un\'altra azienda solo i listini dei clienti.');
+        $cambia['divisione_id'] = divisione_di($az, 'facility'); $cambia['codice'] = null;   // divisione dell'altra azienda; il codice resta libero
         $cambia['cliente_id'] = $rif('cliente', $r['cliente_id']);
         if ($r['cliente_id'] === null && $r['cantiere_id'] !== null) $cambia['cantiere_id'] = $rif('cantiere', $r['cantiere_id']);
     }
@@ -7722,7 +7791,7 @@ function prezzi_disponibili(array $q): array
     if (!empty($q['cliente_fatt_id'])) $cli = (int)$q['cliente_fatt_id'];   // il cliente di fatturazione della richiesta individua il listino
     $out = [];
     $visti = [];
-    $valido = 'l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)';
+    $valido = "l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' AND l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)';
     foreach ([['cantiere', 'l.cantiere_id = ?', $cant], ['cliente', 'l.cliente_id = ?', $cli]] as [$orig, $w, $ref]) {
         if (!$ref) continue;
         $st = db()->prepare("SELECT r.articolo_id, r.um, r.prezzo, l.id AS listino_id, l.nome AS listino, a.codice, a.descrizione FROM listino_righe r JOIN listini l ON l.id = r.listino_id
@@ -8744,7 +8813,7 @@ function ev_elenco(array $u, string $where, bool $tutti = false): array
         LEFT JOIN v_str_dip_doc x ON x.id = p.doc_id WHERE p.evento_id IN ($ids) ORDER BY d.cognome, d.nome") as $p) $P[(int)$p['evento_id']][] = $p;
     $MZ = []; foreach (db()->query("SELECT p.*, m.codice, m.targa, m.descrizione, x.data doc_data, x.scadenza doc_scad, x.prevista doc_prev FROM str_evento_mezzi p JOIN mezzi m ON m.id = p.mezzo_id LEFT JOIN v_mz_doc x ON x.id = p.doc_id WHERE p.evento_id IN ($ids) ORDER BY m.codice") as $p)
         $MZ[(int)$p['evento_id']][] = ['id' => (int)$p['mezzo_id'], 'nome' => trim($p['codice'] . ' · ' . ($p['targa'] ? $p['targa'] . ' · ' : '') . $p['descrizione']), 'esito' => $p['esito'], 'docId' => (int)($p['doc_id'] ?? 0), 'docData' => $p['doc_data'] ?? '', 'docScadenza' => $p['doc_scad'] ?? '', 'docPrevista' => $p['doc_prev'] ?? ''];
-    $K = []; foreach (db()->query("SELECT * FROM str_evento_costi WHERE evento_id IN ($ids) ORDER BY ordine, id") as $k) $K[(int)$k['evento_id']][] = ['voceId' => (int)($k['voce_id'] ?? 0), 'descrizione' => $k['descrizione'], 'um' => $k['um'], 'quantita' => (float)$k['quantita'], 'prezzo' => (float)$k['prezzo']];
+    $K = []; foreach (db()->query("SELECT * FROM str_evento_costi WHERE evento_id IN ($ids) ORDER BY ordine, id") as $k) $K[(int)$k['evento_id']][] = ['voceId' => (int)($k['articolo_id'] ?? 0), 'descrizione' => $k['descrizione'], 'um' => $k['um'], 'quantita' => (float)$k['quantita'], 'prezzo' => (float)$k['prezzo']];
     foreach (db()->query("SELECT * FROM str_evento_avvisi WHERE evento_id IN ($ids) ORDER BY id") as $a) $A[(int)$a['evento_id']][(int)$a['dipendente_id']][] = ['momento' => $a['momento'], 'canale' => $a['canale'], 'esito' => $a['esito'], 'dettaglio' => $a['dettaglio'], 'inviato' => $a['inviato']];
     $out = [];
     foreach ($E as $id => $e) {
@@ -9156,8 +9225,10 @@ function rda_dettaglio(array $u, array $r): array
         $ids = implode(',', array_map(fn($x) => (int)$x['id'], $righe));
         foreach (db()->query("SELECT * FROM rda_offerte WHERE riga_id IN ($ids)") as $o) $off[(int)$o['riga_id']][] = ['fornitoreId' => (int)$o['fornitore_id'], 'prezzo' => (float)$o['prezzo'], 'scelta' => (int)$o['scelta']];
         $aids = array_filter(array_map(fn($x) => (int)$x['articolo_id'], $righe));
-        if ($aids) foreach (db()->query('SELECT * FROM articoli_fornitori WHERE articolo_id IN (' . implode(',', $aids) . ')') as $x)
-            $codF[(int)$x['articolo_id']][(int)$x['fornitore_id']] = ['codice' => $x['codice'], 'prezzo' => $x['prezzo'] === null ? null : (float)$x['prezzo']];
+        if ($aids) foreach (db()->query('SELECT * FROM articoli_fornitori WHERE articolo_id IN (' . implode(',', $aids) . ')') as $x) {
+            $lp = listino_fornitore_prezzo((int)$x['articolo_id'], (int)$x['fornitore_id']);   // prezzo del listino del fornitore in vigore oggi
+            $codF[(int)$x['articolo_id']][(int)$x['fornitore_id']] = ['codice' => $x['codice'], 'prezzo' => $lp['prezzo'] ?? null, 'listino' => $lp['listino'] ?? ''];
+        }
     }
     $forn = [];
     if ($prezzi) { $st = db()->prepare('SELECT x.*, f.ragione_sociale FROM rda_fornitori x JOIN fornitori f ON f.id = x.fornitore_id WHERE x.rda_id = ? ORDER BY x.ordine'); $st->execute([$r['id']]);

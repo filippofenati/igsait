@@ -261,7 +261,7 @@ function sto_proposta(array $k, bool $stessaAut = false): array
     uasort($A, fn($x, $y) => count($y['r']) <=> count($x['r']));
     $A = array_slice($A, 0, 60, true);
     $l = str_listino_cantiere($k); $LP = [];
-    if ($l && $A) foreach (db()->query('SELECT voce_id, prezzo FROM str_listino_righe WHERE listino_id = ' . (int)$l['id'] . ' AND voce_id IN (' . implode(',', array_keys($A)) . ')') as $x) $LP[(int)$x['voce_id']] = (float)$x['prezzo'];
+    if ($l && $A) foreach (db()->query('SELECT articolo_id AS voce_id, prezzo FROM listino_righe WHERE listino_id = ' . (int)$l['id'] . ' AND articolo_id IN (' . implode(',', array_keys($A)) . ')') as $x) $LP[(int)$x['voce_id']] = (float)$x['prezzo'];
     $INFO = $A ? db()->query('SELECT id, codice, descrizione, descrizione_estesa, um FROM articoli WHERE id IN (' . implode(',', array_keys($A)) . ')')->fetchAll(PDO::FETCH_UNIQUE) : [];
     $out = [];
     foreach ($A as $id => $x) {

@@ -106,6 +106,10 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
     - estensioni 1:1 di un'altra tabella.
   - `creato` ha come predefinito CURRENT_TIMESTAMP (UTC). `creato_da` lo aggiunge il programma a ogni INSERT (`sql_creato_da`), non un DEFAULT con variabile di sessione, che in MariaDB non è affidabile.
   - Record precedenti: vuoti, cioè sconosciuti. ✔
+- v124 (`listini_unifica`, lib/listini.php): un'entità sola per i listini.
+  - `listini` (testata: tipo cliente o fornitore, divisione per i clienti, validità, ribasso) e `listino_righe` (articolo, um, prezzo, note), al posto di `listini` (Facility) e di `str_listini` / `str_listino_righe` (Strade).
+  - Voci dei corsi dei fornitori diventate articoli nel listino del fornitore.
+  - `articoli_fornitori` solo codifica; `articoli_ultimo_acquisto` (ultimo prezzo da Project, PK articolo + fornitore). ✔
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

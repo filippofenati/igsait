@@ -168,7 +168,7 @@ const TAB_ETICHETTE = [
     'str_prog_materiali' => 'materiali della programmazione', 'str_timbrature' => 'timbrature', 'app_dispositivi' => 'telefoni dell\'app', 'str_hr_lettere' => 'lettere di assunzione',
     'articoli' => 'articoli', 'mezzi' => 'mezzi', 'attrezzature' => 'attrezzature', 'rda' => 'richieste d\'acquisto', 'gas_movimenti' => 'movimenti del gasolio',
     'sto_cont_rapportini' => 'rapportini dello storico contabilità', 'sto_cont_righe' => 'righe dello storico contabilità', 'str_contabilita' => 'righe di contabilità',
-    'str_listino_righe' => 'righe di listino', 'canoni' => 'canoni', 'rate_fatturazione' => 'rate fatturate', 'movimenti_analitici' => 'movimenti di analitica', 'allegati' => 'documenti allegati',
+    'listino_righe' => 'righe di listino', 'listini' => 'listini', 'articoli_ultimo_acquisto' => 'ultimi prezzi d\'acquisto', 'canoni' => 'canoni', 'rate_fatturazione' => 'rate fatturate', 'movimenti_analitici' => 'movimenti di analitica', 'allegati' => 'documenti allegati',
     'utenti_accessi' => 'accessi degli utenti', 'doc_tipi_personale' => 'tipi di documento del personale', 'doc_tipi_mezzi' => 'tipi di documento dei mezzi', 'cittadinanze_lingue' => 'cittadinanze', 'divisioni_funzioni' => 'funzioni delle divisioni',
 ];
 function tab_etichetta(string $t): string { return TAB_ETICHETTE[$t] ?? str_replace('_', ' ', preg_replace('/^(str_|v_)/', '', $t)); }
@@ -189,6 +189,7 @@ function vincolo_messaggio(PDOException $e): ?string
     if ($code === 4025 || str_contains($m, 'CONSTRAINT `ck_')) {
         if (preg_match('/CONSTRAINT `([^`]+)` failed/', $m, $x)) {
             if (isset(DB_CHECK[$x[1]])) return DB_CHECK[$x[1]][2];
+            if (isset(LISTINI_CHECK[$x[1]])) return LISTINI_CHECK[$x[1]];
             if (str_starts_with($x[1], 'ck_b_')) return 'Valore non valido: i campi sì/no accettano solo sì o no.';
         }
         return 'Valore non ammesso dalle regole dei dati.';

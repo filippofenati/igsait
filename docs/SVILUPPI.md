@@ -6,6 +6,32 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v197 — 06/12/2026 — Listini unificati e listini fornitori (schema 124)
+
+- `lib/listini.php` (nuovo):
+  - v124 `listini_unifica`:
+    - `listini` con `tipo`, `codice` (unico per azienda), `divisione_id`, `fornitore_id`, `ribasso`; CHECK `ck_lis_tipo`, `ck_lis_rib`;
+    - `listino_righe` con `note`, prezzo DECIMAL(14,4);
+    - `str_listini` / `str_listino_righe` → `listini` / `listino_righe`; le FK di AQ, attuativi, ODL e contabilità ripuntate con gli id nuovi;
+    - `str_forn_listino` → listini fornitore e articoli SER; `str_evento_costi.voce_id` → `articolo_id`;
+    - `articoli_fornitori.prezzo` / `data_prezzo` → `articoli_ultimo_acquisto`;
+    - copia in `allegati/archivio/listini_v124.json.p7m`;
+  - funzioni `listino_mio`, `listino_fornitore_prezzo`, `listino_stato`.
+- `api.php`:
+  - nuovi endpoint `lf_dati`, `lf_listino`, `lf_articoli`, `lf_salva` (controllo dei periodi sovrapposti per articolo e fornitore), `lf_elimina`;
+  - listini Facility e Strade sulla testata unica, filtrati per tipo e divisione;
+  - `anag_dati`: `prezziFornitori` e `ultimiAcquisti` per articolo;
+  - `art_salva`: solo la codifica;
+  - RdA: prezzo dal listino in vigore;
+  - `str_forn_listino` letto dai listini; tolto `str_forn_listino_salva`.
+- Funzione `listini_fornitori` in Facility e Strade (area Acquisti), con il livello di base calcolato in `permessi_div`.
+- `lib/prjimporta.php`: l'ultimo prezzo va in `articoli_ultimo_acquisto`; su `articoli_fornitori` solo la codifica.
+- `lib/strade.php`, `lib/stocont.php`, `lib/integrita.php`: tabelle nuove.
+- `assets/app.js`:
+  - vista `lisforn` (`lfApri`, `lfEditor`, `lfImporta`);
+  - `artPrezziHtml` nella scheda articolo;
+  - corsi: `flApri` apre i listini fornitori.
+
 ### v196 — 06/12/2026 — Utente delle anomalie
 
 - `anom_dati`: `utente` (`creato_da`; per i record di prima `segnalato_da`, o «sistema» se GPS) e `utenteNome` (da `utenti`).
@@ -1154,6 +1180,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v194 | 05/12/2026 | 122 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/funzdiv.php |
 | v195 | 06/12/2026 | 123 | api.php, index.html, lib/app.php, lib/core.php, lib/riorganizza.php, lib/squadretipo.php, lib/vincoli.php |
 | v196 | 06/12/2026 | 123 | api.php, assets/app.js, index.html, lib/core.php |
+| v197 | 06/12/2026 | 124 | api.php, assets/app.js, index.html, lib/core.php, lib/funzdiv.php, lib/integrita.php, lib/listini.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php, lib/vincoli.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

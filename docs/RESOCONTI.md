@@ -2,6 +2,40 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v197 — 06/12/2026 — Listini fornitori a parte; listini clienti e fornitori in un'unica struttura
+
+**Come sono organizzati ora i listini nel database**
+- **Una sola testata** (`listini`) per tutti i listini.
+  - Tipo: cliente o fornitore.
+  - Cliente (o committente), fornitore, cantiere facoltativo per i clienti.
+  - Divisione per i listini dei clienti; i listini dei fornitori valgono per tutte le divisioni.
+  - Codice facoltativo, nome, ribasso (elenchi prezzi dei committenti), **valido dal / al**, attivo.
+- **Una sola tabella di righe** (`listino_righe`): articolo, unità di misura, prezzo, note. Ogni riga è riferita all'articolo.
+- **Sull'articolo resta solo la codifica del fornitore**: codice e descrizione con cui il fornitore chiama l'articolo, preferito, note. Senza prezzi.
+- I due listini clienti di prima sono ora nella stessa struttura, senza perdere dati.
+  - Facility: 2 listini, con righe, cliente o cantiere e validità.
+  - Strade: l'elenco prezzi del committente con il ribasso, 131 righe, ancora collegato al suo attuativo.
+- Una copia dei dati spostati è archiviata e cifrata.
+
+**Nuova funzione: Acquisti → Listini fornitori** (in entrambe le divisioni)
+- Elenco dei listini con fornitore, validità, numero di articoli e stato (in vigore, futuro, scaduto, non attivo), con filtri.
+- Scheda del listino:
+  - fornitore, codice, nome, valido dal (obbligatorio) e al, note;
+  - righe con articolo, codice del fornitore, unità di misura, prezzo e note.
+- Per aggiungere articoli:
+  - uno per volta;
+  - tutti quelli che hanno la codifica del fornitore;
+  - **da Excel**, con le colonne «codice» (il nostro) oppure «codice fornitore», e «prezzo». Dice quali codici non ha trovato.
+- **«Nuova versione»**: copia il listino con gli stessi prezzi, per un nuovo periodo.
+- Blocco: lo stesso articolo non può avere due prezzi validi nello stesso periodo per lo stesso fornitore.
+- Permesso nuovo «Listini fornitori» in Ruoli e permessi. Di base ce l'ha chi gestisce le anagrafiche degli acquisti e vede i prezzi dei fornitori.
+
+**Dove si usano i prezzi**
+- **Scheda dell'articolo**: tabella «Prezzi dei fornitori» in sola lettura, con il prezzo del listino in vigore oggi (con il collegamento al listino) e l'ultimo prezzo d'acquisto da Project.
+- **Confronto offerte delle RdA**: propone il prezzo del listino del fornitore in vigore.
+- **Corsi**: le voci di costo vengono dal listino del fornitore. Il pulsante «Listino del fornitore» apre la nuova pagina.
+- **Ultimi prezzi d'acquisto da Project** (6.093, di 329 fornitori): sono a parte, in sola consultazione, come concordato. L'importazione da Project li aggiorna lì.
+
 ## v196 — 06/12/2026 — Anomalie dei mezzi: utente che ha creato l'anomalia
 
 - Nell'elenco «Anomalie dei mezzi» c'è la colonna **«Creata dall'utente»**: nome e utente di chi ha inserito l'anomalia, dal gestionale o dall'app. Si può anche cercare.

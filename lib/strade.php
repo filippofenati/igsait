@@ -99,15 +99,16 @@ function str_importa_listino(int $az, array $d, string $chi): array
     $cod = mb_substr(trim((string)($d['codice'] ?? '')), 0, 40); if ($cod === '') errore('Indica il codice del listino.');
     $n = ['voci_nuove' => 0, 'voci_aggiornate' => 0, 'prezzi' => 0, 'collegati' => 0];
     $pdo->beginTransaction();
-    $st = $pdo->prepare('SELECT id FROM str_listini WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $cod]); $lid = (int)$st->fetchColumn();
+    $st = $pdo->prepare("SELECT id, tipo FROM listini WHERE azienda_id = ? AND codice = ?"); $st->execute([$az, $cod]); $lx = $st->fetch(); $lid = (int)($lx['id'] ?? 0);
+    if ($lx && $lx['tipo'] !== 'cliente') errore("Il codice $cod è già usato da un listino fornitore.");
     $comm = (int)($d['committenteId'] ?? 0) ?: null;
-    if ($lid) $pdo->prepare('UPDATE str_listini SET nome = ?, aggiornato = ?, aggiornato_da = ? WHERE id = ?')->execute([mb_substr((string)($d['nome'] ?? $cod), 0, 200), $ora, $chi, $lid]);
-    else { $pdo->prepare('INSERT INTO str_listini (azienda_id, codice, nome, committente_id, ribasso, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$az, $cod, mb_substr((string)($d['nome'] ?? $cod), 0, 200), $comm, (float)($d['ribasso'] ?? 0), (string)($d['note'] ?? ''), $ora, $chi]); $lid = (int)$pdo->lastInsertId(); }
+    if ($lid) $pdo->prepare('UPDATE listini SET nome = ?, aggiornato = ?, aggiornato_da = ? WHERE id = ?')->execute([mb_substr((string)($d['nome'] ?? $cod), 0, 200), $ora, $chi, $lid]);
+    else { $pdo->prepare("INSERT INTO listini (tipo, divisione_id, azienda_id, codice, nome, cliente_id, ribasso, note, aggiornato, aggiornato_da) VALUES ('cliente', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        ->execute([divisione_di($az, 'strade'), $az, $cod, mb_substr((string)($d['nome'] ?? $cod), 0, 200), $comm, (float)($d['ribasso'] ?? 0), (string)($d['note'] ?? ''), $ora, $chi]); $lid = (int)$pdo->lastInsertId(); }
     // le voci sono articoli di tipologia «Articoli contabilità»
     $sv = $pdo->prepare('SELECT id FROM articoli WHERE azienda_id = ? AND codice = ?');
     $uv = $pdo->prepare("UPDATE articoli SET descrizione = IF(CHAR_LENGTH(?) > 0, ?, descrizione), descrizione_estesa = IF(CHAR_LENGTH(?) > 0, ?, descrizione_estesa), um = IF(CHAR_LENGTH(?) > 0, ?, um), aggiornato = ?, aggiornato_da = ? WHERE id = ?");
-    $ir = $pdo->prepare('INSERT INTO str_listino_righe (listino_id, voce_id, prezzo) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo)');
+    $ir = $pdo->prepare('INSERT INTO listino_righe (listino_id, articolo_id, um, prezzo) SELECT ?, id, um, ? FROM articoli WHERE id = ? ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo)');
     foreach ((array)($d['righe'] ?? []) as $r) {
         $r = array_values((array)$r); $vc = mb_substr(trim((string)($r[0] ?? '')), 0, 40); if ($vc === '') continue;
         $ds = trim((string)($r[1] ?? '')); $um = mb_substr(strtoupper(trim((string)($r[2] ?? ''))), 0, 12);
@@ -115,7 +116,7 @@ function str_importa_listino(int $az, array $d, string $chi): array
         $sv->execute([$az, $vc]); $vid = (int)$sv->fetchColumn();
         if ($vid) { [$b, $e] = $ds !== '' ? art_descrizioni($ds) : ['', null]; $uv->execute([$b, $b, $ds, $e, $um, mb_substr($um, 0, 10), $ora, $chi, $vid]); $n['voci_aggiornate']++; }
         else { $vid = art_voce_crea($az, $vc, $ds !== '' ? $ds : $vc, $um, $chi); $n['voci_nuove']++; }
-        if ($pz !== null) { $ir->execute([$lid, $vid, round($pz, 4)]); $n['prezzi']++; }
+        if ($pz !== null) { $ir->execute([$lid, round($pz, 4), $vid]); $n['prezzi']++; }
     }
     foreach ((array)($d['collega'] ?? []) as $c) {
         $tp = (string)($c['tipo'] ?? ''); if (!isset(STR_TABELLE[$tp])) continue;
@@ -130,7 +131,7 @@ function str_importa_listino(int $az, array $d, string $chi): array
 function str_listino_cantiere(array $k): ?array
 {
     foreach (['odl', 'att', 'aq'] as $tp) if (!empty($k[$tp . '_id'])) {
-        $st = db()->prepare('SELECT l.*, ? AS da_tipo, x.codice AS da_codice FROM ' . STR_TABELLE[$tp] . ' x JOIN str_listini l ON l.id = x.listino_id WHERE x.id = ?'); $st->execute([$tp, $k[$tp . '_id']]);
+        $st = db()->prepare('SELECT l.*, ? AS da_tipo, x.codice AS da_codice FROM ' . STR_TABELLE[$tp] . ' x JOIN listini l ON l.id = x.listino_id WHERE x.id = ?'); $st->execute([$tp, $k[$tp . '_id']]);
         if ($l = $st->fetch()) return $l;
     }
     return null;
