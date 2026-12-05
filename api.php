@@ -2657,13 +2657,13 @@ case 'acc_permessi':
     $d = acc_divisione($u, (int)($_GET['divisione'] ?? 0));
     $f = [];
     $spente = [];
-    foreach (funzioni_div($d['codice']) as $k => [$nome, $tipo]) { if (funzione_spenta((int)$d['id'], $d['codice'], $k)) { $spente[] = $nome; continue; } $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo]; }
+    foreach (funzioni_div($d['codice']) as $k => [$nome, $tipo]) { if (funzione_spenta((int)$d['id'], $d['codice'], $k)) { $spente[] = $nome; continue; } $f[] = ['chiave' => $k, 'nome' => $nome, 'tipo' => $tipo, 'area' => funz_area($k)]; }
     $st = db()->prepare('SELECT ruolo, COUNT(*) n FROM utenti_accessi WHERE divisione_id = ? GROUP BY ruolo'); $st->execute([$d['id']]);
     $nUt = array_column($st->fetchAll(), 'n', 'ruolo');
     $ruoli = [];
     $SA = colonna_esiste('ruoli_div', 'solo_app') ? ruoli_solo_app((int)$d['id']) : [];
     foreach (ruoli_div((int)$d['id']) as $c => $n) $ruoli[] = ['codice' => $c, 'nome' => $n, 'utenti' => (int)($nUt[$c] ?? 0), 'soloApp' => in_array($c, $SA, true) ? 1 : 0];
-    json_out(['divisione' => ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome']], 'funzioni' => $f, 'spente' => $spente, 'elencoRuoli' => $ruoli,
+    json_out(['divisione' => ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome']], 'funzioni' => $f, 'spente' => $spente, 'aree' => array_keys(FUNZ_AREE), 'elencoRuoli' => $ruoli,
         'ruoli' => ruoli_div((int)$d['id']), 'permessi' => (object)permessi_div((int)$d['id'])]);
 
 case 'acc_ruolo_salva':

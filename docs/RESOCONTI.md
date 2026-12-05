@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v194 — 05/12/2026 — Ruoli e permessi: una pagina per area e barre di scorrimento a vista
+
+- La tabella «Permessi per ruolo» è divisa in **pagine per area**: Anagrafiche, Contratti e commerciale, Operativo, Rilevazione ore, Personale, Mezzi, Acquisti e magazzino, Contabilità, Documenti, App. C'è anche «Tutte». Ogni pulsante dice quante funzioni contiene.
+- Le modifiche restano anche passando da una pagina all'altra: si salvano tutte insieme con «Salva permessi», che ora è sia in alto sia in basso.
+- La tabella sta in un riquadro alto quanto lo schermo:
+  - le barre di scorrimento, verticale e orizzontale, sono sempre a vista;
+  - i nomi dei ruoli in alto e la colonna delle funzioni a sinistra restano fermi mentre si scorre.
+
 ## v193 — 05/12/2026 — Funzioni delle divisioni
 
 **Come sono fatte oggi le due divisioni**

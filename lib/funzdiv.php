@@ -55,6 +55,13 @@ function funz_scelte(int $div): array
     $st = db()->prepare('SELECT funzione, attiva FROM divisioni_funzioni WHERE divisione_id = ?'); $st->execute([$div]);
     return $c[$div] = array_map('intval', array_column($st->fetchAll(), 'attiva', 'funzione'));
 }
+/** Area della funzione (quella della sua sezione) per raggruppare le pagine. */
+function funz_area(string $f): string
+{
+    $s = funz_sezione($f);
+    foreach (FUNZ_AREE as $a => $L) if (in_array($s, $L, true)) return $a;
+    return 'Altre';
+}
 /** true se la funzione (o la sua sezione) è accesa nella divisione. */
 function funzione_attiva(int $div, string $codice, string $f): bool
 {

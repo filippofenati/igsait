@@ -4356,6 +4356,7 @@ async function caricaAccPermessi(){const id=+$("acDivP").value;if(!id){$("pmBox"
   S.pm=await api("acc_permessi",undefined,"&divisione="+id);S.pmDraft=clone(S.pm.permessi);S.pmDirty=false;renderAccPermessi()}
 function renderAccPermessi(){
   const P=S.pm,R=P.elencoRuoli,d=P.divisione,altre=S.accDiv.filter(x=>x.codice===d.codice&&x.id!==d.id);
+  const pmAree=["Tutte",...[...new Set(P.funzioni.map(f=>f.area||"Altre"))].sort((x,y)=>((P.aree||[]).indexOf(x)+1||99)-((P.aree||[]).indexOf(y)+1||99))];if(!pmAree.includes(S.pmArea))S.pmArea=pmAree[1]||"Tutte";const pmArea=S.pmArea;   // una pagina per area
   const opt=(t,v)=>t!=="sezione"?`<option value="N" ${v!=="M"?"selected":""}>No</option><option value="M" ${v==="M"?"selected":""}>Sì</option>`
     :`<option value="N" ${v==="N"?"selected":""}>Nessun accesso</option><option value="L" ${v==="L"?"selected":""}>Sola lettura</option><option value="M" ${v==="M"?"selected":""}>Modifica</option>`;
   $("pmBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">Ruoli · ${esc(accDivLbl(S.accDiv.find(x=>x.id===d.id)||d))}</h2>
@@ -4367,19 +4368,22 @@ function renderAccPermessi(){
     ${R.map(r=>`<tr><td><input class="tbin" data-rln="${esc(r.codice)}" value="${esc(r.nome)}" maxlength="60" aria-label="Nome ruolo"></td><td class="note">${esc(r.codice)}</td>${d.codice==="strade"?`<td><input type="checkbox" data-rlapp="${esc(r.codice)}" ${r.soloApp?"checked":""} data-libero="1" title="Entra solo dall'app (salva il ruolo per applicare)"></td>`:""}<td class="num">${r.utenti}</td>
       <td style="text-align:right;white-space:nowrap"><button class="btn small" data-rls="${esc(r.codice)}" type="button">Salva</button> <button class="btn small danger" data-rld="${esc(r.codice)}" type="button" ${r.utenti?`disabled title="Assegnato a ${r.utenti} utenti"`:""}>Elimina</button></td></tr>`).join("")}
     <tr><td><input class="tbin" data-rln="" placeholder="Nuovo ruolo, es. Capo cantiere" maxlength="60" aria-label="Nuovo ruolo"></td><td></td>${d.codice==="strade"?`<td><input type="checkbox" data-rlapp="" data-libero="1" title="Entra solo dall'app"></td>`:""}<td></td><td style="text-align:right"><button class="btn small primary" data-rls="" type="button">Aggiungi</button></td></tr></table></div>
-  <div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">Permessi per ruolo</h2>${P.funzioni.length?`<button class="btn primary" id="pmSave" type="button" ${S.pmDirty?"":"disabled"}>Salva permessi</button>`:""}</div>
-    ${P.funzioni.length?`<p class="note"><b>Nessun accesso</b>: la sezione non compare; <b>Sola lettura</b>: la vede senza modificare; <b>Modifica</b>. Le azioni sono Sì/No.</p>
-    <div style="overflow:auto"><table class="simple perm"><tr><th>Funzione</th>${R.map(r=>`<th>${esc(r.nome)}</th>`).join("")}</tr>
-    ${P.funzioni.map(f=>`<tr class="${f.tipo}"><td>${f.tipo==="azione"?"↳ ":f.tipo==="app"?"📱 ":""}${esc(f.nome)}</td>${R.map(r=>{const v=(S.pmDraft[r.codice]||{})[f.chiave]||"N";return `<td><select data-pr="${esc(r.codice)}" data-pf="${f.chiave}" class="lv-${v}" data-nosearch="1">${opt(f.tipo,v)}</select></td>`}).join("")}</tr>`).join("")}</table></div>`
+  <div class="card"><div class="rowflex"><h2 style="margin:0">Permessi per ruolo</h2>${P.funzioni.length?`<button class="btn primary" data-pmsave="1" type="button" ${S.pmDirty?"":"disabled"}>Salva permessi</button>`:""}</div>
+    ${P.funzioni.length?`<p class="note"><b>Nessun accesso</b>: la sezione non compare; <b>Sola lettura</b>: la vede senza modificare; <b>Modifica</b>. Le azioni sono Sì/No. Le modifiche restano anche passando da una pagina all'altra: salva quando hai finito.</p>
+    <div class="actions" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin:6px 0">${pmAree.map(a=>`<button type="button" class="btn small${a===pmArea?" primary":""}" data-pmarea="${esc(a)}">${esc(a)} <span class="note" style="color:inherit">(${a==="Tutte"?P.funzioni.length:P.funzioni.filter(f=>f.area===a).length})</span></button>`).join("")}</div>
+    <div class="perm-scroll"><table class="simple perm"><thead><tr><th>Funzione</th>${R.map(r=>`<th>${esc(r.nome)}</th>`).join("")}</tr></thead><tbody>
+    ${P.funzioni.filter(f=>pmArea==="Tutte"||f.area===pmArea).map(f=>`<tr class="${f.tipo}"><td>${f.tipo==="azione"?"↳ ":f.tipo==="app"?"📱 ":""}${esc(f.nome)}</td>${R.map(r=>{const v=(S.pmDraft[r.codice]||{})[f.chiave]||"N";return `<td><select data-pr="${esc(r.codice)}" data-pf="${f.chiave}" class="lv-${v}" data-nosearch="1">${opt(f.tipo,v)}</select></td>`}).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="actions" style="margin-top:8px"><button class="btn primary" data-pmsave="1" type="button" ${S.pmDirty?"":"disabled"}>Salva permessi</button></div>`
     :`<p class="note">Le funzioni della divisione ${esc(d.nome)} saranno aggiunte con i programmi dedicati. Per ora i ruoli servono ad assegnare gli utenti e a costruire il <b>flusso autorizzativo degli acquisti</b>.</p>`}</div>`;
 }
-$("pmBox").addEventListener("change",e=>{const t=e.target;if(!t.dataset.pr)return;S.pmDraft[t.dataset.pr]=S.pmDraft[t.dataset.pr]||{};S.pmDraft[t.dataset.pr][t.dataset.pf]=t.value;t.className="lv-"+t.value;S.pmDirty=true;$("pmSave").disabled=false});
+$("pmBox").addEventListener("change",e=>{const t=e.target;if(!t.dataset.pr)return;S.pmDraft[t.dataset.pr]=S.pmDraft[t.dataset.pr]||{};S.pmDraft[t.dataset.pr][t.dataset.pf]=t.value;t.className="lv-"+t.value;S.pmDirty=true;document.querySelectorAll("[data-pmsave]").forEach(x=>x.disabled=false)});
 $("pmBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const div=S.pm.divisione.id;
   try{
     if(b.dataset.rls!==undefined){const c=b.dataset.rls,nome=document.querySelector(`[data-rln="${CSS.escape(c)}"]`).value.trim();if(!nome){toast("Scrivi il nome del ruolo");return}
       const sa=document.querySelector(`[data-rlapp="${CSS.escape(c)}"]`);await api("acc_ruolo_salva",{divisioneId:div,codice:c,nome,soloApp:sa&&sa.checked?1:0});toast(c?"Ruolo rinominato":`Ruolo "${nome}" creato`);caricaAccPermessi()}
     if(b.dataset.rld){if(!(await ask("Eliminare il ruolo e i suoi permessi?","Elimina")))return;await api("acc_ruolo_elimina",{divisioneId:div,codice:b.dataset.rld});toast("Ruolo eliminato");caricaAccPermessi()}
-    if(b.id==="pmSave"){await api("acc_permessi_salva",{divisioneId:div,permessi:S.pmDraft});S.pmDirty=false;toast("Permessi salvati: valgono dal prossimo accesso (o ricaricando la pagina)");caricaAccPermessi()}
+    if(b.dataset.pmarea){S.pmArea=b.dataset.pmarea;renderAccPermessi();return}
+    if(b.dataset.pmsave){await api("acc_permessi_salva",{divisioneId:div,permessi:S.pmDraft});S.pmDirty=false;toast("Permessi salvati: valgono dal prossimo accesso (o ricaricando la pagina)");caricaAccPermessi()}
     if(b.id==="pmCopia"){const da=S.accDiv.find(x=>x.id===+$("pmCopiaDa").value);if(!(await ask(`Copiare ruoli e permessi da ${accDivLbl(da)}? I ruoli con lo stesso codice vengono aggiornati, gli altri restano.`,"Copia")))return;
       await api("acc_ruoli_copia",{daId:da.id,aId:div});toast("Ruoli e permessi copiati");await accStruttura();caricaAccPermessi()}
   }catch(err){toast(err.message,7000)}});

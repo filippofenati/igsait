@@ -401,6 +401,13 @@ table.cal thead tr.gtc .tc{margin-right:18px}table.cal thead tr.gtc .tc b{font-w
 table.perm select{font-size:12.5px;padding:3px 6px;border-radius:5px;border:1px solid var(--line)}
 table.perm select.lv-N{background:#fbe3e1;color:#a1271d}table.perm select.lv-L{background:#fff1cc;color:#7a5200}table.perm select.lv-M{background:#e8f1ea;color:#24613a}
 table.perm tr.azione td:first-child{padding-left:22px;color:var(--muted)}
+/* permessi per ruolo: riquadro alto quanto lo schermo, con le barre di scorrimento sempre a vista; intestazione e prima colonna ferme */
+.perm-scroll{max-height:calc(100vh - 190px);overflow:auto;border:1px solid var(--line);border-radius:8px;scrollbar-gutter:stable}
+.perm-scroll::-webkit-scrollbar{width:12px;height:12px}.perm-scroll::-webkit-scrollbar-thumb{background:#b7c0c9;border-radius:6px}.perm-scroll::-webkit-scrollbar-track{background:#eef1f4}
+.perm-scroll table.perm{margin:0;border-collapse:separate;border-spacing:0}
+.perm-scroll table.perm thead th{position:sticky;top:0;z-index:2;background:#fff;box-shadow:0 1px 0 var(--line)}
+.perm-scroll table.perm td:first-child,.perm-scroll table.perm th:first-child{position:sticky;left:0;z-index:1;background:#fff;min-width:240px;max-width:300px;box-shadow:1px 0 0 var(--line)}
+.perm-scroll table.perm thead th:first-child{z-index:3}
 body.sola-lettura .sticky-save{display:none}
 
 /* v21: ore paghe */

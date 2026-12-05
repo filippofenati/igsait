@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v194 — 05/12/2026 — Ruoli e permessi a pagine
+
+- `acc_permessi`: ogni funzione ha la sua `area` (`funz_area`, da `FUNZ_AREE`); in più l'ordine delle aree (`aree`).
+- `renderAccPermessi`:
+  - pulsanti `data-pmarea` (stato in `S.pmArea`);
+  - «Salva permessi» in alto e in basso (`data-pmsave`).
+- `assets/app.css`: `.perm-scroll` (riquadro alto quanto lo schermo, barre di scorrimento a vista, intestazione e prima colonna ferme).
+
 ### v193 — 05/12/2026 — Funzioni delle divisioni (schema 122)
 
 - `lib/funzdiv.php` (nuovo):
@@ -1120,6 +1128,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v191 | 05/12/2026 | 121 | aggiorna.php, api.php, assets/app.js, assets/xlsx, pdf-lib, leaflet, index.html, lib/core.php, lib/integrita.php, lib/presenze.php, lib/riorganizza.php, lib/vincoli.php |
 | v192 | 05/12/2026 | 121 | aggiorna.php, api.php, app/ (1.8.0), index.html, lib/app.php, lib/backup_cifra.php, lib/backup_db.php, lib/core.php |
 | v193 | 05/12/2026 | 122 | api.php, assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/riorganizza.php, lib/vincoli.php |
+| v194 | 05/12/2026 | 122 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/funzdiv.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
