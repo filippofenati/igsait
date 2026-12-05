@@ -8,6 +8,11 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
 - **Toccando una foto si apre a schermo intero** su fondo nero. Si ingrandisce con **due dita** o con un **doppio tocco**, e da ingrandita si sposta col dito. Si passa alla foto successiva scorrendo di lato o con le frecce ‹ ›, e si chiude con ✕.
 - Le foto restano salvate a 1600 pixel, quindi ingrandendole si leggono anche i dettagli.
 
+## v185.1 — 05/12/2026 — Utente filippo.fenati di nuovo nel gestionale
+
+- Con la v185 l'utente **filippo.fenati** era bloccato dal gestionale, perché aveva solo il ruolo Caposquadra, che ora è «solo app». Su richiesta di Filippo l'utente è diventato **amministratore generale**: entra di nuovo nel gestionale con tutti i permessi. La modifica è scritta nel registro.
+- Corretta la diagnosi remota dell'app (`aggiorna.php`, azione `app_diagnosi`): leggeva ancora la colonna «caposquadra» tolta nella v185.
+
 ## v185 — 05/12/2026 — App per ruolo con utente e password, documenti importanti, tipo dei documenti delle anagrafiche (app 1.5.0)
 
 **1) Tipo di documento negli allegati delle anagrafiche**
