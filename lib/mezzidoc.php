@@ -62,7 +62,7 @@ function mz_inizializza(int $az): void
     static $fatto = []; if (isset($fatto[$az])) return; $fatto[$az] = 1;
     if (!tabella_esiste('doc_tipi_mezzi') || !mz_div($az)) return;
     $n = (int)db()->query("SELECT COUNT(*) FROM doc_tipi_mezzi WHERE azienda_id = $az")->fetchColumn(); if ($n >= count(MZ_DOC_TIPI_BASE)) return;
-    foreach (MZ_DOC_TIPI_BASE as $i => $t) doc_tipo_crea('mezzi', $az, $t[0], $t[1], $t[2], ($i + 1) * 10, ['rinnovo' => $t[3], 'campo_mezzo' => $t[4], 'in_riepilogo' => $t[5]]);
+    foreach (MZ_DOC_TIPI_BASE as $i => $t) doc_tipo_crea('mezzi', $az, $t[0], $t[1], $t[2], ($i + 1) * 10, ['rinnovo' => $t[3], 'campo_mezzo' => $t[4], 'in_riepilogo' => $t[5]] + (colonna_esiste('doc_tipi_mezzi', 'operai') ? ['operai' => in_array($t[0], MZ_TIPI_OPERAI, true) ? 1 : 0] : []));
 }
 function mz_div(int $az): int { return (int)db()->query("SELECT id FROM divisioni WHERE azienda_id = $az AND codice = 'strade'")->fetchColumn(); }
 /** Scrive un documento del mezzo (testata in documenti + estensione). Campi: mezzo_id | attrezzatura_id, tipo_id, data, scadenza, numero, descrizione, note, prevista, origine. */
@@ -118,7 +118,7 @@ function mz_doc_json(array $x): array
 function mz_tipo_json(array $t): array
 {
     return ['id' => (int)$t['id'], 'categoriaId' => (int)($t['categoria_id'] ?? 0), 'inApp' => (int)($t['in_app'] ?? 0), 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'campi' => array_values(array_filter(explode(',', $t['campi']))), 'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'],
-        'rinnovo' => $t['rinnovo'], 'campoMezzo' => $t['campo_mezzo'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']];
+        'rinnovo' => $t['rinnovo'], 'campoMezzo' => $t['campo_mezzo'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'operai' => (int)($t['operai'] ?? 0), 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']];
 }
 
 /** Piano di importazione dei documenti dei mezzi (come per il personale): documenti nuovi o file aggiunti, date precedenti nello storico; manuali nella gestione documentale per modello. */

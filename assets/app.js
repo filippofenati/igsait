@@ -7965,9 +7965,9 @@ async function mzRicarica(){const D=S.mzEd;S.mzCambiato=1;try{const r=await api(
 function renderMzConf(){const P=S.mz,E=S.mzTEd,CAMPI={data:"data",scadenza:"scadenza",prevista:"data prevista",numero:"numero",stato:"stato",descrizione:"descrizione"};
   $("srsBox").innerHTML=`<div class="card mzwrap" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">Tipi di documento dei mezzi</h2><button class="btn back" type="button" id="mzConfBack">← Mezzi e attrezzature</button></div>
    <p class="note">Ogni tipo è un documento distinto (libretto, bollo, revisione, tachigrafo, assicurazione…); il <b>gruppo</b> serve solo a ordinarli nella scheda e nei filtri. «Si aggiorna»: un solo documento con le date che cambiano (le precedenti nello storico); «nuovo»: un documento nuovo ogni volta. La scadenza collegata aggiorna la scheda del mezzo.</p>
-   <table class="simple" style="width:100%"><thead><tr><th>Gruppo</th><th>Tipo</th><th>Rinnovo</th><th>Scadenza del mezzo</th><th>Validità</th><th>Riepilogo</th><th>Attivo</th><th></th></tr></thead><tbody>
-   ${P.tipi.map(t=>`<tr><td>${esc(t.gruppo)}</td><td><b>${esc(t.nome)}</b></td><td>${t.rinnovo==="aggiorna"?"↻ si aggiorna":"＋ nuovo"}</td><td>${esc(P.campiScadenza[t.campoMezzo]||"")}</td><td>${t.validitaMesi?t.validitaMesi+" mesi":""}</td><td>${t.inRiepilogo?"✓":""}</td><td>${t.attivo?"✓":"—"}</td><td><button class="btn small" type="button" data-mzted="${t.id}">Modifica</button></td></tr>
-     ${E&&E.id===t.id?`<tr><td colspan="8">${mzTipoForm()}</td></tr>`:""}`).join("")}</tbody></table>
+   <table class="simple" style="width:100%"><thead><tr><th>Gruppo</th><th>Tipo</th><th>Rinnovo</th><th>Scadenza del mezzo</th><th>Validità</th><th>Riepilogo</th><th>📱 App</th><th>Attivo</th><th></th></tr></thead><tbody>
+   ${P.tipi.map(t=>`<tr><td>${esc(t.gruppo)}</td><td><b>${esc(t.nome)}</b></td><td>${t.rinnovo==="aggiorna"?"↻ si aggiorna":"＋ nuovo"}</td><td>${esc(P.campiScadenza[t.campoMezzo]||"")}</td><td>${t.validitaMesi?t.validitaMesi+" mesi":""}</td><td>${t.inRiepilogo?"✓":""}</td><td>${t.operai?"📱":""}</td><td>${t.attivo?"✓":"—"}</td><td><button class="btn small" type="button" data-mzted="${t.id}">Modifica</button></td></tr>
+     ${E&&E.id===t.id?`<tr><td colspan="9">${mzTipoForm()}</td></tr>`:""}`).join("")}</tbody></table>
    ${E&&!E.id?mzTipoForm():`<button class="btn" type="button" id="mzTNuovo" style="margin-top:8px">+ Nuovo tipo</button>`}</div>`;
   function mzTipoForm(){return `<form id="mzTForm" class="frm" style="border:2px solid var(--accent);border-radius:10px;padding:10px;margin:6px 0">
     <label>Nome<input id="mztNome" value="${esc(E.nome)}" required maxlength="120"></label><label>Gruppo<input id="mztGr" value="${esc(E.gruppo)}" list="mztGrL" maxlength="40"><datalist id="mztGrL">${[...new Set(P.tipi.map(t=>t.gruppo))].map(g=>`<option value="${esc(g)}">`).join("")}</datalist></label>
@@ -7975,7 +7975,7 @@ function renderMzConf(){const P=S.mz,E=S.mzTEd,CAMPI={data:"data",scadenza:"scad
     <label>Scadenza della scheda del mezzo<select id="mztCm" data-nosearch="1"><option value="">nessuna</option>${Object.entries(P.campiScadenza).map(([k,v])=>`<option value="${k}" ${k===E.campoMezzo?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
     <label>Validità (mesi)<input id="mztVal" inputmode="numeric" value="${E.validitaMesi||""}"></label><label>Ordine<input id="mztOrd" inputmode="numeric" value="${E.ordine||0}"></label>
     <div class="wide flchk"><b style="font-size:13px">Campi</b> ${Object.entries(CAMPI).map(([k,v])=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-mztc="${k}" ${E.campi.includes(k)?"checked":""}> ${v}</label>`).join("")}</div>
-    <label class="chk" style="flex-direction:row"><input type="checkbox" id="mztRiep" ${E.inRiepilogo?"checked":""}> colonna nel riepilogo</label><label class="chk" style="flex-direction:row"><input type="checkbox" id="mztAtt" ${E.attivo?"checked":""}> attivo</label>
+    <label class="chk" style="flex-direction:row"><input type="checkbox" id="mztRiep" ${E.inRiepilogo?"checked":""}> colonna nel riepilogo</label><label class="chk" style="flex-direction:row" title="Gli operai vedono i documenti di questo tipo nell'app, nella scheda del mezzo o dell'attrezzatura"><input type="checkbox" id="mztOp" ${E.operai?"checked":""}> 📱 visibile agli operai nell'app</label><label class="chk" style="flex-direction:row"><input type="checkbox" id="mztAtt" ${E.attivo?"checked":""}> attivo</label>
     <div class="actions wide">${E.id?`<button class="btn danger" type="button" id="mztDel">Elimina</button>`:""}<button class="btn" type="button" id="mztAnn">Annulla</button><button class="btn primary" type="submit">Salva</button></div></form>`}}
 /* eventi: tutti dentro le aree .mzwrap (riepilogo, documenti della scheda, tipi di documento) */
 const mzIn=e=>e.target.closest&&e.target.closest(".mzwrap");
@@ -8006,7 +8006,7 @@ document.addEventListener("click",async e=>{if(!mzIn(e))return;const b=e.target.
 document.addEventListener("submit",async e=>{if(!mzIn(e))return;e.preventDefault();e.stopPropagation();const D=S.mzEd;
   try{
     if(e.target.id==="mzTForm"){const E=S.mzTEd,v=id=>$(id).value;
-      await api("str_mztipo_salva",{id:E.id,nome:v("mztNome"),gruppo:v("mztGr"),rinnovo:v("mztRin"),campoMezzo:v("mztCm"),validitaMesi:+v("mztVal")||0,ordine:+v("mztOrd")||0,campi:[...document.querySelectorAll("[data-mztc]:checked")].map(x=>x.dataset.mztc),inRiepilogo:$("mztRiep").checked?1:0,attivo:$("mztAtt").checked?1:0});
+      await api("str_mztipo_salva",{id:E.id,nome:v("mztNome"),gruppo:v("mztGr"),rinnovo:v("mztRin"),campoMezzo:v("mztCm"),validitaMesi:+v("mztVal")||0,ordine:+v("mztOrd")||0,campi:[...document.querySelectorAll("[data-mztc]:checked")].map(x=>x.dataset.mztc),operai:$("mztOp").checked?1:0,inRiepilogo:$("mztRiep").checked?1:0,attivo:$("mztAtt").checked?1:0});
       S.mzTEd=null;await mzConfCarica();toast("Tipo salvato");return}
     if(e.target.id==="mzDocForm"){mzLeggiDoc();const X=S.mzDoc;
       if((X.rinnovo||X.rinnovoDa)&&!X.data&&!X.scadenza){toast("Inserisci la nuova data o la nuova scadenza.");return}

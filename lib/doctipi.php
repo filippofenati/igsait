@@ -15,7 +15,9 @@ if (!defined('PREVISTO')) exit;
 
 const DOC_RADICI = ['personale' => 'Personale', 'mezzi' => 'Mezzi e attrezzature'];
 const DOC_EXT = ['personale' => ['doc_tipi_personale', ['speciale', 'campi', 'validita_mesi', 'rinnovo', 'sensibile', 'in_riepilogo', 'occorrente']],
-    'mezzi' => ['doc_tipi_mezzi', ['campi', 'validita_mesi', 'rinnovo', 'campo_mezzo', 'in_riepilogo']]];
+    'mezzi' => ['doc_tipi_mezzi', ['campi', 'validita_mesi', 'rinnovo', 'campo_mezzo', 'in_riepilogo', 'operai']]];
+/** Tipi dei documenti dei mezzi che gli operai vedono nell'app (scheda del mezzo o dell'attrezzatura), all'inizio; poi si cambia nel tipo. */
+const MZ_TIPI_OPERAI = ['libretto', 'assicurazione', 'revisione', 'tachigrafo', 'autorizzazioni', 'verifica_gru', 'registro_controllo', 'ce', 'manuale'];
 
 /** Divisione in cui stanno i tipi di documento dell'azienda: la Strade (o la prima divisione). */
 function doc_div_tipi(int $az): int
@@ -180,10 +182,22 @@ function doc_tipi_unifica(PDO $pdo, string $T): void
     }
     doc_tipi_viste($pdo);
 }
+/** v118: documenti dei mezzi e delle attrezzature nell'app (scheda con manuali e documenti): quali tipi vedono gli operai, funzione dell'app per ruolo. */
+function doc_tipi_operai(PDO $pdo, string $T): void
+{
+    if (tabella_esiste('doc_tipi_mezzi') && !colonna_esiste('doc_tipi_mezzi', 'operai')) {
+        $pdo->exec('ALTER TABLE doc_tipi_mezzi ADD operai TINYINT(1) NOT NULL DEFAULT 0');
+        $pdo->exec("UPDATE doc_tipi_mezzi SET operai = 1 WHERE codice IN ('" . implode("','", MZ_TIPI_OPERAI) . "')");
+    }
+    $ins = $pdo->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
+    foreach ($pdo->query("SELECT r.divisione_id, r.codice FROM ruoli_div r JOIN divisioni d ON d.id = r.divisione_id WHERE d.codice = 'strade'")->fetchAll() as $r)
+        $ins->execute([$r['divisione_id'], $r['codice'], 'app_mezzi', PERMESSI_DEFAULT_STRADE[$r['codice']]['app_mezzi'] ?? 'N']);
+    doc_tipi_viste($pdo);
+}
 function doc_tipi_viste(PDO $pdo): void
 {
     $pdo->exec("CREATE OR REPLACE VIEW str_doc_tipi AS SELECT t.id, t.azienda_id, t.codice, c.nome, COALESCE(p.nome, '') AS gruppo, t.speciale, t.campi, t.validita_mesi, t.rinnovo, t.sensibile, t.in_riepilogo,
         COALESCE(p.ordine, 0) * 1000 + c.ordine AS ordine, c.attivo, t.categoria_id, t.occorrente, (c.in_app = 1 OR p.in_app = 1 OR COALESCE(g.in_app, 0) = 1) AS in_app FROM doc_tipi_personale t JOIN doc_categorie c ON c.id = t.categoria_id LEFT JOIN doc_categorie p ON p.id = c.padre_id LEFT JOIN doc_categorie g ON g.id = p.padre_id");
-    $pdo->exec("CREATE OR REPLACE VIEW mezzi_doc_tipi AS SELECT t.id, t.azienda_id, t.codice, c.nome, COALESCE(p.nome, '') AS gruppo, t.campi, t.validita_mesi, t.rinnovo, t.campo_mezzo, t.in_riepilogo,
+    $pdo->exec("CREATE OR REPLACE VIEW mezzi_doc_tipi AS SELECT t.id, t.azienda_id, t.codice, c.nome, COALESCE(p.nome, '') AS gruppo, t.campi, t.validita_mesi, t.rinnovo, t.campo_mezzo, t.in_riepilogo, " . (colonna_esiste('doc_tipi_mezzi', 'operai') ? 't.operai,' : '0 AS operai,') . "
         COALESCE(p.ordine, 0) * 1000 + c.ordine AS ordine, c.attivo, t.categoria_id, (c.in_app = 1 OR p.in_app = 1 OR COALESCE(g.in_app, 0) = 1) AS in_app FROM doc_tipi_mezzi t JOIN doc_categorie c ON c.id = t.categoria_id LEFT JOIN doc_categorie p ON p.id = c.padre_id LEFT JOIN doc_categorie g ON g.id = p.padre_id");
 }

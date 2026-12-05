@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.5.0";
+const VERSIONE = "1.6.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -258,6 +258,7 @@ function home() {
   h += `</div><div class="griglia">
     ${ha("programmazione") ? `<button class="big chiaro" id="squ"><span class="ic">📅</span>La mia programmazione</button>` : ""}
     ${ha("documenti") ? `<button class="big chiaro" id="dimp" style="${nuovi.length ? "border:3px solid #b3261e" : ""}"><span class="ic">📚</span>Documenti importanti${nuovi.length ? `<small class="ko">📢 ${nuovi.length}</small>` : ""}</button>` : ""}
+    ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
     ${ha("timbratura") ? `<button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>` : ""}
     <button class="big chiaro" id="imp"><span class="ic">⚙️</span>Telefono e aiuto</button></div>`;
@@ -266,7 +267,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(inizioFlusso)); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(inizioFlusso)); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -471,7 +472,7 @@ async function scaricaDocumenti() {
     const voluti = new Map(); for (const L of Object.values(S.stato.programmazione || {})) for (const s of L) for (const x of s.documenti) if (x.file) voluti.set(chiaveDoc(s.id, x), [s.id, x]);
     for (const d of (S.stato.importanti || [])) { const x = { tipo: "importante", id: d.id, nome: d.nome }; voluti.set(chiaveDoc(0, x), [0, x]) }   // documenti importanti: sempre sul telefono (anche senza rete)
     const ci = new Set((await DB.chiavi("file")).map(String));
-    for (const k of ci) if (!voluti.has(k)) await DB.del("file", k);   // i documenti dei giorni passati si tolgono dal telefono
+    for (const k of ci) if (!voluti.has(k) && !k.startsWith("mzf-")) await DB.del("file", k);   // i manuali dei mezzi aperti restano sul telefono   // i documenti dei giorni passati si tolgono dal telefono
     for (const [k, [sid, x]] of voluti) if (!ci.has(k)) await scaricaFile(sid, x);
   } catch (x) { } finally { S.scaricando = false }
 }
@@ -716,6 +717,47 @@ async function fotoPreVista(sid) {
   $("ff").onchange = e => aggiungi([...e.target.files]); $("fg").onchange = e => aggiungi([...e.target.files]);
   const box = $("srv"); for (const a of (s.fotoPre || [])) { try { let f = await DB.get("file", "foto-pre-" + a.id); if (!f && S.online) { const r = await api("app_allegato", { q: `&tipo=allegato&id=${a.id}` }); f = { blob: await r.blob() }; await DB.put("file", f, "foto-pre-" + a.id) }
     if (f && $("srv") === box) box.insertAdjacentHTML("beforeend", `<img src="${URL.createObjectURL(f.blob)}" alt="">`) } catch (x) { } }
+}
+
+/* ---------------- mezzi e attrezzature: si cerca, si apre la scheda con i manuali d'uso e manutenzione e i documenti ---------------- */
+async function mezziDati(og, forza) {
+  let D = await kv("mz:" + og);
+  if (S.online && (forza || !D || Date.now() - (D.preso || 0) > 12 * 3600000)) try { D = await api("app_mezzi", { q: "&ogg=" + og, tempo: 60000 }); D.preso = Date.now(); await kv("mz:" + og, D) } catch (x) { }
+  return D;
+}
+async function mezziVista(og, q) {
+  const tit = og === "a" ? "Attrezzature" : "Mezzi";
+  vista(`<div class="card">${indietro()}<h1>${tit}</h1><input id="mzq" placeholder="${esc(t(og === "a" ? "cerca codice, matricola, descrizione, modello" : "cerca codice, targa, descrizione, modello"))}" value="${esc(q || (S.mzQ || {})[og] || "")}" autocomplete="off"><div id="mzl"><div class="giro"></div></div></div>`, "mezzi");
+  legaIndietro();
+  const D = await mezziDati(og); if (S.schermata !== "mezzi") return;
+  const disegna = () => {
+    const v = $("mzq").value.trim().toLowerCase(); S.mzQ = { ...(S.mzQ || {}), [og]: $("mzq").value }; const box = $("mzl"); if (!box) return;
+    if (!D) { box.innerHTML = `<p class="nota">${esc(t("Serve la rete per scaricare l'elenco la prima volta."))}</p>`; return }
+    const L = D.elenco.filter(x => !v || `${x.codice} ${x.sigla} ${x.descrizione} ${x.tipo} ${x.modello}`.toLowerCase().includes(v));
+    box.innerHTML = (L.slice(0, 60).map(x => `<button class="scelta" data-mz="${x.id}"><b class="no-tr">${esc(x.codice)}${x.sigla ? " · " + esc(x.sigla) : ""}</b><span class="nota no-tr">${esc(x.descrizione)}${x.modello ? " · " + esc(x.modello) : ""}</span>
+      <span style="display:block;margin-top:4px">${x.nManuali ? `<span class="pill">📘 ${x.nManuali}</span> ` : ""}${x.nDoc ? `<span class="pill">📄 ${x.nDoc}</span>` : ""}</span></button>`).join("") || `<p class="nota">${esc(t("Nessun risultato."))}</p>`)
+      + (L.length > 60 ? `<p class="nota">${esc(t("Altri {n}: scrivi per restringere la ricerca.", { n: L.length - 60 }))}</p>` : "");
+    traduci(box); box.querySelectorAll("[data-mz]").forEach(b => b.onclick = () => mezzoVista(og, +b.dataset.mz));
+  };
+  $("mzq").oninput = disegna; disegna();
+}
+async function mezzoVista(og, id) {
+  const torna = () => mezziVista(og);
+  let M = await kv(`mzs:${og}:${id}`);
+  if (S.online) try { M = await api("app_mezzo", { q: `&ogg=${og}&id=${id}` }); await kv(`mzs:${og}:${id}`, M) } catch (x) { if (!M) { alert(x instanceof ErrRete ? "Senza rete questa scheda non si può aprire." : x.message); return torna() } }
+  if (!M) { alert("Senza rete questa scheda non si può aprire."); return torna() }
+  const salvati = new Set((await DB.chiavi("file")).map(String)), sv = x => salvati.has("mzf-" + x.id) ? " · " + t("salvato sul telefono") : "";
+  vista(`<div class="card">${indietro(torna)}<h1 class="no-tr">${esc(M.codice)}${M.sigla ? " · " + esc(M.sigla) : ""}</h1><p class="no-tr">${esc(M.descrizione)}</p>${M.marca || M.modello ? `<p class="nota no-tr">${esc([M.marca, M.modello].filter(Boolean).join(" · "))}</p>` : ""}</div>
+    <div class="card" style="border:2px solid #0f4c5c"><h2>📘 Manuali d'uso e manutenzione</h2>${M.manuali.length ? M.manuali.map((x, i) => `<button class="big" data-mf="m${i}" style="text-align:left">📘 <span class="no-tr">${esc(x.nome)}</span><small>${esc(t(x.tipo || "Manuale"))}${esc(sv(x))}</small></button>`).join("") : `<p class="nota">${esc(t("Nessun manuale caricato per questo modello: chiedilo all'ufficio."))}</p>`}</div>
+    <div class="card"><h2>📄 Documenti</h2>${M.documenti.map((x, i) => `<button class="scelta" data-mf="d${i}"><b>${esc(t(x.tipo))}</b><span class="nota"><span class="no-tr">${esc(x.nome)}</span>${x.scadenza ? " · " + esc(t("scade il {data}", { data: x.scadenza.split("-").reverse().join("/") })) : ""}${esc(sv(x))}</span></button>`).join("") || `<p class="nota">${esc(t("Nessun documento."))}</p>`}</div>`, "mezzo");
+  legaIndietro(torna);
+  document.querySelectorAll("[data-mf]").forEach(b => b.onclick = async () => {
+    const x = (b.dataset.mf[0] === "m" ? M.manuali : M.documenti)[+b.dataset.mf.slice(1)], k = "mzf-" + x.id;
+    let f = await DB.get("file", k);
+    if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); const r = await api("app_allegato", { q: `&tipo=mezzo&ogg=${og}&sid=${id}&id=${x.id}`, tempo: 120000 }); f = { nome: x.nome, mime: r.headers.get("Content-Type") || x.mime || "", blob: await r.blob() }; await DB.put("file", f, k) }
+      catch (e) { alert(e instanceof ErrRete ? "Senza rete questo documento non si può scaricare." : e.message); return mezzoVista(og, id) } }
+    apriFile(f, x, k, () => mezzoVista(og, id));
+  });
 }
 
 /* ---------------- anomalia di un mezzo ---------------- */

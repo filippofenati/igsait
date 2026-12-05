@@ -246,6 +246,39 @@ function app_doc_letture(int $id): array
     return ['nome' => $a['nome'], 'condiviso' => pr_locale($a['caricato'], 'd/m/Y H:i'), 'condivisoDa' => $a['caricato_da'], 'letto' => $letto, 'manca' => $manca];
 }
 
+/* ---------------- mezzi e attrezzature: manuali del modello e documenti visibili agli operai ---------------- */
+/** Elenco dei mezzi (m) o delle attrezzature (a) in uso dell'azienda, con il modello e il numero di manuali e documenti. */
+function app_mezzi(array $d, string $og): array
+{
+    $az = (int)$d['azienda_id']; $tab = $og === 'a' ? 'attrezzature' : 'mezzi'; $col = $og === 'a' ? 'attrezzatura_id' : 'mezzo_id';
+    $sig = $og === 'a' ? 'x.matricola' : 'x.targa';
+    $L = db()->query("SELECT x.id, x.codice, x.descrizione, $sig sig, x.tipo, m.nome modello,
+            (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'mz_modello' AND a.ref_id = x.modello_id) nman,
+            (SELECT COUNT(*) FROM v_mz_doc v JOIN mezzi_doc_tipi t ON t.id = v.tipo_id AND t.operai = 1 JOIN allegati a ON a.tipo = 'str_mezzodoc' AND a.ref_id = v.id WHERE v.$col = x.id) ndoc
+        FROM $tab x LEFT JOIN mezzi_modelli m ON m.id = x.modello_id WHERE x.azienda_id = $az AND COALESCE(x.stato, '') <> 'non_in_forza' ORDER BY x.codice")->fetchAll();
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'sigla' => $r['sig'] ?? '', 'tipo' => $r['tipo'] ?? '', 'modello' => $r['modello'] ?? '',
+        'nManuali' => (int)$r['nman'], 'nDoc' => (int)$r['ndoc']], $L);
+}
+/** Scheda del mezzo o dell'attrezzatura per l'app: manuali e CE del modello, documenti dei tipi visibili agli operai (ultimo di ogni documento). */
+function app_mezzo(array $d, string $og, int $id): array
+{
+    $az = (int)$d['azienda_id']; $tab = $og === 'a' ? 'attrezzature' : 'mezzi'; $col = $og === 'a' ? 'attrezzatura_id' : 'mezzo_id';
+    $x = db()->query("SELECT x.*, m.nome modello FROM $tab x LEFT JOIN mezzi_modelli m ON m.id = x.modello_id WHERE x.id = $id AND x.azienda_id = $az")->fetch(); if (!$x) errore('Non trovato.', 404);
+    $man = $x['modello_id'] ? db()->query("SELECT a.id, a.nome, a.mime, a.dimensione, c.nome tipo FROM allegati a LEFT JOIN doc_categorie c ON c.id = a.categoria_id WHERE a.tipo = 'mz_modello' AND a.ref_id = " . (int)$x['modello_id'] . ' ORDER BY c.ordine, a.nome')->fetchAll() : [];
+    $doc = db()->query("SELECT a.id, a.nome, a.mime, a.dimensione, t.nome tipo, v.data, v.scadenza FROM v_mz_doc v JOIN mezzi_doc_tipi t ON t.id = v.tipo_id AND t.operai = 1 JOIN allegati a ON a.tipo = 'str_mezzodoc' AND a.ref_id = v.id
+        WHERE v.$col = $id ORDER BY t.ordine, COALESCE(v.scadenza, v.data) DESC, a.id DESC")->fetchAll();
+    $f = fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'mime' => $r['mime'], 'dimensione' => (int)$r['dimensione'], 'tipo' => $r['tipo'] ?? '', 'data' => $r['data'] ?? '', 'scadenza' => $r['scadenza'] ?? ''];
+    return ['id' => $id, 'ogg' => $og, 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'sigla' => ($og === 'a' ? $x['matricola'] : $x['targa']) ?? '', 'tipo' => $x['tipo'] ?? '',
+        'marca' => $x['marca_modello'] ?? '', 'modello' => $x['modello'] ?? '', 'manuali' => array_map($f, $man), 'documenti' => array_map($f, $doc)];
+}
+/** Il file è un manuale del modello o un documento visibile del mezzo/attrezzatura. */
+function app_mezzo_file(array $d, string $og, int $id, int $all): ?array
+{
+    $M = app_mezzo($d, $og, $id);
+    foreach (array_merge($M['manuali'], $M['documenti']) as $x) if ($x['id'] === $all) return db()->query("SELECT * FROM allegati WHERE id = $all")->fetch() ?: null;
+    return null;
+}
+
 /* ---------------- API dell'app ---------------- */
 function app_cors(): void
 {
@@ -558,6 +591,10 @@ function app_api(string $a): void
         case 'app_storico': app_richiedi($d, 'timbratura'); json_out(app_storico($d));
         case 'app_anagrafiche': json_out(app_anagrafiche($d));
         case 'app_foto': json_out(['ok' => true] + app_foto($d));
+        case 'app_mezzi':
+            app_richiedi($d, 'mezzi'); json_out(['ogg' => ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm', 'elenco' => app_mezzi($d, ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm')]);
+        case 'app_mezzo':
+            app_richiedi($d, 'mezzi'); json_out(app_mezzo($d, ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm', (int)($_GET['id'] ?? 0)));
         case 'app_prog':
             app_richiedi($d, 'programmazione');
             $data = data_iso($_GET['data'] ?? '', 'data') ?: pr_oggi();
@@ -568,6 +605,7 @@ function app_api(string $a): void
             if ($tipo === 'foglio') { app_squadra($dip, $sid); $html = sg_foglio_html($sid); header('Content-Type: text/html; charset=utf-8'); header('Content-Length: ' . strlen($html)); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); echo $html; exit; }
             if ($tipo === 'schema') { app_squadra($dip, $sid); if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto.', 404);
                 $img = sg_immagini([$id])[$id] ?? 0; $x = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null; }
+            elseif ($tipo === 'mezzo') { app_richiedi($d, 'mezzi'); $x = app_mezzo_file($d, ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm', $sid, $id); }   // manuale o documento del mezzo (sid = id del mezzo)
             elseif ($tipo === 'importante') {   // documento importante condiviso con l'app
                 app_richiedi($d, 'documenti'); $x = app_doc_di($d, $id) ? db()->query("SELECT * FROM allegati WHERE id = $id")->fetch() : null; }
             else { app_squadra($dip, $sid); $x = sq_allegato_squadra($sid, $id); }   // allegato della squadra o del suo cantiere, accordo quadro, attuativo, ODL

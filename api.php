@@ -4736,7 +4736,7 @@ case 'str_mztipo_salva':
     $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 120, false, 'Gruppo') ?: 'Altro',
         'campi' => implode(',', array_values(array_intersect(['data', 'scadenza', 'prevista', 'numero', 'stato', 'descrizione'], (array)($in['campi'] ?? [])))),
         'validita_mesi' => ($v = (int)($in['validitaMesi'] ?? 0)) > 0 ? $v : null, 'rinnovo' => ($in['rinnovo'] ?? '') === 'aggiorna' ? 'aggiorna' : 'nuovo',
-        'campo_mezzo' => isset(MZ_CAMPI_SCAD[$in['campoMezzo'] ?? '']) ? $in['campoMezzo'] : '', 'in_riepilogo' => empty($in['inRiepilogo']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
+        'campo_mezzo' => isset(MZ_CAMPI_SCAD[$in['campoMezzo'] ?? '']) ? $in['campoMezzo'] : '', 'in_riepilogo' => empty($in['inRiepilogo']) ? 0 : 1, 'operai' => empty($in['operai']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
     $id = doc_tipo_scrivi('mezzi', $az, $id, $c, doc_tipo_codice($c['nome']));   // nome, gruppo, ordine, attivo nella categoria; proprietà nell'estensione
     registra('str_mztipo_salva', $c['nome']);
     json_out(['ok' => true, 'id' => $id]);

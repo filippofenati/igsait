@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v187 — 05/12/2026 — App 1.6.0: mezzi e attrezzature (schema 118)
+
+- v118 (`doc_tipi_operai`): `doc_tipi_mezzi.operai` (tipi visibili nell'app, iniziali in `MZ_TIPI_OPERAI`), vista `mezzi_doc_tipi` con `operai`, permesso `app_mezzi`.
+- `lib/app.php`: `app_mezzi` (elenco in uso con n. manuali e documenti), `app_mezzo` (manuali del modello + documenti dei tipi `operai`), `app_mezzo_file`; endpoint `app_mezzi`, `app_mezzo`, `app_allegato&tipo=mezzo`.
+- App: `mezziVista`, `mezzoVista` (file salvati come `mzf-<id>`, esclusi dalla pulizia). Traduzioni `*_v187.py`.
+- Gestionale: spunta «📱 visibile agli operai nell'app» nei tipi di documento dei mezzi.
+
 ### v186 — 05/12/2026 — Tipi di documento unificati (schema 117)
 
 - `lib/doctipi.php` (nuovo): `doc_tipi_unifica` (v117); `doc_radice`, `doc_gruppo`, `doc_tipo_scrivi`, `doc_tipo_crea`, `doc_tipo_elimina`, `doc_tipo_codice`; `mz_modello_crea`, `mz_cat_tipo`; viste `str_doc_tipi` e `mezzi_doc_tipi` (ordine = gruppo × 1000 + tipo; in_app ereditato).
@@ -992,6 +999,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
 | v186 | 05/12/2026 | 117 | api.php, assets/app.css, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/hr.php, lib/mezzidoc.php, lib/personale.php, lib/riorganizza.php, lib/squadre.php |
 | v185 | 05/12/2026 | 116 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v184 | 05/12/2026 | 115 | app/app.css, app/app.js, app/index.html, app/sw.js |

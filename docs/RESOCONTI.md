@@ -8,6 +8,14 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
 - **Toccando una foto si apre a schermo intero** su fondo nero. Si ingrandisce con **due dita** o con un **doppio tocco**, e da ingrandita si sposta col dito. Si passa alla foto successiva scorrendo di lato o con le frecce ‹ ›, e si chiude con ✕.
 - Le foto restano salvate a 1600 pixel, quindi ingrandendole si leggono anche i dettagli.
 
+## v187 — 05/12/2026 — Mezzi e attrezzature nell'app, con i manuali d'uso e manutenzione (app 1.6.0)
+
+- Nell'app ci sono due nuovi pulsanti, **🚚 Mezzi** e **🧰 Attrezzature**. Si entra, si cerca (codice, targa o matricola, descrizione, modello) e si apre la scheda.
+- Nella scheda, in evidenza, ci sono i **📘 Manuali d'uso e manutenzione**: manuali e dichiarazioni CE del modello. Sotto ci sono i **📄 Documenti** del mezzo che gli operai possono vedere, con la scadenza.
+- **Quali documenti del mezzo vedono gli operai** si decide sul tipo di documento, con la nuova spunta «📱 visibile agli operai nell'app» (Mezzi e attrezzature › Tipi di documento, o «Proprietà ›» da Tipi e categorie dei documenti). Partono con: libretto, assicurazione, revisione, tachigrafo, autorizzazioni, verifiche di gru e sollevamento, registro di controllo, dichiarazione CE, manuali. Leasing, multe, fatture di manutenzione e simili restano solo nel gestionale.
+- I manuali aperti restano salvati sul telefono e si rileggono anche senza rete. L'elenco dei mezzi si aggiorna ogni 12 ore.
+- Nuova funzione dell'app per ruolo, «Mezzi e attrezzature» (Ruoli e permessi, righe 📱), già attiva per Operaio e Caposquadra.
+
 ## v186 — 05/12/2026 — Un solo elenco per i tipi di documento; «nell'app» sulla categoria; modelli dei mezzi
 
 **Com'era (tre posti diversi per la stessa cosa)**

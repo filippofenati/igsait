@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.6.0 | v187 | 05/12/2026 | Pulsanti Mezzi e Attrezzature: ricerca, scheda con i manuali d'uso e manutenzione del modello e i documenti visibili agli operai, salvati sul telefono per leggerli senza rete |
 | 1.5.0 | v185 | 05/12/2026 | Accesso con utente e password (password provvisoria da cambiare, poi PIN); pulsanti secondo il ruolo; Documenti importanti per sezioni con conferma di lettura e blocco delle altre funzioni finché non sono letti; nella programmazione anche i documenti di cantiere, accordo quadro, attuativo e ODL |
 | 1.4.1 | v184 | 05/12/2026 | Foto più grandi (due per riga) e visore a schermo intero: tocca una foto per aprirla, due dita o doppio tocco per ingrandire, scorri o frecce per passare alla successiva |
 | 1.4.0 | v181 | 05/12/2026 | Prestazione completa: persone, mezzi e attrezzature dall'anagrafica con «chi lo usa», materiali dal furgone con rientro al magazzino, foto dopo i lavori e altre foto, stato provvisoria/definitiva; foto prima dei lavori; avviso di programmazione cambiata dopo la presa in carico |

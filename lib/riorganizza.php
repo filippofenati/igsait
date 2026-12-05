@@ -162,6 +162,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 115) prg_tabelle($pdo, $T);   // v115: la programmazione della squadra è un documento (testata in md_teste, tipo PRG), versioni congelate, tipi di allegato foto pre/post
     if ($v < 116) app_tabelle_4($pdo, $T);   // v116: accesso all'app con utente e password, ruoli solo app, funzioni dell'app per ruolo, documenti importanti
     if ($v < 117) doc_tipi_unifica($pdo, $T);   // v117: un solo albero dei tipi di documento (personale e mezzi come categorie con le estensioni), categorie «nell'app», modelli dei mezzi
+    if ($v < 118) doc_tipi_operai($pdo, $T);   // v118: documenti dei mezzi e delle attrezzature nell'app (tipi visibili agli operai), funzione app_mezzi
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
