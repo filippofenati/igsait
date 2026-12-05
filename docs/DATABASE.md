@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 120** (200 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 121** (199 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -42,7 +42,7 @@ erDiagram
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_listini`, `str_listino_righe`, `str_prestazioni`, `str_prest_righe`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dip_aree`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `doc_categorie`
-11. Altre tabelle — `aliquote_iva`, `allegati_link`, `app_dispositivi`, `app_invii`, `app_letture`, `app_posizioni`, `articoli_amm`, `articoli_classi`, `articoli_divisioni`, `articoli_tipi`, `attrezzature`, `attrezzature_amm`, `attrezzature_divisioni`, `banche`, `cantieri_facility`, `cantieri_strade`, `centri_costo`, `cittadinanze_lingue`, `clienti_amm`, `clienti_divisioni`, `conv_maiuscole`, `costi`, `dipendenti_amm`, `dipendenti_divisioni`, `documenti`, `documenti_clienti`, `documenti_mezzi`, `documenti_personale`, `doc_tipi_mezzi`, `doc_tipi_personale`, `fornitori_amm`, `fornitori_divisioni`, `gas_alias`, `gas_badge`, `gas_cisterne`, `gas_dichiarazioni`, `gas_misure`, `gas_movimenti`, `import_file`, `lingue`, `md_causali`, `md_evasioni`, `md_righe`, `md_teste`, `md_tipi`, `menu_cfg`, `mezzi`, `mezzi_amm`, `mezzi_classi`, `mezzi_divisioni`, `mezzi_gasolio`, `mezzi_modelli`, `ore_registro`, `pagamenti`, `pdc`, `pers_ferie`, `pers_ferie_eventi`, `pers_ferie_giorni`, `prj_corse`, `prj_corse_righe`, `prj_rec`, `prj_sync_anomalie`, `prj_sync_det`, `prj_sync_log`, `prj_sync_tab`, `rec_autisti`, `rec_mezzi`, `rec_presenze`, `storico_modifiche`, `sto_cont_importazioni`, `sto_cont_odl`, `sto_cont_rapportini`, `sto_cont_righe`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_committenti_cfg`, `str_cont_costi`, `str_cont_giorni`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_mezzi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_note`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_prog_versioni`, `str_risorsa_aree`, `str_rp`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_squadre_tipo`, `str_squadre_tipo_membri`, `str_squadre_tipo_risorse`, `str_squadre_tipo_sostituti`, `str_strade_committenti`, `str_timbrature`, `str_tipi_lavorazione`, `voci_spesa`
+11. Altre tabelle — `aliquote_iva`, `allegati_link`, `app_dispositivi`, `app_invii`, `app_letture`, `app_posizioni`, `articoli_amm`, `articoli_classi`, `articoli_divisioni`, `articoli_tipi`, `attrezzature`, `attrezzature_amm`, `attrezzature_divisioni`, `banche`, `cantieri_facility`, `cantieri_strade`, `centri_costo`, `cittadinanze_lingue`, `clienti_amm`, `clienti_divisioni`, `costi`, `dipendenti_amm`, `dipendenti_divisioni`, `documenti`, `documenti_clienti`, `documenti_mezzi`, `documenti_personale`, `doc_tipi_mezzi`, `doc_tipi_personale`, `fornitori_amm`, `fornitori_divisioni`, `gas_alias`, `gas_badge`, `gas_cisterne`, `gas_dichiarazioni`, `gas_misure`, `gas_movimenti`, `import_file`, `lingue`, `md_causali`, `md_evasioni`, `md_righe`, `md_teste`, `md_tipi`, `menu_cfg`, `mezzi`, `mezzi_amm`, `mezzi_classi`, `mezzi_divisioni`, `mezzi_gasolio`, `mezzi_modelli`, `ore_registro`, `pagamenti`, `pdc`, `pers_ferie`, `pers_ferie_eventi`, `pers_ferie_giorni`, `prj_corse`, `prj_corse_righe`, `prj_rec`, `prj_sync_anomalie`, `prj_sync_det`, `prj_sync_log`, `prj_sync_tab`, `rec_autisti`, `rec_mezzi`, `rec_presenze`, `storico_modifiche`, `sto_cont_importazioni`, `sto_cont_odl`, `sto_cont_rapportini`, `sto_cont_righe`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_committenti_cfg`, `str_cont_costi`, `str_cont_giorni`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_costi`, `str_evento_mezzi`, `str_evento_part`, `str_forn_listino`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_note`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_prog_versioni`, `str_risorsa_aree`, `str_rp`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_squadre_tipo`, `str_squadre_tipo_membri`, `str_squadre_tipo_risorse`, `str_squadre_tipo_sostituti`, `str_strade_committenti`, `str_timbrature`, `str_tipi_lavorazione`, `voci_spesa`
 
 ## Organizzazione, utenti e permessi
 
@@ -51,17 +51,17 @@ Aziende, divisioni (Facility, Strade), utenti con accessi per divisione, ruoli e
 ```mermaid
 erDiagram
     aree ||--o{ utenti : "area_id"
-    aree ||--o{ utenti_accessi : "area_id (logica)"
+    aree ||--o{ utenti_accessi : "area_id"
     aziende ||--o{ divisioni : "azienda_id"
-    aziende ||--o{ notifiche : "azienda_id (logica)"
+    aziende ||--o{ notifiche : "azienda_id"
     aziende ||--o{ utenti_aziende : "azienda_id"
-    divisioni ||--o{ aree : "divisione_id (logica)"
+    divisioni ||--o{ aree : "divisione_id"
     divisioni ||--o{ flussi : "divisione_id"
-    divisioni ||--o{ notifiche : "divisione_id (logica)"
+    divisioni ||--o{ notifiche : "divisione_id"
     divisioni ||--o{ permessi_div : "divisione_id"
     divisioni ||--o{ ruoli_div : "divisione_id"
     divisioni ||--o{ utenti_accessi : "divisione_id"
-    rda ||--o{ notifiche : "rda_id (logica)"
+    rda ||--o{ notifiche : "rda_id"
     utenti ||--o{ dispositivi_fidati : "utente_id"
     utenti ||--o{ notifiche : "utente_id"
     utenti ||--o{ utenti_accessi : "utente_id"
@@ -140,10 +140,10 @@ Accesso dell'utente a una divisione: ruolo, area di visibilità, sola lettura.
 | `utente_id` | int(11) |  | \\N | **PK** → `utenti.id` |
 | `divisione_id` | int(11) |  | \\N | **PK** → `divisioni.id` |
 | `ruolo` | varchar(20) |  | \\N |  |
-| `area_id` | int(11) | sì | NULL | → `aree` (logica) |
+| `area_id` | int(11) | sì | NULL | → `aree.id` |
 | `sola_lettura` | tinyint(1) |  | 0 |  |
 
-Relazioni: `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade); `utente_id` → `utenti` (vincolo FK, alla cancellazione: cascade); `area_id` → `aree` (relazione logica (gestita dal programma))
+Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade); `utente_id` → `utenti` (vincolo FK, alla cancellazione: cascade)
 
 ### `ruoli_div`
 
@@ -183,12 +183,12 @@ Aree (gruppi di visibilità) di azienda e divisione: un utente con area vede sol
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `nome` | varchar(100) |  | \\N |  |
-| `divisione_id` | int(11) | sì | NULL | → `divisioni` (logica) |
+| `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
 | `attivo` | tinyint(1) |  | 1 |  |
 
 Univoci: `(divisione_id, nome)`
 
-Relazioni: `divisione_id` → `divisioni` (relazione logica (gestita dal programma))
+Relazioni: `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: restrict)
 
 ### `flussi`
 
@@ -263,14 +263,14 @@ Notifiche agli utenti (es. RdA da approvare).
 | `id` | int(11) |  | \\N | **PK** auto |
 | `utente_id` | int(11) |  | \\N | → `utenti.id` |
 | `ts` | datetime |  | \\N |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
-| `divisione_id` | int(11) | sì | NULL | → `divisioni` (logica) |
-| `rda_id` | int(11) | sì | NULL | → `rda` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
+| `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
+| `rda_id` | int(11) | sì | NULL | → `rda.id` |
 | `link` | varchar(80) |  | '' |  |
 | `testo` | varchar(500) |  | \\N |  |
 | `letta` | tinyint(1) |  | 0 |  |
 
-Relazioni: `utente_id` → `utenti` (vincolo FK, alla cancellazione: cascade); `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `divisione_id` → `divisioni` (relazione logica (gestita dal programma)); `rda_id` → `rda` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: restrict); `rda_id` → `rda` (vincolo FK, alla cancellazione: cascade); `utente_id` → `utenti` (vincolo FK, alla cancellazione: cascade)
 
 ## Anagrafiche
 
@@ -280,9 +280,9 @@ Clienti (anche committenti delle Strade), destinazioni, contatti, dipendenti, se
 erDiagram
     articoli ||--o{ articoli_fornitori : "articolo_id"
     articoli_tipi ||--o{ articoli : "tipo_id"
-    aziende ||--o{ articoli : "azienda_id (logica)"
-    aziende ||--o{ clienti : "azienda_id (logica)"
-    aziende ||--o{ destinazioni : "azienda_id (logica)"
+    aziende ||--o{ articoli : "azienda_id"
+    aziende ||--o{ clienti : "azienda_id"
+    aziende ||--o{ destinazioni : "azienda_id"
     aziende ||--o{ dipendenti : "azienda_id"
     aziende ||--o{ fornitori : "azienda_id"
     clienti ||--o{ destinazioni : "cliente_id"
@@ -292,6 +292,10 @@ erDiagram
     str_tabelle ||--o{ dipendenti : "cittadinanza_id"
     str_tabelle ||--o{ dipendenti : "luogo_nascita_id"
     str_tabelle ||--o{ dipendenti : "mansione_id"
+    str_tabelle ||--o{ dipendenti : "taglia_giubbotto_id"
+    str_tabelle ||--o{ dipendenti : "taglia_maglia_id"
+    str_tabelle ||--o{ dipendenti : "taglia_pantaloni_id"
+    str_tabelle ||--o{ dipendenti : "taglia_scarpe_id"
     utenti ||--o{ dipendenti : "utente_id"
 ```
 
@@ -319,9 +323,9 @@ Clienti; sono anche clienti di fatturazione e committenti della divisione Strade
 | `versione` | int(11) |  | 1 |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `destinazioni`
 
@@ -340,11 +344,11 @@ Destinazioni (sedi/stabilimenti) dei clienti.
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
 
 Univoci: `(azienda_id, nome)`
 
-Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
 
 ### `contatti`
 
@@ -375,7 +379,7 @@ Anagrafica dei dipendenti.
 | `cognome` | varchar(80) |  | \\N |  |
 | `nome` | varchar(80) |  | '' |  |
 | `nominativo` | varchar(161) | sì | NULL |  |
-| `nominativo_norm` | varchar(160) |  | '' |  |
+| `nominativo_norm` | varchar(160) | sì | NULL |  |
 | `sesso` | char(1) |  | '' |  |
 | `codice_fiscale` | varchar(16) |  | '' |  |
 | `data_nascita` | date | sì | NULL |  |
@@ -390,10 +394,10 @@ Anagrafica dei dipendenti.
 | `mansione_id` | int(11) | sì | NULL | → `str_tabelle.id` |
 | `dettagli_mansione` | varchar(255) |  | '' |  |
 | `alloggio_id` | int(11) | sì | NULL | → `str_alloggi.id` |
-| `taglia_scarpe_id` | int(11) | sì | NULL |  |
-| `taglia_giubbotto_id` | int(11) | sì | NULL |  |
-| `taglia_maglia_id` | int(11) | sì | NULL |  |
-| `taglia_pantaloni_id` | int(11) | sì | NULL |  |
+| `taglia_scarpe_id` | int(11) | sì | NULL | → `str_tabelle.id` |
+| `taglia_giubbotto_id` | int(11) | sì | NULL | → `str_tabelle.id` |
+| `taglia_maglia_id` | int(11) | sì | NULL | → `str_tabelle.id` |
+| `taglia_pantaloni_id` | int(11) | sì | NULL | → `str_tabelle.id` |
 | `stato` | enum('in_forza','cessato','potenziale','assunzione_programmata') |  | 'in_forza' |  |
 | `note` | text | sì | NULL |  |
 | `aggiornato` | datetime |  | \\N |  |
@@ -404,11 +408,10 @@ Anagrafica dei dipendenti.
 | `timbra_luogo` | varchar(150) |  | '' |  |
 | `timbra_lat` | decimal(9,6) | sì | NULL |  |
 | `timbra_lon` | decimal(9,6) | sì | NULL |  |
-| `token_timbra` | varchar(40) | sì | NULL |  |
 
-Univoci: `(token_timbra)`; `(azienda_id, codice_project)`
+Univoci: `(azienda_id, codice_project)`
 
-Relazioni: `alloggio_id` → `str_alloggi` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cittadinanza_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `luogo_nascita_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `mansione_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `utente_id` → `utenti` (vincolo FK, alla cancellazione: set null)
+Relazioni: `alloggio_id` → `str_alloggi` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cittadinanza_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `luogo_nascita_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `mansione_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `taglia_giubbotto_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `taglia_maglia_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `taglia_pantaloni_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `taglia_scarpe_id` → `str_tabelle` (vincolo FK, alla cancellazione: restrict); `utente_id` → `utenti` (vincolo FK, alla cancellazione: set null)
 
 ### `servizi`
 
@@ -478,13 +481,13 @@ Articoli (materiali, DPI, prestazioni) con codici.
 | `attivo` | tinyint(1) |  | 1 |  |
 | `note` | text | sì | NULL |  |
 | `conto_id` | int(11) | sì | NULL | → `piano_conti.id` |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
 | `aggiornato` | datetime | sì | NULL |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
-Relazioni: `conto_id` → `piano_conti` (vincolo FK, alla cancellazione: set null); `tipo_id` → `articoli_tipi` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `conto_id` → `piano_conti` (vincolo FK, alla cancellazione: restrict); `tipo_id` → `articoli_tipi` (vincolo FK, alla cancellazione: restrict)
 
 ### `articoli_fornitori`
 
@@ -504,7 +507,7 @@ Codici e prezzi degli articoli presso i fornitori.
 
 Univoci: `(articolo_id, fornitore_id)`
 
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: cascade); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: cascade); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict)
 
 ## Contratti, canoni, budget ore e assunzioni
 
@@ -516,8 +519,8 @@ erDiagram
     articoli ||--o{ budget_mat : "articolo_id"
     assunzioni ||--o{ assunzioni_sommati : "assunzione_id"
     aziende ||--o{ cantieri : "azienda_id"
-    aziende ||--o{ contratti_modelli : "azienda_id (logica)"
-    budget_ore ||--o{ assunzioni : "budget_id (logica)"
+    aziende ||--o{ contratti_modelli : "azienda_id"
+    budget_ore ||--o{ assunzioni : "budget_id"
     budget_ore ||--o{ assunzioni_sommati : "budget_id"
     canoni ||--o{ budget_ore : "canone_id"
     cantieri ||--o{ assunzioni : "cantiere_id"
@@ -526,16 +529,16 @@ erDiagram
     cantieri ||--o{ canoni : "cantiere_id"
     clienti ||--o{ cantieri : "cliente_fatt_id"
     clienti ||--o{ cantieri : "cliente_id"
-    clienti ||--o{ contratti : "cliente_fatt_id (logica)"
-    contratti ||--o{ canoni : "contratto_id (logica)"
+    clienti ||--o{ contratti : "cliente_fatt_id"
+    contratti ||--o{ canoni : "contratto_id"
     contratti ||--o{ contratti_stati : "contratto_id"
-    contratti_modelli ||--o{ contratti : "modello_id (logica)"
+    contratti_modelli ||--o{ contratti : "modello_id"
     destinazioni ||--o{ cantieri : "destinazione_id"
     dipendenti ||--o{ assunzioni : "dipendente_id"
     divisioni ||--o{ cantieri : "divisione_id"
-    frequenze_fatturazione ||--o{ canoni : "frequenza_id (logica)"
+    frequenze_fatturazione ||--o{ canoni : "frequenza_id"
     md_teste ||--o{ contratti : "testa_id"
-    piano_conti ||--o{ canoni : "conto_ricavo_id (logica)"
+    piano_conti ||--o{ canoni : "conto_ricavo_id"
     str_autostrade ||--o{ cantieri : "autostrada_id"
 ```
 
@@ -562,14 +565,14 @@ Contratti: testata di canoni, budget e assunzioni; numero/anno, cliente, cliente
 | `sezioni` | mediumtext | sì | NULL |  |
 | `clausole` | text | sì | NULL |  |
 | `allegati_doc` | mediumtext | sì | NULL |  |
-| `modello_id` | int(11) | sì | NULL | → `contratti_modelli` (logica) |
+| `modello_id` | int(11) | sì | NULL | → `contratti_modelli.id` |
 | `versione` | int(11) |  | 1 |  |
-| `cliente_fatt_id` | int(11) | sì | NULL | → `clienti` (logica) |
+| `cliente_fatt_id` | int(11) | sì | NULL | → `clienti.id` |
 | `magg_parziale` | decimal(5,2) | sì | NULL |  |
 
 Univoci: `(testa_id)`
 
-Relazioni: `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `modello_id` → `contratti_modelli` (relazione logica (gestita dal programma)); `cliente_fatt_id` → `clienti` (relazione logica (gestita dal programma))
+Relazioni: `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `modello_id` → `contratti_modelli` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
 ### `contratti_stati`
 
@@ -593,7 +596,7 @@ Modello del contratto a versioni (valido da una data).
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende` (logica) |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `valido_dal` | date |  | \\N |  |
 | `nota` | varchar(200) |  | '' |  |
 | `modello` | mediumtext |  | \\N |  |
@@ -604,7 +607,7 @@ Modello del contratto a versioni (valido da una data).
 
 Univoci: `(azienda_id, valido_dal)`
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `cantieri`
 
@@ -659,7 +662,7 @@ Anagrafica del cantiere (luogo di lavoro): cliente, destinazione, area, servizio
 
 Univoci: `(azienda_id, divisione_id, codice)`; `(azienda_id, codice_project)`
 
-Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: set null); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: set null); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: restrict)
 
 ### `canoni`
 
@@ -671,17 +674,17 @@ Canoni mensili del cantiere dentro un contratto: importo, frequenza e modalità 
 | `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
 | `descrizione` | varchar(150) |  | '' |  |
 | `importo` | decimal(12,2) | sì | NULL |  |
-| `frequenza_id` | int(11) | sì | NULL | → `frequenze_fatturazione` (logica) |
+| `frequenza_id` | int(11) | sì | NULL | → `frequenze_fatturazione.id` |
 | `fatturazione` | enum('anticipata','posticipata') |  | 'posticipata' |  |
-| `conto_ricavo_id` | int(11) | sì | NULL | → `piano_conti` (logica) |
+| `conto_ricavo_id` | int(11) | sì | NULL | → `piano_conti.id` |
 | `inizio` | date | sì | NULL |  |
 | `fine` | date | sì | NULL |  |
 | `note` | varchar(500) |  | '' |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
-| `contratto_id` | int(11) | sì | NULL | → `contratti` (logica) |
+| `contratto_id` | int(11) | sì | NULL | → `contratti.id` |
 
-Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `frequenza_id` → `frequenze_fatturazione` (relazione logica (gestita dal programma)); `conto_ricavo_id` → `piano_conti` (relazione logica (gestita dal programma)); `contratto_id` → `contratti` (relazione logica (gestita dal programma))
+Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `conto_ricavo_id` → `piano_conti` (vincolo FK, alla cancellazione: restrict); `contratto_id` → `contratti` (vincolo FK, alla cancellazione: restrict); `frequenza_id` → `frequenze_fatturazione` (vincolo FK, alla cancellazione: restrict)
 
 ### `frequenze_fatturazione`
 
@@ -730,11 +733,11 @@ Dipendenti previsti sul budget (ore del mese teorico, periodo).
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
-| `budget_id` | int(11) | sì | NULL | → `budget_ore` (logica) |
+| `budget_id` | int(11) | sì | NULL | → `budget_ore.id` |
 
 Univoci: `(id_riga)`
 
-Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: no action); `budget_id` → `budget_ore` (relazione logica (gestita dal programma))
+Relazioni: `budget_id` → `budget_ore` (vincolo FK, alla cancellazione: set null); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: no action)
 
 ### `assunzioni_sommati`
 
@@ -764,7 +767,7 @@ Budget materiali/attrezzature per cantiere e articolo.
 
 Univoci: `(cantiere_id, articolo_id, anno)`
 
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict)
 
 ## Rilevazione ore e paghe
 
@@ -772,9 +775,9 @@ Stato mensile di ogni cantiere (con la fotografia del mese quando è inserito), 
 
 ```mermaid
 erDiagram
-    aziende ||--o{ assenze_giornata : "azienda_id (logica)"
+    aziende ||--o{ assenze_giornata : "azienda_id"
     aziende ||--o{ paghe_mese : "azienda_id"
-    budget_ore ||--o{ righe_mese : "budget_id (logica)"
+    budget_ore ||--o{ righe_mese : "budget_id"
     cantieri ||--o{ righe_mese : "cantiere_id"
     cantieri ||--o{ stato_mese : "cantiere_id"
     dipendenti ||--o{ assenze_giornata : "dipendente_id"
@@ -814,9 +817,9 @@ Dipendenti aggiunti nel mese a un cantiere, con la riga di budget su cui contano
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
-| `budget_id` | int(11) | sì | NULL | → `budget_ore` (logica) |
+| `budget_id` | int(11) | sì | NULL | → `budget_ore.id` |
 
-Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: no action); `budget_id` → `budget_ore` (relazione logica (gestita dal programma))
+Relazioni: `budget_id` → `budget_ore` (vincolo FK, alla cancellazione: set null); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: no action)
 
 ### `assenze_giornata`
 
@@ -830,11 +833,11 @@ Assenze di giornata intera (ferie, malattia, …) valide su tutti i cantieri del
 | `codice` | varchar(8) |  | \\N |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
 
 Univoci: `(azienda_id, dipendente_id, data)`
 
-Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict)
 
 ### `giustificativi`
 
@@ -885,15 +888,14 @@ Richieste extra con righe e rapportini (ore collegate alla rilevazione), segnala
 erDiagram
     articoli ||--o{ listino_righe : "articolo_id"
     articoli ||--o{ richiesta_righe : "articolo_id"
-    aziende ||--o{ listini : "azienda_id (logica)"
-    aziende ||--o{ posta_arrivo : "azienda_id (logica)"
-    aziende ||--o{ preventivi_modelli : "azienda_id (logica)"
-    cantieri ||--o{ collegamenti_extra : "cantiere_id (logica)"
+    aziende ||--o{ listini : "azienda_id"
+    aziende ||--o{ posta_arrivo : "azienda_id"
+    aziende ||--o{ preventivi_modelli : "azienda_id"
+    cantieri ||--o{ collegamenti_extra : "cantiere_id"
     cantieri ||--o{ listini : "cantiere_id"
     clienti ||--o{ listini : "cliente_id"
     clienti ||--o{ richieste_extra : "cliente_fatt_id"
-    contratti ||--o{ preventivi : "contratto_id (logica)"
-    contratti_modelli ||--o{ preventivi : "modello_id (logica)"
+    contratti ||--o{ preventivi : "contratto_id"
     destinazioni ||--o{ richieste_extra : "destinazione_id"
     destinazioni ||--o{ segnalazioni : "destinazione_id"
     listini ||--o{ listino_righe : "listino_id"
@@ -903,17 +905,19 @@ erDiagram
     md_teste ||--o{ richieste_extra : "testa_id"
     md_teste ||--o{ segnalazioni : "testa_id"
     preventivi ||--o{ preventivi_stati : "preventivo_id"
+    preventivi_modelli ||--o{ preventivi : "modello_id"
     rapportini ||--o{ collegamenti_extra : "rapportino_id"
-    richieste_extra ||--o{ posta_arrivo : "richiesta_id (logica)"
-    richieste_extra ||--o{ preventivi : "richiesta_id (logica)"
+    richieste_extra ||--o{ posta_arrivo : "richiesta_id"
+    richieste_extra ||--o{ preventivi : "richiesta_id"
     richieste_extra ||--o{ rapportini : "richiesta_id"
     richieste_extra ||--o{ richiesta_righe : "richiesta_id"
     richieste_extra ||--o{ segnalazioni : "richiesta_id"
-    segnalazioni ||--o{ posta_arrivo : "segnalazione_id (logica)"
+    segnalazioni ||--o{ posta_arrivo : "segnalazione_id"
     segnalazioni ||--o{ rapportini : "segnalazione_id"
     segnalazioni ||--o{ segnalazioni_stati : "segnalazione_id"
     servizi ||--o{ richieste_extra : "servizio_id"
     tipi_segnalazione ||--o{ segnalazioni : "tipo_id"
+    utenti ||--o{ segnalazioni : "responsabile_id"
 ```
 
 ### `richieste_extra`
@@ -958,16 +962,16 @@ Posta in arrivo della casella unica delle richieste da email (fuori dalle aziend
 | `allegati` | mediumtext | sì | NULL |  |
 | `suggerimento` | mediumtext | sì | NULL |  |
 | `stato` | enum('da_smistare','smistata','scartata') |  | 'da_smistare' |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
-| `richiesta_id` | int(11) | sì | NULL | → `richieste_extra` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
+| `richiesta_id` | int(11) | sì | NULL | → `richieste_extra.id` |
 | `creata_come` | varchar(12) |  | '' |  |
-| `segnalazione_id` | int(11) | sì | NULL | → `segnalazioni` (logica) |
+| `segnalazione_id` | int(11) | sì | NULL | → `segnalazioni.id` |
 | `smistata_da` | varchar(60) |  | '' |  |
 | `smistata_il` | datetime | sì | NULL |  |
 
 Univoci: `(message_id)`
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `richiesta_id` → `richieste_extra` (relazione logica (gestita dal programma)); `segnalazione_id` → `segnalazioni` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: set null); `segnalazione_id` → `segnalazioni` (vincolo FK, alla cancellazione: set null)
 
 ### `richiesta_righe`
 
@@ -989,7 +993,7 @@ Righe (articoli/prestazioni) della richiesta extra.
 | `data_esecuzione` | date | sì | NULL |  |
 | `note` | varchar(500) |  | '' |  |
 
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: set null); `listino_id` → `listini` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `listino_id` → `listini` (vincolo FK, alla cancellazione: restrict); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: cascade)
 
 ### `rapportini`
 
@@ -1025,7 +1029,7 @@ Ore della rilevazione (cantiere, riga, giorno) collegate a un rapportino.
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `rapportino_id` | int(11) |  | \\N | → `rapportini.id` |
-| `cantiere_id` | int(11) |  | \\N | → `cantieri` (logica) |
+| `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
 | `anno` | smallint(6) |  | \\N |  |
 | `mese` | tinyint(4) |  | \\N |  |
 | `riga` | varchar(20) |  | \\N |  |
@@ -1033,7 +1037,7 @@ Ore della rilevazione (cantiere, riga, giorno) collegate a un rapportino.
 
 Univoci: `(cantiere_id, anno, mese, riga, giorno)`
 
-Relazioni: `rapportino_id` → `rapportini` (vincolo FK, alla cancellazione: cascade); `cantiere_id` → `cantieri` (relazione logica (gestita dal programma))
+Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `rapportino_id` → `rapportini` (vincolo FK, alla cancellazione: cascade)
 
 ### `segnalazioni`
 
@@ -1051,7 +1055,7 @@ Segnalazioni (reclami, non conformità, guasti).
 | `priorita` | enum('bassa','media','alta','urgente') |  | 'media' |  |
 | `descrizione` | text | sì | NULL |  |
 | `scadenza` | date | sì | NULL |  |
-| `responsabile_id` | int(11) | sì | NULL |  |
+| `responsabile_id` | int(11) | sì | NULL | → `utenti.id` |
 | `a_carico_cliente` | tinyint(1) |  | 0 |  |
 | `richiesta_id` | int(11) | sì | NULL | → `richieste_extra.id` |
 | `causa` | text | sì | NULL |  |
@@ -1062,7 +1066,7 @@ Segnalazioni (reclami, non conformità, guasti).
 
 Univoci: `(testa_id)`
 
-Relazioni: `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `tipo_id` → `tipi_segnalazione` (vincolo FK, alla cancellazione: set null)
+Relazioni: `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: set null); `responsabile_id` → `utenti` (vincolo FK, alla cancellazione: restrict); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `tipo_id` → `tipi_segnalazione` (vincolo FK, alla cancellazione: set null)
 
 ### `segnalazioni_stati`
 
@@ -1107,15 +1111,15 @@ Preventivi (offerte) con revisioni, valori e stato; evasi con un contratto o una
 | `sezioni` | mediumtext | sì | NULL |  |
 | `importo` | decimal(14,2) | sì | NULL |  |
 | `versione` | int(11) |  | 1 |  |
-| `modello_id` | int(11) | sì | NULL | → `contratti_modelli` (logica) |
-| `contratto_id` | int(11) | sì | NULL | → `contratti` (logica) |
+| `modello_id` | int(11) | sì | NULL | → `preventivi_modelli.id` |
+| `contratto_id` | int(11) | sì | NULL | → `contratti.id` |
 | `valore_annuo` | decimal(14,2) | sì | NULL |  |
 | `valore_totale` | decimal(14,2) | sì | NULL |  |
-| `richiesta_id` | int(11) | sì | NULL | → `richieste_extra` (logica) |
+| `richiesta_id` | int(11) | sì | NULL | → `richieste_extra.id` |
 
 Univoci: `(testa_id)`
 
-Relazioni: `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `modello_id` → `contratti_modelli` (relazione logica (gestita dal programma)); `contratto_id` → `contratti` (relazione logica (gestita dal programma)); `richiesta_id` → `richieste_extra` (relazione logica (gestita dal programma))
+Relazioni: `contratto_id` → `contratti` (vincolo FK, alla cancellazione: restrict); `modello_id` → `preventivi_modelli` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
 ### `preventivi_stati`
 
@@ -1139,7 +1143,7 @@ Modello del preventivo a versioni.
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende` (logica) |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `valido_dal` | date |  | \\N |  |
 | `nota` | varchar(200) |  | '' |  |
 | `modello` | mediumtext |  | \\N |  |
@@ -1150,7 +1154,7 @@ Modello del preventivo a versioni.
 
 Univoci: `(azienda_id, valido_dal)`
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `listini`
 
@@ -1168,9 +1172,9 @@ Listini prezzi (per cliente o cantiere).
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
 
-Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
 
 ### `listino_righe`
 
@@ -1194,28 +1198,28 @@ Rate dei canoni fatturate (con calcolo della quota parte), movimenti analitici p
 
 ```mermaid
 erDiagram
-    aree ||--o{ movimenti_analitici : "area_id (logica)"
-    aziende ||--o{ mesi_analitica : "azienda_id (logica)"
+    aree ||--o{ movimenti_analitici : "area_id"
+    aziende ||--o{ mesi_analitica : "azienda_id"
     aziende ||--o{ movimenti_analitici : "azienda_id"
-    aziende ||--o{ piano_conti : "azienda_id (logica)"
-    aziende ||--o{ prj_analitica : "azienda_id (logica)"
-    aziende ||--o{ prj_import_excel : "azienda_id (logica)"
-    aziende ||--o{ prj_vds_map : "azienda_id (logica)"
+    aziende ||--o{ piano_conti : "azienda_id"
+    aziende ||--o{ prj_analitica : "azienda_id"
+    aziende ||--o{ prj_import_excel : "azienda_id"
+    aziende ||--o{ prj_vds_map : "azienda_id"
     aziende ||--o{ rate_fatturazione : "azienda_id"
-    canoni ||--o{ movimenti_analitici : "canone_id (logica)"
-    canoni ||--o{ rate_fatturazione : "canone_id (logica)"
+    canoni ||--o{ movimenti_analitici : "canone_id"
+    canoni ||--o{ rate_fatturazione : "canone_id"
     cantieri ||--o{ movimenti_analitici : "cantiere_id"
     cantieri ||--o{ rate_fatturazione : "cantiere_id"
     clienti ||--o{ movimenti_analitici : "cliente_fatt_id (logica)"
-    clienti ||--o{ movimenti_analitici : "cliente_id (logica)"
-    clienti ||--o{ rate_fatturazione : "cliente_fatt_id (logica)"
-    contratti ||--o{ rate_fatturazione : "contratto_id (logica)"
-    destinazioni ||--o{ movimenti_analitici : "destinazione_id (logica)"
+    clienti ||--o{ movimenti_analitici : "cliente_id"
+    clienti ||--o{ rate_fatturazione : "cliente_fatt_id"
+    contratti ||--o{ rate_fatturazione : "contratto_id"
+    destinazioni ||--o{ movimenti_analitici : "destinazione_id"
     dipendenti ||--o{ movimenti_analitici : "dipendente_id"
     piano_conti ||--o{ movimenti_analitici : "conto_id"
-    piano_conti ||--o{ prj_vds_map : "conto_id (logica)"
+    piano_conti ||--o{ prj_vds_map : "conto_id"
     prj_import_excel ||--o{ prj_analitica : "import_id (logica)"
-    servizi ||--o{ movimenti_analitici : "servizio_id (logica)"
+    servizi ||--o{ movimenti_analitici : "servizio_id"
 ```
 
 ### `rate_fatturazione`
@@ -1233,20 +1237,20 @@ Rate di canone segnate come fatturate (periodo, importo, numero e data fattura, 
 | `mesi` | tinyint(4) |  | \\N |  |
 | `canone` | decimal(12,2) |  | \\N |  |
 | `importo` | decimal(12,2) |  | \\N |  |
-| `cliente_fatt_id` | int(11) | sì | NULL | → `clienti` (logica) |
+| `cliente_fatt_id` | int(11) | sì | NULL | → `clienti.id` |
 | `numero_fattura` | varchar(80) |  | '' |  |
 | `data_fattura` | date | sì | NULL |  |
 | `note` | varchar(255) |  | '' |  |
 | `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
-| `canone_id` | int(11) | sì | NULL | → `canoni` (logica) |
+| `canone_id` | int(11) | sì | NULL | → `canoni.id` |
 | `calcolo` | text | sì | NULL |  |
-| `contratto_id` | int(11) | sì | NULL | → `contratti` (logica) |
+| `contratto_id` | int(11) | sì | NULL | → `contratti.id` |
 
 Univoci: `(canone_id, periodo_dal)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: no action); `cliente_fatt_id` → `clienti` (relazione logica (gestita dal programma)); `canone_id` → `canoni` (relazione logica (gestita dal programma)); `contratto_id` → `contratti` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `canone_id` → `canoni` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: no action); `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `contratto_id` → `contratti` (vincolo FK, alla cancellazione: restrict)
 
 ### `movimenti_analitici`
 
@@ -1263,20 +1267,20 @@ Movimenti della contabilità analitica per cantiere (ricavi dei canoni, costi de
 | `descrizione` | varchar(255) |  | '' |  |
 | `origine` | enum('canone','extra','manuale','personale') |  | 'manuale' |  |
 | `rif` | varchar(80) |  | '' |  |
-| `cliente_id` | int(11) | sì | NULL | → `clienti` (logica) |
+| `cliente_id` | int(11) | sì | NULL | → `clienti.id` |
 | `cliente_fatt_id` | int(11) | sì | NULL | → `clienti` (logica) |
-| `destinazione_id` | int(11) | sì | NULL | → `destinazioni` (logica) |
-| `servizio_id` | int(11) | sì | NULL | → `servizi` (logica) |
-| `area_id` | int(11) | sì | NULL | → `aree` (logica) |
+| `destinazione_id` | int(11) | sì | NULL | → `destinazioni.id` |
+| `servizio_id` | int(11) | sì | NULL | → `servizi.id` |
+| `area_id` | int(11) | sì | NULL | → `aree.id` |
 | `tipologia` | varchar(20) |  | '' |  |
 | `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
 | `ore` | decimal(10,2) | sì | NULL |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
-| `canone_id` | int(11) | sì | NULL | → `canoni` (logica) |
+| `canone_id` | int(11) | sì | NULL | → `canoni.id` |
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: no action); `conto_id` → `piano_conti` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: set null); `cliente_id` → `clienti` (relazione logica (gestita dal programma)); `cliente_fatt_id` → `clienti` (relazione logica (gestita dal programma)); `destinazione_id` → `destinazioni` (relazione logica (gestita dal programma)); `servizio_id` → `servizi` (relazione logica (gestita dal programma)); `area_id` → `aree` (relazione logica (gestita dal programma)); `canone_id` → `canoni` (relazione logica (gestita dal programma))
+Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `canone_id` → `canoni` (vincolo FK, alla cancellazione: set null); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: no action); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `conto_id` → `piano_conti` (vincolo FK, alla cancellazione: restrict); `destinazione_id` → `destinazioni` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `servizio_id` → `servizi` (vincolo FK, alla cancellazione: restrict); `cliente_fatt_id` → `clienti` (relazione logica (gestita dal programma))
 
 ### `mesi_analitica`
 
@@ -1291,9 +1295,9 @@ Mesi dell'analitica generati e chiusi.
 | `generato_da` | varchar(60) |  | '' |  |
 | `chiuso_il` | datetime | sì | NULL |  |
 | `chiuso_da` | varchar(60) |  | '' |  |
-| `azienda_id` | int(11) |  | 1 | **PK** |
+| `azienda_id` | int(11) |  | 1 | **PK** → `aziende.id` |
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `piano_conti`
 
@@ -1307,11 +1311,11 @@ Piano dei conti dell'analitica (ricavi e costi).
 | `tipo` | enum('ricavo','costo') |  | \\N |  |
 | `attivo` | tinyint(1) |  | 1 |  |
 | `uso` | enum('','canoni','personale') |  | '' |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
 
 Univoci: `(azienda_id, codice)`
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `prj_analitica`
 
@@ -1320,7 +1324,7 @@ Righe dell'analitica importate da Project (centri di costo, voci di spesa).
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende` (logica) |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `import_id` | int(11) |  | \\N | → `prj_import_excel` (logica) |
 | `data_reg` | date | sì | NULL |  |
 | `comp_ini` | date | sì | NULL |  |
@@ -1348,7 +1352,7 @@ Righe dell'analitica importate da Project (centri di costo, voci di spesa).
 | `anno` | smallint(6) | sì | NULL |  |
 | `mese` | tinyint(4) | sì | NULL |  |
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `import_id` → `prj_import_excel` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `import_id` → `prj_import_excel` (relazione logica (gestita dal programma))
 
 ### `prj_import_excel`
 
@@ -1357,7 +1361,7 @@ Importazioni dell'analitica di Project.
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende` (logica) |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `file` | varchar(200) |  | '' |  |
 | `stato` | enum('in_corso','completato','annullato') |  | 'in_corso' |  |
 | `dal` | date | sì | NULL |  |
@@ -1371,7 +1375,7 @@ Importazioni dell'analitica di Project.
 | `creato_da` | varchar(60) |  | '' |  |
 | `mesi` | varchar(500) |  | '' |  |
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `prj_vds_map`
 
@@ -1379,13 +1383,13 @@ Corrispondenza tra voci di spesa di Project e conti del piano.
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
-| `azienda_id` | int(11) |  | \\N | **PK** |
+| `azienda_id` | int(11) |  | \\N | **PK** → `aziende.id` |
 | `vds` | varchar(150) |  | \\N | **PK** |
-| `conto_id` | int(11) | sì | NULL | → `piano_conti` (logica) |
+| `conto_id` | int(11) | sì | NULL | → `piano_conti.id` |
 | `aggiornato` | datetime | sì | NULL |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `conto_id` → `piano_conti` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `conto_id` → `piano_conti` (vincolo FK, alla cancellazione: restrict)
 
 ## Acquisti (RdA)
 
@@ -1404,8 +1408,8 @@ erDiagram
     rda ||--o{ rda_righe : "rda_id"
     rda_righe ||--o{ rda_offerte : "riga_id"
     utenti ||--o{ rda : "richiedente_id"
-    utenti ||--o{ rda_eventi : "utente_id (logica)"
-    utenti ||--o{ rda_messaggi : "utente_id (logica)"
+    utenti ||--o{ rda_eventi : "utente_id"
+    utenti ||--o{ rda_messaggi : "utente_id"
 ```
 
 ### `rda`
@@ -1487,7 +1491,7 @@ Eventi del flusso autorizzativo dell'RdA.
 | `id` | int(11) |  | \\N | **PK** auto |
 | `rda_id` | int(11) |  | \\N | → `rda.id` |
 | `ts` | datetime |  | \\N |  |
-| `utente_id` | int(11) | sì | NULL | → `utenti` (logica) |
+| `utente_id` | int(11) | sì | NULL | → `utenti.id` |
 | `utente` | varchar(120) |  | '' |  |
 | `azione` | varchar(30) |  | \\N |  |
 | `da_stato` | varchar(20) |  | '' |  |
@@ -1495,7 +1499,7 @@ Eventi del flusso autorizzativo dell'RdA.
 | `nota` | text | sì | NULL |  |
 | `passo` | tinyint(4) | sì | NULL |  |
 
-Relazioni: `rda_id` → `rda` (vincolo FK, alla cancellazione: cascade); `utente_id` → `utenti` (relazione logica (gestita dal programma))
+Relazioni: `rda_id` → `rda` (vincolo FK, alla cancellazione: cascade); `utente_id` → `utenti` (vincolo FK, alla cancellazione: restrict)
 
 ### `rda_messaggi`
 
@@ -1506,11 +1510,11 @@ Messaggi (chat) dell'RdA.
 | `id` | int(11) |  | \\N | **PK** auto |
 | `rda_id` | int(11) |  | \\N | → `rda.id` |
 | `ts` | datetime |  | \\N |  |
-| `utente_id` | int(11) | sì | NULL | → `utenti` (logica) |
+| `utente_id` | int(11) | sì | NULL | → `utenti.id` |
 | `utente` | varchar(120) |  | '' |  |
 | `testo` | text |  | \\N |  |
 
-Relazioni: `rda_id` → `rda` (vincolo FK, alla cancellazione: cascade); `utente_id` → `utenti` (relazione logica (gestita dal programma))
+Relazioni: `rda_id` → `rda` (vincolo FK, alla cancellazione: cascade); `utente_id` → `utenti` (vincolo FK, alla cancellazione: restrict)
 
 ## Strade e autostrade
 
@@ -1538,6 +1542,7 @@ erDiagram
     md_righe ||--o{ str_contabilita : "md_riga_id"
     md_teste ||--o{ str_prestazioni : "testa_id"
     mezzi ||--o{ str_prest_righe : "mezzo_id"
+    mezzi ||--o{ str_prestazioni : "furgone_id"
     str_accordi_quadro ||--o{ str_attuativi : "aq_id"
     str_attuativi ||--o{ str_odl : "att_id"
     str_autostrade ||--o{ str_prestazioni : "autostrada_id"
@@ -1710,7 +1715,7 @@ Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n
 | `meteo_il` | datetime | sì | NULL |  |
 | `meteo_errore` | varchar(255) |  | '' |  |
 | `versione` | int(11) |  | 1 |  |
-| `furgone_id` | int(11) | sì | NULL |  |
+| `furgone_id` | int(11) | sì | NULL | → `mezzi.id` |
 | `meteo_lat` | decimal(9,6) | sì | NULL |  |
 | `meteo_lon` | decimal(9,6) | sì | NULL |  |
 | `meteo_fonte` | varchar(20) |  | '' |  |
@@ -1730,7 +1735,7 @@ Strade: documenti prestazione (uno o più per giorno e cantiere, numero P anno/n
 
 Univoci: `(testa_id)`
 
-Relazioni: `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione: set null); `furgone_id` → `mezzi` (vincolo FK, alla cancellazione: restrict); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_prest_righe`
 
@@ -1910,7 +1915,7 @@ Tutti i file caricati (allegati, con tipo e riferimento), archivio documentale c
 erDiagram
     aziende ||--o{ allegati : "azienda_id"
     divisioni ||--o{ allegati : "divisione_id"
-    divisioni ||--o{ doc_categorie : "divisione_id (logica)"
+    divisioni ||--o{ doc_categorie : "divisione_id"
     doc_categorie ||--o{ allegati : "categoria_id"
 ```
 
@@ -1938,7 +1943,7 @@ Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nom
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `categoria_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `categoria_id` → `doc_categorie` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null)
 
 ### `doc_categorie`
 
@@ -1952,13 +1957,13 @@ Categorie e sottocategorie di tutti i documenti (due livelli). ambito: archivio,
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
 | `in_app` | tinyint(1) |  | 0 |  |
-| `divisione_id` | int(11) | sì | NULL | → `divisioni` (logica) |
+| `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
 | `ambito` | varchar(20) |  | 'archivio' |  |
 | `in_fatturazione` | tinyint(1) |  | 0 |  |
 | `campi_contratto` | tinyint(1) |  | 0 |  |
 | `tipo_vecchio_id` | int(11) | sì | NULL |  |
 
-Relazioni: `padre_id` → `doc_categorie` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (relazione logica (gestita dal programma))
+Relazioni: `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: restrict); `padre_id` → `doc_categorie` (vincolo FK, alla cancellazione: restrict)
 
 ## Altre tabelle
 
@@ -1970,7 +1975,7 @@ erDiagram
     aliquote_iva ||--o{ fornitori_amm : "aliquota_iva_id"
     allegati ||--o{ allegati_link : "allegato_id"
     allegati ||--o{ app_letture : "allegato_id"
-    allegati ||--o{ import_file : "allegato_id (logica)"
+    allegati ||--o{ import_file : "allegato_id"
     app_dispositivi ||--o{ app_letture : "dispositivo_id"
     app_dispositivi ||--o{ app_posizioni : "dispositivo_id"
     app_dispositivi ||--o{ str_timbrature : "dispositivo_id"
@@ -2017,7 +2022,7 @@ erDiagram
     aziende ||--o{ gas_cisterne : "azienda_id"
     aziende ||--o{ gas_dichiarazioni : "azienda_id"
     aziende ||--o{ gas_movimenti : "azienda_id"
-    aziende ||--o{ import_file : "azienda_id (logica)"
+    aziende ||--o{ import_file : "azienda_id"
     aziende ||--o{ md_causali : "azienda_id"
     aziende ||--o{ md_teste : "azienda_id"
     aziende ||--o{ md_tipi : "azienda_id"
@@ -2028,13 +2033,13 @@ erDiagram
     aziende ||--o{ ore_registro : "azienda_id"
     aziende ||--o{ pagamenti : "azienda_id"
     aziende ||--o{ pdc : "azienda_id"
-    aziende ||--o{ prj_corse : "azienda_id (logica)"
+    aziende ||--o{ prj_corse : "azienda_id"
     aziende ||--o{ rec_autisti : "azienda_id"
     aziende ||--o{ rec_mezzi : "azienda_id"
     aziende ||--o{ sto_cont_importazioni : "azienda_id"
     aziende ||--o{ sto_cont_odl : "azienda_id"
     aziende ||--o{ sto_cont_rapportini : "azienda_id"
-    aziende ||--o{ storico_modifiche : "azienda_id (logica)"
+    aziende ||--o{ storico_modifiche : "azienda_id"
     aziende ||--o{ str_anomalie : "azienda_id"
     aziende ||--o{ str_cont_costi : "azienda_id"
     aziende ||--o{ str_cont_giorni : "azienda_id"
@@ -2047,7 +2052,7 @@ erDiagram
     aziende ||--o{ str_magazzini : "azienda_id"
     aziende ||--o{ str_movimenti : "azienda_id"
     aziende ||--o{ str_ore_scelte : "azienda_id"
-    aziende ||--o{ str_prog_log : "azienda_id (logica)"
+    aziende ||--o{ str_prog_log : "azienda_id"
     aziende ||--o{ str_rp : "azienda_id"
     aziende ||--o{ str_segn_doc : "azienda_id"
     aziende ||--o{ str_sic_schede : "azienda_id"
@@ -2090,11 +2095,12 @@ erDiagram
     dipendenti ||--o{ gas_badge : "dipendente_id"
     dipendenti ||--o{ gas_movimenti : "dipendente_id"
     dipendenti ||--o{ md_teste : "caposquadra_id"
+    dipendenti ||--o{ mezzi : "caposquadra_id"
     dipendenti ||--o{ ore_registro : "dipendente_id"
     dipendenti ||--o{ pers_ferie : "dipendente_id"
     dipendenti ||--o{ rec_autisti : "dipendente_id"
     dipendenti ||--o{ str_anomalie : "dipendente_id"
-    dipendenti ||--o{ str_evento_avvisi : "dipendente_id (logica)"
+    dipendenti ||--o{ str_evento_avvisi : "dipendente_id"
     dipendenti ||--o{ str_evento_part : "dipendente_id"
     dipendenti ||--o{ str_gps : "dipendente_id"
     dipendenti ||--o{ str_hr_candidati : "dipendente_id"
@@ -2123,7 +2129,7 @@ erDiagram
     doc_categorie ||--o{ doc_tipi_mezzi : "categoria_id"
     doc_categorie ||--o{ doc_tipi_personale : "categoria_id"
     doc_categorie ||--o{ documenti : "categoria_id"
-    doc_categorie ||--o{ import_file : "categoria_id (logica)"
+    doc_categorie ||--o{ import_file : "categoria_id"
     doc_tipi_mezzi ||--o{ documenti_mezzi : "tipo_id"
     doc_tipi_mezzi ||--o{ str_eventi : "mz_tipo_id"
     doc_tipi_personale ||--o{ documenti_personale : "tipo_id"
@@ -2196,9 +2202,11 @@ erDiagram
     str_accordi_quadro ||--o{ cantieri_strade : "aq_id"
     str_accordi_quadro ||--o{ documenti_personale : "aq_id"
     str_accordi_quadro ||--o{ md_teste : "aq_id"
+    str_accordi_quadro ||--o{ str_cont_giorni : "aq_id"
     str_attuativi ||--o{ cantieri_strade : "att_id"
     str_attuativi ||--o{ documenti_personale : "att_id"
     str_attuativi ||--o{ md_teste : "att_id"
+    str_attuativi ||--o{ str_cont_giorni : "att_id"
     str_autostrade ||--o{ str_autostrade_cippi : "autostrada_id"
     str_autostrade ||--o{ str_prog_squadre : "autostrada_id"
     str_autostrade ||--o{ str_strade_committenti : "strada_id"
@@ -2615,20 +2623,6 @@ Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione:
 
 Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade)
 
-### `conv_maiuscole`
-
-
-
-| Colonna | Tipo | Null | Default | Note |
-|---|---|---|---|---|
-| `id` | int(11) |  | \\N | **PK** auto |
-| `tabella` | varchar(40) |  | \\N |  |
-| `ref_id` | int(11) |  | \\N |  |
-| `campo` | varchar(40) |  | \\N |  |
-| `prima` | text | sì | NULL |  |
-| `dopo` | text | sì | NULL |  |
-| `quando` | datetime |  | \\N |  |
-
 ### `costi`
 
 
@@ -2734,7 +2728,7 @@ Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade);
 | `prevista` | date | sì | NULL |  |
 | `origine` | varchar(12) |  | 'manuale' |  |
 
-Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione: cascade); `documento_id` → `documenti` (vincolo FK, alla cancellazione: cascade); `mezzo_id` → `mezzi` (vincolo FK, alla cancellazione: cascade); `tipo_id` → `doc_tipi_mezzi` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione: restrict); `documento_id` → `documenti` (vincolo FK, alla cancellazione: cascade); `mezzo_id` → `mezzi` (vincolo FK, alla cancellazione: restrict); `tipo_id` → `doc_tipi_mezzi` (vincolo FK, alla cancellazione: restrict)
 
 ### `documenti_personale`
 
@@ -2999,7 +2993,7 @@ Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione:
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `k` | char(40) |  | \\N | **PK** |
-| `azienda_id` | int(11) |  | \\N | → `aziende` (logica) |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `doc_id` | int(11) | sì | NULL |  |
 | `nome` | varchar(200) |  | \\N |  |
 | `dimensione` | bigint(20) |  | 0 |  |
@@ -3007,14 +3001,14 @@ Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione:
 | `percorso` | varchar(400) |  | '' |  |
 | `creato` | datetime |  | \\N |  |
 | `caricato` | datetime | sì | NULL |  |
-| `allegato_id` | int(11) | sì | NULL | → `allegati` (logica) |
+| `allegato_id` | int(11) | sì | NULL | → `allegati.id` |
 | `ricevuti` | bigint(20) |  | 0 |  |
 | `all_tipo` | varchar(20) | sì | NULL |  |
 | `all_ref` | int(11) | sì | NULL |  |
-| `categoria_id` | int(11) | sì | NULL | → `doc_categorie` (logica) |
+| `categoria_id` | int(11) | sì | NULL | → `doc_categorie.id` |
 | `scadenza` | date | sì | NULL |  |
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma)); `allegato_id` → `allegati` (relazione logica (gestita dal programma)); `categoria_id` → `doc_categorie` (relazione logica (gestita dal programma))
+Relazioni: `allegato_id` → `allegati` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `categoria_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null)
 
 ### `lingue`
 
@@ -3088,7 +3082,7 @@ Relazioni: `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: cas
 | `riservata` | tinyint(1) |  | 0 |  |
 | `voce_id` | int(11) | sì | NULL | → `articoli.id` |
 
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `origine_rda_riga_id` → `rda_righe` (vincolo FK, alla cancellazione: set null); `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `voce_id` → `articoli` (vincolo FK, alla cancellazione: set null)
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `origine_rda_riga_id` → `rda_righe` (vincolo FK, alla cancellazione: set null); `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `voce_id` → `articoli` (vincolo FK, alla cancellazione: restrict)
 
 ### `md_teste`
 
@@ -3202,7 +3196,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `costo_orario` | decimal(10,4) | sì | NULL |  |
 | `furgone` | tinyint(1) |  | 0 |  |
-| `caposquadra_id` | int(11) | sì | NULL |  |
+| `caposquadra_id` | int(11) | sì | NULL | → `dipendenti.id` |
 | `codice_project` | varchar(20) | sì | NULL |  |
 | `stato` | varchar(16) |  | 'in_forza' |  |
 | `area_id` | int(11) | sì | NULL | → `aree.id` |
@@ -3251,7 +3245,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 Univoci: `(azienda_id, codice)`
 
-Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `modello_id` → `mezzi_modelli` (vincolo FK, alla cancellazione: set null); `padre_id` → `mezzi` (vincolo FK, alla cancellazione: set null)
+Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `caposquadra_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `modello_id` → `mezzi_modelli` (vincolo FK, alla cancellazione: set null); `padre_id` → `mezzi` (vincolo FK, alla cancellazione: restrict)
 
 ### `mezzi_amm`
 
@@ -3354,7 +3348,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 Univoci: `(cantiere_id, riga, data)`; `(prest_riga_id)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null); `prest_riga_id` → `str_prest_righe` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null); `prest_riga_id` → `str_prest_righe` (vincolo FK, alla cancellazione: cascade)
 
 ### `pagamenti`
 
@@ -3455,7 +3449,7 @@ Relazioni: `ferie_id` → `pers_ferie` (vincolo FK, alla cancellazione: cascade)
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende` (logica) |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `archivio` | varchar(30) |  | \\N |  |
 | `tipo` | varchar(12) |  | \\N |  |
 | `creato` | datetime |  | \\N |  |
@@ -3465,7 +3459,7 @@ Relazioni: `ferie_id` → `pers_ferie` (vincolo FK, alla cancellazione: cascade)
 | `esito` | varchar(20) |  | 'ok' |  |
 | `messaggio` | varchar(1000) |  | '' |  |
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `prj_corse_righe`
 
@@ -3666,14 +3660,14 @@ Storico delle modifiche alle anagrafiche: chi, quando, operazione e per ogni cam
 | `id` | int(11) |  | \\N | **PK** auto |
 | `quando` | datetime |  | \\N |  |
 | `utente` | varchar(60) |  | '' |  |
-| `azienda_id` | int(11) | sì | NULL | → `aziende` (logica) |
+| `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
 | `tabella` | varchar(40) |  | \\N |  |
 | `record_id` | int(11) |  | \\N |  |
 | `azione` | enum('nuovo','modifica','eliminato') |  | \\N |  |
 | `descrizione` | varchar(255) |  | '' |  |
 | `modifiche` | mediumtext | sì | NULL |  |
 
-Relazioni: `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `sto_cont_importazioni`
 
@@ -3869,14 +3863,14 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `cantiere_id` | int(11) |  | \\N | → `cantieri.id` |
 | `data` | date |  | \\N |  |
 | `sal_numero` | int(11) |  | \\N |  |
-| `aq_id` | int(11) | sì | NULL |  |
-| `att_id` | int(11) | sì | NULL |  |
+| `aq_id` | int(11) | sì | NULL | → `str_accordi_quadro.id` |
+| `att_id` | int(11) | sì | NULL | → `str_attuativi.id` |
 | `validata_il` | datetime |  | \\N |  |
 | `validata_da` | varchar(60) |  | '' |  |
 
 Univoci: `(cantiere_id, data)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: restrict); `att_id` → `str_attuativi` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_dip_doc_rinnovi`
 
@@ -3941,7 +3935,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `evento_id` | int(11) |  | \\N | → `str_eventi.id` |
-| `dipendente_id` | int(11) |  | \\N | → `dipendenti` (logica) |
+| `dipendente_id` | int(11) |  | \\N | → `dipendenti.id` |
 | `momento` | varchar(12) |  | \\N |  |
 | `canale` | varchar(10) |  | \\N |  |
 | `destinatario` | varchar(160) |  | '' |  |
@@ -3949,7 +3943,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `dettaglio` | varchar(255) |  | '' |  |
 | `inviato` | datetime |  | \\N |  |
 
-Relazioni: `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade); `dipendente_id` → `dipendenti` (relazione logica (gestita dal programma))
+Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_evento_costi`
 
@@ -4273,7 +4267,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende` (logica) |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `squadra_id` | int(11) | sì | NULL | → `str_prog_squadre.id` |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
 | `utente` | varchar(60) |  | '' |  |
@@ -4284,7 +4278,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `ip` | varchar(45) |  | '' |  |
 | `dispositivo` | varchar(255) |  | '' |  |
 
-Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: set null); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (relazione logica (gestita dal programma))
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: set null); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: set null)
 
 ### `str_prog_materiali`
 
@@ -4317,7 +4311,7 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 
 Univoci: `(squadra_id, dipendente_id)`
 
-Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_prog_note`
 
@@ -4499,7 +4493,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `aggiornato` | datetime | sì | NULL |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: set null)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
 
 ### `str_segn_righe`
 

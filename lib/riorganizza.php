@@ -165,6 +165,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 118) doc_tipi_operai($pdo, $T);
     if ($v < 119) ferie_tabelle($pdo, $T);   // v119: ferie e permessi (documento FER con flusso autorizzativo, giorni, storico), collegamento delle notifiche   // v118: documenti dei mezzi e delle attrezzature nell'app (tipi visibili agli operai), funzione app_mezzi
     if ($v < 120) { art_tipi_tabelle($pdo, $T); sto_tabelle($pdo, $T); }   // v120: tipologie degli articoli e «genera movimenti di magazzino», voci dell'elenco prezzi come articoli di contabilità; storico contabilità del committente
+    if ($v < 121) vincoli_applica($pdo, $T);   // v121: vincoli del database allineati con il programma (chiavi esterne, regole di cancellazione, CHECK), nominativo normalizzato calcolato, link di timbratura tolto
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -604,7 +605,7 @@ function dip_scrivi(int $id, array $campi, string $divCodice, int $az, string $c
     $div = array_intersect_key($campi, array_flip(DIP_COLONNE_DIV)); $per = array_diff_key($campi, $div);
     if (isset($per['cognome']) || isset($per['nome']) || isset($per['nominativo'])) {
         if (isset($per['nominativo'])) { [$per['cognome'], $per['nome']] = riorg_dividi_nome((string)$per['nominativo'], $per['codice_fiscale'] ?? null); unset($per['nominativo']); }
-        $per['nominativo_norm'] = norm_nome(trim(($per['cognome'] ?? '') . ' ' . ($per['nome'] ?? '')));
+        // nominativo_norm lo calcola il database (colonna generata, v121)
     }
     if ($id) { if ($per) db()->prepare('UPDATE dipendenti SET ' . implode(', ', array_map(fn($c) => "$c = ?", array_keys($per))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($per), [$chi, $id])); }
     else { db()->prepare('INSERT INTO dipendenti (' . implode(', ', array_keys($per)) . ', azienda_id, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($per)) . '?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($per), [$az, $chi])); $id = (int)db()->lastInsertId(); }

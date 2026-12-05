@@ -6,6 +6,40 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v191 — 05/12/2026 — Vincoli nel database, sicurezza (schema 121)
+
+- `lib/vincoli.php` (nuovo), v121 `vincoli_applica`:
+  - `DB_FK_NUOVE` (59 FK, aggiunte solo se non ci sono orfani);
+  - `DB_ORFANI_NULL` (`import_file.categoria_id`: 1.684 riferimenti svuotati);
+  - `DB_FK_RESTRICT` (23 FK portate a RESTRICT);
+  - `DB_CHECK` (28 CHECK con messaggio, aggiunti solo se i dati li rispettano; 3 saltati e registrati) e `ck_b_<tabella>_<campo>` sui tinyint sì/no;
+  - `dipendenti.nominativo_norm` colonna generata STORED;
+  - `conv_maiuscole` archiviata in `allegati/archivio/conv_maiuscole_v121.json` e tolta;
+  - tolta `dipendenti.token_timbra`;
+  - viste dei dipendenti ridefinite (`riorg_viste_dipendenti`), le altre ricreate con la collation della connessione;
+  - registro `vincoli_v121`.
+- Database → programma:
+  - `vincolo_messaggio` (errori 4025, 1451, 1452, 1062, 1048) nel gestore delle eccezioni di `api.php`, con risposta 400;
+  - `fk_figli` in `usi_record`;
+  - `TAB_ETICHETTE`.
+- `lib/core.php`:
+  - `db()` esegue `SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci`;
+  - HSTS in `json_out`.
+- `lib/integrita.php`: `USI_RECORD` corretto (servizio, frequenza, conto ricavi su `cantieri_facility`).
+- Timbratura via link:
+  - `timbra` e `tb_*` rispondono 410, `tb_pagina` è tolta;
+  - «La mia giornata» non usa più `tb_link`;
+  - tolti i pulsanti del link dalla scheda del dipendente.
+- `aggiorna.php`:
+  - scadenza della chiave dopo 14 giorni senza uso (`deploy_scaduta`);
+  - email agli admin al massimo una volta l'ora (`deploy_avviso`);
+  - `deploy_chiave` azzera ultimo uso e avviso.
+- `index.html`:
+  - meta Content-Security-Policy;
+  - xlsx, pdf-lib e leaflet in `assets/`, non più da cdnjs;
+  - tolti i gestori in linea (`data-noinvio`, `data-dlgchiudi`).
+- Nota: durante il rilascio la migrazione è partita due volte in parallelo (è ripetibile, nessun danno). Nella prossima versione aggiungo un blocco (GET_LOCK).
+
 ### v190 — 05/12/2026 — Senza intelligenza artificiale
 
 - `lib/posta.php`: tolta `posta_ai` (chiamata alle API di Anthropic) e il suo uso nella creazione della richiesta; `posta_config` cancella `ai_chiave`, `ai_modello`, `ai_attiva` dall'impostazione `posta_in` se ci sono (registro `posta_ai_tolta`).
@@ -1047,6 +1081,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
 | v190 | 05/12/2026 | 120 | api.php, assets/app.js, index.html, lib/core.php, lib/posta.php |
+| v191 | 05/12/2026 | 121 | aggiorna.php, api.php, assets/app.js, assets/xlsx, pdf-lib, leaflet, index.html, lib/core.php, lib/integrita.php, lib/presenze.php, lib/riorganizza.php, lib/vincoli.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

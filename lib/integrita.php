@@ -102,19 +102,19 @@ const USI_RECORD = [
         ['allegati_link', "oggetto = 'articolo' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio'],
     ],
     'servizi' => [
-        ['cantieri', 'servizio_id = ?', 'cantiere', 'cantieri'],
+        ['cantieri_facility', 'servizio_id = ?', 'cantiere', 'cantieri'],
         ['v_richieste_extra', 'servizio_id = ?', 'richiesta extra', 'richieste extra'],
         ['movimenti_analitici', 'servizio_id = ?', 'movimento di analitica', 'movimenti di analitica'],
     ],
     'frequenze_fatturazione' => [
         ['canoni', 'frequenza_id = ?', 'canone', 'canoni'],
-        ['cantieri', 'frequenza_id = ?', 'cantiere', 'cantieri'],
+        ['cantieri_facility', 'frequenza_id = ?', 'cantiere', 'cantieri'],
     ],
     'piano_conti' => [
         ['movimenti_analitici', 'conto_id = ?', 'movimento di analitica', 'movimenti di analitica'],
         ['articoli', 'conto_id = ?', 'articolo', 'articoli'],
         ['canoni', 'conto_ricavo_id = ?', 'canone', 'canoni'],
-        ['cantieri', 'conto_ricavo_id = ?', 'cantiere', 'cantieri'],
+        ['cantieri_facility', 'conto_ricavo_id = ?', 'cantiere', 'cantieri'],
         ['prj_vds_map', 'conto_id = ?', 'voce di spesa di Project', 'voci di spesa di Project'],
     ],
     'doc_categorie' => [
@@ -155,12 +155,19 @@ const USI_RECORD = [
 /** Dove è usato il record: ['3 contratti', '1 rapportino', …] (vuoto = non usato). */
 function usi_record(string $tab, int $id): array
 {
-    $out = [];
+    $out = []; $visti = [];
     foreach (USI_RECORD[$tab] ?? [] as [$t, $cond, $s, $p]) {
         $st = db()->prepare("SELECT COUNT(*) FROM `$t` WHERE $cond");
         $st->execute(array_fill(0, substr_count($cond, '?'), $id));
         $n = (int)$st->fetchColumn();
         if ($n) $out[] = "$n " . ($n === 1 ? $s : $p);
+        if (preg_match('/^(\w+) = \?$/', $cond, $m)) $visti["$t.{$m[1]}"] = 1;
+    }
+    // anche i vincoli del database che bloccano la cancellazione (stesse regole nel programma e nel database)
+    foreach (fk_figli($tab) as [$t, $c]) {
+        if (isset($visti["$t.$c"])) continue;
+        $n = (int)db()->query("SELECT COUNT(*) FROM `$t` WHERE `$c` = " . (int)$id)->fetchColumn();
+        if ($n) $out[] = "$n " . tab_etichetta($t);
     }
     return $out;
 }

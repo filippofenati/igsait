@@ -37,7 +37,29 @@ if (!$hash || $chiave === '' || !password_verify($chiave, $hash)) {
     $err[] = time(); $set('deploy_errori', json_encode($err));
     agg_errore($hash ? 'Chiave non valida.' : 'Aggiornamento remoto non attivo: genera la chiave in Amministrazione → Aziende e divisioni.', 403);
 }
+// la chiave scade dopo 14 giorni senza uso: va rigenerata da Amministrazione
+$rif = $imp('deploy_ultimo_uso') ?: ($imp('deploy_creata') ?: '');
+if ($rif !== '' && strtotime($rif . ' UTC') < time() - 14 * 86400) {
+    $pdo->exec("DELETE FROM impostazioni WHERE chiave = 'deploy_hash'");
+    $log('deploy_scaduta', 'chiave di aggiornamento remoto scaduta (14 giorni senza uso): disattivata');
+    agg_errore('Chiave scaduta (più di 14 giorni senza uso): generane una nuova in Amministrazione → Aziende e divisioni.', 403);
+}
 $set('deploy_ultimo_uso', gmdate('Y-m-d H:i:s'));
+// avviso email agli amministratori generali, al massimo una volta l'ora
+$avv = $imp('deploy_avviso') ?: '';
+if ($avv === '' || strtotime($avv . ' UTC') < time() - 3600) {
+    $set('deploy_avviso', gmdate('Y-m-d H:i:s'));
+    try {
+        if (!defined('PREVISTO')) define('PREVISTO', 1);
+        require_once __DIR__ . '/lib/core.php';
+        $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        $testo = "La chiave di aggiornamento remoto del programma è stata usata ora (azione: " . (string)($in['azione'] ?? 'stato') . ", indirizzo $ip).\n\n"
+            . "Se non è un aggiornamento che hai chiesto, disattiva subito la chiave in Amministrazione → Aziende e divisioni → Aggiornamento remoto.\n"
+            . "Questo avviso arriva al massimo una volta l'ora.";
+        foreach ($pdo->query("SELECT email FROM utenti WHERE ruolo = 'admin' AND attivo = 1 AND email <> ''")->fetchAll(PDO::FETCH_COLUMN) as $em)
+            try { invia_email((string)$em, 'Aggiornamento remoto del programma in uso', $testo); } catch (Throwable $e) { $log('deploy_avviso_errore', $e->getMessage()); }
+    } catch (Throwable $e) { $log('deploy_avviso_errore', $e->getMessage()); }
+}
 
 $ROOT = __DIR__;
 $BK = rtrim((string)($cfg['cartella_allegati'] ?? ($ROOT . '/allegati')), '/') . '/backup_aggiornamenti';
@@ -60,7 +82,7 @@ function elenco(string $root): array
 $az = (string)($in['azione'] ?? 'stato');
 switch ($az) {
 case 'stato':
-    esci(['ok' => true, 'php' => PHP_VERSION, 'schema' => $imp('schema'), 'file' => elenco($ROOT)]);
+    esci(['ok' => true, 'php' => PHP_VERSION, 'schema' => $imp('schema'), 'db' => $pdo->query("SELECT VERSION() v, @@collation_connection cc, @@collation_server cs, @@collation_database cd")->fetch(), 'file' => elenco($ROOT)]);
 
 case 'leggi':
     $p = (string)($in['percorso'] ?? '');

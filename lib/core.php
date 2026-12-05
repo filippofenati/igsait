@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 120;
+const SCHEMA_VERSIONE = 121;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v190';
+const VERSIONE_WEB = 'v191';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -44,7 +44,8 @@ function db(bool $nuova = false): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
-        $pdo->exec("SET time_zone = '+00:00'");
+        // stessa collation delle tabelle: i confronti tra testi non dipendono dalle impostazioni del server
+        $pdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '+00:00'");
     }
     return $pdo;
 }
@@ -87,6 +88,7 @@ function json_out($data, int $status = 200): void
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('X-Versione-Web: ' . VERSIONE_WEB);
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') header('Strict-Transport-Security: max-age=31536000');   // il browser usa sempre HTTPS per questo sito
     header('Cache-Control: no-store');
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
@@ -2149,6 +2151,7 @@ require_once __DIR__ . '/doctipi.php';
 require_once __DIR__ . '/ferie.php';
 require_once __DIR__ . '/articoli.php';
 require_once __DIR__ . '/stocont.php';
+require_once __DIR__ . '/vincoli.php';
 require_once __DIR__ . '/prjsync.php';
 require_once __DIR__ . '/prjimporta.php';
 require_once __DIR__ . '/gasolio.php';

@@ -16,7 +16,9 @@ set_exception_handler(function (Throwable $e) {
     try { if (db_in_transazione()) db()->rollBack(); } catch (Throwable $x) {}
     $msg = 'Errore interno del server.';
     if ($e instanceof RuntimeException && str_contains($e->getMessage(), 'config.php')) $msg = $e->getMessage();
-    if ($e instanceof PDOException && $e->getCode() === '23000') {
+    $st400 = false;
+    if ($e instanceof PDOException && ($vm = vincolo_messaggio($e)) !== null) { $msg = $vm; $st400 = true; }
+    elseif ($e instanceof PDOException && $e->getCode() === '23000') {
         $m = $e->getMessage();
         if (str_contains($m, 'Duplicate entry') && preg_match("/Duplicate entry '([^']*)'/", $m, $x)) $msg = 'Valore già usato da un altro record (' . mb_substr(str_replace('-', ' ', $x[1]), 0, 80) . '): i codici devono essere unici. Operazione non eseguita.';
         elseif (str_contains($m, 'Cannot delete or update a parent row')) $msg = 'Il record è usato da altri dati e non si può eliminare: disattivalo, oppure elimina prima ciò che lo usa.';
@@ -26,7 +28,7 @@ set_exception_handler(function (Throwable $e) {
     // all'amministratore si mostra anche il dettaglio tecnico, per capire subito la causa
     try { $cu = utente_corrente(); if ($cu && ($cu['ruolo'] ?? '') === 'admin') $msg .= ' Dettaglio: ' . mb_substr($e->getMessage(), 0, 300) . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')'; } catch (Throwable $x) {}
     try { if (!db_in_transazione()) registra('errore', mb_substr(($_GET['a'] ?? '') . ': ' . $e->getMessage(), 0, 250)); } catch (Throwable $x) {}
-    json_out(['errore' => $msg], 500);
+    json_out(['errore' => $msg], $st400 ? 400 : 500);
 });
 
 if (is_file(__DIR__ . '/install.php') && !is_file(__DIR__ . '/installato.lock')) {
@@ -39,7 +41,7 @@ avvia_sessione();
 aggiorna_schema();
 $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
+if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
 $GET_OK = ['sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
@@ -5063,70 +5065,19 @@ case 'str_rp_stampa':
         . implode('', array_map(fn($k) => '<tr><td></td><td colspan="4" style="padding-left:18px;font-size:11.5px">↳ ' . $h($k['descrizione']) . ' · ' . number_format($k['quantita'], 2, ',', '.') . ' ' . $h($k['um']) . ' × ' . $eur($k['prezzo']) . '</td><td class="n" style="font-size:11.5px">' . $eur($k['quantita'] * $k['prezzo']) . '</td></tr>', $e['costi']));
     echo '<tr><th colspan="5" class="n">Totale imponibile</th><th class="n">' . $eur($r['totale']) . '</th></tr></table>' . ($r['note'] ? '<p><b>Note:</b> ' . nl2br($h($r['note'])) . '</p>' : '') . '</body></html>'; exit;
 
-/* ================= timbrature (link personale, senza accesso al programma) ================= */
+/* ================= timbrature: il vecchio link personale è disattivato (v191), si timbra dall'app IGSA lavoro ================= */
 case 'timbra':
-    $t = (string)($_GET['t'] ?? ''); if (!preg_match('/^[a-f0-9]{40}$/', $t)) { http_response_code(404); exit('Link non valido.'); }
-    header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff'); header('X-Robots-Tag: noindex'); header('Cache-Control: no-store');
-    echo tb_pagina($t); exit;
-
+    http_response_code(410); header('Content-Type: text/html; charset=utf-8'); header('X-Robots-Tag: noindex');
+    exit('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><p style="font:18px system-ui;padding:20px">Questo link di timbratura non è più attivo: per timbrare usa l\'app <b>IGSA lavoro</b>. Chiedi utente e password all\'ufficio.</p>');
 case 'tb_dati':
 case 'tb_cantieri':
 case 'tb_registra':
-    $d = tb_dipendente((string)($_GET['t'] ?? '')); $az = (int)$d['azienda_id'];
-    $prog = sq_cantieri_programmati((int)$d['id'], pr_oggi());   // con la programmazione di oggi si sceglie solo tra i cantieri programmati
-    if ($a === 'tb_cantieri') {
-        $q = trim((string)($_GET['q'] ?? '')); if (mb_strlen($q) < 2) json_out(['cantieri' => []]);
-        if ($prog) json_out(['cantieri' => array_values(array_filter($prog, fn($k) => mb_stripos($k['codice'] . ' ' . $k['descrizione'], $q) !== false))]);
-        $st = db()->prepare("SELECT k.id, k.codice, k.descrizione FROM v_cantieri_strade k LEFT JOIN str_odl o ON o.id = k.odl_id WHERE k.azienda_id = ? AND k.attivo = 1 AND (k.codice LIKE ? OR k.descrizione LIKE ? OR k.codice_committente LIKE ? OR o.codice_committente LIKE ?) ORDER BY k.codice LIMIT 25");
-        $st->execute([$az, "%$q%", "%$q%", "%$q%", "%$q%"]);
-        json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll())]);
-    }
-    [$da, $al] = pr_giorno_utc(pr_oggi());
-    $oggi = db()->prepare('SELECT t.*, k.codice FROM str_timbrature t LEFT JOIN v_cantieri_strade k ON k.id = t.cantiere_id WHERE t.dipendente_id = ? AND t.annullata = 0 AND t.quando BETWEEN ? AND ? ORDER BY t.quando, t.id'); $oggi->execute([$d['id'], $da, $al]); $oggi = $oggi->fetchAll();
-    $aperta = tb_aperta((int)$d['id']);   // anche iniziata ieri sera (turno notturno)
-    if ($a === 'tb_registra') {
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') errore('Metodo non consentito.', 405);
-        $in = input(); $tipo = ($in['tipo'] ?? '') === 'fine' ? 'fine' : 'inizio';
-        if ($tipo === 'inizio' && $aperta) errore('Hai già timbrato l\'inizio: timbra prima la fine.');
-        if ($tipo === 'inizio' && ($blocco = ferie_blocco($d))) errore($blocco);
-        if ($tipo === 'fine' && !$aperta) errore('Non c\'è un inizio da chiudere.');
-        $kid = $tipo === 'fine' ? ((int)($aperta['cantiere_id'] ?? 0) ?: null) : ((int)($in['cantiereId'] ?? 0) ?: null);
-        if ($tipo === 'inizio' && $prog && $kid && !in_array($kid, array_column($prog, 'id'), true)) errore('Oggi sei programmato su: ' . implode(', ', array_column($prog, 'codice')) . '. Scegli uno di questi cantieri.');
-        $lat = isset($in['lat']) && is_numeric($in['lat']) ? (float)$in['lat'] : null; $lon = isset($in['lon']) && is_numeric($in['lon']) ? (float)$in['lon'] : null;
-        $sch = (array)($in['schede'] ?? []);
-        $sic = app_puo($d, 'sicurezza');
-        if ($tipo === 'inizio' && $sic && (empty($sch['3minuti']) || empty($sch['checklist']))) errore('Il caposquadra deve compilare le schede «3 minuti per la sicurezza» e la checklist prima di iniziare.');
-        $pdo = db(); $pdo->beginTransaction();
-        $t = tb_registra($d, $kid, $tipo, $lat, $lon, isset($in['prec']) && is_numeric($in['prec']) ? (int)$in['prec'] : null, 'link', 'link:' . $d['id']);
-        if ($tipo === 'inizio' && $sic) { foreach (['3minuti', 'checklist'] as $mod) sic_salva($d, $kid, (int)$t['id'], $mod, (array)$sch[$mod], (string)($sch['firma'] ?? '')); }
-        if ($tipo === 'fine' && $sic && !empty($in['fase3']) && empty($in['fase3']['salta'])) sic_salva($d, $kid, (int)$t['id'], 'checklist3', (array)$in['fase3'], trim($d['cognome'] . ' ' . $d['nome']));
-        $pdo->commit();
-        // meteo dei documenti prestazione del caposquadra con la posizione della timbratura
-        if ($tipo === 'inizio' && (int)$d['caposquadra'] && $kid && $lat !== null) foreach (db()->query('SELECT id FROM v_str_prestazioni WHERE cantiere_id = ' . $kid . " AND data = '" . pr_oggi() . "' AND caposquadra_id = " . (int)$d['id'])->fetchAll(PDO::FETCH_COLUMN) as $pid) str_prestazione_meteo((int)$pid, 'timbratura');
-        $msg = ['ok' => '', 'fuori' => 'sei a ' . $t['distanza'] . ' m dal luogo previsto (' . $t['rif_luogo'] . '): la timbratura è registrata ma segnalata.', 'senza_gps' => 'posizione non disponibile: attiva la localizzazione del telefono. La timbratura è registrata ma segnalata.', 'senza_rif' => 'il luogo previsto non ha coordinate: la timbratura è registrata.'][$t['esito']] ?? '';
-        json_out(['ok' => true, 'ora' => pr_locale($t['quando'], 'H:i'), 'esito' => $t['esito'], 'messaggio' => $msg]);
-    }
-    $K = tb_recenti((int)$d['id']);   // cantieri recenti: timbrature e documenti prestazione degli ultimi 30 giorni
-    $kn = fn($id) => $id ? (string)db()->query('SELECT codice FROM v_cantieri_strade WHERE id = ' . (int)$id)->fetchColumn() : '';
-    json_out(['dipendente' => ['nome' => trim($d['cognome'] . ' ' . $d['nome']), 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'], 'caposquadra' => app_puo($d, 'sicurezza') ? 1 : 0],
-        'aperta' => $aperta ? ['ora' => pr_locale($aperta['quando'], 'H:i'), 'cantiereId' => (int)($aperta['cantiere_id'] ?? 0), 'cantiere' => $aperta['codice'] ?? ''] : null,
-        'oggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $oggi),
-        'squadre' => tb_squadre((int)$d['id']), 'cantieri' => $prog ?: $K, 'programmati' => $prog ? 1 : 0, 'ultimo' => ($prog ?: $K)[0]['id'] ?? 0, 'moduli' => app_puo($d, 'sicurezza') ? sic_moduli() : null,
-        'precompila' => ['3minuti' => ['societa' => nome_azienda($az), 'esecutrice' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto'], 'checklist' => ['impresa' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto']]]);
-
-case 'tb_allegato':
-    // documento allegato alla squadra programmata (dal link personale del dipendente)
-    $d = tb_dipendente((string)($_GET['t'] ?? '')); $id = (int)($_GET['id'] ?? 0);
-    $a = db()->query("SELECT * FROM allegati WHERE id = $id AND tipo = 'str_prog'")->fetch(); if (!$a) errore('Documento non trovato.', 404);
-    if (!in_array((int)$a['ref_id'], array_column(tb_squadre((int)$d['id']), 'id'), true)) errore('Documento non disponibile.', 403);
-    $path = cartella_allegati() . '/' . $a['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
-    header('Content-Type: ' . $a['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($a['nome']));
-    header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
-
 case 'tb_anomalia':
-    // segnalazione di un'anomalia di un mezzo dal link personale (targa, descrizione, foto)
-    $d = tb_dipendente((string)($_GET['t'] ?? ''));
-    json_out(['ok' => true] + tb_anomalia_salva($d, $_POST, $_FILES['file'] ?? null, 'link:' . trim($d['cognome'] . ' ' . $d['nome'])));
+    errore('Il link di timbratura non è più attivo: per timbrare usa l\'app IGSA lavoro.', 410);
+case 'tb_link':
+    errore('Il link personale di timbratura non esiste più: si timbra dall\'app IGSA lavoro (Amministrazione › Utenti dell\'app).', 410);
+case 'tb_allegato':
+    errore('Il link di timbratura non è più attivo: per timbrare usa l\'app IGSA lavoro.', 410);
 
 case 'appu_dati':
 case 'appu_crea':
@@ -5191,17 +5142,6 @@ case 'appu_revoca':
         'funzioni' => array_values(array_map(fn($f) => substr($f, 4), array_filter(array_keys(FUNZIONI_STRADE), fn($f) => FUNZIONI_STRADE[$f][1] === 'app' && ($P[$c][$f] ?? 'N') === 'M')))];
     json_out(['divisione' => ['id' => $div, 'nome' => $d['nome']], 'ruoli' => $Rl, 'dipendenti' => $out, 'url' => ev_url() . 'app/',
         'funzioni' => array_values(array_map(fn($f) => ['k' => substr($f, 4), 'nome' => preg_replace('/^App IGSA lavoro: /', '', FUNZIONI_STRADE[$f][0])], array_filter(array_keys(FUNZIONI_STRADE), fn($f) => FUNZIONI_STRADE[$f][1] === 'app')))]);
-
-case 'tb_link':
-    // link personale di timbratura del dipendente (si crea alla prima richiesta; «nuovo» lo sostituisce)
-    $u = str_richiedi(); $in = $metodo === 'POST' ? input() : $_GET; $dip = (int)($in['id'] ?? 0);
-    $io = (int)db()->query('SELECT id FROM v_dipendenti_strade WHERE utente_id = ' . (int)$u['id'] . ' AND azienda_id = ' . AZ() . ' LIMIT 1')->fetchColumn();
-    if (!$dip) $dip = $io; if (!$dip) errore('Il tuo utente non è collegato a un dipendente: collegalo nella scheda del dipendente (Personale → Anagrafica).');
-    if ($dip !== $io && !puo($u, 'str_personale', 'M') && !puo($u, 'str_controlroom', 'M')) errore('Non hai i permessi.', 403);
-    $d = $dip === $io ? db()->query('SELECT * FROM v_dipendenti_strade WHERE id = ' . $io)->fetch() : str_dip_visibile($u, $dip); ev_url_salva();   // il proprio link anche fuori dalla propria area
-    if (!$d['token_timbra'] || (!empty($in['nuovo']) && $metodo === 'POST')) { $d['token_timbra'] = bin2hex(random_bytes(20)); db()->prepare('UPDATE dipendenti SET token_timbra = ? WHERE id = ?')->execute([$d['token_timbra'], $d['id']]); if (!empty($in['nuovo'])) registra('tb_link_nuovo', "dipendente {$d['id']}"); }
-    $url = ev_url() . 'api.php?a=timbra&t=' . $d['token_timbra'];
-    json_out(['url' => $url, 'telefono' => ev_telefono((string)$d['telefono']), 'nome' => trim($d['cognome'] . ' ' . $d['nome'])]);
 
 case 'sic_scheda':
     // scheda di sicurezza compilata dal caposquadra (stampabile)
@@ -7279,12 +7219,12 @@ case 'deploy_disattiva':
     $chiave = null;
     if ($a === 'deploy_chiave') {
         $chiave = 'igsa_' . bin2hex(random_bytes(24));
-        $put('deploy_hash', password_hash($chiave, PASSWORD_DEFAULT)); $put('deploy_creata', gmdate('Y-m-d H:i:s')); $put('deploy_da', $u['username']); $put('deploy_errori', '[]');
+        $put('deploy_hash', password_hash($chiave, PASSWORD_DEFAULT)); $put('deploy_creata', gmdate('Y-m-d H:i:s')); $put('deploy_da', $u['username']); $put('deploy_errori', '[]'); db()->exec("DELETE FROM impostazioni WHERE chiave IN ('deploy_ultimo_uso', 'deploy_avviso')");
         registra('deploy_chiave', 'nuova chiave di aggiornamento remoto');
     }
     if ($a === 'deploy_disattiva') { db()->exec("DELETE FROM impostazioni WHERE chiave = 'deploy_hash'"); registra('deploy_disattiva', 'aggiornamento remoto disattivato'); }
     $ult = db()->query("SELECT ts, dettaglio FROM registro WHERE azione IN ('aggiornamento_file', 'aggiornamento_ripristino') ORDER BY id DESC LIMIT 10")->fetchAll();
-    json_out(['attivo' => $imp('deploy_hash') !== '', 'creata' => $imp('deploy_creata'), 'creataDa' => $imp('deploy_da'), 'ultimoUso' => $imp('deploy_ultimo_uso'), 'ultimi' => $ult, 'chiave' => $chiave]);
+    json_out(['attivo' => $imp('deploy_hash') !== '', 'creata' => $imp('deploy_creata'), 'creataDa' => $imp('deploy_da'), 'ultimoUso' => $imp('deploy_ultimo_uso'), 'scade' => ($r = $imp('deploy_ultimo_uso') ?: $imp('deploy_creata')) ? gmdate('Y-m-d H:i:s', strtotime($r . ' UTC') + 14 * 86400) : null, 'ultimi' => $ult, 'chiave' => $chiave]);
 
 case 'registro':
     richiedi($ADMIN);
@@ -8615,7 +8555,7 @@ function str_dip_json(array $d, array $nascosti = []): array
         'aggiornato' => $d['aggiornato'], 'aggiornatoDa' => $d['aggiornato_da'],
         'indirizzo' => $d['indirizzo'] ?? '', 'cap' => $d['cap'] ?? '', 'comune' => $d['comune'] ?? '', 'provincia' => $d['provincia'] ?? '',
         'utenteId' => (int)($d['utente_id'] ?? 0), 'caposquadra' => (int)($d['caposquadra'] ?? 0), 'app' => str_dip_app($d), 'timbraFisso' => (int)($d['timbra_fisso'] ?? 0), 'timbraLuogo' => $d['timbra_luogo'] ?? '',
-        'timbraLat' => isset($d['timbra_lat']) ? (float)$d['timbra_lat'] : null, 'timbraLon' => isset($d['timbra_lon']) ? (float)$d['timbra_lon'] : null, 'linkTimbra' => !empty($d['token_timbra']) ? 1 : 0];
+        'timbraLat' => isset($d['timbra_lat']) ? (float)$d['timbra_lat'] : null, 'timbraLon' => isset($d['timbra_lon']) ? (float)$d['timbra_lon'] : null, 'linkTimbra' => false ? 1 : 0];
     // campi sensibili: tolti per chi non ha il permesso
     $vuoti = ['codice_fiscale' => ['codiceFiscale' => ''], 'sesso' => ['sesso' => ''], 'data_nascita' => ['dataNascita' => ''], 'luogo_nascita' => ['luogoNascitaId' => 0], 'cittadinanza' => ['cittadinanzaId' => 0],
         'email' => ['email' => ''], 'telefono' => ['telefono' => ''], 'residenza' => ['indirizzo' => '', 'cap' => '', 'comune' => '', 'provincia' => ''], 'alloggio' => ['alloggioId' => 0],
@@ -8643,10 +8583,7 @@ function tb_squadre(int $dip, ?string $data = null): array
 }
 function tb_dipendente(string $t): array
 {
-    if (!preg_match('/^[a-f0-9]{40}$/', $t)) errore('Link non valido.', 404);
-    $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE token_timbra = ? AND stato = 'in_forza'"); $st->execute([$t]); $d = $st->fetch();
-    if (!$d) errore('Link non valido o non più attivo: chiedi il nuovo link all\'ufficio personale.', 404);
-    return $d;
+    errore('Il link di timbratura non è più attivo: per timbrare usa l\'app IGSA lavoro.', 410);
 }
 /** Salva una scheda di sicurezza con le risposte. */
 function sic_salva(array $d, ?int $k, int $tb, string $mod, array $r, string $firma, ?string $quando = null): int

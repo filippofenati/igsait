@@ -2,6 +2,35 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v191 — 05/12/2026 — Vincoli nel database uguali a quelli del programma, sicurezza
+
+**Database: stesse regole nel programma e nel database**
+- Collegamenti (chiavi esterne): 59 nuovi, ora 465 in tutto.
+  - Anagrafiche, aziende e divisioni non si possono cancellare se sono usate: il blocco è nel database, non solo nel programma.
+  - 23 collegamenti che cancellavano a cascata o svuotavano il campo, dove invece il programma blocca, ora bloccano anche nel database.
+  - Restano a cascata solo le righe che appartengono al loro documento (righe, allegati della testata, notifiche).
+- Controlli sui valori (CHECK): 25 regole con un messaggio in italiano. Esempi: date di fine non prima dell'inizio, importi e quantità non negativi, coordinate valide, ore di permesso da 0,25 a 12, ribasso tra 0 e 100. Inoltre 93 campi sì/no accettano solo sì o no.
+- Viceversa: quando il database blocca un'operazione, il programma mostra un messaggio chiaro (per esempio «Non si può eliminare: è usato in righe di listino»). L'elenco «è usato in…» prima di una cancellazione legge anche i collegamenti del database.
+- Il nominativo normalizzato del dipendente ora lo calcola il database da cognome e nome: non può più essere diverso.
+- Collation della connessione fissata: spariscono gli errori «Illegal mix of collations» che l'app degli operai dava al mattino (app_stato, app_sync, app_storico).
+- Pulizia:
+  - 1.684 riferimenti dei file importati a categorie di documenti che non esistono più sono stati svuotati;
+  - il vecchio registro della conversione in maiuscolo (2.662 righe) è archiviato in un file e la tabella è tolta.
+- Non aggiunti, perché ci sono dati che non li rispettano (da sistemare a mano, poi li aggiungo):
+  - 48 ODL e 1 attuativo con la scadenza prima dell'inizio;
+  - 56 documenti con la scadenza prima della data del documento.
+- Non toccato, per la regola su Facility: 9 movimenti di analitica di Facility puntano a clienti cancellati, quindi quel collegamento non ha il vincolo.
+- Falso allarme sui caratteri «�» che avevo segnalato: i dati sono corretti, era solo il modo in cui li mostrava il mio strumento di controllo.
+
+**Sicurezza**
+- Il vecchio link personale di timbratura (2 link attivi) è disattivato: si timbra solo dall'app IGSA lavoro. In «La mia giornata» c'è l'indicazione al posto della timbratura.
+- Chiave di aggiornamento remoto:
+  - a ogni uso, al massimo una volta l'ora, gli amministratori generali ricevono un'email;
+  - dopo 14 giorni senza uso scade da sola;
+  - il pulsante «Disattiva» c'era già.
+- Le librerie (Excel, PDF, mappe) sono sul nostro server e non più su un sito esterno.
+- La pagina dice al browser da quali siti può caricare cose (Content-Security-Policy) e il server obbliga a usare HTTPS (HSTS).
+
 ## v190 — 05/12/2026 — Tolta l'intelligenza artificiale dalla posta in arrivo
 
 - Il programma è ora tutto senza intelligenza artificiale: funziona solo con regole e calcoli.

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://overpass-api.de https://maps.mail.ru https://overpass.private.coffee; frame-src 'self' blob: data:; object-src 'self' blob:; worker-src 'self' blob:; base-uri 'self'; form-action 'self'">
 <title>IgsaFacility</title>
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v190">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<link rel="stylesheet" href="assets/app.css?v=v191">
+<script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
 <!-- LOGIN -->
@@ -477,7 +478,7 @@
   <section class="view" id="v-aziende">
     <div class="page"><div id="azBox"></div><div id="depBox"></div></div>
   </section>
-  <section class="view" id="v-doccategorie"><div class="page"><div class="card" style="max-width:1250px"><form id="dcCatForm" class="frm" style="grid-template-columns:1fr;min-width:0" onsubmit="return false"></form></div></div></section>
+  <section class="view" id="v-doccategorie"><div class="page"><div class="card" style="max-width:1250px"><form id="dcCatForm" class="frm" style="grid-template-columns:1fr;min-width:0" data-noinvio="1"></form></div></div></section>
   <section class="view" id="v-storico"><div class="page"><div id="stoBox"></div></div></section>
   <section class="view" id="v-postaemail"><div class="page"><div class="card" style="max-width:900px"><h2>Richieste extra da email</h2><div id="postaBox" class="note">Caricamento…</div></div></div></section>
   <section class="view" id="v-strsqtipo"><div class="page" style="max-width:none"><div id="sqtBox"></div></div></section>
@@ -828,6 +829,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v190"></script>
+<script src="assets/app.js?v=v191"></script>
 </body>
 </html>

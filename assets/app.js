@@ -3354,7 +3354,7 @@ $("pmWrap2").addEventListener("click",async e=>{
 
 /* ---------- PDF unico: offerta impaginata come il Word + allegati da stampare ---------- */
 let pdfLibP=null;
-function caricaPdfLib(){if(window.PDFLib)return Promise.resolve();if(!pdfLibP)pdfLibP=new Promise((ok,ko)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";s.onload=ok;s.onerror=()=>{pdfLibP=null;ko(new Error("Non riesco a caricare la libreria PDF: controlla la connessione."))};document.head.appendChild(s)});return pdfLibP}
+function caricaPdfLib(){if(window.PDFLib)return Promise.resolve();if(!pdfLibP)pdfLibP=new Promise((ok,ko)=>{const s=document.createElement("script");s.src="assets/pdf-lib.min.js";s.onload=ok;s.onerror=()=>{pdfLibP=null;ko(new Error("Non riesco a caricare la libreria PDF: controlla la connessione."))};document.head.appendChild(s)});return pdfLibP}
 const pdfTxt=s=>String(s??"").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/–|—/g,"-").replace(/…/g,"...").replace(/[^\x00-\xFF€]/g,"");
 async function offertaPdf(p){
   const {PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create();
@@ -3781,7 +3781,7 @@ function renderContratto(){
     <span class="actions">${c.id?`${btnStorico("contratti",c.id)}<button class="btn" type="button" id="ctWord">Scarica Word</button><button class="btn primary" type="button" id="ctPdf">PDF unico (contratto + allegati)</button>`:""}${m&&c.id?`<button class="btn danger" type="button" id="ctDel">Elimina</button>`:""}</span></div>
     ${c.id?`<div class="pvstati"><span class="note">Stato:</span> ${Object.entries(STATI_CTR).map(([k,v])=>`<button type="button" class="btn small ${k===c.stato?"ctst ctst-"+k:""}" data-ctst="${k}" ${dis}>${v}</button>`).join("")}</div>
       <details class="sgstor"><summary class="note">Storico (${c.stati.length})</summary><table class="simple">${c.stati.slice().reverse().map(x=>`<tr><td>${esc(itDateTime(x.quando))}</td><td><span class="ctst ctst-${x.stato}">${esc(STATI_CTR[x.stato]||x.stato)}</span></td><td>${esc(x.utente)}</td><td>${esc(x.nota)}</td></tr>`).join("")}</table></details>`:""}
-    <form class="frm" autocomplete="off" onsubmit="return false">
+    <form class="frm" autocomplete="off" data-noinvio="1">
       <label for="ct_cli">Cliente (committente)<select id="ct_cli" ${dis}><option value="0">— scegli —</option>${cli.map(k=>`<option value="${k.id}" ${k.id===c.clienteId?"selected":""}>${esc(k.ragione_sociale)}</option>`).join("")}</select></label>
       ${(()=>{const F=[...new Set([...S.canoni.values()].filter(k=>k.contrattoId===c.id).map(k=>{const kc=S.cantieri.get(k.cantiereId);return kc?(kc.clienteFattId||kc.clienteId):0}).filter(Boolean))];
         const nm=F.map(f=>(S.clienti.get(f)||{}).ragione_sociale||"?").join(", ");
@@ -4464,8 +4464,8 @@ async function apriAccAziende(){try{await accStruttura();renderAccAziende()}catc
 /* aggiornamento remoto dei file (aggiorna.php), solo admin generale */
 async function caricaDeploy(x){let d=x;if(!d)try{d=await api("deploy_stato")}catch(err){$("depBox").innerHTML="";return}
   $("depBox").innerHTML=`<div class="card" style="max-width:1000px;margin-top:14px"><h2>Aggiornamento remoto del programma</h2>
-    <p class="note">Con questa chiave Claude pubblica direttamente le nuove versioni dei file del programma (pagina, API, grafica, librerie), senza caricarle a mano in hPanel. Non può toccare config.php, il database, .htaccess né gli allegati; prima di ogni sostituzione salva una copia dei file in allegati/backup_aggiornamenti e ogni operazione è nel registro. Puoi disattivarla quando vuoi: la chiave smette subito di funzionare.</p>
-    <p>${d.attivo?`<span class="pill">Attiva</span> creata il ${esc(itDateTime(d.creata))} da ${esc(d.creataDa)}${d.ultimoUso?` · ultimo uso ${esc(itDateTime(d.ultimoUso))}`:""}`:`<span class="pill bad">Non attiva</span>`}</p>
+    <p class="note">Con questa chiave Claude pubblica direttamente le nuove versioni dei file del programma (pagina, API, grafica, librerie), senza caricarle a mano in hPanel. Non può toccare config.php, il database, .htaccess né gli allegati; prima di ogni sostituzione salva una copia dei file in allegati/backup_aggiornamenti e ogni operazione è nel registro. Puoi disattivarla quando vuoi: la chiave smette subito di funzionare. A ogni uso (al massimo una volta l'ora) gli amministratori generali ricevono un'email di avviso; dopo 14 giorni senza uso la chiave scade da sola.</p>
+    <p>${d.attivo?`<span class="pill">Attiva</span> creata il ${esc(itDateTime(d.creata))} da ${esc(d.creataDa)}${d.ultimoUso?` · ultimo uso ${esc(itDateTime(d.ultimoUso))}`:""}${d.scade?` · scade il ${esc(itDateTime(d.scade))} se non usata`:""}`:`<span class="pill bad">Non attiva</span>`}</p>
     ${d.chiave?`<div class="rcalc" style="font-size:13px"><b>Nuova chiave</b> (viene mostrata solo ora: copiala e incollala nella chat con Claude):<br><code id="depKey" style="user-select:all;font-size:14px">${esc(d.chiave)}</code> <button class="btn small" type="button" id="depCopia">Copia</button></div>`:""}
     <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn primary" type="button" id="depGen">${d.attivo?"Genera una nuova chiave (la vecchia smette di funzionare)":"Attiva e genera la chiave"}</button>${d.attivo?`<button class="btn danger" type="button" id="depOff">Disattiva</button>`:""}</div>
     ${d.ultimi&&d.ultimi.length?`<details style="margin-top:8px"><summary class="note">Ultimi aggiornamenti (${d.ultimi.length})</summary><table class="simple">${d.ultimi.map(r=>`<tr><td>${esc(itDateTime(r.ts))}</td><td class="note">${esc(r.dettaglio)}</td></tr>`).join("")}</table></details>`:""}</div>`}
@@ -5723,10 +5723,6 @@ function pdLeggiDip(){const D=S.dipEd;if(!$("pdForm"))return;const v=id=>$(id)?$
 /* ridisegna la scheda senza spostare la pagina; il documento aperto resta sotto la sua riga */
 function pdRidisegna(vai=true){const y=scrollY;S.docVai=false;renderPdScheda();scrollTo(0,y);if(vai&&S.docEd){S.docVai=true;const el=$("pdDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 async function pdClickScheda(e,b){const D=S.dipEd;if(!D)return;
-  if(b.dataset.tblink||b.dataset.tbwa||b.dataset.tbnuovo){try{const nuovo=!!b.dataset.tbnuovo;if(nuovo&&!(await ask("Creare un nuovo link? Il precedente smette di funzionare.","Nuovo link")))return;
-    const r=nuovo?await api("tb_link",{id:+b.dataset.tbnuovo,nuovo:1}):await api("tb_link",undefined,`&id=${b.dataset.tblink||b.dataset.tbwa}`);
-    if(b.dataset.tbwa){if(!r.telefono){toast("Manca il cellulare del dipendente");return}window.open(`https://wa.me/${r.telefono}?text=${encodeURIComponent(`Ciao ${r.nome}, questo è il tuo link per timbrare inizio e fine del lavoro (aprilo dal telefono e salvalo tra i preferiti): ${r.url}`)}`,"_blank")}
-    else{try{await navigator.clipboard.writeText(r.url);toast("Link copiato: "+r.url,8000)}catch(x){await ask(r.url,"OK",true)}}}catch(err){strErr(err)}return}
   if(b.id==="pdBack"||b.id==="pdBack2"){S.dipEd=null;S.docEd=null;if(location.hash.startsWith("#strdip"))history.replaceState(null,"","#strpersonale");pdApri();return}
   if(b.dataset.ddetdel||b.dataset.dareadel){e.preventDefault();pdLeggiDip();const D=S.dipEd;if(b.dataset.ddetdel)D.dettagli=D.dettagli.filter(x=>x!==+b.dataset.ddetdel);else D.aree=D.aree.filter(x=>x!==+b.dataset.dareadel);pdRidisegna(false);return}
   if(b.dataset.talbero!==undefined){const ap=b.dataset.talbero==="1";S.treeChiusi.clear();if(ap)S.pd.tipi.forEach(t=>S.treeOpen.add(t.id));else{S.treeOpen.clear();S.pd.tipi.forEach(t=>S.treeChiusi.add(t.gruppo))}pdRidisegna(false);return}
@@ -6673,7 +6669,7 @@ async function hrSubmit(e){const H=S.hr;if(!H)return;
   if(e.target.id==="hrCfgForm"){e.preventDefault();const v=id=>$(id).value;try{const r=await api("hr_cfg_salva",{aziendaNome:v("hcAz"),rappresentante:v("hcRap"),luogo:v("hcLuogo"),aziendaDati:v("hcDati"),emailPersonale:v("hcMp"),emailAutorizzazioni:v("hcMa"),validitaGiorni:+v("hcVal")||7});
     H.dati.config=r.config;H.cfg=false;toast("Impostazioni salvate");hrRender()}catch(err){strErr(err)}}}
 ["hrBox","hrOpBox"].forEach(id=>{const el=$(id);el.addEventListener("click",hrClick);el.addEventListener("change",hrChange);el.addEventListener("input",hrInput);el.addEventListener("submit",hrSubmit)});
-function hrFirmaApri(){const P=S.hr.dati;$("flDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">La mia firma</h2><button class="btn small" type="button" onclick="this.closest('dialog').close()">Chiudi</button></div>
+function hrFirmaApri(){const P=S.hr.dati;$("flDlg").innerHTML=`<div class="rowflex"><h2 style="margin:0">La mia firma</h2><button class="btn small" type="button" data-dlgchiudi="1">Chiudi</button></div>
   <p class="note">Immagine (PNG o JPG, meglio con sfondo bianco o trasparente) della tua firma: viene stampata sulle proposte e sulle lettere di assunzione che autorizzi. Carica un nuovo file per sostituirla.</p>${allBoxHtml("str_hr_firma",P.utente.id,"Firma")}`;
   const d=$("flDlg");if(!d.open)d.showModal();allCaricaTutti(d)}
 
@@ -7135,11 +7131,10 @@ $("mcBox").addEventListener("submit",async e=>{e.preventDefault();const C=S.mc,E
 
 /* ================= La mia giornata (smartphone): timbratura con le schede di sicurezza e documento prestazione ================= */
 async function giApri(){const box=$("giBox");box.innerHTML=`<p class="note">Caricamento…</p>`;S.gi=S.gi||{aperti:new Set()};
-  let url="",P={squadre:[],collegato:false,mezzi:[]};
-  try{url=(await api("tb_link")).url}catch(err){box.innerHTML=`<div class="card"><p>${esc(err.message)}</p></div>`;return}
+  let P={squadre:[],collegato:false,mezzi:[]};
   if(!S.gi.data)S.gi.data=oggiIso();
   try{P=await api("prog_mia",undefined,`&data=${S.gi.data}`)}catch(_){}
-  S.gi.url=url;S.gi.P=P;giRender()}
+  S.gi.P=P;giRender()}
 function czPuntiTab(g,px){const P=(g&&g.punti)||{},R=CZ_PUNTI.filter(k=>P[k]&&(P[k].km||P[k].coord));if(!R.length)return "";
   return `<table class="cz-punti-tab">${R.map(k=>`<tr><td style="text-align:center;width:56px">${czSimbolo(k,g.corsia,px||28)}</td><td>${esc(czPuntoNome(k))}</td><td><b>${P[k].km?"km "+esc(P[k].km):""}</b></td><td>${P[k].coord?`<a href="https://www.google.com/maps?q=${esc(P[k].coord.replace(/\s/g,""))}" target="_blank" rel="noopener">${esc(P[k].coord)}</a>`:""}</td></tr>`).join("")}</table>`}
 const czNTag=n=>`<span class="cz-tag">${n.tipo==="sicurezza"?"sicurezza":"posizionamento"}</span>`;
@@ -7147,7 +7142,7 @@ function posHtml(s){const N=((s.pos||{}).note||[]).filter(n=>n.scelta!==0),T=czP
   const r=n=>`<li style="${n.critico?"color:#b00020;font-weight:600":""}">${czNTag(n)} ${n.km?`<b>km ${esc(n.km)}</b> `:""}${esc(n.testo)}</li>`;
   const BB=czBarriereHtml(s);
   return `<div style="background:#f3f8ff;border:1px solid #cfe0f5;border-radius:6px;padding:6px 8px;margin:6px 0"><b>Posizionamento della segnaletica</b>${s.geo&&s.geo.corsia?` · corsia interessata: ${esc((((S.czAut||{}).corsieChiuse||{})[s.geo.corsia]||s.geo.corsia).toLowerCase())}`:""}${T}${BB}${N.length?`<ul style="margin:4px 0 0 0;padding-left:18px;list-style:none">${N.map(r).join("")}</ul>`:""}</div>`;}
-function giRender(){const G=S.gi,P=G.P,url=G.url;
+function giRender(){const G=S.gi,P=G.P;
   const sq=s=>{const pre=s.sonoPreposto,manca=(s.daAprire||[]).filter(x=>!x.aperto);
     return `<div class="card gi-sq" style="max-width:640px;padding:10px;border-left:6px solid ${s.stato==="presa"?"var(--ok)":"#e0a100"}">
      <div class="rowflex"><div><b>Squadra ${s.numero}</b> · ${esc(({diurno:"diurno",notturno:"notturno",diurno_notturno:"diurno e notturno"})[s.turno]||s.turno)}${s.orario?` ${esc(s.orario)}`:""}<br>${s.cantiere?`<b>${esc(s.cantiere.codice)}</b> <span class="note">${esc(s.cantiere.descrizione)}</span>`:""}</div>
@@ -7170,11 +7165,10 @@ function giRender(){const G=S.gi,P=G.P,url=G.url;
   const gd=G.data||oggiIso(),gg=new Date(gd+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});
   $("giBox").innerHTML=`<div class="card" style="max-width:640px;padding:10px"><div class="rowflex"><h2 style="margin:0">La mia giornata</h2><button class="btn" type="button" id="giPrest">📝 Documento prestazione ${gd===oggiIso()?"di oggi":"del giorno"}</button></div>
      <div class="actions" style="justify-content:flex-start;gap:6px;margin-top:8px;flex-wrap:nowrap"><button class="btn" type="button" data-gigg="-1" aria-label="giorno prima">‹</button><input type="date" id="giData" value="${esc(gd)}" style="flex:1;min-width:0"><button class="btn" type="button" data-gigg="1" aria-label="giorno dopo">›</button>${gd!==oggiIso()?`<button class="btn small" type="button" data-gigg="0">Oggi</button>`:""}</div>
-     <p class="note" style="margin:4px 0 0">${esc(gg)}${gd!==oggiIso()?" · la timbratura qui sotto è sempre quella di oggi":""}</p>
+     <p class="note" style="margin:4px 0 0">${esc(gg)}</p>
      ${P.collegato?(P.squadre.length?"":`<p class="note">Nessuna programmazione validata per questo giorno.</p>`):`<p class="note">Il tuo utente non è collegato a un dipendente: chiedi all'ufficio personale di collegarlo (scheda del dipendente).</p>`}</div>
     ${P.squadre.map(sq).join("")}
-    <div class="card" style="max-width:640px;padding:10px"><b>Timbratura</b><iframe src="${esc(url)}" style="width:100%;height:640px;border:1px solid var(--line);border-radius:10px;margin-top:8px" title="Timbratura"></iframe>
-    <p class="note">Puoi aprire la timbratura anche da sola (da salvare tra i preferiti del telefono): <a href="${esc(url)}" target="_blank" rel="noopener">link personale</a>.</p></div>
+    <div class="card" style="max-width:640px;padding:10px"><b>Timbratura</b><p class="note" style="margin:4px 0 0">Inizio e fine del lavoro si timbrano dall'app <b>IGSA lavoro</b> sul telefono (il vecchio link personale di timbratura è stato disattivato).</p></div>
     <div class="card" style="max-width:640px;padding:10px"><b>🔧 Segnala un'anomalia di un mezzo</b>
      <form id="giAnForm" class="frm" style="padding:6px 0"><label class="wide">Targa<input id="giAnTarga" list="giAnL" required placeholder="targa" style="text-transform:uppercase"><datalist id="giAnL">${targhe.map(([t,l])=>`<option value="${esc(t)}">${esc(l)}</option>`).join("")}</datalist></label>
       <label class="wide">Descrizione del problema<textarea id="giAnDesc" rows="3" required></textarea></label><label class="chk wide" style="flex-direction:row;align-items:center"><input type="checkbox" id="giAnFermo"> il mezzo non è utilizzabile</label>
@@ -7632,8 +7626,8 @@ async function czOverpass(q,msg){let ult="";for(const u of CZ_OVERPASS){const ac
         if(e.tags){o.tags={};for(const k of T)if(e.tags[k]!=null)o.tags[k]=e.tags[k]}return o})}
     catch(err){clearTimeout(t);ult=`${new URL(u).host}: ${err.name==="AbortError"?"tempo scaduto":err.message}`}}
   throw new Error("Servizio dati di OpenStreetMap non raggiungibile ("+ult+"). Riprova tra qualche minuto.")}
-async function czLeaflet(){if(window.L&&L.map)return;await new Promise((ok,ko)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
-  const x=document.createElement("script");x.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";x.onload=ok;x.onerror=()=>ko(new Error("mappa non disponibile"));document.head.appendChild(x)})}
+async function czLeaflet(){if(window.L&&L.map)return;await new Promise((ok,ko)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="assets/leaflet.min.css";document.head.appendChild(c);
+  const x=document.createElement("script");x.src="assets/leaflet.min.js";x.onload=ok;x.onerror=()=>ko(new Error("mappa non disponibile"));document.head.appendChild(x)})}
 const CZ_ICONE={curva:"↪️",svincolo:"🔀",rampa:"🛣️",galleria:"🚇",esazione:"🚧",servizio:"⛽"};
 function czImg(id,cls){return id?`<img class="${cls||"cz-th"}" loading="lazy" src="api.php?a=allegato&id=${id}" alt="">`:`<div class="${cls||"cz-th"} cz-noimg">nessuna immagine</div>`}
 function czTag(r,G){const t=[];for(const k of ["tipologia","sede","corsie","intervento","durata"]){const v=r[k];if(v!==""&&v!=null&&G[k][1][v])t.push(G[k][1][v])}
@@ -8704,3 +8698,7 @@ async function stoProponi(kid,aggiungi,aut){let P;try{P=await api("sto_proposta"
       const b=$("scnPok");b.disabled=true;try{await aggiungi(R);dl.close()}catch(err){b.disabled=false;strErr(err)}}};
   const leggi=()=>dl.querySelectorAll("[data-scq]").forEach(i=>{const n=parseImp(i.value);if(!isNaN(n))P.articoli[+i.dataset.scq].quantita=n});
   draw();if(!dl.open)dl.showModal()}
+
+/* niente gestori in linea (la Content-Security-Policy li blocca): moduli che non si inviano e pulsanti che chiudono il dialogo */
+document.addEventListener("submit",e=>{if(e.target.matches&&e.target.matches("[data-noinvio]"))e.preventDefault()},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dlgchiudi]");if(b){const d=b.closest("dialog");if(d)d.close()}});
