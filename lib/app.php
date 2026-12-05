@@ -176,8 +176,12 @@ function app_prog(array $d, string $data): array
         $ore = [];
         foreach ($s['membri'] as $m) {
             $x = tb_giorno_sintesi($m['dipendenteId'], $data, $s['cantiereId'], $cfg); $ore[$m['dipendenteId']] = $x ?? $oreOrario ?? 8.0; }
-        $doc = sg_da_aprire($s['id'], $chi); $img = sg_immagini(array_column($s['segnaletica'], 'id'));
-        foreach ($doc as &$x) $x['file'] = $x['tipo'] === 'allegato' || !empty($img[$x['id']]); unset($x);
+        // documenti: allegati della squadra e un solo «foglio della segnaletica» (schemi con i punti, cartelli, barriere, indicazioni) al posto dei singoli schemi
+        $tutti = sg_da_aprire($s['id'], $chi); $sch = array_values(array_filter($tutti, fn($x) => $x['tipo'] === 'schema'));
+        $doc = array_values(array_map(fn($x) => $x + ['file' => true], array_filter($tutti, fn($x) => $x['tipo'] === 'allegato')));
+        $haPos = array_filter($s['geo']['punti'] ?? [], fn($q) => ($q['km'] ?? '') !== '') || array_filter($s['pos']['note'] ?? [], fn($n) => $n['scelta']);
+        if ($sch || $haPos) array_unshift($doc, ['tipo' => 'foglio', 'id' => $s['id'], 'nome' => 'Segnaletica: schemi, posizionamento dei cartelli e indicazioni', 'file' => true,
+            'aperto' => $sch ? !array_filter($sch, fn($x) => !$x['aperto']) : (bool)db()->query("SELECT 1 FROM str_prog_log WHERE squadra_id = {$s['id']} AND azione = 'foglio' AND utente = " . db()->quote($chi))->fetchColumn()]);
         $out[] = ['id' => $s['id'], 'data' => $s['data'], 'numero' => $s['numero'], 'cantiereId' => $s['cantiereId'], 'cantiere' => $s['cantiere'] ? ['codice' => $s['cantiere']['codice'], 'descrizione' => $s['cantiere']['descrizione'], 'odl' => $s['cantiere']['odl'] ?? ''] : null,
             'turno' => SQ_TURNI[$s['turno']] ?? $s['turno'], 'orario' => $s['orario'], 'inizio' => trim(($s['inizioData'] && $s['inizioData'] !== $s['data'] ? date('d/m', strtotime($s['inizioData'])) . ' ' : '') . $s['inizioOra']),
             'fine' => trim(($s['fineData'] && $s['fineData'] !== ($s['inizioData'] ?: $s['data']) ? date('d/m', strtotime($s['fineData'])) . ' ' : '') . $s['fineOra']), 'luogo' => sg_geo_testo($s['geo']),
@@ -196,11 +200,65 @@ function tb_giorno_sintesi(int $dip, string $data, int $k, array $cfg): ?float
     $t = tb_giorno($dip, $data, $cfg)[$k] ?? null;
     return $t && $t['nette'] > 0 ? (float)$t['nette'] : null;
 }
+/** Immagine come data URI (per i documenti da aprire anche senza rete). */
+function app_data_uri(string $path, string $mime): string { return is_file($path) ? 'data:' . $mime . ';base64,' . base64_encode((string)file_get_contents($path)) : ''; }
+/**
+ * Foglio della segnaletica della squadra, come la stampa del gestionale: schemi segnaletici con i km dei punti segnati sopra, cartelli a monte
+ * («favorire il rientro», mezzo integrativo), tabella dei punti, barriere del margine sinistro, indicazioni di posizionamento e di sicurezza.
+ * Documento HTML completo con le immagini incluse, da aprire anche senza rete.
+ */
+function sg_foglio_html(int $sid): string
+{
+    $sq = db()->query("SELECT azienda_id, data FROM str_prog_squadre WHERE id = $sid")->fetch(); if (!$sq) return '';
+    $S = sq_squadre_json((int)$sq['azienda_id'], (string)$sq['data'], 's.id = ?', [$sid], false); $s = $S[0] ?? null; if (!$s) return '';
+    $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); $g = $s['geo']; $corsia = (string)($g['corsia'] ?? ''); $sx = $corsia !== 'sorpasso';
+    $km = fn($k) => (string)($g['punti'][$k]['km'] ?? '');
+    $png = ['assets/segnale_favorire_rientro.png' => app_data_uri(__DIR__ . '/../assets/segnale_favorire_rientro.png', 'image/png'), 'assets/segnale_lavori_in_corso.png' => app_data_uri(__DIR__ . '/../assets/segnale_lavori_in_corso.png', 'image/png')];
+    $sim = fn($k, $px) => strtr(geo_simbolo($k, $corsia, $px), $png);
+    $dir = $g['autostradaId'] ? (string)db()->query('SELECT dir_crescente FROM str_autostrade WHERE id = ' . (int)$g['autostradaId'])->fetchColumn() : '';
+    $testa = array_filter([$g['autostrada'] ?? '', $g['carreggiata'] ? sg_carr_nome($dir, $g['carreggiata']) : '', $corsia ? 'corsia interessata: ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$corsia] ?? $corsia) : '']);
+    $o = '<h1>Segnaletica · squadra ' . $s['numero'] . '</h1><p><b>' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ' ' . $s['cantiere']['descrizione'] : '') . '</b><br>' . $h(date('d/m/Y', strtotime($s['data'])))
+        . ($s['inizioOra'] ? ' · inizio ' . $h($s['inizioOra']) : '') . ($s['fineOra'] ? ' · fine ' . $h($s['fineOra']) : '') . ($s['siv'] !== '' ? ' · <b>SIV ' . $h($s['siv']) . '</b>' : '') . ($testa ? '<br>' . $h(implode(' · ', $testa)) : '') . '</p>';
+    // schemi con i punti segnati sopra
+    $pos = []; $ids = array_column($s['segnaletica'], 'id');
+    if ($ids) foreach (db()->query('SELECT id, posizioni FROM str_segn_righe WHERE id IN (' . implode(',', array_map('intval', $ids)) . ')') as $r) $pos[(int)$r['id']] = json_decode((string)$r['posizioni'], true) ?: [];
+    $nomi = ['lavori' => 'lavori in corso', 'testata' => 'ultima freccia testata', 'lavoro' => 'punto di lavoro', 'fine' => 'fine cantiere'];
+    foreach ($s['segnaletica'] as $r) {
+        $P = $pos[$r['id']] ?? []; $vsx = ($P['verso'] ?? 'sx') === 'sx';
+        $img = $r['immagine'] ? db()->query('SELECT file, mime FROM allegati WHERE id = ' . (int)$r['immagine'])->fetch() : null;
+        $src = $img ? app_data_uri(cartella_allegati() . '/' . $img['file'], $img['mime']) : '';
+        $lab = ''; foreach ($nomi as $k => $t) { $q = $P[$k] ?? null; if (!$q || $km($k) === '') continue; $up = $q[1] > 0.5;
+            $lab .= '<div class="sk" style="left:' . ($q[0] * 100) . '%;top:' . ($q[1] * 100) . '%"><div class="skp"></div><div class="skl" style="' . ($up ? 'bottom' : 'top') . ':14px">' . $h($t) . '<br><b>km ' . $h($km($k)) . '</b></div></div>'; }
+        $ext = array_values(array_filter(['rientro', 'integrativo'], fn($k) => $km($k) !== '')); if (!$vsx) $ext = array_reverse($ext);
+        $extH = $ext ? '<div class="skx">' . implode('', array_map(fn($k) => '<div class="skxi">' . $sim($k, $k === 'rientro' ? 70 : 40) . '<div>' . $h(GEO_PUNTI[$k][0]) . '<br><b>km ' . $h($km($k)) . '</b></div></div>', $ext))
+            . '<div class="nota">' . ($vsx ? '← verso di marcia' : 'verso di marcia →') . '</div></div>' : '';
+        $o .= '<h2>' . $h($r['codice']) . ' · ' . $h($r['descrizione']) . '</h2>' . ($r['documento'] ? '<p class="nota">' . $h($r['documento']) . '</p>' : '')
+            . '<div class="skw" style="flex-direction:' . ($vsx ? 'row' : 'row-reverse') . '"><div class="skb">' . ($src ? '<img src="' . $src . '" alt="">' : '<p class="nota">Immagine dello schema non disponibile: consulta il documento del cliente.</p>') . $lab . '</div>' . $extH . '</div>';
+    }
+    if (!$s['segnaletica']) $o .= '<p class="nota">Nessuno schema segnaletico indicato nella programmazione.</p>';
+    // punti, barriere, indicazioni
+    $pt = strtr(geo_punti_html($g), $png); if ($pt) $o .= '<h2>Posizionamento dei cartelli</h2>' . $pt;
+    $P = $s['pos'] ?? []; $bar = geo_barriere_html($P['tratto']['barriere'] ?? []); if ($bar) $o .= $bar;
+    $N = array_values(array_filter($P['note'] ?? [], fn($n) => $n['scelta'] && trim($n['testo']) !== ''));
+    if ($N) $o .= '<h2>Indicazioni</h2><ul class="ind">' . implode('', array_map(fn($n) => '<li class="' . ($n['critico'] ? 'cr' : '') . '"><span class="tg">' . ($n['tipo'] === 'sicurezza' ? 'sicurezza' : 'posizionamento') . '</span> '
+        . ($n['km'] !== '' ? '<b>km ' . $h($n['km']) . '</b> ' : '') . $h($n['testo']) . '</li>', $N)) . '</ul>';
+    if ($s['note']) $o .= '<h2>Note della programmazione</h2><p style="white-space:pre-wrap">' . $h($s['note']) . '</p>';
+    return '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><title>Segnaletica squadra ' . $s['numero'] . '</title><style>'
+        . 'body{font:15px/1.4 Arial,sans-serif;margin:12px;color:#16232b}h1{font-size:19px;margin:0 0 6px}h2{font-size:16px;margin:16px 0 6px;border-bottom:2px solid #f2c300}.nota{color:#5d6b73;font-size:13px}'
+        . '.skw{display:flex;align-items:center;gap:6px}.skb{position:relative;flex:1;min-width:0}.skb img{width:100%;display:block}.sk{position:absolute;width:0;height:0}.skp{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border:3px solid #d0006f;border-radius:50%;box-sizing:border-box}'
+        . '.skl{position:absolute;left:0;transform:translateX(-50%);background:#d0006f;color:#fff;font-size:11px;line-height:1.2;padding:2px 5px;border-radius:4px;white-space:nowrap;text-align:center}.skx{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:11px;flex:0 0 96px;overflow-wrap:anywhere}.skxi{text-align:center}'
+        . 'table.punti{border-collapse:collapse;width:100%}table.punti td{border-bottom:1px solid #dde;padding:4px 6px;vertical-align:middle}ul.ind{list-style:none;padding:0;margin:0}ul.ind li{padding:6px 0;border-bottom:1px solid #eee}li.cr{color:#b00020;font-weight:700}'
+        . '.tg{font-size:11px;border:1px solid #889;border-radius:3px;padding:0 4px;color:#445;font-weight:400}a{color:#0f4c5c}</style></head><body>' . $o . '</body></html>';
+}
 /** Evento «apertura di un documento» (anche senza rete): registro delle prese in carico. */
 function app_apertura(array $d, array $e): void
 {
     $s = app_squadra((int)$d['id'], (int)($e['sid'] ?? 0)); $tipo = (string)($e['docTipo'] ?? ''); $id = (int)($e['docId'] ?? 0); $sid = (int)$s['id'];
     if ($tipo === 'allegato') { $ogg = db()->query("SELECT nome FROM allegati WHERE id = $id AND tipo = 'str_prog' AND ref_id = $sid")->fetchColumn(); }
+    elseif ($tipo === 'foglio') {   // foglio della segnaletica: vale come apertura di tutti gli schemi della squadra
+        $u = $GLOBALS['APP_CTX']['u']['username'];
+        foreach (db()->query("SELECT r.id, r.codice, r.descrizione FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid") as $r) sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $u, 'schema', 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'] . ' (foglio segnaletica, app)', (int)$r['id']);
+        sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $u, 'foglio', 'Foglio della segnaletica (app)', $sid); return; }
     elseif ($tipo === 'schema') { $r = db()->query("SELECT r.codice, r.descrizione FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid AND r.id = $id")->fetch(); $ogg = $r ? 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'] : false; }
     else $ogg = false;
     if ($ogg === false) errore('Documento non previsto per la squadra.');
@@ -286,6 +344,7 @@ function app_api(string $a): void
         case 'app_allegato':
             // documento di una squadra di cui il dipendente fa parte (allegato o immagine dello schema segnaletico): scaricarlo non vale come apertura
             $id = (int)($_GET['id'] ?? 0); $sid = (int)($_GET['sid'] ?? 0); $tipo = (string)($_GET['tipo'] ?? 'allegato');
+            if ($tipo === 'foglio') { app_squadra($dip, $sid); $html = sg_foglio_html($sid); header('Content-Type: text/html; charset=utf-8'); header('Content-Length: ' . strlen($html)); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); echo $html; exit; }
             if ($tipo === 'schema') { app_squadra($dip, $sid); if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto.', 404);
                 $img = sg_immagini([$id])[$id] ?? 0; $x = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null; }
             else { $x = db()->query("SELECT * FROM allegati WHERE id = $id AND tipo = 'str_prog'")->fetch(); if ($x) app_squadra($dip, (int)$x['ref_id']); }

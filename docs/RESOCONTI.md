@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v180 — 05/12/2026 — App: il foglio della segnaletica completo
+
+Nei documenti della programmazione, al posto dei singoli schemi, c'è ora **«Segnaletica: schemi, posizionamento dei cartelli e indicazioni»**, come la stampa del gestionale:
+- ogni schema segnaletico con i km dei punti segnati sopra (lavori in corso, ultima freccia della testata, punto di lavoro, fine cantiere) e, nel verso di marcia, il cartello «favorire il rientro» e il mezzo integrativo;
+- la tabella del posizionamento dei cartelli con km e coordinate (toccandole si apre la mappa);
+- le barriere del margine sinistro per i supporti dei cartelli;
+- le indicazioni di posizionamento e di sicurezza (quelle critiche in rosso) e le note della programmazione.
+
+Si legge dentro l'app anche senza rete. Aprirlo vale come apertura di tutti gli schemi per la presa in carico, e nel registro delle prese in carico risulta «Apertura del foglio della segnaletica (app)».
+
 ## v179.1 — 05/12/2026 — Correzione: l'app nuova non si attivava
 
 L'app 1.2.0 diceva «serve la rete» anche con internet: manda al server anche la lingua scelta, ma il server non era ancora configurato per accettare quell'informazione dalle app installate, e il telefono bloccava la chiamata. Corretto sul server: non serve reinstallare, basta premere di nuovo «Attiva».

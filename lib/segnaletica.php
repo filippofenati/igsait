@@ -111,7 +111,7 @@ const SG_AUTOSTRADE = [
     ['E45', 'Strada europea E45 (SS 3 bis Tiberina, Orte – Ravenna)'], ['E55', 'Strada europea E55 (SS 309 Romea)'],
 ];
 /** Azioni del registro della presa in carico. */
-const SG_AZIONI_LOG = ['siv' => 'Richiesta di apertura SIV', 'allegato' => 'Apertura documento', 'schema' => 'Apertura schema segnaletico', 'presa' => 'Presa in carico', 'rifiuto' => 'Presa in carico non consentita'];
+const SG_AZIONI_LOG = ['siv' => 'Richiesta di apertura SIV', 'allegato' => 'Apertura documento', 'schema' => 'Apertura schema segnaletico', 'foglio' => 'Apertura del foglio della segnaletica (app)', 'presa' => 'Presa in carico', 'rifiuto' => 'Presa in carico non consentita'];
 
 function sg_tabelle_crea(PDO $pdo, string $T): void
 {

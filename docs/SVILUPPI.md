@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v180 — 05/12/2026 — App: foglio della segnaletica
+- `sg_foglio_html($sid)` (lib/app.php): documento HTML completo con immagini incluse (data URI) come la stampa «segnaletica squadra» del gestionale: schemi con i km dei punti segnati sopra (posizioni da `str_segn_righe.posizioni`), cartelli a monte (rientro, mezzo integrativo) nel verso di marcia, tabella dei punti (`geo_punti_html`), barriere del margine sinistro (`geo_barriere_html`), indicazioni scelte (posizionamento/sicurezza, critiche in rosso), note della programmazione.
+- `app_prog`: nei documenti, al posto dei singoli schemi, una voce «Segnaletica: schemi, posizionamento dei cartelli e indicazioni» (tipo `foglio`); `app_allegato&tipo=foglio` la genera; l'apertura (`apertura` con `docTipo=foglio`) registra l'apertura di tutti gli schemi della squadra e un'azione `foglio` in `str_prog_log` (vale per la presa in carico). `SG_AZIONI_LOG['foglio']`.
+- App 1.3.0: il foglio si legge dentro l'app (anche senza rete, scaricato con i documenti di oggi e domani); titolo tradotto.
+
 ### v179.1 — 05/12/2026 — CORS: intestazione X-App-Lingua
 - `app_cors()`: aggiunta `X-App-Lingua` in `Access-Control-Allow-Headers`; senza, l'app installata (origine https://localhost) falliva la richiesta preliminare e mostrava «senza rete». Ogni nuova intestazione inviata dall'app va aggiunta lì.
 
@@ -933,6 +938,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v177 | 04/12/2026 | 112 | assets/app.js, index.html, lib/core.php |
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
+| v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
 | v95 | 01/12/2026 14:30 | 56 | assets/app.js, index.html |
 | v94 | 01/12/2026 14:00 | 56 | assets/app.js, index.html |
 | v93 | 01/12/2026 13:35 | 56 | assets/app.js, index.html |

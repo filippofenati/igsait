@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.2.0";
+const VERSIONE = "1.3.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -348,7 +348,7 @@ async function timbra() {
 /* ---------------- la mia programmazione: giorno, squadre, documenti, presa in carico, prestazione ---------------- */
 const oggiIso = () => (S.stato && S.stato.oggi) || new Date().toISOString().slice(0, 10);
 const spostaGiorno = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) };
-const chiaveDoc = (sid, x) => x.tipo === "schema" ? `schema-${sid}-${x.id}` : `allegato-${x.id}`;
+const chiaveDoc = (sid, x) => x.tipo === "foglio" ? `foglio-${sid}` : x.tipo === "schema" ? `schema-${sid}-${x.id}` : `allegato-${x.id}`;
 /* programmazioni del giorno: oggi e domani sono già nel telefono; gli altri giorni si scaricano (e restano salvati) */
 async function progDati(data, rete = true) {
   const st = S.stato || {}; let L = (st.programmazione || {})[data];
@@ -411,7 +411,7 @@ async function sqVista(sid) {
 async function docVista(sid, msg) {
   const s = await sqCorrente(sid); if (!s) return progVista(); const salvati = new Set((await DB.chiavi("file")).map(String));
   vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>Documenti</h1>${msg ? `<p class="avv"><b>${esc(msg)}</b></p>` : ""}<p class="nota">Apri ogni documento: l'apertura viene registrata (serve per la presa in carico).</p>
-    ${s.documenti.map((x, i) => `<button class="scelta" data-d="${i}" style="${x.aperto ? "border-color:#1d6b3f" : ""}"><b>${x.aperto ? "✔" : x.tipo === "schema" ? "🚧" : "📄"} ${esc(x.nome)}</b><span class="nota">${x.aperto ? "aperto" : "da aprire"}${salvati.has(chiaveDoc(sid, x)) ? " · salvato sul telefono" : ""}${!x.file ? " · immagine non disponibile" : ""}</span></button>`).join("") || `<p class="nota">Nessun documento per questa squadra.</p>`}</div>`, "doc");
+    ${s.documenti.map((x, i) => `<button class="scelta" data-d="${i}" style="${x.aperto ? "border-color:#1d6b3f" : ""}"><b>${x.aperto ? "✔" : x.tipo !== "allegato" ? "🚧" : "📄"} ${esc(x.tipo === "foglio" ? t(x.nome) : x.nome)}</b><span class="nota">${x.aperto ? "aperto" : "da aprire"}${salvati.has(chiaveDoc(sid, x)) ? " · salvato sul telefono" : ""}${!x.file ? " · immagine non disponibile" : ""}</span></button>`).join("") || `<p class="nota">Nessun documento per questa squadra.</p>`}</div>`, "doc");
   legaIndietro(() => sqVista(sid));
   document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => apriDocumento(s, s.documenti[+b.dataset.d]));
 }
@@ -444,6 +444,10 @@ async function apriDocumento(s, x) {
       const w = await FS.writeFile({ path: "doc-" + chiaveDoc(s.id, x) + "-" + f.nome.replace(/[^\w.\-]/g, "_"), data: b64, directory: "CACHE" });
       await FO.openFile({ path: w.uri, mimeType: f.mime }); return docVista(s.id);
     } catch (e) { }
+  }
+  if (f.mime.includes("html")) {   // foglio della segnaletica: si legge dentro l'app (anche senza rete)
+    vista(`<div class="card viewer" style="padding:8px">${indietro(() => docVista(s.id))}<iframe id="fg" class="no-tr" style="width:100%;border:0;min-height:70vh" title=""></iframe></div>`, "foglio");
+    legaIndietro(() => docVista(s.id)); const fr = $("fg"); fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px" } catch (e) { } }; fr.srcdoc = await f.blob.text(); return
   }
   const u = URL.createObjectURL(f.blob);
   if (f.mime.startsWith("image/")) { vista(`<div class="card viewer">${indietro(() => docVista(s.id))}<h2>${esc(x.nome)}</h2><img src="${u}" alt=""></div>`); legaIndietro(() => docVista(s.id)); return }
