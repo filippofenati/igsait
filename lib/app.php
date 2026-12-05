@@ -228,12 +228,12 @@ function sg_foglio_html(int $sid): string
         $img = $r['immagine'] ? db()->query('SELECT file, mime FROM allegati WHERE id = ' . (int)$r['immagine'])->fetch() : null;
         $src = $img ? app_data_uri(cartella_allegati() . '/' . $img['file'], $img['mime']) : '';
         $lab = ''; foreach ($nomi as $k => $t) { $q = $P[$k] ?? null; if (!$q || $km($k) === '') continue; $up = $q[1] > 0.5;
-            $lab .= '<div class="sk" style="left:' . ($q[0] * 100) . '%;top:' . ($q[1] * 100) . '%"><div class="skp"></div><div class="skl" style="' . ($up ? 'bottom' : 'top') . ':14px">' . $h($t) . '<br><b>km ' . $h($km($k)) . '</b></div></div>'; }
+            $lab .= '<div class="sk" style="left:' . ($q[0] * 100) . '%;top:' . ($q[1] * 100) . '%"><div class="skp"></div><div class="skl" style="' . ($up ? 'bottom' : 'top') . ':14px;transform:translateX(' . ($q[0] > 0.8 ? '-100%' : ($q[0] < 0.2 ? '0' : '-50%')) . ')">' . $h($t) . '<br><b>km ' . $h($km($k)) . '</b></div></div>'; }
         $ext = array_values(array_filter(['rientro', 'integrativo'], fn($k) => $km($k) !== '')); if (!$vsx) $ext = array_reverse($ext);
-        $extH = $ext ? '<div class="skx">' . implode('', array_map(fn($k) => '<div class="skxi">' . $sim($k, $k === 'rientro' ? 70 : 40) . '<div>' . $h(GEO_PUNTI[$k][0]) . '<br><b>km ' . $h($km($k)) . '</b></div></div>', $ext))
-            . '<div class="nota">' . ($vsx ? '← verso di marcia' : 'verso di marcia →') . '</div></div>' : '';
+        $extH = $ext ? '<div class="skx" style="justify-content:' . ($vsx ? 'flex-end' : 'flex-start') . '">' . implode('', array_map(fn($k) => '<div class="skxi">' . $sim($k, $k === 'rientro' ? 70 : 40) . '<div>' . $h(GEO_PUNTI[$k][0]) . '<br><b>km ' . $h($km($k)) . '</b></div></div>', $ext))
+            . '<div class="nota" style="text-align:' . ($vsx ? 'right' : 'left') . '">' . ($vsx ? '← verso di marcia · cartelli prima del cantiere' : 'cartelli prima del cantiere · verso di marcia →') . '</div></div>' : '';
         $o .= '<h2>' . $h($r['codice']) . ' · ' . $h($r['descrizione']) . '</h2>' . ($r['documento'] ? '<p class="nota">' . $h($r['documento']) . '</p>' : '')
-            . '<div class="skw" style="flex-direction:' . ($vsx ? 'row' : 'row-reverse') . '"><div class="skb">' . ($src ? '<img src="' . $src . '" alt="">' : '<p class="nota">Immagine dello schema non disponibile: consulta il documento del cliente.</p>') . $lab . '</div>' . $extH . '</div>';
+            . '<div class="skw"><div class="skb">' . ($src ? '<img src="' . $src . '" alt="">' : '<p class="nota">Immagine dello schema non disponibile: consulta il documento del cliente.</p>') . $lab . '</div>' . $extH . '</div>';
     }
     if (!$s['segnaletica']) $o .= '<p class="nota">Nessuno schema segnaletico indicato nella programmazione.</p>';
     // punti, barriere, indicazioni
@@ -245,8 +245,8 @@ function sg_foglio_html(int $sid): string
     if ($s['note']) $o .= '<h2>Note della programmazione</h2><p style="white-space:pre-wrap">' . $h($s['note']) . '</p>';
     return '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><title>Segnaletica squadra ' . $s['numero'] . '</title><style>'
         . 'body{font:15px/1.4 Arial,sans-serif;margin:12px;color:#16232b}h1{font-size:19px;margin:0 0 6px}h2{font-size:16px;margin:16px 0 6px;border-bottom:2px solid #f2c300}.nota{color:#5d6b73;font-size:13px}'
-        . '.skw{display:flex;align-items:center;gap:6px}.skb{position:relative;flex:1;min-width:0}.skb img{width:100%;display:block}.sk{position:absolute;width:0;height:0}.skp{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border:3px solid #d0006f;border-radius:50%;box-sizing:border-box}'
-        . '.skl{position:absolute;left:0;transform:translateX(-50%);background:#d0006f;color:#fff;font-size:11px;line-height:1.2;padding:2px 5px;border-radius:4px;white-space:nowrap;text-align:center}.skx{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:11px;flex:0 0 96px;overflow-wrap:anywhere}.skxi{text-align:center}'
+        . '.skw{display:flex;flex-direction:column;gap:6px}.skb{position:relative;flex:1;min-width:0}.skb img{width:100%;display:block}.sk{position:absolute;width:0;height:0}.skp{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border:3px solid #d0006f;border-radius:50%;box-sizing:border-box}'
+        . '.skl{position:absolute;left:0;transform:translateX(-50%);background:#d0006f;color:#fff;font-size:11px;line-height:1.2;padding:2px 5px;border-radius:4px;white-space:nowrap;text-align:center}.skx{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;font-size:13px;margin-top:22px}.skx .nota{flex-basis:100%}.skxi{text-align:center}'
         . 'table.punti{border-collapse:collapse;width:100%}table.punti td{border-bottom:1px solid #dde;padding:4px 6px;vertical-align:middle}ul.ind{list-style:none;padding:0;margin:0}ul.ind li{padding:6px 0;border-bottom:1px solid #eee}li.cr{color:#b00020;font-weight:700}'
         . '.tg{font-size:11px;border:1px solid #889;border-radius:3px;padding:0 4px;color:#445;font-weight:400}a{color:#0f4c5c}</style></head><body>' . $o . '</body></html>';
 }

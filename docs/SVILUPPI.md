@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v180.1 — 05/12/2026 — Foglio della segnaletica a tutta larghezza
+- `sg_foglio_html`: cartelli a monte sotto lo schema (riga allineata al lato da cui arriva il traffico), etichette dei punti spostate dentro l'immagine vicino ai bordi.
+
 ### v180 — 05/12/2026 — App: foglio della segnaletica
 - `sg_foglio_html($sid)` (lib/app.php): documento HTML completo con immagini incluse (data URI) come la stampa «segnaletica squadra» del gestionale: schemi con i km dei punti segnati sopra (posizioni da `str_segn_righe.posizioni`), cartelli a monte (rientro, mezzo integrativo) nel verso di marcia, tabella dei punti (`geo_punti_html`), barriere del margine sinistro (`geo_barriere_html`), indicazioni scelte (posizionamento/sicurezza, critiche in rosso), note della programmazione.
 - `app_prog`: nei documenti, al posto dei singoli schemi, una voce «Segnaletica: schemi, posizionamento dei cartelli e indicazioni» (tipo `foglio`); `app_allegato&tipo=foglio` la genera; l'apertura (`apertura` con `docTipo=foglio`) registra l'apertura di tutti gli schemi della squadra e un'azione `foglio` in `str_prog_log` (vale per la presa in carico). `SG_AZIONI_LOG['foglio']`.

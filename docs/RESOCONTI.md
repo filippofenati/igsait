@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v180.1 — 05/12/2026 — Foglio della segnaletica: cartelli sotto lo schema
+
+Nel foglio della segnaletica dell'app i cartelli prima del cantiere («favorire il rientro» e mezzo integrativo) sono ora **sotto** lo schema, così lo schema occupa tutta la larghezza del telefono. Restano nell'ordine del verso di marcia, indicato dalla freccia. Le etichette dei km vicine ai bordi dello schema restano dentro l'immagine. Non serve aggiornare l'app: il foglio si rigenera dal server.
+
 ## v180 — 05/12/2026 — App: il foglio della segnaletica completo
 
 Nei documenti della programmazione, al posto dei singoli schemi, c'è ora **«Segnaletica: schemi, posizionamento dei cartelli e indicazioni»**, come la stampa del gestionale:
