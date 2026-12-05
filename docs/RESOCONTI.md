@@ -2,6 +2,22 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v178 — 05/12/2026 — App: la mia programmazione e la prestazione
+
+**Perché non funzionava**: sul server, dopo i primi minuti, ogni invio dell'app andava in errore per un confronto di testi nel database. L'app leggeva l'errore come «senza rete». Corretto: le timbrature rimaste sul telefono partono da sole alla prossima apertura dell'app.
+
+**La programmazione non si vedeva** perché l'app non riusciva a scaricare i dati (stesso errore) e mostrava solo oggi. Nota: la tua programmazione validata è del **5 dicembre** (non del 4).
+
+**Novità nell'app** (al posto di «La mia squadra»): pulsante **📅 La mia programmazione**
+- In alto il giorno con ◀ ▶ e, toccando la data, il calendario. Sotto, le programmazioni del giorno (giallo = da prendere in carico, verde = presa in carico).
+- Dentro la programmazione: cantiere, orario, tratto, SIV, descrizione e pulsanti grandi:
+  - **📄 Documenti**: allegati e schemi segnaletici; aprendoli si segnano ✔ e l'apertura va nel registro (come nel gestionale). Quelli di oggi e domani sono già nel telefono e si aprono senza rete.
+  - **👷 Squadra e mezzi**: persone con i ruoli e il telefono da chiamare, mezzi con chi li guida.
+  - **✅ Prendo in carico** (solo il preposto, dopo aver aperto tutti i documenti).
+  - **📝 Genera la prestazione** (preposto o caposquadra) in 4 passi: ore delle persone con − / + (proposte dalle timbrature o dall'orario della squadra), ore dei mezzi («stesse ore di chi guida»), lavori eseguiti, riepilogo e crea. Funziona anche senza rete. Una sola prestazione per cantiere e giorno; per modificarla si usa il gestionale.
+
+**Per avere l'app aggiornata**: dal browser basta riaprirla. L'APK si ricompila da solo su GitHub: in qualche minuto scarica il nuovo file da https://github.com/filippofenati/igsait/releases/tag/app-prova, disinstalla la versione vecchia, installa la nuova e riattivala con un nuovo codice.
+
 ## v177 — 04/12/2026 — Le pagine si aggiornano da sole
 
 Il riquadro «App IGSA sul telefono» non si vedeva perché il browser teneva la copia vecchia del programma. Ora, quando pubblico una nuova versione, le pagine aperte si ricaricano da sole (se c'è una modifica non salvata compare solo un avviso). Per questa volta serve ancora un aggiornamento manuale: Ctrl+F5 sul computer (sul Mac Cmd+Maiusc+R). Il riquadro è nella scheda del dipendente (Personale → Anagrafica), nella sezione «Timbrature e programma», sotto il link personale di timbratura.

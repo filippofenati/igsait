@@ -157,6 +157,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 110) sg_dir_tabelle($pdo, $T);   // v110: direzione dei km crescenti delle strade (carreggiata Nord/Sud/Est/Ovest)
     if ($v < 111) sqt_tabelle($pdo, $T);   // v111: tipi di lavorazione (anche sul cantiere) e squadre tipo con membri, sostituti e mezzi
     if ($v < 112) app_tabelle($pdo, $T);   // v112: app degli operai (dispositivi, codici di attivazione, posizioni periodiche), timbrature dall'app (uuid), ore notturne
+    if ($v < 113) app_tabelle_2($pdo, $T);   // v113: invii dell'app già ricevuti (prestazioni create senza rete: una volta sola)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

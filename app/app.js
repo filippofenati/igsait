@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.0.0";
+const VERSIONE = "1.1.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -137,7 +137,7 @@ async function sincronizza() {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
         const x = ev.find(c => c.uuid === e.uuid); if (!x) continue; S.esiti[x.uuid] = e;
-        if (e.ok) { await DB.del("coda", x.uuid); applica(x, e) } else { x.stato = "errore"; x.errore = e.errore; await DB.put("coda", x) }
+        if (e.ok) { await DB.del("coda", x.uuid); applica(x, e) } else if (!e.riprova) { x.stato = "errore"; x.errore = e.errore; await DB.put("coda", x) }
       }
       if (S.stato) await kv("stato", S.stato);
     }
@@ -171,20 +171,20 @@ function home() {
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${x.tipo === "anomalia" ? "Segnalazione" : x.dati.tbTipo === "inizio" ? "Inizio" : "Fine"} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : "Ciao " + esc(d.nomeBreve || d.nome)}</h1>`;
   h += ap ? `<p>Dalle <b>${esc(ap.ora)}</b>${ap.cantiere ? ` · cantiere <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggiTesto ? "Oggi " + st.oggiTesto : "")}${sq.length ? ` · sei in squadra su <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
   h += ap ? `<button class="big rosso" id="fine">■ Fine lavoro</button>` : `<button class="big verde" id="ini">▶ Inizio lavoro</button>`;
   h += `</div><div class="griglia">
-    <button class="big chiaro" id="squ"><span class="ic">📋</span>La mia squadra e i documenti</button>
+    <button class="big chiaro" id="squ"><span class="ic">📅</span>La mia programmazione</button>
     <button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>
     <button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>
     <button class="big chiaro" id="imp"><span class="ic">⚙️</span>Telefono e aiuto</button></div>`;
   if (st.profilo === "caposquadra") h += `<p class="nota centro" style="margin-top:12px">Sei caposquadra: all'inizio compili i «3 minuti per la sicurezza» e la checklist.</p>`;
   vista(h, "home");
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
-  on("ini", inizioFlusso); on("fine", fineFlusso); on("squ", squadraVista); on("ano", anomaliaFlusso); on("sto", storicoVista); on("imp", impostazioniVista);
+  on("ini", inizioFlusso); on("fine", fineFlusso); on("squ", () => progVista(oggiIso())); on("ano", anomaliaFlusso); on("sto", storicoVista); on("imp", impostazioniVista);
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
 const indietro = (f = home, t = "◀ Indietro") => `<button class="indietro" data-ind>${t}</button>`;
@@ -302,42 +302,175 @@ async function timbra() {
   if (e && e.ok && S.online) aggiorna(); gpsControlla();
 }
 
-/* ---------------- squadra e documenti ---------------- */
-async function squadraVista() {
-  const st = S.stato; const salvati = new Set((await DB.chiavi("file")).map(Number));
-  const blocco = (s, quando) => `<div class="card"><p class="nota">${quando}</p><h2>${esc(s.cantiere)}</h2><p>${esc(s.turno)}${s.orario ? " · " + esc(s.orario) : ""}</p>${s.descrizione ? `<p style="white-space:pre-wrap">${esc(s.descrizione)}</p>` : ""}
-    <p><span class="nota">Preposto</span><br><b>${esc(s.preposto || "—")}</b></p><p><span class="nota">Squadra</span><br>${s.squadra.map(esc).join("<br>")}</p>
-    ${s.mezzi.length ? `<p><span class="nota">Mezzi</span><br>${s.mezzi.map(m => `<b>${esc(m.targa)}</b> ${esc(m.tipo || "")}`).join("<br>")}</p>` : ""}
-    ${s.allegati.length ? `<h3>Documenti</h3>${s.allegati.map(a => `<button class="scelta" data-doc="${a.id}" data-nome="${esc(a.nome)}"><b>📄 ${esc(a.nome)}</b><span class="nota">${salvati.has(a.id) ? "✔ salvato sul telefono, si apre anche senza rete" : "da scaricare"}</span></button>`).join("")}` : `<p class="nota">Nessun documento allegato.</p>`}</div>`;
-  let h = `<div class="card">${indietro()}<h1>La mia squadra</h1>${(st.squadre || []).length || (st.squadreDomani || []).length ? "" : `<p class="nota">Oggi non sei in una squadra programmata.</p>`}</div>`;
-  h += (st.squadre || []).map(s => blocco(s, "Oggi")).join("") + (st.squadreDomani || []).map(s => blocco(s, "Domani")).join("");
-  vista(h, "squadra"); legaIndietro();
-  document.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => apriDocumento(+b.dataset.doc, b.dataset.nome));
+/* ---------------- la mia programmazione: giorno, squadre, documenti, presa in carico, prestazione ---------------- */
+const oggiIso = () => (S.stato && S.stato.oggi) || new Date().toISOString().slice(0, 10);
+const spostaGiorno = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) };
+const chiaveDoc = (sid, x) => x.tipo === "schema" ? `schema-${sid}-${x.id}` : `allegato-${x.id}`;
+/* programmazioni del giorno: oggi e domani sono già nel telefono; gli altri giorni si scaricano (e restano salvati) */
+async function progDati(data, rete = true) {
+  const st = S.stato || {}; let L = (st.programmazione || {})[data];
+  if (rete && S.online) try { L = (await api("app_prog", { q: "&data=" + data })).squadre; await kv("prog:" + data, L); if (st.programmazione && data in st.programmazione) { st.programmazione[data] = L; await kv("stato", st) } } catch (x) { }
+  if (!L) L = await kv("prog:" + data);
+  return L || null;
+}
+function inCoda(tipo, sid) { return S.coda.filter(x => x.tipo === tipo && x.stato !== "errore" && +x.dati.sid === +sid) }
+async function apertiLocali() { return new Set((await kv("aperti")) || []) }
+async function progVista(data) {
+  S.progData = data = data || S.progData || oggiIso(); S.progSq = null;
+  const disegna = (L, carica) => {
+    const oggi = oggiIso(), gg = data === oggi ? "Oggi" : data === spostaGiorno(oggi, 1) ? "Domani" : data === spostaGiorno(oggi, -1) ? "Ieri" : "";
+    let h = `<div class="card">${indietro()}<h1>La mia programmazione</h1>
+      <div style="display:grid;grid-template-columns:72px 1fr 72px;gap:8px;align-items:center"><button class="big chiaro" data-g="-1" style="min-height:64px;margin:0">◀</button>
+      <label class="big chiaro" style="min-height:64px;margin:0;font-size:19px;flex-direction:column;gap:0;position:relative">${gg ? `<small style="font-weight:800">${gg}</small>` : ""}${esc(dataTesto(data))}<input type="date" id="pd" value="${data}" style="position:absolute;inset:0;opacity:0;margin:0"></label>
+      <button class="big chiaro" data-g="1" style="min-height:64px;margin:0">▶</button></div>${data !== oggi ? `<button class="btn chiaro piccolo" data-g="0">Torna a oggi</button>` : ""}${carica ? `<p class="nota">Aggiorno…</p>` : ""}</div>`;
+    if (L && !L.length) h += `<div class="card"><p>Nessuna programmazione validata per te in questo giorno.</p><p class="nota">Le programmazioni compaiono quando l'ufficio le valida.</p></div>`;
+    else if (!L) h += carica ? "" : `<div class="card"><p class="nota">Senza rete si vedono solo le programmazioni di oggi e di domani o quelle già aperte.</p></div>`;
+    else h += L.map(s => { const ap = s.documenti.filter(x => x.aperto).length;
+      return `<button class="scelta" data-sq="${s.id}" style="border-left:8px solid ${s.stato === "presa" ? "#1d6b3f" : "#e0a100"}"><b>${s.cantiere ? esc(s.cantiere.codice) : "Squadra " + s.numero}</b><span class="nota">${s.cantiere ? esc(s.cantiere.descrizione) : ""}</span>
+        <span class="nota">${esc(s.turno)}${s.orario ? " · " + esc(s.orario) : ""}${s.inizio ? " · dalle " + esc(s.inizio) : ""}</span>
+        <span style="display:block;margin-top:6px">${s.stato === "presa" ? `<span class="pill">✔ presa in carico</span>` : `<span class="pill avv">da prendere in carico</span>`} ${s.documenti.length ? `<span class="pill">📄 ${ap}/${s.documenti.length} aperti</span>` : ""} ${s.prestazione ? `<span class="pill">📝 ${esc(s.prestazione.numero)}</span>` : ""}</span></button>` }).join("");
+    vista(h, "prog"); legaIndietro();
+    document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => progVista(+b.dataset.g ? spostaGiorno(data, +b.dataset.g) : oggiIso()));
+    $("pd").onchange = () => { if ($("pd").value) progVista($("pd").value) };
+    document.querySelectorAll("[data-sq]").forEach(b => b.onclick = () => sqVista(+b.dataset.sq));
+  };
+  S.progL = await progDati(data, false); disegna(S.progL, S.online);
+  if (S.online) { S.progL = await progDati(data, true); if (S.schermata === "prog" && S.progData === data) disegna(S.progL, false) }
+}
+async function sqCorrente(sid) { const L = S.progL || []; const s = L.find(x => x.id === sid); if (!s) return null;
+  const A = await apertiLocali(); s.documenti.forEach(x => { if (A.has(`${sid}:${x.tipo}:${x.id}`)) x.aperto = true }); return s }
+async function sqVista(sid) {
+  S.progSq = sid; const s = await sqCorrente(sid); if (!s) return progVista();
+  const ap = s.documenti.filter(x => x.aperto).length, tutti = ap === s.documenti.length, presaInv = inCoda("presa", sid).length, prestInv = inCoda("prestazione", sid).length;
+  let h = `<div class="card">${indietro(() => progVista(), "◀ Programmazione")}<p class="nota">${esc(dataTesto(s.data))} · squadra ${s.numero}</p><h1>${s.cantiere ? esc(s.cantiere.codice) : "Squadra " + s.numero}</h1>
+    ${s.cantiere ? `<p>${esc(s.cantiere.descrizione)}${s.cantiere.odl ? `<br><span class="nota">ODL ${esc(s.cantiere.odl)}</span>` : ""}</p>` : ""}
+    <p><b>${esc(s.turno)}</b>${s.orario ? " · " + esc(s.orario) : ""}${s.inizio ? `<br>Inizio <b>${esc(s.inizio)}</b>` : ""}${s.fine ? ` · fine <b>${esc(s.fine)}</b>` : ""}</p>
+    ${s.luogo ? `<p>🛣️ ${esc(s.luogo)}</p>` : ""}${s.lat != null ? `<a class="btn chiaro piccolo" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}" target="_blank" rel="noopener">📍 Apri la mappa</a>` : ""}
+    ${s.siv ? `<p><b>SIV ${esc(s.siv)}</b></p>` : ""}${s.descrizione ? `<p style="white-space:pre-wrap">${esc(s.descrizione)}</p>` : ""}${s.note ? `<p class="nota" style="white-space:pre-wrap">${esc(s.note)}</p>` : ""}</div>
+    <button class="big ${tutti ? "chiaro" : ""}" id="doc">📄 Documenti<small>${s.documenti.length ? `${ap} di ${s.documenti.length} aperti` : "nessun documento"}</small></button>
+    <button class="big chiaro" id="mem">👷 Squadra e mezzi<small>${s.membri.length} persone · ${s.risorse.length} mezzi</small></button>`;
+  if (s.sonoPreposto) h += s.stato === "presa" ? `<button class="big verde" disabled>✔ Presa in carico<small>${esc(s.presaIl)}</small></button>`
+    : presaInv ? `<button class="big verde" disabled>✔ Presa in carico<small>in attesa di rete</small></button>`
+    : `<button class="big verde" id="presa">✅ Prendo in carico<small>${tutti ? "hai aperto tutti i documenti" : "prima apri tutti i documenti"}</small></button>`;
+  if (s.puoPrestazione) h += s.prestazione ? `<button class="big chiaro" id="pvedi">📝 Prestazione ${esc(s.prestazione.numero)}<small>vedi le ore</small></button>`
+    : prestInv ? `<button class="big chiaro" disabled>📝 Prestazione<small>in attesa di rete</small></button>` : `<button class="big" id="pnuova">📝 Genera la prestazione</button>`;
+  vista(h, "sq"); legaIndietro(() => progVista());
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
+  on("doc", () => docVista(sid)); on("mem", () => membriVista(sid)); on("pnuova", () => prestFlusso(sid)); on("pvedi", () => prestVedi(sid));
+  on("presa", async () => {
+    if (!tutti) return docVista(sid, "Per prendere in carico apri prima tutti i documenti.");
+    if (!(await conferma("Prendi in carico la programmazione? Confermi di aver letto i documenti e di averli condivisi con la squadra.", "Prendo in carico", "Annulla"))) return;
+    const ev = await accoda({ tipo: "presa", quando: new Date().toISOString(), dati: { sid } }); await sincronizza(); const e = S.esiti[ev.uuid];
+    if (e && !e.ok && !e.riprova) alert(e.errore); else if (e && e.ok) { s.stato = "presa"; s.presaIl = new Date().toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }
+    sqVista(sid);
+  });
+}
+async function docVista(sid, msg) {
+  const s = await sqCorrente(sid); if (!s) return progVista(); const salvati = new Set((await DB.chiavi("file")).map(String));
+  vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>Documenti</h1>${msg ? `<p class="avv"><b>${esc(msg)}</b></p>` : ""}<p class="nota">Apri ogni documento: l'apertura viene registrata (serve per la presa in carico).</p>
+    ${s.documenti.map((x, i) => `<button class="scelta" data-d="${i}" style="${x.aperto ? "border-color:#1d6b3f" : ""}"><b>${x.aperto ? "✔" : x.tipo === "schema" ? "🚧" : "📄"} ${esc(x.nome)}</b><span class="nota">${x.aperto ? "aperto" : "da aprire"}${salvati.has(chiaveDoc(sid, x)) ? " · salvato sul telefono" : ""}${!x.file ? " · immagine non disponibile" : ""}</span></button>`).join("") || `<p class="nota">Nessun documento per questa squadra.</p>`}</div>`, "doc");
+  legaIndietro(() => sqVista(sid));
+  document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => apriDocumento(s, s.documenti[+b.dataset.d]));
+}
+async function segnaAperto(s, x) {
+  if (x.aperto) return; const A = await apertiLocali(); A.add(`${s.id}:${x.tipo}:${x.id}`); await kv("aperti", [...A]); x.aperto = true;
+  await accoda({ tipo: "apertura", quando: new Date().toISOString(), dati: { sid: s.id, docTipo: x.tipo, docId: x.id } }); sincronizza();
+}
+async function scaricaFile(sid, x) {
+  const r = await api("app_allegato", { q: `&tipo=${x.tipo}&sid=${sid}&id=${x.id}`, tempo: 90000 });
+  const f = { nome: x.nome, mime: r.headers.get("Content-Type") || "", blob: await r.blob() }; await DB.put("file", f, chiaveDoc(sid, x)); return f;
 }
 async function scaricaDocumenti() {
-  if (!S.stato || S.scaricando) return; S.scaricando = true;
+  if (!S.stato || S.scaricando || !S.online) return; S.scaricando = true;
   try {
-    const voluti = [...(S.stato.squadre || []), ...(S.stato.squadreDomani || [])].flatMap(s => s.allegati);
-    const ci = new Set((await DB.chiavi("file")).map(Number));
-    for (const k of ci) if (!voluti.some(a => a.id === k)) await DB.del("file", k);   // i documenti vecchi si tolgono dal telefono
-    for (const a of voluti) if (!ci.has(a.id)) { const r = await api("app_allegato", { q: "&id=" + a.id, tempo: 60000 }); await DB.put("file", { nome: a.nome, mime: r.headers.get("Content-Type") || "", blob: await r.blob() }, a.id) }
+    const voluti = new Map(); for (const L of Object.values(S.stato.programmazione || {})) for (const s of L) for (const x of s.documenti) if (x.file) voluti.set(chiaveDoc(s.id, x), [s.id, x]);
+    const ci = new Set((await DB.chiavi("file")).map(String));
+    for (const k of ci) if (!voluti.has(k)) await DB.del("file", k);   // i documenti dei giorni passati si tolgono dal telefono
+    for (const [k, [sid, x]] of voluti) if (!ci.has(k)) await scaricaFile(sid, x);
   } catch (x) { } finally { S.scaricando = false }
 }
-async function apriDocumento(id, nome) {
-  let f = await DB.get("file", id);
-  if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); const r = await api("app_allegato", { q: "&id=" + id, tempo: 60000 }); f = { nome, mime: r.headers.get("Content-Type") || "", blob: await r.blob() }; await DB.put("file", f, id) } catch (x) { alert(x instanceof ErrRete ? "Senza rete il documento non si può scaricare." : x.message); return squadraVista() } }
+async function apriDocumento(s, x) {
+  if (!x.file) { await segnaAperto(s, x); alert("L'immagine di questo schema non è nel programma: consulta il documento del cliente."); return docVista(s.id) }
+  let f = await DB.get("file", chiaveDoc(s.id, x));
+  if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); f = await scaricaFile(s.id, x) } catch (e) { alert(e instanceof ErrRete ? "Senza rete questo documento non si può scaricare." : e.message); return docVista(s.id) } }
+  await segnaAperto(s, x);
   const FS = NATIVO ? PLUG("Filesystem") : null, FO = NATIVO ? PLUG("FileOpener") : null;
-  if (FS && FO) {   // app installata: il documento si apre con l'app del telefono (lettore PDF, foto)
+  if (FS && FO && !f.mime.startsWith("image/")) {   // app installata: il documento si apre con l'app del telefono (lettore PDF)
     try {
       const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(f.blob) });
-      const w = await FS.writeFile({ path: "doc-" + id + "-" + f.nome.replace(/[^\w.\-]/g, "_"), data: b64, directory: "CACHE" });
-      await FO.openFile({ path: w.uri, mimeType: f.mime }); return squadraVista();
-    } catch (x) { }
+      const w = await FS.writeFile({ path: "doc-" + chiaveDoc(s.id, x) + "-" + f.nome.replace(/[^\w.\-]/g, "_"), data: b64, directory: "CACHE" });
+      await FO.openFile({ path: w.uri, mimeType: f.mime }); return docVista(s.id);
+    } catch (e) { }
   }
   const u = URL.createObjectURL(f.blob);
-  if (f.mime.startsWith("image/")) { vista(`<div class="card viewer">${indietro(squadraVista)}<h2>${esc(f.nome)}</h2><img src="${u}" alt=""></div>`); legaIndietro(squadraVista); return }
+  if (f.mime.startsWith("image/")) { vista(`<div class="card viewer">${indietro(() => docVista(s.id))}<h2>${esc(x.nome)}</h2><img src="${u}" alt=""></div>`); legaIndietro(() => docVista(s.id)); return }
   const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; if (!f.mime.includes("pdf")) a.download = f.nome; document.body.appendChild(a); a.click(); a.remove();
-  squadraVista();
+  docVista(s.id);
+}
+const RUOLI = { preposto: "preposto", primo_soccorso: "primo soccorso", antincendio: "antincendio" };
+async function membriVista(sid) {
+  const s = await sqCorrente(sid); if (!s) return progVista(); const nome = id => (s.membri.find(m => m.dipendenteId === id) || {}).nome || "";
+  vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>Squadra</h1>${s.membri.map(m => `<div class="riga"><span><b>${esc(m.nome)}</b>${m.ruoli.length ? `<br><span class="nota">${m.ruoli.map(r => esc(RUOLI[r] || r.replace(/_/g, " "))).join(", ")}</span>` : ""}</span>${m.telefono ? `<a class="btn chiaro piccolo" style="width:auto;margin:0" href="tel:${esc(m.telefono)}">📞</a>` : ""}</div>`).join("")}</div>
+    <div class="card"><h2>Mezzi e attrezzature</h2>${s.risorse.map(r => `<div class="riga"><span><b>${esc(r.targa || r.codice)}</b> ${esc(r.tipo || r.descrizione || "")}</span><span class="nota">${r.dipendenteId ? "guida " + esc(nome(r.dipendenteId)) : ""}</span></div>`).join("") || `<p class="nota">Nessun mezzo.</p>`}</div>`, "mem");
+  legaIndietro(() => sqVista(sid));
+}
+async function prestVedi(sid) {
+  const s = await sqCorrente(sid), p = s.prestazione;
+  vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>Prestazione ${esc(p.numero)}</h1>${p.descrizione ? `<p>${esc(p.descrizione)}</p>` : ""}${p.righe.map(r => `<div class="riga"><span>${r.tipo === "personale" ? "👷" : "🚚"} ${esc(r.nome)}</span><b>${ore(r.ore)} h</b></div>`).join("")}
+    <p class="nota">Per modificarla usa il gestionale.</p></div>`, "pv"); legaIndietro(() => sqVista(sid));
+}
+/* prestazione guidata: persone, mezzi, lavori eseguiti, riepilogo */
+async function prestFlusso(sid) {
+  const s = await sqCorrente(sid); const P = s.oreProposte || {};
+  S.flusso = { tipo: "prestazione", sid, persone: s.membri.map(m => ({ id: m.dipendenteId, nome: m.nome, ore: +(P[m.dipendenteId] ?? 8) })),
+    mezzi: s.risorse.map(r => ({ genere: r.genere, refId: r.refId, nome: (r.targa || r.codice) + " " + (r.tipo || ""), op: r.dipendenteId, opNome: (s.membri.find(m => m.dipendenteId === r.dipendenteId) || {}).nome || "", daDip: !!r.dipendenteId, ore: 8 })),
+    descrizione: s.descrizione || "", note: "" };
+  prestPersone();
+}
+const oreCtrl = (k, v) => `<div style="display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:center;margin-top:6px"><button class="big chiaro" data-meno="${k}" style="min-height:56px;margin:0">−</button><div class="centro" style="font-size:26px;font-weight:800">${ore(v)} h</div><button class="big chiaro" data-piu="${k}" style="min-height:56px;margin:0">+</button></div>`;
+function legaOre(L, ridisegna) {
+  document.querySelectorAll("[data-meno]").forEach(b => b.onclick = () => { const x = L[+b.dataset.meno]; x.ore = Math.max(0, Math.round((x.ore - 0.5) * 2) / 2); ridisegna() });
+  document.querySelectorAll("[data-piu]").forEach(b => b.onclick = () => { const x = L[+b.dataset.piu]; x.ore = Math.min(24, Math.round((x.ore + 0.5) * 2) / 2); ridisegna() });
+}
+function prestPersone() {
+  const F = S.flusso, y = scrollY;
+  vista(`<div class="card">${indietro(() => sqVista(F.sid))}<p class="nota">Prestazione · passo 1 di 4</p><h1>Ore delle persone</h1><p class="nota">Proposte dalle timbrature o dall'orario della squadra. 0 = non ha lavorato.</p></div>
+    ${F.persone.map((p, i) => `<div class="card" style="${p.ore ? "" : "opacity:.55"}"><b>${esc(p.nome)}</b>${oreCtrl(i, p.ore)}</div>`).join("")}<button class="big" id="avanti">Avanti ▶</button>`, "prest");
+  scrollTo(0, y); legaIndietro(() => sqVista(F.sid)); legaOre(F.persone, prestPersone);
+  $("avanti").onclick = () => { if (!F.persone.some(p => p.ore > 0)) { alert("Indica le ore di almeno una persona."); return } F.mezzi.length ? prestMezzi() : prestLavori() };
+}
+function prestMezzi() {
+  const F = S.flusso, y = scrollY, oreDi = id => (F.persone.find(p => p.id === id) || { ore: 0 }).ore;
+  vista(`<div class="card">${indietro(prestPersone)}<p class="nota">Prestazione · passo 2 di 4</p><h1>Ore dei mezzi</h1></div>
+    ${F.mezzi.map((m, i) => `<div class="card"><b>🚚 ${esc(m.nome)}</b>${m.op ? `<button class="scelta ${m.daDip ? "sel" : ""}" data-dd="${i}" style="margin-top:8px">${m.daDip ? "✔" : "○"} Stesse ore di ${esc(m.opNome)} (${ore(oreDi(m.op))} h)</button>` : ""}${m.daDip ? "" : oreCtrl(i, m.ore)}</div>`).join("")}<button class="big" id="avanti">Avanti ▶</button>`, "prest");
+  scrollTo(0, y); legaIndietro(prestPersone); legaOre(F.mezzi, prestMezzi);
+  document.querySelectorAll("[data-dd]").forEach(b => b.onclick = () => { const m = F.mezzi[+b.dataset.dd]; m.daDip = !m.daDip; if (!m.daDip) m.ore = oreDi(m.op) || 8; prestMezzi() });
+  $("avanti").onclick = prestLavori;
+}
+function prestLavori() {
+  const F = S.flusso;
+  vista(`<div class="card">${indietro(() => F.mezzi.length ? prestMezzi() : prestPersone())}<p class="nota">Prestazione · passo 3 di 4</p><h1>Lavori eseguiti</h1>
+    <label>Descrizione</label><textarea id="ds" rows="4">${esc(F.descrizione)}</textarea><label>Note (facoltative)</label><textarea id="nt" rows="3">${esc(F.note)}</textarea><button class="big" id="avanti">Avanti ▶</button></div>`, "prest");
+  const salva = () => { F.descrizione = $("ds").value.trim(); F.note = $("nt").value.trim() };
+  legaIndietro(() => { salva(); F.mezzi.length ? prestMezzi() : prestPersone() }); $("avanti").onclick = () => { salva(); prestRiepilogo() };
+}
+function prestRiepilogo() {
+  const F = S.flusso, oreDi = id => (F.persone.find(p => p.id === id) || { ore: 0 }).ore;
+  vista(`<div class="card">${indietro(prestLavori)}<p class="nota">Prestazione · passo 4 di 4</p><h1>Controlla e crea</h1>
+    ${F.persone.filter(p => p.ore > 0).map(p => `<div class="riga"><span>👷 ${esc(p.nome)}</span><b>${ore(p.ore)} h</b></div>`).join("")}
+    ${F.mezzi.map(m => `<div class="riga"><span>🚚 ${esc(m.nome)}</span><b>${ore(m.daDip ? oreDi(m.op) : m.ore)} h</b></div>`).join("")}
+    ${F.descrizione ? `<p><span class="nota">Lavori</span><br>${esc(F.descrizione)}</p>` : ""}<button class="big verde" id="crea">📝 Crea la prestazione</button></div>`, "prest");
+  legaIndietro(prestLavori);
+  $("crea").onclick = async () => {
+    $("crea").disabled = true;
+    const righe = [...F.persone.filter(p => p.ore > 0).map(p => ({ tipo: "personale", dipendenteId: p.id, quantita: p.ore })),
+      ...F.mezzi.map(m => ({ tipo: m.genere, refId: m.refId, oreDaDip: m.daDip ? 1 : 0, quantita: m.daDip ? oreDi(m.op) : m.ore })).filter(r => r.quantita > 0)];
+    const ev = await accoda({ tipo: "prestazione", quando: new Date().toISOString(), dati: { sid: F.sid, righe, descrizione: F.descrizione, note: F.note } });
+    vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`); await sincronizza(); const e = S.esiti[ev.uuid];
+    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>Prestazione ${esc(e.numero || "")} creata</h1>${(e.avvisi || []).length ? `<p class="avv">${e.avvisi.map(esc).join("<br>")}</p>` : ""}`
+      : e && !e.riprova ? `<div class="fatto ko">✖</div><h1>Non creata</h1><p class="ko">${esc(e.errore)}</p>` : `<div class="fatto avv">✔</div><h1>Salvata sul telefono</h1><p class="avv">La prestazione verrà creata appena c'è rete.</p>`}<button class="big" id="ok">OK</button></div>`);
+    $("ok").onclick = async () => { await progDati(S.progData, true).then(L => S.progL = L); sqVista(F.sid) };
+  };
 }
 
 /* ---------------- anomalia di un mezzo ---------------- */

@@ -4277,87 +4277,7 @@ case 'str_prestazione':
     json_out(['prestazione' => $id ? str_prestazione_json(str_prestazione_visibile($u, $id), true) : null, 'tabelle' => $tab, 'modifica' => puo($u, 'str_prestazioni', 'M')]);
 
 case 'str_prestazione_salva':
-    $u = str_richiedi('str_prestazioni', 'M');
-    $in = input(); $id = (int)($in['id'] ?? 0);
-    $k = str_cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
-    $data = data_iso($in['data'] ?? '', 'data di esecuzione'); if (!$data) errore('Indica la data di esecuzione.');
-    $desc = testo($in['descrizione'] ?? '', 255, false, 'Descrizione'); $note = testo($in['note'] ?? '', 8000, false, 'Note');
-    $capo = (int)($in['caposquadraId'] ?? 0) ?: null; if ($capo) della_azienda('dipendenti', $capo, 'Caposquadra');
-    $furg = (int)($in['furgoneId'] ?? 0) ?: null; if ($furg) della_azienda('mezzi', $furg, 'Furgone');
-    $TIPI = ['personale' => ['dipendente_id', 'dipendenti'], 'mezzo' => ['mezzo_id', 'mezzi'], 'attrezzatura' => ['attrezzatura_id', 'attrezzature'], 'materiale' => [null, null], 'noleggio' => [null, null]];
-    $righe = [];
-    foreach ((array)($in['righe'] ?? []) as $i => $r) {
-        $tp = (string)($r['tipo'] ?? ''); if (!isset($TIPI[$tp])) continue;
-        $q = numero_o_null($r['quantita'] ?? null, 'Quantità', 999999) ?? 0;
-        $x = ['tipo' => $tp, 'dipendente_id' => null, 'mezzo_id' => null, 'attrezzatura_id' => null, 'operatore_id' => null, 'avvisi' => '', 'articolo_id' => null, 'fornitore_id' => null, 'origine' => '', 'descrizione' => testo($r['descrizione'] ?? '', 255, false, 'Descrizione'),
-            'quantita' => $q, 'um' => strtoupper(testo($r['um'] ?? '', 12, false, 'U.M.')), 'costo_unitario' => null, 'documento' => testo($r['documento'] ?? '', 80, false, 'Documento'), 'note' => testo($r['note'] ?? '', 255, false, 'Note'), 'ordine' => $i];
-        if (colonna_esiste('str_prest_righe', 'km')) { $x['km'] = null; $x['km_gps'] = 0; }
-        [$col, $tab] = $TIPI[$tp];
-        if ($col) {
-            $rid = (int)($r[['personale' => 'dipendenteId', 'mezzo' => 'mezzoId', 'attrezzatura' => 'attrezzaturaId'][$tp]] ?? 0);
-            if (!$rid) errore('Riga di ' . $tp . ': scegli ' . ['personale' => 'il dipendente', 'mezzo' => 'il mezzo', 'attrezzatura' => "l'attrezzatura"][$tp] . '.');
-            della_azienda($tab, $rid, ucfirst($tp)); $x[$col] = $rid; $x['um'] = 'H';
-            // verifica dei documenti: abilitazioni dell'operatore per mezzi e attrezzature, idoneità della persona
-            $x['ore_da_dip'] = 0;
-            if ($tp !== 'personale' && ($op = (int)($r['operatoreId'] ?? 0))) { della_azienda('dipendenti', $op, 'Operatore'); $x['operatore_id'] = $op; $x['ore_da_dip'] = empty($r['oreDaDip']) ? 0 : 1;
-                $x['avvisi'] = mb_substr(implode('; ', str_verifica_abilitazioni($op, $tp, $rid, $data)), 0, 500); }
-            if ($tp === 'personale') $x['avvisi'] = mb_substr(implode('; ', str_verifica_persona($rid, $data)), 0, 500);
-            if ($q <= 0 || $q > 24) errore('Le ore di ogni riga devono essere tra 0 e 24.');
-            // km del mezzo per questa prestazione (costo del gasolio): scritti a mano, altrimenti dal GPS di Record
-            if ($tp === 'mezzo' && array_key_exists('km', $x)) { $x['km'] = numero_o_null($r['km'] ?? null, 'Km', 99999);
-                if ($x['km'] === null && function_exists('rec_km_prestazione') && tabella_esiste('rec_mezzi')) { $x['km'] = rec_km_prestazione($rid, $data, (float)$q, $id); $x['km_gps'] = $x['km'] !== null ? 1 : 0; }
-                elseif (!empty($r['kmGps']) && $x['km'] !== null) $x['km_gps'] = 1; }
-        } else {
-            $x['origine'] = in_array($r['origine'] ?? '', ['magazzino', 'mezzo', 'ordine', 'ddt', 'noleggio'], true) ? $r['origine'] : ($tp === 'noleggio' ? 'noleggio' : 'magazzino');
-            if ($a = (int)($r['articoloId'] ?? 0)) { della_azienda('articoli', $a, 'Articolo'); $x['articolo_id'] = $a; }
-            if ($f = (int)($r['fornitoreId'] ?? 0)) { della_azienda('fornitori', $f, 'Fornitore'); $x['fornitore_id'] = $f; }
-            if ($x['origine'] === 'mezzo' && ($m = (int)($r['mezzoId'] ?? 0))) { della_azienda('mezzi', $m, 'Mezzo'); $x['mezzo_id'] = $m; }
-            if (!$x['articolo_id'] && $x['descrizione'] === '') errore('Riga di ' . $tp . ': indica l\'articolo o la descrizione.');
-            if ($q <= 0) errore('Riga di ' . $tp . ': indica la quantità.');
-            $x['costo_unitario'] = numero_o_null($r['costoUnitario'] ?? null, 'Costo unitario', 99999999);
-        }
-        if (!isset($x['ore_da_dip'])) $x['ore_da_dip'] = 0;
-        $righe[] = $x;
-    }
-    // mezzi e attrezzature collegati a un dipendente: prendono le sue ore
-    $oreDip = []; foreach ($righe as $x) if ($x['tipo'] === 'personale') $oreDip[(int)$x['dipendente_id']] = ($oreDip[(int)$x['dipendente_id']] ?? 0) + (float)$x['quantita'];
-    foreach ($righe as &$x) if ($x['ore_da_dip']) { if (!isset($oreDip[(int)$x['operatore_id']])) errore('Un mezzo è collegato a un dipendente che non è più nel documento: scollegalo o rimetti il dipendente.'); $x['quantita'] = min(24, $oreDip[(int)$x['operatore_id']]); } unset($x);
-    $pdo = db(); $pdo->beginTransaction();
-    $meteo = false;
-    if ($id) {
-        $old = str_prestazione_visibile($u, $id);
-        $st = $pdo->prepare('UPDATE str_prestazioni SET versione = versione + 1 WHERE id = ? AND versione = ?');
-        $st->execute([$id, (int)($in['versione'] ?? 0)]);
-        if (!$st->rowCount()) errore('Il documento è stato modificato da un altro utente: ricarica e riprova.', 409);
-        gen_scrivi('prestazione', $id, ['cantiere_id' => $k['id'], 'data' => $data, 'descrizione' => $desc, 'note' => $note, 'caposquadra_id' => $capo, 'furgone_id' => $furg], $u['username']);
-        $meteo = $old['data'] !== $data || (int)$old['cantiere_id'] !== (int)$k['id'] || !$old['meteo_il'] || (int)($old['caposquadra_id'] ?? 0) !== (int)$capo || ($old['meteo_fonte'] ?? '') !== 'timbratura';
-        $pdo->prepare('DELETE FROM str_prest_righe WHERE prestazione_id = ?')->execute([$id]);
-    } else {
-        $anno = (int)substr($data, 0, 4);
-        $id = gen_scrivi('prestazione', 0, ['azienda_id' => AZ(), 'anno' => $anno, 'cantiere_id' => $k['id'], 'data' => $data, 'descrizione' => $desc, 'note' => $note, 'caposquadra_id' => $capo, 'furgone_id' => $furg], $u['username']);
-        $meteo = true;
-    }
-    // autostrada e progressive: indicate nel documento, altrimenti (documento nuovo) dalla squadra programmata del giorno o dal cantiere
-    if (array_key_exists('autostradaId', $in)) { $g = sg_geo_input($in); $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($g))) . ' WHERE id = ?')->execute(array_merge(array_values($g), [$id])); }
-    elseif (empty($in['id'])) {
-        $st = $pdo->prepare('SELECT s.siv, ' . implode(', ', array_map(fn($c) => "s.$c", geo_colonne())) . ' FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC, s.siv <> \'\' DESC, s.id DESC LIMIT 1');
-        $st->execute([AZ(), $data, $k['id'], (int)$capo]); $g = $st->fetch() ?: (($k['autostrada_id'] ?? null) ? $k : null);
-        if ($g) $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($c) => "$c = ?", geo_colonne())) . ' WHERE id = ?')
-            ->execute(array_merge(array_map(fn($c) => $g[$c] ?? null, geo_colonne()), [$id]));
-        if ($g && !empty($g['siv'])) $pdo->prepare('UPDATE str_prestazioni SET siv = ? WHERE id = ?')->execute([$g['siv'], $id]); }
-    if (array_key_exists('siv', $in)) $pdo->prepare('UPDATE str_prestazioni SET siv = ? WHERE id = ?')->execute([testo($in['siv'], 200, false, 'SIV'), $id]);
-    if ($righe) { $cols = array_keys($righe[0]);
-        $ins = $pdo->prepare('INSERT INTO str_prest_righe (prestazione_id, ' . implode(', ', $cols) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')');
-        foreach ($righe as $x) $ins->execute(array_merge([$id], array_values($x)));
-        ore_prestazione_scrivi($id, $u['username']); }   // le ore del personale vanno nel registro unico
-    // materiali: scarico del furgone al cantiere per quanto usato; lista di rientro al magazzino per quanto resta sul furgone
-    md_inizializza(AZ(), $u['username']);
-    $avvMag = md_prestazione_documenti(AZ(), $id, $u['username']);
-    $pdo->commit();
-    $err = $meteo ? str_prestazione_meteo($id, $u['username']) : '';
-    $avvisi = array_values(array_filter(array_column($righe, 'avvisi')));
-    registra('str_prestazione_salva', "prestazione $id cantiere {$k['codice']} $data");
-    json_out(['ok' => true, 'id' => $id, 'meteoErrore' => $err, 'avvisi' => $avvisi, 'avvisiMagazzino' => $avvMag, 'documentiMag' => md_prestazione_elenco($id)]);
+    json_out(str_prestazione_scrivi(str_richiedi('str_prestazioni', 'M'), input()));
 
 case 'str_prestazione_meteo':
     $u = str_richiedi('str_prestazioni', 'M');
@@ -8692,6 +8612,90 @@ function str_dipdoc_json(array $x): array
         'giudizio' => $x['giudizio'], 'tag' => $x['tag'] ?? '', 'limitazioni' => $x['limitazioni'] ?? '', 'descrizione' => $x['descrizione'] ?? '', 'note' => $x['note'] ?? '', 'nAllegati' => (int)($x['n_all'] ?? 0)];
 }
 /** Documento prestazione visibile (tramite il suo cantiere). */
+/** Salvataggio del documento prestazione (dal gestionale e dall'app del caposquadra). */
+function str_prestazione_scrivi(array $u, array $in): array
+{
+    $id = (int)($in['id'] ?? 0);
+    $k = str_cantiere_visibile($u, (int)($in['cantiereId'] ?? 0));
+    $data = data_iso($in['data'] ?? '', 'data di esecuzione'); if (!$data) errore('Indica la data di esecuzione.');
+    $desc = testo($in['descrizione'] ?? '', 255, false, 'Descrizione'); $note = testo($in['note'] ?? '', 8000, false, 'Note');
+    $capo = (int)($in['caposquadraId'] ?? 0) ?: null; if ($capo) della_azienda('dipendenti', $capo, 'Caposquadra');
+    $furg = (int)($in['furgoneId'] ?? 0) ?: null; if ($furg) della_azienda('mezzi', $furg, 'Furgone');
+    $TIPI = ['personale' => ['dipendente_id', 'dipendenti'], 'mezzo' => ['mezzo_id', 'mezzi'], 'attrezzatura' => ['attrezzatura_id', 'attrezzature'], 'materiale' => [null, null], 'noleggio' => [null, null]];
+    $righe = [];
+    foreach ((array)($in['righe'] ?? []) as $i => $r) {
+        $tp = (string)($r['tipo'] ?? ''); if (!isset($TIPI[$tp])) continue;
+        $q = numero_o_null($r['quantita'] ?? null, 'Quantità', 999999) ?? 0;
+        $x = ['tipo' => $tp, 'dipendente_id' => null, 'mezzo_id' => null, 'attrezzatura_id' => null, 'operatore_id' => null, 'avvisi' => '', 'articolo_id' => null, 'fornitore_id' => null, 'origine' => '', 'descrizione' => testo($r['descrizione'] ?? '', 255, false, 'Descrizione'),
+            'quantita' => $q, 'um' => strtoupper(testo($r['um'] ?? '', 12, false, 'U.M.')), 'costo_unitario' => null, 'documento' => testo($r['documento'] ?? '', 80, false, 'Documento'), 'note' => testo($r['note'] ?? '', 255, false, 'Note'), 'ordine' => $i];
+        if (colonna_esiste('str_prest_righe', 'km')) { $x['km'] = null; $x['km_gps'] = 0; }
+        [$col, $tab] = $TIPI[$tp];
+        if ($col) {
+            $rid = (int)($r[['personale' => 'dipendenteId', 'mezzo' => 'mezzoId', 'attrezzatura' => 'attrezzaturaId'][$tp]] ?? 0);
+            if (!$rid) errore('Riga di ' . $tp . ': scegli ' . ['personale' => 'il dipendente', 'mezzo' => 'il mezzo', 'attrezzatura' => "l'attrezzatura"][$tp] . '.');
+            della_azienda($tab, $rid, ucfirst($tp)); $x[$col] = $rid; $x['um'] = 'H';
+            // verifica dei documenti: abilitazioni dell'operatore per mezzi e attrezzature, idoneità della persona
+            $x['ore_da_dip'] = 0;
+            if ($tp !== 'personale' && ($op = (int)($r['operatoreId'] ?? 0))) { della_azienda('dipendenti', $op, 'Operatore'); $x['operatore_id'] = $op; $x['ore_da_dip'] = empty($r['oreDaDip']) ? 0 : 1;
+                $x['avvisi'] = mb_substr(implode('; ', str_verifica_abilitazioni($op, $tp, $rid, $data)), 0, 500); }
+            if ($tp === 'personale') $x['avvisi'] = mb_substr(implode('; ', str_verifica_persona($rid, $data)), 0, 500);
+            if ($q <= 0 || $q > 24) errore('Le ore di ogni riga devono essere tra 0 e 24.');
+            // km del mezzo per questa prestazione (costo del gasolio): scritti a mano, altrimenti dal GPS di Record
+            if ($tp === 'mezzo' && array_key_exists('km', $x)) { $x['km'] = numero_o_null($r['km'] ?? null, 'Km', 99999);
+                if ($x['km'] === null && function_exists('rec_km_prestazione') && tabella_esiste('rec_mezzi')) { $x['km'] = rec_km_prestazione($rid, $data, (float)$q, $id); $x['km_gps'] = $x['km'] !== null ? 1 : 0; }
+                elseif (!empty($r['kmGps']) && $x['km'] !== null) $x['km_gps'] = 1; }
+        } else {
+            $x['origine'] = in_array($r['origine'] ?? '', ['magazzino', 'mezzo', 'ordine', 'ddt', 'noleggio'], true) ? $r['origine'] : ($tp === 'noleggio' ? 'noleggio' : 'magazzino');
+            if ($a = (int)($r['articoloId'] ?? 0)) { della_azienda('articoli', $a, 'Articolo'); $x['articolo_id'] = $a; }
+            if ($f = (int)($r['fornitoreId'] ?? 0)) { della_azienda('fornitori', $f, 'Fornitore'); $x['fornitore_id'] = $f; }
+            if ($x['origine'] === 'mezzo' && ($m = (int)($r['mezzoId'] ?? 0))) { della_azienda('mezzi', $m, 'Mezzo'); $x['mezzo_id'] = $m; }
+            if (!$x['articolo_id'] && $x['descrizione'] === '') errore('Riga di ' . $tp . ': indica l\'articolo o la descrizione.');
+            if ($q <= 0) errore('Riga di ' . $tp . ': indica la quantità.');
+            $x['costo_unitario'] = numero_o_null($r['costoUnitario'] ?? null, 'Costo unitario', 99999999);
+        }
+        if (!isset($x['ore_da_dip'])) $x['ore_da_dip'] = 0;
+        $righe[] = $x;
+    }
+    // mezzi e attrezzature collegati a un dipendente: prendono le sue ore
+    $oreDip = []; foreach ($righe as $x) if ($x['tipo'] === 'personale') $oreDip[(int)$x['dipendente_id']] = ($oreDip[(int)$x['dipendente_id']] ?? 0) + (float)$x['quantita'];
+    foreach ($righe as &$x) if ($x['ore_da_dip']) { if (!isset($oreDip[(int)$x['operatore_id']])) errore('Un mezzo è collegato a un dipendente che non è più nel documento: scollegalo o rimetti il dipendente.'); $x['quantita'] = min(24, $oreDip[(int)$x['operatore_id']]); } unset($x);
+    $pdo = db(); $pdo->beginTransaction();
+    $meteo = false;
+    if ($id) {
+        $old = str_prestazione_visibile($u, $id);
+        $st = $pdo->prepare('UPDATE str_prestazioni SET versione = versione + 1 WHERE id = ? AND versione = ?');
+        $st->execute([$id, (int)($in['versione'] ?? 0)]);
+        if (!$st->rowCount()) errore('Il documento è stato modificato da un altro utente: ricarica e riprova.', 409);
+        gen_scrivi('prestazione', $id, ['cantiere_id' => $k['id'], 'data' => $data, 'descrizione' => $desc, 'note' => $note, 'caposquadra_id' => $capo, 'furgone_id' => $furg], $u['username']);
+        $meteo = $old['data'] !== $data || (int)$old['cantiere_id'] !== (int)$k['id'] || !$old['meteo_il'] || (int)($old['caposquadra_id'] ?? 0) !== (int)$capo || ($old['meteo_fonte'] ?? '') !== 'timbratura';
+        $pdo->prepare('DELETE FROM str_prest_righe WHERE prestazione_id = ?')->execute([$id]);
+    } else {
+        $anno = (int)substr($data, 0, 4);
+        $id = gen_scrivi('prestazione', 0, ['azienda_id' => AZ(), 'anno' => $anno, 'cantiere_id' => $k['id'], 'data' => $data, 'descrizione' => $desc, 'note' => $note, 'caposquadra_id' => $capo, 'furgone_id' => $furg], $u['username']);
+        $meteo = true;
+    }
+    // autostrada e progressive: indicate nel documento, altrimenti (documento nuovo) dalla squadra programmata del giorno o dal cantiere
+    if (array_key_exists('autostradaId', $in)) { $g = sg_geo_input($in); $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($g))) . ' WHERE id = ?')->execute(array_merge(array_values($g), [$id])); }
+    elseif (empty($in['id'])) {
+        $st = $pdo->prepare('SELECT s.siv, ' . implode(', ', array_map(fn($c) => "s.$c", geo_colonne())) . ' FROM str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC, s.siv <> \'\' DESC, s.id DESC LIMIT 1');
+        $st->execute([AZ(), $data, $k['id'], (int)$capo]); $g = $st->fetch() ?: (($k['autostrada_id'] ?? null) ? $k : null);
+        if ($g) $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($c) => "$c = ?", geo_colonne())) . ' WHERE id = ?')
+            ->execute(array_merge(array_map(fn($c) => $g[$c] ?? null, geo_colonne()), [$id]));
+        if ($g && !empty($g['siv'])) $pdo->prepare('UPDATE str_prestazioni SET siv = ? WHERE id = ?')->execute([$g['siv'], $id]); }
+    if (array_key_exists('siv', $in)) $pdo->prepare('UPDATE str_prestazioni SET siv = ? WHERE id = ?')->execute([testo($in['siv'], 200, false, 'SIV'), $id]);
+    if ($righe) { $cols = array_keys($righe[0]);
+        $ins = $pdo->prepare('INSERT INTO str_prest_righe (prestazione_id, ' . implode(', ', $cols) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')');
+        foreach ($righe as $x) $ins->execute(array_merge([$id], array_values($x)));
+        ore_prestazione_scrivi($id, $u['username']); }   // le ore del personale vanno nel registro unico
+    // materiali: scarico del furgone al cantiere per quanto usato; lista di rientro al magazzino per quanto resta sul furgone
+    md_inizializza(AZ(), $u['username']);
+    $avvMag = md_prestazione_documenti(AZ(), $id, $u['username']);
+    $pdo->commit();
+    $err = $meteo ? str_prestazione_meteo($id, $u['username']) : '';
+    $avvisi = array_values(array_filter(array_column($righe, 'avvisi')));
+    registra('str_prestazione_salva', "prestazione $id cantiere {$k['codice']} $data");
+    return ['ok' => true, 'id' => $id, 'meteoErrore' => $err, 'avvisi' => $avvisi, 'avvisiMagazzino' => $avvMag, 'documentiMag' => md_prestazione_elenco($id)];
+}
 function str_prestazione_visibile(array $u, int $id): array
 {
     $st = db()->prepare('SELECT * FROM v_str_prestazioni WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]); $p = $st->fetch();

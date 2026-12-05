@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 112;
+const SCHEMA_VERSIONE = 113;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v177';
+const VERSIONE_WEB = 'v178';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -119,6 +119,7 @@ function input(): array
 
 function utente_corrente(bool $ricarica = false): ?array
 {
+    if (!empty($GLOBALS['APP_CTX'])) return $GLOBALS['APP_CTX']['u'];
     static $u = false;
     if ($ricarica) $u = false;
     if ($u !== false) return $u;
@@ -154,6 +155,7 @@ function contesto_utente(array $u): array
 /** Divisione su cui si sta lavorando (dalla sessione), se valida per l'utente; null se non scelta. */
 function divisione_corrente(bool $ricarica = false): ?array
 {
+    if (!empty($GLOBALS['APP_CTX'])) return $GLOBALS['APP_CTX']['div'];
     static $d = false;
     if ($ricarica) $d = false;
     if ($d !== false) return $d;
@@ -439,6 +441,7 @@ function aziende_utente(array $u): array
 /** Azienda su cui si sta lavorando: obbligatoria per tutti i dati operativi. */
 function AZ(): int
 {
+    if (!empty($GLOBALS['APP_CTX'])) return (int)$GLOBALS['APP_CTX']['az'];   // chiamata dall'app degli operai: azienda del dipendente
     static $az = null;
     if ($az !== null) return $az;
     $id = (int)($_SESSION['azienda'] ?? 0);

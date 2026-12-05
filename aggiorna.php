@@ -116,6 +116,14 @@ case 'integrita':
     $R = controlli_integrita(false);
     esci(['ok' => true, 'controlli' => $R, 'totale' => array_sum(array_column($R, 'n'))]);
 
+case 'app_diagnosi':
+    // app degli operai: telefoni attivati (senza token), timbrature dall'app, ultimi errori del server sulle chiamate app_
+    esci(['ok' => true, 'dispositivi' => $pdo->query("SELECT id, dipendente_id, piattaforma, versione, creato, ultimo_accesso, revocato, revocato_da FROM app_dispositivi ORDER BY id DESC LIMIT 20")->fetchAll(),
+        'timbrature' => $pdo->query("SELECT id, dipendente_id, cantiere_id, tipo, quando, esito, registrata FROM str_timbrature WHERE origine = 'app' ORDER BY id DESC LIMIT 20")->fetchAll(),
+        'errori' => $pdo->query("SELECT ts, utente, LEFT(dettaglio, 300) d FROM registro WHERE azione = 'errore' AND (dettaglio LIKE 'app\\_%' OR ts > UTC_TIMESTAMP() - INTERVAL 1 DAY) ORDER BY id DESC LIMIT 20")->fetchAll(),
+        'registro' => $pdo->query("SELECT ts, utente, azione, LEFT(dettaglio, 120) d FROM registro WHERE azione LIKE 'app\\_%' OR azione LIKE 'anomalia%' ORDER BY id DESC LIMIT 15")->fetchAll(),
+        'squadre' => $pdo->query("SELECT s.id, s.data, s.stato, m.dipendente_id, m.ruoli FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id WHERE m.dipendente_id IN (SELECT dipendente_id FROM app_dispositivi) AND s.data >= CURDATE() - INTERVAL 3 DAY ORDER BY s.data")->fetchAll()]);
+
 case 'diagnosi':
     // stato di funzioni del programma, senza dati personali né segreti
     $R = [];

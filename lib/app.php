@@ -33,6 +33,13 @@ function app_tabelle(PDO $pdo, string $T): void
     if (!colonna_esiste('str_ore_scelte', 'ore_notturne')) $pdo->exec('ALTER TABLE str_ore_scelte ADD ore_notturne DECIMAL(5,2) NOT NULL DEFAULT 0 AFTER ore');
 }
 
+/** v113: invii dell'app già ricevuti (es. prestazione creata senza rete): lo stesso uuid non crea un secondo documento. */
+function app_tabelle_2(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS app_invii (uuid CHAR(36) NOT NULL PRIMARY KEY, tipo VARCHAR(20) NOT NULL, ref_id INT NULL, dipendente_id INT NOT NULL, ricevuto DATETIME NOT NULL,
+        KEY k_appi_dip (dipendente_id), CONSTRAINT fk_appi_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
+}
+
 /* ---------------- gestionale: codici di attivazione e dispositivi ---------------- */
 function app_codice_norm(string $c): string { return preg_replace('/[^A-Z0-9]/', '', strtoupper($c)); }
 /** Nuovo codice di attivazione (8 caratteri, valido 48 ore, una sola volta): sostituisce quelli non usati del dipendente. */
@@ -72,9 +79,120 @@ function app_dispositivo(): array
     if (!$d) errore('Il tuo profilo non è attivo: rivolgiti all\'ufficio personale.', 401);
     $v = mb_substr(preg_replace('/[^\w.\-]/', '', (string)($_SERVER['HTTP_X_APP_VERSIONE'] ?? '')), 0, 20);
     if (!$x['ultimo_accesso'] || strtotime($x['ultimo_accesso'] . ' UTC') < time() - 300 || ($v && $v !== $x['versione']))
-        db()->prepare('UPDATE app_dispositivi SET ultimo_accesso = UTC_TIMESTAMP(), versione = IF(? = \'\', versione, ?) WHERE id = ?')->execute([$v, $v, $x['id']]);
+        db()->prepare('UPDATE app_dispositivi SET ultimo_accesso = UTC_TIMESTAMP(), versione = ? WHERE id = ?')->execute([$v ?: $x['versione'], $x['id']]);   // niente confronti tra stringhe in SQL: in produzione le collation della connessione e del server sono diverse
     return [$x, $d];
 }
+/** Contesto delle funzioni del gestionale chiamate dall'app: azienda del dipendente, divisione Strade, utente (quello collegato al dipendente o «app:nome»). */
+function app_contesto(array $d): array
+{
+    $az = (int)$d['azienda_id']; $u = null;
+    if (!empty($d['utente_id'])) { $st = db()->prepare('SELECT id, username, nome, email, area_id FROM utenti WHERE id = ? AND attivo = 1'); $st->execute([(int)$d['utente_id']]); $u = $st->fetch() ?: null; }
+    $nome = trim($d['cognome'] . ' ' . $d['nome']);
+    $u = ['id' => (int)($u['id'] ?? 0), 'username' => mb_substr($u['username'] ?? 'app:' . $nome, 0, 60), 'nome' => $nome, 'email' => '', 'ruolo' => 'utente', 'ruolo_globale' => 'utente', 'attivo' => 1,
+        'cambio_password' => 0, 'area_id' => null, 'area' => null, 'app' => 1];
+    $dv = divisione_di($az, 'strade'); $div = $dv ? db()->query("SELECT d.*, 'utente' AS ruolo, 0 AS sola_lettura FROM divisioni d WHERE d.id = $dv")->fetch() : null;
+    return $GLOBALS['APP_CTX'] = ['az' => $az, 'u' => $u, 'div' => $div ?: null];
+}
+/** La squadra programmata (validata o presa in carico) di cui il dipendente fa parte, con i suoi ruoli. */
+function app_squadra(int $dip, int $sid): array
+{
+    $st = db()->prepare("SELECT s.*, m.ruoli mruoli FROM str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id AND m.dipendente_id = ? WHERE s.id = ? AND s.stato IN ('validata', 'presa')"); $st->execute([$dip, $sid]);
+    $s = $st->fetch(); if (!$s) errore('Programmazione non trovata o non ancora validata.', 404);
+    return $s;
+}
+/** Programmazioni (squadre validate o prese in carico) del dipendente in un giorno, con documenti da aprire, squadra, mezzi, prestazione e ore proposte. */
+function app_prog(array $d, string $data): array
+{
+    $dip = (int)$d['id']; $ctx = $GLOBALS['APP_CTX'] ?? app_contesto($d); $chi = $ctx['u']['username']; $cfg = pr_cfg((int)$d['azienda_id']);
+    $S = sq_squadre_json((int)$d['azienda_id'], $data, "s.stato IN ('validata', 'presa') AND s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)", [$dip], false);
+    $out = [];
+    foreach ($S as $s) {
+        $me = current(array_filter($s['membri'], fn($m) => $m['dipendenteId'] === $dip)) ?: ['ruoli' => []];
+        $pre = in_array('preposto', $me['ruoli'], true);
+        $st = db()->prepare('SELECT id, anno, numero, descrizione, versione FROM v_str_prestazioni WHERE azienda_id = ? AND data = ? AND cantiere_id = ? AND caposquadra_id = ? ORDER BY id DESC LIMIT 1');
+        $st->execute([$d['azienda_id'], $data, $s['cantiereId'], $dip]); $p = $st->fetch();
+        $prest = null;
+        if ($p) { $R = db()->query("SELECT r.tipo, r.quantita, CONCAT(d.cognome, ' ', d.nome) dn, COALESCE(NULLIF(mz.targa, ''), mz.codice, at.codice) rn FROM v_str_prest_righe r LEFT JOIN dipendenti d ON d.id = r.dipendente_id
+                LEFT JOIN mezzi mz ON mz.id = r.mezzo_id LEFT JOIN attrezzature at ON at.id = r.attrezzatura_id WHERE r.prestazione_id = {$p['id']} AND r.tipo IN ('personale', 'mezzo', 'attrezzatura') ORDER BY r.ordine, r.id")->fetchAll();
+            $prest = ['id' => (int)$p['id'], 'numero' => $p['anno'] . '/' . str_pad((string)$p['numero'], 4, '0', STR_PAD_LEFT), 'descrizione' => $p['descrizione'],
+                'righe' => array_map(fn($r) => ['tipo' => $r['tipo'], 'nome' => $r['tipo'] === 'personale' ? $r['dn'] : $r['rn'], 'ore' => (float)$r['quantita']], $R)]; }
+        // ore proposte: timbrature del giorno sul cantiere (nette), altrimenti l'orario della squadra, altrimenti 8
+        $oreOrario = null;
+        if (preg_match('/(\d{1,2})[:.](\d{2})\D+(\d{1,2})[:.](\d{2})/', (string)$s['orario'] . ' ' . $s['inizioOra'] . '-' . $s['fineOra'], $mm)) {
+            $l = (((int)$mm[3] * 60 + (int)$mm[4]) - ((int)$mm[1] * 60 + (int)$mm[2]) + 1440) % 1440 / 60; if ($l > 0) $oreOrario = pr_netto($l, $cfg)[1]; }
+        $ore = [];
+        foreach ($s['membri'] as $m) {
+            $x = tb_giorno_sintesi($m['dipendenteId'], $data, $s['cantiereId'], $cfg); $ore[$m['dipendenteId']] = $x ?? $oreOrario ?? 8.0; }
+        $doc = sg_da_aprire($s['id'], $chi); $img = sg_immagini(array_column($s['segnaletica'], 'id'));
+        foreach ($doc as &$x) $x['file'] = $x['tipo'] === 'allegato' || !empty($img[$x['id']]); unset($x);
+        $out[] = ['id' => $s['id'], 'data' => $s['data'], 'numero' => $s['numero'], 'cantiereId' => $s['cantiereId'], 'cantiere' => $s['cantiere'] ? ['codice' => $s['cantiere']['codice'], 'descrizione' => $s['cantiere']['descrizione'], 'odl' => $s['cantiere']['odl'] ?? ''] : null,
+            'turno' => SQ_TURNI[$s['turno']] ?? $s['turno'], 'orario' => $s['orario'], 'inizio' => trim(($s['inizioData'] && $s['inizioData'] !== $s['data'] ? date('d/m', strtotime($s['inizioData'])) . ' ' : '') . $s['inizioOra']),
+            'fine' => trim(($s['fineData'] && $s['fineData'] !== ($s['inizioData'] ?: $s['data']) ? date('d/m', strtotime($s['fineData'])) . ' ' : '') . $s['fineOra']), 'luogo' => sg_geo_testo($s['geo']),
+            'lat' => $s['geo']['lat'] ?? null, 'lon' => $s['geo']['lon'] ?? null, 'siv' => $s['siv'], 'descrizione' => $s['descrizione'], 'note' => $s['note'], 'stato' => $s['stato'], 'presaIl' => $s['presaIl'] ? pr_locale($s['presaIl'], 'd/m H:i') : '', 'presaDa' => $s['presaDa'],
+            'sonoPreposto' => $pre, 'puoPrestazione' => $pre || (int)$d['caposquadra'] === 1,
+            'membri' => array_map(fn($m) => ['dipendenteId' => $m['dipendenteId'], 'nome' => $m['nome'], 'ruoli' => array_values($m['ruoli']), 'telefono' => $m['telefono']], $s['membri']),
+            'risorse' => array_map(fn($r) => ['genere' => $r['genere'], 'refId' => $r['refId'], 'targa' => $r['targa'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'dipendenteId' => $r['dipendenteId']], $s['risorse']),
+            'documenti' => $doc, 'prestazione' => $prest, 'oreProposte' => (object)$ore];
+    }
+    return $out;
+}
+/** Ore nette di un dipendente su un cantiere in un giorno dalle timbrature chiuse (null se non ci sono). */
+function tb_giorno_sintesi(int $dip, string $data, int $k, array $cfg): ?float
+{
+    if ($data > pr_oggi()) return null;
+    $t = tb_giorno($dip, $data, $cfg)[$k] ?? null;
+    return $t && $t['nette'] > 0 ? (float)$t['nette'] : null;
+}
+/** Evento «apertura di un documento» (anche senza rete): registro delle prese in carico. */
+function app_apertura(array $d, array $e): void
+{
+    $s = app_squadra((int)$d['id'], (int)($e['sid'] ?? 0)); $tipo = (string)($e['docTipo'] ?? ''); $id = (int)($e['docId'] ?? 0); $sid = (int)$s['id'];
+    if ($tipo === 'allegato') { $ogg = db()->query("SELECT nome FROM allegati WHERE id = $id AND tipo = 'str_prog' AND ref_id = $sid")->fetchColumn(); }
+    elseif ($tipo === 'schema') { $r = db()->query("SELECT r.codice, r.descrizione FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid AND r.id = $id")->fetch(); $ogg = $r ? 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'] : false; }
+    else $ogg = false;
+    if ($ogg === false) errore('Documento non previsto per la squadra.');
+    sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $GLOBALS['APP_CTX']['u']['username'], $tipo, (string)$ogg . ' (app)', $id);
+}
+/** Evento «presa in carico» del preposto: tutti i documenti della squadra devono essere stati aperti. */
+function app_presa(array $d, array $e): void
+{
+    $s = app_squadra((int)$d['id'], (int)($e['sid'] ?? 0)); $sid = (int)$s['id']; $chi = $GLOBALS['APP_CTX']['u']['username'];
+    if (!in_array('preposto', explode(',', (string)$s['mruoli']), true)) errore('Solo il preposto della squadra prende in carico la programmazione.');
+    if ($s['stato'] === 'presa') return;
+    $manca = array_values(array_filter(sg_da_aprire($sid, $chi), fn($x) => !$x['aperto']));
+    if ($manca) { sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $chi, 'rifiuto', 'Da aprire: ' . implode(', ', array_column($manca, 'nome')), null);
+        errore('Prima di prendere in carico apri ' . (count($manca) === 1 ? 'il documento' : 'tutti i documenti') . ': ' . implode(', ', array_column($manca, 'nome')) . '.'); }
+    db()->prepare("UPDATE str_prog_squadre SET stato = 'presa', presa_il = UTC_TIMESTAMP(), presa_da = ? WHERE id = ?")->execute([$d['id'], $sid]);
+    sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $chi, 'presa', 'Squadra ' . $s['numero'] . ' del ' . date('d/m/Y', strtotime($s['data'])) . ' (app)', $sid);
+}
+/** Evento «crea la prestazione» dal caposquadra: documento prestazione della squadra con persone e mezzi e le ore indicate. */
+function app_prestazione(array $d, array $e, string $uuid): array
+{
+    $st = db()->prepare('SELECT ref_id FROM app_invii WHERE uuid = ?'); $st->execute([$uuid]); if ($x = $st->fetchColumn()) return ['id' => (int)$x, 'doppia' => true];
+    $dip = (int)$d['id']; $s = app_squadra($dip, (int)($e['sid'] ?? 0));
+    if (!in_array('preposto', explode(',', (string)$s['mruoli']), true) && !(int)$d['caposquadra']) errore('La prestazione la crea il caposquadra o il preposto della squadra.');
+    $st = db()->prepare('SELECT anno, numero FROM v_str_prestazioni WHERE azienda_id = ? AND data = ? AND cantiere_id = ? AND caposquadra_id = ? LIMIT 1'); $st->execute([$d['azienda_id'], $s['data'], $s['cantiere_id'], $dip]);
+    if ($p = $st->fetch()) errore('C\'è già la prestazione ' . $p['anno'] . '/' . $p['numero'] . ' per questo cantiere e giorno: per modificarla usa il gestionale.');
+    $membri = array_map('intval', db()->query('SELECT dipendente_id FROM str_prog_membri WHERE squadra_id = ' . (int)$s['id'])->fetchAll(PDO::FETCH_COLUMN));
+    $R = []; foreach (db()->query('SELECT genere, ref_id, dipendente_id FROM str_prog_risorse WHERE squadra_id = ' . (int)$s['id']) as $r) $R[$r['genere'] . $r['ref_id']] = $r;
+    $righe = [];
+    foreach ((array)($e['righe'] ?? []) as $r) {
+        $q = (float)($r['quantita'] ?? 0); if ($q <= 0) continue;
+        if (($r['tipo'] ?? '') === 'personale') { if (!in_array((int)($r['dipendenteId'] ?? 0), $membri, true)) errore('Una persona non fa parte della squadra.'); $righe[] = ['tipo' => 'personale', 'dipendenteId' => (int)$r['dipendenteId'], 'quantita' => $q]; continue; }
+        $g = ($r['tipo'] ?? '') === 'attrezzatura' ? 'attrezzatura' : 'mezzo'; $rid = (int)($r['refId'] ?? 0); $x = $R[$g . $rid] ?? null; if (!$x) errore('Un mezzo non fa parte della squadra.');
+        $op = (int)($x['dipendente_id'] ?? 0); $daDip = $op && !empty($r['oreDaDip']);
+        $righe[] = ['tipo' => $g, $g === 'mezzo' ? 'mezzoId' : 'attrezzaturaId' => $rid, 'operatoreId' => $op, 'oreDaDip' => $daDip ? 1 : 0, 'quantita' => $q];
+    }
+    if (!array_filter($righe, fn($r) => $r['tipo'] === 'personale')) errore('Indica le ore di almeno una persona.');
+    $fg = db()->prepare('SELECT id FROM mezzi WHERE azienda_id = ? AND furgone = 1 AND caposquadra_id = ? LIMIT 1'); $fg->execute([$d['azienda_id'], $dip]);
+    $u = $GLOBALS['APP_CTX']['u'];
+    $r = str_prestazione_scrivi($u, ['cantiereId' => (int)$s['cantiere_id'], 'data' => $s['data'], 'descrizione' => mb_substr(trim((string)($e['descrizione'] ?? '')) ?: (string)$s['descrizione'], 0, 250),
+        'note' => mb_substr(trim((string)($e['note'] ?? '')), 0, 4000) . "\n(creata dall'app)", 'caposquadraId' => $dip, 'furgoneId' => (int)$fg->fetchColumn(), 'righe' => $righe]);
+    db()->prepare('INSERT IGNORE INTO app_invii (uuid, tipo, ref_id, dipendente_id, ricevuto) VALUES (?, \'prestazione\', ?, ?, UTC_TIMESTAMP())')->execute([$uuid, $r['id'], $dip]);
+    $n = db()->query('SELECT anno, numero FROM v_str_prestazioni WHERE id = ' . (int)$r['id'])->fetch();
+    return ['id' => (int)$r['id'], 'numero' => $n['anno'] . '/' . str_pad((string)$n['numero'], 4, '0', STR_PAD_LEFT), 'avvisi' => $r['avvisi']];
+}
+
 /** Profilo dell'app: caposquadra o operaio (tecnico: da progettare). */
 function app_profilo(array $d): string { return (int)$d['caposquadra'] ? 'caposquadra' : 'operaio'; }
 /** Istante UTC di un evento: l'ora del telefono se plausibile (non nel futuro, non più vecchia di 72 ore), altrimenti l'ora del server. */
@@ -94,7 +212,7 @@ function app_api(string $a): void
     $post = ['app_attiva', 'app_sync', 'app_anomalia', 'app_esci'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_attiva') app_attiva();
-    [$disp, $d] = app_dispositivo(); $dip = (int)$d['id']; $az = (int)$d['azienda_id'];
+    [$disp, $d] = app_dispositivo(); $dip = (int)$d['id']; $az = (int)$d['azienda_id']; app_contesto($d);
     switch ($a) {
         case 'app_stato': json_out(app_stato($d, $disp));
         case 'app_cantieri':
@@ -109,11 +227,16 @@ function app_api(string $a): void
             $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Segnalazione non valida.');
             json_out(['ok' => true] + tb_anomalia_salva($d, $_POST, $_FILES['file'] ?? null, 'app:' . trim($d['cognome'] . ' ' . $d['nome']), $uuid));
         case 'app_storico': json_out(app_storico($d));
+        case 'app_prog':
+            $data = data_iso($_GET['data'] ?? '', 'data') ?: pr_oggi();
+            json_out(['data' => $data, 'squadre' => app_prog($d, $data)]);
         case 'app_allegato':
-            $id = (int)($_GET['id'] ?? 0);
-            $x = db()->query("SELECT * FROM allegati WHERE id = $id AND tipo = 'str_prog'")->fetch(); if (!$x) errore('Documento non trovato.', 404);
-            $sq = array_merge(tb_squadre($dip), tb_squadre($dip, date('Y-m-d', strtotime(pr_oggi() . ' +1 day'))));
-            if (!in_array((int)$x['ref_id'], array_column($sq, 'id'), true)) errore('Documento non disponibile.', 403);
+            // documento di una squadra di cui il dipendente fa parte (allegato o immagine dello schema segnaletico): scaricarlo non vale come apertura
+            $id = (int)($_GET['id'] ?? 0); $sid = (int)($_GET['sid'] ?? 0); $tipo = (string)($_GET['tipo'] ?? 'allegato');
+            if ($tipo === 'schema') { app_squadra($dip, $sid); if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto.', 404);
+                $img = sg_immagini([$id])[$id] ?? 0; $x = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null; }
+            else { $x = db()->query("SELECT * FROM allegati WHERE id = $id AND tipo = 'str_prog'")->fetch(); if ($x) app_squadra($dip, (int)$x['ref_id']); }
+            if (!$x) errore('Documento non trovato.', 404);
             $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
             header('Content-Type: ' . $x['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($x['nome']));
             header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
@@ -169,6 +292,7 @@ function app_stato(array $d, array $disp): array
         'aperta' => $ap ? ['ora' => pr_locale($ap['quando'], 'H:i'), 'giorno' => pr_locale($ap['quando'], 'Y-m-d'), 'quando' => gmdate('c', strtotime($ap['quando'] . ' UTC')), 'cantiereId' => (int)($ap['cantiere_id'] ?? 0), 'cantiere' => $ap['codice'] ?? ''] : null,
         'timbratureOggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $st->fetchAll()),
         'squadre' => tb_squadre($dip), 'squadreDomani' => tb_squadre($dip, $domani),
+        'programmazione' => [$oggi => app_prog($d, $oggi), $domani => app_prog($d, $domani)],
         'cantieri' => $prog ?: $rec, 'programmati' => $prog ? 1 : 0, 'recenti' => $rec,
         'moduli' => (int)$d['caposquadra'] ? sic_moduli() : null,
         'precompila' => ['3minuti' => ['societa' => nome_azienda($az), 'esecutrice' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto'], 'checklist' => ['impresa' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto']],
@@ -194,6 +318,9 @@ function app_sync(array $d, array $disp): array
                     ->execute([$d['azienda_id'], $dip, $disp['id'], $ap['id'], $uuid, $q, round($lat, 6), round($lon, 6), isset($e['prec']) && is_numeric($e['prec']) ? (int)$e['prec'] : null]);
                 $out[] = ['uuid' => $uuid, 'ok' => true]; continue;
             }
+            if ($tipo === 'apertura') { app_apertura($d, $e); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
+            if ($tipo === 'presa') { app_presa($d, $e); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
+            if ($tipo === 'prestazione') { $out[] = ['uuid' => $uuid, 'ok' => true] + app_prestazione($d, $e, $uuid); continue; }
             if ($tipo !== 'timbratura') { $out[] = ['uuid' => $uuid, 'ok' => false, 'errore' => 'Tipo di evento sconosciuto.']; continue; }
             $st = db()->prepare('SELECT * FROM str_timbrature WHERE uuid = ?'); $st->execute([$uuid]);
             if ($t = $st->fetch()) { $out[] = ['uuid' => $uuid, 'ok' => true, 'doppia' => true, 'id' => (int)$t['id'], 'ora' => pr_locale($t['quando'], 'H:i'), 'esito' => $t['esito']]; continue; }
@@ -220,6 +347,11 @@ function app_sync(array $d, array $disp): array
         } catch (ErroreApp $x) {
             if (db_in_transazione()) db()->rollBack();
             $out[] = ['uuid' => $uuid, 'ok' => false, 'errore' => $x->getMessage()];
+        }
+        catch (Throwable $x) {   // errore del server: l'evento resta sul telefono e si riprova al prossimo invio
+            if (db_in_transazione()) db()->rollBack();
+            try { registra('errore', mb_substr("app_sync $tipo: " . $x->getMessage(), 0, 250)); } catch (Throwable $y) {}
+            $out[] = ['uuid' => $uuid, 'ok' => false, 'riprova' => true, 'errore' => 'Errore del server: verrà ritentato.'];
         }
     }
     $GLOBALS['ERRORE_ECCEZIONE'] = false;
