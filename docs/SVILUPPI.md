@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v179.1 — 05/12/2026 — CORS: intestazione X-App-Lingua
+- `app_cors()`: aggiunta `X-App-Lingua` in `Access-Control-Allow-Headers`; senza, l'app installata (origine https://localhost) falliva la richiesta preliminare e mostrava «senza rete». Ogni nuova intestazione inviata dall'app va aggiunta lì.
+
 ### v179 — 05/12/2026 — App tradotta nella lingua della nazionalità (schema 114)
 - **Schema 114** (`app_tabelle_3`): `lingue` (codice ISO 639-1 chiave primaria, nome, nome nella lingua, da destra a sinistra), `cittadinanze_lingue` (una riga per cittadinanza, FK su `str_tabelle` con cancellazione a cascata e su `lingue`), `app_dispositivi.lingua` (FK, lingua scelta sul telefono, arriva con l'intestazione `X-App-Lingua`). Le cittadinanze esistenti sono state abbinate alla lingua dal nome (anche con errori di battitura, es. «MARORCCHINA» → arabo); quelle nuove ricevono la proposta in automatico.
 - **Gestionale**: nelle tabelle del personale, cittadinanze, colonna «Lingua» (solo italiano o una delle lingue; segnala quelle senza traduzione dell'app). `str_pers_dati` restituisce `lingue`; `str_perstab_salva` salva la lingua.

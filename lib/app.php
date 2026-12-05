@@ -115,7 +115,7 @@ function app_cors(): void
 {
     $o = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
     if (in_array($o, APP_ORIGINI, true)) {
-        header("Access-Control-Allow-Origin: $o"); header('Vary: Origin'); header('Access-Control-Allow-Headers: Content-Type, X-App-Token, X-App-Versione');
+        header("Access-Control-Allow-Origin: $o"); header('Vary: Origin'); header('Access-Control-Allow-Headers: Content-Type, X-App-Token, X-App-Versione, X-App-Lingua');   // ogni intestazione inviata dall'app va elencata, altrimenti il telefono blocca la chiamata
         header('Access-Control-Allow-Methods: GET, POST, OPTIONS'); header('Access-Control-Max-Age: 86400');
     }
 }

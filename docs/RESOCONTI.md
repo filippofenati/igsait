@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v179.1 — 05/12/2026 — Correzione: l'app nuova non si attivava
+
+L'app 1.2.0 diceva «serve la rete» anche con internet: manda al server anche la lingua scelta, ma il server non era ancora configurato per accettare quell'informazione dalle app installate, e il telefono bloccava la chiamata. Corretto sul server: non serve reinstallare, basta premere di nuovo «Attiva».
+
 ## v179 — 05/12/2026 — App nella lingua del dipendente
 
 - **Scelta della lingua**: dopo l'attivazione l'app chiede la lingua: **italiano** oppure quella della **nazionalità** del dipendente (es. arabo per un dipendente marocchino). All'ingresso, sopra il PIN, ci sono sempre i due pulsanti per cambiarla; si cambia anche da «Telefono e aiuto».
