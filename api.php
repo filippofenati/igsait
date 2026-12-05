@@ -5588,11 +5588,14 @@ case 'anom_dati':
     $stato = (string)($_GET['stato'] ?? 'aperte'); $w = "a.azienda_id = $az"; $p = [];
     if ($stato === 'aperte') $w .= " AND a.stato <> 'risolta'"; elseif (isset(SQ_STATI_ANOMALIA[$stato])) { $w .= ' AND a.stato = ?'; $p[] = $stato; }
     if (!puo($u, 'str_anomalie', 'M')) { $io = (int)(sq_mio_dip($u)['id'] ?? 0); $w .= " AND (a.segnalato_da = ? OR a.dipendente_id = $io" . ($u['area_id'] !== null ? ' OR m.area_id = ?' : '') . ')'; $p[] = $u['username']; if ($u['area_id'] !== null) $p[] = (int)$u['area_id']; }
-    $st = db()->prepare("SELECT a.*, m.codice mc, m.descrizione md, m.targa mt, ar.nome area, k.codice kc, CONCAT(d.cognome, ' ', d.nome) dn, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'str_anomalia' AND x.ref_id = a.id) nf
+    $st = db()->prepare("SELECT a.*, m.codice mc, m.descrizione md, m.targa mt, ar.nome area, k.codice kc, CONCAT(d.cognome, ' ', d.nome) dn, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'str_anomalia' AND x.ref_id = a.id) nf,
+        (SELECT u.nome FROM utenti u WHERE u.username = a.creato_da) un
         FROM str_anomalie a LEFT JOIN mezzi m ON m.id = a.mezzo_id LEFT JOIN aree ar ON ar.id = m.area_id LEFT JOIN v_cantieri_strade k ON k.id = a.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = a.dipendente_id
         WHERE $w ORDER BY a.stato = 'risolta', a.fermo DESC, a.creato DESC LIMIT 500"); $st->execute($p);
     json_out(['anomalie' => array_map(fn($a) => ['id' => (int)$a['id'], 'mezzoId' => (int)($a['mezzo_id'] ?? 0), 'mezzo' => $a['mc'] ? $a['mc'] . ' · ' . $a['md'] : '', 'targa' => $a['targa'] ?: ($a['mt'] ?? ''), 'area' => $a['area'] ?? '',
-        'descrizione' => $a['descrizione'], 'fermo' => (int)$a['fermo'], 'cantiere' => $a['kc'] ?? '', 'segnalatoDa' => ($a['dn'] ?? '') ?: $a['segnalato_da'], 'creato' => $a['creato'], 'stato' => $a['stato'],
+        'descrizione' => $a['descrizione'], 'fermo' => (int)$a['fermo'], 'cantiere' => $a['kc'] ?? '', 'segnalatoDa' => ($a['dn'] ?? '') ?: $a['segnalato_da'], 'creato' => $a['creato'],
+        // utente che ha creato l'anomalia (dalla v195); per quelle di prima: chi risultava come segnalante, o il sistema per quelle del GPS
+        'utente' => $a['creato_da'] ?: (($a['fonte'] ?? '') === 'gps' ? 'sistema' : (string)$a['segnalato_da']), 'utenteNome' => $a['un'] ?? '', 'stato' => $a['stato'],
         'gestitoDa' => $a['gestito_da'], 'gestitoIl' => $a['gestito_il'], 'noteGestione' => $a['note_gestione'] ?? '', 'nFoto' => (int)$a['nf'], 'fonte' => $a['fonte'] ?? 'manuale'], $st->fetchAll()),
         'stati' => SQ_STATI_ANOMALIA, 'modifica' => puo($u, 'str_anomalie', 'M')]);
 

@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v196 — 06/12/2026 — Utente delle anomalie
+
+- `anom_dati`: `utente` (`creato_da`; per i record di prima `segnalato_da`, o «sistema» se GPS) e `utenteNome` (da `utenti`).
+- `anRender`: colonna «Creata dall'utente», anche nella ricerca.
+
 ### v195 — 06/12/2026 — Creato e creato da (schema 123)
 
 - `lib/vincoli.php`:
@@ -1148,6 +1153,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v193 | 05/12/2026 | 122 | api.php, assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/riorganizza.php, lib/vincoli.php |
 | v194 | 05/12/2026 | 122 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/funzdiv.php |
 | v195 | 06/12/2026 | 123 | api.php, index.html, lib/app.php, lib/core.php, lib/riorganizza.php, lib/squadretipo.php, lib/vincoli.php |
+| v196 | 06/12/2026 | 123 | api.php, assets/app.js, index.html, lib/core.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

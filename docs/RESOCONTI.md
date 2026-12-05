@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v196 — 06/12/2026 — Anomalie dei mezzi: utente che ha creato l'anomalia
+
+- Nell'elenco «Anomalie dei mezzi» c'è la colonna **«Creata dall'utente»**: nome e utente di chi ha inserito l'anomalia, dal gestionale o dall'app. Si può anche cercare.
+- «Segnalata da» resta com'era: il dipendente collegato.
+- Per le anomalie inserite prima della v195:
+  - per quelle manuali c'è chi risultava come segnalante (per esempio «app:Fenati Filippo»);
+  - per quelle automatiche del GPS c'è «sistema».
+
 ## v195 — 06/12/2026 — Chi ha creato ogni record e quando
 
 - **57 tabelle** hanno ora `creato` (data e ora) e `creato_da` (utente).
