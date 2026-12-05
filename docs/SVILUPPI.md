@@ -6,6 +6,20 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v186 — 05/12/2026 — Tipi di documento unificati (schema 117)
+
+- `lib/doctipi.php` (nuovo): `doc_tipi_unifica` (v117); `doc_radice`, `doc_gruppo`, `doc_tipo_scrivi`, `doc_tipo_crea`, `doc_tipo_elimina`, `doc_tipo_codice`; `mz_modello_crea`, `mz_cat_tipo`; viste `str_doc_tipi` e `mezzi_doc_tipi` (ordine = gruppo × 1000 + tipo; in_app ereditato).
+- v117:
+  - `doc_categorie.nome` VARCHAR(120) e `in_app`;
+  - radici con ambito `personale` e `mezzi`, gruppi come sottocategorie;
+  - `str_doc_tipi` → `doc_tipi_personale` e `mezzi_doc_tipi` → `doc_tipi_mezzi` (tolti nome, gruppo, ordine, attivo; `categoria_id` NOT NULL UNIQUE con FK);
+  - `mezzi_modelli` e `mezzi/attrezzature.modello_id` (tolto `modello_cat_id`); allegati `mz_modello`;
+  - sezioni dell'app → «Comunicazioni al personale» con `in_app`; tolta `app_documenti`; `app_letture` → FK su `allegati`.
+- Scrittori dei tipi: `personale_inizializza`, `dip_tipi_contratto`, `dip_doc_import_piano`, `hr_inizializza`, `mz_inizializza`, `mz_import_piano`, `str_doctipo_salva/elimina`, `str_mztipo_salva/elimina`, `str_mz_modello_salva`.
+- `doc_categorie_salva` a tre livelli con `inApp`. Pagina «Tipi e categorie dei documenti» ad albero con «Proprietà ›» e «+ Nuovo tipo».
+- App: `app_doc_sql` (categorie «nell'app» + fascicolo personale + documenti dei mezzi), `app_doc_sezioni`, `app_doc_letture`. Gestionale: tolta la condivisione per documento (`appdoc_condividi`).
+- Provata sulla copia del database di produzione: 69 tipi del personale, 21 dei mezzi, 171 modelli, 1.684 manuali spostati sui modelli.
+
 ### v185 — 05/12/2026 — Utenti dell'app e ruoli solo app, documenti importanti, tipi negli allegati delle anagrafiche (schema 116)
 
 - `lib/app.php`: `app_tabelle_4` (v116); `app_funzioni`/`app_puo`/`app_richiedi` dai permessi `app_*` del ruolo dell'utente collegato; `utente_solo_app`; `app_accedi` (utente e password, token del dispositivo con `utente_id`) al posto di `app_attiva`; `app_password`; `app_dispositivo` richiede l'utente; documenti importanti (`app_doc_importanti`, `app_doc_condividi`, `app_doc_letture`, evento `lettura` in `app_sync`, `app_allegato&tipo=importante`).
@@ -978,6 +992,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v186 | 05/12/2026 | 117 | api.php, assets/app.css, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/hr.php, lib/mezzidoc.php, lib/personale.php, lib/riorganizza.php, lib/squadre.php |
 | v185 | 05/12/2026 | 116 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v184 | 05/12/2026 | 115 | app/app.css, app/app.js, app/index.html, app/sw.js |
 | v183 | 05/12/2026 | 115 | assets/app.css, assets/app.js, index.html, lib/core.php |

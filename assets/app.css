@@ -821,3 +821,7 @@ table.simple thead th{position:sticky;top:0;z-index:1;background:var(--surface)}
 
 /* squadre tipo */
 .sqt-sost{background:#f6f7ff;border-radius:6px}.sqt-sost.arm{outline:2px dashed var(--accent)}.sqt-off{opacity:.6}
+
+/* tipi e categorie dei documenti: albero a tre livelli */
+.dcalbero{display:flex;flex-direction:column;gap:4px}.dcn.l1{border:1px solid var(--line);border-radius:8px;padding:6px 8px}.dcfigli{padding-left:22px;margin-top:4px;display:flex;flex-direction:column;gap:3px;border-left:2px solid var(--line)}
+.dcn .chk{white-space:nowrap;flex-direction:row;align-items:center;gap:4px;font-size:13px}.dcn .tbin{max-width:420px}

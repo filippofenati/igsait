@@ -3,7 +3,8 @@
  * Documenti dei mezzi e delle attrezzature (divisione stradale), con la stessa organizzazione dei documenti del personale:
  * tipi documentali (mezzi_doc_tipi), documenti nella testata unica `documenti` (genere 'mezzo') con l'estensione documenti_mezzi,
  * date precedenti nello storico (str_dip_doc_rinnovi, per documento), allegati 'str_mezzodoc'. Le scadenze collegate (bollo, revisione,
- * tachigrafo, assicurazione, leasing) aggiornano la scheda del mezzo. Manuali e CE per modello nella gestione documentale (mezzi.modello_cat_id).
+ * tachigrafo, assicurazione, leasing) aggiornano la scheda del mezzo. Manuali e CE: allegati del modello (mezzi_modelli, mezzi.modello_id).
+ * Dalla v117 nome, gruppo, ordine e attivo dei tipi sono nella categoria (doc_categorie, ambito «mezzi»); mezzi_doc_tipi è una vista.
  */
 declare(strict_types=1);
 
@@ -55,27 +56,15 @@ function mz_tabelle(PDO $pdo, string $T): void
         CONSTRAINT fk_evm_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id) ON DELETE CASCADE, CONSTRAINT fk_evm_doc FOREIGN KEY (doc_id) REFERENCES documenti(id) ON DELETE SET NULL) $T");
     if (!colonna_esiste('import_file', 'all_tipo')) $pdo->exec('ALTER TABLE import_file MODIFY doc_id INT NULL, ADD all_tipo VARCHAR(20) NULL, ADD all_ref INT NULL, ADD categoria_id INT NULL, ADD scadenza DATE NULL');
 }
-/** Categoria della gestione documentale (divisione Strade) con il padre indicato; la crea se manca. */
-function mz_categoria(int $div, ?int $padre, string $nome, int $ordine = 0): int
-{
-    $st = db()->prepare('SELECT id FROM doc_categorie WHERE divisione_id = ? AND padre_id <=> ? AND nome = ? LIMIT 1'); $st->execute([$div, $padre, mb_substr($nome, 0, 80)]);
-    if ($x = (int)$st->fetchColumn()) return $x;
-    db()->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES (?, ?, ?, ?)')->execute([mb_substr($nome, 0, 80), $padre, $ordine, $div]);
-    return (int)db()->lastInsertId();
-}
-/** Radice «Personale e mezzi» della gestione documentale della divisione, se c'è. */
-function mz_radice(int $div): ?int { $x = db()->query("SELECT id FROM doc_categorie WHERE divisione_id = $div AND padre_id IS NULL AND nome = 'Personale e mezzi' LIMIT 1")->fetchColumn(); return $x ? (int)$x : null; }
-function mz_div(int $az): int { return (int)db()->query("SELECT id FROM divisioni WHERE azienda_id = $az AND codice = 'strade'")->fetchColumn(); }
-/** Tipi di base e loro categorie nella gestione documentale («Mezzi e attrezzature»). */
+/** Tipi di base dei documenti dei mezzi (si creano quelli che mancano). */
 function mz_inizializza(int $az): void
 {
-    $pdo = db(); $div = mz_div($az); if (!$div) return;
-    $ins = $pdo->prepare('INSERT IGNORE INTO mezzi_doc_tipi (azienda_id, codice, nome, gruppo, rinnovo, campo_mezzo, in_riepilogo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-    foreach (MZ_DOC_TIPI_BASE as $i => $t) $ins->execute([$az, $t[0], $t[1], $t[2], $t[3], $t[4], $t[5], ($i + 1) * 10]);
-    $padre = mz_categoria($div, mz_radice($div), 'Mezzi e attrezzature', 60);
-    foreach ($pdo->query("SELECT id, nome, ordine FROM mezzi_doc_tipi WHERE azienda_id = $az AND categoria_id IS NULL")->fetchAll() as $t)
-        $pdo->prepare('UPDATE mezzi_doc_tipi SET categoria_id = ? WHERE id = ?')->execute([mz_categoria($div, $padre, $t['nome'], (int)$t['ordine']), $t['id']]);
+    static $fatto = []; if (isset($fatto[$az])) return; $fatto[$az] = 1;
+    if (!tabella_esiste('doc_tipi_mezzi') || !mz_div($az)) return;
+    $n = (int)db()->query("SELECT COUNT(*) FROM doc_tipi_mezzi WHERE azienda_id = $az")->fetchColumn(); if ($n >= count(MZ_DOC_TIPI_BASE)) return;
+    foreach (MZ_DOC_TIPI_BASE as $i => $t) doc_tipo_crea('mezzi', $az, $t[0], $t[1], $t[2], ($i + 1) * 10, ['rinnovo' => $t[3], 'campo_mezzo' => $t[4], 'in_riepilogo' => $t[5]]);
 }
+function mz_div(int $az): int { return (int)db()->query("SELECT id FROM divisioni WHERE azienda_id = $az AND codice = 'strade'")->fetchColumn(); }
 /** Scrive un documento del mezzo (testata in documenti + estensione). Campi: mezzo_id | attrezzatura_id, tipo_id, data, scadenza, numero, descrizione, note, prevista, origine. */
 function mz_scrivi(int $id, array $c, string $chi): int
 {
@@ -109,27 +98,17 @@ function mz_mezzo_json(array $m): array
 {
     return ['id' => (int)$m['id'], 'codice' => $m['codice'], 'targa' => $m['targa'] ?? '', 'descrizione' => $m['descrizione'], 'tipo' => $m['tipo'] ?? '', 'uso' => $m['uso'] ?? '', 'marcaModello' => $m['marca_modello'] ?? '',
         'matricola' => $m['matricola'] ?? '', 'matricolaInt' => $m['matricola_int'] ?? '', 'telaio' => $m['telaio'] ?? '', 'annoImm' => $m['anno_imm'] === null ? null : (int)$m['anno_imm'], 'stato' => $m['stato'] ?? '', 'proprieta' => $m['proprieta'] ?? '',
-        'scad' => array_map(fn($k) => $m[$k] ?? '', array_combine(array_keys(MZ_CAMPI_SCAD), array_keys(MZ_CAMPI_SCAD))), 'modelloId' => (int)($m['modello_cat_id'] ?? 0)];
+        'scad' => array_map(fn($k) => $m[$k] ?? '', array_combine(array_keys(MZ_CAMPI_SCAD), array_keys(MZ_CAMPI_SCAD))), 'modelloId' => (int)($m['modello_id'] ?? 0)];
 }
 function mz_attr_json(array $m): array
 {
     return ['id' => (int)$m['id'], 'codice' => $m['codice'], 'targa' => '', 'descrizione' => $m['descrizione'], 'tipo' => $m['tipo'] ?? '', 'uso' => '', 'marcaModello' => '', 'matricola' => $m['matricola'] ?? '', 'matricolaInt' => '',
-        'telaio' => '', 'annoImm' => null, 'stato' => $m['stato'] ?? '', 'proprieta' => '', 'scad' => [], 'modelloId' => (int)($m['modello_cat_id'] ?? 0)];
+        'telaio' => '', 'annoImm' => null, 'stato' => $m['stato'] ?? '', 'proprieta' => '', 'scad' => [], 'modelloId' => (int)($m['modello_id'] ?? 0)];
 }
-/** Cartella radice dei manuali per modello (gestione documentale, divisione Strade). */
-function mz_cat_manuali_radice(int $az): int { $div = mz_div($az); return mz_categoria($div, mz_radice($div), 'Manuali e CE di attrezzature e macchine', 65); }
-/** Modelli / tipi di attrezzatura: le sottocartelle dei manuali, con il numero di file. */
+/** Modelli di mezzi e attrezzature con il numero di file (manuali e CE). */
 function mz_modelli(int $az): array
 {
-    $r = mz_cat_manuali_radice($az);
-    return array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'nFile' => (int)$c['n']], db()->query("SELECT c.id, c.nome, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'documento' AND a.categoria_id = c.id) n FROM doc_categorie c WHERE c.padre_id = $r ORDER BY c.nome")->fetchAll());
-}
-/** La categoria è un modello (o la radice) dei manuali? */
-function mz_cat_manuali(int $cat): bool
-{
-    if (!$cat) return false;
-    $x = db()->query("SELECT c.nome, p.nome pn FROM doc_categorie c LEFT JOIN doc_categorie p ON p.id = c.padre_id WHERE c.id = $cat")->fetch();
-    return $x && ($x['nome'] === 'Manuali e CE di attrezzature e macchine' || $x['pn'] === 'Manuali e CE di attrezzature e macchine');
+    return array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'nFile' => (int)$c['n']], db()->query("SELECT m.id, m.nome, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'mz_modello' AND a.ref_id = m.id) n FROM mezzi_modelli m WHERE m.azienda_id = $az ORDER BY m.nome")->fetchAll());
 }
 function mz_doc_json(array $x): array
 {
@@ -138,7 +117,7 @@ function mz_doc_json(array $x): array
 }
 function mz_tipo_json(array $t): array
 {
-    return ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'campi' => array_values(array_filter(explode(',', $t['campi']))), 'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'],
+    return ['id' => (int)$t['id'], 'categoriaId' => (int)($t['categoria_id'] ?? 0), 'inApp' => (int)($t['in_app'] ?? 0), 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'campi' => array_values(array_filter(explode(',', $t['campi']))), 'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'],
         'rinnovo' => $t['rinnovo'], 'campoMezzo' => $t['campo_mezzo'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']];
 }
 
@@ -161,10 +140,10 @@ function mz_import_piano(int $az, array $P, string $chi): array
         foreach ((array)$d['file'] as $f) { $insF->execute([$f[0], $az, $doc, mb_substr((string)$f[1], 0, 200), (int)$f[2], $f[3] ?: null, mb_substr((string)($f[4] ?? ''), 0, 400), null, null, null, $f[5] ?? null]); $n['file']++; }
     }
     if (!empty($P['manuali'])) {
-        $padre = mz_categoria($div, mz_radice($div), 'Manuali e CE di attrezzature e macchine', 65);
-        foreach ((array)$P['manuali'] as $m) {   // [modello, [[k, nome, dimensione, data, percorso]]]
-            $cat = mz_categoria($div, $padre, (string)$m[0]); $n['modelli']++;
-            foreach ((array)$m[1] as $f) { $insF->execute([$f[0], $az, null, mb_substr((string)$f[1], 0, 200), (int)$f[2], $f[3] ?: null, mb_substr((string)($f[4] ?? ''), 0, 400), 'documento', 0, $cat, null]); $n['manuali']++; }
+        $cMan = mz_cat_tipo($az, 'manuale'); $cCe = mz_cat_tipo($az, 'ce') ?: $cMan;
+        foreach ((array)$P['manuali'] as $m) {   // [modello, [[k, nome, dimensione, data, percorso]]]: allegati del modello (manuale o CE)
+            $mid = mz_modello_crea($az, (string)$m[0]); $n['modelli']++;
+            foreach ((array)$m[1] as $f) { $insF->execute([$f[0], $az, null, mb_substr((string)$f[1], 0, 200), (int)$f[2], $f[3] ?: null, mb_substr((string)($f[4] ?? ''), 0, 400), 'mz_modello', $mid, preg_match('/\bCE\b|conformit/i', (string)$f[1]) ? $cCe : $cMan, null]); $n['manuali']++; }
         }
     }
     $pdo->commit();

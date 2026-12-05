@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 116;
+const SCHEMA_VERSIONE = 117;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v185';
+const VERSIONE_WEB = 'v186';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -310,7 +310,7 @@ const FUNZIONI_STRADE = [
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
-    'app_condividi'   => ['Condividere documenti con l\'app degli operai («Documenti importanti») e vedere chi li ha letti', 'azione'],
+    'app_condividi'   => ['App degli operai: vedere chi ha letto i documenti importanti (vanno nell\'app i documenti delle categorie segnate «nell\'app»)', 'azione'],
     // funzioni dell'app «IGSA lavoro» sul telefono (tipo «app»: Sì/No); chi ne ha almeno una entra nell'app con utente e password
     'app_timbratura'     => ['App IGSA lavoro: timbrare inizio e fine lavoro e vedere le proprie timbrature', 'app'],
     'app_programmazione' => ['App IGSA lavoro: la mia programmazione (documenti, squadra e mezzi, foto prima dei lavori; presa in carico se preposto)', 'app'],
@@ -336,7 +336,7 @@ const PERMESSI_DEFAULT_STRADE = [
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
 const CLI_FACILITY = "(EXISTS (SELECT 1 FROM clienti_divisioni xcd JOIN divisioni xdd ON xdd.id = xcd.divisione_id WHERE xcd.cliente_id = c.id AND xdd.codice = 'facility') OR EXISTS (SELECT 1 FROM v_cantieri_facility kx WHERE kx.cliente_id = c.id))";
-const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'str_mezzo' => 'str_anagrafiche', 'str_mezzodoc' => 'str_mezzi_doc', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica'];   // allegati della divisione stradale => funzione
+const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'str_mezzo' => 'str_anagrafiche', 'str_mezzodoc' => 'str_mezzi_doc', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica', 'mz_modello' => 'str_mezzi_doc'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
 const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)
@@ -368,7 +368,7 @@ const DOC_ETICHETTE = ['cliente' => 'Cliente', 'cantiere' => 'Cantiere', 'destin
     'rapportino' => 'Rapportino', 'segnalazione' => 'Segnalazione', 'dipendente' => 'Dipendente', 'str_cantiere' => 'Cantiere', 'str_aq' => 'Accordo quadro', 'str_att' => 'Attuativo', 'str_odl' => 'ODL', 'str_dipendente' => 'Dipendente', 'fornitore' => 'Fornitore',
     'articolo' => 'Articolo', 'rda' => "Richiesta d'acquisto"];
 const DOC_CATEGORIE_STRADE = ['Contratti e ordini' => ['Accordo quadro', 'Attuativo', 'Ordine di lavoro'], 'Sicurezza' => ['POS', 'PSC', 'DUVRI', 'Schede di sicurezza'],
-    'Cantiere' => ['Foto', 'Verbali', 'Planimetrie e rilievi'], 'Fornitori' => ['DURC', 'Visura', 'Certificazioni', 'Offerte'], 'Personale e mezzi' => [], 'Altro' => []];
+    'Cantiere' => ['Foto', 'Verbali', 'Planimetrie e rilievi'], 'Fornitori' => ['DURC', 'Visura', 'Certificazioni', 'Offerte'], 'Comunicazioni al personale' => ['Manuali', 'Ordini di servizio', 'Circolari', 'Altre comunicazioni'], 'Altro' => []];   // Personale e Mezzi e attrezzature: radici con ambito proprio (doc_radice)
 const STATI_CONTRATTO = ['bozza' => 'Bozza', 'inviato' => 'Inviato', 'firmato' => 'Firmato (in vigore)', 'scaduto' => 'Scaduto', 'disdetto' => 'Disdetto', 'annullato' => 'Annullato'];
 const STATI_PREVENTIVO = ['richiesto' => 'Richiesto', 'fatto' => 'Fatto', 'inviato' => 'Inviato', 'accettato' => 'Accettato', 'non_accettato' => 'Non accettato', 'standby' => 'Standby'];
 const PROGRAMMI = ['facility' => 'Facility Management'];
@@ -2142,6 +2142,7 @@ require_once __DIR__ . '/strade.php';
 require_once __DIR__ . '/personale.php';
 require_once __DIR__ . '/eventi.php';
 require_once __DIR__ . '/mezzidoc.php';
+require_once __DIR__ . '/doctipi.php';
 require_once __DIR__ . '/prjsync.php';
 require_once __DIR__ . '/prjimporta.php';
 require_once __DIR__ . '/gasolio.php';

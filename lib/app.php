@@ -134,10 +134,13 @@ function app_sezioni_crea(PDO $pdo, int $div): void
     $pdo->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id, ambito) VALUES ('Documenti importanti dell''app', NULL, 95, ?, 'app')")->execute([$div]); $root = (int)$pdo->lastInsertId();
     foreach (APP_SEZIONI as $i => $n) $pdo->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id, ambito) VALUES (?, ?, ?, ?, 'app')")->execute([$n, $root, $i + 1, $div]);
 }
-/** Sezioni attive dei documenti importanti di una divisione. */
+/** Categorie dei documenti «nell'app» della divisione (sezioni dei documenti importanti). */
 function app_sezioni(int $div): array
 {
-    $st = db()->prepare("SELECT id, nome FROM doc_categorie WHERE ambito = 'app' AND divisione_id = ? AND padre_id IS NOT NULL AND attivo = 1 ORDER BY ordine, nome"); $st->execute([$div]);
+    if (!colonna_esiste('doc_categorie', 'in_app')) return [];
+    $st = db()->prepare("SELECT c.id, c.nome FROM doc_categorie c LEFT JOIN doc_categorie p ON p.id = c.padre_id LEFT JOIN doc_categorie g ON g.id = p.padre_id
+        WHERE c.divisione_id = ? AND (c.in_app = 1 OR p.in_app = 1 OR g.in_app = 1) AND c.attivo = 1 AND c.ambito <> 'personale' AND NOT EXISTS (SELECT 1 FROM doc_categorie f WHERE f.padre_id = c.id AND f.attivo = 1)
+        ORDER BY COALESCE(g.ordine, p.ordine, c.ordine), p.ordine, c.ordine, c.nome"); $st->execute([$div]);   // le voci finali; quelle del fascicolo personale compaiono solo a chi ha documenti   // le voci del fascicolo personale compaiono solo a chi ha documenti
     return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], $st->fetchAll());
 }
 
@@ -194,41 +197,53 @@ function app_telefono(int $dip): ?array
 }
 
 /* ---------------- documenti importanti ---------------- */
-/** Documenti condivisi con l'app nell'azienda, con la conferma di lettura del dipendente. */
+/**
+ * Documenti dell'app per il dipendente: allegati con una categoria «nell'app» (archivio, anagrafiche, mezzi) e, del suo fascicolo,
+ * quelli di un tipo «nell'app» (solo a lui). Ognuno: id, categoria (sezione), data di caricamento.
+ */
+function app_doc_sql(int $az, int $dip): string
+{
+    // «nell'app» vale per la voce e per tutto quello che sta sotto (categoria › sottocategoria › tipo)
+    return "SELECT a.id, a.nome, a.mime, a.dimensione, a.descrizione, a.caricato, c.id AS sezione_id, c.nome AS sezione, NULL AS dip FROM allegati a JOIN doc_categorie c ON c.id = a.categoria_id AND c.attivo = 1
+            LEFT JOIN doc_categorie p ON p.id = c.padre_id LEFT JOIN doc_categorie g ON g.id = p.padre_id
+            WHERE a.azienda_id = $az AND a.tipo NOT IN ('str_dipdoc', 'str_mezzodoc') AND (c.in_app = 1 OR p.in_app = 1 OR g.in_app = 1)
+        UNION ALL SELECT a.id, a.nome, a.mime, a.dimensione, a.descrizione, a.caricato, t.categoria_id, t.nome, x.dipendente_id FROM allegati a JOIN v_str_dip_doc x ON x.id = a.ref_id JOIN str_doc_tipi t ON t.id = x.tipo_id AND t.in_app = 1 AND t.attivo = 1
+            WHERE a.tipo = 'str_dipdoc' AND x.dipendente_id = $dip
+        UNION ALL SELECT a.id, a.nome, a.mime, a.dimensione, a.descrizione, a.caricato, t.categoria_id, t.nome, NULL FROM allegati a JOIN v_mz_doc x ON x.id = a.ref_id JOIN mezzi_doc_tipi t ON t.id = x.tipo_id AND t.in_app = 1 AND t.attivo = 1
+            WHERE a.tipo = 'str_mezzodoc' AND x.azienda_id = $az";
+}
 function app_doc_importanti(array $d): array
 {
-    $st = db()->prepare('SELECT a.id, a.nome, a.mime, a.dimensione, a.descrizione, x.sezione_id, x.condiviso, l.letto FROM app_documenti x JOIN allegati a ON a.id = x.allegato_id
-        JOIN doc_categorie c ON c.id = x.sezione_id LEFT JOIN app_letture l ON l.allegato_id = x.allegato_id AND l.dipendente_id = ? WHERE x.azienda_id = ? ORDER BY x.condiviso DESC, a.id DESC');
-    $st->execute([$d['id'], $d['azienda_id']]);
-    return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'descrizione' => $r['descrizione'] ?? '', 'mime' => $r['mime'], 'dimensione' => (int)$r['dimensione'], 'sezioneId' => (int)$r['sezione_id'],
-        'condiviso' => pr_locale($r['condiviso'], 'Y-m-d'), 'letto' => $r['letto'] ? pr_locale($r['letto'], 'd/m/Y H:i') : null], $st->fetchAll());
+    $dip = (int)$d['id'];
+    $L = db()->query('SELECT x.*, l.letto FROM (' . app_doc_sql((int)$d['azienda_id'], $dip) . ") x LEFT JOIN app_letture l ON l.allegato_id = x.id AND l.dipendente_id = $dip ORDER BY x.caricato DESC, x.id DESC")->fetchAll();
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'descrizione' => $r['descrizione'] ?? '', 'mime' => $r['mime'], 'dimensione' => (int)$r['dimensione'], 'sezioneId' => (int)$r['sezione_id'], 'sezione' => $r['sezione'],
+        'personale' => $r['dip'] !== null, 'condiviso' => pr_locale($r['caricato'], 'Y-m-d'), 'letto' => $r['letto'] ? pr_locale($r['letto'], 'd/m/Y H:i') : null], $L);
 }
-/** Condivide (sezione) o toglie (0) un allegato dall'app; chi lo condivide deve poter vedere il documento. */
-function app_doc_condividi(array $u, int $id, int $sezione): void
+/** Sezioni dell'app per il dipendente: le categorie «nell'app» della divisione e quelle dei suoi documenti personali. */
+function app_doc_sezioni(array $d, array $docs): array
 {
-    $a = db()->query('SELECT * FROM allegati WHERE id = ' . $id)->fetch(); if (!$a || ($a['azienda_id'] !== null && (int)$a['azienda_id'] !== AZ())) errore('Documento non trovato.', 404);
-    if ($a['tipo'] === 'documento') richiedi_perm('documenti', 'L');
-    elseif (($l = allegato_extra_liv($u, $a['tipo'], (int)$a['ref_id'])) === null || $l === 'N') errore('Non hai accesso a questo documento.', 403);
-    if (!$sezione) { db()->prepare('DELETE FROM app_documenti WHERE allegato_id = ?')->execute([$id]); registra('app_doc_togli', "allegato $id {$a['nome']}"); return; }
-    $div = (int)(divisione_corrente()['id'] ?? 0);
-    if (!in_array($sezione, array_column(app_sezioni($div), 'id'), true)) errore('Sezione dell\'app non valida.');
-    db()->prepare('INSERT INTO app_documenti (allegato_id, azienda_id, sezione_id, condiviso, condiviso_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE sezione_id = VALUES(sezione_id)')
-        ->execute([$id, AZ(), $sezione, $u['username']]);
-    registra('app_doc_condividi', "allegato $id {$a['nome']} sezione $sezione");
+    $Z = array_column(app_sezioni((int)$d['divisione_id']), null, 'id');
+    foreach ($docs as $x) $Z[$x['sezioneId']] ??= ['id' => $x['sezioneId'], 'nome' => $x['sezione']];
+    return array_values($Z);
 }
-/** Chi ha letto un documento importante e chi no (dipendenti in forza con l'app e la funzione dei documenti importanti). */
+/** Il documento è tra quelli dell'app del dipendente. */
+function app_doc_di(array $d, int $id): bool
+{
+    return (bool)db()->query('SELECT 1 FROM (' . app_doc_sql((int)$d['azienda_id'], (int)$d['id']) . ") x WHERE x.id = $id LIMIT 1")->fetchColumn();
+}
+/** Chi ha letto un documento dell'app e chi no (dipendenti in forza con l'app e la funzione dei documenti importanti; per un documento del fascicolo solo il dipendente). */
 function app_doc_letture(int $id): array
 {
-    $st = db()->prepare('SELECT x.*, a.nome FROM app_documenti x JOIN allegati a ON a.id = x.allegato_id WHERE x.allegato_id = ? AND x.azienda_id = ?'); $st->execute([$id, AZ()]); $x = $st->fetch();
-    if (!$x) errore('Il documento non è condiviso con l\'app.', 404);
+    $a = db()->query("SELECT a.*, x.dipendente_id FROM allegati a LEFT JOIN v_str_dip_doc x ON a.tipo = 'str_dipdoc' AND x.id = a.ref_id WHERE a.id = $id")->fetch();
+    if (!$a || ($a['azienda_id'] !== null && (int)$a['azienda_id'] !== AZ())) errore('Documento non trovato.', 404);
     $L = db()->prepare('SELECT dipendente_id, letto FROM app_letture WHERE allegato_id = ?'); $L->execute([$id]); $letti = array_column($L->fetchAll(), 'letto', 'dipendente_id');
     $letto = []; $manca = [];
-    foreach (db()->query("SELECT * FROM v_dipendenti_strade WHERE azienda_id = " . AZ() . " AND stato = 'in_forza' AND utente_id IS NOT NULL ORDER BY cognome, nome") as $d) {
+    foreach (db()->query("SELECT * FROM v_dipendenti_strade WHERE azienda_id = " . AZ() . " AND stato = 'in_forza' AND utente_id IS NOT NULL" . ($a['dipendente_id'] ? ' AND id = ' . (int)$a['dipendente_id'] : '') . ' ORDER BY cognome, nome') as $d) {
         $n = trim($d['cognome'] . ' ' . $d['nome']);
         if (isset($letti[$d['id']])) $letto[] = ['nome' => $n, 'letto' => pr_locale($letti[$d['id']], 'd/m/Y H:i')];
-        elseif (app_puo($d, 'documenti')) $manca[] = ['nome' => $n];
+        elseif (app_puo($d, 'documenti') && app_doc_di($d, $id)) $manca[] = ['nome' => $n];
     }
-    return ['nome' => $x['nome'], 'condiviso' => pr_locale($x['condiviso'], 'd/m/Y H:i'), 'condivisoDa' => $x['condiviso_da'], 'letto' => $letto, 'manca' => $manca];
+    return ['nome' => $a['nome'], 'condiviso' => pr_locale($a['caricato'], 'd/m/Y H:i'), 'condivisoDa' => $a['caricato_da'], 'letto' => $letto, 'manca' => $manca];
 }
 
 /* ---------------- API dell'app ---------------- */
@@ -394,7 +409,7 @@ function app_apertura(array $d, array $e): void
 function app_lettura(array $d, array $e, array $disp): void
 {
     app_richiedi($d, 'documenti'); $id = (int)($e['allegatoId'] ?? 0); [$q] = app_quando($e['quando'] ?? null);
-    if (!db()->query("SELECT 1 FROM app_documenti WHERE allegato_id = $id AND azienda_id = " . (int)$d['azienda_id'])->fetchColumn()) errore('Il documento non è più tra i documenti importanti.');
+    if (!app_doc_di($d, $id)) errore('Il documento non è più tra i documenti importanti.');
     db()->prepare('INSERT IGNORE INTO app_letture (allegato_id, dipendente_id, letto, dispositivo_id) VALUES (?, ?, ?, ?)')->execute([$id, $d['id'], $q, $disp['id']]);
 }
 /** Evento «presa in carico» del preposto: tutti i documenti della squadra devono essere stati aperti. */
@@ -554,7 +569,7 @@ function app_api(string $a): void
             if ($tipo === 'schema') { app_squadra($dip, $sid); if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto.', 404);
                 $img = sg_immagini([$id])[$id] ?? 0; $x = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null; }
             elseif ($tipo === 'importante') {   // documento importante condiviso con l'app
-                app_richiedi($d, 'documenti'); $x = db()->query("SELECT a.* FROM app_documenti x JOIN allegati a ON a.id = x.allegato_id WHERE x.allegato_id = $id AND x.azienda_id = $az")->fetch(); }
+                app_richiedi($d, 'documenti'); $x = app_doc_di($d, $id) ? db()->query("SELECT * FROM allegati WHERE id = $id")->fetch() : null; }
             else { app_squadra($dip, $sid); $x = sq_allegato_squadra($sid, $id); }   // allegato della squadra o del suo cantiere, accordo quadro, attuativo, ODL
             if (!$x) errore('Documento non trovato.', 404);
             $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
@@ -613,7 +628,7 @@ function app_stato(array $d, array $disp): array
         'dipendente' => ['id' => $dip, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'nomeBreve' => $d['nome'], 'caposquadra' => app_puo($d, 'prestazione') ? 1 : 0, 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'],
             'azienda' => nome_azienda($az)],
         'profilo' => app_profilo($d), 'funzioni' => $F, 'lingue' => app_lingue_dip($d), 'utente' => $u['username'], 'cambioPassword' => (int)$u['cambio_password'],
-        'importanti' => in_array('documenti', $F, true) ? app_doc_importanti($d) : [], 'sezioni' => in_array('documenti', $F, true) ? app_sezioni((int)$d['divisione_id']) : [],
+        'importanti' => $IMP = in_array('documenti', $F, true) ? app_doc_importanti($d) : [], 'sezioni' => in_array('documenti', $F, true) ? app_doc_sezioni($d, $IMP) : [],
         'aperta' => $ap ? ['ora' => pr_locale($ap['quando'], 'H:i'), 'giorno' => pr_locale($ap['quando'], 'Y-m-d'), 'quando' => gmdate('c', strtotime($ap['quando'] . ' UTC')), 'cantiereId' => (int)($ap['cantiere_id'] ?? 0), 'cantiere' => $ap['codice'] ?? ''] : null,
         'timbratureOggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $st->fetchAll()),
         'squadre' => tb_squadre($dip), 'squadreDomani' => tb_squadre($dip, $domani),

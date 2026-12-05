@@ -4124,7 +4124,7 @@ function renderGestDoc(){
     <div class="tile"><small>Senza categoria impostata</small><b>${T.filter(d=>!d.categoriaImpostata).length}</b></div></div>
    <div class="cardwide"><table class="list dctab"><thead><tr>${th("nome","Documento")}${th("categoria","Categoria")}${th("dataDoc","Data")}${th("scadenza","Scadenza")}${th("origine","Origine")}${colAtt.map(([,l])=>`<th>${l}</th>`).join("")}${th("caricato","Caricato")}<th></th></tr></thead><tbody>
    ${L.length?L.slice(0,1000).map(d=>{const c=dcCatNomi(d);return `<tr class="${dcScaduto(d)?"dcscad":dcInScad(d)?"dcinscad":""}"><td class="dn"><a href="${urlAll(d.id)}" target="_blank" rel="noopener"><b>${esc(d.nome)}</b></a>${d.descrizione?`<span class="note" style="display:block">${esc(d.descrizione)}</span>`:""}</td>
-     <td>${esc(c.cat)}${c.sub?`<span class="note" style="display:block">› ${esc(c.sub)}</span>`:""}${d.categoriaImpostata?"":`<span class="note" style="display:block;font-style:italic">(automatica)</span>`}${d.appSezioneId?`<span style="display:block"><a href="#" class="pill ok" data-alllett="${d.id}" title="Condiviso con l'app degli operai: chi l'ha letto">📱 ${esc(((S.dc.appSezioni||[]).find(x=>x.id===d.appSezioneId)||{}).nome||"app")} · 👁 ${d.appLetture}</a></span>`:""}</td>
+     <td>${esc(c.cat)}${c.sub?`<span class="note" style="display:block">› ${esc(c.sub)}</span>`:""}${d.categoriaImpostata?"":`<span class="note" style="display:block;font-style:italic">(automatica)</span>`}${d.app?`<span style="display:block">${S.dc.vedeLetture?`<a href="#" class="pill ok" data-alllett="${d.id}" title="Nell'app degli operai: chi l'ha letto">📱 nell'app · 👁 ${d.appLetture}</a>`:`<span class="pill ok">📱 nell'app</span>`}</span>`:""}</td>
      <td>${esc(itDate(d.dataDoc))}</td><td class="${dcScaduto(d)?"over":""}">${esc(itDate(d.scadenza))}${dcScaduto(d)?" · scaduto":dcInScad(d)?" · in scadenza":""}</td>
      <td>${d.apri?`<a href="#" data-dapri="${esc(d.apri[0])}|${d.apri[1]}" title="Apri la scheda di origine">${esc(d.origine)} ↗</a>`:esc(d.origine)}</td>
      ${colAtt.map(([k])=>`<td>${cella(d,k)}</td>`).join("")}<td class="note">${esc(itDate(String(d.caricato).slice(0,10)))}<span style="display:block">${esc(d.caricatoDa)}</span></td>
@@ -4174,7 +4174,6 @@ function apriDocDlg(d){
     <label for="dd_desc">Descrizione<input id="dd_desc" maxlength="255" value="${esc(D.descrizione||"")}"></label>
     <label for="dd_data">Data del documento<input type="date" id="dd_data" value="${esc(D.dataDoc||"")}"></label>
     <label for="dd_scad">Scadenza / validità fino al<input type="date" id="dd_scad" value="${esc(D.scadenza||"")}"></label>
-    ${S.dc.appSezioni?`<label for="dd_app">App degli operai <small class="note">(documenti importanti, con conferma di lettura)</small><select id="dd_app" data-nosearch="1">${appOpz(S.dc,D.appSezioneId||0)}</select></label>`:""}
     <div style="grid-column:1/-1"><b>Collegamenti</b> <span class="note">· il documento compare filtrando per uno qualsiasi di questi oggetti</span>${der?`<p class="note" style="margin:4px 0">Già collegato dall'origine: ${der}</p>`:""}
       <div class="dclinks">${docOgg().map(([k,l])=>`<div class="dclink" data-dlk="${k}"><span class="dll">${l}</span><span class="dlchips"></span><select data-dladd="${k}" aria-label="Aggiungi ${l}"><option value="">+ aggiungi…</option>${(S.dc.oggetti[k]||[]).map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join("")}</select></div>`).join("")}</div></div>
     <div class="actions" style="grid-column:1/-1;justify-content:flex-end"><button class="btn" type="button" id="ddNo">Annulla</button><button class="btn primary" type="submit" id="ddOk">${nuovo?"Carica":"Salva"}</button></div>`;
@@ -4186,8 +4185,6 @@ $("docForm").addEventListener("click",e=>{const b=e.target.closest("button");if(
   if(b.dataset.dlrm){const [k,i]=b.dataset.dlrm.split("|");S.dcEd.link[k]=S.dcEd.link[k].filter(x=>x!==+i);dcChips()}});
 $("docForm").addEventListener("submit",async e=>{e.preventDefault();const E=S.dcEd,b=$("ddOk");
   const meta={categoriaId:+$("dd_cat").value||0,descrizione:$("dd_desc").value.trim(),dataDoc:$("dd_data").value,scadenza:$("dd_scad").value};
-  if($("dd_app")){meta.appSezioneId=+$("dd_app").value||0;const prima=E.id?(S.dc.documenti.find(x=>x.id===E.id)||{}).appSezioneId||0:0;
-    if(meta.appSezioneId&&meta.appSezioneId!==prima&&!(await ask("Il documento sarà condiviso con l'app degli operai tra i «Documenti importanti»: tutti dovranno confermare di averlo letto prima di poter usare l'app. Continuare?","Condividi")))return}
   if(meta.scadenza&&meta.dataDoc&&meta.scadenza<meta.dataDoc){toast("La scadenza è precedente alla data del documento");return}
   b.disabled=true;
   try{
@@ -4201,29 +4198,52 @@ $("dcNuovo").onclick=()=>apriDocDlg(null);
 /* categorie a due livelli */
 $("dcCatBtn").onclick=()=>showView("doccategorie");
 document.addEventListener("click",e=>{const b=e.target.closest("[data-view-go]");if(b)showView(b.dataset.viewGo)});
-/* sezione "Categorie dei documenti": categorie e sottocategorie della divisione; per Facility comprende i tipi dei documenti dei clienti e degli allegati delle richieste extra */
+/* sezione «Tipi e categorie dei documenti»: un solo albero per divisione (categoria › sottocategoria › tipo). Le radici hanno un ambito:
+   archivio (gestione documentale e anagrafiche), personale, mezzi, foto dei lavori (Strade); documenti dei clienti e allegati delle richieste (Facility).
+   I tipi del personale e dei mezzi hanno anche le loro proprietà (campi, validità, rinnovo…), che si aprono da qui. 📱 = i documenti vanno nell'app degli operai. */
 async function apriDocCategorie(){
   try{const d=await api("documenti");S.dc=d;S.dcLab={};for(const [k,L] of Object.entries(d.oggetti))S.dcLab[k]=new Map(L)}catch(err){toast(err.message);return}
-  S.dcCatEd=S.dc.categorie.filter(c=>!c.padreId).map(c=>({...c,figli:S.dc.categorie.filter(s=>s.padreId===c.id).map(s=>({...s}))}));
-  // prima le categorie dell'archivio, poi documenti dei clienti e allegati delle richieste
-  S.dcCatEd.sort((a,b)=>((a.ambito||"archivio")==="archivio"?0:1)-((b.ambito||"archivio")==="archivio"?0:1));dcCatRender();
+  const C=S.dc.categorie,albero=pid=>C.filter(c=>c.padreId===pid).map(c=>({...c,figli:albero(c.id)}));
+  S.dcCatEd=C.filter(c=>!c.padreId).map(c=>({...c,figli:albero(c.id)}));
+  const ORD={archivio:0,personale:1,mezzi:2,lavori:3,cliente:4,richiesta:5};S.dcCatEd.sort((a,b)=>(ORD[a.ambito||"archivio"]??9)-(ORD[b.ambito||"archivio"]??9));
+  S.dcAperti=S.dcAperti||new Set();dcCatRender();
 }
-const AMB_CAT={cliente:"Tipi dei documenti nell'anagrafica dei clienti",richiesta:"Tipi degli allegati delle richieste extra e dei rapportini",lavori:"Tipi delle foto dei lavori (programmazione e prestazione)",app:"Sezioni dei «Documenti importanti» dell'app degli operai"};
-function dcCatRender(){const m=puoM("documenti"),dis=m?"":"disabled";$("dcCatForm").innerHTML=`<div class="rowflex"><h2 style="margin:0">Categorie dei documenti</h2><button class="btn" type="button" data-view-go="documenti">← Documenti</button></div><p class="note" style="margin:0">Categorie e sottocategorie di tutti i documenti: archivio, documenti dei clienti, allegati delle richieste extra. Togli la spunta per non proporre più una voce: resta sui documenti già classificati.</p>
-  <div class="dccats">${S.dcCatEd.map((c,i)=>{const amb=c.ambito||"archivio";return `<div class="dccat${amb!=="archivio"?" dcspec":""}"><div class="rowflex"><input class="tbin" data-dcn="${i}" value="${esc(c.nome)}" aria-label="Categoria" ${dis}>${amb!=="archivio"?`<span class="pill">${esc(AMB_CAT[amb])}</span>`:""}<label class="chk" style="flex-direction:row"><input type="checkbox" data-dca="${i}" ${c.attivo?"checked":""} data-libero="1" ${dis}> attiva</label></div>
-    <div class="dcsubs">${c.figli.map((f,j)=>`<div class="rowflex"><span class="note">›</span><input class="tbin" data-dsn="${i}|${j}" value="${esc(f.nome)}" aria-label="Sottocategoria" ${dis}>${amb==="richiesta"?`<label class="chk" style="flex-direction:row" title="Mostrati all'amministrazione nel rapportino da fatturare"><input type="checkbox" data-dsf="${i}|${j}" ${f.inFatturazione?"checked":""} data-libero="1" ${dis}> in fatturazione</label>`:amb==="cliente"?`<label class="chk" style="flex-direction:row" title="Il documento chiede data inizio, fine, rinnovo e ISTAT"><input type="checkbox" data-dsc="${i}|${j}" ${f.campiContratto?"checked":""} data-libero="1" ${dis}> dati contratto</label>`:""}<label class="chk" style="flex-direction:row"><input type="checkbox" data-dsa="${i}|${j}" ${f.attivo?"checked":""} data-libero="1" ${dis}> attiva</label></div>`).join("")}
-    ${m?`<button class="btn small" type="button" data-dsadd="${i}">+ sottocategoria</button>`:""}</div></div>`}).join("")}</div>
+const AMB_CAT={archivio:"Gestione documentale e allegati delle anagrafiche",personale:"Documenti del personale (fascicolo del dipendente)",mezzi:"Documenti dei mezzi e delle attrezzature",lavori:"Foto dei lavori (programmazione e prestazione)",cliente:"Tipi dei documenti nell'anagrafica dei clienti",richiesta:"Tipi degli allegati delle richieste extra e dei rapportini"};
+function dcNodo(path){let L=S.dcCatEd,n=null;for(const i of path){n=L[i];L=n.figli}return n}
+function dcCatRender(){const m=puoM("documenti"),dis=m?"":"disabled",strade=(S.user&&S.user.divisione)==="strade";
+  const riga=(c,path,liv,amb)=>{const k=path.join("."),haF=c.figli.length,aperto=S.dcAperti.has(k)||liv>1&&!haF,tipoExt=(amb==="personale"||amb==="mezzi")&&liv===3;
+    const appOk=strade&&["archivio","personale","mezzi"].includes(amb);
+    return `<div class="dcn l${liv}"><div class="rowflex" style="justify-content:flex-start;gap:6px;flex-wrap:nowrap">
+      ${haF?`<button type="button" class="lnk" data-dctog="${k}" style="width:18px">${S.dcAperti.has(k)?"▾":"▸"}</button>`:`<span style="width:18px;display:inline-block"></span>`}
+      <input class="tbin" data-dcn="${k}" value="${esc(c.nome)}" aria-label="Nome" ${dis} style="flex:1;min-width:160px;${liv===1?"font-weight:700":""}">
+      ${amb==="richiesta"&&liv>1?`<label class="chk" title="Mostrati all'amministrazione nel rapportino da fatturare"><input type="checkbox" data-dcf="${k}" ${c.inFatturazione?"checked":""} data-libero="1" ${dis}> in fatturazione</label>`:""}
+      ${amb==="cliente"&&liv>1?`<label class="chk" title="Il documento chiede data inizio, fine, rinnovo e ISTAT"><input type="checkbox" data-dcc="${k}" ${c.campiContratto?"checked":""} data-libero="1" ${dis}> dati contratto</label>`:""}
+      ${appOk?`<label class="chk" title="I documenti di questa voce (e di quelle sotto) vanno nell'app degli operai (Documenti importanti), con conferma di lettura obbligatoria; quelli del fascicolo di un dipendente solo a lui"><input type="checkbox" data-dcapp="${k}" ${c.inApp?"checked":""} data-libero="1" ${dis}> 📱 nell'app</label>`:""}
+      <label class="chk"><input type="checkbox" data-dca="${k}" ${c.attivo?"checked":""} data-libero="1" ${dis}> attiva</label>
+      ${m?`<button class="btn small" type="button" data-dcsu="${k}" title="Su">↑</button><button class="btn small" type="button" data-dcgiu="${k}" title="Giù">↓</button>`:""}
+      ${tipoExt&&c.id?`<button class="btn small" type="button" data-dcprop="${amb}|${c.id}" title="Campi, validità, rinnovo e altre proprietà del tipo">Proprietà ›</button>`:""}
+      ${m&&liv<3&&!((amb==="personale"||amb==="mezzi")&&liv===2)?`<button class="btn small" type="button" data-dcadd="${k}">+ ${liv===1?"sottocategoria":"tipo"}</button>`:""}
+      ${m&&(amb==="personale"||amb==="mezzi")&&liv<=2?`<button class="btn small" type="button" data-dcnuovotipo="${amb}|${liv===2?esc(c.nome):""}">+ Nuovo tipo</button>`:""}</div>
+      ${haF&&S.dcAperti.has(k)?`<div class="dcfigli">${c.figli.map((f,i)=>riga(f,[...path,i],liv+1,amb)).join("")}</div>`:""}</div>`};
+  const sez=[...new Set(S.dcCatEd.map(c=>c.ambito||"archivio"))];
+  $("dcCatForm").innerHTML=`<div class="rowflex"><h2 style="margin:0">Tipi e categorie dei documenti</h2><button class="btn" type="button" data-view-go="documenti">← Documenti</button></div>
+  <p class="note" style="margin:0">Un solo elenco per tutti i documenti allegati, fino a tre livelli: <b>categoria › sottocategoria › tipo</b>. Qui si cambiano nomi, ordine, attivazione${strade?" e <b>📱 nell'app</b> (i documenti di quella voce vanno nell'app degli operai, con conferma di lettura obbligatoria; quelli del fascicolo di un dipendente solo a lui)":""}. I tipi del personale e dei mezzi hanno anche campi, validità e rinnovo: «Proprietà ›». Togli la spunta «attiva» per non proporre più una voce: resta sui documenti già classificati. I documenti gestionali (fatture, ordini, DDT…) non sono qui.</p>
+  ${sez.map(a=>`<h3 style="margin:14px 0 4px">${esc(a==="archivio"?"Gestione documentale e anagrafiche":AMB_CAT[a]||a)}</h3><div class="dcalbero">${S.dcCatEd.map((c,i)=>(c.ambito||"archivio")===a?riga(c,[i],1,a):"").join("")}</div>`).join("")}
   ${m?`<div class="actions" style="justify-content:space-between"><button class="btn" type="button" id="dcCatAdd">+ Categoria</button><span class="actions"><button class="btn" type="button" id="dcCatNo">Annulla modifiche</button><button class="btn primary" type="button" id="dcCatSalva">Salva</button></span></div>`:""}`}
-$("dcCatForm").addEventListener("input",e=>{const t=e.target,d=t.dataset;
-  if(d.dcn!==undefined)S.dcCatEd[+d.dcn].nome=t.value;if(d.dca!==undefined)S.dcCatEd[+d.dca].attivo=t.checked?1:0;
-  if(d.dsf){const [i,j]=d.dsf.split("|").map(Number);S.dcCatEd[i].figli[j].inFatturazione=t.checked?1:0}if(d.dsc){const [i,j]=d.dsc.split("|").map(Number);S.dcCatEd[i].figli[j].campiContratto=t.checked?1:0}
-  if(d.dsn){const [i,j]=d.dsn.split("|").map(Number);S.dcCatEd[i].figli[j].nome=t.value}if(d.dsa){const [i,j]=d.dsa.split("|").map(Number);S.dcCatEd[i].figli[j].attivo=t.checked?1:0}});
-$("dcCatForm").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.id==="dcCatNo"){apriDocCategorie();return}
-  if(b.id==="dcCatAdd"){S.dcCatEd.push({id:0,nome:"",attivo:1,figli:[]});dcCatRender()}
-  if(b.dataset.dsadd!==undefined){const c=S.dcCatEd[+b.dataset.dsadd];c.figli.push({id:0,nome:"",attivo:1,ambito:c.ambito||"archivio",inFatturazione:c.ambito==="richiesta"?1:0,campiContratto:0});dcCatRender()}
+$("dcCatForm").addEventListener("input",e=>{const t=e.target,d=t.dataset,n=k=>dcNodo(k.split(".").map(Number));
+  if(d.dcn!==undefined)n(d.dcn).nome=t.value;if(d.dca)n(d.dca).attivo=t.checked?1:0;if(d.dcapp)n(d.dcapp).inApp=t.checked?1:0;
+  if(d.dcf)n(d.dcf).inFatturazione=t.checked?1:0;if(d.dcc)n(d.dcc).campiContratto=t.checked?1:0;S.dcSporco=1});
+$("dcCatForm").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const p=k=>k.split(".").map(Number);
+  if(b.id==="dcCatNo"){S.dcSporco=0;apriDocCategorie();return}
+  if(b.dataset.dctog){const k=b.dataset.dctog;S.dcAperti.has(k)?S.dcAperti.delete(k):S.dcAperti.add(k);dcCatRender();return}
+  if(b.id==="dcCatAdd"){S.dcCatEd.push({id:0,nome:"",attivo:1,inApp:0,ambito:"archivio",figli:[]});S.dcSporco=1;dcCatRender();return}
+  if(b.dataset.dcadd){const k=b.dataset.dcadd,n=dcNodo(p(k));n.figli.push({id:0,nome:"",attivo:1,inApp:0,figli:[]});S.dcAperti.add(k);S.dcSporco=1;dcCatRender();return}
+  if(b.dataset.dcsu||b.dataset.dcgiu){const P=p(b.dataset.dcsu||b.dataset.dcgiu),i=P.pop(),L=P.length?dcNodo(P).figli:S.dcCatEd,j=i+(b.dataset.dcsu?-1:1);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];S.dcSporco=1;dcCatRender();return}
+  if(b.dataset.dcprop||b.dataset.dcnuovotipo){if(S.dcSporco&&!(await ask("Ci sono modifiche non salvate a questo elenco: verranno perse. Continuare?","Continua")))return;S.dcSporco=0;
+    const [amb,x]=(b.dataset.dcprop||b.dataset.dcnuovotipo).split("|"),nuovo=!!b.dataset.dcnuovotipo;
+    if(amb==="personale"){S.pcApriTipo=nuovo?{id:0,gruppo:x}:{cat:+x};showView("strpersconf")}else{S.mzConfApri=nuovo?{id:0,gruppo:x}:{cat:+x};showView("strrisorse")}return}
   if(b.id==="dcCatSalva")salvaDocCategorie()});
-async function salvaDocCategorie(){try{await api("doc_categorie_salva",{categorie:S.dcCatEd});toast("Categorie salvate");await caricaDati();apriDocCategorie()}catch(err){toast(err.message,7000)}}
+async function salvaDocCategorie(){try{await api("doc_categorie_salva",{categorie:S.dcCatEd});S.dcSporco=0;toast("Salvato");await caricaDati();apriDocCategorie()}catch(err){toast(err.message,7000)}}
 $("dcXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const aoa=[["Documento","Descrizione","Categoria","Sottocategoria","Data","Scadenza","Origine",...docOgg().map(([,l])=>l),"Caricato il","Caricato da"]];
@@ -4943,7 +4963,10 @@ $("sprBox").addEventListener("submit",async e=>{e.preventDefault();
 
 /* ---------- mezzi e attrezzature ---------- */
 async function srsApri(){try{S.srs=await api("str_risorse")}catch(err){strErr(err);return}
-  if(S.mzApri){const a=S.mzApri;S.mzApri=null;srsApriScheda(a.ogg==="a"?"attrezzatura":"mezzo",a.id,a.tipo);return}renderSrs()}
+  if(S.mzApri){const a=S.mzApri;S.mzApri=null;srsApriScheda(a.ogg==="a"?"attrezzatura":"mezzo",a.id,a.tipo);return}
+  if(S.mzConfApri){const k=S.mzConfApri;S.mzConfApri=null;await mzConfCarica();const t=k.cat?S.mz.tipi.find(x=>x.categoriaId===k.cat):null;
+    S.mzTEd=t?clone(t):{id:0,nome:"",gruppo:k.gruppo||"",rinnovo:"nuovo",campoMezzo:"",validitaMesi:null,ordine:(S.mz.tipi.length+1)*10,campi:["data","scadenza","numero","descrizione"],inRiepilogo:0,attivo:1};renderMzConf();return}
+  renderSrs()}
 const SRS_SCAD={scad_bollo:"bollo",scad_revisione:"revisione",scad_assicurazione:"assicurazione",scad_tachigrafo:"tachigrafo"};
 function srsArea(id){const a=(S.srs.aree||[]).find(x=>x.id===id);return a?a.nome:""}
 /* scadenze: rosso scaduto, giallo entro 30 giorni */
@@ -5722,7 +5745,10 @@ $("spdBox").addEventListener("submit",async e=>{e.preventDefault();const D=S.dip
   pdLeggiDip();try{const r=await api("str_dip_salva",D);toast("Anagrafica salvata");await pdCarica();pdScheda(r.id)}catch(err){strErr(err)}});
 
 /* ---------- tabelle del personale: tipi di documento, valori, alloggi, CCNL ---------- */
-async function pcApri(){try{S.pd=await api("str_pers_dati")}catch(err){strErr(err);return}renderPc()}
+async function pcApri(){try{S.pd=await api("str_pers_dati")}catch(err){strErr(err);return}
+  if(S.pcApriTipo){const k=S.pcApriTipo;S.pcApriTipo=null;S.pcTab="tipi";const t=k.cat?S.pd.tipi.find(x=>x.categoriaId===k.cat):null;
+    S.pcEd=t?clone(t):{id:0,attivo:1,inRiepilogo:1,campi:["data","scadenza","prevista","descrizione"],gruppo:k.gruppo||"Formazione",ordine:(Math.max(0,...S.pd.tipi.map(t=>t.ordine))+10)};S.pcVai=true}
+  renderPc()}
 function renderPc(){
   const P=S.pd,tab=S.pcTab||"tipi",M=P.modifica,E=S.pcEd;
   const CAMPI=Object.keys(DIP_CAMPI_LAB);
@@ -5800,32 +5826,25 @@ function allBoxHtml(tipo,ref,titolo){return `<div class="wide allbox" data-allbo
 /* opzioni dei tipi di documento (con i gruppi delle categorie) */
 function tipiOpz(d,sel){const T=d.tipi||[],G=[...new Set(T.map(t=>t.gruppo||""))],o=t=>`<option value="${t.id}" ${t.id===sel?"selected":""}>${esc(t.nome)}</option>`;
   return `<option value="0">${esc(d.tipoBase||"Documento")}</option>`+G.map(g=>g?`<optgroup label="${esc(g)}">${T.filter(t=>t.gruppo===g).map(o).join("")}</optgroup>`:T.filter(t=>!t.gruppo).map(o).join("")).join("")}
-const appOpz=(d,sel)=>`<option value="0">📱 non condiviso con l'app</option>${(d.appSezioni||[]).map(x=>`<option value="${x.id}" ${x.id===sel?"selected":""}>📱 ${esc(x.nome)}</option>`).join("")}`;
 async function allCarica(box){
   const [tipo,ref]=box.dataset.allbox.split("|");const tit=box.querySelector("b")?.outerHTML||"";
   try{const d=await api("all_elenco",undefined,`&tipo=${tipo}&ref=${ref}`);
     if(d.tipi&&d.tipi.some(t=>t.k))S.allTipiLavori=d.tipi;
-    const app=!!d.appSezioni;
-    box.innerHTML=`${tit}${listaAllegati(d.allegati,d.modifica,false)}${d.modifica?`<div class="actions" style="justify-content:flex-start;margin-top:6px;flex-wrap:wrap">${d.tipi?`<label style="font-size:13px">Tipo <select data-alltipo="1" style="max-width:240px">${tipiOpz(d,0)}</select></label>`:""}${app?`<select data-allapp="1" title="Condividi con l'app degli operai (Documenti importanti)" style="max-width:230px">${appOpz(d,0)}</select>`:""}<input type="file" multiple data-libero="1" data-allf="1"><button class="btn small" type="button" data-allup="1">Carica</button></div>`:""}`;
+    box.innerHTML=`${tit}${listaAllegati(d.allegati,d.modifica,false)}${d.modifica?`<div class="actions" style="justify-content:flex-start;margin-top:6px;flex-wrap:wrap">${d.tipi?`<label style="font-size:13px">Tipo <select data-alltipo="1" style="max-width:240px">${tipiOpz(d,0)}</select></label>`:""}<input type="file" multiple data-libero="1" data-allf="1"><button class="btn small" type="button" data-allup="1">Carica</button></div>`:""}${d.tipi&&d.modifica&&d.vedeLetture!==undefined?`<p class="note" style="margin:4px 0 0">📱 I documenti di un tipo segnato «nell'app» (Tipi e categorie dei documenti) vanno agli operai, che devono confermarne la lettura.</p>`:""}`;
     box.querySelectorAll(".att .row").forEach((r,i)=>{const a=d.allegati[i];if(!a)return;const act=r.querySelector(".actions");
-      if(app)act.insertAdjacentHTML("afterbegin",`<select data-allcond="${a.id}" title="Condividi con l'app degli operai (Documenti importanti)" style="max-width:200px">${appOpz(d,a.appSezioneId)}</select>${a.appSezioneId?`<button class="btn small" type="button" data-alllett="${a.id}" title="Chi l'ha letto nell'app">👁 ${a.appLetture}</button>`:""}`);
-      else if(a.appSezioneId)r.querySelector("span").insertAdjacentHTML("afterbegin",`<span class="pill ok" title="Condiviso con l'app degli operai">📱</span> `);
+      if(a.app)act.insertAdjacentHTML("afterbegin",d.vedeLetture?`<button class="btn small" type="button" data-alllett="${a.id}" title="È nell'app degli operai: chi l'ha letto">📱 👁 ${a.appLetture}</button>`:`<span class="pill ok" title="È nell'app degli operai (per il tipo di documento)">📱</span>`);
       if(d.tipi&&d.modifica){const p=r.querySelector(".pill.tip");if(p)p.remove();act.insertAdjacentHTML("afterbegin",`<select data-allcambia="${a.id}" title="Tipo di documento" style="max-width:220px">${tipiOpz(d,a.tipoAllegatoId)}</select>`)}});
   }catch(err){box.innerHTML=`${tit}<p class="note">${esc(err.message)}</p>`}
 }
 document.addEventListener("change",async e=>{const sel=e.target.closest("[data-allcambia]");if(!sel)return;const box=sel.closest("[data-allbox]");try{await api("all_tipo",{id:+sel.dataset.allcambia,tipoAllegato:+sel.value});toast("Tipo aggiornato");if(box)allCarica(box)}catch(err){toast(err.message);if(box)allCarica(box)}});
-document.addEventListener("change",async e=>{const sel=e.target.closest("[data-allcond]");if(!sel)return;const box=sel.closest("[data-allbox]");
-  if(+sel.value&&!(await ask("Condividere il documento con l'app degli operai? Lo vedranno tutti tra i «Documenti importanti» e dovranno confermare di averlo letto prima di poter usare l'app.","Condividi"))){allCarica(box);return}
-  try{await api("appdoc_condividi",{id:+sel.dataset.allcond,sezioneId:+sel.value});toast(+sel.value?"Condiviso con l'app":"Tolto dall'app");allCarica(box)}catch(err){toast(err.message);allCarica(box)}});
 /* chi ha letto un documento importante nell'app */
 async function appLetture(id){try{const d=await api("appdoc_letture",undefined,"&id="+id);
   await ask(`${d.nome}\nCondiviso il ${d.condiviso} da ${d.condivisoDa}.\n\nHanno confermato la lettura (${d.letto.length}):\n${d.letto.map(x=>`• ${x.nome} · ${x.letto}`).join("\n")||"nessuno"}\n\nNon ancora (${d.manca.length}):\n${d.manca.map(x=>"• "+x.nome).join("\n")||"nessuno"}`,"Chiudi",true)}catch(err){toast(err.message)}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-alllett]");if(b){e.preventDefault();appLetture(+b.dataset.alllett)}});
 function allCaricaTutti(root){(root||document).querySelectorAll("[data-allbox]").forEach(allCarica)}
 document.addEventListener("click",async e=>{const box=e.target.closest("[data-allbox]");if(!box)return;const b=e.target.closest("button");if(!b)return;const [tipo,ref]=box.dataset.allbox.split("|");
-  if(b.dataset.allup){e.stopPropagation();const f=box.querySelector("[data-allf]").files;if(!f.length){toast("Scegli i file");return}const sz=+((box.querySelector("[data-allapp]")||{}).value||0);
-    if(sz&&!(await ask("I documenti caricati saranno condivisi con l'app degli operai tra i «Documenti importanti»: tutti dovranno confermare di averli letti. Continuare?","Carica e condividi")))return;
-    b.disabled=true;try{await caricaFile(tipo,+ref,f,+((box.querySelector("[data-alltipo]")||{}).value||0)||0,sz?{appSezioneId:sz}:undefined);toast("Documenti caricati");allCarica(box)}catch(err){toast(err.message,7000)}b.disabled=false}
+  if(b.dataset.allup){e.stopPropagation();const f=box.querySelector("[data-allf]").files;if(!f.length){toast("Scegli i file");return}
+    b.disabled=true;try{await caricaFile(tipo,+ref,f,+((box.querySelector("[data-alltipo]")||{}).value||0)||0);toast("Documenti caricati");allCarica(box)}catch(err){toast(err.message,7000)}b.disabled=false}
   if(b.dataset.adel){e.stopPropagation();if(!(await ask("Eliminare il documento?","Elimina")))return;try{await api("allegato_elimina",{id:+b.dataset.adel});toast("Documento eliminato");allCarica(box)}catch(err){toast(err.message,7000)}}},true);
 
 /* ---------- fornitori ---------- */
@@ -7930,14 +7949,15 @@ function renderMzDocs(){const el=$("srsMz");if(!el||!S.mzEd)return;const P=S.mz,
   const mod=mzModello(D.modelloId);
   el.innerHTML=`<h3 style="margin:14px 0 4px">📄 Documenti, scadenze e manuali</h3><div class="frm" style="padding-top:4px">
     ${scad?`<div class="wide"><b style="font-size:13px">Scadenze nella scheda del mezzo</b> <span class="note">(si aggiornano dai documenti collegati)</span><div style="margin-top:4px">${scad}</div></div>`:""}
-    <div class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b style="font-size:13px">Modello / tipo di attrezzatura</b> <span class="note">(serve a trovare i manuali d'uso e manutenzione e le dichiarazioni CE del modello nella gestione documentale)</span>
+    <div class="wide" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b style="font-size:13px">Modello / tipo di attrezzatura</b> <span class="note">(i manuali d'uso e manutenzione e le dichiarazioni CE si caricano una volta sul modello e valgono per tutti i mezzi di quel modello)</span>
       <div class="rowflex" style="flex-wrap:wrap;gap:8px;margin-top:6px;justify-content:flex-start"><select id="mzModSel" ${M?"":"disabled"} style="min-width:280px"><option value="">— nessuno —</option>${(P.modelli||[]).map(m=>`<option value="${m.id}" ${m.id===D.modelloId?"selected":""}>${esc(m.nome)} (${m.nFile} file)</option>`).join("")}</select>
         ${M?`<input id="mzModNuovo" placeholder="oppure nuovo modello…" maxlength="80" style="width:220px"><button class="btn small" type="button" id="mzModSalva">Salva modello</button>`:""}</div>
-      ${mod?`<div style="margin-top:6px"><b style="font-size:13px">Manuali e CE di «${esc(mod.nome)}»</b> ${(D.manuali||[]).length?`<ul style="margin:4px 0">${D.manuali.map(a=>`<li><a href="api.php?a=allegato&id=${a.id}" target="_blank" rel="noopener">${esc(a.nome)}</a> <span class="note">${a.data?itDate(a.data)+" · ":""}${(a.dimensione/1048576).toFixed(1).replace(".",",")} MB</span></li>`).join("")}</ul>`:`<span class="note">nessun file: caricali nella gestione documentale, cartella «Manuali e CE di attrezzature e macchine › ${esc(mod.nome)}».</span>`}</div>`:""}</div>
+      ${mod?`<div style="margin-top:6px">${allBoxHtml("mz_modello",mod.id,`Manuali e dichiarazioni CE del modello «${mod.nome}» (valgono per tutti i mezzi di questo modello)`)}</div>`:""}</div>
     ${(D.eventi||[]).length?`<div class="wide"><b style="font-size:13px">Eventi nel calendario</b> <span class="note">${D.eventi.map(e=>`<a href="#strcalendario" data-mzev="${e.id}" data-mzevd="${e.data}">${itDate(e.data)} ${esc(e.titolo)}${e.stato!=="programmato"?" ("+e.stato+")":""}</a>`).join(" · ")}</span></div>`:""}
    </div>
    <div class="frm"><div class="wide" style="margin-top:6px">${gruppi.map(sez).join("")}</div></div>`;
   if(S.mzDoc&&S.mzDoc.id)allCaricaTutti($("mzDocBox"));
+  el.querySelectorAll('[data-allbox^="mz_modello|"]').forEach(allCarica);
   if(S.mzVai){const el=$("mzt-"+S.mzVai);if(el)el.scrollIntoView({block:"center"});S.mzVai=null}
   if(S.mzDocVai){const el=$("mzDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"});S.mzDocVai=false}}
 function mzRidisegna(){renderMzDocs();if(S.mzDoc){const el=$("mzDocBox");if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})}}

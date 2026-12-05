@@ -8,6 +8,34 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
 - **Toccando una foto si apre a schermo intero** su fondo nero. Si ingrandisce con **due dita** o con un **doppio tocco**, e da ingrandita si sposta col dito. Si passa alla foto successiva scorrendo di lato o con le frecce ‹ ›, e si chiude con ✕.
 - Le foto restano salvate a 1600 pixel, quindi ingrandendole si leggono anche i dettagli.
 
+## v186 — 05/12/2026 — Un solo elenco per i tipi di documento; «nell'app» sulla categoria; modelli dei mezzi
+
+**Com'era (tre posti diversi per la stessa cosa)**
+- Le categorie dell'archivio erano in `doc_categorie` e si gestivano in «Categorie dei documenti», su due livelli: il terzo livello non si vedeva, per questo mancavano i tipi dei mezzi.
+- I tipi del personale (`str_doc_tipi`, 69) e dei mezzi (`mezzi_doc_tipi`, 21) avevano un loro nome e gruppo e, in più, una copia come categoria sotto «Personale e mezzi». I nomi stavano quindi in due posti.
+- I modelli delle attrezzature (es. «Troncatrice STIHL TS 700») erano finti tipi di documento: cartelle sotto «Manuali e CE di attrezzature e macchine».
+
+**Come è ora**
+- Un solo albero per divisione, **categoria › sottocategoria › tipo**, nella pagina **Tipi e categorie dei documenti** (menu Tabelle, o dal pulsante nella pagina Documenti). Ci sono quattro parti:
+  - gestione documentale e anagrafiche (Contratti e ordini, Sicurezza, Cantiere, Fornitori, **Comunicazioni al personale**, Altro);
+  - **Personale**, con i gruppi Formazione, Abilitazioni, Guida, Contratto… e i tipi;
+  - **Mezzi e attrezzature**, con i gruppi Circolazione, Proprietà, Sicurezza, Tecnici… e i tipi;
+  - foto dei lavori.
+- Lì si cambiano nomi, ordine (↑ ↓), attivazione e **📱 nell'app**. Per i tipi del personale e dei mezzi, «Proprietà ›» apre la loro scheda (campi, validità, rinnovo, scadenza del mezzo…). «+ Nuovo tipo» li crea.
+- A database il nome, il gruppo, l'ordine e l'attivazione di un tipo esistono una volta sola, nella categoria. Le proprietà specifiche stanno in due tabelle di estensione: `doc_tipi_personale` e `doc_tipi_mezzi`.
+- **Modelli dei mezzi**: c'è l'anagrafica `mezzi_modelli` (171 modelli). Manuali e dichiarazioni CE (1.684 file) sono documenti del modello, di tipo «Manuali d'uso e manutenzione» o «Dichiarazione CE»: si caricano dalla scheda del mezzo, nel riquadro del modello, e valgono per tutti i mezzi di quel modello.
+- I documenti gestionali (fatture, ordini, DDT) restano a parte, nel motore dei documenti.
+
+**App: si decide sulla categoria**
+- Non si condivide più il singolo documento. Si segna **📱 nell'app** sulla categoria (vale anche per quelle sotto): tutti i documenti di quella categoria vanno nei «Documenti importanti», con **conferma di lettura sempre obbligatoria**.
+- Le sezioni dell'app ora sono categorie dell'archivio («Comunicazioni al personale» › Manuali, Ordini di servizio, Circolari, Altre comunicazioni). Si possono aggiungere altre categorie senza doppioni.
+- I documenti del **fascicolo di un dipendente** con un tipo «nell'app» (es. «Ordine di servizio (limitazioni)») li vede **solo quel dipendente**.
+- Nel gestionale i documenti nell'app hanno 📱. Con «👁 n» si vede chi li ha letti; serve il permesso «App degli operai: vedere chi ha letto i documenti importanti».
+
+**Dove trovi le cose**
+- Anagrafica dei mezzi: **Strade e autostrade › Anagrafiche › Mezzi e attrezzature**.
+- La gestione documentale (**Documenti**) contiene tutti i documenti allegati, anche quelli del personale, dei mezzi e ora dei modelli, secondo i permessi di chi guarda.
+
 ## v185.1 — 05/12/2026 — Utente filippo.fenati di nuovo nel gestionale
 
 - Con la v185 l'utente **filippo.fenati** era bloccato dal gestionale, perché aveva solo il ruolo Caposquadra, che ora è «solo app». Su richiesta di Filippo l'utente è diventato **amministratore generale**: entra di nuovo nel gestionale con tutti i permessi. La modifica è scritta nel registro.

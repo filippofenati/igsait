@@ -161,6 +161,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 114) app_tabelle_3($pdo, $T);   // v114: lingue, lingua di ogni cittadinanza, lingua scelta sul telefono
     if ($v < 115) prg_tabelle($pdo, $T);   // v115: la programmazione della squadra è un documento (testata in md_teste, tipo PRG), versioni congelate, tipi di allegato foto pre/post
     if ($v < 116) app_tabelle_4($pdo, $T);   // v116: accesso all'app con utente e password, ruoli solo app, funzioni dell'app per ruolo, documenti importanti
+    if ($v < 117) doc_tipi_unifica($pdo, $T);   // v117: un solo albero dei tipi di documento (personale e mezzi come categorie con le estensioni), categorie «nell'app», modelli dei mezzi
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -454,7 +455,7 @@ const ALL_PROPRIETARI = [
     'str_hr_lettera' => ['SELECT o.azienda_id FROM str_hr_lettere o WHERE o.id = x.ref_id', 'strade'],
     'str_hr_firma' => ['SELECT MIN(o.azienda_id) FROM utenti_aziende o WHERE o.utente_id = x.ref_id', 'strade'],
     'str_prog' => ['SELECT o.azienda_id FROM str_prog_squadre o WHERE o.id = x.ref_id', 'strade'], 'str_anomalia' => ['SELECT o.azienda_id FROM str_anomalie o WHERE o.id = x.ref_id', 'strade'],
-    'str_mezzo' => ['SELECT o.azienda_id FROM mezzi o WHERE o.id = x.ref_id', null], 'str_segn' => ['SELECT o.azienda_id FROM str_segn_doc o WHERE o.id = x.ref_id', 'strade'],
+    'str_mezzo' => ['SELECT o.azienda_id FROM mezzi o WHERE o.id = x.ref_id', null], 'mz_modello' => ['SELECT o.azienda_id FROM mezzi_modelli o WHERE o.id = x.ref_id', 'strade'], 'str_segn' => ['SELECT o.azienda_id FROM str_segn_doc o WHERE o.id = x.ref_id', 'strade'],
     'str_segn_img' => ['SELECT d.azienda_id FROM str_segn_righe o JOIN str_segn_doc d ON d.id = o.doc_id WHERE o.id = x.ref_id', 'strade'],
 ];
 /** Id della divisione con questo codice nell'azienda (null se non c'è). */

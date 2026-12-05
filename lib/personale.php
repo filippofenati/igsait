@@ -58,15 +58,16 @@ const STR_PATENTE_CAT = ['AM', 'A1', 'A2', 'A', 'B', 'BE', 'C1', 'C1E', 'C', 'CE
  */
 function str_doctipi_rinnovo_base(PDO $pdo, int $az = 0): void
 {
-    $pdo->exec("UPDATE str_doc_tipi SET rinnovo = 'aggiorna' WHERE gruppo IN ('Formazione', 'Abilitazioni', 'Guida') AND speciale IN ('', 'patente')" . ($az ? " AND azienda_id = $az" : ''));
+    $t = tabella_esiste('doc_tipi_personale') ? 'doc_tipi_personale' : 'str_doc_tipi';   // dalla v117 le proprietà dei tipi sono nell'estensione, il gruppo è la sottocategoria
+    if ($t === 'str_doc_tipi') { $pdo->exec("UPDATE str_doc_tipi SET rinnovo = 'aggiorna' WHERE gruppo IN ('Formazione', 'Abilitazioni', 'Guida') AND speciale IN ('', 'patente')" . ($az ? " AND azienda_id = $az" : '')); return; }
+    $pdo->exec("UPDATE doc_tipi_personale t JOIN doc_categorie c ON c.id = t.categoria_id JOIN doc_categorie p ON p.id = c.padre_id SET t.rinnovo = 'aggiorna' WHERE p.nome IN ('Formazione', 'Abilitazioni', 'Guida') AND t.speciale IN ('', 'patente')" . ($az ? " AND t.azienda_id = $az" : ''));
 }
 /** Tipi di documento e tabelle di base per l'azienda (una volta sola). */
 function personale_inizializza(int $az): void
 {
     $pdo = db();
     if (!(int)$pdo->query("SELECT COUNT(*) FROM str_doc_tipi WHERE azienda_id = $az")->fetchColumn()) {
-        $ins = $pdo->prepare('INSERT IGNORE INTO str_doc_tipi (azienda_id, codice, nome, gruppo, speciale, campi, validita_mesi, sensibile, in_riepilogo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-        foreach (STR_DOC_TIPI_BASE as $i => $t) $ins->execute([$az, $t[0], $t[1], $t[2], $t[3], $t[4], $t[5], $t[6], $t[7], ($i + 1) * 10]);
+        foreach (STR_DOC_TIPI_BASE as $i => $t) doc_tipo_crea('personale', $az, $t[0], $t[1], $t[2], ($i + 1) * 10, ['speciale' => $t[3], 'campi' => $t[4], 'validita_mesi' => $t[5], 'sensibile' => $t[6], 'in_riepilogo' => $t[7]]);
         str_doctipi_rinnovo_base($pdo, $az);
     }
     if (!(int)$pdo->query("SELECT COUNT(*) FROM str_tabelle WHERE azienda_id = $az AND tipo LIKE 'taglia%'")->fetchColumn()) {
@@ -197,23 +198,10 @@ function str_personale_importa(int $az, array $D, string $chi): array
     return $n;
 }
 
-/** Sottocategorie della gestione documentale (sotto «Personale e mezzi») per i tipi di documento del personale: tipo_id => categoria_id. */
+/** Categoria della gestione documentale di ogni tipo di documento del personale: tipo_id => categoria_id (dalla v117 è la categoria del tipo). */
 function personale_categorie_doc(int $div, int $az): array
 {
-    $pdo = db();
-    $st = $pdo->prepare("SELECT id FROM doc_categorie WHERE divisione_id = ? AND padre_id IS NULL AND nome = 'Personale e mezzi' LIMIT 1"); $st->execute([$div]); $pid = (int)$st->fetchColumn();
-    if (!$pid) { $pdo->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES ('Personale e mezzi', NULL, 50, ?)")->execute([$div]); $pid = (int)$pdo->lastInsertId(); }
-    $map = [];
-    foreach ($pdo->query("SELECT t.id, t.nome, t.ordine, t.categoria_id, c.nome cnome, c.divisione_id cdiv FROM str_doc_tipi t LEFT JOIN doc_categorie c ON c.id = t.categoria_id WHERE t.azienda_id = $az") as $t) {
-        $cid = (int)$t['categoria_id'];
-        if (!$cid || (int)$t['cdiv'] !== $div) {
-            $s2 = $pdo->prepare('SELECT id FROM doc_categorie WHERE divisione_id = ? AND padre_id = ? AND nome = ? LIMIT 1'); $s2->execute([$div, $pid, $t['nome']]); $cid = (int)$s2->fetchColumn();
-            if (!$cid) { $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES (?, ?, ?, ?)')->execute([mb_substr($t['nome'], 0, 100), $pid, (int)$t['ordine'], $div]); $cid = (int)$pdo->lastInsertId(); }
-            $pdo->prepare('UPDATE str_doc_tipi SET categoria_id = ? WHERE id = ?')->execute([$cid, $t['id']]);
-        } elseif ($t['cnome'] !== $t['nome']) $pdo->prepare('UPDATE doc_categorie SET nome = ? WHERE id = ?')->execute([mb_substr($t['nome'], 0, 100), $cid]);
-        $map[(int)$t['id']] = $cid;
-    }
-    return $map;
+    return array_map('intval', db()->query("SELECT id, categoria_id FROM str_doc_tipi WHERE azienda_id = $az")->fetchAll(PDO::FETCH_KEY_PAIR));
 }
 
 /** Campi dell'anagrafica del personale che si possono rendere sensibili (visibili solo con il permesso «dati sensibili»): chiave => [etichetta, colonne]. */
@@ -290,8 +278,7 @@ function dip_tipi_contratto(int $az): array
 {
     $T = db()->query("SELECT speciale, id FROM str_doc_tipi WHERE azienda_id = $az AND speciale IN ('assunzione', 'variazione') ORDER BY id DESC")->fetchAll(PDO::FETCH_KEY_PAIR);
     if (count($T) < 2) {
-        $ins = db()->prepare('INSERT IGNORE INTO str_doc_tipi (azienda_id, codice, nome, gruppo, speciale, campi, validita_mesi, sensibile, in_riepilogo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-        foreach (STR_DOC_TIPI_BASE as $i => $t) if (in_array($t[3], ['assunzione', 'variazione'], true) && !isset($T[$t[3]])) $ins->execute([$az, $t[0], $t[1], $t[2], $t[3], $t[4], $t[5], $t[6], $t[7], ($i + 1) * 10]);
+        foreach (STR_DOC_TIPI_BASE as $i => $t) if (in_array($t[3], ['assunzione', 'variazione'], true) && !isset($T[$t[3]])) doc_tipo_crea('personale', $az, $t[0], $t[1], $t[2], ($i + 1) * 10, ['speciale' => $t[3], 'campi' => $t[4], 'validita_mesi' => $t[5], 'sensibile' => $t[6], 'in_riepilogo' => $t[7]]);
         $T = db()->query("SELECT speciale, id FROM str_doc_tipi WHERE azienda_id = $az AND speciale IN ('assunzione', 'variazione') ORDER BY id DESC")->fetchAll(PDO::FETCH_KEY_PAIR);
     }
     return [(int)($T['assunzione'] ?? 0), (int)($T['variazione'] ?? 0)];
@@ -336,9 +323,9 @@ function dip_doc_import_piano(int $az, array $P, string $chi): array
     $pdo = db(); $n = ['tipi' => 0, 'documenti' => 0, 'esistenti' => 0, 'file' => 0, 'gia' => 0, 'scartati' => 0, 'storico' => 0];
     $pdo->beginTransaction();
     $ord = (int)$pdo->query("SELECT COALESCE(MAX(ordine), 0) FROM str_doc_tipi WHERE azienda_id = $az")->fetchColumn();
-    $insT = $pdo->prepare("INSERT IGNORE INTO str_doc_tipi (azienda_id, codice, nome, gruppo, speciale, campi, validita_mesi, sensibile, in_riepilogo, ordine, rinnovo) VALUES (?, ?, ?, ?, '', 'data,scadenza,descrizione', NULL, ?, 0, ?, ?)");
-    foreach ((array)($P['tipi'] ?? []) as $t) { $insT->execute([$az, $t['codice'], mb_substr($t['nome'], 0, 100), mb_substr($t['gruppo'], 0, 60), (int)$t['sensibile'], $ord += 10, $t['rinnovo'] ?? 'nuovo']); $n['tipi'] += $insT->rowCount(); }
-    if ($n['tipi']) { $div = (int)$pdo->query("SELECT id FROM divisioni WHERE azienda_id = $az AND codice = 'strade'")->fetchColumn(); if ($div && function_exists('personale_categorie_doc')) personale_categorie_doc($div, $az); }
+    $gia = $pdo->prepare('SELECT 1 FROM str_doc_tipi WHERE azienda_id = ? AND codice = ?');
+    foreach ((array)($P['tipi'] ?? []) as $t) { $gia->execute([$az, $t['codice']]); if ($gia->fetchColumn()) continue;
+        doc_tipo_crea('personale', $az, (string)$t['codice'], (string)$t['nome'], (string)$t['gruppo'], $ord += 10, ['speciale' => '', 'campi' => 'data,scadenza,descrizione', 'sensibile' => (int)$t['sensibile'], 'in_riepilogo' => 0, 'rinnovo' => $t['rinnovo'] ?? 'nuovo']); $n['tipi']++; }
     $T = []; foreach ($pdo->query("SELECT codice, id FROM str_doc_tipi WHERE azienda_id = $az") as $t) $T[$t['codice']] = (int)$t['id'];
     $gia = $pdo->prepare('SELECT doc_id FROM import_file WHERE k = ?');
     $insF = $pdo->prepare('INSERT INTO import_file (k, azienda_id, doc_id, nome, dimensione, data_doc, percorso, creato) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE doc_id = VALUES(doc_id)');

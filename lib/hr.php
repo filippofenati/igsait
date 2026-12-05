@@ -52,9 +52,8 @@ function hr_tabelle_crea(PDO $pdo, string $T): void
 function hr_inizializza(int $az): void
 {
     $pdo = db();
-    $ins = $pdo->prepare('INSERT IGNORE INTO str_doc_tipi (azienda_id, codice, nome, gruppo, speciale, campi, validita_mesi, sensibile, in_riepilogo, ordine, rinnovo) VALUES (?, ?, ?, ?, ?, ?, NULL, 0, 0, ?, ?)');
-    $ins->execute([$az, 'cv', 'Curriculum vitae', 'Selezione', 'cv', 'data,tag,descrizione', 5, 'nuovo']);
-    $ins->execute([$az, 'proposta', 'Proposta di assunzione', 'Selezione', 'proposta', 'data,scadenza,tipo_contratto,ccnl', 6, 'nuovo']);
+    doc_tipo_crea('personale', $az, 'cv', 'Curriculum vitae', 'Selezione', 5, ['speciale' => 'cv', 'campi' => 'data,tag,descrizione', 'sensibile' => 0, 'in_riepilogo' => 0, 'rinnovo' => 'nuovo']);
+    doc_tipo_crea('personale', $az, 'proposta', 'Proposta di assunzione', 'Selezione', 6, ['speciale' => 'proposta', 'campi' => 'data,scadenza,tipo_contratto,ccnl', 'sensibile' => 0, 'in_riepilogo' => 0, 'rinnovo' => 'nuovo']);
     if ((int)$pdo->query("SELECT COUNT(*) FROM str_hr_modelli WHERE azienda_id = $az")->fetchColumn()) return;
     $f = __DIR__ . '/modelli/hr_modelli.json'; $M = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
     $ccnl = $pdo->query("SELECT id, nome FROM str_ccnl WHERE azienda_id = $az")->fetchAll();

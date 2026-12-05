@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v185">
+<link rel="stylesheet" href="assets/app.css?v=v186">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -59,7 +59,7 @@
       <div class="gsep">Analitica Project</div><button data-prog="facility" data-view="confronto">Preventivo / consuntivo</button><button data-prog="facility" data-view="prjimport">Import mensile da Project</button><button data-prog="facility" data-view="prjcdc">Centri di costo</button><button data-prog="facility" data-view="prjvds">Conversione VdS</button><button data-prog="facility" data-view="prjdati">Movimenti importati</button></div></div>
     <button data-prog="facility" data-view="documenti">Documenti</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="prjtabelle">Centri di costo, conti, pagamenti, IVA (da Project)</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="doccategorie">Categorie dei documenti</button><button data-prog="facility" data-view="strpersconf" data-pcsub="tipi">Personale: tipi di documento, CCNL e tabelle</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
+      <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="prjtabelle">Centri di costo, conti, pagamenti, IVA (da Project)</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="doccategorie">Tipi e categorie dei documenti</button><button data-prog="facility" data-view="strpersconf" data-pcsub="tipi">Personale: tipi di documento, CCNL e tabelle</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
       <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="apputenti">Utenti dell'app</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="menucfg">Menu e nomi delle funzioni</button><button data-prog="admin" data-view="prjsync">Collegamento Project</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="storico">Storico modifiche</button><button data-prog="admin" data-view="postaemail">Richieste da email</button>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
@@ -477,7 +477,7 @@
   <section class="view" id="v-aziende">
     <div class="page"><div id="azBox"></div><div id="depBox"></div></div>
   </section>
-  <section class="view" id="v-doccategorie"><div class="page"><div class="card" style="max-width:980px"><form id="dcCatForm" class="frm" style="grid-template-columns:1fr;min-width:0" onsubmit="return false"></form></div></div></section>
+  <section class="view" id="v-doccategorie"><div class="page"><div class="card" style="max-width:1250px"><form id="dcCatForm" class="frm" style="grid-template-columns:1fr;min-width:0" onsubmit="return false"></form></div></div></section>
   <section class="view" id="v-storico"><div class="page"><div id="stoBox"></div></div></section>
   <section class="view" id="v-postaemail"><div class="page"><div class="card" style="max-width:900px"><h2>Richieste extra da email</h2><div id="postaBox" class="note">Caricamento…</div></div></div></section>
   <section class="view" id="v-strsqtipo"><div class="page" style="max-width:none"><div id="sqtBox"></div></div></section>
@@ -825,6 +825,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v185"></script>
+<script src="assets/app.js?v=v186"></script>
 </body>
 </html>

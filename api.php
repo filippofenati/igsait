@@ -1112,7 +1112,6 @@ case 'allegato_carica':
         db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute(array_merge([$tipo, $ref, $nomeOk, $file, $mime, (int)$files['size'][$i], $u['username'], $tipoAll, $ord], all_ctx($tipo)));
         $nuovi[] = (int)db()->lastInsertId();
-        if ((int)($_POST['appSezioneId'] ?? 0) && puo($u, 'app_condividi', 'M')) app_doc_condividi($u, end($nuovi), (int)$_POST['appSezioneId']);
         $salvati++;
     }
     if ($tipo === 'documento') {   // metadati e collegamenti indicati nel caricamento
@@ -1145,7 +1144,6 @@ case 'allegato':
     elseif ($a['tipo'] === 'segnalazione') { richiedi_perm('segnalazioni', 'L'); segnalazione_visibile($u, (int)$a['ref_id']); }
     elseif (str_starts_with($a['tipo'], 'contr_')) { richiedi_perm('contratti', 'L'); contratto_carica((int)$a['ref_id']); }
     elseif (allegato_extra_richiedi($u, $a['tipo'], (int)$a['ref_id'], 'L')) {}
-    elseif ($a['tipo'] === 'documento' && !puo($u, 'documenti') && puo($u, 'str_mezzi_doc') && mz_cat_manuali((int)$a['categoria_id'])) { if ((int)$a['azienda_id'] !== AZ()) errore('Documento di un\'altra azienda.', 403); }   // manuali dei modelli dalla scheda del mezzo
     elseif ($a['tipo'] === 'documento') { richiedi_perm('documenti', 'L'); if ((int)$a['azienda_id'] !== AZ()) errore('Documento di un\'altra azienda.', 403); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
@@ -2989,9 +2987,6 @@ case 'doc_salva':
     $pdo->prepare('UPDATE allegati SET categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
         ->execute([$cat, testo($in['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($in['dataDoc'] ?? '', 'Data del documento'), data_iso($in['scadenza'] ?? '', 'Scadenza'), $id]);
     allegati_link_salva($id, $in['link'] ?? [], $E['oggetti']);
-    if (array_key_exists('appSezioneId', $in) && puo($u, 'app_condividi', 'M') && tabella_esiste('app_documenti')) {
-        $prima = (int)db()->query("SELECT sezione_id FROM app_documenti WHERE allegato_id = $id")->fetchColumn();
-        if ($prima !== (int)$in['appSezioneId']) app_doc_condividi($u, $id, (int)$in['appSezioneId']); }
     $pdo->commit();
     registra('documento_salva', "documento $id");
     json_out(['ok' => true]);
@@ -3008,34 +3003,43 @@ case 'doc_elimina':
     json_out(['ok' => true]);
 
 case 'doc_categorie_salva':
+    // albero dei tipi e delle categorie dei documenti della divisione (fino a tre livelli): nomi, ordine, attiva, «nell'app»; i figli hanno l'ambito della radice
     richiedi_perm('documenti', 'M');
     $in = input();
     $dvc = divisione_corrente(); $dcDiv = ($dvc['codice'] ?? '') === 'facility' ? null : (int)$dvc['id'];
     $tutte = []; foreach (doc_categorie_div() as $x) $tutte[(int)$x['id']] = $x;
+    $conApp = colonna_esiste('doc_categorie', 'in_app');
     $pdo = db();
     $pdo->beginTransaction();
     $nomi = [];
-    foreach (array_values((array)($in['categorie'] ?? [])) as $i => $c) {
-        $nome = testo($c['nome'] ?? '', 80, false, 'Categoria'); if ($nome === '') continue;
-        if (isset($nomi[mb_strtolower($nome)])) errore("La categoria \"$nome\" è ripetuta: i nomi devono essere diversi.");
-        $nomi[mb_strtolower($nome)] = 1;
-        $cid = (int)($c['id'] ?? 0);
-        if ($cid && !isset($tutte[$cid])) continue;
-        $amb = $cid ? ($tutte[$cid]['ambito'] ?? 'archivio') : 'archivio';   // le categorie dei documenti dei clienti e delle richieste extra restano tali
-        if ($cid) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = NULL WHERE id = ?')->execute([$nome, empty($c['attivo']) ? 0 : 1, $i + 1, $cid]);
-        else { $pdo->prepare('INSERT INTO doc_categorie (nome, ordine, divisione_id) VALUES (?, ?, ?)')->execute([$nome, $i + 1, $dcDiv]); $cid = (int)$pdo->lastInsertId(); }
-        $sub = [];
-        foreach (array_values((array)($c['figli'] ?? [])) as $j => $f) {
-            $nf = testo($f['nome'] ?? '', 80, false, 'Sottocategoria'); if ($nf === '') continue;
-            if (isset($sub[mb_strtolower($nf)])) errore("La sottocategoria \"$nf\" è ripetuta in \"$nome\".");
-            $sub[mb_strtolower($nf)] = 1;
-            $inf = $amb === 'richiesta' && !empty($f['inFatturazione']) ? 1 : 0; $cc = $amb === 'cliente' && !empty($f['campiContratto']) ? 1 : 0;
-            $fid = (int)($f['id'] ?? 0);
-            if ($fid && isset($tutte[$fid])) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = ?, ambito = ?, in_fatturazione = ?, campi_contratto = ? WHERE id = ?')->execute([$nf, empty($f['attivo']) ? 0 : 1, $j + 1, $cid, $amb, $inf, $cc, $fid]);
-            elseif (!$fid) $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id, ambito, in_fatturazione, campi_contratto) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([$nf, $cid, $j + 1, $dcDiv, $amb, $inf, $cc]);
+    $scrivi = function (array $c, ?int $padre, string $amb, int $liv, int $ord, string $dove) use (&$scrivi, $tutte, $pdo, $dcDiv, $conApp): void {
+        $nome = testo($c['nome'] ?? '', 120, false, 'Categoria'); if ($nome === '') return;
+        $cid = (int)($c['id'] ?? 0); if ($cid && !isset($tutte[$cid])) return;
+        if ($cid && $padre === null) $amb = $tutte[$cid]['ambito'] ?? 'archivio';   // le radici tengono il loro ambito (personale, mezzi, foto dei lavori, clienti, richieste)
+        $inf = $amb === 'richiesta' && !empty($c['inFatturazione']) ? 1 : 0; $cc = $amb === 'cliente' && !empty($c['campiContratto']) ? 1 : 0;
+        $app = $conApp && $dcDiv !== null && in_array($amb, ['archivio', 'personale', 'mezzi'], true) && !empty($c['inApp']) ? 1 : 0;   // solo Strade: l'app è degli operai stradali
+        $att = empty($c['attivo']) ? 0 : 1;
+        if ($cid) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = ?, ambito = ?, in_fatturazione = ?, campi_contratto = ?' . ($conApp ? ', in_app = ' . $app : '') . ' WHERE id = ?')->execute([$nome, $att, $ord, $padre, $amb, $inf, $cc, $cid]);
+        else {
+            if (in_array($amb, ['personale', 'mezzi'], true) && $liv >= 3) errore("«$nome»: i nuovi tipi di documento del " . ($amb === 'personale' ? 'personale' : 'mezzi') . ' si creano con «+ Nuovo tipo», perché hanno anche campi, validità e rinnovo.');
+            $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, attivo, divisione_id, ambito, in_fatturazione, campi_contratto' . ($conApp ? ', in_app' : '') . ') VALUES (?, ?, ?, ?, ?, ?, ?, ?' . ($conApp ? ", $app" : '') . ')')->execute([$nome, $padre, $ord, $att, $dcDiv, $amb, $inf, $cc]);
+            $cid = (int)$pdo->lastInsertId();
         }
+        $visti = [];
+        foreach (array_values((array)($c['figli'] ?? [])) as $j => $f) {
+            if ($liv >= 3) errore("«$nome» ha già tre livelli: categoria › sottocategoria › tipo.");
+            $nf = mb_strtolower(trim((string)($f['nome'] ?? ''))); if ($nf === '') continue;
+            if (isset($visti[$nf])) errore("«" . trim((string)$f['nome']) . "» è ripetuto in «$nome».");
+            $visti[$nf] = 1; $scrivi($f, $cid, $amb, $liv + 1, ($j + 1) * 10, $nome);
+        }
+    };
+    foreach (array_values((array)($in['categorie'] ?? [])) as $i => $c) {
+        $n = mb_strtolower(trim((string)($c['nome'] ?? ''))); if ($n === '') continue;
+        if (isset($nomi[$n])) errore('La categoria «' . trim((string)$c['nome']) . '» è ripetuta: i nomi devono essere diversi.');
+        $nomi[$n] = 1; $scrivi($c, null, 'archivio', 1, ($i + 1) * 10, '');
     }
     $pdo->commit();
+    registra('doc_categorie_salva', $dvc['nome'] ?? '');
     json_out(['ok' => true]);
 
 /* ================= contratti ================= */
@@ -4460,7 +4464,7 @@ case 'str_contabilita_salva':
 case 'str_pers_dati':
     $u = pers_richiedi('str_personale', 'L'); $az = AZ(); personale_inizializza($az); str_dip_stati_giro();
     $sens = puo($u, 'str_dip_sensibili');
-    $tipi = array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'speciale' => $t['speciale'], 'campi' => array_values(array_filter(explode(',', $t['campi']))),
+    $tipi = array_map(fn($t) => ['id' => (int)$t['id'], 'categoriaId' => (int)($t['categoria_id'] ?? 0), 'inApp' => (int)($t['in_app'] ?? 0), 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'speciale' => $t['speciale'], 'campi' => array_values(array_filter(explode(',', $t['campi']))),
         'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'], 'rinnovo' => $t['rinnovo'] ?? 'nuovo', 'occorrente' => $t['occorrente'] ?? '', 'sensibile' => (int)$t['sensibile'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']],
         db()->query("SELECT * FROM str_doc_tipi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll());
     $vis = array_column(array_filter($tipi, fn($t) => $sens || !$t['sensibile']), 'id');
@@ -4643,12 +4647,11 @@ case 'str_doctipo_salva':
     $u = pers_richiedi('str_personale', 'M');
     $in = input(); $id = (int)($in['id'] ?? 0);
     $CAMPI = ['data', 'scadenza', 'prevista', 'numero', 'ore', 'livello', 'rischio', 'tronco', 'contratto', 'categorie', 'stato', 'giudizio', 'limitazioni', 'tipo_contratto', 'ccnl', 'tag', 'descrizione'];
-    $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 40, false, 'Gruppo') ?: 'Formazione', 'campi' => implode(',', array_values(array_intersect($CAMPI, (array)($in['campi'] ?? [])))),
+    $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 120, false, 'Gruppo') ?: 'Formazione', 'campi' => implode(',', array_values(array_intersect($CAMPI, (array)($in['campi'] ?? [])))),
         'validita_mesi' => ($v = (int)($in['validitaMesi'] ?? 0)) > 0 ? $v : null, 'rinnovo' => ($in['rinnovo'] ?? '') === 'aggiorna' ? 'aggiorna' : 'nuovo', 'occorrente' => testo($in['occorrente'] ?? '', 4000, false, 'DPI e attrezzatura'), 'sensibile' => empty($in['sensibile']) ? 0 : 1, 'in_riepilogo' => empty($in['inRiepilogo']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
     if ($c['sensibile'] && !puo($u, 'str_dip_sensibili')) errore('Solo chi vede i dati sensibili può segnare un tipo come sensibile.', 403);
-    if ($id) { della_azienda('str_doc_tipi', $id, 'Tipo'); $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))); db()->prepare("UPDATE str_doc_tipi SET $sets WHERE id = ?")->execute(array_merge(array_values($c), [$id])); }
-    else { $cod = substr(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $c['nome']))), 0, 24) . '_' . substr(bin2hex(random_bytes(2)), 0, 4);
-        db()->prepare('INSERT INTO str_doc_tipi (azienda_id, codice, ' . implode(', ', array_keys($c)) . ') VALUES (?, ?, ' . str_repeat('?, ', count($c) - 1) . '?)')->execute(array_merge([AZ(), $cod], array_values($c))); $id = (int)db()->lastInsertId(); }
+    // nome, gruppo (sottocategoria), ordine e attivo nella categoria dei documenti; le proprietà nell'estensione del personale
+    $id = doc_tipo_scrivi('personale', AZ(), $id, $c, doc_tipo_codice($c['nome']));
     registra('str_doctipo_salva', $c['nome']);
     json_out(['ok' => true, 'id' => $id]);
 
@@ -4675,7 +4678,7 @@ case 'str_mz':
     if ($docs) { $RR = []; foreach (db()->query('SELECT * FROM str_dip_doc_rinnovi WHERE doc_id IN (' . implode(',', array_column($docs, 'id')) . ') ORDER BY COALESCE(scadenza, data) DESC, id DESC') as $r)
             $RR[(int)$r['doc_id']][] = ['id' => (int)$r['id'], 'data' => $r['data'] ?? '', 'scadenza' => $r['scadenza'] ?? '', 'numero' => $r['numero'], 'stato' => $r['stato'], 'registrato' => $r['registrato'], 'registratoDa' => $r['registrato_da']];
         foreach ($docs as &$x) $x['rinnovi'] = $RR[$x['id']] ?? []; unset($x); }
-    $man = []; if ($m['modello_cat_id']) foreach (db()->query('SELECT id, nome, dimensione, data_doc FROM allegati WHERE tipo = \'documento\' AND azienda_id = ' . $az . ' AND categoria_id = ' . (int)$m['modello_cat_id'] . ' ORDER BY nome') as $a)
+    $man = []; if ($m['modello_id']) foreach (db()->query("SELECT id, nome, dimensione, data_doc FROM allegati WHERE tipo = 'mz_modello' AND ref_id = " . (int)$m['modello_id'] . ' ORDER BY nome') as $a)
         $man[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'dimensione' => (int)$a['dimensione'], 'data' => $a['data_doc'] ?? ''];
     $ev = array_map(fn($e) => ['id' => (int)$e['id'], 'data' => $e['data'], 'titolo' => $e['titolo'], 'stato' => $e['stato']], db()->query("SELECT e.id, e.data, e.titolo, e.stato FROM str_eventi e JOIN str_evento_mezzi p ON p.evento_id = e.id WHERE p.mezzo_id = " . ($og === 'm' ? $id : 0) . ' ORDER BY e.data DESC LIMIT 30')->fetchAll());
     mz_inizializza($az);
@@ -4683,15 +4686,15 @@ case 'str_mz':
         'conf' => ['tipi' => array_map('mz_tipo_json', db()->query("SELECT * FROM mezzi_doc_tipi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll()), 'modelli' => mz_modelli($az), 'campiScadenza' => MZ_CAMPI_SCAD, 'modifica' => puo($u, 'str_mezzi_doc', 'M') ? 1 : 0]]);
 
 case 'str_mz_modello_salva':
-    // modello / tipo di attrezzatura del mezzo: la cartella dei manuali e delle CE nella gestione documentale (anche nuova)
+    // modello del mezzo o dell'attrezzatura (anche nuovo): i suoi allegati sono i manuali e le dichiarazioni CE
     $u = str_richiedi('str_mezzi_doc', 'M'); $az = AZ(); $in = input();
     $og = ($in['ogg'] ?? 'm') === 'a' ? 'a' : 'm'; $tab = $og === 'm' ? 'mezzi' : 'attrezzature'; $id = (int)($in['id'] ?? 0); della_azienda($tab, $id, 'Mezzo');
-    $cat = (int)($in['modelloId'] ?? 0) ?: null; $nuovo = trim((string)($in['nuovo'] ?? ''));
-    if ($nuovo !== '') $cat = mz_categoria(mz_div($az), mz_cat_manuali_radice($az), testo($nuovo, 80, true, 'Modello'));
-    elseif ($cat && !isset(array_column(mz_modelli($az), null, 'id')[$cat])) errore('Modello non valido.');
-    db()->prepare("UPDATE $tab SET modello_cat_id = ? WHERE id = ?")->execute([$cat, $id]);
-    registra('str_mz_modello_salva', "$tab $id → " . ($cat ?? '—'));
-    json_out(['ok' => true, 'modelloId' => $cat, 'modelli' => mz_modelli($az)]);
+    $mid = (int)($in['modelloId'] ?? 0) ?: null; $nuovo = trim((string)($in['nuovo'] ?? ''));
+    if ($nuovo !== '') $mid = mz_modello_crea($az, testo($nuovo, 120, true, 'Modello'));
+    elseif ($mid) della_azienda('mezzi_modelli', $mid, 'Modello');
+    db()->prepare("UPDATE $tab SET modello_id = ? WHERE id = ?")->execute([$mid, $id]);
+    registra('str_mz_modello_salva', "$tab $id → " . ($mid ?? '—'));
+    json_out(['ok' => true, 'modelloId' => $mid, 'modelli' => mz_modelli($az)]);
 
 case 'str_mzdoc_salva':
     $u = str_richiedi('str_mezzi_doc', 'M'); $az = AZ(); $in = input(); $id = (int)($in['id'] ?? 0);
@@ -4730,21 +4733,18 @@ case 'str_mzdoc_rinnovo_elimina':
 
 case 'str_mztipo_salva':
     $u = str_richiedi('str_mezzi_doc', 'M'); $az = AZ(); $in = input(); $id = (int)($in['id'] ?? 0);
-    $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 40, false, 'Gruppo') ?: 'Altro',
+    $c = ['nome' => testo($in['nome'] ?? '', 120, true, 'Nome'), 'gruppo' => testo($in['gruppo'] ?? '', 120, false, 'Gruppo') ?: 'Altro',
         'campi' => implode(',', array_values(array_intersect(['data', 'scadenza', 'prevista', 'numero', 'stato', 'descrizione'], (array)($in['campi'] ?? [])))),
         'validita_mesi' => ($v = (int)($in['validitaMesi'] ?? 0)) > 0 ? $v : null, 'rinnovo' => ($in['rinnovo'] ?? '') === 'aggiorna' ? 'aggiorna' : 'nuovo',
         'campo_mezzo' => isset(MZ_CAMPI_SCAD[$in['campoMezzo'] ?? '']) ? $in['campoMezzo'] : '', 'in_riepilogo' => empty($in['inRiepilogo']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
-    if ($id) { della_azienda('mezzi_doc_tipi', $id, 'Tipo'); db()->prepare('UPDATE mezzi_doc_tipi SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ' WHERE id = ?')->execute(array_merge(array_values($c), [$id])); }
-    else { $cod = substr(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $c['nome']))), 0, 24) . '_' . bin2hex(random_bytes(2));
-        db()->prepare('INSERT INTO mezzi_doc_tipi (azienda_id, codice, ' . implode(', ', array_keys($c)) . ') VALUES (?, ?' . str_repeat(', ?', count($c)) . ')')->execute(array_merge([$az, $cod], array_values($c))); $id = (int)db()->lastInsertId();
-        $div = mz_div($az); db()->prepare('UPDATE mezzi_doc_tipi SET categoria_id = ? WHERE id = ?')->execute([mz_categoria($div, mz_categoria($div, mz_radice($div), 'Mezzi e attrezzature', 60), $c['nome'], $c['ordine']), $id]); }
+    $id = doc_tipo_scrivi('mezzi', $az, $id, $c, doc_tipo_codice($c['nome']));   // nome, gruppo, ordine, attivo nella categoria; proprietà nell'estensione
     registra('str_mztipo_salva', $c['nome']);
     json_out(['ok' => true, 'id' => $id]);
 
 case 'str_mztipo_elimina':
     $u = str_richiedi('str_mezzi_doc', 'M'); $id = (int)(input()['id'] ?? 0); della_azienda('mezzi_doc_tipi', $id, 'Tipo');
     if ((int)db()->query("SELECT COUNT(*) FROM documenti_mezzi WHERE tipo_id = $id")->fetchColumn()) errore('Ci sono documenti di questo tipo: disattivalo invece di eliminarlo.');
-    db()->prepare('DELETE FROM mezzi_doc_tipi WHERE id = ?')->execute([$id]);
+    doc_tipo_elimina('mezzi', $id);
     registra('str_mztipo_elimina', "tipo $id");
     json_out(['ok' => true]);
 
@@ -6547,8 +6547,8 @@ case 'str_campi_sensibili_salva':
 case 'str_doctipo_elimina':
     $u = pers_richiedi('str_personale', 'M');
     $id = (int)(input()['id'] ?? 0); della_azienda('str_doc_tipi', $id, 'Tipo');
-    verifica_eliminabile('str_doc_tipi', $id, 'il tipo di documento', 'disattivalo invece di eliminarlo');
-    db()->prepare('DELETE FROM str_doc_tipi WHERE id = ?')->execute([$id]);
+    verifica_eliminabile('doc_tipi_personale', $id, 'il tipo di documento', 'disattivalo invece di eliminarlo');
+    doc_tipo_elimina('personale', $id);
     json_out(['ok' => true]);
 
 case 'str_perstab_salva':
@@ -6715,11 +6715,6 @@ case 'all_elenco':
     if ($l === null) errore('Tipo di allegato non valido.');
     if ($l === 'N') errore('Non hai accesso a questi documenti.', 403);
     json_out(['allegati' => array_map('allegato_json', allegati_di($tipo, $ref)), 'modifica' => $l === 'M'] + all_tipi($tipo) + app_condivisione($u));
-
-case 'appdoc_condividi':
-    // condivide un documento con l'app degli operai (sezione dei documenti importanti) o lo toglie (sezione 0)
-    $u = richiedi_perm('app_condividi', 'M'); $in = input();
-    app_doc_condividi($u, (int)($in['id'] ?? 0), (int)($in['sezioneId'] ?? 0)); json_out(['ok' => true]);
 
 case 'appdoc_letture':
     richiedi_perm('app_condividi', 'L'); json_out(app_doc_letture((int)($_GET['id'] ?? 0)));
@@ -7583,15 +7578,15 @@ function richiesta_json_base(array $r): array
 function allegato_json(array $a): array
 {
     return ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
-        'tipoAllegatoId' => (int)($a['categoria_id'] ?? 0), 'tipoAllegato' => $a['tipo_nome'] ?? '', 'appSezioneId' => (int)($a['app_sezione_id'] ?? 0), 'appLetture' => (int)($a['app_letture'] ?? 0)];
+        'tipoAllegatoId' => (int)($a['categoria_id'] ?? 0), 'tipoAllegato' => $a['tipo_nome'] ?? '', 'app' => (int)($a['app_in'] ?? 0), 'appLetture' => (int)($a['app_letture'] ?? 0)];
 }
 
 function allegati_di(string $tipo, int $ref): array
 {
-    static $app = null; $app ??= tabella_esiste('app_documenti');   // documenti condivisi con l'app degli operai (sezione e letture)
+    static $app = null; $app ??= colonna_esiste('doc_categorie', 'in_app') && tabella_esiste('app_letture');   // categoria «nell'app» (documenti importanti) e conferme di lettura
     $st = db()->prepare('SELECT a.id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.categoria_id, t.nome AS tipo_nome, COALESCE(t.in_fatturazione, 0) AS in_fatturazione'
-        . ($app ? ', x.sezione_id AS app_sezione_id, (SELECT COUNT(*) FROM app_letture l WHERE l.allegato_id = x.allegato_id) AS app_letture' : '') . '
-        FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.categoria_id' . ($app ? ' LEFT JOIN app_documenti x ON x.allegato_id = a.id' : '') . ' WHERE a.tipo = ? AND a.ref_id = ? ORDER BY a.id');
+        . ($app ? ', (COALESCE(t.in_app, 0) = 1 OR COALESCE(tp.in_app, 0) = 1 OR COALESCE(tg.in_app, 0) = 1) AS app_in, (SELECT COUNT(*) FROM app_letture l WHERE l.allegato_id = a.id) AS app_letture' : '') . '
+        FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.categoria_id' . ($app ? ' LEFT JOIN doc_categorie tp ON tp.id = t.padre_id LEFT JOIN doc_categorie tg ON tg.id = tp.padre_id' : '') . ' WHERE a.tipo = ? AND a.ref_id = ? ORDER BY a.id');
     $st->execute([$tipo, $ref]);
     return $st->fetchAll();
 }
@@ -8483,7 +8478,7 @@ function str_cantiere_visibile(array $u, int $id): array
 /** Accesso all'app del dipendente per la scheda (utente, ruolo, telefono collegato): si gestisce in Amministrazione › Utenti dell'app. */
 function str_dip_app(array $d): ?array
 {
-    if (empty($d['id']) || !tabella_esiste('app_documenti')) return null;
+    if (empty($d['id']) || !tabella_esiste('app_letture')) return null;
     $u = null;
     if (!empty($d['utente_id'])) { $st = db()->prepare('SELECT username, attivo FROM utenti WHERE id = ?'); $st->execute([$d['utente_id']]); $u = $st->fetch() ?: null; }
     return ['utente' => $u['username'] ?? '', 'attivo' => (int)($u['attivo'] ?? 0), 'ruolo' => $u && !empty($d['divisione_id']) ? app_profilo($d) : '', 'funzioni' => $u ? app_funzioni($d) : [], 'telefono' => app_telefono((int)$d['id'])];
@@ -8875,6 +8870,7 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
             if (puo($u, 'str_segnaletica')) return permesso($u, 'str_segnaletica'); if (puo($u, 'str_programma')) return 'L';
             $io = sq_mio_dip($u); return $io && db()->query("SELECT 1 FROM str_prog_segn p JOIN str_prog_membri m ON m.squadra_id = p.squadra_id WHERE p.riga_id = $ref AND m.dipendente_id = " . (int)$io['id'] . ' LIMIT 1')->fetchColumn() ? 'L' : 'N'; }
         if ($tipo === 'str_mezzodoc') { if (!db()->query("SELECT 1 FROM v_mz_doc WHERE id = $ref AND azienda_id = " . AZ())->fetch()) errore('Documento non trovato.', 404); return permesso($u, 'str_mezzi_doc'); }
+        if ($tipo === 'mz_modello') { della_azienda('mezzi_modelli', $ref, 'Modello'); return permesso($u, 'str_mezzi_doc'); }
         if ($tipo === 'str_mezzo') { della_azienda('mezzi', $ref, 'Mezzo'); return puo($u, 'str_anagrafiche') ? permesso($u, 'str_anagrafiche') : (puo($u, 'str_programma') ? 'L' : 'N'); }
         if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); elseif ($tipo === 'str_prest') str_prestazione_visibile($u, $ref); else della_azienda(STR_TABELLE[substr($tipo, 4)], $ref, 'Elemento');
         return permesso($u, STR_ALLEGATI[$tipo]);
@@ -9269,18 +9265,19 @@ function report_contratti_pdf(array $u, array $ids, bool $conCanone = false): st
 function categoria_json(array $c): array
 {
     return ['id' => (int)$c['id'], 'nome' => $c['nome'], 'padreId' => (int)($c['padre_id'] ?? 0), 'attivo' => (int)$c['attivo'], 'ambito' => $c['ambito'] ?? 'archivio',
-        'inFatturazione' => (int)($c['in_fatturazione'] ?? 0), 'campiContratto' => (int)($c['campi_contratto'] ?? 0)];
+        'inFatturazione' => (int)($c['in_fatturazione'] ?? 0), 'campiContratto' => (int)($c['campi_contratto'] ?? 0), 'inApp' => (int)($c['in_app'] ?? 0)];
 }
 function doc_categorie_div(): array
 {
     $d = divisione_corrente();
-    if (($d['codice'] ?? '') === 'facility' || !$d) return db()->query('SELECT id, nome, padre_id, ordine, attivo, ambito, in_fatturazione, campi_contratto FROM doc_categorie WHERE divisione_id IS NULL ORDER BY padre_id IS NOT NULL, ordine, nome')->fetchAll();
+    $app = colonna_esiste('doc_categorie', 'in_app') ? ', in_app' : '';
+    if (($d['codice'] ?? '') === 'facility' || !$d) return db()->query("SELECT id, nome, padre_id, ordine, attivo, ambito, in_fatturazione, campi_contratto$app FROM doc_categorie WHERE divisione_id IS NULL ORDER BY padre_id IS NOT NULL, ordine, nome")->fetchAll();
     $st = db()->prepare('SELECT COUNT(*) FROM doc_categorie WHERE divisione_id = ?'); $st->execute([$d['id']]);
     if (!(int)$st->fetchColumn()) {
         $o = 0; $ins = db()->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id) VALUES (?, ?, ?, ?)');
         foreach (DOC_CATEGORIE_STRADE as $nome => $figli) { $ins->execute([$nome, null, ++$o, $d['id']]); $pid = (int)db()->lastInsertId(); foreach ($figli as $j => $f) $ins->execute([$f, $pid, $j + 1, $d['id']]); }
     }
-    $st = db()->prepare('SELECT id, nome, padre_id, ordine, attivo, ambito, in_fatturazione, campi_contratto FROM doc_categorie WHERE divisione_id = ? ORDER BY padre_id IS NOT NULL, ordine, nome'); $st->execute([$d['id']]);
+    $st = db()->prepare("SELECT id, nome, padre_id, ordine, attivo, ambito, in_fatturazione, campi_contratto$app FROM doc_categorie WHERE divisione_id = ? ORDER BY padre_id IS NOT NULL, ordine, nome"); $st->execute([$d['id']]);
     return $st->fetchAll();
 }
 /** Gestione documentale della divisione Strade e autostrade. */
@@ -9327,15 +9324,17 @@ function documenti_elenco_strade(array $u): array
     $links = [];
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM allegati_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
-    $appDoc = tabella_esiste('app_documenti') ? array_column($q('SELECT x.allegato_id, x.sezione_id, (SELECT COUNT(*) FROM app_letture l WHERE l.allegato_id = x.allegato_id) n FROM app_documenti x WHERE x.azienda_id = ?', [$az]), null, 'allegato_id') : [];
+    $inApp = function (?int $id) use ($cat): int { for ($i = 0; $id && $i < 3; $i++) { if ((int)($cat[$id]['in_app'] ?? 0)) return 1; $id = (int)($cat[$id]['padre_id'] ?? 0); } return 0; };   // vale anche per i figli
+    $letture = tabella_esiste('app_letture') ? array_map('intval', array_column($q('SELECT allegato_id, COUNT(*) n FROM app_letture GROUP BY allegato_id'), 'n', 'allegato_id')) : [];
     $docs = [];
-    foreach ($q("SELECT * FROM allegati WHERE azienda_id = ? AND ((tipo = 'documento' AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl', 'str_mezzodoc')) ORDER BY id DESC", [$az, $dv['id']]) as $a) {
+    foreach ($q("SELECT * FROM allegati WHERE azienda_id = ? AND ((tipo = 'documento' AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl', 'str_mezzodoc', 'mz_modello')) ORDER BY id DESC", [$az, $dv['id']]) as $a) {
         $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $apri = null; $catDef = 'Altro'; $catFissa = null; $dd = null;
         if ($t === 'documento') $origine = 'Gestione documentale';
         elseif ($t === 'str_dipdoc') { $dd = $dipDoc[$ref] ?? null; if (!$dd || ((int)$dd['sensibile'] && !$sens) || !isset($O['str_dipendente'][(int)$dd['dipendente_id']])) continue;
-            $R['str_dipendente'][] = (int)$dd['dipendente_id']; $origine = 'Personale · ' . $dd['nome']; $apri = ['str_dipendente', (int)$dd['dipendente_id']]; $catFissa = $catTipo[(int)$dd['tipo_id']] ?? null; $catDef = 'Personale e mezzi'; }
-        elseif ($t === 'str_mezzodoc') { $dd = $mzDoc[$ref] ?? null; if (!$dd) continue; $origine = 'Mezzi · ' . $dd['nome'] . ' · ' . trim($dd['cod'] . ' ' . ($dd['tg'] ?? '')); $catFissa = $dd['categoria_id'] ? (int)$dd['categoria_id'] : null; $catDef = 'Personale e mezzi'; }
-        elseif ($t === 'str_ccnl') { if (!$puo['pers']) continue; $origine = 'CCNL'; $catDef = 'Personale e mezzi'; }
+            $R['str_dipendente'][] = (int)$dd['dipendente_id']; $origine = 'Personale · ' . $dd['nome']; $apri = ['str_dipendente', (int)$dd['dipendente_id']]; $catFissa = $catTipo[(int)$dd['tipo_id']] ?? null; }
+        elseif ($t === 'str_mezzodoc') { $dd = $mzDoc[$ref] ?? null; if (!$dd) continue; $origine = 'Mezzi · ' . $dd['nome'] . ' · ' . trim($dd['cod'] . ' ' . ($dd['tg'] ?? '')); $catFissa = $dd['categoria_id'] ? (int)$dd['categoria_id'] : null; }
+        elseif ($t === 'str_ccnl') { if (!$puo['pers']) continue; $origine = 'CCNL'; }
+        elseif ($t === 'mz_modello') { if (!puo($u, 'str_mezzi_doc')) continue; $modelli ??= array_column($q('SELECT id, nome FROM mezzi_modelli WHERE azienda_id = ?', [$az]), 'nome', 'id'); $origine = 'Modello · ' . ($modelli[$ref] ?? ''); }
         elseif ($t === 'str_cantiere') { if (!$puo['cant'] || !isset($O['str_cantiere'][$ref])) continue; $R['str_cantiere'][] = $ref; $origine = 'Cantiere'; $apri = ['str_cantiere', $ref]; $catDef = 'Cantiere'; }
         elseif (isset(STR_TABELLE[substr($t, 4)]) && str_starts_with($t, 'str_')) { if (!$puo['contr'] || !isset($O[$t][$ref])) continue; $R[$t][] = $ref; $origine = LIVELLI_STR[substr($t, 4)]; $apri = [$t, $ref]; $catDef = 'Contratti e ordini'; }
         elseif ($t === 'str_fornitore') { if (!$puo['ana'] || !isset($O['fornitore'][$ref])) continue; $R['fornitore'][] = $ref; $origine = 'Fornitore'; $apri = ['fornitore', $ref]; $catDef = 'Fornitori'; }
@@ -9351,7 +9350,7 @@ function documenti_elenco_strade(array $u): array
         $docs[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
             'tipo' => $t, 'origine' => $origine, 'apri' => $apri, 'categoriaId' => $cid, 'categoriaImpostata' => $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]), 'descrizione' => $a['descrizione'] ?? '',
             'dataDoc' => ($a['data_doc'] ?? '') ?: ($dd['data'] ?? ''), 'scadenza' => ($a['scadenza'] ?? '') ?: ($dd['scadenza'] ?? ''), 'rel' => (object)$R, 'propri' => (object)$propri,
-            'appSezioneId' => (int)($appDoc[(int)$a['id']]['sezione_id'] ?? 0), 'appLetture' => (int)($appDoc[(int)$a['id']]['n'] ?? 0)];
+            'app' => $inApp($cid), 'appLetture' => $letture[(int)$a['id']] ?? 0];
     }
     $oggetti = [];
     foreach ($O as $k => $m) $oggetti[$k] = array_map(fn($id, $n) => [$id, $n], array_keys($m), array_values($m));

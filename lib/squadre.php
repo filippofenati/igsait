@@ -665,15 +665,22 @@ const FOTO_TIPI = ['pre' => 'Foto prima dei lavori', 'post' => 'Foto dopo i lavo
 /** Allegati con il tipo «foto dei lavori» (nessun tipo = documento): nome del tipo base mostrato nella scelta. */
 const ALL_TIPI_LAVORI = ['str_prog' => 'Documento per la squadra (da leggere)', 'str_prest' => 'Documento'];
 /** Allegati delle anagrafiche con il tipo di documento scelto tra le categorie dei documenti della divisione (come nella gestione documentale). */
-const ALL_TIPI_ARCHIVIO = ['str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_mezzo', 'str_fornitore', 'rda'];
-/** Tipi proposti per gli allegati di un elemento: foto dei lavori (programmazione, prestazione) o categorie dei documenti (anagrafiche); [] se il tipo non si sceglie. */
+const ALL_TIPI_ARCHIVIO = ['str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_mezzo', 'mz_modello', 'str_fornitore', 'rda'];
+/**
+ * Tipi proposti per gli allegati di un elemento: foto dei lavori (programmazione, prestazione), tipi dei documenti dei mezzi (mezzo, modello)
+ * o categorie dell'archivio (le altre anagrafiche), con il gruppo (categoria › sottocategoria); [] se il tipo non si sceglie.
+ */
 function all_tipi(string $tipo): array
 {
     if (isset(ALL_TIPI_LAVORI[$tipo])) return ['tipi' => all_tipi_lavori(), 'tipoBase' => ALL_TIPI_LAVORI[$tipo]];
     if (!in_array($tipo, ALL_TIPI_ARCHIVIO, true)) return [];
-    $C = array_filter(doc_categorie_div(), fn($c) => ($c['ambito'] ?? 'archivio') === 'archivio'); $nomi = array_column($C, 'nome', 'id');
+    $amb = in_array($tipo, ['str_mezzo', 'mz_modello'], true) ? 'mezzi' : 'archivio';
+    $C = array_filter(doc_categorie_div(), fn($c) => ($c['ambito'] ?? 'archivio') === $amb); $byId = array_column($C, null, 'id');
+    $haFigli = []; foreach ($C as $c) if ($c['padre_id'] !== null) $haFigli[(int)$c['padre_id']] = true;
+    $percorso = function (int $id) use ($byId) { $n = []; $x = $byId[$id] ?? null; while ($x && $x['padre_id'] !== null) { $x = $byId[(int)$x['padre_id']] ?? null; if ($x) array_unshift($n, $x['nome']); } return implode(' › ', $n); };
     $T = [];
-    foreach ($C as $c) if ($c['padre_id'] !== null && (int)$c['attivo'] && isset($nomi[$c['padre_id']])) $T[] = ['id' => (int)$c['id'], 'nome' => $c['nome'], 'gruppo' => $nomi[$c['padre_id']], 'k' => ''];
+    foreach ($C as $c) if ($c['padre_id'] !== null && (int)$c['attivo'] && ($amb === 'archivio' || !isset($haFigli[(int)$c['id']]))) $T[] = ['id' => (int)$c['id'], 'nome' => $c['nome'], 'gruppo' => $percorso((int)$c['id']), 'k' => ''];
+    usort($T, fn($x, $y) => strcmp($x['gruppo'], $y['gruppo']) ?: strcmp($x['nome'], $y['nome']));
     return ['tipi' => $T, 'tipoBase' => 'Tipo non indicato'];
 }
 /** Tipo di allegato valido per quell'elemento (null = nessun tipo). */
@@ -683,11 +690,10 @@ function all_tipo_valido(string $tipo, $v): ?int
     if (!in_array($id, array_column(all_tipi($tipo)['tipi'] ?? [], 'id'), true)) errore('Tipo di documento non valido.');
     return $id;
 }
-/** Sezioni dell'app per condividere i documenti (solo a chi può condividere, nella divisione Strade). */
+/** Documenti dell'app: chi può vedere le conferme di lettura (divisione Strade). */
 function app_condivisione(array $u): array
 {
-    if ((divisione_corrente()['codice'] ?? '') !== 'strade' || !tabella_esiste('app_documenti') || !puo($u, 'app_condividi', 'M')) return [];
-    return ['appSezioni' => app_sezioni((int)divisione_corrente()['id'])];
+    return (divisione_corrente()['codice'] ?? '') === 'strade' && tabella_esiste('app_letture') && puo($u, 'app_condividi') ? ['vedeLetture' => 1] : [];
 }
 /** Tipi di allegato delle foto dei lavori della divisione corrente (per la scelta nel gestionale). */
 function all_tipi_lavori(): array
