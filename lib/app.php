@@ -1,7 +1,9 @@
 <?php
 /**
  * App degli operai (Strade): applicazione per smartphone che funziona anche senza rete.
- * - Il telefono si attiva con un codice monouso creato dal gestionale (scheda del dipendente); riceve un token personale (sul server solo l'impronta SHA-256).
+ * - Si entra con utente e password (v116): l'utente è collegato al dipendente e il suo ruolo nella divisione Strade decide le funzioni dell'app
+ *   (permessi «app_*» in Ruoli e permessi); i ruoli «solo app» (operaio, caposquadra) non entrano nel gestionale. Il telefono riceve un token personale (sul server solo l'impronta SHA-256).
+ * - Documenti importanti (v116): documenti condivisi con l'app in sezioni (manuali, ordini di servizio, circolari…); finché non conferma la lettura dei nuovi, l'operaio non può fare altro.
  * - Le azioni fatte senza rete (timbrature, posizioni, anomalie) restano in coda sul telefono e si inviano dopo, una volta sola (uuid).
  * - Posizione: alla timbratura di inizio e fine; ogni gpsOre ore solo mentre la timbratura è aperta (se attivo), conservata gpsGiorni giorni.
  * - Le chiamate dell'app (a=app_*) non usano la sessione del gestionale: autenticazione con l'intestazione X-App-Token.
@@ -91,23 +93,142 @@ function app_lingue_elenco(): array
         db()->query('SELECT * FROM lingue ORDER BY ordine, nome')->fetchAll());
 }
 
-/* ---------------- gestionale: codici di attivazione e dispositivi ---------------- */
-function app_codice_norm(string $c): string { return preg_replace('/[^A-Z0-9]/', '', strtoupper($c)); }
-/** Nuovo codice di attivazione (8 caratteri, valido 48 ore, una sola volta): sostituisce quelli non usati del dipendente. */
-function app_codice_nuovo(array $d, string $chi): array
+/** v116: accesso con utente e password, ruoli «solo app», funzioni dell'app per ruolo, caposquadra dal ruolo, documenti importanti con conferma di lettura. */
+function app_tabelle_4(PDO $pdo, string $T): void
 {
-    $c = ''; for ($i = 0; $i < 8; $i++) $c .= APP_CODICE_ALFABETO[random_int(0, strlen(APP_CODICE_ALFABETO) - 1)];
-    db()->prepare('DELETE FROM app_attivazioni WHERE dipendente_id = ? AND usato IS NULL')->execute([$d['id']]);
-    db()->prepare('INSERT INTO app_attivazioni (azienda_id, dipendente_id, codice_hash, scade, creato, creato_da) VALUES (?, ?, ?, UTC_TIMESTAMP() + INTERVAL 48 HOUR, UTC_TIMESTAMP(), ?)')
-        ->execute([$d['azienda_id'], $d['id'], hash('sha256', $c), $chi]);
-    return ['codice' => substr($c, 0, 4) . '-' . substr($c, 4), 'scade' => pr_locale(gmdate('Y-m-d H:i:s', time() + 48 * 3600), 'd/m/Y H:i')];
+    if (!colonna_esiste('ruoli_div', 'solo_app')) $pdo->exec('ALTER TABLE ruoli_div ADD solo_app TINYINT(1) NOT NULL DEFAULT 0 AFTER ordine');
+    $SD = $pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN);
+    $ins = $pdo->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
+    foreach ($SD as $ds) {
+        $pdo->prepare("UPDATE ruoli_div SET solo_app = 1 WHERE divisione_id = ? AND codice IN ('caposquadra', 'operaio')")->execute([$ds]);
+        // funzioni dell'app scritte per ogni ruolo (servono anche alla vista dei dipendenti per sapere chi è caposquadra)
+        foreach ($pdo->query('SELECT codice FROM ruoli_div WHERE divisione_id = ' . (int)$ds)->fetchAll(PDO::FETCH_COLUMN) as $r)
+            foreach (FUNZIONI_STRADE as $f => [, $t]) if ($t === 'app' || $f === 'app_condividi') $ins->execute([$ds, $r, $f, PERMESSI_DEFAULT_STRADE[$r][$f] ?? 'N']);
+        app_sezioni_crea($pdo, (int)$ds);
+    }
+    // dispositivi: l'utente con cui si è entrati (quelli attivati con il vecchio codice restano senza utente e devono rientrare con utente e password)
+    if (!colonna_esiste('app_dispositivi', 'utente_id')) $pdo->exec('ALTER TABLE app_dispositivi ADD utente_id INT NULL AFTER dipendente_id, ADD KEY k_appd_ut (utente_id), ADD CONSTRAINT fk_appd_ut FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE');
+    if (tabella_esiste('app_attivazioni')) $pdo->exec('DROP TABLE app_attivazioni');   // codici monouso dell'attivazione: non servono più (l'attivazione resta nel registro)
+    // documenti importanti: documento condiviso (un allegato qualsiasi) in una sezione dell'app; conferme di lettura dei dipendenti
+    $pdo->exec("CREATE TABLE IF NOT EXISTS app_documenti (allegato_id INT NOT NULL PRIMARY KEY, azienda_id INT NOT NULL, sezione_id INT NOT NULL, condiviso DATETIME NOT NULL, condiviso_da VARCHAR(60) NOT NULL DEFAULT '',
+        KEY k_appdoc_az (azienda_id, condiviso), KEY k_appdoc_sez (sezione_id),
+        CONSTRAINT fk_appdoc_all FOREIGN KEY (allegato_id) REFERENCES allegati(id) ON DELETE CASCADE, CONSTRAINT fk_appdoc_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
+        CONSTRAINT fk_appdoc_sez FOREIGN KEY (sezione_id) REFERENCES doc_categorie(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS app_letture (allegato_id INT NOT NULL, dipendente_id INT NOT NULL, letto DATETIME NOT NULL, dispositivo_id INT NULL, PRIMARY KEY (allegato_id, dipendente_id), KEY k_appl_dip (dipendente_id),
+        CONSTRAINT fk_appl_doc FOREIGN KEY (allegato_id) REFERENCES app_documenti(allegato_id) ON DELETE CASCADE, CONSTRAINT fk_appl_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE,
+        CONSTRAINT fk_appl_disp FOREIGN KEY (dispositivo_id) REFERENCES app_dispositivi(id) ON DELETE SET NULL) $T");
+    // caposquadra: dal ruolo dell'utente (non più un campo della persona). Chi era segnato resta nel registro, per dargli l'utente con il ruolo Caposquadra.
+    if (colonna_esiste('dipendenti_divisioni', 'caposquadra')) {
+        foreach ($pdo->query("SELECT d.id, d.cognome, d.nome, d.utente_id FROM dipendenti_divisioni x JOIN dipendenti d ON d.id = x.dipendente_id WHERE x.caposquadra = 1")->fetchAll() as $c)
+            $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES ('sistema', 'caposquadra_v116', ?)")->execute([mb_substr("dipendente {$c['id']} {$c['cognome']} {$c['nome']}" . ($c['utente_id'] ? " (utente {$c['utente_id']})" : ' (senza utente)'), 0, 255)]);
+        $pdo->exec('ALTER TABLE dipendenti_divisioni DROP COLUMN caposquadra');
+    }
+    riorg_viste_dipendenti($pdo);
 }
-function app_dispositivi_json(int $dip): array
+/** Sezioni dei documenti importanti della divisione (categorie dei documenti con ambito «app»): si cambiano in Categorie dei documenti. */
+const APP_SEZIONI = ['Manuali', 'Ordini di servizio', 'Circolari', 'Altre comunicazioni'];
+function app_sezioni_crea(PDO $pdo, int $div): void
 {
-    $st = db()->prepare('SELECT * FROM app_dispositivi WHERE dipendente_id = ? ORDER BY revocato IS NULL DESC, creato DESC LIMIT 20'); $st->execute([$dip]);
-    $att = db()->prepare('SELECT scade FROM app_attivazioni WHERE dipendente_id = ? AND usato IS NULL AND scade > UTC_TIMESTAMP() ORDER BY id DESC LIMIT 1'); $att->execute([$dip]); $sc = $att->fetchColumn();
-    return ['dispositivi' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['nome'], 'piattaforma' => $x['piattaforma'], 'versione' => $x['versione'], 'creato' => $x['creato'],
-        'ultimo' => $x['ultimo_accesso'], 'revocato' => $x['revocato'], 'revocatoDa' => $x['revocato_da']], $st->fetchAll()), 'codiceInAttesa' => $sc ? pr_locale($sc, 'd/m/Y H:i') : null];
+    $st = $pdo->prepare("SELECT id FROM doc_categorie WHERE ambito = 'app' AND divisione_id = ? AND padre_id IS NULL"); $st->execute([$div]);
+    if ($st->fetchColumn()) return;
+    $pdo->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id, ambito) VALUES ('Documenti importanti dell''app', NULL, 95, ?, 'app')")->execute([$div]); $root = (int)$pdo->lastInsertId();
+    foreach (APP_SEZIONI as $i => $n) $pdo->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id, ambito) VALUES (?, ?, ?, ?, 'app')")->execute([$n, $root, $i + 1, $div]);
+}
+/** Sezioni attive dei documenti importanti di una divisione. */
+function app_sezioni(int $div): array
+{
+    $st = db()->prepare("SELECT id, nome FROM doc_categorie WHERE ambito = 'app' AND divisione_id = ? AND padre_id IS NOT NULL AND attivo = 1 ORDER BY ordine, nome"); $st->execute([$div]);
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome']], $st->fetchAll());
+}
+
+/* ---------------- utenti dell'app: funzioni per ruolo ---------------- */
+/** Funzioni dell'app del dipendente (timbratura, programmazione, prestazione, sicurezza, anomalie, documenti) dal ruolo del suo utente nella divisione. */
+function app_funzioni(array $d): array
+{
+    static $c = [];
+    $uid = (int)($d['utente_id'] ?? 0); $div = (int)($d['divisione_id'] ?? 0); if (!$uid || !$div) return [];
+    $k = "$uid|$div"; if (isset($c[$k])) return $c[$k];
+    $st = db()->prepare('SELECT u.ruolo g, u.attivo, a.ruolo FROM utenti u LEFT JOIN utenti_accessi a ON a.utente_id = u.id AND a.divisione_id = ? WHERE u.id = ?'); $st->execute([$div, $uid]); $x = $st->fetch();
+    if (!$x || !(int)$x['attivo']) return $c[$k] = [];
+    $P = ($x['ruolo'] ?? '') !== '' ? (permessi_div($div)[$x['ruolo']] ?? []) : [];
+    $f = [];
+    foreach (FUNZIONI_STRADE as $n => [, $t]) if ($t === 'app' && ($x['g'] === 'admin' || ($P[$n] ?? 'N') === 'M')) $f[] = substr($n, 4);
+    return $c[$k] = $f;
+}
+function app_puo(array $d, string $f): bool { return in_array($f, app_funzioni($d), true); }
+function app_richiedi(array $d, string $f): void { if (!app_puo($d, $f)) errore('Questa funzione dell\'app non è prevista per il tuo ruolo.', 403); }
+/** Ruoli «solo app» di una divisione (codici). */
+function ruoli_solo_app(int $div): array
+{
+    $st = db()->prepare('SELECT codice FROM ruoli_div WHERE divisione_id = ? AND solo_app = 1'); $st->execute([$div]); return $st->fetchAll(PDO::FETCH_COLUMN);
+}
+/** L'utente ha solo ruoli «solo app»: entra dall'app, non dal gestionale. */
+function utente_solo_app(array $u): bool
+{
+    if (($u['ruolo'] ?? '') === 'admin' || !colonna_esiste('ruoli_div', 'solo_app')) return false;
+    $st = db()->prepare('SELECT COUNT(*) FROM utenti_aziende WHERE utente_id = ? AND admin = 1'); $st->execute([$u['id']]); if ((int)$st->fetchColumn()) return false;
+    $st = db()->prepare('SELECT COUNT(*) n, COALESCE(SUM(COALESCE(r.solo_app, 0) = 0), 0) g FROM utenti_accessi a LEFT JOIN ruoli_div r ON r.divisione_id = a.divisione_id AND r.codice = a.ruolo WHERE a.utente_id = ?');
+    $st->execute([$u['id']]); $x = $st->fetch();
+    return (int)$x['n'] > 0 && (int)$x['g'] === 0;
+}
+/** Password provvisoria leggibile (lettere e numeri, senza caratteri che si confondono), da cambiare al primo accesso. */
+function app_password_provvisoria(): string
+{
+    $l = 'abcdefghjkmnpqrstuvwxyz'; $n = '23456789'; $p = '';
+    foreach ([$l, $l, $l, $l, '-', $n, $n, $n, $n, '-', $l, $l] as $a) $p .= $a === '-' ? '-' : $a[random_int(0, strlen($a) - 1)];
+    return $p;
+}
+/** Nome utente proposto: cognome.nome (prima parola del nome), solo lettere e numeri; se esiste già si aggiunge un numero. */
+function app_username(string $cognome, string $nome): string
+{
+    $pulisci = fn($s) => preg_replace('/[^a-z0-9]/', '', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $s) ?: $s));
+    $base = substr($pulisci($cognome) . '.' . $pulisci(explode(' ', trim($nome))[0] ?? ''), 0, 50); $base = trim($base, '.') ?: 'operaio';
+    $u = $base; $i = 2; $st = db()->prepare('SELECT 1 FROM utenti WHERE username = ?');
+    while (true) { $st->execute([$u]); if (!$st->fetchColumn()) return $u; $u = $base . $i++; }
+}
+/** Telefono attivo del dipendente (ultimo non revocato). */
+function app_telefono(int $dip): ?array
+{
+    $st = db()->prepare('SELECT * FROM app_dispositivi WHERE dipendente_id = ? AND revocato IS NULL ORDER BY id DESC LIMIT 1'); $st->execute([$dip]); $x = $st->fetch();
+    return $x ? ['id' => (int)$x['id'], 'nome' => $x['nome'], 'piattaforma' => $x['piattaforma'], 'versione' => $x['versione'], 'creato' => $x['creato'], 'ultimo' => $x['ultimo_accesso'], 'conUtente' => $x['utente_id'] !== null] : null;
+}
+
+/* ---------------- documenti importanti ---------------- */
+/** Documenti condivisi con l'app nell'azienda, con la conferma di lettura del dipendente. */
+function app_doc_importanti(array $d): array
+{
+    $st = db()->prepare('SELECT a.id, a.nome, a.mime, a.dimensione, a.descrizione, x.sezione_id, x.condiviso, l.letto FROM app_documenti x JOIN allegati a ON a.id = x.allegato_id
+        JOIN doc_categorie c ON c.id = x.sezione_id LEFT JOIN app_letture l ON l.allegato_id = x.allegato_id AND l.dipendente_id = ? WHERE x.azienda_id = ? ORDER BY x.condiviso DESC, a.id DESC');
+    $st->execute([$d['id'], $d['azienda_id']]);
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'descrizione' => $r['descrizione'] ?? '', 'mime' => $r['mime'], 'dimensione' => (int)$r['dimensione'], 'sezioneId' => (int)$r['sezione_id'],
+        'condiviso' => pr_locale($r['condiviso'], 'Y-m-d'), 'letto' => $r['letto'] ? pr_locale($r['letto'], 'd/m/Y H:i') : null], $st->fetchAll());
+}
+/** Condivide (sezione) o toglie (0) un allegato dall'app; chi lo condivide deve poter vedere il documento. */
+function app_doc_condividi(array $u, int $id, int $sezione): void
+{
+    $a = db()->query('SELECT * FROM allegati WHERE id = ' . $id)->fetch(); if (!$a || ($a['azienda_id'] !== null && (int)$a['azienda_id'] !== AZ())) errore('Documento non trovato.', 404);
+    if ($a['tipo'] === 'documento') richiedi_perm('documenti', 'L');
+    elseif (($l = allegato_extra_liv($u, $a['tipo'], (int)$a['ref_id'])) === null || $l === 'N') errore('Non hai accesso a questo documento.', 403);
+    if (!$sezione) { db()->prepare('DELETE FROM app_documenti WHERE allegato_id = ?')->execute([$id]); registra('app_doc_togli', "allegato $id {$a['nome']}"); return; }
+    $div = (int)(divisione_corrente()['id'] ?? 0);
+    if (!in_array($sezione, array_column(app_sezioni($div), 'id'), true)) errore('Sezione dell\'app non valida.');
+    db()->prepare('INSERT INTO app_documenti (allegato_id, azienda_id, sezione_id, condiviso, condiviso_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE sezione_id = VALUES(sezione_id)')
+        ->execute([$id, AZ(), $sezione, $u['username']]);
+    registra('app_doc_condividi', "allegato $id {$a['nome']} sezione $sezione");
+}
+/** Chi ha letto un documento importante e chi no (dipendenti in forza con l'app e la funzione dei documenti importanti). */
+function app_doc_letture(int $id): array
+{
+    $st = db()->prepare('SELECT x.*, a.nome FROM app_documenti x JOIN allegati a ON a.id = x.allegato_id WHERE x.allegato_id = ? AND x.azienda_id = ?'); $st->execute([$id, AZ()]); $x = $st->fetch();
+    if (!$x) errore('Il documento non è condiviso con l\'app.', 404);
+    $L = db()->prepare('SELECT dipendente_id, letto FROM app_letture WHERE allegato_id = ?'); $L->execute([$id]); $letti = array_column($L->fetchAll(), 'letto', 'dipendente_id');
+    $letto = []; $manca = [];
+    foreach (db()->query("SELECT * FROM v_dipendenti_strade WHERE azienda_id = " . AZ() . " AND stato = 'in_forza' AND utente_id IS NOT NULL ORDER BY cognome, nome") as $d) {
+        $n = trim($d['cognome'] . ' ' . $d['nome']);
+        if (isset($letti[$d['id']])) $letto[] = ['nome' => $n, 'letto' => pr_locale($letti[$d['id']], 'd/m/Y H:i')];
+        elseif (app_puo($d, 'documenti')) $manca[] = ['nome' => $n];
+    }
+    return ['nome' => $x['nome'], 'condiviso' => pr_locale($x['condiviso'], 'd/m/Y H:i'), 'condivisoDa' => $x['condiviso_da'], 'letto' => $letto, 'manca' => $manca];
 }
 
 /* ---------------- API dell'app ---------------- */
@@ -125,9 +246,11 @@ function app_dispositivo(): array
     $t = (string)($_SERVER['HTTP_X_APP_TOKEN'] ?? '');
     if (!preg_match('/^[a-f0-9]{64}$/', $t)) errore('Telefono non attivato.', 401);
     $st = db()->prepare('SELECT * FROM app_dispositivi WHERE token_hash = ? AND revocato IS NULL'); $st->execute([hash('sha256', $t)]); $x = $st->fetch();
-    if (!$x) errore('Questo telefono è stato disattivato: chiedi un nuovo codice all\'ufficio.', 401);
+    if (!$x) errore('Questo telefono è stato scollegato: entra di nuovo con il tuo utente e la password.', 401);
+    if (!$x['utente_id']) errore('Da questa versione si entra con utente e password: chiedili all\'ufficio.', 401);
     $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE id = ? AND stato = 'in_forza'"); $st->execute([$x['dipendente_id']]); $d = $st->fetch();
     if (!$d) errore('Il tuo profilo non è attivo: rivolgiti all\'ufficio personale.', 401);
+    if ((int)$d['utente_id'] !== (int)$x['utente_id'] || !app_funzioni($d)) errore('Il tuo utente non può più usare l\'app: rivolgiti all\'ufficio.', 401);
     $v = mb_substr(preg_replace('/[^\w.\-]/', '', (string)($_SERVER['HTTP_X_APP_VERSIONE'] ?? '')), 0, 20);
     $lg = preg_replace('/[^a-z]/', '', strtolower((string)($_SERVER['HTTP_X_APP_LINGUA'] ?? '')));   // lingua scelta sul telefono (per avvisi e notifiche future)
     if ($lg && $lg !== ($x['lingua'] ?? '') && isset(LINGUE[$lg])) db()->prepare('UPDATE app_dispositivi SET lingua = ? WHERE id = ?')->execute([$lg, $x['id']]);
@@ -156,7 +279,7 @@ function app_squadra(int $dip, int $sid): array
 /** Programmazioni (squadre validate o prese in carico) del dipendente in un giorno, con documenti da aprire, squadra, mezzi, prestazione e ore proposte. */
 function app_prog(array $d, string $data): array
 {
-    $dip = (int)$d['id']; $ctx = $GLOBALS['APP_CTX'] ?? app_contesto($d); $chi = $ctx['u']['username']; $cfg = pr_cfg((int)$d['azienda_id']);
+    $dip = (int)$d['id']; $ctx = $GLOBALS['APP_CTX'] ?? app_contesto($d); $chi = $ctx['u']['username']; $cfg = pr_cfg((int)$d['azienda_id']); $capo = app_puo($d, 'prestazione');
     $S = sq_squadre_json((int)$d['azienda_id'], $data, "s.stato IN ('validata', 'presa') AND s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)", [$dip], false);
     $out = [];
     foreach ($S as $s) {
@@ -186,13 +309,13 @@ function app_prog(array $d, string $data): array
             'turno' => SQ_TURNI[$s['turno']] ?? $s['turno'], 'orario' => $s['orario'], 'inizio' => trim(($s['inizioData'] && $s['inizioData'] !== $s['data'] ? date('d/m', strtotime($s['inizioData'])) . ' ' : '') . $s['inizioOra']),
             'fine' => trim(($s['fineData'] && $s['fineData'] !== ($s['inizioData'] ?: $s['data']) ? date('d/m', strtotime($s['fineData'])) . ' ' : '') . $s['fineOra']), 'luogo' => sg_geo_testo($s['geo']),
             'lat' => $s['geo']['lat'] ?? null, 'lon' => $s['geo']['lon'] ?? null, 'siv' => $s['siv'], 'descrizione' => $s['descrizione'], 'note' => $s['note'], 'stato' => $s['stato'], 'presaIl' => $s['presaIl'] ? pr_locale($s['presaIl'], 'd/m H:i') : '', 'presaDa' => $s['presaDa'],
-            'sonoPreposto' => $pre, 'puoPrestazione' => $pre || (int)$d['caposquadra'] === 1,
+            'sonoPreposto' => $pre, 'puoPrestazione' => $pre || $capo,
             'membri' => array_map(fn($m) => ['dipendenteId' => $m['dipendenteId'], 'nome' => $m['nome'], 'ruoli' => array_values($m['ruoli']), 'telefono' => $m['telefono']], $s['membri']),
             'risorse' => array_map(fn($r) => ['genere' => $r['genere'], 'refId' => $r['refId'], 'targa' => $r['targa'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'dipendenteId' => $r['dipendenteId']], $s['risorse']),
             'documenti' => $doc, 'prestazione' => $prest, 'oreProposte' => (object)$ore, 'documento' => $s['documento'] ?? '',
             'cambiata' => prog_cambiata_dopo_presa($s['id'], $s['stato']),
             'fotoPre' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = {$s['id']} AND categoria_id = " . (int)prg_foto_tipo((int)$d['azienda_id'], 'pre') . ' ORDER BY id')->fetchAll()),
-            'materiali' => ($pre || (int)$d['caposquadra'] === 1) && !$prest ? app_materiali_proposti((int)$d['azienda_id'], $dip, $s['id']) : null];
+            'materiali' => ($pre || $capo) && !$prest ? app_materiali_proposti((int)$d['azienda_id'], $dip, $s['id']) : null];
     }
     return $out;
 }
@@ -257,7 +380,7 @@ function sg_foglio_html(int $sid): string
 function app_apertura(array $d, array $e): void
 {
     $s = app_squadra((int)$d['id'], (int)($e['sid'] ?? 0)); $tipo = (string)($e['docTipo'] ?? ''); $id = (int)($e['docId'] ?? 0); $sid = (int)$s['id'];
-    if ($tipo === 'allegato') { $ogg = db()->query("SELECT nome FROM allegati WHERE id = $id AND tipo = 'str_prog' AND ref_id = $sid")->fetchColumn(); }
+    if ($tipo === 'allegato') { $a = sq_allegato_squadra($sid, $id); $ogg = $a ? $a['nome'] : false; }
     elseif ($tipo === 'foglio') {   // foglio della segnaletica: vale come apertura di tutti gli schemi della squadra
         $u = $GLOBALS['APP_CTX']['u']['username'];
         foreach (db()->query("SELECT r.id, r.codice, r.descrizione FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid") as $r) sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $u, 'schema', 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'] . ' (foglio segnaletica, app)', (int)$r['id']);
@@ -266,6 +389,13 @@ function app_apertura(array $d, array $e): void
     else $ogg = false;
     if ($ogg === false) errore('Documento non previsto per la squadra.');
     sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $GLOBALS['APP_CTX']['u']['username'], $tipo, (string)$ogg . ' (app)', $id);
+}
+/** Evento «lettura» di un documento importante: il dipendente conferma di averlo letto (una volta sola). */
+function app_lettura(array $d, array $e, array $disp): void
+{
+    app_richiedi($d, 'documenti'); $id = (int)($e['allegatoId'] ?? 0); [$q] = app_quando($e['quando'] ?? null);
+    if (!db()->query("SELECT 1 FROM app_documenti WHERE allegato_id = $id AND azienda_id = " . (int)$d['azienda_id'])->fetchColumn()) errore('Il documento non è più tra i documenti importanti.');
+    db()->prepare('INSERT IGNORE INTO app_letture (allegato_id, dipendente_id, letto, dispositivo_id) VALUES (?, ?, ?, ?)')->execute([$id, $d['id'], $q, $disp['id']]);
 }
 /** Evento «presa in carico» del preposto: tutti i documenti della squadra devono essere stati aperti. */
 function app_presa(array $d, array $e): void
@@ -315,7 +445,7 @@ function app_prestazione(array $d, array $e, string $uuid): array
 {
     $st = db()->prepare("SELECT ref_id FROM app_invii WHERE uuid = ? AND tipo = 'prestazione'"); $st->execute([$uuid]); if ($x = $st->fetchColumn()) return ['id' => (int)$x, 'doppia' => true];
     $dip = (int)$d['id']; $az = (int)$d['azienda_id']; $s = app_squadra($dip, (int)($e['sid'] ?? 0));
-    if (!in_array('preposto', explode(',', (string)$s['mruoli']), true) && !(int)$d['caposquadra']) errore('La prestazione la crea il caposquadra o il preposto della squadra.');
+    if (!in_array('preposto', explode(',', (string)$s['mruoli']), true) && !app_puo($d, 'prestazione')) errore('La prestazione la crea il caposquadra o il preposto della squadra.');
     $st = db()->prepare('SELECT anno, numero FROM v_str_prestazioni WHERE azienda_id = ? AND data = ? AND cantiere_id = ? AND caposquadra_id = ? LIMIT 1'); $st->execute([$az, $s['data'], $s['cantiere_id'], $dip]);
     if ($p = $st->fetch()) errore('C\'è già la prestazione ' . $p['anno'] . '/' . $p['numero'] . ' per questo cantiere e giorno: per modificarla usa il gestionale.');
     $furg = app_furgone($az, $dip, (int)$s['id']); $righe = []; $pers = [];
@@ -363,8 +493,12 @@ function app_foto(array $d): array
     return ['id' => $id];
 }
 
-/** Profilo dell'app: caposquadra o operaio (tecnico: da progettare). */
-function app_profilo(array $d): string { return (int)$d['caposquadra'] ? 'caposquadra' : 'operaio'; }
+/** Profilo dell'app: nome del ruolo dell'utente nella divisione (es. Caposquadra, Operaio). */
+function app_profilo(array $d): string
+{
+    $st = db()->prepare('SELECT r.nome FROM utenti_accessi a JOIN ruoli_div r ON r.divisione_id = a.divisione_id AND r.codice = a.ruolo WHERE a.utente_id = ? AND a.divisione_id = ?'); $st->execute([(int)$d['utente_id'], (int)$d['divisione_id']]);
+    return (string)($st->fetchColumn() ?: '');
+}
 /** Istante UTC di un evento: l'ora del telefono se plausibile (non nel futuro, non più vecchia di 72 ore), altrimenti l'ora del server. */
 function app_quando($v): array
 {
@@ -379,12 +513,21 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto'];
+    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
-    if ($a === 'app_attiva') app_attiva();
+    if ($a === 'app_accedi') app_accedi();
+    if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
     [$disp, $d] = app_dispositivo(); $dip = (int)$d['id']; $az = (int)$d['azienda_id']; app_contesto($d);
     switch ($a) {
         case 'app_stato': json_out(app_stato($d, $disp));
+        case 'app_password':
+            // cambio della password dall'app (obbligatorio al primo accesso con la password provvisoria)
+            $in = input(); $st = db()->prepare('SELECT password_hash FROM utenti WHERE id = ?'); $st->execute([$disp['utente_id']]);
+            if (!password_verify((string)($in['attuale'] ?? ''), (string)$st->fetchColumn())) errore('La password attuale non è corretta.');
+            $nuova = (string)($in['nuova'] ?? ''); controlla_password($nuova);
+            if (hash_equals((string)($in['attuale'] ?? ''), $nuova)) errore('La nuova password deve essere diversa da quella provvisoria.');
+            db()->prepare('UPDATE utenti SET password_hash = ?, cambio_password = 0 WHERE id = ?')->execute([password_hash($nuova, PASSWORD_DEFAULT), $disp['utente_id']]);
+            registra('app_password', "utente {$disp['utente_id']}"); json_out(['ok' => true]);
         case 'app_cantieri':
             $q = trim((string)($_GET['q'] ?? '')); if (mb_strlen($q) < 2) json_out(['cantieri' => []]);
             $prog = sq_cantieri_programmati($dip, pr_oggi());
@@ -394,12 +537,14 @@ function app_api(string $a): void
             json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll())]);
         case 'app_sync': json_out(app_sync($d, $disp));
         case 'app_anomalia':
+            app_richiedi($d, 'anomalie');
             $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Segnalazione non valida.');
             json_out(['ok' => true] + tb_anomalia_salva($d, $_POST, $_FILES['file'] ?? null, 'app:' . trim($d['cognome'] . ' ' . $d['nome']), $uuid));
-        case 'app_storico': json_out(app_storico($d));
+        case 'app_storico': app_richiedi($d, 'timbratura'); json_out(app_storico($d));
         case 'app_anagrafiche': json_out(app_anagrafiche($d));
         case 'app_foto': json_out(['ok' => true] + app_foto($d));
         case 'app_prog':
+            app_richiedi($d, 'programmazione');
             $data = data_iso($_GET['data'] ?? '', 'data') ?: pr_oggi();
             json_out(['data' => $data, 'squadre' => app_prog($d, $data)]);
         case 'app_allegato':
@@ -408,7 +553,9 @@ function app_api(string $a): void
             if ($tipo === 'foglio') { app_squadra($dip, $sid); $html = sg_foglio_html($sid); header('Content-Type: text/html; charset=utf-8'); header('Content-Length: ' . strlen($html)); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); echo $html; exit; }
             if ($tipo === 'schema') { app_squadra($dip, $sid); if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto.', 404);
                 $img = sg_immagini([$id])[$id] ?? 0; $x = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null; }
-            else { $x = db()->query("SELECT * FROM allegati WHERE id = $id AND tipo = 'str_prog'")->fetch(); if ($x) app_squadra($dip, (int)$x['ref_id']); }
+            elseif ($tipo === 'importante') {   // documento importante condiviso con l'app
+                app_richiedi($d, 'documenti'); $x = db()->query("SELECT a.* FROM app_documenti x JOIN allegati a ON a.id = x.allegato_id WHERE x.allegato_id = $id AND x.azienda_id = $az")->fetch(); }
+            else { app_squadra($dip, $sid); $x = sq_allegato_squadra($sid, $id); }   // allegato della squadra o del suo cantiere, accordo quadro, attuativo, ODL
             if (!$x) errore('Documento non trovato.', 404);
             $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
             header('Content-Type: ' . $x['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($x['nome']));
@@ -420,37 +567,41 @@ function app_api(string $a): void
     errore('Azione non valida.', 404);
 }
 
-/** Attivazione del telefono con il codice monouso: crea il dispositivo (gli altri del dipendente si disattivano) e restituisce il token. */
-function app_attiva(): void
+/** Accesso dal telefono con utente e password: l'utente deve essere collegato a un dipendente in forza della divisione Strade e avere almeno una funzione dell'app.
+ *  Crea il dispositivo (gli altri telefoni del dipendente si scollegano) e restituisce il token. Non serve il codice via email: il telefono resta collegato e protetto dal PIN. */
+function app_accedi(): void
 {
-    $ip = ip_client(); $chiave = 'app:' . $ip;
-    // tentativi sbagliati contati a parte (username «app:ip», ip vuoto): non bloccano l'accesso al gestionale dallo stesso indirizzo
-    $st = db()->prepare("SELECT COUNT(*) FROM login_tentativi WHERE ip = '' AND username = ? AND ts > (UTC_TIMESTAMP() - INTERVAL 15 MINUTE)"); $st->execute([$chiave]);
+    $ip = ip_client(); $chiave = 'app:' . $ip; $in = input();
+    $user = trim((string)($in['username'] ?? '')); $pass = (string)($in['password'] ?? '');
+    // tentativi sbagliati contati a parte (ip vuoto): non bloccano l'accesso al gestionale dallo stesso indirizzo
+    $st = db()->prepare("SELECT COUNT(*) FROM login_tentativi WHERE ip = '' AND (username = ? OR username = ?) AND ts > (UTC_TIMESTAMP() - INTERVAL 15 MINUTE)"); $st->execute([$chiave, 'app:' . mb_strtolower($user)]);
     if ((int)$st->fetchColumn() >= 10) errore('Troppi tentativi: riprova tra 15 minuti.', 429);
-    $in = input(); $c = app_codice_norm((string)($in['codice'] ?? ''));
-    $st = db()->prepare('SELECT * FROM app_attivazioni WHERE codice_hash = ? AND usato IS NULL AND scade > UTC_TIMESTAMP()'); $st->execute([hash('sha256', $c)]); $x = $st->fetch();
-    if (strlen($c) !== 8 || !$x) {
-        db()->prepare("INSERT INTO login_tentativi (ip, username, ts) VALUES ('', ?, UTC_TIMESTAMP())")->execute([$chiave]);
-        errore('Codice non valido o scaduto: controlla di averlo scritto bene o chiedine uno nuovo all\'ufficio.');
+    $st = db()->prepare('SELECT * FROM utenti WHERE username = ?'); $st->execute([$user]); $u = $st->fetch();
+    if (!$u || !password_verify($pass, $u['password_hash']) || (int)$u['attivo'] !== 1) {
+        $ins = db()->prepare("INSERT INTO login_tentativi (ip, username, ts) VALUES ('', ?, UTC_TIMESTAMP())"); $ins->execute([$chiave]); $ins->execute(['app:' . mb_substr(mb_strtolower($user), 0, 50)]);
+        usleep(400000); errore('Nome utente o password non corretti.');
     }
-    $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE id = ? AND stato = 'in_forza'"); $st->execute([$x['dipendente_id']]); $d = $st->fetch();
-    if (!$d) errore('Il tuo profilo non è attivo: rivolgiti all\'ufficio personale.');
+    $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE utente_id = ? AND stato = 'in_forza' ORDER BY id LIMIT 1"); $st->execute([$u['id']]); $d = $st->fetch();
+    if (!$d) errore('Il tuo utente non è collegato a un dipendente in forza: rivolgiti all\'ufficio.');
+    if (!app_funzioni($d)) errore('Il tuo ruolo non prevede l\'app: rivolgiti all\'ufficio.');
+    if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) db()->prepare('UPDATE utenti SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
     $tok = bin2hex(random_bytes(32)); $pdo = db(); $pdo->beginTransaction();
-    $pdo->prepare("UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = 'nuovo telefono attivato' WHERE dipendente_id = ? AND revocato IS NULL")->execute([$d['id']]);
-    $pdo->prepare('INSERT INTO app_dispositivi (azienda_id, dipendente_id, token_hash, nome, piattaforma, versione, creato, creato_ip, ultimo_accesso) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP())')
-        ->execute([$d['azienda_id'], $d['id'], hash('sha256', $tok), mb_substr(strip_tags((string)($in['nome'] ?? '')), 0, 120), mb_substr(preg_replace('/[^\w]/', '', (string)($in['piattaforma'] ?? '')), 0, 20),
+    $pdo->prepare("UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = 'entrato da un altro telefono' WHERE dipendente_id = ? AND revocato IS NULL")->execute([$d['id']]);
+    $pdo->prepare('INSERT INTO app_dispositivi (azienda_id, dipendente_id, utente_id, token_hash, nome, piattaforma, versione, creato, creato_ip, ultimo_accesso) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP())')
+        ->execute([$d['azienda_id'], $d['id'], $u['id'], hash('sha256', $tok), mb_substr(strip_tags((string)($in['nome'] ?? '')), 0, 120), mb_substr(preg_replace('/[^\w]/', '', (string)($in['piattaforma'] ?? '')), 0, 20),
             mb_substr(preg_replace('/[^\w.\-]/', '', (string)($in['versione'] ?? '')), 0, 20), $ip]);
     $did = (int)$pdo->lastInsertId();
-    $pdo->prepare('UPDATE app_attivazioni SET usato = UTC_TIMESTAMP(), dispositivo_id = ? WHERE id = ?')->execute([$did, $x['id']]);
-    $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES (?, 'app_attiva', ?)")->execute(['app:' . $d['id'], mb_substr("dispositivo $did di " . $d['cognome'] . ' ' . $d['nome'], 0, 255)]);
+    $pdo->prepare('UPDATE utenti SET ultimo_accesso = UTC_TIMESTAMP() WHERE id = ?')->execute([$u['id']]);
+    $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES (?, 'app_accesso', ?)")->execute([$u['username'], mb_substr("dispositivo $did di " . $d['cognome'] . ' ' . $d['nome'], 0, 255)]);
     $pdo->commit();
-    json_out(['ok' => true, 'token' => $tok, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'azienda' => nome_azienda((int)$d['azienda_id']), 'lingue' => app_lingue_dip($d)]);
+    json_out(['ok' => true, 'token' => $tok, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'azienda' => nome_azienda((int)$d['azienda_id']), 'lingue' => app_lingue_dip($d), 'cambioPassword' => (int)$u['cambio_password']]);
 }
 
 /** Tutto quello che serve all'app (anche per lavorare senza rete): profilo, timbratura aperta, oggi, squadre e documenti, cantieri, schede di sicurezza, parametri. */
 function app_stato(array $d, array $disp): array
 {
-    $dip = (int)$d['id']; $az = (int)$d['azienda_id']; $cfg = pr_cfg($az); $oggi = pr_oggi();
+    $dip = (int)$d['id']; $az = (int)$d['azienda_id']; $cfg = pr_cfg($az); $oggi = pr_oggi(); $F = app_funzioni($d);
+    $st = db()->prepare('SELECT username, cambio_password FROM utenti WHERE id = ?'); $st->execute([(int)$d['utente_id']]); $u = $st->fetch() ?: ['username' => '', 'cambio_password' => 0];
     $prog = sq_cantieri_programmati($dip, $oggi); $rec = tb_recenti($dip);
     $ap = tb_aperta($dip);
     [$da, $al] = pr_giorno_utc($oggi);
@@ -459,15 +610,16 @@ function app_stato(array $d, array $disp): array
     $mesi = ['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
     $domani = date('Y-m-d', strtotime("$oggi +1 day"));
     return ['ok' => true, 'ora' => gmdate('c'), 'oggi' => $oggi, 'oggiTesto' => (int)substr($oggi, 8) . ' ' . $mesi[(int)substr($oggi, 5, 2)],
-        'dipendente' => ['id' => $dip, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'nomeBreve' => $d['nome'], 'caposquadra' => (int)$d['caposquadra'], 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'],
+        'dipendente' => ['id' => $dip, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'nomeBreve' => $d['nome'], 'caposquadra' => app_puo($d, 'prestazione') ? 1 : 0, 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'],
             'azienda' => nome_azienda($az)],
-        'profilo' => app_profilo($d), 'lingue' => app_lingue_dip($d),
+        'profilo' => app_profilo($d), 'funzioni' => $F, 'lingue' => app_lingue_dip($d), 'utente' => $u['username'], 'cambioPassword' => (int)$u['cambio_password'],
+        'importanti' => in_array('documenti', $F, true) ? app_doc_importanti($d) : [], 'sezioni' => in_array('documenti', $F, true) ? app_sezioni((int)$d['divisione_id']) : [],
         'aperta' => $ap ? ['ora' => pr_locale($ap['quando'], 'H:i'), 'giorno' => pr_locale($ap['quando'], 'Y-m-d'), 'quando' => gmdate('c', strtotime($ap['quando'] . ' UTC')), 'cantiereId' => (int)($ap['cantiere_id'] ?? 0), 'cantiere' => $ap['codice'] ?? ''] : null,
         'timbratureOggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $st->fetchAll()),
         'squadre' => tb_squadre($dip), 'squadreDomani' => tb_squadre($dip, $domani),
-        'programmazione' => [$oggi => app_prog($d, $oggi), $domani => app_prog($d, $domani)],
+        'programmazione' => in_array('programmazione', $F, true) ? [$oggi => app_prog($d, $oggi), $domani => app_prog($d, $domani)] : (object)[],
         'cantieri' => $prog ?: $rec, 'programmati' => $prog ? 1 : 0, 'recenti' => $rec,
-        'moduli' => (int)$d['caposquadra'] ? sic_moduli() : null,
+        'moduli' => in_array('sicurezza', $F, true) ? sic_moduli() : null,
         'precompila' => ['3minuti' => ['societa' => nome_azienda($az), 'esecutrice' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto'], 'checklist' => ['impresa' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto']],
         'gps' => ['periodico' => (int)$cfg['gpsPeriodico'], 'ore' => (float)$cfg['gpsOre']], 'notte' => ['da' => $cfg['notteDa'], 'a' => $cfg['notteA']]];
 }
@@ -491,10 +643,12 @@ function app_sync(array $d, array $disp): array
                     ->execute([$d['azienda_id'], $dip, $disp['id'], $ap['id'], $uuid, $q, round($lat, 6), round($lon, 6), isset($e['prec']) && is_numeric($e['prec']) ? (int)$e['prec'] : null]);
                 $out[] = ['uuid' => $uuid, 'ok' => true]; continue;
             }
+            if ($tipo === 'lettura') { app_lettura($d, $e, $disp); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
             if ($tipo === 'apertura') { app_apertura($d, $e); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
-            if ($tipo === 'presa') { app_presa($d, $e); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
+            if ($tipo === 'presa') { app_richiedi($d, 'programmazione'); app_presa($d, $e); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
             if ($tipo === 'prestazione') { $out[] = ['uuid' => $uuid, 'ok' => true] + app_prestazione($d, $e, $uuid); continue; }
             if ($tipo !== 'timbratura') { $out[] = ['uuid' => $uuid, 'ok' => false, 'errore' => 'Tipo di evento sconosciuto.']; continue; }
+            app_richiedi($d, 'timbratura'); $sic = app_puo($d, 'sicurezza'); $capo = app_puo($d, 'prestazione');
             $st = db()->prepare('SELECT * FROM str_timbrature WHERE uuid = ?'); $st->execute([$uuid]);
             if ($t = $st->fetch()) { $out[] = ['uuid' => $uuid, 'ok' => true, 'doppia' => true, 'id' => (int)$t['id'], 'ora' => pr_locale($t['quando'], 'H:i'), 'esito' => $t['esito']]; continue; }
             [$q, $qd, $corretta] = app_quando($e['quando'] ?? null);
@@ -505,15 +659,15 @@ function app_sync(array $d, array $disp): array
             $prog = sq_cantieri_programmati($dip, pr_locale($q, 'Y-m-d'));
             if ($tt === 'inizio' && $prog && $kid && !in_array($kid, array_column($prog, 'id'), true)) errore('Quel giorno eri programmato su: ' . implode(', ', array_column($prog, 'codice')) . '.');
             $sch = (array)($e['schede'] ?? []);
-            if ($tt === 'inizio' && (int)$d['caposquadra'] && (empty($sch['3minuti']) || empty($sch['checklist']))) errore('Il caposquadra deve compilare le schede «3 minuti per la sicurezza» e la checklist prima di iniziare.');
+            if ($tt === 'inizio' && $sic && (empty($sch['3minuti']) || empty($sch['checklist']))) errore('Il caposquadra deve compilare le schede «3 minuti per la sicurezza» e la checklist prima di iniziare.');
             $lat = app_num($e['lat'] ?? null); $lon = app_num($e['lon'] ?? null);
             $nota = $corretta ? 'ora del telefono non attendibile: usata l\'ora di ricezione' : (strtotime($q . ' UTC') < time() - 600 ? 'inviata dopo, senza rete al momento' : '');
             $pdo = db(); $pdo->beginTransaction();
             $t = tb_registra($d, $kid, $tt, $lat, $lon, isset($e['prec']) && is_numeric($e['prec']) ? (int)$e['prec'] : null, 'app', $chi, $nota, $q, $uuid, (int)$disp['id'], $qd);
-            if ($tt === 'inizio' && (int)$d['caposquadra']) foreach (['3minuti', 'checklist'] as $mod) sic_salva($d, $kid, (int)$t['id'], $mod, (array)$sch[$mod], (string)($sch['firma'] ?? ''), $q);
-            if ($tt === 'fine' && (int)$d['caposquadra'] && !empty($e['fase3']) && empty($e['fase3']['salta'])) sic_salva($d, $kid, (int)$t['id'], 'checklist3', (array)$e['fase3'], trim($d['cognome'] . ' ' . $d['nome']), $q);
+            if ($tt === 'inizio' && $sic) foreach (['3minuti', 'checklist'] as $mod) sic_salva($d, $kid, (int)$t['id'], $mod, (array)$sch[$mod], (string)($sch['firma'] ?? ''), $q);
+            if ($tt === 'fine' && $sic && !empty($e['fase3']) && empty($e['fase3']['salta'])) sic_salva($d, $kid, (int)$t['id'], 'checklist3', (array)$e['fase3'], trim($d['cognome'] . ' ' . $d['nome']), $q);
             $pdo->commit();
-            if ($tt === 'inizio' && (int)$d['caposquadra'] && $kid && $lat !== null && function_exists('str_prestazione_meteo'))
+            if ($tt === 'inizio' && $capo && $kid && $lat !== null && function_exists('str_prestazione_meteo'))
                 foreach (db()->query('SELECT id FROM v_str_prestazioni WHERE cantiere_id = ' . $kid . " AND data = '" . pr_locale($q, 'Y-m-d') . "' AND caposquadra_id = " . $dip)->fetchAll(PDO::FETCH_COLUMN) as $pid) { try { str_prestazione_meteo((int)$pid, 'timbratura'); } catch (Throwable $x) {} }
             $msg = ['ok' => '', 'fuori' => 'eri a ' . $t['distanza'] . ' m dal luogo previsto (' . $t['rif_luogo'] . '): la timbratura è registrata ma segnalata all\'ufficio.', 'senza_gps' => 'posizione non disponibile: la timbratura è registrata ma segnalata. Attiva la localizzazione del telefono.', 'senza_rif' => ''][$t['esito']] ?? '';
             $out[] = ['uuid' => $uuid, 'ok' => true, 'id' => (int)$t['id'], 'ora' => pr_locale($t['quando'], 'H:i'), 'esito' => $t['esito'], 'messaggio' => $msg];

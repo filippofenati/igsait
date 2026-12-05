@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.4.1";
+const VERSIONE = "1.5.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -66,7 +66,7 @@ async function api(a, { body, form, q = "", tempo = 20000 } = {}) {
   let r;
   try { r = await fetch(BASE + "api.php?a=" + a + q, o) } catch (x) { reteStato(false); throw new ErrRete("Senza rete") } finally { clearTimeout(t) }
   reteStato(true);
-  if (r.status === 401 && a !== "app_attiva") { let d = {}; try { d = await r.json() } catch (x) { } await disattivato(d.errore); throw new Error(d.errore || "Telefono non attivo") }
+  if (r.status === 401 && a !== "app_accedi") { let d = {}; try { d = await r.json() } catch (x) { } await disattivato(d.errore); throw new Error(d.errore || "Telefono non attivo") }
   if (a === "app_allegato") { if (!r.ok) { let d = {}; try { d = await r.json() } catch (x) { } throw new Error(d.errore || "Documento non disponibile") } return r }
   let d = {}; try { d = await r.json() } catch (x) { if (r.status >= 500 || r.status === 0) throw new ErrRete("Server non raggiungibile") }
   if (!r.ok) { if (r.status >= 500) throw new ErrRete(d.errore || "Server non raggiungibile"); throw Object.assign(new Error(d.errore || "Errore"), { status: r.status }) }
@@ -79,7 +79,7 @@ function testa() {
   $("chi").textContent = S.stato ? S.stato.dipendente.nome : "";
 }
 
-/* ---------------- avvio, attivazione e PIN ---------------- */
+/* ---------------- avvio, accesso con utente e password, PIN ---------------- */
 async function avvio() {
   try { await DB.apri() } catch (x) { vista(`<div class="card ko">Il telefono non permette di salvare i dati dell'app (${esc(x.message)}).</div>`); return }
   if ("serviceWorker" in navigator && !NATIVO && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
@@ -98,18 +98,38 @@ async function avvio() {
 }
 function vista(h, nome) { S.schermata = nome || null; $("m").innerHTML = h; traduci($("m")); scrollTo(0, 0); testa() }
 function attivaVista(msg) {
-  vista(`<div class="card centro"><h1>Benvenuto</h1><p>Per usare l'app scrivi il codice di attivazione che ti ha dato l'ufficio.</p>
-    <input id="cod" class="codice" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX">
-    <button class="big verde" id="vai">Attiva</button><p class="ko" id="err">${esc(t(msg || ""))}</p></div>`);
-  const c = $("cod"); c.oninput = () => { let v = c.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8); c.value = v.length > 4 ? v.slice(0, 4) + "-" + v.slice(4) : v };
+  vista(`<div class="card centro"><h1>Benvenuto</h1><p>Entra con il tuo utente e la password che ti ha dato l'ufficio.</p>
+    <label>Utente</label><input id="usr" class="no-tr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="es. rossi.mario">
+    <label>Password</label><div style="position:relative"><input id="pwd" type="password" autocomplete="current-password" autocapitalize="none"><button class="btn chiaro piccolo" id="occhio" type="button" style="position:absolute;right:6px;top:6px;width:auto;margin:0;padding:6px 10px">👁</button></div>
+    <button class="big verde" id="vai">Entra</button><p class="ko" id="err">${esc(t(msg || ""))}</p><p class="nota">Se non hai utente e password chiedili al tuo caposquadra o all'ufficio.</p></div>`, "accesso");
+  $("occhio").onclick = () => { const p = $("pwd"); p.type = p.type === "password" ? "text" : "password" };
+  $("pwd").onkeydown = e => { if (e.key === "Enter") $("vai").click() };
   $("vai").onclick = async () => {
-    const b = $("vai"); b.disabled = true; $("err").textContent = "";
+    const b = $("vai"), u = $("usr").value.trim(), pw = $("pwd").value; if (!u || !pw) { $("err").textContent = t("Scrivi utente e password."); return }
+    b.disabled = true; $("err").textContent = "";
     try {
-      const r = await api("app_attiva", { body: { codice: c.value, nome: navigator.userAgent.match(/\(([^)]+)\)/)?.[1]?.slice(0, 100) || "", piattaforma: NATIVO ? CAP.getPlatform() : "web", versione: VERSIONE } });
+      const r = await api("app_accedi", { body: { username: u, password: pw, nome: navigator.userAgent.match(/\(([^)]+)\)/)?.[1]?.slice(0, 100) || "", piattaforma: NATIVO ? CAP.getPlatform() : "web", versione: VERSIONE } });
       S.token = r.token; await kv("token", r.token); await kv("nome", r.nome); await kv("lingue", r.lingue || null);
-      if ((r.lingue || []).length > 1) return linguaVista(() => pinVista("nuovo", r.nome), r.nome);
-      pinVista("nuovo", r.nome);
-    } catch (x) { $("err").textContent = t(x instanceof ErrRete ? "Serve la rete per attivare l'app: riprova quando c'è campo." : x.message); b.disabled = false }
+      const dopo = () => r.cambioPassword ? passwordVista(pw, () => pinVista("nuovo", r.nome)) : pinVista("nuovo", r.nome);
+      if ((r.lingue || []).length > 1) return linguaVista(dopo, r.nome);
+      dopo();
+    } catch (x) { $("err").textContent = t(x instanceof ErrRete ? "Serve la rete per entrare la prima volta: riprova quando c'è campo." : x.message); b.disabled = false }
+  };
+}
+/* nuova password: obbligatoria al primo accesso (password provvisoria dell'ufficio) o da «Telefono e aiuto» */
+function passwordVista(attuale, poi, indietroF) {
+  vista(`<div class="card">${indietroF ? indietro(indietroF) : ""}<h1>Scegli la tua password</h1><p class="nota">${attuale ? `<span>La password che ti ha dato l'ufficio è provvisoria: scegline una tua.</span> ` : ""}<span>Almeno 10 caratteri, con lettere e numeri. Tienila per te.</span></p>
+    ${attuale ? "" : `<label>Password attuale</label><input id="pw0" type="password" autocomplete="current-password">`}
+    <label>Nuova password</label><input id="pw1" type="password" autocomplete="new-password"><label>Scrivila di nuovo</label><input id="pw2" type="password" autocomplete="new-password">
+    <button class="big verde" id="ok">Salva la password</button><p class="ko" id="err"></p></div>`, "password");
+  if (indietroF) legaIndietro(indietroF);
+  $("ok").onclick = async () => {
+    const a = attuale || $("pw0").value, n = $("pw1").value; $("err").textContent = "";
+    if (n !== $("pw2").value) { $("err").textContent = t("Le due password non coincidono."); return }
+    if (n.length < 10 || !/[A-Za-z]/.test(n) || !/\d/.test(n)) { $("err").textContent = t("Almeno 10 caratteri, con lettere e numeri."); return }
+    $("ok").disabled = true;
+    try { await api("app_password", { body: { attuale: a, nuova: n } }); if (S.stato) S.stato.cambioPassword = 0; alert("Password salvata."); poi() }
+    catch (x) { $("err").textContent = t(x instanceof ErrRete ? "Serve la rete per cambiare la password." : x.message); $("ok").disabled = false }
   };
 }
 async function hashPin(pin, sale) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sale + ":" + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("") }
@@ -130,16 +150,16 @@ function pinVista(modo, nome, primo) {
     const P = await kv("pin");
     if (await hashPin(p, P.sale) === P.h) { P.errori = 0; await kv("pin", P); return sbloccato() }
     P.errori = (P.errori || 0) + 1; await kv("pin", P); p = ""; pallini();
-    if (P.errori >= 5) { await disattivato("PIN sbagliato 5 volte: per sicurezza l'app è stata azzerata. Chiedi un nuovo codice all'ufficio."); return }
+    if (P.errori >= 5) { await disattivato("PIN sbagliato 5 volte: per sicurezza l'app è stata azzerata. Entra di nuovo con utente e password."); return }
     $("err").textContent = t("PIN sbagliato (ancora {n} tentativi).", { n: 5 - P.errori });
   });
-  const d = $("dim"); if (d) d.onclick = async () => { if (await conferma("Per un nuovo PIN devi riattivare l'app con un nuovo codice dell'ufficio. Le azioni non ancora inviate verranno perse. Continuare?")) disattivato("Chiedi un nuovo codice all'ufficio.") };
+  const d = $("dim"); if (d) d.onclick = async () => { if (await conferma("Per un nuovo PIN entra di nuovo con utente e password. Le azioni non ancora inviate verranno perse. Continuare?")) disattivato("Entra con utente e password, poi scegli un nuovo PIN.") };
 }
 async function sbloccato() { S.sbloccato = true; home(); aggiorna() }
 async function disattivato(msg) {
   S.token = null; S.stato = null; S.coda = []; S.sbloccato = false; gpsFerma();
   for (const st of ["kv", "coda", "file"]) try { await DB.svuota(st) } catch (x) { }
-  attivaVista(msg || "Questo telefono è stato disattivato.");
+  attivaVista(msg || "Sei uscito dall'app su questo telefono.");
 }
 function conferma(testo, si = "Sì", no = "No") {
   return new Promise(ok => {
@@ -191,6 +211,7 @@ async function sincronizza() {
 }
 /* evento accettato dal gestionale: aggiorna i dati salvati, così sono giusti anche se poi manca la rete */
 function applica(x, e) {
+  if (x.tipo === "lettura" && S.stato) { const d = (S.stato.importanti || []).find(y => y.id === +x.dati.allegatoId); if (d && !d.letto) d.letto = new Date(x.quando).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); return }
   if (x.tipo !== "timbratura" || !S.stato) return;
   const t = { tipo: x.dati.tbTipo, ora: e.ora || oraLocale(x.quando), cantiere: x.cantiere || "", esito: e.esito || "ok" };
   if (!e.doppia) S.stato.timbratureOggi = [...(S.stato.timbratureOggi || []), t];
@@ -219,25 +240,34 @@ async function linguaInterruttore(box, ridisegna) {
 }
 
 /* ---------------- home ---------------- */
+const ha = f => !!(S.stato && (S.stato.funzioni || []).includes(f));
+/* documenti importanti non ancora confermati (né sul server né in coda sul telefono) */
+function docNuovi() { if (!ha("documenti")) return []; const inv = new Set(S.coda.filter(x => x.tipo === "lettura" && x.stato !== "errore").map(x => +x.dati.allegatoId)); return (S.stato.importanti || []).filter(d => !d.letto && !inv.has(d.id)) }
 function home() {
   S.flusso = null;
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", foto: "Foto", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : esc(t("Ciao {nome}", { nome: d.nomeBreve || d.nome }))}</h1>`;
   h += ap ? `<p>${esc(t("Dalle {ora}", { ora: ap.ora }))}${ap.cantiere ? ` · ${esc(t("cantiere"))} <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
-  h += ap ? `<button class="big rosso" id="fine">■ Fine lavoro</button>` : `<button class="big verde" id="ini">▶ Inizio lavoro</button>`;
+  const nuovi = docNuovi();
+  if (nuovi.length) h += `<button class="big rosso" id="impN">📢 ${esc(t(nuovi.length === 1 ? "C'è un documento nuovo da leggere" : "Ci sono {n} documenti nuovi da leggere", { n: nuovi.length }))}<small>${esc(t("Leggili e conferma: prima non puoi fare altro"))}</small></button>`;
+  if (ha("timbratura")) h += ap ? `<button class="big rosso" id="fine">■ Fine lavoro</button>` : `<button class="big verde" id="ini">▶ Inizio lavoro</button>`;
   h += `</div><div class="griglia">
-    <button class="big chiaro" id="squ"><span class="ic">📅</span>La mia programmazione</button>
-    <button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>
-    <button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>
+    ${ha("programmazione") ? `<button class="big chiaro" id="squ"><span class="ic">📅</span>La mia programmazione</button>` : ""}
+    ${ha("documenti") ? `<button class="big chiaro" id="dimp" style="${nuovi.length ? "border:3px solid #b3261e" : ""}"><span class="ic">📚</span>Documenti importanti${nuovi.length ? `<small class="ko">📢 ${nuovi.length}</small>` : ""}</button>` : ""}
+    ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
+    ${ha("timbratura") ? `<button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>` : ""}
     <button class="big chiaro" id="imp"><span class="ic">⚙️</span>Telefono e aiuto</button></div>`;
-  if (st.profilo === "caposquadra") h += `<p class="nota centro" style="margin-top:12px">Sei caposquadra: all'inizio compili i «3 minuti per la sicurezza» e la checklist.</p>`;
+  if (ha("sicurezza") && ha("timbratura")) h += `<p class="nota centro" style="margin-top:12px">All'inizio del lavoro compili i «3 minuti per la sicurezza» e la checklist.</p>`;
   vista(h, "home");
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
-  on("ini", inizioFlusso); on("fine", fineFlusso); on("squ", () => progVista(oggiIso())); on("ano", anomaliaFlusso); on("sto", storicoVista); on("imp", impostazioniVista);
+  // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
+  const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
+  on("ini", bl(inizioFlusso)); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("dimp", () => docImpVista()); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
 const indietro = (f = home, t = "◀ Indietro") => `<button class="indietro" data-ind>${t}</button>`;
@@ -267,7 +297,7 @@ async function cerca(t) {
 }
 function dopoCantiere() {
   const F = S.flusso;
-  if (S.stato.profilo === "caposquadra" && S.stato.moduli) { F.passi = passiSchede(["3minuti", "checklist"]); F.i = 0; F.schede = {}; return schedaPasso() }
+  if (S.stato.moduli) { F.passi = passiSchede(["3minuti", "checklist"]); F.i = 0; F.schede = {}; return schedaPasso() }
   confermaTimbra();
 }
 
@@ -314,7 +344,7 @@ function firmaVista() {
 /* ---------------- timbratura: fine ---------------- */
 function fineFlusso() {
   const ap = aperta(); S.flusso = { tipo: "fine", cantiereId: ap ? ap.cantiereId : 0, cantiere: ap ? ap.cantiere : "" };
-  if (S.stato.profilo === "caposquadra" && S.stato.moduli && S.stato.moduli.checklist3) { const F = S.flusso; F.passi = passiSchede(["checklist3"]); F.i = 0; F.schede = {}; return schedaPasso() }
+  if (S.stato.moduli && S.stato.moduli.checklist3) { const F = S.flusso; F.passi = passiSchede(["checklist3"]); F.i = 0; F.schede = {}; return schedaPasso() }
   confermaTimbra();
 }
 
@@ -358,7 +388,7 @@ async function timbra() {
 /* ---------------- la mia programmazione: giorno, squadre, documenti, presa in carico, prestazione ---------------- */
 const oggiIso = () => (S.stato && S.stato.oggi) || new Date().toISOString().slice(0, 10);
 const spostaGiorno = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) };
-const chiaveDoc = (sid, x) => x.tipo === "foglio" ? `foglio-${sid}` : x.tipo === "schema" ? `schema-${sid}-${x.id}` : `allegato-${x.id}`;
+const chiaveDoc = (sid, x) => x.tipo === "importante" ? `imp-${x.id}` : x.tipo === "foglio" ? `foglio-${sid}` : x.tipo === "schema" ? `schema-${sid}-${x.id}` : `allegato-${x.id}`;
 /* programmazioni del giorno: oggi e domani sono già nel telefono; gli altri giorni si scaricano (e restano salvati) */
 async function progDati(data, rete = true) {
   const st = S.stato || {}; let L = (st.programmazione || {})[data];
@@ -423,7 +453,7 @@ async function sqVista(sid) {
 async function docVista(sid, msg) {
   const s = await sqCorrente(sid); if (!s) return progVista(); const salvati = new Set((await DB.chiavi("file")).map(String));
   vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>Documenti</h1>${msg ? `<p class="avv"><b>${esc(msg)}</b></p>` : ""}<p class="nota">Apri ogni documento: l'apertura viene registrata (serve per la presa in carico).</p>
-    ${s.documenti.map((x, i) => `<button class="scelta" data-d="${i}" style="${x.aperto ? "border-color:#1d6b3f" : ""}"><b>${x.aperto ? "✔" : x.tipo !== "allegato" ? "🚧" : "📄"} ${esc(x.tipo === "foglio" ? t(x.nome) : x.nome)}</b><span class="nota">${x.aperto ? "aperto" : "da aprire"}${salvati.has(chiaveDoc(sid, x)) ? " · salvato sul telefono" : ""}${!x.file ? " · immagine non disponibile" : ""}</span></button>`).join("") || `<p class="nota">Nessun documento per questa squadra.</p>`}</div>`, "doc");
+    ${s.documenti.map((x, i) => `<button class="scelta" data-d="${i}" style="${x.aperto ? "border-color:#1d6b3f" : ""}"><b>${x.aperto ? "✔" : x.tipo !== "allegato" ? "🚧" : "📄"} ${esc(x.tipo === "foglio" ? t(x.nome) : x.nome)}</b><span class="nota">${x.origine ? esc(t(x.origine)) + " · " : ""}${x.aperto ? "aperto" : "da aprire"}${salvati.has(chiaveDoc(sid, x)) ? " · salvato sul telefono" : ""}${!x.file ? " · immagine non disponibile" : ""}</span></button>`).join("") || `<p class="nota">Nessun documento per questa squadra.</p>`}</div>`, "doc");
   legaIndietro(() => sqVista(sid));
   document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => apriDocumento(s, s.documenti[+b.dataset.d]));
 }
@@ -439,6 +469,7 @@ async function scaricaDocumenti() {
   if (!S.stato || S.scaricando || !S.online) return; S.scaricando = true;
   try {
     const voluti = new Map(); for (const L of Object.values(S.stato.programmazione || {})) for (const s of L) for (const x of s.documenti) if (x.file) voluti.set(chiaveDoc(s.id, x), [s.id, x]);
+    for (const d of (S.stato.importanti || [])) { const x = { tipo: "importante", id: d.id, nome: d.nome }; voluti.set(chiaveDoc(0, x), [0, x]) }   // documenti importanti: sempre sul telefono (anche senza rete)
     const ci = new Set((await DB.chiavi("file")).map(String));
     for (const k of ci) if (!voluti.has(k)) await DB.del("file", k);   // i documenti dei giorni passati si tolgono dal telefono
     for (const [k, [sid, x]] of voluti) if (!ci.has(k)) await scaricaFile(sid, x);
@@ -449,22 +480,67 @@ async function apriDocumento(s, x) {
   let f = await DB.get("file", chiaveDoc(s.id, x));
   if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); f = await scaricaFile(s.id, x) } catch (e) { alert(e instanceof ErrRete ? "Senza rete questo documento non si può scaricare." : e.message); return docVista(s.id) } }
   await segnaAperto(s, x);
+  return apriFile(f, x, chiaveDoc(s.id, x), () => docVista(s.id));
+}
+/* mostra un file salvato sul telefono: foglio HTML e immagini dentro l'app, PDF e altri con l'app del telefono */
+async function apriFile(f, x, chiave, torna) {
   if (f.mime.includes("html")) {   // foglio della segnaletica: si legge dentro l'app (anche senza rete)
-    vista(`<div class="card viewer" style="padding:8px">${indietro(() => docVista(s.id))}<iframe id="fg" class="no-tr" style="width:100%;border:0;min-height:70vh" title=""></iframe></div>`, "foglio");
-    legaIndietro(() => docVista(s.id)); const fr = $("fg"); fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px" } catch (e) { } }; fr.srcdoc = await f.blob.text(); return
+    vista(`<div class="card viewer" style="padding:8px">${indietro(torna)}<iframe id="fg" class="no-tr" style="width:100%;border:0;min-height:70vh" title=""></iframe></div>`, "foglio");
+    legaIndietro(torna); const fr = $("fg"); fr.onload = () => { try { fr.style.height = (fr.contentDocument.documentElement.scrollHeight + 20) + "px" } catch (e) { } }; fr.srcdoc = await f.blob.text(); return
   }
   const FS = NATIVO ? PLUG("Filesystem") : null, FO = NATIVO ? PLUG("FileOpener") : null;
-  if (FS && FO && !f.mime.startsWith("image/") && !f.mime.includes("html")) {   // app installata: il documento si apre con l'app del telefono (lettore PDF)
+  if (FS && FO && !f.mime.startsWith("image/")) {   // app installata: il documento si apre con l'app del telefono (lettore PDF)
     try {
       const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(f.blob) });
-      const w = await FS.writeFile({ path: "doc-" + chiaveDoc(s.id, x) + "-" + f.nome.replace(/[^\w.\-]/g, "_"), data: b64, directory: "CACHE" });
-      await FO.openFile({ path: w.uri, mimeType: f.mime }); return docVista(s.id);
+      const w = await FS.writeFile({ path: "doc-" + chiave + "-" + f.nome.replace(/[^\w.\-]/g, "_"), data: b64, directory: "CACHE" });
+      await FO.openFile({ path: w.uri, mimeType: f.mime }); return torna();
     } catch (e) { }
   }
   const u = URL.createObjectURL(f.blob);
-  if (f.mime.startsWith("image/")) { vista(`<div class="card viewer">${indietro(() => docVista(s.id))}<h2>${esc(x.nome)}</h2><img src="${u}" alt=""></div>`); legaIndietro(() => docVista(s.id)); return }
+  if (f.mime.startsWith("image/")) { vista(`<div class="card viewer">${indietro(torna)}<h2>${esc(x.nome)}</h2><div class="foto" style="grid-template-columns:1fr"><img src="${u}" alt=""></div></div>`); legaIndietro(torna); return }
   const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; if (!f.mime.includes("pdf")) a.download = f.nome; document.body.appendChild(a); a.click(); a.remove();
-  docVista(s.id);
+  torna();
+}
+
+/* ---------------- documenti importanti: sezioni (manuali, ordini di servizio, circolari…), lettura e conferma ---------------- */
+async function impAperti() { return new Set((await kv("impAperti")) || []) }
+function docImpVista() {
+  const st = S.stato, D = st.importanti || [], N = docNuovi(), Z = st.sezioni || [];
+  let h = `<div class="card">${indietro()}<h1>Documenti importanti</h1>${N.length ? `<p class="ko"><b>${esc(t("Leggi i documenti nuovi e conferma di averli letti: prima non puoi usare le altre funzioni dell'app."))}</b></p>` : `<p class="nota">Manuali, ordini di servizio, circolari e comunicazioni dell'azienda.</p>`}</div>`;
+  if (N.length) h += `<div class="card" style="border:2px solid #b3261e"><h2>📢 <span>Da leggere</span></h2>${N.map(d => `<button class="scelta" data-imp="${d.id}"><b>${esc(d.nome)}</b><span class="nota">${esc(((Z.find(z => z.id === d.sezioneId) || {}).nome) || "")} · ${esc(dataTesto(d.condiviso))}</span></button>`).join("")}</div>`;
+  h += Z.map(z => { const L = D.filter(d => d.sezioneId === z.id), n = L.filter(d => N.includes(d)).length;
+    return `<button class="big chiaro" data-sez="${z.id}"><span>📁 <span>${esc(t(z.nome))}</span></span><small>${esc(t(L.length === 1 ? "1 documento" : "{n} documenti", { n: L.length }))}${n ? " · 📢 " + n : ""}</small></button>` }).join("");
+  if (!D.length) h += `<div class="card"><p class="nota">Nessun documento per ora.</p></div>`;
+  vista(h, "imp"); legaIndietro();
+  document.querySelectorAll("[data-sez]").forEach(b => b.onclick = () => docImpSez(+b.dataset.sez));
+  document.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => docImpDoc(+b.dataset.imp, docImpVista));
+}
+function docImpSez(z) {
+  const st = S.stato, N = docNuovi(), L = (st.importanti || []).filter(d => d.sezioneId === z), nome = ((st.sezioni || []).find(x => x.id === z) || {}).nome || "";
+  vista(`<div class="card">${indietro(docImpVista)}<h1 class="no-tr">${esc(t(nome))}</h1>${L.map(d => `<button class="scelta" data-imp="${d.id}" style="${N.includes(d) ? "border:2px solid #b3261e" : ""}"><b>${N.includes(d) ? "📢 " : d.letto ? "✔ " : ""}${esc(d.nome)}</b><span class="nota">${esc(dataTesto(d.condiviso))}${N.includes(d) ? " · " + esc(t("nuovo, da leggere")) : d.letto ? " · " + esc(t("letto il {quando}", { quando: d.letto })) : ""}</span></button>`).join("") || `<p class="nota">Nessun documento.</p>`}</div>`, "impsez");
+  legaIndietro(docImpVista);
+  document.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => docImpDoc(+b.dataset.imp, () => docImpSez(z)));
+}
+async function docImpDoc(id, torna) {
+  const d = (S.stato.importanti || []).find(x => x.id === id); if (!d) return docImpVista();
+  const nuovo = docNuovi().includes(d), aperto = (await impAperti()).has(id), x = { tipo: "importante", id, nome: d.nome }, salvato = !!(await DB.get("file", chiaveDoc(0, x)));
+  vista(`<div class="card">${indietro(torna)}<h1>${esc(d.nome)}</h1>${d.descrizione ? `<p>${esc(d.descrizione)}</p>` : ""}<p class="nota">${esc(t("Pubblicato il {data}", { data: dataTesto(d.condiviso) }))}${salvato ? " · " + esc(t("salvato sul telefono")) : ""}</p>
+    <button class="big" id="apri">📄 Apri il documento</button>
+    ${nuovo ? `<button class="big verde" id="letto" ${aperto ? "" : `style="opacity:.6"`}>✅ Ho letto e compreso<small>${esc(t(aperto ? "conferma la lettura" : "prima apri il documento"))}</small></button>` : d.letto ? `<p class="ok">✔ ${esc(t("Hai confermato la lettura il {quando}.", { quando: d.letto }))}</p>` : `<p class="ok">✔ ${esc(t("Lettura confermata: in attesa di rete per inviarla."))}</p>`}</div>`, "impdoc");
+  legaIndietro(torna);
+  $("apri").onclick = async () => {
+    let f = await DB.get("file", chiaveDoc(0, x));
+    if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); f = await scaricaFile(0, x) } catch (e) { alert(e instanceof ErrRete ? "Senza rete questo documento non si può scaricare." : e.message); return docImpDoc(id, torna) } }
+    const A = await impAperti(); A.add(id); await kv("impAperti", [...A]);
+    apriFile(f, x, chiaveDoc(0, x), () => docImpDoc(id, torna));
+  };
+  const l = $("letto"); if (l) l.onclick = async () => {
+    if (!(await impAperti()).has(id)) { alert("Prima apri il documento e leggilo."); return }
+    if (!(await conferma("Confermi di aver letto e compreso il documento?", "Sì, confermo", "No"))) return;
+    await accoda({ tipo: "lettura", quando: new Date().toISOString(), dati: { allegatoId: id } }); sincronizza();
+    if (docNuovi().length) return docImpVista();
+    alert("Grazie: hai letto tutti i documenti nuovi."); home();
+  };
 }
 const RUOLI = { preposto: "preposto", primo_soccorso: "primo soccorso", antincendio: "antincendio" };
 async function membriVista(sid) {
@@ -742,19 +818,19 @@ async function storicoVista() {
 /* ---------------- telefono e aiuto ---------------- */
 async function impostazioniVista() {
   const st = S.stato;
-  vista(`<div class="card">${indietro()}<h1>Telefono e aiuto</h1><p><span class="nota">Utente</span><br><b>${esc(st.dipendente.nome)}</b> · ${esc(st.profilo)}</p><p><span class="nota">Azienda</span><br>${esc(st.dipendente.azienda)}</p>
+  vista(`<div class="card">${indietro()}<h1>Telefono e aiuto</h1><p><span class="nota">Utente</span><br><b>${esc(st.dipendente.nome)}</b>${st.profilo ? " · " + esc(t(st.profilo)) : ""}<br><span class="nota no-tr">${esc(st.utente || "")}</span></p><p><span class="nota">Azienda</span><br>${esc(st.dipendente.azienda)}</p>
     <p><span class="nota">App</span><br>versione ${VERSIONE}${NATIVO ? " · " + esc(CAP.getPlatform()) : " · dal browser"}</p>
     <p><span class="nota">Posizione</span><br>${st.gps && st.gps.periodico ? esc(t("alla timbratura di inizio e di fine e, mentre lavori, ogni {ore} ore. Fuori dal lavoro mai.", { ore: ore(st.gps.ore) })) : "solo alla timbratura di inizio e di fine."}</p>
-    <button class="btn" id="agg">Aggiorna i dati adesso</button>${(st.lingue || []).length > 1 ? `<button class="btn chiaro" id="lng">${esc(t("🌐 Lingua"))} · <span class="no-tr">${esc(((st.lingue || []).find(x => x.codice === L.cod) || {}).nativo || "Italiano")}</span></button>` : ""}<button class="btn chiaro" id="pin">Cambia il PIN</button><button class="btn rosso" id="esci">Disattiva l'app su questo telefono</button></div>`);
+    <button class="btn" id="agg">Aggiorna i dati adesso</button>${(st.lingue || []).length > 1 ? `<button class="btn chiaro" id="lng">${esc(t("🌐 Lingua"))} · <span class="no-tr">${esc(((st.lingue || []).find(x => x.codice === L.cod) || {}).nativo || "Italiano")}</span></button>` : ""}<button class="btn chiaro" id="pin">Cambia il PIN</button><button class="btn chiaro" id="pwd">Cambia la password</button><button class="btn rosso" id="esci">Esci dall'app su questo telefono</button></div>`);
   legaIndietro();
   $("agg").onclick = async () => { $("agg").textContent = t("Aggiorno…"); await aggiorna(); if (S.token && S.stato) impostazioniVista() };
-  $("pin").onclick = () => pinVista("nuovo");
+  $("pin").onclick = () => pinVista("nuovo"); $("pwd").onclick = () => passwordVista(null, impostazioniVista, impostazioniVista);
   if ($("lng")) $("lng").onclick = () => linguaVista(impostazioniVista);
   $("esci").onclick = async () => {
     const n = S.coda.filter(x => x.stato !== "errore").length;
-    if (!(await conferma(n ? t("Ci sono {n} azioni non ancora inviate che andranno perse. Disattivare comunque?", { n }) : "Disattivare l'app su questo telefono? Per riattivarla servirà un nuovo codice.", "Disattiva", "Annulla"))) return;
+    if (!(await conferma(n ? t("Ci sono {n} azioni non ancora inviate che andranno perse. Uscire comunque?", { n }) : "Uscire dall'app su questo telefono? Per rientrare serviranno utente e password.", "Esci", "Annulla"))) return;
     try { await api("app_esci", { body: {} }) } catch (x) { }
-    disattivato("App disattivata su questo telefono.");
+    disattivato("Sei uscito dall'app su questo telefono.");
   };
 }
 

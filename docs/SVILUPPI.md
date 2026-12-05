@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v185 — 05/12/2026 — Utenti dell'app e ruoli solo app, documenti importanti, tipi negli allegati delle anagrafiche (schema 116)
+
+- `lib/app.php`: `app_tabelle_4` (v116); `app_funzioni`/`app_puo`/`app_richiedi` dai permessi `app_*` del ruolo dell'utente collegato; `utente_solo_app`; `app_accedi` (utente e password, token del dispositivo con `utente_id`) al posto di `app_attiva`; `app_password`; `app_dispositivo` richiede l'utente; documenti importanti (`app_doc_importanti`, `app_doc_condividi`, `app_doc_letture`, evento `lettura` in `app_sync`, `app_allegato&tipo=importante`).
+- `lib/core.php`: funzioni `app_*` (tipo `app`, Sì/No) e `app_condividi` in `FUNZIONI_STRADE`; default per caposquadra/operaio.
+- `lib/segnaletica.php`: `sq_allegati_squadra`/`sq_allegato_squadra` (allegati della squadra + cantiere, AQ, attuativo, ODL e collegati da `allegati_link`), usati da `sg_da_aprire`, `prog_apri`, `app_apertura`, `app_allegato`.
+- `lib/squadre.php`: `ALL_TIPI_ARCHIVIO`, `all_tipi`, `all_tipo_valido`, `app_condivisione`.
+- `api.php`: login bloccato per gli utenti solo app; email non obbligatoria per gli utenti solo app; `acc_*` con `solo_app`; `appu_*` (Utenti dell'app) al posto di `appdisp_*`; `appdoc_condividi`, `appdoc_letture`; `all_elenco`/`all_tipo`/`allegato_carica` con i tipi delle anagrafiche e `appSezioneId`; gestione documentale con `appSezioneId`.
+- Gestionale: vista `apputenti`; colonna «Solo app» e righe 📱 in Ruoli e permessi; tendine Tipo e 📱 nei riquadri dei documenti; scheda del dipendente senza caposquadra, link e codice.
+- App 1.5.0: accesso con utente e password, cambio password, home per funzioni, documenti importanti con blocco, origine dei documenti della squadra; traduzioni `strumenti/traduzioni-app/*_v185.py`.
+
 ### v184 — 05/12/2026 — App 1.4.1: foto grandi e visore (schema 115)
 
 - `app/app.css`: `.foto` griglia a 2 colonne, immagini 4:3; `#visore`. `app/app.js`: `visore(U,i)` (pointer events: pinch, pan, doppio tocco, swipe), click delegato su `.foto img`. Cache `igsa-app-7`, `?v=` css 4 / js 7.
@@ -968,6 +978,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v185 | 05/12/2026 | 116 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v184 | 05/12/2026 | 115 | app/app.css, app/app.js, app/index.html, app/sw.js |
 | v183 | 05/12/2026 | 115 | assets/app.css, assets/app.js, index.html, lib/core.php |
 | v182 | 05/12/2026 | 115 | api.php, assets/app.js, index.html, lib/core.php, lib/squadre.php |

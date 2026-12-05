@@ -123,6 +123,9 @@ case 'app_diagnosi':
         'errori' => $pdo->query("SELECT ts, utente, LEFT(dettaglio, 300) d FROM registro WHERE azione = 'errore' AND (dettaglio LIKE 'app\\_%' OR ts > UTC_TIMESTAMP() - INTERVAL 1 DAY) ORDER BY id DESC LIMIT 20")->fetchAll(),
         'registro' => $pdo->query("SELECT ts, utente, azione, LEFT(dettaglio, 120) d FROM registro WHERE azione LIKE 'app\\_%' OR azione LIKE 'anomalia%' ORDER BY id DESC LIMIT 15")->fetchAll(),
         'cittadinanze' => $pdo->query("SELECT t.id, t.azienda_id, t.valore, COUNT(d.id) n FROM str_tabelle t LEFT JOIN dipendenti d ON d.cittadinanza_id = t.id AND d.stato = 'in_forza' WHERE t.tipo = 'cittadinanza' GROUP BY t.id ORDER BY n DESC")->fetchAll(),
+        'conteggi' => $pdo->query("SELECT (SELECT COUNT(*) FROM dipendenti_divisioni WHERE caposquadra = 1) capi, (SELECT COUNT(*) FROM dipendenti WHERE utente_id IS NOT NULL) dip_utente, (SELECT COUNT(*) FROM dipendenti WHERE stato = 'in_forza') in_forza,
+            (SELECT GROUP_CONCAT(CONCAT(ruolo, ':', n)) FROM (SELECT ruolo, COUNT(*) n FROM utenti_accessi GROUP BY ruolo) x) ruoli, (SELECT COUNT(*) FROM dipendenti WHERE email <> '') con_email")->fetch(),
+        'utentiApp' => $pdo->query("SELECT u.username, u.attivo, u.ultimo_accesso, a.ruolo, (SELECT GROUP_CONCAT(x.ruolo) FROM utenti_accessi x WHERE x.utente_id = u.id) tutti FROM utenti u JOIN utenti_accessi a ON a.utente_id = u.id WHERE a.ruolo IN ('caposquadra', 'operaio')")->fetchAll(),
         'squadre' => $pdo->query("SELECT s.id, s.data, s.stato, m.dipendente_id, m.ruoli FROM v_str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id WHERE m.dipendente_id IN (SELECT dipendente_id FROM app_dispositivi) AND s.data >= CURDATE() - INTERVAL 3 DAY ORDER BY s.data")->fetchAll()]);
 
 case 'diagnosi':

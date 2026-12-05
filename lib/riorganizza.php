@@ -160,6 +160,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 113) app_tabelle_2($pdo, $T);   // v113: invii dell'app già ricevuti (prestazioni create senza rete: una volta sola)
     if ($v < 114) app_tabelle_3($pdo, $T);   // v114: lingue, lingua di ogni cittadinanza, lingua scelta sul telefono
     if ($v < 115) prg_tabelle($pdo, $T);   // v115: la programmazione della squadra è un documento (testata in md_teste, tipo PRG), versioni congelate, tipi di allegato foto pre/post
+    if ($v < 116) app_tabelle_4($pdo, $T);   // v116: accesso all'app con utente e password, ruoli solo app, funzioni dell'app per ruolo, documenti importanti
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -515,7 +516,7 @@ function riorg_1e(PDO $pdo): void
 
 /* ---------------- fase 1C: dipendenti (persona unica per azienda) ---------------- */
 /** Colonne che dipendono dalla coppia persona-divisione (in dipendenti_divisioni). */
-const DIP_COLONNE_DIV = ['area_id', 'caposquadra'];
+const DIP_COLONNE_DIV = ['area_id'];
 
 /** Divide «ROSSI MARIO» in cognome e nome: con il codice fiscale si sceglie il punto in cui le lettere del cognome corrispondono; altrimenti l'ultima parola è il nome. */
 function riorg_dividi_nome(string $nominativo, ?string $cf): array
@@ -579,7 +580,9 @@ function riorg_1c(PDO $pdo, string $T): void
 /** Viste per divisione: le persone abbinate alla divisione con i dati della coppia persona-divisione (si leggono come una tabella). */
 function riorg_viste_dipendenti(PDO $pdo): void
 {
-    $pdo->exec("CREATE OR REPLACE VIEW v_dipendenti_strade AS SELECT d.*, dd.area_id, dd.caposquadra, dd.divisione_id FROM dipendenti d JOIN dipendenti_divisioni dd ON dd.dipendente_id = d.id
+    // caposquadra (v116): non è più un campo della persona, viene dal ruolo dell'utente collegato (funzione dell'app «app_prestazione» nei permessi del ruolo)
+    $pdo->exec("CREATE OR REPLACE VIEW v_dipendenti_strade AS SELECT d.*, dd.area_id, (SELECT COUNT(*) > 0 FROM utenti u JOIN utenti_accessi ua ON ua.utente_id = u.id JOIN permessi_div p ON p.divisione_id = ua.divisione_id AND p.ruolo = ua.ruolo
+        WHERE u.id = d.utente_id AND u.attivo = 1 AND ua.divisione_id = dd.divisione_id AND p.funzione = 'app_prestazione' AND p.livello = 'M') AS caposquadra, dd.divisione_id FROM dipendenti d JOIN dipendenti_divisioni dd ON dd.dipendente_id = d.id
         JOIN divisioni dv ON dv.id = dd.divisione_id AND dv.codice = 'strade'");
     $pdo->exec("CREATE OR REPLACE VIEW v_dipendenti_facility AS SELECT d.*, (d.stato = 'in_forza') attivo, dd.area_id, dd.divisione_id FROM dipendenti d JOIN dipendenti_divisioni dd ON dd.dipendente_id = d.id
         JOIN divisioni dv ON dv.id = dd.divisione_id AND dv.codice = 'facility'");

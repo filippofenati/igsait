@@ -41,7 +41,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['appdisp_dati', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -98,6 +98,7 @@ case 'login':
     if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) {
         db()->prepare('UPDATE utenti SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
     }
+    if (utente_solo_app($u)) errore('Il tuo utente entra solo dall\'app «IGSA lavoro» sul telefono, non dal gestionale.', 403);
     // secondo fattore: codice via email (salvo dispositivo ricordato)
     if (due_fattori_attivo()) {
         if (dispositivo_fidato((int)$u['id'])) { completa_login($u, $user); }
@@ -1086,7 +1087,7 @@ case 'allegato_carica':
             'text/plain' => 'txt', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'application/octet-stream' => 'bin'];
     }
     elseif (allegato_extra_richiedi($u, $tipo, $ref, 'M')) {
-        $tipoAll = isset(ALL_TIPI_LAVORI[$tipo]) ? tipo_documento_valido($_POST['tipoAllegato'] ?? 0, FOTO_AMBITO) : null;   // programmazione e prestazione: documento o foto dei lavori
+        $tipoAll = all_tipi($tipo) ? all_tipo_valido($tipo, $_POST['tipoAllegato'] ?? 0) : null;   // tipo di documento (anagrafiche: categorie dei documenti; programmazione e prestazione: foto dei lavori)
         $ammessi = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/heic' => 'heic', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx', 'application/msword' => 'doc',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx', 'application/vnd.ms-excel' => 'xls', 'application/vnd.ms-excel.sheet.macroEnabled.12' => 'xlsm',
             'message/rfc822' => 'eml', 'application/vnd.ms-outlook' => 'msg', 'application/CDFV2' => 'msg', 'text/plain' => 'txt', 'text/csv' => 'csv', 'application/zip' => 'zip', 'application/x-zip-compressed' => 'zip',
@@ -1111,6 +1112,7 @@ case 'allegato_carica':
         db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute(array_merge([$tipo, $ref, $nomeOk, $file, $mime, (int)$files['size'][$i], $u['username'], $tipoAll, $ord], all_ctx($tipo)));
         $nuovi[] = (int)db()->lastInsertId();
+        if ((int)($_POST['appSezioneId'] ?? 0) && puo($u, 'app_condividi', 'M')) app_doc_condividi($u, end($nuovi), (int)$_POST['appSezioneId']);
         $salvati++;
     }
     if ($tipo === 'documento') {   // metadati e collegamenti indicati nel caricamento
@@ -2555,7 +2557,8 @@ case 'acc_utente_salva':
     $nome = testo($in['nome'] ?? '', 120, false, 'Nome');
     $email = testo($in['email'] ?? '', 160, false, 'Email');
     if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) errore('Email non valida.');
-    if (due_fattori_attivo() && $email === '') errore('Con l\'accesso a due fattori attivo l\'email è obbligatoria: il codice di accesso viene inviato lì.');
+    $soloApp = !empty($in['accessi']) && !array_filter((array)$in['accessi'], fn($x) => ($x['ruolo'] ?? '') !== '' && !in_array($x['ruolo'], ruoli_solo_app((int)($x['divisioneId'] ?? 0)), true)) && empty($in['adminGenerale']) && empty($in['adminAziende']);
+    if (due_fattori_attivo() && $email === '' && !$soloApp) errore('Con l\'accesso a due fattori attivo l\'email è obbligatoria: il codice di accesso viene inviato lì (non serve solo per gli utenti che entrano dall\'app).');
     if ($email !== '') { $st = db()->prepare('SELECT username FROM utenti WHERE LOWER(email) = LOWER(?) AND id <> ?'); $st->execute([$email, (int)($in['id'] ?? 0)]);
         if ($x = $st->fetchColumn()) errore("L'email $email è già usata dall'utente $x: ogni utente deve avere la sua (lì arriva il codice di accesso)."); }
     $attivo = empty($in['attivo']) ? 0 : 1;
@@ -2634,7 +2637,8 @@ case 'acc_permessi':
     $st = db()->prepare('SELECT ruolo, COUNT(*) n FROM utenti_accessi WHERE divisione_id = ? GROUP BY ruolo'); $st->execute([$d['id']]);
     $nUt = array_column($st->fetchAll(), 'n', 'ruolo');
     $ruoli = [];
-    foreach (ruoli_div((int)$d['id']) as $c => $n) $ruoli[] = ['codice' => $c, 'nome' => $n, 'utenti' => (int)($nUt[$c] ?? 0)];
+    $SA = colonna_esiste('ruoli_div', 'solo_app') ? ruoli_solo_app((int)$d['id']) : [];
+    foreach (ruoli_div((int)$d['id']) as $c => $n) $ruoli[] = ['codice' => $c, 'nome' => $n, 'utenti' => (int)($nUt[$c] ?? 0), 'soloApp' => in_array($c, $SA, true) ? 1 : 0];
     json_out(['divisione' => ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome']], 'funzioni' => $f, 'elencoRuoli' => $ruoli,
         'ruoli' => ruoli_div((int)$d['id']), 'permessi' => (object)permessi_div((int)$d['id'])]);
 
@@ -2646,15 +2650,16 @@ case 'acc_ruolo_salva':
     $cod = (string)($in['codice'] ?? '');
     $R = ruoli_div((int)$d['id']);
     foreach ($R as $c => $n) if ($c !== $cod && mb_strtolower($n) === mb_strtolower($nome)) errore("Esiste già un ruolo chiamato \"$nome\" in questa divisione.");
+    $soloApp = empty($in['soloApp']) ? 0 : 1;
     if ($cod !== '') {
         if (!isset($R[$cod])) errore('Ruolo non trovato.', 404);
-        db()->prepare('UPDATE ruoli_div SET nome = ? WHERE divisione_id = ? AND codice = ?')->execute([$nome, $d['id'], $cod]);
+        db()->prepare('UPDATE ruoli_div SET nome = ?, solo_app = ? WHERE divisione_id = ? AND codice = ?')->execute([$nome, $soloApp, $d['id'], $cod]);
     } else {
         $base = trim(substr(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $nome) ?: $nome)), 0, 16), '_') ?: 'ruolo';
         if ($base === 'admin') $base = 'admin_div';
         $cod = $base; $i = 2;
         while (isset($R[$cod])) $cod = substr($base, 0, 16) . $i++;
-        db()->prepare('INSERT INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, 90)')->execute([$d['id'], $cod, $nome]);
+        db()->prepare('INSERT INTO ruoli_div (divisione_id, codice, nome, ordine, solo_app) VALUES (?, ?, ?, 90, ?)')->execute([$d['id'], $cod, $nome, $soloApp]);
         $ins = db()->prepare("INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, 'N')");
         foreach (array_keys(funzioni_div($d['codice'])) as $f) $ins->execute([$d['id'], $cod, $f]);   // un ruolo nuovo parte senza accessi
     }
@@ -2689,7 +2694,7 @@ case 'acc_permessi_salva':
             $FD = funzioni_div($d['codice']);
             if (!isset($FD[$f])) continue;
             if (!in_array($l, ['N', 'L', 'M'], true)) errore('Livello non valido.');
-            if ($FD[$f][1] === 'azione' && $l === 'L') $l = 'N';
+            if ($FD[$f][1] !== 'sezione' && $l === 'L') $l = 'N';   // azioni e funzioni dell'app: Sì/No
             $ins->execute([$d['id'], $r, $f, $l]);
         }
     }
@@ -2704,7 +2709,8 @@ case 'acc_ruoli_copia':
     $a = acc_divisione($u, (int)($in['daId'] ?? 0)); $b = acc_divisione($u, (int)($in['aId'] ?? 0));
     if ($a['codice'] !== $b['codice']) errore('Si copiano ruoli e permessi solo tra divisioni dello stesso tipo.');
     $pdo = db(); $pdo->beginTransaction();
-    foreach (ruoli_div((int)$a['id']) as $c => $n) $pdo->prepare('INSERT INTO ruoli_div (divisione_id, codice, nome, ordine) VALUES (?, ?, ?, 90) ON DUPLICATE KEY UPDATE nome = VALUES(nome)')->execute([$b['id'], $c, $n]);
+    $SA = ruoli_solo_app((int)$a['id']);
+    foreach (ruoli_div((int)$a['id']) as $c => $n) $pdo->prepare('INSERT INTO ruoli_div (divisione_id, codice, nome, ordine, solo_app) VALUES (?, ?, ?, 90, ?) ON DUPLICATE KEY UPDATE nome = VALUES(nome), solo_app = VALUES(solo_app)')->execute([$b['id'], $c, $n, in_array($c, $SA, true) ? 1 : 0]);
     $ins = $pdo->prepare('INSERT INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE livello = VALUES(livello)');
     foreach (permessi_div((int)$a['id']) as $r => $fs) foreach ($fs as $f => $l) $ins->execute([$b['id'], $r, $f, $l]);
     $pdo->commit();
@@ -2983,6 +2989,9 @@ case 'doc_salva':
     $pdo->prepare('UPDATE allegati SET categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
         ->execute([$cat, testo($in['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($in['dataDoc'] ?? '', 'Data del documento'), data_iso($in['scadenza'] ?? '', 'Scadenza'), $id]);
     allegati_link_salva($id, $in['link'] ?? [], $E['oggetti']);
+    if (array_key_exists('appSezioneId', $in) && puo($u, 'app_condividi', 'M') && tabella_esiste('app_documenti')) {
+        $prima = (int)db()->query("SELECT sezione_id FROM app_documenti WHERE allegato_id = $id")->fetchColumn();
+        if ($prima !== (int)$in['appSezioneId']) app_doc_condividi($u, $id, (int)$in['appSezioneId']); }
     $pdo->commit();
     registra('documento_salva', "documento $id");
     json_out(['ok' => true]);
@@ -4520,7 +4529,7 @@ case 'str_dip_salva':
         'mansione_id' => $t('mansioneId', 'mansione'), 'dettagli_mansione' => $det, 'alloggio_id' => $al, 'area_id' => $area,
         'taglia_scarpe_id' => $t('tagliaScarpeId', 'taglia_scarpe'), 'taglia_giubbotto_id' => $t('tagliaGiubbottoId', 'taglia_giubbotto'), 'taglia_maglia_id' => $t('tagliaMagliaId', 'taglia_maglia'), 'taglia_pantaloni_id' => $t('tagliaPantaloniId', 'taglia_pantaloni'),
         'stato' => isset(STR_DIP_STATI[$in['stato'] ?? '']) ? $in['stato'] : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
-        'caposquadra' => empty($in['caposquadra']) ? 0 : 1, 'timbra_fisso' => empty($in['timbraFisso']) ? 0 : 1, 'timbra_luogo' => testo($in['timbraLuogo'] ?? '', 150, false, 'Luogo di timbratura'),
+        'timbra_fisso' => empty($in['timbraFisso']) ? 0 : 1, 'timbra_luogo' => testo($in['timbraLuogo'] ?? '', 150, false, 'Luogo di timbratura'),
         'timbra_lat' => numero_o_null($in['timbraLat'] ?? null, 'Latitudine', 90), 'timbra_lon' => numero_o_null($in['timbraLon'] ?? null, 'Longitudine', 180), 'utente_id' => (function () use ($in) { $x = (int)($in['utenteId'] ?? 0); if (!$x) return null;
             $st = db()->prepare('SELECT 1 FROM utenti_aziende WHERE utente_id = ? AND azienda_id = ?'); $st->execute([$x, AZ()]); if (!$st->fetch()) errore('Utente non valido.'); return $x; })(),
         'indirizzo' => testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'), 'cap' => testo($in['cap'] ?? '', 10, false, 'CAP'), 'comune' => testo($in['comune'] ?? '', 100, false, 'Comune'), 'provincia' => strtoupper(testo($in['provincia'] ?? '', 4, false, 'Provincia'))];
@@ -5080,11 +5089,12 @@ case 'tb_registra':
         if ($tipo === 'inizio' && $prog && $kid && !in_array($kid, array_column($prog, 'id'), true)) errore('Oggi sei programmato su: ' . implode(', ', array_column($prog, 'codice')) . '. Scegli uno di questi cantieri.');
         $lat = isset($in['lat']) && is_numeric($in['lat']) ? (float)$in['lat'] : null; $lon = isset($in['lon']) && is_numeric($in['lon']) ? (float)$in['lon'] : null;
         $sch = (array)($in['schede'] ?? []);
-        if ($tipo === 'inizio' && (int)$d['caposquadra'] && (empty($sch['3minuti']) || empty($sch['checklist']))) errore('Il caposquadra deve compilare le schede «3 minuti per la sicurezza» e la checklist prima di iniziare.');
+        $sic = app_puo($d, 'sicurezza');
+        if ($tipo === 'inizio' && $sic && (empty($sch['3minuti']) || empty($sch['checklist']))) errore('Il caposquadra deve compilare le schede «3 minuti per la sicurezza» e la checklist prima di iniziare.');
         $pdo = db(); $pdo->beginTransaction();
         $t = tb_registra($d, $kid, $tipo, $lat, $lon, isset($in['prec']) && is_numeric($in['prec']) ? (int)$in['prec'] : null, 'link', 'link:' . $d['id']);
-        if ($tipo === 'inizio' && (int)$d['caposquadra']) { foreach (['3minuti', 'checklist'] as $mod) sic_salva($d, $kid, (int)$t['id'], $mod, (array)$sch[$mod], (string)($sch['firma'] ?? '')); }
-        if ($tipo === 'fine' && (int)$d['caposquadra'] && !empty($in['fase3']) && empty($in['fase3']['salta'])) sic_salva($d, $kid, (int)$t['id'], 'checklist3', (array)$in['fase3'], trim($d['cognome'] . ' ' . $d['nome']));
+        if ($tipo === 'inizio' && $sic) { foreach (['3minuti', 'checklist'] as $mod) sic_salva($d, $kid, (int)$t['id'], $mod, (array)$sch[$mod], (string)($sch['firma'] ?? '')); }
+        if ($tipo === 'fine' && $sic && !empty($in['fase3']) && empty($in['fase3']['salta'])) sic_salva($d, $kid, (int)$t['id'], 'checklist3', (array)$in['fase3'], trim($d['cognome'] . ' ' . $d['nome']));
         $pdo->commit();
         // meteo dei documenti prestazione del caposquadra con la posizione della timbratura
         if ($tipo === 'inizio' && (int)$d['caposquadra'] && $kid && $lat !== null) foreach (db()->query('SELECT id FROM v_str_prestazioni WHERE cantiere_id = ' . $kid . " AND data = '" . pr_oggi() . "' AND caposquadra_id = " . (int)$d['id'])->fetchAll(PDO::FETCH_COLUMN) as $pid) str_prestazione_meteo((int)$pid, 'timbratura');
@@ -5093,10 +5103,10 @@ case 'tb_registra':
     }
     $K = tb_recenti((int)$d['id']);   // cantieri recenti: timbrature e documenti prestazione degli ultimi 30 giorni
     $kn = fn($id) => $id ? (string)db()->query('SELECT codice FROM v_cantieri_strade WHERE id = ' . (int)$id)->fetchColumn() : '';
-    json_out(['dipendente' => ['nome' => trim($d['cognome'] . ' ' . $d['nome']), 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'], 'caposquadra' => (int)$d['caposquadra']],
+    json_out(['dipendente' => ['nome' => trim($d['cognome'] . ' ' . $d['nome']), 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'], 'caposquadra' => app_puo($d, 'sicurezza') ? 1 : 0],
         'aperta' => $aperta ? ['ora' => pr_locale($aperta['quando'], 'H:i'), 'cantiereId' => (int)($aperta['cantiere_id'] ?? 0), 'cantiere' => $aperta['codice'] ?? ''] : null,
         'oggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $oggi),
-        'squadre' => tb_squadre((int)$d['id']), 'cantieri' => $prog ?: $K, 'programmati' => $prog ? 1 : 0, 'ultimo' => ($prog ?: $K)[0]['id'] ?? 0, 'moduli' => (int)$d['caposquadra'] ? sic_moduli() : null,
+        'squadre' => tb_squadre((int)$d['id']), 'cantieri' => $prog ?: $K, 'programmati' => $prog ? 1 : 0, 'ultimo' => ($prog ?: $K)[0]['id'] ?? 0, 'moduli' => app_puo($d, 'sicurezza') ? sic_moduli() : null,
         'precompila' => ['3minuti' => ['societa' => nome_azienda($az), 'esecutrice' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto'], 'checklist' => ['impresa' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto']]]);
 
 case 'tb_allegato':
@@ -5113,22 +5123,69 @@ case 'tb_anomalia':
     $d = tb_dipendente((string)($_GET['t'] ?? ''));
     json_out(['ok' => true] + tb_anomalia_salva($d, $_POST, $_FILES['file'] ?? null, 'link:' . trim($d['cognome'] . ' ' . $d['nome'])));
 
-case 'appdisp_dati':
-case 'appdisp_codice':
-case 'appdisp_revoca':
-    // app degli operai dalla scheda del dipendente: codice di attivazione del telefono, telefoni attivati, disattivazione
-    $u = str_richiedi(); $in = $metodo === 'POST' ? input() : $_GET;
-    if (!puo($u, 'str_personale', 'M') && !puo($u, 'str_controlroom', 'M')) errore('Non hai i permessi.', 403);
-    if ($a === 'appdisp_revoca') {
-        $x = db()->query('SELECT * FROM app_dispositivi WHERE id = ' . (int)($in['id'] ?? 0) . ' AND azienda_id = ' . AZ())->fetch(); if (!$x) errore('Telefono non trovato.', 404);
-        str_dip_visibile($u, (int)$x['dipendente_id']);
-        db()->prepare('UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = ? WHERE id = ? AND revocato IS NULL')->execute([$u['username'], $x['id']]);
-        registra('app_revoca', "dispositivo {$x['id']} dipendente {$x['dipendente_id']}"); json_out(['ok' => true] + app_dispositivi_json((int)$x['dipendente_id']));
+case 'appu_dati':
+case 'appu_crea':
+case 'appu_ruolo':
+case 'appu_password':
+case 'appu_attivo':
+case 'appu_revoca':
+    // Amministrazione › Utenti dell'app: dipendenti in forza della divisione stradale con utente, ruolo e telefono; creazione dell'utente con password provvisoria
+    $me = richiedi_amministratore(); $in = $metodo === 'POST' ? input() : $_GET;
+    $d = acc_divisione($me, (int)($in['divisione'] ?? $in['divisioneId'] ?? 0)); if ($d['codice'] !== 'strade') errore('L\'app è della divisione Strade e autostrade.');
+    $div = (int)$d['id']; $az = (int)$d['azienda_id']; $R = ruoli_div($div); $SA = ruoli_solo_app($div); $P = permessi_div($div);
+    $appR = array_values(array_filter(array_keys($R), fn($c) => (bool)array_filter(array_keys(FUNZIONI_STRADE), fn($f) => str_starts_with($f, 'app_') && FUNZIONI_STRADE[$f][1] === 'app' && ($P[$c][$f] ?? 'N') === 'M')));
+    $dipDi = function (int $id) use ($div) { $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE id = ? AND divisione_id = ?"); $st->execute([$id, $div]); return $st->fetch() ?: errore('Dipendente non trovato.', 404); };
+    $utDi = function (int $id) use ($az) { $st = db()->prepare('SELECT u.* FROM utenti u JOIN dipendenti d ON d.utente_id = u.id WHERE u.id = ? AND d.azienda_id = ?'); $st->execute([$id, $az]); return $st->fetch() ?: errore('Utente non trovato.', 404); };
+    if ($a === 'appu_crea') {
+        $x = $dipDi((int)($in['dipendenteId'] ?? 0)); if ($x['stato'] !== 'in_forza') errore('Il dipendente non è in forza.');
+        if ($x['utente_id']) errore('Il dipendente ha già un utente: cambia il ruolo o crea una nuova password.');
+        $r = (string)($in['ruolo'] ?? ''); if (!in_array($r, $appR, true)) errore('Scegli un ruolo con le funzioni dell\'app (es. Operaio, Caposquadra).');
+        $un = app_username($x['cognome'], $x['nome']); $pw = app_password_provvisoria(); $pdo = db(); $pdo->beginTransaction();
+        $pdo->prepare("INSERT INTO utenti (username, nome, email, ruolo, attivo, password_hash, cambio_password) VALUES (?, ?, '', 'utente', 1, ?, 1)")->execute([$un, mb_substr(trim($x['cognome'] . ' ' . $x['nome']), 0, 120), password_hash($pw, PASSWORD_DEFAULT)]);
+        $uid = (int)$pdo->lastInsertId();
+        $pdo->prepare('INSERT INTO utenti_accessi (utente_id, divisione_id, ruolo, area_id, sola_lettura) VALUES (?, ?, ?, ?, 0)')->execute([$uid, $div, $r, $x['area_id'] ?: null]);
+        $pdo->prepare('INSERT IGNORE INTO utenti_aziende (utente_id, azienda_id, admin) VALUES (?, ?, 0)')->execute([$uid, $az]);
+        $pdo->prepare('UPDATE dipendenti SET utente_id = ? WHERE id = ?')->execute([$uid, $x['id']]);
+        $pdo->commit(); registra('appu_crea', "$un ({$x['cognome']} {$x['nome']}) ruolo $r");
+        json_out(['ok' => true, 'username' => $un, 'password' => $pw, 'nome' => trim($x['cognome'] . ' ' . $x['nome']), 'telefono' => ev_telefono((string)$x['telefono']), 'url' => ev_url() . 'app/']);
     }
-    $d = str_dip_visibile($u, (int)($in['id'] ?? 0));
-    if ($a === 'appdisp_dati') json_out(app_dispositivi_json((int)$d['id']) + ['url' => ev_url() . 'app/']);
-    $c = app_codice_nuovo($d, $u['username']); registra('app_codice', "dipendente {$d['id']}"); ev_url_salva();
-    json_out(['ok' => true] + $c + app_dispositivi_json((int)$d['id']) + ['url' => ev_url() . 'app/', 'telefono' => ev_telefono((string)$d['telefono']), 'nome' => trim($d['cognome'] . ' ' . $d['nome'])]);
+    if ($a === 'appu_ruolo') {
+        $u = $utDi((int)($in['utenteId'] ?? 0)); $r = (string)($in['ruolo'] ?? '');
+        if (!in_array($r, $appR, true)) errore('Scegli un ruolo con le funzioni dell\'app.');
+        if (!utente_solo_app($u)) errore('Questo utente entra anche nel gestionale: cambia il suo ruolo in Utenti e accessi.');
+        $st = db()->prepare('SELECT area_id FROM dipendenti_divisioni WHERE dipendente_id = (SELECT id FROM dipendenti WHERE utente_id = ? LIMIT 1) AND divisione_id = ?'); $st->execute([$u['id'], $div]);
+        db()->prepare('INSERT INTO utenti_accessi (utente_id, divisione_id, ruolo, area_id, sola_lettura) VALUES (?, ?, ?, ?, 0) ON DUPLICATE KEY UPDATE ruolo = VALUES(ruolo)')->execute([$u['id'], $div, $r, $st->fetchColumn() ?: null]);
+        registra('appu_ruolo', "{$u['username']} ruolo $r"); json_out(['ok' => true]);
+    }
+    if ($a === 'appu_password') {
+        $u = $utDi((int)($in['utenteId'] ?? 0)); if (!utente_solo_app($u)) errore('Questo utente entra anche nel gestionale: la password si cambia in Utenti e accessi.');
+        $pw = app_password_provvisoria(); db()->prepare('UPDATE utenti SET password_hash = ?, cambio_password = 1 WHERE id = ?')->execute([password_hash($pw, PASSWORD_DEFAULT), $u['id']]);
+        $x = db()->query('SELECT * FROM dipendenti WHERE utente_id = ' . (int)$u['id'] . ' LIMIT 1')->fetch();
+        registra('appu_password', $u['username']); json_out(['ok' => true, 'username' => $u['username'], 'password' => $pw, 'nome' => $u['nome'], 'telefono' => ev_telefono((string)($x['telefono'] ?? '')), 'url' => ev_url() . 'app/']);
+    }
+    if ($a === 'appu_attivo') {
+        $u = $utDi((int)($in['utenteId'] ?? 0)); if (!utente_solo_app($u)) errore('Questo utente entra anche nel gestionale: si disattiva in Utenti e accessi.');
+        db()->prepare('UPDATE utenti SET attivo = ? WHERE id = ?')->execute([empty($in['attivo']) ? 0 : 1, $u['id']]);
+        registra('appu_attivo', $u['username'] . (empty($in['attivo']) ? ' disattivato' : ' attivato')); json_out(['ok' => true]);
+    }
+    if ($a === 'appu_revoca') {
+        $x = db()->query('SELECT * FROM app_dispositivi WHERE id = ' . (int)($in['id'] ?? 0) . " AND azienda_id = $az")->fetch(); if (!$x) errore('Telefono non trovato.', 404);
+        db()->prepare('UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = ? WHERE id = ? AND revocato IS NULL')->execute([$me['username'], $x['id']]);
+        registra('app_revoca', "dispositivo {$x['id']} dipendente {$x['dipendente_id']}"); json_out(['ok' => true]);
+    }
+    $U = []; foreach (db()->query("SELECT u.id, u.username, u.attivo, u.cambio_password, u.ultimo_accesso, a.ruolo FROM utenti u LEFT JOIN utenti_accessi a ON a.utente_id = u.id AND a.divisione_id = $div") as $r) $U[(int)$r['id']] = $r;
+    $T = []; foreach (db()->query("SELECT * FROM app_dispositivi WHERE azienda_id = $az AND revocato IS NULL ORDER BY id") as $t) $T[(int)$t['dipendente_id']] = $t;
+    $out = [];
+    foreach (db()->query("SELECT d.id, d.cognome, d.nome, d.codice_project, d.utente_id, d.area_id, m.valore mansione FROM v_dipendenti_strade d LEFT JOIN str_tabelle m ON m.id = d.mansione_id WHERE d.divisione_id = $div AND d.stato = 'in_forza' ORDER BY d.cognome, d.nome") as $x) {
+        $u = $x['utente_id'] ? ($U[(int)$x['utente_id']] ?? null) : null; $t = $T[(int)$x['id']] ?? null;
+        $out[] = ['id' => (int)$x['id'], 'nome' => trim($x['cognome'] . ' ' . $x['nome']), 'matricola' => $x['codice_project'] ?? '', 'mansione' => $x['mansione'] ?? '',
+            'utente' => $u ? ['id' => (int)$x['utente_id'], 'username' => $u['username'], 'attivo' => (int)$u['attivo'], 'provvisoria' => (int)$u['cambio_password'], 'ruolo' => $u['ruolo'] ?? '', 'soloApp' => utente_solo_app(['id' => (int)$x['utente_id'], 'ruolo' => 'utente'])] : null,
+            'telefono' => $t ? ['id' => (int)$t['id'], 'nome' => $t['nome'], 'piattaforma' => $t['piattaforma'], 'versione' => $t['versione'], 'creato' => $t['creato'], 'ultimo' => $t['ultimo_accesso'], 'conUtente' => $t['utente_id'] !== null] : null];
+    }
+    $Rl = []; foreach ($R as $c => $n) $Rl[] = ['codice' => $c, 'nome' => $n, 'soloApp' => in_array($c, $SA, true) ? 1 : 0, 'app' => in_array($c, $appR, true) ? 1 : 0,
+        'funzioni' => array_values(array_map(fn($f) => substr($f, 4), array_filter(array_keys(FUNZIONI_STRADE), fn($f) => FUNZIONI_STRADE[$f][1] === 'app' && ($P[$c][$f] ?? 'N') === 'M')))];
+    json_out(['divisione' => ['id' => $div, 'nome' => $d['nome']], 'ruoli' => $Rl, 'dipendenti' => $out, 'url' => ev_url() . 'app/',
+        'funzioni' => array_values(array_map(fn($f) => ['k' => substr($f, 4), 'nome' => preg_replace('/^App IGSA lavoro: /', '', FUNZIONI_STRADE[$f][0])], array_filter(array_keys(FUNZIONI_STRADE), fn($f) => FUNZIONI_STRADE[$f][1] === 'app')))]);
 
 case 'tb_link':
     // link personale di timbratura del dipendente (si crea alla prima richiesta; «nuovo» lo sostituisce)
@@ -6091,7 +6148,7 @@ case 'prog_apri':
     $u = str_richiedi(); $sid = (int)($_GET['sid'] ?? 0); $tipo = (string)($_GET['tipo'] ?? ''); $id = (int)($_GET['id'] ?? 0);
     $s = db()->query("SELECT * FROM v_str_prog_squadre WHERE id = $sid AND azienda_id = " . AZ())->fetch(); if (!$s) errore('Squadra non trovata.', 404);
     if (!sq_membro_squadra($u, $sid) && !puo($u, 'str_programma')) errore('Non fai parte di questa squadra.', 403);
-    if ($tipo === 'allegato') { $a = db()->query("SELECT * FROM allegati WHERE id = $id AND tipo = 'str_prog' AND ref_id = $sid")->fetch(); $ogg = $a['nome'] ?? ''; }
+    if ($tipo === 'allegato') { $a = sq_allegato_squadra($sid, $id); $ogg = $a['nome'] ?? ''; }
     elseif ($tipo === 'schema') { if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto per la squadra.', 404);
         $r = db()->query("SELECT codice, descrizione FROM str_segn_righe WHERE id = $id")->fetch(); $ogg = 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'];
         $img = sg_immagini([$id])[$id] ?? 0; $a = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null;
@@ -6657,13 +6714,21 @@ case 'all_elenco':
     $l = allegato_extra_liv($u, $tipo, $ref);
     if ($l === null) errore('Tipo di allegato non valido.');
     if ($l === 'N') errore('Non hai accesso a questi documenti.', 403);
-    json_out(['allegati' => array_map('allegato_json', allegati_di($tipo, $ref)), 'modifica' => $l === 'M'] + (isset(ALL_TIPI_LAVORI[$tipo]) ? ['tipi' => all_tipi_lavori(), 'tipoBase' => ALL_TIPI_LAVORI[$tipo]] : []));
+    json_out(['allegati' => array_map('allegato_json', allegati_di($tipo, $ref)), 'modifica' => $l === 'M'] + all_tipi($tipo) + app_condivisione($u));
+
+case 'appdoc_condividi':
+    // condivide un documento con l'app degli operai (sezione dei documenti importanti) o lo toglie (sezione 0)
+    $u = richiedi_perm('app_condividi', 'M'); $in = input();
+    app_doc_condividi($u, (int)($in['id'] ?? 0), (int)($in['sezioneId'] ?? 0)); json_out(['ok' => true]);
+
+case 'appdoc_letture':
+    richiedi_perm('app_condividi', 'L'); json_out(app_doc_letture((int)($_GET['id'] ?? 0)));
 
 case 'all_tipo':
     // tipo di un allegato della programmazione o della prestazione: documento (nessun tipo) o foto dei lavori (prima, dopo, altre)
-    $u = richiedi(); $in = input(); $a = db()->query('SELECT * FROM allegati WHERE id = ' . (int)($in['id'] ?? 0))->fetch(); if (!$a || !isset(ALL_TIPI_LAVORI[$a['tipo']])) errore('Allegato non trovato.', 404);
+    $u = richiedi(); $in = input(); $a = db()->query('SELECT * FROM allegati WHERE id = ' . (int)($in['id'] ?? 0))->fetch(); if (!$a || !all_tipi($a['tipo'])) errore('Allegato non trovato.', 404);
     if (allegato_extra_liv($u, $a['tipo'], (int)$a['ref_id']) !== 'M') errore('Non hai i permessi.', 403);
-    db()->prepare('UPDATE allegati SET categoria_id = ? WHERE id = ?')->execute([tipo_documento_valido($in['tipoAllegato'] ?? 0, FOTO_AMBITO), $a['id']]);
+    db()->prepare('UPDATE allegati SET categoria_id = ? WHERE id = ?')->execute([all_tipo_valido($a['tipo'], $in['tipoAllegato'] ?? 0), $a['id']]);
     registra('all_tipo', "allegato {$a['id']}"); json_out(['ok' => true]);
 
 /* ================= richieste d'acquisto (RdA) ================= */
@@ -7518,13 +7583,15 @@ function richiesta_json_base(array $r): array
 function allegato_json(array $a): array
 {
     return ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
-        'tipoAllegatoId' => (int)($a['categoria_id'] ?? 0), 'tipoAllegato' => $a['tipo_nome'] ?? ''];
+        'tipoAllegatoId' => (int)($a['categoria_id'] ?? 0), 'tipoAllegato' => $a['tipo_nome'] ?? '', 'appSezioneId' => (int)($a['app_sezione_id'] ?? 0), 'appLetture' => (int)($a['app_letture'] ?? 0)];
 }
 
 function allegati_di(string $tipo, int $ref): array
 {
-    $st = db()->prepare('SELECT a.id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.categoria_id, t.nome AS tipo_nome, COALESCE(t.in_fatturazione, 0) AS in_fatturazione
-        FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.categoria_id WHERE a.tipo = ? AND a.ref_id = ? ORDER BY a.id');
+    static $app = null; $app ??= tabella_esiste('app_documenti');   // documenti condivisi con l'app degli operai (sezione e letture)
+    $st = db()->prepare('SELECT a.id, a.nome, a.mime, a.dimensione, a.caricato, a.caricato_da, a.categoria_id, t.nome AS tipo_nome, COALESCE(t.in_fatturazione, 0) AS in_fatturazione'
+        . ($app ? ', x.sezione_id AS app_sezione_id, (SELECT COUNT(*) FROM app_letture l WHERE l.allegato_id = x.allegato_id) AS app_letture' : '') . '
+        FROM allegati a LEFT JOIN doc_categorie t ON t.id = a.categoria_id' . ($app ? ' LEFT JOIN app_documenti x ON x.allegato_id = a.id' : '') . ' WHERE a.tipo = ? AND a.ref_id = ? ORDER BY a.id');
     $st->execute([$tipo, $ref]);
     return $st->fetchAll();
 }
@@ -8413,6 +8480,14 @@ function str_cantiere_visibile(array $u, int $id): array
     return $k;
 }
 
+/** Accesso all'app del dipendente per la scheda (utente, ruolo, telefono collegato): si gestisce in Amministrazione › Utenti dell'app. */
+function str_dip_app(array $d): ?array
+{
+    if (empty($d['id']) || !tabella_esiste('app_documenti')) return null;
+    $u = null;
+    if (!empty($d['utente_id'])) { $st = db()->prepare('SELECT username, attivo FROM utenti WHERE id = ?'); $st->execute([$d['utente_id']]); $u = $st->fetch() ?: null; }
+    return ['utente' => $u['username'] ?? '', 'attivo' => (int)($u['attivo'] ?? 0), 'ruolo' => $u && !empty($d['divisione_id']) ? app_profilo($d) : '', 'funzioni' => $u ? app_funzioni($d) : [], 'telefono' => app_telefono((int)$d['id'])];
+}
 function str_dip_json(array $d, array $nascosti = []): array
 {
     $j = ['id' => (int)$d['id'], 'codiceProject' => $d['codice_project'] ?? '', 'cognome' => $d['cognome'], 'nome' => $d['nome'], 'sesso' => $d['sesso'], 'codiceFiscale' => $d['codice_fiscale'], 'dataNascita' => $d['data_nascita'] ?? '',
@@ -8422,7 +8497,7 @@ function str_dip_json(array $d, array $nascosti = []): array
         'tagliaMagliaId' => (int)($d['taglia_maglia_id'] ?? 0), 'tagliaPantaloniId' => (int)($d['taglia_pantaloni_id'] ?? 0), 'stato' => $d['stato'], 'note' => $d['note'] ?? '', 'versione' => (int)$d['versione'],
         'aggiornato' => $d['aggiornato'], 'aggiornatoDa' => $d['aggiornato_da'],
         'indirizzo' => $d['indirizzo'] ?? '', 'cap' => $d['cap'] ?? '', 'comune' => $d['comune'] ?? '', 'provincia' => $d['provincia'] ?? '',
-        'utenteId' => (int)($d['utente_id'] ?? 0), 'caposquadra' => (int)($d['caposquadra'] ?? 0), 'timbraFisso' => (int)($d['timbra_fisso'] ?? 0), 'timbraLuogo' => $d['timbra_luogo'] ?? '',
+        'utenteId' => (int)($d['utente_id'] ?? 0), 'caposquadra' => (int)($d['caposquadra'] ?? 0), 'app' => str_dip_app($d), 'timbraFisso' => (int)($d['timbra_fisso'] ?? 0), 'timbraLuogo' => $d['timbra_luogo'] ?? '',
         'timbraLat' => isset($d['timbra_lat']) ? (float)$d['timbra_lat'] : null, 'timbraLon' => isset($d['timbra_lon']) ? (float)$d['timbra_lon'] : null, 'linkTimbra' => !empty($d['token_timbra']) ? 1 : 0];
     // campi sensibili: tolti per chi non ha il permesso
     $vuoti = ['codice_fiscale' => ['codiceFiscale' => ''], 'sesso' => ['sesso' => ''], 'data_nascita' => ['dataNascita' => ''], 'luogo_nascita' => ['luogoNascitaId' => 0], 'cittadinanza' => ['cittadinanzaId' => 0],
@@ -9252,6 +9327,7 @@ function documenti_elenco_strade(array $u): array
     $links = [];
     foreach ($q('SELECT allegato_id, oggetto, ref_id FROM allegati_link') as $l) $links[(int)$l['allegato_id']][$l['oggetto']][] = (int)$l['ref_id'];
     $conArea = $u['ruolo'] !== 'admin' && $u['area_id'] !== null;
+    $appDoc = tabella_esiste('app_documenti') ? array_column($q('SELECT x.allegato_id, x.sezione_id, (SELECT COUNT(*) FROM app_letture l WHERE l.allegato_id = x.allegato_id) n FROM app_documenti x WHERE x.azienda_id = ?', [$az]), null, 'allegato_id') : [];
     $docs = [];
     foreach ($q("SELECT * FROM allegati WHERE azienda_id = ? AND ((tipo = 'documento' AND divisione_id = ?) OR tipo IN ('str_cantiere', 'str_aq', 'str_att', 'str_odl', 'str_fornitore', 'rda', 'art_tecnica', 'art_sicurezza', 'str_dipdoc', 'str_ccnl', 'str_mezzodoc')) ORDER BY id DESC", [$az, $dv['id']]) as $a) {
         $t = $a['tipo']; $ref = (int)$a['ref_id']; $R = []; $apri = null; $catDef = 'Altro'; $catFissa = null; $dd = null;
@@ -9274,12 +9350,13 @@ function documenti_elenco_strade(array $u): array
         $cid = $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]) ? (int)$a['categoria_id'] : ($catFissa ?: $catDi($catDef));
         $docs[] = ['id' => (int)$a['id'], 'nome' => $a['nome'], 'mime' => $a['mime'], 'dimensione' => (int)$a['dimensione'], 'caricato' => $a['caricato'], 'caricatoDa' => $a['caricato_da'],
             'tipo' => $t, 'origine' => $origine, 'apri' => $apri, 'categoriaId' => $cid, 'categoriaImpostata' => $a['categoria_id'] !== null && isset($cat[(int)$a['categoria_id']]), 'descrizione' => $a['descrizione'] ?? '',
-            'dataDoc' => ($a['data_doc'] ?? '') ?: ($dd['data'] ?? ''), 'scadenza' => ($a['scadenza'] ?? '') ?: ($dd['scadenza'] ?? ''), 'rel' => (object)$R, 'propri' => (object)$propri];
+            'dataDoc' => ($a['data_doc'] ?? '') ?: ($dd['data'] ?? ''), 'scadenza' => ($a['scadenza'] ?? '') ?: ($dd['scadenza'] ?? ''), 'rel' => (object)$R, 'propri' => (object)$propri,
+            'appSezioneId' => (int)($appDoc[(int)$a['id']]['sezione_id'] ?? 0), 'appLetture' => (int)($appDoc[(int)$a['id']]['n'] ?? 0)];
     }
     $oggetti = [];
     foreach ($O as $k => $m) $oggetti[$k] = array_map(fn($id, $n) => [$id, $n], array_keys($m), array_values($m));
     return ['documenti' => $docs, 'oggetti' => $oggetti, 'tipiOggetto' => array_map(fn($k) => [$k, $k === 'cliente' ? 'Committente' : DOC_ETICHETTE[$k]], DOC_OGGETTI_STRADE),
-        'categorie' => array_map('categoria_json', $cats)];
+        'categorie' => array_map('categoria_json', $cats)] + app_condivisione($u);
 }
 
 /** v169: dati amministrativi di clienti (`clienti_amm`) o fornitori (`fornitori_amm`) da Project, con le descrizioni di pagamento, IVA e conto, per la scheda (sola lettura). */

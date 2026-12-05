@@ -8,6 +8,31 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
 - **Toccando una foto si apre a schermo intero** su fondo nero. Si ingrandisce con **due dita** o con un **doppio tocco**, e da ingrandita si sposta col dito. Si passa alla foto successiva scorrendo di lato o con le frecce ‹ ›, e si chiude con ✕.
 - Le foto restano salvate a 1600 pixel, quindi ingrandendole si leggono anche i dettagli.
 
+## v185 — 05/12/2026 — App per ruolo con utente e password, documenti importanti, tipo dei documenti delle anagrafiche (app 1.5.0)
+
+**1) Tipo di documento negli allegati delle anagrafiche**
+- Nei riquadri dei documenti di **cantieri, accordi quadro, attuativi, ODL, mezzi, fornitori e RdA** ora c'è la scelta **Tipo**, sia al caricamento sia sulla riga di ogni documento già caricato. I tipi sono le categorie della **gestione documentale** (es. Contratti e ordini › Attuativo, Fornitori › DURC): un'unica classificazione, che si ritrova anche nell'archivio dei documenti.
+- I documenti del personale e dei mezzi avevano già il loro tipo; programmazione e prestazione hanno le foto dei lavori (v182).
+
+**2) App per ruolo, con utente e password**
+- Nell'app si entra con **utente e password** (non più con il codice di attivazione). La prima password è **provvisoria**: al primo accesso l'operaio ne sceglie una sua, poi sul telefono basta il **PIN**.
+- **Ruoli**: Operaio e Caposquadra esistevano già; ora sono **«solo app»**: chi ha solo questi ruoli **non entra nel gestionale** (riceve l'avviso). In Amministrazione › Ruoli e permessi c'è la colonna «📱 Solo app» per ogni ruolo.
+- **Cosa vede ogni ruolo nell'app** si decide in Ruoli e permessi, nelle nuove righe 📱: timbratura, la mia programmazione, funzioni da caposquadra (prestazione), schede di sicurezza, problema a un mezzo, documenti importanti. Operaio: timbratura, programmazione, problema a un mezzo, documenti importanti. Caposquadra: in più prestazione e schede di sicurezza.
+- **Nuova pagina Amministrazione › Utenti dell'app**: elenco dei dipendenti in forza con utente, ruolo e telefono collegato. Con «Crea utente» si sceglie il ruolo; il programma crea l'utente (es. rossi.mario) e una password provvisoria, da copiare o inviare su WhatsApp. Si possono anche cambiare il ruolo, fare una nuova password, disattivare l'utente o scollegare il telefono.
+- **Scheda del dipendente**: tolti la spunta «caposquadra», il link personale per timbrare e il riquadro del codice dell'app. Resta una riga con utente, ruolo e telefono dell'app. Il caposquadra ora si ricava dal ruolo dell'utente.
+- I telefoni attivati con il vecchio codice devono rientrare con utente e password.
+
+**3) Documenti importanti**
+- Ogni documento si può **condividere con l'app** scegliendo la sezione (Manuali, Ordini di servizio, Circolari, Altre comunicazioni): dalla tendina 📱 nei riquadri dei documenti, al caricamento o sulla riga, e dalla **gestione documentale** (campo «App degli operai» nella finestra del documento). Lo può fare chi ha il permesso «Condividere documenti con l'app» (per ora il titolare; si dà ad altri ruoli in Ruoli e permessi).
+- Le sezioni si cambiano in **Categorie dei documenti** («Sezioni dei Documenti importanti dell'app»).
+- Nell'app c'è il pulsante **📚 Documenti importanti**, con le sezioni come pulsanti grandi. Se ci sono documenti nuovi, in cima alla pagina iniziale compare un pulsante rosso. **Ogni altra funzione è bloccata**, compresa la timbratura: chi prova riceve l'avviso e torna ai documenti.
+- Per sbloccare l'app bisogna aprire il documento e premere «✅ Ho letto e compreso». La conferma resta registrata con data e ora.
+- Nel gestionale, accanto al documento condiviso c'è **👁 n**: apre l'elenco di chi l'ha letto (con data) e di chi non ancora.
+
+**4) Documenti di accordo quadro, attuativo e ODL nella programmazione**
+- Prima l'app mostrava solo gli allegati della programmazione. Ora fra i documenti della squadra ci sono anche quelli del **cantiere** programmato, del suo **accordo quadro**, **attuativo** e **ODL**, caricati nelle loro schede o collegati dalla gestione documentale. Ognuno mostra l'origine (es. «ODL · ordine.pdf»).
+- Valgono per la presa in carico: il preposto deve aprirli tutti. Le foto restano escluse.
+
 ## v183 — 05/12/2026 — Impaginazione dell'intestazione della squadra nella programmazione
 
 - L'intestazione della squadra non si schiaccia più quando, dopo la validazione, compaiono stato, SIV e pulsanti: codice del cantiere, ODL e numero PRG restano su una riga e la descrizione sotto, a tutta larghezza.

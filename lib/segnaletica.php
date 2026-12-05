@@ -591,11 +591,34 @@ function sg_da_aprire(int $sid, string $utente): array
     $aperti = []; $st = db()->prepare("SELECT azione, ref_id FROM str_prog_log WHERE squadra_id = ? AND utente = ? AND azione IN ('allegato', 'schema')"); $st->execute([$sid, $utente]);
     foreach ($st as $r) $aperti[$r['azione'] . $r['ref_id']] = true;
     $L = [];
-    $foto = function_exists('prg_foto_ids') && tabella_esiste('str_prog_versioni') ? implode(',', prg_foto_ids() ?: [0]) : '0';   // le foto dei lavori non sono documenti da leggere
-    foreach (db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = $sid AND (categoria_id IS NULL OR categoria_id NOT IN ($foto)) ORDER BY id") as $a) $L[] = ['tipo' => 'allegato', 'id' => (int)$a['id'], 'nome' => $a['nome'], 'aperto' => isset($aperti['allegato' . $a['id']])];
+    foreach (sq_allegati_squadra($sid) as $a) $L[] = ['tipo' => 'allegato', 'id' => (int)$a['id'], 'nome' => $a['nome'], 'origine' => $a['origine'], 'aperto' => isset($aperti['allegato' . $a['id']])];
     foreach (db()->query("SELECT r.id, r.codice, r.descrizione FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid ORDER BY p.ordine, r.ordine") as $r)
         $L[] = ['tipo' => 'schema', 'id' => (int)$r['id'], 'nome' => 'Schema ' . $r['codice'] . ' · ' . $r['descrizione'], 'aperto' => isset($aperti['schema' . $r['id']])];
     return $L;
+}
+/**
+ * Documenti da leggere della squadra: allegati della programmazione e documenti del cantiere programmato, del suo accordo quadro, attuativo e ODL
+ * (caricati nella loro scheda o collegati dalla gestione documentale). Le foto dei lavori non sono documenti da leggere.
+ */
+function sq_allegati_squadra(int $sid): array
+{
+    $foto = function_exists('prg_foto_ids') && tabella_esiste('str_prog_versioni') ? implode(',', prg_foto_ids() ?: [0]) : '0';
+    $O = ['str_prog' => [$sid, '']];
+    $k = db()->query("SELECT k.id, k.aq_id, k.att_id, k.odl_id FROM v_str_prog_squadre s JOIN v_cantieri_strade k ON k.id = s.cantiere_id WHERE s.id = $sid")->fetch();
+    if ($k) foreach (['str_cantiere' => ['id', 'Cantiere'], 'str_aq' => ['aq_id', 'Accordo quadro'], 'str_att' => ['att_id', 'Attuativo'], 'str_odl' => ['odl_id', 'ODL']] as $t => [$c, $l]) if ((int)$k[$c]) $O[$t] = [(int)$k[$c], $l];
+    $w = []; $wl = [];
+    foreach ($O as $t => [$id]) { $w[] = "(a.tipo = '$t' AND a.ref_id = $id)"; if ($t !== 'str_prog') $wl[] = "(l.oggetto = '$t' AND l.ref_id = $id)"; }
+    $link = $wl && tabella_esiste('allegati_link') ? ' OR a.id IN (SELECT l.allegato_id FROM allegati_link l WHERE ' . implode(' OR ', $wl) . ')' : '';
+    $L = [];
+    foreach (db()->query('SELECT a.id, a.nome, a.tipo, a.file, a.mime FROM allegati a WHERE (' . implode(' OR ', $w) . "$link) AND (a.categoria_id IS NULL OR a.categoria_id NOT IN ($foto)) ORDER BY a.tipo = 'str_prog' DESC, a.id") as $a)
+        $L[(int)$a['id']] = $a + ['origine' => $O[$a['tipo']][1] ?? 'Documento'];
+    return array_values($L);
+}
+/** Allegato tra i documenti della squadra (null se non è suo). */
+function sq_allegato_squadra(int $sid, int $id): ?array
+{
+    foreach (sq_allegati_squadra($sid) as $a) if ((int)$a['id'] === $id) return db()->query('SELECT * FROM allegati WHERE id = ' . $id)->fetch() ?: null;
+    return null;
 }
 /** Simbolo di un punto del cantiere per stampe e anteprime: cartelli veri (immagini dagli schemi ASPI) o segni neutri per i punti che non sono cartelli. $px: altezza. */
 function geo_simbolo(string $p, string $corsia = '', int $px = 34): string

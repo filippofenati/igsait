@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v183">
+<link rel="stylesheet" href="assets/app.css?v=v185">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -60,7 +60,7 @@
     <button data-prog="facility" data-view="documenti">Documenti</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="prjtabelle">Centri di costo, conti, pagamenti, IVA (da Project)</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="doccategorie">Categorie dei documenti</button><button data-prog="facility" data-view="strpersconf" data-pcsub="tipi">Personale: tipi di documento, CCNL e tabelle</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
-      <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="menucfg">Menu e nomi delle funzioni</button><button data-prog="admin" data-view="prjsync">Collegamento Project</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="storico">Storico modifiche</button><button data-prog="admin" data-view="postaemail">Richieste da email</button>
+      <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="apputenti">Utenti dell'app</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="menucfg">Menu e nomi delle funzioni</button><button data-prog="admin" data-view="prjsync">Collegamento Project</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="storico">Storico modifiche</button><button data-prog="admin" data-view="postaemail">Richieste da email</button>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button></div></div>
@@ -463,6 +463,9 @@
   <section class="view" id="v-permessi">
     <div class="page"><div class="toolbar" style="border:0;padding:0 0 10px;background:none"><div class="filters"><label for="acDivP">Azienda e divisione<select id="acDivP" data-nosearch="1"></select></label></div></div><div id="pmBox"></div></div>
   </section>
+  <section class="view" id="v-apputenti">
+    <div class="page"><div class="toolbar" style="border:0;padding:0 0 10px;background:none"><div class="filters"><label for="acDivU">Azienda e divisione<select id="acDivU" data-nosearch="1"></select></label><label for="auQ">Cerca<input type="search" id="auQ" placeholder="nome, matricola, utente"></label><label for="auF">Mostra<select id="auF" data-nosearch="1"><option value="">tutti in forza</option><option value="con">con utente</option><option value="senza">senza utente</option><option value="tel">con il telefono collegato</option></select></label></div></div><div id="auBox"></div></div>
+  </section>
   <section class="view" id="v-utenti">
     <div class="page"><div id="acUtBox"></div>
       <div class="card" id="logCard"><h2>Registro attività</h2><p class="note">Ultime 300 operazioni.</p><div style="max-height:360px;overflow:auto"><table class="simple" id="logTable"></table></div></div>
@@ -822,6 +825,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v183"></script>
+<script src="assets/app.js?v=v185"></script>
 </body>
 </html>

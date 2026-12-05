@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 115;
+const SCHEMA_VERSIONE = 116;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v183';
+const VERSIONE_WEB = 'v185';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -310,15 +310,26 @@ const FUNZIONI_STRADE = [
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
+    'app_condividi'   => ['Condividere documenti con l\'app degli operai («Documenti importanti») e vedere chi li ha letti', 'azione'],
+    // funzioni dell'app «IGSA lavoro» sul telefono (tipo «app»: Sì/No); chi ne ha almeno una entra nell'app con utente e password
+    'app_timbratura'     => ['App IGSA lavoro: timbrare inizio e fine lavoro e vedere le proprie timbrature', 'app'],
+    'app_programmazione' => ['App IGSA lavoro: la mia programmazione (documenti, squadra e mezzi, foto prima dei lavori; presa in carico se preposto)', 'app'],
+    'app_prestazione'    => ['App IGSA lavoro: caposquadra, fa la prestazione dalla programmazione anche se non è il preposto (con i materiali del furgone)', 'app'],
+    'app_sicurezza'      => ['App IGSA lavoro: schede «3 minuti per la sicurezza» e checklist a inizio e fine lavoro', 'app'],
+    'app_anomalie'       => ['App IGSA lavoro: segnalare un problema a un mezzo', 'app'],
+    'app_documenti'      => ['App IGSA lavoro: documenti importanti (manuali, ordini di servizio, circolari…) con conferma di lettura', 'app'],
 ];
+/** Funzioni dell'app per i ruoli che entrano solo dall'app (v116). */
+const APP_PERMESSI_BASE = ['caposquadra' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti'],
+    'operaio' => ['app_timbratura', 'app_programmazione', 'app_anomalie', 'app_documenti']];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'titolare'      => ['str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M'],
     'acquisti'      => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'M', 'str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'capo_cantiere' => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'L', 'str_segnaletica' => 'L', 'str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // caposquadra: dal telefono vede la programmazione della sua squadra, timbra, compila il documento prestazione, vede i documenti allegati e segnala anomalie dei mezzi
-    'caposquadra'   => ['str_prestazioni' => 'M', 'str_anomalie' => 'L'],
+    'caposquadra'   => ['str_prestazioni' => 'M', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_programmazione' => 'M', 'app_prestazione' => 'M', 'app_sicurezza' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M'],
     // operaio: timbra, vede la squadra del giorno e i documenti allegati, segnala anomalie dei mezzi
-    'operaio'       => ['str_anomalie' => 'L'],
+    'operaio'       => ['str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_programmazione' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M'],
     'magazzino'     => ['str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
@@ -388,7 +399,7 @@ function permesso(array $u, string $f): string
     if (!isset($F[$f])) return 'N';   // ogni funzione appartiene a un tipo di divisione
     $p = permessi_div((int)$d['id'])[$u['ruolo']][$f] ?? 'N';
     $lp = livello_programma($u, $d['codice']);
-    return $lp === 'N' ? 'N' : ($lp === 'L' && $p === 'M' ? ($F[$f][1] === 'azione' ? 'N' : 'L') : $p);
+    return $lp === 'N' ? 'N' : ($lp === 'L' && $p === 'M' ? ($F[$f][1] !== 'sezione' ? 'N' : 'L') : $p);
 }
 function puo(array $u, string $f, string $liv = 'L'): bool { $p = permesso($u, $f); return $liv === 'M' ? $p === 'M' : $p !== 'N'; }
 /** Utente collegato con almeno il livello richiesto sulla funzione; altrimenti errore 403. */
