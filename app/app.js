@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.6.0";
+const VERSIONE = "1.7.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -254,10 +254,14 @@ function home() {
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
   const nuovi = docNuovi();
   if (nuovi.length) h += `<button class="big rosso" id="impN">📢 ${esc(t(nuovi.length === 1 ? "C'è un documento nuovo da leggere" : "Ci sono {n} documenti nuovi da leggere", { n: nuovi.length }))}<small>${esc(t("Leggili e conferma: prima non puoi fare altro"))}</small></button>`;
-  if (ha("timbratura")) h += ap ? `<button class="big rosso" id="fine">■ Fine lavoro</button>` : `<button class="big verde" id="ini">▶ Inizio lavoro</button>`;
+  const fe = st.ferie || null;
+  if (fe && fe.blocco && !ap) h += `<p class="ko"><b>⛔ ${esc(t("Non hai chiesto le ferie entro la scadenza: chiedile per poter timbrare."))}</b></p>`;
+  if (ha("timbratura")) h += ap ? `<button class="big rosso" id="fine">■ Fine lavoro</button>` : `<button class="big verde" id="ini" ${fe && fe.blocco ? `style="opacity:.5"` : ""}>▶ Inizio lavoro</button>`;
+  if (st.notificheNuove) h += `<button class="big chiaro" id="ntf" style="border:3px solid #0f4c5c">🔔 ${esc(t(st.notificheNuove === 1 ? "1 notifica nuova" : "{n} notifiche nuove", { n: st.notificheNuove }))}</button>`;
   h += `</div><div class="griglia">
     ${ha("programmazione") ? `<button class="big chiaro" id="squ"><span class="ic">📅</span>La mia programmazione</button>` : ""}
     ${ha("documenti") ? `<button class="big chiaro" id="dimp" style="${nuovi.length ? "border:3px solid #b3261e" : ""}"><span class="ic">📚</span>Documenti importanti${nuovi.length ? `<small class="ko">📢 ${nuovi.length}</small>` : ""}</button>` : ""}
+    ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
     ${ha("timbratura") ? `<button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>` : ""}
@@ -267,7 +271,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(inizioFlusso)); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -898,3 +902,112 @@ async function gpsRegistra(p, ogni) {
 function gpsFerma() { const BG = NATIVO ? PLUG("BackgroundGeolocation") : null; if (BG && S.watcher) { BG.removeWatcher({ id: S.watcher }).catch(() => { }); } S.watcher = null }
 
 avvio();
+
+/* ---------------- ferie e permessi (1.7.0): richiesta con il calendario, le mie richieste, rettifica, autorizzazione ---------------- */
+const FER_STATO = { richiesta: "in autorizzazione", autorizzata: "autorizzata", rifiutata: "rifiutata", annullata: "annullata" };
+const ferPill = s => `<span class="pill ${s === "autorizzata" ? "" : s === "richiesta" ? "avv" : "ko"}">${esc(t(FER_STATO[s] || s))}</span>`;
+const ferIsoA = (y, m, d) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+const ferData = iso => `${+iso.slice(8, 10)} ${t(MESI[+iso.slice(5, 7) - 1])}`;
+const ferOreT = v => String(v ?? "").replace(".", ",");
+async function ferDati() { try { S.fer = await api("app_ferie"); return S.fer } catch (x) { alert(x instanceof ErrRete ? "Per le ferie serve la rete: riprova quando c'è campo." : x.message); return null } }
+function ferScadHtml(D) {
+  return (D.scadenze || []).filter(s => !s.fatto).map(s => s.bloccato
+    ? `<div class="card" style="border:3px solid #b3261e"><b class="ko">⛔ ${esc(t("Non hai chiesto le ferie di {mese} entro il {data}: finché non le chiedi non puoi timbrare l'inizio del lavoro.", { mese: t(s.meseNome), data: ferData(s.entro) }))}</b></div>`
+    : `<div class="card" style="border:3px solid #9a5b00"><b class="avv">⏰ ${esc(t("Chiedi le ferie di {mese} entro il {data}.", { mese: t(s.meseNome), data: ferData(s.entro) }))}</b><p class="nota">${esc(t("Dopo la scadenza non potrai più timbrare finché non le chiedi."))}</p></div>`).join("");
+}
+async function ferieVista() {
+  vista(`<div class="card centro"><div class="giro"></div></div>`, "ferie");
+  const D = await ferDati(); if (!D) return home();
+  const nDa = (D.daAutorizzare || []).length, att = (D.miei || []).filter(r => r.stato === "richiesta").length;
+  vista(`<div class="card">${indietro()}<h1>🏖️ <span>Ferie e permessi</span></h1></div>${ferScadHtml(D)}
+    ${D.dipendente ? `<button class="big verde" id="frF"><span>🏖️</span> Chiedi ferie<small>${esc(t("tocca i giorni sul calendario"))}</small></button>
+    <button class="big" id="frP"><span>⏱</span> Chiedi un permesso<small>${esc(t("a ore"))}</small></button>
+    <button class="big chiaro" id="frM"><span>📄</span> Le mie richieste${att ? `<small>${esc(t("{n} in autorizzazione", { n: att }))}</small>` : ""}</button>` : ""}
+    ${D.autorizza ? `<button class="big ${nDa ? "rosso" : "chiaro"}" id="frA"><span>✅</span> Da autorizzare<small>${esc(t(nDa === 1 ? "1 richiesta" : "{n} richieste", { n: nDa }))}</small></button>` : ""}`, "ferie");
+  legaIndietro();
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
+  on("frF", () => ferCalVista({ modo: "ferie", sel: {}, mese: oggiIso().slice(0, 7) }));
+  on("frP", () => ferCalVista({ modo: "permesso", sel: {}, ore: 2, mese: oggiIso().slice(0, 7) }));
+  on("frM", ferMieVista); on("frA", ferDaVista);
+}
+/* calendario: un giorno si tocca per segnarlo (di nuovo per toglierlo); il permesso usa le ore scelte sopra */
+function ferCalVista(E) {
+  S.ferEd = E; const D = S.fer, oggi = oggiIso(), [a, m] = E.mese.split("-").map(Number), n = new Date(a, m, 0).getDate(), vuoti = (new Date(a, m - 1, 1).getDay() + 6) % 7;
+  const miei = {}; (D.miei || []).filter(r => (r.stato === "richiesta" || r.stato === "autorizzata") && r.id !== E.id).forEach(r => r.giorni.forEach(g => miei[g.data] = r.stato));
+  let cal = ["L", "M", "M", "G", "V", "S", "D"].map(g => `<div class="fch">${g}</div>`).join("") + `<div></div>`.repeat(vuoti);
+  for (let d = 1; d <= n; d++) {
+    const k = ferIsoA(a, m, d), s = E.sel[k], pass = k < oggi, wk = [0, 6].includes(new Date(a, m - 1, d).getDay()), gia = miei[k];
+    cal += `<button class="fcg ${s ? "s-" + s.tipo : ""} ${gia ? "g-" + gia : ""} ${wk ? "wk" : ""} ${k === oggi ? "oggi" : ""}" data-g="${k}" ${pass || gia ? "disabled" : ""}><b>${d}</b>${s ? `<small>${s.tipo === "ferie" ? "🏖️" : ferOreT(s.ore) + "h"}</small>` : gia ? `<small>${gia === "autorizzata" ? "✔" : "…"}</small>` : ""}</button>`;
+  }
+  const sel = Object.keys(E.sel).sort(), nF = sel.filter(k => E.sel[k].tipo === "ferie").length, nP = sel.length - nF;
+  const oreBtn = E.modo === "permesso" ? `<p class="nota">${esc(t("Ore di permesso per i giorni che tocchi:"))}</p><div class="fore">${[1, 2, 3, 4, 5, 6, 7, 8].map(o => `<button class="btn ${E.ore === o ? "" : "chiaro"}" data-o="${o}">${o}</button>`).join("")}</div>` : "";
+  vista(`<div class="card">${indietro(ferieVista)}<h1>${E.id ? esc(t("Rettifica {n}", { n: E.numero })) : E.modo === "ferie" ? "Chiedi ferie" : "Chiedi un permesso"}</h1>
+    ${E.id ? `<p class="nota">${esc(t("Cambia i giorni e invia: la richiesta torna in autorizzazione."))}</p>` : ""}
+    <div class="fmodo"><button class="btn ${E.modo === "ferie" ? "" : "chiaro"}" data-modo="ferie">🏖️ <span>Ferie</span></button><button class="btn ${E.modo === "permesso" ? "" : "chiaro"}" data-modo="permesso">⏱ <span>Permesso</span></button></div>${oreBtn}
+    <div class="fnav"><button class="btn chiaro" data-mm="-1">◀</button><b>${esc(t(MESI[m - 1]))} ${a}</b><button class="btn chiaro" data-mm="1">▶</button></div>
+    <div class="fcal">${cal}</div>
+    <p class="nota">${esc(t("Tocca i giorni per sceglierli. ✔ = già autorizzati, … = già chiesti."))}</p></div>
+    <div class="card"><h2>${sel.length ? esc(t("{f} giorni di ferie, {p} permessi", { f: nF, p: nP })) : "Nessun giorno scelto"}</h2>
+    ${sel.map(k => `<div class="riga"><span>${esc(dataTesto(k))}</span><b>${E.sel[k].tipo === "ferie" ? esc(t("ferie")) : esc(t("permesso {o} ore", { o: ferOreT(E.sel[k].ore) }))}</b></div>`).join("")}
+    <label>Note (facoltative)</label><textarea id="frNote" rows="2">${esc(E.note || "")}</textarea>
+    <button class="big verde" id="frInvia" ${sel.length ? "" : "disabled"}>${E.id ? "Invia la rettifica" : "Richiedi"}</button></div>`, "ferieCal");
+  legaIndietro(ferieVista);
+  $("frNote").oninput = e => E.note = e.target.value;
+  document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const k = b.dataset.g; if (E.sel[k] && E.sel[k].tipo === E.modo && (E.modo === "ferie" || E.sel[k].ore === E.ore)) delete E.sel[k]; else E.sel[k] = { tipo: E.modo, ore: E.modo === "permesso" ? E.ore : null }; const y = scrollY; ferCalVista(E); scrollTo(0, y) });
+  document.querySelectorAll("[data-modo]").forEach(b => b.onclick = () => { E.modo = b.dataset.modo; E.ore = E.ore || 2; const y = scrollY; ferCalVista(E); scrollTo(0, y) });
+  document.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { E.ore = +b.dataset.o; const y = scrollY; ferCalVista(E); scrollTo(0, y) });
+  document.querySelectorAll("[data-mm]").forEach(b => b.onclick = () => { const [y, mm] = E.mese.split("-").map(Number), d = new Date(y, mm - 1 + (+b.dataset.mm), 1); E.mese = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; ferCalVista(E) });
+  $("frInvia").onclick = async () => {
+    if (!(await conferma(E.id ? "Inviare la rettifica? La richiesta torna in autorizzazione." : "Inviare la richiesta? Chi autorizza riceverà la notifica.", E.id ? "Invia la rettifica" : "Richiedi", "Annulla"))) return;
+    const b = $("frInvia"); b.disabled = true;
+    try { const r = await api("app_ferie_salva", { body: { id: E.id || 0, giorni: sel.map(k => ({ data: k, tipo: E.sel[k].tipo, ore: E.sel[k].ore })), note: E.note || "" } });
+      S.ferEd = null; vista(`<div class="card centro"><div class="fatto">✅</div><h1>${esc(t("Richiesta {n} inviata", { n: r.numero }))}</h1><p>${esc(t("Riceverai una notifica quando sarà autorizzata."))}</p><button class="big" id="ok">OK</button></div>`, "ferieOk");
+      $("ok").onclick = () => ferDocVista(r.id, ferieVista); aggiorna() }
+    catch (x) { alert(x instanceof ErrRete ? "Per le ferie serve la rete: riprova quando c'è campo." : x.message); b.disabled = false }
+  };
+}
+function ferRigaHtml(r, conNome) { return `<button class="scelta" data-fr="${r.id}"><b>${conNome ? esc(r.dipendente) + " · " : ""}${esc(r.numero)}</b> ${ferPill(r.stato)}<span class="nota no-tr">${esc(r.testo)}</span></button>` }
+async function ferMieVista() {
+  const D = S.fer || await ferDati(); if (!D) return home();
+  vista(`<div class="card">${indietro(ferieVista)}<h1>Le mie richieste</h1>${(D.miei || []).map(r => ferRigaHtml(r)).join("") || `<p class="nota">Nessuna richiesta.</p>`}</div>`, "ferieMie");
+  legaIndietro(ferieVista); document.querySelectorAll("[data-fr]").forEach(b => b.onclick = () => ferDocVista(+b.dataset.fr, ferMieVista));
+}
+async function ferDaVista() {
+  const D = await ferDati(); if (!D) return home();
+  vista(`<div class="card">${indietro(ferieVista)}<h1>Da autorizzare</h1>${(D.daAutorizzare || []).map(r => ferRigaHtml(r, true)).join("") || `<p class="nota">Nessuna richiesta da autorizzare.</p>`}</div>`, "ferieDa");
+  legaIndietro(ferieVista); document.querySelectorAll("[data-fr]").forEach(b => b.onclick = () => ferDocVista(+b.dataset.fr, ferDaVista));
+}
+async function ferDocVista(id, torna) {
+  torna = torna || ferieVista; let R;
+  try { R = await api("app_ferie_doc", { q: "&id=" + id }) } catch (x) { alert(x instanceof ErrRete ? "Per le ferie serve la rete: riprova quando c'è campo." : x.message); return torna() }
+  const sov = R.stessoRuolo.filter(x => x.sovrapposti);
+  vista(`<div class="card">${indietro(torna)}<h1 class="no-tr">${esc(R.numero)}</h1><p><b class="no-tr">${esc(R.dipendente)}</b> ${ferPill(R.stato)}</p>
+    <p class="nota">${esc(R.stato === "richiesta" ? t("In attesa: {p}", { p: R.flusso[R.passo - 1] ? R.flusso[R.passo - 1].nome : "" }) : "")}</p>
+    ${R.giorni.map(g => `<div class="riga"><span>${esc(dataTesto(g.data))}</span><b>${g.tipo === "ferie" ? esc(t("ferie")) : esc(t("permesso {o} ore", { o: ferOreT(g.ore) }))}</b></div>`).join("")}
+    ${R.note ? `<p class="nota no-tr">📝 ${esc(R.note)}</p>` : ""}</div>
+    ${R.puoAutorizzare ? `<div class="card"><h2>${esc(t("Colleghi con lo stesso ruolo"))}${R.ruolo ? ` <span class="nota no-tr">(${esc(R.ruolo)})</span>` : ""}</h2>
+      ${sov.length ? `<p class="avv"><b>${esc(t("Negli stessi giorni:"))}</b></p>` : `<p class="ok">${esc(t("Nessun collega con lo stesso ruolo è in ferie in quei giorni."))}</p>`}
+      ${R.stessoRuolo.map(x => `<div class="riga"><span class="no-tr"><b>${esc(x.dipendente)}</b><br><span class="nota">${esc(x.testo)}</span></span>${x.sovrapposti ? `<b class="avv">${esc(t("{n} giorni in comune", { n: x.sovrapposti }))}</b>` : `<span class="nota">${esc(t(FER_STATO[x.stato]))}</span>`}</div>`).join("")}
+      <label>Note (obbligatorie se rifiuti)</label><textarea id="frN" rows="2"></textarea>
+      <button class="big verde" id="frOk">✔ <span>Autorizza</span></button><button class="big rosso" id="frNo">✖ <span>Rifiuta</span></button></div>` : ""}
+    ${R.puoRettificare || R.puoAnnullare ? `<div class="card">${R.puoRettificare ? `<button class="big chiaro" id="frR">✏️ <span>Rettifica richiesta</span></button>` : ""}${R.puoAnnullare ? `<button class="btn rosso" id="frX">Annulla la richiesta</button>` : ""}</div>` : ""}
+    <div class="card"><h2>Storico</h2>${R.eventi.map(e => `<div class="riga"><span class="nota">${esc(new Date(e.quando.replace(" ", "T") + "Z").toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</span><span>${esc(t({ richiesta: "Richiesta", rettifica: "Rettifica", approva: "Autorizzata", rifiuta: "Rifiutata", annulla: "Annullata" }[e.azione]))}${e.note ? `<br><span class="nota no-tr">${esc(e.note)}</span>` : ""}</span></div>`).join("")}</div>`, "ferieDoc");
+  legaIndietro(torna);
+  const az = async (azione, msg, si) => {
+    const note = ($("frN") || {}).value || ""; if (azione === "rifiuta" && !note.trim()) { alert("Scrivi il motivo del rifiuto nelle note."); $("frN").focus(); return }
+    if (!(await conferma(msg, si, "Annulla"))) return;
+    try { await api("app_ferie_azione", { body: { id, azione, note } }); alert({ approva: "Richiesta autorizzata.", rifiuta: "Richiesta rifiutata.", annulla: "Richiesta annullata." }[azione]); await ferDati(); aggiorna(); ferDocVista(id, torna) }
+    catch (x) { alert(x instanceof ErrRete ? "Per le ferie serve la rete: riprova quando c'è campo." : x.message) }
+  };
+  const on = (k, f) => { const b = $(k); if (b) b.onclick = f };
+  on("frOk", () => az("approva", "Autorizzare la richiesta?", "Autorizza")); on("frNo", () => az("rifiuta", "Rifiutare la richiesta?", "Rifiuta")); on("frX", () => az("annulla", "Annullare la richiesta? I giorni tornano liberi.", "Annulla la richiesta"));
+  on("frR", async () => { if (!S.fer) await ferDati(); const sel = {}; R.giorni.forEach(g => sel[g.data] = { tipo: g.tipo, ore: g.ore }); ferCalVista({ id: R.id, numero: R.numero, modo: R.giorni.some(g => g.tipo === "ferie") ? "ferie" : "permesso", ore: 2, sel, note: R.note, mese: (R.giorni[0] || { data: oggiIso() }).data.slice(0, 7) }) });
+}
+/* notifiche (ferie autorizzate, richieste da autorizzare…) */
+async function notificheVista() {
+  let N; try { N = (await api("app_notifiche")).notifiche } catch (x) { alert(x instanceof ErrRete ? "Serve la rete." : x.message); return home() }
+  vista(`<div class="card">${indietro()}<h1>🔔 <span>Notifiche</span></h1>${N.map(n => `<button class="scelta" data-nt="${n.id}" style="${n.letta ? "" : "border-color:#0f4c5c;background:#e1eef1"}"><b class="no-tr">${esc(n.testo.split("\n")[0])}</b><span class="nota no-tr">${esc(n.testo.split("\n").slice(1).join(" "))}</span><span class="nota">${esc(new Date(n.ts.replace(" ", "T") + "Z").toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</span></button>`).join("") || `<p class="nota">Nessuna notifica.</p>`}</div>`, "notifiche");
+  legaIndietro();
+  api("app_notifiche_lette", { body: { tutte: 1 } }).then(() => { if (S.stato) S.stato.notificheNuove = 0 }).catch(() => { });
+  document.querySelectorAll("[data-nt]").forEach(b => b.onclick = () => { const n = N.find(x => x.id === +b.dataset.nt), m = n && (n.link || "").match(/^#ferie\/(\d+)$/); if (m && ha("ferie")) ferDocVista(+m[1], notificheVista) });
+}

@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.7.0 | v188 | 05/12/2026 | Ferie e permessi: calendario a caselle grandi per ferie e permessi a ore, le mie richieste con rettifica e annullamento, autorizzazione dall'app per chi è nel flusso; avviso e blocco dell'inizio lavoro se le ferie non sono chieste entro la scadenza; notifiche |
 | 1.6.0 | v187 | 05/12/2026 | Pulsanti Mezzi e Attrezzature: ricerca, scheda con i manuali d'uso e manutenzione del modello e i documenti visibili agli operai, salvati sul telefono per leggerli senza rete |
 | 1.5.0 | v185 | 05/12/2026 | Accesso con utente e password (password provvisoria da cambiare, poi PIN); pulsanti secondo il ruolo; Documenti importanti per sezioni con conferma di lettura e blocco delle altre funzioni finché non sono letti; nella programmazione anche i documenti di cantiere, accordo quadro, attuativo e ODL |
 | 1.4.1 | v184 | 05/12/2026 | Foto più grandi (due per riga) e visore a schermo intero: tocca una foto per aprirla, due dita o doppio tocco per ingrandire, scorri o frecce per passare alla successiva |

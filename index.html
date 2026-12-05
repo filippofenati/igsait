@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v187">
+<link rel="stylesheet" href="assets/app.css?v=v188">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -65,7 +65,7 @@
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="strcalendario">Calendario</button><button data-prog="strade" data-view="strcorsi">Corsi e pagamenti</button>
+      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="strcalendario">Calendario</button><button data-prog="strade" data-view="strcorsi">Corsi e pagamenti</button>
       <div class="gsep">Presenze</div><button data-prog="strade" data-view="strcontrol">Control room: verifica ore</button><button data-prog="strade" data-view="strpresenze">Rilevazione presenze</button>
       <div class="gsep">Selezione</div><button data-prog="strade" data-view="strselezione">Selezione e assunzioni</button><button data-prog="strade" data-view="strhrmodelli">Modelli di lettere e moduli</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Operativo ▾</button><div class="gmenu">
@@ -472,7 +472,7 @@
     </div>
   </section>
   <section class="view" id="v-flussi">
-    <div class="page"><div class="toolbar" style="border:0;padding:0 0 10px;background:none"><div class="filters"><label for="acDivF">Azienda e divisione<select id="acDivF" data-nosearch="1"></select></label><label for="acFTipo">Flusso<select id="acFTipo" data-nosearch="1"><option value="acquisti">Acquisti (RdA → preventivi → ordine)</option></select></label></div></div><div id="flBox"></div></div>
+    <div class="page"><div class="toolbar" style="border:0;padding:0 0 10px;background:none"><div class="filters"><label for="acDivF">Azienda e divisione<select id="acDivF" data-nosearch="1"></select></label><label for="acFTipo">Flusso<select id="acFTipo" data-nosearch="1"><option value="acquisti">Acquisti (RdA → preventivi → ordine)</option><option value="ferie">Ferie e permessi (Strade e autostrade)</option></select></label></div></div><div id="flBox"></div></div>
   </section>
   <section class="view" id="v-aziende">
     <div class="page"><div id="azBox"></div><div id="depBox"></div></div>
@@ -505,6 +505,7 @@
   <section class="view" id="v-strgiornata"><div class="page"><div id="giBox"></div></div></section>
   <section class="view" id="v-strgps"><div class="page"><div id="crGpsBox"></div></div></section>
   <section class="view" id="v-strcontrol"><div class="page"><div id="crBox"></div></div></section>
+  <section class="view" id="v-strferie"><div class="page"><div id="ferBox"></div></div></section>
   <section class="view" id="v-strpresenze"><div class="page"><div id="prBox"></div></div></section>
   <section class="view" id="v-strselezione"><div class="page"><div id="hrBox"></div></div></section>
   <section class="view" id="v-strrichieste"><div class="page"><div id="hrOpBox"></div></div></section>
@@ -825,6 +826,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v187"></script>
+<script src="assets/app.js?v=v188"></script>
 </body>
 </html>

@@ -6,6 +6,22 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v188 — 05/12/2026 — Ferie e permessi; app 1.7.0 (schema 119)
+
+- `lib/ferie.php` (nuovo):
+  - v119 (`ferie_tabelle`): `pers_ferie` (estensione del documento FER in `md_teste`: dipendente, passo), `pers_ferie_giorni` (chiave ferie+data+tipo; ore per i permessi), `pers_ferie_eventi` (storico con l'istantanea dei giorni), vista `v_pers_ferie`, `notifiche.link`; `str_ferie` dato a chi ha già `str_personale` personalizzato.
+  - Logica: `ferie_flusso` (flussi tipo `ferie`, proposta `ferie_flusso_proposta`: direzione → personale); `ferie_scrivi` (nuova o rettifica: revisione+1, passo 1); `ferie_azione` (approva per passo, rifiuta con motivo, annulla); `ferie_notifica` (campanella + email); `ferie_dettaglio` (colleghi con lo stesso ruolo); `ferie_giustificativi` (FE/RO per la rilevazione); `ferie_scadenze` / `ferie_blocco` (impostazione `ferie_cfg_<az>`, spenta di base).
+- `DOC_GENERI['ferie']` (FER). Funzioni `str_ferie` (sezione) e `app_ferie` (app).
+- Endpoint:
+  - gestionale: `ferie_dati`, `ferie_doc`, `ferie_salva`, `ferie_azione`, `ferie_param_salva`;
+  - app: `app_ferie`, `app_ferie_doc`, `app_ferie_salva`, `app_ferie_azione`, `app_notifiche`, `app_notifiche_lette`;
+  - `acc_flusso` con la proposta per tipo;
+  - `presenze` con `assenze`.
+- Blocco della timbratura d'inizio in `app_sync` e `tb_registra` (link). `app_stato` restituisce `ferie` e `notificheNuove`.
+- Gestionale: vista `strferie` (calendario, elenchi, documento, tabella del mese, scadenze), `#ferie/<id>` dalle notifiche, tipo di flusso «Ferie e permessi», giustificativi nella rilevazione e nell'Excel.
+- App: `ferieVista`, `ferCalVista`, `ferDocVista`, `ferMieVista`, `ferDaVista`, `notificheVista`. Traduzioni `*_v188.py`.
+- `lib/backup_db.php`: le viste entrano nel backup (`backup_db_viste`, ordinate per dipendenza, senza DEFINER).
+
 ### v187 — 05/12/2026 — App 1.6.0: mezzi e attrezzature (schema 118)
 
 - v118 (`doc_tipi_operai`): `doc_tipi_mezzi.operai` (tipi visibili nell'app, iniziali in `MZ_TIPI_OPERAI`), vista `mezzi_doc_tipi` con `operai`, permesso `app_mezzi`.
@@ -999,6 +1015,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v178 | 05/12/2026 | 113 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v179 | 05/12/2026 | 114 | aggiorna.php, api.php, app/*, app/lingue/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php |
 | v180 | 05/12/2026 | 114 | app/*, app/lingue/*, lib/app.php, lib/segnaletica.php |
+| v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
 | v186 | 05/12/2026 | 117 | api.php, assets/app.css, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/hr.php, lib/mezzidoc.php, lib/personale.php, lib/riorganizza.php, lib/squadre.php |
 | v185 | 05/12/2026 | 116 | aggiorna.php, api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |

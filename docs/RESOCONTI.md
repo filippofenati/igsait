@@ -2,6 +2,51 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v188 — 05/12/2026 — Ferie e permessi: richiesta, autorizzazione, giustificativi, scadenze (app 1.7.0)
+
+**Richiesta**
+- Nuova pagina **Personale › Ferie e permessi** (Strade e autostrade). Ognuno chiede le proprie ferie anche senza permessi particolari, se il suo utente è collegato a un dipendente.
+- Si usa un calendario del mese: si sceglie **🏖️ Ferie (giornata)** o **⏱ Permesso (ore)**, poi si cliccano i giorni. In alternativa si aggiunge un periodo dal/al, con o senza sabato e domenica. Poi si preme **Richiedi**.
+- La richiesta è un **documento FER** (numero/anno) con giorni, note, stato, passi dell'autorizzazione e storico.
+- Per cambiarla si apre il documento e si preme **✏️ Rettifica richiesta**: lo stesso documento cambia (nel numero compare «rett. 1», «rett. 2»…) e il flusso riparte dal primo passo.
+- La richiesta si può anche annullare. Lo stesso giorno non può stare in due richieste attive dello stesso dipendente.
+
+**Autorizzazione**
+- Chi autorizza si imposta in **Amministrazione › Flussi autorizzativi › Ferie e permessi**, con i passi e i ruoli. La proposta è: 1) ruolo **Direzione**, 2) ruolo **Personale**. Finché non si salva un flusso vale la proposta.
+- Alla richiesta e alla rettifica arriva una notifica (campanella ed email) a chi autorizza il primo passo e all'ufficio personale.
+- Dopo la direzione la richiesta passa al personale. All'autorizzazione finale arriva la notifica **«Ferie autorizzate»** al dipendente.
+- Chi rifiuta deve scrivere il motivo, che arriva al dipendente.
+- Nel documento chi autorizza vede i giorni richiesti in una tabella del mese insieme alle ferie, richieste o autorizzate, dei **colleghi con lo stesso ruolo**. Un avviso segnala i giorni in comune.
+- La scheda «Tutte le richieste» mostra chi è in ferie nel mese. La vedono il personale e chi ha il nuovo permesso «Ferie e permessi» in consultazione.
+
+**Rilevazione presenze**
+- I giorni autorizzati compaiono come **giustificativi** nella rilevazione presenze: **FE** per le ferie e **RO 2** per un permesso di 2 ore, in azzurro.
+- Sono anche nell'Excel per le paghe, con le colonne finali «Giorni FE» e «Ore RO».
+
+**Scadenze (parametrizzabili)**
+- In Ferie e permessi › ⚙ Scadenze si indicano:
+  - i ruoli obbligati (Operaio e Caposquadra);
+  - le scadenze: ferie di agosto entro il 15/07 e di dicembre entro il 15/11.
+- Dopo la scadenza, chi non ha chiesto le ferie di quel mese **non può timbrare l'inizio del lavoro**, né dall'app né dal link, finché non le chiede. Il blocco vale fino alla fine di quel mese.
+- **Le scadenze sono spente**: si accendono con la spunta «Scadenze attive». Accese oggi, avrebbero bloccato subito tutti gli operai che non hanno ancora chiesto le ferie di dicembre.
+
+**App 1.7.0**
+- Nuovo pulsante **🏖️ Ferie e permessi**. Dentro ci sono i pulsanti grandi:
+  - Chiedi ferie;
+  - Chiedi un permesso;
+  - Le mie richieste;
+  - Da autorizzare, per chi è nel flusso.
+- Il calendario ha caselle grandi: si toccano i giorni, per il permesso si scelgono le ore (1–8), poi «Richiedi». Si possono rettificare e annullare le proprie richieste, e chi autorizza può autorizzare o rifiutare dall'app.
+- In home compaiono:
+  - l'avviso di scadenza e il blocco dell'inizio lavoro;
+  - il pulsante **🔔 notifiche nuove** (es. «Ferie autorizzate»), che apre direttamente la richiesta.
+- Nuova funzione dell'app per ruolo «Ferie e permessi» (Ruoli e permessi, righe 📱), già attiva per Operaio e Caposquadra.
+- Traduzioni nelle 12 lingue.
+
+**Backup del database**
+- Il backup del database non conteneva le **viste** (le 25 tabelle «v_…» ricavate dalle altre): in caso di ripristino andavano ricreate a mano.
+- Ora le viste sono comprese, in ordine e senza l'utente che le ha create. Il primo backup completo è db_20261205_161003_schema119.
+
 ## v184 — 05/12/2026 — Foto grandi e visore nell'app (app 1.4.1)
 
 - Nell'app le foto (prima dei lavori, dopo i lavori, altre) non sono più miniature da 88 pixel: sono **due per riga** e occupano tutta la larghezza.

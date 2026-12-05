@@ -33,6 +33,9 @@ function backup_db_esegui(PDO $pdo, string $dirDb, string $schema, string $nota 
             gzwrite($gz, "\n");
             $tab[$t] = $n; $righe += $n;
         }
+        // viste (v_…): dopo le tabelle, nell'ordine in cui si usano l'una con l'altra, senza l'utente che le ha create (al ripristino le crea chi ripristina)
+        $V = backup_db_viste($pdo);
+        foreach ($V as $v => $sql) gzwrite($gz, "DROP TABLE IF EXISTS `$v`;\nDROP VIEW IF EXISTS `$v`;\n$sql;\n\n");
         gzwrite($gz, "SET FOREIGN_KEY_CHECKS=1;\n-- fine backup\n");
     } finally {
         gzclose($gz);
@@ -41,5 +44,24 @@ function backup_db_esegui(PDO $pdo, string $dirDb, string $schema, string $nota 
     if (!@rename("$dirDb/$nome.tmp", "$dirDb/$nome")) throw new RuntimeException('Backup del database non completato.');
     $L = glob("$dirDb/db_*.sql.gz") ?: []; sort($L);
     foreach (array_slice($L, 0, max(0, count($L) - 30)) as $vecchio) @unlink($vecchio);   // tiene gli ultimi 30
-    return ['file' => $nome, 'byte' => filesize("$dirDb/$nome"), 'sha1' => sha1_file("$dirDb/$nome"), 'tabelle' => count($tab), 'righe' => $righe, 'conteggi' => $tab];
+    return ['file' => $nome, 'byte' => filesize("$dirDb/$nome"), 'sha1' => sha1_file("$dirDb/$nome"), 'tabelle' => count($tab), 'viste' => count($V), 'righe' => $righe, 'conteggi' => $tab];
+}
+/** Viste del database: nome => CREATE VIEW senza DEFINER, ordinate in modo che ogni vista venga dopo quelle che usa. */
+function backup_db_viste(PDO $pdo): array
+{
+    $D = [];
+    foreach ($pdo->query("SHOW FULL TABLES WHERE Table_type = 'VIEW'")->fetchAll(PDO::FETCH_NUM) as [$v]) {
+        $c = (string)$pdo->query("SHOW CREATE VIEW `$v`")->fetch(PDO::FETCH_NUM)[1];
+        $D[$v] = preg_replace('/^CREATE\s+(ALGORITHM=\w+\s+)?(DEFINER=\S+\s+)?(SQL SECURITY \w+\s+)?VIEW/i', 'CREATE VIEW', $c);
+    }
+    $O = []; $resto = $D;
+    while ($resto) {
+        $fatto = false;
+        foreach ($resto as $v => $sql) {
+            $usa = array_filter(array_keys($resto), fn($w) => $w !== $v && str_contains($sql, "`$w`"));
+            if (!$usa) { $O[$v] = $sql; unset($resto[$v]); $fatto = true; }
+        }
+        if (!$fatto) { $O += $resto; break; }   // dipendenze circolari (non dovrebbero esserci): nell'ordine trovato
+    }
+    return $O;
 }

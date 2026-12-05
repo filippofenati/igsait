@@ -561,7 +561,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password'];
+    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -613,6 +613,35 @@ function app_api(string $a): void
             $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
             header('Content-Type: ' . $x['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($x['nome']));
             header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
+        // ferie e permessi (v119): le proprie richieste e, se il ruolo è nel flusso, quelle da autorizzare
+        case 'app_ferie':
+            app_richiedi($d, 'ferie'); $div = (int)$d['divisione_id'];
+            json_out(ferie_dati($az, $div, (int)$d['utente_id'], false, false, (int)($_GET['anno'] ?? 0) ?: (int)substr(pr_oggi(), 0, 4)));
+        case 'app_ferie_doc':
+            app_richiedi($d, 'ferie'); $f = ferie_doc((int)($_GET['id'] ?? 0)); if ((int)$f['azienda_id'] !== $az) errore('Richiesta non trovata.', 404);
+            json_out(ferie_doc_dati((int)$f['id'], (int)$d['utente_id'], false, false));
+        case 'app_ferie_salva':
+            app_richiedi($d, 'ferie'); $in = input(); $id = (int)($in['id'] ?? 0);
+            if ($id) { $f = ferie_doc($id); if ((int)$f['dipendente_id'] !== $dip) errore('Puoi rettificare solo le tue richieste.', 403); }
+            $u = app_contesto($d)['u'];
+            $f = ferie_scrivi($id, $dip, $az, (int)$d['divisione_id'], (array)($in['giorni'] ?? []), trim((string)($in['note'] ?? '')), $u['username'], (int)$d['utente_id'], false);
+            registra($id ? 'ferie_rettifica' : 'ferie_richiesta', ferie_numero($f) . ' (app)');
+            json_out(['ok' => true, 'id' => (int)$f['id'], 'numero' => ferie_numero($f)]);
+        case 'app_ferie_azione':
+            app_richiedi($d, 'ferie'); $in = input(); $f = ferie_doc((int)($in['id'] ?? 0)); if ((int)$f['azienda_id'] !== $az) errore('Richiesta non trovata.', 404);
+            $azione = (string)($in['azione'] ?? ''); if (!in_array($azione, ['approva', 'rifiuta', 'annulla'], true)) errore('Azione non valida.');
+            $u = app_contesto($d)['u'];
+            $f = ferie_azione((int)$f['id'], $azione, trim((string)($in['note'] ?? '')), $u['username'], (int)$d['utente_id'], false);
+            registra('ferie_' . $azione, ferie_numero($f) . ' (app)');
+            json_out(['ok' => true, 'stato' => $f['stato']]);
+        case 'app_notifiche':
+            $st = db()->prepare('SELECT id, ts, testo, letta, link FROM notifiche WHERE utente_id = ? ORDER BY id DESC LIMIT 30'); $st->execute([(int)$d['utente_id']]);
+            json_out(['notifiche' => array_map(fn($n) => ['id' => (int)$n['id'], 'ts' => $n['ts'], 'testo' => $n['testo'], 'letta' => (int)$n['letta'], 'link' => $n['link']], $st->fetchAll())]);
+        case 'app_notifiche_lette':
+            $in = input(); $ids = array_map('intval', (array)($in['ids'] ?? []));
+            if (!empty($in['tutte'])) db()->prepare('UPDATE notifiche SET letta = 1 WHERE utente_id = ?')->execute([(int)$d['utente_id']]);
+            elseif ($ids) db()->prepare('UPDATE notifiche SET letta = 1 WHERE utente_id = ? AND id IN (' . implode(',', $ids) . ')')->execute([(int)$d['utente_id']]);
+            json_out(['ok' => true]);
         case 'app_esci':
             db()->prepare("UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = 'dal telefono' WHERE id = ?")->execute([$disp['id']]);
             json_out(['ok' => true]);
@@ -674,9 +703,19 @@ function app_stato(array $d, array $disp): array
         'cantieri' => $prog ?: $rec, 'programmati' => $prog ? 1 : 0, 'recenti' => $rec,
         'moduli' => in_array('sicurezza', $F, true) ? sic_moduli() : null,
         'precompila' => ['3minuti' => ['societa' => nome_azienda($az), 'esecutrice' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto'], 'checklist' => ['impresa' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto']],
-        'gps' => ['periodico' => (int)$cfg['gpsPeriodico'], 'ore' => (float)$cfg['gpsOre']], 'notte' => ['da' => $cfg['notteDa'], 'a' => $cfg['notteA']]];
+        'gps' => ['periodico' => (int)$cfg['gpsPeriodico'], 'ore' => (float)$cfg['gpsOre']], 'notte' => ['da' => $cfg['notteDa'], 'a' => $cfg['notteA']],
+        'ferie' => in_array('ferie', $F, true) ? app_ferie_stato($d) : null,
+        'notificheNuove' => (int)db()->query('SELECT COUNT(*) FROM notifiche WHERE letta = 0 AND utente_id = ' . (int)$d['utente_id'])->fetchColumn()];
 }
 
+/** Ferie nella pagina iniziale dell'app: scadenze, blocco della timbratura, richieste da autorizzare, richieste in corso. */
+function app_ferie_stato(array $d): array
+{
+    $uid = (int)$d['utente_id']; $div = (int)$d['divisione_id']; $passi = ferie_passi_utente($div, $uid); $n = 0;
+    if ($passi) foreach (db()->query("SELECT f.*, d.utente_id dip_utente FROM v_pers_ferie f JOIN dipendenti d ON d.id = f.dipendente_id WHERE f.azienda_id = " . (int)$d['azienda_id'] . " AND f.stato = 'richiesta' AND f.passo IN (" . implode(',', $passi) . ')') as $f) if (ferie_puo_autorizzare($f, $uid)) $n++;
+    return ['scadenze' => ferie_scadenze($d), 'blocco' => ferie_blocco($d), 'daAutorizzare' => $n, 'autorizza' => $passi ? 1 : 0,
+        'inCorso' => (int)db()->query("SELECT COUNT(*) FROM v_pers_ferie WHERE stato = 'richiesta' AND dipendente_id = " . (int)$d['id'])->fetchColumn()];
+}
 /** Invio degli eventi registrati sul telefono (anche senza rete), in ordine di tempo; ogni evento ha il suo esito; un evento già ricevuto (uuid) non si ripete. */
 function app_sync(array $d, array $disp): array
 {
@@ -711,6 +750,7 @@ function app_sync(array $d, array $disp): array
             $kid = $tt === 'fine' ? ((int)($ap['cantiere_id'] ?? 0) ?: null) : ((int)($e['cantiereId'] ?? 0) ?: null);
             $prog = sq_cantieri_programmati($dip, pr_locale($q, 'Y-m-d'));
             if ($tt === 'inizio' && $prog && $kid && !in_array($kid, array_column($prog, 'id'), true)) errore('Quel giorno eri programmato su: ' . implode(', ', array_column($prog, 'codice')) . '.');
+            if ($tt === 'inizio' && ($blocco = ferie_blocco($d, pr_locale($q, 'Y-m-d')))) errore($blocco);   // ferie non chieste entro la scadenza
             $sch = (array)($e['schede'] ?? []);
             if ($tt === 'inizio' && $sic && (empty($sch['3minuti']) || empty($sch['checklist']))) errore('Il caposquadra deve compilare le schede «3 minuti per la sicurezza» e la checklist prima di iniziare.');
             $lat = app_num($e['lat'] ?? null); $lon = app_num($e['lon'] ?? null);

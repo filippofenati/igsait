@@ -34,3 +34,11 @@ label{display:block;font-size:15px;color:#5d6b73;margin-top:8px}
 #visore .vc{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff;font-size:15px;opacity:.8}
 .indietro{background:none;border:0;color:#0f4c5c;font-size:17px;font-weight:700;padding:6px 0;margin-bottom:6px;cursor:pointer}
 .viewer img{max-width:100%;border-radius:8px}
+/* ferie e permessi (1.7.0) */
+.fmodo,.fnav{display:flex;gap:8px;align-items:center}.fmodo .btn{margin:4px 0}.fnav{justify-content:space-between;margin:10px 0 6px}.fnav .btn{width:72px;margin:0}.fnav b{font-size:21px;text-transform:capitalize}
+.fore{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fore .btn{margin:0;padding:12px 0}
+.fcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.fch{text-align:center;font-size:14px;font-weight:700;color:#5d6b73;padding:4px 0}
+.fcg{min-height:56px;border:2px solid #d9e0e4;border-radius:10px;background:#fff;color:#16232b;font-size:18px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.fcg small{font-size:13px;font-weight:700}.fcg.wk{background:#f1f3f5}.fcg.oggi{border-color:#0f4c5c}.fcg:disabled{opacity:.45;cursor:default}
+.fcg.s-ferie{background:#1d6b3f;border-color:#1d6b3f;color:#fff}.fcg.s-permesso{background:#0f4c5c;border-color:#0f4c5c;color:#fff}
+.fcg.g-autorizzata{background:#d9f2e3;opacity:.8}.fcg.g-richiesta{background:#fff1dc;opacity:.8}

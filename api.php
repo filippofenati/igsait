@@ -41,7 +41,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['tb_registra', 'tb_anomalia', 'dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2943,7 +2943,7 @@ case 'acc_flusso':
     $tipo = preg_replace('/[^a-z_]/', '', (string)($_GET['tipo'] ?? 'acquisti'));
     $st = db()->prepare('SELECT passi, aggiornato, aggiornato_da FROM flussi WHERE divisione_id = ? AND tipo = ?'); $st->execute([$d['id'], $tipo]);
     $r = $st->fetch();
-    json_out(['passi' => $r ? (json_decode($r['passi'], true) ?: []) : [], 'aggiornato' => $r['aggiornato'] ?? '', 'aggiornatoDa' => $r['aggiornato_da'] ?? '', 'ruoli' => ruoli_div((int)$d['id']), 'proposta' => FLUSSO_ACQUISTI_BASE]);
+    json_out(['passi' => $r ? (json_decode($r['passi'], true) ?: []) : ($tipo === 'ferie' ? ferie_flusso_proposta((int)$d['id']) : []), 'aggiornato' => $r['aggiornato'] ?? '', 'aggiornatoDa' => $r['aggiornato_da'] ?? '', 'ruoli' => ruoli_div((int)$d['id']), 'proposta' => $tipo === 'ferie' ? ferie_flusso_proposta((int)$d['id']) : FLUSSO_ACQUISTI_BASE]);
 
 case 'acc_flusso_salva':
     $u = richiedi_amministratore();
@@ -5084,6 +5084,7 @@ case 'tb_registra':
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') errore('Metodo non consentito.', 405);
         $in = input(); $tipo = ($in['tipo'] ?? '') === 'fine' ? 'fine' : 'inizio';
         if ($tipo === 'inizio' && $aperta) errore('Hai già timbrato l\'inizio: timbra prima la fine.');
+        if ($tipo === 'inizio' && ($blocco = ferie_blocco($d))) errore($blocco);
         if ($tipo === 'fine' && !$aperta) errore('Non c\'è un inizio da chiudere.');
         $kid = $tipo === 'fine' ? ((int)($aperta['cantiere_id'] ?? 0) ?: null) : ((int)($in['cantiereId'] ?? 0) ?: null);
         if ($tipo === 'inizio' && $prog && $kid && !in_array($kid, array_column($prog, 'id'), true)) errore('Oggi sei programmato su: ' . implode(', ', array_column($prog, 'codice')) . '. Scegli uno di questi cantieri.');
@@ -6217,10 +6218,13 @@ case 'presenze':
     // giorni ancora da verificare: ore nei documenti prestazione senza scelta
     $st = db()->prepare("SELECT r.dipendente_id, pp.data, SUM(r.quantita) ore FROM v_str_prest_righe r JOIN v_str_prestazioni pp ON pp.id = r.prestazione_id JOIN v_dipendenti_strade d ON d.id = r.dipendente_id WHERE pp.azienda_id = ? AND pp.data BETWEEN ? AND ? AND r.tipo = 'personale' AND $w GROUP BY r.dipendente_id, pp.data");
     $st->execute(array_merge([$az, $dal, $al], $p)); $D = []; foreach ($st as $r) $D[(int)$r['dipendente_id']][$r['data']] = (float)$r['ore'];
-    $ids = array_unique(array_merge(array_keys($O), array_keys($D)));
+    // giustificativi dalle richieste di ferie e permessi autorizzate: FE (ferie, giornata), RO (permesso, ore)
+    $st = db()->prepare("SELECT d.id FROM v_dipendenti_strade d WHERE d.azienda_id = ? AND $w"); $st->execute(array_merge([$az], $p));
+    $A = ferie_giustificativi($az, $dal, $al, array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)));
+    $ids = array_unique(array_merge(array_keys($O), array_keys($D), array_keys($A)));
     $nomi = $ids ? db()->query('SELECT id, CONCAT(cognome, \' \', nome) n, codice_project, area_id FROM v_dipendenti_strade WHERE id IN (' . implode(',', $ids) . ') ORDER BY cognome, nome')->fetchAll() : [];
     json_out(['mese' => $mese, 'giorni' => (int)date('t', strtotime($dal)), 'righe' => array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => $d['n'], 'matricola' => $d['codice_project'] ?? '', 'areaId' => (int)($d['area_id'] ?? 0),
-        'scelte' => $O[(int)$d['id']] ?? (object)[], 'daVerificare' => array_diff_key($D[(int)$d['id']] ?? [], $O[(int)$d['id']] ?? []) ?: (object)[]], $nomi), 'festivi' => []]);
+        'scelte' => $O[(int)$d['id']] ?? (object)[], 'daVerificare' => array_diff_key($D[(int)$d['id']] ?? [], $O[(int)$d['id']] ?? []) ?: (object)[], 'assenze' => $A[(int)$d['id']] ?? (object)[]], $nomi), 'festivi' => []]);
 
 /* ================= selezione e assunzioni ================= */
 case 'hr_dati':
@@ -6933,6 +6937,34 @@ case 'rda_messaggio':
     $st = db()->prepare('SELECT * FROM v_rda WHERE id = ?'); $st->execute([$r['id']]);
     json_out(['ok' => true, 'rda' => rda_dettaglio($u, $st->fetch())]);
 
+/* ================= ferie e permessi (v119) ================= */
+case 'ferie_dati':
+    $u = str_richiedi(); $div = (int)divisione_corrente()['id'];
+    $anno = (int)($_GET['anno'] ?? 0) ?: (int)substr(pr_oggi(), 0, 4); if ($anno < 2020 || $anno > 2100) errore('Anno non valido.');
+    json_out(ferie_dati(AZ(), $div, (int)$u['id'], puo($u, 'str_ferie'), puo($u, 'str_ferie', 'M'), $anno));
+case 'ferie_doc':
+    $u = str_richiedi(); $f = ferie_doc((int)($_GET['id'] ?? 0)); if ((int)$f['azienda_id'] !== AZ()) errore('Richiesta non trovata.', 404);
+    json_out(ferie_doc_dati((int)$f['id'], (int)$u['id'], puo($u, 'str_ferie'), puo($u, 'str_ferie', 'M')));
+case 'ferie_salva':
+    // nuova richiesta (per sé; l'ufficio personale anche per un altro dipendente e con giorni passati) o rettifica di una richiesta
+    $u = str_richiedi(); $in = input(); $az = AZ(); $div = (int)divisione_corrente()['id']; $gest = puo($u, 'str_ferie', 'M'); $id = (int)($in['id'] ?? 0);
+    if ($id) { $f = ferie_doc($id); if ((int)$f['azienda_id'] !== $az) errore('Richiesta non trovata.', 404); if (!$gest && (int)$f['dip_utente'] !== (int)$u['id']) errore('Solo il dipendente o l\'ufficio personale rettificano la richiesta.', 403); $dip = (int)$f['dipendente_id']; }
+    elseif ($gest && (int)($in['dipendenteId'] ?? 0)) { $dip = (int)$in['dipendenteId']; if (!db()->query("SELECT 1 FROM v_dipendenti_strade WHERE id = $dip AND azienda_id = $az")->fetchColumn()) errore('Dipendente non valido.'); }
+    else { $x = ferie_dip_utente((int)$u['id'], $az); if (!$x) errore('Il tuo utente non è collegato a un dipendente in forza: chiedi all\'ufficio personale.'); $dip = (int)$x['id']; }
+    $f = ferie_scrivi($id, $dip, $az, $div, (array)($in['giorni'] ?? []), trim((string)($in['note'] ?? '')), $u['username'], (int)$u['id'], $gest);
+    registra($id ? 'ferie_rettifica' : 'ferie_richiesta', ferie_numero($f));
+    json_out(['ok' => true, 'id' => (int)$f['id'], 'numero' => ferie_numero($f)]);
+case 'ferie_azione':
+    $u = str_richiedi(); $in = input(); $f = ferie_doc((int)($in['id'] ?? 0)); if ((int)$f['azienda_id'] !== AZ()) errore('Richiesta non trovata.', 404);
+    $az0 = (string)($in['azione'] ?? ''); if (!in_array($az0, ['approva', 'rifiuta', 'annulla'], true)) errore('Azione non valida.');
+    $f = ferie_azione((int)$f['id'], $az0, trim((string)($in['note'] ?? '')), $u['username'], (int)$u['id'], puo($u, 'str_ferie', 'M'));
+    registra('ferie_' . $az0, ferie_numero($f));
+    json_out(['ok' => true, 'stato' => $f['stato']]);
+case 'ferie_param_salva':
+    $u = str_richiedi('str_ferie', 'M');
+    $c = ferie_cfg_salva(AZ(), (int)divisione_corrente()['id'], input()); registra('ferie_parametri', json_encode($c, JSON_UNESCAPED_UNICODE));
+    json_out(['ok' => true, 'cfg' => $c]);
+
 case 'notifiche':
     $u = richiedi();
     if (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600
@@ -6942,7 +6974,7 @@ case 'notifiche':
         WHERE n.utente_id = ? ORDER BY n.id DESC LIMIT 40');
     $st->execute([$u['id']]);
     $L = array_map(fn($n) => ['id' => (int)$n['id'], 'ts' => $n['ts'], 'testo' => $n['testo'], 'letta' => (int)$n['letta'], 'rdaId' => (int)($n['rda_id'] ?? 0), 'aziendaId' => (int)($n['azienda_id'] ?? 0),
-        'divisioneId' => (int)($n['divisione_id'] ?? 0), 'dove' => trim(($n['az'] ?? '') . ' · ' . ($n['dv'] ?? ''), ' ·'), 'oggetto' => $n['oggetto'] ?? ''], $st->fetchAll());
+        'divisioneId' => (int)($n['divisione_id'] ?? 0), 'link' => $n['link'] ?? '', 'dove' => trim(($n['az'] ?? '') . ' · ' . ($n['dv'] ?? ''), ' ·'), 'oggetto' => $n['oggetto'] ?? ''], $st->fetchAll());
     $st = db()->prepare('SELECT COUNT(*) FROM notifiche WHERE utente_id = ? AND letta = 0'); $st->execute([$u['id']]);
     json_out(['notifiche' => $L, 'nonLette' => (int)$st->fetchColumn()]);
 
