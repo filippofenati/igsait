@@ -6,6 +6,24 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v195 — 06/12/2026 — Creato e creato da (schema 123)
+
+- `lib/vincoli.php`:
+  - `DB_CREAZIONE` (57 tabelle) e `DB_CREATO_DA_PRIMA` (16);
+  - v123 `creazione_colonne`:
+    - aggiunge `creato DATETIME NULL DEFAULT CURRENT_TIMESTAMP` e `creato_da VARCHAR(60) NOT NULL DEFAULT ''`, con i record esistenti vuoti;
+    - date e autori dallo `storico_modifiche` («nuovo»);
+    - viste di dipendenti e cantieri ridefinite;
+    - registro `creazione_v123`;
+  - `sql_creato_da`: aggiunge `creato_da = COALESCE(@igsa_utente, '')` alle `INSERT … VALUES` (anche con più righe e con ON DUPLICATE KEY) che non lo indicano.
+- `lib/core.php`:
+  - classe `IgsaPDO` (prepare/exec/query passano da `sql_creato_da`), attiva solo con lo schema ≥ 123;
+  - `@igsa_utente` vale «sistema» alla connessione e l'username in `utente_corrente`.
+- `lib/app.php`: `@igsa_utente` impostato in `app_contesto` e all'attivazione del telefono.
+- `copia_riga`: la copia prende data e autore nuovi.
+- Scartato il valore predefinito `DEFAULT (COALESCE(@igsa_utente, ''))`: MariaDB lo calcola una volta per tabella, riusa il valore tra connessioni diverse e ha mandato in crash il server di prova.
+- `v_cantieri_strade`: una sola definizione, `riorg_viste_cantieri`, con `tipo_lavorazione_id` se c'è; `sqt_tabelle` la richiama.
+
 ### v194 — 05/12/2026 — Ruoli e permessi a pagine
 
 - `acc_permessi`: ogni funzione ha la sua `area` (`funz_area`, da `FUNZ_AREE`); in più l'ordine delle aree (`aree`).
@@ -1129,6 +1147,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v192 | 05/12/2026 | 121 | aggiorna.php, api.php, app/ (1.8.0), index.html, lib/app.php, lib/backup_cifra.php, lib/backup_db.php, lib/core.php |
 | v193 | 05/12/2026 | 122 | api.php, assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/riorganizza.php, lib/vincoli.php |
 | v194 | 05/12/2026 | 122 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/funzdiv.php |
+| v195 | 06/12/2026 | 123 | api.php, index.html, lib/app.php, lib/core.php, lib/riorganizza.php, lib/squadretipo.php, lib/vincoli.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

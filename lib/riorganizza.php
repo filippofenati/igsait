@@ -167,6 +167,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 120) { art_tipi_tabelle($pdo, $T); sto_tabelle($pdo, $T); }   // v120: tipologie degli articoli e «genera movimenti di magazzino», voci dell'elenco prezzi come articoli di contabilità; storico contabilità del committente
     if ($v < 121) vincoli_applica($pdo, $T);   // v121: vincoli del database allineati con il programma (chiavi esterne, regole di cancellazione, CHECK), nominativo normalizzato calcolato, link di timbratura tolto
     if ($v < 122) funz_tabelle($pdo, $T);   // v122: funzioni accese o spente per divisione (Amministrazione → Funzioni delle divisioni)
+    if ($v < 123) creazione_colonne($pdo, $T);   // v123: chi ha creato il record e quando (data dal database, autore dalla sessione)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -688,7 +689,8 @@ function riorg_1d(PDO $pdo, string $T): void
 }
 function riorg_viste_cantieri(PDO $pdo): void
 {
-    $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_strade AS SELECT k.*, k.cliente_id AS committente_id, s.aq_id, s.att_id, s.odl_id, s.importo_stimato FROM cantieri k JOIN cantieri_strade s ON s.cantiere_id = k.id");
+    // unica definizione della vista (il tipo di lavorazione c'è dalla v111, squadre tipo)
+    $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_strade AS SELECT k.*, k.cliente_id AS committente_id, s.aq_id, s.att_id, s.odl_id, s.importo_stimato" . (colonna_esiste('cantieri_strade', 'tipo_lavorazione_id') ? ', s.tipo_lavorazione_id' : '') . " FROM cantieri k JOIN cantieri_strade s ON s.cantiere_id = k.id");
     $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_facility AS SELECT k.*, k.descrizione AS nome, k.eff_inizio AS inizio, k.eff_fine AS fine, f.id_riga, f.tipologia, f.servizio_id, f.gestione_festivi, f.ore, f.canone_mensile,
         f.frequenza_id, f.fatturazione, f.conto_ricavo_id, f.cdc_project FROM cantieri k JOIN cantieri_facility f ON f.cantiere_id = k.id");
 }

@@ -208,3 +208,82 @@ function vincolo_messaggio(PDOException $e): ?string
     if ($code === 1048 && preg_match("/Column '([^']+)' cannot be null/", $m, $x)) return 'Manca un dato obbligatorio (' . str_replace('_', ' ', $x[1]) . ').';
     return null;
 }
+
+/* ---------------- v123: chi ha creato il record e quando ---------------- */
+/** Anagrafiche, testate e record inseriti uno per uno. Esclusi (vedi docs/RIORGANIZZAZIONE_DB.md): righe dei documenti e righe riscritte
+ *  a ogni salvataggio (il chi e quando è sulla testata), righe importate in massa (c'è l'importazione), tabelle di collegamento,
+ *  configurazione e registri, estensioni 1:1 di un'altra tabella. */
+const DB_CREAZIONE = ['allegati', 'app_dispositivi', 'articoli', 'articoli_classi', 'articoli_tipi', 'assunzioni', 'attrezzature', 'aree', 'aziende',
+    'budget_mat', 'budget_ore', 'canoni', 'cantieri', 'clienti', 'costi', 'destinazioni', 'dipendenti', 'divisioni', 'doc_categorie', 'doc_tipi_mezzi',
+    'doc_tipi_personale', 'festivi', 'fornitori', 'frequenze_fatturazione', 'gas_badge', 'gas_cisterne', 'giustificativi', 'import_file', 'listini',
+    'md_causali', 'md_tipi', 'mezzi', 'mezzi_classi', 'mezzi_modelli', 'piano_conti', 'servizi', 'str_accordi_quadro', 'str_alloggi', 'str_anomalie',
+    'str_attuativi', 'str_autostrade', 'str_ccnl', 'str_ccnl_livelli', 'str_eventi', 'str_forn_listino', 'str_hr_modelli', 'str_hr_richieste',
+    'str_listini', 'str_magazzini', 'str_odl', 'str_sic_schede', 'str_squadre_tipo', 'str_tabelle', 'str_tipi_lavorazione', 'tipi_fornitore',
+    'tipi_segnalazione', 'utenti'];
+/** Tabelle che avevano già creato_da (prima della v123): anche qui l'autore lo aggiunge il programma se l'istruzione non lo indica. */
+const DB_CREATO_DA_PRIMA = ['contratti_modelli', 'documenti', 'gas_dichiarazioni', 'gas_misure', 'gas_movimenti', 'md_teste', 'movimenti_analitici', 'preventivi_modelli',
+    'prj_corse', 'prj_import_excel', 'rate_fatturazione', 'str_hr_lettere', 'str_movimenti', 'str_prog_versioni', 'str_rp', 'str_segn_doc'];
+/**
+ * Chi crea il record: ogni INSERT … VALUES su queste tabelle che non indica creato_da lo riceve dal programma (IgsaPDO in core.php),
+ * con il valore della variabile di sessione @igsa_utente (l'utente collegato, «app:…» dall'app, «sistema» altrimenti).
+ * Non si usa un valore predefinito con la variabile: MariaDB lo calcola una volta per tabella e lo riusa tra le connessioni.
+ */
+function sql_creato_da(string $q): string
+{
+    static $T = null;
+    if (strncasecmp(ltrim($q), 'INSERT', 6) !== 0) return $q;
+    if (!preg_match('/^\s*INSERT\s+(?:IGNORE\s+)?INTO\s+`?(\w+)`?\s*\(([^()]*)\)\s*VALUES\s*/is', $q, $m)) return $q;
+    $T ??= array_flip(array_merge(DB_CREAZIONE, DB_CREATO_DA_PRIMA));
+    if (!isset($T[$m[1]]) || preg_match('/(^|[\s,`])creato_da([\s,`]|$)/i', $m[2])) return $q;
+    // le tuple di VALUES: parentesi bilanciate, senza guardare dentro le stringhe
+    $i = strlen($m[0]); $n = strlen($q); $out = substr($q, 0, $i - strlen($m[0])) . rtrim(substr($m[0], 0, strrpos($m[0], ')'))) . ', creato_da) VALUES ';
+    $prima = true;
+    while (true) {
+        while ($i < $n && ctype_space($q[$i])) $i++;
+        if ($i >= $n || $q[$i] !== '(') return $q;
+        $liv = 0; $j = $i; $str = null;
+        for (; $j < $n; $j++) {
+            $c = $q[$j];
+            if ($str !== null) { if ($c === '\\') { $j++; continue; } if ($c === $str) $str = null; continue; }
+            if ($c === "'" || $c === '"') { $str = $c; continue; }
+            if ($c === '(') $liv++;
+            elseif ($c === ')') { $liv--; if ($liv === 0) break; }
+        }
+        if ($j >= $n) return $q;
+        $out .= ($prima ? '' : ', ') . substr($q, $i, $j - $i) . ", COALESCE(@igsa_utente, ''))";
+        $prima = false; $i = $j + 1;
+        while ($i < $n && ctype_space($q[$i])) $i++;
+        if ($i < $n && $q[$i] === ',') { $i++; continue; }
+        return $out . ($i < $n ? ' ' . substr($q, $i) : '');
+    }
+}
+function creazione_colonne(PDO $pdo, string $T): void
+{
+    $log = []; $nAgg = 0; $nDef = 0;
+    $col = fn(string $t, string $c) => $pdo->query("SELECT COLUMN_DEFAULT, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = " . $pdo->quote($t) . " AND COLUMN_NAME = " . $pdo->quote($c))->fetch();
+    // tutte le tabelle che hanno (o avranno) creato e creato_da: il database li compila da solo
+    $tutte = array_unique(array_merge(DB_CREAZIONE, $pdo->query("SELECT DISTINCT TABLE_NAME FROM information_schema.COLUMNS c JOIN information_schema.TABLES t USING (TABLE_SCHEMA, TABLE_NAME)
+        WHERE c.TABLE_SCHEMA = DATABASE() AND t.TABLE_TYPE = 'BASE TABLE' AND c.COLUMN_NAME IN ('creato', 'creato_da')")->fetchAll(PDO::FETCH_COLUMN)));
+    sort($tutte);
+    foreach ($tutte as $t) {
+        if (!tabella_esiste($t)) continue;
+        $nuova = in_array($t, DB_CREAZIONE, true); $add = [];
+        // le colonne nuove partono vuote per i record che ci sono già (data e autore non si conoscono: niente dati inventati)
+        if ($nuova && !$col($t, 'creato')) $add[] = 'ADD creato DATETIME NULL';
+        if ($nuova && !$col($t, 'creato_da')) $add[] = "ADD creato_da VARCHAR(60) NOT NULL DEFAULT ''";
+        if ($add) { $pdo->exec("ALTER TABLE `$t` " . implode(', ', $add)); $nAgg++; }
+        // da qui in avanti: data e ora dal database (l'autore lo aggiunge il programma, sql_creato_da)
+        if (($c = $col($t, 'creato')) && stripos((string)$c['COLUMN_DEFAULT'], 'current_timestamp') === false) { $pdo->exec("ALTER TABLE `$t` ALTER COLUMN creato SET DEFAULT CURRENT_TIMESTAMP"); $nDef++; }
+    }
+    // dove c'è la traccia vera (storico delle modifiche: «nuovo»), data e autore dei record già esistenti
+    $rec = 0;
+    if (tabella_esiste('storico_modifiche')) foreach ($pdo->query("SELECT tabella, record_id, MIN(quando) q, SUBSTRING_INDEX(GROUP_CONCAT(utente ORDER BY quando), ',', 1) u FROM storico_modifiche WHERE azione = 'nuovo' GROUP BY tabella, record_id")->fetchAll() as $r) {
+        if (!in_array($r['tabella'], DB_CREAZIONE, true) || !colonna_esiste($r['tabella'], 'creato')) continue;
+        $st = $pdo->prepare("UPDATE `{$r['tabella']}` SET creato = ?, creato_da = ? WHERE id = ? AND creato IS NULL"); $st->execute([$r['q'], mb_substr((string)$r['u'], 0, 60), $r['record_id']]); $rec += $st->rowCount();
+    }
+    // le viste con d.* / k.* prendono le colonne nuove
+    riorg_viste_dipendenti($pdo); riorg_viste_cantieri($pdo);
+    $log[] = "creato e creato_da: aggiunti in $nAgg tabelle, data automatica impostata in $nDef; $rec record esistenti datati dallo storico delle modifiche";
+    foreach ($log as $l) $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES ('sistema', 'creazione_v123', ?)")->execute([mb_substr($l, 0, 255)]);
+}
+

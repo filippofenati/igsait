@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 122** (200 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 123** (200 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -77,6 +77,8 @@ Aziende del gruppo (es. IGSA, IGSA FM). Quasi tutti i dati sono separati per azi
 | `id` | int(11) |  | \\N | **PK** auto |
 | `nome` | varchar(100) |  | \\N |  |
 | `codice_paghe` | varchar(20) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(nome)`
 
@@ -92,6 +94,8 @@ Divisioni di ogni azienda: Facility Management, Strade e autostrade.
 | `nome` | varchar(100) |  | \\N |  |
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -114,6 +118,7 @@ Utenti del programma (password cifrata, ruolo generale: admin = amministratore g
 | `creato` | datetime |  | current_timestamp() |  |
 | `ultimo_accesso` | datetime | sì | NULL |  |
 | `area_id` | int(11) | sì | NULL | → `aree.id` |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(username)`
 
@@ -185,6 +190,8 @@ Aree (gruppi di visibilità) di azienda e divisione: un utente con area vede sol
 | `nome` | varchar(100) |  | \\N |  |
 | `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(divisione_id, nome)`
 
@@ -324,6 +331,8 @@ Clienti; sono anche clienti di fatturazione e committenti della divisione Strade
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
@@ -345,6 +354,8 @@ Destinazioni (sedi/stabilimenti) dei clienti.
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, nome)`
 
@@ -408,6 +419,8 @@ Anagrafica dei dipendenti.
 | `timbra_luogo` | varchar(150) |  | '' |  |
 | `timbra_lat` | decimal(9,6) | sì | NULL |  |
 | `timbra_lon` | decimal(9,6) | sì | NULL |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice_project)`
 
@@ -421,6 +434,8 @@ Tipi di servizio (pulizie, facchinaggio, …).
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `nome` | varchar(100) |  | \\N |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(nome)`
 
@@ -449,6 +464,8 @@ Fornitori.
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `tipi` | varchar(255) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
@@ -462,6 +479,8 @@ Tipologie dei fornitori.
 | `nome` | varchar(80) |  | \\N |  |
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(nome)`
 
@@ -484,6 +503,8 @@ Articoli (materiali, DPI, prestazioni) con codici.
 | `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
 | `aggiornato` | datetime | sì | NULL |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -600,7 +621,7 @@ Modello del contratto a versioni (valido da una data).
 | `valido_dal` | date |  | \\N |  |
 | `nota` | varchar(200) |  | '' |  |
 | `modello` | mediumtext |  | \\N |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -659,6 +680,8 @@ Anagrafica del cantiere (luogo di lavoro): cliente, destinazione, area, servizio
 | `pkm_integrativo` | decimal(8,3) | sì | NULL |  |
 | `lat_integrativo` | decimal(10,7) | sì | NULL |  |
 | `lon_integrativo` | decimal(10,7) | sì | NULL |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, divisione_id, codice)`; `(azienda_id, codice_project)`
 
@@ -683,6 +706,8 @@ Canoni mensili del cantiere dentro un contratto: importo, frequenza e modalità 
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `contratto_id` | int(11) | sì | NULL | → `contratti.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `conto_ricavo_id` → `piano_conti` (vincolo FK, alla cancellazione: restrict); `contratto_id` → `contratti` (vincolo FK, alla cancellazione: restrict); `frequenza_id` → `frequenze_fatturazione` (vincolo FK, alla cancellazione: restrict)
 
@@ -695,6 +720,8 @@ Frequenze di fatturazione (mensile, bimestrale, …) in mesi.
 | `id` | int(11) |  | \\N | **PK** auto |
 | `nome` | varchar(60) |  | \\N |  |
 | `mesi` | tinyint(4) |  | \\N |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(nome)`
 
@@ -714,6 +741,8 @@ Budget ore di un canone: mese teorico di 28 giorni (JSON), periodo, eventuale bu
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `insieme_a` | int(11) | sì | NULL | → `budget_ore` (logica) |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `canone_id` → `canoni` (vincolo FK, alla cancellazione: cascade); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: cascade); `insieme_a` → `budget_ore` (relazione logica (gestita dal programma))
 
@@ -734,6 +763,8 @@ Dipendenti previsti sul budget (ore del mese teorico, periodo).
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
 | `budget_id` | int(11) | sì | NULL | → `budget_ore.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(id_riga)`
 
@@ -764,6 +795,8 @@ Budget materiali/attrezzature per cantiere e articolo.
 | `note` | varchar(255) |  | '' |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(cantiere_id, articolo_id, anno)`
 
@@ -851,6 +884,8 @@ Codici di assenza e ore lavorate con codice.
 | `tipo` | enum('giornata','ore','lavoro') |  | 'giornata' |  |
 | `attivo` | tinyint(1) |  | 1 |  |
 | `codice_paghe` | varchar(4) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(codice)`
 
@@ -864,6 +899,8 @@ Festivi aggiuntivi (generali o per cantiere).
 | `data` | date |  | \\N |  |
 | `descrizione` | varchar(160) |  | '' |  |
 | `chiave_cantiere` | varchar(120) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 ### `paghe_mese`
 
@@ -1093,6 +1130,8 @@ Tipi di segnalazione.
 | `nome` | varchar(80) |  | \\N |  |
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(nome)`
 
@@ -1147,7 +1186,7 @@ Modello del preventivo a versioni.
 | `valido_dal` | date |  | \\N |  |
 | `nota` | varchar(200) |  | '' |  |
 | `modello` | mediumtext |  | \\N |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -1173,6 +1212,8 @@ Listini prezzi (per cliente o cantiere).
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
 
@@ -1312,6 +1353,8 @@ Piano dei conti dell'analitica (ricavi e costi).
 | `attivo` | tinyint(1) |  | 1 |  |
 | `uso` | enum('','canoni','personale') |  | '' |  |
 | `azienda_id` | int(11) | sì | NULL | → `aziende.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -1371,7 +1414,7 @@ Importazioni dell'analitica di Project.
 | `sostituite` | int(11) |  | 0 |  |
 | `ricavi` | decimal(14,2) |  | 0.00 |  |
 | `costi` | decimal(14,2) |  | 0.00 |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `mesi` | varchar(500) |  | '' |  |
 
@@ -1582,6 +1625,8 @@ Strade: accordi quadro del committente (codice, CIG/CUP, importo, date, stato, l
 | `baw_cantiere_scad` | date | sì | NULL |  |
 | `baw_mezzi` | varchar(40) |  | '' |  |
 | `baw_mezzi_scad` | date | sì | NULL |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, committente_id, codice)`
 
@@ -1616,6 +1661,8 @@ Strade: attuativi del committente; aq_id = accordo quadro richiamato; listino_id
 | `baw_cantiere_scad` | date | sì | NULL |  |
 | `baw_mezzi` | varchar(40) |  | '' |  |
 | `baw_mezzi_scad` | date | sì | NULL |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, committente_id, codice)`
 
@@ -1645,6 +1692,8 @@ Strade: ordini di lavoro (ODL); att_id = attuativo richiamato; codice_committent
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `listino_id` | int(11) | sì | NULL | → `str_listini.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, committente_id, codice)`
 
@@ -1666,6 +1715,8 @@ Strade: listini dell elenco prezzi con % di ribasso; si collegano ad accordi qua
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -1830,6 +1881,8 @@ Personale Strade: valori tabellati (mansioni, dettagli mansione, cittadinanze, c
 | `codice` | varchar(20) |  | '' |  |
 | `ordine` | int(11) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, tipo, valore)`
 
@@ -1850,6 +1903,8 @@ Personale Strade: alloggi aziendali.
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, nome)`
 
@@ -1869,6 +1924,8 @@ Personale Strade: CCNL con variante territoriale (testo allegato).
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, nome, variante)`
 
@@ -1886,6 +1943,8 @@ Personale Strade: livelli e qualifiche del CCNL.
 | `qualifica` | varchar(80) |  | '' |  |
 | `descrizione` | varchar(200) |  | '' |  |
 | `ordine` | int(11) |  | 0 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(ccnl_id, livello, qualifica)`
 
@@ -1942,6 +2001,8 @@ Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nom
 | `scadenza` | date | sì | NULL |  |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `divisione_id` | int(11) | sì | NULL | → `divisioni.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `categoria_id` → `doc_categorie` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null)
 
@@ -1962,6 +2023,8 @@ Categorie e sottocategorie di tutti i documenti (due livelli). ambito: archivio,
 | `in_fatturazione` | tinyint(1) |  | 0 |  |
 | `campi_contratto` | tinyint(1) |  | 0 |  |
 | `tipo_vecchio_id` | int(11) | sì | NULL |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: restrict); `padre_id` → `doc_categorie` (vincolo FK, alla cancellazione: restrict)
 
@@ -2312,11 +2375,12 @@ Relazioni: `allegato_id` → `allegati` (vincolo FK, alla cancellazione: cascade
 | `piattaforma` | varchar(20) |  | '' |  |
 | `versione` | varchar(20) |  | '' |  |
 | `lingua` | varchar(8) | sì | NULL | → `lingue.codice` |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_ip` | varchar(45) |  | '' |  |
 | `ultimo_accesso` | datetime | sì | NULL |  |
 | `revocato` | datetime | sì | NULL |  |
 | `revocato_da` | varchar(60) |  | '' |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(token_hash)`
 
@@ -2402,6 +2466,8 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: cascade
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -2432,6 +2498,8 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: cascade
 | `movimenta` | tinyint(1) |  | 1 |  |
 | `ordine` | smallint(6) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -2467,6 +2535,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `categoria_project` | varchar(10) |  | '' |  |
 | `fine_utilizzo_project` | date | sì | NULL |  |
 | `modello_id` | int(11) | sì | NULL | → `mezzi_modelli.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -2640,6 +2710,8 @@ Relazioni: `cliente_id` → `clienti` (vincolo FK, alla cancellazione: cascade);
 | `costo` | decimal(12,2) |  | \\N |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, genere, ref_id, tipo, anno, mese)`
 
@@ -2708,7 +2780,7 @@ Relazioni: `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: casca
 | `stato` | varchar(30) |  | '' |  |
 | `numero` | varchar(60) |  | '' |  |
 | `note` | text | sì | NULL |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -2789,6 +2861,8 @@ Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: res
 | `in_riepilogo` | tinyint(1) |  | 0 |  |
 | `categoria_id` | int(11) |  | \\N | → `doc_categorie.id` |
 | `operai` | tinyint(1) |  | 0 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(categoria_id)`; `(azienda_id, codice)`
 
@@ -2811,6 +2885,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `in_riepilogo` | tinyint(1) |  | 1 |  |
 | `categoria_id` | int(11) |  | \\N | → `doc_categorie.id` |
 | `occorrente` | text | sì | NULL |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`; `(categoria_id)`
 
@@ -2882,6 +2958,8 @@ Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione:
 | `nome` | varchar(120) |  | '' |  |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, badge)`
 
@@ -2916,6 +2994,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `note` | text | sì | NULL |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -2938,7 +3018,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `protocollo` | varchar(60) |  | '' |  |
 | `inviata` | date | sì | NULL |  |
 | `note` | text | sì | NULL |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -2956,7 +3036,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `data` | date |  | \\N |  |
 | `litri` | decimal(10,2) |  | \\N |  |
 | `note` | varchar(255) |  | '' |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(cisterna_id, data)`
@@ -2994,7 +3074,7 @@ Relazioni: `cisterna_id` → `gas_cisterne` (vincolo FK, alla cancellazione: cas
 | `anomalie` | varchar(255) |  | '' |  |
 | `origine` | enum('manuale','excel','software') |  | 'manuale' |  |
 | `chiave` | char(40) | sì | NULL |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, chiave)`
@@ -3014,7 +3094,7 @@ Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione:
 | `dimensione` | bigint(20) |  | 0 |  |
 | `data_doc` | date | sì | NULL |  |
 | `percorso` | varchar(400) |  | '' |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `caricato` | datetime | sì | NULL |  |
 | `allegato_id` | int(11) | sì | NULL | → `allegati.id` |
 | `ricevuti` | bigint(20) |  | 0 |  |
@@ -3022,6 +3102,7 @@ Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione:
 | `all_ref` | int(11) | sì | NULL |  |
 | `categoria_id` | int(11) | sì | NULL | → `doc_categorie.id` |
 | `scadenza` | date | sì | NULL |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `allegato_id` → `allegati` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `categoria_id` → `doc_categorie` (vincolo FK, alla cancellazione: set null)
 
@@ -3051,6 +3132,8 @@ Relazioni: `allegato_id` → `allegati` (vincolo FK, alla cancellazione: set nul
 | `a_tipo` | varchar(10) |  | '' |  |
 | `attivo` | tinyint(1) |  | 1 |  |
 | `note` | varchar(255) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -3132,7 +3215,7 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 | `data_consegna` | date | sì | NULL |  |
 | `note` | text | sì | NULL |  |
 | `totale` | decimal(14,2) | sì | NULL |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -3167,6 +3250,8 @@ Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: set
 | `attivo` | tinyint(1) |  | 1 |  |
 | `ordine` | int(11) |  | 0 |  |
 | `note` | varchar(255) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -3257,6 +3342,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `categoria_project` | varchar(10) |  | '' |  |
 | `fine_utilizzo_project` | date | sì | NULL |  |
 | `modello_id` | int(11) | sì | NULL | → `mezzi_modelli.id` |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -3291,6 +3378,8 @@ Relazioni: `categoria_id` → `mezzi_classi` (vincolo FK, alla cancellazione: se
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, codice)`
 
@@ -3335,6 +3424,8 @@ Relazioni: `mezzo_id` → `mezzi` (vincolo FK, alla cancellazione: cascade)
 | `id` | int(11) |  | \\N | **PK** auto |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `nome` | varchar(120) |  | \\N |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, nome)`
 
@@ -3467,7 +3558,7 @@ Relazioni: `ferie_id` → `pers_ferie` (vincolo FK, alla cancellazione: cascade)
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `archivio` | varchar(30) |  | \\N |  |
 | `tipo` | varchar(12) |  | \\N |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `durata` | decimal(8,1) | sì | NULL |  |
 | `riepilogo` | text | sì | NULL |  |
@@ -3503,7 +3594,7 @@ Relazioni: `corsa_id` → `prj_corse` (vincolo FK, alla cancellazione: cascade)
 | `chiave` | varchar(190) |  | \\N | **PK** |
 | `hash` | char(40) |  | \\N |  |
 | `dati` | mediumtext |  | \\N |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `eliminato` | datetime | sì | NULL |  |
 
@@ -3544,7 +3635,7 @@ Univoci: `(chiave)`
 | `durata` | decimal(9,1) | sì | NULL |  |
 | `esito` | varchar(12) |  | 'ok' |  |
 | `messaggio` | varchar(1000) |  | '' |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 
 Relazioni: `run_id` → `prj_sync_log` (vincolo FK, alla cancellazione: cascade)
 
@@ -3781,7 +3872,7 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 | `cantiere_id` | int(11) | sì | NULL | → `cantieri.id` |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
 | `segnalato_da` | varchar(60) |  | '' |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `stato` | varchar(12) |  | 'aperta' |  |
 | `gestito_da` | varchar(60) |  | '' |  |
 | `gestito_il` | datetime | sì | NULL |  |
@@ -3789,6 +3880,7 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 | `fonte` | varchar(10) |  | 'manuale' |  |
 | `rif` | varchar(80) |  | '' |  |
 | `uuid` | char(36) | sì | NULL |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(uuid)`
 
@@ -3814,6 +3906,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime | sì | NULL |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(codice)`
 
@@ -3936,9 +4030,10 @@ Relazioni: `doc_id` → `documenti` (vincolo FK, alla cancellazione: cascade)
 | `pagato_il` | date | sì | NULL |  |
 | `pagato_da` | varchar(60) |  | '' |  |
 | `rp_id` | int(11) | sì | NULL | → `str_rp.id` |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: set null); `mz_tipo_id` → `doc_tipi_mezzi` (vincolo FK, alla cancellazione: set null); `rp_id` → `str_rp` (vincolo FK, alla cancellazione: set null); `tipo_id` → `doc_tipi_personale` (vincolo FK, alla cancellazione: set null)
 
@@ -4028,6 +4123,8 @@ Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cas
 | `prezzo` | decimal(12,2) |  | 0.00 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
 | `ordine` | int(11) |  | 0 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: cascade)
 
@@ -4116,7 +4213,7 @@ Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cas
 | `token` | varchar(48) | sì | NULL |  |
 | `token_scade` | datetime | sì | NULL |  |
 | `doc_id` | int(11) | sì | NULL | → `documenti.id` |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -4142,6 +4239,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `attivo` | tinyint(1) |  | 1 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
@@ -4167,6 +4266,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `origine` | varchar(12) |  | 'operativo' |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
@@ -4200,6 +4301,8 @@ Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azi
 | `attivo` | tinyint(1) |  | 1 |  |
 | `area_id` | int(11) | sì | NULL | → `aree.id` |
 | `centrale` | tinyint(1) |  | 0 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, nome)`
 
@@ -4245,7 +4348,7 @@ Relazioni: `magazzino_id` → `str_magazzini` (vincolo FK, alla cancellazione: c
 | `doc_tipo` | varchar(12) |  | \\N |  |
 | `doc_id` | int(11) |  | \\N |  |
 | `note` | varchar(255) |  | '' |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
@@ -4447,7 +4550,7 @@ Relazioni: `autostrada_id` → `str_autostrade` (vincolo FK, alla cancellazione:
 | `evento` | enum('validazione','presa') |  | \\N |  |
 | `impronta` | char(64) |  | \\N |  |
 | `dati` | mediumtext |  | \\N |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
 
@@ -4481,7 +4584,7 @@ Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: cascade)
 | `data` | date |  | \\N |  |
 | `totale` | decimal(12,2) |  | 0.00 |  |
 | `note` | text | sì | NULL |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, anno, numero)`
@@ -4503,7 +4606,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `data_doc` | date | sì | NULL |  |
 | `note` | text | sì | NULL |  |
 | `attivo` | tinyint(1) |  | 1 |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 | `aggiornato` | datetime | sì | NULL |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
@@ -4569,7 +4672,8 @@ Relazioni: `scheda_id` → `str_sic_schede` (vincolo FK, alla cancellazione: cas
 | `prestazione_id` | int(11) | sì | NULL | → `str_prestazioni.id` |
 | `firma` | varchar(150) |  | '' |  |
 | `esito` | varchar(12) |  | 'ok' |  |
-| `creato` | datetime |  | \\N |  |
+| `creato` | datetime |  | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cascade); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: set null); `timbratura_id` → `str_timbrature` (vincolo FK, alla cancellazione: set null)
 
@@ -4592,6 +4696,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `ordine` | smallint(6) |  | 0 |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `tipo_lavorazione_id` → `str_tipi_lavorazione` (vincolo FK, alla cancellazione: set null)
 
@@ -4695,6 +4801,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `nome` | varchar(120) |  | \\N |  |
 | `ordine` | smallint(6) |  | 0 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime | sì | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, nome)`
 

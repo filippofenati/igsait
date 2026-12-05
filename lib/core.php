@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 122;
+const SCHEMA_VERSIONE = 123;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v194';
+const VERSIONE_WEB = 'v195';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -33,19 +33,33 @@ function config(): array
     return $cfg;
 }
 
+/** PDO del programma: alle INSERT sulle tabelle con creato_da aggiunge l'autore (sql_creato_da, dalla v123). */
+class IgsaPDO extends PDO
+{
+    public bool $creatoDa = false;
+    public function prepare(string $query, array $options = []): PDOStatement|false { return parent::prepare($this->creatoDa ? sql_creato_da($query) : $query, $options); }
+    public function exec(string $statement): int|false { return parent::exec($this->creatoDa ? sql_creato_da($statement) : $statement); }
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        $query = $this->creatoDa ? sql_creato_da($query) : $query;
+        return $fetchMode === null ? parent::query($query) : parent::query($query, $fetchMode, ...$fetchModeArgs);
+    }
+}
 function db(bool $nuova = false): PDO
 {
     static $pdo = null;
     if ($pdo === null || $nuova) {
         $c = config();
         $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $c['db_host'], (int)($c['db_port'] ?? 3306), $c['db_name']);
-        $pdo = new PDO($dsn, $c['db_user'], $c['db_pass'], [
+        $pdo = new IgsaPDO($dsn, $c['db_user'], $c['db_pass'], [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
         // stessa collation delle tabelle: i confronti tra testi non dipendono dalle impostazioni del server
-        $pdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '+00:00'");
+        $pdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '+00:00', @igsa_utente = 'sistema'");   // @igsa_utente: chi crea i record (creato_da), poi l'utente collegato
+        // l'autore si aggiunge solo quando le colonne ci sono (schema 123): durante la migrazione no
+        try { $pdo->creatoDa = (int)$pdo->query("SELECT valore FROM impostazioni WHERE chiave = 'schema'")->fetchColumn() >= 123; } catch (Throwable $e) { $pdo->creatoDa = false; }
     }
     return $pdo;
 }
@@ -131,7 +145,7 @@ function utente_corrente(bool $ricarica = false): ?array
             FROM utenti u LEFT JOIN aree a ON a.id = u.area_id WHERE u.id = ?');
         $st->execute([$_SESSION['uid']]);
         $row = $st->fetch();
-        if ($row && (int)$row['attivo'] === 1) $u = contesto_utente($row);
+        if ($row && (int)$row['attivo'] === 1) { $u = contesto_utente($row); db()->prepare('SET @igsa_utente = ?')->execute([mb_substr((string)$row['username'], 0, 60)]); }
         else unset($_SESSION['uid']);
     }
     return $u;

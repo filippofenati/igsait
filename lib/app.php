@@ -321,6 +321,7 @@ function app_contesto(array $d): array
     $u = ['id' => (int)($u['id'] ?? 0), 'username' => mb_substr($u['username'] ?? 'app:' . $nome, 0, 60), 'nome' => $nome, 'email' => '', 'ruolo' => 'utente', 'ruolo_globale' => 'utente', 'attivo' => 1,
         'cambio_password' => 0, 'area_id' => null, 'area' => null, 'app' => 1];
     $dv = divisione_di($az, 'strade'); $div = $dv ? db()->query("SELECT d.*, 'utente' AS ruolo, 0 AS sola_lettura FROM divisioni d WHERE d.id = $dv")->fetch() : null;
+    db()->prepare('SET @igsa_utente = ?')->execute([$u['username']]);   // chi crea i record dall'app
     return $GLOBALS['APP_CTX'] = ['az' => $az, 'u' => $u, 'div' => $div ?: null];
 }
 /** La squadra programmata (validata o presa in carico) di cui il dipendente fa parte, con i suoi ruoli. */
@@ -675,6 +676,7 @@ function app_accedi(): void
     if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) db()->prepare('UPDATE utenti SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
     $tok = bin2hex(random_bytes(32)); $pdo = db(); $pdo->beginTransaction();
     $pdo->prepare("UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = 'entrato da un altro telefono' WHERE dipendente_id = ? AND revocato IS NULL")->execute([$d['id']]);
+    $pdo->prepare('SET @igsa_utente = ?')->execute([mb_substr((string)$u['username'], 0, 60)]);   // il telefono lo attiva l'utente stesso
     $pdo->prepare('INSERT INTO app_dispositivi (azienda_id, dipendente_id, utente_id, token_hash, nome, piattaforma, versione, creato, creato_ip, ultimo_accesso) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, UTC_TIMESTAMP())')
         ->execute([$d['azienda_id'], $d['id'], $u['id'], hash('sha256', $tok), mb_substr(strip_tags((string)($in['nome'] ?? '')), 0, 120), mb_substr(preg_replace('/[^\w]/', '', (string)($in['piattaforma'] ?? '')), 0, 20),
             mb_substr(preg_replace('/[^\w.\-]/', '', (string)($in['versione'] ?? '')), 0, 20), $ip]);

@@ -97,6 +97,15 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 - v120 (`art_tipi_tabelle`, `sto_tabelle`): un'anagrafica articoli sola. La tipologia è tabellata (`articoli_tipi`, al posto dell'enum `categoria` e della spunta `dpi`); `movimenta` è proprietà dell'articolo (di base dalla tipologia); le voci dell'elenco prezzi sono articoli della tipologia CON (`str_voci` resta come vista, le FK puntano ad `articoli`). Lo storico contabilità del committente è normalizzato in ODL, rapportini (chiave committente + codice) e righe (articolo, um, prezzo, quantità; l'importo si calcola). Lo stato del cantiere secondo il committente è una vista (`v_sto_cantieri`), senza colonne sul cantiere.
 - v121 (`vincoli_applica`, lib/vincoli.php): le regole del programma sono anche nel database. 59 chiavi esterne nuove (465 in tutto) e 23 portate a RESTRICT dove il programma blocca la cancellazione; 25 CHECK con messaggio e 93 CHECK sui campi sì/no; `dipendenti.nominativo_norm` colonna generata; tolte `conv_maiuscole` (archiviata) e `dipendenti.token_timbra`. Il programma legge le FK del database per dire dove è usato un record e traduce gli errori dei vincoli in messaggi. Restano senza vincolo: `movimenti_analitici.cliente_fatt_id` (orfani di Facility), 3 CHECK di date (dati da correggere), le colonne polimorfiche. ✔
 - v122 (`funz_tabelle`, lib/funzdiv.php): `divisioni_funzioni` (chiave divisione + funzione, FK con cascata sulla divisione, CHECK sì/no): funzioni accese o spente per divisione. Le funzioni sono costanti del programma (come in `permessi_div`); la tabella tiene solo le scelte dell'amministratore. ✔
+- v123 (`creazione_colonne`, lib/vincoli.php): `creato` e `creato_da` con gli stessi nomi su 73 tabelle.
+  - Regola: sì su anagrafiche, testate e record inseriti uno per uno.
+  - No su:
+    - righe dei documenti e righe riscritte a ogni salvataggio (il chi e quando è sulla testata);
+    - righe importate in massa (c'è l'importazione);
+    - tabelle di collegamento, configurazione e registri;
+    - estensioni 1:1 di un'altra tabella.
+  - `creato` ha come predefinito CURRENT_TIMESTAMP (UTC). `creato_da` lo aggiunge il programma a ogni INSERT (`sql_creato_da`), non un DEFAULT con variabile di sessione, che in MariaDB non è affidabile.
+  - Record precedenti: vuoti, cioè sconosciuti. ✔
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

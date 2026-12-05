@@ -7459,7 +7459,8 @@ function copia_riga(string $tab, int $id, int $az, array $cambia): int
     $g = db()->prepare("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND EXTRA LIKE '%GENERATED%'"); $g->execute([$tab]);
     foreach ($g->fetchAll(PDO::FETCH_COLUMN) as $c) unset($r[$c]);   // colonne calcolate (es. dipendenti.nominativo)
     $r = array_merge($r, array_intersect_key($cambia, $r), ['azienda_id' => $az]);
-    foreach (['aggiornato', 'creato'] as $c) if (array_key_exists($c, $r)) $r[$c] = gmdate('Y-m-d H:i:s');
+    unset($r['creato'], $r['creato_da']);   // la copia è un record nuovo: data e autore li mette il database
+    foreach (['aggiornato'] as $c) if (array_key_exists($c, $r)) $r[$c] = gmdate('Y-m-d H:i:s');
     if (array_key_exists('versione', $r)) $r['versione'] = 1;
     $cols = array_keys($r);
     db()->prepare("INSERT INTO $tab (`" . implode('`, `', $cols) . '`) VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')')->execute(array_values($r));

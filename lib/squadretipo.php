@@ -13,7 +13,7 @@ function sqt_tabelle(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_tipi_lavorazione (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, nome VARCHAR(120) NOT NULL, ordine SMALLINT NOT NULL DEFAULT 0,
         attivo TINYINT(1) NOT NULL DEFAULT 1, UNIQUE KEY u_stl (azienda_id, nome), CONSTRAINT fk_stl_az FOREIGN KEY (azienda_id) REFERENCES aziende(id)) $T");
     if (!colonna_esiste('cantieri_strade', 'tipo_lavorazione_id')) $pdo->exec('ALTER TABLE cantieri_strade ADD tipo_lavorazione_id INT NULL, ADD CONSTRAINT fk_cst_tl FOREIGN KEY (tipo_lavorazione_id) REFERENCES str_tipi_lavorazione(id) ON DELETE SET NULL');
-    $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_strade AS SELECT k.*, k.cliente_id AS committente_id, s.aq_id, s.att_id, s.odl_id, s.importo_stimato, s.tipo_lavorazione_id FROM cantieri k JOIN cantieri_strade s ON s.cantiere_id = k.id");
+    riorg_viste_cantieri($pdo);   // la vista prende il tipo di lavorazione (definizione unica in riorganizza.php)
     $pdo->exec("CREATE TABLE IF NOT EXISTS str_squadre_tipo (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, area_id INT NULL, tipo_lavorazione_id INT NULL, nome VARCHAR(120) NOT NULL,
         descrizione TEXT NULL, turno VARCHAR(20) NOT NULL DEFAULT 'diurno', orario VARCHAR(40) NOT NULL DEFAULT '', note TEXT NULL, attiva TINYINT(1) NOT NULL DEFAULT 1, ordine SMALLINT NOT NULL DEFAULT 0,
         aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_sqt (azienda_id, tipo_lavorazione_id, area_id),

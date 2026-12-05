@@ -2,6 +2,25 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v195 — 06/12/2026 — Chi ha creato ogni record e quando
+
+- **57 tabelle** hanno ora `creato` (data e ora) e `creato_da` (utente).
+  - Tutte le anagrafiche: clienti, fornitori, articoli, cantieri, dipendenti, mezzi, attrezzature, aree, aziende, divisioni.
+  - Contratti e lavori: accordi quadro, attuativi, ODL, canoni, budget, costi, assunzioni.
+  - Allegati, file importati e tabelle di base: tipi, categorie, autostrade, CCNL, magazzini, listini e altre.
+  - Record inseriti uno per uno: anomalie, schede di sicurezza, eventi, richieste di selezione, telefoni dell'app.
+- Altre 16 tabelle lo avevano già (testate dei documenti, documenti, gasolio e altre): ora sono compilate allo stesso modo.
+- Come si compilano:
+  - **data e ora**: le mette il database da solo, in ogni caso;
+  - **chi**: l'utente collegato. Dall'app è l'utente dell'operaio, dalle operazioni automatiche «sistema». Lo aggiunge il programma in un punto solo, per tutte le scritture.
+- Sui record che c'erano già i due campi restano **vuoti**: la data e l'autore non si conoscono e non li ho inventati. Due record li ho datati dallo storico delle modifiche, che aveva la traccia della creazione.
+- Esclusi, come concordato:
+  - righe dei documenti e righe riscritte a ogni salvataggio (chi e quando sono sulla testata);
+  - righe importate in massa (c'è l'importazione);
+  - tabelle di collegamento, di configurazione e registri.
+- Nota tecnica: volevo che anche l'autore lo mettesse il database. Nelle prove però il database ha usato l'utente di un'altra connessione e una volta si è fermato. Per questo l'autore lo aggiunge il programma.
+- Corretta anche una vista dei cantieri stradali che era definita in due punti del programma: ora la definizione è una sola.
+
 ## v194 — 05/12/2026 — Ruoli e permessi: una pagina per area e barre di scorrimento a vista
 
 - La tabella «Permessi per ruolo» è divisa in **pagine per area**: Anagrafiche, Contratti e commerciale, Operativo, Rilevazione ore, Personale, Mezzi, Acquisti e magazzino, Contabilità, Documenti, App. C'è anche «Tutte». Ogni pulsante dice quante funzioni contiene.
