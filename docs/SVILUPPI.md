@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v203 — 06/12/2026 — Istruzioni operative nella Documentazione aziendale
+
+- `lib/docaz_io.php` (nuovo):
+  - `DOCAZ_ISTRUZIONI` IO-03.1, IO-03.2, IO-03.3, IO-04.1, IO-04.2, IO-04.3, IO-04.4, con la chiave `padre` (stessa struttura di `DOCAZ_PROCEDURE`, costruite con `docaz_procedura`);
+  - indicatori `docaz_ind_io0xx`: stato_mese, costi, collegamenti_extra con `SQL_ORE_CELLA`, str_squadre_tipo, str_segn_righe.dist_lavori, str_cont_giorni, str_contabilita.
+- `docaz_dati` mette le istruzioni dopo la loro procedura; `docaz_elenco_proc` per l'elenco dei documenti; i riferimenti della procedura elencano le sue istruzioni; testi delle note `io_NN_N_note`.
+
 ### v202 — 06/12/2026 — Documentazione aziendale per processi ISO 9001 (schema 127)
 
 - **Schema 127** (`docaz_tabelle`):
@@ -1259,6 +1266,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v200 | 06/12/2026 | 126 | api.php, assets/app.js, index.html, lib/core.php, lib/dbstudio.php, lib/riorganizza.php |
 | v201 | 06/12/2026 | 126 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/docaz.php, lib/modelli/rilasci.json |
 | v202 | 06/12/2026 | 127 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/docaz.php, lib/docaz_proc.php, lib/docaz_priv.php, lib/riorganizza.php, lib/vincoli.php |
+| v203 | 06/12/2026 | 127 | index.html, lib/core.php, lib/docaz.php, lib/docaz_io.php, lib/docaz_proc.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

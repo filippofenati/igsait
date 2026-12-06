@@ -374,7 +374,8 @@ function docaz_procedura(int $az, string $cod, array $p): array
     $dove = $p['funzioni'] ? array_column(array_filter($DV, fn($d) => array_filter($p['funzioni'], fn($k) => funzione_attiva((int)$d['id'], $d['codice'], $k))), 'nome') : array_column($DV, 'nome');
     $S[] = ['titolo' => '1. Scopo', 'blocchi' => [da_p($p['scopo'])]];
     $S[] = ['titolo' => '2. Campo di applicazione', 'blocchi' => [da_p($p['campo']), da_p($dove ? 'Divisioni in cui il processo è attivo nel programma: ' . implode(', ', $dove) . '.' : 'Il processo non è attivo nel programma per questa azienda.')]];
-    $S[] = ['titolo' => '3. Riferimenti', 'blocchi' => [da_ul(array_merge([DOCAZ_RIF_SGQ], $p['rif']))]];
+    $io = []; foreach (DOCAZ_ISTRUZIONI as $ci => $x) if ($x['padre'] === $cod) $io[] = "$ci Istruzione operativa · " . $x['titolo'];
+    $S[] = ['titolo' => '3. Riferimenti', 'blocchi' => [da_ul(array_merge([DOCAZ_RIF_SGQ], $io, $p['rif']))]];
     $B = [];
     if ($p['funzioni']) {
         $fl = array_values(array_filter(array_map(fn($f) => $TUTTE[$f][0] ?? null, $p['funzioni'])));
@@ -401,8 +402,9 @@ function docaz_procedura(int $az, string $cod, array $p): array
         $S[] = ['titolo' => '7. Autorizzazioni', 'blocchi' => $B]; }
     $S[] = ['titolo' => '8. Registrazioni', 'blocchi' => [da_tab(['Registrazione', 'Dove si conserva', 'Chi la produce', 'Conservazione'], $p['registrazioni'])]];
     if (!empty($p['modelli'])) $S[] = ['titolo' => '9. Modelli e moduli', 'blocchi' => ($p['modelli'])($az)];
+    if (!empty($p['padre'])) $S[0]['blocchi'][] = da_p('Istruzione operativa della procedura ' . $p['padre'] . ' «' . DOCAZ_PROCEDURE[$p['padre']]['titolo'] . '».');
     if (!empty($p['indicatori'])) { $I = ($p['indicatori'])($az); $S[] = ['titolo' => '10. Indicatori', 'blocchi' => [da_p('Calcolati dal programma alla data del documento.'), da_tab(['Indicatore', 'Valore'], $I, true)]]; }
-    $S[] = ['titolo' => '11. Note ed eccezioni', 'blocchi' => [da_txt($az, 'pr_' . substr($cod, 3) . '_note')]];
+    $S[] = ['titolo' => '11. Note ed eccezioni', 'blocchi' => [da_txt($az, (str_starts_with($cod, 'IO') ? 'io_' . str_replace('.', '_', substr($cod, 3)) : 'pr_' . substr($cod, 3)) . '_note')]];
     return ['codice' => $cod, 'titolo' => $p['titolo'], 'sezioni' => $S];
 }
 

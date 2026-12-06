@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/docaz_proc.php';
 require_once __DIR__ . '/docaz_priv.php';
+require_once __DIR__ . '/docaz_io.php';
 
 /** v127: testi modificabili e revisioni dei documenti. */
 function docaz_tabelle(PDO $pdo, string $T): void
@@ -40,7 +41,7 @@ function da_txt(int $az, string $k): array
 {
     static $T = [];
     if (!isset($T[$az])) { $T[$az] = []; foreach (db()->query("SELECT chiave, testo, aggiornato, aggiornato_da FROM docaz_testi WHERE azienda_id = $az") as $r) $T[$az][$r['chiave']] = $r; }
-    $d = DOCAZ_TESTI[$k] ?? (str_starts_with($k, 'pr_') ? ['Note ed eccezioni', 'Nessuna eccezione: la procedura si applica come descritta.']
+    $d = DOCAZ_TESTI[$k] ?? (str_starts_with($k, 'pr_') || str_starts_with($k, 'io_') ? ['Note ed eccezioni', 'Nessuna eccezione: la procedura si applica come descritta.']
         : (preg_match('/^tr_[a-z0-9]+_(finalita|destinatari|conservazione)$/', $k, $m) ? [['finalita' => 'Finalità', 'destinatari' => 'Destinatari', 'conservazione' => 'Tempi di conservazione'][$m[1]], ''] : [$k, '']));
     $s = $T[$az][$k] ?? null;
     return ['t' => 'txt', 'chiave' => $k, 'titolo' => $d[0], 'testo' => docaz_sost($az, $s ? (string)$s['testo'] : $d[1]), 'proposto' => $s ? 0 : 1,
@@ -81,7 +82,8 @@ const DOCAZ_TESTI = [
 function docaz_dati(int $az): array
 {
     $D = [docaz_manuale($az)];
-    foreach (DOCAZ_PROCEDURE as $cod => $p) $D[] = docaz_procedura($az, $cod, $p);
+    foreach (DOCAZ_PROCEDURE as $cod => $p) { $D[] = docaz_procedura($az, $cod, $p);
+        foreach (DOCAZ_ISTRUZIONI as $ci => $io) if ($io['padre'] === $cod) $D[] = docaz_procedura($az, $ci, $io); }
     $D[] = ['codice' => 'ALL-A', 'titolo' => 'Allegato A · Sistema informativo', 'sezioni' => docaz_tecnica()];
     $D[] = ['codice' => 'ALL-B', 'titolo' => 'Allegato B · Registro delle attività di trattamento (art. 30 GDPR)', 'sezioni' => docaz_registro($az)];
     $D[] = ['codice' => 'ALL-C', 'titolo' => 'Allegato C · Misure di sicurezza dei dati (art. 32 GDPR)', 'sezioni' => docaz_misure($az)];
@@ -128,7 +130,7 @@ function docaz_revisiona(int $az, array &$D): void
 /** Salva un testo modificabile (vuoto = torna al testo proposto). */
 function docaz_testo_salva(int $az, string $k, string $testo, string $utente): void
 {
-    if (!isset(DOCAZ_TESTI[$k]) && !preg_match('/^(pr_\d\d_note|tr_[a-z0-9]+_(finalita|conservazione|destinatari))$/', $k)) errore('Testo non previsto.');
+    if (!isset(DOCAZ_TESTI[$k]) && !preg_match('/^(pr_\d\d_note|io_\d\d_\d_note|tr_[a-z0-9]+_(finalita|conservazione|destinatari))$/', $k)) errore('Testo non previsto.');
     if (trim($testo) === '') { db()->prepare('DELETE FROM docaz_testi WHERE azienda_id = ? AND chiave = ?')->execute([$az, $k]); return; }
     db()->prepare('INSERT INTO docaz_testi (azienda_id, chiave, testo, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?)
         ON DUPLICATE KEY UPDATE testo = VALUES(testo), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
@@ -196,6 +198,7 @@ function docaz_manuale(int $az): array
     foreach (DOCAZ_PROCEDURE as $cod => $p) $righe[] = [$cod, $p['titolo'], docaz_responsabili($az, $p['funzioni']), $p['input'], $p['output']];
     $S[] = ['titolo' => '8. Attività operative: mappa dei processi', 'blocchi' => [da_p('Processi dell\'azienda, con i ruoli che li eseguono (in modifica sulla funzione principale, dalla configurazione dei permessi), gli elementi in ingresso e i risultati. Ogni processo è descritto nella procedura indicata.'),
         da_tab(['Procedura', 'Processo', 'Ruoli responsabili', 'Ingressi', 'Uscite'], $righe),
+        da_p('Le procedure PR-03 e PR-04 sono dettagliate dalle istruzioni operative IO-03.1…IO-03.3 (Facility: contratti, canoni e budget ore; rilevazione delle ore; ore extra, rapportini e copertura dei costi) e IO-04.1…IO-04.4 (Strade: squadre tipo; programmazione; segnaletica e cantierizzazione; prestazioni, costi e contabilità).'),
         da_p('Sequenza e interazione: commerciale (PR-01, PR-02) → pianificazione ed esecuzione (PR-03, PR-04) con approvvigionamento (PR-05), magazzino (PR-06), mezzi (PR-07) e personale (PR-08, PR-09, PR-10, PR-11) → controllo, segnalazioni e miglioramento (PR-13) → fatturazione e analisi dei costi. Le richieste per email (PR-14) alimentano richieste extra e segnalazioni; le contestazioni disciplinari (PR-17) fanno parte della gestione del personale; i processi di supporto PR-12, PR-15, PR-16 e PR-18 servono tutti gli altri.')]];
     // 9 valutazione
     $B = [da_p('Indicatori calcolati dal programma al momento della generazione del documento (ultimi 12 mesi dove non indicato). Il dettaglio è nelle procedure.')];
@@ -204,7 +207,7 @@ function docaz_manuale(int $az): array
     $B[] = da_txt($az, 'mq_audit'); $B[] = da_txt($az, 'mq_riesame');
     $S[] = ['titolo' => '9. Valutazione delle prestazioni', 'blocchi' => $B];
     $S[] = ['titolo' => '10. Miglioramento', 'blocchi' => [da_txt($az, 'mq_miglioramento')]];
-    $S[] = ['titolo' => 'Elenco dei documenti del sistema', 'blocchi' => [da_tab(['Codice', 'Titolo'], array_merge([['MQ', 'Manuale del sistema di gestione per la qualità']], array_map(fn($c, $p) => [$c, $p['titolo']], array_keys(DOCAZ_PROCEDURE), DOCAZ_PROCEDURE),
+    $S[] = ['titolo' => 'Elenco dei documenti del sistema', 'blocchi' => [da_tab(['Codice', 'Titolo'], array_merge([['MQ', 'Manuale del sistema di gestione per la qualità']], docaz_elenco_proc(),
         [['ALL-A', 'Sistema informativo'], ['ALL-B', 'Registro delle attività di trattamento'], ['ALL-C', 'Misure di sicurezza dei dati'], ['ALL-D', 'Informativa per i dipendenti e i collaboratori (bozza)']]))]];
     return ['codice' => 'MQ', 'titolo' => 'Manuale del sistema di gestione per la qualità', 'sezioni' => $S];
 }
@@ -238,6 +241,12 @@ const DOCAZ_GLOSSARIO = [
     'Control room' => 'Funzione di verifica delle ore che confronta prestazioni, timbrature e GPS dei mezzi.',
 ];
 
+/** Procedure con le loro istruzioni operative, in ordine. */
+function docaz_elenco_proc(): array
+{
+    $o = []; foreach (DOCAZ_PROCEDURE as $c => $p) { $o[] = [$c, $p['titolo']]; foreach (DOCAZ_ISTRUZIONI as $ci => $io) if ($io['padre'] === $c) $o[] = [$ci, 'Istruzione operativa · ' . $io['titolo']]; }
+    return $o;
+}
 /** Matrice ruoli × funzioni di una divisione: M esegue e registra, L consulta. */
 function docaz_matrice(int $div, string $cod, array $funz): array
 {

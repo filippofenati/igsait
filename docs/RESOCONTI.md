@@ -2,6 +2,56 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v203 — 06/12/2026 — Documentazione aziendale: istruzioni operative dei moduli Facility e Strade
+
+Nella v202 rilevazione ore, budget, ore extra, squadre tipo, programmazione, segnaletica e contabilità erano solo riassunti nelle procedure PR-03 e PR-04. Ora ognuno ha la sua **istruzione operativa** (IO): codice, revisione, matrice delle responsabilità, passi dettagliati, registrazioni, indicatori calcolati e note. Le istruzioni sono collegate alla loro procedura e sono nella mappa dei processi.
+
+**Facility (sotto PR-03)**
+- **IO-03.1 Contratti, canoni, budget ore e rate:**
+  - tipologie dei cantieri (ordinario, periodico, extra, generale);
+  - canoni con conto di ricavo;
+  - budget ore sul mese teorico di 28 giorni, con le regole dei festivi e dei patroni, budget insieme o separati;
+  - personale previsto e budget sommati, budget dei materiali;
+  - rate in quota parte con la maggiorazione per i costi non frazionabili, report e resa oraria.
+- **IO-03.2 Rilevazione mensile delle ore:**
+  - griglia previsto/effettivo, giustificativi, persone aggiunte su una riga di budget;
+  - scostamento A − P;
+  - stati da inserire → inserito → controllato, con la fotografia del mese;
+  - ore per le paghe solo dai cantieri controllati;
+  - costo mensile e costo orario reale del personale.
+- **IO-03.3 Ore extra, richieste extra, rapportini e copertura dei costi:**
+  - ore extra sui cantieri extra collegate ai rapportini delle richieste;
+  - riepilogo delle **ore non collegate**, cioè costi non remunerati;
+  - rendicontazione con i listini e blocco a fatturazione avviata;
+  - ore delle segnalazioni non fatturabili;
+  - **confronto previsto/consuntivo**: ricavi da canoni e richieste extra, manodopera al costo orario reale, materiali a budget, consuntivo di Project, margini.
+
+**Strade (sotto PR-04)**
+- **IO-04.1 Squadre tipo:** tipi di lavorazione, titolari e sostituti per posto, controlli, uso nella programmazione con la scelta automatica dei sostituti disponibili.
+- **IO-04.2 Programmazione delle squadre:**
+  - composizione e impegni del calendario;
+  - tutti i controlli su persone e mezzi;
+  - validazione in uno o due tempi con il SIV, app, materiali al magazzino, stampa, registro e versioni.
+- **IO-04.3 Segnaletica e cantierizzazione:**
+  - schemi dei committenti, strade con il verso dei km;
+  - analisi del tratto dal portale Autostrade e proposta dello schema;
+  - calcolo dei punti dei cartelli con gli ostacoli e i parametri;
+  - indicazioni di posizionamento e sicurezza, barriere dello spartitraffico, richiesta SIV, foglio della segnaletica nell'app.
+- **IO-04.4 Prestazioni, costi e contabilità del cantiere:**
+  - prestazione, ore scelte dalla control room, costi orari mensili;
+  - costi del cantiere per categoria, con i costi mancanti evidenziati;
+  - contabilità per giorno sulle voci del listino (ODL → attuativo → accordo quadro) con contabilizzazione totale o parziale di ogni costo;
+  - validazione con SAL, AQ e attuativo coerenti, CON → SAL → fattura con evasione libera, margine.
+
+Nuovi indicatori, per esempio:
+- percentuale di ore extra collegate;
+- richieste extra senza rendicontazione;
+- stato della rilevazione del mese scorso;
+- costi del personale caricati;
+- posti delle squadre tipo senza sostituto;
+- schemi senza distanza del «lavori in corso»;
+- giorni di contabilità validati e ricavi contabilizzati.
+
 ## v202 — 06/12/2026 — Documentazione aziendale rifatta come sistema qualità ISO 9001 per processi, registro dei trattamenti
 
 La v201 era incompleta e troppo sintetica. Ora la Documentazione aziendale è un **sistema documentale della qualità** (UNI EN ISO 9001:2015) costruito dal programma. Continua a non usare l'intelligenza artificiale e a non richiedere di scrivere a mano ciò che il programma già sa.
