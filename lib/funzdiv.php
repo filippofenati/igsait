@@ -13,7 +13,7 @@ declare(strict_types=1);
 /** Azioni (permessi di dettaglio) e funzioni dell'app che seguono una sezione: spenta la sezione, sono spente anche loro. */
 const FUNZ_SEZIONE = [
     'rilevazione_controllo' => 'rilevazione', 'rap_fatturabile' => 'rapportini', 'rap_fatturato' => 'rapportini', 'canoni_importi' => 'anagrafiche',
-    'rda_prezzi' => 'rda', 'str_dip_sensibili' => 'str_personale', 'str_pagamenti' => 'str_eventi', 'str_hr_autorizza' => 'str_hr',
+    'rda_prezzi' => 'rda', 'str_dip_sensibili' => 'str_personale', 'str_pagamenti' => 'str_eventi', 'str_hr_autorizza' => 'str_hr', 'listini_proposta' => 'listini_fornitori', 'listini_autorizza' => 'listini_fornitori',
     'str_doc_config' => 'str_documenti', 'str_importi' => 'str_contratti', 'app_condividi' => 'documenti',
 ];
 /** Area di ogni sezione nella pagina (ordine delle aree = ordine qui). */

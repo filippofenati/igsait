@@ -114,7 +114,7 @@ const DOCAZ_PROCEDURE = [
         ['Prestazioni con foto e meteo', 'Documenti prestazione', 'Caposquadra / preposto', 'Permanente'], ['Ore scelte e presenze', 'Control room, Presenze', 'Control room', '10 anni'], ['Contabilità, SAL', 'Costi e contabilità', 'Ufficio tecnico', '10 anni']],
     'indicatori' => 'docaz_ind_strade'],
 
-'PR-05' => ['titolo' => 'Approvvigionamento: richieste d\'acquisto, fornitori e listini', 'funzioni' => ['rda', 'rda_prezzi', 'acq_anagrafiche', 'str_anagrafiche', 'listini_fornitori'],
+'PR-05' => ['titolo' => 'Approvvigionamento: richieste d\'acquisto, fornitori e listini', 'funzioni' => ['rda', 'rda_prezzi', 'acq_anagrafiche', 'str_anagrafiche', 'listini_fornitori', 'listini_proposta', 'listini_autorizza'],
     'input' => 'Fabbisogno di materiali e servizi dei cantieri e degli uffici', 'output' => 'RdA autorizzata, ordine al fornitore, materiale prelevato o consegnato',
     'scopo' => 'Definire come si richiedono, si autorizzano e si acquistano materiali e servizi e come si qualificano e si tengono sotto controllo fornitori e prezzi.',
     'campo' => 'Tutti gli acquisti di materiali, attrezzature e servizi, in tutte le divisioni.',
@@ -122,7 +122,8 @@ const DOCAZ_PROCEDURE = [
     'modalita' => [
         ['Fornitori e articoli', ['Il fornitore si registra con dati fiscali controllati (partita IVA, codice fiscale, IBAN), tipologia (subappaltatore, materiali, servizi, noleggi, trasporti, professionisti), contatti per scopo e documenti (DURC, certificazioni, assicurazioni) con scadenza.',
             'Gli articoli hanno tipologia, categoria, unità di misura, codici con cui li chiamano i fornitori, schede tecniche e di sicurezza, indicazione di DPI.',
-            'I listini dei fornitori hanno validità dal/al e un solo prezzo valido per articolo nello stesso periodo; un nuovo prezzo si inserisce come nuova versione del listino (anche importando da Excel).']],
+            'I listini dei fornitori hanno validità dal/al e un solo prezzo valido per articolo nello stesso periodo; un nuovo prezzo si inserisce come nuova versione del listino (anche importando da Excel).',
+            'Nella divisione Strade ogni listino nuovo o modificato è «proposto» (lo propone chi ne ha il permesso, anche dalle pagine dei costi di formazione, visite e mezzi) e si usa nei costi e nei prezzi solo dopo l\'autorizzazione della direzione (permesso «autorizzare i listini»), nella scheda «Autorizzazione dei listini»; il rifiuto ha il motivo, notificato a chi ha proposto.']],
         ['Richiesta d\'acquisto', ['Chi ha bisogno di materiale o di un servizio compila la RdA: oggetto, cantiere e area, righe (articolo dall\'anagrafica o descrizione libera, quantità, unità), data di esecuzione, fornitore proposto, e la invia.',
             'La RdA segue i passi del flusso autorizzativo degli acquisti della propria divisione (tabella più sotto). A ogni passo i ruoli indicati ricevono la notifica; ogni azione (invio, approvazione, rimando, rifiuto) è registrata con data, utente e nota, e nella RdA c\'è la chat tra richiedente e uffici.']],
         ['Verifica di disponibilità', ['Il magazzino verifica la giacenza nel magazzino centrale: la quantità disponibile diventa una lista di prelievo (PR-06), il resto prosegue come «da acquistare». Se tutto è disponibile la richiesta si chiude in questo passo.']],
@@ -508,7 +509,7 @@ function docaz_ind_rda(int $az): array
     $R = []; foreach (docaz_righe("SELECT t.stato, COUNT(*) n FROM $t " . DOCAZ_12M . " GROUP BY t.stato") as $x) $R[] = (STATI_RDA[$x['stato']] ?? $x['stato']) . ' ' . $x['n'];
     return [['RdA per stato (ultimi 12 mesi)', $R ? implode(', ', $R) : '—'],
         ['Tempo medio dall\'invio all\'autorizzazione', docaz_fmt(docaz_n("SELECT AVG(TIMESTAMPDIFF(HOUR, i.ts, a.ts)) / 24 FROM (SELECT rda_id, MIN(ts) ts FROM rda_eventi WHERE azione = 'invia' GROUP BY rda_id) i JOIN (SELECT rda_id, MIN(ts) ts FROM rda_eventi WHERE a_stato = 'autorizzata' GROUP BY rda_id) a ON a.rda_id = i.rda_id JOIN rda r ON r.id = i.rda_id JOIN md_teste t ON t.id = r.testa_id WHERE t.azienda_id = $az AND a.ts >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 12 MONTH)"), 1, ' giorni')],
-        ['Listini fornitori in vigore', docaz_fmt(docaz_n("SELECT COUNT(*) FROM listini WHERE azienda_id = $az AND tipo = 'fornitore' AND attivo = 1 AND (valido_dal IS NULL OR valido_dal <= CURDATE()) AND (valido_al IS NULL OR valido_al >= CURDATE())"))]];
+        ['Listini fornitori in vigore', docaz_fmt(docaz_n("SELECT COUNT(*) FROM listini WHERE azienda_id = $az AND tipo = 'fornitore' AND attivo = 1 AND approvazione = 'autorizzato' AND (valido_dal IS NULL OR valido_dal <= CURDATE()) AND (valido_al IS NULL OR valido_al >= CURDATE())"))]];
 }
 function docaz_ind_magazzino(int $az): array
 {

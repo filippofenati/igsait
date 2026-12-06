@@ -2,6 +2,29 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v210 — 06/12/2026 — Listini fornitori proposti e autorizzati dalla direzione
+
+Richiesta di Filippo: i listini fornitore devono essere in stato proposto (da qualsiasi area autorizzata da parametro) e autorizzati dal ruolo direzione (anche questo parametrizzato), con una scheda per l'autorizzazione dei listini.
+
+**Proposta**
+- Ogni listino nuovo o modificato è **proposto**. Una modifica a un listino autorizzato lo riporta a «proposto» (scelta di Filippo): non si usa finché non è autorizzato di nuovo; le voci di costo già inserite restano.
+- Propone chi ha il nuovo permesso «Listini fornitori: proporre» (Ruoli e permessi). Di base ce l'ha chi gestisce i listini o il calendario e i costi di formazione, visite e mezzi, quindi si propone anche da «Costi formazione e visite» e «Costi mezzi e attrezzature» (pulsante «Listino del fornitore»). La pagina Acquisti › Listini fornitori la vede anche chi propone o autorizza.
+
+**Autorizzazione**
+- Autorizza chi ha il permesso «Listini fornitori: autorizzare», di base il ruolo **direzione** (il titolare se la direzione non c'è); si cambia in Ruoli e permessi.
+- Nuova scheda **«Autorizzazione dei listini»** nella pagina dei listini: i proposti (apri, autorizza, rifiuta) e i rifiutati con il motivo. Gli stessi pulsanti sono nella scheda del listino proposto.
+- Il rifiuto richiede il motivo. Chi autorizza riceve la notifica (campanella ed email) a ogni proposta, chi ha proposto riceve l'esito; la notifica apre il listino.
+- All'autorizzazione si ricontrolla che gli articoli non abbiano già un prezzo autorizzato nello stesso periodo.
+
+**Dove valgono solo i listini autorizzati:** voci di costo degli eventi, prezzi negli articoli e nelle RdA, conteggio dei listini in vigore nella documentazione. Nei costi si vede se c'è un listino del fornitore in attesa di autorizzazione.
+
+**Altro**
+- Chi propone elimina solo listini non autorizzati; nessuno elimina un listino usato in voci di costo (si segna non attivo o si chiude).
+- Divisioni Facility: nessun cambiamento (il flusso vale nella divisione Strade).
+- Database: schema 132, colonne di approvazione su `listini`; i listini esistenti restano autorizzati.
+
+Provato in locale con utenti acquisti, titolare e direzione: proposta e notifiche, autorizzazione negata a chi non ha il permesso, rifiuto senza e con motivo, nuova proposta, autorizzazione dalla scheda, uso nei costi solo dopo l'autorizzazione, modifica che riporta a proposto, apertura dalla notifica, Facility invariato. Dati e password di prova ripristinati. In produzione: schema 132, controlli integrità invariati (105).
+
 ## v209 — 06/12/2026 — Calendari e costi separati tra Personale e Mezzi, costi per persona, mezzo e attrezzatura, impegni nel programma
 
 Richiesta di Filippo: separare le gestioni (una sotto Mezzi, una sotto Personale, sia il calendario sia i costi e pagamenti); gli eventi del calendario devono essere recepiti nel programma (il capo cantiere li vede ma non può trascinare la persona o il mezzo in squadra quel giorno); i costi degli eventi si inseriscono per singola persona, mezzo o attrezzatura, con l'articolo e il listino del fornitore.

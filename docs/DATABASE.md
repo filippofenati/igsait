@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 131** (214 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 132** (214 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -1213,6 +1213,12 @@ Listini prezzi (per cliente o cantiere).
 | `valido_al` | date | sì | NULL |  |
 | `note` | text | sì | NULL |  |
 | `attivo` | tinyint(1) |  | 1 |  |
+| `approvazione` | enum('proposto','autorizzato','rifiutato') |  | 'autorizzato' |  |
+| `proposto_il` | datetime | sì | NULL |  |
+| `proposto_da` | varchar(60) | sì | NULL |  |
+| `approvato_il` | datetime | sì | NULL |  |
+| `approvato_da` | varchar(60) | sì | NULL |  |
+| `approvazione_note` | varchar(500) |  | '' |  |
 | `aggiornato` | datetime |  | current_timestamp() |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |

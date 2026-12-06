@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v210 — 06/12/2026 — Approvazione dei listini dei fornitori (schema 132)
+- `listini`: `approvazione` ENUM(proposto, autorizzato, rifiutato) DEFAULT autorizzato, `proposto_il/da`, `approvato_il/da`, `approvazione_note`, CHECK `ck_lis_appr` (solo i fornitori non autorizzati), indice `k_lis_appr` (`listini_approvazione`, lib/listini.php).
+- Permessi Strade (azione): `listini_proposta` (di base chi ha M su listini_fornitori, str_pagamenti, str_eventi o str_eventi_mezzi, calcolato dopo le personalizzazioni) e `listini_autorizza` (di base `direzione`, altrimenti `titolare`); `FUNZ_SEZIONE` li lega a `listini_fornitori`.
+- `listini_con_approvazione()`: flusso solo nella divisione Strade; Facility invariato.
+- `lf_richiedi()` / `lf_puo_proporre()`; `lf_salva` mette «proposto» e notifica gli autorizzatori (`listini_notifica`, link `#lisforn/<id>`); nuovo `lf_approva` (autorizza / rifiuta con motivo, ricontrollo delle sovrapposizioni tra autorizzati); `lf_elimina` protetto (autorizzati solo con listini_fornitori M, mai se usato in `str_evento_costi`).
+- Solo listini autorizzati in: `listino_fornitore_prezzo`, `str_forn_listino` (con `inAttesa`), `str_evento_costi_salva`, prezzi degli articoli, conteggio di docaz. Il controllo delle sovrapposizioni in `lf_salva` esclude i rifiutati.
+- UI: scheda «Autorizzazione dei listini» (`lfRenderAut`, `lfDecidi`), colonna Autorizzazione, riquadro di stato nell'editor, «Salva e proponi», notifiche e hash `#lisforn/<id>` (`lfVai`), `VIEW_FUNZ.lisforn = "#lis"`.
+- PR-05 della documentazione aziendale aggiornata. `lib/core.php`: SCHEMA_VERSIONE 132, VERSIONE_WEB v210.
+
 ### v209 — 06/12/2026 — Calendari e costi separati per ambito, voci di costo per partecipante con listino, impegni bloccanti nel programma (schema 131)
 - Menu: viste `strcalmezzi` e `strcostimezzi` (righe `menu_cfg` sotto lo stesso padre di `strrisorse`); `strcalendario` e `strcorsi` restano per il personale. `calApri(amb)` e `coPApri(amb)` spostano `#calBox` e `#cpBox` nella vista; `str_eventi_dati&ambito=` filtra gli eventi e i permessi per ambito.
 - `str_evento_costi`: `part_id` (FK `str_evento_part`, CASCADE) **oppure** `mzpart_id` (FK `str_evento_mezzi`, CASCADE), `listino_id` (FK `listini`, SET NULL), CHECK `ck_ec_uno`.
@@ -1421,6 +1430,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v207 | 06/12/2026 | 129 | api.php, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/riorganizza.php, lib/vincoli.php, lib/modelli/formazione_*.json, lib/modelli/formazione_doc_*.json, lib/modelli/fi_sch_*.jpg |
 | v208 | 06/12/2026 | 130 | api.php, assets/app.js, index.html, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php, lib/squadre.php |
 | v209 | 06/12/2026 | 131 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/eventi.php, lib/mezzidoc.php, lib/riorganizza.php, lib/squadre.php, lib/squadretipo.php |
+| v210 | 06/12/2026 | 132 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/funzdiv.php, lib/listini.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

@@ -23,7 +23,7 @@ function listino_fornitore_prezzo(int $articolo, int $fornitore, ?string $data =
 {
     $d = $data ?: gmdate('Y-m-d');
     $st = db()->prepare("SELECT r.prezzo, r.um, l.id, l.nome, l.valido_dal, l.valido_al FROM listino_righe r JOIN listini l ON l.id = r.listino_id
-        WHERE l.tipo = 'fornitore' AND l.attivo = 1 AND l.fornitore_id = ? AND r.articolo_id = ? AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)
+        WHERE l.tipo = 'fornitore' AND l.attivo = 1 AND l.approvazione = 'autorizzato' AND l.fornitore_id = ? AND r.articolo_id = ? AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)
         ORDER BY l.valido_dal IS NULL, l.valido_dal DESC, l.id DESC LIMIT 1");
     $st->execute([$fornitore, $articolo, $d, $d]);
     $r = $st->fetch();
@@ -44,6 +44,38 @@ function listino_stato(array $l): string
     if ($l['valido_al'] && $l['valido_al'] < $oggi) return 'scaduto';
     if ($l['valido_dal'] && $l['valido_dal'] > $oggi) return 'futuro';
     return 'in_vigore';
+}
+/** v210: approvazione dei listini dei fornitori (proposto → autorizzato o rifiutato). I listini esistenti restano autorizzati; i listini dei clienti non la usano. */
+function listini_approvazione(PDO $pdo, string $T): void
+{
+    if (colonna_esiste('listini', 'approvazione')) return;
+    $pdo->exec("ALTER TABLE listini ADD approvazione ENUM('proposto','autorizzato','rifiutato') NOT NULL DEFAULT 'autorizzato' AFTER attivo,
+        ADD proposto_il DATETIME NULL AFTER approvazione, ADD proposto_da VARCHAR(60) NULL AFTER proposto_il,
+        ADD approvato_il DATETIME NULL AFTER proposto_da, ADD approvato_da VARCHAR(60) NULL AFTER approvato_il, ADD approvazione_note VARCHAR(500) NOT NULL DEFAULT '' AFTER approvato_da,
+        ADD KEY k_lis_appr (azienda_id, tipo, approvazione),
+        ADD CONSTRAINT ck_lis_appr CHECK (tipo = 'fornitore' OR approvazione = 'autorizzato')");
+}
+/** v210: il flusso di approvazione dei listini dei fornitori vale nella divisione Strade (le divisioni Facility lavorano come prima). */
+function listini_con_approvazione(): bool { return (divisione_corrente()['codice'] ?? '') === 'strade'; }
+/** Utenti attivi della divisione che autorizzano i listini (permesso «listini_autorizza» del ruolo). */
+function listini_autorizzatori(int $div): array
+{
+    $R = array_keys(array_filter(permessi_div($div), fn($f) => ($f['listini_autorizza'] ?? 'N') === 'M'));
+    if (!$R) return [];
+    $st = db()->prepare('SELECT u.id FROM utenti u JOIN utenti_accessi a ON a.utente_id = u.id WHERE u.attivo = 1 AND a.divisione_id = ? AND a.ruolo IN (' . implode(',', array_fill(0, count($R), '?')) . ')');
+    $st->execute(array_merge([$div], $R)); return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+}
+/** Notifica (campanella ed email) sui listini: link alla pagina dei listini con il listino. */
+function listini_notifica(array $l, array $dest, string $testo, int $escludi = 0): void
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $dest), fn($i) => $i && $i !== $escludi))); if (!$ids) return;
+    $d = divisione_corrente(); $link = '#lisforn/' . $l['id'];
+    $ins = db()->prepare('INSERT INTO notifiche (utente_id, ts, azienda_id, divisione_id, link, testo) VALUES (?, UTC_TIMESTAMP(), ?, ?, ?, ?)');
+    foreach ($ids as $i) $ins->execute([$i, $l['azienda_id'], $d['id'] ?? null, $link, mb_substr($testo, 0, 500)]);
+    $em = array_filter(db()->query('SELECT email FROM utenti WHERE attivo = 1 AND email <> \'\' AND id IN (' . implode(',', $ids) . ')')->fetchAll(PDO::FETCH_COLUMN), fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL));
+    if (!$em) return;
+    try { invia_email(implode(',', $em), strtok($testo, "\n"), $testo . "\n\nApri il listino: " . url_app() . $link . "\n\n— " . nome_app() . ' (messaggio automatico)'); }
+    catch (Throwable $e) { registra('email_errore', 'listino ' . $l['id'] . ': ' . mb_substr($e->getMessage(), 0, 200)); }
 }
 /** Divisione di un tipo per l'azienda (id) o null. */
 function listini_div(PDO $pdo, int $az, string $cod): ?int

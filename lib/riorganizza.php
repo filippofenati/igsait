@@ -176,6 +176,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 129) fi_domande_tabella($pdo, $T);   // v207: domande della formazione modificabili e aggiungibili dal gestionale
     if ($v < 130) mz_costi_tabelle($pdo, $T);   // v208: tipi di documento dei mezzi nel calendario e con costi; eventi anche delle attrezzature; RP del personale o dei mezzi
     if ($v < 131) ev_costi_partecipanti($pdo, $T);   // v209: costi degli eventi per persona, mezzo o attrezzatura, con l'articolo del listino del fornitore
+    if ($v < 132) listini_approvazione($pdo, $T);   // v210: listini dei fornitori proposti e autorizzati dalla direzione
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
