@@ -42,3 +42,6 @@ label{display:block;font-size:15px;color:#5d6b73;margin-top:8px}
 .fcg small{font-size:13px;font-weight:700}.fcg.wk{background:#f1f3f5}.fcg.oggi{border-color:#0f4c5c}.fcg:disabled{opacity:.45;cursor:default}
 .fcg.s-ferie{background:#1d6b3f;border-color:#1d6b3f;color:#fff}.fcg.s-permesso{background:#0f4c5c;border-color:#0f4c5c;color:#fff}
 .fcg.g-autorizzata{background:#d9f2e3;opacity:.8}.fcg.g-richiesta{background:#fff1dc;opacity:.8}
+
+.tabs-org{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.tabs-org .btn{width:auto;margin:0}
+.org-n{border-left:4px solid #0f4c5c;background:#f7fafb;border-radius:6px;padding:8px 10px;margin:6px 0}.org-p{padding:2px 0}

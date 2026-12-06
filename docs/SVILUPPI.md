@@ -6,6 +6,24 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v198 — 06/12/2026 — Organigramma e nomine (schema 125), app 1.9.0
+
+- `lib/organigramma.php` (nuovo):
+  - v125 `org_tabelle`:
+    - tabelle `org_esterni`, `org_schemi` (aziendale o sicurezza per area, CHECK), `org_nodi` (albero con padre, tipo, tipo di nomina collegato), `org_nodi_persone` (dipendente oppure esterno, CHECK);
+    - tabelle `nomine_tipi` (`NOMINE_TIPI_BASE`), `nomine` (date e scadenza con CHECK), `nomine_aree`;
+    - allegati del tipo `nomina`;
+  - funzioni `nomina_stato`, `nomine_elenco`, `org_schema_json`, `org_copia_nodi`, `org_aree_dipendente`;
+  - `org_avvisi` (una volta al giorno, dalla chiamata `notifiche`).
+- Endpoint:
+  - `org_dati`, `org_schema`, `org_schema_salva`, `org_schema_elimina`;
+  - `org_nodo_salva`, `org_nodo_sposta` (controllo dei cicli), `org_nodo_elimina`;
+  - `org_esterno_*`, `nomina_tipo_*`, `nomina_salva`, `nomina_elimina`;
+  - app `app_organigramma`.
+- Funzioni `organigramma` (Facility e Strade) e `app_organigramma`, con i livelli di base in `permessi_div`; nuove tabelle in `DB_CREAZIONE`.
+- `assets/app.js`: vista `organigr` (albero in CSS, trascinamento, finestra della casella, nomine, esterni, tipi).
+- App 1.9.0: `orgVista` (dati in kv «org» per l'uso senza rete), 11 testi nuovi nelle 12 lingue.
+
 ### v197 — 06/12/2026 — Listini unificati e listini fornitori (schema 124)
 
 - `lib/listini.php` (nuovo):
@@ -1181,6 +1199,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v195 | 06/12/2026 | 123 | api.php, index.html, lib/app.php, lib/core.php, lib/riorganizza.php, lib/squadretipo.php, lib/vincoli.php |
 | v196 | 06/12/2026 | 123 | api.php, assets/app.js, index.html, lib/core.php |
 | v197 | 06/12/2026 | 124 | api.php, assets/app.js, index.html, lib/core.php, lib/funzdiv.php, lib/integrita.php, lib/listini.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php, lib/vincoli.php |
+| v198 | 06/12/2026 | 125 | api.php, app/ (1.9.0), assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/organigramma.php, lib/riorganizza.php, lib/vincoli.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

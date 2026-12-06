@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1318,6 +1318,153 @@ case 'listini':
         'cliente' => $l['cliente'] ?? $l['cliente_cantiere'] ?? '', 'cantiere' => $l['cantiere'] ?? '', 'validoDal' => $l['valido_dal'] ?? '', 'validoAl' => $l['valido_al'] ?? '',
         'note' => $l['note'] ?? '', 'attivo' => (int)$l['attivo'], 'nRighe' => (int)$l['n_righe'], 'aggiornato' => $l['aggiornato'], 'aggiornatoDa' => $l['aggiornato_da'],
         'righe' => $righe[(int)$l['id']] ?? []], $L)]);
+
+case 'org_dati':
+    // Personale → Organigramma e nomine: organigrammi dell'azienda, persone, nomine
+    $u = richiedi_perm('organigramma', 'L'); $az = AZ();
+    if (!(int)db()->query("SELECT COUNT(*) FROM nomine_tipi WHERE azienda_id = $az")->fetchColumn()) nomine_tipi_semina(db(), $az);
+    $S = db()->query("SELECT s.*, a.nome an, (SELECT COUNT(*) FROM org_nodi n WHERE n.schema_id = s.id) nn FROM org_schemi s LEFT JOIN aree a ON a.id = s.area_id WHERE s.azienda_id = $az ORDER BY s.tipo, a.nome")->fetchAll();
+    $D = db()->query("SELECT d.id, CONCAT(d.cognome, ' ', d.nome) n, d.stato, d.utente_id FROM dipendenti d WHERE d.azienda_id = $az AND d.stato <> 'potenziale' ORDER BY d.cognome, d.nome")->fetchAll();
+    json_out(['schemi' => array_map(fn($x) => ['id' => (int)$x['id'], 'tipo' => $x['tipo'], 'areaId' => (int)($x['area_id'] ?? 0), 'area' => $x['an'] ?? '', 'nome' => $x['nome'], 'nNodi' => (int)$x['nn']], $S),
+        'aree' => org_aree($az),
+        'dipendenti' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['n'], 'cessato' => $x['stato'] === 'cessato' ? 1 : 0, 'conUtente' => $x['utente_id'] ? 1 : 0], $D),
+        'esterni' => array_map(fn($x) => ['id' => (int)$x['id'], 'nominativo' => $x['nominativo'], 'qualifica' => $x['qualifica'], 'fornitoreId' => (int)($x['fornitore_id'] ?? 0), 'email' => $x['email'], 'telefono' => $x['telefono'], 'note' => $x['note'], 'attivo' => (int)$x['attivo']],
+            db()->query("SELECT * FROM org_esterni WHERE azienda_id = $az ORDER BY nominativo")->fetchAll()),
+        'tipiNomina' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'nome' => $x['nome'], 'ambito' => $x['ambito'], 'durataMesi' => $x['durata_mesi'] === null ? null : (int)$x['durata_mesi'], 'attivo' => (int)$x['attivo']],
+            db()->query("SELECT * FROM nomine_tipi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll()),
+        'nomine' => nomine_elenco($az), 'modifica' => puo($u, 'organigramma', 'M'), 'azienda' => nome_azienda($az)]);
+
+case 'org_schema':
+    richiedi_perm('organigramma', 'L');
+    $st = db()->prepare('SELECT * FROM org_schemi WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($_GET['id'] ?? 0), AZ()]); $s = $st->fetch() ?: errore('Organigramma non trovato.', 404);
+    json_out(org_schema_json($s));
+
+case 'org_schema_salva':
+    $u = richiedi_perm('organigramma', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $tipo = ($in['tipo'] ?? '') === 'sicurezza' ? 'sicurezza' : 'aziendale'; $area = $tipo === 'sicurezza' ? (int)($in['areaId'] ?? 0) : null;
+    if ($tipo === 'sicurezza') { if (!in_array($area, array_column(org_aree($az), 'id'), true)) errore('Scegli l\'area.'); }
+    $nome = testo($in['nome'] ?? '', 160, false, 'Nome') ?: ($tipo === 'aziendale' ? 'Organigramma aziendale' : 'Organigramma della sicurezza');
+    $dup = db()->prepare('SELECT id FROM org_schemi WHERE azienda_id = ? AND tipo = ? AND area_id <=> ? AND id <> ?'); $dup->execute([$az, $tipo, $area, $id]);
+    if ($dup->fetch()) errore($tipo === 'aziendale' ? 'L\'organigramma aziendale c\'è già.' : 'Per questa area c\'è già l\'organigramma della sicurezza.');
+    if ($id) { $st = db()->prepare('SELECT * FROM org_schemi WHERE id = ? AND azienda_id = ?'); $st->execute([$id, $az]); $st->fetch() ?: errore('Organigramma non trovato.', 404);
+        db()->prepare('UPDATE org_schemi SET nome = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$nome, testo($in['note'] ?? '', 1000, false, 'Note'), $u['username'], $id]); }
+    else {
+        db()->prepare('INSERT INTO org_schemi (azienda_id, tipo, area_id, nome, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$az, $tipo, $area, $nome, $u['username']]); $id = (int)db()->lastInsertId();
+        // da dove partire: copia di un altro organigramma della sicurezza o la casella di vertice
+        $da = (int)($in['copiaDa'] ?? 0);
+        if ($da) { $st = db()->prepare('SELECT id FROM org_schemi WHERE id = ? AND azienda_id = ?'); $st->execute([$da, $az]); if ($st->fetch()) org_copia_nodi($da, $id, $u['username']); }
+        else db()->prepare("INSERT INTO org_nodi (schema_id, tipo, nome, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)")->execute([$id, $tipo === 'aziendale' ? 'ufficio' : 'ruolo', $tipo === 'aziendale' ? 'Direzione' : 'Datore di lavoro', $u['username']]);
+    }
+    registra('org_schema_salva', $nome);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'org_schema_elimina':
+    $u = richiedi_perm('organigramma', 'M'); $id = (int)(input()['id'] ?? 0);
+    $st = db()->prepare('SELECT * FROM org_schemi WHERE id = ? AND azienda_id = ?'); $st->execute([$id, AZ()]); $s = $st->fetch() ?: errore('Organigramma non trovato.', 404);
+    db()->prepare('DELETE FROM org_schemi WHERE id = ?')->execute([$id]); registra('org_schema_elimina', $s['nome']); json_out(['ok' => true]);
+
+case 'org_nodo_salva':
+    // casella: nome, tipo, descrizione, tipo di nomina collegato, persone (dipendenti o esterni, responsabile, mansione)
+    $u = richiedi_perm('organigramma', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $sid = (int)($in['schemaId'] ?? 0); $st = db()->prepare('SELECT id FROM org_schemi WHERE id = ? AND azienda_id = ?'); $st->execute([$sid, $az]); $st->fetch() ?: errore('Organigramma non trovato.', 404);
+    $padre = (int)($in['padreId'] ?? 0) ?: null;
+    if ($padre && !db()->query("SELECT 1 FROM org_nodi WHERE id = $padre AND schema_id = $sid")->fetch()) errore('Casella superiore non valida.');
+    if (!$id && !$padre && (int)db()->query("SELECT COUNT(*) FROM org_nodi WHERE schema_id = $sid AND padre_id IS NULL")->fetchColumn()) errore('Al vertice c\'è già una casella: aggiungi la nuova sotto una casella.');
+    $nt = (int)($in['nominaTipoId'] ?? 0) ?: null; if ($nt && !db()->query("SELECT 1 FROM nomine_tipi WHERE id = $nt AND azienda_id = $az")->fetch()) errore('Tipo di nomina non valido.');
+    $c = [testo($in['nome'] ?? '', 160, true, 'Nome della casella'), ($in['tipo'] ?? '') === 'ruolo' ? 'ruolo' : 'ufficio', testo($in['descrizione'] ?? '', 500, false, 'Descrizione'), $nt];
+    $pdo = db(); $pdo->beginTransaction();
+    if ($id) { if (!$pdo->query("SELECT 1 FROM org_nodi WHERE id = $id AND schema_id = $sid")->fetch()) errore('Casella non trovata.', 404);
+        $pdo->prepare('UPDATE org_nodi SET nome = ?, tipo = ?, descrizione = ?, nomina_tipo_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($c, [$u['username'], $id])); }
+    else { $ord = (int)$pdo->query("SELECT COALESCE(MAX(ordine), 0) + 10 FROM org_nodi WHERE schema_id = $sid AND padre_id " . ($padre ? "= $padre" : 'IS NULL'))->fetchColumn();
+        $pdo->prepare('INSERT INTO org_nodi (schema_id, padre_id, nome, tipo, descrizione, nomina_tipo_id, ordine, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')->execute(array_merge([$sid, $padre], $c, [$ord, $u['username']])); $id = (int)$pdo->lastInsertId(); }
+    if (isset($in['persone']) && is_array($in['persone'])) {
+        $pdo->exec("DELETE FROM org_nodi_persone WHERE nodo_id = $id"); $ins = $pdo->prepare('INSERT INTO org_nodi_persone (nodo_id, dipendente_id, esterno_id, responsabile, mansione, ordine) VALUES (?, ?, ?, ?, ?, ?)'); $visti = [];
+        foreach (array_values($in['persone']) as $i => $p) {
+            $d = (int)($p['dipendenteId'] ?? 0) ?: null; $e = $d ? null : ((int)($p['esternoId'] ?? 0) ?: null); if (!$d && !$e) continue;
+            $k = $d ? "d$d" : "e$e"; if (isset($visti[$k])) errore('La stessa persona è indicata due volte nella casella.'); $visti[$k] = 1;
+            if ($d && !$pdo->query("SELECT 1 FROM dipendenti WHERE id = $d AND azienda_id = $az")->fetch()) errore('Dipendente non valido.');
+            if ($e && !$pdo->query("SELECT 1 FROM org_esterni WHERE id = $e AND azienda_id = $az")->fetch()) errore('Persona esterna non valida.');
+            $ins->execute([$id, $d, $e, empty($p['responsabile']) ? 0 : 1, testo($p['mansione'] ?? '', 120, false, 'Mansione'), $i]);
+        }
+    }
+    $pdo->commit(); registra('org_nodo_salva', $c[0]);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'org_nodo_sposta':
+    // trascinamento: nuova casella superiore e posizione tra le sorelle (la casella non può finire sotto una sua sottocasella)
+    $u = richiedi_perm('organigramma', 'M'); $in = input(); $id = (int)($in['id'] ?? 0);
+    $n = db()->query("SELECT n.* FROM org_nodi n JOIN org_schemi s ON s.id = n.schema_id WHERE n.id = $id AND s.azienda_id = " . AZ())->fetch() ?: errore('Casella non trovata.', 404);
+    $padre = (int)($in['padreId'] ?? 0) ?: null; $sid = (int)$n['schema_id'];
+    if ($padre) { if (!db()->query("SELECT 1 FROM org_nodi WHERE id = $padre AND schema_id = $sid")->fetch()) errore('Casella superiore non valida.');
+        for ($x = $padre, $g = 0; $x && $g < 100; $g++) { if ($x === $id) errore('Una casella non può andare sotto una sua sottocasella.'); $x = (int)db()->query("SELECT padre_id FROM org_nodi WHERE id = $x")->fetchColumn(); } }
+    elseif ((int)db()->query("SELECT COUNT(*) FROM org_nodi WHERE schema_id = $sid AND padre_id IS NULL AND id <> $id")->fetchColumn()) errore('Al vertice c\'è già una casella: trascina sopra una casella.');
+    $fr = array_map('intval', db()->query("SELECT id FROM org_nodi WHERE schema_id = $sid AND padre_id " . ($padre ? "= $padre" : 'IS NULL') . " AND id <> $id ORDER BY ordine, id")->fetchAll(PDO::FETCH_COLUMN));
+    $pos = max(0, min(count($fr), (int)($in['posizione'] ?? count($fr)))); array_splice($fr, $pos, 0, [$id]);
+    $pdo = db(); $pdo->beginTransaction(); $pdo->prepare('UPDATE org_nodi SET padre_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$padre, $u['username'], $id]);
+    $up = $pdo->prepare('UPDATE org_nodi SET ordine = ? WHERE id = ?'); foreach ($fr as $i => $x) $up->execute([($i + 1) * 10, $x]);
+    $pdo->commit(); json_out(['ok' => true]);
+
+case 'org_nodo_elimina':
+    $u = richiedi_perm('organigramma', 'M'); $id = (int)(input()['id'] ?? 0);
+    $n = db()->query("SELECT n.* FROM org_nodi n JOIN org_schemi s ON s.id = n.schema_id WHERE n.id = $id AND s.azienda_id = " . AZ())->fetch() ?: errore('Casella non trovata.', 404);
+    if (!$n['padre_id'] && (int)db()->query("SELECT COUNT(*) FROM org_nodi WHERE padre_id = $id")->fetchColumn()) errore('La casella di vertice si elimina solo quando non ha sottocaselle.');
+    $pdo = db(); $pdo->beginTransaction();
+    $pdo->prepare('UPDATE org_nodi SET padre_id = ? WHERE padre_id = ?')->execute([$n['padre_id'], $id]);   // le sottocaselle salgono di un livello
+    $pdo->exec("DELETE FROM org_nodi WHERE id = $id"); $pdo->commit(); registra('org_nodo_elimina', $n['nome']); json_out(['ok' => true]);
+
+case 'org_esterno_salva':
+    $u = richiedi_perm('organigramma', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $c = [testo($in['nominativo'] ?? '', 160, true, 'Cognome e nome'), testo($in['qualifica'] ?? '', 120, false, 'Qualifica'), id_o_null('fornitori', $in['fornitoreId'] ?? 0, 'Fornitore'),
+        testo($in['email'] ?? '', 160, false, 'Email'), testo($in['telefono'] ?? '', 40, false, 'Telefono'), testo($in['note'] ?? '', 500, false, 'Note'), empty($in['attivo']) ? 0 : 1];
+    if ($c[3] !== '' && !filter_var($c[3], FILTER_VALIDATE_EMAIL)) errore('Email non valida.');
+    if ($id) { della_azienda('org_esterni', $id, 'Persona'); db()->prepare('UPDATE org_esterni SET nominativo = ?, qualifica = ?, fornitore_id = ?, email = ?, telefono = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($c, [$u['username'], $id])); }
+    else { db()->prepare('INSERT INTO org_esterni (nominativo, qualifica, fornitore_id, email, telefono, note, attivo, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)')->execute(array_merge($c, [$u['username'], $az])); $id = (int)db()->lastInsertId(); }
+    registra('org_esterno_salva', $c[0]); json_out(['ok' => true, 'id' => $id]);
+
+case 'org_esterno_elimina':
+    $u = richiedi_perm('organigramma', 'M'); $id = (int)(input()['id'] ?? 0); della_azienda('org_esterni', $id, 'Persona');
+    verifica_eliminabile('org_esterni', $id, 'la persona', 'segnala come non attiva');
+    db()->prepare('DELETE FROM org_esterni WHERE id = ?')->execute([$id]); registra('org_esterno_elimina', (string)$id); json_out(['ok' => true]);
+
+case 'nomina_tipo_salva':
+    $u = richiedi_perm('organigramma', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $cod = strtoupper(testo($in['codice'] ?? '', 10, true, 'Codice')); $dm = numero_o_null($in['durataMesi'] ?? null, 'Durata in mesi', 600);
+    $c = [$cod, testo($in['nome'] ?? '', 160, true, 'Nome'), ($in['ambito'] ?? '') === 'area' ? 'area' : 'azienda', $dm === null || $dm <= 0 ? null : (int)$dm, empty($in['attivo']) ? 0 : 1];
+    $st = db()->prepare('SELECT id FROM nomine_tipi WHERE azienda_id = ? AND codice = ? AND id <> ?'); $st->execute([$az, $cod, $id]); if ($st->fetch()) errore("Il codice $cod c'è già.");
+    if ($id) { della_azienda('nomine_tipi', $id, 'Tipo di nomina'); db()->prepare('UPDATE nomine_tipi SET codice = ?, nome = ?, ambito = ?, durata_mesi = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($c, [$u['username'], $id])); }
+    else { db()->prepare('INSERT INTO nomine_tipi (codice, nome, ambito, durata_mesi, attivo, ordine, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, (SELECT o FROM (SELECT COALESCE(MAX(ordine), 0) + 10 o FROM nomine_tipi WHERE azienda_id = ?) x), UTC_TIMESTAMP(), ?, ?)')
+        ->execute(array_merge($c, [$az, $u['username'], $az])); $id = (int)db()->lastInsertId(); }
+    registra('nomina_tipo_salva', $cod); json_out(['ok' => true, 'id' => $id]);
+
+case 'nomina_tipo_elimina':
+    $u = richiedi_perm('organigramma', 'M'); $id = (int)(input()['id'] ?? 0); della_azienda('nomine_tipi', $id, 'Tipo di nomina');
+    verifica_eliminabile('nomine_tipi', $id, 'il tipo di nomina', 'segnalo come non attivo');
+    db()->prepare('DELETE FROM nomine_tipi WHERE id = ?')->execute([$id]); registra('nomina_tipo_elimina', (string)$id); json_out(['ok' => true]);
+
+case 'nomina_salva':
+    $u = richiedi_perm('organigramma', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $tp = (int)($in['tipoId'] ?? 0); $st = db()->prepare('SELECT * FROM nomine_tipi WHERE id = ? AND azienda_id = ?'); $st->execute([$tp, $az]); $T = $st->fetch() ?: errore('Scegli il tipo di nomina.');
+    $d = (int)($in['dipendenteId'] ?? 0) ?: null; $e = $d ? null : ((int)($in['esternoId'] ?? 0) ?: null);
+    if (!$d && !$e) errore('Scegli la persona nominata.');
+    if ($d && !db()->query("SELECT 1 FROM dipendenti WHERE id = $d AND azienda_id = $az")->fetch()) errore('Dipendente non valido.');
+    if ($e && !db()->query("SELECT 1 FROM org_esterni WHERE id = $e AND azienda_id = $az")->fetch()) errore('Persona esterna non valida.');
+    $amb = ($in['ambito'] ?? $T['ambito']) === 'area' ? 'area' : 'azienda';
+    $aree = $amb === 'area' ? array_values(array_intersect(array_map('intval', (array)($in['aree'] ?? [])), array_column(org_aree($az), 'id'))) : [];
+    if ($amb === 'area' && !$aree) errore('Indica almeno un\'area della nomina.');
+    $dn = data_iso($in['dataNomina'] ?? '', 'data della nomina') ?: errore('Indica la data della nomina.');
+    $sc = data_iso($in['scadenza'] ?? '', 'scadenza'); $ce = data_iso($in['cessataIl'] ?? '', 'cessata il');
+    if ($sc === null && $T['durata_mesi'] && empty($in['senzaScadenza'])) $sc = gmdate('Y-m-d', strtotime("$dn +{$T['durata_mesi']} months -1 day"));   // scadenza proposta dalla durata del tipo
+    if ($sc && $sc < $dn) errore('La scadenza è prima della data della nomina.'); if ($ce && $ce < $dn) errore('La cessazione è prima della data della nomina.');
+    $c = [$tp, $d, $e, $amb, $dn, $sc, $ce, testo($in['note'] ?? '', 1000, false, 'Note')];
+    $pdo = db(); $pdo->beginTransaction();
+    if ($id) { della_azienda('nomine', $id, 'Nomina'); $pdo->prepare('UPDATE nomine SET tipo_id = ?, dipendente_id = ?, esterno_id = ?, ambito = ?, data_nomina = ?, scadenza = ?, cessata_il = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($c, [$u['username'], $id])); }
+    else { $pdo->prepare('INSERT INTO nomine (tipo_id, dipendente_id, esterno_id, ambito, data_nomina, scadenza, cessata_il, note, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)')->execute(array_merge($c, [$u['username'], $az])); $id = (int)$pdo->lastInsertId(); }
+    $pdo->exec("DELETE FROM nomine_aree WHERE nomina_id = $id"); $ia = $pdo->prepare('INSERT INTO nomine_aree (nomina_id, area_id) VALUES (?, ?)'); foreach ($aree as $a) $ia->execute([$id, $a]);
+    $pdo->commit(); registra('nomina_salva', $T['codice'] . ' ' . $id); json_out(['ok' => true, 'id' => $id]);
+
+case 'nomina_elimina':
+    $u = richiedi_perm('organigramma', 'M'); $id = (int)(input()['id'] ?? 0); della_azienda('nomine', $id, 'Nomina');
+    elimina_allegati('nomina', $id); db()->prepare('DELETE FROM nomine WHERE id = ?')->execute([$id]); registra('nomina_elimina', (string)$id); json_out(['ok' => true]);
 
 case 'lf_dati':
     // Acquisti → Listini fornitori: elenco dei listini (testata) e fornitori
@@ -2898,7 +3045,7 @@ case 'prjc_sync':
 
 case 'prjc_stato':
     // collegamento Project: tabelle, righe, giri dell'agente (solo amministratore)
-    richiedi(['admin']); try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); } json_out(prj_stato());
+    richiedi(['admin']); try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); } try { org_avvisi(); } catch (Throwable $e) { error_log('[nomine] ' . $e->getMessage()); } json_out(prj_stato());
 
 case 'prjc_tab_salva':
     $u = richiedi(['admin']); $in = input(); $t = prj_nome((string)($in['tabella'] ?? ''));
@@ -7093,8 +7240,8 @@ case 'ferie_param_salva':
 case 'notifiche':
     $u = richiedi();
     if (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600
-        || impostazione('str_record_giro2', '') === '' || strtotime(impostazione('str_record_giro2', '') . ' UTC') < time() - REC_GIRO_OGNI || impostazione('str_dip_stati_giorno', '') !== pr_oggi())
-        register_shutdown_function(function () { if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request(); try { str_dip_stati_giro(); } catch (Throwable $e) { error_log('[stati dipendenti] ' . $e->getMessage()); } try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); } });
+        || impostazione('str_record_giro2', '') === '' || strtotime(impostazione('str_record_giro2', '') . ' UTC') < time() - REC_GIRO_OGNI || impostazione('str_dip_stati_giorno', '') !== pr_oggi() || impostazione('org_avvisi_giorno', '') !== gmdate('Y-m-d'))
+        register_shutdown_function(function () { if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request(); try { str_dip_stati_giro(); } catch (Throwable $e) { error_log('[stati dipendenti] ' . $e->getMessage()); } try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); } try { org_avvisi(); } catch (Throwable $e) { error_log('[nomine] ' . $e->getMessage()); } });
     $st = db()->prepare('SELECT n.*, r.anno, r.numero, r.oggetto, a.nome az, d.nome dv FROM notifiche n LEFT JOIN v_rda r ON r.id = n.rda_id LEFT JOIN aziende a ON a.id = n.azienda_id LEFT JOIN divisioni d ON d.id = n.divisione_id
         WHERE n.utente_id = ? ORDER BY n.id DESC LIMIT 40');
     $st->execute([$u['id']]);
@@ -9000,6 +9147,7 @@ function richiedi_acq(string $liv = 'L'): array
 /** Livello sui documenti di fornitori, articoli, elementi stradali e RdA (null = tipo non gestito qui). Verifica anche che l'oggetto esista e sia visibile. */
 function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
 {
+    if ($tipo === 'nomina') { della_azienda('nomine', $ref, 'Nomina'); return permesso($u, 'organigramma'); }   // documento della nomina (in tutte le divisioni)
     if (isset(STR_ALLEGATI[$tipo])) {
         $d = divisione_corrente(); if (!$d || ($d['codice'] !== 'strade' && !($d['codice'] === 'facility' && in_array($tipo, ['str_dipdoc', 'str_ccnl'], true)))) return 'N';
         if ($tipo === 'str_dipdoc') { $x = db()->query('SELECT d.dipendente_id, t.sensibile, t.speciale FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.id = ' . $ref)->fetch();

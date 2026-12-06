@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 124;
+const SCHEMA_VERSIONE = 125;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v197';
+const VERSIONE_WEB = 'v198';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -237,6 +237,9 @@ function permessi_div(int $div): array
     // Facility: l'anagrafica del personale (come nello stradale) parte con il livello delle anagrafiche; i dati sensibili al ruolo «personale»
     if ($cod === 'facility') foreach ($p as $r => $x) { if (!isset($DEF[$r]['str_personale'])) $p[$r]['str_personale'] = $r === 'personale' ? 'M' : ($x['anagrafiche'] ?? 'N'); if (!isset($DEF[$r]['str_dip_sensibili'])) $p[$r]['str_dip_sensibili'] = $r === 'personale' ? 'M' : 'N'; }
     // listini dei fornitori (v124): di base come le anagrafiche degli acquisti, ma solo per chi vede i prezzi dei fornitori
+    // organigramma (v125): tutti lo vedono, lo modifica chi gestisce il personale; nell'app lo vedono tutti
+    foreach ($p as $r => $x) { if (!isset($DEF[$r]['organigramma'])) $p[$r]['organigramma'] = ($x['str_personale'] ?? 'N') === 'M' ? 'M' : 'L';
+        if ($cod === 'strade' && !isset($DEF[$r]['app_organigramma'])) $p[$r]['app_organigramma'] = 'M'; }
     foreach ($p as $r => $x) if (!isset($DEF[$r]['listini_fornitori'])) $p[$r]['listini_fornitori'] = ($x['rda_prezzi'] ?? 'N') === 'N' ? 'N' : ($x[$cod === 'strade' ? 'str_anagrafiche' : 'acq_anagrafiche'] ?? 'N');
     $st = db()->prepare('SELECT ruolo, funzione, livello FROM permessi_div WHERE divisione_id = ?');
     $st->execute([$div]);
@@ -279,6 +282,7 @@ const FUNZIONI = [
     'rda'                   => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'            => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'listini_fornitori'     => ['Acquisti: listini dei fornitori (prezzi per articolo con validità)', 'sezione'],
+    'organigramma'          => ['Personale: organigramma aziendale e della sicurezza, nomine (RSPP, medico competente, RLS…)', 'sezione'],
     'str_personale'         => ['Personale: anagrafica dei dipendenti, documenti, formazione e abilitazioni', 'sezione'],
     'str_dip_sensibili'     => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],
 ];
@@ -330,6 +334,7 @@ const FUNZIONI_STRADE = [
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'listini_fornitori' => ['Acquisti: listini dei fornitori (prezzi per articolo con validità)', 'sezione'],
+    'organigramma'    => ['Personale: organigramma aziendale e della sicurezza, nomine (RSPP, medico competente, RLS…)', 'sezione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
     'app_condividi'   => ['App degli operai: vedere chi ha letto i documenti importanti (vanno nell\'app i documenti delle categorie segnate «nell\'app»)', 'azione'],
     // funzioni dell'app «IGSA lavoro» sul telefono (tipo «app»: Sì/No); chi ne ha almeno una entra nell'app con utente e password
@@ -341,6 +346,7 @@ const FUNZIONI_STRADE = [
     'app_documenti'      => ['App IGSA lavoro: documenti importanti (manuali, ordini di servizio, circolari…) con conferma di lettura', 'app'],
     'app_mezzi'          => ['App IGSA lavoro: mezzi e attrezzature, con i manuali d\'uso e manutenzione e i documenti', 'app'],
     'app_ferie'          => ['App IGSA lavoro: chiedere ferie e permessi (e autorizzarli, se il ruolo è nel flusso autorizzativo delle ferie)', 'app'],
+    'app_organigramma'   => ['App IGSA lavoro: organigramma aziendale, organigrammi della sicurezza delle proprie aree e nomine', 'app'],
 ];
 /** Funzioni dell'app per i ruoli che entrano solo dall'app (v116). */
 const APP_PERMESSI_BASE = ['caposquadra' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_ferie'],
@@ -2176,6 +2182,7 @@ require_once __DIR__ . '/stocont.php';
 require_once __DIR__ . '/vincoli.php';
 require_once __DIR__ . '/funzdiv.php';
 require_once __DIR__ . '/listini.php';
+require_once __DIR__ . '/organigramma.php';
 require_once __DIR__ . '/prjsync.php';
 require_once __DIR__ . '/prjimporta.php';
 require_once __DIR__ . '/gasolio.php';

@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.8.0";
+const VERSIONE = "1.9.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -333,6 +333,7 @@ function home() {
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
     ${ha("timbratura") ? `<button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>` : ""}
+    ${ha("organigramma") ? `<button class="big chiaro" id="org"><span class="ic">🏢</span>Organigramma</button>` : ""}
     <button class="big chiaro" id="imp"><span class="ic">⚙️</span>Telefono e aiuto</button></div>`;
   if (ha("sicurezza") && ha("timbratura")) h += `<p class="nota centro" style="margin-top:12px">All'inizio del lavoro compili i «3 minuti per la sicurezza» e la checklist.</p>`;
   vista(h, "home");
@@ -340,7 +341,7 @@ function home() {
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
   on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
-  on("dimp", () => docImpVista()); on("impN", () => docImpVista());
+  on("dimp", () => docImpVista()); on("org", bl(() => orgVista())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
 const indietro = (f = home, t = "◀ Indietro") => `<button class="indietro" data-ind>${t}</button>`;
@@ -1078,4 +1079,24 @@ async function notificheVista() {
   legaIndietro();
   api("app_notifiche_lette", { body: { tutte: 1 } }).then(() => { if (S.stato) S.stato.notificheNuove = 0 }).catch(() => { });
   document.querySelectorAll("[data-nt]").forEach(b => b.onclick = () => { const n = N.find(x => x.id === +b.dataset.nt), m = n && (n.link || "").match(/^#ferie\/(\d+)$/); if (m && ha("ferie")) ferDocVista(+m[1], notificheVista) });
+}
+
+/* ---------------- organigramma (1.9.0): aziendale, della sicurezza delle proprie aree, nomine ---------------- */
+async function orgVista(sel) {
+  vista(`<div class="card">${indietro()}<h1>Organigramma</h1><div id="orgc"><div class="giro"></div></div></div>`, "organigramma"); legaIndietro();
+  let D = await kv("org");
+  if (S.online !== false) try { D = await api("app_organigramma"); await kv("org", D) } catch (x) { if (!D) { $("orgc").innerHTML = `<p class="nota">${esc(t(x instanceof ErrRete ? "Serve la rete per scaricare l'organigramma la prima volta." : x.message))}</p>`; return } }
+  if (S.schermata !== "organigramma" || !D) return;
+  const tabs = [...D.schemi.map(s => ({ k: "s" + s.id, nome: s.tipo === "aziendale" ? t("Aziendale") : "🦺 " + s.area, s })), { k: "nom", nome: t("Nomine") }];
+  const cur = tabs.find(x => x.k === sel) || tabs[0];
+  const pers = p => `<div class="org-p">${p.responsabile ? "★ " : ""}<span class="no-tr">${esc(p.nome)}</span>${p.mansione ? ` <span class="nota no-tr">· ${esc(p.mansione)}</span>` : ""}${p.esterno ? ` <span class="nota">(${esc(t("esterno"))})</span>` : ""}</div>`;
+  const albero = (S2, pid, liv) => S2.nodi.filter(n => n.padreId === pid).sort((a, b) => a.ordine - b.ordine).map(n => `<div class="org-n" style="margin-left:${Math.min(liv, 6) * 14}px;border-left-color:${n.tipo === "ruolo" ? "#c46a00" : "#0f4c5c"}">
+      <b class="no-tr">${n.tipo === "ruolo" ? "🦺 " : "🏢 "}${esc(n.nome)}</b>${n.persone.map(pers).join("")}${n.daNomine.map(p => `<div class="org-p"><i class="no-tr">${esc(p.nome)}</i>${p.esterno ? ` <span class="nota">(${esc(t("esterno"))})</span>` : ""}</div>`).join("")}</div>${albero(S2, n.id, liv + 1)}`).join("");
+  let h = `<div class="tabs-org">${tabs.map(x => `<button class="btn ${x.k === cur.k ? "" : "chiaro"} piccolo" data-orgt="${x.k}">${esc(x.nome)}</button>`).join("")}</div>`;
+  if (cur.k === "nom") h += D.nomine.length ? D.nomine.map(n => `<div class="org-n" style="border-left-color:#0f4c5c"><b class="no-tr">${esc(n.tipo)}</b><div class="org-p no-tr">${esc(n.persona)}${n.esterno ? ` <span class="nota">(${esc(t("esterno"))}${n.qualifica ? " · " + esc(n.qualifica) : ""})</span>` : ""}</div>
+      <div class="nota">${n.ambito === "azienda" ? esc(t("tutta l'azienda")) : `<span class="no-tr">${n.aree.map(a => esc(a.nome)).join(", ")}</span>`}${n.scadenza ? " · " + esc(t("scade il {data}", { data: n.scadenza.split("-").reverse().join("/") })) : ""}</div></div>`).join("") : `<p class="nota">${esc(t("Nessuna nomina."))}</p>`;
+  else h += cur.s.nodi.length ? albero(cur.s, 0, 0) : `<p class="nota">${esc(t("Organigramma ancora vuoto."))}</p>`;
+  h += `<p class="nota" style="margin-top:10px">★ ${esc(t("responsabile"))} · <i>${esc(t("in corsivo: dalla nomina"))}</i></p>`;
+  const box = $("orgc"); box.innerHTML = h; traduci(box);
+  box.querySelectorAll("[data-orgt]").forEach(b => b.onclick = () => orgVista(b.dataset.orgt));
 }

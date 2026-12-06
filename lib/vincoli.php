@@ -168,7 +168,7 @@ const TAB_ETICHETTE = [
     'str_prog_materiali' => 'materiali della programmazione', 'str_timbrature' => 'timbrature', 'app_dispositivi' => 'telefoni dell\'app', 'str_hr_lettere' => 'lettere di assunzione',
     'articoli' => 'articoli', 'mezzi' => 'mezzi', 'attrezzature' => 'attrezzature', 'rda' => 'richieste d\'acquisto', 'gas_movimenti' => 'movimenti del gasolio',
     'sto_cont_rapportini' => 'rapportini dello storico contabilità', 'sto_cont_righe' => 'righe dello storico contabilità', 'str_contabilita' => 'righe di contabilità',
-    'listino_righe' => 'righe di listino', 'listini' => 'listini', 'articoli_ultimo_acquisto' => 'ultimi prezzi d\'acquisto', 'canoni' => 'canoni', 'rate_fatturazione' => 'rate fatturate', 'movimenti_analitici' => 'movimenti di analitica', 'allegati' => 'documenti allegati',
+    'listino_righe' => 'righe di listino', 'org_nodi' => 'caselle dell\'organigramma', 'org_nodi_persone' => 'persone nell\'organigramma', 'nomine' => 'nomine', 'org_esterni' => 'persone esterne', 'listini' => 'listini', 'articoli_ultimo_acquisto' => 'ultimi prezzi d\'acquisto', 'canoni' => 'canoni', 'rate_fatturazione' => 'rate fatturate', 'movimenti_analitici' => 'movimenti di analitica', 'allegati' => 'documenti allegati',
     'utenti_accessi' => 'accessi degli utenti', 'doc_tipi_personale' => 'tipi di documento del personale', 'doc_tipi_mezzi' => 'tipi di documento dei mezzi', 'cittadinanze_lingue' => 'cittadinanze', 'divisioni_funzioni' => 'funzioni delle divisioni',
 ];
 function tab_etichetta(string $t): string { return TAB_ETICHETTE[$t] ?? str_replace('_', ' ', preg_replace('/^(str_|v_)/', '', $t)); }
@@ -220,7 +220,7 @@ const DB_CREAZIONE = ['allegati', 'app_dispositivi', 'articoli', 'articoli_class
     'md_causali', 'md_tipi', 'mezzi', 'mezzi_classi', 'mezzi_modelli', 'piano_conti', 'servizi', 'str_accordi_quadro', 'str_alloggi', 'str_anomalie',
     'str_attuativi', 'str_autostrade', 'str_ccnl', 'str_ccnl_livelli', 'str_eventi', 'str_forn_listino', 'str_hr_modelli', 'str_hr_richieste',
     'str_listini', 'str_magazzini', 'str_odl', 'str_sic_schede', 'str_squadre_tipo', 'str_tabelle', 'str_tipi_lavorazione', 'tipi_fornitore',
-    'tipi_segnalazione', 'utenti'];
+    'tipi_segnalazione', 'utenti', 'org_esterni', 'org_schemi', 'org_nodi', 'nomine_tipi', 'nomine'];   // dalla v125 anche organigramma e nomine
 /** Tabelle che avevano già creato_da (prima della v123): anche qui l'autore lo aggiunge il programma se l'istruzione non lo indica. */
 const DB_CREATO_DA_PRIMA = ['contratti_modelli', 'documenti', 'gas_dichiarazioni', 'gas_misure', 'gas_movimenti', 'md_teste', 'movimenti_analitici', 'preventivi_modelli',
     'prj_corse', 'prj_import_excel', 'rate_fatturazione', 'str_hr_lettere', 'str_movimenti', 'str_prog_versioni', 'str_rp', 'str_segn_doc'];

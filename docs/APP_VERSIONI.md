@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.9.0 | v198 | 06/12/2026 | Organigramma: aziendale, della sicurezza delle proprie aree e nomine valide (anche senza rete) |
 | 1.8.0 | v192 | 05/12/2026 | PIN di 6 cifre (dalla 1.7 si passa scrivendo il vecchio PIN); dati sul telefono cifrati con il PIN (token, programmazione, invii, foto, documenti); il telefono si scollega dopo 30 giorni senza uso |
 | 1.7.0 | v188 | 05/12/2026 | Ferie e permessi: calendario a caselle grandi per ferie e permessi a ore, le mie richieste con rettifica e annullamento, autorizzazione dall'app per chi è nel flusso; avviso e blocco dell'inizio lavoro se le ferie non sono chieste entro la scadenza; notifiche |
 | 1.6.0 | v187 | 05/12/2026 | Pulsanti Mezzi e Attrezzature: ricerca, scheda con i manuali d'uso e manutenzione del modello e i documenti visibili agli operai, salvati sul telefono per leggerli senza rete |

@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v197">
+<link rel="stylesheet" href="assets/app.css?v=v198">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -43,7 +43,7 @@
   <nav class="tabs" aria-label="Sezioni">
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="cantieri">Cantieri</button><button data-prog="facility" data-view="clienti">Clienti</button><button data-prog="facility" data-view="destinazioni">Destinazioni</button>
-      <button data-prog="facility" data-view="strpersonale">Dipendenti</button>
+      <button data-prog="facility" data-view="strpersonale">Dipendenti</button><button data-prog="facility" data-view="organigr">Organigramma e nomine</button>
       <div class="gsep">Acquisti</div><button data-prog="facility" data-view="fornitori">Fornitori</button><button data-prog="facility" data-view="articoli">Articoli</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Operativo ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="contratti">Contratti (canoni, budget ore, assunzioni)</button><button data-prog="facility" data-view="contrmodello">Modello del contratto</button><button data-prog="facility" data-view="budget">Budget Mat/Att</button>
@@ -66,7 +66,7 @@
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button><button data-prog="strade" data-view="strstorico">Storico contabilità del committente</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="strcalendario">Calendario</button><button data-prog="strade" data-view="strcorsi">Corsi e pagamenti</button>
+      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="organigr">Organigramma e nomine</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="strcalendario">Calendario</button><button data-prog="strade" data-view="strcorsi">Corsi e pagamenti</button>
       <div class="gsep">Presenze</div><button data-prog="strade" data-view="strcontrol">Control room: verifica ore</button><button data-prog="strade" data-view="strpresenze">Rilevazione presenze</button>
       <div class="gsep">Selezione</div><button data-prog="strade" data-view="strselezione">Selezione e assunzioni</button><button data-prog="strade" data-view="strhrmodelli">Modelli di lettere e moduli</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Operativo ▾</button><div class="gmenu">
@@ -485,6 +485,7 @@
   <section class="view" id="v-strgasolio"><div class="page"><div id="gasBox"></div></div></section>
   <section class="view" id="v-prjtabelle"><div class="page"><div id="ptbBox"></div></div></section>
   <section class="view" id="v-prjsync"><div class="page"><div id="prjsBox"></div></div></section>
+  <section class="view" id="v-organigr"><div class="page"><div id="orgBox"></div></div><dialog id="orgDlg" style="max-width:760px;width:96vw"></dialog></section>
   <section class="view" id="v-lisforn"><div class="page"><div id="lfBox"></div></div></section>
   <section class="view" id="v-funzdiv"><div class="page"><div id="fdBox"></div></div></section>
   <section class="view" id="v-menucfg"><div class="page"><div id="mcfgBox"></div></div></section>
@@ -831,6 +832,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v197"></script>
+<script src="assets/app.js?v=v198"></script>
 </body>
 </html>

@@ -596,6 +596,14 @@ function app_api(string $a): void
             $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Segnalazione non valida.');
             json_out(['ok' => true] + tb_anomalia_salva($d, $_POST, $_FILES['file'] ?? null, 'app:' . trim($d['cognome'] . ' ' . $d['nome']), $uuid));
         case 'app_storico': app_richiedi($d, 'timbratura'); json_out(app_storico($d));
+        case 'app_organigramma':
+            // organigramma aziendale e della sicurezza delle aree del dipendente; nomine valide per l'azienda o per le sue aree
+            app_richiedi($d, 'organigramma'); $aree = org_aree_dipendente($dip); $O = [];
+            $st = db()->prepare("SELECT s.*, a.nome an FROM org_schemi s LEFT JOIN aree a ON a.id = s.area_id WHERE s.azienda_id = ? AND (s.tipo = 'aziendale'" . ($aree ? ' OR s.area_id IN (' . implode(',', $aree) . ')' : '') . ") ORDER BY s.tipo, a.nome");
+            $st->execute([$az]);
+            foreach ($st as $s) $O[] = org_schema_json($s) + ['area' => $s['an'] ?? ''];
+            json_out(['schemi' => $O, 'nomine' => array_map(fn($n) => array_intersect_key($n, array_flip(['id', 'tipo', 'persona', 'esterno', 'qualifica', 'ambito', 'aree', 'scadenza', 'stato'])), nomine_elenco($az, $aree, true)),
+                'azienda' => nome_azienda($az)]);
         case 'app_anagrafiche': json_out(app_anagrafiche($d));
         case 'app_foto': json_out(['ok' => true] + app_foto($d));
         case 'app_mezzi':

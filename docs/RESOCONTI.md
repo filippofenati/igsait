@@ -2,6 +2,31 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v198 — 06/12/2026 — Organigramma aziendale e della sicurezza, nomine; app 1.9.0
+
+**Personale → Organigramma e nomine** (in entrambe le divisioni; un organigramma per azienda)
+- **Organigramma aziendale**, disegnato ad albero.
+  - Caselle «ufficio» o «ruolo».
+  - In ogni casella le persone: dipendenti dall'anagrafica unica, anche senza utente, oppure persone esterne. Si indicano il responsabile (★) e la mansione.
+  - «+ sotto» aggiunge una casella; si trascina una casella sopra un'altra per spostarla sotto di essa; ◀ ▶ cambiano l'ordine.
+  - Eliminando una casella, le sue sottocaselle salgono di un livello.
+  - «Stampa» stampa l'organigramma.
+- **Organigrammi della sicurezza**, uno per area. Si parte vuoti o da una copia dell'organigramma di un'altra area.
+- **Nomine come caselle**: una casella si può legare a un tipo di nomina (per esempio «Addetto antincendio»). Lì compaiono da sole, in corsivo, le persone con quella nomina valida per l'area o per tutta l'azienda.
+- **Nomine**
+  - Elenco con tipo, persona, «vale per» (tutta l'azienda o una o più aree), data, scadenza, cessazione, note e **documento della nomina** allegato.
+  - Stato: valida, in scadenza (entro 60 giorni), scaduta, cessata. Filtri per stato, tipo e area.
+  - Per i tipi con una durata la scadenza si propone da sola (per esempio medico competente 36 mesi).
+  - **Avviso**, nella campanella e per email, a chi gestisce l'organigramma e agli amministratori generali: a 60 e 30 giorni dalla scadenza, il giorno stesso e una settimana dopo.
+- **Tipi di nomina** già pronti e modificabili: datore di lavoro, dirigente, preposto, RSPP, ASPP, medico competente, RLS, primo soccorso, antincendio, coordinatore emergenze, revisore legale, sindaco, ODV, DPO, responsabile tecnico.
+- **Persone esterne** (RSPP o medico esterni, revisori, consulenti), con qualifica e contatti.
+- Permesso nuovo «Organigramma» in Ruoli e permessi: di base tutti lo vedono, lo modifica chi gestisce il personale.
+
+**App IGSA lavoro 1.9.0**
+- Pulsante **Organigramma** con le schede «Aziendale», una scheda per ogni area del dipendente (solo le sue aree) e «Nomine» (quelle per tutta l'azienda e per le sue aree).
+- Si consulta anche senza rete, dopo il primo scaricamento.
+- Funzione dell'app «Organigramma» in Ruoli e permessi: di base sì per tutti i ruoli dell'app.
+
 ## v197 — 06/12/2026 — Listini fornitori a parte; listini clienti e fornitori in un'unica struttura
 
 **Come sono organizzati ora i listini nel database**
