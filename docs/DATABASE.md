@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 132** (214 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 133** (213 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -38,7 +38,7 @@ erDiagram
 4. [Rilevazione ore e paghe](#rilevazione-ore-e-paghe) — `stato_mese`, `righe_mese`, `assenze_giornata`, `giustificativi`, `festivi`, `paghe_mese`
 5. [Extra, segnalazioni e commerciale](#extra-segnalazioni-e-commerciale) — `richieste_extra`, `posta_arrivo`, `richiesta_righe`, `rapportini`, `collegamenti_extra`, `segnalazioni`, `segnalazioni_stati`, `tipi_segnalazione`, `preventivi`, `preventivi_stati`, `preventivi_modelli`, `listini`, `listino_righe`
 6. [Fatturazione e contabilità analitica](#fatturazione-e-contabilit-analitica) — `rate_fatturazione`, `movimenti_analitici`, `mesi_analitica`, `piano_conti`, `prj_analitica`, `prj_import_excel`, `prj_vds_map`
-7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_righe`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
+7. [Acquisti (RdA)](#acquisti-rda) — `rda`, `rda_fornitori`, `rda_offerte`, `rda_eventi`, `rda_messaggi`
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_prestazioni`, `str_prest_righe`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dip_aree`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `doc_categorie`
@@ -1454,16 +1454,14 @@ Richieste d'acquisto con righe, fornitori interpellati, offerte, eventi del flus
 
 ```mermaid
 erDiagram
-    articoli ||--o{ rda_righe : "articolo_id"
     fornitori ||--o{ rda : "fornitore_prop_id"
     fornitori ||--o{ rda_fornitori : "fornitore_id"
     fornitori ||--o{ rda_offerte : "fornitore_id"
+    md_righe ||--o{ rda_offerte : "riga_id"
     md_teste ||--o{ rda : "testa_id"
     rda ||--o{ rda_eventi : "rda_id"
     rda ||--o{ rda_fornitori : "rda_id"
     rda ||--o{ rda_messaggi : "rda_id"
-    rda ||--o{ rda_righe : "rda_id"
-    rda_righe ||--o{ rda_offerte : "riga_id"
     utenti ||--o{ rda : "richiedente_id"
     utenti ||--o{ rda_eventi : "utente_id"
     utenti ||--o{ rda_messaggi : "utente_id"
@@ -1493,25 +1491,6 @@ Univoci: `(testa_id)`
 
 Relazioni: `fornitore_prop_id` → `fornitori` (vincolo FK, alla cancellazione: set null); `richiedente_id` → `utenti` (vincolo FK, alla cancellazione: restrict); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
-### `rda_righe`
-
-Righe dell'RdA.
-
-| Colonna | Tipo | Null | Default | Note |
-|---|---|---|---|---|
-| `id` | int(11) |  | \\N | **PK** auto |
-| `rda_id` | int(11) |  | \\N | → `rda.id` |
-| `ordine` | smallint(6) |  | 0 |  |
-| `articolo_id` | int(11) | sì | NULL | → `articoli.id` |
-| `descrizione` | varchar(255) |  | \\N |  |
-| `um` | varchar(10) |  | '' |  |
-| `qta` | decimal(12,3) |  | \\N |  |
-| `qta_disp` | decimal(12,3) | sì | NULL |  |
-| `note` | varchar(255) |  | '' |  |
-| `qta_evasa` | decimal(12,3) |  | 0.000 |  |
-
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `rda_id` → `rda` (vincolo FK, alla cancellazione: cascade)
-
 ### `rda_fornitori`
 
 Fornitori interpellati per l'RdA.
@@ -1532,12 +1511,12 @@ Offerte ricevute.
 
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
-| `riga_id` | int(11) |  | \\N | **PK** → `rda_righe.id` |
+| `riga_id` | int(11) |  | \\N | **PK** → `md_righe.id` |
 | `fornitore_id` | int(11) |  | \\N | **PK** → `fornitori.id` |
 | `prezzo` | decimal(12,4) |  | \\N |  |
 | `scelta` | tinyint(1) |  | 0 |  |
 
-Relazioni: `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `riga_id` → `rda_righe` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `riga_id` → `md_righe` (vincolo FK, alla cancellazione: cascade)
 
 ### `rda_eventi`
 
@@ -2259,7 +2238,6 @@ erDiagram
     prj_corse ||--o{ prj_corse_righe : "corsa_id"
     prj_sync_log ||--o{ prj_sync_det : "run_id"
     rda ||--o{ md_teste : "rda_id"
-    rda_righe ||--o{ md_righe : "origine_rda_riga_id"
     servizi ||--o{ cantieri_facility : "servizio_id"
     sto_cont_importazioni ||--o{ sto_cont_rapportini : "importazione_id"
     sto_cont_odl ||--o{ sto_cont_rapportini : "odl_id"
@@ -3356,12 +3334,12 @@ Relazioni: `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: cas
 | `importo` | decimal(14,2) | sì | NULL |  |
 | `cantiere_id` | int(11) | sì | NULL | → `cantieri.id` |
 | `origine_riga_id` | int(11) | sì | NULL | → `md_righe.id` |
-| `origine_rda_riga_id` | int(11) | sì | NULL | → `rda_righe.id` |
+| `qta_disp` | decimal(12,3) | sì | NULL |  |
 | `note` | varchar(255) |  | '' |  |
 | `riservata` | tinyint(1) |  | 0 |  |
 | `voce_id` | int(11) | sì | NULL | → `articoli.id` |
 
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `origine_rda_riga_id` → `rda_righe` (vincolo FK, alla cancellazione: set null); `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `voce_id` → `articoli` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `voce_id` → `articoli` (vincolo FK, alla cancellazione: restrict)
 
 ### `md_teste`
 

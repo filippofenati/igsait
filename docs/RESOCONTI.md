@@ -2,6 +2,24 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v212 — 06/12/2026 — RdA come documento con righe, ordini al fornitore solo da RdA autorizzata (rilascio 1 della standardizzazione dei documenti)
+
+Richiesta di Filippo (piano in quattro rilasci: documenti con testata e righe, evasione, flusso autorizzativo per tipo, consegna a Project):
+1) la RdA è un documento con testata e righe come gli altri; 2) nessun ordine al fornitore senza RdA, senza eccezioni; il prezzo viene dal listino o dalla riga del documento precedente.
+
+- **RdA:** le righe sono righe del motore dei documenti (stessa tabella di OF, DDT, fatture). La lista di prelievo e l'ordine al fornitore **evadono** la riga della RdA come ogni altro documento; la quantità evasa della RdA è la somma di prelievi e ordini. Le offerte dei fornitori restano sulla riga.
+- **Ordine al fornitore (OF):**
+  - si genera solo dalla RdA **autorizzata** (il pulsante «Genera ordine» compare solo lì; il server rifiuta negli altri stati);
+  - non si crea più da «Nuovo documento»; ogni riga deve venire da una riga di RdA autorizzata;
+  - quantità al massimo quella da acquistare (richiesta − disponibile in magazzino − già ordinato);
+  - prezzo uguale a quello dell'offerta scelta nella RdA per quel fornitore o al listino autorizzato del fornitore alla data dell'ordine;
+  - se nella RdA non resta niente da ordinare il programma lo dice.
+- Nell'ordine il link «Da: RdA …» apre la richiesta d'acquisto.
+- Tolti dal programma e dal database: la tabella separata delle righe delle RdA e il collegamento speciale riga di documento → riga di RdA (sostituiti dall'evasione normale). Copia di sicurezza cifrata delle righe di prima in allegati/archivio.
+- Database: schema 133. Provato in locale tutto il percorso (bozza, verifica del magazzino con lista di prelievo, offerte, autorizzazione, ordine con i controlli di quantità e prezzo, evasione); dati di prova tolti. In produzione: controlli integrità invariati (105).
+
+Prossimi rilasci: 2) listini come documenti evadibili per data e RP generato da calendario e listino; 3) contratti passivi e fatture passive; 4) Facility: fatture da rate ed extra (separate), ciclo passivo, e consegna a Project con ritorno di numero, SDI e pagamenti.
+
 ## v211 — 06/12/2026 — Carreggiata: Nord, Sud, Ovest, Est
 
 Richiesta di Filippo: la carreggiata nella programmazione deve poter avere i valori Nord, Sud, Ovest, Est.

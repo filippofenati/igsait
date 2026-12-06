@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v212 — 06/12/2026 — Righe della RdA nel motore dei documenti, OF solo da RdA autorizzata (schema 133)
+- `md_rda_righe` (lib/motore_doc.php): copia di `rda_righe` in `md_righe` della testata della RdA (`qta` → `quantita`, `qta_disp` → nuova colonna `md_righe.qta_disp`), `origine_rda_riga_id` → `origine_riga_id`, `rda_offerte.riga_id` → `md_righe` (FK CASCADE); DROP di `rda_righe` e di `md_righe.origine_rda_riga_id`; archivio cifrato `rda_righe_v212.json`.
+- `md_aggiorna_origini` senza il caso speciale RdA (ricalcolo normale); `md_proposta` da RdA legge `md_righe`, OF solo con RdA `autorizzata`, errore se non resta niente (`$vuotaOk` per la LP automatica della verifica).
+- `md_of_controlla()` in `md_salva`: ogni riga di OF da una riga di RdA autorizzata, quantità ≤ richiesta − disponibile − altri OF, prezzo = offerta scelta per il fornitore o `listino_fornitore_prezzo` alla data. `MD_SOLO_DA` (OF, CON) toglie i tipi da «Nuovo documento». `md_salva` rifiuta il tipo RDA.
+- API RdA (`rda_salva`, `rda_azione`, `rda_totale`, `rda_offerte_salva`, `rda_dettaglio`, `rda_dati`) su `md_righe` (`rda_testa()`). Origini di un documento: la RdA porta `rdaId` e si apre in #rda.
+- `lib/core.php`: niente più CREATE di `rda_righe`, FK di `rda_offerte` aggiunta dalla migrazione; SCHEMA_VERSIONE 133, VERSIONE_WEB v212. `lib/integrita.php`: tolto il controllo su `rda_righe`.
+
 ### v211 — 06/12/2026 — Carreggiata con Nord, Sud, Ovest, Est (schema 132)
 - `SG_CARREGGIATE`: N, S, O, E (più entrambe e i vecchi crescente/decrescente, ancora validi). `sg_carr_nome` per le direzioni.
 - `sg_versi_calcola($dir, $vettore)`, `sg_vettori()` (primo e ultimo cippo), `sg_verso($aid, $carr)` e `sg_verso_richiesto()` (errore con suggerimento): il verso dei km si ricava dalla strada; usati in `sg_pkm`, `sg_punti`, `prog_posiziona` (anche nella chiave del tratto), `prog_verifica`, `sq_posizionamento_json`.
@@ -1438,6 +1445,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v209 | 06/12/2026 | 131 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/eventi.php, lib/mezzidoc.php, lib/riorganizza.php, lib/squadre.php, lib/squadretipo.php |
 | v210 | 06/12/2026 | 132 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/funzdiv.php, lib/listini.php, lib/riorganizza.php |
 | v211 | 06/12/2026 | 132 | api.php, assets/app.js, index.html, lib/core.php, lib/segnaletica.php, lib/squadre.php |
+| v212 | 06/12/2026 | 133 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

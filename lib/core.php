@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 132;
+const SCHEMA_VERSIONE = 133;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v211';
+const VERSIONE_WEB = 'v212';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1239,13 +1239,10 @@ function aggiorna_schema(): void
       UNIQUE KEY uk_rda_num (azienda_id, anno, numero), KEY k_rda_div (divisione_id, stato), CONSTRAINT fk_rda_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
       CONSTRAINT fk_rda_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id), CONSTRAINT fk_rda_ut FOREIGN KEY (richiedente_id) REFERENCES utenti(id),
       CONSTRAINT fk_rda_forn FOREIGN KEY (fornitore_prop_id) REFERENCES fornitori(id) ON DELETE SET NULL) $T");
-    $pdo->exec("CREATE TABLE IF NOT EXISTS rda_righe (id INT AUTO_INCREMENT PRIMARY KEY, rda_id INT NOT NULL, ordine SMALLINT NOT NULL DEFAULT 0, articolo_id INT NULL, descrizione VARCHAR(255) NOT NULL,
-      um VARCHAR(10) NOT NULL DEFAULT '', qta DECIMAL(12,3) NOT NULL, qta_disp DECIMAL(12,3) NULL, note VARCHAR(255) NOT NULL DEFAULT '', KEY k_rr (rda_id),
-      CONSTRAINT fk_rdar_rda FOREIGN KEY (rda_id) REFERENCES rda(id) ON DELETE CASCADE, CONSTRAINT fk_rdar_art FOREIGN KEY (articolo_id) REFERENCES articoli(id)) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS rda_fornitori (rda_id INT NOT NULL, fornitore_id INT NOT NULL, consegna DATE NULL, note VARCHAR(255) NOT NULL DEFAULT '', ordine SMALLINT NOT NULL DEFAULT 0,
       PRIMARY KEY (rda_id, fornitore_id), CONSTRAINT fk_rdaf_rda FOREIGN KEY (rda_id) REFERENCES rda(id) ON DELETE CASCADE, CONSTRAINT fk_rdaf_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id)) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS rda_offerte (riga_id INT NOT NULL, fornitore_id INT NOT NULL, prezzo DECIMAL(12,4) NOT NULL, scelta TINYINT(1) NOT NULL DEFAULT 0,
-      PRIMARY KEY (riga_id, fornitore_id), CONSTRAINT fk_rdao_riga FOREIGN KEY (riga_id) REFERENCES rda_righe(id) ON DELETE CASCADE, CONSTRAINT fk_rdao_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id)) $T");
+      PRIMARY KEY (riga_id, fornitore_id), CONSTRAINT fk_rdao_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id)) $T");
     $pdo->exec("CREATE TABLE IF NOT EXISTS rda_eventi (id INT AUTO_INCREMENT PRIMARY KEY, rda_id INT NOT NULL, ts DATETIME NOT NULL, utente_id INT NULL, utente VARCHAR(120) NOT NULL DEFAULT '',
       azione VARCHAR(30) NOT NULL, da_stato VARCHAR(20) NOT NULL DEFAULT '', a_stato VARCHAR(20) NOT NULL DEFAULT '', nota TEXT NULL, passo TINYINT NULL, KEY k_re (rda_id),
       CONSTRAINT fk_rdae_rda FOREIGN KEY (rda_id) REFERENCES rda(id) ON DELETE CASCADE) $T");
