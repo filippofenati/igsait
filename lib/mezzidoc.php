@@ -32,6 +32,9 @@ const MZ_DOC_TIPI_BASE = [
     ['comunicazioni', 'Comunicazioni e corrispondenza', 'Altro', 'nuovo', '', 0],
     ['altro', 'Altri documenti del mezzo', 'Altro', 'nuovo', '', 0],
 ];
+/** v208: tipi che si programmano nel calendario e tipi che generano costi (da mandare in pagamento e in un RP); i costi stanno sull'evento, quindi «costi» vuole anche «calendario». */
+const MZ_TIPI_CALENDARIO = ['revisione', 'tachigrafo', 'verifica_gru', 'manutenzione', 'bollo', 'assicurazione', 'autorizzazioni', 'registro_controllo'];
+const MZ_TIPI_COSTI = ['revisione', 'tachigrafo', 'verifica_gru', 'manutenzione', 'bollo', 'assicurazione', 'autorizzazioni'];
 const MZ_CAMPI_SCAD = ['scad_bollo' => 'Scadenza bollo', 'scad_revisione' => 'Scadenza revisione', 'scad_tachigrafo' => 'Scadenza tachigrafo', 'scad_assicurazione' => 'Scadenza assicurazione', 'scad_leasing' => 'Scadenza leasing'];
 
 function mz_tabelle(PDO $pdo, string $T): void
@@ -56,13 +59,46 @@ function mz_tabelle(PDO $pdo, string $T): void
         CONSTRAINT fk_evm_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id) ON DELETE CASCADE, CONSTRAINT fk_evm_doc FOREIGN KEY (doc_id) REFERENCES documenti(id) ON DELETE SET NULL) $T");
     if (!colonna_esiste('import_file', 'all_tipo')) $pdo->exec('ALTER TABLE import_file MODIFY doc_id INT NULL, ADD all_tipo VARCHAR(20) NULL, ADD all_ref INT NULL, ADD categoria_id INT NULL, ADD scadenza DATE NULL');
 }
+/**
+ * v208 (schema 130): per tipo di documento dei mezzi «nel calendario» e «genera costi»; eventi anche per le attrezzature; RP del personale o dei mezzi.
+ * - doc_tipi_mezzi.calendario / costi (CHECK: costi solo con calendario), valori iniziali da MZ_TIPI_CALENDARIO e MZ_TIPI_COSTI;
+ * - str_evento_mezzi: mezzo_id oppure attrezzatura_id (CHECK: uno solo), univoci per evento;
+ * - str_rp.ambito (personale | mezzi): un RP contiene costi di un solo ambito; la numerazione resta unica per azienda e anno.
+ */
+function mz_costi_tabelle(PDO $pdo, string $T): void
+{
+    if (tabella_esiste('doc_tipi_mezzi') && !colonna_esiste('doc_tipi_mezzi', 'costi')) {
+        $pdo->exec('ALTER TABLE doc_tipi_mezzi ADD calendario TINYINT(1) NOT NULL DEFAULT 0, ADD costi TINYINT(1) NOT NULL DEFAULT 0, ADD CONSTRAINT ck_dtm_costi CHECK (costi = 0 OR calendario = 1)');
+        $pdo->exec("UPDATE doc_tipi_mezzi SET calendario = 1 WHERE codice IN ('" . implode("','", MZ_TIPI_CALENDARIO) . "')");
+        $pdo->exec("UPDATE doc_tipi_mezzi SET costi = 1 WHERE codice IN ('" . implode("','", MZ_TIPI_COSTI) . "') AND calendario = 1");
+        // i tipi già usati negli eventi restano programmabili
+        $pdo->exec('UPDATE doc_tipi_mezzi t JOIN (SELECT DISTINCT mz_tipo_id FROM str_eventi WHERE mz_tipo_id IS NOT NULL) e ON e.mz_tipo_id = t.id SET t.calendario = 1');
+    }
+    if (tabella_esiste('str_evento_mezzi') && !colonna_esiste('str_evento_mezzi', 'attrezzatura_id')) {
+        $pdo->exec('ALTER TABLE str_evento_mezzi MODIFY mezzo_id INT NULL, ADD attrezzatura_id INT NULL AFTER mezzo_id, ADD UNIQUE KEY uk_eva (evento_id, attrezzatura_id), ADD KEY k_evm_at (attrezzatura_id),
+            ADD CONSTRAINT fk_evm_at FOREIGN KEY (attrezzatura_id) REFERENCES attrezzature(id) ON DELETE CASCADE, ADD CONSTRAINT ck_evm_uno CHECK ((mezzo_id IS NULL) <> (attrezzatura_id IS NULL))');
+    }
+    if (tabella_esiste('str_rp') && !colonna_esiste('str_rp', 'ambito')) {
+        $pdo->exec("ALTER TABLE str_rp ADD ambito VARCHAR(10) NOT NULL DEFAULT 'personale' AFTER azienda_id, ADD CONSTRAINT ck_rp_ambito CHECK (ambito IN ('personale', 'mezzi'))");
+        $pdo->exec("UPDATE str_rp r SET ambito = 'mezzi' WHERE EXISTS (SELECT 1 FROM str_eventi e WHERE e.rp_id = r.id AND e.ambito = 'mezzi')");
+    }
+    doc_tipi_viste($pdo);
+}
+/** Chiave di un mezzo o di un'attrezzatura negli eventi: «m12», «a5» (un numero da solo è un mezzo). */
+function mz_chiave($k): array
+{
+    $k = (string)$k; if (preg_match('/^a(\d+)$/', $k, $x)) return ['attrezzatura_id', (int)$x[1]];
+    if (preg_match('/^m?(\d+)$/', $k, $x)) return ['mezzo_id', (int)$x[1]];
+    errore('Mezzo o attrezzatura non valido.');
+}
 /** Tipi di base dei documenti dei mezzi (si creano quelli che mancano). */
 function mz_inizializza(int $az): void
 {
     static $fatto = []; if (isset($fatto[$az])) return; $fatto[$az] = 1;
     if (!tabella_esiste('doc_tipi_mezzi') || !mz_div($az)) return;
     $n = (int)db()->query("SELECT COUNT(*) FROM doc_tipi_mezzi WHERE azienda_id = $az")->fetchColumn(); if ($n >= count(MZ_DOC_TIPI_BASE)) return;
-    foreach (MZ_DOC_TIPI_BASE as $i => $t) doc_tipo_crea('mezzi', $az, $t[0], $t[1], $t[2], ($i + 1) * 10, ['rinnovo' => $t[3], 'campo_mezzo' => $t[4], 'in_riepilogo' => $t[5]] + (colonna_esiste('doc_tipi_mezzi', 'operai') ? ['operai' => in_array($t[0], MZ_TIPI_OPERAI, true) ? 1 : 0] : []));
+    foreach (MZ_DOC_TIPI_BASE as $i => $t) doc_tipo_crea('mezzi', $az, $t[0], $t[1], $t[2], ($i + 1) * 10, ['rinnovo' => $t[3], 'campo_mezzo' => $t[4], 'in_riepilogo' => $t[5]] + (colonna_esiste('doc_tipi_mezzi', 'operai') ? ['operai' => in_array($t[0], MZ_TIPI_OPERAI, true) ? 1 : 0] : [])
+        + (colonna_esiste('doc_tipi_mezzi', 'costi') ? ['calendario' => in_array($t[0], MZ_TIPI_CALENDARIO, true) ? 1 : 0, 'costi' => in_array($t[0], MZ_TIPI_COSTI, true) ? 1 : 0] : []));
 }
 function mz_div(int $az): int { return (int)db()->query("SELECT id FROM divisioni WHERE azienda_id = $az AND codice = 'strade'")->fetchColumn(); }
 /** Scrive un documento del mezzo (testata in documenti + estensione). Campi: mezzo_id | attrezzatura_id, tipo_id, data, scadenza, numero, descrizione, note, prevista, origine. */
@@ -118,7 +154,7 @@ function mz_doc_json(array $x): array
 function mz_tipo_json(array $t): array
 {
     return ['id' => (int)$t['id'], 'categoriaId' => (int)($t['categoria_id'] ?? 0), 'inApp' => (int)($t['in_app'] ?? 0), 'codice' => $t['codice'], 'nome' => $t['nome'], 'gruppo' => $t['gruppo'], 'campi' => array_values(array_filter(explode(',', $t['campi']))), 'validitaMesi' => $t['validita_mesi'] === null ? null : (int)$t['validita_mesi'],
-        'rinnovo' => $t['rinnovo'], 'campoMezzo' => $t['campo_mezzo'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'operai' => (int)($t['operai'] ?? 0), 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']];
+        'rinnovo' => $t['rinnovo'], 'campoMezzo' => $t['campo_mezzo'], 'inRiepilogo' => (int)$t['in_riepilogo'], 'operai' => (int)($t['operai'] ?? 0), 'calendario' => (int)($t['calendario'] ?? 0), 'costi' => (int)($t['costi'] ?? 0), 'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo']];
 }
 
 /** Piano di importazione dei documenti dei mezzi (come per il personale): documenti nuovi o file aggiunti, date precedenti nello storico; manuali nella gestione documentale per modello. */
@@ -178,10 +214,11 @@ function mz_ev_collega(int $evId, string $chi): void
         $doc = $p['doc_id'] ? db()->query('SELECT * FROM v_mz_doc WHERE id = ' . (int)$p['doc_id'])->fetch() : null;
         if ($doc && (int)$doc['tipo_id'] !== (int)$e['mz_tipo_id']) { mz_ev_scollega($p, $e); $doc = null; }
         if (!$doc) {
-            $doc = db()->query('SELECT * FROM v_mz_doc WHERE mezzo_id = ' . (int)$p['mezzo_id'] . ' AND tipo_id = ' . (int)$e['mz_tipo_id'] . ($tp['rinnovo'] === 'aggiorna' ? '' : ' AND data IS NULL')
+            $col = $p['attrezzatura_id'] ? 'attrezzatura_id' : 'mezzo_id';   // v208: anche le attrezzature
+            $doc = db()->query("SELECT * FROM v_mz_doc WHERE $col = " . (int)$p[$col] . ' AND tipo_id = ' . (int)$e['mz_tipo_id'] . ($tp['rinnovo'] === 'aggiorna' ? '' : ' AND data IS NULL')
                 . ' ORDER BY COALESCE(scadenza, data, prevista) DESC, id DESC LIMIT 1')->fetch() ?: null;
             $creato = 0;
-            if (!$doc) { $doc = ['id' => mz_scrivi(0, ['mezzo_id' => (int)$p['mezzo_id'], 'tipo_id' => (int)$e['mz_tipo_id'], 'prevista' => $e['data'], 'stato' => 'da fare', 'note' => 'Da fare: ' . mb_substr($e['titolo'], 0, 200), 'origine' => 'evento'], $chi)]; $creato = 1; }
+            if (!$doc) { $doc = ['id' => mz_scrivi(0, [$col => (int)$p[$col], 'tipo_id' => (int)$e['mz_tipo_id'], 'prevista' => $e['data'], 'stato' => 'da fare', 'note' => 'Da fare: ' . mb_substr($e['titolo'], 0, 200), 'origine' => 'evento'], $chi)]; $creato = 1; }
             db()->prepare('UPDATE str_evento_mezzi SET doc_id = ?, doc_creato = ? WHERE id = ?')->execute([$doc['id'], $creato, $p['id']]);
         }
         db()->prepare('UPDATE documenti_mezzi SET prevista = ? WHERE documento_id = ?')->execute([$e['data'], $doc['id']]);
@@ -197,7 +234,7 @@ function mz_ev_scollega(array $p, array $e): void
         db()->prepare('DELETE FROM documenti WHERE id = ?')->execute([$doc['id']]);
     } elseif ($doc['prevista'] === $e['data']) db()->prepare('UPDATE documenti_mezzi SET prevista = NULL WHERE documento_id = ?')->execute([$doc['id']]);
 }
-/** Evento dei mezzi svolto: i mezzi fatti prendono la data dell'evento sul documento (date precedenti nello storico se il tipo si aggiorna). */
+/** Evento dei mezzi svolto: i mezzi e le attrezzature fatti (chiavi «m12», «a5») prendono la data dell'evento sul documento (date precedenti nello storico se il tipo si aggiorna). */
 function mz_ev_esito(int $evId, array $fatti, string $chi): array
 {
     $e = db()->query("SELECT * FROM str_eventi WHERE id = $evId")->fetch();
@@ -205,7 +242,7 @@ function mz_ev_esito(int $evId, array $fatti, string $chi): array
     $n = ['presenti' => 0, 'assenti' => 0, 'documenti' => 0];
     mz_ev_collega($evId, $chi);
     foreach (db()->query("SELECT * FROM str_evento_mezzi WHERE evento_id = $evId")->fetchAll() as $p) {
-        $ok = in_array((int)$p['mezzo_id'], $fatti, true);
+        $ok = in_array($p['attrezzatura_id'] ? 'a' . $p['attrezzatura_id'] : 'm' . $p['mezzo_id'], $fatti, true);
         db()->prepare('UPDATE str_evento_mezzi SET esito = ? WHERE id = ?')->execute([$ok ? 'presente' : 'assente', $p['id']]);
         if (!$ok) { $n['assenti']++; mz_ev_scollega($p, $e); continue; }
         $n['presenti']++;
@@ -225,6 +262,8 @@ function mz_evento_salva(array $u, int $id, array $in): void
 {
     $az = AZ();
     $tipo = (int)($in['mzTipoId'] ?? 0) ?: null; if ($tipo && !db()->query("SELECT 1 FROM mezzi_doc_tipi WHERE id = $tipo AND azienda_id = $az")->fetch()) errore('Tipo di documento non valido.');
+    if ($tipo && !(int)db()->query("SELECT calendario FROM mezzi_doc_tipi WHERE id = $tipo")->fetchColumn() && (!$id || (int)db()->query("SELECT COALESCE(mz_tipo_id, 0) FROM str_eventi WHERE id = $id")->fetchColumn() !== $tipo))
+        errore('Questo tipo di documento non si programma nel calendario: attiva «nel calendario» nei tipi di documento dei mezzi.');
     $forn = (int)($in['fornitoreId'] ?? 0) ?: null; if ($forn) della_azienda('fornitori', $forn, 'Fornitore');
     $ora = function ($v, $c) { $v = trim((string)$v); if ($v === '') return null; if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v)) errore("Ora non valida in $c."); return $v . ':00'; };
     $c = ['ambito' => 'mezzi', 'mz_tipo_id' => $tipo, 'titolo' => testo($in['titolo'] ?? '', 200, true, 'Descrizione'), 'data' => data_iso($in['data'] ?? '', 'data') ?? errore('Manca la data.'),
@@ -234,18 +273,24 @@ function mz_evento_salva(array $u, int $id, array $in): void
     $vecchio = null;
     if ($id) { $vecchio = db()->query("SELECT * FROM str_eventi WHERE id = $id AND azienda_id = $az")->fetch(); if (!$vecchio) errore('Evento non trovato.', 404);
         if ($vecchio['stato'] !== 'programmato') errore('Evento ' . ($vecchio['stato'] === 'svolto' ? 'già svolto' : 'annullato') . ': non si modifica più.'); }
-    $nuovi = array_values(array_unique(array_filter(array_map('intval', (array)($in['mezzi'] ?? [])))));
-    foreach ($nuovi as $m) della_azienda('mezzi', $m, 'Mezzo');
+    $nuovi = [];   // chiavi «m12» / «a5»
+    foreach ((array)($in['mezzi'] ?? []) as $k) { [$col, $rid] = mz_chiave($k); della_azienda($col === 'mezzo_id' ? 'mezzi' : 'attrezzature', $rid, $col === 'mezzo_id' ? 'Mezzo' : 'Attrezzatura'); $nuovi[($col === 'mezzo_id' ? 'm' : 'a') . $rid] = [$col, $rid]; }
     $pdo = db(); $pdo->beginTransaction();
     if ($id) $pdo->prepare('UPDATE str_eventi SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id]));
     else { $pdo->prepare('INSERT INTO str_eventi (azienda_id, ' . implode(', ', array_keys($c)) . ', creato, aggiornato, aggiornato_da) VALUES (?' . str_repeat(', ?', count($c)) . ', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)')->execute(array_merge([$az], array_values($c), [$u['username']])); $id = (int)$pdo->lastInsertId(); }
-    $prima = []; foreach ($pdo->query("SELECT * FROM str_evento_mezzi WHERE evento_id = $id")->fetchAll() as $p) $prima[(int)$p['mezzo_id']] = $p;
-    foreach ($prima as $m => $p) if (!in_array($m, $nuovi, true)) { mz_ev_scollega($p, $vecchio ?: $c); $pdo->prepare('DELETE FROM str_evento_mezzi WHERE id = ?')->execute([$p['id']]); }
-    foreach (array_diff($nuovi, array_keys($prima)) as $m) $pdo->prepare('INSERT INTO str_evento_mezzi (evento_id, mezzo_id, aggiunto) VALUES (?, ?, UTC_TIMESTAMP())')->execute([$id, $m]);
+    $prima = []; foreach ($pdo->query("SELECT * FROM str_evento_mezzi WHERE evento_id = $id")->fetchAll() as $p) $prima[$p['attrezzatura_id'] ? 'a' . $p['attrezzatura_id'] : 'm' . $p['mezzo_id']] = $p;
+    foreach ($prima as $k => $p) if (!isset($nuovi[$k])) { mz_ev_scollega($p, $vecchio ?: $c); $pdo->prepare('DELETE FROM str_evento_mezzi WHERE id = ?')->execute([$p['id']]); }
+    foreach (array_diff_key($nuovi, $prima) as [$col, $rid]) $pdo->prepare("INSERT INTO str_evento_mezzi (evento_id, $col, aggiunto) VALUES (?, ?, UTC_TIMESTAMP())")->execute([$id, $rid]);
     if ($vecchio && $vecchio['data'] !== $c['data']) foreach ($pdo->query("SELECT doc_id FROM str_evento_mezzi WHERE evento_id = $id AND doc_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN) as $doc)
         $pdo->prepare('UPDATE documenti_mezzi SET prevista = NULL WHERE documento_id = ? AND prevista = ?')->execute([$doc, $vecchio['data']]);
+    // v208: costo dell'evento, se il tipo genera costi (senza voci di costo, non pagato e non in un RP)
+    if (array_key_exists('importoTxt', $in) && $tipo && (int)$pdo->query("SELECT costi FROM mezzi_doc_tipi WHERE id = $tipo")->fetchColumn() && !(int)$pdo->query("SELECT COUNT(*) FROM str_evento_costi WHERE evento_id = $id")->fetchColumn()) {
+        $ev = $pdo->query("SELECT pagamento, rp_id FROM str_eventi WHERE id = $id")->fetch();
+        if ($ev['pagamento'] !== 'pagato' && !$ev['rp_id']) { $t = str_replace(['€', ' '], '', trim((string)$in['importoTxt'])); if (str_contains($t, ',')) $t = str_replace(['.', ','], ['', '.'], $t);
+            $pdo->prepare('UPDATE str_eventi SET importo = ? WHERE id = ?')->execute([numero_o_null($t, 'Costo', 9999999), $id]); }
+    }
     mz_ev_collega($id, $u['username']);
     $pdo->commit();
-    registra('str_evento_salva', $c['data'] . ' ' . $c['titolo'] . ' (' . count($nuovi) . ' mezzi)');
+    registra('str_evento_salva', $c['data'] . ' ' . $c['titolo'] . ' (' . count($nuovi) . ' mezzi e attrezzature)');
     json_out(['ok' => true, 'id' => $id, 'avvisi' => []]);
 }

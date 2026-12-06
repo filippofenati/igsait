@@ -2,6 +2,46 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v208 — 06/12/2026 — Mezzi e attrezzature: tipi di documento nel calendario e con costi, pagamenti e RP
+
+Richiesta di Filippo: stabilire per tipo di documento di mezzi e attrezzature quale si gestisce nel calendario e quale genera costi da mandare in pagamento e negli RP.
+
+**Due impostazioni per ogni tipo di documento** (Mezzi e attrezzature › Tipi di documento, colonne 📅 e €)
+- **📅 nel calendario:** il tipo si sceglie negli eventi dei mezzi del calendario.
+- **€ genera costi:** l'evento ha il costo, che va in Costi e pagamenti. Il costo sta sull'evento, quindi € attiva anche il calendario.
+- Impostazione iniziale (si cambia dai tipi di documento):
+  - calendario e costi: revisione, verifica del tachigrafo, verifiche di gru e apparecchi di sollevamento, manutenzioni e riparazioni, bollo, assicurazione, autorizzazioni;
+  - solo calendario: registro di controllo;
+  - né l'uno né l'altro: libretto, licenza conto proprio, carte, leasing, proprietà, CE, manuali, garanzia, foto, sinistri, multe, comunicazioni, altro.
+
+**Calendario**
+- Gli eventi dei mezzi valgono anche per le **attrezzature**: si aggiungono dall'elenco (diviso in mezzi e attrezzature) o dai suggeriti «scaduti e in scadenza».
+- Il documento si aggiorna come per i mezzi. Nella scheda dell'attrezzatura compaiono i suoi eventi.
+- Nel tipo di documento si vedono solo i tipi 📅; quelli con € sono segnati.
+- Se il tipo genera costi, nella scheda dell'evento c'è il campo «Costo (€)».
+
+**Costi e pagamenti** (prima «Costi formazione e visite»)
+- Due schede: 👷 Personale (formazione e visite) e 🚚 Mezzi e attrezzature (gli eventi dei tipi con €).
+- Per i mezzi c'è lo stesso percorso del personale:
+  - costo o voci dal listino del fornitore;
+  - «Chiedi pagamento all'amministrazione» (email);
+  - «Segna pagati»;
+  - «Genera RP».
+- **RP:**
+  - la numerazione resta unica per azienda e anno;
+  - un RP è di un solo fornitore e di un solo ambito: personale o mezzi, mai misti;
+  - la stampa dell'RP dei mezzi elenca mezzi e attrezzature.
+- La funzione si apre anche a chi ha il calendario dei mezzi. Chi registra i pagamenti vede i costi anche senza il calendario.
+- **Controllo di gestione:** i costi pagati qui non si sommano ai costi mensili dei mezzi, come deciso, per non contarli due volte con le fatture.
+
+**Prove in locale**
+- Un tipo senza 📅 viene rifiutato nell'evento.
+- Evento di revisione con un mezzo e un'attrezzatura e costo 150 €; svolto solo per il mezzo: il documento del mezzo prende la data, quello dell'attrezzatura «da fare» si toglie.
+- Voci di costo per 165 €, richiesta di pagamento all'amministrazione, RP-2026-001 per il fornitore con la stampa dei mezzi, poi pagato.
+- Un RP misto personale + mezzi viene rifiutato.
+
+I dati di prova sono stati tolti.
+
 ## v207 — 06/12/2026 — Formazione interna: Indirizzi operativi e Disciplinare ASPI, 448 domande senza ripetizioni nell'anno, domande modificabili
 
 **Documenti ASPI** (caricati in produzione e collegati ad Autostrade per l'Italia)

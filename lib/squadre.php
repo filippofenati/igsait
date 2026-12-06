@@ -331,7 +331,7 @@ function sq_impegni(int $az, string $dal, string $al): array
         WHERE e.azienda_id = ? AND e.data BETWEEN ? AND ? AND e.stato <> 'annullato' AND p.esito <> 'assente'"); $q->execute([$az, $dal, $al]);
     foreach ($q as $e) $I[$e['data']]['d' . $e['dipendente_id']][] = $txt($e);
     if (tabella_esiste('str_evento_mezzi')) { $q = db()->prepare("SELECT e.id, e.data, e.titolo, e.ora_inizio, e.ora_fine, e.luogo, 0 sens, p.mezzo_id FROM str_eventi e JOIN str_evento_mezzi p ON p.evento_id = e.id
-        WHERE e.azienda_id = ? AND e.data BETWEEN ? AND ? AND e.stato <> 'annullato' AND p.esito <> 'assente'"); $q->execute([$az, $dal, $al]);
+        WHERE e.azienda_id = ? AND e.data BETWEEN ? AND ? AND e.stato <> 'annullato' AND p.esito <> 'assente' AND p.mezzo_id IS NOT NULL"); $q->execute([$az, $dal, $al]);
         foreach ($q as $e) $I[$e['data']]['m' . $e['mezzo_id']][] = $txt($e); }
     return $I;
 }

@@ -15,7 +15,7 @@ if (!defined('PREVISTO')) exit;
 
 const DOC_RADICI = ['personale' => 'Personale', 'mezzi' => 'Mezzi e attrezzature'];
 const DOC_EXT = ['personale' => ['doc_tipi_personale', ['speciale', 'campi', 'validita_mesi', 'rinnovo', 'sensibile', 'in_riepilogo', 'occorrente']],
-    'mezzi' => ['doc_tipi_mezzi', ['campi', 'validita_mesi', 'rinnovo', 'campo_mezzo', 'in_riepilogo', 'operai']]];
+    'mezzi' => ['doc_tipi_mezzi', ['campi', 'validita_mesi', 'rinnovo', 'campo_mezzo', 'in_riepilogo', 'operai', 'calendario', 'costi']]];
 /** Tipi dei documenti dei mezzi che gli operai vedono nell'app (scheda del mezzo o dell'attrezzatura), all'inizio; poi si cambia nel tipo. */
 const MZ_TIPI_OPERAI = ['libretto', 'assicurazione', 'revisione', 'tachigrafo', 'autorizzazioni', 'verifica_gru', 'registro_controllo', 'ce', 'manuale'];
 
@@ -198,6 +198,6 @@ function doc_tipi_viste(PDO $pdo): void
 {
     $pdo->exec("CREATE OR REPLACE VIEW str_doc_tipi AS SELECT t.id, t.azienda_id, t.codice, c.nome, COALESCE(p.nome, '') AS gruppo, t.speciale, t.campi, t.validita_mesi, t.rinnovo, t.sensibile, t.in_riepilogo,
         COALESCE(p.ordine, 0) * 1000 + c.ordine AS ordine, c.attivo, t.categoria_id, t.occorrente, (c.in_app = 1 OR p.in_app = 1 OR COALESCE(g.in_app, 0) = 1) AS in_app FROM doc_tipi_personale t JOIN doc_categorie c ON c.id = t.categoria_id LEFT JOIN doc_categorie p ON p.id = c.padre_id LEFT JOIN doc_categorie g ON g.id = p.padre_id");
-    $pdo->exec("CREATE OR REPLACE VIEW mezzi_doc_tipi AS SELECT t.id, t.azienda_id, t.codice, c.nome, COALESCE(p.nome, '') AS gruppo, t.campi, t.validita_mesi, t.rinnovo, t.campo_mezzo, t.in_riepilogo, " . (colonna_esiste('doc_tipi_mezzi', 'operai') ? 't.operai,' : '0 AS operai,') . "
+    $pdo->exec("CREATE OR REPLACE VIEW mezzi_doc_tipi AS SELECT t.id, t.azienda_id, t.codice, c.nome, COALESCE(p.nome, '') AS gruppo, t.campi, t.validita_mesi, t.rinnovo, t.campo_mezzo, t.in_riepilogo, " . (colonna_esiste('doc_tipi_mezzi', 'operai') ? 't.operai,' : '0 AS operai,') . (colonna_esiste('doc_tipi_mezzi', 'costi') ? 't.calendario, t.costi,' : '0 AS calendario, 0 AS costi,') . "
         COALESCE(p.ordine, 0) * 1000 + c.ordine AS ordine, c.attivo, t.categoria_id, (c.in_app = 1 OR p.in_app = 1 OR COALESCE(g.in_app, 0) = 1) AS in_app FROM doc_tipi_mezzi t JOIN doc_categorie c ON c.id = t.categoria_id LEFT JOIN doc_categorie p ON p.id = c.padre_id LEFT JOIN doc_categorie g ON g.id = p.padre_id");
 }

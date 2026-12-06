@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 129** (214 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 130** (214 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -2037,6 +2037,7 @@ erDiagram
     attrezzature ||--o{ documenti_mezzi : "attrezzatura_id"
     attrezzature ||--o{ gas_alias : "attrezzatura_id"
     attrezzature ||--o{ gas_movimenti : "attrezzatura_id"
+    attrezzature ||--o{ str_evento_mezzi : "attrezzatura_id"
     aziende ||--o{ aliquote_iva : "azienda_id"
     aziende ||--o{ app_dispositivi : "azienda_id"
     aziende ||--o{ app_posizioni : "azienda_id"
@@ -2941,6 +2942,8 @@ Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: res
 | `operai` | tinyint(1) |  | 0 |  |
 | `creato` | datetime | sì | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
+| `calendario` | tinyint(1) |  | 0 |  |
+| `costi` | tinyint(1) |  | 0 |  |
 
 Univoci: `(categoria_id)`; `(azienda_id, codice)`
 
@@ -4388,15 +4391,16 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restric
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `evento_id` | int(11) |  | \\N | → `str_eventi.id` |
-| `mezzo_id` | int(11) |  | \\N | → `mezzi.id` |
+| `mezzo_id` | int(11) | sì | NULL | → `mezzi.id` |
+| `attrezzatura_id` | int(11) | sì | NULL | → `attrezzature.id` |
 | `doc_id` | int(11) | sì | NULL | → `documenti.id` |
 | `doc_creato` | tinyint(1) |  | 0 |  |
 | `esito` | varchar(10) |  | '' |  |
 | `aggiunto` | datetime |  | \\N |  |
 
-Univoci: `(evento_id, mezzo_id)`
+Univoci: `(evento_id, attrezzatura_id)`; `(evento_id, mezzo_id)`
 
-Relazioni: `doc_id` → `documenti` (vincolo FK, alla cancellazione: set null); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade); `mezzo_id` → `mezzi` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione: cascade); `doc_id` → `documenti` (vincolo FK, alla cancellazione: set null); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade); `mezzo_id` → `mezzi` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_evento_part`
 
@@ -4866,6 +4870,7 @@ Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: cascade)
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `ambito` | varchar(10) |  | 'personale' |  |
 | `anno` | smallint(6) |  | \\N |  |
 | `numero` | int(11) |  | \\N |  |
 | `fornitore_id` | int(11) | sì | NULL | → `fornitori.id` |

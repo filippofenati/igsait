@@ -6,6 +6,37 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v208 — 06/12/2026 — Mezzi e attrezzature: tipi di documento nel calendario e con costi, RP per ambito (schema 130)
+
+- `lib/mezzidoc.php`:
+  - `MZ_TIPI_CALENDARIO`, `MZ_TIPI_COSTI`;
+  - `mz_costi_tabelle` (schema 130):
+    - `doc_tipi_mezzi.calendario` / `costi` con CHECK `costi = 0 OR calendario = 1`, valori iniziali per codice; i tipi già usati negli eventi restano nel calendario;
+    - `str_evento_mezzi`: `attrezzatura_id` (FK CASCADE), `mezzo_id` NULL, CHECK uno solo, UNIQUE per evento;
+    - `str_rp.ambito` (personale | mezzi, CHECK);
+  - `mz_chiave` («m12» / «a5»): `mz_ev_collega`, `mz_ev_esito` e `mz_evento_salva` per mezzi e attrezzature;
+  - `mz_evento_salva`:
+    - rifiuta i tipi senza calendario, salvo quello già dell'evento;
+    - salva `importoTxt` se il tipo genera costi.
+- `lib/doctipi.php`: `DOC_EXT` mezzi con `calendario` e `costi`; la vista `mezzi_doc_tipi` li espone.
+- `api.php`:
+  - `str_eventi_dati`: mezzi e attrezzature con chiave e genere;
+  - `str_eventi_scadenze_mz`: anche le attrezzature (quelle senza documento non si propongono);
+  - `ev_elenco`: partecipanti dei mezzi con chiave, `conCosti`;
+  - `str_corsi` con `ambito` (per i mezzi solo `mt.costi = 1`); RP per ambito;
+  - nuove funzioni `cp_richiedi`, `cp_evento`, `cp_ambito_unico`: permessi per ambito, nessun RP né richiesta mista;
+  - stampa dell'RP con mezzi e attrezzature;
+  - `str_mztipo_salva` con `calendario` e `costi`;
+  - eventi nella scheda dell'attrezzatura.
+- `lib/squadre.php`: gli impegni delle squadre leggono solo i mezzi.
+- `assets/app.js`:
+  - colonne e spunte 📅 e € nei tipi;
+  - evento dei mezzi e delle attrezzature: elenco diviso, costo, chiavi stringa;
+  - «Costi e pagamenti» con le schede Personale / Mezzi e attrezzature;
+  - la vista si apre anche con `str_eventi_mezzi`.
+- `index.html`: voce di menu «Costi e pagamenti».
+- `lib/core.php`: SCHEMA_VERSIONE 130, VERSIONE_WEB v208, descrizione del permesso `str_pagamenti`.
+
 ### v207 — 06/12/2026 — Formazione interna: IO rev.08 e Disciplinare rev.03, banca domande modificabile, nessuna ripetizione in 12 mesi (schema 129)
 
 - `lib/formazione.php`:
@@ -1377,6 +1408,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v205 | 06/12/2026 | 128 | api.php, app/app.js, app/lingue/*.json, assets/app.js, index.html, lib/app.php, lib/core.php, lib/cron.php, lib/formazione.php, lib/modelli/formazione_*.json, lib/riorganizza.php, lib/vincoli.php |
 | v206 | 06/12/2026 | 128 | aggiorna.php, api.php, app/app.js, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/modelli/formazione_*.json, lib/modelli/formazione_doc_*.json, lib/modelli/fi_sch_*.jpg, lib/modelli/fi_fig_*.svg |
 | v207 | 06/12/2026 | 129 | api.php, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/riorganizza.php, lib/vincoli.php, lib/modelli/formazione_*.json, lib/modelli/formazione_doc_*.json, lib/modelli/fi_sch_*.jpg |
+| v208 | 06/12/2026 | 130 | api.php, assets/app.js, index.html, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php, lib/squadre.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
