@@ -8,10 +8,10 @@
 declare(strict_types=1);
 
 const MD_CICLI = ['attivo' => 'Ciclo attivo (clienti)', 'passivo' => 'Ciclo passivo (fornitori)', 'magazzino' => 'Magazzino', 'interno' => 'Richieste interne'];
-const MD_STATI = ['bozza' => 'Bozza', 'confermato' => 'Da evadere', 'parziale' => 'Evaso in parte', 'evaso' => 'Evaso', 'chiuso' => 'Chiuso', 'annullato' => 'Annullato'];
+const MD_STATI = ['in_autorizzazione' => 'In autorizzazione', 'autorizzato' => 'Autorizzato', 'rifiutato' => 'Rifiutato', 'bozza' => 'Bozza', 'confermato' => 'Da evadere', 'parziale' => 'Evaso in parte', 'evaso' => 'Evaso', 'chiuso' => 'Chiuso', 'annullato' => 'Annullato'];
 const MD_LUOGHI = ['' => '—', 'magazzino' => 'Magazzino', 'mezzo' => 'Mezzo / furgone', 'cantiere' => 'Cantiere', 'esterno' => 'Esterno (fornitore / cliente)'];
 /** v212: tipi che non si creano da «Nuovo documento» ma solo dal documento d'origine (indicato). */
-const MD_SOLO_DA = ['OF' => "una richiesta d'acquisto autorizzata", 'CON' => 'la contabilità del cantiere'];
+const MD_SOLO_DA = ['OF' => "una richiesta d'acquisto autorizzata", 'CON' => 'la contabilità del cantiere', 'LIF' => 'Acquisti → Listini fornitori'];
 const MD_INTEST = ['' => 'Nessuno', 'cliente' => 'Cliente', 'fornitore' => 'Fornitore'];
 /** Causali di base: [codice, nome, da, a] */
 const MD_CAUSALI_BASE = [
@@ -154,7 +154,7 @@ function md_crea(int $az, string $tipoCod, array $h, array $R, string $chi): int
     $data = $h['data'] ?? pr_oggi(); $anno = (int)substr($data, 0, 4);
     if (!array_key_exists('causale_id', $h)) { $cc = array_values(array_filter(explode(',', $t['causali']))); $h['causale_id'] = $cc ? (md_causale_cod($az, $cc[0])['id'] ?? null) : null; }
     $c = ['azienda_id' => $az, 'tipo_id' => (int)$t['id'], 'anno' => $anno, 'numero' => md_numero_nuovo($az, (int)$t['id'], $anno), 'data' => $data, 'stato' => $h['stato'] ?? 'bozza'];
-    foreach (['causale_id', 'cliente_id', 'fornitore_id', 'orig_tipo', 'orig_id', 'dest_tipo', 'dest_id', 'cantiere_id', 'caposquadra_id', 'squadra_id', 'rda_id', 'area_id', 'riferimento', 'data_rif', 'data_consegna', 'note', 'sal_numero', 'aq_id', 'att_id'] as $k) if (array_key_exists($k, $h)) $c[$k] = $h[$k];
+    foreach (['causale_id', 'cliente_id', 'fornitore_id', 'orig_tipo', 'orig_id', 'dest_tipo', 'dest_id', 'cantiere_id', 'caposquadra_id', 'squadra_id', 'rda_id', 'area_id', 'riferimento', 'data_rif', 'data_consegna', 'note', 'sal_numero', 'aq_id', 'att_id', 'oggetto', 'data_fine'] as $k) if (array_key_exists($k, $h)) $c[$k] = $h[$k];
     $pdo->prepare('INSERT INTO md_teste (' . implode(', ', array_keys($c)) . ', creato, creato_da, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($c), [$chi, $chi]));
     $id = (int)$pdo->lastInsertId(); md_righe_scrivi($id, $R); md_totale($id);
     if ($c['stato'] !== 'bozza') md_conferma($id, $chi, true);

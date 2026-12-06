@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 133;
+const SCHEMA_VERSIONE = 134;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v212';
+const VERSIONE_WEB = 'v213';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -246,12 +246,6 @@ function permessi_div(int $div): array
     $st->execute([$div]);
     $pers = [];   // permessi personalizzati (ruolo|funzione)
     foreach ($st as $x) if (isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) { $p[$x['ruolo']][$x['funzione']] = $x['livello']; $pers[$x['ruolo'] . '|' . $x['funzione']] = 1; }
-    // v210 (solo Strade): di base propone i listini dei fornitori chi li gestisce o gestisce calendario e costi di formazione, visite e mezzi (con i permessi già personalizzati);
-    // li autorizza la direzione (il titolare se il ruolo direzione non c'è). Si cambia in Ruoli e permessi.
-    if ($cod === 'strade') { $dirR = isset($p['direzione']) ? 'direzione' : 'titolare';
-        foreach ($p as $r => $x) {
-            if (!isset($pers["$r|listini_proposta"]) && !isset($DEF[$r]['listini_proposta'])) $p[$r]['listini_proposta'] = in_array('M', [$x['listini_fornitori'] ?? 'N', $x['str_pagamenti'] ?? 'N', $x['str_eventi'] ?? 'N', $x['str_eventi_mezzi'] ?? 'N'], true) ? 'M' : 'N';
-            if (!isset($pers["$r|listini_autorizza"]) && !isset($DEF[$r]['listini_autorizza'])) $p[$r]['listini_autorizza'] = $r === $dirR ? 'M' : 'N'; } }
     return $c[$div] = $p;
 }
 
@@ -343,8 +337,6 @@ const FUNZIONI_STRADE = [
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'listini_fornitori' => ['Acquisti: listini dei fornitori (prezzi per articolo con validità)', 'sezione'],
-    'listini_proposta' => ['Listini fornitori: proporre listini nuovi e modifiche (da Acquisti, Costi formazione e visite, Costi mezzi e attrezzature); restano «proposti» finché non sono autorizzati', 'azione'],
-    'listini_autorizza' => ['Listini fornitori: autorizzare o rifiutare i listini proposti (di base la direzione); solo i listini autorizzati si usano nei costi e nei prezzi', 'azione'],
     'organigramma'    => ['Personale: organigramma aziendale e della sicurezza, nomine (RSPP, medico competente, RLS…)', 'sezione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
     'app_condividi'   => ['App degli operai: vedere chi ha letto i documenti importanti (vanno nell\'app i documenti delle categorie segnate «nell\'app»)', 'azione'],
@@ -2192,6 +2184,7 @@ require_once __DIR__ . '/stocont.php';
 require_once __DIR__ . '/vincoli.php';
 require_once __DIR__ . '/funzdiv.php';
 require_once __DIR__ . '/listini.php';
+require_once __DIR__ . '/flussi.php';
 require_once __DIR__ . '/organigramma.php';
 require_once __DIR__ . '/dbstudio.php';
 require_once __DIR__ . '/prjsync.php';

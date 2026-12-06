@@ -2,6 +2,25 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v213 — 06/12/2026 — Flusso autorizzativo per tipo di documento; listini dei fornitori come documenti (rilascio 2a)
+
+Richiesta di Filippo: il processo autorizzativo deve valere anche per i listini, con uno standard unico per tutti i documenti; i listini non hanno quantità e si «evadono» finché sono validi.
+
+**Flusso autorizzativo per tipo di documento** (Amministrazione → Flussi autorizzativi, nuovo tipo «Listini dei fornitori»)
+- Stesso schema di RdA e ferie: il passo «richiesta» dice chi propone, i passi «autorizzazione» chi autorizza, in ordine, con «uno» o «tutti» gli approvatori e le soglie di importo.
+- Proposta di base: propone chi gestisce i listini o il calendario e i costi di formazione, visite e mezzi; autorizza la direzione. Si possono aggiungere passi (es. titolare, poi direzione).
+- Ogni proposta, approvazione o rifiuto (con motivo obbligatorio) resta nello storico del documento; notifiche a chi deve decidere e a chi ha proposto.
+- Sostituisce i due permessi della v210 («proporre» e «autorizzare» i listini), che sono stati tolti.
+
+**Listini dei fornitori come documenti**
+- Ogni listino è un documento (testata: fornitore, codice, nome, valido dal/al; righe: articolo, UM, prezzo) con il flusso «listini». La pagina Acquisti → Listini fornitori resta la stessa, con la scheda «Autorizzazione dei listini»; i pulsanti Autorizza / Rifiuta compaiono a chi deve decidere il passo corrente, e si vede a che passo è il listino.
+- Una modifica riporta il listino in autorizzazione; le righe già usate da altri documenti restano collegate (un articolo usato non si toglie: si chiude il listino e se ne fa una nuova versione).
+- Nei costi, nelle RdA, negli ordini e nei prezzi degli articoli valgono solo i listini autorizzati e validi alla data.
+- Nel Facility i listini dei fornitori restano autorizzati da subito (nessun cambiamento).
+- I listini dei clienti (elenchi prezzi dei committenti) restano com'erano; dalla loro tabella sono state tolte le colonne che servivano solo ai fornitori.
+
+Database: schema 134 (storico delle approvazioni dei documenti, passo e data di fine sulla testata; listini dei fornitori spostati nei documenti con copia di sicurezza cifrata). Provato in locale con acquisti, titolare e direzione: proposta, notifiche, passo non suo, rifiuto senza motivo, approvazione, flusso a due passi, uso nei costi solo dopo l'autorizzazione, Facility invariato; dati e password di prova ripristinati. In produzione: controlli integrità invariati (105).
+
 ## v212 — 06/12/2026 — RdA come documento con righe, ordini al fornitore solo da RdA autorizzata (rilascio 1 della standardizzazione dei documenti)
 
 Richiesta di Filippo (piano in quattro rilasci: documenti con testata e righe, evasione, flusso autorizzativo per tipo, consegna a Project):

@@ -176,8 +176,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 129) fi_domande_tabella($pdo, $T);   // v207: domande della formazione modificabili e aggiungibili dal gestionale
     if ($v < 130) mz_costi_tabelle($pdo, $T);   // v208: tipi di documento dei mezzi nel calendario e con costi; eventi anche delle attrezzature; RP del personale o dei mezzi
     if ($v < 131) ev_costi_partecipanti($pdo, $T);   // v209: costi degli eventi per persona, mezzo o attrezzatura, con l'articolo del listino del fornitore
-    if ($v < 132) listini_approvazione($pdo, $T);   // v210: listini dei fornitori proposti e autorizzati dalla direzione
     if ($v < 133) md_rda_righe($pdo, $T);   // v212: righe della RdA nel motore dei documenti (evasione normale da LP e OF), offerte sulla riga
+    if ($v < 134) listini_fornitore_doc($pdo, $T);   // v213: listini dei fornitori come documenti LIF con il flusso autorizzativo «listini»; tolte le colonne dei fornitori dalla tabella listini
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

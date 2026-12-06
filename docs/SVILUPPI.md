@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v213 — 06/12/2026 — Flussi autorizzativi dei documenti, listini dei fornitori come documenti LIF (schema 134)
+- Nuovo `lib/flussi.php`: `FLUSSI_DOC` (tipo «listini» → LIF), `flussi_doc_tabelle` (`md_teste.passo_aut`, `md_teste.data_fine`, tabella `md_approvazioni`), `flusso_doc`, `flusso_doc_proposta`, `flusso_doc_puo_proporre`, `flusso_doc_passi_aut`, `flusso_doc_puo_decidere`, `flusso_doc_proponi`, `flusso_doc_decidi` (uno/tutti, passi in ordine, rifiuto con motivo), `flusso_doc_storico`, `flusso_doc_notifica` (link `#lisforn/<id>`).
+- `listini_fornitore_doc` (lib/listini.php): listini `tipo = fornitore` → documenti LIF (`md_teste`: data = valido dal, data_fine, oggetto = nome, riferimento = codice, stato in_autorizzazione/autorizzato/rifiutato/chiuso; righe `md_righe` con quantità 0), storico v210 → `md_approvazioni`, `str_evento_costi.listino_id` → FK `md_teste`, notifiche ripuntate; DROP da `listini` di tipo, fornitore_id e colonne di approvazione (con CHECK, FK e indici); permessi `listini_proposta` e `listini_autorizza` tolti.
+- `listino_fornitore_prezzo` e nuovo `lif_voci` sui documenti LIF autorizzati; `listino_mio($id)` solo clienti; `lif_tipo`, `lif_mio`, `lif_sovrapposti`, `lf_json`, `lf_flusso`, `lf_puo_proporre`, `lf_richiedi`. API `lf_dati`, `lf_listino` (con storico), `lf_salva` (righe aggiornate per articolo, quelle usate non si tolgono), `lf_approva`, `lf_elimina` riscritte; stessi nomi JSON.
+- `me.flussi` (ruolo dell'utente nel flusso), menu Listini fornitori per chi è nel flusso; pulsanti per `puoDecidere`; `acc_flusso` con la proposta dei flussi dei documenti; LIF escluso dalla pagina Documenti (`MD_SOLO_DA`, `md_salva`, `md_azione`).
+- `lib/core.php`: SCHEMA_VERSIONE 134, VERSIONE_WEB v213, `require flussi.php`.
+
 ### v212 — 06/12/2026 — Righe della RdA nel motore dei documenti, OF solo da RdA autorizzata (schema 133)
 - `md_rda_righe` (lib/motore_doc.php): copia di `rda_righe` in `md_righe` della testata della RdA (`qta` → `quantita`, `qta_disp` → nuova colonna `md_righe.qta_disp`), `origine_rda_riga_id` → `origine_riga_id`, `rda_offerte.riga_id` → `md_righe` (FK CASCADE); DROP di `rda_righe` e di `md_righe.origine_rda_riga_id`; archivio cifrato `rda_righe_v212.json`.
 - `md_aggiorna_origini` senza il caso speciale RdA (ricalcolo normale); `md_proposta` da RdA legge `md_righe`, OF solo con RdA `autorizzata`, errore se non resta niente (`$vuotaOk` per la LP automatica della verifica).
@@ -1446,6 +1453,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v210 | 06/12/2026 | 132 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/funzdiv.php, lib/listini.php, lib/riorganizza.php |
 | v211 | 06/12/2026 | 132 | api.php, assets/app.js, index.html, lib/core.php, lib/segnaletica.php, lib/squadre.php |
 | v212 | 06/12/2026 | 133 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php |
+| v213 | 06/12/2026 | 134 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/flussi.php, lib/funzdiv.php, lib/listini.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

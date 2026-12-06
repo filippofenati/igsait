@@ -1309,11 +1309,11 @@ case 'listini':
     $L = db()->query('SELECT l.*, c.ragione_sociale AS cliente, k.nome AS cantiere, kc.ragione_sociale AS cliente_cantiere,
         (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) AS n_righe
         FROM listini l LEFT JOIN clienti c ON c.id = l.cliente_id LEFT JOIN v_cantieri_facility k ON k.id = l.cantiere_id LEFT JOIN clienti kc ON kc.id = k.cliente_id
-        WHERE l.azienda_id = ' . AZ() . " AND l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . '
+        WHERE l.azienda_id = ' . AZ() . " AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . '
         ORDER BY COALESCE(c.ragione_sociale, kc.ragione_sociale), l.cantiere_id IS NOT NULL, k.nome, l.valido_dal DESC')->fetchAll();
     $righe = [];
     foreach (db()->query("SELECT r.*, a.codice, a.descrizione, a.um AS um_art FROM listino_righe r JOIN articoli a ON a.id = r.articolo_id JOIN listini l ON l.id = r.listino_id
-        WHERE l.azienda_id = " . AZ() . " AND l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY a.codice') as $r)
+        WHERE l.azienda_id = " . AZ() . " AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY a.codice') as $r)
         $righe[(int)$r['listino_id']][] = ['id' => (int)$r['id'], 'articoloId' => (int)$r['articolo_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo']];
     json_out(['listini' => array_map(fn($l) => ['id' => (int)$l['id'], 'nome' => $l['nome'], 'clienteId' => (int)($l['cliente_id'] ?? 0), 'cantiereId' => (int)($l['cantiere_id'] ?? 0),
         'cliente' => $l['cliente'] ?? $l['cliente_cantiere'] ?? '', 'cantiere' => $l['cantiere'] ?? '', 'validoDal' => $l['valido_dal'] ?? '', 'validoAl' => $l['valido_al'] ?? '',
@@ -1579,25 +1579,24 @@ case 'nomina_elimina':
     elimina_allegati('nomina', $id); db()->prepare('DELETE FROM nomine WHERE id = ?')->execute([$id]); registra('nomina_elimina', (string)$id); json_out(['ok' => true]);
 
 case 'lf_dati':
-    // Acquisti → Listini fornitori: elenco dei listini (testata) e fornitori; v210: approvazione (proposto, autorizzato, rifiutato)
-    $u = lf_richiedi(); $az = AZ();
-    $st = db()->prepare("SELECT l.*, f.ragione_sociale fornitore, (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) n FROM listini l JOIN fornitori f ON f.id = l.fornitore_id
-        WHERE l.azienda_id = ? AND l.tipo = 'fornitore' ORDER BY f.ragione_sociale, l.valido_dal IS NULL, l.valido_dal DESC, l.id DESC"); $st->execute([$az]);
-    $L = array_map(fn($l) => ['id' => (int)$l['id'], 'codice' => $l['codice'] ?? '', 'nome' => $l['nome'], 'fornitoreId' => (int)$l['fornitore_id'], 'fornitore' => $l['fornitore'],
-        'validoDal' => $l['valido_dal'] ?? '', 'validoAl' => $l['valido_al'] ?? '', 'note' => $l['note'] ?? '', 'attivo' => (int)$l['attivo'], 'nRighe' => (int)$l['n'], 'stato' => listino_stato($l),
-        'approvazione' => $l['approvazione'], 'propostoIl' => $l['proposto_il'], 'propostoDa' => $l['proposto_da'] ?? '', 'approvatoIl' => $l['approvato_il'], 'approvatoDa' => $l['approvato_da'] ?? '', 'approvazioneNote' => $l['approvazione_note'],
-        'aggiornato' => $l['aggiornato'], 'aggiornatoDa' => $l['aggiornato_da'], 'creato' => $l['creato'], 'creatoDa' => $l['creato_da']], $st->fetchAll());
+    // Acquisti → Listini fornitori: i listini sono documenti LIF (v213) con il flusso autorizzativo «listini» (in Strade; nel Facility sono autorizzati da subito)
+    $u = lf_richiedi(); $az = AZ(); $F = lf_flusso(); $t = (int)lif_tipo($az)['id'];
+    $H = db()->query("SELECT h.*, f.ragione_sociale fornitore, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) n, (SELECT COUNT(*) FROM md_righe r JOIN md_righe x ON x.origine_riga_id = r.id WHERE r.testa_id = h.id) usi
+        FROM md_teste h JOIN fornitori f ON f.id = h.fornitore_id WHERE h.azienda_id = $az AND h.tipo_id = $t ORDER BY f.ragione_sociale, h.data DESC, h.id DESC")->fetchAll();
+    $SG = flusso_doc_storico(array_column($H, 'id')); $PS = $F ? flusso_doc_passi_aut($F, null) : [];
+    $L = array_map(fn($h) => lf_json($h, $SG[(int)$h['id']] ?? [], $u, $F, $PS), $H);
     $st = db()->prepare('SELECT id, ragione_sociale, attivo FROM fornitori WHERE azienda_id = ? ORDER BY ragione_sociale'); $st->execute([$az]);
     json_out(['listini' => $L, 'fornitori' => array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'attivo' => (int)$f['attivo']], $st->fetchAll()),
-        'modifica' => lf_puo_proporre($u) ? 1 : 0, 'approvazione' => listini_con_approvazione() ? 1 : 0, 'autorizza' => listini_con_approvazione() && puo($u, 'listini_autorizza', 'M') ? 1 : 0, 'utente' => $u['username']]);
+        'modifica' => lf_puo_proporre($u) ? 1 : 0, 'approvazione' => $F ? 1 : 0, 'autorizza' => count(array_filter($L, fn($l) => $l['puoDecidere'])) ? 1 : 0, 'passi' => array_column($PS, 'nome'), 'utente' => $u['username']]);
 
 case 'lf_listino':
     lf_richiedi();
-    $l = listino_mio((int)($_GET['id'] ?? 0), 'fornitore');
-    $st = db()->prepare('SELECT r.*, a.codice, a.descrizione, a.um um_art, af.codice cod_forn FROM listino_righe r JOIN articoli a ON a.id = r.articolo_id
-        LEFT JOIN articoli_fornitori af ON af.articolo_id = r.articolo_id AND af.fornitore_id = ? WHERE r.listino_id = ? ORDER BY a.codice'); $st->execute([$l['fornitore_id'], $l['id']]);
-    json_out(['righe' => array_map(fn($r) => ['articoloId' => (int)$r['articolo_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'] ?: $r['um_art'],
-        'prezzo' => (float)$r['prezzo'], 'note' => $r['note'] ?? '', 'codiceFornitore' => $r['cod_forn'] ?? ''], $st->fetchAll())]);
+    $h = lif_mio((int)($_GET['id'] ?? 0));
+    $st = db()->prepare('SELECT r.*, a.codice, a.descrizione ades, a.um um_art, af.codice cod_forn, (SELECT COUNT(*) FROM md_righe x WHERE x.origine_riga_id = r.id) usi FROM md_righe r JOIN articoli a ON a.id = r.articolo_id
+        LEFT JOIN articoli_fornitori af ON af.articolo_id = r.articolo_id AND af.fornitore_id = ? WHERE r.testa_id = ? ORDER BY a.codice'); $st->execute([$h['fornitore_id'], $h['id']]);
+    $SG = flusso_doc_storico([(int)$h['id']]);
+    json_out(['righe' => array_map(fn($r) => ['articoloId' => (int)$r['articolo_id'], 'codice' => $r['codice'], 'descrizione' => $r['ades'], 'um' => $r['um'] ?: $r['um_art'],
+        'prezzo' => (float)$r['prezzo'], 'note' => $r['note'] ?? '', 'codiceFornitore' => $r['cod_forn'] ?? '', 'usi' => (int)$r['usi']], $st->fetchAll()), 'storico' => $SG[(int)$h['id']]['eventi'] ?? []]);
 
 case 'lf_articoli':
     // articoli attivi da mettere nel listino, con il codice del fornitore (codifica sull'articolo)
@@ -1607,74 +1606,72 @@ case 'lf_articoli':
     json_out(['articoli' => array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'codiceFornitore' => $a['cod_forn'], 'delFornitore' => $a['cod_forn'] !== null ? 1 : 0], $st->fetchAll())]);
 
 case 'lf_salva':
-    // v210: in Strade ogni salvataggio (nuovo listino o modifica) mette il listino «proposto»: si usa solo dopo l'autorizzazione
-    $u = lf_richiedi(true); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ(); $appr = listini_con_approvazione();
+    // v213: testata e righe del documento LIF; in Strade ogni salvataggio (nuovo o modifica) lo propone: si usa solo dopo l'autorizzazione del flusso «listini»
+    $u = lf_richiedi(true); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ(); $F = lf_flusso(); $t = lif_tipo($az);
     $forn = (int)($in['fornitoreId'] ?? 0); if (!$forn) errore('Scegli il fornitore.'); della_azienda('fornitori', $forn, 'Fornitore');
-    $cod = testo($in['codice'] ?? '', 40, false, 'Codice') ?: null; $nome = testo($in['nome'] ?? '', 200, true, 'Nome del listino');
+    $cod = testo($in['codice'] ?? '', 80, false, 'Codice'); $nome = testo($in['nome'] ?? '', 200, true, 'Nome del listino');
     $dal = data_iso($in['validoDal'] ?? '', 'valido dal'); $al = data_iso($in['validoAl'] ?? '', 'valido al');
     if (!$dal) errore('Indica da quando vale il listino (valido dal).');
     if ($al && $al < $dal) errore('La data «valido al» è prima di «valido dal».');
     $note = testo($in['note'] ?? '', 4000, false, 'Note'); $att = empty($in['attivo']) ? 0 : 1;
-    if ($cod !== null) { $st = db()->prepare('SELECT id FROM listini WHERE azienda_id = ? AND LOWER(codice) = LOWER(?) AND id <> ?'); $st->execute([$az, $cod, $id]); if ($st->fetch()) errore("Il codice $cod è già usato da un altro listino."); }
+    if ($cod !== '') { $st = db()->prepare('SELECT 1 FROM md_teste WHERE azienda_id = ? AND tipo_id = ? AND LOWER(riferimento) = LOWER(?) AND id <> ?'); $st->execute([$az, $t['id'], $cod, $id]); if ($st->fetch()) errore("Il codice $cod è già usato da un altro listino."); }
     $R = []; $chk = db()->prepare('SELECT id, codice, um FROM articoli WHERE id = ? AND azienda_id = ?');
     foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) {
         $aid = (int)($r['articoloId'] ?? 0); $chk->execute([$aid, $az]); $a = $chk->fetch(); if (!$a) errore('Riga ' . ($i + 1) . ': articolo non trovato.');
         if (isset($R[$aid])) errore("L'articolo {$a['codice']} compare due volte nel listino.");
         $pz = numero_o_null($r['prezzo'] ?? null, 'Prezzo dell\'articolo ' . $a['codice'], 99999999); if ($pz === null) errore("Manca il prezzo dell'articolo {$a['codice']}.");
-        $R[$aid] = [testo($r['um'] ?? '', 10, false, 'Unità di misura') ?: $a['um'], $pz, testo($r['note'] ?? '', 255, false, 'Note della riga')];
+        $R[$aid] = ['um' => testo($r['um'] ?? '', 10, false, 'Unità di misura') ?: $a['um'], 'prezzo' => $pz, 'note' => testo($r['note'] ?? '', 255, false, 'Note della riga'), 'codice' => $a['codice']];
     }
-    // lo stesso articolo non può avere due prezzi validi nello stesso periodo per lo stesso fornitore
+    // lo stesso articolo non può avere due prezzi validi nello stesso periodo per lo stesso fornitore (listini attivi non rifiutati)
     if ($att && $R) {
-        $st = db()->prepare("SELECT DISTINCT a.codice, l.nome FROM listino_righe r JOIN listini l ON l.id = r.listino_id JOIN articoli a ON a.id = r.articolo_id
-            WHERE l.tipo = 'fornitore' AND l.attivo = 1 AND l.approvazione <> 'rifiutato' AND l.fornitore_id = ? AND l.id <> ? AND r.articolo_id IN (" . implode(',', array_keys($R)) . ")
-            AND (l.valido_al IS NULL OR l.valido_al >= ?) AND (? IS NULL OR l.valido_dal IS NULL OR l.valido_dal <= ?) ORDER BY a.codice LIMIT 6");
-        $st->execute([$forn, $id, $dal, $al, $al]); $X = $st->fetchAll();
+        $st = db()->prepare("SELECT DISTINCT a.codice, h.oggetto nome FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN articoli a ON a.id = r.articolo_id
+            WHERE h.tipo_id = ? AND h.stato IN " . LIF_ATTIVI . " AND h.fornitore_id = ? AND h.id <> ? AND r.articolo_id IN (" . implode(',', array_keys($R)) . ")
+            AND (h.data_fine IS NULL OR h.data_fine >= ?) AND (? IS NULL OR h.data <= ?) ORDER BY a.codice LIMIT 6");
+        $st->execute([$t['id'], $forn, $id, $dal, $al, $al]); $X = $st->fetchAll();
         if ($X) errore('Questi articoli hanno già un prezzo valido nello stesso periodo in un altro listino del fornitore («' . $X[0]['nome'] . '»): ' . implode(', ', array_slice(array_column($X, 'codice'), 0, 5))
             . (count($X) > 5 ? '…' : '') . '. Chiudi prima l\'altro listino (valido al) o togli gli articoli.');
     }
-    $pdo = db(); $pdo->beginTransaction(); $prima = null;
-    if ($id) { $prima = listino_mio($id, 'fornitore');
-        if ($appr && $prima['approvazione'] === 'autorizzato' && !puo($u, 'listini_fornitori', 'M') && !puo($u, 'listini_proposta', 'M')) errore('Non puoi proporre modifiche ai listini.', 403);
-        $pdo->prepare('UPDATE listini SET codice = ?, nome = ?, fornitore_id = ?, valido_dal = ?, valido_al = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
-            ->execute([$cod, $nome, $forn, $dal, $al, $note, $att, $u['username'], $id]); }
-    else { $pdo->prepare("INSERT INTO listini (tipo, azienda_id, codice, nome, fornitore_id, valido_dal, valido_al, note, attivo, aggiornato, aggiornato_da, creato_da) VALUES ('fornitore', ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)")
-            ->execute([$az, $cod, $nome, $forn, $dal, $al, $note, $att, $u['username'], $u['username']]); $id = (int)$pdo->lastInsertId(); }
-    if ($appr) $pdo->prepare("UPDATE listini SET approvazione = 'proposto', proposto_il = UTC_TIMESTAMP(), proposto_da = ?, approvato_il = NULL, approvato_da = NULL, approvazione_note = '' WHERE id = ?")->execute([$u['username'], $id]);
-    $pdo->prepare('DELETE FROM listino_righe WHERE listino_id = ?')->execute([$id]);
-    $ins = $pdo->prepare('INSERT INTO listino_righe (listino_id, articolo_id, um, prezzo, note) VALUES (?, ?, ?, ?, ?)');
-    foreach ($R as $aid => [$um, $pz, $nt]) $ins->execute([$id, $aid, $um, $pz, $nt]);
+    $pdo = db(); $pdo->beginTransaction();
+    $h = ['data' => $dal, 'data_fine' => $al, 'fornitore_id' => $forn, 'oggetto' => $nome, 'riferimento' => $cod, 'note' => $note];
+    if ($id) { $prima = lif_mio($id);
+        if ($F && $prima['stato'] === 'in_autorizzazione' && !lf_puo_proporre($u)) errore('Il listino è in autorizzazione.');
+        $pdo->prepare('UPDATE md_teste SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($h))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($h), [$u['username'], $id]));
+        // righe: si aggiornano per articolo (le righe già usate da RP e altri documenti restano collegate)
+        $V = []; foreach ($pdo->query("SELECT r.id, r.articolo_id, (SELECT COUNT(*) FROM md_righe x WHERE x.origine_riga_id = r.id) usi, a.codice FROM md_righe r JOIN articoli a ON a.id = r.articolo_id WHERE r.testa_id = $id") as $x) $V[(int)$x['articolo_id']] = $x;
+        foreach ($V as $aid => $x) if (!isset($R[$aid])) { if ((int)$x['usi']) errore("L'articolo {$x['codice']} del listino è già usato in documenti: non si toglie (chiudi il listino e fanne una nuova versione)."); $pdo->exec("DELETE FROM md_righe WHERE id = {$x['id']}"); }
+        $up = $pdo->prepare('UPDATE md_righe SET um = ?, prezzo = ?, note = ?, ordine = ? WHERE id = ?'); $ins = $pdo->prepare('INSERT INTO md_righe (testa_id, ordine, articolo_id, um, quantita, prezzo, note) VALUES (?, ?, ?, ?, 0, ?, ?)');
+        $o = 0; foreach ($R as $aid => $r) { $o++; if (isset($V[$aid])) $up->execute([$r['um'], $r['prezzo'], $r['note'], $o, $V[$aid]['id']]); else $ins->execute([$id, $o, $aid, $r['um'], $r['prezzo'], $r['note']]); }
+    } else {
+        $id = md_crea($az, 'LIF', $h + ['stato' => 'bozza'], array_map(fn($aid, $r) => ['articolo_id' => $aid, 'um' => $r['um'], 'quantita' => 0, 'prezzo' => $r['prezzo'], 'note' => $r['note']], array_keys($R), $R), $u['username']);
+        $pdo->prepare('UPDATE md_teste SET data_fine = ? WHERE id = ?')->execute([$al, $id]);
+    }
+    $fn = (string)db()->query("SELECT ragione_sociale FROM fornitori WHERE id = $forn")->fetchColumn();
+    if (!$att) $stato = 'chiuso';
+    elseif ($F) $stato = flusso_doc_proponi($id, 'listini', $u, null, "listino «{$nome}» di {$fn} (" . count($R) . ' articoli, dal ' . date('d/m/Y', strtotime($dal)) . ($al ? ' al ' . date('d/m/Y', strtotime($al)) : '') . ')');
+    else $stato = 'autorizzato';   // Facility: senza flusso
+    if (!$F || !$att) $pdo->prepare('UPDATE md_teste SET stato = ?, passo_aut = NULL WHERE id = ?')->execute([$stato, $id]);
     $pdo->commit();
-    registra('lf_salva', "$nome (" . count($R) . ' articoli)' . ($appr ? ' proposto' : ''));
-    if ($appr) { $fn = (string)db()->query("SELECT ragione_sociale FROM fornitori WHERE id = $forn")->fetchColumn();
-        listini_notifica(['id' => $id, 'azienda_id' => $az], listini_autorizzatori((int)divisione_corrente()['id']),
-            ($prima ? 'Modifica del listino da autorizzare' : 'Nuovo listino da autorizzare') . ": «{$nome}» di {$fn} (" . count($R) . " articoli, valido dal " . date('d/m/Y', strtotime($dal)) . ($al ? ' al ' . date('d/m/Y', strtotime($al)) : '') . "), proposto da {$u['username']}.", (int)$u['id']); }
-    json_out(['ok' => true, 'id' => $id, 'proposto' => $appr ? 1 : 0]);
+    registra('lf_salva', "$nome (" . count($R) . " articoli) $stato");
+    json_out(['ok' => true, 'id' => $id, 'proposto' => $stato === 'in_autorizzazione' ? 1 : 0, 'stato' => $stato]);
 
 case 'lf_approva':
-    // v210: autorizza o rifiuta un listino proposto (permesso «listini_autorizza», di base la direzione)
-    $u = richiedi(); if (!puo($u, 'listini_autorizza', 'M')) errore('I listini li autorizza la direzione (permesso «Listini fornitori: autorizzare» in Ruoli e permessi).', 403); if (!listini_con_approvazione()) errore('L\'autorizzazione dei listini vale nella divisione Strade.');
-    $in = input(); $l = listino_mio((int)($in['id'] ?? 0), 'fornitore'); $az_ = ($in['azione'] ?? '') === 'rifiuta' ? 'rifiutato' : 'autorizzato';
-    if ($l['approvazione'] !== 'proposto') errore('Il listino non è in attesa di autorizzazione (è ' . $l['approvazione'] . ').');
-    $nt = testo($in['note'] ?? '', 500, false, 'Note'); if ($az_ === 'rifiutato' && $nt === '') errore('Scrivi il motivo del rifiuto: lo legge chi ha proposto il listino.');
-    if ($az_ === 'autorizzato' && (int)$l['attivo']) {   // nel frattempo un altro listino può essere stato autorizzato sugli stessi articoli e periodo
-        $st = db()->prepare("SELECT DISTINCT a.codice, x.nome FROM listino_righe r JOIN listini x ON x.id = r.listino_id JOIN articoli a ON a.id = r.articolo_id JOIN listino_righe q ON q.articolo_id = r.articolo_id AND q.listino_id = ?
-            WHERE x.tipo = 'fornitore' AND x.attivo = 1 AND x.approvazione = 'autorizzato' AND x.fornitore_id = ? AND x.id <> ? AND (x.valido_al IS NULL OR x.valido_al >= ?) AND (? IS NULL OR x.valido_dal IS NULL OR x.valido_dal <= ?) ORDER BY a.codice LIMIT 6");
-        $st->execute([$l['id'], $l['fornitore_id'], $l['id'], $l['valido_dal'], $l['valido_al'], $l['valido_al']]); $X = $st->fetchAll();
-        if ($X) errore('Questi articoli hanno già un prezzo autorizzato nello stesso periodo nel listino «' . $X[0]['nome'] . '»: ' . implode(', ', array_column($X, 'codice')) . '. Va chiuso prima quel listino (valido al).'); }
-    db()->prepare('UPDATE listini SET approvazione = ?, approvato_il = UTC_TIMESTAMP(), approvato_da = ?, approvazione_note = ? WHERE id = ?')->execute([$az_, $u['username'], $nt, $l['id']]);
-    registra('lf_approva', "{$l['nome']} $az_");
-    $dest = db()->prepare('SELECT id FROM utenti WHERE username IN (?, ?) AND attivo = 1'); $dest->execute([(string)$l['proposto_da'], (string)$l['creato_da']]);
-    listini_notifica($l, $dest->fetchAll(PDO::FETCH_COLUMN), ($az_ === 'autorizzato' ? 'Listino autorizzato' : 'Listino rifiutato') . ": «{$l['nome']}» da {$u['username']}" . ($nt !== '' ? ". Note: $nt" : '.'), (int)$u['id']);
-    json_out(['ok' => true]);
+    // v213: autorizza o rifiuta il passo corrente del flusso «listini» (Amministrazione → Flussi autorizzativi)
+    $u = lf_richiedi(); if (!lf_flusso()) errore('L\'autorizzazione dei listini vale nella divisione Strade.');
+    $in = input(); $h = lif_mio((int)($in['id'] ?? 0)); $az_ = ($in['azione'] ?? '') === 'rifiuta' ? 'rifiuta' : 'approva';
+    if ($az_ === 'approva' && ($X = lif_sovrapposti($h))) errore('Questi articoli hanno già un prezzo autorizzato nello stesso periodo nel listino «' . $X[0]['nome'] . '»: ' . implode(', ', array_column($X, 'codice')) . '. Va chiuso prima quel listino (valido al).');
+    $pdo = db(); $pdo->beginTransaction();
+    $fn = (string)db()->query('SELECT ragione_sociale FROM fornitori WHERE id = ' . (int)$h['fornitore_id'])->fetchColumn();
+    $st = flusso_doc_decidi((int)$h['id'], 'listini', $u, $az_, testo($in['note'] ?? '', 500, false, 'Note'), null, "listino «{$h['oggetto']}» di $fn");
+    $pdo->commit(); registra('lf_approva', "{$h['oggetto']} $az_ → $st"); json_out(['ok' => true, 'stato' => $st]);
 
 case 'lf_elimina':
     $u = lf_richiedi(true);
-    $l = listino_mio((int)(input()['id'] ?? 0), 'fornitore');
-    if ($l['approvazione'] === 'autorizzato' && !puo($u, 'listini_fornitori', 'M')) errore('Un listino autorizzato lo elimina solo chi gestisce i listini dei fornitori.', 403);
-    if (tabella_esiste('str_evento_costi') && ($n = (int)db()->query("SELECT COUNT(*) FROM str_evento_costi WHERE listino_id = " . (int)$l['id'])->fetchColumn())) errore("Il listino è usato in $n voci di costo di formazione, visite o mezzi: non si elimina. Segnalo come non attivo o chiudilo con la data «valido al».");
-    verifica_eliminabile('listini', (int)$l['id'], 'il listino', 'segnalo come non attivo');
-    db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$l['id']]);
-    registra('lf_elimina', $l['nome']);
+    $h = lif_mio((int)(input()['id'] ?? 0));
+    if ($h['stato'] === 'autorizzato' && !puo($u, 'listini_fornitori', 'M')) errore('Un listino autorizzato lo elimina solo chi gestisce i listini dei fornitori.', 403);
+    if ($n = (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe x ON x.origine_riga_id = r.id WHERE r.testa_id = {$h['id']}")->fetchColumn()) errore("Il listino è usato in $n righe di documenti (RP, ordini…): non si elimina. Segnalo come non attivo o chiudilo con la data «valido al».");
+    if (tabella_esiste('str_evento_costi') && ($n = (int)db()->query("SELECT COUNT(*) FROM str_evento_costi WHERE listino_id = {$h['id']}")->fetchColumn())) errore("Il listino è usato in $n voci di costo di formazione, visite o mezzi: non si elimina. Segnalo come non attivo o chiudilo con la data «valido al».");
+    db()->prepare('DELETE FROM md_teste WHERE id = ?')->execute([$h['id']]);
+    registra('lf_elimina', $h['oggetto']);
     json_out(['ok' => true]);
 
 case 'listino_salva':
@@ -1695,11 +1692,11 @@ case 'listino_salva':
     $pdo = db();
     $pdo->beginTransaction();
     if ($id) {
-        listino_mio($id, 'cliente');
+        listino_mio($id);
         $pdo->prepare('UPDATE listini SET nome = ?, cliente_id = ?, cantiere_id = ?, valido_dal = ?, valido_al = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
             ->execute([$nome, $cli, $cant, $dal, $al, $note, $att, $u['username'], $id]);
     } else {
-        $pdo->prepare("INSERT INTO listini (tipo, divisione_id, nome, cliente_id, cantiere_id, valido_dal, valido_al, note, attivo, aggiornato_da, azienda_id) VALUES ('cliente', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        $pdo->prepare("INSERT INTO listini (divisione_id, nome, cliente_id, cantiere_id, valido_dal, valido_al, note, attivo, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
             ->execute([(int)divisione_corrente()['id'], $nome, $cli, $cant, $dal, $al, $note, $att, $u['username'], AZ()]);
         $id = (int)$pdo->lastInsertId();
     }
@@ -1721,7 +1718,7 @@ case 'listino_salva':
 case 'listino_elimina':
     richiedi_perm('listini', 'M');
     $id = (int)(input()['id'] ?? 0);
-    listino_mio($id, 'cliente');
+    listino_mio($id);
     verifica_eliminabile('listini', $id, 'il listino', 'segnalo come non attivo');
     db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$id]);
     registra('listino_elimina', (string)$id);
@@ -3348,7 +3345,8 @@ case 'acc_flusso':
     $tipo = preg_replace('/[^a-z_]/', '', (string)($_GET['tipo'] ?? 'acquisti'));
     $st = db()->prepare('SELECT passi, aggiornato, aggiornato_da FROM flussi WHERE divisione_id = ? AND tipo = ?'); $st->execute([$d['id'], $tipo]);
     $r = $st->fetch();
-    json_out(['passi' => $r ? (json_decode($r['passi'], true) ?: []) : ($tipo === 'ferie' ? ferie_flusso_proposta((int)$d['id']) : []), 'aggiornato' => $r['aggiornato'] ?? '', 'aggiornatoDa' => $r['aggiornato_da'] ?? '', 'ruoli' => ruoli_div((int)$d['id']), 'proposta' => $tipo === 'ferie' ? ferie_flusso_proposta((int)$d['id']) : FLUSSO_ACQUISTI_BASE]);
+    $prop = $tipo === 'ferie' ? ferie_flusso_proposta((int)$d['id']) : (isset(FLUSSI_DOC[$tipo]) ? flusso_doc_proposta((int)$d['id'], $tipo) : FLUSSO_ACQUISTI_BASE);   // v213: flussi dei documenti (listini)
+    json_out(['passi' => $r ? (json_decode($r['passi'], true) ?: []) : ($tipo === 'ferie' || isset(FLUSSI_DOC[$tipo]) ? $prop : []), 'aggiornato' => $r['aggiornato'] ?? '', 'aggiornatoDa' => $r['aggiornato_da'] ?? '', 'ruoli' => ruoli_div((int)$d['id']), 'proposta' => $prop]);
 
 case 'acc_flusso_salva':
     $u = richiedi_amministratore();
@@ -4017,7 +4015,7 @@ case 'str_dati':
     if (puo($u, 'str_anagrafiche', 'M')) { $st = db()->prepare("SELECT c.id, c.ragione_sociale FROM clienti c WHERE c.azienda_id = ? AND NOT " . cli_div_sql('c', 'strade') . " ORDER BY c.ragione_sociale"); $st->execute([$az]);
         $altri = array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['ragione_sociale']], $st->fetchAll()); }
     $listini = [];
-    if ($vC || $vK) { $st = db()->prepare("SELECT l.id, l.codice, l.nome, l.ribasso, l.cliente_id committente_id, l.attivo, (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) n FROM listini l WHERE l.azienda_id = ? AND l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY l.codice'); $st->execute([$az]);
+    if ($vC || $vK) { $st = db()->prepare("SELECT l.id, l.codice, l.nome, l.ribasso, l.cliente_id committente_id, l.attivo, (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) n FROM listini l WHERE l.azienda_id = ? AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY l.codice'); $st->execute([$az]);
         foreach ($st as $l) $listini[] = ['id' => (int)$l['id'], 'codice' => $l['codice'], 'nome' => $l['nome'], 'ribasso' => (float)$l['ribasso'], 'committenteId' => (int)($l['committente_id'] ?? 0), 'attivo' => (int)$l['attivo'], 'nVoci' => (int)$l['n']]; }
     json_out(['committenti' => $comm, 'fornitori' => $forn, 'contratti' => $contr, 'cantieri' => $cant, 'altriClienti' => $altri, 'listini' => $listini,
         'aree' => aree_divisione((int)(divisione_corrente()['id'] ?? 0)),
@@ -4146,7 +4144,7 @@ case 'str_contratto_salva':
             if ((int)$s2->fetchColumn() !== (int)$k['id']) errore(LIVELLI_STR[$sup[0]] . ' non valido per questo committente.'); }
         $campi[$sup[1]] = $pid; }
     $lis = (int)($in['listinoId'] ?? 0) ?: null;
-    if ($lis) listino_mio($lis, 'cliente');
+    if ($lis) listino_mio($lis);
     $campi['listino_id'] = $lis;
     $st = db()->prepare("SELECT id FROM $tab WHERE azienda_id = ? AND committente_id = ? AND LOWER(codice) = LOWER(?) AND id <> ?");
     $st->execute([AZ(), $k['id'], $campi['codice'], $id]);
@@ -4224,10 +4222,10 @@ case 'str_cantiere_salva':
 case 'str_prezzi':
     // elenco prezzi: voci (distinte dagli articoli di magazzino) e listini con ribasso
     $u = str_richiedi('str_contratti', 'L'); $az = AZ();
-    $st = db()->prepare("SELECT v.*, (SELECT COUNT(*) FROM listino_righe r JOIN listini l ON l.id = r.listino_id WHERE r.articolo_id = v.id AND l.tipo = 'cliente') n FROM str_voci v WHERE v.azienda_id = ? ORDER BY v.codice"); $st->execute([$az]);
+    $st = db()->prepare("SELECT v.*, (SELECT COUNT(*) FROM listino_righe r JOIN listini l ON l.id = r.listino_id WHERE r.articolo_id = v.id) n FROM str_voci v WHERE v.azienda_id = ? ORDER BY v.codice"); $st->execute([$az]);
     $voci = array_map(fn($v) => ['id' => (int)$v['id'], 'codice' => $v['codice'], 'descrizione' => $v['descrizione'], 'um' => $v['um'], 'note' => $v['note'] ?? '', 'attivo' => (int)$v['attivo'], 'nListini' => (int)$v['n']], $st->fetchAll());
     $lst = [];
-    $st = db()->prepare("SELECT l.*, l.cliente_id committente_id, (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) n FROM listini l WHERE l.azienda_id = ? AND l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY l.codice'); $st->execute([$az]);
+    $st = db()->prepare("SELECT l.*, l.cliente_id committente_id, (SELECT COUNT(*) FROM listino_righe r WHERE r.listino_id = l.id) n FROM listini l WHERE l.azienda_id = ? AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' ORDER BY l.codice'); $st->execute([$az]);
     foreach ($st as $l) {
         $col = [];
         foreach (STR_TABELLE as $tp => $tab) foreach (db()->query("SELECT id, codice, descrizione FROM $tab WHERE listino_id = " . (int)$l['id'] . ' ORDER BY codice') as $x) $col[] = ['tipo' => $tp, 'id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione']];
@@ -4238,7 +4236,7 @@ case 'str_prezzi':
 
 case 'str_listino':
     $u = str_richiedi('str_contratti', 'L');
-    $id = (int)($_GET['id'] ?? 0); listino_mio($id, 'cliente');
+    $id = (int)($_GET['id'] ?? 0); listino_mio($id);
     $st = db()->prepare('SELECT r.articolo_id voce_id, r.prezzo, v.codice, v.descrizione, v.um FROM listino_righe r JOIN str_voci v ON v.id = r.articolo_id WHERE r.listino_id = ? ORDER BY v.codice'); $st->execute([$id]);
     json_out(['righe' => array_map(fn($r) => ['voceId' => (int)$r['voce_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo']], $st->fetchAll())]);
 
@@ -4275,8 +4273,8 @@ case 'str_listino_salva':
     $st = db()->prepare('SELECT id FROM listini WHERE azienda_id = ? AND LOWER(codice) = LOWER(?) AND id <> ?'); $st->execute([AZ(), $c['codice'], $id]);
     if ($st->fetch()) errore('Esiste già un listino con questo codice.');
     $pdo = db(); $pdo->beginTransaction();
-    if ($id) { listino_mio($id, 'cliente'); $pdo->prepare('UPDATE listini SET codice = ?, nome = ?, cliente_id = ?, ribasso = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id])); }
-    else { $pdo->prepare("INSERT INTO listini (codice, nome, cliente_id, ribasso, note, attivo, aggiornato, aggiornato_da, azienda_id, tipo, divisione_id) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?, 'cliente', ?)")->execute(array_merge(array_values($c), [$u['username'], AZ(), (int)divisione_corrente()['id']])); $id = (int)$pdo->lastInsertId(); }
+    if ($id) { listino_mio($id); $pdo->prepare('UPDATE listini SET codice = ?, nome = ?, cliente_id = ?, ribasso = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id])); }
+    else { $pdo->prepare("INSERT INTO listini (codice, nome, cliente_id, ribasso, note, attivo, aggiornato, aggiornato_da, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?, ?)")->execute(array_merge(array_values($c), [$u['username'], AZ(), (int)divisione_corrente()['id']])); $id = (int)$pdo->lastInsertId(); }
     if (isset($in['righe']) && is_array($in['righe'])) {
         $pdo->prepare('DELETE FROM listino_righe WHERE listino_id = ?')->execute([$id]);
         $ins = $pdo->prepare('INSERT INTO listino_righe (listino_id, articolo_id, um, prezzo) SELECT ?, id, um, ? FROM articoli WHERE id = ? ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo)');
@@ -4295,7 +4293,7 @@ case 'str_listino_salva':
 
 case 'str_listino_elimina':
     $u = str_richiedi('str_contratti', 'M');
-    $id = (int)(input()['id'] ?? 0); listino_mio($id, 'cliente');
+    $id = (int)(input()['id'] ?? 0); listino_mio($id);
     verifica_eliminabile('listini', $id, 'il listino', 'scollegalo prima da accordi quadro, attuativi e ODL');
     db()->prepare('DELETE FROM listini WHERE id = ?')->execute([$id]);
     registra('str_listino_elimina', "listino $id");
@@ -4304,7 +4302,7 @@ case 'str_listino_elimina':
 case 'str_listino_importa':
     // righe incollate o lette da Excel: codice, descrizione, unità di misura, prezzo (crea le voci mancanti)
     $u = str_richiedi('str_contratti', 'M');
-    $in = input(); $id = (int)($in['id'] ?? 0); $l = listino_mio($id, 'cliente');
+    $in = input(); $id = (int)($in['id'] ?? 0); $l = listino_mio($id);
     $r = str_importa_listino(AZ(), ['codice' => $l['codice'], 'nome' => $l['nome'], 'righe' => array_slice((array)($in['righe'] ?? []), 0, 20000)], $u['username']);
     registra('str_listino_importa', $l['codice'] . ': ' . $r['prezzi'] . ' prezzi');
     json_out(['ok' => true] + $r);
@@ -5506,12 +5504,9 @@ case 'str_forn_listino':
     // voci dei listini del fornitore in vigore oggi (articoli con prezzo), per le righe di costo dei corsi
     $u = richiedi(); if (!puo($u, 'str_eventi') && !puo($u, 'str_eventi_mezzi') && !puo($u, 'str_pagamenti')) errore('Non hai accesso.', 403); str_richiedi();
     $f = (int)($_GET['fornitore'] ?? 0); della_azienda('fornitori', $f, 'Fornitore'); $oggi = data_iso($_GET['data'] ?? '', 'data') ?? gmdate('Y-m-d'); $V = [];   // v209: listino in vigore alla data dell'evento
-    $st = db()->prepare("SELECT a.id, a.codice, a.descrizione, r.um, r.prezzo, l.id listino_id, l.nome listino FROM listino_righe r JOIN listini l ON l.id = r.listino_id JOIN articoli a ON a.id = r.articolo_id
-        WHERE l.tipo = 'fornitore' AND l.fornitore_id = ? AND l.attivo = 1 AND l.approvazione = 'autorizzato' AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)
-        ORDER BY a.codice, l.valido_dal DESC"); $st->execute([$f, $oggi, $oggi]);
-    foreach ($st as $r) if (!isset($V[(int)$r['id']])) $V[(int)$r['id']] = ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo'], 'listinoId' => (int)$r['listino_id'], 'listino' => $r['listino'], 'attivo' => 1];
-    $st = db()->prepare("SELECT COUNT(*) FROM listini WHERE tipo = 'fornitore' AND fornitore_id = ? AND approvazione = 'proposto'"); $st->execute([$f]);   // v210: proposti in attesa di autorizzazione
-    json_out(['voci' => array_values($V), 'gestisce' => puo($u, 'listini_fornitori') || puo($u, 'listini_proposta', 'M') ? 1 : 0, 'inAttesa' => (int)$st->fetchColumn()]);
+    foreach (lif_voci($f, $oggi) as $r) $V[] = ['id' => (int)$r['articolo_id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo'], 'listinoId' => (int)$r['listino_id'], 'listino' => $r['listino'], 'attivo' => 1];   // v213: documenti LIF autorizzati
+    $st = db()->prepare("SELECT COUNT(*) FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.codice = 'LIF' AND h.fornitore_id = ? AND h.stato = 'in_autorizzazione'"); $st->execute([$f]);   // listini in attesa di autorizzazione
+    json_out(['voci' => $V, 'gestisce' => lf_puo_proporre($u) ? 1 : 0, 'inAttesa' => (int)$st->fetchColumn()]);
 
 case 'str_evento_costi_salva':
     // v209: righe di costo per persona (personale) o per mezzo / attrezzatura, con l'articolo del listino del fornitore dell'evento in vigore alla data; il totale è la loro somma
@@ -5519,9 +5514,7 @@ case 'str_evento_costi_salva':
     if ($e['pagamento'] === 'pagato' || $e['rp_id']) errore('Evento già pagato o in un RP: i costi non si cambiano.');
     $R = array_values((array)($in['righe'] ?? []));
     if ($R && !$e['fornitore_id']) errore("Indica il fornitore dell'evento: le voci vengono dal suo listino.");
-    $V = []; if ($e['fornitore_id']) { $st = db()->prepare("SELECT r.articolo_id, r.um, r.prezzo, l.id listino_id FROM listino_righe r JOIN listini l ON l.id = r.listino_id
-        WHERE l.tipo = 'fornitore' AND l.fornitore_id = ? AND l.attivo = 1 AND l.approvazione = 'autorizzato' AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?) ORDER BY l.valido_dal DESC"); $st->execute([$e['fornitore_id'], $e['data'], $e['data']]);
-        foreach ($st as $r) $V[(int)$r['articolo_id']] ??= $r; }
+    $V = $e['fornitore_id'] ? lif_voci((int)$e['fornitore_id'], $e['data']) : [];   // v213: listini LIF autorizzati alla data dell'evento
     $P = []; if ($e['ambito'] === 'mezzi') { foreach (db()->query("SELECT id, mezzo_id, attrezzatura_id FROM str_evento_mezzi WHERE evento_id = $eid") as $p) $P[$p['attrezzatura_id'] ? 'a' . $p['attrezzatura_id'] : 'm' . $p['mezzo_id']] = ['mzpart_id', (int)$p['id']]; }
     else foreach (db()->query("SELECT id, dipendente_id FROM str_evento_part WHERE evento_id = $eid") as $p) $P['d' . $p['dipendente_id']] = ['part_id', (int)$p['id']];
     $pdo = db(); $pdo->beginTransaction(); $pdo->exec("DELETE FROM str_evento_costi WHERE evento_id = $eid"); $tot = 0.0; $n = 0;
@@ -5758,7 +5751,7 @@ case 'mag_giacenze':
 /* ================= motore documenti: magazzino, acquisti, vendite ================= */
 case 'md_dati':
     $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso ai documenti.', 403); $az = AZ(); md_inizializza($az, $u['username']);
-    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id AND h.stato IN ('confermato', 'parziale')) aperti, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id) tot FROM md_tipi t WHERE t.azienda_id = $az AND t.genere = 'motore' ORDER BY t.ordine, t.id")->fetchAll();
+    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id AND h.stato IN ('confermato', 'parziale')) aperti, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id) tot FROM md_tipi t WHERE t.azienda_id = $az AND t.genere = 'motore' AND t.codice <> 'LIF' ORDER BY t.ordine, t.id")->fetchAll();
     $w = "h.azienda_id = $az"; $p = [];
     if (!empty($_GET['tipo'])) { $w .= ' AND t.codice = ?'; $p[] = (string)$_GET['tipo']; }
     if (!empty($_GET['ciclo'])) { $w .= ' AND t.ciclo = ?'; $p[] = (string)$_GET['ciclo']; }
@@ -5768,7 +5761,7 @@ case 'md_dati':
     $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr, (SELECT codice FROM str_accordi_quadro WHERE id = h.aq_id) aqc, (SELECT codice FROM str_attuativi WHERE id = h.att_id) attc,
         CASE h.orig_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.orig_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.orig_id) ELSE '' END orig,
         CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM v_cantieri_strade WHERE id = h.dest_id) ELSE '' END dest
-        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' ORDER BY h.data DESC, h.id DESC LIMIT 500");
+        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' AND t.codice <> 'LIF' ORDER BY h.data DESC, h.id DESC LIMIT 500");
     $st->execute($p);
     $mieiMag = md_miei_magazzini($u);
     json_out(['tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'causali' => array_values(array_filter(explode(',', $t['causali']))),
@@ -5819,6 +5812,7 @@ case 'md_salva':
     $in = input(); $az = AZ(); $id = (int)($in['id'] ?? 0); $t = md_tipo($az, (string)($in['tipo'] ?? ''));
     if ($t['codice'] === 'CON') errore('Il documento Contabilità si genera validando la contabilità del cantiere (Costi e contabilità); le righe si spostano con «Sposta righe».');
     if ($t['codice'] === 'RDA') errore('La richiesta d\'acquisto si compila in Acquisti → Richieste d\'acquisto.');
+    if ($t['codice'] === 'LIF') errore('I listini dei fornitori si gestiscono in Acquisti → Listini fornitori.');
     if ($id) { della_azienda('md_teste', $id, 'Documento'); $old = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); if ($old['stato'] !== 'bozza') errore('Il documento è confermato: per modificarlo riaprilo.');
         if ((int)db()->query("SELECT COUNT(*) FROM md_evasioni e JOIN md_righe r ON r.id = e.riga_id WHERE r.testa_id = $id")->fetchColumn()) errore('Il documento è stato creato con l\'evasione libera: annullalo e ricrealo.'); }
     $data = data_iso($in['data'] ?? '', 'data') ?: errore('Indica la data.');
@@ -5863,7 +5857,7 @@ case 'md_salva':
 case 'md_azione':
     // riapri (torna in bozza se non è evaso da altri), annulla, elimina (bozza), chiudi (righe residue chiuse a mano)
     $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M') && !puo($u, 'str_magazzino', 'M')) errore('Non hai i permessi.', 403);
-    $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $h = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); $az2 = (string)($in['azione'] ?? '');
+    $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $h = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); $az2 = (string)($in['azione'] ?? ''); if (db()->query("SELECT codice FROM md_tipi WHERE id = {$h['tipo_id']}")->fetchColumn() === 'LIF') errore('I listini dei fornitori si gestiscono in Acquisti → Listini fornitori.');
     $pdo = db(); $pdo->beginTransaction();
     if ($az2 === 'elimina') { if ($h['stato'] !== 'bozza') errore('Si eliminano solo le bozze (gli altri si annullano).'); $pdo->prepare('DELETE FROM md_teste WHERE id = ?')->execute([$id]); }
     elseif (in_array($az2, ['annulla', 'riapri'], true) && db()->query("SELECT t.codice FROM md_tipi t WHERE t.id = {$h['tipo_id']}")->fetchColumn() === 'CON') errore('Il documento Contabilità si toglie riaprendo le contabilità del cantiere (Costi e contabilità) o spostandone le righe.');
@@ -7150,8 +7144,8 @@ case 'anag_dati':
     $PZ = []; $UA = [];
     if ($prezzi) {
         $oggi = gmdate('Y-m-d');
-        $st = db()->prepare("SELECT r.articolo_id, l.fornitore_id, r.prezzo, r.um, l.id lid, l.nome, l.valido_dal, l.valido_al FROM listino_righe r JOIN listini l ON l.id = r.listino_id
-            WHERE l.azienda_id = ? AND l.tipo = 'fornitore' AND l.attivo = 1 AND l.approvazione = 'autorizzato' AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?) ORDER BY l.valido_dal IS NULL, l.valido_dal DESC, l.id DESC");
+        $st = db()->prepare("SELECT r.articolo_id, h.fornitore_id, r.prezzo, r.um, h.id lid, h.oggetto nome, h.data valido_dal, h.data_fine valido_al FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN md_tipi t ON t.id = h.tipo_id
+            WHERE h.azienda_id = ? AND t.codice = 'LIF' AND h.stato = 'autorizzato' AND h.data <= ? AND (h.data_fine IS NULL OR h.data_fine >= ?) ORDER BY h.data DESC, h.id DESC");   // v213: listini LIF autorizzati
         $st->execute([$az, $oggi, $oggi]);
         foreach ($st as $x) { $k = (int)$x['articolo_id']; $f = (int)$x['fornitore_id']; if (isset($PZ[$k][$f])) continue;
             $PZ[$k][$f] = ['fornitoreId' => $f, 'prezzo' => (float)$x['prezzo'], 'um' => $x['um'], 'listinoId' => (int)$x['lid'], 'listino' => $x['nome'], 'dal' => $x['valido_dal'], 'al' => $x['valido_al']]; }
@@ -8039,7 +8033,6 @@ function duplica_in_azienda(string $tipo, int $id, int $az, string $chi): array
     }
     if ($tipo === 'articolo') $cambia['conto_id'] = $rif('conto', $r['conto_id']);
     if ($tipo === 'listino') {
-        if ($r['tipo'] !== 'cliente') errore('Si duplicano in un\'altra azienda solo i listini dei clienti.');
         $cambia['divisione_id'] = divisione_di($az, 'facility'); $cambia['codice'] = null;   // divisione dell'altra azienda; il codice resta libero
         $cambia['cliente_id'] = $rif('cliente', $r['cliente_id']);
         if ($r['cliente_id'] === null && $r['cantiere_id'] !== null) $cambia['cantiere_id'] = $rif('cantiere', $r['cantiere_id']);
@@ -8122,6 +8115,7 @@ function pubblico(array $u): array
         'ruoloNome' => $u['ruolo'] === 'admin' ? 'Amministratore generale' : ($d ? (ruoli_div((int)$d['id'])[$u['ruolo']] ?? $u['ruolo']) : ''),
         'areaId' => $u['area_id'] === null ? 0 : (int)$u['area_id'], 'area' => $u['area'] ?? '', 'cambioPassword' => (int)$u['cambio_password'] === 1,
         'permessi' => array_map(fn($f) => permesso($u, $f), array_combine($fk = array_keys(FUNZIONI + FUNZIONI_STRADE), $fk)),   // v193: dal calcolo del server (funzioni spente nella divisione comprese)
+        'flussi' => $d && ($d['codice'] ?? '') === 'strade' ? ['listini' => lf_puo_proporre($u) ? 'proponi' : (array_filter(flusso_doc_passi_aut(lf_flusso(), null), fn($p) => $u['ruolo'] === 'admin' || in_array($u['ruolo'], (array)$p['ruoli'], true)) ? 'autorizza' : '')] : (object)[],   // v213: ruolo nei flussi dei documenti
         'aziende' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], aziende_utente($u)),
         'aziendaId' => (int)($_SESSION['azienda'] ?? 0), 'azienda' => nome_azienda($_SESSION['azienda'] ?? 0),
         'programmi' => array_map(fn($p) => livello_programma($u, $p), array_combine(array_keys(TIPI_DIVISIONE), array_keys(TIPI_DIVISIONE)))];
@@ -8272,7 +8266,7 @@ function prezzi_disponibili(array $q): array
     if (!empty($q['cliente_fatt_id'])) $cli = (int)$q['cliente_fatt_id'];   // il cliente di fatturazione della richiesta individua il listino
     $out = [];
     $visti = [];
-    $valido = "l.tipo = 'cliente' AND l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' AND l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)';
+    $valido = "l.divisione_id = " . (int)(divisione_corrente()['id'] ?? 0) . ' AND l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)';
     foreach ([['cantiere', 'l.cantiere_id = ?', $cant], ['cliente', 'l.cliente_id = ?', $cli]] as [$orig, $w, $ref]) {
         if (!$ref) continue;
         $st = db()->prepare("SELECT r.articolo_id, r.um, r.prezzo, l.id AS listino_id, l.nome AS listino, a.codice, a.descrizione FROM listino_righe r JOIN listini l ON l.id = r.listino_id
@@ -9358,13 +9352,42 @@ function md_of_controlla(array $R, ?int $for, string $data, int $id): void
             errore("$n: il prezzo deve essere quello dell'offerta scelta nella RdA per questo fornitore o del suo listino autorizzato" . ($ok ? ' (' . implode(' o ', array_map(fn($p) => number_format($p, 4, ',', '.'), array_unique($ok))) . ' €)' : ': non ce ne sono') . '.');
     }
 }
-/** v210: accesso ai listini dei fornitori: chi li vede, chi li propone e chi li autorizza ($modifica: proporre o salvare). */
-function lf_puo_proporre(array $u): bool { return puo($u, 'listini_fornitori', 'M') || (listini_con_approvazione() && puo($u, 'listini_proposta', 'M')); }
+/** v213: flusso «listini» della divisione (solo Strade; nel Facility i listini sono autorizzati da subito: []). */
+function lf_flusso(): array { $d = divisione_corrente(); return ($d['codice'] ?? '') === 'strade' ? flusso_doc((int)$d['id'], 'listini') : []; }
+/** Propone o modifica i listini: gestisce i listini dei fornitori o è nel primo passo del flusso. */
+function lf_puo_proporre(array $u): bool { $F = lf_flusso(); return puo($u, 'listini_fornitori', 'M') || ($F && flusso_doc_puo_proporre($u, $F)); }
 function lf_richiedi(bool $modifica = false): array
 {
-    $u = richiedi();
-    if ($modifica ? !lf_puo_proporre($u) : !(puo($u, 'listini_fornitori') || lf_puo_proporre($u) || puo($u, 'listini_autorizza', 'M'))) errore($modifica ? 'Non puoi proporre o modificare i listini dei fornitori.' : 'Non hai accesso ai listini dei fornitori.', 403);
+    $u = richiedi(); $F = lf_flusso();
+    $vede = puo($u, 'listini_fornitori') || lf_puo_proporre($u) || ($F && array_filter(flusso_doc_passi_aut($F, null), fn($p) => $u['ruolo'] === 'admin' || in_array($u['ruolo'], (array)$p['ruoli'], true)));
+    if ($modifica ? !lf_puo_proporre($u) : !$vede) errore($modifica ? 'Non puoi proporre o modificare i listini dei fornitori.' : 'Non hai accesso ai listini dei fornitori.', 403);
     return $u;
+}
+/** Documento LIF dell'azienda (altrimenti errore). */
+function lif_mio(int $id): array
+{
+    $st = db()->prepare("SELECT h.* FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = ? AND h.azienda_id = ? AND t.codice = 'LIF'"); $st->execute([$id, AZ()]); $h = $st->fetch();
+    if (!$h) errore('Listino non trovato.', 404); return $h;
+}
+/** Articoli del listino che hanno già un prezzo autorizzato nello stesso periodo in un altro listino del fornitore. */
+function lif_sovrapposti(array $h): array
+{
+    $st = db()->prepare("SELECT DISTINCT a.codice, x.oggetto nome FROM md_righe r JOIN md_righe q ON q.articolo_id = r.articolo_id JOIN md_teste x ON x.id = q.testa_id JOIN articoli a ON a.id = r.articolo_id
+        WHERE r.testa_id = ? AND x.tipo_id = ? AND x.id <> ? AND x.stato = 'autorizzato' AND x.fornitore_id = ? AND (x.data_fine IS NULL OR x.data_fine >= ?) AND (? IS NULL OR x.data <= ?) ORDER BY a.codice LIMIT 6");
+    $st->execute([$h['id'], $h['tipo_id'], $h['id'], $h['fornitore_id'], $h['data'], $h['data_fine'], $h['data_fine']]); return $st->fetchAll();
+}
+/** Listino per il browser (stessi nomi di prima): approvazione proposto | autorizzato | rifiutato, chi può decidere sul passo corrente. */
+function lf_json(array $h, array $sg, array $u, array $F, array $PS): array
+{
+    $ap = ['in_autorizzazione' => 'proposto', 'rifiutato' => 'rifiutato', 'bozza' => 'proposto'][$h['stato']] ?? 'autorizzato';
+    $att = $h['stato'] !== 'chiuso'; $p = $sg['proposta'] ?? null; $dc = $sg['decisione'] ?? null;
+    return ['id' => (int)$h['id'], 'numero' => 'LIF ' . $h['anno'] . '/' . $h['numero'], 'codice' => $h['riferimento'], 'nome' => $h['oggetto'], 'fornitoreId' => (int)$h['fornitore_id'], 'fornitore' => $h['fornitore'] ?? '',
+        'validoDal' => $h['data'], 'validoAl' => $h['data_fine'] ?? '', 'note' => $h['note'] ?? '', 'attivo' => $att ? 1 : 0, 'nRighe' => (int)($h['n'] ?? 0), 'usi' => (int)($h['usi'] ?? 0),
+        'stato' => listino_stato(['attivo' => $att ? 1 : 0, 'valido_dal' => $h['data'], 'valido_al' => $h['data_fine']]),
+        'approvazione' => $ap, 'passo' => $h['stato'] === 'in_autorizzazione' ? ($PS[(int)$h['passo_aut']]['nome'] ?? '') : '',
+        'propostoIl' => $p['quando'] ?? null, 'propostoDa' => $p['utente'] ?? '', 'approvatoIl' => $dc['quando'] ?? null, 'approvatoDa' => $dc['utente'] ?? '', 'approvazioneNote' => $dc['nota'] ?? '',
+        'puoDecidere' => $F && flusso_doc_puo_decidere($u, $h, $F, null) ? 1 : 0,
+        'aggiornato' => $h['aggiornato'], 'aggiornatoDa' => $h['aggiornato_da'], 'creato' => $h['creato'], 'creatoDa' => $h['creato_da']];
 }
 function cp_togli_partecipante(?array $ev, string $col, int $pid): void
 {

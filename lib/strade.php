@@ -99,11 +99,10 @@ function str_importa_listino(int $az, array $d, string $chi): array
     $cod = mb_substr(trim((string)($d['codice'] ?? '')), 0, 40); if ($cod === '') errore('Indica il codice del listino.');
     $n = ['voci_nuove' => 0, 'voci_aggiornate' => 0, 'prezzi' => 0, 'collegati' => 0];
     $pdo->beginTransaction();
-    $st = $pdo->prepare("SELECT id, tipo FROM listini WHERE azienda_id = ? AND codice = ?"); $st->execute([$az, $cod]); $lx = $st->fetch(); $lid = (int)($lx['id'] ?? 0);
-    if ($lx && $lx['tipo'] !== 'cliente') errore("Il codice $cod è già usato da un listino fornitore.");
+    $st = $pdo->prepare("SELECT id FROM listini WHERE azienda_id = ? AND codice = ?"); $st->execute([$az, $cod]); $lx = $st->fetch(); $lid = (int)($lx['id'] ?? 0);
     $comm = (int)($d['committenteId'] ?? 0) ?: null;
     if ($lid) $pdo->prepare('UPDATE listini SET nome = ?, aggiornato = ?, aggiornato_da = ? WHERE id = ?')->execute([mb_substr((string)($d['nome'] ?? $cod), 0, 200), $ora, $chi, $lid]);
-    else { $pdo->prepare("INSERT INTO listini (tipo, divisione_id, azienda_id, codice, nome, cliente_id, ribasso, note, aggiornato, aggiornato_da) VALUES ('cliente', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    else { $pdo->prepare("INSERT INTO listini (divisione_id, azienda_id, codice, nome, cliente_id, ribasso, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
         ->execute([divisione_di($az, 'strade'), $az, $cod, mb_substr((string)($d['nome'] ?? $cod), 0, 200), $comm, (float)($d['ribasso'] ?? 0), (string)($d['note'] ?? ''), $ora, $chi]); $lid = (int)$pdo->lastInsertId(); }
     // le voci sono articoli di tipologia «Articoli contabilità»
     $sv = $pdo->prepare('SELECT id FROM articoli WHERE azienda_id = ? AND codice = ?');
