@@ -574,6 +574,897 @@
      ]
     ]
    ]
+  },
+  "ASPI-IO": {
+   "t": "Udhëzime operative për sigurinë e operatorit në rrugë – rev. 08",
+   "st": "Autostrade per l'Italia, manual operativ i 27/05/2025: kapitujt 1-5, pertinencat e shërbimit, mallrat e rrezikshme",
+   "b": [
+    [
+     "p",
+     "Rregullat e këtij manuali janë standardet minimale të sigurisë për gjithë personelin që punon në autostradë: ASPI, shoqëritë e kontrolluara dhe firmat kontraktore e nënkontraktore. Kush nuk respekton udhëzimet mund të marrë sanksione disiplinore. Personeli i ri ose që ndryshon punë, pa përvojë në rrugë me trafik, pas trajnimit punon të paktën dy muaj krah kolegëve me përvojë."
+    ],
+    [
+     "h",
+     "1. Rregulla të përgjithshme për manovrat në autostradë"
+    ],
+    [
+     "h",
+     "1.1 Leja e autorizimit të manovrave"
+    ],
+    [
+     "p",
+     "Kush hyn në karrexhatë për manovra në shmangie nga Kodi Rrugor duhet të ketë lejen e autorizimit, të lëshuar pas kurseve të trajnimit. Leja mund të autorizojë:"
+    ],
+    [
+     "ol",
+     [
+      "kthimin mbrapsht në autostradë",
+      "kthimin dhe kalimin në sheshet e pagesës",
+      "ndalimin në korsinë e emergjencës",
+      "marshin prapa në korsinë e emergjencës",
+      "ecjen në korsinë e emergjencës",
+      "kalimin e karrexhatës në këmbë",
+      "lëvizjen në këmbë përgjatë karrexhatës"
+     ]
+    ],
+    [
+     "p",
+     "Leja tregon edhe autorizimin për vendosjen, plotësimin dhe rishikimin e sinjalistikës sipas Dekretit Ministror të 22/01/2019. Gjatë manovrave pajisjet e sinjalizimit janë gjithmonë të ndezura, ditë e natë, dhe merret çdo masë për të shmangur aksidente dhe çrregullime të trafikut."
+    ],
+    [
+     "p",
+     "Për punonjësit e firmave kontraktore leja kërkon: kursin D.M. 22/01/2019 për përgjegjës dhe sinjalizues, kursin online «Sinjalistika e kantierit» (për t'u përfunduar brenda 15 ditëve nga lëshimi, përndryshe leja pezullohet) dhe seancën «Induction» me prani në Safety Academy Point të Drejtorisë së Tronkut, me test përfundimtar."
+    ],
+    [
+     "nota",
+     "Kush ka sjellje në kundërshtim me këto udhëzime, me rrezik për veten ose të tjerët, mund t'i pezullohet ose t'i tërhiqet leja. Pas një pezullimi ose tërheqjeje për shkelje sigurie, Induction duhet përsëritur."
+    ],
+    [
+     "h",
+     "1.2 PMP të detyrueshme"
+    ],
+    [
+     "li",
+     [
+      "veshje me dukshmëri të lartë klasi 3",
+      "këpucë mbrojtëse",
+      "helmetë mbrojtëse",
+      "syze mbrojtëse",
+      "doreza pune për ngarkimin, shkarkimin dhe lëvizjen e tabelave"
+     ]
+    ],
+    [
+     "p",
+     "Mbahen edhe PMP të tjera të parashikuara nga dokumentet e vlerësimit të rrezikut (DVR, POS, PSC, DUVRI). Shiritat reflektues duhet të jenë në gjendje të mirë. Furnizimi, pastrimi dhe zëvendësimi i PMP-ve paguhen nga punëdhënësi; punëtori i përdor si duhet dhe i raporton problemet përgjegjësit. Para se të nisesh nga baza kontrollo që PMP-të janë të paprekura; nëse janë të dëmtuara kërko menjëherë zëvendësimin."
+    ],
+    [
+     "h",
+     "1.3 Komunikimi me Sallën e Radios (CRI)"
+    ],
+    [
+     "ol",
+     [
+      "zgjidh kanalin e duhur të tronkut",
+      "prit derisa kanali të jetë i lirë",
+      "kërko të dëgjohesh, duke u prezantuar (tronku, emri, mjeti)",
+      "prit konfirmimin e operatorit",
+      "thuaj ku je: kodi i autostradës, tronku, karrexhata, kilometri",
+      "shpjego arsyen e thirrjes",
+      "kërko konfirmim që u kuptua gjithçka"
+     ]
+    ],
+    [
+     "p",
+     "Për të sinjalizuar një ngjarje jep të paktën: llojin e ngjarjes; korsinë e zënë; karakteristikat e rrugës (drejtim, kthesë, me ose pa korsi emergjence, tunel me distancën nga hyrja); numrin dhe llojin e mjeteve; pasojat për njerëzit; pasojat për trafikun; shërbimet tashmë të pranishme (Polici, ndihmë rrugore, ambulanca, Zjarrfikës)."
+    ],
+    [
+     "p",
+     "Nëse radio dhe celulari nuk punojnë përdor kolonën SOS; përndryshe dil në stacionin e parë të pagesës dhe njofto personelin atje. Personeli i firmave kontraktore, për çdo nevojë ose emergjencë, njofton menjëherë Sallën e Radios në numrat e tronkut."
+    ],
+    [
+     "tab",
+     "cri"
+    ],
+    [
+     "h",
+     "1.4 Lëvizja dhe ndalimi në autostradë"
+    ],
+    [
+     "h",
+     "Nisja dhe lëvizja"
+    ],
+    [
+     "p",
+     "Para se të përdorësh mjetin kontrollo nivelet e ujit, vajit dhe karburantit, dritat, sinjalizuesit, gomat, frenat dhe sinjalin zanor të marshit prapa. Mjeti ka tabela, flamur portokalli dhe pajisje. Rripat mbeten të lidhur edhe kur je i ndaluar, për shembull kur sinjalizon një radhë."
+    ],
+    [
+     "h",
+     "Ecja dhe marshi prapa në korsinë e emergjencës"
+    ],
+    [
+     "li",
+     [
+      "vetëm me lejen dhe për nevoja reale shërbimi",
+      "pajisjet e sinjalizimit të ndezura dhe, nëse ka, paneli i mesazheve të ndryshueshme me piktogramin",
+      "gjithmonë brenda vijës së plotë",
+      "shpejtësi e moderuar (e ulur në marsh prapa), duke ndaluar nëse vijnë mjete ose ka pengesa",
+      "kujdes ndaj mjeteve që hyjnë në korsi, mjeteve të ndaluara dhe njerëzve jashtë makinave në radhë",
+      "në marsh prapa me trafik të ndaluar, nëse duhet, një koleg me flamur të paktën 200 m përpara, në lidhje me radio"
+     ]
+    ],
+    [
+     "h",
+     "Kthimi në sheshet e pagesës"
+    ],
+    [
+     "p",
+     "Me pajisjet të ndezura, pozicionoje mjetin pranë shenjave që ndajnë dy drejtimet, kontrollo që nuk vjen njeri, jep gjithmonë përparësi dhe afrohu në buzën e djathtë të drejtimit të kundërt."
+    ],
+    [
+     "h",
+     "Hyrja dhe dalja nga kantieret"
+    ],
+    [
+     "p",
+     "Brenda kantierit ec ngadalë, me kujdes ndaj punëtorëve dhe makinerive. Nëse korsia e lëvizjes është e mbyllur: sinjal djathtas, kalo në korsinë e emergjencës dhe hyr me kujdes pas kokës së mbylljes, duke kontrolluar që askush nuk të ndjek; dil nga buza e djathtë përgjatë korsisë së emergjencës dhe futu me sinjal majtas vetëm kur nuk vjen trafik. Nëse korsia e parakalimit është e mbyllur: sinjal majtas, hyr pas kokës së mbylljes duke parë trafikun nga pas; dil nga buza e majtë përgjatë korsisë së parakalimit dhe futu me sinjal djathtas kur nuk vjen njeri. Nëse kantieri mbyll karrexhatën dhe nuk kalohet, dil me marsh prapa në korsinë e emergjencës përtej kokës së parë, pastaj futu dhe shko drejt kalimit midis karrexhatave."
+    ],
+    [
+     "h",
+     "Ndalimi i mjetit"
+    ],
+    [
+     "p",
+     "Ndalimi është rrezik i lartë: lejohet vetëm për vendosjen e sinjalistikës së përkohshme, për kontrolle të shkurtra ose për të sinjalizuar një rrezik. Bëhet në zona me dukshmëri të gjerë, larg gungave, kthesave dhe hyrjeve ose daljeve të tuneleve. Gjatë ndalimit mos qëndro në mjet përveç nëse duhet për arsye teknike. Ndalimi në korsitë e trafikut është i ndaluar, përveç emergjencave."
+    ],
+    [
+     "li",
+     [
+      "vëzhgo trafikun para manovrës",
+      "ngadalëso me pajisjet dhe sinjalin djathtas të ndezur, kontrollo panelin e mesazheve të ndryshueshme",
+      "ndalo në vendqëndrim ose në korsinë e emergjencës, në buzën ekstreme të djathtë, i dukshëm për kë vjen",
+      "kthe gjithmonë rrotat nga barriera ose buza e jashtme",
+      "nëse mjeti del në korsinë e lëvizjes, paralajmëro me flamur nga të paktën 200 m",
+      "ndalimi zgjat vetëm sa duhet"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERMATA"
+    ],
+    [
+     "p",
+     "Në tunel, përveç emergjencave, ndalo vetëm brenda kantiereve, vendqëndrimeve ose korsive të emergjencës, gjithmonë me pajisjet të ndezura. Pa korsi emergjence, nëse nuk është emergjencë (për shembull menaxhimi i radhëve), ndalo në vendqëndrimin para ngjarjes."
+    ],
+    [
+     "h",
+     "Zbritja dhe hipja në mjet"
+    ],
+    [
+     "p",
+     "Hip dhe zbrit vetëm në zona të kufizuara, në buzën e djathtë dhe nga ana e djathtë e mjetit, duke parë gjithmonë trafikun. Me korsi emergjence të ngushtë: mjeti ecën në korsinë e lëvizjes me tabelën «kalim i detyrueshëm majtas» të ndezur, ndalon sa më afër buzës së djathtë dhe punëtorët zbresin djathtas. Shoferi zbret preferueshëm djathtas; nëse nuk mundet zbret majtas duke vëzhguar trafikun, i ndihmuar nga një koleg."
+    ],
+    [
+     "img",
+     "sch:IO_DISCESA"
+    ],
+    [
+     "h",
+     "Lëvizja në këmbë"
+    ],
+    [
+     "li",
+     [
+      "vetëm me lejen dhe për nevoja reale shërbimi; kurrë me mjegull, borë, natën ose me dukshmëri apo kapje të dobët, përveç emergjencave",
+      "njofto Sallën e Radios, që e vendos ngjarjen në panele",
+      "ec në buzën ekstreme të djathtë të korsisë së emergjencës, duke parë trafikun që vjen",
+      "dy ose më shumë: në rresht një nga një",
+      "qëndro të paktën 50 m përpara mjetit që të ndjek",
+      "pa korsi emergjence: mjeti në vendqëndrim, ec në buzë ose pas barrierës, kolegu paralajmëron me flamur nga vendqëndrimi"
+     ]
+    ],
+    [
+     "p",
+     "Në tunele dhe në ura e viadukte ec në këmbë vetëm në kantier ose në korsinë e emergjencës, me paralajmërim: sinjalizues para fillimit të urës, viaduktit ose tunelit, sa më pak i ekspozuar. Nëse nuk ka zona të sigurta për sinjalizuesin dhe mjetin, pjesa kthehet në kantier. Në tunel llambën e verdhë me ndezje e mban i pari në rresht kur ecet kundër trafikut, i fundit kur ecet në të njëjtin drejtim."
+    ],
+    [
+     "h",
+     "Kalimi i karrexhatës në këmbë"
+    ],
+    [
+     "li",
+     [
+      "lejohet vetëm në emergjenca, për vendosjen e tabelave majtas ose për detyra të tjera shërbimi, me lejen",
+      "vetëm nëse ekipi ka të paktën dy punëtorë",
+      "asnjë mjet që vjen ose i pari mjaft larg",
+      "një punëtor në një kohë, pingul, sa më shpejt, pa ndaluar, duke parë gjithmonë trafikun",
+      "në pjesët me dukshmëri të dobët kalo para ose pas, ku shihet mirë"
+     ]
+    ],
+    [
+     "p",
+     "Karrexhatë me 2 ose 3 korsi dhe korsi emergjence: shoferi njofton Sallën e Radios, e lë punëtorin të zbresë, ndalon mjetin rreth 50 m para pikës së kalimit dhe qëndron rreth 150 m para mjetit duke paralajmëruar me flamur."
+    ],
+    [
+     "img",
+     "sch:IO_ATTRAV"
+    ],
+    [
+     "p",
+     "Karrexhatë me 2 ose 3 korsi pa korsi emergjence dhe pa vendqëndrime afër, karrexhatë me 4 korsi ose dukshmëri e dobët: ndalo mjetin në siguri, kërko nga Salla e Radios Policinë Rrugore ose një ekip të dytë (e detyrueshme) dhe kalo vetëm pasi safety car-i të ketë ngadalësuar trafikun ose të jetë vendosur sinjalistika e ngushtimit të korsive. Ndërsa pret, paralajmëro me flamur të paktën 200 m para rrezikut."
+    ],
+    [
+     "h",
+     "Sinjalizimi me flamur"
+    ],
+    [
+     "p",
+     "Flamuri portokalli lëviz horizontalisht në lartësinë e belit, ngadalë dhe në mënyrë të njëtrajtshme, pa lëvizje të papritura, gjithmonë përballë trafikut. Paralajmërimi bëhet të paktën 200 m nga ngjarja dhe gjithsesi në pikën më të dukshme me një rrugë shpëtimi. Paralajmërimi zgjat sa më pak: sa më shpejt kalo përtej sinjalistikës së vendosur. Pa panel mesazhesh të ndryshueshme radhët sinjalizohen me flamur. Nëse zgjat shumë sinjalizuesit ndërrohen; nëse nuk shihen mes tyre mbajnë kontakt me radio. Pas 15-20 minutash vendoset një shigjetë me dritë në rreth 80 m për të mbuluar sinjalizuesin. Natën përdoren pajisje me dritë."
+    ],
+    [
+     "img",
+     "sch:IO_FRECC"
+    ],
+    [
+     "h",
+     "Rikthimi"
+    ],
+    [
+     "p",
+     "Jep përparësi, kontrollo që nuk vjen njeri, ndiz pajisjet dhe sinjalin majtas, futu pasi të kesh marrë shpejtësi, pastaj fik panelin dhe pajisjet. Nga një zonë pune në korsinë e parakalimit dil në fund të kantierit; nëse nuk mundet, kalo gradualisht djathtas vetëm kur nuk vjen njeri."
+    ],
+    [
+     "h",
+     "1.5 Safety car"
+    ],
+    [
+     "p",
+     "Për të punuar në siguri, për shembull në korsinë e 2-të, 3-të ose 4-t, kërko nga Salla e Radios të paktën një patrullë të Policisë Rrugore për të ngadalësuar trafikun: të paktën një mjet i Policisë me 2 ose 3 korsi të lira, të paktën dy mjete (njëri i Policisë) me më shumë se 3 korsi të lira. Ndërsa pret, paralajmëro me flamur të paktën 200 m përpara. Pa Policinë duhet autorizimi i COPS."
+    ],
+    [
+     "p",
+     "Ekipi mbështetës komunikon fillimin e ngadalësimit, kilometrin dhe mjetin e fundit që ka kaluar ngadalësimin. Ekipi në vend punon pasi të ketë kaluar mjeti i fundit i komunikuar dhe pas një intervali të mjaftueshëm. Safety car-i hyn me të gjitha pajisjet të ndezura dhe e ngadalëson trafikun gradualisht deri në jo më shumë se 30 km/h, ose e ndalon për pak minuta; pasagjeri paralajmëron me flamur nga dritarja. Ngadalësimi fillon përtej pikës së fundit të hyrjes (zona shërbimi, stacione pagese), përveç nëse këto janë mbyllur dhe kontrolluar."
+    ],
+    [
+     "h",
+     "2. Kontrolle dhe inspektime të shkurtra"
+    ],
+    [
+     "p",
+     "Asnjë aktivitet me dukshmëri nën 100 m (mjegull, borë) ose gjatë emergjencave të trafikut; nëse kushtet përkeqësohen, ndalo dhe hiq sinjalistikën. Ndalimi bëhet me këtë radhë: vendqëndrim emergjence, korsi emergjence, buza e djathtë vetëm nëse mungojnë të dyja."
+    ],
+    [
+     "p",
+     "Mjeti ka: radio shërbimi ose celular me kanalet dhe numrat e Sallës së Radios, kuti të ndihmës së parë, dritë rrotulluese dhe kitin e sigurisë: flamur, tabelë punimesh portative, 5 kone 30 cm, panel «kalim i detyrueshëm për mjetet operative» (fig. II 398). Para nisjes kontrollo që ke Udhëzimet operative, lejen dhe pajisjet të plota e funksionale. Drita rrotulluese përdoret vetëm kur duhet."
+    ],
+    [
+     "h",
+     "Ndalimi në vendqëndrim"
+    ],
+    [
+     "p",
+     "150-200 m nga pika e ndërhyrjes: dritë rrotulluese dhe sinjal para manovrës, rrotat e para të kthyera djathtas, dritat e emergjencës dhe drita rrotulluese ndezur, veshja me dukshmëri të lartë e veshur para zbritjes, zbrit nga ana e djathtë, ec në buzën e djathtë të korsisë së emergjencës. Në vendqëndrim teknik hyr shpejt me marsh prapa."
+    ],
+    [
+     "h",
+     "Ndalimi në korsinë e emergjencës"
+    ],
+    [
+     "p",
+     "Vetëm brenda vijës së plotë dhe kurrë më shumë se 3 orë; për ndalime më të gjata përgjegjësi kërkon asistencën e shfrytëzimit. Deri në 20 minuta: dritë rrotulluese, rrotat nga buza, dritat e emergjencës, njoftim te Salla e Radios, zbrit djathtas. Mbi 20 minuta vendoset sinjalistikë:"
+    ],
+    [
+     "ol",
+     [
+      "vendoset tabela e punimeve dhe mjeti ndalon rreth 150 m pas saj, 50 m para pikës së punës",
+      "në pjesën e pasme të mjetit paneli «kalim i detyrueshëm për mjetet operative»",
+      "kone pas mjetit përgjatë vijës së plotë, rreth një çdo 12 m (nuk duhen nëse punohet përtej barrierës)",
+      "ec deri te pika e punës duke qëndruar brenda rreshtit të koneve",
+      "në fund mblidh konet duke filluar nga më i largëti, kundër trafikut, brenda korsisë së emergjencës",
+      "mblidh tabelën e punimeve duke ecur në buzën e djathtë",
+      "hiq panelin nga mjeti",
+      "nisu me dritën rrotulluese ndezur dhe sinjalin, duke parë me kujdes në pasqyra"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERM_EM"
+    ],
+    [
+     "p",
+     "Nëse kontrolli kërkon përqendrim të madh, pozicione të vështira ose duart të zëna për minuta, ose nëse mjeti nuk është plotësisht brenda vijës së plotë, kërko paraprakisht mbrojtjen e shfrytëzimit: një punëtor paralajmëron të paktën 200 m përpara. E njëjta gjë në rampat e nyjeve pa korsi emergjence. Kontrollet e gjata me instrumente në një zonë të kufizuar kërkojnë një kantier të vërtetë."
+    ],
+    [
+     "h",
+     "Korsitë e pagesës"
+    ],
+    [
+     "p",
+     "Ndalo para barrierës vetëm nëse është tashmë e ulur dhe duhet për punën, me strehën e kuqe dhe dritat e korsisë ndezur, dritat e emergjencës dhe dritë rrotulluese, rrotat të kthyera, frenë dore, dukshmëri e lartë, jo më shumë se 20 minuta, duke punuar afër korsisë dhe nëse mundet pas barrierës. Përndryshe parko në hapësirat e parkimit dhe përdor procedurën e kalimit të korsive. Personeli i jashtëm duhet të autorizohet nga Drejtoria e Tronkut."
+    ],
+    [
+     "h",
+     "3. Vendosja, lëvizja dhe heqja e sinjalistikës"
+    ],
+    [
+     "p",
+     "Çdo aktivitet me dukshmëri nën 100 m (mjegull, borë, shi) është i ndaluar: nëse kushtet përkeqësohen, ndalo dhe hiq kantierin dhe sinjalistikën. Përjashtimet e vetme janë punimet urgjente për të hequr një rrezik më të rëndë, të njohura nga Drejtoria e Tronkut. Një kantier është «fiks» nëse nuk lëviz të paktën gjysmë dite, «në avancim» nëse lëviz me intervale, «me lëvizje të ngadaltë» nëse lëviz vazhdimisht me sinjalistikë të lëvizshme."
+    ],
+    [
+     "h",
+     "Miratimi i Sallës së Radios"
+    ],
+    [
+     "p",
+     "Kush instalon, lëviz ose heq sinjalistikën thërret gjithmonë Sallën e Radios dhe kërkon miratimin:"
+    ],
+    [
+     "ol",
+     [
+      "para se të hyjë në autostradë",
+      "në vend, para instalimit: vendi, ora, gjatësia, kohëzgjatja, lloji i sinjalistikës, mbylljet, firma, numri SIV; konfirmo përgjegjësin e sinjalistikës dhe telefonin e tij",
+      "në fund të vendosjes",
+      "para fillimit të heqjes",
+      "në fund të heqjes, duke konfirmuar pastrimin dhe mungesën e FOD"
+     ]
+    ],
+    [
+     "nota",
+     "Pa miratimin e Sallës së Radios është rreptësisht e ndaluar të fillosh vendosjen ose heqjen. Çdo ndryshim nga planifikimi duhet autorizuar nga Salla e Radios. Nëse heqja vonohet nga ora e autorizuar, përgjegjësi njofton menjëherë, jep orën e parashikuar dhe kërkon zgjatje. Për kantieret e lëvizshëm jepet GPS-i ose targa; nëse GPS-i nuk punon pozicionet jepen me telefon."
+    ],
+    [
+     "h",
+     "Kantieret fikse"
+    ],
+    [
+     "p",
+     "Sinjalistika përfshin: afrimin (punime, rreziqe të tjera, ngushtim korsish), pozicionin (koka mbylljeje me «kalim i detyrueshëm» dhe kufizim gjatësor me kone ose delineatorë) dhe fundin e kufizimit. Mjetet kanë në pjesën e pasme panelin «kalim i detyrueshëm për mjetet operative», drita me ndezje dhe, nëse ka, panelin e mesazheve të ndryshueshme të ndezur me piktogramin. Ekipi minimal: 4 punëtorë (3 vetëm për korsinë e emergjencës), maksimumi një i punësuar i ri në trajnim."
+    ],
+    [
+     "h",
+     "Marrja dhe mbajtja e tabelave"
+    ],
+    [
+     "li",
+     [
+      "shkarko vetëm në zona të kufizuara ose në buzën e djathtë",
+      "mos u përkul përtej vijës së korsisë së emergjencës, mos qëndro në ekuilibër mbi barrierë, mos hyr në korsinë e lëvizjes",
+      "merri tabelat nga ana e djathtë ose nga pas mjetit",
+      "ngarkoji tabelat sipas radhës së vendosjes",
+      "një tabelë në një kohë, me dy duar, ana reflektuese nga trafiku",
+      "tabela në anën e djathtë të trupit gjatë vendosjes, në të majtë gjatë heqjes (efekti i velit)",
+      "tabelat e mëdha nga dy veta, të shtrira, të dy përballë trafikut",
+      "kurrë dy objekte njëherësh gjatë kalimit (dy thasë, ose thes dhe tabelë)",
+      "karrexhatë me 4 korsi: mbyllet së pari korsia e lëvizjes"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_PREL_A"
+    ],
+    [
+     "img",
+     "sch:IO_PREL_B"
+    ],
+    [
+     "h",
+     "Tabela e parë dhe koka e mbylljes"
+    ],
+    [
+     "p",
+     "Kokat e mbylljes vendosen në pika të dukshme nga larg: kurrë pikërisht në fillim të punës, në kthesë të ngushtë, pas një gunge ose në daljen e tunelit; në këto raste zhvendosen më herët. Me një viadukt, nëse mundet, vendosen para tij. Para fillimit njofto Sallën e Radios dhe gjej saktë pikën e kokës për të shmangur marshin prapa. Vendos me trafik të pakët, një tabelë në një kohë, kurrë me shpinë nga trafiku. Tabela e parë është ajo më afër korsisë së emergjencës (mbyllja e korsisë së lëvizjes), ndarësit qendror (mbyllja e korsisë së parakalimit) ose korsisë tashmë të mbyllur (korsitë qendrore). Tabela e fundit vendoset kur mjetet janë tashmë të kanalizuara. Natën ose me dukshmëri të dobët ndiz menjëherë dritat e verdha. Mos ndalo pranë kokave të mbylljes."
+    ],
+    [
+     "h",
+     "Mjeti shtesë paralajmërues"
+    ],
+    [
+     "li",
+     [
+      "vetëm korsi emergjence: mjeti rreth 50 m nga tabela e parë, shoferi paralajmëron me flamur të paktën 150 m më përpara; ekip prej të paktën 3",
+      "mënyra A: mjeti ndjek ekipin në rreth 100 m, sinjalizuesi të paktën 100 m më përpara (200 m nga ekipi); vetëm nëse tabelat djathtas nuk e bllokojnë mjetin, edhe në marsh prapa gjatë heqjes",
+      "mënyra B: mjeti ndalon në korsinë e emergjencës rreth 200 m para llambave blitz dhe tabelave shtesë; një punëtor paralajmëron me flamur rreth 50 m pas mjetit që ndjek ekipin; shoferi pret në pozicion të mbrojtur konfirmimin e përgjegjësit të ekipit",
+      "pa korsi emergjence: mjeti në vendqëndrimin menjëherë para tabelës së parë, ndjek ekipin duke ndaluar në vendqëndrimet e ardhshme",
+      "në të dyja mënyrat ekip prej të paktën 4"
+     ]
+    ],
+    [
+     "h",
+     "Sekuenca me 2 ose 3 korsi dhe korsi emergjence"
+    ],
+    [
+     "ol",
+     [
+      "njofto Sallën e Radios dhe prit autorizimin (ajo ndez panelet)",
+      "ndalo mjetin me tabela në korsinë e emergjencës ku vendosen llambat blitz ose tabela e mirësjelljes",
+      "sinjalizuesi dhe mjeti shtesë paralajmërojnë",
+      "një llambë djathtas dhe një majtas: një punëtor kalon, tjetri vëzhgon trafikun",
+      "dy tabela punimesh, djathtas dhe majtas, me flamur deri te kalimi i fundit",
+      "tabelat e tjera djathtas dhe majtas me dy punëtorë, shoferi qëndron në mjet",
+      "përsërit për gjithë paralajmërimin e D.M. 10/07/2002",
+      "çoje mjetin te pika e kokës dhe shkarko gjithçka",
+      "instalo kokën me dy punëtorë; i treti qëndron në mjet",
+      "vendose mjetin pas kokës dhe vendos konet"
+     ]
+    ],
+    [
+     "p",
+     "Përgjegjësi mund të vendosë të vendosë së pari të gjitha tabelat djathtas, të mbyllë korsinë dhe vetëm pastaj të kalojë në buzën e majtë me trafikun të rregulluar me flamur. Me 3 korsi dhe mbylljen e korsisë së parë djathtas, paralajmërimi djathtas mund të përforcohet për të shmangur kalimin. Me 4 korsi mund të punohet nga karrexhata e kundërt me mbyllje të pjesshme, ose me kantier të lëvizshëm së pari majtas dhe pastaj djathtas (kurrë në të njëjtën kohë)."
+    ],
+    [
+     "h",
+     "Pa korsi emergjence"
+    ],
+    [
+     "p",
+     "Ekip prej të paktën 4. Nëse mundet, sinjalistika zhvendoset më herët ku ka korsi emergjence. Mjeti shtesë qëndron në vendqëndrim; një sinjalizues qëndron të paktën 200 m para tabelës së parë, në buzë, duke ndjekur ekipin në këmbë. Mjeti me tabela ka tabelën «kalim i detyrueshëm majtas»; dy punëtorë vendosin, shoferi nuk zbret kurrë. Ndërsa mbyllet korsia mjeti qëndron rreth 100 m para ngushtimit. Sinjalizimi me flamur vazhdon deri te kalimi i fundit; pastaj vendosen konet."
+    ],
+    [
+     "h",
+     "Devijimi në karrexhatën e kundërt"
+    ],
+    [
+     "p",
+     "Mbyllet korsia e parakalimit e karrexhatës së paprekur dhe përgatitet koka e rikthimit; pastaj mbyllen korsitë e karrexhatës me punime dhe përgatitet koka e devijimit, me tabelat nga profili deri në aktivizim. Për aktivizimin trafiku ngadalësohet me safety car (të autorizuar nga Policia), kthehen tabelat dhe zgjidhet momenti i duhur duke shmangur mjetet në pikën e rikthimit."
+    ],
+    [
+     "img",
+     "sch:IO_INVERS"
+    ],
+    [
+     "h",
+     "Kone, thasë, parkim dhe heqje"
+    ],
+    [
+     "li",
+     [
+      "kone: hyr në korsinë e parakalimit të mbyllur vetëm me shoferin, pajisjet dhe sinjali majtas ndezur; merri nga pas duke qëndruar brenda siluetës së mjetit; ndiq mjetin në këmbë brenda zonës së mbyllur; kurrë krah mjetit nga ana e trafikut",
+      "thasë: menjëherë, vetëm mbi këmbalec, duke qëndruar pranë tabelës derisa të zavorrohet, kurrë materiale të tjera",
+      "parkim: mjetet qëndrojnë brenda zonës së kufizuar për të mbrojtur punëtorët",
+      "heqje: radhë e kundërt, nga fundi i kantierit; shoferi e sheh gjithmonë punëtorin në këmbë me pasqyra ose kamerë dhe ndalon menjëherë nëse e humbet nga sytë"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_CONI_A"
+    ],
+    [
+     "img",
+     "sch:IO_CONI_B"
+    ],
+    [
+     "p",
+     "Me korsi emergjence: konet dhe tabelat mblidhen duke shkuar prapa drejt kokës së mbylljes; pas heqjes së dritave sekuenciale mjeti kalon në korsinë e emergjencës (nga korsia e parakalimit në momentin e duhur, në drejtimin e trafikut); koka mblidhet duke kaluar sipas rregullave; pastaj, me marsh prapa në korsinë e emergjencës duke mbajtur rreptësisht djathtas, mblidhet pjesa tjetër. Nga koka e mbylljes e tutje paralajmërojnë një sinjalizues të paktën 200 m përpara dhe mjeti shtesë. Pa korsi emergjence: konet dhe koka hiqen me mjetin ende në korsinë e mbyllur, pastaj mjeti bën xhiron dhe heq paralajmërimin në drejtimin e trafikut."
+    ],
+    [
+     "h",
+     "Kantiere në avancim dhe me lëvizje të ngadaltë"
+    ],
+    [
+     "li",
+     [
+      "paralajmërim mbi rimorkio të lëvizshme; pa korsi emergjence duhen zona të sigurta për t'i ndaluar (vendqëndrime, zona me vija, korsi përshpejtimi ose ngadalësimi), duke ruajtur distancat e skemës",
+      "punëtorë në këmbë vetëm nëse është e domosdoshme: brenda zonës së kufizuar, rreth 50 m pas mjetit të punës, të mbrojtur nga silueta e tij, ose midis dy mjeteve mbrojtëse (50-100 m), kurrë midis barrierës dhe mjetit të punës",
+      "kalo në korsinë e parakalimit vetëm pa trafik; nëse trafiku nuk lejon ose mjeti nuk kalon 60 km/h duhet safety car",
+      "mjet nën 60 km/h në tunele ose viadukte: i transportuar me rimorkio ose me mjet mbrojtës",
+      "rampë nyjeje me dy kahe: dy rregullues me paleta të kuqe dhe jeshile, një për kah, të koordinuar"
+     ]
+    ],
+    [
+     "h",
+     "4. Situata emergjence"
+    ],
+    [
+     "p",
+     "Emergjenca është një ngjarje (aksident, rrezik, mot i keq) që prek sigurinë dhe rrjedhshmërinë e trafikut."
+    ],
+    [
+     "li",
+     [
+      "kthim në karrexhatë: vetëm për emergjenca ose me borë, me lejen, nëse ka hapësirë në ndarësin qendror; në dy kohë: korsia e parakalimit, ndalim i plotë në kalimin midis karrexhatave paralel me rrugën, pastaj në korsinë e emergjencës kur trafiku është larg dhe futje me sinjal majtas",
+      "kundër drejtimit: vetëm nëse është e domosdoshme, me trafik të bllokuar, pas autorizimit të Sallës së Radios, ngadalë, duke mbajtur djathtas",
+      "ndalimi: preferueshëm në vendqëndrim ose në korsinë e emergjencës; me trafik të ngadalësuar ose të ndaluar edhe në korsinë e ngjarjes",
+      "pa korsi emergjence dhe pa vendqëndrim brenda rreth 500 m: njofto Sallën e Radios, ndalo rreth 50 m para ngjarjes, rrotat nga buza, paralajmëro me flamur të paktën 200 m përpara (në korsinë e parakalimit vetëm nëse është e sigurt), mbyll zonën me fishekë dritash ose sinjalistikë të lehtësuar",
+      "ngjarje në korsi tjetër nga ajo e lëvizjes me trafik të pangadalësuar: ekip i dytë ose safety car; ndërsa pret paralajmëro nga vendqëndrimi",
+      "tunel pa korsi emergjence me trafik të ngadalësuar ose të ndaluar: flamur të paktën 200 m përpara dhe para hyrjes, mjeti rreth 50 m; me trafik të pangadalësuar ekip i dytë ose safety car",
+      "në këmbë në tunel: vetëm me trafik të ngadalësuar ose të ndaluar, në rresht një nga një, me llambë të verdhë, në trotuar ose brenda vijës anësore"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERM_NOEM"
+    ],
+    [
+     "p",
+     "Sinjalistikë emergjence (të paktën 2 punëtorë): njofto Sallën e Radios dhe prit autorizimin; mjeti me të gjitha pajisjet të paktën 200 m nga ngjarja; njëri paralajmëron me flamur të paktën 200 m përpara, tjetri kontrollon ngjarjen; thirr ndihmën dhe Policinë përmes Sallës së Radios. Sinjalistika urgjente (mjete me drita, «rreziqe të tjera», disa kone, fishekë dritash) zëvendësohet shpejt me sinjalistikë të lehtësuar dhe, nëse rreziku zgjat më shumë se disa orë (maksimumi 6-8), me sinjalistikë të plotë si kantier fiks. Paralajmërimi i lehtësuar në emergjencë vendoset vetëm në buzën e djathtë."
+    ],
+    [
+     "h",
+     "5. Operatori i shfrytëzimit vetëm"
+    ],
+    [
+     "li",
+     [
+      "mjet me drita rrotulluese, shigjeta me dritë dhe panel mesazhesh të ndryshueshme",
+      "kompjuteri i bordit vetëm në fillim dhe fund të turnit ose jashtë karrexhatës",
+      "njofto gjithmonë Sallën e Radios për fillimin dhe fundin e çdo pune që kërkon zbritje",
+      "zbrit gjithmonë me flamur, radio portative dhe celular",
+      "vetëm një xhiro patrullimi, pastaj prit në vendet e treguara; punë të vogla vetëm gjatë pritjeve dhe që mund të ndërpriten",
+      "kurrë mirëmbajtje e planifikuar në karrexhatë"
+     ]
+    ],
+    [
+     "h",
+     "Ngjarje në korsitë e trafikut me korsi emergjence"
+    ],
+    [
+     "ol",
+     [
+      "nëse ka tashmë radhë, sinjalizo së pari radhën",
+      "ndiz dritat rrotulluese, ngadalëso, hyr në korsinë e emergjencës me shigjetën e kalimit majtas",
+      "rreth 50 km/h ndiz panelin",
+      "ndalo në buzën e djathtë rreth 200 m para ngjarjes, rrotat të kthyera djathtas, sinjalizuesi automatik ndezur",
+      "njofto Sallën e Radios dhe shiko në pasqyra",
+      "zbrit djathtas (ose majtas duke parë trafikun) me radio, telefon dhe flamur",
+      "ec rreth 50 m dhe qëndro në pozicion të mbrojtur nga mjeti, jo pikërisht ngjitur me të",
+      "paralajmëro me flamur derisa të arrijë Policia ose një mjet i dytë",
+      "hyr në korsi vetëm me trafik plotësisht të ndaluar dhe nëse është e domosdoshme"
+     ]
+    ],
+    [
+     "p",
+     "Pa korsi emergjence: kërko një vendqëndrim ose hapësirë në 500 m e mëparshme, ndiz panelin rreth 50 km/h, kërko Policinë (gjithmonë në rast aksidenti) ose një mjet të dytë dhe paralajmëro nga vendqëndrimi. Nëse nuk ka fare hapësirë dhe ka një ngjarje të rëndë të pasinjalizuar në pikë mirë të dukshme: korsia më e afërt me ngjarjen, shigjeta e drejtimit të detyrueshëm drejt korsive të lira, ndalim rreth 50 m përpara, rrotat nga buza më e afërt, zbrit në anën e kundërt të trafikut. Përndryshe shko deri te nyja e ardhshme, kthehu nga drejtimi i kundërt dhe prit udhëzime para ngjarjes."
+    ],
+    [
+     "p",
+     "Në tunel pa korsi emergjence me trafik të ndaluar ose në radhë: ndalo para tubit të tunelit dhe paralajmëro; me trafik të ngadalësuar dhe asnjë emergjencë të njohur vazhdo normalisht. Me rrezik zjarri ose derdhjeje: njofto Sallën e Radios dhe paralajmëro pa hyrë; nëse e gjen brenda, ndalo, ndiz gjithçka, njofto, zbrit në anën e kundërt të trafikut dhe dil në këmbë duke ndjekur shenjat ose kundër drejtimit të trafikut. Pajisjet e mjetit për operatorin vetëm: radio portative, celular, pajisje «njeri në tokë»."
+    ],
+    [
+     "h",
+     "9.1 Pertinencat e shërbimit"
+    ],
+    [
+     "p",
+     "Janë zonat e shërbimit, parkimet, rrugët dhe oborret e ndërtesave të shfrytëzimit. Nuk janë pertinenca korsitë e përshpejtimit dhe ngadalësimit, nyjet, sheshet e pagesës dhe kryqëzimet me rrugët publike: kush ka vetëm autorizimin për pertinencat nuk mund të punojë aty."
+    ],
+    [
+     "li",
+     [
+      "PMP minimale: dukshmëri e lartë klasi 3 dhe këpucë mbrojtëse; për mirëmbajtje dhe riparime edhe helmetë dhe syze ose vizore",
+      "mjete për shërbime lëvizëse: dritë e verdhë me ndezje, alarm marshi prapa, kamerë e pasme",
+      "mjete mirëmbajtjeje: dritë e verdhë, flamur, kone, tabelë punimesh portative, panel «kalim i detyrueshëm»; mbi 20 minuta panel, tabelë punimesh dhe kone",
+      "lëvizje në kah të kundërt: dritë rrotulluese ndezur, pranë buzës, ngadalë (zakonisht 30 km/h), me dukshmëri të mirë ose një koleg me flamur; kurrë në korsitë «përballë zonës»",
+      "në këmbë: në shtigjet për këmbësorë; në parkime shiko me kujdes, vendos pajisjet të paktën 5 m drejt mjeteve që vijnë, puno përballë tyre",
+      "punë në një pikë mbi 20 minuta: duhet një kantier i planifikuar"
+     ]
+    ],
+    [
+     "h",
+     "9.2 Mallrat e rrezikshme"
+    ],
+    [
+     "p",
+     "Klasat ADR: 1 lëndë plasëse; 2 gaze; 3 lëngje të ndezshme; 4.1 lëndë të ngurta të ndezshme; 4.2 ndezje spontane; 4.3 lëshojnë gaze të ndezshme me ujin; 5.1 oksiduese; 5.2 perokside organike; 6.1 toksike; 6.2 infektive; 7 radioaktive; 8 korrozive; 9 të rrezikshme të ndryshme."
+    ],
+    [
+     "p",
+     "Cisternat dhe kontejnerët mbi 3.000 litra kanë tabela portokalli përpara dhe prapa: sipër numri i rrezikut (Kemler, 2 ose 3 shifra), poshtë numri OKB i substancës (4 shifra). Shembull: 33 / 1203 = lëng shumë i ndezshëm, benzinë. Tabelat mbeten edhe në cisternat bosh të papastruara."
+    ],
+    [
+     "li",
+     [
+      "2 lëshim gazi",
+      "3 ndezshmëria e lëngjeve dhe gazeve",
+      "4 ndezshmëria e lëndëve të ngurta",
+      "5 oksidim (ushqen zjarrin)",
+      "6 toksicitet ose infeksion",
+      "7 radioaktivitet",
+      "8 korrozivitet",
+      "9 rrezik reagimi të dhunshëm spontan",
+      "shifër e dyfishuar: rrezik më i fortë (33, 66, 88)",
+      "0: rreziku tregohet nga një shifër e vetme (30, 60, 80)",
+      "X përpara: reagon rrezikshëm me ujin; ujë vetëm me miratimin e ekspertëve"
+     ]
+    ]
+   ]
+  },
+  "ASPI-DISC": {
+   "t": "Disiplinari për instalimin, drejtimin dhe heqjen e kantiereve – rev. 03",
+   "st": "Autostrade per l'Italia, manual operativ i 06/08/2025: kapitujt 3-10 (rregulla për firmat dhe kantieret)",
+   "b": [
+    [
+     "p",
+     "Disiplinari zbatohet për të gjitha firmat që punojnë në rrjetin e Autostrade per l'Italia, së bashku me D.M. 10/07/2002 dhe kapitullin 3 të Udhëzimeve operative për sigurinë e operatorit në rrugë. Skemat e sinjalistikës bashkëngjitur (kantiere fikse, të lëvizshme dhe në tunel) janë pjesë e tij; rregullat e sjelljes së Udhëzimeve operative nuk mund të shmangen."
+    ],
+    [
+     "h",
+     "3. Mbikëqyrja, sjellja, manovrat dhe mjetet e punës"
+    ],
+    [
+     "h",
+     "3.1 Mbikëqyrja e kantierit"
+    ],
+    [
+     "p",
+     "Për çdo kantier, gjatë orarit të punës, firma siguron praninë e vazhdueshme të një referenti që komunikon me Sallën e Radios (CRI). Emri dhe telefoni i jepen paraprakisht Drejtorisë së Tronkut. Referenti është gjithmonë i gjetshëm dhe në vend gjatë instalimit, punës dhe heqjes, dhe ka me vete dokumentet dhe autorizimet (porosinë, autorizimin për vendosjen e kantierit dhe për depozitimin e përkohshëm)."
+    ],
+    [
+     "h",
+     "3.2 Rregullat e sjelljes në kantiere"
+    ],
+    [
+     "p",
+     "Nga fundi i vendosjes deri në fillim të heqjes punohet vetëm brenda zonave të kufizuara të mbyllura për trafikun; hyhet dhe dilet vetëm kur duhet dhe siç parashikojnë Udhëzimet operative. Tabelat e rrëzuara, të dëmtuara ose që nuk punojnë rivendosen sipas Udhëzimeve operative. Firma i transporton punëtorët në kantier dhe prapa: biçikletat, motorçikletat dhe mjetet e tjera të ndaluara në autostradë janë të ndaluara, përveç mjeteve të punës brenda kantierit."
+    ],
+    [
+     "p",
+     "Edhe me lejen e autorizimit të manovrave është rreptësisht e ndaluar:"
+    ],
+    [
+     "li",
+     [
+      "të përdorësh mjete pa pajisjet minimale të sigurisë të kapitullit 4",
+      "të ndalosh, qoftë edhe për një çast, jashtë zonave të kufizuara, përveç rasteve të Udhëzimeve operative",
+      "të qëndrosh në zona me vija, para degëzimeve ose në korsitë e ngadalësimit ose përshpejtimit",
+      "të ecësh me marsh prapa jashtë kantiereve të kufizuara; nëse duhet, vetëm në korsinë e emergjencës dhe me autorizimin e Drejtorisë së Tronkut",
+      "të bësh kthim mbrapsht midis karrexhatave: dil në stacionin e ardhshëm dhe kthehu nga drejtimi i kundërt"
+     ]
+    ],
+    [
+     "p",
+     "Hipja dhe zbritja e personave, ngarkimi dhe shkarkimi, hapja e dyerve dhe kapakëve, by-bridge-t dhe krahu i platformës ngritëse (PLE) bëhen vetëm brenda zonës së punës të kufizuar, pa zënë kurrë korsitë e hapura qoftë edhe për pak. Në fund të punës pjesa dorëzohet e lirë dhe e pastër; përndryshe Shoqëria pastron dhe ia ngarkon kostot firmës. Firma hap dhe mbyll si duhet kalimet e përdorura për devijimet; çdo problem i komunikohet Sallës së Radios dhe me raport fotografik te RUP, DL, CSE dhe DEC."
+    ],
+    [
+     "h",
+     "3.3 Lëvizja dhe parkimi i mjeteve"
+    ],
+    [
+     "li",
+     [
+      "gjatë lëvizjes nuk përdoren funksionet e punës dhe pajisjet",
+      "makineritë e punës, me kërkesat e nenit 114 të Kodit Rrugor dhe autorizimin me shkrim të Drejtorisë së Tronkut, lëvizin vetëm në korsinë e emergjencës dhe vetëm nëse ajo i përmban plotësisht",
+      "nuk duhet nëse lëvizin në të njëjtën skemë kantieri të lëvizshëm të autorizuar (makineri pune dhe bujqësore: maksimumi 40 km/h)",
+      "mjetet me përmasa ose peshë jashtë standardit ndjekin rregullat e transporteve të jashtëzakonshme"
+     ]
+    ],
+    [
+     "p",
+     "Në kantieret fikse, midis turneve, makineritë, mjetet dhe materialet parkohen: në zona të jashtme ose në parkime të mbyllura për kantierin dhe të autorizuara; në vendqëndrime emergjence të mbyllura sipas skemës, duke mbuluar tabelat e vendqëndrimit; në pika të tjera të zonës së kantierit vetëm nëse nuk ka alternativa dhe në marrëveshje me Drejtorinë e Tronkut. Në kantieret ditore që hiqen në fund të turnit parkimi është jashtë karrexhatës; përndryshe, me autorizim me shkrim, në parkime ose në një vendqëndrim të mbyllur."
+    ],
+    [
+     "h",
+     "4. Pajisjet minimale të mjeteve të kantierit"
+    ],
+    [
+     "li",
+     [
+      "mjete vetëm për persona: të paktën një dritë e verdhë me ndezje e dukshme nga çdo anë",
+      "mjete me karroceri: të paktën 4 drita stroboskopike ose LED, 2 përpara mbi kabinë dhe 2 prapa",
+      "makineri pune: dy drita të verdha me ndezje",
+      "tabela «kalim i detyrueshëm për mjetet operative» (fig. II 398) me shigjetën nga ana e kalimit, që mund të plotësohet me 2 drita me ndezje LED qelibar 200 mm",
+      "mjetet e kantiereve në avancim ose me lëvizje të ngadaltë me punëtorë në këmbë: 3 llamba LED qelibar fikse në anën e ekspozuar, të ndezura ditë e natë",
+      "të gjitha mjetet e vendosjes dhe heqjes: panel mesazhesh të ndryshueshme i ndezur me «punime» ose «punëtorë në punë»",
+      "mjetet 35 q e sipër për vendosje dhe heqje: kamerë e pasme"
+     ]
+    ],
+    [
+     "h",
+     "5. Parandalimi dhe menaxhimi i FOD"
+    ],
+    [
+     "p",
+     "FOD (Foreign Object Debris) janë objekte kantieri të lëna pas heqjes: bulona, distancues, material gërmimi, copa betoni, gurë, ambalazhe, bateri, llamba dhe pjesë tabelash. Gjenden pranë korsive, në bazën e barrierave, në zona me vija, në trotuare, midis barrierave, në skarpata, mbi New Jersey dhe në ulluqet e tuneleve. Janë rrezik për trafikun dhe për kë është poshtë, për shembull nën një viadukt."
+    ],
+    [
+     "li",
+     [
+      "para ose gjatë instalimit: çdo FOD sinjalizohet menjëherë te Salla e Radios dhe me shkrim te Përgjegjësi i Shfrytëzimit",
+      "kantier aktiv: materiale në zona të kufizuara, të qëndrueshme, në kontejnerë, larg materialeve me të cilat mund të reagojnë; depozitim me sisteme mbajtëse (sidomos në ura dhe viadukte)",
+      "është e ndaluar të vendosësh çdo objekt mbi barriera, mure, New Jersey, parmakë dhe rrethime",
+      "në heqje përgjegjësi i firmës kontrollon mungesën e FOD dhe ia konfirmon Sallës së Radios, që e regjistron",
+      "në tunel pastrohen edhe trotuaret, kanalet, ulluqet dhe by-pass-et, dhe për punimet në lartësi shufrat dhe impiantet",
+      "në rast rikonfigurimi kontrollo edhe që nuk ka punëtorë ose mjete në korsitë për t'u rihapur"
+     ]
+    ],
+    [
+     "img",
+     "sch:FOD_1N"
+    ],
+    [
+     "img",
+     "sch:FOD_1S"
+    ],
+    [
+     "nota",
+     "FOD të gjetura pas heqjes për faj të firmës: kontestim formal, pastrim me shpenzimet e firmës, përgjegjësi për dëmet ndaj të tretëve dhe tërheqje e autorizimit të manovrave për përgjegjësin dhe punëtorët e kantierit."
+    ],
+    [
+     "h",
+     "6. Sinjalistika"
+    ],
+    [
+     "h",
+     "6.1 Karakteristikat"
+    ],
+    [
+     "li",
+     [
+      "tabela me film mikroprizmatik klasi 2 e lartë; e verdhë fluoreshente-reflektuese",
+      "llamba: të kuqe fikse për «punime» dhe «barrierë normale»; të verdha për tabelat e veçanta; të verdha me intensitet të lartë për impiantet sekuenciale; projektorë të verdhë me ndezje për paralajmërimin",
+      "pajisje të miratuara nga Ministria",
+      "llambat mbi tabelë, pa ia mbuluar faqen; buza e poshtme e tabelave të paktën 60 cm nga toka (përveç kantiereve të lëvizshëm dhe tabelave të larta të korsive)",
+      "tabela të zavorruara me thasë rëre; blloqet e betonit, shufrat, profilet ose materialet e tjera të ngurta janë të ndaluara",
+      "mbi 2 ditë: delineatorë fleksibël të ankoruar në vend të koneve",
+      "devijime në tunel ose pa korsi emergjence: delineatorë për çdo kohëzgjatje (kone vetëm në emergjencë)",
+      "kone ose delineatorë çdo 12 m",
+      "mbi 7 ditë: shenja rrugore të përkohshme kundër rrëshqitjes, të larta jo më shumë se 5 mm"
+     ]
+    ],
+    [
+     "h",
+     "6.2 Mirëmbajtja dhe mbikëqyrja"
+    ],
+    [
+     "p",
+     "Tabelat e përhershme në kontradiktë me kantierin mbulohen me panele ose pëlhura të zeza ose gri të errët, të fiksuara mirë, dhe zbulohen në fund të punës. Tabelat dhe dritat mbahen të pastra dhe funksionale; në kantieret mbi 7 ditë përdoren bateri më të mëdha, panele diellore ose rrymë nga rrjeti. Elementet e dëmtuara (tabela të përkulura ose të pista, kone të nxira, llamba të dobëta) zëvendësohen menjëherë."
+    ],
+    [
+     "li",
+     [
+      "gjatë punës mbikëqyrjen e bën personeli i kantierit, nëse është i mjaftueshëm; përndryshe personel i dedikuar",
+      "gjatë pushimeve: personel i dedikuar i firmës ose një roje",
+      "kontroll i vazhdueshëm i pozicionit dhe orientimit të tabelave dhe rivendosje e menjëhershme nëse rrëzohen ose lëvizin",
+      "pastrimi i tabelave, edhe me borë",
+      "drita gjithmonë funksionale: bateri, llamba, sinkronizimi i kokave të mbylljes",
+      "në rast aksidenti në kantier: të dhënat e mjetit dhe shoferit dhe njoftim te Drejtoria e Tronkut",
+      "lëvizje e përkohshme e sinjalistikës për transporte të jashtëzakonshme, me kërkesë, dhe rivendosje"
+     ]
+    ],
+    [
+     "h",
+     "7. Kantieret fikse"
+    ],
+    [
+     "p",
+     "Përgjegjësi i kantierit njofton Sallën e Radios, ndërsa ndodhin: hyrjen e ekipeve në autostradë, fillimin e vendosjes, fundin e vendosjes, fillimin e heqjes, fundin e heqjes. Kështu Salla e Radios përdor panelet e mesazheve të ndryshueshme."
+    ],
+    [
+     "li",
+     [
+      "mbyllje e të paktën një korsie, mbi 7 ditë, me punëtorë dhe një korsi emergjence që mund ta përmbajë: rimorkio me tabelën fig. II 400 dhe 6 llamba LED 300 mm",
+      "eventualisht panel informues të paktën 3 m² pas kokës së parë, me kërkesë të Drejtorisë së Tronkut",
+      "radhë: paralajmërim me mjete ose rimorkio me panele me dritë; flamuri vetëm për situata të papritura ose urgjente",
+      "devijim në karrexhatën e kundërt: tabela rikthimi (me distancën) dhe dy kahesh (me gjatësinë) të përsëritura; mbi 7 ditë delineatorë çdo 6 m në pjesën me dy kahe",
+      "kontrolli i mjeteve mbi 7,5 t me borë: tabela e parë «rreziqe të tjera» me panel plotësues"
+     ]
+    ],
+    [
+     "h",
+     "7.3 Kokat e mbylljes"
+    ],
+    [
+     "p",
+     "Mbyllja e korsisë së emergjencës mbi 2 ditë: diagonale rreth 50 m (tabela A nga 2 deri në 7 ditë; tabela B mbi 7 ditë, me llambat e shtyllave me ndezje sinkrone dhe jo sekuenciale). Nëse mbyllja është për punime, tabelës «punime» i paraprin rreth 100 m një tabelë e përbërë paralajmëruese."
+    ],
+    [
+     "img",
+     "sch:EM_TEST_A"
+    ],
+    [
+     "img",
+     "sch:EM_TEST_B"
+    ],
+    [
+     "p",
+     "Mbyllja e korsive të trafikut dhe devijimet sipas skemave bashkëngjitur. Mbi 7 ditë me punëtorë të pambrojtur nga New Jersey: rimorkio fig. II 401 brenda zonës pas kokës së parë (jo nëse korsia e mbyllur rihapet për të hequr radhët). Devijime me degëzim: kujdes maksimal në sinkronizimin e dritave sekuenciale dhe në kontrolle, sidomos natën. Ngushtime korsish dhe devijime mbi 7 ditë me punëtorë: pajisje ngadalësimi me efekt zanor para kokave, me urdhëresë."
+    ],
+    [
+     "h",
+     "7.4 Mbyllja e stacioneve të daljes"
+    ],
+    [
+     "p",
+     "Para daljes së fundit të hapur vendoset një tabelë të paktën 135x200 cm me emrin e stacionit të mbyllur dhe oraret e mbylljes dhe rihapjes."
+    ],
+    [
+     "h",
+     "7.5 Mbrojtja dhe ndriçimi i zonave të punës"
+    ],
+    [
+     "p",
+     "Punëtorët në një pikë të kufizuar (fuga, platformë, gropa) punojnë pas një mjeti të paktën 180 q të zavorruar në 160 q efektive, me drita rrotulluese të verdha dhe tabelën fig. II 398, jo më shumë se 50 m nga zona e punës. Me vetëm korsinë e emergjencës të mbyllur dhe një mjet që nuk hyn plotësisht: të paktën 60 q i zavorruar në 50 q. Zavorra nuk duhet të jetë e shkrifët ose e rrezikshme në përplasje. Midis fundit të kokës dhe zonës së punës lër, nëse mundet, të paktën 150 m, dhe mos ndalo aty. Natën zonat e punës ndriçohen: drita duhet të ndriçojë punëtorët dhe mjetet pa verbuar trafikun."
+    ],
+    [
+     "h",
+     "7.6 Kontrolli i shpejtësisë"
+    ],
+    [
+     "p",
+     "Ngushtime korsish ose devijime mbi 2 ditë me punëtorë: pajisje parandaluese e shpejtësisë me matës radar në buzën e djathtë, brenda ngushtimeve. Në marrëveshje me Policinë mund të përdoren kabina të lëvizshme kontrolli të shpejtësisë, të paraprira nga tabela «kontroll elektronik i shpejtësisë»."
+    ],
+    [
+     "h",
+     "8. Kantieret e lëvizshëm"
+    ],
+    [
+     "li",
+     [
+      "«me lëvizje të ngadaltë»: punë e vazhdueshme, shpejtësi konstante, punëtorë në këmbë vetëm rastësisht; në këtë rast të gjitha mjetet kanë 3 dritat fikse nga ana e trafikut",
+      "«në avancim»: punë e ndërprerë ose me punëtorë në këmbë; kufizim me kone përgjatë buzës së korsisë së zënë; për punime në buzën e djathtë mund të përdoren dritat fikse të mjeteve, me zonën e punës gjithmonë midis sinjalit mbrojtës dhe mjetit të punës pasues",
+      "mjete paralajmëruese: kamionë me fig. II 400 ose fig. II 399/a; mjete mbrojtëse: kamionë me fig. II 401"
+     ]
+    ],
+    [
+     "p",
+     "Salla e Radios përditëson panelet me GPS-in e dhënë nga ASPI, të instaluar dhe ndezur në mjetin e parë paralajmërues. Përgjegjësi komunikon gjithsesi hyrjen në autostradë, aktivizimin dhe fundin e punës; me GPS të prishur njofton Përgjegjësin Teknik dhe, nëse autorizohet, i komunikon pozicionet me telefon."
+    ],
+    [
+     "h",
+     "8.2 Mjetet paralajmëruese"
+    ],
+    [
+     "li",
+     [
+      "sinjal i lëvizshëm paralajmërues fig. II 400 (korsi emergjence standarde) me 6 drita sekuenciale; parasinjal fig. II 399/a (korsi emergjence e ngushtë) me 5 drita; flamur elektromekanik në cepin e sipërm nga trafiku",
+      "punime në korsitë e majta: flamuri elektromekanik i fikur dhe dritat me ndezje sinkrone, jo drejtuese",
+      "korsi emergjence standarde: kamion të paktën 60 q; korsi emergjence e ngushtë: të paktën 35 q",
+      "mjeti nuk del kurrë përtej vijës anësore të djathtë",
+      "mjeti i parë në korsinë e emergjencës ka amortizues goditjesh të miratuar, nëse hyn dhe është i përputhshëm"
+     ]
+    ],
+    [
+     "h",
+     "8.3 Mjetet mbrojtëse"
+    ],
+    [
+     "li",
+     [
+      "sinjali i parë mbrojtës: kamion të paktën 180 q i zavorruar në 160 q efektive, me amortizues goditjesh të miratuar kur është në një korsi trafiku",
+      "sinjali i dytë mbrojtës (mjete ose pajisje speciale): të paktën 120 q i zavorruar në 100 q efektive, ose vetë mjeti special nëse është të paktën 180 q, ose 120 q me amortizues goditjesh, me fig. II 401 dhe drita rrotulluese",
+      "amortizues goditjesh me 6 llamba LED qelibar poshtë",
+      "me punëtorë në këmbë: 3 drita LED fikse në anën e ekspozuar, ditë e natë"
+     ]
+    ],
+    [
+     "h",
+     "8.4 Korsia e emergjencës që mungon në pjesë"
+    ],
+    [
+     "p",
+     "Punohet vetëm nëse sinjalet paralajmëruese dhe mbrojtëse shihen gjithmonë mes tyre. Pjesë të shkurtra pa korsi emergjence (ura, viadukte): mjetet paralajmëruese ndalojnë para dhe presin derisa mjetet e punës dhe mbrojtëse të kenë kaluar pjesën, pastaj rindërtojnë skemën. Ndërprerje të shpeshta: nuk përdoren skemat vetëm për korsinë e emergjencës, por ato që mbyllin korsinë e parë të lëvizjes."
+    ],
+    [
+     "h",
+     "8.5 Kantiere të lëvizshëm në tunel"
+    ],
+    [
+     "p",
+     "Me korsi emergjence përdoren skemat e rrugës së hapur; sinjalet shigjetë/kryq tregojnë korsitë e mbyllura. Pa korsi emergjence vetëm skemat specifike: tabela fikse të kufirit të shpejtësisë dhe ndalimit të parakalimit para hyrjes (të përsëritura brenda mbi 2.000 m), mjete gjithmonë të dukshme mes tyre, të gjitha mjetet me dritat LED të ndezura në anën nga trafiku."
+    ],
+    [
+     "h",
+     "9. Punime në korsitë e ngadalësimit dhe në rampa"
+    ],
+    [
+     "p",
+     "Vendoset një tabelë paralajmëruese në fillim të korsisë së ngadalësimit, e përsëritur më afër zonës së punës nëse dukshmëria është e dobët."
+    ],
+    [
+     "h",
+     "10. Veprime korrigjuese dhe sanksione"
+    ],
+    [
+     "li",
+     [
+      "pezullim i menjëhershëm i aktiviteteve",
+      "heqja e kantierit",
+      "tërheqje e përkohshme ose e përhershme e autorizimeve, vetëm të përgjegjësve ose të gjithë firmës",
+      "zëvendësimi i personelit përgjegjës",
+      "rivendosja e sinjalistikës me shpenzimet e firmës",
+      "penalitete kontraktuale",
+      "zgjidhja e kontratës"
+     ]
+    ]
+   ]
   }
  }
 }

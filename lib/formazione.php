@@ -19,7 +19,8 @@ const FI_RTL = ['ar', 'ur'];
 /** Argomenti: codice => [scheda, colore]. L'ordine è quello delle schede e del test. */
 const FI_ARGOMENTI = ['dpi' => ['FI-01', '#f39200'], 'cri' => ['FI-02', '#1565c0'], 'mezzo' => ['FI-03', '#6a4c93'], 'piedi' => ['FI-04', '#c62828'], 'bandiera' => ['FI-05', '#ef6c00'],
     'posa' => ['FI-06', '#2e7d32'], 'rimozione' => ['FI-07', '#00838f'], 'protezione' => ['FI-08', '#455a64'], 'notte' => ['FI-09', '#283593'], 'galleria' => ['FI-10', '#5d4037'],
-    'piste' => ['FI-11', '#ad1457'], 'banchina' => ['FI-12', '#558b2f'], 'schemi' => ['FI-13', '#0277bd']];
+    'piste' => ['FI-11', '#ad1457'], 'banchina' => ['FI-12', '#558b2f'], 'schemi' => ['FI-13', '#0277bd'],
+    'mobili' => ['FI-14', '#e65100'], 'ordine' => ['FI-15', '#6d4c41']];   // v207: cantieri mobili; cantiere in ordine (FOD, ricovero mezzi, vigilanza)
 const FI_DOMANDE = 20;       // domande del test (v206: 20, con immagini e livelli)
 const FI_MAX_BASE = 4;       // al massimo 4 domande di livello 1 (base) per test
 const FI_MIN_IMG = 6;        // almeno 6 domande con immagine (schemi, situazioni, cartelli)
@@ -50,6 +51,7 @@ function fi_tabelle(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS fi_refresh_part (evento_id INT NOT NULL, dipendente_id INT NOT NULL, esito VARCHAR(12) NOT NULL DEFAULT '', note VARCHAR(255) NOT NULL DEFAULT '',
         PRIMARY KEY (evento_id, dipendente_id), KEY k_firp_dip (dipendente_id),
         CONSTRAINT fk_firp_ev FOREIGN KEY (evento_id) REFERENCES fi_refresh(evento_id) ON DELETE CASCADE, CONSTRAINT fk_firp_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
+    fi_domande_tabella($pdo, $T);
     // funzioni dell'app: test e materiale per caposquadra e operai; docente del refresh nessuno (si assegna dai permessi)
     $ins = $pdo->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
     foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $ds) {
@@ -63,6 +65,16 @@ function fi_tabelle(PDO $pdo, string $T): void
 }
 
 /** Categoria «Formazione interna» (sotto «Sicurezza» della divisione; creata se manca). */
+/** v207 (schema 129): domande modificate o aggiunte dal gestionale. Le domande del programma sono in lib/modelli/formazione_<lingua>.json;
+ *  una riga con lo stesso id le sostituisce (testi, livello, immagine, attiva), una riga con id nuovo (argomento + numero da 901) le aggiunge.
+ *  testi = {lingua: [domanda, giusta, errata, errata, spiegazione]}: le lingue presenti sono quelle in cui la domanda si può proporre. */
+function fi_domande_tabella(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS fi_domande (id VARCHAR(20) NOT NULL PRIMARY KEY, argomento VARCHAR(20) NOT NULL, livello TINYINT NOT NULL DEFAULT 2, img VARCHAR(50) NOT NULL DEFAULT '',
+        attiva TINYINT(1) NOT NULL DEFAULT 1, testi MEDIUMTEXT NULL, modificato DATETIME NOT NULL, modificato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_fid_arg (argomento),
+        CONSTRAINT ck_fid_liv CHECK (livello BETWEEN 1 AND 3), CONSTRAINT ck_fid_testi CHECK (testi IS NULL OR JSON_VALID(testi))) $T");
+}
+
 function fi_categoria(int $div, ?PDO $pdo = null): int
 {
     $pdo ??= db();
@@ -112,14 +124,101 @@ function fi_lingua_dip(array $d): string
     $st = db()->prepare('SELECT lingua FROM cittadinanze_lingue WHERE cittadinanza_id = ?'); $st->execute([(int)$d['cittadinanza_id']]); $l = (string)$st->fetchColumn();
     return in_array($l, FI_LINGUE, true) ? $l : ($l !== '' && $l !== 'it' ? 'en' : 'it');
 }
+/** Testi di una lingua così come sono nel file (senza il ripiego sull'italiano). */
+function fi_file_lingua(string $l): array
+{
+    static $c = [];
+    return $c[$l] ??= (is_file($f = __DIR__ . "/modelli/formazione_$l.json") ? (json_decode((string)file_get_contents($f), true) ?: []) : []);
+}
+/** Banca delle domande: quelle del programma con le modifiche e le aggiunte del gestionale.
+ *  id => [arg, liv, img, attiva, t => [lingua => 5 testi], stato => programma|modificata|nuova, modificato, modificatoDa]. */
+function fi_banca(bool $rileggi = false): array
+{
+    static $B = null; if ($B !== null && !$rileggi) return $B;
+    $B = []; $M = fi_file_lingua('it')['meta'] ?? [];
+    foreach (fi_file_lingua('it')['domande'] ?? [] as $id => $x) {
+        $t = ['it' => $x]; foreach (FI_LINGUE as $l) if ($l !== 'it' && isset(fi_file_lingua($l)['domande'][$id])) $t[$l] = fi_file_lingua($l)['domande'][$id];
+        $B[$id] = ['arg' => fi_argomento($id), 'liv' => (int)($M[$id][0] ?? 1), 'img' => (string)($M[$id][1] ?? ''), 'attiva' => 1, 't' => $t, 'stato' => 'programma', 'modificato' => null, 'modificatoDa' => ''];
+    }
+    if (tabella_esiste('fi_domande')) foreach (db()->query('SELECT * FROM fi_domande') as $r) {
+        $t = json_decode((string)$r['testi'], true) ?: [];
+        $B[$r['id']] = ['arg' => $r['argomento'], 'liv' => (int)$r['livello'], 'img' => $r['img'], 'attiva' => (int)$r['attiva'], 't' => $t ?: ($B[$r['id']]['t'] ?? []),
+            'stato' => isset($B[$r['id']]) ? 'modificata' : 'nuova', 'modificato' => $r['modificato'], 'modificatoDa' => $r['modificato_da']];
+    }
+    return $B;
+}
+/** Testi di una domanda nella lingua; se la lingua manca, in italiano (per il gestionale e per chi ha cambiato lingua). */
+function fi_dom(string $id, string $l): array { $q = fi_banca()[$id]['t'] ?? []; return $q[$l] ?? $q['it'] ?? ['?', '?', '?', '?', '']; }
+/** Domande che si possono proporre in una lingua: attive e tradotte in quella lingua. */
+function fi_disponibili(string $l): array { return array_keys(array_filter(fi_banca(), fn($q) => $q['attiva'] && isset($q['t'][$l]) && isset(FI_ARGOMENTI[$q['arg']]))); }
+/** Salva una domanda dal gestionale (modifica di una del programma o domanda nuova).
+ *  $in: id ('' = nuova), argomento, livello, img, attiva, testi {lingua: [5]}, traduzioniValide (se l'italiano cambia e non è spuntato, le traduzioni non riscritte decadono). */
+function fi_domanda_salva(array $in, string $chi): string
+{
+    $B = fi_banca(); $id = (string)($in['id'] ?? ''); $vecchia = $id !== '' ? ($B[$id] ?? null) : null;
+    if ($id !== '' && !$vecchia) errore('Domanda non trovata.', 404);
+    $arg = (string)($in['argomento'] ?? ($vecchia['arg'] ?? '')); if (!isset(FI_ARGOMENTI[$arg])) errore('Argomento non valido.');
+    if ($vecchia && $vecchia['arg'] !== $arg) errore("L'argomento di una domanda esistente non si cambia: creane una nuova.");
+    $liv = max(1, min(3, (int)($in['livello'] ?? 2))); $img = (string)($in['img'] ?? ''); if ($img !== '' && !fi_img_file($img)) errore('Immagine non valida.');
+    $pulisci = fn($x) => array_map(fn($v) => trim(mb_substr((string)$v, 0, 600)), array_pad(array_slice(array_values((array)$x), 0, 5), 5, ''));
+    $T = [];
+    foreach ((array)($in['testi'] ?? []) as $l => $x) { if (!in_array($l, FI_LINGUE, true)) continue; $x = $pulisci($x); if ($x[0] === '' && $x[1] === '') continue;
+        foreach ([0 => 'la domanda', 1 => 'la risposta giusta', 2 => 'la prima risposta sbagliata', 3 => 'la seconda risposta sbagliata'] as $k => $n) if ($x[$k] === '') errore('Manca ' . $n . ' in ' . (fi_testi($l)['nome'] ?? $l) . '.');
+        $T[$l] = $x; }
+    if (!isset($T['it'])) errore('Il testo in italiano è obbligatorio.');
+    // italiano cambiato: le traduzioni rimaste uguali a prima non valgono più (salvo conferma)
+    if ($vecchia && ($vecchia['t']['it'] ?? null) !== $T['it'] && empty($in['traduzioniValide']))
+        foreach ($T as $l => $x) if ($l !== 'it' && ($vecchia['t'][$l] ?? null) === $x) unset($T[$l]);
+    if ($id === '') { $n = 900; foreach (array_keys($B) as $k) if (fi_argomento($k) === $arg && preg_match('/(\d+)$/', $k, $m) && (int)$m[1] > $n) $n = (int)$m[1]; $id = $arg . ($n + 1); }
+    db()->prepare('INSERT INTO fi_domande (id, argomento, livello, img, attiva, testi, modificato, modificato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+        ON DUPLICATE KEY UPDATE livello = VALUES(livello), img = VALUES(img), attiva = VALUES(attiva), testi = VALUES(testi), modificato = VALUES(modificato), modificato_da = VALUES(modificato_da)')
+        ->execute([$id, $arg, $liv, $img, empty($in['attiva']) ? 0 : 1, json_encode($T, JSON_UNESCAPED_UNICODE), $chi]);
+    fi_banca(true); return $id;
+}
+/** Una domanda del programma torna com'era (si cancella la modifica); una domanda nuova si cancella solo se mai usata in un test, altrimenti si disattiva. */
+function fi_domanda_ripristina(string $id): string
+{
+    $B = fi_banca(); if (!isset($B[$id]) || $B[$id]['stato'] === 'programma') errore('Niente da ripristinare.');
+    if ($B[$id]['stato'] === 'nuova' && db()->query('SELECT 1 FROM fi_test WHERE domande LIKE ' . db()->quote('%"' . $id . '"%') . ' LIMIT 1')->fetchColumn()) {
+        db()->prepare('UPDATE fi_domande SET attiva = 0, modificato = UTC_TIMESTAMP() WHERE id = ?')->execute([$id]); fi_banca(true); return 'disattivata';
+    }
+    db()->prepare('DELETE FROM fi_domande WHERE id = ?')->execute([$id]); fi_banca(true); return $B[$id]['stato'] === 'nuova' ? 'eliminata' : 'ripristinata';
+}
+/** Proposta di traduzione automatica (Claude, chiave nelle impostazioni). Restituisce {lingua: [5]} per le lingue chieste. */
+function fi_traduci(array $it, array $lingue): array
+{
+    $k = posta_decifra(impostazione('fi_ai_chiave', '')); if ($k === '') errore('Traduzione automatica non configurata: inserisci la chiave nella banca delle domande.');
+    $lingue = array_values(array_intersect($lingue, FI_LINGUE)); $lingue = array_values(array_diff($lingue, ['it'])); if (!$lingue) return [];
+    $nomi = []; foreach ($lingue as $l) $nomi[$l] = fi_testi($l)['nome'] ?? $l;
+    $prompt = "Traduci dall'italiano questa domanda di un test di sicurezza per operai che lavorano su strada e in autostrada (cantieri, segnaletica, sbandieramento). "
+        . "Lingue: " . json_encode($nomi, JSON_UNESCAPED_UNICODE) . ". Frasi semplici e brevi, termini tecnici chiari, sigle e numeri invariati (CRI, DPI, fig. II 398, km/h, metri). "
+        . "Elementi: [domanda, risposta giusta, risposta sbagliata, risposta sbagliata, spiegazione]. Rispondi SOLO con JSON {codice_lingua: [5 stringhe]}.
+
+" . json_encode(array_values($it), JSON_UNESCAPED_UNICODE);
+    $ch = curl_init('https://api.anthropic.com/v1/messages');
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_HTTPHEADER => ['x-api-key: ' . $k, 'anthropic-version: 2023-06-01', 'content-type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode(['model' => impostazione('fi_ai_modello', 'claude-sonnet-4-5'), 'max_tokens' => 4000, 'messages' => [['role' => 'user', 'content' => $prompt]]], JSON_UNESCAPED_UNICODE)]);
+    $r = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
+    if ($r === false || $code !== 200) errore('Traduzione non riuscita (' . ($err ?: "HTTP $code") . ').');
+    $txt = (string)(json_decode($r, true)['content'][0]['text'] ?? ''); if (preg_match('/\{.*\}/s', $txt, $m)) $txt = $m[0];
+    $J = json_decode($txt, true); if (!is_array($J)) errore('Traduzione non riuscita: risposta non leggibile.');
+    $O = []; foreach ($lingue as $l) if (isset($J[$l]) && is_array($J[$l]) && count($J[$l]) >= 4) $O[$l] = array_map('strval', array_pad(array_slice(array_values($J[$l]), 0, 5), 5, ''));
+    return $O;
+}
 /** Livello (1 base, 2 pratica, 3 complessa) e immagine di una domanda. */
-function fi_meta(string $id): array { $m = fi_testi('it')['meta'][$id] ?? null; return ['liv' => (int)($m[0] ?? 1), 'img' => (string)($m[1] ?? '')]; }
+function fi_meta(string $id): array { $q = fi_banca()[$id] ?? null; return ['liv' => (int)($q['liv'] ?? 1), 'img' => (string)($q['img'] ?? '')]; }
 /** File dell'immagine di una domanda: sch:<schema> → fi_sch_<schema>.jpg, fig:<nome> → fi_fig_<nome>.svg. */
 function fi_img_file(string $ref): ?array
 {
     if (!preg_match('/^(sch|fig):([A-Za-z0-9_]{1,40})$/', $ref, $m)) return null;
     $f = __DIR__ . '/modelli/' . ($m[1] === 'sch' ? "fi_sch_{$m[2]}.jpg" : "fi_fig_{$m[2]}.svg");
     return is_file($f) ? [$f, $m[1] === 'sch' ? 'image/jpeg' : 'image/svg+xml'] : null;
+}
+/** Immagini disponibili per le domande (riferimenti sch:/fig:). */
+function fi_immagini(): array
+{
+    $R = []; foreach (glob(__DIR__ . '/modelli/fi_{sch,fig}_*.{jpg,svg}', GLOB_BRACE) ?: [] as $f) if (preg_match('/fi_(sch|fig)_([A-Za-z0-9_]+)\.(jpg|svg)$/', $f, $m)) $R[] = $m[1] . ':' . $m[2];
+    sort($R); return $R;
 }
 /** Immagine come data URI (app: funziona anche senza altre chiamate). */
 function fi_img_uri(string $ref): string { $x = $ref !== '' ? fi_img_file($ref) : null; return $x ? 'data:' . $x[1] . ';base64,' . base64_encode((string)file_get_contents($x[0])) : ''; }
@@ -143,6 +242,8 @@ function fi_icona(string $a, int $px = 96): string
         'piste' => '<rect x="10" y="30" width="22" height="58" rx="2" fill="#ad1457"/><rect x="14" y="38" width="14" height="12" fill="#f8bbd0"/><path d="M32 52h58" stroke="#c62828" stroke-width="8"/><path d="M40 52h8M58 52h8M76 52h8" stroke="#fff" stroke-width="8"/><circle cx="21" cy="22" r="7" fill="#43a047"/>',
         'schemi' => '<rect x="8" y="14" width="84" height="72" rx="4" fill="#e3f2fd" stroke="#0277bd" stroke-width="4"/><path d="M8 40h84M8 62h84" stroke="#90a4ae" stroke-width="3" stroke-dasharray="8 6"/><path d="M84 30L40 52H14" stroke="#ff6d00" stroke-width="5" fill="none"/><circle cx="72" cy="36" r="4" fill="#ff6d00"/><circle cx="58" cy="43" r="4" fill="#ff6d00"/><circle cx="44" cy="50" r="4" fill="#ff6d00"/><circle cx="84" cy="28" r="7" fill="#1565c0"/><path d="M81 25l6 6M86 25v6h-5" stroke="#fff" stroke-width="2" fill="none"/>',
         'banchina' => '<path d="M6 88h88" stroke="#5d4037" stroke-width="5"/><path d="M14 88q2-18-4-30M24 88q0-22 8-34M34 88q-2-16-8-26M74 88q2-20 10-30M84 88q-2-14-6-22" stroke="#558b2f" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="56" cy="60" r="16" fill="none" stroke="#333" stroke-width="5"/><path d="M42 52l28 16M42 68l28-16" stroke="#9e9e9e" stroke-width="4"/>',
+        'mobili' => '<rect x="4" y="40" width="40" height="30" rx="3" fill="#e65100"/><rect x="50" y="40" width="40" height="30" rx="3" fill="#ff9800"/><circle cx="14" cy="74" r="7" fill="#333"/><circle cx="36" cy="74" r="7" fill="#333"/><circle cx="60" cy="74" r="7" fill="#333"/><circle cx="82" cy="74" r="7" fill="#333"/><path d="M58 46l12 12 12-12" stroke="#fff" stroke-width="5" fill="none"/><circle cx="24" cy="32" r="5" fill="#ffeb3b"/><circle cx="70" cy="32" r="5" fill="#ffeb3b"/>',
+        'ordine' => '<path d="M20 36h60l-6 54H26z" fill="#6d4c41"/><rect x="14" y="26" width="72" height="10" rx="3" fill="#8d6e63"/><path d="M40 26v-8h20v8" stroke="#8d6e63" stroke-width="5" fill="none"/><path d="M36 50l6 30M50 50v30M64 50l-6 30" stroke="#d7ccc8" stroke-width="4"/>',
     ];
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="' . $px . '" height="' . $px . '" aria-hidden="true">' . ($s[$a] ?? '') . '</svg>';
 }
@@ -330,30 +431,38 @@ function fi_materiale_carica(int $az, array $files, string $titolo, string $ling
 }
 
 /* ---------------- test ---------------- */
-/** Sceglie le domande per il dipendente: una per argomento e le restanti dove ha sbagliato; prima quelle mai viste, poi le sbagliate, poi le meno recenti. */
-function fi_scegli(int $dip): array
+const FI_MESI_NO_RIPETI = 12;   // una domanda non torna prima di 12 mesi
+/** Sceglie le domande per il dipendente nella lingua del test: mai una domanda già vista negli ultimi 12 mesi;
+ *  una per argomento e le restanti soprattutto negli argomenti dove ha sbagliato; almeno FI_MIN_IMG con immagine, al massimo FI_MAX_BASE di base. */
+function fi_scegli(int $dip, string $l = 'it', ?string $mese = null): array
 {
-    $D = array_keys(fi_testi('it')['domande']); $vista = []; $sbagliata = []; $errArg = [];
-    foreach (db()->query("SELECT domande, risposte, consegnato FROM fi_test WHERE dipendente_id = $dip ORDER BY id")->fetchAll() as $i => $t) {
+    $mese ??= substr(pr_oggi(), 0, 7); $da = date('Y-m', strtotime($mese . '-01 -' . (FI_MESI_NO_RIPETI - 1) . ' months'));
+    $D = fi_disponibili($l); if (count($D) < FI_DOMANDE) $D = array_values(array_unique(array_merge($D, fi_disponibili('it'))));   // lingua con poche domande: si completa in italiano
+    $vista = []; $errArg = [];
+    foreach (db()->query("SELECT mese, domande, risposte, consegnato FROM fi_test WHERE dipendente_id = $dip AND mese <> " . db()->quote($mese) . ' ORDER BY mese') as $t) {
         $Q = json_decode($t['domande'], true) ?: []; $R = json_decode((string)$t['risposte'], true) ?: [];
-        foreach ($Q as $k => [$id, $perm]) { $vista[$id] = $i + 1; if ($t['consegnato'] !== null) { $ok = isset($R[$k]) && $R[$k] >= 0 && ($perm[$R[$k]] ?? -1) === 0; if (!$ok) { $sbagliata[$id] = 1; $errArg[fi_argomento($id)] = ($errArg[fi_argomento($id)] ?? 0) + 1; } else unset($sbagliata[$id]); } }
+        foreach ($Q as $k => [$id, $perm]) {
+            $vista[$id] = $t['mese'];
+            if ($t['consegnato'] !== null && $t['mese'] >= $da && !(isset($R[$k]) && $R[$k] >= 0 && ($perm[$R[$k]] ?? -1) === 0)) $errArg[fi_argomento($id)] = ($errArg[fi_argomento($id)] ?? 0) + 1;
+        }
     }
-    // peso: prima mai viste, poi sbagliate, poi le meno recenti; le domande di base pesano di più (si scelgono meno)
-    $peso = fn($id) => (isset($vista[$id]) ? (isset($sbagliata[$id]) ? 1000 : 2000 + $vista[$id]) : 0) + random_int(0, 999) + (fi_meta($id)['liv'] === 1 ? 700 : 0);
-    $scelte = []; $base = 0; $img = 0;
-    $prendi = function ($id) use (&$scelte, &$base, &$img) { $scelte[] = $id; $m = fi_meta($id); if ($m['liv'] === 1) $base++; if ($m['img'] !== '') $img++; };
-    foreach (array_keys(FI_ARGOMENTI) as $a) { $P = array_values(array_filter($D, fn($id) => fi_argomento($id) === $a)); if (!$P) continue; usort($P, fn($x, $y) => $peso($x) <=> $peso($y)); $prendi($P[0]); }
-    $resto = array_values(array_diff($D, $scelte)); arsort($errArg);
-    $pr = []; foreach ($resto as $id) $pr[$id] = $peso($id) - 300 * ($errArg[fi_argomento($id)] ?? 0);
-    usort($resto, fn($x, $y) => $pr[$x] <=> $pr[$y]);
-    // prima le immagini mancanti, poi il resto; mai più di FI_MAX_BASE domande di base
-    foreach ([true, false] as $soloImg) foreach ($resto as $id) {
+    // escluse quelle viste negli ultimi 12 mesi; se non bastano (banca piccola) si riprendono le viste da più tempo
+    $nuove = array_values(array_filter($D, fn($id) => ($vista[$id] ?? '') < $da));
+    if (count($nuove) < FI_DOMANDE) { $vecchie = array_diff($D, $nuove); usort($vecchie, fn($x, $y) => strcmp($vista[$x], $vista[$y])); $nuove = array_merge($nuove, array_slice($vecchie, 0, FI_DOMANDE - count($nuove))); }
+    // peso: prima le mai viste, poi le viste da più tempo; le domande di base pesano di più (si scelgono meno); gli argomenti sbagliati di meno
+    $pr = []; foreach ($nuove as $id) $pr[$id] = (isset($vista[$id]) ? 2000 : 0) + random_int(0, 999) + (fi_meta($id)['liv'] === 1 ? 700 : 0) - 250 * min(4, $errArg[fi_argomento($id)] ?? 0);
+    usort($nuove, fn($x, $y) => $pr[$x] <=> $pr[$y]);
+    $scelte = []; $base = 0; $img = 0; $perArg = [];
+    $prendi = function ($id) use (&$scelte, &$base, &$img, &$perArg) { $scelte[] = $id; $m = fi_meta($id); if ($m['liv'] === 1) $base++; if ($m['img'] !== '') $img++; $perArg[fi_argomento($id)] = ($perArg[fi_argomento($id)] ?? 0) + 1; };
+    foreach (array_keys(FI_ARGOMENTI) as $a) foreach ($nuove as $id) if (fi_argomento($id) === $a) { $prendi($id); break; }
+    foreach ([true, false] as $soloImg) foreach ($nuove as $id) {
         if (count($scelte) >= FI_DOMANDE || in_array($id, $scelte, true)) continue;
         $m = fi_meta($id); if ($soloImg && ($m['img'] === '' || $img >= FI_MIN_IMG)) continue;
         if ($m['liv'] === 1 && $base >= FI_MAX_BASE) continue;
-        if (count(array_filter($scelte, fn($x) => fi_argomento($x) === fi_argomento($id))) >= 3) continue;   // al massimo 3 domande per argomento
+        if (($perArg[fi_argomento($id)] ?? 0) >= 3) continue;   // al massimo 3 domande per argomento
         $prendi($id);
     }
+    foreach ($nuove as $id) if (count($scelte) < FI_DOMANDE && !in_array($id, $scelte, true)) $prendi($id);   // se i vincoli lasciano posti vuoti
     shuffle($scelte);
     return array_map(function ($id) { $p = [0, 1, 2]; shuffle($p); return [$id, $p]; }, $scelte);
 }
@@ -371,7 +480,7 @@ function fi_assegna(int $az, string $mese, ?array $solo = null): int
     $n = 0; $ins = db()->prepare('INSERT IGNORE INTO fi_test (azienda_id, dipendente_id, mese, lingua, domande, assegnato, totale) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
     foreach ($solo ?? fi_partecipanti($az) as $d) {
         $id = (int)$d['id']; if (db()->query("SELECT 1 FROM fi_test WHERE dipendente_id = $id AND mese = " . db()->quote($mese))->fetchColumn()) continue;
-        $Q = fi_scegli($id); $ins->execute([$az, $id, $mese, fi_lingua_dip($d), json_encode($Q), count($Q)]); $n += $ins->rowCount();
+        $l = fi_lingua_dip($d); $Q = fi_scegli($id, $l, $mese); $ins->execute([$az, $id, $mese, $l, json_encode($Q), count($Q)]); $n += $ins->rowCount();
     }
     return $n;
 }
@@ -391,15 +500,14 @@ function fi_stato(array $t): string
 /** Domande del test nella lingua (testo e opzioni nell'ordine mostrato). */
 function fi_domande_test(array $t, string $l): array
 {
-    $T = fi_testi($l)['domande'];
-    return array_map(function ($q, $k) use ($T) { [$id, $p] = $q; $x = $T[$id] ?? ['?', '?', '?', '?', '']; return ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p), 'img' => fi_meta($id)['img']]; },
+    return array_map(function ($q, $k) use ($l) { [$id, $p] = $q; $x = fi_dom($id, $l); return ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p), 'img' => fi_meta($id)['img']]; },
         json_decode($t['domande'], true) ?: [], array_keys(json_decode($t['domande'], true) ?: []));
 }
 /** Correzione: per ogni domanda la risposta data, la giusta (indici mostrati) e la spiegazione. */
 function fi_correzione(array $t, string $l): array
 {
-    $T = fi_testi($l)['domande']; $Q = json_decode($t['domande'], true) ?: []; $R = json_decode((string)$t['risposte'], true) ?: []; $C = [];
-    foreach ($Q as $k => [$id, $p]) { $x = $T[$id] ?? ['?', '?', '?', '?', '']; $g = array_search(0, $p, true); $r = isset($R[$k]) && $R[$k] >= 0 ? (int)$R[$k] : -1;
+    $Q = json_decode($t['domande'], true) ?: []; $R = json_decode((string)$t['risposte'], true) ?: []; $C = [];
+    foreach ($Q as $k => [$id, $p]) { $x = fi_dom($id, $l); $g = array_search(0, $p, true); $r = isset($R[$k]) && $R[$k] >= 0 ? (int)$R[$k] : -1;
         $C[] = ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p), 'risposta' => $r, 'giusta' => (int)$g, 'ok' => $r === (int)$g, 'spiegazione' => $x[4] ?? '', 'img' => fi_meta($id)['img']]; }
     return $C;
 }
@@ -583,7 +691,8 @@ function fi_app_stato(array $d): array
         $o['test'] = $t ? ['id' => (int)$t['id'], 'mese' => $t['mese'], 'stato' => fi_stato($t), 'punteggio' => $t['punteggio'] === null ? null : (int)$t['punteggio'], 'esito' => fi_esito($t['punteggio'] === null ? null : (int)$t['punteggio']),
             'domande' => (int)$t['totale'], 'minuti' => FI_MINUTI, 'lingua' => $t['lingua']] : null;
         $l = fi_lingua_dip($d); $cli = []; $M = [];
-        foreach (fi_materiali($az) as $m) { $M[] = ['id' => $m['id'], 'nome' => $m['nome'], 'titolo' => $m['titolo'], 'lingua' => $m['lingua'], 'mime' => $m['mime'], 'committenti' => $m['committenti']]; foreach ($m['committenti'] as $c) $cli[$c] = 1; }
+        // v207: solo i documenti in italiano, senza lingua o nella lingua dell'anagrafica
+        foreach (fi_materiali($az) as $m) { if ($m['lingua'] !== '' && $m['lingua'] !== 'it' && $m['lingua'] !== $l) continue; $M[] = ['id' => $m['id'], 'nome' => $m['nome'], 'titolo' => $m['titolo'], 'lingua' => $m['lingua'], 'mime' => $m['mime'], 'committenti' => $m['committenti']]; foreach ($m['committenti'] as $c) $cli[$c] = 1; }
         $nomi = $cli ? array_column(db()->query('SELECT id, ragione_sociale FROM clienti WHERE id IN (' . implode(',', array_keys($cli)) . ') ORDER BY ragione_sociale')->fetchAll(), 'ragione_sociale', 'id') : [];
         $o['materiali'] = $M; $o['committenti'] = array_map(fn($k, $v) => ['id' => (int)$k, 'nome' => $v], array_keys($nomi), $nomi); $o['lingua'] = $l; $o['lingue'] = fi_lingue_elenco();
     }

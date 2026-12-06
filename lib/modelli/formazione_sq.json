@@ -37,9 +37,11 @@
   "protezione": "Mjeti mbrojtës",
   "notte": "Natë, mjegull dhe shi",
   "galleria": "Tunele, viadukte dhe mallra të rrezikshme",
-  "piste": "Korsitë e pagesës",
+  "piste": "Pikat e pagesës dhe zonat e shërbimit",
   "banchina": "Kositja dhe punime në bankinë",
-  "schemi": "Skemat e sinjalizimit"
+  "schemi": "Skemat e sinjalizimit",
+  "mobili": "Kantiere të lëvizshme",
+  "ordine": "Kantier i rregullt: FOD, mjete dhe mbikëqyrje"
  },
  "schede": {
   "FI-01": {
@@ -76,7 +78,8 @@
     "Thuaj gjithmonë ku je: autostrada, karrexhata, kilometri",
     "Njofto: fund vendosjeje, fillim heqjeje, fund heqjeje dhe rruga e pastër",
     "Ngjarje: lloji, korsia, mjetet, të plagosurit, kush është tashmë aty",
-    "Radio ose telefoni nuk punojnë? Përdor kolonën SOS"
+    "Radio ose telefoni nuk punojnë? Përdor kolonën SOS",
+    "Në heqje, konfirmo që rruga është e pastër, pa objekte të mbetura (FOD)"
    ],
    "no": [
     "Pa lejen e Sallës së Radios nuk vendoset dhe nuk hiqet asnjë tabelë",
@@ -197,7 +200,8 @@
     "Një tabelë në një kohë, me dy duar, ana reflektuese nga trafiku",
     "Tabela të mëdha: nga dy persona",
     "Thasët e peshës menjëherë, vetëm mbi këmbalec",
-    "Konet: ndiq mjetin në këmbë brenda zonës së mbyllur, një çdo rreth 12 m"
+    "Konet: ndiq mjetin në këmbë brenda zonës së mbyllur, një çdo rreth 12 m",
+    "Tabela e parë e kokës së mbylljes: pranë korsisë së emergjencës nëse mbyll korsinë e lëvizjes, pranë ndarësit qendror nëse mbyll korsinë e parakalimit"
    ],
    "no": [
     "Kurrë me shpinë nga trafiku",
@@ -255,7 +259,8 @@
     "Mënyra A: mjeti e ndjek skuadrën rreth 100 m, sinjalizuesi 100 m më përpara",
     "Mënyra B: mjeti ndalon 200 m para dritave të para",
     "Punë në një pikë (gropa, fuga, platformë): puno pas një mjeti 180 kv të rënduar",
-    "Parko mjetet brenda zonës së mbyllur, për të mbrojtur ata që punojnë"
+    "Parko mjetet brenda zonës së mbyllur, për të mbrojtur ata që punojnë",
+    "Mjeti mbrojtës jo më shumë se 50 m nga zona e punës; lër të paktën 150 m midis kokës së mbylljes dhe zonës së punës"
    ],
    "no": [
     "Mos puno para mjetit mbrojtës",
@@ -411,6 +416,65 @@
     ]
    ],
    "f": "Skema është harta jote: ndiqe tabelë pas tabele."
+  },
+  "FI-14": {
+   "t": "Kantiere të lëvizshme",
+   "st": "Kantiere me lëvizje të ngadaltë dhe në avancim: mjete, drita dhe distanca",
+   "si": [
+    "Lëvizje e ngadaltë: punë e vazhdueshme, zakonisht askush në këmbë",
+    "Në avancim: punë me hapa, zona e kufizuar me kone",
+    "Punëtorët në këmbë: brenda zonës, rreth 50 m pas mjetit të punës, kurrë midis barrierës dhe mjetit",
+    "Mjeti i parë mbrojtës: 180 q (160 efektive) me amortizues goditjesh",
+    "Mjetet me punëtorë në këmbë: 3 drita LED të verdha fikse në anën e trafikut, ditë e natë",
+    "Korsia e emergjencës mungon në disa pjesë: mjetet paralajmëruese ndalojnë para saj dhe presin"
+   ],
+   "no": [
+    "Mjeti paralajmërues nuk del kurrë përtej vijës anësore",
+    "Nën 60 km/h mos kalo në korsinë e parakalimit pa safety car"
+   ],
+   "n": [
+    [
+     "60 q",
+     "mjeti paralajmërues (35 q me korsi emergjence të ngushtë)"
+    ],
+    [
+     "180 q",
+     "mjeti i parë mbrojtës"
+    ],
+    [
+     "50 m",
+     "punëtorët në këmbë pas mjetit të punës"
+    ]
+   ],
+   "f": "Në kantierin e lëvizshëm çdo mjet ka vendin e vet: nëse mungon një, skema nuk mbron."
+  },
+  "FI-15": {
+   "t": "Kantier i rregullt",
+   "st": "FOD, parkimi i mjeteve, mbikëqyrja e sinjalistikës",
+   "si": [
+    "Materialet në kontejnerë, në zona të kufizuara dhe të qëndrueshme",
+    "Në heqje mblidh gjithçka: bulona, copa, bateri, ambalazhe",
+    "Konfirmo Sallës së Radios që nuk ka FOD",
+    "Natën pa punë: mjetet dhe materialet jashtë rrugës ose në një vendqëndrim të mbyllur",
+    "Mbikëqyr tabelat dhe rivendosi menjëherë nëse një makinë i rrëzon",
+    "Tabela dhe kone të pista ose të dëmtuara: pastroji ose zëvendësoji menjëherë"
+   ],
+   "no": [
+    "Mos vendos asgjë mbi barriera, New Jersey, mure ose rrethime",
+    "Mos përdor biçikleta ose motorçikleta në autostradë",
+    "Asnjë kthim mbrapsht midis karrexhatave"
+   ],
+   "n": [
+    [
+     "0",
+     "objekte të mbetura në rrugë"
+    ],
+    [
+     "40 km/h",
+     "makineritë e punës kur lëvizin"
+    ]
+   ],
+   "f": "Një bulon i harruar sot është një aksident nesër."
   }
  },
  "domande": {
@@ -1967,6 +2031,1588 @@
    "100 m",
    "500 m",
    "Në skemë mjetet në emergjencë janë 50 m larg; 100 m nga mjeti i parë në korsi, 500 m nga paralajmëruesi."
+  ],
+  "mezzo21": [
+   "Para se të nisesh nga baza me mjetin, çfarë kontrollon?",
+   "Nivelet e lëngjeve, dritat, sinjalizuesit, gomat, frenat dhe sinjalin zanor të marshit prapa",
+   "Vetëm karburantin",
+   "Asgjë: e kontrollon servisi",
+   "IO 1.4.1: kontrollo mjetin para përdorimit, përfshirë alarmin e marshit prapa."
+  ],
+  "mezzo22": [
+   "Je i ndaluar në korsinë e emergjencës duke sinjalizuar një radhë. Rripi i sigurimit?",
+   "Mbetet i lidhur edhe kur je i ndaluar",
+   "I zgjidhur, sepse jam i ndaluar",
+   "E mban vetëm shoferi",
+   "IO 1.4.2: rripat gjithmonë të lidhur, edhe kur ndalon për të sinjalizuar radhët."
+  ],
+  "mezzo23": [
+   "Ecje në korsinë e emergjencës me lejen e manovrave: si?",
+   "Brenda vijës së plotë, me shpejtësi të moderuar, dritat ndezur, kujdes ndaj mjeteve të ndaluara dhe këmbësorëve",
+   "Me shpejtësi normale, korsia është e lirë gjithsesi",
+   "Edhe përtej vijës nëse duhet",
+   "IO 1.4.3: vetëm brenda vijës së plotë, me shpejtësi të moderuar, me panel mesazhesh të ndryshueshme dhe dritat rrotulluese ndezur."
+  ],
+  "mezzo24": [
+   "Marsh prapa në korsinë e emergjencës me trafik të ndaluar dhe njerëz jashtë makinave: çfarë mund të bësh?",
+   "Një koleg me flamur ecën të paktën 200 m përpara, në lidhje me radio",
+   "I bie borisë dhe vazhdon",
+   "Shkon më shpejt për të mbaruar më parë",
+   "IO 1.4.4: me trafik të ndaluar, një punëtor me flamur shkon 200 m përpara."
+  ],
+  "mezzo25": [
+   "Marsh prapa në korsinë e emergjencës: një mjet hyn në korsi. Çfarë bën?",
+   "Ndalem",
+   "Vazhdoj ngadalë",
+   "Përshpejtoj për të dalë më parë",
+   "IO 1.4.4: ndalo kur vijnë mjete të tjera ose ka pengesa."
+  ],
+  "mezzo26": [
+   "Kthim mbrapsht në sheshin e pagesës me lejen: ku pozicionohesh para kthimit?",
+   "Pranë shenjave që ndajnë dy drejtimet, pastaj afrohesh djathtas në drejtimin e kundërt",
+   "Në mes të sheshit",
+   "Përpara korsive",
+   "IO 1.4.5: pozicionohu pranë ndarjes, jep përparësi dhe afrohu djathtas në drejtimin e kundërt."
+  ],
+  "mezzo27": [
+   "Duhet të hysh në një kantier që mbyll korsinë e lëvizjes (2 korsi). Si?",
+   "Sinjal djathtas, korsia e emergjencës dhe hyrje pas kokës së mbylljes, duke kontrolluar që askush nuk të ndjek",
+   "Nga korsia e parakalimit duke prerë kokën e mbylljes",
+   "Ndalem para kokës së mbylljes në korsinë e lëvizjes",
+   "IO 1.4.6: hyr nga korsia e emergjencës pas kokës së mbylljes, duke kontrolluar që asnjë mjet nuk të ndjek."
+  ],
+  "mezzo28": [
+   "Del nga një kantier në korsinë e parakalimit: si futesh në trafik?",
+   "Ec përgjatë korsisë së parakalimit derisa të mos vijë njeri, pastaj sinjal djathtas dhe futem",
+   "Kaloj menjëherë të gjitha korsitë djathtas",
+   "Dal me marsh prapa",
+   "IO 1.4.6 dhe 1.4.11: dil nga ana e majtë dhe futu kur nuk vjen trafik, me sinjal djathtas."
+  ],
+  "mezzo29": [
+   "Kantier që mbyll gjithë karrexhatën, i pakalueshëm: si del?",
+   "Me marsh prapa në korsinë e emergjencës përtej kokës së parë, pastaj futem dhe shkoj drejt kalimit midis karrexhatave",
+   "Vazhdoj kundër trafikut",
+   "Kaloj ndarësin qendror",
+   "IO 1.4.6: në kantier të pakalueshëm del me marsh prapa në korsinë e emergjencës përtej kokës së parë."
+  ],
+  "mezzo30": [
+   "Mjeti është i ndaluar në një vendqëndrim. Çfarë tregon rrethi te rrota?",
+   "Rrotat duhet të jenë të kthyera nga barriera, buza e jashtme e karrexhatës",
+   "Rrotat duhet të mbeten drejt",
+   "Rrotat duhet të jenë të kthyera nga rruga",
+   "IO 1.4.7: kthe gjithmonë rrotat nga barriera ose buza e jashtme."
+  ],
+  "mezzo31": [
+   "Mjeti i ndaluar del në korsinë e lëvizjes. Çfarë bën?",
+   "Paralajmëroj trafikun me flamur nga të paktën 200 m",
+   "Ndez vetëm dritat e emergjencës",
+   "Asgjë, është vetëm për pak kohë",
+   "IO 1.4.7: nëse mjeti del në korsinë e lëvizjes, paralajmëro me flamur nga të paktën 200 m."
+  ],
+  "mezzo32": [
+   "Pa korsi emergjence dhe duhet të menaxhosh një radhë (jo emergjencë). Ku ndalon?",
+   "Në vendqëndrimin e emergjencës para ngjarjes",
+   "Në korsinë e lëvizjes",
+   "Në ndarësin qendror",
+   "IO 1.4.7: pa korsi emergjence dhe pa emergjencë, ndalo në vendqëndrimin para ngjarjes."
+  ],
+  "mezzo33": [
+   "Kontroll i shkurtër: ku ndalon, sipas radhës së preferencës?",
+   "Vendqëndrim, pastaj korsi emergjence, pastaj buza e djathtë vetëm nëse mungojnë të dyja",
+   "Korsi emergjence, pastaj korsia e lëvizjes",
+   "Kudo, me dritën rrotulluese ndezur",
+   "IO 2.1: radha e preferencës për aktivitetet e shkurtra."
+  ],
+  "mezzo34": [
+   "Ndalon në një vendqëndrim për një kontroll të shkurtër: sa larg nga pika ku duhet të punosh?",
+   "Rreth 150-200 m",
+   "Më shumë se 1 km",
+   "Pikërisht në pikë",
+   "IO 2.2.1: ndalo në vendqëndrim 150-200 m nga vendi."
+  ],
+  "mezzo35": [
+   "Kontroll në korsinë e emergjencës mbi 20 minuta. Sa larg nga tabela e punimeve ndalon mjeti?",
+   "Rreth 150 m",
+   "Rreth 12 m",
+   "Rreth 500 m",
+   "IO 2.2.2: pas tabelës së punimeve, mjeti ndalon rreth 150 m prej saj, 50 m para pikës së punës."
+  ],
+  "mezzo36": [
+   "Kontroll në korsinë e emergjencës mbi 20 minuta: ku i vendos konet?",
+   "Pas mjetit, përgjatë vijës së plotë, rreth një çdo 12 m",
+   "Para mjetit, në korsinë e lëvizjes",
+   "Nuk duhen kone",
+   "IO 2.2.2: konet pas mjetit, brenda vijës anësore, rreth 12 m larg njëri-tjetrit."
+  ],
+  "mezzo37": [
+   "Kontrolli mbaroi: me çfarë radhe i mbledh konet?",
+   "Nga më i largëti nga mjeti, duke ecur kundër trafikut brenda korsisë së emergjencës",
+   "Nga më i afërti, duke ecur në korsinë e lëvizjes",
+   "Ua lë një ekipi tjetër",
+   "IO 2.2.2: mblidh nga më i largëti, gjithmonë brenda korsisë së emergjencës."
+  ],
+  "mezzo38": [
+   "Sa gjatë maksimumi mund të qëndrojë i ndaluar një mjet shërbimi në korsinë e emergjencës?",
+   "3 orë",
+   "8 orë",
+   "Pa kufi",
+   "IO 2.2.2: ndalesa në korsinë e emergjencës nuk duhet të kalojë kurrë 3 orë."
+  ],
+  "mezzo39": [
+   "Kontrolli kërkon të dyja duart të zëna me një instrument për minuta. Çfarë duhet?",
+   "Kërko paraprakisht që ekipi i shfrytëzimit të paralajmërojë dhe mbrojë me mjetet e tyre",
+   "Vetëm kujdes",
+   "Puno më shpejt",
+   "IO 2.2.3: aktivitetet që kërkojnë përqendrim ose duar të zëna kërkojnë paralajmërim dhe mbrojtje."
+  ],
+  "mezzo40": [
+   "Rampë nyjeje pa korsi emergjence: duhet të bësh një kontroll. Çfarë duhet?",
+   "Kërko paraprakisht te Drejtoria e Tronkut mbrojtje nga mjetet e shfrytëzimit",
+   "Ndalo në rampë me dritat e emergjencës",
+   "Bëje në këmbë pa i thënë askujt",
+   "IO 2.2.4: kërkesa paraprake për paralajmërim dhe mbrojtje është e detyrueshme."
+  ],
+  "mezzo41": [
+   "Punë në një korsi pagese para barrierës: sa mund të zgjasë maksimumi ndalesa?",
+   "20 minuta, me dritat e kuqe ndezur",
+   "2 orë",
+   "Gjithë turni",
+   "IO 2.2.5: ndalesë e shkurtër, jo më shumë se 20 minuta, me strehën e kuqe dhe dritat e korsisë ndezur."
+  ],
+  "mezzo42": [
+   "Kthim emergjence «në dy kohë»: ku ndalon në mes?",
+   "Brenda kalimit midis karrexhatave, paralel me rrugën, përballë trafikut të karrexhatës tjetër",
+   "Në korsinë e parakalimit",
+   "Në mes të karrexhatës së kundërt",
+   "IO 4.1.1: ndalo plotësisht në kalim, pastaj hyr në korsinë e emergjencës kur trafiku është larg."
+  ],
+  "mezzo43": [
+   "Kur lejohet ecja kundër trafikut?",
+   "Vetëm në emergjenca, me trafik të bllokuar, pas autorizimit të Sallës së Radios, duke mbajtur djathtas",
+   "Kur je me vonesë",
+   "Gjithmonë, me dritën rrotulluese ndezur",
+   "IO 4.1.2: vetëm nëse është e domosdoshme, me trafik të bllokuar dhe autorizim të CRI."
+  ],
+  "mezzo44": [
+   "Emergjencë në rrugë pa korsi emergjence dhe vendqëndrimi më larg se 500 m. Sa larg nga ngjarja ndalon?",
+   "Rreth 50 m, me sinjalizuesin me flamur të paktën 200 m përpara",
+   "Ngjitur me ngjarjen",
+   "1 km përpara",
+   "IO 4.1.3: mjeti rreth 50 m nga ngjarja, flamuri të paktën 200 m përpara."
+  ],
+  "mezzo45": [
+   "Para se të dalësh nga mjeti në emergjencë, çfarë bën?",
+   "Kontrolloj trafikun që vjen në pasqyra",
+   "Hap derën menjëherë",
+   "Zgjidh rripin dhe dal majtas",
+   "IO 5.3.2.1: kontrollo trafikun në pasqyra para se të dalësh."
+  ],
+  "mezzo46": [
+   "Një patrullues që punon vetëm gjen një ngjarje në korsitë e trafikut (me korsi emergjence). Sa larg ndalon?",
+   "Rreth 200 m përpara, rrotat të kthyera djathtas, sinjalizuesi automatik ndezur",
+   "Pranë ngjarjes",
+   "1 km përpara",
+   "IO 5.3.2.1: ndalo rreth 200 m përpara në buzën e djathtë, pastaj sinjalizuesi automatik."
+  ],
+  "mezzo47": [
+   "Punëtori vetëm: me çfarë shpejtësie përafërsisht ndez panelin e mesazheve të ndryshueshme kur i afrohet ngjarjes?",
+   "Rreth 50 km/h",
+   "Rreth 130 km/h",
+   "Vetëm kur ndalon",
+   "IO 5.3.2.1: ngadalëso dhe, rreth 50 km/h, ndiz panelin."
+  ],
+  "mezzo48": [
+   "Punëtori vetëm: çfarë merr me vete kur del?",
+   "Flamurin, radion portative dhe telefonin celular të mjetit",
+   "Vetëm telefonin",
+   "Asgjë, qëndron pranë mjetit",
+   "IO 5.1 dhe 5.3.2.1: dil gjithmonë me flamur, radio portative dhe telefon."
+  ],
+  "mezzo49": [
+   "Punëtori vetëm: mund të bëjë mirëmbajtje të planifikuar në korsi?",
+   "Jo, kurrë",
+   "Po, nëse është e shpejtë",
+   "Po, natën",
+   "IO 5.1: punëtori vetëm nuk bën kurrë mirëmbajtje të planifikuar në karrexhatë."
+  ],
+  "mezzo50": [
+   "Në tunel pa korsi emergjence ka tym ose lëng të derdhur. Çfarë bën nëse je jashtë?",
+   "Njoftoj Sallën e Radios dhe paralajmëroj me mjetin, pa hyrë",
+   "Hyj të shoh",
+   "Pres në mes të karrexhatës",
+   "IO 5.3.2.3: me rrezik zjarri ose derdhjeje, paralajmëro pa hyrë në tunel."
+  ],
+  "piedi18": [
+   "Në këmbë në korsinë e emergjencës me një mjet që të ndjek: ku je?",
+   "Në buzën ekstreme të djathtë, të paktën 50 m përpara mjetit, përballë trafikut",
+   "Pranë mjetit",
+   "Pas mjetit",
+   "IO 1.4.9: qëndro gjithmonë të paktën 50 m përpara mjetit që të ndjek."
+  ],
+  "piedi19": [
+   "Para se të ecësh në këmbë përgjatë karrexhatës, kë njofton?",
+   "Sallën e Radios, që e vendos ngjarjen në panele",
+   "Askënd",
+   "Vetëm kolegun",
+   "IO 1.4.9: njofto CRI, që e vendos ngjarjen në panelet e mesazheve të ndryshueshme."
+  ],
+  "piedi20": [
+   "Duhet të ecësh ku nuk ka korsi emergjence. Çfarë bën?",
+   "Mjeti në vendqëndrim, unë ec në buzën ekstreme të djathtë ose përtej barrierës, kolegu paralajmëron me flamur nga vendqëndrimi",
+   "Ec në korsinë e lëvizjes",
+   "Ec në ndarësin qendror",
+   "IO 1.4.9: pa korsi emergjence ec në buzë ose pas barrierës, me paralajmërim nga punëtori i dytë."
+  ],
+  "piedi21": [
+   "Ura dhe viadukte: kur mund të ecësh në këmbë?",
+   "Vetëm brenda një kantieri ose në korsinë e emergjencës, me paralajmërim",
+   "Gjithmonë",
+   "Kurrë, as në kantiere",
+   "IO 1.4.9.1: në ura, viadukte dhe tunele ec vetëm në kantier ose në korsinë e emergjencës."
+  ],
+  "piedi22": [
+   "Kalim me 2 ose 3 korsi dhe korsi emergjence: mjeti është rreth 50 m para pikës së kalimit. Sa larg para mjetit është sinjalizuesi?",
+   "Rreth 150 m para mjetit",
+   "Pranë mjetit",
+   "Rreth 1 km përpara",
+   "IO 1.4.9.2: mjeti rreth 50 m nga pika, sinjalizuesi rreth 150 m para mjetit."
+  ],
+  "piedi23": [
+   "Duhet të kalosh një karrexhatë me 4 korsi. Si?",
+   "Ndaloj mjetin në siguri dhe kërkoj nga Salla e Radios Policinë ose një ekip të dytë; kaloj vetëm pasi trafiku të jetë ngadalësuar ose sinjalistika të jetë vendosur",
+   "Kaloj me sinjalizuesin me flamur",
+   "Vrapoj",
+   "IO 1.4.9.2: me 4 korsi, pa korsi emergjence ose me dukshmëri të dobët, duhet safety car ose mbyllje korsish."
+  ],
+  "piedi24": [
+   "Ndërsa pret Policinë për të kaluar, çfarë bën?",
+   "Një punëtor paralajmëron me flamur të paktën 200 m para rrezikut",
+   "Asgjë",
+   "Filloj të kaloj ngadalë",
+   "IO 1.4.9.2: ndërsa pret, paralajmëro me flamur në 200 m."
+  ],
+  "piedi25": [
+   "Vendosja e tabelave: një koleg kalon me tabelën. Çfarë bën ai në buzën e djathtë?",
+   "Paralajmëron me flamur të paktën 200 m larg duke parë trafikun",
+   "Ndihmon duke mbajtur një thes rëre",
+   "Kthehet te mjeti",
+   "IO 3.3.1.2: punëtori në buzën e djathtë ndihmon kalimin me flamur në 200 m."
+  ],
+  "piedi26": [
+   "Tabelë drejtkëndëshe shumë e madhe për ta çuar në buzën e majtë: si?",
+   "Dy veta, duke e mbajtur të shtrirë, të dy përballë trafikut, pingul me karrexhatën",
+   "Vetëm, në këmbë, duke vrapuar",
+   "Dy veta, njëri sheh përpara dhe tjetri prapa",
+   "IO 3.3.1.2: tabelat e mëdha nga dy veta, të shtrira kundër erës, të dy përballë trafikut."
+  ],
+  "piedi27": [
+   "Duke mbajtur një tabelë: cilën anë i tregon trafikut?",
+   "Anën me filmin reflektues",
+   "Pjesën e pasme",
+   "Nuk ka rëndësi",
+   "IO 3.3.1.2: mbaji tabelat duke i treguar trafikut anën reflektuese."
+  ],
+  "piedi28": [
+   "Karrexhatë me 4 korsi: duhet të çosh një tabelë në buzën e majtë. Çfarë bën së pari?",
+   "Së pari mbyll korsinë e lëvizjes",
+   "Kaloj 4 korsitë me sinjalizuesin",
+   "E hedh përtej ndarësit qendror",
+   "IO 3.3.1.2: me 4 korsi mbyllet së pari korsia e lëvizjes."
+  ],
+  "piedi29": [
+   "Zonë shërbimi: duhet të heqësh një objekt në mes të parkingut. Ku e vendos karrocën?",
+   "Të paktën 5 m midis mjeteve që vijnë dhe teje, dhe punon përballë tyre",
+   "Pas meje",
+   "Nuk duhet",
+   "IO 9.1: pajisjet të paktën 5 m drejt mjeteve që vijnë, duke punuar përballë tyre."
+  ],
+  "bandiera14": [
+   "Si e lëviz flamurin?",
+   "Horizontalisht, në lartësinë e belit, ngadalë dhe në mënyrë të njëtrajtshme",
+   "Lart mbi kokë, shpejt",
+   "Poshtë, me hope",
+   "IO 1.4.10: lëkundje horizontale në bel, pa lëvizje të papritura."
+  ],
+  "bandiera15": [
+   "Sinjalizuesi paralajmëron për një pengesë në rrugë. Në çfarë distance minimale nga pengesa?",
+   "Të paktën 200 m, në pikën më të dukshme",
+   "Rreth 20 m",
+   "Pranë pengesës",
+   "IO 1.4.10: paralajmërim të paktën 200 m larg dhe në pikën më të dukshme."
+  ],
+  "bandiera16": [
+   "Sinjalizimi me flamur zgjat më shumë se 15-20 minuta. Sa larg vendoset shigjeta me dritë për të mbuluar sinjalizuesin?",
+   "Rreth 80 m",
+   "Rreth 500 m",
+   "Rreth 5 m",
+   "IO 1.4.10: pas 15-20 minutash vendoset një shigjetë me dritë në rreth 80 m."
+  ],
+  "bandiera17": [
+   "Sinjalizuesit nuk e shohin njëri-tjetrin. Çfarë bëjnë?",
+   "Mbajnë kontakt me radio ose përmes përgjegjësit",
+   "Bërtasin",
+   "Ndalojnë sinjalizimin",
+   "IO 1.4.10: pa kontakt pamor përdor sisteme komunikimi."
+  ],
+  "bandiera18": [
+   "Radhë përpara dhe asnjë mjet me panel mesazhesh të ndryshueshme. Si paralajmëron?",
+   "Me flamur",
+   "Me borinë",
+   "Nuk duhet paralajmërim",
+   "IO 1.4.10: pa panel, radhët sinjalizohen me flamur."
+  ],
+  "bandiera19": [
+   "Pas paralajmërimit, ku shkon sinjalizuesi?",
+   "Sa më shpejt përtej sinjalistikës së vendosur, jashtë zonave të ekspozuara",
+   "Qëndron aty deri në fund të turnit",
+   "Ulet mbi barrierë",
+   "IO 1.4.10: paralajmërimi zgjat sa më pak, pastaj kalo përtej sinjalistikës."
+  ],
+  "bandiera20": [
+   "Gjatë vendosjes së paralajmërimit, deri kur vazhdon sinjalizuesi të paralajmërojë?",
+   "Derisa të mbarojë kalimi i fundit i karrexhatës",
+   "Deri te tabela e parë",
+   "Vetëm gjatë kokës së mbylljes",
+   "IO 3.3.1.3: paralajmërimi vazhdon deri te kalimi i fundit."
+  ],
+  "bandiera21": [
+   "Rrugë pa korsi emergjence, vendosje sinjalistike. Ku është sinjalizuesi në krahasim me tabelën e parë?",
+   "Të paktën 200 m përpara, në buzën ekstreme të djathtë, duke ndjekur ekipin në këmbë",
+   "Në korsinë e lëvizjes",
+   "Pas tabelës së parë",
+   "IO 3.3.1.3: sinjalizuesi të paktën 200 m përpara, në buzë, kurrë i përkulur drejt korsisë së hapur."
+  ],
+  "bandiera22": [
+   "Punë në buzën e djathtë të një rampe nyjeje me dy kahe. Çfarë duhet?",
+   "Dy rregullues trafiku me paleta të kuqe/jeshile, një për kah, të koordinuar",
+   "Një sinjalizues me flamur",
+   "Asgjë",
+   "IO 3.3.2: rampë me dy kahe: dy rregullues me paleta jeshile/të kuqe, trafik i alternuar."
+  ],
+  "bandiera23": [
+   "Sinjalizuesi në foto: çfarë bën mirë?",
+   "Është përballë trafikut dhe e lëkund flamurin horizontalisht në lartësinë e belit",
+   "E mban flamurin të palëvizur lart",
+   "Qëndron në mes të korsisë",
+   "IO 1.4.10: përballë trafikut, lëkundje horizontale në bel."
+  ],
+  "cri15": [
+   "Thërret Sallën e Radios me radio. Çfarë bën para se të flasësh?",
+   "Zgjedh kanalin e duhur dhe pres të jetë i lirë, pastaj prezantohem",
+   "Flas menjëherë",
+   "Thërras në çdo kanal",
+   "IO 1.3: kanali i duhur, prit kanalin e lirë, prezantohu dhe prit konfirmimin."
+  ],
+  "cri16": [
+   "Si i thua Sallës së Radios ku je?",
+   "Kodi i autostradës, tronku, karrexhata, kilometri",
+   "«Pranë urës»",
+   "Emri i qytetit më të afërt",
+   "IO 1.3: autostrada, tronku, karrexhata, kilometri."
+  ],
+  "cri17": [
+   "Sinjalizon një ngjarje në tunel. Përveç llojit dhe korsisë, çfarë tjetër duhet të thuash?",
+   "Distancën e ngjarjes nga hyrja e tunelit",
+   "Ngjyrën e tunelit",
+   "Asgjë tjetër",
+   "IO 1.3: për ngjarje në tunel jep distancën nga hyrja."
+  ],
+  "cri18": [
+   "Mbarove së foluri me Sallën e Radios. Çfarë bën?",
+   "Kërkoj konfirmim që u kuptua gjithçka",
+   "Mbyll menjëherë",
+   "Thërras përsëri pas një ore",
+   "IO 1.3: kërko që operatori të konfirmojë se mesazhi u kuptua."
+  ],
+  "cri19": [
+   "Radio dhe celulari nuk punojnë dhe nuk ka kolonë SOS afër. Alternativa?",
+   "Dil në stacionin e ardhshëm të pagesës dhe njofto personelin atje",
+   "Prit aty",
+   "Ndalo një shofer",
+   "IO 1.3: si alternativë e kolonës SOS, dil në stacionin e ardhshëm dhe njofto personelin e pagesës."
+  ],
+  "cri20": [
+   "Kur i kërkon Sallës së Radios miratimin për një kantier të planifikuar?",
+   "Para se të hysh në autostradë dhe përsëri, në vend, para instalimit",
+   "Vetëm në fund të punës",
+   "Vetëm nëse ka radhë",
+   "IO 3.2.2: miratim para hyrjes dhe para vendosjes, pastaj në fund të vendosjes, në fillim dhe në fund të heqjes."
+  ],
+  "cri21": [
+   "Kur kërkon miratim për vendosjen, çfarë i thua Sallës së Radios?",
+   "Vendin, orën, gjatësinë, kohëzgjatjen, llojin e sinjalistikës, mbylljet, firmën, numrin SIV",
+   "Vetëm emrin e firmës",
+   "Vetëm targën",
+   "IO 3.2.2: të gjitha informacionet për kantierin e planifikuar."
+  ],
+  "cri22": [
+   "Salla e Radios nuk jep miratim. Mund të fillosh vendosjen?",
+   "Jo, është rreptësisht e ndaluar",
+   "Po, nëse kantieri ishte planifikuar",
+   "Po, nëse përgjegjësi është dakord",
+   "IO 3.2.2: pa miratimin e CRI çdo vendosje ose heqje është e ndaluar."
+  ],
+  "cri23": [
+   "Kantieri nuk do të hiqet deri në orën e autorizuar. Çfarë duhet të bëjë përgjegjësi?",
+   "Të njoftojë menjëherë Sallën e Radios, të japë orën e parashikuar dhe të kërkojë zgjatje",
+   "Të heqë gjysmën e tabelave",
+   "Asgjë, hiqet kur mbaron",
+   "IO 3.2.2: njoftim i shpejtë te CRI dhe kërkesë për zgjatje."
+  ],
+  "cri24": [
+   "Kantier i lëvizshëm me GPS-in e mjetit të prishur. Çfarë bën përgjegjësi?",
+   "Njofton përgjegjësin teknik dhe, nëse autorizohet, i komunikon me telefon Sallës së Radios çdo lëvizje",
+   "Vazhdon pa thënë asgjë",
+   "Ndalon kantierin pa njoftuar askënd",
+   "IO 3.2.2 dhe Disiplinari 8.1: pa GPS, pozicionet komunikohen me telefon te CRI."
+  ],
+  "cri25": [
+   "Në fund të heqjes, çfarë i konfirmon Sallës së Radios?",
+   "Heqje e plotë, rrugë e pastër dhe pa FOD",
+   "Vetëm orën",
+   "Asgjë",
+   "IO 3.2.2 dhe Disiplinari 5.1.3: konfirmo edhe që nuk mbetën objekte (FOD)."
+  ],
+  "cri26": [
+   "Gropë në korsinë e dytë për ta mbushur: çfarë i kërkon Sallës së Radios?",
+   "Ndërhyrjen e Policisë Rrugore me safety car për të ngadalësuar trafikun",
+   "Asgjë, e mbush shpejt",
+   "Mbylljen e autostradës",
+   "IO 1.5: për të punuar në korsinë e 2-të, 3-të ose 4-t kërko safety car."
+  ],
+  "cri27": [
+   "Karrexhatë me më shumë se 3 korsi të lira: sa mjete duhen për safety car?",
+   "Të paktën dy, njëri i Policisë",
+   "Vetëm një",
+   "Asnjë",
+   "IO 1.5: me më shumë se tre korsi të lira, të paktën dy mjete, njëri i Policisë."
+  ],
+  "cri28": [
+   "Safety car: deri në çfarë shpejtësie maksimale e çon trafikun?",
+   "Kurrë mbi 30 km/h, ose e ndalon për pak minuta",
+   "60 km/h",
+   "90 km/h",
+   "IO 1.5: ngadalësim progresiv deri në jo më shumë se 30 km/h."
+  ],
+  "cri29": [
+   "Safety car në veprim: kur fillon të punosh?",
+   "Pasi të ketë kaluar mjeti i fundit i komunikuar dhe kohë e mjaftueshme për të qenë i sigurt që nuk vjen njeri",
+   "Sapo shoh safety car-in",
+   "Para se të vijë",
+   "IO 1.5: puno pas mjetit të fundit të komunikuar dhe një intervali të përshtatshëm."
+  ],
+  "cri30": [
+   "Ku duhet të fillojë ngadalësimi i safety car-it?",
+   "Pas pikës së fundit të hyrjes (stacione pagese, zona shërbimi) para ekipit",
+   "Para një stacioni pagese",
+   "Kudo",
+   "IO 1.5: përtej pikës së fundit të hyrjes, përveç nëse këto janë mbyllur dhe kontrolluar."
+  ],
+  "cri31": [
+   "Ngjarje me të plagosur: kush thërret ndihmën në autostradë?",
+   "Salla e Radios, që e njofton menjëherë",
+   "Shoferi i parë",
+   "Askush, pritet",
+   "IO 1.3 dhe HSE: njofto gjithmonë CRI, që thërret ndihmën."
+  ],
+  "cri32": [
+   "Sinjalistikë emergjence: brenda sa kohe kalon në sinjalistikë të plotë nëse rreziku mbetet?",
+   "Brenda pak orësh (maksimumi 6-8 orë)",
+   "Pas një jave",
+   "Kurrë",
+   "IO 4.2: urgjente, pastaj e lehtësuar, pastaj e plotë nëse emergjenca nuk zgjidhet brenda 6-8 orëve."
+  ],
+  "cri33": [
+   "Në emergjencë, ku vendoset paralajmërimi i lehtësuar?",
+   "Vetëm në buzën e djathtë",
+   "Vetëm majtas",
+   "Në mes të karrexhatës",
+   "IO 4.2: sinjalistika e lehtësuar e emergjencës vetëm në buzën e djathtë."
+  ],
+  "cri34": [
+   "Ekip emergjence (të paktën 2): sa larg nga ngjarja ndalon mjetin me ekipin?",
+   "Të paktën 200 m përpara, në korsinë e emergjencës",
+   "10 m përpara",
+   "Pas ngjarjes",
+   "IO 4.2: mjeti të paktën 200 m larg, njëri paralajmëron me flamur dhe tjetri kontrollon ngjarjen."
+  ],
+  "posa21": [
+   "Tri pjesët e sinjalistikës së një kantieri fiks janë:",
+   "Afrimi, pozicioni (kokat e mbylljes dhe kufizimi) dhe fundi i kufizimit",
+   "Vetëm kone dhe drita",
+   "Tabela e punimeve dhe kaq",
+   "IO 3.3: sinjalistikë afrimi, pozicioni dhe fundi i kufizimit."
+  ],
+  "posa22": [
+   "Sa operatorë duhen minimumi për të vendosur një kantier fiks që mbyll një korsi trafiku?",
+   "4",
+   "2",
+   "1",
+   "IO 3.3.1: ekip tip prej të paktën 4 operatorësh (3 vetëm për korsinë e emergjencës)."
+  ],
+  "posa23": [
+   "Mund të jetë pjesë e ekipit të vendosjes një i punësuar i ri në trajnim?",
+   "Po, maksimumi një",
+   "Po, edhe tre",
+   "Jo, kurrë",
+   "IO 3.3.1: ekipi mund të ketë vetëm një operator në trajnim."
+  ],
+  "posa24": [
+   "Mbyllja e korsisë së lëvizjes: cilën tabelë të kokës së mbylljes vendos të parën?",
+   "Atë më afër korsisë së emergjencës",
+   "Atë më afër ndarësit",
+   "Atë në mes të korsisë",
+   "IO 3.3.1.3: për korsinë e lëvizjes vendoset së pari tabela më afër korsisë së emergjencës."
+  ],
+  "posa25": [
+   "Mbyllja e korsisë së parakalimit: cilën tabelë vendos të parën?",
+   "Atë më afër ndarësit qendror",
+   "Atë më afër korsisë së emergjencës",
+   "E fundit e diagonales",
+   "IO 3.3.1.3: për parakalimin vendoset së pari tabela më afër ndarësit."
+  ],
+  "posa26": [
+   "Mbyllja e një korsie qendrore: cilën tabelë vendos të parën?",
+   "Atë më afër kufirit të korsisë tashmë të mbyllur",
+   "Atë më afër korsisë së emergjencës",
+   "Çdonjërën",
+   "IO 3.3.1.3: në korsitë qendrore fillohet pranë korsisë tashmë të mbyllur."
+  ],
+  "posa27": [
+   "Kur vendoset tabela e fundit që mbyll përfundimisht korsinë?",
+   "Kur mjetet janë tashmë të kanalizuara në korsinë që mbetet e hapur",
+   "E para",
+   "Kur nuk ka kaluar njeri për një orë",
+   "IO 3.3.1.3: tabela e fundit vendoset me mjetet tashmë të kanalizuara."
+  ],
+  "posa28": [
+   "Gjatë shkarkimit nga mjeti: nga cila anë i merr tabelat?",
+   "Nga ana e djathtë ose nga pas mjetit",
+   "Nga ana e majtë",
+   "Nga lart, duke qëndruar mbi karroceri nga ana e trafikut",
+   "IO 3.3.1.1: jashtë zonave të mbrojtura sinjalistika merret vetëm nga e djathta ose nga pas."
+  ],
+  "posa29": [
+   "Marrja e sinjalistikës nga mjeti: sjellja në foto është e saktë?",
+   "Po: punon në anën e djathtë pa hyrë në korsi",
+   "Jo: duhet të qëndrojë nga ana e trafikut",
+   "Jo: duhet të shkarkojë në korsinë e lëvizjes",
+   "IO fig. 22 (b): sjellje e saktë, në anën e paekspozuar."
+  ],
+  "posa30": [
+   "Marrja e sinjalistikës nga mjeti: sjellja në foto është e saktë?",
+   "Jo: operatorët qëndrojnë nga ana e trafikut, në korsinë e lëvizjes",
+   "Po, është e saktë",
+   "Po, nëse sinjalizuesi është në 200 m",
+   "IO fig. 22 (c): sjellje e gabuar, nuk hyhet në korsinë e lëvizjes."
+  ],
+  "posa31": [
+   "Marrja e tabelave nga pas mjetit: është e saktë?",
+   "Po: i merr tabelat nga pas duke qëndruar në korsinë e emergjencës",
+   "Jo: tabelat merren vetëm nga e majta",
+   "Jo: duhet të hipë në karroceri",
+   "IO fig. 22 (d): sjellje e saktë."
+  ],
+  "posa32": [
+   "Sjellja në foto është e saktë?",
+   "Jo: operatori del përtej mjetit, drejt trafikut",
+   "Po, është më e shpejta",
+   "Po, nëse ka helmetë",
+   "IO fig. 22 (e): sjellje e gabuar, mos dil përtej vijës së kufizimit."
+  ],
+  "posa33": [
+   "Gjatë shkarkimit, mund të mbështetesh te barriera?",
+   "Jo, mos qëndro në ekuilibër mbi barrierë",
+   "Po, për të qëndruar më i qëndrueshëm",
+   "Po, por vetëm ditën",
+   "IO 3.3.1.1: mos qëndro në ekuilibër mbi barrierë."
+  ],
+  "posa34": [
+   "Si ngarkohet sinjalistika në mjet?",
+   "Sipas radhës së vendosjes dhe në anën nga do të merret",
+   "Rastësisht, që të jetë shpejt",
+   "Tabelat e mëdha mbi të gjitha",
+   "IO 3.3.1.1: ngarkim sipas radhës së vendosjes dhe në anën e marrjes."
+  ],
+  "posa35": [
+   "Karrexhatë me 3 korsi, mbyllet e para nga e djathta. Si e shmang kalimin?",
+   "Duke përforcuar paralajmërimin në buzën e djathtë, siç parashikojnë skemat e Disiplinarit",
+   "Duke vendosur të gjitha tabelat majtas",
+   "Pa paralajmërim",
+   "IO 3.3.1.3: për korsinë e parë nga e djathta paralajmërimi mund të dyfishohet djathtas."
+  ],
+  "posa36": [
+   "Trafik i dendur, vendosja majtas është e vështirë. Çfarë mund të vendosë përgjegjësi i ekipit?",
+   "Vendos gjithçka djathtas, mbyll korsinë dhe pastaj kalon në buzën e majtë, me trafikun të rregulluar me flamur",
+   "Heq dorë nga sinjalistika majtas",
+   "Kalon gjithsesi duke vrapuar",
+   "IO 3.3.1.3: si alternativë dyfishohet djathtas dhe kalohet pas mbylljes."
+  ],
+  "posa37": [
+   "Devijim në karrexhatën e kundërt: si qëndrojnë tabelat e kokës së devijimit para aktivizimit?",
+   "Nga profili, të padukshme për trafikun, në zonën tashmë të mbyllur",
+   "Tashmë të kthyera nga trafiku",
+   "Ende në mjet",
+   "IO 3.3.1.3: tabelat e devijimit qëndrojnë nga profili deri në aktivizim."
+  ],
+  "posa38": [
+   "Për të aktivizuar devijimin në karrexhatën e kundërt, çfarë bëhet së pari?",
+   "Trafiku ngadalësohet me safety car të autorizuar nga Policia",
+   "Mbyllet papritur me kone",
+   "Asgjë, kthehet tabela",
+   "IO 3.3.1.3: ngadalësim me safety car para aktivizimit të kokës së devijimit."
+  ],
+  "posa39": [
+   "Kone: sa veta mbeten në mjet kur hyn në korsinë e parakalimit të mbyllur?",
+   "Vetëm shoferi",
+   "I gjithë ekipi",
+   "Askush, shtyhet",
+   "IO 3.3.1.4: kalimi dhe hyrja në parakalimin e mbyllur bëhen vetëm me shoferin në bord."
+  ],
+  "posa40": [
+   "Vendosja e koneve: sjellja në foto është e saktë?",
+   "Po: ndjek mjetin në këmbë në zonën e mbyllur",
+   "Jo: duhet të qëndrojë mbi karroceri",
+   "Jo: duhet të ecë në korsinë e hapur",
+   "IO fig. 58: sjellje e saktë."
+  ],
+  "posa41": [
+   "Vendosja e koneve: sjellja në foto është e saktë?",
+   "Jo: operatori përkulet nga mjeti drejt trafikut",
+   "Po, është më shpejt",
+   "Po, nëse mjeti ecën ngadalë",
+   "IO fig. 59: sjellje e gabuar."
+  ],
+  "posa42": [
+   "Thasët e zavorrës: çfarë është e ndaluar?",
+   "Të përdorësh blloqe betoni, shufra ose objekte të tjera të ngurta",
+   "T'i vendosësh mbi këmbalec",
+   "T'i vendosësh menjëherë",
+   "Disiplinari 6.1: vetëm thasë me rërë, kurrë elemente të ngurtë të rrezikshëm në përplasje."
+  ],
+  "posa43": [
+   "Tabela e sapovendosur nuk ka ende thes. Çfarë bën?",
+   "Qëndroj pranë saj derisa të zavorrohet",
+   "Shkoj të marr tabelën tjetër",
+   "E lë, nuk fryn erë",
+   "IO 3.3.1.10: mbikëqyr tabelat derisa të zavorrohen."
+  ],
+  "posa44": [
+   "Në çfarë lartësie minimale nga toka është buza e poshtme e tabelave mbi këmbalec?",
+   "60 cm",
+   "10 cm",
+   "2 m",
+   "Disiplinari 6.1: buza e poshtme të paktën 60 cm nga toka (me përjashtime)."
+  ],
+  "posa45": [
+   "Kantier mbi 2 ditë: me çfarë kufizohet në vend të koneve?",
+   "Delineatorë fleksibël të ankoruar në shtrim",
+   "Kone më të mëdha",
+   "Shirit i kuq-bardhë",
+   "Disiplinari 6.1: mbi 2 ditë delineatorë fleksibël të miratuar."
+  ],
+  "posa46": [
+   "Devijim në pjesë me tunele ose pa korsi emergjence: kone apo delineatorë?",
+   "Gjithmonë delineatorë fleksibël, për çdo kohëzgjatje (kone vetëm në emergjencë)",
+   "Kone, nëse është i shkurtër",
+   "Nuk ka rëndësi",
+   "Disiplinari 6.1: delineatorë të detyrueshëm për devijimet në tunel ose pa korsi emergjence."
+  ],
+  "posa47": [
+   "Qarkullim me dy kahe për një devijim mbi 7 ditë: në çfarë distance delineatorët?",
+   "6 m",
+   "12 m",
+   "24 m",
+   "Disiplinari 7.2: në pjesën me dy kahe distanca zbret në 6 m mbi 7 ditë."
+  ],
+  "posa48": [
+   "Vijat e verdha të përkohshme: sa mund të dalin nga shtrimi?",
+   "Maksimumi 5 mm dhe duhet të jenë kundër rrëshqitjes",
+   "2 cm",
+   "Nuk ka kufi",
+   "Disiplinari 6.1: mbi 7 ditë shenja të përkohshme kundër rrëshqitjes, maks. 5 mm."
+  ],
+  "posa49": [
+   "Tabelat e përhershme në kontradiktë me kantierin: çfarë bëhet?",
+   "Mbulohen me panele ose pëlhura me ngjyrë të errët, të fiksuara mirë",
+   "Lihen",
+   "Hiqen nga shtylla",
+   "Disiplinari 6.2: mbulim me materiale të zeza ose gri të errët, të ankoruara."
+  ],
+  "posa50": [
+   "Koka e mbylljes së një kantieri pranë një viadukti: ku e vendos?",
+   "Nëse është e mundur para viaduktit",
+   "Mbi viadukt",
+   "Menjëherë pas viaduktit",
+   "IO 3.3.1.3: pranë viadukteve, nëse është e mundur, kokat vendosen para."
+  ],
+  "rimozione15": [
+   "Heqja: nga fillohet?",
+   "Nga fundi i kantierit, duke shkuar prapa drejt kokës së mbylljes",
+   "Nga tabela e parë e paralajmërimit",
+   "Nga mesi i kantierit",
+   "IO 3.3.1.12: radhë e kundërt me vendosjen, nisesh nga fundi i kantierit."
+  ],
+  "rimozione16": [
+   "Heqje me korsi emergjence: kur del mjeti nga korsia e mbyllur?",
+   "Kur arrin te koka e mbylljes, pas heqjes së dritave sekuenciale, kalon në korsinë e emergjencës para se të mbledhë tabelat e kokës",
+   "Menjëherë në fillim",
+   "Pasi ka hequr kokën",
+   "IO 3.3.1.12: mjeti kalon në korsinë e emergjencës para se të mbledhë tabelat e kokës."
+  ],
+  "rimozione17": [
+   "Heqje pa korsi emergjence: koka e mbylljes hiqet...",
+   "Me mjetin ende në korsinë e mbyllur, pastaj paralajmërimi hiqet në drejtimin e trafikut",
+   "Pasi është hequr paralajmërimi",
+   "Me mjetin në korsinë e hapur",
+   "IO 3.3.1.12: shmanget sllallomi midis mjetit dhe kokës dhe katër kalime."
+  ],
+  "rimozione18": [
+   "Pas heqjes së kokës së mbylljes, kush paralajmëron?",
+   "Një sinjalizues me flamur në 200 m dhe një mjet shtesë",
+   "Askush",
+   "Vetëm dritat e emergjencës së mjetit",
+   "IO 3.3.1.12: sinjalizues të paktën 200 m dhe mjet shtesë."
+  ],
+  "rimozione19": [
+   "Nëse duhet sinjalistikë e re e përkohshme, kur e vendos?",
+   "Pasi ke hequr të vjetrën",
+   "Para se të heqësh të vjetrën",
+   "Në të njëjtën kohë",
+   "IO 3.3.1.12: sinjalistika e re vendoset pas heqjes së asaj të mëparshme."
+  ],
+  "rimozione20": [
+   "Marsh prapa në korsinë e emergjencës gjatë heqjes: si drejton?",
+   "Duke mbajtur rreptësisht djathtas, ngadalë, duke parë gjithmonë operatorin",
+   "Në mes të korsisë",
+   "Shpejt, për të mbaruar",
+   "IO 3.3.1.12: marsh prapa në korsinë e emergjencës duke mbajtur rreptësisht djathtas."
+  ],
+  "rimozione21": [
+   "Rikonfigurimi i kantierit: para rihapjes së një korsie çfarë kontrollon përgjegjësi?",
+   "Mungesën e FOD, të operatorëve dhe të mjeteve në korsinë që do rihapet",
+   "Vetëm që konet janë drejt",
+   "Asgjë",
+   "Disiplinari 5.1.3: në rikonfigurim kontrollohet edhe mungesa e operatorëve dhe mjeteve."
+  ],
+  "rimozione22": [
+   "Kantier në tunel: para rihapjes, çfarë pastrohet përveç karrexhatës?",
+   "Trotuaret, kanalet, ulluqet dhe by-pass-et",
+   "Vetëm korsia",
+   "Asgjë",
+   "Disiplinari 5.1.3: në tunel pastrohen edhe trotuaret, ulluqet dhe by-pass-et."
+  ],
+  "rimozione23": [
+   "Mjeti i heqjes ka 40 kuintalë: çfarë duhet të ketë?",
+   "Kamerë të pasme dhe sinjal zanor të marshit prapa",
+   "Vetëm borinë",
+   "Asgjë të veçantë",
+   "Disiplinari kap. 4: kamerë e pasme në mjetet 35 q e sipër të përdorura për vendosje dhe heqje."
+  ],
+  "rimozione24": [
+   "Heqja e një kantieri në korsinë e parakalimit pa korsi emergjence: marshi prapa është shumë i rrezikshëm. Alternativa?",
+   "E heq paralajmërimin në drejtimin e trafikut me paralajmërim të përshtatshëm",
+   "I lë tabelat",
+   "Bëj kthim mbrapsht",
+   "IO Seksioni C: ku marshi prapa është i rrezikshëm, paralajmërimi hiqet në drejtimin e trafikut."
+  ],
+  "rimozione25": [
+   "Personeli i Drejtorisë së Tronkut gjen një kantier të vendosur gabim. Çfarë duhet të bëjë firma?",
+   "Ta heqë ose ta korrigjojë menjëherë siç i thuhet",
+   "Të presë fundin e punimeve",
+   "Asgjë",
+   "IO 3.2.2: operatorët duhet të heqin shpejt kantieret jo në rregull."
+  ],
+  "rimozione26": [
+   "Heqja e paralajmërimit djathtas me korsi emergjence të ngushtë: ku qëndron mjeti shtesë?",
+   "Në vendqëndrimin menjëherë para pikës, me të gjitha pajisjet ndezur",
+   "Në korsinë e lëvizjes",
+   "Pas ekipit",
+   "IO Seksioni B: pa korsi emergjence mjeti shtesë qëndron në vendqëndrimin para."
+  ],
+  "protezione22": [
+   "Punime të pikësuara (fuga, gropa): në çfarë distance maksimale nga zona e punës qëndron mjeti mbrojtës 180 q?",
+   "Jo më shumë se 50 m",
+   "Të paktën 500 m",
+   "Saktësisht 12 m",
+   "Disiplinari 7.5: mjeti mbrojtës jo më shumë se 50 m nga zona e punës."
+  ],
+  "protezione23": [
+   "Çfarë distance sigurie është mirë të lësh midis fundit të lidhjes së pjerrët dhe zonës së punës?",
+   "Të paktën 150 m, nëse është e mundur",
+   "Asnjë, punohet menjëherë pas kokës",
+   "5 m",
+   "Disiplinari 7.5: hapësirë sigurie e të paktën 150 m."
+  ],
+  "protezione24": [
+   "Me çfarë zavorrohet mjeti mbrojtës?",
+   "Me material jo të shkrifët që nuk bëhet i rrezikshëm në përplasje",
+   "Me rërë të shkrifët në karroceri",
+   "Me paleta të grumbulluara të palidhura",
+   "Disiplinari 7.5: zavorrë jo e shkrifët, sipas art. 164 të Kodit Rrugor."
+  ],
+  "protezione25": [
+   "Mbyllja vetëm e korsisë së emergjencës: ku qëndron mjeti shtesë?",
+   "Rreth 50 m para pikës së tabelës së parë të afrimit, me sinjalizuesin të paktën 150 m më përpara",
+   "Në korsinë e lëvizjes",
+   "Pas kokës së mbylljes",
+   "IO 3.3.1.3: mjeti rreth 50 m nga tabela e parë, sinjalizuesi të paktën 150 m përpara."
+  ],
+  "protezione26": [
+   "Mënyra A: sa larg është sinjalizuesi nga ekipi i sinjalistikës?",
+   "Të paktën 200 m (100 m përtej mjetit shtesë)",
+   "50 m",
+   "Pranë ekipit",
+   "IO 3.3.1.3: mjeti rreth 100 m nga ekipi, sinjalizuesi të paktën 100 m më përpara."
+  ],
+  "protezione27": [
+   "Pa korsi emergjence, ku ndalon mjeti shtesë gjatë vendosjes?",
+   "Në vendqëndrimin menjëherë para tabelës së parë, pastaj ndjek ekipin duke ndaluar në vendqëndrimet e ardhshme",
+   "Në korsinë e lëvizjes pranë ekipit",
+   "Nuk përdoret",
+   "IO 3.3.1.3: pa korsi emergjence mjeti shtesë ndalon në vendqëndrime."
+  ],
+  "protezione28": [
+   "Pas vendosjes, ku i parkon mjetet e shërbimit?",
+   "Në zonën e kufizuar, për të mbrojtur ata që punojnë",
+   "Jashtë, në korsinë e emergjencës të hapur",
+   "Para kokës së mbylljes",
+   "IO 3.3.1.11: mjetet parkohen në zonën e kufizuar për mbrojtjen e operatorëve."
+  ],
+  "protezione29": [
+   "Mbyllje korsie pa korsi emergjence: ku e mban mjetin ndërsa vendos kokën?",
+   "Rreth 100 m para ngushtimit, për të mos krijuar një bllokim tjetër",
+   "Pikërisht te koka",
+   "Në korsinë e hapur pranë tabelave",
+   "IO 3.3.1.3: mjeti rreth 100 m para ngushtimit."
+  ],
+  "protezione30": [
+   "Kantier mbi 7 ditë me mbyllje korsie dhe punëtorë të pambrojtur nga New Jersey: çfarë vendoset pas kokës së parë?",
+   "Rimorkio me sinjalin e lëvizshëm mbrojtës (fig. II 401)",
+   "Një kon tjetër",
+   "Asgjë",
+   "Disiplinari 7.3: rimorkio fig. II 401 në zonën e kufizuar pas kokës së parë."
+  ],
+  "protezione31": [
+   "Ngushtim ose devijim mbi 7 ditë me personel në punë: çfarë instalohet në afrim të kokave?",
+   "Sisteme ngadalësimi me efekt zanor, me urdhëresë",
+   "Kufizues shpejtësie prej betoni",
+   "Asgjë",
+   "Disiplinari 7.3: sisteme ngadalësimi me efekt zanor."
+  ],
+  "protezione32": [
+   "Ngushtim ose devijim mbi 2 ditë me personel në punë: çfarë pajisje për shpejtësinë?",
+   "Një pajisje parandaluese me matës radar në buzën e djathtë",
+   "Një radar fiks",
+   "Asnjë",
+   "Disiplinari 7.6: impiant parandalues me matje radar të shpejtësisë."
+  ],
+  "notte15": [
+   "Çfarë klase filmi duhet të kenë tabelat e kantierit?",
+   "Mikroprizmatik klasi 2 e lartë",
+   "Film normal jo reflektues",
+   "Bojë e verdhë",
+   "Disiplinari 6.1: film retroreflektues mikroprizmatik klasi 2 e lartë."
+  ],
+  "notte16": [
+   "Llambat e tabelave: ku montohen?",
+   "Mbi tabelë, pa ia mbuluar faqen",
+   "Para tabelës",
+   "Në tokë pranë këmbalecit",
+   "Disiplinari 6.1: llamba në boshtin vertikal dhe mbi tabelë."
+  ],
+  "notte17": [
+   "Kantier mbi 7 ditë: si e zvogëlon ndërrimin e baterive të dritave?",
+   "Bateri më të mëdha, panele diellore ose lidhje me rrjetin",
+   "Duke fikur dritat ditën",
+   "Nuk mundet",
+   "Disiplinari 6.2: zgjidhje për të ulur shpeshtësinë e ndërrimit të baterive."
+  ],
+  "notte18": [
+   "Natën, një llambë e kokës së mbylljes është fikur. Kush duhet ta vërejë dhe ta ndërrojë?",
+   "Firma, me mbikëqyrjen e skemave të vendosura",
+   "Policia",
+   "Askush deri në mëngjes",
+   "Disiplinari 6.2: mbikëqyrje e vazhdueshme e firmës, edhe në pushimet e punës."
+  ],
+  "notte19": [
+   "Dukshmëria bie nën 100 m ndërsa punon. Çfarë bën?",
+   "Pezulloj dhe heq kantierin dhe sinjalistikën, duke njoftuar Sallën e Radios",
+   "Vazhdoj me dritat ndezur",
+   "Ndez pishtarët dhe vazhdoj",
+   "IO 3 dhe seksionet A/B/C: nën 100 m dukshmëri aktivitetet pezullohen."
+  ],
+  "notte20": [
+   "Kur mund të punohet edhe me mjegull ose shi nën 100 m?",
+   "Vetëm për ndërhyrje që nuk shtyhen, të njohura nga Drejtoria e Tronkut",
+   "Kur firma nxiton",
+   "Kurrë, në asnjë rast",
+   "IO kap. 3: ndalimi nuk vlen për ndërhyrjet urgjente për një rrezik më të rëndë."
+  ],
+  "notte21": [
+   "Tabela «punime» e një kantieri: çfarë drite ka?",
+   "E kuqe fikse",
+   "Jeshile",
+   "E bardhë me ndezje",
+   "Disiplinari 6.1: llamba të kuqe fikse për «punime» dhe «barrierë normale»."
+  ],
+  "notte22": [
+   "Çfarë ngjyre kanë dritat e kokave të mbylljes (impiante sekuenciale)?",
+   "Të verdha",
+   "Blu",
+   "Të kuqe fikse",
+   "Disiplinari 6.1: llamba të verdha për impiantet sekuenciale."
+  ],
+  "galleria17": [
+   "Ndalesë në tunel për një punë jo urgjente: ku?",
+   "Vetëm brenda një kantieri, një vendqëndrimi ose në korsinë e emergjencës",
+   "Në korsinë e lëvizjes me dritat e emergjencës",
+   "Te hyrja",
+   "IO 1.4.7.1: në tunel ndalon vetëm në kantiere, vendqëndrime ose korsi emergjence."
+  ],
+  "galleria18": [
+   "Kalim në këmbë mbi një viadukt pa vend për sinjalizuesin dhe mjetin. Çfarë bëhet?",
+   "Pjesa bëhet përkohësisht kantier",
+   "Kalohet duke vrapuar",
+   "Kalohet natën",
+   "IO 1.4.9.1: pa zona të sigurta për sinjalizuesin dhe mjetin vendoset një kantier i përkohshëm."
+  ],
+  "galleria19": [
+   "Në këmbë në tunel në të njëjtin drejtim me trafikun: kush mban llambën e verdhë?",
+   "I fundit në rresht",
+   "I pari",
+   "Askush",
+   "IO 1.4.9.1: i pari nëse ecet kundër trafikut, i fundit nëse ecet në të njëjtin drejtim."
+  ],
+  "galleria20": [
+   "Tunel pa korsi emergjence, trafik i pangadalësuar: duhet të ndërhysh në një ngjarje. Çfarë kërkon?",
+   "Një ekip të dytë ose Policinë për safety car, duke paralajmëruar para hyrjes",
+   "Asgjë, hyn vetëm",
+   "Të mbyllin autostradën për një ditë",
+   "IO 4.1.4: pa trafik të ngadalësuar duhet ekip i dytë ose safety car."
+  ],
+  "galleria21": [
+   "Në emergjencë, kur mund të ecësh në këmbë në tunel pa kantier dhe pa korsi emergjence?",
+   "Vetëm me trafik të ngadalësuar ose të ndaluar",
+   "Gjithmonë",
+   "Kurrë",
+   "IO 4.1.5: në emergjencë, në këmbë në tunel vetëm me trafik të ngadalësuar ose të ndaluar."
+  ],
+  "galleria22": [
+   "Je në tunel dhe shpërthen një zjarr. Si del në këmbë?",
+   "Në buzë, duke ndjekur shenjat e evakuimit ose kundër drejtimit të trafikut",
+   "Vrapoj drejt tymit",
+   "Qëndroj në mjet me xhamat mbyllur",
+   "IO 5.3.2.3: zbret në anën e kundërt të trafikut dhe del duke ndjekur shenjat."
+  ],
+  "galleria23": [
+   "Tabelë portokalli 33 / 1203. Çfarë do të thotë 33?",
+   "Lëng shumë i ndezshëm",
+   "Gaz toksik",
+   "Substancë korrozive",
+   "IO 9.2.3: 33 = lëng shumë i ndezshëm; 1203 = benzinë."
+  ],
+  "galleria24": [
+   "Në numrin e rrezikut (Kemler), shifra 8 tregon:",
+   "Korrozivitetin",
+   "Radioaktivitetin",
+   "Gazin",
+   "IO 9.2.3.1: 8 = korrozivitet."
+  ],
+  "galleria25": [
+   "Në numrin e rrezikut, shifra 6 tregon:",
+   "Toksicitet ose rrezik infeksioni",
+   "Ndezshmëri",
+   "Gaz nën presion",
+   "IO 9.2.3.1: 6 = toksicitet ose rrezik infeksioni."
+  ],
+  "galleria26": [
+   "Numri i rrezikut 336. Çfarë substance është?",
+   "Lëng shumë i ndezshëm dhe toksik",
+   "Gaz jo i rrezikshëm",
+   "Material radioaktiv",
+   "IO 9.2.3.1: shifra e dyfishuar përforcon rrezikun (33), 6 shton toksicitetin."
+  ],
+  "galleria27": [
+   "Numri i rrezikut 80. Çfarë do të thotë 0?",
+   "Që rreziku tregohet nga një shifër e vetme (këtu: korroziv)",
+   "Që nuk është i rrezikshëm",
+   "Që është bosh",
+   "IO 9.2.3.1: kur mjafton një shifër shtohet një zero."
+  ],
+  "galleria28": [
+   "Cisternë bosh por e papastruar: tabelat portokalli?",
+   "Mbeten të detyrueshme",
+   "Hiqen",
+   "Kthehen",
+   "IO 9.2.3: detyrimi vlen edhe për cisternat bosh të papastruara."
+  ],
+  "galleria29": [
+   "Klasa 3 e mallrave të rrezikshme ka të bëjë me:",
+   "Lëngje të ndezshme",
+   "Lëndë plasëse",
+   "Materiale radioaktive",
+   "IO 9.2.1: klasi 3 = lëngje të ndezshme."
+  ],
+  "galleria30": [
+   "Klasa 2 e mallrave të rrezikshme ka të bëjë me:",
+   "Gaze",
+   "Lëngje korrozive",
+   "Substanca infektive",
+   "IO 9.2.1: klasi 2 = gaze."
+  ],
+  "dpi16": [
+   "Kush paguan, pastron dhe zëvendëson PMP-të e dëmtuara?",
+   "Punëdhënësi; punëtori i përdor mirë dhe i raporton problemet përgjegjësit të ekipit",
+   "Punëtori",
+   "Klienti",
+   "IO 1.2: furnizimi, pastrimi dhe zëvendësimi janë në ngarkim të punëdhënësit."
+  ],
+  "dpi17": [
+   "Përveç 4 PMP-ve bazë, çfarë të tjerash duhet të mbash?",
+   "Ato të parashikuara nga dokumentet e vlerësimit të rrezikut (DVR, POS, PSC, DUVRI)",
+   "Asnjë tjetër",
+   "Ato që të pëlqejnë",
+   "IO 1.2: çdo PMP tjetër e parashikuar nga dokumentet e vlerësimit të rrezikut."
+  ],
+  "dpi18": [
+   "Zonë shërbimi, mbledhja e mbeturinave në këmbë. PMP minimale?",
+   "Dukshmëri e lartë klasi 3 dhe këpucë mbrojtëse",
+   "Asnjë, nuk është autostradë",
+   "Vetëm jeleku",
+   "IO 9.1: në pertinencat e shërbimit të paktën dukshmëri e lartë klasi 3 dhe këpucë."
+  ],
+  "dpi19": [
+   "Zonë shërbimi, riparimi i një bordure. Çfarë duhet më shumë?",
+   "Helmetë dhe syze ose vizore, përveç PMP-ve të aktivitetit",
+   "Vetëm doreza",
+   "Asgjë më shumë",
+   "IO 9.1: për mirëmbajtje dhe riparime edhe helmetë dhe syze."
+  ],
+  "dpi20": [
+   "Çfarë duhet të kesh me vete para se të nisesh nga baza për një kontroll në rrugë?",
+   "Udhëzimet operative, lejen e autorizimit të manovrave dhe pajisjet e mjetit të kontrolluara",
+   "Vetëm telefonin",
+   "Vetëm çelësat",
+   "IO 2.1.2: udhëzimet, autorizimi i manovrave, kiti i plotë i mjetit."
+  ],
+  "dpi21": [
+   "Kiti i sigurisë së mjetit për kontrolle të shkurtra: çfarë përmban?",
+   "Flamur, tabelë punimesh portative, 5 kone 30 cm, panel kalimi i detyrueshëm",
+   "Vetëm një trekëndësh",
+   "Një fikës zjarri dhe kaq",
+   "IO 2.1.1: kit me flamur, tabelë punimesh, 5 kone dhe panel fig. II 398."
+  ],
+  "dpi22": [
+   "Çfarë lejon leja e autorizimit të manovrave?",
+   "Manovrat në shmangie nga Kodi: ndalim, ecje dhe marsh prapa në korsinë e emergjencës, kthim, kalim në këmbë",
+   "Të drejtosh çdo mjet",
+   "Hyrje falas në autostradë",
+   "IO 1.1: lista e manovrave të lejuara me lejen."
+  ],
+  "dpi23": [
+   "Një operator i firmës ka sjellje të rrezikshme në kundërshtim me Udhëzimet operative. Çfarë rrezikon?",
+   "Pezullimin ose tërheqjen e lejes së autorizimit të manovrave",
+   "Asgjë",
+   "Vetëm një qortim me gojë",
+   "IO 1.1.1: pezullimi ose tërheqja e lejes."
+  ],
+  "mobili01": [
+   "Kantier «me lëvizje të ngadaltë»: çfarë e karakterizon?",
+   "Punë e vazhdueshme me shpejtësi konstante, zakonisht askush në këmbë",
+   "Punime të ndaluara gjysmë dite",
+   "Vetëm punime në tunel",
+   "Disiplinari 8: lëvizja e ngadaltë është për punime të vazhdueshme, personel në këmbë vetëm rastësisht."
+  ],
+  "mobili02": [
+   "Kantier «në avancim»: çfarë e karakterizon?",
+   "Punime të ndërprera, edhe me personel në këmbë, me zonën të kufizuar me kone",
+   "Kurrë personel në këmbë",
+   "Është kantier fiks",
+   "Disiplinari 8: avancimi është për punime të ndërprera dhe edhe me personel në këmbë."
+  ],
+  "mobili03": [
+   "Një kantier është «fiks» nëse...",
+   "Nuk lëviz të paktën gjysmë dite",
+   "Zgjat më pak se një orë",
+   "Ka më shumë se 10 kone",
+   "IO kap. 3: fiks nëse nuk lëviz të paktën gjysmë dite."
+  ],
+  "mobili04": [
+   "Në kantierin e lëvizshëm, çfarë kuptohet me «mjet mbrojtës»?",
+   "Kamioni me sinjalin e lëvizshëm mbrojtës (fig. II 401)",
+   "Mjeti me panelin e paralajmërimit",
+   "Makina e përgjegjësit të ekipit",
+   "Disiplinari 8: mjete mbrojtëse = kamionë me fig. II 401."
+  ],
+  "mobili05": [
+   "Mjet paralajmërues me korsi emergjence me gjerësi normale: masa minimale?",
+   "60 kuintalë",
+   "35 kuintalë",
+   "180 kuintalë",
+   "Disiplinari 8.2: me korsi emergjence standarde kamion të paktën 60 q."
+  ],
+  "mobili06": [
+   "Mjet paralajmërues me korsi emergjence të ngushtë: masa minimale?",
+   "35 kuintalë",
+   "60 kuintalë",
+   "15 kuintalë",
+   "Disiplinari 8.2: me korsi të ngushtë mjafton një kamion 35 q me parasinjal fig. II 399/a."
+  ],
+  "mobili07": [
+   "Mjeti paralajmërues në korsinë e emergjencës mund të dalë në korsinë e lëvizjes?",
+   "Jo, kurrë përtej anës së jashtme të vijës anësore",
+   "Po, pak",
+   "Po, nëse ka dritë rrotulluese",
+   "Disiplinari 8.2: gabariti nuk mund të kalojë vijën anësore të djathtë."
+  ],
+  "mobili08": [
+   "Çfarë duhet të ketë mjeti i parë i sinjalizimit në korsinë e emergjencës, nëse hyn?",
+   "Një amortizues goditjesh të miratuar",
+   "Një vinç",
+   "Një targë të dytë",
+   "Disiplinari 8.2: amortizues goditjesh nëse hyn në korsi dhe është i përputhshëm."
+  ],
+  "mobili09": [
+   "Mjeti i parë mbrojtës në një korsi trafiku: masa dhe pajisjet?",
+   "Të paktën 180 q i zavorruar në 160 q efektive, me amortizues goditjesh të miratuar",
+   "35 q me një kon pas",
+   "Çdo furgon",
+   "Disiplinari 8.3: 180 q, 160 q efektive, amortizues goditjesh."
+  ],
+  "mobili10": [
+   "Mjeti i dytë mbrojtës (me mjete speciale): masa minimale?",
+   "120 q i zavorruar në 100 q efektive",
+   "35 q",
+   "60 q",
+   "Disiplinari 8.3: sinjali i dytë mbrojtës mbi kamion 120 q, 100 q efektive."
+  ],
+  "mobili11": [
+   "Personel rastësor në këmbë në kantierin e lëvizshëm: çfarë duhet të kenë mjetet nga ana e trafikut?",
+   "3 llamba LED të verdha me dritë fikse, të ndezura ditë e natë",
+   "Një flamur",
+   "Asgjë",
+   "Disiplinari 4 dhe 8: grup prej 3 llambash LED qelibar L8H në anën e ekspozuar."
+  ],
+  "mobili12": [
+   "Personel në këmbë në kantierin e lëvizshëm: ku duhet të qëndrojë?",
+   "Në zonën e kufizuar, rreth 50 m pas mjetit të punës, i mbrojtur nga silueta e tij",
+   "Midis barrierës anësore dhe mjetit të punës",
+   "Para mjetit mbrojtës",
+   "IO 3.3.2: kurrë në hapësirën midis barrierës anësore dhe mjetit të punës."
+  ],
+  "mobili13": [
+   "Mjeti i punës nuk kalon 60 km/h dhe duhet të kalojë nga korsia e emergjencës në parakalim. Çfarë bëhet?",
+   "Kërkohet safety car-i i Policisë",
+   "Ndërron korsi ngadalë",
+   "Ecën në kah të kundërt",
+   "IO 3.3.2: nën 60 km/h ose nëse trafiku nuk lejon duhet safety car."
+  ],
+  "mobili14": [
+   "Mjeti i ngadaltë i punës (nën 60 km/h) duhet të kalojë një tunel ose viadukt. Si?",
+   "I transportuar me rimorkio ose me një mjet mbrojtës",
+   "Vetëm, me dritat e emergjencës",
+   "Natën pa njoftuar",
+   "IO 3.3.2: transport me rimorkio ose mjet mbrojtës."
+  ],
+  "mobili15": [
+   "Kantier i lëvizshëm në pjesë pa korsi emergjence: çfarë duhet për sinjalet e lëvizshme paralajmëruese?",
+   "Zona të sigurta ku t'i ndalosh: vendqëndrime, zona me vija, korsi përshpejtimi ose ngadalësimi",
+   "Asgjë, qëndrojnë në korsinë e lëvizjes",
+   "Punohet pa paralajmërim",
+   "IO 3.3.2: duhen zona të sigurta qëndrimi për sinjalet e lëvizshme."
+  ],
+  "mobili16": [
+   "Kur lëviz sinjalet e lëvizshme, çfarë duhet të ruash?",
+   "Distancat midis tyre të parashikuara nga skema",
+   "Një distancë sipas dëshirës",
+   "Të gjitha mjetet ngjitur",
+   "IO 3.3.2: në lëvizjen e koordinuar ruhen distancat e ndërsjella."
+  ],
+  "mobili17": [
+   "Punime në korsitë e majta me sinjalin e lëvizshëm paralajmërues: si funksionon flamuri elektromekanik?",
+   "I fikur, me llambat në ndezje sinkrone jo drejtuese",
+   "I ndezur me shpejtësi maksimale",
+   "I ndezur së prapthi",
+   "Disiplinari 8.2: në korsitë e majta flamuri elektromekanik çaktivizohet."
+  ],
+  "mobili18": [
+   "Sa llamba sekuenciale ka sinjali i lëvizshëm paralajmërues fig. II 400?",
+   "6",
+   "2",
+   "10",
+   "Disiplinari 8.2: 6 llamba në sinjalin e lëvizshëm, 5 në parasinjal."
+  ],
+  "mobili19": [
+   "Korsia e emergjencës mungon në pjesë të shkurtra (p.sh. një urë): çfarë bëjnë mjetet paralajmëruese?",
+   "Ndalojnë para pjesës pa korsi emergjence derisa ta kalojnë mjetet e punës dhe mbrojtëse",
+   "Vazhdojnë në korsinë e lëvizjes",
+   "Qëndrojnë 5 km pas",
+   "Disiplinari 8.4: mjetet paralajmëruese presin dhe pastaj rindërtojnë skemën."
+  ],
+  "mobili20": [
+   "Korsi emergjence me ndërprerje të shpeshta: mund të përdoret skema e mbylljes vetëm të korsisë së emergjencës?",
+   "Jo: mbyllet korsia e parë e lëvizjes edhe për punime në korsinë e emergjencës",
+   "Po, gjithmonë",
+   "Po, nëse puna është e shkurtër",
+   "Disiplinari 8.4: me ndërprerje të shpeshta mbyllet korsia e parë e lëvizjes."
+  ],
+  "mobili21": [
+   "Kantier i lëvizshëm në tunel pa korsi emergjence: çfarë duhet para hyrjes?",
+   "Tabela fikse të kufirit të shpejtësisë dhe ndalimit të parakalimit, të përsëritura brenda nëse tuneli është mbi 2 km",
+   "Vetëm një kon",
+   "Asgjë",
+   "Disiplinari 8.5: përshkrime fikse para hyrjes, të përsëritura mbi 2.000 m."
+  ],
+  "mobili22": [
+   "Në tunel, çfarë duhet të sigurohet gjithmonë midis mjeteve të kantierit të lëvizshëm?",
+   "Dukshmëria e ndërsjellë midis mjeteve të sinjalizimit dhe mbrojtjes",
+   "Një distancë prej 1 km",
+   "Kontakti fizik",
+   "Disiplinari 8.5: dukshmëri e ndërsjellë midis mjeteve ose me semaforët shigjetë/kryq."
+  ],
+  "mobili23": [
+   "Llambat e amortizuesit të goditjeve të mjetit mbrojtës: sa dhe çfarë ngjyre?",
+   "6 llamba LED të verdha (qelibar)",
+   "2 llamba të kuqe",
+   "Asnjë",
+   "Disiplinari 8.3: amortizues me 6 llamba LED qelibar."
+  ],
+  "mobili24": [
+   "Punime në korsinë e ngadalësimit ose në rampë: ku vendoset tabela paralajmëruese?",
+   "Në fillim të korsisë së ngadalësimit, e përsëritur pranë zonës nëse dukshmëria është e dobët",
+   "Pas zonës së punës",
+   "Në karrexhatën e kundërt",
+   "Disiplinari 9: paralajmërim në fillim të korsisë së ngadalësimit."
+  ],
+  "mobili25": [
+   "Gjatë vendosjes dhe heqjes, çfarë duhet të tregojë paneli i mesazheve të ndryshueshme të mjeteve?",
+   "Piktogramin «punime» ose «punëtorë në punë», të ndezur",
+   "Asgjë, ndizet vetëm me radhë",
+   "Shpejtësinë",
+   "Disiplinari kap. 4: panel i ndezur me piktogramin punime gjatë vendosjes dhe heqjes."
+  ],
+  "ordine01": [
+   "Çfarë janë FOD?",
+   "Objekte të lëna pas kantierit (bulona, copa betoni, bateri, ambalazhe) që bëhen të rrezikshme",
+   "Një lloj tabele",
+   "Një dokument i Sallës së Radios",
+   "Disiplinari 5: Foreign Object Debris, objekte të mbetura në pronën e autostradës."
+  ],
+  "ordine02": [
+   "Fotoja tregon kantierin pas heqjes. Është në rregull?",
+   "Jo: kanë mbetur bulona dhe pjesë mbi barrierë",
+   "Po, është normale",
+   "Po, i merr shiu",
+   "Disiplinari 5.3: shembull FOD të lëna mbi barrierë."
+  ],
+  "ordine03": [
+   "Fotoja tregon kantierin pas heqjes. Është në rregull?",
+   "Po: barriera është e pastër, nuk ka mbetur asgjë",
+   "Jo: mungojnë konet",
+   "Jo: duhen lënë bulona rezervë",
+   "Disiplinari 5.3: shembull i saktë, pa FOD."
+  ],
+  "ordine04": [
+   "Pas kantierit sheh këtë në tokë. Çfarë bën?",
+   "Mbledh gjithçka: janë FOD, dhe i konfirmoj Sallës së Radios vetëm me rrugën të pastër",
+   "I lë, i merr ekipi i pastrimit",
+   "I shtyj drejt korsisë",
+   "Disiplinari 5.1.3: në heqje kontrollohet mungesa e FOD."
+  ],
+  "ordine05": [
+   "Në tunel, pranë trotuarit, kanë mbetur mbeturina dhe një tub. Është e pranueshme?",
+   "Jo: në tunel pastrohen edhe trotuaret, ulluqet dhe by-pass-et",
+   "Po, është jashtë korsisë",
+   "Po, nëse është natë",
+   "Disiplinari 5.1.3: pastrim i plotë para rihapjes."
+  ],
+  "ordine06": [
+   "Barriera pas punimeve si në foto: është mirë?",
+   "Po: nuk kanë mbetur materiale",
+   "Jo: mungojnë tabelat",
+   "Jo: duhet lënë materiali i nxjerrë",
+   "Disiplinari 5.3: shembull i saktë."
+  ],
+  "ordine07": [
+   "Ku është e ndaluar të vendosësh objekte, qoftë edhe për pak?",
+   "Mbi barriera, New Jersey, mure, rrjeta dhe pengesa anësore",
+   "Në kontejnerët e kantierit",
+   "Në mjet",
+   "Disiplinari 5.1.2: e ndaluar çdo objekt mbi sistemet mbajtëse."
+  ],
+  "ordine08": [
+   "FOD të gjetura pas heqjes për faj të firmës: çfarë rrezikojnë përgjegjësi dhe operatorët?",
+   "Tërheqjen e autorizimit të manovrave, përveç pastrimit me shpenzimet e firmës",
+   "Asgjë",
+   "Vetëm një telefonatë",
+   "Disiplinari 5.1.3: ekzekutim me shpenzimet e firmës, dëme ndaj të tretëve dhe tërheqje e autorizimeve."
+  ],
+  "ordine09": [
+   "Para se të vendosësh kantierin gjen tashmë FOD. Çfarë bën?",
+   "I sinjalizoj menjëherë Sallës së Radios",
+   "I injoroj",
+   "I shtyj në korsinë e emergjencës",
+   "Disiplinari 5.1.1: sinjalizim i shpejtë përmes CRI."
+  ],
+  "ordine10": [
+   "Si mbahen materialet në zonën e punës?",
+   "Në zona të kufizuara, të qëndrueshme, në kontejnerë, larg materialeve me të cilat mund të reagojnë",
+   "Të shpërndara përgjatë korsisë",
+   "Mbi New Jersey",
+   "Disiplinari 5.1.2: depozitim i rregullt që të mos shpërndahen."
+  ],
+  "ordine11": [
+   "Kantier fiks, natë pa punë midis dy turneve: ku vendosen mjetet dhe materialet?",
+   "Jashtë pronës së autostradës ose në parkime të autorizuara; në vendqëndrim vetëm të mbyllur sipas skemës, duke mbuluar tabelat e tij",
+   "Në korsinë e mbyllur, pranë kokës",
+   "Në korsinë e emergjencës të hapur",
+   "Disiplinari 3.3: zona të jashtme, parkime të autorizuara ose vendqëndrim i mbyllur."
+  ],
+  "ordine12": [
+   "Makineritë në lëvizje autonome: mund të përdorin pajisjet?",
+   "Jo, funksionet e punës janë të ndaluara gjatë lëvizjes",
+   "Po, nëse duhet",
+   "Po, natën",
+   "Disiplinari 3.3: pa funksione pune dhe pajisje gjatë lëvizjes."
+  ],
+  "ordine13": [
+   "Punëtorët mund të vijnë në kantier në autostradë me motorçikletë?",
+   "Jo: biçikletat, motorçikletat dhe mjetet e ndaluara në autostradë nuk përdoren; firma transporton punëtorët",
+   "Po, nëse kanë helmetë",
+   "Po, në korsinë e emergjencës",
+   "Disiplinari 3.2: të ndaluara mjetet e përjashtuara nga autostrada; transport i siguruar nga firma."
+  ],
+  "ordine14": [
+   "Edhe me lejen, çfarë është rreptësisht e ndaluar për firmën?",
+   "Të ndalojë jashtë zonave të kufizuara, të qëndrojë në zonat me vija, të bëjë kthim mbrapsht midis karrexhatave",
+   "Të përdorë dritat rrotulluese",
+   "Të flasë me Sallën e Radios",
+   "Disiplinari 3.2: lista e sjelljeve të ndaluara."
+  ],
+  "ordine15": [
+   "Me kantierin aktiv, ku ngarkohen materialet dhe hapen dyert?",
+   "Vetëm brenda zonës së punës të kufizuar",
+   "Edhe në korsinë e hapur nëse është shpejt",
+   "Kudo",
+   "Disiplinari 3.2: asnjë zënie, as e çastit, e korsive të hapura."
+  ],
+  "ordine16": [
+   "Në pushimin e natës së punimeve, kush kontrollon sinjalistikën e kantierit?",
+   "Personel i dedikuar i firmës ose një roje e autorizuar",
+   "Askush",
+   "Shoferët",
+   "Disiplinari 6.2: mbikëqyrje edhe në pushime."
+  ],
+  "ordine17": [
+   "Një makinë rrëzon tabelat e kantierit. Çfarë bën mbikëqyrja e firmës?",
+   "Rivendos menjëherë sinjalistikën dhe shënon të dhënat e mjetit për Drejtorinë e Tronkut",
+   "Pret ditën tjetër",
+   "I lë tabelat në tokë",
+   "Disiplinari 6.2: rivendosje e shpejtë dhe shënimi i të dhënave të mjetit."
+  ],
+  "ordine18": [
+   "Kone me shirita të nxirë dhe tabela të pista. Çfarë bëhet?",
+   "Zëvendësohen ose pastrohen menjëherë",
+   "Shkojnë edhe kështu",
+   "Kthehen nga ana tjetër",
+   "Disiplinari 6.2: zëvendësim i menjëhershëm i elementeve joefikase."
+  ],
+  "ordine19": [
+   "Gjatë kantierit firma duhet të ketë gjithmonë një referent. Për çfarë?",
+   "Për lidhjen me Sallën e Radios, i gjetshëm edhe në vend, me autorizimet",
+   "Për fotografi",
+   "Për të paguar taksën",
+   "Disiplinari 3.1: prani e vazhdueshme e një referenti për CRI."
+  ],
+  "ordine20": [
+   "Firma nuk respekton rregullat e Disiplinarit. Çfarë mund të bëjë Drejtoria e Tronkut?",
+   "Të pezullojë punimet, të kërkojë heqjen e kantierit, të tërheqë autorizime, të kërkojë ndërrimin e personelit, të vendosë penalitete",
+   "Asgjë",
+   "Vetëm të dërgojë një e-mail",
+   "Disiplinari 10: veprime korrigjuese dhe sanksione."
+  ],
+  "ordine21": [
+   "Kur Policia kërkon të lejohet kalimi i një transporti me përmasa jashtë standardit, kush e lëviz sinjalistikën?",
+   "Firma, e cila pastaj e rivendos saktësisht si ishte",
+   "Policia",
+   "Askush",
+   "Disiplinari 6.2: lëvizje e përkohshme dhe rivendosje nga firma."
+  ],
+  "ordine22": [
+   "Problem me kalimin e përdorur për devijimin: kë njofton?",
+   "Sallën e Radios, dhe dërgon një raport fotografik te përgjegjësit e kontratës",
+   "Askënd",
+   "Vetëm kolegët",
+   "Disiplinari 3.2: komunikim te CRI dhe raport te RUP, DL, CSE, DEC."
+  ],
+  "piste15": [
+   "Çfarë janë «pertinencat e shërbimit»?",
+   "Zonat e shërbimit, parkimet, rrugët dhe oborret e ndërtesave të shfrytëzimit",
+   "Korsitë e përshpejtimit",
+   "Sheshet e pagesës",
+   "IO 9.1: korsitë e përshpejtimit/ngadalësimit, nyjet dhe sheshet e pagesës përjashtohen."
+  ],
+  "piste16": [
+   "Ke vetëm autorizimin për pertinencat e shërbimit. Mund të punosh në korsinë e ngadalësimit?",
+   "Jo, është e ndaluar",
+   "Po, nëse është afër",
+   "Po, me një kon",
+   "IO 9.1: me titullin vetëm për pertinencat nuk punohet në ngadalësim, përshpejtim, nyje dhe sheshet e pagesës."
+  ],
+  "piste17": [
+   "Zonë shërbimi, duhet të shkosh me mjetin në kah të kundërt drejt pikës së mbeturinave. Si?",
+   "Dritë rrotulluese ndezur, pranë buzës, ngadalë (zakonisht 30 km/h), me dukshmëri të mirë ose me një koleg në këmbë",
+   "Shpejt që të jetë më shpejt",
+   "Në korsinë përballë zonës",
+   "IO 9.1: masa paraprake për lëvizjet në kah të kundërt në zona."
+  ],
+  "piste18": [
+   "Pse nuk ecet në kah të kundërt në korsinë «përballë zonës» së shërbimit?",
+   "Sepse në emergjencë mund të përdoret në vend të karrexhatës",
+   "Sepse është më e ngushtë",
+   "Për shkak të pompave të karburantit",
+   "IO 9.1: korsitë përballë zonës mund të zëvendësojnë karrexhatën në emergjencë."
+  ],
+  "piste19": [
+   "Zonë shërbimi: një ndërhyrje në një pikë do të zgjasë mbi 20 minuta. Çfarë bën?",
+   "Nuk e filloj dhe kërkoj, përmes përgjegjësit, një ekip me sinjalistikë ose një mjet me drita",
+   "E bëj gjithsesi",
+   "E bëj natën",
+   "IO 9.1: mbi 20 minuta duhet një kantier ose një mjet me sinjalistikë me drita."
+  ],
+  "piste20": [
+   "Mjet elektrik për shërbimet lëvizëse në zona: pajisjet minimale?",
+   "Dritë e verdhë me ndezje, alarm marshi prapa, kamerë e pasme",
+   "Vetëm boria",
+   "Asnjë",
+   "IO 9.1: pajisjet minimale të mjeteve për shërbime lëvizëse."
+  ],
+  "piste21": [
+   "Nga ku ecet preferueshëm në zonat e shërbimit?",
+   "Në shtigjet për këmbësorë të sinjalizuara",
+   "Në mes të sheshit",
+   "Në korsitë e kamionëve",
+   "IO 9.1: lëvizje në këmbë në shtigje dhe hapësira për këmbësorë."
+  ],
+  "piste22": [
+   "Personel i jashtëm që duhet të punojë në një korsi pagese: çfarë duhet?",
+   "Autorizimi i Drejtorisë së Tronkut dhe respektimi i procedurës së kalimit",
+   "Asgjë",
+   "Vetëm jeleku",
+   "IO 2.2.6: autorizim paraprak dhe udhëzimet e firmës."
+  ],
+  "schemi28": [
+   "Mbyllja e korsisë së emergjencës si në foto (kone ose delineatorë, pa shtylla me drita): për çfarë kohëzgjatje?",
+   "Nga 2 deri në 7 ditë",
+   "Mbi 7 ditë",
+   "Nën një orë",
+   "Disiplinari 7.3: tabela A, kohëzgjatje nga 2 deri në 7 ditë."
+  ],
+  "schemi29": [
+   "Mbyllja e korsisë së emergjencës me shtylla kufizuese dhe drita si në foto: për çfarë kohëzgjatje?",
+   "Mbi 7 ditë",
+   "Nga 2 deri në 7 ditë",
+   "Vetëm për emergjenca",
+   "Disiplinari 7.3: tabela B, mbi 7 ditë, llamba me ndezje sinkrone."
+  ],
+  "schemi30": [
+   "Diagonalja e mbylljes së korsisë së emergjencës: gjatësia?",
+   "Rreth 50 m",
+   "Rreth 108 m",
+   "Rreth 12 m",
+   "Disiplinari 7.3 dhe IO seksioni A: diagonale rreth 50 m."
+  ],
+  "schemi31": [
+   "Mbyllja e korsisë së emergjencës për punime: çfarë i paraprin rreth 100 m tabelës «punime»?",
+   "Një tabelë e përbërë paralajmëruese (punëtorë në punë) me dy drita",
+   "Asgjë",
+   "Një semafor",
+   "Disiplinari 7.3 dhe IO seksioni A: paralajmërim i përbërë 100 m para tabelës së punimeve."
+  ],
+  "schemi32": [
+   "Mbyllja e korsisë së emergjencës: në çfarë distance nga koka është tabela «punime»?",
+   "Rreth 150 m",
+   "Rreth 12 m",
+   "Rreth 1 km",
+   "IO seksioni A: tabela e punimeve 150 m nga koka, me dritë të kuqe."
+  ],
+  "schemi33": [
+   "Koka e mbylljes së korsisë së emergjencës: sa kone në diagonale?",
+   "4 kone midis dy tabelave të kalimit të detyrueshëm majtas",
+   "20 kone",
+   "Asnjë",
+   "IO seksioni A: 4 kone në diagonale në rreth 50 m midis dy tabelave."
+  ],
+  "schemi34": [
+   "Mbyllja e korsisë së lëvizjes: si është bërë koka?",
+   "4 tabela kalimi të detyrueshëm në diagonale të alternuara me 4 kone, në 108 m",
+   "Një tabelë dhe dy kone",
+   "Vetëm tabela e punimeve",
+   "IO seksioni B: koka 108 m me 4 tabela dhe 4 kone."
+  ],
+  "schemi35": [
+   "Në tabelën e parë të kokës së mbylljes së një korsie trafiku, çfarë vendoset?",
+   "Një shigjetë me dritë; në 3 të tjerat llamba blitz portokalli",
+   "Një dritë e kuqe fikse",
+   "Asgjë",
+   "IO seksionet B dhe C: shigjetë në të parën, llamba blitz në të tjerat."
+  ],
+  "schemi36": [
+   "Në çfarë distance nga koni i fundit është tabela e fundit të kufizimeve?",
+   "48 m",
+   "500 m",
+   "5 m",
+   "IO seksionet B dhe C: fundi i kufizimeve 48 m nga koni ose delineatori i fundit."
+  ],
+  "schemi37": [
+   "Kantier që mbyll një korsi, mbi 7 ditë, me personel brenda dhe korsi emergjence të gjerë: çfarë shtohet në paralajmërim?",
+   "Rimorkioja me fig. II 400 dhe 6 llamba",
+   "Një flamur",
+   "Një tabelë e dytë punimesh në dorë",
+   "Disiplinari 7.2: rimorkio fig. II 400 për ngushtime mbi 7 ditë me personel."
+  ],
+  "schemi38": [
+   "Devijim në karrexhatën e kundërt: çfarë tabelash mund të shtohen përgjatë kantierit?",
+   "Rikthim në karrexhatë me distancën dhe qarkullim me dy kahe me gjatësinë",
+   "Vetëm «punime»",
+   "Kufiri 130",
+   "Disiplinari 7.2: tabela rikthimi dhe dy kahesh të përsëritura."
+  ],
+  "schemi39": [
+   "Mbyllja e planifikuar e një stacioni pagese në dalje: çfarë duhet instaluar?",
+   "Një tabelë para daljes së fundit të hapur me emrin e stacionit dhe oraret e mbylljes",
+   "Asgjë",
+   "Një kon në hyrje",
+   "Disiplinari 7.4: tabelë informuese, minimum 135x200 cm."
+  ],
+  "banchina18": [
+   "Punime në skarpatë me hyrje nga jashtë dhe barrierë: duhet vendosur sinjalistikë?",
+   "Jo, por njoftohet gjithsesi Salla e Radios («men at work»)",
+   "Po, gjithmonë mbyllja e korsisë së lëvizjes",
+   "Jo, dhe nuk njoftohet askush",
+   "Udhëzuesi DT3: hyrje nga jashtë pa sinjalistikë, por me njoftim te CRI."
+  ],
+  "banchina19": [
+   "Punime në buzë të asfaltit pa barrierë: kush shtohet si roje dhe me çfarë?",
+   "Një operator që vëzhgon trafikun dhe paralajmëron me bori elektronike ose bilbil",
+   "Askush, mjafton sinjalistika",
+   "Shoferi i traktorit me borinë",
+   "Udhëzuesi DT3: roje me sinjal zanor, distanca e përcaktuar me prova reale."
+  ],
+  "banchina20": [
+   "Gjatë lëvizjes, makineria mund të ecë në korsinë e emergjencës?",
+   "Vetëm me autorizim me shkrim dhe nëse korsia e përmban plotësisht",
+   "Gjithmonë",
+   "Kurrë, as e autorizuar",
+   "Disiplinari 3.3: lëvizje vetëm në korsi emergjence mjaft të gjerë dhe me autorizim."
+  ],
+  "banchina21": [
+   "Makineri dhe mjete bujqësore: shpejtësia maksimale e lejuar?",
+   "40 km/h",
+   "80 km/h",
+   "130 km/h",
+   "Disiplinari 3.3: kufi maksimal 40 km/h."
   ]
  }
 }

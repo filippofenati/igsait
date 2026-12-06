@@ -9248,26 +9248,64 @@ function fiRefreshHtml(){const D=S.fi.dati;
 function fiMatHtml(){const F=S.fi,D=F.dati,M=D.modifica,cli=new Map(D.committenti.map(c=>[c.id,c.nome])),lin=c=>c?((D.lingue.find(x=>x.codice===c)||{}).nome||c):"tutte le lingue";
   const L=D.materiali.filter(m=>(!F.f.cli||(F.f.cli==="0"?!m.committenti.length:m.committenti.includes(+F.f.cli)))&&(!F.f.lin||m.lingua===F.f.lin||(!m.lingua&&F.f.lin)));
   const usati=[...new Set(D.materiali.flatMap(m=>m.committenti))];
-  const cop=usati.map(c=>`<tr><td>${esc(cli.get(c)||"#"+c)}</td>${D.lingue.map(l=>{const n=D.materiali.filter(m=>m.igsa&&/^FI-\d/.test(m.titolo)&&m.committenti.includes(c)&&m.lingua===l.codice).length;return `<td class="num" title="${esc(l.nome)}">${n?`<span class="${n>=13?"":"neg"}">${n}</span>`:"·"}</td>`}).join("")}</tr>`).join("");
+  const cop=usati.map(c=>`<tr><td>${esc(cli.get(c)||"#"+c)}</td>${D.lingue.map(l=>{const n=D.materiali.filter(m=>m.igsa&&/^FI-\d/.test(m.titolo)&&m.committenti.includes(c)&&m.lingua===l.codice).length;return `<td class="num" title="${esc(l.nome)}">${n?`<span class="${n>=15?"":"neg"}">${n}</span>`:"·"}</td>`}).join("")}</tr>`).join("");
   return `<div class="frm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:0;margin-bottom:8px">
     <label>Committente<select id="fiFcli"><option value="">tutti</option><option value="0" ${F.f.cli==="0"?"selected":""}>senza committente</option>${D.committenti.map(c=>`<option value="${c.id}" ${String(c.id)===F.f.cli?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
     <label>Lingua<select id="fiFlin" data-nosearch="1"><option value="">tutte</option>${D.lingue.map(l=>`<option value="${l.codice}" ${F.f.lin===l.codice?"selected":""}>${esc(l.nome)}</option>`).join("")}</select></label>
-    ${M?`<span class="actions"><button class="btn primary" type="button" id="fiGenera" title="13 schede di sintesi IGSA e traduzioni dei documenti del committente, come documenti della gestione documentale, per committente e lingua">Genera / aggiorna le schede IGSA</button><button class="btn" type="button" id="fiCarica">+ Aggiungi materiale</button></span>`:""}</div>
+    ${M?`<span class="actions"><button class="btn primary" type="button" id="fiGenera" title="15 schede di sintesi IGSA e traduzioni dei documenti del committente, come documenti della gestione documentale, per committente e lingua">Genera / aggiorna le schede IGSA</button><button class="btn" type="button" id="fiCarica">+ Aggiungi materiale</button></span>`:""}</div>
    <p class="note" style="margin:0 0 8px">Il materiale è nella gestione documentale (Documenti → Sicurezza › Formazione interna), collegato al committente e con la lingua: nell'app l'operaio lo trova nei documenti importanti, sotto il pulsante del committente, nella sua lingua (senza conferma di lettura). Si può aggiungere anche dai Documenti: senza lingua vale per tutti.</p>
-   ${cop?`<details style="margin:0 0 10px"><summary><b>Schede IGSA per committente e lingua</b> <span class="note">(13 per lingua)</span></summary><table class="simple" style="margin-top:6px"><tr><th>Committente</th>${D.lingue.map(l=>`<th class="num" title="${esc(l.nome)}">${l.codice}</th>`).join("")}</tr>${cop}</table></details>`:""}
+   ${cop?`<details style="margin:0 0 10px"><summary><b>Schede IGSA per committente e lingua</b> <span class="note">(15 per lingua)</span></summary><table class="simple" style="margin-top:6px"><tr><th>Committente</th>${D.lingue.map(l=>`<th class="num" title="${esc(l.nome)}">${l.codice}</th>`).join("")}</tr>${cop}</table></details>`:""}
    <details style="margin:0 0 10px"><summary><b>Anteprima delle schede IGSA</b></summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${Object.entries(D.schede).map(([a,c])=>`<span style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;border-left:6px solid ${D.colori[a]}"><b>${c}</b> ${esc(D.argomenti[a])}<br>${D.lingue.map(l=>`<a href="api.php?a=fi_scheda&codice=${c}&lingua=${l.codice}" target="_blank" rel="noopener" title="${esc(l.nome)}">${l.codice}</a>`).join(" ")}</span>`).join("")}</div></details>
    <div style="overflow:auto"><table class="list"><thead><tr><th>Titolo</th><th>Lingua</th><th>Committenti</th><th>File</th><th>Aggiornato</th><th></th></tr></thead><tbody>
    ${L.map(m=>`<tr><td><b>${esc(m.titolo)}</b>${m.igsa?` <span class="pill tip">IGSA</span>`:""}${m.categoria&&m.categoria!=="Formazione interna"?`<br><span class="note">${esc(m.categoria)}</span>`:""}</td><td>${esc(lin(m.lingua))}</td><td>${m.committenti.map(c=>esc(cli.get(c)||"#"+c)).join(", ")||"<span class='note'>—</span>"}</td>
      <td><a href="api.php?a=fi_file&id=${m.id}" target="_blank" rel="noopener">${esc(m.nome)}</a> <span class="note">${dimF(m.dimensione)}</span></td><td class="note" style="white-space:nowrap">${fiDT(String(m.caricato).slice(0,10))}<br>${esc(m.caricatoDa)}</td>
      <td style="text-align:right;white-space:nowrap">${M?`<button class="btn small" type="button" data-fimated="${m.id}">Modifica</button> <button class="btn small danger" type="button" data-fimatdel="${m.id}">✕</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="note">Nessun materiale${D.materiali.length?" con questi filtri":": genera le schede IGSA per i committenti"}.</td></tr>`}</tbody></table></div>`}
-function fiDomHtml(){const F=S.fi,D=F.dati;
+function fiDomHtml(){const F=S.fi,D=F.dati,M=D.modifica;F.dom.st??="";
   return `<div class="frm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:0;margin-bottom:8px"><label>Lingua<select id="fiDomL" data-nosearch="1">${D.lingue.map(l=>`<option value="${l.codice}" ${F.dom.lingua===l.codice?"selected":""}>${esc(l.nome)}</option>`).join("")}</select></label>
-    <label>Argomento<select id="fiDomA" data-nosearch="1"><option value="">tutti</option>${Object.entries(D.argomenti).map(([k,v])=>`<option value="${k}" ${F.dom.arg===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label></div>
-   <p class="note" style="margin:0 0 6px">Ogni test ha 20 domande in 15 minuti: una per argomento e le altre sugli argomenti dove l'operaio ha sbagliato, prima quelle mai viste; almeno 6 con immagine (schemi ASPI, situazioni da giudicare, cartelli) e al massimo 4 di base. Domande e risposte escono in ordine casuale; la risposta giusta è in verde.</p><div id="fiDomBox"><p class="note">Carico…</p></div>`}
-async function fiDomCarica(){const F=S.fi;try{if(!F.domDati||F.domDati.lingua!==F.dom.lingua)F.domDati=await api("fi_domande",undefined,`&lingua=${F.dom.lingua}`)}catch(err){strErr(err);return}
-  const X=F.domDati,L=X.domande.filter(d=>!F.dom.arg||d.argomento===F.dom.arg),box=$("fiDomBox");if(!box)return;
-  box.innerHTML=`<div dir="${X.rtl?"rtl":"ltr"}">${L.map((d,i)=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0"><div class="rowflex"><b>${i+1}. ${esc(d.testo)}</b><span>${fiLiv(d.liv)} ${fiArg(d.argomento)}</span></div>${fiImg(d.img)}
-    <div style="margin-top:4px"><span class="pill ok">✔ ${esc(d.giusta)}</span> ${d.sbagliate.map(s=>`<span class="pill rule">✖ ${esc(s)}</span>`).join(" ")}</div><div class="note" style="margin-top:4px">${esc(d.spiegazione)}</div></div>`).join("")}</div>`}
+    <label>Argomento<select id="fiDomA" data-nosearch="1"><option value="">tutti</option>${Object.entries(D.argomenti).map(([k,v])=>`<option value="${k}" ${F.dom.arg===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+    <label>Mostra<select id="fiDomS" data-nosearch="1">${[["","tutte"],["modificata","modificate"],["nuova","aggiunte"],["spenta","disattivate"],["notr","senza traduzione in questa lingua"]].map(([k,v])=>`<option value="${k}" ${F.dom.st===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label>Cerca<input id="fiDomQ" value="${esc(F.dom.q||"")}" placeholder="testo della domanda"></label>
+    ${M?`<span class="actions"><button class="btn primary" type="button" id="fiDomNuova">+ Nuova domanda</button><button class="btn" type="button" id="fiDomAi">Traduzione automatica</button></span>`:""}</div>
+   <p class="note" style="margin:0 0 6px">Ogni test ha 20 domande in 15 minuti, nella lingua dell'operaio. Una domanda non torna allo stesso operaio prima di 12 mesi. Ogni test ha una domanda per argomento e le altre soprattutto sugli argomenti dove l'operaio ha sbagliato, almeno 6 con immagine e al massimo 4 di base. Le domande si possono modificare, aggiungere o disattivare: una domanda nuova o con l'italiano cambiato arriva all'operaio straniero solo quando è tradotta nella sua lingua. La risposta giusta è in verde.</p><div id="fiDomBox"><p class="note">Carico…</p></div>`}
+async function fiDomCarica(forza){const F=S.fi;try{if(forza||!F.domDati||F.domDati.lingua!==F.dom.lingua)F.domDati=await api("fi_domande",undefined,`&lingua=${F.dom.lingua}`)}catch(err){strErr(err);return}
+  const X=F.domDati,M=F.dati.modifica,q=(F.dom.q||"").toLowerCase(),st=F.dom.st||"",box=$("fiDomBox");if(!box)return;
+  const L=X.domande.filter(d=>(!F.dom.arg||d.argomento===F.dom.arg)&&(!q||(d.testo+" "+d.giusta).toLowerCase().includes(q))
+    &&(!st||(st==="spenta"?!d.attiva:st==="notr"?!d.tradotta:d.stato===st)));
+  const nAtt=X.domande.filter(d=>d.attiva).length,nTr=X.domande.filter(d=>d.attiva&&d.tradotta).length;
+  const stato=d=>(!d.attiva?`<span class="pill bad">disattivata</span> `:"")+(d.stato==="nuova"?`<span class="pill ok">aggiunta</span> `:d.stato==="modificata"?`<span class="pill warn">modificata</span> `:"")+(!d.tradotta?`<span class="pill rule" title="Non proposta a chi fa il test in questa lingua">non tradotta</span> `:"");
+  box.innerHTML=`<p class="note">${L.length} domande mostrate · ${nAtt} attive · ${nTr} disponibili in questa lingua</p><div dir="${X.rtl?"rtl":"ltr"}">${L.map((d,i)=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;${d.attiva?"":"opacity:.6"}"><div class="rowflex"><b>${i+1}. ${esc(d.testo)}</b><span>${stato(d)}${fiLiv(d.liv)} ${fiArg(d.argomento)}${M?` <button class="btn small" type="button" data-fidomed="${esc(d.id)}">Modifica</button>`:""}</span></div>${fiImg(d.img)}
+    <div style="margin-top:4px"><span class="pill ok">✔ ${esc(d.giusta)}</span> ${d.sbagliate.map(s=>`<span class="pill rule">✖ ${esc(s)}</span>`).join(" ")}</div><div class="note" style="margin-top:4px">${esc(d.spiegazione)}${d.modificato?` · modificata il ${esc(d.modificato)} da ${esc(d.modificatoDa)}`:""} · <span style="opacity:.7">${esc(d.id)}</span></div></div>`).join("")}</div>`}
+/* editor di una domanda: italiano obbligatorio, traduzioni per lingua (proposta automatica se c'è la chiave, altrimenti Google Traduttore) */
+const FI_CAMPI=["Domanda","Risposta giusta","Risposta sbagliata","Risposta sbagliata","Spiegazione"];
+function fiDomCampi(l,x,rtl){x=x||["","","","",""];return FI_CAMPI.map((n,k)=>`<label class="wide">${n}${k===0||k===4?`<textarea data-fidl="${l}" data-fidk="${k}" rows="2" dir="${rtl?"rtl":"ltr"}" maxlength="600">${esc(x[k]||"")}</textarea>`:`<input data-fidl="${l}" data-fidk="${k}" dir="${rtl?"rtl":"ltr"}" maxlength="600" value="${esc(x[k]||"")}">`}</label>`).join("")}
+async function fiDomEdit(id){const F=S.fi,X=F.domDati;let q={id:"",argomento:F.dom.arg||Object.keys(X.argomenti)[0],livello:2,img:"",attiva:1,stato:"nuova",testi:{}};
+  if(id)try{q=await api("fi_domanda",undefined,`&id=${encodeURIComponent(id)}`)}catch(err){strErr(err);return}
+  const altre=X.lingue.filter(l=>l.codice!=="it");F.domEd={id:q.id,orig:JSON.stringify(q.testi.it||[])};
+  fiDlg(`<div class="rowflex"><h2 style="margin:0">${q.id?"Modifica domanda "+esc(q.id):"Nuova domanda"}</h2><button class="btn small" type="button" data-fichiudi="1">Chiudi</button></div>
+   <form id="fiDomForm" class="frm" autocomplete="off">
+    <label>Argomento<select id="fiDomEA" data-nosearch="1" ${q.id?"disabled":""}>${Object.entries(X.argomenti).map(([k,v])=>`<option value="${k}" ${q.argomento===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
+    <label>Livello<select id="fiDomEL" data-nosearch="1">${[[1,"base"],[2,"pratica"],[3,"complessa"]].map(([k,v])=>`<option value="${k}" ${q.livello===k?"selected":""}>${v}</option>`).join("")}</select></label>
+    <label>Immagine<select id="fiDomEI"><option value="">nessuna</option>${X.immagini.map(r=>`<option value="${esc(r)}" ${q.img===r?"selected":""}>${esc(r.replace(/^sch:/,"schema ").replace(/^fig:s_/,"cartello ").replace(/^fig:/,"scena "))}</option>`).join("")}</select></label>
+    <label class="chk" style="flex-direction:row"><input type="checkbox" id="fiDomEAt" ${q.attiva?"checked":""}> attiva (si propone nei test)</label>
+    <div class="wide" id="fiDomEImg">${fiImg(q.img)}</div>
+    <h3 class="wide" style="margin:6px 0 0">Italiano</h3>${fiDomCampi("it",q.testi.it,false)}
+    ${q.id?`<label class="chk wide" style="flex-direction:row"><input type="checkbox" id="fiDomEV"> ho corretto solo la forma dell'italiano: le traduzioni restano valide</label>`:""}
+    <div class="wide rowflex"><h3 style="margin:6px 0 0">Traduzioni</h3><span>${X.aiChiave?`<button class="btn small" type="button" id="fiDomProp">Proponi le traduzioni mancanti</button>`:`<span class="note">Per le proposte automatiche imposta la chiave da «Traduzione automatica»; intanto c'è il link a Google Traduttore.</span>`}</span></div>
+    <p class="note wide" style="margin:0">Una lingua lasciata vuota: la domanda non si propone a chi fa il test in quella lingua. Controlla sempre le proposte automatiche.</p>
+    ${altre.map(l=>`<details class="wide" ${q.testi[l.codice]?"":"open"}><summary><b>${esc(l.nome)}</b> ${q.testi[l.codice]?`<span class="pill ok">tradotta</span>`:`<span class="pill rule">manca</span>`}
+      ${X.aiChiave?`<button class="btn small" type="button" data-fidprop="${l.codice}">Proponi</button>`:`<a class="btn small" href="#" data-fidgt="${l.codice}">Google Traduttore</a>`}</summary><div class="frm" style="padding:0">${fiDomCampi(l.codice,q.testi[l.codice],l.rtl)}</div></details>`).join("")}
+    <div class="actions wide"><button class="btn primary" type="submit">Salva</button>${q.stato!=="programma"&&q.id?`<button class="btn" type="button" id="fiDomRip">${q.stato==="nuova"?"Elimina":"Torna al testo del programma"}</button>`:""}</div></form>`)}
+function fiDomLeggi(l){const v=[...document.querySelectorAll(`[data-fidl="${l}"]`)].sort((a,b)=>a.dataset.fidk-b.dataset.fidk).map(x=>x.value.trim());return v}
+function fiDomScrivi(l,x){document.querySelectorAll(`[data-fidl="${l}"]`).forEach(e=>{e.value=x[+e.dataset.fidk]||""})}
+async function fiDomProponi(lingue){const it=fiDomLeggi("it");if(!it[0]||!it[1]){toast("Scrivi prima la domanda in italiano");return}
+  try{toast("Traduzione in corso…");const r=await api("fi_traduci",{it,lingue});let n=0;for(const[l,x]of Object.entries(r.testi||{})){fiDomScrivi(l,x);n++}toast(n?`Proposte ${n} traduzioni: controllale e salva`:"Nessuna traduzione ricevuta")}catch(err){strErr(err)}}
+async function fiDomSalva(){const F=S.fi,X=F.domDati,testi={};for(const l of X.lingue){const x=fiDomLeggi(l.codice);if(x.some(v=>v))testi[l.codice]=x}
+  try{const r=await api("fi_domanda_salva",{id:F.domEd.id,argomento:$("fiDomEA").value,livello:+$("fiDomEL").value,img:$("fiDomEI").value,attiva:$("fiDomEAt").checked?1:0,testi,traduzioniValide:$("fiDomEV")?.checked?1:0});
+    toast(`Salvata ${r.id} · lingue: ${r.lingue.length}/${X.lingue.length}`);$("fiDlg").close();fiDomCarica(true)}catch(err){strErr(err)}}
+function fiDomAiDlg(){const X=S.fi.domDati;fiDlg(`<div class="rowflex"><h2 style="margin:0">Traduzione automatica</h2><button class="btn small" type="button" data-fichiudi="1">Chiudi</button></div>
+  <form id="fiAiForm" class="frm" autocomplete="off"><p class="note wide">Le proposte di traduzione delle domande usano Claude (Anthropic). Inserisci la chiave API: viene salvata cifrata nelle impostazioni e non si rilegge. Stato: <b>${X.aiChiave?"impostata":"non impostata"}</b>.</p>
+   <label class="wide">Chiave API<input id="fiAiK" type="password" autocomplete="off" placeholder="${X.aiChiave?"lascia vuoto e salva per toglierla":"sk-ant-…"}"></label>
+   <div class="actions wide"><button class="btn primary" type="submit">Salva</button></div></form>`)}
 const fiImg=r=>r?`<img src="api.php?a=fi_img&r=${encodeURIComponent(r)}" alt="" loading="lazy" style="display:block;max-width:100%;max-height:260px;margin:6px 0;border:1px solid var(--line);border-radius:6px;background:#fff">`:"";
 const fiLiv=l=>`<span class="pill ${l>=3?"bad":l===2?"warn":"rule"}" title="livello di difficoltà">${l>=3?"complessa":l===2?"pratica":"base"}</span>`;
 /* dialogo della formazione */
@@ -9321,7 +9359,7 @@ async function fiRefApri(id){try{const r=await api("fi_refresh",undefined,`&id=$
      ${r.modifica&&r.stato!=="annullato"?`<button class="btn" type="submit">Salva</button>`:""}${M?`<button class="btn primary" type="button" id="fiRepChiudi" title="Registra le presenze nel calendario (verbale nel fascicolo dei presenti) e chiude le azioni superate">Chiudi il refresh</button>`:""}</div></form>`)}catch(err){strErr(err)}}
 function fiGeneraDlg(){const D=S.fi.dati,usati=new Set(D.materiali.flatMap(m=>m.committenti));
   fiDlg(`<div class="rowflex"><h2 style="margin:0">Schede IGSA</h2><button class="btn small" type="button" data-fichiudi="1">Chiudi</button></div>
-   <form id="fiGenForm" class="frm" autocomplete="off"><p class="note wide">Crea (o aggiorna se esistono già) le 13 schede di sintesi per ogni committente e lingua scelti, come documenti in Sicurezza › Formazione interna. Aggiunge la sintesi del DI 2019 e, per i committenti di cui sono caricati gli originali (Autostrade per l\'Italia), le traduzioni dei documenti operativi e la sintesi dello standard HSE. Gli originali restano in italiano.</p>
+   <form id="fiGenForm" class="frm" autocomplete="off"><p class="note wide">Crea (o aggiorna se esistono già) le 15 schede di sintesi per ogni committente e lingua scelti, come documenti in Sicurezza › Formazione interna. Aggiunge la sintesi del DI 2019 e, per i committenti di cui sono caricati gli originali (Autostrade per l\'Italia), le traduzioni dei documenti operativi e la sintesi dello standard HSE. Gli originali restano in italiano.</p>
     <div class="wide"><b>Committenti</b><div class="flchk" style="max-height:220px;overflow:auto">${D.committenti.map(c=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-figencli="${c.id}" ${usati.has(c.id)?"checked":""}> ${esc(c.nome)}</label>`).join("")}</div></div>
     <div class="wide"><b>Lingue</b><div class="flchk">${D.lingue.map(l=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-figenl="${l.codice}" checked> ${esc(l.nome)}</label>`).join("")}</div></div>
     <div class="actions wide"><button class="btn primary" type="submit">Genera</button></div></form>`)}
@@ -9339,14 +9377,15 @@ function fiMatEditDlg(id){const D=S.fi.dati,m=D.materiali.find(x=>x.id===id);if(
     <div class="actions wide"><button class="btn primary" type="submit">Salva</button></div></form>`)}
 async function fiPostForm(azione,fd){fd.append("_",1);const r=await fetch("api.php?a="+azione,{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":S.csrf},body:fd});let d={};try{d=await r.json()}catch(e){}
   if(r.status===401){mostraLogin();throw new Error("Sessione scaduta.")}if(!r.ok)throw new Error(d.errore||("Errore "+r.status));return d}
+$("fiDlg").addEventListener("change",e=>{if(e.target.id==="fiDomEI"){$("fiDomEImg").innerHTML=fiImg(e.target.value)}});
 $("fiBox").addEventListener("change",e=>{const F=S.fi,t=e.target;if(!F)return;
   if(t.id==="fiMese"){F.mese=t.value;F.sel.clear();fiApri();return}
   if(["fiFst","fiFes","fiFaz","fiFcli","fiFlin"].includes(t.id)){const k={fiFst:"stato",fiFes:"esito",fiFaz:"az",fiFcli:"cli",fiFlin:"lin"}[t.id];F.f[k]=t.value;fiRender();return}
-  if(t.id==="fiDomL"){F.dom.lingua=t.value;fiRender();return}if(t.id==="fiDomA"){F.dom.arg=t.value;fiRender();return}
+  if(t.id==="fiDomL"){F.dom.lingua=t.value;fiRender();return}if(t.id==="fiDomA"){F.dom.arg=t.value;fiDomCarica();return}if(t.id==="fiDomS"){F.dom.st=t.value;fiDomCarica();return}
   if(t.id==="fiTutti"){fiTestFiltrati().filter(x=>x.stato==="fatto").forEach(x=>t.checked?F.sel.add(x.id):F.sel.delete(x.id));fiRender();return}
   if(t.dataset.fisel){t.checked?F.sel.add(+t.dataset.fisel):F.sel.delete(+t.dataset.fisel);fiRender();return}
   if(t.dataset.fisela){t.checked?F.selA.add(+t.dataset.fisela):F.selA.delete(+t.dataset.fisela);fiRender();return}});
-$("fiBox").addEventListener("input",e=>{if(e.target.id==="fiQ"){S.fi.f.q=e.target.value;clearTimeout(S.fi.qt);S.fi.qt=setTimeout(()=>{fiRender();const q=$("fiQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}});
+$("fiBox").addEventListener("input",e=>{if(e.target.id==="fiDomQ"){S.fi.dom.q=e.target.value;clearTimeout(S.fi.qt);S.fi.qt=setTimeout(()=>fiDomCarica(),250);return}if(e.target.id==="fiQ"){S.fi.f.q=e.target.value;clearTimeout(S.fi.qt);S.fi.qt=setTimeout(()=>{fiRender();const q=$("fiQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}});
 $("fiBox").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b||!S.fi)return;const F=S.fi;
   if(b.dataset.fitab){F.tab=b.dataset.fitab;fiRender();return}
   if(b.dataset.fitabgo){e.preventDefault();F.tab=b.dataset.fitabgo;fiRender();return}
@@ -9354,14 +9393,18 @@ $("fiBox").addEventListener("click",async e=>{const b=e.target.closest("button,a
   if(b.dataset.fitest){e.preventDefault();fiTestApri(+b.dataset.fitest);return}
   if(b.dataset.firef){e.preventDefault();fiRefApri(+b.dataset.firef);return}
   if(b.id==="fiAzCrea"){fiAzCreaDlg();return}if(b.id==="fiAzLibera"){fiAzLiberaDlg();return}if(b.id==="fiRefNuovo"){fiRefNuovoDlg();return}
-  if(b.id==="fiGenera"){fiGeneraDlg();return}if(b.id==="fiCarica"){fiCaricaDlg();return}
+  if(b.id==="fiGenera"){fiGeneraDlg();return}if(b.dataset.fidomed){fiDomEdit(b.dataset.fidomed);return}if(b.id==="fiDomNuova"){fiDomEdit("");return}if(b.id==="fiDomAi"){fiDomAiDlg();return}if(b.id==="fiCarica"){fiCaricaDlg();return}
   if(b.dataset.fiazed){fiAzEditDlg(+b.dataset.fiazed);return}if(b.dataset.fimated){fiMatEditDlg(+b.dataset.fimated);return}
   try{
     if(b.id==="fiAssegna"){const r=await api("fi_assegna",{mese:F.dati.mese});toast(r.assegnati?`Assegnati ${r.assegnati} test`:"Tutti hanno già il test del mese");fiApri();return}
     if(b.dataset.fimatdel){if(!(await ask("Eliminare il documento dal materiale formativo (e dalla gestione documentale)?","Elimina")))return;await api("fi_materiale_elimina",{id:+b.dataset.fimatdel});toast("Eliminato");fiApri();return}
   }catch(err){strErr(err)}});
-$("fiDlg").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.fi)return;const F=S.fi;
+$("fiDlg").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b||!S.fi)return;const F=S.fi;
   if(b.dataset.fichiudi){$("fiDlg").close();return}
+  if(b.dataset.fidgt){e.preventDefault();const it=fiDomLeggi("it").filter(Boolean).join("\n\n");window.open(`https://translate.google.com/?sl=it&tl=${b.dataset.fidgt}&op=translate&text=${encodeURIComponent(it)}`,"_blank","noopener");return}
+  if(b.dataset.fidprop){e.preventDefault();fiDomProponi([b.dataset.fidprop]);return}
+  if(b.id==="fiDomProp"){fiDomProponi(F.domDati.lingue.map(l=>l.codice).filter(l=>l!=="it"&&!fiDomLeggi(l).some(Boolean)));return}
+  if(b.id==="fiDomRip"){if(!confirm("Confermi?"))return;try{const r=await api("fi_domanda_ripristina",{id:F.domEd.id});toast("Domanda "+r.esito);$("fiDlg").close();fiDomCarica(true)}catch(err){strErr(err)}return}
   if(b.dataset.ficaled){const r=F.ref;$("fiDlg").close();S.cal={vista:"settimana",rif:r.data,apri:r.id};showView("strcalendario");return}
   try{
     if(b.dataset.fitestdel){if(!(await ask("Togliere il test? Al prossimo accesso all'app il dipendente ne riceve uno nuovo.","Togli")))return;await api("fi_test_annulla",{id:+b.dataset.fitestdel});$("fiDlg").close();fiApri();return}
@@ -9376,6 +9419,8 @@ async function fiRepInvia(chiudi){const f=$("fiRepForm"),id=+f.dataset.id,fd=new
   const fl=$("fiRepF");if(fl)for(const x of fl.files)fd.append("file[]",x);return fiPostForm("fi_refresh_salva",fd)}
 $("fiDlg").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,F=S.fi,chk=a=>[...document.querySelectorAll(`[${a}]:checked`)].map(x=>x.getAttribute(a));
   try{
+    if(f.id==="fiDomForm"){await fiDomSalva();return}
+    if(f.id==="fiAiForm"){await api("fi_ai_chiave",{chiave:$("fiAiK").value});toast("Salvato");$("fiDlg").close();fiDomCarica(true);return}
     if(f.id==="fiAzForm"){const r=await api("fi_azioni_crea",{test:[...F.sel],tipo:$("fiAzT").value,scadenza:$("fiAzS").value,descrizione:$("fiAzD").value});toast(`Create ${r.create} azioni`);F.sel.clear();F.tab="azioni";$("fiDlg").close();fiApri();return}
     if(f.id==="fiAzLForm"){if(!$("fiAzLd").value){toast("Scegli il dipendente");return}const r=await api("fi_azioni_crea",{dipendenti:[+$("fiAzLd").value],tipo:$("fiAzLt").value,scadenza:$("fiAzLs").value,descrizione:$("fiAzLdesc").value,argomenti:chk("data-fiazla")});toast("Azione creata");$("fiDlg").close();fiApri();return}
     if(f.id==="fiAzEForm"){await api("fi_azione_salva",{id:+f.dataset.id,tipo:$("fiAzEt").value,scadenza:$("fiAzEs").value,stato:$("fiAzEst").value,argomenti:chk("data-fiazea"),descrizione:$("fiAzEd").value,esito:$("fiAzEe").value});toast("Salvata");$("fiDlg").close();fiApri();return}

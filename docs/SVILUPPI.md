@@ -6,6 +6,44 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v207 — 06/12/2026 — Formazione interna: IO rev.08 e Disciplinare rev.03, banca domande modificabile, nessuna ripetizione in 12 mesi (schema 129)
+
+- `lib/formazione.php`:
+  - argomenti `mobili` (FI-14) e `ordine` (FI-15) con icone;
+  - **tabella `fi_domande`** (schema 129): override e domande nuove. Colonne `id`, `argomento`, `livello` (CHECK 1-3), `img`, `attiva`, `testi` (JSON valido, per lingua `[testo, giusta, errata, errata, spiegazione]`), `modificato`, `modificato_da`. Una riga con `testi` sostituisce del tutto i testi del programma;
+  - `fi_banca()`: unisce JSON e override, con stato programma/modificata/nuova;
+  - `fi_dom($id,$l)` con ripiego in italiano; `fi_disponibili($l)`: solo le domande attive e tradotte nella lingua; `fi_meta` legge dalla banca;
+  - `fi_domanda_salva`:
+    - se cambia l'italiano senza `traduzioniValide`, toglie le traduzioni rimaste uguali;
+    - le domande nuove prendono il numero da 901 per argomento;
+  - `fi_domanda_ripristina`: una domanda nuova già usata in un test si disattiva invece di cancellarla;
+  - `fi_traduci`: API Anthropic. La chiave è `fi_ai_chiave`, cifrata con `posta_cifra`; il modello è `fi_ai_modello`, default `claude-sonnet-4-5`;
+  - `fi_scegli($dip,$l,$mese)`:
+    - escluse le domande viste negli ultimi `FI_MESI_NO_RIPETI` = 12 mesi;
+    - se non bastano si riprendono le viste da più tempo;
+    - sotto le 20 disponibili nella lingua si completa in italiano;
+  - `fi_app_stato`: materiali solo `it` e lingua dell'anagrafica (`cittadinanze_lingue`).
+- `api.php`:
+  - `fi_domande` restituisce la banca con stato, lingue e immagini;
+  - nuove azioni `fi_domanda` (GET), `fi_domanda_salva`, `fi_domanda_ripristina`, `fi_traduci`, `fi_ai_chiave`.
+- `assets/app.js`:
+  - scheda Domande con filtri per lingua, argomento e stato, e ricerca;
+  - editor nel dialogo: campi per lingua, RTL per arabo e urdu, anteprima dell'immagine, «Proponi traduzioni» o link a Google Traduttore;
+  - il pulsante di ripristino è in fondo e la copia in cima la fa `azioniDoppie`.
+- `lib/riorganizza.php` (`$v < 129`: `fi_domande_tabella`), `lib/vincoli.php`, `lib/core.php` (SCHEMA_VERSIONE 129, VERSIONE_WEB v207).
+- `lib/modelli`:
+  - `formazione_<l>.json`: 448 domande × 9 lingue, schede FI-14/FI-15, righe aggiunte a FI-02/06/08;
+  - `formazione_doc_<l>.json`: `ASPI-IO` (110 blocchi) e `ASPI-DISC` (55 blocchi);
+  - 26 immagini nuove `fi_sch_IO_*.jpg`, `fi_sch_FOD_*.jpg`, `fi_sch_EM_TEST_*.jpg`.
+- **Produzione:**
+  - originali ASPI-IO e ASPI-DISC (PDF alleggeriti con ghostscript a 110 dpi) collegati al cliente 9;
+  - «genera»: 34 documenti creati e 191 aggiornati.
+- **Prove in locale:**
+  - 12 test mensili simulati: 240 domande distinte, 0 ripetizioni, 6-7 immagini per test;
+  - editor: nuova domanda solo in italiano (esclusa dalle altre lingue), aggiunta della traduzione rumena, modifica dell'italiano (traduzioni tolte), ripristino;
+  - app in rumeno: test con 6 immagini; documenti solo in italiano e rumeno;
+  - HTML di ASPI-IO in arabo (RTL) e rumeno.
+
 ### v206 — 06/12/2026 — Formazione interna: documenti del committente e test con immagini (schema 128), app 1.11.0
 
 - `lib/formazione.php`:
@@ -1338,6 +1376,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v204 | 06/12/2026 | 127 | assets/app.css, assets/app.js, index.html, lib/core.php |
 | v205 | 06/12/2026 | 128 | api.php, app/app.js, app/lingue/*.json, assets/app.js, index.html, lib/app.php, lib/core.php, lib/cron.php, lib/formazione.php, lib/modelli/formazione_*.json, lib/riorganizza.php, lib/vincoli.php |
 | v206 | 06/12/2026 | 128 | aggiorna.php, api.php, app/app.js, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/modelli/formazione_*.json, lib/modelli/formazione_doc_*.json, lib/modelli/fi_sch_*.jpg, lib/modelli/fi_fig_*.svg |
+| v207 | 06/12/2026 | 129 | api.php, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/riorganizza.php, lib/vincoli.php, lib/modelli/formazione_*.json, lib/modelli/formazione_doc_*.json, lib/modelli/fi_sch_*.jpg |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

@@ -574,6 +574,897 @@
      ]
     ]
    ]
+  },
+  "ASPI-IO": {
+   "t": "Indications opérationnelles pour la sécurité de l'opérateur sur route – rév. 08",
+   "st": "Autostrade per l'Italia, manuel opérationnel du 27/05/2025 : chapitres 1-5, dépendances de service, marchandises dangereuses",
+   "b": [
+    [
+     "p",
+     "Les règles de ce manuel sont les paramètres minimaux de sécurité pour tout le personnel qui travaille sur l'autoroute : ASPI, sociétés contrôlées et entreprises sous-traitantes. Qui viole les instructions peut avoir des sanctions disciplinaires. Le personnel nouveau ou qui change de poste, sans expérience sur route avec circulation, après la formation travaille au moins deux mois aux côtés de collègues expérimentés."
+    ],
+    [
+     "h",
+     "1. Règles générales pour les manœuvres sur autoroute"
+    ],
+    [
+     "h",
+     "1.1 Carte d'autorisation de manœuvres"
+    ],
+    [
+     "p",
+     "Qui entre sur la chaussée pour faire des manœuvres en dérogation au Code de la route doit avoir la carte d'autorisation, délivrée après les cours de formation. La carte peut autoriser :"
+    ],
+    [
+     "ol",
+     [
+      "demi-tour sur l'autoroute",
+      "demi-tour et traversée sur les esplanades des gares",
+      "arrêt sur la bande d'arrêt d'urgence",
+      "marche arrière sur la bande d'arrêt d'urgence",
+      "circulation sur la bande d'arrêt d'urgence",
+      "traversée de la chaussée à pied",
+      "déplacement à pied le long de la chaussée"
+     ]
+    ],
+    [
+     "p",
+     "La carte indique aussi l'autorisation à poser, compléter et réviser la signalisation selon le D.M. du 22/01/2019. Pendant les manœuvres on allume toujours les dispositifs de signalisation, de jour comme de nuit, et on prend toutes les précautions pour éviter accidents et gênes à la circulation."
+    ],
+    [
+     "p",
+     "Pour les salariés des entreprises la carte demande : le cours du D.M. 22/01/2019 pour chefs d'équipe et travailleurs de la signalisation, le cours en ligne « Signalisation de chantier » (à terminer dans les 15 jours après la délivrance, sinon suspension) et la session « Induction » en présence au Safety Academy Point de la Direction de Tronçon, avec test final."
+    ],
+    [
+     "nota",
+     "Qui a des comportements contraires à ces indications, avec un risque pour lui ou pour les autres, peut avoir la carte suspendue ou retirée. Après une suspension ou un retrait pour violations de sécurité il faut refaire l'Induction."
+    ],
+    [
+     "h",
+     "1.2 EPI obligatoires"
+    ],
+    [
+     "li",
+     [
+      "vêtements haute visibilité classe 3",
+      "chaussures de sécurité",
+      "casque de protection",
+      "lunettes de protection",
+      "gants de travail pour charger, décharger et déplacer la signalisation"
+     ]
+    ],
+    [
+     "p",
+     "On porte aussi les autres EPI prévus par les documents d'évaluation des risques (DVR, POS, PSC, DUVRI). Les bandes réfléchissantes doivent être en bon état. Fourniture, nettoyage et remplacement des EPI sont à la charge de l'employeur ; le travailleur les utilise correctement et signale les problèmes au chef d'équipe. Avant de partir du dépôt vérifie que tes EPI sont intacts ; s'ils sont abîmés demande tout de suite le remplacement."
+    ],
+    [
+     "h",
+     "1.3 Communication avec la Salle Radio (CRI)"
+    ],
+    [
+     "ol",
+     [
+      "choisis le bon canal du tronçon",
+      "attends que le canal soit libre",
+      "demande l'écoute en te présentant (tronçon, nom, véhicule)",
+      "attends la confirmation de l'opérateur",
+      "dis où tu es : code de l'autoroute, tronçon, chaussée, point kilométrique",
+      "explique le motif de l'appel",
+      "demande la confirmation qu'il a tout compris"
+     ]
+    ],
+    [
+     "p",
+     "Pour signaler un événement donne au moins : type d'événement ; voie occupée ; caractéristiques du tracé (ligne droite, virage, avec ou sans bande d'arrêt, tunnel avec la distance depuis l'entrée) ; nombre et type de véhicules ; conséquences pour les personnes ; conséquences pour la circulation ; services déjà présents (Police, dépannage, ambulances, Pompiers)."
+    ],
+    [
+     "p",
+     "Si la radio et le portable ne marchent pas utilise la borne SOS ; sinon sors à la première gare et préviens le péage. Le personnel des entreprises, pour tout besoin ou urgence, prévient tout de suite la Salle Radio aux numéros du tronçon."
+    ],
+    [
+     "tab",
+     "cri"
+    ],
+    [
+     "h",
+     "1.4 Déplacement et arrêt sur autoroute"
+    ],
+    [
+     "h",
+     "Départ et transfert"
+    ],
+    [
+     "p",
+     "Avant d'utiliser le véhicule contrôle niveaux d'eau, d'huile et de carburant, feux, clignotants, pneus, freins et avertisseur de marche arrière. Dans le véhicule il y a la signalisation, le drapeau orange et le matériel. Les ceintures restent attachées même à l'arrêt, par exemple pendant que tu signales un bouchon."
+    ],
+    [
+     "h",
+     "Circulation et marche arrière sur la bande d'arrêt"
+    ],
+    [
+     "li",
+     [
+      "seulement avec la carte et pour de vrais besoins de service",
+      "dispositifs de signalisation allumés et, s'il existe, panneau à message variable avec le pictogramme",
+      "toujours à l'intérieur de la ligne continue",
+      "vitesse modérée (réduite en marche arrière), en s'arrêtant si des véhicules arrivent ou s'il y a des obstacles",
+      "attention aux véhicules qui entrent dans la voie, aux véhicules arrêtés et aux piétons descendus des voitures en bouchon",
+      "en marche arrière avec circulation arrêtée, si besoin, se faire précéder d'au moins 200 m par un collègue avec drapeau, en liaison radio"
+     ]
+    ],
+    [
+     "h",
+     "Demi-tour sur les esplanades des gares"
+    ],
+    [
+     "p",
+     "Dispositifs allumés, on se place près du marquage qui sépare les deux sens, on vérifie que personne n'arrive, on cède toujours le passage et on se range sur le bord droit du sens opposé."
+    ],
+    [
+     "h",
+     "Entrée et sortie des chantiers"
+    ],
+    [
+     "p",
+     "Dans le chantier on roule doucement, attentif aux ouvriers et aux engins. Si la voie de droite est fermée : clignotant droit, on passe sur la bande d'arrêt et on entre prudemment au-delà du biseau en vérifiant que personne ne suit ; on sort par le bord droit le long de la bande d'arrêt et on s'insère avec le clignotant gauche seulement quand personne n'arrive. Si la voie de dépassement est fermée : clignotant gauche, on entre au-delà du biseau en surveillant la circulation derrière ; on sort par le bord gauche le long de la voie de dépassement et on s'insère avec le clignotant droit quand personne n'arrive. Si le chantier ferme la chaussée et n'est pas franchissable, on sort en marche arrière le long de la bande d'arrêt au-delà du premier biseau, puis on s'insère et on va vers le passage entre chaussées."
+    ],
+    [
+     "h",
+     "Arrêt du véhicule"
+    ],
+    [
+     "p",
+     "L'arrêt est un risque élevé : il est permis seulement pour poser la signalisation temporaire, pour des contrôles rapides ou pour signaler un danger. Il a lieu dans des zones avec une large visibilité, loin des bosses, des virages et des entrées ou sorties de tunnel. Pendant l'arrêt on ne reste pas dans le véhicule sauf nécessité technique. Il est interdit de s'arrêter sur les voies de circulation, sauf urgence."
+    ],
+    [
+     "li",
+     [
+      "observe la circulation avant la manœuvre",
+      "ralentis avec dispositifs et clignotant droit allumés, vérifie le panneau à message variable",
+      "arrête-toi dans un refuge ou sur la bande d'arrêt, sur le bord extrême droit, visible pour ceux qui arrivent",
+      "braque toujours les roues vers la glissière ou le bord extérieur",
+      "si le véhicule dépasse sur la voie de droite, fais le drapeau à au moins 200 m",
+      "l'arrêt dure seulement le temps nécessaire"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERMATA"
+    ],
+    [
+     "p",
+     "En tunnel, sauf urgence, on s'arrête seulement dans les chantiers, refuges ou bandes d'arrêt, toujours avec les dispositifs allumés. Sans bande d'arrêt, si ce n'est pas une urgence (par exemple gestion des bouchons), on s'arrête dans le refuge avant l'événement."
+    ],
+    [
+     "h",
+     "Descente et montée du véhicule"
+    ],
+    [
+     "p",
+     "On monte et on descend seulement dans les zones délimitées, sur le bord droit et par le côté droit du véhicule, toujours en regardant la circulation. Avec une bande d'arrêt réduite : le véhicule avance sur la voie de droite avec le signal « passage obligatoire à gauche » allumé, s'arrête le plus près possible du bord droit et les opérateurs descendent à droite. Le conducteur descend de préférence à droite ; si ce n'est pas possible il descend à gauche en regardant la circulation, aidé par le collègue."
+    ],
+    [
+     "img",
+     "sch:IO_DISCESA"
+    ],
+    [
+     "h",
+     "Déplacement à pied"
+    ],
+    [
+     "li",
+     [
+      "seulement avec la carte et pour de vrais besoins de service ; jamais avec brouillard, neige, de nuit ou avec visibilité ou adhérence faibles, sauf urgence",
+      "préviens la Salle Radio, qui affiche l'événement sur les panneaux",
+      "marche sur le bord extrême droit de la bande d'arrêt, en regardant la circulation qui arrive",
+      "à deux ou plus : file unique",
+      "précède d'au moins 50 m le véhicule qui te suit",
+      "sans bande d'arrêt : véhicule dans le refuge, marche sur le bord ou derrière la glissière, le collègue pré-signale au drapeau depuis le refuge"
+     ]
+    ],
+    [
+     "p",
+     "En tunnel et sur les ponts et viaducs on marche seulement dans le chantier ou sur la bande d'arrêt, avec pré-signalisation : porte-drapeau avant le début du pont, du viaduc ou du tunnel, le moins exposé possible. S'il n'y a pas de zones sûres pour porte-drapeau et véhicule, on installe un chantier sur la section. En tunnel la lampe jaune clignotante est tenue par le premier de la file si on va à contresens, par le dernier si on va dans le même sens."
+    ],
+    [
+     "h",
+     "Traversée de la chaussée à pied"
+    ],
+    [
+     "li",
+     [
+      "permise seulement en urgence, pour poser la signalisation à gauche ou pour d'autres tâches de service, avec la carte",
+      "seulement si l'équipe compte au moins deux opérateurs",
+      "aucun véhicule n'arrive ou le premier est assez loin",
+      "un opérateur à la fois, perpendiculaire, le plus vite possible, sans s'arrêter, en regardant toujours la circulation",
+      "dans les sections avec peu de visibilité traverse avant ou après, là où l'on voit bien"
+     ]
+    ],
+    [
+     "p",
+     "Chaussée à 2 ou 3 voies avec bande d'arrêt : le conducteur prévient la Salle Radio, fait descendre l'opérateur, arrête le véhicule environ 50 m avant le point de traversée et se place environ 150 m avant le véhicule pour faire le drapeau."
+    ],
+    [
+     "img",
+     "sch:IO_ATTRAV"
+    ],
+    [
+     "p",
+     "Chaussée à 2 ou 3 voies sans bande d'arrêt et sans refuges proches, chaussée à 4 voies ou faible visibilité : on arrête le véhicule en sécurité, on demande obligatoirement à la Salle Radio la Police routière ou une deuxième équipe et on traverse seulement après le ralentissement par safety car ou après la signalisation de réduction. En attendant on fait le drapeau à au moins 200 m avant le danger."
+    ],
+    [
+     "h",
+     "Drapeau"
+    ],
+    [
+     "p",
+     "Le drapeau orange se bouge horizontalement à hauteur de la ceinture, lentement et régulièrement, sans mouvements brusques, toujours face à la circulation. On signale à au moins 200 m de l'événement et de toute façon au point le plus visible avec une voie de fuite. La pré-signalisation dure le moins possible : dès que possible on passe en aval de la signalisation posée. Sans panneau à message variable les bouchons se signalent au drapeau. Si cela dure, les porte-drapeaux se relaient ; s'ils ne se voient pas ils restent en contact par radio. Au-delà de 15-20 minutes on installe une flèche lumineuse à environ 80 m pour couvrir le porte-drapeau. La nuit on utilise des dispositifs lumineux."
+    ],
+    [
+     "img",
+     "sch:IO_FRECC"
+    ],
+    [
+     "h",
+     "Retour"
+    ],
+    [
+     "p",
+     "Cède le passage, vérifie que personne n'arrive, allume les dispositifs et le clignotant gauche, insère-toi après avoir pris de la vitesse, puis éteins le panneau et les dispositifs. D'une zone de travail sur la voie de dépassement on sort à la fin du chantier ; si on ne peut pas, on se déplace progressivement vers la droite seulement quand personne n'arrive."
+    ],
+    [
+     "h",
+     "1.5 Safety car"
+    ],
+    [
+     "p",
+     "Pour travailler en sécurité par exemple sur la 2e, 3e ou 4e voie on demande à la Salle Radio au moins une patrouille de la Police routière qui ralentit la circulation : au moins un véhicule de Police avec 2 ou 3 voies libres, au moins deux véhicules (dont un de la Police) avec plus de 3 voies libres. En attendant on fait le drapeau à au moins 200 m. Sans Police il faut l'autorisation du COPS."
+    ],
+    [
+     "p",
+     "L'équipe de soutien communique le début du ralentissement, le point kilométrique et le dernier véhicule qui a dépassé le ralentissement. L'équipe sur place travaille après le passage du dernier véhicule signalé et un intervalle suffisant. La safety car entre avec tous les dispositifs allumés, ralentit progressivement jusqu'à 30 km/h maximum ou arrête la circulation quelques minutes ; le passager fait le drapeau par la fenêtre. Le ralentissement commence au-delà du dernier point d'entrée (aires de service, gares de péage), sauf s'ils ont été fermés et contrôlés."
+    ],
+    [
+     "h",
+     "2. Vérifications et contrôles de courte durée"
+    ],
+    [
+     "p",
+     "Aucune activité avec une visibilité sous 100 m (brouillard, neige) ni en urgence de circulation ; si les conditions se dégradent on suspend et on enlève la signalisation. Arrêt dans cet ordre : refuge d'urgence, bande d'arrêt, bord droit seulement si les deux manquent."
+    ],
+    [
+     "p",
+     "Le véhicule a : radio ou portable de l'entreprise avec canaux et numéros des Salles Radio, trousse de secours, gyrophare, et le kit de sécurité : drapeau, panneau travaux portable, 5 cônes de 30 cm, panneau « passage obligatoire pour véhicules opérationnels » (fig. II 398). Avant de partir on vérifie d'avoir les Indications opérationnelles, la carte et l'équipement complet et en état. Le gyrophare s'utilise seulement quand il faut."
+    ],
+    [
+     "h",
+     "Arrêt dans un refuge"
+    ],
+    [
+     "p",
+     "À 150-200 m du point d'intervention : gyrophare et clignotant avant la manœuvre, roues avant braquées à droite, feux de détresse et gyrophare allumés, haute visibilité mise avant de descendre, descente par le côté droit, à pied sur le bord droit de la bande d'arrêt. Dans un refuge technique on entre vite en marche arrière."
+    ],
+    [
+     "h",
+     "Arrêt sur la bande d'arrêt d'urgence"
+    ],
+    [
+     "p",
+     "Seulement à l'intérieur de la ligne continue et jamais plus de 3 heures ; pour des arrêts plus longs le chef d'équipe demande l'assistance de la viabilité. Jusqu'à 20 minutes : gyrophare, roues vers l'extérieur, feux de détresse, avis à la Salle Radio, descente à droite. Au-delà de 20 minutes on pose la signalisation :"
+    ],
+    [
+     "ol",
+     [
+      "on pose le panneau travaux et le véhicule s'arrête environ 150 m après, 50 m avant le point de travail",
+      "à l'arrière du véhicule le panneau « passage obligatoire pour véhicules opérationnels »",
+      "cônes derrière le véhicule le long de la ligne continue, environ un tous les 12 m (pas nécessaires si on travaille derrière la glissière)",
+      "on va à pied au point de travail en restant dans l'alignement des cônes",
+      "à la fin, on ramasse les cônes à partir du plus éloigné, à contresens, dans la bande d'arrêt",
+      "on ramasse le panneau travaux à pied sur le bord droit",
+      "on enlève le panneau du véhicule",
+      "on sort avec gyrophare allumé et clignotant, en regardant bien dans les rétroviseurs"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERM_EM"
+    ],
+    [
+     "p",
+     "Si le contrôle demande beaucoup de concentration, des positions difficiles ou les mains occupées pendant des minutes, ou si le véhicule n'est pas entièrement dans la ligne continue, on demande d'abord la protection de la viabilité : un opérateur pré-signale à au moins 200 m. C'est pareil sur les bretelles sans bande d'arrêt. Les contrôles instrumentaux longs dans une zone limitée demandent un vrai chantier."
+    ],
+    [
+     "h",
+     "Voies de péage"
+    ],
+    [
+     "p",
+     "On s'arrête avant la barrière seulement si elle est déjà baissée et que c'est utile au travail, avec feu rouge de l'auvent et de voie allumés, feux de détresse et gyrophare, roues braquées, frein à main, haute visibilité, pas plus de 20 minutes, en travaillant près de la voie et si possible derrière la barrière. Sinon on se gare aux emplacements et on utilise la procédure de traversée des voies. Le personnel extérieur doit être autorisé par la Direction de Tronçon."
+    ],
+    [
+     "h",
+     "3. Pose, déplacement et enlèvement de la signalisation"
+    ],
+    [
+     "p",
+     "Toute activité est interdite avec une visibilité sous 100 m (brouillard, neige, pluie) : si les conditions se dégradent on suspend et on enlève chantier et signalisation. Seules exceptions : les interventions urgentes pour éliminer un danger plus grave, reconnues par la Direction de Tronçon. Un chantier est « fixe » s'il ne bouge pas pendant au moins une demi-journée, « en avancement » s'il bouge par intervalles, « en mouvement lent » s'il avance en continu avec une signalisation mobile."
+    ],
+    [
+     "h",
+     "Accord de la Salle Radio"
+    ],
+    [
+     "p",
+     "Qui installe, déplace ou enlève la signalisation appelle toujours la Salle Radio et demande l'accord :"
+    ],
+    [
+     "ol",
+     [
+      "avant d'entrer sur l'autoroute",
+      "sur place, avant d'installer : lieu, horaire, étendue, durée, type de signalisation, fermetures, entreprise, numéro SIV ; confirmation du responsable de la signalisation et de son téléphone",
+      "à la fin de la pose",
+      "avant de commencer l'enlèvement",
+      "à la fin de l'enlèvement, en confirmant le nettoyage et l'absence de FOD"
+     ]
+    ],
+    [
+     "nota",
+     "Sans accord de la Salle Radio il est strictement interdit de commencer la pose ou l'enlèvement. Toute variation par rapport à la programmation doit être autorisée par la Salle Radio. Si l'enlèvement est en retard sur l'horaire autorisé, le responsable prévient tout de suite, donne le temps estimé et demande une prolongation. Pour les chantiers mobiles on communique le GPS ou la plaque ; si le GPS ne marche pas on communique les positions par téléphone."
+    ],
+    [
+     "h",
+     "Chantiers fixes"
+    ],
+    [
+     "p",
+     "La signalisation comprend : approche (travaux, autres dangers, réduction de voies), position (biseaux avec « passage obligatoire » et délimitation longitudinale avec cônes ou délinéateurs) et fin de prescription. Les véhicules ont à l'arrière le panneau « passage obligatoire pour véhicules opérationnels », des feux clignotants et, s'il existe, le panneau à message variable allumé avec le pictogramme. Équipe minimum : 4 opérateurs (3 pour la seule bande d'arrêt), au maximum un nouvel embauché en formation."
+    ],
+    [
+     "h",
+     "Prise et transport de la signalisation"
+    ],
+    [
+     "li",
+     [
+      "décharge seulement dans les zones délimitées ou sur le bord droit",
+      "ne te penche pas au-delà de la ligne de la bande d'arrêt, ne reste pas en équilibre sur la glissière, n'envahis pas la voie de droite",
+      "prends la signalisation du côté droit ou par l'arrière du véhicule",
+      "charge la signalisation dans l'ordre de montage",
+      "un panneau à la fois, deux mains, côté réfléchissant vers la circulation",
+      "panneau du côté droit du corps en pose, du côté gauche en enlèvement (effet voile)",
+      "grands panneaux à deux, à plat, tous deux face à la circulation",
+      "jamais deux objets à la fois en traversant (deux sacs, ou sac et panneau)",
+      "chaussée à 4 voies : on ferme d'abord la voie de droite"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_PREL_A"
+    ],
+    [
+     "img",
+     "sch:IO_PREL_B"
+    ],
+    [
+     "h",
+     "Premier panneau et biseau"
+    ],
+    [
+     "p",
+     "Les biseaux vont dans des points visibles de loin : jamais juste au début des travaux, dans un virage serré, après une bosse ou à la sortie d'un tunnel ; dans ces cas on les avance. Avec un viaduc, si possible, on les met avant. Avant de commencer on prévient la Salle Radio et on repère précisément le point du biseau pour éviter les marches arrière. On pose avec peu de circulation, un panneau à la fois, jamais dos à la circulation. Le premier panneau est celui le plus proche de la bande d'arrêt (fermeture de la voie de droite), du terre-plein central (fermeture du dépassement) ou de la voie déjà fermée (voies centrales). Le dernier panneau se pose quand les véhicules sont déjà canalisés. De nuit ou avec peu de visibilité on allume tout de suite les feux jaunes. On ne stationne pas près des biseaux."
+    ],
+    [
+     "h",
+     "Véhicule complémentaire de pré-signalisation"
+    ],
+    [
+     "li",
+     [
+      "seule bande d'arrêt : véhicule à environ 50 m du premier panneau, le conducteur fait le drapeau au moins 150 m plus en avant ; équipe d'au moins 3",
+      "mode A : le véhicule suit l'équipe à environ 100 m, le porte-drapeau au moins 100 m plus en avant (200 m de l'équipe) ; seulement si la signalisation à droite ne gêne pas le véhicule, même en marche arrière pendant l'enlèvement",
+      "mode B : le véhicule s'arrête sur la bande d'arrêt environ 200 m avant les lampes blitz et la signalisation complémentaire ; un opérateur fait le drapeau environ 50 m après le véhicule en suivant l'équipe ; le conducteur attend en position protégée la confirmation du chef d'équipe",
+      "sans bande d'arrêt : véhicule dans le refuge juste avant le premier panneau, il suit l'équipe en s'arrêtant dans les refuges suivants",
+      "dans les deux modes équipe d'au moins 4"
+     ]
+    ],
+    [
+     "h",
+     "Séquence avec 2 ou 3 voies et bande d'arrêt"
+    ],
+    [
+     "ol",
+     [
+      "préviens la Salle Radio et attends l'autorisation (elle allume les panneaux)",
+      "arrête le véhicule de signalisation sur la bande d'arrêt là où vont les lampes blitz ou le panneau de courtoisie",
+      "porte-drapeau et véhicule complémentaire pré-signalent",
+      "une lampe à droite et une à gauche : un seul opérateur traverse, l'autre regarde la circulation",
+      "deux panneaux travaux, à droite et à gauche, en faisant le drapeau jusqu'à la dernière traversée",
+      "les autres panneaux à droite et à gauche avec deux opérateurs, le conducteur reste dans le véhicule",
+      "répète pour toute la pré-signalisation du D.M. 10/07/2002",
+      "amène le véhicule à l'endroit du biseau et décharge tout",
+      "installe le biseau avec deux opérateurs ; le troisième reste dans le véhicule",
+      "mets le véhicule derrière le biseau et pose les cônes"
+     ]
+    ],
+    [
+     "p",
+     "Le chef d'équipe peut décider de poser d'abord toute la signalisation à droite, fermer la voie et seulement après traverser vers le bord gauche avec la circulation réglée au drapeau. Avec 3 voies et fermeture de la première à droite on peut renforcer la pré-signalisation à droite pour éviter la traversée. Avec 4 voies on peut travailler depuis la chaussée opposée partiellement fermée, ou avec un chantier mobile d'abord à gauche puis à droite (jamais en même temps)."
+    ],
+    [
+     "h",
+     "Sans bande d'arrêt"
+    ],
+    [
+     "p",
+     "Équipe d'au moins 4. Si possible on avance la signalisation jusqu'à l'endroit où il y a la bande d'arrêt. Le véhicule complémentaire reste dans le refuge ; un porte-drapeau reste à au moins 200 m avant le premier panneau, sur le bord, en suivant l'équipe à pied. Le véhicule de signalisation a le signal « passage obligatoire à gauche » ; deux opérateurs posent, le conducteur ne descend jamais. Pendant la fermeture de la voie le véhicule est à environ 100 m avant le rétrécissement. Le drapeau continue jusqu'à la dernière traversée ; ensuite on pose les cônes."
+    ],
+    [
+     "h",
+     "Déviation sur la chaussée opposée"
+    ],
+    [
+     "p",
+     "On ferme le dépassement de la chaussée non concernée et on prépare le biseau de retour ; puis on ferme les voies de la chaussée des travaux et on prépare le biseau de déviation, avec les panneaux de profil jusqu'à l'activation. Pour l'activer on ralentit la circulation avec une safety car (autorisée par la Police), on tourne les panneaux et on choisit le bon moment en évitant les véhicules au point de retour."
+    ],
+    [
+     "img",
+     "sch:IO_INVERS"
+    ],
+    [
+     "h",
+     "Cônes, sacs, stationnement et enlèvement"
+    ],
+    [
+     "li",
+     [
+      "cônes : on entre dans la voie de dépassement fermée avec le seul conducteur, dispositifs et clignotant gauche allumés ; on les prend par l'arrière en restant dans le gabarit du véhicule ; on suit le véhicule à pied dans la zone fermée ; jamais à côté du véhicule du côté de la circulation",
+      "sacs : tout de suite, seulement sur le chevalet, en surveillant le panneau jusqu'au lestage, jamais d'autres matériaux",
+      "stationnement : les véhicules restent dans la zone délimitée pour protéger ceux qui travaillent",
+      "enlèvement : ordre inverse, depuis la fin du chantier ; le conducteur voit toujours l'opérateur à terre avec rétroviseurs ou caméra et s'arrête tout de suite s'il le perd de vue"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_CONI_A"
+    ],
+    [
+     "img",
+     "sch:IO_CONI_B"
+    ],
+    [
+     "p",
+     "Avec bande d'arrêt : on ramasse cônes et panneaux en remontant vers le biseau ; une fois les feux séquentiels enlevés le véhicule passe sur la bande d'arrêt (depuis le dépassement au bon moment, dans le sens de la circulation) ; on ramasse le biseau en traversant selon les règles ; puis en marche arrière sur la bande d'arrêt, en tenant strictement la droite, on ramasse le reste. À partir du biseau pré-signalent un porte-drapeau à au moins 200 m et le véhicule complémentaire. Sans bande d'arrêt : on enlève cônes et biseau avec le véhicule encore dans la voie fermée, puis le véhicule fait le tour et enlève la pré-signalisation dans le sens de la circulation."
+    ],
+    [
+     "h",
+     "Chantiers en avancement et en mouvement lent"
+    ],
+    [
+     "li",
+     [
+      "pré-signalisation sur remorques mobiles ; sans bande d'arrêt il faut des zones sûres pour les arrêter (refuges, zébras, voies d'accélération ou de décélération), en gardant les distances du schéma",
+      "personnel à pied seulement si indispensable : dans la zone délimitée, environ 50 m après le véhicule de travail, protégé par son gabarit, ou entre les deux véhicules de protection (50-100 m), jamais entre la glissière et le véhicule de travail",
+      "passage vers le dépassement seulement sans circulation ; si la circulation ne le permet pas ou si le véhicule ne dépasse pas 60 km/h il faut une safety car",
+      "véhicule sous 60 km/h sur tunnels ou viaducs : transporté sur remorque ou avec véhicule de protection",
+      "bretelle à double sens : deux signaleurs avec palette rouge et verte, un par sens, coordonnés"
+     ]
+    ],
+    [
+     "h",
+     "4. Situations d'urgence"
+    ],
+    [
+     "p",
+     "Une urgence est un événement (accident, danger, mauvais temps) qui altère la sécurité et la fluidité de la circulation."
+    ],
+    [
+     "li",
+     [
+      "demi-tour sur la chaussée : seulement pour les urgences ou avec la neige, avec la carte, s'il y a de la place dans le terre-plein ; en deux temps : voie de dépassement, arrêt complet dans le passage parallèle à la route, puis sur la bande d'arrêt quand la circulation est loin et retour avec le clignotant gauche",
+      "contresens : seulement si indispensable, circulation bloquée, après autorisation de la Salle Radio, doucement, en tenant la droite",
+      "arrêt : de préférence dans un refuge ou sur la bande d'arrêt ; avec circulation ralentie ou arrêtée aussi sur la voie de l'événement",
+      "sans bande d'arrêt et sans refuge à moins de 500 m environ : préviens la Salle Radio, arrête-toi environ 50 m avant l'événement, roues vers l'extérieur, fais le drapeau à au moins 200 m (sur le dépassement seulement si c'est sûr), ferme la zone avec des torches ou une signalisation allégée",
+      "événement sur une voie autre que la voie de droite avec circulation non ralentie : deuxième équipe ou safety car ; en attendant pré-signale depuis le refuge",
+      "tunnel sans bande d'arrêt avec circulation ralentie ou arrêtée : drapeau à au moins 200 m et avant l'entrée, véhicule à environ 50 m ; avec circulation non ralentie deuxième équipe ou safety car",
+      "à pied en tunnel : seulement avec circulation ralentie ou arrêtée, en file, avec lampe jaune, sur le trottoir ou dans la ligne de rive"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERM_NOEM"
+    ],
+    [
+     "p",
+     "Signalisation en urgence (au moins 2 opérateurs) : préviens la Salle Radio et attends l'autorisation ; véhicule avec tous les dispositifs à au moins 200 m de l'événement ; l'un fait le drapeau à au moins 200 m, l'autre vérifie l'événement ; active secours et Police par la Salle Radio. La signalisation d'urgence (véhicules avec feux, « autres dangers », quelques cônes, torches) est vite remplacée par une signalisation allégée puis, si le danger dure plus de quelques heures (6-8 au maximum), par une signalisation complète comme un chantier fixe. La signalisation allégée de pré-signalisation en urgence va seulement sur le bord droit."
+    ],
+    [
+     "h",
+     "5. Opérateur seul de la viabilité"
+    ],
+    [
+     "li",
+     [
+      "véhicule avec gyrophares, flèches directionnelles lumineuses et panneau à message variable",
+      "ordinateur de bord seulement en début et fin de service ou hors chaussée",
+      "préviens toujours la Salle Radio du début et de la fin de chaque intervention avec descente du véhicule",
+      "descends toujours avec drapeau, radio portable et portable",
+      "un seul tour de patrouille, puis en attente aux endroits indiqués ; petites interventions seulement pendant les attentes et interruptibles",
+      "jamais d'entretien programmé sur la chaussée"
+     ]
+    ],
+    [
+     "h",
+     "Événement sur les voies avec bande d'arrêt"
+    ],
+    [
+     "ol",
+     [
+      "s'il y a déjà un bouchon, signale d'abord le bouchon",
+      "allume les gyrophares, ralentis, entre sur la bande d'arrêt avec la flèche d'obligation à gauche",
+      "vers 50 km/h allume le panneau",
+      "arrête-toi sur le bord droit environ 200 m avant l'événement, roues braquées à droite, drapeau automatique en marche",
+      "informe la Salle Radio et regarde dans les rétroviseurs",
+      "descends à droite (ou à gauche en regardant la circulation) avec radio, portable et drapeau",
+      "parcours environ 50 m et place-toi en position protégée par le véhicule, sans être collé à lui",
+      "fais le drapeau jusqu'à l'arrivée de la Police ou d'un deuxième véhicule",
+      "entre sur les voies seulement avec circulation complètement arrêtée et si indispensable"
+     ]
+    ],
+    [
+     "p",
+     "Sans bande d'arrêt : cherche un refuge ou un espace dans les 500 m précédents, allume le panneau vers 50 km/h, demande la Police (toujours en cas d'accident) ou un deuxième véhicule et pré-signale depuis le refuge. S'il n'y a aucun espace et qu'il y a un événement grave non signalé dans un point bien visible : voie la plus proche de l'événement, flèche d'obligation vers les voies libres, arrêt environ 50 m avant, roues vers le bord le plus proche, descente du côté opposé à la circulation. Sinon on va à l'échangeur suivant, on revient par le sens opposé et on attend les instructions avant l'événement."
+    ],
+    [
+     "p",
+     "En tunnel sans bande d'arrêt avec circulation arrêtée ou en bouchon : arrête-toi avant le tube et pré-signale ; avec circulation ralentie et aucune urgence connue continue normalement. Avec risque d'incendie ou de déversement : préviens la Salle Radio et pré-signale sans entrer ; si tu le découvres à l'intérieur, arrête-toi, allume tout, préviens, descends du côté opposé à la circulation et sors à pied en suivant les indications ou à contresens de la circulation. Équipement du véhicule pour opérateur seul : radio portable, portable, dispositif « homme à terre »."
+    ],
+    [
+     "h",
+     "9.1 Dépendances de service"
+    ],
+    [
+     "p",
+     "Ce sont les aires de service, les aires de stationnement, la voirie et les cours des bâtiments d'exploitation. Ne le sont pas les voies d'accélération et de décélération, les échangeurs, les esplanades des gares et les intersections avec la voirie publique : qui a seulement le titre pour les dépendances ne peut pas y travailler."
+    ],
+    [
+     "li",
+     [
+      "EPI minimum : haute visibilité classe 3 et chaussures de sécurité ; pour entretien et réparations aussi casque et lunettes ou visière",
+      "véhicules pour services itinérants : feu jaune clignotant, avertisseur de recul, caméra de recul",
+      "véhicules pour l'entretien : feu jaune, drapeau, cônes, panneau travaux portable, panneau « passage obligatoire » ; au-delà de 20 minutes panneau, panneau travaux et cônes",
+      "déplacements à contresens : gyrophare allumé, le long du bord, lentement (normalement 30 km/h), avec bonne visibilité ou avec un collègue au drapeau ; jamais le long des voies « devant l'aire »",
+      "à pied : sur les cheminements piétons ; dans les parkings regarde bien, mets le matériel à au moins 5 m vers les véhicules qui arrivent, travaille face à eux",
+      "interventions à un point de plus de 20 minutes : il faut un chantier programmé"
+     ]
+    ],
+    [
+     "h",
+     "9.2 Marchandises dangereuses"
+    ],
+    [
+     "p",
+     "Classes ADR : 1 explosifs ; 2 gaz ; 3 liquides inflammables ; 4.1 solides inflammables ; 4.2 inflammation spontanée ; 4.3 dégagent des gaz inflammables avec l'eau ; 5.1 comburants ; 5.2 peroxydes organiques ; 6.1 toxiques ; 6.2 infectieuses ; 7 radioactives ; 8 corrosives ; 9 dangereuses diverses."
+    ],
+    [
+     "p",
+     "Les citernes et conteneurs de plus de 3 000 litres portent des panneaux orange à l'avant et à l'arrière : en haut le numéro de danger (Kemler, 2 ou 3 chiffres), en bas le numéro ONU de la matière (4 chiffres). Exemple : 33 / 1203 = liquide très inflammable, essence. Les panneaux restent aussi sur les citernes vides non nettoyées."
+    ],
+    [
+     "li",
+     [
+      "2 émission de gaz",
+      "3 inflammabilité des liquides et des gaz",
+      "4 inflammabilité des solides",
+      "5 comburant (favorise l'incendie)",
+      "6 toxicité ou infection",
+      "7 radioactivité",
+      "8 corrosivité",
+      "9 risque de réaction violente spontanée",
+      "chiffre doublé : danger plus fort (33, 66, 88)",
+      "0 : le danger est indiqué par un seul chiffre (30, 60, 80)",
+      "X devant : réagit dangereusement avec l'eau ; eau seulement avec l'accord d'experts"
+     ]
+    ]
+   ]
+  },
+  "ASPI-DISC": {
+   "t": "Règlement pour l'installation, la conduite et l'enlèvement des chantiers – rév. 03",
+   "st": "Autostrade per l'Italia, manuel opérationnel du 06/08/2025 : chapitres 3-10 (règles pour les entreprises et les chantiers)",
+   "b": [
+    [
+     "p",
+     "Le Disciplinare s'applique à toutes les entreprises qui travaillent sur le réseau d'Autostrade per l'Italia, avec le D.M. 10/07/2002 et le chapitre 3 des Indications opérationnelles pour la sécurité de l'opérateur sur route. Les schémas de signalisation annexés (chantiers fixes, mobiles, en tunnel) en font partie ; on ne peut pas déroger aux règles de comportement des Indications opérationnelles."
+    ],
+    [
+     "h",
+     "3. Présence, comportements, manœuvres et véhicules de travail"
+    ],
+    [
+     "h",
+     "3.1 Présence sur le chantier"
+    ],
+    [
+     "p",
+     "Pour chaque chantier, pendant les heures d'activité, l'entreprise assure la présence continue d'un référent qui communique avec la Salle Radio (CRI). Nom et téléphone sont communiqués avant à la Direction de Tronçon. Le référent est toujours joignable et sur place pendant l'installation, les travaux et l'enlèvement, et il a avec lui les documents et autorisations (arrêté, autorisation de pose du chantier et des dépôts temporaires)."
+    ],
+    [
+     "h",
+     "3.2 Règles de comportement sur les chantiers"
+    ],
+    [
+     "p",
+     "De la fin de la pose au début de l'enlèvement on travaille seulement dans les espaces délimités et fermés à la circulation ; on entre et on sort seulement si nécessaire et comme le disent les Indications opérationnelles. La signalisation renversée, abîmée ou inefficace se remet en état selon les Indications opérationnelles. L'entreprise transporte les ouvriers vers le chantier et retour : interdits vélos, cyclomoteurs et autres véhicules exclus de l'autoroute, sauf les engins de travail dans le chantier."
+    ],
+    [
+     "p",
+     "Même avec la carte d'autorisation de manœuvres il est strictement interdit de :"
+    ],
+    [
+     "li",
+     [
+      "utiliser des véhicules sans les équipements minimaux de sécurité du chapitre 4",
+      "s'arrêter, même un instant, hors des zones délimitées, sauf dans les cas des Indications opérationnelles",
+      "stationner sur les zébras, avant les bifurcations ou sur les voies de décélération ou d'accélération",
+      "faire marche arrière hors des chantiers délimités ; si besoin, seulement sur la bande d'arrêt et avec l'autorisation de la Direction de Tronçon",
+      "faire demi-tour entre les chaussées : on sort à la gare suivante et on revient dans le sens opposé"
+     ]
+    ],
+    [
+     "p",
+     "Montée et descente des personnes, chargement et déchargement, ouverture des portières et ridelles, by-bridge et bras de la nacelle (PLE) se font seulement dans la zone de travail délimitée, sans occuper même un instant les voies ouvertes. À la fin des travaux la section est rendue libre et propre ; sinon la Société la nettoie aux frais de l'entreprise. L'entreprise ouvre et referme correctement les passages utilisés pour les déviations ; tout problème est communiqué à la Salle Radio et avec un rapport photo au RUP, DL, CSE et DEC."
+    ],
+    [
+     "h",
+     "3.3 Transfert et stationnement des véhicules"
+    ],
+    [
+     "li",
+     [
+      "pendant les transferts on n'utilise pas les fonctions de travail ni les équipements",
+      "les engins de chantier, avec les conditions de l'art. 114 du Code et l'autorisation écrite de la Direction de Tronçon, se déplacent seulement sur la bande d'arrêt et seulement si elle les contient entièrement",
+      "pas nécessaire s'ils se déplacent dans la même configuration autorisée de chantier mobile (engins de chantier et agricoles : 40 km/h maximum)",
+      "gabarits ou poids exceptionnels : règles sur les transports exceptionnels"
+     ]
+    ],
+    [
+     "p",
+     "Sur les chantiers fixes, entre deux postes, engins, véhicules et matériaux sont rangés : dans des zones extérieures ou des parkings fermés pour le chantier et autorisés ; dans des refuges d'urgence fermés selon le schéma, en occultant les panneaux du refuge ; dans d'autres points de la zone du chantier seulement sans alternative et en accord avec la Direction de Tronçon. Sur les chantiers journaliers enlevés en fin de poste le rangement est hors de la chaussée ; à défaut, avec autorisation écrite, dans les parkings ou dans un refuge fermé."
+    ],
+    [
+     "h",
+     "4. Équipements minimaux des véhicules de chantier"
+    ],
+    [
+     "li",
+     [
+      "véhicules seulement pour personnes : au moins un feu jaune clignotant visible de tous côtés",
+      "véhicules avec benne : au moins 4 feux stroboscopiques ou LED, 2 à l'avant au-dessus de la cabine et 2 à l'arrière",
+      "engins de chantier : deux feux jaunes clignotants",
+      "signal « passage obligatoire pour véhicules opérationnels » (fig. II 398) avec la flèche vers le côté de dépassement, complétable avec 2 clignotants LED ambre de 200 mm",
+      "véhicules de chantiers en avancement ou en mouvement lent avec personnel à pied : 3 lampes LED ambre fixes côté exposé, allumées jour et nuit",
+      "tous les véhicules de pose et d'enlèvement : panneau à message variable allumé avec « travaux » ou « ouvriers au travail »",
+      "véhicules de 35 q et plus pour pose et enlèvement : caméra arrière"
+     ]
+    ],
+    [
+     "h",
+     "5. Prévention et gestion des FOD"
+    ],
+    [
+     "p",
+     "Les FOD (Foreign Object Debris) sont des objets du chantier restés abandonnés après l'enlèvement : boulons, entretoises, déblais, morceaux de béton, pierres, emballages, batteries, lampes et parties de la signalisation. On les trouve près des voies, au pied des glissières, sur les zébras, sur les trottoirs, entre les glissières, sur les talus, sur les New Jersey et dans les caniveaux des tunnels. Ils sont un danger pour la circulation et pour qui est en dessous, par exemple sous un viaduc."
+    ],
+    [
+     "li",
+     [
+      "avant ou pendant l'installation : les FOD présents sont signalés tout de suite à la Salle Radio et par écrit au Responsable d'Exploitation",
+      "chantier actif : matériaux dans des zones délimitées et signalées, stables, dans des conteneurs, loin des matériaux avec lesquels ils peuvent réagir ; dépôts avec systèmes de confinement (surtout sur ponts et viaducs)",
+      "il est interdit de poser tout objet sur glissières, murs, New Jersey, garde-corps et grillages",
+      "à l'enlèvement le responsable de l'entreprise vérifie l'absence de FOD et la confirme à la Salle Radio, qui la note",
+      "en tunnel on nettoie aussi trottoirs, fossés, caniveaux et by-pass, et pour les travaux en hauteur gaines électriques et installations",
+      "en cas de reconfiguration on vérifie aussi qu'il n'y a ni opérateurs ni véhicules sur les voies à rouvrir"
+     ]
+    ],
+    [
+     "img",
+     "sch:FOD_1N"
+    ],
+    [
+     "img",
+     "sch:FOD_1S"
+    ],
+    [
+     "nota",
+     "FOD trouvés après l'enlèvement par la faute de l'entreprise : contestation formelle, nettoyage aux frais de l'entreprise, responsabilité des dommages aux tiers et retrait de l'autorisation de manœuvres pour le responsable et les opérateurs du chantier."
+    ],
+    [
+     "h",
+     "6. Signalisation"
+    ],
+    [
+     "h",
+     "6.1 Caractéristiques"
+    ],
+    [
+     "li",
+     [
+      "panneaux avec film microprismatique de classe 2 supérieure ; le jaune fluo-réfléchissant",
+      "lampes : rouge fixe pour « travaux » et « barrière normale » ; jaune pour les panneaux isolés ; jaune haute intensité pour les systèmes séquentiels ; projecteurs jaunes clignotants pour la pré-signalisation",
+      "dispositifs homologués par le Ministère",
+      "lampes au-dessus du panneau, sans en couvrir la face ; bord inférieur des panneaux à au moins 60 cm du sol (sauf chantiers mobiles et panneaux de voie hauts)",
+      "panneaux lestés avec des sacs de sable ; interdits blocs de béton, barres, profilés ou autres matériaux rigides",
+      "plus de 2 jours : délinéateurs flexibles ancrés à la place des cônes",
+      "déviations en tunnel ou sans bande d'arrêt : délinéateurs quelle que soit la durée (cônes seulement en urgence)",
+      "cônes ou délinéateurs tous les 12 m",
+      "plus de 7 jours : marquages temporaires antidérapants, 5 mm de haut au maximum"
+     ]
+    ],
+    [
+     "h",
+     "6.2 Entretien et surveillance"
+    ],
+    [
+     "p",
+     "Les panneaux permanents en contradiction avec le chantier sont occultés avec des panneaux ou bâches noirs ou gris foncé, bien fixés, et découverts à la fin des travaux. Panneaux et feux sont tenus propres et efficaces ; sur les chantiers de plus de 7 jours on utilise des batteries plus grandes, du photovoltaïque ou le réseau. Les éléments abîmés (panneaux déformés ou sales, cônes noircis, lampes faibles) se remplacent tout de suite."
+    ],
+    [
+     "li",
+     [
+      "pendant les travaux la surveillance est faite par le personnel du chantier, si cela suffit ; sinon par du personnel dédié",
+      "pendant les suspensions : personnel dédié de l'entreprise ou garde assermenté",
+      "contrôle continu de la position et de l'orientation de la signalisation et remise en place immédiate si elle est renversée ou déplacée",
+      "nettoyage des panneaux, aussi avec la neige",
+      "feux toujours efficaces : batteries, lampes, synchronisation des biseaux",
+      "en cas d'accident dans le chantier : données du véhicule et du conducteur et avis à la Direction de Tronçon",
+      "déplacement temporaire de la signalisation pour les convois exceptionnels, sur demande, et remise en place"
+     ]
+    ],
+    [
+     "h",
+     "7. Chantiers fixes"
+    ],
+    [
+     "p",
+     "Le responsable du chantier communique à la Salle Radio, au moment où cela se passe : entrée des équipes sur l'autoroute, début de la pose, fin de la pose, début de l'enlèvement, fin de l'enlèvement. Ainsi la Salle Radio utilise les panneaux à message variable."
+    ],
+    [
+     "li",
+     [
+      "fermeture d'au moins une voie, plus de 7 jours, avec du personnel et une bande d'arrêt qui la contient : remorque avec signal fig. II 400 et 6 lampes LED de 300 mm",
+      "possible panneau d'information d'au moins 3 m² après le premier biseau, sur demande de la Direction de Tronçon",
+      "bouchons : pré-signalisation avec véhicules ou remorques à panneau lumineux ; le drapeau seulement pour des situations imprévues ou urgentes",
+      "déviation sur la chaussée opposée : panneaux de retour (avec distance) et de double sens (avec longueur) répétés ; plus de 7 jours délinéateurs tous les 6 m dans la section à double sens",
+      "régulation des véhicules de plus de 7,5 t avec la neige : premier panneau « autres dangers » avec panonceau"
+     ]
+    ],
+    [
+     "h",
+     "7.3 Biseaux"
+    ],
+    [
+     "p",
+     "Fermeture de la bande d'arrêt de plus de 2 jours : diagonale d'environ 50 m (planche A de 2 à 7 jours ; planche B plus de 7 jours, avec les lampes des balises en clignotement synchrone et non séquentiel). Si la fermeture sert à des travaux, le panneau « travaux » est précédé d'environ 100 m par un panneau composé de pré-signalisation."
+    ],
+    [
+     "img",
+     "sch:EM_TEST_A"
+    ],
+    [
+     "img",
+     "sch:EM_TEST_B"
+    ],
+    [
+     "p",
+     "Fermeture des voies de circulation et déviations selon les schémas annexés. Plus de 7 jours avec du personnel non protégé par des New Jersey : remorque fig. II 401 dans la zone après le premier biseau (pas si la voie fermée est rouverte pour écouler les bouchons). Déviations avec bifurcation : grand soin dans la synchronisation des feux séquentiels et dans les contrôles, surtout la nuit. Réductions et déviations de plus de 7 jours avec du personnel : dispositifs de ralentissement à effet sonore avant les biseaux, avec arrêté."
+    ],
+    [
+     "h",
+     "7.4 Fermeture des gares en sortie"
+    ],
+    [
+     "p",
+     "Avant la dernière sortie ouverte on met un panneau d'au moins 135x200 cm avec le nom de la gare fermée et les horaires de fermeture et de réouverture."
+    ],
+    [
+     "h",
+     "7.5 Protection et éclairage des zones de travail"
+    ],
+    [
+     "p",
+     "Qui travaille à un point limité (joints, nacelle, nids-de-poule) travaille en aval d'un véhicule d'au moins 180 q lesté à 160 q effectifs, avec gyrophares jaunes et signal fig. II 398, à 50 m maximum de la zone de travail. Avec seulement la bande d'arrêt fermée et un véhicule qui n'y tient pas entièrement : au moins 60 q lesté à 50 q. Le lest ne doit pas être meuble ni dangereux en cas de choc. Entre la fin du biseau et la zone de travail on laisse, si possible, au moins 150 m, et on n'y stationne pas. La nuit les zones de travail sont éclairées : la lumière doit éclairer ouvriers et engins sans éblouir la circulation."
+    ],
+    [
+     "h",
+     "7.6 Contrôle de la vitesse"
+    ],
+    [
+     "p",
+     "Réductions ou déviations de plus de 2 jours avec du personnel : dispositif dissuasif avec radar de mesure sur le bord droit, dans les rétrécissements. En accord avec la Police on peut utiliser des cabines radar mobiles, précédées du panneau « contrôle électronique de la vitesse »."
+    ],
+    [
+     "h",
+     "8. Chantiers mobiles"
+    ],
+    [
+     "li",
+     [
+      "« mouvement lent » : travaux continus, vitesse constante, personnel à pied seulement occasionnel ; dans ce cas tous les véhicules ont les 3 feux fixes côté circulation",
+      "« avancement » : travaux discontinus ou avec personnel à pied ; délimitation avec des cônes le long de la limite de la voie occupée ; pour les travaux sur le bord droit on peut utiliser les feux fixes des véhicules, avec la zone de travail toujours entre le signal de protection et le véhicule de travail suivant",
+      "véhicules de pré-signalisation : camions avec fig. II 400 ou fig. II 399/a ; véhicules de protection : camions avec fig. II 401"
+     ]
+    ],
+    [
+     "p",
+     "La Salle Radio met à jour les panneaux avec le GPS fourni par ASPI, installé et allumé sur le premier véhicule de pré-signalisation. Le responsable communique quand même l'entrée sur l'autoroute, l'activation et la fin des travaux ; avec un GPS en panne il prévient le Responsable Technique et, s'il est autorisé, communique les positions par téléphone."
+    ],
+    [
+     "h",
+     "8.2 Véhicules de pré-signalisation"
+    ],
+    [
+     "li",
+     [
+      "signal mobile de pré-signalisation fig. II 400 (bande d'arrêt standard) avec 6 feux séquentiels ; présignal fig. II 399/a (bande réduite) avec 5 feux ; porte-drapeau électromécanique au sommet côté circulation",
+      "travaux sur les voies de gauche : porte-drapeau électromécanique éteint et feux en clignotement synchrone non directionnel",
+      "bande d'arrêt standard : camion d'au moins 60 q ; bande réduite : au moins 35 q",
+      "le véhicule ne dépasse jamais la ligne de rive droite",
+      "le premier véhicule sur la bande d'arrêt a l'absorbeur de choc homologué, s'il y tient et s'il est compatible"
+     ]
+    ],
+    [
+     "h",
+     "8.3 Véhicules de protection"
+    ],
+    [
+     "li",
+     [
+      "premier signal de protection : camion d'au moins 180 q lesté à 160 q effectifs, avec absorbeur de choc homologué quand il est sur une voie de circulation",
+      "deuxième signal de protection (véhicules ou équipements spéciaux) : au moins 120 q lesté à 100 q effectifs, ou le véhicule spécial lui-même s'il fait au moins 180 q, ou 120 q avec absorbeur, avec fig. II 401 et feux tournants",
+      "absorbeurs de choc avec 6 lampes LED ambre en bas",
+      "avec personnel à pied : 3 feux LED fixes côté exposé, jour et nuit"
+     ]
+    ],
+    [
+     "h",
+     "8.4 Bande d'arrêt absente par endroits"
+    ],
+    [
+     "p",
+     "On travaille seulement si les signaux de pré-signalisation et de protection se voient toujours. Courts tronçons sans bande d'arrêt (ponts, viaducs) : les véhicules de pré-signalisation s'arrêtent avant et attendent que les véhicules de travail et de protection aient passé le tronçon, puis recomposent le schéma. Interruptions fréquentes : on n'utilise pas les schémas de fermeture de la seule bande d'arrêt, mais ceux de fermeture de la première voie de droite."
+    ],
+    [
+     "h",
+     "8.5 Chantiers mobiles en tunnel"
+    ],
+    [
+     "p",
+     "Avec bande d'arrêt on utilise les schémas des sections à l'air libre ; les feux flèche/croix indiquent les voies fermées. Sans bande d'arrêt seulement les schémas spécifiques : panneaux fixes de limitation de vitesse et d'interdiction de dépasser avant l'entrée (répétés à l'intérieur au-delà de 2 000 m), véhicules toujours visibles entre eux, tous les véhicules avec feux LED allumés sur le flanc côté circulation."
+    ],
+    [
+     "h",
+     "9. Travaux sur voies de décélération et bretelles"
+    ],
+    [
+     "p",
+     "On met un panneau de pré-signalisation au début de la voie de décélération et on le répète plus près de la zone de travail si la visibilité n'est pas bonne."
+    ],
+    [
+     "h",
+     "10. Actions correctives et sanctions"
+    ],
+    [
+     "li",
+     [
+      "suspension immédiate des activités",
+      "enlèvement du chantier",
+      "retrait temporaire ou définitif des autorisations, des seuls responsables ou de toute l'entreprise",
+      "remplacement du personnel responsable",
+      "réfection de la signalisation aux frais de l'entreprise",
+      "pénalités du contrat",
+      "résiliation du contrat"
+     ]
+    ]
+   ]
   }
  }
 }

@@ -123,6 +123,10 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `fi_refresh_part`: esito di ciascun partecipante.
   - `allegati.lingua`; tipo `fi_refresh` per le foto.
   - I materiali sono normali documenti (categoria Sicurezza › Formazione interna, `allegati_link` al cliente); i testi sono in `lib/modelli/formazione_<lingua>.json`, non nel database. ✔
+- v129 (`fi_domande_tabella`, lib/formazione.php): `fi_domande`, banca domande modificabile della formazione interna.
+  - PK `id` (codice della domanda), `livello` con CHECK 1-3, `testi` JSON per lingua con CHECK `JSON_VALID`.
+  - Una riga sostituisce la domanda del programma (`lib/modelli/formazione_<l>.json`) o ne aggiunge una nuova (id da 901 per argomento).
+  - Nessuna copia delle domande del programma: nel database ci sono solo modifiche e aggiunte. ✔
   - v206: nessuna modifica dello schema. I documenti ASPI (originali e traduzioni) sono righe di `allegati` con `allegati_link` al cliente; testi delle traduzioni e immagini in `lib/modelli`.
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.

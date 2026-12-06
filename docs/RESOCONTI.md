@@ -2,6 +2,49 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v207 — 06/12/2026 — Formazione interna: Indirizzi operativi e Disciplinare ASPI, 448 domande senza ripetizioni nell'anno, domande modificabili
+
+**Documenti ASPI** (caricati in produzione e collegati ad Autostrade per l'Italia)
+- Nella gestione documentale (Sicurezza › Formazione interna) ci sono gli originali completi, in italiano:
+  - «Indirizzi operativi per la sicurezza dell'operatore su strada», rev. 08 del 27/05/2025;
+  - «Disciplinare per l'installazione, conduzione e rimozione dei cantieri», rev. 03 del 06/08/2025.
+
+  I PDF sono stati alleggeriti (9,5 MB e 34 MB) per scaricarli dal telefono.
+- **Traduzioni dei capitoli operativi interi** in 8 lingue (inglese, francese, rumeno, albanese, macedone, arabo, urdu, bengalese):
+  - Indirizzi operativi: capitoli 1-5, pertinenze di servizio e merci pericolose, con 11 figure del manuale;
+  - Disciplinare: capitoli 3-10, con le foto degli esempi di oggetti dimenticati (FOD).
+- Nuove schede brevi FI-14 «Cantieri mobili» e FI-15 «Cantiere in ordine» (FOD, parcheggio dei mezzi, sorveglianza), in tutte le lingue.
+- **App: lingue dei documenti.** L'operaio vede solo i documenti in italiano e nella lingua della sua anagrafica, non più tutte le lingue.
+
+**Test: niente domande ripetute nell'anno**
+- Domande ora 448 (prima 222): 226 nuove, prese dai due documenti. 79 hanno un'immagine (schemi e figure dei manuali, foto FOD).
+- Nuovi argomenti: «Cantieri mobili» e «Cantiere in ordine». «Piste» diventa «Caselli e aree di servizio».
+- **Regola:** una domanda non torna allo stesso operaio per 12 mesi.
+  - Prova su 12 test mensili: 240 domande tutte diverse.
+  - Al 13° mese tornano solo domande viste 12 mesi prima.
+- Ogni test resta di 20 domande in 15 minuti, con almeno 6 immagini.
+
+**Domande modificabili** (Formazione interna › Domande)
+- «+ Nuova domanda» e «Modifica» su ogni domanda. Si possono cambiare:
+  - testo, risposte e spiegazione, in italiano e nelle traduzioni;
+  - argomento, livello e immagine;
+  - attiva o disattivata.
+- **Filtri:**
+  - lingua e argomento;
+  - stato: modificate, aggiunte, disattivate, non tradotte;
+  - ricerca nel testo.
+- «Torna al testo del programma» annulla una modifica. Una domanda aggiunta si elimina; se è già uscita in un test viene disattivata.
+- **Lingue:**
+  - una domanda nuova, o con l'italiano cambiato, arriva all'operaio straniero solo quando è tradotta nella sua lingua;
+  - se correggi solo la forma dell'italiano, una spunta tiene valide le traduzioni.
+- **Traduzione:**
+  - accanto a ogni lingua c'è il link a Google Traduttore;
+  - con la chiave API di Anthropic, impostata da «Traduzione automatica», compare «Proponi traduzioni».
+
+**Da sapere**
+- Le traduzioni sono state fatte con cura, ma conviene farle rileggere da colleghi madrelingua. In ogni traduzione è scritto che in caso di dubbio vale l'originale.
+- La chiave per la traduzione automatica non è impostata: finché manca si usa il link a Google Traduttore.
+
 ## v206 — 06/12/2026 — Formazione interna: documenti ASPI tradotti e collegati al committente, test più pratici con immagini e schemi
 
 **Documenti ASPI** (caricati in produzione e collegati ad Autostrade per l'Italia)

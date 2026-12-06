@@ -37,9 +37,11 @@
   "protezione": "Véhicule de protection",
   "notte": "Nuit, brouillard et pluie",
   "galleria": "Tunnels, viaducs et marchandises dangereuses",
-  "piste": "Voies du péage",
+  "piste": "Gares de péage et aires de service",
   "banchina": "Fauchage et travaux sur l'accotement",
-  "schemi": "Schémas de signalisation"
+  "schemi": "Schémas de signalisation",
+  "mobili": "Chantiers mobiles",
+  "ordine": "Chantier en ordre : FOD, véhicules et surveillance"
  },
  "schede": {
   "FI-01": {
@@ -76,7 +78,8 @@
     "Dis toujours où tu es : autoroute, chaussée, kilomètre",
     "Préviens : fin de pose, début de dépose, fin de dépose et route dégagée",
     "Événement : type, voie, véhicules, blessés, qui est déjà sur place",
-    "La radio ou le téléphone ne marchent pas ? Utilise la borne SOS"
+    "La radio ou le téléphone ne marchent pas ? Utilise la borne SOS",
+    "À l'enlèvement, confirme que la route est propre, sans objets oubliés (FOD)"
    ],
    "no": [
     "Sans l'autorisation de la Salle Radio, on ne pose et on n'enlève aucun panneau",
@@ -197,7 +200,8 @@
     "Un panneau à la fois, deux mains, face réfléchissante vers la circulation",
     "Grands panneaux : à deux personnes",
     "Sacs de lestage tout de suite, seulement sur le pied",
-    "Cônes : suis le véhicule à pied dans la zone fermée, un tous les 12 m environ"
+    "Cônes : suis le véhicule à pied dans la zone fermée, un tous les 12 m environ",
+    "Premier panneau du biseau : près de la bande d'arrêt d'urgence si tu fermes la voie de droite, près du terre-plein central si tu fermes la voie de dépassement"
    ],
    "no": [
     "Jamais le dos à la circulation",
@@ -255,7 +259,8 @@
     "Mode A : le véhicule suit l'équipe à environ 100 m, le signaleur 100 m plus loin devant",
     "Mode B : le véhicule s'arrête 200 m avant les premiers feux",
     "Travaux sur un point (nids-de-poule, joints, plateforme) : travaille derrière un véhicule lesté de 180 q",
-    "Gare les véhicules dans la zone fermée, pour protéger ceux qui travaillent"
+    "Gare les véhicules dans la zone fermée, pour protéger ceux qui travaillent",
+    "Véhicule de protection à 50 m maximum de la zone de travail ; laisse au moins 150 m entre le biseau et la zone de travail"
    ],
    "no": [
     "Ne travaille pas devant le véhicule de protection",
@@ -411,6 +416,65 @@
     ]
    ],
    "f": "Le schéma est ta carte : suis-le panneau par panneau."
+  },
+  "FI-14": {
+   "t": "Chantiers mobiles",
+   "st": "Mouvement lent et avancement : véhicules, feux et distances",
+   "si": [
+    "Mouvement lent : travail continu, normalement personne à pied",
+    "Avancement : travail par étapes, zone balisée avec des cônes",
+    "Personnel à pied : dans la zone, environ 50 m après le véhicule de travail, jamais entre la glissière et le véhicule",
+    "Premier véhicule de protection : 180 q (160 effectifs) avec absorbeur de choc",
+    "Véhicules avec personnel à pied : 3 feux LED jaunes fixes côté circulation, jour et nuit",
+    "Bande d'arrêt d'urgence absente par endroits : les véhicules de pré-signalisation s'arrêtent avant et attendent"
+   ],
+   "no": [
+    "Le véhicule de pré-signalisation ne dépasse jamais la ligne de rive",
+    "Sous 60 km/h ne passe pas sur la voie de dépassement sans safety car"
+   ],
+   "n": [
+    [
+     "60 q",
+     "véhicule de pré-signalisation (35 q avec bande d'arrêt réduite)"
+    ],
+    [
+     "180 q",
+     "premier véhicule de protection"
+    ],
+    [
+     "50 m",
+     "personnel à pied après le véhicule de travail"
+    ]
+   ],
+   "f": "Dans un chantier mobile chaque véhicule a sa place : s'il en manque un, le schéma ne protège plus."
+  },
+  "FI-15": {
+   "t": "Chantier en ordre",
+   "st": "FOD, stationnement des véhicules, surveillance de la signalisation",
+   "si": [
+    "Matériaux dans des conteneurs, dans des zones délimitées et stables",
+    "À l'enlèvement ramasse tout : boulons, morceaux, batteries, emballages",
+    "Confirme à la Salle Radio l'absence de FOD",
+    "La nuit sans travaux : véhicules et matériaux hors de la route ou dans un refuge fermé",
+    "Surveille la signalisation et remets-la tout de suite si une voiture la renverse",
+    "Panneaux et cônes sales ou abîmés : nettoie-les ou change-les tout de suite"
+   ],
+   "no": [
+    "Ne pose rien sur les glissières, les New Jersey, les murs ou les grillages",
+    "N'utilise pas de vélo ni de cyclomoteur sur l'autoroute",
+    "Aucun demi-tour entre les chaussées"
+   ],
+   "n": [
+    [
+     "0",
+     "objet laissé sur la route"
+    ],
+    [
+     "40 km/h",
+     "engins de chantier en déplacement"
+    ]
+   ],
+   "f": "Un boulon oublié aujourd'hui, c'est un accident demain."
   }
  },
  "domande": {
@@ -1967,6 +2031,1588 @@
    "100 m",
    "500 m",
    "Dans le schéma les véhicules sur la BAU sont à 50 m ; 100 m du premier véhicule sur la voie, 500 m de la présignalisation."
+  ],
+  "mezzo21": [
+   "Avant de partir du dépôt avec le véhicule, que contrôles-tu ?",
+   "Niveaux, feux, clignotants, pneus, freins et avertisseur de marche arrière",
+   "Seulement le carburant",
+   "Rien : c'est l'atelier qui contrôle",
+   "IO 1.4.1 : contrôle du véhicule avant usage, avertisseur de marche arrière compris."
+  ],
+  "mezzo22": [
+   "Tu es arrêté sur la bande d'arrêt d'urgence pour signaler un bouchon. La ceinture ?",
+   "Reste attachée même à l'arrêt",
+   "Je la détache, je suis arrêté",
+   "Seul le conducteur la garde",
+   "IO 1.4.2 : ceintures toujours attachées, aussi à l'arrêt pour signaler les bouchons."
+  ],
+  "mezzo23": [
+   "Circulation sur la bande d'arrêt d'urgence avec la carte d'autorisation : comment ?",
+   "À l'intérieur de la ligne continue, à vitesse modérée, feux allumés, attentif aux véhicules arrêtés et aux piétons",
+   "Vitesse normale, la voie est libre",
+   "Aussi à cheval sur la ligne si besoin",
+   "IO 1.4.3 : seulement dans la ligne continue, à vitesse modérée, avec panneau et gyrophares allumés."
+  ],
+  "mezzo24": [
+   "Marche arrière sur la bande d'arrêt avec la circulation arrêtée et des gens descendus des voitures : que peut-on faire ?",
+   "Se faire précéder d'au moins 200 m par un collègue avec drapeau, en liaison radio",
+   "Klaxonner et avancer",
+   "Aller plus vite pour finir plus tôt",
+   "IO 1.4.4 : avec la circulation arrêtée, un opérateur avec drapeau précède à 200 m."
+  ],
+  "mezzo25": [
+   "Marche arrière sur la bande d'arrêt : un véhicule entre dans la voie. Que fais-tu ?",
+   "Je m'arrête",
+   "Je continue doucement",
+   "J'accélère pour sortir plus vite",
+   "IO 1.4.4 : s'arrêter si d'autres véhicules arrivent ou en présence d'obstacles."
+  ],
+  "mezzo26": [
+   "Demi-tour sur l'esplanade de la gare avec la carte : où te places-tu avant de tourner ?",
+   "Près du marquage qui sépare les deux sens, puis je me range à droite dans le sens opposé",
+   "Au milieu de l'esplanade",
+   "Devant les voies",
+   "IO 1.4.5 : se placer près de la séparation, céder le passage et se ranger à droite du sens opposé."
+  ],
+  "mezzo27": [
+   "Tu dois entrer dans un chantier qui ferme la voie de droite (2 voies). Comment ?",
+   "Clignotant droit, bande d'arrêt d'urgence et entrée après le biseau, en vérifiant que personne ne te suit",
+   "Par la voie de dépassement en coupant le biseau",
+   "Je m'arrête avant le biseau sur la voie de droite",
+   "IO 1.4.6 : on entre par la bande d'arrêt en dépassant le biseau, en vérifiant que personne ne suit."
+  ],
+  "mezzo28": [
+   "Tu sors d'un chantier sur la voie de dépassement : comment rejoins-tu la circulation ?",
+   "Je roule sur la voie de dépassement jusqu'à ce que personne n'arrive, puis clignotant droit et je m'insère",
+   "Je traverse tout de suite toutes les voies vers la droite",
+   "Je sors en marche arrière",
+   "IO 1.4.6 et 1.4.11 : on sort par le bord gauche et on s'insère sans circulation, clignotant droit."
+  ],
+  "mezzo29": [
+   "Chantier qui ferme toute la chaussée, non franchissable : comment sors-tu ?",
+   "En marche arrière sur la bande d'arrêt au-delà du premier biseau, puis je m'insère vers l'échangeur de chaussée",
+   "Je continue à contresens",
+   "Je traverse le terre-plein central",
+   "IO 1.4.6 : dans un chantier non franchissable on sort en marche arrière sur la bande d'arrêt au-delà du premier biseau."
+  ],
+  "mezzo30": [
+   "Le véhicule est arrêté dans un refuge. Qu'indique le cercle sur la roue ?",
+   "Les roues doivent être braquées vers la glissière, vers l'extérieur de la chaussée",
+   "Les roues doivent rester droites",
+   "Les roues doivent être tournées vers la route",
+   "IO 1.4.7 : toujours braquer les roues vers la glissière ou le bord extérieur."
+  ],
+  "mezzo31": [
+   "Le véhicule arrêté dépasse sur la voie de droite. Que fais-tu ?",
+   "J'avertis la circulation avec le drapeau à au moins 200 m",
+   "J'allume seulement les feux de détresse",
+   "Rien, c'est pour peu de temps",
+   "IO 1.4.7 : si le véhicule dépasse sur la voie, signaler au drapeau à au moins 200 m."
+  ],
+  "mezzo32": [
+   "Sans bande d'arrêt d'urgence tu dois gérer un bouchon (pas une urgence). Où t'arrêtes-tu ?",
+   "Dans le refuge avant l'événement",
+   "Sur la voie de droite",
+   "Sur le terre-plein central",
+   "IO 1.4.7 : sans bande d'arrêt et sans urgence, arrêt dans le refuge qui précède l'événement."
+  ],
+  "mezzo33": [
+   "Contrôle de courte durée : où t'arrêtes-tu, par ordre de préférence ?",
+   "Refuge, puis bande d'arrêt d'urgence, puis bord droit seulement si les deux manquent",
+   "Bande d'arrêt, puis voie de droite",
+   "N'importe où, avec le gyrophare",
+   "IO 2.1 : ordre de préférence pour les activités courtes."
+  ],
+  "mezzo34": [
+   "Tu t'arrêtes dans un refuge pour un contrôle court : à quelle distance du point de travail ?",
+   "Environ 150-200 m",
+   "Plus de 1 km",
+   "Exactement au point",
+   "IO 2.2.1 : arrêt au refuge à 150-200 m du site."
+  ],
+  "mezzo35": [
+   "Contrôle sur la bande d'arrêt de plus de 20 minutes. À quelle distance du panneau travaux s'arrête le véhicule ?",
+   "Environ 150 m",
+   "Environ 12 m",
+   "Environ 500 m",
+   "IO 2.2.2 : après le panneau travaux, le véhicule s'arrête à environ 150 m, 50 m avant le point de travail."
+  ],
+  "mezzo36": [
+   "Contrôle sur la bande d'arrêt de plus de 20 minutes : où mets-tu les cônes ?",
+   "Derrière le véhicule, le long de la ligne continue, environ un tous les 12 m",
+   "Devant le véhicule, sur la voie de droite",
+   "Pas besoin de cônes",
+   "IO 2.2.2 : cônes après le véhicule, à l'intérieur de la ligne de rive, à environ 12 m."
+  ],
+  "mezzo37": [
+   "Contrôle terminé : dans quel ordre ramasses-tu les cônes ?",
+   "Du plus éloigné du véhicule, à contresens de la circulation, dans la bande d'arrêt",
+   "Du plus proche, en marchant sur la voie de droite",
+   "Je les laisse à une autre équipe",
+   "IO 2.2.2 : on ramasse à partir du plus éloigné, toujours dans la bande d'arrêt."
+  ],
+  "mezzo38": [
+   "Combien de temps au maximum un véhicule de service peut-il rester arrêté sur la bande d'arrêt d'urgence ?",
+   "3 heures",
+   "8 heures",
+   "Sans limite",
+   "IO 2.2.2 : l'arrêt sur la bande d'arrêt ne doit jamais dépasser 3 heures."
+  ],
+  "mezzo39": [
+   "Le contrôle demande les deux mains occupées par un instrument pendant des minutes. Que faut-il ?",
+   "Demander à l'avance l'intervention de la viabilité pour pré-signaler et protéger avec leurs véhicules",
+   "Faire attention, c'est tout",
+   "Travailler plus vite",
+   "IO 2.2.3 : les activités avec concentration ou mains occupées demandent pré-signalisation et protection."
+  ],
+  "mezzo40": [
+   "Bretelle d'échangeur sans bande d'arrêt : tu dois faire un contrôle. Que faut-il ?",
+   "Demander à l'avance à la Direction de Tronçon la protection par les véhicules de la viabilité",
+   "T'arrêter sur la bretelle avec les feux de détresse",
+   "Le faire à pied sans prévenir",
+   "IO 2.2.4 : demande préalable de pré-signalisation et de protection obligatoire."
+  ],
+  "mezzo41": [
+   "Travail dans une voie de péage avant la barrière : combien de temps au maximum peut durer l'arrêt ?",
+   "20 minutes, avec les feux rouges allumés",
+   "2 heures",
+   "Toute la journée",
+   "IO 2.2.5 : arrêt court, pas plus de 20 minutes, feux rouges de l'auvent et de voie allumés."
+  ],
+  "mezzo42": [
+   "Demi-tour d'urgence « en deux temps » : où t'arrêtes-tu à mi-manœuvre ?",
+   "Dans le passage entre chaussées, parallèle à la route, face à la circulation de l'autre chaussée",
+   "Sur la voie de dépassement",
+   "Au milieu de la chaussée opposée",
+   "IO 4.1.1 : arrêt complet dans le passage, puis sur la bande d'arrêt quand la circulation est loin."
+  ],
+  "mezzo43": [
+   "Quand la circulation à contresens est-elle autorisée ?",
+   "Seulement en urgence, circulation bloquée, après autorisation de la Salle Radio, en tenant la droite",
+   "Quand on est en retard",
+   "Toujours, avec le gyrophare",
+   "IO 4.1.2 : contresens seulement si indispensable, circulation bloquée et autorisation du CRI."
+  ],
+  "mezzo44": [
+   "Urgence sur une route sans bande d'arrêt et refuge à plus de 500 m. À quelle distance de l'événement arrêtes-tu le véhicule ?",
+   "Environ 50 m, avec le porte-drapeau à au moins 200 m",
+   "Juste à côté de l'événement",
+   "1 km avant",
+   "IO 4.1.3 : véhicule à environ 50 m de l'événement, drapeau à au moins 200 m."
+  ],
+  "mezzo45": [
+   "Avant de descendre du véhicule en urgence, que fais-tu ?",
+   "Je regarde dans les rétroviseurs la circulation qui arrive",
+   "J'ouvre tout de suite la portière",
+   "Je détache la ceinture et je descends à gauche",
+   "IO 5.3.2.1 : contrôler la circulation dans les rétroviseurs avant de descendre."
+  ],
+  "mezzo46": [
+   "Le patrouilleur seul découvre un événement sur les voies (avec bande d'arrêt). À quelle distance arrête-t-il le véhicule ?",
+   "Environ 200 m avant, roues braquées à droite, drapeau automatique en marche",
+   "À côté de l'événement",
+   "1 km avant",
+   "IO 5.3.2.1 : arrêt à environ 200 m sur le bord droit, puis drapeau automatique."
+  ],
+  "mezzo47": [
+   "Opérateur seul : à quelle vitesse environ allume-t-il le panneau à message variable en approchant de l'événement ?",
+   "Environ 50 km/h",
+   "Environ 130 km/h",
+   "Seulement à l'arrêt",
+   "IO 5.3.2.1 : ralentir et, vers 50 km/h, allumer le panneau."
+  ],
+  "mezzo48": [
+   "Opérateur seul : qu'emporte-t-il en descendant du véhicule ?",
+   "Drapeau, radio portable et téléphone de bord",
+   "Seulement le téléphone",
+   "Rien, il reste près du véhicule",
+   "IO 5.1 et 5.3.2.1 : on descend toujours avec drapeau, radio portable et téléphone."
+  ],
+  "mezzo49": [
+   "Opérateur seul : peut-il faire de l'entretien programmé sur les voies ?",
+   "Non, jamais",
+   "Oui, s'il fait vite",
+   "Oui, la nuit",
+   "IO 5.1 : un opérateur seul ne fait jamais d'entretien programmé sur la chaussée."
+  ],
+  "mezzo50": [
+   "Dans un tunnel sans bande d'arrêt il y a de la fumée ou un liquide répandu. Que fais-tu si tu es dehors ?",
+   "J'avertis la Salle Radio et je pré-signale avec le véhicule, sans entrer",
+   "J'entre voir",
+   "J'attends au milieu de la chaussée",
+   "IO 5.3.2.3 : en cas de risque d'incendie ou de déversement, pré-signaler sans entrer."
+  ],
+  "piedi18": [
+   "À pied sur la bande d'arrêt avec un véhicule qui te suit : où es-tu ?",
+   "Sur le bord extrême droit, au moins 50 m devant le véhicule, face à la circulation",
+   "À côté du véhicule",
+   "Derrière le véhicule",
+   "IO 1.4.9 : toujours précéder d'au moins 50 m le véhicule qui suit."
+  ],
+  "piedi19": [
+   "Avant de te déplacer à pied le long de la chaussée, qui préviens-tu ?",
+   "La Salle Radio, qui met l'événement sur les panneaux",
+   "Personne",
+   "Seulement le collègue",
+   "IO 1.4.9 : informer le CRI qui affiche l'événement sur les panneaux."
+  ],
+  "piedi20": [
+   "Tu dois marcher là où il n'y a pas de bande d'arrêt. Que fais-tu ?",
+   "Véhicule dans le refuge, je marche sur le bord extrême droit ou derrière la glissière, le collègue fait le drapeau depuis le refuge",
+   "Je marche sur la voie de droite",
+   "Je marche sur le terre-plein central",
+   "IO 1.4.9 : sans bande d'arrêt on marche sur le bord ou derrière la glissière, avec pré-signalisation du deuxième opérateur."
+  ],
+  "piedi21": [
+   "Ponts et viaducs : quand peut-on marcher à pied ?",
+   "Seulement dans un chantier ou sur la bande d'arrêt, avec pré-signalisation",
+   "Toujours",
+   "Jamais, même dans les chantiers",
+   "IO 1.4.9.1 : sur ponts, viaducs et tunnels on marche seulement dans le chantier ou sur la bande d'arrêt."
+  ],
+  "piedi22": [
+   "Traversée avec 2 ou 3 voies et bande d'arrêt : le véhicule est à environ 50 m avant le point de traversée. À quelle distance avant le véhicule est le porte-drapeau ?",
+   "Environ 150 m avant le véhicule",
+   "À côté du véhicule",
+   "Environ 1 km avant",
+   "IO 1.4.9.2 : véhicule à environ 50 m du point, porte-drapeau à environ 150 m avant le véhicule."
+  ],
+  "piedi23": [
+   "Tu dois traverser une chaussée à 4 voies. Comment ?",
+   "J'arrête le véhicule en sécurité et je demande à la Salle Radio la Police ou une deuxième équipe ; je traverse seulement après le ralentissement ou la signalisation",
+   "Je traverse avec le porte-drapeau",
+   "Je cours",
+   "IO 1.4.9.2 : avec 4 voies, sans bande d'arrêt ou peu de visibilité il faut une safety car ou une réduction de voies."
+  ],
+  "piedi24": [
+   "En attendant la Police pour traverser, que fais-tu ?",
+   "Un opérateur fait le drapeau à au moins 200 m avant le danger",
+   "Rien",
+   "Je commence à traverser doucement",
+   "IO 1.4.9.2 : en attendant le renfort, pré-signaler au drapeau à 200 m."
+  ],
+  "piedi25": [
+   "Pose : un collègue traverse avec le panneau. Que fait celui qui reste sur le bord droit ?",
+   "Il fait le drapeau à au moins 200 m en regardant la circulation",
+   "Il l'aide en portant un sac",
+   "Il retourne au véhicule",
+   "IO 3.3.1.2 : l'opérateur sur le bord droit assiste la traversée au drapeau à 200 m."
+  ],
+  "piedi26": [
+   "Très grand panneau rectangulaire à porter au bord gauche : comment ?",
+   "À deux, tenu à plat, tous les deux face à la circulation, perpendiculaires à la chaussée",
+   "Seul, debout, en courant",
+   "À deux, l'un regarde devant et l'autre derrière",
+   "IO 3.3.1.2 : grands panneaux à deux, à plat contre le vent, tous deux face à la circulation."
+  ],
+  "piedi27": [
+   "Transport d'un panneau : quel côté montres-tu à la circulation ?",
+   "Le côté avec le film rétroréfléchissant",
+   "L'arrière",
+   "Peu importe",
+   "IO 3.3.1.2 : on porte les panneaux en montrant le côté réfléchissant."
+  ],
+  "piedi28": [
+   "Chaussée à 4 voies : tu dois porter un panneau au bord gauche. Que fais-tu d'abord ?",
+   "Je ferme d'abord la voie de droite",
+   "Je traverse les 4 voies avec le porte-drapeau",
+   "Je le lance par-dessus le terre-plein",
+   "IO 3.3.1.2 : avec 4 voies on ferme d'abord la voie de droite."
+  ],
+  "piedi29": [
+   "Aire de service : tu dois enlever un objet au milieu du parking. Où mets-tu le chariot ?",
+   "Au moins 5 m entre les véhicules qui arrivent et toi, et tu travailles face à eux",
+   "Derrière moi",
+   "Ce n'est pas nécessaire",
+   "IO 9.1 : matériel à au moins 5 m vers les véhicules qui arrivent, travail face à eux."
+  ],
+  "bandiera14": [
+   "Comment bouge-t-on le drapeau ?",
+   "Horizontalement, à hauteur de la ceinture, lentement et régulièrement",
+   "En haut au-dessus de la tête, vite",
+   "Vers le bas, par à-coups",
+   "IO 1.4.10 : oscillation horizontale à la ceinture, sans mouvements brusques."
+  ],
+  "bandiera15": [
+   "Le porte-drapeau signale un obstacle sur la chaussée. À quelle distance minimum de l'obstacle ?",
+   "Au moins 200 m, au point le plus visible",
+   "Environ 20 m",
+   "À côté de l'obstacle",
+   "IO 1.4.10 : signalisation à au moins 200 m et au point de meilleure visibilité."
+  ],
+  "bandiera16": [
+   "Le drapeau dure plus de 15-20 minutes. À quelle distance va la flèche lumineuse qui couvre le porte-drapeau ?",
+   "Environ 80 m",
+   "Environ 500 m",
+   "Environ 5 m",
+   "IO 1.4.10 : au-delà de 15-20 minutes on installe une flèche lumineuse à environ 80 m."
+  ],
+  "bandiera17": [
+   "Les porte-drapeaux ne se voient pas. Que font-ils ?",
+   "Ils restent en contact par radio ou par le chef d'équipe",
+   "Ils s'appellent à voix haute",
+   "Ils arrêtent de faire le drapeau",
+   "IO 1.4.10 : sans contact visuel on utilise des moyens de communication."
+  ],
+  "bandiera18": [
+   "Bouchon en approche et aucun véhicule avec panneau à message variable. Comment préviens-tu ?",
+   "Avec le drapeau",
+   "Avec le klaxon",
+   "Pas besoin de prévenir",
+   "IO 1.4.10 : sans panneau, les bouchons se signalent au drapeau."
+  ],
+  "bandiera19": [
+   "La pré-signalisation terminée, où va le porte-drapeau ?",
+   "Dès que possible en aval de la signalisation posée, hors des zones exposées",
+   "Il reste là jusqu'à la fin de la journée",
+   "Il s'assoit sur la glissière",
+   "IO 1.4.10 : la pré-signalisation dure le moins possible, puis on passe en aval de la signalisation."
+  ],
+  "bandiera20": [
+   "Pendant la pose des panneaux de pré-signalisation, jusqu'à quand le porte-drapeau signale-t-il ?",
+   "Jusqu'à la fin de la dernière traversée de la chaussée",
+   "Jusqu'au premier panneau",
+   "Seulement pendant le biseau",
+   "IO 3.3.1.3 : on pré-signale jusqu'à la fin de la dernière traversée."
+  ],
+  "bandiera21": [
+   "Route sans bande d'arrêt, pose de la signalisation. Où se place le porte-drapeau par rapport au premier panneau ?",
+   "Au moins 200 m avant, sur le bord extrême droit, en suivant l'équipe à pied",
+   "Sur la voie de droite",
+   "Après le premier panneau",
+   "IO 3.3.1.3 : porte-drapeau au moins 200 m avant, sur le bord, sans se pencher vers la voie ouverte."
+  ],
+  "bandiera22": [
+   "Travaux sur le bord droit d'une bretelle à double sens. Que faut-il ?",
+   "Deux signaleurs avec palette rouge et verte, un par sens, coordonnés",
+   "Un seul porte-drapeau",
+   "Rien",
+   "IO 3.3.2 : bretelle bidirectionnelle : deux signaleurs avec palette verte/rouge qui alternent les sens."
+  ],
+  "bandiera23": [
+   "Le porte-drapeau sur l'image : que fait-il bien ?",
+   "Il est face à la circulation et bouge le drapeau horizontalement à hauteur de la ceinture",
+   "Il tient le drapeau immobile en haut",
+   "Il est au milieu de la voie",
+   "IO 1.4.10 : face à la circulation, oscillation horizontale à la ceinture."
+  ],
+  "cri15": [
+   "Tu appelles la Salle Radio par radio. Que fais-tu avant de parler ?",
+   "Je choisis le bon canal et j'attends qu'il soit libre, puis je me présente",
+   "Je parle tout de suite",
+   "J'appelle sur n'importe quel canal",
+   "IO 1.3 : bon canal, attendre le canal libre, se présenter et attendre la confirmation."
+  ],
+  "cri16": [
+   "Comment indiques-tu à la Salle Radio où tu te trouves ?",
+   "Code de l'autoroute, tronçon, chaussée, point kilométrique",
+   "« Près du pont »",
+   "Le nom du village le plus proche",
+   "IO 1.3 : autoroute, tronçon, chaussée, kilomètre."
+  ],
+  "cri17": [
+   "Tu signales un événement dans un tunnel. En plus du type et de la voie, que dois-tu dire ?",
+   "La distance de l'événement depuis l'entrée du tunnel",
+   "La couleur du tunnel",
+   "Rien de plus",
+   "IO 1.3 : pour un événement en tunnel on indique la distance depuis l'entrée."
+  ],
+  "cri18": [
+   "Tu as fini de parler avec la Salle Radio. Que fais-tu ?",
+   "Je demande confirmation qu'elle a tout compris",
+   "Je coupe tout de suite",
+   "Je rappelle dans une heure",
+   "IO 1.3 : demander à l'opérateur la confirmation qu'il a compris."
+  ],
+  "cri19": [
+   "Radio et portable ne marchent pas et il n'y a pas de borne près. Alternative ?",
+   "Sortir à la première gare de péage et prévenir le personnel du péage",
+   "Attendre sur place",
+   "Arrêter un automobiliste",
+   "IO 1.3 : à défaut de borne SOS, sortir à la première gare et informer le péage."
+  ],
+  "cri20": [
+   "Quand demandes-tu l'accord de la Salle Radio pour un chantier programmé ?",
+   "Avant d'entrer sur l'autoroute et à nouveau, sur place, avant d'installer",
+   "Seulement à la fin des travaux",
+   "Seulement s'il y a des bouchons",
+   "IO 3.2.2 : accord avant l'accès et avant la pose, puis fin de pose, début et fin d'enlèvement."
+  ],
+  "cri21": [
+   "En demandant l'accord pour la pose, que communiques-tu à la Salle Radio ?",
+   "Lieu, horaire, étendue, durée, type de signalisation, fermetures, entreprise, numéro SIV",
+   "Seulement le nom de l'entreprise",
+   "Seulement le numéro de plaque",
+   "IO 3.2.2 : toutes les informations du chantier programmé."
+  ],
+  "cri22": [
+   "La Salle Radio ne donne pas son accord. Peux-tu commencer la pose ?",
+   "Non, c'est strictement interdit",
+   "Oui, si le chantier était programmé",
+   "Oui, si le chef d'équipe est d'accord",
+   "IO 3.2.2 : sans accord du CRI toute pose ou enlèvement est interdit."
+  ],
+  "cri23": [
+   "Le chantier ne pourra pas être enlevé à l'heure autorisée. Que doit faire le responsable ?",
+   "Prévenir tout de suite la Salle Radio, donner le temps estimé et demander une prolongation",
+   "Enlever la moitié des panneaux",
+   "Rien, on enlève quand on a fini",
+   "IO 3.2.2 : communication rapide au CRI et demande de prolongation."
+  ],
+  "cri24": [
+   "Chantier mobile avec le GPS du véhicule en panne. Que fait le responsable ?",
+   "Il prévient le responsable technique et, s'il est autorisé, téléphone chaque déplacement à la Salle Radio",
+   "Il continue sans rien dire",
+   "Il suspend le chantier sans prévenir",
+   "IO 3.2.2 et Disciplinare 8.1 : sans GPS on communique les positions au CRI par téléphone."
+  ],
+  "cri25": [
+   "À la fin de l'enlèvement, que confirmes-tu à la Salle Radio ?",
+   "L'enlèvement complet, la propreté de la route et l'absence de FOD",
+   "Seulement l'heure",
+   "Rien",
+   "IO 3.2.2 et Disciplinare 5.1.3 : on confirme aussi l'absence d'objets oubliés (FOD)."
+  ],
+  "cri26": [
+   "Nid-de-poule sur la deuxième voie à boucher : que demandes-tu à la Salle Radio ?",
+   "L'intervention de la Police routière avec une safety car pour ralentir la circulation",
+   "Rien, je le bouche vite",
+   "De fermer l'autoroute",
+   "IO 1.5 : pour travailler sur la 2e, 3e ou 4e voie on demande une safety car."
+  ],
+  "cri27": [
+   "Chaussée avec plus de 3 voies libres : combien de véhicules faut-il pour la safety car ?",
+   "Au moins deux, dont un de la Police",
+   "Un seul",
+   "Aucun",
+   "IO 1.5 : avec plus de trois voies libres au moins deux véhicules, dont un de la Police."
+  ],
+  "cri28": [
+   "Safety car : à quelle vitesse maximum ramène-t-elle la circulation ?",
+   "Jamais plus de 30 km/h, ou elle l'arrête quelques minutes",
+   "60 km/h",
+   "90 km/h",
+   "IO 1.5 : ralentissement progressif jusqu'à 30 km/h maximum."
+  ],
+  "cri29": [
+   "Safety car en cours : quand commences-tu à travailler ?",
+   "Après le passage du dernier véhicule signalé et un intervalle qui garantit que personne n'arrive",
+   "Dès que je vois la safety car",
+   "Avant qu'elle arrive",
+   "IO 1.5 : on travaille après le dernier véhicule signalé et un intervalle suffisant."
+  ],
+  "cri30": [
+   "Où doit commencer le ralentissement de la safety car ?",
+   "Après le dernier point d'entrée (gares de péage, aires de service) avant l'équipe",
+   "Avant une gare de péage",
+   "N'importe où",
+   "IO 1.5 : au-delà du dernier point d'entrée, sauf s'ils ont été fermés et contrôlés."
+  ],
+  "cri31": [
+   "Événement avec blessés : qui appelle les secours sur l'autoroute ?",
+   "La Salle Radio, que tu préviens tout de suite",
+   "Le premier automobiliste",
+   "Personne, on attend",
+   "IO 1.3 et HSE : on informe toujours le CRI, qui active les secours."
+  ],
+  "cri32": [
+   "Signalisation d'urgence : dans quel délai passe-t-on à la signalisation complète si le danger reste ?",
+   "En quelques heures (6-8 heures maximum)",
+   "Après une semaine",
+   "Jamais",
+   "IO 4.2 : urgence, puis allégée, puis complète si l'urgence n'est pas réglée en 6-8 heures."
+  ],
+  "cri33": [
+   "En urgence, où place-t-on la signalisation allégée de pré-signalisation ?",
+   "Seulement sur le bord droit",
+   "Seulement à gauche",
+   "Au milieu de la chaussée",
+   "IO 4.2 : la signalisation allégée d'urgence va seulement sur le bord droit."
+  ],
+  "cri34": [
+   "Équipe en urgence (au moins 2) : à quelle distance de l'événement arrêtez-vous le véhicule avec l'équipe ?",
+   "Au moins 200 m avant, sur la bande d'arrêt d'urgence",
+   "10 m avant",
+   "Après l'événement",
+   "IO 4.2 : véhicule à au moins 200 m, l'un fait le drapeau et l'autre vérifie l'événement."
+  ],
+  "posa21": [
+   "Les trois parties de la signalisation d'un chantier fixe sont :",
+   "Approche, position (biseaux et délimitation), fin de prescription",
+   "Seulement cônes et feux",
+   "Le panneau travaux et c'est tout",
+   "IO 3.3 : signalisation d'approche, de position et de fin de prescription."
+  ],
+  "posa22": [
+   "Combien d'opérateurs faut-il au minimum pour poser un chantier fixe qui ferme une voie de circulation ?",
+   "4",
+   "2",
+   "1",
+   "IO 3.3.1 : équipe type d'au moins 4 opérateurs (3 pour la seule bande d'arrêt)."
+  ],
+  "posa23": [
+   "Un nouvel embauché en formation peut-il faire partie de l'équipe de pose ?",
+   "Oui, un seul au maximum",
+   "Oui, même trois",
+   "Non, jamais",
+   "IO 3.3.1 : l'équipe peut compter un seul opérateur en formation."
+  ],
+  "posa24": [
+   "Fermeture de la voie de droite : quel panneau du biseau poses-tu en premier ?",
+   "Celui le plus proche de la bande d'arrêt d'urgence",
+   "Celui le plus proche du terre-plein central",
+   "Celui au milieu de la voie",
+   "IO 3.3.1.3 : pour la voie de droite on pose d'abord le panneau le plus proche de la bande d'arrêt."
+  ],
+  "posa25": [
+   "Fermeture de la voie de dépassement : quel panneau du biseau poses-tu en premier ?",
+   "Celui le plus proche du terre-plein central",
+   "Celui le plus proche de la bande d'arrêt",
+   "Le dernier de la diagonale",
+   "IO 3.3.1.3 : pour le dépassement on pose d'abord le panneau le plus proche du terre-plein."
+  ],
+  "posa26": [
+   "Fermeture d'une voie centrale : quel panneau poses-tu en premier ?",
+   "Celui le plus proche de la limite de la voie déjà fermée",
+   "Celui le plus proche de la bande d'arrêt",
+   "N'importe lequel",
+   "IO 3.3.1.3 : pour les voies centrales on commence près de la voie déjà fermée."
+  ],
+  "posa27": [
+   "Quand pose-t-on le dernier panneau qui ferme définitivement la voie ?",
+   "Quand les véhicules sont déjà canalisés dans la voie qui reste ouverte",
+   "En premier",
+   "Quand personne n'est passé depuis une heure",
+   "IO 3.3.1.3 : le dernier panneau se pose avec les véhicules déjà canalisés."
+  ],
+  "posa28": [
+   "En déchargeant le véhicule : de quel côté prends-tu les panneaux ?",
+   "Du côté droit ou de l'arrière du véhicule",
+   "Du côté gauche",
+   "D'en haut, debout sur la benne face à la circulation",
+   "IO 3.3.1.1 : hors zone protégée on prend la signalisation seulement du côté droit ou par l'arrière."
+  ],
+  "posa29": [
+   "Prise de la signalisation sur le véhicule : le comportement de l'image est-il correct ?",
+   "Oui : il travaille du côté droit sans envahir la voie",
+   "Non : il doit être du côté de la circulation",
+   "Non : il doit décharger sur la voie de droite",
+   "IO fig. 22 (b) : comportement correct, du côté non exposé."
+  ],
+  "posa30": [
+   "Prise de la signalisation sur le véhicule : le comportement de l'image est-il correct ?",
+   "Non : les opérateurs sont du côté de la circulation, sur la voie de droite",
+   "Oui, c'est correct",
+   "Oui, si le porte-drapeau est à 200 m",
+   "IO fig. 22 (c) : comportement incorrect, on n'envahit pas la voie."
+  ],
+  "posa31": [
+   "Prise des panneaux à l'arrière du véhicule : est-ce correct ?",
+   "Oui : il prend les panneaux par l'arrière en restant dans la bande d'arrêt",
+   "Non : on prend les panneaux seulement à gauche",
+   "Non : il doit monter sur la benne",
+   "IO fig. 22 (d) : comportement correct."
+  ],
+  "posa32": [
+   "Le comportement de l'image est-il correct ?",
+   "Non : l'opérateur dépasse du véhicule, vers la circulation",
+   "Oui, c'est le plus rapide",
+   "Oui, s'il porte le casque",
+   "IO fig. 22 (e) : comportement incorrect, ne pas dépasser la ligne de délimitation."
+  ],
+  "posa33": [
+   "Pendant le déchargement, peux-tu t'appuyer à la glissière ?",
+   "Non, ne pas rester en équilibre sur la glissière",
+   "Oui, pour être plus stable",
+   "Oui, mais seulement de jour",
+   "IO 3.3.1.1 : ne pas se tenir en équilibre sur la glissière."
+  ],
+  "posa34": [
+   "Comment charger la signalisation sur le véhicule ?",
+   "Dans l'ordre de montage et du côté où elle sera prise",
+   "Au hasard, pour aller vite",
+   "Les grands panneaux par-dessus tout",
+   "IO 3.3.1.1 : chargement dans l'ordre de pose et du côté de prise."
+  ],
+  "posa35": [
+   "Chaussée à 3 voies, on ferme la première à droite. Comment éviter la traversée ?",
+   "En renforçant la pré-signalisation sur le bord droit, comme prévu dans les schémas du Disciplinare",
+   "En mettant tous les panneaux à gauche",
+   "Sans pré-signalisation",
+   "IO 3.3.1.3 : pour la première voie à droite on peut doubler la pré-signalisation à droite."
+  ],
+  "posa36": [
+   "Circulation dense, pose à gauche difficile. Que peut décider le chef d'équipe ?",
+   "Tout poser à droite, fermer la voie et traverser ensuite vers le bord gauche, la circulation réglée au drapeau",
+   "Renoncer à la signalisation à gauche",
+   "Traverser quand même en courant",
+   "IO 3.3.1.3 : en alternative on double à droite et on traverse après la fermeture."
+  ],
+  "posa37": [
+   "Déviation sur la chaussée opposée : comment sont les panneaux du biseau de déviation avant activation ?",
+   "De profil, invisibles pour la circulation, dans la zone déjà fermée",
+   "Déjà tournés vers la circulation",
+   "Encore sur le véhicule",
+   "IO 3.3.1.3 : les panneaux de déviation restent de profil jusqu'à l'activation."
+  ],
+  "posa38": [
+   "Pour activer la déviation sur la chaussée opposée, que fait-on d'abord ?",
+   "On ralentit la circulation avec une safety car autorisée par la Police",
+   "On ferme d'un coup avec les cônes",
+   "Rien, on tourne le panneau",
+   "IO 3.3.1.3 : ralentissement par safety car avant d'activer le biseau de déviation."
+  ],
+  "posa39": [
+   "Cônes : combien de personnes restent dans le véhicule quand il entre dans la voie de dépassement fermée ?",
+   "Seulement le conducteur",
+   "Toute l'équipe",
+   "Personne, on le pousse",
+   "IO 3.3.1.4 : la traversée et l'entrée dans le dépassement fermé se font avec le seul conducteur à bord."
+  ],
+  "posa40": [
+   "Pose des cônes : le comportement de l'image est-il correct ?",
+   "Oui : il suit le véhicule à pied dans la zone fermée",
+   "Non : il doit rester sur la benne",
+   "Non : il doit marcher sur la voie ouverte",
+   "IO fig. 58 : comportement correct."
+  ],
+  "posa41": [
+   "Pose des cônes : le comportement de l'image est-il correct ?",
+   "Non : l'opérateur se penche du véhicule vers la circulation",
+   "Oui, c'est plus rapide",
+   "Oui, si le véhicule roule doucement",
+   "IO fig. 59 : comportement incorrect."
+  ],
+  "posa42": [
+   "Sacs de lestage : qu'est-ce qui est interdit ?",
+   "Utiliser des blocs de béton, des barres ou d'autres objets rigides",
+   "Les mettre sur le chevalet",
+   "Les mettre tout de suite",
+   "Disciplinare 6.1 : seulement des sacs de sable, jamais d'éléments rigides dangereux en cas de choc."
+  ],
+  "posa43": [
+   "Le panneau qui vient d'être posé n'a pas encore de sac. Que fais-tu ?",
+   "Je reste près de lui jusqu'à ce qu'il soit lesté",
+   "Je vais chercher le panneau suivant",
+   "Je le laisse, il n'y a pas de vent",
+   "IO 3.3.1.10 : surveiller les panneaux jusqu'au lestage."
+  ],
+  "posa44": [
+   "À quelle hauteur minimum du sol se trouve le bord inférieur des panneaux sur chevalet ?",
+   "60 cm",
+   "10 cm",
+   "2 m",
+   "Disciplinare 6.1 : bord inférieur à au moins 60 cm du sol (sauf exceptions)."
+  ],
+  "posa45": [
+   "Chantier de plus de 2 jours : avec quoi délimite-t-on à la place des cônes ?",
+   "Des délinéateurs flexibles ancrés à la chaussée",
+   "Des cônes plus grands",
+   "Du ruban rouge et blanc",
+   "Disciplinare 6.1 : au-delà de 2 jours délinéateurs flexibles homologués."
+  ],
+  "posa46": [
+   "Déviation dans des sections avec tunnels ou sans bande d'arrêt : cônes ou délinéateurs ?",
+   "Toujours des délinéateurs flexibles, quelle que soit la durée (cônes seulement en urgence)",
+   "Des cônes, si c'est court",
+   "Peu importe",
+   "Disciplinare 6.1 : délinéateurs obligatoires pour les déviations en tunnel ou sans bande d'arrêt."
+  ],
+  "posa47": [
+   "Double sens de circulation pour une déviation de plus de 7 jours : à quelle distance les délinéateurs ?",
+   "6 m",
+   "12 m",
+   "24 m",
+   "Disciplinare 7.2 : dans la section à double sens la distance passe à 6 m au-delà de 7 jours."
+  ],
+  "posa48": [
+   "Lignes jaunes temporaires : de combien peuvent-elles dépasser de la chaussée ?",
+   "5 mm au maximum, et elles doivent être antidérapantes",
+   "2 cm",
+   "Il n'y a pas de limite",
+   "Disciplinare 6.1 : au-delà de 7 jours marquages temporaires antidérapants, 5 mm max."
+  ],
+  "posa49": [
+   "Les panneaux permanents en contradiction avec le chantier : que fait-on ?",
+   "On les occulte avec des panneaux ou des bâches sombres bien fixés",
+   "On les laisse",
+   "On les enlève du poteau",
+   "Disciplinare 6.2 : occultation avec des matériaux noirs ou gris foncé, ancrés."
+  ],
+  "posa50": [
+   "Biseau d'un chantier près d'un viaduc : où le mets-tu ?",
+   "Si possible avant le viaduc",
+   "Sur le viaduc",
+   "Juste après le viaduc",
+   "IO 3.3.1.3 : près d'un viaduc, si possible, les biseaux vont avant."
+  ],
+  "rimozione15": [
+   "Enlèvement : par où commence-t-on ?",
+   "Par la fin du chantier, en remontant vers le biseau",
+   "Par le premier panneau de pré-signalisation",
+   "Par le milieu du chantier",
+   "IO 3.3.1.12 : ordre inverse de la pose, on part de la fin du chantier."
+  ],
+  "rimozione16": [
+   "Enlèvement avec bande d'arrêt : quand le véhicule sort-il de la voie fermée ?",
+   "Arrivé au biseau, une fois les feux séquentiels enlevés, il passe sur la bande d'arrêt avant de ramasser les panneaux du biseau",
+   "Tout au début",
+   "Après avoir enlevé le biseau",
+   "IO 3.3.1.12 : le véhicule passe sur la bande d'arrêt avant de ramasser les panneaux du biseau."
+  ],
+  "rimozione17": [
+   "Enlèvement sans bande d'arrêt : le biseau s'enlève...",
+   "Avec le véhicule encore dans la voie fermée, puis la pré-signalisation s'enlève dans le sens de la circulation",
+   "Après avoir enlevé la pré-signalisation",
+   "Avec le véhicule sur la voie ouverte",
+   "IO 3.3.1.12 : on évite le slalom entre véhicule et biseau et quatre traversées."
+  ],
+  "rimozione18": [
+   "À partir de l'enlèvement du biseau, qui pré-signale ?",
+   "Un porte-drapeau à 200 m et un véhicule de pré-signalisation complémentaire",
+   "Personne",
+   "Seulement les feux de détresse du véhicule",
+   "IO 3.3.1.12 : porte-drapeau à au moins 200 m et véhicule complémentaire."
+  ],
+  "rimozione19": [
+   "S'il faut une nouvelle signalisation temporaire, quand l'installes-tu ?",
+   "Après avoir enlevé l'ancienne",
+   "Avant d'enlever l'ancienne",
+   "En même temps",
+   "IO 3.3.1.12 : la nouvelle signalisation se pose après l'enlèvement de la précédente."
+  ],
+  "rimozione20": [
+   "Marche arrière sur la bande d'arrêt pendant l'enlèvement : comment conduis-tu ?",
+   "En tenant strictement la droite, doucement, en voyant toujours l'opérateur",
+   "Au centre de la voie",
+   "Vite, pour finir plus tôt",
+   "IO 3.3.1.12 : marche arrière sur la bande d'arrêt en tenant strictement la droite."
+  ],
+  "rimozione21": [
+   "Reconfiguration du chantier : avant de rouvrir une voie, que vérifie le responsable ?",
+   "Absence de FOD, d'opérateurs et de véhicules sur la voie à rouvrir",
+   "Seulement que les cônes sont droits",
+   "Rien",
+   "Disciplinare 5.1.3 : en reconfiguration on vérifie aussi l'absence d'opérateurs et de véhicules."
+  ],
+  "rimozione22": [
+   "Chantier en tunnel : avant de rouvrir, que faut-il nettoyer en plus de la chaussée ?",
+   "Trottoirs, fossés, caniveaux et by-pass",
+   "Seulement la voie",
+   "Rien",
+   "Disciplinare 5.1.3 : en tunnel on nettoie aussi trottoirs, caniveaux et by-pass."
+  ],
+  "rimozione23": [
+   "Le véhicule d'enlèvement pèse 40 quintaux : que doit-il avoir ?",
+   "Caméra arrière et avertisseur de marche arrière",
+   "Seulement le klaxon",
+   "Rien de particulier",
+   "Disciplinare chap. 4 : caméra arrière sur les véhicules de 35 q et plus pour pose et enlèvement."
+  ],
+  "rimozione24": [
+   "Enlèvement d'un chantier sur la voie de dépassement sans bande d'arrêt : la marche arrière est trop dangereuse. Alternative ?",
+   "Enlever la pré-signalisation dans le sens de la circulation avec une pré-signalisation adaptée",
+   "Laisser les panneaux",
+   "Faire demi-tour",
+   "IO Section C : quand la marche arrière est dangereuse, on enlève la pré-signalisation dans le sens de la circulation."
+  ],
+  "rimozione25": [
+   "Le personnel de la Direction de Tronçon trouve un chantier mal installé. Que doit faire l'entreprise ?",
+   "L'enlever ou le corriger tout de suite comme indiqué",
+   "Attendre la fin des travaux",
+   "Rien",
+   "IO 3.2.2 : les opérateurs doivent enlever rapidement les chantiers non conformes."
+  ],
+  "rimozione26": [
+   "Enlèvement de la pré-signalisation à droite avec bande d'arrêt réduite : où est le véhicule complémentaire ?",
+   "Dans le refuge juste avant le point, avec tous les dispositifs allumés",
+   "Sur la voie de droite",
+   "Après l'équipe",
+   "IO Section B : sans bande d'arrêt le véhicule complémentaire est dans le refuge en amont."
+  ],
+  "protezione22": [
+   "Travaux ponctuels (joints, nids-de-poule) : à quelle distance maximum de la zone de travail est le véhicule de protection de 180 q ?",
+   "Pas plus de 50 m",
+   "Au moins 500 m",
+   "Exactement 12 m",
+   "Disciplinare 7.5 : véhicule de protection à 50 m maximum de la zone de travail."
+  ],
+  "protezione23": [
+   "Quelle distance de sécurité laisser entre la fin du biseau et la zone de travail ?",
+   "Au moins 150 m, si possible",
+   "Aucune, on travaille juste après le biseau",
+   "5 m",
+   "Disciplinare 7.5 : marge de sécurité d'au moins 150 m."
+  ],
+  "protezione24": [
+   "Avec quoi leste-t-on le véhicule de protection ?",
+   "Un matériau non meuble, qui ne devient pas dangereux en cas de choc",
+   "Du sable en vrac dans la benne",
+   "Des palettes empilées non attachées",
+   "Disciplinare 7.5 : lest non meuble, conforme à l'art. 164 du Code de la route."
+  ],
+  "protezione25": [
+   "Fermeture de la seule bande d'arrêt : où se met le véhicule complémentaire ?",
+   "Environ 50 m avant le point du premier panneau d'approche, avec le porte-drapeau au moins 150 m plus en avant",
+   "Sur la voie de droite",
+   "Après le biseau",
+   "IO 3.3.1.3 : véhicule à environ 50 m du premier panneau, porte-drapeau au moins 150 m avant."
+  ],
+  "protezione26": [
+   "Mode A : à quelle distance de l'équipe de signalisation est le porte-drapeau ?",
+   "Au moins 200 m (100 m au-delà du véhicule complémentaire)",
+   "50 m",
+   "À côté de l'équipe",
+   "IO 3.3.1.3 : véhicule à environ 100 m de l'équipe, porte-drapeau au moins 100 m plus en avant."
+  ],
+  "protezione27": [
+   "Sans bande d'arrêt, où s'arrête le véhicule complémentaire pendant la pose ?",
+   "Dans le refuge juste avant le premier panneau, puis il suit l'équipe en s'arrêtant dans les refuges suivants",
+   "Sur la voie de droite à côté de l'équipe",
+   "On ne l'utilise pas",
+   "IO 3.3.1.3 : sans bande d'arrêt le véhicule complémentaire s'arrête dans les refuges."
+  ],
+  "protezione28": [
+   "Après la pose, où gares-tu les véhicules de service ?",
+   "Dans la zone délimitée, pour protéger ceux qui travaillent",
+   "Dehors, sur la bande d'arrêt ouverte",
+   "Devant le biseau",
+   "IO 3.3.1.11 : les véhicules se garent dans la zone délimitée pour protéger les opérateurs."
+  ],
+  "protezione29": [
+   "Fermeture de voie sans bande d'arrêt : où gardes-tu le véhicule pendant la pose du biseau ?",
+   "Environ 100 m avant le rétrécissement, pour ne pas créer un autre goulot",
+   "Juste sur le biseau",
+   "Sur la voie ouverte à côté des panneaux",
+   "IO 3.3.1.3 : véhicule à environ 100 m en amont du rétrécissement."
+  ],
+  "protezione30": [
+   "Chantier de plus de 7 jours avec fermeture de voie et ouvriers non protégés par des New Jersey : que met-on après le premier biseau ?",
+   "La remorque avec le signal mobile de protection (fig. II 401)",
+   "Un cône de plus",
+   "Rien",
+   "Disciplinare 7.3 : remorque fig. II 401 dans la zone délimitée après le premier biseau."
+  ],
+  "protezione31": [
+   "Réduction ou déviation de plus de 7 jours avec du personnel : qu'installe-t-on à l'approche des biseaux ?",
+   "Des dispositifs de ralentissement à effet sonore, avec arrêté",
+   "Des dos-d'âne en béton",
+   "Rien",
+   "Disciplinare 7.3 : dispositifs de ralentissement à effet sonore."
+  ],
+  "protezione32": [
+   "Réduction ou déviation de plus de 2 jours avec du personnel : quel dispositif pour la vitesse ?",
+   "Un dissuasion avec radar d'affichage sur le bord droit",
+   "Un radar fixe",
+   "Aucun",
+   "Disciplinare 7.6 : dispositif dissuasif avec mesure radar de la vitesse."
+  ],
+  "notte15": [
+   "Quelle classe de film doivent avoir les panneaux de chantier ?",
+   "Microprismatique classe 2 supérieure",
+   "Film normal non réfléchissant",
+   "Peinture jaune",
+   "Disciplinare 6.1 : film rétroréfléchissant microprismatique de classe 2 supérieure."
+  ],
+  "notte16": [
+   "Les lampes des panneaux : où se montent-elles ?",
+   "Au-dessus du panneau, sans en couvrir la face",
+   "Devant le panneau",
+   "Par terre à côté du chevalet",
+   "Disciplinare 6.1 : lampes sur l'axe vertical et au-dessus du panneau."
+  ],
+  "notte17": [
+   "Chantier de plus de 7 jours : comment réduit-on le changement des batteries des feux ?",
+   "Batteries plus grandes, panneaux solaires ou raccordement au réseau",
+   "En éteignant les feux le jour",
+   "On ne peut pas",
+   "Disciplinare 6.2 : solutions pour réduire la fréquence de remplacement des batteries."
+  ],
+  "notte18": [
+   "La nuit, une lampe du biseau s'est éteinte. Qui doit s'en apercevoir et la remplacer ?",
+   "L'entreprise, par la surveillance des schémas installés",
+   "La Police",
+   "Personne jusqu'au matin",
+   "Disciplinare 6.2 : surveillance continue de l'entreprise, aussi pendant les suspensions."
+  ],
+  "notte19": [
+   "La visibilité descend sous 100 m pendant que tu travailles. Que fais-tu ?",
+   "Je suspends et j'enlève le chantier et la signalisation, en prévenant la Salle Radio",
+   "Je continue avec les feux allumés",
+   "J'allume les antibrouillards et je continue",
+   "IO 3 et sections A/B/C : sous 100 m de visibilité les activités sont suspendues."
+  ],
+  "notte20": [
+   "Quand peut-on travailler aussi avec brouillard ou pluie sous 100 m ?",
+   "Seulement pour des interventions urgentes reconnues par la Direction de Tronçon",
+   "Quand l'entreprise est pressée",
+   "Jamais, en aucun cas",
+   "IO chap. 3 : l'interdiction ne vaut pas pour les interventions urgentes visant un danger plus grave."
+  ],
+  "notte21": [
+   "Le panneau « travaux » d'un chantier : quelle lumière porte-t-il ?",
+   "Rouge fixe",
+   "Verte",
+   "Blanche clignotante",
+   "Disciplinare 6.1 : lampes rouges fixes pour « travaux » et « barrière normale »."
+  ],
+  "notte22": [
+   "De quelle couleur sont les feux des biseaux (systèmes séquentiels) ?",
+   "Jaunes",
+   "Bleus",
+   "Rouges fixes",
+   "Disciplinare 6.1 : lampes jaunes pour les systèmes séquentiels."
+  ],
+  "galleria17": [
+   "Arrêt en tunnel pour un travail non urgent : où ?",
+   "Seulement dans un chantier, un refuge ou sur la bande d'arrêt",
+   "Sur la voie de droite avec les feux de détresse",
+   "À l'entrée",
+   "IO 1.4.7.1 : en tunnel on s'arrête seulement dans les chantiers, refuges ou bandes d'arrêt."
+  ],
+  "galleria18": [
+   "Passage à pied le long d'un viaduc sans zone pour le porte-drapeau et le véhicule. Que fait-on ?",
+   "On installe un chantier temporaire sur la section",
+   "On passe en courant",
+   "On passe de nuit",
+   "IO 1.4.9.1 : sans zones sûres pour porte-drapeau et véhicule on installe un chantier temporaire."
+  ],
+  "galleria19": [
+   "À pied en tunnel dans le même sens que la circulation : qui tient la lampe jaune ?",
+   "Le dernier de la file",
+   "Le premier",
+   "Personne",
+   "IO 1.4.9.1 : le premier si on va à contresens, le dernier si on va dans le même sens."
+  ],
+  "galleria20": [
+   "Tunnel sans bande d'arrêt, circulation non ralentie : tu dois intervenir sur un événement. Que demandes-tu ?",
+   "Une deuxième équipe ou la Police pour la safety car, en pré-signalant avant l'entrée",
+   "Rien, tu entres seul",
+   "De fermer l'autoroute un jour",
+   "IO 4.1.4 : sans circulation ralentie il faut une deuxième équipe ou une safety car."
+  ],
+  "galleria21": [
+   "En urgence, quand peut-on marcher en tunnel sans chantier et sans bande d'arrêt ?",
+   "Seulement avec la circulation ralentie ou arrêtée",
+   "Toujours",
+   "Jamais",
+   "IO 4.1.5 : en urgence, à pied en tunnel seulement avec circulation ralentie ou arrêtée."
+  ],
+  "galleria22": [
+   "Tu es dans un tunnel et un incendie éclate. Comment sors-tu à pied ?",
+   "Le long du bord, en suivant les indications d'évacuation ou à contresens de la circulation",
+   "Je cours vers la fumée",
+   "Je reste dans le véhicule vitres fermées",
+   "IO 5.3.2.3 : on descend du côté opposé à la circulation et on sort en suivant les indications."
+  ],
+  "galleria23": [
+   "Panneau orange 33 / 1203. Que veut dire 33 ?",
+   "Liquide très inflammable",
+   "Gaz toxique",
+   "Matière corrosive",
+   "IO 9.2.3 : 33 = liquide très inflammable ; 1203 = essence."
+  ],
+  "galleria24": [
+   "Dans le numéro de danger (Kemler), le chiffre 8 indique :",
+   "La corrosivité",
+   "La radioactivité",
+   "Le gaz",
+   "IO 9.2.3.1 : 8 = corrosivité."
+  ],
+  "galleria25": [
+   "Dans le numéro de danger, le chiffre 6 indique :",
+   "La toxicité ou le risque d'infection",
+   "L'inflammabilité",
+   "Le gaz sous pression",
+   "IO 9.2.3.1 : 6 = toxicité ou risque d'infection."
+  ],
+  "galleria26": [
+   "Numéro de danger 336. Quelle matière est-ce ?",
+   "Liquide très inflammable et toxique",
+   "Gaz sans danger",
+   "Matière radioactive",
+   "IO 9.2.3.1 : le chiffre doublé renforce le danger (33), le 6 ajoute la toxicité."
+  ],
+  "galleria27": [
+   "Numéro de danger 80. Que signifie le 0 ?",
+   "Qu'un seul chiffre suffit à indiquer le danger (ici : corrosif)",
+   "Que ce n'est pas dangereux",
+   "Que c'est vide",
+   "IO 9.2.3.1 : quand un chiffre suffit on ajoute un zéro."
+  ],
+  "galleria28": [
+   "Citerne vide mais non nettoyée : les panneaux orange ?",
+   "Restent obligatoires",
+   "On les enlève",
+   "On les retourne",
+   "IO 9.2.3 : l'obligation vaut aussi pour les citernes vides non nettoyées."
+  ],
+  "galleria29": [
+   "La classe 3 des marchandises dangereuses concerne :",
+   "Les liquides inflammables",
+   "Les explosifs",
+   "Les matières radioactives",
+   "IO 9.2.1 : classe 3 = liquides inflammables."
+  ],
+  "galleria30": [
+   "La classe 2 des marchandises dangereuses concerne :",
+   "Les gaz",
+   "Les liquides corrosifs",
+   "Les matières infectieuses",
+   "IO 9.2.1 : classe 2 = gaz."
+  ],
+  "dpi16": [
+   "Qui paie, nettoie et remplace les EPI abîmés ?",
+   "L'employeur ; le travailleur les utilise bien et signale les problèmes au chef d'équipe",
+   "Le travailleur",
+   "Le donneur d'ordre",
+   "IO 1.2 : fourniture, nettoyage et remplacement à la charge de l'employeur."
+  ],
+  "dpi17": [
+   "En plus des 4 EPI de base, lesquels dois-tu porter ?",
+   "Ceux prévus par les documents d'évaluation des risques (DVR, POS, PSC, DUVRI)",
+   "Aucun autre",
+   "Ceux que tu préfères",
+   "IO 1.2 : tout autre EPI prévu par les documents d'évaluation des risques."
+  ],
+  "dpi18": [
+   "Aire de service, ramassage des déchets à pied. EPI minimum ?",
+   "Haute visibilité classe 3 et chaussures de sécurité",
+   "Aucun, ce n'est pas l'autoroute",
+   "Seulement le gilet",
+   "IO 9.1 : dans les dépendances de service au moins haute visibilité classe 3 et chaussures."
+  ],
+  "dpi19": [
+   "Aire de service, réparation d'une bordure. Que faut-il en plus ?",
+   "Casque et lunettes ou visière, en plus des EPI de l'activité",
+   "Seulement les gants",
+   "Rien de plus",
+   "IO 9.1 : pour entretien et réparations aussi casque et lunettes."
+  ],
+  "dpi20": [
+   "Que dois-tu avoir avec toi avant de partir du dépôt pour un contrôle sur route ?",
+   "Les Indications opérationnelles, la carte d'autorisation de manœuvres et l'équipement du véhicule vérifié",
+   "Seulement le téléphone",
+   "Seulement les clés",
+   "IO 2.1.2 : indications, autorisation de manœuvres, kit du véhicule complet."
+  ],
+  "dpi21": [
+   "Kit de sécurité du véhicule pour les contrôles courts : que contient-il ?",
+   "Drapeau, panneau travaux portable, 5 cônes de 30 cm, panneau passage obligatoire",
+   "Seulement un triangle",
+   "Un extincteur et c'est tout",
+   "IO 2.1.1 : kit avec drapeau, panneau travaux, 5 cônes et panneau fig. II 398."
+  ],
+  "dpi22": [
+   "Qu'autorise la carte d'autorisation de manœuvres ?",
+   "Les manœuvres en dérogation au Code : arrêt, marche et marche arrière sur la bande d'arrêt, demi-tour, traversée à pied",
+   "Conduire n'importe quel véhicule",
+   "Entrer gratuitement sur l'autoroute",
+   "IO 1.1 : liste des manœuvres permises avec la carte."
+  ],
+  "dpi23": [
+   "Un opérateur de l'entreprise a des comportements dangereux par rapport aux Indications opérationnelles. Que risque-t-il ?",
+   "La suspension ou le retrait de la carte d'autorisation de manœuvres",
+   "Rien",
+   "Seulement un rappel oral",
+   "IO 1.1.1 : suspension ou retrait de la carte."
+  ],
+  "mobili01": [
+   "Chantier « en mouvement lent » : qu'est-ce qui le caractérise ?",
+   "Travail continu à vitesse constante, normalement personne à pied",
+   "Travaux arrêtés une demi-journée",
+   "Seulement des travaux en tunnel",
+   "Disciplinare 8 : le mouvement lent est pour des travaux continus, personnel à pied seulement occasionnel."
+  ],
+  "mobili02": [
+   "Chantier « en avancement » : qu'est-ce qui le caractérise ?",
+   "Travaux discontinus, aussi avec personnel à pied, zone délimitée par des cônes",
+   "Jamais de personnel à pied",
+   "C'est un chantier fixe",
+   "Disciplinare 8 : l'avancement est pour des travaux discontinus avec personnel à pied."
+  ],
+  "mobili03": [
+   "Un chantier est « fixe » si...",
+   "Il ne se déplace pas pendant au moins une demi-journée",
+   "Il dure moins d'une heure",
+   "Il a plus de 10 cônes",
+   "IO chap. 3 : fixe s'il ne se déplace pas pendant au moins une demi-journée."
+  ],
+  "mobili04": [
+   "Dans le chantier mobile, qu'appelle-t-on « véhicule de protection » ?",
+   "Le camion avec le signal mobile de protection (fig. II 401)",
+   "Le véhicule avec le panneau de pré-signalisation",
+   "La voiture du chef d'équipe",
+   "Disciplinare 8 : véhicules de protection = camions avec fig. II 401."
+  ],
+  "mobili05": [
+   "Véhicule de pré-signalisation avec bande d'arrêt de largeur normale : masse minimum ?",
+   "60 quintaux",
+   "35 quintaux",
+   "180 quintaux",
+   "Disciplinare 8.2 : avec bande d'arrêt standard camion d'au moins 60 q."
+  ],
+  "mobili06": [
+   "Véhicule de pré-signalisation avec bande d'arrêt réduite : masse minimum ?",
+   "35 quintaux",
+   "60 quintaux",
+   "15 quintaux",
+   "Disciplinare 8.2 : avec bande réduite un camion de 35 q avec présignal fig. II 399/a peut suffire."
+  ],
+  "mobili07": [
+   "Le véhicule de pré-signalisation sur la bande d'arrêt peut-il dépasser sur la voie de droite ?",
+   "Non, jamais au-delà du côté extérieur de la ligne de rive",
+   "Oui, un peu",
+   "Oui, s'il a le gyrophare",
+   "Disciplinare 8.2 : l'encombrement ne peut pas dépasser la ligne de rive droite."
+  ],
+  "mobili08": [
+   "Que doit avoir le premier véhicule de signalisation sur la bande d'arrêt, s'il y tient ?",
+   "Un absorbeur de choc homologué",
+   "Une grue",
+   "Une deuxième plaque",
+   "Disciplinare 8.2 : absorbeur de choc s'il tient dans la bande et est compatible."
+  ],
+  "mobili09": [
+   "Premier véhicule de protection sur une voie de circulation : masse et équipements ?",
+   "Au moins 180 q lesté à 160 q effectifs, avec absorbeur de choc homologué",
+   "35 q avec un cône derrière",
+   "N'importe quelle camionnette",
+   "Disciplinare 8.3 : 180 q, 160 q effectifs, absorbeur de choc."
+  ],
+  "mobili10": [
+   "Deuxième véhicule de protection (avec véhicules spéciaux) : masse minimum ?",
+   "120 q lesté à 100 q effectifs",
+   "35 q",
+   "60 q",
+   "Disciplinare 8.3 : deuxième signal de protection sur camion de 120 q, 100 q effectifs."
+  ],
+  "mobili11": [
+   "Personnel occasionnellement à pied dans le chantier mobile : que doivent avoir les véhicules côté circulation ?",
+   "3 lampes LED jaunes à lumière fixe, allumées jour et nuit",
+   "Un drapeau",
+   "Rien",
+   "Disciplinare 4 et 8 : set de 3 lampes LED ambre L8H côté exposé."
+  ],
+  "mobili12": [
+   "Personnel à pied dans le chantier mobile : où doit-il être ?",
+   "Dans la zone délimitée, environ 50 m après le véhicule de travail, protégé par son gabarit",
+   "Entre la glissière et le véhicule de travail",
+   "Devant le véhicule de protection",
+   "IO 3.3.2 : jamais entre la glissière de rive et le véhicule de travail."
+  ],
+  "mobili13": [
+   "Le véhicule de travail ne dépasse pas 60 km/h et doit passer de la bande d'arrêt au dépassement. Que fait-on ?",
+   "On demande la safety car de la Police",
+   "On change de voie doucement",
+   "On roule à contresens",
+   "IO 3.3.2 : sous 60 km/h ou si la circulation ne le permet pas, il faut une safety car."
+  ],
+  "mobili14": [
+   "Le véhicule de travail lent (sous 60 km/h) doit franchir un tunnel ou un viaduc. Comment ?",
+   "Transporté sur remorque ou avec un véhicule de protection",
+   "Seul, avec les feux de détresse",
+   "De nuit sans prévenir",
+   "IO 3.3.2 : transport sur remorque ou véhicule de protection."
+  ],
+  "mobili15": [
+   "Chantier mobile sur section sans bande d'arrêt : que faut-il pour les signaux mobiles de pré-signalisation ?",
+   "Des zones sûres où les arrêter : refuges, zébras, voies d'accélération ou de décélération",
+   "Rien, ils restent sur la voie de droite",
+   "On travaille sans pré-signalisation",
+   "IO 3.3.2 : il faut des zones de stationnement sûres pour les signaux mobiles."
+  ],
+  "mobili16": [
+   "En déplaçant les signaux mobiles, que dois-tu garder ?",
+   "Les distances entre eux prévues par le schéma",
+   "Une distance au choix",
+   "Tous les véhicules collés",
+   "IO 3.3.2 : lors du déplacement coordonné on garde les distances mutuelles."
+  ],
+  "mobili17": [
+   "Travaux sur les voies de gauche avec le signal mobile de pré-signalisation : comment fonctionne le porte-drapeau électromécanique ?",
+   "Éteint, avec les lampes en clignotement synchrone non directionnel",
+   "Allumé à vitesse maximale",
+   "Allumé à l'envers",
+   "Disciplinare 8.2 : sur les voies de gauche le porte-drapeau électromécanique est désactivé."
+  ],
+  "mobili18": [
+   "Combien de lampes séquentielles a le signal mobile de pré-signalisation fig. II 400 ?",
+   "6",
+   "2",
+   "10",
+   "Disciplinare 8.2 : 6 lampes sur le signal mobile, 5 sur le présignal."
+  ],
+  "mobili19": [
+   "Bande d'arrêt absente sur de courts tronçons (ex. un pont) : que font les véhicules de pré-signalisation ?",
+   "Ils s'arrêtent avant le tronçon sans bande d'arrêt jusqu'à ce que les véhicules de travail et de protection l'aient dépassé",
+   "Ils continuent sur la voie de droite",
+   "Ils restent 5 km derrière",
+   "Disciplinare 8.4 : les véhicules de pré-signalisation attendent puis recomposent le schéma."
+  ],
+  "mobili20": [
+   "Bande d'arrêt avec des interruptions fréquentes : peut-on utiliser le schéma de fermeture de la seule bande d'arrêt ?",
+   "Non : on ferme la première voie de droite même pour des travaux sur la bande d'arrêt",
+   "Oui, toujours",
+   "Oui, si le travail est court",
+   "Disciplinare 8.4 : avec des interruptions fréquentes on ferme la première voie de droite."
+  ],
+  "mobili21": [
+   "Chantier mobile dans un tunnel sans bande d'arrêt : que faut-il avant l'entrée ?",
+   "Des panneaux fixes de limitation de vitesse et d'interdiction de dépasser, répétés à l'intérieur si le tunnel dépasse 2 km",
+   "Seulement un cône",
+   "Rien",
+   "Disciplinare 8.5 : prescriptions fixes avant l'entrée, répétées au-delà de 2 000 m."
+  ],
+  "mobili22": [
+   "En tunnel, que doit-on toujours garantir entre les véhicules du chantier mobile ?",
+   "La visibilité réciproque entre les véhicules de signalisation et de protection",
+   "Une distance de 1 km",
+   "Le contact physique",
+   "Disciplinare 8.5 : visibilité mutuelle entre les véhicules ou avec les feux flèche/croix."
+  ],
+  "mobili23": [
+   "Les lampes de l'absorbeur de choc du véhicule de protection : combien et de quelle couleur ?",
+   "6 lampes LED jaunes (ambre)",
+   "2 lampes rouges",
+   "Aucune",
+   "Disciplinare 8.3 : absorbeurs avec 6 lampes LED ambre."
+  ],
+  "mobili24": [
+   "Travaux sur la voie de décélération ou la bretelle : où va le panneau de pré-signalisation ?",
+   "Au début de la voie de décélération, répété près de la zone si la visibilité est mauvaise",
+   "Après la zone de travail",
+   "Sur la chaussée opposée",
+   "Disciplinare 9 : pré-signalisation au début de la voie de décélération."
+  ],
+  "mobili25": [
+   "Pendant la pose et l'enlèvement, que doit afficher le panneau à message variable des véhicules ?",
+   "Le pictogramme « travaux » ou « ouvriers au travail », allumé",
+   "Rien, il s'allume seulement en cas de bouchon",
+   "La vitesse",
+   "Disciplinare chap. 4 : panneau allumé avec pictogramme travaux pendant pose et enlèvement."
+  ],
+  "ordine01": [
+   "Que sont les FOD ?",
+   "Des objets abandonnés après le chantier (boulons, morceaux de béton, batteries, emballages) qui deviennent dangereux",
+   "Un type de panneau",
+   "Un document de la Salle Radio",
+   "Disciplinare 5 : Foreign Object Debris, objets restés dans les dépendances."
+  ],
+  "ordine02": [
+   "La photo montre le chantier après l'enlèvement. Est-ce en ordre ?",
+   "Non : des boulons et des pièces sont restés sur la glissière",
+   "Oui, c'est normal",
+   "Oui, la pluie les enlèvera",
+   "Disciplinare 5.3 : exemple de FOD laissés sur la glissière."
+  ],
+  "ordine03": [
+   "La photo montre le chantier après l'enlèvement. Est-ce en ordre ?",
+   "Oui : la glissière est propre, aucun objet n'est resté",
+   "Non : il manque les cônes",
+   "Non : il faut laisser des boulons de rechange",
+   "Disciplinare 5.3 : exemple correct, aucun FOD."
+  ],
+  "ordine04": [
+   "Après le chantier tu vois ceci par terre. Que fais-tu ?",
+   "Je ramasse tout : ce sont des FOD, et je confirme à la Salle Radio seulement quand la route est propre",
+   "Je laisse, l'équipe de nettoyage s'en occupe",
+   "Je les pousse vers la voie",
+   "Disciplinare 5.1.3 : à l'enlèvement on vérifie l'absence de FOD."
+  ],
+  "ordine05": [
+   "En tunnel, près du trottoir, il reste des gravats et un tuyau. Est-ce acceptable ?",
+   "Non : en tunnel il faut nettoyer aussi trottoirs, caniveaux et by-pass",
+   "Oui, c'est hors de la voie",
+   "Oui, si c'est la nuit",
+   "Disciplinare 5.1.3 : nettoyage complet avant la réouverture."
+  ],
+  "ordine06": [
+   "Glissière après les travaux comme sur la photo : est-ce bien ?",
+   "Oui : aucun matériau n'est resté",
+   "Non : il manque les panneaux",
+   "Non : il faut laisser les déblais",
+   "Disciplinare 5.3 : exemple correct."
+  ],
+  "ordine07": [
+   "Où est-il interdit de poser des objets, même un instant ?",
+   "Sur les glissières, New Jersey, murs, grillages et barrières en bordure",
+   "Dans les conteneurs du chantier",
+   "Dans le véhicule",
+   "Disciplinare 5.1.2 : interdit de déposer tout objet sur les dispositifs de retenue."
+  ],
+  "ordine08": [
+   "FOD trouvés après l'enlèvement par la faute de l'entreprise : que risquent le responsable et les opérateurs ?",
+   "Le retrait de l'autorisation de manœuvres, en plus du nettoyage aux frais de l'entreprise",
+   "Rien",
+   "Seulement un coup de téléphone",
+   "Disciplinare 5.1.3 : exécution d'office, dommages aux tiers et retrait des autorisations."
+  ],
+  "ordine09": [
+   "Avant d'installer le chantier tu trouves déjà des FOD. Que fais-tu ?",
+   "Je les signale tout de suite à la Salle Radio",
+   "Je les ignore",
+   "Je les pousse sur la bande d'arrêt",
+   "Disciplinare 5.1.1 : signalement rapide par le CRI."
+  ],
+  "ordine10": [
+   "Comment garde-t-on les matériaux dans la zone de travail ?",
+   "Dans des zones délimitées, stables, dans des conteneurs, loin des matériaux avec lesquels ils peuvent réagir",
+   "Dispersés le long de la voie",
+   "Sur le New Jersey",
+   "Disciplinare 5.1.2 : stockage ordonné pour éviter les dispersions."
+  ],
+  "ordine11": [
+   "Chantier fixe, nuit sans travaux entre deux postes : où range-t-on véhicules et matériaux ?",
+   "Hors des dépendances ou dans des parkings autorisés ; dans un refuge seulement fermé selon le schéma, en occultant ses panneaux",
+   "Dans la voie fermée, près du biseau",
+   "Sur la bande d'arrêt ouverte",
+   "Disciplinare 3.3 : zones extérieures, parkings autorisés ou refuge fermé."
+  ],
+  "ordine12": [
+   "Engins en déplacement autonome : peuvent-ils utiliser leurs équipements ?",
+   "Non, les fonctions de travail sont interdites pendant les déplacements",
+   "Oui, si nécessaire",
+   "Oui, la nuit",
+   "Disciplinare 3.3 : pas de fonctions de travail ni d'équipements pendant les déplacements."
+  ],
+  "ordine13": [
+   "Les ouvriers peuvent-ils rejoindre le chantier sur l'autoroute en cyclomoteur ?",
+   "Non : vélos, cyclomoteurs et véhicules interdits sur autoroute ne s'utilisent pas ; l'entreprise transporte les ouvriers",
+   "Oui, s'ils ont un casque",
+   "Oui, sur la bande d'arrêt",
+   "Disciplinare 3.2 : véhicules exclus de l'autoroute interdits ; transport à la charge de l'entreprise."
+  ],
+  "ordine14": [
+   "Même avec la carte, qu'est-ce qui est strictement interdit à l'entreprise ?",
+   "S'arrêter hors des zones délimitées, stationner sur les zébras, faire demi-tour entre les chaussées",
+   "Utiliser les gyrophares",
+   "Parler avec la Salle Radio",
+   "Disciplinare 3.2 : liste des comportements interdits."
+  ],
+  "ordine15": [
+   "Pendant le chantier actif, où charge-t-on le matériel et ouvre-t-on les portières ?",
+   "Seulement à l'intérieur de la zone de travail délimitée",
+   "Aussi sur la voie ouverte si c'est rapide",
+   "N'importe où",
+   "Disciplinare 3.2 : aucune occupation, même momentanée, des voies ouvertes."
+  ],
+  "ordine16": [
+   "Pendant la suspension nocturne des travaux, qui contrôle la signalisation du chantier ?",
+   "Du personnel dédié de l'entreprise ou un garde assermenté",
+   "Personne",
+   "Les automobilistes",
+   "Disciplinare 6.2 : surveillance aussi pendant les suspensions."
+  ],
+  "ordine17": [
+   "Une voiture renverse les panneaux du chantier. Que fait la surveillance de l'entreprise ?",
+   "Elle remet tout de suite la signalisation et note les données du véhicule pour la Direction de Tronçon",
+   "Elle attend le lendemain",
+   "Elle laisse les panneaux par terre",
+   "Disciplinare 6.2 : remise en place rapide et relevé des données du véhicule."
+  ],
+  "ordine18": [
+   "Cônes aux bandes noircies et panneaux sales. Que fait-on ?",
+   "On les remplace ou on les nettoie tout de suite",
+   "Ils vont bien quand même",
+   "On les retourne",
+   "Disciplinare 6.2 : remplacement immédiat des éléments non efficaces."
+  ],
+  "ordine19": [
+   "Pendant le chantier l'entreprise doit toujours avoir un référent. Pour quoi faire ?",
+   "Pour communiquer avec la Salle Radio, joignable et sur place, avec les autorisations",
+   "Pour faire les photos",
+   "Pour payer le péage",
+   "Disciplinare 3.1 : présence continue d'un référent pour le CRI."
+  ],
+  "ordine20": [
+   "L'entreprise ne respecte pas les règles du Disciplinare. Que peut faire la Direction de Tronçon ?",
+   "Suspendre les travaux, faire enlever le chantier, retirer les autorisations, demander de remplacer le personnel, appliquer des pénalités",
+   "Rien",
+   "Seulement envoyer un e-mail",
+   "Disciplinare 10 : actions correctives et sanctions."
+  ],
+  "ordine21": [
+   "Quand la Police demande de laisser passer un convoi exceptionnel, qui déplace la signalisation ?",
+   "L'entreprise, qui la remet ensuite exactement comme avant",
+   "La Police",
+   "Personne",
+   "Disciplinare 6.2 : déplacement temporaire et remise en place par l'entreprise."
+  ],
+  "ordine22": [
+   "Problème sur le passage utilisé pour la déviation : qui préviens-tu ?",
+   "La Salle Radio, et tu envoies un rapport photo aux responsables du contrat",
+   "Personne",
+   "Seulement les collègues",
+   "Disciplinare 3.2 : communication au CRI et rapport à RUP, DL, CSE, DEC."
+  ],
+  "piste15": [
+   "Que sont les « dépendances de service » ?",
+   "Aires de service, aires de stationnement, voirie et cours des bâtiments d'exploitation",
+   "Les voies d'accélération",
+   "Les esplanades des gares de péage",
+   "IO 9.1 : voies d'accélération/décélération, échangeurs et esplanades de gare sont exclus."
+  ],
+  "piste16": [
+   "Tu as seulement l'autorisation pour les dépendances de service. Peux-tu travailler sur la voie de décélération ?",
+   "Non, c'est interdit",
+   "Oui, si elle est proche",
+   "Oui, avec un cône",
+   "IO 9.1 : avec le seul titre pour les dépendances on n'opère pas sur décélération, accélération, échangeurs et esplanades de gare."
+  ],
+  "piste17": [
+   "Aire de service, tu dois rouler à contresens vers le point déchets. Comment ?",
+   "Gyrophare allumé, le long du bord, lentement (normalement 30 km/h), avec bonne visibilité ou un collègue à pied",
+   "Vite pour aller plus vite",
+   "Le long de la voie devant l'aire",
+   "IO 9.1 : précautions pour les déplacements à contresens dans les aires."
+  ],
+  "piste18": [
+   "Pourquoi ne roule-t-on pas à contresens sur la voie « devant l'aire » de service ?",
+   "Parce qu'en urgence elle peut remplacer la chaussée",
+   "Parce qu'elle est plus étroite",
+   "À cause des pompes à essence",
+   "IO 9.1 : les voies devant l'aire peuvent remplacer la chaussée en urgence."
+  ],
+  "piste19": [
+   "Aire de service : une intervention à un point durera plus de 20 minutes. Que fais-tu ?",
+   "Je ne la commence pas et je demande, par le chef d'équipe, une équipe avec signalisation ou un véhicule avec feux",
+   "Je la fais quand même",
+   "Je la fais la nuit",
+   "IO 9.1 : au-delà de 20 minutes il faut un chantier ou un véhicule avec signalisation lumineuse."
+  ],
+  "piste20": [
+   "Véhicule électrique pour les services itinérants dans les aires : équipement minimum ?",
+   "Feu jaune clignotant, avertisseur de marche arrière, caméra de recul",
+   "Seulement le klaxon",
+   "Aucun",
+   "IO 9.1 : équipement minimum des véhicules pour services itinérants."
+  ],
+  "piste21": [
+   "Où marche-t-on de préférence dans les aires de service ?",
+   "Sur les cheminements piétons signalés",
+   "Au milieu de l'esplanade",
+   "Le long des voies des poids lourds",
+   "IO 9.1 : déplacements à pied sur les cheminements et espaces piétons."
+  ],
+  "piste22": [
+   "Personnel extérieur qui doit travailler dans une voie de péage : que faut-il ?",
+   "L'autorisation de la Direction de Tronçon et le respect de la procédure de traversée",
+   "Rien",
+   "Seulement le gilet",
+   "IO 2.2.6 : autorisation préalable et indications de l'entreprise."
+  ],
+  "schemi28": [
+   "Fermeture de la bande d'arrêt comme sur l'image (cônes ou délinéateurs, sans balises lumineuses) : pour quelle durée ?",
+   "De 2 à 7 jours",
+   "Plus de 7 jours",
+   "Moins d'une heure",
+   "Disciplinare 7.3 : planche A, durée de 2 à 7 jours."
+  ],
+  "schemi29": [
+   "Fermeture de la bande d'arrêt avec balises de délimitation et feux comme sur l'image : pour quelle durée ?",
+   "Plus de 7 jours",
+   "De 2 à 7 jours",
+   "Seulement pour les urgences",
+   "Disciplinare 7.3 : planche B, plus de 7 jours, lampes en clignotement synchrone."
+  ],
+  "schemi30": [
+   "Diagonale de fermeture de la bande d'arrêt : longueur ?",
+   "Environ 50 m",
+   "Environ 108 m",
+   "Environ 12 m",
+   "Disciplinare 7.3 et IO section A : diagonale d'environ 50 m."
+  ],
+  "schemi31": [
+   "Fermeture de la bande d'arrêt pour travaux : qu'est-ce qui précède de 100 m environ le panneau « travaux » ?",
+   "Un panneau composé de pré-signalisation (ouvriers au travail) avec deux feux",
+   "Rien",
+   "Un feu tricolore",
+   "Disciplinare 7.3 et IO section A : pré-signalisation composée 100 m avant le panneau travaux."
+  ],
+  "schemi32": [
+   "Fermeture de la bande d'arrêt : à quelle distance du biseau va le panneau « travaux » ?",
+   "Environ 150 m",
+   "Environ 12 m",
+   "Environ 1 km",
+   "IO section A : panneau travaux à 150 m du biseau, avec feu rouge."
+  ],
+  "schemi33": [
+   "Biseau de fermeture de la bande d'arrêt : combien de cônes dans la diagonale ?",
+   "4 cônes entre deux panneaux de passage obligatoire à gauche",
+   "20 cônes",
+   "Aucun",
+   "IO section A : 4 cônes en diagonale sur environ 50 m entre les deux panneaux."
+  ],
+  "schemi34": [
+   "Fermeture de la voie de droite : comment est fait le biseau ?",
+   "4 panneaux de passage obligatoire en diagonale alternés avec 4 cônes, sur 108 m",
+   "Un panneau et deux cônes",
+   "Seulement le panneau travaux",
+   "IO section B : biseau de 108 m avec 4 panneaux et 4 cônes."
+  ],
+  "schemi35": [
+   "Sur le premier panneau du biseau de fermeture d'une voie de circulation, que met-on ?",
+   "Une flèche lumineuse ; sur les 3 autres des lampes blitz orange",
+   "Un feu rouge fixe",
+   "Rien",
+   "IO sections B et C : flèche sur le premier, lampes blitz sur les autres."
+  ],
+  "schemi36": [
+   "À quelle distance du dernier cône va le panneau de fin de prescriptions ?",
+   "48 m",
+   "500 m",
+   "5 m",
+   "IO sections B et C : fin de prescriptions à 48 m du dernier cône ou délinéateur."
+  ],
+  "schemi37": [
+   "Chantier qui ferme une voie, plus de 7 jours, avec personnel à l'intérieur et bande d'arrêt large : qu'ajoute-t-on à la pré-signalisation ?",
+   "La remorque avec fig. II 400 et 6 lampes",
+   "Un drapeau",
+   "Un deuxième panneau travaux à la main",
+   "Disciplinare 7.2 : remorque fig. II 400 pour réductions de plus de 7 jours avec personnel."
+  ],
+  "schemi38": [
+   "Déviation sur la chaussée opposée : quels panneaux peut-on ajouter le long du chantier ?",
+   "Retour sur la chaussée avec la distance et double sens de circulation avec la longueur",
+   "Seulement « travaux »",
+   "La limite 130",
+   "Disciplinare 7.2 : panneaux de retour et de double sens répétés."
+  ],
+  "schemi39": [
+   "Fermeture programmée d'une gare de sortie : que faut-il installer ?",
+   "Un panneau avant la dernière sortie ouverte avec le nom de la gare et les horaires de fermeture",
+   "Rien",
+   "Un cône à l'entrée",
+   "Disciplinare 7.4 : panneau d'information, minimum 135x200 cm."
+  ],
+  "banchina18": [
+   "Travaux sur talus avec accès depuis l'extérieur et glissière : faut-il poser la signalisation ?",
+   "Non, mais on prévient quand même la Salle Radio (« men at work »)",
+   "Oui, toujours la fermeture de la voie de droite",
+   "Non, et on ne prévient personne",
+   "Lignes directrices DT3 : accès extérieur sans signalisation, mais communication au CRI."
+  ],
+  "banchina19": [
+   "Travaux au ras de l'enrobé sans glissière : qui ajoute-t-on comme guetteur et avec quoi ?",
+   "Un opérateur qui surveille la circulation et prévient avec une corne électronique ou un sifflet",
+   "Personne, la signalisation suffit",
+   "Le conducteur du tracteur avec le klaxon",
+   "Lignes directrices DT3 : guetteur avec signal sonore, distance fixée par des essais réels."
+  ],
+  "banchina20": [
+   "En déplacement, l'engin de chantier peut-il rouler sur la bande d'arrêt ?",
+   "Seulement avec une autorisation écrite et si la bande le contient entièrement",
+   "Toujours",
+   "Jamais, même autorisé",
+   "Disciplinare 3.3 : déplacement seulement sur une bande assez large et avec autorisation."
+  ],
+  "banchina21": [
+   "Engins de chantier et agricoles : vitesse maximum autorisée ?",
+   "40 km/h",
+   "80 km/h",
+   "130 km/h",
+   "Disciplinare 3.3 : limite maximum 40 km/h."
   ]
  }
 }

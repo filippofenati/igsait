@@ -574,6 +574,897 @@
      ]
     ]
    ]
+  },
+  "ASPI-IO": {
+   "t": "Indicații operative pentru siguranța operatorului pe drum – rev. 08",
+   "st": "Autostrade per l'Italia, manual operativ din 27/05/2025: capitolele 1-5, dependințe de serviciu, mărfuri periculoase",
+   "b": [
+    [
+     "p",
+     "Regulile acestui manual sunt standardele minime de siguranță pentru tot personalul care lucrează pe autostradă: ASPI, societățile controlate și firmele contractoare și subcontractoare. Cine nu respectă indicațiile poate primi sancțiuni disciplinare. Personalul nou sau care își schimbă activitatea, fără experiență pe drumuri cu trafic, după instruire lucrează cel puțin două luni alături de colegi cu experiență."
+    ],
+    [
+     "h",
+     "1. Reguli generale pentru manevrele pe autostradă"
+    ],
+    [
+     "h",
+     "1.1 Legitimația de autorizare a manevrelor"
+    ],
+    [
+     "p",
+     "Cine intră pe carosabil pentru manevre în derogare de la Codul rutier trebuie să aibă legitimația de autorizare, eliberată după cursuri de instruire. Legitimația poate autoriza:"
+    ],
+    [
+     "ol",
+     [
+      "întoarcerea pe autostradă",
+      "întoarcerea și traversarea pe platformele barierelor",
+      "oprirea pe banda de urgență",
+      "mersul înapoi pe banda de urgență",
+      "mersul pe banda de urgență",
+      "traversarea carosabilului pe jos",
+      "deplasarea pe jos de-a lungul carosabilului"
+     ]
+    ],
+    [
+     "p",
+     "Legitimația arată și autorizarea pentru montarea, completarea și revizia semnalizării conform Decretului Ministerial din 22/01/2019. În timpul manevrelor dispozitivele de semnalizare sunt mereu aprinse, zi și noapte, și se iau toate precauțiile pentru a evita accidente și perturbări ale traficului."
+    ],
+    [
+     "p",
+     "Pentru angajații firmelor contractoare legitimația cere: cursul D.M. 22/01/2019 pentru preposti și semnalizatori, cursul online «Semnalizarea șantierelor» (de terminat în 15 zile de la eliberare, altfel legitimația se suspendă) și sesiunea «Induction» în prezență la Safety Academy Point al Direcției de Tronson, cu test final."
+    ],
+    [
+     "nota",
+     "Cine are comportamente contrare acestor indicații, cu risc pentru sine sau pentru alții, poate avea legitimația suspendată sau retrasă. După o suspendare sau retragere pentru încălcări de siguranță, Induction trebuie repetat."
+    ],
+    [
+     "h",
+     "1.2 EIP obligatorii"
+    ],
+    [
+     "li",
+     [
+      "îmbrăcăminte de vizibilitate ridicată clasa 3",
+      "încălțăminte de protecție",
+      "cască de protecție",
+      "ochelari de protecție",
+      "mănuși de lucru pentru încărcarea, descărcarea și mutarea indicatoarelor"
+     ]
+    ],
+    [
+     "p",
+     "Se poartă și celelalte EIP prevăzute de documentele de evaluare a riscurilor (DVR, POS, PSC, DUVRI). Benzile reflectorizante trebuie să fie în stare bună. Furnizarea, curățarea și înlocuirea EIP sunt plătite de angajator; muncitorul le folosește corect și anunță problemele prepostului. Înainte de a pleca de la sediu verifică dacă EIP-urile sunt întregi; dacă sunt deteriorate cere imediat înlocuirea."
+    ],
+    [
+     "h",
+     "1.3 Comunicarea cu Sala Radio (CRI)"
+    ],
+    [
+     "ol",
+     [
+      "selectează canalul corect al tronsonului",
+      "așteaptă să fie liber canalul",
+      "cere să fii ascultat, identificându-te (tronson, nume, vehicul)",
+      "așteaptă confirmarea operatorului",
+      "spune unde ești: codul autostrăzii, porțiunea, calea, kilometrul",
+      "explică motivul apelului",
+      "cere confirmarea că s-a înțeles tot"
+     ]
+    ],
+    [
+     "p",
+     "Pentru a semnala un eveniment dă cel puțin: tipul evenimentului; banda ocupată; caracteristicile drumului (drum drept, curbă, cu sau fără bandă de urgență, tunel cu distanța de la intrare); numărul și tipul vehiculelor; consecințele pentru persoane; consecințele pentru trafic; serviciile deja prezente (Poliție, depanare, ambulanțe, Pompieri)."
+    ],
+    [
+     "p",
+     "Dacă radioul și telefonul mobil nu funcționează folosește coloana SOS; altfel ieși la prima barieră și anunță personalul de acolo. Personalul firmelor contractoare, pentru orice nevoie sau urgență, anunță imediat Sala Radio la numerele tronsonului."
+    ],
+    [
+     "tab",
+     "cri"
+    ],
+    [
+     "h",
+     "1.4 Deplasarea și oprirea pe autostradă"
+    ],
+    [
+     "h",
+     "Plecare și deplasare"
+    ],
+    [
+     "p",
+     "Înainte de a folosi vehiculul verifică nivelurile de apă, ulei și carburant, luminile, semnalizatoarele, anvelopele, frânele și avertizorul de mers înapoi. Vehiculul are indicatoare, steag portocaliu și echipamente. Centurile rămân puse și când stai oprit, de exemplu când semnalizezi o coadă."
+    ],
+    [
+     "h",
+     "Mers și mers înapoi pe banda de urgență"
+    ],
+    [
+     "li",
+     [
+      "doar cu legitimația și pentru nevoi reale de serviciu",
+      "dispozitivele de semnalizare aprinse și, dacă există, panoul cu mesaje variabile cu pictograma",
+      "mereu în interiorul liniei continue",
+      "viteză moderată (redusă la mers înapoi), oprindu-te dacă vin vehicule sau sunt obstacole",
+      "atenție la vehiculele care intră pe bandă, la vehiculele oprite și la oamenii coborâți din mașini în cozi",
+      "la mersul înapoi cu traficul oprit, dacă e nevoie, un coleg cu steag cu cel puțin 200 m înainte, în legătură radio"
+     ]
+    ],
+    [
+     "h",
+     "Întoarcerea pe platformele barierelor"
+    ],
+    [
+     "p",
+     "Cu dispozitivele aprinse, poziționează vehiculul lângă marcajele care separă cele două sensuri, verifică să nu vină nimeni, dă mereu prioritate și trage pe marginea dreaptă a sensului opus."
+    ],
+    [
+     "h",
+     "Intrarea și ieșirea din șantiere"
+    ],
+    [
+     "p",
+     "În interiorul șantierului mergi încet, atent la muncitori și utilaje. Dacă banda de mers e închisă: semnalizare dreapta, treci pe banda de urgență și intri atent după capul de închidere, verificând să nu te urmeze nimeni; ieși pe marginea dreaptă de-a lungul benzii de urgență și intri în trafic cu semnalizare stânga doar când nu vine nimeni. Dacă banda de depășire e închisă: semnalizare stânga, intri după capul de închidere atent la traficul din spate; ieși pe marginea stângă de-a lungul benzii de depășire și intri cu semnalizare dreapta când nu vine nimeni. Dacă șantierul închide calea și nu se poate trece, ieși cu spatele pe banda de urgență dincolo de primul cap de închidere, apoi intri în trafic și mergi spre trecerea dintre căi."
+    ],
+    [
+     "h",
+     "Oprirea vehiculului"
+    ],
+    [
+     "p",
+     "Oprirea este un risc ridicat: e permisă doar pentru montarea semnalizării temporare, pentru controale scurte sau pentru a semnala un pericol. Se face în zone cu vizibilitate largă, departe de denivelări, curbe și intrări sau ieșiri din tunel. Când stai oprit nu rămâi în vehicul decât dacă e nevoie din motive tehnice. Oprirea pe benzile de circulație e interzisă, în afară de urgențe."
+    ],
+    [
+     "li",
+     [
+      "urmărește traficul înainte de manevră",
+      "încetinește cu dispozitivele și semnalizarea dreapta aprinse, verifică panoul cu mesaje variabile",
+      "oprește-te în refugiu sau pe banda de urgență, la marginea extremă din dreapta, vizibil pentru cine vine",
+      "întoarce mereu roțile spre parapet sau spre marginea exterioară",
+      "dacă vehiculul iese pe banda de mers, semnalizează cu steagul de la cel puțin 200 m",
+      "oprirea durează doar cât e necesar"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERMATA"
+    ],
+    [
+     "p",
+     "În tunel, în afară de urgențe, te oprești doar în șantiere, refugii sau pe banda de urgență, mereu cu dispozitivele aprinse. Fără bandă de urgență, dacă nu e urgență (de exemplu gestionarea cozilor), oprește-te în refugiul dinaintea evenimentului."
+    ],
+    [
+     "h",
+     "Coborârea și urcarea în vehicul"
+    ],
+    [
+     "p",
+     "Urci și cobori doar în zone delimitate, pe marginea dreaptă și pe partea dreaptă a vehiculului, privind mereu traficul. Cu bandă de urgență îngustă: vehiculul merge pe banda de mers cu indicatorul «trecere obligatorie la stânga» aprins, se oprește cât mai aproape de marginea dreaptă și muncitorii coboară pe dreapta. Șoferul coboară de preferință pe dreapta; dacă nu se poate coboară pe stânga urmărind traficul, ajutat de un coleg."
+    ],
+    [
+     "img",
+     "sch:IO_DISCESA"
+    ],
+    [
+     "h",
+     "Deplasarea pe jos"
+    ],
+    [
+     "li",
+     [
+      "doar cu legitimația și pentru nevoi reale de serviciu; niciodată pe ceață, zăpadă, noaptea sau cu vizibilitate ori aderență slabă, în afară de urgențe",
+      "anunță Sala Radio, care pune evenimentul pe panouri",
+      "mergi pe marginea extremă din dreapta a benzii de urgență, privind traficul care vine",
+      "doi sau mai mulți: în șir indian",
+      "stai cu cel puțin 50 m înaintea vehiculului care te urmează",
+      "fără bandă de urgență: vehiculul în refugiu, mergi pe margine sau în spatele parapetului, colegul semnalizează cu steagul din refugiu"
+     ]
+    ],
+    [
+     "p",
+     "În tunel și pe poduri și viaducte mergi pe jos doar în șantier sau pe banda de urgență, cu presemnalizare: semnalizator înainte de începutul podului, viaductului sau tunelului, cât mai puțin expus. Dacă nu sunt zone sigure pentru semnalizator și vehicul, porțiunea devine șantier. În tunel lampa galbenă intermitentă o ține primul din șir când se merge contra traficului, ultimul când se merge în același sens."
+    ],
+    [
+     "h",
+     "Traversarea carosabilului pe jos"
+    ],
+    [
+     "li",
+     [
+      "permisă doar în urgențe, pentru montarea indicatoarelor în stânga sau pentru alte sarcini de serviciu, cu legitimația",
+      "doar dacă echipa are cel puțin doi muncitori",
+      "niciun vehicul care vine sau primul destul de departe",
+      "câte un muncitor, perpendicular, cât mai repede, fără să te oprești, privind mereu traficul",
+      "pe porțiunile cu vizibilitate slabă traversezi înainte sau după, unde se vede bine"
+     ]
+    ],
+    [
+     "p",
+     "Cale cu 2 sau 3 benzi și bandă de urgență: șoferul anunță Sala Radio, lasă muncitorul să coboare, oprește vehiculul cu circa 50 m înaintea punctului de traversare și stă cu circa 150 m înaintea vehiculului semnalizând cu steagul."
+    ],
+    [
+     "img",
+     "sch:IO_ATTRAV"
+    ],
+    [
+     "p",
+     "Cale cu 2 sau 3 benzi fără bandă de urgență și fără refugii apropiate, cale cu 4 benzi sau vizibilitate slabă: oprește vehiculul în siguranță, cere Sălii Radio Poliția Rutieră sau o a doua echipă (obligatoriu) și traversează doar după ce safety car-ul a încetinit traficul sau după montarea semnalizării de reducere a benzilor. Cât aștepți, semnalizează cu steagul cu cel puțin 200 m înaintea pericolului."
+    ],
+    [
+     "h",
+     "Semnalizarea cu steagul"
+    ],
+    [
+     "p",
+     "Steagul portocaliu se mișcă orizontal la înălțimea taliei, încet și constant, fără mișcări bruște, mereu cu fața la trafic. Presemnalizarea se face la cel puțin 200 m de eveniment și oricum în punctul cel mai vizibil, cu o cale de scăpare. Presemnalizarea durează cât mai puțin: cât de repede se poate treci dincolo de semnalizarea instalată. Fără panou cu mesaje variabile cozile se semnalizează cu steagul. Dacă durează mult semnalizatorii se schimbă; dacă nu se văd între ei țin legătura prin radio. După 15-20 de minute se pune o săgeată luminoasă la circa 80 m pentru a-l acoperi pe semnalizator. Noaptea se folosesc dispozitive luminoase."
+    ],
+    [
+     "img",
+     "sch:IO_FRECC"
+    ],
+    [
+     "h",
+     "Revenirea"
+    ],
+    [
+     "p",
+     "Dă prioritate, verifică să nu vină nimeni, aprinde dispozitivele și semnalizarea stânga, intră în trafic după ce ai prins viteză, apoi stinge panoul și dispozitivele. Dintr-o zonă de lucru pe banda de depășire ieși la sfârșitul șantierului; dacă nu se poate, treci treptat spre dreapta doar când nu vine nimeni."
+    ],
+    [
+     "h",
+     "1.5 Safety car"
+    ],
+    [
+     "p",
+     "Pentru a lucra în siguranță, de exemplu pe banda a 2-a, a 3-a sau a 4-a, cere Sălii Radio cel puțin o patrulă a Poliției Rutiere care să încetinească traficul: cel puțin un vehicul al Poliției cu 2 sau 3 benzi libere, cel puțin două vehicule (unul al Poliției) cu peste 3 benzi libere. Cât aștepți, semnalizează cu steagul cu cel puțin 200 m înainte. Fără Poliție e nevoie de autorizarea COPS."
+    ],
+    [
+     "p",
+     "Echipa de sprijin comunică începutul încetinirii, kilometrul și ultimul vehicul care a trecut de încetinire. Echipa de la fața locului lucrează după trecerea ultimului vehicul comunicat și după un interval suficient. Safety car-ul intră cu toate dispozitivele aprinse și încetinește traficul treptat până la cel mult 30 km/h, sau îl oprește câteva minute; pasagerul semnalizează cu steagul pe geam. Încetinirea începe după ultimul punct de intrare (zone de servicii, bariere), dacă acestea nu au fost închise și verificate."
+    ],
+    [
+     "h",
+     "2. Controale și inspecții scurte"
+    ],
+    [
+     "p",
+     "Nicio activitate cu vizibilitate sub 100 m (ceață, zăpadă) sau în timpul urgențelor de trafic; dacă condițiile se înrăutățesc, oprește-te și scoate semnalizarea. Oprirea se face în această ordine: refugiu de urgență, bandă de urgență, marginea dreaptă doar dacă lipsesc amândouă."
+    ],
+    [
+     "p",
+     "Vehiculul are: radio de serviciu sau telefon mobil cu canalele și numerele Sălii Radio, trusă de prim ajutor, girofar și kitul de siguranță: steag, indicator lucrări portabil, 5 conuri de 30 cm, panou «trecere obligatorie pentru vehiculele de lucru» (fig. II 398). Înainte de plecare verifică dacă ai Indicațiile operative, legitimația și echipamentul complet și funcțional. Girofarul se folosește doar când e nevoie."
+    ],
+    [
+     "h",
+     "Oprirea în refugiu"
+    ],
+    [
+     "p",
+     "La 150-200 m de punctul de intervenție: girofar și semnalizare înainte de manevră, roțile din față întoarse spre dreapta, avarii și girofar aprinse, îmbrăcăminte de vizibilitate ridicată pusă înainte de coborâre, cobori pe partea dreaptă, mergi pe marginea dreaptă a benzii de urgență. Într-un refugiu tehnic intri repede cu spatele."
+    ],
+    [
+     "h",
+     "Oprirea pe banda de urgență"
+    ],
+    [
+     "p",
+     "Doar în interiorul liniei continue și niciodată mai mult de 3 ore; pentru opriri mai lungi prepostul cere asistența exploatării. Până la 20 de minute: girofar, roți spre margine, avarii, anunț către Sala Radio, cobori pe dreapta. Peste 20 de minute se pune semnalizare:"
+    ],
+    [
+     "ol",
+     [
+      "se pune indicatorul lucrări și vehiculul se oprește la circa 150 m după el, cu 50 m înaintea punctului de lucru",
+      "pe spatele vehiculului panoul «trecere obligatorie pentru vehiculele de lucru»",
+      "conuri în spatele vehiculului de-a lungul liniei continue, circa unul la 12 m (nu trebuie dacă se lucrează dincolo de parapet)",
+      "mergi la punctul de lucru rămânând în interiorul șirului de conuri",
+      "la sfârșit strângi conurile începând cu cel mai îndepărtat, contra traficului, în interiorul benzii de urgență",
+      "strângi indicatorul lucrări mergând pe marginea dreaptă",
+      "scoți panoul de pe vehicul",
+      "pleci cu girofarul aprins și semnalizare, privind atent în oglinzi"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERM_EM"
+    ],
+    [
+     "p",
+     "Dacă controlul cere multă concentrare, poziții incomode sau mâinile ocupate minute în șir, sau dacă vehiculul nu e complet în interiorul liniei continue, cere din timp protecția exploatării: un muncitor presemnalizează cu cel puțin 200 m înainte. Același lucru pe bretelele nodurilor fără bandă de urgență. Controalele instrumentale lungi pe o zonă limitată cer un șantier adevărat."
+    ],
+    [
+     "h",
+     "Benzile de taxare"
+    ],
+    [
+     "p",
+     "Te oprești înaintea barierei doar dacă e deja coborâtă și e nevoie pentru lucrare, cu copertina roșie și luminile benzii aprinse, avarii și girofar, roți întoarse, frână de mână, vizibilitate ridicată, nu mai mult de 20 de minute, lucrând aproape de bandă și dacă se poate în spatele barierei. Altfel parchezi în zonele de parcare și folosești procedura de traversare a benzilor. Personalul extern trebuie să fie autorizat de Direcția de Tronson."
+    ],
+    [
+     "h",
+     "3. Montarea, mutarea și scoaterea semnalizării"
+    ],
+    [
+     "p",
+     "Orice activitate cu vizibilitate sub 100 m (ceață, zăpadă, ploaie) e interzisă: dacă condițiile se înrăutățesc, oprește-te și scoate șantierul și semnalizarea. Singurele excepții sunt lucrările urgente pentru înlăturarea unui pericol mai grav, recunoscute de Direcția de Tronson. Un șantier e «fix» dacă nu se mută cel puțin o jumătate de zi, «în avansare» dacă se mută la intervale, «în mișcare lentă» dacă se mută continuu cu semnalizare mobilă."
+    ],
+    [
+     "h",
+     "Acordul Sălii Radio"
+    ],
+    [
+     "p",
+     "Cine instalează, mută sau scoate semnalizarea sună mereu Sala Radio și cere acordul:"
+    ],
+    [
+     "ol",
+     [
+      "înainte de a intra pe autostradă",
+      "la fața locului, înainte de instalare: locul, ora, lungimea, durata, tipul semnalizării, închiderile, firma, numărul SIV; confirmă responsabilul semnalizării și telefonul lui",
+      "la sfârșitul montării",
+      "înainte de începerea scoaterii",
+      "la sfârșitul scoaterii, confirmând curățenia și lipsa FOD"
+     ]
+    ],
+    [
+     "nota",
+     "Fără acordul Sălii Radio e strict interzis să începi montarea sau scoaterea. Orice schimbare față de planificare trebuie autorizată de Sala Radio. Dacă scoaterea întârzie față de ora autorizată, responsabilul anunță imediat, dă ora estimată și cere o prelungire. Pentru șantierele mobile se dă GPS-ul sau numărul de înmatriculare; dacă GPS-ul nu merge pozițiile se comunică la telefon."
+    ],
+    [
+     "h",
+     "Șantiere fixe"
+    ],
+    [
+     "p",
+     "Semnalizarea cuprinde: apropiere (lucrări, alte pericole, reducerea benzilor), poziție (capete de închidere cu «trecere obligatorie» și delimitare longitudinală cu conuri sau delineatori) și sfârșit de restricție. Vehiculele au pe spate panoul «trecere obligatorie pentru vehiculele de lucru», lumini intermitente și, dacă există, panoul cu mesaje variabile aprins cu pictograma. Echipă minimă: 4 muncitori (3 doar pentru banda de urgență), cel mult un angajat nou în instruire."
+    ],
+    [
+     "h",
+     "Luarea și transportul indicatoarelor"
+    ],
+    [
+     "li",
+     [
+      "descarci doar în zone delimitate sau pe marginea dreaptă",
+      "nu te apleca peste linia benzii de urgență, nu sta în echilibru pe parapet, nu intra pe banda de mers",
+      "iei indicatoarele din partea dreaptă sau din spatele vehiculului",
+      "încarci indicatoarele în ordinea montării",
+      "câte un indicator, cu două mâini, partea reflectorizantă spre trafic",
+      "indicatorul pe partea dreaptă a corpului la montare, pe stânga la scoatere (efect de velă)",
+      "indicatoarele mari le duc doi oameni, culcate, amândoi cu fața la trafic",
+      "niciodată două obiecte deodată la traversare (doi saci, sau sac și indicator)",
+      "cale cu 4 benzi: se închide mai întâi banda de mers"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_PREL_A"
+    ],
+    [
+     "img",
+     "sch:IO_PREL_B"
+    ],
+    [
+     "h",
+     "Primul indicator și capul de închidere"
+    ],
+    [
+     "p",
+     "Capetele de închidere se pun în puncte vizibile de departe: niciodată chiar la începutul lucrării, într-o curbă strânsă, după o denivelare sau la ieșirea din tunel; în aceste cazuri se mută mai devreme. Cu un viaduct, dacă se poate, se pun înaintea lui. Înainte de a începe anunță Sala Radio și găsește exact punctul capului pentru a evita mersul înapoi. Montează cu trafic redus, câte un indicator, niciodată cu spatele la trafic. Primul indicator este cel mai apropiat de banda de urgență (închiderea benzii de mers), de separatorul central (închiderea benzii de depășire) sau de banda deja închisă (benzi centrale). Ultimul indicator se montează când vehiculele sunt deja canalizate. Noaptea sau cu vizibilitate slabă aprinde imediat luminile galbene. Nu te opri lângă capetele de închidere."
+    ],
+    [
+     "h",
+     "Vehiculul suplimentar de presemnalizare"
+    ],
+    [
+     "li",
+     [
+      "doar bandă de urgență: vehicul la circa 50 m de primul indicator, șoferul semnalizează cu steagul cu cel puțin 150 m mai în față; echipă de cel puțin 3",
+      "modul A: vehiculul urmează echipa la circa 100 m, semnalizatorul cu cel puțin 100 m mai în față (200 m de echipă); doar dacă indicatoarele din dreapta nu blochează vehiculul, și la mersul înapoi la scoatere",
+      "modul B: vehiculul se oprește pe banda de urgență cu circa 200 m înaintea lămpilor blitz și a indicatoarelor suplimentare; un muncitor semnalizează cu circa 50 m după vehiculul care urmează echipa; șoferul așteaptă într-o poziție protejată confirmarea șefului de echipă",
+      "fără bandă de urgență: vehiculul în refugiul imediat dinaintea primului indicator, urmează echipa oprindu-se în refugiile următoare",
+      "în ambele moduri echipă de cel puțin 4"
+     ]
+    ],
+    [
+     "h",
+     "Secvența cu 2 sau 3 benzi și bandă de urgență"
+    ],
+    [
+     "ol",
+     [
+      "anunță Sala Radio și așteaptă autorizarea (ea aprinde panourile)",
+      "oprește vehiculul cu indicatoare pe banda de urgență unde se pun lămpile blitz sau indicatorul de curtoazie",
+      "semnalizatorul și vehiculul suplimentar presemnalizează",
+      "o lampă în dreapta și una în stânga: un muncitor traversează, celălalt urmărește traficul",
+      "două indicatoare lucrări, dreapta și stânga, cu steagul până la ultima traversare",
+      "celelalte indicatoare dreapta și stânga cu doi muncitori, șoferul rămâne pe vehicul",
+      "repetă pentru toată presemnalizarea din D.M. 10/07/2002",
+      "du vehiculul la punctul capului și descarcă tot",
+      "montează capul cu doi muncitori; al treilea rămâne în vehicul",
+      "pune vehiculul în spatele capului și montează conurile"
+     ]
+    ],
+    [
+     "p",
+     "Prepostul poate decide să monteze mai întâi toate indicatoarele din dreapta, să închidă banda și abia apoi să traverseze spre marginea stângă cu traficul reglat cu steagul. Cu 3 benzi și închiderea primei benzi din dreapta, presemnalizarea din dreapta poate fi întărită pentru a evita traversarea. Cu 4 benzi se poate lucra de pe calea opusă cu o închidere parțială, sau cu un șantier mobil mai întâi în stânga și apoi în dreapta (niciodată în același timp)."
+    ],
+    [
+     "h",
+     "Fără bandă de urgență"
+    ],
+    [
+     "p",
+     "Echipă de cel puțin 4. Dacă se poate, semnalizarea se mută mai devreme, unde există bandă de urgență. Vehiculul suplimentar stă în refugiu; un semnalizator stă cu cel puțin 200 m înaintea primului indicator, pe margine, urmând echipa pe jos. Vehiculul cu indicatoare are indicatorul «trecere obligatorie la stânga»; doi muncitori montează, șoferul nu coboară niciodată. Cât se închide banda vehiculul stă cu circa 100 m înaintea îngustării. Semnalizarea cu steagul continuă până la ultima traversare; apoi se pun conurile."
+    ],
+    [
+     "h",
+     "Devierea pe calea opusă"
+    ],
+    [
+     "p",
+     "Se închide banda de depășire a căii neafectate și se pregătește capul de revenire; apoi se închid benzile căii cu lucrări și se pregătește capul de deviere, cu indicatoarele din profil până la activare. Pentru activare traficul se încetinește cu un safety car (autorizat de Poliție), se întorc indicatoarele și se alege momentul potrivit evitând vehiculele în punctul de revenire."
+    ],
+    [
+     "img",
+     "sch:IO_INVERS"
+    ],
+    [
+     "h",
+     "Conuri, saci, parcare și scoatere"
+    ],
+    [
+     "li",
+     [
+      "conuri: intri pe banda de depășire închisă doar cu șoferul, dispozitive și semnalizare stânga aprinse; le iei din spate rămânând în conturul vehiculului; urmezi vehiculul pe jos în zona închisă; niciodată lângă vehicul pe partea traficului",
+      "saci: imediat, doar pe capră, stând lângă indicator până e lestat, niciodată alte materiale",
+      "parcare: vehiculele stau în zona delimitată pentru a-i proteja pe muncitori",
+      "scoatere: ordine inversă, de la sfârșitul șantierului; șoferul vede mereu muncitorul pe jos cu oglinzile sau camera și se oprește imediat dacă îl pierde din vedere"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_CONI_A"
+    ],
+    [
+     "img",
+     "sch:IO_CONI_B"
+    ],
+    [
+     "p",
+     "Cu bandă de urgență: conurile și indicatoarele se strâng mergând înapoi spre capul de închidere; după scoaterea luminilor secvențiale vehiculul trece pe banda de urgență (de pe banda de depășire în momentul potrivit, în sensul traficului); capul se strânge traversând după reguli; apoi, mergând înapoi pe banda de urgență ținând strict dreapta, se strânge restul. De la capul de închidere încolo presemnalizează un semnalizator cu cel puțin 200 m înainte și vehiculul suplimentar. Fără bandă de urgență: conurile și capul se scot cu vehiculul încă pe banda închisă, apoi vehiculul face ocolul și scoate presemnalizarea în sensul traficului."
+    ],
+    [
+     "h",
+     "Șantiere în avansare și în mișcare lentă"
+    ],
+    [
+     "li",
+     [
+      "presemnalizare pe remorci mobile; fără bandă de urgență e nevoie de zone sigure pentru oprirea lor (refugii, zone hașurate, benzi de accelerare sau decelerare), păstrând distanțele schemei",
+      "muncitori pe jos doar dacă e indispensabil: în zona delimitată, la circa 50 m după vehiculul de lucru, protejați de conturul lui, sau între cele două vehicule de protecție (50-100 m), niciodată între parapet și vehiculul de lucru",
+      "treci pe banda de depășire doar fără trafic; dacă traficul nu permite sau vehiculul nu depășește 60 km/h e nevoie de safety car",
+      "vehicul sub 60 km/h în tuneluri sau pe viaducte: transportat pe remorcă sau cu un vehicul de protecție",
+      "bretea de nod cu dublu sens: doi controlori cu palete roșii și verzi, câte unul pe sens, coordonați"
+     ]
+    ],
+    [
+     "h",
+     "4. Situații de urgență"
+    ],
+    [
+     "p",
+     "O urgență este un eveniment (accident, pericol, vreme rea) care afectează siguranța și fluiditatea traficului."
+    ],
+    [
+     "li",
+     [
+      "întoarcerea pe carosabil: doar pentru urgențe sau cu zăpadă, cu legitimația, dacă e loc în separatorul central; în doi timpi: banda de depășire, oprire completă în trecerea dintre căi paralel cu drumul, apoi pe banda de urgență când traficul e departe și intrare cu semnalizare stânga",
+      "contra sensului: doar dacă e indispensabil, cu traficul blocat, după autorizarea Sălii Radio, încet, ținând dreapta",
+      "oprirea: de preferință în refugiu sau pe banda de urgență; cu trafic încetinit sau oprit și pe banda evenimentului",
+      "fără bandă de urgență și fără refugiu pe circa 500 m: anunță Sala Radio, oprește-te cu circa 50 m înaintea evenimentului, roți spre margine, semnalizează cu steagul cu cel puțin 200 m înainte (pe banda de depășire doar dacă e sigur), închide zona cu facle sau semnalizare ușoară",
+      "eveniment pe altă bandă decât cea de mers cu trafic neîncetinit: a doua echipă sau safety car; cât aștepți presemnalizezi din refugiu",
+      "tunel fără bandă de urgență cu trafic încetinit sau oprit: steag cu cel puțin 200 m înainte și înainte de intrare, vehicul la circa 50 m; cu trafic neîncetinit a doua echipă sau safety car",
+      "pe jos în tunel: doar cu trafic încetinit sau oprit, în șir indian, cu lampă galbenă, pe trotuar sau în interiorul liniei de margine"
+     ]
+    ],
+    [
+     "img",
+     "sch:IO_FERM_NOEM"
+    ],
+    [
+     "p",
+     "Semnalizare de urgență (cel puțin 2 muncitori): anunță Sala Radio și așteaptă autorizarea; vehicul cu toate dispozitivele la cel puțin 200 m de eveniment; unul semnalizează cu steagul cu cel puțin 200 m înainte, celălalt verifică evenimentul; chemi serviciile de urgență și Poliția prin Sala Radio. Semnalizarea urgentă (vehicule cu lumini, «alte pericole», câteva conuri, facle) e înlocuită repede cu semnalizare ușoară și, dacă pericolul durează mai mult de câteva ore (6-8 maxim), cu semnalizare completă ca la un șantier fix. Presemnalizarea ușoară în urgență se pune doar pe marginea dreaptă."
+    ],
+    [
+     "h",
+     "5. Operatorul de exploatare singur"
+    ],
+    [
+     "li",
+     [
+      "vehicul cu girofaruri, săgeți luminoase și panou cu mesaje variabile",
+      "computerul de bord doar la începutul și sfârșitul turei sau în afara carosabilului",
+      "anunță mereu Sala Radio la începutul și sfârșitul fiecărei sarcini care cere coborârea",
+      "cobori mereu cu steag, radio portabil și telefon mobil",
+      "o singură tură de patrulare, apoi aștepți la locurile indicate; sarcini mici doar în timpul așteptărilor și care se pot întrerupe",
+      "niciodată întreținere programată pe carosabil"
+     ]
+    ],
+    [
+     "h",
+     "Eveniment pe benzile de circulație cu bandă de urgență"
+    ],
+    [
+     "ol",
+     [
+      "dacă e deja coadă, semnalizează mai întâi coada",
+      "aprinde girofarurile, încetinește, intră pe banda de urgență cu săgeata de trecere la stânga",
+      "la circa 50 km/h aprinde panoul",
+      "oprește-te pe marginea dreaptă cu circa 200 m înaintea evenimentului, roțile întoarse spre dreapta, semnalizatorul automat aprins",
+      "anunță Sala Radio și privește în oglinzi",
+      "cobori pe dreapta (sau pe stânga privind traficul) cu radio, telefon și steag",
+      "mergi circa 50 m și stai într-o poziție protejată de vehicul, nu chiar lângă el",
+      "semnalizează cu steagul până sosesc Poliția sau un al doilea vehicul",
+      "intri pe benzi doar cu traficul complet oprit și dacă e indispensabil"
+     ]
+    ],
+    [
+     "p",
+     "Fără bandă de urgență: caută un refugiu sau un spațiu în cei 500 m dinainte, aprinde panoul la circa 50 km/h, cere Poliția (mereu în caz de accident) sau un al doilea vehicul și presemnalizează din refugiu. Dacă nu e deloc spațiu și e un eveniment grav nesemnalat într-un punct bine vizibil: banda cea mai apropiată de eveniment, săgeata de direcție obligatorie spre benzile libere, oprire cu circa 50 m înainte, roți spre marginea cea mai apropiată, cobori pe partea opusă traficului. Altfel mergi până la nodul următor, revii din sensul opus și aștepți instrucțiuni înaintea evenimentului."
+    ],
+    [
+     "p",
+     "În tunel fără bandă de urgență cu traficul oprit sau în coadă: oprește-te înaintea tubului tunelului și presemnalizează; cu trafic încetinit și nicio urgență cunoscută continui normal. Cu risc de incendiu sau scurgeri: anunță Sala Radio și presemnalizează fără să intri; dacă îl găsești înăuntru, oprește-te, aprinde tot, anunță, cobori pe partea opusă traficului și ieși pe jos urmând indicațiile sau contra sensului traficului. Dotarea vehiculului pentru operatorul singur: radio portabil, telefon mobil, dispozitiv «om la pământ»."
+    ],
+    [
+     "h",
+     "9.1 Dependințe de serviciu"
+    ],
+    [
+     "p",
+     "Sunt zonele de servicii, parcările, drumurile și curțile clădirilor de exploatare. Nu sunt dependințe benzile de accelerare și decelerare, nodurile, platformele barierelor și intersecțiile cu drumurile publice: cine are doar autorizarea pentru dependințe nu poate lucra acolo."
+    ],
+    [
+     "li",
+     [
+      "EIP minime: vizibilitate ridicată clasa 3 și încălțăminte de protecție; pentru întreținere și reparații și cască și ochelari sau vizor",
+      "vehicule pentru servicii itinerante: lumină galbenă intermitentă, avertizor de mers înapoi, cameră spate",
+      "vehicule de întreținere: lumină galbenă, steag, conuri, indicator lucrări portabil, panou «trecere obligatorie»; peste 20 de minute panou, indicator lucrări și conuri",
+      "deplasare pe contrasens: girofar aprins, lângă margine, încet (de regulă 30 km/h), cu vizibilitate bună sau un coleg cu steag; niciodată pe benzile «din fața zonei»",
+      "pe jos: pe traseele pietonale; în parcări privește atent, pune echipamentul la cel puțin 5 m spre vehiculele care vin, lucrează cu fața spre ele",
+      "lucrare într-un punct de peste 20 de minute: e nevoie de un șantier programat"
+     ]
+    ],
+    [
+     "h",
+     "9.2 Mărfuri periculoase"
+    ],
+    [
+     "p",
+     "Clase ADR: 1 explozivi; 2 gaze; 3 lichide inflamabile; 4.1 solide inflamabile; 4.2 aprindere spontană; 4.3 degajă gaze inflamabile cu apa; 5.1 oxidante; 5.2 peroxizi organici; 6.1 toxice; 6.2 infecțioase; 7 radioactive; 8 corozive; 9 periculoase diverse."
+    ],
+    [
+     "p",
+     "Cisternele și containerele de peste 3.000 de litri au panouri portocalii în față și în spate: sus numărul de pericol (Kemler, 2 sau 3 cifre), jos numărul ONU al substanței (4 cifre). Exemplu: 33 / 1203 = lichid foarte inflamabil, benzină. Panourile rămân și pe cisternele goale necurățate."
+    ],
+    [
+     "li",
+     [
+      "2 emisie de gaze",
+      "3 inflamabilitatea lichidelor și gazelor",
+      "4 inflamabilitatea solidelor",
+      "5 oxidare (alimentează focul)",
+      "6 toxicitate sau infecție",
+      "7 radioactivitate",
+      "8 corozivitate",
+      "9 risc de reacție violentă spontană",
+      "cifră dublată: pericol mai puternic (33, 66, 88)",
+      "0: pericolul e arătat de o singură cifră (30, 60, 80)",
+      "X în față: reacționează periculos cu apa; apă doar cu aprobarea experților"
+     ]
+    ]
+   ]
+  },
+  "ASPI-DISC": {
+   "t": "Disciplinar pentru instalarea, conducerea și scoaterea șantierelor – rev. 03",
+   "st": "Autostrade per l'Italia, manual operativ din 06/08/2025: capitolele 3-10 (reguli pentru firme și șantiere)",
+   "b": [
+    [
+     "p",
+     "Disciplinarul se aplică tuturor firmelor care lucrează pe rețeaua Autostrade per l'Italia, împreună cu D.M. 10/07/2002 și capitolul 3 din Indicațiile operative pentru siguranța operatorului pe drum. Schemele de semnalizare anexate (șantiere fixe, mobile și în tunel) fac parte din el; regulile de comportament din Indicațiile operative nu se pot deroga."
+    ],
+    [
+     "h",
+     "3. Supraveghere, comportament, manevre și vehicule de lucru"
+    ],
+    [
+     "h",
+     "3.1 Supravegherea șantierului"
+    ],
+    [
+     "p",
+     "Pentru fiecare șantier, în orele de lucru, firma asigură prezența continuă a unui referent care comunică cu Sala Radio (CRI). Numele și telefonul se dau din timp Direcției de Tronson. Referentul e mereu de găsit și la fața locului la montare, lucru și scoatere, și are la el documentele și autorizațiile (comanda, autorizarea pentru montarea șantierului și pentru depozitarea temporară)."
+    ],
+    [
+     "h",
+     "3.2 Reguli de comportament în șantiere"
+    ],
+    [
+     "p",
+     "De la sfârșitul montării până la începerea scoaterii se lucrează doar în zonele delimitate închise traficului; se intră și se iese doar când e nevoie și cum prevăd Indicațiile operative. Indicatoarele dărâmate, deteriorate sau nefuncționale se refac după Indicațiile operative. Firma transportă muncitorii la și de la șantier: bicicletele, mopedele și celelalte vehicule interzise pe autostradă sunt interzise, în afară de vehiculele de lucru din interiorul șantierului."
+    ],
+    [
+     "p",
+     "Chiar și cu legitimația de autorizare a manevrelor e strict interzis:"
+    ],
+    [
+     "li",
+     [
+      "să folosești vehicule fără dotările minime de siguranță din capitolul 4",
+      "să te oprești, chiar și o clipă, în afara zonelor delimitate, în afară de cazurile din Indicațiile operative",
+      "să staționezi pe zone hașurate, înaintea bifurcațiilor sau pe benzile de decelerare ori accelerare",
+      "să mergi înapoi în afara șantierelor delimitate; dacă e nevoie, doar pe banda de urgență și cu autorizarea Direcției de Tronson",
+      "să faci întoarcere între căi: ieși la stația următoare și revii din sensul opus"
+     ]
+    ],
+    [
+     "p",
+     "Urcarea și coborârea persoanelor, încărcarea și descărcarea, deschiderea ușilor și obloanelor, by-bridge-urile și brațul platformei ridicătoare (PLE) se fac doar în zona de lucru delimitată, fără să ocupi benzile deschise nici măcar pentru puțin. La sfârșitul lucrărilor porțiunea se predă liberă și curată; altfel Societatea curăță și trece costurile în sarcina firmei. Firma deschide și închide corect trecerile folosite pentru devieri; orice problemă se comunică Sălii Radio și cu un raport foto către RUP, DL, CSE și DEC."
+    ],
+    [
+     "h",
+     "3.3 Deplasarea și parcarea vehiculelor"
+    ],
+    [
+     "li",
+     [
+      "la deplasare nu se folosesc funcțiile de lucru și echipamentele",
+      "utilajele de lucru, cu cerințele art. 114 din Codul rutier și autorizarea scrisă a Direcției de Tronson, se deplasează doar pe banda de urgență și doar dacă o cuprinde complet",
+      "nu e nevoie dacă se deplasează în aceeași schemă de șantier mobil autorizată (utilaje de lucru și agricole: maxim 40 km/h)",
+      "vehiculele agabaritice sau supraponderale respectă regulile transporturilor excepționale"
+     ]
+    ],
+    [
+     "p",
+     "În șantierele fixe, între ture, utilajele, vehiculele și materialele se parchează: în zone exterioare sau în parcări închise pentru șantier și autorizate; în refugii de urgență închise după schemă, acoperind indicatoarele refugiului; în alte puncte ale zonei de șantier doar dacă nu sunt alternative și în acord cu Direcția de Tronson. La șantierele zilnice scoase la sfârșitul turei parcarea e în afara carosabilului; altfel, cu autorizare scrisă, în parcări sau într-un refugiu închis."
+    ],
+    [
+     "h",
+     "4. Dotările minime ale vehiculelor de șantier"
+    ],
+    [
+     "li",
+     [
+      "vehicule doar pentru persoane: cel puțin o lumină galbenă intermitentă vizibilă din toate părțile",
+      "vehicule cu benă: cel puțin 4 lumini stroboscopice sau LED, 2 în față deasupra cabinei și 2 în spate",
+      "utilaje de lucru: două lumini galbene intermitente",
+      "indicatorul «trecere obligatorie pentru vehiculele de lucru» (fig. II 398) cu săgeata spre partea de trecere, care poate fi completat cu 2 lămpi intermitente LED chihlimbar de 200 mm",
+      "vehiculele șantierelor în avansare sau în mișcare lentă cu muncitori pe jos: 3 lămpi LED chihlimbar fixe pe partea expusă, aprinse zi și noapte",
+      "toate vehiculele de montare și scoatere: panou cu mesaje variabile aprins cu «lucrări» sau «muncitori la lucru»",
+      "vehiculele de 35 q și peste pentru montare și scoatere: cameră spate"
+     ]
+    ],
+    [
+     "h",
+     "5. Prevenirea și gestionarea FOD"
+    ],
+    [
+     "p",
+     "FOD (Foreign Object Debris) sunt obiecte de șantier lăsate după scoatere: șuruburi, distanțiere, material de săpătură, bucăți de beton, pietre, ambalaje, baterii, lămpi și părți de indicatoare. Se găsesc lângă benzi, la baza parapetelor, pe zone hașurate, pe trotuare, între parapete, pe taluzuri, deasupra New Jersey și în rigolele tunelurilor. Sunt un pericol pentru trafic și pentru cine e dedesubt, de exemplu sub un viaduct."
+    ],
+    [
+     "li",
+     [
+      "înainte sau în timpul instalării: orice FOD se semnalează imediat Sălii Radio și în scris Responsabilului de Exploatare",
+      "șantier activ: materiale în zone delimitate, stabile, în containere, departe de materialele cu care pot reacționa; depozitare cu sisteme de reținere (mai ales pe poduri și viaducte)",
+      "e interzis să pui orice obiect pe parapete, ziduri, New Jersey, balustrade și garduri",
+      "la scoatere responsabilul firmei verifică lipsa FOD și o confirmă Sălii Radio, care o înregistrează",
+      "în tunel se curăță și trotuarele, șanțurile, rigolele și by-pass-urile, iar pentru lucrările la înălțime barele și instalațiile",
+      "în caz de reconfigurare verifică și să nu fie muncitori sau vehicule pe benzile de redeschis"
+     ]
+    ],
+    [
+     "img",
+     "sch:FOD_1N"
+    ],
+    [
+     "img",
+     "sch:FOD_1S"
+    ],
+    [
+     "nota",
+     "FOD găsite după scoatere din vina firmei: contestație formală, curățenie pe cheltuiala firmei, răspundere pentru daunele terților și retragerea autorizării de manevre pentru responsabil și muncitorii șantierului."
+    ],
+    [
+     "h",
+     "6. Semnalizare"
+    ],
+    [
+     "h",
+     "6.1 Caracteristici"
+    ],
+    [
+     "li",
+     [
+      "indicatoare cu folie microprismatică clasa 2 superioară; galben fluorescent-reflectorizant",
+      "lămpi: roșii fixe pentru «lucrări» și «barieră normală»; galbene pentru indicatoarele simple; galbene de mare intensitate pentru instalațiile secvențiale; proiectoare galbene intermitente pentru presemnalizare",
+      "dispozitive omologate de Minister",
+      "lămpile deasupra indicatorului, fără să-i acopere fața; marginea de jos a indicatoarelor la cel puțin 60 cm de sol (în afară de șantierele mobile și indicatoarele înalte de bandă)",
+      "indicatoare lestate cu saci de nisip; blocurile de beton, barele, profilele sau alte materiale rigide sunt interzise",
+      "peste 2 zile: delineatori flexibili ancorați în loc de conuri",
+      "devieri în tunel sau fără bandă de urgență: delineatori pentru orice durată (conuri doar în urgență)",
+      "conuri sau delineatori la fiecare 12 m",
+      "peste 7 zile: marcaje rutiere temporare antiderapante, înalte de cel mult 5 mm"
+     ]
+    ],
+    [
+     "h",
+     "6.2 Întreținere și supraveghere"
+    ],
+    [
+     "p",
+     "Indicatoarele permanente în contradicție cu șantierul se acoperă cu panouri sau prelate negre sau gri închis, bine fixate, și se descoperă la sfârșitul lucrărilor. Indicatoarele și luminile se țin curate și funcționale; la șantierele de peste 7 zile se folosesc baterii mai mari, panouri solare sau alimentare de la rețea. Elementele deteriorate (indicatoare îndoite sau murdare, conuri înnegrite, lămpi slabe) se înlocuiesc imediat."
+    ],
+    [
+     "li",
+     [
+      "în timpul lucrului supravegherea o face personalul șantierului, dacă e suficient; altfel personal dedicat",
+      "în timpul pauzelor: personal dedicat al firmei sau un paznic",
+      "control continuu al poziției și orientării indicatoarelor și refacere imediată dacă sunt dărâmate sau mutate",
+      "curățarea indicatoarelor, și cu zăpadă",
+      "lumini mereu funcționale: baterii, lămpi, sincronizarea capetelor de închidere",
+      "în caz de accident în șantier: datele vehiculului și ale șoferului și anunț către Direcția de Tronson",
+      "mutarea temporară a semnalizării pentru transporturi excepționale, la cerere, și refacerea ei"
+     ]
+    ],
+    [
+     "h",
+     "7. Șantiere fixe"
+    ],
+    [
+     "p",
+     "Responsabilul șantierului anunță Sala Radio, pe măsură ce se întâmplă: intrarea echipelor pe autostradă, începutul montării, sfârșitul montării, începutul scoaterii, sfârșitul scoaterii. Astfel Sala Radio folosește panourile cu mesaje variabile."
+    ],
+    [
+     "li",
+     [
+      "închiderea a cel puțin o bandă, peste 7 zile, cu muncitori și o bandă de urgență care o poate cuprinde: remorcă cu indicatorul fig. II 400 și 6 lămpi LED de 300 mm",
+      "eventual panou informativ de cel puțin 3 m² după primul cap de închidere, la cererea Direcției de Tronson",
+      "cozi: presemnalizare cu vehicule sau remorci cu panouri luminoase; steagul doar pentru situații neprevăzute sau urgente",
+      "devierea pe calea opusă: indicatoare de revenire (cu distanța) și de dublu sens (cu lungimea) repetate; peste 7 zile delineatori la 6 m pe porțiunea cu dublu sens",
+      "controlul vehiculelor de peste 7,5 t pe zăpadă: primul indicator «alte pericole» cu panou suplimentar"
+     ]
+    ],
+    [
+     "h",
+     "7.3 Capete de închidere"
+    ],
+    [
+     "p",
+     "Închiderea benzii de urgență peste 2 zile: diagonală de circa 50 m (planșa A de la 2 la 7 zile; planșa B peste 7 zile, cu lămpile stâlpilor în clipire sincronă și nu secvențială). Dacă închiderea e pentru lucrări, indicatorul «lucrări» e precedat la circa 100 m de un indicator compus de presemnalizare."
+    ],
+    [
+     "img",
+     "sch:EM_TEST_A"
+    ],
+    [
+     "img",
+     "sch:EM_TEST_B"
+    ],
+    [
+     "p",
+     "Închiderea benzilor de circulație și devierile după schemele anexate. Peste 7 zile cu muncitori neprotejați de New Jersey: remorcă fig. II 401 în zonă după primul cap (nu dacă banda închisă se redeschide pentru a elimina cozile). Devieri cu bifurcație: atenție maximă la sincronizarea luminilor secvențiale și la controale, mai ales noaptea. Reduceri de benzi și devieri de peste 7 zile cu muncitori: dispozitive de încetinire cu efect sonor înaintea capetelor, cu ordonanță."
+    ],
+    [
+     "h",
+     "7.4 Închiderea stațiilor de ieșire"
+    ],
+    [
+     "p",
+     "Înaintea ultimei ieșiri deschise se pune un indicator de cel puțin 135x200 cm cu numele stației închise și orele de închidere și redeschidere."
+    ],
+    [
+     "h",
+     "7.5 Protecția și iluminarea zonelor de lucru"
+    ],
+    [
+     "p",
+     "Muncitorii într-un punct limitat (rosturi, platformă, gropi) lucrează în spatele unui vehicul de cel puțin 180 q lestat la 160 q efective, cu girofaruri galbene și indicatorul fig. II 398, la cel mult 50 m de zona de lucru. Cu doar banda de urgență închisă și un vehicul care nu încape complet: cel puțin 60 q lestat la 50 q. Lestul nu trebuie să fie vrac sau periculos la impact. Între sfârșitul capului și zona de lucru lasă, dacă se poate, cel puțin 150 m, și nu te opri acolo. Noaptea zonele de lucru se iluminează: lumina trebuie să lumineze muncitorii și vehiculele fără să orbească traficul."
+    ],
+    [
+     "h",
+     "7.6 Controlul vitezei"
+    ],
+    [
+     "p",
+     "Reduceri de benzi sau devieri de peste 2 zile cu muncitori: disuasiv de viteză cu măsurător radar pe marginea dreaptă, în interiorul îngustărilor. În acord cu Poliția se pot folosi cabine mobile de control al vitezei, precedate de indicatorul «control electronic al vitezei»."
+    ],
+    [
+     "h",
+     "8. Șantiere mobile"
+    ],
+    [
+     "li",
+     [
+      "«în mișcare lentă»: lucru continuu, viteză constantă, muncitori pe jos doar ocazional; în acest caz toate vehiculele au cele 3 lumini fixe pe partea traficului",
+      "«în avansare»: lucru discontinuu sau cu muncitori pe jos; delimitare cu conuri de-a lungul marginii benzii ocupate; pentru lucrări pe marginea dreaptă se pot folosi luminile fixe ale vehiculelor, cu zona de lucru mereu între semnalul de protecție și vehiculul de lucru următor",
+      "vehicule de presemnalizare: camioane cu fig. II 400 sau fig. II 399/a; vehicule de protecție: camioane cu fig. II 401"
+     ]
+    ],
+    [
+     "p",
+     "Sala Radio actualizează panourile cu GPS-ul furnizat de ASPI, instalat și aprins pe primul vehicul de presemnalizare. Responsabilul comunică oricum intrarea pe autostradă, activarea și sfârșitul lucrului; cu GPS-ul defect anunță Responsabilul Tehnic și, dacă e autorizat, comunică pozițiile la telefon."
+    ],
+    [
+     "h",
+     "8.2 Vehicule de presemnalizare"
+    ],
+    [
+     "li",
+     [
+      "semnal mobil de presemnalizare fig. II 400 (bandă de urgență standard) cu 6 lumini secvențiale; presemnal fig. II 399/a (bandă de urgență îngustă) cu 5 lumini; steag electromecanic în colțul de sus spre trafic",
+      "lucrări pe benzile din stânga: steagul electromecanic oprit și luminile în clipire sincronă, nedirecțională",
+      "bandă de urgență standard: camion de cel puțin 60 q; bandă de urgență îngustă: cel puțin 35 q",
+      "vehiculul nu iese niciodată peste linia de margine dreaptă",
+      "primul vehicul pe banda de urgență are absorbant de impact omologat, dacă încape și e compatibil"
+     ]
+    ],
+    [
+     "h",
+     "8.3 Vehicule de protecție"
+    ],
+    [
+     "li",
+     [
+      "primul semnal de protecție: camion de cel puțin 180 q lestat la 160 q efective, cu absorbant de impact omologat când e pe o bandă de circulație",
+      "al doilea semnal de protecție (vehicule sau echipamente speciale): cel puțin 120 q lestat la 100 q efective, sau chiar vehiculul special dacă are cel puțin 180 q, sau 120 q cu absorbant de impact, cu fig. II 401 și lumini rotative",
+      "absorbanți de impact cu 6 lămpi LED chihlimbar jos",
+      "cu muncitori pe jos: 3 lumini LED fixe pe partea expusă, zi și noapte"
+     ]
+    ],
+    [
+     "h",
+     "8.4 Bandă de urgență lipsă pe porțiuni"
+    ],
+    [
+     "p",
+     "Se lucrează doar dacă semnalele de presemnalizare și de protecție se văd mereu între ele. Porțiuni scurte fără bandă de urgență (poduri, viaducte): vehiculele de presemnalizare se opresc înainte și așteaptă până când vehiculele de lucru și de protecție au trecut porțiunea, apoi refac schema. Întreruperi dese: nu se folosesc schemele doar pentru banda de urgență, ci cele care închid prima bandă de mers."
+    ],
+    [
+     "h",
+     "8.5 Șantiere mobile în tunel"
+    ],
+    [
+     "p",
+     "Cu bandă de urgență se folosesc schemele de drum deschis; semnalele săgeată/cruce arată benzile închise. Fără bandă de urgență doar schemele specifice: indicatoare fixe de limită de viteză și interzicerea depășirii înainte de intrare (repetate în interior peste 2.000 m), vehicule mereu vizibile între ele, toate vehiculele cu luminile LED aprinse pe partea spre trafic."
+    ],
+    [
+     "h",
+     "9. Lucrări pe benzile de decelerare și pe bretele"
+    ],
+    [
+     "p",
+     "Se pune un indicator de presemnalizare la începutul benzii de decelerare, repetat mai aproape de zona de lucru dacă vizibilitatea e slabă."
+    ],
+    [
+     "h",
+     "10. Acțiuni corective și sancțiuni"
+    ],
+    [
+     "li",
+     [
+      "suspendarea imediată a activităților",
+      "scoaterea șantierului",
+      "retragerea temporară sau definitivă a autorizațiilor, doar ale responsabililor sau ale întregii firme",
+      "înlocuirea personalului responsabil",
+      "refacerea semnalizării pe cheltuiala firmei",
+      "penalități contractuale",
+      "rezilierea contractului"
+     ]
+    ]
+   ]
   }
  }
 }

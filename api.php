@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -5352,10 +5352,34 @@ case 'fi_scheda':
     header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff'); echo $html; exit;
 
 case 'fi_domande':
-    // banca delle domande in una lingua (sola lettura: la risposta giusta è la prima)
-    str_richiedi('str_formazione'); $l = in_array($_GET['lingua'] ?? '', FI_LINGUE, true) ? $_GET['lingua'] : 'it'; $T = fi_testi($l);
-    json_out(['lingua' => $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0, 'argomenti' => $T['argomenti'], 'domande' => array_map(fn($k, $x) => ['id' => $k, 'argomento' => fi_argomento($k), 'testo' => $x[0], 'giusta' => $x[1], 'sbagliate' => [$x[2], $x[3]], 'spiegazione' => $x[4]] + fi_meta($k),
-        array_keys($T['domande']), $T['domande'])]);
+    // v207: banca delle domande (programma + modifiche del gestionale) in una lingua; lingue in cui ogni domanda è disponibile
+    str_richiedi('str_formazione'); $l = in_array($_GET['lingua'] ?? '', FI_LINGUE, true) ? $_GET['lingua'] : 'it'; $T = fi_testi($l); $B = fi_banca();
+    json_out(['lingua' => $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0, 'argomenti' => $T['argomenti'], 'aiChiave' => impostazione('fi_ai_chiave', '') !== '' ? 1 : 0,
+        'lingue' => fi_lingue_elenco(), 'immagini' => fi_immagini(),
+        'domande' => array_map(function ($k, $q) use ($l) { $x = fi_dom($k, $l); return ['id' => $k, 'argomento' => $q['arg'], 'testo' => $x[0], 'giusta' => $x[1], 'sbagliate' => [$x[2], $x[3]], 'spiegazione' => $x[4],
+            'liv' => $q['liv'], 'img' => $q['img'], 'attiva' => $q['attiva'], 'stato' => $q['stato'], 'lingue' => array_keys($q['t']), 'tradotta' => isset($q['t'][$l]) ? 1 : 0,
+            'modificato' => $q['modificato'] ? pr_locale($q['modificato'], 'Y-m-d H:i') : null, 'modificatoDa' => $q['modificatoDa']]; }, array_keys($B), $B)]);
+
+case 'fi_domanda':
+    // una domanda con i testi in tutte le lingue (per l'editor)
+    str_richiedi('str_formazione'); $id = (string)($_GET['id'] ?? ''); $q = fi_banca()[$id] ?? null; if (!$q) errore('Domanda non trovata.', 404);
+    json_out(['id' => $id, 'argomento' => $q['arg'], 'livello' => $q['liv'], 'img' => $q['img'], 'attiva' => $q['attiva'], 'stato' => $q['stato'], 'testi' => (object)$q['t']]);
+
+case 'fi_domanda_salva':
+    $u = str_richiedi('str_formazione', 'M'); $in = input(); $nuova = ($in['id'] ?? '') === ''; $id = fi_domanda_salva($in, $u['username']);
+    registra('fi_domanda_salva', ($nuova ? 'nuova ' : '') . "domanda $id"); json_out(['ok' => true, 'id' => $id, 'lingue' => array_keys(fi_banca()[$id]['t'])]);
+
+case 'fi_domanda_ripristina':
+    str_richiedi('str_formazione', 'M'); $id = (string)(input()['id'] ?? ''); $x = fi_domanda_ripristina($id); registra('fi_domanda_ripristina', "domanda $id: $x"); json_out(['ok' => true, 'esito' => $x]);
+
+case 'fi_traduci':
+    str_richiedi('str_formazione', 'M'); $in = input(); json_out(['ok' => true, 'testi' => (object)fi_traduci((array)($in['it'] ?? []), (array)($in['lingue'] ?? []))]);
+
+case 'fi_ai_chiave':
+    // chiave della traduzione automatica (cifrata nelle impostazioni; vuota = toglie)
+    $u = str_richiedi('str_formazione', 'M'); $k = trim((string)(input()['chiave'] ?? ''));
+    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['fi_ai_chiave', $k === '' ? '' : posta_cifra($k)]);
+    registra('fi_ai_chiave', $k === '' ? 'tolta' : 'impostata'); json_out(['ok' => true]);
 
 case 'fi_genera':
     // schede IGSA come documenti della gestione documentale (Sicurezza › Formazione interna), per committente e lingua

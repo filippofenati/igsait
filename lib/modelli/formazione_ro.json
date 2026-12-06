@@ -37,9 +37,11 @@
   "protezione": "Vehiculul de protecție",
   "notte": "Noapte, ceață și ploaie",
   "galleria": "Tuneluri, viaducte și mărfuri periculoase",
-  "piste": "Benzile de la barieră",
+  "piste": "Bariere de taxare și zone de servicii",
   "banchina": "Cosit și lucrări pe acostament",
-  "schemi": "Scheme de semnalizare"
+  "schemi": "Scheme de semnalizare",
+  "mobili": "Șantiere mobile",
+  "ordine": "Șantier în ordine: FOD, vehicule și supraveghere"
  },
  "schede": {
   "FI-01": {
@@ -76,7 +78,8 @@
     "Spune mereu unde ești: autostradă, cale, kilometru",
     "Anunță: sfârșit montare, început demontare, sfârșit demontare și drum liber",
     "Eveniment: tip, bandă, vehicule, răniți, cine este deja la fața locului",
-    "Radioul sau telefonul nu merg? Folosește stâlpul SOS"
+    "Radioul sau telefonul nu merg? Folosește stâlpul SOS",
+    "La scoatere confirmă că drumul este curat, fără obiecte uitate (FOD)"
    ],
    "no": [
     "Fără aprobarea Sălii Radio nu se montează și nu se scoate niciun indicator",
@@ -197,7 +200,8 @@
     "Un indicator pe rând, cu două mâini, partea reflectorizantă spre trafic",
     "Indicatoare mari: de două persoane",
     "Saci de lest imediat, doar pe suport",
-    "Conuri: urmează vehiculul pe jos în zona închisă, unul la circa 12 m"
+    "Conuri: urmează vehiculul pe jos în zona închisă, unul la circa 12 m",
+    "Primul indicator al capului de închidere: lângă banda de urgență dacă închizi banda de mers, lângă separator dacă închizi banda de depășire"
    ],
    "no": [
     "Niciodată cu spatele la trafic",
@@ -255,7 +259,8 @@
     "Modul A: vehiculul urmează echipa la circa 100 m, semnalizatorul cu 100 m mai în față",
     "Modul B: vehiculul se oprește cu 200 m înainte de primele lumini",
     "Lucrări într-un punct (gropi, rosturi, platformă): lucrează în spatele unui vehicul lestat de 180 q",
-    "Parchează vehiculele în zona închisă, ca să-i protejeze pe cei care lucrează"
+    "Parchează vehiculele în zona închisă, ca să-i protejeze pe cei care lucrează",
+    "Vehiculul de protecție la cel mult 50 m de zona de lucru; lasă cel puțin 150 m între capul de închidere și zona de lucru"
    ],
    "no": [
     "Nu lucra în fața vehiculului de protecție",
@@ -411,6 +416,65 @@
     ]
    ],
    "f": "Schema e harta ta: urmeaz-o indicator cu indicator."
+  },
+  "FI-14": {
+   "t": "Șantiere mobile",
+   "st": "Mișcare lentă și avansare: vehicule, lumini și distanțe",
+   "si": [
+    "Mișcare lentă: lucru continuu, de obicei nimeni pe jos",
+    "Avansare: lucru pe porțiuni, zonă delimitată cu conuri",
+    "Personal pe jos: în zonă, la circa 50 m după vehiculul de lucru, niciodată între parapet și vehicul",
+    "Primul vehicul de protecție: 180 q (160 efective) cu absorbant de impact",
+    "Vehicule cu personal pe jos: 3 lumini LED galbene fixe pe partea traficului, zi și noapte",
+    "Banda de urgență lipsește pe porțiuni: vehiculele de presemnalizare se opresc înainte și așteaptă"
+   ],
+   "no": [
+    "Vehiculul de presemnalizare nu iese niciodată peste linia de margine",
+    "Sub 60 km/h nu trece pe banda de depășire fără safety car"
+   ],
+   "n": [
+    [
+     "60 q",
+     "vehicul de presemnalizare (35 q cu bandă de urgență îngustă)"
+    ],
+    [
+     "180 q",
+     "primul vehicul de protecție"
+    ],
+    [
+     "50 m",
+     "personal pe jos după vehiculul de lucru"
+    ]
+   ],
+   "f": "În șantierul mobil fiecare vehicul are locul lui: dacă lipsește unul, schema nu mai protejează."
+  },
+  "FI-15": {
+   "t": "Șantier în ordine",
+   "st": "FOD, parcarea vehiculelor, supravegherea semnalizării",
+   "si": [
+    "Materiale în containere, în zone delimitate și stabile",
+    "La scoatere strânge tot: șuruburi, bucăți, baterii, ambalaje",
+    "Confirmă Sălii Radio că nu există FOD",
+    "Noaptea fără lucru: vehicule și materiale în afara drumului sau într-un refugiu închis",
+    "Supraveghează semnalizarea și refă-o imediat dacă o mașină o dărâmă",
+    "Indicatoare și conuri murdare sau deteriorate: curăță-le sau schimbă-le imediat"
+   ],
+   "no": [
+    "Nu pune nimic pe parapete, New Jersey, ziduri sau plase",
+    "Nu folosi biciclete sau mopede pe autostradă",
+    "Nicio întoarcere în U între căile de rulare"
+   ],
+   "n": [
+    [
+     "0",
+     "obiecte lăsate pe drum"
+    ],
+    [
+     "40 km/h",
+     "utilaje în deplasare"
+    ]
+   ],
+   "f": "Un șurub uitat azi e un accident mâine."
   }
  },
  "domande": {
@@ -1967,6 +2031,1588 @@
    "100 m",
    "500 m",
    "În schemă vehiculele de pe urgență sunt la 50 m; 100 m de primul vehicul de pe bandă, 500 m de avertizare."
+  ],
+  "mezzo21": [
+   "Înainte de a pleca de la sediu cu vehiculul, ce verifici?",
+   "Nivelurile, luminile, semnalizatoarele, anvelopele, frânele și avertizorul de mers înapoi",
+   "Doar carburantul",
+   "Nimic: verifică atelierul",
+   "IO 1.4.1: verificarea vehiculului înainte de folosire, inclusiv avertizorul de mers înapoi."
+  ],
+  "mezzo22": [
+   "Ești oprit pe banda de urgență ca să semnalizezi o coadă. Centura?",
+   "Rămâne pusă chiar și pe loc",
+   "O scot, oricum stau pe loc",
+   "Doar șoferul o ține",
+   "IO 1.4.2: centura mereu pusă, și în staționare pentru semnalizarea cozilor."
+  ],
+  "mezzo23": [
+   "Mers pe banda de urgență cu legitimația de autorizare: cum?",
+   "În interiorul liniei continue, cu viteză moderată, luminile aprinse, atent la vehicule oprite și pietoni",
+   "Viteză normală, banda e liberă",
+   "Și peste linie dacă trebuie",
+   "IO 1.4.3: doar în interiorul liniei continue, cu viteză moderată, cu panou și girofaruri aprinse."
+  ],
+  "mezzo24": [
+   "Mers înapoi pe banda de urgență cu trafic oprit și oameni coborâți din mașini: ce se poate face?",
+   "Să te preceadă la cel puțin 200 m un coleg cu steag, în legătură radio",
+   "Claxonezi și mergi",
+   "Mergi mai repede ca să termini",
+   "IO 1.4.4: cu trafic oprit, un operator cu steag merge înainte la 200 m."
+  ],
+  "mezzo25": [
+   "Mers înapoi pe banda de urgență: un vehicul intră pe bandă. Ce faci?",
+   "Mă opresc",
+   "Continui încet",
+   "Accelerez să ies mai repede",
+   "IO 1.4.4: oprire când vin alte vehicule sau sunt obstacole."
+  ],
+  "mezzo26": [
+   "Întoarcere pe platforma barierei cu legitimația: unde te poziționezi înainte să întorci?",
+   "Lângă marcajul care separă cele două sensuri, apoi trag pe dreapta pe sensul opus",
+   "În mijlocul platformei",
+   "În fața benzilor",
+   "IO 1.4.5: poziționare lângă separare, acorzi prioritate și tragi pe dreapta sensului opus."
+  ],
+  "mezzo27": [
+   "Trebuie să intri într-un șantier care închide banda de mers (2 benzi). Cum?",
+   "Semnalizator dreapta, banda de urgență și intrare după capul de închidere, verificând că nu te urmează nimeni",
+   "Din banda de depășire tăind capul de închidere",
+   "Mă opresc înainte de cap pe banda de mers",
+   "IO 1.4.6: se intră pe banda de urgență depășind capul, verificând că nu se atașează alt vehicul."
+  ],
+  "mezzo28": [
+   "Ieși dintr-un șantier pe banda de depășire: cum reintri în trafic?",
+   "Merg pe banda de depășire până nu vine nimeni, apoi semnalizator dreapta și intru",
+   "Trec imediat toate benzile spre dreapta",
+   "Ies cu spatele",
+   "IO 1.4.6 și 1.4.11: se iese pe marginea stângă și se intră când nu vine trafic, cu semnalizatorul dreapta."
+  ],
+  "mezzo29": [
+   "Șantier care închide toată calea, netransitabil: cum ieși?",
+   "Cu spatele pe banda de urgență dincolo de primul cap de închidere, apoi intru și merg spre trecerea între căi",
+   "Continui pe contrasens",
+   "Trec peste separator",
+   "IO 1.4.6: în șantierul netransitabil se iese cu spatele pe banda de urgență dincolo de primul cap."
+  ],
+  "mezzo30": [
+   "Vehiculul e oprit într-un refugiu. Ce arată cercul de pe roată?",
+   "Roțile trebuie virate spre parapet, spre exteriorul căii",
+   "Roțile trebuie să stea drepte",
+   "Roțile trebuie întoarse spre drum",
+   "IO 1.4.7: virează mereu roțile spre parapet sau marginea exterioară."
+  ],
+  "mezzo31": [
+   "Vehiculul oprit iese pe banda de mers. Ce faci?",
+   "Avertizez traficul cu steagul de la cel puțin 200 m",
+   "Aprind doar avariile",
+   "Nimic, e pentru puțin timp",
+   "IO 1.4.7: dacă vehiculul iese pe bandă, se semnalizează cu steagul de la cel puțin 200 m."
+  ],
+  "mezzo32": [
+   "Fără bandă de urgență trebuie să ții o coadă (nu e urgență). Unde te oprești?",
+   "În refugiul de urgență dinaintea evenimentului",
+   "Pe banda de mers",
+   "Pe separatorul central",
+   "IO 1.4.7: fără bandă de urgență și fără urgență, oprire în refugiul dinaintea evenimentului."
+  ],
+  "mezzo33": [
+   "Control de scurtă durată: unde te oprești, în ordinea preferinței?",
+   "Refugiu, apoi bandă de urgență, apoi marginea dreaptă doar dacă lipsesc ambele",
+   "Banda de urgență, apoi banda de mers",
+   "Oriunde, cu girofarul",
+   "IO 2.1: ordinea de preferință pentru activitățile scurte."
+  ],
+  "mezzo34": [
+   "Te oprești în refugiu pentru un control scurt: la ce distanță de punctul de lucru?",
+   "Circa 150-200 m",
+   "Peste 1 km",
+   "Exact în punct",
+   "IO 2.2.1: oprire în refugiu la 150-200 m de locul intervenției."
+  ],
+  "mezzo35": [
+   "Control pe banda de urgență de peste 20 de minute. La ce distanță de indicatorul lucrări se oprește vehiculul?",
+   "Circa 150 m",
+   "Circa 12 m",
+   "Circa 500 m",
+   "IO 2.2.2: după indicatorul lucrări, vehiculul se oprește la circa 150 m, la 50 m înainte de punctul de lucru."
+  ],
+  "mezzo36": [
+   "Control pe banda de urgență peste 20 de minute: unde pui conurile?",
+   "În spatele vehiculului, de-a lungul liniei continue, cam unul la 12 m",
+   "În fața vehiculului, pe banda de mers",
+   "Nu trebuie conuri",
+   "IO 2.2.2: conuri după vehicul, în interiorul liniei de margine, la circa 12 m."
+  ],
+  "mezzo37": [
+   "Control terminat: în ce ordine strângi conurile?",
+   "De la cel mai îndepărtat de vehicul, mergând contra traficului în banda de urgență",
+   "De la cel mai apropiat, mergând pe banda de mers",
+   "Le las altei echipe",
+   "IO 2.2.2: se strâng de la cel mai îndepărtat, mereu în banda de urgență."
+  ],
+  "mezzo38": [
+   "Cât poate sta maxim oprit un vehicul de serviciu pe banda de urgență?",
+   "3 ore",
+   "8 ore",
+   "Fără limită",
+   "IO 2.2.2: oprirea pe banda de urgență nu trebuie să depășească niciodată 3 ore."
+  ],
+  "mezzo39": [
+   "Controlul cere ambele mâini ocupate cu un instrument minute întregi. Ce trebuie?",
+   "Ceri dinainte intervenția echipei de drumuri pentru presemnalizare și protecție cu vehiculele lor",
+   "Doar atenție",
+   "Lucrezi mai repede",
+   "IO 2.2.3: activitățile cu concentrare sau mâini ocupate cer presemnalizare și protecție."
+  ],
+  "mezzo40": [
+   "Bretea de nod fără bandă de urgență: trebuie să faci un control. Ce trebuie?",
+   "Să ceri dinainte Direcției de Tronson protecția cu vehiculele echipei de drumuri",
+   "Te oprești pe bretea cu avariile",
+   "Îl faci pe jos fără să anunți",
+   "IO 2.2.4: cerere prealabilă obligatorie de presemnalizare și protecție."
+  ],
+  "mezzo41": [
+   "Lucru pe o bandă de taxare înainte de barieră: cât poate dura maxim oprirea?",
+   "20 de minute, cu semafoarele roșii aprinse",
+   "2 ore",
+   "Tot schimbul",
+   "IO 2.2.5: oprire scurtă, maxim 20 de minute, cu semaforul roșu de pe copertină și de bandă aprinse."
+  ],
+  "mezzo42": [
+   "Întoarcere de urgență «în doi timpi»: unde te oprești la jumătatea manevrei?",
+   "În trecerea dintre căi, paralel cu drumul, cu fața spre traficul celeilalte căi",
+   "Pe banda de depășire",
+   "În mijlocul căii opuse",
+   "IO 4.1.1: oprire completă în trecere, apoi pe banda de urgență când traficul e departe."
+  ],
+  "mezzo43": [
+   "Când e permis mersul pe contrasens?",
+   "Doar în urgență, cu trafic blocat, după autorizarea Sălii Radio, ținând dreapta",
+   "Când ești în întârziere",
+   "Mereu, cu girofarul",
+   "IO 4.1.2: contrasens doar dacă e indispensabil, cu trafic blocat și autorizarea CRI."
+  ],
+  "mezzo44": [
+   "Urgență pe drum fără bandă de urgență și refugiu la peste 500 m. La ce distanță de eveniment oprești vehiculul?",
+   "Circa 50 m, cu semnalizatorul cu steag la cel puțin 200 m",
+   "Chiar lângă eveniment",
+   "1 km înainte",
+   "IO 4.1.3: vehicul la circa 50 m de eveniment, steag la cel puțin 200 m."
+  ],
+  "mezzo45": [
+   "Înainte să cobori din vehicul în urgență, ce faci?",
+   "Mă uit în oglinzi la traficul care vine",
+   "Deschid imediat ușa",
+   "Scot centura și cobor pe stânga",
+   "IO 5.3.2.1: verifică traficul în oglinzi înainte de coborâre."
+  ],
+  "mezzo46": [
+   "Patrulatorul singur găsește un eveniment pe benzile de circulație (cu bandă de urgență). La ce distanță oprește?",
+   "Circa 200 m înainte, roțile virate dreapta, steagul automat pornit",
+   "Lângă eveniment",
+   "1 km înainte",
+   "IO 5.3.2.1: oprire la circa 200 m pe marginea dreaptă, apoi steagul automat."
+  ],
+  "mezzo47": [
+   "Operator singur: la ce viteză aproximativ pornește panoul cu mesaje variabile când se apropie de eveniment?",
+   "Circa 50 km/h",
+   "Circa 130 km/h",
+   "Doar oprit",
+   "IO 5.3.2.1: încetinește și, la circa 50 km/h, pornește panoul."
+  ],
+  "mezzo48": [
+   "Operator singur: ce ia cu el când coboară din vehicul?",
+   "Steag, stație radio portabilă și telefonul de bord",
+   "Doar telefonul",
+   "Nimic, stă lângă vehicul",
+   "IO 5.1 și 5.3.2.1: se coboară mereu cu steag, stație portabilă și telefon."
+  ],
+  "mezzo49": [
+   "Operator singur: poate face întreținere programată pe benzi?",
+   "Nu, niciodată",
+   "Da, dacă face repede",
+   "Da, noaptea",
+   "IO 5.1: operatorul singur nu face niciodată întreținere programată pe cale."
+  ],
+  "mezzo50": [
+   "Într-un tunel fără bandă de urgență e fum sau un lichid vărsat. Ce faci dacă ești afară?",
+   "Anunț Sala Radio și presemnalizez cu vehiculul, fără să intru",
+   "Intru să văd",
+   "Aștept în mijlocul căii",
+   "IO 5.3.2.3: cu risc de incendiu sau scurgere se presemnalizează fără a intra în tunel."
+  ],
+  "piedi18": [
+   "Pe jos pe banda de urgență cu un vehicul care te urmează: unde stai?",
+   "Pe marginea extremă dreaptă, la cel puțin 50 m în fața vehiculului, cu fața la trafic",
+   "Lângă vehicul",
+   "În spatele vehiculului",
+   "IO 1.4.9: precede mereu cu cel puțin 50 m vehiculul care urmează."
+  ],
+  "piedi19": [
+   "Înainte să te deplasezi pe jos de-a lungul căii, pe cine anunți?",
+   "Sala Radio, care pune evenimentul pe panouri",
+   "Pe nimeni",
+   "Doar colegul",
+   "IO 1.4.9: anunță CRI, care pune evenimentul pe panourile cu mesaje variabile."
+  ],
+  "piedi20": [
+   "Trebuie să mergi unde nu e bandă de urgență. Ce faci?",
+   "Vehiculul în refugiu, merg pe marginea extremă dreaptă sau după parapet, colegul semnalizează cu steagul din refugiu",
+   "Merg pe banda de mers",
+   "Merg pe separatorul central",
+   "IO 1.4.9: fără bandă de urgență se merge pe margine sau după parapet, cu presemnalizare de la al doilea operator."
+  ],
+  "piedi21": [
+   "Poduri și viaducte: când se poate merge pe jos?",
+   "Doar în interiorul unui șantier sau pe banda de urgență, cu presemnalizare",
+   "Mereu",
+   "Niciodată, nici în șantiere",
+   "IO 1.4.9.1: pe poduri, viaducte și tuneluri se merge doar în șantier sau pe banda de urgență."
+  ],
+  "piedi22": [
+   "Traversare cu 2 sau 3 benzi și bandă de urgență: vehiculul e la circa 50 m înainte de punctul de traversare. La ce distanță înaintea vehiculului e semnalizatorul cu steag?",
+   "Circa 150 m înaintea vehiculului",
+   "Lângă vehicul",
+   "Circa 1 km înainte",
+   "IO 1.4.9.2: vehiculul la circa 50 m de punct, semnalizatorul la circa 150 m înaintea vehiculului."
+  ],
+  "piedi23": [
+   "Trebuie să traversezi o cale cu 4 benzi. Cum?",
+   "Opresc vehiculul în siguranță și cer Sălii Radio Poliția sau o a doua echipă; traversez doar după încetinire sau după semnalizare",
+   "Traversez cu semnalizatorul cu steag",
+   "Alerg",
+   "IO 1.4.9.2: cu 4 benzi, fără bandă de urgență sau cu vizibilitate redusă e nevoie de safety car sau de reducerea benzilor."
+  ],
+  "piedi24": [
+   "Cât aștepți Poliția ca să traversezi, ce faci?",
+   "Un operator semnalizează cu steagul la cel puțin 200 m înainte de pericol",
+   "Nimic",
+   "Încep să traversez încet",
+   "IO 1.4.9.2: în așteptarea sprijinului se presemnalizează cu steagul la 200 m."
+  ],
+  "piedi25": [
+   "Montare: un coleg traversează cu indicatorul. Ce face cel care rămâne pe marginea dreaptă?",
+   "Semnalizează cu steagul la cel puțin 200 m uitându-se la trafic",
+   "Îl ajută ducând un sac",
+   "Se întoarce la vehicul",
+   "IO 3.3.1.2: operatorul de pe marginea dreaptă asistă traversarea cu steagul la 200 m."
+  ],
+  "piedi26": [
+   "Indicator dreptunghiular foarte mare de dus pe marginea stângă: cum?",
+   "În doi, ținut orizontal, amândoi cu fața la trafic, perpendicular pe cale",
+   "Singur, vertical, alergând",
+   "În doi, unul se uită înainte și unul înapoi",
+   "IO 3.3.1.2: indicatoarele mari în doi, orizontale contra vântului, amândoi cu fața la trafic."
+  ],
+  "piedi27": [
+   "Transportul unui indicator: ce parte arăți traficului?",
+   "Partea cu folia reflectorizantă",
+   "Spatele",
+   "Nu contează",
+   "IO 3.3.1.2: indicatoarele se poartă cu partea reflectorizantă spre trafic."
+  ],
+  "piedi28": [
+   "Cale cu 4 benzi: trebuie să duci un indicator pe marginea stângă. Ce faci mai întâi?",
+   "Închid mai întâi banda de mers",
+   "Traversez cele 4 benzi cu semnalizatorul",
+   "Îl arunc peste separator",
+   "IO 3.3.1.2: la 4 benzi se închide mai întâi banda de mers."
+  ],
+  "piedi29": [
+   "Zonă de servicii: trebuie să iei un obiect din mijlocul parcării. Unde pui căruciorul?",
+   "Cel puțin 5 m între vehiculele care vin și tine, iar tu lucrezi cu fața la ele",
+   "În spatele meu",
+   "Nu e nevoie",
+   "IO 9.1: echipamentul la cel puțin 5 m spre vehiculele care vin, lucrând cu fața la ele."
+  ],
+  "bandiera14": [
+   "Cum se mișcă steagul?",
+   "Orizontal, la înălțimea brâului, încet și regulat",
+   "Sus deasupra capului, repede",
+   "În jos, cu smucituri",
+   "IO 1.4.10: oscilare orizontală la brâu, fără mișcări bruște."
+  ],
+  "bandiera15": [
+   "Semnalizatorul cu steag anunță un obstacol pe cale. La ce distanță minimă de obstacol?",
+   "Cel puțin 200 m, în punctul cel mai vizibil",
+   "Circa 20 m",
+   "Lângă obstacol",
+   "IO 1.4.10: semnalizare la cel puțin 200 m și în punctul cu cea mai bună vizibilitate."
+  ],
+  "bandiera16": [
+   "Semnalizarea cu steagul durează peste 15-20 de minute. La ce distanță se pune săgeata luminoasă care acoperă semnalizatorul?",
+   "Circa 80 m",
+   "Circa 500 m",
+   "Circa 5 m",
+   "IO 1.4.10: după 15-20 de minute se instalează o săgeată luminoasă la circa 80 m."
+  ],
+  "bandiera17": [
+   "Semnalizatorii nu se văd între ei. Ce fac?",
+   "Rămân în legătură prin radio sau prin șeful de echipă",
+   "Se strigă",
+   "Nu mai semnalizează",
+   "IO 1.4.10: fără contact vizual se folosesc mijloace de comunicare."
+  ],
+  "bandiera18": [
+   "Coadă în față și niciun vehicul cu panou cu mesaje variabile. Cum avertizezi?",
+   "Cu steagul",
+   "Cu claxonul",
+   "Nu trebuie avertizat",
+   "IO 1.4.10: fără panou, cozile se semnalizează cu steagul."
+  ],
+  "bandiera19": [
+   "După presemnalizare, unde merge semnalizatorul?",
+   "Cât mai repede după semnalizarea montată, în afara zonelor expuse",
+   "Rămâne acolo până la sfârșitul schimbului",
+   "Se așază pe parapet",
+   "IO 1.4.10: presemnalizarea durează cât mai puțin, apoi se trece după semnalizare."
+  ],
+  "bandiera20": [
+   "La montarea indicatoarelor de presemnalizare, până când semnalizează cel cu steagul?",
+   "Până la terminarea ultimei traversări a căii",
+   "Până la primul indicator",
+   "Doar la capul de închidere",
+   "IO 3.3.1.3: se presemnalizează până la sfârșitul ultimei traversări."
+  ],
+  "bandiera21": [
+   "Drum fără bandă de urgență, montarea semnalizării. Unde stă semnalizatorul față de primul indicator?",
+   "Cel puțin 200 m înainte, pe marginea extremă dreaptă, urmând echipa pe jos",
+   "Pe banda de mers",
+   "După primul indicator",
+   "IO 3.3.1.3: semnalizatorul la cel puțin 200 m înainte, pe margine, fără să se aplece spre banda deschisă."
+  ],
+  "bandiera22": [
+   "Lucrări pe marginea dreaptă a unei bretele cu dublu sens. Ce trebuie?",
+   "Doi semnalizatori cu paletă roșie și verde, câte unul pe sens, coordonați",
+   "Un singur semnalizator",
+   "Nimic",
+   "IO 3.3.2: bretea bidirecțională: doi semnalizatori cu paletă verde/roșie care alternează sensurile."
+  ],
+  "bandiera23": [
+   "Semnalizatorul din imagine: ce face bine?",
+   "Stă cu fața la trafic și mișcă steagul orizontal la înălțimea brâului",
+   "Ține steagul nemișcat sus",
+   "Stă în mijlocul benzii",
+   "IO 1.4.10: cu fața la trafic, oscilare orizontală la brâu."
+  ],
+  "cri15": [
+   "Chemi Sala Radio prin stație. Ce faci înainte să vorbești?",
+   "Aleg canalul corect și aștept să fie liber, apoi mă prezint",
+   "Vorbesc imediat",
+   "Chem pe orice canal",
+   "IO 1.3: canalul corect, aștepți canalul liber, te prezinți și aștepți confirmarea."
+  ],
+  "cri16": [
+   "Cum îi spui Sălii Radio unde ești?",
+   "Codul autostrăzii, tronsonul, calea, kilometrul",
+   "«Lângă pod»",
+   "Numele satului cel mai apropiat",
+   "IO 1.3: autostradă, tronson, cale, kilometru."
+  ],
+  "cri17": [
+   "Raportezi un eveniment în tunel. Pe lângă tip și bandă, ce mai trebuie să spui?",
+   "Distanța evenimentului de la intrarea în tunel",
+   "Culoarea tunelului",
+   "Nimic în plus",
+   "IO 1.3: pentru un eveniment în tunel se spune distanța de la intrare."
+  ],
+  "cri18": [
+   "Ai terminat de vorbit cu Sala Radio. Ce faci?",
+   "Cer confirmarea că a înțeles tot",
+   "Închid imediat",
+   "Sun din nou peste o oră",
+   "IO 1.3: ceri operatorului confirmarea că a înțeles comunicarea."
+  ],
+  "cri19": [
+   "Stația și telefonul nu merg și nu e niciun stâlp SOS aproape. Alternativă?",
+   "Ieși la prima barieră și anunți personalul de taxare",
+   "Aștepți pe loc",
+   "Oprești un șofer",
+   "IO 1.3: în locul stâlpului SOS, ieși la prima barieră și anunți taxarea."
+  ],
+  "cri20": [
+   "Când ceri acordul Sălii Radio pentru un șantier programat?",
+   "Înainte de a intra pe autostradă și din nou, la fața locului, înainte de montare",
+   "Doar la sfârșitul lucrărilor",
+   "Doar dacă sunt cozi",
+   "IO 3.2.2: acord înainte de acces și înainte de montare, apoi la sfârșitul montării, începutul și sfârșitul scoaterii."
+  ],
+  "cri21": [
+   "Cerând acordul pentru montare, ce comunici Sălii Radio?",
+   "Locul, ora, lungimea, durata, tipul semnalizării, închiderile, firma, numărul SIV",
+   "Doar numele firmei",
+   "Doar numărul de înmatriculare",
+   "IO 3.2.2: toate informațiile șantierului programat."
+  ],
+  "cri22": [
+   "Sala Radio nu dă acordul. Poți începe montarea?",
+   "Nu, este strict interzis",
+   "Da, dacă șantierul era programat",
+   "Da, dacă șeful de echipă e de acord",
+   "IO 3.2.2: fără acordul CRI orice montare sau scoatere este interzisă."
+  ],
+  "cri23": [
+   "Șantierul nu va putea fi scos la ora autorizată. Ce trebuie să facă responsabilul?",
+   "Să anunțe imediat Sala Radio, să spună timpul estimat și să ceară prelungirea",
+   "Să scoată jumătate din indicatoare",
+   "Nimic, se scoate când se termină",
+   "IO 3.2.2: comunicare rapidă către CRI și cerere de prelungire."
+  ],
+  "cri24": [
+   "Șantier mobil cu GPS-ul vehiculului defect. Ce face responsabilul?",
+   "Anunță responsabilul tehnic și, dacă e autorizat, comunică telefonic Sălii Radio fiecare deplasare",
+   "Continuă fără să spună nimic",
+   "Suspendă șantierul fără să anunțe",
+   "IO 3.2.2 și Disciplinare 8.1: fără GPS pozițiile se comunică telefonic către CRI."
+  ],
+  "cri25": [
+   "La sfârșitul scoaterii, ce confirmi Sălii Radio?",
+   "Scoaterea completă, curățenia drumului și lipsa FOD",
+   "Doar ora",
+   "Nimic",
+   "IO 3.2.2 și Disciplinare 5.1.3: se confirmă și lipsa obiectelor uitate (FOD)."
+  ],
+  "cri26": [
+   "Groapă pe a doua bandă de astupat: ce ceri Sălii Radio?",
+   "Intervenția Poliției Rutiere cu safety car care să încetinească traficul",
+   "Nimic, o astup repede",
+   "Să închidă autostrada",
+   "IO 1.5: pentru a lucra pe a 2-a, a 3-a sau a 4-a bandă se cere safety car."
+  ],
+  "cri27": [
+   "Cale cu peste 3 benzi libere: câte vehicule trebuie pentru safety car?",
+   "Cel puțin două, dintre care unul al Poliției",
+   "Unul singur",
+   "Niciunul",
+   "IO 1.5: cu peste trei benzi libere cel puțin două vehicule, unul al Poliției."
+  ],
+  "cri28": [
+   "Safety car: la ce viteză maximă aduce traficul?",
+   "Niciodată peste 30 km/h, sau îl oprește câteva minute",
+   "60 km/h",
+   "90 km/h",
+   "IO 1.5: încetinire progresivă până la cel mult 30 km/h."
+  ],
+  "cri29": [
+   "Safety car în desfășurare: când începi să lucrezi?",
+   "După ce a trecut ultimul vehicul semnalat și un interval care garantează că nu mai vine nimeni",
+   "Imediat ce văd safety car",
+   "Înainte să ajungă",
+   "IO 1.5: se lucrează după ultimul vehicul semnalat și un interval potrivit."
+  ],
+  "cri30": [
+   "Unde trebuie să înceapă încetinirea safety car?",
+   "După ultimul punct de intrare (bariere, zone de servicii) dinaintea echipei",
+   "Înainte de o barieră",
+   "Oriunde",
+   "IO 1.5: dincolo de ultimul punct de intrare, dacă acestea nu au fost închise și controlate."
+  ],
+  "cri31": [
+   "Eveniment cu răniți: cine cheamă ajutoarele pe autostradă?",
+   "Sala Radio, pe care o anunți imediat",
+   "Primul șofer",
+   "Nimeni, se așteaptă",
+   "IO 1.3 și HSE: se anunță mereu CRI, care cheamă ajutoarele."
+  ],
+  "cri32": [
+   "Semnalizare de urgență: în cât timp se trece la semnalizarea completă dacă pericolul rămâne?",
+   "În câteva ore (maxim 6-8 ore)",
+   "După o săptămână",
+   "Niciodată",
+   "IO 4.2: urgență, apoi ușoară, apoi completă dacă urgența nu se rezolvă în 6-8 ore."
+  ],
+  "cri33": [
+   "În urgență, unde se pune semnalizarea ușoară de presemnalizare?",
+   "Doar pe marginea dreaptă",
+   "Doar pe stânga",
+   "În mijlocul căii",
+   "IO 4.2: semnalizarea ușoară de urgență doar pe marginea dreaptă."
+  ],
+  "cri34": [
+   "Echipă în urgență (cel puțin 2): la ce distanță de eveniment opriți vehiculul cu echipa?",
+   "Cel puțin 200 m înainte, pe banda de urgență",
+   "10 m înainte",
+   "După eveniment",
+   "IO 4.2: vehicul la cel puțin 200 m, unul semnalizează cu steagul și celălalt verifică evenimentul."
+  ],
+  "posa21": [
+   "Cele trei părți ale semnalizării unui șantier fix sunt:",
+   "Apropiere, poziție (capete de închidere și delimitare), sfârșit de restricție",
+   "Doar conuri și lumini",
+   "Indicatorul lucrări și atât",
+   "IO 3.3: semnalizare de apropiere, de poziție și de sfârșit de restricție."
+  ],
+  "posa22": [
+   "Câți operatori trebuie minim pentru a monta un șantier fix care închide o bandă de circulație?",
+   "4",
+   "2",
+   "1",
+   "IO 3.3.1: echipă tip de minim 4 operatori (3 doar pentru banda de urgență)."
+  ],
+  "posa23": [
+   "Poate face parte din echipa de montare un angajat nou în instruire?",
+   "Da, maxim unul",
+   "Da, chiar trei",
+   "Nu, niciodată",
+   "IO 3.3.1: echipa poate avea un singur operator în instruire."
+  ],
+  "posa24": [
+   "Închiderea benzii de mers: ce indicator al capului de închidere montezi primul?",
+   "Cel mai apropiat de banda de urgență",
+   "Cel mai apropiat de separator",
+   "Cel din mijlocul benzii",
+   "IO 3.3.1.3: pentru banda de mers se montează întâi indicatorul cel mai apropiat de banda de urgență."
+  ],
+  "posa25": [
+   "Închiderea benzii de depășire: ce indicator montezi primul?",
+   "Cel mai apropiat de separatorul central",
+   "Cel mai apropiat de banda de urgență",
+   "Ultimul din diagonală",
+   "IO 3.3.1.3: pentru depășire se montează întâi indicatorul cel mai apropiat de separator."
+  ],
+  "posa26": [
+   "Închiderea unei benzi centrale: ce indicator montezi primul?",
+   "Cel mai apropiat de limita benzii deja închise",
+   "Cel mai apropiat de banda de urgență",
+   "Oricare",
+   "IO 3.3.1.3: la benzile centrale se începe lângă banda deja închisă."
+  ],
+  "posa27": [
+   "Când se montează ultimul indicator care închide definitiv banda?",
+   "Când vehiculele sunt deja canalizate pe banda care rămâne deschisă",
+   "Primul",
+   "Când n-a trecut nimeni de o oră",
+   "IO 3.3.1.3: ultimul indicator se montează cu vehiculele deja canalizate."
+  ],
+  "posa28": [
+   "La descărcarea din vehicul: din ce parte iei indicatoarele?",
+   "Din partea dreaptă sau din spatele vehiculului",
+   "Din partea stângă",
+   "De sus, stând pe bena spre trafic",
+   "IO 3.3.1.1: în afara zonelor protejate semnalizarea se ia doar din dreapta sau din spate."
+  ],
+  "posa29": [
+   "Luarea semnalizării din vehicul: comportamentul din imagine e corect?",
+   "Da: lucrează pe partea dreaptă fără să intre pe bandă",
+   "Nu: trebuie să stea pe partea traficului",
+   "Nu: trebuie să descarce pe banda de mers",
+   "IO fig. 22 (b): comportament corect, pe partea neexpusă."
+  ],
+  "posa30": [
+   "Luarea semnalizării din vehicul: comportamentul din imagine e corect?",
+   "Nu: operatorii stau pe partea traficului, pe banda de mers",
+   "Da, e corect",
+   "Da, dacă semnalizatorul e la 200 m",
+   "IO fig. 22 (c): comportament greșit, nu se intră pe banda de mers."
+  ],
+  "posa31": [
+   "Luarea indicatoarelor din spatele vehiculului: e corect?",
+   "Da: ia indicatoarele din spate rămânând în banda de urgență",
+   "Nu: indicatoarele se iau doar din stânga",
+   "Nu: trebuie să urce pe benă",
+   "IO fig. 22 (d): comportament corect."
+  ],
+  "posa32": [
+   "Comportamentul din imagine e corect?",
+   "Nu: operatorul iese peste vehicul, spre trafic",
+   "Da, e cel mai rapid",
+   "Da, dacă are cască",
+   "IO fig. 22 (e): comportament greșit, nu ieși peste linia de delimitare."
+  ],
+  "posa33": [
+   "La descărcare, te poți sprijini de parapet?",
+   "Nu, nu sta în echilibru pe parapet",
+   "Da, ca să stau mai stabil",
+   "Da, dar doar ziua",
+   "IO 3.3.1.1: nu sta în echilibru pe parapet."
+  ],
+  "posa34": [
+   "Cum se încarcă semnalizarea în vehicul?",
+   "În ordinea montării și pe partea de unde va fi luată",
+   "La întâmplare, ca să fie repede",
+   "Indicatoarele mari deasupra tuturor",
+   "IO 3.3.1.1: încărcare în ordinea montării și pe partea de luare."
+  ],
+  "posa35": [
+   "Cale cu 3 benzi, se închide prima din dreapta. Cum eviți traversarea?",
+   "Întărind presemnalizarea pe marginea dreaptă, cum prevăd schemele din Disciplinare",
+   "Punând toate indicatoarele în stânga",
+   "Fără presemnalizare",
+   "IO 3.3.1.3: pentru prima bandă din dreapta se poate dubla presemnalizarea în dreapta."
+  ],
+  "posa36": [
+   "Trafic intens, montarea în stânga e grea. Ce poate decide șeful de echipă?",
+   "Montezi totul în dreapta, închizi banda și traversezi apoi spre marginea stângă, cu traficul reglat cu steagul",
+   "Renunți la semnalizarea din stânga",
+   "Traversezi oricum în fugă",
+   "IO 3.3.1.3: alternativ se dublează în dreapta și se traversează după închidere."
+  ],
+  "posa37": [
+   "Deviere pe calea opusă: cum stau indicatoarele capului de deviere înainte de activare?",
+   "Din profil, nevăzute de trafic, în zona deja închisă",
+   "Deja întoarse spre trafic",
+   "Încă în vehicul",
+   "IO 3.3.1.3: indicatoarele de deviere stau din profil până la activare."
+  ],
+  "posa38": [
+   "Pentru activarea devierii pe calea opusă, ce se face mai întâi?",
+   "Se încetinește traficul cu un safety car autorizat de Poliție",
+   "Se închide brusc cu conuri",
+   "Nimic, se întoarce indicatorul",
+   "IO 3.3.1.3: încetinire cu safety car înainte de activarea capului de deviere."
+  ],
+  "posa39": [
+   "Conuri: câți oameni rămân în vehicul când intră pe banda de depășire închisă?",
+   "Doar șoferul",
+   "Toată echipa",
+   "Nimeni, se împinge",
+   "IO 3.3.1.4: traversarea și intrarea pe depășirea închisă se fac doar cu șoferul la bord."
+  ],
+  "posa40": [
+   "Montarea conurilor: comportamentul din imagine e corect?",
+   "Da: urmează vehiculul pe jos în zona închisă",
+   "Nu: trebuie să stea pe benă",
+   "Nu: trebuie să meargă pe banda deschisă",
+   "IO fig. 58: comportament corect."
+  ],
+  "posa41": [
+   "Montarea conurilor: comportamentul din imagine e corect?",
+   "Nu: operatorul se apleacă din vehicul spre trafic",
+   "Da, e mai rapid",
+   "Da, dacă vehiculul merge încet",
+   "IO fig. 59: comportament greșit."
+  ],
+  "posa42": [
+   "Saci de lestare: ce este interzis?",
+   "Să folosești blocuri de beton, bare sau alte obiecte rigide",
+   "Să-i pui pe capră",
+   "Să-i pui imediat",
+   "Disciplinare 6.1: doar saci cu nisip, niciodată elemente rigide periculoase la impact."
+  ],
+  "posa43": [
+   "Indicatorul abia montat nu are încă sac. Ce faci?",
+   "Stau lângă el până e lestat",
+   "Merg să iau următorul indicator",
+   "Îl las, nu bate vântul",
+   "IO 3.3.1.10: supraveghează indicatoarele până la lestare."
+  ],
+  "posa44": [
+   "La ce înălțime minimă de la sol e marginea de jos a indicatoarelor pe capră?",
+   "60 cm",
+   "10 cm",
+   "2 m",
+   "Disciplinare 6.1: marginea de jos la cel puțin 60 cm de sol (cu excepții)."
+  ],
+  "posa45": [
+   "Șantier de peste 2 zile: cu ce se delimitează în loc de conuri?",
+   "Delineatori flexibili ancorați în pavaj",
+   "Conuri mai mari",
+   "Bandă roșu-albă",
+   "Disciplinare 6.1: peste 2 zile delineatori flexibili omologați."
+  ],
+  "posa46": [
+   "Deviere pe porțiuni cu tuneluri sau fără bandă de urgență: conuri sau delineatori?",
+   "Mereu delineatori flexibili, oricare durată (conuri doar în urgență)",
+   "Conuri, dacă e scurt",
+   "Nu contează",
+   "Disciplinare 6.1: delineatori obligatorii pentru devieri în tunel sau fără bandă de urgență."
+  ],
+  "posa47": [
+   "Circulație în dublu sens pentru o deviere de peste 7 zile: la ce distanță delineatorii?",
+   "6 m",
+   "12 m",
+   "24 m",
+   "Disciplinare 7.2: pe porțiunea cu dublu sens distanța scade la 6 m peste 7 zile."
+  ],
+  "posa48": [
+   "Linii galbene temporare: cât pot ieși din pavaj?",
+   "Maxim 5 mm și trebuie să fie antiderapante",
+   "2 cm",
+   "Nu există limite",
+   "Disciplinare 6.1: peste 7 zile marcaje temporare antiderapante, max 5 mm."
+  ],
+  "posa49": [
+   "Indicatoarele permanente în contradicție cu șantierul: ce se face?",
+   "Se acoperă cu panouri sau prelate închise la culoare, bine fixate",
+   "Se lasă",
+   "Se scot de pe stâlp",
+   "Disciplinare 6.2: acoperire cu materiale negre sau gri închis, ancorate."
+  ],
+  "posa50": [
+   "Capul de închidere al unui șantier lângă un viaduct: unde îl pui?",
+   "Dacă se poate înainte de viaduct",
+   "Pe viaduct",
+   "Imediat după viaduct",
+   "IO 3.3.1.3: lângă viaducte, dacă se poate, capetele se pun înainte."
+  ],
+  "rimozione15": [
+   "Scoaterea: de unde se începe?",
+   "De la sfârșitul șantierului, mergând înapoi spre capul de închidere",
+   "De la primul indicator de presemnalizare",
+   "Din mijlocul șantierului",
+   "IO 3.3.1.12: ordine inversă montării, se pleacă de la sfârșitul șantierului."
+  ],
+  "rimozione16": [
+   "Scoatere cu bandă de urgență: când iese vehiculul de pe banda închisă?",
+   "Ajuns la capul de închidere, după scoaterea luminilor secvențiale, trece pe banda de urgență înainte de a strânge indicatoarele capului",
+   "Chiar la început",
+   "După ce a scos capul",
+   "IO 3.3.1.12: vehiculul trece pe banda de urgență înainte de a strânge indicatoarele capului."
+  ],
+  "rimozione17": [
+   "Scoatere fără bandă de urgență: capul de închidere se scoate...",
+   "Cu vehiculul încă pe banda închisă, apoi presemnalizarea se scoate în sensul traficului",
+   "După ce s-a scos presemnalizarea",
+   "Cu vehiculul pe banda deschisă",
+   "IO 3.3.1.12: se evită slalomul dintre vehicul și cap și patru traversări."
+  ],
+  "rimozione18": [
+   "De la scoaterea capului de închidere, cine presemnalizează?",
+   "Un semnalizator cu steag la 200 m și un vehicul suplimentar",
+   "Nimeni",
+   "Doar avariile vehiculului",
+   "IO 3.3.1.12: semnalizator la cel puțin 200 m și vehicul suplimentar."
+  ],
+  "rimozione19": [
+   "Dacă trebuie semnalizare temporară nouă, când o montezi?",
+   "După ce ai scos-o pe cea veche",
+   "Înainte de a o scoate pe cea veche",
+   "În același timp",
+   "IO 3.3.1.12: noua semnalizare se pune după scoaterea celei precedente."
+  ],
+  "rimozione20": [
+   "Mers înapoi pe banda de urgență la scoatere: cum conduci?",
+   "Ținând strict dreapta, încet, văzând mereu operatorul",
+   "În mijlocul benzii",
+   "Repede, ca să termin",
+   "IO 3.3.1.12: mers înapoi pe banda de urgență ținând strict dreapta."
+  ],
+  "rimozione21": [
+   "Reconfigurarea șantierului: înainte de a redeschide o bandă ce verifică responsabilul?",
+   "Lipsa FOD, a operatorilor și a vehiculelor pe banda de redeschis",
+   "Doar că sunt conurile drepte",
+   "Nimic",
+   "Disciplinare 5.1.3: la reconfigurare se verifică și lipsa operatorilor și vehiculelor."
+  ],
+  "rimozione22": [
+   "Șantier în tunel: înainte de redeschidere, ce se curăță pe lângă cale?",
+   "Trotuare, șanțuri, rigole și by-pass-uri",
+   "Doar banda",
+   "Nimic",
+   "Disciplinare 5.1.3: în tunel se curăță și trotuare, rigole și by-pass-uri."
+  ],
+  "rimozione23": [
+   "Vehiculul de scoatere are 40 de chintale: ce trebuie să aibă?",
+   "Cameră spate și avertizor de mers înapoi",
+   "Doar claxonul",
+   "Nimic special",
+   "Disciplinare cap. 4: cameră spate pe vehiculele de 35 q și peste folosite la montare și scoatere."
+  ],
+  "rimozione24": [
+   "Scoaterea unui șantier pe banda de depășire fără bandă de urgență: mersul înapoi e prea periculos. Alternativă?",
+   "Scoți presemnalizarea în sensul traficului cu presemnalizare potrivită",
+   "Lași indicatoarele",
+   "Faci întoarcere în U",
+   "IO Secțiunea C: unde mersul înapoi e periculos, presemnalizarea se scoate în sensul traficului."
+  ],
+  "rimozione25": [
+   "Personalul Direcției de Tronson găsește un șantier montat greșit. Ce trebuie să facă firma?",
+   "Să-l scoată sau să-l corecteze imediat cum i se spune",
+   "Să aștepte sfârșitul lucrărilor",
+   "Nimic",
+   "IO 3.2.2: operatorii trebuie să scoată rapid șantierele neconforme."
+  ],
+  "rimozione26": [
+   "Scoaterea presemnalizării din dreapta cu bandă de urgență îngustă: unde stă vehiculul suplimentar?",
+   "În refugiul imediat dinaintea punctului, cu toate dispozitivele aprinse",
+   "Pe banda de mers",
+   "După echipă",
+   "IO Secțiunea B: fără bandă de urgență vehiculul suplimentar stă în refugiul din amonte."
+  ],
+  "protezione22": [
+   "Lucrări punctuale (rosturi, gropi): la ce distanță maximă de zona de lucru stă vehiculul de protecție de 180 q?",
+   "Nu mai mult de 50 m",
+   "Cel puțin 500 m",
+   "Exact 12 m",
+   "Disciplinare 7.5: vehicul de protecție la cel mult 50 m de zona de lucru."
+  ],
+  "protezione23": [
+   "Ce distanță de siguranță e bine să lași între sfârșitul racordului oblic și zona de lucru?",
+   "Cel puțin 150 m, dacă se poate",
+   "Niciuna, se lucrează imediat după cap",
+   "5 m",
+   "Disciplinare 7.5: spațiu de siguranță de cel puțin 150 m."
+  ],
+  "protezione24": [
+   "Cu ce se lestează vehiculul de protecție?",
+   "Material care nu e vrac și nu devine periculos la impact",
+   "Nisip vrac în benă",
+   "Paleți stivuiți nelegați",
+   "Disciplinare 7.5: lest nevrac, conform art. 164 din Codul rutier."
+  ],
+  "protezione25": [
+   "Închiderea doar a benzii de urgență: unde stă vehiculul suplimentar?",
+   "Circa 50 m înainte de punctul primului indicator de apropiere, cu semnalizatorul cel puțin 150 m mai în față",
+   "Pe banda de mers",
+   "După capul de închidere",
+   "IO 3.3.1.3: vehicul la circa 50 m de primul indicator, semnalizator cu cel puțin 150 m înainte."
+  ],
+  "protezione26": [
+   "Modul A: cât de departe e semnalizatorul de echipa de semnalizare?",
+   "Cel puțin 200 m (100 m dincolo de vehiculul suplimentar)",
+   "50 m",
+   "Lângă echipă",
+   "IO 3.3.1.3: vehicul la circa 100 m de echipă, semnalizator cu cel puțin 100 m mai în față."
+  ],
+  "protezione27": [
+   "Fără bandă de urgență, unde se oprește vehiculul suplimentar la montare?",
+   "În refugiul imediat dinaintea primului indicator, apoi urmează echipa oprindu-se în refugiile următoare",
+   "Pe banda de mers lângă echipă",
+   "Nu se folosește",
+   "IO 3.3.1.3: fără bandă de urgență vehiculul suplimentar se oprește în refugii."
+  ],
+  "protezione28": [
+   "După montare, unde parchezi vehiculele de serviciu?",
+   "În zona delimitată, ca să-i protejeze pe cei care lucrează",
+   "Afară, pe banda de urgență deschisă",
+   "În fața capului de închidere",
+   "IO 3.3.1.11: vehiculele se parchează în zona delimitată pentru protecția operatorilor."
+  ],
+  "protezione29": [
+   "Închidere de bandă fără bandă de urgență: unde ții vehiculul cât montezi capul?",
+   "Circa 100 m înainte de îngustare, ca să nu creezi alt blocaj",
+   "Chiar pe cap",
+   "Pe banda deschisă lângă indicatoare",
+   "IO 3.3.1.3: vehicul la circa 100 m înaintea îngustării."
+  ],
+  "protezione30": [
+   "Șantier de peste 7 zile cu închidere de bandă și muncitori neprotejați de New Jersey: ce se pune după primul cap?",
+   "Remorca cu semnalul mobil de protecție (fig. II 401)",
+   "Încă un con",
+   "Nimic",
+   "Disciplinare 7.3: remorca fig. II 401 în zona delimitată după primul cap."
+  ],
+  "protezione31": [
+   "Reducere sau deviere de peste 7 zile cu personal la lucru: ce se instalează la apropierea de capete?",
+   "Sisteme de încetinire cu efect sonor, cu ordonanță",
+   "Limitatoare de viteză din beton",
+   "Nimic",
+   "Disciplinare 7.3: sisteme de încetinire cu efect sonor."
+  ],
+  "protezione32": [
+   "Reducere sau deviere de peste 2 zile cu personal la lucru: ce dispozitiv pentru viteză?",
+   "Un disuasiv cu măsurător radar pe marginea dreaptă",
+   "Un radar fix",
+   "Niciunul",
+   "Disciplinare 7.6: instalație disuasivă cu măsurare radar a vitezei."
+  ],
+  "notte15": [
+   "Ce clasă de folie trebuie să aibă indicatoarele de șantier?",
+   "Microprismatică clasa 2 superioară",
+   "Folie normală nereflectorizantă",
+   "Vopsea galbenă",
+   "Disciplinare 6.1: folie retroreflectorizantă microprismatică clasa 2 superioară."
+  ],
+  "notte16": [
+   "Lămpile indicatoarelor: unde se montează?",
+   "Deasupra indicatorului, fără să-i acopere fața",
+   "În fața indicatorului",
+   "Pe jos lângă capră",
+   "Disciplinare 6.1: lămpi pe axa verticală și deasupra indicatorului."
+  ],
+  "notte17": [
+   "Șantier de peste 7 zile: cum reduci schimbarea bateriilor luminilor?",
+   "Baterii mai mari, panouri solare sau legare la rețea",
+   "Stingând luminile ziua",
+   "Nu se poate",
+   "Disciplinare 6.2: soluții pentru a reduce frecvența schimbării bateriilor."
+  ],
+  "notte18": [
+   "Noaptea, o lampă a capului de închidere s-a stins. Cine trebuie să observe și s-o schimbe?",
+   "Firma, prin supravegherea schemelor montate",
+   "Poliția",
+   "Nimeni până dimineață",
+   "Disciplinare 6.2: supraveghere continuă a firmei, și în pauzele lucrărilor."
+  ],
+  "notte19": [
+   "Vizibilitatea scade sub 100 m cât lucrezi. Ce faci?",
+   "Suspend și scot șantierul și semnalizarea, anunțând Sala Radio",
+   "Continui cu luminile aprinse",
+   "Aprind procioarele și continui",
+   "IO 3 și secțiunile A/B/C: sub 100 m vizibilitate activitățile se suspendă."
+  ],
+  "notte20": [
+   "Când se poate lucra și cu ceață sau ploaie sub 100 m?",
+   "Doar pentru intervenții care nu se pot amâna, recunoscute de Direcția de Tronson",
+   "Când firma se grăbește",
+   "Niciodată, în niciun caz",
+   "IO cap. 3: interdicția nu se aplică intervențiilor urgente pentru un pericol mai grav."
+  ],
+  "notte21": [
+   "Indicatorul «lucrări» al unui șantier: ce lumină are?",
+   "Roșie fixă",
+   "Verde",
+   "Albă intermitentă",
+   "Disciplinare 6.1: lămpi roșii fixe pentru «lucrări» și «barieră normală»."
+  ],
+  "notte22": [
+   "Ce culoare au luminile capetelor de închidere (instalații secvențiale)?",
+   "Galbene",
+   "Albastre",
+   "Roșii fixe",
+   "Disciplinare 6.1: lămpi galbene pentru instalațiile secvențiale."
+  ],
+  "galleria17": [
+   "Oprire în tunel pentru o lucrare neurgentă: unde?",
+   "Doar în interiorul unui șantier, al unui refugiu sau pe banda de urgență",
+   "Pe banda de mers cu avariile",
+   "La intrare",
+   "IO 1.4.7.1: în tunel te oprești doar în șantiere, refugii sau benzi de urgență."
+  ],
+  "galleria18": [
+   "Trecere pe jos pe un viaduct fără loc pentru semnalizator și vehicul. Ce se face?",
+   "Se face temporar șantier pe porțiune",
+   "Se trece în fugă",
+   "Se trece noaptea",
+   "IO 1.4.9.1: fără zone sigure pentru semnalizator și vehicul se montează un șantier temporar."
+  ],
+  "galleria19": [
+   "Pe jos în tunel în același sens cu traficul: cine ține lampa galbenă?",
+   "Ultimul din șir",
+   "Primul",
+   "Nimeni",
+   "IO 1.4.9.1: primul dacă se merge contra traficului, ultimul dacă se merge în același sens."
+  ],
+  "galleria20": [
+   "Tunel fără bandă de urgență, trafic neîncetinit: trebuie să intervii la un eveniment. Ce ceri?",
+   "O a doua echipă sau Poliția pentru safety car, presemnalizând înainte de intrare",
+   "Nimic, intri singur",
+   "Să închidă autostrada o zi",
+   "IO 4.1.4: fără trafic încetinit e nevoie de a doua echipă sau safety car."
+  ],
+  "galleria21": [
+   "În urgență, când se poate merge pe jos în tunel fără șantier și fără bandă de urgență?",
+   "Doar cu trafic încetinit sau oprit",
+   "Mereu",
+   "Niciodată",
+   "IO 4.1.5: în urgență, pe jos în tunel doar cu trafic încetinit sau oprit."
+  ],
+  "galleria22": [
+   "Ești în tunel și izbucnește un incendiu. Cum ieși pe jos?",
+   "Pe margine, urmând indicațiile de evacuare sau contra sensului traficului",
+   "Alerg spre fum",
+   "Rămân în vehicul cu geamurile închise",
+   "IO 5.3.2.3: se coboară pe partea opusă traficului și se iese urmând indicațiile."
+  ],
+  "galleria23": [
+   "Panou portocaliu 33 / 1203. Ce înseamnă 33?",
+   "Lichid foarte inflamabil",
+   "Gaz toxic",
+   "Substanță corozivă",
+   "IO 9.2.3: 33 = lichid foarte inflamabil; 1203 = benzină."
+  ],
+  "galleria24": [
+   "În numărul de pericol (Kemler), cifra 8 indică:",
+   "Corozivitatea",
+   "Radioactivitatea",
+   "Gazul",
+   "IO 9.2.3.1: 8 = corozivitate."
+  ],
+  "galleria25": [
+   "În numărul de pericol, cifra 6 indică:",
+   "Toxicitate sau pericol de infecție",
+   "Inflamabilitate",
+   "Gaz sub presiune",
+   "IO 9.2.3.1: 6 = toxicitate sau pericol de infecție."
+  ],
+  "galleria26": [
+   "Număr de pericol 336. Ce substanță este?",
+   "Lichid foarte inflamabil și toxic",
+   "Gaz nepericulos",
+   "Material radioactiv",
+   "IO 9.2.3.1: cifra dublată întărește pericolul (33), 6 adaugă toxicitatea."
+  ],
+  "galleria27": [
+   "Număr de pericol 80. Ce înseamnă 0?",
+   "Că pericolul e arătat de o singură cifră (aici: coroziv)",
+   "Că nu e periculos",
+   "Că e gol",
+   "IO 9.2.3.1: când ajunge o cifră se adaugă un zero."
+  ],
+  "galleria28": [
+   "Cisternă goală dar necurățată: panourile portocalii?",
+   "Rămân obligatorii",
+   "Se scot",
+   "Se întorc",
+   "IO 9.2.3: obligația e valabilă și pentru cisternele goale necurățate."
+  ],
+  "galleria29": [
+   "Clasa 3 a mărfurilor periculoase se referă la:",
+   "Lichide inflamabile",
+   "Explozivi",
+   "Materiale radioactive",
+   "IO 9.2.1: clasa 3 = lichide inflamabile."
+  ],
+  "galleria30": [
+   "Clasa 2 a mărfurilor periculoase se referă la:",
+   "Gaze",
+   "Lichide corozive",
+   "Substanțe infecțioase",
+   "IO 9.2.1: clasa 2 = gaze."
+  ],
+  "dpi16": [
+   "Cine plătește, curăță și înlocuiește EIP-urile deteriorate?",
+   "Angajatorul; muncitorul le folosește bine și anunță problemele șefului de echipă",
+   "Muncitorul",
+   "Beneficiarul",
+   "IO 1.2: furnizarea, curățarea și înlocuirea sunt în sarcina angajatorului."
+  ],
+  "dpi17": [
+   "Pe lângă cele 4 EIP de bază, ce alte trebuie să porți?",
+   "Cele prevăzute de documentele de evaluare a riscurilor (DVR, POS, PSC, DUVRI)",
+   "Niciun altul",
+   "Cele care îți plac",
+   "IO 1.2: orice alt EIP prevăzut de documentele de evaluare a riscurilor."
+  ],
+  "dpi18": [
+   "Zonă de servicii, strângerea gunoiului pe jos. EIP minime?",
+   "Vizibilitate ridicată clasa 3 și încălțăminte de protecție",
+   "Niciunul, nu e autostradă",
+   "Doar vesta",
+   "IO 9.1: în dependințele de serviciu cel puțin vizibilitate ridicată clasa 3 și încălțăminte."
+  ],
+  "dpi19": [
+   "Zonă de servicii, repararea unei borduri. Ce mai trebuie?",
+   "Cască și ochelari sau vizor, pe lângă EIP-urile activității",
+   "Doar mănuși",
+   "Nimic în plus",
+   "IO 9.1: pentru întreținere și reparații și cască și ochelari."
+  ],
+  "dpi20": [
+   "Ce trebuie să ai la tine înainte de a pleca de la sediu pentru un control pe drum?",
+   "Indicațiile operative, legitimația de autorizare a manevrelor și dotarea vehiculului verificată",
+   "Doar telefonul",
+   "Doar cheile",
+   "IO 2.1.2: indicații, autorizare manevre, kit complet al vehiculului."
+  ],
+  "dpi21": [
+   "Kitul de siguranță al vehiculului pentru controale scurte: ce conține?",
+   "Steag, indicator lucrări portabil, 5 conuri de 30 cm, panou trecere obligatorie",
+   "Doar un triunghi",
+   "Un stingător și atât",
+   "IO 2.1.1: kit cu steag, indicator lucrări, 5 conuri și panou fig. II 398."
+  ],
+  "dpi22": [
+   "Ce permite legitimația de autorizare a manevrelor?",
+   "Manevrele în derogare de la Cod: oprire, mers și mers înapoi pe banda de urgență, întoarcere, traversare pe jos",
+   "Să conduci orice vehicul",
+   "Intrare gratuită pe autostradă",
+   "IO 1.1: lista manevrelor permise cu legitimația."
+  ],
+  "dpi23": [
+   "Un operator al firmei are comportamente periculoase față de Indicațiile operative. Ce riscă?",
+   "Suspendarea sau retragerea legitimației de autorizare a manevrelor",
+   "Nimic",
+   "Doar o atenționare verbală",
+   "IO 1.1.1: suspendarea sau retragerea legitimației."
+  ],
+  "mobili01": [
+   "Șantier «în mișcare lentă»: ce îl caracterizează?",
+   "Lucru continuu cu viteză constantă, de obicei nimeni pe jos",
+   "Lucrări oprite o jumătate de zi",
+   "Doar lucrări în tunel",
+   "Disciplinare 8: mișcarea lentă e pentru lucrări continue, personal pe jos doar ocazional."
+  ],
+  "mobili02": [
+   "Șantier «în avansare»: ce îl caracterizează?",
+   "Lucrări discontinue, și cu personal pe jos, cu zona delimitată de conuri",
+   "Niciodată personal pe jos",
+   "Este un șantier fix",
+   "Disciplinare 8: avansarea e pentru lucrări discontinue și cu personal pe jos."
+  ],
+  "mobili03": [
+   "Un șantier este «fix» dacă...",
+   "Nu se mută cel puțin o jumătate de zi",
+   "Durează mai puțin de o oră",
+   "Are peste 10 conuri",
+   "IO cap. 3: fix dacă nu se mută cel puțin o jumătate de zi."
+  ],
+  "mobili04": [
+   "În șantierul mobil, ce se înțelege prin «vehicul de protecție»?",
+   "Camionul cu semnalul mobil de protecție (fig. II 401)",
+   "Vehiculul cu panoul de presemnalizare",
+   "Mașina șefului de echipă",
+   "Disciplinare 8: vehicule de protecție = camioane cu fig. II 401."
+  ],
+  "mobili05": [
+   "Vehicul de presemnalizare cu bandă de urgență de lățime normală: masă minimă?",
+   "60 de chintale",
+   "35 de chintale",
+   "180 de chintale",
+   "Disciplinare 8.2: cu bandă de urgență standard camion de cel puțin 60 q."
+  ],
+  "mobili06": [
+   "Vehicul de presemnalizare cu bandă de urgență îngustă: masă minimă?",
+   "35 de chintale",
+   "60 de chintale",
+   "15 chintale",
+   "Disciplinare 8.2: cu bandă îngustă poate ajunge un camion de 35 q cu presemnal fig. II 399/a."
+  ],
+  "mobili07": [
+   "Vehiculul de presemnalizare de pe banda de urgență poate ieși pe banda de mers?",
+   "Nu, niciodată peste partea exterioară a liniei de margine",
+   "Da, puțin",
+   "Da, dacă are girofar",
+   "Disciplinare 8.2: gabaritul nu poate depăși linia de margine dreaptă."
+  ],
+  "mobili08": [
+   "Ce trebuie să aibă primul vehicul de semnalizare pe banda de urgență, dacă încape?",
+   "Un absorbant de impact omologat",
+   "O macara",
+   "Un al doilea număr",
+   "Disciplinare 8.2: absorbant de impact dacă încape în bandă și e compatibil."
+  ],
+  "mobili09": [
+   "Primul vehicul de protecție pe o bandă de circulație: masă și dotări?",
+   "Cel puțin 180 q lestat la 160 q efective, cu absorbant de impact omologat",
+   "35 q cu un con în spate",
+   "Orice dubă",
+   "Disciplinare 8.3: 180 q, 160 q efective, absorbant de impact."
+  ],
+  "mobili10": [
+   "Al doilea vehicul de protecție (cu vehicule speciale): masă minimă?",
+   "120 q lestat la 100 q efective",
+   "35 q",
+   "60 q",
+   "Disciplinare 8.3: al doilea semnal de protecție pe camion de 120 q, 100 q efective."
+  ],
+  "mobili11": [
+   "Personal ocazional pe jos în șantierul mobil: ce trebuie să aibă vehiculele pe partea traficului?",
+   "3 lămpi LED galbene cu lumină fixă, aprinse zi și noapte",
+   "Un steag",
+   "Nimic",
+   "Disciplinare 4 și 8: set de 3 lămpi LED chihlimbar L8H pe partea expusă."
+  ],
+  "mobili12": [
+   "Personal pe jos în șantierul mobil: unde trebuie să stea?",
+   "În zona delimitată, la circa 50 m după vehiculul de lucru, protejat de conturul lui",
+   "Între parapet și vehiculul de lucru",
+   "În fața vehiculului de protecție",
+   "IO 3.3.2: niciodată în spațiul dintre parapetul de margine și vehiculul de lucru."
+  ],
+  "mobili13": [
+   "Vehiculul de lucru nu depășește 60 km/h și trebuie să treacă de pe banda de urgență pe depășire. Ce se face?",
+   "Se cere safety car-ul Poliției",
+   "Schimbă banda încet",
+   "Merge pe contrasens",
+   "IO 3.3.2: sub 60 km/h sau dacă traficul nu permite e nevoie de safety car."
+  ],
+  "mobili14": [
+   "Vehiculul de lucru lent (sub 60 km/h) trebuie să treacă printr-un tunel sau peste un viaduct. Cum?",
+   "Transportat pe remorcă sau cu un vehicul de protecție",
+   "Singur, cu avariile",
+   "Noaptea fără să anunțe",
+   "IO 3.3.2: transport pe remorcă sau vehicul de protecție."
+  ],
+  "mobili15": [
+   "Șantier mobil pe porțiune fără bandă de urgență: ce trebuie pentru semnalele mobile de presemnalizare?",
+   "Zone sigure unde să le oprești: refugii, zone hașurate, benzi de accelerare sau decelerare",
+   "Nimic, stau pe banda de mers",
+   "Se lucrează fără presemnalizare",
+   "IO 3.3.2: e nevoie de zone sigure de staționare pentru semnalele mobile."
+  ],
+  "mobili16": [
+   "Când muți semnalele mobile, ce trebuie să păstrezi?",
+   "Distanțele dintre ele prevăzute de schemă",
+   "O distanță la alegere",
+   "Toate vehiculele lipite",
+   "IO 3.3.2: la deplasarea coordonată se păstrează distanțele reciproce."
+  ],
+  "mobili17": [
+   "Lucrări pe benzile din stânga cu semnalul mobil de presemnalizare: cum funcționează steagul electromecanic?",
+   "Oprit, cu lămpile în clipire sincronă nedirecțională",
+   "Pornit la viteză maximă",
+   "Pornit invers",
+   "Disciplinare 8.2: pe benzile din stânga steagul electromecanic e dezactivat."
+  ],
+  "mobili18": [
+   "Câte lămpi secvențiale are semnalul mobil de presemnalizare fig. II 400?",
+   "6",
+   "2",
+   "10",
+   "Disciplinare 8.2: 6 lămpi pe semnalul mobil, 5 pe presemnal."
+  ],
+  "mobili19": [
+   "Banda de urgență lipsește pe porțiuni scurte (de ex. un pod): ce fac vehiculele de presemnalizare?",
+   "Se opresc înainte de porțiunea fără bandă de urgență până o trec vehiculele de lucru și de protecție",
+   "Continuă pe banda de mers",
+   "Rămân 5 km în urmă",
+   "Disciplinare 8.4: vehiculele de presemnalizare așteaptă și apoi refac schema."
+  ],
+  "mobili20": [
+   "Bandă de urgență cu întreruperi dese: se poate folosi schema de închidere doar a benzii de urgență?",
+   "Nu: se închide prima bandă de mers chiar și pentru lucrări pe banda de urgență",
+   "Da, mereu",
+   "Da, dacă lucrarea e scurtă",
+   "Disciplinare 8.4: cu întreruperi dese se închide prima bandă de mers."
+  ],
+  "mobili21": [
+   "Șantier mobil în tunel fără bandă de urgență: ce trebuie înainte de intrare?",
+   "Indicatoare fixe de limită de viteză și interzicerea depășirii, repetate în interior dacă tunelul are peste 2 km",
+   "Doar un con",
+   "Nimic",
+   "Disciplinare 8.5: prescripții fixe înainte de intrare, repetate peste 2.000 m."
+  ],
+  "mobili22": [
+   "În tunel, ce trebuie mereu asigurat între vehiculele șantierului mobil?",
+   "Vizibilitatea reciprocă între vehiculele de semnalizare și de protecție",
+   "O distanță de 1 km",
+   "Contactul fizic",
+   "Disciplinare 8.5: vizibilitate reciprocă între vehicule sau cu semafoarele săgeată/cruce."
+  ],
+  "mobili23": [
+   "Lămpile absorbantului de impact al vehiculului de protecție: câte și de ce culoare?",
+   "6 lămpi LED galbene (chihlimbar)",
+   "2 lămpi roșii",
+   "Niciuna",
+   "Disciplinare 8.3: absorbanți cu 6 lămpi LED chihlimbar."
+  ],
+  "mobili24": [
+   "Lucrări pe banda de decelerare sau pe bretea: unde se pune indicatorul de presemnalizare?",
+   "La începutul benzii de decelerare, repetat lângă zonă dacă vizibilitatea e slabă",
+   "După zona de lucru",
+   "Pe calea opusă",
+   "Disciplinare 9: presemnalizare la începutul benzii de decelerare."
+  ],
+  "mobili25": [
+   "La montare și scoatere, ce trebuie să arate panoul cu mesaje variabile al vehiculelor?",
+   "Pictograma «lucrări» sau «muncitori la lucru», aprinsă",
+   "Nimic, se aprinde doar la cozi",
+   "Viteza",
+   "Disciplinare cap. 4: panou aprins cu pictograma lucrări la montare și scoatere."
+  ],
+  "ordine01": [
+   "Ce sunt FOD?",
+   "Obiecte lăsate după șantier (șuruburi, bucăți de beton, baterii, ambalaje) care devin periculoase",
+   "Un tip de indicator",
+   "Un document al Sălii Radio",
+   "Disciplinare 5: Foreign Object Debris, obiecte rămase pe domeniul autostrăzii."
+  ],
+  "ordine02": [
+   "Fotografia arată șantierul după scoatere. E în regulă?",
+   "Nu: au rămas șuruburi și piese pe parapet",
+   "Da, e normal",
+   "Da, le ia ploaia",
+   "Disciplinare 5.3: exemplu de FOD lăsate pe parapet."
+  ],
+  "ordine03": [
+   "Fotografia arată șantierul după scoatere. E în regulă?",
+   "Da: parapetul e curat, n-a rămas nimic",
+   "Nu: lipsesc conurile",
+   "Nu: trebuie lăsate șuruburi de rezervă",
+   "Disciplinare 5.3: exemplu corect, fără FOD."
+  ],
+  "ordine04": [
+   "După șantier vezi asta pe jos. Ce faci?",
+   "Strâng tot: sunt FOD, și confirm Sălii Radio doar cu drumul curat",
+   "Las, le ia echipa de curățenie",
+   "Le împing spre bandă",
+   "Disciplinare 5.1.3: la scoatere se verifică lipsa FOD."
+  ],
+  "ordine05": [
+   "În tunel, lângă trotuar, au rămas moloz și o țeavă. E acceptabil?",
+   "Nu: în tunel se curăță și trotuarele, rigolele și by-pass-urile",
+   "Da, e în afara benzii",
+   "Da, dacă e noapte",
+   "Disciplinare 5.1.3: curățenie completă înainte de redeschidere."
+  ],
+  "ordine06": [
+   "Parapet după lucrări ca în fotografie: e bine?",
+   "Da: n-au rămas materiale",
+   "Nu: lipsesc indicatoarele",
+   "Nu: trebuie lăsat materialul rezultat",
+   "Disciplinare 5.3: exemplu corect."
+  ],
+  "ordine07": [
+   "Unde e interzis să pui obiecte, chiar și pentru puțin?",
+   "Pe parapete, New Jersey, ziduri, plase și bariere de pe margini",
+   "În containerele șantierului",
+   "În vehicul",
+   "Disciplinare 5.1.2: interzis orice obiect pe sistemele de reținere."
+  ],
+  "ordine08": [
+   "FOD găsite după scoatere din vina firmei: ce riscă responsabilul și operatorii?",
+   "Retragerea autorizării de manevre, pe lângă curățenia pe cheltuiala firmei",
+   "Nimic",
+   "Doar un telefon",
+   "Disciplinare 5.1.3: executare pe cheltuiala firmei, daune terților și retragerea autorizărilor."
+  ],
+  "ordine09": [
+   "Înainte de a monta șantierul găsești deja FOD. Ce faci?",
+   "Le semnalez imediat Sălii Radio",
+   "Le ignor",
+   "Le împing pe banda de urgență",
+   "Disciplinare 5.1.1: semnalare rapidă prin CRI."
+  ],
+  "ordine10": [
+   "Cum se țin materialele în zona de lucru?",
+   "În zone delimitate, stabile, în containere, departe de materialele cu care pot reacționa",
+   "Împrăștiate de-a lungul benzii",
+   "Pe New Jersey",
+   "Disciplinare 5.1.2: depozitare ordonată ca să nu se împrăștie."
+  ],
+  "ordine11": [
+   "Șantier fix, noapte fără lucru între două schimburi: unde se pun vehiculele și materialele?",
+   "În afara domeniului autostrăzii sau în parcări autorizate; în refugiu doar închis ca în schemă, acoperind indicatoarele lui",
+   "Pe banda închisă, lângă cap",
+   "Pe banda de urgență deschisă",
+   "Disciplinare 3.3: zone exterioare, parcări autorizate sau refugiu închis."
+  ],
+  "ordine12": [
+   "Utilaje în deplasare autonomă: pot folosi echipamentele?",
+   "Nu, funcțiile de lucru sunt interzise la deplasare",
+   "Da, dacă trebuie",
+   "Da, noaptea",
+   "Disciplinare 3.3: fără funcții de lucru și echipamente la deplasare."
+  ],
+  "ordine13": [
+   "Muncitorii pot ajunge la șantier pe autostradă cu mopedul?",
+   "Nu: bicicletele, mopedele și vehiculele interzise pe autostradă nu se folosesc; firma transportă muncitorii",
+   "Da, dacă au cască",
+   "Da, pe banda de urgență",
+   "Disciplinare 3.2: interzise vehiculele excluse de pe autostradă; transport asigurat de firmă."
+  ],
+  "ordine14": [
+   "Chiar și cu legitimația, ce e strict interzis firmei?",
+   "Să se oprească în afara zonelor delimitate, să stea pe zonele hașurate, să facă întoarcere în U între căi",
+   "Să folosească girofarurile",
+   "Să vorbească cu Sala Radio",
+   "Disciplinare 3.2: lista comportamentelor interzise."
+  ],
+  "ordine15": [
+   "Cu șantierul activ, unde se încarcă materialele și se deschid ușile?",
+   "Doar în interiorul zonei de lucru delimitate",
+   "Și pe banda deschisă dacă e repede",
+   "Oriunde",
+   "Disciplinare 3.2: nicio ocupare, nici de moment, a benzilor deschise."
+  ],
+  "ordine16": [
+   "În pauza de noapte a lucrărilor, cine controlează semnalizarea șantierului?",
+   "Personal dedicat al firmei sau un paznic autorizat",
+   "Nimeni",
+   "Șoferii",
+   "Disciplinare 6.2: supraveghere și în pauze."
+  ],
+  "ordine17": [
+   "O mașină dărâmă indicatoarele șantierului. Ce face supravegherea firmei?",
+   "Reface imediat semnalizarea și notează datele vehiculului pentru Direcția de Tronson",
+   "Așteaptă a doua zi",
+   "Lasă indicatoarele pe jos",
+   "Disciplinare 6.2: refacere rapidă și notarea datelor vehiculului."
+  ],
+  "ordine18": [
+   "Conuri cu benzile înnegrite și indicatoare murdare. Ce se face?",
+   "Se înlocuiesc sau se curăță imediat",
+   "Merg și așa",
+   "Se întorc",
+   "Disciplinare 6.2: înlocuire imediată a elementelor ineficiente."
+  ],
+  "ordine19": [
+   "În timpul șantierului firma trebuie să aibă mereu un referent. Pentru ce?",
+   "Pentru legătura cu Sala Radio, de găsit și la fața locului, cu autorizațiile",
+   "Pentru poze",
+   "Pentru plata taxei",
+   "Disciplinare 3.1: prezența continuă a unui referent pentru CRI."
+  ],
+  "ordine20": [
+   "Firma nu respectă regulile Disciplinare. Ce poate face Direcția de Tronson?",
+   "Să suspende lucrările, să ceară scoaterea șantierului, să retragă autorizații, să ceară schimbarea personalului, să aplice penalități",
+   "Nimic",
+   "Doar să trimită un e-mail",
+   "Disciplinare 10: acțiuni corective și sancțiuni."
+  ],
+  "ordine21": [
+   "Când Poliția cere să lase să treacă un transport agabaritic, cine mută semnalizarea?",
+   "Firma, care apoi o pune exact cum era",
+   "Poliția",
+   "Nimeni",
+   "Disciplinare 6.2: mutare temporară și refacere de către firmă."
+  ],
+  "ordine22": [
+   "Problemă la trecerea folosită pentru deviere: pe cine anunți?",
+   "Sala Radio, și trimiți un raport foto responsabililor contractului",
+   "Pe nimeni",
+   "Doar colegii",
+   "Disciplinare 3.2: comunicare către CRI și raport către RUP, DL, CSE, DEC."
+  ],
+  "piste15": [
+   "Ce sunt «dependințele de serviciu»?",
+   "Zone de servicii, parcări, drumuri și curți ale clădirilor de exploatare",
+   "Benzile de accelerare",
+   "Platformele barierelor",
+   "IO 9.1: benzile de accelerare/decelerare, nodurile și platformele barierelor sunt excluse."
+  ],
+  "piste16": [
+   "Ai doar autorizarea pentru dependințele de serviciu. Poți lucra pe banda de decelerare?",
+   "Nu, e interzis",
+   "Da, dacă e aproape",
+   "Da, cu un con",
+   "IO 9.1: cu titlul doar pentru dependințe nu se lucrează pe decelerare, accelerare, noduri și platformele barierelor."
+  ],
+  "piste17": [
+   "Zonă de servicii, trebuie să mergi cu vehiculul pe contrasens spre punctul de gunoi. Cum?",
+   "Girofar aprins, pe lângă margine, încet (de regulă 30 km/h), cu vizibilitate bună sau cu un coleg pe jos",
+   "Repede ca să fie mai rapid",
+   "Pe banda din fața zonei",
+   "IO 9.1: precauții pentru deplasările pe contrasens în zone."
+  ],
+  "piste18": [
+   "De ce nu se merge pe contrasens pe banda «din fața zonei» de servicii?",
+   "Pentru că în urgență poate fi folosită în locul căii",
+   "Pentru că e mai îngustă",
+   "Din cauza pompelor de benzină",
+   "IO 9.1: benzile din fața zonei pot înlocui calea în urgență."
+  ],
+  "piste19": [
+   "Zonă de servicii: o intervenție într-un punct va dura peste 20 de minute. Ce faci?",
+   "Nu o încep și cer, prin șeful de echipă, o echipă cu semnalizare sau un vehicul cu lumini",
+   "O fac oricum",
+   "O fac noaptea",
+   "IO 9.1: peste 20 de minute trebuie un șantier sau un vehicul cu semnalizare luminoasă."
+  ],
+  "piste20": [
+   "Vehicul electric pentru serviciile itinerante în zone: dotări minime?",
+   "Lumină galbenă intermitentă, avertizor de mers înapoi, cameră spate",
+   "Doar claxonul",
+   "Niciuna",
+   "IO 9.1: dotările minime ale vehiculelor pentru servicii itinerante."
+  ],
+  "piste21": [
+   "Pe unde se merge de preferință în zonele de servicii?",
+   "Pe traseele pietonale semnalizate",
+   "Prin mijlocul platformei",
+   "Pe benzile camioanelor",
+   "IO 9.1: deplasare pe jos pe trasee și spații pietonale."
+  ],
+  "piste22": [
+   "Personal extern care trebuie să lucreze pe o bandă de taxare: ce trebuie?",
+   "Autorizarea Direcției de Tronson și respectarea procedurii de traversare",
+   "Nimic",
+   "Doar vesta",
+   "IO 2.2.6: autorizare prealabilă și indicațiile firmei."
+  ],
+  "schemi28": [
+   "Închiderea benzii de urgență ca în imagine (conuri sau delineatori, fără stâlpi cu lumini): pentru ce durată?",
+   "De la 2 la 7 zile",
+   "Peste 7 zile",
+   "Sub o oră",
+   "Disciplinare 7.3: planșa A, durată de la 2 la 7 zile."
+  ],
+  "schemi29": [
+   "Închiderea benzii de urgență cu stâlpi de delimitare și lumini ca în imagine: pentru ce durată?",
+   "Peste 7 zile",
+   "De la 2 la 7 zile",
+   "Doar pentru urgențe",
+   "Disciplinare 7.3: planșa B, peste 7 zile, lămpi în clipire sincronă."
+  ],
+  "schemi30": [
+   "Diagonala de închidere a benzii de urgență: lungime?",
+   "Circa 50 m",
+   "Circa 108 m",
+   "Circa 12 m",
+   "Disciplinare 7.3 și IO secțiunea A: diagonală de circa 50 m."
+  ],
+  "schemi31": [
+   "Închiderea benzii de urgență pentru lucrări: ce precede cu circa 100 m indicatorul «lucrări»?",
+   "Un indicator compus de presemnalizare (muncitori la lucru) cu două lumini",
+   "Nimic",
+   "Un semafor",
+   "Disciplinare 7.3 și IO secțiunea A: presemnalizare compusă la 100 m înainte de indicatorul lucrări."
+  ],
+  "schemi32": [
+   "Închiderea benzii de urgență: la ce distanță de cap e indicatorul «lucrări»?",
+   "Circa 150 m",
+   "Circa 12 m",
+   "Circa 1 km",
+   "IO secțiunea A: indicator lucrări la 150 m de cap, cu lumină roșie."
+  ],
+  "schemi33": [
+   "Capul de închidere a benzii de urgență: câte conuri în diagonală?",
+   "4 conuri între două indicatoare de trecere obligatorie la stânga",
+   "20 de conuri",
+   "Niciunul",
+   "IO secțiunea A: 4 conuri în diagonală pe circa 50 m între cele două indicatoare."
+  ],
+  "schemi34": [
+   "Închiderea benzii de mers: cum e făcut capul?",
+   "4 indicatoare de trecere obligatorie în diagonală alternate cu 4 conuri, pe 108 m",
+   "Un indicator și două conuri",
+   "Doar indicatorul lucrări",
+   "IO secțiunea B: cap de 108 m cu 4 indicatoare și 4 conuri."
+  ],
+  "schemi35": [
+   "Pe primul indicator al capului de închidere a unei benzi de circulație, ce se pune?",
+   "O săgeată luminoasă; pe celelalte 3 lămpi blitz portocalii",
+   "O lumină roșie fixă",
+   "Nimic",
+   "IO secțiunile B și C: săgeată pe primul, lămpi blitz pe celelalte."
+  ],
+  "schemi36": [
+   "La ce distanță de ultimul con e indicatorul de sfârșit al restricțiilor?",
+   "48 m",
+   "500 m",
+   "5 m",
+   "IO secțiunile B și C: sfârșit de restricții la 48 m de ultimul con sau delineator."
+  ],
+  "schemi37": [
+   "Șantier care închide o bandă, peste 7 zile, cu personal înăuntru și bandă de urgență lată: ce se adaugă la presemnalizare?",
+   "Remorca cu fig. II 400 și 6 lămpi",
+   "Un steag",
+   "Un al doilea indicator lucrări ținut în mână",
+   "Disciplinare 7.2: remorcă fig. II 400 pentru reduceri de peste 7 zile cu personal."
+  ],
+  "schemi38": [
+   "Deviere pe calea opusă: ce indicatoare se pot adăuga de-a lungul șantierului?",
+   "Revenire pe cale cu distanța și circulație în dublu sens cu lungimea",
+   "Doar «lucrări»",
+   "Limita 130",
+   "Disciplinare 7.2: indicatoare de revenire și de dublu sens repetate."
+  ],
+  "schemi39": [
+   "Închiderea programată a unei bariere de ieșire: ce trebuie instalat?",
+   "Un indicator înaintea ultimei ieșiri deschise cu numele barierei și orele de închidere",
+   "Nimic",
+   "Un con la intrare",
+   "Disciplinare 7.4: indicator informativ, minim 135x200 cm."
+  ],
+  "banchina18": [
+   "Lucrări pe taluz cu acces din exterior și parapet: trebuie montată semnalizare?",
+   "Nu, dar se anunță oricum Sala Radio («men at work»)",
+   "Da, mereu închiderea benzii de mers",
+   "Nu, și nu se anunță nimeni",
+   "Ghid DT3: acces exterior fără semnalizare, dar cu anunț către CRI."
+  ],
+  "banchina19": [
+   "Lucrări la marginea asfaltului fără parapet: cine se adaugă ca santinelă și cu ce?",
+   "Un operator care urmărește traficul și avertizează cu goarnă electronică sau fluier",
+   "Nimeni, ajunge semnalizarea",
+   "Șoferul tractorului cu claxonul",
+   "Ghid DT3: santinelă cu semnal sonor, distanța stabilită prin probe reale."
+  ],
+  "banchina20": [
+   "La deplasare, utilajul poate merge pe banda de urgență?",
+   "Doar cu autorizare scrisă și dacă banda îl cuprinde complet",
+   "Mereu",
+   "Niciodată, nici autorizat",
+   "Disciplinare 3.3: deplasare doar pe bandă de urgență suficient de lată și cu autorizare."
+  ],
+  "banchina21": [
+   "Utilaje și mașini agricole: viteza maximă permisă?",
+   "40 km/h",
+   "80 km/h",
+   "130 km/h",
+   "Disciplinare 3.3: limită maximă 40 km/h."
   ]
  }
 }
