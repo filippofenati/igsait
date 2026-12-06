@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v215 — 06/12/2026 — Contratti passivi (CP), rate calcolate, fatture del fornitore da rate e RP, pagamento sulla fattura (schema 136)
+- Nuovo `lib/passivo.php`: `passivo_tabelle` (`md_righe`: voce_spesa_id, centro_costo_id, pdc_id, data_inizio, data_fine, frequenza, anticipata con FK e CHECK; `md_teste`: pag_richiesto, pag_richiesto_da, pagato_il, pagato_da; FF evadibile da RP e CP; eventi pagati → FF pagate per RP; DROP delle colonne di pagamento di `str_eventi`), `cp_tipo`, `cp_valore`, `cp_periodi`, `cp_rate`, `ev_pagamenti`.
+- Flusso `contratti_passivi` in `FLUSSI_DOC` (soglie su `cp_valore`); permesso `contratti_passivi` (Strade). API `cpa_dati`, `cpa_contratto`, `cpa_salva` (righe aggiornate per id, fatturate non eliminabili), `cpa_approva`, `cpa_elimina`, `cpa_rate`, `cpa_fattura`; `md_pagamento` (richiedi, pagata, non_pagata); tolti `str_corsi_richiedi_pagamento` e `str_corsi_pagato`; `ev_elenco` con il pagamento da `ev_pagamenti`.
+- Motore: `md_righe_scrivi`, `md_json`, `md_proposta` e `md_salva` portano VdS, centro di costo, conto e periodo; CP escluso dalla pagina Documenti.
+- JS: vista `strcontrpass` (contratti, autorizzazione, rate da fatturare), pagamento nella fattura del fornitore, «→ Fattura del fornitore» dall'RP, stati di fatturazione e pagamento negli eventi.
+- `lib/core.php`: SCHEMA_VERSIONE 136, VERSIONE_WEB v215.
+
 ### v214 — 06/12/2026 — RP come documento del motore con righe per evento e partecipante (schema 135)
 - `ev_rp_documenti` (lib/eventi.php): tipo RP (`rp_tipo`, evadibile da LIF), tabella `md_righe_eventi` (riga → evento, `part_id` o `mzpart_id`, CHECK, FK senza cascata su eventi e partecipanti); migrazione di `str_rp` (stesso numero, confermati) e di `str_evento_costi` / `str_eventi.importo` non in RP (RP in bozza per fornitore e ambito, righe «a corpo»); DROP di `str_rp`, `str_evento_costi`, `str_eventi.rp_id`, `str_eventi.importo`; archivio cifrato `rp_costi_v214.json`.
 - API: nuovi `rp_dati`, `rp_salva` (righe con articolo da `lif_voci` alla data dell'evento, prezzo del listino, origine = riga LIF; un evento in un solo RP, un fornitore, un ambito), `rp_azione` (conferma, riapri, elimina se nessun evento pagato e non in fattura); `str_rp_stampa` sul documento; `str_corsi` con gli RP dai documenti; `ev_elenco` calcola costo e RP dalle righe; `ev_rp`, `rp_mio`, `rp_ambito`, `rp_json`, `cp_richiedi($amb, $liv)`. Tolti `str_corso_importo`, `str_evento_costi_salva`, `str_rp_genera`, `str_rp_elimina`.
@@ -1461,6 +1468,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v212 | 06/12/2026 | 133 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php |
 | v213 | 06/12/2026 | 134 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/flussi.php, lib/funzdiv.php, lib/listini.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v214 | 06/12/2026 | 135 | api.php, assets/app.js, index.html, lib/core.php, lib/eventi.php, lib/motore_doc.php, lib/riorganizza.php, lib/vincoli.php |
+| v215 | 06/12/2026 | 136 | api.php, assets/app.js, index.html, lib/core.php, lib/flussi.php, lib/funzdiv.php, lib/motore_doc.php, lib/passivo.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

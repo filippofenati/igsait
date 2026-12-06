@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 135** (213 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 136** (213 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -2090,6 +2090,7 @@ erDiagram
     cantieri ||--o{ str_timbrature : "cantiere_id"
     centri_costo ||--o{ attrezzature_amm : "centro_costo_id"
     centri_costo ||--o{ gas_cisterne : "centro_costo_id"
+    centri_costo ||--o{ md_righe : "centro_costo_id"
     centri_costo ||--o{ mezzi_amm : "centro_costo_id"
     clienti ||--o{ clienti_amm : "cliente_id"
     clienti ||--o{ clienti_divisioni : "cliente_id"
@@ -2221,6 +2222,7 @@ erDiagram
     pdc ||--o{ banche : "pdc_id"
     pdc ||--o{ clienti_amm : "pdc_id"
     pdc ||--o{ fornitori_amm : "pdc_id"
+    pdc ||--o{ md_righe : "pdc_id"
     pers_ferie ||--o{ pers_ferie_eventi : "ferie_id"
     pers_ferie ||--o{ pers_ferie_giorni : "ferie_id"
     piano_conti ||--o{ cantieri_facility : "conto_ricavo_id"
@@ -2291,6 +2293,7 @@ erDiagram
     utenti ||--o{ str_magazzino_utenti : "utente_id"
     voci_spesa ||--o{ articoli_amm : "voce_spesa_id"
     voci_spesa ||--o{ dipendenti_amm : "voce_spesa_id"
+    voci_spesa ||--o{ md_righe : "voce_spesa_id"
     voci_spesa ||--o{ pdc : "voce_spesa_id"
 ```
 
@@ -3344,8 +3347,15 @@ Relazioni: `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: cas
 | `note` | varchar(255) |  | '' |  |
 | `riservata` | tinyint(1) |  | 0 |  |
 | `voce_id` | int(11) | sì | NULL | → `articoli.id` |
+| `voce_spesa_id` | int(11) | sì | NULL | → `voci_spesa.id` |
+| `centro_costo_id` | int(11) | sì | NULL | → `centri_costo.id` |
+| `pdc_id` | int(11) | sì | NULL | → `pdc.id` |
+| `data_inizio` | date | sì | NULL |  |
+| `data_fine` | date | sì | NULL |  |
+| `frequenza` | tinyint(4) | sì | NULL |  |
+| `anticipata` | tinyint(1) | sì | NULL |  |
 
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `voce_id` → `articoli` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `centro_costo_id` → `centri_costo` (vincolo FK, alla cancellazione: restrict); `origine_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `pdc_id` → `pdc` (vincolo FK, alla cancellazione: restrict); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade); `voce_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `voce_spesa_id` → `voci_spesa` (vincolo FK, alla cancellazione: restrict)
 
 ### `md_righe_eventi`
 
@@ -3405,6 +3415,10 @@ Relazioni: `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: restric
 | `sal_numero` | int(11) | sì | NULL |  |
 | `aq_id` | int(11) | sì | NULL | → `str_accordi_quadro.id` |
 | `att_id` | int(11) | sì | NULL | → `str_attuativi.id` |
+| `pag_richiesto` | datetime | sì | NULL |  |
+| `pag_richiesto_da` | varchar(60) |  | '' |  |
+| `pagato_il` | date | sì | NULL |  |
+| `pagato_da` | varchar(60) |  | '' |  |
 
 Univoci: `(azienda_id, tipo_id, anno, numero, revisione)`
 
@@ -4342,11 +4356,6 @@ Relazioni: `doc_id` → `documenti` (vincolo FK, alla cancellazione: cascade)
 | `stato` | varchar(12) |  | 'programmato' |  |
 | `svolto_il` | datetime | sì | NULL |  |
 | `svolto_da` | varchar(60) |  | '' |  |
-| `pagamento` | varchar(12) |  | 'da_pagare' |  |
-| `pag_richiesto` | datetime | sì | NULL |  |
-| `pag_richiesto_da` | varchar(60) |  | '' |  |
-| `pagato_il` | date | sì | NULL |  |
-| `pagato_da` | varchar(60) |  | '' |  |
 | `creato` | datetime |  | current_timestamp() |  |
 | `aggiornato` | datetime |  | \\N |  |
 | `aggiornato_da` | varchar(60) |  | '' |  |

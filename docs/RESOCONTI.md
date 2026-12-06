@@ -2,6 +2,28 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v215 — 06/12/2026 — Contratti passivi, rate da fatturare, fatture del fornitore e pagamenti (rilascio 3)
+
+Richiesta di Filippo: introdurre i contratti passivi (solo Strade) con il processo autorizzativo, testata e righe con VdS e centro di costo di Project, periodo, canone e frequenza; dai contratti si generano le fatture passive (rate come nei contratti attivi del Facility); il pagamento sta sulla fattura del fornitore.
+
+**Contratti passivi** (Acquisti › Contratti passivi)
+- Testata: fornitore, numero del contratto del fornitore, data, oggetto, note. Righe (canoni): descrizione, **VdS** e **centro di costo** di Project (obbligatori), conto (facoltativo), dal / al (senza fine = in corso), canone del periodo, frequenza (mensile, bimestrale, trimestrale, quadrimestrale, semestrale, annuale, una tantum), anticipata o posticipata (scelta per riga).
+- Flusso autorizzativo «Contratti passivi» (Amministrazione → Flussi autorizzativi), stesso schema di RdA e listini: chi propone, chi autorizza, soglie sul **valore del contratto** (canone × periodi; se in corso, un anno). Ogni modifica lo riporta in autorizzazione; le righe già fatturate non si tolgono.
+- Nuovo permesso «Acquisti: contratti passivi» (di base come i listini dei fornitori).
+
+**Rate da fatturare** (scheda della stessa pagina)
+- Come le rate dei contratti attivi del Facility: mese e anno, anche le arretrate, raggruppate per fornitore, importo modificabile.
+- La rata è il periodo della riga: anticipata = si fattura nel primo mese, posticipata nell'ultimo; l'ultimo periodo tagliato dalla fine è in proporzione ai giorni. Le rate non sono salvate: si calcolano dai contratti autorizzati.
+- Si scelgono le rate, si scrivono numero e data della fattura ricevuta e si genera la **fattura del fornitore** (con VdS, centro di costo e periodo su ogni riga, per Project). Ogni periodo si fattura una sola volta.
+
+**Fatture del fornitore e pagamenti**
+- La fattura del fornitore si genera anche dall'**RP** confermato (pulsante «→ Fattura del fornitore» nell'RP) e, come prima, da ordini e DDT.
+- Sulla fattura: «Chiedi pagamento» (email all'amministrazione) e «Segna pagata» / «Rimetti da pagare» (permesso dei pagamenti). Project restituirà poi il pagamento (rilascio 4).
+- Sugli eventi del calendario lo stato è calcolato: da fatturare, in fattura (con il numero), pagato quando le fatture delle sue righe di RP sono pagate. Tolti i pulsanti di pagamento dalle pagine dei costi.
+- Dati di prima: gli eventi già segnati pagati sono diventati fatture del fornitore già pagate collegate al loro RP (nota «completa numero e data della fattura del fornitore»).
+
+Database: schema 136 (righe dei documenti con VdS, centro di costo, conto, periodo, frequenza; pagamento sulla testata; tolte le colonne di pagamento degli eventi). Provato in locale: contratto senza VdS, proposta e valore, rate prima e dopo l'autorizzazione, rate arretrate, fattura dalle rate e rata già fatturata, riga fatturata non eliminabile, richiesta e registrazione del pagamento, fattura da RP e stato pagato dell'evento, migrazione dei pagamenti simulata. Dati di prova tolti. In produzione: controlli integrità invariati (105).
+
 ## v214 — 06/12/2026 — RP di prefatturazione come documento, generato da calendario e listino (rilascio 2b)
 
 Richiesta di Filippo: modificare leggermente la funzione dei costi di corsi, visite ecc.: una schermata dove si generano testa e righe dell'RP prendendo gli eventi del calendario e gli articoli del listino.

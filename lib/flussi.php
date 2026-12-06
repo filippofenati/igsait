@@ -4,13 +4,14 @@
  * con i passi della tabella `flussi` (come acquisti e ferie): il primo passo di tipo «richiesta» dice chi propone, i passi di tipo
  * «autorizzazione» chi autorizza (ruoli, uno o tutti, soglie di importo). Stati del documento (md_teste.stato):
  * in_autorizzazione (passo md_teste.passo_aut) → autorizzato | rifiutato; lo storico è in md_approvazioni.
- * Tipi con il flusso: listini dei fornitori (v213); contratti passivi (rilascio successivo).
+ * Tipi con il flusso: listini dei fornitori (v213); contratti passivi (v215, soglie sul valore del contratto).
  */
 declare(strict_types=1);
 
 /** Tipi di flusso dei documenti: codice del flusso => [nome, tipo di documento, pagina (link delle notifiche)]. */
 const FLUSSI_DOC = [
     'listini' => ['Listini dei fornitori', 'LIF', '#lisforn/'],
+    'contratti_passivi' => ['Contratti passivi', 'CP', '#strcontrpass/'],   // v215
 ];
 const FLUSSO_DOC_AZIONI = ['proponi' => 'Proposto', 'approva' => 'Approvato', 'rifiuta' => 'Rifiutato'];
 
@@ -35,9 +36,9 @@ function flusso_doc_proposta(int $div, string $tipo): array
 {
     $R = ruoli_div($div); $P = permessi_div($div);
     $dir = isset($R['direzione']) ? ['direzione'] : (array_values(array_intersect(['titolare', 'direttore'], array_keys($R))) ?: array_slice(array_keys($R), 0, 1));
-    $prop = array_keys(array_filter($P, fn($f) => in_array('M', [$f['listini_fornitori'] ?? 'N', $f['str_pagamenti'] ?? 'N', $f['str_eventi'] ?? 'N', $f['str_eventi_mezzi'] ?? 'N'], true)));
+    $prop = array_keys(array_filter($P, fn($f) => in_array('M', $tipo === 'contratti_passivi' ? [$f['contratti_passivi'] ?? 'N'] : [$f['listini_fornitori'] ?? 'N', $f['str_pagamenti'] ?? 'N', $f['str_eventi'] ?? 'N', $f['str_eventi_mezzi'] ?? 'N'], true)));
     $base = ['approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => ''];
-    return [['nome' => 'Proposta', 'tipo' => 'richiesta', 'ruoli' => $prop ?: $dir, 'azioni' => ['invia'], 'note' => 'Chi propone listini nuovi e modifiche.'] + $base,
+    return [['nome' => 'Proposta', 'tipo' => 'richiesta', 'ruoli' => $prop ?: $dir, 'azioni' => ['invia'], 'note' => $tipo === 'contratti_passivi' ? 'Chi propone contratti nuovi e modifiche.' : 'Chi propone listini nuovi e modifiche.'] + $base,
         ['nome' => 'Autorizzazione della direzione', 'tipo' => 'autorizzazione', 'ruoli' => $dir, 'azioni' => ['approva', 'rifiuta'], 'note' => ''] + $base];
 }
 /** Ruolo dell'utente nella divisione corrente ('admin' per l'amministratore generale). */

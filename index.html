@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v214">
+<link rel="stylesheet" href="assets/app.css?v=v215">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -74,7 +74,7 @@
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Tabelle ▾</button><div class="gmenu"><div class="gsep">Da Project</div><button data-prog="strade" data-view="prjtabelle">Centri di costo, conti, pagamenti, IVA</button><div class="gsep">Documenti</div><button data-prog="strade" data-view="strmaganag">Magazzini</button><button data-prog="strade" data-view="strsegn">Schemi segnaletici</button><button data-prog="strade" data-view="strautostrade">Autostrade</button><button data-prog="strade" data-view="strdocconf">Tipi di documento e causali di magazzino</button><div class="gsep">Personale</div><button data-prog="strade" data-view="strpersconf" data-pcsub="tipi">Tipi di documento (formazione, abilitazioni, contratti…)</button><button data-prog="strade" data-view="strpersconf" data-pcsub="campi">Campi sensibili dell'anagrafica</button><button data-prog="strade" data-view="strpersconf" data-pcsub="ccnl">Contratti: CCNL, livelli e qualifiche</button><button data-prog="strade" data-view="strpersconf" data-pcsub="alloggi">Alloggi</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:mansione">Mansioni e dettagli mansione</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:cittadinanza">Cittadinanze e comuni di nascita</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:taglia_scarpe">Taglie</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Costi ▾</button><div class="gmenu"><button data-prog="strade" data-view="strcosti">Costi e contabilità dei cantieri</button><button data-prog="strade" data-view="strtariffe">Costi orari (personale, mezzi, attrezzature)</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Acquisti ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="rda">Richieste d'acquisto</button><button data-prog="strade" data-view="lisforn">Listini fornitori</button><button data-prog="strade" data-view="strdoc">Documenti: ordini, DDT, fatture, magazzino</button><button data-prog="strade" data-view="strade">Flusso autorizzativo</button></div></div>
+      <button data-prog="strade" data-view="rda">Richieste d'acquisto</button><button data-prog="strade" data-view="lisforn">Listini fornitori</button><button data-prog="strade" data-view="strcontrpass">Contratti passivi</button><button data-prog="strade" data-view="strdoc">Documenti: ordini, DDT, fatture, magazzino</button><button data-prog="strade" data-view="strade">Flusso autorizzativo</button></div></div>
     <button data-prog="strade" data-view="documenti">Documenti</button>
     <button data-prog="strade" data-view="azzera" class="tabadm">Azzera dati di prova</button>
   </nav>
@@ -489,6 +489,7 @@
   <section class="view" id="v-dbstudio"><div class="page"><div id="dbsBox"></div></div></section>
   <section class="view" id="v-organigr"><div class="page"><div id="orgBox"></div></div><dialog id="orgDlg" style="max-width:760px;width:96vw"></dialog></section>
   <section class="view" id="v-lisforn"><div class="page"><div id="lfBox"></div></div></section>
+  <section class="view" id="v-strcontrpass"><div class="page"><div id="cpaBox"></div></div></section>
   <section class="view" id="v-funzdiv"><div class="page"><div id="fdBox"></div></div></section>
   <section class="view" id="v-menucfg"><div class="page"><div id="mcfgBox"></div></div></section>
   <section class="view" id="v-integrita"><div class="page"><div id="intBox"></div></div></section>
@@ -838,6 +839,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v214"></script>
+<script src="assets/app.js?v=v215"></script>
 </body>
 </html>

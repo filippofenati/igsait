@@ -11,7 +11,7 @@ const MD_CICLI = ['attivo' => 'Ciclo attivo (clienti)', 'passivo' => 'Ciclo pass
 const MD_STATI = ['in_autorizzazione' => 'In autorizzazione', 'autorizzato' => 'Autorizzato', 'rifiutato' => 'Rifiutato', 'bozza' => 'Bozza', 'confermato' => 'Da evadere', 'parziale' => 'Evaso in parte', 'evaso' => 'Evaso', 'chiuso' => 'Chiuso', 'annullato' => 'Annullato'];
 const MD_LUOGHI = ['' => '—', 'magazzino' => 'Magazzino', 'mezzo' => 'Mezzo / furgone', 'cantiere' => 'Cantiere', 'esterno' => 'Esterno (fornitore / cliente)'];
 /** v212: tipi che non si creano da «Nuovo documento» ma solo dal documento d'origine (indicato). */
-const MD_SOLO_DA = ['OF' => "una richiesta d'acquisto autorizzata", 'CON' => 'la contabilità del cantiere', 'LIF' => 'Acquisti → Listini fornitori', 'RP' => 'Costi formazione e visite / Costi mezzi e attrezzature'];
+const MD_SOLO_DA = ['OF' => "una richiesta d'acquisto autorizzata", 'CON' => 'la contabilità del cantiere', 'LIF' => 'Acquisti → Listini fornitori', 'RP' => 'Costi formazione e visite / Costi mezzi e attrezzature', 'CP' => 'Acquisti → Contratti passivi'];
 const MD_INTEST = ['' => 'Nessuno', 'cliente' => 'Cliente', 'fornitore' => 'Fornitore'];
 /** Causali di base: [codice, nome, da, a] */
 const MD_CAUSALI_BASE = [
@@ -163,11 +163,13 @@ function md_crea(int $az, string $tipoCod, array $h, array $R, string $chi): int
 function md_righe_scrivi(int $id, array $R): void
 {
     db()->prepare('DELETE FROM md_righe WHERE testa_id = ?')->execute([$id]);
-    $ins = db()->prepare('INSERT INTO md_righe (testa_id, ordine, articolo_id, descrizione, um, quantita, prezzo, sconto, iva, importo, cantiere_id, origine_riga_id, qta_disp, note, riservata, voce_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $ins = db()->prepare('INSERT INTO md_righe (testa_id, ordine, articolo_id, descrizione, um, quantita, prezzo, sconto, iva, importo, cantiere_id, origine_riga_id, qta_disp, note, riservata, voce_id,
+        voce_spesa_id, centro_costo_id, pdc_id, data_inizio, data_fine, frequenza, anticipata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     foreach (array_values($R) as $i => $r) {
         $q = (float)$r['quantita']; $p = $r['prezzo'] ?? null; $imp = $p === null ? null : round($q * (float)$p * (1 - (float)($r['sconto'] ?? 0) / 100), 2);
         $ins->execute([$id, $i + 1, $r['articolo_id'] ?? null, mb_substr((string)($r['descrizione'] ?? ''), 0, 255), mb_substr((string)($r['um'] ?? ''), 0, 12), $q, $p, $r['sconto'] ?? null, $r['iva'] ?? null, $imp,
-            $r['cantiere_id'] ?? null, $r['origine_riga_id'] ?? null, $r['qta_disp'] ?? null, mb_substr((string)($r['note'] ?? ''), 0, 255), empty($r['riservata']) ? 0 : 1, $r['voce_id'] ?? null]);
+            $r['cantiere_id'] ?? null, $r['origine_riga_id'] ?? null, $r['qta_disp'] ?? null, mb_substr((string)($r['note'] ?? ''), 0, 255), empty($r['riservata']) ? 0 : 1, $r['voce_id'] ?? null,
+            $r['voce_spesa_id'] ?? null, $r['centro_costo_id'] ?? null, $r['pdc_id'] ?? null, $r['data_inizio'] ?? null, $r['data_fine'] ?? null, $r['frequenza'] ?? null, $r['anticipata'] ?? null]);
     }
 }
 function md_totale(int $id): void { db()->exec("UPDATE md_teste SET totale = (SELECT SUM(importo) FROM md_righe WHERE testa_id = $id) WHERE id = $id"); }
@@ -238,7 +240,8 @@ function md_json(int $id): array
         CONCAT(d.cognome, ' ', d.nome) cs, rd.anno rda_a, rd.numero rda_n, aq.codice aq_c, aq.codice_committente aq_cc, att.codice att_c, att.codice_committente att_cc FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
         LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id LEFT JOIN str_accordi_quadro aq ON aq.id = h.aq_id LEFT JOIN str_attuativi att ON att.id = h.att_id WHERE h.id = $id")->fetch();
     if (!$h) errore('Documento non trovato.', 404);
-    $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, o.testa_id ot, kk.codice rkc FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id LEFT JOIN cantieri kk ON kk.id = r.cantiere_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
+    $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, o.testa_id ot, kk.codice rkc, CONCAT(vs.codice, ' ', vs.descrizione) vds, CONCAT(cc.codice, ' ', cc.descrizione) cdc FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id LEFT JOIN cantieri kk ON kk.id = r.cantiere_id
+        LEFT JOIN voci_spesa vs ON vs.id = r.voce_spesa_id LEFT JOIN centri_costo cc ON cc.id = r.centro_costo_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
     // evasione libera (SAL → fattura): righe di origine di ogni riga creata e righe create da ogni riga di origine
     $EL = []; foreach (db()->query("SELECT e.*, o.ordine oo, f.ordine fo, ho.id hoi, CONCAT(tho.codice, ' ', ho.anno, '/', ho.numero) hon, CONCAT(thf.codice, ' ', hf.anno, '/', hf.numero) hfn FROM md_evasioni e
         JOIN md_righe o ON o.id = e.origine_riga_id JOIN md_teste ho ON ho.id = o.testa_id JOIN md_tipi tho ON tho.id = ho.tipo_id JOIN md_righe f ON f.id = e.riga_id JOIN md_teste hf ON hf.id = f.testa_id JOIN md_tipi thf ON thf.id = hf.tipo_id
@@ -261,14 +264,15 @@ function md_json(int $id): array
         'origTipo' => $h['orig_tipo'], 'origId' => (int)($h['orig_id'] ?? 0), 'orig' => $luogo($h['orig_tipo'], $h['orig_id']), 'destTipo' => $h['dest_tipo'], 'destId' => (int)($h['dest_id'] ?? 0), 'dest' => $luogo($h['dest_tipo'], $h['dest_id']),
         'cantiereId' => (int)($h['cantiere_id'] ?? 0), 'cantiere' => $h['kc'] ? $h['kc'] . ' · ' . $h['kd'] : '', 'caposquadraId' => (int)($h['caposquadra_id'] ?? 0), 'caposquadra' => $h['cs'] ?? '', 'squadraId' => (int)($h['squadra_id'] ?? 0),
         'rdaId' => (int)($h['rda_id'] ?? 0), 'rda' => $h['rda_a'] ? 'RdA ' . $h['rda_a'] . '/' . $h['rda_n'] : '', 'riferimento' => $h['riferimento'], 'dataRif' => $h['data_rif'], 'dataConsegna' => $h['data_consegna'], 'note' => $h['note'] ?? '',
-        'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'creato' => $h['creato'], 'creatoDa' => $h['creato_da'], 'confermatoIl' => $h['confermato_il'], 'confermatoDa' => $h['confermato_da'],
+        'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'pagRichiesto' => $h['pag_richiesto'] ?? null, 'pagRichiestoDa' => $h['pag_richiesto_da'] ?? '', 'pagatoIl' => $h['pagato_il'] ?? null, 'pagatoDa' => $h['pagato_da'] ?? '', 'creato' => $h['creato'], 'creatoDa' => $h['creato_da'], 'confermatoIl' => $h['confermato_il'], 'confermatoDa' => $h['confermato_da'],
         'origini' => $orig, 'successivi' => $figli,
         'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'articolo' => $r['ac'] ? $r['ac'] . ' · ' . $r['ad'] : '', 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'],
             'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
             'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'qtaDisp' => $r['qta_disp'] === null ? null : (float)$r['qta_disp'], 'note' => $r['note'],
             'giacenza' => $r['articolo_id'] && $G !== [] ? ($G[(int)$r['articolo_id']] ?? 0) : ($r['articolo_id'] && $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? 0 : null),
             'libera' => $libera((int)$r['articolo_id']), 'riservata' => (int)$r['riservata'], 'voceId' => (int)($r['voce_id'] ?? 0),
-            'cantiereRiga' => $r['rkc'] ?? '', 'cantiereRigaId' => (int)($r['cantiere_id'] ?? 0), 'contabilita' => $contK[(int)$r['id']] ?? null, 'da' => $EL['d'][(int)$r['id']] ?? [], 'a' => $EL['o'][(int)$r['id']] ?? []], $R),
+            'cantiereRiga' => $r['rkc'] ?? '', 'cantiereRigaId' => (int)($r['cantiere_id'] ?? 0), 'voceSpesaId' => (int)($r['voce_spesa_id'] ?? 0), 'centroCostoId' => (int)($r['centro_costo_id'] ?? 0), 'pdcId' => (int)($r['pdc_id'] ?? 0),
+            'dataInizio' => $r['data_inizio'] ?? '', 'dataFine' => $r['data_fine'] ?? '', 'vds' => $r['vds'] ?? '', 'cdc' => $r['cdc'] ?? '', 'contabilita' => $contK[(int)$r['id']] ?? null, 'da' => $EL['d'][(int)$r['id']] ?? [], 'a' => $EL['o'][(int)$r['id']] ?? []], $R),
         'salNumero' => $h['sal_numero'] === null ? null : (int)$h['sal_numero'], 'aqId' => (int)($h['aq_id'] ?? 0), 'attId' => (int)($h['att_id'] ?? 0),
         'aq' => $h['aq_c'] ? $h['aq_c'] . ($h['aq_cc'] ? ' (' . $h['aq_cc'] . ')' : '') : '', 'att' => $h['att_c'] ? $h['att_c'] . ($h['att_cc'] ? ' (' . $h['att_cc'] . ')' : '') : '',
         'evasioneLibera' => !empty($EL['d']) && array_intersect(array_keys($EL['d']), array_map(fn($r) => (int)$r['id'], $R)) ? 1 : 0];
@@ -324,7 +328,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
         $D['origini'][] = ['id' => $o['id'], 'numero' => $o['numero']];
         foreach ($o['righe'] as $r) { if ($r['chiusa']) continue; $res = round($r['quantita'] - $r['evasa'], 3); if ($res <= 0.0005) continue;
             $D['righe'][] = ['articoloId' => $r['articoloId'], 'articolo' => $r['articolo'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => $res, 'prezzo' => $r['prezzo'], 'sconto' => $r['sconto'], 'iva' => $r['iva'],
-                'origineRigaId' => $r['id'], 'note' => $r['note'], 'riservata' => $r['riservata'], 'voceId' => $r['voceId'], 'cantiereRigaId' => $r['cantiereRigaId'], 'cantiereRiga' => $r['cantiereRiga']]; }
+                'origineRigaId' => $r['id'], 'note' => $r['note'], 'voceSpesaId' => $r['voceSpesaId'], 'centroCostoId' => $r['centroCostoId'], 'pdcId' => $r['pdcId'], 'dataInizio' => $r['dataInizio'], 'dataFine' => $r['dataFine'], 'riservata' => $r['riservata'], 'voceId' => $r['voceId'], 'cantiereRigaId' => $r['cantiereRigaId'], 'cantiereRiga' => $r['cantiereRiga']]; }
     }
     if (!$D['righe']) errore('Non ci sono quantità residue da evadere.');
     return $D;

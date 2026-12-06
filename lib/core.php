@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 135;
+const SCHEMA_VERSIONE = 136;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v214';
+const VERSIONE_WEB = 'v215';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -241,6 +241,7 @@ function permessi_div(int $div): array
     foreach ($p as $r => $x) { if (!isset($DEF[$r]['organigramma'])) $p[$r]['organigramma'] = ($x['str_personale'] ?? 'N') === 'M' ? 'M' : 'L';
         if ($cod === 'strade' && !isset($DEF[$r]['app_organigramma'])) $p[$r]['app_organigramma'] = 'M'; }
     foreach ($p as $r => $x) if (!isset($DEF[$r]['listini_fornitori'])) $p[$r]['listini_fornitori'] = ($x['rda_prezzi'] ?? 'N') === 'N' ? 'N' : ($x[$cod === 'strade' ? 'str_anagrafiche' : 'acq_anagrafiche'] ?? 'N');
+    if ($cod === 'strade') foreach ($p as $r => $x) if (!isset($DEF[$r]['contratti_passivi'])) $p[$r]['contratti_passivi'] = $x['listini_fornitori'] ?? 'N';   // v215: di base come i listini dei fornitori
     // v210 (solo Strade): propone i listini dei fornitori chi li gestisce o gestisce i costi di formazione, visite e mezzi; li autorizza la direzione (o il titolare se il ruolo direzione non c'è)
     $st = db()->prepare('SELECT ruolo, funzione, livello FROM permessi_div WHERE divisione_id = ?');
     $st->execute([$div]);
@@ -337,6 +338,7 @@ const FUNZIONI_STRADE = [
     'rda'             => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'      => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'listini_fornitori' => ['Acquisti: listini dei fornitori (prezzi per articolo con validità)', 'sezione'],
+    'contratti_passivi' => ['Acquisti: contratti passivi con i fornitori (canoni con VdS e centro di costo di Project), rate da fatturare e fatture del fornitore', 'sezione'],
     'organigramma'    => ['Personale: organigramma aziendale e della sicurezza, nomine (RSPP, medico competente, RLS…)', 'sezione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
     'app_condividi'   => ['App degli operai: vedere chi ha letto i documenti importanti (vanno nell\'app i documenti delle categorie segnate «nell\'app»)', 'azione'],
@@ -2185,6 +2187,7 @@ require_once __DIR__ . '/vincoli.php';
 require_once __DIR__ . '/funzdiv.php';
 require_once __DIR__ . '/listini.php';
 require_once __DIR__ . '/flussi.php';
+require_once __DIR__ . '/passivo.php';
 require_once __DIR__ . '/organigramma.php';
 require_once __DIR__ . '/dbstudio.php';
 require_once __DIR__ . '/prjsync.php';
