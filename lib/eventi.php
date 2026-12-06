@@ -44,6 +44,25 @@ function ev_costi_tabelle_crea(PDO $pdo, string $T): void
       CONSTRAINT fk_ec_ev FOREIGN KEY (evento_id) REFERENCES str_eventi(id) ON DELETE CASCADE, CONSTRAINT fk_ec_voce FOREIGN KEY (voce_id) REFERENCES str_forn_listino(id) ON DELETE SET NULL) $T");
 }
 
+/**
+ * v209 (schema 131): costi per persona, mezzo o attrezzatura e con l'articolo del listino del fornitore.
+ * - str_evento_costi.part_id → str_evento_part (personale) oppure mzpart_id → str_evento_mezzi (mezzi e attrezzature), CHECK: al massimo uno;
+ *   togliendo il partecipante dall'evento si tolgono le sue righe (CASCADE). Le righe vecchie senza partecipante restano «a corpo».
+ * - str_evento_costi.listino_id → listini (SET NULL): il listino del fornitore da cui viene il prezzo dell'articolo.
+ */
+function ev_costi_partecipanti(PDO $pdo, string $T): void
+{
+    // calendario e costi dei mezzi sono funzioni a sé (menu dei mezzi): nei menu personalizzati vanno dove sta «Mezzi e attrezzature», subito dopo
+    if (tabella_esiste('menu_cfg')) foreach ($pdo->query("SELECT azienda_id, divisione_id, padre, ordine FROM menu_cfg WHERE chiave = 'strrisorse'")->fetchAll() as $m)
+        foreach (['strcalmezzi' => 1, 'strcostimezzi' => 2] as $k => $d) if (!$pdo->query('SELECT 1 FROM menu_cfg WHERE divisione_id = ' . (int)$m['divisione_id'] . " AND chiave = '$k'")->fetch())
+            $pdo->prepare("INSERT INTO menu_cfg (azienda_id, divisione_id, chiave, etichetta, padre, ordine, nascosta, aggiornato, aggiornato_da) VALUES (?, ?, ?, '', ?, ?, 0, UTC_TIMESTAMP(), 'aggiornamento v209')")
+                ->execute([$m['azienda_id'], $m['divisione_id'], $k, $m['padre'], $m['ordine'] === null ? null : (int)$m['ordine'] + $d]);
+    if (!tabella_esiste('str_evento_costi') || colonna_esiste('str_evento_costi', 'part_id')) return;
+    $pdo->exec('ALTER TABLE str_evento_costi ADD part_id INT NULL AFTER evento_id, ADD mzpart_id INT NULL AFTER part_id, ADD listino_id INT NULL AFTER articolo_id, ADD KEY k_ec_part (part_id), ADD KEY k_ec_mzp (mzpart_id),
+        ADD CONSTRAINT fk_ec_part FOREIGN KEY (part_id) REFERENCES str_evento_part(id) ON DELETE CASCADE, ADD CONSTRAINT fk_ec_mzp FOREIGN KEY (mzpart_id) REFERENCES str_evento_mezzi(id) ON DELETE CASCADE,
+        ADD CONSTRAINT fk_ec_lis FOREIGN KEY (listino_id) REFERENCES listini(id) ON DELETE SET NULL, ADD CONSTRAINT ck_ec_uno CHECK (part_id IS NULL OR mzpart_id IS NULL)');
+}
+
 /* ---------------- impostazioni degli avvisi (per azienda) ---------------- */
 function ev_config(int $az): array
 {

@@ -5132,7 +5132,9 @@ case 'str_mztipo_elimina':
 
 case 'str_eventi_dati':
     // calendario: eventi nel periodo con partecipanti, tipi di documento, fornitori, dipendenti
-    $u = ev_richiedi('L'); $az = AZ(); personale_inizializza($az); mz_inizializza($az); ev_url_salva(); $AMB = ev_ambiti($u);
+    // v209: calendario separato per il personale (menu Personale) e per mezzi e attrezzature (menu Mezzi): ambito=personale|mezzi
+    $soloAmb = in_array($_GET['ambito'] ?? '', ['personale', 'mezzi'], true) ? $_GET['ambito'] : null;
+    $u = ev_richiedi('L', $soloAmb); $az = AZ(); personale_inizializza($az); mz_inizializza($az); ev_url_salva(); $AMB = ev_ambiti($u); if ($soloAmb) $AMB = [$soloAmb => $AMB[$soloAmb]];
     $sens = puo($u, 'str_dip_sensibili');
     $dal = data_iso($_GET['dal'] ?? '', 'dal') ?? date('Y-m-01'); $al = data_iso($_GET['al'] ?? '', 'al') ?? date('Y-m-t', strtotime($dal));
     if ((strtotime($al) - strtotime($dal)) / 86400 > 120) errore('Periodo troppo lungo.');
@@ -5148,7 +5150,7 @@ case 'str_eventi_dati':
         db()->query("SELECT id, codice, targa, descrizione, stato FROM mezzi WHERE azienda_id = $az ORDER BY codice")->fetchAll()),
         array_map(fn($m) => ['id' => 'a' . $m['id'], 'nome' => trim($m['codice'] . ' · ' . ($m['matricola'] ? $m['matricola'] . ' · ' : '') . $m['descrizione']), 'inForza' => $m['stato'] !== 'non_in_forza' && (int)$m['attivo'] ? 1 : 0, 'genere' => 'attrezzatura'],
         db()->query("SELECT id, codice, matricola, descrizione, stato, attivo FROM attrezzature WHERE azienda_id = $az ORDER BY codice")->fetchAll())) : [];
-    json_out(['eventi' => ev_elenco($u, "e.azienda_id = $az AND e.data BETWEEN " . db()->quote($dal) . ' AND ' . db()->quote($al)), 'tipi' => isset($AMB['personale']) ? $tipi : [], 'fornitori' => $forn, 'dipendenti' => isset($AMB['personale']) ? $dip : [],
+    json_out(['eventi' => ev_elenco($u, "e.azienda_id = $az AND e.data BETWEEN " . db()->quote($dal) . ' AND ' . db()->quote($al) . ($soloAmb ? " AND e.ambito = '$soloAmb'" : '')), 'tipi' => isset($AMB['personale']) ? $tipi : [], 'fornitori' => $forn, 'dipendenti' => isset($AMB['personale']) ? $dip : [],
         'ambiti' => $AMB, 'mzTipi' => $mzTipi, 'mezzi' => $mezzi,
         'modifica' => in_array('M', $AMB, true) ? 1 : 0, 'pagamenti' => puo($u, 'str_pagamenti', 'M') ? 1 : 0, 'config' => puo($u, 'str_eventi', 'M') ? ev_config_json($az) : null, 'oggi' => ev_oggi()]);
 
@@ -5209,18 +5211,13 @@ case 'str_evento_salva':
     if ($id) { $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))); $pdo->prepare("UPDATE str_eventi SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($c), [$u['username'], $id])); }
     else { $pdo->prepare('INSERT INTO str_eventi (azienda_id, ' . implode(', ', array_keys($c)) . ', creato, aggiornato, aggiornato_da) VALUES (?, ' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)')->execute(array_merge([$az], array_values($c), [$u['username']])); $id = (int)$pdo->lastInsertId(); }
     $prima = []; foreach ($pdo->query("SELECT * FROM str_evento_part WHERE evento_id = $id")->fetchAll() as $p) $prima[(int)$p['dipendente_id']] = $p;
-    foreach ($prima as $d => $p) if (!in_array($d, $nuovi, true)) { ev_scollega($p, $vecchio ?: $c); $pdo->prepare('DELETE FROM str_evento_part WHERE id = ?')->execute([$p['id']]); }
+    foreach ($prima as $d => $p) if (!in_array($d, $nuovi, true)) { cp_togli_partecipante($vecchio, 'part_id', (int)$p['id']); ev_scollega($p, $vecchio ?: $c); $pdo->prepare('DELETE FROM str_evento_part WHERE id = ?')->execute([$p['id']]); }
     $aggiunti = array_values(array_diff($nuovi, array_keys($prima)));
     foreach ($aggiunti as $d) $pdo->prepare('INSERT INTO str_evento_part (evento_id, dipendente_id, aggiunto) VALUES (?, ?, UTC_TIMESTAMP())')->execute([$id, $d]);
     if ($vecchio && $vecchio['data'] !== $c['data']) foreach ($pdo->query("SELECT doc_id FROM str_evento_part WHERE evento_id = $id AND doc_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN) as $doc)
         $pdo->prepare('UPDATE documenti_personale SET prevista = NULL WHERE documento_id = ? AND prevista = ?')->execute([$doc, $vecchio['data']]);
     ev_collega_documenti($id, $u['username']);
-    // v205: costo dell'evento dalla scheda (se non ci sono voci di costo e non è pagato né in un RP); va in Costi e pagamenti
-    if (array_key_exists('importoTxt', $in) && !(int)$pdo->query("SELECT COUNT(*) FROM str_evento_costi WHERE evento_id = $id")->fetchColumn()) {
-        $ev = $pdo->query("SELECT pagamento, rp_id FROM str_eventi WHERE id = $id")->fetch();
-        if ($ev['pagamento'] !== 'pagato' && !$ev['rp_id']) { $t = str_replace(['€', ' '], '', trim((string)$in['importoTxt'])); if (str_contains($t, ',')) $t = str_replace(['.', ','], ['', '.'], $t);
-            $pdo->prepare('UPDATE str_eventi SET importo = ? WHERE id = ?')->execute([numero_o_null($t, 'Costo', 9999999), $id]); }
-    }
+    // v209: il costo non si scrive più a mano sull'evento: è la somma delle voci per partecipante (Costi formazione e visite)
     $pdo->commit();
     // avvisi: conferma ai nuovi; variazione a chi c'era già se cambiano data, ora o luogo (solo per eventi non passati)
     $avvisi = ['conferma' => [], 'modifica' => []];
@@ -5477,36 +5474,41 @@ case 'str_corsi':
         'emailAmministrazione' => ev_config($az)['email_amministrazione'], 'anni' => array_map('intval', db()->query("SELECT DISTINCT YEAR(data) FROM str_eventi WHERE azienda_id = $az AND ambito = '$amb' ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN))]);
 
 case 'str_corso_importo':
-    $u = ev_richiedi('M'); $in = input(); $e = cp_evento($u, (int)($in['id'] ?? 0));
-    if ($e['pagamento'] === 'pagato' || $e['rp_id']) errore('Corso già pagato o in un RP: il totale non si cambia.');
-    if ((int)db()->query('SELECT COUNT(*) FROM str_evento_costi WHERE evento_id = ' . (int)$e['id'])->fetchColumn()) errore('Il totale è la somma delle righe di costo: modifica le righe.');
-    db()->prepare('UPDATE str_eventi SET importo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([numero_o_null($in['importo'] ?? null, 'Totale', 9999999), $u['username'], $e['id']]);
-    json_out(['ok' => true]);
+    errore('Il costo si inserisce con le voci per persona, mezzo o attrezzatura (articolo del listino del fornitore).');
 
 case 'str_forn_listino':
     // voci dei listini del fornitore in vigore oggi (articoli con prezzo), per le righe di costo dei corsi
     $u = richiedi(); if (!puo($u, 'str_eventi') && !puo($u, 'str_eventi_mezzi') && !puo($u, 'str_pagamenti')) errore('Non hai accesso.', 403); str_richiedi();
-    $f = (int)($_GET['fornitore'] ?? 0); della_azienda('fornitori', $f, 'Fornitore'); $oggi = gmdate('Y-m-d'); $V = [];
-    $st = db()->prepare("SELECT a.id, a.codice, a.descrizione, r.um, r.prezzo FROM listino_righe r JOIN listini l ON l.id = r.listino_id JOIN articoli a ON a.id = r.articolo_id
+    $f = (int)($_GET['fornitore'] ?? 0); della_azienda('fornitori', $f, 'Fornitore'); $oggi = data_iso($_GET['data'] ?? '', 'data') ?? gmdate('Y-m-d'); $V = [];   // v209: listino in vigore alla data dell'evento
+    $st = db()->prepare("SELECT a.id, a.codice, a.descrizione, r.um, r.prezzo, l.id listino_id, l.nome listino FROM listino_righe r JOIN listini l ON l.id = r.listino_id JOIN articoli a ON a.id = r.articolo_id
         WHERE l.tipo = 'fornitore' AND l.fornitore_id = ? AND l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?)
         ORDER BY a.codice, l.valido_dal DESC"); $st->execute([$f, $oggi, $oggi]);
-    foreach ($st as $r) if (!isset($V[(int)$r['id']])) $V[(int)$r['id']] = ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo'], 'attivo' => 1];
+    foreach ($st as $r) if (!isset($V[(int)$r['id']])) $V[(int)$r['id']] = ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'prezzo' => (float)$r['prezzo'], 'listinoId' => (int)$r['listino_id'], 'listino' => $r['listino'], 'attivo' => 1];
     json_out(['voci' => array_values($V), 'gestisce' => puo($u, 'listini_fornitori')]);
 
 case 'str_evento_costi_salva':
-    // righe di costo sotto il corso (dal listino del fornitore o libere): il totale da pagare è la loro somma
-    $u = ev_richiedi('M'); $in = input(); $e = cp_evento($u, (int)($in['id'] ?? 0));
-    if ($e['pagamento'] === 'pagato' || $e['rp_id']) errore('Corso già pagato o in un RP: i costi non si cambiano.');
-    $pdo = db(); $pdo->beginTransaction(); $pdo->exec('DELETE FROM str_evento_costi WHERE evento_id = ' . (int)$e['id']); $tot = 0.0; $n = 0;
-    foreach (array_values((array)($in['righe'] ?? [])) as $i => $r) {
-        $voce = (int)($r['voceId'] ?? 0) ?: null;
-        if ($voce && !$pdo->query("SELECT 1 FROM articoli WHERE id = $voce AND azienda_id = " . AZ())->fetch()) $voce = null;   // la voce è un articolo del listino del fornitore
-        $q = numero_o_null($r['quantita'] ?? 1, 'Quantità', 99999) ?? 0; $pz = numero_o_null($r['prezzo'] ?? 0, 'Prezzo', 9999999) ?? 0;
-        $pdo->prepare('INSERT INTO str_evento_costi (evento_id, articolo_id, descrizione, um, quantita, prezzo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$e['id'], $voce, testo($r['descrizione'] ?? '', 255, true, 'Descrizione della riga ' . ($i + 1)), testo($r['um'] ?? '', 12, false, 'U.M.') ?: 'cad', $q, $pz, $i + 1]);
+    // v209: righe di costo per persona (personale) o per mezzo / attrezzatura, con l'articolo del listino del fornitore dell'evento in vigore alla data; il totale è la loro somma
+    $u = ev_richiedi('M'); $in = input(); $e = cp_evento($u, (int)($in['id'] ?? 0)); $eid = (int)$e['id'];
+    if ($e['pagamento'] === 'pagato' || $e['rp_id']) errore('Evento già pagato o in un RP: i costi non si cambiano.');
+    $R = array_values((array)($in['righe'] ?? []));
+    if ($R && !$e['fornitore_id']) errore("Indica il fornitore dell'evento: le voci vengono dal suo listino.");
+    $V = []; if ($e['fornitore_id']) { $st = db()->prepare("SELECT r.articolo_id, r.um, r.prezzo, l.id listino_id FROM listino_righe r JOIN listini l ON l.id = r.listino_id
+        WHERE l.tipo = 'fornitore' AND l.fornitore_id = ? AND l.attivo = 1 AND (l.valido_dal IS NULL OR l.valido_dal <= ?) AND (l.valido_al IS NULL OR l.valido_al >= ?) ORDER BY l.valido_dal DESC"); $st->execute([$e['fornitore_id'], $e['data'], $e['data']]);
+        foreach ($st as $r) $V[(int)$r['articolo_id']] ??= $r; }
+    $P = []; if ($e['ambito'] === 'mezzi') { foreach (db()->query("SELECT id, mezzo_id, attrezzatura_id FROM str_evento_mezzi WHERE evento_id = $eid") as $p) $P[$p['attrezzatura_id'] ? 'a' . $p['attrezzatura_id'] : 'm' . $p['mezzo_id']] = ['mzpart_id', (int)$p['id']]; }
+    else foreach (db()->query("SELECT id, dipendente_id FROM str_evento_part WHERE evento_id = $eid") as $p) $P['d' . $p['dipendente_id']] = ['part_id', (int)$p['id']];
+    $pdo = db(); $pdo->beginTransaction(); $pdo->exec("DELETE FROM str_evento_costi WHERE evento_id = $eid"); $tot = 0.0; $n = 0;
+    foreach ($R as $i => $r) {
+        $k = (string)($r['part'] ?? ''); if (!isset($P[$k])) errore('Riga ' . ($i + 1) . ': scegli ' . ($e['ambito'] === 'mezzi' ? 'il mezzo o l\'attrezzatura' : 'la persona') . " dell'evento a cui va il costo.");
+        $art = (int)($r['voceId'] ?? 0); if (!$art) errore('Riga ' . ($i + 1) . ": scegli l'articolo dal listino del fornitore.");
+        if (!isset($V[$art])) { $a = $pdo->query("SELECT codice FROM articoli WHERE id = $art")->fetchColumn(); errore('Riga ' . ($i + 1) . ": l'articolo " . ($a ?: $art) . ' non è nel listino del fornitore in vigore il ' . date('d/m/Y', strtotime($e['data'])) . ': aggiungilo in Listini fornitori.'); }
+        $q = numero_o_null($r['quantita'] ?? 1, 'Quantità', 99999) ?? 0; $pz = numero_o_null($r['prezzo'] ?? $V[$art]['prezzo'], 'Prezzo', 9999999) ?? 0;
+        [$col, $pid] = $P[$k];
+        $pdo->prepare("INSERT INTO str_evento_costi (evento_id, $col, articolo_id, listino_id, descrizione, um, quantita, prezzo, ordine) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            ->execute([$eid, $pid, $art, (int)$V[$art]['listino_id'], testo($r['descrizione'] ?? '', 255, true, 'Descrizione della riga ' . ($i + 1)), testo($r['um'] ?? '', 12, false, 'U.M.') ?: ($V[$art]['um'] ?: 'cad'), $q, $pz, $i + 1]);
         $tot += round($q * $pz, 2); $n++;
     }
-    if ($n) $pdo->prepare('UPDATE str_eventi SET importo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([round($tot, 2), $u['username'], $e['id']]);
+    $pdo->prepare('UPDATE str_eventi SET importo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$n ? round($tot, 2) : null, $u['username'], $eid]);
     $pdo->commit();
     json_out(['ok' => true, 'importo' => $n ? round($tot, 2) : null]);
 
@@ -5522,9 +5524,9 @@ case 'str_corsi_richiedi_pagamento':
     $tot = array_sum(array_column($E, 'importo')); $eur = fn($v) => number_format((float)$v, 2, ',', '.');
     $cosa = $amb === 'mezzi' ? 'mezzi e attrezzature (revisioni, verifiche, manutenzioni…)' : 'formazione e visite';
     $righe = implode("\n", array_map(fn($e) => '- ' . date('d/m/Y', strtotime($e['data'])) . ' · ' . $e['titolo'] . ($e['tipoNome'] ? ' (' . $e['tipoNome'] . ')' : '') . ' · ' . ($e['fornitore'] ?: 'fornitore non indicato') . ' · ' . $e['nPresenti'] . ($amb === 'mezzi' ? ' mezzi/attrezzature' : ' partecipanti') . ' · € ' . $eur($e['importo']), $E));
-    $link = ev_url() . '#strcorsi';
+    $link = ev_url() . ($amb === 'mezzi' ? '#strcostimezzi' : '#strcorsi');
     invia_email($to, "Richiesta di pagamento $cosa: " . count($E) . ' righe, € ' . $eur($tot) . ' (' . nome_azienda($az) . ')',
-        "Buongiorno,\n" . ($u['nome'] ?? $u['username']) . " chiede il pagamento dei seguenti eventi ($cosa):\n\n$righe\n\nTotale: € " . $eur($tot) . "\n\nQuando hai pagato, entra nel programma e segna gli eventi come pagati (Strade e autostrade → Costi e pagamenti):\n$link\n",
+        "Buongiorno,\n" . ($u['nome'] ?? $u['username']) . " chiede il pagamento dei seguenti eventi ($cosa):\n\n$righe\n\nTotale: € " . $eur($tot) . "\n\nQuando hai pagato, entra nel programma e segna gli eventi come pagati (" . ($amb === 'mezzi' ? 'Mezzi → Costi mezzi e attrezzature' : 'Personale → Costi formazione e visite') . "):\n$link\n",
         [], filter_var($u['email'] ?? '', FILTER_VALIDATE_EMAIL) ? $u['email'] : '');
     db()->prepare('UPDATE str_eventi SET pag_richiesto = UTC_TIMESTAMP(), pag_richiesto_da = ? WHERE id IN (' . implode(',', $ids) . ')')->execute([$u['username']]);
     registra('str_corsi_richiesta_pagamento', count($E) . ' corsi, € ' . $eur($tot) . " a $to");
@@ -5583,7 +5585,7 @@ case 'str_rp_stampa':
         . '<table><tr><th>Data</th><th>Descrizione</th><th>Documento</th><th>' . ($r['ambito'] === 'mezzi' ? 'Mezzi e attrezzature' : 'Partecipanti') . '</th><th>Pagamento</th><th class="n">Importo</th></tr>';
     foreach ($E as $e) echo '<tr><td>' . date('d/m/Y', strtotime($e['data'])) . '</td><td>' . $h($e['titolo']) . ($e['luogo'] ? '<br><small>' . $h($e['luogo']) . '</small>' : '') . '</td><td>' . $h($e['tipoNome']) . '</td><td>' . $e['nPresenti'] . '<br><small>'
         . $h(implode(', ', array_map(fn($p) => $p['nome'], array_filter($e['partecipanti'], fn($p) => $p['esito'] !== 'assente')))) . '</small></td><td>' . ($e['pagamento'] === 'pagato' ? 'pagato il ' . date('d/m/Y', strtotime($e['pagatoIl'])) : 'da pagare') . '</td><td class="n">' . $eur($e['importo']) . '</td></tr>'
-        . implode('', array_map(fn($k) => '<tr><td></td><td colspan="4" style="padding-left:18px;font-size:11.5px">↳ ' . $h($k['descrizione']) . ' · ' . number_format($k['quantita'], 2, ',', '.') . ' ' . $h($k['um']) . ' × ' . $eur($k['prezzo']) . '</td><td class="n" style="font-size:11.5px">' . $eur($k['quantita'] * $k['prezzo']) . '</td></tr>', $e['costi']));
+        . implode('', array_map(fn($k) => '<tr><td></td><td colspan="4" style="padding-left:18px;font-size:11.5px">↳ ' . ($k['part'] !== '' ? '<b>' . $h((array_values(array_filter($e['partecipanti'], fn($p) => (is_string($p['id']) ? $p['id'] : 'd' . $p['id']) === $k['part']))[0]['nome'] ?? '')) . '</b> · ' : '') . ($k['codice'] ? $h($k['codice']) . ' ' : '') . $h($k['descrizione']) . ' · ' . number_format($k['quantita'], 2, ',', '.') . ' ' . $h($k['um']) . ' × ' . $eur($k['prezzo']) . '</td><td class="n" style="font-size:11.5px">' . $eur($k['quantita'] * $k['prezzo']) . '</td></tr>', $e['costi']));
     echo '<tr><th colspan="5" class="n">Totale imponibile</th><th class="n">' . $eur($r['totale']) . '</th></tr></table>' . ($r['note'] ? '<p><b>Note:</b> ' . nl2br($h($r['note'])) . '</p>' : '') . '</body></html>'; exit;
 
 /* ================= timbrature: il vecchio link personale è disattivato (v191), si timbra dall'app IGSA lavoro ================= */
@@ -6143,7 +6145,7 @@ case 'prog_dati':
         [$wr, $pr] = sq_risorse_filtro($u, $g);
         $st = db()->prepare("SELECT x.id, x.codice, x.descrizione, x.tipo, x.area_id, " . ($g === 'mezzo' ? 'x.targa, x.padre_id, x.furgone' : "'' targa, NULL padre_id, 0 furgone") . " FROM $t x WHERE x.azienda_id = ? AND x.attivo = 1 AND x.stato = 'in_forza' AND " . in_div($t, 'x') . " AND $wr ORDER BY x.codice");
         $st->execute(array_merge([$az], $pr));
-        foreach ($st as $x) $ris[] = ['genere' => $g, 'id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'tipo' => $x['tipo'], 'targa' => $x['targa'] ?? '', 'padreId' => (int)($x['padre_id'] ?? 0), 'areaId' => (int)($x['area_id'] ?? 0), 'squadre' => $occR[$g . $x['id']] ?? [], 'impegni' => $g === 'mezzo' ? ($IMP['m' . $x['id']] ?? []) : []];
+        foreach ($st as $x) $ris[] = ['genere' => $g, 'id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'tipo' => $x['tipo'], 'targa' => $x['targa'] ?? '', 'padreId' => (int)($x['padre_id'] ?? 0), 'areaId' => (int)($x['area_id'] ?? 0), 'squadre' => $occR[$g . $x['id']] ?? [], 'impegni' => $IMP[($g === 'mezzo' ? 'm' : 'a') . $x['id']] ?? []];
     }
     // cantieri proposti: già programmati di recente, con documenti prestazione recenti o dell'area dell'utente
     [$wk, $pk] = solo_area($u, 'k');
@@ -6233,6 +6235,9 @@ case 'prog_membro':
     str_dip_visibile($u, $dip); $az = AZ();
     if (($in['azione'] ?? '') === 'togli') { db()->prepare('DELETE FROM str_prog_membri WHERE squadra_id = ? AND dipendente_id = ?')->execute([$sid, $dip]); db()->prepare('UPDATE str_prog_risorse SET dipendente_id = NULL WHERE squadra_id = ? AND dipendente_id = ?')->execute([$sid, $dip]); }
     else {
+        // v209: impegnato nel calendario in quei giorni (corso, visita…): non si mette nella squadra (i ruoli di chi c'è già si cambiano)
+        if (!db()->query("SELECT 1 FROM str_prog_membri WHERE squadra_id = $sid AND dipendente_id = $dip")->fetch() && ($imp = sq_impegno($s, 'd' . $dip)))
+            errore(db()->query("SELECT CONCAT(cognome, ' ', nome) FROM v_dipendenti_strade WHERE id = $dip")->fetchColumn() . " è impegnato nel calendario ($imp): non si può mettere nella squadra.");
         // da un'altra squadra dello stesso giorno: si sposta
         if (!empty($in['daSquadraId']) && (int)$in['daSquadraId'] !== $sid) { $da = sq_squadra($u, (int)$in['daSquadraId']); db()->prepare('DELETE FROM str_prog_membri WHERE squadra_id = ? AND dipendente_id = ?')->execute([$da['id'], $dip]); db()->prepare('UPDATE str_prog_risorse SET dipendente_id = NULL WHERE squadra_id = ? AND dipendente_id = ?')->execute([$da['id'], $dip]); sq_toccata((int)$da['id'], $u['username']); }
         $validi = array_column(sq_ruoli($az), 'codice'); $ruoli = isset($in['ruoli']) ? implode(',', array_intersect(array_map('strval', (array)$in['ruoli']), $validi)) : null;
@@ -6246,8 +6251,11 @@ case 'prog_membro':
 
 case 'prog_risorsa':
     // aggiungi / togli un mezzo o un'attrezzatura, con chi lo guida
-    $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); sq_squadra($u, $sid);
+    $u = str_richiedi('str_programma', 'M'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); $s = sq_squadra($u, $sid);
     $g = ($in['genere'] ?? '') === 'attrezzatura' ? 'attrezzatura' : 'mezzo'; $ref = (int)($in['refId'] ?? 0); della_azienda($g === 'mezzo' ? 'mezzi' : 'attrezzature', $ref, ucfirst($g));
+    // v209: mezzo o attrezzatura impegnato nel calendario (revisione, verifica, manutenzione…) in quei giorni: non si mette nella squadra (se non c'è già)
+    if (($in['azione'] ?? '') !== 'togli' && !db()->query("SELECT 1 FROM str_prog_risorse WHERE squadra_id = $sid AND genere = " . db()->quote($g) . " AND ref_id = $ref")->fetch() && ($imp = sq_impegno($s, ($g === 'mezzo' ? 'm' : 'a') . $ref)))
+        errore(($g === 'mezzo' ? 'Il mezzo ' : "L'attrezzatura ") . db()->query('SELECT ' . ($g === 'mezzo' ? "COALESCE(NULLIF(targa, ''), codice)" : 'codice') . ' FROM ' . ($g === 'mezzo' ? 'mezzi' : 'attrezzature') . " WHERE id = $ref")->fetchColumn() . ' è ' . ($g === 'mezzo' ? 'impegnato' : 'impegnata') . " nel calendario ($imp): non si può mettere nella squadra.");
     if (($in['azione'] ?? '') === 'togli') db()->prepare('DELETE FROM str_prog_risorse WHERE squadra_id = ? AND genere = ? AND ref_id = ?')->execute([$sid, $g, $ref]);
     else {
         if (!empty($in['daSquadraId']) && (int)$in['daSquadraId'] !== $sid) { $da = sq_squadra($u, (int)$in['daSquadraId']); db()->prepare('DELETE FROM str_prog_risorse WHERE squadra_id = ? AND genere = ? AND ref_id = ?')->execute([$da['id'], $g, $ref]); sq_toccata((int)$da['id'], $u['username']); }
@@ -6256,8 +6264,8 @@ case 'prog_risorsa':
         $ord = (int)db()->query("SELECT COALESCE(MAX(ordine), 0) + 1 FROM str_prog_risorse WHERE squadra_id = $sid")->fetchColumn();
         db()->prepare('INSERT INTO str_prog_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) VALUES (?, ?, ?, ?, ?)' . ($dip === false ? ' ON DUPLICATE KEY UPDATE ordine = ordine' : ' ON DUPLICATE KEY UPDATE dipendente_id = VALUES(dipendente_id)'))
             ->execute([$sid, $g, $ref, $dip ?: null, $ord]);
-        // la gru montata segue il mezzo
-        if ($g === 'mezzo') foreach (db()->query("SELECT id FROM mezzi WHERE padre_id = $ref AND attivo = 1")->fetchAll(PDO::FETCH_COLUMN) as $gru)
+        // la gru montata segue il mezzo (se non è impegnata nel calendario)
+        if ($g === 'mezzo') foreach (db()->query("SELECT id FROM mezzi WHERE padre_id = $ref AND attivo = 1")->fetchAll(PDO::FETCH_COLUMN) as $gru) if (!sq_impegno($s, 'm' . $gru))
             db()->prepare("INSERT IGNORE INTO str_prog_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) VALUES (?, 'mezzo', ?, ?, ?)")->execute([$sid, $gru, $dip ?: null, $ord]);
     }
     sq_toccata($sid, $u['username']); json_out(['ok' => true]);
@@ -6271,6 +6279,9 @@ case 'prog_valida':
             foreach (db()->query("SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.codice = 'RM' AND h.squadra_id = $sid AND h.stato = 'confermato' AND NOT EXISTS (SELECT 1 FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = h.id AND x.stato <> 'annullato')")->fetchAll(PDO::FETCH_COLUMN) as $rm) md_annulla((int)$rm, $u['username']);
             $n++; continue; }
         if (!(int)db()->query("SELECT COUNT(*) FROM str_prog_membri WHERE squadra_id = $sid AND FIND_IN_SET('preposto', ruoli) > 0")->fetchColumn()) errore("Squadra {$s['numero']}: indica il preposto prima di validare.");
+        // v209: nessuno impegnato nel calendario in quei giorni
+        foreach (db()->query("SELECT CONCAT('d', dipendente_id) k FROM str_prog_membri WHERE squadra_id = $sid UNION ALL SELECT CONCAT(IF(genere = 'mezzo', 'm', 'a'), ref_id) FROM str_prog_risorse WHERE squadra_id = $sid")->fetchAll(PDO::FETCH_COLUMN) as $k)
+            if ($imp = sq_impegno($s, $k)) errore("Squadra {$s['numero']}: c'è chi è impegnato nel calendario ($imp). Toglilo dalla squadra prima di validare.");
         // committenti con richiesta SIV: prima la validazione provvisoria (poi si chiede il SIV), la definitiva solo con il numero SIV
         $siv = comm_cfg(sq_committente($sid))['sivRichiesto'];
         if ($siv && $s['stato'] === 'bozza') { prog_scrivi($sid, ['stato' => 'provvisoria', 'prov_il' => gmdate('Y-m-d H:i:s'), 'prov_da' => $u['username']]); $n++; continue; }
@@ -6330,20 +6341,24 @@ case 'prog_copia':
     $u = str_richiedi('str_programma', 'M'); $in = input(); $az = AZ();
     $da = data_iso($in['da'] ?? '', 'giorno da copiare'); $a = data_iso($in['a'] ?? '', 'giorno'); if (!$da || !$a || $da === $a) errore('Indica i due giorni.');
     [$w, $p] = sq_prog_filtro($u); $st = db()->prepare("SELECT s.* FROM v_str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND $w ORDER BY s.numero"); $st->execute(array_merge([$az, $da], $p));
-    $num = (int)db()->query("SELECT COALESCE(MAX(numero), 0) FROM v_str_prog_squadre WHERE azienda_id = $az AND data = " . db()->quote($a))->fetchColumn(); $n = 0;
+    $num = (int)db()->query("SELECT COALESCE(MAX(numero), 0) FROM v_str_prog_squadre WHERE azienda_id = $az AND data = " . db()->quote($a))->fetchColumn(); $n = 0; $saltati = 0;
     $pdo = db(); $pdo->beginTransaction();
     foreach ($st->fetchAll() as $s) {
         $nid = prog_crea(['azienda_id' => $az, 'data' => $a, 'numero' => ++$num, 'area_id' => $s['area_id'], 'cantiere_id' => $s['cantiere_id'], 'descrizione' => $s['descrizione'], 'turno' => $s['turno'], 'orario' => $s['orario'],
             'note' => $s['note'], 'stato' => 'bozza'], $u['username']);
         $pdo->exec("INSERT INTO str_prog_membri (squadra_id, dipendente_id, ruoli, ordine) SELECT $nid, m.dipendente_id, m.ruoli, m.ordine FROM str_prog_membri m JOIN v_dipendenti_strade d ON d.id = m.dipendente_id WHERE m.squadra_id = {$s['id']} AND d.stato = 'in_forza'");
         $pdo->exec("INSERT INTO str_prog_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) SELECT $nid, genere, ref_id, dipendente_id, ordine FROM str_prog_risorse WHERE squadra_id = {$s['id']}");
+        // v209: chi è impegnato nel calendario il nuovo giorno non si copia
+        $IMPc = sq_impegni($az, $a, $a)[$a] ?? [];
+        foreach ($pdo->query("SELECT dipendente_id FROM str_prog_membri WHERE squadra_id = $nid")->fetchAll(PDO::FETCH_COLUMN) as $dd) if (!empty($IMPc['d' . $dd])) { $pdo->exec("DELETE FROM str_prog_membri WHERE squadra_id = $nid AND dipendente_id = $dd"); $pdo->exec("UPDATE str_prog_risorse SET dipendente_id = NULL WHERE squadra_id = $nid AND dipendente_id = $dd"); $saltati++; }
+        foreach ($pdo->query("SELECT genere, ref_id FROM str_prog_risorse WHERE squadra_id = $nid")->fetchAll() as $rr) if (!empty($IMPc[($rr['genere'] === 'mezzo' ? 'm' : 'a') . $rr['ref_id']])) { $pdo->prepare('DELETE FROM str_prog_risorse WHERE squadra_id = ? AND genere = ? AND ref_id = ?')->execute([$nid, $rr['genere'], $rr['ref_id']]); $saltati++; }
         $pdo->exec("INSERT INTO str_prog_materiali (squadra_id, articolo_id, descrizione, um, quantita, note, ordine) SELECT $nid, articolo_id, descrizione, um, quantita, note, ordine FROM str_prog_materiali WHERE squadra_id = {$s['id']}");
         $pdo->prepare('UPDATE str_prog_squadre n JOIN v_str_prog_squadre o ON o.id = ? SET n.inizio_data = ' . $pdo->quote($a) . ', n.inizio_ora = o.inizio_ora, n.fine_ora = o.fine_ora, n.fine_data = IF(o.fine_data IS NULL, NULL, DATE_ADD(' . $pdo->quote($a) . ', INTERVAL DATEDIFF(o.fine_data, COALESCE(o.inizio_data, o.data)) DAY)), n.autostrada_id = o.autostrada_id, n.carreggiata = o.carreggiata, n.pkm_da = o.pkm_da, n.pkm_a = o.pkm_a,
             n.latitudine = o.latitudine, n.longitudine = o.longitudine, n.verifica = o.verifica, n.verifica_il = o.verifica_il WHERE n.id = ?')->execute([$s['id'], $nid]);
         $pdo->exec("INSERT INTO str_prog_segn (squadra_id, riga_id, ordine, scelto_da, scelto_il) SELECT $nid, riga_id, ordine, scelto_da, scelto_il FROM str_prog_segn WHERE squadra_id = {$s['id']}");
         $n++;
     }
-    $pdo->commit(); registra('prog_copia', "$da → $a: $n squadre"); json_out(['ok' => true, 'n' => $n]);
+    $pdo->commit(); registra('prog_copia', "$da → $a: $n squadre"); json_out(['ok' => true, 'n' => $n, 'saltati' => $saltati]);
 
 case 'prog_ruoli_salva':
     $u = str_richiedi('str_programma', 'M'); if (!puo($u, 'str_personale', 'M') && $u['ruolo'] !== 'admin' && !puo($u, 'str_controlroom', 'M')) errore('Solo l\'ufficio personale o l\'amministratore cambia i ruoli.', 403);
@@ -9254,7 +9269,9 @@ function ev_elenco(array $u, string $where, bool $tutti = false): array
     $MZ = []; foreach (db()->query("SELECT p.*, COALESCE(m.codice, a.codice) codice, COALESCE(m.targa, a.matricola) targa, COALESCE(m.descrizione, a.descrizione) descrizione, x.data doc_data, x.scadenza doc_scad, x.prevista doc_prev FROM str_evento_mezzi p
         LEFT JOIN mezzi m ON m.id = p.mezzo_id LEFT JOIN attrezzature a ON a.id = p.attrezzatura_id LEFT JOIN v_mz_doc x ON x.id = p.doc_id WHERE p.evento_id IN ($ids) ORDER BY p.attrezzatura_id IS NOT NULL, codice") as $p)
         $MZ[(int)$p['evento_id']][] = ['id' => $p['attrezzatura_id'] ? 'a' . $p['attrezzatura_id'] : 'm' . $p['mezzo_id'], 'nome' => trim($p['codice'] . ' · ' . ($p['targa'] ? $p['targa'] . ' · ' : '') . $p['descrizione']), 'esito' => $p['esito'], 'docId' => (int)($p['doc_id'] ?? 0), 'docData' => $p['doc_data'] ?? '', 'docScadenza' => $p['doc_scad'] ?? '', 'docPrevista' => $p['doc_prev'] ?? ''];
-    $K = []; foreach (db()->query("SELECT * FROM str_evento_costi WHERE evento_id IN ($ids) ORDER BY ordine, id") as $k) $K[(int)$k['evento_id']][] = ['voceId' => (int)($k['articolo_id'] ?? 0), 'descrizione' => $k['descrizione'], 'um' => $k['um'], 'quantita' => (float)$k['quantita'], 'prezzo' => (float)$k['prezzo']];
+    $K = []; foreach (db()->query("SELECT k.*, p.dipendente_id, q.mezzo_id, q.attrezzatura_id, a.codice art_codice FROM str_evento_costi k LEFT JOIN str_evento_part p ON p.id = k.part_id LEFT JOIN str_evento_mezzi q ON q.id = k.mzpart_id LEFT JOIN articoli a ON a.id = k.articolo_id
+        WHERE k.evento_id IN ($ids) ORDER BY k.ordine, k.id") as $k) $K[(int)$k['evento_id']][] = ['part' => $k['dipendente_id'] ? 'd' . $k['dipendente_id'] : ($k['attrezzatura_id'] ? 'a' . $k['attrezzatura_id'] : ($k['mezzo_id'] ? 'm' . $k['mezzo_id'] : '')),
+        'voceId' => (int)($k['articolo_id'] ?? 0), 'codice' => $k['art_codice'] ?? '', 'listinoId' => (int)($k['listino_id'] ?? 0), 'descrizione' => $k['descrizione'], 'um' => $k['um'], 'quantita' => (float)$k['quantita'], 'prezzo' => (float)$k['prezzo']];
     foreach (db()->query("SELECT * FROM str_evento_avvisi WHERE evento_id IN ($ids) ORDER BY id") as $a) $A[(int)$a['evento_id']][(int)$a['dipendente_id']][] = ['momento' => $a['momento'], 'canale' => $a['canale'], 'esito' => $a['esito'], 'dettaglio' => $a['dettaglio'], 'inviato' => $a['inviato']];
     $out = [];
     foreach ($E as $id => $e) {
@@ -9291,6 +9308,12 @@ function cp_evento(array $u, int $id): array
     $e = ev_mio($u, $id, 'M');
     if ($e['ambito'] === 'mezzi' && !(int)db()->query('SELECT COALESCE(MAX(costi), 0) FROM mezzi_doc_tipi WHERE id = ' . (int)$e['mz_tipo_id'])->fetchColumn()) errore('Il tipo di documento di questo evento non genera costi.');
     return $e;
+}
+/** Togliere un partecipante con voci di costo da un evento pagato o in un RP non si può (le voci si cancellerebbero con lui). */
+function cp_togli_partecipante(?array $ev, string $col, int $pid): void
+{
+    if (!$ev || ($ev['pagamento'] !== 'pagato' && !$ev['rp_id'])) return;
+    if ((int)db()->query("SELECT COUNT(*) FROM str_evento_costi WHERE $col = $pid")->fetchColumn()) errore('Evento pagato o in un RP: non si toglie chi ha voci di costo.');
 }
 /** Gli eventi scelti sono tutti dello stesso ambito (e visibili con il livello chiesto, se indicato): restituisce l'ambito. */
 function cp_ambito_unico(array $u, array $ids, string $liv): string

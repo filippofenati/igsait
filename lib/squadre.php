@@ -332,14 +332,28 @@ function sq_impegni(int $az, string $dal, string $al): array
     foreach ($q as $e) $I[$e['data']]['d' . $e['dipendente_id']][] = $txt($e);
     if (tabella_esiste('str_evento_mezzi')) { $q = db()->prepare("SELECT e.id, e.data, e.titolo, e.ora_inizio, e.ora_fine, e.luogo, 0 sens, p.mezzo_id FROM str_eventi e JOIN str_evento_mezzi p ON p.evento_id = e.id
         WHERE e.azienda_id = ? AND e.data BETWEEN ? AND ? AND e.stato <> 'annullato' AND p.esito <> 'assente' AND p.mezzo_id IS NOT NULL"); $q->execute([$az, $dal, $al]);
-        foreach ($q as $e) $I[$e['data']]['m' . $e['mezzo_id']][] = $txt($e); }
+        foreach ($q as $e) $I[$e['data']]['m' . $e['mezzo_id']][] = $txt($e);
+        if (colonna_esiste('str_evento_mezzi', 'attrezzatura_id')) { $q = db()->prepare("SELECT e.id, e.data, e.titolo, e.ora_inizio, e.ora_fine, e.luogo, 0 sens, p.attrezzatura_id FROM str_eventi e JOIN str_evento_mezzi p ON p.evento_id = e.id
+            WHERE e.azienda_id = ? AND e.data BETWEEN ? AND ? AND e.stato <> 'annullato' AND p.esito <> 'assente' AND p.attrezzatura_id IS NOT NULL"); $q->execute([$az, $dal, $al]);
+            foreach ($q as $e) $I[$e['data']]['a' . $e['attrezzatura_id']][] = $txt($e); } }
     return $I;
+}
+/**
+ * v209: chi ha un evento del calendario (corso, visita, revisione…) nei giorni della squadra non si mette nella squadra.
+ * $k: 'd' + dipendente, 'm' + mezzo, 'a' + attrezzatura. Restituisce il primo impegno (data e testo) o null.
+ */
+function sq_impegno(array $s, string $k): ?string
+{
+    $d = $s['data']; $f = $s['fine_data'] ?? null; $f = $f && $f > $d ? min($f, date('Y-m-d', strtotime("$d +14 days"))) : $d;
+    $I = sq_impegni((int)$s['azienda_id'], $d, $f);
+    for ($x = $d; $x <= $f; $x = date('Y-m-d', strtotime("$x +1 day"))) if (!empty($I[$x][$k])) return ($x !== $d ? 'il ' . sq_dmy($x) . ': ' : '') . $I[$x][$k][0];
+    return null;
 }
 /** Impegni di una persona ('d') o di un mezzo ('m') nei giorni della squadra (dalla data all'eventuale fine dei lavori, al massimo 14 giorni). */
 function sq_impegni_squadra(array $I, array $s, string $k): array
 {
     $A = []; $d = $s['data']; $f = $s['fine_data'] ?? null; $f = $f && $f > $d ? min($f, date('Y-m-d', strtotime("$d +14 days"))) : $d;
-    for ($x = $d; $x <= $f; $x = date('Y-m-d', strtotime("$x +1 day"))) foreach ($I[$x][$k] ?? [] as $t) $A[] = ['livello' => 'avviso', 'testo' => '📅 impegnato' . ($x !== $d ? ' il ' . sq_dmy($x) : '') . ': ' . $t];
+    for ($x = $d; $x <= $f; $x = date('Y-m-d', strtotime("$x +1 day"))) foreach ($I[$x][$k] ?? [] as $t) $A[] = ['livello' => 'errore', 'testo' => '📅 impegnato nel calendario (da togliere)' . ($x !== $d ? ' il ' . sq_dmy($x) : '') . ': ' . $t];
     return $A;
 }
 function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
@@ -385,7 +399,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             $av = $avvisi && $x ? sq_verifica_risorsa($r['genere'], $x, $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, $data, $ki) : [];
             if ($r['dipendente_id'] && !in_array((int)$r['dipendente_id'], array_map(fn($m) => (int)$m['dipendente_id'], $M[$sid] ?? []), true)) $av[] = ['livello' => 'avviso', 'testo' => 'chi lo guida non è nella squadra'];
             if (count($occR[$r['genere'] . $r['ref_id']] ?? []) > 1) $av[] = ['livello' => 'avviso', 'testo' => 'programmato anche in un\'altra squadra'];
-            if ($avvisi && $r['genere'] === 'mezzo') $av = array_merge($av, sq_impegni_squadra($IMP, $s, 'm' . $r['ref_id']));
+            if ($avvisi) $av = array_merge($av, sq_impegni_squadra($IMP, $s, ($r['genere'] === 'mezzo' ? 'm' : 'a') . $r['ref_id']));
             if ($avvisi && $r['genere'] === 'mezzo' && !$r['dipendente_id'] && !$r['padre_id']) $av[] = ['livello' => 'avviso', 'testo' => 'manca chi lo guida'];
             $gps = $r['genere'] === 'mezzo' ? sq_gps_mezzo($s, (int)$r['ref_id'], $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, $av) : null;
             $ris[] = ['id' => (int)$r['id'], 'genere' => $r['genere'], 'refId' => (int)$r['ref_id'], 'codice' => $r['codice'] ?? '', 'descrizione' => $r['descrizione'] ?? '', 'targa' => $r['targa'] ?? '', 'tipo' => $r['tipo'] ?? '',

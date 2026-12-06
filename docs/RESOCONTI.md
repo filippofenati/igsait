@@ -2,6 +2,32 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v209 — 06/12/2026 — Calendari e costi separati tra Personale e Mezzi, costi per persona, mezzo e attrezzatura, impegni nel programma
+
+Richiesta di Filippo: separare le gestioni (una sotto Mezzi, una sotto Personale, sia il calendario sia i costi e pagamenti); gli eventi del calendario devono essere recepiti nel programma (il capo cantiere li vede ma non può trascinare la persona o il mezzo in squadra quel giorno); i costi degli eventi si inseriscono per singola persona, mezzo o attrezzatura, con l'articolo e il listino del fornitore.
+
+**Menu separati**
+- Personale: «Calendario formazione e visite» e «Costi formazione e visite».
+- Mezzi e logistica: «Calendario mezzi e attrezzature» e «Costi mezzi e attrezzature».
+- Ogni pagina mostra solo i suoi eventi, pagamenti e RP. L'email all'amministrazione rimanda alla pagina giusta.
+
+**Costi per persona, mezzo e attrezzatura**
+- Il costo dell'evento non si scrive più a mano: è la somma delle voci.
+- Ogni voce ha la persona (o il mezzo o l'attrezzatura) dell'evento e l'articolo del listino del fornitore in vigore alla data dell'evento. Il prezzo viene dal listino e si può correggere.
+- Se l'articolo non è nel listino del fornitore, il programma lo dice: va aggiunto in Listini fornitori.
+- «Stesso articolo a tutti» aggiunge una voce per ogni partecipante (non assente).
+- Sotto le voci, il totale per persona o per mezzo. Nell'RP ogni voce mostra il nome e il codice dell'articolo.
+- Se l'evento è pagato o in un RP, non si toglie chi ha voci di costo.
+
+**Programma dei lavori**
+- Le persone, i mezzi e le attrezzature con un evento nel calendario quel giorno compaiono attenuati con 📅 e il motivo: non si trascinano in squadra.
+- Il server rifiuta l'inserimento anche da altre strade (app, squadra tipo, copia dal giorno prima: chi è impegnato viene saltato e il numero è mostrato).
+- La validazione è bloccata se in squadra c'è chi è impegnato; l'avviso in squadra è ora un errore.
+
+**Database:** schema 131. Le voci di costo hanno la persona o il mezzo dell'evento e il listino (chiavi esterne); nessun dato toccato.
+
+Provato in locale: voci per persona e per mezzo/attrezzatura, errori (voce senza persona, articolo fuori listino, importo a mano), RP con nomi, blocco della rimozione, programma (persona, mezzo e attrezzatura rifiutati, validazione bloccata, copia con 2 saltati). Dati locali ripristinati. In produzione: schema 131, controlli integrità invariati (105).
+
 ## v208 — 06/12/2026 — Mezzi e attrezzature: tipi di documento nel calendario e con costi, pagamenti e RP
 
 Richiesta di Filippo: stabilire per tipo di documento di mezzi e attrezzature quale si gestisce nel calendario e quale genera costi da mandare in pagamento e negli RP.

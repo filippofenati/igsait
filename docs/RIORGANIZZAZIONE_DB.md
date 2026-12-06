@@ -132,6 +132,9 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `doc_tipi_mezzi.calendario` e `costi` con CHECK (costi solo con calendario).
   - `str_evento_mezzi`: mezzo **oppure** attrezzatura (CHECK), FK CASCADE, UNIQUE per evento.
   - `str_rp.ambito` con CHECK: RP del personale o dei mezzi; numerazione unica. ✔
+- v131 (`ev_costi_partecipanti`, lib/eventi.php): voci di costo degli eventi per partecipante.
+  - `str_evento_costi.part_id` (FK `str_evento_part`) **oppure** `mzpart_id` (FK `str_evento_mezzi`), entrambe CASCADE, CHECK `ck_ec_uno`; `listino_id` FK `listini` SET NULL.
+  - L'importo dell'evento è la somma delle voci (nessun importo scritto a mano). Voci di menu `strcalmezzi` e `strcostimezzi` in `menu_cfg`. ✔
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

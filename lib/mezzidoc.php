@@ -279,16 +279,10 @@ function mz_evento_salva(array $u, int $id, array $in): void
     if ($id) $pdo->prepare('UPDATE str_eventi SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id]));
     else { $pdo->prepare('INSERT INTO str_eventi (azienda_id, ' . implode(', ', array_keys($c)) . ', creato, aggiornato, aggiornato_da) VALUES (?' . str_repeat(', ?', count($c)) . ', UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?)')->execute(array_merge([$az], array_values($c), [$u['username']])); $id = (int)$pdo->lastInsertId(); }
     $prima = []; foreach ($pdo->query("SELECT * FROM str_evento_mezzi WHERE evento_id = $id")->fetchAll() as $p) $prima[$p['attrezzatura_id'] ? 'a' . $p['attrezzatura_id'] : 'm' . $p['mezzo_id']] = $p;
-    foreach ($prima as $k => $p) if (!isset($nuovi[$k])) { mz_ev_scollega($p, $vecchio ?: $c); $pdo->prepare('DELETE FROM str_evento_mezzi WHERE id = ?')->execute([$p['id']]); }
+    foreach ($prima as $k => $p) if (!isset($nuovi[$k])) { cp_togli_partecipante($vecchio, 'mzpart_id', (int)$p['id']); mz_ev_scollega($p, $vecchio ?: $c); $pdo->prepare('DELETE FROM str_evento_mezzi WHERE id = ?')->execute([$p['id']]); }
     foreach (array_diff_key($nuovi, $prima) as [$col, $rid]) $pdo->prepare("INSERT INTO str_evento_mezzi (evento_id, $col, aggiunto) VALUES (?, ?, UTC_TIMESTAMP())")->execute([$id, $rid]);
     if ($vecchio && $vecchio['data'] !== $c['data']) foreach ($pdo->query("SELECT doc_id FROM str_evento_mezzi WHERE evento_id = $id AND doc_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN) as $doc)
         $pdo->prepare('UPDATE documenti_mezzi SET prevista = NULL WHERE documento_id = ? AND prevista = ?')->execute([$doc, $vecchio['data']]);
-    // v208: costo dell'evento, se il tipo genera costi (senza voci di costo, non pagato e non in un RP)
-    if (array_key_exists('importoTxt', $in) && $tipo && (int)$pdo->query("SELECT costi FROM mezzi_doc_tipi WHERE id = $tipo")->fetchColumn() && !(int)$pdo->query("SELECT COUNT(*) FROM str_evento_costi WHERE evento_id = $id")->fetchColumn()) {
-        $ev = $pdo->query("SELECT pagamento, rp_id FROM str_eventi WHERE id = $id")->fetch();
-        if ($ev['pagamento'] !== 'pagato' && !$ev['rp_id']) { $t = str_replace(['€', ' '], '', trim((string)$in['importoTxt'])); if (str_contains($t, ',')) $t = str_replace(['.', ','], ['', '.'], $t);
-            $pdo->prepare('UPDATE str_eventi SET importo = ? WHERE id = ?')->execute([numero_o_null($t, 'Costo', 9999999), $id]); }
-    }
     mz_ev_collega($id, $u['username']);
     $pdo->commit();
     registra('str_evento_salva', $c['data'] . ' ' . $c['titolo'] . ' (' . count($nuovi) . ' mezzi e attrezzature)');

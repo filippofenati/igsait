@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v208">
+<link rel="stylesheet" href="assets/app.css?v=v209">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -63,10 +63,10 @@
       <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="prjtabelle">Centri di costo, conti, pagamenti, IVA (da Project)</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="doccategorie">Tipi e categorie dei documenti</button><button data-prog="facility" data-view="strpersconf" data-pcsub="tipi">Personale: tipi di documento, CCNL e tabelle</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
       <button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="funzdiv">Funzioni delle divisioni</button><button data-prog="admin" data-view="apputenti">Utenti dell'app</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="menucfg">Menu e nomi delle funzioni</button><button data-prog="admin" data-view="prjsync">Collegamento Project</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="dbstudio">Database</button><button data-prog="admin" data-view="docaz">Documentazione aziendale</button><button data-prog="admin" data-view="storico">Storico modifiche</button><button data-prog="admin" data-view="postaemail">Richieste da email</button>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
+      <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button><button data-prog="strade" data-view="strcalmezzi">Calendario mezzi e attrezzature</button><button data-prog="strade" data-view="strcostimezzi">Costi mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button><button data-prog="strade" data-view="strstorico">Storico contabilità del committente</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="organigr">Organigramma e nomine</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="strcalendario">Calendario</button><button data-prog="strade" data-view="strcorsi">Costi e pagamenti</button><button data-prog="strade" data-view="strformazione">Formazione interna</button>
+      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="organigr">Organigramma e nomine</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="strcalendario">Calendario formazione e visite</button><button data-prog="strade" data-view="strcorsi">Costi formazione e visite</button><button data-prog="strade" data-view="strformazione">Formazione interna</button>
       <div class="gsep">Presenze</div><button data-prog="strade" data-view="strcontrol">Control room: verifica ore</button><button data-prog="strade" data-view="strpresenze">Rilevazione presenze</button>
       <div class="gsep">Selezione</div><button data-prog="strade" data-view="strselezione">Selezione e assunzioni</button><button data-prog="strade" data-view="strhrmodelli">Modelli di lettere e moduli</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Operativo ▾</button><div class="gmenu">
@@ -518,6 +518,8 @@
   <section class="view" id="v-strhrmodelli"><div class="page"><div id="hmBox"></div></div></section>
   <section class="view" id="v-strcalendario"><div class="page"><div id="calBox"></div></div></section>
   <section class="view" id="v-strcorsi"><div class="page"><div id="cpBox"></div></div></section>
+  <section class="view" id="v-strcalmezzi"><div class="page"></div></section>
+  <section class="view" id="v-strcostimezzi"><div class="page"></div></section>
   <section class="view" id="v-strformazione"><div class="page"><div id="fiBox"></div></div></section>
   <section class="view" id="v-strpersconf"><div class="page"><div id="spcBox"></div></div></section>
   <section class="view" id="v-strcosti"><div class="page"><div id="scoBox2"></div></div></section>
@@ -836,6 +838,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v208"></script>
+<script src="assets/app.js?v=v209"></script>
 </body>
 </html>

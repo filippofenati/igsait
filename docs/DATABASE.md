@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 130** (214 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 131** (214 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -2210,6 +2210,7 @@ erDiagram
     gas_cisterne ||--o{ gas_movimenti : "cisterna_id"
     lingue ||--o{ app_dispositivi : "lingua"
     lingue ||--o{ cittadinanze_lingue : "lingua"
+    listini ||--o{ str_evento_costi : "listino_id"
     md_causali ||--o{ md_teste : "causale_id"
     md_righe ||--o{ md_evasioni : "origine_riga_id"
     md_righe ||--o{ md_evasioni : "riga_id"
@@ -2278,6 +2279,8 @@ erDiagram
     str_eventi ||--o{ str_evento_costi : "evento_id"
     str_eventi ||--o{ str_evento_mezzi : "evento_id"
     str_eventi ||--o{ str_evento_part : "evento_id"
+    str_evento_mezzi ||--o{ str_evento_costi : "mzpart_id"
+    str_evento_part ||--o{ str_evento_costi : "part_id"
     str_hr_candidati ||--o{ str_hr_lettere : "candidato_id"
     str_hr_modelli ||--o{ str_hr_lettere : "modello_id"
     str_hr_richieste ||--o{ str_hr_candidati : "richiesta_id"
@@ -4374,14 +4377,17 @@ Relazioni: `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: cas
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
 | `evento_id` | int(11) |  | \\N | → `str_eventi.id` |
+| `part_id` | int(11) | sì | NULL | → `str_evento_part.id` |
+| `mzpart_id` | int(11) | sì | NULL | → `str_evento_mezzi.id` |
 | `articolo_id` | int(11) | sì | NULL | → `articoli.id` |
+| `listino_id` | int(11) | sì | NULL | → `listini.id` |
 | `descrizione` | varchar(255) |  | \\N |  |
 | `um` | varchar(12) |  | 'cad' |  |
 | `quantita` | decimal(10,2) |  | 1.00 |  |
 | `prezzo` | decimal(12,2) |  | 0.00 |  |
 | `ordine` | int(11) |  | 0 |  |
 
-Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: restrict); `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: cascade); `listino_id` → `listini` (vincolo FK, alla cancellazione: set null); `mzpart_id` → `str_evento_mezzi` (vincolo FK, alla cancellazione: cascade); `part_id` → `str_evento_part` (vincolo FK, alla cancellazione: cascade)
 
 ### `str_evento_mezzi`
 

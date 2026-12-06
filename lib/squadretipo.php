@@ -134,7 +134,7 @@ function sqt_applica(array $u, int $sid, int $tid): array
     $insR = $pdo->prepare('INSERT IGNORE INTO str_prog_risorse (squadra_id, genere, ref_id, dipendente_id, ordine) VALUES (?, ?, ?, ?, ?)');
     foreach ($pdo->query("SELECT r.*, COALESCE(mz.targa, mz.codice, at.codice) nome FROM str_squadre_tipo_risorse r LEFT JOIN mezzi mz ON r.genere = 'mezzo' AND mz.id = r.ref_id LEFT JOIN attrezzature at ON r.genere = 'attrezzatura' AND at.id = r.ref_id WHERE r.squadra_id = $tid ORDER BY r.ordine, r.id")->fetchAll() as $r) {
         if (isset($occR[$r['genere'] . $r['ref_id']])) { $rap[] = ['livello' => 'avviso', 'testo' => $r['nome'] . ' è già in un\'altra squadra: non aggiunto']; continue; }
-        if ($r['genere'] === 'mezzo' && !empty($IMP['m' . $r['ref_id']])) $rap[] = ['livello' => 'avviso', 'testo' => $r['nome'] . ' impegnato: ' . $IMP['m' . $r['ref_id']][0]];
+        if ($imp_ = $IMP[($r['genere'] === 'mezzo' ? 'm' : 'a') . $r['ref_id']] ?? null) { $rap[] = ['livello' => 'avviso', 'testo' => $r['nome'] . ' impegnato nel calendario (' . $imp_[0] . '): non aggiunto']; continue; }   // v209
         $insR->execute([$sid, $r['genere'], (int)$r['ref_id'], $r['dipendente_id'] ? ($mappa[(int)$r['dipendente_id']] ?? null) : null, ++$ord]);
     }
     sq_toccata($sid, $u['username']);

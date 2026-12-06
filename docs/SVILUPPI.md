@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v209 — 06/12/2026 — Calendari e costi separati per ambito, voci di costo per partecipante con listino, impegni bloccanti nel programma (schema 131)
+- Menu: viste `strcalmezzi` e `strcostimezzi` (righe `menu_cfg` sotto lo stesso padre di `strrisorse`); `strcalendario` e `strcorsi` restano per il personale. `calApri(amb)` e `coPApri(amb)` spostano `#calBox` e `#cpBox` nella vista; `str_eventi_dati&ambito=` filtra gli eventi e i permessi per ambito.
+- `str_evento_costi`: `part_id` (FK `str_evento_part`, CASCADE) **oppure** `mzpart_id` (FK `str_evento_mezzi`, CASCADE), `listino_id` (FK `listini`, SET NULL), CHECK `ck_ec_uno`.
+- `str_evento_costi_salva`: ogni riga richiede il partecipante (`d<id>` per il personale, `m<id>`/`a<id>` per i mezzi) e un articolo del listino del fornitore in vigore alla data dell'evento; importo dell'evento = somma delle voci. `str_corso_importo` dismesso; tolto l'importo a mano da `str_evento_salva` e `mz_evento_salva`.
+- `str_forn_listino&data=`: listino in vigore alla data, con `listinoId`.
+- `cp_togli_partecipante`: non si toglie dall'evento pagato o in RP chi ha voci di costo.
+- `lib/squadre.php`: `sq_impegni` anche per le attrezzature (`a<id>`), `sq_impegno($s,$k)` sui giorni della squadra (max 14), avviso a livello errore.
+- `prog_membro`, `prog_risorsa` rifiutano gli impegnati (la gru non segue il mezzo se è impegnata); `prog_valida` bloccata; `prog_copia` salta gli impegnati e restituisce `saltati`; `lib/squadretipo.php` li salta con avviso.
+- UI: sotto-tabella delle voci (partecipante, articolo del listino, descrizione, UM, quantità, prezzo, importo), totali per partecipante, «stesso articolo a tutti»; elenco del programma con `.pg-it.impegnato` non trascinabile.
+- `lib/core.php`: SCHEMA_VERSIONE 131, VERSIONE_WEB v209.
+
 ### v208 — 06/12/2026 — Mezzi e attrezzature: tipi di documento nel calendario e con costi, RP per ambito (schema 130)
 
 - `lib/mezzidoc.php`:
@@ -1409,6 +1420,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v206 | 06/12/2026 | 128 | aggiorna.php, api.php, app/app.js, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/modelli/formazione_*.json, lib/modelli/formazione_doc_*.json, lib/modelli/fi_sch_*.jpg, lib/modelli/fi_fig_*.svg |
 | v207 | 06/12/2026 | 129 | api.php, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/riorganizza.php, lib/vincoli.php, lib/modelli/formazione_*.json, lib/modelli/formazione_doc_*.json, lib/modelli/fi_sch_*.jpg |
 | v208 | 06/12/2026 | 130 | api.php, assets/app.js, index.html, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php, lib/squadre.php |
+| v209 | 06/12/2026 | 131 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/eventi.php, lib/mezzidoc.php, lib/riorganizza.php, lib/squadre.php, lib/squadretipo.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
