@@ -2,6 +2,57 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v202 — 06/12/2026 — Documentazione aziendale rifatta come sistema qualità ISO 9001 per processi, registro dei trattamenti
+
+La v201 era incompleta e troppo sintetica. Ora la Documentazione aziendale è un **sistema documentale della qualità** (UNI EN ISO 9001:2015) costruito dal programma. Continua a non usare l'intelligenza artificiale e a non richiedere di scrivere a mano ciò che il programma già sa.
+
+**Documenti**
+- **MQ Manuale:**
+  - scopo e campo di applicazione, riferimenti normativi, termini e definizioni (anche i tipi di documento del programma);
+  - contesto e parti interessate, struttura per divisioni e aree;
+  - politica, organigrammi, nomine;
+  - **matrice ruoli × funzioni** di ogni divisione presa dai permessi;
+  - rischi e obiettivi, risorse, competenze (documenti con validità e rinnovo), comunicazione, informazioni documentate (categorie della gestione documentale);
+  - **mappa dei processi** con i ruoli responsabili presi dai permessi, indicatori di tutti i processi, audit, riesame, miglioramento, elenco dei documenti.
+- **18 procedure**, ognuna con scopo, campo di applicazione, riferimenti, matrice delle responsabilità, modalità operative dettagliate, stati, autorizzazioni (flussi autorizzativi in uso con passi, ruoli, tipo di approvazione, soglie, azioni, passi saltabili), registrazioni con dove si conservano e per quanto, modelli e moduli, indicatori calcolati, note ed eccezioni:
+  - PR-01 Offerte e preventivi, con le versioni del **modello del preventivo** e le sue sezioni;
+  - PR-02 Contratti, con le versioni del **modello del contratto**, gli articoli e le clausole 1341-1342; AQ, attuativi e ODL;
+  - PR-03 Servizi Facility (rilevazione ore, richieste extra, rapportini e fatturazione);
+  - PR-04 Lavori stradali (cantiere, programmazione con i controlli, SIV, presa in carico, timbrature, prestazione, control room, contabilità);
+  - PR-05 Approvvigionamento (fornitori, listini, **flusso RdA**);
+  - PR-06 Magazzino (tipi di documento e causali configurati);
+  - PR-07 Mezzi e attrezzature (documenti, anomalie, GPS, gasolio);
+  - PR-08 **Selezione e assunzione**: richiesta, candidati, colloqui, proposta, autorizzazione del datore di lavoro con firma, lettera, firma e passaggio in forza; **modelli di proposte e lettere per contratto collettivo e moduli**;
+  - PR-09 Personale, **ferie e permessi con il loro flusso** e le scadenze, presenze e paghe;
+  - PR-10 Formazione e sorveglianza sanitaria;
+  - PR-11 Sicurezza: organigrammi, nomine, «3 minuti»;
+  - PR-12 Informazioni documentate e documenti nell'app con conferma di lettura;
+  - PR-13 Segnalazioni, reclami, non conformità e azioni correttive;
+  - PR-14 Richieste per email;
+  - PR-15 Sistema informativo, modifiche e copie di sicurezza;
+  - PR-16 Accessi e permessi;
+  - PR-17 **Contestazioni e provvedimenti disciplinari** (art. 7 della Legge 300/1970, archiviazione riservata);
+  - PR-18 Protezione dei dati (diritti degli interessati, violazioni dei dati).
+- **Allegato A**, sistema informativo: hosting, architettura, moduli, database, rilasci e regole di sviluppo da GitHub, processo di rilascio, backup, integrazioni.
+- **Allegato B**, registro delle attività di trattamento (art. 30 GDPR):
+  - 10 trattamenti, ciascuno con finalità, base giuridica, interessati, categorie di dati, dati particolari, archivi del programma con i campi personali riconosciuti dalla struttura del database, funzioni, destinatari, conservazione;
+  - consistenza degli archivi e responsabili del trattamento da nominare.
+- **Allegato C**, misure di sicurezza (art. 32): accessi, autorizzazioni e dati sensibili (con i ruoli che li vedono), riservatezza, ripristino, tracciabilità, misure organizzative, gestione delle violazioni.
+- **Allegato D**, bozza di informativa per i dipendenti.
+
+**Aggiornamento automatico e revisioni**
+- Ogni documento ha codice, **revisione** e **storico delle revisioni**. Quando cambia la configurazione (un permesso, un passo di un flusso, una nomina, un modello, un tipo di documento…) o un testo, all'apertura successiva nasce una nuova revisione con l'elenco delle sezioni cambiate e di chi ha modificato i testi.
+- Numeri, conteggi e versioni del programma si aggiornano sempre ma non fanno cambiare revisione.
+
+**Testi da completare**
+- Politica, contesto, parti interessate, rischi, obiettivi, audit, riesame, note di ogni procedura, finalità, destinatari e conservazione di ogni trattamento, gestione delle violazioni e dei diritti hanno un **testo proposto**.
+- Si verificano con «Modifica» direttamente nella pagina; «Torna al testo proposto» annulla le modifiche.
+- In alto la pagina dice quanti testi sono ancora quelli proposti.
+
+**Come si usa**
+- Amministrazione → Documentazione aziendale: si sceglie l'azienda e un documento, oppure tutti.
+- «Stampa o PDF» stampa ogni documento su pagine proprie, con l'intestazione (azienda, titolo, codice, revisione); «Scarica Word» scarica tutto in un file Word.
+
 ## v201 — 06/12/2026 — Amministrazione → Documentazione aziendale per la qualità
 
 Una pagina nuova, per gli amministratori, che descrive l'azienda e il programma per i documenti della qualità. **Non si scrive a mano e non usa l'intelligenza artificiale:** si ricostruisce ogni volta che si apre, dai dati, dalla configurazione e dal codice del programma. Così segue da sola ogni nuova nomina, ruolo, permesso, flusso o funzione e ogni nuova versione.

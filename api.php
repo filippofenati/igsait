@@ -2971,6 +2971,14 @@ case 'docaz_dati':
     $L = db()->query('SELECT id, nome FROM aziende ORDER BY id')->fetchAll();
     json_out(['aziende' => array_values(array_filter(array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['nome']], $L), fn($x) => in_array($x['id'], $AZ, true))), 'aziendaId' => $az, 'doc' => docaz_dati($az)]);
 
+case 'docaz_testo_salva':
+    // Documentazione aziendale: testo modificabile (politica, contesto, note delle procedure, registro dei trattamenti…); vuoto = testo proposto
+    $u = richiedi_amministratore(); $in = input(); $az = (int)($in['azienda'] ?? 0);
+    if (!in_array($az, aziende_amministrate($u), true)) errore('Azienda non amministrata.', 403);
+    $k = (string)($in['chiave'] ?? ''); docaz_testo_salva($az, $k, (string)($in['testo'] ?? ''), $u['username']);
+    registra('docaz_testo', nome_azienda($az) . ' · ' . $k);
+    json_out(['ok' => true]);
+
 case 'funzdiv_dati':
 case 'funzdiv_salva':
     // Amministrazione → Funzioni delle divisioni: catalogo delle funzioni e quali sono accese in ogni divisione

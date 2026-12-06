@@ -845,3 +845,5 @@ table.simple thead th{position:sticky;top:0;z-index:1;background:var(--surface)}
 /* v201 Documentazione aziendale */
 .da-doc{margin:12px 0;line-height:1.45}.da-doc h1{font-size:1.35rem;margin:6px 0}.da-doc h2{font-size:1.15rem;margin:22px 0 6px;border-bottom:1px solid var(--line,#ccd)}
 .da-doc h3{font-size:1.02rem;margin:16px 0 4px}.da-doc h4{font-size:.95rem;margin:12px 0 4px}.da-doc table.da-tab td{vertical-align:top}.da-doc ul.da-albero,.da-doc ul.da-albero ul{margin:2px 0 2px 18px}
+.da-doc table.da-mat td.c{text-align:center}.da-doc table.da-mat th{font-size:.78rem}.da-doc table.da-testa td{background:var(--bg2,#f4f6f8)}.da-doc .da-docu{margin-top:34px;padding-top:10px;border-top:3px solid var(--line,#ccd)}
+.da-doc .da-txt{border-left:3px solid var(--accent,#2b7bb9);padding:2px 10px;margin:8px 0;background:var(--bg2,#f7f9fb)}.da-doc .da-txt-tit{margin:6px 0 2px}

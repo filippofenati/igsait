@@ -6,6 +6,30 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v202 — 06/12/2026 — Documentazione aziendale per processi ISO 9001 (schema 127)
+
+- **Schema 127** (`docaz_tabelle`):
+  - `docaz_testi` (azienda, chiave, testo; chiavi in `DOCAZ_TESTI`, `pr_NN_note`, `tr_<codice>_finalita|destinatari|conservazione`);
+  - `docaz_revisioni` (azienda, documento, numero, data, impronta sha1, impronte per sezione in JSON, descrizione).
+- `lib/docaz.php`:
+  - blocchi `h`, `p`, `ul`, `ol`, `tab` (con `matrice`), `albero`, `txt` (`da_txt`), `vol` per i blocchi variabili;
+  - `docaz_dati` restituisce i `documenti` MQ, PR-01…PR-18, ALL-A…ALL-D;
+  - `docaz_revisiona` (sotto `GET_LOCK`): confronta l'impronta dei blocchi non variabili con l'ultima revisione e registra le sezioni cambiate e i testi modificati dopo la revisione precedente;
+  - `docaz_manuale` (punti 1-10 della norma; `DOCAZ_NORME`, `DOCAZ_GLOSSARIO`);
+  - `docaz_matrice` (ruoli × funzioni da `permessi_div`), `docaz_responsabili`, `docaz_flussi`, `docaz_passi` (approvatori, soglie, saltabile/seSalta);
+  - `docaz_tecnica` (ALL-A);
+  - `docaz_n` restituisce null se la query non è possibile, NAN se non ci sono dati.
+- `lib/docaz_proc.php`:
+  - `DOCAZ_PROCEDURE` (titolo, funzioni, ingressi/uscite, scopo, campo, riferimenti, modalità, stati, flusso, autorizzazioni, registrazioni, modelli, indicatori);
+  - `docaz_procedura`;
+  - modelli: `docaz_mod_preventivo` / `docaz_mod_contratto` (versioni `preventivi_modelli` / `contratti_modelli` o modello di partenza), `docaz_mod_hr` (`str_hr_modelli` con i CCNL), `docaz_mod_magazzino`, `docaz_mod_segnalazioni`;
+  - indicatori `docaz_ind_*`.
+- `lib/docaz_priv.php`:
+  - `DOCAZ_TRATTAMENTI` (10 trattamenti con le tabelle) e `docaz_campi` (`DOCAZ_DATI_PERSONALI` sui nomi delle colonne);
+  - `docaz_registro` (ALL-B), `docaz_misure` (ALL-C), `docaz_informativa` (ALL-D).
+- `api.php`: `docaz_testo_salva` (amministratore dell'azienda, testo vuoto = proposto, registro `docaz_testo`).
+- `assets/app.js`: vista per documento (intestazione con codice e revisione, storico delle revisioni), modifica dei testi in pagina, stampa con salto pagina per documento.
+
 ### v201 — 06/12/2026 — Documentazione aziendale (schema invariato 126)
 
 - `lib/docaz.php` (nuovo): `docaz_dati($az)` restituisce i capitoli con sezioni a blocchi (`h`, `p`, `ul`, `ol`, `tab`, `albero`):
@@ -1233,6 +1257,8 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v198 | 06/12/2026 | 125 | api.php, app/ (1.9.0), assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/organigramma.php, lib/riorganizza.php, lib/vincoli.php |
 | v199 | 06/12/2026 | 125 | api.php, index.html, lib/core.php |
 | v200 | 06/12/2026 | 126 | api.php, assets/app.js, index.html, lib/core.php, lib/dbstudio.php, lib/riorganizza.php |
+| v201 | 06/12/2026 | 126 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/docaz.php, lib/modelli/rilasci.json |
+| v202 | 06/12/2026 | 127 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/docaz.php, lib/docaz_proc.php, lib/docaz_priv.php, lib/riorganizza.php, lib/vincoli.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

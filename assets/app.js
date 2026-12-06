@@ -8715,36 +8715,57 @@ $("fdBox").addEventListener("change",async e=>{const c=e.target.closest("[data-f
   if(!on&&!(await ask(`Spegnere «${v.nome}» in ${d.azienda} · ${d.nome}? Sparisce dal menu e dai permessi per tutti gli utenti di questa divisione (i dati restano).`,"Spegni"))){c.checked=true;return}
   try{await fdApri(await api("funzdiv_salva",{divisioneId:d.id,funzione:v.chiave,attiva:on?1:0}));toast(on?"Funzione accesa":"Funzione spenta");if(d.id===S.user.divisioneId)toast("Ricarica la pagina per vedere il menu aggiornato",5000)}catch(err){c.checked=!on;toast(err.message,6000)}});
 
-/* ================= Amministrazione → Documentazione aziendale (v201) =================
-   Documento per la qualità costruito dal server ogni volta dai dati e dal codice (lib/docaz.php): organizzazione, sistema informativo, privacy.
-   Blocchi: h, p, ul, ol, tab (int + righe), albero (caselle con padreId). Stampa/PDF da un riquadro nascosto, «Scarica Word» come .doc (HTML). */
-async function daApri(az){try{S.da=Object.assign(S.da||{cap:"tutti"},{dati:await api("docaz_dati",undefined,az?"&azienda="+az:"")})}catch(err){toast(err.message,6000);return}daRender()}
+/* ================= Amministrazione → Documentazione aziendale (v201, v202 per processi ISO 9001) =================
+   Documenti generati dal server (lib/docaz.php): MQ manuale, PR-xx procedure, allegati A-D, ciascuno con revisione e storico.
+   Blocchi: h, p, ul, ol, tab (int + righe, matrice), albero, txt (testo modificabile: in pagina con «Modifica»). Stampa da un riquadro nascosto, Word come .doc. */
+async function daApri(az){try{S.da=Object.assign(S.da||{doc:"tutti"},{dati:await api("docaz_dati",undefined,az?"&azienda="+az:""),ed:null})}catch(err){toast(err.message,6000);return}daRender()}
 function daAlbero(N){const figli=id=>N.filter(n=>n.padreId===id);
   const nodo=n=>{const P=[...n.persone.map(p=>`${esc(p.nome)}${p.responsabile?" (responsabile)":""}${p.mansione?" · "+esc(p.mansione):""}${p.esterno?" · esterno":""}`),...n.daNomine.map(p=>`${esc(p.nome)}${p.scadenza?" · scade il "+esc(itDate(p.scadenza)):""}`)];
     const F=figli(n.id);return `<li><b>${esc(n.nome)}</b>${n.nominaTipo&&n.nominaTipo!==n.nome?` <span class="note">(${esc(n.nominaTipo)})</span>`:""}${P.length?": "+P.join("; "):""}${n.descrizione?`<br><span class="note">${esc(n.descrizione)}</span>`:""}${F.length?`<ul>${F.map(nodo).join("")}</ul>`:""}</li>`};
   const R=N.filter(n=>!n.padreId||!N.some(x=>x.id===n.padreId));return R.length?`<ul class="da-albero">${R.map(nodo).join("")}</ul>`:`<p class="note">Organigramma vuoto.</p>`}
-function daBlocco(b){
-  if(b.t==="h")return `<h4>${esc(b.testo)}</h4>`;if(b.t==="p")return `<p>${esc(b.testo)}</p>`;
+function daTesto(t){const L=String(t||"").split("\n");let o="",ul=false,ol=false;const chiudi=()=>{if(ul){o+="</ul>";ul=false}if(ol){o+="</ol>";ol=false}};
+  for(const r of L){const x=r.trim();if(/^- /.test(x)){if(ol)chiudi();if(!ul){o+="<ul>";ul=true}o+=`<li>${esc(x.slice(2))}</li>`}else if(/^\d+\.\s/.test(x)){if(ul)chiudi();if(!ol){o+="<ol>";ol=true}o+=`<li>${esc(x.replace(/^\d+\.\s/,""))}</li>`}else{chiudi();if(x)o+=`<p>${esc(x)}</p>`}}
+  chiudi();return o}
+function daBlocco(b,ed){
+  if(b.t==="h")return `<h4>${esc(b.testo)}</h4>`;if(b.t==="p")return b.testo?`<p>${esc(b.testo)}</p>`:"";
   if(b.t==="ul"||b.t==="ol")return `<${b.t}>${b.voci.map(v=>`<li>${esc(v)}</li>`).join("")}</${b.t}>`;
-  if(b.t==="tab")return b.righe.length?`<table class="simple da-tab"><thead><tr>${b.int.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${b.righe.map(r=>`<tr>${r.map(c=>`<td>${esc(String(c))}</td>`).join("")}</tr>`).join("")}</tbody></table>`:`<p class="note">Nessun elemento.</p>`;
-  if(b.t==="albero")return daAlbero(b.nodi);return ""}
-function daHtml(){const D=S.da.dati.doc,C=D.capitoli.filter((c,i)=>S.da.cap==="tutti"||String(i)===S.da.cap);
-  const indice=C.map((c,i)=>`<li>${esc(c.titolo)}<ol>${c.sezioni.map(s=>`<li>${esc(s.titolo)}</li>`).join("")}</ol></li>`).join("");
-  return `<h1>Documentazione aziendale · ${esc(D.azienda)}</h1><p class="note">Generata il ${esc(itDateTime(D.generato))} dal programma IGSA (versione ${esc(D.versione)}, schema del database ${D.schema}), con i dati e la configurazione di quel momento.</p>
-    <h2>Indice</h2><ol>${indice}</ol>${C.map((c,i)=>`<h2>${i+1}. ${esc(c.titolo)}</h2>${c.sezioni.map((s,j)=>`<h3>${i+1}.${j+1} ${esc(s.titolo)}</h3>${s.blocchi.map(daBlocco).join("")}`).join("")}`).join("")}`}
-const DA_CSS="body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#222;margin:18mm}h1{font-size:18pt}h2{font-size:15pt;margin-top:22px;border-bottom:1px solid #999}h3{font-size:13pt;margin-top:16px}h4{font-size:11.5pt;margin:12px 0 4px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top;font-size:10pt}th{background:#eee}.note{color:#666;font-size:9.5pt}ul.da-albero,ul.da-albero ul{margin:2px 0 2px 18px}@media print{body{margin:0}h2{page-break-after:avoid}h3,h4{page-break-after:avoid}tr{page-break-inside:avoid}}";
-function daDocumento(){return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Documentazione aziendale</title><style>${DA_CSS}</style></head><body>${daHtml()}</body></html>`}
+  if(b.t==="tab")return b.righe.length?`<table class="simple da-tab${b.matrice?" da-mat":""}"><thead><tr>${b.int.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${b.righe.map(r=>`<tr>${r.map((c,i)=>`<td${b.matrice&&i?' class="c"':""}>${esc(String(c))}</td>`).join("")}</tr>`).join("")}</tbody></table>`:`<p class="note">Nessun elemento.</p>`;
+  if(b.t==="albero")return daAlbero(b.nodi);
+  if(b.t==="txt"){const tit=`<p class="da-txt-tit"><b>${esc(b.titolo)}</b></p>`;
+    if(!ed)return tit+daTesto(b.testo);
+    if(S.da.ed===b.chiave)return `<div class="da-txt da-ed">${tit}<textarea data-datxt rows="${Math.min(22,Math.max(5,b.testo.split("\n").length+2))}" style="width:100%">${esc(b.testo)}</textarea>
+      <p class="note">Una riga che inizia con «- » diventa un elenco puntato, con «1. » un elenco numerato. {azienda} si sostituisce con il nome dell'azienda. Salvando, il documento passa alla revisione successiva.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-dasalva="${esc(b.chiave)}">Salva</button><button class="btn" data-daannulla>Annulla</button>${b.proposto?"":`<button class="btn" data-dapropo="${esc(b.chiave)}">Torna al testo proposto</button>`}</div></div>`;
+    return `<div class="da-txt">${tit}${daTesto(b.testo)}<p class="note no-print">${b.proposto?"Testo proposto dal programma: verificalo e adattalo.":`Modificato il ${esc(itDateTime(b.aggiornato))} da ${esc(b.aggiornato_da)}.`} <button class="btn small" data-damod="${esc(b.chiave)}">Modifica</button></p></div>`}
+  return ""}
+function daDocHtml(d,ed){const D=S.da.dati.doc,r=d.revisione;
+  return `<section class="da-docu"><table class="simple da-testa"><tr><td rowspan="2" style="width:30%"><b>${esc(D.azienda)}</b></td><td colspan="2"><b>${esc(d.titolo)}</b></td></tr>
+    <tr><td>Codice: <b>${esc(d.codice)}</b></td><td>Revisione ${r.numero} del ${esc(itDate(r.data.slice(0,10)))}</td></tr></table>
+    ${d.sezioni.map(s=>`<h3>${esc(s.titolo)}</h3>${s.blocchi.map(b=>daBlocco(b,ed)).join("")}`).join("")}
+    <h3>Storico delle revisioni</h3><table class="simple da-tab"><thead><tr><th>Rev.</th><th>Data</th><th>Descrizione</th></tr></thead><tbody>${d.revisioni.map(x=>`<tr><td>${x.numero}</td><td>${esc(itDate(x.data.slice(0,10)))}</td><td>${esc(x.descrizione)}</td></tr>`).join("")}</tbody></table></section>`}
+function daHtml(ed){const D=S.da.dati.doc,L=D.documenti.filter(d=>S.da.doc==="tutti"||d.codice===S.da.doc);
+  return `<h1>Sistema di gestione per la qualità · ${esc(D.azienda)}</h1><p class="note">Generato il ${esc(itDateTime(D.generato))} dal programma gestionale (versione ${esc(D.versione)}) con la configurazione e i dati di quel momento. I documenti si aggiornano da soli quando cambia la configurazione; ogni cambiamento è una nuova revisione.</p>
+    ${L.length>1?`<h2>Indice</h2><table class="simple da-tab"><thead><tr><th>Codice</th><th>Documento</th><th>Rev.</th><th>Data</th></tr></thead><tbody>${L.map(d=>`<tr><td>${esc(d.codice)}</td><td>${esc(d.titolo)}</td><td>${d.revisione.numero}</td><td>${esc(itDate(d.revisione.data.slice(0,10)))}</td></tr>`).join("")}</tbody></table>`:""}
+    ${L.map(d=>daDocHtml(d,ed)).join("")}`}
+const DA_CSS="body{font-family:Calibri,Arial,sans-serif;font-size:10.5pt;color:#222;margin:16mm}h1{font-size:17pt}h2{font-size:14pt;margin-top:20px}h3{font-size:12pt;margin:16px 0 4px;color:#1d3b4f}h4{font-size:11pt;margin:10px 0 3px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top;font-size:9.5pt}th{background:#eee}table.da-mat td.c{text-align:center}table.da-mat th{font-size:8pt}table.da-testa td{font-size:10.5pt;background:#f6f8fa}.da-docu{page-break-before:always}.note{color:#666;font-size:9pt}.da-txt-tit{margin:10px 0 2px}ul.da-albero,ul.da-albero ul{margin:2px 0 2px 18px}@media print{body{margin:0}h3,h4{page-break-after:avoid}tr{page-break-inside:avoid}}";
+function daDocumento(){return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Sistema di gestione per la qualità</title><style>${DA_CSS}</style></head><body>${daHtml(false)}</body></html>`}
 function daRender(){const F=S.da,D=F.dati,bar=`<div class="toolbar no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     ${D.aziende.length>1?`<label>Azienda <select data-daaz>${D.aziende.map(a=>`<option value="${a.id}" ${a.id===D.aziendaId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label>`:""}
-    <label>Capitolo <select data-dacap><option value="tutti">Tutti</option>${D.doc.capitoli.map((c,i)=>`<option value="${i}" ${F.cap===String(i)?"selected":""}>${esc(c.titolo)}</option>`).join("")}</select></label>
+    <label>Documento <select data-dadoc><option value="tutti">Tutti</option>${D.doc.documenti.map(d=>`<option value="${esc(d.codice)}" ${F.doc===d.codice?"selected":""}>${esc(d.codice)} · ${esc(d.titolo)}</option>`).join("")}</select></label>
     <button class="btn" data-daagg>Aggiorna</button><button class="btn" data-dastampa>Stampa o PDF</button><button class="btn" data-daword>Scarica Word</button></div>`;
-  $("daBox").innerHTML=`<div class="card" style="max-width:1200px"><h2>Documentazione aziendale</h2>
-    <p class="note">Descrizione dell'organizzazione (organigrammi, nomine, ruoli, funzioni, flussi, procedure, app), del sistema informativo (hosting, linguaggi, moduli, database, rilasci e regole di sviluppo da GitHub, backup, integrazioni) e delle misure per la privacy, per i documenti della qualità. Non si scrive a mano: si ricostruisce ogni volta dai dati e dal codice del programma, quindi segue da sola ogni modifica della configurazione e ogni nuova versione. Le procedure hanno un testo base nel programma completato con la configurazione attuale; la bozza di informativa va verificata da chi cura la privacy.</p>
-    ${bar}<div class="da-doc">${daHtml()}</div>${bar}</div>`}
-$("daBox").addEventListener("change",e=>{if(e.target.matches("[data-daaz]"))daApri(+e.target.value);if(e.target.matches("[data-dacap]")){S.da.cap=e.target.value;daRender()}});
-$("daBox").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.daagg!==undefined)daApri(S.da.dati.aziendaId);
-  const nome=`Documentazione aziendale ${S.da.dati.doc.azienda} ${S.da.dati.doc.generato.slice(0,10)}`.replace(/[^\w .-]+/g,"");
+  const nprop=D.doc.documenti.flatMap(d=>d.sezioni.flatMap(s=>s.blocchi)).filter(b=>b.t==="txt"&&b.proposto).length;
+  $("daBox").innerHTML=`<div class="card" style="max-width:1250px"><h2>Documentazione aziendale</h2>
+    <p class="note">Manuale e procedure del sistema di gestione per la qualità (UNI EN ISO 9001:2015), registro dei trattamenti e misure per la privacy, descrizione del sistema informativo. Tutto si ricava dalla configurazione e dai dati del programma, senza intelligenza artificiale: ruoli e permessi, flussi autorizzativi, stati, modelli, nomine e organigrammi. Le parti che il programma non può sapere (politica, contesto, obiettivi, note delle procedure, conservazione dei dati) hanno un testo proposto da verificare con «Modifica». Ogni cambiamento della configurazione o di un testo crea una nuova revisione del documento interessato.</p>
+    ${nprop?`<p class="note"><b>${nprop}</b> testi sono ancora quelli proposti dal programma.</p>`:""}
+    ${bar}<div class="da-doc">${daHtml(true)}</div>${bar}</div>`}
+$("daBox").addEventListener("change",e=>{if(e.target.matches("[data-daaz]"))daApri(+e.target.value);if(e.target.matches("[data-dadoc]")){S.da.doc=e.target.value;daRender()}});
+$("daBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const D=S.da.dati;
+  if(b.dataset.daagg!==undefined)return daApri(D.aziendaId);
+  if(b.dataset.damod){S.da.ed=b.dataset.damod;daRender();const t=$("daBox").querySelector("[data-datxt]");if(t)t.focus();return}
+  if(b.dataset.daannulla!==undefined){S.da.ed=null;return daRender()}
+  if(b.dataset.dasalva||b.dataset.dapropo){if(b.dataset.dapropo&&!(await ask("Tornare al testo proposto dal programma? Il testo scritto finora si perde.","Torna al proposto")))return;
+    try{await api("docaz_testo_salva",{azienda:D.aziendaId,chiave:b.dataset.dasalva||b.dataset.dapropo,testo:b.dataset.dasalva?$("daBox").querySelector("[data-datxt]").value:""});toast("Testo salvato: nuova revisione del documento");await daApri(D.aziendaId)}catch(err){toast(err.message,6000)}return}
+  const nome=`Sistema qualità ${D.doc.azienda} ${D.doc.generato.slice(0,10)}`.replace(/[^\w .-]+/g,"");
   if(b.dataset.daword!==undefined){const url=URL.createObjectURL(new Blob(["﻿"+daDocumento()],{type:"application/msword"})),a=document.createElement("a");a.href=url;a.download=nome+".doc";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
   if(b.dataset.dastampa!==undefined){const f=document.createElement("iframe"),url=URL.createObjectURL(new Blob([daDocumento()],{type:"text/html"}));f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";
     f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(err){window.open(url)}setTimeout(()=>{f.remove();URL.revokeObjectURL(url)},60000)};f.src=url;document.body.appendChild(f)}});
