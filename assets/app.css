@@ -842,3 +842,6 @@ table.simple thead th{position:sticky;top:0;z-index:1;background:var(--surface)}
 .fertab tr.ferevid td.fernome{font-weight:700}.fertab td.fersov{outline:1px dashed #c98a00}
 .prgiu{display:block;font-size:10px;font-weight:700;color:#1d4f7a}
 .flnodo.fatto{border-color:#16613a;background:#eef8f2}.flnodo.ora{border-color:#c98a00;background:#fff8e6}
+/* v201 Documentazione aziendale */
+.da-doc{margin:12px 0;line-height:1.45}.da-doc h1{font-size:1.35rem;margin:6px 0}.da-doc h2{font-size:1.15rem;margin:22px 0 6px;border-bottom:1px solid var(--line,#ccd)}
+.da-doc h3{font-size:1.02rem;margin:16px 0 4px}.da-doc h4{font-size:.95rem;margin:12px 0 4px}.da-doc table.da-tab td{vertical-align:top}.da-doc ul.da-albero,.da-doc ul.da-albero ul{margin:2px 0 2px 18px}

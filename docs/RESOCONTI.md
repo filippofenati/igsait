@@ -2,6 +2,38 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v201 — 06/12/2026 — Amministrazione → Documentazione aziendale per la qualità
+
+Una pagina nuova, per gli amministratori, che descrive l'azienda e il programma per i documenti della qualità. **Non si scrive a mano e non usa l'intelligenza artificiale:** si ricostruisce ogni volta che si apre, dai dati, dalla configurazione e dal codice del programma. Così segue da sola ogni nuova nomina, ruolo, permesso, flusso o funzione e ogni nuova versione.
+
+**1. Organizzazione aziendale**
+- Aziende, divisioni e aree, con il numero di utenti.
+- Organigramma aziendale e organigrammi della sicurezza per area (ad albero, con le persone e le nomine valide).
+- Nomine in vigore: persona, ambito, data e scadenza.
+- Ruoli e responsabilità: per ogni divisione e ruolo, le funzioni in modifica, in sola lettura e nell'app, con il numero di utenti.
+- Funzioni del programma per area e in quali divisioni sono attive.
+- Flussi autorizzativi con i passi, i ruoli, le azioni e le soglie (anche quello delle ferie proposto dal programma, se non è stato personalizzato).
+- **Procedure**: richiesta di ferie e permessi, richiesta d'acquisto, richieste all'ufficio personale e assunzione, contestazioni e provvedimenti disciplinari, programmazione delle squadre, inizio e fine del lavoro con sicurezza e prestazione, anomalie dei mezzi, documenti importanti con conferma di lettura, corsi, visite e scadenze, documenti di magazzino, listini, nomine. Ogni procedura ha un testo base completato con la configurazione attuale: flusso in uso, scadenze delle ferie, stati, tipi di documento.
+- App «IGSA lavoro»: versione, telefoni attivi, funzioni.
+
+**2. Sistema informativo**
+- Hosting, versioni di PHP e del database, sicurezza del collegamento, posta.
+- Architettura e linguaggi, librerie, righe di codice, elenco dei moduli con la descrizione presa dal codice.
+- Database: tabelle, viste, collegamenti, controlli, dimensione.
+- **Da GitHub**: elenco dei rilasci con data e contenuto, versioni dell'app, processo di rilascio, regole di sviluppo e stile IGSA. Questi dati si aggiornano da soli a ogni pubblicazione su GitHub.
+- Backup (numero e data dell'ultima copia, cifratura) e integrazioni (Project, Record, Open-Meteo, OpenStreetMap, AGE, caselle email).
+
+**3. Privacy e sicurezza**
+- Accesso e password: lunghezza, impronta bcrypt, secondo fattore, blocco dei tentativi, durata della sessione, PIN e cifratura dell'app.
+- Permessi e dati sensibili: tipi di documento sensibili, campi sensibili dell'anagrafica, ruoli che li vedono.
+- Dati personali trattati: elenco ricavato dalla struttura del database.
+- Misure tecniche, organizzazione della privacy (titolare, DPO se nominato, persone autorizzate, fornitori da nominare responsabili).
+- Bozza di informativa per i dipendenti, da far verificare a chi cura la privacy.
+
+**Come si usa**
+- Amministrazione → Documentazione aziendale. Si sceglie l'azienda e, se si vuole, un solo capitolo.
+- «Stampa o PDF» (per il PDF si sceglie «Salva come PDF» nella stampa) e «Scarica Word».
+
 ## v200 — 06/12/2026 — Amministrazione → Database: query SQL, struttura e relazioni, tabelle personalizzate
 
 Solo per l'amministratore generale. Ogni query e ogni modifica è nel registro.

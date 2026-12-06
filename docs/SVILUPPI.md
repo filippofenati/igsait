@@ -6,6 +6,18 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v201 — 06/12/2026 — Documentazione aziendale (schema invariato 126)
+
+- `lib/docaz.php` (nuovo): `docaz_dati($az)` restituisce i capitoli con sezioni a blocchi (`h`, `p`, `ul`, `ol`, `tab`, `albero`):
+  - `docaz_organizzazione`: usa `org_aree`, `org_schema_json`, `nomine_elenco`, `permessi_div`, `ruoli_div`, `funzioni_div_attive`, `ruoli_solo_app`, `FUNZ_AREE`, `funzione_attiva`;
+  - `docaz_flussi`: flussi salvati più quello delle ferie da `ferie_flusso` dove `str_ferie` è attiva;
+  - `DOCAZ_PROCEDURE`: testi base delle procedure, completati con flusso, `ferie_cfg`, costanti degli stati e `md_tipi` per genere;
+  - `docaz_tecnica`: versioni da PHP e `VERSION()`, moduli dal primo docblock di ogni `lib/*.php`, statistiche da `information_schema`, backup da `allegati/backup_db`, integrazioni dalle chiavi delle impostazioni (mai i valori);
+  - `docaz_privacy`: misure, `str_doc_tipi.sensibile`, `str_campi_sensibili_<az>`, ruoli con `str_dip_sensibili`, censimento dei campi personali con `DOCAZ_DATI_PERSONALI` su `DOCAZ_TABELLE_PERSONALI`, DPO da nomine.
+- `lib/modelli/rilasci.json`: generato da `deploy/rilasci.py` dai documenti del repository (RESOCONTI, APP_VERSIONI, REGOLE_SVILUPPO, STILE_IGSA) e da git; `github_push.sh` lo rigenera e lo pubblica dopo ogni push.
+- `api.php`: `docaz_dati` (GET, `richiedi_amministratore`, aziende amministrate).
+- `assets/app.js`: vista `docaz` (`daApri`, `daRender`, `daBlocco`, `daAlbero`), stampa da un iframe con documento blob, Word come `.doc` HTML; voce di menu in Amministrazione.
+
 ### v200 — 06/12/2026 — Sezione Database (schema 126)
 
 - `lib/dbstudio.php` (nuovo):
