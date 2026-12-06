@@ -2,6 +2,28 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v204 — 06/12/2026 — Allineamenti: intestazione su una riga, controlli della stessa altezza
+
+Segnalazione di Filippo: pulsanti disallineati nell'intestazione (campanella e utente scesi su una seconda riga) e in altre pagine.
+
+**Come ho trovato i disallineamenti:** una prova automatica ha aperto tutte le pagine delle due divisioni e ha misurato, riga per riga, altezza e posizione di pulsanti, caselle ed elenchi. All'inizio c'erano problemi in 41 pagine. Le cause principali:
+- caselle di testo e date senza stile, alte 20 px, accanto a elenchi da 30 px e pulsanti da 33 px;
+- pulsanti allineati al centro accanto a campi con l'etichetta sopra.
+
+**Intestazione**
+- Logo, aziende, divisione, campanella e utente stanno sempre sulla prima riga, centrati. Se lo schermo è stretto va a capo solo il menu, sotto le sue voci.
+- Pulsanti delle aziende e della divisione della stessa altezza; voci del menu centrate.
+- Su schermi fino a 1700 px si riducono gli spazi e resta solo il simbolo ⌂ della divisione: il menu Strade sta su una riga fino a 1440 px di larghezza.
+- I titoli dei gruppi nei menu a tendina non sono più in maiuscolo, secondo lo stile IGSA.
+
+**Pagine**
+- Caselle di testo, date, numeri, elenchi e pulsanti hanno la stessa altezza (32 px), lo stesso bordo e lo stesso carattere in tutte le barre di filtri e di comandi; i pulsanti piccoli accanto ai campi si adeguano.
+- Nelle righe con l'etichetta sopra i campi, pulsanti e caselle di spunta si allineano in basso, alla riga dei campi.
+- Nella Documentazione aziendale le etichette «Azienda» e «Documento» sono sulla stessa riga degli elenchi.
+- Le tabelle (celle con caselle di modifica) non cambiano.
+
+Dopo la correzione restano solo differenze volute: le voci dell'editor dei menu (caselle senza bordo) e le categorie dei documenti (piccole frecce centrate).
+
 ## v203 — 06/12/2026 — Documentazione aziendale: istruzioni operative dei moduli Facility e Strade
 
 Nella v202 rilevazione ore, budget, ore extra, squadre tipo, programmazione, segnaletica e contabilità erano solo riassunti nelle procedure PR-03 e PR-04. Ora ognuno ha la sua **istruzione operativa** (IO): codice, revisione, matrice delle responsabilità, passi dettagliati, registrazioni, indicatori calcolati e note. Le istruzioni sono collegate alla loro procedura e sono nella mappa dei processi.

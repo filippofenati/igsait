@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v203">
+<link rel="stylesheet" href="assets/app.css?v=v204">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -38,8 +38,8 @@
 <header class="top">
   <h1 class="appbrand"><img src="assets/logo.png" alt="IGSA Facility Management" class="logo-top"><span id="appName">IgsaFacility</span></h1>
   <div id="azSeg" class="azseg" hidden role="group" aria-label="Azienda"></div>
-  <button id="progBtn" class="progbtn" hidden title="Cambia divisione o torna alla pagina iniziale">⌂ <span id="progNome"></span></button>
-  <button id="azBtn" class="azbtn" hidden title="Azienda su cui stai lavorando">—</button>
+  <div class="hdgrp"><button id="progBtn" class="progbtn" hidden title="Cambia divisione o torna alla pagina iniziale">⌂ <span id="progNome"></span></button>
+  <button id="azBtn" class="azbtn" hidden title="Azienda su cui stai lavorando">—</button></div>
   <nav class="tabs" aria-label="Sezioni">
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="cantieri">Cantieri</button><button data-prog="facility" data-view="clienti">Clienti</button><button data-prog="facility" data-view="destinazioni">Destinazioni</button>
@@ -834,6 +834,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v203"></script>
+<script src="assets/app.js?v=v204"></script>
 </body>
 </html>

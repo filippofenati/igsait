@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v204 — 06/12/2026 — Allineamenti dell'interfaccia
+
+- `index.html`: `progBtn` e `azBtn` in `div.hdgrp`.
+- `assets/app.css` (in fondo, «v204 allineamenti»):
+  - `header.top` senza a capo, figli fissi alti 52 px; `nav.tabs` flessibile con a capo interno, voci alte 52 px centrate;
+  - variabili `--ctl-h` (32 px) e `--ctl-hs`; stile base per input, select, `.btn`, `.ss-btn` fuori dalle tabelle e da header/editor dei menu;
+  - `.filters`, `.mzf` e `.frm` allineati in basso; `.toolbar:has(>.filters)` in basso;
+  - punti di rottura 1920/1900/1700/1440;
+  - `.gsep` senza maiuscolo.
+- Prova automatica degli allineamenti (Playwright): misura i controlli di ogni riga flessibile in tutte le viste; da 41 viste con differenze a 2 con differenze volute.
+
 ### v203 — 06/12/2026 — Istruzioni operative nella Documentazione aziendale
 
 - `lib/docaz_io.php` (nuovo):
@@ -1267,6 +1278,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v201 | 06/12/2026 | 126 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/docaz.php, lib/modelli/rilasci.json |
 | v202 | 06/12/2026 | 127 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/docaz.php, lib/docaz_proc.php, lib/docaz_priv.php, lib/riorganizza.php, lib/vincoli.php |
 | v203 | 06/12/2026 | 127 | index.html, lib/core.php, lib/docaz.php, lib/docaz_io.php, lib/docaz_proc.php |
+| v204 | 06/12/2026 | 127 | assets/app.css, assets/app.js, index.html, lib/core.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
