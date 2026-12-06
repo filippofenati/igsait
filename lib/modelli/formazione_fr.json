@@ -1,202 +1,1972 @@
 {
- "lingua": "fr", "nome": "Français", "rtl": false,
+ "lingua": "fr",
+ "nome": "Français",
+ "rtl": false,
  "ui": {
-  "fai": "Fais comme ça", "mai": "Jamais", "numeri": "Chiffres à retenir", "emergenza": "Urgence", "salaRadio": "Salle Radio (CRI) du tronçon",
-  "nue": "112 numéro unique d'urgence : police, carabiniers, pompiers, ambulance", "scheda": "Fiche", "fonte": "Sources",
+  "fai": "Fais comme ça",
+  "mai": "Jamais",
+  "numeri": "Chiffres à retenir",
+  "emergenza": "Urgence",
+  "salaRadio": "Salle Radio (CRI) du tronçon",
+  "nue": "112 numéro unique d'urgence : police, carabiniers, pompiers, ambulance",
+  "scheda": "Fiche",
+  "fonte": "Sources",
   "nota": "Formation interne IGSA – Service sécurité. Fiche de synthèse : les règles complètes sont dans les Directives opérationnelles et dans le Cahier des charges du client.",
-  "test": "Test sécurité", "domanda": "Question", "di": "sur", "tempo": "Temps", "consegna": "Rendre le test", "esito": "Résultat",
+  "test": "Test sécurité",
+  "domanda": "Question",
+  "di": "sur",
+  "tempo": "Temps",
+  "consegna": "Rendre le test",
+  "esito": "Résultat",
   "ottimo": "Bravo ! Tu connais bien les règles : continue comme ça, la sécurité c'est toi qui la fais.",
   "sufficiente": "Test réussi, mais revois les fiches des sujets où tu t'es trompé.",
   "insufficiente": "Attention : le résultat n'est pas suffisant. Sur la route, une erreur peut coûter la vie. Revois les fiches : le service sécurité t'appellera pour une révision.",
-  "giusta": "Bonne réponse", "tua": "Ta réponse", "spiegazione": "Pourquoi", "nonRisposta": "Tu n'as pas répondu"
+  "giusta": "Bonne réponse",
+  "tua": "Ta réponse",
+  "spiegazione": "Pourquoi",
+  "nonRisposta": "Tu n'as pas répondu"
  },
  "argomenti": {
-  "dpi": "EPI et haute visibilité", "cri": "Salle Radio et urgences", "mezzo": "Arrêt, descente et montée du véhicule", "piedi": "À pied et traversée",
-  "bandiera": "Signalisation au drapeau", "posa": "Pose de la signalisation", "rimozione": "Dépose de la signalisation et marche arrière", "protezione": "Véhicule de protection",
-  "notte": "Nuit, brouillard et pluie", "galleria": "Tunnels, viaducs et marchandises dangereuses", "piste": "Voies du péage", "banchina": "Fauchage et travaux sur l'accotement"
+  "dpi": "EPI et haute visibilité",
+  "cri": "Salle Radio et urgences",
+  "mezzo": "Arrêt, descente et montée du véhicule",
+  "piedi": "À pied et traversée",
+  "bandiera": "Signalisation au drapeau",
+  "posa": "Pose de la signalisation",
+  "rimozione": "Dépose de la signalisation et marche arrière",
+  "protezione": "Véhicule de protection",
+  "notte": "Nuit, brouillard et pluie",
+  "galleria": "Tunnels, viaducs et marchandises dangereuses",
+  "piste": "Voies du péage",
+  "banchina": "Fauchage et travaux sur l'accotement",
+  "schemi": "Schémas de signalisation"
  },
  "schede": {
-  "FI-01": {"t": "Habillé pour être vu", "st": "EPI obligatoires sur la route et sur les chantiers",
-   "si": ["Gilet ou veste haute visibilité classe 3", "Chaussures de sécurité", "Casque et lunettes de protection", "Gants quand tu charges, décharges ou portes la signalisation", "Avant de partir, vérifie que tes EPI sont intacts et les bandes réfléchissantes propres"],
-   "no": ["Ne descends pas du véhicule sans haute visibilité", "N'utilise pas d'EPI cassés ou sales : demande tout de suite le remplacement au chef d'équipe"],
-   "n": [["3", "classe de haute visibilité"], ["4", "EPI toujours : gilet, chaussures, casque, lunettes"]],
-   "f": "Si on ne te voit pas, tu n'existes pas."},
-  "FI-02": {"t": "D'abord appeler, ensuite travailler", "st": "Salle Radio (CRI) et urgences",
-   "si": ["Appelle la Salle Radio avant d'entrer sur l'autoroute et attends l'autorisation", "Dis toujours où tu es : autoroute, chaussée, kilomètre", "Préviens : fin de pose, début de dépose, fin de dépose et route dégagée", "Événement : type, voie, véhicules, blessés, qui est déjà sur place", "La radio ou le téléphone ne marchent pas ? Utilise la borne SOS"],
-   "no": ["Sans l'autorisation de la Salle Radio, on ne pose et on n'enlève aucun panneau", "Ne modifie pas le chantier sans autorisation de la Salle Radio"],
-   "n": [["112", "urgence : police, carabiniers, pompiers, ambulance"], ["km", "donne toujours le kilomètre exact"]],
-   "f": "Un appel de plus te protège, un appel de moins t'expose."},
-  "FI-03": {"t": "S'arrêter en sécurité", "st": "Arrêt, descente et montée du véhicule",
-   "si": ["Arrête-toi seulement sur une aire ou sur la bande d'arrêt d'urgence, à l'intérieur de la ligne continue", "Loin des virages, des bosses et des sorties de tunnel", "Allume tout : gyrophare, feux de détresse, panneau lumineux", "Roues tournées vers la glissière", "Descends et monte seulement du côté droit, en regardant la circulation", "Ceinture attachée même à l'arrêt"],
-   "no": ["Ne t'arrête jamais sur les voies de circulation (sauf urgence)", "Ne reste pas assis dans le véhicule arrêté si ce n'est pas nécessaire"],
-   "n": [["200 m", "si le véhicule dépasse : drapeau à 200 m"], ["20 min", "au-delà de 20 minutes : panneau travaux et cônes"], ["3 heures", "arrêt maximum sur la bande d'arrêt d'urgence"]],
-   "f": "Côté droit, regard vers la circulation, toujours."},
-  "FI-04": {"t": "À pied : toi contre la circulation", "st": "Déplacements à pied et traversée de la chaussée",
-   "si": ["Marche sur le bord droit, en file, face aux véhicules qui arrivent", "Reste au moins 50 m devant le véhicule qui te suit", "Traverse un par un, tout droit, vite, sans t'arrêter", "Traverse seulement si l'équipe est d'au moins 2 et qu'un collègue fait le drapeau", "4 voies, pas de bande d'arrêt d'urgence ou peu de visibilité : attends la Police ou une deuxième équipe"],
-   "no": ["Ne marche pas la nuit, dans le brouillard ou la neige (sauf urgence)", "Ne traverse pas avec deux objets dans les mains", "Ne traverse pas après des virages ou des bosses"],
-   "n": [["50 m", "devant le véhicule"], ["1", "une personne à la fois"], ["2", "équipe minimum pour traverser"]],
-   "f": "D'abord tu regardes, ensuite tu traverses. Toujours tout droit."},
-  "FI-05": {"t": "Le drapeau te sauve", "st": "Signalisation au drapeau",
-   "si": ["Drapeau orange à hauteur de la taille, lent, horizontal", "Place-toi au moins 200 m avant le danger", "Choisis un endroit bien visible avec une voie de fuite", "Toujours tourné vers la circulation", "La nuit utilise la lampe LED", "Si cela dure plus de 15-20 minutes : flèche lumineuse à environ 80 m"],
-   "no": ["Pas de mouvements brusques", "Ne reste pas trop longtemps : fais-toi remplacer"],
-   "n": [["200 m", "distance minimum du danger"], ["80 m", "flèche lumineuse de protection"], ["15-20 min", "ensuite il faut la flèche lumineuse"]],
-   "f": "Lent, régulier, visible : le conducteur doit comprendre et ralentir."},
-  "FI-06": {"t": "Poser les panneaux", "st": "Pose de la signalisation de chantier",
-   "si": ["Autorisation de la Salle Radio avant de commencer", "Équipe d'au moins 4 (3 pour la seule bande d'arrêt d'urgence)", "Pose dans l'ordre où le conducteur rencontre les panneaux", "Un panneau à la fois, deux mains, face réfléchissante vers la circulation", "Grands panneaux : à deux personnes", "Sacs de lestage tout de suite, seulement sur le pied", "Cônes : suis le véhicule à pied dans la zone fermée, un tous les 12 m environ"],
-   "no": ["Jamais le dos à la circulation", "Jamais la tête de chantier après des virages, des bosses ou des sorties de tunnel", "Ne leste pas avec des pierres ou d'autres objets", "Ne marche pas à côté du véhicule du côté de la circulation"],
-   "n": [["4", "ouvriers minimum dans l'équipe"], ["12 m", "distance entre les cônes"], ["100 m", "en dessous de cette visibilité on ne travaille pas"]],
-   "f": "Le dernier panneau se met quand les véhicules sont déjà canalisés."},
-  "FI-07": {"t": "Enlever les panneaux", "st": "Dépose de la signalisation et marche arrière",
-   "si": ["À l'inverse de la pose : on part de la fin du chantier", "Marche arrière seulement sur la bande d'arrêt d'urgence, à droite, doucement", "Le chauffeur voit toujours l'ouvrier à terre (rétroviseurs ou caméra)", "Signaleur au drapeau à 200 m et véhicule de protection", "À la fin : préviens la Salle Radio et vérifie que rien ne reste sur la route"],
-   "no": ["Chauffeur : si tu ne vois plus ton collègue, arrête-toi tout de suite", "N'utilise pas de véhicules dont le bip de recul est en panne"],
-   "n": [["200 m", "signaleur avant l'équipe"], ["0", "objet oublié sur la route"]],
-   "f": "Celui qui recule doit voir celui qui est à terre. Toujours."},
-  "FI-08": {"t": "Un véhicule entre toi et la circulation", "st": "Véhicule de protection de la zone de travail",
-   "si": ["Pendant la pose et la dépose : véhicule de protection d'au moins 35 q avec panneau «passage obligatoire» et feux", "Mode A : le véhicule suit l'équipe à environ 100 m, le signaleur 100 m plus loin devant", "Mode B : le véhicule s'arrête 200 m avant les premiers feux", "Travaux sur un point (nids-de-poule, joints, plateforme) : travaille derrière un véhicule lesté de 180 q", "Gare les véhicules dans la zone fermée, pour protéger ceux qui travaillent"],
-   "no": ["Ne travaille pas devant le véhicule de protection", "N'utilise pas de véhicules sans panneau lumineux «travaux» pendant la pose et la dépose"],
-   "n": [["35 q", "véhicule de protection minimum"], ["180 q", "véhicule de protection pour travaux ponctuels"], ["100 m", "distance du véhicule de protection (mode A)"]],
-   "f": "Le véhicule de protection prend le choc à ta place."},
-  "FI-09": {"t": "La nuit et par mauvais temps", "st": "Nuit, brouillard, pluie et neige",
-   "si": ["Allume les feux jaunes clignotants sur les panneaux dès que tu les poses", "La nuit fais le drapeau avec la lampe LED", "Éclaire la zone de travail sans éblouir ceux qui arrivent", "Chantiers de plus de 7 jours : feux des panneaux avec panneau solaire", "Visibilité qui descend sous 100 m : arrête et enlève le chantier"],
-   "no": ["Ne travaille pas par brouillard, forte pluie ou neige sous 100 m de visibilité", "Ne marche pas à pied sur l'autoroute la nuit (sauf urgence)"],
-   "n": [["100 m", "visibilité minimum"], ["7 jours", "au-delà : feux avec panneau solaire"]],
-   "f": "Si tu ne vois pas bien, eux non plus ne te voient pas."},
-  "FI-10": {"t": "Tunnels et situations dangereuses", "st": "Tunnels, viaducs, incendie, marchandises dangereuses",
-   "si": ["Dans un tunnel tu t'arrêtes seulement dans un chantier, une aire ou sur la bande d'arrêt d'urgence", "À pied dans un tunnel : en file, avec une lampe jaune", "Signaleur avant l'entrée du tunnel", "Incendie ou liquide répandu dans un tunnel : n'entre pas, préviens la Salle Radio et présignale", "Si cela arrive quand tu es dedans : arrête-toi, descends du côté opposé à la circulation et sors à pied en suivant les indications"],
-   "no": ["Ne t'approche pas d'un véhicule avec un panneau orange endommagé : reste dos au vent", "Panneau avec un X : pas d'eau"],
-   "n": [["33/1203", "panneau orange : en haut le danger, en bas la matière"], ["X", "réagit avec l'eau"]],
-   "f": "Devant de la fumée ou un liquide inconnu : arrête-toi, éloigne-toi, appelle."},
-  "FI-11": {"t": "Traverser les voies du péage", "st": "Voies de péage",
-   "si": ["EPI obligatoires aussi au péage", "S'il y a un passage souterrain utilise seulement celui-là, en tenant la rampe", "Voie Télépéage : appuie sur le bouton, attends barrière fermée, feux rouges et vert piéton", "Traverse et ferme les deux portillons en 20 secondes", "Voie automatique ou manuelle : barrière baissée, aucun véhicule, traverse vite en regardant d'où ils arrivent"],
-   "no": ["N'ouvre pas les portillons sans avoir appuyé sur le bouton : la sirène se déclenche", "Installation en panne : ne traverse pas, demande la fermeture de la voie"],
-   "n": [["20 s", "pour traverser et refermer"], ["30 km/h", "limite sur les voies Télépéage"]],
-   "f": "Au péage les voitures ne s'attendent pas à un piéton : attends le vert."},
-  "FI-12": {"t": "Fauchage et travaux sur l'accotement", "st": "Accotement, talus et clôtures",
-   "si": ["Avec glissière et accès par l'extérieur : entre par l'extérieur et préviens quand même la Salle Radio", "Sans glissière ou au ras de l'asphalte : fermeture de la bande d'arrêt d'urgence + chantier mobile + collègue de guet avec sifflet", "Fauchage de l'accotement : seulement la nuit avec fermeture mobile de la voie de circulation", "Deux véhicules en plus : un entre le tracteur et les ouvriers, un derrière les ouvriers", "Prends extincteur, trousse de secours et eau"],
-   "no": ["Ne travaille pas à pied près du tracteur en mouvement", "Ne sous-estime pas la pente du talus"],
-   "n": [["M.8 / M.27 / M.47", "fermetures mobiles pour 2 / 3 / 4 voies"], ["2", "véhicules de protection en plus pour la finition à la main"]],
-   "f": "Le tracteur projette des pierres, la circulation ne pardonne pas : protège-toi des deux."}
+  "FI-01": {
+   "t": "Habillé pour être vu",
+   "st": "EPI obligatoires sur la route et sur les chantiers",
+   "si": [
+    "Gilet ou veste haute visibilité classe 3",
+    "Chaussures de sécurité",
+    "Casque et lunettes de protection",
+    "Gants quand tu charges, décharges ou portes la signalisation",
+    "Avant de partir, vérifie que tes EPI sont intacts et les bandes réfléchissantes propres"
+   ],
+   "no": [
+    "Ne descends pas du véhicule sans haute visibilité",
+    "N'utilise pas d'EPI cassés ou sales : demande tout de suite le remplacement au chef d'équipe"
+   ],
+   "n": [
+    [
+     "3",
+     "classe de haute visibilité"
+    ],
+    [
+     "4",
+     "EPI toujours : gilet, chaussures, casque, lunettes"
+    ]
+   ],
+   "f": "Si on ne te voit pas, tu n'existes pas."
+  },
+  "FI-02": {
+   "t": "D'abord appeler, ensuite travailler",
+   "st": "Salle Radio (CRI) et urgences",
+   "si": [
+    "Appelle la Salle Radio avant d'entrer sur l'autoroute et attends l'autorisation",
+    "Dis toujours où tu es : autoroute, chaussée, kilomètre",
+    "Préviens : fin de pose, début de dépose, fin de dépose et route dégagée",
+    "Événement : type, voie, véhicules, blessés, qui est déjà sur place",
+    "La radio ou le téléphone ne marchent pas ? Utilise la borne SOS"
+   ],
+   "no": [
+    "Sans l'autorisation de la Salle Radio, on ne pose et on n'enlève aucun panneau",
+    "Ne modifie pas le chantier sans autorisation de la Salle Radio"
+   ],
+   "n": [
+    [
+     "112",
+     "urgence : police, carabiniers, pompiers, ambulance"
+    ],
+    [
+     "km",
+     "donne toujours le kilomètre exact"
+    ]
+   ],
+   "f": "Un appel de plus te protège, un appel de moins t'expose."
+  },
+  "FI-03": {
+   "t": "S'arrêter en sécurité",
+   "st": "Arrêt, descente et montée du véhicule",
+   "si": [
+    "Arrête-toi seulement sur une aire ou sur la bande d'arrêt d'urgence, à l'intérieur de la ligne continue",
+    "Loin des virages, des bosses et des sorties de tunnel",
+    "Allume tout : gyrophare, feux de détresse, panneau lumineux",
+    "Roues tournées vers la glissière",
+    "Descends et monte seulement du côté droit, en regardant la circulation",
+    "Ceinture attachée même à l'arrêt"
+   ],
+   "no": [
+    "Ne t'arrête jamais sur les voies de circulation (sauf urgence)",
+    "Ne reste pas assis dans le véhicule arrêté si ce n'est pas nécessaire"
+   ],
+   "n": [
+    [
+     "200 m",
+     "si le véhicule dépasse : drapeau à 200 m"
+    ],
+    [
+     "20 min",
+     "au-delà de 20 minutes : panneau travaux et cônes"
+    ],
+    [
+     "3 heures",
+     "arrêt maximum sur la bande d'arrêt d'urgence"
+    ]
+   ],
+   "f": "Côté droit, regard vers la circulation, toujours."
+  },
+  "FI-04": {
+   "t": "À pied : toi contre la circulation",
+   "st": "Déplacements à pied et traversée de la chaussée",
+   "si": [
+    "Marche sur le bord droit, en file, face aux véhicules qui arrivent",
+    "Reste au moins 50 m devant le véhicule qui te suit",
+    "Traverse un par un, tout droit, vite, sans t'arrêter",
+    "Traverse seulement si l'équipe est d'au moins 2 et qu'un collègue fait le drapeau",
+    "4 voies, pas de bande d'arrêt d'urgence ou peu de visibilité : attends la Police ou une deuxième équipe"
+   ],
+   "no": [
+    "Ne marche pas la nuit, dans le brouillard ou la neige (sauf urgence)",
+    "Ne traverse pas avec deux objets dans les mains",
+    "Ne traverse pas après des virages ou des bosses"
+   ],
+   "n": [
+    [
+     "50 m",
+     "devant le véhicule"
+    ],
+    [
+     "1",
+     "une personne à la fois"
+    ],
+    [
+     "2",
+     "équipe minimum pour traverser"
+    ]
+   ],
+   "f": "D'abord tu regardes, ensuite tu traverses. Toujours tout droit."
+  },
+  "FI-05": {
+   "t": "Le drapeau te sauve",
+   "st": "Signalisation au drapeau",
+   "si": [
+    "Drapeau orange à hauteur de la taille, lent, horizontal",
+    "Place-toi au moins 200 m avant le danger",
+    "Choisis un endroit bien visible avec une voie de fuite",
+    "Toujours tourné vers la circulation",
+    "La nuit utilise la lampe LED",
+    "Si cela dure plus de 15-20 minutes : flèche lumineuse à environ 80 m"
+   ],
+   "no": [
+    "Pas de mouvements brusques",
+    "Ne reste pas trop longtemps : fais-toi remplacer"
+   ],
+   "n": [
+    [
+     "200 m",
+     "distance minimum du danger"
+    ],
+    [
+     "80 m",
+     "flèche lumineuse de protection"
+    ],
+    [
+     "15-20 min",
+     "ensuite il faut la flèche lumineuse"
+    ]
+   ],
+   "f": "Lent, régulier, visible : le conducteur doit comprendre et ralentir."
+  },
+  "FI-06": {
+   "t": "Poser les panneaux",
+   "st": "Pose de la signalisation de chantier",
+   "si": [
+    "Autorisation de la Salle Radio avant de commencer",
+    "Équipe d'au moins 4 (3 pour la seule bande d'arrêt d'urgence)",
+    "Pose dans l'ordre où le conducteur rencontre les panneaux",
+    "Un panneau à la fois, deux mains, face réfléchissante vers la circulation",
+    "Grands panneaux : à deux personnes",
+    "Sacs de lestage tout de suite, seulement sur le pied",
+    "Cônes : suis le véhicule à pied dans la zone fermée, un tous les 12 m environ"
+   ],
+   "no": [
+    "Jamais le dos à la circulation",
+    "Jamais la tête de chantier après des virages, des bosses ou des sorties de tunnel",
+    "Ne leste pas avec des pierres ou d'autres objets",
+    "Ne marche pas à côté du véhicule du côté de la circulation"
+   ],
+   "n": [
+    [
+     "4",
+     "ouvriers minimum dans l'équipe"
+    ],
+    [
+     "12 m",
+     "distance entre les cônes"
+    ],
+    [
+     "100 m",
+     "en dessous de cette visibilité on ne travaille pas"
+    ]
+   ],
+   "f": "Le dernier panneau se met quand les véhicules sont déjà canalisés."
+  },
+  "FI-07": {
+   "t": "Enlever les panneaux",
+   "st": "Dépose de la signalisation et marche arrière",
+   "si": [
+    "À l'inverse de la pose : on part de la fin du chantier",
+    "Marche arrière seulement sur la bande d'arrêt d'urgence, à droite, doucement",
+    "Le chauffeur voit toujours l'ouvrier à terre (rétroviseurs ou caméra)",
+    "Signaleur au drapeau à 200 m et véhicule de protection",
+    "À la fin : préviens la Salle Radio et vérifie que rien ne reste sur la route"
+   ],
+   "no": [
+    "Chauffeur : si tu ne vois plus ton collègue, arrête-toi tout de suite",
+    "N'utilise pas de véhicules dont le bip de recul est en panne"
+   ],
+   "n": [
+    [
+     "200 m",
+     "signaleur avant l'équipe"
+    ],
+    [
+     "0",
+     "objet oublié sur la route"
+    ]
+   ],
+   "f": "Celui qui recule doit voir celui qui est à terre. Toujours."
+  },
+  "FI-08": {
+   "t": "Un véhicule entre toi et la circulation",
+   "st": "Véhicule de protection de la zone de travail",
+   "si": [
+    "Pendant la pose et la dépose : véhicule de protection d'au moins 35 q avec panneau «passage obligatoire» et feux",
+    "Mode A : le véhicule suit l'équipe à environ 100 m, le signaleur 100 m plus loin devant",
+    "Mode B : le véhicule s'arrête 200 m avant les premiers feux",
+    "Travaux sur un point (nids-de-poule, joints, plateforme) : travaille derrière un véhicule lesté de 180 q",
+    "Gare les véhicules dans la zone fermée, pour protéger ceux qui travaillent"
+   ],
+   "no": [
+    "Ne travaille pas devant le véhicule de protection",
+    "N'utilise pas de véhicules sans panneau lumineux «travaux» pendant la pose et la dépose"
+   ],
+   "n": [
+    [
+     "35 q",
+     "véhicule de protection minimum"
+    ],
+    [
+     "180 q",
+     "véhicule de protection pour travaux ponctuels"
+    ],
+    [
+     "100 m",
+     "distance du véhicule de protection (mode A)"
+    ]
+   ],
+   "f": "Le véhicule de protection prend le choc à ta place."
+  },
+  "FI-09": {
+   "t": "La nuit et par mauvais temps",
+   "st": "Nuit, brouillard, pluie et neige",
+   "si": [
+    "Allume les feux jaunes clignotants sur les panneaux dès que tu les poses",
+    "La nuit fais le drapeau avec la lampe LED",
+    "Éclaire la zone de travail sans éblouir ceux qui arrivent",
+    "Chantiers de plus de 7 jours : feux des panneaux avec panneau solaire",
+    "Visibilité qui descend sous 100 m : arrête et enlève le chantier"
+   ],
+   "no": [
+    "Ne travaille pas par brouillard, forte pluie ou neige sous 100 m de visibilité",
+    "Ne marche pas à pied sur l'autoroute la nuit (sauf urgence)"
+   ],
+   "n": [
+    [
+     "100 m",
+     "visibilité minimum"
+    ],
+    [
+     "7 jours",
+     "au-delà : feux avec panneau solaire"
+    ]
+   ],
+   "f": "Si tu ne vois pas bien, eux non plus ne te voient pas."
+  },
+  "FI-10": {
+   "t": "Tunnels et situations dangereuses",
+   "st": "Tunnels, viaducs, incendie, marchandises dangereuses",
+   "si": [
+    "Dans un tunnel tu t'arrêtes seulement dans un chantier, une aire ou sur la bande d'arrêt d'urgence",
+    "À pied dans un tunnel : en file, avec une lampe jaune",
+    "Signaleur avant l'entrée du tunnel",
+    "Incendie ou liquide répandu dans un tunnel : n'entre pas, préviens la Salle Radio et présignale",
+    "Si cela arrive quand tu es dedans : arrête-toi, descends du côté opposé à la circulation et sors à pied en suivant les indications"
+   ],
+   "no": [
+    "Ne t'approche pas d'un véhicule avec un panneau orange endommagé : reste dos au vent",
+    "Panneau avec un X : pas d'eau"
+   ],
+   "n": [
+    [
+     "33/1203",
+     "panneau orange : en haut le danger, en bas la matière"
+    ],
+    [
+     "X",
+     "réagit avec l'eau"
+    ]
+   ],
+   "f": "Devant de la fumée ou un liquide inconnu : arrête-toi, éloigne-toi, appelle."
+  },
+  "FI-11": {
+   "t": "Traverser les voies du péage",
+   "st": "Voies de péage",
+   "si": [
+    "EPI obligatoires aussi au péage",
+    "S'il y a un passage souterrain utilise seulement celui-là, en tenant la rampe",
+    "Voie Télépéage : appuie sur le bouton, attends barrière fermée, feux rouges et vert piéton",
+    "Traverse et ferme les deux portillons en 20 secondes",
+    "Voie automatique ou manuelle : barrière baissée, aucun véhicule, traverse vite en regardant d'où ils arrivent"
+   ],
+   "no": [
+    "N'ouvre pas les portillons sans avoir appuyé sur le bouton : la sirène se déclenche",
+    "Installation en panne : ne traverse pas, demande la fermeture de la voie"
+   ],
+   "n": [
+    [
+     "20 s",
+     "pour traverser et refermer"
+    ],
+    [
+     "30 km/h",
+     "limite sur les voies Télépéage"
+    ]
+   ],
+   "f": "Au péage les voitures ne s'attendent pas à un piéton : attends le vert."
+  },
+  "FI-12": {
+   "t": "Fauchage et travaux sur l'accotement",
+   "st": "Accotement, talus et clôtures",
+   "si": [
+    "Avec glissière et accès par l'extérieur : entre par l'extérieur et préviens quand même la Salle Radio",
+    "Sans glissière ou au ras de l'asphalte : fermeture de la bande d'arrêt d'urgence + chantier mobile + collègue de guet avec sifflet",
+    "Fauchage de l'accotement : seulement la nuit avec fermeture mobile de la voie de circulation",
+    "Deux véhicules en plus : un entre le tracteur et les ouvriers, un derrière les ouvriers",
+    "Prends extincteur, trousse de secours et eau"
+   ],
+   "no": [
+    "Ne travaille pas à pied près du tracteur en mouvement",
+    "Ne sous-estime pas la pente du talus"
+   ],
+   "n": [
+    [
+     "M.8 / M.27 / M.47",
+     "fermetures mobiles pour 2 / 3 / 4 voies"
+    ],
+    [
+     "2",
+     "véhicules de protection en plus pour la finition à la main"
+    ]
+   ],
+   "f": "Le tracteur projette des pierres, la circulation ne pardonne pas : protège-toi des deux."
+  },
+  "FI-13": {
+   "t": "Lire les schémas",
+   "st": "Schémas de signalisation : quoi vérifier avant la pose",
+   "si": [
+    "Avant de partir vérifie le bon schéma : nombre de voies, voie fermée, durée du chantier",
+    "Jusqu'à 2 jours des cônes ; au-delà de 2 jours des délinéateurs flexibles",
+    "Au-delà de 7 jours : ligne jaune temporaire et feux des panneaux avec panneau solaire",
+    "Panneaux d'approche tous les 120 m, limites qui descendent jusqu'à 60",
+    "Biseau : 108 m sur voie de droite ou de dépassement, 50 m sur la bande d'arrêt d'urgence ; cônes tous les 12 m",
+    "Barrière après le biseau puis tous les 500 m dans la voie fermée"
+   ],
+   "no": [
+    "Ne change pas le schéma tout seul : si le lieu ne le permet pas, préviens le chef d'équipe et la Salle Radio",
+    "Ne mets jamais le biseau après des virages, des bosses ou des sorties de tunnel"
+   ],
+   "n": [
+    [
+     "120 m",
+     "entre un panneau et le suivant"
+    ],
+    [
+     "12 m",
+     "entre les cônes dans la zone de travail"
+    ],
+    [
+     "500 m",
+     "entre une barrière et la suivante"
+    ]
+   ],
+   "f": "Le schéma est ta carte : suis-le panneau par panneau."
+  }
  },
  "domande": {
-  "dpi01": ["Quelle classe doit avoir le gilet haute visibilité sur la route ?", "Classe 3", "Classe 1", "N'importe quelle classe", "Sur une route avec circulation il faut la classe 3."],
-  "dpi02": ["Quels EPI faut-il toujours sur la route ?", "Haute visibilité, chaussures de sécurité, casque et lunettes", "Seulement le gilet", "Gilet et casquette", "Les EPI minimum sont quatre : haute visibilité classe 3, chaussures, casque, lunettes."],
-  "dpi03": ["Quand faut-il aussi des gants ?", "Quand tu charges, décharges ou portes la signalisation", "Seulement en hiver", "Jamais", "Pour manipuler panneaux et sacs il faut des gants."],
-  "dpi04": ["Les bandes réfléchissantes de ton gilet sont abîmées. Que fais-tu ?", "Je demande tout de suite le remplacement au chef d'équipe", "Je l'utilise quand même", "Je le couvre avec ma veste", "Les bandes réfléchissantes font voir l'ouvrier de loin : un EPI abîmé se change."],
-  "dpi05": ["Quand contrôles-tu tes EPI ?", "Avant de partir du dépôt", "Seulement quand il y a un contrôle", "En fin de service", "Avant de partir tu vérifies que tu as tes EPI et qu'ils sont intacts."],
-  "dpi06": ["Qui doit fournir et remplacer les EPI abîmés ?", "L'employeur, sur signalement du travailleur", "Le travailleur les achète", "Le client", "L'employeur fournit et change les EPI ; le travailleur les utilise bien et signale les problèmes."],
-  "dpi07": ["Peux-tu descendre un instant du véhicule sans gilet ?", "Non, jamais", "Oui, si c'est pour quelques secondes", "Oui, de jour", "On descend du véhicule seulement avec la haute visibilité déjà portée."],
-  "dpi08": ["Au péage, pour traverser les voies, les EPI sont-ils nécessaires ?", "Oui, ils sont obligatoires", "Non, au péage ce n'est pas nécessaire", "Seulement le casque", "Aux voies et dans les zones de la gare de péage aussi les EPI sont obligatoires."],
-  "dpi09": ["Pourquoi la haute visibilité est-elle si importante ?", "Parce que les conducteurs te voient de loin et ont le temps de ralentir", "Parce que c'est joli", "Parce que le client le demande", "Être vu de loin donne au conducteur le temps de réagir."],
-  "dpi10": ["En plus des EPI de base, quels autres EPI dois-tu utiliser ?", "Ceux prévus par le DVR/POS pour le travail", "Aucun autre", "Ceux que tu préfères", "Pour chaque travail valent aussi les EPI écrits dans les documents de sécurité (DVR, POS, PSC, DUVRI)."],
-  "cri01": ["Que fais-tu avant d'entrer sur l'autoroute pour poser un chantier ?", "J'appelle la Salle Radio et j'attends l'autorisation", "J'entre et j'appelle après", "Pas besoin d'appeler", "Sans l'autorisation de la Salle Radio on ne commence pas."],
-  "cri02": ["Sans l'autorisation de la Salle Radio peux-tu commencer à poser la signalisation ?", "Non, c'est interdit", "Oui, s'il y a peu de circulation", "Oui, si le chantier est court", "Sans autorisation il est strictement interdit d'installer ou d'enlever la signalisation."],
-  "cri03": ["Que dois-tu dire en premier à la Salle Radio ?", "Qui tu es et où tu es : autoroute, chaussée, kilomètre", "Ton numéro de téléphone", "L'heure qu'il est", "La position exacte permet de prévenir les autres et d'envoyer de l'aide."],
-  "cri04": ["Quand préviens-tu la Salle Radio pendant un chantier ?", "Avant d'entrer, avant de poser, en fin de pose, avant d'enlever et en fin de dépose", "Seulement au début", "Seulement s'il y a un accident", "Chaque phase doit être communiquée : ainsi les panneaux préviennent les automobilistes."],
-  "cri05": ["La radio et le téléphone ne marchent pas et il y a une urgence. Que fais-tu ?", "J'utilise la borne SOS", "J'attends que le signal revienne", "Je laisse tomber", "La borne SOS est reliée à la Salle Radio."],
-  "cri06": ["Quel numéro appelles-tu pour une urgence médicale ?", "112", "Seulement le 113", "Le numéro du chef", "Le 112 est le numéro unique d'urgence : police, carabiniers, pompiers et ambulance."],
-  "cri07": ["Tu vois un accident. Que communiques-tu à la Salle Radio ?", "Type d'événement, voie occupée, véhicules, blessés, qui est déjà sur place", "Seulement qu'il y a un accident", "Rien, appelle la Police", "Plus tu donnes d'informations, mieux la Salle Radio organise les secours."],
-  "cri08": ["Le chantier n'est pas enlevé à l'heure prévue. Que fais-tu ?", "Je préviens tout de suite la Salle Radio, je dis combien de temps il faut et je demande une prolongation", "Je le laisse et je m'en vais", "Je ne dis rien", "Chaque retard dans la dépose doit être communiqué et autorisé."],
-  "cri09": ["À la fin de la dépose, que confirmes-tu à la Salle Radio ?", "Que tout est enlevé et la route propre, sans objets", "Seulement que tu pars", "Rien", "On confirme la dépose complète et le nettoyage : aucun objet ne doit rester sur la chaussée."],
-  "cri10": ["Tu veux changer la configuration du chantier. Faut-il une autorisation ?", "Oui, de la Salle Radio", "Non", "Seulement du collègue", "Toute modification par rapport à ce qui a été convenu doit être autorisée par la Salle Radio."],
-  "mezzo01": ["Où peux-tu arrêter le véhicule pour travailler ?", "Sur une aire ou sur la bande d'arrêt d'urgence, à l'intérieur de la ligne continue", "Sur la voie de circulation", "N'importe où", "S'arrêter sur les voies de circulation est interdit, sauf urgence."],
-  "mezzo02": ["Où ne dois-tu PAS t'arrêter ?", "Près des virages, des bosses et des sorties de tunnel", "Sur une aire", "Sur une ligne droite bien visible", "Tu dois être vu de loin : pas de virages, de bosses ou de tunnels."],
-  "mezzo03": ["De quel côté descend-on du véhicule ?", "Du côté droit, en regardant la circulation", "Du côté gauche", "Du côté le plus pratique", "Le côté droit n'est pas exposé à la circulation."],
-  "mezzo04": ["Comment tournes-tu les roues quand le véhicule est arrêté ?", "Vers la glissière, le bord extérieur", "Droites", "Vers la chaussée", "Si le véhicule est heurté, il va vers le bord et pas sur la chaussée."],
-  "mezzo05": ["Qu'allumes-tu quand tu t'arrêtes ?", "Gyrophare, feux de détresse et panneau lumineux", "Seulement les feux de position", "Rien, de jour", "Tous les dispositifs de signalisation doivent être allumés."],
-  "mezzo06": ["Le véhicule arrêté dépasse sur la voie de circulation. Que fais-tu ?", "Un collègue fait le drapeau à au moins 200 m", "Rien", "J'allume la radio", "La circulation doit être prévenue à 200 m."],
-  "mezzo07": ["Tu t'arrêtes sur la bande d'arrêt d'urgence plus de 20 minutes. Que faut-il ?", "Panneau travaux, panneau sur le véhicule et cônes", "Rien de plus", "Seulement les feux de détresse", "Au-delà de 20 minutes on pose la signalisation de protection."],
-  "mezzo08": ["Combien de temps peut durer au maximum l'arrêt sur la bande d'arrêt d'urgence ?", "3 heures", "Toute la journée", "10 minutes", "L'arrêt sur la bande d'arrêt d'urgence ne doit pas dépasser 3 heures."],
-  "mezzo09": ["À l'arrêt pour signaler un bouchon, garde-t-on la ceinture ?", "Oui, toujours attachée", "Non, à l'arrêt ce n'est pas utile", "Seulement sur l'autoroute", "La ceinture reste attachée même à l'arrêt : un choc peut arriver par l'arrière."],
-  "mezzo10": ["Bande d'arrêt d'urgence étroite : comment fais-tu descendre les collègues ?", "Je me range à droite avec «passage obligatoire» allumé et ils descendent à droite", "Ils descendent à gauche", "Je m'arrête sur la voie de dépassement", "On descend toujours du côté droit, rangé le plus possible."],
-  "piedi01": ["Comment marches-tu le long de la bande d'arrêt d'urgence ?", "Sur le bord droit, en file, face aux véhicules qui arrivent", "Au milieu de la voie", "Dos à la circulation", "Tu dois toujours voir qui arrive."],
-  "piedi02": ["À quelle distance restes-tu devant le véhicule qui te suit ?", "Au moins 50 m", "Collé au véhicule", "10 m", "Le véhicule qui suit doit rester à au moins 50 m."],
-  "piedi03": ["Peux-tu marcher sur l'autoroute la nuit ou dans le brouillard ?", "Non, sauf vraie urgence", "Oui, avec une lampe", "Oui, si tu es rapide", "La nuit, par brouillard ou neige on ne se déplace pas à pied."],
-  "piedi04": ["Comment traverse-t-on la chaussée ?", "Un par un, tout droit, vite, sans s'arrêter", "En groupe", "En diagonale", "Un à la fois, le chemin le plus court, sans arrêt."],
-  "piedi05": ["Combien de personnes faut-il au minimum pour une traversée ?", "Deux : un traverse, l'autre fait le drapeau et surveille", "Une suffit", "Cinq", "La traversée est permise seulement si l'équipe a au moins deux ouvriers."],
-  "piedi06": ["Peux-tu traverser avec un panneau et un sac ensemble ?", "Non, jamais deux objets", "Oui, c'est plus rapide", "Oui, s'ils sont légers", "Avec les mains prises par deux objets tu ne peux pas réagir."],
-  "piedi07": ["Chaussée à 4 voies : comment traverses-tu ?", "J'attends la Police (safety car) ou la deuxième équipe avec la signalisation", "Je traverse quand je peux", "Je cours", "Sur 4 voies ou sans bande d'arrêt d'urgence on traverse seulement avec la circulation ralentie ou fermée."],
-  "piedi08": ["Où ne dois-tu pas traverser ?", "Après des virages, des bosses ou dans un tunnel", "Sur une ligne droite", "Là où tu vois bien", "Traverse seulement là où tu vois loin et où on te voit."],
-  "piedi09": ["Que faut-il pour marcher et traverser sur l'autoroute ?", "La carte d'autorisation aux manœuvres", "Rien", "Seulement le gilet", "Les manœuvres en dérogation au Code de la route exigent la carte d'autorisation."],
-  "piedi10": ["Pendant la traversée, où regardes-tu ?", "Toujours vers la circulation qui arrive", "Le téléphone", "Le collègue", "Le regard reste toujours sur le flux de circulation."],
-  "bandiera01": ["Comment bouge-t-on le drapeau ?", "À hauteur de la taille, lentement et horizontalement", "Au-dessus de la tête, vite", "Verticalement", "Mouvement lent, régulier et horizontal."],
-  "bandiera02": ["À quelle distance du danger te mets-tu pour faire le drapeau ?", "Au moins 200 m avant", "10 m", "Après le danger", "Le conducteur doit avoir de l'espace pour ralentir."],
-  "bandiera03": ["Quel endroit choisis-tu pour faire le drapeau ?", "Bien visible et avec une voie de fuite", "Derrière un virage", "Au milieu de la voie", "Tu dois être vu et pouvoir t'échapper si un véhicule dérape."],
-  "bandiera04": ["La signalisation au drapeau dure plus de 15-20 minutes. Que faut-il ?", "Une flèche lumineuse à environ 80 m", "Rien", "Un deuxième drapeau", "Pour les interventions longues le signaleur doit être protégé par la flèche lumineuse."],
-  "bandiera05": ["La nuit, qu'utilises-tu pour faire le drapeau ?", "La lampe de sécurité LED", "Le drapeau normal", "Le téléphone", "La nuit on utilise des dispositifs lumineux."],
-  "bandiera06": ["Tu fais le drapeau depuis longtemps et tu es fatigué. Que fais-tu ?", "Je demande à un collègue de me remplacer", "Je m'assois", "Je continue", "Les signaleurs se relaient pour ne pas perdre l'attention."],
-  "bandiera07": ["Le collègue que tu dois prévenir ne te voit pas. Comment communiques-tu ?", "Avec la radio", "En criant", "Avec le klaxon", "S'il n'y a pas de contact visuel on utilise la radio ou le téléphone."],
-  "bandiera08": ["Vers où es-tu tourné pendant que tu fais le drapeau ?", "Vers la circulation qui arrive", "Vers le chantier", "De dos", "Tu dois voir les véhicules qui arrivent."],
-  "bandiera09": ["Il y a un bouchon et le véhicule n'a pas de panneau lumineux. Que fais-tu ?", "Je signale le bouchon avec le drapeau", "Rien", "Je m'en vais", "Sans panneau, le bouchon se signale avec le drapeau."],
-  "bandiera10": ["La présignalisation terminée, où vas-tu ?", "Dès que possible derrière la signalisation, hors de la circulation", "Je reste sur la voie", "Je reviens à pied au milieu de la route", "La présignalisation doit durer le moins possible."],
-  "posa01": ["Dans quel ordre pose-t-on les panneaux ?", "Dans l'ordre où le conducteur les rencontre", "Du chantier vers l'arrière", "Au hasard", "D'abord l'approche, ensuite la position."],
-  "posa02": ["Comment portes-tu un panneau ?", "Un à la fois, à deux mains, face réfléchissante vers la circulation", "Deux à la fois", "Sous le bras", "Un panneau à la fois, bien visible."],
-  "posa03": ["De quel côté du corps portes-tu le panneau pendant la pose ?", "Du côté droit, pour éviter l'effet voile", "Au-dessus de la tête", "Peu importe", "Le vent des véhicules peut pousser le panneau : il faut le tenir du bon côté."],
-  "posa04": ["Comment porte-t-on les grands panneaux ?", "À deux personnes, à l'horizontale", "Seul", "À la verticale", "Les grands panneaux se portent à deux et à l'horizontale contre le vent."],
-  "posa05": ["Avec quoi lestes-tu les panneaux ?", "Seulement avec les sacs prévus, sur le pied", "Avec des pierres", "Avec ce que tu trouves", "D'autres objets peuvent devenir des projectiles."],
-  "posa06": ["Où NE faut-il PAS mettre la tête de chantier ?", "Après des virages, des bosses ou à la sortie d'un tunnel", "Sur une ligne droite", "À un endroit visible", "La tête de chantier doit être vue de loin."],
-  "posa07": ["Quand poses-tu le dernier panneau de la tête de chantier ?", "Quand les véhicules sont déjà canalisés sur la voie libre", "Tout de suite", "Jamais", "Le dernier panneau ferme la voie : les véhicules doivent déjà être déplacés."],
-  "posa08": ["Comment pose-t-on les cônes ?", "Je suis le véhicule à pied dans la zone fermée, en prenant les cônes à l'arrière", "Je marche à côté du véhicule côté circulation", "Je les lance du véhicule", "Ne jamais se mettre à côté du véhicule du côté de la circulation."],
-  "posa09": ["Combien d'ouvriers faut-il au minimum pour fermer une voie de circulation ?", "4", "2", "1", "Pour la pose sur les voies de circulation l'équipe minimum est de 4."],
-  "posa10": ["La visibilité est sous 100 m à cause du brouillard. Poses-tu le chantier ?", "Non, c'est interdit", "Oui, avec les feux", "Oui, si tu es rapide", "Avec une visibilité sous 100 m on ne travaille pas (sauf interventions urgentes)."],
-  "rimozione01": ["Dans quel ordre enlève-t-on la signalisation ?", "À l'inverse de la pose, depuis la fin du chantier", "Depuis le premier panneau", "Au hasard", "On part de la fin et on revient vers la tête de chantier."],
-  "rimozione02": ["Où fait-on la marche arrière pour ramasser les panneaux ?", "Sur la bande d'arrêt d'urgence, à droite, doucement", "Sur la voie de circulation", "À contresens", "Marche arrière seulement sur la bande d'arrêt d'urgence, à droite, à vitesse réduite."],
-  "rimozione03": ["Chauffeur en marche arrière : tu ne vois plus ton collègue à terre. Que fais-tu ?", "Je m'arrête tout de suite et je vérifie où il est", "Je continue doucement", "Je klaxonne et je continue", "Sans contact visuel le véhicule s'arrête."],
-  "rimozione04": ["Comment le chauffeur voit-il l'ouvrier à terre ?", "Avec les rétroviseurs ou la caméra arrière", "Pas besoin de le voir", "Avec le téléphone", "Le contact visuel doit être continu."],
-  "rimozione05": ["Le bip de recul ne marche pas. Que fais-tu ?", "Je le signale : le véhicule n'est pas utilisé tant qu'il n'est pas réparé", "J'utilise quand même le véhicule", "Je l'éteins", "Les véhicules de 35 q et plus sans signal sonore ne peuvent pas être utilisés."],
-  "rimozione06": ["Pendant la dépose, qui protège l'équipe ?", "Un signaleur à 200 m et le véhicule de protection", "Personne", "Seulement les cônes", "Même pendant la dépose il faut la présignalisation."],
-  "rimozione07": ["La dépose terminée, que contrôles-tu ?", "Qu'aucun objet ne reste sur la route", "Rien", "Seulement les cônes", "Les objets oubliés sont un danger pour les automobilistes."],
-  "rimozione08": ["Quand enlèves-tu la signalisation temporaire ?", "Dès que les raisons qui l'ont rendue nécessaire sont terminées", "Le lendemain", "Quand tu veux", "La signalisation temporaire ne doit pas rester sans raison."],
-  "rimozione09": ["Arrivé à la tête de chantier pendant la dépose, où va le véhicule ?", "Sur la bande d'arrêt d'urgence avant de ramasser les panneaux de la tête", "Il reste sur la voie de dépassement", "Il s'en va", "Le véhicule se met sur la bande d'arrêt d'urgence, puis on ramasse les panneaux."],
-  "rimozione10": ["Pour enlever les panneaux sur le bord gauche, comment traverses-tu ?", "Avec les mêmes règles : un à la fois, avec un collègue qui fait le drapeau", "En courant en groupe", "Sans contrôler", "Les règles de traversée valent aussi pendant la dépose."],
-  "protezione01": ["Pendant la pose, quel poids minimum a le véhicule de protection ?", "Au moins 35 quintaux", "Une voiture suffit", "10 quintaux", "Le véhicule de protection doit faire au moins 35 q."],
-  "protezione02": ["Qu'a le véhicule de protection ?", "Panneau «passage obligatoire» 90x90 et feux allumés", "Rien", "Seulement la radio", "Il doit être bien signalé pendant toute la pose."],
-  "protezione03": ["Mode A : à quelle distance le véhicule de protection suit-il l'équipe ?", "Environ 100 m", "1 km", "Collé", "En mode A le véhicule suit à environ 100 m (50 m pour la seule bande d'arrêt d'urgence)."],
-  "protezione04": ["Mode A : où est le signaleur ?", "Environ 100 m devant le véhicule de protection", "Derrière l'équipe", "Sur le véhicule", "Le signaleur précède le véhicule de protection d'environ 100 m."],
-  "protezione05": ["Mode B : où s'arrête le véhicule de protection ?", "Sur la bande d'arrêt d'urgence, environ 200 m avant les premiers feux flash", "Dans le chantier", "Sur la voie de circulation", "En mode B le véhicule reste arrêté 200 m avant."],
-  "protezione06": ["Tu répares un nid-de-poule sur la chaussée. Derrière quoi travailles-tu ?", "Un véhicule lesté d'au moins 180 q, avec gyrophares", "Une camionnette", "Rien", "Pour les travaux ponctuels il faut un véhicule lourd de protection."],
-  "protezione07": ["Où gares-tu les véhicules après la pose ?", "Dans la zone fermée, pour protéger ceux qui travaillent", "Hors du chantier sur la bande d'arrêt d'urgence", "N'importe où", "Les véhicules servent de bouclier aux ouvriers."],
-  "protezione08": ["Qu'affiche le panneau lumineux du véhicule pendant la pose et la dépose ?", "«Travaux» ou «ouvriers au travail»", "Rien", "De la publicité", "Le panneau prévient ceux qui arrivent."],
-  "protezione09": ["Quels véhicules doivent avoir une caméra arrière ?", "Ceux de 3,5 t et plus utilisés pour la pose et la dépose", "Aucun", "Seulement les voitures", "La caméra aide à voir l'ouvrier en marche arrière."],
-  "protezione10": ["Où travailles-tu par rapport au véhicule de protection ?", "Derrière, en aval du véhicule", "Devant le véhicule", "À côté, côté circulation", "Le véhicule doit être entre toi et la circulation."],
-  "notte01": ["La nuit, qu'ajoutes-tu aux panneaux qui viennent d'être posés ?", "Les feux jaunes clignotants", "Rien", "Un tissu blanc", "La nuit la signalisation doit être renforcée avec des feux."],
-  "notte02": ["Comment éclaires-tu la zone de travail la nuit ?", "J'éclaire ouvriers et véhicules sans éblouir la circulation", "Je dirige les phares vers les voitures", "Je travaille dans le noir", "La lumière ne doit pas aveugler ceux qui arrivent."],
-  "notte03": ["Chantier de plus de 7 jours : comment sont alimentés les feux des panneaux ?", "Avec des panneaux solaires", "Pas besoin de feux", "Avec des bougies", "La règle prévoit des panneaux photovoltaïques pour ne pas laisser les panneaux dans le noir."],
-  "notte04": ["Le brouillard arrive et la visibilité descend sous 100 m. Que fais-tu ?", "J'arrête les travaux et j'enlève le chantier", "Je continue", "J'allume les phares", "Avec moins de 100 m de visibilité les travaux s'arrêtent."],
-  "notte05": ["La nuit peux-tu marcher sur l'autoroute pour atteindre un panneau ?", "Non, sauf urgence", "Oui", "Oui, avec une lampe", "La nuit on ne se déplace pas à pied."],
-  "notte06": ["La nuit, quelle lumière a le premier panneau de danger ?", "Une lumière rouge fixe", "Aucune", "Une lumière verte", "La nuit le premier panneau de danger a une lumière rouge fixe."],
-  "notte07": ["Fauchage de nuit : que doivent avoir les véhicules ?", "Un éclairage adapté", "Rien de spécial", "De la musique", "La nuit les véhicules doivent être bien éclairés."],
-  "notte08": ["Forte pluie, visibilité faible : peux-tu poser la signalisation ?", "Non, si la visibilité est sous 100 m", "Oui toujours", "Oui avec un parapluie", "L'interdiction vaut pour brouillard, neige et pluie sous 100 m de visibilité."],
-  "notte09": ["L'éclairage du chantier permet-il de mettre moins de panneaux ?", "Non, la signalisation reste complète", "Oui", "Seulement la nuit", "L'éclairage ajoute de la sécurité mais ne remplace pas la signalisation."],
-  "notte10": ["La nuit, celui qui travaille à terre doit être…", "Bien éclairé et visible", "Dans le noir pour ne pas déranger", "Dans le véhicule", "Le faisceau de lumière doit éclairer surtout les ouvriers et les engins."],
-  "galleria01": ["Où peux-tu t'arrêter dans un tunnel (hors urgence) ?", "Dans un chantier, sur une aire ou sur la bande d'arrêt d'urgence", "Où tu veux", "Sur la voie de circulation", "Dans un tunnel on s'arrête seulement dans des zones protégées."],
-  "galleria02": ["Comment marches-tu dans un tunnel ?", "En file, avec une lampe jaune clignotante", "Dans le noir", "En groupe côte à côte", "Le premier (contre la circulation) ou le dernier (même sens) tient la lampe jaune."],
-  "galleria03": ["Où se met le signaleur pour un tunnel ?", "Avant l'entrée", "Dans le tunnel", "À la sortie", "La signalisation au drapeau se fait avant l'entrée du tunnel."],
-  "galleria04": ["Un incendie est signalé dans un tunnel. Que fais-tu ?", "Je n'entre pas, je préviens la Salle Radio et je présignale", "J'entre pour voir", "Je m'en vais", "Avec de la fumée ou du feu dans un tunnel on n'entre pas."],
-  "galleria05": ["Tu es dans un tunnel et tu vois de la fumée. Que fais-tu ?", "Je m'arrête, je descends du côté opposé à la circulation et je sors à pied en suivant les indications", "J'accélère", "Je reste dans la voiture", "On sort à pied en suivant les indications d'évacuation."],
-  "galleria06": ["Panneau orange 33 en haut et 1203 en bas. Que signifie-t-il ?", "En haut le danger (liquide très inflammable), en bas la matière (essence)", "La plaque d'immatriculation", "Le poids", "Numéro de danger (Kemler) en haut, numéro ONU de la matière en bas."],
-  "galleria07": ["Le numéro de danger commence par X. Que signifie-t-il ?", "La matière réagit avec l'eau : pas d'eau", "Qu'elle est inoffensive", "Qu'il est vide", "Le X indique une réaction dangereuse avec l'eau."],
-  "galleria08": ["Un camion de marchandises dangereuses perd du liquide. Où te mets-tu ?", "Loin et dos au vent", "Près pour contrôler", "Sous le vent", "Loin du danger et avec le vent dans le dos."],
-  "galleria09": ["Chantier près d'un viaduc : où va la tête de chantier ?", "Avant le viaduc, si possible", "Au milieu du viaduc", "Après le viaduc", "Les têtes de chantier se mettent avant le viaduc."],
-  "galleria10": ["Peut-on faire des basculements de chaussée dans un tunnel ?", "Non", "Oui", "Seulement la nuit", "Les basculements de chaussée dans un tunnel ne sont pas permis."],
-  "piste01": ["Le péage a un passage souterrain. Comment rejoins-tu l'îlot ?", "Seulement par le passage souterrain, en tenant la rampe", "En traversant les voies", "Comme je préfère", "S'il y a le souterrain on utilise seulement celui-là."],
-  "piste02": ["Voie Télépéage : quelle est la première étape pour traverser ?", "Appuyer sur le bouton de demande de traversée", "Enjamber les portillons", "Courir", "Le bouton lance la séquence de fermeture de la voie."],
-  "piste03": ["Voie Télépéage : quand ouvres-tu les portillons ?", "Après barrière fermée, feux rouges et vert piéton", "Tout de suite", "Quand une voiture passe", "Il faut attendre toute la séquence de sécurité."],
-  "piste04": ["En combien de temps traverses-tu et refermes-tu les portillons ?", "20 secondes", "5 minutes", "Il n'y a pas de limite", "Il faut traverser et appuyer sur le bouton du côté d'arrivée en 20 s."],
-  "piste05": ["Tu ouvres un portillon sans appuyer sur le bouton. Que se passe-t-il ?", "La sirène se déclenche et la séquence de sécurité démarre", "Rien", "La barrière s'ouvre", "Le système signale l'ouverture non demandée."],
-  "piste06": ["Voie automatique ou manuelle : quand traverses-tu ?", "Avec la barrière baissée et aucun véhicule en mouvement", "Toujours", "Quand il y a la queue", "Vérifie qu'aucun véhicule n'avance."],
-  "piste07": ["Les portillons sont en panne. Que fais-tu ?", "Je demande au poste la fermeture de la voie et j'attends", "Je traverse quand même", "J'enjambe", "En cas de panne on demande la fermeture de la voie à distance."],
-  "piste08": ["Après avoir traversé avec la voie fermée à distance, que fais-tu ?", "Je demande par téléphone la réouverture de la voie", "Rien", "Je la rouvre moi-même", "La voie est rouverte sur demande."],
-  "piste09": ["À qui faut-il signaler un mauvais fonctionnement des voies ?", "Au chef d'équipe", "À personne", "Aux automobilistes", "Le chef d'équipe agit pour le résoudre."],
-  "piste10": ["Pendant que tu traverses une voie, où regardes-tu ?", "Dans la direction d'où arrivent les véhicules", "Le téléphone", "Devant", "Contrôle toujours le sens de circulation."],
-  "banchina01": ["Il y a une glissière et on peut entrer par l'extérieur. Comment accèdes-tu ?", "Par l'extérieur, sans signalisation, mais je préviens la Salle Radio", "Par la bande d'arrêt d'urgence", "En enjambant sur l'autoroute", "Accéder par l'extérieur évite de s'exposer à la circulation ; la Salle Radio doit quand même être prévenue."],
-  "banchina02": ["Tu travailles au ras de l'asphalte sans glissière. Que faut-il ?", "Fermeture de la bande d'arrêt d'urgence, chantier mobile sur la voie et un collègue de guet", "Rien", "Seulement le gilet", "Sans protection physique il faut fermeture, chantier mobile et surveillance."],
-  "banchina03": ["À quoi sert le collègue de guet avec le sifflet ?", "Il prévient les collègues si un véhicule envahit la voie", "À diriger la circulation", "À rien", "Le signal sonore permet de se mettre à l'abri."],
-  "banchina04": ["Le fauchage de l'accotement sur les tronçons chargés, quand se fait-il ?", "La nuit avec fermeture mobile de la voie de circulation", "De jour sans chantier", "Quand il y a de la circulation", "Sur les tronçons les plus chargés le fauchage se fait la nuit."],
-  "banchina05": ["Finition à la main du fauchage : où est le véhicule en plus ?", "Un entre le tracteur et les ouvriers, un derrière les ouvriers", "Aucun véhicule en plus", "Seulement devant", "Le premier protège des pierres projetées, le second des sorties de route des véhicules."],
-  "banchina06": ["Quel schéma de fermeture mobile utilise-t-on pour 3 voies ?", "M.27", "M.8", "M.47", "M.8 pour 2 voies, M.27 pour 3, M.47 pour 4."],
-  "banchina07": ["Tu travailles au-delà de la glissière loin du véhicule. Que prends-tu avec toi ?", "Extincteur, trousse de secours et eau", "Rien", "Seulement le téléphone", "Le matériel d'urgence doit être à portée de main."],
-  "banchina08": ["Tu t'arrêtes sur une aire pour travailler au-delà de la glissière. Que fais-tu d'abord ?", "Je ferme l'aire avec des cônes et une flèche de passage obligatoire", "Rien", "Je laisse le véhicule ouvert", "L'aire doit être délimitée avant de commencer."],
-  "banchina09": ["Tu travailles sur un talus. À quoi fais-tu attention ?", "À la pente : risque de glisser ou de tomber", "À rien", "Seulement à la circulation", "La pente du talus est un risque à évaluer."],
-  "banchina10": ["Le tracteur est en train de faucher. Où ne dois-tu pas être ?", "Près du tracteur en mouvement, là où arrivent les pierres", "Derrière le véhicule de protection", "Hors de la zone", "Le tracteur peut projeter des pierres et des débris."]
+  "dpi01": [
+   "Quelle classe doit avoir le gilet haute visibilité sur la route ?",
+   "Classe 3",
+   "Classe 1",
+   "N'importe quelle classe",
+   "Sur une route avec circulation il faut la classe 3."
+  ],
+  "dpi02": [
+   "Quels EPI faut-il toujours sur la route ?",
+   "Haute visibilité, chaussures de sécurité, casque et lunettes",
+   "Seulement le gilet",
+   "Gilet et casquette",
+   "Les EPI minimum sont quatre : haute visibilité classe 3, chaussures, casque, lunettes."
+  ],
+  "dpi03": [
+   "Quand faut-il aussi des gants ?",
+   "Quand tu charges, décharges ou portes la signalisation",
+   "Seulement en hiver",
+   "Jamais",
+   "Pour manipuler panneaux et sacs il faut des gants."
+  ],
+  "dpi04": [
+   "Les bandes réfléchissantes de ton gilet sont abîmées. Que fais-tu ?",
+   "Je demande tout de suite le remplacement au chef d'équipe",
+   "Je l'utilise quand même",
+   "Je le couvre avec ma veste",
+   "Les bandes réfléchissantes font voir l'ouvrier de loin : un EPI abîmé se change."
+  ],
+  "dpi05": [
+   "Quand contrôles-tu tes EPI ?",
+   "Avant de partir du dépôt",
+   "Seulement quand il y a un contrôle",
+   "En fin de service",
+   "Avant de partir tu vérifies que tu as tes EPI et qu'ils sont intacts."
+  ],
+  "dpi06": [
+   "Qui doit fournir et remplacer les EPI abîmés ?",
+   "L'employeur, sur signalement du travailleur",
+   "Le travailleur les achète",
+   "Le client",
+   "L'employeur fournit et change les EPI ; le travailleur les utilise bien et signale les problèmes."
+  ],
+  "dpi07": [
+   "Peux-tu descendre un instant du véhicule sans gilet ?",
+   "Non, jamais",
+   "Oui, si c'est pour quelques secondes",
+   "Oui, de jour",
+   "On descend du véhicule seulement avec la haute visibilité déjà portée."
+  ],
+  "dpi08": [
+   "Au péage, pour traverser les voies, les EPI sont-ils nécessaires ?",
+   "Oui, ils sont obligatoires",
+   "Non, au péage ce n'est pas nécessaire",
+   "Seulement le casque",
+   "Aux voies et dans les zones de la gare de péage aussi les EPI sont obligatoires."
+  ],
+  "dpi09": [
+   "Pourquoi la haute visibilité est-elle si importante ?",
+   "Parce que les conducteurs te voient de loin et ont le temps de ralentir",
+   "Parce que c'est joli",
+   "Parce que le client le demande",
+   "Être vu de loin donne au conducteur le temps de réagir."
+  ],
+  "dpi10": [
+   "En plus des EPI de base, quels autres EPI dois-tu utiliser ?",
+   "Ceux prévus par le DVR/POS pour le travail",
+   "Aucun autre",
+   "Ceux que tu préfères",
+   "Pour chaque travail valent aussi les EPI écrits dans les documents de sécurité (DVR, POS, PSC, DUVRI)."
+  ],
+  "cri01": [
+   "Que fais-tu avant d'entrer sur l'autoroute pour poser un chantier ?",
+   "J'appelle la Salle Radio et j'attends l'autorisation",
+   "J'entre et j'appelle après",
+   "Pas besoin d'appeler",
+   "Sans l'autorisation de la Salle Radio on ne commence pas."
+  ],
+  "cri02": [
+   "Sans l'autorisation de la Salle Radio peux-tu commencer à poser la signalisation ?",
+   "Non, c'est interdit",
+   "Oui, s'il y a peu de circulation",
+   "Oui, si le chantier est court",
+   "Sans autorisation il est strictement interdit d'installer ou d'enlever la signalisation."
+  ],
+  "cri03": [
+   "Que dois-tu dire en premier à la Salle Radio ?",
+   "Qui tu es et où tu es : autoroute, chaussée, kilomètre",
+   "Ton numéro de téléphone",
+   "L'heure qu'il est",
+   "La position exacte permet de prévenir les autres et d'envoyer de l'aide."
+  ],
+  "cri04": [
+   "Quand préviens-tu la Salle Radio pendant un chantier ?",
+   "Avant d'entrer, avant de poser, en fin de pose, avant d'enlever et en fin de dépose",
+   "Seulement au début",
+   "Seulement s'il y a un accident",
+   "Chaque phase doit être communiquée : ainsi les panneaux préviennent les automobilistes."
+  ],
+  "cri05": [
+   "La radio et le téléphone ne marchent pas et il y a une urgence. Que fais-tu ?",
+   "J'utilise la borne SOS",
+   "J'attends que le signal revienne",
+   "Je laisse tomber",
+   "La borne SOS est reliée à la Salle Radio."
+  ],
+  "cri06": [
+   "Quel numéro appelles-tu pour une urgence médicale ?",
+   "112",
+   "Seulement le 113",
+   "Le numéro du chef",
+   "Le 112 est le numéro unique d'urgence : police, carabiniers, pompiers et ambulance."
+  ],
+  "cri07": [
+   "Tu vois un accident. Que communiques-tu à la Salle Radio ?",
+   "Type d'événement, voie occupée, véhicules, blessés, qui est déjà sur place",
+   "Seulement qu'il y a un accident",
+   "Rien, appelle la Police",
+   "Plus tu donnes d'informations, mieux la Salle Radio organise les secours."
+  ],
+  "cri08": [
+   "Le chantier n'est pas enlevé à l'heure prévue. Que fais-tu ?",
+   "Je préviens tout de suite la Salle Radio, je dis combien de temps il faut et je demande une prolongation",
+   "Je le laisse et je m'en vais",
+   "Je ne dis rien",
+   "Chaque retard dans la dépose doit être communiqué et autorisé."
+  ],
+  "cri09": [
+   "À la fin de la dépose, que confirmes-tu à la Salle Radio ?",
+   "Que tout est enlevé et la route propre, sans objets",
+   "Seulement que tu pars",
+   "Rien",
+   "On confirme la dépose complète et le nettoyage : aucun objet ne doit rester sur la chaussée."
+  ],
+  "cri10": [
+   "Tu veux changer la configuration du chantier. Faut-il une autorisation ?",
+   "Oui, de la Salle Radio",
+   "Non",
+   "Seulement du collègue",
+   "Toute modification par rapport à ce qui a été convenu doit être autorisée par la Salle Radio."
+  ],
+  "mezzo01": [
+   "Où peux-tu arrêter le véhicule pour travailler ?",
+   "Sur une aire ou sur la bande d'arrêt d'urgence, à l'intérieur de la ligne continue",
+   "Sur la voie de circulation",
+   "N'importe où",
+   "S'arrêter sur les voies de circulation est interdit, sauf urgence."
+  ],
+  "mezzo02": [
+   "Où ne dois-tu PAS t'arrêter ?",
+   "Près des virages, des bosses et des sorties de tunnel",
+   "Sur une aire",
+   "Sur une ligne droite bien visible",
+   "Tu dois être vu de loin : pas de virages, de bosses ou de tunnels."
+  ],
+  "mezzo03": [
+   "De quel côté descend-on du véhicule ?",
+   "Du côté droit, en regardant la circulation",
+   "Du côté gauche",
+   "Du côté le plus pratique",
+   "Le côté droit n'est pas exposé à la circulation."
+  ],
+  "mezzo04": [
+   "Comment tournes-tu les roues quand le véhicule est arrêté ?",
+   "Vers la glissière, le bord extérieur",
+   "Droites",
+   "Vers la chaussée",
+   "Si le véhicule est heurté, il va vers le bord et pas sur la chaussée."
+  ],
+  "mezzo05": [
+   "Qu'allumes-tu quand tu t'arrêtes ?",
+   "Gyrophare, feux de détresse et panneau lumineux",
+   "Seulement les feux de position",
+   "Rien, de jour",
+   "Tous les dispositifs de signalisation doivent être allumés."
+  ],
+  "mezzo06": [
+   "Le véhicule arrêté dépasse sur la voie de circulation. Que fais-tu ?",
+   "Un collègue fait le drapeau à au moins 200 m",
+   "Rien",
+   "J'allume la radio",
+   "La circulation doit être prévenue à 200 m."
+  ],
+  "mezzo07": [
+   "Tu t'arrêtes sur la bande d'arrêt d'urgence plus de 20 minutes. Que faut-il ?",
+   "Panneau travaux, panneau sur le véhicule et cônes",
+   "Rien de plus",
+   "Seulement les feux de détresse",
+   "Au-delà de 20 minutes on pose la signalisation de protection."
+  ],
+  "mezzo08": [
+   "Combien de temps peut durer au maximum l'arrêt sur la bande d'arrêt d'urgence ?",
+   "3 heures",
+   "Toute la journée",
+   "10 minutes",
+   "L'arrêt sur la bande d'arrêt d'urgence ne doit pas dépasser 3 heures."
+  ],
+  "mezzo09": [
+   "À l'arrêt pour signaler un bouchon, garde-t-on la ceinture ?",
+   "Oui, toujours attachée",
+   "Non, à l'arrêt ce n'est pas utile",
+   "Seulement sur l'autoroute",
+   "La ceinture reste attachée même à l'arrêt : un choc peut arriver par l'arrière."
+  ],
+  "mezzo10": [
+   "Bande d'arrêt d'urgence étroite : comment fais-tu descendre les collègues ?",
+   "Je me range à droite avec «passage obligatoire» allumé et ils descendent à droite",
+   "Ils descendent à gauche",
+   "Je m'arrête sur la voie de dépassement",
+   "On descend toujours du côté droit, rangé le plus possible."
+  ],
+  "piedi01": [
+   "Comment marches-tu le long de la bande d'arrêt d'urgence ?",
+   "Sur le bord droit, en file, face aux véhicules qui arrivent",
+   "Au milieu de la voie",
+   "Dos à la circulation",
+   "Tu dois toujours voir qui arrive."
+  ],
+  "piedi02": [
+   "À quelle distance restes-tu devant le véhicule qui te suit ?",
+   "Au moins 50 m",
+   "Collé au véhicule",
+   "10 m",
+   "Le véhicule qui suit doit rester à au moins 50 m."
+  ],
+  "piedi03": [
+   "Peux-tu marcher sur l'autoroute la nuit ou dans le brouillard ?",
+   "Non, sauf vraie urgence",
+   "Oui, avec une lampe",
+   "Oui, si tu es rapide",
+   "La nuit, par brouillard ou neige on ne se déplace pas à pied."
+  ],
+  "piedi04": [
+   "Comment traverse-t-on la chaussée ?",
+   "Un par un, tout droit, vite, sans s'arrêter",
+   "En groupe",
+   "En diagonale",
+   "Un à la fois, le chemin le plus court, sans arrêt."
+  ],
+  "piedi05": [
+   "Combien de personnes faut-il au minimum pour une traversée ?",
+   "Deux : un traverse, l'autre fait le drapeau et surveille",
+   "Une suffit",
+   "Cinq",
+   "La traversée est permise seulement si l'équipe a au moins deux ouvriers."
+  ],
+  "piedi06": [
+   "Peux-tu traverser avec un panneau et un sac ensemble ?",
+   "Non, jamais deux objets",
+   "Oui, c'est plus rapide",
+   "Oui, s'ils sont légers",
+   "Avec les mains prises par deux objets tu ne peux pas réagir."
+  ],
+  "piedi07": [
+   "Chaussée à 4 voies : comment traverses-tu ?",
+   "J'attends la Police (safety car) ou la deuxième équipe avec la signalisation",
+   "Je traverse quand je peux",
+   "Je cours",
+   "Sur 4 voies ou sans bande d'arrêt d'urgence on traverse seulement avec la circulation ralentie ou fermée."
+  ],
+  "piedi08": [
+   "Où ne dois-tu pas traverser ?",
+   "Après des virages, des bosses ou dans un tunnel",
+   "Sur une ligne droite",
+   "Là où tu vois bien",
+   "Traverse seulement là où tu vois loin et où on te voit."
+  ],
+  "piedi09": [
+   "Que faut-il pour marcher et traverser sur l'autoroute ?",
+   "La carte d'autorisation aux manœuvres",
+   "Rien",
+   "Seulement le gilet",
+   "Les manœuvres en dérogation au Code de la route exigent la carte d'autorisation."
+  ],
+  "piedi10": [
+   "Pendant la traversée, où regardes-tu ?",
+   "Toujours vers la circulation qui arrive",
+   "Le téléphone",
+   "Le collègue",
+   "Le regard reste toujours sur le flux de circulation."
+  ],
+  "bandiera01": [
+   "Comment bouge-t-on le drapeau ?",
+   "À hauteur de la taille, lentement et horizontalement",
+   "Au-dessus de la tête, vite",
+   "Verticalement",
+   "Mouvement lent, régulier et horizontal."
+  ],
+  "bandiera02": [
+   "À quelle distance du danger te mets-tu pour faire le drapeau ?",
+   "Au moins 200 m avant",
+   "10 m",
+   "Après le danger",
+   "Le conducteur doit avoir de l'espace pour ralentir."
+  ],
+  "bandiera03": [
+   "Quel endroit choisis-tu pour faire le drapeau ?",
+   "Bien visible et avec une voie de fuite",
+   "Derrière un virage",
+   "Au milieu de la voie",
+   "Tu dois être vu et pouvoir t'échapper si un véhicule dérape."
+  ],
+  "bandiera04": [
+   "La signalisation au drapeau dure plus de 15-20 minutes. Que faut-il ?",
+   "Une flèche lumineuse à environ 80 m",
+   "Rien",
+   "Un deuxième drapeau",
+   "Pour les interventions longues le signaleur doit être protégé par la flèche lumineuse."
+  ],
+  "bandiera05": [
+   "La nuit, qu'utilises-tu pour faire le drapeau ?",
+   "La lampe de sécurité LED",
+   "Le drapeau normal",
+   "Le téléphone",
+   "La nuit on utilise des dispositifs lumineux."
+  ],
+  "bandiera06": [
+   "Tu fais le drapeau depuis longtemps et tu es fatigué. Que fais-tu ?",
+   "Je demande à un collègue de me remplacer",
+   "Je m'assois",
+   "Je continue",
+   "Les signaleurs se relaient pour ne pas perdre l'attention."
+  ],
+  "bandiera07": [
+   "Le collègue que tu dois prévenir ne te voit pas. Comment communiques-tu ?",
+   "Avec la radio",
+   "En criant",
+   "Avec le klaxon",
+   "S'il n'y a pas de contact visuel on utilise la radio ou le téléphone."
+  ],
+  "bandiera08": [
+   "Vers où es-tu tourné pendant que tu fais le drapeau ?",
+   "Vers la circulation qui arrive",
+   "Vers le chantier",
+   "De dos",
+   "Tu dois voir les véhicules qui arrivent."
+  ],
+  "bandiera09": [
+   "Il y a un bouchon et le véhicule n'a pas de panneau lumineux. Que fais-tu ?",
+   "Je signale le bouchon avec le drapeau",
+   "Rien",
+   "Je m'en vais",
+   "Sans panneau, le bouchon se signale avec le drapeau."
+  ],
+  "bandiera10": [
+   "La présignalisation terminée, où vas-tu ?",
+   "Dès que possible derrière la signalisation, hors de la circulation",
+   "Je reste sur la voie",
+   "Je reviens à pied au milieu de la route",
+   "La présignalisation doit durer le moins possible."
+  ],
+  "posa01": [
+   "Dans quel ordre pose-t-on les panneaux ?",
+   "Dans l'ordre où le conducteur les rencontre",
+   "Du chantier vers l'arrière",
+   "Au hasard",
+   "D'abord l'approche, ensuite la position."
+  ],
+  "posa02": [
+   "Comment portes-tu un panneau ?",
+   "Un à la fois, à deux mains, face réfléchissante vers la circulation",
+   "Deux à la fois",
+   "Sous le bras",
+   "Un panneau à la fois, bien visible."
+  ],
+  "posa03": [
+   "De quel côté du corps portes-tu le panneau pendant la pose ?",
+   "Du côté droit, pour éviter l'effet voile",
+   "Au-dessus de la tête",
+   "Peu importe",
+   "Le vent des véhicules peut pousser le panneau : il faut le tenir du bon côté."
+  ],
+  "posa04": [
+   "Comment porte-t-on les grands panneaux ?",
+   "À deux personnes, à l'horizontale",
+   "Seul",
+   "À la verticale",
+   "Les grands panneaux se portent à deux et à l'horizontale contre le vent."
+  ],
+  "posa05": [
+   "Avec quoi lestes-tu les panneaux ?",
+   "Seulement avec les sacs prévus, sur le pied",
+   "Avec des pierres",
+   "Avec ce que tu trouves",
+   "D'autres objets peuvent devenir des projectiles."
+  ],
+  "posa06": [
+   "Où NE faut-il PAS mettre la tête de chantier ?",
+   "Après des virages, des bosses ou à la sortie d'un tunnel",
+   "Sur une ligne droite",
+   "À un endroit visible",
+   "La tête de chantier doit être vue de loin."
+  ],
+  "posa07": [
+   "Quand poses-tu le dernier panneau de la tête de chantier ?",
+   "Quand les véhicules sont déjà canalisés sur la voie libre",
+   "Tout de suite",
+   "Jamais",
+   "Le dernier panneau ferme la voie : les véhicules doivent déjà être déplacés."
+  ],
+  "posa08": [
+   "Comment pose-t-on les cônes ?",
+   "Je suis le véhicule à pied dans la zone fermée, en prenant les cônes à l'arrière",
+   "Je marche à côté du véhicule côté circulation",
+   "Je les lance du véhicule",
+   "Ne jamais se mettre à côté du véhicule du côté de la circulation."
+  ],
+  "posa09": [
+   "Combien d'ouvriers faut-il au minimum pour fermer une voie de circulation ?",
+   "4",
+   "2",
+   "1",
+   "Pour la pose sur les voies de circulation l'équipe minimum est de 4."
+  ],
+  "posa10": [
+   "La visibilité est sous 100 m à cause du brouillard. Poses-tu le chantier ?",
+   "Non, c'est interdit",
+   "Oui, avec les feux",
+   "Oui, si tu es rapide",
+   "Avec une visibilité sous 100 m on ne travaille pas (sauf interventions urgentes)."
+  ],
+  "rimozione01": [
+   "Dans quel ordre enlève-t-on la signalisation ?",
+   "À l'inverse de la pose, depuis la fin du chantier",
+   "Depuis le premier panneau",
+   "Au hasard",
+   "On part de la fin et on revient vers la tête de chantier."
+  ],
+  "rimozione02": [
+   "Où fait-on la marche arrière pour ramasser les panneaux ?",
+   "Sur la bande d'arrêt d'urgence, à droite, doucement",
+   "Sur la voie de circulation",
+   "À contresens",
+   "Marche arrière seulement sur la bande d'arrêt d'urgence, à droite, à vitesse réduite."
+  ],
+  "rimozione03": [
+   "Chauffeur en marche arrière : tu ne vois plus ton collègue à terre. Que fais-tu ?",
+   "Je m'arrête tout de suite et je vérifie où il est",
+   "Je continue doucement",
+   "Je klaxonne et je continue",
+   "Sans contact visuel le véhicule s'arrête."
+  ],
+  "rimozione04": [
+   "Comment le chauffeur voit-il l'ouvrier à terre ?",
+   "Avec les rétroviseurs ou la caméra arrière",
+   "Pas besoin de le voir",
+   "Avec le téléphone",
+   "Le contact visuel doit être continu."
+  ],
+  "rimozione05": [
+   "Le bip de recul ne marche pas. Que fais-tu ?",
+   "Je le signale : le véhicule n'est pas utilisé tant qu'il n'est pas réparé",
+   "J'utilise quand même le véhicule",
+   "Je l'éteins",
+   "Les véhicules de 35 q et plus sans signal sonore ne peuvent pas être utilisés."
+  ],
+  "rimozione06": [
+   "Pendant la dépose, qui protège l'équipe ?",
+   "Un signaleur à 200 m et le véhicule de protection",
+   "Personne",
+   "Seulement les cônes",
+   "Même pendant la dépose il faut la présignalisation."
+  ],
+  "rimozione07": [
+   "La dépose terminée, que contrôles-tu ?",
+   "Qu'aucun objet ne reste sur la route",
+   "Rien",
+   "Seulement les cônes",
+   "Les objets oubliés sont un danger pour les automobilistes."
+  ],
+  "rimozione08": [
+   "Quand enlèves-tu la signalisation temporaire ?",
+   "Dès que les raisons qui l'ont rendue nécessaire sont terminées",
+   "Le lendemain",
+   "Quand tu veux",
+   "La signalisation temporaire ne doit pas rester sans raison."
+  ],
+  "rimozione09": [
+   "Arrivé à la tête de chantier pendant la dépose, où va le véhicule ?",
+   "Sur la bande d'arrêt d'urgence avant de ramasser les panneaux de la tête",
+   "Il reste sur la voie de dépassement",
+   "Il s'en va",
+   "Le véhicule se met sur la bande d'arrêt d'urgence, puis on ramasse les panneaux."
+  ],
+  "rimozione10": [
+   "Pour enlever les panneaux sur le bord gauche, comment traverses-tu ?",
+   "Avec les mêmes règles : un à la fois, avec un collègue qui fait le drapeau",
+   "En courant en groupe",
+   "Sans contrôler",
+   "Les règles de traversée valent aussi pendant la dépose."
+  ],
+  "protezione01": [
+   "Pendant la pose, quel poids minimum a le véhicule de protection ?",
+   "Au moins 35 quintaux",
+   "Une voiture suffit",
+   "10 quintaux",
+   "Le véhicule de protection doit faire au moins 35 q."
+  ],
+  "protezione02": [
+   "Qu'a le véhicule de protection ?",
+   "Panneau «passage obligatoire» 90x90 et feux allumés",
+   "Rien",
+   "Seulement la radio",
+   "Il doit être bien signalé pendant toute la pose."
+  ],
+  "protezione03": [
+   "Mode A : à quelle distance le véhicule de protection suit-il l'équipe ?",
+   "Environ 100 m",
+   "1 km",
+   "Collé",
+   "En mode A le véhicule suit à environ 100 m (50 m pour la seule bande d'arrêt d'urgence)."
+  ],
+  "protezione04": [
+   "Mode A : où est le signaleur ?",
+   "Environ 100 m devant le véhicule de protection",
+   "Derrière l'équipe",
+   "Sur le véhicule",
+   "Le signaleur précède le véhicule de protection d'environ 100 m."
+  ],
+  "protezione05": [
+   "Mode B : où s'arrête le véhicule de protection ?",
+   "Sur la bande d'arrêt d'urgence, environ 200 m avant les premiers feux flash",
+   "Dans le chantier",
+   "Sur la voie de circulation",
+   "En mode B le véhicule reste arrêté 200 m avant."
+  ],
+  "protezione06": [
+   "Tu répares un nid-de-poule sur la chaussée. Derrière quoi travailles-tu ?",
+   "Un véhicule lesté d'au moins 180 q, avec gyrophares",
+   "Une camionnette",
+   "Rien",
+   "Pour les travaux ponctuels il faut un véhicule lourd de protection."
+  ],
+  "protezione07": [
+   "Où gares-tu les véhicules après la pose ?",
+   "Dans la zone fermée, pour protéger ceux qui travaillent",
+   "Hors du chantier sur la bande d'arrêt d'urgence",
+   "N'importe où",
+   "Les véhicules servent de bouclier aux ouvriers."
+  ],
+  "protezione08": [
+   "Qu'affiche le panneau lumineux du véhicule pendant la pose et la dépose ?",
+   "«Travaux» ou «ouvriers au travail»",
+   "Rien",
+   "De la publicité",
+   "Le panneau prévient ceux qui arrivent."
+  ],
+  "protezione09": [
+   "Quels véhicules doivent avoir une caméra arrière ?",
+   "Ceux de 3,5 t et plus utilisés pour la pose et la dépose",
+   "Aucun",
+   "Seulement les voitures",
+   "La caméra aide à voir l'ouvrier en marche arrière."
+  ],
+  "protezione10": [
+   "Où travailles-tu par rapport au véhicule de protection ?",
+   "Derrière, en aval du véhicule",
+   "Devant le véhicule",
+   "À côté, côté circulation",
+   "Le véhicule doit être entre toi et la circulation."
+  ],
+  "notte01": [
+   "La nuit, qu'ajoutes-tu aux panneaux qui viennent d'être posés ?",
+   "Les feux jaunes clignotants",
+   "Rien",
+   "Un tissu blanc",
+   "La nuit la signalisation doit être renforcée avec des feux."
+  ],
+  "notte02": [
+   "Comment éclaires-tu la zone de travail la nuit ?",
+   "J'éclaire ouvriers et véhicules sans éblouir la circulation",
+   "Je dirige les phares vers les voitures",
+   "Je travaille dans le noir",
+   "La lumière ne doit pas aveugler ceux qui arrivent."
+  ],
+  "notte03": [
+   "Chantier de plus de 7 jours : comment sont alimentés les feux des panneaux ?",
+   "Avec des panneaux solaires",
+   "Pas besoin de feux",
+   "Avec des bougies",
+   "La règle prévoit des panneaux photovoltaïques pour ne pas laisser les panneaux dans le noir."
+  ],
+  "notte04": [
+   "Le brouillard arrive et la visibilité descend sous 100 m. Que fais-tu ?",
+   "J'arrête les travaux et j'enlève le chantier",
+   "Je continue",
+   "J'allume les phares",
+   "Avec moins de 100 m de visibilité les travaux s'arrêtent."
+  ],
+  "notte05": [
+   "La nuit peux-tu marcher sur l'autoroute pour atteindre un panneau ?",
+   "Non, sauf urgence",
+   "Oui",
+   "Oui, avec une lampe",
+   "La nuit on ne se déplace pas à pied."
+  ],
+  "notte06": [
+   "La nuit, quelle lumière a le premier panneau de danger ?",
+   "Une lumière rouge fixe",
+   "Aucune",
+   "Une lumière verte",
+   "La nuit le premier panneau de danger a une lumière rouge fixe."
+  ],
+  "notte07": [
+   "Fauchage de nuit : que doivent avoir les véhicules ?",
+   "Un éclairage adapté",
+   "Rien de spécial",
+   "De la musique",
+   "La nuit les véhicules doivent être bien éclairés."
+  ],
+  "notte08": [
+   "Forte pluie, visibilité faible : peux-tu poser la signalisation ?",
+   "Non, si la visibilité est sous 100 m",
+   "Oui toujours",
+   "Oui avec un parapluie",
+   "L'interdiction vaut pour brouillard, neige et pluie sous 100 m de visibilité."
+  ],
+  "notte09": [
+   "L'éclairage du chantier permet-il de mettre moins de panneaux ?",
+   "Non, la signalisation reste complète",
+   "Oui",
+   "Seulement la nuit",
+   "L'éclairage ajoute de la sécurité mais ne remplace pas la signalisation."
+  ],
+  "notte10": [
+   "La nuit, celui qui travaille à terre doit être…",
+   "Bien éclairé et visible",
+   "Dans le noir pour ne pas déranger",
+   "Dans le véhicule",
+   "Le faisceau de lumière doit éclairer surtout les ouvriers et les engins."
+  ],
+  "galleria01": [
+   "Où peux-tu t'arrêter dans un tunnel (hors urgence) ?",
+   "Dans un chantier, sur une aire ou sur la bande d'arrêt d'urgence",
+   "Où tu veux",
+   "Sur la voie de circulation",
+   "Dans un tunnel on s'arrête seulement dans des zones protégées."
+  ],
+  "galleria02": [
+   "Comment marches-tu dans un tunnel ?",
+   "En file, avec une lampe jaune clignotante",
+   "Dans le noir",
+   "En groupe côte à côte",
+   "Le premier (contre la circulation) ou le dernier (même sens) tient la lampe jaune."
+  ],
+  "galleria03": [
+   "Où se met le signaleur pour un tunnel ?",
+   "Avant l'entrée",
+   "Dans le tunnel",
+   "À la sortie",
+   "La signalisation au drapeau se fait avant l'entrée du tunnel."
+  ],
+  "galleria04": [
+   "Un incendie est signalé dans un tunnel. Que fais-tu ?",
+   "Je n'entre pas, je préviens la Salle Radio et je présignale",
+   "J'entre pour voir",
+   "Je m'en vais",
+   "Avec de la fumée ou du feu dans un tunnel on n'entre pas."
+  ],
+  "galleria05": [
+   "Tu es dans un tunnel et tu vois de la fumée. Que fais-tu ?",
+   "Je m'arrête, je descends du côté opposé à la circulation et je sors à pied en suivant les indications",
+   "J'accélère",
+   "Je reste dans la voiture",
+   "On sort à pied en suivant les indications d'évacuation."
+  ],
+  "galleria06": [
+   "Panneau orange 33 en haut et 1203 en bas. Que signifie-t-il ?",
+   "En haut le danger (liquide très inflammable), en bas la matière (essence)",
+   "La plaque d'immatriculation",
+   "Le poids",
+   "Numéro de danger (Kemler) en haut, numéro ONU de la matière en bas."
+  ],
+  "galleria07": [
+   "Le numéro de danger commence par X. Que signifie-t-il ?",
+   "La matière réagit avec l'eau : pas d'eau",
+   "Qu'elle est inoffensive",
+   "Qu'il est vide",
+   "Le X indique une réaction dangereuse avec l'eau."
+  ],
+  "galleria08": [
+   "Un camion de marchandises dangereuses perd du liquide. Où te mets-tu ?",
+   "Loin et dos au vent",
+   "Près pour contrôler",
+   "Sous le vent",
+   "Loin du danger et avec le vent dans le dos."
+  ],
+  "galleria09": [
+   "Chantier près d'un viaduc : où va la tête de chantier ?",
+   "Avant le viaduc, si possible",
+   "Au milieu du viaduc",
+   "Après le viaduc",
+   "Les têtes de chantier se mettent avant le viaduc."
+  ],
+  "galleria10": [
+   "Peut-on faire des basculements de chaussée dans un tunnel ?",
+   "Non",
+   "Oui",
+   "Seulement la nuit",
+   "Les basculements de chaussée dans un tunnel ne sont pas permis."
+  ],
+  "piste01": [
+   "Le péage a un passage souterrain. Comment rejoins-tu l'îlot ?",
+   "Seulement par le passage souterrain, en tenant la rampe",
+   "En traversant les voies",
+   "Comme je préfère",
+   "S'il y a le souterrain on utilise seulement celui-là."
+  ],
+  "piste02": [
+   "Voie Télépéage : quelle est la première étape pour traverser ?",
+   "Appuyer sur le bouton de demande de traversée",
+   "Enjamber les portillons",
+   "Courir",
+   "Le bouton lance la séquence de fermeture de la voie."
+  ],
+  "piste03": [
+   "Voie Télépéage : quand ouvres-tu les portillons ?",
+   "Après barrière fermée, feux rouges et vert piéton",
+   "Tout de suite",
+   "Quand une voiture passe",
+   "Il faut attendre toute la séquence de sécurité."
+  ],
+  "piste04": [
+   "En combien de temps traverses-tu et refermes-tu les portillons ?",
+   "20 secondes",
+   "5 minutes",
+   "Il n'y a pas de limite",
+   "Il faut traverser et appuyer sur le bouton du côté d'arrivée en 20 s."
+  ],
+  "piste05": [
+   "Tu ouvres un portillon sans appuyer sur le bouton. Que se passe-t-il ?",
+   "La sirène se déclenche et la séquence de sécurité démarre",
+   "Rien",
+   "La barrière s'ouvre",
+   "Le système signale l'ouverture non demandée."
+  ],
+  "piste06": [
+   "Voie automatique ou manuelle : quand traverses-tu ?",
+   "Avec la barrière baissée et aucun véhicule en mouvement",
+   "Toujours",
+   "Quand il y a la queue",
+   "Vérifie qu'aucun véhicule n'avance."
+  ],
+  "piste07": [
+   "Les portillons sont en panne. Que fais-tu ?",
+   "Je demande au poste la fermeture de la voie et j'attends",
+   "Je traverse quand même",
+   "J'enjambe",
+   "En cas de panne on demande la fermeture de la voie à distance."
+  ],
+  "piste08": [
+   "Après avoir traversé avec la voie fermée à distance, que fais-tu ?",
+   "Je demande par téléphone la réouverture de la voie",
+   "Rien",
+   "Je la rouvre moi-même",
+   "La voie est rouverte sur demande."
+  ],
+  "piste09": [
+   "À qui faut-il signaler un mauvais fonctionnement des voies ?",
+   "Au chef d'équipe",
+   "À personne",
+   "Aux automobilistes",
+   "Le chef d'équipe agit pour le résoudre."
+  ],
+  "piste10": [
+   "Pendant que tu traverses une voie, où regardes-tu ?",
+   "Dans la direction d'où arrivent les véhicules",
+   "Le téléphone",
+   "Devant",
+   "Contrôle toujours le sens de circulation."
+  ],
+  "banchina01": [
+   "Il y a une glissière et on peut entrer par l'extérieur. Comment accèdes-tu ?",
+   "Par l'extérieur, sans signalisation, mais je préviens la Salle Radio",
+   "Par la bande d'arrêt d'urgence",
+   "En enjambant sur l'autoroute",
+   "Accéder par l'extérieur évite de s'exposer à la circulation ; la Salle Radio doit quand même être prévenue."
+  ],
+  "banchina02": [
+   "Tu travailles au ras de l'asphalte sans glissière. Que faut-il ?",
+   "Fermeture de la bande d'arrêt d'urgence, chantier mobile sur la voie et un collègue de guet",
+   "Rien",
+   "Seulement le gilet",
+   "Sans protection physique il faut fermeture, chantier mobile et surveillance."
+  ],
+  "banchina03": [
+   "À quoi sert le collègue de guet avec le sifflet ?",
+   "Il prévient les collègues si un véhicule envahit la voie",
+   "À diriger la circulation",
+   "À rien",
+   "Le signal sonore permet de se mettre à l'abri."
+  ],
+  "banchina04": [
+   "Le fauchage de l'accotement sur les tronçons chargés, quand se fait-il ?",
+   "La nuit avec fermeture mobile de la voie de circulation",
+   "De jour sans chantier",
+   "Quand il y a de la circulation",
+   "Sur les tronçons les plus chargés le fauchage se fait la nuit."
+  ],
+  "banchina05": [
+   "Finition à la main du fauchage : où est le véhicule en plus ?",
+   "Un entre le tracteur et les ouvriers, un derrière les ouvriers",
+   "Aucun véhicule en plus",
+   "Seulement devant",
+   "Le premier protège des pierres projetées, le second des sorties de route des véhicules."
+  ],
+  "banchina06": [
+   "Quel schéma de fermeture mobile utilise-t-on pour 3 voies ?",
+   "M.27",
+   "M.8",
+   "M.47",
+   "M.8 pour 2 voies, M.27 pour 3, M.47 pour 4."
+  ],
+  "banchina07": [
+   "Tu travailles au-delà de la glissière loin du véhicule. Que prends-tu avec toi ?",
+   "Extincteur, trousse de secours et eau",
+   "Rien",
+   "Seulement le téléphone",
+   "Le matériel d'urgence doit être à portée de main."
+  ],
+  "banchina08": [
+   "Tu t'arrêtes sur une aire pour travailler au-delà de la glissière. Que fais-tu d'abord ?",
+   "Je ferme l'aire avec des cônes et une flèche de passage obligatoire",
+   "Rien",
+   "Je laisse le véhicule ouvert",
+   "L'aire doit être délimitée avant de commencer."
+  ],
+  "banchina09": [
+   "Tu travailles sur un talus. À quoi fais-tu attention ?",
+   "À la pente : risque de glisser ou de tomber",
+   "À rien",
+   "Seulement à la circulation",
+   "La pente du talus est un risque à évaluer."
+  ],
+  "banchina10": [
+   "Le tracteur est en train de faucher. Où ne dois-tu pas être ?",
+   "Près du tracteur en mouvement, là où arrivent les pierres",
+   "Derrière le véhicule de protection",
+   "Hors de la zone",
+   "Le tracteur peut projeter des pierres et des débris."
+  ],
+  "schemi01": [
+   "Regarde le schéma : quelle voie est fermée ?",
+   "La voie de droite (de circulation)",
+   "La voie de dépassement",
+   "La bande d'arrêt d'urgence",
+   "Les flèches bleues du biseau déplacent la circulation vers la gauche : la voie de droite est fermée (schéma F.2)."
+  ],
+  "schemi02": [
+   "Regarde le schéma : quelle voie est fermée ?",
+   "La voie de dépassement",
+   "La voie de droite (de circulation)",
+   "La bande d'arrêt d'urgence",
+   "Les flèches du biseau déplacent la circulation vers la droite : la voie de dépassement est fermée (schéma F.3)."
+  ],
+  "schemi03": [
+   "Regarde le schéma : quelle voie est fermée ?",
+   "La bande d'arrêt d'urgence",
+   "La voie de droite (de circulation)",
+   "La voie de dépassement",
+   "La ligne de cônes ferme seulement la bande d'arrêt d'urgence, les deux voies restent ouvertes (schéma F.1)."
+  ],
+  "schemi04": [
+   "Dans le schéma, quelle distance entre les cônes le long de la voie fermée, après le biseau ?",
+   "12 m",
+   "50 m",
+   "120 m",
+   "Dans la zone de travail, cônes ou délinéateurs tous les 12 m."
+  ],
+  "schemi05": [
+   "Dans le schéma, tous les combien la barrière est-elle répétée dans la voie fermée ?",
+   "Tous les 500 m",
+   "Tous les 120 m",
+   "Une seule, après le biseau",
+   "La barrière se met après le biseau et se répète tous les 500 m dans la voie fermée, côté circulation."
+  ],
+  "schemi06": [
+   "Le chantier de ce schéma dure 5 jours. Que mets-tu à la place des cônes ?",
+   "Des délinéateurs flexibles",
+   "Des cônes plus hauts",
+   "Des barrières tous les 12 m",
+   "Jusqu'à 2 jours des cônes, au-delà de 2 jours des délinéateurs flexibles."
+  ],
+  "schemi07": [
+   "Quand ajoute-t-on le marquage jaune temporaire de ce schéma ?",
+   "Pour des travaux de plus de 7 jours",
+   "Pour des travaux de plus de 2 jours",
+   "Seulement pour les chantiers de nuit",
+   "La ligne jaune temporaire est prévue seulement pour les travaux de plus de 7 jours."
+  ],
+  "schemi08": [
+   "Dans la présignalisation de ce schéma, quelle distance entre les panneaux ?",
+   "120 m",
+   "36 m",
+   "500 m",
+   "Les panneaux d'approche (travaux, limites, voies) sont tous les 120 m."
+  ],
+  "schemi09": [
+   "Quelle est la longueur du biseau dans ce schéma ?",
+   "108 m",
+   "36 m",
+   "50 m",
+   "Pour fermer la voie de droite ou de dépassement le biseau est de 108 m, avec 36 m avant et après."
+  ],
+  "schemi10": [
+   "Quelle limite de vitesse trouves-tu près du biseau, avec l'interdiction de dépasser pour les poids lourds ?",
+   "60 km/h",
+   "90 km/h",
+   "110 km/h",
+   "Les limites descendent par paliers (110, 90) jusqu'à 60 km/h près du biseau, avec interdiction de dépasser pour les poids lourds."
+  ],
+  "schemi11": [
+   "Dans ce schéma, quelle est la longueur de la ligne de cônes qui ferme la voie ?",
+   "50 m",
+   "108 m",
+   "150 m",
+   "Pour la seule bande d'arrêt d'urgence le biseau est de 50 m ; le panneau travaux est 150 m avant."
+  ],
+  "schemi12": [
+   "La limite du tronçon est 130 km/h. Quelle suite de limites trouve celui qui s'approche du biseau ?",
+   "110, puis 90, puis 60",
+   "100, puis 80, puis 60",
+   "90, puis 70, puis 50",
+   "Depuis 130 la progression est 110 → 90 → 60, un panneau tous les 120 m."
+  ],
+  "schemi13": [
+   "Dans cette progression des limites, quelle distance entre un panneau et le suivant ?",
+   "120 m",
+   "60 m",
+   "250 m",
+   "Les panneaux sont tous les 120 m ; le dernier panneau de voies est à 60 m du biseau."
+  ],
+  "schemi14": [
+   "Pour quelle durée de chantier est fait ce biseau de réduction ?",
+   "Moins de 2 jours",
+   "De 2 à 7 jours",
+   "Plus de 7 jours",
+   "Des cônes dans le biseau : chantier jusqu'à 2 jours."
+  ],
+  "schemi15": [
+   "Pour quelle durée de chantier est fait ce biseau de réduction ?",
+   "De 2 à 7 jours",
+   "Moins de 2 jours",
+   "Plus de 7 jours",
+   "Délinéateurs flexibles sans ligne jaune : chantier entre 2 et 7 jours."
+  ],
+  "schemi16": [
+   "Pour quelle durée de chantier est fait ce biseau de réduction ?",
+   "Plus de 7 jours",
+   "De 2 à 7 jours",
+   "Moins de 2 jours",
+   "Délinéateurs flexibles et ligne jaune temporaire : chantier de plus de 7 jours."
+  ],
+  "schemi17": [
+   "Quel type de biseau est-ce ?",
+   "Un biseau de basculement : il envoie la circulation à gauche, sur l'autre chaussée",
+   "Un biseau de réduction de la bande d'arrêt d'urgence",
+   "La fin du chantier",
+   "Délinéateurs à flèche rouges et passage obligatoire à gauche : c'est un biseau de basculement (valable aussi pour le retour)."
+  ],
+  "schemi18": [
+   "Chantier mobile : à quelle distance le véhicule de présignalisation, sur la bande d'arrêt d'urgence, précède-t-il le premier véhicule sur la voie ?",
+   "500 m",
+   "100 m",
+   "50 m",
+   "Dans le schéma M.8 la présignalisation (fig. II 400) est 500 m avant le premier véhicule sur la voie de droite."
+  ],
+  "schemi19": [
+   "Chantier mobile : quelle distance entre les deux véhicules sur la voie de droite ?",
+   "100 m",
+   "500 m",
+   "12 m",
+   "Dans le schéma M.8 les deux véhicules avec le signal mobile de protection sont à 100 m."
+  ],
+  "schemi20": [
+   "Dans ce chantier mobile, où est le véhicule avec le panneau de présignalisation (fig. II 400) ?",
+   "Sur la bande d'arrêt d'urgence",
+   "Sur la voie de dépassement",
+   "Devant les ouvriers, dans la zone de travail",
+   "La présignalisation roule sur la bande d'arrêt d'urgence, bien avant la voie fermée."
+  ],
+  "schemi21": [
+   "Travail sur la bande d'arrêt d'urgence avec véhicules arrêtés ou en avancement : à quelle distance est le véhicule de présignalisation ?",
+   "250 m",
+   "500 m",
+   "50 m",
+   "Dans le schéma M.1 la présignalisation est 250 m avant le véhicule de travail."
+  ],
+  "schemi22": [
+   "Dans le schéma M.1, par quoi peut-on remplacer le véhicule de présignalisation ?",
+   "Par un signaleur automatique avec le panneau « travaux », à 150 m",
+   "Par un cône avec un feu clignotant",
+   "Par rien : le véhicule est toujours obligatoire",
+   "Le schéma permet le signaleur automatique avec le triangle « travaux » à 150 m du début du chantier."
+  ],
+  "schemi23": [
+   "Chantier en avancement : quand peut-on ne pas mettre les cônes derrière le véhicule de travail ?",
+   "Quand il n'y a que le véhicule et personne ne travaille à pied derrière",
+   "Quand le travail dure moins d'une heure",
+   "La nuit, parce qu'il y a des feux",
+   "Sans personnel en aval du véhicule et avec le chantier réduit au seul véhicule, on peut ne pas mettre les cônes."
+  ],
+  "schemi24": [
+   "Signalisation complémentaire : à quelle distance du début du biseau est le panneau « travaux » ?",
+   "700 m",
+   "1 300 m",
+   "100 m",
+   "Dans tous les cas le panneau travaux de la signalisation complémentaire est 700 m avant."
+  ],
+  "schemi25": [
+   "Chantier de plus de 7 jours avec réduction de voie et personnel à l'intérieur : que met-on 500 m avant le panneau « travaux » ?",
+   "La remorque avec le panneau fig. II 400 (flèches et feux)",
+   "Un deuxième panneau travaux",
+   "Une limite à 30 km/h",
+   "Pour ces chantiers de plus de 7 jours on ajoute la remorque fig. II 400, si la bande d'arrêt d'urgence peut la contenir."
+  ],
+  "schemi26": [
+   "Lignes directrices DT3 : travaux sur accotement sur autoroute à 3 voies. Quels schémas utilises-tu ?",
+   "F.13 pour la bande d'arrêt d'urgence et M.22 pour le chantier mobile sur la voie de droite",
+   "F.1 et M.3",
+   "F.34 et M.47",
+   "2 voies F.1 + M.3, 3 voies F.13 + M.22, 4 voies F.34 + M.47."
+  ],
+  "schemi27": [
+   "Lignes directrices DT3 : dans le schéma M.3, quel véhicule est sur la bande d'arrêt d'urgence ?",
+   "Un véhicule de 60 quintaux avec atténuateur de choc, si la voie le permet",
+   "Une voiture de service avec gyrophare",
+   "Aucun véhicule, les cônes suffisent",
+   "En renfort, en M.3 le véhicule sur la bande d'arrêt d'urgence est un 60 q avec atténuateur, sauf si la voie est trop étroite."
+  ],
+  "mezzo11": [
+   "Regarde la scène. Qu'est-ce qui ne va pas ?",
+   "L'ouvrier descend du côté de la circulation",
+   "La camionnette est trop près de la glissière",
+   "La camionnette a le gyrophare allumé",
+   "On descend du côté droit, non exposé ; à gauche seulement s'il y a des barrières à droite, sans dépasser la ligne."
+  ],
+  "mezzo12": [
+   "La camionnette est arrêtée sur la bande d'arrêt d'urgence. Les roues avant sont-elles bien mises ?",
+   "Non : elles doivent être tournées vers la glissière",
+   "Oui : vers la chaussée c'est bien",
+   "La position des roues n'a pas d'importance",
+   "Si le véhicule est percuté il doit aller vers le bord, pas sur la chaussée : roues tournées à droite."
+  ],
+  "mezzo13": [
+   "La camionnette est arrêtée sur la bande d'arrêt d'urgence. Les roues avant sont-elles bien mises ?",
+   "Oui : elles sont tournées vers la glissière",
+   "Non : elles doivent être droites",
+   "Non : elles doivent être tournées vers la chaussée",
+   "Roues tournées vers la droite : en cas de choc le véhicule va vers le bord."
+  ],
+  "piedi11": [
+   "Regarde la traversée. Qu'est-ce qui ne va pas ?",
+   "Il traverse en diagonale : il faut traverser tout droit, le plus vite possible, sans s'arrêter",
+   "Il porte un seul panneau",
+   "Il part du bord droit",
+   "La traversée est perpendiculaire à la chaussée, en une seule fois, quand le premier véhicule est assez loin."
+  ],
+  "piedi12": [
+   "Deux ouvriers traversent côte à côte, chacun avec un petit panneau. Est-ce correct ?",
+   "Non : un à la fois ; à deux seulement pour les très grands panneaux",
+   "Oui : à deux on est plus visible",
+   "Oui, s'ils courent",
+   "Un seul ouvrier à la fois ; à deux seulement pour les grands panneaux, tous deux face à la circulation."
+  ],
+  "piedi13": [
+   "Regarde l'ouvrier qui marche sur la bande d'arrêt d'urgence. Qu'est-ce qui ne va pas ?",
+   "Il marche dos à la circulation qui arrive",
+   "Il marche sur le bord droit",
+   "Il marche seul",
+   "À pied on se déplace toujours face à la circulation qui arrive."
+  ],
+  "posa11": [
+   "Regarde la pose des cônes. Qu'est-ce qui ne va pas ?",
+   "L'ouvrier marche à côté de la camionnette du côté de la circulation",
+   "Les cônes sont trop proches",
+   "La camionnette a le panneau arrière",
+   "Les cônes se posent en suivant le véhicule à pied dans la zone fermée ; jamais à côté du véhicule côté circulation."
+  ],
+  "posa12": [
+   "La pose des cônes dans cette scène est-elle correcte ?",
+   "Oui : l'ouvrier suit la camionnette à pied dans la voie fermée",
+   "Non : il devrait marcher à côté de la camionnette vers la circulation",
+   "Non : les cônes se lancent depuis la camionnette en marche",
+   "C'est la bonne méthode : derrière le véhicule, protégé, en prenant les cônes à l'arrière."
+  ],
+  "protezione11": [
+   "Regarde la scène. Qu'est-ce qui ne va pas ?",
+   "Les ouvriers travaillent en amont du véhicule de protection, exposés à la circulation",
+   "Le véhicule de protection est jaune",
+   "Les cônes sont en ligne",
+   "On travaille toujours en aval du véhicule de protection : il doit être entre les ouvriers et la circulation."
+  ],
+  "protezione12": [
+   "Les ouvriers sont-ils bien placés par rapport au véhicule de protection ?",
+   "Oui : ils travaillent en aval du véhicule, protégés",
+   "Non : ils devraient être devant le véhicule",
+   "Non : ils devraient être sur la voie de dépassement",
+   "Le véhicule prend le choc à la place des ouvriers qui travaillent derrière lui."
+  ],
+  "protezione13": [
+   "Équipe de pose, véhicule de protection à environ 100 m, signaleur environ 100 m plus loin : quel mode est-ce ?",
+   "Le mode A de la DS 04/2025",
+   "Le mode B de la DS 04/2025",
+   "Un chantier fixe",
+   "Mode A : le véhicule suit l'équipe à environ 100 m, précédé du signaleur à environ 100 m."
+  ],
+  "protezione14": [
+   "Véhicule de protection arrêté sur la bande d'arrêt d'urgence environ 200 m avant les feux, signaleur à pied avec l'équipe : quel mode est-ce ?",
+   "Le mode B de la DS 04/2025",
+   "Le mode A de la DS 04/2025",
+   "Ce n'est pas permis",
+   "Mode B : le véhicule s'arrête roues tournées à droite et le conducteur fait le drapeau à pied en suivant l'équipe."
+  ],
+  "rimozione11": [
+   "Le camion recule et l'ouvrier est hors du champ des rétroviseurs. Que doit faire le chauffeur ?",
+   "S'arrêter tout de suite et vérifier où est l'ouvrier avant de repartir",
+   "Klaxonner et continuer",
+   "Continuer doucement : le bip prévient",
+   "S'il perd le contact visuel le conducteur s'arrête immédiatement (DS 04/2025, point 7)."
+  ],
+  "galleria11": [
+   "La camionnette doit s'arrêter pour une inspection dans un tunnel sans bande d'arrêt d'urgence. Que faut-il ?",
+   "Un avis sur les panneaux à messages variables, un véhicule avec gyrophares avant l'entrée et la signalisation au drapeau",
+   "Le gyrophare de la camionnette suffit",
+   "Rien, si l'arrêt dure moins de 5 minutes",
+   "Pour un arrêt programmé en tunnel sans BAU : PMV, véhicule signalé avant l'entrée et drapeau."
+  ],
+  "galleria12": [
+   "Les ouvriers marchent en file dans un tunnel à contresens de la circulation. Qui tient la lampe jaune clignotante ?",
+   "Le numéro 1, le premier de la file",
+   "Le numéro 3, le dernier de la file",
+   "Personne : le gilet suffit",
+   "À contresens c'est le premier de la file qui tient la lampe ; dans le même sens, le dernier."
+  ],
+  "banchina11": [
+   "Fauchage avec finition à la main : à quoi sert le véhicule numéro 2 ?",
+   "Il protège les ouvriers des pierres projetées par le tracteur",
+   "Il protège des sorties de voie des véhicules",
+   "Il ramasse l'herbe coupée",
+   "Le véhicule entre le tracteur et les ouvriers les protège des projections."
+  ],
+  "banchina12": [
+   "Fauchage avec finition à la main : à quoi sert le véhicule numéro 3, derrière les ouvriers ?",
+   "Il les protège des véhicules qui sortent de leur voie",
+   "Il les protège des pierres du tracteur",
+   "Il éclaire le tracteur",
+   "Le véhicule derrière les ouvriers les protège si des véhicules quittent leur voie."
+  ],
+  "banchina13": [
+   "Travail derrière la glissière à partir d'une aire d'arrêt. Que montre la scène ?",
+   "La bonne procédure : aire fermée avec cônes et flèche, ouvriers derrière la glissière",
+   "Une erreur : on ne peut jamais travailler depuis une aire",
+   "Une erreur : les cônes vont sur la voie de droite",
+   "Lignes directrices DT3 : aire délimitée avec cônes et flèche de passage obligatoire, puis on enjambe la glissière."
+  ],
+  "notte11": [
+   "Regarde la scène de nuit. Qu'est-ce qui ne va pas ?",
+   "Le projecteur éblouit ceux qui arrivent : il doit éclairer les ouvriers et les véhicules",
+   "Le projecteur est trop faible",
+   "Le véhicule a un gyrophare",
+   "La lumière doit éclairer surtout ouvriers et engins sans éblouir la circulation (DS 04/2025)."
+  ],
+  "bandiera11": [
+   "Où s'est mis le signaleur ?",
+   "Juste après le virage : on le voit trop tard. Il doit être visible de loin, avec une voie de fuite",
+   "Au bon endroit, protégé par le virage",
+   "Trop loin du chantier",
+   "Le signaleur doit être vu à temps : jamais derrière des virages ou des bosses."
+  ],
+  "posa13": [
+   "Que signifie ce panneau ?",
+   "Chaussée rétrécie par la gauche",
+   "Virages à gauche",
+   "Fin de la chaussée",
+   "Rétrécissement à gauche : il annonce la fermeture de la voie de dépassement."
+  ],
+  "posa14": [
+   "Que signifie ce panneau, dans les biseaux ?",
+   "Passage obligatoire à gauche",
+   "Tourner à gauche obligatoire",
+   "Direction conseillée à droite",
+   "Les flèches bleues inclinées du biseau obligent à passer à gauche de l'obstacle (voie de droite fermée)."
+  ],
+  "posa15": [
+   "Que signifie ce panneau ?",
+   "Interdiction de dépasser",
+   "Circulation à double sens",
+   "Distance minimale entre véhicules",
+   "Avant le biseau il y a l'interdiction de dépasser (pour les poids lourds dans le panneau avec le camion)."
+  ],
+  "posa16": [
+   "Que signifie ce panneau, à la fin du chantier ?",
+   "Fin de toutes les interdictions imposées avant",
+   "Circulation interdite",
+   "Fin de l'autoroute",
+   "Après le chantier, ce panneau annule les limites et interdictions mises pour les travaux."
+  ],
+  "posa17": [
+   "Où utilise-t-on ce panneau (délinéateur à flèche) ?",
+   "Dans les biseaux de basculement et de déviation, pour guider la circulation",
+   "Seulement pour indiquer une sortie",
+   "Seulement en tunnel",
+   "Les délinéateurs à flèche guident la circulation le long des basculements et déports."
+  ],
+  "posa18": [
+   "Quand utilise-t-on ces délinéateurs à la place des cônes ?",
+   "Pour des travaux de plus de 2 jours",
+   "Seulement la nuit",
+   "Seulement en tunnel",
+   "Jusqu'à 2 jours des cônes, au-delà de 2 jours des délinéateurs flexibles."
+  ],
+  "rimozione12": [
+   "Dans le schéma de fermeture d'une voie, où va cette barrière ?",
+   "Après le biseau, dans la voie fermée, répétée tous les 500 m",
+   "Avant le premier panneau d'approche",
+   "Seulement à la fin du chantier",
+   "La barrière sépare la voie fermée de la circulation, tous les 500 m."
+  ],
+  "galleria13": [
+   "Sur un camion tu vois ce panneau. Que ne dois-tu absolument PAS faire ?",
+   "Utiliser de l'eau",
+   "Rester dos au vent et loin",
+   "Prévenir la Salle Radio",
+   "Le X devant le numéro de danger signifie que la matière réagit dangereusement avec l'eau."
+  ],
+  "galleria14": [
+   "Sur ce panneau, que signifie le numéro du bas (1203) ?",
+   "La matière transportée (numéro ONU : essence)",
+   "Le type de danger",
+   "Le poids du chargement",
+   "En haut le numéro de danger (Kemler), en bas le numéro ONU de la matière."
+  ],
+  "notte12": [
+   "Chantier de 10 jours : comment doivent être alimentés les feux des panneaux ?",
+   "Avec des panneaux solaires",
+   "Avec des batteries changées à la fin du chantier",
+   "Inutiles : les catadioptres suffisent",
+   "DS n. 8/2024 et DS 04/2025 : pour les chantiers de plus de 7 jours, feux alimentés en photovoltaïque."
+  ],
+  "cri11": [
+   "Tu es seul et trouves un obstacle dangereux sur une voie, sans place pour t'arrêter à droite. Que fais-tu ?",
+   "Je ralentis avec les gyrophares, je m'arrête visible sur la voie de l'obstacle pour faire ralentir ceux qui arrivent et je préviens la Salle Radio",
+   "Je cours enlever l'obstacle à pied",
+   "Je le dépasse et j'appelle en arrivant au dépôt",
+   "DI 22/01/2019 : sans place à droite, on s'arrête sur la voie concernée en faisant ralentir progressivement, et on prévient."
+  ],
+  "cri12": [
+   "Vous êtes deux et trouvez un accident. Que fait le deuxième ouvrier ?",
+   "Il rejoint prudemment le lieu, vérifie la situation, rassure les blessés et informe la Salle Radio",
+   "Il reste dans la camionnette",
+   "Il dirige la circulation au milieu de la chaussée",
+   "Le premier présignale, le deuxième va sur place sans s'exposer inutilement et donne les informations."
+  ],
+  "cri13": [
+   "Vous êtes trois ou plus sur une urgence : comment organiser la présignalisation ?",
+   "Deux ouvriers présignalent, espacés entre eux ; les autres interviennent sur place",
+   "Tout le monde fait le drapeau au même endroit",
+   "Un seul signale, les autres attendent dans la camionnette",
+   "DI 22/01/2019, point 6.4."
+  ],
+  "cri14": [
+   "Tu as signalé une urgence avec le seul véhicule, mais le danger reste. Ensuite ?",
+   "La signalisation d'urgence est vite remplacée par une signalisation plus complète",
+   "On enlève tout et on part",
+   "On attend que le danger passe tout seul",
+   "La signalisation d'urgence doit être remplacée par une signalisation allégée ou standard selon le DM 10/07/2002."
+  ],
+  "galleria15": [
+   "Événement dans un long tunnel : où se met le deuxième signaleur, dans le tunnel ?",
+   "Visible de la circulation et à au moins 150 m de l'événement",
+   "À côté de l'événement",
+   "À la sortie du tunnel",
+   "Le premier fait le drapeau hors de l'entrée ; un second peut le faire dedans, à au moins 150 m de l'événement."
+  ],
+  "galleria16": [
+   "Événement en tunnel : où mets-tu le véhicule de service avec gyrophares ?",
+   "Si possible à au moins 50 m de l'événement, visible de ceux qui arrivent",
+   "Collé à l'événement",
+   "À l'entrée opposée",
+   "DI 22/01/2019, point 6.6."
+  ],
+  "piedi14": [
+   "Pose sur le bord gauche : que peux-tu porter au maximum en une traversée ?",
+   "Un panneau, ou au maximum deux sacs",
+   "Un panneau et un sac ensemble",
+   "Deux petits panneaux",
+   "Interdit de traverser avec plus de deux sacs ou avec un panneau et un sac ensemble."
+  ],
+  "piedi15": [
+   "Traversée pour la dépose : de quel côté du corps tiens-tu le panneau ?",
+   "Du côté gauche",
+   "Du côté droit",
+   "Au-dessus de la tête",
+   "À la pose le panneau est du côté droit, à la dépose du côté gauche, pour éviter l'effet voile."
+  ],
+  "piedi16": [
+   "Tu as fixé un panneau sur le terre-plein central. Comment reviens-tu ?",
+   "Je me place en amont du panneau posé et j'attends le bon moment pour traverser",
+   "Je reviens tout de suite en courant",
+   "Je marche le long du terre-plein jusqu'à la camionnette",
+   "Le retour se fait depuis l'amont du panneau posé, face à la circulation, au bon moment."
+  ],
+  "piedi17": [
+   "Route à une voie par sens : si tu dois traverser, comment présignales-tu ?",
+   "Drapeau dans les deux sens, et PMV s'il y en a",
+   "Drapeau seulement dans mon sens",
+   "Pas besoin de présignaler",
+   "Avec une voie par sens la circulation arrive des deux côtés."
+  ],
+  "mezzo14": [
+   "Tu as travaillé sur la voie de dépassement. Comment repars-tu ?",
+   "Je sors à la fin du chantier ; sinon je vérifie que personne n'arrive et je me déplace doucement à droite",
+   "Je recule jusqu'au début du chantier",
+   "Je traverse tout de suite toutes les voies vers la droite",
+   "DI 22/01/2019, point 4.4 : priorité à ceux qui arrivent, clignotants et gyrophares allumés."
+  ],
+  "mezzo15": [
+   "Tu entres dans un chantier qui ferme la voie de droite. Comment fais-tu ?",
+   "Gyrophares et clignotant à droite, je vais au bord droit de la BAU et j'entre après le biseau",
+   "J'entre par la gauche en coupant le biseau",
+   "Je m'arrête sur la voie de droite avant le biseau",
+   "DI 22/01/2019, point 5.2."
+  ],
+  "mezzo16": [
+   "Tu dois entrer dans un chantier mobile. Où te places-tu ?",
+   "Après le dernier signal mobile de protection (fig. II 401)",
+   "Devant le premier véhicule du chantier",
+   "Entre le véhicule de présignalisation et le premier véhicule",
+   "On entre en se plaçant après le dernier signal mobile de protection."
+  ],
+  "mezzo17": [
+   "Tu roules sur la BAU avec des véhicules en file à côté. À quoi fais-tu le plus attention ?",
+   "Aux personnes descendues des voitures et aux véhicules qui entrent sur la BAU",
+   "À ne pas dépasser 130 km/h",
+   "À klaxonner ceux qui sont en file",
+   "Dans un bouchon les gens descendent et certains utilisent la BAU : vitesse modérée et attention maximale."
+  ],
+  "mezzo18": [
+   "Arrêt pour poser la signalisation : le conducteur et les ouvriers peuvent-ils rester dans le véhicule ?",
+   "Non, seulement si c'est nécessaire : dans le véhicule arrêté on est exposé au choc arrière",
+   "Oui, c'est l'endroit le plus sûr",
+   "Oui, s'il pleut",
+   "Pendant l'arrêt on ne reste pas dans le véhicule sauf besoins techniques."
+  ],
+  "protezione15": [
+   "Travail ponctuel sur la BAU : le véhicule de 180 q n'y tient pas entièrement. Qu'est-ce qui est permis ?",
+   "Un véhicule d'au moins 60 q lesté à 50 q effectifs, seulement avec fermeture de la seule BAU",
+   "Aucun véhicule de protection",
+   "Une voiture de service",
+   "DS 04/2025 point 2 ; dans les autres cas envisager aussi la fermeture de la voie de droite."
+  ],
+  "protezione16": [
+   "Le véhicule de protection de 180 q doit avoir une masse effective d'au moins…",
+   "160 q, en le lestant",
+   "35 q",
+   "180 kg",
+   "DS 04/2025 : au moins 180 q en charge, lesté à 160 q effectifs, avec gyrophares jaunes."
+  ],
+  "protezione17": [
+   "Mode B avec plusieurs biseaux de réduction (ex. de 3 voies à 1) : que faut-il en plus ?",
+   "Un deuxième ouvrier sur le véhicule de protection",
+   "Un deuxième signaleur à 1 km",
+   "Rien",
+   "Le deuxième ouvrier descend dans une position non exposée et attend la confirmation du chef d'équipe pour repartir."
+  ],
+  "protezione18": [
+   "Mode B, pose : une fois le véhicule arrêté, que fait le conducteur ?",
+   "Il descend selon les Directives, se place environ 50 m après le véhicule et fait le drapeau en suivant l'équipe",
+   "Il reste dans le véhicule avec le gyrophare",
+   "Il va poser les panneaux avec l'équipe",
+   "La pose finie, il revient à pied au véhicule en faisant le drapeau face à la circulation."
+  ],
+  "protezione19": [
+   "Quel panneau doit avoir le véhicule qui pose et enlève la signalisation ?",
+   "Un panneau à messages variables avec « travaux » ou « ouvriers au travail »",
+   "Aucun panneau, les gyrophares suffisent",
+   "Seulement un panneau travaux fixe sur le toit",
+   "DS 04/2025 point 8 : PMV sur tous les véhicules de pose et de dépose."
+  ],
+  "rimozione13": [
+   "Mode B, dépose : quand repart le véhicule de protection ?",
+   "Quand les derniers signaux (feux et signalisation complémentaire) ont été enlevés",
+   "Dès que le signaleur remonte",
+   "Avant le début de la dépose",
+   "L'ouvrier remonte et attend la dépose définitive des derniers signaux, puis repart avec l'équipe."
+  ],
+  "rimozione14": [
+   "Chantier non franchissable avec basculement de chaussée : comment sors-tu de la zone ?",
+   "En marche arrière sur le bord droit de la BAU jusqu'au-delà de la première réduction, puis je m'insère avec le clignotant gauche",
+   "En traversant le terre-plein central",
+   "En avançant à contresens",
+   "DI 22/01/2019, point 5.2 : la zone n'est pas franchissable, on revient au-delà du premier biseau."
+  ],
+  "piste11": [
+   "Voie avec système « software4 » : que fais-tu après avoir traversé et refermé les portillons ?",
+   "J'appuie de nouveau sur le bouton du feu piéton pour rouvrir la voie",
+   "Rien : elle se rouvre toute seule",
+   "J'appelle le péagiste",
+   "Ordre de service n. 1 DT3 : sans le second appui, l'installation passe en alarme et la voie ne se rouvre pas."
+  ],
+  "piste12": [
+   "Portillons en panne et le poste PGP ne répond pas. Qui appelles-tu pour fermer la voie ?",
+   "Le poste MCR qui gère la gare",
+   "Le 112",
+   "Personne : je traverse en courant",
+   "On note le numéro de la voie et on demande la fermeture à distance au PGP ou, s'il n'est pas disponible, au MCR."
+  ],
+  "piste13": [
+   "En approchant d'une gare de péage, comment descendent les limites ?",
+   "80, puis 60, puis 40 km/h (30 sur les voies Télépéage)",
+   "100, puis 80, puis 60 km/h",
+   "60, puis 40, puis 20 km/h",
+   "Procédure ASPI : préavis à 1 km et réduction 80 → 60 → 40, 30 au télépéage."
+  ],
+  "piste14": [
+   "Voie Télépéage : après le bouton, qu'attends-tu avant d'ouvrir les portillons ?",
+   "Barrière fermée, voie libre, feux rouges et vert piéton avec serrures débloquées",
+   "Seulement que passe la dernière voiture",
+   "Le sifflet du collègue",
+   "Il faut attendre toute la séquence : barrière, fin du péage, feux rouges, vert piéton, déblocage."
+  ],
+  "banchina14": [
+   "Train de fauchage du talus avec zone de travail de plus de 100 m : qu'ajoute-t-on ?",
+   "Un véhicule lourd en marche lente en aval de l'atténuateur, au milieu de la zone",
+   "Un deuxième tracteur",
+   "Rien",
+   "Lignes directrices DT3 : au-delà de 100 m il faut un véhicule lourd au milieu de la zone de travail."
+  ],
+  "banchina15": [
+   "Travail sur talus avec glissière et accès par l'extérieur : faut-il prévenir la Salle Radio ?",
+   "Oui, toujours, pour le signalement « men at work »",
+   "Non, il n'y a pas d'interférence",
+   "Seulement si on utilise la camionnette",
+   "Même sans interférence on signale toujours le personnel sur la route à la Salle Radio."
+  ],
+  "banchina16": [
+   "Accotement sans glissière avec fermeture F.1 et chantier mobile M.3 : comment se fait la dépose ?",
+   "Dans le sens de la circulation, avec la protection du chantier mobile",
+   "À reculons, en marche arrière",
+   "D'abord la voie de droite, puis la BAU sans protection",
+   "Avec le chantier mobile en appui, la dépose se fait dans le sens de circulation et non à reculons."
+  ],
+  "dpi11": [
+   "Projet « Ri-formiamoci » (DS 04/2025) : qu'arrive-t-il à ceux qui ont des lacunes aux tests ?",
+   "Ils retournent en formation et leur carte d'autorisation aux manœuvres est suspendue un temps",
+   "Rien",
+   "La Police leur met une amende",
+   "Dans les cas les plus graves la suspension touche toute l'entreprise jusqu'à la reprise de formation."
+  ],
+  "dpi12": [
+   "Tu remarques que le camion de 50 q n'a pas de bip de recul. Que se passe-t-il ?",
+   "Il faut l'installer d'urgence : en attendant le véhicule n'est pas utilisé",
+   "On l'utilise quand même, en faisant attention",
+   "Le gyrophare suffit",
+   "DS 04/2025 point 9 : les véhicules de 35 q et plus sans signal sonore ne sont pas utilisés."
+  ],
+  "notte13": [
+   "Drapeau de nuit : qu'utilises-tu en plus des dotations du Cahier des charges ?",
+   "Une lampe de sécurité à LED",
+   "La lampe du téléphone",
+   "Un gilet d'une autre couleur",
+   "DS 04/2025 point 4."
+  ],
+  "notte14": [
+   "Chantier de plus de 7 jours (DS n. 8) : où installer, si possible, la signalisation d'approche ?",
+   "Sur poteau, en limitant les pieds sur la BAU",
+   "Sur pieds sur la voie de droite",
+   "Sur le toit des camionnettes",
+   "La DS n. 8 demande des panneaux sur poteau et des ancrages aux barrières du terre-plein."
+  ],
+  "posa19": [
+   "Planification (DS 04/2025) : d'où vaut-il mieux démarrer le chantier, même s'il y a une BAU ?",
+   "D'une aire d'arrêt d'urgence indiquée à l'équipe",
+   "De la voie de dépassement",
+   "De n'importe quel point",
+   "En planification on choisit les aires comme point de démarrage du chantier."
+  ],
+  "posa20": [
+   "Supports amovibles pour panneaux sur la barrière du terre-plein : à quoi servent-ils ?",
+   "À réduire le temps de pose sur le bord gauche, donc l'exposition",
+   "À remplacer les pieds sur la BAU",
+   "À marquer les kilomètres",
+   "DS 04/2025 point 3 : moins de temps sur le bord gauche, moins d'exposition à la circulation."
+  ],
+  "bandiera12": [
+   "Les signaleurs font le drapeau depuis longtemps : pourquoi les relayer ?",
+   "Pour ne pas faire baisser l'attention",
+   "Parce que le client le veut",
+   "Pour économiser le drapeau",
+   "DI 22/01/2019 : les activités longues font baisser l'attention, les signaleurs se relaient."
+  ],
+  "bandiera13": [
+   "Mode A : quand le signaleur à environ 100 m du véhicule de protection N'est-il PAS permis ?",
+   "Quand les panneaux posés à droite gênent le passage du véhicule, aussi en marche arrière",
+   "La nuit",
+   "Sur les routes à 3 voies",
+   "Le mode A n'est utilisé que si les panneaux à droite ne gênent pas le véhicule ; sinon mode B."
+  ],
+  "dpi13": [
+   "Peux-tu porter un bonnet ou une capuche sous le casque ?",
+   "Non : le casque doit toucher la tête, toujours avec la jugulaire",
+   "Oui, en hiver",
+   "Oui, s'il est fin",
+   "Standard HSE ASPI : rien sous le casque, qui doit absorber les chocs."
+  ],
+  "dpi14": [
+   "Pour les ouvriers, comment obtient-on la haute visibilité classe 3 ?",
+   "Pantalon haute visibilité plus un vêtement de classe 2 ou plus",
+   "Un gilet de classe 1 suffit",
+   "N'importe quelle veste orange suffit",
+   "Dress code ASPI : la classe 3 s'obtient toujours avec pantalon HV et vêtement de classe 2 ou plus."
+  ],
+  "dpi15": [
+   "Où NE dois-tu PAS garder tes lunettes de protection quand tu ne les utilises pas ?",
+   "Sur ou dans le casque",
+   "Dans leur étui",
+   "Dans la camionnette, à un endroit propre",
+   "Sur le casque les verres se rayent et la monture se déforme."
+  ],
+  "mezzo19": [
+   "Comment descends-tu de la cabine d'un camion ?",
+   "Face à la cabine, avec poignées et marchepieds, trois points d'appui",
+   "En sautant, face à l'extérieur",
+   "En posant le pied sur la roue",
+   "Standard HSE : ne jamais sauter ; trois points d'appui (deux pieds et une main ou deux mains et un pied)."
+  ],
+  "mezzo20": [
+   "Quel gyrophare doivent avoir les véhicules qui entrent sur le chantier ?",
+   "Un gyrophare homologué ECE 65, allumé",
+   "N'importe quelle lumière orange",
+   "Aucun, de jour",
+   "Standard HSE ASPI : tous les véhicules du chantier avec gyrophare ECE 65 en marche."
+  ],
+  "protezione20": [
+   "Tu dois monter la barrière new jersey sur la BAU. Que faut-il pendant le montage ?",
+   "Fermer temporairement aussi la voie de droite à côté",
+   "Rien : la BAU est déjà hors circulation",
+   "Seulement un signaleur",
+   "Standard HSE ASPI : pour monter les new jersey on ferme aussi la voie adjacente."
+  ],
+  "banchina17": [
+   "Schéma de fauchage de nuit sur 2 voies : où est le tracteur par rapport aux ouvriers à pied ?",
+   "Devant, avec un véhicule entre eux qui les protège des projections",
+   "Derrière les ouvriers, pour les protéger",
+   "Sur la voie de droite, à la place du véhicule de protection",
+   "Dans le schéma le tracteur est séparé des ouvriers par un véhicule ; un autre véhicule les protège par derrière."
+  ],
+  "protezione21": [
+   "Schéma M.27 « plus » : quelle distance entre les véhicules sur la BAU ?",
+   "50 m",
+   "100 m",
+   "500 m",
+   "Dans le schéma les véhicules sur la BAU sont à 50 m ; 100 m du premier véhicule sur la voie, 500 m de la présignalisation."
+  ]
  }
 }

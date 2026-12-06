@@ -2,6 +2,37 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v206 — 06/12/2026 — Formazione interna: documenti ASPI tradotti e collegati al committente, test più pratici con immagini e schemi
+
+**Documenti ASPI** (caricati in produzione e collegati ad Autostrade per l'Italia)
+- Gli 8 originali inviati sono nella gestione documentale (Sicurezza › Formazione interna), in italiano:
+  - disposizione di servizio n. 4/2025 (solo le pagine della disposizione, senza la risposta IGSA);
+  - disposizione n. 8/2024;
+  - procedura di attraversamento delle piste;
+  - ordine di servizio n. 1 «software4»;
+  - schema per lo sfalcio notturno;
+  - linee guida sperimentali;
+  - numeri della Sala Radio per tronco;
+  - DI 22/01/2019 (testo completo).
+- I documenti operativi sono tradotti per intero in 8 lingue (inglese, francese, rumeno, albanese, macedone, arabo, urdu, bengalese), con gli schemi e la tabella della Sala Radio (tronco 3 evidenziato). Del DI 2019 e dello standard HSE c'è una sintesi dei punti pratici, anche in italiano (dello standard HSE è arrivato solo il testo).
+- Ogni traduzione dice che vale il testo originale in caso di dubbio.
+- In tutto 199 documenti per ASPI. Nell'app l'operaio li trova nei documenti importanti, sotto il pulsante del committente, nella sua lingua.
+- Con «Genera / aggiorna» le traduzioni dei documenti del committente si creano solo per i committenti di cui sono caricati gli originali. La sintesi del DI 2019 vale per tutti.
+
+**Test più impegnativi**
+- 20 domande in 15 minuti (prima 15).
+- Domande ora 222 (prima 120): 102 nuove, pratiche e più complesse, prese dai documenti ASPI.
+- Nuovo argomento «Schemi segnaletici» e nuova scheda FI-13 «Leggere gli schemi».
+- Ogni test ha almeno 6 domande con immagine (in media circa 9) e al massimo 4 di base:
+  - **schemi ASPI ritagliati senza titolo:** quale corsia si chiude, distanze, durata del cantiere dai coni/delineatori/linea gialla, cantieri mobili, sfalcio;
+  - **scene da giudicare:** discesa dal mezzo, ruote sterzate, attraversamento, posa dei coni, posizione del mezzo di protezione, retromarcia, galleria, illuminazione notturna, sbandieratore dopo la curva;
+  - **cartelli:** strettoia, passaggio obbligatorio, divieti, delineatori, barriera, pannello Kemler.
+- Le domande hanno tre livelli (base, pratica, complessa), visibili nella banca domande.
+- Nell'app l'immagine si apre a tutto schermo e si può ingrandire.
+- App 1.11.0.
+
+Le traduzioni sono di lavoro: è bene che le guardi una persona di madrelingua.
+
 ## v205 — 06/12/2026 — Formazione interna sicurezza: schede in 9 lingue, test mensili, azioni correttive e refresh; Costi formazione e visite
 
 **Costi formazione e visite** (prima «Corsi e pagamenti»)

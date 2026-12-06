@@ -1,0 +1,579 @@
+{
+ "ui": {
+  "orig": "Document original",
+  "trad": "Traduction de travail IGSA du document original en italien. En cas de doute, le texte original fait foi.",
+  "sintesi": "Synthèse IGSA des points pratiques pour ceux qui travaillent sur la route. Le texte complet est dans le document original.",
+  "doc": "Document",
+  "cricol": [
+   "Tronçon",
+   "Autoroute",
+   "Section",
+   "km",
+   "Canal",
+   "Téléphone CRI"
+  ]
+ },
+ "docs": {
+  "DT3-DS04": {
+   "t": "Disposition de service n° 4 du 04/04/2025",
+   "st": "Mesures complémentaires pour l'installation, la conduite et l'enlèvement des chantiers sur le réseau d'Autostrade per l'Italia – Direction 3e Tronçon Bologne",
+   "b": [
+    [
+     "p",
+     "Les nouvelles mesures décidées par ASPI seront intégrées dans les prochaines révisions des « Directives opérationnelles pour la sécurité de l'opérateur sur route » et du « Cahier des charges chantiers »."
+    ],
+    [
+     "h",
+     "1. Véhicule complémentaire de présignalisation pendant la pose et la dépose"
+    ],
+    [
+     "p",
+     "À partir du 14 avril 2025, pendant la pose et la dépose de la signalisation sur les autoroutes avec bande d'arrêt d'urgence (même étroite), l'équipe est assistée par un véhicule complémentaire d'une masse en charge d'au moins 35 quintaux."
+    ],
+    [
+     "li",
+     [
+      "Panneau fig. II 398 (passage obligatoire) 90x90",
+      "Dispositifs de signalisation complémentaires prévus par le Cahier des charges, allumés pendant toute l'activité"
+     ]
+    ],
+    [
+     "p",
+     "Le véhicule est utilisé selon l'un de ces deux modes."
+    ],
+    [
+     "h",
+     "Mode A"
+    ],
+    [
+     "p",
+     "Le véhicule complémentaire suit l'équipe de signalisation à environ 100 m (50 m si seule la BAU est fermée), précédé par le signaleur à environ 100 m du véhicule. On l'utilise seulement si la signalisation posée à droite ne gêne pas le passage du véhicule, aussi en marche arrière pendant la dépose."
+    ],
+    [
+     "h",
+     "Mode B – pose"
+    ],
+    [
+     "ol",
+     [
+      "Le véhicule suit l'équipe et, tous dispositifs allumés, s'arrête sur la BAU environ 200 m avant le point où l'on pose les feux flash et la signalisation complémentaire (50 m avant le panneau « travaux » si seule la BAU est fermée), roues tournées vers la droite.",
+      "Le conducteur descend selon les Directives opérationnelles, se place environ 50 m après le véhicule et fait le drapeau en suivant l'équipe de pose.",
+      "La pose terminée, toujours face à la circulation, il revient à pied le long de la BAU en continuant le drapeau jusqu'au véhicule.",
+      "Il remonte avec la plus grande attention à la circulation et quitte le chantier, ou suit les indications du chef d'équipe."
+     ]
+    ],
+    [
+     "h",
+     "Mode B – dépose"
+    ],
+    [
+     "ol",
+     [
+      "Le véhicule s'arrête sur la BAU environ 200 m avant les feux flash et la signalisation complémentaire (50 m avant le panneau « travaux » si seule la BAU est fermée), roues tournées à droite et dispositifs allumés.",
+      "Le conducteur descend et parcourt à pied la BAU, face à la circulation et en faisant le drapeau, jusqu'au point d'où il assiste la dépose.",
+      "Une fois toute la signalisation enlevée sauf les derniers feux et la signalisation complémentaire, il revient à pied au véhicule en faisant le drapeau face à la circulation.",
+      "Il remonte et attend l'enlèvement des derniers signaux, puis repart avec l'équipe."
+     ]
+    ],
+    [
+     "p",
+     "En mode B, si l'on pose plusieurs biseaux de réduction (ex. de 3+ voies à une) ou si la signalisation avant le dernier biseau est très longue, il faut un deuxième ouvrier sur le véhicule : il descend, se place à un endroit non exposé avec la meilleure visibilité et attend la confirmation du chef d'équipe pour repartir."
+    ],
+    [
+     "nota",
+     "Chaussée sans bande d'arrêt d'urgence : appliquer les Directives opérationnelles (§ 3.3.3.1)."
+    ],
+    [
+     "h",
+     "2. Protection des zones de travail"
+    ],
+    [
+     "p",
+     "Ceux qui travaillent sur la chaussée ou la BAU dans des zones limitées (joints, nacelle, nids-de-poule…) doivent travailler en aval d'un véhicule d'au moins 180 q en charge, lesté à 160 q effectifs, avec gyrophares jaunes. Des véhicules plus légers (au moins 60 q lestés à 50 q) sont admis seulement si seule la BAU est fermée et que le véhicule de 180 q n'y tient pas entièrement. Sinon envisager aussi la fermeture de la voie de droite."
+    ],
+    [
+     "h",
+     "3. Supports de panneaux sur barrières"
+    ],
+    [
+     "p",
+     "Pour poser plus vite les panneaux sur la barrière du bord gauche, si utile, on utilise des supports amovibles certifiés à installation immédiate (d'ici mai 2025)."
+    ],
+    [
+     "h",
+     "4. Lampe LED pour le drapeau de nuit"
+    ],
+    [
+     "p",
+     "La nuit, en plus des dotations du Cahier des charges, la signalisation au drapeau se fait avec des dispositifs lumineux."
+    ],
+    [
+     "h",
+     "5. Éclairage des zones de travail"
+    ],
+    [
+     "p",
+     "Dans les chantiers peu éclairés (la nuit) les zones de travail doivent être éclairées : la lumière doit éclairer surtout les ouvriers et les engins et ne doit pas éblouir la circulation qui arrive."
+    ],
+    [
+     "h",
+     "6. Éclairage de la signalisation"
+    ],
+    [
+     "p",
+     "Selon la disposition n° 8 du 22/07/2024 : dans les chantiers de plus de 7 jours les feux de la signalisation sont alimentés par des panneaux photovoltaïques."
+    ],
+    [
+     "h",
+     "7. Caméra arrière sur les véhicules de 3,5 t et plus"
+    ],
+    [
+     "p",
+     "En marche arrière le conducteur garde toujours le contact visuel avec l'ouvrier à terre (rétroviseurs ou caméra). S'il le perd, il s'arrête tout de suite et vérifie où est l'ouvrier avant de repartir. Les véhicules de 3,5 t et plus utilisés pour la pose et la dépose doivent avoir une caméra arrière (d'ici mai 2025)."
+    ],
+    [
+     "h",
+     "8. Panneau à messages variables sur les véhicules de pose et dépose"
+    ],
+    [
+     "p",
+     "Sur tous les chantiers le véhicule de pose et de dépose a un panneau à messages variables « travaux » ou « ouvriers au travail » : au moins 90x16 cm alphanumérique pour les véhicules immatriculés avant 2025 (d'ici juillet 2025), au moins 120x90 avec pictogramme pour ceux à partir de 2025 (d'ici septembre 2025)."
+    ],
+    [
+     "h",
+     "9. Avertisseur sonore de recul"
+    ],
+    [
+     "p",
+     "Les entreprises vérifient que le bip de recul fonctionne et le réparent d'urgence. Sur les véhicules de 35 q et plus, s'il manque il faut l'installer d'urgence : en attendant le véhicule ne peut pas être utilisé."
+    ],
+    [
+     "h",
+     "10. Planification des activités"
+    ],
+    [
+     "li",
+     [
+      "Fermetures de nuit des tronçons avec plusieurs travaux en même temps",
+      "Indiquer à l'équipe les aires d'arrêt d'urgence comme point de démarrage du chantier, même s'il y a une BAU",
+      "Pour les travaux d'installations ponctuels, accès par des zones extérieures pour réduire l'exposition à la circulation",
+      "Avec seulement la BAU occupée, envisager de fermer aussi la voie de droite"
+     ]
+    ],
+    [
+     "h",
+     "Initiatives de formation"
+    ],
+    [
+     "li",
+     [
+      "« In prima linea » : rencontres mensuelles en présentiel pour analyser des épisodes survenus et les bons comportements",
+      "« Ri-formiamoci » : tests aux opérateurs ; ceux qui ont des lacunes retournent en formation avec suspension temporaire de la carte d'autorisation aux manœuvres ; dans les cas graves la suspension touche toute l'entreprise"
+     ]
+    ]
+   ]
+  },
+  "DT3-DS08": {
+   "t": "Disposition de service n° 8 du 22/07/2024",
+   "st": "Éclairage de la signalisation de chantier – Tronçon 3 Bologne",
+   "b": [
+    [
+     "p",
+     "Dans les chantiers permanents de plus de 7 jours l'éclairage à l'approche et dans la zone de travail doit toujours fonctionner, sans interruption."
+    ],
+    [
+     "li",
+     [
+      "Les feux de chaque panneau sont alimentés par des panneaux solaires",
+      "Quand l'équipement de l'autoroute le permet, la signalisation d'approche est installée sur poteau, en limitant au maximum les panneaux sur pied sur la BAU",
+      "Sur le terre-plein central on utilise des ancrages adaptés aux barrières existantes"
+     ]
+    ]
+   ]
+  },
+  "ASPI-PISTE": {
+   "t": "Traversée des voies de péage",
+   "st": "Procédure d'Autostrade per l'Italia pour traverser les voies dans les gares de péage",
+   "b": [
+    [
+     "h",
+     "EPI obligatoires"
+    ],
+    [
+     "p",
+     "Ceux qui utilisent les voies et les abords de la gare portent toujours les EPI prévus par la disposition de service n° 2/2024."
+    ],
+    [
+     "h",
+     "Introduction"
+    ],
+    [
+     "p",
+     "Les usagers sont prévenus à 1 km de la gare et doivent ralentir à 80, puis 60, puis 40 km/h, et à 30 km/h sur les voies Télépéage. Pour traverser les voies suis toujours la disposition de service affichée au tableau de la gare."
+    ],
+    [
+     "h",
+     "A) Gares avec passage souterrain"
+    ],
+    [
+     "p",
+     "Les îlots desservis par le passage souterrain s'atteignent seulement par ce passage, en tenant la rampe pour monter et descendre."
+    ],
+    [
+     "h",
+     "B1) Voie Télépéage (portillons interverrouillés)"
+    ],
+    [
+     "ol",
+     [
+      "Avant d'appuyer vérifie qu'aucun véhicule n'arrive ; puis appuie sur le bouton de demande de traversée piétonne.",
+      "Attends : fermeture de la barrière d'entrée ; fin des opérations de péage avec voie libre ; feux rouges à l'entrée et à la sortie ; feu piéton vert ; déblocage des serrures des portillons (attention en les refermant).",
+      "Traverse en ouvrant les portillons. De l'autre côté, les deux portillons fermés, appuie sur le bouton du poteau du feu dans les 20 secondes suivant la demande."
+     ]
+    ],
+    [
+     "p",
+     "Si tu ouvres un portillon avec le bouton mécanique sans avoir fait la demande, la sirène se déclenche et la séquence démarre : elle s'arrête quand tu as refermé les portillons et appuyé sur le bouton côté arrivée."
+    ],
+    [
+     "h",
+     "B2) Voie automatique, automatique avec caisse ou manuelle"
+    ],
+    [
+     "ol",
+     [
+      "Vérifie qu'aucun véhicule n'avance dans la voie (si tu ne sais pas, attends qu'il sorte)",
+      "Vérifie que la barrière est baissée",
+      "Traverse vite en regardant le sens de circulation"
+     ]
+    ],
+    [
+     "h",
+     "Si les portillons ne marchent pas ou si la procédure est impossible"
+    ],
+    [
+     "ol",
+     [
+      "Note le numéro de la voie",
+      "Appelle le poste PGP et demande la fermeture de la voie à distance ; s'il ne répond pas, appelle le poste MCR de la gare",
+      "Attends la fermeture et traverse",
+      "Ensuite, demande par téléphone la réouverture"
+     ]
+    ],
+    [
+     "p",
+     "Toute panne doit être signalée au chef d'équipe. Avec une circulation très dense et des files dans la voie, on convient avec le chef d'équipe d'une façon de traverser aussi sûre."
+    ]
+   ]
+  },
+  "DT3-ODS01": {
+   "t": "Ordre de service n° 1 – Direction 3e Tronçon",
+   "st": "Traversée piétonne des voies avec le système « software4 »",
+   "b": [
+    [
+     "p",
+     "Il s'applique chaque fois qu'on traverse une voie de gare avec le système automatique « software4 »."
+    ],
+    [
+     "ol",
+     [
+      "Appuie sur le bouton de demande de traversée piétonne sur le poteau du feu",
+      "Attends la fermeture de la voie (la barrière d'entrée se baisse) et le déblocage automatique des deux portillons",
+      "Traverse et referme les deux portillons",
+      "De l'autre côté appuie de nouveau sur le bouton du feu piéton pour rouvrir la voie"
+     ]
+    ],
+    [
+     "nota",
+     "La dernière étape est indispensable : sans elle l'installation passe en alarme et la porte ne se rouvre pas."
+    ],
+    [
+     "h",
+     "Responsabilités"
+    ],
+    [
+     "li",
+     [
+      "Tous les opérateurs qui traversent les voies respectent la procédure",
+      "Si la procédure est impossible à cause de pannes, préviens tout de suite le C.E.O.",
+      "Le personnel de péage surveille et signale les violations au Gestionnaire, qui les rapporte au supérieur"
+     ]
+    ]
+   ]
+  },
+  "DT3-SFALCIO": {
+   "t": "Schéma opérationnel – fauchage de l'accotement la nuit",
+   "st": "Communication ASPI du 24/03/2025 aux entreprises",
+   "b": [
+    [
+     "p",
+     "Le fauchage de l'accotement se fait seulement la nuit, avec la fermeture mobile de la voie de droite :"
+    ],
+    [
+     "li",
+     [
+      "M.8 sur les sections à 2 voies",
+      "M.27 sur les sections à 3 voies",
+      "M.47 sur les sections à 4 voies"
+     ]
+    ],
+    [
+     "img",
+     "sch:M8SF"
+    ],
+    [
+     "p",
+     "Pour la finition à la main on ajoute deux véhicules :"
+    ],
+    [
+     "li",
+     [
+      "un entre le tracteur et les ouvriers à terre, pour les protéger des projections du tracteur",
+      "un derrière les ouvriers à la main, pour les protéger si un véhicule dévie dans le chantier, entre le véhicule de présignalisation et celui avec atténuateur en marche lente"
+     ]
+    ],
+    [
+     "p",
+     "C'est une mesure temporaire, en attendant que les entreprises trouvent des solutions mécanisées pour la finition. La nuit les véhicules doivent avoir un éclairage adapté."
+    ]
+   ]
+  },
+  "DT3-LINEEGUIDA": {
+   "t": "Lignes directrices expérimentales pour les chantiers sur chaussée",
+   "st": "Direction 3e Tronçon Bologne – mars 2025",
+   "b": [
+    [
+     "p",
+     "Indications pour mieux organiser les chantiers sous circulation pour l'entretien, la surveillance et l'inspection. Elles complètent la loi et le Cahier des charges, qui restent valables ; la Direction les met à jour après les réunions techniques."
+    ],
+    [
+     "h",
+     "Travaux sur talus (nettoyage, réparation du grillage, fauchage des clôtures, nettoyage du fond)"
+    ],
+    [
+     "h",
+     "1. Glissière présente et accès par l'extérieur"
+    ],
+    [
+     "p",
+     "On entre par l'extérieur, par les propriétés voisines, sans poser de signalisation. Le véhicule stationne dehors et les ouvriers travaillent derrière la glissière. Si le véhicule ne peut pas suivre, les ouvriers portent dans des sacs à dos ou des conteneurs un extincteur de 3 kg, une trousse de secours, de l'eau potable et sanitaire et les outils. La Salle Radio doit quand même être prévenue du personnel sur la route (« men at work »)."
+    ],
+    [
+     "h",
+     "2. Glissière présente, pas d'accès extérieur, avec aire d'arrêt"
+    ],
+    [
+     "p",
+     "Le véhicule stationne dans l'aire, qu'on ferme avec des cônes, un panneau flèche de passage obligatoire et en couvrant temporairement le panneau de l'aire (atteint en passant derrière la glissière). Puis les ouvriers enjambent la glissière et travaillent sur l'accotement, avec sacs à dos et équipement comme ci-dessus. Évaluer la pente du talus (glissade, chute) et la hauteur de la glissière."
+    ],
+    [
+     "h",
+     "3. Glissière présente, pas d'accès extérieur, sans aire d'arrêt"
+    ],
+    [
+     "p",
+     "On ferme la BAU (schémas F.1/F.13/F.34) avec une deuxième équipe qui fait la fermeture mobile de la voie de droite (schéma M.3) pendant l'installation. À la fin, le chantier mobile assiste aussi le démontage, qui se fait dans le sens de circulation et non à reculons."
+    ],
+    [
+     "h",
+     "4. Sans glissière ou travaux au ras de l'asphalte"
+    ],
+    [
+     "p",
+     "On applique le point 3 (F.1 avec M.3) et on ajoute un ouvrier qui surveille la circulation, à distance adaptée, avec trompe électronique ou sifflet pour avertir les collègues si un véhicule entre sur la voie. La distance se fixe avec des essais réels du signal sonore, avec le bruit de la circulation et des outils."
+    ],
+    [
+     "h",
+     "Schémas selon le nombre de voies"
+    ],
+    [
+     "li",
+     [
+      "2 voies : F.1 et M.3",
+      "3 voies : F.13 et M.22",
+      "4 voies : F.34 et M.47"
+     ]
+    ],
+    [
+     "p",
+     "Avec le schéma M.3, le véhicule sur la BAU est un 60 quintaux avec atténuateur, sauf si la largeur de la voie ne le permet pas."
+    ],
+    [
+     "h",
+     "Fauchage des accotements et talus, nettoyage de la chaussée (en avancement à droite)"
+    ],
+    [
+     "p",
+     "Sur les sections les plus chargées on travaille la nuit avec la fermeture mobile de la voie de droite. Pour la finition à la main on ajoute deux véhicules : un entre tracteur et ouvriers (contre les projections) et un derrière les ouvriers (contre les déviations sur la BAU)."
+    ],
+    [
+     "img",
+     "sch:M8SF"
+    ],
+    [
+     "img",
+     "sch:M27P"
+    ],
+    [
+     "p",
+     "Pour le fauchage du talus on utilise des trains de fauchage. Si la zone de travail dépasse 100 m, on ajoute un véhicule lourd en marche lente en aval de l'atténuateur, au milieu de la zone. Le désherbage et le nettoyage du fond du talus se font avec des chantiers de jour, comme pour les travaux sur talus."
+    ]
+   ]
+  },
+  "ASPI-CRI": {
+   "t": "Numéros de la Salle Radio (CRI) par tronçon",
+   "st": "Extrait des Directives opérationnelles pour la sécurité de l'opérateur sur route (ASPI)",
+   "b": [
+    [
+     "p",
+     "Pour chaque section : autoroute, kilomètres, canal radio et téléphone du Centre Radio d'Information du tronçon. En urgence appelle la Salle Radio ; si la radio et le téléphone ne marchent pas utilise la borne SOS."
+    ],
+    [
+     "tab",
+     "cri"
+    ]
+   ]
+  },
+  "DI-2019": {
+   "t": "Décret interministériel du 22/01/2019 – synthèse",
+   "st": "Procédures pour la signalisation routière en présence de circulation : les points pratiques",
+   "b": [
+    [
+     "h",
+     "À pied"
+    ],
+    [
+     "li",
+     [
+      "Seulement pour de vrais besoins, courts, en file, sur le bord droit, toujours face à la circulation qui arrive",
+      "Jamais sans présignalisation en tunnel, près des entrées et sorties, en virage, dans les bretelles, là où il n'y a pas de BAU ou d'accotement",
+      "Jamais par brouillard, neige, la nuit ou avec peu de visibilité, sauf vraie urgence",
+      "Le véhicule qui suit les ouvriers garde une distance qui les protège même s'il est percuté",
+      "En tunnel la lampe jaune est tenue par le premier de la file à contresens, par le dernier dans le même sens"
+     ]
+    ],
+    [
+     "h",
+     "Traverser"
+    ],
+    [
+     "li",
+     [
+      "Un à la fois (à deux seulement pour de très grands panneaux), tout droit, vite, sans s'arrêter",
+      "Panneau du côté droit à la pose, du côté gauche à la dépose (effet voile)",
+      "Jamais plus de deux sacs, jamais un panneau et un sac ensemble",
+      "Fixation sur le terre-plein sans tourner le dos à la circulation ; retour depuis l'amont du panneau posé",
+      "Route à une voie par sens : drapeau dans les deux sens"
+     ]
+    ],
+    [
+     "h",
+     "Véhicules"
+    ],
+    [
+     "li",
+     [
+      "Arrêt seulement pour la pose, des contrôles rapides ou signaler un danger, loin des bosses, virages et tunnels",
+      "Pendant l'arrêt on ne reste pas dans le véhicule sans nécessité",
+      "On descend du côté non exposé à la circulation",
+      "En sortant du chantier on laisse toujours la priorité, clignotants et gyrophares allumés",
+      "Dans un chantier mobile on entre après le dernier signal mobile de protection (fig. II 401)"
+     ]
+    ],
+    [
+     "h",
+     "Urgences"
+    ],
+    [
+     "li",
+     [
+      "Un opérateur : ralentit avec gyrophares, s'arrête visible le plus à droite possible, prévient, descend en position sûre et signale sans gestes brusques",
+      "Deux opérateurs : le deuxième va prudemment sur place, vérifie, rassure, informe la salle",
+      "Trois ou plus : deux présignalent espacés, les autres interviennent",
+      "En tunnel : drapeau hors de l'entrée, éventuellement dedans à au moins 150 m de l'événement ; véhicule à au moins 50 m",
+      "La signalisation d'urgence doit vite être remplacée par une signalisation complète"
+     ]
+    ],
+    [
+     "h",
+     "Signaleurs et drapeau"
+    ],
+    [
+     "li",
+     [
+      "Drapeau orange, mouvement lent et régulier ; les signaleurs se relaient pour ne pas perdre l'attention",
+      "S'ils ne se voient pas, ils restent en contact par radio"
+     ]
+    ]
+   ]
+  },
+  "ASPI-HSE": {
+   "t": "Standard ASPI de prévention des risques HSE – synthèse",
+   "st": "Comportements de base sur les chantiers, véhicules, urgences et risque d'être heurté",
+   "b": [
+    [
+     "h",
+     "Dress code ASPI sur le chantier"
+    ],
+    [
+     "li",
+     [
+      "Casque avec jugulaire, de la couleur prévue",
+      "Haute visibilité classe 3 : pantalon haute visibilité plus vêtement de classe 2 ou plus",
+      "Chaussures de sécurité",
+      "Lunettes de protection",
+      "Les autres EPI (gants, ouïe, voies respiratoires, antichute) selon l'évaluation des risques"
+     ]
+    ],
+    [
+     "h",
+     "Utilisation des EPI"
+    ],
+    [
+     "li",
+     [
+      "Avant l'usage vérifie qu'ils sont intacts ; sinon demande le remplacement au chef d'équipe",
+      "Ne jamais modifier les EPI ni les utiliser autrement qu'expliqué",
+      "Pas de casquette ou bonnet sous le casque, toujours avec la jugulaire",
+      "Les lunettes ne se gardent pas sur ou dans le casque",
+      "Les EPI personnels ne s'échangent pas entre collègues"
+     ]
+    ],
+    [
+     "h",
+     "Monter et descendre des véhicules"
+    ],
+    [
+     "li",
+     [
+      "Corps face à la cabine, poignées et marchepieds, trois points d'appui",
+      "Ne jamais sauter de la cabine ou de la benne, ne jamais utiliser la roue comme marche",
+      "Sur l'autoroute on monte et descend seulement dans les zones délimitées, au bord droit, du côté droit, face à la circulation"
+     ]
+    ],
+    [
+     "h",
+     "Urgences sur route"
+    ],
+    [
+     "p",
+     "En cas d'urgence sur la chaussée appelle toujours le Centre Radio d'Information (radio, téléphone ou borne SOS) : c'est le CRI qui appelle les secours."
+    ],
+    [
+     "h",
+     "Risque d'être heurté"
+    ],
+    [
+     "li",
+     [
+      "Schémas du Cahier des charges ASPI sur autoroute, du DM 10/07/2002 sur les autres routes",
+      "Haute visibilité classe 3 pour tous",
+      "Tous les véhicules du chantier avec gyrophare ECE 65 allumé",
+      "Pour monter les new jersey sur la BAU on ferme aussi la voie de droite",
+      "Éclairage des chantiers de nuit sans éblouir la circulation"
+     ]
+    ]
+   ]
+  }
+ }
+}

@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.10.0";
+const VERSIONE = "1.11.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -626,7 +626,7 @@ function fiLinguaScelta() { const F = (S.stato && S.stato.formazione) || {}; ret
 function fiMieiMateriali(cid) {
   const F = (S.stato && S.stato.formazione) || {}, M = F.materiali || [], l = fiLinguaScelta();
   const sel = M.filter(m => cid === undefined || (cid === 0 ? !m.committenti.length : m.committenti.includes(cid)));
-  const tit = m => m.titolo.replace(/\s*\(.*\)$/, ""), chiave = m => (m.titolo.match(/^FI-\d\d/) || [m.titolo])[0] + "|" + m.committenti.join(",");
+  const tit = m => m.titolo.replace(/\s*\(.*\)$/, ""), chiave = m => (m.titolo.match(/^[A-Z][A-Z0-9-]+(?= · )/) || [m.titolo])[0] + "|" + m.committenti.join(",");
   const per = new Map(); for (const m of sel) { const k = chiave(m), p = per.get(k), voto = m.lingua === l ? 3 : !m.lingua ? 2 : m.lingua === "it" ? 1 : 0; if (voto && (!p || voto > p[0])) per.set(k, [voto, m]) }
   return [...per.values()].map(x => x[1]).sort((a, b) => tit(a).localeCompare(tit(b)));
 }
@@ -697,10 +697,10 @@ function fiDomanda() {
   const X = S.fiT; if (!X) return home(); const d = X.domande[X.i], u = X.ui || {}, r = X.risposte[X.i], n = X.domande.filter((q, k) => X.risposte[k] !== undefined).length;
   vista(`<div class="card no-tr" dir="${X.rtl ? "rtl" : "ltr"}"><div class="riga"><b>${esc(u.domanda || "Domanda")} ${d.n} ${esc(u.di || "/")} ${X.domande.length}</b><b id="fiTm" style="font-size:20px">⏱ ${fiTempo()}</b></div>
     <div style="height:8px;background:#eee;border-radius:4px;margin:6px 0"><div style="height:8px;width:${Math.round(n * 100 / X.domande.length)}%;background:#1d6b3f;border-radius:4px"></div></div>
-    <h2 style="line-height:1.35">${esc(d.testo)}</h2>
+    <h2 style="line-height:1.35">${esc(d.testo)}</h2>${d.img ? `<img src="${d.img}" alt="" data-fizoom style="display:block;width:100%;max-height:46vh;object-fit:contain;background:#fff;border:1px solid #ddd;border-radius:10px;margin:4px 0 10px">` : ""}
     ${d.opzioni.map((o, k) => `<button class="scelta" data-fo="${k}" style="${r === k ? "border:3px solid #1d6b3f;background:#e8f5e9" : ""}"><b>${r === k ? "✔ " : ""}${esc(o)}</b></button>`).join("")}
     <div style="display:flex;gap:8px;margin-top:10px">${X.i > 0 ? `<button class="btn chiaro" id="fiPrev">◀</button>` : ""}${X.i < X.domande.length - 1 ? `<button class="btn" id="fiNext" ${r === undefined ? "" : ""}>▶</button>` : ""}</div>
-    <button class="big ${n === X.domande.length ? "verde" : "chiaro"}" id="fiCons" style="margin-top:12px">✅ ${esc(u.consegna || "Consegna il test")} <small>${n}/${X.domande.length}</small></button></div>`, "fiq");
+    <button class="big ${n === X.domande.length ? "verde" : "chiaro"}" id="fiCons" style="margin-top:12px">✅ ${esc(u.consegna || "Consegna il test")} <small>${n}/${X.domande.length}</small></button></div>`, "fiq"); fiZoom();
   document.querySelectorAll("[data-fo]").forEach(b => b.onclick = async () => { X.risposte[X.i] = +b.dataset.fo; X.risposte._i = X.i; await kv("fiRisp:" + X.id, X.risposte); if (X.i < X.domande.length - 1) X.i++; fiDomanda() });
   const p = $("fiPrev"); if (p) p.onclick = () => { X.i--; fiDomanda() }; const nx = $("fiNext"); if (nx) nx.onclick = () => { X.i++; fiDomanda() };
   $("fiCons").onclick = async () => { const manca = X.domande.length - n; if (manca && !(await conferma(t("Mancano {n} risposte. Consegnare lo stesso?", { n: manca }), "Consegna", "Continua"))) return; fiConsegna() };
@@ -717,14 +717,15 @@ async function fiConsegna() {
   X.inviando = false; S.inCorso = false;
   vista(`<div class="card centro"><h2>Senza rete</h2><p>Le risposte sono salvate sul telefono: riprova quando c'è rete.</p><button class="big verde" id="rip">Riprova a consegnare</button></div>`); $("rip").onclick = fiConsegna;
 }
+function fiZoom() { document.querySelectorAll("[data-fizoom]").forEach(i => i.onclick = () => { const b = document.createElement("div"); b.style.cssText = "position:fixed;inset:0;background:#000;z-index:30;overflow:auto;touch-action:pinch-zoom"; b.innerHTML = `<img src="${i.src}" style="min-width:100%;height:100vh;object-fit:contain;background:#fff"><button class="big chiaro" style="position:fixed;bottom:12px;left:12px;right:12px;width:auto">✖</button>`; b.querySelector("button").onclick = () => b.remove(); document.body.appendChild(b) }) }
 function fiRisultato(r) {
   const u = r.ui || {}, col = r.esito === "ottimo" ? "#1d6b3f" : r.esito === "sufficiente" ? "#9a5b00" : "#b3261e", ic = r.esito === "ottimo" ? "🏆" : r.esito === "sufficiente" ? "👍" : "⚠️";
   vista(`${indietro(fiVista)}<div class="no-tr" dir="${r.rtl ? "rtl" : "ltr"}"><div class="card centro" style="border:4px solid ${col}"><div style="font-size:52px">${ic}</div><div style="font-size:44px;font-weight:800;color:${col}">${r.punteggio}%</div>
     <p><b>${r.corrette} / ${r.totale}</b></p><p style="font-size:18px;color:${col}"><b>${esc(r.messaggio)}</b></p></div>
-    ${r.errori.length ? `<div class="card"><h2>❌ ${esc(r.errori.length)}</h2>${r.errori.map(e => `<div style="border-inline-start:6px solid #b3261e;padding:6px 10px;margin:10px 0;background:#fff5f5;border-radius:6px"><b>${e.n}. ${esc(e.testo)}</b>
+    ${r.errori.length ? `<div class="card"><h2>❌ ${esc(r.errori.length)}</h2>${r.errori.map(e => `<div style="border-inline-start:6px solid #b3261e;padding:6px 10px;margin:10px 0;background:#fff5f5;border-radius:6px"><b>${e.n}. ${esc(e.testo)}</b>${e.img ? `<img src="${e.img}" alt="" data-fizoom style="display:block;width:100%;max-height:40vh;object-fit:contain;background:#fff;border-radius:8px;margin:6px 0">` : ""}
       ${e.risposta >= 0 ? `<p style="margin:6px 0;color:#b3261e">✖ ${esc(u.tua || "")}: ${esc(e.opzioni[e.risposta])}</p>` : `<p style="margin:6px 0;color:#b3261e">✖ ${esc(u.nonRisposta || "")}</p>`}
       <p style="margin:6px 0;color:#1d6b3f"><b>✔ ${esc(u.giusta || "")}: ${esc(e.opzioni[e.giusta])}</b></p><p class="nota" style="margin:0">💡 ${esc(e.spiegazione)}</p></div>`).join("")}</div>` : ""}</div>
-    <button class="big chiaro" id="fiMat">🦺 <span>Formazione sicurezza</span></button>`, "fir"); legaIndietro(fiVista);
+    <button class="big chiaro" id="fiMat">🦺 <span>Formazione sicurezza</span></button>`, "fir"); legaIndietro(fiVista); fiZoom();
   $("fiMat").onclick = fiVista;
 }
 /* docente: refresh formativi da documentare (verbale, foto, esito di ciascuno) con il materiale sempre a portata */

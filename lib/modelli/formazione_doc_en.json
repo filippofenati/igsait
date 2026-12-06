@@ -1,0 +1,579 @@
+{
+ "ui": {
+  "orig": "Original document",
+  "trad": "IGSA working translation of the original Italian document. In case of doubt the original text prevails.",
+  "sintesi": "IGSA summary of the practical points for road workers. The full text is in the original document.",
+  "doc": "Document",
+  "cricol": [
+   "Section",
+   "Motorway",
+   "Stretch",
+   "km",
+   "Channel",
+   "CRI phone"
+  ]
+ },
+ "docs": {
+  "DT3-DS04": {
+   "t": "Service Order no. 4 of 04/04/2025",
+   "st": "Additional measures for installing, running and removing road works on the Autostrade per l'Italia network – 3rd Section Bologna",
+   "b": [
+    [
+     "p",
+     "The new measures set by ASPI will be included in the next revisions of the «Operating guidelines for the safety of road workers» and of the «Road works specifications»."
+    ],
+    [
+     "h",
+     "1. Support vehicle for advance warning during placing and removal"
+    ],
+    [
+     "p",
+     "From 14 April 2025, when placing and removing signs on motorways with a hard shoulder (even narrow), the team is assisted by a support vehicle with a fully-loaded mass of at least 35 quintals."
+    ],
+    [
+     "li",
+     [
+      "Sign fig. II 398 (keep left/right) 90x90",
+      "Additional warning devices required by the Specifications, switched on for the whole activity"
+     ]
+    ],
+    [
+     "p",
+     "The vehicle is used in one of these two modes."
+    ],
+    [
+     "h",
+     "Mode A"
+    ],
+    [
+     "p",
+     "The support vehicle follows the signing team at about 100 m (50 m if only the hard shoulder is closed), preceded by the flagger at about 100 m from the vehicle. It is only used if the signs placed on the right do not obstruct the vehicle, also when reversing during removal."
+    ],
+    [
+     "h",
+     "Mode B – placing"
+    ],
+    [
+     "ol",
+     [
+      "The support vehicle follows the team and, with all devices on, stops on the hard shoulder about 200 m before the point where the blitz lamps and additional signs are placed (50 m before the «road works» sign if only the hard shoulder is closed), with the wheels turned to the right.",
+      "The driver gets out as per the Operating guidelines, stands about 50 m after the vehicle and flags while following the signing team.",
+      "When the placing is finished, always facing traffic, he walks back along the hard shoulder flagging until he reaches the vehicle.",
+      "He gets back on the vehicle paying maximum attention to traffic and leaves the site, or follows the supervisor's instructions."
+     ]
+    ],
+    [
+     "h",
+     "Mode B – removal"
+    ],
+    [
+     "ol",
+     [
+      "The support vehicle stops on the hard shoulder about 200 m before the blitz lamps and the additional signs (50 m before the «road works» sign if only the hard shoulder is closed), wheels turned right and devices on.",
+      "The driver gets out and walks along the hard shoulder, facing traffic and flagging, to the point from which he flags to assist the removal.",
+      "When all signs except the last lamps and additional signs are removed, he walks back to the vehicle flagging and facing traffic.",
+      "He gets back on the vehicle and waits until the last signs are removed, then leaves with the team."
+     ]
+    ],
+    [
+     "p",
+     "In mode B, if several reduction tapers are placed (e.g. from 3+ lanes to one) or the signs before the last taper are very long, a second worker is needed on the support vehicle: he gets out, stands at a point not exposed to traffic with the best visibility and waits for the team leader's confirmation to leave."
+    ],
+    [
+     "nota",
+     "Carriageway without hard shoulder: follow the Operating guidelines (§ 3.3.3.1)."
+    ],
+    [
+     "h",
+     "2. Protection of work areas"
+    ],
+    [
+     "p",
+     "Those working on the carriageway or hard shoulder in small areas (joints, aerial platform, potholes…) must work downstream of a vehicle of at least 180 q fully loaded, ballasted to 160 q actual, with yellow rotating beacons. Lighter vehicles (at least 60 q ballasted to 50 q) are allowed only if just the hard shoulder is closed and the 180 q vehicle does not fit completely. In other cases also consider closing the traffic lane."
+    ],
+    [
+     "h",
+     "3. Supports for signs on barriers"
+    ],
+    [
+     "p",
+     "To place signs faster on the barrier of the left edge, where appropriate, certified removable supports for immediate installation are used (by May 2025)."
+    ],
+    [
+     "h",
+     "4. LED lamp for flagging at night"
+    ],
+    [
+     "p",
+     "At night, in addition to the equipment of the Specifications, flagging is done with light devices."
+    ],
+    [
+     "h",
+     "5. Lighting of work areas"
+    ],
+    [
+     "p",
+     "In sites with little light (at night) the work zones must be lit: the light must mainly light workers and work vehicles and must not dazzle oncoming traffic."
+    ],
+    [
+     "h",
+     "6. Lighting of the signs"
+    ],
+    [
+     "p",
+     "As per service order no. 8 of 22/07/2024: in sites over 7 days the sign lights are powered by photovoltaic panels."
+    ],
+    [
+     "h",
+     "7. Rear camera on vehicles of 3.5 t and over"
+    ],
+    [
+     "p",
+     "When reversing the driver always keeps visual contact with the worker on the ground (mirrors or camera). If he loses it, he stops at once and checks where the worker is before moving again. Vehicles of 3.5 t and over used for placing and removal must have a rear camera (by May 2025)."
+    ],
+    [
+     "h",
+     "8. Variable message panel on placing and removal vehicles"
+    ],
+    [
+     "p",
+     "On all sites the placing and removal vehicle has a variable message panel with «road works» or «men at work»: at least 90x16 cm alphanumeric for vehicles registered before 2025 (by July 2025), at least 120x90 with pictogram for those from 2025 (by September 2025)."
+    ],
+    [
+     "h",
+     "9. Reversing alarm"
+    ],
+    [
+     "p",
+     "Companies check that the reversing beeper works and repair it urgently. On vehicles of 35 q and over, if it is missing it must be installed urgently: until then the vehicle cannot be used."
+    ],
+    [
+     "h",
+     "10. Planning the activities"
+    ],
+    [
+     "li",
+     [
+      "Night closures of sections with several jobs at the same time",
+      "Show the team the emergency lay-bys as the starting point of the site, even if there is a hard shoulder",
+      "For spot plant work, access from outside areas to reduce exposure to traffic",
+      "With only the hard shoulder occupied, consider closing the traffic lane too"
+     ]
+    ],
+    [
+     "h",
+     "Training initiatives"
+    ],
+    [
+     "li",
+     [
+      "«In prima linea»: monthly meetings in person to analyse incidents and correct behaviour",
+      "«Ri-formiamoci»: tests for workers; those with gaps go back to training with temporary suspension of the manoeuvre authorisation card; in the most serious cases the suspension applies to the whole company"
+     ]
+    ]
+   ]
+  },
+  "DT3-DS08": {
+   "t": "Service Order no. 8 of 22/07/2024",
+   "st": "Lighting of road works signs – 3rd Section Bologna",
+   "b": [
+    [
+     "p",
+     "In permanent sites lasting more than 7 days the lighting on the approach and in the work zone must always work, without interruption."
+    ],
+    [
+     "li",
+     [
+      "The lights of every sign are powered by solar panels",
+      "Where the motorway furniture allows it, approach signs are installed on poles, keeping signs on stands on the hard shoulder to a minimum",
+      "On the central reservation, anchors suitable for the existing barriers are used"
+     ]
+    ]
+   ]
+  },
+  "ASPI-PISTE": {
+   "t": "Crossing toll lanes",
+   "st": "Autostrade per l'Italia procedure for crossing lanes at toll stations",
+   "b": [
+    [
+     "h",
+     "Mandatory PPE"
+    ],
+    [
+     "p",
+     "Anyone using the lanes and areas of the station always wears the PPE required by service order no. 2/2024."
+    ],
+    [
+     "h",
+     "Introduction"
+    ],
+    [
+     "p",
+     "Drivers approaching a station are warned 1 km before and must slow down to 80, then 60, then 40 km/h, and to 30 km/h on Telepass lanes. To cross the lanes always follow the service order posted on the station notice board."
+    ],
+    [
+     "h",
+     "A) Stations with an underpass"
+    ],
+    [
+     "p",
+     "The islands served by the underpass are reached only through the underpass, using the handrail to go up and down."
+    ],
+    [
+     "h",
+     "B1) Telepass lane (interlocked gates)"
+    ],
+    [
+     "ol",
+     [
+      "Before pressing the button check that no vehicles are coming; then press the pedestrian crossing request button.",
+      "Wait for: the lane entry barrier to close; toll operations to finish with the lane clear; red lights at entry and exit; pedestrian light green; gate locks released (careful when closing them again).",
+      "Cross by opening the gates. On the other side, with both gates closed, press the button on the traffic light pole within 20 seconds of the request."
+     ]
+    ],
+    [
+     "p",
+     "If you open a gate with the mechanical button without making the request, the siren sounds and the sequence starts: the siren stops when you have closed the gates and pressed the button on the arrival side."
+    ],
+    [
+     "h",
+     "B2) Automatic lane, automatic with cash desk or manual"
+    ],
+    [
+     "ol",
+     [
+      "Check that no vehicle is moving in the lane (if you do not know, wait for the vehicle to leave)",
+      "Check that the barrier is down",
+      "Cross quickly looking at the direction of travel"
+     ]
+    ],
+    [
+     "h",
+     "If the gates do not work or the procedure cannot be applied"
+    ],
+    [
+     "ol",
+     [
+      "Note the lane number",
+      "Call the PGP control post and ask for the lane to be closed remotely; if it does not answer, call the MCR control post of the station",
+      "Wait for the closure and cross",
+      "When finished, ask by phone for the lane to be reopened"
+     ]
+    ],
+    [
+     "p",
+     "Every fault must be reported to the supervisor. With very heavy traffic and queues in the lane, agree with the supervisor an equally safe way to cross."
+    ]
+   ]
+  },
+  "DT3-ODS01": {
+   "t": "Work Order no. 1 – 3rd Section Management",
+   "st": "Pedestrian crossing of lanes with the «software4» system",
+   "b": [
+    [
+     "p",
+     "It applies every time you cross a station lane with the automatic «software4» system."
+    ],
+    [
+     "ol",
+     [
+      "Press the pedestrian crossing request button on the traffic light pole",
+      "Wait for the lane to close (the entry barrier goes down) and for both gates to unlock automatically",
+      "Cross and close both gates again",
+      "On the other side press the button on the pedestrian traffic light pole again so that the lane reopens"
+     ]
+    ],
+    [
+     "nota",
+     "The last step is essential: without it the system goes into alarm and the door does not reopen."
+    ],
+    [
+     "h",
+     "Responsibilities"
+    ],
+    [
+     "li",
+     [
+      "All workers who cross the lanes follow the procedure",
+      "If the procedure cannot be applied because of faults, tell the C.E.O. at once",
+      "Toll staff watch and report violations to the Manager, who reports them to his superior"
+     ]
+    ]
+   ]
+  },
+  "DT3-SFALCIO": {
+   "t": "Operating layout – night verge mowing",
+   "st": "ASPI communication of 24/03/2025 to the companies",
+   "b": [
+    [
+     "p",
+     "Verge mowing is done only at night, with the mobile closure of the traffic lane:"
+    ],
+    [
+     "li",
+     [
+      "M.8 on 2-lane sections",
+      "M.27 on 3-lane sections",
+      "M.47 on 4-lane sections"
+     ]
+    ],
+    [
+     "img",
+     "sch:M8SF"
+    ],
+    [
+     "p",
+     "For hand finishing two vehicles are added:"
+    ],
+    [
+     "li",
+     [
+      "one between the tractor and the workers on the ground, to protect them from debris thrown by the tractor",
+      "one behind the hand workers, to protect them if a vehicle veers into the site, between the advance warning vehicle and the one with attenuator moving slowly"
+     ]
+    ],
+    [
+     "p",
+     "It is a temporary measure, until companies find mechanised solutions for finishing. At night vehicles must have adequate lighting."
+    ]
+   ]
+  },
+  "DT3-LINEEGUIDA": {
+   "t": "Experimental guidelines for sites on the carriageway",
+   "st": "3rd Section Bologna – March 2025",
+   "b": [
+    [
+     "p",
+     "Instructions to better organise sites under traffic for maintenance, monitoring and inspection. They integrate the law and the Specifications, which remain valid; the Management updates them after the technical meetings."
+    ],
+    [
+     "h",
+     "Work on the embankment (cleaning, fence repair, mowing along fences, cleaning the bottom)"
+    ],
+    [
+     "h",
+     "1. Guardrail present and access from outside"
+    ],
+    [
+     "p",
+     "Access is from outside, through neighbouring properties, without placing signs. The vehicle parks outside and the workers work beyond the guardrail. If the vehicle cannot follow, the workers carry in backpacks or containers a 3 kg extinguisher, first aid kit, drinking and washing water and tools. The Radio Room must still be informed of the staff on the road («men at work»)."
+    ],
+    [
+     "h",
+     "2. Guardrail present, no outside access, with a lay-by"
+    ],
+    [
+     "p",
+     "The vehicle parks in the lay-by, which is closed with cones, a keep left/right arrow sign and a temporary cover on the lay-by sign (reached by walking behind the guardrail). Then the workers climb over the guardrail and work on the verge, with backpacks and kit as above. Assess the slope of the embankment (slipping, falling) and the height of the guardrail."
+    ],
+    [
+     "h",
+     "3. Guardrail present, no outside access, without a lay-by"
+    ],
+    [
+     "p",
+     "The hard shoulder is closed (layouts F.1/F.13/F.34) together with a second team that makes the mobile closure of the traffic lane (layout M.3) during installation. When the work is finished, the mobile site also assists the dismantling, which is done in the direction of traffic and not backwards."
+    ],
+    [
+     "h",
+     "4. Without guardrail or work at the asphalt edge"
+    ],
+    [
+     "p",
+     "Point 3 applies (F.1 with M.3) and a worker is added to watch traffic, at a suitable distance, with an electronic horn or whistle to warn colleagues if a vehicle enters the lane. The distance is set with real tests of the sound signal, with the noise of traffic and tools."
+    ],
+    [
+     "h",
+     "Layouts by number of lanes"
+    ],
+    [
+     "li",
+     [
+      "2 lanes: F.1 and M.3",
+      "3 lanes: F.13 and M.22",
+      "4 lanes: F.34 and M.47"
+     ]
+    ],
+    [
+     "p",
+     "With layout M.3, the vehicle on the hard shoulder is a 60-quintal vehicle with attenuator, unless the lane width does not allow it."
+    ],
+    [
+     "h",
+     "Mowing of verges and embankments, cleaning of the carriageway (moving forward on the right)"
+    ],
+    [
+     "p",
+     "On the busiest sections work is done at night with the mobile closure of the traffic lane. For hand finishing two vehicles are added: one between tractor and workers (against debris) and one behind the workers (against vehicles veering onto the hard shoulder)."
+    ],
+    [
+     "img",
+     "sch:M8SF"
+    ],
+    [
+     "img",
+     "sch:M27P"
+    ],
+    [
+     "p",
+     "For embankment mowing, mowing trains are used. If the work area exceeds 100 m, a heavy vehicle moving slowly is added downstream of the attenuator, in the middle of the area. Trimming and cleaning of the embankment bottom are done with daytime sites, as for embankment work."
+    ]
+   ]
+  },
+  "ASPI-CRI": {
+   "t": "Radio Room (CRI) numbers by section",
+   "st": "From the Operating guidelines for the safety of road workers (ASPI)",
+   "b": [
+    [
+     "p",
+     "For each stretch: motorway, kilometres, radio channel and phone of the section's Information Radio Centre. In an emergency call the Radio Room; if radio and phone do not work use the SOS column."
+    ],
+    [
+     "tab",
+     "cri"
+    ]
+   ]
+  },
+  "DI-2019": {
+   "t": "Interministerial Decree 22/01/2019 – summary",
+   "st": "Procedures for road signs in the presence of traffic: the practical points",
+   "b": [
+    [
+     "h",
+     "On foot"
+    ],
+    [
+     "li",
+     [
+      "Only for real needs, short, in single file, on the right edge, always facing oncoming traffic",
+      "Never without advance warning in tunnels, near entrances and exits, on bends, at junctions, where there is no hard shoulder or verge",
+      "Never in fog, snow, at night or with poor visibility, except in a real emergency",
+      "The vehicle following the workers keeps a distance that protects them even if it is hit from behind",
+      "In a tunnel the yellow lamp is held by the first in line when walking against traffic, by the last when walking in the same direction"
+     ]
+    ],
+    [
+     "h",
+     "Crossing"
+    ],
+    [
+     "li",
+     [
+      "One at a time (two only for very large signs), straight across, fast, without stopping",
+      "Sign on the right side when placing, on the left when removing (sail effect)",
+      "Never more than two bags, never a sign and a bag together",
+      "Fixing on the central reservation without turning your back to traffic; return from upstream of the placed sign",
+      "Road with one lane per direction: flagging in both directions"
+     ]
+    ],
+    [
+     "h",
+     "Vehicles"
+    ],
+    [
+     "li",
+     [
+      "Stop only to place signs, for quick checks or to warn of dangers, away from hills, bends and tunnels",
+      "During the stop do not stay in the vehicle unless needed",
+      "Get out on the side not exposed to traffic",
+      "When leaving the site always give way, with indicators and beacons",
+      "In a mobile site you enter after the last mobile protection sign (fig. II 401)"
+     ]
+    ],
+    [
+     "h",
+     "Emergencies"
+    ],
+    [
+     "li",
+     [
+      "One worker: slows down with beacons, stops visibly as far right as possible, reports, gets out to a safe position and signals without sudden gestures",
+      "Two workers: the second carefully goes to the spot, checks, reassures, informs the control room",
+      "Three or more: two give advance warning spaced apart, the others act",
+      "In a tunnel: flagging outside the entrance, possibly inside at least 150 m from the event; vehicle at least 50 m away",
+      "Emergency signalling must soon be replaced with complete signs"
+     ]
+    ],
+    [
+     "h",
+     "Flaggers and flagging"
+    ],
+    [
+     "li",
+     [
+      "Orange flag, slow and steady movement; flaggers take turns so as not to lose attention",
+      "If they cannot see each other, they keep in touch by radio"
+     ]
+    ]
+   ]
+  },
+  "ASPI-HSE": {
+   "t": "ASPI HSE risk prevention standard – summary",
+   "st": "Basic behaviour on sites, vehicles, emergencies and risk of being run over",
+   "b": [
+    [
+     "h",
+     "ASPI dress code on site"
+    ],
+    [
+     "li",
+     [
+      "Helmet with chin strap, in the required colour",
+      "Class 3 high visibility: high-visibility trousers plus a garment of class 2 or higher",
+      "Safety shoes",
+      "Safety glasses",
+      "Other PPE (gloves, hearing, breathing, fall protection) according to the risk assessment"
+     ]
+    ],
+    [
+     "h",
+     "Using PPE"
+    ],
+    [
+     "li",
+     [
+      "Before use check it is intact; if not, ask the supervisor for a replacement",
+      "Never modify PPE or use it differently from how it was explained",
+      "No caps or hats under the helmet, always with the chin strap",
+      "Glasses are not kept on or inside the helmet",
+      "Personal PPE is not swapped between colleagues"
+     ]
+    ],
+    [
+     "h",
+     "Getting on and off vehicles"
+    ],
+    [
+     "li",
+     [
+      "Body facing the cab, handles and steps, three points of contact",
+      "Never jump from the cab or the body, never use the wheel as a step",
+      "On the motorway get on and off only in closed-off zones, on the right edge, on the right side, facing traffic"
+     ]
+    ],
+    [
+     "h",
+     "Road emergencies"
+    ],
+    [
+     "p",
+     "In an emergency on the carriageway always call the Information Radio Centre (radio, phone or SOS column): the CRI calls the emergency services."
+    ],
+    [
+     "h",
+     "Risk of being run over"
+    ],
+    [
+     "li",
+     [
+      "ASPI Specifications layouts on motorways, DM 10/07/2002 on other roads",
+      "Class 3 high visibility for everyone",
+      "All vehicles on site with an ECE 65 beacon switched on",
+      "To install new jerseys on the hard shoulder the traffic lane is also closed",
+      "Lighting of night sites without dazzling traffic"
+     ]
+    ]
+   ]
+  }
+ }
+}

@@ -123,6 +123,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `fi_refresh_part`: esito di ciascun partecipante.
   - `allegati.lingua`; tipo `fi_refresh` per le foto.
   - I materiali sono normali documenti (categoria Sicurezza › Formazione interna, `allegati_link` al cliente); i testi sono in `lib/modelli/formazione_<lingua>.json`, non nel database. ✔
+  - v206: nessuna modifica dello schema. I documenti ASPI (originali e traduzioni) sono righe di `allegati` con `allegati_link` al cliente; testi delle traduzioni e immagini in `lib/modelli`.
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

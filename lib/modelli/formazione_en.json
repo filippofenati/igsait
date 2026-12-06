@@ -1,202 +1,1972 @@
 {
- "lingua": "en", "nome": "English", "rtl": false,
+ "lingua": "en",
+ "nome": "English",
+ "rtl": false,
  "ui": {
-  "fai": "Do this", "mai": "Never", "numeri": "Numbers to remember", "emergenza": "Emergency", "salaRadio": "Motorway section Radio Room (CRI)",
-  "nue": "112 single emergency number: police, carabinieri, fire brigade, ambulance", "scheda": "Sheet", "fonte": "Sources",
+  "fai": "Do this",
+  "mai": "Never",
+  "numeri": "Numbers to remember",
+  "emergenza": "Emergency",
+  "salaRadio": "Motorway section Radio Room (CRI)",
+  "nue": "112 single emergency number: police, carabinieri, fire brigade, ambulance",
+  "scheda": "Sheet",
+  "fonte": "Sources",
   "nota": "IGSA internal training – Safety area. Summary sheet: the complete rules are in the Operating Guidelines and in the client's Specifications.",
-  "test": "Safety test", "domanda": "Question", "di": "of", "tempo": "Time", "consegna": "Submit the test", "esito": "Result",
+  "test": "Safety test",
+  "domanda": "Question",
+  "di": "of",
+  "tempo": "Time",
+  "consegna": "Submit the test",
+  "esito": "Result",
   "ottimo": "Well done! You know the rules well: keep it up, safety is in your hands.",
   "sufficiente": "Test passed, but review the sheets on the topics you got wrong.",
   "insufficiente": "Warning: the result is not sufficient. On the road one mistake can cost a life. Review the sheets: the safety area will call you for a refresher.",
-  "giusta": "Correct answer", "tua": "Your answer", "spiegazione": "Why", "nonRisposta": "You did not answer"
+  "giusta": "Correct answer",
+  "tua": "Your answer",
+  "spiegazione": "Why",
+  "nonRisposta": "You did not answer"
  },
  "argomenti": {
-  "dpi": "PPE and high visibility", "cri": "Radio Room and emergencies", "mezzo": "Stopping, getting off and on the vehicle", "piedi": "On foot and crossing",
-  "bandiera": "Flagging", "posa": "Placing road signs", "rimozione": "Removing signs and reversing", "protezione": "Support vehicle and protection",
-  "notte": "Night, fog and rain", "galleria": "Tunnels, viaducts and dangerous goods", "piste": "Toll booth lanes", "banchina": "Mowing and roadside work"
+  "dpi": "PPE and high visibility",
+  "cri": "Radio Room and emergencies",
+  "mezzo": "Stopping, getting off and on the vehicle",
+  "piedi": "On foot and crossing",
+  "bandiera": "Flagging",
+  "posa": "Placing road signs",
+  "rimozione": "Removing signs and reversing",
+  "protezione": "Support vehicle and protection",
+  "notte": "Night, fog and rain",
+  "galleria": "Tunnels, viaducts and dangerous goods",
+  "piste": "Toll booth lanes",
+  "banchina": "Mowing and roadside work",
+  "schemi": "Traffic layouts"
  },
  "schede": {
-  "FI-01": {"t": "Dress to be seen", "st": "Mandatory PPE on the road and on sites",
-   "si": ["High-visibility vest or jacket, class 3", "Safety shoes", "Helmet and safety glasses", "Gloves when you load, unload or carry signs", "Before leaving, check that your PPE is intact and the reflective strips are clean"],
-   "no": ["Never get off the vehicle without high visibility", "Never use broken or dirty PPE: ask your supervisor for a replacement at once"],
-   "n": [["3", "high-visibility class"], ["4", "PPE always: vest, shoes, helmet, glasses"]],
-   "f": "If they can't see you, you don't exist."},
-  "FI-02": {"t": "Call first, then work", "st": "Radio Room (CRI) and emergencies",
-   "si": ["Call the Radio Room before entering the motorway and wait for the go-ahead", "Always say where you are: motorway, carriageway, kilometre", "Report: end of placing, start of removal, end of removal and road clear", "Incident: type, lane, vehicles, injured, who is already there", "Radio or phone not working? Use the SOS column"],
-   "no": ["Without the Radio Room go-ahead no sign is placed or removed", "Never change the site without Radio Room authorisation"],
-   "n": [["112", "emergency: police, carabinieri, fire brigade, ambulance"], ["km", "always give the exact kilometre"]],
-   "f": "One call more protects you, one call less exposes you."},
-  "FI-03": {"t": "Stop safely", "st": "Stopping, getting off and on the vehicle",
-   "si": ["Stop only in a lay-by or on the hard shoulder, inside the solid line", "Away from bends, hills and tunnel exits", "Switch everything on: beacon, hazard lights, light panel", "Wheels turned towards the guardrail", "Get off and on only on the right side, watching the traffic", "Seat belt fastened even when stopped"],
-   "no": ["Never stop in the traffic lanes (only in an emergency)", "Do not stay seated in the stopped vehicle if not needed"],
-   "n": [["200 m", "if the vehicle sticks out: flag from 200 m"], ["20 min", "over 20 minutes: roadworks sign and cones"], ["3 hours", "maximum stop on the hard shoulder"]],
-   "f": "Right side, eyes on the traffic, always."},
-  "FI-04": {"t": "On foot: you against the traffic", "st": "Moving on foot and crossing the carriageway",
-   "si": ["Walk on the right edge, in single file, facing oncoming vehicles", "Stay at least 50 m ahead of the vehicle following you", "Cross one at a time, straight, fast, without stopping", "Cross only if the team has at least 2 people and a colleague is flagging", "4 lanes, no hard shoulder or poor visibility: wait for the Police or a second team"],
-   "no": ["Do not walk at night, in fog or snow (only in an emergency)", "Do not cross holding two objects", "Do not cross after bends or hills"],
-   "n": [["50 m", "ahead of the vehicle"], ["1", "one person at a time"], ["2", "minimum team to cross"]],
-   "f": "First look, then cross. Always straight across."},
-  "FI-05": {"t": "The flag saves you", "st": "Flagging",
-   "si": ["Orange flag at waist height, slow, horizontal", "Stand at least 200 m before the hazard", "Choose a clearly visible spot with an escape route", "Always face the traffic", "At night use the LED lamp", "If it lasts more than 15-20 minutes: arrow light board at about 80 m"],
-   "no": ["No sudden movements", "Do not stay too long: get someone to take over"],
-   "n": [["200 m", "minimum distance from the hazard"], ["80 m", "arrow light board for protection"], ["15-20 min", "after that you need the arrow board"]],
-   "f": "Slow, steady, visible: the driver must understand and slow down."},
-  "FI-06": {"t": "Placing signs", "st": "Placing roadworks signs",
-   "si": ["Radio Room go-ahead before starting", "Team of at least 4 (3 for the hard shoulder only)", "Place signs in the order the driver meets them", "One sign at a time, two hands, reflective side towards the traffic", "Large signs: two people", "Ballast bags straight away, only on the stand", "Cones: follow the vehicle on foot inside the closed area, one about every 12 m"],
-   "no": ["Never turn your back to the traffic", "Never put the site head after bends, hills or tunnel exits", "Do not ballast with stones or other objects", "Do not walk beside the vehicle on the traffic side"],
-   "n": [["4", "minimum workers in the team"], ["12 m", "distance between cones"], ["100 m", "below this visibility no work"]],
-   "f": "The last sign goes in when vehicles are already channelled."},
-  "FI-07": {"t": "Removing signs", "st": "Removing signs and reversing",
-   "si": ["The reverse of placing: start from the end of the site", "Reverse only on the hard shoulder, keeping right, slowly", "The driver always sees the worker on the ground (mirrors or camera)", "Flagger at 200 m and support vehicle for protection", "At the end: tell the Radio Room and check nothing is left on the road"],
-   "no": ["Driver: if you can no longer see your colleague, stop at once", "Do not use vehicles with a broken reversing beeper"],
-   "n": [["200 m", "flagger before the team"], ["0", "objects left on the road"]],
-   "f": "Whoever reverses must see whoever is on the ground. Always."},
-  "FI-08": {"t": "A vehicle between you and the traffic", "st": "Support vehicle and protection of the work area",
-   "si": ["During placing and removal: support vehicle of at least 35 q with «keep left/right» sign and lights", "Mode A: the vehicle follows the team at about 100 m, the flagger 100 m further ahead", "Mode B: the vehicle stops 200 m before the first lights", "Work in one spot (potholes, joints, platform): work behind a ballasted 180 q vehicle", "Park vehicles inside the closed area, protecting the workers"],
-   "no": ["Do not work in front of the protection vehicle", "Do not use vehicles without the «roadworks» light panel during placing and removal"],
-   "n": [["35 q", "minimum support vehicle"], ["180 q", "protection vehicle for spot work"], ["100 m", "support vehicle distance (mode A)"]],
-   "f": "The protection vehicle takes the hit instead of you."},
-  "FI-09": {"t": "At night and in bad weather", "st": "Night, fog, rain and snow",
-   "si": ["Switch on the yellow flashing lights on the signs as soon as you place them", "At night flag with the LED lamp", "Light the work area without dazzling oncoming drivers", "Sites lasting over 7 days: sign lights with solar panel", "Visibility dropping below 100 m: stop and remove the site"],
-   "no": ["Do not work in fog, heavy rain or snow below 100 m visibility", "Do not walk on the motorway at night (only in an emergency)"],
-   "n": [["100 m", "minimum visibility"], ["7 days", "beyond: lights with solar panel"]],
-   "f": "If you can't see well, they can't see you either."},
-  "FI-10": {"t": "Tunnels and dangerous situations", "st": "Tunnels, viaducts, fire, dangerous goods",
-   "si": ["In a tunnel stop only inside a site, a lay-by or on the hard shoulder", "On foot in a tunnel: single file, with a yellow lamp", "Flagger before the tunnel entrance", "Fire or spilled liquid in a tunnel: do not enter, tell the Radio Room and give advance warning", "If it happens while you are inside: stop, get off on the side away from the traffic and walk out following the signs"],
-   "no": ["Do not approach a vehicle with a damaged orange plate: stay upwind", "Plate with an X: no water"],
-   "n": [["33/1203", "orange plate: top hazard, bottom substance"], ["X", "reacts with water"]],
-   "f": "Faced with smoke or an unknown liquid: stop, move away, call."},
-  "FI-11": {"t": "Crossing toll booth lanes", "st": "Toll lanes",
-   "si": ["PPE mandatory at the toll booth too", "If there is an underpass use only that, holding the handrail", "Telepass lane: press the button, wait for barrier closed, red lights and pedestrian green", "Cross and close both gates within 20 seconds", "Automatic or manual lane: barrier down, no vehicles, cross quickly looking where they come from"],
-   "no": ["Do not open the gates without pressing the button: the siren goes off", "System broken: do not cross, ask for the lane to be closed"],
-   "n": [["20 s", "to cross and close again"], ["30 km/h", "limit on Telepass lanes"]],
-   "f": "At the toll booth cars don't expect a pedestrian: wait for green."},
-  "FI-12": {"t": "Mowing and roadside work", "st": "Verge, embankment and fences",
-   "si": ["With guardrail and access from outside: enter from outside and still tell the Radio Room", "Without guardrail or at asphalt edge: hard shoulder closure + mobile site + lookout colleague with whistle", "Verge mowing: only at night with mobile closure of the traffic lane", "Two extra vehicles: one between tractor and workers, one behind the workers", "Carry fire extinguisher, first aid kit and water"],
-   "no": ["Do not work on foot near the moving tractor", "Do not underestimate the slope of the embankment"],
-   "n": [["M.8 / M.27 / M.47", "mobile closures for 2 / 3 / 4 lanes"], ["2", "extra protection vehicles for hand finishing"]],
-   "f": "The tractor throws stones, traffic does not forgive: protect yourself from both."}
+  "FI-01": {
+   "t": "Dress to be seen",
+   "st": "Mandatory PPE on the road and on sites",
+   "si": [
+    "High-visibility vest or jacket, class 3",
+    "Safety shoes",
+    "Helmet and safety glasses",
+    "Gloves when you load, unload or carry signs",
+    "Before leaving, check that your PPE is intact and the reflective strips are clean"
+   ],
+   "no": [
+    "Never get off the vehicle without high visibility",
+    "Never use broken or dirty PPE: ask your supervisor for a replacement at once"
+   ],
+   "n": [
+    [
+     "3",
+     "high-visibility class"
+    ],
+    [
+     "4",
+     "PPE always: vest, shoes, helmet, glasses"
+    ]
+   ],
+   "f": "If they can't see you, you don't exist."
+  },
+  "FI-02": {
+   "t": "Call first, then work",
+   "st": "Radio Room (CRI) and emergencies",
+   "si": [
+    "Call the Radio Room before entering the motorway and wait for the go-ahead",
+    "Always say where you are: motorway, carriageway, kilometre",
+    "Report: end of placing, start of removal, end of removal and road clear",
+    "Incident: type, lane, vehicles, injured, who is already there",
+    "Radio or phone not working? Use the SOS column"
+   ],
+   "no": [
+    "Without the Radio Room go-ahead no sign is placed or removed",
+    "Never change the site without Radio Room authorisation"
+   ],
+   "n": [
+    [
+     "112",
+     "emergency: police, carabinieri, fire brigade, ambulance"
+    ],
+    [
+     "km",
+     "always give the exact kilometre"
+    ]
+   ],
+   "f": "One call more protects you, one call less exposes you."
+  },
+  "FI-03": {
+   "t": "Stop safely",
+   "st": "Stopping, getting off and on the vehicle",
+   "si": [
+    "Stop only in a lay-by or on the hard shoulder, inside the solid line",
+    "Away from bends, hills and tunnel exits",
+    "Switch everything on: beacon, hazard lights, light panel",
+    "Wheels turned towards the guardrail",
+    "Get off and on only on the right side, watching the traffic",
+    "Seat belt fastened even when stopped"
+   ],
+   "no": [
+    "Never stop in the traffic lanes (only in an emergency)",
+    "Do not stay seated in the stopped vehicle if not needed"
+   ],
+   "n": [
+    [
+     "200 m",
+     "if the vehicle sticks out: flag from 200 m"
+    ],
+    [
+     "20 min",
+     "over 20 minutes: roadworks sign and cones"
+    ],
+    [
+     "3 hours",
+     "maximum stop on the hard shoulder"
+    ]
+   ],
+   "f": "Right side, eyes on the traffic, always."
+  },
+  "FI-04": {
+   "t": "On foot: you against the traffic",
+   "st": "Moving on foot and crossing the carriageway",
+   "si": [
+    "Walk on the right edge, in single file, facing oncoming vehicles",
+    "Stay at least 50 m ahead of the vehicle following you",
+    "Cross one at a time, straight, fast, without stopping",
+    "Cross only if the team has at least 2 people and a colleague is flagging",
+    "4 lanes, no hard shoulder or poor visibility: wait for the Police or a second team"
+   ],
+   "no": [
+    "Do not walk at night, in fog or snow (only in an emergency)",
+    "Do not cross holding two objects",
+    "Do not cross after bends or hills"
+   ],
+   "n": [
+    [
+     "50 m",
+     "ahead of the vehicle"
+    ],
+    [
+     "1",
+     "one person at a time"
+    ],
+    [
+     "2",
+     "minimum team to cross"
+    ]
+   ],
+   "f": "First look, then cross. Always straight across."
+  },
+  "FI-05": {
+   "t": "The flag saves you",
+   "st": "Flagging",
+   "si": [
+    "Orange flag at waist height, slow, horizontal",
+    "Stand at least 200 m before the hazard",
+    "Choose a clearly visible spot with an escape route",
+    "Always face the traffic",
+    "At night use the LED lamp",
+    "If it lasts more than 15-20 minutes: arrow light board at about 80 m"
+   ],
+   "no": [
+    "No sudden movements",
+    "Do not stay too long: get someone to take over"
+   ],
+   "n": [
+    [
+     "200 m",
+     "minimum distance from the hazard"
+    ],
+    [
+     "80 m",
+     "arrow light board for protection"
+    ],
+    [
+     "15-20 min",
+     "after that you need the arrow board"
+    ]
+   ],
+   "f": "Slow, steady, visible: the driver must understand and slow down."
+  },
+  "FI-06": {
+   "t": "Placing signs",
+   "st": "Placing roadworks signs",
+   "si": [
+    "Radio Room go-ahead before starting",
+    "Team of at least 4 (3 for the hard shoulder only)",
+    "Place signs in the order the driver meets them",
+    "One sign at a time, two hands, reflective side towards the traffic",
+    "Large signs: two people",
+    "Ballast bags straight away, only on the stand",
+    "Cones: follow the vehicle on foot inside the closed area, one about every 12 m"
+   ],
+   "no": [
+    "Never turn your back to the traffic",
+    "Never put the site head after bends, hills or tunnel exits",
+    "Do not ballast with stones or other objects",
+    "Do not walk beside the vehicle on the traffic side"
+   ],
+   "n": [
+    [
+     "4",
+     "minimum workers in the team"
+    ],
+    [
+     "12 m",
+     "distance between cones"
+    ],
+    [
+     "100 m",
+     "below this visibility no work"
+    ]
+   ],
+   "f": "The last sign goes in when vehicles are already channelled."
+  },
+  "FI-07": {
+   "t": "Removing signs",
+   "st": "Removing signs and reversing",
+   "si": [
+    "The reverse of placing: start from the end of the site",
+    "Reverse only on the hard shoulder, keeping right, slowly",
+    "The driver always sees the worker on the ground (mirrors or camera)",
+    "Flagger at 200 m and support vehicle for protection",
+    "At the end: tell the Radio Room and check nothing is left on the road"
+   ],
+   "no": [
+    "Driver: if you can no longer see your colleague, stop at once",
+    "Do not use vehicles with a broken reversing beeper"
+   ],
+   "n": [
+    [
+     "200 m",
+     "flagger before the team"
+    ],
+    [
+     "0",
+     "objects left on the road"
+    ]
+   ],
+   "f": "Whoever reverses must see whoever is on the ground. Always."
+  },
+  "FI-08": {
+   "t": "A vehicle between you and the traffic",
+   "st": "Support vehicle and protection of the work area",
+   "si": [
+    "During placing and removal: support vehicle of at least 35 q with «keep left/right» sign and lights",
+    "Mode A: the vehicle follows the team at about 100 m, the flagger 100 m further ahead",
+    "Mode B: the vehicle stops 200 m before the first lights",
+    "Work in one spot (potholes, joints, platform): work behind a ballasted 180 q vehicle",
+    "Park vehicles inside the closed area, protecting the workers"
+   ],
+   "no": [
+    "Do not work in front of the protection vehicle",
+    "Do not use vehicles without the «roadworks» light panel during placing and removal"
+   ],
+   "n": [
+    [
+     "35 q",
+     "minimum support vehicle"
+    ],
+    [
+     "180 q",
+     "protection vehicle for spot work"
+    ],
+    [
+     "100 m",
+     "support vehicle distance (mode A)"
+    ]
+   ],
+   "f": "The protection vehicle takes the hit instead of you."
+  },
+  "FI-09": {
+   "t": "At night and in bad weather",
+   "st": "Night, fog, rain and snow",
+   "si": [
+    "Switch on the yellow flashing lights on the signs as soon as you place them",
+    "At night flag with the LED lamp",
+    "Light the work area without dazzling oncoming drivers",
+    "Sites lasting over 7 days: sign lights with solar panel",
+    "Visibility dropping below 100 m: stop and remove the site"
+   ],
+   "no": [
+    "Do not work in fog, heavy rain or snow below 100 m visibility",
+    "Do not walk on the motorway at night (only in an emergency)"
+   ],
+   "n": [
+    [
+     "100 m",
+     "minimum visibility"
+    ],
+    [
+     "7 days",
+     "beyond: lights with solar panel"
+    ]
+   ],
+   "f": "If you can't see well, they can't see you either."
+  },
+  "FI-10": {
+   "t": "Tunnels and dangerous situations",
+   "st": "Tunnels, viaducts, fire, dangerous goods",
+   "si": [
+    "In a tunnel stop only inside a site, a lay-by or on the hard shoulder",
+    "On foot in a tunnel: single file, with a yellow lamp",
+    "Flagger before the tunnel entrance",
+    "Fire or spilled liquid in a tunnel: do not enter, tell the Radio Room and give advance warning",
+    "If it happens while you are inside: stop, get off on the side away from the traffic and walk out following the signs"
+   ],
+   "no": [
+    "Do not approach a vehicle with a damaged orange plate: stay upwind",
+    "Plate with an X: no water"
+   ],
+   "n": [
+    [
+     "33/1203",
+     "orange plate: top hazard, bottom substance"
+    ],
+    [
+     "X",
+     "reacts with water"
+    ]
+   ],
+   "f": "Faced with smoke or an unknown liquid: stop, move away, call."
+  },
+  "FI-11": {
+   "t": "Crossing toll booth lanes",
+   "st": "Toll lanes",
+   "si": [
+    "PPE mandatory at the toll booth too",
+    "If there is an underpass use only that, holding the handrail",
+    "Telepass lane: press the button, wait for barrier closed, red lights and pedestrian green",
+    "Cross and close both gates within 20 seconds",
+    "Automatic or manual lane: barrier down, no vehicles, cross quickly looking where they come from"
+   ],
+   "no": [
+    "Do not open the gates without pressing the button: the siren goes off",
+    "System broken: do not cross, ask for the lane to be closed"
+   ],
+   "n": [
+    [
+     "20 s",
+     "to cross and close again"
+    ],
+    [
+     "30 km/h",
+     "limit on Telepass lanes"
+    ]
+   ],
+   "f": "At the toll booth cars don't expect a pedestrian: wait for green."
+  },
+  "FI-12": {
+   "t": "Mowing and roadside work",
+   "st": "Verge, embankment and fences",
+   "si": [
+    "With guardrail and access from outside: enter from outside and still tell the Radio Room",
+    "Without guardrail or at asphalt edge: hard shoulder closure + mobile site + lookout colleague with whistle",
+    "Verge mowing: only at night with mobile closure of the traffic lane",
+    "Two extra vehicles: one between tractor and workers, one behind the workers",
+    "Carry fire extinguisher, first aid kit and water"
+   ],
+   "no": [
+    "Do not work on foot near the moving tractor",
+    "Do not underestimate the slope of the embankment"
+   ],
+   "n": [
+    [
+     "M.8 / M.27 / M.47",
+     "mobile closures for 2 / 3 / 4 lanes"
+    ],
+    [
+     "2",
+     "extra protection vehicles for hand finishing"
+    ]
+   ],
+   "f": "The tractor throws stones, traffic does not forgive: protect yourself from both."
+  },
+  "FI-13": {
+   "t": "Reading the layouts",
+   "st": "Traffic layouts: what to check before placing signs",
+   "si": [
+    "Before leaving, check the right layout: number of lanes, closed lane, site duration",
+    "Up to 2 days cones; over 2 days flexible delineators",
+    "Over 7 days: temporary yellow line and sign lights with solar panel",
+    "Approach signs every 120 m, limits stepping down to 60",
+    "Taper length: 108 m on traffic or overtaking lane, 50 m on the hard shoulder; cones every 12 m",
+    "Barrier after the taper and then every 500 m inside the closed lane"
+   ],
+   "no": [
+    "Do not change the layout yourself: if the site does not allow it, tell the supervisor and the Radio Room",
+    "Never put the taper after bends, hills or tunnel exits"
+   ],
+   "n": [
+    [
+     "120 m",
+     "between one sign and the next"
+    ],
+    [
+     "12 m",
+     "between cones in the work zone"
+    ],
+    [
+     "500 m",
+     "between one barrier and the next"
+    ]
+   ],
+   "f": "The layout is your map: follow it sign by sign."
+  }
  },
  "domande": {
-  "dpi01": ["What class must the high-visibility vest be on the road?", "Class 3", "Class 1", "Any class", "On roads with traffic, class 3 is required."],
-  "dpi02": ["Which PPE is always needed on the road?", "High visibility, safety shoes, helmet and glasses", "Only the vest", "Vest and cap", "The minimum PPE is four items: high visibility class 3, shoes, helmet, glasses."],
-  "dpi03": ["When are gloves also needed?", "When you load, unload or carry signs", "Only in winter", "Never", "Gloves are needed to handle signs and bags."],
-  "dpi04": ["The reflective strips on your vest are damaged. What do you do?", "I ask my supervisor for a replacement at once", "I use it anyway", "I cover it with my jacket", "Reflective strips make the worker visible from far away: damaged PPE is replaced."],
-  "dpi05": ["When do you check your PPE?", "Before leaving the base", "Only when there is an inspection", "At the end of the shift", "Before leaving you check you have your PPE and that it is intact."],
-  "dpi06": ["Who must supply and replace damaged PPE?", "The employer, when the worker reports it", "The worker buys it", "The client", "The employer supplies and replaces PPE; the worker uses it properly and reports problems."],
-  "dpi07": ["Can you get off the vehicle for a moment without the vest?", "No, never", "Yes, if it is for a few seconds", "Yes, in daytime", "You get off the vehicle only with high visibility already on."],
-  "dpi08": ["At the toll booth, is PPE needed to cross the lanes?", "Yes, it is mandatory", "No, not at the toll booth", "Only the helmet", "PPE is mandatory at toll lanes and station areas too."],
-  "dpi09": ["Why is high visibility so important?", "Because drivers see you from far away and have time to slow down", "Because it looks nice", "Because the client asks for it", "Being seen from far away gives the driver time to react."],
-  "dpi10": ["Besides basic PPE, what other PPE must you use?", "The PPE required by the DVR/POS for the job", "No other", "Whatever you prefer", "For each job, the PPE written in the safety documents (DVR, POS, PSC, DUVRI) also applies."],
-  "cri01": ["What do you do before entering the motorway to set up a site?", "I call the Radio Room and wait for the go-ahead", "I enter and call later", "There is no need to call", "Without the Radio Room go-ahead you do not start."],
-  "cri02": ["Can you start placing signs without the Radio Room go-ahead?", "No, it is forbidden", "Yes, if there is little traffic", "Yes, if the site is short", "Without the go-ahead it is strictly forbidden to place or remove signs."],
-  "cri03": ["What must you tell the Radio Room first?", "Who you are and where you are: motorway, carriageway, kilometre", "Your phone number", "What time it is", "The exact position makes it possible to warn others and send help."],
-  "cri04": ["When do you inform the Radio Room during a site?", "Before entering, before placing, at end of placing, before removing and at end of removal", "Only at the start", "Only if there is an accident", "Every phase must be reported: this way the panels warn drivers."],
-  "cri05": ["The radio and phone are not working and there is an emergency. What do you do?", "I use the SOS column", "I wait for the signal to come back", "I leave it", "The SOS column connects to the Radio Room."],
-  "cri06": ["What number do you call for a medical emergency?", "112", "113 only", "My boss's number", "112 is the single emergency number: police, carabinieri, fire brigade and ambulance."],
-  "cri07": ["You see an accident. What do you tell the Radio Room?", "Type of event, lane blocked, vehicles, injured, who is already there", "Only that there is an accident", "Nothing, call the Police", "The more information you give, the better the Radio Room organises help."],
-  "cri08": ["The site is not removed at the planned time. What do you do?", "I tell the Radio Room at once, say how long it will take and ask for an extension", "I leave it and go away", "I say nothing", "Every delay in removal must be reported and authorised."],
-  "cri09": ["At the end of removal, what do you confirm to the Radio Room?", "That everything is removed and the road is clear, with no objects", "Only that you are leaving", "Nothing", "You confirm full removal and clean-up: no object must remain on the carriageway."],
-  "cri10": ["You want to change the layout of the site. Do you need authorisation?", "Yes, from the Radio Room", "No", "Only from a colleague", "Any change to what was agreed must be authorised by the Radio Room."],
-  "mezzo01": ["Where can you stop the vehicle to work?", "In a lay-by or on the hard shoulder, inside the solid line", "In the traffic lane", "Anywhere", "Stopping in the traffic lanes is forbidden, except in emergencies."],
-  "mezzo02": ["Where must you NOT stop?", "Near bends, hills and tunnel exits", "In a lay-by", "On a clearly visible straight", "You must be seen from far away: no bends, hills or tunnels."],
-  "mezzo03": ["On which side do you get off the vehicle?", "On the right side, watching the traffic", "On the left side", "Whichever is easier", "The right side is not exposed to traffic."],
-  "mezzo04": ["How do you turn the wheels when the vehicle is stopped?", "Towards the guardrail, the outer edge", "Straight", "Towards the carriageway", "If the vehicle is hit, it goes towards the edge and not into the carriageway."],
-  "mezzo05": ["What do you switch on when you stop?", "Beacon, hazard lights and light panel", "Only the side lights", "Nothing, in daytime", "All warning devices must be switched on."],
-  "mezzo06": ["The stopped vehicle sticks out into the traffic lane. What do you do?", "A colleague flags from at least 200 m", "Nothing", "I turn on the radio", "Traffic must be warned from 200 m."],
-  "mezzo07": ["You stop on the hard shoulder for more than 20 minutes. What is needed?", "Roadworks sign, sign on the vehicle and cones", "Nothing more", "Only the hazard lights", "After 20 minutes the protection signs are placed."],
-  "mezzo08": ["What is the maximum length of a stop on the hard shoulder?", "3 hours", "All day", "10 minutes", "A stop on the hard shoulder must not exceed 3 hours."],
-  "mezzo09": ["When stopped to signal a queue, do you keep the seat belt on?", "Yes, always fastened", "No, not needed when stopped", "Only on the motorway", "The belt stays fastened when stopped too: a rear-end collision can come from behind."],
-  "mezzo10": ["Narrow hard shoulder: how do your colleagues get off?", "I pull over to the right with «keep left» on and they get off on the right", "They get off on the left", "I stop in the overtaking lane", "You always get off on the right side, pulled over as far as possible."],
-  "piedi01": ["How do you walk along the hard shoulder?", "On the right edge, in single file, facing oncoming vehicles", "In the middle of the lane", "With your back to the traffic", "You must always see who is coming."],
-  "piedi02": ["How far ahead of the following vehicle do you stay?", "At least 50 m", "Right next to the vehicle", "10 m", "The following vehicle must stay at least 50 m behind."],
-  "piedi03": ["Can you walk on the motorway at night or in fog?", "No, except in real emergencies", "Yes, with a torch", "Yes, if you are quick", "At night, in fog or snow you do not move on foot."],
-  "piedi04": ["How do you cross the carriageway?", "One at a time, straight across, fast, without stopping", "As a group", "Diagonally", "One at a time, the shortest route, no stopping."],
-  "piedi05": ["At least how many people are needed for a crossing?", "Two: one crosses, the other flags and watches", "One is enough", "Five", "Crossing is allowed only if the team has at least two workers."],
-  "piedi06": ["Can you cross carrying a sign and a bag together?", "No, never two objects", "Yes, it is quicker", "Yes, if they are light", "With both hands full you cannot react."],
-  "piedi07": ["4-lane carriageway: how do you cross?", "I wait for the Police (safety car) or the second team with signs", "I cross when I can", "I run", "On 4 lanes or without a hard shoulder you cross only with traffic slowed or stopped."],
-  "piedi08": ["Where must you not cross?", "After bends, hills or in a tunnel", "On a straight", "Where you can see well", "Cross only where you can see far and be seen."],
-  "piedi09": ["What do you need to walk and cross on the motorway?", "The manoeuvre authorisation card", "Nothing", "Only the vest", "Manoeuvres in derogation of the Highway Code require the authorisation card."],
-  "piedi10": ["During the crossing, where do you look?", "Always towards the oncoming traffic", "At the phone", "At your colleague", "Your eyes always stay on the flow of traffic."],
-  "bandiera01": ["How do you move the flag?", "At waist height, slow and horizontal", "Above your head, fast", "Vertically", "Slow, steady, horizontal movement."],
-  "bandiera02": ["How far from the hazard do you stand to flag?", "At least 200 m before", "10 m", "After the hazard", "The driver must have room to slow down."],
-  "bandiera03": ["Which spot do you choose to flag?", "Clearly visible and with an escape route", "Behind a bend", "In the middle of the lane", "You must be seen and be able to escape if a vehicle skids."],
-  "bandiera04": ["Flagging lasts more than 15-20 minutes. What is needed?", "An arrow light board at about 80 m", "Nothing", "A second flag", "For long jobs the flagger is protected with the arrow light board."],
-  "bandiera05": ["At night, what do you use to flag?", "The LED safety lamp", "The normal flag", "The phone", "At night, light devices are used."],
-  "bandiera06": ["You have been flagging for a long time and you are tired. What do you do?", "I ask a colleague to take over", "I sit down", "I carry on", "Flaggers take turns so as not to lose attention."],
-  "bandiera07": ["The colleague you must warn cannot see you. How do you communicate?", "By radio", "By shouting", "With the horn", "If there is no visual contact, radio or phone is used."],
-  "bandiera08": ["Which way do you face while flagging?", "Towards the oncoming traffic", "Towards the site", "With your back turned", "You must see the vehicles coming."],
-  "bandiera09": ["There is a queue and the vehicle has no light panel. What do you do?", "I signal the queue by flagging", "Nothing", "I leave", "Without a panel, the queue is signalled with the flag."],
-  "bandiera10": ["When advance warning is finished, where do you go?", "As soon as possible behind the signs, out of the traffic", "I stay in the lane", "I walk back in the middle of the road", "Advance warning must last as little as possible."],
-  "posa01": ["In what order are signs placed?", "In the order the driver meets them", "From the site backwards", "At random", "First the approach, then the position."],
-  "posa02": ["How do you carry a sign?", "One at a time, with two hands, reflective side towards the traffic", "Two at a time", "Under your arm", "One sign at a time, clearly visible."],
-  "posa03": ["On which side of your body do you carry the sign when placing?", "On the right side, to avoid the sail effect", "Above your head", "It doesn't matter", "The wind from vehicles can push the sign: hold it on the right side."],
-  "posa04": ["How are large signs carried?", "By two people, horizontally", "Alone", "Vertically", "Large signs are carried by two people, horizontal against the wind."],
-  "posa05": ["What do you ballast signs with?", "Only with the proper bags, on the stand", "With stones", "With whatever you find", "Other objects can become projectiles."],
-  "posa06": ["Where must the site head NOT be placed?", "After bends, hills or at a tunnel exit", "On a straight", "In a visible spot", "The site head must be seen from far away."],
-  "posa07": ["When do you place the last sign of the site head?", "When vehicles are already channelled into the free lane", "Straight away", "Never", "The last sign closes the lane: vehicles must already have moved over."],
-  "posa08": ["How are cones placed?", "I follow the vehicle on foot inside the closed area, taking cones from the back", "I walk beside the vehicle on the traffic side", "I throw them from the vehicle", "Never walk beside the vehicle on the traffic side."],
-  "posa09": ["At least how many workers are needed to close a traffic lane?", "4", "2", "1", "For placing on traffic lanes the minimum team is 4."],
-  "posa10": ["Visibility is below 100 m because of fog. Do you set up the site?", "No, it is forbidden", "Yes, with lights", "Yes, if you are quick", "With visibility below 100 m no work is done (except urgent jobs)."],
-  "rimozione01": ["In what order are signs removed?", "The reverse of placing, from the end of the site", "From the first sign", "At random", "You start from the end and go back towards the site head."],
-  "rimozione02": ["Where do you reverse to pick up signs?", "On the hard shoulder, keeping right, slowly", "In the traffic lane", "Against the traffic", "Reverse only on the hard shoulder, on the right, at low speed."],
-  "rimozione03": ["Driver reversing: you can no longer see your colleague on the ground. What do you do?", "I stop at once and check where they are", "I carry on slowly", "I sound the horn and carry on", "Without visual contact the vehicle stops."],
-  "rimozione04": ["How does the driver see the worker on the ground?", "With mirrors or a rear camera", "There is no need to see them", "With the phone", "Visual contact must be continuous."],
-  "rimozione05": ["The reversing beeper is not working. What do you do?", "I report it: the vehicle is not used until repaired", "I use the vehicle anyway", "I switch it off", "Vehicles of 35 q and over without an acoustic signal cannot be used."],
-  "rimozione06": ["During removal, who protects the team?", "A flagger at 200 m and the support vehicle", "Nobody", "Only the cones", "Advance warning is needed during removal too."],
-  "rimozione07": ["After removal, what do you check?", "That no object is left on the road", "Nothing", "Only the cones", "Forgotten objects are a danger for drivers."],
-  "rimozione08": ["When do you remove temporary signs?", "As soon as the reasons that made them necessary end", "The next day", "Whenever you like", "Temporary signs must not stay without a reason."],
-  "rimozione09": ["When you reach the site head during removal, where does the vehicle go?", "Onto the hard shoulder before picking up the site head signs", "It stays in the overtaking lane", "It leaves", "The vehicle moves onto the hard shoulder, then the signs are picked up."],
-  "rimozione10": ["To remove signs on the left edge, how do you cross?", "With the same rules: one at a time, with a colleague flagging", "Running as a group", "Without checking", "The crossing rules also apply during removal."],
-  "protezione01": ["During placing, what is the minimum weight of the support vehicle?", "At least 35 quintals", "A car is enough", "10 quintals", "The support vehicle must be at least 35 q."],
-  "protezione02": ["What does the support vehicle have?", "A 90x90 «keep left/right» sign and lights on", "Nothing", "Only the radio", "It must be clearly signalled for the whole placing."],
-  "protezione03": ["Mode A: how far behind the team does the support vehicle follow?", "About 100 m", "1 km", "Right behind", "In mode A the vehicle follows at about 100 m (50 m for the hard shoulder only)."],
-  "protezione04": ["Mode A: where is the flagger?", "About 100 m ahead of the support vehicle", "Behind the team", "On the vehicle", "The flagger is about 100 m ahead of the support vehicle."],
-  "protezione05": ["Mode B: where does the support vehicle stop?", "On the hard shoulder, about 200 m before the first flashing lights", "Inside the site", "In the traffic lane", "In mode B the vehicle stays still 200 m before."],
-  "protezione06": ["You are repairing a pothole on the carriageway. What do you work behind?", "A ballasted vehicle of at least 180 q, with beacons", "A van", "Nothing", "For spot work a heavy protection vehicle is needed."],
-  "protezione07": ["Where do you park the vehicles after placing?", "Inside the closed area, protecting the workers", "Outside the site on the hard shoulder", "Anywhere", "The vehicles act as a shield for the workers."],
-  "protezione08": ["What does the vehicle's light panel show during placing and removal?", "«Roadworks» or «men at work»", "Nothing", "Advertising", "The panel warns oncoming drivers."],
-  "protezione09": ["Which vehicles must have a rear camera?", "Those of 3.5 t and over used for placing and removal", "None", "Only cars", "The camera helps to see the worker when reversing."],
-  "protezione10": ["Where do you work in relation to the protection vehicle?", "Behind it, downstream of the vehicle", "In front of the vehicle", "Beside it on the traffic side", "The vehicle must be between you and the traffic."],
-  "notte01": ["At night, what do you add to signs just placed?", "Yellow flashing lights", "Nothing", "A white cloth", "At night signs must be reinforced with lights."],
-  "notte02": ["How do you light the work area at night?", "I light workers and vehicles without dazzling the traffic", "I point the lights at the cars", "I work in the dark", "The light must not blind oncoming drivers."],
-  "notte03": ["Site lasting over 7 days: how are the sign lights powered?", "With solar panels", "No lights are needed", "With candles", "The rules require solar panels so signs are not left in the dark."],
-  "notte04": ["Fog comes and visibility drops below 100 m. What do you do?", "I stop work and remove the site", "I carry on", "I switch on the headlights", "With less than 100 m of visibility work is stopped."],
-  "notte05": ["At night can you walk on the motorway to reach a sign?", "No, except in an emergency", "Yes", "Yes, with a torch", "At night you do not move on foot."],
-  "notte06": ["At night, what light does the first danger sign have?", "A steady red light", "None", "A green light", "At night the first danger sign has a steady red light."],
-  "notte07": ["Night mowing: what must the vehicles have?", "Adequate lighting", "Nothing special", "Music", "At night vehicles must be well lit."],
-  "notte08": ["Heavy rain, poor visibility: can you place signs?", "No, if visibility is below 100 m", "Yes, always", "Yes, with an umbrella", "The ban applies to fog, snow and rain below 100 m visibility."],
-  "notte09": ["Does site lighting allow you to place fewer signs?", "No, the signs stay complete", "Yes", "Only at night", "Lighting adds safety but does not replace signs."],
-  "notte10": ["At night, whoever works on the ground must be…", "Well lit and visible", "In the dark so as not to disturb", "In the vehicle", "The light beam must mainly light workers and work vehicles."],
-  "galleria01": ["Where can you stop in a tunnel (not in an emergency)?", "Inside a site, in a lay-by or on the hard shoulder", "Wherever you want", "In the traffic lane", "In a tunnel you stop only in protected areas."],
-  "galleria02": ["How do you walk in a tunnel?", "In single file, with a yellow flashing lamp", "In the dark", "Side by side as a group", "The first (against traffic) or the last (same direction) holds the yellow lamp."],
-  "galleria03": ["Where does the flagger stand for a tunnel?", "Before the entrance", "Inside the tunnel", "At the exit", "Flagging is done before entering the tunnel."],
-  "galleria04": ["A fire is reported in a tunnel. What do you do?", "I do not enter, I tell the Radio Room and give advance warning", "I go in to look", "I leave", "With smoke or fire in a tunnel you do not enter."],
-  "galleria05": ["You are in a tunnel and see smoke. What do you do?", "I stop, get off on the side away from the traffic and walk out following the signs", "I speed up", "I stay in the vehicle", "You walk out following the evacuation signs."],
-  "galleria06": ["Orange plate with 33 on top and 1203 below. What does it mean?", "Top the hazard (highly flammable liquid), bottom the substance (petrol)", "The number plate", "The weight", "Hazard number (Kemler) on top, UN number of the substance below."],
-  "galleria07": ["The hazard number starts with X. What does it mean?", "The substance reacts with water: no water", "That it is harmless", "That it is empty", "The X indicates a dangerous reaction with water."],
-  "galleria08": ["A lorry with dangerous goods is leaking liquid. Where do you stand?", "Far away and upwind", "Close to check", "Downwind", "Far from the danger and with the wind behind you."],
-  "galleria09": ["Site near a viaduct: where does the site head go?", "Before the viaduct, if possible", "In the middle of the viaduct", "After the viaduct", "Site heads go before the viaduct."],
-  "galleria10": ["Can carriageway crossovers be done in a tunnel?", "No", "Yes", "Only at night", "Carriageway crossovers are not allowed in tunnels."],
-  "piste01": ["The toll booth has an underpass. How do you reach the island?", "Only through the underpass, holding the handrail", "Across the lanes", "However I like", "If there is a tunnel you use only that."],
-  "piste02": ["Telepass lane: what is the first step to cross?", "Press the crossing request button", "Climb over the gates", "Run", "The button starts the lane closing sequence."],
-  "piste03": ["Telepass lane: when do you open the gates?", "After barrier closed, red lights and pedestrian green", "Straight away", "When a car passes", "You must wait for the whole safety sequence."],
-  "piste04": ["Within how long do you cross and close the gates again?", "20 seconds", "5 minutes", "There is no limit", "You must cross and press the button on the arrival side within 20 s."],
-  "piste05": ["You open a gate without pressing the button. What happens?", "The siren goes off and the safety sequence starts", "Nothing", "The barrier opens", "The system signals the unrequested opening."],
-  "piste06": ["Automatic or manual lane: when do you cross?", "With the barrier down and no moving vehicles", "Always", "When there is a queue", "Check that no vehicle is moving forward."],
-  "piste07": ["The gates are broken. What do you do?", "I ask the control post to close the lane and wait", "I cross anyway", "I climb over", "In case of a fault you ask for the lane to be closed remotely."],
-  "piste08": ["After crossing with the lane closed remotely, what do you do?", "I ask by phone for the lane to be reopened", "Nothing", "I reopen it myself", "The lane is reopened on request."],
-  "piste09": ["Who must a lane malfunction be reported to?", "To the supervisor", "To nobody", "To the drivers", "The supervisor takes action to solve it."],
-  "piste10": ["While crossing a lane, where do you look?", "In the direction vehicles are coming from", "At the phone", "Straight ahead", "Always check the direction of travel."],
-  "banchina01": ["There is a guardrail and you can enter from outside. How do you get in?", "From outside, without signs, but I tell the Radio Room", "From the hard shoulder", "Climbing over on the motorway", "Getting in from outside avoids exposure to traffic; the Radio Room must still be told."],
-  "banchina02": ["You work at the asphalt edge without guardrail. What is needed?", "Hard shoulder closure, mobile site in the lane and a lookout colleague", "Nothing", "Only the vest", "Without physical protection you need closure, a mobile site and a lookout."],
-  "banchina03": ["What is the lookout colleague with the whistle for?", "To warn colleagues if a vehicle enters the lane", "To direct traffic", "Nothing", "The sound signal lets you take cover."],
-  "banchina04": ["When is verge mowing done on busy sections?", "At night with mobile closure of the traffic lane", "In daytime without a site", "When there is traffic", "On the busiest sections mowing is done at night."],
-  "banchina05": ["Hand finishing after mowing: where is the extra vehicle?", "One between the tractor and the workers, one behind the workers", "No extra vehicle", "Only in front", "The first protects from thrown stones, the second from vehicles veering off."],
-  "banchina06": ["Which mobile closure layout is used for 3 lanes?", "M.27", "M.8", "M.47", "M.8 for 2 lanes, M.27 for 3, M.47 for 4."],
-  "banchina07": ["You work beyond the guardrail far from the vehicle. What do you take with you?", "Fire extinguisher, first aid kit and water", "Nothing", "Only the phone", "Emergency equipment must be within reach."],
-  "banchina08": ["You stop in a lay-by to work beyond the guardrail. What do you do first?", "I close the lay-by with cones and a «keep left/right» arrow", "Nothing", "I leave the vehicle open", "The lay-by must be marked off before starting."],
-  "banchina09": ["You work on an embankment. What do you watch out for?", "The slope: risk of slipping or falling", "Nothing", "Only the traffic", "The slope of the embankment is a risk to assess."],
-  "banchina10": ["The tractor is mowing. Where must you not be?", "Near the moving tractor, where stones fly", "Behind the protection vehicle", "Outside the area", "The tractor can throw stones and debris."]
+  "dpi01": [
+   "What class must the high-visibility vest be on the road?",
+   "Class 3",
+   "Class 1",
+   "Any class",
+   "On roads with traffic, class 3 is required."
+  ],
+  "dpi02": [
+   "Which PPE is always needed on the road?",
+   "High visibility, safety shoes, helmet and glasses",
+   "Only the vest",
+   "Vest and cap",
+   "The minimum PPE is four items: high visibility class 3, shoes, helmet, glasses."
+  ],
+  "dpi03": [
+   "When are gloves also needed?",
+   "When you load, unload or carry signs",
+   "Only in winter",
+   "Never",
+   "Gloves are needed to handle signs and bags."
+  ],
+  "dpi04": [
+   "The reflective strips on your vest are damaged. What do you do?",
+   "I ask my supervisor for a replacement at once",
+   "I use it anyway",
+   "I cover it with my jacket",
+   "Reflective strips make the worker visible from far away: damaged PPE is replaced."
+  ],
+  "dpi05": [
+   "When do you check your PPE?",
+   "Before leaving the base",
+   "Only when there is an inspection",
+   "At the end of the shift",
+   "Before leaving you check you have your PPE and that it is intact."
+  ],
+  "dpi06": [
+   "Who must supply and replace damaged PPE?",
+   "The employer, when the worker reports it",
+   "The worker buys it",
+   "The client",
+   "The employer supplies and replaces PPE; the worker uses it properly and reports problems."
+  ],
+  "dpi07": [
+   "Can you get off the vehicle for a moment without the vest?",
+   "No, never",
+   "Yes, if it is for a few seconds",
+   "Yes, in daytime",
+   "You get off the vehicle only with high visibility already on."
+  ],
+  "dpi08": [
+   "At the toll booth, is PPE needed to cross the lanes?",
+   "Yes, it is mandatory",
+   "No, not at the toll booth",
+   "Only the helmet",
+   "PPE is mandatory at toll lanes and station areas too."
+  ],
+  "dpi09": [
+   "Why is high visibility so important?",
+   "Because drivers see you from far away and have time to slow down",
+   "Because it looks nice",
+   "Because the client asks for it",
+   "Being seen from far away gives the driver time to react."
+  ],
+  "dpi10": [
+   "Besides basic PPE, what other PPE must you use?",
+   "The PPE required by the DVR/POS for the job",
+   "No other",
+   "Whatever you prefer",
+   "For each job, the PPE written in the safety documents (DVR, POS, PSC, DUVRI) also applies."
+  ],
+  "cri01": [
+   "What do you do before entering the motorway to set up a site?",
+   "I call the Radio Room and wait for the go-ahead",
+   "I enter and call later",
+   "There is no need to call",
+   "Without the Radio Room go-ahead you do not start."
+  ],
+  "cri02": [
+   "Can you start placing signs without the Radio Room go-ahead?",
+   "No, it is forbidden",
+   "Yes, if there is little traffic",
+   "Yes, if the site is short",
+   "Without the go-ahead it is strictly forbidden to place or remove signs."
+  ],
+  "cri03": [
+   "What must you tell the Radio Room first?",
+   "Who you are and where you are: motorway, carriageway, kilometre",
+   "Your phone number",
+   "What time it is",
+   "The exact position makes it possible to warn others and send help."
+  ],
+  "cri04": [
+   "When do you inform the Radio Room during a site?",
+   "Before entering, before placing, at end of placing, before removing and at end of removal",
+   "Only at the start",
+   "Only if there is an accident",
+   "Every phase must be reported: this way the panels warn drivers."
+  ],
+  "cri05": [
+   "The radio and phone are not working and there is an emergency. What do you do?",
+   "I use the SOS column",
+   "I wait for the signal to come back",
+   "I leave it",
+   "The SOS column connects to the Radio Room."
+  ],
+  "cri06": [
+   "What number do you call for a medical emergency?",
+   "112",
+   "113 only",
+   "My boss's number",
+   "112 is the single emergency number: police, carabinieri, fire brigade and ambulance."
+  ],
+  "cri07": [
+   "You see an accident. What do you tell the Radio Room?",
+   "Type of event, lane blocked, vehicles, injured, who is already there",
+   "Only that there is an accident",
+   "Nothing, call the Police",
+   "The more information you give, the better the Radio Room organises help."
+  ],
+  "cri08": [
+   "The site is not removed at the planned time. What do you do?",
+   "I tell the Radio Room at once, say how long it will take and ask for an extension",
+   "I leave it and go away",
+   "I say nothing",
+   "Every delay in removal must be reported and authorised."
+  ],
+  "cri09": [
+   "At the end of removal, what do you confirm to the Radio Room?",
+   "That everything is removed and the road is clear, with no objects",
+   "Only that you are leaving",
+   "Nothing",
+   "You confirm full removal and clean-up: no object must remain on the carriageway."
+  ],
+  "cri10": [
+   "You want to change the layout of the site. Do you need authorisation?",
+   "Yes, from the Radio Room",
+   "No",
+   "Only from a colleague",
+   "Any change to what was agreed must be authorised by the Radio Room."
+  ],
+  "mezzo01": [
+   "Where can you stop the vehicle to work?",
+   "In a lay-by or on the hard shoulder, inside the solid line",
+   "In the traffic lane",
+   "Anywhere",
+   "Stopping in the traffic lanes is forbidden, except in emergencies."
+  ],
+  "mezzo02": [
+   "Where must you NOT stop?",
+   "Near bends, hills and tunnel exits",
+   "In a lay-by",
+   "On a clearly visible straight",
+   "You must be seen from far away: no bends, hills or tunnels."
+  ],
+  "mezzo03": [
+   "On which side do you get off the vehicle?",
+   "On the right side, watching the traffic",
+   "On the left side",
+   "Whichever is easier",
+   "The right side is not exposed to traffic."
+  ],
+  "mezzo04": [
+   "How do you turn the wheels when the vehicle is stopped?",
+   "Towards the guardrail, the outer edge",
+   "Straight",
+   "Towards the carriageway",
+   "If the vehicle is hit, it goes towards the edge and not into the carriageway."
+  ],
+  "mezzo05": [
+   "What do you switch on when you stop?",
+   "Beacon, hazard lights and light panel",
+   "Only the side lights",
+   "Nothing, in daytime",
+   "All warning devices must be switched on."
+  ],
+  "mezzo06": [
+   "The stopped vehicle sticks out into the traffic lane. What do you do?",
+   "A colleague flags from at least 200 m",
+   "Nothing",
+   "I turn on the radio",
+   "Traffic must be warned from 200 m."
+  ],
+  "mezzo07": [
+   "You stop on the hard shoulder for more than 20 minutes. What is needed?",
+   "Roadworks sign, sign on the vehicle and cones",
+   "Nothing more",
+   "Only the hazard lights",
+   "After 20 minutes the protection signs are placed."
+  ],
+  "mezzo08": [
+   "What is the maximum length of a stop on the hard shoulder?",
+   "3 hours",
+   "All day",
+   "10 minutes",
+   "A stop on the hard shoulder must not exceed 3 hours."
+  ],
+  "mezzo09": [
+   "When stopped to signal a queue, do you keep the seat belt on?",
+   "Yes, always fastened",
+   "No, not needed when stopped",
+   "Only on the motorway",
+   "The belt stays fastened when stopped too: a rear-end collision can come from behind."
+  ],
+  "mezzo10": [
+   "Narrow hard shoulder: how do your colleagues get off?",
+   "I pull over to the right with «keep left» on and they get off on the right",
+   "They get off on the left",
+   "I stop in the overtaking lane",
+   "You always get off on the right side, pulled over as far as possible."
+  ],
+  "piedi01": [
+   "How do you walk along the hard shoulder?",
+   "On the right edge, in single file, facing oncoming vehicles",
+   "In the middle of the lane",
+   "With your back to the traffic",
+   "You must always see who is coming."
+  ],
+  "piedi02": [
+   "How far ahead of the following vehicle do you stay?",
+   "At least 50 m",
+   "Right next to the vehicle",
+   "10 m",
+   "The following vehicle must stay at least 50 m behind."
+  ],
+  "piedi03": [
+   "Can you walk on the motorway at night or in fog?",
+   "No, except in real emergencies",
+   "Yes, with a torch",
+   "Yes, if you are quick",
+   "At night, in fog or snow you do not move on foot."
+  ],
+  "piedi04": [
+   "How do you cross the carriageway?",
+   "One at a time, straight across, fast, without stopping",
+   "As a group",
+   "Diagonally",
+   "One at a time, the shortest route, no stopping."
+  ],
+  "piedi05": [
+   "At least how many people are needed for a crossing?",
+   "Two: one crosses, the other flags and watches",
+   "One is enough",
+   "Five",
+   "Crossing is allowed only if the team has at least two workers."
+  ],
+  "piedi06": [
+   "Can you cross carrying a sign and a bag together?",
+   "No, never two objects",
+   "Yes, it is quicker",
+   "Yes, if they are light",
+   "With both hands full you cannot react."
+  ],
+  "piedi07": [
+   "4-lane carriageway: how do you cross?",
+   "I wait for the Police (safety car) or the second team with signs",
+   "I cross when I can",
+   "I run",
+   "On 4 lanes or without a hard shoulder you cross only with traffic slowed or stopped."
+  ],
+  "piedi08": [
+   "Where must you not cross?",
+   "After bends, hills or in a tunnel",
+   "On a straight",
+   "Where you can see well",
+   "Cross only where you can see far and be seen."
+  ],
+  "piedi09": [
+   "What do you need to walk and cross on the motorway?",
+   "The manoeuvre authorisation card",
+   "Nothing",
+   "Only the vest",
+   "Manoeuvres in derogation of the Highway Code require the authorisation card."
+  ],
+  "piedi10": [
+   "During the crossing, where do you look?",
+   "Always towards the oncoming traffic",
+   "At the phone",
+   "At your colleague",
+   "Your eyes always stay on the flow of traffic."
+  ],
+  "bandiera01": [
+   "How do you move the flag?",
+   "At waist height, slow and horizontal",
+   "Above your head, fast",
+   "Vertically",
+   "Slow, steady, horizontal movement."
+  ],
+  "bandiera02": [
+   "How far from the hazard do you stand to flag?",
+   "At least 200 m before",
+   "10 m",
+   "After the hazard",
+   "The driver must have room to slow down."
+  ],
+  "bandiera03": [
+   "Which spot do you choose to flag?",
+   "Clearly visible and with an escape route",
+   "Behind a bend",
+   "In the middle of the lane",
+   "You must be seen and be able to escape if a vehicle skids."
+  ],
+  "bandiera04": [
+   "Flagging lasts more than 15-20 minutes. What is needed?",
+   "An arrow light board at about 80 m",
+   "Nothing",
+   "A second flag",
+   "For long jobs the flagger is protected with the arrow light board."
+  ],
+  "bandiera05": [
+   "At night, what do you use to flag?",
+   "The LED safety lamp",
+   "The normal flag",
+   "The phone",
+   "At night, light devices are used."
+  ],
+  "bandiera06": [
+   "You have been flagging for a long time and you are tired. What do you do?",
+   "I ask a colleague to take over",
+   "I sit down",
+   "I carry on",
+   "Flaggers take turns so as not to lose attention."
+  ],
+  "bandiera07": [
+   "The colleague you must warn cannot see you. How do you communicate?",
+   "By radio",
+   "By shouting",
+   "With the horn",
+   "If there is no visual contact, radio or phone is used."
+  ],
+  "bandiera08": [
+   "Which way do you face while flagging?",
+   "Towards the oncoming traffic",
+   "Towards the site",
+   "With your back turned",
+   "You must see the vehicles coming."
+  ],
+  "bandiera09": [
+   "There is a queue and the vehicle has no light panel. What do you do?",
+   "I signal the queue by flagging",
+   "Nothing",
+   "I leave",
+   "Without a panel, the queue is signalled with the flag."
+  ],
+  "bandiera10": [
+   "When advance warning is finished, where do you go?",
+   "As soon as possible behind the signs, out of the traffic",
+   "I stay in the lane",
+   "I walk back in the middle of the road",
+   "Advance warning must last as little as possible."
+  ],
+  "posa01": [
+   "In what order are signs placed?",
+   "In the order the driver meets them",
+   "From the site backwards",
+   "At random",
+   "First the approach, then the position."
+  ],
+  "posa02": [
+   "How do you carry a sign?",
+   "One at a time, with two hands, reflective side towards the traffic",
+   "Two at a time",
+   "Under your arm",
+   "One sign at a time, clearly visible."
+  ],
+  "posa03": [
+   "On which side of your body do you carry the sign when placing?",
+   "On the right side, to avoid the sail effect",
+   "Above your head",
+   "It doesn't matter",
+   "The wind from vehicles can push the sign: hold it on the right side."
+  ],
+  "posa04": [
+   "How are large signs carried?",
+   "By two people, horizontally",
+   "Alone",
+   "Vertically",
+   "Large signs are carried by two people, horizontal against the wind."
+  ],
+  "posa05": [
+   "What do you ballast signs with?",
+   "Only with the proper bags, on the stand",
+   "With stones",
+   "With whatever you find",
+   "Other objects can become projectiles."
+  ],
+  "posa06": [
+   "Where must the site head NOT be placed?",
+   "After bends, hills or at a tunnel exit",
+   "On a straight",
+   "In a visible spot",
+   "The site head must be seen from far away."
+  ],
+  "posa07": [
+   "When do you place the last sign of the site head?",
+   "When vehicles are already channelled into the free lane",
+   "Straight away",
+   "Never",
+   "The last sign closes the lane: vehicles must already have moved over."
+  ],
+  "posa08": [
+   "How are cones placed?",
+   "I follow the vehicle on foot inside the closed area, taking cones from the back",
+   "I walk beside the vehicle on the traffic side",
+   "I throw them from the vehicle",
+   "Never walk beside the vehicle on the traffic side."
+  ],
+  "posa09": [
+   "At least how many workers are needed to close a traffic lane?",
+   "4",
+   "2",
+   "1",
+   "For placing on traffic lanes the minimum team is 4."
+  ],
+  "posa10": [
+   "Visibility is below 100 m because of fog. Do you set up the site?",
+   "No, it is forbidden",
+   "Yes, with lights",
+   "Yes, if you are quick",
+   "With visibility below 100 m no work is done (except urgent jobs)."
+  ],
+  "rimozione01": [
+   "In what order are signs removed?",
+   "The reverse of placing, from the end of the site",
+   "From the first sign",
+   "At random",
+   "You start from the end and go back towards the site head."
+  ],
+  "rimozione02": [
+   "Where do you reverse to pick up signs?",
+   "On the hard shoulder, keeping right, slowly",
+   "In the traffic lane",
+   "Against the traffic",
+   "Reverse only on the hard shoulder, on the right, at low speed."
+  ],
+  "rimozione03": [
+   "Driver reversing: you can no longer see your colleague on the ground. What do you do?",
+   "I stop at once and check where they are",
+   "I carry on slowly",
+   "I sound the horn and carry on",
+   "Without visual contact the vehicle stops."
+  ],
+  "rimozione04": [
+   "How does the driver see the worker on the ground?",
+   "With mirrors or a rear camera",
+   "There is no need to see them",
+   "With the phone",
+   "Visual contact must be continuous."
+  ],
+  "rimozione05": [
+   "The reversing beeper is not working. What do you do?",
+   "I report it: the vehicle is not used until repaired",
+   "I use the vehicle anyway",
+   "I switch it off",
+   "Vehicles of 35 q and over without an acoustic signal cannot be used."
+  ],
+  "rimozione06": [
+   "During removal, who protects the team?",
+   "A flagger at 200 m and the support vehicle",
+   "Nobody",
+   "Only the cones",
+   "Advance warning is needed during removal too."
+  ],
+  "rimozione07": [
+   "After removal, what do you check?",
+   "That no object is left on the road",
+   "Nothing",
+   "Only the cones",
+   "Forgotten objects are a danger for drivers."
+  ],
+  "rimozione08": [
+   "When do you remove temporary signs?",
+   "As soon as the reasons that made them necessary end",
+   "The next day",
+   "Whenever you like",
+   "Temporary signs must not stay without a reason."
+  ],
+  "rimozione09": [
+   "When you reach the site head during removal, where does the vehicle go?",
+   "Onto the hard shoulder before picking up the site head signs",
+   "It stays in the overtaking lane",
+   "It leaves",
+   "The vehicle moves onto the hard shoulder, then the signs are picked up."
+  ],
+  "rimozione10": [
+   "To remove signs on the left edge, how do you cross?",
+   "With the same rules: one at a time, with a colleague flagging",
+   "Running as a group",
+   "Without checking",
+   "The crossing rules also apply during removal."
+  ],
+  "protezione01": [
+   "During placing, what is the minimum weight of the support vehicle?",
+   "At least 35 quintals",
+   "A car is enough",
+   "10 quintals",
+   "The support vehicle must be at least 35 q."
+  ],
+  "protezione02": [
+   "What does the support vehicle have?",
+   "A 90x90 «keep left/right» sign and lights on",
+   "Nothing",
+   "Only the radio",
+   "It must be clearly signalled for the whole placing."
+  ],
+  "protezione03": [
+   "Mode A: how far behind the team does the support vehicle follow?",
+   "About 100 m",
+   "1 km",
+   "Right behind",
+   "In mode A the vehicle follows at about 100 m (50 m for the hard shoulder only)."
+  ],
+  "protezione04": [
+   "Mode A: where is the flagger?",
+   "About 100 m ahead of the support vehicle",
+   "Behind the team",
+   "On the vehicle",
+   "The flagger is about 100 m ahead of the support vehicle."
+  ],
+  "protezione05": [
+   "Mode B: where does the support vehicle stop?",
+   "On the hard shoulder, about 200 m before the first flashing lights",
+   "Inside the site",
+   "In the traffic lane",
+   "In mode B the vehicle stays still 200 m before."
+  ],
+  "protezione06": [
+   "You are repairing a pothole on the carriageway. What do you work behind?",
+   "A ballasted vehicle of at least 180 q, with beacons",
+   "A van",
+   "Nothing",
+   "For spot work a heavy protection vehicle is needed."
+  ],
+  "protezione07": [
+   "Where do you park the vehicles after placing?",
+   "Inside the closed area, protecting the workers",
+   "Outside the site on the hard shoulder",
+   "Anywhere",
+   "The vehicles act as a shield for the workers."
+  ],
+  "protezione08": [
+   "What does the vehicle's light panel show during placing and removal?",
+   "«Roadworks» or «men at work»",
+   "Nothing",
+   "Advertising",
+   "The panel warns oncoming drivers."
+  ],
+  "protezione09": [
+   "Which vehicles must have a rear camera?",
+   "Those of 3.5 t and over used for placing and removal",
+   "None",
+   "Only cars",
+   "The camera helps to see the worker when reversing."
+  ],
+  "protezione10": [
+   "Where do you work in relation to the protection vehicle?",
+   "Behind it, downstream of the vehicle",
+   "In front of the vehicle",
+   "Beside it on the traffic side",
+   "The vehicle must be between you and the traffic."
+  ],
+  "notte01": [
+   "At night, what do you add to signs just placed?",
+   "Yellow flashing lights",
+   "Nothing",
+   "A white cloth",
+   "At night signs must be reinforced with lights."
+  ],
+  "notte02": [
+   "How do you light the work area at night?",
+   "I light workers and vehicles without dazzling the traffic",
+   "I point the lights at the cars",
+   "I work in the dark",
+   "The light must not blind oncoming drivers."
+  ],
+  "notte03": [
+   "Site lasting over 7 days: how are the sign lights powered?",
+   "With solar panels",
+   "No lights are needed",
+   "With candles",
+   "The rules require solar panels so signs are not left in the dark."
+  ],
+  "notte04": [
+   "Fog comes and visibility drops below 100 m. What do you do?",
+   "I stop work and remove the site",
+   "I carry on",
+   "I switch on the headlights",
+   "With less than 100 m of visibility work is stopped."
+  ],
+  "notte05": [
+   "At night can you walk on the motorway to reach a sign?",
+   "No, except in an emergency",
+   "Yes",
+   "Yes, with a torch",
+   "At night you do not move on foot."
+  ],
+  "notte06": [
+   "At night, what light does the first danger sign have?",
+   "A steady red light",
+   "None",
+   "A green light",
+   "At night the first danger sign has a steady red light."
+  ],
+  "notte07": [
+   "Night mowing: what must the vehicles have?",
+   "Adequate lighting",
+   "Nothing special",
+   "Music",
+   "At night vehicles must be well lit."
+  ],
+  "notte08": [
+   "Heavy rain, poor visibility: can you place signs?",
+   "No, if visibility is below 100 m",
+   "Yes, always",
+   "Yes, with an umbrella",
+   "The ban applies to fog, snow and rain below 100 m visibility."
+  ],
+  "notte09": [
+   "Does site lighting allow you to place fewer signs?",
+   "No, the signs stay complete",
+   "Yes",
+   "Only at night",
+   "Lighting adds safety but does not replace signs."
+  ],
+  "notte10": [
+   "At night, whoever works on the ground must be…",
+   "Well lit and visible",
+   "In the dark so as not to disturb",
+   "In the vehicle",
+   "The light beam must mainly light workers and work vehicles."
+  ],
+  "galleria01": [
+   "Where can you stop in a tunnel (not in an emergency)?",
+   "Inside a site, in a lay-by or on the hard shoulder",
+   "Wherever you want",
+   "In the traffic lane",
+   "In a tunnel you stop only in protected areas."
+  ],
+  "galleria02": [
+   "How do you walk in a tunnel?",
+   "In single file, with a yellow flashing lamp",
+   "In the dark",
+   "Side by side as a group",
+   "The first (against traffic) or the last (same direction) holds the yellow lamp."
+  ],
+  "galleria03": [
+   "Where does the flagger stand for a tunnel?",
+   "Before the entrance",
+   "Inside the tunnel",
+   "At the exit",
+   "Flagging is done before entering the tunnel."
+  ],
+  "galleria04": [
+   "A fire is reported in a tunnel. What do you do?",
+   "I do not enter, I tell the Radio Room and give advance warning",
+   "I go in to look",
+   "I leave",
+   "With smoke or fire in a tunnel you do not enter."
+  ],
+  "galleria05": [
+   "You are in a tunnel and see smoke. What do you do?",
+   "I stop, get off on the side away from the traffic and walk out following the signs",
+   "I speed up",
+   "I stay in the vehicle",
+   "You walk out following the evacuation signs."
+  ],
+  "galleria06": [
+   "Orange plate with 33 on top and 1203 below. What does it mean?",
+   "Top the hazard (highly flammable liquid), bottom the substance (petrol)",
+   "The number plate",
+   "The weight",
+   "Hazard number (Kemler) on top, UN number of the substance below."
+  ],
+  "galleria07": [
+   "The hazard number starts with X. What does it mean?",
+   "The substance reacts with water: no water",
+   "That it is harmless",
+   "That it is empty",
+   "The X indicates a dangerous reaction with water."
+  ],
+  "galleria08": [
+   "A lorry with dangerous goods is leaking liquid. Where do you stand?",
+   "Far away and upwind",
+   "Close to check",
+   "Downwind",
+   "Far from the danger and with the wind behind you."
+  ],
+  "galleria09": [
+   "Site near a viaduct: where does the site head go?",
+   "Before the viaduct, if possible",
+   "In the middle of the viaduct",
+   "After the viaduct",
+   "Site heads go before the viaduct."
+  ],
+  "galleria10": [
+   "Can carriageway crossovers be done in a tunnel?",
+   "No",
+   "Yes",
+   "Only at night",
+   "Carriageway crossovers are not allowed in tunnels."
+  ],
+  "piste01": [
+   "The toll booth has an underpass. How do you reach the island?",
+   "Only through the underpass, holding the handrail",
+   "Across the lanes",
+   "However I like",
+   "If there is a tunnel you use only that."
+  ],
+  "piste02": [
+   "Telepass lane: what is the first step to cross?",
+   "Press the crossing request button",
+   "Climb over the gates",
+   "Run",
+   "The button starts the lane closing sequence."
+  ],
+  "piste03": [
+   "Telepass lane: when do you open the gates?",
+   "After barrier closed, red lights and pedestrian green",
+   "Straight away",
+   "When a car passes",
+   "You must wait for the whole safety sequence."
+  ],
+  "piste04": [
+   "Within how long do you cross and close the gates again?",
+   "20 seconds",
+   "5 minutes",
+   "There is no limit",
+   "You must cross and press the button on the arrival side within 20 s."
+  ],
+  "piste05": [
+   "You open a gate without pressing the button. What happens?",
+   "The siren goes off and the safety sequence starts",
+   "Nothing",
+   "The barrier opens",
+   "The system signals the unrequested opening."
+  ],
+  "piste06": [
+   "Automatic or manual lane: when do you cross?",
+   "With the barrier down and no moving vehicles",
+   "Always",
+   "When there is a queue",
+   "Check that no vehicle is moving forward."
+  ],
+  "piste07": [
+   "The gates are broken. What do you do?",
+   "I ask the control post to close the lane and wait",
+   "I cross anyway",
+   "I climb over",
+   "In case of a fault you ask for the lane to be closed remotely."
+  ],
+  "piste08": [
+   "After crossing with the lane closed remotely, what do you do?",
+   "I ask by phone for the lane to be reopened",
+   "Nothing",
+   "I reopen it myself",
+   "The lane is reopened on request."
+  ],
+  "piste09": [
+   "Who must a lane malfunction be reported to?",
+   "To the supervisor",
+   "To nobody",
+   "To the drivers",
+   "The supervisor takes action to solve it."
+  ],
+  "piste10": [
+   "While crossing a lane, where do you look?",
+   "In the direction vehicles are coming from",
+   "At the phone",
+   "Straight ahead",
+   "Always check the direction of travel."
+  ],
+  "banchina01": [
+   "There is a guardrail and you can enter from outside. How do you get in?",
+   "From outside, without signs, but I tell the Radio Room",
+   "From the hard shoulder",
+   "Climbing over on the motorway",
+   "Getting in from outside avoids exposure to traffic; the Radio Room must still be told."
+  ],
+  "banchina02": [
+   "You work at the asphalt edge without guardrail. What is needed?",
+   "Hard shoulder closure, mobile site in the lane and a lookout colleague",
+   "Nothing",
+   "Only the vest",
+   "Without physical protection you need closure, a mobile site and a lookout."
+  ],
+  "banchina03": [
+   "What is the lookout colleague with the whistle for?",
+   "To warn colleagues if a vehicle enters the lane",
+   "To direct traffic",
+   "Nothing",
+   "The sound signal lets you take cover."
+  ],
+  "banchina04": [
+   "When is verge mowing done on busy sections?",
+   "At night with mobile closure of the traffic lane",
+   "In daytime without a site",
+   "When there is traffic",
+   "On the busiest sections mowing is done at night."
+  ],
+  "banchina05": [
+   "Hand finishing after mowing: where is the extra vehicle?",
+   "One between the tractor and the workers, one behind the workers",
+   "No extra vehicle",
+   "Only in front",
+   "The first protects from thrown stones, the second from vehicles veering off."
+  ],
+  "banchina06": [
+   "Which mobile closure layout is used for 3 lanes?",
+   "M.27",
+   "M.8",
+   "M.47",
+   "M.8 for 2 lanes, M.27 for 3, M.47 for 4."
+  ],
+  "banchina07": [
+   "You work beyond the guardrail far from the vehicle. What do you take with you?",
+   "Fire extinguisher, first aid kit and water",
+   "Nothing",
+   "Only the phone",
+   "Emergency equipment must be within reach."
+  ],
+  "banchina08": [
+   "You stop in a lay-by to work beyond the guardrail. What do you do first?",
+   "I close the lay-by with cones and a «keep left/right» arrow",
+   "Nothing",
+   "I leave the vehicle open",
+   "The lay-by must be marked off before starting."
+  ],
+  "banchina09": [
+   "You work on an embankment. What do you watch out for?",
+   "The slope: risk of slipping or falling",
+   "Nothing",
+   "Only the traffic",
+   "The slope of the embankment is a risk to assess."
+  ],
+  "banchina10": [
+   "The tractor is mowing. Where must you not be?",
+   "Near the moving tractor, where stones fly",
+   "Behind the protection vehicle",
+   "Outside the area",
+   "The tractor can throw stones and debris."
+  ],
+  "schemi01": [
+   "Look at the layout: which lane is closed?",
+   "The traffic (right) lane",
+   "The overtaking lane",
+   "The hard shoulder",
+   "The blue arrows of the taper move traffic to the left: the traffic lane is closed (layout F.2)."
+  ],
+  "schemi02": [
+   "Look at the layout: which lane is closed?",
+   "The overtaking lane",
+   "The traffic (right) lane",
+   "The hard shoulder",
+   "The arrows of the taper move traffic to the right: the overtaking lane is closed (layout F.3)."
+  ],
+  "schemi03": [
+   "Look at the layout: which lane is closed?",
+   "The hard shoulder",
+   "The traffic (right) lane",
+   "The overtaking lane",
+   "The line of cones closes only the hard shoulder; both lanes stay open (layout F.1)."
+  ],
+  "schemi04": [
+   "In the layout, how far apart are the cones along the closed lane after the taper?",
+   "12 m",
+   "50 m",
+   "120 m",
+   "In the work zone cones or delineators are every 12 m."
+  ],
+  "schemi05": [
+   "In the layout, how often is the barrier repeated inside the closed lane?",
+   "Every 500 m",
+   "Every 120 m",
+   "Only one, after the taper",
+   "The barrier goes after the taper and is repeated every 500 m in the closed lane, on the traffic side."
+  ],
+  "schemi06": [
+   "The site in this layout lasts 5 days. What do you use instead of cones?",
+   "Flexible delineators",
+   "Taller cones",
+   "Barriers every 12 m",
+   "Up to 2 days cones are used, over 2 days flexible delineators."
+  ],
+  "schemi07": [
+   "When is the temporary yellow road marking of this layout added?",
+   "For works lasting more than 7 days",
+   "For works lasting more than 2 days",
+   "Only for night sites",
+   "The temporary yellow line is only for works over 7 days."
+  ],
+  "schemi08": [
+   "In the advance signing of this layout, how far apart are the signs?",
+   "120 m",
+   "36 m",
+   "500 m",
+   "Approach signs (works, limits, lanes) are every 120 m."
+  ],
+  "schemi09": [
+   "How long is the taper in this layout?",
+   "108 m",
+   "36 m",
+   "50 m",
+   "When closing the traffic or overtaking lane the taper is 108 m, with 36 m before and after."
+  ],
+  "schemi10": [
+   "Which speed limit do you find near the taper, together with the no-overtaking sign for heavy vehicles?",
+   "60 km/h",
+   "90 km/h",
+   "110 km/h",
+   "Limits step down (110, 90) to 60 km/h near the taper, with no overtaking for heavy vehicles."
+  ],
+  "schemi11": [
+   "In this layout, how long is the line of cones that closes the lane?",
+   "50 m",
+   "108 m",
+   "150 m",
+   "For the hard shoulder only the taper is 50 m; the works sign is 150 m before."
+  ],
+  "schemi12": [
+   "The limit on the section is 130 km/h. Which sequence of limits does a driver meet approaching the taper?",
+   "110, then 90, then 60",
+   "100, then 80, then 60",
+   "90, then 70, then 50",
+   "From a 130 limit the sequence is 110 → 90 → 60, one sign every 120 m."
+  ],
+  "schemi13": [
+   "In this sequence of limits, how far is one sign from the next?",
+   "120 m",
+   "60 m",
+   "250 m",
+   "Signs are every 120 m; the last lane sign is 60 m from the taper."
+  ],
+  "schemi14": [
+   "For which site duration is this reduction taper made?",
+   "Less than 2 days",
+   "From 2 to 7 days",
+   "More than 7 days",
+   "Cones in the taper: site up to 2 days."
+  ],
+  "schemi15": [
+   "For which site duration is this reduction taper made?",
+   "From 2 to 7 days",
+   "Less than 2 days",
+   "More than 7 days",
+   "Flexible delineators without yellow line: site between 2 and 7 days."
+  ],
+  "schemi16": [
+   "For which site duration is this reduction taper made?",
+   "More than 7 days",
+   "From 2 to 7 days",
+   "Less than 2 days",
+   "Flexible delineators and temporary yellow line: site over 7 days."
+  ],
+  "schemi17": [
+   "What type of taper is this?",
+   "A crossover taper: it moves traffic to the left, onto the other carriageway",
+   "A hard shoulder reduction taper",
+   "The end of the site",
+   "Red arrow delineators and keep-left sign: it is a crossover taper (also valid for return tapers)."
+  ],
+  "schemi18": [
+   "Mobile site: how far does the advance warning vehicle on the hard shoulder precede the first vehicle in the lane?",
+   "500 m",
+   "100 m",
+   "50 m",
+   "In layout M.8 the advance warning (fig. II 400) is 500 m before the first vehicle in the traffic lane."
+  ],
+  "schemi19": [
+   "Mobile site: what is the distance between the two vehicles in the traffic lane?",
+   "100 m",
+   "500 m",
+   "12 m",
+   "In layout M.8 the two vehicles with the mobile protection sign are 100 m apart."
+  ],
+  "schemi20": [
+   "In this mobile site, where is the vehicle with the advance warning panel (fig. II 400)?",
+   "On the hard shoulder",
+   "In the overtaking lane",
+   "In front of the workers, in the work zone",
+   "The advance warning travels on the hard shoulder, well before the closed lane."
+  ],
+  "schemi21": [
+   "Work on the hard shoulder with vehicles stopped or moving: how far is the advance warning vehicle?",
+   "250 m",
+   "500 m",
+   "50 m",
+   "In layout M.1 the advance warning is 250 m before the operating vehicle."
+  ],
+  "schemi22": [
+   "In layout M.1, what can replace the advance warning vehicle?",
+   "An automatic flagger with the «road works» panel, at 150 m",
+   "A cone with a flashing light",
+   "Nothing: the vehicle is always required",
+   "The layout allows an automatic flagger with the «road works» triangle 150 m from the start of the site."
+  ],
+  "schemi23": [
+   "Moving site: when can you leave out the cones behind the operating vehicle?",
+   "When there is only the vehicle and nobody works on the ground behind it",
+   "When the job lasts less than an hour",
+   "At night, because there are lights",
+   "With no workers downstream of the vehicle and the site reduced to the vehicle only, cones can be omitted."
+  ],
+  "schemi24": [
+   "Additional signing: how far from the start of the taper is the «road works» sign?",
+   "700 m",
+   "1,300 m",
+   "100 m",
+   "In all cases the works sign of the additional signing is 700 m before."
+  ],
+  "schemi25": [
+   "Site over 7 days with lane reduction and workers inside: what is placed 500 m before the «road works» sign?",
+   "The trailer with the fig. II 400 panel (arrows and lights)",
+   "A second road works sign",
+   "A 30 km/h limit",
+   "For sites over 7 days in these conditions the fig. II 400 trailer is added, if the hard shoulder can hold it."
+  ],
+  "schemi26": [
+   "DT3 guidelines: verge work on a 3-lane motorway. Which layouts do you use?",
+   "F.13 for the hard shoulder and M.22 for the mobile site in the traffic lane",
+   "F.1 and M.3",
+   "F.34 and M.47",
+   "2 lanes F.1 + M.3, 3 lanes F.13 + M.22, 4 lanes F.34 + M.47."
+  ],
+  "schemi27": [
+   "DT3 guidelines: in layout M.3, which vehicle is on the hard shoulder?",
+   "A 60-quintal vehicle with crash attenuator, if the lane allows it",
+   "A service car with flashing light",
+   "No vehicle, cones are enough",
+   "As reinforcement, in M.3 the vehicle on the hard shoulder is a 60 q with attenuator, unless the lane is too narrow."
+  ],
+  "mezzo11": [
+   "Look at the scene. What is wrong?",
+   "The worker gets out on the traffic side",
+   "The van is too close to the guardrail",
+   "The van has the beacon on",
+   "Get out on the right side, away from traffic; on the left only if there are barriers on the right, without leaning past the line."
+  ],
+  "mezzo12": [
+   "The van is stopped on the hard shoulder. Are the front wheels positioned correctly?",
+   "No: they must be turned towards the guardrail",
+   "Yes: towards the carriageway is fine",
+   "It does not matter how the wheels are",
+   "If the vehicle is hit from behind it must go towards the edge, not into the carriageway: wheels turned to the right."
+  ],
+  "mezzo13": [
+   "The van is stopped on the hard shoulder. Are the front wheels positioned correctly?",
+   "Yes: they are turned towards the guardrail",
+   "No: they must be straight",
+   "No: they must be turned towards the carriageway",
+   "Wheels turned to the right side: if hit, the vehicle goes towards the edge."
+  ],
+  "piedi11": [
+   "Look at the crossing. What is wrong?",
+   "He crosses diagonally: it must be straight across, as fast as possible, without stopping",
+   "He carries only one sign",
+   "He starts from the right edge",
+   "Crossing is perpendicular to the carriageway, in one go, when the first vehicle is far enough."
+  ],
+  "piedi12": [
+   "Two workers cross side by side, each with a small sign. Is it correct?",
+   "No: one at a time; two people only for very large signs",
+   "Yes: two people are more visible",
+   "Yes, if they run",
+   "Only one worker at a time; two only for large signs, both looking at the traffic."
+  ],
+  "piedi13": [
+   "Look at the worker walking on the hard shoulder. What is wrong?",
+   "He walks with his back to the oncoming traffic",
+   "He walks on the right edge",
+   "He walks alone",
+   "Moving on foot is always done facing the oncoming traffic."
+  ],
+  "posa11": [
+   "Look at how the cones are placed. What is wrong?",
+   "The worker walks beside the van on the traffic side",
+   "The cones are too close together",
+   "The van has the rear panel",
+   "Cones are placed following the vehicle on foot inside the closed zone; never walk beside the vehicle on the traffic side."
+  ],
+  "posa12": [
+   "Is the cone placing in this scene correct?",
+   "Yes: the worker follows the van on foot inside the closed lane",
+   "No: he should walk beside the van towards the traffic",
+   "No: cones are thrown from the moving van",
+   "This is the correct way: behind the vehicle, protected, taking cones from the back."
+  ],
+  "protezione11": [
+   "Look at the scene. What is wrong?",
+   "The workers are upstream of the protection vehicle, exposed to traffic",
+   "The protection vehicle is yellow",
+   "The cones are in a line",
+   "Always work downstream of the protection vehicle: it must be between the workers and the traffic."
+  ],
+  "protezione12": [
+   "Are the workers in the right position in relation to the protection vehicle?",
+   "Yes: they work downstream of the vehicle, protected",
+   "No: they should be in front of the vehicle",
+   "No: they should be in the overtaking lane",
+   "The vehicle takes any impact instead of the workers behind it."
+  ],
+  "protezione13": [
+   "Signing team, support vehicle about 100 m behind, flagger about 100 m further back: which mode is it?",
+   "Mode A of Service Order 04/2025",
+   "Mode B of Service Order 04/2025",
+   "A fixed site",
+   "Mode A: the support vehicle follows the team at about 100 m, preceded by the flagger at about 100 m."
+  ],
+  "protezione14": [
+   "Support vehicle stopped on the hard shoulder about 200 m before the lamps, flagger on foot with the team: which mode is it?",
+   "Mode B of Service Order 04/2025",
+   "Mode A of Service Order 04/2025",
+   "It is not allowed",
+   "Mode B: the vehicle stops with wheels turned right and the driver flags on foot following the team."
+  ],
+  "rimozione11": [
+   "The truck is reversing and the worker is out of sight of the mirrors. What must the driver do?",
+   "Stop at once and check where the worker is before moving again",
+   "Sound the horn and carry on",
+   "Carry on slowly: the beeper warns",
+   "If he loses visual contact, the driver stops immediately (Service Order 04/2025, point 7)."
+  ],
+  "galleria11": [
+   "The van must stop for an inspection in a tunnel without a hard shoulder. What is needed?",
+   "Warning on the variable message panels, a vehicle with beacons before the entrance and flagging",
+   "The van's beacon is enough",
+   "Nothing, if the stop lasts less than 5 minutes",
+   "For a planned stop in a tunnel without hard shoulder: VMS, a signalled vehicle before the entrance and flagging."
+  ],
+  "galleria12": [
+   "The workers walk in single file in a tunnel against the traffic. Who holds the yellow flashing lamp?",
+   "Number 1, the first in the line",
+   "Number 3, the last in the line",
+   "Nobody: the vest is enough",
+   "Against traffic the first in line holds the lamp; in the same direction as traffic the last one."
+  ],
+  "banchina11": [
+   "Mowing with hand finishing: what is vehicle number 2 for?",
+   "It protects the workers from stones thrown by the tractor",
+   "It protects from vehicles veering out of the lane",
+   "It collects the cut grass",
+   "The vehicle between tractor and workers protects them from flying debris."
+  ],
+  "banchina12": [
+   "Mowing with hand finishing: what is vehicle number 3, behind the workers, for?",
+   "It protects them from vehicles veering off",
+   "It protects them from the tractor's stones",
+   "It lights the tractor",
+   "The vehicle behind the workers protects them if vehicles leave the lane."
+  ],
+  "banchina13": [
+   "Work beyond the guardrail starting from a lay-by. What does the scene show?",
+   "The correct procedure: lay-by closed with cones and arrow, workers beyond the guardrail",
+   "A mistake: you can never work from a lay-by",
+   "A mistake: the cones must go in the traffic lane",
+   "DT3 guidelines: lay-by marked off with cones and keep-left/right arrow, then climb over the guardrail."
+  ],
+  "notte11": [
+   "Look at the night scene. What is wrong?",
+   "The floodlight dazzles oncoming drivers: it must light workers and vehicles",
+   "The floodlight is too weak",
+   "The vehicle has a beacon",
+   "Light must mainly light workers and work vehicles without dazzling traffic (Service Order 04/2025)."
+  ],
+  "bandiera11": [
+   "Where has the flagger stood?",
+   "Just after the bend: drivers see him too late. He must stand where he is visible from far away, with an escape route",
+   "In the right spot, protected by the bend",
+   "Too far from the site",
+   "The flagger must be seen in time: never behind bends or hills."
+  ],
+  "posa13": [
+   "What does this sign mean?",
+   "Road narrows on the left",
+   "Road with bends to the left",
+   "End of the carriageway",
+   "Asymmetric narrowing on the left: it announces the closure of the overtaking lane."
+  ],
+  "posa14": [
+   "What does this sign mean, at tapers?",
+   "Keep left (pass on the left)",
+   "Turn left ahead",
+   "Recommended direction to the right",
+   "The slanted blue arrows of the taper require passing on the left of the obstacle (traffic lane closed)."
+  ],
+  "posa15": [
+   "What does this sign mean?",
+   "No overtaking",
+   "Two-way traffic",
+   "Minimum distance between vehicles",
+   "Before the taper there is a no-overtaking sign (for heavy vehicles in the sign with the lorry)."
+  ],
+  "posa16": [
+   "What does this sign mean, at the end of the site?",
+   "End of all restrictions imposed before",
+   "No entry for vehicles",
+   "End of motorway",
+   "After the site, the clearway sign cancels the limits and bans set for the works."
+  ],
+  "posa17": [
+   "Where is this sign (arrow delineator) used?",
+   "In crossover and deviation tapers, to guide traffic",
+   "Only to show an exit",
+   "Only in tunnels",
+   "Arrow delineators guide traffic along crossover tapers and lane shifts."
+  ],
+  "posa18": [
+   "When are these delineators used instead of cones?",
+   "For works lasting more than 2 days",
+   "Only at night",
+   "Only in tunnels",
+   "Up to 2 days cones, over 2 days flexible delineators."
+  ],
+  "rimozione12": [
+   "In a lane closure layout, where does this barrier go?",
+   "After the taper, inside the closed lane, repeated every 500 m",
+   "Before the first approach sign",
+   "Only at the end of the site",
+   "The barrier separates the closed lane from traffic, every 500 m."
+  ],
+  "galleria13": [
+   "On a lorry you see this plate. What must you absolutely NOT do?",
+   "Use water",
+   "Stay upwind and far away",
+   "Inform the Radio Room",
+   "The X in front of the hazard number means the substance reacts dangerously with water."
+  ],
+  "galleria14": [
+   "On this plate, what does the bottom number (1203) mean?",
+   "The substance carried (UN number: petrol)",
+   "The type of hazard",
+   "The weight of the load",
+   "Top: hazard number (Kemler); bottom: UN number of the substance."
+  ],
+  "notte12": [
+   "Site lasting 10 days: how must the sign lights be powered?",
+   "With solar panels",
+   "With batteries changed at the end of the site",
+   "They are not needed: reflectors are enough",
+   "Service Orders 8/2024 and 04/2025: for sites over 7 days, lights with photovoltaic power."
+  ],
+  "cri11": [
+   "You are alone and find a dangerous obstacle in a lane, with no room to stop on the right. What do you do?",
+   "I slow down with beacons on, stop visibly in the obstacle's lane to slow down oncoming traffic and inform the Radio Room",
+   "I run to remove the obstacle on foot",
+   "I pass it and call when I get to the base",
+   "DI 22/01/2019: with no room on the right, stop in the affected lane gradually slowing traffic, and report it."
+  ],
+  "cri12": [
+   "There are two of you and you find an accident. What does the second worker do?",
+   "Carefully reaches the spot, checks the situation, reassures the injured and informs the Radio Room",
+   "Stays in the van and waits",
+   "Directs traffic in the middle of the carriageway",
+   "The first gives advance warning, the second goes to the spot without unnecessary exposure and gives the information."
+  ],
+  "cri13": [
+   "There are three or more of you at an emergency: how is advance warning organised?",
+   "Two workers give advance warning, spaced apart; the others act on the spot",
+   "Everyone flags at the same point",
+   "Only one signals, the others wait in the van",
+   "DI 22/01/2019, point 6.4."
+  ],
+  "cri14": [
+   "You signalled an emergency with the vehicle only, but the danger remains. What is done next?",
+   "The emergency signalling is soon replaced by more complete signs",
+   "Everything is removed and you leave",
+   "You wait for the danger to go away",
+   "Emergency signalling must be replaced by light or standard signing according to DM 10/07/2002."
+  ],
+  "galleria15": [
+   "Event in a long tunnel: where does the second flagger stand, inside the tunnel?",
+   "Visible to traffic and at least 150 m from the event",
+   "Next to the event",
+   "At the tunnel exit",
+   "The first flags outside the entrance; a second can flag inside, at least 150 m from the event."
+  ],
+  "galleria16": [
+   "Event in a tunnel: where do you put the service vehicle with beacons?",
+   "If possible at least 50 m from the event, visible to oncoming drivers",
+   "Right next to the event",
+   "At the opposite entrance",
+   "DI 22/01/2019, point 6.6."
+  ],
+  "piedi14": [
+   "Placing signs on the left edge: what is the most you can carry in one crossing?",
+   "One sign, or at most two bags",
+   "One sign and one bag together",
+   "Two small signs",
+   "It is forbidden to cross with more than two bags or with a sign and a bag together."
+  ],
+  "piedi15": [
+   "Crossing during removal: on which side of your body do you hold the sign?",
+   "On the left side",
+   "On the right side",
+   "Above your head",
+   "When placing, the sign is on the right side; when removing, on the left, to avoid the sail effect."
+  ],
+  "piedi16": [
+   "You fixed a sign on the central reservation. How do you come back?",
+   "I stand upstream of the sign just placed and wait for the right moment to cross",
+   "I run back at once",
+   "I walk along the central reservation to the van",
+   "The return starts upstream of the placed sign, facing traffic, when the moment is right."
+  ],
+  "piedi17": [
+   "Road with one lane per direction: if you must cross, how do you give advance warning?",
+   "Flagging in both directions, and VMS if available",
+   "Flagging only in my direction",
+   "No advance warning is needed",
+   "With one lane per direction traffic comes from both sides."
+  ],
+  "mezzo14": [
+   "You worked in the overtaking lane. How do you drive off again?",
+   "I leave at the end of the site; if not possible, I check nobody is coming and move slowly to the right",
+   "I reverse to the start of the site",
+   "I cross all lanes to the right at once",
+   "DI 22/01/2019, point 4.4: give way to oncoming traffic, indicators and beacons on."
+  ],
+  "mezzo15": [
+   "You enter a site that closes the traffic lane. How do you do it?",
+   "Beacons and right indicator, I move to the right edge of the hard shoulder and enter beyond the taper",
+   "I enter from the left cutting through the taper",
+   "I stop in the traffic lane before the taper",
+   "DI 22/01/2019, point 5.2."
+  ],
+  "mezzo16": [
+   "You must enter a mobile site. Where do you position yourself?",
+   "After the last mobile protection sign (fig. II 401)",
+   "In front of the first vehicle of the site",
+   "Between the advance warning vehicle and the first vehicle",
+   "You enter by positioning yourself after the last mobile protection sign."
+  ],
+  "mezzo17": [
+   "You drive on the hard shoulder with queuing vehicles next to you. What do you pay most attention to?",
+   "People who got out of queuing cars and vehicles entering the hard shoulder",
+   "Not exceeding 130 km/h",
+   "Honking at the queue",
+   "In a queue people get out of cars and some use the hard shoulder: moderate speed and maximum attention."
+  ],
+  "mezzo18": [
+   "Stop to place signs: can the driver and workers stay inside the vehicle?",
+   "No, only if needed for work: inside a stopped vehicle you are exposed to rear-end collisions",
+   "Yes, it is the safest place",
+   "Yes, if it rains",
+   "During the stop you do not stay in the vehicle except for technical needs."
+  ],
+  "protezione15": [
+   "Spot work on the hard shoulder: the 180 q vehicle does not fit completely. What is allowed?",
+   "A vehicle of at least 60 q ballasted to 50 q actual, only when closing the hard shoulder alone",
+   "No protection vehicle",
+   "A service car",
+   "Service Order 04/2025 point 2; in other cases also consider closing the traffic lane."
+  ],
+  "protezione16": [
+   "The 180 q protection vehicle must have an actual mass of at least…",
+   "160 q, with ballast",
+   "35 q",
+   "180 kg",
+   "Service Order 04/2025: at least 180 q fully loaded, ballasted to 160 q actual, with yellow rotating beacons."
+  ],
+  "protezione17": [
+   "Mode B with several reduction tapers (e.g. from 3 lanes to 1): what extra is needed?",
+   "A second worker on the support vehicle",
+   "A second flagger 1 km away",
+   "Nothing",
+   "The second worker gets out to an unexposed position and waits for the team leader's confirmation to leave."
+  ],
+  "protezione18": [
+   "Mode B, placing: once the support vehicle has stopped, what does the driver do?",
+   "Gets out as per the Operating Guidelines, stands about 50 m after the vehicle and flags following the team",
+   "Stays in the vehicle with the beacon on",
+   "Goes ahead placing signs with the team",
+   "When placing is finished he walks back to the vehicle, flagging and facing traffic."
+  ],
+  "protezione19": [
+   "Which panel must the vehicle that places and removes signs have?",
+   "A variable message panel with «road works» or «men at work»",
+   "No panel, beacons are enough",
+   "Only a fixed works sign on the roof",
+   "Service Order 04/2025 point 8: VMS on all placing and removal vehicles."
+  ],
+  "rimozione13": [
+   "Mode B, removal: when does the support vehicle leave?",
+   "When the last signs (lamps and additional signs) have been removed",
+   "As soon as the flagger gets back on",
+   "Before removal starts",
+   "The worker gets back on the vehicle and waits for the final removal of the last signs, then leaves with the team."
+  ],
+  "rimozione14": [
+   "Non-passable site with carriageway crossover: how do you leave the site area?",
+   "Reversing along the right edge of the hard shoulder beyond the first reduction, then joining traffic with the left indicator",
+   "Crossing the central reservation",
+   "Driving forward against traffic",
+   "DI 22/01/2019, point 5.2: the zone cannot be driven through, you go back beyond the first taper."
+  ],
+  "piste11": [
+   "Lane with the «software4» system: what do you do after crossing and closing the gates?",
+   "I press the button on the pedestrian traffic light pole again to reopen the lane",
+   "Nothing: it reopens by itself",
+   "I call the toll collector",
+   "Service Order no. 1 DT3: without the second press the system goes into alarm and the lane does not reopen."
+  ],
+  "piste12": [
+   "Gates broken and the PGP control post does not answer. Who do you call to close the lane?",
+   "The MCR control post in charge of the station",
+   "112",
+   "Nobody: I run across",
+   "Note the lane number and ask PGP or, if unavailable, MCR to close it remotely."
+  ],
+  "piste13": [
+   "Approaching a toll station, how do the speed limits step down?",
+   "80, then 60, then 40 km/h (30 on Telepass lanes)",
+   "100, then 80, then 60 km/h",
+   "60, then 40, then 20 km/h",
+   "ASPI procedure: warning at 1 km and reduction 80 → 60 → 40, 30 on electronic toll lanes."
+  ],
+  "piste14": [
+   "Telepass lane: after the button, what do you wait for before opening the gates?",
+   "Barrier closed, lane clear, red lights and pedestrian green with locks released",
+   "Only for the last car to pass",
+   "Your colleague's whistle",
+   "Wait for the whole sequence: barrier, end of toll collection, red lights, pedestrian green, release."
+  ],
+  "banchina14": [
+   "Embankment mowing train with a work area over 100 m: what is added?",
+   "A heavy vehicle moving slowly downstream of the attenuator, in the middle of the work area",
+   "A second tractor",
+   "Nothing",
+   "DT3 guidelines: over 100 m a heavy vehicle is needed in the middle of the work area."
+  ],
+  "banchina15": [
+   "Embankment work with guardrail and access from outside: must the Radio Room be informed?",
+   "Yes, always, for the «men at work» report",
+   "No, there is no interference with traffic",
+   "Only if the van is used",
+   "Even without interference, staff on the road are always reported to the Radio Room."
+  ],
+  "banchina16": [
+   "Verge without guardrail with F.1 closure and M.3 mobile site: how is removal done?",
+   "In the direction of traffic, with the protection of the mobile site",
+   "Backwards, in reverse",
+   "First the traffic lane, then the hard shoulder without protection",
+   "With the support of the mobile site, removal is done in the direction of traffic and not backwards."
+  ],
+  "dpi11": [
+   "«Ri-formiamoci» project (Service Order 04/2025): what happens to those who show gaps in the tests?",
+   "They go back to training and their manoeuvre authorisation card is suspended for a period",
+   "Nothing",
+   "They are fined by the Police",
+   "In the most serious cases the suspension applies to the whole company until retraining."
+  ],
+  "dpi12": [
+   "You notice the 50 q truck has no reversing beeper. What happens?",
+   "It must be installed urgently: meanwhile the vehicle is not used",
+   "It is used anyway, just be careful",
+   "The beacon is enough",
+   "Service Order 04/2025 point 9: vehicles of 35 q and over without an acoustic signal are not used."
+  ],
+  "notte13": [
+   "Flagging at night: what do you use in addition to the equipment of the Specifications?",
+   "An LED safety lamp",
+   "The phone torch",
+   "A vest of a different colour",
+   "Service Order 04/2025 point 4."
+  ],
+  "notte14": [
+   "Site over 7 days (Service Order 8): where should approach signs be installed, if possible?",
+   "On poles, limiting stands on the hard shoulder",
+   "On stands in the traffic lane",
+   "On the roof of the vans",
+   "Service Order 8 asks for signs on poles and anchors to the barriers on the central reservation."
+  ],
+  "posa19": [
+   "Planning (Service Order 04/2025): from where is it best to start setting up the site, even if there is a hard shoulder?",
+   "From an emergency lay-by indicated to the team",
+   "From the overtaking lane",
+   "From any point",
+   "In planning, lay-bys are chosen as the starting point of the site."
+  ],
+  "posa20": [
+   "Removable supports for signs on barriers on the central reservation: what are they for?",
+   "To reduce installation time on the left edge, and so the exposure",
+   "To replace stands on the hard shoulder",
+   "To mark the kilometres",
+   "Service Order 04/2025 point 3: less time on the left edge means less exposure to traffic."
+  ],
+  "bandiera12": [
+   "Flaggers have been signalling for a long time: why must they be rotated?",
+   "So that their attention does not drop",
+   "Because the client wants it",
+   "To save the flag",
+   "DI 22/01/2019: long activities lower attention; flaggers take turns."
+  ],
+  "bandiera13": [
+   "Mode A: when is the flagger about 100 m from the support vehicle NOT allowed?",
+   "When the signs placed on the right get in the way of the vehicle, also when reversing",
+   "At night",
+   "On 3-lane roads",
+   "Mode A is only used if the signs on the right do not obstruct the support vehicle; otherwise mode B."
+  ],
+  "dpi13": [
+   "Can you wear a cap or hood under the helmet?",
+   "No: the helmet must touch the head, always with the chin strap",
+   "Yes, in winter",
+   "Yes, if it is thin",
+   "ASPI HSE standard: no caps or accessories under the helmet, which must absorb impacts."
+  ],
+  "dpi14": [
+   "For workers, how is class 3 high visibility achieved?",
+   "High-visibility trousers plus a garment of class 2 or higher",
+   "A class 1 vest is enough",
+   "Any orange jacket is enough",
+   "ASPI dress code: class 3 is always achieved by combining HV trousers and a class 2 or higher garment."
+  ],
+  "dpi15": [
+   "Where must you NOT keep your safety glasses when not using them?",
+   "On or inside the helmet",
+   "In their case",
+   "In the van, in a clean place",
+   "On the helmet the lenses get scratched and the frame bends."
+  ],
+  "mezzo19": [
+   "How do you get down from a lorry cab?",
+   "Facing the cab, using handles and steps, with three points of contact",
+   "Jumping, facing outwards",
+   "Stepping on the wheel",
+   "HSE standard: never jump; three-point contact (two feet and one hand or two hands and one foot)."
+  ],
+  "mezzo20": [
+   "What beacon must vehicles entering the site have?",
+   "An ECE 65 approved beacon, switched on",
+   "Any orange light",
+   "None, in daytime",
+   "ASPI HSE standard: all vehicles on site with an ECE 65 beacon working."
+  ],
+  "protezione20": [
+   "You must install a new jersey barrier on the hard shoulder. What is needed during installation?",
+   "Temporarily close the adjacent traffic lane too",
+   "Nothing: the hard shoulder is already out of traffic",
+   "Only a flagger",
+   "ASPI HSE standard: when installing new jerseys the adjacent lane is also closed."
+  ],
+  "banchina17": [
+   "Night verge mowing layout on 2 lanes: where is the tractor in relation to the workers on foot?",
+   "In front, with a vehicle in between protecting them from debris",
+   "Behind the workers, as protection",
+   "In the traffic lane, instead of the protection vehicle",
+   "In the layout the tractor is separated from the workers by a vehicle; another vehicle protects them from behind."
+  ],
+  "protezione21": [
+   "Layout M.27 «plus»: how far apart are the vehicles on the hard shoulder?",
+   "50 m",
+   "100 m",
+   "500 m",
+   "In the layout the vehicles on the hard shoulder are 50 m apart; 100 m from the first vehicle in the lane, 500 m from the advance warning."
+  ]
  }
 }

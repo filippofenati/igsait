@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.11.0 | v206 | 06/12/2026 | Test di formazione a 20 domande con immagini (schemi, scene, cartelli) e visore a tutto schermo; documenti del committente tradotti raggruppati per codice |
 | 1.10.0 | v205 | 06/12/2026 | Formazione sicurezza: test del mese (15 domande in 15 minuti nella lingua scelta, risultato con correzione), schede per committente nei Documenti importanti, report del docente dei refresh (verbale, foto, esiti) |
 | 1.9.0 | v198 | 06/12/2026 | Organigramma: aziendale, della sicurezza delle proprie aree e nomine valide (anche senza rete) |
 | 1.8.0 | v192 | 05/12/2026 | PIN di 6 cifre (dalla 1.7 si passa scrivendo il vecchio PIN); dati sul telefono cifrati con il PIN (token, programmazione, invii, foto, documenti); il telefono si scollega dopo 30 giorni senza uso |

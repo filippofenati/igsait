@@ -5,7 +5,9 @@
  * - Materiale formativo: documenti della gestione documentale (allegati di tipo «documento») nella categoria
  *   Sicurezza › Formazione interna della divisione, collegati al committente (allegati_link «cliente») e con la lingua (allegati.lingua).
  *   Le schede IGSA si generano dai testi in lib/modelli/formazione_<lingua>.json; chi gestisce ne aggiunge altre caricando documenti.
- * - Test mensile da 15 minuti dall'app: 15 domande (una per argomento + 3), opzioni in ordine casuale, nella lingua dell'operaio.
+ * - Test mensile da 15 minuti dall'app: 20 domande (una per argomento + le altre sugli errori), almeno 6 con immagine e al massimo 4 di base,
+ *   opzioni in ordine casuale, nella lingua dell'operaio. Livello e immagine delle domande nel blocco «meta» di formazione_it.json;
+ *   immagini in lib/modelli: fi_sch_<schema>.jpg (schemi ASPI ritagliati senza titolo) e fi_fig_<nome>.svg (disegni senza testo).
  *   La prova (domande scelte, ordine, risposte) è una riga di fi_test: punteggi ed errori per argomento si calcolano da lì.
  * - Azioni correttive (fi_azioni) per chi non raggiunge la sufficienza e refresh formativo: evento del calendario del personale
  *   (tipo «Verbale di formazione») con docente, verbale, foto ed esito di ciascuno (fi_refresh, fi_refresh_part), compilabile dall'app.
@@ -17,8 +19,10 @@ const FI_RTL = ['ar', 'ur'];
 /** Argomenti: codice => [scheda, colore]. L'ordine è quello delle schede e del test. */
 const FI_ARGOMENTI = ['dpi' => ['FI-01', '#f39200'], 'cri' => ['FI-02', '#1565c0'], 'mezzo' => ['FI-03', '#6a4c93'], 'piedi' => ['FI-04', '#c62828'], 'bandiera' => ['FI-05', '#ef6c00'],
     'posa' => ['FI-06', '#2e7d32'], 'rimozione' => ['FI-07', '#00838f'], 'protezione' => ['FI-08', '#455a64'], 'notte' => ['FI-09', '#283593'], 'galleria' => ['FI-10', '#5d4037'],
-    'piste' => ['FI-11', '#ad1457'], 'banchina' => ['FI-12', '#558b2f']];
-const FI_DOMANDE = 15;       // domande del test
+    'piste' => ['FI-11', '#ad1457'], 'banchina' => ['FI-12', '#558b2f'], 'schemi' => ['FI-13', '#0277bd']];
+const FI_DOMANDE = 20;       // domande del test (v206: 20, con immagini e livelli)
+const FI_MAX_BASE = 4;       // al massimo 4 domande di livello 1 (base) per test
+const FI_MIN_IMG = 6;        // almeno 6 domande con immagine (schemi, situazioni, cartelli)
 const FI_MINUTI = 15;        // tempo del test
 const FI_SOGLIA_OK = 80;     // da qui: complimenti
 const FI_SOGLIA_SUFF = 60;   // sotto: insufficiente (azione correttiva)
@@ -108,6 +112,17 @@ function fi_lingua_dip(array $d): string
     $st = db()->prepare('SELECT lingua FROM cittadinanze_lingue WHERE cittadinanza_id = ?'); $st->execute([(int)$d['cittadinanza_id']]); $l = (string)$st->fetchColumn();
     return in_array($l, FI_LINGUE, true) ? $l : ($l !== '' && $l !== 'it' ? 'en' : 'it');
 }
+/** Livello (1 base, 2 pratica, 3 complessa) e immagine di una domanda. */
+function fi_meta(string $id): array { $m = fi_testi('it')['meta'][$id] ?? null; return ['liv' => (int)($m[0] ?? 1), 'img' => (string)($m[1] ?? '')]; }
+/** File dell'immagine di una domanda: sch:<schema> → fi_sch_<schema>.jpg, fig:<nome> → fi_fig_<nome>.svg. */
+function fi_img_file(string $ref): ?array
+{
+    if (!preg_match('/^(sch|fig):([A-Za-z0-9_]{1,40})$/', $ref, $m)) return null;
+    $f = __DIR__ . '/modelli/' . ($m[1] === 'sch' ? "fi_sch_{$m[2]}.jpg" : "fi_fig_{$m[2]}.svg");
+    return is_file($f) ? [$f, $m[1] === 'sch' ? 'image/jpeg' : 'image/svg+xml'] : null;
+}
+/** Immagine come data URI (app: funziona anche senza altre chiamate). */
+function fi_img_uri(string $ref): string { $x = $ref !== '' ? fi_img_file($ref) : null; return $x ? 'data:' . $x[1] . ';base64,' . base64_encode((string)file_get_contents($x[0])) : ''; }
 function fi_argomento(string $idDomanda): string { return preg_replace('/\d+$/', '', $idDomanda); }
 function fi_esito(?int $p): string { return $p === null ? '' : ($p >= FI_SOGLIA_OK ? 'ottimo' : ($p >= FI_SOGLIA_SUFF ? 'sufficiente' : 'insufficiente')); }
 
@@ -126,6 +141,7 @@ function fi_icona(string $a, int $px = 96): string
         'notte' => '<path d="M60 12a34 34 0 1 0 28 52A28 28 0 0 1 60 12z" fill="#283593"/><circle cx="72" cy="30" r="3" fill="#fff59d"/><circle cx="84" cy="44" r="2" fill="#fff59d"/><rect x="20" y="64" width="16" height="22" rx="3" fill="#ffb300"/><path d="M28 56v-6M16 60l-4-4M40 60l4-4" stroke="#ffb300" stroke-width="3" stroke-linecap="round"/>',
         'galleria' => '<path d="M8 88V50a42 42 0 0 1 84 0v38H72V54a22 22 0 0 0-44 0v34z" fill="#5d4037"/><path d="M28 88V54a22 22 0 0 1 44 0v34" fill="#212121"/><path d="M50 88V70" stroke="#ffeb3b" stroke-width="3" stroke-dasharray="5 4"/>',
         'piste' => '<rect x="10" y="30" width="22" height="58" rx="2" fill="#ad1457"/><rect x="14" y="38" width="14" height="12" fill="#f8bbd0"/><path d="M32 52h58" stroke="#c62828" stroke-width="8"/><path d="M40 52h8M58 52h8M76 52h8" stroke="#fff" stroke-width="8"/><circle cx="21" cy="22" r="7" fill="#43a047"/>',
+        'schemi' => '<rect x="8" y="14" width="84" height="72" rx="4" fill="#e3f2fd" stroke="#0277bd" stroke-width="4"/><path d="M8 40h84M8 62h84" stroke="#90a4ae" stroke-width="3" stroke-dasharray="8 6"/><path d="M84 30L40 52H14" stroke="#ff6d00" stroke-width="5" fill="none"/><circle cx="72" cy="36" r="4" fill="#ff6d00"/><circle cx="58" cy="43" r="4" fill="#ff6d00"/><circle cx="44" cy="50" r="4" fill="#ff6d00"/><circle cx="84" cy="28" r="7" fill="#1565c0"/><path d="M81 25l6 6M86 25v6h-5" stroke="#fff" stroke-width="2" fill="none"/>',
         'banchina' => '<path d="M6 88h88" stroke="#5d4037" stroke-width="5"/><path d="M14 88q2-18-4-30M24 88q0-22 8-34M34 88q-2-16-8-26M74 88q2-20 10-30M84 88q-2-14-6-22" stroke="#558b2f" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="56" cy="60" r="16" fill="none" stroke="#333" stroke-width="5"/><path d="M42 52l28 16M42 68l28-16" stroke="#9e9e9e" stroke-width="4"/>',
     ];
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="' . $px . '" height="' . $px . '" aria-hidden="true">' . ($s[$a] ?? '') . '</svg>';
@@ -180,6 +196,98 @@ function fi_genera(int $az, array $committenti, array $lingue, string $chi): arr
             $n['creati']++;
         }
     }
+    $x = fi_genera_doc($az, $committenti, $lingue, $chi); $n['creati'] += $x['creati']; $n['aggiornati'] += $x['aggiornati'];
+    return $n;
+}
+
+/* ---------------- documenti ASPI allegati: originali in italiano e traduzioni (v206) ---------------- */
+/** Documenti tradotti o sintetizzati: codice => in italiano c'è anche l'HTML (sintesi) o solo l'originale. */
+const FI_DOC_SINTESI = ['DI-2019', 'ASPI-HSE'];
+function fi_doc_testi(string $l): array
+{
+    static $c = [];
+    if (!in_array($l, FI_LINGUE, true)) $l = 'it';
+    if (isset($c[$l])) return $c[$l];
+    $it = $c['it'] ??= json_decode((string)file_get_contents(__DIR__ . '/modelli/formazione_doc_it.json'), true) ?: [];
+    if ($l === 'it') return $it;
+    $f = __DIR__ . "/modelli/formazione_doc_$l.json";
+    $x = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    $x['ui'] = ($x['ui'] ?? []) + ($it['ui'] ?? []); $x['docs'] = $x['docs'] ?? []; $x['cri'] = $it['cri'] ?? [];
+    return $c[$l] = $x;
+}
+/** Documento tradotto (o sintesi) come pagina HTML autonoma nello stile delle schede. */
+function fi_doc_html(string $cod, string $l, string $committente = ''): string
+{
+    $T = fi_doc_testi($l); $D = $T['docs'][$cod] ?? null; if (!$D) return '';
+    $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); $u = $T['ui']; $rtl = in_array($l, FI_RTL, true); $sint = in_array($cod, FI_DOC_SINTESI, true);
+    $b = '';
+    foreach ($D['b'] as [$k, $v]) {
+        if ($k === 'h') $b .= '<h2>' . $h($v) . '</h2>';
+        elseif ($k === 'p') $b .= '<p>' . $h($v) . '</p>';
+        elseif ($k === 'nota') $b .= '<p class="nt">⚠️ ' . $h($v) . '</p>';
+        elseif ($k === 'li' || $k === 'ol') { $t = $k === 'ol' ? 'ol' : 'ul'; $b .= "<$t>" . implode('', array_map(fn($x) => '<li>' . $h($x) . '</li>', (array)$v)) . "</$t>"; }
+        elseif ($k === 'img') { $src = fi_img_uri((string)$v); if ($src) $b .= '<img src="' . $src . '" alt="">'; }
+        elseif ($k === 'tab' && $v === 'cri') {
+            $col = $u['cricol'] ?? $T['cri']['col']; $b .= '<div class="tw"><table dir="ltr"><tr>' . implode('', array_map(fn($c) => '<th>' . $h($c) . '</th>', $col)) . '</tr>';
+            foreach ($T['cri']['righe'] as $r) $b .= '<tr' . ($r[0] === '3' ? ' class="t3"' : '') . '>' . implode('', array_map(fn($c) => '<td>' . $h($c) . '</td>', $r)) . '</tr>';
+            $b .= '</table></div>';
+        }
+    }
+    return '<!DOCTYPE html><html lang="' . $h($l) . '" dir="' . ($rtl ? 'rtl' : 'ltr') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $h($D['t']) . '</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Roboto,"Noto Sans","Noto Sans Arabic","Noto Sans Bengali","Noto Nastaliq Urdu",Arial,sans-serif;background:#f2f2f2;color:#1a1a1a}
+.p{max-width:820px;margin:0 auto;background:#fff;min-height:100vh}.h{background:#123a4a;color:#fff;padding:16px 18px;border-bottom:6px solid #f39200}.h small{display:block;font-size:13px;opacity:.85}.h h1{margin:4px 0;font-size:25px;line-height:1.2}.h p{margin:0;font-size:15px;opacity:.95}
+.c{padding:10px 18px 18px;font-size:17px;line-height:1.45}h2{font-size:18px;margin:18px 0 6px;color:#123a4a;border-bottom:2px solid #f39200;padding-bottom:3px}p{margin:8px 0}ul,ol{margin:6px 0;padding-inline-start:24px}li{margin:5px 0}
+.nt{background:#fff8e1;border-inline-start:6px solid #f39200;padding:8px 10px;border-radius:6px}img{display:block;max-width:100%;margin:10px 0;border:1px solid #ddd;border-radius:6px}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;white-space:nowrap}th{background:#123a4a;color:#fff}tr.t3 td{background:#fff3e0;font-weight:600}
+.z{padding:10px 18px 16px;font-size:12px;color:#666;border-top:1px solid #eee}@media print{body{background:#fff}.p{min-height:0}}
+</style></head><body><div class="p"><div class="h"><small>' . $h(($u['doc'] ?? '') . ' ' . $cod . ($committente !== '' ? ' · ' . $committente : '')) . '</small><h1>' . $h($D['t']) . '</h1><p>' . $h($D['st']) . '</p></div>
+<div class="c">' . $b . '</div><div class="z">' . $h($sint ? $u['sintesi'] : $u['trad']) . '</div></div></body></html>';
+}
+/** Salva (o aggiorna) un documento della formazione per committente, codice e lingua: descrizione «<codice> · <titolo>». */
+function fi_doc_salva(int $az, int $div, int $cat, int $cli, string $cod, string $lingua, string $titolo, string $nome, string $mime, string $dati, string $chi): string
+{
+    $pdo = db();
+    $q = $pdo->prepare("SELECT a.id, a.file FROM allegati a JOIN allegati_link k ON k.allegato_id = a.id AND k.oggetto = 'cliente' AND k.ref_id = ? WHERE a.tipo = 'documento' AND a.azienda_id = ? AND a.categoria_id = ? AND a.lingua = ? AND a.descrizione LIKE ? AND a.mime = ? LIMIT 1");
+    $q->execute([$cli, $az, $cat, $lingua, $cod . ' · %', $mime]); $x = $q->fetch();
+    $desc = mb_substr($cod . ' · ' . $titolo, 0, 255); $nome = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', $nome), 0, 200);
+    if ($x) { file_put_contents(cartella_allegati() . '/' . $x['file'], $dati);
+        $pdo->prepare('UPDATE allegati SET nome = ?, descrizione = ?, dimensione = ?, data_doc = CURDATE(), caricato = UTC_TIMESTAMP(), caricato_da = ? WHERE id = ?')->execute([$nome, $desc, strlen($dati), $chi, $x['id']]); return 'aggiornati'; }
+    $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir) && !@mkdir($dir, 0750, true)) errore('Impossibile salvare i file sul server.', 500);
+    $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; file_put_contents(cartella_allegati() . '/' . $f, $dati);
+    $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, descrizione, lingua, data_doc, azienda_id, divisione_id, creato_da) VALUES ('documento', 0, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, ?, ?)")
+        ->execute([$nome, $f, $mime, strlen($dati), $chi, $cat, $desc, $lingua, $az, $div, $chi]);
+    $pdo->prepare("INSERT INTO allegati_link (allegato_id, oggetto, ref_id) VALUES (?, 'cliente', ?)")->execute([(int)$pdo->lastInsertId(), $cli]);
+    return 'creati';
+}
+/** Traduzioni (e sintesi) dei documenti ASPI per i committenti scelti. In italiano solo le sintesi: per gli altri vale l'originale. */
+function fi_genera_doc(int $az, array $committenti, array $lingue, string $chi): array
+{
+    $div = fi_div_strade($az); if (!$div) errore('Manca la divisione Strade e autostrade.');
+    $cat = fi_categoria($div); $n = ['creati' => 0, 'aggiornati' => 0]; $lingue = array_values(array_intersect(FI_LINGUE, $lingue)) ?: FI_LINGUE;
+    foreach ($committenti as $cli) {
+        $st = db()->prepare('SELECT ragione_sociale FROM clienti WHERE id = ? AND azienda_id = ?'); $st->execute([(int)$cli, $az]); $nome = $st->fetchColumn(); if ($nome === false) continue;
+        // i documenti del committente solo dove ne sono caricati gli originali (DI 2019 vale per tutti, lo standard HSE va con i documenti ASPI)
+        $q = db()->prepare("SELECT DISTINCT SUBSTRING_INDEX(a.descrizione, ' · ', 1) FROM allegati a JOIN allegati_link k ON k.allegato_id = a.id AND k.oggetto = 'cliente' AND k.ref_id = ? WHERE a.tipo = 'documento' AND a.azienda_id = ? AND a.categoria_id = ? AND a.mime <> 'text/html'");
+        $q->execute([(int)$cli, $az, $cat]); $orig = $q->fetchAll(PDO::FETCH_COLUMN);
+        $aspi = (bool)array_filter($orig, fn($c) => preg_match('/^(ASPI|DT3)-/', $c));
+        foreach (array_keys(fi_doc_testi('it')['docs']) as $cod) foreach ($lingue as $l) {
+            if (!($cod === 'DI-2019' || in_array($cod, $orig, true) || ($cod === 'ASPI-HSE' && $aspi))) continue;
+            if ($l === 'it' && !in_array($cod, FI_DOC_SINTESI, true)) continue;
+            if ($l !== 'it' && !isset(fi_doc_testi($l)['docs'][$cod])) continue;   // traduzione non ancora disponibile
+            $html = fi_doc_html($cod, $l, (string)$nome); if ($html === '') continue;
+            $n[fi_doc_salva($az, $div, $cat, (int)$cli, $cod, $l, fi_doc_testi($l)['docs'][$cod]['t'], $cod . ' (' . strtoupper($l) . ').html', 'text/html', $html, $chi)]++;
+        }
+    }
+    return $n;
+}
+/** Originali (PDF in italiano) dei documenti ASPI, collegati ai committenti: [['codice', 'titolo', 'nome', 'base64'], ...]. */
+function fi_originali_importa(int $az, array $committenti, array $files, string $chi): array
+{
+    $div = fi_div_strade($az); $cat = fi_categoria($div); $n = ['creati' => 0, 'aggiornati' => 0];
+    foreach ($files as $f) {
+        $dati = base64_decode((string)($f['base64'] ?? ''), true); if ($dati === false || !str_starts_with($dati, '%PDF')) errore('Originale non valido: ' . ($f['nome'] ?? '?'));
+        foreach ($committenti as $cli) $n[fi_doc_salva($az, $div, $cat, (int)$cli, (string)$f['codice'], 'it', (string)$f['titolo'], (string)$f['nome'], 'application/pdf', $dati, $chi)]++;
+    }
     return $n;
 }
 
@@ -193,7 +301,7 @@ function fi_materiali(int $az, ?string $lingua = null): array
         FROM allegati a LEFT JOIN doc_categorie c ON c.id = a.categoria_id WHERE a.tipo = 'documento' AND a.azienda_id = $az AND a.categoria_id IN (" . implode(',', $C) . ')' .
         ($lingua !== null ? ' AND (a.lingua IS NULL OR a.lingua = ' . db()->quote($lingua) . ')' : '') . ' ORDER BY a.descrizione, a.nome, a.lingua')->fetchAll();
     return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'titolo' => $r['descrizione'] !== '' ? $r['descrizione'] : $r['nome'], 'mime' => $r['mime'], 'dimensione' => (int)$r['dimensione'],
-        'lingua' => $r['lingua'] ?? '', 'caricato' => $r['caricato'], 'caricatoDa' => $r['caricato_da'], 'categoria' => $r['categoria'] ?? '', 'igsa' => preg_match('/^FI-\d\d · /u', (string)$r['descrizione']) ? 1 : 0,
+        'lingua' => $r['lingua'] ?? '', 'caricato' => $r['caricato'], 'caricatoDa' => $r['caricato_da'], 'categoria' => $r['categoria'] ?? '', 'igsa' => preg_match('/^FI-\d\d · /u', (string)$r['descrizione']) || ($r['mime'] === 'text/html' && preg_match('/^[A-Z][A-Z0-9-]+ · /u', (string)$r['descrizione'])) ? 1 : 0,
         'committenti' => array_map('intval', array_filter(explode(',', (string)$r['clienti'])))], $L);
 }
 
@@ -230,12 +338,22 @@ function fi_scegli(int $dip): array
         $Q = json_decode($t['domande'], true) ?: []; $R = json_decode((string)$t['risposte'], true) ?: [];
         foreach ($Q as $k => [$id, $perm]) { $vista[$id] = $i + 1; if ($t['consegnato'] !== null) { $ok = isset($R[$k]) && $R[$k] >= 0 && ($perm[$R[$k]] ?? -1) === 0; if (!$ok) { $sbagliata[$id] = 1; $errArg[fi_argomento($id)] = ($errArg[fi_argomento($id)] ?? 0) + 1; } else unset($sbagliata[$id]); } }
     }
-    $peso = fn($id) => (isset($vista[$id]) ? (isset($sbagliata[$id]) ? 1000 : 2000 + $vista[$id]) : 0) + random_int(0, 999);
-    $scelte = [];
-    foreach (array_keys(FI_ARGOMENTI) as $a) { $P = array_values(array_filter($D, fn($id) => fi_argomento($id) === $a)); if (!$P) continue; usort($P, fn($x, $y) => $peso($x) <=> $peso($y)); $scelte[] = $P[0]; }
+    // peso: prima mai viste, poi sbagliate, poi le meno recenti; le domande di base pesano di più (si scelgono meno)
+    $peso = fn($id) => (isset($vista[$id]) ? (isset($sbagliata[$id]) ? 1000 : 2000 + $vista[$id]) : 0) + random_int(0, 999) + (fi_meta($id)['liv'] === 1 ? 700 : 0);
+    $scelte = []; $base = 0; $img = 0;
+    $prendi = function ($id) use (&$scelte, &$base, &$img) { $scelte[] = $id; $m = fi_meta($id); if ($m['liv'] === 1) $base++; if ($m['img'] !== '') $img++; };
+    foreach (array_keys(FI_ARGOMENTI) as $a) { $P = array_values(array_filter($D, fn($id) => fi_argomento($id) === $a)); if (!$P) continue; usort($P, fn($x, $y) => $peso($x) <=> $peso($y)); $prendi($P[0]); }
     $resto = array_values(array_diff($D, $scelte)); arsort($errArg);
-    usort($resto, fn($x, $y) => ($peso($x) - 300 * ($errArg[fi_argomento($x)] ?? 0)) <=> ($peso($y) - 300 * ($errArg[fi_argomento($y)] ?? 0)));
-    $scelte = array_merge($scelte, array_slice($resto, 0, max(0, FI_DOMANDE - count($scelte))));
+    $pr = []; foreach ($resto as $id) $pr[$id] = $peso($id) - 300 * ($errArg[fi_argomento($id)] ?? 0);
+    usort($resto, fn($x, $y) => $pr[$x] <=> $pr[$y]);
+    // prima le immagini mancanti, poi il resto; mai più di FI_MAX_BASE domande di base
+    foreach ([true, false] as $soloImg) foreach ($resto as $id) {
+        if (count($scelte) >= FI_DOMANDE || in_array($id, $scelte, true)) continue;
+        $m = fi_meta($id); if ($soloImg && ($m['img'] === '' || $img >= FI_MIN_IMG)) continue;
+        if ($m['liv'] === 1 && $base >= FI_MAX_BASE) continue;
+        if (count(array_filter($scelte, fn($x) => fi_argomento($x) === fi_argomento($id))) >= 3) continue;   // al massimo 3 domande per argomento
+        $prendi($id);
+    }
     shuffle($scelte);
     return array_map(function ($id) { $p = [0, 1, 2]; shuffle($p); return [$id, $p]; }, $scelte);
 }
@@ -274,7 +392,7 @@ function fi_stato(array $t): string
 function fi_domande_test(array $t, string $l): array
 {
     $T = fi_testi($l)['domande'];
-    return array_map(function ($q, $k) use ($T) { [$id, $p] = $q; $x = $T[$id] ?? ['?', '?', '?', '?', '']; return ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p)]; },
+    return array_map(function ($q, $k) use ($T) { [$id, $p] = $q; $x = $T[$id] ?? ['?', '?', '?', '?', '']; return ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p), 'img' => fi_meta($id)['img']]; },
         json_decode($t['domande'], true) ?: [], array_keys(json_decode($t['domande'], true) ?: []));
 }
 /** Correzione: per ogni domanda la risposta data, la giusta (indici mostrati) e la spiegazione. */
@@ -282,7 +400,7 @@ function fi_correzione(array $t, string $l): array
 {
     $T = fi_testi($l)['domande']; $Q = json_decode($t['domande'], true) ?: []; $R = json_decode((string)$t['risposte'], true) ?: []; $C = [];
     foreach ($Q as $k => [$id, $p]) { $x = $T[$id] ?? ['?', '?', '?', '?', '']; $g = array_search(0, $p, true); $r = isset($R[$k]) && $R[$k] >= 0 ? (int)$R[$k] : -1;
-        $C[] = ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p), 'risposta' => $r, 'giusta' => (int)$g, 'ok' => $r === (int)$g, 'spiegazione' => $x[4] ?? '']; }
+        $C[] = ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p), 'risposta' => $r, 'giusta' => (int)$g, 'ok' => $r === (int)$g, 'spiegazione' => $x[4] ?? '', 'img' => fi_meta($id)['img']]; }
     return $C;
 }
 /** Consegna: calcola punteggio e salva (risposte = indici mostrati, -1 = non risposta). */
@@ -493,7 +611,7 @@ function fi_app_api(string $a, array $d): void
             $l = in_array($_GET['lingua'] ?? '', FI_LINGUE, true) ? $_GET['lingua'] : $t['lingua'];
             if ($t['iniziato'] === null || $l !== $t['lingua']) { db()->prepare('UPDATE fi_test SET iniziato = COALESCE(iniziato, UTC_TIMESTAMP()), lingua = ? WHERE id = ?')->execute([$l, $t['id']]); $t = db()->query('SELECT * FROM fi_test WHERE id = ' . (int)$t['id'])->fetch(); }
             $T = fi_testi($l); $fine = strtotime($t['iniziato'] . ' UTC') + FI_MINUTI * 60;
-            json_out(['id' => (int)$t['id'], 'lingua' => $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0, 'ui' => $T['ui'], 'domande' => fi_domande_test($t, $l), 'fine' => gmdate('c', $fine), 'restano' => max(0, $fine - time()), 'minuti' => FI_MINUTI]);
+            json_out(['id' => (int)$t['id'], 'lingua' => $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0, 'ui' => $T['ui'], 'domande' => array_map(fn($q) => ['img' => fi_img_uri($q['img'])] + $q, fi_domande_test($t, $l)), 'fine' => gmdate('c', $fine), 'restano' => max(0, $fine - time()), 'minuti' => FI_MINUTI]);
         case 'app_fi_consegna':
             app_richiedi($d, 'formazione'); $in = input(); $t = db()->query('SELECT * FROM fi_test WHERE id = ' . (int)($in['id'] ?? 0) . " AND dipendente_id = $dip")->fetch();
             if (!$t) errore('Test non trovato.', 404);
@@ -516,5 +634,5 @@ function fi_app_risultato(array $t): array
 {
     $p = (int)$t['punteggio']; $e = fi_esito($p); $T = fi_testi($t['lingua']);
     return ['punteggio' => $p, 'corrette' => (int)$t['corrette'], 'totale' => (int)$t['totale'], 'esito' => $e, 'messaggio' => $T['ui'][$e] ?? '', 'ui' => $T['ui'], 'rtl' => in_array($t['lingua'], FI_RTL, true) ? 1 : 0,
-        'errori' => array_values(array_filter(fi_correzione($t, $t['lingua']), fn($c) => !$c['ok']))];
+        'errori' => array_map(fn($c) => ['img' => fi_img_uri($c['img'])] + $c, array_values(array_filter(fi_correzione($t, $t['lingua']), fn($c) => !$c['ok'])))];
 }

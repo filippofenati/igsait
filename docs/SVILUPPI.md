@@ -6,6 +6,24 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v206 — 06/12/2026 — Formazione interna: documenti del committente e test con immagini (schema 128), app 1.11.0
+
+- `lib/formazione.php`:
+  - argomento `schemi` (FI-13); `FI_DOMANDE` 20, `FI_MAX_BASE` 4, `FI_MIN_IMG` 6;
+  - `fi_meta` (livello e immagine da `meta` di `formazione_it.json`), `fi_img_file` (solo `sch:` → `lib/modelli/fi_sch_*.jpg` e `fig:` → `fi_fig_*.svg`), `fi_img_uri` (data URI per l'app);
+  - `fi_scegli` riscritta: una domanda per argomento, poi quelle con immagine fino al minimo, al massimo 3 per argomento e 4 di base;
+  - documenti: `fi_doc_testi`, `fi_doc_html` (blocchi h, p, li, ol, nota, img, tab; tabella CRI), `fi_doc_salva` (idempotente su committente + lingua + codice + tipo), `fi_genera_doc` (solo per i committenti con gli originali; DI 2019 per tutti), `fi_originali_importa` (solo PDF);
+  - `fi_genera` genera anche i documenti; `fi_materiali` segna IGSA anche i documenti «CODICE · titolo».
+- `lib/modelli`:
+  - `formazione_<lingua>.json` con 222 domande e la scheda FI-13; `meta` in quello italiano;
+  - `formazione_doc_<lingua>.json` (9 documenti, `cri` nell'italiano);
+  - immagini `fi_sch_*.jpg` (ritagli degli schemi) e `fi_fig_*.svg` (scene e cartelli disegnati).
+- `api.php`: `fi_img` (GET, permesso `str_formazione`); `fi_domande` con livello e immagine.
+- `aggiorna.php`: `importa_strade` con `formazione` (originali in base64 + generazione) per caricare i documenti senza accesso.
+- `assets/app.js`: immagini e livello nella banca domande e nel dettaglio del test; testi a 20 domande e 13 schede.
+- `app/app.js` 1.11.0: immagine nella domanda e nella correzione, visore a tutto schermo; documenti raggruppati per codice.
+- Caricati in produzione per Autostrade per l'Italia (cliente 9): 8 originali e 191 documenti (schede e traduzioni).
+
 ### v205 — 06/12/2026 — Formazione interna sicurezza (schema 128), app 1.10.0
 
 - `lib/formazione.php` (nuovo):
@@ -1319,6 +1337,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v203 | 06/12/2026 | 127 | index.html, lib/core.php, lib/docaz.php, lib/docaz_io.php, lib/docaz_proc.php |
 | v204 | 06/12/2026 | 127 | assets/app.css, assets/app.js, index.html, lib/core.php |
 | v205 | 06/12/2026 | 128 | api.php, app/app.js, app/lingue/*.json, assets/app.js, index.html, lib/app.php, lib/core.php, lib/cron.php, lib/formazione.php, lib/modelli/formazione_*.json, lib/riorganizza.php, lib/vincoli.php |
+| v206 | 06/12/2026 | 128 | aggiorna.php, api.php, app/app.js, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/modelli/formazione_*.json, lib/modelli/formazione_doc_*.json, lib/modelli/fi_sch_*.jpg, lib/modelli/fi_fig_*.svg |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

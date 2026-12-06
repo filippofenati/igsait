@@ -1,0 +1,975 @@
+{
+ "ui": {
+  "orig": "Documento originale",
+  "trad": "Traduzione di lavoro IGSA del documento originale in italiano. In caso di dubbio vale il testo originale.",
+  "sintesi": "Sintesi IGSA dei punti pratici per chi lavora su strada. Il testo completo è nel documento originale.",
+  "doc": "Documento"
+ },
+ "docs": {
+  "DT3-DS04": {
+   "t": "Disposizione di servizio n. 4 del 04/04/2025",
+   "st": "Misure integrative per installazione, conduzione e rimozione dei cantieri sulla rete di Autostrade per l'Italia – Direzione 3° Tronco Bologna",
+   "b": [
+    [
+     "p",
+     "Le nuove misure stabilite da ASPI verranno inserite nelle prossime revisioni degli «Indirizzi operativi per la sicurezza dell'operatore su strada» e del «Disciplinare cantieri»."
+    ],
+    [
+     "h",
+     "1. Mezzo integrativo di presegnalamento durante posa e rimozione"
+    ],
+    [
+     "p",
+     "Dal 14 aprile 2025, durante la posa e la rimozione della segnaletica su autostrade con corsia di emergenza (anche stretta), la squadra è assistita da un mezzo integrativo di massa a pieno carico di almeno 35 quintali."
+    ],
+    [
+     "li",
+     [
+      "Cartello fig. II 398 (passaggio obbligatorio) 90x90",
+      "Dispositivi di segnalamento integrativi previsti dal Disciplinare, accesi per tutta la durata delle attività"
+     ]
+    ],
+    [
+     "p",
+     "Il mezzo si usa in una di queste due modalità."
+    ],
+    [
+     "h",
+     "Modalità A"
+    ],
+    [
+     "p",
+     "Il mezzo integrativo segue la squadra di segnaletica a circa 100 m (50 m se si chiude solo la corsia di emergenza), preceduto dallo sbandieratore a circa 100 m dal mezzo. Si usa solo se la segnaletica posata a destra non intralcia il passaggio del mezzo, anche in retromarcia durante la rimozione."
+    ],
+    [
+     "h",
+     "Modalità B – posa"
+    ],
+    [
+     "ol",
+     [
+      "Il mezzo integrativo segue la squadra e, con tutti i dispositivi accesi, si ferma in corsia di emergenza circa 200 m prima del punto dove si posano le lampade blitz e la segnaletica integrativa (50 m prima del cartello «lavori» se si chiude solo l'emergenza), con le ruote sterzate verso il lato destro.",
+      "Il conducente scende secondo gli Indirizzi operativi, si mette circa 50 m dopo il mezzo e sbandiera seguendo la squadra di posa.",
+      "Finita l'assistenza alla posa, sempre con lo sguardo al traffico, torna a piedi lungo la corsia di emergenza continuando a sbandierare fino al mezzo.",
+      "Risale sul mezzo con la massima attenzione al traffico e lascia il cantiere, o segue le indicazioni del preposto."
+     ]
+    ],
+    [
+     "h",
+     "Modalità B – rimozione"
+    ],
+    [
+     "ol",
+     [
+      "Il mezzo integrativo si ferma in corsia di emergenza circa 200 m prima delle lampade blitz e della segnaletica integrativa (50 m prima del cartello «lavori» se è chiusa solo l'emergenza), ruote sterzate a destra e dispositivi accesi.",
+      "Il conducente scende e percorre a piedi la corsia di emergenza, guardando il traffico e sbandierando, fino al punto da cui sbandierare per assistere la rimozione.",
+      "Tolta tutta la segnaletica tranne le ultime lampade e la segnaletica integrativa, torna a piedi al mezzo sbandierando e guardando il traffico.",
+      "Risale sul mezzo e aspetta che siano tolti gli ultimi segnali, poi riparte con la squadra."
+     ]
+    ],
+    [
+     "p",
+     "In modalità B, se si posano più testate di riduzione (es. da 3+ corsie a una) o la segnaletica prima dell'ultima testata è molto estesa, serve un secondo operatore sul mezzo integrativo: scende, si mette in un punto non esposto al traffico con la migliore visibilità e aspetta la conferma del caposquadra per ripartire."
+    ],
+    [
+     "nota",
+     "Carreggiata senza corsia di emergenza: vale quanto previsto dagli Indirizzi operativi (§ 3.3.3.1)."
+    ],
+    [
+     "h",
+     "2. Protezione delle aree di lavoro"
+    ],
+    [
+     "p",
+     "Chi lavora in carreggiata o in corsia di emergenza in zone limitate (giunti, autopiattaforma, buche…) deve operare a valle di un mezzo di almeno 180 q a pieno carico, zavorrato fino a 160 q effettivi, con girofari gialli. Mezzi più leggeri (almeno 60 q zavorrati a 50 q) sono ammessi solo se si chiude la sola corsia di emergenza e il mezzo da 180 q non ci sta tutto. Negli altri casi valutare anche la chiusura della corsia di marcia."
+    ],
+    [
+     "h",
+     "3. Supporti per segnaletica su barriere"
+    ],
+    [
+     "p",
+     "Per posare più in fretta i cartelli sulla barriera del margine sinistro, dove opportuno, si usano supporti amovibili certificati a installazione immediata (entro maggio 2025)."
+    ],
+    [
+     "h",
+     "4. Lampada a LED per lo sbandieramento notturno"
+    ],
+    [
+     "p",
+     "Di notte, oltre alle dotazioni del Disciplinare, lo sbandieramento si fa con dispositivi luminosi."
+    ],
+    [
+     "h",
+     "5. Illuminazione delle aree di lavoro"
+    ],
+    [
+     "p",
+     "Nei cantieri con poca luce (di notte) le zone di lavoro devono essere illuminate: la luce deve illuminare soprattutto operai e mezzi d'opera e non deve abbagliare il traffico che arriva."
+    ],
+    [
+     "h",
+     "6. Illuminazione della segnaletica"
+    ],
+    [
+     "p",
+     "Come da disposizione n. 8 del 22/07/2024: nei cantieri oltre 7 giorni le luci della segnaletica sono alimentate da pannelli fotovoltaici."
+    ],
+    [
+     "h",
+     "7. Telecamera posteriore sui mezzi da 3,5 t in su"
+    ],
+    [
+     "p",
+     "In retromarcia il conducente mantiene sempre il contatto visivo con l'operatore a terra (specchi o telecamera). Se lo perde, si ferma subito e verifica dov'è l'operatore prima di ripartire. I mezzi da 3,5 t in su usati per posa e rimozione devono avere la telecamera posteriore (entro maggio 2025)."
+    ],
+    [
+     "h",
+     "8. Pannello a messaggio variabile sui mezzi di posa e rimozione"
+    ],
+    [
+     "p",
+     "Su tutti i cantieri il veicolo di posa e rimozione ha un pannello a messaggio variabile con «lavori» o «operai al lavoro»: almeno 90x16 cm alfanumerico per i mezzi immatricolati prima del 2025 (entro luglio 2025), almeno 120x90 con pittogramma per quelli dal 2025 (entro settembre 2025)."
+    ],
+    [
+     "h",
+     "9. Segnalatore acustico di retromarcia"
+    ],
+    [
+     "p",
+     "Le imprese verificano che il cicalino di retromarcia funzioni e lo riparano con urgenza. Sui mezzi da 35 q in su, se manca va installato con urgenza: fino ad allora il mezzo non si può usare."
+    ],
+    [
+     "h",
+     "10. Pianificazione delle attività"
+    ],
+    [
+     "li",
+     [
+      "Chiusure notturne di tratto con più lavorazioni contemporanee",
+      "Indicare alla squadra le piazzole di emergenza come punto di attivazione del cantiere, anche se c'è la corsia di emergenza",
+      "Per lavori impiantistici puntuali, accesso da aree esterne per ridurre l'esposizione al traffico",
+      "Con la sola corsia di emergenza occupata, valutare se chiudere anche la corsia di marcia"
+     ]
+    ],
+    [
+     "h",
+     "Iniziative di formazione"
+    ],
+    [
+     "li",
+     [
+      "«In prima linea»: incontri mensili in presenza per analizzare episodi accaduti e i comportamenti corretti",
+      "«Ri-formiamoci»: test agli operatori; chi mostra lacune torna in formazione con sospensione temporanea della tessera di autorizzazione alle manovre; nei casi più gravi la sospensione vale per tutta l'impresa"
+     ]
+    ]
+   ]
+  },
+  "DT3-DS08": {
+   "t": "Disposizione di servizio n. 8 del 22/07/2024",
+   "st": "Illuminazione della segnaletica di cantiere – Tronco 3 Bologna",
+   "b": [
+    [
+     "p",
+     "Nei cantieri permanenti che durano più di 7 giorni l'illuminazione in avvicinamento e nella zona di lavoro deve funzionare sempre, senza interruzioni."
+    ],
+    [
+     "li",
+     [
+      "Le luci di ogni cartello della segnaletica sono alimentate da pannelli solari",
+      "Dove l'arredo autostradale lo permette, la segnaletica di avvicinamento si installa su palo, limitando al massimo i cartelli su cavalletto in corsia di emergenza",
+      "In spartitraffico si usano ancoraggi adatti alle barriere presenti"
+     ]
+    ]
+   ]
+  },
+  "ASPI-PISTE": {
+   "t": "Attraversamento delle piste di esazione",
+   "st": "Procedura di Autostrade per l'Italia per l'attraversamento delle piste nelle stazioni",
+   "b": [
+    [
+     "h",
+     "DPI obbligatori"
+    ],
+    [
+     "p",
+     "Chi deve usare le piste e le pertinenze della stazione indossa sempre i DPI previsti dalla disposizione di servizio n. 2/2024."
+    ],
+    [
+     "h",
+     "Premessa"
+    ],
+    [
+     "p",
+     "Chi arriva in stazione è avvisato a 1 km e deve rallentare a 80, poi 60, poi 40 km/h, e a 30 km/h sulle piste Telepass. Per attraversare le piste si segue sempre la disposizione di servizio esposta nella bacheca della stazione."
+    ],
+    [
+     "h",
+     "A) Stazioni con sottopasso"
+    ],
+    [
+     "p",
+     "Le isole servite dal sottopasso si raggiungono solo dal sottopasso, usando il corrimano per salire e scendere."
+    ],
+    [
+     "h",
+     "B1) Pista con Telepass (cancelli interbloccati)"
+    ],
+    [
+     "ol",
+     [
+      "Prima di premere il pulsante controlla che non arrivino veicoli; poi premi il pulsante di richiesta di attraversamento pedonale.",
+      "Aspetta: chiusura della sbarra di accesso; fine delle operazioni di esazione con varco libero; semafori rossi in entrata e uscita; semaforo pedonale verde; sblocco delle serrature dei cancelletti (attenzione quando li richiudi).",
+      "Attraversa aprendo i cancelletti. Dall'altra parte, con entrambi i cancelli chiusi, premi il pulsante sul palo del semaforo entro 20 secondi dalla richiesta."
+     ]
+    ],
+    [
+     "p",
+     "Se apri un cancello con il pulsante meccanico senza aver fatto la richiesta, scatta la sirena e parte la sequenza: la sirena smette quando hai richiuso i cancelli e premuto il pulsante dal lato di arrivo."
+    ],
+    [
+     "h",
+     "B2) Pista automatica, automatica con cassa o manuale"
+    ],
+    [
+     "ol",
+     [
+      "Controlla che nessun veicolo stia percorrendo la pista (se non sai, aspetta che il veicolo esca)",
+      "Controlla che la sbarra sia abbassata",
+      "Attraversa velocemente guardando la direzione di marcia"
+     ]
+    ],
+    [
+     "h",
+     "Se i cancelli non funzionano o la procedura non si può applicare"
+    ],
+    [
+     "ol",
+     [
+      "Prendi il numero della pista",
+      "Chiama la postazione PGP e chiedi la chiusura della pista a distanza; se non risponde, chiama la postazione MCR della stazione",
+      "Aspetta la chiusura e attraversa",
+      "Finito, chiedi per telefono la riapertura"
+     ]
+    ],
+    [
+     "p",
+     "Ogni malfunzionamento va comunicato al preposto. Con traffico molto intenso e code in pista, si concorda con il preposto un modo di attraversare altrettanto sicuro."
+    ]
+   ]
+  },
+  "DT3-ODS01": {
+   "t": "Ordine di servizio n. 1 – Direzione 3° Tronco",
+   "st": "Attraversamento pedonale delle piste con sistema «software4»",
+   "b": [
+    [
+     "p",
+     "Vale ogni volta che si attraversa una pista di stazione con il sistema automatico «software4»."
+    ],
+    [
+     "ol",
+     [
+      "Premi il pulsante di richiesta di attraversamento pedonale sul palo del semaforo",
+      "Aspetta la chiusura della pista (la sbarra di ingresso si abbassa) e lo sblocco automatico dei due cancelletti",
+      "Attraversa e richiudi entrambi i cancelletti",
+      "Dall'altra parte premi di nuovo il pulsante sul palo del semaforo pedonale per far riaprire la pista"
+     ]
+    ],
+    [
+     "nota",
+     "L'ultimo passaggio è indispensabile: senza, l'impianto va in allarme e la porta non si riapre."
+    ],
+    [
+     "h",
+     "Responsabilità"
+    ],
+    [
+     "li",
+     [
+      "Tutti gli operatori che attraversano le piste rispettano la procedura",
+      "Se la procedura non si può applicare per guasti, avvisa subito il C.E.O.",
+      "Il personale di esazione vigila e segnala le violazioni al Gestore, che le riferisce al superiore"
+     ]
+    ]
+   ]
+  },
+  "DT3-SFALCIO": {
+   "t": "Schema operativo – sfalcio della banchina di notte",
+   "st": "Comunicazione ASPI del 24/03/2025 alle imprese",
+   "b": [
+    [
+     "p",
+     "Lo sfalcio della banchina si fa solo di notte, con la chiusura mobile della corsia di marcia:"
+    ],
+    [
+     "li",
+     [
+      "M.8 sulle tratte a 2 corsie",
+      "M.27 sulle tratte a 3 corsie",
+      "M.47 sulle tratte a 4 corsie"
+     ]
+    ],
+    [
+     "img",
+     "sch:M8SF"
+    ],
+    [
+     "p",
+     "Per la rifinitura a mano si aggiungono due mezzi:"
+    ],
+    [
+     "li",
+     [
+      "uno tra il trattore e gli operai a terra, per proteggerli dai detriti lanciati dal trattore",
+      "uno dietro gli operai a mano, per proteggerli se un veicolo sbanda dentro il cantiere, tra il mezzo di presegnalamento e quello con assorbitore in marcia lenta"
+     ]
+    ],
+    [
+     "p",
+     "È una misura temporanea, in attesa che le imprese trovino soluzioni meccanizzate per la rifinitura. Di notte i mezzi devono avere un'illuminazione adeguata."
+    ]
+   ]
+  },
+  "DT3-LINEEGUIDA": {
+   "t": "Linee guida sperimentali per i cantieri in piattaforma",
+   "st": "Direzione 3° Tronco Bologna – marzo 2025",
+   "b": [
+    [
+     "p",
+     "Indicazioni per organizzare meglio i cantieri sotto traffico per manutenzione, monitoraggio e ispezione. Integrano la normativa e il Disciplinare, che restano validi; la Direzione le aggiorna dopo i tavoli tecnici."
+    ],
+    [
+     "h",
+     "Lavori su scarpata (pulizia, ripristino rete, sfalcio recinzioni, pulizia del fondo)"
+    ],
+    [
+     "h",
+     "1. Guardrail presente e accesso dall'esterno"
+    ],
+    [
+     "p",
+     "Si entra dall'esterno, attraverso proprietà confinanti, senza posare segnaletica. Il mezzo sosta fuori e gli operai lavorano oltre il guardrail. Se il mezzo non può seguire, gli operai portano in zaini o contenitori estintore da 3 kg, pacchetto di medicazione, acqua potabile e sanitaria e attrezzi. La Sala Radio va comunque avvisata del personale su strada («men at work»)."
+    ],
+    [
+     "h",
+     "2. Guardrail presente, nessun accesso esterno, con piazzola"
+    ],
+    [
+     "p",
+     "Il mezzo si parcheggia in piazzola, che si chiude con coni, cartello freccia di passaggio obbligatorio e copertura temporanea del cartello della piazzola (raggiunto passando dietro il guardrail). Poi gli operai scavalcano il guardrail e lavorano in banchina, con zaini e presidi come sopra. Valutare la pendenza della scarpata (scivolamento, caduta) e l'altezza del guardrail."
+    ],
+    [
+     "h",
+     "3. Guardrail presente, nessun accesso esterno, senza piazzola"
+    ],
+    [
+     "p",
+     "Si chiude la corsia di emergenza (schemi F.1/F.13/F.34) insieme a una seconda squadra che fa la chiusura mobile della corsia di marcia (schema M.3) durante l'installazione. A fine lavori il cantiere mobile assiste anche lo smontaggio, che avviene secondo il senso di marcia e non a ritroso."
+    ],
+    [
+     "h",
+     "4. Senza guardrail o lavori a filo asfalto"
+    ],
+    [
+     "p",
+     "Si applica il punto 3 (F.1 con M.3) e si aggiunge un operatore che sorveglia il traffico, a distanza adeguata, con tromba elettronica o fischietto per avvisare i colleghi se un veicolo invade la corsia. La distanza si stabilisce con prove reali del segnale acustico, con il rumore del traffico e degli attrezzi."
+    ],
+    [
+     "h",
+     "Schemi per numero di corsie"
+    ],
+    [
+     "li",
+     [
+      "2 corsie: F.1 e M.3",
+      "3 corsie: F.13 e M.22",
+      "4 corsie: F.34 e M.47"
+     ]
+    ],
+    [
+     "p",
+     "Con lo schema M.3, il mezzo in corsia di emergenza è un 60 quintali con assorbitore, salvo che la larghezza della corsia non lo permetta."
+    ],
+    [
+     "h",
+     "Sfalcio di banchine e scarpate, pulizia della piattaforma (in avanzamento a destra)"
+    ],
+    [
+     "p",
+     "Sulle tratte più trafficate si lavora di notte con la chiusura mobile della corsia di marcia. Per la rifinitura a mano si aggiungono due mezzi: uno tra trattore e operai (contro i detriti) e uno dietro gli operai (contro gli svii in corsia di emergenza)."
+    ],
+    [
+     "img",
+     "sch:M8SF"
+    ],
+    [
+     "img",
+     "sch:M27P"
+    ],
+    [
+     "p",
+     "Per lo sfalcio della scarpata si usano treni di sfalcio. Se l'area di lavoro supera 100 m, si aggiunge un mezzo pesante in marcia lenta a valle dell'assorbitore, in mezzo all'area. Pinzettatura e pulizia del fondo scarpata si fanno con cantieri diurni, come per i lavori su scarpata."
+    ]
+   ]
+  },
+  "ASPI-CRI": {
+   "t": "Numeri della Sala Radio (CRI) per tronco",
+   "st": "Dagli Indirizzi operativi per la sicurezza dell'operatore su strada (ASPI)",
+   "b": [
+    [
+     "p",
+     "Per ogni tratta: autostrada, chilometri, canale radio e telefono del Centro Radio Informativo del tronco. In emergenza chiama la Sala Radio; se radio e telefono non funzionano usa la colonnina SOS."
+    ],
+    [
+     "tab",
+     "cri"
+    ]
+   ]
+  },
+  "DI-2019": {
+   "t": "Decreto interministeriale 22/01/2019 – sintesi",
+   "st": "Procedure per la segnaletica stradale con presenza di traffico: i punti pratici",
+   "b": [
+    [
+     "h",
+     "A piedi"
+    ],
+    [
+     "li",
+     [
+      "Solo per reali esigenze, brevi, in fila, sul margine destro, sempre guardando il traffico che arriva",
+      "Mai senza presegnalazione in galleria, vicino agli imbocchi e alle uscite, in curva, negli svincoli, dove manca l'emergenza o la banchina",
+      "Mai con nebbia, neve, di notte o con visibilità ridotta, salvo vera emergenza",
+      "Il mezzo che segue gli operai sta a una distanza che li protegge anche se viene tamponato",
+      "In galleria la lampada gialla la tiene il primo della fila se si va contro il traffico, l'ultimo se si va nello stesso senso"
+     ]
+    ],
+    [
+     "h",
+     "Attraversare"
+    ],
+    [
+     "li",
+     [
+      "Uno alla volta (in due solo per cartelli molto grandi), perpendicolare, veloce, senza soste",
+      "Cartello sul lato destro in posa, sul sinistro in rimozione (effetto vela)",
+      "Mai più di due sacchetti, mai un cartello e un sacchetto insieme",
+      "Il fissaggio in spartitraffico senza dare le spalle al traffico; il ritorno da monte del cartello posato",
+      "Strada a una corsia per senso: sbandieramento nei due sensi"
+     ]
+    ],
+    [
+     "h",
+     "Mezzi"
+    ],
+    [
+     "li",
+     [
+      "Sosta solo per posa, controlli rapidi o segnalare pericoli, lontano da dossi, curve e gallerie",
+      "Durante la sosta non si resta nel mezzo se non serve",
+      "Si scende dal lato non esposto al traffico",
+      "Nell'uscita dal cantiere si dà sempre la precedenza, con frecce e lampeggianti",
+      "Nel cantiere mobile si entra dopo l'ultimo segnale mobile di protezione (fig. II 401)"
+     ]
+    ],
+    [
+     "h",
+     "Emergenze"
+    ],
+    [
+     "li",
+     [
+      "Un operatore: rallenta con i lampeggianti, si ferma visibile il più a destra possibile, avvisa, scende in posizione sicura e segnala senza gesti bruschi",
+      "Due operatori: il secondo va sul posto con cautela, verifica, rassicura, informa la sala",
+      "Tre o più: due presegnalano intervallati, gli altri intervengono",
+      "In galleria: sbandieramento fuori dall'imbocco, eventualmente dentro ad almeno 150 m dall'evento; veicolo ad almeno 50 m",
+      "Il segnalamento d'urgenza va sostituito presto con segnaletica completa"
+     ]
+    ],
+    [
+     "h",
+     "Movieri e sbandieramento"
+    ],
+    [
+     "li",
+     [
+      "Bandiera arancio, movimento lento e regolare; i movieri si danno il cambio per non perdere attenzione",
+      "Se non ci si vede, ci si tiene in contatto via radio"
+     ]
+    ]
+   ]
+  },
+  "ASPI-HSE": {
+   "t": "Standard di prevenzione del rischio HSE (ASPI) – sintesi",
+   "st": "Comportamenti di base nei cantieri, mezzi, emergenze e rischio di investimento",
+   "b": [
+    [
+     "h",
+     "Dress code ASPI in cantiere"
+    ],
+    [
+     "li",
+     [
+      "Elmetto con sottogola, nel colore previsto",
+      "Alta visibilità classe 3: pantalone ad alta visibilità più indumento di classe 2 o superiore",
+      "Scarpe antinfortunistiche",
+      "Occhiali di protezione",
+      "Gli altri DPI (guanti, udito, vie respiratorie, anticaduta) secondo la valutazione dei rischi"
+     ]
+    ],
+    [
+     "h",
+     "Uso dei DPI"
+    ],
+    [
+     "li",
+     [
+      "Prima dell'uso controlla che siano integri; se no, chiedi la sostituzione al preposto",
+      "Mai modificare i DPI o usarli in modo diverso da come spiegato",
+      "Niente cappelli o berretti sotto l'elmetto, sempre con il sottogola",
+      "Gli occhiali non si tengono sopra o dentro l'elmetto",
+      "I DPI personali non si scambiano tra colleghi"
+     ]
+    ],
+    [
+     "h",
+     "Salire e scendere dai mezzi"
+    ],
+    [
+     "li",
+     [
+      "Corpo rivolto verso la cabina, maniglie e scalini, contatto a tre punti",
+      "Mai saltare dalla cabina o dal cassone, mai usare la ruota come gradino",
+      "In autostrada si sale e scende solo nelle zone delimitate, sul margine destro, dal lato destro, guardando il traffico"
+     ]
+    ],
+    [
+     "h",
+     "Emergenze su strada"
+    ],
+    [
+     "p",
+     "In caso di emergenza in piattaforma chiama sempre il Centro Radio Informativo (radio, telefono o colonnina SOS): è il CRI a chiedere i soccorsi."
+    ],
+    [
+     "h",
+     "Rischio di investimento"
+    ],
+    [
+     "li",
+     [
+      "Schemi del Disciplinare ASPI in autostrada, del DM 10/07/2002 sulle altre strade",
+      "Alta visibilità classe 3 per tutti",
+      "Tutti i mezzi in cantiere con lampeggiante ECE 65 acceso",
+      "Per montare le new jersey in corsia di emergenza si chiude anche la corsia di marcia",
+      "Illuminazione dei cantieri notturni senza abbagliare il traffico"
+     ]
+    ]
+   ]
+  }
+ },
+ "cri": {
+  "col": [
+   "Tronco",
+   "Autostrada",
+   "Tratta",
+   "km",
+   "Canale",
+   "Telefono CRI"
+  ],
+  "righe": [
+   [
+    "1",
+    "A7",
+    "Genova Ovest - Serravalle Scrivia",
+    "88 - 133",
+    "2",
+    "010 4104204"
+   ],
+   [
+    "1",
+    "A10",
+    "Genova Aeroporto - Savona Vado",
+    "0 - 45",
+    "4",
+    "010 4104204"
+   ],
+   [
+    "1",
+    "A12",
+    "Genova Est - Sestri Levante",
+    "0 - 49",
+    "5",
+    "010 4104204"
+   ],
+   [
+    "1",
+    "A26",
+    "Genova Voltri - Galleria Olimpia",
+    "0 - 74",
+    "3",
+    "010 4104204"
+   ],
+   [
+    "1",
+    "A26",
+    "Galleria Olimpia - Gravellona Toce",
+    "74 - 200",
+    "5",
+    "010 4104204"
+   ],
+   [
+    "1",
+    "D26",
+    "All. A26 - A7",
+    "0 - 17",
+    "3",
+    "010 4104204"
+   ],
+   [
+    "1",
+    "D36",
+    "All. A26 - Santhià",
+    "0 - 31",
+    "5",
+    "010 4104204"
+   ],
+   [
+    "1",
+    "A8 Dir.",
+    "Diramazione Gallarate - Arona",
+    "14 - 24",
+    "5",
+    "010 4104204"
+   ],
+   [
+    "2",
+    "A1",
+    "Milano Sud - Parma",
+    "0 - 119",
+    "3",
+    "02 35020291"
+   ],
+   [
+    "2",
+    "A4",
+    "Milano Est - Brescia Ovest",
+    "125 - 217",
+    "4",
+    "02 35020291"
+   ],
+   [
+    "2",
+    "A8",
+    "Milano - Varese",
+    "0 - 42",
+    "1",
+    "02 35020291"
+   ],
+   [
+    "2",
+    "A9",
+    "Lainate - Como",
+    "10 - 41",
+    "1",
+    "02 35020291"
+   ],
+   [
+    "2",
+    "A8 Dir.",
+    "Diramazione Gallarate - Sesto Calende",
+    "0 - 13",
+    "1",
+    "02 35020291"
+   ],
+   [
+    "2",
+    "A52",
+    "Tangenziale Nord",
+    "18 - 21",
+    "1",
+    "02 35020291"
+   ],
+   [
+    "3",
+    "A1",
+    "Reggio Emilia - Sasso Marconi",
+    "119 - 210",
+    "2",
+    "051 599314 / 15 / 16"
+   ],
+   [
+    "3",
+    "A13",
+    "Bologna - Ferrara",
+    "0 - 33",
+    "2",
+    "051 599314 / 15 / 16"
+   ],
+   [
+    "3",
+    "A13",
+    "Ferrara - Padova",
+    "33 - 116",
+    "4",
+    "051 599314 / 15 / 16"
+   ],
+   [
+    "3",
+    "A14",
+    "Bologna - Imola",
+    "0 - 50",
+    "2",
+    "051 599314 / 15 / 16"
+   ],
+   [
+    "3",
+    "A14",
+    "Imola - Rimini Nord",
+    "50 - 116",
+    "1",
+    "051 599314 / 15 / 16"
+   ],
+   [
+    "3",
+    "A14",
+    "Rimini Nord - Cattolica",
+    "116 - 144",
+    "4",
+    "051 599314 / 15 / 16"
+   ],
+   [
+    "3",
+    "D14",
+    "Solarolo - Ravenna",
+    "0 - 29",
+    "1",
+    "051 599314 / 15 / 16"
+   ],
+   [
+    "4",
+    "A1",
+    "Sasso Marconi - Firenze Nord",
+    "210 - 280",
+    "3",
+    "055 4203200 / 250 / 225"
+   ],
+   [
+    "4",
+    "A1",
+    "Firenze Nord - Chiusi",
+    "280 - 418",
+    "4",
+    "055 4203200 / 250 / 225"
+   ],
+   [
+    "4",
+    "A1 VAR",
+    "La Quercia - Aglio",
+    "0 - 33",
+    "3",
+    "055 4203200 / 250 / 225"
+   ],
+   [
+    "4",
+    "A11",
+    "Firenze - Pisa Nord",
+    "0 - 82",
+    "1",
+    "055 4219017"
+   ],
+   [
+    "5",
+    "A1",
+    "Chiusi - AdS Tevere",
+    "417 - 465",
+    "1",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "5",
+    "A1",
+    "AdS Tevere - Bretella",
+    "465 - 550",
+    "3",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "5",
+    "A1",
+    "Diram. 18 (Roma Nord)",
+    "0 - 23",
+    "3",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "5",
+    "A1",
+    "Bretella - AdS La Macchia",
+    "550 - 611",
+    "4",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "5",
+    "A1",
+    "AdS La Macchia - Ceprano",
+    "611 - 642",
+    "1",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "5",
+    "A1",
+    "Diram. 19 (Roma Sud)",
+    "0 - 19",
+    "4",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "5",
+    "A12",
+    "A. Fiumicino - All. Aurelia",
+    "0 - 65",
+    "2",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "5",
+    "A24",
+    "Via Bergamini - Racc. Dir. Napoli",
+    "",
+    "4",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "5",
+    "A24",
+    "Via Bergamini - Racc. Dir. Firenze",
+    "",
+    "3",
+    "0765 459210 / 11 / 12"
+   ],
+   [
+    "6",
+    "A1",
+    "Ceprano - San Vittore",
+    "642 - 678",
+    "2",
+    "0776 308200 / 201 / 202"
+   ],
+   [
+    "6",
+    "A1",
+    "San Vittore - Napoli Nord",
+    "678 - 740",
+    "3",
+    "0776 308200 / 201 / 202"
+   ],
+   [
+    "6",
+    "A1",
+    "Napoli Nord - Innesto A3",
+    "740 - 759",
+    "1",
+    "0776 308200 / 201 / 202"
+   ],
+   [
+    "6",
+    "A16",
+    "Napoli - Montemiletto",
+    "0 - 60",
+    "1",
+    "0776 308200 / 201 / 202"
+   ],
+   [
+    "6",
+    "A16",
+    "Montemiletto - Candela",
+    "60 - 127",
+    "1-5",
+    "0776 308200 / 201 / 202"
+   ],
+   [
+    "6",
+    "A30",
+    "Innesto A1/A30 - Salerno",
+    "0 - 55",
+    "3-4",
+    "0776 308200 / 201 / 202"
+   ],
+   [
+    "7",
+    "A14",
+    "Cattolica - Senigallia",
+    "144 - 194",
+    "3",
+    "085 9599211"
+   ],
+   [
+    "7",
+    "A14",
+    "Senigallia - Loreto",
+    "194 - 245",
+    "2",
+    "085 9599211"
+   ],
+   [
+    "7",
+    "A14",
+    "Loreto - Roseto",
+    "245 - 344",
+    "3",
+    "085 9599211"
+   ],
+   [
+    "7",
+    "A14",
+    "Roseto - Poggio Imperiale",
+    "344 - 505",
+    "3",
+    "085 9599211"
+   ],
+   [
+    "8",
+    "A14",
+    "Poggio Imperiale - Bari",
+    "505 - 672",
+    "1-2",
+    "080 5065227 / 226"
+   ],
+   [
+    "8",
+    "A14",
+    "Bari - Taranto",
+    "672 - 743",
+    "4",
+    "080 5065227 / 226"
+   ],
+   [
+    "8",
+    "A16",
+    "Candela - Cerignola Ovest",
+    "127 - 159",
+    "3",
+    "080 5065227 / 226"
+   ],
+   [
+    "9",
+    "A23",
+    "Udine - Tarvisio",
+    "18 - 120",
+    "4",
+    "0432 578314 / 5 / 6"
+   ],
+   [
+    "9",
+    "A27",
+    "Venezia - Belluno",
+    "0 - 82",
+    "5",
+    "0432 578314 / 5 / 6"
+   ]
+  ]
+ }
+}

@@ -199,6 +199,9 @@ case 'importa_strade':
         catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 600)], 500); } }
     if (isset($in['segnaletica'])) { try { esci(['ok' => true, 'risultato' => sg_importa($az, (array)$in['segnaletica'], 'importazione schemi segnaletici')]); }
         catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); } }
+    if (isset($in['formazione'])) { try { $F = (array)$in['formazione']; $cli = array_map('intval', (array)($F['committenti'] ?? []));   // v206: documenti della formazione interna (originali e traduzioni)
+            esci(['ok' => true, 'risultato' => ['originali' => fi_originali_importa($az, $cli, (array)($F['originali'] ?? []), 'pubblicazione formazione'), 'generati' => empty($F['genera']) ? null : fi_genera($az, $cli, (array)($F['lingue'] ?? []), 'pubblicazione formazione')]]); }
+        catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); } }
     if (isset($in['personale'])) { try { esci(['ok' => true, 'risultato' => str_personale_importa($az, (array)$in['personale'], 'aggiornamento')]); }
         catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); } }
     $r = isset($in['listino']) ? str_importa_listino($az, (array)$in['listino'], 'aggiornamento') : str_importa_righe($az, (array)($in['righe'] ?? []), 'aggiornamento');

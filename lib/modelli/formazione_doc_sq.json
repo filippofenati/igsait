@@ -1,0 +1,579 @@
+{
+ "ui": {
+  "orig": "Dokumenti origjinal",
+  "trad": "Përkthim pune IGSA i dokumentit origjinal në italisht. Në rast dyshimi vlen teksti origjinal.",
+  "sintesi": "Përmbledhje IGSA e pikave praktike për ata që punojnë në rrugë. Teksti i plotë është në dokumentin origjinal.",
+  "doc": "Dokumenti",
+  "cricol": [
+   "Segmenti",
+   "Autostrada",
+   "Tratta",
+   "km",
+   "Kanali",
+   "Telefoni CRI"
+  ]
+ },
+ "docs": {
+  "DT3-DS04": {
+   "t": "Urdhri i shërbimit nr. 4 i datës 04/04/2025",
+   "st": "Masa shtesë për vendosjen, drejtimin dhe heqjen e kantiereve në rrjetin e Autostrade per l'Italia – Drejtoria e Segmentit 3 Bolonjë",
+   "b": [
+    [
+     "p",
+     "Masat e reja të vendosura nga ASPI do të futen në rishikimet e ardhshme të «Udhëzimeve operative për sigurinë e operatorit në rrugë» dhe të «Rregullores së kantiereve»."
+    ],
+    [
+     "h",
+     "1. Mjet shtesë para-sinjalizimi gjatë vendosjes dhe heqjes"
+    ],
+    [
+     "p",
+     "Nga 14 prilli 2025, gjatë vendosjes dhe heqjes së sinjalistikës në autostrada me korsi emergjence (edhe të ngushtë), skuadra ndihmohet nga një mjet shtesë me masë të ngarkuar të paktën 35 kuintalë."
+    ],
+    [
+     "li",
+     [
+      "Tabela fig. II 398 (kalim i detyrueshëm) 90x90",
+      "Pajisjet shtesë të sinjalizimit të kërkuara nga Rregullorja, të ndezura gjatë gjithë punës"
+     ]
+    ],
+    [
+     "p",
+     "Mjeti përdoret në njërën nga këto dy mënyra."
+    ],
+    [
+     "h",
+     "Mënyra A"
+    ],
+    [
+     "p",
+     "Mjeti shtesë e ndjek skuadrën e sinjalistikës rreth 100 m (50 m nëse mbyllet vetëm emergjenca), i paraprirë nga sinjalizuesi me flamur rreth 100 m nga mjeti. Përdoret vetëm nëse sinjalistika e vendosur djathtas nuk pengon kalimin e mjetit, edhe kur ecën mbrapsht gjatë heqjes."
+    ],
+    [
+     "h",
+     "Mënyra B – vendosja"
+    ],
+    [
+     "ol",
+     [
+      "Mjeti e ndjek skuadrën dhe, me të gjitha pajisjet të ndezura, ndalon në emergjencë rreth 200 m para pikës ku vendosen llambat blitz dhe sinjalistika shtesë (50 m para tabelës «punime» nëse mbyllet vetëm emergjenca), me rrotat të kthyera djathtas.",
+      "Shoferi zbret sipas Udhëzimeve operative, vendoset rreth 50 m pas mjetit dhe sinjalizon me flamur duke ndjekur skuadrën e vendosjes.",
+      "Pasi mbaron vendosja, gjithmonë me sy te trafiku, kthehet në këmbë përgjatë emergjencës duke sinjalizuar deri te mjeti.",
+      "Hip në mjet me kujdes maksimal ndaj trafikut dhe largohet nga kantieri, ose ndjek udhëzimet e përgjegjësit."
+     ]
+    ],
+    [
+     "h",
+     "Mënyra B – heqja"
+    ],
+    [
+     "ol",
+     [
+      "Mjeti ndalon në emergjencë rreth 200 m para llambave blitz dhe sinjalistikës shtesë (50 m para tabelës «punime» nëse është mbyllur vetëm emergjenca), me rrotat djathtas dhe pajisjet e ndezura.",
+      "Shoferi zbret dhe ecën në këmbë përgjatë emergjencës, me sy te trafiku dhe duke sinjalizuar, deri te vendi nga ku ndihmon heqjen.",
+      "Pasi hiqet gjithë sinjalistika përveç llambave të fundit dhe sinjalistikës shtesë, kthehet në këmbë te mjeti duke sinjalizuar dhe duke parë trafikun.",
+      "Hip në mjet dhe pret të hiqen sinjalet e fundit, pastaj niset me skuadrën."
+     ]
+    ],
+    [
+     "p",
+     "Në mënyrën B, nëse vendosen disa koka reduktimi (p.sh. nga 3+ korsi në një) ose sinjalistika para kokës së fundit është shumë e gjatë, duhet një punëtor i dytë në mjet: zbret, vendoset në një vend jo të ekspozuar ndaj trafikut me dukshmërinë më të mirë dhe pret konfirmimin e kryeskuadrës për t'u nisur."
+    ],
+    [
+     "nota",
+     "Karrexhatë pa korsi emergjence: zbatohen Udhëzimet operative (§ 3.3.3.1)."
+    ],
+    [
+     "h",
+     "2. Mbrojtja e zonave të punës"
+    ],
+    [
+     "p",
+     "Kush punon në karrexhatë ose në emergjencë në zona të kufizuara (fuga, platformë ajrore, gropa…) duhet të punojë pas një mjeti të paktën 180 kv të ngarkuar, të rënduar deri në 160 kv efektive, me drita rrotulluese të verdha. Mjete më të lehta (të paktën 60 kv të rënduara në 50 kv) lejohen vetëm nëse mbyllet vetëm emergjenca dhe mjeti 180 kv nuk nxihet i gjithi. Në rastet e tjera vlerësohet edhe mbyllja e korsisë së lëvizjes."
+    ],
+    [
+     "h",
+     "3. Mbajtëse për tabela te barrierat"
+    ],
+    [
+     "p",
+     "Për të vendosur më shpejt tabelat te barriera e buzës së majtë, ku duhet, përdoren mbajtëse të lëvizshme të certifikuara me montim të menjëhershëm (deri në maj 2025)."
+    ],
+    [
+     "h",
+     "4. Llambë LED për sinjalizimin e natës"
+    ],
+    [
+     "p",
+     "Natën, përveç pajisjeve të Rregullores, sinjalizimi me flamur bëhet me pajisje ndriçuese."
+    ],
+    [
+     "h",
+     "5. Ndriçimi i zonave të punës"
+    ],
+    [
+     "p",
+     "Në kantieret me pak dritë (natën) zonat e punës duhet të ndriçohen: drita duhet të ndriçojë sidomos punëtorët dhe makineritë dhe të mos verbojë trafikun që vjen."
+    ],
+    [
+     "h",
+     "6. Ndriçimi i sinjalistikës"
+    ],
+    [
+     "p",
+     "Sipas urdhrit nr. 8 të datës 22/07/2024: në kantieret mbi 7 ditë dritat e sinjalistikës ushqehen nga panele fotovoltaike."
+    ],
+    [
+     "h",
+     "7. Kamerë e pasme në mjetet nga 3,5 t e lart"
+    ],
+    [
+     "p",
+     "Kur ecën mbrapsht shoferi mban gjithmonë kontaktin pamor me punëtorin në tokë (pasqyra ose kamerë). Nëse e humbet, ndalon menjëherë dhe kontrollon ku është punëtori para se të nisë. Mjetet nga 3,5 t e lart që përdoren për vendosje dhe heqje duhet të kenë kamerë të pasme (deri në maj 2025)."
+    ],
+    [
+     "h",
+     "8. Panel me mesazh të ndryshueshëm në mjetet e vendosjes dhe heqjes"
+    ],
+    [
+     "p",
+     "Në të gjitha kantieret mjeti i vendosjes dhe heqjes ka një panel me mesazh të ndryshueshëm «punime» ose «punëtorë në punë»: të paktën 90x16 cm alfanumerik për mjetet e regjistruara para 2025 (deri në korrik 2025), të paktën 120x90 me piktogram për ato nga 2025 (deri në shtator 2025)."
+    ],
+    [
+     "h",
+     "9. Sinjali zanor i lëvizjes mbrapsht"
+    ],
+    [
+     "p",
+     "Firmat kontrollojnë që sinjali zanor i lëvizjes mbrapsht të punojë dhe e riparojnë urgjentisht. Në mjetet nga 35 kv e lart, nëse mungon duhet instaluar urgjentisht: deri atëherë mjeti nuk mund të përdoret."
+    ],
+    [
+     "h",
+     "10. Planifikimi i punëve"
+    ],
+    [
+     "li",
+     [
+      "Mbyllje nate të segmenteve me disa punë njëkohësisht",
+      "T'i tregohen skuadrës vendqëndrimet e emergjencës si pikë nisjeje e kantierit, edhe nëse ka korsi emergjence",
+      "Për punë të vogla në impiante, hyrje nga zona të jashtme për të ulur ekspozimin ndaj trafikut",
+      "Kur është zënë vetëm emergjenca, të vlerësohet mbyllja edhe e korsisë së lëvizjes"
+     ]
+    ],
+    [
+     "h",
+     "Iniciativa trajnimi"
+    ],
+    [
+     "li",
+     [
+      "«In prima linea»: takime mujore ballë për ballë për të analizuar ngjarje dhe sjelljet e duhura",
+      "«Ri-formiamoci»: teste për punëtorët; kush ka mangësi kthehet në trajnim me pezullim të përkohshëm të kartës së autorizimit të manovrave; në rastet e rënda pezullimi prek gjithë firmën"
+     ]
+    ]
+   ]
+  },
+  "DT3-DS08": {
+   "t": "Urdhri i shërbimit nr. 8 i datës 22/07/2024",
+   "st": "Ndriçimi i sinjalistikës së kantierit – Segmenti 3 Bolonjë",
+   "b": [
+    [
+     "p",
+     "Në kantieret e përhershme mbi 7 ditë ndriçimi në afrim dhe në zonën e punës duhet të punojë gjithmonë, pa ndërprerje."
+    ],
+    [
+     "li",
+     [
+      "Dritat e çdo tabele ushqehen nga panele diellore",
+      "Ku e lejon pajisja e autostradës, sinjalistika e afrimit vendoset në shtyllë, duke kufizuar sa më shumë tabelat në këmbalec në emergjencë",
+      "Në ndarësen qendrore përdoren ankorime të përshtatshme për barrierat ekzistuese"
+     ]
+    ]
+   ]
+  },
+  "ASPI-PISTE": {
+   "t": "Kalimi i korsive të pagesës",
+   "st": "Procedura e Autostrade per l'Italia për kalimin e korsive në stacionet e pagesës",
+   "b": [
+    [
+     "h",
+     "PMP të detyrueshme"
+    ],
+    [
+     "p",
+     "Kush përdor korsitë dhe ambientet e stacionit vesh gjithmonë PMP e kërkuara nga urdhri i shërbimit nr. 2/2024."
+    ],
+    [
+     "h",
+     "Hyrje"
+    ],
+    [
+     "p",
+     "Shoferët paralajmërohen 1 km para stacionit dhe duhet të ngadalësojnë në 80, pastaj 60, pastaj 40 km/h, dhe në 30 km/h në korsitë Telepass. Për të kaluar korsitë ndiq gjithmonë urdhrin e shërbimit të afishuar në tabelën e stacionit."
+    ],
+    [
+     "h",
+     "A) Stacione me nënkalim"
+    ],
+    [
+     "p",
+     "Ishujt që shërbehen nga nënkalimi arrihen vetëm nga nënkalimi, duke mbajtur parmakun për t'u ngjitur dhe zbritur."
+    ],
+    [
+     "h",
+     "B1) Korsia Telepass (porta të ndërlidhura)"
+    ],
+    [
+     "ol",
+     [
+      "Para se të shtypësh kontrollo që të mos vijnë mjete; pastaj shtyp butonin e kërkesës për kalim këmbësorësh.",
+      "Prit: mbylljen e barrierës së hyrjes; mbarimin e pagesës me korsinë të lirë; semaforët e kuq në hyrje dhe dalje; semaforin e këmbësorëve jeshil; zhbllokimin e bravave të portave (kujdes kur i mbyll).",
+      "Kalo duke hapur portat. Në anën tjetër, me të dyja portat të mbyllura, shtyp butonin në shtyllën e semaforit brenda 20 sekondave nga kërkesa."
+     ]
+    ],
+    [
+     "p",
+     "Nëse hap një portë me butonin mekanik pa bërë kërkesën, bie sirena dhe nis sekuenca: sirena ndalon kur i ke mbyllur portat dhe ke shtypur butonin nga ana e mbërritjes."
+    ],
+    [
+     "h",
+     "B2) Korsi automatike, automatike me arkë ose manuale"
+    ],
+    [
+     "ol",
+     [
+      "Kontrollo që asnjë mjet të mos ecë në korsi (nëse s'e di, prit të dalë)",
+      "Kontrollo që barriera të jetë e ulur",
+      "Kalo shpejt duke parë drejtimin e lëvizjes"
+     ]
+    ],
+    [
+     "h",
+     "Nëse portat nuk punojnë ose procedura nuk zbatohet dot"
+    ],
+    [
+     "ol",
+     [
+      "Shëno numrin e korsisë",
+      "Telefono postin PGP dhe kërko mbylljen e korsisë nga larg; nëse nuk përgjigjet, telefono postin MCR të stacionit",
+      "Prit mbylljen dhe kalo",
+      "Në fund kërko me telefon rihapjen"
+     ]
+    ],
+    [
+     "p",
+     "Çdo defekt i njoftohet përgjegjësit. Me trafik shumë të dendur dhe radhë në korsi, me përgjegjësin bihet dakord për një mënyrë kalimi po aq të sigurt."
+    ]
+   ]
+  },
+  "DT3-ODS01": {
+   "t": "Urdhri i shërbimit nr. 1 – Drejtoria e Segmentit 3",
+   "st": "Kalimi i këmbësorëve në korsitë me sistemin «software4»",
+   "b": [
+    [
+     "p",
+     "Vlen çdo herë që kalon një korsi stacioni me sistemin automatik «software4»."
+    ],
+    [
+     "ol",
+     [
+      "Shtyp butonin e kërkesës për kalim këmbësorësh në shtyllën e semaforit",
+      "Prit mbylljen e korsisë (barriera e hyrjes ulet) dhe zhbllokimin automatik të dy portave",
+      "Kalo dhe mbyll të dyja portat",
+      "Në anën tjetër shtyp përsëri butonin në shtyllën e semaforit të këmbësorëve që të rihapet korsia"
+     ]
+    ],
+    [
+     "nota",
+     "Hapi i fundit është i domosdoshëm: pa të impianti hyn në alarm dhe porta nuk rihapet."
+    ],
+    [
+     "h",
+     "Përgjegjësitë"
+    ],
+    [
+     "li",
+     [
+      "Të gjithë punëtorët që kalojnë korsitë respektojnë procedurën",
+      "Nëse procedura nuk zbatohet dot për defekte, njofto menjëherë C.E.O.",
+      "Personeli i pagesës vëzhgon dhe ia raporton shkeljet Menaxherit, i cili ia raporton eprorit"
+     ]
+    ]
+   ]
+  },
+  "DT3-SFALCIO": {
+   "t": "Skema operative – kositja e bankinës natën",
+   "st": "Njoftimi ASPI i datës 24/03/2025 për firmat",
+   "b": [
+    [
+     "p",
+     "Kositja e bankinës bëhet vetëm natën, me mbylljen e lëvizshme të korsisë së lëvizjes:"
+    ],
+    [
+     "li",
+     [
+      "M.8 në segmentet me 2 korsi",
+      "M.27 në segmentet me 3 korsi",
+      "M.47 në segmentet me 4 korsi"
+     ]
+    ],
+    [
+     "img",
+     "sch:M8SF"
+    ],
+    [
+     "p",
+     "Për përfundimin me dorë shtohen dy mjete:"
+    ],
+    [
+     "li",
+     [
+      "një midis traktorit dhe punëtorëve në tokë, për t'i mbrojtur nga mbeturinat që hedh traktori",
+      "një pas punëtorëve me dorë, për t'i mbrojtur nëse një mjet devijon në kantier, midis mjetit të para-sinjalizimit dhe atij me amortizues në lëvizje të ngadaltë"
+     ]
+    ],
+    [
+     "p",
+     "Është masë e përkohshme, derisa firmat të gjejnë zgjidhje të mekanizuara për përfundimin. Natën mjetet duhet të kenë ndriçim të përshtatshëm."
+    ]
+   ]
+  },
+  "DT3-LINEEGUIDA": {
+   "t": "Udhëzime eksperimentale për kantieret në karrexhatë",
+   "st": "Drejtoria e Segmentit 3 Bolonjë – mars 2025",
+   "b": [
+    [
+     "p",
+     "Udhëzime për të organizuar më mirë kantieret nën trafik për mirëmbajtje, monitorim dhe inspektim. Plotësojnë ligjin dhe Rregulloren, që mbeten të vlefshme; Drejtoria i përditëson pas takimeve teknike."
+    ],
+    [
+     "h",
+     "Punë në skarpat (pastrim, riparim rrjete, kositje te gardhet, pastrim i fundit)"
+    ],
+    [
+     "h",
+     "1. Barrierë mbrojtëse dhe hyrje nga jashtë"
+    ],
+    [
+     "p",
+     "Hyhet nga jashtë, nëpër prona fqinje, pa vendosur sinjalistikë. Mjeti qëndron jashtë dhe punëtorët punojnë përtej barrierës. Nëse mjeti nuk mund t'i ndjekë, punëtorët mbajnë në çanta shpine ose kontenierë fikëse 3 kg, kutinë e ndihmës së parë, ujë të pijshëm dhe sanitar dhe vegla. Salla e Radios duhet njoftuar gjithsesi për personelin në rrugë («men at work»)."
+    ],
+    [
+     "h",
+     "2. Barrierë mbrojtëse, pa hyrje nga jashtë, me vendqëndrim"
+    ],
+    [
+     "p",
+     "Mjeti parkohet në vendqëndrim, i cili mbyllet me kone, tabelë shigjete të kalimit të detyrueshëm dhe mbulim të përkohshëm të tabelës së vendqëndrimit (arrihet duke kaluar pas barrierës). Pastaj punëtorët kapërcejnë barrierën dhe punojnë në bankinë, me çanta dhe pajisje si më sipër. Vlerësohet pjerrësia e skarpatit (rrëshqitje, rënie) dhe lartësia e barrierës."
+    ],
+    [
+     "h",
+     "3. Barrierë mbrojtëse, pa hyrje nga jashtë, pa vendqëndrim"
+    ],
+    [
+     "p",
+     "Mbyllet korsia e emergjencës (skemat F.1/F.13/F.34) bashkë me një skuadër të dytë që bën mbylljen e lëvizshme të korsisë së lëvizjes (skema M.3) gjatë instalimit. Në fund kantieri i lëvizshëm ndihmon edhe çmontimin, që bëhet sipas kahut të lëvizjes dhe jo mbrapsht."
+    ],
+    [
+     "h",
+     "4. Pa barrierë ose punë buzë asfaltit"
+    ],
+    [
+     "p",
+     "Zbatohet pika 3 (F.1 me M.3) dhe shtohet një punëtor që vëzhgon trafikun, në distancë të përshtatshme, me bori elektronike ose bilbil për të paralajmëruar kolegët nëse një mjet hyn në korsi. Distanca caktohet me prova reale të sinjalit zanor, me zhurmën e trafikut dhe të veglave."
+    ],
+    [
+     "h",
+     "Skemat sipas numrit të korsive"
+    ],
+    [
+     "li",
+     [
+      "2 korsi: F.1 dhe M.3",
+      "3 korsi: F.13 dhe M.22",
+      "4 korsi: F.34 dhe M.47"
+     ]
+    ],
+    [
+     "p",
+     "Me skemën M.3, mjeti në korsinë e emergjencës është 60 kuintalësh me amortizues, përveç kur gjerësia e korsisë nuk e lejon."
+    ],
+    [
+     "h",
+     "Kositja e bankinave dhe skarpateve, pastrimi i karrexhatës (në lëvizje djathtas)"
+    ],
+    [
+     "p",
+     "Në segmentet më të ngarkuara punohet natën me mbylljen e lëvizshme të korsisë së lëvizjes. Për përfundimin me dorë shtohen dy mjete: një midis traktorit dhe punëtorëve (kundër mbeturinave) dhe një pas punëtorëve (kundër devijimeve në emergjencë)."
+    ],
+    [
+     "img",
+     "sch:M8SF"
+    ],
+    [
+     "img",
+     "sch:M27P"
+    ],
+    [
+     "p",
+     "Për kositjen e skarpatit përdoren trena kositjeje. Nëse zona e punës kalon 100 m, shtohet një mjet i rëndë në lëvizje të ngadaltë pas amortizuesit, në mes të zonës. Shkulja e barit dhe pastrimi i fundit të skarpatit bëhen me kantiere ditore, si për punët në skarpat."
+    ]
+   ]
+  },
+  "ASPI-CRI": {
+   "t": "Numrat e Sallës së Radios (CRI) sipas segmentit",
+   "st": "Nga Udhëzimet operative për sigurinë e operatorit në rrugë (ASPI)",
+   "b": [
+    [
+     "p",
+     "Për çdo tratë: autostrada, kilometrat, kanali i radios dhe telefoni i Qendrës Radio Informative të segmentit. Në emergjencë telefono Sallën e Radios; nëse radio dhe telefoni nuk punojnë përdor kolonën SOS."
+    ],
+    [
+     "tab",
+     "cri"
+    ]
+   ]
+  },
+  "DI-2019": {
+   "t": "Dekreti ndërministror 22/01/2019 – përmbledhje",
+   "st": "Procedurat për sinjalistikën rrugore me trafik: pikat praktike",
+   "b": [
+    [
+     "h",
+     "Në këmbë"
+    ],
+    [
+     "li",
+     [
+      "Vetëm për nevoja reale, shkurt, në rresht, në buzën e djathtë, gjithmonë me fytyrë nga trafiku që vjen",
+      "Kurrë pa para-sinjalizim në tunel, pranë hyrjeve dhe daljeve, në kthesa, në kryqëzime, ku mungon emergjenca ose bankina",
+      "Kurrë në mjegull, borë, natën ose me dukshmëri të dobët, përveç emergjencave reale",
+      "Mjeti që ndjek punëtorët mban një distancë që i mbron edhe nëse goditet nga pas",
+      "Në tunel llambën e verdhë e mban i pari i rreshtit kur ecet kundër trafikut, i fundit kur ecet në të njëjtin kah"
+     ]
+    ],
+    [
+     "h",
+     "Kalimi"
+    ],
+    [
+     "li",
+     [
+      "Një nga një (dy veta vetëm për tabela shumë të mëdha), pingul, shpejt, pa ndalesa",
+      "Tabela djathtas në vendosje, majtas në heqje (efekti i velit)",
+      "Kurrë më shumë se dy thasë, kurrë një tabelë dhe një thes bashkë",
+      "Fiksimi në ndarëse pa i kthyer shpinën trafikut; kthimi nga para tabelës së vendosur",
+      "Rrugë me një korsi për kah: flamur në të dy kahet"
+     ]
+    ],
+    [
+     "h",
+     "Mjetet"
+    ],
+    [
+     "li",
+     [
+      "Ndalim vetëm për vendosje, kontrolle të shpejta ose për të sinjalizuar rreziqe, larg ngritjeve, kthesave dhe tuneleve",
+      "Gjatë ndalimit nuk rrihet në mjet pa nevojë",
+      "Zbritet nga ana jo e ekspozuar ndaj trafikut",
+      "Në dalje nga kantieri jepet gjithmonë përparësi, me sinjale dhe drita rrotulluese",
+      "Në kantierin e lëvizshëm hyhet pas sinjalit të fundit të lëvizshëm mbrojtës (fig. II 401)"
+     ]
+    ],
+    [
+     "h",
+     "Emergjencat"
+    ],
+    [
+     "li",
+     [
+      "Një punëtor: ngadalëson me drita rrotulluese, ndalon i dukshëm sa më djathtas, njofton, zbret në vend të sigurt dhe sinjalizon pa lëvizje të vrullshme",
+      "Dy punëtorë: i dyti shkon me kujdes në vend, kontrollon, qetëson, njofton sallën",
+      "Tre ose më shumë: dy para-sinjalizojnë larg njëri-tjetrit, të tjerët ndërhyjnë",
+      "Në tunel: flamur jashtë hyrjes, ndoshta brenda të paktën 150 m nga ngjarja; mjeti të paktën 50 m larg",
+      "Sinjalizimi urgjent duhet zëvendësuar shpejt me sinjalistikë të plotë"
+     ]
+    ],
+    [
+     "h",
+     "Sinjalizuesit me flamur"
+    ],
+    [
+     "li",
+     [
+      "Flamur portokalli, lëvizje e ngadaltë dhe e rregullt; sinjalizuesit ndërrohen që të mos humbasin vëmendjen",
+      "Nëse nuk shihen, mbajnë lidhje me radio"
+     ]
+    ]
+   ]
+  },
+  "ASPI-HSE": {
+   "t": "Standardi ASPI i parandalimit të rrezikut HSE – përmbledhje",
+   "st": "Sjelljet bazë në kantiere, mjetet, emergjencat dhe rreziku i goditjes",
+   "b": [
+    [
+     "h",
+     "Dress code ASPI në kantier"
+    ],
+    [
+     "li",
+     [
+      "Helmetë me rrip nën mjekër, me ngjyrën e kërkuar",
+      "Dukshmëri e lartë klasi 3: pantallona me dukshmëri të lartë plus një veshje klasi 2 ose më lart",
+      "Këpucë mbrojtëse",
+      "Syze mbrojtëse",
+      "PMP e tjera (doreza, dëgjim, frymëmarrje, kundër rënies) sipas vlerësimit të rreziqeve"
+     ]
+    ],
+    [
+     "h",
+     "Përdorimi i PMP"
+    ],
+    [
+     "li",
+     [
+      "Para përdorimit kontrollo që të jenë të plota; nëse jo, kërkoji ndërrimin përgjegjësit",
+      "Kurrë mos i modifiko PMP dhe mos i përdor ndryshe nga si u shpjegua",
+      "Pa kapelë nën helmetë, gjithmonë me rripin",
+      "Syzet nuk mbahen mbi ose brenda helmetës",
+      "PMP personale nuk shkëmbehen midis kolegëve"
+     ]
+    ],
+    [
+     "h",
+     "Hipja dhe zbritja nga mjetet"
+    ],
+    [
+     "li",
+     [
+      "Trupi nga kabina, doreza dhe shkallë, tre pika mbështetjeje",
+      "Kurrë mos kërce nga kabina ose nga karroceria, kurrë mos përdor rrotën si shkallë",
+      "Në autostradë hipet dhe zbritet vetëm në zonat e kufizuara, në buzën e djathtë, nga ana e djathtë, duke parë trafikun"
+     ]
+    ],
+    [
+     "h",
+     "Emergjencat në rrugë"
+    ],
+    [
+     "p",
+     "Në një emergjencë në karrexhatë telefono gjithmonë Qendrën Radio Informative (radio, telefon ose kolonë SOS): CRI thërret ndihmën."
+    ],
+    [
+     "h",
+     "Rreziku i goditjes"
+    ],
+    [
+     "li",
+     [
+      "Skemat e Rregullores ASPI në autostradë, të DM 10/07/2002 në rrugët e tjera",
+      "Dukshmëri e lartë klasi 3 për të gjithë",
+      "Të gjitha mjetet në kantier me dritë rrotulluese ECE 65 të ndezur",
+      "Për montimin e new jersey në emergjencë mbyllet edhe korsia e lëvizjes",
+      "Ndriçimi i kantiereve të natës pa verbuar trafikun"
+     ]
+    ]
+   ]
+  }
+ }
+}
