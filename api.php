@@ -6462,10 +6462,10 @@ case 'prog_presa':
 
 /* ================= cantierizzazioni: autostrade, progressive, schemi segnaletici, verifica della testata ================= */
 case 'aut_elenco':
-    str_richiedi(); $SC = []; if (tabella_esiste('str_strade_committenti')) foreach (db()->query('SELECT strada_id, cliente_id FROM str_strade_committenti') as $x) $SC[(int)$x['strada_id']][] = (int)$x['cliente_id'];
+    str_richiedi(); $VV = sg_vettori(); $SC = []; if (tabella_esiste('str_strade_committenti')) foreach (db()->query('SELECT strada_id, cliente_id FROM str_strade_committenti') as $x) $SC[(int)$x['strada_id']][] = (int)$x['cliente_id'];
     $CC = []; if (tabella_esiste('str_committenti_cfg')) foreach (db()->query('SELECT g.* FROM str_committenti_cfg g JOIN clienti c ON c.id = g.cliente_id WHERE c.azienda_id = ' . AZ()) as $x) $CC[(int)$x['cliente_id']] = ['age' => (int)$x['portale_age'], 'siv' => $x['siv_email'] !== '' || !empty($x['siv_richiesto']) ? ($x['siv_email'] ?: 'da indicare') : ''];
     json_out(['autostrade' => array_map(fn($a) => ['id' => (int)$a['id'], 'codice' => $a['codice'], 'nome' => $a['nome'], 'gestore' => $a['gestore'], 'kmInizio' => $a['km_inizio'] === null ? null : (float)$a['km_inizio'],
-        'kmFine' => $a['km_fine'] === null ? null : (float)$a['km_fine'], 'dir' => $a['dir_crescente'] ?? '', 'osmId' => $a['osm_id'] === null ? null : (int)$a['osm_id'], 'cippi' => (int)$a['cippi_n'], 'cippiIl' => $a['cippi_il'], 'cippiEsito' => $a['cippi_esito'], 'attivo' => (int)$a['attivo'], 'committenti' => $SC[(int)$a['id']] ?? []],
+        'kmFine' => $a['km_fine'] === null ? null : (float)$a['km_fine'], 'dir' => $a['dir_crescente'] ?? '', 'versi' => sg_versi_calcola((string)($a['dir_crescente'] ?? ''), $VV[(int)$a['id']] ?? null), 'osmId' => $a['osm_id'] === null ? null : (int)$a['osm_id'], 'cippi' => (int)$a['cippi_n'], 'cippiIl' => $a['cippi_il'], 'cippiEsito' => $a['cippi_esito'], 'attivo' => (int)$a['attivo'], 'committenti' => $SC[(int)$a['id']] ?? []],
         db()->query('SELECT * FROM str_autostrade ORDER BY attivo DESC, CAST(SUBSTRING(codice, 2) AS UNSIGNED), codice')->fetchAll()), 'carreggiate' => SG_CARREGGIATE, 'committentiCfg' => (object)$CC, 'ageAttivo' => age_attivo(),
         'committentiElenco' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale']], db()->query('SELECT c.id, c.ragione_sociale FROM clienti c WHERE c.azienda_id = ' . AZ() . ' AND c.attivo = 1 AND ' . cli_div_sql('c', 'strade') . ' ORDER BY c.ragione_sociale')->fetchAll()), 'corsieChiuse' => SG_GRUPPI['chiuse'][1], 'puntiNomi' => array_map(fn($x) => $x[0], GEO_PUNTI),
         'modifica' => puo(utente_corrente(), 'str_segnaletica', 'M'), 'parametri' => sg_parametri(AZ()), 'parametriBase' => SG_PARAMETRI,
@@ -6508,7 +6508,7 @@ case 'sg_pkm':
     str_richiedi(); $aid = (int)($_GET['aut'] ?? 0); $km = sg_pkm($_GET['km'] ?? '', 'Progressiva'); if (!$aid || $km === null) errore('Indica autostrada e progressiva.');
     if (age_attivo() && (empty($_GET['comm']) || comm_cfg((int)$_GET['comm'])['age'])) {   // committente con il portale Autostrade: dati ufficiali per carreggiata; gli altri: punti noti (OpenStreetMap)
         $cod = (string)db()->query('SELECT codice FROM str_autostrade WHERE id = ' . $aid)->fetchColumn();
-        try { $g = age_km_coord($cod, (float)$km, in_array($_GET['carr'] ?? '', ['crescente', 'decrescente'], true) ? $_GET['carr'] : '');
+        try { $g = age_km_coord($cod, (float)$km, sg_verso($aid, (string)($_GET['carr'] ?? '')));
             if ($g) json_out(['ok' => true, 'lat' => $g['lat'], 'lon' => $g['lon'], 'precisione' => 'dal portale Autostrade' . ($g['carreggiata'] ? ', carreggiata ' . $g['carreggiata'] : ', asse'), 'fonte' => 'autostrade']); }
         catch (Throwable $e) { error_log('age_km_coord: ' . $e->getMessage()); }
     }
@@ -6580,9 +6580,9 @@ case 'sg_punti':
     $g = sg_geo_input(['autostradaId' => $in['autostradaId'] ?? 0, 'carreggiata' => $in['carreggiata'] ?? '', 'punti' => ['lavoro' => ['km' => $in['km'] ?? '']]]);
     $cod = $g['autostrada_id'] ? (string)db()->query('SELECT codice FROM str_autostrade WHERE id = ' . (int)$g['autostrada_id'])->fetchColumn() : '';
     if ($cod === '' || $g['pkm_lavoro'] === null) errore('Indica autostrada e km del punto di lavoro.');
-    if (!in_array($g['carreggiata'], ['crescente', 'decrescente'], true)) errore('Indica la carreggiata (Nord/Sud o Est/Ovest).');
+    $ver = sg_verso_richiesto((int)$g['autostrada_id'], (string)$g['carreggiata']);
     $dist = ($rid = (int)($in['schemaId'] ?? 0)) ? (int)db()->query("SELECT dist_lavori FROM str_segn_righe WHERE id = $rid")->fetchColumn() : 0;
-    try { $R = age_punti($cod, $g['carreggiata'], (float)$g['pkm_lavoro'], $dist ?: null, sg_parametri(AZ())); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
+    try { $R = age_punti($cod, $ver, (float)$g['pkm_lavoro'], $dist ?: null, sg_parametri(AZ())); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
     json_out(['ok' => true, 'punti' => array_map(fn($q) => ['km' => km_testo($q['km']), 'coord' => geo_coord_testo($q['lat'], $q['lon'])], $R['punti']), 'spostamento' => $R['spostamento'],
         'distLavori' => $R['distLavori'], 'distDaSchema' => $R['distDaSchema'], 'note' => array_values(array_filter($R['note'], fn($n) => $n['critico'])), 'tratto' => $R['tratto']]);
 
@@ -6592,13 +6592,13 @@ case 'prog_posiziona':
     if (!age_attivo()) errore('Il collegamento al portale Autostrade non è impostato.');
     if (!comm_cfg(sq_committente($sid))['age']) errore('Per il committente di questo cantiere il posizionamento è manuale (il portale Autostrade si usa solo per i committenti indicati).');
     @set_time_limit(240);
-    $x = db()->query("SELECT s.carreggiata, s.pkm_lavoro, a.codice FROM v_str_prog_squadre s LEFT JOIN str_autostrade a ON a.id = s.autostrada_id WHERE s.id = $sid")->fetch();
+    $x = db()->query("SELECT s.carreggiata, s.pkm_lavoro, s.autostrada_id, a.codice FROM v_str_prog_squadre s LEFT JOIN str_autostrade a ON a.id = s.autostrada_id WHERE s.id = $sid")->fetch();
     if (!$x['codice'] || $x['pkm_lavoro'] === null) errore('Indica autostrada e km del punto di lavoro della squadra.');
-    if (!in_array($x['carreggiata'], ['crescente', 'decrescente'], true)) errore('Indica la carreggiata (Nord/Sud o Est/Ovest): serve per sapere dove vanno testata e cartelli.');
+    $ver = sg_verso_richiesto((int)$x['autostrada_id'], (string)$x['carreggiata'], 'serve per sapere dove vanno testata e cartelli');
     // distanza del «lavori in corso» dagli schemi scelti per la squadra (la più lunga), altrimenti il valore impostato
     $dist = (int)db()->query("SELECT MAX(r.dist_lavori) FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id WHERE p.squadra_id = $sid")->fetchColumn();
-    try { $P = age_punti($x['codice'], $x['carreggiata'], (float)$x['pkm_lavoro'], $dist ?: null, sg_parametri($az)); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
-    $P['tratto']['chiave'] = $x['codice'] . '|' . $x['carreggiata'] . '|' . number_format((float)$x['pkm_lavoro'], 3, '.', '');   // per capire se km o carreggiata sono cambiati dopo l'analisi
+    try { $P = age_punti($x['codice'], $ver, (float)$x['pkm_lavoro'], $dist ?: null, sg_parametri($az)); } catch (Throwable $e) { errore('Portale Autostrade: ' . $e->getMessage()); }
+    $P['tratto']['chiave'] = $x['codice'] . '|' . $ver . '|' . number_format((float)$x['pkm_lavoro'], 3, '.', '');   // per capire se km o carreggiata sono cambiati dopo l'analisi
     $P['tratto'] += ['spostamento' => $P['spostamento'], 'distLavori' => $P['distLavori'], 'distDaSchema' => $P['distDaSchema'], 'barriere' => $P['barriere']];
     $set = []; foreach (GEO_PUNTI as $k => [, $ck, $cla, $clo]) if ($k !== 'lavoro') { $set[$ck] = $P['punti'][$k]['km']; $set[$cla] = $P['punti'][$k]['lat']; $set[$clo] = $P['punti'][$k]['lon']; }
     $set['lat_lavoro'] = $P['punti']['lavoro']['lat']; $set['lon_lavoro'] = $P['punti']['lavoro']['lon'];
@@ -6646,14 +6646,14 @@ case 'prog_verifica':
     // verifica della testata in due passi: 1) il programma restituisce la zona da scaricare da OpenStreetMap intorno all'inizio; 2) il browser la scarica e la invia: si analizza
     $u = str_richiedi('str_programma'); $in = input(); $sid = (int)($in['squadraId'] ?? 0); $s = sq_squadra($u, $sid); @set_time_limit(120);
     if (!$s['autostrada_id'] || $s['pkm_da'] === null) errore('Indica autostrada e progressiva di inizio (e di fine) della squadra.');
-    $aid = (int)$s['autostrada_id']; $da = (float)$s['pkm_da']; $a = $s['pkm_a'] === null ? $da : (float)$s['pkm_a']; $cre = $s['carreggiata'] !== 'decrescente'; $I = $cre ? min($da, $a) : max($da, $a);
+    $aid = (int)$s['autostrada_id']; $da = (float)$s['pkm_da']; $a = $s['pkm_a'] === null ? $da : (float)$s['pkm_a']; $ver = sg_verso($aid, (string)$s['carreggiata']); $cre = $ver !== 'decrescente'; $I = $cre ? min($da, $a) : max($da, $a);
     $A = sg_ancore($aid); $ca = sg_coord($A, $I);
     if ($s['latitudine'] !== null) { $la = (float)$s['latitudine']; $lo = (float)$s['longitudine']; $fonte = 'indicata'; }
     elseif ($ca) { $la = $ca['lat']; $lo = $ca['lon']; $fonte = 'dalla progressiva (' . $ca['precisione'] . ')'; }
     else errore('Non conosco le coordinate di ' . sg_pkm_testo($I) . ': segna l\'inizio sulla mappa o usa la posizione del telefono (poi il programma le riusa come punto noto per le prossime volte).');
     $cod = (string)db()->query("SELECT codice FROM str_autostrade WHERE id = $aid")->fetchColumn();
     if (!isset($in['elementi'])) json_out(['ok' => true, 'fase' => 'dati', 'query' => sg_verifica_query($la, $lo, abs($a - $da) * 1000, sg_parametri(AZ())), 'lat' => $la, 'lon' => $lo, 'fonte' => $fonte]);
-    $V = sg_verifica_elabora((array)$in['elementi'], ['lat' => $la, 'lon' => $lo, 'codice' => $cod, 'carreggiata' => (string)$s['carreggiata'], 'da' => $da, 'a' => $a, 'fonte' => $fonte, 'direzioneCrescente' => $ca['direzione'] ?? null], sg_parametri(AZ()));
+    $V = sg_verifica_elabora((array)$in['elementi'], ['lat' => $la, 'lon' => $lo, 'codice' => $cod, 'carreggiata' => $ver, 'da' => $da, 'a' => $a, 'fonte' => $fonte, 'direzioneCrescente' => $ca['direzione'] ?? null], sg_parametri(AZ()));
     if (!$V['ok']) errore($V['errore']);
     db()->prepare('UPDATE str_prog_squadre SET verifica = ?, verifica_il = UTC_TIMESTAMP(), latitudine = ?, longitudine = ? WHERE id = ?')->execute([json_encode($V, JSON_UNESCAPED_UNICODE), round($la, 7), round($lo, 7), $sid]);
     registra('prog_verifica', "squadra $sid: " . count($V['elementi']) . ' elementi, ' . count($V['proposte']) . ' proposte'); json_out(['ok' => true, 'verifica' => $V]);

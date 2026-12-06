@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v211 — 06/12/2026 — Carreggiata: Nord, Sud, Ovest, Est
+
+Richiesta di Filippo: la carreggiata nella programmazione deve poter avere i valori Nord, Sud, Ovest, Est.
+
+- Il campo Carreggiata (programmazione, e con lo stesso componente cantieri e documenti prestazione) offre sempre **Nord, Sud, Ovest, Est**, e si salva la direzione scelta.
+- Le carreggiate salvate prima («verso km crescenti/decrescenti») compaiono con il loro nome (es. Nord sulla A1) e restano valide; al primo salvataggio diventano la direzione.
+- Per il portale Autostrade, il posizionamento dei cartelli e la verifica della testata serve il verso dei km: il programma lo ricava dalla strada (direzione dei km crescenti; per una direzione di traverso, come Est su una strada Nord-Sud, dai cippi se la strada si sposta abbastanza in quel senso).
+- Se il verso non si può sapere, il programma lo dice chiaramente (es. «sulla A1 i km crescono verso Sud: scegli Sud o Nord»); la carreggiata scelta resta comunque salvata e stampata.
+- Nessuna modifica al database (schema 132). Provato in locale; in produzione controlli integrità invariati (105).
+
 ## v210 — 06/12/2026 — Listini fornitori proposti e autorizzati dalla direzione
 
 Richiesta di Filippo: i listini fornitore devono essere in stato proposto (da qualsiasi area autorizzata da parametro) e autorizzati dal ruolo direzione (anche questo parametrizzato), con una scheda per l'autorizzazione dei listini.

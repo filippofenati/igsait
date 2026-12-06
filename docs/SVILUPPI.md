@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v211 — 06/12/2026 — Carreggiata con Nord, Sud, Ovest, Est (schema 132)
+- `SG_CARREGGIATE`: N, S, O, E (più entrambe e i vecchi crescente/decrescente, ancora validi). `sg_carr_nome` per le direzioni.
+- `sg_versi_calcola($dir, $vettore)`, `sg_vettori()` (primo e ultimo cippo), `sg_verso($aid, $carr)` e `sg_verso_richiesto()` (errore con suggerimento): il verso dei km si ricava dalla strada; usati in `sg_pkm`, `sg_punti`, `prog_posiziona` (anche nella chiave del tratto), `prog_verifica`, `sq_posizionamento_json`.
+- `aut_elenco` restituisce `versi` per strada; JS: `czVerso`, `czCarrOpt` (quattro opzioni; i valori di prima mostrati con il nome), `czPronta`, `czChiave`, `czAntHtml` sul verso.
+- `lib/core.php`: VERSIONE_WEB v211.
+
 ### v210 — 06/12/2026 — Approvazione dei listini dei fornitori (schema 132)
 - `listini`: `approvazione` ENUM(proposto, autorizzato, rifiutato) DEFAULT autorizzato, `proposto_il/da`, `approvato_il/da`, `approvazione_note`, CHECK `ck_lis_appr` (solo i fornitori non autorizzati), indice `k_lis_appr` (`listini_approvazione`, lib/listini.php).
 - Permessi Strade (azione): `listini_proposta` (di base chi ha M su listini_fornitori, str_pagamenti, str_eventi o str_eventi_mezzi, calcolato dopo le personalizzazioni) e `listini_autorizza` (di base `direzione`, altrimenti `titolare`); `FUNZ_SEZIONE` li lega a `listini_fornitori`.
@@ -1431,6 +1437,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v208 | 06/12/2026 | 130 | api.php, assets/app.js, index.html, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php, lib/squadre.php |
 | v209 | 06/12/2026 | 131 | api.php, assets/app.js, assets/app.css, index.html, lib/core.php, lib/eventi.php, lib/mezzidoc.php, lib/riorganizza.php, lib/squadre.php, lib/squadretipo.php |
 | v210 | 06/12/2026 | 132 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/funzdiv.php, lib/listini.php, lib/riorganizza.php |
+| v211 | 06/12/2026 | 132 | api.php, assets/app.js, index.html, lib/core.php, lib/segnaletica.php, lib/squadre.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

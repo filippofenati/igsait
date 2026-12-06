@@ -23,7 +23,8 @@ const SG_GRUPPI = [
         'smaltimento_code' => 'Smaltimento code', 'zona_svincolo' => 'In zona di svincolo', 'doppio_senso' => 'Ramo a doppio senso', 'scambio_carreggiata' => 'Scambio di carreggiata',
         'freccia_croce' => 'Impianto freccia/croce all\'imbocco', 'senza_freccia_croce' => 'Senza impianto freccia/croce', 'galleria_le500' => 'Galleria ≤ 500 m', 'galleria_500_2000' => 'Galleria 500–2000 m', 'galleria_gt2000' => 'Galleria > 2000 m']],
 ];
-const SG_CARREGGIATE = ['crescente' => 'verso km crescenti', 'decrescente' => 'verso km decrescenti', 'entrambe' => 'entrambe le carreggiate'];
+const SG_CARREGGIATE = ['N' => 'carreggiata Nord', 'S' => 'carreggiata Sud', 'O' => 'carreggiata Ovest', 'E' => 'carreggiata Est', 'entrambe' => 'entrambe le carreggiate',
+    'crescente' => 'verso km crescenti', 'decrescente' => 'verso km decrescenti'];   // v211: si sceglie Nord, Sud, Ovest, Est; crescente/decrescente restano per i dati di prima
 /** Carreggiate con il nome della direzione: per ogni strada la direzione dei km crescenti (Nord, Sud, Est, Ovest); l'altra carreggiata è l'opposta. */
 const SG_DIR = ['N' => 'Nord', 'S' => 'Sud', 'E' => 'Est', 'O' => 'Ovest'];
 const SG_DIR_OPP = ['N' => 'S', 'S' => 'N', 'E' => 'O', 'O' => 'E'];
@@ -33,8 +34,51 @@ const SG_DIR_BASE = ['A1' => 'S', 'A2' => 'S', 'A3' => 'S', 'A4' => 'E', 'A5' =>
 /** Nome della carreggiata: «carreggiata Sud» se si conosce la direzione dei km crescenti della strada, altrimenti «verso km crescenti/decrescenti». */
 function sg_carr_nome(?string $dir, string $carr): string
 {
+    if (isset(SG_DIR[$carr])) return 'carreggiata ' . SG_DIR[$carr];
     if (($carr === 'crescente' || $carr === 'decrescente') && $dir && isset(SG_DIR[$dir])) return 'carreggiata ' . SG_DIR[$carr === 'crescente' ? $dir : SG_DIR_OPP[$dir]];
     return SG_CARREGGIATE[$carr] ?? $carr;
+}
+/**
+ * v211: verso dei km (crescente o decrescente) di ogni carreggiata Nord, Sud, Ovest, Est della strada.
+ * Asse della strada (direzione dei km crescenti): stessa direzione = crescente, opposta = decrescente.
+ * Direzione di traverso (es. Est su una strada Nord-Sud): dal primo all'ultimo cippo, se la strada si sposta abbastanza in quel senso; altrimenti '' (non si sa).
+ */
+function sg_versi_calcola(string $dir, ?array $v): array
+{
+    $U = ['N' => [1, 0], 'S' => [-1, 0], 'E' => [0, 1], 'O' => [0, -1]]; $o = [];
+    foreach ($U as $c => [$y, $x]) {
+        if ($dir !== '' && $c === $dir) { $o[$c] = 'crescente'; continue; }
+        if ($dir !== '' && $c === SG_DIR_OPP[$dir]) { $o[$c] = 'decrescente'; continue; }
+        $o[$c] = '';
+        if ($v) { $n = hypot($v[0], $v[1]); $p = $n > 0 ? ($v[0] * $y + $v[1] * $x) / $n : 0; if (abs($p) >= 0.25) $o[$c] = $p > 0 ? 'crescente' : 'decrescente'; }
+    }
+    return $o;
+}
+/** Spostamento dal primo all'ultimo cippo di ogni strada: [dLat, dLon corretta] (solo con almeno due cippi). */
+function sg_vettori(?int $aid = null): array
+{
+    $o = []; if (!tabella_esiste('str_autostrade_cippi')) return $o;
+    $w = $aid ? "WHERE c.autostrada_id = $aid" : '';
+    foreach (db()->query("SELECT c.autostrada_id a, c.lat, c.lon, c.km FROM str_autostrade_cippi c JOIN (SELECT autostrada_id, MIN(km) k1, MAX(km) k2 FROM str_autostrade_cippi GROUP BY autostrada_id HAVING COUNT(*) > 1) m
+        ON m.autostrada_id = c.autostrada_id AND c.km IN (m.k1, m.k2) " . ($aid ? "AND c.autostrada_id = $aid" : '') . ' ORDER BY c.autostrada_id, c.km') as $r) $o[(int)$r['a']][] = [(float)$r['lat'], (float)$r['lon']];
+    $V = []; foreach ($o as $a => $P) if (count($P) >= 2) { $A = $P[0]; $B = $P[count($P) - 1]; $V[$a] = [$B[0] - $A[0], ($B[1] - $A[1]) * cos(deg2rad($A[0]))]; }
+    return $V;
+}
+/** Verso dei km della carreggiata della strada: crescente, decrescente o '' (entrambe, non indicata o non determinabile). */
+function sg_verso(int $aid, string $carr): string
+{
+    if ($carr === 'crescente' || $carr === 'decrescente') return $carr;
+    if (!isset(SG_DIR[$carr]) || !$aid) return '';
+    static $c = [];
+    return ($c[$aid] ??= sg_versi_calcola(sg_dir_strada($aid), sg_vettori($aid)[$aid] ?? null))[$carr];
+}
+/** Verso richiesto (posizionamento, verifica della testata): errore chiaro se la carreggiata manca o non si sa a che verso dei km corrisponde. */
+function sg_verso_richiesto(int $aid, string $carr, string $perche = ''): string
+{
+    $v = sg_verso($aid, $carr); if ($v !== '') return $v;
+    if (isset(SG_DIR[$carr])) { $d = sg_dir_strada($aid); $cod = (string)db()->query("SELECT codice FROM str_autostrade WHERE id = $aid")->fetchColumn();
+        errore("Sulla $cod non so se la carreggiata " . SG_DIR[$carr] . ' va verso i km crescenti o decrescenti' . ($d ? ' (i km crescono verso ' . SG_DIR[$d] . ': scegli ' . SG_DIR[$d] . ' o ' . SG_DIR[SG_DIR_OPP[$d]] . ')' : ' (indica la direzione dei km crescenti in Tabelle → Strade e autostrade)') . '.'); }
+    errore('Indica la carreggiata (Nord, Sud, Ovest o Est)' . ($perche !== '' ? ": $perche" : '') . '.');
 }
 function sg_dir_strada(int $aid): string { return $aid ? (string)db()->query("SELECT dir_crescente FROM str_autostrade WHERE id = $aid")->fetchColumn() : ''; }
 /** Direzione dei km crescenti dai cippi: dal primo all'ultimo, la componente prevalente (latitudine → Nord/Sud, longitudine → Est/Ovest). */

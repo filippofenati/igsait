@@ -635,7 +635,7 @@ function sq_posizionamento_json(array $s): array
 {
     if (!tabella_esiste('str_prog_note')) return ['primo' => '', 'testata' => '', 'note' => []];
     $N = db()->query('SELECT * FROM str_prog_note WHERE squadra_id = ' . (int)$s['id'] . ' ORDER BY ordine, id')->fetchAll();
-    $v = ($s['carreggiata'] ?? '') === 'decrescente' ? -1 : 1;   // nel verso di marcia; le indicazioni senza km in fondo
+    $v = sg_verso((int)($s['autostrada_id'] ?? 0), (string)($s['carreggiata'] ?? '')) === 'decrescente' ? -1 : 1;   // nel verso di marcia; le indicazioni senza km in fondo
     usort($N, fn($a, $b) => [$a['km'] === null ? 1 : 0, $a['km'] === null ? 0 : $v * (float)$a['km']] <=> [$b['km'] === null ? 1 : 0, $b['km'] === null ? 0 : $v * (float)$b['km']]);
     return ['primo' => sq_km_testo($s['pos_primo'] ?? null), 'testata' => sq_km_testo($s['pos_testata'] ?? null), 'il' => $s['pos_il'] ?? null, 'da' => $s['pos_da'] ?? '',
         'tratto' => !empty($s['pos_tratto']) ? json_decode($s['pos_tratto'], true) : null,

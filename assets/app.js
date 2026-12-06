@@ -7591,10 +7591,15 @@ function czSimbolo(k,corsia,px){px=px||34;const sx=corsia!=="sorpasso";
 /* carreggiata con il nome della direzione (Nord, Sud, Est, Ovest) dalla direzione dei km crescenti della strada */
 const CZ_DIR={N:"Nord",S:"Sud",E:"Est",O:"Ovest"},CZ_DIR_OPP={N:"S",S:"N",E:"O",O:"E"};
 function czCarrNome(autId,carr,breve){const a=((S.czAut||{}).autostrade||[]).find(x=>x.id===+autId),d=a&&a.dir;
-  if(carr==="entrambe")return "entrambe le carreggiate";if(!["crescente","decrescente"].includes(carr))return "";
+  if(carr==="entrambe")return "entrambe le carreggiate";if(CZ_DIR[carr])return breve?CZ_DIR[carr]:`carreggiata ${CZ_DIR[carr]}`;if(!["crescente","decrescente"].includes(carr))return "";
   if(d&&CZ_DIR[d]){const n=CZ_DIR[carr==="crescente"?d:CZ_DIR_OPP[d]];return breve?n:`carreggiata ${n}`}
   return carr==="crescente"?"verso km crescenti":"verso km decrescenti"}
-function czCarrOpt(autId,sel){return ["crescente","decrescente"].map(k=>`<option value="${k}" ${k===sel?"selected":""}>${esc(czCarrNome(autId,k,true))}</option>`).join("")+(sel==="entrambe"?`<option value="entrambe" selected>Entrambe</option>`:"")}
+/* v211: la carreggiata si sceglie tra Nord, Sud, Ovest, Est; il verso dei km (crescente o decrescente) si ricava dalla strada (asse dei km e cippi). */
+function czVerso(autId,carr){if(carr==="crescente"||carr==="decrescente")return carr;const a=((S.czAut||{}).autostrade||[]).find(x=>x.id===+autId);return (a&&a.versi&&a.versi[carr])||""}
+function czCarrOpt(autId,sel){const a=((S.czAut||{}).autostrade||[]).find(x=>x.id===+autId),d=a&&a.dir;
+  if((sel==="crescente"||sel==="decrescente")&&d&&CZ_DIR[d])sel=sel==="crescente"?d:CZ_DIR_OPP[d];   // dati di prima: la carreggiata con il suo nome
+  return ["N","S","O","E"].map(k=>`<option value="${k}" ${k===sel?"selected":""}>${CZ_DIR[k]}</option>`).join("")+(sel==="entrambe"?`<option value="entrambe" selected>Entrambe</option>`:"")
+    +((sel==="crescente"||sel==="decrescente")?`<option value="${sel}" selected>${sel==="crescente"?"verso km crescenti":"verso km decrescenti"}</option>`:"")}
 document.addEventListener("change",e=>{const t=e.target;if(!t.id||!t.id.endsWith("Aut")||!t.dataset.czg)return;const c=$(t.dataset.czg+"Car");if(c){const v=c.value;c.innerHTML=`<option value="">—</option>`+czCarrOpt(t.value,v);c.value=v}});
 function czGeoHtml(p,g,ro,compatto,comm){g=g||{};comm=+comm||0;const A0=((S.czAut||{}).autostrade||[]).filter(a=>a.attivo||a.id===+g.autostradaId),AL=comm?A0.filter(a=>(a.committenti||[]).includes(comm)):[],A=AL.length?A0.filter(a=>AL.includes(a)||a.id===+g.autostradaId):A0,C=(S.czAut||{}).carreggiate||{},CC=(S.czAut||{}).corsieChiuse||{},dis=ro?"disabled":"",P=g.punti||{};
   const q=k=>P[k]||{km:"",coord:""};
@@ -7789,8 +7794,8 @@ $("czDlg").addEventListener("click",async e=>{const W=S.czW;if(!W)return;const b
 });
 /* proposta dello schema: dati del tratto dal portale (corsie, emergenza, svincolo, galleria) + descrizione dei lavori */
 const czAgeSq=s=>czAge(s.cantiere&&s.cantiere.committenteId);
-function czPronta(s){const g=s.geo||{};return !!(g.autostradaId&&["crescente","decrescente"].includes(g.carreggiata)&&g.punti&&g.punti.lavoro&&g.punti.lavoro.kmN!=null)}
-function czChiave(s){const g=s.geo||{};return `${g.autostrada}|${g.carreggiata}|${(+((g.punti||{}).lavoro||{}).kmN).toFixed(3)}`}
+function czPronta(s){const g=s.geo||{};return !!(g.autostradaId&&czVerso(g.autostradaId,g.carreggiata)&&g.punti&&g.punti.lavoro&&g.punti.lavoro.kmN!=null)}
+function czChiave(s){const g=s.geo||{};return `${g.autostrada}|${czVerso(g.autostradaId,g.carreggiata)}|${(+((g.punti||{}).lavoro||{}).kmN).toFixed(3)}`}
 function czTrattoOk(s){const t=s.pos&&s.pos.tratto;return !!(t&&t.chiave===czChiave(s))}
 function czDaDescr(t,n){t=(t||"").toLowerCase();const o={};
   if(/emergenz/.test(t))o.chiuse="emergenza";else if(/sorpasso/.test(t))o.chiuse="sorpasso";else if(/centrale/.test(t))o.chiuse="centrale";else if(/\bmarcia\b/.test(t))o.chiuse="marcia";
@@ -7843,7 +7848,7 @@ function czSchemaKm(r,G,corsia){const P=r.posizioni||{},sx=(P.verso||"sx")==="sx
   const ext=["rientro","integrativo"].filter(k=>km(k));const extH=`<div class="cz-skx">${(sx?ext:[...ext].reverse()).map(k=>`<div class="cz-skxi">${czSimbolo(k,corsia,k==="rientro"?70:40)}<div>${esc(czPuntoNome(k))}<br><b>km ${esc(km(k))}</b></div></div>`).join("")}<div class="note" style="text-align:center">${sx?"← verso di marcia":"verso di marcia →"}</div></div>`;
   return `<div class="cz-skw" style="flex-direction:${sx?"row":"row-reverse"}"><div class="cz-skb">${czImg(r.immagine,"cz-big")}${lab("lavori","lavori in corso")}${lab("testata","ultima freccia testata")}${lab("lavoro","punto di lavoro")}${lab("fine","fine cantiere")}</div>${ext.length?extH:""}</div>
     ${fuori.length?`<p class="note">Sullo schema ${esc(r.codice)} non è ancora indicata la posizione di: ${fuori.map(k=>`${esc(czPuntoNome(k))} (km ${esc(km(k))})`).join(", ")} — si indica una volta per tutte in Tabelle → Schemi segnaletici.</p>`:""}`}
-function czAntHtml(s,W,byId){if($("czpK_testata"))czPosLeggi();const P=W.P,g=s.geo||{},v=g.carreggiata==="decrescente"?-1:1,G={...g,punti:W.G};
+function czAntHtml(s,W,byId){if($("czpK_testata"))czPosLeggi();const P=W.P,g=s.geo||{},v=czVerso(g.autostradaId,g.carreggiata)==="decrescente"?-1:1,G={...g,punti:W.G};
   const N=(P.note||[]).filter(n=>n.scelta!==0&&n.testo.trim());
   const conKm=N.map(n=>({...n,k:czKmN(n.km)})).filter(n=>n.k!=null).sort((a,b)=>v*a.k-v*b.k),senza=N.filter(n=>czKmN(n.km)==null);
   const sel=W.sel.map(id=>byId[id]).filter(Boolean);
