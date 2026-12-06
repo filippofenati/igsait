@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v204">
+<link rel="stylesheet" href="assets/app.css?v=v205">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -66,7 +66,7 @@
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button><button data-prog="strade" data-view="strstorico">Storico contabilità del committente</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="organigr">Organigramma e nomine</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="strcalendario">Calendario</button><button data-prog="strade" data-view="strcorsi">Corsi e pagamenti</button>
+      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="organigr">Organigramma e nomine</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="strcalendario">Calendario</button><button data-prog="strade" data-view="strcorsi">Costi formazione e visite</button><button data-prog="strade" data-view="strformazione">Formazione interna</button>
       <div class="gsep">Presenze</div><button data-prog="strade" data-view="strcontrol">Control room: verifica ore</button><button data-prog="strade" data-view="strpresenze">Rilevazione presenze</button>
       <div class="gsep">Selezione</div><button data-prog="strade" data-view="strselezione">Selezione e assunzioni</button><button data-prog="strade" data-view="strhrmodelli">Modelli di lettere e moduli</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Operativo ▾</button><div class="gmenu">
@@ -518,6 +518,7 @@
   <section class="view" id="v-strhrmodelli"><div class="page"><div id="hmBox"></div></div></section>
   <section class="view" id="v-strcalendario"><div class="page"><div id="calBox"></div></div></section>
   <section class="view" id="v-strcorsi"><div class="page"><div id="cpBox"></div></div></section>
+  <section class="view" id="v-strformazione"><div class="page"><div id="fiBox"></div></div></section>
   <section class="view" id="v-strpersconf"><div class="page"><div id="spcBox"></div></div></section>
   <section class="view" id="v-strcosti"><div class="page"><div id="scoBox2"></div></div></section>
   <section class="view" id="v-strtariffe"><div class="page"><div id="stfBox"></div></div></section>
@@ -692,6 +693,7 @@
 </main>
 
 <dialog id="evDlg" class="evdlg"></dialog>
+<dialog id="fiDlg" class="evdlg"></dialog>
 <dialog id="czDlg" class="evdlg czdlg"></dialog>
 <dialog id="flDlg" class="evdlg"></dialog>
 <dialog id="scnDlg" class="evdlg" style="max-width:1100px;width:95vw"></dialog>
@@ -834,6 +836,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v204"></script>
+<script src="assets/app.js?v=v205"></script>
 </body>
 </html>

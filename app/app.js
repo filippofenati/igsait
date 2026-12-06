@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.9.0";
+const VERSIONE = "1.10.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -334,6 +334,8 @@ function home() {
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
     ${ha("timbratura") ? `<button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>` : ""}
     ${ha("organigramma") ? `<button class="big chiaro" id="org"><span class="ic">🏢</span>Organigramma</button>` : ""}
+    ${ha("formazione") && st.formazione ? `<button class="big chiaro" id="fit" style="${st.formazione.test && ["da_fare", "in_corso"].includes(st.formazione.test.stato) ? "border:3px solid #9a5b00" : ""}"><span class="ic">🦺</span>Formazione sicurezza${st.formazione.test && ["da_fare", "in_corso"].includes(st.formazione.test.stato) ? `<small class="avv">${esc(t("Test del mese da fare"))}</small>` : ""}</button>` : ""}
+    ${ha("formazione_docente") && st.formazione && (st.formazione.refresh || []).length ? `<button class="big chiaro" id="fir"><span class="ic">🎓</span>Refresh formativi<small>${(st.formazione.refresh || []).filter(r => r.stato === "programmato").length}</small></button>` : ""}
     <button class="big chiaro" id="imp"><span class="ic">⚙️</span>Telefono e aiuto</button></div>`;
   if (ha("sicurezza") && ha("timbratura")) h += `<p class="nota centro" style="margin-top:12px">All'inizio del lavoro compili i «3 minuti per la sicurezza» e la checklist.</p>`;
   vista(h, "home");
@@ -341,7 +343,7 @@ function home() {
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
   on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
-  on("dimp", () => docImpVista()); on("org", bl(() => orgVista())); on("impN", () => docImpVista());
+  on("dimp", () => docImpVista()); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
 const indietro = (f = home, t = "◀ Indietro") => `<button class="indietro" data-ind>${t}</button>`;
@@ -462,7 +464,7 @@ async function timbra() {
 /* ---------------- la mia programmazione: giorno, squadre, documenti, presa in carico, prestazione ---------------- */
 const oggiIso = () => (S.stato && S.stato.oggi) || new Date().toISOString().slice(0, 10);
 const spostaGiorno = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10) };
-const chiaveDoc = (sid, x) => x.tipo === "importante" ? `imp-${x.id}` : x.tipo === "foglio" ? `foglio-${sid}` : x.tipo === "schema" ? `schema-${sid}-${x.id}` : `allegato-${x.id}`;
+const chiaveDoc = (sid, x) => x.tipo === "importante" ? `imp-${x.id}` : x.tipo === "formazione" ? `fi-${x.id}` : x.tipo === "foglio" ? `foglio-${sid}` : x.tipo === "schema" ? `schema-${sid}-${x.id}` : `allegato-${x.id}`;
 /* programmazioni del giorno: oggi e domani sono già nel telefono; gli altri giorni si scaricano (e restano salvati) */
 async function progDati(data, rete = true) {
   const st = S.stato || {}; let L = (st.programmazione || {})[data];
@@ -543,7 +545,8 @@ async function scaricaDocumenti() {
   if (!S.stato || S.scaricando || !S.online) return; S.scaricando = true;
   try {
     const voluti = new Map(); for (const L of Object.values(S.stato.programmazione || {})) for (const s of L) for (const x of s.documenti) if (x.file) voluti.set(chiaveDoc(s.id, x), [s.id, x]);
-    for (const d of (S.stato.importanti || [])) { const x = { tipo: "importante", id: d.id, nome: d.nome }; voluti.set(chiaveDoc(0, x), [0, x]) }   // documenti importanti: sempre sul telefono (anche senza rete)
+    for (const d of (S.stato.importanti || [])) { const x = { tipo: "importante", id: d.id, nome: d.nome }; voluti.set(chiaveDoc(0, x), [0, x]) }
+    for (const m of fiMieiMateriali()) { const x = { tipo: "formazione", id: m.id, nome: m.nome }; voluti.set(chiaveDoc(0, x), [0, x]) }   // materiale di formazione nella propria lingua: anche senza rete   // documenti importanti: sempre sul telefono (anche senza rete)
     const ci = new Set((await DB.chiavi("file")).map(String));
     for (const k of ci) if (!voluti.has(k) && !k.startsWith("mzf-")) await DB.del("file", k);   // i manuali dei mezzi aperti restano sul telefono   // i documenti dei giorni passati si tolgono dal telefono
     for (const [k, [sid, x]] of voluti) if (!ci.has(k)) await scaricaFile(sid, x);
@@ -584,8 +587,9 @@ function docImpVista() {
   if (N.length) h += `<div class="card" style="border:2px solid #b3261e"><h2>📢 <span>Da leggere</span></h2>${N.map(d => `<button class="scelta" data-imp="${d.id}"><b>${esc(d.nome)}</b><span class="nota">${esc(((Z.find(z => z.id === d.sezioneId) || {}).nome) || "")} · ${esc(dataTesto(d.condiviso))}</span></button>`).join("")}</div>`;
   h += Z.map(z => { const L = D.filter(d => d.sezioneId === z.id), n = L.filter(d => N.includes(d)).length;
     return `<button class="big chiaro" data-sez="${z.id}"><span>📁 <span>${esc(t(z.nome))}</span></span><small>${esc(t(L.length === 1 ? "1 documento" : "{n} documenti", { n: L.length }))}${n ? " · 📢 " + n : ""}</small></button>` }).join("");
-  if (!D.length) h += `<div class="card"><p class="nota">Nessun documento per ora.</p></div>`;
-  vista(h, "imp"); legaIndietro();
+  h += fiPulsantiCommittenti();
+  if (!D.length && !fiMieiMateriali().length) h += `<div class="card"><p class="nota">Nessun documento per ora.</p></div>`;
+  vista(h, "imp"); legaIndietro(); fiLegaCommittenti(docImpVista);
   document.querySelectorAll("[data-sez]").forEach(b => b.onclick = () => docImpSez(+b.dataset.sez));
   document.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => docImpDoc(+b.dataset.imp, docImpVista));
 }
@@ -615,6 +619,157 @@ async function docImpDoc(id, torna) {
     if (docNuovi().length) return docImpVista();
     alert("Grazie: hai letto tutti i documenti nuovi."); home();
   };
+}
+/* ---------------- formazione sicurezza (v205): materiale per committente nella propria lingua, test mensile da 15 minuti, refresh del docente ---------------- */
+function fiLinguaScelta() { const F = (S.stato && S.stato.formazione) || {}; return S.fiLingua || F.lingua || "it" }
+/* materiale del dipendente: nella lingua scelta o senza lingua; se in quella lingua non c'è, in italiano */
+function fiMieiMateriali(cid) {
+  const F = (S.stato && S.stato.formazione) || {}, M = F.materiali || [], l = fiLinguaScelta();
+  const sel = M.filter(m => cid === undefined || (cid === 0 ? !m.committenti.length : m.committenti.includes(cid)));
+  const tit = m => m.titolo.replace(/\s*\(.*\)$/, ""), chiave = m => (m.titolo.match(/^FI-\d\d/) || [m.titolo])[0] + "|" + m.committenti.join(",");
+  const per = new Map(); for (const m of sel) { const k = chiave(m), p = per.get(k), voto = m.lingua === l ? 3 : !m.lingua ? 2 : m.lingua === "it" ? 1 : 0; if (voto && (!p || voto > p[0])) per.set(k, [voto, m]) }
+  return [...per.values()].map(x => x[1]).sort((a, b) => tit(a).localeCompare(tit(b)));
+}
+function fiPulsantiCommittenti() {
+  const F = S.stato && S.stato.formazione; if (!F || !(F.materiali || []).length) return "";
+  const C = (F.committenti || []).filter(c => fiMieiMateriali(c.id).length), g = fiMieiMateriali(0).length;
+  return C.map(c => `<button class="big chiaro" data-ficli="${c.id}" style="border:3px solid #f39200"><span>🦺 <span>Formazione sicurezza</span></span><small class="no-tr">${esc(c.nome)} · ${fiMieiMateriali(c.id).length}</small></button>`).join("")
+    + (g ? `<button class="big chiaro" data-ficli="0" style="border:3px solid #f39200"><span>🦺 <span>Formazione sicurezza</span></span><small>${esc(t("generale"))} · ${g}</small></button>` : "");
+}
+function fiLegaCommittenti(torna) { document.querySelectorAll("[data-ficli]").forEach(b => b.onclick = () => fiMatVista(+b.dataset.ficli, torna)) }
+function fiLingueSel(rid) {
+  const F = S.stato.formazione || {}, l = fiLinguaScelta(), presenti = new Set((F.materiali || []).map(m => m.lingua).filter(Boolean));
+  const Lg = (F.lingue || []).filter(x => presenti.has(x.codice) || x.codice === l || x.codice === F.lingua);
+  return Lg.length > 1 ? `<div class="no-tr" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${Lg.map(x => `<button class="btn ${x.codice === l ? "" : "chiaro"} piccolo" style="width:auto;margin:0;padding:6px 12px" data-fil="${x.codice}">${esc(x.nome)}</button>`).join("")}</div>` : "";
+}
+function fiLegaLingue(rid) { document.querySelectorAll("[data-fil]").forEach(b => b.onclick = () => { S.fiLingua = b.dataset.fil; rid() }) }
+function fiMatVista(cid, torna) {
+  const F = S.stato.formazione || {}, L = fiMieiMateriali(cid), nome = cid ? ((F.committenti || []).find(c => c.id === cid) || {}).nome || "" : t("generale");
+  vista(`<div class="card">${indietro(torna)}<h1>🦺 <span>Formazione sicurezza</span></h1><p class="no-tr"><b>${esc(nome)}</b></p>${fiLingueSel()}
+    <p class="nota">Schede brevi con le regole da seguire. Si aprono anche senza rete.</p>
+    ${L.map(m => `<button class="scelta" data-fim="${m.id}"><b class="no-tr">📄 ${esc(m.titolo)}</b><span class="nota no-tr">${esc(m.lingua ? ((F.lingue || []).find(x => x.codice === m.lingua) || {}).nome || m.lingua : "")}</span></button>`).join("") || `<p class="nota">Nessun documento per ora.</p>`}</div>`, "fim");
+  legaIndietro(torna); fiLegaLingue(() => fiMatVista(cid, torna));
+  document.querySelectorAll("[data-fim]").forEach(b => b.onclick = () => { const m = (F.materiali || []).find(x => x.id === +b.dataset.fim); if (m) fiApriMateriale(m, () => fiMatVista(cid, torna)) });
+}
+async function fiApriMateriale(m, torna) {
+  const x = { tipo: "formazione", id: m.id, nome: m.nome }; let f = await DB.get("file", chiaveDoc(0, x));
+  if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); f = await scaricaFile(0, x) } catch (e) { alert(e instanceof ErrRete ? "Senza rete questo documento non si può scaricare." : e.message); return torna() } }
+  apriFile(f, x, chiaveDoc(0, x), torna);
+}
+/* pagina della formazione: test del mese e materiale per committente */
+function fiVista() {
+  const F = S.stato.formazione || {}, T = F.test;
+  let h = `<div class="card">${indietro()}<h1>🦺 <span>Formazione sicurezza</span></h1>`;
+  if (T) {
+    const da = ["da_fare", "in_corso"].includes(T.stato);
+    h += da ? `<div class="card" style="border:3px solid #9a5b00"><h2>Test del mese</h2><p>${esc(t("{n} domande · {m} minuti", { n: T.domande, m: T.minuti }))}</p><p class="nota">Rispondi da solo, con calma: alla fine vedi il risultato e le risposte giuste. Serve la rete.</p>
+        <button class="big verde" id="fiIni">▶ <span>${esc(t(T.stato === "in_corso" ? "Riprendi il test" : "Inizia il test"))}</span></button></div>`
+      : T.stato === "fatto" ? `<div class="card"><h2>Test del mese</h2><p class="${T.esito === "insufficiente" ? "ko" : "ok"}"><b style="font-size:26px">${T.punteggio}%</b></p><button class="btn chiaro" id="fiRis">${esc(t("Rivedi le risposte"))}</button></div>`
+      : `<p class="ko">${esc(t("Il test di questo mese è scaduto."))}</p>`;
+  }
+  h += `</div>` + fiPulsantiCommittenti();
+  vista(h, "fi"); legaIndietro(); fiLegaCommittenti(fiVista);
+  const i = $("fiIni"); if (i) i.onclick = () => fiTestInizio(); const r = $("fiRis"); if (r) r.onclick = () => fiTestInizio();
+}
+async function fiTestInizio() {
+  const F = S.stato.formazione || {}, T = F.test; if (!T) return fiVista();
+  if (T.stato === "da_fare") {
+    const Lg = F.lingue || [], l = S.fiLingua || T.lingua || F.lingua || "it";
+    vista(`<div class="card">${indietro(fiVista)}<h1>Test del mese</h1><p>${esc(t("{n} domande · {m} minuti", { n: T.domande, m: T.minuti }))}</p>
+      <p class="nota">In che lingua vuoi fare il test?</p><div class="no-tr">${Lg.map(x => `<button class="scelta" data-tl="${x.codice}" style="${x.codice === l ? "border:3px solid #1d6b3f" : ""}" dir="${x.rtl ? "rtl" : "ltr"}"><b>${esc(x.nome)}</b></button>`).join("")}</div>
+      <p class="nota">Quando inizi parte il tempo: non chiudere l'app.</p></div>`, "fit"); legaIndietro(fiVista);
+    document.querySelectorAll("[data-tl]").forEach(b => b.onclick = async () => { if (!(await conferma("Iniziare il test? Il tempo parte subito.", "Inizia", "Non ora"))) return; S.fiLingua = b.dataset.tl; fiTestCarica(b.dataset.tl) });
+    return;
+  }
+  fiTestCarica(S.fiLingua || T.lingua);
+}
+async function fiTestCarica(l) {
+  const T = S.stato.formazione.test;
+  vista(`<div class="card centro"><h2>Preparo il test…</h2><div class="giro"></div></div>`);
+  let x; try { x = await api("app_fi_test", { q: `&id=${T.id}&lingua=${l || ""}` }) } catch (e) { alert(e instanceof ErrRete ? "Serve la rete per fare il test." : e.message); return fiVista() }
+  if (x.fatto) return fiRisultato(x);
+  T.stato = "in_corso"; const R = (await kv("fiRisp:" + x.id)) || {};
+  S.fiT = { ...x, risposte: R, i: Math.min(+R._i || 0, x.domande.length - 1), fineMs: Date.now() + x.restano * 1000 }; S.inCorso = true;
+  fiDomanda();
+}
+function fiTempo() { const r = Math.max(0, Math.round((S.fiT.fineMs - Date.now()) / 1000)); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}` }
+function fiDomanda() {
+  const X = S.fiT; if (!X) return home(); const d = X.domande[X.i], u = X.ui || {}, r = X.risposte[X.i], n = X.domande.filter((q, k) => X.risposte[k] !== undefined).length;
+  vista(`<div class="card no-tr" dir="${X.rtl ? "rtl" : "ltr"}"><div class="riga"><b>${esc(u.domanda || "Domanda")} ${d.n} ${esc(u.di || "/")} ${X.domande.length}</b><b id="fiTm" style="font-size:20px">⏱ ${fiTempo()}</b></div>
+    <div style="height:8px;background:#eee;border-radius:4px;margin:6px 0"><div style="height:8px;width:${Math.round(n * 100 / X.domande.length)}%;background:#1d6b3f;border-radius:4px"></div></div>
+    <h2 style="line-height:1.35">${esc(d.testo)}</h2>
+    ${d.opzioni.map((o, k) => `<button class="scelta" data-fo="${k}" style="${r === k ? "border:3px solid #1d6b3f;background:#e8f5e9" : ""}"><b>${r === k ? "✔ " : ""}${esc(o)}</b></button>`).join("")}
+    <div style="display:flex;gap:8px;margin-top:10px">${X.i > 0 ? `<button class="btn chiaro" id="fiPrev">◀</button>` : ""}${X.i < X.domande.length - 1 ? `<button class="btn" id="fiNext" ${r === undefined ? "" : ""}>▶</button>` : ""}</div>
+    <button class="big ${n === X.domande.length ? "verde" : "chiaro"}" id="fiCons" style="margin-top:12px">✅ ${esc(u.consegna || "Consegna il test")} <small>${n}/${X.domande.length}</small></button></div>`, "fiq");
+  document.querySelectorAll("[data-fo]").forEach(b => b.onclick = async () => { X.risposte[X.i] = +b.dataset.fo; X.risposte._i = X.i; await kv("fiRisp:" + X.id, X.risposte); if (X.i < X.domande.length - 1) X.i++; fiDomanda() });
+  const p = $("fiPrev"); if (p) p.onclick = () => { X.i--; fiDomanda() }; const nx = $("fiNext"); if (nx) nx.onclick = () => { X.i++; fiDomanda() };
+  $("fiCons").onclick = async () => { const manca = X.domande.length - n; if (manca && !(await conferma(t("Mancano {n} risposte. Consegnare lo stesso?", { n: manca }), "Consegna", "Continua"))) return; fiConsegna() };
+  clearInterval(S.fiTimer); S.fiTimer = setInterval(() => { const e = $("fiTm"); if (!S.fiT) return clearInterval(S.fiTimer); if (e) e.textContent = "⏱ " + fiTempo(); if (Date.now() >= S.fiT.fineMs) { clearInterval(S.fiTimer); alert("Tempo finito: il test viene consegnato."); fiConsegna() } }, 1000);
+}
+async function fiConsegna() {
+  const X = S.fiT; if (!X || X.inviando) return; X.inviando = true; clearInterval(S.fiTimer);
+  vista(`<div class="card centro"><h2>Correggo…</h2><div class="giro"></div></div>`);
+  const risposte = X.domande.map((q, k) => X.risposte[k] === undefined ? -1 : X.risposte[k]);
+  for (let tent = 0; tent < 3; tent++) {
+    try { const r = await api("app_fi_consegna", { body: { id: X.id, risposte }, tempo: 30000 }); await kv("fiRisp:" + X.id, null); S.fiT = null; S.inCorso = false; Object.assign(S.stato.formazione.test, { stato: "fatto", punteggio: r.punteggio, esito: r.esito }); return fiRisultato(r) }
+    catch (e) { if (!(e instanceof ErrRete)) { alert(e.message); break } await new Promise(ok => setTimeout(ok, 3000)) }
+  }
+  X.inviando = false; S.inCorso = false;
+  vista(`<div class="card centro"><h2>Senza rete</h2><p>Le risposte sono salvate sul telefono: riprova quando c'è rete.</p><button class="big verde" id="rip">Riprova a consegnare</button></div>`); $("rip").onclick = fiConsegna;
+}
+function fiRisultato(r) {
+  const u = r.ui || {}, col = r.esito === "ottimo" ? "#1d6b3f" : r.esito === "sufficiente" ? "#9a5b00" : "#b3261e", ic = r.esito === "ottimo" ? "🏆" : r.esito === "sufficiente" ? "👍" : "⚠️";
+  vista(`${indietro(fiVista)}<div class="no-tr" dir="${r.rtl ? "rtl" : "ltr"}"><div class="card centro" style="border:4px solid ${col}"><div style="font-size:52px">${ic}</div><div style="font-size:44px;font-weight:800;color:${col}">${r.punteggio}%</div>
+    <p><b>${r.corrette} / ${r.totale}</b></p><p style="font-size:18px;color:${col}"><b>${esc(r.messaggio)}</b></p></div>
+    ${r.errori.length ? `<div class="card"><h2>❌ ${esc(r.errori.length)}</h2>${r.errori.map(e => `<div style="border-inline-start:6px solid #b3261e;padding:6px 10px;margin:10px 0;background:#fff5f5;border-radius:6px"><b>${e.n}. ${esc(e.testo)}</b>
+      ${e.risposta >= 0 ? `<p style="margin:6px 0;color:#b3261e">✖ ${esc(u.tua || "")}: ${esc(e.opzioni[e.risposta])}</p>` : `<p style="margin:6px 0;color:#b3261e">✖ ${esc(u.nonRisposta || "")}</p>`}
+      <p style="margin:6px 0;color:#1d6b3f"><b>✔ ${esc(u.giusta || "")}: ${esc(e.opzioni[e.giusta])}</b></p><p class="nota" style="margin:0">💡 ${esc(e.spiegazione)}</p></div>`).join("")}</div>` : ""}</div>
+    <button class="big chiaro" id="fiMat">🦺 <span>Formazione sicurezza</span></button>`, "fir"); legaIndietro(fiVista);
+  $("fiMat").onclick = fiVista;
+}
+/* docente: refresh formativi da documentare (verbale, foto, esito di ciascuno) con il materiale sempre a portata */
+function fiRefElenco() {
+  const R = (S.stato.formazione || {}).refresh || [];
+  vista(`<div class="card">${indietro()}<h1>🎓 <span>Refresh formativi</span></h1><p class="nota">Sei il docente: compila il verbale, scatta le foto e indica l'esito di ciascuno.</p>
+    ${R.map(r => `<button class="scelta" data-frf="${r.id}"><b class="no-tr">${esc(dataTesto(r.data))}${r.oraInizio ? " " + esc(r.oraInizio) : ""} · ${esc(r.titolo)}</b><span class="nota">${esc(t("{n} partecipanti", { n: r.partecipanti.length }))} · ${esc(t(r.stato === "svolto" ? "chiuso" : r.compilato ? "report in corso" : "da compilare"))}</span></button>`).join("") || `<p class="nota">Nessun refresh.</p>`}</div>`, "frf");
+  legaIndietro(); document.querySelectorAll("[data-frf]").forEach(b => b.onclick = () => fiRefDoc(+b.dataset.frf));
+}
+async function fiRefDoc(id, msg) {
+  vista(`<div class="card centro"><h2>Carico…</h2><div class="giro"></div></div>`);
+  let r; try { r = await api("app_fi_refresh", { q: `&id=${id}` }) } catch (e) { alert(e instanceof ErrRete ? "Serve la rete per il report del refresh." : e.message); return fiRefElenco() }
+  S.fiRef = r; const ro = r.stato !== "programmato", E = S.fiRefE = S.fiRefE && S.fiRefE.id === id ? S.fiRefE : { id, verbale: r.verbale, esiti: Object.fromEntries(r.partecipanti.map(p => [p.id, { esito: p.esito, note: p.note }])), foto: [] };
+  const ES = [["superato", "✔ Superato", "#1d6b3f"], ["da_ripetere", "↻ Da ripetere", "#9a5b00"], ["assente", "✖ Assente", "#b3261e"]];
+  vista(`<div class="card">${indietro(fiRefElenco)}<h1 class="no-tr">${esc(r.titolo)}</h1><p class="nota no-tr">${esc(dataTesto(r.data))}${r.oraInizio ? " " + esc(r.oraInizio) : ""}${r.luogo ? " · " + esc(r.luogo) : ""}</p>${msg ? `<p class="ok"><b>${esc(t(msg))}</b></p>` : ""}${ro ? `<p class="ok"><b>${esc(t("Refresh chiuso"))}</b></p>` : ""}
+    <button class="big chiaro" id="frMat">📚 <span>Materiale formativo</span></button></div>
+    <div class="card"><h2>Partecipanti</h2>${r.partecipanti.map(p => `<div style="border-bottom:1px solid #eee;padding:8px 0"><b class="no-tr">${esc(p.nome)}</b> <span class="nota no-tr">${esc(p.lingua)}</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${ES.map(([k, v, c]) => `<button class="btn ${E.esiti[p.id].esito === k ? "" : "chiaro"} piccolo" style="width:auto;margin:0;${E.esiti[p.id].esito === k ? "background:" + c + ";border-color:" + c : ""}" data-fre="${p.id}:${k}" ${ro ? "disabled" : ""}>${esc(t(v))}</button>`).join("")}</div>
+      <input data-frn="${p.id}" value="${esc(E.esiti[p.id].note || "")}" placeholder="note" ${ro ? "disabled" : ""} style="margin-top:6px"></div>`).join("")}</div>
+    <div class="card"><h2>Verbale</h2><p class="nota">Argomenti trattati, prove pratiche, osservazioni (puoi dettare con il microfono della tastiera).</p><textarea id="frV" rows="6" ${ro ? "disabled" : ""}>${esc(E.verbale || "")}</textarea>
+      <h2>Foto</h2><p class="nota">${esc(t("{n} sul gestionale", { n: r.foto.length }))}${E.foto.length ? " · " + esc(t("{n} da inviare", { n: E.foto.length })) : ""}</p>${!ro ? `<label class="btn chiaro" style="display:block;text-align:center">📷 <span>Scatta o scegli foto</span><input type="file" id="frF" accept="image/*" capture="environment" multiple style="display:none"></label>` : ""}</div>
+    ${!ro ? `<button class="big" id="frSalva">💾 <span>Salva il report</span></button><button class="big verde" id="frChiudi">✅ <span>Chiudi il refresh</span><small>${esc(t("serve l'esito di tutti"))}</small></button>` : ""}`, "frd");
+  legaIndietro(fiRefElenco);
+  const leggi = () => { E.verbale = ($("frV") || {}).value || ""; document.querySelectorAll("[data-frn]").forEach(i => E.esiti[i.dataset.frn].note = i.value) };
+  document.querySelectorAll("[data-fre]").forEach(b => b.onclick = () => { leggi(); const [d, k] = b.dataset.fre.split(":"); E.esiti[d].esito = k; fiRefDoc(id) });
+  $("frMat").onclick = () => { leggi(); fiRefMateriale(r, () => fiRefDoc(id)) };
+  const f = $("frF"); if (f) f.onchange = () => { leggi(); E.foto.push(...f.files); fiRefDoc(id) };
+  const invia = async chiudi => {
+    leggi(); if (chiudi && r.partecipanti.some(p => !E.esiti[p.id].esito)) { alert("Indica l'esito di tutti i partecipanti."); return }
+    if (chiudi && !(await conferma("Chiudere il refresh? Dopo non si modifica più.", "Chiudi", "Annulla"))) return;
+    const fd = new FormData(); fd.append("id", id); fd.append("verbale", E.verbale); fd.append("esiti", JSON.stringify(E.esiti)); if (chiudi) fd.append("chiudi", 1); for (const x of E.foto) fd.append("file[]", x);
+    vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`);
+    try { await api("app_fi_refresh_salva", { form: fd, tempo: 120000 }); S.fiRefE = null; if (chiudi) { const x = (S.stato.formazione.refresh || []).find(y => y.id === id); if (x) x.stato = "svolto" } fiRefDoc(id, chiudi ? "Refresh chiuso" : "Report salvato") }
+    catch (e) { alert(e instanceof ErrRete ? "Senza rete: il report resta qui finché non chiudi l'app, riprova quando c'è rete." : e.message); fiRefDoc(id) }
+  };
+  const sv = $("frSalva"); if (sv) sv.onclick = () => invia(false); const ch = $("frChiudi"); if (ch) ch.onclick = () => invia(true);
+}
+function fiRefMateriale(r, torna) {
+  const N = r.nomiArgomenti || {}, l = S.fiLingua || "it", L = (r.materiali || []).filter(m => !m.lingua || m.lingua === l), lingue = [...new Set((r.materiali || []).map(m => m.lingua).filter(Boolean))];
+  vista(`<div class="card">${indietro(torna)}<h1>📚 <span>Materiale formativo</span></h1><p class="nota no-tr">${r.argomenti.map(a => esc(N[a] || a)).join(" · ")}</p>
+    <div class="no-tr" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${lingue.map(x => `<button class="btn ${x === l ? "" : "chiaro"} piccolo" style="width:auto;margin:0;padding:6px 12px" data-frl="${x}">${esc(x)}</button>`).join("")}</div>
+    ${L.map(m => `<button class="scelta" data-frm="${m.id}"><b class="no-tr">📄 ${esc(m.titolo)}</b><span class="nota no-tr">${esc(m.lingua || "")}</span></button>`).join("") || `<p class="nota">Nessun documento per ora.</p>`}</div>`, "frm");
+  legaIndietro(torna);
+  document.querySelectorAll("[data-frl]").forEach(b => b.onclick = () => { S.fiLingua = b.dataset.frl; fiRefMateriale(r, torna) });
+  document.querySelectorAll("[data-frm]").forEach(b => b.onclick = () => { const m = r.materiali.find(x => x.id === +b.dataset.frm); if (m) fiApriMateriale(m, () => fiRefMateriale(r, torna)) });
 }
 const RUOLI = { preposto: "preposto", primo_soccorso: "primo soccorso", antincendio: "antincendio" };
 async function membriVista(sid) {

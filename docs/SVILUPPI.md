@@ -6,6 +6,45 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v205 — 06/12/2026 — Formazione interna sicurezza (schema 128), app 1.10.0
+
+- `lib/formazione.php` (nuovo):
+  - costanti `FI_LINGUE` (it, ar, ro, bn, en, sq, fr, ur, mk), `FI_RTL`, `FI_ARGOMENTI` (12), 15 domande in 15 minuti, soglie 80/60;
+  - `fi_tabelle` (migrazione 128), testi `fi_testi` con ripiego sull'italiano, scheda HTML autonoma `fi_scheda_html` con 12 icone SVG originali;
+  - `fi_genera`: documenti per committente × lingua in Sicurezza › Formazione interna, aggiornati se esistono già;
+  - scelta delle domande `fi_scegli`, assegnazione idempotente `fi_assegna` / `fi_assegna_tutte` (cron), correzione;
+  - dati del back office `fi_dati`, refresh `fi_refresh_programma` (evento + partecipanti + notifica al docente) e `fi_refresh_salva` (chiusura con `ev_registra_esito`), API dell'app `fi_app_*`.
+- `lib/modelli/formazione_<lingua>.json`: per ogni lingua 12 schede `{t, st, si, no, n, f}` e 120 domande `[testo, giusta, errata, errata, spiegazione]`. `aggiorna.php` accetta solo file piatti in `lib/modelli`.
+- `api.php`:
+  - nuove chiamate `fi_*` (dati, test, schede, domande, genera, materiale, azioni, refresh, foto, stampa);
+  - `str_corsi` limitata a `ambito = 'personale'`;
+  - `str_evento_salva` salva `importo` se l'evento non ha voci di costo e non è pagato o in un RP;
+  - `allegato_carica` salva la `lingua` dei documenti.
+- `lib/app.php`:
+  - chiamate `app_fi_test`, `app_fi_consegna`, `app_fi_refresh` e `app_fi_refresh_salva`;
+  - allegati di tipo `formazione` e `fiFoto`;
+  - `formazione` in `app_stato`.
+- `lib/core.php`:
+  - funzioni `str_formazione`, `app_formazione` e `app_formazione_docente`, con i permessi predefiniti;
+  - descrizioni rinominate;
+  - schema 128, versione web v205.
+- `lib/riorganizza.php`, `lib/vincoli.php` (etichette delle tabelle), `lib/cron.php` (assegnazione mensile).
+- `index.html` e `assets/app.js`:
+  - vista `strformazione` con 5 schede (test, azioni, refresh, materiale, domande) e dialogo `fiDlg`;
+  - campo «Costo (€)» nell'evento del calendario;
+  - Costi formazione e visite con «nessun costo» per gli eventi senza importo.
+- `app/app.js` (1.10.0) e `app/lingue/*.json`:
+  - test con timer, risposte salvate sul telefono e 3 tentativi di consegna;
+  - risultato con correzione, anche da destra a sinistra;
+  - materiale per committente nei Documenti importanti;
+  - report del docente (verbale, foto, esiti);
+  - 53 nuove stringhe in 12 lingue.
+- Prove:
+  - sul gestionale: generazione delle schede (108 documenti), filtri, azioni, refresh, materiale, banca domande in bengalese, costo dall'evento;
+  - nell'app (Playwright, Pixel 7) in italiano e in rumeno: test completo con correzione, materiale per committente, scheda, schermate del docente.
+
+  Dati di prova tolti dalla copia locale.
+
 ### v204 — 06/12/2026 — Allineamenti dell'interfaccia
 
 - `index.html`: `progBtn` e `azBtn` in `div.hdgrp`.
@@ -1279,6 +1318,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v202 | 06/12/2026 | 127 | api.php, assets/app.css, assets/app.js, index.html, lib/core.php, lib/docaz.php, lib/docaz_proc.php, lib/docaz_priv.php, lib/riorganizza.php, lib/vincoli.php |
 | v203 | 06/12/2026 | 127 | index.html, lib/core.php, lib/docaz.php, lib/docaz_io.php, lib/docaz_proc.php |
 | v204 | 06/12/2026 | 127 | assets/app.css, assets/app.js, index.html, lib/core.php |
+| v205 | 06/12/2026 | 128 | api.php, app/app.js, app/lingue/*.json, assets/app.js, index.html, lib/app.php, lib/core.php, lib/cron.php, lib/formazione.php, lib/modelli/formazione_*.json, lib/riorganizza.php, lib/vincoli.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

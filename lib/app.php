@@ -568,13 +568,14 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette'];
+    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
     [$disp, $d] = app_dispositivo(); $dip = (int)$d['id']; $az = (int)$d['azienda_id']; app_contesto($d);
     switch ($a) {
         case 'app_stato': json_out(app_stato($d, $disp));
+        case 'app_fi_test': case 'app_fi_consegna': case 'app_fi_refresh': case 'app_fi_refresh_salva': fi_app_api($a, $d); break;   // v205: formazione interna
         case 'app_password':
             // cambio della password dall'app (obbligatorio al primo accesso con la password provvisoria)
             $in = input(); $st = db()->prepare('SELECT password_hash FROM utenti WHERE id = ?'); $st->execute([$disp['utente_id']]);
@@ -621,6 +622,8 @@ function app_api(string $a): void
             if ($tipo === 'schema') { app_squadra($dip, $sid); if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto.', 404);
                 $img = sg_immagini([$id])[$id] ?? 0; $x = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null; }
             elseif ($tipo === 'mezzo') { app_richiedi($d, 'mezzi'); $x = app_mezzo_file($d, ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm', $sid, $id); }   // manuale o documento del mezzo (sid = id del mezzo)
+            elseif ($tipo === 'formazione') { $x = (app_puo($d, 'formazione') || app_puo($d, 'formazione_docente')) ? fi_app_materiale($d, $id) : null; }   // materiale di formazione interna
+            elseif ($tipo === 'fiFoto') { app_richiedi($d, 'formazione_docente'); $x = db()->query("SELECT a.* FROM allegati a JOIN fi_refresh r ON r.evento_id = a.ref_id AND r.docente_id = $dip WHERE a.id = $id AND a.tipo = 'fi_refresh'")->fetch(); }
             elseif ($tipo === 'importante') {   // documento importante condiviso con l'app
                 app_richiedi($d, 'documenti'); $x = app_doc_di($d, $id) ? db()->query("SELECT * FROM allegati WHERE id = $id")->fetch() : null; }
             else { app_squadra($dip, $sid); $x = sq_allegato_squadra($sid, $id); }   // allegato della squadra o del suo cantiere, accordo quadro, attuativo, ODL
@@ -712,6 +715,7 @@ function app_stato(array $d, array $disp): array
             'azienda' => nome_azienda($az)],
         'profilo' => app_profilo($d), 'funzioni' => $F, 'lingue' => app_lingue_dip($d), 'utente' => $u['username'], 'cambioPassword' => (int)$u['cambio_password'],
         'importanti' => $IMP = in_array('documenti', $F, true) ? app_doc_importanti($d) : [], 'sezioni' => in_array('documenti', $F, true) ? app_doc_sezioni($d, $IMP) : [],
+        'formazione' => (in_array('formazione', $F, true) || in_array('formazione_docente', $F, true)) && tabella_esiste('fi_test') ? fi_app_stato($d) : null,
         'aperta' => $ap ? ['ora' => pr_locale($ap['quando'], 'H:i'), 'giorno' => pr_locale($ap['quando'], 'Y-m-d'), 'quando' => gmdate('c', strtotime($ap['quando'] . ' UTC')), 'cantiereId' => (int)($ap['cantiere_id'] ?? 0), 'cantiere' => $ap['codice'] ?? ''] : null,
         'timbratureOggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $st->fetchAll()),
         'squadre' => tb_squadre($dip), 'squadreDomani' => tb_squadre($dip, $domani),

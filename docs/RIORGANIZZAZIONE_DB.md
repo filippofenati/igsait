@@ -116,6 +116,13 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `org_esterni` per le persone esterne; documento della nomina negli allegati. ✔
 - v126 (`dbs_tabelle`, lib/dbstudio.php): `dbs_query` (query salvate) e `dbs_tabelle` (descrizioni delle tabelle personalizzate, CHECK sul prefisso `cx_`). Le tabelle personalizzate `cx_*` si creano dalla sezione Database, con le chiavi esterne verso le tabelle del programma. ✔
 - v127 (`docaz_tabelle`, lib/docaz.php): `docaz_testi` (testi modificabili della documentazione aziendale per azienda) e `docaz_revisioni` (revisione di ogni documento con impronte per sezione). ✔
+- v128 (`fi_tabelle`, lib/formazione.php): formazione interna sicurezza.
+  - `fi_test`: un test per dipendente e mese (UNIQUE), con domande e risposte in JSON compatto e punteggio.
+  - `fi_azioni`: azioni correttive → test, con FK verso l'evento del refresh (SET NULL).
+  - `fi_refresh`: estensione 1:1 di `str_eventi`, PK = evento, CASCADE; contiene docente, argomenti e verbale.
+  - `fi_refresh_part`: esito di ciascun partecipante.
+  - `allegati.lingua`; tipo `fi_refresh` per le foto.
+  - I materiali sono normali documenti (categoria Sicurezza › Formazione interna, `allegati_link` al cliente); i testi sono in `lib/modelli/formazione_<lingua>.json`, non nel database. ✔
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

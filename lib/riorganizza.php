@@ -172,6 +172,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 125) org_tabelle($pdo, $T);   // v125: organigramma aziendale e della sicurezza per area, nomine con scadenza e documento
     if ($v < 126) dbs_tabelle($pdo, $T);   // v126: Amministrazione → Database (query salvate, tabelle personalizzate)
     if ($v < 127) docaz_tabelle($pdo, $T);   // v127: Documentazione aziendale (testi modificabili e revisioni dei documenti)
+    if ($v < 128) fi_tabelle($pdo, $T);   // v205: formazione interna (test mensili, azioni correttive, refresh) e lingua dei documenti
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

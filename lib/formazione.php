@@ -1,0 +1,520 @@
+<?php
+/**
+ * Formazione interna dell'area sicurezza (Strade e autostrade, v205).
+ *
+ * - Materiale formativo: documenti della gestione documentale (allegati di tipo «documento») nella categoria
+ *   Sicurezza › Formazione interna della divisione, collegati al committente (allegati_link «cliente») e con la lingua (allegati.lingua).
+ *   Le schede IGSA si generano dai testi in lib/modelli/formazione_<lingua>.json; chi gestisce ne aggiunge altre caricando documenti.
+ * - Test mensile da 15 minuti dall'app: 15 domande (una per argomento + 3), opzioni in ordine casuale, nella lingua dell'operaio.
+ *   La prova (domande scelte, ordine, risposte) è una riga di fi_test: punteggi ed errori per argomento si calcolano da lì.
+ * - Azioni correttive (fi_azioni) per chi non raggiunge la sufficienza e refresh formativo: evento del calendario del personale
+ *   (tipo «Verbale di formazione») con docente, verbale, foto ed esito di ciascuno (fi_refresh, fi_refresh_part), compilabile dall'app.
+ */
+if (!defined('PREVISTO')) exit;
+
+const FI_LINGUE = ['it', 'ar', 'ro', 'bn', 'en', 'sq', 'fr', 'ur', 'mk'];
+const FI_RTL = ['ar', 'ur'];
+/** Argomenti: codice => [scheda, colore]. L'ordine è quello delle schede e del test. */
+const FI_ARGOMENTI = ['dpi' => ['FI-01', '#f39200'], 'cri' => ['FI-02', '#1565c0'], 'mezzo' => ['FI-03', '#6a4c93'], 'piedi' => ['FI-04', '#c62828'], 'bandiera' => ['FI-05', '#ef6c00'],
+    'posa' => ['FI-06', '#2e7d32'], 'rimozione' => ['FI-07', '#00838f'], 'protezione' => ['FI-08', '#455a64'], 'notte' => ['FI-09', '#283593'], 'galleria' => ['FI-10', '#5d4037'],
+    'piste' => ['FI-11', '#ad1457'], 'banchina' => ['FI-12', '#558b2f']];
+const FI_DOMANDE = 15;       // domande del test
+const FI_MINUTI = 15;        // tempo del test
+const FI_SOGLIA_OK = 80;     // da qui: complimenti
+const FI_SOGLIA_SUFF = 60;   // sotto: insufficiente (azione correttiva)
+const FI_AZIONI = ['ripasso' => 'Ripasso delle schede', 'refresh' => 'Refresh formativo', 'affiancamento' => 'Affiancamento sul campo', 'richiamo' => 'Richiamo verbale', 'altro' => 'Altro'];
+
+/* ---------------- tabelle (schema 128) ---------------- */
+function fi_tabelle(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('allegati', 'lingua')) $pdo->exec('ALTER TABLE allegati ADD lingua CHAR(2) NULL AFTER descrizione');   // lingua del documento (materiale formativo; vuota = tutte)
+    $tipi = (string)$pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'allegati' AND COLUMN_NAME = 'tipo'")->fetchColumn();
+    if ($tipi && !str_contains($tipi, "'fi_refresh'")) $pdo->exec('ALTER TABLE allegati MODIFY tipo ' . substr($tipi, 0, -1) . ",'fi_refresh') NOT NULL");   // foto del refresh formativo
+    $pdo->exec("CREATE TABLE IF NOT EXISTS fi_test (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, dipendente_id INT NOT NULL, mese CHAR(7) NOT NULL, lingua CHAR(2) NOT NULL DEFAULT 'it',
+        domande TEXT NOT NULL, assegnato DATETIME NOT NULL, iniziato DATETIME NULL, consegnato DATETIME NULL, risposte TEXT NULL, corrette TINYINT NULL, totale TINYINT NOT NULL, punteggio TINYINT NULL,
+        UNIQUE KEY u_fit_dip_mese (dipendente_id, mese), KEY k_fit_az (azienda_id, mese),
+        CONSTRAINT fk_fit_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_fit_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS fi_azioni (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, dipendente_id INT NOT NULL, test_id INT NULL, tipo VARCHAR(14) NOT NULL DEFAULT 'refresh',
+        argomenti VARCHAR(200) NOT NULL DEFAULT '', descrizione TEXT NULL, scadenza DATE NULL, stato VARCHAR(10) NOT NULL DEFAULT 'aperta', evento_id INT NULL, esito TEXT NULL,
+        creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', chiuso DATETIME NULL, chiuso_da VARCHAR(60) NOT NULL DEFAULT '',
+        KEY k_fia_az (azienda_id, stato), KEY k_fia_dip (dipendente_id), KEY k_fia_ev (evento_id), KEY k_fia_test (test_id),
+        CONSTRAINT fk_fia_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_fia_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE,
+        CONSTRAINT fk_fia_test FOREIGN KEY (test_id) REFERENCES fi_test(id) ON DELETE SET NULL, CONSTRAINT fk_fia_ev FOREIGN KEY (evento_id) REFERENCES str_eventi(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS fi_refresh (evento_id INT NOT NULL PRIMARY KEY, docente_id INT NULL, argomenti VARCHAR(200) NOT NULL DEFAULT '', verbale TEXT NULL,
+        compilato DATETIME NULL, compilato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_fir_doc (docente_id),
+        CONSTRAINT fk_fir_ev FOREIGN KEY (evento_id) REFERENCES str_eventi(id) ON DELETE CASCADE, CONSTRAINT fk_fir_doc FOREIGN KEY (docente_id) REFERENCES dipendenti(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS fi_refresh_part (evento_id INT NOT NULL, dipendente_id INT NOT NULL, esito VARCHAR(12) NOT NULL DEFAULT '', note VARCHAR(255) NOT NULL DEFAULT '',
+        PRIMARY KEY (evento_id, dipendente_id), KEY k_firp_dip (dipendente_id),
+        CONSTRAINT fk_firp_ev FOREIGN KEY (evento_id) REFERENCES fi_refresh(evento_id) ON DELETE CASCADE, CONSTRAINT fk_firp_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
+    // funzioni dell'app: test e materiale per caposquadra e operai; docente del refresh nessuno (si assegna dai permessi)
+    $ins = $pdo->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
+    foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $ds) {
+        foreach ($pdo->query('SELECT codice FROM ruoli_div WHERE divisione_id = ' . (int)$ds)->fetchAll(PDO::FETCH_COLUMN) as $r) {
+            $ins->execute([$ds, $r, 'app_formazione', in_array($r, ['caposquadra', 'operaio'], true) ? 'M' : 'N']);
+            $ins->execute([$ds, $r, 'app_formazione_docente', 'N']);
+            $ins->execute([$ds, $r, 'str_formazione', $r === 'titolare' ? 'M' : 'N']);
+        }
+        fi_categoria((int)$ds, $pdo);
+    }
+}
+
+/** Categoria «Formazione interna» (sotto «Sicurezza» della divisione; creata se manca). */
+function fi_categoria(int $div, ?PDO $pdo = null): int
+{
+    $pdo ??= db();
+    $st = $pdo->prepare("SELECT c.id FROM doc_categorie c JOIN doc_categorie p ON p.id = c.padre_id WHERE c.divisione_id = ? AND c.nome = 'Formazione interna' AND p.nome = 'Sicurezza' AND p.padre_id IS NULL ORDER BY c.id LIMIT 1");
+    $st->execute([$div]); if ($id = (int)$st->fetchColumn()) return $id;
+    $st = $pdo->prepare("SELECT id FROM doc_categorie WHERE divisione_id = ? AND nome = 'Sicurezza' AND padre_id IS NULL AND ambito = 'archivio' ORDER BY id LIMIT 1"); $st->execute([$div]); $padre = (int)$st->fetchColumn();
+    if (!$padre) { $pdo->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id, ambito) VALUES ('Sicurezza', NULL, 2, ?, 'archivio')")->execute([$div]); $padre = (int)$pdo->lastInsertId(); }
+    $ord = (int)$pdo->query("SELECT COALESCE(MAX(ordine), 0) + 1 FROM doc_categorie WHERE padre_id = $padre")->fetchColumn();
+    $pdo->prepare("INSERT INTO doc_categorie (nome, padre_id, ordine, divisione_id, ambito) VALUES ('Formazione interna', ?, ?, ?, 'archivio')")->execute([$padre, $ord, $div]);
+    return (int)$pdo->lastInsertId();
+}
+/** Categorie del materiale: «Formazione interna» e le sue sottocategorie. */
+function fi_categorie(int $div): array
+{
+    $root = fi_categoria($div); $C = [$root]; $nuove = [$root];
+    for ($i = 0; $nuove && $i < 3; $i++) { $nuove = db()->query('SELECT id FROM doc_categorie WHERE padre_id IN (' . implode(',', $nuove) . ')')->fetchAll(PDO::FETCH_COLUMN); $C = array_merge($C, array_map('intval', $nuove)); }
+    return $C;
+}
+function fi_div_strade(int $az): int
+{
+    return (int)db()->query("SELECT id FROM divisioni WHERE codice = 'strade' ORDER BY id LIMIT 1")->fetchColumn();
+}
+
+/* ---------------- testi (schede, domande, interfaccia) ---------------- */
+function fi_testi(string $l): array
+{
+    static $c = [];
+    if (!in_array($l, FI_LINGUE, true)) $l = 'it';
+    if (isset($c[$l])) return $c[$l];
+    $it = $c['it'] ??= json_decode((string)file_get_contents(__DIR__ . '/modelli/formazione_it.json'), true) ?: [];
+    if ($l === 'it') return $it;
+    $f = __DIR__ . "/modelli/formazione_$l.json";
+    $x = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    // ciò che manca resta in italiano
+    foreach (['ui', 'argomenti', 'schede', 'domande'] as $k) $x[$k] = ($x[$k] ?? []) + ($it[$k] ?? []);
+    $x['lingua'] = $l; $x['rtl'] = in_array($l, FI_RTL, true);
+    return $c[$l] = $x;
+}
+function fi_lingue_elenco(): array
+{
+    return array_map(fn($l) => ['codice' => $l, 'nome' => fi_testi($l)['nome'] ?? $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0], FI_LINGUE);
+}
+/** Lingua del materiale e del test per il dipendente: quella della cittadinanza se c'è tra le lingue della formazione, altrimenti italiano. */
+function fi_lingua_dip(array $d): string
+{
+    if (empty($d['cittadinanza_id'])) return 'it';
+    $st = db()->prepare('SELECT lingua FROM cittadinanze_lingue WHERE cittadinanza_id = ?'); $st->execute([(int)$d['cittadinanza_id']]); $l = (string)$st->fetchColumn();
+    return in_array($l, FI_LINGUE, true) ? $l : ($l !== '' && $l !== 'it' ? 'en' : 'it');
+}
+function fi_argomento(string $idDomanda): string { return preg_replace('/\d+$/', '', $idDomanda); }
+function fi_esito(?int $p): string { return $p === null ? '' : ($p >= FI_SOGLIA_OK ? 'ottimo' : ($p >= FI_SOGLIA_SUFF ? 'sufficiente' : 'insufficiente')); }
+
+/* ---------------- scheda HTML (materiale IGSA) ---------------- */
+function fi_icona(string $a, int $px = 96): string
+{
+    $s = [
+        'dpi' => '<path d="M30 14h12l8 10 8-10h12l14 18-10 10v44H26V42L16 32z" fill="#ff8f00"/><rect x="26" y="56" width="48" height="7" fill="#fff59d"/><rect x="26" y="70" width="48" height="7" fill="#fff59d"/><path d="M50 24v62" stroke="#e65100" stroke-width="3"/>',
+        'cri' => '<rect x="34" y="30" width="32" height="56" rx="6" fill="#1565c0"/><rect x="40" y="38" width="20" height="14" rx="2" fill="#bbdefb"/><circle cx="44" cy="64" r="3" fill="#fff"/><circle cx="56" cy="64" r="3" fill="#fff"/><circle cx="44" cy="74" r="3" fill="#fff"/><circle cx="56" cy="74" r="3" fill="#fff"/><path d="M58 30V10" stroke="#0d47a1" stroke-width="5" stroke-linecap="round"/><path d="M70 20q8 10 0 20M76 14q14 16 0 32" stroke="#1565c0" stroke-width="4" fill="none" stroke-linecap="round"/>',
+        'mezzo' => '<rect x="10" y="38" width="52" height="32" rx="3" fill="#6a4c93"/><path d="M62 46h16l10 12v12H62z" fill="#8e6cc0"/><rect x="66" y="50" width="12" height="8" fill="#e1d5f5"/><circle cx="26" cy="74" r="8" fill="#333"/><circle cx="74" cy="74" r="8" fill="#333"/><rect x="30" y="28" width="12" height="10" rx="2" fill="#ffb300"/><path d="M22 24l6 5M50 24l-6 5M36 18v8" stroke="#ffb300" stroke-width="3" stroke-linecap="round"/>',
+        'piedi' => '<circle cx="48" cy="18" r="8" fill="#c62828"/><path d="M48 28l-6 24 10 12-4 22M42 52l-12 20M46 34l-14 10M50 34l14 8" stroke="#c62828" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M66 66h22m-8-7 8 7-8 7" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"/>',
+        'bandiera' => '<path d="M30 10v80" stroke="#5d4037" stroke-width="6" stroke-linecap="round"/><path d="M33 14q20-8 36 2t26 0v32q-12 8-26 0t-36 2z" fill="#ff6d00"/>',
+        'posa' => '<path d="M38 86l12-70 12 70z" fill="#ff6d00"/><path d="M42 64h16M45 46h10" stroke="#fff" stroke-width="7"/><rect x="28" y="84" width="44" height="6" rx="2" fill="#333"/><path d="M70 20l18 30H52z" fill="#fff" stroke="#c62828" stroke-width="5" stroke-linejoin="round"/>',
+        'rimozione' => '<rect x="34" y="40" width="52" height="30" rx="3" fill="#00838f"/><path d="M34 48H18L10 60v10h24z" fill="#26a69a"/><circle cx="24" cy="74" r="8" fill="#333"/><circle cx="72" cy="74" r="8" fill="#333"/><path d="M84 22H50m8-8-8 8 8 8" stroke="#00838f" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="90" cy="60" r="5" fill="#ffb300"/>',
+        'protezione' => '<path d="M50 8l32 12v24c0 22-14 36-32 46C32 80 18 66 18 44V20z" fill="#455a64"/><path d="M36 48l10 10 20-22" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+        'notte' => '<path d="M60 12a34 34 0 1 0 28 52A28 28 0 0 1 60 12z" fill="#283593"/><circle cx="72" cy="30" r="3" fill="#fff59d"/><circle cx="84" cy="44" r="2" fill="#fff59d"/><rect x="20" y="64" width="16" height="22" rx="3" fill="#ffb300"/><path d="M28 56v-6M16 60l-4-4M40 60l4-4" stroke="#ffb300" stroke-width="3" stroke-linecap="round"/>',
+        'galleria' => '<path d="M8 88V50a42 42 0 0 1 84 0v38H72V54a22 22 0 0 0-44 0v34z" fill="#5d4037"/><path d="M28 88V54a22 22 0 0 1 44 0v34" fill="#212121"/><path d="M50 88V70" stroke="#ffeb3b" stroke-width="3" stroke-dasharray="5 4"/>',
+        'piste' => '<rect x="10" y="30" width="22" height="58" rx="2" fill="#ad1457"/><rect x="14" y="38" width="14" height="12" fill="#f8bbd0"/><path d="M32 52h58" stroke="#c62828" stroke-width="8"/><path d="M40 52h8M58 52h8M76 52h8" stroke="#fff" stroke-width="8"/><circle cx="21" cy="22" r="7" fill="#43a047"/>',
+        'banchina' => '<path d="M6 88h88" stroke="#5d4037" stroke-width="5"/><path d="M14 88q2-18-4-30M24 88q0-22 8-34M34 88q-2-16-8-26M74 88q2-20 10-30M84 88q-2-14-6-22" stroke="#558b2f" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="56" cy="60" r="16" fill="none" stroke="#333" stroke-width="5"/><path d="M42 52l28 16M42 68l28-16" stroke="#9e9e9e" stroke-width="4"/>',
+    ];
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="' . $px . '" height="' . $px . '" aria-hidden="true">' . ($s[$a] ?? '') . '</svg>';
+}
+/** Scheda di sintesi in una lingua: pagina HTML autonoma (si apre nel gestionale, nell'app anche senza rete, si stampa). */
+function fi_scheda_html(string $codice, string $l, string $committente = ''): string
+{
+    $T = fi_testi($l); $S = $T['schede'][$codice] ?? null; if (!$S) return '';
+    $a = (string)array_search($codice, array_map(fn($x) => $x[0], FI_ARGOMENTI), true); $col = FI_ARGOMENTI[$a][1] ?? '#f39200';
+    $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); $u = $T['ui']; $rtl = in_array($l, FI_RTL, true);
+    $li = fn($L, $ok) => implode('', array_map(fn($x) => '<li><span class="b ' . ($ok ? 'si' : 'no') . '">' . ($ok ? '✔' : '✖') . '</span><span>' . $h($x) . '</span></li>', (array)$L));
+    $num = implode('', array_map(fn($n) => '<div class="n"><b dir="ltr">' . $h($n[0]) . '</b><span>' . $h($n[1]) . '</span></div>', (array)($S['n'] ?? [])));
+    return '<!DOCTYPE html><html lang="' . $h($l) . '" dir="' . ($rtl ? 'rtl' : 'ltr') . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $h($codice . ' ' . $S['t']) . '</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Roboto,"Noto Sans","Noto Sans Arabic","Noto Sans Bengali","Noto Nastaliq Urdu",Arial,sans-serif;background:#f2f2f2;color:#1a1a1a}
+.p{max-width:760px;margin:0 auto;background:#fff;min-height:100vh}.h{background:' . $col . ';color:#fff;display:flex;gap:14px;align-items:center;padding:16px 18px}
+.h .ic{background:#fff;border-radius:18px;padding:6px;flex:0 0 auto}.h small{display:block;font-size:13px;opacity:.9;letter-spacing:.5px}.h h1{margin:2px 0;font-size:28px;line-height:1.15}.h p{margin:0;font-size:15px;opacity:.95}
+.c{padding:14px 18px}h2{font-size:17px;margin:14px 0 8px;display:flex;align-items:center;gap:8px}h2.si{color:#1b5e20}h2.no{color:#b71c1c}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:6px 0;border-radius:10px;font-size:18px;line-height:1.3}
+ul.si li{background:#e8f5e9}ul.no li{background:#ffebee}.b{flex:0 0 30px;height:30px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}.b.si{background:#2e7d32}.b.no{background:#c62828}
+.ns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.n{flex:1 1 150px;border:3px solid ' . $col . ';border-radius:12px;padding:8px 10px;text-align:center}.n b{display:block;font-size:26px;color:' . $col . '}.n span{font-size:14px}
+.f{margin:16px 0 6px;padding:14px;border-radius:12px;background:#fff8e1;border-inline-start:8px solid ' . $col . ';font-size:20px;font-weight:700}
+.e{display:flex;gap:10px;align-items:center;background:#b71c1c;color:#fff;padding:12px 18px;font-size:15px}.e b{font-size:30px;background:#fff;color:#b71c1c;border-radius:10px;padding:2px 10px}
+.z{padding:10px 18px 16px;font-size:12px;color:#666}@media print{body{background:#fff}.p{min-height:0}li,.n,.f{break-inside:avoid}}
+</style></head><body><div class="p"><div class="h"><div class="ic">' . fi_icona($a, 84) . '</div><div><small>' . $h($u['scheda'] . ' ' . $codice . ($committente !== '' ? ' · ' . $committente : '')) . '</small><h1>' . $h($S['t']) . '</h1><p>' . $h($S['st']) . '</p></div></div>
+<div class="c"><h2 class="si">✔ ' . $h($u['fai']) . '</h2><ul class="si">' . $li($S['si'], true) . '</ul><h2 class="no">✖ ' . $h($u['mai']) . '</h2><ul class="no">' . $li($S['no'], false) . '</ul>
+' . ($num ? '<h2>🔢 ' . $h($u['numeri']) . '</h2><div class="ns">' . $num . '</div>' : '') . '<div class="f">' . $h($S['f']) . '</div></div>
+<div class="e"><b>112</b><span>' . $h($u['nue']) . '<br>📻 ' . $h($u['salaRadio']) . '</span></div><div class="z">' . $h($u['nota']) . '</div></div></body></html>';
+}
+
+/** Genera (o aggiorna) le schede IGSA come documenti della gestione documentale: una per scheda, lingua e committente. */
+function fi_genera(int $az, array $committenti, array $lingue, string $chi): array
+{
+    $div = fi_div_strade($az); if (!$div) errore('Manca la divisione Strade e autostrade.');
+    $cat = fi_categoria($div); $n = ['creati' => 0, 'aggiornati' => 0];
+    $lingue = array_values(array_intersect(FI_LINGUE, $lingue)) ?: FI_LINGUE;
+    $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir) && !@mkdir($dir, 0750, true)) errore('Impossibile salvare i file sul server.', 500);
+    $pdo = db();
+    foreach ($committenti as $cli) {
+        $st = $pdo->prepare('SELECT ragione_sociale FROM clienti WHERE id = ? AND azienda_id = ?'); $st->execute([(int)$cli, $az]); $nome = $st->fetchColumn(); if ($nome === false) continue;
+        foreach (FI_ARGOMENTI as [$cod]) foreach ($lingue as $l) {
+            $T = fi_testi($l); $html = fi_scheda_html($cod, $l, (string)$nome); if ($html === '') continue;
+            $titolo = $cod . ' · ' . ($T['schede'][$cod]['t'] ?? '');
+            $file = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', $cod . ' ' . (fi_testi('it')['schede'][$cod]['t'] ?? '') . ' (' . strtoupper($l) . ').html'), 0, 200);
+            $q = $pdo->prepare("SELECT a.id, a.file FROM allegati a JOIN allegati_link k ON k.allegato_id = a.id AND k.oggetto = 'cliente' AND k.ref_id = ? WHERE a.tipo = 'documento' AND a.azienda_id = ? AND a.categoria_id = ? AND a.lingua = ? AND a.descrizione LIKE ? LIMIT 1");
+            $q->execute([(int)$cli, $az, $cat, $l, $cod . ' · %']); $x = $q->fetch();
+            if ($x) { file_put_contents(cartella_allegati() . '/' . $x['file'], $html);
+                $pdo->prepare('UPDATE allegati SET nome = ?, descrizione = ?, dimensione = ?, data_doc = CURDATE(), caricato = UTC_TIMESTAMP(), caricato_da = ? WHERE id = ?')->execute([$file, mb_substr($titolo, 0, 255), strlen($html), $chi, $x['id']]); $n['aggiornati']++; continue; }
+            $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; file_put_contents(cartella_allegati() . '/' . $f, $html);
+            $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, descrizione, lingua, data_doc, azienda_id, divisione_id, creato_da) VALUES ('documento', 0, ?, ?, 'text/html', ?, ?, ?, ?, ?, CURDATE(), ?, ?, ?)")
+                ->execute([$file, $f, strlen($html), $chi, $cat, mb_substr($titolo, 0, 255), $l, $az, $div, $chi]);
+            $pdo->prepare("INSERT INTO allegati_link (allegato_id, oggetto, ref_id) VALUES (?, 'cliente', ?)")->execute([(int)$pdo->lastInsertId(), (int)$cli]);
+            $n['creati']++;
+        }
+    }
+    return $n;
+}
+
+/** Materiale formativo dell'azienda: documenti nelle categorie della formazione interna, con committenti collegati e lingua. */
+function fi_materiali(int $az, ?string $lingua = null): array
+{
+    $div = fi_div_strade($az); if (!$div) return [];
+    $C = fi_categorie($div);
+    $L = db()->query("SELECT a.id, a.nome, a.mime, a.dimensione, a.descrizione, a.lingua, a.caricato, a.caricato_da, a.categoria_id, c.nome categoria,
+            (SELECT GROUP_CONCAT(k.ref_id) FROM allegati_link k WHERE k.allegato_id = a.id AND k.oggetto = 'cliente') clienti
+        FROM allegati a LEFT JOIN doc_categorie c ON c.id = a.categoria_id WHERE a.tipo = 'documento' AND a.azienda_id = $az AND a.categoria_id IN (" . implode(',', $C) . ')' .
+        ($lingua !== null ? ' AND (a.lingua IS NULL OR a.lingua = ' . db()->quote($lingua) . ')' : '') . ' ORDER BY a.descrizione, a.nome, a.lingua')->fetchAll();
+    return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'titolo' => $r['descrizione'] !== '' ? $r['descrizione'] : $r['nome'], 'mime' => $r['mime'], 'dimensione' => (int)$r['dimensione'],
+        'lingua' => $r['lingua'] ?? '', 'caricato' => $r['caricato'], 'caricatoDa' => $r['caricato_da'], 'categoria' => $r['categoria'] ?? '', 'igsa' => preg_match('/^FI-\d\d · /u', (string)$r['descrizione']) ? 1 : 0,
+        'committenti' => array_map('intval', array_filter(explode(',', (string)$r['clienti'])))], $L);
+}
+
+/** Materiale aggiunto da chi gestisce la formazione: documento della gestione documentale (Formazione interna), con lingua e committenti. */
+function fi_materiale_carica(int $az, array $files, string $titolo, string $lingua, array $clienti, int $categoria, string $chi): int
+{
+    $div = fi_div_strade($az); $C = fi_categorie($div); if (!in_array($categoria, $C, true)) $categoria = $C[0];
+    if ($lingua !== '' && !in_array($lingua, FI_LINGUE, true)) errore('Lingua non valida.');
+    if (!$files || !is_array($files['name'] ?? null)) errore('Nessun file ricevuto.');
+    $ok = ['application/pdf' => 1, 'image/jpeg' => 1, 'image/png' => 1, 'video/mp4' => 1, 'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 1, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 1, 'application/zip' => 1];
+    $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir) && !@mkdir($dir, 0750, true)) errore('Impossibile salvare il file sul server.', 500);
+    $fi = new finfo(FILEINFO_MIME_TYPE); $n = 0; $pdo = db();
+    $clienti = array_values(array_filter(array_unique(array_map('intval', $clienti)), fn($c) => $c && $pdo->query("SELECT 1 FROM clienti WHERE id = $c AND azienda_id = $az")->fetchColumn()));
+    foreach ($files['name'] as $i => $nome) {
+        if ($files['error'][$i] !== UPLOAD_ERR_OK) errore("Caricamento di \"$nome\" non riuscito (file troppo grande o interrotto)."); if ($files['size'][$i] > 40 * 1024 * 1024) errore("\"$nome\" supera 40 MB.");
+        $mime = $fi->file($files['tmp_name'][$i]) ?: ''; if (!isset($ok[$mime])) errore("\"$nome\": formato non ammesso (PDF, immagini, video MP4, PowerPoint, Word).");
+        if ($mime === 'application/zip') $mime = str_ends_with(strtolower((string)$nome), '.pptx') ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; if (!move_uploaded_file($files['tmp_name'][$i], cartella_allegati() . '/' . $f)) errore('Impossibile salvare il file sul server.', 500);
+        $nn = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$nome)), 0, 200);
+        $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, descrizione, lingua, data_doc, azienda_id, divisione_id, creato_da) VALUES ('documento', 0, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, ?, ?)")
+            ->execute([$nn, $f, $mime, (int)$files['size'][$i], $chi, $categoria, mb_substr($titolo !== '' ? $titolo : preg_replace('/\.[^.]+$/', '', $nn), 0, 255), $lingua ?: null, $az, $div, $chi]);
+        $id = (int)$pdo->lastInsertId(); foreach ($clienti as $c) $pdo->prepare("INSERT INTO allegati_link (allegato_id, oggetto, ref_id) VALUES (?, 'cliente', ?)")->execute([$id, $c]);
+        $n++;
+    }
+    return $n;
+}
+
+/* ---------------- test ---------------- */
+/** Sceglie le domande per il dipendente: una per argomento e le restanti dove ha sbagliato; prima quelle mai viste, poi le sbagliate, poi le meno recenti. */
+function fi_scegli(int $dip): array
+{
+    $D = array_keys(fi_testi('it')['domande']); $vista = []; $sbagliata = []; $errArg = [];
+    foreach (db()->query("SELECT domande, risposte, consegnato FROM fi_test WHERE dipendente_id = $dip ORDER BY id")->fetchAll() as $i => $t) {
+        $Q = json_decode($t['domande'], true) ?: []; $R = json_decode((string)$t['risposte'], true) ?: [];
+        foreach ($Q as $k => [$id, $perm]) { $vista[$id] = $i + 1; if ($t['consegnato'] !== null) { $ok = isset($R[$k]) && $R[$k] >= 0 && ($perm[$R[$k]] ?? -1) === 0; if (!$ok) { $sbagliata[$id] = 1; $errArg[fi_argomento($id)] = ($errArg[fi_argomento($id)] ?? 0) + 1; } else unset($sbagliata[$id]); } }
+    }
+    $peso = fn($id) => (isset($vista[$id]) ? (isset($sbagliata[$id]) ? 1000 : 2000 + $vista[$id]) : 0) + random_int(0, 999);
+    $scelte = [];
+    foreach (array_keys(FI_ARGOMENTI) as $a) { $P = array_values(array_filter($D, fn($id) => fi_argomento($id) === $a)); if (!$P) continue; usort($P, fn($x, $y) => $peso($x) <=> $peso($y)); $scelte[] = $P[0]; }
+    $resto = array_values(array_diff($D, $scelte)); arsort($errArg);
+    usort($resto, fn($x, $y) => ($peso($x) - 300 * ($errArg[fi_argomento($x)] ?? 0)) <=> ($peso($y) - 300 * ($errArg[fi_argomento($y)] ?? 0)));
+    $scelte = array_merge($scelte, array_slice($resto, 0, max(0, FI_DOMANDE - count($scelte))));
+    shuffle($scelte);
+    return array_map(function ($id) { $p = [0, 1, 2]; shuffle($p); return [$id, $p]; }, $scelte);
+}
+/** Dipendenti che fanno il test: in forza nella divisione Strade, con utente e la funzione «test e materiale» dell'app. */
+function fi_partecipanti(int $az): array
+{
+    $R = [];
+    foreach (db()->query("SELECT * FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza' AND utente_id IS NOT NULL ORDER BY cognome, nome") as $d) if (app_puo($d, 'formazione')) $R[(int)$d['id']] = $d;
+    return $R;
+}
+/** Assegna il test del mese a chi non l'ha ancora (idempotente). */
+function fi_assegna(int $az, string $mese, ?array $solo = null): int
+{
+    if (!preg_match('/^\d{4}-\d\d$/', $mese)) errore('Mese non valido.');
+    $n = 0; $ins = db()->prepare('INSERT IGNORE INTO fi_test (azienda_id, dipendente_id, mese, lingua, domande, assegnato, totale) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
+    foreach ($solo ?? fi_partecipanti($az) as $d) {
+        $id = (int)$d['id']; if (db()->query("SELECT 1 FROM fi_test WHERE dipendente_id = $id AND mese = " . db()->quote($mese))->fetchColumn()) continue;
+        $Q = fi_scegli($id); $ins->execute([$az, $id, $mese, fi_lingua_dip($d), json_encode($Q), count($Q)]); $n += $ins->rowCount();
+    }
+    return $n;
+}
+/** Giro del cron: test del mese per tutte le aziende con la divisione Strade. */
+function fi_assegna_tutte(): array
+{
+    $R = []; if (!tabella_esiste('fi_test')) return $R; $mese = substr(pr_oggi(), 0, 7);
+    foreach (db()->query("SELECT DISTINCT azienda_id FROM v_dipendenti_strade WHERE stato = 'in_forza'")->fetchAll(PDO::FETCH_COLUMN) as $az) { try { $R[$az] = fi_assegna((int)$az, $mese); } catch (Throwable $x) { $R[$az] = $x->getMessage(); } }
+    return $R;
+}
+function fi_stato(array $t): string
+{
+    if ($t['consegnato'] !== null) return 'fatto';
+    if ($t['mese'] < substr(pr_oggi(), 0, 7)) return 'scaduto';
+    return $t['iniziato'] !== null ? 'in_corso' : 'da_fare';
+}
+/** Domande del test nella lingua (testo e opzioni nell'ordine mostrato). */
+function fi_domande_test(array $t, string $l): array
+{
+    $T = fi_testi($l)['domande'];
+    return array_map(function ($q, $k) use ($T) { [$id, $p] = $q; $x = $T[$id] ?? ['?', '?', '?', '?', '']; return ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p)]; },
+        json_decode($t['domande'], true) ?: [], array_keys(json_decode($t['domande'], true) ?: []));
+}
+/** Correzione: per ogni domanda la risposta data, la giusta (indici mostrati) e la spiegazione. */
+function fi_correzione(array $t, string $l): array
+{
+    $T = fi_testi($l)['domande']; $Q = json_decode($t['domande'], true) ?: []; $R = json_decode((string)$t['risposte'], true) ?: []; $C = [];
+    foreach ($Q as $k => [$id, $p]) { $x = $T[$id] ?? ['?', '?', '?', '?', '']; $g = array_search(0, $p, true); $r = isset($R[$k]) && $R[$k] >= 0 ? (int)$R[$k] : -1;
+        $C[] = ['n' => $k + 1, 'id' => $id, 'argomento' => fi_argomento($id), 'testo' => $x[0], 'opzioni' => array_map(fn($i) => $x[1 + $i], $p), 'risposta' => $r, 'giusta' => (int)$g, 'ok' => $r === (int)$g, 'spiegazione' => $x[4] ?? '']; }
+    return $C;
+}
+/** Consegna: calcola punteggio e salva (risposte = indici mostrati, -1 = non risposta). */
+function fi_consegna(array $t, array $risposte): array
+{
+    if ($t['consegnato'] !== null) errore('Test già consegnato.');
+    $Q = json_decode($t['domande'], true) ?: []; $R = []; $ok = 0;
+    foreach ($Q as $k => [$id, $p]) { $r = isset($risposte[$k]) && is_numeric($risposte[$k]) ? (int)$risposte[$k] : -1; if ($r < -1 || $r > 2) $r = -1; $R[] = $r; if ($r >= 0 && ($p[$r] ?? -1) === 0) $ok++; }
+    $pt = $Q ? (int)round($ok * 100 / count($Q)) : 0;
+    db()->prepare('UPDATE fi_test SET risposte = ?, corrette = ?, punteggio = ?, consegnato = UTC_TIMESTAMP(), iniziato = COALESCE(iniziato, UTC_TIMESTAMP()) WHERE id = ? AND consegnato IS NULL')->execute([json_encode($R), $ok, $pt, $t['id']]);
+    return db()->query('SELECT * FROM fi_test WHERE id = ' . (int)$t['id'])->fetch();
+}
+/** Argomenti sbagliati in un test consegnato (codice => numero di errori). */
+function fi_errori_arg(array $t): array
+{
+    $E = []; if ($t['consegnato'] === null) return $E; $R = json_decode((string)$t['risposte'], true) ?: [];
+    foreach (json_decode($t['domande'], true) ?: [] as $k => [$id, $p]) if (!(isset($R[$k]) && $R[$k] >= 0 && ($p[$R[$k]] ?? -1) === 0)) $E[fi_argomento($id)] = ($E[fi_argomento($id)] ?? 0) + 1;
+    return $E;
+}
+function fi_durata(array $t): ?int { return $t['iniziato'] && $t['consegnato'] ? max(0, (int)round((strtotime($t['consegnato']) - strtotime($t['iniziato'])) / 60)) : null; }
+
+/* ---------------- dati per il gestionale ---------------- */
+function fi_dati(int $az, string $mese, array $u): array
+{
+    $mesi = db()->query("SELECT DISTINCT mese FROM fi_test WHERE azienda_id = $az ORDER BY mese DESC")->fetchAll(PDO::FETCH_COLUMN);
+    $aperte = []; foreach (db()->query("SELECT dipendente_id, COUNT(*) n FROM fi_azioni WHERE azienda_id = $az AND stato = 'aperta' GROUP BY dipendente_id") as $r) $aperte[(int)$r['dipendente_id']] = (int)$r['n'];
+    $st = db()->prepare("SELECT t.*, d.cognome, d.nome FROM fi_test t JOIN dipendenti d ON d.id = t.dipendente_id WHERE t.azienda_id = ? AND t.mese = ? ORDER BY d.cognome, d.nome"); $st->execute([$az, $mese]);
+    $test = array_map(fn($t) => ['id' => (int)$t['id'], 'dipendenteId' => (int)$t['dipendente_id'], 'dipendente' => trim($t['cognome'] . ' ' . $t['nome']), 'lingua' => $t['lingua'],
+        'stato' => fi_stato($t), 'punteggio' => $t['punteggio'] === null ? null : (int)$t['punteggio'], 'corrette' => $t['corrette'] === null ? null : (int)$t['corrette'], 'totale' => (int)$t['totale'],
+        'esito' => fi_esito($t['punteggio'] === null ? null : (int)$t['punteggio']), 'consegnato' => $t['consegnato'] ? pr_locale($t['consegnato'], 'Y-m-d H:i') : null, 'durata' => fi_durata($t),
+        'errori' => fi_errori_arg($t), 'azioniAperte' => $aperte[(int)$t['dipendente_id']] ?? 0], $st->fetchAll());
+    $azioni = array_map(fn($a) => ['id' => (int)$a['id'], 'dipendenteId' => (int)$a['dipendente_id'], 'dipendente' => trim($a['cognome'] . ' ' . $a['nome']), 'testId' => $a['test_id'] ? (int)$a['test_id'] : null, 'mese' => $a['mese'] ?? '',
+        'punteggio' => $a['punteggio'] === null ? null : (int)$a['punteggio'], 'tipo' => $a['tipo'], 'argomenti' => array_values(array_filter(explode(',', $a['argomenti']))), 'descrizione' => $a['descrizione'] ?? '', 'scadenza' => $a['scadenza'],
+        'stato' => $a['stato'], 'eventoId' => $a['evento_id'] ? (int)$a['evento_id'] : null, 'evento' => $a['ev_data'] ? ['data' => $a['ev_data'], 'stato' => $a['ev_stato'], 'titolo' => $a['ev_titolo']] : null, 'esito' => $a['esito'] ?? '',
+        'creato' => pr_locale($a['creato'], 'Y-m-d'), 'creatoDa' => $a['creato_da'], 'chiuso' => $a['chiuso'] ? pr_locale($a['chiuso'], 'Y-m-d') : null, 'chiusoDa' => $a['chiuso_da']],
+        db()->query("SELECT a.*, d.cognome, d.nome, t.mese, t.punteggio, e.data ev_data, e.stato ev_stato, e.titolo ev_titolo FROM fi_azioni a JOIN dipendenti d ON d.id = a.dipendente_id LEFT JOIN fi_test t ON t.id = a.test_id LEFT JOIN str_eventi e ON e.id = a.evento_id
+            WHERE a.azienda_id = $az AND (a.stato = 'aperta' OR a.chiuso > UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY a.stato = 'aperta' DESC, a.creato DESC LIMIT 500")->fetchAll());
+    $refresh = array_map(fn($r) => fi_refresh_json($r, false), db()->query("SELECT e.*, r.docente_id, r.argomenti, r.verbale, r.compilato, r.compilato_da, CONCAT(d.cognome, ' ', d.nome) docente FROM fi_refresh r JOIN str_eventi e ON e.id = r.evento_id
+        LEFT JOIN dipendenti d ON d.id = r.docente_id WHERE e.azienda_id = $az ORDER BY e.data DESC, e.id DESC LIMIT 200")->fetchAll());
+    $cli = db()->query("SELECT c.id, c.ragione_sociale FROM clienti c WHERE c.azienda_id = $az AND " . cli_div_sql('c', 'strade') . ' ORDER BY c.ragione_sociale')->fetchAll();
+    $doc = []; foreach (fi_partecipanti_docenti($az) as $d) $doc[] = ['id' => (int)$d['id'], 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'app' => app_puo($d, 'formazione_docente') ? 1 : 0];
+    return ['mese' => $mese, 'mesi' => array_values(array_unique(array_merge([substr(pr_oggi(), 0, 7)], $mesi))), 'test' => $test, 'azioni' => $azioni, 'refresh' => $refresh,
+        'materiali' => fi_materiali($az), 'committenti' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['ragione_sociale']], $cli), 'docenti' => $doc,
+        'argomenti' => fi_testi('it')['argomenti'], 'schede' => array_map(fn($a) => $a[0], FI_ARGOMENTI), 'colori' => array_map(fn($a) => $a[1], FI_ARGOMENTI), 'lingue' => fi_lingue_elenco(),
+        'tipiAzione' => FI_AZIONI, 'soglie' => ['ok' => FI_SOGLIA_OK, 'suff' => FI_SOGLIA_SUFF], 'nDomande' => count(fi_testi('it')['domande']), 'partecipanti' => count(fi_partecipanti($az)),
+        'categoriaId' => fi_categoria(fi_div_strade($az)), 'modifica' => puo($u, 'str_formazione', 'M') ? 1 : 0];
+}
+/** Possibili docenti del refresh: dipendenti in forza della divisione con utente (con la funzione «docente» dell'app compilano il report dal telefono). */
+function fi_partecipanti_docenti(int $az): array
+{
+    return db()->query("SELECT * FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza' ORDER BY cognome, nome")->fetchAll();
+}
+function fi_refresh_json(array $r, bool $dettaglio): array
+{
+    $id = (int)$r['id'];
+    $P = db()->query("SELECT p.dipendente_id, p.esito presenza, d.cognome, d.nome, d.cittadinanza_id, x.esito, x.note FROM str_evento_part p JOIN dipendenti d ON d.id = p.dipendente_id LEFT JOIN fi_refresh_part x ON x.evento_id = p.evento_id AND x.dipendente_id = p.dipendente_id
+        WHERE p.evento_id = $id ORDER BY d.cognome, d.nome")->fetchAll();
+    $o = ['id' => $id, 'titolo' => $r['titolo'], 'data' => $r['data'], 'oraInizio' => $r['ora_inizio'] ? substr($r['ora_inizio'], 0, 5) : '', 'oraFine' => $r['ora_fine'] ? substr($r['ora_fine'], 0, 5) : '', 'luogo' => $r['luogo'],
+        'stato' => $r['stato'], 'docenteId' => $r['docente_id'] ? (int)$r['docente_id'] : null, 'docente' => $r['docente'] ?? '', 'argomenti' => array_values(array_filter(explode(',', (string)$r['argomenti']))),
+        'compilato' => $r['compilato'] ? pr_locale($r['compilato'], 'Y-m-d H:i') : null, 'compilatoDa' => $r['compilato_da'] ?? '', 'nFoto' => (int)db()->query("SELECT COUNT(*) FROM allegati WHERE tipo = 'fi_refresh' AND ref_id = $id")->fetchColumn(),
+        'partecipanti' => array_map(fn($p) => ['id' => (int)$p['dipendente_id'], 'nome' => trim($p['cognome'] . ' ' . $p['nome']), 'presenza' => $p['presenza'], 'esito' => $p['esito'] ?? '', 'note' => $p['note'] ?? '', 'lingua' => fi_lingua_dip($p)], $P)];
+    if ($dettaglio) {
+        $o['verbale'] = $r['verbale'] ?? ''; $o['note'] = $r['note'] ?? '';
+        $o['foto'] = array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['nome'], 'mime' => $f['mime'], 'caricato' => pr_locale($f['caricato'], 'Y-m-d H:i'), 'caricatoDa' => $f['caricato_da']],
+            db()->query("SELECT * FROM allegati WHERE tipo = 'fi_refresh' AND ref_id = $id ORDER BY id")->fetchAll());
+    }
+    return $o;
+}
+function fi_refresh_carica(int $az, int $id): array
+{
+    $st = db()->prepare("SELECT e.*, r.docente_id, r.argomenti, r.verbale, r.compilato, r.compilato_da, CONCAT(d.cognome, ' ', d.nome) docente FROM fi_refresh r JOIN str_eventi e ON e.id = r.evento_id LEFT JOIN dipendenti d ON d.id = r.docente_id WHERE e.id = ? AND e.azienda_id = ?");
+    $st->execute([$id, $az]); $r = $st->fetch(); if (!$r) errore('Refresh non trovato.', 404); return $r;
+}
+/** Tipo di documento «verbale di formazione» dell'azienda (il documento va nel fascicolo dei presenti). */
+function fi_tipo_verbale(int $az): ?int
+{
+    $st = db()->prepare("SELECT id FROM str_doc_tipi WHERE azienda_id = ? AND codice = 'verbale_formazione' LIMIT 1"); $st->execute([$az]); return ((int)$st->fetchColumn()) ?: null;
+}
+
+/** Programma il refresh: evento del calendario del personale con i dipendenti delle azioni correttive scelte. */
+function fi_refresh_programma(int $az, array $u, array $in): int
+{
+    $ids = array_values(array_filter(array_map('intval', (array)($in['azioni'] ?? []))));
+    $dip = array_values(array_unique(array_filter(array_map('intval', (array)($in['partecipanti'] ?? [])))));
+    $A = $ids ? db()->query("SELECT * FROM fi_azioni WHERE azienda_id = $az AND stato = 'aperta' AND id IN (" . implode(',', $ids) . ')')->fetchAll() : [];
+    foreach ($A as $a) $dip[] = (int)$a['dipendente_id']; $dip = array_values(array_unique($dip));
+    if (!$dip) errore('Scegli le azioni correttive o i partecipanti.');
+    foreach ($dip as $d) str_dip_visibile($u, $d);
+    $arg = array_values(array_intersect(array_keys(FI_ARGOMENTI), (array)($in['argomenti'] ?? [])));
+    if (!$arg) foreach ($A as $a) $arg = array_merge($arg, array_filter(explode(',', $a['argomenti']))); $arg = array_values(array_intersect(array_keys(FI_ARGOMENTI), array_unique($arg)));
+    $ora = function ($v, $c) { $v = trim((string)$v); if ($v === '') return null; if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v)) errore("Ora non valida in $c."); return $v . ':00'; };
+    $data = data_iso($in['data'] ?? '', 'data') ?? errore('Manca la data.'); $oi = $ora($in['oraInizio'] ?? '', 'ora inizio'); $of = $ora($in['oraFine'] ?? '', 'ora fine');
+    if ($oi && $of && $of <= $oi) errore("L'ora di fine è prima dell'inizio.");
+    $docente = (int)($in['docenteId'] ?? 0) ?: null;
+    if ($docente && !db()->query("SELECT 1 FROM v_dipendenti_strade WHERE id = $docente AND azienda_id = $az")->fetchColumn()) errore('Docente non valido.');
+    $nomi = fi_testi('it')['argomenti'];
+    $titolo = mb_substr(testo($in['titolo'] ?? '', 200) ?: 'Refresh formativo sicurezza' . ($arg ? ': ' . implode(', ', array_map(fn($x) => mb_strtolower($nomi[$x]), $arg)) : ''), 0, 200);
+    $pdo = db(); $pdo->beginTransaction();
+    $pdo->prepare("INSERT INTO str_eventi (azienda_id, ambito, tipo_id, titolo, data, ora_inizio, ora_fine, luogo, occorrente, note, creato, aggiornato, aggiornato_da, creato_da) VALUES (?, 'personale', ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), ?, ?)")
+        ->execute([$az, fi_tipo_verbale($az), $titolo, $data, $oi, $of, testo($in['luogo'] ?? '', 255, false, 'Luogo'), testo($in['occorrente'] ?? '', 4000, false, 'Occorrente') ?: 'DPI completi, gilet alta visibilità', testo($in['note'] ?? '', 4000, false, 'Note'), $u['username'], $u['username']]);
+    $ev = (int)$pdo->lastInsertId();
+    foreach ($dip as $d) $pdo->prepare('INSERT INTO str_evento_part (evento_id, dipendente_id, aggiunto) VALUES (?, ?, UTC_TIMESTAMP())')->execute([$ev, $d]);
+    $pdo->prepare('INSERT INTO fi_refresh (evento_id, docente_id, argomenti) VALUES (?, ?, ?)')->execute([$ev, $docente, implode(',', $arg)]);
+    if ($A) $pdo->exec("UPDATE fi_azioni SET evento_id = $ev WHERE id IN (" . implode(',', array_map(fn($a) => (int)$a['id'], $A)) . ')');
+    ev_collega_documenti($ev, $u['username']);
+    $pdo->commit();
+    if ($data >= ev_oggi()) { try { ev_avvisa($ev, 'conferma', $dip); } catch (Throwable $x) { } }
+    if ($docente) { $ud = (int)db()->query("SELECT utente_id FROM dipendenti WHERE id = $docente")->fetchColumn(); if ($ud) { try { db()->prepare('INSERT INTO notifiche (utente_id, ts, azienda_id, divisione_id, link, testo) VALUES (?, UTC_TIMESTAMP(), ?, ?, ?, ?)')
+        ->execute([$ud, $az, fi_div_strade($az) ?: null, 'strformazione', mb_substr('Sei docente del refresh formativo del ' . date('d/m/Y', strtotime($data)) . ': ' . $titolo, 0, 255)]); } catch (Throwable $x) { } } }
+    return $ev;
+}
+
+/** Salva il report del refresh (verbale, esiti); con «chiudi» registra le presenze nel calendario (verbale nel fascicolo) e chiude le azioni correttive superate. */
+function fi_refresh_salva(int $az, int $id, array $in, string $chi): array
+{
+    $r = fi_refresh_carica($az, $id);
+    if ($r['stato'] === 'annullato') errore('Refresh annullato.');
+    $chiudi = !empty($in['chiudi']); if ($chiudi && $r['stato'] === 'svolto') errore('Il refresh è già chiuso.');
+    if ($chiudi && $r['data'] > ev_oggi()) errore('Il refresh non si è ancora svolto: si chiude dal giorno dell\'evento.');
+    $part = array_map('intval', db()->query("SELECT dipendente_id FROM str_evento_part WHERE evento_id = $id")->fetchAll(PDO::FETCH_COLUMN));
+    $E = (array)($in['esiti'] ?? []); $pdo = db(); $pdo->beginTransaction();
+    if (array_key_exists('verbale', $in)) $pdo->prepare('UPDATE fi_refresh SET verbale = ?, compilato = UTC_TIMESTAMP(), compilato_da = ? WHERE evento_id = ?')->execute([testo($in['verbale'], 20000, false, 'Verbale'), $chi, $id]);
+    foreach ($part as $d) { $x = (array)($E[$d] ?? $E[(string)$d] ?? []); if (!$x) continue;
+        $es = in_array($x['esito'] ?? '', ['superato', 'da_ripetere', 'assente'], true) ? $x['esito'] : '';
+        $pdo->prepare('INSERT INTO fi_refresh_part (evento_id, dipendente_id, esito, note) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE esito = VALUES(esito), note = VALUES(note)')->execute([$id, $d, $es, testo($x['note'] ?? '', 255, false, 'Note')]); }
+    $pdo->commit();
+    $n = null;
+    if ($chiudi) {
+        $es = []; foreach (db()->query("SELECT dipendente_id, esito FROM fi_refresh_part WHERE evento_id = $id") as $x) $es[(int)$x['dipendente_id']] = $x['esito'];
+        $manca = array_filter($part, fn($d) => ($es[$d] ?? '') === ''); if ($manca) errore('Indica l\'esito di tutti i partecipanti (superato, da ripetere o assente).');
+        $pres = array_values(array_filter($part, fn($d) => $es[$d] !== 'assente'));
+        $n = ev_registra_esito($id, $pres, $chi);
+        foreach (db()->query("SELECT * FROM fi_azioni WHERE evento_id = $id AND stato = 'aperta'")->fetchAll() as $a) {
+            $e = $es[(int)$a['dipendente_id']] ?? '';
+            if ($e === 'superato') db()->prepare("UPDATE fi_azioni SET stato = 'chiusa', esito = ?, chiuso = UTC_TIMESTAMP(), chiuso_da = ? WHERE id = ?")->execute(['Refresh del ' . date('d/m/Y', strtotime($r['data'])) . ': superato', $chi, $a['id']]);
+            else db()->prepare('UPDATE fi_azioni SET evento_id = NULL, esito = ? WHERE id = ?')->execute(['Refresh del ' . date('d/m/Y', strtotime($r['data'])) . ': ' . ($e === 'assente' ? 'assente' : 'da ripetere') . ' (da riprogrammare)', $a['id']]);
+        }
+    }
+    return ['ok' => true, 'esito' => $n];
+}
+/** Foto del refresh (dal gestionale o dall'app). */
+function fi_refresh_foto(int $az, int $id, array $files, string $chi): int
+{
+    fi_refresh_carica($az, $id); if (!$files || !is_array($files['name'] ?? null)) return 0;
+    $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir) && !@mkdir($dir, 0750, true)) errore('Impossibile salvare il file sul server.', 500);
+    $fi = new finfo(FILEINFO_MIME_TYPE); $ok = ['image/jpeg' => 1, 'image/png' => 1, 'image/heic' => 1, 'image/webp' => 1, 'application/pdf' => 1]; $n = 0;
+    foreach ($files['name'] as $i => $nome) {
+        if ($files['error'][$i] !== UPLOAD_ERR_OK) errore("Caricamento di \"$nome\" non riuscito."); if ($files['size'][$i] > 20 * 1024 * 1024) errore("\"$nome\" supera 20 MB.");
+        $mime = $fi->file($files['tmp_name'][$i]) ?: ''; if (!isset($ok[$mime])) errore("\"$nome\": solo foto (JPG, PNG) o PDF.");
+        $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; if (!move_uploaded_file($files['tmp_name'][$i], cartella_allegati() . '/' . $f)) errore('Impossibile salvare il file sul server.', 500);
+        db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, azienda_id, divisione_id, creato_da) VALUES ('fi_refresh', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            ->execute([$id, mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$nome)), 0, 200), $f, $mime, (int)$files['size'][$i], $chi, $az, fi_div_strade($az) ?: null, $chi]);
+        $n++;
+    }
+    return $n;
+}
+/** Report del refresh da stampare (verbale, partecipanti ed esiti, foto). */
+function fi_refresh_stampa(int $az, int $id, string $urlFoto): string
+{
+    $r = fi_refresh_json(fi_refresh_carica($az, $id), true); $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); $nomi = fi_testi('it')['argomenti'];
+    $ES = ['superato' => 'Superato', 'da_ripetere' => 'Da ripetere', 'assente' => 'Assente', '' => '—'];
+    $righe = implode('', array_map(fn($p) => '<tr><td>' . $h($p['nome']) . '</td><td>' . $h($ES[$p['esito']] ?? $p['esito']) . '</td><td>' . $h($p['note']) . '</td><td style="width:35%"></td></tr>', $r['partecipanti']));
+    $foto = implode('', array_map(fn($f) => str_starts_with($f['mime'], 'image/') ? '<img src="' . $h($urlFoto . $f['id']) . '" alt="">' : '', $r['foto']));
+    return '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Verbale refresh formativo ' . $h(date('d/m/Y', strtotime($r['data']))) . '</title><style>body{font-family:Arial,sans-serif;max-width:900px;margin:20px auto;color:#222}h1{font-size:22px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px;text-align:left;font-size:14px}.v{white-space:pre-wrap;border:1px solid #ccc;padding:10px;min-height:80px}.f img{width:31%;margin:1%;border:1px solid #ccc}@media print{button{display:none}}</style></head><body>
+<button onclick="print()">Stampa</button><h1>Verbale di formazione, informazione e addestramento – refresh sicurezza</h1>
+<p><b>Azienda:</b> ' . $h(nome_azienda($az)) . '<br><b>Data:</b> ' . $h(date('d/m/Y', strtotime($r['data']))) . ($r['oraInizio'] ? ' ' . $h($r['oraInizio'] . ($r['oraFine'] ? '–' . $r['oraFine'] : '')) : '') . ' · <b>Luogo:</b> ' . $h($r['luogo']) . '<br><b>Docente:</b> ' . $h($r['docente']) .
+    '<br><b>Argomenti:</b> ' . $h(implode(', ', array_map(fn($a) => $nomi[$a] ?? $a, $r['argomenti']))) . '</p><h2>Verbale</h2><div class="v">' . $h($r['verbale']) . '</div>
+<h2>Partecipanti</h2><table><tr><th>Dipendente</th><th>Esito</th><th>Note</th><th>Firma</th></tr>' . $righe . '</table>' . ($foto ? '<h2>Foto</h2><div class="f">' . $foto . '</div>' : '') .
+    '<p style="margin-top:30px">Firma del docente ______________________</p><p class="note" style="font-size:12px;color:#666">Compilato ' . $h($r['compilato'] ?? '') . ' da ' . $h($r['compilatoDa']) . '</p></body></html>';
+}
+
+/* ---------------- app ---------------- */
+/** Dati per l'app: test del mese (assegnato al primo accesso del mese), materiale per committente nella lingua del dipendente, refresh di cui è docente. */
+function fi_app_stato(array $d): array
+{
+    $az = (int)$d['azienda_id']; $dip = (int)$d['id']; $mese = substr(pr_oggi(), 0, 7); $F = app_funzioni($d); $o = [];
+    if (in_array('formazione', $F, true)) {
+        fi_assegna($az, $mese, [$d]);
+        $t = db()->query("SELECT * FROM fi_test WHERE dipendente_id = $dip AND mese = '$mese'")->fetch();
+        $o['test'] = $t ? ['id' => (int)$t['id'], 'mese' => $t['mese'], 'stato' => fi_stato($t), 'punteggio' => $t['punteggio'] === null ? null : (int)$t['punteggio'], 'esito' => fi_esito($t['punteggio'] === null ? null : (int)$t['punteggio']),
+            'domande' => (int)$t['totale'], 'minuti' => FI_MINUTI, 'lingua' => $t['lingua']] : null;
+        $l = fi_lingua_dip($d); $cli = []; $M = [];
+        foreach (fi_materiali($az) as $m) { $M[] = ['id' => $m['id'], 'nome' => $m['nome'], 'titolo' => $m['titolo'], 'lingua' => $m['lingua'], 'mime' => $m['mime'], 'committenti' => $m['committenti']]; foreach ($m['committenti'] as $c) $cli[$c] = 1; }
+        $nomi = $cli ? array_column(db()->query('SELECT id, ragione_sociale FROM clienti WHERE id IN (' . implode(',', array_keys($cli)) . ') ORDER BY ragione_sociale')->fetchAll(), 'ragione_sociale', 'id') : [];
+        $o['materiali'] = $M; $o['committenti'] = array_map(fn($k, $v) => ['id' => (int)$k, 'nome' => $v], array_keys($nomi), $nomi); $o['lingua'] = $l; $o['lingue'] = fi_lingue_elenco();
+    }
+    if (in_array('formazione_docente', $F, true))
+        $o['refresh'] = array_map(fn($r) => fi_refresh_json($r, false), db()->query("SELECT e.*, r.docente_id, r.argomenti, r.verbale, r.compilato, r.compilato_da, '' docente FROM fi_refresh r JOIN str_eventi e ON e.id = r.evento_id
+            WHERE e.azienda_id = $az AND r.docente_id = $dip AND e.stato <> 'annullato' AND e.data >= CURDATE() - INTERVAL 30 DAY ORDER BY e.data, e.ora_inizio LIMIT 30")->fetchAll());
+    return $o;
+}
+/** Il materiale è visibile dall'app del dipendente. */
+function fi_app_materiale(array $d, int $id): ?array
+{
+    $div = fi_div_strade((int)$d['azienda_id']); if (!$div) return null;
+    $st = db()->prepare("SELECT * FROM allegati WHERE id = ? AND tipo = 'documento' AND azienda_id = ? AND categoria_id IN (" . implode(',', fi_categorie($div)) . ')'); $st->execute([$id, (int)$d['azienda_id']]);
+    return $st->fetch() ?: null;
+}
+function fi_app_api(string $a, array $d): void
+{
+    $az = (int)$d['azienda_id']; $dip = (int)$d['id'];
+    switch ($a) {
+        case 'app_fi_test':
+            // avvia il test del mese (ora di inizio al primo accesso) e restituisce le domande nella lingua scelta
+            app_richiedi($d, 'formazione'); $t = db()->query('SELECT * FROM fi_test WHERE id = ' . (int)($_GET['id'] ?? 0) . " AND dipendente_id = $dip")->fetch();
+            if (!$t) errore('Test non trovato.', 404); if ($t['consegnato'] !== null) json_out(['fatto' => 1] + fi_app_risultato($t));
+            if ($t['mese'] < substr(pr_oggi(), 0, 7)) errore('Il test di questo mese è scaduto.');
+            $l = in_array($_GET['lingua'] ?? '', FI_LINGUE, true) ? $_GET['lingua'] : $t['lingua'];
+            if ($t['iniziato'] === null || $l !== $t['lingua']) { db()->prepare('UPDATE fi_test SET iniziato = COALESCE(iniziato, UTC_TIMESTAMP()), lingua = ? WHERE id = ?')->execute([$l, $t['id']]); $t = db()->query('SELECT * FROM fi_test WHERE id = ' . (int)$t['id'])->fetch(); }
+            $T = fi_testi($l); $fine = strtotime($t['iniziato'] . ' UTC') + FI_MINUTI * 60;
+            json_out(['id' => (int)$t['id'], 'lingua' => $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0, 'ui' => $T['ui'], 'domande' => fi_domande_test($t, $l), 'fine' => gmdate('c', $fine), 'restano' => max(0, $fine - time()), 'minuti' => FI_MINUTI]);
+        case 'app_fi_consegna':
+            app_richiedi($d, 'formazione'); $in = input(); $t = db()->query('SELECT * FROM fi_test WHERE id = ' . (int)($in['id'] ?? 0) . " AND dipendente_id = $dip")->fetch();
+            if (!$t) errore('Test non trovato.', 404);
+            if ($t['consegnato'] === null) { $t = fi_consegna($t, (array)($in['risposte'] ?? [])); registra('fi_test_consegna', "test {$t['id']} dipendente $dip: {$t['punteggio']}% (app)"); }
+            json_out(['ok' => true] + fi_app_risultato($t));
+        case 'app_fi_refresh':
+            app_richiedi($d, 'formazione_docente'); $r = fi_refresh_carica($az, (int)($_GET['id'] ?? 0)); if ((int)$r['docente_id'] !== $dip) errore('Non sei il docente di questo refresh.', 403);
+            $o = fi_refresh_json($r, true); $o['nomiArgomenti'] = fi_testi('it')['argomenti']; $o['materiali'] = array_map(fn($m) => ['id' => $m['id'], 'titolo' => $m['titolo'], 'lingua' => $m['lingua'], 'mime' => $m['mime'], 'nome' => $m['nome']], fi_materiali($az));
+            json_out($o);
+        case 'app_fi_refresh_salva':
+            app_richiedi($d, 'formazione_docente'); $id = (int)($_POST['id'] ?? 0); $r = fi_refresh_carica($az, $id); if ((int)$r['docente_id'] !== $dip) errore('Non sei il docente di questo refresh.', 403);
+            $chi = 'app:' . trim($d['cognome'] . ' ' . $d['nome']); $in = ['esiti' => json_decode((string)($_POST['esiti'] ?? '{}'), true) ?: [], 'chiudi' => !empty($_POST['chiudi'])];
+            if (isset($_POST['verbale'])) $in['verbale'] = (string)$_POST['verbale'];
+            $nf = fi_refresh_foto($az, $id, $_FILES['file'] ?? [], $chi); $x = fi_refresh_salva($az, $id, $in, $chi);
+            registra('fi_refresh_salva', "refresh $id" . ($nf ? ", $nf foto" : '') . ($in['chiudi'] ? ', chiuso' : '') . ' (app)');
+            json_out($x + ['foto' => $nf]);
+    }
+}
+function fi_app_risultato(array $t): array
+{
+    $p = (int)$t['punteggio']; $e = fi_esito($p); $T = fi_testi($t['lingua']);
+    return ['punteggio' => $p, 'corrette' => (int)$t['corrette'], 'totale' => (int)$t['totale'], 'esito' => $e, 'messaggio' => $T['ui'][$e] ?? '', 'ui' => $T['ui'], 'rtl' => in_array($t['lingua'], FI_RTL, true) ? 1 : 0,
+        'errori' => array_values(array_filter(fi_correzione($t, $t['lingua']), fn($c) => !$c['ok']))];
+}

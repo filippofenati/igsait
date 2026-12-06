@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['fi_dati', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1126,6 +1126,7 @@ case 'allegato_carica':
             db()->prepare('UPDATE allegati SET azienda_id = ?, divisione_id = ?, categoria_id = ?, descrizione = ?, data_doc = ?, scadenza = ? WHERE id = ?')
                 ->execute([AZ(), (int)(divisione_corrente()['id'] ?? 0) ?: null, $cat, testo($_POST['descrizione'] ?? '', 255, false, 'Descrizione'), data_iso($_POST['dataDoc'] ?? '', 'Data del documento'), data_iso($_POST['scadenza'] ?? '', 'Scadenza'), $nid]);
             allegati_link_salva($nid, $link, $E['oggetti']);
+            if (in_array($_POST['lingua'] ?? '', FI_LINGUE, true) && colonna_esiste('allegati', 'lingua')) db()->prepare('UPDATE allegati SET lingua = ? WHERE id = ?')->execute([$_POST['lingua'], $nid]);   // v205: lingua (materiale formativo)
         }
     }
     if ($tipo === 'rda') {
@@ -5208,6 +5209,12 @@ case 'str_evento_salva':
     if ($vecchio && $vecchio['data'] !== $c['data']) foreach ($pdo->query("SELECT doc_id FROM str_evento_part WHERE evento_id = $id AND doc_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN) as $doc)
         $pdo->prepare('UPDATE documenti_personale SET prevista = NULL WHERE documento_id = ? AND prevista = ?')->execute([$doc, $vecchio['data']]);
     ev_collega_documenti($id, $u['username']);
+    // v205: costo dell'evento dalla scheda (se non ci sono voci di costo e non è pagato né in un RP); va in Costi formazione e visite
+    if (array_key_exists('importoTxt', $in) && !(int)$pdo->query("SELECT COUNT(*) FROM str_evento_costi WHERE evento_id = $id")->fetchColumn()) {
+        $ev = $pdo->query("SELECT pagamento, rp_id FROM str_eventi WHERE id = $id")->fetch();
+        if ($ev['pagamento'] !== 'pagato' && !$ev['rp_id']) { $t = str_replace(['€', ' '], '', trim((string)$in['importoTxt'])); if (str_contains($t, ',')) $t = str_replace(['.', ','], ['', '.'], $t);
+            $pdo->prepare('UPDATE str_eventi SET importo = ? WHERE id = ?')->execute([numero_o_null($t, 'Costo', 9999999), $id]); }
+    }
     $pdo->commit();
     // avvisi: conferma ai nuovi; variazione a chi c'era già se cambiano data, ora o luogo (solo per eventi non passati)
     $avvisi = ['conferma' => [], 'modifica' => []];
@@ -5308,15 +5315,130 @@ case 'str_avvisi_prova':
         try { invia_email($m, 'Prova: calendario personale', ev_testo($p, 'conferma')); $r['email'] = ['ok', 'email inviata']; } catch (Throwable $x) { $r['email'] = ['errore', $x->getMessage()]; } }
     json_out(['ok' => true, 'esito' => $r, 'testo' => ev_testo($p, 'conferma')]);
 
+case 'fi_dati':
+    // formazione interna: test del mese, azioni correttive, refresh, materiale per committente e lingua
+    $u = str_richiedi('str_formazione'); $az = AZ(); $mese = (string)($_GET['mese'] ?? '') ?: substr(pr_oggi(), 0, 7);
+    if (!preg_match('/^\d{4}-\d\d$/', $mese)) errore('Mese non valido.');
+    json_out(fi_dati($az, $mese, $u));
+
+case 'fi_assegna':
+    $u = str_richiedi('str_formazione', 'M'); $mese = (string)(input()['mese'] ?? '') ?: substr(pr_oggi(), 0, 7);
+    if ($mese < substr(pr_oggi(), 0, 7)) errore('Non si assegnano test per i mesi passati.');
+    $n = fi_assegna(AZ(), $mese); registra('fi_assegna', "$mese: $n test"); json_out(['ok' => true, 'assegnati' => $n]);
+
+case 'fi_test':
+    // dettaglio di un test: domande in italiano con la risposta data e quella giusta
+    $u = str_richiedi('str_formazione'); $st = db()->prepare('SELECT t.*, d.cognome, d.nome FROM fi_test t JOIN dipendenti d ON d.id = t.dipendente_id WHERE t.id = ? AND t.azienda_id = ?');
+    $st->execute([(int)($_GET['id'] ?? 0), AZ()]); $t = $st->fetch(); if (!$t) errore('Test non trovato.', 404); str_dip_visibile($u, (int)$t['dipendente_id']);
+    json_out(['id' => (int)$t['id'], 'dipendente' => trim($t['cognome'] . ' ' . $t['nome']), 'mese' => $t['mese'], 'lingua' => $t['lingua'], 'stato' => fi_stato($t), 'punteggio' => $t['punteggio'] === null ? null : (int)$t['punteggio'],
+        'esito' => fi_esito($t['punteggio'] === null ? null : (int)$t['punteggio']), 'iniziato' => $t['iniziato'] ? pr_locale($t['iniziato'], 'Y-m-d H:i') : null, 'consegnato' => $t['consegnato'] ? pr_locale($t['consegnato'], 'Y-m-d H:i') : null,
+        'durata' => fi_durata($t), 'domande' => $t['consegnato'] !== null ? fi_correzione($t, 'it') : fi_domande_test($t, 'it'), 'errori' => fi_errori_arg($t)]);
+
+case 'fi_test_annulla':
+    // test assegnato per errore o da rifare: si toglie (se non consegnato) e al prossimo accesso ne arriva uno nuovo
+    $u = str_richiedi('str_formazione', 'M'); $id = (int)(input()['id'] ?? 0);
+    $t = db()->query("SELECT * FROM fi_test WHERE id = $id AND azienda_id = " . AZ())->fetch(); if (!$t) errore('Test non trovato.', 404);
+    if ($t['consegnato'] !== null) errore('Test già consegnato: il risultato resta nello storico.');
+    db()->prepare('DELETE FROM fi_test WHERE id = ?')->execute([$id]); registra('fi_test_annulla', "test $id ({$t['mese']}) dipendente {$t['dipendente_id']}"); json_out(['ok' => true]);
+
+case 'fi_scheda':
+    // anteprima di una scheda IGSA in una lingua (dal testo del programma)
+    str_richiedi('str_formazione'); $c = (string)($_GET['codice'] ?? ''); $l = (string)($_GET['lingua'] ?? 'it');
+    $html = fi_scheda_html($c, in_array($l, FI_LINGUE, true) ? $l : 'it'); if ($html === '') errore('Scheda non trovata.', 404);
+    header('Content-Type: text/html; charset=utf-8'); header('X-Content-Type-Options: nosniff'); echo $html; exit;
+
+case 'fi_domande':
+    // banca delle domande in una lingua (sola lettura: la risposta giusta è la prima)
+    str_richiedi('str_formazione'); $l = in_array($_GET['lingua'] ?? '', FI_LINGUE, true) ? $_GET['lingua'] : 'it'; $T = fi_testi($l);
+    json_out(['lingua' => $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0, 'argomenti' => $T['argomenti'], 'domande' => array_map(fn($k, $x) => ['id' => $k, 'argomento' => fi_argomento($k), 'testo' => $x[0], 'giusta' => $x[1], 'sbagliate' => [$x[2], $x[3]], 'spiegazione' => $x[4]],
+        array_keys($T['domande']), $T['domande'])]);
+
+case 'fi_genera':
+    // schede IGSA come documenti della gestione documentale (Sicurezza › Formazione interna), per committente e lingua
+    $u = str_richiedi('str_formazione', 'M'); $in = input(); $cli = array_values(array_filter(array_map('intval', (array)($in['committenti'] ?? []))));
+    if (!$cli) errore('Scegli almeno un committente.');
+    $n = fi_genera(AZ(), $cli, (array)($in['lingue'] ?? []), $u['username']); registra('fi_genera', count($cli) . " committenti: {$n['creati']} nuovi, {$n['aggiornati']} aggiornati"); json_out(['ok' => true] + $n);
+
+case 'fi_materiale_salva':
+    // lingua e committenti di un documento del materiale formativo
+    $u = str_richiedi('str_formazione', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ(); $div = fi_div_strade($az);
+    $st = db()->prepare("SELECT * FROM allegati WHERE id = ? AND tipo = 'documento' AND azienda_id = ? AND categoria_id IN (" . implode(',', fi_categorie($div)) . ')'); $st->execute([$id, $az]); if (!$st->fetch()) errore('Documento non trovato.', 404);
+    $l = (string)($in['lingua'] ?? ''); if ($l !== '' && !in_array($l, FI_LINGUE, true)) errore('Lingua non valida.');
+    db()->prepare('UPDATE allegati SET lingua = ?, descrizione = ? WHERE id = ?')->execute([$l ?: null, testo($in['titolo'] ?? '', 255, true, 'Titolo'), $id]);
+    if (isset($in['committenti'])) { db()->prepare("DELETE FROM allegati_link WHERE allegato_id = ? AND oggetto = 'cliente'")->execute([$id]);
+        foreach (array_unique(array_map('intval', (array)$in['committenti'])) as $c) if ($c && db()->query("SELECT 1 FROM clienti WHERE id = $c AND azienda_id = $az")->fetchColumn()) db()->prepare("INSERT INTO allegati_link (allegato_id, oggetto, ref_id) VALUES (?, 'cliente', ?)")->execute([$id, $c]); }
+    json_out(['ok' => true]);
+
+case 'fi_materiale_carica':
+    $u = str_richiedi('str_formazione', 'M'); $n = fi_materiale_carica(AZ(), $_FILES['file'] ?? [], testo($_POST['titolo'] ?? '', 255, false, 'Titolo'), (string)($_POST['lingua'] ?? ''), json_decode((string)($_POST['committenti'] ?? '[]'), true) ?: [], (int)($_POST['categoriaId'] ?? 0), $u['username']);
+    registra('fi_materiale_carica', "$n documenti"); json_out(['ok' => true, 'caricati' => $n]);
+
+case 'fi_materiale_elimina':
+    $u = str_richiedi('str_formazione', 'M'); $id = (int)(input()['id'] ?? 0); $az = AZ();
+    $st = db()->prepare("SELECT * FROM allegati WHERE id = ? AND tipo = 'documento' AND azienda_id = ? AND categoria_id IN (" . implode(',', fi_categorie(fi_div_strade($az))) . ')'); $st->execute([$id, $az]); $x = $st->fetch(); if (!$x) errore('Documento non trovato.', 404);
+    db()->prepare('DELETE FROM allegati WHERE id = ?')->execute([$id]); @unlink(cartella_allegati() . '/' . $x['file']); registra('fi_materiale_elimina', "$id {$x['nome']}"); json_out(['ok' => true]);
+
+case 'fi_file':
+    // materiale formativo o foto di un refresh (per chi gestisce la formazione)
+    str_richiedi('str_formazione'); $az = AZ(); $st = db()->prepare('SELECT * FROM allegati WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($_GET['id'] ?? 0), $az]); $x = $st->fetch();
+    if (!$x || !($x['tipo'] === 'fi_refresh' || ($x['tipo'] === 'documento' && in_array((int)$x['categoria_id'], fi_categorie(fi_div_strade($az)), true)))) errore('Documento non trovato.', 404);
+    $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
+    header('Content-Type: ' . $x['mime'] . (str_starts_with($x['mime'], 'text/') ? '; charset=utf-8' : '')); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($x['nome']));
+    header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
+
+case 'fi_azioni_crea':
+    // azioni correttive dai test (argomenti sbagliati) o per dipendenti scelti
+    $u = str_richiedi('str_formazione', 'M'); $in = input(); $az = AZ(); $tipo = array_key_exists($in['tipo'] ?? '', FI_AZIONI) ? $in['tipo'] : 'refresh';
+    $desc = testo($in['descrizione'] ?? '', 2000, false, 'Descrizione'); $scad = data_iso($in['scadenza'] ?? '', 'Scadenza'); $n = 0;
+    $ins = db()->prepare("INSERT INTO fi_azioni (azienda_id, dipendente_id, test_id, tipo, argomenti, descrizione, scadenza, creato, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)");
+    foreach (array_filter(array_map('intval', (array)($in['test'] ?? []))) as $tid) {
+        $t = db()->query("SELECT * FROM fi_test WHERE id = $tid AND azienda_id = $az")->fetch(); if (!$t) continue; str_dip_visibile($u, (int)$t['dipendente_id']);
+        if (db()->query("SELECT 1 FROM fi_azioni WHERE test_id = $tid AND stato = 'aperta'")->fetchColumn()) continue;   // già aperta per questo test
+        $E = fi_errori_arg($t); arsort($E); $ins->execute([$az, $t['dipendente_id'], $tid, $tipo, implode(',', array_keys($E)), $desc ?: null, $scad, $u['username']]); $n++;
+    }
+    foreach (array_filter(array_map('intval', (array)($in['dipendenti'] ?? []))) as $d) { str_dip_visibile($u, $d);
+        $arg = implode(',', array_intersect(array_keys(FI_ARGOMENTI), (array)($in['argomenti'] ?? []))); $ins->execute([$az, $d, null, $tipo, $arg, $desc ?: null, $scad, $u['username']]); $n++; }
+    registra('fi_azioni_crea', "$n azioni ($tipo)"); json_out(['ok' => true, 'create' => $n]);
+
+case 'fi_azione_salva':
+    $u = str_richiedi('str_formazione', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $a = db()->query("SELECT * FROM fi_azioni WHERE id = $id AND azienda_id = " . AZ())->fetch(); if (!$a) errore('Azione non trovata.', 404);
+    if (!empty($in['elimina'])) { if ($a['evento_id']) errore('L\'azione è in un refresh programmato: toglila dal refresh o chiudila.'); db()->prepare('DELETE FROM fi_azioni WHERE id = ?')->execute([$id]); registra('fi_azione_elimina', "azione $id"); json_out(['ok' => true]); }
+    $stato = ($in['stato'] ?? $a['stato']) === 'chiusa' ? 'chiusa' : 'aperta'; $tipo = array_key_exists($in['tipo'] ?? '', FI_AZIONI) ? $in['tipo'] : $a['tipo'];
+    $arg = isset($in['argomenti']) ? implode(',', array_intersect(array_keys(FI_ARGOMENTI), (array)$in['argomenti'])) : $a['argomenti'];
+    db()->prepare("UPDATE fi_azioni SET tipo = ?, argomenti = ?, descrizione = ?, scadenza = ?, esito = ?, stato = ?, chiuso = IF(? = 'chiusa', COALESCE(chiuso, UTC_TIMESTAMP()), NULL), chiuso_da = IF(? = 'chiusa', ?, '') WHERE id = ?")
+        ->execute([$tipo, $arg, testo($in['descrizione'] ?? $a['descrizione'], 2000, false, 'Descrizione') ?: null, data_iso($in['scadenza'] ?? $a['scadenza'], 'Scadenza'), testo($in['esito'] ?? $a['esito'], 2000, false, 'Esito') ?: null, $stato, $stato, $stato, $u['username'], $id]);
+    registra('fi_azione_salva', "azione $id: $stato"); json_out(['ok' => true]);
+
+case 'fi_refresh_programma':
+    $u = str_richiedi('str_formazione', 'M'); $id = fi_refresh_programma(AZ(), $u, input()); registra('fi_refresh_programma', "evento $id"); json_out(['ok' => true, 'id' => $id]);
+
+case 'fi_refresh':
+    $u = str_richiedi('str_formazione'); $r = fi_refresh_json(fi_refresh_carica(AZ(), (int)($_GET['id'] ?? 0)), true); $r['modifica'] = puo($u, 'str_formazione', 'M') ? 1 : 0; json_out($r);
+
+case 'fi_refresh_salva':
+    // report del refresh dal gestionale (form multipart: verbale, esiti in JSON, foto; «chiudi» registra le presenze)
+    $u = str_richiedi('str_formazione', 'M'); $az = AZ(); $id = (int)($_POST['id'] ?? 0);
+    $in = ['esiti' => json_decode((string)($_POST['esiti'] ?? '{}'), true) ?: [], 'chiudi' => !empty($_POST['chiudi'])]; if (isset($_POST['verbale'])) $in['verbale'] = (string)$_POST['verbale'];
+    if (isset($_POST['docenteId'])) { $doc = (int)$_POST['docenteId'] ?: null; if ($doc && !db()->query("SELECT 1 FROM v_dipendenti_strade WHERE id = $doc AND azienda_id = $az")->fetchColumn()) errore('Docente non valido.'); fi_refresh_carica($az, $id); db()->prepare('UPDATE fi_refresh SET docente_id = ? WHERE evento_id = ?')->execute([$doc, $id]); }
+    $nf = fi_refresh_foto($az, $id, $_FILES['file'] ?? [], $u['username']); $x = fi_refresh_salva($az, $id, $in, $u['username']);
+    registra('fi_refresh_salva', "refresh $id" . ($nf ? ", $nf foto" : '') . ($in['chiudi'] ? ', chiuso' : '')); json_out($x + ['foto' => $nf]);
+
+case 'fi_foto_elimina':
+    $u = str_richiedi('str_formazione', 'M'); $id = (int)(input()['id'] ?? 0); $x = db()->query("SELECT * FROM allegati WHERE id = $id AND tipo = 'fi_refresh' AND azienda_id = " . AZ())->fetch(); if (!$x) errore('Foto non trovata.', 404);
+    db()->prepare('DELETE FROM allegati WHERE id = ?')->execute([$id]); @unlink(cartella_allegati() . '/' . $x['file']); registra('fi_foto_elimina', "foto $id del refresh {$x['ref_id']}"); json_out(['ok' => true]);
+
+case 'fi_refresh_stampa':
+    str_richiedi('str_formazione'); header('Content-Type: text/html; charset=utf-8'); echo fi_refresh_stampa(AZ(), (int)($_GET['id'] ?? 0), 'api.php?a=fi_file&id='); exit;
+
 case 'str_corsi':
     // vista dei costi: eventi (non annullati) con totale da pagare, stato del pagamento e RP
     $u = richiedi(); if (!puo($u, 'str_eventi') && !puo($u, 'str_pagamenti')) errore('Non hai accesso a questa sezione.', 403); str_richiedi(); $az = AZ();
     $anno = (int)($_GET['anno'] ?? date('Y'));
-    $E = array_values(array_filter(ev_elenco($u, "e.azienda_id = $az AND YEAR(e.data) = $anno"), fn($e) => $e['stato'] !== 'annullato'));
+    $E = array_values(array_filter(ev_elenco($u, "e.azienda_id = $az AND e.ambito = 'personale' AND YEAR(e.data) = $anno"), fn($e) => $e['stato'] !== 'annullato'));   // v205: costi di formazione e visite (non i mezzi)
     $rp = array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => 'RP-' . $r['anno'] . '-' . str_pad((string)$r['numero'], 3, '0', STR_PAD_LEFT), 'data' => $r['data'], 'fornitore' => $r['fornitore'] ?? '', 'totale' => (float)$r['totale'], 'creatoDa' => $r['creato_da'],
         'n' => (int)$r['n']], db()->query("SELECT r.*, f.ragione_sociale fornitore, (SELECT COUNT(*) FROM str_eventi e WHERE e.rp_id = r.id) n FROM str_rp r LEFT JOIN fornitori f ON f.id = r.fornitore_id WHERE r.azienda_id = $az AND r.anno = $anno ORDER BY r.numero DESC")->fetchAll());
     json_out(['eventi' => $E, 'rp' => $rp, 'modifica' => puo($u, 'str_eventi', 'M') ? 1 : 0, 'pagamenti' => puo($u, 'str_pagamenti', 'M') ? 1 : 0,
-        'emailAmministrazione' => ev_config($az)['email_amministrazione'], 'anni' => array_map('intval', db()->query("SELECT DISTINCT YEAR(data) FROM str_eventi WHERE azienda_id = $az ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN))]);
+        'emailAmministrazione' => ev_config($az)['email_amministrazione'], 'anni' => array_map('intval', db()->query("SELECT DISTINCT YEAR(data) FROM str_eventi WHERE azienda_id = $az AND ambito = 'personale' ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN))]);
 
 case 'str_corso_importo':
     $u = str_richiedi('str_eventi', 'M'); $in = input(); $e = ev_mio($u, (int)($in['id'] ?? 0));
@@ -5355,7 +5477,7 @@ case 'str_evento_costi_salva':
 case 'str_corsi_richiedi_pagamento':
     // email all'amministrazione con i corsi da pagare; chi la riceve entra e dichiara il pagamento
     $u = str_richiedi('str_eventi', 'M'); $az = AZ(); $ids = array_values(array_filter(array_map('intval', (array)(input()['ids'] ?? []))));
-    if (!$ids) errore('Seleziona i corsi.');
+    if (!$ids) errore('Seleziona gli eventi.');
     $to = ev_config($az)['email_amministrazione']; if ($to === '') errore("Manca l'email dell'amministrazione: impostala nel calendario (Impostazioni avvisi).");
     $E = array_filter(ev_elenco($u, "e.azienda_id = $az AND e.id IN (" . implode(',', $ids) . ')'), fn($e) => $e['stato'] !== 'annullato');
     if (count($E) !== count($ids)) errore('Alcuni corsi non sono validi.');
@@ -5363,8 +5485,8 @@ case 'str_corsi_richiedi_pagamento':
     $tot = array_sum(array_column($E, 'importo')); $eur = fn($v) => number_format((float)$v, 2, ',', '.');
     $righe = implode("\n", array_map(fn($e) => '- ' . date('d/m/Y', strtotime($e['data'])) . ' · ' . $e['titolo'] . ($e['tipoNome'] ? ' (' . $e['tipoNome'] . ')' : '') . ' · ' . ($e['fornitore'] ?: 'fornitore non indicato') . ' · ' . $e['nPresenti'] . ' partecipanti · € ' . $eur($e['importo']), $E));
     $link = ev_url() . '#strcorsi';
-    invia_email($to, 'Richiesta di pagamento corsi: ' . count($E) . ' righe, € ' . $eur($tot) . ' (' . nome_azienda($az) . ')',
-        "Buongiorno,\n" . ($u['nome'] ?? $u['username']) . " chiede il pagamento dei seguenti corsi:\n\n$righe\n\nTotale: € " . $eur($tot) . "\n\nQuando hai pagato, entra nel programma e segna i corsi come pagati (Strade e autostrade → Corsi e pagamenti):\n$link\n",
+    invia_email($to, 'Richiesta di pagamento formazione e visite: ' . count($E) . ' righe, € ' . $eur($tot) . ' (' . nome_azienda($az) . ')',
+        "Buongiorno,\n" . ($u['nome'] ?? $u['username']) . " chiede il pagamento dei seguenti eventi (formazione e visite):\n\n$righe\n\nTotale: € " . $eur($tot) . "\n\nQuando hai pagato, entra nel programma e segna gli eventi come pagati (Strade e autostrade → Costi formazione e visite):\n$link\n",
         [], filter_var($u['email'] ?? '', FILTER_VALIDATE_EMAIL) ? $u['email'] : '');
     db()->prepare('UPDATE str_eventi SET pag_richiesto = UTC_TIMESTAMP(), pag_richiesto_da = ? WHERE id IN (' . implode(',', $ids) . ')')->execute([$u['username']]);
     registra('str_corsi_richiesta_pagamento', count($E) . ' corsi, € ' . $eur($tot) . " a $to");
@@ -5372,7 +5494,7 @@ case 'str_corsi_richiedi_pagamento':
 
 case 'str_corsi_pagato':
     $u = str_richiedi('str_pagamenti', 'M'); $az = AZ(); $in = input(); $ids = array_values(array_filter(array_map('intval', (array)($in['ids'] ?? []))));
-    if (!$ids) errore('Seleziona i corsi.');
+    if (!$ids) errore('Seleziona gli eventi.');
     $pag = !empty($in['pagato']); $data = $pag ? (data_iso($in['data'] ?? '', 'data di pagamento') ?? ev_oggi()) : null;
     $n = (int)db()->query("SELECT COUNT(*) FROM str_eventi WHERE azienda_id = $az AND id IN (" . implode(',', $ids) . ')')->fetchColumn(); if ($n !== count($ids)) errore('Alcuni corsi non sono validi.');
     db()->prepare('UPDATE str_eventi SET pagamento = ?, pagato_il = ?, pagato_da = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id IN (' . implode(',', $ids) . ')')
@@ -5383,7 +5505,7 @@ case 'str_corsi_pagato':
 case 'str_rp_genera':
     // RP: prefatturazione della fattura del fornitore con le righe selezionate (stesso fornitore)
     $u = richiedi(); if (!puo($u, 'str_eventi', 'M') && !puo($u, 'str_pagamenti', 'M')) errore('Non hai i permessi.', 403); str_richiedi(); $az = AZ(); $in = input();
-    $ids = array_values(array_filter(array_map('intval', (array)($in['ids'] ?? [])))); if (!$ids) errore('Seleziona i corsi.');
+    $ids = array_values(array_filter(array_map('intval', (array)($in['ids'] ?? [])))); if (!$ids) errore('Seleziona gli eventi.');
     $E = db()->query("SELECT * FROM str_eventi WHERE azienda_id = $az AND id IN (" . implode(',', $ids) . ')')->fetchAll();
     if (count($E) !== count($ids)) errore('Alcuni corsi non sono validi.');
     $F = array_unique(array_map(fn($e) => (int)$e['fornitore_id'], $E)); if (count($F) !== 1 || !$F[0]) errore("Un RP si fa per un solo fornitore: seleziona corsi dello stesso fornitore (e indica il fornitore nell'evento).");

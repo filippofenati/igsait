@@ -2,6 +2,65 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v205 — 06/12/2026 — Formazione interna sicurezza: schede in 9 lingue, test mensili, azioni correttive e refresh; Costi formazione e visite
+
+**Costi formazione e visite** (prima «Corsi e pagamenti»)
+- Nuovo nome della sezione, che ora mostra solo gli eventi del personale (non i mezzi).
+- Il costo dell'evento si scrive anche dalla scheda dell'evento nel calendario (campo «Costo (€)»). Il campo è bloccato se l'evento ha già voci di costo, è pagato o è in un RP.
+- Gli eventi senza costo mostrano «nessun costo» invece di «da pagare».
+
+**Formazione interna** (Personale → Formazione interna, funzione «Formazione interna»), per l'area sicurezza:
+- **Schede IGSA:** 12 schede brevissime e grafiche, una per argomento:
+  - DPI;
+  - Sala Radio ed emergenze;
+  - fermata e discesa dal mezzo;
+  - a piedi e attraversamento;
+  - sbandieramento;
+  - posa;
+  - rimozione e retromarcia;
+  - mezzo integrativo;
+  - notte e maltempo;
+  - gallerie e merci pericolose;
+  - piste dei caselli;
+  - sfalcio e banchina.
+
+  Ogni scheda ha «Fai così», «Mai», i numeri da ricordare, una frase da ricordare e i numeri di emergenza. Sono ricavate dagli Indirizzi operativi, dal DM 10/07/2002 e dal materiale HSE inviato. Ci sono in 9 lingue: italiano, arabo, rumeno, bengalese, inglese, albanese, francese, urdu e macedone (arabo e urdu da destra a sinistra).
+- **Gestione documentale:**
+  - con «Genera / aggiorna le schede IGSA» le schede diventano documenti della categoria Sicurezza › Formazione interna (nuova sottocategoria), con la lingua e legati al committente;
+  - si possono aggiungere altri materiali (PDF, video, presentazioni), con committente e lingua, anche dai Documenti;
+  - nell'app si trovano nei Documenti importanti, con un pulsante grande per ogni committente, nella lingua dell'operaio (solo consultazione, senza conferma di lettura).
+- **Test mensili:** ogni mese a ogni operaio con l'app viene assegnato un test di 15 domande in 15 minuti, scelte da 120 domande (10 per argomento):
+  - c'è una domanda per argomento più tre sugli argomenti sbagliati, prima quelle mai viste;
+  - domande e risposte sono in ordine casuale, nella lingua scelta;
+  - alla fine l'operaio vede il punteggio, con complimenti (≥ 80%), «superato, ripassa» (≥ 60%) o un monito, e la correzione di ogni errore con la risposta giusta e il perché;
+  - il test non blocca l'app, che mostra un avviso in home.
+- **Tabella dei risultati:** per ogni test si vedono stato, punteggio, esito, argomenti sbagliati, data e durata, e si possono aprire le risposte. Si filtrano gli insufficienti, si selezionano e si creano le **azioni correttive** (ripasso, refresh, affiancamento, richiamo).
+- **Refresh formativo:**
+  - dalle azioni si programma un evento nel calendario del personale con i dipendenti, gli argomenti da colmare e il docente;
+  - il docente compila il report dall'app: verbale, foto ed esito di ciascuno (superato, da ripetere, assente), sempre con il materiale formativo a portata di mano;
+  - alla chiusura l'evento risulta svolto, il verbale va nel fascicolo dei presenti e le azioni superate si chiudono;
+  - la funzione «docente dei refresh» dell'app va data al ruolo che serve, in Ruoli e permessi.
+- **Banca domande:** si consultano per lingua e argomento, con la risposta giusta in verde.
+
+**App 1.10.0:**
+- pulsanti «Formazione sicurezza» e «Refresh formativi»;
+- test con il tempo che scorre;
+- risultato con la correzione;
+- materiale per committente;
+- testi nelle 12 lingue dell'app.
+
+Per l'app installata serve ricompilare l'APK/AAB.
+
+**Database (schema 128):**
+- nuove tabelle `fi_test`, `fi_azioni`, `fi_refresh` e `fi_refresh_part`, con chiavi esterne;
+- colonna `allegati.lingua`.
+
+Non ci sono copie dei materiali: le schede sono documenti normali e i testi stanno in un unico file per lingua.
+
+**Da fare:**
+- generare le schede per i committenti da Formazione interna → Materiale;
+- far rivedere le traduzioni a persone di madrelingua.
+
 ## v204 — 06/12/2026 — Allineamenti: intestazione su una riga, controlli della stessa altezza
 
 Segnalazione di Filippo: pulsanti disallineati nell'intestazione (campanella e utente scesi su una seconda riga) e in altre pagine.
