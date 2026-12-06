@@ -170,6 +170,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 123) creazione_colonne($pdo, $T);   // v123: chi ha creato il record e quando (data dal database, autore dalla sessione)
     if ($v < 124) listini_unifica($pdo, $T);   // v124: listini clienti e fornitori in una sola testata e righe; prezzi dei fornitori fuori dall'articolo
     if ($v < 125) org_tabelle($pdo, $T);   // v125: organigramma aziendale e della sicurezza per area, nomine con scadenza e documento
+    if ($v < 126) dbs_tabelle($pdo, $T);   // v126: Amministrazione → Database (query salvate, tabelle personalizzate)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

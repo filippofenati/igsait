@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1318,6 +1318,117 @@ case 'listini':
         'cliente' => $l['cliente'] ?? $l['cliente_cantiere'] ?? '', 'cantiere' => $l['cantiere'] ?? '', 'validoDal' => $l['valido_dal'] ?? '', 'validoAl' => $l['valido_al'] ?? '',
         'note' => $l['note'] ?? '', 'attivo' => (int)$l['attivo'], 'nRighe' => (int)$l['n_righe'], 'aggiornato' => $l['aggiornato'], 'aggiornatoDa' => $l['aggiornato_da'],
         'righe' => $righe[(int)$l['id']] ?? []], $L)]);
+
+case 'dbs_struttura':
+    // Amministrazione → Database: struttura, query salvate, tipi dei campi
+    dbs_richiedi();
+    json_out(['tabelle' => dbs_struttura(), 'query' => db()->query('SELECT id, nome, testo, note, aggiornato, aggiornato_da, creato_da FROM dbs_query ORDER BY nome')->fetchAll(),
+        'tipi' => array_map(fn($k, $v) => ['tipo' => $k, 'nome' => $v[0], 'lunghezza' => $v[1], 'decimali' => $v[2]], array_keys(DBS_TIPI), DBS_TIPI), 'prefisso' => DBS_PREFISSO,
+        'vietate' => ['tabelle' => DBS_VIETATE_TAB, 'colonne' => DBS_VIETATE_COL], 'maxRighe' => DBS_MAX_RIGHE, 'secondi' => DBS_SECONDI]);
+
+case 'dbs_esegui':
+    $u = dbs_richiedi(); $q = (string)(input()['sql'] ?? '');
+    $r = dbs_esegui($q); registra('dbs_query', mb_substr(preg_replace('/\s+/', ' ', trim($q)), 0, 240));
+    json_out($r);
+
+case 'dbs_query_salva':
+    $u = dbs_richiedi(); $in = input(); $id = (int)($in['id'] ?? 0);
+    $nome = testo($in['nome'] ?? '', 120, true, 'Nome della query'); $q = trim((string)($in['testo'] ?? '')); dbs_controlla($q);
+    $st = db()->prepare('SELECT id FROM dbs_query WHERE nome = ? AND id <> ?'); $st->execute([$nome, $id]); if ($st->fetch()) errore('C\'è già una query con questo nome.');
+    if ($id) db()->prepare('UPDATE dbs_query SET nome = ?, testo = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$nome, $q, testo($in['note'] ?? '', 500, false, 'Note'), $u['username'], $id]);
+    else { db()->prepare('INSERT INTO dbs_query (nome, testo, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$nome, $q, testo($in['note'] ?? '', 500, false, 'Note'), $u['username']]); $id = (int)db()->lastInsertId(); }
+    registra('dbs_query_salva', $nome); json_out(['ok' => true, 'id' => $id]);
+
+case 'dbs_query_elimina':
+    dbs_richiedi(); $id = (int)(input()['id'] ?? 0); db()->prepare('DELETE FROM dbs_query WHERE id = ?')->execute([$id]); registra('dbs_query_elimina', (string)$id); json_out(['ok' => true]);
+
+case 'dbs_tab_crea':
+    // nuova tabella personalizzata: id, (azienda), campi, creato/aggiornato; con esegui = 0 restituisce solo l'anteprima delle istruzioni
+    $u = dbs_richiedi(); $in = input(); $pdo = db();
+    $t = dbs_nome(DBS_PREFISSO . preg_replace('/^' . DBS_PREFISSO . '/', '', strtolower(trim((string)($in['nome'] ?? '')))), 'Nome della tabella');
+    if (tabella_esiste($t)) errore("La tabella $t esiste già.");
+    $col = ['`id` INT AUTO_INCREMENT PRIMARY KEY']; $agg = []; $visti = DBS_CAMPI_FISSI;
+    if (!empty($in['azienda'])) { $col[] = '`azienda_id` INT NOT NULL COMMENT ' . $pdo->quote('Azienda'); $agg[] = 'ADD CONSTRAINT `' . dbs_vincolo('fk', $t, 'azienda_id') . '` FOREIGN KEY (`azienda_id`) REFERENCES `aziende`(id)'; }
+    foreach (array_values((array)($in['campi'] ?? [])) as $i => $c) {
+        $n = dbs_nome((string)($c['nome'] ?? ''), 'Nome del campo ' . ($i + 1)); if (in_array($n, $visti, true)) errore("Il campo $n è già previsto o ripetuto."); $visti[] = $n;
+        [$def, $chk] = dbs_def_campo($c, $pdo); $col[] = "`$n` $def";
+        if ($chk) $agg[] = 'ADD CONSTRAINT `' . dbs_vincolo('ck', $t, $n) . "` CHECK (`$n` $chk)";
+        if (($c['tipo'] ?? '') === 'collegamento') $agg[] = dbs_fk_sql($t, $n, (array)($c['collegamento'] ?? []), empty($c['obbligatorio']));
+        if (!empty($c['unico'])) $agg[] = 'ADD UNIQUE KEY `' . dbs_vincolo('uk', $t, $n) . "` (`$n`)";
+    }
+    $col[] = "`creato` DATETIME NULL DEFAULT CURRENT_TIMESTAMP"; $col[] = "`creato_da` VARCHAR(60) NOT NULL DEFAULT ''"; $col[] = "`aggiornato` DATETIME NULL ON UPDATE CURRENT_TIMESTAMP"; $col[] = "`aggiornato_da` VARCHAR(60) NOT NULL DEFAULT ''";
+    $et = mb_substr(trim((string)($in['etichetta'] ?? '')), 0, 120);
+    $sql = ["CREATE TABLE `$t` (\n  " . implode(",\n  ", $col) . "\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci" . ($et !== '' ? ' COMMENT=' . $pdo->quote($et) : '')];
+    if ($agg) $sql[] = "ALTER TABLE `$t`\n  " . implode(",\n  ", $agg);
+    try { $r = dbs_ddl($sql, !empty($in['esegui']), "nuova tabella $t"); }
+    catch (Throwable $e) { if (!empty($in['esegui'])) $pdo->exec("DROP TABLE IF EXISTS `$t`"); throw $e; }   // a metà: la tabella non resta senza i suoi vincoli
+    if (!empty($in['esegui'])) $pdo->prepare('INSERT INTO dbs_tabelle (nome, etichetta, descrizione, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$t, $et, testo($in['descrizione'] ?? '', 1000, false, 'Descrizione'), $u['username']]);
+    json_out($r + ['tabella' => $t]);
+
+case 'dbs_tab_desc':
+    $u = dbs_richiedi(); $in = input(); $t = dbs_tab_cx((string)($in['tabella'] ?? '')); $et = mb_substr(trim((string)($in['etichetta'] ?? '')), 0, 120);
+    db()->prepare('INSERT INTO dbs_tabelle (nome, etichetta, descrizione, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE etichetta = VALUES(etichetta), descrizione = VALUES(descrizione), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
+        ->execute([$t, $et, testo($in['descrizione'] ?? '', 1000, false, 'Descrizione'), $u['username']]);
+    db()->exec("ALTER TABLE `$t` COMMENT = " . db()->quote($et)); registra('dbs_struttura', "$t: descrizione"); json_out(['ok' => true]);
+
+case 'dbs_campo_salva':
+    // aggiunge un campo o cambia quello indicato (nome, tipo, proprietà, collegamento); i campi fissi non si toccano
+    $u = dbs_richiedi(); $in = input(); $pdo = db(); $t = dbs_tab_cx((string)($in['tabella'] ?? ''));
+    $vecchio = trim((string)($in['campo'] ?? '')); $c = (array)($in['def'] ?? []); $n = dbs_nome((string)($c['nome'] ?? ''), 'Nome del campo');
+    if (in_array($n, DBS_CAMPI_FISSI, true) || in_array($vecchio, DBS_CAMPI_FISSI, true)) errore('I campi id, azienda, creato e aggiornato sono fissi.');
+    $esiste = fn($x) => (bool)$pdo->query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = " . $pdo->quote($t) . " AND COLUMN_NAME = " . $pdo->quote($x))->fetchColumn();
+    if ($vecchio !== '' && !$esiste($vecchio)) errore("Il campo $vecchio non esiste.");
+    if ($n !== $vecchio && $esiste($n)) errore("Il campo $n esiste già.");
+    [$def, $chk] = dbs_def_campo($c, $pdo); $sql = [];
+    if ($vecchio !== '') {
+        [$fk, $ck] = dbs_vincoli_campo($t, $vecchio); $drop = [];
+        foreach ($fk as $x) $drop[] = "DROP FOREIGN KEY `$x`"; foreach ($ck as $x) $drop[] = "DROP CONSTRAINT `$x`";
+        if ($drop) $sql[] = "ALTER TABLE `$t` " . implode(', ', $drop);
+        // un campo obbligatorio nuovo su righe vuote: serve il valore predefinito
+        if (!empty($c['obbligatorio']) && ($c['predefinito'] ?? '') === '' && !in_array($c['tipo'], ['si_no'], true) && (int)$pdo->query("SELECT COUNT(*) FROM `$t` WHERE `$vecchio` IS NULL")->fetchColumn())
+            errore('Ci sono righe con il campo vuoto: per renderlo obbligatorio indica il valore predefinito o compila prima le righe.');
+        $sql[] = "ALTER TABLE `$t` CHANGE `$vecchio` `$n` $def";
+    } else {
+        if (!empty($c['obbligatorio']) && ($c['predefinito'] ?? '') === '' && !in_array($c['tipo'], ['si_no'], true) && (int)$pdo->query("SELECT COUNT(*) FROM `$t`")->fetchColumn())
+            errore('La tabella ha già righe: per un campo obbligatorio indica il valore predefinito.');
+        $dopo = $pdo->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = " . $pdo->quote($t) . " AND COLUMN_NAME NOT IN ('creato', 'creato_da', 'aggiornato', 'aggiornato_da') ORDER BY ORDINAL_POSITION DESC LIMIT 1")->fetchColumn();
+        $sql[] = "ALTER TABLE `$t` ADD `$n` $def" . ($dopo ? " AFTER `$dopo`" : '');
+    }
+    $agg = [];
+    if ($chk) $agg[] = 'ADD CONSTRAINT `' . dbs_vincolo('ck', $t, $n) . "` CHECK (`$n` $chk)";
+    if (($c['tipo'] ?? '') === 'collegamento') $agg[] = dbs_fk_sql($t, $n, (array)($c['collegamento'] ?? []), empty($c['obbligatorio']));
+    $uk = dbs_vincolo('uk', $t, $n); $haUk = (bool)$pdo->query("SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = " . $pdo->quote($t) . " AND INDEX_NAME = " . $pdo->quote(dbs_vincolo('uk', $t, $vecchio ?: $n)))->fetchColumn();
+    if (!empty($c['unico']) && !$haUk) $agg[] = "ADD UNIQUE KEY `$uk` (`$n`)";
+    if (empty($c['unico']) && $haUk) $agg[] = 'DROP INDEX `' . dbs_vincolo('uk', $t, $vecchio ?: $n) . '`';
+    if ($agg) $sql[] = "ALTER TABLE `$t` " . implode(', ', $agg);
+    json_out(dbs_ddl($sql, !empty($in['esegui']), "$t: campo $n"));
+
+case 'dbs_campo_elimina':
+    $u = dbs_richiedi(); $in = input(); $t = dbs_tab_cx((string)($in['tabella'] ?? '')); $n = dbs_nome((string)($in['campo'] ?? ''), 'Campo');
+    if (in_array($n, DBS_CAMPI_FISSI, true)) errore('I campi id, azienda, creato e aggiornato sono fissi.');
+    [$fk, $ck] = dbs_vincoli_campo($t, $n); $sql = [];
+    if ($fk || $ck) $sql[] = "ALTER TABLE `$t` " . implode(', ', array_merge(array_map(fn($x) => "DROP FOREIGN KEY `$x`", $fk), array_map(fn($x) => "DROP CONSTRAINT `$x`", $ck)));
+    $sql[] = "ALTER TABLE `$t` DROP COLUMN `$n`";
+    $arch = !empty($in['esegui']) ? dbs_archivia($t, $n) : null;
+    json_out(dbs_ddl($sql, !empty($in['esegui']), "$t: tolto il campo $n" . ($arch ? " (dati in $arch)" : '')) + ['archivio' => $arch]);
+
+case 'dbs_indice':
+    $u = dbs_richiedi(); $in = input(); $t = dbs_tab_cx((string)($in['tabella'] ?? ''));
+    if (!empty($in['elimina'])) { $ix = dbs_nome((string)($in['nome'] ?? ''), 'Indice'); if ($ix === 'primary') errore('La chiave primaria non si toglie.');
+        json_out(dbs_ddl(["ALTER TABLE `$t` DROP INDEX `$ix`"], !empty($in['esegui']), "$t: tolto l'indice $ix")); }
+    $C = array_values(array_unique(array_map(fn($x) => dbs_nome((string)$x, 'Campo'), (array)($in['campi'] ?? [])))); if (!$C) errore('Scegli i campi dell\'indice.');
+    $ix = dbs_vincolo(!empty($in['unico']) ? 'uk' : 'ix', $t, implode('_', $C));
+    json_out(dbs_ddl(["ALTER TABLE `$t` ADD " . (!empty($in['unico']) ? 'UNIQUE ' : '') . "KEY `$ix` (`" . implode('`, `', $C) . '`)'], !empty($in['esegui']), "$t: indice"));
+
+case 'dbs_tab_elimina':
+    $u = dbs_richiedi(); $in = input(); $t = dbs_tab_cx((string)($in['tabella'] ?? ''));
+    $figli = db()->query("SELECT DISTINCT TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = " . db()->quote($t) . " AND TABLE_NAME <> " . db()->quote($t))->fetchAll(PDO::FETCH_COLUMN);
+    if ($figli) errore('La tabella è collegata da: ' . implode(', ', $figli) . '. Togli prima quei collegamenti.');
+    if (!empty($in['esegui']) && ($in['conferma'] ?? '') !== $t) errore('Per eliminare scrivi il nome esatto della tabella.');
+    $arch = !empty($in['esegui']) ? dbs_archivia($t) : null;
+    $r = dbs_ddl(["DROP TABLE `$t`"], !empty($in['esegui']), "eliminata la tabella $t" . ($arch ? " (dati in $arch)" : ''));
+    if (!empty($in['esegui'])) db()->prepare('DELETE FROM dbs_tabelle WHERE nome = ?')->execute([$t]);
+    json_out($r + ['archivio' => $arch]);
 
 case 'org_dati':
     // Personale → Organigramma e nomine: organigrammi dell'azienda, persone, nomine
@@ -3272,15 +3383,15 @@ case 'doc_categorie_salva':
         $att = empty($c['attivo']) ? 0 : 1;
         if ($cid) $pdo->prepare('UPDATE doc_categorie SET nome = ?, attivo = ?, ordine = ?, padre_id = ?, ambito = ?, in_fatturazione = ?, campi_contratto = ?' . ($conApp ? ', in_app = ' . $app : '') . ' WHERE id = ?')->execute([$nome, $att, $ord, $padre, $amb, $inf, $cc, $cid]);
         else {
-            if (in_array($amb, ['personale', 'mezzi'], true) && $liv >= 3) errore("«$nome»: i nuovi tipi di documento del " . ($amb === 'personale' ? 'personale' : 'mezzi') . ' si creano con «+ Nuovo tipo», perché hanno anche campi, validità e rinnovo.');
+            if (in_array($amb, ['personale', 'mezzi'], true) && $liv >= 3) errore("«{$nome}»: i nuovi tipi di documento del " . ($amb === 'personale' ? 'personale' : 'mezzi') . ' si creano con «+ Nuovo tipo», perché hanno anche campi, validità e rinnovo.');
             $pdo->prepare('INSERT INTO doc_categorie (nome, padre_id, ordine, attivo, divisione_id, ambito, in_fatturazione, campi_contratto' . ($conApp ? ', in_app' : '') . ') VALUES (?, ?, ?, ?, ?, ?, ?, ?' . ($conApp ? ", $app" : '') . ')')->execute([$nome, $padre, $ord, $att, $dcDiv, $amb, $inf, $cc]);
             $cid = (int)$pdo->lastInsertId();
         }
         $visti = [];
         foreach (array_values((array)($c['figli'] ?? [])) as $j => $f) {
-            if ($liv >= 3) errore("«$nome» ha già tre livelli: categoria › sottocategoria › tipo.");
+            if ($liv >= 3) errore("«{$nome}» ha già tre livelli: categoria › sottocategoria › tipo.");
             $nf = mb_strtolower(trim((string)($f['nome'] ?? ''))); if ($nf === '') continue;
-            if (isset($visti[$nf])) errore("«" . trim((string)$f['nome']) . "» è ripetuto in «$nome».");
+            if (isset($visti[$nf])) errore("«" . trim((string)$f['nome']) . "» è ripetuto in «{$nome}».");
             $visti[$nf] = 1; $scrivi($f, $cid, $amb, $liv + 1, ($j + 1) * 10, $nome);
         }
     };

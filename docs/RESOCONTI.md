@@ -2,6 +2,42 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v200 — 06/12/2026 — Amministrazione → Database: query SQL, struttura e relazioni, tabelle personalizzate
+
+Solo per l'amministratore generale. Ogni query e ogni modifica è nel registro.
+
+**Query SQL (sola lettura)**
+- Si scrive la query con l'elenco delle tabelle e dei campi a fianco (un clic li inserisce). Ctrl+Invio la esegue.
+- Risultati in tabella, esportabili in Excel. Le query si possono salvare con un nome e riaprire.
+- **Sicurezza**
+  - Solo SELECT, WITH, EXPLAIN, SHOW e DESCRIBE, una istruzione per volta.
+  - La query gira su una connessione a parte in una transazione di sola lettura: modificare dati è impossibile.
+  - Tempo massimo 20 secondi, al massimo 5.000 righe.
+  - Non si leggono impostazioni e segreti (password, token, chiavi), né gli schemi di sistema del database.
+  - Non sono ammessi file, blocchi e attese.
+
+**Struttura e relazioni**
+- Tutte le tabelle e le viste, con ricerca e filtro (del programma, personalizzate, viste).
+- Per ogni tabella:
+  - campi con tipo, obbligatorietà, valore predefinito, chiavi, etichetta;
+  - collegamenti in uscita e in entrata, con cosa succede alla cancellazione;
+  - indici e controlli sui valori.
+- **Diagramma delle relazioni**: la tabella al centro, a destra quelle a cui punta, a sinistra quelle che puntano a lei (anche al secondo livello). Il colore dice se la cancellazione blocca, va a cascata o svuota il campo. Un clic su una tabella la apre.
+
+**Tabelle personalizzate**
+- Si creano solo tabelle nuove con il prefisso **cx_**: il programma non le usa. Le tabelle del programma si vedono ma non si modificano da qui.
+- Ogni tabella ha da sola `id`, data e autore di creazione e di modifica, e, se si vuole, l'azienda.
+- **Campi**:
+  - tipi: testo (con lunghezza), testo lungo, numero intero, numero con decimali, data, data e ora, sì/no, elenco di valori, collegamento a un'altra tabella;
+  - proprietà: etichetta, obbligatorio, unico, valore predefinito, minimo e massimo (sono controlli del database);
+  - collegamento: con la scelta di cosa fare se si cancella la riga collegata (blocca, svuota, cancella).
+- Si aggiungono, modificano e tolgono campi e indici, e si elimina la tabella scrivendone il nome.
+- **Anteprima SQL**: prima di eseguire si vedono le istruzioni.
+- I dati di un campo o di una tabella tolti si archiviano cifrati.
+- Se la creazione si ferma a metà (per esempio per un collegamento sbagliato), la tabella non resta senza i suoi vincoli.
+
+**Corretto anche**: nei messaggi di errore dei tipi di documento (««nome»: …») il nome non compariva.
+
 ## v199 — 06/12/2026 — Ruoli e permessi: funzioni nell'ordine delle aree
 
 - In «Permessi per ruolo» le funzioni di ogni area sono nell'ordine logico, con le azioni subito sotto la loro funzione. Per esempio «Organigramma» è ora la terza riga dell'area «Personale» e non più l'ultima.

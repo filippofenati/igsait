@@ -114,6 +114,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `org_schemi` (aziendale o sicurezza per area) → `org_nodi` (albero) → `org_nodi_persone` (dipendente o esterno, CHECK uno solo).
   - `nomine_tipi` → `nomine` (persona, ambito, date) → `nomine_aree`.
   - `org_esterni` per le persone esterne; documento della nomina negli allegati. ✔
+- v126 (`dbs_tabelle`, lib/dbstudio.php): `dbs_query` (query salvate) e `dbs_tabelle` (descrizioni delle tabelle personalizzate, CHECK sul prefisso `cx_`). Le tabelle personalizzate `cx_*` si creano dalla sezione Database, con le chiavi esterne verso le tabelle del programma. ✔
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

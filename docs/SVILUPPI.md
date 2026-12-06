@@ -6,6 +6,21 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v200 — 06/12/2026 — Sezione Database (schema 126)
+
+- `lib/dbstudio.php` (nuovo):
+  - v126 `dbs_tabelle` (tabelle `dbs_query` e `dbs_tabelle`);
+  - `dbs_richiedi` (amministratore generale);
+  - `dbs_controlla`: scheletro della query senza commenti e stringhe (i nomi tra apici inversi restano); istruzione unica di lettura; parole e schemi vietati; `DBS_VIETATE_TAB` e `DBS_VIETATE_COL`; niente `*` su tabelle con colonne segrete;
+  - `dbs_esegui`: connessione a parte, `START TRANSACTION READ ONLY`, `SET STATEMENT max_statement_time`, 5.000 righe;
+  - `dbs_struttura` (information_schema);
+  - `dbs_def_campo`, `dbs_fk_sql`, `dbs_ddl` (anteprima o esecuzione con registro), `dbs_archivia` (archivio cifrato).
+- Endpoint:
+  - `dbs_struttura`, `dbs_esegui`, `dbs_query_salva`, `dbs_query_elimina`;
+  - `dbs_tab_crea` (se si ferma a metà, toglie la tabella), `dbs_tab_desc`, `dbs_campo_salva`, `dbs_campo_elimina`, `dbs_indice`, `dbs_tab_elimina`.
+- `assets/app.js`: vista `dbstudio` (editor con Ctrl+Invio e Tab, esportazione in Excel, diagramma SVG delle relazioni a uno o due livelli, editor delle tabelle `cx_`).
+- `api.php`: corretti i messaggi «{$nome}» dei tipi di documento (la variabile non veniva sostituita perché seguita da «»»).
+
 ### v199 — 06/12/2026 — Ordine dei permessi
 
 - `acc_permessi`: funzioni ordinate per area e sezione come in `FUNZ_AREE`, con le azioni sotto la loro sezione.
@@ -1205,6 +1220,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v197 | 06/12/2026 | 124 | api.php, assets/app.js, index.html, lib/core.php, lib/funzdiv.php, lib/integrita.php, lib/listini.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php, lib/vincoli.php |
 | v198 | 06/12/2026 | 125 | api.php, app/ (1.9.0), assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/organigramma.php, lib/riorganizza.php, lib/vincoli.php |
 | v199 | 06/12/2026 | 125 | api.php, index.html, lib/core.php |
+| v200 | 06/12/2026 | 126 | api.php, assets/app.js, index.html, lib/core.php, lib/dbstudio.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
