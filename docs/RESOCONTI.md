@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v199 — 06/12/2026 — Ruoli e permessi: funzioni nell'ordine delle aree
+
+- In «Permessi per ruolo» le funzioni di ogni area sono nell'ordine logico, con le azioni subito sotto la loro funzione. Per esempio «Organigramma» è ora la terza riga dell'area «Personale» e non più l'ultima.
+
 ## v198 — 06/12/2026 — Organigramma aziendale e della sicurezza, nomine; app 1.9.0
 
 **Personale → Organigramma e nomine** (in entrambe le divisioni; un organigramma per azienda)

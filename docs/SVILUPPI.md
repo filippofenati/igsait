@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v199 — 06/12/2026 — Ordine dei permessi
+
+- `acc_permessi`: funzioni ordinate per area e sezione come in `FUNZ_AREE`, con le azioni sotto la loro sezione.
+
 ### v198 — 06/12/2026 — Organigramma e nomine (schema 125), app 1.9.0
 
 - `lib/organigramma.php` (nuovo):
@@ -1200,6 +1204,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v196 | 06/12/2026 | 123 | api.php, assets/app.js, index.html, lib/core.php |
 | v197 | 06/12/2026 | 124 | api.php, assets/app.js, index.html, lib/core.php, lib/funzdiv.php, lib/integrita.php, lib/listini.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php, lib/vincoli.php |
 | v198 | 06/12/2026 | 125 | api.php, app/ (1.9.0), assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/organigramma.php, lib/riorganizza.php, lib/vincoli.php |
+| v199 | 06/12/2026 | 125 | api.php, index.html, lib/core.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

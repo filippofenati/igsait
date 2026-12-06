@@ -2884,6 +2884,10 @@ case 'acc_permessi':
     $ruoli = [];
     $SA = colonna_esiste('ruoli_div', 'solo_app') ? ruoli_solo_app((int)$d['id']) : [];
     foreach (ruoli_div((int)$d['id']) as $c => $n) $ruoli[] = ['codice' => $c, 'nome' => $n, 'utenti' => (int)($nUt[$c] ?? 0), 'soloApp' => in_array($c, $SA, true) ? 1 : 0];
+    // ordine: aree e sezioni come in FUNZ_AREE, le azioni subito sotto la loro sezione
+    $AO = array_keys(FUNZ_AREE); $pos = []; foreach (FUNZ_AREE as $L) foreach ($L as $i => $k) $pos[$k] = $i;
+    foreach ($f as $i => &$x) { $sz = funz_sezione($x['chiave']); $x['_k'] = [array_search($x['area'], $AO, true) === false ? 99 : array_search($x['area'], $AO, true), $pos[$sz] ?? 99, $sz === $x['chiave'] ? 0 : 1, $i]; } unset($x);
+    usort($f, fn($a, $b) => $a['_k'] <=> $b['_k']); foreach ($f as &$x) unset($x['_k']); unset($x);
     json_out(['divisione' => ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome']], 'funzioni' => $f, 'spente' => $spente, 'aree' => array_keys(FUNZ_AREE), 'elencoRuoli' => $ruoli,
         'ruoli' => ruoli_div((int)$d['id']), 'permessi' => (object)permessi_div((int)$d['id'])]);
 
