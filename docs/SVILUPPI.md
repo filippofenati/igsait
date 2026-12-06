@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v214 — 06/12/2026 — RP come documento del motore con righe per evento e partecipante (schema 135)
+- `ev_rp_documenti` (lib/eventi.php): tipo RP (`rp_tipo`, evadibile da LIF), tabella `md_righe_eventi` (riga → evento, `part_id` o `mzpart_id`, CHECK, FK senza cascata su eventi e partecipanti); migrazione di `str_rp` (stesso numero, confermati) e di `str_evento_costi` / `str_eventi.importo` non in RP (RP in bozza per fornitore e ambito, righe «a corpo»); DROP di `str_rp`, `str_evento_costi`, `str_eventi.rp_id`, `str_eventi.importo`; archivio cifrato `rp_costi_v214.json`.
+- API: nuovi `rp_dati`, `rp_salva` (righe con articolo da `lif_voci` alla data dell'evento, prezzo del listino, origine = riga LIF; un evento in un solo RP, un fornitore, un ambito), `rp_azione` (conferma, riapri, elimina se nessun evento pagato e non in fattura); `str_rp_stampa` sul documento; `str_corsi` con gli RP dai documenti; `ev_elenco` calcola costo e RP dalle righe; `ev_rp`, `rp_mio`, `rp_ambito`, `rp_json`, `cp_richiedi($amb, $liv)`. Tolti `str_corso_importo`, `str_evento_costi_salva`, `str_rp_genera`, `str_rp_elimina`.
+- JS: `renderRP`, `rpApri`, `rpVoci` (schermata RP); tolti `coPCostiHtml`, `coPCkLeggi`, `coPVoce` e le voci sotto l'evento. RP escluso da «Nuovo documento» e dalle azioni della pagina Documenti.
+- `lib/core.php`: SCHEMA_VERSIONE 135, VERSIONE_WEB v214. `lib/vincoli.php`: tolto `str_rp`.
+
 ### v213 — 06/12/2026 — Flussi autorizzativi dei documenti, listini dei fornitori come documenti LIF (schema 134)
 - Nuovo `lib/flussi.php`: `FLUSSI_DOC` (tipo «listini» → LIF), `flussi_doc_tabelle` (`md_teste.passo_aut`, `md_teste.data_fine`, tabella `md_approvazioni`), `flusso_doc`, `flusso_doc_proposta`, `flusso_doc_puo_proporre`, `flusso_doc_passi_aut`, `flusso_doc_puo_decidere`, `flusso_doc_proponi`, `flusso_doc_decidi` (uno/tutti, passi in ordine, rifiuto con motivo), `flusso_doc_storico`, `flusso_doc_notifica` (link `#lisforn/<id>`).
 - `listini_fornitore_doc` (lib/listini.php): listini `tipo = fornitore` → documenti LIF (`md_teste`: data = valido dal, data_fine, oggetto = nome, riferimento = codice, stato in_autorizzazione/autorizzato/rifiutato/chiuso; righe `md_righe` con quantità 0), storico v210 → `md_approvazioni`, `str_evento_costi.listino_id` → FK `md_teste`, notifiche ripuntate; DROP da `listini` di tipo, fornitore_id e colonne di approvazione (con CHECK, FK e indici); permessi `listini_proposta` e `listini_autorizza` tolti.
@@ -1454,6 +1460,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v211 | 06/12/2026 | 132 | api.php, assets/app.js, index.html, lib/core.php, lib/segnaletica.php, lib/squadre.php |
 | v212 | 06/12/2026 | 133 | api.php, assets/app.js, index.html, lib/core.php, lib/integrita.php, lib/motore_doc.php, lib/riorganizza.php |
 | v213 | 06/12/2026 | 134 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/flussi.php, lib/funzdiv.php, lib/listini.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
+| v214 | 06/12/2026 | 135 | api.php, assets/app.js, index.html, lib/core.php, lib/eventi.php, lib/motore_doc.php, lib/riorganizza.php, lib/vincoli.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

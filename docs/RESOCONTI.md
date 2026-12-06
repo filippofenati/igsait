@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v214 — 06/12/2026 — RP di prefatturazione come documento, generato da calendario e listino (rilascio 2b)
+
+Richiesta di Filippo: modificare leggermente la funzione dei costi di corsi, visite ecc.: una schermata dove si generano testa e righe dell'RP prendendo gli eventi del calendario e gli articoli del listino.
+
+- **Nuovo RP** (Personale › Costi formazione e visite, Mezzi › Costi mezzi e attrezzature): si selezionano gli eventi dello stesso fornitore e «+ Nuovo RP con i selezionati». La schermata propone una riga per ogni persona presente (o mezzo e attrezzatura); per ognuna si sceglie l'articolo del listino **autorizzato** del fornitore valido alla data dell'evento (anche «stesso articolo a tutti»), la quantità e se serve la descrizione; il prezzo è quello del listino.
+- L'RP si salva in bozza o si conferma; confermato si riapre se serve; si elimina finché nessun evento è pagato. Dall'elenco degli RP e dalla colonna RP degli eventi si apre la schermata; la stampa mostra una riga per persona o mezzo con articolo, quantità e prezzo.
+- Il **costo dell'evento** è la somma delle sue righe nell'RP: non si inseriscono più voci dentro l'evento. Un evento è in un solo RP; un RP è di un solo fornitore e un solo ambito.
+- Richiesta di pagamento all'amministrazione e «pagato» restano sugli eventi fino al rilascio delle fatture passive.
+- Non si toglie da un evento chi ha righe in un RP, non si elimina un evento in un RP.
+- Dati di prima: gli RP già fatti sono diventati documenti RP confermati con lo stesso numero; gli eventi con costi non ancora in un RP sono in RP **in bozza** (uno per fornitore e ambito, nota «Costi inseriti negli eventi prima della v214») da controllare e confermare; i costi «a corpo» di prima sono righe «Costo a corpo».
+- Tolti dal programma e dal database: voci di costo dentro l'evento, vecchia tabella degli RP, importo e RP sull'evento (ora calcolati), API e codice relativi. Copia di sicurezza cifrata.
+
+Database: schema 135 (righe dei documenti collegate a evento e partecipante). Provato in locale: RP da due eventi con «stesso articolo a tutti», salvataggio e conferma, articolo fuori listino, evento già in un RP, ambiti misti, partecipante con righe, evento in un RP, costo e richiesta di pagamento, stampa, riapertura, RP dei mezzi ed eliminazione; migrazione dei dati di prima simulata e verificata. Dati di prova tolti. In produzione: controlli integrità invariati (105).
+
 ## v213 — 06/12/2026 — Flusso autorizzativo per tipo di documento; listini dei fornitori come documenti (rilascio 2a)
 
 Richiesta di Filippo: il processo autorizzativo deve valere anche per i listini, con uno standard unico per tutti i documenti; i listini non hanno quantità e si «evadono» finché sono validi.

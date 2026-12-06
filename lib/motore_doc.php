@@ -11,7 +11,7 @@ const MD_CICLI = ['attivo' => 'Ciclo attivo (clienti)', 'passivo' => 'Ciclo pass
 const MD_STATI = ['in_autorizzazione' => 'In autorizzazione', 'autorizzato' => 'Autorizzato', 'rifiutato' => 'Rifiutato', 'bozza' => 'Bozza', 'confermato' => 'Da evadere', 'parziale' => 'Evaso in parte', 'evaso' => 'Evaso', 'chiuso' => 'Chiuso', 'annullato' => 'Annullato'];
 const MD_LUOGHI = ['' => '—', 'magazzino' => 'Magazzino', 'mezzo' => 'Mezzo / furgone', 'cantiere' => 'Cantiere', 'esterno' => 'Esterno (fornitore / cliente)'];
 /** v212: tipi che non si creano da «Nuovo documento» ma solo dal documento d'origine (indicato). */
-const MD_SOLO_DA = ['OF' => "una richiesta d'acquisto autorizzata", 'CON' => 'la contabilità del cantiere', 'LIF' => 'Acquisti → Listini fornitori'];
+const MD_SOLO_DA = ['OF' => "una richiesta d'acquisto autorizzata", 'CON' => 'la contabilità del cantiere', 'LIF' => 'Acquisti → Listini fornitori', 'RP' => 'Costi formazione e visite / Costi mezzi e attrezzature'];
 const MD_INTEST = ['' => 'Nessuno', 'cliente' => 'Cliente', 'fornitore' => 'Fornitore'];
 /** Causali di base: [codice, nome, da, a] */
 const MD_CAUSALI_BASE = [

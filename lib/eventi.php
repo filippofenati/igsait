@@ -309,3 +309,75 @@ function ev_registra_esito(int $evId, array $presenti, string $chi): array
     db()->prepare("UPDATE str_eventi SET stato = 'svolto', svolto_il = UTC_TIMESTAMP(), svolto_da = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$chi, $chi, $evId]);
     return $n;
 }
+
+/**
+ * v214 (schema 135): l'RP di prefatturazione è un documento del motore (tipo RP, ciclo passivo, fornitore): testata in md_teste,
+ * righe in md_righe (articolo del listino del fornitore: origine_riga_id = riga del documento LIF valido alla data dell'evento, prezzo del listino)
+ * con il collegamento all'evento e al partecipante (persona, mezzo o attrezzatura) in md_righe_eventi.
+ * Il costo dell'evento è la somma delle sue righe di RP; l'evento è nell'RP se ha righe. Tolti str_rp, str_evento_costi, str_eventi.rp_id e importo.
+ */
+function rp_tipo(int $az): array
+{
+    db()->prepare("INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione) VALUES (?, 'RP', 'Riepilogo di prefatturazione (RP)', 'passivo', 'fornitore', '', 1, 'LIF', 37, '')")->execute([$az]);
+    return md_tipo($az, 'RP');
+}
+function ev_rp_documenti(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS md_righe_eventi (riga_id INT NOT NULL PRIMARY KEY, evento_id INT NOT NULL, part_id INT NULL, mzpart_id INT NULL, KEY k_mre_ev (evento_id), KEY k_mre_p (part_id), KEY k_mre_m (mzpart_id),
+        CONSTRAINT fk_mre_r FOREIGN KEY (riga_id) REFERENCES md_righe(id) ON DELETE CASCADE, CONSTRAINT fk_mre_ev FOREIGN KEY (evento_id) REFERENCES str_eventi(id),
+        CONSTRAINT fk_mre_p FOREIGN KEY (part_id) REFERENCES str_evento_part(id), CONSTRAINT fk_mre_m FOREIGN KEY (mzpart_id) REFERENCES str_evento_mezzi(id),
+        CONSTRAINT ck_mre_uno CHECK (part_id IS NULL OR mzpart_id IS NULL)) $T");
+    if (!tabella_esiste('str_rp') && !colonna_esiste('str_eventi', 'rp_id')) return;
+    $fk = fn(string $t, string $n) => (bool)$pdo->query("SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = '$t' AND CONSTRAINT_NAME = '$n'")->fetchColumn();
+    $costi = tabella_esiste('str_evento_costi');
+    // copia di sicurezza cifrata
+    $arch = ['str_rp' => tabella_esiste('str_rp') ? $pdo->query('SELECT * FROM str_rp')->fetchAll() : [], 'str_evento_costi' => $costi ? $pdo->query('SELECT * FROM str_evento_costi')->fetchAll() : [],
+        'str_eventi' => $pdo->query('SELECT id, azienda_id, ambito, fornitore_id, titolo, data, importo, rp_id FROM str_eventi WHERE importo IS NOT NULL OR rp_id IS NOT NULL')->fetchAll()];
+    if ($arch['str_rp'] || $arch['str_evento_costi'] || $arch['str_eventi']) {
+        $dir = cartella_allegati() . '/archivio'; @mkdir($dir, 0750, true); if (!is_file("$dir/.htaccess")) @file_put_contents("$dir/.htaccess", "Require all denied\n");
+        if (file_put_contents("$dir/rp_costi_v214.json", json_encode($arch, JSON_UNESCAPED_UNICODE)) === false) throw new RuntimeException('Copia di RP e costi non riuscita: aggiornamento annullato.');
+        require_once __DIR__ . '/backup_cifra.php'; try { backup_cifra_file("$dir/rp_costi_v214.json"); } catch (Throwable $e) { }
+    }
+    $insH = $pdo->prepare('INSERT INTO md_teste (azienda_id, tipo_id, anno, numero, data, stato, fornitore_id, note, creato, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
+    $insR = $pdo->prepare('INSERT INTO md_righe (testa_id, ordine, articolo_id, descrizione, um, quantita, prezzo, importo, origine_riga_id, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'\')');
+    $insE = $pdo->prepare('INSERT INTO md_righe_eventi (riga_id, evento_id, part_id, mzpart_id) VALUES (?, ?, ?, ?)');
+    $righe = function (int $h, array $E) use ($pdo, $insR, $insE, $costi): float {
+        $o = 0; $tot = 0.0;
+        foreach ($E as $e) {
+            $K = $costi ? $pdo->query('SELECT * FROM str_evento_costi WHERE evento_id = ' . (int)$e['id'] . ' ORDER BY ordine, id')->fetchAll() : [];
+            if (!$K && $e['importo'] !== null) $K = [['articolo_id' => null, 'listino_id' => null, 'descrizione' => 'Costo a corpo · ' . $e['titolo'], 'um' => 'a corpo', 'quantita' => 1, 'prezzo' => $e['importo'], 'part_id' => null, 'mzpart_id' => null]];
+            foreach ($K as $k) {
+                $or = ($k['listino_id'] ?? null) && ($k['articolo_id'] ?? null) ? ($pdo->query('SELECT id FROM md_righe WHERE testa_id = ' . (int)$k['listino_id'] . ' AND articolo_id = ' . (int)$k['articolo_id'] . ' LIMIT 1')->fetchColumn() ?: null) : null;
+                $imp = round((float)$k['quantita'] * (float)$k['prezzo'], 2); $tot += $imp;
+                $insR->execute([$h, ++$o, $k['articolo_id'] ?? null, mb_substr((string)$k['descrizione'], 0, 255), mb_substr((string)$k['um'], 0, 12), $k['quantita'], $k['prezzo'], $imp, $or]);
+                $insE->execute([(int)$pdo->lastInsertId(), $e['id'], $k['part_id'] ?? null, $k['mzpart_id'] ?? null]);
+            }
+        }
+        return $tot;
+    };
+    $num = function (int $az, int $t, int $anno, ?int $voluto = null) use ($pdo): int {
+        if ($voluto && !$pdo->query("SELECT 1 FROM md_teste WHERE azienda_id = $az AND tipo_id = $t AND anno = $anno AND numero = $voluto")->fetchColumn()) return $voluto;
+        return (int)$pdo->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM md_teste WHERE azienda_id = $az AND tipo_id = $t AND anno = $anno")->fetchColumn();
+    };
+    // 1) RP già fatti: documenti RP confermati con lo stesso numero
+    if (tabella_esiste('str_rp')) foreach ($pdo->query('SELECT * FROM str_rp ORDER BY id')->fetchAll() as $r) {
+        $E = $pdo->query('SELECT * FROM str_eventi WHERE rp_id = ' . (int)$r['id'] . ' ORDER BY data, id')->fetchAll(); if (!$E) continue;
+        $t = (int)rp_tipo((int)$r['azienda_id'])['id'];
+        $insH->execute([$r['azienda_id'], $t, $r['anno'], $num((int)$r['azienda_id'], $t, (int)$r['anno'], (int)$r['numero']), $r['data'], 'confermato', $r['fornitore_id'], $r['note'], $r['creato'], $r['creato_da'], $r['creato_da']]);
+        $h = (int)$pdo->lastInsertId(); $tot = $righe($h, $E); $pdo->exec("UPDATE md_teste SET totale = $tot WHERE id = $h");
+    }
+    // 2) eventi con costi ma non ancora in un RP: un RP in bozza per fornitore e ambito
+    $q = 'SELECT * FROM str_eventi WHERE ' . (colonna_esiste('str_eventi', 'rp_id') ? 'rp_id IS NULL AND ' : '') . 'fornitore_id IS NOT NULL AND (importo IS NOT NULL' . ($costi ? ' OR EXISTS (SELECT 1 FROM str_evento_costi k WHERE k.evento_id = str_eventi.id)' : '') . ") AND stato <> 'annullato' ORDER BY azienda_id, fornitore_id, ambito, data, id";
+    $G = []; foreach ($pdo->query($q)->fetchAll() as $e) $G[$e['azienda_id'] . '|' . $e['fornitore_id'] . '|' . $e['ambito']][] = $e;
+    foreach ($G as $k => $E) {
+        [$az, $f] = array_map('intval', explode('|', $k)); $t = (int)rp_tipo($az)['id']; $anno = (int)gmdate('Y');
+        $insH->execute([$az, $t, $anno, $num($az, $t, $anno), gmdate('Y-m-d'), 'bozza', $f, 'Costi inseriti negli eventi prima della v214', gmdate('Y-m-d H:i:s'), 'aggiornamento', 'aggiornamento']);
+        $h = (int)$pdo->lastInsertId(); $tot = $righe($h, $E); $pdo->exec("UPDATE md_teste SET totale = $tot WHERE id = $h");
+    }
+    // 3) via le tabelle e le colonne sostituite
+    if ($fk('str_eventi', 'fk_ev_rp')) $pdo->exec('ALTER TABLE str_eventi DROP FOREIGN KEY fk_ev_rp');
+    $drop = array_values(array_filter(['rp_id', 'importo'], fn($c) => colonna_esiste('str_eventi', $c)));
+    if ($drop) $pdo->exec('ALTER TABLE str_eventi ' . implode(', ', array_map(fn($c) => "DROP COLUMN $c", $drop)));
+    if ($costi) $pdo->exec('DROP TABLE str_evento_costi');
+    if (tabella_esiste('str_rp')) $pdo->exec('DROP TABLE str_rp');
+}

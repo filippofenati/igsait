@@ -178,6 +178,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 131) ev_costi_partecipanti($pdo, $T);   // v209: costi degli eventi per persona, mezzo o attrezzatura, con l'articolo del listino del fornitore
     if ($v < 133) md_rda_righe($pdo, $T);   // v212: righe della RdA nel motore dei documenti (evasione normale da LP e OF), offerte sulla riga
     if ($v < 134) listini_fornitore_doc($pdo, $T);   // v213: listini dei fornitori come documenti LIF con il flusso autorizzativo «listini»; tolte le colonne dei fornitori dalla tabella listini
+    if ($v < 135) ev_rp_documenti($pdo, $T);   // v214: RP di prefatturazione come documenti RP con le righe per evento e partecipante; tolti str_rp, str_evento_costi, str_eventi.rp_id e importo
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
