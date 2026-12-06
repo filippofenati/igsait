@@ -10,6 +10,14 @@ declare(strict_types=1);
 const MD_CICLI = ['attivo' => 'Ciclo attivo (clienti)', 'passivo' => 'Ciclo passivo (fornitori)', 'magazzino' => 'Magazzino', 'interno' => 'Richieste interne'];
 const MD_STATI = ['in_autorizzazione' => 'In autorizzazione', 'autorizzato' => 'Autorizzato', 'rifiutato' => 'Rifiutato', 'bozza' => 'Bozza', 'confermato' => 'Da evadere', 'parziale' => 'Evaso in parte', 'evaso' => 'Evaso', 'chiuso' => 'Chiuso', 'annullato' => 'Annullato'];
 const MD_LUOGHI = ['' => '—', 'magazzino' => 'Magazzino', 'mezzo' => 'Mezzo / furgone', 'cantiere' => 'Cantiere', 'esterno' => 'Esterno (fornitore / cliente)'];
+/** v217: tipi del motore usati nel Facility (senza magazzino): ordine al fornitore (da RdA autorizzata), DDT e fattura del fornitore, fattura al cliente. */
+const MD_TIPI_FACILITY = ['OF', 'DF', 'FF', 'FT'];
+/** Tipi del Facility dell'azienda (creati se mancano, con la definizione di base). */
+function md_fac_tipi(int $az): void
+{
+    $ins = db()->prepare('INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    foreach (MD_TIPI_BASE as $t) if (in_array($t[0], MD_TIPI_FACILITY, true)) $ins->execute([$az, $t[0], $t[1], $t[2], $t[3], $t[4], $t[5], $t[6] . ($t[0] === 'FF' ? ',RP,CP' : ''), $t[7], $t[8]]);
+}
 /** v212: tipi che non si creano da «Nuovo documento» ma solo dal documento d'origine (indicato). */
 const MD_SOLO_DA = ['OF' => "una richiesta d'acquisto autorizzata", 'CON' => 'la contabilità del cantiere', 'LIF' => 'Acquisti → Listini fornitori', 'RP' => 'Costi formazione e visite / Costi mezzi e attrezzature', 'CP' => 'Acquisti → Contratti passivi'];
 const MD_INTEST = ['' => 'Nessuno', 'cliente' => 'Cliente', 'fornitore' => 'Fornitore'];
@@ -154,6 +162,7 @@ function md_crea(int $az, string $tipoCod, array $h, array $R, string $chi): int
     $data = $h['data'] ?? pr_oggi(); $anno = (int)substr($data, 0, 4);
     if (!array_key_exists('causale_id', $h)) { $cc = array_values(array_filter(explode(',', $t['causali']))); $h['causale_id'] = $cc ? (md_causale_cod($az, $cc[0])['id'] ?? null) : null; }
     $c = ['azienda_id' => $az, 'tipo_id' => (int)$t['id'], 'anno' => $anno, 'numero' => md_numero_nuovo($az, (int)$t['id'], $anno), 'data' => $data, 'stato' => $h['stato'] ?? 'bozza'];
+    if (($dc = divisione_corrente()) && $dc['codice'] === 'facility' && $az === (int)($_SESSION['azienda'] ?? 0)) $c['divisione_id'] = (int)$dc['id'];   // v217: i documenti del Facility hanno la sua divisione
     foreach (['causale_id', 'cliente_id', 'fornitore_id', 'orig_tipo', 'orig_id', 'dest_tipo', 'dest_id', 'cantiere_id', 'caposquadra_id', 'squadra_id', 'rda_id', 'area_id', 'riferimento', 'data_rif', 'data_consegna', 'note', 'sal_numero', 'aq_id', 'att_id', 'oggetto', 'data_fine'] as $k) if (array_key_exists($k, $h)) $c[$k] = $h[$k];
     $pdo->prepare('INSERT INTO md_teste (' . implode(', ', array_keys($c)) . ', creato, creato_da, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($c), [$chi, $chi]));
     $id = (int)$pdo->lastInsertId(); md_righe_scrivi($id, $R); md_totale($id);
@@ -238,7 +247,7 @@ function md_json(int $id): array
 {
     $h = db()->query("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, t.intestatario, t.valorizzato, t.causali tcaus, c.codice cc, c.nome cn, c.da_tipo, c.a_tipo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, k.descrizione kd,
         CONCAT(d.cognome, ' ', d.nome) cs, rd.anno rda_a, rd.numero rda_n, aq.codice aq_c, aq.codice_committente aq_cc, att.codice att_c, att.codice_committente att_cc FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
-        LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id LEFT JOIN str_accordi_quadro aq ON aq.id = h.aq_id LEFT JOIN str_attuativi att ON att.id = h.att_id WHERE h.id = $id")->fetch();
+        LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id LEFT JOIN str_accordi_quadro aq ON aq.id = h.aq_id LEFT JOIN str_attuativi att ON att.id = h.att_id WHERE h.id = $id")->fetch();
     if (!$h) errore('Documento non trovato.', 404);
     $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, o.testa_id ot, kk.codice rkc, CONCAT(vs.codice, ' ', vs.descrizione) vds, CONCAT(cc.codice, ' ', cc.descrizione) cdc FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id LEFT JOIN cantieri kk ON kk.id = r.cantiere_id
         LEFT JOIN voci_spesa vs ON vs.id = r.voce_spesa_id LEFT JOIN centri_costo cc ON cc.id = r.centro_costo_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
@@ -294,7 +303,9 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
         $D['rdaId'] = $rda; $D['cantiereId'] = (int)($r['cantiere_id'] ?? 0); $D['areaId'] = (int)($r['area_id'] ?? 0);
         $cen = (int)db()->query("SELECT id FROM str_magazzini WHERE azienda_id = $az AND centrale = 1 ORDER BY id LIMIT 1")->fetchColumn();
         if ($tipo === 'LP' && $cen) { $D['origTipo'] = 'magazzino'; $D['origId'] = $cen; }
-        if ($tipo === 'OF') { $D['destTipo'] = 'magazzino'; $D['destId'] = $cen; }
+        $fac = (divisione_corrente()['codice'] ?? '') === 'facility';
+        if ($tipo === 'OF' && !$fac) { $D['destTipo'] = 'magazzino'; $D['destId'] = $cen; }
+        if ($fac) { $D['causaliAmmesse'] = []; $D['destTipo'] = ''; $D['origTipo'] = ''; unset($D['causaleId']); }
         $forn = [];
         foreach (db()->query("SELECT x.*, a.codice ac, a.descrizione ad, a.um aum, (SELECT o.fornitore_id FROM rda_offerte o WHERE o.riga_id = x.id AND o.scelta = 1 LIMIT 1) fo, (SELECT o.prezzo FROM rda_offerte o WHERE o.riga_id = x.id AND o.scelta = 1 LIMIT 1) po FROM md_righe x LEFT JOIN articoli a ON a.id = x.articolo_id WHERE x.testa_id = " . (int)$r['testa_id'] . " ORDER BY x.ordine, x.id") as $x) {
             // da magazzino la quantità disponibile, da fornitore il resto; meno quanto già evaso dallo stesso tipo di documento
@@ -303,7 +314,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
             $q = ($tipo === 'LP' ? $disp : max(0, (float)$x['quantita'] - $disp)) - $gia; if ($q <= 0.0005) continue;
             if ($x['fo']) $forn[(int)$x['fo']] = true;
             $D['righe'][] = ['articoloId' => (int)($x['articolo_id'] ?? 0), 'articolo' => $x['ac'] ? $x['ac'] . ' · ' . $x['ad'] : '', 'descrizione' => $x['ac'] ? '' : $x['descrizione'], 'um' => $x['um'] ?: ($x['aum'] ?? ''), 'quantita' => round($q, 3),
-                'prezzo' => $tipo === 'OF' && $x['po'] !== null ? (float)$x['po'] : null, 'origineRigaId' => (int)$x['id'], 'note' => $x['note'] ?? '', 'riservata' => $r['cantiere_id'] ? 1 : 0];
+                'prezzo' => $tipo === 'OF' && $x['po'] !== null ? (float)$x['po'] : null, 'origineRigaId' => (int)$x['id'], 'note' => $x['note'] ?? '', 'riservata' => $r['cantiere_id'] && !$fac ? 1 : 0];
         }
         if (!$D['righe'] && !$vuotaOk) errore($tipo === 'OF' ? "Nella RdA {$r['anno']}/{$r['numero']} non resta niente da ordinare." : "Nella RdA {$r['anno']}/{$r['numero']} non resta niente da prelevare dal magazzino.");
         if ($tipo === 'OF' && count($forn) === 1) $D['fornitoreId'] = array_key_first($forn);

@@ -12,7 +12,7 @@ const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
 const SCHEMA_VERSIONE = 137;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v216';
+const VERSIONE_WEB = 'v217';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -241,6 +241,10 @@ function permessi_div(int $div): array
     foreach ($p as $r => $x) { if (!isset($DEF[$r]['organigramma'])) $p[$r]['organigramma'] = ($x['str_personale'] ?? 'N') === 'M' ? 'M' : 'L';
         if ($cod === 'strade' && !isset($DEF[$r]['app_organigramma'])) $p[$r]['app_organigramma'] = 'M'; }
     foreach ($p as $r => $x) if (!isset($DEF[$r]['listini_fornitori'])) $p[$r]['listini_fornitori'] = ($x['rda_prezzi'] ?? 'N') === 'N' ? 'N' : ($x[$cod === 'strade' ? 'str_anagrafiche' : 'acq_anagrafiche'] ?? 'N');
+    // v217 (Facility): documenti come le RdA e le rate (il più alto dei due); pagamenti a chi gestisce le rate
+    if ($cod === 'facility') foreach ($p as $r => $x) { $lv = ['N' => 0, 'L' => 1, 'M' => 2]; $m = max($lv[$x['rda'] ?? 'N'] ?? 0, $lv[$x['rate'] ?? 'N'] ?? 0);
+        if (!isset($DEF[$r]['documenti_cicli'])) $p[$r]['documenti_cicli'] = ['N', 'L', 'M'][$m];
+        if (!isset($DEF[$r]['documenti_pagamenti'])) $p[$r]['documenti_pagamenti'] = ($x['rate'] ?? 'N') === 'M' ? 'M' : 'N'; }
     if ($cod === 'strade') foreach ($p as $r => $x) if (!isset($DEF[$r]['contratti_passivi'])) $p[$r]['contratti_passivi'] = $x['listini_fornitori'] ?? 'N';   // v215: di base come i listini dei fornitori
     // v210 (solo Strade): propone i listini dei fornitori chi li gestisce o gestisce i costi di formazione, visite e mezzi; li autorizza la direzione (o il titolare se il ruolo direzione non c'è)
     $st = db()->prepare('SELECT ruolo, funzione, livello FROM permessi_div WHERE divisione_id = ?');
@@ -285,6 +289,8 @@ const FUNZIONI = [
     'rda'                   => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'            => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'listini_fornitori'     => ['Acquisti: listini dei fornitori (prezzi per articolo con validità)', 'sezione'],
+    'documenti_cicli'       => ['Acquisti e fatture: ordini ai fornitori (da RdA autorizzata), DDT e fatture dei fornitori, fatture ai clienti', 'sezione'],
+    'documenti_pagamenti'   => ['Fatture dei fornitori: registrare i pagamenti (amministrazione)', 'azione'],
     'organigramma'          => ['Personale: organigramma aziendale e della sicurezza, nomine (RSPP, medico competente, RLS…)', 'sezione'],
     'str_personale'         => ['Personale: anagrafica dei dipendenti, documenti, formazione e abilitazioni', 'sezione'],
     'str_dip_sensibili'     => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],

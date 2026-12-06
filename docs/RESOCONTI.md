@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v217 — 06/12/2026 — Facility: ordini, DDT e fatture fornitore dalle RdA (rilascio 4b)
+
+- Nel Facility, menu Acquisti, c'è la nuova pagina «Ordini, DDT e fatture». È la stessa gestione documenti di Strade (testa e righe, evasione riga per riga), limitata ai tipi del ciclo passivo e attivo Facility: OF, DF, FF, FT.
+- Gli ordini fornitore si generano solo da una richiesta d'acquisto autorizzata, con il prezzo preso dal listino o dalla riga del documento precedente. Dall'OF si passa al DDT e poi alla fattura fornitore.
+- Sulla fattura fornitore ci sono la richiesta di pagamento e lo stato pagata/non pagata, come in Strade.
+- I documenti creati nel Facility restano nel Facility: Strade non li vede e viceversa. Il cantiere si sceglie tra i cantieri Facility. Causale di magazzino, luoghi, caposquadra e voce di elenco non compaiono perché servono solo in Strade.
+- Nuovi permessi Facility: «documenti_cicli» per la pagina e «documenti_pagamenti» per segnare i pagamenti. Valgono già come i permessi RdA e rate esistenti.
+- Schema invariato (137). Nessun dato cancellato.
+
 ## v216 — 06/12/2026 — Facility: fatture vere dalle rate e dagli extra (rilascio 4a)
 
 Richiesta di Filippo: nel Facility togliere l'indicazione della fattura nelle rate generate e inserire la fatturazione vera e propria dalle rate; lo stesso per gli extra (non si segna più la fattura ma si genera), sempre in fattura a parte; cancellare ciò che diventa obsoleto.

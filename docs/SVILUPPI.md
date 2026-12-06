@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v217 — 06/12/2026 — Facility: pagina documenti del ciclo passivo (schema 137)
+- `api.php`: `md_fac()`, `md_accesso($liv)`, `md_div_sql($a)`; tutti gli endpoint md passano da `md_accesso`; `md_dati` filtra tipi `MD_TIPI_FACILITY` e divisione, flag `facility`/`pagamenti`; nuova API `md_cantieri`; `md_salva` in Facility: solo tipi Facility, niente causale/luoghi, attivo richiede cliente; `rda_dettaglio` mostra i documenti anche in Facility; link email pagamento `#documentiacq`.
+- `lib/motore_doc.php`: `MD_TIPI_FACILITY = OF, DF, FF, FT`, `md_fac_tipi`; `md_crea` assegna la divisione Facility; `md_proposta` in Facility senza destinazione, causali e riservata.
+- `lib/core.php` / `lib/funzdiv.php`: funzioni `documenti_cicli` (sezione, default max(rda, rate)) e `documenti_pagamenti` (azione, M se rate M); VERSIONE_WEB v217.
+- `assets/app.js`, `index.html`: vista `documentiacq` che riusa `#mdBox` (`mdVista()`), campi solo Strade nascosti, ricerca cantiere su `md_cantieri`, OF da RdA anche in Facility.
+
 ### v216 — 06/12/2026 — Facility: fatture FT da rate ed extra (schema 137)
 - Nuovo `lib/fatture.php`: `ft_tipo`, `ft_div_facility`, `ft_crea` (FT confermata, divisione Facility), `ft_togli_riga`, `ext_valore`, `ext_fatturato`, `RATA_SQL`, `rata_fattura_txt`; migrazione `fatture_tabelle` (`rate_fatturazione.md_riga_id` UNIQUE FK CASCADE, `rapportini.md_riga_id` FK SET NULL; rate e rapportini con numero → FT; DROP di `rate_fatturazione.numero_fattura/data_fattura/importo` e `rapportini.riferimento_fattura/data_fattura/fatturato_il/fatturato_da`; vista `v_rapportini` ricreata; archivio cifrato `fatture_facility_v216.json`).
 - API: `rate` con la fattura della rata; `rate_fattura` genera la FT (un cliente, controllo rata già fatturata); `rata_annulla` toglie la riga; nuovi `extra_fattura`, `extra_annulla`; `rapportino_stato` senza i passaggi a/da «fatturato»; rapportini con `fattura`, `fatturaData`, `valore`.
@@ -1476,6 +1482,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v214 | 06/12/2026 | 135 | api.php, assets/app.js, index.html, lib/core.php, lib/eventi.php, lib/motore_doc.php, lib/riorganizza.php, lib/vincoli.php |
 | v215 | 06/12/2026 | 136 | api.php, assets/app.js, index.html, lib/core.php, lib/flussi.php, lib/funzdiv.php, lib/motore_doc.php, lib/passivo.php, lib/riorganizza.php |
 | v216 | 06/12/2026 | 137 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_io.php, lib/fatture.php, lib/riorganizza.php |
+| v217 | 06/12/2026 | 137 | api.php, assets/app.js, index.html, lib/core.php, lib/funzdiv.php, lib/motore_doc.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

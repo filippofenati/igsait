@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -5845,20 +5845,21 @@ case 'mag_giacenze':
 
 /* ================= motore documenti: magazzino, acquisti, vendite ================= */
 case 'md_dati':
-    $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso ai documenti.', 403); $az = AZ(); md_inizializza($az, $u['username']);
-    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id AND h.stato IN ('confermato', 'parziale')) aperti, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id) tot FROM md_tipi t WHERE t.azienda_id = $az AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP') ORDER BY t.ordine, t.id")->fetchAll();
-    $w = "h.azienda_id = $az"; $p = [];
+    $u = md_accesso(); $az = AZ(); $fac = md_fac(); if ($fac) md_fac_tipi($az); else md_inizializza($az, $u['username']);   // v217: anche nel Facility (ciclo passivo e fatture)
+    $tf = $fac ? " AND t.codice IN ('" . implode("', '", MD_TIPI_FACILITY) . "')" : '';
+    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id AND h.stato IN ('confermato', 'parziale')) aperti, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id) tot FROM md_tipi t WHERE t.azienda_id = $az AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP')$tf ORDER BY t.ordine, t.id")->fetchAll();
+    $w = "h.azienda_id = $az AND " . md_div_sql('h') . $tf; $p = [];
     if (!empty($_GET['tipo'])) { $w .= ' AND t.codice = ?'; $p[] = (string)$_GET['tipo']; }
     if (!empty($_GET['ciclo'])) { $w .= ' AND t.ciclo = ?'; $p[] = (string)$_GET['ciclo']; }
     $stf = (string)($_GET['stato'] ?? 'aperti'); if ($stf === 'aperti') $w .= " AND h.stato IN ('bozza', 'confermato', 'parziale')"; elseif (isset(MD_STATI[$stf])) { $w .= ' AND h.stato = ?'; $p[] = $stf; }
     if (!empty($_GET['mag'])) { $w .= " AND ((h.orig_tipo = 'magazzino' AND h.orig_id = ?) OR (h.dest_tipo = 'magazzino' AND h.dest_id = ?))"; $p[] = (int)$_GET['mag']; $p[] = (int)$_GET['mag']; }
     if (($q = trim((string)($_GET['q'] ?? ''))) !== '') { $w .= " AND (CONCAT(t.codice, ' ', h.anno, '/', h.numero) LIKE ? OR h.riferimento LIKE ? OR cl.ragione_sociale LIKE ? OR f.ragione_sociale LIKE ? OR k.codice LIKE ? OR k.descrizione LIKE ?)"; array_push($p, "%$q%", "%$q%", "%$q%", "%$q%", "%$q%", "%$q%"); }
-    $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr, (SELECT codice FROM str_accordi_quadro WHERE id = h.aq_id) aqc, (SELECT codice FROM str_attuativi WHERE id = h.att_id) attc,
+    $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, COALESCE(NULLIF(k.codice, ''), k.descrizione) kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr, (SELECT codice FROM str_accordi_quadro WHERE id = h.aq_id) aqc, (SELECT codice FROM str_attuativi WHERE id = h.att_id) attc,
         CASE h.orig_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.orig_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.orig_id) ELSE '' END orig,
         CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM v_cantieri_strade WHERE id = h.dest_id) ELSE '' END dest
-        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN v_cantieri_strade k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP') ORDER BY h.data DESC, h.id DESC LIMIT 500");
+        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP') ORDER BY h.data DESC, h.id DESC LIMIT 500");
     $st->execute($p);
-    $mieiMag = md_miei_magazzini($u);
+    $mieiMag = $fac ? [] : md_miei_magazzini($u);
     json_out(['tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'causali' => array_values(array_filter(explode(',', $t['causali']))),
         'valorizzato' => (int)$t['valorizzato'], 'evadibileDa' => array_values(array_filter(explode(',', $t['evadibile_da']))), 'destinazione' => $t['destinazione'], 'attivo' => (int)$t['attivo'], 'ordine' => (int)$t['ordine'], 'note' => $t['note'],
         'aperti' => (int)$t['aperti'], 'totale' => (int)$t['tot'], 'soloDa' => MD_SOLO_DA[$t['codice']] ?? ''], $tipi),
@@ -5867,11 +5868,11 @@ case 'md_dati':
             'intestatario' => ($h['cli'] ?? '') ?: ($h['forn'] ?? ''), 'cantiere' => $h['kc'] ?? '', 'orig' => $h['orig'] ?? '', 'dest' => $h['dest'] ?? '', 'righe' => (int)$h['nr'], 'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'riferimento' => $h['riferimento'],
             'rdaId' => (int)($h['rda_id'] ?? 0), 'sal' => $h['sal_numero'] !== null ? 'SAL ' . $h['sal_numero'] . ($h['aqc'] ? ' · AQ ' . $h['aqc'] : '') . ($h['attc'] ? ' · Att. ' . $h['attc'] : '') : ''], $st->fetchAll()),
         'stati' => MD_STATI, 'cicli' => MD_CICLI, 'luoghi' => MD_LUOGHI, 'intestatari' => MD_INTEST, 'mieiMagazzini' => $mieiMag,
-        'modifica' => puo($u, 'str_documenti', 'M') || puo($u, 'str_magazzino', 'M'), 'config' => puo($u, 'str_doc_config', 'M') || $u['ruolo'] === 'admin']);
+        'modifica' => md_fac() ? puo($u, 'documenti_cicli', 'M') : (puo($u, 'str_documenti', 'M') || puo($u, 'str_magazzino', 'M')), 'config' => !md_fac() && (puo($u, 'str_doc_config', 'M') || $u['ruolo'] === 'admin'), 'facility' => md_fac() ? 1 : 0, 'pagamenti' => puo($u, md_fac() ? 'documenti_pagamenti' : 'str_pagamenti', 'M') ? 1 : 0]);
 
 case 'md_config':
     // anagrafiche per l'editor: magazzini, mezzi, articoli, fornitori, clienti, cantieri recenti, RdA da evadere
-    $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso.', 403); $az = AZ();
+    $u = md_accesso(); $az = AZ();
     json_out(['magazzini' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => $m['nome'], 'centrale' => (int)$m['centrale']], db()->query("SELECT id, nome, centrale FROM str_magazzini WHERE azienda_id = $az AND attivo = 1 ORDER BY centrale DESC, nome")->fetchAll()),
         'mezzi' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => ($m['targa'] ? $m['targa'] . ' · ' : '') . $m['codice'] . ' · ' . $m['descrizione'] . ($m['capo'] ? ' · ' . $m['capo'] : ''), 'caposquadraId' => (int)($m['caposquadra_id'] ?? 0)],
             db()->query("SELECT m.id, m.codice, m.descrizione, m.targa, m.caposquadra_id, CONCAT(d.cognome, ' ', d.nome) capo FROM mezzi m LEFT JOIN v_dipendenti_strade d ON d.id = m.caposquadra_id WHERE m.azienda_id = $az AND m.attivo = 1 AND m.padre_id IS NULL ORDER BY m.furgone DESC, m.targa")->fetchAll()),
@@ -5884,7 +5885,7 @@ case 'md_config':
 
 case 'md_voci':
     // voci dell'elenco prezzi valido per il cantiere (righe degli ordini cliente)
-    $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso.', 403);
+    $u = md_accesso();
     $k = (int)($_GET['cantiere'] ?? 0); della_azienda('cantieri', $k, 'Cantiere'); $kr = db()->query("SELECT * FROM v_cantieri_strade WHERE id = $k")->fetch();
     $l = str_listino_cantiere($kr); $V = [];
     if ($l) { $st = db()->prepare('SELECT v.id, v.codice, v.descrizione, v.um, r.prezzo FROM listino_righe r JOIN str_voci v ON v.id = r.articolo_id WHERE r.listino_id = ? AND v.attivo = 1 ORDER BY v.codice'); $st->execute([$l['id']]);
@@ -5893,17 +5894,23 @@ case 'md_voci':
     json_out(['voci' => $V, 'listino' => $l ? $l['codice'] . ' · ' . $l['nome'] . ((float)$l['ribasso'] ? ' (ribasso ' . (float)$l['ribasso'] . '%)' : '') : '', 'committenteId' => $cli, 'importoStimato' => $kr['importo_stimato'] === null ? null : (float)$kr['importo_stimato']]);
 
 case 'md':
-    $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso.', 403);
+    $u = md_accesso();
     $id = (int)($_GET['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); json_out(['documento' => md_json($id)]);
 
 case 'md_proposta':
-    $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M') && !puo($u, 'str_magazzino', 'M')) errore('Non hai i permessi.', 403); $in = input(); md_inizializza(AZ(), $u['username']);
+    $u = md_accesso('M'); $in = input(); if (!md_fac()) md_inizializza(AZ(), $u['username']);
     $ids = array_map('intval', (array)($in['ids'] ?? [])); foreach ($ids as $i) della_azienda('md_teste', $i, 'Documento');
     json_out(['documento' => md_proposta(AZ(), (string)($in['tipo'] ?? ''), $ids, (int)($in['rdaId'] ?? 0))]);
 
+case 'md_cantieri':
+    // v217: cantieri della divisione per i documenti (ricerca per codice o descrizione)
+    md_accesso(); $q = '%' . trim((string)($_GET['q'] ?? '')) . '%'; $v = md_fac() ? 'v_cantieri_facility' : 'v_cantieri_strade';
+    $st = db()->prepare("SELECT id, COALESCE(NULLIF(codice, ''), '') codice, descrizione FROM $v WHERE azienda_id = ? AND (codice LIKE ? OR descrizione LIKE ? OR codice_project LIKE ?) ORDER BY codice LIMIT 30"); $st->execute([AZ(), $q, $q, $q]);
+    json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => (string)$k['descrizione']], $st->fetchAll())]);
+
 case 'md_salva':
     // testa e righe (solo in bozza); «conferma» la rende da evadere e movimenta il magazzino
-    $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M') && !puo($u, 'str_magazzino', 'M')) errore('Non hai i permessi.', 403);
+    $u = md_accesso('M');
     $in = input(); $az = AZ(); $id = (int)($in['id'] ?? 0); $t = md_tipo($az, (string)($in['tipo'] ?? ''));
     if ($t['codice'] === 'CON') errore('Il documento Contabilità si genera validando la contabilità del cantiere (Costi e contabilità); le righe si spostano con «Sposta righe».');
     if ($t['codice'] === 'RDA') errore('La richiesta d\'acquisto si compila in Acquisti → Richieste d\'acquisto.');
@@ -5913,12 +5920,13 @@ case 'md_salva':
     $data = data_iso($in['data'] ?? '', 'data') ?: errore('Indica la data.');
     $caus = (int)($in['causaleId'] ?? 0) ?: null;
     if (!$caus && ($cc0 = array_values(array_filter(explode(',', $t['causali']))))) $caus = (int)(md_causale_cod($az, $cc0[0])['id'] ?? 0) ?: null;   // causale proposta dal tipo
+    $fac = md_fac(); if ($fac) { if (!in_array($t['codice'], MD_TIPI_FACILITY, true)) errore("Nel Facility non si usano i documenti «{$t['nome']}»."); $caus = null; }   // v217: Facility senza magazzino
     if ($caus) { $c = db()->query("SELECT codice FROM md_causali WHERE id = $caus AND azienda_id = $az")->fetchColumn(); if (!$c) errore('Causale non valida.'); $amm = array_filter(explode(',', $t['causali'])); if ($amm && !in_array($c, $amm, true)) errore("Causale non ammessa per {$t['nome']}."); }
     $cli = (int)($in['clienteId'] ?? 0) ?: null; if ($cli) della_azienda('clienti', $cli, 'Cliente'); $for = (int)($in['fornitoreId'] ?? 0) ?: null; if ($for) della_azienda('fornitori', $for, 'Fornitore');
     if ($t['intestatario'] === 'cliente' && !$cli && $t['ciclo'] !== 'attivo') errore('Scegli il cliente.'); if ($t['intestatario'] === 'fornitore' && !$for && $t['ciclo'] === 'passivo') errore('Scegli il fornitore.');
     $luogo = function ($tp, $lid, $lab) { $tp = (string)$tp; if (!isset(MD_LUOGHI[$tp]) || $tp === 'esterno') return ['', null]; $lid = (int)$lid ?: null;
         if ($lid) della_azienda(['magazzino' => 'str_magazzini', 'mezzo' => 'mezzi', 'cantiere' => 'cantieri'][$tp], $lid, $lab); return [$tp, $lid]; };
-    [$ot, $oi] = $luogo($in['origTipo'] ?? '', $in['origId'] ?? 0, 'Origine'); [$dt, $di] = $luogo($in['destTipo'] ?? '', $in['destId'] ?? 0, 'Destinazione');
+    [$ot, $oi] = $fac ? ['', null] : $luogo($in['origTipo'] ?? '', $in['origId'] ?? 0, 'Origine'); [$dt, $di] = $fac ? ['', null] : $luogo($in['destTipo'] ?? '', $in['destId'] ?? 0, 'Destinazione');
     $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) della_azienda('cantieri', $k, 'Cantiere'); $cs = (int)($in['caposquadraId'] ?? 0) ?: null; if ($cs) della_azienda('dipendenti', $cs, 'Caposquadra');
     $rda = (int)($in['rdaId'] ?? 0) ?: null; if ($rda) della_azienda('v_rda', $rda, 'RdA'); $sq = (int)($in['squadraId'] ?? 0) ?: null;
     $R = [];
@@ -5943,7 +5951,8 @@ case 'md_salva':
     $sal = isset($in['salNumero']) && $in['salNumero'] !== '' && $in['salNumero'] !== null ? (int)$in['salNumero'] : null; if ($sal !== null && $sal < 1) errore('Numero SAL non valido.');
     $aq = (int)($in['aqId'] ?? 0) ?: null; if ($aq) della_azienda('str_accordi_quadro', $aq, 'Accordo quadro'); $att = (int)($in['attId'] ?? 0) ?: null; if ($att) della_azienda('str_attuativi', $att, 'Attuativo');
     if ($t['codice'] === 'SAL' && (!$sal || !$aq)) errore('Il SAL deve avere numero SAL e accordo quadro: generalo da un documento Contabilità.');
-    if ($t['ciclo'] === 'attivo') { if (!$k && !$aq) errore('Indica il cantiere: gli ordini e i documenti al cliente si collegano al cantiere.');
+    if ($t['ciclo'] === 'attivo' && $fac) { if (!$cli) errore('Scegli il cliente.'); }
+    elseif ($t['ciclo'] === 'attivo') { if (!$k && !$aq) errore('Indica il cantiere: gli ordini e i documenti al cliente si collegano al cantiere.');
         if (!$cli) $cli = (int)($k ? db()->query("SELECT committente_id FROM v_cantieri_strade WHERE id = $k")->fetchColumn() : db()->query("SELECT committente_id FROM str_accordi_quadro WHERE id = $aq")->fetchColumn()) ?: null; if (!$cli) errore('Scegli il cliente.'); }
     $h = ['data' => $data, 'causale_id' => $caus, 'cliente_id' => $cli, 'fornitore_id' => $for, 'orig_tipo' => $ot, 'orig_id' => $oi, 'dest_tipo' => $dt, 'dest_id' => $di, 'cantiere_id' => $k, 'caposquadra_id' => $cs, 'rda_id' => $rda, 'squadra_id' => $sq,
         'riferimento' => testo($in['riferimento'] ?? '', 80, false, 'Riferimento'), 'data_rif' => data_iso($in['dataRif'] ?? '', 'data del riferimento'), 'data_consegna' => data_iso($in['dataConsegna'] ?? '', 'data di consegna'), 'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'sal_numero' => $sal, 'aq_id' => $aq, 'att_id' => $att];
@@ -5955,21 +5964,21 @@ case 'md_salva':
 
 case 'md_pagamento':
     // v215: pagamento della fattura del fornitore: richiesta all'amministrazione (email) e pagata il (chi registra i pagamenti); poi lo restituirà Project
-    $u = str_richiedi(); $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $az = AZ();
+    $u = md_accesso(); $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $az = AZ();
     $h = db()->query("SELECT h.*, t.codice tc, f.ragione_sociale forn FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN fornitori f ON f.id = h.fornitore_id WHERE h.id = $id")->fetch();
     if ($h['tc'] !== 'FF') errore('Il pagamento si registra sulle fatture dei fornitori.');
     if (in_array($h['stato'], ['bozza', 'annullato'], true)) errore('La fattura non è confermata.');
     $az_ = (string)($in['azione'] ?? ''); $num = "FF {$h['anno']}/{$h['numero']}" . ($h['riferimento'] !== '' ? " (n. {$h['riferimento']}" . ($h['data_rif'] ? ' del ' . date('d/m/Y', strtotime($h['data_rif'])) : '') . ')' : '');
     if ($az_ === 'richiedi') {
-        if (!puo($u, 'str_documenti', 'M') && !puo($u, 'contratti_passivi', 'M') && !puo($u, 'str_eventi', 'M') && !puo($u, 'str_eventi_mezzi', 'M')) errore('Non hai i permessi.', 403);
+        if (!puo($u, md_fac() ? 'documenti_cicli' : 'str_documenti', 'M') && !puo($u, 'contratti_passivi', 'M') && !puo($u, 'str_eventi', 'M') && !puo($u, 'str_eventi_mezzi', 'M')) errore('Non hai i permessi.', 403);
         if ($h['pagato_il']) errore('La fattura è già pagata.');
         $to = ev_config($az)['email_amministrazione']; if ($to === '') errore("Manca l'email dell'amministrazione: impostala nel calendario (Impostazioni avvisi).");
         invia_email($to, "Richiesta di pagamento $num · {$h['forn']} · € " . number_format((float)$h['totale'], 2, ',', '.'),
-            "Buongiorno,\n" . ($u['nome'] ?? $u['username']) . " chiede il pagamento della fattura del fornitore {$h['forn']}: $num, totale € " . number_format((float)$h['totale'], 2, ',', '.') . ".\n\nQuando hai pagato, segna la fattura come pagata: " . ev_url() . "#strdoc/$id\n\n— " . nome_app(),
+            "Buongiorno,\n" . ($u['nome'] ?? $u['username']) . " chiede il pagamento della fattura del fornitore {$h['forn']}: $num, totale € " . number_format((float)$h['totale'], 2, ',', '.') . ".\n\nQuando hai pagato, segna la fattura come pagata: " . ev_url() . (md_fac() ? '#documentiacq' : "#strdoc/$id") . "\n\n— " . nome_app(),
             [], filter_var($u['email'] ?? '', FILTER_VALIDATE_EMAIL) ? $u['email'] : '');
         db()->prepare('UPDATE md_teste SET pag_richiesto = UTC_TIMESTAMP(), pag_richiesto_da = ? WHERE id = ?')->execute([$u['username'], $id]);
     } elseif ($az_ === 'pagata' || $az_ === 'non_pagata') {
-        if (!puo($u, 'str_pagamenti', 'M')) errore('Il pagamento lo registra chi ha il permesso dei pagamenti (amministrazione).', 403);
+        if (!puo($u, md_fac() ? 'documenti_pagamenti' : 'str_pagamenti', 'M')) errore('Il pagamento lo registra chi ha il permesso dei pagamenti (amministrazione).', 403);
         $d = $az_ === 'pagata' ? (data_iso($in['data'] ?? '', 'data di pagamento') ?: gmdate('Y-m-d')) : null;
         db()->prepare('UPDATE md_teste SET pagato_il = ?, pagato_da = ? WHERE id = ?')->execute([$d, $d ? $u['username'] : '', $id]);
     } else errore('Azione non valida.');
@@ -5977,7 +5986,7 @@ case 'md_pagamento':
 
 case 'md_azione':
     // riapri (torna in bozza se non è evaso da altri), annulla, elimina (bozza), chiudi (righe residue chiuse a mano)
-    $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M') && !puo($u, 'str_magazzino', 'M')) errore('Non hai i permessi.', 403);
+    $u = md_accesso('M');
     $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $h = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); $az2 = (string)($in['azione'] ?? ''); if (db()->query("SELECT codice FROM md_tipi WHERE id = {$h['tipo_id']}")->fetchColumn() === 'LIF' || in_array(db()->query("SELECT codice FROM md_tipi WHERE id = {$h['tipo_id']}")->fetchColumn(), ['RP', 'CP'], true)) errore('Listini e RP si gestiscono nelle loro pagine (Listini fornitori, Costi formazione e visite, Costi mezzi e attrezzature).');
     $pdo = db(); $pdo->beginTransaction();
     if ($az2 === 'elimina') { if ($h['stato'] !== 'bozza') errore('Si eliminano solo le bozze (gli altri si annullano).'); $pdo->prepare('DELETE FROM md_teste WHERE id = ?')->execute([$id]); }
@@ -6023,7 +6032,7 @@ case 'md_ft_da_sal':
     registra('md_ft_da_sal', "SAL $id → FT $f"); json_out(['ok' => true, 'id' => $f, 'documento' => md_json($f)]);
 
 case 'md_stampa':
-    $u = str_richiedi(); if (!puo($u, 'str_documenti') && !puo($u, 'str_magazzino')) errore('Non hai accesso.', 403);
+    $u = md_accesso();
     $id = (int)($_GET['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $D = md_json($id); $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $f = fn($v) => $v === null ? '' : rtrim(rtrim(number_format((float)$v, 3, ',', '.'), '0'), ',');
     $V = $D['valorizzato']; $LP = $D['tipo'] === 'LP';
@@ -9505,6 +9514,17 @@ function md_of_controlla(array $R, ?int $for, string $data, int $id): void
             errore("$n: il prezzo deve essere quello dell'offerta scelta nella RdA per questo fornitore o del suo listino autorizzato" . ($ok ? ' (' . implode(' o ', array_map(fn($p) => number_format($p, 4, ',', '.'), array_unique($ok))) . ' €)' : ': non ce ne sono') . '.');
     }
 }
+/** v217: documenti del motore nello stradale (documenti o magazzino) e nel Facility (permesso «documenti_cicli»). */
+function md_fac(): bool { return (divisione_corrente()['codice'] ?? '') === 'facility'; }
+function md_accesso(string $liv = 'L'): array
+{
+    $u = richiedi(); $d = divisione_corrente(); if (!$d) errore('Scegli prima la divisione.', 428);
+    if ($d['codice'] === 'facility') { if (!puo($u, 'documenti_cicli', $liv)) errore($liv === 'M' ? 'Non hai i permessi per modificare i documenti.' : 'Non hai accesso ai documenti.', 403); return $u; }
+    str_richiedi(); if (!puo($u, 'str_documenti', $liv) && !puo($u, 'str_magazzino', $liv)) errore($liv === 'M' ? 'Non hai i permessi.' : 'Non hai accesso ai documenti.', 403);
+    return $u;
+}
+/** Documenti della divisione: nel Facility quelli della sua divisione; nello stradale quelli senza divisione o della sua. */
+function md_div_sql(string $a): string { $d = divisione_corrente(); return ($d['codice'] ?? '') === 'facility' ? "$a.divisione_id = " . (int)$d['id'] : "($a.divisione_id IS NULL OR $a.divisione_id = " . (int)($d['id'] ?? 0) . ')'; }
 /** v215: contratti passivi (solo Strade): flusso «contratti_passivi», chi propone, chi vede, documento CP dell'azienda. */
 function cpa_flusso(): array { $d = divisione_corrente(); return ($d['codice'] ?? '') === 'strade' ? flusso_doc((int)$d['id'], 'contratti_passivi') : []; }
 function cpa_puo_proporre(array $u): bool { $F = cpa_flusso(); return $F && (puo($u, 'contratti_passivi', 'M') || flusso_doc_puo_proporre($u, $F)); }
@@ -9989,8 +10009,9 @@ function rda_dettaglio(array $u, array $r): array
     $GC = []; $docs = []; $strade = (divisione_corrente()['codice'] ?? '') === 'strade';
     if ($strade) { $cen = (int)db()->query('SELECT id FROM str_magazzini WHERE azienda_id = ' . (int)$r['azienda_id'] . ' AND centrale = 1 ORDER BY id LIMIT 1')->fetchColumn();
         if ($cen) { $GC = mag_giacenze((int)$r['azienda_id'], 'magazzino', $cen); foreach (md_riservate((int)$r['azienda_id'], $cen) as $a3 => $K3) foreach ($K3 as $k3 => $q3) if ($k3 !== (int)($r['cantiere_id'] ?? 0)) $GC[$a3] = round(($GC[$a3] ?? 0) - $q3, 3); }   // libera: meno la merce riservata ad altri cantieri
-        foreach (db()->query("SELECT h.id, t.codice, t.nome, h.anno, h.numero, h.stato FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.rda_id = " . (int)$r['id'] . " AND h.stato <> 'annullato' ORDER BY h.id") as $h)
-            $docs[] = ['id' => (int)$h['id'], 'numero' => $h['codice'] . ' ' . $h['anno'] . '/' . $h['numero'], 'tipo' => $h['nome'], 'stato' => MD_STATI[$h['stato']] ?? $h['stato']]; }
+    }
+    foreach (db()->query("SELECT h.id, t.codice, t.nome, h.anno, h.numero, h.stato FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.rda_id = " . (int)$r['id'] . " AND h.stato <> 'annullato' ORDER BY h.id") as $h)
+        $docs[] = ['id' => (int)$h['id'], 'numero' => $h['codice'] . ' ' . $h['anno'] . '/' . $h['numero'], 'tipo' => $h['nome'], 'stato' => MD_STATI[$h['stato']] ?? $h['stato']];   // v217: anche nel Facility
     return ['id' => (int)$r['id'], 'numero' => rda_numero($r), 'documenti' => $docs, 'strade' => $strade ? 1 : 0, 'oggetto' => $r['oggetto'], 'descrizione' => $r['descrizione'] ?? '', 'dataEsecuzione' => $r['data_esecuzione'] ?? '',
         'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'cantiere' => $cl[(int)$r['cantiere_id']] ?? '', 'fornitorePropId' => (int)($r['fornitore_prop_id'] ?? 0), 'fornitoreProp' => $fp ?: $r['fornitore_prop'],
         'richiedenteId' => (int)$r['richiedente_id'], 'richiedente' => ($ri['nome'] ?? '') ?: ($ri['username'] ?? ''), 'stato' => $r['stato'], 'parziale' => (int)$r['parziale'],

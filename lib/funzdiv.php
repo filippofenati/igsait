@@ -13,7 +13,7 @@ declare(strict_types=1);
 /** Azioni (permessi di dettaglio) e funzioni dell'app che seguono una sezione: spenta la sezione, sono spente anche loro. */
 const FUNZ_SEZIONE = [
     'rilevazione_controllo' => 'rilevazione', 'rap_fatturabile' => 'rapportini', 'rap_fatturato' => 'rapportini', 'canoni_importi' => 'anagrafiche',
-    'rda_prezzi' => 'rda', 'str_dip_sensibili' => 'str_personale', 'str_pagamenti' => 'str_eventi', 'str_hr_autorizza' => 'str_hr',
+    'rda_prezzi' => 'rda', 'str_dip_sensibili' => 'str_personale', 'str_pagamenti' => 'str_eventi', 'str_hr_autorizza' => 'str_hr', 'documenti_pagamenti' => 'documenti_cicli',
     'str_doc_config' => 'str_documenti', 'str_importi' => 'str_contratti', 'app_condividi' => 'documenti',
 ];
 /** Area di ogni sezione nella pagina (ordine delle aree = ordine qui). */
@@ -24,7 +24,7 @@ const FUNZ_AREE = [
     'Rilevazione ore e presenze' => ['rilevazione', 'paghe', 'str_controlroom', 'str_presenze'],
     'Personale' => ['str_personale', 'organigramma', 'str_ferie', 'str_eventi', 'str_selezione', 'str_hr'],
     'Mezzi e attrezzature' => ['str_mezzi_doc', 'str_eventi_mezzi', 'str_gasolio'],
-    'Acquisti e magazzino' => ['acq_anagrafiche', 'rda', 'listini_fornitori', 'contratti_passivi', 'str_magazzino', 'str_documenti'],
+    'Acquisti e magazzino' => ['acq_anagrafiche', 'rda', 'listini_fornitori', 'documenti_cicli', 'contratti_passivi', 'str_magazzino', 'str_documenti'],
     'Contabilità e costi' => ['listini', 'rate', 'analitica', 'prj_analitica', 'str_costi', 'str_tariffe'],
     'Documenti e impostazioni' => ['documenti', 'impostazioni'],
     'App IGSA lavoro (telefono)' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_mezzi', 'app_ferie', 'app_organigramma'],

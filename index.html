@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v216">
+<link rel="stylesheet" href="assets/app.css?v=v217">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -50,7 +50,7 @@
       <div class="gsep">Commerciale</div><button data-prog="facility" data-view="preventivi">Preventivi</button><button data-prog="facility" data-view="prevmodello">Modello del preventivo</button>
       <div class="gsep">Extra</div><button data-prog="facility" data-view="segnalazioni">Segnalazioni</button><button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Acquisti ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="rda">Richieste d'acquisto</button><button data-prog="facility" data-view="lisforn">Listini fornitori</button></div></div>
+      <button data-prog="facility" data-view="rda">Richieste d'acquisto</button><button data-prog="facility" data-view="lisforn">Listini fornitori</button><button data-prog="facility" data-view="documentiacq">Ordini, DDT e fatture</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Rilevazione ore ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="previsto" aria-selected="true">Rilevazione ore</button>
       <div class="gsep">Controllo ore</div><button data-prog="facility" data-view="oredip">Ore dipendenti</button><button data-prog="facility" data-view="ctrlcant">Controllo cantieri</button>
@@ -500,6 +500,7 @@
   <section class="view" id="v-strcantieri"><div class="page"><div id="scaBox"></div></div></section>
   <section class="view" id="v-strpersonale"><div class="page"><div id="spdBox"></div></div></section>
   <section class="view" id="v-strdoc"><div class="page"><div id="mdBox"></div></div></section>
+  <section class="view" id="v-documentiacq"><div class="page"></div></section>
   <section class="view" id="v-strdocconf"><div class="page"><div id="mcBox"></div></div></section>
   <section class="view" id="v-strprog"><div class="page" style="max-width:none"><div id="pgBox"></div></div></section>
   <section class="view" id="v-stranomalie"><div class="page"><div id="anBox"></div></div></section>
@@ -830,6 +831,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v216"></script>
+<script src="assets/app.js?v=v217"></script>
 </body>
 </html>
