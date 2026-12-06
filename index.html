@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v215">
+<link rel="stylesheet" href="assets/app.css?v=v216">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -390,7 +390,7 @@
         <label for="raCli">Cliente di fatturazione<select id="raCli"></select></label>
         <label class="chk" style="flex-direction:row;align-items:center;gap:6px;align-self:end"><input type="checkbox" id="raArr" checked> Includi rate arretrate non fatturate</label>
       </div>
-      <div class="actions" style="margin-left:auto"><button class="btn primary" id="raFatt" disabled>Segna fatturate le selezionate</button><button class="btn" id="raXls">Scarica Excel</button></div>
+      <div class="actions" style="margin-left:auto"><button class="btn primary" id="raFatt" disabled>Genera la fattura delle selezionate</button><button class="btn" id="raXls">Scarica Excel</button></div>
     </div>
     <div class="page" id="raWrap"></div>
   </section>
@@ -795,22 +795,13 @@
     <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="lkNo">Annulla</button><button class="btn primary" type="submit" id="lkOk">Collega</button></div>
   </form>
 </dialog>
-<dialog id="ftDlg">
-  <form id="ftForm" class="frm" style="grid-template-columns:1fr;min-width:320px">
-    <h2 style="margin:0">Segna come fatturato</h2>
-    <p class="note" style="margin:0" id="ftInfo"></p>
-    <label for="ftNum">Numero fattura<input id="ftNum" required maxlength="80"></label>
-    <label for="ftData">Data fattura<input type="date" id="ftData"></label>
-    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="ftNo">Annulla</button><button class="btn primary" type="submit">Segna Fatturato</button></div>
-  </form>
-</dialog>
 <dialog id="raDlg">
   <form id="raForm" class="frm" style="grid-template-columns:1fr;min-width:340px">
-    <h2 style="margin:0">Segna rate fatturate</h2>
+    <h2 style="margin:0">Genera la fattura</h2>
     <p class="note" style="margin:0" id="raInfo"></p>
-    <label for="raNum">Numero fattura<input id="raNum" required maxlength="80"></label>
-    <label for="raData">Data fattura<input type="date" id="raData"></label>
-    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="raNo">Annulla</button><button class="btn primary" type="submit">Segna fatturate</button></div>
+    <p class="note" style="margin:0">Una fattura per il cliente di fatturazione, una riga per rata. Il numero fiscale lo darà Project.</p>
+    <label for="raData">Data della fattura<input type="date" id="raData"></label>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" type="button" id="raNo">Annulla</button><button class="btn primary" type="submit">Genera la fattura</button></div>
   </form>
 </dialog>
 <dialog id="mvDlg">
@@ -839,6 +830,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v215"></script>
+<script src="assets/app.js?v=v216"></script>
 </body>
 </html>

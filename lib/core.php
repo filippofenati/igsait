@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 136;
+const SCHEMA_VERSIONE = 137;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v215';
+const VERSIONE_WEB = 'v216';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -268,7 +268,7 @@ const FUNZIONI = [
     'richieste'             => ['Richieste extra, rendicontazione, Ore extra per cantiere', 'sezione'],
     'rapportini'            => ['Rapportini (PDF, lavoro eseguito)', 'sezione'],
     'rap_fatturabile'       => ['Rapportini: rendere Fatturabile', 'azione'],
-    'rap_fatturato'         => ['Rapportini: segnare Fatturato (numero fattura)', 'azione'],
+    'rap_fatturato'         => ['Rapportini: generare le fatture degli extra (dai rapportini fatturabili) e annullarle', 'azione'],
     'anagrafiche'           => ['Anagrafiche: cantieri, clienti, destinazioni, dipendenti, articoli, budget', 'sezione'],
     'listini'               => ['Contabilità: listini', 'sezione'],
     'rate'                  => ['Contabilità: rate da fatturare', 'sezione'],
@@ -2188,6 +2188,7 @@ require_once __DIR__ . '/funzdiv.php';
 require_once __DIR__ . '/listini.php';
 require_once __DIR__ . '/flussi.php';
 require_once __DIR__ . '/passivo.php';
+require_once __DIR__ . '/fatture.php';
 require_once __DIR__ . '/organigramma.php';
 require_once __DIR__ . '/dbstudio.php';
 require_once __DIR__ . '/prjsync.php';

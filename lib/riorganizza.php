@@ -180,6 +180,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 134) listini_fornitore_doc($pdo, $T);   // v213: listini dei fornitori come documenti LIF con il flusso autorizzativo «listini»; tolte le colonne dei fornitori dalla tabella listini
     if ($v < 135) ev_rp_documenti($pdo, $T);   // v214: RP di prefatturazione come documenti RP con le righe per evento e partecipante; tolti str_rp, str_evento_costi, str_eventi.rp_id e importo
     if ($v < 136) passivo_tabelle($pdo, $T);   // v215: contratti passivi (CP), rate calcolate, fatture del fornitore da rate e RP, pagamento sulla fattura; tolte le colonne di pagamento degli eventi
+    if ($v < 137) fatture_tabelle($pdo, $T);   // v216: fatture FT del Facility da rate ed extra; numeri scritti a mano diventati fatture; tolte le colonne della fattura da rate e rapportini
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

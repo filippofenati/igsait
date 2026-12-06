@@ -889,6 +889,8 @@ case 'rapportini':
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT r.*, q.anno AS qanno, q.numero, q.oggetto, q.importo, q.budget_ore, q.categoria, q.cliente_id, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, (SELECT nome FROM aziende WHERE id = k.azienda_id) AS azienda,
         (SELECT ragione_sociale FROM clienti WHERE id = COALESCE(q.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id)) AS cliente_fatt,
+        (SELECT CONCAT('FT ', h.anno, '/', h.numero, IF(h.riferimento <> '', CONCAT(' · n. ', h.riferimento), '')) FROM md_righe x JOIN md_teste h ON h.id = x.testa_id WHERE x.id = r.md_riga_id) AS fattura,
+        (SELECT h.data FROM md_righe x JOIN md_teste h ON h.id = x.testa_id WHERE x.id = r.md_riga_id) AS fattura_data,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
         (SELECT MIN(DATE(CONCAT(ce.anno,'-',ce.mese,'-',ce.giorno))) FROM collegamenti_extra ce WHERE ce.rapportino_id = r.id) AS dal,
@@ -920,10 +922,10 @@ case 'rapportini':
     foreach ($rows as $r) $out[] = ['rendiconto' => $rend[(int)$r['richiesta_id']] ?? [], 'clienteFatt' => $r['cliente_fatt'] ?? '', 'id' => (int)$r['id'], 'richiestaId' => (int)$r['richiesta_id'], 'numero' => sprintf('%d/%03d', $r['qanno'], $r['numero']), 'oggetto' => $r['oggetto'],
         'categoria' => $r['categoria'], 'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'budgetOre' => $r['budget_ore'] === null ? null : (float)$r['budget_ore'],
         'azienda' => $r['azienda'] ?? '', 'cantiereId' => (int)$r['cantiere_id'], 'cantiere' => $r['cantiere'], 'cliente' => $r['ragione_sociale'], 'clienteId' => (int)$r['cliente_id'], 'destinazione' => $r['destinazione'] ?? '',
-        'stato' => $r['stato'], 'note' => $r['note'], 'riferimentoFattura' => $r['riferimento_fattura'], 'ore' => (float)$r['ore'], 'oreRichiesta' => (float)$r['ore_richiesta'],
-        'dataChiusura' => $r['data_chiusura'] ?? '', 'dal' => $r['dal'], 'al' => $r['al'], 'nCelle' => (int)$r['n_celle'], 'manuale' => (int)$r['manuale'], 'eseguitoIl' => $r['eseguito_il'], 'eseguitoDa' => $r['eseguito_da'], 'fatturatoIl' => $r['fatturato_il'],
-        'fatturatoDa' => $r['fatturato_da'], 'creato' => $r['creato'], 'creatoDa' => $r['creato_da'], 'allegati' => $all[(int)$r['id']] ?? [], 'celle' => $celle[(int)$r['id']] ?? [],
-        'numeroFattura' => $r['riferimento_fattura'], 'dataFattura' => $r['data_fattura'], 'fattRichiestaIl' => $r['fatt_richiesta_il'], 'fattRichiestaDa' => $r['fatt_richiesta_da'], 'fattRichiestaA' => $r['fatt_richiesta_a'],
+        'stato' => $r['stato'], 'note' => $r['note'], 'ore' => (float)$r['ore'], 'oreRichiesta' => (float)$r['ore_richiesta'],
+        'dataChiusura' => $r['data_chiusura'] ?? '', 'dal' => $r['dal'], 'al' => $r['al'], 'nCelle' => (int)$r['n_celle'], 'manuale' => (int)$r['manuale'], 'eseguitoIl' => $r['eseguito_il'], 'eseguitoDa' => $r['eseguito_da'],
+        'fattura' => $r['fattura'] ?? '', 'fatturaData' => $r['fattura_data'] ?? '', 'creato' => $r['creato'], 'creatoDa' => $r['creato_da'], 'allegati' => $all[(int)$r['id']] ?? [], 'celle' => $celle[(int)$r['id']] ?? [],
+        'valore' => $r['stato'] === 'fatturabile' ? ext_valore((int)$r['richiesta_id']) : null, 'fattRichiestaIl' => $r['fatt_richiesta_il'], 'fattRichiestaDa' => $r['fatt_richiesta_da'], 'fattRichiestaA' => $r['fatt_richiesta_a'],
         'allegatiRichiesta' => array_map('allegato_json', array_values(array_filter(allegati_di('richiesta', (int)$r['richiesta_id']), fn($a) => (int)$a['in_fatturazione'] === 1)))];
     json_out(['rapportini' => $out]);
 
@@ -983,6 +985,38 @@ case 'celle_scollega':
     registra('ore_scollegate', count($celle) . " celle ({$c['nome']})");
     json_out(['ok' => true]);
 
+case 'extra_fattura':
+    // v216: fatture degli extra (sempre a parte dalle rate): per i rapportini fatturabili scelti, una fattura FT per cliente di fatturazione, una riga per richiesta extra
+    // (valore delle righe rendicontate o importo della richiesta, meno quanto già fatturato); i rapportini diventano «fatturati»
+    $u = richiedi_perm('rapportini', 'L'); if (!puo($u, 'rap_fatturato', 'M')) errore('Non hai il permesso di fatturare gli extra.', 403);
+    $in = input(); $data = data_iso($in['data'] ?? '', 'data della fattura') ?: gmdate('Y-m-d'); $az = AZ();
+    $P = []; foreach (array_unique(array_map('intval', (array)($in['ids'] ?? []))) as $rid) { $r = rapportino_visibile($u, $rid); if ($r['stato'] !== 'fatturabile') errore("Il rapportino $rid non è fatturabile."); $P[] = $r; }
+    if (!$P) errore('Scegli i rapportini fatturabili.');
+    $G = [];
+    foreach ($P as $r) {
+        $q = db()->query("SELECT q.id, q.cliente_fatt_id, h.anno, h.numero, h.oggetto, h.cliente_id, h.cantiere_id, k.cliente_fatt_id kcf, k.cliente_id kc FROM richieste_extra q JOIN md_teste h ON h.id = q.testa_id LEFT JOIN cantieri k ON k.id = h.cantiere_id WHERE q.id = " . (int)$r['richiesta_id'])->fetch();
+        $cli = (int)($q['cliente_fatt_id'] ?: ($q['kcf'] ?: ($q['kc'] ?: $q['cliente_id']))); if (!$cli) errore("La richiesta {$q['anno']}/{$q['numero']} non ha il cliente di fatturazione.");
+        $G[$cli][(int)$q['id']]['q'] = $q; $G[$cli][(int)$q['id']]['rap'][] = (int)$r['id'];
+    }
+    $pdo = db(); $pdo->beginTransaction(); $fatte = [];
+    foreach ($G as $cli => $Q) {
+        $R = [];
+        foreach ($Q as $qid => $x) { $v = ext_valore($qid); if ($v === null) errore("La richiesta {$x['q']['anno']}/{$x['q']['numero']} non ha importo né righe rendicontate: completale prima di fatturare.");
+            $R[] = ['descrizione' => mb_substr("Richiesta extra {$x['q']['anno']}/{$x['q']['numero']} · {$x['q']['oggetto']}", 0, 255), 'um' => '', 'quantita' => 1, 'prezzo' => round($v - ext_fatturato($qid), 2), 'cantiere_id' => $x['q']['cantiere_id'], 'note' => 'Rapportini ' . implode(', ', $x['rap'])]; }
+        [$ft, $ids] = ft_crea($az, (int)$cli, $data, $R, 'Fattura degli extra', $u['username']);
+        $i = 0; foreach ($Q as $x) { foreach ($x['rap'] as $rid) { $pdo->exec("UPDATE rapportini SET md_riga_id = {$ids[$i]} WHERE id = $rid"); gen_scrivi('rapportino', $rid, ['stato' => 'fatturato'], $u['username']); } $i++; }
+        $n = $pdo->query("SELECT anno, numero FROM md_teste WHERE id = $ft")->fetch(); $fatte[] = "FT {$n['anno']}/{$n['numero']}";
+    }
+    $pdo->commit(); registra('extra_fattura', implode(', ', $fatte) . ' (' . count($P) . ' rapportini)'); json_out(['ok' => true, 'fatture' => $fatte]);
+
+case 'extra_annulla':
+    // v216: toglie la richiesta extra dalla fattura (riga) e riporta i suoi rapportini a «fatturabile»
+    $u = richiedi_perm('rapportini', 'L'); if (!puo($u, 'rap_fatturato', 'M')) errore('Non hai il permesso di fatturare gli extra.', 403);
+    $r = rapportino_visibile($u, (int)(input()['id'] ?? 0)); if (!$r['md_riga_id']) errore('Il rapportino non è in una fattura.');
+    $pdo = db(); $pdo->beginTransaction(); $riga = (int)$r['md_riga_id'];
+    foreach ($pdo->query("SELECT id FROM rapportini WHERE md_riga_id = $riga")->fetchAll(PDO::FETCH_COLUMN) as $rid) gen_scrivi('rapportino', (int)$rid, ['stato' => 'fatturabile'], $u['username']);
+    ft_togli_riga($riga); $pdo->commit(); registra('extra_annulla', "rapportino {$r['id']}"); json_out(['ok' => true]);
+
 case 'rapportino_stato':
     $u = richiedi_perm('rapportini', 'L');
     $in = input();
@@ -993,34 +1027,26 @@ case 'rapportino_stato':
     $ammesse = [
         'in_corso>eseguito' => 'rapportini', 'eseguito>in_corso' => 'rapportini',
         'eseguito>fatturabile' => 'rap_fatturabile', 'fatturabile>eseguito' => 'rap_fatturabile',
-        'fatturabile>fatturato' => 'rap_fatturato', 'fatturato>fatturabile' => 'rap_fatturato',
-        'fatturato>fatturato' => 'rap_fatturato',                                               // correzione numero/data fattura
+        // v216: «fatturato» solo generando la fattura extra (Rapportini → Genera fatture extra) e si toglie annullandola
     ];
     $chi = $ammesse["$da>$nuovo"] ?? null;
     if ($chi === null) errore('Passaggio di stato non consentito.');
     if ($r['segnalazione_id'] && !in_array($nuovo, ['in_corso', 'eseguito'], true)) errore('Le ore di una segnalazione non si fatturano: se è a carico del cliente crea la richiesta extra collegata.');
-    if (!puo($u, $chi, 'M')) errore($nuovo === 'fatturato' || $da === 'fatturato' ? 'Non hai il permesso di segnare i rapportini come fatturati.'
-        : ($nuovo === 'fatturabile' || $da === 'fatturabile' ? 'Non hai il permesso di rendere fatturabile un rapportino.' : 'Hai accesso ai rapportini in sola lettura.'), 403);
+    if (!puo($u, $chi, 'M')) errore($nuovo === 'fatturabile' || $da === 'fatturabile' ? 'Non hai il permesso di rendere fatturabile un rapportino.' : 'Hai accesso ai rapportini in sola lettura.', 403);
     if ($nuovo === 'eseguito' && $da === 'in_corso') {
         $st = db()->prepare("SELECT COUNT(*) n FROM allegati WHERE tipo = 'rapportino' AND ref_id = ?");
         $st->execute([$r['id']]);
         if ((int)$st->fetch()['n'] === 0) errore('Carica prima almeno un PDF del rapportino di lavoro.');
     }
-    $num = testo($in['numeroFattura'] ?? $r['riferimento_fattura'], 80, false, 'Numero fattura');
-    $dataF = array_key_exists('dataFattura', $in) ? data_iso($in['dataFattura'], 'data fattura') : $r['data_fattura'];
-    if ($nuovo === 'fatturato' && $num === '') errore('Indica il numero della fattura.');
-    $set = 'riferimento_fattura = ?, data_fattura = ?';
-    $par = [$nuovo === 'fatturato' ? $num : '', $nuovo === 'fatturato' ? $dataF : null];
+    $set = 'id = id'; $par = [];
     gen_scrivi('rapportino', (int)$r['id'], ['stato' => $nuovo], $u['username']);
     if ($nuovo === 'eseguito' && $da === 'in_corso') { $set .= ', eseguito_il = UTC_TIMESTAMP(), eseguito_da = ?'; $par[] = $u['username']; }
     if ($nuovo === 'in_corso') { $set .= ", eseguito_il = NULL, eseguito_da = ''"; }
-    if ($nuovo === 'fatturato' && $da !== 'fatturato') { $set .= ', fatturato_il = UTC_TIMESTAMP(), fatturato_da = ?'; $par[] = $u['username']; }
-    if ($nuovo !== 'fatturato') { $set .= ", fatturato_il = NULL, fatturato_da = ''"; }
     if ($nuovo === 'fatturabile' && $da === 'eseguito') { $set .= ', fatt_richiesta_il = UTC_TIMESTAMP(), fatt_richiesta_da = ?'; $par[] = $u['username']; }
     if ($nuovo === 'eseguito' && $da === 'fatturabile') { $set .= ", fatt_richiesta_il = NULL, fatt_richiesta_da = '', fatt_richiesta_a = ''"; }
     $par[] = $r['id'];
     db()->prepare("UPDATE rapportini SET $set WHERE id = ?")->execute($par);
-    registra('rapportino_' . $nuovo, "rapportino {$r['id']}" . ($nuovo === 'fatturato' ? " fattura $num" : ''));
+    registra('rapportino_' . $nuovo, "rapportino {$r['id']}");
     json_out(['ok' => true]);
 
 case 'rapportino_chiusura':
@@ -1882,7 +1908,7 @@ case 'rate':
     $ym = $y * 12 + $m - 1;
     $arr = !empty($_GET['arretrate']);
     $fatte = [];
-    foreach (db()->query('SELECT * FROM rate_fatturazione WHERE azienda_id = ' . AZ()) as $r) $fatte[$r['canone_id'] . '|' . $r['periodo_dal']] = $r;
+    foreach (db()->query(RATA_SQL . ' WHERE r.azienda_id = ' . AZ()) as $r) $fatte[$r['canone_id'] . '|' . $r['periodo_dal']] = $r;   // v216: con la riga e la fattura
     $out = [];
     // una serie di rate per ogni canone (sullo stesso cantiere possono essercene più di uno, es. dopo un rinnovo)
     foreach (db()->query(sql_canoni_rate() . ' AND k.azienda_id = ' . AZ()) as $k) {
@@ -1893,33 +1919,31 @@ case 'rate':
             $calc = $r['calcolo']; unset($r['calcolo']);
             $out[] = $r + ['aziendaId' => (int)($f['azienda_id'] ?? $k['azienda_id'] ?? 0), 'azienda' => $f ? nome_azienda($f['azienda_id']) : ($k['azienda'] ?? ''), 'canoneId' => (int)$k['canone_id'], 'canoneDesc' => $k['canone_desc'], 'cantiereId' => (int)$k['id'], 'cantiere' => $k['nome'], 'codiceProject' => $k['codice_project'] ?? '', 'cliente' => $k['cliente'], 'clienteFattId' => (int)$k['cf_id'],
                 'clienteFatt' => $k['cliente_fatt'], 'destinazione' => $k['destinazione'] ?? '', 'frequenza' => $k['frequenza'], 'fatturazione' => $k['fatturazione'], 'arretrata' => $prec,
-                'rataId' => $f ? (int)$f['id'] : 0, 'importoFatturato' => $f ? (float)$f['importo'] : null, 'numeroFattura' => $f['numero_fattura'] ?? '', 'dataFattura' => $f['data_fattura'] ?? '',
+                'rataId' => $f ? (int)$f['id'] : 0, 'importoFatturato' => $f ? (float)$f['importo'] : null, 'fattura' => $f ? rata_fattura_txt($f) : '', 'fatturaId' => (int)($f['fid'] ?? 0),
                 'fatturataDa' => $f['creato_da'] ?? '', 'contrattoId' => (int)($k['contr_id'] ?? 0), 'contratto' => $k['contr_prot'] ?? '',
                 'calcolo' => $f ? (json_decode((string)($f['calcolo'] ?? ''), true) ?: []) : $calc];
         }
     }
     // rate già segnate per questo mese il cui cantiere non ha più canone (per non perderle di vista)
-    $st = db()->prepare('SELECT r.*, k.nome, c.ragione_sociale FROM rate_fatturazione r JOIN v_cantieri_facility k ON k.id = r.cantiere_id JOIN clienti c ON c.id = COALESCE(r.cliente_fatt_id, k.cliente_id) WHERE r.anno = ? AND r.mese = ? AND r.azienda_id = ?');
+    $st = db()->prepare(str_replace(' FROM rate_fatturazione r ', ', k.nome, c.ragione_sociale FROM rate_fatturazione r ', RATA_SQL) . ' JOIN v_cantieri_facility k ON k.id = r.cantiere_id JOIN clienti c ON c.id = COALESCE(r.cliente_fatt_id, k.cliente_id) WHERE r.anno = ? AND r.mese = ? AND r.azienda_id = ?');
     $st->execute([$y, $m, AZ()]);
     $giaIn = array_flip(array_map(fn($o) => $o['rataId'], $out));
     foreach ($st as $f) if (!isset($giaIn[(int)$f['id']])) $out[] = ['aziendaId' => (int)($f['azienda_id'] ?? 0), 'azienda' => nome_azienda($f['azienda_id']), 'dal' => $f['periodo_dal'], 'al' => $f['periodo_al'], 'anno' => (int)$f['anno'], 'mese' => (int)$f['mese'], 'mesi' => (int)$f['mesi'],
         'canone' => (float)$f['canone'], 'importo' => (float)$f['importo'], 'canoneId' => (int)($f['canone_id'] ?? 0), 'canoneDesc' => '', 'cantiereId' => (int)$f['cantiere_id'], 'cantiere' => $f['nome'], 'codiceProject' => '', 'cliente' => $f['ragione_sociale'],
         'clienteFattId' => (int)$f['cliente_fatt_id'], 'clienteFatt' => $f['ragione_sociale'], 'destinazione' => '', 'frequenza' => '', 'fatturazione' => '', 'arretrata' => false, 'rataId' => (int)$f['id'],
-        'importoFatturato' => (float)$f['importo'], 'numeroFattura' => $f['numero_fattura'], 'dataFattura' => $f['data_fattura'] ?? '', 'fatturataDa' => $f['creato_da'],
+        'importoFatturato' => (float)$f['importo'], 'fattura' => rata_fattura_txt($f), 'fatturaId' => (int)$f['fid'], 'fatturataDa' => $f['creato_da'],
         'dalEff' => $f['periodo_dal'], 'alEff' => $f['periodo_al'], 'contrattoId' => (int)($f['contratto_id'] ?? 0), 'contratto' => '', 'calcolo' => json_decode((string)($f['calcolo'] ?? ''), true) ?: []];
     usort($out, fn($a, $b) => [$a['azienda'], $a['clienteFatt'], $a['contratto'], $a['cantiere'], $a['dal']] <=> [$b['azienda'], $b['clienteFatt'], $b['contratto'], $b['cantiere'], $b['dal']]);
     json_out(['rate' => $out]);
 
 case 'rate_fattura':
+    // v216: genera la fattura (documento FT) con le rate scelte, di un solo cliente di fatturazione: una riga per rata; il numero fiscale lo darà Project
     $u = richiedi_perm('rate', 'M');
-    $in = input();
-    $num = testo($in['numero'] ?? '', 80, true, 'Numero fattura');
-    $data = data_iso($in['data'] ?? '', 'data fattura');
+    $in = input(); $data = data_iso($in['data'] ?? '', 'data della fattura') ?: gmdate('Y-m-d');
     $L = $in['rate'] ?? [];
     if (!is_array($L) || !$L) errore('Seleziona almeno una rata.');
-    $pdo = db();
-    $pdo->beginTransaction();
-    $n = 0; $clientiF = [];
+    $pdo = db(); $pdo->beginTransaction();
+    $clientiF = []; $R = []; $X = [];
     foreach ($L as $x) {
         $st = $pdo->prepare(sql_canoni_rate() . ' AND cn.id = ? AND k.azienda_id = ?');
         $st->execute([(int)($x['canoneId'] ?? 0), AZ()]);
@@ -1931,22 +1955,27 @@ case 'rate_fattura':
         $dYm = (int)substr((string)($x['dal'] ?? ''), 0, 4) * 12 + (int)substr((string)($x['dal'] ?? ''), 5, 2) - 1;
         foreach (rate_cantiere($k, $dYm, $dYm + 24, true) as $r) if ($r['dal'] === ($x['dal'] ?? '')) { $rata = $r; break; }
         if (!$rata) errore("La rata del cantiere {$k['nome']} non corrisponde più all'anagrafica: ricarica la pagina.");
+        if ($pdo->query('SELECT 1 FROM rate_fatturazione WHERE canone_id = ' . (int)$k['canone_id'] . ' AND periodo_dal = ' . $pdo->quote($rata['dal']))->fetchColumn()) errore("La rata del cantiere {$k['nome']} dal " . date('d/m/Y', strtotime($rata['dal'])) . ' è già fatturata.');
         $imp = numero_o_null($x['importo'] ?? $rata['importo'], 'Importo', 99999999) ?? $rata['importo'];
-        $pdo->prepare('INSERT INTO rate_fatturazione (canone_id, cantiere_id, periodo_dal, periodo_al, anno, mese, mesi, canone, importo, cliente_fatt_id, azienda_id, numero_fattura, data_fattura, creato_da, calcolo, contratto_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([$k['canone_id'], $k['id'], $rata['dal'], $rata['al'], $rata['anno'], $rata['mese'], $rata['mesi'], $rata['canone'], $imp, $k['cf_id'], $k['azienda_id'], $num, $data, $u['username'],
-                $rata['calcolo'] ? json_encode($rata['calcolo'], JSON_UNESCAPED_UNICODE) : null, $k['contr_id'] ?: null]);
-        $n++;
+        $R[] = ['descrizione' => mb_substr('Canone ' . $k['nome'] . ($k['canone_desc'] ? ' (' . $k['canone_desc'] . ')' : '') . ' · ' . date('d/m/Y', strtotime($rata['dal'])) . '–' . date('d/m/Y', strtotime($rata['al'])), 0, 255),
+            'um' => '', 'quantita' => 1, 'prezzo' => $imp, 'cantiere_id' => (int)$k['id'], 'data_inizio' => $rata['dal'], 'data_fine' => $rata['al'], 'note' => ''];
+        $X[] = [$k, $rata];
     }
+    [$ft, $ids] = ft_crea(AZ(), (int)array_key_first($clientiF), $data, $R, 'Fattura delle rate dei canoni', $u['username']);
+    $ins = $pdo->prepare('INSERT INTO rate_fatturazione (canone_id, cantiere_id, periodo_dal, periodo_al, anno, mese, mesi, canone, cliente_fatt_id, azienda_id, creato_da, calcolo, contratto_id, md_riga_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    foreach ($X as $i => [$k, $rata]) $ins->execute([$k['canone_id'], $k['id'], $rata['dal'], $rata['al'], $rata['anno'], $rata['mese'], $rata['mesi'], $rata['canone'], $k['cf_id'], $k['azienda_id'], $u['username'],
+        $rata['calcolo'] ? json_encode($rata['calcolo'], JSON_UNESCAPED_UNICODE) : null, $k['contr_id'] ?: null, $ids[$i]]);
     $pdo->commit();
-    registra('rate_fatturate', "$n rate fattura $num");
-    json_out(['ok' => true, 'n' => $n]);
+    $n = db()->query("SELECT anno, numero FROM md_teste WHERE id = $ft")->fetch();
+    registra('rate_fatturate', count($X) . " rate fattura FT {$n['anno']}/{$n['numero']}");
+    json_out(['ok' => true, 'n' => count($X), 'id' => $ft, 'numero' => "FT {$n['anno']}/{$n['numero']}"]);
 
 case 'rata_annulla':
+    // v216: toglie la rata dalla sua fattura (la fattura vuota si elimina)
     richiedi_perm('rate', 'M');
     $id = (int)(input()['id'] ?? 0);
     della_azienda('rate_fatturazione', $id, 'Rata');
-    db()->prepare('DELETE FROM rate_fatturazione WHERE id = ?')->execute([$id]);
+    $pdo = db(); $pdo->beginTransaction(); ft_togli_riga((int)$pdo->query("SELECT md_riga_id FROM rate_fatturazione WHERE id = $id")->fetchColumn()); $pdo->prepare('DELETE FROM rate_fatturazione WHERE id = ?')->execute([$id]); $pdo->commit();
     registra('rata_annulla', (string)$id);
     json_out(['ok' => true]);
 

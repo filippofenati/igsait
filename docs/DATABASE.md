@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 136** (213 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 137** (213 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -936,6 +936,7 @@ erDiagram
     divisioni ||--o{ listini : "divisione_id"
     listini ||--o{ listino_righe : "listino_id"
     listini ||--o{ richiesta_righe : "listino_id"
+    md_righe ||--o{ rapportini : "md_riga_id"
     md_teste ||--o{ preventivi : "testa_id"
     md_teste ||--o{ rapportini : "testa_id"
     md_teste ||--o{ richieste_extra : "testa_id"
@@ -1040,22 +1041,19 @@ Rapportini di intervento delle richieste extra o segnalazioni.
 | `id` | int(11) |  | \\N | **PK** auto |
 | `testa_id` | int(11) |  | \\N | → `md_teste.id` |
 | `richiesta_id` | int(11) | sì | NULL | → `richieste_extra.id` |
-| `riferimento_fattura` | varchar(80) |  | '' |  |
 | `eseguito_il` | datetime | sì | NULL |  |
 | `eseguito_da` | varchar(60) |  | '' |  |
-| `fatturato_il` | datetime | sì | NULL |  |
-| `fatturato_da` | varchar(60) |  | '' |  |
 | `fatt_richiesta_il` | datetime | sì | NULL |  |
 | `fatt_richiesta_da` | varchar(60) |  | '' |  |
 | `fatt_richiesta_a` | varchar(255) |  | '' |  |
-| `data_fattura` | date | sì | NULL |  |
 | `manuale` | tinyint(1) |  | 0 |  |
 | `data_chiusura` | date | sì | NULL |  |
 | `segnalazione_id` | int(11) | sì | NULL | → `segnalazioni.id` |
+| `md_riga_id` | int(11) | sì | NULL | → `md_righe.id` |
 
 Univoci: `(testa_id)`
 
-Relazioni: `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: restrict); `segnalazione_id` → `segnalazioni` (vincolo FK, alla cancellazione: restrict); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
+Relazioni: `md_riga_id` → `md_righe` (vincolo FK, alla cancellazione: set null); `richiesta_id` → `richieste_extra` (vincolo FK, alla cancellazione: restrict); `segnalazione_id` → `segnalazioni` (vincolo FK, alla cancellazione: restrict); `testa_id` → `md_teste` (vincolo FK, alla cancellazione: cascade)
 
 ### `collegamenti_extra`
 
@@ -1262,6 +1260,7 @@ erDiagram
     contratti ||--o{ rate_fatturazione : "contratto_id"
     destinazioni ||--o{ movimenti_analitici : "destinazione_id"
     dipendenti ||--o{ movimenti_analitici : "dipendente_id"
+    md_righe ||--o{ rate_fatturazione : "md_riga_id"
     piano_conti ||--o{ movimenti_analitici : "conto_id"
     piano_conti ||--o{ prj_vds_map : "conto_id"
     prj_import_excel ||--o{ prj_analitica : "import_id (logica)"
@@ -1282,10 +1281,7 @@ Rate di canone segnate come fatturate (periodo, importo, numero e data fattura, 
 | `mese` | tinyint(4) |  | \\N |  |
 | `mesi` | tinyint(4) |  | \\N |  |
 | `canone` | decimal(12,2) |  | \\N |  |
-| `importo` | decimal(12,2) |  | \\N |  |
 | `cliente_fatt_id` | int(11) | sì | NULL | → `clienti.id` |
-| `numero_fattura` | varchar(80) |  | '' |  |
-| `data_fattura` | date | sì | NULL |  |
 | `note` | varchar(255) |  | '' |  |
 | `creato` | datetime |  | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
@@ -1293,10 +1289,11 @@ Rate di canone segnate come fatturate (periodo, importo, numero e data fattura, 
 | `canone_id` | int(11) | sì | NULL | → `canoni.id` |
 | `calcolo` | text | sì | NULL |  |
 | `contratto_id` | int(11) | sì | NULL | → `contratti.id` |
+| `md_riga_id` | int(11) | sì | NULL | → `md_righe.id` |
 
-Univoci: `(canone_id, periodo_dal)`
+Univoci: `(canone_id, periodo_dal)`; `(md_riga_id)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `canone_id` → `canoni` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: no action); `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `contratto_id` → `contratti` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `canone_id` → `canoni` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: no action); `cliente_fatt_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `contratto_id` → `contratti` (vincolo FK, alla cancellazione: restrict); `md_riga_id` → `md_righe` (vincolo FK, alla cancellazione: cascade)
 
 ### `movimenti_analitici`
 

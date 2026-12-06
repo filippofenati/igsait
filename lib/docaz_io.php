@@ -174,7 +174,7 @@ function docaz_ind_io031(int $az): array
     $R = []; foreach (docaz_righe("SELECT tipologia, COUNT(DISTINCT id) n FROM v_cantieri_facility WHERE azienda_id = $az GROUP BY tipologia") as $r) $R[] = $r['tipologia'] . ' ' . $r['n'];
     return [['Cantieri Facility per tipologia', $R ? implode(', ', $R) : '—'],
         ['Canoni attivi oggi', docaz_fmt(docaz_n("SELECT COUNT(*) FROM canoni n JOIN cantieri k ON k.id = n.cantiere_id WHERE k.azienda_id = $az AND (n.inizio IS NULL OR n.inizio <= CURDATE()) AND (n.fine IS NULL OR n.fine >= CURDATE())"))],
-        ['Rate dell\'anno in corso ancora senza fattura', docaz_fmt(docaz_n("SELECT COUNT(*) FROM rate_fatturazione WHERE azienda_id = $az AND anno = YEAR(CURDATE()) AND (numero_fattura IS NULL OR numero_fattura = '')"))]];
+        ['Rate dell\'anno in corso fatturate senza numero fiscale (da registrare in Project)', docaz_fmt(docaz_n("SELECT COUNT(*) FROM rate_fatturazione r JOIN md_righe x ON x.id = r.md_riga_id JOIN md_teste h ON h.id = x.testa_id WHERE r.azienda_id = $az AND r.anno = YEAR(CURDATE()) AND h.riferimento = ''"))]];
 }
 function docaz_ind_io032(int $az): array
 {

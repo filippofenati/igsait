@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v216 — 06/12/2026 — Facility: fatture vere dalle rate e dagli extra (rilascio 4a)
+
+Richiesta di Filippo: nel Facility togliere l'indicazione della fattura nelle rate generate e inserire la fatturazione vera e propria dalle rate; lo stesso per gli extra (non si segna più la fattura ma si genera), sempre in fattura a parte; cancellare ciò che diventa obsoleto.
+
+- **Rate** (Contabilità → Rate da fatturare): si scelgono le rate di un cliente di fatturazione e «Genera la fattura»: nasce la fattura (documento FT, una riga per rata con cantiere e periodo). Il numero è quello interno; il numero fiscale lo darà Project. «Togli dalla fattura» rimette la rata tra quelle da fatturare (la fattura vuota si elimina). Una rata non si fattura due volte.
+- **Extra** (Rapportini): sui rapportini fatturabili si spunta «in fattura» e «Genera le fatture degli extra»: una fattura per cliente di fatturazione, **separata dalle rate**, con una riga per richiesta extra (valore delle righe rendicontate o importo della richiesta, meno quanto già fatturato). I rapportini diventano «Fatturato» con il numero della fattura; «Togli dalla fattura degli extra» li riporta a «Fatturabile». Non si segna più «fatturato» a mano.
+- Permesso «Rapportini: generare le fatture degli extra» (prima «segnare Fatturato»).
+- **Dati di prima:** i numeri di fattura scritti su rate e rapportini sono diventati fatture (una per azienda, cliente, numero e data) con il numero di prima come riferimento fiscale.
+- **Tolti** dal programma e dal database: numero, data e importo della fattura sulle rate (l'importo sta nella riga della fattura), numero, data, «fatturato il/da» sui rapportini, la finestra «Segna come fatturato» e quella con il numero della fattura delle rate. Copia di sicurezza cifrata.
+
+Database: schema 137. Provato in locale: fattura da tre rate, rata già fatturata, togliere una rata, fattura extra da due rapportini con il valore rendicontato, passaggio a fatturato a mano rifiutato, togliere un extra; migrazione dei numeri di prima simulata e verificata. Dati di prova tolti. In produzione: controlli integrità invariati (105).
+
 ## v215 — 06/12/2026 — Contratti passivi, rate da fatturare, fatture del fornitore e pagamenti (rilascio 3)
 
 Richiesta di Filippo: introdurre i contratti passivi (solo Strade) con il processo autorizzativo, testata e righe con VdS e centro di costo di Project, periodo, canone e frequenza; dai contratti si generano le fatture passive (rate come nei contratti attivi del Facility); il pagamento sta sulla fattura del fornitore.

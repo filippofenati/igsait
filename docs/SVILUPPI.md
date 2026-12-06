@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v216 — 06/12/2026 — Facility: fatture FT da rate ed extra (schema 137)
+- Nuovo `lib/fatture.php`: `ft_tipo`, `ft_div_facility`, `ft_crea` (FT confermata, divisione Facility), `ft_togli_riga`, `ext_valore`, `ext_fatturato`, `RATA_SQL`, `rata_fattura_txt`; migrazione `fatture_tabelle` (`rate_fatturazione.md_riga_id` UNIQUE FK CASCADE, `rapportini.md_riga_id` FK SET NULL; rate e rapportini con numero → FT; DROP di `rate_fatturazione.numero_fattura/data_fattura/importo` e `rapportini.riferimento_fattura/data_fattura/fatturato_il/fatturato_da`; vista `v_rapportini` ricreata; archivio cifrato `fatture_facility_v216.json`).
+- API: `rate` con la fattura della rata; `rate_fattura` genera la FT (un cliente, controllo rata già fatturata); `rata_annulla` toglie la riga; nuovi `extra_fattura`, `extra_annulla`; `rapportino_stato` senza i passaggi a/da «fatturato»; rapportini con `fattura`, `fatturaData`, `valore`.
+- JS/HTML: finestra delle rate senza numero; tolta la finestra `ftDlg`; «in fattura» e «Genera le fatture degli extra» nei rapportini. `docaz_io`: indicatore delle rate fatturate senza numero fiscale.
+- `lib/core.php`: SCHEMA_VERSIONE 137, VERSIONE_WEB v216.
+
 ### v215 — 06/12/2026 — Contratti passivi (CP), rate calcolate, fatture del fornitore da rate e RP, pagamento sulla fattura (schema 136)
 - Nuovo `lib/passivo.php`: `passivo_tabelle` (`md_righe`: voce_spesa_id, centro_costo_id, pdc_id, data_inizio, data_fine, frequenza, anticipata con FK e CHECK; `md_teste`: pag_richiesto, pag_richiesto_da, pagato_il, pagato_da; FF evadibile da RP e CP; eventi pagati → FF pagate per RP; DROP delle colonne di pagamento di `str_eventi`), `cp_tipo`, `cp_valore`, `cp_periodi`, `cp_rate`, `ev_pagamenti`.
 - Flusso `contratti_passivi` in `FLUSSI_DOC` (soglie su `cp_valore`); permesso `contratti_passivi` (Strade). API `cpa_dati`, `cpa_contratto`, `cpa_salva` (righe aggiornate per id, fatturate non eliminabili), `cpa_approva`, `cpa_elimina`, `cpa_rate`, `cpa_fattura`; `md_pagamento` (richiedi, pagata, non_pagata); tolti `str_corsi_richiedi_pagamento` e `str_corsi_pagato`; `ev_elenco` con il pagamento da `ev_pagamenti`.
@@ -1469,6 +1475,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v213 | 06/12/2026 | 134 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/flussi.php, lib/funzdiv.php, lib/listini.php, lib/motore_doc.php, lib/riorganizza.php, lib/strade.php |
 | v214 | 06/12/2026 | 135 | api.php, assets/app.js, index.html, lib/core.php, lib/eventi.php, lib/motore_doc.php, lib/riorganizza.php, lib/vincoli.php |
 | v215 | 06/12/2026 | 136 | api.php, assets/app.js, index.html, lib/core.php, lib/flussi.php, lib/funzdiv.php, lib/motore_doc.php, lib/passivo.php, lib/riorganizza.php |
+| v216 | 06/12/2026 | 137 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_io.php, lib/fatture.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

@@ -1965,9 +1965,9 @@ function renderRapportini(){
       <td>${r.nCelle?`${esc(itDate(r.dal))}${r.al&&r.al!==r.dal?" – "+esc(itDate(r.al)):""}`:`<span class="pill senzaore">senza ore</span><br><span class="note">creato ${esc(itDate(String(r.creato).slice(0,10)))}</span>`}</td><td class="num"><b>${esc(ore(r.ore)||"0 h")}</b></td>
       <td class="num${r.budgetOre!=null&&r.oreRichiesta>r.budgetOre+0.005?" over":""}">${esc(ore(r.oreRichiesta))}${r.budgetOre!=null?" / "+esc(ore(r.budgetOre)):""}</td><td class="num">${esc(eur(r.importo))}</td>
       <td>${r.allegati.map(a=>`<a href="${urlAll(a.id)}" target="_blank" rel="noopener" title="${esc(a.nome)}" data-noopen="1">PDF</a>`).join(" ")||`<span class="note">—</span>`}</td>
-      <td>${r.dataChiusura?esc(itDate(r.dataChiusura)):`<span class="note">—</span>`}</td><td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td>${esc(r.numeroFattura)}${r.dataFattura?`<br><span class="note">${esc(itDate(r.dataFattura))}</span>`:""}</td>
-      <td data-noopen="1" style="white-space:nowrap">${fat&&r.stato==="eseguito"?`<button class="btn small primary" data-rapst="fatturabile" data-rid2="${r.id}">Segna fatturabile</button>`:""}${puoFatturare()&&r.stato==="fatturabile"?`<button class="btn small primary" data-fatt="${r.id}">Segna fatturato</button>`:""}</td></tr>`).join("")}
-    </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat||puoFatturare()?"":" · consultazione: non hai i permessi per fatturabile/fatturato"}</td><td class="num">${esc(ore(tO))}</td><td colspan="6"></td></tr></tfoot></table></div>`
+      <td>${r.dataChiusura?esc(itDate(r.dataChiusura)):`<span class="note">—</span>`}</td><td><span class="rs rs-${r.stato}">${STATI_RAP[r.stato]}</span></td><td>${esc(r.fattura)}${r.fatturaData?`<br><span class="note">${esc(itDate(r.fatturaData))}</span>`:""}</td>
+      <td data-noopen="1" style="white-space:nowrap">${fat&&r.stato==="eseguito"?`<button class="btn small primary" data-rapst="fatturabile" data-rid2="${r.id}">Segna fatturabile</button>`:""}${puoFatturare()&&r.stato==="fatturabile"?`<label class="chk" style="flex-direction:row" title="Da mettere nella fattura degli extra"><input type="checkbox" data-rapft="${r.id}" ${(S.rapFt||new Set()).has(r.id)?"checked":""}> in fattura</label>`:""}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td colspan="4">${L.length} ${L.length===1?"rapportino":"rapportini"}${fat||puoFatturare()?"":" · consultazione: non hai i permessi per fatturabile/fatturato"}${puoFatturare()&&L.some(r=>r.stato==="fatturabile")?` <button class="btn small primary" type="button" id="rFattExtra" data-noopen="1">Genera le fatture degli extra (${(S.rapFt||new Set()).size} rapportini)</button>`:""}</td><td class="num">${esc(ore(tO))}</td><td colspan="6"></td></tr></tfoot></table></div>`
     :`<div class="empty">${S.rapportini.length?"Nessun rapportino con i filtri scelti.":"Nessun rapportino. Si creano dalla Rilevazione ore, collegando le ore dei cantieri extra a una richiesta."}</div>`;
 }
 $("rWrap").addEventListener("change",async e=>{if(e.target.id!=="rChius"||!S.rDet)return;
@@ -1975,14 +1975,12 @@ $("rWrap").addEventListener("change",async e=>{if(e.target.id!=="rChius"||!S.rDe
 ["rAnno","rCli","rStato","rOre","rChA","rChM"].forEach(id=>$(id).addEventListener("change",renderRapportini));$("rTxt").addEventListener("input",renderRapportini);
 $("rWrap").addEventListener("click",async e=>{
   const rs=e.target.closest("[data-rapst]");if(rs){await cambiaStatoRap(+rs.dataset.rid2,rs.dataset.rapst);return}
-  const ff=e.target.closest("[data-fatt]");if(ff){apriFattura(+ff.dataset.fatt);return}
   if(e.target.closest("[data-noopen]"))return;
   const tr=e.target.closest("tr[data-rid]");if(tr&&!S.rDet){S.rDet=+tr.dataset.rid;renderRapportino(S.rapportini.find(r=>r.id===S.rDet));return}
   const t=e.target;
   if(t.id==="rBack"){S.rDet=null;S.rDaQ=null;renderRapportini();return}
   const st=t.closest("[data-rstato]");
   if(st){const nuovo=st.dataset.rstato,r=S.rapportini.find(x=>x.id===S.rDet);
-    if(nuovo==="fatturato"){apriFattura(r.id);return}
     await cambiaStatoRap(r.id,nuovo);return}
   if(t.id==="rUp"){const f=$("rFile").files;if(!f.length){toast("Scegli prima uno o più PDF");return}t.disabled=true;try{await caricaFile("rapportino",S.rDet,f);toast("PDF caricato");await apriRapportini()}catch(err){toast(err.message,6000);t.disabled=false}return}
   if(t.id==="rDel"){if(!(await ask(`Eliminare il rapportino ${S.rDet}? Le ore restano nel calendario ma non saranno più collegate alla richiesta.`,"Elimina")))return;
@@ -2000,8 +1998,8 @@ function renderRapportino(r){
   const azioni=[];
   if(r.stato==="in_corso"&&rm)azioni.push(`<button class="btn primary" data-rstato="eseguito" ${r.allegati.length?"":"disabled title=\"Carica prima almeno un PDF\""}>Segna Lavoro eseguito</button>`);
   if(r.stato==="eseguito"){if(rm)azioni.push(`<button class="btn" data-rstato="in_corso">Riporta a In corso</button>`);if(fat)azioni.push(`<button class="btn primary" data-rstato="fatturabile">Segna fatturabile</button>`)}
-  if(r.stato==="fatturabile"){if(fat)azioni.push(`<button class="btn" data-rstato="eseguito">Riporta a Lavoro eseguito</button>`);if(ff)azioni.push(`<button class="btn primary" data-rstato="fatturato">Segna fatturato…</button>`)}
-  if(r.stato==="fatturato"&&ff)azioni.push(`<button class="btn" data-fatt="${r.id}">Modifica numero fattura</button><button class="btn" data-rstato="fatturabile">Annulla fatturazione</button>`);
+  if(r.stato==="fatturabile"){if(fat)azioni.push(`<button class="btn" data-rstato="eseguito">Riporta a Lavoro eseguito</button>`);}
+  if(r.stato==="fatturato"&&ff)azioni.push(`<button class="btn" data-extann="${r.id}">Togli dalla fattura degli extra</button>`);
   const daInviare=[...r.allegati,...r.allegatiRichiesta];
   const qOk=puoV("richieste")&&(S.richieste||[]).some(q=>q.id===r.richiestaId);
   $("rWrap").innerHTML=`${S.rDaQ===r.richiestaId&&qOk?`<button class="back" id="rBackQ">← Torna alla richiesta ${esc(r.numero)}</button> `:""}<button class="back" id="rBack">← Torna all'elenco rapportini</button>
@@ -2013,7 +2011,7 @@ function renderRapportino(r){
     <div><small>Importo a preventivo</small><b>${esc(eur(r.importo)||"—")}</b></div><div><small>Creato</small><b>${esc(r.creatoDa)} · ${esc(itDateTime(r.creato))}</b></div>
     ${r.eseguitoIl?`<div><small>Lavoro eseguito</small><b>${esc(r.eseguitoDa)} · ${esc(itDateTime(r.eseguitoIl))}</b></div>`:""}
     ${r.fattRichiestaIl&&r.stato!=="eseguito"?`<div><small>Reso fatturabile</small><b>${esc(r.fattRichiestaDa)} · ${esc(itDateTime(r.fattRichiestaIl))}</b></div>`:""}
-    ${r.stato==="fatturato"?`<div><small>Fattura</small><b>n. ${esc(r.numeroFattura)}${r.dataFattura?" del "+esc(itDate(r.dataFattura)):""}</b></div><div><small>Segnato fatturato</small><b>${esc(r.fatturatoDa)} · ${esc(itDateTime(r.fatturatoIl))}</b></div>`:""}
+    ${r.stato==="fatturato"?`<div><small>Fattura degli extra</small><b>${esc(r.fattura)}${r.fatturaData?" del "+esc(itDate(r.fatturaData)):""}</b></div>`:""}${r.stato==="fatturabile"&&r.valore!=null?`<div><small>Da fatturare (richiesta)</small><b>${eur(r.valore)}</b></div>`:""}
     ${r.note?`<div><small>Note</small><b>${esc(r.note)}</b></div>`:""}</div>
    <div class="actions" style="margin-top:10px">${azioni.join("")}</div>
    ${r.rendiconto.length?`<h3 style="margin:14px 0 4px">Rendicontazione della richiesta</h3><table class="simple rend"><tr><th>Data</th><th>Codice</th><th>Descrizione</th><th>UM</th><th class="num">Quantità</th><th class="num">Prezzo €</th><th class="num">Importo €</th></tr>
@@ -2030,24 +2028,24 @@ async function cambiaStatoRap(id,nuovo){
   const r=S.rapportini.find(x=>x.id===id);if(!r)return;
   const msg={in_corso:`Riportare il rapportino ${r.id} a "In corso"?`,
     eseguito:r.stato==="fatturabile"?`Togliere il rapportino ${r.id} dai fatturabili e riportarlo a "Lavoro eseguito"?`:`Segnare il lavoro come eseguito?`,
-    fatturabile:r.stato==="fatturato"?`Annullare la fatturazione (n. ${r.numeroFattura}) e riportare il rapportino ${r.id} a "Fatturabile"?`:`Segnare il rapportino ${r.id} (${r.cliente} · richiesta ${r.numero}) come fatturabile? Da quel momento l'amministrazione lo vede tra quelli da fatturare e le ore collegate non sono più modificabili.`}[nuovo];
+    fatturabile:`Segnare il rapportino ${r.id} (${r.cliente} · richiesta ${r.numero}) come fatturabile? Da quel momento l'amministrazione lo vede tra quelli da fatturare e le ore collegate non sono più modificabili.`}[nuovo];
   if(!(await ask(msg,STATI_RAP[nuovo])))return;
   try{await api("rapportino_stato",{id:r.id,stato:nuovo});toast(`Rapportino ${r.id}: ${STATI_RAP[nuovo]}`);await apriRapportini()}catch(err){toast(err.message,6000)}
 }
-let ftId=0;
-function apriFattura(id){
-  const r=S.rapportini.find(x=>x.id===id);if(!r)return;ftId=id;
-  $("ftInfo").textContent=`Rapportino ${r.id} · ${r.cliente} · richiesta ${r.numero} · ${nf.format(r.ore)} h${r.importo!=null?" · "+eur(r.importo):""}`;
-  $("ftNum").value=r.numeroFattura||"";$("ftData").value=r.dataFattura||iso(Math.floor(Date.now()/DAY));$("ftDlg").showModal();$("ftNum").focus();
-}
-$("ftNo").onclick=()=>$("ftDlg").close();
-$("ftForm").addEventListener("submit",async e=>{e.preventDefault();
-  try{await api("rapportino_stato",{id:ftId,stato:"fatturato",numeroFattura:$("ftNum").value.trim(),dataFattura:$("ftData").value});$("ftDlg").close();toast(`Rapportino ${ftId}: Fatturato`);await apriRapportini()}catch(err){toast(err.message,6000)}});
+/* v216: fatture degli extra: si scelgono i rapportini fatturabili («in fattura») e si genera una fattura per cliente di fatturazione */
+document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!t.dataset.rapft)return;e.stopPropagation();S.rapFt=S.rapFt||new Set();t.checked?S.rapFt.add(+t.dataset.rapft):S.rapFt.delete(+t.dataset.rapft);const b=$("rFattExtra");if(b)b.textContent=`Genera le fatture degli extra (${S.rapFt.size} rapportini)`},true);
+document.addEventListener("click",async e=>{const b=e.target.closest("#rFattExtra,[data-extann]");if(!b)return;e.stopPropagation();e.preventDefault();
+  if(b.dataset.extann){if(!(await ask("Togliere la richiesta extra dalla fattura? I suoi rapportini tornano «fatturabili» (se la fattura resta vuota si elimina).","Togli dalla fattura")))return;
+    try{await api("extra_annulla",{id:+b.dataset.extann});toast("Tolto dalla fattura");await apriRapportini()}catch(err){toast(err.message,7000)}return}
+  const ids=[...(S.rapFt||[])];if(!ids.length){toast("Spunta «in fattura» sui rapportini fatturabili da fatturare");return}
+  const L=S.rapportini.filter(r=>ids.includes(r.id)),cli=new Set(L.map(r=>r.clienteFatt||r.cliente));
+  if(!(await ask(`Generare ${cli.size===1?"la fattura":cli.size+" fatture (una per cliente di fatturazione)"} degli extra con ${ids.length} rapportini? Una riga per richiesta extra, con il valore rendicontato.`,"Genera")))return;
+  try{const r=await api("extra_fattura",{ids,data:oggiIso()});toast(`Fatture degli extra: ${r.fatture.join(", ")}`,7000);S.rapFt.clear();await apriRapportini()}catch(err){toast(err.message,8000)}},true);
 $("rXls").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
   const L=rapportiniFiltrati();
-  const aoa=[["Rapportino","Richiesta","Oggetto","Categoria","Cliente","Destinazione","Cantiere","Dal","Al","Ore rapportino","Ore richiesta","Budget ore","Importo preventivo €","N. PDF","Data chiusura","Stato","Reso fatturabile il","Numero fattura","Data fattura"],
-    ...L.map(r=>[r.id,r.numero,r.oggetto,CAT_RIC[r.categoria],r.cliente,r.destinazione,r.cantiere,itDate(r.dal),itDate(r.al),r.ore,r.oreRichiesta,r.budgetOre,r.importo,r.allegati.length,itDate(r.dataChiusura),STATI_RAP[r.stato],itDateTime(r.fattRichiestaIl),r.numeroFattura,itDate(r.dataFattura)])];
+  const aoa=[["Rapportino","Richiesta","Oggetto","Categoria","Cliente","Destinazione","Cantiere","Dal","Al","Ore rapportino","Ore richiesta","Budget ore","Importo preventivo €","N. PDF","Data chiusura","Stato","Reso fatturabile il","Fattura",""],
+    ...L.map(r=>[r.id,r.numero,r.oggetto,CAT_RIC[r.categoria],r.cliente,r.destinazione,r.cantiere,itDate(r.dal),itDate(r.al),r.ore,r.oreRichiesta,r.budgetOre,r.importo,r.allegati.length,itDate(r.dataChiusura),STATI_RAP[r.stato],itDateTime(r.fattRichiestaIl),r.fattura,itDate(r.fatturaData)])];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Rapportini");XLSX.writeFile(wb,"Rapportini.xlsx");
 };
 
@@ -2402,19 +2400,19 @@ function renderRate(){
         <td>${per}${r.arretrata?` <span class="pill rin-scad">arretrata (${MESI3[r.mese-1]} ${r.anno})</span>`:""}${(r.calcolo||[]).length?`<div class="rcalc"><b>Quota parte</b> (canone mensile ÷ ore budget del mese × ore budget del periodo):${r.calcolo.map(x=>`<br>${esc(x.testo||"")}`).join("")}</div>`:""}</td><td>${esc(r.frequenza)}${r.fatturazione?`<br><span class="note">${esc(r.fatturazione)}</span>`:""}</td>
         <td class="num">${nf.format(r.canone)}</td><td class="num">${r.mesi}</td>
         <td class="num">${r.rataId?`<b>${nf.format(r.importoFatturato)}</b>`:`<input class="tbin" data-rimp="${esc(k)}" inputmode="decimal" value="${esc(fmtIn(r.importoMod??r.importo))}" style="width:100px;text-align:right" aria-label="Importo">`}</td>
-        <td>${r.rataId?`<span class="rs rs-fatturato">Fatturata</span><br><span class="note">n. ${esc(r.numeroFattura)}${r.dataFattura?" del "+esc(itDate(r.dataFattura)):""}</span>`:`<span class="rs rs-in_corso">Da fatturare</span>`}</td>
+        <td>${r.rataId?`<span class="rs rs-fatturato">Fatturata</span><br><span class="note">${esc(r.fattura)}</span>`:`<span class="rs rs-in_corso">Da fatturare</span>`}</td>
         <td style="text-align:right">${r.rataId?`<button class="btn small" data-rann="${r.rataId}">Annulla</button>`:""}</td></tr>`}
   }
   $("raWrap").innerHTML=h+`</tbody></table></div><p class="note">Le rate partono dal mese di inizio del cantiere; anticipata = fattura nel primo mese del periodo, posticipata = nell'ultimo. Il canone è sempre mensile: se inizia o finisce a metà mese, quel mese è in <b>quota parte</b> = canone ÷ ore di budget previste nel mese intero × ore di budget previste nei giorni del canone (festivi secondo la regola del cantiere; senza budget ore si usano i giorni di calendario). Le rate sono raggruppate per cliente di fatturazione (del contratto, altrimenti del cantiere). L'importo si può correggere prima di segnare la rata come fatturata.</p>`;
-  $("raFatt").disabled=!S.rateSel.size;$("raFatt").textContent=S.rateSel.size?`Segna fatturate (${S.rateSel.size})`:"Segna fatturate le selezionate";
+  $("raFatt").disabled=!S.rateSel.size;$("raFatt").textContent=S.rateSel.size?`Genera la fattura (${S.rateSel.size})`:"Genera la fattura delle selezionate";
 }
 ["raAnno","raMese","raArr"].forEach(id=>$(id).addEventListener("change",caricaRate));$("raCli").addEventListener("change",()=>{S.rateSel.clear();renderRate()});$("raAz").addEventListener("change",()=>{S.rateSel.clear();renderRate()});
 $("raWrap").addEventListener("change",e=>{const t=e.target;
   if(t.id==="raAll"){rateFiltrate().filter(r=>!r.rataId).forEach(r=>t.checked?S.rateSel.add(rataKey(r)):S.rateSel.delete(rataKey(r)));renderRate();return}
-  if(t.dataset.rk){t.checked?S.rateSel.add(t.dataset.rk):S.rateSel.delete(t.dataset.rk);$("raFatt").disabled=!S.rateSel.size;$("raFatt").textContent=S.rateSel.size?`Segna fatturate (${S.rateSel.size})`:"Segna fatturate le selezionate";return}
+  if(t.dataset.rk){t.checked?S.rateSel.add(t.dataset.rk):S.rateSel.delete(t.dataset.rk);$("raFatt").disabled=!S.rateSel.size;$("raFatt").textContent=S.rateSel.size?`Genera la fattura (${S.rateSel.size})`:"Genera la fattura delle selezionate";return}
   if(t.dataset.rimp){const r=S.rate.find(x=>rataKey(x)===t.dataset.rimp),v=parseImp(t.value);if(isNaN(v)||v<0){toast("Importo non valido");t.value=fmtIn(r.importoMod??r.importo);return}r.importoMod=v;t.value=fmtIn(v)}});
 $("raWrap").addEventListener("click",async e=>{const b=e.target.closest("[data-rann]");if(!b)return;
-  if(!(await ask("Annullare la fatturazione di questa rata? Tornerà tra le rate da fatturare.","Annulla fatturazione")))return;
+  if(!(await ask("Togliere la rata dalla sua fattura? Tornerà tra le rate da fatturare (se la fattura resta vuota si elimina).","Togli dalla fattura")))return;
   try{await api("rata_annulla",{id:+b.dataset.rann});toast("Fatturazione annullata");caricaRate()}catch(err){toast(err.message)}});
 $("raFatt").onclick=()=>{const L=S.rate.filter(r=>S.rateSel.has(rataKey(r)));if(!L.length)return;
   const cli=new Set(L.map(r=>r.clienteFattId)),az=new Set(L.map(r=>r.aziendaId||0));
@@ -2422,13 +2420,13 @@ $("raFatt").onclick=()=>{const L=S.rate.filter(r=>S.rateSel.has(rataKey(r)));if(
   if(az.size>1){toast("Le rate selezionate sono di aziende diverse (IGSA e IGSA FM): una fattura è emessa da una sola azienda.",7000);return}
   if(cli.size>1){toast(`Le rate selezionate sono di ${cli.size} clienti di fatturazione diversi: ogni fattura va a un solo cliente.`,7000);return}
   $("raInfo").innerHTML=`${L.length} ${L.length===1?"rata":"rate"} per ${nf.format(sum(L.map(r=>r.importoMod??r.importo)))} € · ${esc(L[0].clienteFatt)}`;
-  $("raNum").value="";$("raData").value=new Date().toISOString().slice(0,10);$("raDlg").showModal();$("raNum").focus()};
+  $("raData").value=new Date().toISOString().slice(0,10);$("raDlg").showModal();$("raData").focus()};
 $("raNo").onclick=()=>$("raDlg").close();
 $("raForm").addEventListener("submit",async e=>{e.preventDefault();const L=S.rate.filter(r=>S.rateSel.has(rataKey(r)));
-  try{await api("rate_fattura",{numero:$("raNum").value.trim(),data:$("raData").value,rate:L.map(r=>({canoneId:r.canoneId,cantiereId:r.cantiereId,dal:r.dal,importo:r.importoMod??r.importo}))});$("raDlg").close();toast(`${L.length} ${L.length===1?"rata segnata come fatturata":"rate segnate come fatturate"}`);caricaRate()}catch(err){toast(err.message,6000)}});
+  try{const r=await api("rate_fattura",{data:$("raData").value,rate:L.map(r=>({canoneId:r.canoneId,cantiereId:r.cantiereId,dal:r.dal,importo:r.importoMod??r.importo}))});$("raDlg").close();toast(`Fattura ${r.numero} con ${L.length} ${L.length===1?"rata":"rate"}`,6000);S.rateSel.clear();caricaRate()}catch(err){toast(err.message,6000)}});
 $("raXls").onclick=()=>{if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
-  const y=$("raAnno").value,m=$("raMese").value,aoa=[[`Rate da fatturare ${MESI[m-1]} ${y}`],[],["Azienda","Cliente di fatturazione","Cliente","Contratto","Destinazione","Codice project","Cantiere","Periodo dal","Periodo al","Frequenza","Modalità","Canone mensile","Mesi","Importo","Stato","Numero fattura","Data fattura","Calcolo quota parte"]];
-  for(const r of rateFiltrate())aoa.push([r.azienda,r.clienteFatt,r.cliente,r.contratto||"",r.destinazione,r.codiceProject,r.cantiere,r.dalEff||r.dal,r.alEff||r.al,r.frequenza,r.fatturazione,r.canone,r.mesi,r.rataId?r.importoFatturato:(r.importoMod??r.importo),r.rataId?"Fatturata":(r.arretrata?"Arretrata":"Da fatturare"),r.numeroFattura,r.dataFattura,(r.calcolo||[]).map(x=>x.testo).join(" | ")]);
+  const y=$("raAnno").value,m=$("raMese").value,aoa=[[`Rate da fatturare ${MESI[m-1]} ${y}`],[],["Azienda","Cliente di fatturazione","Cliente","Contratto","Destinazione","Codice project","Cantiere","Periodo dal","Periodo al","Frequenza","Modalità","Canone mensile","Mesi","Importo","Stato","Fattura","","Calcolo quota parte"]];
+  for(const r of rateFiltrate())aoa.push([r.azienda,r.clienteFatt,r.cliente,r.contratto||"",r.destinazione,r.codiceProject,r.cantiere,r.dalEff||r.dal,r.alEff||r.al,r.frequenza,r.fatturazione,r.canone,r.mesi,r.rataId?r.importoFatturato:(r.importoMod??r.importo),r.rataId?"Fatturata":(r.arretrata?"Arretrata":"Da fatturare"),r.fattura,"",(r.calcolo||[]).map(x=>x.testo).join(" | ")]);
   const ws=XLSX.utils.aoa_to_sheet(aoa),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Rate");XLSX.writeFile(wb,`Rate_da_fatturare_${y}_${String(m).padStart(2,"0")}.xlsx`)};
 
 /* ================= Contabilità analitica (admin) ================= */
