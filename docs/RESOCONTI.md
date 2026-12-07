@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v229 — 07/12/2026 — Permessi per ruolo a tutta larghezza
+
+- La tabella «Permessi per ruolo» usa tutta la larghezza della pagina, con colonne più strette (nomi dei ruoli su due righe se serve) e la scelta «Nessuno» al posto di «Nessun accesso»: con lo schermo largo tutti gli 11 ruoli delle Strade stanno senza scorrere in orizzontale. La colonna delle funzioni e l'intestazione restano ferme scorrendo.
+- Schema invariato (145).
+
 ## v228 — 07/12/2026 — Organigramma aziendale: nomine per area nelle caselle
 
 - La casella legata a un tipo di nomina (es. «Dirigente per la sicurezza») nell'organigramma aziendale mostrava solo le nomine valide per tutta l'azienda: la nomina di Luca Belotti è per l'area A14 e non compariva («nessuna nomina valida»). Ora compaiono anche le nomine per area, con le aree tra parentesi: «Belotti Luca (A14)». Vale anche per l'app e per la stampa del manuale.

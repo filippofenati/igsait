@@ -897,3 +897,10 @@ tr.anr2 td{padding-top:0;background:#f7f9fb}
 .pvrighe tr.pvdragging td.pvdrag{cursor:grabbing}
 /* v223 alloggi e pernotti: risultati delle ricerche */
 .algcr{display:block;margin-top:4px;max-width:560px}.algcr .btn{margin:2px 2px 0 0}.algocc td,.algocc th{padding:4px 5px}
+/* v229: permessi per ruolo a tutta larghezza, colonne strette (meno scorrimento orizzontale) */
+#v-permessi .page .card{max-width:none}
+#v-permessi .page .card:first-child{max-width:1200px}
+.perm-scroll table.perm th,.perm-scroll table.perm td{padding:4px 5px}
+.perm-scroll table.perm thead th:not(:first-child){white-space:normal;min-width:92px;max-width:118px;font-size:12px;line-height:1.2;vertical-align:bottom}
+.perm-scroll table.perm td:first-child,.perm-scroll table.perm th:first-child{min-width:200px;max-width:260px;font-size:13px}
+table.perm select{font-size:12px;padding:2px 3px;width:100%;min-width:92px}
