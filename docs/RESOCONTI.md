@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v232 — 07/12/2026 — Utenti del programma collegati ai dipendenti
+
+- Collegati in automatico 21 utenti al loro dipendente (scheda del dipendente → «Timbrature e programma» → «Utente del programma»), solo dove il legame è certo: nome dell'utente uguale a cognome e nome di un solo dipendente dell'azienda, che non aveva già un utente. Ora quelle persone timbrano, chiedono ferie, note spese e pernotti e ricevono le notifiche come dipendenti.
+- Non collegati: «admin» (Filippo Fenati è già collegato all'utente filippo.fenati) e alba.gentilini (nessun dipendente con quel nome). In anagrafica c'è anche un secondo «Fenati Filippo» potenziale (id 460), doppione da eliminare.
+- Un utente può essere collegato a un solo dipendente per azienda: nel database c'è il vincolo e la scheda del dipendente avvisa a chi è già collegato.
+- Schema 148. Nessun dato cancellato.
+
 ## v231 — 07/12/2026 — Accessori di sollevamento, anomalie anche delle attrezzature, qualità nel menu legale (app 1.15.0)
 
 - **Nuova funzione «Accessori di sollevamento»** nel menu Sicurezza (accanto alle schede «3 minuti»), secondo la P15.000 e la P15.I01 rev. 01:

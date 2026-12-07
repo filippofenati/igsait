@@ -5713,8 +5713,11 @@ case 'str_dip_salva':
         'taglia_scarpe_id' => $t('tagliaScarpeId', 'taglia_scarpe'), 'taglia_giubbotto_id' => $t('tagliaGiubbottoId', 'taglia_giubbotto'), 'taglia_maglia_id' => $t('tagliaMagliaId', 'taglia_maglia'), 'taglia_pantaloni_id' => $t('tagliaPantaloniId', 'taglia_pantaloni'),
         'stato' => isset(STR_DIP_STATI[$in['stato'] ?? '']) ? $in['stato'] : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
         'timbra_fisso' => empty($in['timbraFisso']) ? 0 : 1, 'timbra_luogo' => testo($in['timbraLuogo'] ?? '', 150, false, 'Luogo di timbratura'),
-        'timbra_lat' => numero_o_null($in['timbraLat'] ?? null, 'Latitudine', 90), 'timbra_lon' => numero_o_null($in['timbraLon'] ?? null, 'Longitudine', 180), 'utente_id' => (function () use ($in) { $x = (int)($in['utenteId'] ?? 0); if (!$x) return null;
-            $st = db()->prepare('SELECT 1 FROM utenti_aziende WHERE utente_id = ? AND azienda_id = ?'); $st->execute([$x, AZ()]); if (!$st->fetch()) errore('Utente non valido.'); return $x; })(),
+        'timbra_lat' => numero_o_null($in['timbraLat'] ?? null, 'Latitudine', 90), 'timbra_lon' => numero_o_null($in['timbraLon'] ?? null, 'Longitudine', 180), 'utente_id' => (function () use ($in, $id) { $x = (int)($in['utenteId'] ?? 0); if (!$x) return null;
+            $st = db()->prepare('SELECT 1 FROM utenti_aziende WHERE utente_id = ? AND azienda_id = ?'); $st->execute([$x, AZ()]); if (!$st->fetch()) errore('Utente non valido.');
+            // v232: un utente è collegato a un solo dipendente dell'azienda
+            $st = db()->prepare("SELECT CONCAT(cognome, ' ', nome) FROM dipendenti WHERE utente_id = ? AND azienda_id = ? AND id <> ?"); $st->execute([$x, AZ(), $id]);
+            if ($o = $st->fetchColumn()) errore("L'utente è già collegato al dipendente $o: togli prima il collegamento da quella scheda."); return $x; })(),
         'indirizzo' => testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'), 'cap' => testo($in['cap'] ?? '', 10, false, 'CAP'), 'comune' => testo($in['comune'] ?? '', 100, false, 'Comune'), 'provincia' => strtoupper(testo($in['provincia'] ?? '', 4, false, 'Provincia'))];
     // chi non vede i campi sensibili non li può cambiare: restano quelli salvati
     foreach (str_dip_campi_nascosti($u) as $k) foreach (STR_DIP_CAMPI[$k][1] as $col) unset($c[$col]);

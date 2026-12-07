@@ -173,3 +173,26 @@ function org_avvisi(): void
         if ($em) try { invia_email(implode(',', $em), 'Nomine in scadenza · ' . $nAz, $testo . "\n\nOrganigramma e nomine: " . (function_exists('url_app') ? url_app() : '') . '#organigr'); } catch (Throwable $e) { registra('email_errore', 'nomine: ' . mb_substr($e->getMessage(), 0, 200)); }
     }
 }
+
+/** v232: collegamenti certi tra utenti del programma e dipendenti (scheda del dipendente → Timbrature e programma → Utente del programma).
+ *  Certo = nome dell'utente uguale a cognome + nome del dipendente (in qualsiasi ordine, senza accenti, spazi e maiuscole), un solo dipendente
+ *  non potenziale e senza utente con quel nome nell'azienda, utente abilitato all'azienda e non ancora collegato a un dipendente dell'azienda.
+ *  Poi un utente può essere collegato a un solo dipendente per azienda (indice unico). */
+function dip_utenti_collega(PDO $pdo): void
+{
+    $nrm = fn(string $s) => preg_replace('/[^a-z]/', '', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $s) ?: $s));
+    $log = [];
+    foreach ($pdo->query('SELECT u.id, u.username, u.nome, a.azienda_id FROM utenti u JOIN utenti_aziende a ON a.utente_id = u.id WHERE u.attivo = 1')->fetchAll() as $u) {
+        $az = (int)$u['azienda_id'];
+        if ($pdo->query("SELECT 1 FROM dipendenti WHERE utente_id = {$u['id']} AND azienda_id = $az")->fetchColumn()) continue;
+        $n = $nrm((string)$u['nome']); if (strlen($n) < 5) continue;
+        $C = array_values(array_filter($pdo->query("SELECT id, cognome, nome, utente_id FROM dipendenti WHERE azienda_id = $az AND stato <> 'potenziale'")->fetchAll(),
+            fn($d) => $nrm($d['cognome'] . $d['nome']) === $n || $nrm($d['nome'] . $d['cognome']) === $n));
+        if (count($C) !== 1 || $C[0]['utente_id']) continue;
+        $pdo->prepare('UPDATE dipendenti SET utente_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ? AND utente_id IS NULL')->execute([$u['id'], 'collegamento automatico utenti', $C[0]['id']]);
+        $log[] = "{$u['username']} → {$C[0]['cognome']} {$C[0]['nome']} (dipendente {$C[0]['id']}, azienda $az)";
+    }
+    foreach ($log as $l) $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES ('sistema', 'dip_utente_collega', ?)")->execute([mb_substr($l, 0, 255)]);
+    $doppi = $pdo->query('SELECT COUNT(*) FROM (SELECT azienda_id, utente_id FROM dipendenti WHERE utente_id IS NOT NULL GROUP BY azienda_id, utente_id HAVING COUNT(*) > 1) x')->fetchColumn();
+    if (!(int)$doppi && !$pdo->query("SHOW INDEX FROM dipendenti WHERE Key_name = 'uk_dip_az_ut'")->fetch()) $pdo->exec('ALTER TABLE dipendenti ADD UNIQUE KEY uk_dip_az_ut (azienda_id, utente_id)');
+}

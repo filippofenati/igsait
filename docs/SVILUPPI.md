@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v232 — 07/12/2026 — Utenti collegati ai dipendenti (schema 148)
+- `lib/organigramma.php`: `dip_utenti_collega` (migrazione: collegamento per nome normalizzato, un solo candidato non potenziale senza utente, utente abilitato all'azienda e non già collegato; registro `dip_utente_collega`; indice unico `uk_dip_az_ut (azienda_id, utente_id)`).
+- `api.php` (`str_dip_salva`): l'utente scelto non deve essere già collegato a un altro dipendente dell'azienda.
+
 ### v231 — 07/12/2026 — Accessori di sollevamento (schema 147, app 1.15.0)
 - Nuovo `lib/sollevamento.php`: `sol_tabelle` (sol_tipi con checklist JSON, sol_accessori 1:1 con attrezzature, sol_controlli; rinomina fi_azioni → azioni_correttive con origine, attrezzatura_id, controllo_id; allegati `sol_controllo` e `sol_doc`; `str_anomalie.attrezzatura_id`; nomina PCS; `sol_menu`; `sol_importa_registro` da lib/modelli/acc_registro_m015.json; `sol_archivia_procedure` con i due docx in lib/modelli), `sol_valuta` (esito minimo da sì/no e misure in % del nominale, media di due misure), `sol_controllo_salva`, `sol_salva`, `sol_dismetti`, `sol_elenco`, `sol_controlli`, `sol_azioni`, `sol_avvisi` (giro giornaliero dopo `notifiche`), `sol_api`, `sol_app_dati`.
 - `api.php`: `sol_dati`, `sol_scheda`, `sol_controlli`, `sol_azioni`, `sol_registro`, `sol_salva`, `sol_dismetti`, `sol_elimina`, `sol_controllo` (multipart), `sol_controllo_elimina`, `sol_azione_salva`, `sol_tipo_salva`, `sol_tipo_base`, `sol_cfg_salva`; permessi degli allegati `sol_*`; anomalie con `attrezzatura_id` (`anom_oggetto` in lib/presenze.php, anche per l'app); accessori esclusi da anagrafica mezzi e attrezzature, documenti dei mezzi, scadenze, gasolio e app.
@@ -1569,6 +1573,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v229 | 07/12/2026 | 145 | assets/app.css, assets/app.js, index.html, lib/core.php |
 | v230 | 07/12/2026 | 146 | api.php, app/app.js, app/index.html, app/sw.js, assets/app.css, assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/pec.php, lib/riorganizza.php |
 | v231 | 07/12/2026 | 147 | api.php, app/app.js, app/index.html, app/jsqr.js, app/sw.js, assets/app.js, assets/qrcode.min.js, index.html, lib/app.php, lib/core.php, lib/docaz_proc.php, lib/formazione.php, lib/modelli/acc_registro_m015.json, lib/modelli/P15*.docx, lib/organigramma.php, lib/presenze.php, lib/riorganizza.php, lib/sollevamento.php, lib/squadre.php, lib/vincoli.php |
+| v232 | 07/12/2026 | 148 | api.php, index.html, lib/core.php, lib/organigramma.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
