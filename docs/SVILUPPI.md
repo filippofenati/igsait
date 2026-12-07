@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v234 — 07/12/2026 — Parametri della segnaletica, note, niente IA (schema 150)
+- `lib/segnaletica.php`: 18 nuovi parametri in `SG_PARAMETRI`/`SG_PARAMETRI_DEF` (limiti, pmv, piazzola, zebratura, `evita_*`, `giorni_coni`, `giorni_lunghi`, `cavalletti`, `franco`); `sg_misure` li usa.
+- `assets/app.js`: `czP(chiave, base)` (0 è un valore valido); `czCartZone`, `czCartCalcola`, `czCartLimite`, `czCartRighe` leggono i parametri; `pgNote()` e pulsante «📝 Note» nella programmazione; passo 1 nei campi dei parametri; tolti `fiDomAiDlg`, `fiDomProponi` e i pulsanti «Proponi».
+- `api.php`: tolte `fi_traduci` e `fi_ai_chiave`, tolto `aiChiave` da `fi_domande`. `lib/formazione.php`: tolta `fi_traduci`.
+- `lib/riorganizza.php`: v150 cancella `fi_ai_chiave` e `fi_ai_modello` da `impostazioni`.
+
 ### v233 — 07/12/2026 — Cartelli della segnaletica (schema 149)
 - `lib/segnaletica.php`: `SG_ELEMENTI`, `SG_LATI`, `SG_CATENE_BASE` (righello delle tavole ASPI), `sg_catena_input`, `sg_catena_dist`, `sg_catena_pre`, `sg_catene_tabelle` (str_segn_righe.catena, str_prog_squadre.cartelli + vista, str_autostrade.limite, catene di base solo se la distanza coincide), `sg_cartelli_input`, `sg_misure`; parametri `integrativo_emergenza`, `tolleranza`, `interdistanza`, `arrotondamento`; Street View nei punti.
 - `lib/age.php` (`age_punti`, opzioni `emergenza`, `kmFine`, `testate`, `pre`): elementi del tratto e traccia km → coordinate nel risultato, rientro dal primo elemento, note DdS 4/2025.
@@ -1581,6 +1587,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v231 | 07/12/2026 | 147 | api.php, app/app.js, app/index.html, app/jsqr.js, app/sw.js, assets/app.js, assets/qrcode.min.js, index.html, lib/app.php, lib/core.php, lib/docaz_proc.php, lib/formazione.php, lib/modelli/acc_registro_m015.json, lib/modelli/P15*.docx, lib/organigramma.php, lib/presenze.php, lib/riorganizza.php, lib/sollevamento.php, lib/squadre.php, lib/vincoli.php |
 | v232 | 07/12/2026 | 148 | api.php, index.html, lib/core.php, lib/organigramma.php, lib/riorganizza.php |
 | v233 | 07/12/2026 | 149 | api.php, assets/app.js, index.html, lib/age.php, lib/app.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
+| v234 | 07/12/2026 | 150 | api.php, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/riorganizza.php, lib/segnaletica.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

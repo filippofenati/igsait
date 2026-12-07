@@ -7278,6 +7278,21 @@ function pgTipoHtml(s){const D=S.pg.dati,tl=s.cantiere&&s.cantiere.tipoLavorazio
   return `<div class="pg-tipo note" style="margin:0 0 4px;display:flex;gap:4px;align-items:center;flex-wrap:wrap">👥 Squadra tipo «${esc(L[0].tipo)}»: ${L.length>1?`<select data-pgtiposel="${s.id}" data-nosearch="1" style="font-size:12px">${L.map(t=>`<option value="${t.id}">${esc(t.nome)} (${t.n} persone)</option>`).join("")}</select>`:`<b>${esc(L[0].nome)}</b> (${L[0].n} persone)`}
     <button class="btn small ${s.membri.length?"":"primary"}" type="button" data-pgtipo="${s.id}" data-pgtipoid="${L[0].id}" title="Aggiunge persone (titolari o, se mancano quel giorno, i sostituti) e mezzi della squadra tipo">${s.membri.length?"Aggiungi dalla squadra tipo":"Usa la squadra tipo"}</button></div>`}
 function pgRuoloSig(c){return {preposto:"P",primo_soccorso:"PS",antincendio:"AI"}[c]||c.slice(0,2).toUpperCase()}
+/* note sulla segnaletica della programmazione: cosa completare e cosa manca */
+function pgNote(){let d=$("pgNoteDlg");if(!d){d=document.createElement("dialog");d.id="pgNoteDlg";d.className="evdlg";d.style.maxWidth="760px";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-pgnchiudi]"))d.close()})}
+  d.innerHTML=`<div class="rowflex"><h2 style="margin:0">Note sulla segnaletica</h2><button class="btn small" type="button" data-pgnchiudi="1">Chiudi</button></div>
+  <h3>Completare gli schemi in Tabelle → Schemi segnaletici</h3><ul>
+   <li>Ogni schema ha l'elenco dei suoi cartelli con la distanza dal precedente, preso dalla tabella delle distanze delle tavole ASPI. È già scritto per F.2, F.3, F.4, F.12, F.14, F.15, F.16, F.18 e F.36.</li>
+   <li>F.19, F.35, F.49 e gli altri schemi vanno compilati a mano.</li>
+   <li>Per avere i km scritti sul disegno va cliccata una volta la posizione di ogni cartello sull'immagine dello schema.</li>
+   <li>Distanze, tolleranze, limiti di velocità, ostacoli da evitare e soglie delle misure integrative si cambiano in Tabelle → Autostrade → Parametri.</li></ul>
+  <h3>Non ancora fatto</h3><ul>
+   <li>La scelta automatica dell'F.15 quando a sinistra non c'è spazio.</li>
+   <li>La ricerca automatica dell'ultima uscita aperta: per ora le stazioni chiuse si scrivono a mano.</li>
+   <li>Il trascinamento dei cartelli sul disegno: i km si inseriscono nella tabella.</li>
+   <li>Il controllo dello spazio a sinistra in base alle barriere.</li></ul>
+  <p class="note">Queste quattro funzioni si possono aggiungere in una prossima versione, su richiesta.</p>`;
+  if(!d.open)d.showModal()}
 function pgRender(){
   const P=S.pg,D=P.dati,M=D.modifica,qK=P.qK.toLowerCase(),qD=P.qD.toLowerCase(),qR=P.qR.toLowerCase();
   const gg=new Date(P.data+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
@@ -7318,7 +7333,7 @@ function pgRender(){
    <div class="pg-board"><div class="rowflex" style="flex-wrap:wrap;gap:6px"><h2 style="margin:0">Programmazione squadre</h2>
       <span class="actions" style="flex-wrap:wrap"><button class="btn small" type="button" data-pgg="-1">‹</button><input type="date" id="pgData" value="${esc(P.data)}"><button class="btn small" type="button" data-pgg="1">›</button>
       <label class="chk" style="flex-direction:row;align-items:center;margin:0"><input type="checkbox" id="pgLiberi" ${P.liberi?"checked":""}> solo liberi</label>
-      ${M?`<button class="btn" type="button" id="pgCopia">Copia dal giorno prima</button><button class="btn" type="button" id="pgValTutte">Valida tutte</button>`:""}<button class="btn" type="button" id="pgStampa">Stampa</button>${M?`<button class="btn" type="button" id="pgRuoli">Ruoli</button>`:""}</span></div>
+      ${M?`<button class="btn" type="button" id="pgCopia">Copia dal giorno prima</button><button class="btn" type="button" id="pgValTutte">Valida tutte</button>`:""}<button class="btn" type="button" id="pgStampa">Stampa</button>${M?`<button class="btn" type="button" id="pgRuoli">Ruoli</button>`:""}<button class="btn" type="button" id="pgNote">📝 Note</button></span></div>
      <p class="note" style="margin:4px 0">${esc(gg)} · trascina un cantiere per creare la squadra, poi le persone e i mezzi (sopra la persona che lo guida). Ruoli: ${D.ruoli.map(r=>`<b>${pgRuoloSig(r.codice)}</b> ${esc(r.nome)}`).join(" · ")}. Dopo la validazione il preposto vede la squadra dallo smartphone e la prende in carico.</p>
      ${P.ruoliAperti?pgRuoliHtml():""}
      ${D.squadre.map(squadra).join("")}
@@ -7404,6 +7419,7 @@ $("pgBox").addEventListener("click",async e=>{const b=e.target.closest("button,a
   if(b.dataset.pgall){const id=+b.dataset.pgall;P.aperte.has(id)?P.aperte.delete(id):P.aperte.add(id);pgRender();return}
   if(b.id==="pgCopia"){const da=iso(fromIso(P.data)-1);if(!(await ask(`Copiare le squadre del ${itDate(da)} sul ${itDate(P.data)}?`,"Copia")))return;try{const r=await api("prog_copia",{da,a:P.data});toast(`Squadre copiate: ${r.n}${r.saltati?` · ${r.saltati} tra persone, mezzi e attrezzature non copiati perché impegnati nel calendario`:""}`,r.saltati?8000:4000);await pgCarica()}catch(err){strErr(err)}return}
   if(b.id==="pgStampa"){window.open(`api.php?a=prog_stampa&data=${P.data}`,"_blank");return}
+  if(b.id==="pgNote"){pgNote();return}
   if(b.id==="pgRuoli"){P.ruoliAperti=!P.ruoliAperti;P.ruoliEd=null;pgRender();return}if(b.id==="pgRChiudi"){P.ruoliAperti=false;pgRender();return}
   if(b.id==="pgRAdd"){pgRuoliLeggi();P.ruoliEd.push({codice:"",nome:"Nuovo ruolo",tipi:[],richiesto:0,unico:0});pgRender();return}
   if(b.dataset.pgrdel){pgRuoliLeggi();P.ruoliEd.splice(+b.dataset.pgrdel,1);pgRender();return}
@@ -7955,7 +7971,7 @@ function czAutRender(){const D=S.czAut,M=D.modifica,E=S.czAutEd,q=(S.czAutQ||"")
   $("czAutBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Strade e autostrade</h2><span class="actions">${M?`<button class="btn" type="button" id="czAutWeb" title="Nomi e gestori dalle relazioni stradali di OpenStreetMap">🌐 Aggiorna da internet</button><button class="btn primary" type="button" id="czAutNuova">+ Strada/autostrada</button>`:""}</span></div>
    <p class="note">Anagrafica usata da cantieri, programma e prestazioni (strada o autostrada, carreggiata, punti con i km); ogni strada si collega ai suoi committenti. «Aggiorna da internet» legge nomi e gestori da OpenStreetMap; «Scarica i cippi» prende i cippi chilometrici lungo l'autostrada: servono per calcolare latitudine e longitudine dalla progressiva e per la verifica della testata.</p>
    <details class="cz-par" ${S.czParAperti?"open":""}><summary><b>Parametri del posizionamento</b> <span class="note">fine cantiere ${D.parametri.fine_cantiere} m · testata ${D.parametri.testata_lavoro} m · rientro ${D.parametri.rientro} m · mezzo integrativo ${D.parametri.integrativo} m · ostacolo ${D.parametri.ostacolo} m · raggio minimo ${D.parametri.raggio} m · margine ${D.parametri.margine} m</span></summary>
-    <form id="czParForm" class="frm" style="padding:6px 0">${Object.entries(D.parametriDef).map(([k,d])=>`<label>${esc(d.nome)}<input type="number" data-czpar="${k}" min="${d.min}" max="${d.max}" step="10" value="${D.parametri[k]}" ${M?"":"disabled"}><small class="note">base ${D.parametriBase[k]} · da ${d.min} a ${d.max}</small></label>`).join("")}
+    <form id="czParForm" class="frm" style="padding:6px 0">${Object.entries(D.parametriDef).map(([k,d])=>`<label>${esc(d.nome)}<input type="number" data-czpar="${k}" min="${d.min}" max="${d.max}" step="1" value="${D.parametri[k]}" ${M?"":"disabled"}><small class="note">base ${D.parametriBase[k]} · da ${d.min} a ${d.max}</small></label>`).join("")}
      ${M?`<div class="actions wide"><button class="btn" type="button" id="czParBase">Valori di base</button><button class="btn primary" type="submit">Salva i parametri</button></div>`:""}</form>
     <p class="note">Valgono per le prossime verifiche: le verifiche già fatte restano con i parametri di allora (si vedono nell'esito).</p></details>
    <input type="search" id="czAutQ" value="${esc(S.czAutQ||"")}" placeholder="cerca…" style="margin:6px 0">
@@ -8196,23 +8212,24 @@ function czAntStampa(){const b=$("czAntBox");if(!b)return;const w=window.open(""
   w.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Segnaletica squadra</title><base href="${location.href}"><style>body{font:13px Arial,sans-serif;margin:16px}.note{color:#555}button{display:none}img.cz-big{max-width:100%;max-height:none!important}.cz-tag{font-size:10px;border:1px solid #889;border-radius:3px;padding:0 3px;color:#445}${CZ_SK_CSS}.cz-punti-tab td{padding:2px 6px;border-bottom:1px solid #dde;vertical-align:middle}.rowflex{display:flex;justify-content:space-between}</style></head><body>${b.innerHTML}<script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);w.document.close()}
 /* ---------- v233: cartelli degli schemi (catena delle tavole) con il km di ognuno, controllo degli ostacoli, memoria del tratto, Street View ---------- */
 const czKmT=n=>{if(n==null||isNaN(n))return "";const m=Math.round(+n*1000);return `${Math.floor(m/1000)}+${String(m%1000).padStart(3,"0")}`};
-const CZ_CART_NO={"galleria":"una galleria","ponte/viadotto":"un ponte o viadotto (niente banchina)","corsia di accelerazione":"una corsia di accelerazione","corsia di decelerazione":"una corsia di decelerazione","svincolo":"lo svincolo","area di servizio":"un'area di servizio","area di parcheggio":"un'area di parcheggio"};
+const CZ_CART_NO={"galleria":["una galleria","evita_galleria"],"ponte/viadotto":["un ponte o viadotto (niente banchina)","evita_ponte"],"corsia di accelerazione":["una corsia di accelerazione","evita_accelerazione"],"corsia di decelerazione":["una corsia di decelerazione","evita_decelerazione"],"svincolo":["lo svincolo","evita_svincolo"],"area di servizio":["un'area di servizio","evita_servizio"],"area di parcheggio":["un'area di parcheggio","evita_parcheggio"]};
+const czP=(k,d)=>{const v=czPar()[k];return v===undefined||v===null||v===""?d:+v};
 function czCartV(s){const g=s.geo||{};return czVerso(g.autostradaId,g.carreggiata)==="decrescente"?-1:1}
-function czCartLimite(s,W){const a=((S.czAut||{}).autostrade||[]).find(x=>x.id===+((s.geo||{}).autostradaId));return +((W.K&&W.K.limite)||(a&&a.limite)||130)}
+function czCartLimite(s,W){const a=((S.czAut||{}).autostrade||[]).find(x=>x.id===+((s.geo||{}).autostradaId));return +((W.K&&W.K.limite)||(a&&a.limite)||czP("limite_strada",130))}
 /* zone in cui un cartello non va (ostacoli) e posti buoni (piazzole, zebrature alla cuspide), dai dati del portale salvati con l'analisi del tratto */
-function czCartZone(s){const t=(s.pos&&s.pos.tratto)||{},E=t.elementi||[],v=czCartV(s),no=[],ok=[];
-  for(const [tp,a,b,,ds] of E){const lo=Math.min(a,b),hi=Math.max(a,b);
-    if(CZ_CART_NO[tp])no.push({lo,hi,t:CZ_CART_NO[tp]+(ds?` (${ds})`:"")});
-    if(tp==="pannello a messaggio variabile")no.push({lo:a-0.03,hi:a+0.03,t:"un pannello a messaggio variabile"});
-    if(tp==="piazzola")ok.push({lo:a-0.02,hi:a+0.02,t:"in piazzola"+(ds?` (${ds.split(":")[0]})`:"")});
-    if(tp==="corsia di decelerazione"){const e=v>0?hi:lo;ok.push({lo:Math.min(e,e+v*0.15),hi:Math.max(e,e+v*0.15),t:"sulla zebratura dopo la cuspide"})}
-    if(tp==="corsia di accelerazione"){const st=v>0?lo:hi;ok.push({lo:Math.min(st,st-v*0.15),hi:Math.max(st,st-v*0.15),t:"sulla zebratura prima dell'immissione"})}}
+function czCartZone(s){const t=(s.pos&&s.pos.tratto)||{},E=t.elementi||[],v=czCartV(s),no=[],ok=[],pmv=czP("pmv",30)/1000,pz=czP("piazzola",20)/1000,zb=czP("zebratura",150)/1000;
+  for(const [tp,a,b,,ds] of E){const lo=Math.min(a,b),hi=Math.max(a,b),n=CZ_CART_NO[tp];
+    if(n&&czP(n[1],1))no.push({lo,hi,t:n[0]+(ds?` (${ds})`:"")});
+    if(tp==="pannello a messaggio variabile"&&pmv>0)no.push({lo:a-pmv,hi:a+pmv,t:"un pannello a messaggio variabile"});
+    if(tp==="piazzola")ok.push({lo:a-pz,hi:a+pz,t:"in piazzola"+(ds?` (${ds.split(":")[0]})`:"")});
+    if(tp==="corsia di decelerazione"&&zb>0){const e=v>0?hi:lo;ok.push({lo:Math.min(e,e+v*zb),hi:Math.max(e,e+v*zb),t:"sulla zebratura dopo la cuspide"})}
+    if(tp==="corsia di accelerazione"&&zb>0){const st=v>0?lo:hi;ok.push({lo:Math.min(st,st-v*zb),hi:Math.max(st,st-v*zb),t:"sulla zebratura prima dell'immissione"})}}
   return {no,ok}}
 const czIn=(z,k)=>z.find(q=>k>=q.lo-1e-6&&k<=q.hi+1e-6);
 /* km proposti per ogni elemento della catena: dalla testata (ultima freccia dell'ultima testata) a ritroso; dopo la zona di lavoro dalla fine del cantiere */
 function czCartCalcola(s,W,r){const C=r.catena||[];if(!C.length)return null;const T=czKmN((W.G.testata||{}).km);if(T==null)return {err:"Manca il km della testata: analizza il tratto o scrivilo nella scheda «Posizionamento e sicurezza»."};
-  const v=czCartV(s),Pp=czPar(),E=czElem(),arr=+Pp.arrotondamento||10,tol=+Pp.tolleranza||60,gap=+Pp.interdistanza||100;
-  let F=czKmN((W.G.fine||{}).km);const fl=czKmN(W.K.fineLavori);if(fl!=null&&v*(fl-T)>0)F=fl+v*(+Pp.fine_cantiere||50)/1000;if(F==null)F=T+v*0.2;
+  const v=czCartV(s),Pp=czPar(),E=czElem(),arr=czP("arrotondamento",10),tol=czP("tolleranza",60),gap=czP("interdistanza",100);
+  let F=czKmN((W.G.fine||{}).km);const fl=czKmN(W.K.fineLavori);if(fl!=null&&v*(fl-T)>0)F=fl+v*czP("fine_cantiere",50)/1000;if(F==null)F=T+v*0.2;
   const cum=[];let t=0;C.forEach((x,i)=>{if(x.e!=="zona"&&i)t+=+(x.d||0);cum.push(t)});
   let ia=-1;C.forEach((x,i)=>{if(x.e==="testata")ia=i});const iz=C.findIndex(x=>x.e==="zona");if(ia<0)return {err:`Lo schema ${r.codice} non ha l'«ultima freccia della testata» nella catena.`};
   const tond=k=>Math.round(k*1000/arr)*arr/1000;
@@ -8231,11 +8248,11 @@ function czCartCalcola(s,W,r){const C=r.catena||[];if(!C.length)return null;cons
     else x.avvisi.push({c:1,t:`cade su ${o.t} e non c'è posto entro ${tol} m: anticipa la testata o spostalo a mano`})});
   // limiti di velocità oltre il limite della strada: progressione proposta sotto il limite (es. 90 → 80, 60)
   const LIM=czCartLimite(s,W);let j=0;R.forEach((x,i)=>{if(!["limite","sorpasso"].includes(x.e))return;const n=parseInt(x.v,10);if(!n||n<LIM)return;
-    const dopo=R.slice(i+1).map(y=>["limite","sorpasso"].includes(y.e)?parseInt(y.v,10):0).find(q=>q&&q<LIM)||40;
-    const nv=Math.max(dopo,LIM-10-20*j++);x.avvisi.push({c:0,t:`limite della strada ${LIM} km/h: proposto ${nv} al posto di ${n}`});x.v=String(nv)});
+    const dopo=R.slice(i+1).map(y=>["limite","sorpasso"].includes(y.e)?parseInt(y.v,10):0).find(q=>q&&q<LIM)||czP("limite_minimo",40);
+    const nv=Math.max(dopo,czP("limite_minimo",40),LIM-czP("limite_primo",10)-czP("limite_passo",20)*j++);x.avvisi.push({c:0,t:`limite della strada ${LIM} km/h: proposto ${nv} al posto di ${n}`});x.v=String(nv)});
   return {righe:R,T,F,v}}
 /* righe con le correzioni salvate (km e valori scritti a mano) e i controlli sulle distanze */
-function czCartRighe(s,W,r){const c=czCartCalcola(s,W,r);if(!c||c.err)return c;const sv=(W.K.schemi||{})[r.id]||[],gap=+czPar().interdistanza||100;
+function czCartRighe(s,W,r){const c=czCartCalcola(s,W,r);if(!c||c.err)return c;const sv=(W.K.schemi||{})[r.id]||[],gap=czP("interdistanza",100);
   c.righe.forEach(x=>{const m=sv.find(y=>y.i===x.i);if(m&&m.man){x.km=czKmN(m.km);x.man=1}if(m&&m.vm)x.v=m.v;if(m&&m.nota)x.nota=m.nota});
   const K=c.righe.filter(x=>x.tipo==="cartello"&&x.km!=null);
   for(let i=1;i<K.length;i++){const d=Math.round(c.v*(K[i].km-K[i-1].km)*1000);if(d<0)K[i].avvisi.push({c:1,t:"è prima del cartello precedente: controlla l'ordine"});else if(d<gap)K[i].avvisi.push({c:1,t:`a ${d} m dal precedente (minimo ${gap} m)`})}
@@ -9751,7 +9768,7 @@ function fiDomHtml(){const F=S.fi,D=F.dati,M=D.modifica;F.dom.st??="";
     <label>Argomento<select id="fiDomA" data-nosearch="1"><option value="">tutti</option>${Object.entries(D.argomenti).map(([k,v])=>`<option value="${k}" ${F.dom.arg===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
     <label>Mostra<select id="fiDomS" data-nosearch="1">${[["","tutte"],["modificata","modificate"],["nuova","aggiunte"],["spenta","disattivate"],["notr","senza traduzione in questa lingua"]].map(([k,v])=>`<option value="${k}" ${F.dom.st===k?"selected":""}>${v}</option>`).join("")}</select></label>
     <label>Cerca<input id="fiDomQ" value="${esc(F.dom.q||"")}" placeholder="testo della domanda"></label>
-    ${M?`<span class="actions"><button class="btn primary" type="button" id="fiDomNuova">+ Nuova domanda</button><button class="btn" type="button" id="fiDomAi">Traduzione automatica</button></span>`:""}</div>
+    ${M?`<span class="actions"><button class="btn primary" type="button" id="fiDomNuova">+ Nuova domanda</button></span>`:""}</div>
    <p class="note" style="margin:0 0 6px">Ogni test ha 20 domande in 15 minuti, nella lingua dell'operaio. Una domanda non torna allo stesso operaio prima di 12 mesi. Ogni test ha una domanda per argomento e le altre soprattutto sugli argomenti dove l'operaio ha sbagliato, almeno 6 con immagine e al massimo 4 di base. Le domande si possono modificare, aggiungere o disattivare: una domanda nuova o con l'italiano cambiato arriva all'operaio straniero solo quando è tradotta nella sua lingua. La risposta giusta è in verde.</p><div id="fiDomBox"><p class="note">Carico…</p></div>`}
 async function fiDomCarica(forza){const F=S.fi;try{if(forza||!F.domDati||F.domDati.lingua!==F.dom.lingua)F.domDati=await api("fi_domande",undefined,`&lingua=${F.dom.lingua}`)}catch(err){strErr(err);return}
   const X=F.domDati,M=F.dati.modifica,q=(F.dom.q||"").toLowerCase(),st=F.dom.st||"",box=$("fiDomBox");if(!box)return;
@@ -9776,22 +9793,16 @@ async function fiDomEdit(id){const F=S.fi,X=F.domDati;let q={id:"",argomento:F.d
     <div class="wide" id="fiDomEImg">${fiImg(q.img)}</div>
     <h3 class="wide" style="margin:6px 0 0">Italiano</h3>${fiDomCampi("it",q.testi.it,false)}
     ${q.id?`<label class="chk wide" style="flex-direction:row"><input type="checkbox" id="fiDomEV"> ho corretto solo la forma dell'italiano: le traduzioni restano valide</label>`:""}
-    <div class="wide rowflex"><h3 style="margin:6px 0 0">Traduzioni</h3><span>${X.aiChiave?`<button class="btn small" type="button" id="fiDomProp">Proponi le traduzioni mancanti</button>`:`<span class="note">Per le proposte automatiche imposta la chiave da «Traduzione automatica»; intanto c'è il link a Google Traduttore.</span>`}</span></div>
+    <div class="wide rowflex"><h3 style="margin:6px 0 0">Traduzioni</h3><span class="note">Per ogni lingua c'è il link a Google Traduttore.</span></div>
     <p class="note wide" style="margin:0">Una lingua lasciata vuota: la domanda non si propone a chi fa il test in quella lingua. Controlla sempre le proposte automatiche.</p>
     ${altre.map(l=>`<details class="wide" ${q.testi[l.codice]?"":"open"}><summary><b>${esc(l.nome)}</b> ${q.testi[l.codice]?`<span class="pill ok">tradotta</span>`:`<span class="pill rule">manca</span>`}
-      ${X.aiChiave?`<button class="btn small" type="button" data-fidprop="${l.codice}">Proponi</button>`:`<a class="btn small" href="#" data-fidgt="${l.codice}">Google Traduttore</a>`}</summary><div class="frm" style="padding:0">${fiDomCampi(l.codice,q.testi[l.codice],l.rtl)}</div></details>`).join("")}
+      <a class="btn small" href="#" data-fidgt="${l.codice}">Google Traduttore</a></summary><div class="frm" style="padding:0">${fiDomCampi(l.codice,q.testi[l.codice],l.rtl)}</div></details>`).join("")}
     <div class="actions wide"><button class="btn primary" type="submit">Salva</button>${q.stato!=="programma"&&q.id?`<button class="btn" type="button" id="fiDomRip">${q.stato==="nuova"?"Elimina":"Torna al testo del programma"}</button>`:""}</div></form>`)}
 function fiDomLeggi(l){const v=[...document.querySelectorAll(`[data-fidl="${l}"]`)].sort((a,b)=>a.dataset.fidk-b.dataset.fidk).map(x=>x.value.trim());return v}
 function fiDomScrivi(l,x){document.querySelectorAll(`[data-fidl="${l}"]`).forEach(e=>{e.value=x[+e.dataset.fidk]||""})}
-async function fiDomProponi(lingue){const it=fiDomLeggi("it");if(!it[0]||!it[1]){toast("Scrivi prima la domanda in italiano");return}
-  try{toast("Traduzione in corso…");const r=await api("fi_traduci",{it,lingue});let n=0;for(const[l,x]of Object.entries(r.testi||{})){fiDomScrivi(l,x);n++}toast(n?`Proposte ${n} traduzioni: controllale e salva`:"Nessuna traduzione ricevuta")}catch(err){strErr(err)}}
 async function fiDomSalva(){const F=S.fi,X=F.domDati,testi={};for(const l of X.lingue){const x=fiDomLeggi(l.codice);if(x.some(v=>v))testi[l.codice]=x}
   try{const r=await api("fi_domanda_salva",{id:F.domEd.id,argomento:$("fiDomEA").value,livello:+$("fiDomEL").value,img:$("fiDomEI").value,attiva:$("fiDomEAt").checked?1:0,testi,traduzioniValide:$("fiDomEV")?.checked?1:0});
     toast(`Salvata ${r.id} · lingue: ${r.lingue.length}/${X.lingue.length}`);$("fiDlg").close();fiDomCarica(true)}catch(err){strErr(err)}}
-function fiDomAiDlg(){const X=S.fi.domDati;fiDlg(`<div class="rowflex"><h2 style="margin:0">Traduzione automatica</h2><button class="btn small" type="button" data-fichiudi="1">Chiudi</button></div>
-  <form id="fiAiForm" class="frm" autocomplete="off"><p class="note wide">Le proposte di traduzione delle domande usano Claude (Anthropic). Inserisci la chiave API: viene salvata cifrata nelle impostazioni e non si rilegge. Stato: <b>${X.aiChiave?"impostata":"non impostata"}</b>.</p>
-   <label class="wide">Chiave API<input id="fiAiK" type="password" autocomplete="off" placeholder="${X.aiChiave?"lascia vuoto e salva per toglierla":"sk-ant-…"}"></label>
-   <div class="actions wide"><button class="btn primary" type="submit">Salva</button></div></form>`)}
 const fiImg=r=>r?`<img src="api.php?a=fi_img&r=${encodeURIComponent(r)}" alt="" loading="lazy" style="display:block;max-width:100%;max-height:260px;margin:6px 0;border:1px solid var(--line);border-radius:6px;background:#fff">`:"";
 const fiLiv=l=>`<span class="pill ${l>=3?"bad":l===2?"warn":"rule"}" title="livello di difficoltà">${l>=3?"complessa":l===2?"pratica":"base"}</span>`;
 /* dialogo della formazione */
@@ -9879,7 +9890,7 @@ $("fiBox").addEventListener("click",async e=>{const b=e.target.closest("button,a
   if(b.dataset.fitest){e.preventDefault();fiTestApri(+b.dataset.fitest);return}
   if(b.dataset.firef){e.preventDefault();fiRefApri(+b.dataset.firef);return}
   if(b.id==="fiAzCrea"){fiAzCreaDlg();return}if(b.id==="fiAzLibera"){fiAzLiberaDlg();return}if(b.id==="fiRefNuovo"){fiRefNuovoDlg();return}
-  if(b.id==="fiGenera"){fiGeneraDlg();return}if(b.dataset.fidomed){fiDomEdit(b.dataset.fidomed);return}if(b.id==="fiDomNuova"){fiDomEdit("");return}if(b.id==="fiDomAi"){fiDomAiDlg();return}if(b.id==="fiCarica"){fiCaricaDlg();return}
+  if(b.id==="fiGenera"){fiGeneraDlg();return}if(b.dataset.fidomed){fiDomEdit(b.dataset.fidomed);return}if(b.id==="fiDomNuova"){fiDomEdit("");return}if(b.id==="fiCarica"){fiCaricaDlg();return}
   if(b.dataset.fiazed){fiAzEditDlg(+b.dataset.fiazed);return}if(b.dataset.fimated){fiMatEditDlg(+b.dataset.fimated);return}
   try{
     if(b.id==="fiAssegna"){const r=await api("fi_assegna",{mese:F.dati.mese});toast(r.assegnati?`Assegnati ${r.assegnati} test`:"Tutti hanno già il test del mese");fiApri();return}
@@ -9888,8 +9899,6 @@ $("fiBox").addEventListener("click",async e=>{const b=e.target.closest("button,a
 $("fiDlg").addEventListener("click",async e=>{const b=e.target.closest("button,a");if(!b||!S.fi)return;const F=S.fi;
   if(b.dataset.fichiudi){$("fiDlg").close();return}
   if(b.dataset.fidgt){e.preventDefault();const it=fiDomLeggi("it").filter(Boolean).join("\n\n");window.open(`https://translate.google.com/?sl=it&tl=${b.dataset.fidgt}&op=translate&text=${encodeURIComponent(it)}`,"_blank","noopener");return}
-  if(b.dataset.fidprop){e.preventDefault();fiDomProponi([b.dataset.fidprop]);return}
-  if(b.id==="fiDomProp"){fiDomProponi(F.domDati.lingue.map(l=>l.codice).filter(l=>l!=="it"&&!fiDomLeggi(l).some(Boolean)));return}
   if(b.id==="fiDomRip"){if(!confirm("Confermi?"))return;try{const r=await api("fi_domanda_ripristina",{id:F.domEd.id});toast("Domanda "+r.esito);$("fiDlg").close();fiDomCarica(true)}catch(err){strErr(err)}return}
   if(b.dataset.ficaled){const r=F.ref;$("fiDlg").close();S.cal={vista:"settimana",rif:r.data,apri:r.id,amb:"personale"};showView("strcalendario");return}
   try{
@@ -9906,7 +9915,6 @@ async function fiRepInvia(chiudi){const f=$("fiRepForm"),id=+f.dataset.id,fd=new
 $("fiDlg").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,F=S.fi,chk=a=>[...document.querySelectorAll(`[${a}]:checked`)].map(x=>x.getAttribute(a));
   try{
     if(f.id==="fiDomForm"){await fiDomSalva();return}
-    if(f.id==="fiAiForm"){await api("fi_ai_chiave",{chiave:$("fiAiK").value});toast("Salvato");$("fiDlg").close();fiDomCarica(true);return}
     if(f.id==="fiAzForm"){const r=await api("fi_azioni_crea",{test:[...F.sel],tipo:$("fiAzT").value,scadenza:$("fiAzS").value,descrizione:$("fiAzD").value});toast(`Create ${r.create} azioni`);F.sel.clear();F.tab="azioni";$("fiDlg").close();fiApri();return}
     if(f.id==="fiAzLForm"){if(!$("fiAzLd").value){toast("Scegli il dipendente");return}const r=await api("fi_azioni_crea",{dipendenti:[+$("fiAzLd").value],tipo:$("fiAzLt").value,scadenza:$("fiAzLs").value,descrizione:$("fiAzLdesc").value,argomenti:chk("data-fiazla")});toast("Azione creata");$("fiDlg").close();fiApri();return}
     if(f.id==="fiAzEForm"){await api("fi_azione_salva",{id:+f.dataset.id,tipo:$("fiAzEt").value,scadenza:$("fiAzEs").value,stato:$("fiAzEst").value,argomenti:chk("data-fiazea"),descrizione:$("fiAzEd").value,esito:$("fiAzEe").value});toast("Salvata");$("fiDlg").close();fiApri();return}

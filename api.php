@@ -6158,7 +6158,7 @@ case 'fi_scheda':
 case 'fi_domande':
     // v207: banca delle domande (programma + modifiche del gestionale) in una lingua; lingue in cui ogni domanda è disponibile
     str_richiedi('str_formazione'); $l = in_array($_GET['lingua'] ?? '', FI_LINGUE, true) ? $_GET['lingua'] : 'it'; $T = fi_testi($l); $B = fi_banca();
-    json_out(['lingua' => $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0, 'argomenti' => $T['argomenti'], 'aiChiave' => impostazione('fi_ai_chiave', '') !== '' ? 1 : 0,
+    json_out(['lingua' => $l, 'rtl' => in_array($l, FI_RTL, true) ? 1 : 0, 'argomenti' => $T['argomenti'], 
         'lingue' => fi_lingue_elenco(), 'immagini' => fi_immagini(),
         'domande' => array_map(function ($k, $q) use ($l) { $x = fi_dom($k, $l); return ['id' => $k, 'argomento' => $q['arg'], 'testo' => $x[0], 'giusta' => $x[1], 'sbagliate' => [$x[2], $x[3]], 'spiegazione' => $x[4],
             'liv' => $q['liv'], 'img' => $q['img'], 'attiva' => $q['attiva'], 'stato' => $q['stato'], 'lingue' => array_keys($q['t']), 'tradotta' => isset($q['t'][$l]) ? 1 : 0,
@@ -6175,15 +6175,6 @@ case 'fi_domanda_salva':
 
 case 'fi_domanda_ripristina':
     str_richiedi('str_formazione', 'M'); $id = (string)(input()['id'] ?? ''); $x = fi_domanda_ripristina($id); registra('fi_domanda_ripristina', "domanda $id: $x"); json_out(['ok' => true, 'esito' => $x]);
-
-case 'fi_traduci':
-    str_richiedi('str_formazione', 'M'); $in = input(); json_out(['ok' => true, 'testi' => (object)fi_traduci((array)($in['it'] ?? []), (array)($in['lingue'] ?? []))]);
-
-case 'fi_ai_chiave':
-    // chiave della traduzione automatica (cifrata nelle impostazioni; vuota = toglie)
-    $u = str_richiedi('str_formazione', 'M'); $k = trim((string)(input()['chiave'] ?? ''));
-    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(['fi_ai_chiave', $k === '' ? '' : posta_cifra($k)]);
-    registra('fi_ai_chiave', $k === '' ? 'tolta' : 'impostata'); json_out(['ok' => true]);
 
 case 'fi_genera':
     // schede IGSA come documenti della gestione documentale (Sicurezza › Formazione interna), per committente e lingua

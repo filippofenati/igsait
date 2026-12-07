@@ -184,27 +184,6 @@ function fi_domanda_ripristina(string $id): string
     }
     db()->prepare('DELETE FROM fi_domande WHERE id = ?')->execute([$id]); fi_banca(true); return $B[$id]['stato'] === 'nuova' ? 'eliminata' : 'ripristinata';
 }
-/** Proposta di traduzione automatica (Claude, chiave nelle impostazioni). Restituisce {lingua: [5]} per le lingue chieste. */
-function fi_traduci(array $it, array $lingue): array
-{
-    $k = posta_decifra(impostazione('fi_ai_chiave', '')); if ($k === '') errore('Traduzione automatica non configurata: inserisci la chiave nella banca delle domande.');
-    $lingue = array_values(array_intersect($lingue, FI_LINGUE)); $lingue = array_values(array_diff($lingue, ['it'])); if (!$lingue) return [];
-    $nomi = []; foreach ($lingue as $l) $nomi[$l] = fi_testi($l)['nome'] ?? $l;
-    $prompt = "Traduci dall'italiano questa domanda di un test di sicurezza per operai che lavorano su strada e in autostrada (cantieri, segnaletica, sbandieramento). "
-        . "Lingue: " . json_encode($nomi, JSON_UNESCAPED_UNICODE) . ". Frasi semplici e brevi, termini tecnici chiari, sigle e numeri invariati (CRI, DPI, fig. II 398, km/h, metri). "
-        . "Elementi: [domanda, risposta giusta, risposta sbagliata, risposta sbagliata, spiegazione]. Rispondi SOLO con JSON {codice_lingua: [5 stringhe]}.
-
-" . json_encode(array_values($it), JSON_UNESCAPED_UNICODE);
-    $ch = curl_init('https://api.anthropic.com/v1/messages');
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_HTTPHEADER => ['x-api-key: ' . $k, 'anthropic-version: 2023-06-01', 'content-type: application/json'],
-        CURLOPT_POSTFIELDS => json_encode(['model' => impostazione('fi_ai_modello', 'claude-sonnet-4-5'), 'max_tokens' => 4000, 'messages' => [['role' => 'user', 'content' => $prompt]]], JSON_UNESCAPED_UNICODE)]);
-    $r = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
-    if ($r === false || $code !== 200) errore('Traduzione non riuscita (' . ($err ?: "HTTP $code") . ').');
-    $txt = (string)(json_decode($r, true)['content'][0]['text'] ?? ''); if (preg_match('/\{.*\}/s', $txt, $m)) $txt = $m[0];
-    $J = json_decode($txt, true); if (!is_array($J)) errore('Traduzione non riuscita: risposta non leggibile.');
-    $O = []; foreach ($lingue as $l) if (isset($J[$l]) && is_array($J[$l]) && count($J[$l]) >= 4) $O[$l] = array_map('strval', array_pad(array_slice(array_values($J[$l]), 0, 5), 5, ''));
-    return $O;
-}
 /** Livello (1 base, 2 pratica, 3 complessa) e immagine di una domanda. */
 function fi_meta(string $id): array { $q = fi_banca()[$id] ?? null; return ['liv' => (int)($q['liv'] ?? 1), 'img' => (string)($q['img'] ?? '')]; }
 /** File dell'immagine di una domanda: sch:<schema> → fi_sch_<schema>.jpg, fig:<nome> → fi_fig_<nome>.svg. */

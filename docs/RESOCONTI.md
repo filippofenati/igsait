@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v234 — 07/12/2026 — Segnaletica tutta parametrizzata, note nella programmazione, tolta la traduzione automatica
+
+- **Programmazione squadre → «📝 Note»**: cosa completare negli schemi segnaletici (catene di F.19, F.35, F.49 e degli altri schemi, posizioni dei cartelli sul disegno, dove si cambiano i parametri) e le quattro funzioni non ancora fatte (scelta automatica dell'F.15, ultima uscita aperta, trascinamento dei cartelli sul disegno, spazio a sinistra in base alle barriere).
+- **Tabelle → Autostrade → Parametri**: ora si cambiano anche:
+  - limite della strada usato se l'autostrada non lo indica, primo limite proposto, riduzione tra un limite e il successivo, limite più basso;
+  - distanza minima dai pannelli a messaggio variabile, tolleranza per la piazzola, lunghezza della zebratura alla cuspide;
+  - quali ostacoli evitare (gallerie, ponti e viadotti, corsie di accelerazione e decelerazione, svincoli, aree di servizio e di parcheggio);
+  - soglie delle misure integrative (giorni per i delineatori e il radar, giorni per la segnaletica gialla e il fotovoltaico), passo dei cavalletti, franco dalla fine del raccordo.
+  - I campi accettano qualsiasi numero intero nei limiti (prima il passo di 10 bloccava valori come l'arrotondamento a 10 m). Con 0 un parametro vale davvero 0 (es. tolleranza 0: nessuno spostamento).
+- **Formazione**: tolta la «Traduzione automatica» delle domande (unico uso di intelligenza artificiale nel programma); resta il link a Google Traduttore. Cancellate le impostazioni della chiave.
+- Schema 150.
+
 ## v233 — 07/12/2026 — Segnaletica: km di ogni cartello, ostacoli, memoria del tratto, Street View
 
 - **Catena dei cartelli degli schemi** (Tabelle → Schemi segnaletici): ogni schema ha l'elenco degli elementi nel verso di marcia con la distanza dal precedente, come nel righello delle tavole (segnaletica integrativa, lavori, limiti, preavvisi, raccordo, frecce, ultima freccia di ogni testata, cavalletto, zona di lavoro, fine prescrizioni), il valore (limite, pannello) e il lato. Già scritte, dalle tavole del Disciplinare ASPI rev. 03/2025, per F.2, F.3, F.4, F.12, F.14, F.15, F.16, F.18 e F.36 (per F.19, F.35 e F.49 si scrivono a mano o col pulsante «catena di base» dove c'è). Si può indicare dove sta ogni cartello sul disegno per avere i km scritti sopra.

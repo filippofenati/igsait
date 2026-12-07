@@ -98,7 +98,10 @@ function sg_dir_tabelle(PDO $pdo, string $T): void
 /** Parametri della verifica della testata (metri; raggio di curva minimo). */
 const SG_PARAMETRI = ['presegnalamento' => 1000, 'testata' => 150, 'fine' => 300, 'margine' => 150, 'raggio' => 600, 'massimo' => 3000,
     'fine_cantiere' => 50, 'testata_lavoro' => 200, 'lavori' => 800, 'rientro' => 1000, 'integrativo' => 200, 'ostacolo' => 400, 'cartelli' => 150,
-    'integrativo_emergenza' => 50, 'tolleranza' => 60, 'interdistanza' => 100, 'arrotondamento' => 10];
+    'integrativo_emergenza' => 50, 'tolleranza' => 60, 'interdistanza' => 100, 'arrotondamento' => 10,
+    'limite_strada' => 130, 'limite_primo' => 10, 'limite_passo' => 20, 'limite_minimo' => 40, 'pmv' => 30, 'piazzola' => 20, 'zebratura' => 150,
+    'evita_galleria' => 1, 'evita_ponte' => 1, 'evita_accelerazione' => 1, 'evita_decelerazione' => 1, 'evita_svincolo' => 1, 'evita_servizio' => 1, 'evita_parcheggio' => 1,
+    'giorni_coni' => 2, 'giorni_lunghi' => 7, 'cavalletti' => 500, 'franco' => 150];
 /** Parametri modificabili della verifica (Tabelle → Autostrade): etichetta, minimo, massimo (metri). */
 const SG_PARAMETRI_DEF = [
     'presegnalamento' => ['Zona di presegnalamento prima della testata (m)', 100, 5000],
@@ -118,6 +121,24 @@ const SG_PARAMETRI_DEF = [
     'tolleranza' => ['Cartelli: spostamento massimo proposto per evitare un ostacolo (m)', 0, 500],
     'interdistanza' => ['Cartelli: distanza minima tra due cartelli di presegnalamento (m)', 30, 500],
     'arrotondamento' => ['Cartelli: arrotondamento dei km (m)', 1, 100],
+    'limite_strada' => ['Cartelli: limite di velocità della strada se l\'autostrada non lo indica (km/h)', 50, 150],
+    'limite_primo' => ['Cartelli: primo limite proposto, km/h sotto il limite della strada', 0, 50],
+    'limite_passo' => ['Cartelli: riduzione tra un limite proposto e il successivo (km/h)', 5, 50],
+    'limite_minimo' => ['Cartelli: limite più basso proposto (km/h)', 20, 130],
+    'pmv' => ['Cartelli: distanza minima da un pannello a messaggio variabile (m)', 0, 300],
+    'piazzola' => ['Cartelli: tolleranza per considerare un cartello in piazzola (m)', 0, 200],
+    'zebratura' => ['Cartelli: lunghezza utile della zebratura alla cuspide (m)', 0, 500],
+    'evita_galleria' => ['Cartelli: evitare le gallerie (1 sì, 0 no)', 0, 1],
+    'evita_ponte' => ['Cartelli: evitare ponti e viadotti (1 sì, 0 no)', 0, 1],
+    'evita_accelerazione' => ['Cartelli: evitare le corsie di accelerazione (1 sì, 0 no)', 0, 1],
+    'evita_decelerazione' => ['Cartelli: evitare le corsie di decelerazione (1 sì, 0 no)', 0, 1],
+    'evita_svincolo' => ['Cartelli: evitare gli svincoli (1 sì, 0 no)', 0, 1],
+    'evita_servizio' => ['Cartelli: evitare le aree di servizio (1 sì, 0 no)', 0, 1],
+    'evita_parcheggio' => ['Cartelli: evitare le aree di parcheggio (1 sì, 0 no)', 0, 1],
+    'giorni_coni' => ['Misure: oltre questi giorni delineatori al posto dei coni, radar e «lavori a 3 km»', 1, 30],
+    'giorni_lunghi' => ['Misure: oltre questi giorni segnaletica orizzontale gialla e dispositivi fotovoltaici', 1, 60],
+    'cavalletti' => ['Misure: cavalletto ripetuto ogni (m)', 100, 2000],
+    'franco' => ['Misure: zona di lavoro ad almeno questi metri dalla fine del raccordo', 0, 500],
 ];
 /** Punti del cantiere nel verso di marcia: etichetta, colonne km, latitudine, longitudine. Testata e fine usano le colonne del tratto (inizio e fine). */
 const GEO_PUNTI = [
@@ -808,17 +829,19 @@ function sg_cartelli_input(array $in): string
     return json_encode($o, JSON_UNESCAPED_UNICODE);
 }
 /** Misure integrative per durata e tipo di cantiere (Disciplinare ASPI rev. 03/2025, DdS 4/2025 e 8/2024): solo quelle con la regola scritta nei documenti. */
-function sg_misure(array $s, array $schemi): array
+function sg_misure(array $s, array $schemi, ?array $P = null): array
 {
+    static $PC = null; $P = $P ?? ($PC ??= sg_parametri(AZ())); $gc = (int)$P['giorni_coni']; $gl = (int)$P['giorni_lunghi'];
     $g = fn($d) => $d ? strtotime($d) : null; $i = $g($s['inizioData'] ?? $s['data'] ?? null); $f = $g($s['fineData'] ?? null) ?: $i;
     $gg = $i ? max(1, (int)round(($f - $i) / 86400) + (($s['fineOra'] ?? '') !== '' && ($s['inizioOra'] ?? '') !== '' && $s['fineOra'] < $s['inizioOra'] ? 0 : 1)) : 1;
     $rid = (bool)array_filter($schemi, fn($r) => in_array($r['intervento'] ?? '', ['chiusura_corsia', 'chiusura_carreggiata', 'flesso', 'deviazione', 'deviazione_parziale'], true) && !in_array('emergenza', $r['chiuse'] ?? [], true));
+    $gt = fn($n) => $n . ($n === 1 ? ' giorno' : ' giorni');
     $M = [];
-    $M[] = $gg <= 2 ? 'Durata ' . $gg . ($gg === 1 ? ' giorno' : ' giorni') . ': delimitazione con coni.' : "Durata $gg giorni: delimitazione con delineatori flessibili (oltre 2 giorni).";
-    if ($gg > 7) { $M[] = 'Oltre 7 giorni: segnaletica orizzontale temporanea gialla.'; $M[] = 'Oltre 7 giorni: dispositivi luminosi con alimentazione fotovoltaica (DdS 8/2024).'; }
-    if ($rid) $M[] = $gg > 2 ? 'Segnaletica integrativa di presegnalazione: «lavori a 3 km – possibili code – favorire il rientro da destra».' : 'Segnaletica integrativa di presegnalazione: «favorire il rientro da destra».';
-    if ($rid && $gg > 2) $M[] = 'Oltre 2 giorni, con personale nel cantiere: dissuasore con misuratore radar della velocità sul margine destro, nei restringimenti (Disciplinare 7.6).';
-    if ($rid) $M[] = 'Cavalletto dopo ogni testata e ripetuto ogni 500 m nella corsia chiusa adiacente al traffico (non oltre la testata successiva).';
-    $M[] = 'Zona di lavoro ad almeno 150 m dalla fine del raccordo obliquo, ove possibile (Disciplinare 7.5).';
+    $M[] = $gg <= $gc ? 'Durata ' . $gt($gg) . ': delimitazione con coni.' : 'Durata ' . $gt($gg) . ': delimitazione con delineatori flessibili (oltre ' . $gt($gc) . ').';
+    if ($gg > $gl) { $M[] = 'Oltre ' . $gt($gl) . ': segnaletica orizzontale temporanea gialla.'; $M[] = 'Oltre ' . $gt($gl) . ': dispositivi luminosi con alimentazione fotovoltaica (DdS 8/2024).'; }
+    if ($rid) $M[] = $gg > $gc ? 'Segnaletica integrativa di presegnalazione: «lavori a 3 km – possibili code – favorire il rientro da destra».' : 'Segnaletica integrativa di presegnalazione: «favorire il rientro da destra».';
+    if ($rid && $gg > $gc) $M[] = 'Oltre ' . $gt($gc) . ', con personale nel cantiere: dissuasore con misuratore radar della velocità sul margine destro, nei restringimenti (Disciplinare 7.6).';
+    if ($rid) $M[] = 'Cavalletto dopo ogni testata e ripetuto ogni ' . (int)$P['cavalletti'] . ' m nella corsia chiusa adiacente al traffico (non oltre la testata successiva).';
+    if ((int)$P['franco'] > 0) $M[] = 'Zona di lavoro ad almeno ' . (int)$P['franco'] . ' m dalla fine del raccordo obliquo, ove possibile (Disciplinare 7.5).';
     return ['giorni' => $gg, 'misure' => $M];
 }
