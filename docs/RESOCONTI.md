@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v220 — 07/12/2026 — Contabilità analitica, parte 3: ribalti sui cantieri e costo del personale (Strade)
+
+- I SAL sono provvisori, come la contabilità: il livello «maturato» non c'è più (anche nel database).
+- Scheda «Ribalti», per mese: per ogni tipo di centro da ribaltare il costo del mese (consuntivo, per voce di spesa), quanto si può ribaltare, quanto è stato ribaltato e lo stato (da fare, fatto, da rifare se dopo sono cambiati costi o ore). Si esegue un tipo o tutti; si rifà o si toglie.
+- Driver: **ore** dei documenti prestazione per persone, mezzi e attrezzature; **km** dei documenti prestazione per le cisterne (i litri erogati dalla cisterna ai mezzi nel mese × i km di quei mezzi sui cantieri); **percentuali a mano** per le gare (si indicano nella stessa scheda, fino al 100%).
+- Traccia: le scritture del centro d'origine restano; sul centro va un accredito per voce e sui cantieri le quote con il riferimento al centro d'origine e la quantità del driver (es. «10 ore su 19,42»). Quello che non ha driver resta sul centro.
+- Scheda «Movimenti»: casella «con i ribalti» (senza = i costi restano su mezzi, persone, cisterne…); dalle righe di ribalto un pulsante apre le scritture del centro d'origine.
+- Scheda «Costo del personale»: ogni mese si carica il file Excel; si sceglie la colonna della persona (codice fiscale, codice di Project o cognome e nome) e per ogni colonna di importi la voce di spesa; «Verifica» mostra persone abbinate, totale, righe non abbinate e l'eventuale import precedente; «Importa» scrive il costo definitivo del mese sul centro di ogni persona (un nuovo import dello stesso mese sostituisce il precedente). Poi il ribalto delle persone a ore lo porta sui cantieri.
+- I mesi chiusi non si toccano: ribalti e import solo nei mesi aperti.
+- Schema 140. Nessun dato cancellato oltre al livello «maturato» (in produzione non c'erano righe).
+- Da fare in seguito: gestione dei mezzi (ammortamenti, manutenzioni dell'officina interna) come nuove fonti di costo dei mezzi; ricavi maturati e budget; esportazione verso Project quando arriva il tracciato.
+
 ## v219 — 07/12/2026 — Contabilità analitica, parte 2: registrazioni dai documenti, livelli, competenza, chiusura dei mesi (Strade)
 
 - I documenti dello stradale scrivono l'analitica da soli: una testata per documento e righe per mese di competenza, ognuna legata alla riga del documento. Quando il documento o la sua evasione cambia, le righe si riscrivono.

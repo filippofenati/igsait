@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v220 — 07/12/2026 — Analitica: ribalti e costo del personale (schema 140)
+- `lib/analitica.php`: SAL provvisori (`AN_DOC_LIVELLO`, enum senza «maturato»); migrazione `analitica_ribalti`; `an_mese_date`, `an_mese_aperto`, `an_rib_sorgenti`, `an_rib_driver` (ore/km da `v_str_prest_righe`, cisterne da `gas_movimenti` × km, percentuali da `an_quote`), `an_ribalto_calcola`, `an_ribalto_esegui`, `an_import_personale`.
+- `api.php`: `an_ribalti`, `an_ribalto_esegui`, `an_ribalto_annulla`, `an_quote_salva`, `an_import_personale` (abbinamento per codice fiscale, codice Project, nome normalizzato; verifica e conferma); `an_movimenti` e `an_movimenti_righe` con `ribalti=0/1`, centro d'origine nelle righe.
+- `assets/app.js`, `index.html`: schede «Ribalti» (`anaRib*`, quote `anaQ*`) e «Costo del personale» (`anaPers`, `anaP*`, file letto con SheetJS); «con i ribalti» e «origine ▸» nei movimenti; VERSIONE_WEB v220.
+
 ### v219 — 07/12/2026 — Analitica: registrazioni dai documenti (schema 139)
 - `lib/analitica.php`: migrazione `analitica_registrazioni` (`an_teste`, `an_righe`, `an_mesi`, prima scrittura); `AN_LIVELLI`, `AN_DOC_LIVELLO`; `an_doc` (righe dei mesi aperti riscritte, rettifiche per i mesi chiusi, scarichi ricalcolati dopo i carichi), `an_doc_righe` (residuo non evaso, merce a magazzino esclusa, scarichi al costo medio), `an_riga_stock`, `an_riga_periodo`, `an_ripartisci`, `an_cmp` (costo medio ponderato continuo da `str_movimenti`), `an_chiuso_fino`, `an_ricostruisci`, `an_cdc_fonte`.
 - `lib/motore_doc.php`: `md_righe_scrivi` aggiorna le righe con id (id stabili); `an_doc` in `md_conferma`, `md_ricalcola`, `md_annulla`.
@@ -1499,6 +1504,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v217 | 06/12/2026 | 137 | api.php, assets/app.js, index.html, lib/core.php, lib/funzdiv.php, lib/motore_doc.php |
 | v218 | 07/12/2026 | 138 | api.php, assets/app.css, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/funzdiv.php, lib/modelli/analitica_strade.json, lib/motore_doc.php, lib/riorganizza.php |
 | v219 | 07/12/2026 | 139 | api.php, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/motore_doc.php, lib/riorganizza.php |
+| v220 | 07/12/2026 | 140 | api.php, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

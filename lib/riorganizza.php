@@ -184,6 +184,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 137) fatture_tabelle($pdo, $T);   // v216: fatture FT del Facility da rate ed extra; numeri scritti a mano diventati fatture; tolte le colonne della fattura da rate e rapportini
     if ($v < 138) analitica_tabelle($pdo, $T);   // v218: analitica del gestionale (Strade): piano delle voci di spesa, tipi e centri di costo, voce sull'articolo, VdS e centro di costo sulle righe dei documenti
     if ($v < 139) analitica_registrazioni($pdo, $T);   // v219: registrazioni di analitica (testate, righe, mesi chiusi) scritte dai documenti; id delle righe dei documenti stabili
+    if ($v < 140) analitica_ribalti($pdo, $T);   // v220: SAL provvisori (via il livello «maturato»), ribalti dei centri sui cantieri (an_quote, testate per mese e tipo, centro d'origine sulle righe), import del costo del personale
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

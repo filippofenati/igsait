@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1740,15 +1740,16 @@ case 'an_cdc_risolvi':
     json_out(['id' => $id, 'etichetta' => an_cdc_etichetta($id)]);
 
 case 'an_movimenti':
-    // v219: analitica per centro di costo e voce, con i livelli (impegnato, provvisorio, maturato, definitivo) nel periodo
+    // v219: analitica per centro di costo e voce, con i livelli (impegnato, provvisorio, definitivo) nel periodo
     $u = an_richiedi('L'); $div = an_div(); [$p1, $p2] = an_periodo_get();
     $W = "t.divisione_id = $div AND r.anno * 12 + r.mese - 1 BETWEEN $p1 AND $p2"; $P = [];
     if (in_array($_GET['natura'] ?? '', ['costo', 'ricavo'], true)) { $W .= ' AND r.natura = ?'; $P[] = $_GET['natura']; }
     if ($tp = (int)($_GET['tipo'] ?? 0)) $W .= " AND c.tipo_id = $tp";
+    if (($_GET['ribalti'] ?? '1') === '0') $W .= " AND t.tipo <> 'ribalto'";   // v220: prima dei ribalti
     $st = db()->prepare("SELECT r.cdc_id, r.vds_id, r.natura, r.livello, SUM(r.importo) imp, COUNT(*) n FROM an_righe r JOIN an_teste t ON t.id = r.testa_id LEFT JOIN an_cdc c ON c.id = r.cdc_id WHERE $W GROUP BY r.cdc_id, r.vds_id, r.natura, r.livello");
     $st->execute($P); $G = [];
     foreach ($st as $x) { $k = (int)$x['cdc_id'] . '|' . (int)$x['vds_id'] . '|' . $x['natura'];
-        $G[$k] ??= ['cdcId' => (int)$x['cdc_id'], 'vdsId' => (int)$x['vds_id'], 'natura' => $x['natura'], 'impegno' => 0.0, 'provvisorio' => 0.0, 'maturato' => 0.0, 'definitivo' => 0.0, 'n' => 0];
+        $G[$k] ??= ['cdcId' => (int)$x['cdc_id'], 'vdsId' => (int)$x['vds_id'], 'natura' => $x['natura'], 'impegno' => 0.0, 'provvisorio' => 0.0, 'definitivo' => 0.0, 'n' => 0];
         $G[$k][$x['livello']] += (float)$x['imp']; $G[$k]['n'] += (int)$x['n']; }
     $ids = array_filter(array_unique(array_column($G, 'cdcId'))); $CDC = [];
     if ($ids) foreach (db()->query('SELECT c.id, t.nome tn, t.codice tc, ' . an_cdc_nome_sql() . ' n, (SELECT nome FROM aree WHERE id = ' . an_cdc_area_sql() . ') area FROM an_cdc c JOIN an_cdc_tipi t ON t.id = c.tipo_id WHERE c.id IN (' . implode(',', $ids) . ')') as $c)
@@ -1767,14 +1768,74 @@ case 'an_movimenti_righe':
         h.data hdata, h.stato hstato, tp.nome tpn, COALESCE(f.ragione_sociale, cl.ragione_sociale) intest
         FROM an_righe r JOIN an_teste t ON t.id = r.testa_id LEFT JOIN md_righe mr ON mr.id = r.md_riga_id LEFT JOIN articoli a ON a.id = mr.articolo_id LEFT JOIN md_teste h ON h.id = t.md_testa_id LEFT JOIN md_tipi tp ON tp.id = h.tipo_id
         LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
-        WHERE t.divisione_id = $div AND r.anno * 12 + r.mese - 1 BETWEEN $p1 AND $p2 AND r.natura = ? AND r.cdc_id <=> ? AND r.vds_id <=> ? ORDER BY r.anno, r.mese, r.data_reg, r.id LIMIT 2000");
+        WHERE t.divisione_id = $div AND r.anno * 12 + r.mese - 1 BETWEEN $p1 AND $p2 AND r.natura = ? AND r.cdc_id <=> ? AND r.vds_id <=> ?" . (($_GET['ribalti'] ?? '1') === '0' ? " AND t.tipo <> 'ribalto'" : '') . " ORDER BY r.anno, r.mese, r.data_reg, r.id LIMIT 2000");
     $st->execute([$nat, $cdc ?: null, $vds ?: null]);
     json_out(['righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'mese' => (int)$r['mese'], 'livello' => $r['livello'], 'dataReg' => $r['data_reg'], 'importo' => (float)$r['importo'],
         'quantita' => $r['quantita'] === null ? null : (float)$r['quantita'], 'um' => $r['um'], 'giorni' => $r['giorni'] === null ? null : (int)$r['giorni'], 'descrizione' => $r['descrizione'],
         'rettifica' => $r['rett_anno'] ? sprintf('%02d/%d', $r['rett_mese'], $r['rett_anno']) : '', 'creato' => $r['creato'], 'creatoDa' => $r['creato_da'],
-        'docId' => (int)($r['md_testa_id'] ?? 0), 'documento' => $r['tdesc'], 'tipoDoc' => $r['tpn'] ?? '', 'dataDoc' => $r['hdata'] ?? '', 'statoDoc' => $r['hstato'] ?? '', 'intestatario' => $r['intest'] ?? '',
+        'tipoReg' => $r['ttipo'], 'cdcOrigineId' => (int)($r['cdc_origine_id'] ?? 0), 'docId' => (int)($r['md_testa_id'] ?? 0), 'documento' => $r['tdesc'], 'tipoDoc' => $r['tpn'] ?? '', 'dataDoc' => $r['hdata'] ?? '', 'statoDoc' => $r['hstato'] ?? '', 'intestatario' => $r['intest'] ?? '',
         'riga' => $r['md_riga_id'] ? ['n' => (int)$r['ro'], 'articolo' => $r['ac'] ?? '', 'descrizione' => $r['rdesc'], 'quantita' => (float)$r['rq'], 'um' => $r['rum'], 'prezzo' => $r['rp'] === null ? null : (float)$r['rp'],
             'sconto' => $r['rs'] === null ? null : (float)$r['rs'], 'importo' => $r['ri'] === null ? null : (float)$r['ri'], 'evasa' => (float)$r['re'], 'dal' => $r['rdi'], 'al' => $r['rdf']] : null], $st->fetchAll())]);
+
+case 'an_ribalti':
+    // v220: per il mese, i tipi di centro da ribaltare con costo, quote del driver, ribaltato e stato; le quote manuali dei centri
+    $u = an_richiedi('L'); $az = AZ(); $div = an_div(); $anno = (int)($_GET['anno'] ?? 0); $mese = (int)($_GET['mese'] ?? 0); if ($mese < 1 || $mese > 12 || $anno < 2000) errore('Mese non valido.');
+    $o = []; $nomi = [];
+    foreach (db()->query("SELECT * FROM an_cdc_tipi WHERE divisione_id = $div AND gestione = 'ribalto' ORDER BY ordine, nome")->fetchAll() as $t) {
+        $R = an_ribalto_calcola($az, $div, $t, $anno, $mese, $u['username']); $prev = round(array_sum(array_column($R['centri'], 'ribaltabile')), 2);
+        foreach ($R['centri'] as $c) { $nomi[$c['cdc']] = 1; foreach ($c['D'] as $d => $_) $nomi[$d] = 1; }
+        $o[] = ['tipoId' => (int)$t['id'], 'tipo' => $t['nome'], 'driver' => AN_DRIVER[$t['driver']] ?? '', 'fonte' => $t['fonte'], 'costo' => round(array_sum(array_column($R['centri'], 'costo')), 2), 'ribaltabile' => $prev,
+            'ribaltato' => $R['ribaltato'], 'quando' => $R['quando'] ? $R['quando']['aggiornato'] : null, 'chi' => $R['quando'] ? $R['quando']['aggiornato_da'] : '',
+            'stato' => $R['testa'] ? (abs($R['ribaltato'] - $prev) < 0.01 ? 'fatto' : 'da_rifare') : ($prev ? 'da_fare' : 'niente'),
+            'centri' => array_values(array_map(fn($c) => ['cdcId' => $c['cdc'], 'costo' => $c['costo'], 'quota' => round($c['quota'], 4), 'ribaltabile' => $c['ribaltabile'], 'um' => $c['um'], 'tot' => round((float)$c['tot'], 2),
+                'dest' => array_map(fn($d, $x) => ['cdcId' => $d, 'q' => round($x['q'], 2), 'f' => round($x['f'], 4)], array_keys($c['D']), $c['D'])], $R['centri']))]; }
+    $N = $nomi ? db()->query('SELECT c.id, ' . an_cdc_nome_sql() . ' n FROM an_cdc c JOIN an_cdc_tipi t ON t.id = c.tipo_id WHERE c.id IN (' . implode(',', array_keys($nomi)) . ')')->fetchAll(PDO::FETCH_KEY_PAIR) : [];
+    $Q = [];   // centri a percentuali (driver manuale) con le loro quote
+    foreach (db()->query("SELECT c.id, " . an_cdc_nome_sql() . " n FROM an_cdc c JOIN an_cdc_tipi t ON t.id = c.tipo_id WHERE c.divisione_id = $div AND t.gestione = 'ribalto' AND t.driver = 'manuale' AND c.attivo = 1 ORDER BY n") as $c)
+        $Q[(int)$c['id']] = ['cdcId' => (int)$c['id'], 'nome' => $c['n'], 'quote' => []];
+    if ($Q) foreach (db()->query("SELECT q.*, CONCAT(dt.nome, ': ', " . an_cdc_nome_sql('d', 'dt') . ") dn FROM an_quote q JOIN an_cdc d ON d.id = q.dest_cdc_id JOIN an_cdc_tipi dt ON dt.id = d.tipo_id WHERE q.cdc_id IN (" . implode(',', array_keys($Q)) . ") ORDER BY dn") as $q)
+        $Q[(int)$q['cdc_id']]['quote'][] = ['cdcId' => (int)$q['dest_cdc_id'], 'nome' => $q['dn'], 'perc' => (float)$q['percentuale']];
+    json_out(['tipi' => $o, 'nomi' => $N, 'quote' => array_values($Q), 'chiuso' => $anno * 12 + $mese - 1 <= an_chiuso_fino($div) ? 1 : 0, 'modifica' => puo($u, 'str_analitica', 'M') ? 1 : 0]);
+
+case 'an_ribalto_esegui':
+case 'an_ribalto_annulla':
+    $u = an_richiedi('M'); $az = AZ(); $div = an_div(); $in = input(); $anno = (int)($in['anno'] ?? 0); $mese = (int)($in['mese'] ?? 0); $tp = (int)($in['tipoId'] ?? 0);
+    $T = db()->query("SELECT * FROM an_cdc_tipi WHERE divisione_id = $div AND gestione = 'ribalto'" . ($tp ? " AND id = $tp" : '') . ' ORDER BY ordine')->fetchAll(); if (!$T) errore('Tipo non trovato.', 404);
+    $pdo = db(); $pdo->beginTransaction(); $o = [];
+    foreach ($T as $t) { if ($a === 'an_ribalto_annulla') { an_mese_aperto($div, $anno, $mese); db()->exec("DELETE FROM an_teste WHERE divisione_id = $div AND tipo = 'ribalto' AND anno = $anno AND mese = $mese AND cdc_tipo_id = {$t['id']}"); }
+        else $o[$t['nome']] = an_ribalto_esegui($az, $div, $t, $anno, $mese, $u['username']); }
+    $pdo->commit(); registra($a, sprintf('%02d/%d %s', $mese, $anno, implode(', ', array_column($T, 'nome')))); json_out(['ok' => true, 'esito' => $o]);
+
+case 'an_quote_salva':
+    // v220: percentuali di ribalto a mano di un centro (es. una gara) sui centri di destinazione (cantieri); totale fino a 100
+    $u = an_richiedi('M'); $div = an_div(); $in = input(); $c = (int)($in['cdcId'] ?? 0);
+    if (!db()->query("SELECT 1 FROM an_cdc c JOIN an_cdc_tipi t ON t.id = c.tipo_id WHERE c.id = $c AND c.divisione_id = $div AND t.gestione = 'ribalto' AND t.driver = 'manuale'")->fetchColumn()) errore('Il centro non si ribalta a percentuali.');
+    $Q = []; foreach ((array)($in['quote'] ?? []) as $q) { $d = (int)($q['cdcId'] ?? 0); $p = round((float)($q['perc'] ?? 0), 3); if (!$d || $p <= 0) continue; if ($d === $c) errore('Un centro non si ribalta su sé stesso.');
+        if (!db()->query("SELECT 1 FROM an_cdc WHERE id = $d AND divisione_id = $div")->fetchColumn()) errore('Centro di destinazione non valido.'); $Q[$d] = ($Q[$d] ?? 0) + $p; }
+    if (array_sum($Q) > 100.0005) errore('Le percentuali superano il 100%.');
+    $pdo = db(); $pdo->beginTransaction(); $pdo->exec("DELETE FROM an_quote WHERE cdc_id = $c"); $ins = $pdo->prepare('INSERT INTO an_quote (cdc_id, dest_cdc_id, percentuale, aggiornato, aggiornato_da) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?)');
+    foreach ($Q as $d => $p) $ins->execute([$c, $d, $p, $u['username']]); $pdo->commit(); registra('an_quote_salva', "$c: " . count($Q)); json_out(['ok' => true]);
+
+case 'an_import_personale':
+    // v220: costo del personale del mese da Excel (letto nel browser): persone abbinate per codice fiscale, codice Project o cognome e nome; importi per voce di spesa
+    $u = an_richiedi('M'); $az = AZ(); $div = an_div(); $in = input(); $anno = (int)($in['anno'] ?? 0); $mese = (int)($in['mese'] ?? 0); an_mese_aperto($div, $anno, $mese);
+    $V = array_map('intval', (array)($in['voci'] ?? [])); foreach ($V as $v) if (!db()->query("SELECT 1 FROM an_vds WHERE id = $v AND divisione_id = $div AND padre_id IS NOT NULL")->fetchColumn()) errore('Voce di spesa non valida.');
+    if (!$V) errore('Indica almeno una colonna di importi con la sua voce di spesa.');
+    $DIP = db()->query("SELECT id, codice_fiscale, codice_project, nominativo_norm, CONCAT(cognome, ' ', nome) n FROM v_dipendenti_strade WHERE azienda_id = $az")->fetchAll();
+    $byCf = []; $byCod = []; $byNom = []; foreach ($DIP as $d) { if ($d['codice_fiscale']) $byCf[strtoupper(trim($d['codice_fiscale']))] = $d; if ($d['codice_project'] !== null && $d['codice_project'] !== '') $byCod[ltrim(trim((string)$d['codice_project']), '0')] = $d; $byNom[norm_nome($d['n'])] = $d; $byNom[$d['nominativo_norm']] = $d; }
+    $R = []; $no = []; $tot = 0.0;
+    foreach ((array)($in['righe'] ?? []) as $i => $r) { $k = trim((string)($r['chiave'] ?? '')); if ($k === '') continue;
+        $d = $byCf[strtoupper($k)] ?? $byCod[ltrim($k, '0')] ?? $byNom[norm_nome($k)] ?? null;
+        $imp = []; foreach ($V as $j => $v) { $x = (float)str_replace(',', '.', (string)(($r['importi'] ?? [])[$j] ?? 0)); if ($x) $imp[$v] = ($imp[$v] ?? 0) + $x; }
+        if (!$imp) continue; if (!$d) { $no[] = ['riga' => $i + 2, 'chiave' => $k, 'importo' => round(array_sum($imp), 2)]; continue; }
+        $id = (int)$d['id']; $R[$id] ??= ['dipendente_id' => $id, 'nome' => $d['n'], 'importi' => []]; foreach ($imp as $v => $x) $R[$id]['importi'][$v] = ($R[$id]['importi'][$v] ?? 0) + $x; $tot += array_sum($imp); }
+    $es = ['abbinate' => count($R), 'nonAbbinate' => $no, 'totale' => round($tot, 2), 'persone' => array_values(array_map(fn($r) => ['nome' => $r['nome'], 'importo' => round(array_sum($r['importi']), 2)], $R))];
+    $prec = db()->query("SELECT t.descrizione, t.aggiornato, t.aggiornato_da, (SELECT SUM(importo) FROM an_righe WHERE testa_id = t.id) tot FROM an_teste t WHERE t.divisione_id = $div AND t.tipo = 'import' AND t.anno = $anno AND t.mese = $mese")->fetch();
+    $es['precedente'] = $prec ? ['descrizione' => $prec['descrizione'], 'quando' => $prec['aggiornato'], 'chi' => $prec['aggiornato_da'], 'totale' => (float)$prec['tot']] : null;
+    if (empty($in['conferma'])) json_out($es);
+    if ($no && empty($in['ancheSenza'])) errore(count($no) . ' righe non sono abbinate a un dipendente: correggi il file o conferma di importare solo le altre.');
+    $pdo = db(); $pdo->beginTransaction(); $x = an_import_personale($az, $div, $anno, $mese, array_values($R), testo($in['file'] ?? '', 120, false, 'File'), $u['username']); $pdo->commit();
+    registra('an_import_personale', sprintf('%02d/%d: %d righe, € %s', $mese, $anno, $x['righe'], number_format($x['totale'], 2, ',', '.'))); json_out(['ok' => true] + $x + $es);
 
 case 'an_mesi':
     $u = an_richiedi('L'); $div = an_div();
