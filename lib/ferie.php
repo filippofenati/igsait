@@ -45,6 +45,11 @@ function ferie_cfg(int $az): array
 /** Flusso della divisione (passi con i ruoli); se non è stato impostato: direzione, poi ufficio personale. */
 function ferie_flusso(int $div): array
 {
+    static $C = []; if (isset($C[$div])) return $C[$div];   // v227: una sola lettura per richiesta (gli elenchi la chiedevano per ogni riga)
+    return $C[$div] = ferie_flusso_leggi($div);
+}
+function ferie_flusso_leggi(int $div): array
+{
     $st = db()->prepare("SELECT passi FROM flussi WHERE divisione_id = ? AND tipo = 'ferie'"); $st->execute([$div]);
     $p = json_decode((string)$st->fetchColumn(), true); if (is_array($p) && $p) return array_values($p);
     return ferie_flusso_proposta($div);
@@ -74,6 +79,11 @@ function ferie_utenti_personale(int $div): array
 /** Ruolo dell'utente nella divisione ('admin' per l'amministratore generale). */
 function ferie_ruolo_utente(int $uid, int $div): string
 {
+    static $C = []; $k = "$uid|$div"; if (isset($C[$k])) return $C[$k];
+    return $C[$k] = ferie_ruolo_leggi($uid, $div);
+}
+function ferie_ruolo_leggi(int $uid, int $div): string
+{
     $st = db()->prepare('SELECT u.ruolo g, a.ruolo FROM utenti u LEFT JOIN utenti_accessi a ON a.utente_id = u.id AND a.divisione_id = ? WHERE u.id = ?'); $st->execute([$div, $uid]); $x = $st->fetch();
     return $x ? ($x['g'] === 'admin' ? 'admin' : (string)($x['ruolo'] ?? '')) : '';
 }
@@ -83,7 +93,8 @@ function ferie_puo_autorizzare(array $f, int $uid): bool
     if ($f['stato'] !== 'richiesta' || !$uid) return false;
     $F = ferie_flusso((int)$f['divisione_id']); $p = $F[(int)$f['passo'] - 1] ?? null; if (!$p) return false;
     $r = ferie_ruolo_utente($uid, (int)$f['divisione_id']);
-    if ($r !== 'admin' && (int)db()->query('SELECT utente_id FROM dipendenti WHERE id = ' . (int)$f['dipendente_id'])->fetchColumn() === $uid) return false;
+    $du = array_key_exists('dip_utente', $f) ? (int)$f['dip_utente'] : (int)db()->query('SELECT utente_id FROM dipendenti WHERE id = ' . (int)$f['dipendente_id'])->fetchColumn();
+    if ($r !== 'admin' && $du === $uid) return false;
     return $r === 'admin' || in_array($r, (array)$p['ruoli'], true);
 }
 /** Passi (1, 2, …) che l'utente autorizza nella divisione. */
@@ -102,8 +113,17 @@ function ferie_doc(int $id): array
     if (!$f) errore('Richiesta non trovata.', 404);
     return $f;
 }
+/** v227: giorni di più richieste in una sola lettura (elenchi e colleghi), poi ferie_giorni li prende da qui. */
+function ferie_giorni_carica(array $ids): void
+{
+    $ids = array_values(array_diff(array_unique(array_map('intval', $ids)), array_keys($GLOBALS['FERIE_GIORNI'] ?? []))); if (!$ids) return;
+    foreach ($ids as $i) $GLOBALS['FERIE_GIORNI'][$i] = [];
+    foreach (array_chunk($ids, 500) as $ch) foreach (db()->query('SELECT ferie_id, data, tipo, ore FROM pers_ferie_giorni WHERE ferie_id IN (' . implode(',', $ch) . ') ORDER BY data, tipo') as $g)
+        $GLOBALS['FERIE_GIORNI'][(int)$g['ferie_id']][] = ['data' => $g['data'], 'tipo' => $g['tipo'], 'ore' => $g['ore'] === null ? null : (float)$g['ore']];
+}
 function ferie_giorni(int $id): array
 {
+    if (isset($GLOBALS['FERIE_GIORNI'][$id])) return $GLOBALS['FERIE_GIORNI'][$id];
     return array_map(fn($g) => ['data' => $g['data'], 'tipo' => $g['tipo'], 'ore' => $g['ore'] === null ? null : (float)$g['ore']],
         db()->query("SELECT data, tipo, ore FROM pers_ferie_giorni WHERE ferie_id = $id ORDER BY data, tipo")->fetchAll());
 }
@@ -140,9 +160,11 @@ function ferie_dettaglio(array $f): array
         if ($ruolo !== '' && $ruolo !== 'admin') $w = "d.utente_id IN (SELECT utente_id FROM utenti_accessi WHERE divisione_id = $div AND ruolo = " . db()->quote($ruolo) . ')';
         elseif ($f['mansione_id']) { $w = 'd.mansione_id = ' . (int)$f['mansione_id']; $ruoloNome = (string)db()->query('SELECT valore FROM str_tabelle WHERE id = ' . (int)$f['mansione_id'])->fetchColumn(); }
         else $w = '0';
-        foreach (db()->query("SELECT f.id, f.stato, f.dipendente_id, CONCAT(d.cognome, ' ', d.nome) n FROM v_pers_ferie f JOIN dipendenti d ON d.id = f.dipendente_id
+        $X = db()->query("SELECT f.id, f.stato, f.dipendente_id, CONCAT(d.cognome, ' ', d.nome) n FROM v_pers_ferie f JOIN dipendenti d ON d.id = f.dipendente_id
             WHERE f.azienda_id = " . (int)$f['azienda_id'] . " AND f.stato IN ('richiesta', 'autorizzata') AND f.id <> " . (int)$f['id'] . " AND $w
-            AND EXISTS (SELECT 1 FROM pers_ferie_giorni g WHERE g.ferie_id = f.id AND g.data BETWEEN '$dal' AND '$al') ORDER BY d.cognome, d.nome") as $x) {
+            AND EXISTS (SELECT 1 FROM pers_ferie_giorni g WHERE g.ferie_id = f.id AND g.data BETWEEN '$dal' AND '$al') ORDER BY d.cognome, d.nome")->fetchAll();
+        ferie_giorni_carica(array_column($X, 'id'));
+        foreach ($X as $x) {
             $GG = array_values(array_filter(ferie_giorni((int)$x['id']), fn($g) => $g['data'] >= $dal && $g['data'] <= $al));
             $sov = count(array_intersect(array_column($GG, 'data'), array_column($G, 'data')));
             $stessi[] = ['id' => (int)$x['id'], 'dipendente' => $x['n'], 'stato' => $x['stato'], 'giorni' => $GG, 'testo' => ferie_testo_giorni($GG), 'sovrapposti' => $sov];
@@ -176,7 +198,7 @@ function ferie_giorni_validi(int $dip, array $in, int $escludi, bool $passato): 
  */
 function ferie_scrivi(int $id, int $dip, int $az, int $div, array $giorni, string $note, string $chi, int $uid, bool $passato): array
 {
-    $pdo = db(); $pdo->beginTransaction();
+    $pdo = db(); $pdo->beginTransaction(); $GLOBALS['FERIE_GIORNI'] = [];
     if ($id) { $f = ferie_doc($id); if ($f['stato'] === 'annullata') errore('La richiesta è annullata: fanne una nuova.'); $dip = (int)$f['dipendente_id']; }
     $G = ferie_giorni_validi($dip, $giorni, $id, $passato);
     if ($id) {
@@ -220,10 +242,18 @@ function ferie_azione(int $id, string $azione, string $note, string $chi, int $u
         ferie_notifica($f, array_merge([$dipU], ferie_utenti_personale($div)), "Ferie NON autorizzate: $nome\n$txt\nMotivo: $note", $uid);
         return ferie_doc($id);
     }
-    ferie_evento($id, $chi, 'approva', $passo, $note);
-    if ($passo < count($F)) {
-        gen_scrivi('ferie', $id, ['passo' => $passo + 1], $chi);
-        ferie_notifica($f, ferie_utenti_ruoli($div, (array)($F[$passo]['ruoli'] ?? [])), "Ferie da autorizzare ({$F[$passo]['nome']}): $nome\n$txt", $uid);
+    // v227: chi autorizza anche i passi successivi (es. l'amministratore, o un ruolo presente in più passi) li autorizza tutti in una volta: non deve autorizzare di nuovo la stessa richiesta
+    $r = ferie_ruolo_utente($uid, $div);
+    $finito = false;
+    for (;;) {
+        ferie_evento($id, $chi, 'approva', $passo, $passo === (int)$f['passo'] ? $note : 'stesso autorizzatore del passo precedente');
+        if ($passo >= count($F)) { $finito = true; break; }
+        $passo++;
+        if (!($r === 'admin' || in_array($r, (array)($F[$passo - 1]['ruoli'] ?? []), true))) break;
+    }
+    if (!$finito) {
+        gen_scrivi('ferie', $id, ['passo' => $passo], $chi);
+        ferie_notifica($f, ferie_utenti_ruoli($div, (array)($F[$passo - 1]['ruoli'] ?? [])), "Ferie da autorizzare ({$F[$passo - 1]['nome']}): $nome\n$txt", $uid);
     } else {
         gen_scrivi('ferie', $id, ['stato' => 'autorizzata', 'passo' => 0], $chi);
         ferie_notifica($f, array_merge([$dipU], ferie_utenti_personale($div)), "Ferie autorizzate: $nome\n$txt", $uid);
@@ -290,7 +320,8 @@ function ferie_dip_utente(int $uid, int $az): ?array
 function ferie_elenco(string $w, array $p, int $uid, int $max = 300): array
 {
     $st = db()->prepare("SELECT f.*, d.cognome, d.nome dnome, d.utente_id dip_utente, d.mansione_id FROM v_pers_ferie f JOIN dipendenti d ON d.id = f.dipendente_id WHERE $w ORDER BY f.id DESC LIMIT $max"); $st->execute($p);
-    return array_map(fn($f) => ferie_json($f, $uid), $st->fetchAll());
+    $R = $st->fetchAll(); ferie_giorni_carica(array_column($R, 'id'));
+    return array_map(fn($f) => ferie_json($f, $uid), $R);
 }
 /** Può vedere la richiesta: il dipendente, chi l'ha scritta, chi autorizza un passo del flusso, chi vede tutte le richieste. */
 function ferie_vede(array $f, int $uid, bool $tutte): bool
@@ -343,4 +374,18 @@ function ferie_cfg_salva(int $az, int $div, array $in): array
     $c = ['attivo' => empty($in['attivo']) ? 0 : 1, 'ruoli' => array_values(array_filter((array)($in['ruoli'] ?? []), fn($r) => isset($R[$r]))), 'regole' => $reg];
     db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(["ferie_cfg_$az", json_encode($c, JSON_UNESCAPED_UNICODE)]);
     return $c;
+}
+
+/** v227 (migrazione): le richieste ferme a un passo che chi ha autorizzato il passo precedente può autorizzare (es. l'amministratore) si completano con la sua autorizzazione. */
+function ferie_completa_stesso_autorizzatore(): int
+{
+    $n = 0;
+    foreach (db()->query("SELECT f.id, f.passo, f.divisione_id FROM v_pers_ferie f WHERE f.stato = 'richiesta' AND f.passo > 1")->fetchAll() as $f) {
+        $id = (int)$f['id'];
+        $e = db()->query("SELECT e.utente, u.id uid FROM pers_ferie_eventi e JOIN utenti u ON u.username = e.utente WHERE e.ferie_id = $id AND e.azione = 'approva' AND e.passo = " . ((int)$f['passo'] - 1)
+            . " AND e.id > COALESCE((SELECT MAX(id) FROM pers_ferie_eventi WHERE ferie_id = $id AND azione IN ('richiesta', 'rettifica')), 0) ORDER BY e.id DESC LIMIT 1")->fetch();
+        if (!$e || !ferie_puo_autorizzare(ferie_doc($id), (int)$e['uid'])) continue;
+        ferie_azione($id, 'approva', 'stesso autorizzatore del passo precedente', $e['utente'], (int)$e['uid'], false); $n++;
+    }
+    return $n;
 }

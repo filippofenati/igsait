@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.13.0";
+const VERSIONE = "1.13.1";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -1229,7 +1229,7 @@ async function ferDocVista(id, torna) {
   const az = async (azione, msg, si) => {
     const note = ($("frN") || {}).value || ""; if (azione === "rifiuta" && !note.trim()) { alert("Scrivi il motivo del rifiuto nelle note."); $("frN").focus(); return }
     if (!(await conferma(msg, si, "Annulla"))) return;
-    try { await api("app_ferie_azione", { body: { id, azione, note } }); alert({ approva: "Richiesta autorizzata.", rifiuta: "Richiesta rifiutata.", annulla: "Richiesta annullata." }[azione]); await ferDati(); aggiorna(); ferDocVista(id, torna) }
+    try { const r = await api("app_ferie_azione", { body: { id, azione, note } }); alert(azione === "approva" && r.stato === "richiesta" ? t("Autorizzata per il tuo passo: ora tocca al passo successivo.") : { approva: "Richiesta autorizzata.", rifiuta: "Richiesta rifiutata.", annulla: "Richiesta annullata." }[azione]); S.fer = null; aggiorna(); torna() }   // 1.13.1: si torna all'elenco (senza riaprire la richiesta già decisa)
     catch (x) { alert(x instanceof ErrRete ? "Per le ferie serve la rete: riprova quando c'è campo." : x.message) }
   };
   const on = (k, f) => { const b = $(k); if (b) b.onclick = f };

@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v227 — 07/12/2026 — Ferie: niente doppia autorizzazione, app più veloce (app 1.13.1)
+
+- **Ferie già autorizzate che tornavano da autorizzare**: il flusso ha due passi (direzione, poi ufficio personale). Chi può autorizzare anche il passo successivo (l'amministratore, o un ruolo presente in più passi) dopo il primo «Autorizza» si ritrovava la stessa richiesta da autorizzare. Ora con un solo «Autorizza» la richiesta passa tutti i passi che quella persona può autorizzare (nello storico: «stesso autorizzatore del passo precedente»); se il passo dopo è di altri, va a loro come prima.
+- Le richieste già ferme in quella situazione sono state completate con l'aggiornamento (il dipendente riceve l'avviso «Ferie autorizzate»).
+- **Velocità**: elenco «Da autorizzare», riquadro della home e dettaglio leggono flusso, ruoli e giorni una volta sola invece che per ogni richiesta (in prova con 220 richieste: elenco da 218 a 13 ms, home da 155 a 45 ms). Vale anche per la pagina Ferie e permessi del gestionale.
+- **App 1.13.1**: dopo «Autorizza» o «Rifiuta» si torna all'elenco (la richiesta decisa non si riapre).
+- Schema 145.
+
 ## v226 — 07/12/2026 — Correzione: campo «Persona» sovrapposto in Alloggi e pernotti
 
 - Nei moduli di Alloggi e pernotti (assegnazione, nuova richiesta) i campi di ricerca (persona, ODL, cantiere…) occupavano più spazio della colonna e coprivano il campo accanto. Ora restano nella loro colonna.
