@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v225 — 07/12/2026 — Correzione: voce di menu «Alloggi»
+
+- La vecchia voce «Alloggi» (tabella degli alloggi nelle tabelle del personale, tolta con la v223) apriva la pagina delle tabelle del personale. Tolta; nel menu personalizzato il suo posto è preso da «Alloggi e pernotti».
+- Schema 144.
+
 ## v224 — 07/12/2026 — Contratti e preventivi: righe di canone con quantità e totale, tariffe extra con importo, U.M. e note
 
 - **Righe di canone** (sezioni «Canone»): voce, quantità, unità di misura, importo (numero), totale della riga (quantità × importo; quantità vuota = 1) e note; sotto le righe il **totale**, che si aggiorna mentre scrivi. Vale nei contratti (anche negli allegati scritti), nei preventivi e nei loro modelli.

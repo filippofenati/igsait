@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v225 — 07/12/2026 — Menu: via «Alloggi» delle tabelle del personale (schema 144)
+- `index.html`: tolto il pulsante `strpersconf#alloggi`. `lib/riorganizza.php` (v<144): in `menu_cfg` la chiave `strpersconf#alloggi` diventa `stralloggi` (stessa posizione), altrimenti si elimina.
+
 ### v224 — 07/12/2026 — Sezioni: canone con quantità e totale, tariffe extra numeriche (schema 143)
 - `assets/app.js`: `TIPI_SEZ` (Canone, Tariffe extra); `sezEur`, `sezNf`, `sezTotRiga`, `sezTot`, `sezNumOk`, `sezTabella` (tabella unica per PDF del preventivo e del contratto); `htmlSezioni` con quantità, U.M., totale per riga e totale della sezione (aggiornati in `eventiSezioni` senza ridisegnare), tariffe con importo numerico, U.M. e note; `pdfParole` spezza le parole più larghe della colonna; controllo dei numeri al salvataggio di preventivo, contratto e modello del contratto.
 - `api.php`: `preventivo_sezioni_valide` (quantita, um, importo numerico, nota; intestazione della prima colonna del canone), `sez_tot_riga`, `sez_tabella` (Word di preventivo e contratto, colonne vuote omesse, riga del totale), `ct_tabella` con larghezze; importo del preventivo = somma dei totali.
@@ -1534,6 +1537,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v222 | 07/12/2026 | 141 | assets/app.css, assets/app.js, index.html, lib/core.php |
 | v223 | 07/12/2026 | 142 | api.php, app/app.js, app/index.html, app/sw.js, assets/app.css, assets/app.js, index.html, lib/alloggi.php, lib/analitica.php, lib/app.php, lib/core.php, lib/flussi.php, lib/funzdiv.php, lib/integrita.php, lib/motore_doc.php, lib/personale.php, lib/riorganizza.php |
 | v224 | 07/12/2026 | 143 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/modelli/contratto_modello.json, lib/modelli/preventivo_modello.json, lib/riorganizza.php |
+| v225 | 07/12/2026 | 144 | index.html, lib/core.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
