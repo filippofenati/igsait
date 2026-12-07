@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['cd_dati', 'cd_scheda', 'cd_stampa', 'cd_word', 'cd_ccnl_dati', 'cd_registro', 'cd_doc', 'ia_dati', 'vs_dati', 'vs_elenco', 'vs_scheda', 'vs_squadre', 'vs_azioni', 'vs_copertura', 'vs_stampa', 'prog_cartelli_memoria', 'sol_dati', 'sol_scheda', 'sol_controlli', 'sol_azioni', 'sol_registro', 'sol_tipo_base', 'pec_dati', 'pec_elenco', 'pec_doc', 'pec_allegato', 'pec_cerca', 'al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['ia_info', 'art_cerca', 'cd_dati', 'cd_scheda', 'cd_stampa', 'cd_word', 'cd_ccnl_dati', 'cd_registro', 'cd_doc', 'ia_dati', 'vs_dati', 'vs_elenco', 'vs_scheda', 'vs_squadre', 'vs_azioni', 'vs_copertura', 'vs_stampa', 'prog_cartelli_memoria', 'sol_dati', 'sol_scheda', 'sol_controlli', 'sol_azioni', 'sol_registro', 'sol_tipo_base', 'pec_dati', 'pec_elenco', 'pec_doc', 'pec_allegato', 'pec_cerca', 'al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -6897,6 +6897,8 @@ case 'cd_stampa': case 'cd_word': case 'cd_ia': case 'cd_ccnl_salva': case 'cd_c
     cd_api($a); break;
 case 'ia_dati': case 'ia_salva':
     ia_api($a); break;
+case 'ia_info': case 'art_cerca': case 'art_ia_trova': case 'art_scelta': case 'art_ia_doppioni': case 'ia_scelta':   // v237: articoli e riquadri dei pulsanti IA
+    art_ia_api($a); break;
 
 /* ================= visite di sicurezza in cantiere (v235, lib/visite.php) ================= */
 case 'vs_dati': case 'vs_elenco': case 'vs_scheda': case 'vs_squadre': case 'vs_salva': case 'vs_elimina': case 'vs_azioni': case 'vs_azione_salva': case 'vs_copertura': case 'vs_stampa': case 'vs_voce_salva': case 'vs_cfg_salva':
@@ -8051,6 +8053,8 @@ case 'art_salva':
     foreach ($F as $fid => $x) $ins->execute([$id, $fid, $x['codice'], $x['descrizione'], $x['preferito'], $x['note']]);
     $pdo->commit();
     registra('articolo_salva', $c['codice']);
+    if (!empty($in['iaChiamataId'])) ia_scelta((int)$in['iaChiamataId'], $u, 'salvato l\'articolo ' . $c['codice'] . (!empty($in['doppioniIgnorati']) ? ' nonostante i possibili doppioni ' . implode(', ', array_map('intval', (array)$in['doppioniIgnorati'])) : ''));   // v237
+    if (!empty($in['doppioniIgnorati'])) registra('articolo_doppione', $c['codice'] . ' salvato nonostante i possibili doppioni: ' . implode(', ', array_map('intval', (array)$in['doppioniIgnorati'])));
     json_out(['ok' => true, 'id' => $id]);
 
 case 'art_elimina':
@@ -8120,160 +8124,12 @@ case 'rda':
 
 case 'rda_salva':
     // testata e righe della richiesta (in bozza, dal richiedente)
-    $u = richiedi_perm('rda', 'M');
-    $in = input();
-    $id = (int)($in['id'] ?? 0);
-    $d = divisione_corrente();
-    $r = $id ? rda_visibile($u, $id) : null;
-    if ($r && !in_array('salva', rda_azioni($u, $r, rda_flusso((int)$d['id'])), true)) errore('La richiesta non è più in bozza: non si modifica (usa la chat per le precisazioni).', 409);
-    $cid = (int)($in['cantiereId'] ?? 0) ?: null; $area = $u['area_id'] === null ? null : (int)$u['area_id'];
-    if ($cid) {
-        if ($d['codice'] === 'strade') $area = str_cantiere_visibile($u, $cid)['area_id'];
-        else { [$w, $p] = filtro_area($u, 'k'); $st = db()->prepare("SELECT k.area_id FROM v_cantieri_facility k WHERE k.id = ? AND $w"); $st->execute(array_merge([$cid], $p)); $k = $st->fetch();
-            if (!$k) errore('Cantiere non trovato o non visibile.'); $area = $k['area_id']; }
-    }
-    $fp = (int)($in['fornitorePropId'] ?? 0) ?: null; if ($fp) della_azienda('fornitori', $fp, 'Fornitore');
-    $c = ['oggetto' => testo($in['oggetto'] ?? '', 200, true, 'Oggetto'), 'descrizione' => testo($in['descrizione'] ?? '', 8000, false, 'Descrizione'),
-        'data_esecuzione' => data_iso($in['dataEsecuzione'] ?? '', 'data di esecuzione'), 'cantiere_id' => $cid, 'area_id' => $area === null ? null : (int)$area,
-        'fornitore_prop_id' => $fp, 'fornitore_prop' => $fp ? '' : testo($in['fornitoreProp'] ?? '', 200, false, 'Fornitore proposto')];
-    $righe = [];
-    foreach ((array)($in['righe'] ?? []) as $x) {
-        if (!is_array($x)) continue;
-        $aid = (int)($x['articoloId'] ?? 0) ?: null; $desc = testo($x['descrizione'] ?? '', 255, false, 'Descrizione della riga'); $um = testo($x['um'] ?? '', 10, false, 'Unità di misura');
-        $q = $x['qta'] ?? ''; if ($desc === '' && !$aid && ($q === '' || $q === null)) continue;
-        if ($aid) { $st = db()->prepare('SELECT descrizione, um FROM articoli WHERE id = ? AND azienda_id = ?'); $st->execute([$aid, AZ()]); $a = $st->fetch(); if (!$a) errore('Articolo non trovato.');
-            if ($desc === '') $desc = $a['descrizione']; if ($um === '') $um = $a['um']; }
-        if ($desc === '') errore('Ogni riga deve avere un articolo o una descrizione.');
-        if (!is_numeric($q) || (float)$q <= 0 || (float)$q > 99999999) errore("Quantità non valida nella riga \"$desc\".");
-        $righe[] = [$aid, $desc, $um, round((float)$q, 3), testo($x['note'] ?? '', 255, false, 'Note della riga')];
-    }
-    if (count($righe) > 300) errore('Troppe righe.');
-    $pdo = db(); $pdo->beginTransaction();
-    if ($id) {
-        gen_scrivi('rda', $id, $c + ['aggiornato' => gmdate('Y-m-d H:i:s')], $u['username']);
-    } else {
-        $anno = (int)gmdate('Y');
-        $num = gen_numero(AZ(), 'rda', $anno);
-        $id = gen_scrivi('rda', 0, $c + ['azienda_id' => AZ(), 'divisione_id' => (int)$d['id'], 'anno' => $anno, 'numero' => $num, 'richiedente_id' => $u['id'], 'stato' => 'bozza'], $u['username']);
-        rda_evento(['id' => $id], $u, 'creata', '', 'bozza');
-    }
-    md_righe_scrivi(rda_testa($id), array_map(fn($x) => ['articolo_id' => $x[0], 'descrizione' => $x[1], 'um' => $x[2], 'quantita' => $x[3], 'note' => $x[4]], $righe));   // v212: righe del motore dei documenti
-    $pdo->commit();
-    registra('rda_salva', "RdA $id");
-    json_out(['ok' => true, 'id' => $id]);
+    json_out(['ok' => true, 'id' => rda_salva_dati(richiedi_perm('rda', 'M'), input())]);
 
 case 'rda_magazzino_salva':
 case 'rda_offerte_salva':
 case 'rda_azione':
-    $u = richiedi_perm('rda', 'M');
-    $in = input();
-    $r = rda_visibile($u, (int)($in['id'] ?? 0));
-    $d = divisione_corrente(); $F = rda_flusso((int)$d['id']);
-    $az = $a === 'rda_magazzino_salva' ? 'salva_magazzino' : ($a === 'rda_offerte_salva' ? 'salva_offerte' : (string)($in['azione'] ?? ''));
-    if (!in_array($az, rda_azioni($u, $r, $F), true)) errore('Operazione non consentita in questo stato o per il tuo ruolo.', 403);
-    $nota = testo($in['nota'] ?? '', 4000, false, 'Nota');
-    $pdo = db(); $pdo->beginTransaction();
-    $da = $r['stato']; $a2 = $da; $notif = []; $evId = 0;   // [destinatari, testo]
-    $N = rda_numero($r);
-    $acq = fn() => rda_utenti_ruoli((int)$r['divisione_id'], rda_ruoli_passo($F, 'preventivi'), $r['area_id']);
-    $mag = fn() => rda_utenti_ruoli((int)$r['divisione_id'], rda_ruoli_passo($F, 'verifica'), $r['area_id']);
-    $ric = [(int)$r['richiedente_id']];
-    switch ($az) {
-        case 'inserisci':
-            $n = (int)$pdo->query('SELECT COUNT(*) FROM md_righe WHERE testa_id = ' . (int)$r['testa_id'])->fetchColumn();
-            if (!$n) errore('Aggiungi almeno una riga.');
-            if (!$r['data_esecuzione']) errore('Indica la data di esecuzione della lavorazione.');
-            if (rda_ruoli_passo($F, 'verifica')) { $a2 = 'inserita'; $notif[] = [$mag(), "Nuova RdA $N da verificare in magazzino"]; }
-            else { $a2 = 'da_acquistare'; $pdo->prepare('UPDATE md_righe SET qta_disp = 0 WHERE testa_id = ?')->execute([$r['testa_id']]); $notif[] = [$acq(), "Nuova RdA $N da acquistare"]; }
-            break;
-        case 'annulla':
-            if ($da !== 'bozza' && $nota === '') errore('Scrivi il motivo dell\'annullamento.');
-            $a2 = 'annullata'; $notif[] = [rda_coinvolti($r), "RdA $N annullata"];
-            break;
-        case 'rimanda_richiedente':
-            if ($nota === '') errore('Scrivi cosa deve correggere il richiedente.');
-            $a2 = 'bozza'; $notif[] = [$ric, "RdA $N rimandata dal magazzino: va corretta"];
-            break;
-        case 'salva_magazzino':
-        case 'verifica':
-            $disp = [];
-            foreach ((array)($in['righe'] ?? []) as $x) $disp[(int)($x['id'] ?? 0)] = $x['qtaDisp'] ?? null;
-            $st = $pdo->prepare('SELECT id, quantita qta, descrizione FROM md_righe WHERE testa_id = ?'); $st->execute([$r['testa_id']]);
-            $tutto = true; $qualcosa = false; $up = $pdo->prepare('UPDATE md_righe SET qta_disp = ? WHERE id = ?');
-            foreach ($st->fetchAll() as $x) {
-                $v = $disp[(int)$x['id']] ?? null; $v = ($v === '' || $v === null) ? null : $v;
-                if ($v !== null && (!is_numeric($v) || (float)$v < 0)) errore("Quantità disponibile non valida (\"{$x['descrizione']}\").");
-                if ($v !== null && (float)$v > (float)$x['qta']) $v = $x['qta'];
-                if ($az === 'verifica' && $v === null) errore("Indica la quantità disponibile per \"{$x['descrizione']}\" (0 se non c'è).");
-                $up->execute([$v === null ? null : round((float)$v, 3), $x['id']]);
-                if ($v !== null && (float)$v > 0) $qualcosa = true;
-                if ($v === null || (float)$v < (float)$x['qta']) $tutto = false;
-            }
-            $dp = data_iso($in['dataPronto'] ?? '', 'data di pronto');
-            $pdo->prepare('UPDATE rda SET data_pronto = ?, note_magazzino = ? WHERE id = ?')->execute([$dp, testo($in['noteMagazzino'] ?? '', 4000, false, 'Note del magazzino'), $r['id']]);
-            if ($az === 'verifica') {
-                if ($qualcosa && !$dp) errore('Indica la data in cui il materiale disponibile è pronto.');
-                if ($qualcosa && ($d['codice'] ?? '') === 'strade') { md_inizializza((int)$r['azienda_id'], $u['username']);   // lista di prelievo nel magazzino centrale
-                    $P = md_proposta((int)$r['azienda_id'], 'LP', [], (int)$r['id'], true);
-                    if ($P['righe']) md_crea((int)$r['azienda_id'], 'LP', ['data' => $dp ?: pr_oggi(), 'orig_tipo' => 'magazzino', 'orig_id' => $P['origId'] ?? null, 'dest_tipo' => 'cantiere', 'dest_id' => $r['cantiere_id'], 'cantiere_id' => $r['cantiere_id'], 'rda_id' => $r['id'], 'area_id' => $r['area_id'], 'stato' => 'confermato',
-                        'note' => 'Materiale disponibile per la ' . $N], array_map(fn($x) => ['articolo_id' => $x['articoloId'] ?: null, 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'quantita' => $x['quantita'], 'origine_riga_id' => $x['origineRigaId'], 'cantiere_id' => $r['cantiere_id'], 'note' => $x['note']], $P['righe']), $u['username']); }
-                if ($tutto) { $a2 = 'disponibile'; $notif[] = [$ric, "RdA $N: materiale disponibile in magazzino dal " . it_data($dp)]; }
-                else {
-                    $a2 = 'da_acquistare'; $pdo->prepare('UPDATE rda SET parziale = ? WHERE id = ?')->execute([$qualcosa ? 1 : 0, $r['id']]);
-                    $notif[] = [$acq(), "RdA $N: " . ($qualcosa ? 'materiale in parte disponibile, il resto' : 'materiale') . ' da acquistare'];
-                    $notif[] = [$ric, "RdA $N verificata dal magazzino: " . ($qualcosa ? 'in parte disponibile dal ' . it_data($dp) . ', il resto' : 'il materiale') . " va acquistato"];
-                }
-            }
-            break;
-        case 'conferma_ritiro':
-            $pdo->prepare('UPDATE rda SET ritirato_il = UTC_TIMESTAMP() WHERE id = ?')->execute([$r['id']]);
-            if ($da === 'disponibile') $a2 = 'chiusa';
-            $notif[] = [$mag(), "RdA $N: materiale di magazzino ritirato"];
-            break;
-        case 'prendi_in_carico':
-            $a2 = 'presa_in_carico'; $notif[] = [$ric, "RdA $N presa in carico dall'ufficio acquisti"];
-            break;
-        case 'salva_offerte':
-            rda_offerte_salva($r, $in);
-            break;
-        case 'invia_autorizzazione':
-            if (isset($in['fornitori'])) rda_offerte_salva($r, $in);
-            $tot = rda_totale((int)$r['id'], true);
-            $P = rda_passi_aut($F, $tot);
-            $pdo->prepare('UPDATE rda SET totale = ?, passo_aut = 0 WHERE id = ?')->execute([$tot, $r['id']]);
-            if (!$P) { $a2 = 'autorizzata'; $nota = trim($nota . "\nAutorizzazione non necessaria per l'importo (" . number_format($tot, 2, ',', '.') . ' €).');
-                $notif[] = [array_merge($ric, array_column($acq(), 'id')), "RdA $N autorizzata (sotto soglia)"]; }
-            else { $a2 = 'in_autorizzazione'; $notif[] = [rda_utenti_ruoli((int)$r['divisione_id'], $P[0]['ruoli'], $r['area_id']), "RdA $N da autorizzare: " . number_format($tot, 2, ',', '.') . ' €']; }
-            break;
-        case 'approva':
-            $P = rda_passi_aut($F, (float)$r['totale']); $k = (int)$r['passo_aut']; $p = $P[$k];
-            $evId = rda_evento($r, $u, 'approva', $da, '', $nota, $k);
-            $completo = $p['approvatori'] !== 'tutti' || $u['ruolo'] === 'admin';
-            if (!$completo) { $mancano = array_filter(rda_utenti_ruoli((int)$r['divisione_id'], $p['ruoli'], $r['area_id']), fn($x) => !rda_ha_approvato($r, (int)$x['id'], $k)); $completo = !$mancano; }
-            if ($completo) {
-                if (isset($P[$k + 1])) { $pdo->prepare('UPDATE rda SET passo_aut = ? WHERE id = ?')->execute([$k + 1, $r['id']]);
-                    $notif[] = [rda_utenti_ruoli((int)$r['divisione_id'], $P[$k + 1]['ruoli'], $r['area_id']), "RdA $N da autorizzare (" . ($P[$k + 1]['nome'] ?: 'passo ' . ($k + 2)) . ')']; }
-                else { $a2 = 'autorizzata'; $notif[] = [rda_coinvolti($r), "RdA $N autorizzata"]; }
-            }
-            break;
-        case 'rimanda_acquisti':
-            if ($nota === '') errore('Scrivi cosa deve rivedere l\'ufficio acquisti.');
-            $a2 = 'presa_in_carico'; $notif[] = [array_merge(array_column($acq(), 'id'), $ric), "RdA $N rimandata all'ufficio acquisti"];
-            break;
-        case 'rifiuta':
-            if ($nota === '') errore('Scrivi il motivo del rifiuto.');
-            $a2 = 'rifiutata'; $notif[] = [rda_coinvolti($r), "RdA $N rifiutata"];
-            break;
-        default: errore('Azione non valida.');
-    }
-    gen_scrivi('rda', (int)$r['id'], $a2 !== $da ? ['stato' => $a2] : [], $u['username']);
-    if ($evId) { if ($a2 !== $da) $pdo->prepare('UPDATE rda_eventi SET a_stato = ? WHERE id = ?')->execute([$a2, $evId]); }
-    elseif (!in_array($az, ['salva_magazzino', 'salva_offerte'], true)) rda_evento($r, $u, $az, $da, $a2 !== $da ? $a2 : '', $nota);
-    $pdo->commit();
-    foreach ($notif as [$dest, $txt]) rda_notifica($r, $dest, $txt . ($nota !== '' ? "\nNota di " . ($u['nome'] ?: $u['username']) . ": $nota" : ''), (int)$u['id']);
-    registra('rda_' . $az, "RdA $N");
-    $st = db()->prepare('SELECT * FROM v_rda WHERE id = ?'); $st->execute([$r['id']]);
-    json_out(['ok' => true, 'rda' => rda_dettaglio($u, $st->fetch())]);
+    json_out(['ok' => true, 'rda' => rda_azione_esegui(richiedi_perm('rda', 'M'), $a, input())]);
 
 case 'rda_messaggio':
     $u = richiedi_perm('rda', 'M');
@@ -10569,6 +10425,160 @@ function url_app(): string
 }
 
 /* ---------- RdA ---------- */
+/** Testata e righe di una RdA in bozza dal richiedente (gestionale e app). */
+function rda_salva_dati(array $u, array $in): int
+{
+    $id = (int)($in['id'] ?? 0);
+    $d = divisione_corrente();
+    $r = $id ? rda_visibile($u, $id) : null;
+    if ($r && !in_array('salva', rda_azioni($u, $r, rda_flusso((int)$d['id'])), true)) errore('La richiesta non è più in bozza: non si modifica (usa la chat per le precisazioni).', 409);
+    $cid = (int)($in['cantiereId'] ?? 0) ?: null; $area = $u['area_id'] === null ? null : (int)$u['area_id'];
+    if ($cid) {
+        if ($d['codice'] === 'strade') $area = str_cantiere_visibile($u, $cid)['area_id'];
+        else { [$w, $p] = filtro_area($u, 'k'); $st = db()->prepare("SELECT k.area_id FROM v_cantieri_facility k WHERE k.id = ? AND $w"); $st->execute(array_merge([$cid], $p)); $k = $st->fetch();
+            if (!$k) errore('Cantiere non trovato o non visibile.'); $area = $k['area_id']; }
+    }
+    $fp = (int)($in['fornitorePropId'] ?? 0) ?: null; if ($fp) della_azienda('fornitori', $fp, 'Fornitore');
+    $c = ['oggetto' => testo($in['oggetto'] ?? '', 200, true, 'Oggetto'), 'descrizione' => testo($in['descrizione'] ?? '', 8000, false, 'Descrizione'),
+        'data_esecuzione' => data_iso($in['dataEsecuzione'] ?? '', 'data di esecuzione'), 'cantiere_id' => $cid, 'area_id' => $area === null ? null : (int)$area,
+        'fornitore_prop_id' => $fp, 'fornitore_prop' => $fp ? '' : testo($in['fornitoreProp'] ?? '', 200, false, 'Fornitore proposto')];
+    $righe = [];
+    foreach ((array)($in['righe'] ?? []) as $x) {
+        if (!is_array($x)) continue;
+        $aid = (int)($x['articoloId'] ?? 0) ?: null; $desc = testo($x['descrizione'] ?? '', 255, false, 'Descrizione della riga'); $um = testo($x['um'] ?? '', 10, false, 'Unità di misura');
+        $q = $x['qta'] ?? ''; if ($desc === '' && !$aid && ($q === '' || $q === null)) continue;
+        if ($aid) { $st = db()->prepare('SELECT descrizione, um FROM articoli WHERE id = ? AND azienda_id = ?'); $st->execute([$aid, AZ()]); $a = $st->fetch(); if (!$a) errore('Articolo non trovato.');
+            if ($desc === '') $desc = $a['descrizione']; if ($um === '') $um = $a['um']; }
+        if ($desc === '') errore('Ogni riga deve avere un articolo o una descrizione.');
+        if (!is_numeric($q) || (float)$q <= 0 || (float)$q > 99999999) errore("Quantità non valida nella riga \"$desc\".");
+        $righe[] = [$aid, $desc, $um, round((float)$q, 3), testo($x['note'] ?? '', 255, false, 'Note della riga')];
+    }
+    if (count($righe) > 300) errore('Troppe righe.');
+    $pdo = db(); $pdo->beginTransaction();
+    if ($id) {
+        gen_scrivi('rda', $id, $c + ['aggiornato' => gmdate('Y-m-d H:i:s')], $u['username']);
+    } else {
+        $anno = (int)gmdate('Y');
+        $num = gen_numero(AZ(), 'rda', $anno);
+        $id = gen_scrivi('rda', 0, $c + ['azienda_id' => AZ(), 'divisione_id' => (int)$d['id'], 'anno' => $anno, 'numero' => $num, 'richiedente_id' => $u['id'], 'stato' => 'bozza'], $u['username']);
+        rda_evento(['id' => $id], $u, 'creata', '', 'bozza');
+    }
+    md_righe_scrivi(rda_testa($id), array_map(fn($x) => ['articolo_id' => $x[0], 'descrizione' => $x[1], 'um' => $x[2], 'quantita' => $x[3], 'note' => $x[4]], $righe));   // v212: righe del motore dei documenti
+    $pdo->commit();
+    registra('rda_salva', "RdA $id");
+    return $id;
+}
+/** Azione sul flusso di una RdA (gestionale e app): $a è la rotta (rda_azione, rda_magazzino_salva, rda_offerte_salva). */
+function rda_azione_esegui(array $u, string $a, array $in): array
+{
+    $r = rda_visibile($u, (int)($in['id'] ?? 0));
+    $d = divisione_corrente(); $F = rda_flusso((int)$d['id']);
+    $az = $a === 'rda_magazzino_salva' ? 'salva_magazzino' : ($a === 'rda_offerte_salva' ? 'salva_offerte' : (string)($in['azione'] ?? ''));
+    if (!in_array($az, rda_azioni($u, $r, $F), true)) errore('Operazione non consentita in questo stato o per il tuo ruolo.', 403);
+    $nota = testo($in['nota'] ?? '', 4000, false, 'Nota');
+    $pdo = db(); $pdo->beginTransaction();
+    $da = $r['stato']; $a2 = $da; $notif = []; $evId = 0;   // [destinatari, testo]
+    $N = rda_numero($r);
+    $acq = fn() => rda_utenti_ruoli((int)$r['divisione_id'], rda_ruoli_passo($F, 'preventivi'), $r['area_id']);
+    $mag = fn() => rda_utenti_ruoli((int)$r['divisione_id'], rda_ruoli_passo($F, 'verifica'), $r['area_id']);
+    $ric = [(int)$r['richiedente_id']];
+    switch ($az) {
+        case 'inserisci':
+            $n = (int)$pdo->query('SELECT COUNT(*) FROM md_righe WHERE testa_id = ' . (int)$r['testa_id'])->fetchColumn();
+            if (!$n) errore('Aggiungi almeno una riga.');
+            if (!$r['data_esecuzione']) errore('Indica la data di esecuzione della lavorazione.');
+            if (rda_ruoli_passo($F, 'verifica')) { $a2 = 'inserita'; $notif[] = [$mag(), "Nuova RdA $N da verificare in magazzino"]; }
+            else { $a2 = 'da_acquistare'; $pdo->prepare('UPDATE md_righe SET qta_disp = 0 WHERE testa_id = ?')->execute([$r['testa_id']]); $notif[] = [$acq(), "Nuova RdA $N da acquistare"]; }
+            break;
+        case 'annulla':
+            if ($da !== 'bozza' && $nota === '') errore('Scrivi il motivo dell\'annullamento.');
+            $a2 = 'annullata'; $notif[] = [rda_coinvolti($r), "RdA $N annullata"];
+            break;
+        case 'rimanda_richiedente':
+            if ($nota === '') errore('Scrivi cosa deve correggere il richiedente.');
+            $a2 = 'bozza'; $notif[] = [$ric, "RdA $N rimandata dal magazzino: va corretta"];
+            break;
+        case 'salva_magazzino':
+        case 'verifica':
+            $disp = [];
+            foreach ((array)($in['righe'] ?? []) as $x) $disp[(int)($x['id'] ?? 0)] = $x['qtaDisp'] ?? null;
+            $st = $pdo->prepare('SELECT id, quantita qta, descrizione FROM md_righe WHERE testa_id = ?'); $st->execute([$r['testa_id']]);
+            $tutto = true; $qualcosa = false; $up = $pdo->prepare('UPDATE md_righe SET qta_disp = ? WHERE id = ?');
+            foreach ($st->fetchAll() as $x) {
+                $v = $disp[(int)$x['id']] ?? null; $v = ($v === '' || $v === null) ? null : $v;
+                if ($v !== null && (!is_numeric($v) || (float)$v < 0)) errore("Quantità disponibile non valida (\"{$x['descrizione']}\").");
+                if ($v !== null && (float)$v > (float)$x['qta']) $v = $x['qta'];
+                if ($az === 'verifica' && $v === null) errore("Indica la quantità disponibile per \"{$x['descrizione']}\" (0 se non c'è).");
+                $up->execute([$v === null ? null : round((float)$v, 3), $x['id']]);
+                if ($v !== null && (float)$v > 0) $qualcosa = true;
+                if ($v === null || (float)$v < (float)$x['qta']) $tutto = false;
+            }
+            $dp = data_iso($in['dataPronto'] ?? '', 'data di pronto');
+            $pdo->prepare('UPDATE rda SET data_pronto = ?, note_magazzino = ? WHERE id = ?')->execute([$dp, testo($in['noteMagazzino'] ?? '', 4000, false, 'Note del magazzino'), $r['id']]);
+            if ($az === 'verifica') {
+                if ($qualcosa && !$dp) errore('Indica la data in cui il materiale disponibile è pronto.');
+                if ($qualcosa && ($d['codice'] ?? '') === 'strade') { md_inizializza((int)$r['azienda_id'], $u['username']);   // lista di prelievo nel magazzino centrale
+                    $P = md_proposta((int)$r['azienda_id'], 'LP', [], (int)$r['id'], true);
+                    if ($P['righe']) md_crea((int)$r['azienda_id'], 'LP', ['data' => $dp ?: pr_oggi(), 'orig_tipo' => 'magazzino', 'orig_id' => $P['origId'] ?? null, 'dest_tipo' => 'cantiere', 'dest_id' => $r['cantiere_id'], 'cantiere_id' => $r['cantiere_id'], 'rda_id' => $r['id'], 'area_id' => $r['area_id'], 'stato' => 'confermato',
+                        'note' => 'Materiale disponibile per la ' . $N], array_map(fn($x) => ['articolo_id' => $x['articoloId'] ?: null, 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'quantita' => $x['quantita'], 'origine_riga_id' => $x['origineRigaId'], 'cantiere_id' => $r['cantiere_id'], 'note' => $x['note']], $P['righe']), $u['username']); }
+                if ($tutto) { $a2 = 'disponibile'; $notif[] = [$ric, "RdA $N: materiale disponibile in magazzino dal " . it_data($dp)]; }
+                else {
+                    $a2 = 'da_acquistare'; $pdo->prepare('UPDATE rda SET parziale = ? WHERE id = ?')->execute([$qualcosa ? 1 : 0, $r['id']]);
+                    $notif[] = [$acq(), "RdA $N: " . ($qualcosa ? 'materiale in parte disponibile, il resto' : 'materiale') . ' da acquistare'];
+                    $notif[] = [$ric, "RdA $N verificata dal magazzino: " . ($qualcosa ? 'in parte disponibile dal ' . it_data($dp) . ', il resto' : 'il materiale') . " va acquistato"];
+                }
+            }
+            break;
+        case 'conferma_ritiro':
+            $pdo->prepare('UPDATE rda SET ritirato_il = UTC_TIMESTAMP() WHERE id = ?')->execute([$r['id']]);
+            if ($da === 'disponibile') $a2 = 'chiusa';
+            $notif[] = [$mag(), "RdA $N: materiale di magazzino ritirato"];
+            break;
+        case 'prendi_in_carico':
+            $a2 = 'presa_in_carico'; $notif[] = [$ric, "RdA $N presa in carico dall'ufficio acquisti"];
+            break;
+        case 'salva_offerte':
+            rda_offerte_salva($r, $in);
+            break;
+        case 'invia_autorizzazione':
+            if (isset($in['fornitori'])) rda_offerte_salva($r, $in);
+            $tot = rda_totale((int)$r['id'], true);
+            $P = rda_passi_aut($F, $tot);
+            $pdo->prepare('UPDATE rda SET totale = ?, passo_aut = 0 WHERE id = ?')->execute([$tot, $r['id']]);
+            if (!$P) { $a2 = 'autorizzata'; $nota = trim($nota . "\nAutorizzazione non necessaria per l'importo (" . number_format($tot, 2, ',', '.') . ' €).');
+                $notif[] = [array_merge($ric, array_column($acq(), 'id')), "RdA $N autorizzata (sotto soglia)"]; }
+            else { $a2 = 'in_autorizzazione'; $notif[] = [rda_utenti_ruoli((int)$r['divisione_id'], $P[0]['ruoli'], $r['area_id']), "RdA $N da autorizzare: " . number_format($tot, 2, ',', '.') . ' €']; }
+            break;
+        case 'approva':
+            $P = rda_passi_aut($F, (float)$r['totale']); $k = (int)$r['passo_aut']; $p = $P[$k];
+            $evId = rda_evento($r, $u, 'approva', $da, '', $nota, $k);
+            $completo = $p['approvatori'] !== 'tutti' || $u['ruolo'] === 'admin';
+            if (!$completo) { $mancano = array_filter(rda_utenti_ruoli((int)$r['divisione_id'], $p['ruoli'], $r['area_id']), fn($x) => !rda_ha_approvato($r, (int)$x['id'], $k)); $completo = !$mancano; }
+            if ($completo) {
+                if (isset($P[$k + 1])) { $pdo->prepare('UPDATE rda SET passo_aut = ? WHERE id = ?')->execute([$k + 1, $r['id']]);
+                    $notif[] = [rda_utenti_ruoli((int)$r['divisione_id'], $P[$k + 1]['ruoli'], $r['area_id']), "RdA $N da autorizzare (" . ($P[$k + 1]['nome'] ?: 'passo ' . ($k + 2)) . ')']; }
+                else { $a2 = 'autorizzata'; $notif[] = [rda_coinvolti($r), "RdA $N autorizzata"]; }
+            }
+            break;
+        case 'rimanda_acquisti':
+            if ($nota === '') errore('Scrivi cosa deve rivedere l\'ufficio acquisti.');
+            $a2 = 'presa_in_carico'; $notif[] = [array_merge(array_column($acq(), 'id'), $ric), "RdA $N rimandata all'ufficio acquisti"];
+            break;
+        case 'rifiuta':
+            if ($nota === '') errore('Scrivi il motivo del rifiuto.');
+            $a2 = 'rifiutata'; $notif[] = [rda_coinvolti($r), "RdA $N rifiutata"];
+            break;
+        default: errore('Azione non valida.');
+    }
+    gen_scrivi('rda', (int)$r['id'], $a2 !== $da ? ['stato' => $a2] : [], $u['username']);
+    if ($evId) { if ($a2 !== $da) $pdo->prepare('UPDATE rda_eventi SET a_stato = ? WHERE id = ?')->execute([$a2, $evId]); }
+    elseif (!in_array($az, ['salva_magazzino', 'salva_offerte'], true)) rda_evento($r, $u, $az, $da, $a2 !== $da ? $a2 : '', $nota);
+    $pdo->commit();
+    foreach ($notif as [$dest, $txt]) rda_notifica($r, $dest, $txt . ($nota !== '' ? "\nNota di " . ($u['nome'] ?: $u['username']) . ": $nota" : ''), (int)$u['id']);
+    registra('rda_' . $az, "RdA $N");
+    $st = db()->prepare('SELECT * FROM v_rda WHERE id = ?'); $st->execute([$r['id']]);
+    return rda_dettaglio($u, $st->fetch());
+}
 function rda_numero(array $r): string { return sprintf('%d/%03d', $r['anno'], $r['numero']); }
 /** Passi del flusso acquisti della divisione. */
 function rda_flusso(int $div): array

@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 152;
+const SCHEMA_VERSIONE = 153;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v236';
+const VERSIONE_WEB = 'v237';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -259,6 +259,7 @@ function permessi_div(int $div): array
         foreach (['str_disciplinari' => ['personale' => 'M', 'direzione' => 'L', 'titolare' => 'L'], 'str_disciplinari_richiesta' => ['capo_cantiere' => 'M', 'controlroom' => 'M', 'sicurezza' => 'M', 'direzione' => 'M', 'titolare' => 'M', 'personale' => 'M'],
             'str_disciplinari_approva' => ['direzione' => 'M'], 'str_disciplinari_paghe' => ['amministrazione' => 'M']] as $f => $lv)   // v236
             if (isset($x[$f]) && !isset($pers[$r . '|' . $f]) && !isset($DEF[$r][$f])) $p[$r][$f] = $lv[$r] ?? 'N';
+        if (isset($x['app_rda']) && !isset($pers[$r . '|app_rda']) && !isset($DEF[$r]['app_rda'])) $p[$r]['app_rda'] = ($x['rda'] ?? 'N') === 'M' ? 'M' : 'N';   // v237: chi fa le RdA le fa anche dall'app
         if (isset($x['app_visite']) && !isset($pers[$r . '|app_visite']) && !isset($DEF[$r]['app_visite'])) $p[$r]['app_visite'] = $r === 'sicurezza' ? 'M' : 'N';
         if (isset($x['app_sollevamento']) && !isset($pers[$r . '|app_sollevamento']) && !isset($DEF[$r]['app_sollevamento'])) $p[$r]['app_sollevamento'] = in_array($r, ['sicurezza', 'magazzino'], true) ? 'M' : 'N';
         if (isset($x['app_pernotti']) && !isset($pers[$r . '|app_pernotti']) && !isset($DEF[$r]['app_pernotti'])) $p[$r]['app_pernotti'] = in_array($r, ['capo_cantiere', 'titolare', 'direzione', 'controlroom'], true) ? 'M' : 'N';
@@ -379,6 +380,7 @@ const FUNZIONI_STRADE = [
     'app_prestazione'    => ['App IGSA lavoro: caposquadra, fa la prestazione dalla programmazione anche se non è il preposto (con i materiali del furgone)', 'app'],
     'app_sicurezza'      => ['App IGSA lavoro: schede «3 minuti per la sicurezza» e checklist a inizio e fine lavoro', 'app'],
     'app_anomalie'       => ['App IGSA lavoro: segnalare un problema a un mezzo o a un\'attrezzatura', 'app'],
+    'app_rda'            => ['App IGSA lavoro: richieste d\'acquisto dal telefono, con la ricerca degli articoli (anche con la foto dell\'etichetta); serve anche il permesso «Richieste d\'acquisto» in modifica', 'app'],
     'app_visite'         => ['App IGSA lavoro: visite di sicurezza in cantiere (squadre del giorno, checklist del cantiere e dei mezzi, foto per voce, firme del preposto e dell\'ispettore)', 'app'],
     'app_sollevamento'   => ['App IGSA lavoro: controllo degli accessori di sollevamento (QR o codice, checklist con le misure, foto)', 'app'],
     'app_documenti'      => ['App IGSA lavoro: documenti importanti (manuali, ordini di servizio, circolari…) con conferma di lettura', 'app'],
@@ -2231,6 +2233,7 @@ require_once __DIR__ . '/pec.php';
 require_once __DIR__ . '/sollevamento.php';
 require_once __DIR__ . '/visite.php';
 require_once __DIR__ . '/ia.php';
+require_once __DIR__ . '/ia_articoli.php';
 require_once __DIR__ . '/disciplinari.php';
 require_once __DIR__ . '/organigramma.php';
 require_once __DIR__ . '/dbstudio.php';

@@ -5984,7 +5984,8 @@ function renderArtEd(){
    <form id="arForm" class="frm" autocomplete="off">
     <label>Codice<input data-af="codice" value="${esc(E.codice||"")}" required maxlength="40" ${ro?"disabled":""}></label>
     <label class="wide">Descrizione<input data-af="descrizione" value="${esc(E.descrizione||"")}" required maxlength="200" ${ro?"disabled":""}></label>
-    <label>Unità di misura<input data-af="um" value="${esc(E.um||"")}" maxlength="10" placeholder="pz, lt, kg…" ${ro?"disabled":""}></label>
+    ${ro?"":`<div class="wide">${iaAttivo("art_doppioni")?`<button class="btn small" type="button" data-ardop="1">🤖 Controlla se esiste già</button>`:""}${iaBox("art_doppioni")}${arDopHtml(E)}</div>`}
+    <label>Unità di misura<input data-af="um" value="${esc(E.um||"")}" maxlength="10" placeholder="pz, m, kg…" ${ro?"disabled":""}></label>
     <label>Tipologia<select data-af="tipoId" data-nosearch="1" ${ro?"disabled":""}>${TIPI_ART().map(t=>`<option value="${t.id}" ${t.id===+E.tipoId?"selected":""}>${esc(t.nome)}</option>`).join("")}</select></label>
     ${!fac&&(S.an.anVds||[]).length?`<label class="wide">Voce di spesa dell'analitica (proposta sulle righe dei documenti)<select data-af="anVdsId" ${ro?"disabled":""}>${anaVdsOpt(S.an.anVds,+E.anVdsId,"",true)}</select></label>`:""}
     ${fac?`<label>Voce di spesa (analitica)<select data-af="contoId" ${ro?"disabled":""}><option value="0">— nessuna —</option>${S.an.conti.filter(c=>(c.attivo&&c.tipo==="costo")||c.id===E.contoId).map(c=>`<option value="${c.id}" ${c.id===E.contoId?"selected":""}>${esc(c.codice)} · ${esc(c.descrizione)}</option>`).join("")}</select></label>`:""}
@@ -6012,10 +6013,10 @@ $("artBox").addEventListener("input",e=>{if(e.target.id==="arQ"){S.arF={...S.arF
 $("artBox").addEventListener("change",e=>{const t=e.target,m={arTipoN:"tipo",arMovN:"mov",arContoN:"conto",arFornN:"forn",arAttN:"att"};if(m[t.id]){S.arF={...S.arF,[m[t.id]]:t.value};renderArt()}
   if(t.dataset.af==="tipoId"&&S.arEd){arLeggi();const tp=tipoArt(+t.value);S.arEd.movimenta=tp.movimenta;renderArtEd()}});
 $("artBox").addEventListener("click",async e=>{
-  const tr=e.target.closest("tr[data-arid]");if(tr){S.arEd=clone(S.an.articoli.find(a=>a.id===+tr.dataset.arid));renderArt();scrollTo(0,0);return}
+  const tr=e.target.closest("tr[data-arid]");if(tr){await iaInfoCarica();S.arEd=clone(S.an.articoli.find(a=>a.id===+tr.dataset.arid));renderArt();scrollTo(0,0);return}
   const b=e.target.closest("button");if(!b||b.dataset.dup)return;
   if(b.dataset.arback){S.arEd=null;renderArt();return}
-  if(b.id==="arNuovo"){const tp=TIPI_ART().find(t=>t.codice==="MER")||TIPI_ART()[0]||{};S.arEd={id:0,attivo:1,tipoId:tp.id,movimenta:tp.movimenta,fornitori:[],contoId:(S.an.conti.find(c=>c.codice==="C02")||{}).id||0};renderArt();return}
+  if(b.id==="arNuovo"){await iaInfoCarica();const tp=TIPI_ART().find(t=>t.codice==="MER")||TIPI_ART()[0]||{};S.arEd={id:0,attivo:1,tipoId:tp.id,movimenta:tp.movimenta,fornitori:[],contoId:(S.an.conti.find(c=>c.codice==="C02")||{}).id||0};renderArt();return}
   if(b.dataset.afadd){arLeggi();S.arEd.fornitori.push({fornitoreId:0,codice:"",descrizione:"",prezzo:null,preferito:S.arEd.fornitori.length?0:1,note:""});renderArtEd();return}
   if(b.dataset.afdel!==undefined){arLeggi();S.arEd.fornitori.splice(+b.dataset.afdel,1);renderArtEd();return}
   if(b.id==="arXlsN")xlsArt();
@@ -6023,6 +6024,9 @@ $("artBox").addEventListener("click",async e=>{
 });
 $("artBox").addEventListener("submit",async e=>{e.preventDefault();arLeggi();const E=S.arEd;
   try{const body={...E,attivo:E.attivo?1:0,tipoId:+E.tipoId,movimenta:E.movimenta?1:0,contoId:+E.contoId||0,fornitori:E.fornitori.filter(f=>f.fornitoreId).map(f=>({fornitoreId:f.fornitoreId,codice:f.codice,descrizione:f.descrizione,preferito:f.preferito,note:f.note}))};
+    delete body._ia;if(E._ia){body.iaChiamataId=E._ia.chiamataId;const ug=E._ia.giudizi.filter(g=>g.esito==="stesso");
+      if(ug.length&&!E.id&&!(await ask(`L'IA ha segnalato ${ug.length===1?"un articolo che sembra uguale":ug.length+" articoli che sembrano uguali"} (${ug.map(g=>g.codice).join(", ")}). Salvare comunque il nuovo articolo?`,"Salva comunque")))return;
+      if(ug.length)body.doppioniIgnorati=ug.map(g=>g.id)}
     if(S.an.divisione!=="facility")delete body.contoId;if((S.an.anVds||[]).length)body.anVdsId=+E.anVdsId||0;else delete body.anVdsId;body.divisioni=anDivLeggi("ar",E);
     const r=await api("art_salva",body);toast("Articolo salvato");await anagCarica();S.arEd=clone(S.an.articoli.find(a=>a.id===r.id));renderArt();if(S.user.divisione==="facility")caricaDati()}catch(err){toast(err.message,7000)}});
 function xlsArt(){
@@ -6092,7 +6096,7 @@ function renderRdaDett(){
   const daAcq=x=>Math.max(0,x.qta-(x.qtaDisp||0));
   const artOpt=sel=>`<option value="0">— descrizione libera —</option>`+S.rd.articoli.filter(a=>a.attivo||a.id===sel).map(a=>`<option value="${a.id}" ${a.id===sel?"selected":""}>${esc(a.codice)} · ${esc(a.descrizione)}${a.dpi?" (DPI)":""}</option>`).join("");
   const righe=ed?`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo</th><th>Descrizione</th><th>UM</th><th>Quantità</th><th>Note</th><th></th></tr>
-     ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td><select data-rr="articoloId">${artOpt(x.articoloId)}</select></td><td><input data-rr="descrizione" value="${esc(x.descrizione)}" maxlength="255"></td><td><input data-rr="um" value="${esc(x.um)}" style="width:60px" maxlength="10"></td>
+     ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td><div style="display:flex;gap:4px;align-items:center"><select data-rr="articoloId">${artOpt(x.articoloId)}</select><button class="btn small" type="button" data-rdtrova="${i}" title="Trova l'articolo: ricerca con parole tue e aiuto dell'IA">🔎</button></div></td><td><input data-rr="descrizione" value="${esc(x.descrizione)}" maxlength="255"></td><td><input data-rr="um" value="${esc(x.um)}" style="width:60px" maxlength="10"></td>
        <td><input data-rr="qta" inputmode="decimal" value="${esc(typeof x.qta==="number"?qf(x.qta):x.qta)}" style="width:80px"></td><td><input data-rr="note" value="${esc(x.note)}"></td><td><button class="btn small danger" type="button" data-rrdel="${i}" aria-label="Togli riga">✕</button></td></tr>`).join("")}</table>
      <button class="btn small" type="button" id="rdAddR" style="margin-top:6px">+ Riga</button>`
     :`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo / descrizione</th><th>UM</th><th class="num">Richiesta</th>${R.strade&&(mg||verif)?`<th class="num">Giacenza nel centrale</th>`:""}${verif?`<th class="num">Disponibile in magazzino</th><th class="num">Da acquistare</th>`:""}${R.strade&&R.righe.some(x=>x.evasa)?`<th class="num">Evasa</th>`:""}<th>Note</th></tr>
@@ -6182,6 +6186,7 @@ $("rdaBox").addEventListener("click",async e=>{
   if(b.id==="rdBack"){if(S.rdaDirty&&!(await ask("Ci sono modifiche non salvate: uscire comunque?","Esci")))return;S.rdaDett=null;history.replaceState(null,"","#rda");rdaApri();return}
   if(b.id==="rdRic"){rdaApriDett(R.id);return}
   if(b.id==="rdAddR"){rdaLeggi();R.righe.push({articoloId:0,descrizione:"",um:"",qta:"",note:""});renderRdaDett();return}
+  if(b.dataset.rdtrova!==undefined){rdaLeggi();artTrova(+b.dataset.rdtrova);return}
   if(b.dataset.rrdel!==undefined){rdaLeggi();R.righe.splice(+b.dataset.rrdel,1);if(!R.righe.length)R.righe.push({articoloId:0,descrizione:"",um:"",qta:"",note:""});renderRdaDett();return}
   if(b.dataset.rdsave){rdaLeggi();try{const r=await api("rda_salva",rdaBodySalva());toast("Bozza salvata");await rdaApriDett(r.id);S.rd=await api("rda_dati")}catch(err){toast(err.message,8000)}return}
   if(b.id==="rdTutto"){rdaLeggi();R.righe.forEach(x=>x.qtaDisp=x.qta);renderRdaDett();return}
@@ -10894,7 +10899,7 @@ function cdProssimo(p){const o=cdOggi(),T=p.termini||{},C=p.contestazione||{},P=
   if(p.fase==="paghe")return [`da verificare in busta paga${P.ricevutaIl?` (ricevuto il ${itDate(P.ricevutaIl)})`:""}`,"#6b46c1"];
   if(p.fase==="chiusa")return [p.pagheMese?`applicata nella busta ${p.pagheMese.slice(5)}/${p.pagheMese.slice(0,4)}`:(T.impugnazione&&o<=T.impugnazione?`impugnabile fino al ${itDate(T.impugnazione)}`:"chiusa"),"#2f855a"];
   return [S.cd.dati.fasi[p.fase]||p.fase,"#718096"]}
-async function cdApri(){S.cd=S.cd||{tab:"pratiche",q:"",anno:""};
+async function cdApri(){S.cd=S.cd||{tab:"pratiche",q:"",anno:""};await iaInfoCarica(true);
   try{S.cd.dati=await api("cd_dati")}catch(err){strErr(err);return}
   cdRender();if(S.cdApriId){const id=S.cdApriId;S.cdApriId=0;cdScheda(id)}}
 function cdRender(){const X=S.cd,D=X.dati,R=D.ruolo,box=$("cdBox");if(!box)return;
@@ -10999,7 +11004,7 @@ function cdLettera(tipo,l){const X=S.cd,p=X.p,D=X.dati,R=D.ruolo,G=R.gestisce,E=
   if(!l){if(!G)return '<p class="note">Non ancora preparata.</p>';
     const corpo=E["corpo_"+tipo]??(tipo==="contestazione"?p.fatto:""),norme=E["norme_"+tipo]??cdNormeSel();
     return `<p class="note">${tipo==="contestazione"?"Scrivi i fatti in modo specifico (giorno, ora, luogo, comportamento, chi lo ha constatato): la contestazione non si può integrare dopo. Il resto della lettera (art. 7, diritto di difesa, termine, recidiva) lo aggiunge il modello aziendale.":tipo==="provvedimento"?"Scrivi la motivazione: esame delle giustificazioni e perché la sanzione è proporzionata. Premessa, sanzione e avviso di impugnazione li aggiunge il modello.":"Motivo della chiusura (facoltativo)."}</p>
-      ${iaOn?`<div class="actions" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><input id="cdIaInd_${tipo}" style="flex:1;min-width:260px" placeholder="indicazioni per l'IA (facoltative): es. tono, sanzione che pensate di dare…" value="${esc(E["ind_"+tipo]||"")}"><button class="btn small" type="button" data-cdia="${tipo}">🤖 Prepara la bozza con l'IA</button></div><p class="note">L'IA lavora solo quando premi il pulsante: riceve i fatti senza nomi (il lavoratore diventa [LAVORATORE]), il codice disciplinare e i precedenti; costo stimato circa 0,20–0,40 USD.</p>`:""}
+      ${iaOn?`<div class="actions" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><input id="cdIaInd_${tipo}" style="flex:1;min-width:260px" placeholder="indicazioni per l'IA (facoltative): es. tono, sanzione che pensate di dare…" value="${esc(E["ind_"+tipo]||"")}"><button class="btn small" type="button" data-cdia="${tipo}">🤖 Prepara la bozza con l'IA</button></div>`:""}${tipo!=="chiusura"?iaBox(tipo==="contestazione"?"cd_contestazione":"cd_provvedimento"):""}
       <label>${tipo==="contestazione"?"Fatti contestati":tipo==="provvedimento"?"Motivazione":"Testo"}<textarea id="cdCorpo_${tipo}" rows="9">${esc(corpo||"")}</textarea></label>
       ${tipo!=="chiusura"?`<label>Norme violate <span class="note">(segue «integrano la violazione…» / «ai sensi…»)</span><input id="cdNorme_${tipo}" value="${esc(norme||"")}"></label>`:""}
       ${parere(ia.parere,ia.fonti,ia.avvertenze)}
@@ -11087,7 +11092,7 @@ async function cdCcnl(id){let r;try{r=await api("cd_ccnl_dati",undefined,`&id=${
   S.cd.cc={id,cfg:r.cfg||{giorniGiust:5,giorniProvv:null,decorrenza:"scadenza",multaOreMax:null,sospGiorniMax:null,articoli:"",note:""},inf:r.infrazioni.map(i=>({...i}))};cdCcnlDisegna(k,G)}
 function cdCcnlDisegna(k,G){const C=S.cd.cc,c=C.cfg,D=S.cd.dati,dis=G?"":"disabled",iaOn=D.iaAttiva.cd_ccnl&&+k.pdf;
   $("cdCcnlEd").innerHTML=`<div class="card" style="max-width:none;margin-top:10px"><div class="rowflex"><h3 style="margin:0">${esc(k.nome)} ${esc(k.variante)}</h3><div class="actions" style="margin:0">${G&&iaOn?`<button class="btn small" type="button" data-cdccia="1">🤖 Proponi dal testo del CCNL</button>`:""}${G?`<button class="btn small primary" type="button" data-cdccsalva="1">Salva</button>`:""}</div></div>
-    ${G&&D.iaAttiva.cd_ccnl&&!+k.pdf?'<p class="note">Carica il PDF del CCNL in Personale → Tabelle → CCNL per farti proporre il codice disciplinare dall\'IA.</p>':""}
+    ${G?iaBox("cd_ccnl"):""}${G&&D.iaAttiva.cd_ccnl&&!+k.pdf?'<p class="note">Carica il PDF del CCNL in Personale → Tabelle → CCNL per farti proporre il codice disciplinare dall\'IA.</p>':""}
     <div class="frm" style="grid-template-columns:repeat(5,1fr);gap:6px 12px"><label>Giorni per le giustificazioni<input type="number" min="5" max="30" id="cdcccG" value="${c.giorniGiust}" ${dis}></label>
       <label>Provvedimento entro (giorni)<input type="number" min="1" max="365" id="cdcccP" value="${c.giorniProvv??""}" placeholder="non indicato" ${dis}></label>
       <label>che decorrono<select id="cdcccDec" ${dis}><option value="scadenza" ${c.decorrenza!=="giust"?"selected":""}>dalla scadenza del termine a difesa</option><option value="giust" ${c.decorrenza==="giust"?"selected":""}>dalle giustificazioni</option></select></label>
@@ -11143,19 +11148,88 @@ async function iaApri(){let r;try{r=await api("ia_dati")}catch(err){strErr(err);
       <li>Propone bozze e pareri: <b>decide e firma sempre una persona</b>. Il testo proposto si può correggere prima di salvarlo.</li>
       <li>I dati personali sono ridotti al minimo: nomi, codice fiscale e indirizzi non si inviano (il lavoratore diventa [LAVORATORE]). Con l'API di Anthropic i dati non sono usati per addestrare i modelli.</li>
       <li>Ogni chiamata è registrata (chi, quando, dove, costo) e c'è un limite di spesa mensile oltre il quale i pulsanti si fermano.</li></ul></div>
-    <div class="frm" style="grid-template-columns:2fr 1fr 1fr;gap:8px 14px">
+    <div class="frm" style="grid-template-columns:2fr 1fr;gap:8px 14px">
       <label>Chiave API di Anthropic ${c.chiave?'<span class="pill ok">impostata</span>':'<span class="pill bad">manca</span>'}<input type="password" id="iaK" placeholder="${c.chiave?"lascia vuoto per non cambiarla":"sk-ant-…"}" autocomplete="off"></label>
-      <label>Modello<select id="iaM">${[["claude-opus-5-5","Claude Opus 5.5 (più accurato, consigliato per i testi legali)"],["claude-sonnet-5-5","Claude Sonnet 5.5 (metà costo)"],["claude-haiku-5-5","Claude Haiku 5.5 (economico, meno accurato)"]].map(([k,v])=>`<option value="${k}" ${c.modello===k?"selected":""}>${v}</option>`).join("")}${["claude-opus-5-5","claude-sonnet-5-5","claude-haiku-5-5"].includes(c.modello)?"":`<option selected>${esc(c.modello)}</option>`}</select></label>
       <label>Limite di spesa al mese (USD)<input type="number" min="0" step="5" id="iaL" value="${c.limiteMese}"></label></div>
     <p>Speso questo mese: <b>${usd(r.spesoMese)}</b> su ${usd(c.limiteMese)}</p>
-    <h3>Punti in cui il programma usa l'intelligenza artificiale</h3><table class="list"><thead><tr><th>Attivo</th><th>Punto</th><th>Dove si trova il pulsante</th><th>Cosa fa</th><th>Dati inviati</th><th>Ricerca web</th></tr></thead><tbody>
-    ${r.punti.map(p=>`<tr><td><input type="checkbox" data-iap="${p.codice}" ${p.attivo?"checked":""}></td><td><b>${esc(p.nome)}</b></td><td>${esc(p.dove)}</td><td>${esc(p.cosa)}</td><td class="note">${esc(p.dati)}</td><td>${p.web?"sì":"no"}</td></tr>`).join("")}</tbody></table>
+    <h3>Punti in cui il programma usa l'intelligenza artificiale</h3><table class="list"><thead><tr><th>Attivo</th><th>Punto</th><th>Dove si trova il pulsante</th><th>Cosa fa e come funziona</th><th>Dati inviati</th><th>Modello</th><th>Costo a uso</th></tr></thead><tbody>
+    ${r.punti.map(p=>`<tr><td><input type="checkbox" data-iap="${p.codice}" ${p.attivo?"checked":""}></td><td><b>${esc(p.nome)}</b></td><td>${esc(p.dove)}</td><td>${esc(p.cosa)}<details><summary class="note">come funziona</summary>${esc(p.come)}</details></td><td class="note">${esc(p.dati)}${p.web?" Con ricerca sul web.":""}</td>
+      <td><select data-iam="${p.codice}">${Object.entries(r.modelli).map(([f,m])=>`<option value="${m}" ${p.modello===m?"selected":""}>${{opus:"Opus 5.5 (più accurato)",sonnet:"Sonnet 5.5 (veloce)",haiku:"Haiku 5.5 (economico)"}[f]}</option>`).join("")}${Object.values(r.modelli).includes(p.modello)?"":`<option selected>${esc(p.modello)}</option>`}</select></td><td>${esc(p.costo)}</td></tr>`).join("")}</tbody></table>
+    <details style="margin:8px 0"><summary><b>Regola di scrittura delle descrizioni degli articoli</b> <span class="note">(la usa l'IA per proporre le descrizioni; svuota per tornare a quella di base)</span></summary><textarea id="iaRegola" rows="14" style="width:100%">${esc(r.regola)}</textarea></details>
     <details style="margin:8px 0"><summary>Prezzi usati per stimare il costo (USD per milione di token)</summary><div class="frm" style="grid-template-columns:repeat(4,1fr);gap:6px 12px;margin-top:6px">${["opus","sonnet","haiku"].map(f=>`<label>${f} ingresso / uscita<span style="display:flex;gap:4px"><input type="number" step="0.01" data-iapr="${f}" data-i="0" value="${c.prezzi[f][0]}"><input type="number" step="0.01" data-iapr="${f}" data-i="1" value="${c.prezzi[f][1]}"></span></label>`).join("")}<label>Ricerca web (USD l'una)<input type="number" step="0.001" id="iaPR" value="${c.prezzi.ricerca}"></label></div></details>
     <div class="actions" style="justify-content:flex-start;gap:6px"><button class="btn primary" type="button" id="iaSalva">Salva</button>${c.chiave?`<button class="btn danger" type="button" id="iaTogli">Togli la chiave</button>`:""}</div>
     <p class="note">La chiave si crea su console.anthropic.com → API keys (account dell'azienda, con un limite di spesa anche lì). Si salva cifrata e non si rilegge.</p>
     <h3>Spesa per mese</h3><table class="list"><thead><tr><th>Mese</th><th>Chiamate</th><th>Ricerche web</th><th>Costo stimato</th></tr></thead><tbody>${r.mesi.map(m=>`<tr><td>${m.mese}</td><td>${m.n}</td><td>${m.ricerche||0}</td><td>${usd(m.costo)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">Nessuna chiamata.</td></tr>'}</tbody></table>
-    <h3>Ultime chiamate</h3><table class="list"><thead><tr><th>Quando</th><th>Utente</th><th>Punto</th><th>Pratica</th><th>Modello</th><th>Token</th><th>Ricerche</th><th>Costo</th><th>Esito</th></tr></thead><tbody>${r.ultime.map(x=>`<tr><td>${itDateTime(x.creato)}</td><td>${esc(x.utente)}</td><td>${esc((r.punti.find(p=>p.codice===x.punto)||{}).nome||x.punto)}</td><td>${esc(x.rif)}</td><td>${esc(x.modello)}</td><td>${x.token_in} / ${x.token_out}</td><td>${x.ricerche}</td><td>${usd(x.costo)}</td><td>${x.esito==="ok"?"✔":`<span class="pill bad" title="${esc(x.errore)}">errore</span>`} <span class="note">${Math.round(x.durata_ms/1000)} s</span></td></tr>`).join("")||'<tr><td colspan="9" class="empty">Nessuna chiamata.</td></tr>'}</tbody></table></div>`;
+    <h3>Ultime chiamate</h3><table class="list"><thead><tr><th>Quando</th><th>Utente</th><th>Punto</th><th>Riferimento</th><th>Modello</th><th>Token</th><th>Ricerche</th><th>Costo</th><th>Esito</th><th>Scelta dell'utente</th></tr></thead><tbody>${r.ultime.map(x=>`<tr><td>${itDateTime(x.creato)}</td><td>${esc(x.utente)}</td><td>${esc((r.punti.find(p=>p.codice===x.punto)||{}).nome||x.punto)}</td><td>${esc(x.rif)}</td><td>${esc(x.modello)}</td><td>${x.token_in} / ${x.token_out}</td><td>${x.ricerche}</td><td>${usd(x.costo)}</td><td>${x.esito==="ok"?"✔":`<span class="pill bad" title="${esc(x.errore)}">errore</span>`} <span class="note">${Math.round(x.durata_ms/1000)} s</span></td><td class="note">${esc(x.scelta||"")}</td></tr>`).join("")||'<tr><td colspan="10" class="empty">Nessuna chiamata.</td></tr>'}</tbody></table></div>`;
   $("iaSalva").onclick=async()=>{const punti={},prezzi={ricerca:+$("iaPR").value};box.querySelectorAll("[data-iap]").forEach(x=>punti[x.dataset.iap]=x.checked?1:0);
     box.querySelectorAll("[data-iapr]").forEach(x=>{(prezzi[x.dataset.iapr]=prezzi[x.dataset.iapr]||[0,0])[+x.dataset.i]=+x.value});
-    try{await api("ia_salva",{chiave:$("iaK").value,modello:$("iaM").value,limiteMese:+$("iaL").value,punti,prezzi});toast("Salvato");iaApri()}catch(err){strErr(err)}};
+    const modelli={};box.querySelectorAll("[data-iam]").forEach(x=>modelli[x.dataset.iam]=x.value);
+    try{await api("ia_salva",{chiave:$("iaK").value,modelli,regola:$("iaRegola").value,limiteMese:+$("iaL").value,punti,prezzi});S.iaInfo=null;toast("Salvato");iaApri()}catch(err){strErr(err)}};
   if($("iaTogli"))$("iaTogli").onclick=async()=>{if(!confirm("Togliere la chiave? I pulsanti 🤖 smettono di funzionare."))return;try{await api("ia_salva",{togliChiave:1});iaApri()}catch(err){strErr(err)}}}
+
+/* ================= v237: riquadri dei pulsanti IA, ricerca degli articoli nelle RdA, doppioni degli articoli ================= */
+async function iaInfoCarica(forza){if(S.iaInfo&&!forza)return S.iaInfo;try{S.iaInfo=(await api("ia_info")).punti}catch(err){S.iaInfo=S.iaInfo||{}}return S.iaInfo}
+const iaAttivo=p=>!!(S.iaInfo&&S.iaInfo[p]&&S.iaInfo[p].attivo);
+/** Riquadro accanto a ogni pulsante 🤖: cosa fa, come funziona, dati inviati, costo. */
+function iaBox(p){const x=(S.iaInfo||{})[p];if(!x)return "";
+  return `<details class="iainfo" style="margin:6px 0;background:#f3f8fa;border:1px solid #cfe0e6;border-radius:6px;padding:4px 10px;font-size:13px"><summary style="cursor:pointer;color:#0f4c5c"><b>ⓘ Come funziona il pulsante 🤖</b> <span class="note">${x.attivo?"":"(spento: lo accende l'amministratore)"}</span></summary>
+    <p style="margin:6px 0"><b>Cosa fa.</b> ${esc(x.cosa)}</p><p style="margin:6px 0"><b>Come funziona.</b> ${esc(x.come)}</p><p style="margin:6px 0"><b>Dati inviati.</b> ${esc(x.dati)}</p>
+    <p class="note" style="margin:6px 0">Si attiva solo quando premi il pulsante · propone e non decide: niente si salva senza il tuo clic · ${esc(x.modello)}${x.web?" con ricerca sul web":""} · costo indicativo ${esc(x.costo)} a uso · ogni uso è registrato (procedura PR-19).</p></details>`}
+
+/* ---- trova l'articolo (riga della RdA) ---- */
+function trDlg(h){let d=$("trDlg");if(!d){d=document.createElement("dialog");d.id="trDlg";d.className="evdlg";d.style.width="min(900px,97vw)";d.style.maxWidth="none";document.body.appendChild(d);d.addEventListener("click",trClick)}d.innerHTML=h;if(!d.open)d.showModal();return d}
+async function artTrova(i){await iaInfoCarica();const R=S.rdaDett,x=R.righe[i];S.tr={i,testo:x.descrizione||"",risultati:null,ia:null,risposte:[],foto:null};
+  if(S.tr.testo.trim().length>=3)await trCerca(true);trDisegna()}
+async function trCerca(muto){const T=S.tr;try{T.risultati=(await api("art_cerca",undefined,"&q="+encodeURIComponent(T.testo))).articoli}catch(err){if(!muto)toast(err.message,6000)}}
+const trArt=(a,extra="")=>`<div class="rowflex" style="border:1px solid #dde3e8;border-radius:6px;padding:6px 8px;margin:4px 0;gap:8px"><div style="flex:1"><b>${esc(a.descrizione)}</b> <span class="note">${esc(a.codice)} · ${esc(a.um||"")} · ${esc(a.tipo||"")}</span>${extra}</div><button class="btn small primary" type="button" data-trsc="${a.id}">Scegli</button></div>`;
+function trDisegna(){const T=S.tr,I=T.ia,on=iaAttivo("art_trova"),pr={alta:"ok",media:"warn",bassa:""};
+  trDlg(`<div class="rowflex"><h2 style="margin:0">Trova l'articolo</h2><button class="btn small" type="button" data-trchiudi="1">Chiudi</button></div>
+    <p class="note">Scrivi cosa ti serve come lo diresti in cantiere (misure, materiale, a cosa serve). Prima cerca il programma; se non trovi quello giusto, chiedi aiuto all'IA.</p>
+    <label>Cosa ti serve<textarea id="trTesto" rows="2" style="width:100%">${esc(T.testo)}</textarea></label>
+    <div class="actions" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><button class="btn small" type="button" data-trcerca="1">🔎 Cerca nell'anagrafica</button>
+      ${on?`<label class="btn small" style="cursor:pointer">📷 ${T.foto?"Foto pronta ✔":"Foto dell'etichetta o del pezzo"}<input type="file" accept="image/*" capture="environment" id="trFoto" hidden></label><button class="btn small primary" type="button" data-tria="1">🤖 Aiutami a trovarlo</button>`:""}</div>
+    ${iaBox("art_trova")}
+    ${I?`<div style="background:#fffbea;border:1px solid #f0d98c;border-radius:6px;padding:8px;margin:8px 0"><b>🤖 Proposte</b> <span class="note">(scegli tu: l'IA non salva nulla)</span>${I.letto?`<p class="note">Dalla foto: ${esc(I.letto)}</p>`:""}
+      ${I.proposte.map(a=>trArt(a,`<br><span class="pill ${pr[a.probabilita]}">${esc(a.probabilita)}</span> ${esc(a.motivo)}`)).join("")||`<p>${esc(I.messaggio||"Nessun articolo dell'anagrafica sembra quello giusto.")}</p>`}
+      ${I.domande.map((q,n)=>`<p style="margin:8px 0 4px"><b>${esc(q.testo)}</b></p><div style="display:flex;gap:4px;flex-wrap:wrap">${q.opzioni.map(o=>`<button class="btn small" type="button" data-trq="${n}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`).join("")}
+      ${I.altri&&I.altri.length?`<details style="margin-top:6px"><summary class="note">Altri articoli simili trovati dal programma</summary>${I.altri.map(a=>trArt(a)).join("")}</details>`:""}
+      <div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="btn small" type="button" data-trnessuno="1">Nessuno va bene: tengo la mia descrizione${I.descrizione?" (proposta: "+esc(I.descrizione)+")":""}</button></div></div>`
+    :T.risultati?`<h3 style="margin:8px 0 4px">Trovati dal programma</h3>${T.risultati.map(a=>trArt(a)).join("")||'<p class="note">Nessun articolo trovato con queste parole.</p>'}
+      <div class="actions" style="justify-content:flex-start"><button class="btn small" type="button" data-trnessuno="1">Nessuno va bene: tengo la mia descrizione</button></div>`:""}`);
+  const f=$("trFoto");if(f)f.onchange=async()=>{if(!f.files[0])return;T.testo=$("trTesto").value;T.foto=await riduciImg(f.files[0]);trDisegna()}}
+function riduciImg(file){return new Promise(ok=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok(b||file),"image/jpeg",0.8)};im.onerror=()=>ok(file);im.src=u})}
+async function trIa(btn){const T=S.tr;T.testo=$("trTesto").value.trim();if(T.testo.length<3&&!T.foto){toast("Scrivi cosa ti serve o fai la foto.");return}
+  if(btn){btn.disabled=true;btn.textContent="🤖 Sto cercando…"}
+  try{const fd=new FormData();fd.append("dati",JSON.stringify({testo:T.testo,risposte:T.risposte}));if(T.foto)fd.append("foto",T.foto,"foto.jpg");
+    const r=await fetch("api.php?a=art_ia_trova",{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":S.csrf},body:fd});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.errore||"Errore");T.ia=d;trDisegna()}
+  catch(err){toast(err.message,7000);if(btn){btn.disabled=false;btn.textContent="🤖 Aiutami a trovarlo"}}}
+async function trClick(e){const b=e.target.closest("button");if(!b)return;const T=S.tr,ds=b.dataset;
+  if(ds.trchiudi){$("trDlg").close();return}
+  if(ds.trcerca){T.testo=$("trTesto").value.trim();T.ia=null;T.risposte=[];await trCerca();trDisegna();return}
+  if(ds.tria){T.risposte=[];await trIa(b);return}
+  if(ds.trq!==undefined){const q=T.ia.domande[+ds.trq];T.risposte.push({domanda:q.testo,risposta:ds.o});await trIa(b);return}
+  const R=S.rdaDett,x=R.righe[T.i],cid=T.ia?T.ia.chiamataId:0,testo=$("trTesto").value.trim()||T.testo;
+  if(ds.trsc){const id=+ds.trsc,a=[...(T.ia?T.ia.proposte:[]),...(T.ia&&T.ia.altri||[]),...(T.risultati||[])].find(z=>z.id===id);
+    try{await api("art_scelta",{testo,articoloId:id,chiamataId:cid})}catch(err){}
+    x.articoloId=id;x.descrizione=a?a.descrizione:x.descrizione;if(a&&a.um)x.um=a.um;S.rdaDirty=true;$("trDlg").close();renderRdaDett();toast("Articolo scelto");return}
+  if(ds.trnessuno){if(cid)try{await api("art_scelta",{testo,articoloId:0,chiamataId:cid})}catch(err){}
+    x.articoloId=0;x.descrizione=(T.ia&&T.ia.descrizione)||testo;x.note=((x.note||"")+" articolo da creare").trim();S.rdaDirty=true;$("trDlg").close();renderRdaDett();toast("La riga resta con la descrizione: l'articolo lo crea l'ufficio acquisti")}}
+
+/* ---- doppioni nella scheda dell'articolo ---- */
+async function arDoppioni(b){arLeggi();const E=S.arEd;if(!(E.descrizione||"").trim()){toast("Scrivi prima la descrizione.");return}
+  b.disabled=true;b.textContent="🤖 Sto controllando…";
+  try{const r=await api("art_ia_doppioni",{id:E.id||0,descrizione:E.descrizione,codice:E.codice||"",um:E.um||"",fornitori:E.fornitori.map(f=>({codice:f.codice,descrizione:f.descrizione}))});E._ia=r;renderArtEd()}
+  catch(err){toast(err.message,7000);b.disabled=false;b.textContent="🤖 Controlla se esiste già"}}
+function arDopHtml(E){const r=E._ia;if(!r)return "";const tp=TIPI_ART().find(t=>t.codice===r.tipo);
+  return `<div style="background:#fffbea;border:1px solid #f0d98c;border-radius:6px;padding:8px;margin:6px 0"><b>🤖 Controllo</b> <span class="note">(proposta: decidi tu; il salvataggio non è bloccato)</span>
+    ${r.giudizi.length?r.giudizi.map(g=>`<div class="rowflex" style="border-bottom:1px solid #eee;padding:4px 0"><div><span class="pill ${g.esito==="stesso"?"bad":"warn"}">${g.esito==="stesso"?"sembra lo stesso":"variante"}</span> <b>${esc(g.descrizione)}</b> <span class="note">${esc(g.codice)} · ${esc(g.um||"")}</span><br><span class="note">${esc(g.motivo)}</span></div><button class="btn small" type="button" data-arapri="${g.id}">Apri</button></div>`).join(""):`<p>Nessun articolo uguale tra i ${r.simili} simili trovati.</p>`}
+    ${r.descrizione&&r.descrizione!==E.descrizione?`<p style="margin:6px 0">Descrizione secondo la regola: <b>${esc(r.descrizione)}</b> <button class="btn small" type="button" data-aruso="descrizione">Usa</button></p>`:""}
+    ${r.um&&r.um!==E.um?`<p style="margin:6px 0">Unità di misura: <b>${esc(r.um)}</b> <button class="btn small" type="button" data-aruso="um">Usa</button></p>`:""}
+    ${tp&&tp.id!==+E.tipoId?`<p style="margin:6px 0">Tipologia: <b>${esc(tp.nome)}</b> <button class="btn small" type="button" data-aruso="tipo">Usa</button></p>`:""}
+    ${r.note?`<p class="note">${esc(r.note)}</p>`:""}</div>`}
+$("artBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.arEd)return;const E=S.arEd,ds=b.dataset;
+  if(ds.ardop){await iaInfoCarica();arDoppioni(b);return}
+  if(ds.aruso){arLeggi();const r=E._ia;if(ds.aruso==="descrizione")E.descrizione=r.descrizione;if(ds.aruso==="um")E.um=r.um;if(ds.aruso==="tipo"){const tp=TIPI_ART().find(t=>t.codice===r.tipo);if(tp){E.tipoId=tp.id;E.movimenta=tp.movimenta}}renderArtEd();return}
+  if(ds.arapri){if(!(await ask("Aprire l'articolo esistente? Quello che hai scritto qui non viene salvato.","Apri")))return;
+    try{await api("ia_scelta",{chiamataId:E._ia.chiamataId,scelta:"aperto l'articolo esistente "+ds.arapri})}catch(err){}
+    const a=S.an.articoli.find(x=>x.id===+ds.arapri);if(a){S.arEd=clone(a);renderArt();scrollTo(0,0)}}});

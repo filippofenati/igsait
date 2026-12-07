@@ -8,19 +8,37 @@
  */
 if (!defined('PREVISTO')) exit;
 
-/** Punti in cui il programma usa l'IA: [nome, dove, cosa fa, dati inviati, ricerca web]. Un punto non elencato qui non può chiamare l'IA. */
+/**
+ * Punti in cui il programma usa l'IA. Un punto non elencato qui non può chiamarla.
+ * nome, dove (pulsante), cosa fa, come funziona (riquadro accanto al pulsante), dati inviati, ricerca web, modello di base, costo indicativo.
+ */
 const IA_PUNTI = [
-    'cd_contestazione' => ['Bozza della contestazione disciplinare', 'Personale → Contestazioni disciplinari → pratica → «Contestazione» → pulsante «🤖 Prepara la bozza con l\'IA»',
-        'Scrive la bozza del testo della contestazione (fatti e norme violate) e, a parte, un parere sintetico con le fonti (norme, CCNL, giurisprudenza con il link).',
-        'Fatto, data, luogo, chat della pratica, articoli disciplinari del CCNL scelto, precedenti disciplinari degli ultimi 2 anni, due lettere aziendali come esempio di stile. Nome, codice fiscale e indirizzo del lavoratore NON si inviano: diventa [LAVORATORE]; i nomi dei dipendenti e di chi ha fatto la richiesta sono sostituiti, dei testimoni si invia solo il numero e degli esempi solo il corpo (senza destinatari e indirizzi). Nomi di persone esterne scritti nel fatto restano: meglio non scriverli.', 1],
-    'cd_provvedimento' => ['Bozza del provvedimento disciplinare', 'Personale → Contestazioni disciplinari → pratica → «Provvedimento» → pulsante «🤖 Prepara la bozza con l\'IA»',
-        'Scrive la bozza della motivazione del provvedimento (valutazione delle giustificazioni, sanzione proporzionata) con il parere sintetico e le fonti.',
-        'Gli stessi dati della contestazione più il testo della contestazione inviata, le giustificazioni del lavoratore e la sanzione che l\'ufficio sta valutando. Dati personali sostituiti come sopra.', 1],
-    'cd_ccnl' => ['Codice disciplinare dal testo del CCNL', 'Personale → Contestazioni disciplinari → Codici disciplinari → CCNL → pulsante «🤖 Proponi dal testo del CCNL»',
-        'Legge il PDF del CCNL caricato in Tabelle → CCNL e propone termini (giustificazioni, provvedimento), sanzioni massime e tabella delle infrazioni con gli articoli. Da controllare e salvare a mano.',
-        'Il PDF del CCNL (documento pubblico). Nessun dato di persone.', 0],
+    'cd_contestazione' => ['nome' => 'Bozza della contestazione disciplinare', 'dove' => 'Personale → Contestazioni disciplinari → pratica → «Contestazione» → «🤖 Prepara la bozza con l\'IA»',
+        'cosa' => 'Scrive la bozza dei fatti contestati e delle norme violate e, a parte, un parere sintetico con le fonti (norme, CCNL, giurisprudenza con il link).',
+        'come' => 'Il programma prepara i dati della pratica senza nomi e li manda a Claude, che cerca norme e sentenze sul web e risponde con una bozza. La bozza compare nei campi del testo: la controlli, la correggi e solo tu decidi se comporre la lettera. Le fonti che non risultano dalla ricerca sono segnate «da verificare».',
+        'dati' => 'Fatto, data, luogo, chat della pratica, infrazioni del CCNL scelto, precedenti degli ultimi 2 anni, due lettere aziendali come esempio di stile (solo il corpo). Il lavoratore diventa [LAVORATORE]; i nomi dei dipendenti e di chi ha fatto la richiesta sono sostituiti, dei testimoni si invia solo il numero. Nomi di persone esterne scritti nel fatto restano: meglio non scriverli.',
+        'web' => 1, 'modello' => 'opus', 'costo' => '0,20–0,40 USD'],
+    'cd_provvedimento' => ['nome' => 'Bozza del provvedimento disciplinare', 'dove' => 'Personale → Contestazioni disciplinari → pratica → «Provvedimento» → «🤖 Prepara la bozza con l\'IA»',
+        'cosa' => 'Scrive la bozza della motivazione del provvedimento (valutazione delle giustificazioni, sanzione proporzionata) con il parere sintetico e le fonti.',
+        'come' => 'Come per la contestazione, con in più il testo della contestazione inviata e le giustificazioni. Propone una sanzione ma non la salva: la sanzione la scegli tu, e la lettera la approva il legale rappresentante.',
+        'dati' => 'Gli stessi della contestazione più il testo della contestazione inviata, le giustificazioni del lavoratore e la sanzione che l\'ufficio sta valutando. Dati personali sostituiti come sopra.',
+        'web' => 1, 'modello' => 'opus', 'costo' => '0,20–0,40 USD'],
+    'cd_ccnl' => ['nome' => 'Codice disciplinare dal testo del CCNL', 'dove' => 'Personale → Contestazioni disciplinari → Codici disciplinari dei CCNL → CCNL → «🤖 Proponi dal testo del CCNL»',
+        'cosa' => 'Legge il PDF del CCNL e propone termini (giustificazioni, provvedimento), sanzioni massime e tabella delle infrazioni con gli articoli.',
+        'come' => 'Il PDF del CCNL caricato in Tabelle → CCNL va a Claude, che estrae le regole disciplinari. La proposta riempie i campi a video ma non si salva: la confronti con il testo del CCNL e premi «Salva» tu.',
+        'dati' => 'Il PDF del CCNL (documento pubblico). Nessun dato di persone.', 'web' => 0, 'modello' => 'opus', 'costo' => '0,50–1,50 USD'],
+    'art_trova' => ['nome' => 'Trovare l\'articolo giusto', 'dove' => 'Richiesta d\'acquisto (gestionale e app) → riga → «🤖 Aiutami a trovarlo»',
+        'cosa' => 'Dalla descrizione scritta come la diresti in cantiere (e dalla foto dell\'etichetta o del pezzo, se la fai) propone gli articoli dell\'anagrafica più probabili, con il motivo, e fa al massimo due domande per capire quale serve.',
+        'come' => 'Prima il programma cerca da solo nell\'anagrafica (descrizioni, codici, codici dei fornitori, parole già usate da voi). Poi manda a Claude solo i candidati più vicini, che li mette in ordine e spiega perché. Scegli tu l\'articolo con un clic; se nessuno va bene la riga resta con la tua descrizione e l\'articolo lo crea l\'ufficio acquisti. Quando scegli, il programma ricorda le parole che hai usato: la volta dopo lo trova da solo, senza IA.',
+        'dati' => 'La descrizione scritta, le risposte alle domande, la foto se c\'è, e i candidati dell\'anagrafica (descrizione, unità di misura, tipo, codici). Nessun dato di persone.',
+        'web' => 0, 'modello' => 'sonnet', 'costo' => '0,01–0,03 USD'],
+    'art_doppioni' => ['nome' => 'Controllo dei doppioni negli articoli', 'dove' => 'Anagrafica articoli → nuovo articolo o modifica → «🤖 Controlla se esiste già»',
+        'cosa' => 'Confronta l\'articolo che stai creando con quelli simili dell\'anagrafica e dice per ciascuno se è lo stesso, una variante o un articolo diverso; propone la descrizione scritta secondo la regola aziendale.',
+        'come' => 'Il programma cerca da solo gli articoli simili (misure, codici del produttore e dei fornitori, parole); Claude li giudica uno per uno con il motivo. Non blocca il salvataggio e non cambia nulla: puoi aprire l\'articolo esistente, accettare la descrizione proposta campo per campo o salvare comunque.',
+        'dati' => 'Descrizione, codice, unità di misura, tipo e codici dei fornitori dell\'articolo e degli articoli simili. Nessun dato di persone.',
+        'web' => 0, 'modello' => 'sonnet', 'costo' => '0,01–0,03 USD'],
 ];
-const IA_MODELLO_BASE = 'claude-opus-5-5';
+const IA_MODELLI = ['opus' => 'claude-opus-5-5', 'sonnet' => 'claude-sonnet-5-5', 'haiku' => 'claude-haiku-5-5'];
 /** Prezzi di listino (USD per milione di token: ingresso, uscita) per famiglia di modello; ricerca web 10 USD ogni 1.000 ricerche. */
 const IA_PREZZI_BASE = ['opus' => [4, 20], 'sonnet' => [2, 10], 'haiku' => [0.1, 0.5], 'ricerca' => 0.01];
 
@@ -31,13 +49,29 @@ function ia_tabelle(PDO $pdo, string $T): void
         durata_ms INT NOT NULL DEFAULT 0, esito VARCHAR(10) NOT NULL DEFAULT 'ok', errore VARCHAR(255) NOT NULL DEFAULT '', creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY k_ia_az (azienda_id, creato), KEY k_ia_punto (punto, creato), CONSTRAINT fk_ia_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE SET NULL,
         CONSTRAINT ck_ia_esito CHECK (esito IN ('ok', 'errore'))) $T");
+    if (!colonna_esiste('ia_chiamate', 'scelta')) $pdo->exec("ALTER TABLE ia_chiamate ADD scelta VARCHAR(160) NOT NULL DEFAULT '' AFTER errore");   // v237: cosa ha scelto l'utente dopo la proposta
 }
 function ia_cfg(): array
 {
-    $p = json_decode(impostazione('ia_punti', ''), true); $pr = json_decode(impostazione('ia_prezzi', ''), true);
-    $att = []; foreach (IA_PUNTI as $k => $x) $att[$k] = is_array($p) && isset($p[$k]) ? (int)$p[$k] : 1;
-    return ['chiave' => impostazione('ia_chiave', '') !== '', 'modello' => impostazione('ia_modello', '') ?: IA_MODELLO_BASE, 'punti' => $att,
+    $p = json_decode(impostazione('ia_punti', ''), true); $pr = json_decode(impostazione('ia_prezzi', ''), true); $mo = json_decode(impostazione('ia_modelli', ''), true);
+    $att = []; $mod = [];
+    foreach (IA_PUNTI as $k => $x) { $att[$k] = is_array($p) && isset($p[$k]) ? (int)$p[$k] : 1; $mod[$k] = is_array($mo) && !empty($mo[$k]) ? (string)$mo[$k] : IA_MODELLI[$x['modello']]; }
+    return ['chiave' => impostazione('ia_chiave', '') !== '', 'modelli' => $mod, 'punti' => $att,
         'prezzi' => is_array($pr) ? array_replace(IA_PREZZI_BASE, $pr) : IA_PREZZI_BASE, 'limiteMese' => (float)(impostazione('ia_limite_mese', '') ?: 50)];
+}
+/** Per i riquadri accanto ai pulsanti: punti, cosa fanno, come funzionano, dati inviati, se sono attivi (nessun dato riservato). */
+function ia_info(): array
+{
+    $C = ia_cfg(); $o = [];
+    foreach (IA_PUNTI as $k => $x) $o[$k] = ['nome' => $x['nome'], 'cosa' => $x['cosa'], 'come' => $x['come'], 'dati' => $x['dati'], 'web' => $x['web'], 'costo' => $x['costo'],
+        'modello' => ia_modello_nome($C['modelli'][$k]), 'attivo' => $C['chiave'] && !empty($C['punti'][$k]) ? 1 : 0];
+    return $o;
+}
+function ia_modello_nome(string $m): string { return preg_match('/^claude-([a-z]+)-(\d+)-(\d+)/', $m, $x) ? 'Claude ' . ucfirst($x[1]) . ' ' . $x[2] . '.' . $x[3] : $m; }
+/** Scelta finale dell'utente dopo la proposta (si registra accanto alla chiamata). */
+function ia_scelta(int $id, array $u, string $scelta): void
+{
+    if ($id) db()->prepare('UPDATE ia_chiamate SET scelta = ? WHERE id = ? AND utente = ?')->execute([mb_substr($scelta, 0, 160), $id, mb_substr($u['username'], 0, 60)]);
 }
 function ia_attivo(string $punto): bool { $c = ia_cfg(); return $c['chiave'] && !empty($c['punti'][$punto]); }
 function ia_costo(string $modello, int $in, int $out, int $ric, array $P): float
@@ -56,10 +90,11 @@ function ia_chiama(array $u, ?int $az, string $punto, string $rif, string $syste
     if (!isset(IA_PUNTI[$punto])) errore('Questo punto del programma non usa l\'intelligenza artificiale.', 403);
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') errore('L\'intelligenza artificiale si usa solo premendo il pulsante.', 405);
     $C = ia_cfg(); if (!$C['chiave']) errore('Intelligenza artificiale non configurata: l\'amministratore inserisce la chiave in Amministrazione → Intelligenza artificiale.');
-    if (empty($C['punti'][$punto])) errore('L\'intelligenza artificiale è spenta per «' . IA_PUNTI[$punto][0] . '» (Amministrazione → Intelligenza artificiale).');
+    if (empty($C['punti'][$punto])) errore('L\'intelligenza artificiale è spenta per «' . IA_PUNTI[$punto]['nome'] . '» (Amministrazione → Intelligenza artificiale).');
     if (ia_speso_mese() >= $C['limiteMese']) errore('Raggiunto il limite di spesa del mese per l\'intelligenza artificiale (' . $C['limiteMese'] . ' USD): l\'amministratore può alzarlo.');
     $k = posta_decifra(impostazione('ia_chiave', ''));
-    $body = ['model' => $C['modello'], 'max_tokens' => $maxTok, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $contenuto]]];
+    $modello = $C['modelli'][$punto];
+    $body = ['model' => $modello, 'max_tokens' => $maxTok, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $contenuto]]];
     if ($web) $body['tools'] = [['type' => 'web_search_20250305', 'name' => 'web_search', 'max_uses' => 6, 'user_location' => ['type' => 'approximate', 'country' => 'IT', 'timezone' => 'Europe/Rome']]];
     @set_time_limit(300); $t0 = microtime(true); $in = 0; $out = 0; $ric = 0; $testo = ''; $fonti = []; $err = '';
     for ($giro = 0; $giro < 4; $giro++) {   // con la ricerca web la risposta può arrivare a pezzi (pause_turn): si continua
@@ -77,12 +112,14 @@ function ia_chiama(array $u, ?int $az, string $punto, string $rif, string $syste
         if (($j['stop_reason'] ?? '') !== 'pause_turn') break;
         $body['messages'][] = ['role' => 'assistant', 'content' => $j['content']];
     }
-    $costo = ia_costo($C['modello'], $in, $out, $ric, $C['prezzi']);
+    $costo = ia_costo($modello, $in, $out, $ric, $C['prezzi']);
     db()->prepare('INSERT INTO ia_chiamate (azienda_id, punto, rif, utente, modello, token_in, token_out, ricerche, costo, durata_ms, esito, errore) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$az, $punto, mb_substr($rif, 0, 40), mb_substr($u['username'], 0, 60), $C['modello'], $in, $out, $ric, $costo, (int)((microtime(true) - $t0) * 1000), $err === '' ? 'ok' : 'errore', mb_substr($err, 0, 255)]);
+        ->execute([$az, $punto, mb_substr($rif, 0, 40), mb_substr($u['username'], 0, 60), $modello, $in, $out, $ric, $costo, (int)((microtime(true) - $t0) * 1000), $err === '' ? 'ok' : 'errore', mb_substr($err, 0, 255)]);
+    $cid = (int)db()->lastInsertId();
     if ($err !== '') errore('L\'intelligenza artificiale non ha risposto: ' . $err);
-    return ['testo' => $testo, 'fonti' => array_map(fn($u, $t) => ['url' => $u, 'titolo' => $t], array_keys($fonti), $fonti), 'uso' => ['in' => $in, 'out' => $out, 'ricerche' => $ric, 'costo' => $costo, 'modello' => $C['modello']]];
+    return ['testo' => $testo, 'fonti' => array_map(fn($u, $t) => ['url' => $u, 'titolo' => $t], array_keys($fonti), $fonti), 'uso' => ['id' => $cid, 'in' => $in, 'out' => $out, 'ricerche' => $ric, 'costo' => $costo, 'modello' => $modello]];
 }
+function testo_ia(string $t, int $max): string { $t = trim(str_replace("\r", '', $t)); if (mb_strlen($t) > $max) errore("Testo troppo lungo (massimo $max caratteri)."); return $t; }
 /** JSON dalla risposta (anche dentro un blocco di codice o con testo attorno). */
 function ia_json(string $t): ?array
 {
@@ -97,10 +134,10 @@ function ia_api(string $a): void
     switch ($a) {
         case 'ia_dati':
             $C = ia_cfg();
-            json_out(['cfg' => $C, 'punti' => array_map(fn($k, $p) => ['codice' => $k, 'nome' => $p[0], 'dove' => $p[1], 'cosa' => $p[2], 'dati' => $p[3], 'web' => $p[4], 'attivo' => $C['punti'][$k]], array_keys(IA_PUNTI), IA_PUNTI),
+            json_out(['cfg' => $C, 'modelli' => IA_MODELLI, 'regola' => art_regola(), 'punti' => array_map(fn($k, $p) => ['codice' => $k, 'nome' => $p['nome'], 'dove' => $p['dove'], 'cosa' => $p['cosa'], 'come' => $p['come'], 'dati' => $p['dati'], 'web' => $p['web'], 'costo' => $p['costo'], 'attivo' => $C['punti'][$k], 'modello' => $C['modelli'][$k]], array_keys(IA_PUNTI), IA_PUNTI),
                 'spesoMese' => ia_speso_mese(),
                 'mesi' => db()->query("SELECT DATE_FORMAT(creato, '%Y-%m') mese, COUNT(*) n, SUM(costo) costo, SUM(ricerche) ricerche FROM ia_chiamate GROUP BY mese ORDER BY mese DESC LIMIT 12")->fetchAll(),
-                'ultime' => db()->query('SELECT creato, punto, rif, utente, modello, token_in, token_out, ricerche, costo, durata_ms, esito, errore FROM ia_chiamate ORDER BY id DESC LIMIT 100')->fetchAll()]);
+                'ultime' => db()->query('SELECT creato, punto, rif, utente, modello, token_in, token_out, ricerche, costo, durata_ms, esito, errore, scelta FROM ia_chiamate ORDER BY id DESC LIMIT 100')->fetchAll()]);
         case 'ia_salva':
             $in = input();
             if (array_key_exists('chiave', $in) && trim((string)$in['chiave']) !== '') {
@@ -108,8 +145,10 @@ function ia_api(string $a): void
                 db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('ia_chiave', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([posta_cifra($k)]); registra('ia_chiave', 'impostata');
             }
             if (!empty($in['togliChiave'])) { db()->exec("UPDATE impostazioni SET valore = '' WHERE chiave = 'ia_chiave'"); registra('ia_chiave', 'tolta'); }
-            if (isset($in['modello'])) { $m = trim((string)$in['modello']); if (!preg_match('/^claude-[a-z0-9.\-]{3,40}$/', $m)) errore('Modello non valido.');
-                db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('ia_modello', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([$m]); }
+            if (isset($in['modelli']) && is_array($in['modelli'])) { $m = [];
+                foreach (IA_PUNTI as $k => $x) { $v = trim((string)($in['modelli'][$k] ?? '')); if ($v === '') continue; if (!preg_match('/^claude-[a-z0-9.\-]{3,40}$/', $v)) errore('Modello non valido.'); $m[$k] = $v; }
+                db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('ia_modelli', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode($m)]); }
+            if (isset($in['regola'])) db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('art_regola', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([testo_ia((string)$in['regola'], 6000)]);
             if (isset($in['limiteMese'])) db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('ia_limite_mese', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([(string)max(0, min(10000, (float)$in['limiteMese']))]);
             if (isset($in['punti']) && is_array($in['punti'])) { $p = []; foreach (IA_PUNTI as $k => $x) $p[$k] = empty($in['punti'][$k]) ? 0 : 1;
                 db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('ia_punti', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode($p)]); }

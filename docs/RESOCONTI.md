@@ -2,6 +2,34 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v237 — 07/12/2026 — Ricerca degli articoli con l'IA, doppioni, riquadri «come funziona», politica IA (PR-19), RdA dall'app (1.17.0)
+
+- **Trova l'articolo nelle richieste d'acquisto** (gestionale e app): accanto a ogni riga c'è 🔎. Si scrive cosa serve come lo si dice in cantiere («disco per tagliare inox da 230»).
+  - Prima cerca il programma, senza IA: descrizioni, misure, codici dell'articolo e dei fornitori, parole già usate da voi. Esclude le voci di contabilità.
+  - Con **🤖 Aiutami a trovarlo** (anche con la **foto** dell'etichetta o del pezzo) l'IA mette in ordine solo gli articoli veri trovati dal programma, con il motivo e la probabilità. Fa al massimo 2 domande con le risposte a pulsante.
+  - Si sceglie con un clic. Se nessuno va bene, la riga resta con la descrizione e la nota «articolo da creare»: lo crea l'ufficio acquisti.
+- **Parole imparate**: quando si sceglie un articolo, il programma ricorda le parole usate (tabella `art_sinonimi`). La volta dopo lo trova da solo, senza IA.
+- **Richieste d'acquisto dall'app** (🛒, app 1.17.0): cantiere (quelli programmati oggi per primi), cosa serve, entro quando, articoli con ricerca, IA e foto, invio agli acquisti. Il flusso è lo stesso del gestionale e serve il permesso RdA in modifica; il permesso dell'app è acceso per chi fa le RdA.
+- **Controllo dei doppioni** nella scheda articolo: **🤖 Controlla se esiste già** dice per gli articoli simili «sembra lo stesso» o «variante», con il motivo e il pulsante «Apri». Propone anche descrizione, unità di misura e tipologia secondo la regola, ognuna con «Usa».
+  - Non blocca: se si salva comunque, il programma chiede conferma e registra il possibile doppione.
+- **Regola di scrittura delle descrizioni** proposta dall'analisi dei 7.150 articoli, modificabile in Amministrazione → Intelligenza artificiale. In sintesi: oggetto – caratteristiche – misure (230x1,9 mm, Ø 160 mm) – marca – «cod.» del produttore; unità di misura standard.
+  - Oggi circa un terzo delle descrizioni ha il codice scritto in modi diversi (COD., cod., COD-) e le unità di misura sono disordinate (n, 1, UNO, mt…). Non ho cambiato nessun articolo esistente.
+- **Riquadro «ⓘ Come funziona il pulsante 🤖»** accanto a ogni pulsante IA (contestazioni, CCNL, RdA, articoli): cosa fa, come funziona, dati inviati, modello, costo, «propone e non decide».
+- **Amministrazione → Intelligenza artificiale**:
+  - 5 punti con interruttore e «come funziona»;
+  - **modello per punto**: Opus per i testi legali, Sonnet per gli articoli;
+  - regola delle descrizioni;
+  - registro con la **scelta finale dell'utente** dopo ogni proposta.
+- **PR-19 «Uso dell'intelligenza artificiale»** nella documentazione aziendale contiene:
+  - principi (solo su pulsante, solo nei punti programmati, solo proposte, decisione umana, nessun accesso al database);
+  - dati;
+  - amministrazione;
+  - formazione;
+  - errori;
+  - tabella dei punti generata dal programma, indicatori e registrazioni;
+  - **informativa ai lavoratori** (art. 11 L. 132/2025), da far validare al consulente del lavoro e da consegnare prima di usare l'IA nelle contestazioni.
+- PR-17 e PR-19 sono collegate. Ho riorganizzato il codice delle RdA: un'unica funzione per gestionale e app, senza duplicazioni.
+
 ## v236 — 07/12/2026 — Contestazioni disciplinari e intelligenza artificiale (solo su pulsante)
 
 Nuova voce Personale → Contestazioni disciplinari: la pratica va dalla richiesta al provvedimento e alla verifica in busta paga, secondo l'art. 7 della Legge 300/1970.

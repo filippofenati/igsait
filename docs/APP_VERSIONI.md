@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.17.0 | v237 | 07/12/2026 | Richieste d'acquisto: cantieri di oggi per primi, articoli con ricerca, foto dell'etichetta e aiuto dell'IA solo su pulsante (riquadro «come funziona»), invio agli acquisti con lo stesso flusso del gestionale |
 | 1.16.0 | v235 | 07/12/2026 | Visite in cantiere (addetti alla sicurezza): squadre programmate del giorno, checklist del cantiere e di ogni mezzo con NV/C/C-Cs/NC, gravità, nota e foto per voce, suggerimenti dal programma, persone assenti, sospensione dei lavori, firme con il dito del preposto e dell'ispettore; la visita in corso resta sul telefono e senza rete si invia da sola |
 | 1.15.0 | v231 | 07/12/2026 | Accessori di sollevamento: QR dalla foto della targhetta o codice, checklist con le misure ed esito calcolato, note e foto, anche senza rete; anomalie su mezzi e attrezzature scelti dall'anagrafica |
 | 1.14.0 | v230 | 07/12/2026 | PEC assegnate: elenco con le non lette, lettura registrata, allegati scaricati dalla casella, riscontro con nota, richiesta di risposta con la bozza |

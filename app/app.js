@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.16.0";
+const VERSIONE = "1.17.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -348,6 +348,7 @@ function home() {
     ${ha("documenti") ? `<button class="big chiaro" id="dimp" style="${nuovi.length ? "border:3px solid #b3261e" : ""}"><span class="ic">📚</span>Documenti importanti${nuovi.length ? `<small class="ko">📢 ${nuovi.length}</small>` : ""}</button>` : ""}
     ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
+    ${ha("rda") ? `<button class="big chiaro" id="rdab"><span class="ic">🛒</span>Richieste d'acquisto</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo o attrezzatura</button>` : ""}
     ${ha("visite") ? `<button class="big chiaro" id="vsb"><span class="ic">🦺</span>Visite in cantiere${(S.coda || []).some(x => x.tipo === "visita") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "visita").length} da inviare</small>` : ""}</button>` : ""}
     ${ha("sollevamento") ? `<button class="big chiaro" id="sol"><span class="ic">⛓️</span>Accessori di sollevamento${(S.coda || []).some(x => x.tipo === "solcontrollo") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "solcontrollo").length} da inviare</small>` : ""}</button>` : ""}
@@ -365,7 +366,7 @@ function home() {
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
   on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
-  on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
+  on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("rdab", bl(() => rdaVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
 const indietro = (f = home, t = "◀ Indietro") => `<button class="indietro" data-ind>${t}</button>`;
@@ -1739,5 +1740,100 @@ function nsFormVista() {
     vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>${esc(t("Spesa registrata"))}</h1>` : e ? `<div class="fatto ko">✖</div><h1>${esc(t("Non registrata"))}</h1><p class="ko">${esc(t(e.errore))}</p>` : `<div class="fatto avv">✔</div><h1>${esc(t("Salvata sul telefono"))}</h1><p class="avv">${esc(t("Verrà inviata da sola appena c'è rete."))}</p>`}
       ${p ? "" : `<p class="nota">${esc(t("Posizione non disponibile: l'amministrazione la verificherà."))}</p>`}<button class="big" id="ok">OK</button></div>`);
     $("ok").onclick = nsVista;
+  };
+}
+
+/* ---------------- richieste d'acquisto con la ricerca degli articoli (1.17.0) ---------------- */
+async function iaInfoApp() { if (S.iaInfo) return S.iaInfo; try { S.iaInfo = (await api("app_ia_info")).punti } catch (e) { S.iaInfo = {} } return S.iaInfo }
+function iaBoxApp(p) {
+  const x = (S.iaInfo || {})[p]; if (!x) return "";
+  return `<details style="margin:8px 0;background:#eef6f8;border-radius:8px;padding:6px 10px"><summary><b>ⓘ Come funziona il pulsante 🤖</b></summary>
+    <p><b>Cosa fa.</b> ${esc(x.cosa)}</p><p><b>Come funziona.</b> ${esc(x.come)}</p><p><b>Dati inviati.</b> ${esc(x.dati)}</p>
+    <p class="nota">Parte solo se premi il pulsante · propone e non decide: scegli sempre tu · ${esc(x.modello)} · ogni uso è registrato.</p></details>`;
+}
+async function rdaVista(id) {
+  vista(`<div class="card centro"><div class="giro"></div></div>`); let D;
+  try { D = await api("app_rda", { q: id ? "&id=" + id : "" }); await iaInfoApp() } catch (e) { vista(`<div class="card">${indietro()}<p class="ko">${esc(e.message)}</p></div>`); legaIndietro(); return }
+  S.rdaD = D;
+  if (id && D.rda) {
+    if (D.rda.modifica) return rdaForm(JSON.parse(JSON.stringify(D.rda)));
+    const R = D.rda;
+    vista(`<div class="card">${indietro(() => rdaVista(), "◀ Richieste")}<h1>RdA ${esc(R.numero)}</h1><p><span class="pill">${esc(D.stati[R.stato] || R.stato)}</span></p><p><b>${esc(R.oggetto)}</b>${R.dataEsecuzione ? `<br><span class="nota">per il ${esc(solData(R.dataEsecuzione))}</span>` : ""}</p>
+      ${R.righe.map(x => `<div class="riga"><span>${esc(x.descrizione)}${x.articolo ? `<br><span class="nota">${esc(x.articolo)}</span>` : ""}</span><b>${esc(String(x.qta).replace(".", ","))} ${esc(x.um || "")}</b></div>`).join("")}
+      ${(R.messaggi || []).length ? `<h3>Messaggi</h3>${R.messaggi.map(m => `<p><b>${esc(m.utente || "")}</b> ${esc(m.testo || "")}</p>`).join("")}` : ""}</div>`);
+    legaIndietro(() => rdaVista()); return;
+  }
+  vista(`<div class="card">${indietro()}<h1>🛒 Richieste d'acquisto</h1>
+    <button class="big" id="rdN">+ Nuova richiesta</button>
+    ${D.richieste.map(r => `<button class="scelta" data-rd="${r.id}"><b>${esc(r.numero)} · ${esc(r.oggetto)}</b><span class="nota">${esc(D.stati[r.stato] || r.stato)} · ${r.righe} righe${r.cantiere ? " · " + esc(r.cantiere) : ""}</span></button>`).join("") || `<p class="nota">Non hai ancora fatto richieste dall'app o dal gestionale.</p>`}</div>`);
+  legaIndietro(); $("rdN").onclick = () => rdaForm(null);
+  document.querySelectorAll("[data-rd]").forEach(b => b.onclick = () => rdaVista(+b.dataset.rd));
+}
+function rdaForm(R) {
+  const D = S.rdaD, oggi = D.cantieri.filter(k => k.oggi);
+  S.rdaF = R || S.rdaF && !S.rdaF.id && S.rdaF._nuova ? (R || S.rdaF) : { id: 0, _nuova: 1, oggetto: "", cantiereId: (oggi[0] || {}).id || 0, dataEsecuzione: oggiIso(), descrizione: "", righe: [] };
+  const F = S.rdaF, opt = k => `<option value="${k.id}" ${k.id === F.cantiereId ? "selected" : ""}>${k.oggi ? "⭐ " : ""}${esc(k.nome)}</option>`;
+  vista(`<div class="card">${indietro(() => rdaVista(), "◀ Richieste")}<h1>${F.id ? "RdA " + esc(F.numero) : "Nuova richiesta d'acquisto"}</h1>
+    <label>Cantiere</label><select id="rfK"><option value="0">—</option>${oggi.map(opt).join("")}${D.cantieri.filter(k => !k.oggi).map(opt).join("")}</select>
+    <label>Cosa serve (in breve)</label><input id="rfO" value="${esc(F.oggetto)}" maxlength="200" placeholder="es. materiale per ripristino barriera">
+    <label>Serve entro il</label><input id="rfD" type="date" value="${esc(F.dataEsecuzione || "")}">
+    <h3>Articoli</h3>
+    ${F.righe.map((x, i) => `<div class="riga" style="flex-wrap:wrap;gap:6px"><span style="flex:1 1 100%">${esc(x.descrizione)}${x.articoloId ? "" : ` <span class="pill">da creare</span>`}</span>
+      <input data-rq="${i}" inputmode="decimal" value="${esc(String(x.qta ?? "").replace(".", ","))}" style="width:90px"> <span>${esc(x.um || "")}</span>
+      <button class="btn chiaro piccolo" data-rc="${i}">Cambia</button><button class="btn chiaro piccolo" data-rx="${i}">✕</button></div>`).join("") || `<p class="nota">Nessun articolo: aggiungilo con il pulsante sotto.</p>`}
+    <button class="big chiaro" id="rfA">+ Aggiungi articolo</button>
+    <label>Note per l'ufficio acquisti</label><textarea id="rfN" rows="3">${esc(F.descrizione || "")}</textarea>
+    <button class="btn" id="rfI" style="margin-top:12px">📨 Invia agli acquisti</button><button class="btn chiaro" id="rfS" style="margin-top:8px">Salva come bozza</button></div>`);
+  const leggi = () => { F.cantiereId = +$("rfK").value; F.oggetto = $("rfO").value.trim(); F.dataEsecuzione = $("rfD").value; F.descrizione = $("rfN").value; document.querySelectorAll("[data-rq]").forEach(q => F.righe[+q.dataset.rq].qta = q.value.replace(",", ".")) };
+  legaIndietro(() => rdaVista());
+  $("rfA").onclick = () => { leggi(); rdaTrova(-1) };
+  document.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { leggi(); rdaTrova(+b.dataset.rc) });
+  document.querySelectorAll("[data-rx]").forEach(b => b.onclick = () => { leggi(); F.righe.splice(+b.dataset.rx, 1); rdaForm(F) });
+  const salva = async invia => {
+    leggi(); if (!F.oggetto) return alert("Scrivi in breve cosa serve."); if (invia && !F.righe.length) return alert("Aggiungi almeno un articolo."); if (invia && !F.dataEsecuzione) return alert("Indica entro quando serve.");
+    if (invia && !confirm("Inviare la richiesta all'ufficio acquisti? Dopo non si modifica più.")) return;
+    try { const r = await api("app_rda_salva", { body: { id: F.id, oggetto: F.oggetto, cantiereId: F.cantiereId, dataEsecuzione: F.dataEsecuzione, descrizione: F.descrizione, invia: invia ? 1 : 0,
+      righe: F.righe.map(x => ({ articoloId: x.articoloId || 0, descrizione: x.descrizione, um: x.um || "", qta: String(x.qta || "").replace(",", "."), note: x.note || "" })) } });
+      S.rdaF = null; alert(invia ? "Richiesta inviata agli acquisti." : "Bozza salvata."); rdaVista(invia ? 0 : r.id) } catch (e) { alert(e.message) }
+  };
+  $("rfI").onclick = () => salva(true); $("rfS").onclick = () => salva(false);
+}
+function rdaTrova(i) {
+  const F = S.rdaF; S.tr = S.tr && S.tr.i === i ? S.tr : { i, testo: i >= 0 ? F.righe[i].descrizione : "", ris: null, ia: null, risposte: [], foto: null };
+  const T = S.tr, on = !!(S.iaInfo && S.iaInfo.art_trova && S.iaInfo.art_trova.attivo), I = T.ia;
+  const art = a => `<button class="scelta" data-sc="${a.id}"><b>${esc(a.descrizione)}</b><span class="nota">${esc(a.codice)} · ${esc(a.um || "")}${a.motivo ? "<br>" + (a.probabilita === "alta" ? "✅ " : a.probabilita === "media" ? "🟡 " : "⚪ ") + esc(a.motivo) : ""}</span></button>`;
+  vista(`<div class="card">${indietro(() => rdaForm(F), "◀ Richiesta")}<h1>Cosa ti serve?</h1>
+    <p class="nota">Scrivilo come lo diresti in cantiere: misure, materiale, a cosa serve.</p>
+    <textarea id="trT" rows="3">${esc(T.testo)}</textarea>
+    <button class="btn chiaro" id="trC" style="margin-top:8px">🔎 Cerca</button>
+    ${on ? `<label class="btn chiaro" style="margin-top:8px;display:block;text-align:center">📷 ${T.foto ? "Foto pronta ✔" : "Foto dell'etichetta o del pezzo"}<input type="file" accept="image/*" capture="environment" id="trF" hidden></label>
+      <button class="btn" id="trI" style="margin-top:8px">🤖 Aiutami a trovarlo</button>${iaBoxApp("art_trova")}` : ""}
+    ${I ? `<h3>🤖 Proposte</h3><p class="nota">Scegli tu quella giusta: l'IA non salva niente.</p>${I.letto ? `<p class="nota">Dalla foto: ${esc(I.letto)}</p>` : ""}
+      ${I.proposte.map(art).join("") || `<p>${esc(I.messaggio || "Nessun articolo sembra quello giusto.")}</p>`}
+      ${I.domande.map((q, n) => `<p><b>${esc(q.testo)}</b></p>${q.opzioni.map(o => `<button class="btn chiaro piccolo" data-q="${n}" data-o="${esc(o)}" style="margin:2px">${esc(o)}</button>`).join("")}`).join("")}
+      ${(I.altri || []).length ? `<details><summary class="nota">Altri articoli simili</summary>${I.altri.map(art).join("")}</details>` : ""}`
+      : T.ris ? `<h3>Trovati</h3>${T.ris.map(art).join("") || `<p class="nota">Niente con queste parole: prova con altre o chiedi aiuto all'IA.</p>`}` : ""}
+    ${I || T.ris ? `<button class="btn chiaro" id="trNo" style="margin-top:10px">Nessuno va bene: tengo la mia descrizione</button>` : ""}</div>`);
+  legaIndietro(() => rdaForm(F));
+  const testo = () => ($("trT").value || "").trim();
+  $("trC").onclick = async () => { T.testo = testo(); T.ia = null; try { T.ris = (await api("app_art_cerca", { q: "&q=" + encodeURIComponent(T.testo) })).articoli } catch (e) { alert(e.message) } rdaTrova(i) };
+  const ia = async () => {
+    T.testo = testo(); if (T.testo.length < 3 && !T.foto) return alert("Scrivi cosa ti serve o fai la foto.");
+    const b = $("trI"); if (b) { b.disabled = true; b.textContent = "🤖 Sto cercando…" }
+    try { const fd = new FormData(); fd.append("dati", JSON.stringify({ testo: T.testo, risposte: T.risposte })); if (T.foto) fd.append("foto", T.foto, "foto.jpg"); T.ia = await api("app_art_ia", { form: fd, tempo: 90000 }) }
+    catch (e) { alert(e.message) } rdaTrova(i)
+  };
+  if ($("trI")) $("trI").onclick = () => { T.risposte = []; ia() };
+  const f = $("trF"); if (f) f.onchange = async () => { if (f.files[0]) { T.testo = testo(); T.foto = await riduci(f.files[0]); rdaTrova(i) } };
+  document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { T.risposte.push({ domanda: I.domande[+b.dataset.q].testo, risposta: b.dataset.o }); ia() });
+  const metti = x => { if (i >= 0) F.righe[i] = { ...F.righe[i], ...x }; else F.righe.push({ qta: 1, note: "", ...x }); S.tr = null; rdaForm(F) };
+  document.querySelectorAll("[data-sc]").forEach(b => b.onclick = async () => {
+    const id = +b.dataset.sc, a = [...(I ? I.proposte : []), ...(I && I.altri || []), ...(T.ris || [])].find(z => z.id === id);
+    try { await api("app_art_scelta", { body: { testo: testo(), articoloId: id, chiamataId: I ? I.chiamataId : 0 } }) } catch (e) { }
+    metti({ articoloId: id, descrizione: a.descrizione, um: a.um || "" });
+  });
+  if ($("trNo")) $("trNo").onclick = async () => {
+    if (I && I.chiamataId) try { await api("app_art_scelta", { body: { testo: testo(), articoloId: 0, chiamataId: I.chiamataId } }) } catch (e) { }
+    const d = (I && I.descrizione) || testo(); if (!d) return alert("Scrivi la descrizione."); metti({ articoloId: 0, descrizione: d, um: "", note: "articolo da creare" });
   };
 }

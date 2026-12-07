@@ -377,6 +377,30 @@ const DOCAZ_PROCEDURE = [
     'testi' => ['priv_diritti', 'priv_breach'],
     'registrazioni' => [['Registro dei trattamenti e misure', 'Documentazione aziendale, allegati B e C', 'Titolare', 'Permanente, con le revisioni'], ['Richieste degli interessati e risposte', 'Gestione documentale', 'Titolare', '5 anni'], ['Registro delle violazioni', 'Gestione documentale', 'Titolare', 'Permanente']],
     'indicatori' => 'docaz_ind_privacy'],
+
+'PR-19' => ['titolo' => 'Uso dell\'intelligenza artificiale', 'funzioni' => ['str_disciplinari', 'rda', 'app_rda', 'str_anagrafiche'],
+    'input' => 'Richiesta dell\'utente in uno dei punti programmati (pulsante 🤖)', 'output' => 'Proposta (bozza, elenco di articoli, giudizio sui doppioni) che l\'utente accetta, corregge o scarta; registro delle chiamate',
+    'scopo' => 'Definire come l\'azienda usa l\'intelligenza artificiale nel programma gestionale: solo come strumento di proposta, su richiesta dell\'utente, nei punti programmati uno per uno, con decisione sempre umana, dati minimi e tracciabilità.',
+    'campo' => 'Tutti gli utenti del programma e dell\'app che usano i pulsanti 🤖 e chi amministra l\'intelligenza artificiale.',
+    'rif' => ['Regolamento (UE) 2024/1689 (AI Act), in particolare art. 4 (alfabetizzazione) e art. 26 (obblighi di chi usa i sistemi)', 'Legge 23 settembre 2025, n. 132, art. 11 (intelligenza artificiale e lavoro)', 'D.Lgs. 152/1997, art. 1-bis (informazioni sui sistemi automatizzati)', 'Regolamento (UE) 2016/679 e D.Lgs. 196/2003', 'Legge 300/1970, artt. 4 e 7', 'PR-17, PR-18'],
+    'modalita' => [
+        ['Principi', ['Su richiesta: l\'intelligenza artificiale si attiva solo quando l\'utente preme il pulsante 🤖; nessuna chiamata automatica, pianificata o in background. Il programma rifiuta ogni chiamata che non arrivi da un pulsante (richiesta inviata dall\'utente).',
+            'Solo nei punti programmati: i punti di utilizzo sono elencati uno per uno nel programma (tabella al capitolo 9); un punto nuovo si aggiunge solo con una nuova versione del programma, documentata nei resoconti, e si accende in Amministrazione → Intelligenza artificiale.',
+            'Solo proposte: l\'intelligenza artificiale non salva, non invia, non approva e non cambia dati. Ogni proposta diventa un dato solo quando l\'utente la accetta con un clic, e passa dagli stessi controlli del programma (permessi, campi obbligatori, vincoli del database) come se l\'avesse scritta a mano. Non ha accesso al database: riceve solo il testo che il programma le prepara.',
+            'Decisione umana: le decisioni (contestazioni, provvedimenti, acquisti, anagrafiche) restano delle persone e dei ruoli previsti dalle procedure; la proposta va sempre letta e verificata.',
+            'Trasparenza: accanto a ogni pulsante un riquadro spiega cosa fa, come funziona, quali dati invia e quanto costa.']],
+        ['Dati', ['Si inviano solo i dati necessari al punto. Nei procedimenti disciplinari nome, codice fiscale e indirizzo del lavoratore sono sostituiti da segnaposto, dei testimoni si invia solo il numero; negli articoli non si inviano dati di persone.',
+            'Il fornitore (Anthropic, API commerciale) tratta i dati come responsabile del trattamento e non li usa per addestrare i modelli; la nomina si archivia come previsto da PR-18.',
+            'Non si inviano categorie particolari di dati (salute, dati sindacali), dati di geolocalizzazione o di videosorveglianza.']],
+        ['Amministrazione', ['L\'amministratore imposta in Amministrazione → Intelligenza artificiale la chiave API (cifrata), il modello per ogni punto, l\'interruttore di ogni punto e il limite di spesa mensile, oltre il quale i pulsanti si fermano.',
+            'Il registro delle chiamate (chi, quando, punto, pratica, modello, costo, esito, scelta finale dell\'utente) si controlla almeno ogni tre mesi e nel riesame della direzione.']],
+        ['Lavoratori e formazione', ['Prima di usare l\'intelligenza artificiale in processi che riguardano il rapporto di lavoro si consegna l\'informativa ai lavoratori e alle rappresentanze sindacali (testo sotto).',
+            'Gli utenti dei pulsanti ricevono una breve formazione su come leggere e verificare le proposte e sui limiti dello strumento (errori possibili, fonti da controllare).']],
+        ['Errori e segnalazioni', ['Una proposta sbagliata non si accetta: si corregge o si scarta. Errori ripetuti o proposte inappropriate si segnalano all\'amministratore, che può spegnere il punto; i casi rilevanti si trattano come non conformità (PR-13).']]],
+    'testi' => ['ia_informativa'],
+    'modelli' => 'docaz_mod_ia',
+    'registrazioni' => [['Registro delle chiamate all\'intelligenza artificiale', 'Amministrazione → Intelligenza artificiale (tabella ia_chiamate)', 'Programma, automaticamente', '5 anni'], ['Proposte accettate', 'Nelle pratiche e nei documenti in cui sono state usate', 'Utente che le accetta', 'Come il documento'], ['Informativa consegnata', 'Scheda del dipendente', 'Ufficio personale', 'Durata del rapporto']],
+    'indicatori' => 'docaz_ind_ia'],
 ];
 const DOCAZ_STATI_RAPPORTINO = ['in_corso' => 'In corso', 'eseguito' => 'Eseguito (PDF caricato)', 'fatturabile' => 'Fatturabile (ore bloccate)', 'fatturato' => 'Fatturato (numero e data fattura)'];
 const DOCAZ_STATI_RILEVAZIONE = ['da_inserire' => 'Da inserire', 'inserito' => 'Inserito', 'controllato' => 'Controllato'];
@@ -609,3 +633,19 @@ function docaz_ind_privacy(int $az): array
     $n = 0; foreach (docaz_divisioni($az) as $d) { $P = permessi_div((int)$d['id']); $n += count(array_filter($P, fn($x) => ($x['str_dip_sensibili'] ?? 'N') === 'M')); }
     return [['Trattamenti nel registro', (string)count(DOCAZ_TRATTAMENTI)], ['Ruoli con accesso ai dati sensibili del personale', (string)$n]];
 }
+
+/** PR-19: punti di utilizzo dell'intelligenza artificiale, dal programma. */
+function docaz_mod_ia(int $az): array
+{
+    $C = ia_cfg();
+    return [da_p('Punti in cui il programma usa l\'intelligenza artificiale (sempre e solo su pulsante dell\'utente), con lo stato attuale.'),
+        da_tab(['Punto', 'Dove', 'Cosa fa', 'Dati inviati', 'Modello', 'Attivo'], array_map(fn($k, $p) => [$p['nome'], $p['dove'], $p['cosa'], $p['dati'], ia_modello_nome($C['modelli'][$k]), $C['chiave'] && !empty($C['punti'][$k]) ? 'sì' : 'no'], array_keys(IA_PUNTI), IA_PUNTI))];
+}
+function docaz_ind_ia(int $az): array
+{
+    if (!tabella_esiste('ia_chiamate')) return [];
+    $w = "FROM ia_chiamate WHERE (azienda_id = $az OR azienda_id IS NULL) AND creato >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 12 MONTH)";
+    return [['Chiamate negli ultimi 12 mesi', docaz_fmt(docaz_n("SELECT COUNT(*) $w"))], ['Chiamate con errore', docaz_fmt(docaz_n("SELECT COUNT(*) $w AND esito = 'errore'"))],
+        ['Proposte seguite da una scelta dell\'utente', docaz_fmt(docaz_n("SELECT COUNT(*) $w AND scelta <> ''"))], ['Costo stimato (USD)', docaz_fmt(docaz_n("SELECT SUM(costo) $w"), 2)]];
+}
+

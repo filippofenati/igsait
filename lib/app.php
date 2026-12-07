@@ -579,13 +579,14 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
+    $post = ['app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
     [$disp, $d] = app_dispositivo(); $dip = (int)$d['id']; $az = (int)$d['azienda_id']; app_contesto($d);
     switch ($a) {
         case 'app_stato': json_out(app_stato($d, $disp));
+        case 'app_rda': case 'app_rda_salva': case 'app_art_cerca': case 'app_art_ia': case 'app_art_scelta': case 'app_ia_info': app_rda_api($a, $d); break;   // v237: richieste d'acquisto e ricerca degli articoli
         case 'app_fi_test': case 'app_fi_consegna': case 'app_fi_refresh': case 'app_fi_refresh_salva': fi_app_api($a, $d); break;   // v205: formazione interna
         case 'app_password':
             // cambio della password dall'app (obbligatorio al primo accesso con la password provvisoria)
@@ -926,3 +927,50 @@ function app_pec_utente(array $d): array
     $u = db()->query('SELECT id, username, nome FROM utenti WHERE attivo = 1 AND id = ' . (int)$d['utente_id'])->fetch() ?: errore('Utente non trovato.', 403);
     return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'] ?: $u['username'], 'ruolo' => 'utente'];
 }
+
+/* ---------------- v237: richieste d'acquisto dall'app (stesso flusso del gestionale: rda_salva_dati, rda_azione_esegui) ---------------- */
+/** L'utente del programma collegato al dipendente, con ruolo e area nella divisione Strade; serve il permesso «RdA» in modifica. */
+function app_utente_rda(array $d): array
+{
+    app_richiedi($d, 'rda');
+    $st = db()->prepare('SELECT id, username, nome, email, ruolo, attivo, cambio_password, area_id FROM utenti WHERE id = ? AND attivo = 1'); $st->execute([(int)($d['utente_id'] ?? 0)]); $u = $st->fetch();
+    if (!$u) errore('Il tuo utente non è attivo: chiedi all\'ufficio.', 403);
+    $u['ruolo_globale'] = $u['ruolo']; $u['sola_lettura'] = 0; $div = (int)($GLOBALS['APP_CTX']['div']['id'] ?? 0);
+    if ($u['ruolo'] !== 'admin') { $u['ruolo'] = ''; $u['area_id'] = null;
+        $st = db()->prepare('SELECT ruolo, area_id, sola_lettura FROM utenti_accessi WHERE utente_id = ? AND divisione_id = ?'); $st->execute([$u['id'], $div]);
+        if ($x = $st->fetch()) { $u['ruolo'] = $x['ruolo']; $u['area_id'] = $x['area_id']; $u['sola_lettura'] = (int)$x['sola_lettura']; } }
+    $GLOBALS['APP_CTX']['u'] = $u; db()->prepare('SET @igsa_utente = ?')->execute([mb_substr($u['username'], 0, 60)]);
+    if (!puo($u, 'rda', 'M')) errore('Il tuo ruolo non prevede le richieste d\'acquisto: chiedi all\'ufficio.', 403);
+    return $u;
+}
+function app_rda_api(string $a, array $d): void
+{
+    $az = (int)$d['azienda_id'];
+    if ($a === 'app_ia_info') json_out(['punti' => ia_info()]);
+    $u = app_utente_rda($d);
+    switch ($a) {
+        case 'app_rda':   // le mie richieste e i cantieri
+            $st = db()->prepare("SELECT r.*, (SELECT COUNT(*) FROM md_righe x WHERE x.testa_id = r.testa_id) n FROM v_rda r WHERE r.azienda_id = ? AND r.divisione_id = ? AND r.richiedente_id = ? ORDER BY r.anno DESC, r.numero DESC LIMIT 40");
+            $st->execute([$az, (int)$GLOBALS['APP_CTX']['div']['id'], $u['id']]); $R = $st->fetchAll(); $cl = rda_cantieri_label($R);
+            $L = array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => rda_numero($r), 'oggetto' => $r['oggetto'], 'stato' => $r['stato'], 'cantiere' => $cl[(int)$r['cantiere_id']] ?? '', 'righe' => (int)$r['n'],
+                'dataEsecuzione' => $r['data_esecuzione'], 'creato' => $r['creato']], $R);
+            $det = null; if ($id = (int)($_GET['id'] ?? 0)) { $r = rda_visibile($u, $id); $det = rda_dettaglio($u, $r); $det = ['id' => $det['id'], 'numero' => $det['numero'], 'oggetto' => $det['oggetto'], 'stato' => $det['stato'],
+                'cantiereId' => $det['cantiereId'], 'dataEsecuzione' => $det['dataEsecuzione'], 'descrizione' => $det['descrizione'], 'righe' => array_map(fn($x) => ['articoloId' => $x['articoloId'], 'articolo' => $x['articolo'] ?? '', 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'qta' => $x['qta'], 'note' => $x['note']], $det['righe']),
+                'messaggi' => $det['messaggi'] ?? [], 'modifica' => in_array('salva', $det['azioni'], true) ? 1 : 0]; }
+            [$w, $p] = solo_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.codice, k.descrizione FROM v_cantieri_strade k WHERE k.azienda_id = ? AND k.attivo = 1 AND $w ORDER BY k.codice"); $st->execute(array_merge([$az], $p));
+            $oggi = array_map('intval', array_column(sq_cantieri_programmati((int)$d['id'], pr_oggi()), 'id'));
+            json_out(['richieste' => $L, 'rda' => $det, 'stati' => STATI_RDA, 'cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'nome' => $k['codice'] . ' · ' . mb_substr((string)$k['descrizione'], 0, 70), 'oggi' => in_array((int)$k['id'], $oggi, true) ? 1 : 0], $st->fetchAll())]);
+        case 'app_rda_salva':   // bozza e, se chiesto, invio (stesse regole del gestionale)
+            $in = input(); $id = rda_salva_dati($u, $in);
+            if (!empty($in['invia'])) rda_azione_esegui($u, 'rda_azione', ['id' => $id, 'azione' => 'inserisci', 'nota' => '']);
+            json_out(['ok' => true, 'id' => $id]);
+        case 'app_art_cerca':
+            json_out(['articoli' => art_candidati($az, (string)($_GET['q'] ?? ''), 15, [], true)]);
+        case 'app_art_ia':
+            $in = art_input(); $ris = array_values(array_filter(array_map(fn($x) => [mb_substr((string)($x['domanda'] ?? ''), 0, 200), mb_substr((string)($x['risposta'] ?? ''), 0, 100)], (array)($in['risposte'] ?? [])), fn($x) => $x[1] !== ''));
+            json_out(['ok' => true] + art_ia_trova($u, $az, mb_substr((string)($in['testo'] ?? ''), 0, 300), array_slice($ris, 0, 2), art_foto_input()));
+        case 'app_art_scelta':
+            $in = input(); art_scelta($u, $az, (string)($in['testo'] ?? ''), (int)($in['articoloId'] ?? 0), (int)($in['chiamataId'] ?? 0)); json_out(['ok' => true]);
+    }
+}
+

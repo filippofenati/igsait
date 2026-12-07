@@ -6,6 +6,33 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v237 — 07/12/2026 — Articoli con l'IA, PR-19, RdA dall'app (schema 153, app 1.17.0)
+- `lib/ia.php`:
+  - `IA_PUNTI` come elenco con chiavi: nome, dove, cosa, come, dati, web, modello, costo;
+  - nuovi punti `art_trova` e `art_doppioni`;
+  - `IA_MODELLI` e modello per punto (`impostazioni.ia_modelli`);
+  - `ia_info` (riquadri), `ia_modello_nome`, `ia_scelta`;
+  - `ia_chiamate.scelta`; `ia_chiama` restituisce l'id della chiamata;
+  - `ia_api` con i modelli per punto e la regola delle descrizioni.
+- `lib/ia_articoli.php` (nuovo):
+  - costanti: `ART_REGOLA_BASE`, `ART_UM`, `ART_SIN_BASE`, `ART_STOP`;
+  - tabelle e regola: `art_ia_tabelle` (`art_sinonimi`), `art_regola`;
+  - ricerca: `art_norm`, `art_token`, `art_indice`, `art_candidati` (punteggio su parole, misure, codici e sinonimi imparati; esclude la contabilità per gli acquisti), `art_scelta`;
+  - IA: `art_ia_trova` (foto: prima lettura, poi candidati; id non in elenco scartati; al massimo 2 domande), `art_ia_doppioni`;
+  - `art_foto_input`, `art_input`, `art_ia_api` (`ia_info`, `art_cerca`, `art_ia_trova`, `art_scelta`, `art_ia_doppioni`, `ia_scelta`).
+- `api.php`:
+  - `rda_salva_dati` e `rda_azione_esegui` estratte dalle rotte, usate anche dall'app;
+  - `art_salva` registra i doppioni ignorati e la scelta.
+- `lib/app.php`: `app_utente_rda`, `app_rda_api` (`app_rda`, `app_rda_salva`, `app_art_cerca`, `app_art_ia`, `app_art_scelta`, `app_ia_info`).
+- `lib/core.php`: funzione `app_rda` (accesa per chi ha RdA in modifica).
+- `lib/docaz.php`: testo `ia_informativa`. `lib/docaz_proc.php`: PR-19, `docaz_mod_ia`, `docaz_ind_ia`.
+- `assets/app.js`:
+  - `iaInfoCarica`, `iaBox`;
+  - `artTrova`/`trDisegna`/`trIa`/`trClick` nelle righe delle RdA;
+  - `arDoppioni`/`arDopHtml` nella scheda articolo;
+  - modelli per punto e regola in `iaApri`.
+- `app/app.js` 1.17.0: `rdaVista`, `rdaForm`, `rdaTrova`, `iaBoxApp`; service worker `igsa-app-19`.
+
 ### v236 — 07/12/2026 — Contestazioni disciplinari, intelligenza artificiale su pulsante (schema 152)
 - `lib/ia.php` (nuovo):
   - `IA_PUNTI` (unici punti che possono chiamare l'IA), `IA_MODELLO_BASE`, `IA_PREZZI_BASE`;
