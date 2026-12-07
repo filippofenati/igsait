@@ -881,3 +881,13 @@ nav.tabs>button,nav.tabs .gbtn{height:52px;box-sizing:border-box;display:inline-
 @media (max-width:1700px){header.top{gap:10px}nav.tabs>button,nav.tabs .gbtn{padding-left:7px;padding-right:7px;font-size:13px}.azseg{margin-left:4px}}
 @media (max-width:1440px){nav.tabs>button,nav.tabs .gbtn{padding-left:5px;padding-right:5px;font-size:12.5px}}
 @media (max-width:1700px){#progNome{display:none}.azseg button{padding-left:10px;padding-right:10px}}
+/* v218: analitica sotto la riga del documento */
+tr.anr1 td{border-bottom:0}
+tr.anr2 td{padding-top:0;background:#f7f9fb}
+.anriga{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;padding:4px 2px 6px}
+.anriga label{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0}
+.anriga select{max-width:360px}
+.ancr{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+.ancr:empty{display:none}
+.antree tr.grp td{background:#eef3f6;font-weight:600}
+.antp{display:inline-block;padding:1px 6px;border-radius:9px;background:#e6eef5;font-size:12px;margin:1px 2px}

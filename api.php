@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1623,6 +1623,121 @@ case 'lf_listino':
     $SG = flusso_doc_storico([(int)$h['id']]);
     json_out(['righe' => array_map(fn($r) => ['articoloId' => (int)$r['articolo_id'], 'codice' => $r['codice'], 'descrizione' => $r['ades'], 'um' => $r['um'] ?: $r['um_art'],
         'prezzo' => (float)$r['prezzo'], 'note' => $r['note'] ?? '', 'codiceFornitore' => $r['cod_forn'] ?? '', 'usi' => (int)$r['usi']], $st->fetchAll()), 'storico' => $SG[(int)$h['id']]['eventi'] ?? []]);
+
+/* ---------- v218: contabilità analitica (Strade): piano delle voci di spesa, tipi e centri di costo ---------- */
+case 'an_dati':
+    $u = an_richiedi('L'); $az = AZ(); $div = an_div();
+    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM an_cdc c WHERE c.tipo_id = t.id) ncdc FROM an_cdc_tipi t WHERE t.divisione_id = $div ORDER BY t.ordine, t.nome")->fetchAll();
+    $vds = db()->query("SELECT v.*, (SELECT GROUP_CONCAT(tipo_id) FROM an_vds_tipi x WHERE x.vds_id = v.id) tp, (SELECT COUNT(*) FROM md_righe r WHERE r.an_vds_id = v.id) usi,
+        (SELECT COUNT(*) FROM articoli_divisioni a WHERE a.an_vds_id = v.id) art FROM an_vds v WHERE v.divisione_id = $div ORDER BY v.codice")->fetchAll();
+    json_out(['tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'gestione' => $t['gestione'], 'driver' => $t['driver'], 'fonte' => $t['fonte'], 'note' => $t['note'],
+            'ordine' => (int)$t['ordine'], 'attivo' => (int)$t['attivo'], 'nCdc' => (int)$t['ncdc']], $tipi),
+        'vds' => array_map(fn($v) => ['id' => (int)$v['id'], 'padreId' => (int)($v['padre_id'] ?? 0), 'codice' => $v['codice'], 'nome' => $v['nome'], 'natura' => $v['natura'], 'note' => $v['note'], 'ordine' => (int)$v['ordine'],
+            'attivo' => (int)$v['attivo'], 'tipi' => array_map('intval', array_filter(explode(',', (string)$v['tp']))), 'usi' => (int)$v['usi'], 'articoli' => (int)$v['art']], $vds),
+        'aree' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query("SELECT id, nome FROM aree WHERE divisione_id = $div AND attivo = 1 ORDER BY nome")->fetchAll()),
+        'gestioni' => AN_GESTIONI, 'driver' => AN_DRIVER, 'fonti' => AN_FONTI, 'nature' => AN_NATURE, 'modifica' => puo($u, 'str_analitica', 'M') ? 1 : 0]);
+
+case 'an_vds_salva':
+    $u = an_richiedi('M'); $az = AZ(); $div = an_div(); $in = input(); $id = (int)($in['id'] ?? 0);
+    $old = $id ? db()->query("SELECT * FROM an_vds WHERE id = $id AND divisione_id = $div")->fetch() : null; if ($id && !$old) errore('Voce non trovata.', 404);
+    $pad = (int)($in['padreId'] ?? 0) ?: null;
+    if ($pad) { $p = db()->query("SELECT * FROM an_vds WHERE id = $pad AND divisione_id = $div")->fetch(); if (!$p || $p['padre_id'] !== null) errore('Gruppo non valido.'); }
+    if ($old && (($old['padre_id'] === null) !== ($pad === null))) errore('Un gruppo resta gruppo e una voce resta voce.');
+    if ($old && $old['padre_id'] === null && (int)db()->query("SELECT COUNT(*) FROM an_vds WHERE padre_id = $id")->fetchColumn() && $pad) errore('Il gruppo ha delle voci.');
+    $nat = $pad ? $p['natura'] : (string)($in['natura'] ?? ''); if (!isset(AN_NATURE[$nat])) errore('Indica la natura: costo o ricavo.');
+    if ($old && $old['natura'] !== $nat && (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN an_vds v ON v.id = r.an_vds_id WHERE v.id = $id OR v.padre_id = $id")->fetchColumn()) errore('La natura non si cambia: ci sono righe di documento con questa voce.');
+    $c = ['codice' => testo($in['codice'] ?? '', 20, true, 'Codice'), 'nome' => testo($in['nome'] ?? '', 200, true, 'Nome'), 'natura' => $nat, 'note' => testo($in['note'] ?? '', 500, false, 'Note'),
+        'attivo' => empty($in['attivo']) ? 0 : 1, 'padre_id' => $pad, 'ordine' => (int)($in['ordine'] ?? 0)];
+    $st = db()->prepare('SELECT 1 FROM an_vds WHERE divisione_id = ? AND codice = ? AND id <> ?'); $st->execute([$div, $c['codice'], $id]); if ($st->fetchColumn()) errore("Il codice {$c['codice']} esiste già.");
+    $TP = array_values(array_unique(array_map('intval', (array)($in['tipi'] ?? [])))); if (!$pad) $TP = [];
+    foreach ($TP as $t) if (!db()->query("SELECT 1 FROM an_cdc_tipi WHERE id = $t AND divisione_id = $div")->fetchColumn()) errore('Tipo di centro di costo non valido.');
+    $pdo = db(); $pdo->beginTransaction();
+    if ($id) { $pdo->prepare('UPDATE an_vds SET codice = ?, nome = ?, natura = ?, note = ?, attivo = ?, padre_id = ?, ordine = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id]));
+        if (!$pad) $pdo->prepare('UPDATE an_vds SET natura = ? WHERE padre_id = ?')->execute([$nat, $id]); }
+    else { $pdo->prepare('INSERT INTO an_vds (codice, nome, natura, note, attivo, padre_id, ordine, azienda_id, divisione_id, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+        ->execute(array_merge(array_values($c), [$az, $div, $u['username'], $u['username']])); $id = (int)$pdo->lastInsertId(); }
+    $pdo->prepare('DELETE FROM an_vds_tipi WHERE vds_id = ?')->execute([$id]); $ins = $pdo->prepare('INSERT INTO an_vds_tipi (vds_id, tipo_id) VALUES (?, ?)'); foreach ($TP as $t) $ins->execute([$id, $t]);
+    $pdo->commit(); registra('an_vds_salva', $c['codice'] . ' ' . $c['nome']);
+    json_out(['ok' => true, 'id' => $id]);
+
+case 'an_vds_elimina':
+    $u = an_richiedi('M'); $div = an_div(); $id = (int)(input()['id'] ?? 0);
+    $v = db()->query("SELECT * FROM an_vds WHERE id = $id AND divisione_id = $div")->fetch() ?: errore('Voce non trovata.', 404);
+    if ((int)db()->query("SELECT COUNT(*) FROM an_vds WHERE padre_id = $id")->fetchColumn()) errore('Il gruppo ha delle voci: toglile prima.');
+    if ((int)db()->query("SELECT COUNT(*) FROM md_righe WHERE an_vds_id = $id")->fetchColumn()) errore('La voce è usata nei documenti: disattivala.');
+    db()->exec("UPDATE articoli_divisioni SET an_vds_id = NULL WHERE an_vds_id = $id"); db()->exec("DELETE FROM an_vds WHERE id = $id");
+    registra('an_vds_elimina', $v['codice'] . ' ' . $v['nome']); json_out(['ok' => true]);
+
+case 'an_tipo_salva':
+    $u = an_richiedi('M'); $az = AZ(); $div = an_div(); $in = input(); $id = (int)($in['id'] ?? 0);
+    $old = $id ? db()->query("SELECT * FROM an_cdc_tipi WHERE id = $id AND divisione_id = $div")->fetch() : null; if ($id && !$old) errore('Tipo non trovato.', 404);
+    $c = ['codice' => mb_strtoupper(testo($in['codice'] ?? '', 10, true, 'Codice')), 'nome' => testo($in['nome'] ?? '', 100, true, 'Nome'), 'gestione' => (string)($in['gestione'] ?? ''), 'driver' => (string)($in['driver'] ?? ''),
+        'fonte' => (string)($in['fonte'] ?? ''), 'note' => testo($in['note'] ?? '', 500, false, 'Note'), 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
+    if (!isset(AN_GESTIONI[$c['gestione']])) errore('Gestione non valida.'); if (!isset(AN_DRIVER[$c['driver']])) errore('Driver non valido.'); if (!isset(AN_FONTI[$c['fonte']])) errore('Anagrafica non valida.');
+    if ($c['gestione'] !== 'ribalto') $c['driver'] = ''; elseif ($c['driver'] === '') errore('Indica il driver del ribalto (km, ore o percentuali a mano).');
+    if ($old && $old['fonte'] !== $c['fonte'] && (int)db()->query("SELECT COUNT(*) FROM an_cdc WHERE tipo_id = $id")->fetchColumn()) errore("L'anagrafica di origine non si cambia: ci sono centri di costo di questo tipo.");
+    $st = db()->prepare('SELECT 1 FROM an_cdc_tipi WHERE divisione_id = ? AND codice = ? AND id <> ?'); $st->execute([$div, $c['codice'], $id]); if ($st->fetchColumn()) errore("Il codice {$c['codice']} esiste già.");
+    if ($id) db()->prepare('UPDATE an_cdc_tipi SET codice = ?, nome = ?, gestione = ?, driver = ?, fonte = ?, note = ?, ordine = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id]));
+    else { db()->prepare('INSERT INTO an_cdc_tipi (codice, nome, gestione, driver, fonte, note, ordine, attivo, azienda_id, divisione_id, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+        ->execute(array_merge(array_values($c), [$az, $div, $u['username'], $u['username']])); $id = (int)db()->lastInsertId(); }
+    registra('an_tipo_salva', $c['codice']); json_out(['ok' => true, 'id' => $id]);
+
+case 'an_tipo_elimina':
+    $u = an_richiedi('M'); $div = an_div(); $id = (int)(input()['id'] ?? 0);
+    $t = db()->query("SELECT * FROM an_cdc_tipi WHERE id = $id AND divisione_id = $div")->fetch() ?: errore('Tipo non trovato.', 404);
+    if ((int)db()->query("SELECT COUNT(*) FROM an_cdc WHERE tipo_id = $id")->fetchColumn()) errore('Ci sono centri di costo di questo tipo: disattivalo.');
+    db()->exec("DELETE FROM an_cdc_tipi WHERE id = $id"); registra('an_tipo_elimina', $t['codice']); json_out(['ok' => true]);
+
+case 'an_cdc_elenco':
+    // centri di costo di un tipo (quelli con anagrafica compaiono da quando si usano la prima volta, o se aggiunti qui)
+    $u = an_richiedi('L'); $div = an_div(); $tipo = (int)($_GET['tipo'] ?? 0); $q = trim((string)($_GET['q'] ?? ''));
+    $W = "c.divisione_id = $div" . ($tipo ? " AND c.tipo_id = $tipo" : ''); $nome = an_cdc_nome_sql(); $area = an_cdc_area_sql();
+    $st = db()->prepare("SELECT * FROM (SELECT c.*, t.nome tn, t.fonte, $nome n, $area ae, (SELECT nome FROM aree WHERE id = $area) an, (SELECT COUNT(*) FROM md_righe r WHERE r.an_cdc_id = c.id) usi FROM an_cdc c JOIN an_cdc_tipi t ON t.id = c.tipo_id WHERE $W) x
+        WHERE ? = '' OR x.n LIKE ? ORDER BY x.tn, x.n LIMIT 500"); $st->execute([$q, "%$q%"]);
+    json_out(['cdc' => array_map(fn($c) => ['id' => (int)$c['id'], 'tipoId' => (int)$c['tipo_id'], 'tipo' => $c['tn'], 'fonte' => $c['fonte'], 'refId' => (int)($c['ref_id'] ?? 0), 'codice' => $c['codice'] ?? '', 'nome' => $c['nome'] ?? '', 'etichetta' => $c['n'] ?? '',
+        'areaId' => (int)($c['area_id'] ?? 0), 'area' => $c['an'] ?? '', 'areaPropria' => $c['area_id'] ? 1 : 0, 'note' => $c['note'], 'attivo' => (int)$c['attivo'], 'usi' => (int)$c['usi']], $st->fetchAll())]);
+
+case 'an_cdc_salva':
+    $u = an_richiedi('M'); $az = AZ(); $div = an_div(); $in = input(); $id = (int)($in['id'] ?? 0);
+    $area = (int)($in['areaId'] ?? 0) ?: null; if ($area && !db()->query("SELECT 1 FROM aree WHERE id = $area AND divisione_id = $div")->fetchColumn()) errore('Area non valida.');
+    $note = testo($in['note'] ?? '', 500, false, 'Note'); $att = array_key_exists('attivo', $in) ? (empty($in['attivo']) ? 0 : 1) : 1;
+    if ($id) { $c = db()->query("SELECT c.*, t.fonte FROM an_cdc c JOIN an_cdc_tipi t ON t.id = c.tipo_id WHERE c.id = $id AND c.divisione_id = $div")->fetch() ?: errore('Centro di costo non trovato.', 404); $tipo = (int)$c['tipo_id']; $fonte = $c['fonte']; }
+    else { $tipo = (int)($in['tipoId'] ?? 0); $fonte = db()->query("SELECT fonte FROM an_cdc_tipi WHERE id = $tipo AND divisione_id = $div")->fetchColumn(); if ($fonte === false) errore('Scegli il tipo.');
+        if ($fonte !== '') { $id = an_cdc_di($az, $div, $tipo, (int)($in['refId'] ?? 0), $u['username']); } }
+    if ($fonte === '') { $cod = testo($in['codice'] ?? '', 40, true, 'Codice'); $nom = testo($in['nome'] ?? '', 200, true, 'Nome');
+        $st = db()->prepare('SELECT 1 FROM an_cdc WHERE divisione_id = ? AND codice = ? AND id <> ?'); $st->execute([$div, $cod, $id]); if ($st->fetchColumn()) errore("Il codice $cod esiste già.");
+        if ($id) db()->prepare('UPDATE an_cdc SET codice = ?, nome = ? WHERE id = ?')->execute([$cod, $nom, $id]);
+        else { db()->prepare('INSERT INTO an_cdc (azienda_id, divisione_id, tipo_id, codice, nome, creato_da) VALUES (?, ?, ?, ?, ?, ?)')->execute([$az, $div, $tipo, $cod, $nom, $u['username']]); $id = (int)db()->lastInsertId(); } }
+    db()->prepare('UPDATE an_cdc SET area_id = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$area, $note, $att, $u['username'], $id]);
+    registra('an_cdc_salva', (string)$id); json_out(['ok' => true, 'id' => $id]);
+
+case 'an_cdc_elimina':
+    $u = an_richiedi('M'); $div = an_div(); $id = (int)(input()['id'] ?? 0);
+    if (!db()->query("SELECT 1 FROM an_cdc WHERE id = $id AND divisione_id = $div")->fetchColumn()) errore('Centro di costo non trovato.', 404);
+    if ((int)db()->query("SELECT COUNT(*) FROM md_righe WHERE an_cdc_id = $id")->fetchColumn()) errore('Il centro di costo è usato nei documenti: disattivalo.');
+    db()->exec("DELETE FROM an_cdc WHERE id = $id"); registra('an_cdc_elimina', (string)$id); json_out(['ok' => true]);
+
+case 'an_cdc_cerca':
+    // centri di costo e anagrafiche dei tipi ammessi dalla voce (tutti se la voce non li limita), per le righe dei documenti
+    $u = an_richiedi_doc(); $az = AZ(); $div = an_div(); $q = trim((string)($_GET['q'] ?? '')); $vds = (int)($_GET['vds'] ?? 0);
+    $amm = $vds && db()->query("SELECT 1 FROM an_vds WHERE id = $vds AND divisione_id = $div")->fetchColumn() ? an_vds_tipi($vds) : [];
+    if ($tp = (int)($_GET['tipo'] ?? 0)) $amm = [$tp];
+    $T = db()->query("SELECT * FROM an_cdc_tipi WHERE divisione_id = $div AND attivo = 1" . ($amm ? ' AND id IN (' . implode(',', $amm) . ')' : '') . ' ORDER BY ordine, nome')->fetchAll(); $o = [];
+    foreach ($T as $t) {
+        if ($t['fonte'] === '') { $st = db()->prepare("SELECT id, CONCAT(codice, ' · ', nome) n FROM an_cdc WHERE tipo_id = ? AND attivo = 1 AND (? = '' OR codice LIKE ? OR nome LIKE ?) ORDER BY codice LIMIT 15"); $st->execute([$t['id'], $q, "%$q%", "%$q%"]);
+            foreach ($st as $c) $o[] = ['id' => (int)$c['id'], 'tipoId' => (int)$t['id'], 'refId' => 0, 'tipo' => $t['nome'], 'nome' => $c['n']]; continue; }
+        if (mb_strlen($q) < 2) continue;
+        $L = an_fonte_cerca($az, $div, $t['fonte'], $q); if (!$L) continue;
+        $E = db()->query("SELECT ref_id, id, attivo FROM an_cdc WHERE tipo_id = {$t['id']} AND ref_id IN (" . implode(',', array_map(fn($x) => (int)$x['id'], $L)) . ')')->fetchAll(PDO::FETCH_UNIQUE);
+        foreach ($L as $x) { $e = $E[(int)$x['id']] ?? null; if ($e && !(int)$e['attivo']) continue;
+            $o[] = ['id' => $e ? (int)$e['id'] : 0, 'tipoId' => (int)$t['id'], 'refId' => (int)$x['id'], 'tipo' => $t['nome'], 'nome' => $x['n'] . ((int)$x['a'] ? '' : ' (non attivo)')]; }
+    }
+    json_out(['cdc' => array_slice($o, 0, 60)]);
+
+case 'an_cdc_risolvi':
+    $u = an_richiedi_doc(); $in = input(); $az = AZ(); $div = an_div();
+    $id = an_cdc_di($az, $div, (int)($in['tipoId'] ?? 0), (int)($in['refId'] ?? 0), $u['username']);
+    json_out(['id' => $id, 'etichetta' => an_cdc_etichetta($id)]);
 
 case 'cpa_dati':
     // v215: Acquisti → Contratti passivi (Strade): contratti con il flusso «contratti_passivi», tabelle di Project per le righe
@@ -5868,7 +5983,7 @@ case 'md_dati':
             'intestatario' => ($h['cli'] ?? '') ?: ($h['forn'] ?? ''), 'cantiere' => $h['kc'] ?? '', 'orig' => $h['orig'] ?? '', 'dest' => $h['dest'] ?? '', 'righe' => (int)$h['nr'], 'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'riferimento' => $h['riferimento'],
             'rdaId' => (int)($h['rda_id'] ?? 0), 'sal' => $h['sal_numero'] !== null ? 'SAL ' . $h['sal_numero'] . ($h['aqc'] ? ' · AQ ' . $h['aqc'] : '') . ($h['attc'] ? ' · Att. ' . $h['attc'] : '') : ''], $st->fetchAll()),
         'stati' => MD_STATI, 'cicli' => MD_CICLI, 'luoghi' => MD_LUOGHI, 'intestatari' => MD_INTEST, 'mieiMagazzini' => $mieiMag,
-        'modifica' => md_fac() ? puo($u, 'documenti_cicli', 'M') : (puo($u, 'str_documenti', 'M') || puo($u, 'str_magazzino', 'M')), 'config' => !md_fac() && (puo($u, 'str_doc_config', 'M') || $u['ruolo'] === 'admin'), 'facility' => md_fac() ? 1 : 0, 'pagamenti' => puo($u, md_fac() ? 'documenti_pagamenti' : 'str_pagamenti', 'M') ? 1 : 0]);
+        'modifica' => md_fac() ? puo($u, 'documenti_cicli', 'M') : (puo($u, 'str_documenti', 'M') || puo($u, 'str_magazzino', 'M')), 'config' => !md_fac() && (puo($u, 'str_doc_config', 'M') || $u['ruolo'] === 'admin'), 'facility' => md_fac() ? 1 : 0, 'analitica' => an_div() ? 1 : 0, 'pagamenti' => puo($u, md_fac() ? 'documenti_pagamenti' : 'str_pagamenti', 'M') ? 1 : 0]);
 
 case 'md_config':
     // anagrafiche per l'editor: magazzini, mezzi, articoli, fornitori, clienti, cantieri recenti, RdA da evadere
@@ -5876,7 +5991,8 @@ case 'md_config':
     json_out(['magazzini' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => $m['nome'], 'centrale' => (int)$m['centrale']], db()->query("SELECT id, nome, centrale FROM str_magazzini WHERE azienda_id = $az AND attivo = 1 ORDER BY centrale DESC, nome")->fetchAll()),
         'mezzi' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => ($m['targa'] ? $m['targa'] . ' · ' : '') . $m['codice'] . ' · ' . $m['descrizione'] . ($m['capo'] ? ' · ' . $m['capo'] : ''), 'caposquadraId' => (int)($m['caposquadra_id'] ?? 0)],
             db()->query("SELECT m.id, m.codice, m.descrizione, m.targa, m.caposquadra_id, CONCAT(d.cognome, ' ', d.nome) capo FROM mezzi m LEFT JOIN v_dipendenti_strade d ON d.id = m.caposquadra_id WHERE m.azienda_id = $az AND m.attivo = 1 AND m.padre_id IS NULL ORDER BY m.furgone DESC, m.targa")->fetchAll()),
-        'articoli' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' · ' . $x['descrizione'], 'um' => $x['um']], db()->query("SELECT id, codice, descrizione, um FROM articoli a WHERE azienda_id = $az AND attivo = 1 AND " . in_div('articoli', 'a') . " ORDER BY codice")->fetchAll()),
+        'articoli' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' · ' . $x['descrizione'], 'um' => $x['um'], 'anVdsId' => (int)($x['anv'] ?? 0)], db()->query("SELECT id, codice, descrizione, um, " . (($adiv = an_div()) ? "(SELECT an_vds_id FROM articoli_divisioni WHERE articolo_id = a.id AND divisione_id = $adiv)" : 'NULL') . " anv FROM articoli a WHERE azienda_id = $az AND attivo = 1 AND " . in_div('articoli', 'a') . " ORDER BY codice")->fetchAll()),
+        'anVds' => an_vds_elenco(),   // v218: voci dell'analitica (solo Strade)
         'fornitori' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['ragione_sociale']], db()->query("SELECT id, ragione_sociale FROM fornitori f WHERE azienda_id = $az AND attivo = 1 AND " . in_div('fornitori', 'f') . " ORDER BY ragione_sociale")->fetchAll()),
         'clienti' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['ragione_sociale']], db()->query("SELECT id, ragione_sociale FROM clienti WHERE azienda_id = $az AND attivo = 1 ORDER BY ragione_sociale")->fetchAll()),
         'capisquadra' => array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => $d['n']], db()->query("SELECT id, CONCAT(cognome, ' ', nome) n FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza' ORDER BY caposquadra DESC, cognome")->fetchAll()),
@@ -5942,9 +6058,11 @@ case 'md_salva':
             'voce_spesa_id' => ($xv = (int)($r['voceSpesaId'] ?? 0)) && db()->query("SELECT 1 FROM voci_spesa WHERE id = $xv AND azienda_id = $az")->fetchColumn() ? $xv : null,   // v215: dati per Project
             'centro_costo_id' => ($xv = (int)($r['centroCostoId'] ?? 0)) && db()->query("SELECT 1 FROM centri_costo WHERE id = $xv AND azienda_id = $az")->fetchColumn() ? $xv : null,
             'pdc_id' => ($xv = (int)($r['pdcId'] ?? 0)) && db()->query("SELECT 1 FROM pdc WHERE id = $xv AND azienda_id = $az")->fetchColumn() ? $xv : null,
-            'data_inizio' => data_iso($r['dataInizio'] ?? '', 'inizio del periodo'), 'data_fine' => data_iso($r['dataFine'] ?? '', 'fine del periodo')];
+            'data_inizio' => data_iso($r['dataInizio'] ?? '', 'inizio del periodo'), 'data_fine' => data_iso($r['dataFine'] ?? '', 'fine del periodo'),
+            'an_vds_id' => (int)($r['anVdsId'] ?? 0) ?: null, 'an_cdc_id' => (int)($r['anCdcId'] ?? 0) ?: null];   // v218: analitica
     }
     if (!$R) errore('Aggiungi almeno una riga.');
+    an_righe_completa($az, $fac ? (int)divisione_corrente()['id'] : ($id ? ($old['divisione_id'] === null ? null : (int)$old['divisione_id']) : null), (string)$t['ciclo'], $R, $u['username']);
     if ($t['codice'] === 'OF') md_of_controlla($R, $for, $data, $id);   // v212: l'ordine al fornitore nasce solo dalla RdA autorizzata, con quantità e prezzo controllati
     // ciclo attivo: documenti collegati al cantiere (cliente = committente del cantiere, se non indicato)
     // SAL e fatture da SAL: numero SAL, accordo quadro e attuativo (le righe possono essere di più cantieri)
@@ -7284,14 +7402,15 @@ case 'anag_dati':
     }
     $art = [];
     $st = db()->prepare("SELECT a.*, t.categoria, t.codice tcod, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_tecnica' AND x.ref_id = a.id) n_tec, (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_sicurezza' AND x.ref_id = a.id) n_sic
+        , " . (($adiv = an_div()) ? "(SELECT an_vds_id FROM articoli_divisioni WHERE articolo_id = a.id AND divisione_id = $adiv)" : 'NULL') . " anv
         FROM articoli a JOIN articoli_tipi t ON t.id = a.tipo_id WHERE a.azienda_id = ? AND " . in_div('articoli', 'a') . " ORDER BY a.codice"); $st->execute([$az]); $AMMA = art_amm_json($az); $DIVA = anag_div_mappa('articoli');
     foreach ($st as $a) $art[] = ['id' => (int)$a['id'], 'codice' => $a['codice'], 'descrizione' => $a['descrizione'], 'um' => $a['um'], 'categoria' => $a['categoria'], 'note' => $a['note'] ?? '',
-        'contoId' => (int)($a['conto_id'] ?? 0), 'attivo' => (int)$a['attivo'], 'dpi' => $a['tcod'] === 'DPI' ? 1 : 0, 'tipoId' => (int)$a['tipo_id'], 'movimenta' => (int)$a['movimenta'], 'descrizioneEstesa' => $a['descrizione_estesa'] ?? '', 'nTecnica' => (int)$a['n_tec'], 'nSicurezza' => (int)$a['n_sic'], 'fornitori' => $af[(int)$a['id']] ?? [], 'prezziFornitori' => array_values($PZ[(int)$a['id']] ?? []), 'ultimiAcquisti' => $UA[(int)$a['id']] ?? [], 'divisioni' => $DIVA[(int)$a['id']] ?? [], 'amm' => $AMMA[(int)$a['id']] ?? null];
+        'contoId' => (int)($a['conto_id'] ?? 0), 'anVdsId' => (int)($a['anv'] ?? 0), 'attivo' => (int)$a['attivo'], 'dpi' => $a['tcod'] === 'DPI' ? 1 : 0, 'tipoId' => (int)$a['tipo_id'], 'movimenta' => (int)$a['movimenta'], 'descrizioneEstesa' => $a['descrizione_estesa'] ?? '', 'nTecnica' => (int)$a['n_tec'], 'nSicurezza' => (int)$a['n_sic'], 'fornitori' => $af[(int)$a['id']] ?? [], 'prezziFornitori' => array_values($PZ[(int)$a['id']] ?? []), 'ultimiAcquisti' => $UA[(int)$a['id']] ?? [], 'divisioni' => $DIVA[(int)$a['id']] ?? [], 'amm' => $AMMA[(int)$a['id']] ?? null];
     $d = divisione_corrente();
     $conti = [];
     if (($d['codice'] ?? '') === 'facility') { $st = db()->prepare('SELECT id, codice, descrizione, tipo, attivo FROM piano_conti WHERE azienda_id = ? ORDER BY codice'); $st->execute([$az]);
         $conti = array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'descrizione' => $c['descrizione'], 'tipo' => $c['tipo'], 'attivo' => (int)$c['attivo']], $st->fetchAll()); }
-    json_out(['divisioniAzienda' => divisioni_azienda($az), 'divisioneId' => (int)($d['id'] ?? 0), 'fornitori' => $forn, 'articoli' => $art, 'conti' => $conti, 'categorie' => CATEGORIE_ART,
+    json_out(['divisioniAzienda' => divisioni_azienda($az), 'divisioneId' => (int)($d['id'] ?? 0), 'fornitori' => $forn, 'articoli' => $art, 'conti' => $conti, 'anVds' => an_vds_elenco(), 'categorie' => CATEGORIE_ART,
         'tipiArticolo' => array_values(array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'movimenta' => (int)$t['movimenta'], 'categoria' => $t['categoria']], art_tipi($az))), 'scopi' => SCOPI_CONTATTO, 'modifica' => $mod, 'prezzi' => $prezzi, 'divisione' => $d['codice'] ?? '',
         'tipiFornitore' => array_map(fn($t) => ['id' => (int)$t['id'], 'nome' => $t['nome'], 'attivo' => (int)$t['attivo']], db()->query('SELECT * FROM tipi_fornitore ORDER BY ordine, nome')->fetchAll())]);
 
@@ -7348,6 +7467,9 @@ case 'art_salva':
         $id = (int)$pdo->lastInsertId();
     }
     if (isset($in['divisioni']) || empty($in['id'])) anag_div_salva('articoli', $id, $in['divisioni'] ?? [], AZ());
+    if (($adiv = an_div()) && array_key_exists('anVdsId', $in)) {   // v218: voce di spesa dell'analitica dell'articolo nella divisione
+        $v = (int)$in['anVdsId'] ?: null; if ($v && !db()->query("SELECT 1 FROM an_vds WHERE id = $v AND divisione_id = $adiv AND padre_id IS NOT NULL")->fetchColumn()) errore('Voce di spesa analitica non valida.');
+        $pdo->prepare('UPDATE articoli_divisioni SET an_vds_id = ? WHERE articolo_id = ? AND divisione_id = ?')->execute([$v, $id, $adiv]); }
     $pdo->prepare('DELETE FROM articoli_fornitori WHERE articolo_id = ?')->execute([$id]);
     $ins = $pdo->prepare('INSERT INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione, preferito, note) VALUES (?, ?, ?, ?, ?, ?)');
     foreach ($F as $fid => $x) $ins->execute([$id, $fid, $x['codice'], $x['descrizione'], $x['preferito'], $x['note']]);
@@ -9526,6 +9648,11 @@ function md_accesso(string $liv = 'L'): array
 /** Documenti della divisione: nel Facility quelli della sua divisione; nello stradale quelli senza divisione o della sua. */
 function md_div_sql(string $a): string { $d = divisione_corrente(); return ($d['codice'] ?? '') === 'facility' ? "$a.divisione_id = " . (int)$d['id'] : "($a.divisione_id IS NULL OR $a.divisione_id = " . (int)($d['id'] ?? 0) . ')'; }
 /** v215: contratti passivi (solo Strade): flusso «contratti_passivi», chi propone, chi vede, documento CP dell'azienda. */
+/** v218: analitica dello stradale: permesso «str_analitica» e divisione Strade. */
+function an_richiedi(string $liv = 'L'): array { $u = str_richiedi('str_analitica', $liv); if (!an_div()) errore('Entra nella divisione Strade e autostrade.', 403); return $u; }
+/** v218: ricerca dei centri di costo per le righe dei documenti: chi vede documenti, RdA, contratti passivi o l'analitica. */
+function an_richiedi_doc(): array { $u = richiedi(); if (!an_div()) errore('Entra nella divisione Strade e autostrade.', 403);
+    foreach (['str_analitica', 'str_documenti', 'str_magazzino', 'rda', 'contratti_passivi'] as $f) if (puo($u, $f, 'L')) return $u; errore('Non hai i permessi.', 403); }
 function cpa_flusso(): array { $d = divisione_corrente(); return ($d['codice'] ?? '') === 'strade' ? flusso_doc((int)$d['id'], 'contratti_passivi') : []; }
 function cpa_puo_proporre(array $u): bool { $F = cpa_flusso(); return $F && (puo($u, 'contratti_passivi', 'M') || flusso_doc_puo_proporre($u, $F)); }
 function cpa_richiedi(bool $modifica = false): array

@@ -25,7 +25,7 @@ const FUNZ_AREE = [
     'Personale' => ['str_personale', 'organigramma', 'str_ferie', 'str_eventi', 'str_selezione', 'str_hr'],
     'Mezzi e attrezzature' => ['str_mezzi_doc', 'str_eventi_mezzi', 'str_gasolio'],
     'Acquisti e magazzino' => ['acq_anagrafiche', 'rda', 'listini_fornitori', 'documenti_cicli', 'contratti_passivi', 'str_magazzino', 'str_documenti'],
-    'Contabilità e costi' => ['listini', 'rate', 'analitica', 'prj_analitica', 'str_costi', 'str_tariffe'],
+    'Contabilità e costi' => ['listini', 'rate', 'analitica', 'prj_analitica', 'str_costi', 'str_tariffe', 'str_analitica'],
     'Documenti e impostazioni' => ['documenti', 'impostazioni'],
     'App IGSA lavoro (telefono)' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_mezzi', 'app_ferie', 'app_organigramma'],
 ];
@@ -33,7 +33,7 @@ const FUNZ_AREE = [
 const FUNZ_SIMILI = [
     'contratti' => 'str_contratti', 'str_contratti' => 'contratti', 'rilevazione' => 'str_presenze', 'str_presenze' => 'rilevazione', 'paghe' => 'str_presenze',
     'anagrafiche' => 'str_anagrafiche', 'str_anagrafiche' => 'anagrafiche', 'acq_anagrafiche' => 'str_anagrafiche', 'str_cantieri' => 'anagrafiche',
-    'str_costi' => 'analitica', 'analitica' => 'str_costi',
+    'str_costi' => 'analitica', 'analitica' => 'str_analitica', 'str_analitica' => 'analitica',
 ];
 
 /** Sezione a cui appartiene una funzione (la funzione stessa se è una sezione). */

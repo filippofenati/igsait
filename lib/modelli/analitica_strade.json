@@ -1,0 +1,663 @@
+{
+ "tipi": [
+  {
+   "codice": "CIS",
+   "nome": "Cisterne",
+   "gestione": "ribalto",
+   "driver": "km",
+   "fonte": "cisterna",
+   "note": "",
+   "ordine": 1
+  },
+  {
+   "codice": "MEZ",
+   "nome": "Mezzi",
+   "gestione": "ribalto",
+   "driver": "ore",
+   "fonte": "mezzo",
+   "note": "",
+   "ordine": 2
+  },
+  {
+   "codice": "PER",
+   "nome": "Persone",
+   "gestione": "ribalto",
+   "driver": "ore",
+   "fonte": "dipendente",
+   "note": "",
+   "ordine": 3
+  },
+  {
+   "codice": "ATT",
+   "nome": "Attrezzature",
+   "gestione": "ribalto",
+   "driver": "ore",
+   "fonte": "attrezzatura",
+   "note": "",
+   "ordine": 4
+  },
+  {
+   "codice": "ALL",
+   "nome": "Alloggi",
+   "gestione": "generale",
+   "driver": "",
+   "fonte": "alloggio",
+   "note": "Possibilità di scegliere posizioneone in un bilancio, quindi quando faccio il bilancio di un'area il relativo allgoggio lo addebiterò a quell'area.",
+   "ordine": 5
+  },
+  {
+   "codice": "SOP",
+   "nome": "Sedi operative",
+   "gestione": "generale",
+   "driver": "",
+   "fonte": "",
+   "note": "Possibilità di scegliere posizioneone in un bilancio, quindi quando faccio il bilancio di un'area il relativo allgoggio lo addebiterò a quell'area.",
+   "ordine": 6
+  },
+  {
+   "codice": "SAM",
+   "nome": "Sedi amministrative",
+   "gestione": "generale",
+   "driver": "",
+   "fonte": "",
+   "note": "Possibilità di scegliere posizioneone in un bilancio, quindi quando faccio il bilancio di un'area il relativo allgoggio lo addebiterò a quell'area.",
+   "ordine": 7
+  },
+  {
+   "codice": "CAN",
+   "nome": "Cantieri",
+   "gestione": "diretto",
+   "driver": "",
+   "fonte": "cantiere",
+   "note": "",
+   "ordine": 8
+  },
+  {
+   "codice": "GEN",
+   "nome": "Generale",
+   "gestione": "generale",
+   "driver": "",
+   "fonte": "",
+   "note": "Possibilità di scegliere posizioneone in un bilancio, quindi quando faccio il bilancio di un'area il relativo allgoggio lo addebiterò a quell'area.",
+   "ordine": 9
+  },
+  {
+   "codice": "GAR",
+   "nome": "Gare",
+   "gestione": "ribalto",
+   "driver": "manuale",
+   "fonte": "",
+   "note": "",
+   "ordine": 10
+  }
+ ],
+ "vds": [
+  {
+   "nome": "Ricavi",
+   "natura": "ricavo",
+   "voci": [
+    {
+     "nome": "Ricavi diretti",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Ricavi di terzi",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Ricavi smaltimenti",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Personale",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Salari e stipendi",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Formazione",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Visite mediche",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Dpi",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Scarpe",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Abbigliamento alta visibilità",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Guanti",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Altri Dpi",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Carburanti",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Gasolio",
+     "tipi": [
+      "CIS"
+     ],
+     "note": "viene ribaltato sui cantieri sulla base dei km scritti sulla prestazione"
+    },
+    {
+     "nome": "Adblue",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Oli idraulici",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Costi mezzi",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Telepass",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Assicurazioni mezzi",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Bolli",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Manutenzioni esterne automezzi",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Manufatti e prefabbricati",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "New Jersey in clacestruzzo",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Manufatti in cemento (cordoli, pozzetti, embrici…)",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Edilizia e leganti",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Prodotti in ferro per edilizia (ferro d'armatura, reti elettrosaldate, tondini…)",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Leganti e malte",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Calcestruzzi",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Inerti e asfalto",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Sicurezza stradale e recinzioni",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Guardrail e componenti",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Recinzioni (rete metallica, pali, filo…)",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Segnaletica verticale (Cartelli, pali, staffe…)",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Coni, birilli, cavalletti",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Lampeggianti per segnaletica",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Batterie per segnaletica",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Verde",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Sementi e concimi",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Diserbante",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Filo/lame per decespugliatore",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Ricambi per decespugliatore",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Ricambi per attrezzature",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Disgaggi",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Materiali per disgaggi (reti paramassi, funi d'acciaio, tasselli, geotessili…)",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Ambiente",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Assorbenti e chimica ( sorbenti, cuscini per sversamenti, sgrassatori…)",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Ferramenta e consumabili",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Minuteria e utensili (dischi da taglio, punte, bulloneria…)",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Servizi correlati all'attività",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Subappalto",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Noleggio automezzi a caldo",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Noleggio automezzi a freddo",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Noleggio attrezzature",
+     "tipi": [
+      "CAN"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Ricambi officina",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Gomme",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Ricambi elettronica officina",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Ricambi meccanica officina",
+     "tipi": [
+      "MEZ",
+      "ATT"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Utenze",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Utenze elettricità",
+     "tipi": [
+      "SAM",
+      "SOP",
+      "ALL"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Utenze gas",
+     "tipi": [
+      "SAM",
+      "SOP",
+      "ALL"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Utenze acqua",
+     "tipi": [
+      "SAM",
+      "SOP",
+      "ALL"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "IT",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Hardware",
+     "tipi": [],
+     "note": ""
+    },
+    {
+     "nome": "Canoni software",
+     "tipi": [],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Altro",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Materiale ufficio",
+     "tipi": [],
+     "note": ""
+    },
+    {
+     "nome": "Costi amministrativi gare",
+     "tipi": [
+      "GAR"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Consulenti",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Studi tecnici per gare",
+     "tipi": [
+      "GAR"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Consulenze geometri, ingegneri",
+     "tipi": [],
+     "note": ""
+    },
+    {
+     "nome": "Commercialisti",
+     "tipi": [],
+     "note": ""
+    },
+    {
+     "nome": "Legali",
+     "tipi": [],
+     "note": ""
+    },
+    {
+     "nome": "Consulenze ambientali",
+     "tipi": [],
+     "note": ""
+    },
+    {
+     "nome": "Altri consulenti",
+     "tipi": [],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Immobili",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Locazioni",
+     "tipi": [],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Vitto e alloggio",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Vitto",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Alberghi",
+     "tipi": [
+      "PER"
+     ],
+     "note": ""
+    }
+   ]
+  },
+  {
+   "nome": "Assicurazioni",
+   "natura": "costo",
+   "voci": [
+    {
+     "nome": "Assicurazione RCT/O",
+     "tipi": [
+      "GEN"
+     ],
+     "note": ""
+    },
+    {
+     "nome": "Altre assicurazioni",
+     "tipi": [
+      "GEN"
+     ],
+     "note": ""
+    }
+   ]
+  }
+ ],
+ "cdc": [
+  {
+   "tipo": "GEN",
+   "codice": "GEN",
+   "nome": "Generale"
+  }
+ ]
+}

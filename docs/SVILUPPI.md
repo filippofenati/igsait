@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v218 — 07/12/2026 — Analitica del gestionale (Strade): anagrafiche e campi sulle righe (schema 138)
+- Nuovo `lib/analitica.php`: migrazione `analitica_tabelle` (`an_cdc_tipi`, `an_vds`, `an_vds_tipi`, `an_cdc`, `articoli_divisioni.an_vds_id`, `md_righe.an_vds_id/an_cdc_id`, voce di menu accanto a `strtariffe` se il menu è personalizzato), piano iniziale `an_piano_base` da `lib/modelli/analitica_strade.json`; `an_div`, `an_div_doc`, `an_cdc_nome_sql`, `an_cdc_area_sql`, `an_fonte_cerca`, `an_cdc_di` (centro creato al primo uso), `an_cdc_cantiere`, `an_righe_completa` (default e controlli), `an_vds_elenco`, etichette.
+- `lib/motore_doc.php`: `md_righe_scrivi` completa e scrive voce e centro dell'analitica per tutti i generatori; `md_json` e `md_proposta` (anche da RdA) li riportano.
+- `api.php`: `an_dati`, `an_vds_salva/elimina`, `an_tipo_salva/elimina`, `an_cdc_elenco/salva/elimina`, `an_cdc_cerca`, `an_cdc_risolvi`; `md_salva` controlla l'analitica; `md_config` e `anag_dati` con le voci; `art_salva` salva la voce dell'articolo nella divisione.
+- `lib/riorganizza.php`: `anag_div_salva` toglie solo le divisioni non più scelte (le righe tengono i dati, es. la voce dell'analitica).
+- `lib/core.php` / `lib/funzdiv.php`: funzione `str_analitica` (default come `str_tariffe`); SCHEMA_VERSIONE 138, VERSIONE_WEB v218.
+- `assets/app.js`, `assets/app.css`, `index.html`: vista `stranalitica` (`ana*`), riga «Analitica» sotto le righe dei documenti (`mdAnRiga`), voce sull'articolo.
+
 ### v217 — 06/12/2026 — Facility: pagina documenti del ciclo passivo (schema 137)
 - `api.php`: `md_fac()`, `md_accesso($liv)`, `md_div_sql($a)`; tutti gli endpoint md passano da `md_accesso`; `md_dati` filtra tipi `MD_TIPI_FACILITY` e divisione, flag `facility`/`pagamenti`; nuova API `md_cantieri`; `md_salva` in Facility: solo tipi Facility, niente causale/luoghi, attivo richiede cliente; `rda_dettaglio` mostra i documenti anche in Facility; link email pagamento `#documentiacq`.
 - `lib/motore_doc.php`: `MD_TIPI_FACILITY = OF, DF, FF, FT`, `md_fac_tipi`; `md_crea` assegna la divisione Facility; `md_proposta` in Facility senza destinazione, causali e riservata.
@@ -1483,6 +1491,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v215 | 06/12/2026 | 136 | api.php, assets/app.js, index.html, lib/core.php, lib/flussi.php, lib/funzdiv.php, lib/motore_doc.php, lib/passivo.php, lib/riorganizza.php |
 | v216 | 06/12/2026 | 137 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_io.php, lib/fatture.php, lib/riorganizza.php |
 | v217 | 06/12/2026 | 137 | api.php, assets/app.js, index.html, lib/core.php, lib/funzdiv.php, lib/motore_doc.php |
+| v218 | 07/12/2026 | 138 | api.php, assets/app.css, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/funzdiv.php, lib/modelli/analitica_strade.json, lib/motore_doc.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

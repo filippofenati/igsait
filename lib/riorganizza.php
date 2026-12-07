@@ -106,7 +106,8 @@ function anag_div_salva(string $tab, int $id, $scelte, int $az): void
     [$lk, $col] = ANAG_DIVISIONI[$tab];
     $ok = array_column(divisioni_azienda($az), 'id'); $S = array_values(array_intersect($ok, array_map('intval', (array)$scelte)));
     if (!$S) { $c = (int)(divisione_corrente()['id'] ?? 0); if ($c) $S = [$c]; }
-    db()->prepare("DELETE FROM $lk WHERE $col = ? AND divisione_id IN (" . implode(',', $ok ?: [0]) . ')')->execute([$id]);
+    $tolte = array_diff($ok, $S);   // v218: tolte solo le divisioni non più scelte (le altre righe tengono i loro dati, es. la voce di spesa dell'analitica)
+    if ($tolte) db()->prepare("DELETE FROM $lk WHERE $col = ? AND divisione_id IN (" . implode(',', array_map('intval', $tolte)) . ')')->execute([$id]);
     $ins = db()->prepare("INSERT IGNORE INTO $lk ($col, divisione_id) VALUES (?, ?)"); foreach ($S as $d) $ins->execute([$id, $d]);
 }
 
@@ -181,6 +182,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 135) ev_rp_documenti($pdo, $T);   // v214: RP di prefatturazione come documenti RP con le righe per evento e partecipante; tolti str_rp, str_evento_costi, str_eventi.rp_id e importo
     if ($v < 136) passivo_tabelle($pdo, $T);   // v215: contratti passivi (CP), rate calcolate, fatture del fornitore da rate e RP, pagamento sulla fattura; tolte le colonne di pagamento degli eventi
     if ($v < 137) fatture_tabelle($pdo, $T);   // v216: fatture FT del Facility da rate ed extra; numeri scritti a mano diventati fatture; tolte le colonne della fattura da rate e rapportini
+    if ($v < 138) analitica_tabelle($pdo, $T);   // v218: analitica del gestionale (Strade): piano delle voci di spesa, tipi e centri di costo, voce sull'articolo, VdS e centro di costo sulle righe dei documenti
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

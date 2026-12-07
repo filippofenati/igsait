@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v218 — 07/12/2026 — Contabilità analitica, parte 1: piano delle voci, centri di costo, analitica sulle righe (Strade)
+
+- In Controllo di gestione c'è la nuova pagina «Analitica: voci di spesa e centri di costo», con tre schede: Voci di spesa, Tipi di centro di costo, Centri di costo. Si gestisce con il nuovo permesso «str_analitica», che di base vale come i costi orari.
+- Il piano è caricato dal tuo file: 21 gruppi e 62 voci, ognuna con la natura (costo o ricavo) e i tipi di centro di costo ammessi; 10 tipi di centro (Cisterne a km; Mezzi, Persone e Attrezzature a ore; Gare a percentuali; Alloggi, Sedi e Generale nel bilancio d'area; Cantieri diretti).
+- Il centro di costo non è più solo il cantiere: è un'anagrafica di un tipo (cantiere, mezzo, persona, attrezzatura, cisterna, alloggio) oppure un centro libero (sede, generale, gara). Quelli legati alle anagrafiche si creano da soli la prima volta che si usano. Ogni centro può avere un'area di bilancio; se non la ha, vale quella dell'anagrafica.
+- Sull'articolo si indica la voce di spesa dell'analitica. Sulle righe dei documenti dello stradale compare una riga «Analitica» con voce di spesa e centro di costo: la voce arriva dall'articolo, il centro dal cantiere della riga (se la voce ammette i cantieri). Il centro si cerca per nome tra i tipi ammessi dalla voce. I documenti generati da altri (OF dalla RdA, DDT, fatture) si portano dietro voce e centro.
+- Controlli: una voce di ricavo non va su un documento passivo e viceversa; un centro di tipo non ammesso dalla voce viene rifiutato (es. gasolio solo su cisterne).
+- Le VdS, i centri di costo e i conti di Project restano dove sono e servono solo per passare i documenti a Project.
+- Nel menu personalizzato la voce nuova è stata messa accanto ai costi orari, in «Controllo di gestione».
+- Schema 138. Nessun dato cancellato.
+- Prossimi passi: registrazioni di analitica (testate e righe) scritte dai documenti, con competenza per mese ripartita a giorni, movimenti provvisori (DDT e scarichi) e definitivi (fatture), impegni dagli OF, chiusura del mese con rettifiche e vista con le righe di documento di origine; poi ribalti e ricavi maturati.
+
 ## v217 — 06/12/2026 — Facility: ordini, DDT e fatture fornitore dalle RdA (rilascio 4b)
 
 - Nel Facility, menu Acquisti, c'è la nuova pagina «Ordini, DDT e fatture». È la stessa gestione documenti di Strade (testa e righe, evasione riga per riga), limitata ai tipi del ciclo passivo e attivo Facility: OF, DF, FF, FT.
