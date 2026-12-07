@@ -6,6 +6,31 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v238 — 07/12/2026 — Regola «non inventare», dove dormire (schema 154)
+- `lib/ia.php`:
+  - `IA_NON_INVENTARE` in testa al system prompt di ogni `ia_chiama`;
+  - `IA_RIF_NOTI`;
+  - `ia_non_nei_dati` (numeri, date, orari della proposta non presenti nei dati);
+  - `ia_parole_aggiunte`;
+  - `citati` (testo citato dalle pagine) nella risposta;
+  - punto `al_pernotti`.
+- `lib/disciplinari.php`:
+  - `cd_ia_bozza`: fonti non trovate tolte, `controlli`;
+  - `cd_ia_ccnl`: citazioni obbligatorie, `avvisi`.
+- `lib/ia_articoli.php`: motivi e descrizioni controllati (`scartato`).
+- `lib/ia_pernotti.php` (nuovo):
+  - costanti `AL_CAMERE`, `AL_RICERCA_BASE`;
+  - tabelle e configurazione: `al_ia_tabelle` (`md_teste.lat`, `lon`), `al_ricerca_cfg`;
+  - ricerca: `al_coord`, `al_km`, `al_ricerca_base`, `al_link`, `al_soluzioni`, `al_dominio`;
+  - IA e API: `al_ia_cerca`, `al_ia_api` (`al_soluzioni`, `al_ia_cerca`, `al_ricerca_cfg_salva`).
+- `lib/alloggi.php`: `rpn_salva` e `rpn_json` con le coordinate. `lib/motore_doc.php`: `lat`, `lon` in `md_crea`.
+- `lib/docaz_proc.php`: PR-19 con il principio fondamentale e la funzione «alloggi». `lib/visite.php`: messaggio con il nome del campo.
+- `assets/app.js`:
+  - controlli in rosso nel parere e citazioni del CCNL;
+  - coordinate nella richiesta di pernotto;
+  - `algCerca`, `algCercaCarica`, `algCercaLeggi`;
+  - `index.html` con `app.js?v=v238`.
+
 ### v237 — 07/12/2026 — Articoli con l'IA, PR-19, RdA dall'app (schema 153, app 1.17.0)
 - `lib/ia.php`:
   - `IA_PUNTI` come elenco con chiavi: nome, dove, cosa, come, dati, web, modello, costo;

@@ -10593,7 +10593,7 @@ async function algCaricaTab(){const G=S.alg;
     else if(G.tab==="ff")G.ff.dati=await api("al_fatture",undefined,`&mese=${G.ff.mese}`);
     else if(G.tab==="ass")G.ass.dati=await api("al_assegnazioni",undefined,`&alloggio=${G.ass.alloggio}&tutte=${G.ass.tutte}`)}catch(err){toast(err.message,7000)}
   algRender()}
-async function algApriRich(id){const G=S.alg;try{G.rich=(await api("al_richiesta",undefined,`&id=${id}`)).richiesta;G.tab="richieste";G.pr=null;algRender();scrollTo(0,0)}catch(err){toast(err.message,7000)}}
+async function algApriRich(id){const G=S.alg;if(G.rich&&G.rich.id!==id)G.cerca=null;try{G.rich=(await api("al_richiesta",undefined,`&id=${id}`)).richiesta;G.tab="richieste";G.pr=null;algRender();scrollTo(0,0)}catch(err){toast(err.message,7000)}}
 function algRender(){const G=S.alg,D=G.dati;if(!D)return;
   const T=[["richieste","Richieste"],...(D.puoProporre?[["nuova","Nuova richiesta"]]:[]),["pren","Prenotazioni"],["occ","Occupazione alloggi"],["ff","Fatture da ricevere"],["alloggi","Alloggi aziendali"],["ass","Assegnazioni"]];
   let h=`<div class="card" style="max-width:1400px"><h2 style="margin:0">Alloggi e pernotti</h2><div class="seg" style="margin:10px 0">${T.map(([k,l])=>`<button type="button" class="btn small ${G.tab===k?"primary":""}" data-algtab="${k}">${l}</button>`).join(" ")}</div>`;
@@ -10611,6 +10611,8 @@ function algNuova(){const G=S.alg,E=G.ed||(G.ed={id:0,zona:"",dal:"",al:"",motiv
   const mot=[["aq","Accordo quadro"],["att","Attuativo"],["odl","ODL"],["cantieri","Cantiere"],["eventi","Corso o visita medica"]];
   return `<h3 style="margin:6px 0">${E.id?"Modifica richiesta":"Nuova richiesta di pernotto"}</h3><div class="frm" style="max-width:900px">
     <label class="wide">Zona (dove serve dormire)<input id="algZ" value="${esc(E.zona)}" placeholder="es. Rimini sud, vicino al casello"></label>
+    <label>Latitudine del punto<input id="algLat" value="${E.lat??""}" inputmode="decimal" placeholder="es. 44.0592"></label><label>Longitudine<input id="algLon" value="${E.lon??""}" inputmode="decimal" placeholder="es. 12.5683"></label>
+    <p class="note wide" style="margin:0">Facoltative: servono a cercare dove dormire vicino al punto giusto. In Google Maps clic destro sul punto e clic sui numeri per copiarli. Se le lasci vuote si usano quelle del cantiere.</p>
     <label>Arrivo (prima notte)<input type="date" id="algDal" value="${E.dal}"></label><label>Partenza<input type="date" id="algAl" value="${E.al}"></label>
     <label>Per <select id="algMot" data-nosearch="1">${mot.map(([k,l])=>`<option value="${k}" ${E.motivo===k?"selected":""}>${l}</option>`).join("")}</select></label>
     <label>${esc(mot.find(m=>m[0]===E.motivo)[1])}${algCercaCampo(E.motivo,"algMotId",E.motivoId,E.motivoNome,E.motivo==="eventi"?"cerca il corso o la visita":"cerca codice o descrizione")}</label></div>
@@ -10619,7 +10621,7 @@ function algNuova(){const G=S.alg,E=G.ed||(G.ed={id:0,zona:"",dal:"",al:"",motiv
    <div style="margin:6px 0">Aggiungi ${algCercaCampo("persone","algPers","","","cerca la persona")}</div>
    <div class="frm" style="max-width:900px"><label class="wide">Note<textarea id="algN" rows="2">${esc(E.note)}</textarea></label></div>
    <div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" id="algInvia">Invia all'autorizzazione</button>${E.id?'<button class="btn" type="button" id="algEdAnn">Annulla le modifiche</button>':""}</div>`}
-function algNuovaLeggi(){const E=S.alg.ed;if(!E||!$("algZ"))return;E.zona=$("algZ").value;E.dal=$("algDal").value;E.al=$("algAl").value;E.note=$("algN").value;E.motivoId=+$("algMotId").value||0;E.motivoNome=document.querySelector('[data-algcq^="'+E.motivo+'|algMotId"]')?.value||""}
+function algNuovaLeggi(){const E=S.alg.ed;if(!E||!$("algZ"))return;E.zona=$("algZ").value;E.lat=$("algLat").value.trim();E.lon=$("algLon").value.trim();E.dal=$("algDal").value;E.al=$("algAl").value;E.note=$("algN").value;E.motivoId=+$("algMotId").value||0;E.motivoNome=document.querySelector('[data-algcq^="'+E.motivo+'|algMotId"]')?.value||""}
 function algRich(){const G=S.alg,D=G.dati,R=G.rich,da=["confermato","parziale"].includes(R.stato);
   let h=`<div class="rowflex"><h3 style="margin:0">${esc(R.numero)} · ${esc(R.zona)} <span class="pill ${algStCl(R.stato)}">${esc(algStato(R.stato))}</span></h3><button class="btn back" type="button" data-algchiudi="1">← Elenco</button></div>
    <div class="kv" style="max-width:1100px;margin-top:8px"><div><small>Arrivo</small><b>${algD(R.dal)}</b></div><div><small>Partenza</small><b>${algD(R.al)}</b></div><div><small>Per</small><b>${esc(R.motivo)}</b></div><div><small>Chiesta da</small><b>${esc(R.propostaDa)}</b></div>${R.passo&&R.stato==="in_autorizzazione"?`<div><small>In attesa di</small><b>${esc(R.passo)}</b></div>`:""}</div>
@@ -10628,7 +10630,8 @@ function algRich(){const G=S.alg,D=G.dati,R=G.rich,da=["confermato","parziale"].
    ${R.persone.map(p=>`<tr><td>${esc(p.nome)}</td><td>${algD(p.dal)}</td><td>${algD(p.al)}</td><td class="num">${p.notti}</td><td class="num">${p.prenotate>=p.notti?'<span class="pill ok">'+p.prenotate+"</span>":p.prenotate||""}</td><td>${esc(p.note||"")}</td></tr>`).join("")}</tbody></table>
    <div class="actions" style="justify-content:flex-start;gap:8px">${R.puoDecidere&&R.stato==="in_autorizzazione"?'<button class="btn primary" type="button" data-algdec="approva">Autorizza</button><button class="btn danger" type="button" data-algdec="rifiuta">Rifiuta</button>':""}
     ${["bozza","in_autorizzazione","rifiutato"].includes(R.stato)&&D.puoProporre?'<button class="btn" type="button" id="algMod">Modifica</button>':""}${!["annullato","evaso"].includes(R.stato)&&!R.prenotazioni.length?'<button class="btn danger" type="button" id="algAnnRich">Annulla la richiesta</button>':""}
-    ${da&&D.modifica&&!G.pr?'<button class="btn primary" type="button" id="algPrNuova">Prenota</button>':""}</div>`;
+    ${da&&D.modifica&&!G.pr?'<button class="btn primary" type="button" id="algPrNuova">Prenota</button>':""}${da&&D.modifica&&!G.cerca?'<button class="btn" type="button" id="algCerca">🔎 Cerca dove dormire</button>':""}</div>`;
+  if(G.cerca&&da)h+=algCerca();
   if(G.pr)h+=algPrForm();
   if(R.prenotazioni.length)h+=`<h4 style="margin:14px 0 4px">Prenotazioni</h4>`+R.prenotazioni.map(algPrCard).join("");
   if(R.storico.length)h+=`<h4 style="margin:14px 0 4px">Storico</h4><table class="list" style="max-width:900px"><tbody>${R.storico.map(s=>`<tr><td>${nsgDt(s.quando)}</td><td>${esc(s.utente)}</td><td>${esc({proponi:"richiesta",approva:"autorizzata",rifiuta:"rifiutata"}[s.azione]||s.azione)}</td><td>${esc(s.nota||"")}</td></tr>`).join("")}</tbody></table>`;
@@ -10649,7 +10652,7 @@ function algPrForm(){const G=S.alg,D=G.dati,R=G.rich,P=G.pr,ali=P.tipo==="allogg
      <label>Conto<select id="algPrPdc">${opt(D.pdc,P.pdcId,"—")}</select></label><label>Voce dell'analitica<select id="algPrAn">${opt(D.anVds.map(v=>({id:v.id,nome:v.nome})),P.anVdsId??D.anVdsAlberghi,"—")}</select></label>`}</div>
    <table class="list" style="margin-top:8px"><thead><tr><th></th><th>Persona</th><th>Arrivo</th><th>Partenza</th>${ali?"":"<th>€ a notte (senza IVA)</th><th>IVA %</th>"}</tr></thead><tbody>
    ${libere.map(p=>`<tr><td><input type="checkbox" data-algprsel="${p.rigaId}" checked></td><td>${esc(p.nome)}</td><td><input type="date" id="algPrD1_${p.rigaId}" value="${p.dal}"></td><td><input type="date" id="algPrD2_${p.rigaId}" value="${p.al}"></td>
-     ${ali?"":`<td><input id="algPrP_${p.rigaId}" inputmode="decimal" style="width:90px"></td><td><input id="algPrI_${p.rigaId}" value="10" inputmode="decimal" style="width:60px"></td>`}</tr>`).join("")||`<tr><td colspan="6" class="empty">Tutte le notti sono già prenotate.</td></tr>`}</tbody></table>
+     ${ali?"":`<td><input id="algPrP_${p.rigaId}" inputmode="decimal" style="width:90px" value="${P.prezzo!=null?String(P.prezzo).replace(".",","):""}"></td><td><input id="algPrI_${p.rigaId}" value="10" inputmode="decimal" style="width:60px"></td>`}</tr>`).join("")||`<tr><td colspan="6" class="empty">Tutte le notti sono già prenotate.</td></tr>`}</tbody></table>
    ${ali?"":'<p class="note">Il centro di costo è la persona; il cantiere della richiesta resta come riferimento. Il costo va in analitica come impegno e diventa definitivo con la fattura.</p>'}
    <div class="frm"><label class="wide">Note<textarea id="algPrN" rows="2"></textarea></label></div>
    <div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" id="algPrSalva">Conferma la prenotazione</button><button class="btn" type="button" id="algPrAnn">Annulla</button></div></div>`}
@@ -10702,10 +10705,10 @@ $("algBox").addEventListener("click",async e=>{const t=e.target;if(t.closest("a[
   if(b.dataset.algchiudi){G.rich=null;algApri();return}
   if(b.dataset.algpdel!==undefined){algNuovaLeggi();G.ed.persone.splice(+b.dataset.algpdel,1);algRender();return}
   if(b.id==="algInvia"){algNuovaLeggi();const E=G.ed,k={aq:"aqId",att:"attId",odl:"odlId",cantieri:"cantiereId",eventi:"eventoId"}[E.motivo];
-    try{const r=await api("al_richiesta_salva",{id:E.id,zona:E.zona,dal:E.dal,al:E.al,note:E.note,[k]:E.motivoId,persone:E.persone});toast(r.stato==="in_autorizzazione"?"Inviata alla direzione":"Fatto");G.ed=null;G.dati=await api("al_dati",undefined,`&stato=${G.F.stato}`);algApriRich(r.id)}catch(err){toast(err.message,7000)}return}
+    try{const r=await api("al_richiesta_salva",{id:E.id,zona:E.zona,lat:E.lat||"",lon:E.lon||"",dal:E.dal,al:E.al,note:E.note,[k]:E.motivoId,persone:E.persone});toast(r.stato==="in_autorizzazione"?"Inviata alla direzione":"Fatto");G.ed=null;G.dati=await api("al_dati",undefined,`&stato=${G.F.stato}`);algApriRich(r.id)}catch(err){toast(err.message,7000)}return}
   if(b.id==="algEdAnn"){G.ed=null;algApriRich(G.edRich);return}
   if(b.id==="algMod"){const mk=R.aqId?["aq",R.aqId]:R.attId?["att",R.attId]:R.odlId?["odl",R.odlId]:R.cantiereId?["cantieri",R.cantiereId]:["eventi",R.eventoId];
-    G.ed={id:R.id,zona:R.zona,dal:R.dal,al:R.al,note:R.note,motivo:mk[0],motivoId:mk[1],motivoNome:R.motivo,persone:R.persone.map(p=>({dipendenteId:p.dipendenteId,nome:p.nome,dal:p.dal===R.dal?"":p.dal,al:p.al===R.al?"":p.al,note:p.note}))};G.edRich=R.id;G.tab="nuova";G.rich=null;algRender();return}
+    G.ed={id:R.id,zona:R.zona,lat:R.lat??"",lon:R.lon??"",dal:R.dal,al:R.al,note:R.note,motivo:mk[0],motivoId:mk[1],motivoNome:R.motivo,persone:R.persone.map(p=>({dipendenteId:p.dipendenteId,nome:p.nome,dal:p.dal===R.dal?"":p.dal,al:p.al===R.al?"":p.al,note:p.note}))};G.edRich=R.id;G.tab="nuova";G.rich=null;algRender();return}
   if(b.dataset.algdec){const az=b.dataset.algdec;let nota="";if(az==="rifiuta"){nota=prompt("Perché rifiuti la richiesta?")||"";if(!nota.trim())return}else if(!(await ask("Autorizzare la richiesta di pernotto?","Autorizza")))return;
     try{await api("al_richiesta_decidi",{id:R.id,azione:az,nota});toast("Fatto");algApriRich(R.id)}catch(err){toast(err.message,7000)}return}
   if(b.id==="algAnnRich"){if(!(await ask("Annullare la richiesta di pernotto?","Annulla la richiesta")))return;try{await api("al_richiesta_annulla",{id:R.id});toast("Annullata");algApriRich(R.id)}catch(err){toast(err.message,7000)}return}
@@ -10998,7 +11001,8 @@ function cdDisegna(){const X=S.cd,p=X.p,D=X.dati,R=D.ruolo,G=R.gestisce,T=p.term
   cdDlg(h)}
 /** Sezione di una lettera: editor (nuova o bozza), approvazione, invio, ricezione. */
 function cdLettera(tipo,l){const X=S.cd,p=X.p,D=X.dati,R=D.ruolo,G=R.gestisce,E=X.ed,ia=E.ia[tipo]||{},iaOn=D.iaAttiva[tipo==="contestazione"?"cd_contestazione":"cd_provvedimento"]&&tipo!=="chiusura";
-  const parere=(par,fonti,avv)=>par||fonti&&fonti.length||avv&&avv.length?`<div style="background:#fffbea;border:1px solid #f0d98c;border-radius:6px;padding:8px;margin:6px 0"><b>🤖 Parere sintetico dell'IA</b> <span class="note">(da verificare: non sostituisce il parere di un avvocato)</span><div style="white-space:pre-wrap;margin-top:4px">${esc(par||"")}</div>
+  const parere=(par,fonti,avv,ctr)=>par||fonti&&fonti.length||avv&&avv.length||ctr&&ctr.length?`<div style="background:#fffbea;border:1px solid #f0d98c;border-radius:6px;padding:8px;margin:6px 0"><b>🤖 Parere sintetico dell'IA</b> <span class="note">(da verificare: non sostituisce il parere di un avvocato)</span>
+    ${ctr&&ctr.length?`<div style="background:#fdecea;border:1px solid #e0a0a0;border-radius:6px;padding:6px 8px;margin:6px 0"><b>⚠ Controlli del programma contro le invenzioni</b><ul style="margin:2px 0">${ctr.map(a=>`<li>${esc(a)}</li>`).join("")}</ul></div>`:""}<div style="white-space:pre-wrap;margin-top:4px">${esc(par||"")}</div>
     ${avv&&avv.length?`<p style="margin:6px 0 0"><b>Avvertenze</b></p><ul style="margin:2px 0">${avv.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:""}
     ${fonti&&fonti.length?`<p style="margin:6px 0 0"><b>Fonti</b></p><ul style="margin:2px 0">${fonti.map(f=>`<li>${f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titolo||f.url)}</a>`:esc(f.titolo)} ${f.tipo?`<span class="note">${esc(f.tipo)}</span>`:""} ${f.verificata?'<span class="pill ok" title="trovata con la ricerca web">✔ fonte trovata</span>':'<span class="pill warn" title="non risulta dalle ricerche fatte: controllare prima di citarla">da verificare</span>'}</li>`).join("")}</ul>`:""}</div>`:"";
   if(!l){if(!G)return '<p class="note">Non ancora preparata.</p>';
@@ -11007,7 +11011,7 @@ function cdLettera(tipo,l){const X=S.cd,p=X.p,D=X.dati,R=D.ruolo,G=R.gestisce,E=
       ${iaOn?`<div class="actions" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><input id="cdIaInd_${tipo}" style="flex:1;min-width:260px" placeholder="indicazioni per l'IA (facoltative): es. tono, sanzione che pensate di dare…" value="${esc(E["ind_"+tipo]||"")}"><button class="btn small" type="button" data-cdia="${tipo}">🤖 Prepara la bozza con l'IA</button></div>`:""}${tipo!=="chiusura"?iaBox(tipo==="contestazione"?"cd_contestazione":"cd_provvedimento"):""}
       <label>${tipo==="contestazione"?"Fatti contestati":tipo==="provvedimento"?"Motivazione":"Testo"}<textarea id="cdCorpo_${tipo}" rows="9">${esc(corpo||"")}</textarea></label>
       ${tipo!=="chiusura"?`<label>Norme violate <span class="note">(segue «integrano la violazione…» / «ai sensi…»)</span><input id="cdNorme_${tipo}" value="${esc(norme||"")}"></label>`:""}
-      ${parere(ia.parere,ia.fonti,ia.avvertenze)}
+      ${parere(ia.parere,ia.fonti,ia.avvertenze,ia.controlli)}
       <div class="actions" style="justify-content:flex-start"><button class="btn small primary" type="button" data-cdcomponi="${tipo}">Componi la lettera dal modello</button></div>`}
   const st=`<span class="pill">${esc(D.statiLettera[l.stato]||l.stato)}</span>`,dl=`<a class="btn small" href="api.php?a=cd_stampa&id=${l.id}" target="_blank" rel="noopener">🖨 ${l.stato==="bozza"||l.stato==="approvazione"?"Anteprima":"Stampa"}</a> <a class="btn small" href="api.php?a=cd_word&id=${l.id}">Word</a>`;
   let h=`<div class="rowflex"><div><b>${esc(l.oggetto)}</b> ${st}${l.approvataDa?` <span class="note">approvata da ${esc(l.approvataDa)} il ${itDateTime(l.approvataIl)}</span>`:""}</div><div class="actions" style="margin:0">${dl}</div></div>`;
@@ -11044,7 +11048,7 @@ async function cdClick(e){const b=e.target.closest("button,a[data-cdp]");if(!b)r
     catch(err){strErr(err);b.disabled=false;b.textContent=lbl}return}
   if(ds.cdcomponi){const t=ds.cdcomponi,ia=E.ia[t]||{};const corpo=$("cdCorpo_"+t).value;if(t!=="chiusura"&&corpo.trim().length<20){toast("Scrivi prima il testo.");return}
     if(/\[(LAVORATORE|COLLEGA|PERSONA|RICHIEDENTE)/.test(corpo)){toast("Nel testo ci sono ancora segnaposto come [LAVORATORE]: sostituiscili.");return}
-    const r=await ok("cd_lettera_salva",{praticaId:p.id,tipo:t,componi:1,corpo,norme:$("cdNorme_"+t)?.value||"",recidiva:E.rec,parere:ia.parere?ia.parere+(ia.avvertenze&&ia.avvertenze.length?"\n\nAvvertenze:\n- "+ia.avvertenze.join("\n- "):""):"",fonti:ia.fonti||[]},"Lettera composta: controllala e mandala in approvazione");
+    const r=await ok("cd_lettera_salva",{praticaId:p.id,tipo:t,componi:1,corpo,norme:$("cdNorme_"+t)?.value||"",recidiva:E.rec,parere:ia.parere?ia.parere+(ia.controlli&&ia.controlli.length?"\n\nControlli del programma contro le invenzioni:\n- "+ia.controlli.join("\n- "):"")+(ia.avvertenze&&ia.avvertenze.length?"\n\nAvvertenze:\n- "+ia.avvertenze.join("\n- "):""):"",fonti:ia.fonti||[]},"Lettera composta: controllala e mandala in approvazione");
     if(r){delete E.ia[t];delete E["corpo_"+t];ricarica()}return}
   if(ds.cdlsalva){const id=+ds.cdlsalva;if(await ok("cd_lettera_salva",{praticaId:p.id,tipo:ds.tipo,id,oggetto:$("cdOgg_"+id).value,testo:$("cdTxt_"+id).value},"Salvata"))ricarica();return}
   if(ds.cdlstato){const id=+ds.id,s=ds.cdlstato;
@@ -11092,13 +11096,13 @@ async function cdCcnl(id){let r;try{r=await api("cd_ccnl_dati",undefined,`&id=${
   S.cd.cc={id,cfg:r.cfg||{giorniGiust:5,giorniProvv:null,decorrenza:"scadenza",multaOreMax:null,sospGiorniMax:null,articoli:"",note:""},inf:r.infrazioni.map(i=>({...i}))};cdCcnlDisegna(k,G)}
 function cdCcnlDisegna(k,G){const C=S.cd.cc,c=C.cfg,D=S.cd.dati,dis=G?"":"disabled",iaOn=D.iaAttiva.cd_ccnl&&+k.pdf;
   $("cdCcnlEd").innerHTML=`<div class="card" style="max-width:none;margin-top:10px"><div class="rowflex"><h3 style="margin:0">${esc(k.nome)} ${esc(k.variante)}</h3><div class="actions" style="margin:0">${G&&iaOn?`<button class="btn small" type="button" data-cdccia="1">🤖 Proponi dal testo del CCNL</button>`:""}${G?`<button class="btn small primary" type="button" data-cdccsalva="1">Salva</button>`:""}</div></div>
-    ${G?iaBox("cd_ccnl"):""}${G&&D.iaAttiva.cd_ccnl&&!+k.pdf?'<p class="note">Carica il PDF del CCNL in Personale → Tabelle → CCNL per farti proporre il codice disciplinare dall\'IA.</p>':""}
+    ${G?iaBox("cd_ccnl"):""}${(C.avvisi||[]).length?`<div style="background:#fdecea;border-radius:6px;padding:6px 8px;margin:6px 0"><b>⚠ Controlli del programma</b><ul style="margin:2px 0">${C.avvisi.map(a=>`<li>${esc(a)}</li>`).join("")}</ul></div>`:""}${G&&D.iaAttiva.cd_ccnl&&!+k.pdf?'<p class="note">Carica il PDF del CCNL in Personale → Tabelle → CCNL per farti proporre il codice disciplinare dall\'IA.</p>':""}
     <div class="frm" style="grid-template-columns:repeat(5,1fr);gap:6px 12px"><label>Giorni per le giustificazioni<input type="number" min="5" max="30" id="cdcccG" value="${c.giorniGiust}" ${dis}></label>
       <label>Provvedimento entro (giorni)<input type="number" min="1" max="365" id="cdcccP" value="${c.giorniProvv??""}" placeholder="non indicato" ${dis}></label>
       <label>che decorrono<select id="cdcccDec" ${dis}><option value="scadenza" ${c.decorrenza!=="giust"?"selected":""}>dalla scadenza del termine a difesa</option><option value="giust" ${c.decorrenza==="giust"?"selected":""}>dalle giustificazioni</option></select></label>
       <label>Multa massima (ore)<input type="number" min="0" max="4" step="0.5" id="cdcccM" value="${c.multaOreMax??""}" placeholder="4" ${dis}></label><label>Sospensione massima (giorni)<input type="number" min="0" max="10" id="cdcccS" value="${c.sospGiorniMax??""}" placeholder="10" ${dis}></label>
       <label style="grid-column:span 2">Articoli sui provvedimenti disciplinari<input id="cdcccA" value="${esc(c.articoli)}" ${dis}></label><label style="grid-column:span 3">Note (destinazione delle multe, recidiva, sospensione cautelativa…)<textarea id="cdcccN" rows="2" ${dis}>${esc(c.note)}</textarea></label></div>
-    <table class="list"><thead><tr><th style="width:110px">Articolo</th><th>Infrazione</th><th style="width:230px">Sanzione prevista</th><th></th></tr></thead><tbody>${C.inf.map((i,n)=>`<tr><td><input data-cci="${n}" data-f="articolo" value="${esc(i.articolo)}" ${dis}></td><td><textarea data-cci="${n}" data-f="testo" rows="2" ${dis}>${esc(i.testo)}</textarea></td>
+    <table class="list"><thead><tr><th style="width:110px">Articolo</th><th>Infrazione</th><th style="width:230px">Sanzione prevista</th><th></th></tr></thead><tbody>${C.inf.map((i,n)=>`<tr><td><input data-cci="${n}" data-f="articolo" value="${esc(i.articolo)}" ${dis}></td><td><textarea data-cci="${n}" data-f="testo" rows="2" ${dis}>${esc(i.testo)}</textarea>${i.citazione?`<div class="note">CCNL: «${esc(i.citazione)}»</div>`:""}</td>
       <td><select data-cci="${n}" data-f="sanzione" ${dis}><option value="">—</option>${Object.entries(D.sanzioni).map(([s,v])=>`<option value="${s}" ${i.sanzione===s?"selected":""}>${esc(v)}</option>`).join("")}</select></td><td>${G?`<button class="btn small danger" type="button" data-ccdel="${n}">✕</button>`:""}</td></tr>`).join("")}</tbody></table>
     ${G?`<button class="btn small" type="button" data-ccadd="1">+ Infrazione</button>`:""}</div>`;
   const ed=$("cdCcnlEd");ed.oninput=e=>{const t=e.target;if(t.dataset.cci!==undefined)C.inf[+t.dataset.cci][t.dataset.f]=t.value};ed.onchange=ed.oninput;
@@ -11108,7 +11112,7 @@ function cdCcnlDisegna(k,G){const C=S.cd.cc,c=C.cfg,D=S.cd.dati,dis=G?"":"disabl
     if(b.dataset.cdccsalva){leggi();try{await api("cd_ccnl_salva",{ccnlId:C.id,...c,infrazioni:C.inf});toast("Codice disciplinare salvato");S.cd.dati=await api("cd_dati");cdRender();cdCcnl(C.id)}catch(err){strErr(err)}return}
     if(b.dataset.cdccia){if(C.inf.length&&!confirm("La proposta dell'IA sostituisce i dati a video (non ancora salvati). Continuare?"))return;b.disabled=true;b.textContent="🤖 Sto leggendo il CCNL (anche 2–3 minuti)…";
       try{const r=await api("cd_ccnl_ia",{ccnlId:C.id}),o=r.proposta;Object.assign(c,{giorniGiust:Math.max(5,+o.giorniGiust||5),giorniProvv:o.giorniProvv??null,decorrenza:o.decorrenza==="giust"?"giust":"scadenza",multaOreMax:o.multaOreMax??null,sospGiorniMax:o.sospGiorniMax??null,articoli:o.articoli||"",note:o.note||""});
-        C.inf=(o.infrazioni||[]).map(i=>({articolo:String(i.articolo||""),testo:String(i.testo||""),sanzione:D.sanzioni[i.sanzione]?i.sanzione:""}));toast(`Proposta pronta (${r.uso.costo.toFixed(2).replace(".",",")} USD): controllala con il testo del CCNL e salva.`,8000);cdCcnlDisegna(k,G)}
+        C.inf=(o.infrazioni||[]).map(i=>({articolo:String(i.articolo||""),testo:String(i.testo||""),sanzione:D.sanzioni[i.sanzione]?i.sanzione:"",citazione:String(i.citazione||"")+(i.pagina?` (pag. ${i.pagina})`:"")}));C.avvisi=r.avvisi||[];toast(`Proposta pronta (${r.uso.costo.toFixed(2).replace(".",",")} USD): controllala con il testo del CCNL e salva.`,8000);cdCcnlDisegna(k,G)}
       catch(err){strErr(err);b.disabled=false;b.textContent="🤖 Proponi dal testo del CCNL"}}}}
 
 /* ---------- modelli delle lettere ---------- */
@@ -11145,6 +11149,7 @@ async function iaApri(){let r;try{r=await api("ia_dati")}catch(err){strErr(err);
     <div style="background:#eef6f8;border-left:4px solid #0f4c5c;padding:8px 12px;margin:10px 0"><b>Come funziona nel programma</b><ul style="margin:6px 0">
       <li>L'intelligenza artificiale (Claude di Anthropic) <b>non lavora mai da sola</b>: parte solo quando un utente preme il pulsante 🤖 in uno dei punti elencati qui sotto. Non ci sono chiamate automatiche, pianificate o in background.</li>
       <li>Si usa <b>solo nei punti programmati</b> uno per uno (tabella sotto): ogni altro punto del programma non può chiamarla. Ogni punto si può spegnere.</li>
+      <li><b>Non inventa nulla</b>: in ogni richiesta il programma scrive la regola di usare solo i dati forniti e le pagine trovate, e controlla ogni risposta (numeri e date che non stanno nei dati, fonti non trovate, articoli che non esistono, prezzi senza pagina) prima di mostrarla. Quello che non supera il controllo viene tolto o segnalato in rosso.</li>
       <li>Propone bozze e pareri: <b>decide e firma sempre una persona</b>. Il testo proposto si può correggere prima di salvarlo.</li>
       <li>I dati personali sono ridotti al minimo: nomi, codice fiscale e indirizzi non si inviano (il lavoratore diventa [LAVORATORE]). Con l'API di Anthropic i dati non sono usati per addestrare i modelli.</li>
       <li>Ogni chiamata è registrata (chi, quando, dove, costo) e c'è un limite di spesa mensile oltre il quale i pulsanti si fermano.</li></ul></div>
@@ -11174,7 +11179,7 @@ const iaAttivo=p=>!!(S.iaInfo&&S.iaInfo[p]&&S.iaInfo[p].attivo);
 function iaBox(p){const x=(S.iaInfo||{})[p];if(!x)return "";
   return `<details class="iainfo" style="margin:6px 0;background:#f3f8fa;border:1px solid #cfe0e6;border-radius:6px;padding:4px 10px;font-size:13px"><summary style="cursor:pointer;color:#0f4c5c"><b>ⓘ Come funziona il pulsante 🤖</b> <span class="note">${x.attivo?"":"(spento: lo accende l'amministratore)"}</span></summary>
     <p style="margin:6px 0"><b>Cosa fa.</b> ${esc(x.cosa)}</p><p style="margin:6px 0"><b>Come funziona.</b> ${esc(x.come)}</p><p style="margin:6px 0"><b>Dati inviati.</b> ${esc(x.dati)}</p>
-    <p class="note" style="margin:6px 0">Si attiva solo quando premi il pulsante · propone e non decide: niente si salva senza il tuo clic · ${esc(x.modello)}${x.web?" con ricerca sul web":""} · costo indicativo ${esc(x.costo)} a uso · ogni uso è registrato (procedura PR-19).</p></details>`}
+    <p class="note" style="margin:6px 0">Non inventa: lavora solo sui dati e sulle pagine trovate e il programma controlla la risposta · si attiva solo quando premi il pulsante · propone e non decide: niente si salva senza il tuo clic · ${esc(x.modello)}${x.web?" con ricerca sul web":""} · costo indicativo ${esc(x.costo)} a uso · ogni uso è registrato (procedura PR-19).</p></details>`}
 
 /* ---- trova l'articolo (riga della RdA) ---- */
 function trDlg(h){let d=$("trDlg");if(!d){d=document.createElement("dialog");d.id="trDlg";d.className="evdlg";d.style.width="min(900px,97vw)";d.style.maxWidth="none";document.body.appendChild(d);d.addEventListener("click",trClick)}d.innerHTML=h;if(!d.open)d.showModal();return d}
@@ -11193,7 +11198,7 @@ function trDisegna(){const T=S.tr,I=T.ia,on=iaAttivo("art_trova"),pr={alta:"ok",
       ${I.proposte.map(a=>trArt(a,`<br><span class="pill ${pr[a.probabilita]}">${esc(a.probabilita)}</span> ${esc(a.motivo)}`)).join("")||`<p>${esc(I.messaggio||"Nessun articolo dell'anagrafica sembra quello giusto.")}</p>`}
       ${I.domande.map((q,n)=>`<p style="margin:8px 0 4px"><b>${esc(q.testo)}</b></p><div style="display:flex;gap:4px;flex-wrap:wrap">${q.opzioni.map(o=>`<button class="btn small" type="button" data-trq="${n}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`).join("")}
       ${I.altri&&I.altri.length?`<details style="margin-top:6px"><summary class="note">Altri articoli simili trovati dal programma</summary>${I.altri.map(a=>trArt(a)).join("")}</details>`:""}
-      <div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="btn small" type="button" data-trnessuno="1">Nessuno va bene: tengo la mia descrizione${I.descrizione?" (proposta: "+esc(I.descrizione)+")":""}</button></div></div>`
+      ${I.scartato?`<p class="note" style="color:#9b2c2c">⚠ ${esc(I.scartato)}</p>`:""}<div class="actions" style="justify-content:flex-start;margin-top:6px"><button class="btn small" type="button" data-trnessuno="1">Nessuno va bene: tengo la mia descrizione${I.descrizione?" (proposta: "+esc(I.descrizione)+")":""}</button></div></div>`
     :T.risultati?`<h3 style="margin:8px 0 4px">Trovati dal programma</h3>${T.risultati.map(a=>trArt(a)).join("")||'<p class="note">Nessun articolo trovato con queste parole.</p>'}
       <div class="actions" style="justify-content:flex-start"><button class="btn small" type="button" data-trnessuno="1">Nessuno va bene: tengo la mia descrizione</button></div>`:""}`);
   const f=$("trFoto");if(f)f.onchange=async()=>{if(!f.files[0])return;T.testo=$("trTesto").value;T.foto=await riduciImg(f.files[0]);trDisegna()}}
@@ -11226,10 +11231,55 @@ function arDopHtml(E){const r=E._ia;if(!r)return "";const tp=TIPI_ART().find(t=>
     ${r.descrizione&&r.descrizione!==E.descrizione?`<p style="margin:6px 0">Descrizione secondo la regola: <b>${esc(r.descrizione)}</b> <button class="btn small" type="button" data-aruso="descrizione">Usa</button></p>`:""}
     ${r.um&&r.um!==E.um?`<p style="margin:6px 0">Unità di misura: <b>${esc(r.um)}</b> <button class="btn small" type="button" data-aruso="um">Usa</button></p>`:""}
     ${tp&&tp.id!==+E.tipoId?`<p style="margin:6px 0">Tipologia: <b>${esc(tp.nome)}</b> <button class="btn small" type="button" data-aruso="tipo">Usa</button></p>`:""}
-    ${r.note?`<p class="note">${esc(r.note)}</p>`:""}</div>`}
+    ${r.scartato?`<p class="note" style="color:#9b2c2c">⚠ ${esc(r.scartato)}</p>`:""}${r.note?`<p class="note">${esc(r.note)}</p>`:""}</div>`}
 $("artBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.arEd)return;const E=S.arEd,ds=b.dataset;
   if(ds.ardop){await iaInfoCarica();arDoppioni(b);return}
   if(ds.aruso){arLeggi();const r=E._ia;if(ds.aruso==="descrizione")E.descrizione=r.descrizione;if(ds.aruso==="um")E.um=r.um;if(ds.aruso==="tipo"){const tp=TIPI_ART().find(t=>t.codice===r.tipo);if(tp){E.tipoId=tp.id;E.movimenta=tp.movimenta}}renderArtEd();return}
   if(ds.arapri){if(!(await ask("Aprire l'articolo esistente? Quello che hai scritto qui non viene salvato.","Apri")))return;
     try{await api("ia_scelta",{chiamataId:E._ia.chiamataId,scelta:"aperto l'articolo esistente "+ds.arapri})}catch(err){}
     const a=S.an.articoli.find(x=>x.id===+ds.arapri);if(a){S.arEd=clone(a);renderArt();scrollTo(0,0)}}});
+
+/* ================= v238: dove dormire (nostre soluzioni, link con i prezzi veri, IA su pulsante) ================= */
+async function algCercaCarica(){const G=S.alg,C=G.cerca;await iaInfoCarica();
+  const q=new URLSearchParams({id:G.rich.id,camereTipo:C.camereTipo,camere:C.camere||0,...(C.cfg||{})});
+  try{C.dati=await api("al_soluzioni",undefined,"&"+q.toString());C.cfg=C.dati.ricerca.cfg;if(!C.camere)C.camere=C.dati.ricerca.camere}catch(err){toast(err.message,7000)}algRender()}
+function algCercaLeggi(){const C=S.alg.cerca;if(!$("alcT"))return;C.camereTipo=$("alcT").value;C.camere=+$("alcN").value||0;C.cfg={kmMax:+$("alcKm").value||25,prezzoMax:+String($("alcPz").value).replace(",",".")||0,parcheggio:$("alcP").checked?1:0,tardi:$("alcL").checked?1:0,colazione:$("alcC").checked?1:0}}
+function algCerca(){const G=S.alg,C=G.cerca,X=C.dati,I=C.ia;if(!X)return `<p class="note">Caricamento…</p>`;const Rr=X.ricerca,cf=C.cfg||Rr.cfg,eur=v=>v==null?"—":nf.format(v)+" €";
+  const sel=(v,o)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?"selected":""}>${esc(l)}</option>`).join("");
+  const pill=(t,v)=>`<span class="pill ${v==="si"?"ok":v==="no"?"bad":""}">${esc(t)}: ${esc(v)}</span>`;
+  const top=I?I.strutture.filter(s=>s.costo!=null).slice(0,3):[];
+  return `<div class="card" style="max-width:1100px;margin:10px 0;padding:12px;border:1px solid var(--line)"><div class="rowflex"><h4 style="margin:0">🔎 Dove dormire</h4><button class="btn small" type="button" id="alcChiudi">Chiudi</button></div>
+   <p class="note">${Rr.persone} persone · ${Rr.notti} notti (${algD(Rr.dal)} → ${algD(Rr.al)}) · ${Rr.coord?`punto ${Rr.coord[0]}, ${Rr.coord[1]} (${Rr.coord[2]==="richiesta"?"scritto nella richiesta":"del cantiere"})`:"senza coordinate: si usa il testo della zona"}</p>
+   <div class="frm" style="grid-template-columns:repeat(6,1fr);gap:6px 10px"><label>Camere<select id="alcT" data-nosearch="1">${sel(C.camereTipo,X.camereTipi)}</select></label><label>Numero di camere<input id="alcN" type="number" min="1" max="${Rr.persone}" value="${C.camere||Rr.camere}"></label>
+     <label>Distanza massima (km)<input id="alcKm" type="number" min="1" max="200" value="${cf.kmMax}"></label><label>Prezzo massimo a persona per notte (€)<input id="alcPz" inputmode="decimal" value="${cf.prezzoMax}"></label>
+     <label class="chk" style="grid-column:span 2;flex-direction:column;align-items:flex-start;gap:2px"><span><input type="checkbox" id="alcP" ${cf.parcheggio?"checked":""}> parcheggio per furgoni e mezzi</span><span><input type="checkbox" id="alcL" ${cf.tardi?"checked":""}> arrivo dopo le 22 / check-in 24 ore</span><span><input type="checkbox" id="alcC" ${cf.colazione?"checked":""}> colazione presto</span></label></div>
+   <div class="actions" style="justify-content:flex-start;gap:6px"><button class="btn small" type="button" id="alcAgg">Aggiorna</button><button class="btn small" type="button" id="alcPred">Salva come predefiniti</button></div>
+   <h4 style="margin:10px 0 4px">Prezzi veri del giorno</h4><p class="note">Link preparati dal programma con zona, date, persone e camere: si aprono in un'altra scheda.</p>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${X.link.map(l=>`<a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener">↗ ${esc(l.nome)}</a>`).join("")}</div>
+   <h4 style="margin:10px 0 4px">Le nostre soluzioni</h4><table class="list"><thead><tr><th></th><th>Dove</th><th class="num">Km</th><th>Note</th><th class="num">Costo stimato</th><th></th></tr></thead><tbody>
+   ${X.soluzioni.map((s,n)=>s.km==null&&s.tipo==="alloggio"?"":`<tr><td>${s.tipo==="alloggio"?"🏠":"🏨"}</td><td><b>${esc(s.nome)}</b><br><span class="note">${esc(s.indirizzo||"")}${s.telefono?" · ☎ "+esc(s.telefono):""}</span></td><td class="num">${s.km??"?"}</td>
+     <td>${esc(s.nota)}${s.oltre?' <span class="pill bad">oltre il prezzo massimo</span>':""}</td><td class="num">${s.tipo==="alloggio"?"aziendale":eur(s.costo)}</td>
+     <td style="white-space:nowrap">${s.mappa?`<a class="btn small" href="${esc(s.mappa)}" target="_blank" rel="noopener">Mappa</a> `:""}<button class="btn small primary" type="button" data-alcusa="n${n}">Usa</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">Nessun alloggio aziendale libero né struttura già usata entro la distanza.</td></tr>'}</tbody></table>
+   ${X.soluzioni.some(s=>s.km==null&&s.tipo==="alloggio")?`<details style="margin:4px 0"><summary class="note">Alloggi aziendali senza coordinate (distanza sconosciuta): ${X.soluzioni.filter(s=>s.km==null&&s.tipo==="alloggio").length} — aggiungi latitudine e longitudine nella scheda dell'alloggio</summary>
+     ${X.soluzioni.map((s,n)=>s.km==null&&s.tipo==="alloggio"?`<div class="rowflex" style="border-bottom:1px solid #eee;padding:3px 0"><span>🏠 <b>${esc(s.nome)}</b> <span class="note">${esc(s.nota)}</span></span><button class="btn small" type="button" data-alcusa="n${n}">Usa</button></div>`:"").join("")}</details>`:""}
+   ${iaAttivo("al_pernotti")?`<div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn small primary" type="button" id="alcIa">🤖 Cerca altre strutture in zona</button></div>`:""}${iaBox("al_pernotti")}
+   ${I?`<div style="background:#fffbea;border:1px solid #f0d98c;border-radius:6px;padding:8px;margin:8px 0"><b>🤖 Strutture trovate sul web</b> <span class="note">(prezzi indicativi dalle pagine trovate: confermali con la struttura o con i link sopra prima di prenotare)</span>
+     ${I.tolte?`<p class="note" style="color:#9b2c2c">⚠ Il programma ha tolto ${I.tolte} strutture proposte senza una pagina trovata davvero.</p>`:""}
+     ${top.length?`<p style="margin:6px 0"><b>Le ${top.length===1?"più economica":top.length+" più economiche"} con un prezzo trovato</b>${top.length<3?` <span class="note">(prezzo trovato solo per ${top.length}: per le altre confronta con Booking)</span>`:""}</p>`:'<p class="note">Nessun prezzo trovato nelle pagine: confronta con i link sopra.</p>'}
+     ${I.strutture.map((s,n)=>`<div style="border:1px solid #e2d4a0;border-radius:6px;padding:6px 8px;margin:4px 0;background:${top.includes(s)?"#fff":"#fffdf5"}"><div class="rowflex"><div><b>${top.includes(s)?"⭐ ":""}${esc(s.nome)}</b> <span class="note">${esc(s.comune)}${s.indirizzo?" · "+esc(s.indirizzo):""}${s.telefono?" · ☎ "+esc(s.telefono):""}</span></div>
+       <div style="white-space:nowrap"><a class="btn small" href="${esc(s.sito)}" target="_blank" rel="noopener">Sito</a> <a class="btn small" href="${esc(s.mappa)}" target="_blank" rel="noopener">Mappa</a> ${s.fornitoreId?`<button class="btn small primary" type="button" data-alcusa="i${n}">Usa</button>`:`<span class="note" title="Per prenotarla va creata come fornitore di tipo struttura ricettiva">non in anagrafica</span>`}</div></div>
+       <div>${s.prezzo!=null?`<b>${nf.format(s.prezzo)} € a ${s.prezzoPer}</b> <span class="note">${esc(s.prezzoNota)} · <a href="${esc(s.fontePrezzo)}" target="_blank" rel="noopener">da dove</a></span> → stimati <b>${eur(s.costo)}</b>${s.oltre?' <span class="pill bad">oltre il prezzo massimo</span>':""}`:'<span class="note">prezzo non trovato nelle pagine</span>'}</div>
+       <div style="margin-top:3px">${pill("parcheggio",s.parcheggio)} ${pill("arrivo tardi",s.arrivoTardi)} ${pill("colazione presto",s.colazionePresto)}</div></div>`).join("")||'<p>Nessuna struttura trovata con pagine verificabili.</p>'}
+     ${I.note?`<p class="note">${esc(I.note)}</p>`:""}</div>`:""}</div>`}
+$("algBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.alg)return;const G=S.alg,C=G.cerca;
+  if(b.id==="algCerca"){G.cerca={camereTipo:"doppie",camere:0,cfg:null,dati:null,ia:null};algRender();algCercaCarica();return}
+  if(!C)return;
+  if(b.id==="alcChiudi"){G.cerca=null;algRender();return}
+  if(b.id==="alcAgg"){algCercaLeggi();C.ia=null;algCercaCarica();return}
+  if(b.id==="alcPred"){algCercaLeggi();try{await api("al_ricerca_cfg_salva",C.cfg);toast("Salvati come predefiniti")}catch(err){toast(err.message,7000)}return}
+  if(b.id==="alcIa"){algCercaLeggi();b.disabled=true;b.textContent="🤖 Sto cercando sul web (anche 1–2 minuti)…";
+    try{C.ia=await api("al_ia_cerca",{id:G.rich.id,camereTipo:C.camereTipo,camere:C.camere,...C.cfg});toast(`Ricerca fatta (${C.ia.costo.toFixed(2).replace(".",",")} USD)`)}catch(err){toast(err.message,8000)}algRender();return}
+  if(b.dataset.alcusa){const k=b.dataset.alcusa,ia=k[0]==="i",s=ia?C.ia.strutture[+k.slice(1)]:C.dati.soluzioni[+k.slice(1)];
+    if(ia)try{await api("ia_scelta",{chiamataId:C.ia.chiamataId,scelta:"usata la struttura "+s.nome})}catch(err){}
+    G.pr=s.tipo==="alloggio"?{tipo:"alloggio",alloggioId:s.id}:{tipo:"hotel",fornitoreId:ia?s.fornitoreId:s.id,prezzo:ia?(s.prezzoPer==="persona"?s.prezzo:null):s.prezzo};
+    algRender();toast(ia&&s.prezzoPer!=="persona"?"Struttura scelta: il prezzo trovato è a camera, scrivi quello a persona confermato dalla struttura":"Struttura scelta: controlla e conferma la prenotazione");return}});

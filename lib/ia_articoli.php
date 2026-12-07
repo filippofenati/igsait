@@ -141,19 +141,22 @@ Scrivi in italiano semplice, senza termini tecnici del programma.\n\n" . art_reg
     $o = ia_json($r['testo']); if (!$o) errore('L\'intelligenza artificiale non ha risposto in modo leggibile: riprova o scegli dall\'elenco.');
     $Cid = array_column($C, null, 'id'); $P = []; $D = [];
     foreach (array_slice((array)($o['proposte'] ?? []), 0, 5) as $p) { $id = (int)($p['id'] ?? 0); if (!isset($Cid[$id]) || isset($P[$id])) continue;   // solo articoli veri dell'elenco
-        $P[$id] = $Cid[$id] + ['motivo' => mb_substr((string)($p['motivo'] ?? ''), 0, 300), 'probabilita' => in_array($p['probabilita'] ?? '', ['alta', 'media', 'bassa'], true) ? $p['probabilita'] : 'media']; }
+        $mot = mb_substr((string)($p['motivo'] ?? ''), 0, 300); if (ia_non_nei_dati($mot, $msg . ' ' . $Cid[$id]['descrizione'], [])) $mot = 'Motivo non mostrato: citava dati che non sono nella richiesta né nell\'articolo.';   // contro le invenzioni
+        $P[$id] = $Cid[$id] + ['motivo' => $mot, 'probabilita' => in_array($p['probabilita'] ?? '', ['alta', 'media', 'bassa'], true) ? $p['probabilita'] : 'media']; }
     foreach (array_slice((array)($o['domande'] ?? []), 0, 2) as $q) { $op = array_values(array_filter(array_map(fn($x) => mb_substr(trim((string)$x), 0, 60), (array)($q['opzioni'] ?? []))));
         if (trim((string)($q['testo'] ?? '')) !== '' && count($op) >= 2) $D[] = ['testo' => mb_substr((string)$q['testo'], 0, 200), 'opzioni' => array_slice($op, 0, 5)]; }
+    $desc = mb_substr((string)($o['descrizione'] ?? ''), 0, 200); $aggiunte = $desc !== '' ? ia_parole_aggiunte($desc, $msg) : [];
+    if ($aggiunte) $desc = '';   // descrizione proposta con parole non dette dall'utente: scartata (PR-19)
     $altri = array_slice(array_values(array_filter($C, fn($a) => !isset($P[$a['id']]))), 0, 8);   // per scegliere a mano se le proposte non vanno
     return ['proposte' => array_values($P), 'domande' => count($risposte) >= 2 ? [] : $D, 'nessuno' => $P ? 0 : 1, 'letto' => $letto,
-        'descrizione' => mb_substr((string)($o['descrizione'] ?? ''), 0, 200), 'altri' => $altri,
+        'descrizione' => $desc, 'scartato' => $aggiunte ? 'La descrizione proposta conteneva parole che non hai scritto (' . implode(', ', $aggiunte) . '): non la mostro.' : '', 'altri' => $altri,
         'chiamataId' => (int)$r['uso']['id'], 'costo' => $r['uso']['costo']];
 }
 
 /* ---------------- IA: doppioni alla creazione dell'articolo (pulsante) ---------------- */
 function art_ia_doppioni(array $u, int $az, array $in): array
 {
-    $desc = trim((string)($in['descrizione'] ?? '')); if (mb_strlen($desc) < 3) errore('Scrivi prima la descrizione dell\'articolo.');
+    $desc = trim((string)($in['descrizione'] ?? '')); if (mb_strlen($desc) < 3) errore('Scrivi prima la descrizione dell\'articolo.'); $desc_in = $desc;
     $cod = trim((string)($in['codice'] ?? '')); $fc = implode(' ', array_map(fn($f) => trim(($f['codice'] ?? '') . ' ' . ($f['descrizione'] ?? '')), (array)($in['fornitori'] ?? [])));
     $id = (int)($in['id'] ?? 0); $C = art_candidati($az, "$desc $cod $fc", 30, $id ? [$id => 1] : []);
     $tipi = db()->query("SELECT codice, nome FROM articoli_tipi WHERE azienda_id = $az AND attivo = 1 ORDER BY ordine")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -168,9 +171,11 @@ Rispondi SOLO con JSON: {\"giudizi\": [{\"id\": numero, \"esito\": \"stesso|vari
     $o = ia_json($r['testo']); if (!$o) errore('L\'intelligenza artificiale non ha risposto in modo leggibile: riprova.');
     $Cid = array_column($C, null, 'id'); $G = [];
     foreach ((array)($o['giudizi'] ?? []) as $g) { $gid = (int)($g['id'] ?? 0); if (!isset($Cid[$gid]) || !in_array($g['esito'] ?? '', ['stesso', 'variante'], true)) continue;
-        $G[] = $Cid[$gid] + ['esito' => $g['esito'], 'motivo' => mb_substr((string)($g['motivo'] ?? ''), 0, 300)]; }
+        $mot = mb_substr((string)($g['motivo'] ?? ''), 0, 300); if (ia_non_nei_dati($mot, $msg, [])) $mot = 'Motivo non mostrato: citava dati che non sono negli articoli.';
+        $G[] = $Cid[$gid] + ['esito' => $g['esito'], 'motivo' => $mot]; }
     usort($G, fn($a, $b) => ($a['esito'] === 'stesso' ? 0 : 1) <=> ($b['esito'] === 'stesso' ? 0 : 1));
-    return ['giudizi' => $G, 'simili' => count($C), 'descrizione' => mb_substr((string)($o['descrizione'] ?? ''), 0, 200), 'um' => in_array($o['um'] ?? '', ART_UM, true) ? $o['um'] : '',
+    $desc = mb_substr((string)($o['descrizione'] ?? ''), 0, 200); $agg = $desc !== '' ? ia_parole_aggiunte($desc, "$desc_in $cod $fc " . ($in['um'] ?? '')) : [];
+    return ['giudizi' => $G, 'simili' => count($C), 'descrizione' => $agg ? '' : $desc, 'scartato' => $agg ? 'La descrizione proposta aggiungeva dati che non hai scritto (' . implode(', ', $agg) . '): non la mostro.' : '', 'um' => in_array($o['um'] ?? '', ART_UM, true) ? $o['um'] : '',
         'tipo' => isset($tipi[$o['tipo'] ?? '']) ? $o['tipo'] : '', 'note' => mb_substr((string)($o['note'] ?? ''), 0, 500), 'chiamataId' => (int)$r['uso']['id'], 'costo' => $r['uso']['costo']];
 }
 /** Foto caricata (gestionale o app): [mime, base64], ridotta lato client; massimo 5 MB. */

@@ -2,6 +2,30 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v238 — 07/12/2026 — L'IA non inventa nulla (regola e controlli), dove dormire per i pernotti
+
+- **Principio fondamentale in PR-19, senza eccezioni: l'IA non inventa nulla.**
+  - **Regola in ogni richiesta.** Il programma scrive in testa a *ogni* richiesta all'IA, in tutti i punti, la regola di usare solo i dati forniti e le pagine trovate e di dichiarare quello che manca. La regola non si può togliere dalle impostazioni.
+  - **Controlli prima di mostrare la risposta:**
+    - contestazioni e provvedimenti: ogni data, ora o numero che non sta nei dati della pratica è segnalato in rosso; le fonti non trovate dalla ricerca sono tolte, non più «da verificare»; i controlli finiscono anche nel parere salvato con la lettera;
+    - CCNL: restano solo i valori e le infrazioni con le parole esatte del contratto, mostrate accanto;
+    - articoli: solo articoli esistenti; descrizioni proposte con parole che l'utente non ha scritto sono scartate; motivi con dati non presenti non sono mostrati;
+    - pernotti: vedi sotto.
+  - **La decisione resta umana.** Nessun controllo automatico può escludere ogni errore di un modello linguistico, quindi nessuna proposta diventa un dato senza la lettura e il clic di una persona.
+- **Dove dormire** (Pernotti → richiesta autorizzata → «🔎 Cerca dove dormire», solo gestionale):
+  - **Richiesta:** latitudine e longitudine del punto (nuovi campi, facoltativi); se mancano si usano quelle del cantiere.
+  - **Camere:** tutte singole, doppie dove possibile o fino a 3 per camera; il numero di camere è modificabile.
+  - **Requisiti modificabili:** parcheggio per furgoni, arrivo tardi, colazione presto, distanza massima, prezzo massimo a persona per notte. Si salvano come predefiniti.
+  - **Le nostre soluzioni, senza IA:**
+    - alloggi aziendali con posti liberi in tutte le notti;
+    - strutture già usate, con il prezzo medio pagato davvero nelle ultime prenotazioni e il costo stimato.
+    Gli alloggi aziendali oggi non hanno le coordinate: compaiono a parte con la distanza sconosciuta.
+  - **Link con i prezzi veri del giorno:** Booking (zona, date, persone, camere, ordinato per prezzo), Google Hotel e la mappa.
+  - **🤖 Cerca altre strutture in zona**, con la ricerca web: il programma tiene solo le strutture che vengono da una pagina trovata davvero, il prezzo solo con la pagina da cui viene (indicativo, da confermare), indirizzo e telefono solo se si leggono nelle pagine. Mette in evidenza le 3 più economiche con un prezzo trovato e dice quante ne ha tolte.
+  - **«Usa»** apre la prenotazione già compilata: struttura e, per le nostre, il prezzo. Le strutture trovate sul web che non sono tra i fornitori vanno create in anagrafica.
+- Corretto un errore nei messaggi delle impostazioni delle visite: il nome del campo non compariva.
+- La pagina del gestionale carica di nuovo il programma aggiornato: il numero di versione dello script era rimasto fermo alla v236.
+
 ## v237 — 07/12/2026 — Ricerca degli articoli con l'IA, doppioni, riquadri «come funziona», politica IA (PR-19), RdA dall'app (1.17.0)
 
 - **Trova l'articolo nelle richieste d'acquisto** (gestionale e app): accanto a ogni riga c'è 🔎. Si scrive cosa serve come lo si dice in cantiere («disco per tagliare inox da 230»).

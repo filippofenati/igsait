@@ -169,6 +169,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - allegati `cd_richiesta`, `cd_pratica`.
   Archivio storico importato una volta (`impostazioni.cd_import_storico`): i file già nelle schede del personale non si duplicano.
 - v153 (`art_ia_tabelle`, lib/ia_articoli.php): `art_sinonimi` (azienda, testo normalizzato, articolo, volte, ultimo uso: parole imparate solo dalle scelte degli utenti, FK con cancellazione a cascata verso gli articoli); `ia_chiamate.scelta` (cosa ha scelto l'utente dopo la proposta).
+- v154 (`al_ia_tabelle`, lib/ia_pernotti.php): `md_teste.lat`, `md_teste.lon` (punto della zona scritto dall'utente nelle richieste di pernotto; tutte e due o nessuna, CHECK sui valori). Le proposte di strutture non si salvano: resta la chiamata in `ia_chiamate`.
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

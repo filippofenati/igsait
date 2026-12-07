@@ -15,7 +15,7 @@ if (!defined('PREVISTO')) exit;
 const IA_PUNTI = [
     'cd_contestazione' => ['nome' => 'Bozza della contestazione disciplinare', 'dove' => 'Personale → Contestazioni disciplinari → pratica → «Contestazione» → «🤖 Prepara la bozza con l\'IA»',
         'cosa' => 'Scrive la bozza dei fatti contestati e delle norme violate e, a parte, un parere sintetico con le fonti (norme, CCNL, giurisprudenza con il link).',
-        'come' => 'Il programma prepara i dati della pratica senza nomi e li manda a Claude, che cerca norme e sentenze sul web e risponde con una bozza. La bozza compare nei campi del testo: la controlli, la correggi e solo tu decidi se comporre la lettera. Le fonti che non risultano dalla ricerca sono segnate «da verificare».',
+        'come' => 'Il programma prepara i dati della pratica senza nomi e li manda a Claude, che cerca norme e sentenze sul web e risponde con una bozza. La bozza compare nei campi del testo: la controlli, la correggi e solo tu decidi se comporre la lettera. Il programma toglie le fonti che non risultano dalle pagine trovate e segnala in rosso ogni data, ora o numero che non sta nei dati della pratica.',
         'dati' => 'Fatto, data, luogo, chat della pratica, infrazioni del CCNL scelto, precedenti degli ultimi 2 anni, due lettere aziendali come esempio di stile (solo il corpo). Il lavoratore diventa [LAVORATORE]; i nomi dei dipendenti e di chi ha fatto la richiesta sono sostituiti, dei testimoni si invia solo il numero. Nomi di persone esterne scritti nel fatto restano: meglio non scriverli.',
         'web' => 1, 'modello' => 'opus', 'costo' => '0,20–0,40 USD'],
     'cd_provvedimento' => ['nome' => 'Bozza del provvedimento disciplinare', 'dove' => 'Personale → Contestazioni disciplinari → pratica → «Provvedimento» → «🤖 Prepara la bozza con l\'IA»',
@@ -25,8 +25,13 @@ const IA_PUNTI = [
         'web' => 1, 'modello' => 'opus', 'costo' => '0,20–0,40 USD'],
     'cd_ccnl' => ['nome' => 'Codice disciplinare dal testo del CCNL', 'dove' => 'Personale → Contestazioni disciplinari → Codici disciplinari dei CCNL → CCNL → «🤖 Proponi dal testo del CCNL»',
         'cosa' => 'Legge il PDF del CCNL e propone termini (giustificazioni, provvedimento), sanzioni massime e tabella delle infrazioni con gli articoli.',
-        'come' => 'Il PDF del CCNL caricato in Tabelle → CCNL va a Claude, che estrae le regole disciplinari. La proposta riempie i campi a video ma non si salva: la confronti con il testo del CCNL e premi «Salva» tu.',
+        'come' => 'Il PDF del CCNL caricato in Tabelle → CCNL va a Claude, che estrae le regole disciplinari. Ogni valore e ogni infrazione devono avere le parole esatte del CCNL da cui vengono: quello che non le ha viene tolto. La proposta riempie i campi a video ma non si salva: la confronti con il testo del CCNL e premi «Salva» tu.',
         'dati' => 'Il PDF del CCNL (documento pubblico). Nessun dato di persone.', 'web' => 0, 'modello' => 'opus', 'costo' => '0,50–1,50 USD'],
+    'al_pernotti' => ['nome' => 'Altre strutture dove dormire', 'dove' => 'Pernotti → richiesta autorizzata → «🔎 Cerca dove dormire» → «🤖 Cerca altre strutture in zona»',
+        'cosa' => 'Cerca sul web hotel, B&B e affittacamere vicini alla zona della richiesta, oltre a quelli che usiamo già, e mette prima i più economici tra quelli con un prezzo trovato.',
+        'come' => 'Prima il programma mostra le nostre soluzioni (alloggi aziendali liberi, strutture già usate con il prezzo pagato) e i link a Booking e Google già impostati su zona, date, persone e camere, dove si vedono i prezzi veri del giorno. Il pulsante 🤖 aggiunge strutture trovate sul web: il programma tiene solo quelle che vengono da pagine trovate davvero, mostra un prezzo solo con la pagina da cui viene (indicativo: va confermato) e indirizzo e telefono solo se si leggono nelle pagine. Le proposte non si salvano; prenoti tu.',
+        'dati' => 'Zona, coordinate, date, numero di persone e di camere, requisiti (parcheggio, arrivo tardi, colazione), distanza e prezzo massimi, nomi delle strutture che usiamo già. Nessun nome di persone.',
+        'web' => 1, 'modello' => 'sonnet', 'costo' => '0,05–0,15 USD'],
     'art_trova' => ['nome' => 'Trovare l\'articolo giusto', 'dove' => 'Richiesta d\'acquisto (gestionale e app) → riga → «🤖 Aiutami a trovarlo»',
         'cosa' => 'Dalla descrizione scritta come la diresti in cantiere (e dalla foto dell\'etichetta o del pezzo, se la fai) propone gli articoli dell\'anagrafica più probabili, con il motivo, e fa al massimo due domande per capire quale serve.',
         'come' => 'Prima il programma cerca da solo nell\'anagrafica (descrizioni, codici, codici dei fornitori, parole già usate da voi). Poi manda a Claude solo i candidati più vicini, che li mette in ordine e spiega perché. Scegli tu l\'articolo con un clic; se nessuno va bene la riga resta con la tua descrizione e l\'articolo lo crea l\'ufficio acquisti. Quando scegli, il programma ricorda le parole che hai usato: la volta dopo lo trova da solo, senza IA.',
@@ -38,6 +43,10 @@ const IA_PUNTI = [
         'dati' => 'Descrizione, codice, unità di misura, tipo e codici dei fornitori dell\'articolo e degli articoli simili. Nessun dato di persone.',
         'web' => 0, 'modello' => 'sonnet', 'costo' => '0,01–0,03 USD'],
 ];
+/** Regola che il programma mette in testa a OGNI richiesta all'IA, in ogni punto (politica PR-19: «non inventare nulla»). */
+const IA_NON_INVENTARE = "REGOLA ASSOLUTA, PRIMA DI OGNI ALTRA: NON INVENTARE NULLA. Usa solo i dati che ti sono forniti in questo messaggio e, se hai la ricerca web, solo quello che trovi davvero nelle pagine che leggi. Non aggiungere fatti, persone, date, orari, luoghi, numeri, misure, prezzi, codici, marche, articoli di legge o di contratto, sentenze o fonti che non siano nei dati o nelle pagine trovate. Se un'informazione serve ma manca, non supporla: scrivi che manca (nel campo previsto per avvertenze o note). Se non sei sicuro, dillo. È meglio una risposta incompleta che una risposta inventata.";
+/** Riferimenti di legge che il programma stesso usa nei modelli delle lettere (non contano come aggiunte dell'IA). */
+const IA_RIF_NOTI = ['300/1970', '300', '1970', '7', '4', '2104', '2105', '2106', '2119', '604/1966', '604', '1966', '2016/679', '20'];
 const IA_MODELLI = ['opus' => 'claude-opus-5-5', 'sonnet' => 'claude-sonnet-5-5', 'haiku' => 'claude-haiku-5-5'];
 /** Prezzi di listino (USD per milione di token: ingresso, uscita) per famiglia di modello; ricerca web 10 USD ogni 1.000 ricerche. */
 const IA_PREZZI_BASE = ['opus' => [4, 20], 'sonnet' => [2, 10], 'haiku' => [0.1, 0.5], 'ricerca' => 0.01];
@@ -94,9 +103,9 @@ function ia_chiama(array $u, ?int $az, string $punto, string $rif, string $syste
     if (ia_speso_mese() >= $C['limiteMese']) errore('Raggiunto il limite di spesa del mese per l\'intelligenza artificiale (' . $C['limiteMese'] . ' USD): l\'amministratore può alzarlo.');
     $k = posta_decifra(impostazione('ia_chiave', ''));
     $modello = $C['modelli'][$punto];
-    $body = ['model' => $modello, 'max_tokens' => $maxTok, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $contenuto]]];
+    $body = ['model' => $modello, 'max_tokens' => $maxTok, 'system' => IA_NON_INVENTARE . "\n\n" . $system, 'messages' => [['role' => 'user', 'content' => $contenuto]]];
     if ($web) $body['tools'] = [['type' => 'web_search_20250305', 'name' => 'web_search', 'max_uses' => 6, 'user_location' => ['type' => 'approximate', 'country' => 'IT', 'timezone' => 'Europe/Rome']]];
-    @set_time_limit(300); $t0 = microtime(true); $in = 0; $out = 0; $ric = 0; $testo = ''; $fonti = []; $err = '';
+    @set_time_limit(300); $t0 = microtime(true); $in = 0; $out = 0; $ric = 0; $testo = ''; $fonti = []; $citati = ''; $err = '';
     for ($giro = 0; $giro < 4; $giro++) {   // con la ricerca web la risposta può arrivare a pezzi (pause_turn): si continua
         $ch = curl_init('https://api.anthropic.com/v1/messages');
         curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 240, CURLOPT_CONNECTTIMEOUT => 15,
@@ -106,7 +115,7 @@ function ia_chiama(array $u, ?int $az, string $punto, string $rif, string $syste
         if ($r === false || $code !== 200 || !is_array($j)) { $err = $ce ?: ('HTTP ' . $code . ': ' . mb_substr((string)($j['error']['message'] ?? $r), 0, 180)); break; }
         $in += (int)($j['usage']['input_tokens'] ?? 0); $out += (int)($j['usage']['output_tokens'] ?? 0); $ric += (int)($j['usage']['server_tool_use']['web_search_requests'] ?? 0);
         foreach ($j['content'] ?? [] as $b) {
-            if (($b['type'] ?? '') === 'text') { $testo .= $b['text']; foreach ($b['citations'] ?? [] as $c) if (!empty($c['url'])) $fonti[$c['url']] = (string)($c['title'] ?? $c['url']); }
+            if (($b['type'] ?? '') === 'text') { $testo .= $b['text']; foreach ($b['citations'] ?? [] as $c) if (!empty($c['url'])) { $fonti[$c['url']] = (string)($c['title'] ?? $c['url']); $citati .= ' ' . ($c['cited_text'] ?? ''); } }
             if (($b['type'] ?? '') === 'web_search_tool_result' && is_array($b['content'] ?? null)) foreach ($b['content'] as $w) if (!empty($w['url'])) $fonti[$w['url']] = $fonti[$w['url']] ?? (string)($w['title'] ?? $w['url']);
         }
         if (($j['stop_reason'] ?? '') !== 'pause_turn') break;
@@ -117,7 +126,37 @@ function ia_chiama(array $u, ?int $az, string $punto, string $rif, string $syste
         ->execute([$az, $punto, mb_substr($rif, 0, 40), mb_substr($u['username'], 0, 60), $modello, $in, $out, $ric, $costo, (int)((microtime(true) - $t0) * 1000), $err === '' ? 'ok' : 'errore', mb_substr($err, 0, 255)]);
     $cid = (int)db()->lastInsertId();
     if ($err !== '') errore('L\'intelligenza artificiale non ha risposto: ' . $err);
-    return ['testo' => $testo, 'fonti' => array_map(fn($u, $t) => ['url' => $u, 'titolo' => $t], array_keys($fonti), $fonti), 'uso' => ['id' => $cid, 'in' => $in, 'out' => $out, 'ricerche' => $ric, 'costo' => $costo, 'modello' => $modello]];
+    return ['testo' => $testo, 'citati' => $citati, 'fonti' => array_map(fn($u, $t) => ['url' => $u, 'titolo' => $t], array_keys($fonti), $fonti), 'uso' => ['id' => $cid, 'in' => $in, 'out' => $out, 'ricerche' => $ric, 'costo' => $costo, 'modello' => $modello]];
+}
+/**
+ * Controllo del programma contro le invenzioni: numeri, date e orari presenti nella proposta dell'IA ma non nei dati che le sono stati dati.
+ * Ritorna l'elenco di quello che non si trova (da mostrare all'utente come avviso).
+ */
+function ia_non_nei_dati(string $proposta, string $dati, array $noti = IA_RIF_NOTI): array
+{
+    $mesi = ['gennaio' => 1, 'febbraio' => 2, 'marzo' => 3, 'aprile' => 4, 'maggio' => 5, 'giugno' => 6, 'luglio' => 7, 'agosto' => 8, 'settembre' => 9, 'ottobre' => 10, 'novembre' => 11, 'dicembre' => 12];
+    $norm = function (string $t) use ($mesi): array {
+        $t = mb_strtolower($t); $o = [];
+        $t = preg_replace_callback('/\b(\d{1,2})\s+(' . implode('|', array_keys($mesi)) . ')\s+(\d{4})\b/u', fn($m) => (int)$m[1] . '/' . $mesi[$m[2]] . '/' . $m[3], $t);
+        $t = preg_replace_callback('/\b(\d{4})-(\d{2})-(\d{2})\b/', fn($m) => (int)$m[3] . '/' . (int)$m[2] . '/' . $m[1], $t);
+        $t = preg_replace_callback('/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/', fn($m) => (int)$m[1] . '/' . (int)$m[2] . '/' . (strlen($m[3]) === 2 ? '20' . $m[3] : $m[3]), $t);
+        $t = preg_replace_callback('/\b(?:ore\s+)?(\d{1,2})[:.](\d{2})\b(?!\/)/', fn($m) => ((int)$m[1] <= 24 && (int)$m[2] < 60) ? (int)$m[1] . ':' . $m[2] : $m[0], $t);
+        preg_match_all('/\d+(?:[\/:,+]\d+)*/', $t, $x); foreach ($x[0] as $n) $o[$n] = 1;
+        return $o;
+    };
+    $P = $norm($proposta); $D = $norm($dati); foreach ($noti as $n) $D[$n] = 1;
+    $parti = []; foreach (array_keys($D) as $n) foreach (preg_split('/[\/:,+]/', (string)$n) as $p) $parti[$p] = 1;
+    $fuori = [];
+    foreach (array_keys($P) as $n) { $n = (string)$n; if (isset($D[$n])) continue; if (preg_match('/^\d+$/', $n) && (isset($parti[$n]) || (int)$n <= 3)) continue; $fuori[] = $n; }
+    return array_values(array_unique($fuori));
+}
+/** Parole della proposta che non stanno nei dati (per le descrizioni degli articoli: niente marche, misure o caratteristiche aggiunte). */
+function ia_parole_aggiunte(string $proposta, string $dati): array
+{
+    $tok = function (string $t): array { $t = mb_strtolower(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $t) ?: $t); $t = preg_replace('/(\d),(\d)/', '$1.$2', $t); $t = preg_replace('/(\d)x(?=\d)/', '$1 ', $t);
+        $o = []; foreach (preg_split('/[^a-z0-9.]+/', $t) as $w) { $w = trim($w, '.'); if (strlen($w) >= 2) $o[strlen($w) >= 5 ? substr($w, 0, 4) : $w] = $w; } return $o; };
+    $P = $tok($proposta); $D = $tok($dati); $ok = ['cod' => 1, 'conf' => 1, 'tg' => 1, 'mm' => 1, 'cm' => 1, 'kg' => 1, 'pz' => 1, 'per' => 1, 'con' => 1, 'da' => 1, 'di' => 1, 'in' => 1];
+    return array_values(array_filter($P, fn($w, $k) => !isset($D[$k]) && !isset($ok[$w]), ARRAY_FILTER_USE_BOTH));
 }
 function testo_ia(string $t, int $max): string { $t = trim(str_replace("\r", '', $t)); if (mb_strlen($t) > $max) errore("Testo troppo lungo (massimo $max caratteri)."); return $t; }
 /** JSON dalla risposta (anche dentro un blocco di codice o con testo attorno). */

@@ -148,6 +148,10 @@ function rpn_salva(int $az, array $u, array $in): array
         $R[] = ['dipendente_id' => $dp, 'descrizione' => $x, 'um' => 'notti', 'quantita' => al_notti($d1, $d2), 'data_inizio' => $d1, 'data_fine' => $d2, 'note' => testo($p['note'] ?? '', 255, false, 'Note')]; }
     if (!$R) errore('Indica le persone che devono dormire fuori.');
     $h = ['data' => $dal, 'data_fine' => $al, 'oggetto' => $zona, 'note' => testo($in['note'] ?? '', 2000, false, 'Note')] + $M;
+    $la = trim(str_replace(',', '.', (string)($in['lat'] ?? ''))); $lo = trim(str_replace(',', '.', (string)($in['lon'] ?? '')));   // v238: punto della zona scritto dall'utente
+    if (($la === '') !== ($lo === '')) errore('Scrivi sia la latitudine sia la longitudine (o nessuna delle due).');
+    if ($la !== '' && (!is_numeric($la) || !is_numeric($lo) || abs((float)$la) > 90 || abs((float)$lo) > 180)) errore('Coordinate non valide: per esempio 44.4183 e 12.2035.');
+    $h['lat'] = $la === '' ? null : round((float)$la, 7); $h['lon'] = $lo === '' ? null : round((float)$lo, 7);
     if ($id) { db()->prepare('UPDATE md_teste SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($h))) . ", stato = 'bozza', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($h), [$u['username'], $id]));
         md_righe_scrivi($id, $R); }
     else $id = md_crea($az, 'RPN', $h + ['stato' => 'bozza'], $R, $u['username']);
@@ -183,6 +187,7 @@ function rpn_json(int $id, array $u): array
     $P = db()->query("SELECT DISTINCT x.id FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = $id AND x.stato <> 'annullato'")->fetchAll(PDO::FETCH_COLUMN);
     $S = flusso_doc_storico([$id]);
     return ['id' => $id, 'numero' => 'RPN ' . $h['anno'] . '/' . $h['numero'], 'stato' => $h['stato'], 'zona' => $h['oggetto'], 'dal' => $h['data'], 'al' => $h['data_fine'], 'note' => $h['note'] ?? '',
+        'lat' => $h['lat'] === null ? null : (float)$h['lat'], 'lon' => $h['lon'] === null ? null : (float)$h['lon'],
         'aqId' => (int)($h['aq_id'] ?? 0), 'attId' => (int)($h['att_id'] ?? 0), 'odlId' => (int)($h['odl_id'] ?? 0), 'cantiereId' => (int)($h['cantiere_id'] ?? 0), 'eventoId' => (int)($h['evento_id'] ?? 0), 'motivo' => al_motivo_txt($h),
         'propostaDa' => $h['prop'] ?? $h['creato_da'], 'creato' => $h['creato'], 'passo' => $p['nome'] ?? '', 'puoDecidere' => $p && flusso_doc_puo_decidere($u, $h, $F, null) ? 1 : 0,
         'storico' => $S[$id]['eventi'] ?? [],

@@ -390,11 +390,21 @@ function cd_ia_bozza(array $u, int $pid, string $tipo, array $in): array
     $system = "Sei un avvocato giuslavorista italiano esperto di procedimenti disciplinari (art. 7 L. 300/1970, artt. 2104, 2105, 2106, 2119 c.c., L. 604/1966, CCNL di settore) e prepari bozze per l'ufficio del personale, che le controlla e le firma. Regole: scrivi in italiano formale e chiaro, frasi non troppo lunghe; usa solo i fatti forniti, non inventarne; se mancano elementi essenziali (data, ora, luogo, testimoni, prova, CCNL) segnalali nelle avvertenze; considera la recidiva solo per provvedimenti degli ultimi due anni; rispetta proporzionalità, specificità e immediatezza; se la prova deriva da GPS, telecamere o strumenti di controllo ricorda nelle avvertenze le condizioni dell'art. 4 L. 300/1970. Usa la ricerca web per verificare norme e giurisprudenza recenti; cita SOLO sentenze e fonti che hai effettivamente trovato con la ricerca, con il link; se non trovi giurisprudenza pertinente dillo. Le persone sono indicate come [LAVORATORE], [COLLEGA n], [PERSONA n], [RICHIEDENTE]: usa gli stessi segnaposto, non cercare dati personali. Rispondi SOLO con un oggetto JSON con queste chiavi: \"testo\" (stringa, il corpo richiesto, paragrafi separati da una riga vuota), \"norme\" (stringa), \"sanzione\" (uno tra: " . implode(', ', array_keys(CD_SANZIONI)) . "), \"parere\" (stringa, parere sintetico di massimo 250 parole: inquadramento, rischi, punti da verificare), \"fonti\" (array di oggetti {\"titolo\",\"url\",\"tipo\"} con tipo tra norma, ccnl, giurisprudenza, prassi), \"avvertenze\" (array di stringhe).";
     $r = ia_chiama($u, AZ(), $tipo === 'contestazione' ? 'cd_contestazione' : 'cd_provvedimento', $j['protocollo'], $system, [['type' => 'text', 'text' => $cosa . "\n\nDATI DELLA PRATICA:\n" . $dati]], true, 7000);
     $o = ia_json($r['testo']); if (!$o || !isset($o['testo'])) errore('L\'intelligenza artificiale non ha restituito una bozza leggibile: riprova.');
-    $trovate = array_column($r['fonti'], 'url'); $F = [];
-    foreach ((array)($o['fonti'] ?? []) as $f) { $url = (string)($f['url'] ?? ''); $F[] = ['titolo' => (string)($f['titolo'] ?? $url), 'url' => $url, 'tipo' => (string)($f['tipo'] ?? ''), 'verificata' => $url !== '' && in_array($url, $trovate, true) ? 1 : 0]; }
+    // contro le invenzioni (PR-19): restano solo le fonti trovate davvero dalla ricerca; numeri, date e orari che non stanno nei dati sono segnalati
+    $trovate = array_column($r['fonti'], 'url'); $F = []; $tolte = 0;
+    foreach ((array)($o['fonti'] ?? []) as $f) { $url = (string)($f['url'] ?? ''); if ($url === '' || !in_array($url, $trovate, true)) { $tolte++; continue; }
+        $F[] = ['titolo' => (string)($f['titolo'] ?? $url), 'url' => $url, 'tipo' => (string)($f['tipo'] ?? ''), 'verificata' => 1]; }
+    $infr = implode(' ', array_map(fn($i) => $i['articolo'] . ' ' . $i['testo'], $cod['infrazioni'])) . ' ' . json_encode($cod['cfg']);
+    $base = $dati . ' ' . $infr . ' ' . implode(' ', $cfg['modelli']);
+    $fontiTesto = implode(' ', array_map(fn($f) => $f['titolo'] . ' ' . $f['url'], $F)) . ' ' . implode(' ', array_map(fn($f) => $f['titolo'] . ' ' . $f['url'], $r['fonti'])) . ' ' . $r['citati'];
+    $C = [];
+    foreach (ia_non_nei_dati((string)$o['testo'], $base) as $x) $C[] = "Nel testo c'è «{$x}», che non risulta dai dati della pratica: verificalo o toglilo.";
+    foreach (ia_non_nei_dati((string)($o['norme'] ?? ''), $base . ' ' . $fontiTesto) as $x) $C[] = "Nelle norme c'è «{$x}», che non è nel codice disciplinare caricato né nelle fonti trovate: verificalo.";
+    foreach (ia_non_nei_dati((string)($o['parere'] ?? ''), $base . ' ' . $fontiTesto) as $x) $C[] = "Nel parere c'è «{$x}», che non risulta dai dati né dalle fonti trovate: non usarlo senza verifica.";
+    if ($tolte) $C[] = "Tolte $tolte fonti indicate dall'IA che non risultano dalle pagine trovate con la ricerca.";
     $R = fn($t) => cd_ripristina((string)$t, $M);
     return ['corpo' => $R($o['testo']), 'norme' => $R($o['norme'] ?? ''), 'sanzione' => isset(CD_SANZIONI[$o['sanzione'] ?? '']) ? $o['sanzione'] : '', 'parere' => $R($o['parere'] ?? ''),
-        'avvertenze' => array_map($R, (array)($o['avvertenze'] ?? [])), 'fonti' => $F, 'ricerche' => $r['fonti'], 'uso' => $r['uso']];
+        'avvertenze' => array_map($R, (array)($o['avvertenze'] ?? [])), 'controlli' => $C, 'fonti' => $F, 'ricerche' => $r['fonti'], 'uso' => $r['uso']];
 }
 /** Codice disciplinare proposto dal PDF del CCNL (pulsante dell'utente). */
 function cd_ia_ccnl(array $u, int $ccnl): array
@@ -403,11 +413,18 @@ function cd_ia_ccnl(array $u, int $ccnl): array
     $a = db()->query("SELECT * FROM allegati WHERE tipo = 'str_ccnl' AND ref_id = $ccnl AND mime = 'application/pdf' ORDER BY id DESC LIMIT 1")->fetch();
     if (!$a || !is_file(cartella_allegati() . '/' . $a['file'])) errore('Per questo CCNL non c\'è il PDF: caricalo in Personale → Tabelle → CCNL.');
     if ((int)$a['dimensione'] > 30 * 1024 * 1024) errore('Il PDF del CCNL è troppo grande per l\'invio (oltre 30 MB).');
-    $system = "Sei un consulente del lavoro italiano. Dal testo del contratto collettivo allegato estrai le regole disciplinari. Rispondi SOLO con un oggetto JSON: {\"giorniGiust\": numero di giorni per le giustificazioni (minimo 5), \"giorniProvv\": giorni entro cui va adottato il provvedimento o null se il CCNL non lo dice, \"decorrenza\": \"scadenza\" se i giorni del provvedimento decorrono dalla scadenza del termine per le giustificazioni oppure \"giust\" se dalla presentazione delle giustificazioni, \"multaOreMax\": ore massime di multa, \"sospGiorniMax\": giorni massimi di sospensione, \"articoli\": articoli del CCNL sui provvedimenti disciplinari, \"note\": regole particolari (destinazione delle multe, sospensione cautelativa, recidiva, licenziamento) in poche righe, \"infrazioni\": [{\"articolo\",\"testo\" (descrizione sintetica dell'infrazione),\"sanzione\" (uno tra: " . implode(', ', array_keys(CD_SANZIONI)) . ")}]}. Se un'informazione non c'è nel testo, usa null e non inventarla.";
+    $system = "Sei un consulente del lavoro italiano. Dal testo del contratto collettivo allegato estrai le regole disciplinari. Rispondi SOLO con un oggetto JSON: {\"giorniGiust\": numero di giorni per le giustificazioni (minimo 5), \"giorniProvv\": giorni entro cui va adottato il provvedimento o null se il CCNL non lo dice, \"decorrenza\": \"scadenza\" se i giorni del provvedimento decorrono dalla scadenza del termine per le giustificazioni oppure \"giust\" se dalla presentazione delle giustificazioni, \"multaOreMax\": ore massime di multa, \"sospGiorniMax\": giorni massimi di sospensione, \"articoli\": articoli del CCNL sui provvedimenti disciplinari, \"note\": regole particolari (destinazione delle multe, sospensione cautelativa, recidiva, licenziamento) in poche righe, \"infrazioni\": [{\"articolo\",\"testo\" (descrizione sintetica dell'infrazione),\"sanzione\" (uno tra: " . implode(', ', array_keys(CD_SANZIONI)) . "),\"citazione\" (le parole esatte del CCNL da cui la ricavi, massimo 200 caratteri),\"pagina\"}], \"citazioni\": {\"giorniGiust\": \"parole esatte\", \"giorniProvv\": \"parole esatte\", \"multaOreMax\": \"parole esatte\", \"sospGiorniMax\": \"parole esatte\"}}. Ogni valore deve avere la citazione letterale del testo; se un'informazione non c'è nel testo, usa null e non inventarla.";
     $r = ia_chiama($u, AZ(), 'cd_ccnl', 'CCNL ' . $ccnl, $system, [['type' => 'document', 'source' => ['type' => 'base64', 'media_type' => 'application/pdf', 'data' => base64_encode((string)file_get_contents(cartella_allegati() . '/' . $a['file']))]],
         ['type' => 'text', 'text' => 'CCNL: ' . $c['nome'] . ' ' . $c['variante'] . '. Estrai le regole disciplinari come richiesto.']], false, 8000);
     $o = ia_json($r['testo']); if (!$o) errore('L\'intelligenza artificiale non ha restituito dati leggibili: riprova.');
-    return ['proposta' => $o, 'uso' => $r['uso']];
+    // contro le invenzioni (PR-19): resta solo quello che ha la citazione letterale del CCNL
+    $A = []; $cit = (array)($o['citazioni'] ?? []);
+    foreach (['giorniGiust' => 'giorni per le giustificazioni', 'giorniProvv' => 'termine del provvedimento', 'multaOreMax' => 'multa massima', 'sospGiorniMax' => 'sospensione massima'] as $k => $n)
+        if (($o[$k] ?? null) !== null && trim((string)($cit[$k] ?? '')) === '') { $o[$k] = null; $A[] = "Tolto il valore «{$n}»: l'IA non ha riportato le parole del CCNL da cui lo ricava."; }
+    $I = []; $tolte = 0; foreach ((array)($o['infrazioni'] ?? []) as $i) { if (trim((string)($i['citazione'] ?? '')) === '') { $tolte++; continue; } $I[] = $i; }
+    if ($tolte) $A[] = "Tolte $tolte infrazioni senza la citazione del testo del CCNL.";
+    $o['infrazioni'] = $I;
+    return ['proposta' => $o, 'avvisi' => $A, 'uso' => $r['uso']];
 }
 
 /* ---------------- avvisi ---------------- */

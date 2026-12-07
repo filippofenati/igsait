@@ -538,7 +538,7 @@ function vs_api(string $a): void
             foreach ($B['gravita'] as $k => [$n, $g]) $c['gravita'][$k] = [testo($in['gravita'][$k][0] ?? $n, 30, false, 'Gravità') ?: $n, max(0, min(365, (int)($in['gravita'][$k][1] ?? $g)))];
             foreach (['tipiVisita' => 'Tipo di visita', 'tipiAzione' => 'Tipo di azione'] as $k => $nm) {
                 $L = []; foreach ((array)($in[$k] ?? []) as $kk => $v) { $v = testo($v, 80, false, $nm); if ($v === '') continue; $kk = preg_replace('/[^a-z0-9_]/', '', strtolower((string)$kk)) ?: 'x' . count($L); $L[mb_substr($kk, 0, 14)] = $v; }
-                if (!$L) errore("Serve almeno un valore in «$nm»."); if ($k === 'tipiAzione' && !isset($L['altro'])) $L['altro'] = 'Altro'; $c[$k] = $L; }
+                if (!$L) errore("Serve almeno un valore in «{$nm}»."); if ($k === 'tipiAzione' && !isset($L['altro'])) $L['altro'] = 'Altro'; $c[$k] = $L; }
             $c['fotoNc'] = empty($in['fotoNc']) ? 0 : 1; $c['firmaPreposto'] = empty($in['firmaPreposto']) ? 0 : 1; $c['avvisoPreposto'] = empty($in['avvisoPreposto']) ? 0 : 1; $c['giorniPreposto'] = max(1, min(365, (int)($in['giorniPreposto'] ?? 30)));
             db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(["vs_cfg_$az", json_encode($c, JSON_UNESCAPED_UNICODE)]);
             registra('vs_cfg', 'parametri delle visite'); json_out(['ok' => true]);
