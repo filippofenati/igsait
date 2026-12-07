@@ -419,7 +419,7 @@ function docaz_mod_versioni(int $az, string $tab, string $file, string $base): a
 }
 function docaz_mod_sezioni(array $m): string
 {
-    $T = ['testo' => 'testo', 'offerta' => 'offerta economica', 'tariffe' => 'tabella delle tariffe'];
+    $T = ['testo' => 'testo', 'offerta' => 'tabella del canone (quantità, importo, totale)', 'tariffe' => 'tabella delle tariffe extra (importo, unità di misura, note)'];
     return implode('; ', array_map(fn($s, $i) => ($i + 1) . '. ' . trim((string)($s['titolo'] ?? '')) . (($s['tipo'] ?? 'testo') !== 'testo' ? ' (' . ($T[$s['tipo']] ?? $s['tipo']) . ')' : ''), $m['sezioni'] ?? [], array_keys($m['sezioni'] ?? [])));
 }
 function docaz_mod_preventivo(int $az): array

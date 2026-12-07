@@ -3479,7 +3479,7 @@ case 'preventivo_salva':
     if (!$cli) errore('Scegli il cliente.');
     $sez = preventivo_sezioni_valide($in['sezioni'] ?? []);
     $importo = 0.0; $haImp = false;
-    foreach ($sez as $s) if ($s['tipo'] === 'offerta') foreach ($s['righe'] as $r) if ($r['importo'] !== null) { $importo += $r['importo']; $haImp = true; }
+    foreach ($sez as $s) if ($s['tipo'] === 'offerta') foreach ($s['righe'] as $r) if (($t = sez_tot_riga($r)) !== null) { $importo += $t; $haImp = true; }
     $v = ['destinatario' => testo($in['destinatario'] ?? '', 1000, false, 'Destinatario'), 'attenzione' => testo($in['attenzione'] ?? '', 200, false, 'Alla cortese attenzione'),
         'luogo' => testo($in['luogo'] ?? '', 100, false, 'Luogo'), 'referente' => testo($in['referente'] ?? '', 150, false, 'Referente'), 'oggetto' => testo($in['oggetto'] ?? '', 2000, false, 'Oggetto'),
         'note' => testo($in['note'] ?? '', 5000, false, 'Note interne')];
@@ -8569,12 +8569,16 @@ function preventivo_sezioni_valide($S): array
             $x['dopo'] = testo($s['dopo'] ?? '', 5000, false, 'Testo dopo la tabella');
             $x['righe'] = [];
             foreach (array_slice(is_array($s['righe'] ?? null) ? $s['righe'] : [], 0, 30) as $r) {
-                if ($tipo === 'offerta') $x['righe'][] = ['soluzione' => testo($r['soluzione'] ?? '', 300, false, 'Soluzione'), 'importo' => numero_o_null($r['importo'] ?? null, 'Importo', 999999999), 'nota' => testo($r['nota'] ?? '', 100, false, 'Nota')];
-                else $x['righe'][] = ['voce' => testo($r['voce'] ?? '', 300, false, 'Voce'), 'importo' => testo($r['importo'] ?? '', 150, false, 'Importo')];
+                // v224: canone con quantità, unità di misura e importo (totale = quantità × importo); tariffe extra con importo numerico, unità di misura e note
+                if ($tipo === 'offerta') $x['righe'][] = ['soluzione' => testo($r['soluzione'] ?? '', 300, false, 'Soluzione'), 'quantita' => numero_o_null($r['quantita'] ?? null, 'Quantità', 999999999),
+                    'um' => testo($r['um'] ?? '', 20, false, 'Unità di misura'), 'importo' => numero_o_null($r['importo'] ?? null, 'Importo', 999999999), 'nota' => testo($r['nota'] ?? '', 150, false, 'Nota')];
+                else $x['righe'][] = ['voce' => testo($r['voce'] ?? '', 300, false, 'Voce'), 'importo' => numero_o_null($r['importo'] ?? null, 'Importo', 999999999),
+                    'um' => testo($r['um'] ?? '', 20, false, 'Unità di misura'), 'nota' => testo($r['nota'] ?? '', 150, false, 'Nota')];
             }
         }
         if (!empty($s['nonum'])) $x['nonum'] = 1;   // sezione senza numero (es. Premesse)
         if ($tipo === 'tariffe' && is_array($s['intest'] ?? null)) $x['intest'] = [testo($s['intest'][0] ?? '', 80, false, 'Intestazione'), testo($s['intest'][1] ?? '', 80, false, 'Intestazione')];
+        if ($tipo === 'offerta' && is_array($s['intest'] ?? null) && trim((string)($s['intest'][0] ?? '')) !== '') $x['intest'] = [testo($s['intest'][0], 80, false, 'Intestazione')];
         $out[] = $x;
     }
     return $out;
@@ -8623,6 +8627,28 @@ function dx_tabella(array $intest, array $righe, array $larg): string
     foreach ($righe as $r) $x .= $riga($r, false);
     return $x . '</w:tbl>' . dx_p('', ['dopo' => 60]);
 }
+/** Totale di una riga di canone: quantità (vuota = 1) × importo; null senza importo. */
+function sez_tot_riga(array $r): ?float { return isset($r['importo']) && is_numeric($r['importo']) ? round((is_numeric($r['quantita'] ?? null) ? (float)$r['quantita'] : 1.0) * (float)$r['importo'], 2) : null; }
+/** Tabella di una sezione per il Word (preventivo e contratto): [intestazione, righe, larghezze]. Canone con quantità, U.M., importo, totale e la riga del totale; tariffe extra con importo, U.M. e note. Colonne vuote omesse. */
+function sez_tabella(array $s, callable $sp, int $largh): array
+{
+    $R = $s['righe'] ?? []; $eur = fn($v) => $v === null || !is_numeric($v) ? '' : str_replace(' ', "\u{00A0}", preventivo_euro((float)$v)); $q = fn($v) => is_numeric($v) ? number_format((float)$v, fmod((float)$v, 1.0) == 0.0 ? 0 : 2, ',', '.') : '';
+    $conN = (bool)array_filter($R, fn($r) => trim((string)($r['nota'] ?? '')) !== '');
+    if (($s['tipo'] ?? '') === 'offerta') {
+        $conQ = (bool)array_filter($R, fn($r) => ($r['quantita'] ?? null) !== null || trim((string)($r['um'] ?? '')) !== '');
+        $I = array_merge([$sp($s['intest'][0] ?? 'Soluzione')], $conQ ? ['Q.tà', 'U.M.', 'Importo'] : [], [$conQ ? 'Totale' : 'Importo'], $conN ? ['Note'] : []);
+        $P = array_merge([34], $conQ ? [8, 12, 15] : [], [15], $conN ? [16] : []);
+        $T = array_map(fn($r) => array_merge([$sp($r['soluzione'] ?? '')], $conQ ? [$q($r['quantita'] ?? null), $sp($r['um'] ?? ''), $eur($r['importo'] ?? null)] : [], [$eur(sez_tot_riga($r))], $conN ? [$sp($r['nota'] ?? '')] : []), $R);
+        $tot = array_filter(array_map('sez_tot_riga', $R), fn($v) => $v !== null);
+        if ($tot) $T[] = array_merge(['Totale'], $conQ ? ['', '', ''] : [], [$eur(array_sum($tot))], $conN ? [''] : []);
+    } else {
+        $conU = (bool)array_filter($R, fn($r) => trim((string)($r['um'] ?? '')) !== ''); $h = $s['intest'] ?? ['Voce', 'Importo'];
+        $I = array_merge([$sp($h[0] ?? 'Voce'), $sp($h[1] ?? 'Importo')], $conU ? ['U.M.'] : [], $conN ? ['Note'] : []); $P = array_merge([45, 20], $conU ? [12] : [], $conN ? [23] : []);
+        $T = array_map(fn($r) => array_merge([$sp($r['voce'] ?? ''), is_numeric($r['importo'] ?? null) ? $eur($r['importo']) : $sp((string)($r['importo'] ?? ''))], $conU ? [$sp($r['um'] ?? '')] : [], $conN ? [$sp($r['nota'] ?? '')] : []), $R);
+    }
+    $k = $largh / array_sum($P);
+    return [$I, $T, array_map(fn($p) => (int)round($p * $k), $P)];
+}
 function preventivo_euro(?float $v): string { return $v === null ? '€ ' : '€ ' . number_format($v, (fmod($v, 1.0) == 0.0 ? 0 : 2), ',', '.'); }
 function preventivo_docx(array $p): string
 {
@@ -8643,8 +8669,7 @@ function preventivo_docx(array $p): string
         $n++;
         $b .= dx_p($n . '. ' . $s['titolo'], ['stile' => 'Titolo2', 'prima' => 120]);
         $b .= dx_testo($s['testo']);
-        if ($s['tipo'] === 'offerta') $b .= dx_tabella(['Soluzione', 'Valore economico'], array_map(fn($r) => [$r['soluzione'], trim(preventivo_euro($r['importo']) . ' ' . $r['nota'])], $s['righe']), [2905, 2335]);
-        if ($s['tipo'] === 'tariffe') $b .= dx_tabella($s['intest'] ?? ['Voce', 'Importo'], array_map(fn($r) => [$r['voce'], $r['importo']], $s['righe']), [4200, 3000]);
+        if ($s['tipo'] !== 'testo') { [$I, $R, $W] = sez_tabella($s, fn($x) => $x, 9000); $b .= dx_tabella($I, $R, $W); }
         if (($s['dopo'] ?? '') !== '') $b .= dx_testo($s['dopo']);
     }
     $mod = __DIR__ . '/lib/modelli/preventivo.docx';
@@ -9517,16 +9542,15 @@ function ct_testo(string $t): string
     }
     return $x;
 }
-function ct_tabella(array $intest, array $righe): string
+function ct_tabella(array $intest, array $righe, array $larg = [4700, 3700]): string
 {
-    $larg = [4700, 3700];
     $riga = function (array $celle, bool $b) use ($larg) {
         $x = '<w:tr>';
         foreach ($celle as $i => $c) $x .= '<w:tc><w:tcPr><w:tcW w:w="' . $larg[$i] . '" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' . ct_p((string)$c, ['b' => $b, 'jc' => 'left', 'prima' => 40, 'dopo' => 40]) . '</w:tc>';
         return $x . '</w:tr>';
     };
     $b = '<w:tblBorders>' . implode('', array_map(fn($l) => "<w:$l w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"000000\"/>", ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'])) . '</w:tblBorders>';
-    $x = '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/>' . $b . '</w:tblPr><w:tblGrid><w:gridCol w:w="4700"/><w:gridCol w:w="3700"/></w:tblGrid>' . $riga($intest, true);
+    $x = '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/>' . $b . '</w:tblPr><w:tblGrid>' . implode('', array_map(fn($w) => "<w:gridCol w:w=\"$w\"/>", $larg)) . '</w:tblGrid>' . $riga($intest, true);
     foreach ($righe as $r) $x .= $riga($r, false);
     return $x . '</w:tbl>' . ct_p('');
 }
@@ -9547,8 +9571,7 @@ function ct_sezioni(array $sezioni, callable $sp, string $pref): string
             $x .= ct_p($num . $sp($s['titolo']), ['stile' => 'Titolo2', 'b' => true, 'prima' => 200, 'jc' => empty($s['nonum']) ? 'both' : 'center']);
         }
         $x .= ct_testo($sp($s['testo'] ?? ''));
-        if (($s['tipo'] ?? '') === 'tariffe') $x .= ct_tabella(array_map($sp, $s['intest'] ?? ['Voce', 'Importo']), array_map(fn($r) => [$sp($r['voce'] ?? ''), $sp($r['importo'] ?? '')], $s['righe'] ?? []));
-        if (($s['tipo'] ?? '') === 'offerta') $x .= ct_tabella(['Soluzione', 'Valore economico'], array_map(fn($r) => [$sp($r['soluzione'] ?? ''), trim(preventivo_euro($r['importo'] ?? null) . ' ' . ($r['nota'] ?? ''))], $s['righe'] ?? []));
+        if (in_array($s['tipo'] ?? '', ['offerta', 'tariffe'], true)) { [$I, $R, $W] = sez_tabella($s, $sp, 9300); $x .= ct_tabella($I, $R, $W); }
         if (($s['dopo'] ?? '') !== '') $x .= ct_testo($sp($s['dopo']));
     }
     return $x;

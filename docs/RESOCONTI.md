@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v224 — 07/12/2026 — Contratti e preventivi: righe di canone con quantità e totale, tariffe extra con importo, U.M. e note
+
+- **Righe di canone** (sezioni «Canone»): voce, quantità, unità di misura, importo (numero), totale della riga (quantità × importo; quantità vuota = 1) e note; sotto le righe il **totale**, che si aggiorna mentre scrivi. Vale nei contratti (anche negli allegati scritti), nei preventivi e nei loro modelli.
+- **Tariffe extra**: voce, importo come numero, unità di misura (es. ora) e note.
+- Word e PDF di contratti e preventivi stampano le nuove colonne (quelle vuote non escono) e la riga del totale; nel PDF le parole troppo lunghe per la colonna vanno a capo.
+- Dati esistenti convertiti: la tabella «CANONE MENSILE» dell'Allegato C dei contratti e del modello è diventata una sezione di canone; negli importi scritti a testo il numero è passato nel campo importo e il resto nelle note (es. «€ 21 (iva esclusa)» → 21 e «(iva esclusa)»; «Maggiorazione del 30%» resta nelle note, «€ … (IVA esclusa)» lascia l'importo vuoto).
+- Il totale del preventivo (pulsante del valore totale e importo dell'elenco) somma i totali delle righe di canone.
+- Schema 143. Nessun dato cancellato.
+
 ## v223 — 07/12/2026 — Alloggi e pernotti, parte 1: richieste, autorizzazione, prenotazioni, assegnazioni, fatture (Strade; app 1.13.0)
 
 - **Nuova pagina Personale → Alloggi e pernotti** (Strade), con le schede Richieste, Nuova richiesta, Prenotazioni, Occupazione alloggi, Fatture da ricevere, Alloggi aziendali, Assegnazioni.

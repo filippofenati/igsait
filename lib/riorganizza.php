@@ -186,7 +186,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 139) analitica_registrazioni($pdo, $T);   // v219: registrazioni di analitica (testate, righe, mesi chiusi) scritte dai documenti; id delle righe dei documenti stabili
     if ($v < 140) analitica_ribalti($pdo, $T);   // v220: SAL provvisori (via il livello «maturato»), ribalti dei centri sui cantieri (an_quote, testate per mese e tipo, centro d'origine sulle righe), import del costo del personale
     if ($v < 141) notespese_tabelle($pdo, $T);   // v221: note spese (categorie con limiti, righe con foto, posizione e controlli, documento NS, intestatario dipendente)
-    if ($v < 142) alloggi_tabelle($pdo, $T);   // v223: alloggi aziendali e assegnazioni con periodo (via dipendenti.alloggio_id), richieste di pernotto (RPN) e prenotazioni (PRN)
+    if ($v < 142) alloggi_tabelle($pdo, $T);
+    if ($v < 143) sez_migra_tutto($pdo);   // v224: tabelle delle sezioni di preventivi e contratti: canone con quantità, U.M. e totale; tariffe extra con importo numerico, U.M. e note   // v223: alloggi aziendali e assegnazioni con periodo (via dipendenti.alloggio_id), richieste di pernotto (RPN) e prenotazioni (PRN)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -1064,3 +1065,56 @@ function contabilita_sal(PDO $pdo, string $T): void
     }
 }
 
+
+/* ---------------- v224: righe di canone e tariffe extra nelle sezioni di preventivi, contratti e modelli ---------------- */
+/** Tariffe extra: l'importo scritto a testo («€ 21 (iva esclusa)», «€ 21/ora», «Maggiorazione del 30%») diventa numero + U.M. + note; le tabelle «canone» diventano sezioni di canone (quantità, U.M., totale). */
+function sez_migra_v143(array $S): array
+{
+    foreach ($S as &$s) {
+        if (!is_array($s) || !in_array($s['tipo'] ?? '', ['offerta', 'tariffe'], true)) continue;
+        $canone = ($s['tipo'] === 'tariffe') && preg_match('/canone/iu', (string)($s['titolo'] ?? ''));
+        foreach ($s['righe'] as &$r) {
+            if ($s['tipo'] === 'offerta') { $r += ['quantita' => null, 'um' => '']; continue; }
+            $imp = $r['importo'] ?? null; $num = null; $um = ''; $nota = trim((string)($r['nota'] ?? ''));
+            if (is_numeric($imp)) $num = (float)$imp;
+            elseif (is_string($imp)) {
+                $t = trim($imp);
+                if (preg_match('/^€?\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?:€)?\s*(.*)$/u', $t, $m)) {
+                    $n = $m[1]; $n = preg_match('/^\d{1,3}(\.\d{3})+(,\d+)?$/', $n) ? str_replace(['.', ','], ['', '.'], $n) : str_replace(',', '.', $n); $num = round((float)$n, 2); $t = trim($m[2]);
+                    if (preg_match('/^\/\s*([\p{L}.]+)\s*(.*)$/u', $t, $m2)) { $um = mb_substr($m2[1], 0, 20); $t = trim($m2[2]); }
+                } else $t = trim(preg_replace('/^€\s*(…|\.\.\.)?\s*/u', '', $t));
+                $nota = trim($nota . ($nota !== '' && $t !== '' ? ' ' : '') . $t);
+            }
+            $r = $canone ? ['soluzione' => (string)($r['voce'] ?? ''), 'quantita' => null, 'um' => $um, 'importo' => $num, 'nota' => mb_substr($nota, 0, 150)]
+                : ['voce' => (string)($r['voce'] ?? ''), 'importo' => $num, 'um' => $um, 'nota' => mb_substr($nota, 0, 150)];
+        }
+        unset($r);
+        if ($canone) { $s['tipo'] = 'offerta'; $s['intest'] = [(string)(($s['intest'] ?? [])[0] ?? 'Voce')]; }
+    }
+    unset($s);
+    return $S;
+}
+/** Modello (preventivo o contratto): sezioni e sezioni degli allegati scritti. */
+function sez_migra_modello(array $M): array
+{
+    if (isset($M['sezioni']) && is_array($M['sezioni'])) $M['sezioni'] = sez_migra_v143($M['sezioni']);
+    foreach (['allegati', 'allegatiDoc'] as $k) if (isset($M[$k]) && is_array($M[$k])) foreach ($M[$k] as &$a) if (is_array($a) && isset($a['sezioni'])) $a['sezioni'] = sez_migra_v143($a['sezioni']);
+    return $M;
+}
+function sez_migra_tutto(PDO $pdo): void
+{
+    $J = fn($x) => json_encode($x, JSON_UNESCAPED_UNICODE);
+    $up = $pdo->prepare('UPDATE preventivi SET sezioni = ? WHERE id = ?');
+    foreach ($pdo->query('SELECT id, sezioni FROM preventivi') as $r) { $S = json_decode($r['sezioni'] ?? '', true); if (is_array($S)) $up->execute([$J(sez_migra_v143($S)), $r['id']]); }
+    $up = $pdo->prepare('UPDATE contratti SET sezioni = ?, allegati_doc = ? WHERE id = ?');
+    foreach ($pdo->query('SELECT id, sezioni, allegati_doc FROM contratti') as $r) {
+        $S = json_decode($r['sezioni'] ?? '', true); $A = json_decode($r['allegati_doc'] ?? '', true);
+        if (is_array($A)) foreach ($A as &$a) if (is_array($a) && isset($a['sezioni'])) $a['sezioni'] = sez_migra_v143($a['sezioni']);
+        unset($a);
+        $up->execute([is_array($S) ? $J(sez_migra_v143($S)) : $r['sezioni'], is_array($A) ? $J($A) : $r['allegati_doc'], $r['id']]);
+    }
+    foreach (['preventivi_modelli', 'contratti_modelli'] as $t) {
+        $up = $pdo->prepare("UPDATE $t SET modello = ? WHERE id = ?");
+        foreach ($pdo->query("SELECT id, modello FROM $t") as $r) { $M = json_decode($r['modello'] ?? '', true); if (is_array($M)) $up->execute([$J(sez_migra_modello($M)), $r['id']]); }
+    }
+}
