@@ -22,12 +22,12 @@ const FUNZ_AREE = [
     'Contratti e commerciale' => ['contratti', 'str_contratti', 'preventivi'],
     'Operativo' => ['str_programma', 'str_prestazioni', 'str_anomalie', 'str_sicurezza', 'str_segnaletica', 'segnalazioni', 'richieste', 'rapportini'],
     'Rilevazione ore e presenze' => ['rilevazione', 'paghe', 'str_controlroom', 'str_presenze'],
-    'Personale' => ['str_personale', 'organigramma', 'str_ferie', 'str_eventi', 'str_selezione', 'str_hr'],
+    'Personale' => ['str_personale', 'organigramma', 'note_spese', 'str_ferie', 'str_eventi', 'str_selezione', 'str_hr'],
     'Mezzi e attrezzature' => ['str_mezzi_doc', 'str_eventi_mezzi', 'str_gasolio'],
     'Acquisti e magazzino' => ['acq_anagrafiche', 'rda', 'listini_fornitori', 'documenti_cicli', 'contratti_passivi', 'str_magazzino', 'str_documenti'],
     'Contabilità e costi' => ['listini', 'rate', 'analitica', 'prj_analitica', 'str_costi', 'str_tariffe', 'str_analitica'],
     'Documenti e impostazioni' => ['documenti', 'impostazioni'],
-    'App IGSA lavoro (telefono)' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_mezzi', 'app_ferie', 'app_organigramma'],
+    'App IGSA lavoro (telefono)' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_mezzi', 'app_ferie', 'app_note_spese', 'app_organigramma'],
 ];
 /** Funzione che fa la stessa cosa nell'altro tipo di divisione, in un altro modo (solo come indicazione). */
 const FUNZ_SIMILI = [

@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v221 — 07/12/2026 — Note spese (schema 141, app 1.12.0)
+- Nuovo `lib/notespese.php`: migrazione `notespese_tabelle`, `NS_CATEGORIE_BASE`, `ns_tipo`, `ns_categorie_base`, `ns_doc_mese`, `ns_spesa_salva` (validazioni, riga del motore + `ns_righe`, foto «ns_spesa» con impronta), `ns_controlla` (limite, posizione con `ns_pos_mezzo` dai viaggi `str_gps` o cantiere, doppioni, ferie, carburante, ritardo), `ns_costo`, `ns_rimborso`, `ns_invia`, `ns_amministrazione`, `ns_notifica`, `ns_righe_json`, `ns_categorie_json`.
+- `lib/analitica.php`: NS definitivo; righe evase da una FF escluse.
+- `api.php`: `ns_dati`, `ns_doc`, `ns_foto`, `ns_riga`, `ns_azione` (invia, approva, riapri, rimborsata, non_rimborsata, elimina_spesa), `ns_fattura` (FF che evade la riga), `ns_busta` (anche CSV), `ns_cat_salva`, `ns_spesa` (multipart), `ns_mie`, `ns_cantieri`, `ns_fornitori`; documenti NS esclusi dalla pagina Documenti.
+- `lib/app.php`: `app_ns`, `app_ns_spesa`, `app_ns_azione`, `app_ns_foto`.
+- `lib/core.php`, `lib/funzdiv.php`: funzioni `note_spese` (Facility e Strade) e `app_note_spese`; default per ruolo; SCHEMA_VERSIONE 141, VERSIONE_WEB v221. `lib/riorganizza.php`: proprietario degli allegati «ns_spesa».
+- `assets/app.js`, `index.html`: vista `notespese` (`nsg*`), comune alle divisioni, link `#notespese/ID`. `app/`: note spese (`ns*`, coda «spesa» con le foto), 1.12.0.
+
 ### v220 — 07/12/2026 — Analitica: ribalti e costo del personale (schema 140)
 - `lib/analitica.php`: SAL provvisori (`AN_DOC_LIVELLO`, enum senza «maturato»); migrazione `analitica_ribalti`; `an_mese_date`, `an_mese_aperto`, `an_rib_sorgenti`, `an_rib_driver` (ore/km da `v_str_prest_righe`, cisterne da `gas_movimenti` × km, percentuali da `an_quote`), `an_ribalto_calcola`, `an_ribalto_esegui`, `an_import_personale`.
 - `api.php`: `an_ribalti`, `an_ribalto_esegui`, `an_ribalto_annulla`, `an_quote_salva`, `an_import_personale` (abbinamento per codice fiscale, codice Project, nome normalizzato; verifica e conferma); `an_movimenti` e `an_movimenti_righe` con `ribalti=0/1`, centro d'origine nelle righe.
@@ -1505,6 +1513,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v218 | 07/12/2026 | 138 | api.php, assets/app.css, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/funzdiv.php, lib/modelli/analitica_strade.json, lib/motore_doc.php, lib/riorganizza.php |
 | v219 | 07/12/2026 | 139 | api.php, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/motore_doc.php, lib/riorganizza.php |
 | v220 | 07/12/2026 | 140 | api.php, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/riorganizza.php |
+| v221 | 07/12/2026 | 141 | api.php, app/app.css, app/app.js, app/index.html, app/sw.js, assets/app.js, index.html, lib/analitica.php, lib/app.php, lib/core.php, lib/funzdiv.php, lib/notespese.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

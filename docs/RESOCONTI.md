@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v221 — 07/12/2026 — Note spese: app e gestionale (Strade e Facility; app 1.12.0)
+
+- **App** (pulsante «Note spese», di base per capi cantiere, titolari e direzione; non per operai e capisquadra): «Nuova spesa» → tipologia (con il limite scritto sotto) → data e ora, importo, come hai pagato (carta personale, carta aziendale, carta carburante, Telepass: niente contanti), documento (scontrino, fattura intestata all'azienda, ricevuta), esercente, i campi della tipologia (persone al pasto e ospiti, notti, targa, litri e km del contachilometri, km percorsi per l'auto propria), cantiere se la spesa è per un cantiere, note, foto del documento e della ricevuta del POS (obbligatoria dove serve). Al salvataggio il telefono prende la posizione; senza rete la spesa resta sul telefono e parte da sola. Nella stessa schermata le note dei mesi con gli esiti, le eccedenze, la risposta ai chiarimenti, l'eliminazione (finché non è verificata) e l'invio all'amministrazione.
+- **Controlli automatici** su ogni spesa: limite della tipologia (per spesa, per persona, per notte, al giorno, al mese) con l'eccedenza; posizione al momento della registrazione confrontata con la posizione del mezzo in Record a quell'ora (il mezzo della spesa o quello guidato dalla persona quel giorno; quando ci sarà il modulo delle assegnazioni, quello assegnato), altrimenti con il cantiere; possibili doppioni (stessa foto o stesso importo e giorno); spesa in un giorno di ferie; carburante il giorno in cui il mezzo ha preso gasolio dalla cisterna e km lontani da Record; registrazione tardiva; fattura da registrare.
+- **Gestionale, Personale → Note spese**: elenco per persona e mese (da verificare, inviate, approvate, rimborsate); scheda con le foto accanto ai dati, avvisi, posizione con la mappa; per ogni spesa approva, chiedi un chiarimento (notifica alla persona, che risponde dall'app), rifiuta; cambia tipologia; centro di costo sulla persona o su un cantiere; approva l'eccedenza; imponibile; originale ricevuto. Con tutte le spese verificate si approva la nota: il costo va in analitica (centro = la persona; poi il ribalto a ore).
+- **Fatture**: per le spese con fattura intestata all'azienda si genera la fattura del fornitore (fornitore, numero, data, IVA), già pagata dal dipendente; passa a Project, che la abbina a quella dello SDI. Il costo in analitica passa dalla nota alla fattura.
+- **Rimborsi in busta**: per il mese, rimborso esente e imponibile per persona (solo le spese pagate con la carta personale, senza l'eccedenza non approvata), file CSV per il consulente delle paghe, «segna rimborsate nella busta del mese».
+- **Tipologie e limiti** (parametri per divisione): 15 tipologie iniziali con limiti da sistemare (es. pranzo 30 € a persona, cena 35 €, alloggio 100 € a notte, auto propria 0,40 €/km), campi da chiedere, ricevuta del POS obbligatoria, conto e VdS di Project, voce dell'analitica.
+- **Le mie spese** anche dal gestionale, per chi ha la scheda dipendente (es. Facility, che per ora non usa l'app).
+- Permessi: «note_spese» (amministrazione modifica; titolare e direzione vedono) e, nell'app, «app_note_spese».
+- Schema 141. Nessun dato cancellato.
+
 ## v220 — 07/12/2026 — Contabilità analitica, parte 3: ribalti sui cantieri e costo del personale (Strade)
 
 - I SAL sono provvisori, come la contabilità: il livello «maturato» non c'è più (anche nel database).

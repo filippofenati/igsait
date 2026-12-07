@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.11.0";
+const VERSIONE = "1.12.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -119,7 +119,7 @@ async function api(a, { body, form, q = "", tempo = 20000 } = {}) {
   try { r = await fetch(BASE + "api.php?a=" + a + q, o) } catch (x) { reteStato(false); throw new ErrRete("Senza rete") } finally { clearTimeout(t) }
   reteStato(true);
   if (r.status === 401 && a !== "app_accedi") { let d = {}; try { d = await r.json() } catch (x) { } await disattivato(d.errore); throw new Error(d.errore || "Telefono non attivo") }
-  if (a === "app_allegato") { if (!r.ok) { let d = {}; try { d = await r.json() } catch (x) { } throw new Error(d.errore || "Documento non disponibile") } return r }
+  if (a === "app_allegato" || a === "app_ns_foto") { if (!r.ok) { let d = {}; try { d = await r.json() } catch (x) { } throw new Error(d.errore || "Documento non disponibile") } return r }
   let d = {}; try { d = await r.json() } catch (x) { if (r.status >= 500 || r.status === 0) throw new ErrRete("Server non raggiungibile") }
   if (!r.ok) { if (r.status >= 500) throw new ErrRete(d.errore || "Server non raggiungibile"); throw Object.assign(new Error(d.errore || "Errore"), { status: r.status }) }
   return d;
@@ -250,7 +250,7 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "anomalia" && x.tipo !== "foto");
+    const ev = da.filter(x => x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
@@ -260,6 +260,12 @@ async function sincronizza() {
           if (!e.ok) for (const f of S.coda.filter(c => c.tipo === "foto" && c.dati.prestazione === x.uuid)) await DB.del("coda", f.uuid) }
       }
       if (S.stato) await kv("stato", S.stato);
+    }
+    for (const x of da.filter(c => c.tipo === "spesa")) {   // 1.12.0: note spese con foto del documento e del pagamento
+      const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati));
+      (x.fotoDoc || []).forEach((f, i) => fd.append("doc[]", f, `documento${i + 1}.jpg`)); (x.fotoPag || []).forEach((f, i) => fd.append("pag[]", f, `pagamento${i + 1}.jpg`));
+      try { const r = await api("app_ns_spesa", { form: fd, tempo: 120000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
     }
     for (const x of da.filter(c => c.tipo === "anomalia")) {
       const fd = new FormData(); fd.append("uuid", x.uuid); for (const [k, v] of Object.entries(x.dati)) fd.append(k, v);
@@ -332,6 +338,7 @@ function home() {
     ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
+    ${ha("note_spese") ? `<button class="big chiaro" id="nsp"><span class="ic">🧾</span>Note spese${(S.coda || []).some(x => x.tipo === "spesa") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "spesa").length} da inviare</small>` : ""}</button>` : ""}
     ${ha("timbratura") ? `<button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>` : ""}
     ${ha("organigramma") ? `<button class="big chiaro" id="org"><span class="ic">🏢</span>Organigramma</button>` : ""}
     ${ha("formazione") && st.formazione ? `<button class="big chiaro" id="fit" style="${st.formazione.test && ["da_fare", "in_corso"].includes(st.formazione.test.stato) ? "border:3px solid #9a5b00" : ""}"><span class="ic">🦺</span>Formazione sicurezza${st.formazione.test && ["da_fare", "in_corso"].includes(st.formazione.test.stato) ? `<small class="avv">${esc(t("Test del mese da fare"))}</small>` : ""}</button>` : ""}
@@ -342,7 +349,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("nsp", bl(nsVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -1255,4 +1262,89 @@ async function orgVista(sel) {
   h += `<p class="nota" style="margin-top:10px">★ ${esc(t("responsabile"))} · <i>${esc(t("in corsivo: dalla nomina"))}</i></p>`;
   const box = $("orgc"); box.innerHTML = h; traduci(box);
   box.querySelectorAll("[data-orgt]").forEach(b => b.onclick = () => orgVista(b.dataset.orgt));
+}
+
+/* ---------------- note spese (1.12.0): spesa con foto del documento e della ricevuta del POS, posizione al salvataggio, invio del mese, chiarimenti ---------------- */
+const NS_EUR = v => (Math.round((+v || 0) * 100) / 100).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+const NS_ES_CL = { da_verificare: "", ok: "ok", chiarimento: "avv", rifiutata: "ko" };
+async function nsDati() { try { S.ns = await api("app_ns"); await kv("ns", S.ns) } catch (x) { if (!(x instanceof ErrRete)) { alert(x.message); return null } S.ns = S.ns || await kv("ns") } return S.ns }
+async function nsVista() {
+  vista(`<div class="card centro"><div class="giro"></div></div>`, "ns");
+  const D = await nsDati(); if (!D) return home();
+  const coda = (await DB.tutti("coda")).filter(x => x.tipo === "spesa");
+  let h = `<div class="card">${indietro()}<h1>Note spese</h1><button class="big verde" id="nsN"><span>➕</span> Nuova spesa<small>${esc(t("foto dello scontrino e del pagamento"))}</small></button>
+    <p class="nota">${esc(t("Solo pagamenti elettronici (carta personale o aziendale). Registra la spesa appena la fai: il telefono salva anche la posizione."))}</p></div>`;
+  if (coda.length) h += `<div class="card"><h2>${esc(t("Da inviare"))}</h2>${coda.map(x => `<div class="riga"><span>${esc(x.cat || "")} · ${esc((x.dati.dataSpesa || "").replace("T", " "))}</span><b>${NS_EUR(x.dati.importo || 0)}</b></div>${x.stato === "errore" ? `<p class="ko">${esc(t(x.errore || ""))} <button class="btn chiaro" data-nsdel="${x.uuid}">${esc(t("Togli"))}</button></p>` : ""}`).join("")}
+    <p class="nota">${S.online ? esc(t("Invio in corso…")) : esc(t("Partono da sole appena c'è rete."))}</p></div>`;
+  for (const n of D.note || []) {
+    const tot = n.righe.reduce((a, r) => a + r.importo, 0), ch = n.righe.filter(r => r.esito === "chiarimento");
+    h += `<div class="card"><h2>${esc(t(n.meseTxt))} <small class="nota">${esc(n.numero)}</small></h2>
+      <p><b>${esc(t({ bozza: "In compilazione", in_autorizzazione: "Inviata all'amministrazione", confermato: "Approvata", parziale: "Approvata", evaso: "Approvata" }[n.stato] || n.stato))}</b>${n.rimborsataIl ? ` · ${esc(t("rimborsata in busta"))}` : ""} · ${NS_EUR(tot)}</p>
+      ${n.righe.map(r => `<div class="nsr ${NS_ES_CL[r.esito]}"><div class="riga"><span>${esc(r.icona)} ${esc(r.categoria)}<br><small class="nota">${esc(r.dataSpesa.slice(8, 10) + "/" + r.dataSpesa.slice(5, 7) + " " + r.dataSpesa.slice(11, 16))}${r.esercente ? " · " + esc(r.esercente) : ""}</small></span><b>${NS_EUR(r.importo)}</b></div>
+        ${r.esito !== "da_verificare" ? `<p class="${NS_ES_CL[r.esito]}">${esc(t(D.esiti[r.esito]))}${r.esitoNota ? ": " + esc(r.esitoNota) : ""}</p>` : ""}${r.eccedenza > 0 ? `<p class="avv">${esc(t("Oltre il limite di {e}", { e: NS_EUR(r.eccedenza) }))}</p>` : ""}
+        ${r.esito === "chiarimento" ? `<textarea data-nsrisp="${r.id}" rows="2" placeholder="${esc(t("Scrivi la risposta"))}"></textarea><button class="btn" data-nsinv="${r.id}">${esc(t("Invia la risposta"))}</button>` : ""}
+        ${n.stato === "bozza" && r.esito === "da_verificare" ? `<button class="btn chiaro" data-nsel="${r.id}">🗑 ${esc(t("Elimina"))}</button>` : ""}</div>`).join("")}
+      ${n.stato === "bozza" && n.righe.length ? `<button class="big" data-nsinvia="${n.id}">${esc(t("Invia all'amministrazione"))}</button><p class="nota">${esc(t("Invia la nota a fine mese (o prima). Consegna gli originali in ufficio."))}</p>` : ""}
+      ${ch.length ? `<p class="avv">${esc(t(ch.length === 1 ? "1 spesa con un chiarimento da dare" : "{n} spese con un chiarimento da dare", { n: ch.length }))}</p>` : ""}</div>`;
+  }
+  if (!(D.note || []).length && !coda.length) h += `<div class="card"><p class="nota">${esc(t("Nessuna spesa negli ultimi mesi."))}</p></div>`;
+  vista(h, "ns"); legaIndietro();
+  $("nsN").onclick = () => { S.nsEd = { foto: [], pag: [], dati: { dataSpesa: nsOra(), metodo: "carta_personale", documento: "scontrino", commensali: 1 } }; nsCategoriaVista() };
+  document.querySelectorAll("[data-nsdel]").forEach(b => b.onclick = async () => { if (!confirm(t("Togliere la spesa non inviata?"))) return; await DB.del("coda", b.dataset.nsdel); S.coda = await DB.tutti("coda"); nsVista() });
+  const az = async (body, ok) => { try { await api("app_ns_azione", { body }); if (ok) alert(t(ok)); nsVista() } catch (x) { alert(x instanceof ErrRete ? t("Serve la rete: riprova quando c'è campo.") : x.message) } };
+  document.querySelectorAll("[data-nsel]").forEach(b => b.onclick = () => { if (confirm(t("Eliminare la spesa?"))) az({ azione: "elimina", rigaId: +b.dataset.nsel }) });
+  document.querySelectorAll("[data-nsinv]").forEach(b => b.onclick = () => { const v = document.querySelector(`[data-nsrisp="${b.dataset.nsinv}"]`).value.trim(); if (!v) return; az({ azione: "risposta", rigaId: +b.dataset.nsinv, risposta: v }, "Risposta inviata") });
+  document.querySelectorAll("[data-nsinvia]").forEach(b => b.onclick = () => { if (confirm(t("Inviare la nota spese all'amministrazione? Dopo non potrai più aggiungere spese a questa nota."))) az({ azione: "invia", id: +b.dataset.nsinvia }, "Nota spese inviata") });
+}
+function nsOra() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
+function nsCategoriaVista() {
+  const D = S.ns;
+  vista(`<div class="card">${indietro(nsVista)}<h1>${esc(t("Che spesa è?"))}</h1><div class="griglia">${D.categorie.map(c => `<button class="big chiaro" data-nscat="${c.id}"><span class="ic">${esc(c.icona || "🧾")}</span>${esc(c.nome)}${c.limite ? `<small>${esc(t("max {l} {p}", { l: NS_EUR(c.limite), p: t(D.limitePer[c.limitePer]) }))}</small>` : ""}</button>`).join("")}</div></div>`, "nsCat");
+  legaIndietro(nsVista);
+  document.querySelectorAll("[data-nscat]").forEach(b => b.onclick = () => { S.nsEd.cat = D.categorie.find(c => c.id === +b.dataset.nscat); nsFormVista() });
+}
+function nsLeggi() { const E = S.nsEd, v = id => $(id) ? $(id).value : undefined; for (const [id, k] of [["nsD", "dataSpesa"], ["nsI", "importo"], ["nsE", "esercente"], ["nsP", "piva"], ["nsND", "numeroDoc"], ["nsC", "commensali"], ["nsO", "ospiti"], ["nsNo", "notti"], ["nsT", "targa"], ["nsL", "litri"], ["nsKm", "kmMezzo"], ["nsKp", "kmPercorsi"], ["nsK", "cantiereId"], ["nsDs", "descrizione"]]) if (v(id) !== undefined) E.dati[k] = v(id);
+  document.querySelectorAll("[data-nsm]:checked").forEach(x => E.dati.metodo = x.value); document.querySelectorAll("[data-nsdoc]:checked").forEach(x => E.dati.documento = x.value) }
+function nsFormVista() {
+  const E = S.nsEd, D = S.ns, c = E.cat, X = E.dati, ha = k => c.campi.includes(k), km = c.tariffaKm != null;
+  const fotoBox = (k, tit, nota) => `<h3>${esc(t(tit))}</h3>${nota ? `<p class="nota">${esc(t(nota))}</p>` : ""}<div class="foto">${E[k].map((f, i) => `<span class="fwrap"><img src="${URL.createObjectURL(f)}" alt=""><button class="btn chiaro" data-nsfx="${k}|${i}">✕</button></span>`).join("")}</div>
+    ${E[k].length < 4 ? `<label class="big chiaro" style="color:#0f4c5c">📷 ${esc(t("Scatta una foto"))}<input type="file" data-nsf="${k}" accept="image/*" capture="environment" style="display:none"></label>` : ""}`;
+  vista(`<div class="card">${indietro(nsCategoriaVista)}<h1>${esc(c.icona || "")} ${esc(c.nome)}</h1>${c.limite ? `<p class="nota">${esc(t("Limite: {l} {p}", { l: NS_EUR(c.limite), p: t(D.limitePer[c.limitePer]) }))}</p>` : ""}${c.note ? `<p class="nota">${esc(c.note)}</p>` : ""}
+    <label>${esc(t("Data e ora della spesa"))}<input type="datetime-local" id="nsD" value="${esc(X.dataSpesa || "")}"></label>
+    ${km ? `<label>${esc(t("Km percorsi"))}<input id="nsKp" inputmode="decimal" value="${esc(X.kmPercorsi || "")}"></label><p class="nota">${esc(t("Rimborso: {t} € al km", { t: String(c.tariffaKm).replace(".", ",") }))}</p>`
+      : `<label>${esc(t("Importo pagato (€)"))}<input id="nsI" inputmode="decimal" value="${esc(X.importo || "")}" placeholder="0,00"></label>`}
+    ${km ? "" : `<h3>${esc(t("Come hai pagato?"))}</h3>${Object.entries(D.metodi).map(([k, l]) => `<label class="opz"><input type="radio" name="nsm" data-nsm value="${k}" ${X.metodo === k ? "checked" : ""}> ${esc(t(l))}</label>`).join("")}
+      <h3>${esc(t("Documento"))}</h3>${Object.entries(D.documenti).map(([k, l]) => `<label class="opz"><input type="radio" name="nsdoc" data-nsdoc value="${k}" ${X.documento === k ? "checked" : ""}> ${esc(t(l))}</label>`).join("")}`}
+    <label>${esc(t(km ? "Percorso (da – a)" : "Esercente (ristorante, hotel, distributore…)"))}<input id="nsE" value="${esc(X.esercente || "")}" maxlength="120"></label>
+    ${X.documento === "fattura" && !km ? `<label>${esc(t("Partita IVA del fornitore"))}<input id="nsP" inputmode="numeric" value="${esc(X.piva || "")}" maxlength="16"></label><label>${esc(t("Numero della fattura"))}<input id="nsND" value="${esc(X.numeroDoc || "")}" maxlength="40"></label>` : ""}
+    ${ha("commensali") ? `<label>${esc(t("Quante persone (te compreso)"))}<input id="nsC" type="number" min="1" max="50" value="${esc(X.commensali || 1)}"></label>` : ""}
+    ${ha("ospiti") ? `<label>${esc(t("Ospiti esterni (nomi e azienda), se ci sono"))}<input id="nsO" value="${esc(X.ospiti || "")}" maxlength="255"></label>` : ""}
+    ${ha("notti") ? `<label>${esc(t("Notti"))}<input id="nsNo" type="number" min="1" max="60" value="${esc(X.notti || 1)}"></label>` : ""}
+    ${ha("mezzo") ? `<label>${esc(t("Targa del mezzo"))}<input id="nsT" value="${esc(X.targa || "")}" style="text-transform:uppercase" maxlength="12"></label>` : ""}
+    ${ha("litri") ? `<label>${esc(t("Litri"))}<input id="nsL" inputmode="decimal" value="${esc(X.litri || "")}"></label>` : ""}
+    ${ha("km_mezzo") ? `<label>${esc(t("Km del contachilometri"))}<input id="nsKm" inputmode="numeric" value="${esc(X.kmMezzo || "")}"></label>` : ""}
+    ${(D.cantieri || []).length ? `<label>${esc(t("Cantiere (se la spesa è per un cantiere)"))}<select id="nsK"><option value="">—</option>${D.cantieri.map(k => `<option value="${k.id}" ${+X.cantiereId === k.id ? "selected" : ""}>${esc(k.codice)} · ${esc(k.descrizione)}</option>`).join("")}</select></label>` : ""}
+    <label>${esc(t("Note"))}<input id="nsDs" value="${esc(X.descrizione || "")}" maxlength="200"></label>
+    ${km ? "" : fotoBox("foto", "Foto dello scontrino o della fattura", "")}${km || !c.fotoPagamento ? "" : fotoBox("pag", "Foto della ricevuta del pagamento (POS)", "Obbligatoria: la spesa è rimborsabile senza tasse solo se pagata con la carta.")}
+    <button class="big verde" id="nsSalva">${esc(t("Salva la spesa"))}</button></div>`, "nsForm");
+  legaIndietro(() => { nsLeggi(); nsCategoriaVista() });
+  document.querySelectorAll("[data-nsdoc]").forEach(x => x.onchange = () => { nsLeggi(); nsFormVista() });
+  document.querySelectorAll("[data-nsf]").forEach(x => x.onchange = async () => { const f = x.files[0]; if (!f) return; nsLeggi(); S.inCorso = true; E[x.dataset.nsf].push(await riduci(f)); S.inCorso = false; nsFormVista() });
+  document.querySelectorAll("[data-nsfx]").forEach(b => b.onclick = () => { const [k, i] = b.dataset.nsfx.split("|"); nsLeggi(); E[k].splice(+i, 1); nsFormVista() });
+  $("nsSalva").onclick = async () => {
+    nsLeggi(); const X = E.dati, num = v => String(v || "").replace(",", ".");
+    if (!X.dataSpesa) return alert(t("Indica data e ora della spesa."));
+    if (km ? !(+num(X.kmPercorsi) > 0) : !(+num(X.importo) > 0)) return alert(t(km ? "Indica i km percorsi." : "Indica l'importo."));
+    if (!km && !E.foto.length) return alert(t("Fotografa lo scontrino, la fattura o la ricevuta."));
+    if (!km && c.fotoPagamento && X.documento !== "ricevuta" && !E.pag.length) return alert(t("Fotografa anche la ricevuta del pagamento con la carta (POS)."));
+    if (ha("mezzo") && c.codice === "CAR" && !X.targa) return alert(t("Indica la targa del mezzo."));
+    $("nsSalva").disabled = true; vista(`<div class="card centro"><h2>${esc(t("Salvo la spesa…"))}</h2><div class="giro"></div></div>`);
+    const p = await posizione(15000);
+    const dati = { ...X, categoriaId: c.id, importo: km ? "" : num(X.importo), kmPercorsi: num(X.kmPercorsi), litri: num(X.litri), registrataIl: new Date().toISOString(), dataSpesa: X.dataSpesa.replace("T", " "), ...(p ? { lat: p.lat, lon: p.lon, precisione: p.prec } : {}) };
+    const ev = await accoda({ tipo: "spesa", quando: new Date().toISOString(), cat: c.nome, dati, fotoDoc: E.foto, fotoPag: E.pag }); S.nsEd = null;
+    await sincronizza(); const e = S.esiti[ev.uuid];
+    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>${esc(t("Spesa registrata"))}</h1>` : e ? `<div class="fatto ko">✖</div><h1>${esc(t("Non registrata"))}</h1><p class="ko">${esc(t(e.errore))}</p>` : `<div class="fatto avv">✔</div><h1>${esc(t("Salvata sul telefono"))}</h1><p class="avv">${esc(t("Verrà inviata da sola appena c'è rete."))}</p>`}
+      ${p ? "" : `<p class="nota">${esc(t("Posizione non disponibile: l'amministrazione la verificherà."))}</p>`}<button class="big" id="ok">OK</button></div>`);
+    $("ok").onclick = nsVista;
+  };
 }

@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 140;
+const SCHEMA_VERSIONE = 141;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v220';
+const VERSIONE_WEB = 'v221';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -251,6 +251,8 @@ function permessi_div(int $div): array
     $st->execute([$div]);
     $pers = [];   // permessi personalizzati (ruolo|funzione)
     foreach ($st as $x) if (isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) { $p[$x['ruolo']][$x['funzione']] = $x['livello']; $pers[$x['ruolo'] . '|' . $x['funzione']] = 1; }
+    foreach ($p as $r => $x) { if (isset($x['note_spese']) && !isset($pers[$r . '|note_spese']) && !isset($DEF[$r]['note_spese'])) $p[$r]['note_spese'] = $r === 'amministrazione' ? 'M' : (in_array($r, ['titolare', 'direzione', 'direttore'], true) ? 'L' : 'N');   // v221
+        if (isset($x['app_note_spese']) && !isset($pers[$r . '|app_note_spese']) && !isset($DEF[$r]['app_note_spese'])) $p[$r]['app_note_spese'] = in_array($r, ['capo_cantiere', 'titolare', 'direzione'], true) ? 'M' : 'N'; }
     if ($cod === 'strade') foreach ($p as $r => $x) if (!isset($pers[$r . '|str_analitica']) && !isset($DEF[$r]['str_analitica'])) $p[$r]['str_analitica'] = $x['str_tariffe'] ?? 'N';   // v218: di base come i costi orari (anche personalizzati)
     return $c[$div] = $p;
 }
@@ -295,6 +297,7 @@ const FUNZIONI = [
     'organigramma'          => ['Personale: organigramma aziendale e della sicurezza, nomine (RSPP, medico competente, RLS…)', 'sezione'],
     'str_personale'         => ['Personale: anagrafica dei dipendenti, documenti, formazione e abilitazioni', 'sezione'],
     'str_dip_sensibili'     => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],
+    'note_spese'            => ['Personale: note spese (verifica delle spese con foto e controlli, approvazione, fatture dei fornitori, rimborso in busta; categorie e limiti)', 'sezione'],
 ];
 const PERMESSI_DEFAULT = [
     'direttore'       => ['rilevazione' => 'M', 'rilevazione_controllo' => 'M', 'richieste' => 'M', 'rapportini' => 'M', 'rap_fatturabile' => 'M', 'rap_fatturato' => 'N',
@@ -320,6 +323,7 @@ const FUNZIONI_STRADE = [
     'str_prestazioni' => ['Documenti prestazione dei cantieri (personale, mezzi, attrezzature, materiali, meteo)', 'sezione'],
     'str_costi'       => ['Costi e contabilità dei cantieri (vista del capo cantiere: costi per giorno, voci di elenco prezzi, costi/ricavi)', 'sezione'],
     'str_tariffe'     => ['Costi orari per mese di dipendenti, mezzi e attrezzature', 'sezione'],
+    'note_spese'      => ['Personale: note spese (verifica delle spese con foto e controlli, approvazione, fatture dei fornitori, rimborso in busta; categorie e limiti)', 'sezione'],
     'str_analitica'   => ['Contabilità analitica: piano delle voci di spesa, tipi e centri di costo (cantieri, mezzi, persone…), voce di spesa degli articoli', 'sezione'],
     'str_personale'   => ['Personale: anagrafica dei dipendenti, documenti, formazione e abilitazioni', 'sezione'],
     'str_ferie'       => ['Ferie e permessi: vedere le richieste di tutti (L) e gestirle come ufficio personale, con i parametri delle scadenze (M); ognuno chiede le proprie anche senza questo permesso. Chi autorizza si imposta nei flussi autorizzativi', 'sezione'],
@@ -359,6 +363,7 @@ const FUNZIONI_STRADE = [
     'app_documenti'      => ['App IGSA lavoro: documenti importanti (manuali, ordini di servizio, circolari…) con conferma di lettura', 'app'],
     'app_mezzi'          => ['App IGSA lavoro: mezzi e attrezzature, con i manuali d\'uso e manutenzione e i documenti', 'app'],
     'app_ferie'          => ['App IGSA lavoro: chiedere ferie e permessi (e autorizzarli, se il ruolo è nel flusso autorizzativo delle ferie)', 'app'],
+    'app_note_spese'     => ['App IGSA lavoro: note spese (registrare le spese con la foto dello scontrino e del pagamento, posizione, chiarimenti)', 'app'],
     'app_organigramma'   => ['App IGSA lavoro: organigramma aziendale, organigrammi della sicurezza delle proprie aree e nomine', 'app'],
     'app_formazione'     => ['App IGSA lavoro: test mensile sulla sicurezza e materiale di formazione interna del committente (nella propria lingua)', 'app'],
     'app_formazione_docente' => ['App IGSA lavoro: docente dei refresh formativi (verbale, foto, esito di ciascuno, materiale)', 'app'],
@@ -2198,6 +2203,7 @@ require_once __DIR__ . '/flussi.php';
 require_once __DIR__ . '/passivo.php';
 require_once __DIR__ . '/fatture.php';
 require_once __DIR__ . '/analitica.php';
+require_once __DIR__ . '/notespese.php';
 require_once __DIR__ . '/organigramma.php';
 require_once __DIR__ . '/dbstudio.php';
 require_once __DIR__ . '/prjsync.php';

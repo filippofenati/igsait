@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1776,6 +1776,162 @@ case 'an_movimenti_righe':
         'tipoReg' => $r['ttipo'], 'cdcOrigineId' => (int)($r['cdc_origine_id'] ?? 0), 'docId' => (int)($r['md_testa_id'] ?? 0), 'documento' => $r['tdesc'], 'tipoDoc' => $r['tpn'] ?? '', 'dataDoc' => $r['hdata'] ?? '', 'statoDoc' => $r['hstato'] ?? '', 'intestatario' => $r['intest'] ?? '',
         'riga' => $r['md_riga_id'] ? ['n' => (int)$r['ro'], 'articolo' => $r['ac'] ?? '', 'descrizione' => $r['rdesc'], 'quantita' => (float)$r['rq'], 'um' => $r['rum'], 'prezzo' => $r['rp'] === null ? null : (float)$r['rp'],
             'sconto' => $r['rs'] === null ? null : (float)$r['rs'], 'importo' => $r['ri'] === null ? null : (float)$r['ri'], 'evasa' => (float)$r['re'], 'dal' => $r['rdi'], 'al' => $r['rdf']] : null], $st->fetchAll())]);
+
+/* ---------- v221: note spese (Personale → Note spese): verifica, approvazione, fatture dei fornitori, rimborso in busta, categorie ---------- */
+case 'ns_dati':
+    $u = richiedi_perm('note_spese', 'L'); $az = AZ(); $div = ns_div(); $t = ns_tipo($az); ns_categorie_base($az, $div, $u['username']);
+    $W = "h.tipo_id = {$t['id']} AND h.divisione_id = $div AND h.stato <> 'annullato'"; $P = [];
+    if (preg_match('/^\d{4}-\d{2}$/', (string)($_GET['mese'] ?? ''))) { $W .= ' AND h.data = ?'; $P[] = $_GET['mese'] . '-01'; }
+    $sf = (string)($_GET['stato'] ?? ''); if ($sf === 'da_verificare') $W .= " AND EXISTS (SELECT 1 FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE m.testa_id = h.id AND n.esito = 'da_verificare')";
+    elseif ($sf === 'inviate') $W .= " AND h.stato = 'in_autorizzazione'"; elseif ($sf === 'approvate') $W .= " AND h.stato IN ('confermato', 'parziale', 'evaso') AND h.pagato_il IS NULL"; elseif ($sf === 'rimborsate') $W .= ' AND h.pagato_il IS NOT NULL'; elseif ($sf === 'bozze') $W .= " AND h.stato = 'bozza'";
+    if (($q = trim((string)($_GET['q'] ?? ''))) !== '') { $W .= " AND CONCAT(d.cognome, ' ', d.nome) LIKE ?"; $P[] = "%$q%"; }
+    $st = db()->prepare("SELECT h.*, CONCAT(d.cognome, ' ', d.nome) dn, (SELECT COUNT(*) FROM md_righe m WHERE m.testa_id = h.id) nr,
+        (SELECT COUNT(*) FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE m.testa_id = h.id AND n.esito = 'da_verificare') ndv, (SELECT COUNT(*) FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE m.testa_id = h.id AND n.esito = 'chiarimento') nch,
+        (SELECT COUNT(*) FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE m.testa_id = h.id AND n.avvisi <> '') nav, (SELECT COUNT(*) FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE m.testa_id = h.id AND n.originale_il IS NULL) nor,
+        (SELECT COALESCE(SUM(n.importo), 0) FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE m.testa_id = h.id) speso,
+        (SELECT COALESCE(SUM(IF(n.metodo = 'carta_personale' AND n.esito = 'ok', n.importo - IF(n.eccedenza_ok, 0, n.eccedenza), 0)), 0) FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE m.testa_id = h.id) rimb
+        FROM md_teste h JOIN dipendenti d ON d.id = h.dipendente_id WHERE $W ORDER BY h.data DESC, dn LIMIT 500"); $st->execute($P);
+    json_out(['note' => array_map(fn($h) => ['id' => (int)$h['id'], 'numero' => 'NS ' . $h['anno'] . '/' . $h['numero'], 'mese' => substr($h['data'], 0, 7), 'dipendenteId' => (int)$h['dipendente_id'], 'dipendente' => $h['dn'], 'stato' => $h['stato'],
+            'righe' => (int)$h['nr'], 'daVerificare' => (int)$h['ndv'], 'chiarimenti' => (int)$h['nch'], 'conAvvisi' => (int)$h['nav'], 'senzaOriginale' => (int)$h['nor'], 'speso' => (float)$h['speso'], 'rimborso' => (float)$h['rimb'],
+            'costo' => (float)$h['totale'], 'rimborsataIl' => $h['pagato_il'], 'rimborsataDa' => $h['pagato_da']], $st->fetchAll()),
+        'categorie' => ns_categorie_json($div), 'metodi' => NS_METODI, 'documenti' => NS_DOCUMENTI, 'limitePer' => NS_LIMITE_PER, 'campi' => NS_CAMPI, 'esiti' => NS_ESITI, 'stati' => MD_STATI,
+        'modifica' => puo($u, 'note_spese', 'M') ? 1 : 0, 'mioDipendente' => ns_mio_dipendente($u), 'analitica' => an_div() ? 1 : 0,
+        'vdsProject' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' ' . $x['descrizione']], db()->query("SELECT id, codice, descrizione FROM voci_spesa WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll()),
+        'pdc' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' ' . $x['descrizione']], db()->query("SELECT id, codice, descrizione FROM pdc WHERE azienda_id = $az AND attivo = 1 ORDER BY codice LIMIT 3000")->fetchAll()),
+        'anVds' => an_vds_elenco()]);
+
+case 'ns_doc':
+    $u = richiedi(); $h = ns_doc_mio($u, (int)($_GET['id'] ?? 0), 'L');
+    json_out(['nota' => ['id' => (int)$h['id'], 'numero' => 'NS ' . $h['anno'] . '/' . $h['numero'], 'mese' => substr($h['data'], 0, 7), 'dipendenteId' => (int)$h['dipendente_id'], 'dipendente' => $h['dn'], 'stato' => $h['stato'],
+        'costo' => (float)$h['totale'], 'rimborsataIl' => $h['pagato_il'], 'rimborsataDa' => $h['pagato_da'], 'confermataIl' => $h['confermato_il'], 'confermataDa' => $h['confermato_da'],
+        'mia' => $h['mia'] ? 1 : 0, 'verifica' => puo($u, 'note_spese', 'M') ? 1 : 0], 'righe' => ns_righe_json((int)$h['id'])]);
+
+case 'ns_foto':
+    $u = richiedi(); $a = db()->query('SELECT a.*, m.testa_id FROM allegati a JOIN md_righe m ON m.id = a.ref_id WHERE a.tipo = \'ns_spesa\' AND a.id = ' . (int)($_GET['id'] ?? 0))->fetch(); if (!$a) errore('Foto non trovata.', 404);
+    ns_doc_mio($u, (int)$a['testa_id'], 'L'); $path = cartella_allegati() . '/' . $a['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
+    header('Content-Type: ' . $a['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($a['nome'])); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
+
+case 'ns_riga':
+    // verifica di una spesa: esito (approvata, chiarimento, rifiutata), eccedenza approvata, imponibile, centro di costo (persona o cantiere), tipologia, originale ricevuto
+    $u = richiedi_perm('note_spese', 'M'); $in = input(); $rid = (int)($in['id'] ?? 0); $az = AZ();
+    $n = db()->query("SELECT n.*, m.testa_id FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE n.md_riga_id = $rid")->fetch() ?: errore('Spesa non trovata.', 404); $h = ns_doc_mio($u, (int)$n['testa_id'], 'M');
+    if (!in_array($h['stato'], ['bozza', 'in_autorizzazione'], true) && empty($in['soloOriginale'])) errore('La nota spese è già approvata: riaprila per cambiare le spese.');
+    $pdo = db(); $pdo->beginTransaction();
+    if (array_key_exists('originale', $in)) $pdo->prepare('UPDATE ns_righe SET originale_il = ?, originale_da = ? WHERE md_riga_id = ?')->execute([$in['originale'] ? gmdate('Y-m-d H:i:s') : null, $in['originale'] ? $u['username'] : '', $rid]);
+    if (empty($in['soloOriginale'])) {
+        if (isset($in['categoriaId']) && (int)$in['categoriaId'] !== (int)$n['categoria_id']) { $c = ns_categoria((int)$h['divisione_id'], (int)$in['categoriaId']);
+            $pdo->prepare('UPDATE ns_righe SET categoria_id = ? WHERE md_riga_id = ?')->execute([$c['id'], $rid]);
+            $pdo->prepare('UPDATE md_righe SET voce_spesa_id = ?, pdc_id = ?, an_vds_id = ? WHERE id = ?')->execute([$c['voce_spesa_id'], $c['pdc_id'], an_div_doc($az, (int)$h['divisione_id']) ? $c['an_vds_id'] : null, $rid]); }
+        if (array_key_exists('cantiereId', $in)) { $k = (int)$in['cantiereId'] ?: null; if ($k) della_azienda('cantieri', $k, 'Cantiere'); $adiv = an_div_doc($az, (int)$h['divisione_id']);
+            $cdc = $adiv ? ($k ? an_cdc_cantiere($az, $adiv, $k, $u['username']) : an_cdc_fonte($az, $adiv, 'dipendente', (int)$h['dipendente_id'], $u['username'])) : null;
+            $pdo->prepare('UPDATE md_righe SET cantiere_id = ?, an_cdc_id = ? WHERE id = ?')->execute([$k, $cdc, $rid]); }
+        $es = (string)($in['esito'] ?? $n['esito']); if (!isset(NS_ESITI[$es])) errore('Esito non valido.'); $nota = testo($in['nota'] ?? $n['esito_nota'], 500, false, 'Nota');
+        if (in_array($es, ['chiarimento', 'rifiutata'], true) && $nota === '') errore($es === 'chiarimento' ? 'Scrivi cosa chiedi.' : 'Scrivi perché la rifiuti.');
+        $pdo->prepare('UPDATE ns_righe SET esito = ?, esito_nota = ?, esito_il = UTC_TIMESTAMP(), esito_da = ?, eccedenza_ok = ?, imponibile = ? WHERE md_riga_id = ?')
+            ->execute([$es, $nota, $u['username'], !empty($in['eccedenzaOk'] ?? $n['eccedenza_ok']) ? 1 : 0, !empty($in['imponibile'] ?? $n['imponibile']) ? 1 : 0, $rid]);
+        ns_controlla($rid); md_totale((int)$h['id']);
+        if ($es !== $n['esito'] && in_array($es, ['chiarimento', 'rifiutata'], true) && ($ud = (int)db()->query('SELECT utente_id FROM dipendenti WHERE id = ' . (int)$h['dipendente_id'])->fetchColumn()))
+            ns_notifica([$ud], $az, (int)$h['divisione_id'], '#notespese/' . $h['id'], ($es === 'chiarimento' ? 'Nota spese: chiarimento chiesto su una spesa del ' : 'Nota spese: rifiutata la spesa del ') . date('d/m/Y', strtotime($n['data_spesa'])) . ' (' . number_format((float)$n['importo'], 2, ',', '.') . " €): $nota");
+    }
+    $pdo->commit(); registra('ns_riga', "$rid " . ($in['esito'] ?? 'originale')); json_out(['ok' => true, 'righe' => ns_righe_json((int)$h['id'])]);
+
+case 'ns_azione':
+    // invia (chi ha fatto le spese o l'amministrazione), approva, riapri, rimborsata nella busta del mese, non rimborsata, elimina una spesa (bozza)
+    $u = richiedi(); $in = input(); $az_ = (string)($in['azione'] ?? ''); $az = AZ();
+    if ($az_ === 'elimina_spesa') { $rid = (int)($in['rigaId'] ?? 0); $tid = (int)db()->query("SELECT testa_id FROM md_righe WHERE id = $rid")->fetchColumn(); $h = ns_doc_mio($u, $tid, 'L');
+        if (!$h['mia'] && !puo($u, 'note_spese', 'M')) errore('Non puoi eliminare spese di altri.', 403); if ($h['stato'] !== 'bozza') errore('La nota spese è già inviata.');
+        db()->exec("DELETE FROM allegati WHERE tipo = 'ns_spesa' AND ref_id = $rid"); db()->exec("DELETE FROM md_righe WHERE id = $rid"); md_totale($tid);
+        if (!(int)db()->query("SELECT COUNT(*) FROM md_righe WHERE testa_id = $tid")->fetchColumn()) db()->exec("DELETE FROM md_teste WHERE id = $tid"); registra('ns_elimina_spesa', (string)$rid); json_out(['ok' => true]); }
+    $h = ns_doc_mio($u, (int)($in['id'] ?? 0), 'L'); $id = (int)$h['id']; $ver = puo($u, 'note_spese', 'M');
+    $pdo = db(); $pdo->beginTransaction();
+    if ($az_ === 'invia') { if (!$h['mia'] && !$ver) errore('Non puoi inviare la nota spese di altri.', 403); ns_invia($h, $u['username']); }
+    elseif (!$ver) errore('Non hai i permessi.', 403);
+    elseif ($az_ === 'approva') { if (!in_array($h['stato'], ['bozza', 'in_autorizzazione'], true)) errore('La nota spese è già approvata.');
+        $x = (int)db()->query("SELECT COUNT(*) FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE m.testa_id = $id AND n.esito IN ('da_verificare', 'chiarimento')")->fetchColumn(); if ($x) errore("Ci sono $x spese da verificare o con un chiarimento aperto.");
+        db()->exec("UPDATE md_teste SET stato = 'bozza' WHERE id = $id"); md_conferma($id, $u['username']);
+        if ($ud = (int)db()->query('SELECT utente_id FROM dipendenti WHERE id = ' . (int)$h['dipendente_id'])->fetchColumn()) ns_notifica([$ud], $az, (int)$h['divisione_id'], '#notespese/' . $id, 'Nota spese di ' . ns_mese_txt($h['data']) . ' approvata: rimborso ' . number_format(ns_doc_rimborso($id), 2, ',', '.') . ' € in busta.'); }
+    elseif ($az_ === 'riapri') { if ($h['pagato_il']) errore('La nota spese è già rimborsata in busta: togli prima il rimborso.');
+        if ((int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = $id AND x.stato <> 'annullato'")->fetchColumn()) errore('Dalla nota spese sono state generate fatture del fornitore: annullale prima.');
+        db()->prepare("UPDATE md_teste SET stato = 'in_autorizzazione', confermato_il = NULL, confermato_da = '' WHERE id = ?")->execute([$id]); an_doc($id, $u['username']); }
+    elseif ($az_ === 'rimborsata') { if (!in_array($h['stato'], ['confermato', 'parziale', 'evaso'], true)) errore('Si rimborsa solo una nota spese approvata.');
+        $m = preg_match('/^\d{4}-\d{2}$/', (string)($in['mese'] ?? '')) ? $in['mese'] : gmdate('Y-m'); db()->prepare('UPDATE md_teste SET pagato_il = LAST_DAY(?), pagato_da = ? WHERE id = ?')->execute([$m . '-01', $u['username'], $id]); }
+    elseif ($az_ === 'non_rimborsata') db()->prepare("UPDATE md_teste SET pagato_il = NULL, pagato_da = '' WHERE id = ?")->execute([$id]);
+    else errore('Azione non valida.');
+    $pdo->commit(); registra('ns_' . $az_, 'NS ' . $h['anno'] . '/' . $h['numero']); json_out(['ok' => true]);
+
+case 'ns_fattura':
+    // fattura intestata all'azienda pagata dal dipendente → fattura del fornitore (FF) che evade la riga della nota; l'abbinamento con lo SDI lo fa Project
+    $u = richiedi_perm('note_spese', 'M'); $in = input(); $az = AZ(); $rid = (int)($in['rigaId'] ?? 0);
+    $n = db()->query("SELECT n.*, m.testa_id, m.descrizione md, m.voce_spesa_id, m.pdc_id, m.an_vds_id, m.an_cdc_id, m.cantiere_id FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id WHERE n.md_riga_id = $rid")->fetch() ?: errore('Spesa non trovata.', 404);
+    $h = ns_doc_mio($u, (int)$n['testa_id'], 'M'); if (!in_array($h['stato'], ['confermato', 'parziale'], true)) errore('Prima approva la nota spese.'); if ($n['esito'] !== 'ok') errore('La spesa non è approvata.');
+    if ((int)db()->query("SELECT COUNT(*) FROM md_righe f JOIN md_teste x ON x.id = f.testa_id WHERE f.origine_riga_id = $rid AND x.stato <> 'annullato'")->fetchColumn()) errore('La fattura di questa spesa c\'è già.');
+    $for = (int)($in['fornitoreId'] ?? 0); della_azienda('fornitori', $for, 'Fornitore'); $num = testo($in['numero'] ?? '', 80, true, 'Numero della fattura'); $dt = data_iso($in['data'] ?? '', 'data della fattura') ?: errore('Indica la data della fattura.');
+    $iva = (float)($in['iva'] ?? 22); if (!in_array($iva, [0.0, 4.0, 5.0, 10.0, 22.0], true)) errore('Aliquota IVA non valida.');
+    $pdo = db(); $pdo->beginTransaction();
+    $ff = md_crea($az, 'FF', ['data' => $dt, 'fornitore_id' => $for, 'riferimento' => $num, 'data_rif' => $dt, 'stato' => 'confermato', 'note' => 'Pagata da ' . $h['dn'] . ' (nota spese NS ' . $h['anno'] . '/' . $h['numero'] . ', ' . NS_METODI[$n['metodo']] . ')'],
+        [['descrizione' => $n['md'], 'um' => 'spesa', 'quantita' => 1, 'prezzo' => round((float)$n['importo'] / (1 + $iva / 100), 4), 'iva' => $iva, 'origine_riga_id' => $rid, 'cantiere_id' => $n['cantiere_id'],
+          'voce_spesa_id' => $n['voce_spesa_id'], 'pdc_id' => $n['pdc_id'], 'an_vds_id' => $n['an_vds_id'], 'an_cdc_id' => $n['an_cdc_id']]], $u['username']);
+    $pdo->prepare('UPDATE md_teste SET pagato_il = ?, pagato_da = ? WHERE id = ?')->execute([substr($n['data_spesa'], 0, 10), 'nota spese', $ff]);   // pagata dal dipendente (rimborso nella nota spese)
+    $pdo->commit(); $x = db()->query("SELECT anno, numero FROM md_teste WHERE id = $ff")->fetch(); registra('ns_fattura', "FF {$x['anno']}/{$x['numero']} da spesa $rid");
+    json_out(['ok' => true, 'id' => $ff, 'numero' => "FF {$x['anno']}/{$x['numero']}"]);
+
+case 'ns_busta':
+    // rimborsi delle note spese approvate da mettere in busta (o già messe nella busta del mese), per persona: esente e imponibile; csv=1 per il file del consulente
+    $u = richiedi_perm('note_spese', 'L'); $div = ns_div(); $t = ns_tipo(AZ()); $m = preg_match('/^\d{4}-\d{2}$/', (string)($_GET['mese'] ?? '')) ? $_GET['mese'] : gmdate('Y-m');
+    $st = db()->prepare("SELECT h.id, h.anno, h.numero, h.data, h.pagato_il, d.id did, CONCAT(d.cognome, ' ', d.nome) dn, d.codice_fiscale cf, d.codice_project cp,
+        SUM(IF(n.metodo = 'carta_personale' AND n.esito = 'ok' AND n.imponibile = 0, n.importo - IF(n.eccedenza_ok, 0, n.eccedenza), 0)) esente,
+        SUM(IF(n.metodo = 'carta_personale' AND n.esito = 'ok' AND n.imponibile = 1, n.importo - IF(n.eccedenza_ok, 0, n.eccedenza), 0)) impon
+        FROM md_teste h JOIN dipendenti d ON d.id = h.dipendente_id JOIN md_righe m ON m.testa_id = h.id JOIN ns_righe n ON n.md_riga_id = m.id
+        WHERE h.tipo_id = ? AND h.divisione_id = ? AND h.stato IN ('confermato', 'parziale', 'evaso') AND (h.pagato_il IS NULL OR DATE_FORMAT(h.pagato_il, '%Y-%m') = ?) GROUP BY h.id ORDER BY dn, h.data");
+    $st->execute([$t['id'], $div, $m]); $R = $st->fetchAll();
+    if (!empty($_GET['csv'])) { header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="rimborsi_note_spese_' . $m . '.csv"'); echo "\xEF\xBB\xBF";
+        $o = fopen('php://output', 'w'); fputcsv($o, ['Codice Project', 'Codice fiscale', 'Dipendente', 'Nota spese', 'Mese delle spese', 'Rimborso esente', 'Rimborso imponibile', 'Busta'], ';');
+        foreach ($R as $r) fputcsv($o, [$r['cp'], $r['cf'], $r['dn'], 'NS ' . $r['anno'] . '/' . $r['numero'], substr($r['data'], 0, 7), number_format((float)$r['esente'], 2, ',', ''), number_format((float)$r['impon'], 2, ',', ''), $r['pagato_il'] ? substr($r['pagato_il'], 0, 7) : 'da inserire'], ';');
+        fclose($o); registra('ns_busta_csv', $m); exit; }
+    json_out(['mese' => $m, 'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => 'NS ' . $r['anno'] . '/' . $r['numero'], 'mese' => substr($r['data'], 0, 7), 'dipendente' => $r['dn'], 'codiceFiscale' => $r['cf'],
+        'esente' => round((float)$r['esente'], 2), 'imponibile' => round((float)$r['impon'], 2), 'inBusta' => $r['pagato_il'] ? 1 : 0], $R), 'modifica' => puo($u, 'note_spese', 'M') ? 1 : 0]);
+
+case 'ns_cat_salva':
+    $u = richiedi_perm('note_spese', 'M'); $div = ns_div(); $az = AZ(); $in = input(); $id = (int)($in['id'] ?? 0);
+    if ($id) ns_categoria($div, $id);
+    $per = (string)($in['limitePer'] ?? 'spesa'); if (!isset(NS_LIMITE_PER[$per])) errore('Limite non valido.');
+    $campi = array_values(array_intersect(array_keys(NS_CAMPI), (array)($in['campi'] ?? [])));
+    $chk = fn($tab, $v, $lab) => ($v = (int)$v) ? (db()->query("SELECT 1 FROM $tab WHERE id = $v" . ($tab === 'an_vds' ? " AND divisione_id = $div AND padre_id IS NOT NULL" : " AND azienda_id = $az"))->fetchColumn() ? $v : errore("$lab non valido.")) : null;
+    $c = ['codice' => mb_strtoupper(testo($in['codice'] ?? '', 10, true, 'Codice')), 'nome' => testo($in['nome'] ?? '', 80, true, 'Nome'), 'icona' => mb_substr((string)($in['icona'] ?? ''), 0, 8),
+        'limite' => ns_num($in['limite'] ?? null, 'Limite', 100000) ?: null, 'limite_per' => $per, 'campi' => implode(',', $campi), 'foto_pagamento' => empty($in['fotoPagamento']) ? 0 : 1,
+        'tariffa_km' => in_array('km_percorsi', $campi, true) ? (ns_num($in['tariffaKm'] ?? null, 'Tariffa al km', 5, 4) ?: errore('Indica la tariffa al km.')) : null,
+        'pdc_id' => $chk('pdc', $in['pdcId'] ?? 0, 'Conto'), 'voce_spesa_id' => $chk('voci_spesa', $in['voceSpesaId'] ?? 0, 'VdS di Project'), 'an_vds_id' => an_div() ? $chk('an_vds', $in['anVdsId'] ?? 0, 'Voce dell\'analitica') : null,
+        'note' => testo($in['note'] ?? '', 500, false, 'Note'), 'ordine' => (int)($in['ordine'] ?? 0), 'attivo' => empty($in['attivo']) ? 0 : 1];
+    $st = db()->prepare('SELECT 1 FROM ns_categorie WHERE divisione_id = ? AND codice = ? AND id <> ?'); $st->execute([$div, $c['codice'], $id]); if ($st->fetchColumn()) errore("Il codice {$c['codice']} esiste già.");
+    if ($id) db()->prepare('UPDATE ns_categorie SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id]));
+    else { db()->prepare('INSERT INTO ns_categorie (' . implode(', ', array_keys($c)) . ', azienda_id, divisione_id, creato_da, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($c)) . '?, ?, ?, UTC_TIMESTAMP(), ?)')
+        ->execute(array_merge(array_values($c), [$az, $div, $u['username'], $u['username']])); $id = (int)db()->lastInsertId(); }
+    registra('ns_cat_salva', $c['codice']); json_out(['ok' => true, 'id' => $id]);
+
+case 'ns_mie':
+    // le mie note spese (ultimi 6 mesi) per chi ha una scheda dipendente
+    $u = richiedi(); $dip = ns_mio_dipendente($u); if (!$dip) json_out(['note' => []]); $t = ns_tipo(AZ());
+    $N = db()->query("SELECT * FROM md_teste WHERE tipo_id = {$t['id']} AND dipendente_id = $dip AND stato <> 'annullato' AND data >= DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 6 MONTH) ORDER BY data DESC, id DESC")->fetchAll();
+    json_out(['note' => array_map(fn($h) => ['id' => (int)$h['id'], 'numero' => 'NS ' . $h['anno'] . '/' . $h['numero'], 'mese' => substr($h['data'], 0, 7), 'stato' => $h['stato'], 'rimborsataIl' => $h['pagato_il'], 'righe' => ns_righe_json((int)$h['id'], false)], $N), 'dipendenteId' => $dip]);
+
+case 'ns_cantieri':
+    $u = richiedi_perm('note_spese', 'L'); $q = trim((string)($_GET['q'] ?? '')); $d = divisione_corrente(); $v = ($d['codice'] ?? '') === 'facility' ? 'v_cantieri_facility' : 'v_cantieri_strade';
+    $st = db()->prepare("SELECT id, codice, descrizione FROM $v WHERE azienda_id = ? AND (codice LIKE ? OR descrizione LIKE ?) ORDER BY attivo DESC, codice DESC LIMIT 15"); $st->execute([AZ(), "%$q%", "%$q%"]);
+    json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'nome' => $k['codice'] . ' · ' . mb_substr((string)$k['descrizione'], 0, 60)], $st->fetchAll())]);
+
+case 'ns_fornitori':
+    $u = richiedi_perm('note_spese', 'M'); $q = trim((string)($_GET['q'] ?? ''));
+    $st = db()->prepare("SELECT id, ragione_sociale, partita_iva FROM fornitori WHERE azienda_id = ? AND attivo = 1 AND (ragione_sociale LIKE ? OR partita_iva LIKE ?) ORDER BY ragione_sociale LIMIT 15"); $st->execute([AZ(), "%$q%", "%$q%"]);
+    json_out(['fornitori' => array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'] . ($f['partita_iva'] ? ' · ' . $f['partita_iva'] : '')], $st->fetchAll())]);
+
+case 'ns_spesa':
+    // spesa inserita dal gestionale da chi ha una scheda dipendente (le sue) o dall'amministrazione (per un dipendente)
+    $u = richiedi(); $az = AZ(); $div = ns_div(); $in = json_decode((string)($_POST['dati'] ?? '{}'), true) ?: [];
+    $dip = (int)($in['dipendenteId'] ?? 0); $mio = ns_mio_dipendente($u);
+    if (!$dip || $dip !== $mio) { if (!puo($u, 'note_spese', 'M')) errore('Puoi registrare solo le tue spese.', 403); if (!$dip) errore('Scegli il dipendente.'); della_azienda('dipendenti', $dip, 'Dipendente'); }
+    $F = []; foreach (['doc', 'pag'] as $g) { $x = $_FILES[$g] ?? null; if ($x && is_array($x['name'])) foreach ($x['name'] as $i => $_) $F[$g][] = ['name' => $x['name'][$i], 'tmp_name' => $x['tmp_name'][$i], 'error' => $x['error'][$i], 'size' => $x['size'][$i]]; }
+    $pdo = db(); $pdo->beginTransaction(); $r = ns_spesa_salva($az, $div, $dip, $in, $F, $u['username'], 'gestionale'); $pdo->commit();
+    registra('ns_spesa', (string)$r['id']); json_out(['ok' => true] + $r);
 
 case 'an_ribalti':
     // v220: per il mese, i tipi di centro da ribaltare con costo, quote del driver, ribaltato e stato; le quote manuali dei centri
@@ -6091,7 +6247,7 @@ case 'mag_giacenze':
 case 'md_dati':
     $u = md_accesso(); $az = AZ(); $fac = md_fac(); if ($fac) md_fac_tipi($az); else md_inizializza($az, $u['username']);   // v217: anche nel Facility (ciclo passivo e fatture)
     $tf = $fac ? " AND t.codice IN ('" . implode("', '", MD_TIPI_FACILITY) . "')" : '';
-    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id AND h.stato IN ('confermato', 'parziale')) aperti, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id) tot FROM md_tipi t WHERE t.azienda_id = $az AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP')$tf ORDER BY t.ordine, t.id")->fetchAll();
+    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id AND h.stato IN ('confermato', 'parziale')) aperti, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id) tot FROM md_tipi t WHERE t.azienda_id = $az AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP', 'NS')$tf ORDER BY t.ordine, t.id")->fetchAll();
     $w = "h.azienda_id = $az AND " . md_div_sql('h') . $tf; $p = [];
     if (!empty($_GET['tipo'])) { $w .= ' AND t.codice = ?'; $p[] = (string)$_GET['tipo']; }
     if (!empty($_GET['ciclo'])) { $w .= ' AND t.ciclo = ?'; $p[] = (string)$_GET['ciclo']; }
@@ -6101,7 +6257,7 @@ case 'md_dati':
     $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, COALESCE(NULLIF(k.codice, ''), k.descrizione) kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr, (SELECT codice FROM str_accordi_quadro WHERE id = h.aq_id) aqc, (SELECT codice FROM str_attuativi WHERE id = h.att_id) attc,
         CASE h.orig_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.orig_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.orig_id) ELSE '' END orig,
         CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM v_cantieri_strade WHERE id = h.dest_id) ELSE '' END dest
-        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP') ORDER BY h.data DESC, h.id DESC LIMIT 500");
+        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP', 'NS') ORDER BY h.data DESC, h.id DESC LIMIT 500");
     $st->execute($p);
     $mieiMag = $fac ? [] : md_miei_magazzini($u);
     json_out(['tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'causali' => array_values(array_filter(explode(',', $t['causali']))),
@@ -6159,7 +6315,7 @@ case 'md_salva':
     $in = input(); $az = AZ(); $id = (int)($in['id'] ?? 0); $t = md_tipo($az, (string)($in['tipo'] ?? ''));
     if ($t['codice'] === 'CON') errore('Il documento Contabilità si genera validando la contabilità del cantiere (Costi e contabilità); le righe si spostano con «Sposta righe».');
     if ($t['codice'] === 'RDA') errore('La richiesta d\'acquisto si compila in Acquisti → Richieste d\'acquisto.');
-    if (in_array($t['codice'], ['LIF', 'RP', 'CP'], true)) errore(['LIF' => 'I listini dei fornitori si gestiscono in Acquisti → Listini fornitori.', 'RP' => 'Gli RP si preparano in Costi formazione e visite o Costi mezzi e attrezzature.', 'CP' => 'I contratti passivi si gestiscono in Acquisti → Contratti passivi.'][$t['codice']]);
+    if (in_array($t['codice'], ['LIF', 'RP', 'CP', 'NS'], true)) errore(['LIF' => 'I listini dei fornitori si gestiscono in Acquisti → Listini fornitori.', 'RP' => 'Gli RP si preparano in Costi formazione e visite o Costi mezzi e attrezzature.', 'CP' => 'I contratti passivi si gestiscono in Acquisti → Contratti passivi.', 'NS' => 'Le note spese si gestiscono in Personale → Note spese.'][$t['codice']]);
     if ($id) { della_azienda('md_teste', $id, 'Documento'); $old = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); if ($old['stato'] !== 'bozza') errore('Il documento è confermato: per modificarlo riaprilo.');
         if ((int)db()->query("SELECT COUNT(*) FROM md_evasioni e JOIN md_righe r ON r.id = e.riga_id WHERE r.testa_id = $id")->fetchColumn()) errore('Il documento è stato creato con l\'evasione libera: annullalo e ricrealo.'); }
     $data = data_iso($in['data'] ?? '', 'data') ?: errore('Indica la data.');
@@ -9784,6 +9940,20 @@ function an_periodo_get(): array
     $f = function ($s, $def) { return preg_match('/^(\d{4})-(\d{2})$/', (string)$s, $m) && (int)$m[2] >= 1 && (int)$m[2] <= 12 ? (int)$m[1] * 12 + (int)$m[2] - 1 : $def; };
     $y = (int)gmdate('Y'); $p1 = $f($_GET['dal'] ?? '', $y * 12); $p2 = $f($_GET['al'] ?? '', $y * 12 + 11); if ($p2 < $p1) [$p1, $p2] = [$p2, $p1];
     return [$p1, $p2];
+}
+/** v221: divisione corrente (note spese: Strade e Facility). */
+function ns_div(): int { $d = divisione_corrente(); if (!$d) errore('Scegli prima la divisione.', 428); return (int)$d['id']; }
+/** Scheda dipendente dell'utente (per le sue spese), 0 se non c'è. */
+function ns_mio_dipendente(array $u): int { return (int)db()->query('SELECT id FROM dipendenti WHERE utente_id = ' . (int)$u['id'] . " AND stato = 'in_forza' ORDER BY id LIMIT 1")->fetchColumn(); }
+/** Nota spese visibile: dell'azienda, della divisione corrente; la vede chi ha il permesso o la persona stessa. */
+function ns_doc_mio(array $u, int $id, string $liv): array
+{
+    $t = ns_tipo(AZ()); $h = db()->query("SELECT h.*, CONCAT(d.cognome, ' ', d.nome) dn, d.utente_id du FROM md_teste h JOIN dipendenti d ON d.id = h.dipendente_id WHERE h.id = $id AND h.tipo_id = {$t['id']} AND h.azienda_id = " . AZ())->fetch();
+    if (!$h) errore('Nota spese non trovata.', 404);
+    $h['mia'] = (int)$h['du'] === (int)$u['id'];
+    if (!$h['mia'] && !puo($u, 'note_spese', $liv)) errore('Non hai accesso a questa nota spese.', 403);
+    if (!$h['mia'] && (int)$h['divisione_id'] !== (int)(divisione_corrente()['id'] ?? 0)) errore('La nota spese è di un\'altra divisione.', 403);
+    return $h;
 }
 function an_richiedi(string $liv = 'L'): array { $u = str_richiedi('str_analitica', $liv); if (!an_div()) errore('Entra nella divisione Strade e autostrade.', 403); return $u; }
 /** v218: ricerca dei centri di costo per le righe dei documenti: chi vede documenti, RdA, contratti passivi o l'analitica. */

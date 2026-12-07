@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 140** (221 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 141** (223 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -42,7 +42,7 @@ erDiagram
 8. [Strade e autostrade](#strade-e-autostrade) — `str_accordi_quadro`, `str_attuativi`, `str_odl`, `str_prestazioni`, `str_prest_righe`, `str_contabilita`
 9. [Personale Strade](#personale-strade) — `str_dip_aree`, `str_tabelle`, `str_alloggi`, `str_ccnl`, `str_ccnl_livelli`, `str_risorsa_abilitazioni`
 10. [Documenti e allegati](#documenti-e-allegati) — `allegati`, `doc_categorie`
-11. Altre tabelle — `aliquote_iva`, `allegati_link`, `an_cdc`, `an_cdc_tipi`, `an_mesi`, `an_quote`, `an_righe`, `an_teste`, `an_vds`, `an_vds_tipi`, `app_dispositivi`, `app_invii`, `app_letture`, `app_posizioni`, `articoli_amm`, `articoli_classi`, `articoli_divisioni`, `articoli_tipi`, `articoli_ultimo_acquisto`, `attrezzature`, `attrezzature_amm`, `attrezzature_divisioni`, `banche`, `cantieri_facility`, `cantieri_strade`, `centri_costo`, `cittadinanze_lingue`, `clienti_amm`, `clienti_divisioni`, `costi`, `dbs_query`, `dbs_tabelle`, `dipendenti_amm`, `dipendenti_divisioni`, `divisioni_funzioni`, `docaz_revisioni`, `docaz_testi`, `documenti`, `documenti_clienti`, `documenti_mezzi`, `documenti_personale`, `doc_tipi_mezzi`, `doc_tipi_personale`, `fi_azioni`, `fi_domande`, `fi_refresh`, `fi_refresh_part`, `fi_test`, `fornitori_amm`, `fornitori_divisioni`, `gas_alias`, `gas_badge`, `gas_cisterne`, `gas_dichiarazioni`, `gas_misure`, `gas_movimenti`, `import_file`, `lingue`, `md_approvazioni`, `md_causali`, `md_evasioni`, `md_righe`, `md_righe_eventi`, `md_teste`, `md_tipi`, `menu_cfg`, `mezzi`, `mezzi_amm`, `mezzi_classi`, `mezzi_divisioni`, `mezzi_gasolio`, `mezzi_modelli`, `nomine`, `nomine_aree`, `nomine_tipi`, `ore_registro`, `org_esterni`, `org_nodi`, `org_nodi_persone`, `org_schemi`, `pagamenti`, `pdc`, `pers_ferie`, `pers_ferie_eventi`, `pers_ferie_giorni`, `prj_corse`, `prj_corse_righe`, `prj_rec`, `prj_sync_anomalie`, `prj_sync_det`, `prj_sync_log`, `prj_sync_tab`, `rec_autisti`, `rec_mezzi`, `rec_presenze`, `storico_modifiche`, `sto_cont_importazioni`, `sto_cont_odl`, `sto_cont_rapportini`, `sto_cont_righe`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_committenti_cfg`, `str_cont_costi`, `str_cont_giorni`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_mezzi`, `str_evento_part`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_note`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_prog_versioni`, `str_risorsa_aree`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_squadre_tipo`, `str_squadre_tipo_membri`, `str_squadre_tipo_risorse`, `str_squadre_tipo_sostituti`, `str_strade_committenti`, `str_timbrature`, `str_tipi_lavorazione`, `voci_spesa`
+11. Altre tabelle — `aliquote_iva`, `allegati_link`, `an_cdc`, `an_cdc_tipi`, `an_mesi`, `an_quote`, `an_righe`, `an_teste`, `an_vds`, `an_vds_tipi`, `app_dispositivi`, `app_invii`, `app_letture`, `app_posizioni`, `articoli_amm`, `articoli_classi`, `articoli_divisioni`, `articoli_tipi`, `articoli_ultimo_acquisto`, `attrezzature`, `attrezzature_amm`, `attrezzature_divisioni`, `banche`, `cantieri_facility`, `cantieri_strade`, `centri_costo`, `cittadinanze_lingue`, `clienti_amm`, `clienti_divisioni`, `costi`, `dbs_query`, `dbs_tabelle`, `dipendenti_amm`, `dipendenti_divisioni`, `divisioni_funzioni`, `docaz_revisioni`, `docaz_testi`, `documenti`, `documenti_clienti`, `documenti_mezzi`, `documenti_personale`, `doc_tipi_mezzi`, `doc_tipi_personale`, `fi_azioni`, `fi_domande`, `fi_refresh`, `fi_refresh_part`, `fi_test`, `fornitori_amm`, `fornitori_divisioni`, `gas_alias`, `gas_badge`, `gas_cisterne`, `gas_dichiarazioni`, `gas_misure`, `gas_movimenti`, `import_file`, `lingue`, `md_approvazioni`, `md_causali`, `md_evasioni`, `md_righe`, `md_righe_eventi`, `md_teste`, `md_tipi`, `menu_cfg`, `mezzi`, `mezzi_amm`, `mezzi_classi`, `mezzi_divisioni`, `mezzi_gasolio`, `mezzi_modelli`, `nomine`, `nomine_aree`, `nomine_tipi`, `ns_categorie`, `ns_righe`, `ore_registro`, `org_esterni`, `org_nodi`, `org_nodi_persone`, `org_schemi`, `pagamenti`, `pdc`, `pers_ferie`, `pers_ferie_eventi`, `pers_ferie_giorni`, `prj_corse`, `prj_corse_righe`, `prj_rec`, `prj_sync_anomalie`, `prj_sync_det`, `prj_sync_log`, `prj_sync_tab`, `rec_autisti`, `rec_mezzi`, `rec_presenze`, `storico_modifiche`, `sto_cont_importazioni`, `sto_cont_odl`, `sto_cont_rapportini`, `sto_cont_righe`, `str_anomalie`, `str_autostrade`, `str_autostrade_cippi`, `str_committenti_cfg`, `str_cont_costi`, `str_cont_giorni`, `str_dip_doc_rinnovi`, `str_eventi`, `str_evento_avvisi`, `str_evento_mezzi`, `str_evento_part`, `str_gps`, `str_hr_candidati`, `str_hr_lettere`, `str_hr_modelli`, `str_hr_richieste`, `str_hr_storico`, `str_magazzini`, `str_magazzino_aree`, `str_magazzino_utenti`, `str_movimenti`, `str_ore_scelte`, `str_prog_log`, `str_prog_materiali`, `str_prog_membri`, `str_prog_note`, `str_prog_risorse`, `str_prog_segn`, `str_prog_squadre`, `str_prog_versioni`, `str_risorsa_aree`, `str_segn_doc`, `str_segn_righe`, `str_sic_risposte`, `str_sic_schede`, `str_squadre_tipo`, `str_squadre_tipo_membri`, `str_squadre_tipo_risorse`, `str_squadre_tipo_sostituti`, `str_strade_committenti`, `str_timbrature`, `str_tipi_lavorazione`, `voci_spesa`
 
 ## Organizzazione, utenti e permessi
 
@@ -1924,7 +1924,7 @@ Tutti i file caricati: tipo (contratto, richiesta, documento, …) + ref_id, nom
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `tipo` | enum('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_dipdoc','str_ccnl','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda','str_hr_rich','str_hr_modello','str_hr_firma','str_hr_lettera','str_prog','str_anomalia','str_mezzo','str_segn','str_segn_img','str_mezzodoc','mz_modello','nomina','fi_refresh') |  | \\N |  |
+| `tipo` | enum('richiesta','rapportino','cliente','prev_stampa','prev_corredo','prev_pdf','segnalazione','contr_stampa','contr_corredo','contr_pdf','documento','str_nodo','str_aq','str_att','str_odl','str_prest','str_dipdoc','str_ccnl','str_cantiere','str_fornitore','art_tecnica','art_sicurezza','rda','str_hr_rich','str_hr_modello','str_hr_firma','str_hr_lettera','str_prog','str_anomalia','str_mezzo','str_segn','str_segn_img','str_mezzodoc','mz_modello','nomina','fi_refresh','ns_spesa') |  | \\N |  |
 | `ref_id` | int(11) |  | \\N |  |
 | `nome` | varchar(200) |  | \\N |  |
 | `file` | varchar(120) |  | \\N |  |
@@ -1992,6 +1992,7 @@ erDiagram
     an_vds ||--o{ an_vds_tipi : "vds_id"
     an_vds ||--o{ articoli_divisioni : "an_vds_id"
     an_vds ||--o{ md_righe : "an_vds_id"
+    an_vds ||--o{ ns_categorie : "an_vds_id"
     app_dispositivi ||--o{ app_letture : "dispositivo_id"
     app_dispositivi ||--o{ app_posizioni : "dispositivo_id"
     app_dispositivi ||--o{ str_timbrature : "dispositivo_id"
@@ -2061,6 +2062,7 @@ erDiagram
     aziende ||--o{ mezzi_modelli : "azienda_id"
     aziende ||--o{ nomine : "azienda_id"
     aziende ||--o{ nomine_tipi : "azienda_id"
+    aziende ||--o{ ns_categorie : "azienda_id"
     aziende ||--o{ ore_registro : "azienda_id"
     aziende ||--o{ org_esterni : "azienda_id"
     aziende ||--o{ org_schemi : "azienda_id"
@@ -2131,6 +2133,7 @@ erDiagram
     dipendenti ||--o{ gas_badge : "dipendente_id"
     dipendenti ||--o{ gas_movimenti : "dipendente_id"
     dipendenti ||--o{ md_teste : "caposquadra_id"
+    dipendenti ||--o{ md_teste : "dipendente_id"
     dipendenti ||--o{ mezzi : "caposquadra_id"
     dipendenti ||--o{ nomine : "dipendente_id"
     dipendenti ||--o{ ore_registro : "dipendente_id"
@@ -2169,6 +2172,7 @@ erDiagram
     divisioni ||--o{ md_teste : "divisione_id"
     divisioni ||--o{ menu_cfg : "divisione_id"
     divisioni ||--o{ mezzi_divisioni : "divisione_id"
+    divisioni ||--o{ ns_categorie : "divisione_id"
     divisioni ||--o{ ore_registro : "divisione_id"
     doc_categorie ||--o{ doc_tipi_mezzi : "categoria_id"
     doc_categorie ||--o{ doc_tipi_personale : "categoria_id"
@@ -2209,6 +2213,7 @@ erDiagram
     md_righe ||--o{ md_evasioni : "origine_riga_id"
     md_righe ||--o{ md_evasioni : "riga_id"
     md_righe ||--o{ md_righe_eventi : "riga_id"
+    md_righe ||--o{ ns_righe : "md_riga_id"
     md_teste ||--o{ an_teste : "md_testa_id"
     md_teste ||--o{ md_approvazioni : "testa_id"
     md_teste ||--o{ md_righe : "testa_id"
@@ -2221,6 +2226,7 @@ erDiagram
     mezzi ||--o{ mezzi_amm : "mezzo_id"
     mezzi ||--o{ mezzi_divisioni : "mezzo_id"
     mezzi ||--o{ mezzi_gasolio : "mezzo_id"
+    mezzi ||--o{ ns_righe : "mezzo_id"
     mezzi ||--o{ rec_mezzi : "mezzo_id"
     mezzi ||--o{ rec_presenze : "mezzo_id"
     mezzi ||--o{ str_anomalie : "mezzo_id"
@@ -2235,6 +2241,7 @@ erDiagram
     nomine ||--o{ nomine_aree : "nomina_id"
     nomine_tipi ||--o{ nomine : "tipo_id"
     nomine_tipi ||--o{ org_nodi : "nomina_tipo_id"
+    ns_categorie ||--o{ ns_righe : "categoria_id"
     org_esterni ||--o{ nomine : "esterno_id"
     org_esterni ||--o{ org_nodi_persone : "esterno_id"
     org_nodi ||--o{ org_nodi_persone : "nodo_id"
@@ -2245,6 +2252,7 @@ erDiagram
     pdc ||--o{ clienti_amm : "pdc_id"
     pdc ||--o{ fornitori_amm : "pdc_id"
     pdc ||--o{ md_righe : "pdc_id"
+    pdc ||--o{ ns_categorie : "pdc_id"
     pers_ferie ||--o{ pers_ferie_eventi : "ferie_id"
     pers_ferie ||--o{ pers_ferie_giorni : "ferie_id"
     piano_conti ||--o{ cantieri_facility : "conto_ricavo_id"
@@ -2316,6 +2324,7 @@ erDiagram
     voci_spesa ||--o{ articoli_amm : "voce_spesa_id"
     voci_spesa ||--o{ dipendenti_amm : "voce_spesa_id"
     voci_spesa ||--o{ md_righe : "voce_spesa_id"
+    voci_spesa ||--o{ ns_categorie : "voce_spesa_id"
     voci_spesa ||--o{ pdc : "voce_spesa_id"
 ```
 
@@ -3613,10 +3622,11 @@ Relazioni: `evento_id` → `str_eventi` (vincolo FK, alla cancellazione: restric
 | `pag_richiesto_da` | varchar(60) |  | '' |  |
 | `pagato_il` | date | sì | NULL |  |
 | `pagato_da` | varchar(60) |  | '' |  |
+| `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
 
 Univoci: `(azienda_id, tipo_id, anno, numero, revisione)`
 
-Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: set null); `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `att_id` → `str_attuativi` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `caposquadra_id` → `dipendenti` (vincolo FK, alla cancellazione: set null); `causale_id` → `md_causali` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: set null); `rda_id` → `rda` (vincolo FK, alla cancellazione: set null); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: set null); `tipo_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `aq_id` → `str_accordi_quadro` (vincolo FK, alla cancellazione: set null); `area_id` → `aree` (vincolo FK, alla cancellazione: set null); `att_id` → `str_attuativi` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: set null); `caposquadra_id` → `dipendenti` (vincolo FK, alla cancellazione: set null); `causale_id` → `md_causali` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: set null); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `prestazione_id` → `str_prestazioni` (vincolo FK, alla cancellazione: set null); `rda_id` → `rda` (vincolo FK, alla cancellazione: set null); `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: set null); `tipo_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict)
 
 ### `md_tipi`
 
@@ -3875,6 +3885,85 @@ Relazioni: `area_id` → `aree` (vincolo FK, alla cancellazione: restrict); `nom
 Univoci: `(azienda_id, codice)`
 
 Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+
+### `ns_categorie`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `id` | int(11) |  | \\N | **PK** auto |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `divisione_id` | int(11) |  | \\N | → `divisioni.id` |
+| `codice` | varchar(10) |  | \\N |  |
+| `nome` | varchar(80) |  | \\N |  |
+| `icona` | varchar(8) |  | '' |  |
+| `limite` | decimal(10,2) | sì | NULL |  |
+| `limite_per` | enum('spesa','persona','notte','giorno','mese') |  | 'spesa' |  |
+| `campi` | set('commensali','ospiti','notti','mezzo','litri','km_mezzo','km_percorsi') |  | '' |  |
+| `foto_pagamento` | tinyint(1) |  | 1 |  |
+| `tariffa_km` | decimal(6,4) | sì | NULL |  |
+| `pdc_id` | int(11) | sì | NULL | → `pdc.id` |
+| `voce_spesa_id` | int(11) | sì | NULL | → `voci_spesa.id` |
+| `an_vds_id` | int(11) | sì | NULL | → `an_vds.id` |
+| `note` | varchar(500) |  | '' |  |
+| `ordine` | int(11) |  | 0 |  |
+| `attivo` | tinyint(1) |  | 1 |  |
+| `creato` | datetime |  | current_timestamp() |  |
+| `creato_da` | varchar(60) |  | '' |  |
+| `aggiornato` | datetime | sì | NULL |  |
+| `aggiornato_da` | varchar(60) |  | '' |  |
+
+Univoci: `(divisione_id, codice)`
+
+Relazioni: `an_vds_id` → `an_vds` (vincolo FK, alla cancellazione: set null); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: cascade); `pdc_id` → `pdc` (vincolo FK, alla cancellazione: set null); `voce_spesa_id` → `voci_spesa` (vincolo FK, alla cancellazione: set null)
+
+### `ns_righe`
+
+
+
+| Colonna | Tipo | Null | Default | Note |
+|---|---|---|---|---|
+| `md_riga_id` | int(11) |  | \\N | **PK** → `md_righe.id` |
+| `categoria_id` | int(11) |  | \\N | → `ns_categorie.id` |
+| `data_spesa` | datetime |  | \\N |  |
+| `registrata_il` | datetime |  | \\N |  |
+| `origine` | enum('app','gestionale') |  | 'app' |  |
+| `metodo` | enum('carta_personale','carta_aziendale','carta_carburante','telepass') |  | \\N |  |
+| `documento` | enum('scontrino','fattura','ricevuta') |  | 'scontrino' |  |
+| `esercente` | varchar(120) |  | '' |  |
+| `piva` | varchar(16) |  | '' |  |
+| `numero_doc` | varchar(40) |  | '' |  |
+| `importo` | decimal(10,2) |  | \\N |  |
+| `commensali` | smallint(6) | sì | NULL |  |
+| `ospiti` | varchar(255) |  | '' |  |
+| `notti` | smallint(6) | sì | NULL |  |
+| `mezzo_id` | int(11) | sì | NULL | → `mezzi.id` |
+| `litri` | decimal(8,2) | sì | NULL |  |
+| `km_mezzo` | int(11) | sì | NULL |  |
+| `km_percorsi` | decimal(8,1) | sì | NULL |  |
+| `lat` | decimal(10,7) | sì | NULL |  |
+| `lon` | decimal(10,7) | sì | NULL |  |
+| `precisione` | int(11) | sì | NULL |  |
+| `pos_esito` | enum('','coerente','distante','non_verificabile') |  | '' |  |
+| `pos_nota` | varchar(255) |  | '' |  |
+| `limite` | decimal(10,2) | sì | NULL |  |
+| `eccedenza` | decimal(10,2) |  | 0.00 |  |
+| `eccedenza_ok` | tinyint(1) |  | 0 |  |
+| `avvisi` | varchar(1000) |  | '' |  |
+| `esito` | enum('da_verificare','ok','chiarimento','rifiutata') |  | 'da_verificare' |  |
+| `esito_nota` | varchar(500) |  | '' |  |
+| `esito_il` | datetime | sì | NULL |  |
+| `esito_da` | varchar(60) |  | '' |  |
+| `risposta` | varchar(500) |  | '' |  |
+| `imponibile` | tinyint(1) |  | 0 |  |
+| `originale_il` | datetime | sì | NULL |  |
+| `originale_da` | varchar(60) |  | '' |  |
+| `uuid` | char(36) | sì | NULL |  |
+
+Univoci: `(uuid)`
+
+Relazioni: `categoria_id` → `ns_categorie` (vincolo FK, alla cancellazione: restrict); `md_riga_id` → `md_righe` (vincolo FK, alla cancellazione: cascade); `mezzo_id` → `mezzi` (vincolo FK, alla cancellazione: set null)
 
 ### `ore_registro`
 

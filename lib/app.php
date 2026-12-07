@@ -568,7 +568,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva'];
+    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -652,6 +652,37 @@ function app_api(string $a): void
             $f = ferie_azione((int)$f['id'], $azione, trim((string)($in['note'] ?? '')), $u['username'], (int)$d['utente_id'], false);
             registra('ferie_' . $azione, ferie_numero($f) . ' (app)');
             json_out(['ok' => true, 'stato' => $f['stato']]);
+        // v221: note spese: categorie e limiti, le mie spese degli ultimi mesi, registrazione con foto e posizione, invio, eliminazione, risposta ai chiarimenti
+        case 'app_ns':
+            app_richiedi($d, 'note_spese'); $div = (int)$d['divisione_id']; ns_categorie_base($az, $div, 'app'); $t = ns_tipo($az);
+            $N = db()->query("SELECT * FROM md_teste WHERE tipo_id = {$t['id']} AND dipendente_id = $dip AND divisione_id = $div AND stato <> 'annullato' AND data >= DATE_SUB(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 3 MONTH) ORDER BY data DESC, id DESC")->fetchAll();
+            json_out(['categorie' => array_values(array_filter(ns_categorie_json($div), fn($c) => $c['attivo'])), 'metodi' => NS_METODI, 'documenti' => NS_DOCUMENTI, 'limitePer' => NS_LIMITE_PER, 'esiti' => NS_ESITI,
+                'cantieri' => function_exists('sq_cantieri_programmati') ? sq_cantieri_programmati($dip, pr_oggi()) : [],
+                'note' => array_map(fn($h) => ['id' => (int)$h['id'], 'numero' => 'NS ' . $h['anno'] . '/' . $h['numero'], 'mese' => substr($h['data'], 0, 7), 'meseTxt' => ns_mese_txt($h['data']), 'stato' => $h['stato'],
+                    'rimborsataIl' => $h['pagato_il'], 'righe' => ns_righe_json((int)$h['id'])], $N)]);
+        case 'app_ns_spesa':
+            app_richiedi($d, 'note_spese'); $in = json_decode((string)($_POST['dati'] ?? '{}'), true) ?: []; $in['uuid'] = (string)($_POST['uuid'] ?? '');
+            if (!preg_match('/^[0-9a-f-]{36}$/', $in['uuid'])) errore('Spesa non valida.');
+            $F = []; foreach (['doc', 'pag'] as $g) { $x = $_FILES[$g] ?? null; if ($x && is_array($x['name'])) foreach ($x['name'] as $i => $_) $F[$g][] = ['name' => $x['name'][$i], 'tmp_name' => $x['tmp_name'][$i], 'error' => $x['error'][$i], 'size' => $x['size'][$i]]; }
+            $chi = 'app:' . trim($d['cognome'] . ' ' . $d['nome']); $pdo = db(); $pdo->beginTransaction(); $r = ns_spesa_salva($az, (int)$d['divisione_id'], $dip, $in, $F, $chi, 'app'); $pdo->commit();
+            registra('ns_spesa', $r['id'] . ' (app)'); json_out(['ok' => true] + $r);
+        case 'app_ns_azione':
+            app_richiedi($d, 'note_spese'); $in = input(); $az_ = (string)($in['azione'] ?? ''); $t = ns_tipo($az); $chi = 'app:' . trim($d['cognome'] . ' ' . $d['nome']);
+            if ($az_ === 'invia') { $h = db()->query("SELECT * FROM md_teste WHERE id = " . (int)($in['id'] ?? 0) . " AND tipo_id = {$t['id']} AND dipendente_id = $dip")->fetch() ?: errore('Nota spese non trovata.', 404);
+                $h['dn'] = trim($d['cognome'] . ' ' . $d['nome']); ns_invia($h, $chi); registra('ns_invia', 'NS ' . $h['anno'] . '/' . $h['numero'] . ' (app)'); json_out(['ok' => true]); }
+            $rid = (int)($in['rigaId'] ?? 0); $n = db()->query("SELECT n.*, h.id hid, h.stato, h.azienda_id, h.divisione_id FROM ns_righe n JOIN md_righe m ON m.id = n.md_riga_id JOIN md_teste h ON h.id = m.testa_id WHERE n.md_riga_id = $rid AND h.dipendente_id = $dip AND h.tipo_id = {$t['id']}")->fetch() ?: errore('Spesa non trovata.', 404);
+            if ($az_ === 'elimina') { if ($n['stato'] !== 'bozza') errore('La nota spese è già inviata: chiedi all\'amministrazione.'); if ($n['esito'] !== 'da_verificare') errore('La spesa è già verificata dall\'amministrazione.');
+                db()->exec("DELETE FROM allegati WHERE tipo = 'ns_spesa' AND ref_id = $rid"); db()->exec("DELETE FROM md_righe WHERE id = $rid"); md_totale((int)$n['hid']);
+                if (!(int)db()->query("SELECT COUNT(*) FROM md_righe WHERE testa_id = {$n['hid']}")->fetchColumn()) db()->exec("DELETE FROM md_teste WHERE id = {$n['hid']}"); registra('ns_elimina_spesa', "$rid (app)"); json_out(['ok' => true]); }
+            if ($az_ === 'risposta') { if ($n['esito'] !== 'chiarimento') errore('Non c\'è un chiarimento aperto.'); $r = testo($in['risposta'] ?? '', 500, true, 'Risposta');
+                db()->prepare("UPDATE ns_righe SET risposta = ?, esito = 'da_verificare' WHERE md_riga_id = ?")->execute([$r, $rid]);
+                ns_notifica(ns_amministrazione((int)$n['divisione_id']), (int)$n['azienda_id'], (int)$n['divisione_id'], '#notespese/' . $n['hid'], trim($d['cognome'] . ' ' . $d['nome']) . " ha risposto al chiarimento sulla spesa del " . date('d/m/Y', strtotime($n['data_spesa'])) . ": $r");
+                registra('ns_risposta', "$rid (app)"); json_out(['ok' => true]); }
+            errore('Azione non valida.');
+        case 'app_ns_foto':
+            app_richiedi($d, 'note_spese'); $x = db()->query("SELECT a.* FROM allegati a JOIN md_righe m ON m.id = a.ref_id JOIN md_teste h ON h.id = m.testa_id WHERE a.tipo = 'ns_spesa' AND a.id = " . (int)($_GET['id'] ?? 0) . " AND h.dipendente_id = $dip")->fetch() ?: errore('Foto non trovata.', 404);
+            $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato.', 404);
+            header('Content-Type: ' . $x['mime']); header('Content-Length: ' . filesize($path)); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
         case 'app_notifiche':
             $st = db()->prepare('SELECT id, ts, testo, letta, link FROM notifiche WHERE utente_id = ? ORDER BY id DESC LIMIT 30'); $st->execute([(int)$d['utente_id']]);
             json_out(['notifiche' => array_map(fn($n) => ['id' => (int)$n['id'], 'ts' => $n['ts'], 'testo' => $n['testo'], 'letta' => (int)$n['letta'], 'link' => $n['link']], $st->fetchAll())]);

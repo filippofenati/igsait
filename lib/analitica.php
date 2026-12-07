@@ -206,7 +206,7 @@ function an_vds_elenco(): array
  * Merce a magazzino: l'acquisto non è un costo; il costo nasce allo scarico al cantiere (o vendita), al costo medio ponderato.
  */
 const AN_LIVELLI = ['impegno' => 'Impegnato', 'provvisorio' => 'Provvisorio', 'definitivo' => 'Definitivo'];
-const AN_DOC_LIVELLO = ['OF' => 'impegno', 'DF' => 'provvisorio', 'RP' => 'provvisorio', 'FF' => 'definitivo', 'OC' => 'impegno', 'CON' => 'provvisorio', 'DDT' => 'provvisorio', 'SAL' => 'provvisorio', 'FT' => 'definitivo'];
+const AN_DOC_LIVELLO = ['OF' => 'impegno', 'DF' => 'provvisorio', 'RP' => 'provvisorio', 'FF' => 'definitivo', 'OC' => 'impegno', 'CON' => 'provvisorio', 'DDT' => 'provvisorio', 'SAL' => 'provvisorio', 'FT' => 'definitivo', 'NS' => 'definitivo'];
 const AN_STATI_DOC = ['confermato', 'parziale', 'evaso', 'chiuso'];
 
 /** v219 (schema 139): testate, righe e mesi chiusi dell'analitica; prima scrittura dai documenti già confermati. */
@@ -332,7 +332,8 @@ function an_doc_righe(array $h): array
         if ($lv === 'scarico') { if (!$r['articolo_id']) continue; $cmp = an_cmp((int)$h['azienda_id'], (int)$r['articolo_id'], $h['data']); $imp = round($q * (float)$cmp, 2); $liv = 'definitivo';
             $desc = mb_substr(($r['descrizione'] ?: '') . ' · scarico al costo medio ' . ($cmp === null ? 'non disponibile' : number_format($cmp, 4, ',', '.')), 0, 255); }
         else {
-            if ($r['importo'] === null) continue;
+            if ($r['importo'] === null || abs((float)$r['importo']) < 0.005) continue;
+            if ($h['tc'] === 'NS' && (float)$r['qta_evasa'] > 0) continue;   // v221: spesa con fattura intestata all'azienda: il costo è nella fattura del fornitore
             if ($h['ciclo'] === 'passivo' && an_riga_stock($r, $h)) continue;
             if ($lv !== 'definitivo') $q = (int)$r['chiusa'] || $h['stato'] === 'chiuso' ? 0.0 : round($q - (float)$r['qta_evasa'], 3);
             if (abs($q) < 0.0005) continue;

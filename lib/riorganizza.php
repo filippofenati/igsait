@@ -185,6 +185,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 138) analitica_tabelle($pdo, $T);   // v218: analitica del gestionale (Strade): piano delle voci di spesa, tipi e centri di costo, voce sull'articolo, VdS e centro di costo sulle righe dei documenti
     if ($v < 139) analitica_registrazioni($pdo, $T);   // v219: registrazioni di analitica (testate, righe, mesi chiusi) scritte dai documenti; id delle righe dei documenti stabili
     if ($v < 140) analitica_ribalti($pdo, $T);   // v220: SAL provvisori (via il livello «maturato»), ribalti dei centri sui cantieri (an_quote, testate per mese e tipo, centro d'origine sulle righe), import del costo del personale
+    if ($v < 141) notespese_tabelle($pdo, $T);   // v221: note spese (categorie con limiti, righe con foto, posizione e controlli, documento NS, intestatario dipendente)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */
@@ -483,6 +484,7 @@ const ALL_PROPRIETARI = [
     'str_hr_firma' => ['SELECT MIN(o.azienda_id) FROM utenti_aziende o WHERE o.utente_id = x.ref_id', 'strade'],
     'str_prog' => ['SELECT o.azienda_id FROM str_prog_squadre o WHERE o.id = x.ref_id', 'strade'], 'str_anomalia' => ['SELECT o.azienda_id FROM str_anomalie o WHERE o.id = x.ref_id', 'strade'],
     'str_mezzo' => ['SELECT o.azienda_id FROM mezzi o WHERE o.id = x.ref_id', null], 'mz_modello' => ['SELECT o.azienda_id FROM mezzi_modelli o WHERE o.id = x.ref_id', 'strade'], 'str_segn' => ['SELECT o.azienda_id FROM str_segn_doc o WHERE o.id = x.ref_id', 'strade'],
+    'ns_spesa' => ['SELECT h.azienda_id FROM md_righe o JOIN md_teste h ON h.id = o.testa_id WHERE o.id = x.ref_id', 'col', 'SELECT h.divisione_id FROM md_righe o JOIN md_teste h ON h.id = o.testa_id WHERE o.id = x.ref_id'],
     'str_segn_img' => ['SELECT d.azienda_id FROM str_segn_righe o JOIN str_segn_doc d ON d.id = o.doc_id WHERE o.id = x.ref_id', 'strade'],
 ];
 /** Id della divisione con questo codice nell'azienda (null se non c'è). */
