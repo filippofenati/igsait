@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.15.0 | v231 | 07/12/2026 | Accessori di sollevamento: QR dalla foto della targhetta o codice, checklist con le misure ed esito calcolato, note e foto, anche senza rete; anomalie su mezzi e attrezzature scelti dall'anagrafica |
 | 1.14.0 | v230 | 07/12/2026 | PEC assegnate: elenco con le non lette, lettura registrata, allegati scaricati dalla casella, riscontro con nota, richiesta di risposta con la bozza |
 | 1.13.1 | v227 | 07/12/2026 | Ferie da autorizzare: dopo «Autorizza» o «Rifiuta» si torna all'elenco; niente seconda autorizzazione della stessa richiesta; elenchi più veloci |
 | 1.13.0 | v223 | 07/12/2026 | Pernotti: chiedi un pernotto (zona, notti, per quale lavoro o corso/visita, persone), le mie richieste con la struttura prenotata (indirizzo, mappa, telefono, codice), autorizzazione della direzione con il numero sulla home |

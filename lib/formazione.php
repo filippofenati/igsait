@@ -9,7 +9,7 @@
  *   opzioni in ordine casuale, nella lingua dell'operaio. Livello e immagine delle domande nel blocco «meta» di formazione_it.json;
  *   immagini in lib/modelli: fi_sch_<schema>.jpg (schemi ASPI ritagliati senza titolo) e fi_fig_<nome>.svg (disegni senza testo).
  *   La prova (domande scelte, ordine, risposte) è una riga di fi_test: punteggi ed errori per argomento si calcolano da lì.
- * - Azioni correttive (fi_azioni) per chi non raggiunge la sufficienza e refresh formativo: evento del calendario del personale
+ * - Azioni correttive (tabella unica azioni_correttive dalla v231, origine «formazione»; prima fi_azioni) per chi non raggiunge la sufficienza e refresh formativo: evento del calendario del personale
  *   (tipo «Verbale di formazione») con docente, verbale, foto ed esito di ciascuno (fi_refresh, fi_refresh_part), compilabile dall'app.
  */
 if (!defined('PREVISTO')) exit;
@@ -534,7 +534,7 @@ function fi_durata(array $t): ?int { return $t['iniziato'] && $t['consegnato'] ?
 function fi_dati(int $az, string $mese, array $u): array
 {
     $mesi = db()->query("SELECT DISTINCT mese FROM fi_test WHERE azienda_id = $az ORDER BY mese DESC")->fetchAll(PDO::FETCH_COLUMN);
-    $aperte = []; foreach (db()->query("SELECT dipendente_id, COUNT(*) n FROM fi_azioni WHERE azienda_id = $az AND stato = 'aperta' GROUP BY dipendente_id") as $r) $aperte[(int)$r['dipendente_id']] = (int)$r['n'];
+    $aperte = []; foreach (db()->query("SELECT dipendente_id, COUNT(*) n FROM azioni_correttive WHERE azienda_id = $az AND origine = 'formazione' AND stato = 'aperta' GROUP BY dipendente_id") as $r) $aperte[(int)$r['dipendente_id']] = (int)$r['n'];
     $st = db()->prepare("SELECT t.*, d.cognome, d.nome FROM fi_test t JOIN dipendenti d ON d.id = t.dipendente_id WHERE t.azienda_id = ? AND t.mese = ? ORDER BY d.cognome, d.nome"); $st->execute([$az, $mese]);
     $test = array_map(fn($t) => ['id' => (int)$t['id'], 'dipendenteId' => (int)$t['dipendente_id'], 'dipendente' => trim($t['cognome'] . ' ' . $t['nome']), 'lingua' => $t['lingua'],
         'stato' => fi_stato($t), 'punteggio' => $t['punteggio'] === null ? null : (int)$t['punteggio'], 'corrette' => $t['corrette'] === null ? null : (int)$t['corrette'], 'totale' => (int)$t['totale'],
@@ -544,8 +544,8 @@ function fi_dati(int $az, string $mese, array $u): array
         'punteggio' => $a['punteggio'] === null ? null : (int)$a['punteggio'], 'tipo' => $a['tipo'], 'argomenti' => array_values(array_filter(explode(',', $a['argomenti']))), 'descrizione' => $a['descrizione'] ?? '', 'scadenza' => $a['scadenza'],
         'stato' => $a['stato'], 'eventoId' => $a['evento_id'] ? (int)$a['evento_id'] : null, 'evento' => $a['ev_data'] ? ['data' => $a['ev_data'], 'stato' => $a['ev_stato'], 'titolo' => $a['ev_titolo']] : null, 'esito' => $a['esito'] ?? '',
         'creato' => pr_locale($a['creato'], 'Y-m-d'), 'creatoDa' => $a['creato_da'], 'chiuso' => $a['chiuso'] ? pr_locale($a['chiuso'], 'Y-m-d') : null, 'chiusoDa' => $a['chiuso_da']],
-        db()->query("SELECT a.*, d.cognome, d.nome, t.mese, t.punteggio, e.data ev_data, e.stato ev_stato, e.titolo ev_titolo FROM fi_azioni a JOIN dipendenti d ON d.id = a.dipendente_id LEFT JOIN fi_test t ON t.id = a.test_id LEFT JOIN str_eventi e ON e.id = a.evento_id
-            WHERE a.azienda_id = $az AND (a.stato = 'aperta' OR a.chiuso > UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY a.stato = 'aperta' DESC, a.creato DESC LIMIT 500")->fetchAll());
+        db()->query("SELECT a.*, d.cognome, d.nome, t.mese, t.punteggio, e.data ev_data, e.stato ev_stato, e.titolo ev_titolo FROM azioni_correttive a JOIN dipendenti d ON d.id = a.dipendente_id LEFT JOIN fi_test t ON t.id = a.test_id LEFT JOIN str_eventi e ON e.id = a.evento_id
+            WHERE a.azienda_id = $az AND a.origine = 'formazione' AND (a.stato = 'aperta' OR a.chiuso > UTC_TIMESTAMP() - INTERVAL 180 DAY) ORDER BY a.stato = 'aperta' DESC, a.creato DESC LIMIT 500")->fetchAll());
     $refresh = array_map(fn($r) => fi_refresh_json($r, false), db()->query("SELECT e.*, r.docente_id, r.argomenti, r.verbale, r.compilato, r.compilato_da, CONCAT(d.cognome, ' ', d.nome) docente FROM fi_refresh r JOIN str_eventi e ON e.id = r.evento_id
         LEFT JOIN dipendenti d ON d.id = r.docente_id WHERE e.azienda_id = $az ORDER BY e.data DESC, e.id DESC LIMIT 200")->fetchAll());
     $cli = db()->query("SELECT c.id, c.ragione_sociale FROM clienti c WHERE c.azienda_id = $az AND " . cli_div_sql('c', 'strade') . ' ORDER BY c.ragione_sociale')->fetchAll();
@@ -593,7 +593,7 @@ function fi_refresh_programma(int $az, array $u, array $in): int
 {
     $ids = array_values(array_filter(array_map('intval', (array)($in['azioni'] ?? []))));
     $dip = array_values(array_unique(array_filter(array_map('intval', (array)($in['partecipanti'] ?? [])))));
-    $A = $ids ? db()->query("SELECT * FROM fi_azioni WHERE azienda_id = $az AND stato = 'aperta' AND id IN (" . implode(',', $ids) . ')')->fetchAll() : [];
+    $A = $ids ? db()->query("SELECT * FROM azioni_correttive WHERE azienda_id = $az AND origine = 'formazione' AND stato = 'aperta' AND id IN (" . implode(',', $ids) . ')')->fetchAll() : [];
     foreach ($A as $a) $dip[] = (int)$a['dipendente_id']; $dip = array_values(array_unique($dip));
     if (!$dip) errore('Scegli le azioni correttive o i partecipanti.');
     foreach ($dip as $d) str_dip_visibile($u, $d);
@@ -612,7 +612,7 @@ function fi_refresh_programma(int $az, array $u, array $in): int
     $ev = (int)$pdo->lastInsertId();
     foreach ($dip as $d) $pdo->prepare('INSERT INTO str_evento_part (evento_id, dipendente_id, aggiunto) VALUES (?, ?, UTC_TIMESTAMP())')->execute([$ev, $d]);
     $pdo->prepare('INSERT INTO fi_refresh (evento_id, docente_id, argomenti) VALUES (?, ?, ?)')->execute([$ev, $docente, implode(',', $arg)]);
-    if ($A) $pdo->exec("UPDATE fi_azioni SET evento_id = $ev WHERE id IN (" . implode(',', array_map(fn($a) => (int)$a['id'], $A)) . ')');
+    if ($A) $pdo->exec("UPDATE azioni_correttive SET evento_id = $ev WHERE id IN (" . implode(',', array_map(fn($a) => (int)$a['id'], $A)) . ')');
     ev_collega_documenti($ev, $u['username']);
     $pdo->commit();
     if ($data >= ev_oggi()) { try { ev_avvisa($ev, 'conferma', $dip); } catch (Throwable $x) { } }
@@ -641,10 +641,10 @@ function fi_refresh_salva(int $az, int $id, array $in, string $chi): array
         $manca = array_filter($part, fn($d) => ($es[$d] ?? '') === ''); if ($manca) errore('Indica l\'esito di tutti i partecipanti (superato, da ripetere o assente).');
         $pres = array_values(array_filter($part, fn($d) => $es[$d] !== 'assente'));
         $n = ev_registra_esito($id, $pres, $chi);
-        foreach (db()->query("SELECT * FROM fi_azioni WHERE evento_id = $id AND stato = 'aperta'")->fetchAll() as $a) {
+        foreach (db()->query("SELECT * FROM azioni_correttive WHERE evento_id = $id AND stato = 'aperta'")->fetchAll() as $a) {
             $e = $es[(int)$a['dipendente_id']] ?? '';
-            if ($e === 'superato') db()->prepare("UPDATE fi_azioni SET stato = 'chiusa', esito = ?, chiuso = UTC_TIMESTAMP(), chiuso_da = ? WHERE id = ?")->execute(['Refresh del ' . date('d/m/Y', strtotime($r['data'])) . ': superato', $chi, $a['id']]);
-            else db()->prepare('UPDATE fi_azioni SET evento_id = NULL, esito = ? WHERE id = ?')->execute(['Refresh del ' . date('d/m/Y', strtotime($r['data'])) . ': ' . ($e === 'assente' ? 'assente' : 'da ripetere') . ' (da riprogrammare)', $a['id']]);
+            if ($e === 'superato') db()->prepare("UPDATE azioni_correttive SET stato = 'chiusa', esito = ?, chiuso = UTC_TIMESTAMP(), chiuso_da = ? WHERE id = ?")->execute(['Refresh del ' . date('d/m/Y', strtotime($r['data'])) . ': superato', $chi, $a['id']]);
+            else db()->prepare('UPDATE azioni_correttive SET evento_id = NULL, esito = ? WHERE id = ?')->execute(['Refresh del ' . date('d/m/Y', strtotime($r['data'])) . ': ' . ($e === 'assente' ? 'assente' : 'da ripetere') . ' (da riprogrammare)', $a['id']]);
         }
     }
     return ['ok' => true, 'esito' => $n];

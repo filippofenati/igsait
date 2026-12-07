@@ -19,6 +19,7 @@ const NOMINE_TIPI_BASE = [
     'APS' => ['Addetto al primo soccorso', 'area', 36], 'AAI' => ['Addetto antincendio ed evacuazione', 'area', 60], 'CEM' => ['Coordinatore delle emergenze', 'area', null],
     'REV' => ['Revisore legale', 'azienda', 36], 'SIN' => ['Sindaco (collegio sindacale)', 'azienda', 36], 'ODV' => ['Organismo di vigilanza (231)', 'azienda', 36],
     'DPO' => ['Responsabile della protezione dei dati (DPO)', 'azienda', null], 'RTA' => ['Responsabile tecnico / direttore tecnico', 'azienda', null],
+    'PCS' => ['Persona competente per il controllo degli accessori di sollevamento', 'azienda', null],
 ];
 
 /** v125: tabelle dell'organigramma e delle nomine. */

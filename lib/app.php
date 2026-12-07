@@ -255,7 +255,7 @@ function app_mezzi(array $d, string $og): array
     $L = db()->query("SELECT x.id, x.codice, x.descrizione, $sig sig, x.tipo, m.nome modello,
             (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'mz_modello' AND a.ref_id = x.modello_id) nman,
             (SELECT COUNT(*) FROM v_mz_doc v JOIN mezzi_doc_tipi t ON t.id = v.tipo_id AND t.operai = 1 JOIN allegati a ON a.tipo = 'str_mezzodoc' AND a.ref_id = v.id WHERE v.$col = x.id) ndoc
-        FROM $tab x LEFT JOIN mezzi_modelli m ON m.id = x.modello_id WHERE x.azienda_id = $az AND COALESCE(x.stato, '') <> 'non_in_forza' ORDER BY x.codice")->fetchAll();
+        FROM $tab x LEFT JOIN mezzi_modelli m ON m.id = x.modello_id WHERE x.azienda_id = $az AND COALESCE(x.stato, '') <> 'non_in_forza'" . ($og === 'a' ? ' AND NOT EXISTS (SELECT 1 FROM sol_accessori s WHERE s.attrezzatura_id = x.id)' : '') . " ORDER BY x.codice")->fetchAll();
     return array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'sigla' => $r['sig'] ?? '', 'tipo' => $r['tipo'] ?? '', 'modello' => $r['modello'] ?? '',
         'nManuali' => (int)$r['nman'], 'nDoc' => (int)$r['ndoc']], $L);
 }
@@ -489,7 +489,7 @@ function app_anagrafiche(array $d): array
     $az = (int)$d['azienda_id'];
     $P = db()->query("SELECT id, CONCAT(cognome, ' ', nome) n, codice_project FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza' ORDER BY cognome, nome")->fetchAll(PDO::FETCH_NUM);
     $M = db()->query("SELECT id, COALESCE(NULLIF(targa, ''), codice) t, TRIM(CONCAT(COALESCE(tipo, ''), ' ', COALESCE(descrizione, ''))) d FROM mezzi WHERE azienda_id = $az AND attivo = 1 AND padre_id IS NULL ORDER BY t")->fetchAll(PDO::FETCH_NUM);
-    $T = db()->query("SELECT id, codice, TRIM(CONCAT(COALESCE(tipo, ''), ' ', COALESCE(descrizione, ''))) d FROM attrezzature WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll(PDO::FETCH_NUM);
+    $T = db()->query("SELECT x.id, x.codice, TRIM(CONCAT(COALESCE(x.tipo, ''), ' ', COALESCE(x.descrizione, ''))) d FROM attrezzature x WHERE x.azienda_id = $az AND x.attivo = 1 AND NOT EXISTS (SELECT 1 FROM sol_accessori s WHERE s.attrezzatura_id = x.id) ORDER BY x.codice")->fetchAll(PDO::FETCH_NUM);
     $A = db()->query("SELECT id, CONCAT(codice, ' · ', descrizione) t, um FROM articoli WHERE azienda_id = $az AND attivo = 1 AND movimenta = 1 ORDER BY descrizione")->fetchAll(PDO::FETCH_NUM);
     $n = fn($L) => array_map(fn($r) => [(int)$r[0], (string)$r[1], (string)($r[2] ?? '')], $L);
     return ['il' => gmdate('c'), 'persone' => $n($P), 'mezzi' => $n($M), 'attrezzature' => $n($T), 'articoli' => $n($A)];
@@ -568,7 +568,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi'];
+    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -596,6 +596,13 @@ function app_api(string $a): void
             app_richiedi($d, 'anomalie');
             $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Segnalazione non valida.');
             json_out(['ok' => true] + tb_anomalia_salva($d, $_POST, $_FILES['file'] ?? null, 'app:' . trim($d['cognome'] . ' ' . $d['nome']), $uuid));
+        case 'app_sol': app_richiedi($d, 'sollevamento'); json_out(sol_app_dati($d));   // v231: accessori di sollevamento
+        case 'app_sol_controllo':
+            app_richiedi($d, 'sollevamento');
+            $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Controllo non valido.');
+            $in = json_decode((string)($_POST['dati'] ?? ''), true); if (!is_array($in)) errore('Controllo non valido.');
+            $in['verificatore'] = trim($d['nome'] . ' ' . $d['cognome']);
+            json_out(['ok' => true] + sol_controllo_salva($az, $in, $_FILES['foto'] ?? null, 'app:' . trim($d['cognome'] . ' ' . $d['nome']), 'app', $uuid, $dip));
         case 'app_storico': app_richiedi($d, 'timbratura'); json_out(app_storico($d));
         case 'app_organigramma':
             // organigramma aziendale e della sicurezza delle aree del dipendente; nomine valide per l'azienda o per le sue aree

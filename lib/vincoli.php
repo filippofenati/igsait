@@ -164,7 +164,7 @@ function vincoli_applica(PDO $pdo, string $T): void
 /** Etichette delle tabelle per i messaggi (dove sono usati i record). */
 const TAB_ETICHETTE = [
     'docaz_testi' => 'testi della documentazione aziendale', 'docaz_revisioni' => 'revisioni della documentazione aziendale',
-    'fi_test' => 'test mensili sulla sicurezza', 'fi_azioni' => 'azioni correttive della formazione', 'fi_refresh' => 'refresh formativi', 'fi_refresh_part' => 'esiti dei refresh formativi', 'fi_domande' => 'domande della formazione modificate o aggiunte',
+    'fi_test' => 'test mensili sulla sicurezza', 'azioni_correttive' => 'azioni correttive (formazione, accessori di sollevamento)', 'fi_refresh' => 'refresh formativi', 'fi_refresh_part' => 'esiti dei refresh formativi', 'fi_domande' => 'domande della formazione modificate o aggiunte',
     'md_teste' => 'documenti', 'md_righe' => 'righe di documenti', 'cantieri' => 'cantieri', 'dipendenti' => 'dipendenti', 'documenti_personale' => 'documenti del personale',
     'documenti_mezzi' => 'documenti dei mezzi', 'str_prest_righe' => 'righe di documenti prestazione', 'str_prestazioni' => 'documenti prestazione', 'str_prog_membri' => 'squadre programmate',
     'str_prog_materiali' => 'materiali della programmazione', 'str_timbrature' => 'timbrature', 'app_dispositivi' => 'telefoni dell\'app', 'str_hr_lettere' => 'lettere di assunzione',

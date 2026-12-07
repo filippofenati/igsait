@@ -270,16 +270,26 @@ function tb_recenti(int $dip): array
     $rec->execute([$dip, $dip, $dip]);
     return array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $rec->fetchAll());
 }
-/** Segnalazione di un'anomalia di un mezzo (dal link personale o dall'app): targa, descrizione, fermo, foto. Con uuid non si duplica. */
+/** Mezzo o attrezzatura dell'anomalia: [mezzo_id, attrezzatura_id, targa o codice]. Dalla v231 si sceglie dall'anagrafica (mezzoId o attrezzaturaId);
+ *  la targa scritta (app delle versioni precedenti) vale ancora se corrisponde a un mezzo. */
+function anom_oggetto(int $az, array $in): array
+{
+    $mz = (int)($in['mezzoId'] ?? 0) ?: null; $at = (int)($in['attrezzaturaId'] ?? 0) ?: null; $targa = strtoupper(testo($in['targa'] ?? '', 20, false, 'Targa'));
+    if ($at) { della_azienda('attrezzature', $at, 'Attrezzatura'); return [null, $at, mb_substr((string)db()->query("SELECT codice FROM attrezzature WHERE id = $at")->fetchColumn(), 0, 20)]; }
+    if (!$mz && $targa !== '') { $st = db()->prepare("SELECT id FROM mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null; }
+    if ($mz) { della_azienda('mezzi', $mz, 'Mezzo'); if ($targa === '') $targa = mb_substr((string)db()->query("SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = $mz")->fetchColumn(), 0, 20); }
+    if (!$mz && $targa === '') errore('Scegli il mezzo o l\'attrezzatura.');
+    return [$mz, null, $targa];
+}
+/** Segnalazione di un'anomalia di un mezzo o di un'attrezzatura (dall'app): oggetto, descrizione, fermo, foto. Con uuid non si duplica. */
 function tb_anomalia_salva(array $d, array $in, ?array $f, string $chi, ?string $uuid = null): array
 {
     $az = (int)$d['azienda_id'];
     if ($uuid) { $st = db()->prepare('SELECT id FROM str_anomalie WHERE uuid = ?'); $st->execute([$uuid]); if ($id = (int)$st->fetchColumn()) return ['id' => $id, 'foto' => 0, 'doppia' => 1]; }
-    $targa = strtoupper(testo($in['targa'] ?? '', 20, true, 'Targa')); $desc = testo($in['descrizione'] ?? '', 4000, true, 'Descrizione del problema');
-    $st = db()->prepare("SELECT id FROM mezzi WHERE azienda_id = ? AND REPLACE(REPLACE(UPPER(targa), ' ', ''), '-', '') = ? LIMIT 1"); $st->execute([$az, preg_replace('/[^A-Z0-9]/', '', $targa)]); $mz = (int)$st->fetchColumn() ?: null;
+    [$mz, $at, $targa] = anom_oggetto($az, $in); $desc = testo($in['descrizione'] ?? '', 4000, true, 'Descrizione del problema');
     $prog = sq_cantieri_programmati((int)$d['id'], pr_oggi()); $k = (int)($in['cantiereId'] ?? 0); if (!in_array($k, array_column($prog, 'id'), true)) $k = $prog[0]['id'] ?? null;
-    db()->prepare('INSERT INTO str_anomalie (azienda_id, mezzo_id, targa, descrizione, fermo, cantiere_id, dipendente_id, segnalato_da, creato, uuid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
-        ->execute([$az, $mz, $targa, $desc, empty($in['fermo']) ? 0 : 1, $k ?: null, $d['id'], mb_substr($chi, 0, 60), $uuid]);
+    db()->prepare('INSERT INTO str_anomalie (azienda_id, mezzo_id, attrezzatura_id, targa, descrizione, fermo, cantiere_id, dipendente_id, segnalato_da, creato, uuid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')
+        ->execute([$az, $mz, $at, $targa, $desc, empty($in['fermo']) ? 0 : 1, $k ?: null, $d['id'], mb_substr($chi, 0, 60), $uuid]);
     $id = (int)db()->lastInsertId(); $n = 0; $ammessi = ['image/jpeg' => 1, 'image/png' => 1, 'image/heic' => 1, 'image/heif' => 1, 'image/webp' => 1];
     if ($f && is_array($f['name'])) { $fi = new finfo(FILEINFO_MIME_TYPE);
         foreach (array_keys($f['name']) as $i) { if ($n >= 6 || $f['error'][$i] !== UPLOAD_ERR_OK || $f['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($f['tmp_name'][$i]) ?: ''; if (!isset($ammessi[$mime])) continue;

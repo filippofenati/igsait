@@ -287,10 +287,11 @@ function sq_verifica_risorsa(string $genere, array $x, ?int $dip, string $data, 
     if (($x['stato'] ?? 'in_forza') !== 'in_forza' || !(int)$x['attivo']) $A[] = ['errore', SQ_STATI_RISORSA[$x['stato'] ?? ''] ?? 'non attivo'];
     if ($genere === 'mezzo') {
         foreach (SQ_SCADENZE as $k => $l) if (!empty($x[$k]) && $x[$k] < $data) $A[] = ['errore', "$l scaduto il " . sq_dmy($x[$k])];
-        foreach (db()->query("SELECT stato, fermo, descrizione FROM str_anomalie WHERE mezzo_id = {$x['id']} AND stato <> 'risolta' ORDER BY id DESC LIMIT 3") as $an)
-            $A[] = [(int)$an['fermo'] ? 'errore' : 'avviso', ((int)$an['fermo'] ? 'mezzo fermo: ' : 'anomalia aperta: ') . mb_substr($an['descrizione'], 0, 80)];
         if (!empty($kinfo['bawMezzi']) && $kinfo['bawMezzi'] < $data) $A[] = ['avviso', 'BAW mezzi del contratto scaduto il ' . sq_dmy($kinfo['bawMezzi'])];
     }
+    // anomalie aperte del mezzo o dell'attrezzatura (v231 anche delle attrezzature)
+    foreach (db()->query("SELECT stato, fermo, descrizione FROM str_anomalie WHERE " . ($genere === 'mezzo' ? 'mezzo_id' : 'attrezzatura_id') . " = {$x['id']} AND stato <> 'risolta' ORDER BY id DESC LIMIT 3") as $an)
+        $A[] = [(int)$an['fermo'] ? 'errore' : 'avviso', ((int)$an['fermo'] ? ($genere === 'mezzo' ? 'mezzo fermo: ' : 'attrezzatura ferma: ') : 'anomalia aperta: ') . mb_substr($an['descrizione'], 0, 80)];
     if ($dip) foreach (str_verifica_abilitazioni($dip, $genere, (int)$x['id'], $data) as $p) $A[] = ['errore', 'chi lo usa: ' . $p];
     return array_map(fn($x) => ['livello' => $x[0], 'testo' => $x[1]], $A);
 }

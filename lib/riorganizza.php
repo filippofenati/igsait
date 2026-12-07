@@ -189,7 +189,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 142) alloggi_tabelle($pdo, $T);
     if ($v < 143) sez_migra_tutto($pdo);
     if ($v < 145) ferie_completa_stesso_autorizzatore();
-    if ($v < 146) pec_tabelle($pdo, $T);   // v230: registro PEC (casella per azienda in IMAP, schede senza file, collegamenti, destinatari, richieste di risposta, eventi)   // v227: ferie ferme al passo dopo, già autorizzate da chi può autorizzare anche quello
+    if ($v < 146) pec_tabelle($pdo, $T);   // v230: registro PEC (casella per azienda in IMAP, schede senza file, collegamenti, destinatari, richieste di risposta, eventi)
+    if ($v < 147) sol_tabelle($pdo, $T);   // v231: accessori di sollevamento (tipi con checklist, accessori 1:1 con le attrezzature, controlli), azioni correttive unificate (era fi_azioni), anomalie delle attrezzature, registro M015 e procedure P15
     if ($v < 144) {   // v225: la vecchia voce di menu «Alloggi» (tabella del personale, tolta in v223) diventa «Alloggi e pernotti» nella stessa posizione del menu personalizzato
         $pdo->exec("UPDATE menu_cfg m SET m.chiave = 'stralloggi', m.etichetta = IF(m.etichetta IN ('', 'Alloggi'), '', m.etichetta) WHERE m.chiave = 'strpersconf#alloggi'
             AND NOT EXISTS (SELECT 1 FROM (SELECT azienda_id, divisione_id FROM menu_cfg WHERE chiave = 'stralloggi') x WHERE x.azienda_id = m.azienda_id AND x.divisione_id = m.divisione_id)");
@@ -495,6 +496,7 @@ const ALL_PROPRIETARI = [
     'str_mezzo' => ['SELECT o.azienda_id FROM mezzi o WHERE o.id = x.ref_id', null], 'mz_modello' => ['SELECT o.azienda_id FROM mezzi_modelli o WHERE o.id = x.ref_id', 'strade'], 'str_segn' => ['SELECT o.azienda_id FROM str_segn_doc o WHERE o.id = x.ref_id', 'strade'],
     'ns_spesa' => ['SELECT h.azienda_id FROM md_righe o JOIN md_teste h ON h.id = o.testa_id WHERE o.id = x.ref_id', 'col', 'SELECT h.divisione_id FROM md_righe o JOIN md_teste h ON h.id = o.testa_id WHERE o.id = x.ref_id'],
     'str_segn_img' => ['SELECT d.azienda_id FROM str_segn_righe o JOIN str_segn_doc d ON d.id = o.doc_id WHERE o.id = x.ref_id', 'strade'],
+    'sol_controllo' => ['SELECT o.azienda_id FROM sol_controlli o WHERE o.id = x.ref_id', 'strade'], 'sol_doc' => ['SELECT o.azienda_id FROM attrezzature o WHERE o.id = x.ref_id', 'strade'],
 ];
 /** Id della divisione con questo codice nell'azienda (null se non c'è). */
 function divisione_di(int $az, string $codice): ?int

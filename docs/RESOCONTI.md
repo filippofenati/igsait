@@ -2,6 +2,24 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v231 — 07/12/2026 — Accessori di sollevamento, anomalie anche delle attrezzature, qualità nel menu legale (app 1.15.0)
+
+- **Nuova funzione «Accessori di sollevamento»** nel menu Sicurezza (accanto alle schede «3 minuti»), secondo la P15.000 e la P15.I01 rev. 01:
+  - **elenco e scadenze** con il prossimo controllo (scaduto, in scadenza, mai controllato), sede (magazzino o mezzo), esito e azioni aperte; filtri per tipo, sede e stato;
+  - **scheda** dell'accessorio: è un'attrezzatura con codice «AS-0001» e i dati propri (tipo, matricola o lotto, portata, lunghezza, colore, grado, bracci, fabbricante, norma, valori nominali per le misure), storico dei controlli con le foto, azioni correttive, documenti (dichiarazione CE, certificato, manuale). Non entra in programmazione, prestazioni e costi orari;
+  - **controllo** dal gestionale o dall'app: checklist del tipo (domande sì/no e misure), il programma calcola l'esito minimo dai criteri di scarto (es. catena: dm = (d1 + d2) / 2 sotto il 90% di dn, allungamento oltre il 5%; gancio: apertura oltre il 110%). Esiti: idoneo, idoneo da tenere sotto controllo, non idoneo (fuori servizio). Con esito diverso da idoneo le note sono obbligatorie e si apre l'azione correttiva; il non idoneo avvisa subito il ruolo sicurezza;
+  - **registro dei controlli**, **azioni correttive**, **dismessi** e stampa dei registri M015_001 e M015_002;
+  - **targhette**: file SVG per il laser (codice e QR con correzione d'errore alta) e stampa; pulsante **«Note operative»** con le indicazioni per le targhette a basso costo e i passi per un accessorio nuovo;
+  - **impostazioni**: tipi con checklist, periodicità e norma modificabili (si può ripristinare la checklist di base della famiglia), preavviso e colori dei trimestri.
+- **Registro Excel importato**: 41 accessori (4 dismessi) e 20 controlli dai file M015_001 e M015_002, con l'ID del vecchio registro nella scheda. «ottimo» e «buono» = idoneo, «discreto» = da tenere sotto controllo, «ritirato» = non idoneo. Per le 5 brache «discreto» è aperta un'azione di ricontrollo: in 2 casi (AS-0012 e AS-0027) il registro riporta tagli, che con i nuovi criteri rendono la braca non idonea. Le catene hanno la portata in kN nel registro: va inserita in kg nella scheda.
+- **Avvisi** ogni giorno al ruolo «Sicurezza»: controlli in scadenza (al preavviso e il giorno stesso) e, il lunedì, il riepilogo di quelli scaduti.
+- **Persona competente**: nuovo tipo di nomina «Persona competente per il controllo degli accessori di sollevamento» (Organigramma e nomine); chi ce l'ha compare per primo tra i verificatori.
+- **App 1.15.0**: pulsante «Accessori di sollevamento» (per i ruoli sicurezza e magazzino): QR letto dalla foto della targhetta (anche inciso chiaro su fondo scuro) o codice scritto a mano, checklist a pulsanti grandi con le misure, esito, note e foto; funziona anche senza rete.
+- **Azioni correttive in una tabella unica** (prima era solo della formazione interna): la formazione continua come prima, gli accessori usano la stessa tabella con l'origine «sollevamento».
+- **Anomalie mezzi e attrezzature** (nuovo nome): nel gestionale e nell'app si sceglie «Mezzo» o «Attrezzatura» e poi l'oggetto dall'anagrafica (niente più targa scritta a mano). Un'attrezzatura ferma compare come errore nella programmazione, come i mezzi.
+- **Documentazione aziendale** (manuale, procedure PR-01…PR-18, allegati) spostata nel menu «Qualità, legale, assicurazioni»; la PR-07 richiama la P15. P15.000 e P15.I01 rev. 01 archiviate nella gestione documentale (Sistema qualità → Procedure e istruzioni).
+- Schema 147. Nessun dato cancellato (la tabella delle azioni della formazione è stata rinominata, con i suoi dati).
+
 ## v230 — 07/12/2026 — Registro PEC, parte 1 (gestionale e app 1.14.0)
 
 - **Nuova voce «PEC»** nel menu (Strade e Facility, una casella per azienda). Pagina come un programma di posta: cartelle a sinistra (da smistare, in entrata, in uscita, richieste di risposta, in attesa di lettura, da conservare, scartate, tutte; le mie PEC e quelle da riscontrare), elenco al centro con ricerca, PEC a destra. Frecce su e giù per passare da una PEC all'altra.

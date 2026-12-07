@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.14.0";
+const VERSIONE = "1.15.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -250,7 +250,7 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa");
+    const ev = da.filter(x => x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
@@ -265,6 +265,11 @@ async function sincronizza() {
       const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati));
       (x.fotoDoc || []).forEach((f, i) => fd.append("doc[]", f, `documento${i + 1}.jpg`)); (x.fotoPag || []).forEach((f, i) => fd.append("pag[]", f, `pagamento${i + 1}.jpg`));
       try { const r = await api("app_ns_spesa", { form: fd, tempo: 120000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
+    }
+    for (const x of da.filter(c => c.tipo === "solcontrollo")) {   // 1.15.0: controlli degli accessori di sollevamento con le foto
+      const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati)); (x.foto || []).forEach((f, i) => fd.append("foto[]", f, `foto${i + 1}.jpg`));
+      try { const r = await api("app_sol_controllo", { form: fd, tempo: 120000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
       catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
     }
     for (const x of da.filter(c => c.tipo === "anomalia")) {
@@ -322,7 +327,7 @@ function home() {
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : esc(t("Ciao {nome}", { nome: d.nomeBreve || d.nome }))}</h1>`;
   h += ap ? `<p>${esc(t("Dalle {ora}", { ora: ap.ora }))}${ap.cantiere ? ` · ${esc(t("cantiere"))} <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
@@ -337,7 +342,8 @@ function home() {
     ${ha("documenti") ? `<button class="big chiaro" id="dimp" style="${nuovi.length ? "border:3px solid #b3261e" : ""}"><span class="ic">📚</span>Documenti importanti${nuovi.length ? `<small class="ko">📢 ${nuovi.length}</small>` : ""}</button>` : ""}
     ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
-    ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
+    ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo o attrezzatura</button>` : ""}
+    ${ha("sollevamento") ? `<button class="big chiaro" id="sol"><span class="ic">⛓️</span>Accessori di sollevamento${(S.coda || []).some(x => x.tipo === "solcontrollo") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "solcontrollo").length} da inviare</small>` : ""}</button>` : ""}
     ${ha("note_spese") ? `<button class="big chiaro" id="nsp"><span class="ic">🧾</span>Note spese${(S.coda || []).some(x => x.tipo === "spesa") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "spesa").length} da inviare</small>` : ""}</button>` : ""}
     ${st.pecTotale ? `<button class="big chiaro" id="pecb" style="${st.pecDaLeggere ? "border:3px solid #0f4c5c" : ""}"><span class="ic">📨</span>PEC${st.pecDaLeggere ? `<small class="ko">${esc(t("{n} da leggere", { n: st.pecDaLeggere }))}</small>` : ""}</button>` : ""}
     ${ha("pernotti") ? `<button class="big chiaro" id="per"><span class="ic">🛏️</span>Pernotti${st.pernottiDa ? `<small class="ko">${esc(t("{n} da autorizzare", { n: st.pernottiDa }))}</small>` : ""}</button>` : ""}
@@ -351,7 +357,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -998,20 +1004,29 @@ async function mezzoVista(og, id) {
   });
 }
 
-/* ---------------- anomalia di un mezzo ---------------- */
-function anomaliaFlusso() { S.flusso = { tipo: "anomalia", foto: [], fermo: null }; anomaliaTarga() }
-function anomaliaTarga() {
-  const F = S.flusso, tg = [...new Set([...(S.stato.squadre || [])].flatMap(s => s.mezzi.map(m => m.targa)))];
-  vista(`<div class="card">${indietro()}<h1>Quale mezzo?</h1>${tg.map(t => `<button class="scelta" data-t="${esc(t)}"><b>🚚 ${esc(t)}</b></button>`).join("")}
-    <label>${tg.length ? "Un altro mezzo: scrivi la targa" : "Scrivi la targa"}</label><input id="tg" style="text-transform:uppercase" value="${esc(F.targa && !tg.includes(F.targa) ? F.targa : "")}"><button class="big" id="avanti">Avanti ▶</button></div>`);
+/* ---------------- anomalia di un mezzo o di un'attrezzatura (1.15.0: scelti dall'anagrafica) ---------------- */
+function anomaliaFlusso() { S.flusso = { tipo: "anomalia", foto: [], fermo: null, genere: "mezzo" }; anomaliaTarga() }
+async function anomaliaTarga(q) {
+  if (typeof q !== "string") q = "";
+  const F = S.flusso, A = await anagrafiche(), mz = F.genere === "mezzo", L = mz ? A.mezzi : A.attrezzature, qq = (q || "").toLowerCase().replace(/\s+/g, "");
+  const tg = mz ? [...new Set([...(S.stato.squadre || [])].flatMap(s => s.mezzi.map(m => m.targa)))] : [];
+  const trova = x => x[1].toLowerCase().replace(/\s+/g, "").includes(qq) || (x[2] || "").toLowerCase().includes((q || "").toLowerCase());
+  const R = qq.length >= 2 ? L.filter(trova).slice(0, 40) : [];
+  vista(`<div class="card">${indietro()}<h1>Che cosa ha il problema?</h1>
+    <div class="risposte" style="grid-template-columns:1fr 1fr"><button class="big ${mz ? "" : "chiaro"}" data-gen="mezzo">🚚 Mezzo</button><button class="big ${mz ? "chiaro" : ""}" data-gen="attrezzatura">🧰 Attrezzatura</button></div>
+    ${tg.length ? `<h3>Mezzi della tua squadra</h3>${tg.map(t => `<button class="scelta" data-t="${esc(t)}"><b>🚚 ${esc(t)}</b></button>`).join("")}` : ""}
+    <label>${mz ? "Cerca targa o codice" : "Cerca codice o descrizione"}</label><input id="tg" value="${esc(q || "")}" autocomplete="off" ${mz ? 'style="text-transform:uppercase"' : ""}>
+    <div id="ris">${R.map(x => `<button class="scelta" data-id="${x[0]}"><b>${mz ? "🚚" : "🧰"} ${esc(x[1])}</b><span class="nota">${esc(x[2])}</span></button>`).join("") || (qq.length >= 2 ? `<p class="nota">${L.length ? "Nessun risultato." : "L'elenco non è ancora sul telefono: serve la rete."}</p>` : `<p class="nota">Scrivi almeno 2 lettere.</p>`)}</div></div>`);
   legaIndietro();
-  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { F.targa = b.dataset.t; anomaliaDescr() });
-  $("avanti").onclick = () => { const v = $("tg").value.trim().toUpperCase(); if (!v) { $("tg").focus(); return } F.targa = v; anomaliaDescr() };
+  document.querySelectorAll("[data-gen]").forEach(b => b.onclick = () => { F.genere = b.dataset.gen; anomaliaTarga() });
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const x = A.mezzi.find(m => m[1].replace(/\s+/g, "") === b.dataset.t.replace(/\s+/g, "")); F.genere = "mezzo"; F.refId = x ? x[0] : 0; F.targa = b.dataset.t; anomaliaDescr() });
+  document.querySelectorAll("[data-id]").forEach(b => b.onclick = () => { const x = L.find(m => m[0] === +b.dataset.id); F.refId = x[0]; F.targa = x[1] + (mz ? "" : " · " + x[2]); anomaliaDescr() });
+  const i = $("tg"); i.oninput = () => { clearTimeout(S.tTg); S.tTg = setTimeout(() => { anomaliaTarga(i.value); const n = $("tg"); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }, 300) };
 }
 function anomaliaDescr() {
   const F = S.flusso;
-  vista(`<div class="card">${indietro()}<h1>Cosa non va?</h1><p>Mezzo <b>${esc(F.targa)}</b></p><textarea id="ds" rows="5" placeholder="Descrivi il problema">${esc(F.descrizione || "")}</textarea>
-    <h3>Il mezzo si può usare?</h3><div class="risposte"><button class="big verde" data-f="0" style="${F.fermo === 0 ? "outline:5px solid #f2b705" : ""}">Sì, si può usare</button><button class="big rosso" data-f="1" style="${F.fermo === 1 ? "outline:5px solid #f2b705" : ""}">No, è fermo</button></div></div>`);
+  vista(`<div class="card">${indietro()}<h1>Cosa non va?</h1><p>${F.genere === "attrezzatura" ? "Attrezzatura" : "Mezzo"} <b>${esc(F.targa)}</b></p><textarea id="ds" rows="5" placeholder="Descrivi il problema">${esc(F.descrizione || "")}</textarea>
+    <h3>${F.genere === "attrezzatura" ? "L'attrezzatura si può usare?" : "Il mezzo si può usare?"}</h3><div class="risposte"><button class="big verde" data-f="0" style="${F.fermo === 0 ? "outline:5px solid #f2b705" : ""}">Sì, si può usare</button><button class="big rosso" data-f="1" style="${F.fermo === 1 ? "outline:5px solid #f2b705" : ""}">No, è fermo</button></div></div>`);
   legaIndietro(anomaliaTarga);
   document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { F.descrizione = $("ds").value.trim(); if (!F.descrizione) { $("ds").focus(); $("ds").placeholder = "Scrivi prima cosa non va"; return } F.fermo = +b.dataset.f; anomaliaFoto() });
 }
@@ -1064,16 +1079,113 @@ function riduci(f) {
 }
 function anomaliaRiepilogo() {
   const F = S.flusso;
-  vista(`<div class="card">${indietro()}<h1>Controlla e invia</h1><p><span class="nota">Mezzo</span><br><b>${esc(F.targa)}</b></p><p><span class="nota">Problema</span><br>${esc(F.descrizione)}</p>
+  vista(`<div class="card">${indietro()}<h1>Controlla e invia</h1><p><span class="nota">${F.genere === "attrezzatura" ? "Attrezzatura" : "Mezzo"}</span><br><b>${esc(F.targa)}</b></p><p><span class="nota">Problema</span><br>${esc(F.descrizione)}</p>
     <p><span class="nota">Si può usare?</span><br><b class="${F.fermo ? "ko" : "ok"}">${F.fermo ? "No, è fermo" : "Sì"}</b></p><p><span class="nota">Foto</span><br>${F.foto.length || "nessuna"}</p><button class="big verde" id="invia">Invia la segnalazione</button></div>`);
   legaIndietro(anomaliaFoto);
   $("invia").onclick = async () => {
     $("invia").disabled = true; const s0 = (S.stato.squadre || [])[0];
-    const ev = await accoda({ tipo: "anomalia", quando: new Date().toISOString(), dati: { targa: F.targa, descrizione: F.descrizione, fermo: F.fermo ? "1" : "", cantiereId: s0 ? String(s0.cantiereId) : "" }, foto: F.foto });
+    const ev = await accoda({ tipo: "anomalia", quando: new Date().toISOString(), dati: { targa: F.genere === "mezzo" ? F.targa : "", [F.genere === "mezzo" ? "mezzoId" : "attrezzaturaId"]: F.refId ? String(F.refId) : "", descrizione: F.descrizione, fermo: F.fermo ? "1" : "", cantiereId: s0 ? String(s0.cantiereId) : "" }, foto: F.foto });
     vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`); await sincronizza();
     const e = S.esiti[ev.uuid];
     vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>Segnalazione inviata</h1><p>Grazie!</p>` : e ? `<div class="fatto ko">✖</div><h1>Non inviata</h1><p class="ko">${esc(t(e.errore))}</p>` : `<div class="fatto avv">✔</div><h1>Salvata sul telefono</h1><p class="avv">Verrà inviata da sola appena c'è rete.</p>`}<button class="big" id="ok">OK</button></div>`);
     $("ok").onclick = home;
+  };
+}
+
+/* ---------------- accessori di sollevamento: controllo con QR o codice, checklist con le misure, foto (1.15.0) ---------------- */
+const SOL_ES = { idoneo: "Idoneo", sotto_controllo: "Idoneo da tenere sotto controllo", non_idoneo: "Non idoneo (fuori servizio)" }, SOL_CL = { idoneo: "ok", sotto_controllo: "avv", non_idoneo: "ko" };
+async function solDati(forza) {
+  let D = await kv("sol");
+  if (S.online && (forza || !D || Date.now() - (D.preso || 0) > 30 * 60000)) try { D = await api("app_sol", { tempo: 60000 }); D.preso = Date.now(); await kv("sol", D) } catch (x) { if (!D) throw x }
+  return D;
+}
+const solData = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "";
+async function solVista(q) {
+  if (typeof q !== "string") q = "";
+  let D; try { vista(`<div class="card centro"><div class="giro"></div></div>`); D = await solDati() } catch (e) { vista(`<div class="card">${indietro()}<p class="ko">${esc(e.message)}</p></div>`); legaIndietro(); return }
+  const oggi = new Date().toISOString().slice(0, 10), qq = q.toLowerCase().replace(/\s+/g, "");
+  const L = qq.length >= 2 ? D.accessori.filter(a => (a.codice + a.matricola + a.descrizione + (a.mezzo || "")).toLowerCase().replace(/\s+/g, "").includes(qq)).slice(0, 40)
+    : D.accessori.filter(a => a.stato === "in_servizio" && (!a.prossimo || a.prossimo <= new Date(Date.now() + 15 * 864e5).toISOString().slice(0, 10))).sort((a, b) => (a.prossimo || "").localeCompare(b.prossimo || "")).slice(0, 40);
+  vista(`<div class="card">${indietro()}<h1>Accessori di sollevamento</h1><p class="nota">Colore del trimestre: <b>${esc(D.colore || "")}</b></p>
+    <label class="big" style="color:#fff">📷 Leggi il QR della targhetta<input type="file" id="qrf" accept="image/*" capture="environment" style="display:none"></label>
+    <label>Oppure scrivi il codice (es. AS-0012) o la matricola</label><input id="solq" value="${esc(q)}" autocomplete="off" style="text-transform:uppercase">
+    <h3>${qq.length >= 2 ? "Risultati" : "Da controllare (scaduti o entro 15 giorni)"}</h3>
+    ${L.map(a => `<button class="scelta" data-acc="${a.id}"><b>${esc(a.codice)}</b> ${a.stato === "fuori_servizio" ? '<span class="pill ko">fuori servizio</span>' : a.prossimo && a.prossimo < oggi ? '<span class="pill ko">scaduto</span>' : !a.ultimo ? '<span class="pill avv">mai controllato</span>' : ""}<span class="nota">${esc(a.descrizione)}${a.mezzo ? " · 🚚 " + esc(a.mezzo) : ""}${a.prossimo ? " · entro il " + solData(a.prossimo) : ""}</span></button>`).join("") || `<p class="nota">Nessuno.</p>`}</div>`);
+  legaIndietro();
+  document.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => solScheda(+b.dataset.acc));
+  const i = $("solq"); i.oninput = () => { clearTimeout(S.tSol); S.tSol = setTimeout(() => { solVista(i.value); const n = $("solq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }, 300) };
+  $("qrf").onchange = async () => { const f = $("qrf").files[0]; if (!f) return; vista(`<div class="card centro"><h2>Leggo il QR…</h2><div class="giro"></div></div>`);
+    const c = await solQr(f); const a = c && D.accessori.find(x => x.codice.toUpperCase() === c.toUpperCase());
+    if (a) return solScheda(a.id); alert(c ? `Codice letto: ${c}. Non è tra gli accessori in uso.` : "QR non letto: avvicinati, con più luce, oppure scrivi il codice."); solVista(c || "") };
+}
+function solQrLib() { return new Promise(ok => { if (window.jsQR) return ok(true); const s = document.createElement("script"); s.src = "jsqr.js"; s.onload = () => ok(true); s.onerror = () => ok(false); document.head.appendChild(s) }) }
+/* QR da una foto: si prova a più dimensioni (le foto del telefono sono grandi, il QR piccolo) */
+async function solQr(f) {
+  if (!(await solQrLib())) return null;
+  const im = await new Promise(ok => { const u = URL.createObjectURL(f), x = new Image(); x.onload = () => ok(x); x.onerror = () => ok(null); x.src = u }); if (!im) return null;
+  for (const lato of [1200, 1800, 800, 2600]) {
+    const r = Math.min(1, lato / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
+    const g = c.getContext("2d"); g.drawImage(im, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height);
+    const q = window.jsQR(d.data, c.width, c.height, { inversionAttempts: "attemptBoth" });
+    if (q && q.data) { const m = q.data.match(/AS-\d+/i); return (m ? m[0] : q.data).trim().toUpperCase() }
+  }
+  return null;
+}
+async function solScheda(id) {
+  const D = await solDati(), a = D.accessori.find(x => x.id === id); if (!a) return solVista();
+  vista(`<div class="card">${indietro()}<h1>${esc(a.codice)}</h1><p><b>${esc(a.descrizione)}</b>${a.matricola ? `<br><span class="nota">matricola ${esc(a.matricola)}</span>` : ""}</p>
+    <p>${[a.magazzino, a.mezzo ? "🚚 " + a.mezzo : ""].filter(Boolean).map(esc).join(" · ")}</p>
+    <p>Ultimo controllo: ${a.ultimo ? `<b>${solData(a.ultimo)}</b> <span class="pill ${SOL_CL[a.ultimoEsito] || ""}">${esc(SOL_ES[a.ultimoEsito] || "")}</span>` : "<b>mai</b>"}${a.prossimo ? `<br>Prossimo entro il <b>${solData(a.prossimo)}</b>` : ""}</p>
+    ${a.stato === "fuori_servizio" ? `<p class="ko"><b>⛔ Fuori servizio: non usarlo.</b></p>` : ""}
+    <button class="big verde" id="ctrl">Inizia il controllo ▶</button></div>`);
+  legaIndietro(() => solVista());
+  $("ctrl").onclick = () => { const t = D.tipi.find(x => x.id === a.tipoId); if (!t) { alert("Tipo di accessorio non attivo: chiedi all'ufficio."); return } S.flusso = { tipo: "solcontrollo", acc: a, t, risp: {}, foto: [], esito: null, note: "" }; solChecklist() };
+}
+function solValuta(dom, acc, risp) {
+  const ord = { idoneo: 0, sotto_controllo: 1, non_idoneo: 2 }, V = {}; let es = "idoneo", manca = 0; const R = [];
+  dom.forEach((d, i) => { if (d.g === "mis") { const v = String(risp[i] ?? "").replace(",", "."); V[d.k || "m" + i] = v !== "" && !isNaN(+v) ? +v : null } });
+  dom.forEach((d, i) => { let e = "idoneo", info = "";
+    if (d.g !== "mis") { const v = risp[i]; if (v !== "si" && v !== "no") manca++; if (v === "si") e = d.e === "sc" ? "sotto_controllo" : "non_idoneo" }
+    else { const x = V[d.k || "m" + i]; if (x != null && d.rif) { const val = d.con && V[d.con] != null ? (x + V[d.con]) / 2 : x, nom = acc[d.rif];
+      if (nom) { const p = Math.round(val / nom * 1000) / 10; info = p.toLocaleString("it-IT") + "% del nominale"; if ((d.min != null && p < d.min) || (d.max != null && p > d.max)) e = "non_idoneo" } } }
+    if (ord[e] > ord[es]) es = e; R.push({ e, info }) });
+  return { es, R, manca };
+}
+function solChecklist() {
+  const F = S.flusso, dom = F.t.domande, v = solValuta(dom, F.acc, F.risp);
+  vista(`<div class="card">${indietro()}<h1>${esc(F.acc.codice)} · controllo</h1><p class="nota">${esc(F.t.nome)}. «Sì» = c'è il difetto.</p>
+    ${dom.map((d, i) => `<div style="border-bottom:1px solid #e3e8ec;padding:10px 0"><p style="margin:0 0 6px"><b>${esc(d.t)}</b></p>${d.g === "mis"
+      ? `<input type="number" inputmode="decimal" step="0.01" data-m="${i}" value="${esc(F.risp[i] ?? "")}" placeholder="mm" style="max-width:160px"> mm ${v.R[i].info ? `<span class="pill ${v.R[i].e === "idoneo" ? "ok" : "ko"}">${esc(v.R[i].info)}</span>` : ""}`
+      : `<div class="risposte" style="grid-template-columns:1fr 1fr;margin:0"><button class="big ${F.risp[i] === "si" ? "rosso" : "chiaro"}" data-r="${i}" data-v="si" style="min-height:56px;font-size:20px">Sì</button><button class="big ${F.risp[i] === "no" ? "verde" : "chiaro"}" data-r="${i}" data-v="no" style="min-height:56px;font-size:20px">No</button></div>`}</div>`).join("")}
+    <button class="btn chiaro piccolo" id="tuttino" style="margin-top:10px">Nessun difetto: tutti «No»</button>
+    <p>Esito dai criteri: <span class="pill ${SOL_CL[v.es]}">${esc(SOL_ES[v.es])}</span>${v.manca ? ` <span class="nota">(${v.manca} domande senza risposta)</span>` : ""}</p>
+    <button class="big" id="avanti">Avanti ▶</button></div>`);
+  legaIndietro(() => solScheda(F.acc.id));
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { F.risp[+b.dataset.r] = b.dataset.v; const y = scrollY; solChecklist(); scrollTo(0, y) });
+  document.querySelectorAll("[data-m]").forEach(x => x.onchange = () => { F.risp[+x.dataset.m] = x.value; const y = scrollY; solChecklist(); scrollTo(0, y) });
+  $("tuttino").onclick = () => { dom.forEach((d, i) => { if (d.g !== "mis") F.risp[i] = "no" }); const y = scrollY; solChecklist(); scrollTo(0, y) };
+  $("avanti").onclick = () => { document.querySelectorAll("[data-m]").forEach(x => F.risp[+x.dataset.m] = x.value); const w = solValuta(dom, F.acc, F.risp); if (w.manca) { alert("Rispondi a tutte le domande."); return } F.calc = w.es; if (!F.esito || ({ idoneo: 0, sotto_controllo: 1, non_idoneo: 2 })[F.esito] < ({ idoneo: 0, sotto_controllo: 1, non_idoneo: 2 })[w.es]) F.esito = w.es; solEsitoVista() };
+}
+function solEsitoVista() {
+  const F = S.flusso, ord = { idoneo: 0, sotto_controllo: 1, non_idoneo: 2 };
+  vista(`<div class="card">${indietro()}<h1>Esito</h1>${Object.entries(SOL_ES).map(([k, v]) => `<button class="scelta ${F.esito === k ? "sel" : ""}" data-e="${k}" ${ord[k] < ord[F.calc] ? "disabled style='opacity:.4'" : ""}><b>${esc(v)}</b></button>`).join("")}
+    <label>Note ${F.esito !== "idoneo" ? "(obbligatorie: difetti e cosa fare)" : "(facoltative)"}</label><textarea id="nt" rows="3">${esc(F.note)}</textarea>
+    <h3>Foto</h3><div class="foto">${F.foto.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join("")}</div>
+    ${F.foto.length < 8 ? `<label class="big chiaro" style="color:#0f4c5c">📷 Scatta una foto<input type="file" id="ff" accept="image/*" capture="environment" style="display:none"></label>` : ""}
+    <button class="big verde" id="invia">Registra il controllo</button></div>`);
+  legaIndietro(solChecklist);
+  document.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { F.note = $("nt").value; F.esito = b.dataset.e; solEsitoVista() });
+  const ff = $("ff"); if (ff) ff.onchange = async () => { F.note = $("nt").value; const f = ff.files[0]; if (f) { S.inCorso = true; F.foto.push(await riduci(f)); S.inCorso = false } solEsitoVista() };
+  $("invia").onclick = async () => {
+    F.note = $("nt").value.trim(); if (F.esito !== "idoneo" && !F.note) { alert("Scrivi nelle note i difetti trovati e cosa fare."); $("nt").focus(); return }
+    $("invia").disabled = true; const s0 = (S.stato.squadre || [])[0];
+    const ev = await accoda({ tipo: "solcontrollo", quando: new Date().toISOString(), dati: { accessorioId: F.acc.id, data: new Date().toLocaleDateString("sv-SE"), tipo: F.acc.ultimo ? "periodico" : "messa_servizio", risposte: F.risp, esito: F.esito, note: F.note, luogo: F.acc.magazzino || (s0 ? s0.cantiere : ""), mezzoId: F.acc.mezzoId || 0 }, foto: F.foto });
+    vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`); await sincronizza();
+    const e = S.esiti[ev.uuid];
+    if (e && e.ok) { const D = await kv("sol"); if (D) { const a = D.accessori.find(x => x.id === F.acc.id); if (a) { a.ultimo = ev.dati.data; a.ultimoEsito = e.esito; a.stato = e.esito === "non_idoneo" ? "fuori_servizio" : "in_servizio"; a.prossimo = null } await kv("sol", D) } }
+    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ${e.esito === "idoneo" ? "ok" : e.esito === "non_idoneo" ? "ko" : "avv"}">${e.esito === "non_idoneo" ? "⛔" : "✔"}</div><h1>Controllo registrato</h1><p><b>${esc(SOL_ES[e.esito])}</b></p>${e.esito === "non_idoneo" ? `<p class="ko"><b>Metti subito l'accessorio fuori servizio: separalo e segnalo.</b></p>` : ""}`
+      : e ? `<div class="fatto ko">✖</div><h1>Non registrato</h1><p class="ko">${esc(t(e.errore))}</p>` : `<div class="fatto avv">✔</div><h1>Salvato sul telefono</h1><p class="avv">Verrà inviato da solo appena c'è rete.</p>${F.esito === "non_idoneo" ? `<p class="ko"><b>Metti subito l'accessorio fuori servizio.</b></p>` : ""}`}<button class="big" id="ok">OK</button></div>`);
+    $("ok").onclick = () => solVista();
   };
 }
 

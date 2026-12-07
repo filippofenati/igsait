@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 146;
+const SCHEMA_VERSIONE = 147;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v230';
+const VERSIONE_WEB = 'v231';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -254,6 +254,8 @@ function permessi_div(int $div): array
     foreach ($p as $r => $x) { if (isset($x['note_spese']) && !isset($pers[$r . '|note_spese']) && !isset($DEF[$r]['note_spese'])) $p[$r]['note_spese'] = $r === 'amministrazione' ? 'M' : (in_array($r, ['titolare', 'direzione', 'direttore'], true) ? 'L' : 'N');   // v221
         if (isset($x['alloggi']) && !isset($pers[$r . '|alloggi']) && !isset($DEF[$r]['alloggi'])) $p[$r]['alloggi'] = in_array($r, ['controlroom', 'direzione', 'titolare'], true) ? 'M' : (in_array($r, ['capo_cantiere', 'amministrazione', 'personale'], true) ? 'L' : 'N');   // v223
         if (isset($x['pec']) && !isset($pers[$r . '|pec']) && !isset($DEF[$r]['pec'])) $p[$r]['pec'] = $r === 'amministrazione' ? 'M' : (in_array($r, ['titolare', 'direzione', 'direttore'], true) ? 'L' : 'N');
+        if (isset($x['str_sollevamento']) && !isset($pers[$r . '|str_sollevamento']) && !isset($DEF[$r]['str_sollevamento'])) $p[$r]['str_sollevamento'] = in_array($r, ['sicurezza', 'magazzino', 'titolare', 'direzione'], true) ? 'M' : (in_array($r, ['capo_cantiere', 'controlroom'], true) ? 'L' : 'N');   // v231
+        if (isset($x['app_sollevamento']) && !isset($pers[$r . '|app_sollevamento']) && !isset($DEF[$r]['app_sollevamento'])) $p[$r]['app_sollevamento'] = in_array($r, ['sicurezza', 'magazzino'], true) ? 'M' : 'N';
         if (isset($x['app_pernotti']) && !isset($pers[$r . '|app_pernotti']) && !isset($DEF[$r]['app_pernotti'])) $p[$r]['app_pernotti'] = in_array($r, ['capo_cantiere', 'titolare', 'direzione', 'controlroom'], true) ? 'M' : 'N';
         if (isset($x['app_note_spese']) && !isset($pers[$r . '|app_note_spese']) && !isset($DEF[$r]['app_note_spese'])) $p[$r]['app_note_spese'] = in_array($r, ['capo_cantiere', 'titolare', 'direzione'], true) ? 'M' : 'N'; }
     if ($cod === 'strade') foreach ($p as $r => $x) if (!isset($pers[$r . '|str_analitica']) && !isset($DEF[$r]['str_analitica'])) $p[$r]['str_analitica'] = $x['str_tariffe'] ?? 'N';   // v218: di base come i costi orari (anche personalizzati)
@@ -346,8 +348,9 @@ const FUNZIONI_STRADE = [
     'str_controlroom' => ['Control room: verifica delle ore (prestazioni, timbrature, GPS dei mezzi) e ore scelte', 'sezione'],
     'str_presenze'    => ['Rilevazione presenze (ore scelte) per le paghe', 'sezione'],
     'str_programma'   => ['Operativo: programmazione delle squadre (cantiere, persone, mezzi, ruoli di sicurezza) e verifica dei documenti', 'sezione'],
-    'str_anomalie'    => ['Operativo: segnalazioni di anomalie dei mezzi (con foto) e loro gestione', 'sezione'],
+    'str_anomalie'    => ['Operativo: segnalazioni di anomalie dei mezzi e delle attrezzature (con foto) e loro gestione', 'sezione'],
     'str_sicurezza'   => ['Schede di sicurezza «3 minuti» e checklist dei capisquadra: elenco, stampa e invio', 'sezione'],
+    'str_sollevamento' => ['Sicurezza: accessori di sollevamento (funi, catene, brache, ganci, grilli): anagrafica, controlli periodici, azioni correttive, targhette e impostazioni', 'sezione'],
     'str_documenti'   => ['Documenti di magazzino, acquisti e vendite (ordini, DDT, fatture, liste di prelievo, scarichi) con evasione', 'sezione'],
     'str_doc_config'  => ['Configurare tipi di documento e causali di magazzino', 'azione'],
     'str_segnaletica' => ['Cantierizzazioni: schemi segnaletici dei clienti e anagrafica delle autostrade', 'sezione'],
@@ -365,7 +368,8 @@ const FUNZIONI_STRADE = [
     'app_programmazione' => ['App IGSA lavoro: la mia programmazione (documenti, squadra e mezzi, foto prima dei lavori; presa in carico se preposto)', 'app'],
     'app_prestazione'    => ['App IGSA lavoro: caposquadra, fa la prestazione dalla programmazione anche se non è il preposto (con i materiali del furgone)', 'app'],
     'app_sicurezza'      => ['App IGSA lavoro: schede «3 minuti per la sicurezza» e checklist a inizio e fine lavoro', 'app'],
-    'app_anomalie'       => ['App IGSA lavoro: segnalare un problema a un mezzo', 'app'],
+    'app_anomalie'       => ['App IGSA lavoro: segnalare un problema a un mezzo o a un\'attrezzatura', 'app'],
+    'app_sollevamento'   => ['App IGSA lavoro: controllo degli accessori di sollevamento (QR o codice, checklist con le misure, foto)', 'app'],
     'app_documenti'      => ['App IGSA lavoro: documenti importanti (manuali, ordini di servizio, circolari…) con conferma di lettura', 'app'],
     'app_mezzi'          => ['App IGSA lavoro: mezzi e attrezzature, con i manuali d\'uso e manutenzione e i documenti', 'app'],
     'app_ferie'          => ['App IGSA lavoro: chiedere ferie e permessi (e autorizzarli, se il ruolo è nel flusso autorizzativo delle ferie)', 'app'],
@@ -392,7 +396,7 @@ const PERMESSI_DEFAULT_STRADE = [
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
 const CLI_FACILITY = "(EXISTS (SELECT 1 FROM clienti_divisioni xcd JOIN divisioni xdd ON xdd.id = xcd.divisione_id WHERE xcd.cliente_id = c.id AND xdd.codice = 'facility') OR EXISTS (SELECT 1 FROM v_cantieri_facility kx WHERE kx.cliente_id = c.id))";
-const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'str_mezzo' => 'str_anagrafiche', 'str_mezzodoc' => 'str_mezzi_doc', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica', 'mz_modello' => 'str_mezzi_doc'];   // allegati della divisione stradale => funzione
+const STR_ALLEGATI = ['str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'sol_controllo' => 'str_sollevamento', 'sol_doc' => 'str_sollevamento', 'str_mezzo' => 'str_anagrafiche', 'str_mezzodoc' => 'str_mezzi_doc', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica', 'mz_modello' => 'str_mezzi_doc'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
 const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)
@@ -2213,6 +2217,7 @@ require_once __DIR__ . '/analitica.php';
 require_once __DIR__ . '/notespese.php';
 require_once __DIR__ . '/alloggi.php';
 require_once __DIR__ . '/pec.php';
+require_once __DIR__ . '/sollevamento.php';
 require_once __DIR__ . '/organigramma.php';
 require_once __DIR__ . '/dbstudio.php';
 require_once __DIR__ . '/prjsync.php';
