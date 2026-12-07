@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v226 — 07/12/2026 — Alloggi: campi di ricerca nella loro colonna (schema 144)
+- `assets/app.js`: `algCercaCampo` a blocco, larghezza 100% (al massimo 440px) al posto di min-width 260px.
+
 ### v225 — 07/12/2026 — Menu: via «Alloggi» delle tabelle del personale (schema 144)
 - `index.html`: tolto il pulsante `strpersconf#alloggi`. `lib/riorganizza.php` (v<144): in `menu_cfg` la chiave `strpersconf#alloggi` diventa `stralloggi` (stessa posizione), altrimenti si elimina.
 
@@ -1538,6 +1541,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v223 | 07/12/2026 | 142 | api.php, app/app.js, app/index.html, app/sw.js, assets/app.css, assets/app.js, index.html, lib/alloggi.php, lib/analitica.php, lib/app.php, lib/core.php, lib/flussi.php, lib/funzdiv.php, lib/integrita.php, lib/motore_doc.php, lib/personale.php, lib/riorganizza.php |
 | v224 | 07/12/2026 | 143 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_proc.php, lib/modelli/contratto_modello.json, lib/modelli/preventivo_modello.json, lib/riorganizza.php |
 | v225 | 07/12/2026 | 144 | index.html, lib/core.php, lib/riorganizza.php |
+| v226 | 07/12/2026 | 144 | assets/app.js, index.html, lib/core.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

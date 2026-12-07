@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v226 — 07/12/2026 — Correzione: campo «Persona» sovrapposto in Alloggi e pernotti
+
+- Nei moduli di Alloggi e pernotti (assegnazione, nuova richiesta) i campi di ricerca (persona, ODL, cantiere…) occupavano più spazio della colonna e coprivano il campo accanto. Ora restano nella loro colonna.
+- Schema invariato (144).
+
 ## v225 — 07/12/2026 — Correzione: voce di menu «Alloggi»
 
 - La vecchia voce «Alloggi» (tabella degli alloggi nelle tabelle del personale, tolta con la v223) apriva la pagina delle tabelle del personale. Tolta; nel menu personalizzato il suo posto è preso da «Alloggi e pernotti».
