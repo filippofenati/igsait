@@ -891,3 +891,7 @@ tr.anr2 td{padding-top:0;background:#f7f9fb}
 .ancr:empty{display:none}
 .antree tr.grp td{background:#eef3f6;font-weight:600}
 .antp{display:inline-block;padding:1px 6px;border-radius:9px;background:#e6eef5;font-size:12px;margin:1px 2px}
+/* righe del preventivo da trascinare */
+.pvrighe td.pvdrag{cursor:grab;touch-action:none;user-select:none;color:#7a8c99;font-size:18px;width:22px;text-align:center}
+.pvrighe tr.pvdragging{opacity:.65;background:#e8f1f7}
+.pvrighe tr.pvdragging td.pvdrag{cursor:grabbing}

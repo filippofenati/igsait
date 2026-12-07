@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v222 — 07/12/2026 — Preventivi: righe di offerta e tariffe trascinabili (schema 141)
+- `assets/app.js`: `htmlSezioni` con la colonna della maniglia `.pvdrag`; `eventiSezioni` sposta le righe con gli eventi pointer (mouse e tocco) sul documento e riordina `s.righe`. `assets/app.css`: stile della maniglia e della riga trascinata. VERSIONE_WEB v222.
+
 ### v221 — 07/12/2026 — Note spese (schema 141, app 1.12.0)
 - Nuovo `lib/notespese.php`: migrazione `notespese_tabelle`, `NS_CATEGORIE_BASE`, `ns_tipo`, `ns_categorie_base`, `ns_doc_mese`, `ns_spesa_salva` (validazioni, riga del motore + `ns_righe`, foto «ns_spesa» con impronta), `ns_controlla` (limite, posizione con `ns_pos_mezzo` dai viaggi `str_gps` o cantiere, doppioni, ferie, carburante, ritardo), `ns_costo`, `ns_rimborso`, `ns_invia`, `ns_amministrazione`, `ns_notifica`, `ns_righe_json`, `ns_categorie_json`.
 - `lib/analitica.php`: NS definitivo; righe evase da una FF escluse.
@@ -1514,6 +1517,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v219 | 07/12/2026 | 139 | api.php, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/motore_doc.php, lib/riorganizza.php |
 | v220 | 07/12/2026 | 140 | api.php, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/riorganizza.php |
 | v221 | 07/12/2026 | 141 | api.php, app/app.css, app/app.js, app/index.html, app/sw.js, assets/app.js, index.html, lib/analitica.php, lib/app.php, lib/core.php, lib/funzdiv.php, lib/notespese.php, lib/riorganizza.php |
+| v222 | 07/12/2026 | 141 | assets/app.css, assets/app.js, index.html, lib/core.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

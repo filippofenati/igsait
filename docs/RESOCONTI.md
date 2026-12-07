@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v222 — 07/12/2026 — Preventivi del Facility: righe da trascinare
+
+- Nelle tabelle delle sezioni «Offerta» (canone) e «Tariffe» (tariffe extra) del preventivo ogni riga ha una maniglia ⠿ a sinistra: trascinandola (con il mouse o con il dito) la riga si sposta; l'ordine si salva con il preventivo. Vale anche nel modello del preventivo e nelle sezioni dei contratti.
+- Schema invariato (141).
+
 ## v221 — 07/12/2026 — Note spese: app e gestionale (Strade e Facility; app 1.12.0)
 
 - **App** (pulsante «Note spese», di base per capi cantiere, titolari e direzione; non per operai e capisquadra): «Nuova spesa» → tipologia (con il limite scritto sotto) → data e ora, importo, come hai pagato (carta personale, carta aziendale, carta carburante, Telepass: niente contanti), documento (scontrino, fattura intestata all'azienda, ricevuta), esercente, i campi della tipologia (persone al pasto e ospiti, notti, targa, litri e km del contachilometri, km percorsi per l'auto propria), cantiere se la spesa è per un cantiere, note, foto del documento e della ricevuta del POS (obbligatoria dove serve). Al salvataggio il telefono prende la posizione; senza rete la spesa resta sul telefono e parte da sola. Nella stessa schermata le note dei mesi con gli esiti, le eccedenze, la risposta ai chiarimenti, l'eliminazione (finché non è verificata) e l'invio all'amministrazione.
