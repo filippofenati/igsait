@@ -377,8 +377,8 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
     $RM = []; foreach (db()->query("SELECT h.id, h.squadra_id, h.anno, h.numero, h.stato, (SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = h.id AND x.stato <> 'annullato') nf
         FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.codice = 'RM' AND h.squadra_id IN ($ids) AND h.stato <> 'annullato' ORDER BY h.id") as $r)
         $RM[(int)$r['squadra_id']] = ['id' => (int)$r['id'], 'numero' => 'RM ' . $r['anno'] . '/' . $r['numero'], 'stato' => $r['stato'] === 'confermato' && (int)$r['nf'] ? 'parziale' : $r['stato'], 'statoNome' => (int)$r['nf'] && $r['stato'] === 'confermato' ? 'in prelievo' : mb_strtolower(MD_STATI[$r['stato']])];
-    $SG = []; foreach (db()->query("SELECT p.squadra_id, r.id, r.codice, r.descrizione, d.titolo FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id JOIN str_segn_doc d ON d.id = r.doc_id WHERE p.squadra_id IN ($ids) ORDER BY p.ordine, r.ordine") as $g)
-        $SG[(int)$g['squadra_id']][] = ['id' => (int)$g['id'], 'codice' => $g['codice'], 'descrizione' => $g['descrizione'], 'documento' => $g['titolo']];
+    $SG = []; foreach (db()->query("SELECT p.squadra_id, r.id, r.codice, r.descrizione, r.chiuse, r.intervento, d.titolo FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id JOIN str_segn_doc d ON d.id = r.doc_id WHERE p.squadra_id IN ($ids) ORDER BY p.ordine, r.ordine") as $g)
+        $SG[(int)$g['squadra_id']][] = ['id' => (int)$g['id'], 'codice' => $g['codice'], 'descrizione' => $g['descrizione'], 'documento' => $g['titolo'], 'chiuse' => array_values(array_filter(explode(',', (string)$g['chiuse']))), 'intervento' => (string)$g['intervento']];
     $IMG = sg_immagini(array_merge([], ...array_map(fn($L) => array_column($L, 'id'), array_values($SG))));
     $maxF = max(array_map(fn($s) => (string)($s['fine_data'] ?? '') ?: $data, $S)); $IMP = sq_impegni($az, $data, min($maxF > $data ? $maxF : $data, date('Y-m-d', strtotime("$data +14 days"))));
     $out = [];
@@ -419,7 +419,8 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             'fineData' => $s['fine_data'] ?? '', 'fineOra' => isset($s['fine_ora']) ? substr((string)$s['fine_ora'], 0, 5) : '',
             'geo' => sg_geo_json($s) + ['lat' => $s['latitudine'] === null ? null : (float)$s['latitudine'], 'lon' => $s['longitudine'] === null ? null : (float)$s['longitudine']],
             'verificaIl' => $s['verifica_il'] ?? null, 'verifica' => $s['verifica'] ? json_decode($s['verifica'], true) : null,
-            'pos' => sq_posizionamento_json($s),
+            'pos' => sq_posizionamento_json($s), 'cartelli' => !empty($s['cartelli']) ? json_decode($s['cartelli'], true) : null,
+            'misure' => sg_misure(['data' => $s['data'], 'inizioData' => $s['inizio_data'] ?? null, 'fineData' => $s['fine_data'] ?? null, 'inizioOra' => isset($s['inizio_ora']) ? substr((string)$s['inizio_ora'], 0, 5) : '', 'fineOra' => isset($s['fine_ora']) ? substr((string)$s['fine_ora'], 0, 5) : ''], $SG[$sid] ?? []),
             'siv' => (string)($s['siv'] ?? ''), 'sivRichiestaIl' => $s['siv_richiesta_il'] ?? null, 'sivRichiestaDa' => $s['siv_richiesta_da'] ?? '', 'provIl' => $s['prov_il'] ?? null, 'provDa' => $s['prov_da'] ?? '',
             'segnaletica' => array_map(fn($g) => $g + ['immagine' => $IMG[$g['id']] ?? 0], $SG[$sid] ?? []),
             'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0, 'materiali' => $MAT[$sid] ?? [], 'rmag' => $RM[$sid] ?? null,

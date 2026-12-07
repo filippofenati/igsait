@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 148** (233 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 149** (233 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -4804,6 +4804,7 @@ Relazioni: `attrezzatura_id` → `attrezzature` (vincolo FK, alla cancellazione:
 | `gestore` | varchar(150) |  | '' |  |
 | `km_inizio` | decimal(8,3) | sì | NULL |  |
 | `km_fine` | decimal(8,3) | sì | NULL |  |
+| `limite` | smallint(6) | sì | NULL |  |
 | `dir_crescente` | char(1) |  | '' |  |
 | `osm_id` | bigint(20) | sì | NULL |  |
 | `cippi_n` | int(11) |  | 0 |  |
@@ -5379,6 +5380,7 @@ Relazioni: `riga_id` → `str_segn_righe` (vincolo FK, alla cancellazione: casca
 | `pos_il` | datetime | sì | NULL |  |
 | `pos_da` | varchar(60) |  | '' |  |
 | `pos_tratto` | mediumtext | sì | NULL |  |
+| `cartelli` | mediumtext | sì | NULL |  |
 | `pkm_lavoro` | decimal(8,3) | sì | NULL |  |
 | `lat_lavoro` | decimal(10,7) | sì | NULL |  |
 | `lon_lavoro` | decimal(10,7) | sì | NULL |  |
@@ -5479,6 +5481,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `attivo` | tinyint(1) |  | 1 |  |
 | `dist_lavori` | smallint(6) | sì | NULL |  |
 | `posizioni` | varchar(600) | sì | NULL |  |
+| `catena` | text | sì | NULL |  |
 
 Relazioni: `doc_id` → `str_segn_doc` (vincolo FK, alla cancellazione: cascade)
 

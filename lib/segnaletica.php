@@ -97,7 +97,8 @@ function sg_dir_tabelle(PDO $pdo, string $T): void
 }
 /** Parametri della verifica della testata (metri; raggio di curva minimo). */
 const SG_PARAMETRI = ['presegnalamento' => 1000, 'testata' => 150, 'fine' => 300, 'margine' => 150, 'raggio' => 600, 'massimo' => 3000,
-    'fine_cantiere' => 50, 'testata_lavoro' => 200, 'lavori' => 800, 'rientro' => 1000, 'integrativo' => 200, 'ostacolo' => 400, 'cartelli' => 150];
+    'fine_cantiere' => 50, 'testata_lavoro' => 200, 'lavori' => 800, 'rientro' => 1000, 'integrativo' => 200, 'ostacolo' => 400, 'cartelli' => 150,
+    'integrativo_emergenza' => 50, 'tolleranza' => 60, 'interdistanza' => 100, 'arrotondamento' => 10];
 /** Parametri modificabili della verifica (Tabelle → Autostrade): etichetta, minimo, massimo (metri). */
 const SG_PARAMETRI_DEF = [
     'presegnalamento' => ['Zona di presegnalamento prima della testata (m)', 100, 5000],
@@ -113,6 +114,10 @@ const SG_PARAMETRI_DEF = [
     'integrativo' => ['Mezzo integrativo: metri prima del «favorire il rientro»', 0, 3000],
     'ostacolo' => ['Ostacolo (curva, dosso, galleria, svincolo…) a meno di questi metri prima della testata: anticipare l\'inizio del cantiere', 0, 3000],
     'cartelli' => ['Cartello a meno di questi metri da un ostacolo: segnalare', 0, 1000],
+    'integrativo_emergenza' => ['Mezzo integrativo con la sola corsia di emergenza chiusa: metri prima del «lavori» (DdS 4/2025)', 0, 500],
+    'tolleranza' => ['Cartelli: spostamento massimo proposto per evitare un ostacolo (m)', 0, 500],
+    'interdistanza' => ['Cartelli: distanza minima tra due cartelli di presegnalamento (m)', 30, 500],
+    'arrotondamento' => ['Cartelli: arrotondamento dei km (m)', 1, 100],
 ];
 /** Punti del cantiere nel verso di marcia: etichetta, colonne km, latitudine, longitudine. Testata e fine usano le colonne del tratto (inizio e fine). */
 const GEO_PUNTI = [
@@ -552,7 +557,7 @@ function sg_riga_json(array $r, array $img): array
         'tipologia' => $r['tipologia'], 'sede' => $r['sede'], 'corsie' => $r['corsie'] === null ? '' : (string)$r['corsie'], 'chiuse' => array_values(array_filter(explode(',', $r['chiuse']))), 'intervento' => $r['intervento'],
         'durata' => $r['durata'], 'condizioni' => array_values(array_filter(explode(',', $r['condizioni']))), 'gruppo' => $r['gruppo'], 'note' => $r['note'] ?? '', 'ordine' => (int)$r['ordine'], 'attivo' => (int)$r['attivo'],
         'immagine' => $img[(int)$r['id']] ?? 0, 'distLavori' => isset($r['dist_lavori']) && $r['dist_lavori'] !== null ? (int)$r['dist_lavori'] : null,
-        'posizioni' => !empty($r['posizioni']) ? json_decode($r['posizioni'], true) : null];
+        'posizioni' => !empty($r['posizioni']) ? json_decode($r['posizioni'], true) : null, 'catena' => !empty($r['catena']) ? json_decode($r['catena'], true) : null];
 }
 /** Immagini delle righe (allegato più recente per riga). */
 function sg_immagini(array $ids): array
@@ -565,13 +570,16 @@ function sg_righe_input(array $r): array
 {
     $multi = function ($v, string $g) { $ok = SG_GRUPPI[$g][1]; return implode(',', array_values(array_filter((array)$v, fn($x) => isset($ok[$x])))); };
     $uno = fn($v, string $g) => isset(SG_GRUPPI[$g][1][(string)$v]) ? (string)$v : '';
-    return ['codice' => testo($r['codice'] ?? '', 30, true, 'Codice'), 'descrizione' => testo($r['descrizione'] ?? '', 600, false, 'Descrizione'),
+    $o = ['codice' => testo($r['codice'] ?? '', 30, true, 'Codice'), 'descrizione' => testo($r['descrizione'] ?? '', 600, false, 'Descrizione'),
         'pagina' => ($r['pagina'] ?? '') === '' || $r['pagina'] === null ? null : max(0, min(9999, (int)$r['pagina'])),
         'tipologia' => $uno($r['tipologia'] ?? '', 'tipologia'), 'sede' => $uno($r['sede'] ?? '', 'sede'), 'corsie' => $uno($r['corsie'] ?? '', 'corsie') === '' ? null : (int)$r['corsie'],
         'chiuse' => $multi($r['chiuse'] ?? [], 'chiuse'), 'intervento' => $uno($r['intervento'] ?? '', 'intervento'), 'durata' => $uno($r['durata'] ?? '', 'durata'),
         'condizioni' => $multi($r['condizioni'] ?? [], 'condizioni'), 'gruppo' => testo($r['gruppo'] ?? '', 100, false, 'Gruppo libero'), 'note' => testo($r['note'] ?? '', 4000, false, 'Note'),
         'attivo' => array_key_exists('attivo', $r) && empty($r['attivo']) ? 0 : 1,
-        'dist_lavori' => ($r['distLavori'] ?? '') === '' || $r['distLavori'] === null ? null : max(0, min(9999, (int)$r['distLavori']))] + (array_key_exists('posizioni', $r) ? ['posizioni' => sg_posizioni_input($r['posizioni'])] : []);
+        'dist_lavori' => ($r['distLavori'] ?? '') === '' || $r['distLavori'] === null ? null : max(0, min(9999, (int)$r['distLavori']))] + (array_key_exists('posizioni', $r) ? ['posizioni' => sg_posizioni_input($r['posizioni'])] : [])
+;
+    if (array_key_exists('catena', $r)) { $o['catena'] = sg_catena_input($r['catena']); if ($o['catena'] && ($d = sg_catena_dist(json_decode($o['catena'], true)))) $o['dist_lavori'] = $d; }
+    return $o;
 }
 /** Posizioni dei punti sull'immagine dello schema: verso del traffico e coordinate relative (0–1) di lavori in corso, testata, punto di lavoro, fine. */
 function sg_posizioni_input($p): ?string
@@ -686,7 +694,7 @@ function geo_punti_html(array $geo): string
     $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); $r = '';
     foreach (GEO_PUNTI as $p => [$nome]) { $q = $geo['punti'][$p] ?? null; if (!$q || ($q['km'] === '' && $q['coord'] === '')) continue;
         $r .= '<tr><td style="text-align:center;width:60px">' . geo_simbolo($p, (string)($geo['corsia'] ?? ''), 30) . '</td><td>' . $h($nome) . '</td><td><b>' . $h($q['km'] !== '' ? 'km ' . $q['km'] : '') . '</b></td><td>'
-            . ($q['coord'] !== '' ? '<a href="https://www.google.com/maps?q=' . $h(str_replace(' ', '', $q['coord'])) . '">' . $h($q['coord']) . '</a>' : '') . '</td></tr>'; }
+            . ($q['coord'] !== '' ? '<a href="https://www.google.com/maps?q=' . $h(str_replace(' ', '', $q['coord'])) . '">' . $h($q['coord']) . '</a> · <a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=' . $h(str_replace(' ', '', $q['coord'])) . '">Street View</a>' : '') . '</td></tr>'; }
     return $r ? '<table class="punti">' . $r . '</table>' : '';
 }
 /** Configurazione del committente per la divisione Strade: portale Autostrade (AGE) e email per la richiesta di apertura SIV. */
@@ -717,3 +725,100 @@ function geo_barriere_html(array $B): string
     return '<p style="margin:4px 0 1px"><b>Margine sinistro (spartitraffico) dal «lavori in corso» alla testata</b> — tipologici di barriera per i supporti dei cartelli</p><table class="punti">' . $r . '</table>';
 }
 
+
+/* ---------------- v233: catena dei cartelli degli schemi e posizionamento cartello per cartello ---------------- */
+/** Elementi della catena di uno schema (nel verso di marcia): nome, «cartello» (va posizionato a bordo strada) o «punto» (in carreggiata). */
+const SG_ELEMENTI = [
+    'integrativa' => ['Segnaletica integrativa di presegnalazione', 'cartello'], 'lavori' => ['Lavori (primo segnale)', 'cartello'], 'limite' => ['Limite di velocità', 'cartello'],
+    'sorpasso' => ['Divieto di sorpasso (con limite)', 'cartello'], 'preavviso' => ['Preavviso di corsie chiuse o deviazione', 'cartello'], 'uscita' => ['Uscita obbligatoria', 'cartello'],
+    'altro' => ['Altro segnale', 'cartello'], 'raccordo' => ['Inizio del raccordo obliquo', 'punto'], 'freccia' => ['Prima freccia della testata', 'punto'],
+    'testata' => ['Ultima freccia della testata', 'punto'], 'cavalletto' => ['Cavalletto (barriera con lampada)', 'punto'], 'zona' => ['Zona di lavoro (lunghezza variabile)', 'punto'],
+    'fine' => ['Fine delle prescrizioni', 'cartello'],
+];
+const SG_LATI = ['ent' => 'destra e sinistra', 'dx' => 'destra', 'sx' => 'sinistra', '' => 'in carreggiata'];
+/** Catene di base degli schemi del Disciplinare ASPI rev. 03/2025 (distanze del righello delle tavole). [elemento, metri dal precedente, valore, lato]. */
+const SG_CATENA_RIDUZIONE = [['lavori', 0, '', 'ent'], ['limite', 120, '110', 'ent'], ['limite', 120, '90', 'ent'], ['preavviso', 120, '350 m', 'ent'], ['sorpasso', 120, '60', 'ent'], ['preavviso', 120, '100 m', 'ent'],
+    ['raccordo', 60, '', ''], ['freccia', 36, '', ''], ['testata', 108, '', ''], ['cavalletto', 36, '', ''], ['zona', null, '', ''], ['fine', 48, '', 'dx']];
+const SG_CATENE_BASE = [
+    'F.2' => SG_CATENA_RIDUZIONE, 'F.3' => SG_CATENA_RIDUZIONE, 'F.14' => SG_CATENA_RIDUZIONE, 'F.18' => SG_CATENA_RIDUZIONE,
+    'F.15' => [['integrativa', 0, '', 'dx'], ['lavori', 300, '', 'dx'], ['limite', 120, '110', 'dx'], ['limite', 120, '90', 'dx'], ['integrativa', 120, '', 'dx'], ['preavviso', 120, '', 'dx'], ['sorpasso', 120, '90', 'dx'],
+        ['preavviso', 120, '', 'dx'], ['preavviso', 240, '100 m', 'dx'], ['raccordo', 60, '', ''], ['freccia', 36, '', ''], ['testata', 108, '', ''], ['cavalletto', 36, '', ''], ['zona', null, '', ''], ['fine', 48, '', 'dx']],
+    'F.16' => [['lavori', 0, '', 'ent'], ['limite', 120, '110', 'ent'], ['limite', 120, '90', 'ent'], ['preavviso', 120, '350 m', 'ent'], ['sorpasso', 120, '90', 'ent'], ['preavviso', 120, '100 m', 'ent'],
+        ['raccordo', 60, '', ''], ['freccia', 36, '', ''], ['testata', 108, '', ''], ['cavalletto', 36, '', ''], ['preavviso', 60, '', 'ent'], ['sorpasso', 120, '60', 'ent'], ['preavviso', 96, '100 m', 'ent'],
+        ['raccordo', 60, '', ''], ['freccia', 36, '', ''], ['testata', 108, '', ''], ['cavalletto', 36, '', ''], ['zona', null, '', ''], ['fine', 48, '', 'dx']],
+    'F.4' => [['lavori', 0, '', 'ent'], ['limite', 120, '110', 'ent'], ['limite', 120, '90', 'ent'], ['preavviso', 120, '250 m', 'ent'], ['sorpasso', 120, '60', 'ent'], ['preavviso', 120, '100 m', 'ent'],
+        ['raccordo', 60, '', ''], ['freccia', 36, '', ''], ['testata', 108, '', ''], ['cavalletto', 36, '', ''], ['limite', 96, '40', 'ent'], ['preavviso', 96, '', 'ent'], ['freccia', 36, '', ''],
+        ['testata', 108, '', ''], ['cavalletto', 36, '', ''], ['zona', null, '', ''], ['fine', 48, '', 'dx']],
+    'F.36' => [['integrativa', 0, '', 'dx'], ['lavori', 300, '', 'ent'], ['limite', 120, '110', 'ent'], ['limite', 120, '110', 'ent'], ['integrativa', 120, '', 'ent'], ['preavviso', 120, '800 m', 'ent'],
+        ['limite', 120, '110', 'ent'], ['preavviso', 120, '350 m', 'ent'], ['preavviso', 240, '100 m', 'ent'], ['raccordo', 60, '', ''], ['freccia', 36, '', ''], ['testata', 108, '', ''], ['cavalletto', 36, '', ''],
+        ['preavviso', 120, '350 m', 'ent'], ['sorpasso', 120, '60', 'ent'], ['preavviso', 120, '100 m', 'ent'], ['raccordo', 60, '', ''], ['freccia', 36, '', ''], ['testata', 108, '', ''], ['cavalletto', 36, '', ''],
+        ['zona', null, '', ''], ['fine', 48, '', 'dx']],
+    'F.12' => [['lavori', 0, '', 'ent'], ['limite', 120, '110', 'ent'], ['limite', 120, '90', 'ent'], ['preavviso', 120, '', 'ent'], ['sorpasso', 120, '60', 'ent'], ['preavviso', 120, '100 m', 'ent'],
+        ['raccordo', 60, '', ''], ['freccia', 36, '', ''], ['testata', 108, '', ''], ['cavalletto', 36, '', ''], ['uscita', 96, '', 'dx'], ['limite', 240, '60', 'dx'], ['limite', 120, '40', 'dx'], ['uscita', 120, '', 'dx'],
+        ['zona', null, '', ''], ['fine', 120, '', 'dx']],
+];
+/** Catena dello schema dall'input: elenco ordinato di elementi validi; null se vuota. */
+function sg_catena_input($c): ?string
+{
+    if (!is_array($c)) return null; $o = [];
+    foreach ($c as $x) { $e = (string)($x['e'] ?? ''); if (!isset(SG_ELEMENTI[$e])) continue;
+        $d = $e === 'zona' || ($x['d'] ?? '') === '' || ($x['d'] ?? null) === null ? null : max(0, min(5000, (int)$x['d']));
+        if (!$o) $d = 0;
+        $y = ['e' => $e, 'd' => $d, 'v' => mb_substr(trim((string)($x['v'] ?? '')), 0, 20), 'lato' => isset(SG_LATI[$x['lato'] ?? '']) ? (string)$x['lato'] : ''];
+        foreach (['x', 'y'] as $k) if (isset($x[$k]) && is_numeric($x[$k])) $y[$k] = round(max(0, min(1, (float)$x[$k])), 4);
+        $o[] = $y; }
+    return $o ? json_encode($o, JSON_UNESCAPED_UNICODE) : null;
+}
+/** Metri dal primo segnale «lavori» all'ultima freccia dell'ultima testata (null se la catena non li ha). */
+function sg_catena_dist(?array $c): ?int
+{
+    if (!$c) return null; $s = 0; $l = null; $t = null;
+    foreach ($c as $x) { if ($x['e'] === 'zona') break; $s += (int)($x['d'] ?? 0); if ($x['e'] === 'lavori' && $l === null) $l = $s; if ($x['e'] === 'testata') $t = $s; }
+    return $l !== null && $t !== null && $t > $l ? $t - $l : null;
+}
+/** Metri dal primo elemento della catena (es. segnaletica integrativa) al segnale «lavori»: il «favorire il rientro» va prima del primo elemento. */
+function sg_catena_pre(?array $c): int
+{
+    $s = 0; foreach ($c ?: [] as $i => $x) { if ($i) $s += (int)($x['d'] ?? 0); if ($x['e'] === 'lavori') return $s; }
+    return 0;
+}
+/** v233: colonne della catena e del posizionamento dei cartelli; catene di base degli schemi ASPI (solo se la distanza coincide con quella già registrata). */
+function sg_catene_tabelle(PDO $pdo): void
+{
+    if (!colonna_esiste('str_segn_righe', 'catena')) $pdo->exec('ALTER TABLE str_segn_righe ADD catena TEXT NULL AFTER posizioni');
+    if (!colonna_esiste('str_prog_squadre', 'cartelli')) { $pdo->exec('ALTER TABLE str_prog_squadre ADD cartelli MEDIUMTEXT NULL AFTER pos_tratto'); riorg_vista_genere($pdo, 'programmazione'); }
+    if (!colonna_esiste('str_autostrade', 'limite')) $pdo->exec('ALTER TABLE str_autostrade ADD limite SMALLINT NULL AFTER km_fine');
+    $n = 0;
+    foreach ($pdo->query("SELECT r.id, r.codice, r.dist_lavori FROM str_segn_righe r JOIN str_segn_doc d ON d.id = r.doc_id WHERE d.codice LIKE 'ASPI%' AND r.catena IS NULL")->fetchAll() as $r) {
+        $cod = strtoupper(trim((string)$r['codice'])); if (!isset(SG_CATENE_BASE[$cod])) continue;
+        $c = array_map(fn($x) => ['e' => $x[0], 'd' => $x[1], 'v' => $x[2], 'lato' => $x[3]], SG_CATENE_BASE[$cod]); $dist = sg_catena_dist($c);
+        if ($r['dist_lavori'] !== null && (int)$r['dist_lavori'] !== $dist) continue;   // distanza già registrata diversa: la catena si scrive a mano
+        $pdo->prepare('UPDATE str_segn_righe SET catena = ?, dist_lavori = ? WHERE id = ?')->execute([json_encode($c, JSON_UNESCAPED_UNICODE), $dist, $r['id']]); $n++;
+    }
+    if ($n) $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES ('sistema', 'sg_catene', ?)")->execute(["catene di base scritte su $n schemi ASPI"]);
+}
+/** Posizionamento dei cartelli salvato per la squadra (km di ogni elemento degli schemi, titolo, fine dei lavori, limite della tratta, chiusure di stazioni). */
+function sg_cartelli_input(array $in): string
+{
+    $km = fn($v) => ($v === null || $v === '') ? null : (is_numeric($v) ? round((float)$v, 3) : (preg_match('/^\s*(\d+)\s*[+.,]\s*(\d{1,3})\s*$/', (string)$v, $m) ? round((int)$m[1] + (int)str_pad($m[2], 3, '0') / 1000, 3) : errore('Km non valido: ' . $v)));
+    $o = ['titolo' => mb_substr(trim((string)($in['titolo'] ?? '')), 0, 200), 'fineLavori' => $km($in['fineLavori'] ?? null), 'limite' => ($in['limite'] ?? '') === '' ? null : max(30, min(130, (int)$in['limite'])),
+        'stazioni' => mb_substr(trim((string)($in['stazioni'] ?? '')), 0, 300), 'schemi' => []];
+    foreach ((array)($in['schemi'] ?? []) as $rid => $L) { $rid = (int)$rid; if (!$rid) continue;
+        foreach ((array)$L as $x) $o['schemi'][$rid][] = ['i' => (int)($x['i'] ?? 0), 'km' => $km($x['km'] ?? null), 'v' => mb_substr(trim((string)($x['v'] ?? '')), 0, 20), 'man' => empty($x['man']) ? 0 : 1, 'vm' => empty($x['vm']) ? 0 : 1, 'nota' => mb_substr(trim((string)($x['nota'] ?? '')), 0, 200)]; }
+    return json_encode($o, JSON_UNESCAPED_UNICODE);
+}
+/** Misure integrative per durata e tipo di cantiere (Disciplinare ASPI rev. 03/2025, DdS 4/2025 e 8/2024): solo quelle con la regola scritta nei documenti. */
+function sg_misure(array $s, array $schemi): array
+{
+    $g = fn($d) => $d ? strtotime($d) : null; $i = $g($s['inizioData'] ?? $s['data'] ?? null); $f = $g($s['fineData'] ?? null) ?: $i;
+    $gg = $i ? max(1, (int)round(($f - $i) / 86400) + (($s['fineOra'] ?? '') !== '' && ($s['inizioOra'] ?? '') !== '' && $s['fineOra'] < $s['inizioOra'] ? 0 : 1)) : 1;
+    $rid = (bool)array_filter($schemi, fn($r) => in_array($r['intervento'] ?? '', ['chiusura_corsia', 'chiusura_carreggiata', 'flesso', 'deviazione', 'deviazione_parziale'], true) && !in_array('emergenza', $r['chiuse'] ?? [], true));
+    $M = [];
+    $M[] = $gg <= 2 ? 'Durata ' . $gg . ($gg === 1 ? ' giorno' : ' giorni') . ': delimitazione con coni.' : "Durata $gg giorni: delimitazione con delineatori flessibili (oltre 2 giorni).";
+    if ($gg > 7) { $M[] = 'Oltre 7 giorni: segnaletica orizzontale temporanea gialla.'; $M[] = 'Oltre 7 giorni: dispositivi luminosi con alimentazione fotovoltaica (DdS 8/2024).'; }
+    if ($rid) $M[] = $gg > 2 ? 'Segnaletica integrativa di presegnalazione: «lavori a 3 km – possibili code – favorire il rientro da destra».' : 'Segnaletica integrativa di presegnalazione: «favorire il rientro da destra».';
+    if ($rid && $gg > 2) $M[] = 'Oltre 2 giorni, con personale nel cantiere: dissuasore con misuratore radar della velocità sul margine destro, nei restringimenti (Disciplinare 7.6).';
+    if ($rid) $M[] = 'Cavalletto dopo ogni testata e ripetuto ogni 500 m nella corsia chiusa adiacente al traffico (non oltre la testata successiva).';
+    $M[] = 'Zona di lavoro ad almeno 150 m dalla fine del raccordo obliquo, ove possibile (Disciplinare 7.5).';
+    return ['giorni' => $gg, 'misure' => $M];
+}

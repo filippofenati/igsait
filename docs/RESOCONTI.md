@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v233 — 07/12/2026 — Segnaletica: km di ogni cartello, ostacoli, memoria del tratto, Street View
+
+- **Catena dei cartelli degli schemi** (Tabelle → Schemi segnaletici): ogni schema ha l'elenco degli elementi nel verso di marcia con la distanza dal precedente, come nel righello delle tavole (segnaletica integrativa, lavori, limiti, preavvisi, raccordo, frecce, ultima freccia di ogni testata, cavalletto, zona di lavoro, fine prescrizioni), il valore (limite, pannello) e il lato. Già scritte, dalle tavole del Disciplinare ASPI rev. 03/2025, per F.2, F.3, F.4, F.12, F.14, F.15, F.16, F.18 e F.36 (per F.19, F.35 e F.49 si scrivono a mano o col pulsante «catena di base» dove c'è). Si può indicare dove sta ogni cartello sul disegno per avere i km scritti sopra.
+- **Programmazione → Segnaletica → «Cartelli e km»**: il km di ogni cartello dalla testata, arrotondato ai 10 m.
+  - Un cartello che cade su galleria, ponte o viadotto, corsia di accelerazione o decelerazione, svincolo, area di servizio o pannello a messaggio variabile viene spostato entro 60 m, preferendo piazzole e zebrature alla cuspide e tenendo almeno 100 m dai vicini; se non c'è posto lo segnala.
+  - Limite di velocità della strada (in Tabelle → Autostrade o sulla squadra): i limiti della tavola più alti vengono abbassati in progressione (es. strada a 90: 80, 60).
+  - Km correggibili a mano (in giallo), «Torna ai km proposti», titolo del foglio proposto come nei fogli di Autostrade («A13 SUD dal KM … al KM … _ Chiusura 2-1 _ … · Notte 21/10/26»), fine dell'area di lavoro, stazioni o uscite chiuse (preavviso prima dell'ultima uscita aperta).
+  - **Memoria del tratto**: «Posizionamenti già fatti su questo tratto» riprende i km di una squadra precedente con gli stessi schemi e la testata entro 300 m, spostati con la testata.
+  - **Misure integrative** dalla durata e dal tipo di cantiere: coni o delineatori, segnaletica orizzontale e fotovoltaico oltre 7 giorni, «lavori a 3 km – possibili code» e radar oltre 2 giorni, cavalletti ogni 500 m, franco di 150 m.
+- **Analisi del tratto** (portale Autostrade): con la sola corsia di emergenza chiusa niente «favorire il rientro» e mezzo integrativo a 50 m dal «lavori» (DdS 4/2025); «favorire il rientro» 1.000 m prima del primo elemento della catena (anche la segnaletica integrativa a 300 m); avviso del secondo operatore sul mezzo integrativo con più testate; fine del cantiere dopo la fine dell'area di lavoro.
+- **Street View**: link accanto al punto di lavoro nella programmazione, ai punti del cantiere e a ogni cartello, già girato nel verso di marcia; anche nel foglio della segnaletica dell'app.
+- Anteprima, stampa e foglio dell'app con titolo, tabella dei cartelli con i km, stazioni chiuse e misure integrative.
+- Schema 149. Nessun dato cancellato.
+
 ## v232 — 07/12/2026 — Utenti del programma collegati ai dipendenti
 
 - Collegati in automatico 21 utenti al loro dipendente (scheda del dipendente → «Timbrature e programma» → «Utente del programma»), solo dove il legame è certo: nome dell'utente uguale a cognome e nome di un solo dipendente dell'azienda, che non aveva già un utente. Ora quelle persone timbrano, chiedono ferie, note spese e pernotti e ricevono le notifiche come dipendenti.

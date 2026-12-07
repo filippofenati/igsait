@@ -398,7 +398,7 @@ function sg_foglio_html(int $sid): string
     $sim = fn($k, $px) => strtr(geo_simbolo($k, $corsia, $px), $png);
     $dir = $g['autostradaId'] ? (string)db()->query('SELECT dir_crescente FROM str_autostrade WHERE id = ' . (int)$g['autostradaId'])->fetchColumn() : '';
     $testa = array_filter([$g['autostrada'] ?? '', $g['carreggiata'] ? sg_carr_nome($dir, $g['carreggiata']) : '', $corsia ? 'corsia interessata: ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$corsia] ?? $corsia) : '']);
-    $o = '<h1>Segnaletica · squadra ' . $s['numero'] . '</h1><p><b>' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ' ' . $s['cantiere']['descrizione'] : '') . '</b><br>' . $h(date('d/m/Y', strtotime($s['data'])))
+    $o = (!empty($s['cartelli']['titolo']) ? '<p style="font-size:17px;font-weight:700;margin:0 0 4px">' . $h($s['cartelli']['titolo']) . '</p>' : '') . '<h1>Segnaletica · squadra ' . $s['numero'] . '</h1><p><b>' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ' ' . $s['cantiere']['descrizione'] : '') . '</b><br>' . $h(date('d/m/Y', strtotime($s['data'])))
         . ($s['inizioOra'] ? ' · inizio ' . $h($s['inizioOra']) : '') . ($s['fineOra'] ? ' · fine ' . $h($s['fineOra']) : '') . ($s['siv'] !== '' ? ' · <b>SIV ' . $h($s['siv']) . '</b>' : '') . ($testa ? '<br>' . $h(implode(' · ', $testa)) : '') . '</p>';
     // schemi con i punti segnati sopra
     $pos = []; $ids = array_column($s['segnaletica'], 'id');
@@ -417,6 +417,17 @@ function sg_foglio_html(int $sid): string
             . '<div class="skw"><div class="skb">' . ($src ? '<img src="' . $src . '" alt="">' : '<p class="nota">Immagine dello schema non disponibile: consulta il documento del cliente.</p>') . $lab . '</div>' . $extH . '</div>';
     }
     if (!$s['segnaletica']) $o .= '<p class="nota">Nessuno schema segnaletico indicato nella programmazione.</p>';
+    // v233: km di ogni cartello (catena dello schema), stazioni chiuse, misure integrative
+    $K = $s['cartelli'] ?? null;
+    if ($K && !empty($K['schemi'])) {
+        $cat = []; foreach (db()->query('SELECT id, codice, catena FROM str_segn_righe WHERE id IN (' . implode(',', array_map('intval', array_keys($K['schemi']))) . ')') as $r) $cat[(int)$r['id']] = [$r['codice'], json_decode((string)$r['catena'], true) ?: []];
+        foreach ($K['schemi'] as $rid => $L) { if (!isset($cat[(int)$rid])) continue; [$cod, $C] = $cat[(int)$rid]; $rows = '';
+            foreach ($L as $x) { $e = $C[$x['i']] ?? null; if (!$e || $x['km'] === null || (SG_ELEMENTI[$e['e']][1] ?? '') !== 'cartello' && !in_array($e['e'], ['testata', 'raccordo'], true)) continue;
+                $rows .= '<tr><td><b>' . $h(km_testo($x['km'])) . '</b></td><td>' . $h(SG_ELEMENTI[$e['e']][0] . ($x['v'] !== '' ? ' ' . $x['v'] : '')) . '</td><td class="nota">' . $h(SG_LATI[$e['lato'] ?? ''] ?? '') . ($x['nota'] ? ' · ' . $h($x['nota']) : '') . '</td></tr>'; }
+            if ($rows) $o .= '<h2>Cartelli ' . $h($cod) . ' (km)</h2><table class="punti">' . $rows . '</table>'; }
+    }
+    if (!empty($K['stazioni'])) $o .= '<p style="color:#b00020;font-weight:700">Stazioni / uscite chiuse: ' . $h($K['stazioni']) . ' — cartello di preavviso prima dell\'ultima uscita aperta.</p>';
+    if (!empty($s['misure']['misure'])) $o .= '<h2>Misure integrative</h2><ul>' . implode('', array_map(fn($m) => '<li>' . $h($m) . '</li>', $s['misure']['misure'])) . '</ul>';
     // punti, barriere, indicazioni
     $pt = strtr(geo_punti_html($g), $png); if ($pt) $o .= '<h2>Posizionamento dei cartelli</h2>' . $pt;
     $P = $s['pos'] ?? []; $bar = geo_barriere_html($P['tratto']['barriere'] ?? []); if ($bar) $o .= $bar;

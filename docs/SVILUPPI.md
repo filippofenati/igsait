@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v233 — 07/12/2026 — Cartelli della segnaletica (schema 149)
+- `lib/segnaletica.php`: `SG_ELEMENTI`, `SG_LATI`, `SG_CATENE_BASE` (righello delle tavole ASPI), `sg_catena_input`, `sg_catena_dist`, `sg_catena_pre`, `sg_catene_tabelle` (str_segn_righe.catena, str_prog_squadre.cartelli + vista, str_autostrade.limite, catene di base solo se la distanza coincide), `sg_cartelli_input`, `sg_misure`; parametri `integrativo_emergenza`, `tolleranza`, `interdistanza`, `arrotondamento`; Street View nei punti.
+- `lib/age.php` (`age_punti`, opzioni `emergenza`, `kmFine`, `testate`, `pre`): elementi del tratto e traccia km → coordinate nel risultato, rientro dal primo elemento, note DdS 4/2025.
+- `api.php`: `prog_cartelli_salva`, `prog_cartelli_memoria`; `prog_posiziona` con le opzioni; elementi e catene di base in `sg_righe`/`sg_dati`; limite in `aut_salva`. `lib/squadre.php`: `cartelli` e `misure` nella squadra. `lib/app.php`: foglio con titolo, cartelli, misure.
+- `assets/app.js`: editor della catena (`czCatEdHtml`), posizioni dei cartelli sullo schema, scheda «Cartelli e km» (`czCartCalcola`, `czCartRighe`, `czCartHtml`, `czSV`, `czSVcoord`, `czCartTitolo`), anteprima con i km sul disegno.
+
 ### v232 — 07/12/2026 — Utenti collegati ai dipendenti (schema 148)
 - `lib/organigramma.php`: `dip_utenti_collega` (migrazione: collegamento per nome normalizzato, un solo candidato non potenziale senza utente, utente abilitato all'azienda e non già collegato; registro `dip_utente_collega`; indice unico `uk_dip_az_ut (azienda_id, utente_id)`).
 - `api.php` (`str_dip_salva`): l'utente scelto non deve essere già collegato a un altro dipendente dell'azienda.
@@ -1574,6 +1580,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v230 | 07/12/2026 | 146 | api.php, app/app.js, app/index.html, app/sw.js, assets/app.css, assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/pec.php, lib/riorganizza.php |
 | v231 | 07/12/2026 | 147 | api.php, app/app.js, app/index.html, app/jsqr.js, app/sw.js, assets/app.js, assets/qrcode.min.js, index.html, lib/app.php, lib/core.php, lib/docaz_proc.php, lib/formazione.php, lib/modelli/acc_registro_m015.json, lib/modelli/P15*.docx, lib/organigramma.php, lib/presenze.php, lib/riorganizza.php, lib/sollevamento.php, lib/squadre.php, lib/vincoli.php |
 | v232 | 07/12/2026 | 148 | api.php, index.html, lib/core.php, lib/organigramma.php, lib/riorganizza.php |
+| v233 | 07/12/2026 | 149 | api.php, assets/app.js, index.html, lib/age.php, lib/app.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
