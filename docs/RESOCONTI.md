@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v240 — 07/12/2026 — Menu completo anche nella PEC
+
+- Aprendo la PEC dalla divisione Strade e autostrade il programma passava al menu del Facility, e si vedevano solo Anagrafiche, Acquisti, Documenti, PEC e Impostazioni. Ora la PEC tiene il menu della divisione in cui si lavora, come Documenti e Note spese.
+
 ## v239 — 07/12/2026 — Note operative nei pernotti
 
 - In Alloggi e pernotti c'è il pulsante «📝 Note operative», con le cose da fare:

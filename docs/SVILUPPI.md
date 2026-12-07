@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v240 — 07/12/2026 — PEC tra le viste comuni
+- `assets/app.js`: «pec» in `VISTE_COMUNI` (prima `progDi` la portava al Facility); `index.html` con `app.js?v=v240`; `VERSIONE_WEB` v240.
+
 ### v239 — 07/12/2026 — Note operative dei pernotti
 - `assets/app.js`: pulsante «📝 Note operative» in `algRender`, `algNoteOp`; `index.html` con `app.js?v=v239`; `VERSIONE_WEB` v239.
 

@@ -79,7 +79,7 @@ const PROGRAMMI={facility:{nome:"Facility Management",desc:"Rilevazione ore, ext
   strade:{nome:"Strade e autostrade",desc:"Committenti, fornitori, accordi quadro, attuativi e ODL, cantieri; flusso degli acquisti.",icona:"🛣️"},
   admin:{nome:"Amministrazione",desc:"Utenti e accessi, ruoli e permessi, aree, flussi autorizzativi, aziende e divisioni.",icona:"🔐"}};
 const ICONA_DIV={facility:"🏢",strade:"🛣️"};
-const VISTE_COMUNI=["notespese","organigr","lisforn","prjtabelle","fornitori","articoli","rda","documenti","doccategorie","azzera","strpersonale","strpersconf"];   // stesse viste in più divisioni (l'anagrafica del personale è uguale in Strade e Facility)   // stesse viste in tutte le divisioni
+const VISTE_COMUNI=["pec","notespese","organigr","lisforn","prjtabelle","fornitori","articoli","rda","documenti","doccategorie","azzera","strpersonale","strpersconf"];   // stesse viste in più divisioni (l'anagrafica del personale è uguale in Strade e Facility)   // stesse viste in tutte le divisioni
 const progDi=v=>v==="home"?null:["utenti","apputenti","permessi","aree","flussi","aziende","menucfg","funzdiv","ammia","integrita","dbstudio","docaz","storico","postaemail"].includes(v)?"admin":VISTE_COMUNI.includes(v)?((S.user&&S.user.divisione)||"facility"):v.startsWith("str")?"strade":"facility";
 const puoAmm=()=>!!(S.user&&S.user.puoAmministrare);
 const progAccessibile=p=>p==="admin"?puoAmm():livProg(p)!=="N";
