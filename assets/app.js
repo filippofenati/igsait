@@ -10596,7 +10596,7 @@ async function algCaricaTab(){const G=S.alg;
 async function algApriRich(id){const G=S.alg;if(G.rich&&G.rich.id!==id)G.cerca=null;try{G.rich=(await api("al_richiesta",undefined,`&id=${id}`)).richiesta;G.tab="richieste";G.pr=null;algRender();scrollTo(0,0)}catch(err){toast(err.message,7000)}}
 function algRender(){const G=S.alg,D=G.dati;if(!D)return;
   const T=[["richieste","Richieste"],...(D.puoProporre?[["nuova","Nuova richiesta"]]:[]),["pren","Prenotazioni"],["occ","Occupazione alloggi"],["ff","Fatture da ricevere"],["alloggi","Alloggi aziendali"],["ass","Assegnazioni"]];
-  let h=`<div class="card" style="max-width:1400px"><h2 style="margin:0">Alloggi e pernotti</h2><div class="seg" style="margin:10px 0">${T.map(([k,l])=>`<button type="button" class="btn small ${G.tab===k?"primary":""}" data-algtab="${k}">${l}</button>`).join(" ")}</div>`;
+  let h=`<div class="card" style="max-width:1400px"><div class="rowflex"><h2 style="margin:0">Alloggi e pernotti</h2><button class="btn small" type="button" id="algNote">📝 Note operative</button></div><div class="seg" style="margin:10px 0">${T.map(([k,l])=>`<button type="button" class="btn small ${G.tab===k?"primary":""}" data-algtab="${k}">${l}</button>`).join(" ")}</div>`;
   h+=G.tab==="richieste"?(G.rich?algRich():algElenco()):G.tab==="nuova"?algNuova():G.tab==="pren"?algPren():G.tab==="occ"?algOcc():G.tab==="ff"?algFf():G.tab==="alloggi"?algAlloggi():algAss();
   $("algBox").innerHTML=h+"</div>"}
 function algElenco(){const G=S.alg,D=G.dati,F=G.F;
@@ -11283,3 +11283,12 @@ $("algBox").addEventListener("click",async e=>{const b=e.target.closest("button"
     if(ia)try{await api("ia_scelta",{chiamataId:C.ia.chiamataId,scelta:"usata la struttura "+s.nome})}catch(err){}
     G.pr=s.tipo==="alloggio"?{tipo:"alloggio",alloggioId:s.id}:{tipo:"hotel",fornitoreId:ia?s.fornitoreId:s.id,prezzo:ia?(s.prezzoPer==="persona"?s.prezzo:null):s.prezzo};
     algRender();toast(ia&&s.prezzoPer!=="persona"?"Struttura scelta: il prezzo trovato è a camera, scrivi quello a persona confermato dalla struttura":"Struttura scelta: controlla e conferma la prenotazione");return}});
+/* v239: note operative dei pernotti */
+function algNoteOp(){let d=$("algNoteDlg");if(!d){d=document.createElement("dialog");d.id="algNoteDlg";d.className="evdlg";d.style.maxWidth="760px";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-algnchiudi]"))d.close()})}
+  d.innerHTML=`<div class="rowflex"><h2 style="margin:0">Note operative</h2><button class="btn small" type="button" data-algnchiudi="1">Chiudi</button></div>
+  <h3>Da fare da parte vostra</h3><ul>
+   <li>Per vedere la distanza degli alloggi aziendali nella ricerca, aggiungete latitudine e longitudine nella loro scheda: oggi nessuno dei 13 le ha.</li>
+   <li>Le strutture trovate sul web che non sono tra i fornitori vanno create in anagrafica come «struttura ricettiva» prima di prenotarle.</li></ul>`;
+  if(!d.open)d.showModal()}
+$("algBox").addEventListener("click",e=>{if(e.target.closest("#algNote"))algNoteOp()});
+

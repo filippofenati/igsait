@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v239 — 07/12/2026 — Note operative nei pernotti
+
+- In Alloggi e pernotti c'è il pulsante «📝 Note operative», con le cose da fare:
+  - latitudine e longitudine degli alloggi aziendali, per vedere la distanza nella ricerca;
+  - strutture trovate sul web da creare come «struttura ricettiva» tra i fornitori prima di prenotarle.
+
 ## v238 — 07/12/2026 — L'IA non inventa nulla (regola e controlli), dove dormire per i pernotti
 
 - **Principio fondamentale in PR-19, senza eccezioni: l'IA non inventa nulla.**

@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v239 — 07/12/2026 — Note operative dei pernotti
+- `assets/app.js`: pulsante «📝 Note operative» in `algRender`, `algNoteOp`; `index.html` con `app.js?v=v239`; `VERSIONE_WEB` v239.
+
 ### v238 — 07/12/2026 — Regola «non inventare», dove dormire (schema 154)
 - `lib/ia.php`:
   - `IA_NON_INVENTARE` in testa al system prompt di ogni `ia_chiama`;
