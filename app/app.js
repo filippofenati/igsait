@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.15.0";
+const VERSIONE = "1.16.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -250,7 +250,7 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo");
+    const ev = da.filter(x => x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
@@ -270,6 +270,12 @@ async function sincronizza() {
     for (const x of da.filter(c => c.tipo === "solcontrollo")) {   // 1.15.0: controlli degli accessori di sollevamento con le foto
       const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati)); (x.foto || []).forEach((f, i) => fd.append("foto[]", f, `foto${i + 1}.jpg`));
       try { const r = await api("app_sol_controllo", { form: fd, tempo: 120000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
+    }
+    for (const x of da.filter(c => c.tipo === "visita")) {   // 1.16.0: visite di sicurezza con foto e firme
+      const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati)); (x.foto || []).forEach((f, i) => fd.append("foto[]", f, `foto${i + 1}.jpg`));
+      if (x.firmaP) fd.append("firmaP", x.firmaP, "firma_preposto.png"); if (x.firmaI) fd.append("firmaI", x.firmaI, "firma_ispettore.png");
+      try { const r = await api("app_vs_salva", { form: fd, tempo: 180000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
       catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
     }
     for (const x of da.filter(c => c.tipo === "anomalia")) {
@@ -327,7 +333,7 @@ function home() {
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : esc(t("Ciao {nome}", { nome: d.nomeBreve || d.nome }))}</h1>`;
   h += ap ? `<p>${esc(t("Dalle {ora}", { ora: ap.ora }))}${ap.cantiere ? ` · ${esc(t("cantiere"))} <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
@@ -343,6 +349,7 @@ function home() {
     ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo o attrezzatura</button>` : ""}
+    ${ha("visite") ? `<button class="big chiaro" id="vsb"><span class="ic">🦺</span>Visite in cantiere${(S.coda || []).some(x => x.tipo === "visita") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "visita").length} da inviare</small>` : ""}</button>` : ""}
     ${ha("sollevamento") ? `<button class="big chiaro" id="sol"><span class="ic">⛓️</span>Accessori di sollevamento${(S.coda || []).some(x => x.tipo === "solcontrollo") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "solcontrollo").length} da inviare</small>` : ""}</button>` : ""}
     ${ha("note_spese") ? `<button class="big chiaro" id="nsp"><span class="ic">🧾</span>Note spese${(S.coda || []).some(x => x.tipo === "spesa") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "spesa").length} da inviare</small>` : ""}</button>` : ""}
     ${st.pecTotale ? `<button class="big chiaro" id="pecb" style="${st.pecDaLeggere ? "border:3px solid #0f4c5c" : ""}"><span class="ic">📨</span>PEC${st.pecDaLeggere ? `<small class="ko">${esc(t("{n} da leggere", { n: st.pecDaLeggere }))}</small>` : ""}</button>` : ""}
@@ -358,7 +365,7 @@ function home() {
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
   on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
-  on("dimp", () => docImpVista()); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
+  on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
 const indietro = (f = home, t = "◀ Indietro") => `<button class="indietro" data-ind>${t}</button>`;
@@ -1186,6 +1193,178 @@ function solEsitoVista() {
     vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ${e.esito === "idoneo" ? "ok" : e.esito === "non_idoneo" ? "ko" : "avv"}">${e.esito === "non_idoneo" ? "⛔" : "✔"}</div><h1>Controllo registrato</h1><p><b>${esc(SOL_ES[e.esito])}</b></p>${e.esito === "non_idoneo" ? `<p class="ko"><b>Metti subito l'accessorio fuori servizio: separalo e segnalo.</b></p>` : ""}`
       : e ? `<div class="fatto ko">✖</div><h1>Non registrato</h1><p class="ko">${esc(t(e.errore))}</p>` : `<div class="fatto avv">✔</div><h1>Salvato sul telefono</h1><p class="avv">Verrà inviato da solo appena c'è rete.</p>${F.esito === "non_idoneo" ? `<p class="ko"><b>Metti subito l'accessorio fuori servizio.</b></p>` : ""}`}<button class="big" id="ok">OK</button></div>`);
     $("ok").onclick = () => solVista();
+  };
+}
+
+
+/* ---------------- visite di sicurezza in cantiere (1.16.0): squadre del giorno, checklist del cantiere e dei mezzi, foto per voce, firme ----------------
+   La visita in corso resta sul telefono (anche se l'app si chiude) finché non si invia; senza rete va in coda e parte da sola. */
+const VS_C = { nv: "#8a96a3", c: "#1d6b3f", cs: "#9a6a00", nc: "#b3261e", sospesa: "#b3261e" };
+async function vsDati(data, forza) {
+  const k = "vs:" + data; let D = await kv(k);
+  if (S.online && (forza || !D || Date.now() - (D.preso || 0) > 10 * 60000)) try { D = await api("app_vs", { q: "&data=" + data, tempo: 60000 }); D.preso = Date.now(); await kv(k, D) } catch (x) { if (!D) throw x }
+  return D;
+}
+const vsBozzaSalva = () => kv("vsBozza", S.vsF);
+async function visiteVista(data) {
+  data = data || oggiIso(); const B = await kv("vsBozza");
+  let D; try { vista(`<div class="card centro"><div class="giro"></div></div>`); D = await vsDati(data) } catch (e) { vista(`<div class="card">${indietro()}<p class="ko">${esc(e.message)}</p></div>`); legaIndietro(); return }
+  const g = n => { const d = new Date(data + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }, inCoda = (S.coda || []).filter(x => x.tipo === "visita");
+  vista(`<div class="card">${indietro()}<h1>🦺 Visite in cantiere</h1>
+    ${B ? `<button class="big" id="vsRip" style="background:#9a5b00">▶ Riprendi la visita in corso<small>${esc(B.titolo)}</small></button>` : ""}
+    ${inCoda.length ? `<p class="avv"><b>${inCoda.length} visite da inviare</b>: partono appena c'è rete.</p>` : ""}
+    <div class="fnav"><button class="btn chiaro" id="vsP">◀</button><b>${esc(dataTesto(data))}</b><button class="btn chiaro" id="vsN">▶</button></div>
+    <h3>Squadre programmate</h3>
+    ${D.squadre.map(s => `<button class="scelta" data-vssq="${s.id}" style="border-left:8px solid ${s.visite ? "#1d6b3f" : "#e0a100"}"><b>${esc(s.cantiere || "Squadra " + s.numero)}</b>
+      <span class="nota">${esc(s.luogo)}</span><span class="nota">👷 ${esc(s.preposto ? s.preposto.nome : "preposto non indicato")} · ${s.persone.length} persone · ${s.mezzi.length} mezzi${s.area ? " · " + esc(s.area) : ""}</span>
+      ${s.visite ? `<span class="pill">🦺 già ${s.visite} ${s.visite === 1 ? "visita" : "visite"}</span>` : ""}</button>`).join("") || `<p class="nota">Nessuna squadra validata in questo giorno.</p>`}
+    <button class="big chiaro" id="vsLib">➕ Visita senza programmazione</button>
+    ${D.recenti.length ? `<h3>Le mie ultime visite</h3>${D.recenti.map(v => `<div class="riga"><span><b>${esc(v.rif)}</b> ${esc(solData(v.data))}<br><span class="nota">${esc(v.preposto || v.luogo || "")}</span></span><span class="pill" style="background:${VS_C[v.esito]};color:#fff">${esc(v.esito === "sospesa" ? "sospesa" : D.cfg.esiti[v.esito][1])}</span></div>`).join("")}` : ""}</div>`);
+  legaIndietro();
+  $("vsP").onclick = () => visiteVista(g(-1)); $("vsN").onclick = () => visiteVista(g(1));
+  if ($("vsRip")) $("vsRip").onclick = async () => { S.vsF = B; S.vsD = await vsDati(B.dataDati); vsHub() };
+  const nuova = async sq => { if (B && !confirm("C'è una visita in corso non inviata: la sostituisci con una nuova?")) return;
+    S.vsD = D; S.vsF = { uuid: null, dataDati: data, data: new Date().toLocaleDateString("sv-SE"), ora: new Date().toTimeString().slice(0, 5), tipo: Object.keys(D.cfg.tipiVisita)[0], squadraId: sq ? sq.id : 0,
+      titolo: sq ? (sq.cantiere || "Squadra " + sq.numero) : "Visita senza programmazione", luogo: "", sq, persone: sq ? sq.persone.map(p => ({ ...p, presente: 1 })) : [], prepostoId: sq && sq.preposto ? sq.preposto.id : 0, preposto: "",
+      altri: "", mezzi: sq ? sq.mezzi.map(m => ({ ...m })) : [], R: {}, foto: {}, note: "", sosp: 0, firmaP: null, firmaI: null, senzaFirma: "" };
+    await vsBozzaSalva(); vsHub();
+    posizione(15000).then(p => { if (p && S.vsF) { S.vsF.lat = p.lat; S.vsF.lon = p.lon; vsBozzaSalva() } }).catch(() => { }) };
+  document.querySelectorAll("[data-vssq]").forEach(b => b.onclick = () => nuova(D.squadre.find(s => s.id === +b.dataset.vssq)));
+  $("vsLib").onclick = () => nuova(null);
+}
+function vsVociApp(amb) { return S.vsD.voci.filter(v => v.ambito === amb) }
+function vsSezioni() {
+  const F = S.vsF, G = []; vsVociApp("cantiere").forEach(v => { let g = G.find(x => x.n === v.gruppo); if (!g) G.push(g = { k: "g" + G.length, n: v.gruppo, chiavi: [] }); g.chiavi.push("v" + v.id) });
+  F.mezzi.forEach(m => G.push({ k: "m" + m.id, n: "🚚 " + m.nome, chiavi: vsVociApp("mezzo").map(v => `m${m.id}_${v.id}`), mezzo: m }));
+  return G;
+}
+function vsConta(chiavi) { const F = S.vsF, n = { c: 0, cs: 0, nc: 0, nv: 0 }; chiavi.forEach(k => n[(F.R[k] || {}).e || "nv"]++); return n }
+function vsHub() {
+  const F = S.vsF, D = S.vsD, Z = vsSezioni(), tot = vsConta(Z.flatMap(z => z.chiavi));
+  vista(`<div class="card">${indietro(() => visiteVista(F.dataDati), "◀ Visite")}<h1>${esc(F.titolo)}</h1>${F.sq ? `<p class="nota">${esc(F.sq.luogo)}</p>` : ""}
+    <p><span class="pill" style="background:${VS_C.c};color:#fff">${tot.c} ${esc(D.cfg.esiti.c[1])}</span> <span class="pill" style="background:${VS_C.cs};color:#fff">${tot.cs} ${esc(D.cfg.esiti.cs[1])}</span> <span class="pill" style="background:${VS_C.nc};color:#fff">${tot.nc} ${esc(D.cfg.esiti.nc[1])}</span> <span class="pill">${tot.nv} da verificare</span></p>
+    <button class="scelta" id="vsDati"><b>📋 Dati della visita</b><span class="nota">${esc(D.cfg.tipiVisita[F.tipo] || "")} · ${F.persone.filter(p => p.presente).length} persone presenti${F.luogo ? " · " + esc(F.luogo) : ""}</span></button>
+    ${Z.map(z => { const n = vsConta(z.chiavi); return `<button class="scelta" data-vsz="${z.k}" style="border-left:8px solid ${n.nc ? VS_C.nc : n.nv === z.chiavi.length ? "#d9e0e4" : n.nv ? "#e0a100" : VS_C.c}"><b>${esc(z.n)}</b><span class="nota">${n.nv === z.chiavi.length ? "da fare" : `${n.c + n.cs} ok${n.nc ? ` · <b class="ko">${n.nc} NC</b>` : ""}${n.nv ? ` · ${n.nv} da verificare` : ""}`}</span></button>` }).join("")}
+    <button class="btn chiaro piccolo" id="vsMz">➕ Aggiungi un mezzo da controllare</button>
+    <button class="scelta" id="vsNote"><b>📝 Note e foto generali</b><span class="nota">${F.sosp ? '<b class="ko">⛔ lavori sospesi</b> · ' : ""}${(F.foto.gen || []).length} foto</span></button>
+    <button class="big verde" id="vsFirme">✍ Firme e invio</button>
+    <button class="btn chiaro piccolo" id="vsAnn">✕ Annulla la visita</button></div>`);
+  legaIndietro(() => visiteVista(F.dataDati));
+  $("vsDati").onclick = vsDatiVista; $("vsNote").onclick = vsNoteVista; $("vsFirme").onclick = vsFirmeVista;
+  document.querySelectorAll("[data-vsz]").forEach(b => b.onclick = () => vsSezione(b.dataset.vsz));
+  $("vsMz").onclick = vsMezzoAggiungi;
+  $("vsAnn").onclick = async () => { if (!confirm("Annullare la visita? Quello che hai compilato si perde.")) return; await DB.del("kv", "vsBozza"); S.vsF = null; visiteVista(F.dataDati) };
+}
+function vsDatiVista() {
+  const F = S.vsF, D = S.vsD;
+  vista(`<div class="card">${indietro(vsHub)}<h1>Dati della visita</h1>
+    <label>Tipo di visita</label><select id="vt">${Object.entries(D.cfg.tipiVisita).map(([k, v]) => `<option value="${k}" ${F.tipo === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+    <label>Luogo preciso (km, carreggiata, piazzola…)</label><input id="vl" value="${esc(F.luogo)}" maxlength="200">
+    ${F.sq ? `<h3>Preposto</h3><p><b>${esc(F.sq.preposto ? F.sq.preposto.nome : "non indicato nella programmazione")}</b></p>` : `<label>Preposto (nome e cognome)</label><input id="vpp" value="${esc(F.preposto)}" maxlength="120">`}
+    ${F.persone.length ? `<h3>Chi c'è in cantiere?</h3><p class="nota">Tocca chi non c'è.</p>${F.persone.map(p => `<button class="scelta ${p.presente ? "sel" : ""}" data-vpe="${p.id}">${p.presente ? "✔" : "✕ <s>"} ${esc(p.nome)}${p.presente ? "" : "</s> <span class='ko'>assente</span>"}</button>`).join("")}` : ""}
+    <label>Altre persone presenti (altre imprese, committente…)</label><input id="va" value="${esc(F.altri)}" maxlength="400">
+    <button class="big" id="ok">Fatto ✔</button></div>`);
+  const leggi = () => { F.tipo = $("vt").value; F.luogo = $("vl").value.trim(); F.altri = $("va").value.trim(); if ($("vpp")) F.preposto = $("vpp").value.trim(); vsBozzaSalva() };
+  legaIndietro(() => { leggi(); vsHub() });
+  document.querySelectorAll("[data-vpe]").forEach(b => b.onclick = () => { leggi(); const p = F.persone.find(x => x.id === +b.dataset.vpe); p.presente = p.presente ? 0 : 1; vsDatiVista() });
+  $("ok").onclick = () => { leggi(); vsHub() };
+}
+function vsMezzoAggiungi() {
+  const F = S.vsF, D = S.vsD, L = D.mezzi.filter(m => !F.mezzi.some(x => x.id === m.id));
+  vista(`<div class="card">${indietro(vsHub)}<h1>Aggiungi un mezzo</h1><input id="mq" placeholder="targa o descrizione" autocomplete="off"><div id="ml"></div></div>`);
+  legaIndietro(vsHub);
+  const dis = () => { const q = $("mq").value.toLowerCase().replace(/\s+/g, ""); $("ml").innerHTML = L.filter(m => q.length >= 2 && m.nome.toLowerCase().replace(/\s+/g, "").includes(q)).slice(0, 30).map(m => `<button class="scelta" data-m="${m.id}"><b>${esc(m.nome)}</b></button>`).join("") || `<p class="nota">Scrivi almeno 2 lettere della targa.</p>`;
+    document.querySelectorAll("[data-m]").forEach(b => b.onclick = async () => { const m = L.find(x => x.id === +b.dataset.m); F.mezzi.push({ id: m.id, nome: m.nome, avvisi: [] }); await vsBozzaSalva(); vsSezione("m" + m.id) }) };
+  $("mq").oninput = dis; dis(); $("mq").focus();
+}
+function vsSezione(k) {
+  const F = S.vsF, D = S.vsD, Z = vsSezioni(), z = Z.find(x => x.k === k); if (!z) return vsHub();
+  const i = Z.indexOf(z), H = (F.sq && F.sq.suggerimenti) || {}, V = Object.fromEntries(D.voci.map(v => [v.id, v]));
+  const riga = key => { const v = V[+key.split(/[v_]/).pop()], r = F.R[key] || { e: "nv" }, nf = (F.foto[key] || []).length, hint = v.auto === "mezzo" ? (z.mezzo && z.mezzo.avvisi) : v.auto ? H[v.auto] : null;
+    return `<div class="vsr" data-k="${key}"><p style="margin:0"><b>${esc(v.testo)}</b></p>${v.guida ? `<p class="nota" style="margin:2px 0">${esc(v.guida)}</p>` : ""}
+      ${hint && hint.length ? `<div class="vsh">ℹ ${hint.map(esc).join("<br>")}</div>` : ""}
+      <div class="vse">${["nv", "c", "cs", "nc"].map(e => `<button data-e="${e}" style="${r.e === e ? `background:${VS_C[e]};color:#fff;border-color:${VS_C[e]}` : ""}">${esc(D.cfg.esiti[e][1])}</button>`).join("")}</div>
+      ${r.e === "nc" ? `<div class="vse vsg">${Object.entries(D.cfg.gravita).map(([g, x]) => `<button data-g="${g}" style="${(r.g || v.gravita) === g ? "background:#14313b;color:#fff" : ""}">${esc(x[0])}</button>`).join("")}</div>` : ""}
+      ${r.e !== "nv" ? `<textarea data-n rows="2" placeholder="${r.e === "nc" ? "Cosa hai trovato (obbligatorio)" : "Nota o suggerimento (facoltativa)"}">${esc(r.nota || "")}</textarea>
+        <div class="foto">${(F.foto[key] || []).map((f, j) => `<div class="fwrap"><img src="${URL.createObjectURL(f)}" alt=""><button class="btn rosso piccolo" data-fx="${j}" style="width:auto;margin:0">✕</button></div>`).join("")}</div>
+        <label class="btn chiaro piccolo" style="text-align:center">📷 ${nf ? "Un'altra foto" : "Foto"}${r.e === "nc" && D.cfg.fotoNc && !nf ? ' <b class="ko">(obbligatoria)</b>' : ""}<input type="file" accept="image/*" capture="environment" data-f style="display:none"></label>` : ""}</div>` };
+  vista(`<div class="card">${indietro(vsHub)}<h1>${esc(z.n)}</h1>${z.mezzo && z.mezzo.avvisi && z.mezzo.avvisi.length ? "" : ""}
+    <button class="btn chiaro piccolo" id="tutti">Tutto ${esc(D.cfg.esiti.c[1])} (le voci ancora da verificare)</button>
+    ${z.chiavi.map(riga).join("")}
+    ${z.mezzo ? `<button class="btn chiaro piccolo" id="mzx">✕ Togli questo mezzo dalla visita</button>` : ""}
+    <button class="big" id="av">${i < Z.length - 1 ? "Avanti: " + esc(Z[i + 1].n) + " ▶" : "Fatto ✔"}</button></div>`);
+  const note = () => document.querySelectorAll(".vsr").forEach(d => { const t = d.querySelector("[data-n]"); if (t && F.R[d.dataset.k]) F.R[d.dataset.k].nota = t.value.trim() });
+  const ridisegna = async () => { note(); await vsBozzaSalva(); const y = scrollY; vsSezione(k); scrollTo(0, y) };
+  legaIndietro(() => { note(); vsBozzaSalva(); vsHub() });
+  document.querySelectorAll(".vsr").forEach(d => { const key = d.dataset.k, v = V[+key.split(/[v_]/).pop()];
+    d.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { note(); const r = F.R[key] || (F.R[key] = { g: v.gravita, nota: "" }); r.e = b.dataset.e; if (r.e === "nv") { delete F.R[key]; delete F.foto[key] } ridisegna() });
+    d.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { F.R[key].g = b.dataset.g; ridisegna() });
+    d.querySelectorAll("[data-fx]").forEach(b => b.onclick = () => { F.foto[key].splice(+b.dataset.fx, 1); ridisegna() });
+    const f = d.querySelector("[data-f]"); if (f) f.onchange = async () => { const x = f.files[0]; if (!x) return; S.inCorso = true; (F.foto[key] = F.foto[key] || []).push(await riduci(x)); S.inCorso = false; ridisegna() } });
+  $("tutti").onclick = () => { note(); z.chiavi.forEach(key => { if (!F.R[key]) F.R[key] = { e: "c", g: V[+key.split(/[v_]/).pop()].gravita, nota: "" } }); ridisegna() };
+  if ($("mzx")) $("mzx").onclick = async () => { if (!confirm("Togliere il mezzo dalla visita?")) return; F.mezzi = F.mezzi.filter(m => "m" + m.id !== k); z.chiavi.forEach(key => { delete F.R[key]; delete F.foto[key] }); await vsBozzaSalva(); vsHub() };
+  $("av").onclick = async () => { note(); const e = vsControlla(z.chiavi); if (e) { alert(e); return } await vsBozzaSalva(); i < Z.length - 1 ? vsSezione(Z[i + 1].k) : vsHub() };
+}
+/* errori delle voci: NC senza nota o senza foto (se obbligatoria) */
+function vsControlla(chiavi) {
+  const F = S.vsF, D = S.vsD, V = Object.fromEntries(D.voci.map(v => [v.id, v]));
+  for (const k of chiavi) { const r = F.R[k]; if (!r || r.e !== "nc") continue; const v = V[+k.split(/[v_]/).pop()];
+    if (!r.nota) return `Scrivi cosa hai trovato: «${v.testo}».`; if (D.cfg.fotoNc && !(F.foto[k] || []).length) return `Fai la foto della non conformità: «${v.testo}».` }
+  return "";
+}
+function vsNoteVista() {
+  const F = S.vsF;
+  vista(`<div class="card">${indietro(vsHub)}<h1>Note e foto generali</h1><label>Note, prescrizioni e osservazioni</label><textarea id="nt" rows="5">${esc(F.note)}</textarea>
+    <button class="scelta ${F.sosp ? "sel" : ""}" id="sosp" style="${F.sosp ? "border-color:#b3261e;background:#fde4e2" : ""}"><b>${F.sosp ? "⛔ Lavori sospesi" : "○ Sospendi i lavori"}</b><span class="nota">Solo per un pericolo grave e immediato: scrivi il motivo nelle note.</span></button>
+    <h3>Foto generali</h3><div class="foto">${(F.foto.gen || []).map((f, j) => `<div class="fwrap"><img src="${URL.createObjectURL(f)}" alt=""><button class="btn rosso piccolo" data-fx="${j}" style="width:auto;margin:0">✕</button></div>`).join("")}</div>
+    <label class="big chiaro">📷 Scatta una foto<input type="file" id="ff" accept="image/*" capture="environment" style="display:none"></label><button class="big" id="ok">Fatto ✔</button></div>`);
+  const leggi = () => { F.note = $("nt").value.trim(); vsBozzaSalva() };
+  legaIndietro(() => { leggi(); vsHub() });
+  $("sosp").onclick = () => { leggi(); F.sosp = F.sosp ? 0 : 1; vsNoteVista() };
+  document.querySelectorAll("[data-fx]").forEach(b => b.onclick = () => { leggi(); F.foto.gen.splice(+b.dataset.fx, 1); vsNoteVista() });
+  $("ff").onchange = async () => { leggi(); const x = $("ff").files[0]; if (!x) return; S.inCorso = true; (F.foto.gen = F.foto.gen || []).push(await riduci(x)); S.inCorso = false; await vsBozzaSalva(); vsNoteVista() };
+  $("ok").onclick = () => { leggi(); vsHub() };
+}
+function vsPadApp(c, fatto) {
+  const g = c.getContext("2d"), r0 = () => c.getBoundingClientRect(); c.width = c.clientWidth * 2; c.height = c.clientHeight * 2; g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = "#12324a"; let su = false;
+  const p = e => { const r = r0(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height] };
+  c.onpointerdown = e => { su = true; c.setPointerCapture(e.pointerId); const [x, y] = p(e); g.beginPath(); g.moveTo(x, y) };
+  c.onpointermove = e => { if (!su) return; const [x, y] = p(e); g.lineTo(x, y); g.stroke(); c.dataset.firmato = "1" };
+  c.onpointerup = () => { su = false; if (c.dataset.firmato) fatto() };
+}
+function vsFirmeVista() {
+  const F = S.vsF, D = S.vsD, Z = vsSezioni(), tutte = Z.flatMap(z => z.chiavi), n = vsConta(tutte);
+  const err = vsControlla(tutte) || (!n.c && !n.cs && !n.nc ? "Verifica almeno una voce." : "") || (F.sosp && !F.note ? "Con i lavori sospesi scrivi il motivo nelle note." : "");
+  const pp = F.sq && F.sq.preposto ? F.sq.preposto.nome : F.preposto;
+  vista(`<div class="card">${indietro(vsHub)}<h1>Firme e invio</h1>
+    <p>${n.c} ${esc(D.cfg.esiti.c[1])} · ${n.cs} ${esc(D.cfg.esiti.cs[1])} · <b class="${n.nc ? "ko" : ""}">${n.nc} ${esc(D.cfg.esiti.nc[1])}</b> · ${n.nv} non verificate${F.sosp ? ' · <b class="ko">⛔ lavori sospesi</b>' : ""}</p>
+    ${n.nc ? `<p class="nota">Le non conformità del cantiere diventano azioni correttive per il preposto; quelle dei mezzi diventano anomalie del mezzo.</p>` : ""}
+    ${err ? `<p class="ko"><b>${esc(err)}</b></p>` : ""}
+    <h3>Firma del preposto${pp ? ": " + esc(pp) : ""}</h3><p class="nota">Fai firmare con il dito: conferma di aver visto il verbale.</p>
+    <canvas id="fP" class="vsfirma"></canvas><button class="btn chiaro piccolo" id="xP">Cancella</button>
+    ${D.cfg.firmaPreposto ? `<label>Se il preposto non firma, scrivi perché</label><input id="sf" value="${esc(F.senzaFirma)}" maxlength="300">` : ""}
+    <h3>Firma dell'ispettore: ${esc(D.ispettore)}</h3><canvas id="fI" class="vsfirma"></canvas><button class="btn chiaro piccolo" id="xI">Cancella</button>
+    <button class="big verde" id="inv" ${err ? "disabled" : ""}>Invia la visita</button></div>`);
+  legaIndietro(vsHub);
+  const img = (id, b) => { if (!b) return; const c = $(id), u = URL.createObjectURL(b), x = new Image(); x.onload = () => { c.getContext("2d").drawImage(x, 0, 0, c.width, c.height); c.dataset.firmato = "1" }; x.src = u };
+  for (const [id, k] of [["fP", "firmaP"], ["fI", "firmaI"]]) { const c = $(id); vsPadApp(c, () => c.toBlob(b => { F[k] = b; vsBozzaSalva() }, "image/png")); img(id, F[k]);
+    $("x" + id.slice(1)).onclick = () => { c.getContext("2d").clearRect(0, 0, c.width, c.height); delete c.dataset.firmato; F[k] = null; vsBozzaSalva() } }
+  $("inv").onclick = async () => {
+    if ($("sf")) F.senzaFirma = $("sf").value.trim();
+    if (D.cfg.firmaPreposto && !F.firmaP && !F.senzaFirma) { alert("Fai firmare il preposto o scrivi perché non firma."); return }
+    $("inv").disabled = true;
+    const righe = Object.entries(F.R).filter(([, r]) => r.e && r.e !== "nv").map(([k, r]) => { const m = k.match(/^m(\d+)_(\d+)$/); return { voceId: m ? +m[2] : +k.slice(1), mezzoId: m ? +m[1] : 0, e: r.e, g: r.g, nota: r.nota || "" } });
+    const foto = []; for (const [k, L] of Object.entries(F.foto)) for (const b of L || []) foto.push({ k, b });
+    const ev = await accoda({ tipo: "visita", quando: new Date().toISOString(), dati: { data: F.data, ora: F.ora, tipo: F.tipo, squadraId: F.squadraId, luogo: F.luogo, prepostoId: F.prepostoId, preposto: F.preposto,
+      persone: F.persone.map(p => ({ id: p.id, presente: p.presente })), altriPresenti: F.altri, note: F.note, sospensione: F.sosp, senzaFirma: F.senzaFirma, lat: F.lat, lon: F.lon, righe, fotoChiavi: foto.map(x => x.k) },
+      foto: foto.map(x => x.b), firmaP: F.firmaP, firmaI: F.firmaI, titolo: F.titolo });
+    await DB.del("kv", "vsBozza"); S.vsF = null;
+    vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`); await sincronizza();
+    const e = S.esiti[ev.uuid];
+    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ${e.esito === "c" ? "ok" : e.esito === "cs" ? "avv" : "ko"}">${e.esito === "sospesa" ? "⛔" : "✔"}</div><h1>Visita ${esc(e.rif)} inviata</h1>
+        <p><b>${esc(e.esito === "sospesa" ? "Lavori sospesi" : D.cfg.esiti[e.esito][0])}</b></p>${e.azioni ? `<p>${e.azioni} azioni correttive aperte</p>` : ""}${e.anomalie ? `<p>${e.anomalie} anomalie dei mezzi aperte</p>` : ""}`
+      : e ? `<div class="fatto ko">✖</div><h1>Non inviata</h1><p class="ko">${esc(e.errore)}</p><p class="nota">La trovi in home tra gli invii non riusciti.</p>` : `<div class="fatto avv">✔</div><h1>Salvata sul telefono</h1><p class="avv">Verrà inviata da sola appena c'è rete.</p>`}<button class="big" id="ok">OK</button></div>`);
+    $("ok").onclick = () => { DB.del("kv", "vs:" + ev.dati.data); visiteVista() };
   };
 }
 

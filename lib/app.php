@@ -579,7 +579,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
+    $post = ['app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -614,6 +614,13 @@ function app_api(string $a): void
             $in = json_decode((string)($_POST['dati'] ?? ''), true); if (!is_array($in)) errore('Controllo non valido.');
             $in['verificatore'] = trim($d['nome'] . ' ' . $d['cognome']);
             json_out(['ok' => true] + sol_controllo_salva($az, $in, $_FILES['foto'] ?? null, 'app:' . trim($d['cognome'] . ' ' . $d['nome']), 'app', $uuid, $dip));
+        case 'app_vs':   // v235: visite di sicurezza in cantiere
+            app_richiedi($d, 'visite'); json_out(vs_app_dati($d, data_iso($_GET['data'] ?? '', 'data') ?: pr_oggi()));
+        case 'app_vs_salva':
+            app_richiedi($d, 'visite');
+            $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Visita non valida.');
+            $in = json_decode((string)($_POST['dati'] ?? ''), true); if (!is_array($in)) errore('Visita non valida.'); unset($in['id']);
+            json_out(['ok' => true] + vs_salva($az, $in, $_FILES, 'app:' . trim($d['cognome'] . ' ' . $d['nome']), 'app', $uuid, $d));
         case 'app_storico': app_richiedi($d, 'timbratura'); json_out(app_storico($d));
         case 'app_organigramma':
             // organigramma aziendale e della sicurezza delle aree del dipendente; nomine valide per l'azienda o per le sue aree

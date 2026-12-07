@@ -51,3 +51,8 @@ label{display:block;font-size:15px;color:#5d6b73;margin-top:8px}
 label.opz{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;margin:8px 0;font-size:1.05em;text-align:left}
 label.opz input{width:22px;height:22px;flex:none;margin:0}
 .fwrap{position:relative;display:inline-block}.fwrap button{position:absolute;top:4px;right:4px;padding:2px 8px}
+/* 1.16.0 visite di sicurezza */
+.vsr{border-top:1px solid #e3e8ec;padding:12px 0}.vsh{background:#eef6fb;border-left:4px solid #0f4c5c;border-radius:6px;padding:6px 8px;font-size:15px;margin:6px 0}
+.vse{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.vse button{min-height:56px;font-size:18px;font-weight:800;border:2px solid #c9d2d7;border-radius:12px;background:#fff;color:#16232b}
+.vse.vsg{grid-template-columns:repeat(3,1fr)}.vse.vsg button{min-height:46px;font-size:16px}
+.vsfirma{display:block;width:100%;height:170px;border:2px dashed #9aa8b0;border-radius:12px;background:#fff;touch-action:none}

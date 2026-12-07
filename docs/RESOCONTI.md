@@ -2,6 +2,24 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v235 — 07/12/2026 — Visite di sicurezza in cantiere (verbale di sopralluogo) collegate alla programmazione
+
+Sostituisce il verbale di sopralluogo su carta/PDF. Funziona dall'app «IGSA lavoro» (1.16.0) e dal gestionale (Sicurezza → Visite in cantiere).
+
+- **Dalla programmazione**: l'ispettore sceglie la squadra del giorno; luogo (autostrada, km, carreggiata), cantiere, lavoro, preposto, persone, mezzi e schemi vengono dalla programmazione, non si riscrivono. Nella programmazione c'è il bollino «🦺» con il numero di visite della squadra (apre le visite o ne inizia una). Si può fare anche una visita senza programmazione.
+- **Checklist parametrizzata** (Impostazioni): voci del cantiere per gruppo (Segnaletica, Autorizzazioni a manovra, Personale e DPI, Emergenza, Moduli, Comportamenti: le 7 voci del vecchio verbale divise in 19) e voci dei mezzi (8, ripetute per ogni mezzo della squadra). Per ogni voce: gruppo, testo, «cosa guardare», gravità proposta, suggerimento del programma, ordine, attiva. Nomi e sigle degli esiti (NV, C, C/Cs, NC), gravità con i giorni per l'azione correttiva, tipi di visita e di azione si cambiano.
+- **Per ogni voce**: esito, gravità se NC, nota (obbligatoria per NC) e foto (obbligatoria per NC dall'app, si può spegnere). Tolte le caselle «foto sì / foto no»: le foto sono attaccate alla voce.
+- **Suggerimenti dal programma** accanto alle voci: abilitazioni e formazione scadute delle persone, preposto programmato, schede «3 minuti» e checklist compilate quel giorno (chi e a che ora), schemi e SIV, documenti e scadenze dei mezzi.
+- **Mezzi**: una non conformità apre un'anomalia del mezzo (Anomalie mezzi, fonte «visita», con il rif. del verbale); se grave il mezzo risulta fermo.
+- **Azioni correttive**: ogni non conformità del cantiere apre un'azione con il preposto come responsabile e la scadenza secondo la gravità (1, 7 o 30 giorni); si chiude scrivendo cosa è stato fatto e se ha funzionato (verifica di efficacia).
+- **Sospensione dei lavori** per pericolo grave e immediato, con il motivo; **firme** con il dito del preposto (o il motivo se non firma) e dell'ispettore; posizione del telefono registrata.
+- **Avvisi**: non conformità gravi e lavori sospesi subito al ruolo «Sicurezza»; esito al preposto (notifica nel programma e nell'app); il lunedì le azioni scadute.
+- **Verbale stampabile** nuovo (rif. «VS 2026/n», esito colorato, voci verificate con foto, azioni, firme).
+- **Copertura e statistiche**: preposti senza visita da più di N giorni, indice di conformità, voci con più non conformità, per mese e per ispettore.
+- **Niente dati doppi**: nomi, cantiere, area, lavoro e persone si leggono da anagrafiche e programmazione; esito e conteggi si calcolano dalle voci; si salvano solo le voci verificate; una voce già usata nei verbali, se cambia testo, diventa una voce nuova.
+- Permessi: «Sicurezza: visite in cantiere» (Modifica a sicurezza, titolare, direzione; lettura a capo cantiere e control room) e «App: visite di sicurezza» (ruolo sicurezza). Procedura PR-11 aggiornata.
+- Schema 151.
+
 ## v234 — 07/12/2026 — Segnaletica tutta parametrizzata, note nella programmazione, tolta la traduzione automatica
 
 - **Programmazione squadre → «📝 Note»**: cosa completare negli schemi segnaletici (catene di F.19, F.35, F.49 e degli altri schemi, posizioni dei cartelli sul disegno, dove si cambiano i parametri) e le quattro funzioni non ancora fatte (scelta automatica dell'F.15, ultima uscita aperta, trascinamento dei cartelli sul disegno, spazio a sinistra in base alle barriere).

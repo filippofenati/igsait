@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v235 — 07/12/2026 — Visite di sicurezza in cantiere (schema 151, app 1.16.0)
+- `lib/visite.php` (nuovo): `vs_tabelle` (vs_voci, vs_visite, vs_righe, `azioni_correttive.vs_riga_id`, allegati `vs_visita`/`vs_foto`/`vs_firma`, menu), `vs_semina`, `vs_cfg`, `vs_voci`, `VS_SEL`/`vs_json` (nomi, cantiere, area, lavoro, conteggi ed esito calcolati), `vs_righe`, `vs_scheda`, `vs_azioni`, `vs_squadre` (precompilazione e suggerimenti da `sq_squadre_json` e `str_sic_schede`), `vs_salva` (righe aggiornate sul posto, azioni correttive e anomalie una volta sola, foto per riga, firme), `vs_avvisa`, `vs_avvisi`, `vs_copertura`, `vs_statistiche`, `vs_stampa_html`, `vs_api`, `vs_app_dati`.
+- `lib/core.php`: funzioni `str_visite` e `app_visite` con i permessi di base; allegati delle visite. `lib/squadre.php`: `visite` nella squadra. `lib/app.php`: `app_vs`, `app_vs_salva`. `api.php`: rotte `vs_*`, permessi degli allegati, avvisi del lunedì. `lib/docaz_proc.php`: PR-11. `lib/vincoli.php`: etichette.
+- `assets/app.js`: vista «strvisite» (`vsApri`, `vsCorpo`, `vsScheda`, `vsForm`, `vsPad`, `vsSalva`, `vsImpostazioni`, `vsVoceForm`), bollino 🦺 nella programmazione.
+- `app/app.js` 1.16.0: `visiteVista`, `vsHub`, `vsSezione`, `vsDatiVista`, `vsNoteVista`, `vsFirmeVista` (bozza in `kv("vsBozza")`, coda «visita» con foto e firme); `app.css` v8; service worker `igsa-app-18`.
+
 ### v234 — 07/12/2026 — Parametri della segnaletica, note, niente IA (schema 150)
 - `lib/segnaletica.php`: 18 nuovi parametri in `SG_PARAMETRI`/`SG_PARAMETRI_DEF` (limiti, pmv, piazzola, zebratura, `evita_*`, `giorni_coni`, `giorni_lunghi`, `cavalletti`, `franco`); `sg_misure` li usa.
 - `assets/app.js`: `czP(chiave, base)` (0 è un valore valido); `czCartZone`, `czCartCalcola`, `czCartLimite`, `czCartRighe` leggono i parametri; `pgNote()` e pulsante «📝 Note» nella programmazione; passo 1 nei campi dei parametri; tolti `fiDomAiDlg`, `fiDomProponi` e i pulsanti «Proponi».
@@ -1588,6 +1594,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v232 | 07/12/2026 | 148 | api.php, index.html, lib/core.php, lib/organigramma.php, lib/riorganizza.php |
 | v233 | 07/12/2026 | 149 | api.php, assets/app.js, index.html, lib/age.php, lib/app.php, lib/core.php, lib/riorganizza.php, lib/segnaletica.php, lib/squadre.php |
 | v234 | 07/12/2026 | 150 | api.php, assets/app.js, index.html, lib/core.php, lib/formazione.php, lib/riorganizza.php, lib/segnaletica.php |
+| v235 | 07/12/2026 | 151 | api.php, assets/app.js, index.html, lib/visite.php, lib/core.php, lib/riorganizza.php, lib/squadre.php, lib/app.php, lib/docaz_proc.php, lib/vincoli.php, app/app.js, app/app.css, app/index.html, app/sw.js |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |
