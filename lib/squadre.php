@@ -372,6 +372,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
     $R = []; foreach (db()->query("SELECT r.*, COALESCE(mz.codice, at.codice) codice, COALESCE(mz.descrizione, at.descrizione) descrizione, mz.targa, COALESCE(mz.tipo, at.tipo) tipo, mz.padre_id
         FROM str_prog_risorse r LEFT JOIN mezzi mz ON r.genere = 'mezzo' AND mz.id = r.ref_id LEFT JOIN attrezzature at ON r.genere = 'attrezzatura' AND at.id = r.ref_id WHERE r.squadra_id IN ($ids) ORDER BY r.ordine, r.id") as $r) $R[(int)$r['squadra_id']][] = $r;
     $all = []; foreach (db()->query("SELECT tipo, ref_id, COUNT(*) n FROM allegati WHERE tipo = 'str_prog' AND ref_id IN ($ids) GROUP BY tipo, ref_id") as $a) $all[(int)$a['ref_id']] = (int)$a['n'];
+    $OB = ob_squadre(array_map('intval', explode(',', $ids)));   // v241: produzioni attese
     $MAT = []; foreach (db()->query("SELECT p.*, a.codice ac, a.descrizione ad FROM str_prog_materiali p LEFT JOIN articoli a ON a.id = p.articolo_id WHERE p.squadra_id IN ($ids) ORDER BY p.ordine, p.id") as $m)
         $MAT[(int)$m['squadra_id']][] = ['articoloId' => (int)($m['articolo_id'] ?? 0), 'articolo' => $m['ac'] ? $m['ac'] . ' · ' . $m['ad'] : '', 'descrizione' => $m['descrizione'], 'um' => $m['um'], 'quantita' => (float)$m['quantita'], 'note' => $m['note']];
     $RM = []; foreach (db()->query("SELECT h.id, h.squadra_id, h.anno, h.numero, h.stato, (SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = h.id AND x.stato <> 'annullato') nf
@@ -424,7 +425,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             'misure' => sg_misure(['data' => $s['data'], 'inizioData' => $s['inizio_data'] ?? null, 'fineData' => $s['fine_data'] ?? null, 'inizioOra' => isset($s['inizio_ora']) ? substr((string)$s['inizio_ora'], 0, 5) : '', 'fineOra' => isset($s['fine_ora']) ? substr((string)$s['fine_ora'], 0, 5) : ''], $SG[$sid] ?? []),
             'siv' => (string)($s['siv'] ?? ''), 'sivRichiestaIl' => $s['siv_richiesta_il'] ?? null, 'sivRichiestaDa' => $s['siv_richiesta_da'] ?? '', 'provIl' => $s['prov_il'] ?? null, 'provDa' => $s['prov_da'] ?? '',
             'visite' => $VS[$sid] ?? 0, 'segnaletica' => array_map(fn($g) => $g + ['immagine' => $IMG[$g['id']] ?? 0], $SG[$sid] ?? []),
-            'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0, 'materiali' => $MAT[$sid] ?? [], 'rmag' => $RM[$sid] ?? null,
+            'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0, 'materiali' => $MAT[$sid] ?? [], 'obiettivi' => $OB[$sid] ?? ['voci' => [], 'motivo' => '', 'okIl' => null, 'okDa' => ''], 'rmag' => $RM[$sid] ?? null,
             'nErrori' => count(array_filter(array_merge($avS, ...array_map(fn($m) => $m['avvisi'], $membri), ...array_map(fn($r) => $r['avvisi'], $ris)), fn($a) => $a['livello'] === 'errore'))];
     }
     return $out;
@@ -787,9 +788,10 @@ function prog_contenuto(int $sid): array
         'mezzi' => array_map(fn($r) => [$r['genere'], $r['refId'], $r['targa'] ?: $r['codice'], $r['dipendenteId']], $s['risorse']),
         'segnaletica' => ['geo' => $s['geo'], 'schemi' => array_column($s['segnaletica'], 'id'), 'indicazioni' => array_values(array_map(fn($n) => [$n['km'], $n['testo'], $n['tipo'], $n['critico']], array_filter($s['pos']['note'] ?? [], fn($n) => $n['scelta']))), 'siv' => $s['siv']],
         'documenti' => array_values(array_map(fn($a) => [(int)$a['id'], $a['nome']], array_filter($all, fn($a) => !in_array((int)$a['categoria_id'], $foto, true)))),
-        'materiali' => array_map(fn($m) => [$m['articoloId'] ?? null, $m['descrizione'] ?? '', $m['quantita'] ?? null], $s['materiali'] ?? [])];
+        'materiali' => array_map(fn($m) => [$m['articoloId'] ?? null, $m['descrizione'] ?? '', $m['quantita'] ?? null], $s['materiali'] ?? []),
+        'obiettivi' => [array_map(fn($v) => [$v['voceId'], $v['quantita']], $s['obiettivi']['voci'] ?? []), $s['obiettivi']['motivo'] ?? '']];
 }
-const PRG_SEZIONI = ['cantiere' => 'cantiere', 'orario' => 'giorno e orario', 'lavori' => 'lavori e note', 'persone' => 'persone', 'mezzi' => 'mezzi e attrezzature', 'segnaletica' => 'segnaletica e posizionamento', 'documenti' => 'documenti', 'materiali' => 'materiali'];
+const PRG_SEZIONI = ['cantiere' => 'cantiere', 'orario' => 'giorno e orario', 'lavori' => 'lavori e note', 'persone' => 'persone', 'mezzi' => 'mezzi e attrezzature', 'segnaletica' => 'segnaletica e posizionamento', 'documenti' => 'documenti', 'materiali' => 'materiali', 'obiettivi' => 'produzioni attese'];
 /** Congela la programmazione (alla validazione e alla presa in carico): versione numerata con il contenuto e la sua impronta. */
 function prog_versione(int $sid, string $evento, string $chi, ?int $dip = null): void
 {

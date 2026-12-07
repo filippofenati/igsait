@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.17.0";
+const VERSIONE = "1.18.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -532,7 +532,8 @@ async function sqVista(sid) {
     ${s.siv ? `<p><b>SIV ${esc(s.siv)}</b></p>` : ""}${s.descrizione ? `<p style="white-space:pre-wrap">${esc(s.descrizione)}</p>` : ""}${s.note ? `<p class="nota" style="white-space:pre-wrap">${esc(s.note)}</p>` : ""}</div>
     <button class="big ${tutti ? "chiaro" : ""}" id="doc">📄 Documenti<small>${esc(s.documenti.length ? t("{a} di {n} aperti", { a: ap, n: s.documenti.length }) : t("nessun documento"))}</small></button>
     <button class="big chiaro" id="mem">👷 Squadra e mezzi<small>${esc(t("{p} persone · {m} mezzi", { p: s.membri.length, m: s.risorse.length }))}</small></button>
-    <button class="big chiaro" id="fpre">📷 ${esc(t("Foto prima dei lavori"))}<small>${nFotoPre}</small></button>`;
+    <button class="big chiaro" id="fpre">📷 ${esc(t("Foto prima dei lavori"))}<small>${nFotoPre}</small></button>
+    ${(s.obiettivi && (s.obiettivi.voci.length || s.obiettivi.motivo)) ? `<button class="big ${s.obiettivi.voci.length && !s.obiettivi.okIl && !inCoda("obiettivo", sid).length && s.sonoPreposto ? "" : "chiaro"}" id="obv">🎯 ${esc(t("Produzioni attese"))}<small>${s.obiettivi.voci.length ? (s.obiettivi.okIl || inCoda("obiettivo", sid).length ? "✔ " + esc(t("compreso")) : esc(t("da confermare"))) : esc(t("nessuna a misura"))}</small></button>` : ""}`;
   if (s.sonoPreposto) h += s.stato === "presa" ? `<button class="big verde" disabled>✔ Presa in carico<small>${esc(s.presaIl)}</small></button>`
     : presaInv ? `<button class="big verde" disabled>✔ Presa in carico<small>in attesa di rete</small></button>`
     : `<button class="big verde" id="presa">✅ Prendo in carico<small>${tutti ? "hai aperto tutti i documenti" : "prima apri tutti i documenti"}</small></button>`;
@@ -540,9 +541,10 @@ async function sqVista(sid) {
     : B ? `<button class="big ${B.stato === "provvisoria" ? "" : "chiaro"}" id="pnuova">📝 ${esc(t("Prestazione"))}<small>${esc(t(B.stato === "provvisoria" ? "provvisoria · continua" : B.stato === "inviata" ? "inviata" : "in attesa di rete"))}</small></button>` : `<button class="big" id="pnuova">📝 Genera la prestazione</button>`;
   vista(h, "sq"); legaIndietro(() => progVista());
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
-  on("doc", () => docVista(sid)); on("mem", () => membriVista(sid)); on("fpre", () => fotoPreVista(sid)); on("pnuova", () => prestFlusso(sid)); on("pvedi", () => prestVedi(sid));
+  on("doc", () => docVista(sid)); on("mem", () => membriVista(sid)); on("fpre", () => fotoPreVista(sid)); on("pnuova", () => prestFlusso(sid)); on("pvedi", () => prestVedi(sid)); on("obv", () => obiettiviVista(sid));
   on("presa", async () => {
     if (!tutti) return docVista(sid, "Per prendere in carico apri prima tutti i documenti.");
+    if (s.obiettivi && s.obiettivi.voci.length && !s.obiettivi.okIl && !inCoda("obiettivo", sid).length) { alert(t("Prima conferma di aver compreso le produzioni attese.")); return obiettiviVista(sid) }
     if (!(await conferma("Prendi in carico la programmazione? Confermi di aver letto i documenti e di averli condivisi con la squadra.", "Prendo in carico", "Annulla"))) return;
     const ev = await accoda({ tipo: "presa", quando: new Date().toISOString(), dati: { sid } }); await sincronizza(); const e = S.esiti[ev.uuid];
     if (e && !e.ok && !e.riprova) alert(e.errore); else if (e && e.ok) { s.stato = "presa"; s.presaIl = new Date().toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }
@@ -826,9 +828,11 @@ async function prestFlusso(sid) {
       mezzi: s.risorse.filter(r => r.genere === "mezzo").map(r => ({ refId: r.refId, nome: ((r.targa || r.codice) + " " + (r.tipo || "")).trim(), op: r.dipendenteId || 0, daDip: !!r.dipendenteId, ore: 8 })),
       attrezzature: s.risorse.filter(r => r.genere === "attrezzatura").map(r => ({ refId: r.refId, nome: ((r.codice || "") + " " + (r.tipo || r.descrizione || "")).trim(), op: r.dipendenteId || 0, daDip: !!r.dipendenteId, ore: 8 })),
       fonteMat: M.fonte || "", furgone: M.furgone ? M.furgone.targa : "",
-      materiali: (M.righe || []).map(r => ({ articoloId: r.articoloId, descrizione: r.descrizione, um: r.um, caricati: r.caricati, usati: r.caricati, fonte: M.fonte === "furgone" ? "furgone" : "prog" })) };
+      materiali: (M.righe || []).map(r => ({ articoloId: r.articoloId, descrizione: r.descrizione, um: r.um, caricati: r.caricati, usati: r.caricati, fonte: M.fonte === "furgone" ? "furgone" : "prog" })),
+      lavorazioni: ((s.obiettivi || {}).voci || []).map(v => ({ voceId: v.voceId, descrizione: v.descrizione, um: v.um, obiettivo: v.quantita, eseguita: null, motivo: "", nota: "" })) };
     await bozzaSalva(B);
   }
+  if (!B.lavorazioni) { B.lavorazioni = ((s.obiettivi || {}).voci || []).map(v => ({ voceId: v.voceId, descrizione: v.descrizione, um: v.um, obiettivo: v.quantita, eseguita: null, motivo: "", nota: "" })); await bozzaSalva(B) }
   S.bozza = B; prestHub();
 }
 function prestHub() {
@@ -841,12 +845,13 @@ function prestHub() {
      <button class="big chiaro" data-v="mezzi"><span class="ic">🚚</span>${esc(t("Mezzi"))}<small>${B.mezzi.length}</small></button>
      <button class="big chiaro" data-v="attrezzature"><span class="ic">🛠️</span>${esc(t("Attrezzature"))}<small>${B.attrezzature.length}</small></button>
      <button class="big chiaro" data-v="materiali"><span class="ic">📦</span>${esc(t("Materiali"))}<small>${B.materiali.filter(m => m.usati > 0).length}</small></button>
-     <button class="big chiaro" data-v="lavori"><span class="ic">📝</span>${esc(t("Lavori eseguiti"))}</button>
+     <button class="big ${lavorazioniMancanti(B) && !inv ? "" : "chiaro"}" data-v="lavorazioni"><span class="ic">🎯</span>${esc(t("Lavorazioni eseguite"))}<small>${(B.lavorazioni || []).length ? (lavorazioniMancanti(B) ? esc(t("da completare")) : "✔") : esc(t("nessuna"))}</small></button>
+     <button class="big chiaro" data-v="lavori"><span class="ic">📝</span>${esc(t("Descrizione dei lavori"))}</button>
      <button class="big chiaro" data-v="post"><span class="ic">📷</span>${esc(t("Foto dopo i lavori"))}<small>${B.fotoPost.length}</small></button>
      <button class="big chiaro" data-v="altre"><span class="ic">🖼️</span>${esc(t("Altre foto"))}<small>${B.fotoAltre.length}</small></button></div>
     ${inv ? `<p class="nota centro">${esc(t(B.stato === "inviata" ? "Inviata: per modificarla usa il gestionale." : "In attesa di rete: verrà inviata da sola."))}</p>` : `<button class="big" id="salva">💾 ${esc(t("Salva provvisoria"))}</button><button class="big verde" id="def">✅ ${esc(t("Rendi definitiva e invia"))}</button>`}`, "prest");
   legaIndietro(() => sqVista(B.sid));
-  const vai = { persone: prestPersone, mezzi: () => prestRisorse("mezzi"), attrezzature: () => prestRisorse("attrezzature"), materiali: prestMateriali, lavori: prestLavori, post: () => prestFoto("post"), altre: () => prestFoto("altre") };
+  const vai = { persone: prestPersone, mezzi: () => prestRisorse("mezzi"), attrezzature: () => prestRisorse("attrezzature"), materiali: prestMateriali, lavorazioni: prestLavorazioni, lavori: prestLavori, post: () => prestFoto("post"), altre: () => prestFoto("altre") };
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = vai[b.dataset.v]);
   if ($("salva")) $("salva").onclick = async () => { await bozzaSalva(B); alert("Salvata sul telefono."); sqVista(B.sid) };
   if ($("def")) $("def").onclick = prestDefinitiva;
@@ -941,11 +946,12 @@ async function prestFoto(k) {
 async function prestDefinitiva() {
   const B = S.bozza, oreDi = id => (B.persone.find(p => p.id === id) || { ore: 0 }).ore;
   if (!B.persone.some(p => p.ore > 0)) { alert("Indica le ore di almeno una persona."); return prestPersone() }
+  const lm = lavorazioniMancanti(B); if (lm) { alert(lm); return prestLavorazioni() }
   if (!(await conferma("Rendere definitiva la prestazione e inviarla al gestionale? Dopo non si potrà più modificare dall'app.", "Rendi definitiva", "Annulla"))) return;
   const ris = (L, g) => L.map(m => ({ tipo: g, refId: m.refId, operatoreId: m.op || 0, oreDaDip: m.op && m.daDip ? 1 : 0, quantita: m.op && m.daDip ? oreDi(m.op) : m.ore }));
   const righe = [...B.persone.filter(p => p.ore > 0).map(p => ({ tipo: "personale", dipendenteId: p.id, quantita: p.ore })), ...ris(B.mezzi, "mezzo"), ...ris(B.attrezzature, "attrezzatura"),
     ...B.materiali.filter(m => m.usati > 0).map(m => ({ tipo: "materiale", articoloId: m.articoloId || 0, descrizione: m.descrizione, um: m.um, quantita: m.usati, origine: m.fonte === "furgone" ? "mezzo" : "magazzino" }))].filter(r => r.quantita > 0);
-  const ev = await accoda({ tipo: "prestazione", quando: new Date().toISOString(), dati: { sid: B.sid, righe, descrizione: B.descrizione, note: B.note } });
+  const ev = await accoda({ tipo: "prestazione", quando: new Date().toISOString(), dati: { sid: B.sid, righe, descrizione: B.descrizione, note: B.note, lavorazioni: (B.lavorazioni || []).map(x => ({ voceId: x.voceId, quantita: x.eseguita, motivo: x.motivo, nota: x.nota })) } });
   for (const [k, L] of [["post", B.fotoPost], ["altre", B.fotoAltre]]) for (const id of L) await accoda({ tipo: "foto", quando: new Date().toISOString(), dati: { contesto: k, prestazione: ev.uuid, fotoKey: "foto:" + id } });
   B.stato = "in_invio"; B.uuid = ev.uuid; await bozzaSalva(B);
   vista(`<div class="card centro"><h2>${esc(t("Invio…"))}</h2><div class="giro"></div></div>`); await sincronizza(); const e = S.esiti[ev.uuid];
@@ -1836,4 +1842,60 @@ function rdaTrova(i) {
     if (I && I.chiamataId) try { await api("app_art_scelta", { body: { testo: testo(), articoloId: 0, chiamataId: I.chiamataId } }) } catch (e) { }
     const d = (I && I.descrizione) || testo(); if (!d) return alert("Scrivi la descrizione."); metti({ articoloId: 0, descrizione: d, um: "", note: "articolo da creare" });
   };
+}
+
+/* ---------------- produzioni attese e lavorazioni eseguite (1.18.0) ---------------- */
+function obiettiviVista(sid) {
+  sqCorrente(sid).then(s => {
+    const O = s.obiettivi || { voci: [] }, inv = inCoda("obiettivo", sid).length;
+    vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>🎯 ${esc(t("Produzioni attese"))}</h1>
+      <p class="nota">${esc(t("Quello che la squadra deve produrre oggi. A fine giornata, nella prestazione, scrivi quanto avete fatto davvero."))}</p>
+      ${O.voci.map(v => `<div class="riga" style="flex-wrap:wrap"><span style="flex:1 1 100%"><b>${esc(v.descrizione)}</b><br><span class="nota">${esc(v.codice)}</span></span><b style="font-size:22px">${qta(v.quantita)} ${esc(v.um)}</b></div>`).join("") || `<p class="nota">${esc(O.motivo ? t("Nessuna produzione a misura") + ": " + O.motivo : t("Nessuna produzione indicata."))}</p>`}
+      ${O.voci.length && s.sonoPreposto ? (O.okIl ? `<button class="big verde" disabled>✔ ${esc(t("Obiettivo compreso"))}<small>${esc(O.okIl)}</small></button>` : inv ? `<button class="big verde" disabled>✔ ${esc(t("Obiettivo compreso"))}<small>${esc(t("in attesa di rete"))}</small></button>`
+        : `<button class="big verde" id="obok">✅ ${esc(t("Ho compreso l'obiettivo"))}</button>`) : ""}</div>`, "ob");
+    legaIndietro(() => sqVista(sid));
+    if ($("obok")) $("obok").onclick = async () => {
+      if (!(await conferma("Confermi di aver compreso le produzioni attese e di averle spiegate alla squadra?", "Confermo", "Annulla"))) return;
+      const ev = await accoda({ tipo: "obiettivo", quando: new Date().toISOString(), dati: { sid } }); await sincronizza(); const e = S.esiti[ev.uuid];
+      if (e && !e.ok && !e.riprova) alert(e.errore); else if (e && e.ok) O.okIl = new Date().toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      obiettiviVista(sid);
+    };
+  });
+}
+function prestLavorazioni() {
+  const B = S.bozza, y = scrollY, s = (S.progL || []).find(x => x.id === B.sid) || {}, M = s.motivi || {};
+  const riga = (x, i) => { const sotto = x.obiettivo != null && x.eseguita != null && x.eseguita < x.obiettivo;
+    return `<div class="card" style="${x.eseguita == null ? "border:2px solid #b3261e" : ""}"><b class="no-tr">${esc(x.descrizione)}</b>${x.obiettivo != null ? `<p class="nota">${esc(t("Obiettivo"))}: <b>${qta(x.obiettivo)} ${esc(x.um)}</b></p>` : ""}
+      <label>${esc(t("Fatto"))} (${esc(x.um || "")})${x.eseguita == null ? ` <b class="ko">${esc(t("da indicare"))}</b>` : ""}</label>
+      <input data-q="${i}" type="text" inputmode="decimal" value="${x.eseguita == null ? "" : String(x.eseguita).replace(".", ",")}" style="font-size:24px;font-weight:800;text-align:center" ${sola() ? "disabled" : ""}>
+      ${x.eseguita == null && !sola() ? `<button class="btn chiaro piccolo" data-zero="${i}">${esc(t("Non l'abbiamo fatta: 0"))}</button>` : ""}
+      ${sotto ? `<label>${esc(t("Perché sotto l'obiettivo?"))}</label><select data-mot="${i}" ${sola() ? "disabled" : ""}><option value="">—</option>${Object.entries(M).map(([k, l]) => `<option value="${k}" ${x.motivo === k ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select>
+        ${x.motivo === "altro" ? `<input data-nota="${i}" value="${esc(x.nota || "")}" placeholder="${esc(t("Cosa è successo"))}" ${sola() ? "disabled" : ""}>` : ""}` : ""}
+      ${x.obiettivo == null && !sola() ? `<button class="btn chiaro piccolo" data-tg="${i}">✕ ${esc(t("Togli"))}</button>` : ""}</div>` };
+  vista(`<div class="card">${indietro(prestHub)}<h1>🎯 ${esc(t("Lavorazioni eseguite"))}</h1><p class="nota">${esc(t("Per ogni produzione attesa scrivi quanto avete fatto (anche 0). Senza queste la prestazione non si chiude."))}</p></div>
+    ${B.lavorazioni.map(riga).join("") || `<div class="card"><p class="nota">${esc(t("Nessuna produzione attesa per questa squadra."))}</p></div>`}
+    ${sola() || !(s.vociListino || []).length ? "" : `<button class="big chiaro" id="agg">➕ ${esc(t("Aggiungi una lavorazione"))}</button>`}<button class="big" id="ok">${esc(t("Fatto"))} ✔</button>`, "prest");
+  scrollTo(0, y); legaIndietro(prestHub); $("ok").onclick = prestHub;
+  document.querySelectorAll("[data-q]").forEach(x => x.onchange = async () => { const v = x.value.trim().replace(",", "."); B.lavorazioni[+x.dataset.q].eseguita = v === "" || isNaN(+v) || +v < 0 ? null : Math.round(+v * 1000) / 1000; await bozzaSalva(B); prestLavorazioni() });
+  document.querySelectorAll("[data-zero]").forEach(b => b.onclick = async () => { B.lavorazioni[+b.dataset.zero].eseguita = 0; await bozzaSalva(B); prestLavorazioni() });
+  document.querySelectorAll("[data-mot]").forEach(x => x.onchange = async () => { B.lavorazioni[+x.dataset.mot].motivo = x.value; await bozzaSalva(B); prestLavorazioni() });
+  document.querySelectorAll("[data-nota]").forEach(x => x.onchange = async () => { B.lavorazioni[+x.dataset.nota].nota = x.value.trim(); await bozzaSalva(B) });
+  document.querySelectorAll("[data-tg]").forEach(b => b.onclick = async () => { B.lavorazioni.splice(+b.dataset.tg, 1); await bozzaSalva(B); prestLavorazioni() });
+  if ($("agg")) $("agg").onclick = () => cercaVoce(s.vociListino, async x => { if (!B.lavorazioni.some(l => l.voceId === x[0])) B.lavorazioni.push({ voceId: x[0], descrizione: x[1], um: x[2], obiettivo: null, eseguita: null, motivo: "", nota: "" }); await bozzaSalva(B); prestLavorazioni() }, prestLavorazioni);
+}
+function cercaVoce(L, scelto, indietroF) {
+  vista(`<div class="card">${indietro(indietroF)}<h1>${esc(t("Aggiungi una lavorazione"))}</h1><input id="q" placeholder="${esc(t("Cerca"))}" autocomplete="off"><div id="ris"></div></div>`, "cerca");
+  legaIndietro(indietroF); const q = $("q"), ris = $("ris");
+  const mostra = () => { const v = q.value.trim().toLowerCase(); const R = (v.length < 2 ? L : L.filter(x => x[1].toLowerCase().includes(v))).slice(0, 40);
+    ris.innerHTML = R.map((x, i) => `<button class="scelta" data-i="${i}"><b class="no-tr">${esc(x[1])}</b><span class="nota">${esc(x[2])}</span></button>`).join(""); ris.querySelectorAll("[data-i]").forEach(b => b.onclick = () => scelto(R[+b.dataset.i])) };
+  q.oninput = mostra; mostra(); q.focus();
+}
+/** Controllo prima di rendere definitiva: tutte le voci obiettivo con la quantità, motivo se sotto l'obiettivo. */
+function lavorazioniMancanti(B) {
+  for (const x of B.lavorazioni || []) {
+    if (x.eseguita == null) return t("Lavorazioni eseguite: indica quanto hai fatto di «{v}» (anche 0).", { v: x.descrizione });
+    if (x.obiettivo != null && x.eseguita < x.obiettivo && !x.motivo) return t("Lavorazioni eseguite: «{v}» è sotto l'obiettivo, scegli il motivo.", { v: x.descrizione });
+    if (x.motivo === "altro" && !x.nota) return t("Lavorazioni eseguite: per «{v}» scrivi cosa è successo.", { v: x.descrizione });
+  }
+  return "";
 }

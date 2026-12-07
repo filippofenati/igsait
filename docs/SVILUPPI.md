@@ -6,6 +6,32 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v241 — 08/12/2026 — Produzioni attese e lavorazioni eseguite (schema 155, app 1.18.0)
+- `lib/obiettivi.php` (nuovo):
+  - costanti `OB_MOTIVI`, `OB_ECONOMIA_UM`, `OB_SOGLIE`;
+  - tabelle: `ob_tabelle` (`articoli.a_misura`, `str_prog_obiettivi`, `str_prog_squadre.obiettivo_motivo`/`obiettivo_ok_il`/`obiettivo_ok_da`, `str_prest_lavorazioni`);
+  - voci, ore e analisi: `ob_misura`, `ob_listino`, `ob_ore`, `ob_analisi` (solo totali);
+  - obiettivi: `ob_squadre`, `ob_controlla_validazione`, `ob_salva`, `ob_ia_voci`;
+  - lavorazioni eseguite: `ob_lavorazioni_controlla`, `ob_lavorazioni_scrivi`, `ob_lavorazioni`;
+  - `ob_api`: `prog_obiettivi`, `prog_obiettivi_salva`, `prog_obiettivi_ia`, `art_misura_salva`, `prest_lavorazioni`, `prest_lavorazioni_salva`.
+- `lib/ia.php`: punto `prog_voci`.
+- `api.php`:
+  - `prog_valida` chiama `ob_controlla_validazione`;
+  - `prog_copia` copia gli obiettivi;
+  - `art_salva` con `aMisura`; articoli con `aMisura`.
+- `lib/squadre.php`: `obiettivi` nella squadra, sezione «produzioni attese» nelle versioni della programmazione.
+- `lib/app.php`:
+  - `app_prog` con `obiettivi`, `vociListino` (senza prezzi), `motivi`;
+  - evento «obiettivo» → `app_obiettivo`;
+  - `app_presa` richiede la conferma;
+  - `app_prestazione` controlla e salva le lavorazioni.
+- `lib/docaz_proc.php`: PR-19 con la funzione «str_programma».
+- `assets/app.js`:
+  - `pgObPill`, `pgObRiga`, `pgObApri`, `pgObHtml`, `pgObLeggi`;
+  - `psLavHtml`, `psLavLeggi`;
+  - classificazione nella scheda articolo.
+- `app/app.js` 1.18.0: `obiettiviVista`, `prestLavorazioni`, `cercaVoce`, `lavorazioniMancanti`; service worker `igsa-app-20`.
+
 ### v240 — 07/12/2026 — PEC tra le viste comuni
 - `assets/app.js`: «pec» in `VISTE_COMUNI` (prima `progDi` la portava al Facility); `index.html` con `app.js?v=v240`; `VERSIONE_WEB` v240.
 

@@ -370,7 +370,10 @@ function app_prog(array $d, string $data): array
             'documenti' => $doc, 'prestazione' => $prest, 'oreProposte' => (object)$ore, 'documento' => $s['documento'] ?? '',
             'cambiata' => prog_cambiata_dopo_presa($s['id'], $s['stato']),
             'fotoPre' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = {$s['id']} AND categoria_id = " . (int)prg_foto_tipo((int)$d['azienda_id'], 'pre') . ' ORDER BY id')->fetchAll()),
-            'materiali' => ($pre || $capo) && !$prest ? app_materiali_proposti((int)$d['azienda_id'], $dip, $s['id']) : null];
+            'materiali' => ($pre || $capo) && !$prest ? app_materiali_proposti((int)$d['azienda_id'], $dip, $s['id']) : null,
+            'obiettivi' => ['voci' => array_map(fn($v) => array_intersect_key($v, array_flip(['voceId', 'codice', 'descrizione', 'um', 'quantita', 'misura'])), $s['obiettivi']['voci']), 'motivo' => $s['obiettivi']['motivo'], 'okIl' => $s['obiettivi']['okIl'], 'okDa' => $s['obiettivi']['okDa']],
+            'vociListino' => ($pre || $capo) && !$prest ? array_values(array_map(fn($v) => [$v['id'], $v['codice'] . ' · ' . mb_substr($v['descrizione'], 0, 90), $v['um']], ob_listino((int)$s['cantiereId'])['voci'])) : [],   // senza prezzi
+            'motivi' => OB_MOTIVI];
     }
     return $out;
 }
@@ -469,11 +472,21 @@ function app_presa(array $d, array $e): void
     $s = app_squadra((int)$d['id'], (int)($e['sid'] ?? 0)); $sid = (int)$s['id']; $chi = $GLOBALS['APP_CTX']['u']['username'];
     if (!in_array('preposto', explode(',', (string)$s['mruoli']), true)) errore('Solo il preposto della squadra prende in carico la programmazione.');
     if ($s['stato'] === 'presa') return;
+    $O = ob_squadre([$sid])[$sid] ?? null; if ($O && $O['voci'] && !$O['okIl']) errore('Prima di prendere in carico conferma di aver compreso le produzioni attese (obiettivo della squadra).');   // v241
     $manca = array_values(array_filter(sg_da_aprire($sid, $chi), fn($x) => !$x['aperto']));
     if ($manca) { sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $chi, 'rifiuto', 'Da aprire: ' . implode(', ', array_column($manca, 'nome')), null);
         errore('Prima di prendere in carico apri ' . (count($manca) === 1 ? 'il documento' : 'tutti i documenti') . ': ' . implode(', ', array_column($manca, 'nome')) . '.'); }
     prog_scrivi($sid, ['stato' => 'presa', 'presa_il' => gmdate('Y-m-d H:i:s'), 'presa_da' => $d['id']]); prog_versione($sid, 'presa', $chi, (int)$d['id']);
     sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $chi, 'presa', 'Squadra ' . $s['numero'] . ' del ' . date('d/m/Y', strtotime($s['data'])) . ' (app)', $sid);
+}
+/** v241: il preposto conferma di aver compreso le produzioni attese (registrato con chi e quando; resta finché la programmazione non cambia). */
+function app_obiettivo(array $d, array $e): void
+{
+    $s = app_squadra((int)$d['id'], (int)($e['sid'] ?? 0)); $sid = (int)$s['id'];
+    if (!in_array('preposto', explode(',', (string)$s['mruoli']), true)) errore('Conferma l\'obiettivo il preposto della squadra.');
+    [$q] = app_quando($e['quando'] ?? null);
+    db()->prepare('UPDATE str_prog_squadre SET obiettivo_ok_il = ?, obiettivo_ok_da = ? WHERE id = ? AND obiettivo_ok_il IS NULL')->execute([$q, (int)$d['id'], $sid]);
+    sg_log((int)$d['azienda_id'], $sid, (int)$d['id'], $GLOBALS['APP_CTX']['u']['username'], 'obiettivo', 'Produzioni attese comprese (app)', $sid);
 }
 /** Furgone della squadra per i materiali: quello del caposquadra, altrimenti un furgone tra i mezzi della squadra. */
 function app_furgone(int $az, int $dip, int $sid): ?array
@@ -530,9 +543,11 @@ function app_prestazione(array $d, array $e, string $uuid): array
         }
     }
     if (!array_filter($righe, fn($r) => $r['tipo'] === 'personale')) errore('Indica le ore di almeno una persona.');
+    $LAV = ob_lavorazioni_controlla((int)$s['id'], (array)($e['lavorazioni'] ?? []), (int)$s['cantiere_id']);   // v241: lavorazioni eseguite obbligatorie
     $r = str_prestazione_scrivi($GLOBALS['APP_CTX']['u'], ['cantiereId' => (int)$s['cantiere_id'], 'data' => $s['data'], 'descrizione' => mb_substr(trim((string)($e['descrizione'] ?? '')) ?: (string)$s['descrizione'], 0, 250),
         'note' => trim(mb_substr(trim((string)($e['note'] ?? '')), 0, 4000) . "\n(dall'app, programmazione " . ($s['doc_anno'] ?? '') . '/' . ($s['doc_numero'] ?? '') . ')'), 'caposquadraId' => $dip, 'furgoneId' => $furg['id'] ?? 0, 'righe' => $righe]);
     db()->prepare('UPDATE md_teste h JOIN str_prestazioni p ON p.testa_id = h.id SET h.squadra_id = ? WHERE p.id = ?')->execute([$s['id'], $r['id']]);   // prestazione collegata alla programmazione
+    ob_lavorazioni_scrivi((int)$r['id'], $LAV);
     db()->prepare("INSERT IGNORE INTO app_invii (uuid, tipo, ref_id, dipendente_id, ricevuto) VALUES (?, 'prestazione', ?, ?, UTC_TIMESTAMP())")->execute([$uuid, $r['id'], $dip]);
     $n = db()->query('SELECT anno, numero FROM v_str_prestazioni WHERE id = ' . (int)$r['id'])->fetch();
     return ['id' => (int)$r['id'], 'numero' => $n['anno'] . '/' . str_pad((string)$n['numero'], 4, '0', STR_PAD_LEFT), 'avvisi' => array_merge($r['avvisi'], $r['avvisiMagazzino'] ?? [])];
@@ -855,6 +870,7 @@ function app_sync(array $d, array $disp): array
             if ($tipo === 'lettura') { app_lettura($d, $e, $disp); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
             if ($tipo === 'apertura') { app_apertura($d, $e); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
             if ($tipo === 'presa') { app_richiedi($d, 'programmazione'); app_presa($d, $e); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }
+            if ($tipo === 'obiettivo') { app_richiedi($d, 'programmazione'); app_obiettivo($d, $e); $out[] = ['uuid' => $uuid, 'ok' => true]; continue; }   // v241: «ho compreso l'obiettivo»
             if ($tipo === 'prestazione') { $out[] = ['uuid' => $uuid, 'ok' => true] + app_prestazione($d, $e, $uuid); continue; }
             if ($tipo !== 'timbratura') { $out[] = ['uuid' => $uuid, 'ok' => false, 'errore' => 'Tipo di evento sconosciuto.']; continue; }
             app_richiedi($d, 'timbratura'); $sic = app_puo($d, 'sicurezza'); $capo = app_puo($d, 'prestazione');

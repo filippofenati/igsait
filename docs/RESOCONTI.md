@@ -2,6 +2,31 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v241 — 08/12/2026 — Produzioni attese in programmazione, analisi costi-ricavi, lavorazioni eseguite (app 1.18.0)
+
+Prima delle due versioni sulla contabilizzazione: l'obiettivo nasce in programmazione, il caposquadra lo conferma e lo rendiconta.
+
+- **Voci del listino a misura o in economia**: il programma le classifica dall'unità di misura (ore e giornate = economia, il resto = a misura). Sulla voce di contabilità, in Anagrafica articoli, si può correggere: «a misura», «in economia» o «dall'unità di misura».
+- **Programmazione → squadra → 🎯 Produzioni attese**:
+  - il capo cantiere sceglie le voci del listino del cantiere e scrive le quantità obiettivo;
+  - **la squadra non si valida** senza almeno una voce a misura o senza il motivo (pronto intervento, lavoro in economia, ordine all'ultimo minuto);
+  - **🤖 Proponi le voci**, con il riquadro «come funziona»: guarda descrizione e tipo del cantiere, lavori della squadra, storico e voci già contabilizzate e propone **solo quali voci**, mai le quantità. Il programma scarta le voci che non sono nel listino e i motivi che citano dati assenti.
+- **Analisi costi-ricavi subito**:
+  - ricavi obiettivo = quantità × prezzo di listino con il ribasso;
+  - costi = persone, mezzi e attrezzature della squadra per le ore programmate, ai costi orari del mese precedente;
+  - si vedono margine, percentuale e semaforo (verde dal 15%, giallo da 0, rosso sotto);
+  - **solo totali, mai il costo della singola persona**;
+  - se mancano costi orari il semaforo è grigio e il programma dice che il margine non è attendibile.
+- **App del caposquadra**: nella squadra c'è «🎯 Produzioni attese» con le voci e le quantità, senza prezzi. Il preposto preme **«Ho compreso l'obiettivo»** (registrato con chi e quando) e **non può prendere in carico** prima di farlo. Se l'ufficio cambia gli obiettivi, la conferma va rifatta.
+- **Prestazione → 🎯 Lavorazioni eseguite**:
+  - riporta le voci obiettivo e per ognuna va scritta la quantità fatta (anche 0);
+  - sotto l'obiettivo il motivo è obbligatorio: meteo, chiusura negata, guasto mezzo, materiale mancante, ordine della direzione lavori, altro con nota;
+  - si possono aggiungere altre voci del listino;
+  - **senza lavorazioni eseguite la prestazione non si rende definitiva**;
+  - nel gestionale la prestazione ha la stessa sezione, consultabile e modificabile.
+- L'elenco delle funzioni IA (Amministrazione → Intelligenza artificiale e PR-19) comprende il nuovo punto «Voci a misura da programmare».
+- Seconda versione, da fare: «Proponi dai costi del giorno» e «🤖 Proponi con l'IA» in contabilità, report obiettivo/eseguito.
+
 ## v240 — 07/12/2026 — Menu completo anche nella PEC
 
 - Aprendo la PEC dalla divisione Strade e autostrade il programma passava al menu del Facility, e si vedevano solo Anagrafiche, Acquisti, Documenti, PEC e Impostazioni. Ora la PEC tiene il menu della divisione in cui si lavora, come Documenti e Note spese.
