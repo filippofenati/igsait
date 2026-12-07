@@ -157,6 +157,17 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 - v149 (`sg_catene_tabelle`, lib/segnaletica.php): `str_segn_righe.catena` (elementi con distanza, valore, lato, posizione sul disegno; `dist_lavori` calcolata), `str_prog_squadre.cartelli` (km di ogni elemento per squadra), `str_autostrade.limite`.
 - v150 (lib/riorganizza.php): cancellate le impostazioni `fi_ai_chiave` e `fi_ai_modello` (traduzione automatica della formazione tolta).
 - v151 (`vs_tabelle`, lib/visite.php): `vs_voci` (checklist per azienda, versioni: una voce usata non si riscrive), `vs_visite` (solo riferimenti: squadra o cantiere, ispettore e preposto per id, nome solo se esterni, assenti come id), `vs_righe` (solo voci verificate), `azioni_correttive.vs_riga_id`; allegati `vs_visita`, `vs_foto`, `vs_firma`.
+- v152 (`cd_tabelle`, lib/disciplinari.php; `ia_tabelle`, lib/ia.php):
+  - `cd_ccnl` (1:1 con `str_ccnl`: termini e massimi);
+  - `cd_infrazioni` (codice disciplinare per CCNL);
+  - `cd_richieste` (fatto, una per segnalazione, numero per anno);
+  - `cd_pratiche` (una per persona: fase, CCNL, giustificazioni, sanzione, busta paga; nome solo per chi non è in anagrafica; suffisso e termini calcolati, non salvati);
+  - `cd_lettere` (contestazione, provvedimento, chiusura con stato, approvazione, invio, ricezione, link);
+  - `cd_messaggi` (chat della richiesta);
+  - `cd_eventi` (cronologia);
+  - `ia_chiamate` (registro delle chiamate all'IA);
+  - allegati `cd_richiesta`, `cd_pratica`.
+  Archivio storico importato una volta (`impostazioni.cd_import_storico`): i file già nelle schede del personale non si duplicano.
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

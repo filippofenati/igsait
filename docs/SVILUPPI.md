@@ -6,6 +6,33 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v236 — 07/12/2026 — Contestazioni disciplinari, intelligenza artificiale su pulsante (schema 152)
+- `lib/ia.php` (nuovo):
+  - `IA_PUNTI` (unici punti che possono chiamare l'IA), `IA_MODELLO_BASE`, `IA_PREZZI_BASE`;
+  - `ia_tabelle` (`ia_chiamate`), `ia_cfg`, `ia_attivo`, `ia_costo`, `ia_speso_mese`;
+  - `ia_chiama`: solo POST, chiave cifrata, punto acceso, limite mensile; web search `web_search_20250305` con `pause_turn`; registro;
+  - `ia_json`, `ia_api` (`ia_dati`, `ia_salva`, solo amministratori).
+- `lib/disciplinari.php` (nuovo):
+  - costanti: `CD_FASI`, `CD_SANZIONI`, `CD_LETTERE`, `CD_MODI`, `CD_GIUST`, `CD_CFG_BASE`, `CD_MODELLI_BASE`, `CD_OGGETTI`;
+  - tabelle e permessi: `cd_tabelle`, `cd_cfg`, `cd_responsabile` (organigramma), `cd_ruolo`;
+  - dati della pratica: `CD_SEL`/`cd_json` (protocollo, suffisso e termini calcolati), `cd_termini`, `cd_ccnl_proposto`, `cd_elenco` (visibilità per ruolo), `cd_scheda` (lettere, chat, eventi, precedenti, codice, documenti della scheda);
+  - lettere: `cd_componi` (modello + segnaposto), `cd_lettera_parti`, `cd_html`, `cd_docx` (lettera_hr.docx);
+  - IA: `cd_pseudo`, `cd_anonimizza`, `cd_ripristina`, `cd_solo_corpo`, `cd_ia_bozza`, `cd_ia_ccnl`;
+  - `cd_avvisi`, `cd_importa_storico`, `cd_api`, `cd_doc_pubblico`.
+- `lib/modelli/cd_storico.json`: archivio storico (registro Excel e cartelle) per l'importazione; i file si caricano con `dip_doc_upload` (import_file `all_tipo = cd_pratica`, `creato_da` usato come autore dell'allegato).
+- `lib/core.php`:
+  - funzioni `str_disciplinari`, `str_disciplinari_richiesta`, `str_disciplinari_approva`, `str_disciplinari_paghe` con i permessi di base;
+  - allegati `cd_richiesta`, `cd_pratica`.
+- `api.php`:
+  - rotte `cd_*` e `ia_*`; pagina pubblica `cd_doc`;
+  - permessi degli allegati;
+  - `cdResp` nell'utente;
+  - avvisi giornalieri nel giro delle notifiche.
+- `lib/docaz_proc.php`: PR-17 riscritta sul nuovo modulo e indicatori dalle pratiche.
+- `assets/app.js`:
+  - vista «strdisc»: `cdApri`, `cdRender`, `cdCorpo`, `cdScheda`, `cdDisegna`, `cdLettera`, `cdNuova`, `cdCcnl`, `cdModelli`, `cdRegistro`;
+  - vista «ammia» `iaApri`.
+
 ### v235 — 07/12/2026 — Visite di sicurezza in cantiere (schema 151, app 1.16.0)
 - `lib/visite.php` (nuovo): `vs_tabelle` (vs_voci, vs_visite, vs_righe, `azioni_correttive.vs_riga_id`, allegati `vs_visita`/`vs_foto`/`vs_firma`, menu), `vs_semina`, `vs_cfg`, `vs_voci`, `VS_SEL`/`vs_json` (nomi, cantiere, area, lavoro, conteggi ed esito calcolati), `vs_righe`, `vs_scheda`, `vs_azioni`, `vs_squadre` (precompilazione e suggerimenti da `sq_squadre_json` e `str_sic_schede`), `vs_salva` (righe aggiornate sul posto, azioni correttive e anomalie una volta sola, foto per riga, firme), `vs_avvisa`, `vs_avvisi`, `vs_copertura`, `vs_statistiche`, `vs_stampa_html`, `vs_api`, `vs_app_dati`.
 - `lib/core.php`: funzioni `str_visite` e `app_visite` con i permessi di base; allegati delle visite. `lib/squadre.php`: `visite` nella squadra. `lib/app.php`: `app_vs`, `app_vs_salva`. `api.php`: rotte `vs_*`, permessi degli allegati, avvisi del lunedì. `lib/docaz_proc.php`: PR-11. `lib/vincoli.php`: etichette.

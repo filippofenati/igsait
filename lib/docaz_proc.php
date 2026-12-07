@@ -347,19 +347,22 @@ const DOCAZ_PROCEDURE = [
     'registrazioni' => [['Utenti, accessi per divisione, ruoli', 'Amministrazione → Utenti e accessi', 'Amministratori', 'Permanente (utenti disattivati conservati)'], ['Permessi per ruolo', 'Amministrazione → Ruoli e permessi', 'Amministratori', 'Permanente'], ['Telefoni collegati e revoche', 'Amministrazione → Utenti dell\'app', 'Amministratori', 'Permanente'], ['Registro degli accessi e delle operazioni', 'Registro', 'Automatica', 'Permanente']],
     'indicatori' => 'docaz_ind_accessi'],
 
-'PR-17' => ['titolo' => 'Contestazioni e provvedimenti disciplinari', 'funzioni' => ['str_personale', 'str_dip_sensibili'],
-    'input' => 'Fatto contestabile segnalato dal responsabile', 'output' => 'Contestazione, giustificazioni e provvedimento archiviati in modo riservato',
-    'scopo' => 'Definire come si contestano gli addebiti ai dipendenti e come si adottano e si archiviano i provvedimenti disciplinari, nel rispetto della legge e della riservatezza.',
+'PR-17' => ['titolo' => 'Contestazioni e provvedimenti disciplinari', 'funzioni' => ['str_disciplinari', 'str_disciplinari_richiesta', 'str_disciplinari_approva', 'str_disciplinari_paghe', 'str_dip_sensibili'],
+    'input' => 'Fatto contestabile segnalato dal responsabile', 'output' => 'Contestazione, giustificazioni e provvedimento archiviati in modo riservato, sanzione verificata in busta paga',
+    'scopo' => 'Definire come si contestano gli addebiti ai dipendenti e come si adottano, si applicano e si archiviano i provvedimenti disciplinari, nel rispetto della legge, dei termini del contratto collettivo e della riservatezza.',
     'campo' => 'Tutto il personale dipendente.',
-    'rif' => ['Legge 300/1970, art. 7 (sanzioni disciplinari)', 'Contratti collettivi applicati (codice disciplinare)', 'Regolamento (UE) 2016/679'],
+    'rif' => ['Legge 300/1970, artt. 4 e 7', 'Codice civile, artt. 2104, 2105, 2106, 2119', 'Contratti collettivi applicati (codice disciplinare)', 'Regolamento (UE) 2016/679'],
     'modalita' => [
-        ['Segnalazione del fatto', ['Il responsabile che rileva un fatto contestabile lo riferisce all\'ufficio personale con data, luogo, descrizione ed eventuali prove (foto, timbrature, GPS, prestazioni registrati nel programma).']],
-        ['Contestazione', ['L\'ufficio personale, con la direzione, redige la contestazione scritta e specifica dell\'addebito e la consegna al dipendente (a mano con firma per ricevuta, raccomandata o PEC) in tempi brevi rispetto alla conoscenza del fatto.',
+        ['Richiesta', ['Il capo cantiere, chi ha il permesso o il responsabile nell\'organigramma aziendale chiede la contestazione in Personale → Contestazioni disciplinari: data e ora, luogo o cantiere, esposizione precisa del fatto, persone coinvolte, testimoni; allega foto e verbali.',
+            'Se la prova viene da GPS, telecamere o altri strumenti di controllo, la richiesta lo segnala: si usa solo con l\'informativa ai lavoratori e l\'accordo o l\'autorizzazione previsti dall\'art. 4 della Legge 300/1970.']],
+        ['Istruttoria', ['L\'ufficio personale prende in carico la pratica, chiarisce i fatti nella chat della pratica con chi ha chiesto e con la direzione, verifica il CCNL del rapporto, le infrazioni previste dal codice disciplinare e i precedenti degli ultimi due anni.']],
+        ['Contestazione', ['L\'ufficio personale redige la contestazione specifica con il modello aziendale; può chiedere una prima bozza all\'intelligenza artificiale (solo premendo il pulsante, con dati senza nomi) che va sempre verificata.',
+            'Il legale rappresentante approva e firma; la lettera si consegna a mano con firma per ricevuta, con raccomandata o PEC (WhatsApp solo come anticipo). La data di ricezione fa partire i termini.',
             'Il dipendente ha almeno 5 giorni (o il termine del contratto collettivo) per presentare le giustificazioni, anche a voce e con l\'assistenza di un rappresentante sindacale.']],
-        ['Provvedimento', ['Trascorso il termine e valutate le giustificazioni, la direzione decide l\'eventuale provvedimento, proporzionato e previsto dal codice disciplinare affisso, e lo comunica per iscritto.']],
-        ['Archiviazione riservata', ['Contestazione, giustificazioni e provvedimento si archiviano nella scheda del dipendente con il tipo di documento «Contestazioni e provvedimenti disciplinari».',
-            'Il tipo di documento è sensibile: lo vedono solo i ruoli con il permesso «dati sensibili» (elencati nell\'allegato C); ogni caricamento è registrato con chi e quando.']]],
-    'registrazioni' => [['Contestazioni, giustificazioni, provvedimenti', 'Scheda del dipendente, documenti sensibili', 'Ufficio personale', 'Durata del rapporto e 10 anni; ai fini della recidiva valgono 2 anni']],
+        ['Provvedimento', ['Trascorso il termine e valutate le giustificazioni, entro il termine del CCNL, l\'ufficio personale propone il provvedimento proporzionato previsto dal codice disciplinare (o la chiusura senza provvedimento), il legale rappresentante lo approva e lo si comunica per iscritto con l\'avviso del collegio di conciliazione (20 giorni).',
+            'Multa e sospensione restano «da verificare in busta paga» finché l\'ufficio paghe conferma il mese in cui sono state applicate; se il dipendente impugna, la sanzione resta sospesa.']],
+        ['Archiviazione riservata', ['La pratica con richiesta, chat, lettere, ricevute, giustificazioni e cronologia resta nel programma e la vede solo chi ha il permesso; ogni passaggio è registrato con chi e quando.']]],
+    'registrazioni' => [['Pratiche disciplinari (richiesta, lettere, ricevute, giustificazioni, provvedimento, busta paga)', 'Personale → Contestazioni disciplinari', 'Ufficio personale', 'Durata del rapporto e 10 anni; ai fini della recidiva valgono 2 anni'], ['Registro delle contestazioni', 'Personale → Contestazioni disciplinari → Archivio e registro', 'Ufficio personale', 'Permanente']],
     'indicatori' => 'docaz_ind_disciplina'],
 
 'PR-18' => ['titolo' => 'Protezione dei dati personali', 'funzioni' => ['str_dip_sensibili'],
@@ -596,7 +599,10 @@ function docaz_ind_accessi(int $az): array
 }
 function docaz_ind_disciplina(int $az): array
 {
-    return [['Documenti di contestazione e provvedimento negli ultimi 12 mesi', docaz_fmt(docaz_n("SELECT COUNT(*) FROM documenti d JOIN documenti_personale p ON p.documento_id = d.id JOIN str_doc_tipi k ON k.id = p.tipo_id WHERE d.azienda_id = $az AND k.nome LIKE 'Contestazion%' AND d.creato >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 12 MONTH)"))]];
+    if (!tabella_esiste('cd_pratiche')) return [];
+    $w = "FROM cd_pratiche p JOIN cd_richieste r ON r.id = p.richiesta_id WHERE r.azienda_id = $az AND r.data_evento >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)";
+    return [['Contestazioni negli ultimi 12 mesi', docaz_fmt(docaz_n("SELECT COUNT(*) $w AND p.fase NOT IN ('richiesta', 'ritirata')"))], ['Con provvedimento', docaz_fmt(docaz_n("SELECT COUNT(*) $w AND p.sanzione <> ''"))],
+        ['Multe e sospensioni ancora da verificare in busta paga', docaz_fmt(docaz_n("SELECT COUNT(*) FROM cd_pratiche p JOIN cd_richieste r ON r.id = p.richiesta_id WHERE r.azienda_id = $az AND p.fase = 'paghe'"))]];
 }
 function docaz_ind_privacy(int $az): array
 {

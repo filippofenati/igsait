@@ -2,6 +2,42 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v236 — 07/12/2026 — Contestazioni disciplinari e intelligenza artificiale (solo su pulsante)
+
+Nuova voce Personale → Contestazioni disciplinari: la pratica va dalla richiesta al provvedimento e alla verifica in busta paga, secondo l'art. 7 della Legge 300/1970.
+
+- **Richiesta**: la fa il capo cantiere, chi ha il permesso o chi è «responsabile» nell'organigramma aziendale. Contiene data e ora, cantiere o luogo, esposizione precisa del fatto, una o più persone (una pratica per persona, protocollo CD anno/numero-A, -B), testimoni e allegati. Se la prova viene da GPS o telecamere, il programma ricorda le condizioni dell'art. 4.
+- **Chat della pratica** tra ufficio personale, richiedente e direzione: chi scrive avvisa gli altri.
+- **Presa in carico** dell'ufficio personale. Il CCNL è proposto dal contratto in corso alla data del fatto.
+- **Tabella delle infrazioni del CCNL**: si spuntano e vanno nelle «norme violate» della lettera. Accanto, il **riepilogo delle contestazioni precedenti**, con la recidiva limitata agli ultimi 2 anni e i documenti disciplinari già nella scheda del dipendente.
+- **Lettere** (contestazione, provvedimento, chiusura senza provvedimento): partono dai modelli aziendali rivisti in chiave legale, modificabili in «Modelli delle lettere». Il percorso è: bozza → approvazione e firma del legale rappresentante (Amadei; la firma stampata è la sua immagine di firma) → stampa o Word → invio (a mano, raccomandata, PEC, email; WhatsApp solo come anticipo, con link personale e «aperto il…») → ricezione certa (data e modo).
+- **Termini dal CCNL** (scheda «Codici disciplinari dei CCNL»):
+  - giustificazioni (minimo 5 giorni);
+  - primo giorno utile per il provvedimento;
+  - termine ultimo;
+  - 20 giorni per l'impugnazione.
+  Il semaforo mostra la prossima scadenza e un avviso giornaliero va all'ufficio personale. Il programma blocca multe oltre 4 ore e sospensioni oltre 10 giorni, e oltre i massimi del CCNL.
+- **Busta paga**: multe e sospensioni restano «da verificare in busta paga» finché l'ufficio paghe indica il mese; c'è un sollecito dopo 40 giorni.
+- **Registro** stampabile (SA8000) e cronologia di ogni passaggio.
+- **Intelligenza artificiale (Claude Opus 5.5)** lavora solo quando l'utente preme 🤖, in tre punti:
+  - bozza della contestazione;
+  - bozza del provvedimento;
+  - codice disciplinare dal PDF del CCNL.
+  Riceve dati senza nomi: il lavoratore diventa [LAVORATORE], dei testimoni si invia solo il numero e degli esempi solo il corpo. Restituisce la bozza e, a parte, un parere sintetico con fonti e giurisprudenza: le fonti non trovate con la ricerca web sono segnate «da verificare».
+- **Amministrazione → Intelligenza artificiale**:
+  - come funziona («mai usata senza richiesta dell'utente, solo nei punti programmati»);
+  - i punti con interruttore;
+  - chiave API cifrata;
+  - modello;
+  - limite di spesa mensile (50 USD);
+  - spesa per mese e registro di ogni chiamata.
+- **Archivio storico importato**: 117 pratiche (108 dalle cartelle, 9 solo dal registro Excel) e 434 file. Altri 3 file erano già nelle schede del personale e non sono stati duplicati.
+- **Da completare a cura vostra**:
+  - chiave API;
+  - codice disciplinare di ogni CCNL (con il pulsante 🤖 dal PDF; mancano i PDF di Agricoltura TN, VCO, nazionale e Collaboratore);
+  - immagine della firma di Amadei;
+  - ruolo dell'ufficio paghe nella divisione Strade (oggi nessuno ha il ruolo amministrazione nella divisione Strade).
+
 ## v235 — 07/12/2026 — Visite di sicurezza in cantiere (verbale di sopralluogo) collegate alla programmazione
 
 Sostituisce il verbale di sopralluogo su carta/PDF. Funziona dall'app «IGSA lavoro» (1.16.0) e dal gestionale (Sicurezza → Visite in cantiere).
