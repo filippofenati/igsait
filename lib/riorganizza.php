@@ -186,6 +186,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 139) analitica_registrazioni($pdo, $T);   // v219: registrazioni di analitica (testate, righe, mesi chiusi) scritte dai documenti; id delle righe dei documenti stabili
     if ($v < 140) analitica_ribalti($pdo, $T);   // v220: SAL provvisori (via il livello «maturato»), ribalti dei centri sui cantieri (an_quote, testate per mese e tipo, centro d'origine sulle righe), import del costo del personale
     if ($v < 141) notespese_tabelle($pdo, $T);   // v221: note spese (categorie con limiti, righe con foto, posizione e controlli, documento NS, intestatario dipendente)
+    if ($v < 142) alloggi_tabelle($pdo, $T);   // v223: alloggi aziendali e assegnazioni con periodo (via dipendenti.alloggio_id), richieste di pernotto (RPN) e prenotazioni (PRN)
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v222">
+<link rel="stylesheet" href="assets/app.css?v=v223">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -66,7 +66,7 @@
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button><button data-prog="strade" data-view="strcalmezzi">Calendario mezzi e attrezzature</button><button data-prog="strade" data-view="strcostimezzi">Costi mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button><button data-prog="strade" data-view="strstorico">Storico contabilità del committente</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Personale ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="organigr">Organigramma e nomine</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="notespese">Note spese</button><button data-prog="strade" data-view="strcalendario">Calendario formazione e visite</button><button data-prog="strade" data-view="strcorsi">Costi formazione e visite</button><button data-prog="strade" data-view="strformazione">Formazione interna</button>
+      <button data-prog="strade" data-view="strpersonale">Anagrafica dipendenti</button><button data-prog="strade" data-view="organigr">Organigramma e nomine</button><button data-prog="strade" data-view="strferie">Ferie e permessi</button><button data-prog="strade" data-view="notespese">Note spese</button><button data-prog="strade" data-view="stralloggi">Alloggi e pernotti</button><button data-prog="strade" data-view="strcalendario">Calendario formazione e visite</button><button data-prog="strade" data-view="strcorsi">Costi formazione e visite</button><button data-prog="strade" data-view="strformazione">Formazione interna</button>
       <div class="gsep">Presenze</div><button data-prog="strade" data-view="strcontrol">Control room: verifica ore</button><button data-prog="strade" data-view="strpresenze">Rilevazione presenze</button>
       <div class="gsep">Selezione</div><button data-prog="strade" data-view="strselezione">Selezione e assunzioni</button><button data-prog="strade" data-view="strhrmodelli">Modelli di lettere e moduli</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Operativo ▾</button><div class="gmenu">
@@ -489,6 +489,7 @@
   <section class="view" id="v-dbstudio"><div class="page"><div id="dbsBox"></div></div></section>
   <section class="view" id="v-organigr"><div class="page"><div id="orgBox"></div></div><dialog id="orgDlg" style="max-width:760px;width:96vw"></dialog></section>
   <section class="view" id="v-lisforn"><div class="page"><div id="lfBox"></div></div></section>
+  <section class="view" id="v-stralloggi"><div class="page"><div id="algBox"></div></div></section>
   <section class="view" id="v-notespese"><div class="page"><div id="nsgBox"></div></div></section>
   <section class="view" id="v-stranalitica"><div class="page"><div id="anaBox"></div></div></section>
   <section class="view" id="v-strcontrpass"><div class="page"><div id="cpaBox"></div></div></section>
@@ -833,6 +834,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v222"></script>
+<script src="assets/app.js?v=v223"></script>
 </body>
 </html>

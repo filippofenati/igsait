@@ -141,7 +141,7 @@ const USI_RECORD = [
     'str_accordi_quadro' => [['str_attuativi', 'aq_id = ?', 'attuativo', 'attuativi'], ['cantieri_strade', 'aq_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_aq' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
     'str_attuativi' => [['str_odl', 'att_id = ?', 'ODL', 'ODL'], ['cantieri_strade', 'att_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_att' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
     'str_doc_tipi' => [['v_str_dip_doc', 'tipo_id = ?', 'documento di dipendente', 'documenti di dipendenti'], ['str_risorsa_abilitazioni', 'tipo_id = ?', 'abilitazione richiesta da mezzi o attrezzature', 'abilitazioni richieste da mezzi o attrezzature']],
-    'str_alloggi' => [['dipendenti', 'alloggio_id = ?', 'dipendente', 'dipendenti']],
+    'str_alloggi' => [['al_assegnazioni', 'alloggio_id = ?', 'assegnazione', 'assegnazioni']],
     'str_ccnl' => [['v_str_dip_doc', 'ccnl_livello_id IN (SELECT id FROM str_ccnl_livelli WHERE ccnl_id = ?)', 'assunzione', 'assunzioni']],
     'str_tabelle' => [['dipendenti', '? IN (luogo_nascita_id, cittadinanza_id, mansione_id, taglia_scarpe_id, taglia_giubbotto_id, taglia_maglia_id, taglia_pantaloni_id)', 'dipendente', 'dipendenti']],
     'mezzi' => [['v_str_prest_righe', 'mezzo_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['str_prog_risorse', "genere = 'mezzo' AND ref_id = ?", 'squadra programmata', 'squadre programmate'], ['mezzi', 'padre_id = ?', 'attrezzatura montata (gru)', 'attrezzature montate (gru)'], ['str_bt', 'mezzo_id = ?', 'BT', 'BT'], ['documenti_mezzi', 'mezzo_id = ?', 'documento del mezzo', 'documenti del mezzo']],

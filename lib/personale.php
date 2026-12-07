@@ -174,12 +174,14 @@ function str_personale_importa(int $az, array $D, string $chi): array
         $campi = ['codice_project' => $cp, 'cognome' => mb_substr($d['cognome'], 0, 80), 'nome' => mb_substr((string)$d['nome'], 0, 80), 'sesso' => (string)($d['sesso'] ?? ''), 'codice_fiscale' => strtoupper((string)($d['codice_fiscale'] ?? '')),
             'data_nascita' => $d['data_nascita'] ?: null, 'luogo_nascita_id' => $tab('luogo_nascita', (string)($d['luogo_nascita'] ?? '')), 'cittadinanza_id' => $tab('cittadinanza', (string)($d['cittadinanza'] ?? '')),
             'email' => mb_substr((string)($d['email'] ?? ''), 0, 160), 'telefono' => mb_substr((string)($d['telefono'] ?? ''), 0, 40), 'mansione_id' => $tab('mansione', (string)($d['mansione'] ?? '')),
-            'dettagli_mansione' => implode(',', array_filter(array_map(fn($x) => $tab('dettaglio_mansione', $x), (array)($d['dettagli'] ?? [])))), 'alloggio_id' => $allog((string)($d['alloggio'] ?? '')), 'area_id' => $aid,
+            'dettagli_mansione' => implode(',', array_filter(array_map(fn($x) => $tab('dettaglio_mansione', $x), (array)($d['dettagli'] ?? [])))), 'area_id' => $aid,
             'note' => (string)($d['note'] ?? '')];
         if ($id) { dip_scrivi($id, $campi, 'strade', $az, $chi);
             $pdo->prepare("DELETE FROM documenti WHERE id IN (SELECT documento_id FROM documenti_personale WHERE dipendente_id = ? AND origine = 'importato')")->execute([$id]); $n['dipendenti_aggiornati']++; }
         else { $id = dip_scrivi(0, $campi, 'strade', $az, $chi); $n['dipendenti_nuovi']++; }
         if ($aid) $pdo->prepare('INSERT IGNORE INTO str_dip_aree (dipendente_id, area_id) VALUES (?, ?)')->execute([$id, $aid]);
+        if (($al = $allog((string)($d['alloggio'] ?? ''))) && !(int)$pdo->query("SELECT COUNT(*) FROM al_assegnazioni WHERE dipendente_id = $id AND alloggio_id = $al AND dal <= CURDATE() AND (al IS NULL OR al > CURDATE())")->fetchColumn())
+            $pdo->prepare("INSERT INTO al_assegnazioni (alloggio_id, dipendente_id, dal, note, creato_da) VALUES (?, ?, CURDATE(), 'dall\'importazione del personale', ?)")->execute([$al, $id, $chi]);   // v223: alloggio = assegnazione da oggi
         $padri = [];
         foreach ((array)($d['docs'] ?? []) as $x) {
             $tid = $tipi[$x['tipo']] ?? null; if (!$tid) continue;
@@ -209,7 +211,7 @@ const STR_DIP_CAMPI = [
     'codice_fiscale' => ['Codice fiscale', ['codice_fiscale']], 'sesso' => ['Sesso', ['sesso']], 'data_nascita' => ['Data di nascita', ['data_nascita']],
     'luogo_nascita' => ['Comune / stato di nascita', ['luogo_nascita_id']], 'cittadinanza' => ['Cittadinanza / nazionalità', ['cittadinanza_id']],
     'email' => ['Email', ['email']], 'telefono' => ['Telefono', ['telefono']], 'residenza' => ['Indirizzo di residenza', ['indirizzo', 'cap', 'comune', 'provincia']],
-    'alloggio' => ['Alloggio', ['alloggio_id']], 'mansione' => ['Mansione e dettagli', ['mansione_id', 'dettagli_mansione']],
+    'mansione' => ['Mansione e dettagli', ['mansione_id', 'dettagli_mansione']],
     'taglie' => ['Taglie', ['taglia_scarpe_id', 'taglia_giubbotto_id', 'taglia_maglia_id', 'taglia_pantaloni_id']], 'note' => ['Note', ['note']],
 ];
 function str_dip_campi_sensibili(int $az): array

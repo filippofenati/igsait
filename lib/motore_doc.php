@@ -163,7 +163,7 @@ function md_crea(int $az, string $tipoCod, array $h, array $R, string $chi): int
     if (!array_key_exists('causale_id', $h)) { $cc = array_values(array_filter(explode(',', $t['causali']))); $h['causale_id'] = $cc ? (md_causale_cod($az, $cc[0])['id'] ?? null) : null; }
     $c = ['azienda_id' => $az, 'tipo_id' => (int)$t['id'], 'anno' => $anno, 'numero' => md_numero_nuovo($az, (int)$t['id'], $anno), 'data' => $data, 'stato' => $h['stato'] ?? 'bozza'];
     if (($dc = divisione_corrente()) && $dc['codice'] === 'facility' && $az === (int)($_SESSION['azienda'] ?? 0)) $c['divisione_id'] = (int)$dc['id'];   // v217: i documenti del Facility hanno la sua divisione
-    foreach (['causale_id', 'cliente_id', 'fornitore_id', 'orig_tipo', 'orig_id', 'dest_tipo', 'dest_id', 'cantiere_id', 'caposquadra_id', 'squadra_id', 'rda_id', 'area_id', 'riferimento', 'data_rif', 'data_consegna', 'note', 'sal_numero', 'aq_id', 'att_id', 'oggetto', 'data_fine'] as $k) if (array_key_exists($k, $h)) $c[$k] = $h[$k];
+    foreach (['causale_id', 'cliente_id', 'fornitore_id', 'orig_tipo', 'orig_id', 'dest_tipo', 'dest_id', 'cantiere_id', 'caposquadra_id', 'squadra_id', 'rda_id', 'area_id', 'riferimento', 'data_rif', 'data_consegna', 'note', 'sal_numero', 'aq_id', 'att_id', 'oggetto', 'data_fine', 'odl_id', 'evento_id', 'alloggio_id', 'ora_conferma'] as $k) if (array_key_exists($k, $h)) $c[$k] = $h[$k];
     $pdo->prepare('INSERT INTO md_teste (' . implode(', ', array_keys($c)) . ', creato, creato_da, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), ?)')->execute(array_merge(array_values($c), [$chi, $chi]));
     $id = (int)$pdo->lastInsertId(); md_righe_scrivi($id, $R); md_totale($id);
     if ($c['stato'] !== 'bozza') md_conferma($id, $chi, true);
@@ -177,12 +177,12 @@ function md_righe_scrivi(int $id, array $R): void
         an_righe_completa((int)$h['azienda_id'], $h['divisione_id'] === null ? null : (int)$h['divisione_id'], (string)$h['ciclo'], $R, (string)(utente_corrente()['username'] ?? 'sistema'), false);
     // v219: le righe che arrivano con il loro id restano le stesse (id stabili per l'analitica e per la quadratura con Project); le altre si aggiungono, quelle non più presenti si tolgono
     $C = ['ordine', 'articolo_id', 'descrizione', 'um', 'quantita', 'prezzo', 'sconto', 'iva', 'importo', 'cantiere_id', 'origine_riga_id', 'qta_disp', 'note', 'riservata', 'voce_id',
-        'voce_spesa_id', 'centro_costo_id', 'pdc_id', 'data_inizio', 'data_fine', 'frequenza', 'anticipata']; if ($an) array_push($C, 'an_vds_id', 'an_cdc_id');
+        'voce_spesa_id', 'centro_costo_id', 'pdc_id', 'data_inizio', 'data_fine', 'frequenza', 'anticipata']; if ($an) array_push($C, 'an_vds_id', 'an_cdc_id'); static $dp; if ($dp ??= colonna_esiste('md_righe', 'dipendente_id')) $C[] = 'dipendente_id';   // v223: persona della riga (pernotti)
     $esist = array_map('intval', db()->query("SELECT id FROM md_righe WHERE testa_id = $id")->fetchAll(PDO::FETCH_COLUMN));
     $tieni = array_values(array_intersect($esist, array_map(fn($r) => (int)($r['id'] ?? 0), $R)));
     $via = array_diff($esist, $tieni); if ($via) db()->exec("DELETE FROM md_righe WHERE id IN (" . implode(',', $via) . ')');
     $ins = db()->prepare('INSERT INTO md_righe (testa_id, ' . implode(', ', $C) . ') VALUES (?' . str_repeat(', ?', count($C)) . ')');
-    $upd = db()->prepare('UPDATE md_righe SET ' . implode(', ', array_map(fn($c) => "$c = ?", $C)) . ' WHERE id = ?');
+    $upd = db()->prepare('UPDATE md_righe SET ' . implode(', ', array_map(fn($c) => $c === 'dipendente_id' ? 'dipendente_id = IF(? <=> -1, dipendente_id, ?)' : "$c = ?", $C)) . ' WHERE id = ?');   // persona: resta com'è se la riga non la porta (editor generico)
     $usati = [];
     foreach (array_values($R) as $i => $r) {
         $q = (float)$r['quantita']; $p = $r['prezzo'] ?? null; $imp = $p === null ? null : round($q * (float)$p * (1 - (float)($r['sconto'] ?? 0) / 100), 2);
@@ -190,9 +190,9 @@ function md_righe_scrivi(int $id, array $R): void
             $r['cantiere_id'] ?? null, $r['origine_riga_id'] ?? null, $r['qta_disp'] ?? null, mb_substr((string)($r['note'] ?? ''), 0, 255), empty($r['riservata']) ? 0 : 1, $r['voce_id'] ?? null,
             $r['voce_spesa_id'] ?? null, $r['centro_costo_id'] ?? null, $r['pdc_id'] ?? null, $r['data_inizio'] ?? null, $r['data_fine'] ?? null, $r['frequenza'] ?? null, $r['anticipata'] ?? null];
         if ($an) array_push($v, $r['an_vds_id'] ?? null, $r['an_cdc_id'] ?? null);
-        $rid = (int)($r['id'] ?? 0);
-        if ($rid && in_array($rid, $tieni, true) && !isset($usati[$rid])) { $usati[$rid] = 1; $upd->execute(array_merge($v, [$rid])); }
-        else $ins->execute(array_merge([$id], $v));
+        $rid = (int)($r['id'] ?? 0); $dv = array_key_exists('dipendente_id', $r) ? $r['dipendente_id'] : -1;
+        if ($rid && in_array($rid, $tieni, true) && !isset($usati[$rid])) { $usati[$rid] = 1; $upd->execute(array_merge($v, $dp ? [$dv, $dv] : [], [$rid])); }
+        else $ins->execute(array_merge([$id], $v, $dp ? [$dv === -1 ? null : $dv] : []));
     }
 }
 function md_totale(int $id): void { db()->exec("UPDATE md_teste SET totale = (SELECT SUM(importo) FROM md_righe WHERE testa_id = $id) WHERE id = $id"); }

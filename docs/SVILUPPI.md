@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v223 — 07/12/2026 — Alloggi e pernotti (schema 142, app 1.13.0)
+- Nuovo `lib/alloggi.php`: migrazione `alloggi_tabelle` (`str_alloggi` + tipo, contratto_id, comune, provincia, lat, lon, area_id; `fornitori` + lat, lon e tipo «Struttura ricettiva»; `al_assegnazioni` con periodo e `prenotazione_riga_id` a cascata; `dipendenti.alloggio_id` migrato in assegnazioni da CURDATE() e tolto, viste rigenerate; `md_teste` + alloggio_id, odl_id, evento_id, ora_conferma; `md_righe` + dipendente_id; tipi RPN interno e PRN passivo evadibile da RPN; FF evadibile anche da PRN). Funzioni `rpn_salva`, `rpn_decidi`, `rpn_autorizzata` (conferma e notifica a chi ha «alloggi» M), `rpn_json`, `prn_crea` (posti notte per notte, prezzi, Project, analitica con cdc persona), `prn_json`, `al_occupazione`, `al_prenotazione_assegna`, `al_dip_alloggio`, `al_utente_app`, `al_da_autorizzare`, `al_cerca`.
+- `lib/motore_doc.php`: `md_crea` accetta odl_id, evento_id, alloggio_id, ora_conferma; `md_righe_scrivi` scrive `dipendente_id` (se la riga non lo porta, in modifica resta quello che c'era).
+- `lib/flussi.php`: flusso `pernotti` (RPN). `lib/analitica.php`: PRN impegno, competenza = notti.
+- `api.php`: `al_dati`, `al_richiesta`, `al_richiesta_salva`, `al_richiesta_decidi`, `al_richiesta_annulla`, `al_prenota`, `al_prenotazione_annulla`, `al_prenotazioni`, `al_occupazione`, `al_fatture`, `al_fattura`, `al_alloggio_salva`/`elimina`, `al_assegnazioni`, `al_assegnazione_salva`/`elimina`, `al_cerca`; tolto `alloggio_id` da salvataggio ed export del dipendente e la tabella «alloggi» delle tabelle del personale; RPN fuori dall'elenco dei documenti, RPN e PRN non modificabili da `md_salva`/`md_azione`.
+- `lib/app.php`: `app_pernotti`, `app_pernotto_salva`, `app_pernotto_decidi`, `app_al_cerca`; `pernottiDa` in `app_stato`.
+- `lib/core.php`, `lib/funzdiv.php`: funzioni `alloggi` e `app_pernotti`. `lib/personale.php`, `lib/integrita.php`: assegnazioni al posto della colonna.
+- `assets/app.js`, `index.html`, `assets/app.css`: vista `stralloggi` (alg*), rotta `#stralloggi/ID`. `app/app.js` 1.13.0: `perVista`, `perNuovaVista`, `perDocVista`.
+
 ### v222 — 07/12/2026 — Preventivi: righe di offerta e tariffe trascinabili (schema 141)
 - `assets/app.js`: `htmlSezioni` con la colonna della maniglia `.pvdrag`; `eventiSezioni` sposta le righe con gli eventi pointer (mouse e tocco) sul documento e riordina `s.righe`. `assets/app.css`: stile della maniglia e della riga trascinata. VERSIONE_WEB v222.
 
@@ -1518,6 +1527,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v220 | 07/12/2026 | 140 | api.php, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/riorganizza.php |
 | v221 | 07/12/2026 | 141 | api.php, app/app.css, app/app.js, app/index.html, app/sw.js, assets/app.js, index.html, lib/analitica.php, lib/app.php, lib/core.php, lib/funzdiv.php, lib/notespese.php, lib/riorganizza.php |
 | v222 | 07/12/2026 | 141 | assets/app.css, assets/app.js, index.html, lib/core.php |
+| v223 | 07/12/2026 | 142 | api.php, app/app.js, app/index.html, app/sw.js, assets/app.css, assets/app.js, index.html, lib/alloggi.php, lib/analitica.php, lib/app.php, lib/core.php, lib/flussi.php, lib/funzdiv.php, lib/integrita.php, lib/motore_doc.php, lib/personale.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

@@ -2,6 +2,22 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v223 — 07/12/2026 — Alloggi e pernotti, parte 1: richieste, autorizzazione, prenotazioni, assegnazioni, fatture (Strade; app 1.13.0)
+
+- **Nuova pagina Personale → Alloggi e pernotti** (Strade), con le schede Richieste, Nuova richiesta, Prenotazioni, Occupazione alloggi, Fatture da ricevere, Alloggi aziendali, Assegnazioni.
+- **Richiesta di pernotto** (documento RPN): zona, prima notte e partenza, per cosa serve (accordo quadro, attuativo, ODL, cantiere, oppure corso o visita medica del calendario), persone dall'anagrafica (con date diverse per persona se serve), note. La fa il capo cantiere dall'app o dal gestionale; va in autorizzazione alla direzione con un solo passo (flusso «Richieste di pernotto» in Amministrazione → Flussi autorizzativi). Una volta autorizzata, la control room riceve la notifica.
+- **Prenotazione** (documento PRN, solo da una richiesta autorizzata): in hotel o B&B, cioè un fornitore di tipo «Struttura ricettiva» (nuovo tipo di fornitore), con prezzo a notte senza IVA, IVA (10% proposta), codice di prenotazione, ora entro cui gli ospiti confermano la presenza, VdS e CdC di Project, conto e voce dell'analitica; oppure in un alloggio aziendale, con il controllo dei posti notte per notte. Una richiesta si può prenotare in più strutture; la richiesta diventa «prenotata» quando tutte le notti sono coperte. Annullando la prenotazione le persone tornano da prenotare.
+- **Analitica**: il centro di costo è la persona (il cantiere resta come riferimento); la prenotazione è un impegno, la fattura lo rende definitivo.
+- **Fatture da ricevere**: le notti in hotel non ancora fatturate, per hotel e mese; quando arriva la fattura si genera la fattura del fornitore (FF) per hotel e mese, che evade le prenotazioni e passa a Project.
+- **Alloggi aziendali**: tipo (di proprietà o in affitto, con il contratto passivo dell'affitto), indirizzo, comune, provincia, coordinate (serviranno per la conferma serale della presenza), posti letto, area.
+- **Assegnazioni con il periodo** (dal, al; senza fine finché non si chiude), con il controllo che la persona non sia in due alloggi e dei posti. Il vecchio campo «Alloggio» della scheda dipendente non c'è più: gli alloggi attuali sono diventati assegnazioni da oggi (68 in produzione) e la scheda mostra l'alloggio in corso, in sola lettura. Le prenotazioni in un alloggio aziendale creano le loro assegnazioni.
+- **Occupazione alloggi**: per ogni alloggio e notte quante persone ci dormono (e chi, passando il mouse), verde, giallo o rosso rispetto ai posti; sotto, chi è in hotel nel periodo.
+- **App 1.13.0**, pulsante «Pernotti» (di base capo cantiere, titolare, direzione, control room): chiedi un pernotto, le mie richieste con dove è stato prenotato (indirizzo, mappa, telefono, codice), da autorizzare per la direzione (con il numero sul pulsante della home).
+- Richieste e prenotazioni non si cambiano dai Documenti: solo da questa pagina.
+- Permessi: «alloggi» (control room, direzione e titolare modificano; capo cantiere, amministrazione e personale vedono) e, nell'app, «app_pernotti».
+- Prossimo passo (v224): avvisi della prenotazione via WhatsApp (modello da approvare in Meta), email e app al capo cantiere e agli ospiti; conferma della presenza ogni notte con la posizione (hotel entro l'ora indicata, alloggi entro 24 ore, parametro; non serve con le ferie); quadro «dove dorme stanotte»; RdA dall'app con le offerte dei fornitori.
+- Schema 142. Nessun dato cancellato (l'alloggio del dipendente è passato nelle assegnazioni prima di togliere la colonna).
+
 ## v222 — 07/12/2026 — Preventivi del Facility: righe da trascinare
 
 - Nelle tabelle delle sezioni «Offerta» (canone) e «Tariffe» (tariffe extra) del preventivo ogni riga ha una maniglia ⠿ a sinistra: trascinandola (con il mouse o con il dito) la riga si sposta; l'ordine si salva con il preventivo. Vale anche nel modello del preventivo e nelle sezioni dei contratti.

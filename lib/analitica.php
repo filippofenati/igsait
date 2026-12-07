@@ -206,7 +206,7 @@ function an_vds_elenco(): array
  * Merce a magazzino: l'acquisto non è un costo; il costo nasce allo scarico al cantiere (o vendita), al costo medio ponderato.
  */
 const AN_LIVELLI = ['impegno' => 'Impegnato', 'provvisorio' => 'Provvisorio', 'definitivo' => 'Definitivo'];
-const AN_DOC_LIVELLO = ['OF' => 'impegno', 'DF' => 'provvisorio', 'RP' => 'provvisorio', 'FF' => 'definitivo', 'OC' => 'impegno', 'CON' => 'provvisorio', 'DDT' => 'provvisorio', 'SAL' => 'provvisorio', 'FT' => 'definitivo', 'NS' => 'definitivo'];
+const AN_DOC_LIVELLO = ['OF' => 'impegno', 'DF' => 'provvisorio', 'RP' => 'provvisorio', 'FF' => 'definitivo', 'OC' => 'impegno', 'CON' => 'provvisorio', 'DDT' => 'provvisorio', 'SAL' => 'provvisorio', 'FT' => 'definitivo', 'NS' => 'definitivo', 'PRN' => 'impegno'];
 const AN_STATI_DOC = ['confermato', 'parziale', 'evaso', 'chiuso'];
 
 /** v219 (schema 139): testate, righe e mesi chiusi dell'analitica; prima scrittura dai documenti già confermati. */
@@ -275,6 +275,7 @@ function an_riga_stock(array $r, array $h, int $prof = 0): bool
 /** Periodo di competenza della riga: il suo periodo; per la Contabilità il giorno del lavoro; per ordini la consegna; altrimenti risale ai documenti di origine non d'impegno (es. fattura → DDT). */
 function an_riga_periodo(array $r, array $h, int $prof = 0): array
 {
+    if (!empty($r['data_inizio']) && $h['tc'] === 'PRN') return [$r['data_inizio'], date('Y-m-d', strtotime(($r['data_fine'] ?: $r['data_inizio']) . ' -1 day')) ?: $r['data_inizio']];   // v223: le notti (la partenza non conta)
     if (!empty($r['data_inizio'])) return [$r['data_inizio'], $r['data_fine'] ?: $r['data_inizio']];
     if ($h['tc'] === 'CON' && ($d = db()->query('SELECT data FROM str_contabilita WHERE md_riga_id = ' . (int)$r['id'] . ' LIMIT 1')->fetchColumn())) return [$d, $d];
     if (in_array($h['tc'], ['OF', 'OC'], true)) { $d = $h['data_consegna'] ?: $h['data']; return [$d, $d]; }

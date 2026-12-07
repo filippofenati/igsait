@@ -895,3 +895,5 @@ tr.anr2 td{padding-top:0;background:#f7f9fb}
 .pvrighe td.pvdrag{cursor:grab;touch-action:none;user-select:none;color:#7a8c99;font-size:18px;width:22px;text-align:center}
 .pvrighe tr.pvdragging{opacity:.65;background:#e8f1f7}
 .pvrighe tr.pvdragging td.pvdrag{cursor:grabbing}
+/* v223 alloggi e pernotti: risultati delle ricerche */
+.algcr{display:block;margin-top:4px;max-width:560px}.algcr .btn{margin:2px 2px 0 0}.algocc td,.algocc th{padding:4px 5px}

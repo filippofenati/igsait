@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1778,6 +1778,155 @@ case 'an_movimenti_righe':
             'sconto' => $r['rs'] === null ? null : (float)$r['rs'], 'importo' => $r['ri'] === null ? null : (float)$r['ri'], 'evasa' => (float)$r['re'], 'dal' => $r['rdi'], 'al' => $r['rdf']] : null], $st->fetchAll())]);
 
 /* ---------- v221: note spese (Personale → Note spese): verifica, approvazione, fatture dei fornitori, rimborso in busta, categorie ---------- */
+/* ---------- v223: Personale → Alloggi e pernotti (Strade): richieste, autorizzazione, prenotazioni, occupazione, assegnazioni, alloggi, fatture ---------- */
+case 'al_dati':
+    $u = str_richiedi('alloggi', 'L'); $az = AZ(); $t = rpn_tipo($az); $F = rpn_flusso($az);
+    $W = "h.tipo_id = {$t['id']} AND h.azienda_id = $az"; $sf = (string)($_GET['stato'] ?? 'aperte');
+    if ($sf === 'da_autorizzare') $W .= " AND h.stato = 'in_autorizzazione'"; elseif ($sf === 'da_prenotare') $W .= " AND h.stato IN ('confermato', 'parziale')"; elseif ($sf === 'prenotate') $W .= " AND h.stato = 'evaso'";
+    elseif ($sf === 'aperte') $W .= " AND h.stato IN ('bozza', 'in_autorizzazione', 'confermato', 'parziale', 'rifiutato')"; else $W .= " AND h.stato <> 'annullato'";
+    $P = []; if (($q = trim((string)($_GET['q'] ?? ''))) !== '') { $W .= " AND (h.oggetto LIKE ? OR EXISTS (SELECT 1 FROM md_righe r WHERE r.testa_id = h.id AND r.descrizione LIKE ?))"; array_push($P, "%$q%", "%$q%"); }
+    $st = db()->prepare("SELECT h.*, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) np, (SELECT GROUP_CONCAT(r.descrizione ORDER BY r.ordine SEPARATOR ', ') FROM md_righe r WHERE r.testa_id = h.id) nomi,
+        (SELECT utente FROM md_approvazioni a WHERE a.testa_id = h.id AND a.azione = 'proponi' ORDER BY a.id DESC LIMIT 1) prop FROM md_teste h WHERE $W ORDER BY h.data DESC, h.id DESC LIMIT 300"); $st->execute($P);
+    $R = $st->fetchAll();
+    $tf = al_tipo_fornitore(); $oggi = al_occupazione($az, pr_oggi(), date('Y-m-d', strtotime(pr_oggi() . ' +1 day')));
+    json_out(['richieste' => array_map(fn($h) => ['id' => (int)$h['id'], 'numero' => 'RPN ' . $h['anno'] . '/' . $h['numero'], 'stato' => $h['stato'], 'zona' => $h['oggetto'], 'dal' => $h['data'], 'al' => $h['data_fine'], 'persone' => (int)$h['np'],
+            'nomi' => $h['nomi'] ?? '', 'motivo' => al_motivo_txt($h), 'propostaDa' => $h['prop'] ?? $h['creato_da'], 'puoDecidere' => flusso_doc_puo_decidere($u, $h, $F, null) ? 1 : 0], $R),
+        'alloggi' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome'], 'tipo' => $a['tipo'], 'contrattoId' => (int)($a['contratto_id'] ?? 0), 'contratto' => $a['cn'] ?? '', 'indirizzo' => $a['indirizzo'], 'comune' => $a['comune'], 'provincia' => $a['provincia'],
+            'lat' => $a['lat'] === null ? null : (float)$a['lat'], 'lon' => $a['lon'] === null ? null : (float)$a['lon'], 'posti' => $a['posti'] === null ? null : (int)$a['posti'], 'areaId' => (int)($a['area_id'] ?? 0), 'note' => $a['note'] ?? '', 'attivo' => (int)$a['attivo'],
+            'occupatiOggi' => count($oggi[(int)$a['id']]['notti'][pr_oggi()] ?? [])], db()->query("SELECT a.*, (SELECT CONCAT('CP ', x.anno, '/', x.numero, ' · ', LEFT(x.oggetto, 60)) FROM md_teste x WHERE x.id = a.contratto_id) cn FROM str_alloggi a WHERE a.azienda_id = $az ORDER BY a.attivo DESC, a.nome")->fetchAll()),
+        'strutture' => array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'indirizzo' => trim($f['indirizzo'] . ' ' . $f['citta']), 'telefono' => $f['telefono'], 'lat' => $f['lat'] === null ? null : (float)$f['lat'], 'lon' => $f['lon'] === null ? null : (float)$f['lon']],
+            $tf ? db()->query("SELECT * FROM fornitori WHERE azienda_id = $az AND attivo = 1 AND FIND_IN_SET($tf, tipi) ORDER BY ragione_sociale")->fetchAll() : []),
+        'contratti' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => 'CP ' . $c['anno'] . '/' . $c['numero'] . ' · ' . $c['fn'] . ' · ' . mb_substr((string)$c['oggetto'], 0, 60)],
+            db()->query("SELECT h.id, h.anno, h.numero, h.oggetto, f.ragione_sociale fn FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN fornitori f ON f.id = h.fornitore_id WHERE h.azienda_id = $az AND t.codice = 'CP' AND h.stato <> 'annullato' ORDER BY h.anno DESC, h.numero DESC")->fetchAll()),
+        'aree' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query('SELECT id, nome FROM aree WHERE divisione_id = ' . (int)divisione_di($az, 'strade') . ' AND attivo = 1 ORDER BY nome')->fetchAll()),
+        'vdsProject' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' ' . $x['descrizione']], db()->query("SELECT id, codice, descrizione FROM voci_spesa WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll()),
+        'cdcProject' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' ' . $x['descrizione']], db()->query("SELECT id, codice, descrizione FROM centri_costo WHERE azienda_id = $az AND attivo = 1 ORDER BY codice LIMIT 5000")->fetchAll()),
+        'pdc' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['codice'] . ' ' . $x['descrizione']], db()->query("SELECT id, codice, descrizione FROM pdc WHERE azienda_id = $az AND attivo = 1 ORDER BY codice LIMIT 3000")->fetchAll()),
+        'anVds' => an_vds_elenco(), 'anVdsAlberghi' => (int)db()->query("SELECT id FROM an_vds WHERE divisione_id = " . (int)an_div() . " AND nome = 'Alberghi' LIMIT 1")->fetchColumn(),
+        'tipiAlloggio' => AL_TIPI, 'stati' => MD_STATI, 'puoProporre' => flusso_doc_puo_proporre($u, $F) ? 1 : 0, 'modifica' => puo($u, 'alloggi', 'M') ? 1 : 0, 'tipoStruttura' => $tf]);
+
+case 'al_richiesta':
+    $u = str_richiedi('alloggi', 'L'); $az = AZ(); $t = rpn_tipo($az); $id = (int)($_GET['id'] ?? 0);
+    if (!db()->query("SELECT 1 FROM md_teste WHERE id = $id AND tipo_id = {$t['id']} AND azienda_id = $az")->fetchColumn()) errore('Richiesta non trovata.', 404);
+    json_out(['richiesta' => rpn_json($id, $u)]);
+
+case 'al_richiesta_salva':
+    $u = str_richiedi('alloggi', 'L'); $pdo = db(); $pdo->beginTransaction(); $r = rpn_salva(AZ(), $u, input()); $pdo->commit(); registra('al_richiesta', (string)$r['id']); json_out(['ok' => true] + $r);
+
+case 'al_richiesta_decidi':
+    $u = str_richiedi('alloggi', 'L'); $in = input(); $pdo = db(); $pdo->beginTransaction(); $st = rpn_decidi(AZ(), $u, (int)($in['id'] ?? 0), (string)($in['azione'] ?? ''), testo($in['nota'] ?? '', 1000, false, 'Nota')); $pdo->commit();
+    registra('al_richiesta_' . ($in['azione'] ?? ''), (string)($in['id'] ?? '')); json_out(['ok' => true, 'stato' => $st]);
+
+case 'al_richiesta_annulla':
+    $u = str_richiedi('alloggi', 'L'); $az = AZ(); $t = rpn_tipo($az); $id = (int)(input()['id'] ?? 0);
+    $h = db()->query("SELECT * FROM md_teste WHERE id = $id AND tipo_id = {$t['id']} AND azienda_id = $az")->fetch() ?: errore('Richiesta non trovata.', 404);
+    if (!puo($u, 'alloggi', 'M') && $h['creato_da'] !== $u['username']) errore('Annulla la richiesta chi l\'ha fatta o la control room.', 403);
+    if ((int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = $id AND x.stato <> 'annullato'")->fetchColumn()) errore('Ci sono prenotazioni: annullale prima.');
+    db()->prepare("UPDATE md_teste SET stato = 'annullato', passo_aut = NULL, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$u['username'], $id]); registra('al_richiesta_annulla', (string)$id); json_out(['ok' => true]);
+
+case 'al_prenota':
+    $u = str_richiedi('alloggi', 'M'); $pdo = db(); $pdo->beginTransaction(); $id = prn_crea(AZ(), $u, input()); $pdo->commit(); $x = prn_json($id);
+    registra('al_prenota', $x['numero'] . ' ' . $x['struttura']); json_out(['ok' => true, 'prenotazione' => $x]);
+
+case 'al_prenotazione_annulla':
+    $u = str_richiedi('alloggi', 'M'); $az = AZ(); $t = prn_tipo($az); $id = (int)(input()['id'] ?? 0);
+    if (!db()->query("SELECT 1 FROM md_teste WHERE id = $id AND tipo_id = {$t['id']} AND azienda_id = $az AND stato <> 'annullato'")->fetchColumn()) errore('Prenotazione non trovata.', 404);
+    $pdo = db(); $pdo->beginTransaction(); md_annulla($id, $u['username']); al_prenotazione_assegna($id, $u['username']); $pdo->commit(); registra('al_prenotazione_annulla', (string)$id); json_out(['ok' => true]);
+
+case 'al_prenotazioni':
+    // prenotazioni (hotel e alloggi aziendali) con notti nel periodo
+    $u = str_richiedi('alloggi', 'L'); $az = AZ(); $t = prn_tipo($az); $dal = data_iso($_GET['dal'] ?? '', 'dal') ?: date('Y-m-d', strtotime(pr_oggi() . ' -7 days')); $al = data_iso($_GET['al'] ?? '', 'al') ?: date('Y-m-d', strtotime("$dal +60 days"));
+    $st = db()->prepare("SELECT DISTINCT h.id FROM md_teste h JOIN md_righe r ON r.testa_id = h.id WHERE h.tipo_id = ? AND h.azienda_id = ? AND h.stato <> 'annullato' AND r.data_inizio < ? AND r.data_fine > ? ORDER BY h.id DESC LIMIT 300");
+    $st->execute([$t['id'], $az, $al, $dal]); json_out(['dal' => $dal, 'al' => $al, 'prenotazioni' => array_map('prn_json', array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)))]);
+
+case 'al_occupazione':
+    // posti degli alloggi aziendali notte per notte, con chi c'è; prenotazioni negli hotel nello stesso periodo
+    $u = str_richiedi('alloggi', 'L'); $az = AZ(); $dal = data_iso($_GET['dal'] ?? '', 'dal') ?: pr_oggi(); $al = data_iso($_GET['al'] ?? '', 'al') ?: date('Y-m-d', strtotime("$dal +14 days"));
+    if ($al <= $dal || (new DateTime($dal))->diff(new DateTime($al))->days > 92) errore('Periodo non valido (al massimo 3 mesi).');
+    $O = al_occupazione($az, $dal, $al); $N = db()->query("SELECT id, CONCAT(cognome, ' ', nome) FROM dipendenti WHERE azienda_id = $az")->fetchAll(PDO::FETCH_KEY_PAIR); $t = prn_tipo($az);
+    $st = db()->prepare("SELECT r.descrizione, r.data_inizio, r.data_fine, h.id, h.anno, h.numero, f.ragione_sociale FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN fornitori f ON f.id = h.fornitore_id
+        WHERE h.tipo_id = ? AND h.stato <> 'annullato' AND r.data_inizio < ? AND r.data_fine > ? ORDER BY f.ragione_sociale, r.data_inizio"); $st->execute([$t['id'], $al, $dal]);
+    json_out(['dal' => $dal, 'al' => $al, 'alloggi' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome'], 'posti' => $a['posti'] === null ? null : (int)$a['posti'],
+            'notti' => array_map(fn($L) => array_map(fn($x) => $N[$x] ?? '', $L), $O[(int)$a['id']]['notti'] ?? [])], db()->query("SELECT * FROM str_alloggi WHERE azienda_id = $az AND attivo = 1 ORDER BY nome")->fetchAll()),
+        'hotel' => array_map(fn($r) => ['struttura' => $r['ragione_sociale'], 'nome' => $r['descrizione'], 'dal' => $r['data_inizio'], 'al' => $r['data_fine'], 'prenotazioneId' => (int)$r['id'], 'numero' => 'PRN ' . $r['anno'] . '/' . $r['numero']], $st->fetchAll())]);
+
+case 'al_fatture':
+    // notti negli hotel da fatturare, per fornitore e mese di arrivo
+    $u = str_richiedi('alloggi', 'L'); $az = AZ(); $t = prn_tipo($az); $m = preg_match('/^\d{4}-\d{2}$/', (string)($_GET['mese'] ?? '')) ? $_GET['mese'] : gmdate('Y-m');
+    $st = db()->prepare("SELECT r.*, h.anno, h.numero, h.riferimento, f.id fid, f.ragione_sociale fn FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN fornitori f ON f.id = h.fornitore_id
+        WHERE h.tipo_id = ? AND h.stato IN ('confermato', 'parziale') AND r.qta_evasa < r.quantita AND r.chiusa = 0 AND DATE_FORMAT(r.data_inizio, '%Y-%m') = ? ORDER BY f.ragione_sociale, r.data_inizio"); $st->execute([$t['id'], $m]);
+    $G = []; foreach ($st as $r) { $f = (int)$r['fid']; $G[$f] ??= ['fornitoreId' => $f, 'fornitore' => $r['fn'], 'righe' => []];
+        $G[$f]['righe'][] = ['id' => (int)$r['id'], 'prenotazione' => 'PRN ' . $r['anno'] . '/' . $r['numero'] . ($r['riferimento'] ? ' (' . $r['riferimento'] . ')' : ''), 'nome' => $r['descrizione'], 'dal' => $r['data_inizio'], 'al' => $r['data_fine'],
+            'notti' => (float)$r['quantita'] - (float)$r['qta_evasa'], 'prezzo' => (float)$r['prezzo'], 'iva' => (float)$r['iva'], 'importo' => round(((float)$r['quantita'] - (float)$r['qta_evasa']) * (float)$r['prezzo'], 2)]; }
+    json_out(['mese' => $m, 'fornitori' => array_values($G), 'modifica' => puo($u, 'alloggi', 'M') || puo($u, 'contratti_passivi', 'M') ? 1 : 0]);
+
+case 'al_fattura':
+    // fattura del fornitore (FF) per un hotel e un mese: evade le notti delle prenotazioni; passa a Project
+    $u = str_richiedi(); if (!puo($u, 'alloggi', 'M') && !puo($u, 'contratti_passivi', 'M')) errore('Non hai i permessi.', 403);
+    $in = input(); $az = AZ(); $t = prn_tipo($az); $for = (int)($in['fornitoreId'] ?? 0); della_azienda('fornitori', $for, 'Fornitore');
+    $m = preg_match('/^\d{4}-\d{2}$/', (string)($in['mese'] ?? '')) ? $in['mese'] : errore('Mese non valido.'); $num = testo($in['numero'] ?? '', 80, true, 'Numero della fattura'); $dt = data_iso($in['data'] ?? '', 'data della fattura') ?: errore('Indica la data della fattura.');
+    $ids = array_map('intval', (array)($in['righe'] ?? []));
+    $st = db()->prepare("SELECT r.* FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE h.tipo_id = ? AND h.fornitore_id = ? AND h.stato IN ('confermato', 'parziale') AND r.qta_evasa < r.quantita AND r.chiusa = 0 AND DATE_FORMAT(r.data_inizio, '%Y-%m') = ? ORDER BY r.data_inizio");
+    $st->execute([$t['id'], $for, $m]); $R = [];
+    foreach ($st as $r) { if ($ids && !in_array((int)$r['id'], $ids, true)) continue;
+        $R[] = ['descrizione' => 'Pernottamento ' . $r['descrizione'], 'um' => 'notti', 'quantita' => round((float)$r['quantita'] - (float)$r['qta_evasa'], 3), 'prezzo' => (float)$r['prezzo'], 'iva' => $r['iva'], 'origine_riga_id' => (int)$r['id'],
+            'dipendente_id' => $r['dipendente_id'], 'cantiere_id' => $r['cantiere_id'], 'voce_spesa_id' => $r['voce_spesa_id'], 'centro_costo_id' => $r['centro_costo_id'], 'pdc_id' => $r['pdc_id'], 'an_vds_id' => $r['an_vds_id'], 'an_cdc_id' => $r['an_cdc_id'],
+            'data_inizio' => $r['data_inizio'], 'data_fine' => date('Y-m-d', strtotime($r['data_fine'] . ' -1 day'))]; }
+    if (!$R) errore('Non ci sono notti da fatturare per questo hotel nel mese.');
+    $pdo = db(); $pdo->beginTransaction(); $ff = md_crea($az, 'FF', ['data' => $dt, 'fornitore_id' => $for, 'riferimento' => $num, 'data_rif' => $dt, 'stato' => 'confermato', 'note' => 'Pernottamenti di ' . $m], $R, $u['username']); $pdo->commit();
+    $x = db()->query("SELECT anno, numero FROM md_teste WHERE id = $ff")->fetch(); registra('al_fattura', "FF {$x['anno']}/{$x['numero']}"); json_out(['ok' => true, 'id' => $ff, 'numero' => "FF {$x['anno']}/{$x['numero']}"]);
+
+case 'al_alloggio_salva':
+    $u = str_richiedi('alloggi', 'M'); $az = AZ(); $in = input(); $id = (int)($in['id'] ?? 0); if ($id) della_azienda('str_alloggi', $id, 'Alloggio');
+    $tp = (string)($in['tipo'] ?? 'proprieta'); if (!isset(AL_TIPI[$tp])) errore('Tipo non valido.');
+    $ctr = (int)($in['contrattoId'] ?? 0) ?: null; if ($ctr && !db()->query("SELECT 1 FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $ctr AND h.azienda_id = $az AND t.codice = 'CP'")->fetchColumn()) errore('Contratto non valido.');
+    if ($tp === 'proprieta') $ctr = null; $area = (int)($in['areaId'] ?? 0) ?: null;
+    $c = ['nome' => testo($in['nome'] ?? '', 100, true, 'Nome'), 'tipo' => $tp, 'contratto_id' => $ctr, 'indirizzo' => testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'), 'comune' => testo($in['comune'] ?? '', 100, false, 'Comune'),
+        'provincia' => mb_strtoupper(testo($in['provincia'] ?? '', 2, false, 'Provincia')), 'lat' => app_num($in['lat'] ?? null), 'lon' => app_num($in['lon'] ?? null), 'posti' => ($p = (int)($in['posti'] ?? 0)) > 0 ? $p : null, 'area_id' => $area,
+        'note' => testo($in['note'] ?? '', 4000, false, 'Note'), 'attivo' => empty($in['attivo']) ? 0 : 1];
+    if (($c['lat'] === null) !== ($c['lon'] === null) || ($c['lat'] !== null && (abs($c['lat']) > 90 || abs($c['lon']) > 180))) errore('Coordinate non valide.');
+    $st = db()->prepare('SELECT 1 FROM str_alloggi WHERE azienda_id = ? AND nome = ? AND id <> ?'); $st->execute([$az, $c['nome'], $id]); if ($st->fetchColumn()) errore('C\'è già un alloggio con questo nome.');
+    if ($id) db()->prepare('UPDATE str_alloggi SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($c))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($c), [$u['username'], $id]));
+    else { db()->prepare('INSERT INTO str_alloggi (' . implode(', ', array_keys($c)) . ', azienda_id, aggiornato, aggiornato_da, creato_da) VALUES (' . str_repeat('?, ', count($c)) . '?, UTC_TIMESTAMP(), ?, ?)')->execute(array_merge(array_values($c), [$az, $u['username'], $u['username']])); $id = (int)db()->lastInsertId(); }
+    registra('al_alloggio_salva', $c['nome']); json_out(['ok' => true, 'id' => $id]);
+
+case 'al_alloggio_elimina':
+    $u = str_richiedi('alloggi', 'M'); $id = (int)(input()['id'] ?? 0); della_azienda('str_alloggi', $id, 'Alloggio');
+    verifica_eliminabile('str_alloggi', $id, 'l\'alloggio', 'disattivalo invece di eliminarlo');
+    if ((int)db()->query("SELECT COUNT(*) FROM md_teste WHERE alloggio_id = $id")->fetchColumn()) errore('L\'alloggio è in alcune prenotazioni: disattivalo invece di eliminarlo.');
+    db()->exec("DELETE FROM str_alloggi WHERE id = $id"); registra('al_alloggio_elimina', (string)$id); json_out(['ok' => true]);
+
+case 'al_assegnazioni':
+    $u = str_richiedi('alloggi', 'L'); $az = AZ(); $all = (int)($_GET['alloggio'] ?? 0); $tutte = !empty($_GET['tutte']);
+    $W = "a.azienda_id = $az" . ($all ? " AND s.alloggio_id = $all" : '') . ($tutte ? '' : ' AND (s.al IS NULL OR s.al > CURDATE())');
+    json_out(['assegnazioni' => array_map(fn($s) => ['id' => (int)$s['id'], 'alloggioId' => (int)$s['alloggio_id'], 'alloggio' => $s['an'], 'dipendenteId' => (int)$s['dipendente_id'], 'dipendente' => $s['dn'], 'dal' => $s['dal'], 'al' => $s['al'],
+        'note' => $s['note'], 'prenotazione' => $s['prenotazione_riga_id'] ? 1 : 0], db()->query("SELECT s.*, a.nome an, CONCAT(d.cognome, ' ', d.nome) dn FROM al_assegnazioni s JOIN str_alloggi a ON a.id = s.alloggio_id JOIN dipendenti d ON d.id = s.dipendente_id WHERE $W ORDER BY a.nome, s.dal, dn")->fetchAll())]);
+
+case 'al_assegnazione_salva':
+    // chi dorme in un alloggio aziendale e per quale periodo (partenza vuota = senza fine); controllo dei posti notte per notte
+    $u = str_richiedi('alloggi', 'M'); $az = AZ(); $in = input(); $id = (int)($in['id'] ?? 0);
+    if ($id && db()->query("SELECT prenotazione_riga_id FROM al_assegnazioni WHERE id = $id")->fetchColumn()) errore('Questa assegnazione nasce da una prenotazione: cambia la prenotazione.');
+    $all = (int)($in['alloggioId'] ?? 0); $a = db()->query("SELECT * FROM str_alloggi WHERE id = $all AND azienda_id = $az")->fetch() ?: errore('Scegli l\'alloggio.');
+    $dip = (int)($in['dipendenteId'] ?? 0); della_azienda('dipendenti', $dip, 'Persona'); $dal = data_iso($in['dal'] ?? '', 'dal') ?: errore('Indica da quando.'); $al = data_iso($in['al'] ?? '', 'al'); if ($al !== null && $al <= $dal) errore('La fine deve essere dopo l\'inizio.');
+    $st = db()->prepare('SELECT a.nome FROM al_assegnazioni s JOIN str_alloggi a ON a.id = s.alloggio_id WHERE s.dipendente_id = ? AND s.id <> ? AND s.dal < ? AND (s.al IS NULL OR s.al > ?) LIMIT 1');
+    $st->execute([$dip, $id, $al ?? '9999-12-31', $dal]); if ($x = $st->fetchColumn()) errore("Nello stesso periodo la persona è già assegnata a «{$x}».");
+    if ($a['posti'] !== null) { $fino = $al ?? date('Y-m-d', strtotime("$dal +92 days")); $O = al_occupazione($az, $dal, $fino)[$all]['notti'] ?? [];
+        foreach ($O as $k => $L) { $n = count(array_filter($L, fn($x) => $x !== $dip)) + 1; if ($n > (int)$a['posti']) errore("{$a['nome']}: la notte del " . date('d/m', strtotime($k)) . " i posti (" . (int)$a['posti'] . ') sono già tutti occupati.'); } }
+    $v = [$all, $dip, $dal, $al, testo($in['note'] ?? '', 255, false, 'Note')];
+    if ($id) db()->prepare('UPDATE al_assegnazioni SET alloggio_id = ?, dipendente_id = ?, dal = ?, al = ?, note = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($v, [$u['username'], $id]));
+    else { db()->prepare('INSERT INTO al_assegnazioni (alloggio_id, dipendente_id, dal, al, note, creato_da) VALUES (?, ?, ?, ?, ?, ?)')->execute(array_merge($v, [$u['username']])); $id = (int)db()->lastInsertId(); }
+    registra('al_assegnazione', "$id"); json_out(['ok' => true, 'id' => $id]);
+
+case 'al_assegnazione_elimina':
+    $u = str_richiedi('alloggi', 'M'); $id = (int)(input()['id'] ?? 0);
+    $s = db()->query("SELECT s.* FROM al_assegnazioni s JOIN str_alloggi a ON a.id = s.alloggio_id WHERE s.id = $id AND a.azienda_id = " . AZ())->fetch() ?: errore('Assegnazione non trovata.', 404);
+    if ($s['prenotazione_riga_id']) errore('Questa assegnazione nasce da una prenotazione: annulla la prenotazione.');
+    db()->exec("DELETE FROM al_assegnazioni WHERE id = $id"); registra('al_assegnazione_elimina', (string)$id); json_out(['ok' => true]);
+
+case 'al_cerca':
+    // persone, accordi quadro, attuativi, ODL, cantieri, eventi del calendario (corsi, visite) e strutture per i campi di ricerca
+    $u = str_richiedi(); $az = AZ(); json_out(['risultati' => al_cerca($az, (string)($_GET['cosa'] ?? ''), trim((string)($_GET['q'] ?? '')))]);
+
 case 'ns_dati':
     $u = richiedi_perm('note_spese', 'L'); $az = AZ(); $div = ns_div(); $t = ns_tipo($az); ns_categorie_base($az, $div, $u['username']);
     $W = "h.tipo_id = {$t['id']} AND h.divisione_id = $div AND h.stato <> 'annullato'"; $P = [];
@@ -5448,12 +5597,11 @@ case 'str_dip_salva':
     $aree = array_values(array_unique(array_filter(array_map(fn($a) => area_della_divisione($a, $div), (array)($in['aree'] ?? [])))));
     $area = area_della_divisione($in['areaId'] ?? 0, $div); if ($area && !in_array($area, $aree, true)) $aree[] = $area;
     if ($u['ruolo'] !== 'admin' && $u['area_id'] !== null && !in_array((int)$u['area_id'], $aree, true)) errore('Il dipendente deve avere anche la tua area.');
-    $al = (int)($in['alloggioId'] ?? 0) ?: null; if ($al) della_azienda('str_alloggi', $al, 'Alloggio');
     $det = implode(',', array_filter(array_map(fn($x) => (int)$x, (array)($in['dettagli'] ?? []))));
     $c = ['codice_project' => testo($in['codiceProject'] ?? '', 20, false, 'Codice Project') ?: null, 'cognome' => maiusc_nome(testo($in['cognome'] ?? '', 80, true, 'Cognome')), 'nome' => maiusc_nome(testo($in['nome'] ?? '', 80, true, 'Nome')),
         'sesso' => in_array($in['sesso'] ?? '', ['M', 'F'], true) ? $in['sesso'] : '', 'codice_fiscale' => $cf, 'data_nascita' => data_iso($in['dataNascita'] ?? '', 'data di nascita'),
         'luogo_nascita_id' => $t('luogoNascitaId', 'luogo_nascita'), 'cittadinanza_id' => $t('cittadinanzaId', 'cittadinanza'), 'email' => strtolower(testo($in['email'] ?? '', 160, false, 'Email')), 'telefono' => testo($in['telefono'] ?? '', 40, false, 'Telefono'),
-        'mansione_id' => $t('mansioneId', 'mansione'), 'dettagli_mansione' => $det, 'alloggio_id' => $al, 'area_id' => $area,
+        'mansione_id' => $t('mansioneId', 'mansione'), 'dettagli_mansione' => $det, 'area_id' => $area,
         'taglia_scarpe_id' => $t('tagliaScarpeId', 'taglia_scarpe'), 'taglia_giubbotto_id' => $t('tagliaGiubbottoId', 'taglia_giubbotto'), 'taglia_maglia_id' => $t('tagliaMagliaId', 'taglia_maglia'), 'taglia_pantaloni_id' => $t('tagliaPantaloniId', 'taglia_pantaloni'),
         'stato' => isset(STR_DIP_STATI[$in['stato'] ?? '']) ? $in['stato'] : 'in_forza', 'note' => testo($in['note'] ?? '', 4000, false, 'Note'),
         'timbra_fisso' => empty($in['timbraFisso']) ? 0 : 1, 'timbra_luogo' => testo($in['timbraLuogo'] ?? '', 150, false, 'Luogo di timbratura'),
@@ -6247,7 +6395,7 @@ case 'mag_giacenze':
 case 'md_dati':
     $u = md_accesso(); $az = AZ(); $fac = md_fac(); if ($fac) md_fac_tipi($az); else md_inizializza($az, $u['username']);   // v217: anche nel Facility (ciclo passivo e fatture)
     $tf = $fac ? " AND t.codice IN ('" . implode("', '", MD_TIPI_FACILITY) . "')" : '';
-    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id AND h.stato IN ('confermato', 'parziale')) aperti, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id) tot FROM md_tipi t WHERE t.azienda_id = $az AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP', 'NS')$tf ORDER BY t.ordine, t.id")->fetchAll();
+    $tipi = db()->query("SELECT t.*, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id AND h.stato IN ('confermato', 'parziale')) aperti, (SELECT COUNT(*) FROM md_teste h WHERE h.tipo_id = t.id) tot FROM md_tipi t WHERE t.azienda_id = $az AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP', 'NS', 'RPN')$tf ORDER BY t.ordine, t.id")->fetchAll();
     $w = "h.azienda_id = $az AND " . md_div_sql('h') . $tf; $p = [];
     if (!empty($_GET['tipo'])) { $w .= ' AND t.codice = ?'; $p[] = (string)$_GET['tipo']; }
     if (!empty($_GET['ciclo'])) { $w .= ' AND t.ciclo = ?'; $p[] = (string)$_GET['ciclo']; }
@@ -6257,7 +6405,7 @@ case 'md_dati':
     $st = db()->prepare("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, cl.ragione_sociale cli, f.ragione_sociale forn, COALESCE(NULLIF(k.codice, ''), k.descrizione) kc, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = h.id) nr, (SELECT codice FROM str_accordi_quadro WHERE id = h.aq_id) aqc, (SELECT codice FROM str_attuativi WHERE id = h.att_id) attc,
         CASE h.orig_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.orig_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.orig_id) ELSE '' END orig,
         CASE h.dest_tipo WHEN 'magazzino' THEN (SELECT nome FROM str_magazzini WHERE id = h.dest_id) WHEN 'mezzo' THEN (SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = h.dest_id) WHEN 'cantiere' THEN (SELECT codice FROM v_cantieri_strade WHERE id = h.dest_id) ELSE '' END dest
-        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP', 'NS') ORDER BY h.data DESC, h.id DESC LIMIT 500");
+        FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id WHERE $w AND t.genere = 'motore' AND t.codice NOT IN ('LIF', 'CP', 'NS', 'RPN') ORDER BY h.data DESC, h.id DESC LIMIT 500");
     $st->execute($p);
     $mieiMag = $fac ? [] : md_miei_magazzini($u);
     json_out(['tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'causali' => array_values(array_filter(explode(',', $t['causali']))),
@@ -6315,7 +6463,7 @@ case 'md_salva':
     $in = input(); $az = AZ(); $id = (int)($in['id'] ?? 0); $t = md_tipo($az, (string)($in['tipo'] ?? ''));
     if ($t['codice'] === 'CON') errore('Il documento Contabilità si genera validando la contabilità del cantiere (Costi e contabilità); le righe si spostano con «Sposta righe».');
     if ($t['codice'] === 'RDA') errore('La richiesta d\'acquisto si compila in Acquisti → Richieste d\'acquisto.');
-    if (in_array($t['codice'], ['LIF', 'RP', 'CP', 'NS'], true)) errore(['LIF' => 'I listini dei fornitori si gestiscono in Acquisti → Listini fornitori.', 'RP' => 'Gli RP si preparano in Costi formazione e visite o Costi mezzi e attrezzature.', 'CP' => 'I contratti passivi si gestiscono in Acquisti → Contratti passivi.', 'NS' => 'Le note spese si gestiscono in Personale → Note spese.'][$t['codice']]);
+    if (in_array($t['codice'], ['LIF', 'RP', 'CP', 'NS', 'RPN', 'PRN'], true)) errore(['RPN' => 'Le richieste di pernotto si gestiscono in Personale → Alloggi e pernotti.', 'PRN' => 'Le prenotazioni si gestiscono in Personale → Alloggi e pernotti.', 'LIF' => 'I listini dei fornitori si gestiscono in Acquisti → Listini fornitori.', 'RP' => 'Gli RP si preparano in Costi formazione e visite o Costi mezzi e attrezzature.', 'CP' => 'I contratti passivi si gestiscono in Acquisti → Contratti passivi.', 'NS' => 'Le note spese si gestiscono in Personale → Note spese.'][$t['codice']]);
     if ($id) { della_azienda('md_teste', $id, 'Documento'); $old = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); if ($old['stato'] !== 'bozza') errore('Il documento è confermato: per modificarlo riaprilo.');
         if ((int)db()->query("SELECT COUNT(*) FROM md_evasioni e JOIN md_righe r ON r.id = e.riga_id WHERE r.testa_id = $id")->fetchColumn()) errore('Il documento è stato creato con l\'evasione libera: annullalo e ricrealo.'); }
     $data = data_iso($in['data'] ?? '', 'data') ?: errore('Indica la data.');
@@ -6390,7 +6538,9 @@ case 'md_pagamento':
 case 'md_azione':
     // riapri (torna in bozza se non è evaso da altri), annulla, elimina (bozza), chiudi (righe residue chiuse a mano)
     $u = md_accesso('M');
-    $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $h = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); $az2 = (string)($in['azione'] ?? ''); if (db()->query("SELECT codice FROM md_tipi WHERE id = {$h['tipo_id']}")->fetchColumn() === 'LIF' || in_array(db()->query("SELECT codice FROM md_tipi WHERE id = {$h['tipo_id']}")->fetchColumn(), ['RP', 'CP'], true)) errore('Listini e RP si gestiscono nelle loro pagine (Listini fornitori, Costi formazione e visite, Costi mezzi e attrezzature).');
+    $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $h = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); $az2 = (string)($in['azione'] ?? ''); $tc = (string)db()->query("SELECT codice FROM md_tipi WHERE id = {$h['tipo_id']}")->fetchColumn();
+    if (in_array($tc, ['LIF', 'RP', 'CP'], true)) errore('Listini e RP si gestiscono nelle loro pagine (Listini fornitori, Costi formazione e visite, Costi mezzi e attrezzature).');
+    if (in_array($tc, ['NS', 'RPN', 'PRN'], true)) errore($tc === 'NS' ? 'Le note spese si gestiscono in Personale → Note spese.' : 'Richieste di pernotto e prenotazioni si gestiscono in Personale → Alloggi e pernotti.');
     $pdo = db(); $pdo->beginTransaction();
     if ($az2 === 'elimina') { if ($h['stato'] !== 'bozza') errore('Si eliminano solo le bozze (gli altri si annullano).'); $pdo->prepare('DELETE FROM md_teste WHERE id = ?')->execute([$id]); }
     elseif (in_array($az2, ['annulla', 'riapri'], true) && db()->query("SELECT t.codice FROM md_tipi t WHERE t.id = {$h['tipo_id']}")->fetchColumn() === 'CON') errore('Il documento Contabilità si toglie riaprendo le contabilità del cantiere (Costi e contabilità) o spostandone le righe.');
@@ -7612,10 +7762,6 @@ case 'str_perstab_salva':
             if ($lg !== '' && !isset(LINGUE[$lg])) errore('Lingua non valida.');
             if ($lg === '') db()->prepare('DELETE FROM cittadinanze_lingue WHERE cittadinanza_id = ?')->execute([$id]);
             else db()->prepare('INSERT INTO cittadinanze_lingue (cittadinanza_id, lingua) VALUES (?, ?) ON DUPLICATE KEY UPDATE lingua = VALUES(lingua)')->execute([$id, $lg]); }
-    } elseif ($cosa === 'alloggio') {
-        $c = [testo($in['nome'] ?? '', 100, true, 'Nome'), testo($in['indirizzo'] ?? '', 200, false, 'Indirizzo'), ($p = (int)($in['posti'] ?? 0)) > 0 ? $p : null, testo($in['note'] ?? '', 4000, false, 'Note'), empty($in['attivo']) ? 0 : 1];
-        if ($id) { della_azienda('str_alloggi', $id, 'Alloggio'); db()->prepare('UPDATE str_alloggi SET nome = ?, indirizzo = ?, posti = ?, note = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge($c, [$u['username'], $id])); }
-        else { db()->prepare('INSERT INTO str_alloggi (nome, indirizzo, posti, note, attivo, aggiornato, aggiornato_da, azienda_id) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?, ?)')->execute(array_merge($c, [$u['username'], $az])); $id = (int)db()->lastInsertId(); }
     } elseif ($cosa === 'ccnl') {
         $c = [testo($in['nome'] ?? '', 100, true, 'Nome'), testo($in['variante'] ?? '', 60, false, 'Variante'), testo($in['note'] ?? '', 4000, false, 'Note'), empty($in['attivo']) ? 0 : 1];
         $pdo = db(); $pdo->beginTransaction();
@@ -7636,7 +7782,7 @@ case 'str_perstab_salva':
 
 case 'str_perstab_elimina':
     $u = pers_richiedi('str_personale', 'M');
-    $in = input(); $id = (int)($in['id'] ?? 0); $t = ['tabella' => 'str_tabelle', 'alloggio' => 'str_alloggi', 'ccnl' => 'str_ccnl'][$in['cosa'] ?? ''] ?? errore('Richiesta non valida.');
+    $in = input(); $id = (int)($in['id'] ?? 0); $t = ['tabella' => 'str_tabelle', 'ccnl' => 'str_ccnl'][$in['cosa'] ?? ''] ?? errore('Richiesta non valida.');
     della_azienda($t, $id, 'Elemento');
     if ($t === 'str_tabelle' && (int)db()->query("SELECT COUNT(*) FROM dipendenti WHERE azienda_id = " . AZ() . " AND FIND_IN_SET($id, dettagli_mansione)")->fetchColumn()) errore('Il valore è usato nei dettagli mansione di alcuni dipendenti.');
     verifica_eliminabile($t, $id, 'l\'elemento', 'disattivalo invece di eliminarlo');
@@ -9659,7 +9805,7 @@ function str_dip_json(array $d, array $nascosti = []): array
 {
     $j = ['id' => (int)$d['id'], 'codiceProject' => $d['codice_project'] ?? '', 'cognome' => $d['cognome'], 'nome' => $d['nome'], 'sesso' => $d['sesso'], 'codiceFiscale' => $d['codice_fiscale'], 'dataNascita' => $d['data_nascita'] ?? '',
         'luogoNascitaId' => (int)($d['luogo_nascita_id'] ?? 0), 'cittadinanzaId' => (int)($d['cittadinanza_id'] ?? 0), 'email' => $d['email'], 'telefono' => $d['telefono'], 'mansioneId' => (int)($d['mansione_id'] ?? 0),
-        'dettagli' => array_values(array_filter(array_map('intval', explode(',', (string)$d['dettagli_mansione'])))), 'alloggioId' => (int)($d['alloggio_id'] ?? 0), 'areaId' => (int)($d['area_id'] ?? 0),
+        'dettagli' => array_values(array_filter(array_map('intval', explode(',', (string)$d['dettagli_mansione'])))), 'alloggioId' => al_dip_alloggio((int)$d['id'])[0], 'alloggio' => al_dip_alloggio((int)$d['id'])[1], 'areaId' => (int)($d['area_id'] ?? 0),
         'aree' => array_values(array_filter(array_map('intval', explode(',', (string)($d['aree'] ?? ''))))), 'tagliaScarpeId' => (int)($d['taglia_scarpe_id'] ?? 0), 'tagliaGiubbottoId' => (int)($d['taglia_giubbotto_id'] ?? 0),
         'tagliaMagliaId' => (int)($d['taglia_maglia_id'] ?? 0), 'tagliaPantaloniId' => (int)($d['taglia_pantaloni_id'] ?? 0), 'stato' => $d['stato'], 'note' => $d['note'] ?? '', 'versione' => (int)$d['versione'],
         'aggiornato' => $d['aggiornato'], 'aggiornatoDa' => $d['aggiornato_da'],
@@ -9668,7 +9814,7 @@ function str_dip_json(array $d, array $nascosti = []): array
         'timbraLat' => isset($d['timbra_lat']) ? (float)$d['timbra_lat'] : null, 'timbraLon' => isset($d['timbra_lon']) ? (float)$d['timbra_lon'] : null, 'linkTimbra' => false ? 1 : 0];
     // campi sensibili: tolti per chi non ha il permesso
     $vuoti = ['codice_fiscale' => ['codiceFiscale' => ''], 'sesso' => ['sesso' => ''], 'data_nascita' => ['dataNascita' => ''], 'luogo_nascita' => ['luogoNascitaId' => 0], 'cittadinanza' => ['cittadinanzaId' => 0],
-        'email' => ['email' => ''], 'telefono' => ['telefono' => ''], 'residenza' => ['indirizzo' => '', 'cap' => '', 'comune' => '', 'provincia' => ''], 'alloggio' => ['alloggioId' => 0],
+        'email' => ['email' => ''], 'telefono' => ['telefono' => ''], 'residenza' => ['indirizzo' => '', 'cap' => '', 'comune' => '', 'provincia' => ''],
         'mansione' => ['mansioneId' => 0, 'dettagli' => []], 'taglie' => ['tagliaScarpeId' => 0, 'tagliaGiubbottoId' => 0, 'tagliaMagliaId' => 0, 'tagliaPantaloniId' => 0], 'note' => ['note' => '']];
     foreach ($nascosti as $k) $j = array_merge($j, $vuoti[$k] ?? []);
     return $j;

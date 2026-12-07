@@ -568,7 +568,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione'];
+    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -652,6 +652,21 @@ function app_api(string $a): void
             $f = ferie_azione((int)$f['id'], $azione, trim((string)($in['note'] ?? '')), $u['username'], (int)$d['utente_id'], false);
             registra('ferie_' . $azione, ferie_numero($f) . ' (app)');
             json_out(['ok' => true, 'stato' => $f['stato']]);
+        // v223: pernotti: le mie richieste e quelle da autorizzare (direzione), nuova richiesta, autorizzazione; ricerca di persone, lavori, corsi e visite
+        case 'app_pernotti':
+            app_richiedi($d, 'pernotti'); $u = al_utente_app($d); $t = rpn_tipo($az); $F = rpn_flusso($az);
+            $st = db()->prepare("SELECT h.* FROM md_teste h WHERE h.tipo_id = ? AND h.azienda_id = ? AND h.stato <> 'annullato' AND (h.stato = 'in_autorizzazione' OR (h.creato_da = ? AND (h.data_fine >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) OR h.stato IN ('bozza', 'rifiutato')))) ORDER BY h.data, h.id");
+            $st->execute([$t['id'], $az, $u['username']]); $mie = []; $daAut = [];
+            foreach ($st as $h) { $x = rpn_json((int)$h['id'], $u); if ($x['puoDecidere'] && $h['stato'] === 'in_autorizzazione') $daAut[] = $x; if ($h['creato_da'] === $u['username']) $mie[] = $x; }
+            json_out(['mie' => $mie, 'daAutorizzare' => $daAut, 'puoProporre' => flusso_doc_puo_proporre($u, $F) ? 1 : 0]);
+        case 'app_pernotto_salva':
+            app_richiedi($d, 'pernotti'); $u = al_utente_app($d); $pdo = db(); $pdo->beginTransaction(); $r = rpn_salva($az, $u, input()); $pdo->commit(); registra('al_richiesta', $r['id'] . ' (app)'); json_out(['ok' => true] + $r);
+        case 'app_pernotto_decidi':
+            app_richiedi($d, 'pernotti'); $u = al_utente_app($d); $in = input(); $pdo = db(); $pdo->beginTransaction();
+            $st = rpn_decidi($az, $u, (int)($in['id'] ?? 0), (string)($in['azione'] ?? ''), mb_substr(trim((string)($in['nota'] ?? '')), 0, 1000)); $pdo->commit();
+            registra('al_richiesta_' . ($in['azione'] ?? ''), ($in['id'] ?? '') . ' (app)'); json_out(['ok' => true, 'stato' => $st]);
+        case 'app_al_cerca':
+            app_richiedi($d, 'pernotti'); json_out(['risultati' => al_cerca($az, (string)($_GET['cosa'] ?? ''), trim((string)($_GET['q'] ?? '')))]);
         // v221: note spese: categorie e limiti, le mie spese degli ultimi mesi, registrazione con foto e posizione, invio, eliminazione, risposta ai chiarimenti
         case 'app_ns':
             app_richiedi($d, 'note_spese'); $div = (int)$d['divisione_id']; ns_categorie_base($az, $div, 'app'); $t = ns_tipo($az);
@@ -756,6 +771,7 @@ function app_stato(array $d, array $disp): array
         'precompila' => ['3minuti' => ['societa' => nome_azienda($az), 'esecutrice' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto'], 'checklist' => ['impresa' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto']],
         'gps' => ['periodico' => (int)$cfg['gpsPeriodico'], 'ore' => (float)$cfg['gpsOre']], 'notte' => ['da' => $cfg['notteDa'], 'a' => $cfg['notteA']],
         'ferie' => in_array('ferie', $F, true) ? app_ferie_stato($d) : null,
+        'pernottiDa' => in_array('pernotti', $F, true) && !empty($d['utente_id']) ? al_da_autorizzare($d) : 0,
         'notificheNuove' => (int)db()->query('SELECT COUNT(*) FROM notifiche WHERE letta = 0 AND utente_id = ' . (int)$d['utente_id'])->fetchColumn()];
 }
 

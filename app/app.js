@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.12.0";
+const VERSIONE = "1.13.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -339,6 +339,7 @@ function home() {
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
     ${ha("note_spese") ? `<button class="big chiaro" id="nsp"><span class="ic">🧾</span>Note spese${(S.coda || []).some(x => x.tipo === "spesa") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "spesa").length} da inviare</small>` : ""}</button>` : ""}
+    ${ha("pernotti") ? `<button class="big chiaro" id="per"><span class="ic">🛏️</span>Pernotti${st.pernottiDa ? `<small class="ko">${esc(t("{n} da autorizzare", { n: st.pernottiDa }))}</small>` : ""}</button>` : ""}
     ${ha("timbratura") ? `<button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>` : ""}
     ${ha("organigramma") ? `<button class="big chiaro" id="org"><span class="ic">🏢</span>Organigramma</button>` : ""}
     ${ha("formazione") && st.formazione ? `<button class="big chiaro" id="fit" style="${st.formazione.test && ["da_fare", "in_corso"].includes(st.formazione.test.stato) ? "border:3px solid #9a5b00" : ""}"><span class="ic">🦺</span>Formazione sicurezza${st.formazione.test && ["da_fare", "in_corso"].includes(st.formazione.test.stato) ? `<small class="avv">${esc(t("Test del mese da fare"))}</small>` : ""}</button>` : ""}
@@ -349,7 +350,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("nsp", bl(nsVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -1268,6 +1269,72 @@ async function orgVista(sel) {
 const NS_EUR = v => (Math.round((+v || 0) * 100) / 100).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 const NS_ES_CL = { da_verificare: "", ok: "ok", chiarimento: "avv", rifiutata: "ko" };
 async function nsDati() { try { S.ns = await api("app_ns"); await kv("ns", S.ns) } catch (x) { if (!(x instanceof ErrRete)) { alert(x.message); return null } S.ns = S.ns || await kv("ns") } return S.ns }
+/* v223: pernotti: il capo cantiere chiede dove far dormire la squadra (zona, persone, per quale lavoro o corso/visita); la direzione autorizza; si vede dove è stato prenotato */
+const PER_STATI = { bozza: "In compilazione", in_autorizzazione: "Da autorizzare", confermato: "Autorizzata, da prenotare", parziale: "Prenotata in parte", evaso: "Prenotata", rifiutato: "Rifiutata", annullato: "Annullata" };
+const perPill = st => `<span class="pill ${{ evaso: "ok", rifiutato: "ko", in_autorizzazione: "avv", confermato: "avv", parziale: "avv" }[st] || ""}">${esc(t(PER_STATI[st] || st))}</span>`;
+const perGg = d => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "";
+const perErr = x => alert(x instanceof ErrRete ? t("Per i pernotti serve la rete: riprova quando c'è campo.") : x.message);
+async function perDati() { try { S.per = await api("app_pernotti"); return S.per } catch (x) { perErr(x); return null } }
+async function perVista() {
+  vista(`<div class="card centro"><div class="giro"></div></div>`, "pernotti");
+  const D = await perDati(); if (!D) return home(); const nDa = D.daAutorizzare.length;
+  vista(`<div class="card">${indietro()}<h1>🛏️ <span>Pernotti</span></h1></div>
+    ${D.puoProporre ? `<button class="big verde" id="peN"><span>➕</span> Chiedi un pernotto<small>${esc(t("zona, persone, per quale lavoro"))}</small></button>` : ""}
+    ${nDa ? `<div class="card"><h2>Da autorizzare</h2>${D.daAutorizzare.map(r => perRiga(r)).join("")}</div>` : ""}
+    <div class="card"><h2>Le mie richieste</h2>${D.mie.map(r => perRiga(r)).join("") || `<p class="nota">Nessuna richiesta.</p>`}</div>`, "pernotti");
+  legaIndietro(); const b = $("peN"); if (b) b.onclick = () => perNuovaVista({ zona: "", dal: oggiIso(), al: "", motivo: "odl", motivoId: 0, motivoNome: "", persone: [], note: "" });
+  document.querySelectorAll("[data-pe]").forEach(x => x.onclick = () => perDocVista(+x.dataset.pe));
+}
+function perRiga(r) { return `<button class="scelta" data-pe="${r.id}"><b class="no-tr">${esc(r.zona)}</b> ${perPill(r.stato)}<span class="nota no-tr">${esc(r.numero)} · ${perGg(r.dal)} → ${perGg(r.al)} · ${r.persone.length} ${esc(t(r.persone.length === 1 ? "persona" : "persone"))}${r.motivo ? " · " + esc(r.motivo) : ""}</span></button>` }
+function perNuovaVista(E) {
+  S.perEd = E; const M = [["odl", "ODL"], ["att", "Attuativo"], ["aq", "Accordo quadro"], ["cantieri", "Cantiere"], ["eventi", "Corso o visita medica"]];
+  vista(`<div class="card">${indietro(perVista)}<h1>${E.id ? "Modifica la richiesta" : "Chiedi un pernotto"}</h1>
+    <label>Zona (dove serve dormire)</label><input id="peZ" value="${esc(E.zona)}" placeholder="${esc(t("es. Rimini sud, vicino al casello"))}">
+    <label>Prima notte</label><input type="date" id="peDal" value="${E.dal}"><label>Partenza (giorno in cui si va via)</label><input type="date" id="peAl" value="${E.al}">
+    <label>Per</label><select id="peM">${M.map(([k, l]) => `<option value="${k}" ${E.motivo === k ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select>
+    ${E.motivoId ? `<div class="riga"><b class="no-tr">${esc(E.motivoNome)}</b><button class="btn chiaro" id="peMx" style="flex:0 0 auto;width:auto;padding:6px 14px">✕</button></div>` : `<input type="search" id="peMq" placeholder="${esc(t("cerca codice o descrizione"))}"><div id="peMr"></div>`}</div>
+    <div class="card"><h2>Persone</h2>${E.persone.map((p, i) => `<div class="riga"><span class="no-tr">${esc(p.nome)}</span><button class="btn chiaro" data-px="${i}" style="flex:0 0 auto;width:auto;padding:6px 14px">✕</button></div>`).join("") || `<p class="nota">${esc(t("Aggiungi chi deve dormire fuori."))}</p>`}
+    <input type="search" id="pePq" placeholder="${esc(t("cerca la persona"))}"><div id="pePr"></div>
+    <label>Note (facoltative)</label><textarea id="peNo" rows="2">${esc(E.note)}</textarea>
+    <button class="big verde" id="peInvia">Invia alla direzione</button></div>`, "pernottoNuovo");
+  legaIndietro(perVista);
+  const leggi = () => { E.zona = $("peZ").value; E.dal = $("peDal").value; E.al = $("peAl").value; E.note = $("peNo").value };
+  $("peM").onchange = e => { leggi(); E.motivo = e.target.value; E.motivoId = 0; perNuovaVista(E) };
+  const mx = $("peMx"); if (mx) mx.onclick = () => { leggi(); E.motivoId = 0; perNuovaVista(E) };
+  document.querySelectorAll("[data-px]").forEach(b => b.onclick = () => { leggi(); E.persone.splice(+b.dataset.px, 1); perNuovaVista(E) });
+  const cerca = (inp, box, cosa, scegli) => { let tm; inp.oninput = () => { clearTimeout(tm); const q = inp.value.trim(); tm = setTimeout(async () => { if (q.length < 2 && cosa !== "eventi") { box.innerHTML = ""; return }
+    try { const L = (await api("app_al_cerca", { q: `&cosa=${cosa}&q=${encodeURIComponent(q)}` })).risultati; box.innerHTML = L.map(x => `<button class="scelta" data-x="${x.id}"><span class="no-tr">${esc(x.nome)}</span></button>`).join("") || `<p class="nota">${esc(t("Nessun risultato"))}</p>`;
+      box.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { leggi(); scegli(+b.dataset.x, b.textContent); perNuovaVista(E) }) } catch (x) { box.textContent = x.message } }, 350) } };
+  if ($("peMq")) cerca($("peMq"), $("peMr"), E.motivo, (id, n) => { E.motivoId = id; E.motivoNome = n });
+  cerca($("pePq"), $("pePr"), "persone", (id, n) => { if (!E.persone.some(p => p.dipendenteId === id)) E.persone.push({ dipendenteId: id, nome: n }) });
+  $("peInvia").onclick = async () => { leggi(); const k = { aq: "aqId", att: "attId", odl: "odlId", cantieri: "cantiereId", eventi: "eventoId" }[E.motivo];
+    if (!(await conferma("Inviare la richiesta alla direzione?", "Invia", "Annulla"))) return; const b = $("peInvia"); b.disabled = true;
+    try { const r = await api("app_pernotto_salva", { body: { id: E.id || 0, zona: E.zona, dal: E.dal, al: E.al, note: E.note, [k]: E.motivoId, persone: E.persone.map(p => ({ dipendenteId: p.dipendenteId })) } });
+      S.perEd = null; vista(`<div class="card centro"><div class="fatto">✅</div><h1>${esc(t(r.stato === "in_autorizzazione" ? "Richiesta inviata alla direzione" : "Richiesta autorizzata"))}</h1><p>${esc(t("La control room prenota e riceverai dove dormire."))}</p><button class="big" id="ok">OK</button></div>`, "pernottoOk");
+      $("ok").onclick = () => perDocVista(r.id) } catch (x) { perErr(x); b.disabled = false } };
+}
+async function perDocVista(id) {
+  if (!S.per) await perDati(); const R = [...(S.per?.mie || []), ...(S.per?.daAutorizzare || [])].find(r => r.id === id); if (!R) { await perDati(); return perVista() }
+  vista(`<div class="card">${indietro(perVista)}<h1 class="no-tr">${esc(R.zona)}</h1><p>${perPill(R.stato)} <span class="nota no-tr">${esc(R.numero)}</span></p>
+    <div class="riga"><span>Notti</span><b>${perGg(R.dal)} → ${perGg(R.al)}</b></div>${R.motivo ? `<div class="riga"><span>Per</span><b class="no-tr">${esc(R.motivo)}</b></div>` : ""}<div class="riga"><span>Chiesta da</span><b class="no-tr">${esc(R.propostaDa)}</b></div>
+    ${R.note ? `<p class="nota no-tr">📝 ${esc(R.note)}</p>` : ""}</div>
+    <div class="card"><h2>Persone</h2>${R.persone.map(p => `<div class="riga"><span class="no-tr">${esc(p.nome)}</span><b>${perGg(p.dal)} → ${perGg(p.al)}${p.prenotate >= p.notti ? " ✅" : ""}</b></div>`).join("")}</div>
+    ${R.prenotazioni.map(p => `<div class="card"><h2>${p.aziendale ? "🏠" : "🏨"} <span class="no-tr">${esc(p.struttura)}</span></h2>${p.indirizzo ? `<p class="no-tr">${esc(p.indirizzo)}</p>` : ""}
+      ${p.lat != null ? `<a class="btn chiaro" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}" target="_blank" rel="noopener">📍 ${esc(t("Mappa"))}</a>` : p.indirizzo ? `<a class="btn chiaro" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.struttura + " " + p.indirizzo)}" target="_blank" rel="noopener">📍 ${esc(t("Mappa"))}</a>` : ""}
+      ${p.telefono ? ` <a class="btn chiaro" href="tel:${esc(p.telefono.replace(/\s/g, ""))}">☎ ${esc(p.telefono)}</a>` : ""}${p.riferimento ? `<div class="riga"><span>Prenotazione</span><b class="no-tr">${esc(p.riferimento)}</b></div>` : ""}
+      ${p.righe.map(r => `<div class="riga"><span class="no-tr">${esc(r.nome)}</span><b>${perGg(r.dal)} → ${perGg(r.al)}</b></div>`).join("")}</div>`).join("")}
+    ${R.puoDecidere && R.stato === "in_autorizzazione" ? `<div class="card"><label>Note (obbligatorie se rifiuti)</label><textarea id="peDn" rows="2"></textarea><button class="big verde" id="peOk">✔ <span>Autorizza</span></button><button class="big rosso" id="peNo">✖ <span>Rifiuta</span></button></div>` : ""}
+    ${["bozza", "in_autorizzazione", "rifiutato"].includes(R.stato) && S.per.puoProporre && S.per.mie.some(r => r.id === id) ? `<div class="card"><button class="big chiaro" id="peMod">✏️ <span>Modifica la richiesta</span></button></div>` : ""}
+    <div class="card"><h2>Storico</h2>${R.storico.map(e => `<div class="riga"><span class="nota">${esc(new Date(e.quando.replace(" ", "T") + "Z").toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</span><span class="no-tr">${esc(e.utente)} · ${esc(t({ proponi: "richiesta", approva: "autorizzata", rifiuta: "rifiutata" }[e.azione] || e.azione))}${e.nota ? " · " + esc(e.nota) : ""}</span></div>`).join("")}</div>`, "pernotto");
+  legaIndietro(perVista);
+  const dec = async (azione, msg, si) => { const nota = $("peDn").value; if (azione === "rifiuta" && !nota.trim()) { alert(t("Scrivi il motivo del rifiuto nelle note.")); return }
+    if (!(await conferma(msg, si, "Annulla"))) return;
+    try { await api("app_pernotto_decidi", { body: { id, azione, nota } }); await perDati(); aggiorna(); perDocVista(id) } catch (x) { perErr(x) } };
+  const on = (k, f) => { const b = $(k); if (b) b.onclick = f };
+  on("peOk", () => dec("approva", "Autorizzare il pernotto? La control room riceve l'avviso e prenota.", "Autorizza")); on("peNo", () => dec("rifiuta", "Rifiutare la richiesta?", "Rifiuta"));
+  on("peMod", () => { const mk = R.aqId ? ["aq", R.aqId] : R.attId ? ["att", R.attId] : R.odlId ? ["odl", R.odlId] : R.cantiereId ? ["cantieri", R.cantiereId] : ["eventi", R.eventoId];
+    perNuovaVista({ id: R.id, zona: R.zona, dal: R.dal, al: R.al, note: R.note, motivo: mk[0], motivoId: mk[1], motivoNome: R.motivo, persone: R.persone.map(p => ({ dipendenteId: p.dipendenteId, nome: p.nome })) }) });
+}
 async function nsVista() {
   vista(`<div class="card centro"><div class="giro"></div></div>`, "ns");
   const D = await nsDati(); if (!D) return home();
