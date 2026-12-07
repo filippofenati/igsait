@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.14.0 | v230 | 07/12/2026 | PEC assegnate: elenco con le non lette, lettura registrata, allegati scaricati dalla casella, riscontro con nota, richiesta di risposta con la bozza |
 | 1.13.1 | v227 | 07/12/2026 | Ferie da autorizzare: dopo «Autorizza» o «Rifiuta» si torna all'elenco; niente seconda autorizzazione della stessa richiesta; elenchi più veloci |
 | 1.13.0 | v223 | 07/12/2026 | Pernotti: chiedi un pernotto (zona, notti, per quale lavoro o corso/visita, persone), le mie richieste con la struttura prenotata (indirizzo, mappa, telefono, codice), autorizzazione della direzione con il numero sulla home |
 | 1.12.0 | v221 | 07/12/2026 | Note spese: tipologia con limite, data e ora, importo, pagamento elettronico, documento, campi della tipologia (persone, notti, targa, litri, km), foto del documento e della ricevuta del POS, posizione al salvataggio; anche senza rete (partono da sole); le mie note del mese con esiti, eccedenze, risposta ai chiarimenti, invio all'amministrazione |

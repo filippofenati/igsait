@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['pec_dati', 'pec_elenco', 'pec_doc', 'pec_allegato', 'pec_cerca', 'al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -1778,6 +1778,113 @@ case 'an_movimenti_righe':
             'sconto' => $r['rs'] === null ? null : (float)$r['rs'], 'importo' => $r['ri'] === null ? null : (float)$r['ri'], 'evasa' => (float)$r['re'], 'dal' => $r['rdi'], 'al' => $r['rdf']] : null], $st->fetchAll())]);
 
 /* ---------- v221: note spese (Personale → Note spese): verifica, approvazione, fatture dei fornitori, rimborso in busta, categorie ---------- */
+/* ---------- v230: Registro PEC (casella dell'azienda in IMAP: smistamento, destinatari, risposte, ricevute, conservazione) ---------- */
+case 'pec_dati':
+    $u = richiedi(); $az = AZ(); $r = pec_ruolo($u); $c = pec_casella($az);
+    json_out(['ruolo' => $r, 'casella' => $r === 'smistatore' ? pec_casella_json($c) : ['indirizzo' => $c['indirizzo'], 'attiva' => (int)$c['attiva'], 'ultimo' => $c['ultimo'] ?? '', 'esito' => $r ? $c['esito'] : ''],
+        'conteggi' => pec_conteggi($az, $u, $r), 'tipiColl' => array_map(fn($x) => $x[0], PEC_COLL), 'uffici' => pec_uffici($az), 'utenti' => $r === 'smistatore' ? pec_utenti($az) : [],
+        'consegna' => PEC_CONSEGNA, 'conservazione' => PEC_CONS, 'ricevute' => PEC_RICEVUTE, 'io' => (int)$u['id']]);
+
+case 'pec_elenco':
+    $u = richiedi(); $az = AZ(); $r = pec_ruolo($u);
+    json_out(pec_elenco($az, $u, $r, (string)($_GET['cart'] ?? ($r ? 'da_smistare' : 'mie')), trim((string)($_GET['q'] ?? '')), (string)($_GET['coll'] ?? ''), (int)($_GET['pag'] ?? 0)));
+
+case 'pec_doc':
+    $u = richiedi(); $az = AZ(); $id = (int)($_GET['id'] ?? 0);
+    $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('PEC non trovata.', 404);
+    if ($m['padre_id']) { $id = (int)$m['padre_id']; $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id")->fetch(); }   // una ricevuta apre la sua PEC
+    $r = pec_ruolo($u, $m); if (!$r) errore('Questa PEC non ti è stata assegnata.', 403);
+    if ($m['stato'] === 'smistata') pec_segna_letta($id, $u);
+    json_out(['pec' => pec_doc_json($m, $u, $r)]);
+
+case 'pec_allegato':
+    // allegato letto dalla casella al momento (non salvato sul server); eml = messaggio completo (busta del gestore)
+    $u = richiedi(); $az = AZ(); $id = (int)($_GET['id'] ?? 0);
+    $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('Messaggio non trovato.', 404);
+    $p = $m['padre_id'] ? db()->query('SELECT * FROM pec_messaggi WHERE id = ' . (int)$m['padre_id'])->fetch() : $m;
+    if (!pec_ruolo($u, $p)) errore('Questa PEC non ti è stata assegnata.', 403);
+    $raw = pec_raw($m); pec_evento((int)$p['id'], $u['username'], 'allegato', !empty($_GET['eml']) ? 'messaggio completo' : 'allegato ' . (int)($_GET['i'] ?? 0));
+    if (!empty($_GET['eml'])) { $nome = 'PEC_' . preg_replace('/[^A-Za-z0-9_-]+/', '_', pec_num_txt($p)) . ($m['id'] !== $p['id'] ? '_ricevuta_' . $m['id'] : '') . '.eml'; $x = [$nome, 'message/rfc822', $raw]; }
+    else $x = pec_allegato_da_raw($raw, $m['tipo'], (int)($_GET['i'] ?? 0)) ?? errore('Allegato non trovato.', 404);
+    $sicuro = preg_match('#^(application/pdf|image/(png|jpe?g|gif|webp)|text/plain)$#', strtolower($x[1]));
+    header('Content-Type: ' . ($sicuro ? strtolower($x[1]) . (str_starts_with(strtolower($x[1]), 'text/') ? '; charset=utf-8' : '') : 'application/octet-stream')); header('Content-Length: ' . strlen($x[2]));
+    header(($sicuro ? 'Content-Disposition: inline' : 'Content-Disposition: attachment') . "; filename*=UTF-8''" . rawurlencode($x[0]));
+    header('X-Content-Type-Options: nosniff'); header("Content-Security-Policy: sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'"); header('Cache-Control: private, no-store');
+    echo $x[2]; exit;
+
+case 'pec_smista':
+    $u = richiedi_perm('pec', 'M'); $in = input(); pec_smista(AZ(), $u, (int)($in['id'] ?? 0), $in); registra('pec_smista', (string)($in['id'] ?? '')); json_out(['ok' => true]);
+
+case 'pec_scarta':
+    // posta ordinaria o pubblicità arrivata nella casella PEC: non si registra (si può ripristinare)
+    $u = richiedi_perm('pec', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('PEC non trovata.', 404);
+    if (!empty($in['ripristina'])) { if ($m['stato'] !== 'scartata') errore('La PEC non è scartata.'); db()->exec("UPDATE pec_messaggi SET stato = 'da_smistare' WHERE id = $id"); pec_evento($id, $u['username'], 'ripristinata'); }
+    else { if ($m['stato'] !== 'da_smistare') errore('Si scartano solo le PEC da smistare.'); if ($m['numero']) errore('La PEC ha già un numero di registro: non si scarta.');
+        db()->exec("UPDATE pec_messaggi SET stato = 'scartata' WHERE id = $id"); pec_evento($id, $u['username'], 'scartata', testo($in['nota'] ?? '', 500, false, 'Motivo')); }
+    json_out(['ok' => true]);
+
+case 'pec_invia':
+    $u = richiedi_perm('pec', 'M'); $in = json_decode((string)($_POST['dati'] ?? '{}'), true) ?: [];
+    $F = []; $x = $_FILES['allegati'] ?? null;
+    if ($x && is_array($x['name'])) foreach ($x['name'] as $i => $nome) { if ($x['error'][$i] !== UPLOAD_ERR_OK) errore("Allegato «{$nome}» non caricato (troppo grande?)."); $F[] = [mb_substr((string)$nome, 0, 200), (string)($x['type'][$i] ?: 'application/octet-stream'), (string)file_get_contents($x['tmp_name'][$i])]; }
+    @set_time_limit(180); $id = pec_invia(AZ(), $u, $in, $F); json_out(['ok' => true, 'id' => $id]);
+
+case 'pec_riscontro':
+    $u = richiedi(); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('PEC non trovata.', 404);
+    $st = db()->prepare('UPDATE pec_destinatari SET riscontro_il = UTC_TIMESTAMP(), riscontro_nota = ? WHERE pec_id = ? AND utente_id = ?'); $st->execute([testo($in['nota'] ?? '', 500, false, 'Nota'), $id, (int)$u['id']]);
+    if (!$st->rowCount()) errore('La PEC non è assegnata a te.', 403);
+    pec_evento($id, $u['username'], 'riscontro', (string)($in['nota'] ?? '')); pec_notifica(pec_smistatori($az), $az, "#pec/$id", ($u['nome'] ?: $u['username']) . ' ha dato riscontro alla PEC ' . pec_num_txt($m) . ': «' . mb_substr($m['oggetto'], 0, 80) . '»', (int)$u['id']);
+    json_out(['ok' => true]);
+
+case 'pec_chiedi_risposta':
+    // il destinatario chiede allo smistatore di rispondere (con la bozza del testo)
+    $u = richiedi(); $in = input(); $id = (int)($in['id'] ?? 0); $az = AZ();
+    $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('PEC non trovata.', 404);
+    if (!pec_ruolo($u, $m)) errore('Questa PEC non ti è stata assegnata.', 403);
+    $t = testo($in['testo'] ?? '', 20000, true, 'Testo della risposta');
+    db()->prepare('INSERT INTO pec_richieste (pec_id, utente_id, testo) VALUES (?, ?, ?)')->execute([$id, (int)$u['id'], $t]);
+    pec_evento($id, $u['username'], 'richiesta_risposta'); pec_notifica(pec_smistatori($az), $az, "#pec/$id", ($u['nome'] ?: $u['username']) . ' chiede di rispondere alla PEC ' . pec_num_txt($m) . ': «' . mb_substr($m['oggetto'], 0, 80) . '»', (int)$u['id']);
+    json_out(['ok' => true]);
+
+case 'pec_richiesta_annulla':
+    $u = richiedi(); $in = input(); $rq = (int)($in['id'] ?? 0);
+    $r = db()->query("SELECT r.*, m.azienda_id FROM pec_richieste r JOIN pec_messaggi m ON m.id = r.pec_id WHERE r.id = $rq")->fetch(); if (!$r || (int)$r['azienda_id'] !== AZ()) errore('Richiesta non trovata.', 404);
+    if ((int)$r['utente_id'] !== (int)$u['id'] && !puo($u, 'pec', 'M')) errore('Annulla la richiesta chi l\'ha fatta o lo smistatore.', 403);
+    db()->exec("UPDATE pec_richieste SET stato = 'annullata', evasa_il = UTC_TIMESTAMP() WHERE id = $rq AND stato = 'aperta'"); pec_evento((int)$r['pec_id'], $u['username'], 'richiesta_annullata', testo($in['nota'] ?? '', 500, false, 'Nota'));
+    if ((int)$r['utente_id'] !== (int)$u['id']) pec_notifica([(int)$r['utente_id']], AZ(), '#pec/' . $r['pec_id'], 'Lo smistatore non risponderà alla PEC come richiesto' . (($in['nota'] ?? '') !== '' ? ': ' . $in['nota'] : '.'));
+    json_out(['ok' => true]);
+
+case 'pec_controlla':
+    $u = richiedi(); $az = AZ(); $r = pec_ruolo($u);
+    $x = $r === 'smistatore' ? pec_controlla($az, !empty(input()['forza'])) : ['nuove' => 0, 'errore' => ''];
+    json_out($x + ['conteggi' => pec_conteggi($az, $u, $r)]);
+
+case 'pec_cerca':
+    $u = richiedi(); if (pec_ruolo($u) !== 'smistatore') errore('Solo lo smistatore.', 403); json_out(['risultati' => pec_cerca(AZ(), (string)($_GET['tipo'] ?? ''), trim((string)($_GET['q'] ?? '')))]);
+
+case 'pec_casella_salva':
+    $u = richiedi_perm('pec', 'M'); $in = input(); $az = AZ(); $c = pec_casella($az);
+    $v = ['indirizzo' => strtolower(testo($in['indirizzo'] ?? '', 150, true, 'Indirizzo PEC')), 'utente' => testo($in['utente'] ?? '', 150, false, 'Utente'), 'imap_host' => testo($in['imapHost'] ?? '', 120, true, 'Server IMAP'),
+        'imap_porta' => (int)($in['imapPorta'] ?? 993) ?: 993, 'smtp_host' => testo($in['smtpHost'] ?? '', 120, true, 'Server SMTP'), 'smtp_porta' => (int)($in['smtpPorta'] ?? 465) ?: 465,
+        'smtp_sicurezza' => in_array($in['smtpSicurezza'] ?? '', ['ssl', 'tls', 'none'], true) ? $in['smtpSicurezza'] : 'ssl', 'cartella_in' => testo($in['cartellaIn'] ?? 'INBOX', 100, false, 'Cartella posta in arrivo') ?: 'INBOX',
+        'cartella_out' => testo($in['cartellaOut'] ?? '', 100, false, 'Cartella posta inviata'), 'dal' => data_iso($in['dal'] ?? '', 'leggere dal'), 'attiva' => empty($in['attiva']) ? 0 : 1];
+    if (!filter_var($v['indirizzo'], FILTER_VALIDATE_EMAIL)) errore('Indirizzo PEC non valido.');
+    if (($pw = (string)($in['password'] ?? '')) !== '') $v['password'] = posta_cifra($pw);
+    if ($c['id']) db()->prepare('UPDATE pec_caselle SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($v))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($v), [$u['username'], $c['id']]));
+    else db()->prepare('INSERT INTO pec_caselle (azienda_id, ' . implode(', ', array_keys($v)) . ', aggiornato, aggiornato_da) VALUES (?, ' . str_repeat('?, ', count($v)) . 'UTC_TIMESTAMP(), ?)')->execute(array_merge([$az], array_values($v), [$u['username']]));
+    registra('pec_casella', $v['indirizzo']); $prova = '';
+    if (!empty($in['prova'])) { $c = pec_casella($az);
+        try { $im = pec_imap($c); $C = $im->cartelle(); $im->chiudi(); $sent = '';
+            foreach ($C as $nome => $att) if (stripos($att, '\\Sent') !== false) $sent = $nome;
+            if ($sent === '') foreach (array_keys($C) as $nome) if (preg_match('/(^|[.\/])(sent|inviata|posta inviata|inviati)$/i', $nome)) $sent = $nome;
+            if ($c['cartella_out'] === '' && $sent !== '') db()->prepare('UPDATE pec_caselle SET cartella_out = ? WHERE id = ?')->execute([$sent, $c['id']]);
+            $prova = 'Lettura riuscita. Cartelle: ' . implode(', ', array_keys($C)) . ($sent !== '' ? ". Posta inviata: «{$sent}»." : '. Posta inviata non riconosciuta: scegli la cartella.'); }
+        catch (Throwable $e) { $prova = 'Lettura non riuscita: ' . $e->getMessage(); }
+        db()->prepare('UPDATE pec_caselle SET esito = ? WHERE azienda_id = ?')->execute([mb_substr($prova, 0, 500), $az]); }
+    json_out(['ok' => true, 'prova' => $prova, 'casella' => pec_casella_json(pec_casella($az))]);
+
 /* ---------- v223: Personale → Alloggi e pernotti (Strade): richieste, autorizzazione, prenotazioni, occupazione, assegnazioni, alloggi, fatture ---------- */
 case 'al_dati':
     $u = str_richiedi('alloggi', 'L'); $az = AZ(); $t = rpn_tipo($az); $F = rpn_flusso($az);
@@ -8253,6 +8360,10 @@ case 'notifiche':
     if (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600
         || impostazione('str_record_giro2', '') === '' || strtotime(impostazione('str_record_giro2', '') . ' UTC') < time() - REC_GIRO_OGNI || impostazione('str_dip_stati_giorno', '') !== pr_oggi() || impostazione('org_avvisi_giorno', '') !== gmdate('Y-m-d'))
         register_shutdown_function(function () { if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request(); try { str_dip_stati_giro(); } catch (Throwable $e) { error_log('[stati dipendenti] ' . $e->getMessage()); } try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); } try { org_avvisi(); } catch (Throwable $e) { error_log('[nomine] ' . $e->getMessage()); } });
+    // v230: lettura delle caselle PEC ogni 5 minuti, dopo la risposta (senza far aspettare la pagina), finché qualcuno usa il programma
+    if (tabella_esiste('pec_caselle') && ($PA = db()->query("SELECT azienda_id FROM pec_caselle WHERE attiva = 1 AND (ultimo IS NULL OR ultimo < UTC_TIMESTAMP() - INTERVAL 5 MINUTE)")->fetchAll(PDO::FETCH_COLUMN)))
+        register_shutdown_function(function () use ($PA) { if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
+            foreach ($PA as $a) { try { pec_controlla((int)$a); } catch (Throwable $e) { registra('errore', 'pec: ' . mb_substr($e->getMessage(), 0, 200)); } } });
     $st = db()->prepare('SELECT n.*, r.anno, r.numero, r.oggetto, a.nome az, d.nome dv FROM notifiche n LEFT JOIN v_rda r ON r.id = n.rda_id LEFT JOIN aziende a ON a.id = n.azienda_id LEFT JOIN divisioni d ON d.id = n.divisione_id
         WHERE n.utente_id = ? ORDER BY n.id DESC LIMIT 40');
     $st->execute([$u['id']]);

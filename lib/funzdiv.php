@@ -26,7 +26,7 @@ const FUNZ_AREE = [
     'Mezzi e attrezzature' => ['str_mezzi_doc', 'str_eventi_mezzi', 'str_gasolio'],
     'Acquisti e magazzino' => ['acq_anagrafiche', 'rda', 'listini_fornitori', 'documenti_cicli', 'contratti_passivi', 'str_magazzino', 'str_documenti'],
     'Contabilità e costi' => ['listini', 'rate', 'analitica', 'prj_analitica', 'str_costi', 'str_tariffe', 'str_analitica'],
-    'Documenti e impostazioni' => ['documenti', 'impostazioni'],
+    'Documenti e impostazioni' => ['documenti', 'pec', 'impostazioni'],
     'App IGSA lavoro (telefono)' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_mezzi', 'app_ferie', 'app_note_spese', 'app_pernotti', 'app_organigramma'],
 ];
 /** Funzione che fa la stessa cosa nell'altro tipo di divisione, in un altro modo (solo come indicazione). */

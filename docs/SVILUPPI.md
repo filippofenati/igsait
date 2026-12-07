@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v230 — 07/12/2026 — Registro PEC (schema 146, app 1.14.0)
+- Nuovo `lib/pec.php`: `pec_tabelle` (pec_caselle, pec_messaggi con FULLTEXT, pec_collegamenti, pec_destinatari, pec_richieste, pec_eventi); classe `Imap` su SSL senza estensioni (EXAMINE, UID SEARCH, UID FETCH BODY.PEEK[], LIST, APPEND); `pec_analizza` (busta del gestore, postacert.eml, ricevute X-Ricevuta, daticert.xml); `pec_importa`, `pec_consegna`, `pec_controlla` (posta inviata poi in arrivo, 40 messaggi a giro, lock), `pec_raw` (copia temporanea di 15 minuti), `pec_mime`, `pec_smtp`, `pec_invia`, `pec_attributi_leggi/scrivi`, `pec_smista`, `pec_proposte`, `pec_cerca`, `pec_uffici`, `pec_utenti`, `pec_smistatori`, `pec_ruolo`, `pec_elenco`, `pec_conteggi`, `pec_doc_json`.
+- `api.php`: `pec_dati`, `pec_elenco`, `pec_doc`, `pec_allegato` (inline solo PDF, immagini e testo, con CSP sandbox), `pec_smista`, `pec_scarta`, `pec_invia` (multipart), `pec_riscontro`, `pec_chiedi_risposta`, `pec_richiesta_annulla`, `pec_controlla`, `pec_cerca`, `pec_casella_salva` (con prova); lettura delle caselle dopo la risposta di `notifiche`.
+- `lib/app.php`: `app_pec`, `app_pec_doc`, `app_pec_allegato`, `app_pec_riscontro`, `app_pec_chiedi`, `app_pec_utente`; `pecDaLeggere` e `pecTotale` in `app_stato`. `app/app.js` 1.14.0: `pecVista`, `pecDocVista`.
+- `assets/app.js`, `assets/app.css`, `index.html`: vista `pec` (pc*), rotta `#pec/ID`. `lib/core.php`, `lib/funzdiv.php`: funzione `pec`.
+
 ### v229 — 07/12/2026 — Permessi per ruolo a tutta larghezza (schema 145)
 - `assets/app.css`: `#v-permessi` card senza larghezza massima (tranne i ruoli), colonne e select compatti. `assets/app.js`: opzione «Nessuno».
 
@@ -1555,6 +1561,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v227 | 07/12/2026 | 145 | app/app.js, app/index.html, app/sw.js, index.html, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v228 | 07/12/2026 | 145 | index.html, lib/core.php, lib/organigramma.php |
 | v229 | 07/12/2026 | 145 | assets/app.css, assets/app.js, index.html, lib/core.php |
+| v230 | 07/12/2026 | 146 | api.php, app/app.js, app/index.html, app/sw.js, assets/app.css, assets/app.js, index.html, lib/app.php, lib/core.php, lib/funzdiv.php, lib/pec.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

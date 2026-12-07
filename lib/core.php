@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 145;
+const SCHEMA_VERSIONE = 146;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v229';
+const VERSIONE_WEB = 'v230';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -253,6 +253,7 @@ function permessi_div(int $div): array
     foreach ($st as $x) if (isset($p[$x['ruolo']][$x['funzione']]) && in_array($x['livello'], ['N', 'L', 'M'], true)) { $p[$x['ruolo']][$x['funzione']] = $x['livello']; $pers[$x['ruolo'] . '|' . $x['funzione']] = 1; }
     foreach ($p as $r => $x) { if (isset($x['note_spese']) && !isset($pers[$r . '|note_spese']) && !isset($DEF[$r]['note_spese'])) $p[$r]['note_spese'] = $r === 'amministrazione' ? 'M' : (in_array($r, ['titolare', 'direzione', 'direttore'], true) ? 'L' : 'N');   // v221
         if (isset($x['alloggi']) && !isset($pers[$r . '|alloggi']) && !isset($DEF[$r]['alloggi'])) $p[$r]['alloggi'] = in_array($r, ['controlroom', 'direzione', 'titolare'], true) ? 'M' : (in_array($r, ['capo_cantiere', 'amministrazione', 'personale'], true) ? 'L' : 'N');   // v223
+        if (isset($x['pec']) && !isset($pers[$r . '|pec']) && !isset($DEF[$r]['pec'])) $p[$r]['pec'] = $r === 'amministrazione' ? 'M' : (in_array($r, ['titolare', 'direzione', 'direttore'], true) ? 'L' : 'N');
         if (isset($x['app_pernotti']) && !isset($pers[$r . '|app_pernotti']) && !isset($DEF[$r]['app_pernotti'])) $p[$r]['app_pernotti'] = in_array($r, ['capo_cantiere', 'titolare', 'direzione', 'controlroom'], true) ? 'M' : 'N';
         if (isset($x['app_note_spese']) && !isset($pers[$r . '|app_note_spese']) && !isset($DEF[$r]['app_note_spese'])) $p[$r]['app_note_spese'] = in_array($r, ['capo_cantiere', 'titolare', 'direzione'], true) ? 'M' : 'N'; }
     if ($cod === 'strade') foreach ($p as $r => $x) if (!isset($pers[$r . '|str_analitica']) && !isset($DEF[$r]['str_analitica'])) $p[$r]['str_analitica'] = $x['str_tariffe'] ?? 'N';   // v218: di base come i costi orari (anche personalizzati)
@@ -289,6 +290,7 @@ const FUNZIONI = [
     'segnalazioni'          => ['Segnalazioni (reclami, non conformità, guasti) e loro risoluzione', 'sezione'],
     'contratti'             => ['Commerciale: contratti e modello del contratto', 'sezione'],
     'documenti'             => ['Gestione documentale: elenco dei documenti, categorie, scadenze, collegamenti', 'sezione'],
+    'pec'                   => ['Registro PEC: Modifica = smistatore (smista, risponde, configura la casella); Sola lettura = vede tutte le PEC. Chi non ha accesso vede solo le PEC che gli sono state assegnate', 'sezione'],
     'canoni_importi'        => ['Anagrafica cantieri: vedere i dati economici dei canoni (importo, fatturazione, conto)', 'azione'],
     'acq_anagrafiche'       => ['Acquisti: fornitori e articoli (codici fornitore, schede tecniche e di sicurezza, DPI)', 'sezione'],
     'rda'                   => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
@@ -356,6 +358,7 @@ const FUNZIONI_STRADE = [
     'contratti_passivi' => ['Acquisti: contratti passivi con i fornitori (canoni con VdS e centro di costo di Project), rate da fatturare e fatture del fornitore', 'sezione'],
     'organigramma'    => ['Personale: organigramma aziendale e della sicurezza, nomine (RSPP, medico competente, RLS…)', 'sezione'],
     'documenti'       => ['Gestione documentale della divisione', 'sezione'],
+    'pec'             => ['Registro PEC: Modifica = smistatore (smista, risponde, configura la casella); Sola lettura = vede tutte le PEC. Chi non ha accesso vede solo le PEC che gli sono state assegnate', 'sezione'],
     'app_condividi'   => ['App degli operai: vedere chi ha letto i documenti importanti (vanno nell\'app i documenti delle categorie segnate «nell\'app»)', 'azione'],
     // funzioni dell'app «IGSA lavoro» sul telefono (tipo «app»: Sì/No); chi ne ha almeno una entra nell'app con utente e password
     'app_timbratura'     => ['App IGSA lavoro: timbrare inizio e fine lavoro e vedere le proprie timbrature', 'app'],
@@ -2209,6 +2212,7 @@ require_once __DIR__ . '/fatture.php';
 require_once __DIR__ . '/analitica.php';
 require_once __DIR__ . '/notespese.php';
 require_once __DIR__ . '/alloggi.php';
+require_once __DIR__ . '/pec.php';
 require_once __DIR__ . '/organigramma.php';
 require_once __DIR__ . '/dbstudio.php';
 require_once __DIR__ . '/prjsync.php';

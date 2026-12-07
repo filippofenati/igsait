@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.13.1";
+const VERSIONE = "1.14.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -119,7 +119,7 @@ async function api(a, { body, form, q = "", tempo = 20000 } = {}) {
   try { r = await fetch(BASE + "api.php?a=" + a + q, o) } catch (x) { reteStato(false); throw new ErrRete("Senza rete") } finally { clearTimeout(t) }
   reteStato(true);
   if (r.status === 401 && a !== "app_accedi") { let d = {}; try { d = await r.json() } catch (x) { } await disattivato(d.errore); throw new Error(d.errore || "Telefono non attivo") }
-  if (a === "app_allegato" || a === "app_ns_foto") { if (!r.ok) { let d = {}; try { d = await r.json() } catch (x) { } throw new Error(d.errore || "Documento non disponibile") } return r }
+  if (a === "app_allegato" || a === "app_ns_foto" || a === "app_pec_allegato") { if (!r.ok) { let d = {}; try { d = await r.json() } catch (x) { } throw new Error(d.errore || "Documento non disponibile") } return r }
   let d = {}; try { d = await r.json() } catch (x) { if (r.status >= 500 || r.status === 0) throw new ErrRete("Server non raggiungibile") }
   if (!r.ok) { if (r.status >= 500) throw new ErrRete(d.errore || "Server non raggiungibile"); throw Object.assign(new Error(d.errore || "Errore"), { status: r.status }) }
   return d;
@@ -339,6 +339,7 @@ function home() {
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo</button>` : ""}
     ${ha("note_spese") ? `<button class="big chiaro" id="nsp"><span class="ic">🧾</span>Note spese${(S.coda || []).some(x => x.tipo === "spesa") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "spesa").length} da inviare</small>` : ""}</button>` : ""}
+    ${st.pecTotale ? `<button class="big chiaro" id="pecb" style="${st.pecDaLeggere ? "border:3px solid #0f4c5c" : ""}"><span class="ic">📨</span>PEC${st.pecDaLeggere ? `<small class="ko">${esc(t("{n} da leggere", { n: st.pecDaLeggere }))}</small>` : ""}</button>` : ""}
     ${ha("pernotti") ? `<button class="big chiaro" id="per"><span class="ic">🛏️</span>Pernotti${st.pernottiDa ? `<small class="ko">${esc(t("{n} da autorizzare", { n: st.pernottiDa }))}</small>` : ""}</button>` : ""}
     ${ha("timbratura") ? `<button class="big chiaro" id="sto"><span class="ic">🕘</span>Le mie timbrature</button>` : ""}
     ${ha("organigramma") ? `<button class="big chiaro" id="org"><span class="ic">🏢</span>Organigramma</button>` : ""}
@@ -350,7 +351,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -1334,6 +1335,40 @@ async function perDocVista(id) {
   on("peOk", () => dec("approva", "Autorizzare il pernotto? La control room riceve l'avviso e prenota.", "Autorizza")); on("peNo", () => dec("rifiuta", "Rifiutare la richiesta?", "Rifiuta"));
   on("peMod", () => { const mk = R.aqId ? ["aq", R.aqId] : R.attId ? ["att", R.attId] : R.odlId ? ["odl", R.odlId] : R.cantiereId ? ["cantieri", R.cantiereId] : ["eventi", R.eventoId];
     perNuovaVista({ id: R.id, zona: R.zona, dal: R.dal, al: R.al, note: R.note, motivo: mk[0], motivoId: mk[1], motivoNome: R.motivo, persone: R.persone.map(p => ({ dipendenteId: p.dipendenteId, nome: p.nome })) }) });
+}
+/* v230 (1.14.0): PEC assegnate dallo smistatore: elenco, lettura, allegati (letti dalla casella), riscontro, richiesta di risposta con la bozza */
+const pecErr = x => alert(x instanceof ErrRete ? t("Per le PEC serve la rete: riprova quando c'è campo.") : x.message);
+async function pecVista() {
+  vista(`<div class="card centro"><div class="giro"></div></div>`, "pec");
+  let D; try { D = await api("app_pec") } catch (x) { pecErr(x); return home() }
+  vista(`<div class="card">${indietro()}<h1>📨 <span>PEC</span></h1><p class="nota">${esc(t("Le PEC che ti sono state assegnate."))}</p></div>
+    <div class="card">${D.righe.map(r => `<button class="scelta" data-pe="${r.id}" style="${r.letta === 0 ? "border-color:#0f4c5c" : ""}"><b class="no-tr">${r.letta === 0 ? "● " : ""}${esc(r.oggetto || "(senza oggetto)")}</b>
+      <span class="nota no-tr">${esc(r.verso === "E" ? "↓ " + (r.mittenteNome || r.mittente) : "↑ " + (r.destinatari || []).join(", "))} · ${esc(new Date(r.data.replace(" ", "T") + "Z").toLocaleDateString("it-IT"))} · ${esc(r.numero)}${r.nAllegati ? " · 📎 " + r.nAllegati : ""}</span></button>`).join("") || `<p class="nota">${esc(t("Nessuna PEC."))}</p>`}</div>`, "pec");
+  legaIndietro(); document.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => pecDocVista(+b.dataset.pe));
+}
+async function pecDocVista(id) {
+  let x; try { x = (await api("app_pec_doc", { q: "&id=" + id })).pec } catch (e) { pecErr(e); return pecVista() }
+  const m = x.mio || {};
+  vista(`<div class="card">${indietro(pecVista)}<h1 class="no-tr">${esc(x.oggetto || "(senza oggetto)")}</h1>
+    <div class="riga"><span>${x.verso === "E" ? "Da" : "A"}</span><b class="no-tr">${esc(x.verso === "E" ? (x.mittenteNome || x.mittente) : x.destinatari.join(", "))}</b></div>
+    <div class="riga"><span>Data</span><b>${esc(new Date(x.data.replace(" ", "T") + "Z").toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }))}</b></div>
+    <div class="riga"><span>Numero</span><b class="no-tr">${esc(x.numero)}</b></div>
+    ${m.riscontroEntro ? `<div class="riga"><span>Riscontro entro</span><b>${esc(dataTesto(m.riscontroEntro))}</b></div>` : ""}
+    ${x.note ? `<p class="no-tr">📝 ${esc(x.note)}</p>` : ""}</div>
+    <div class="card"><div class="no-tr" style="white-space:pre-wrap">${esc(x.testo || "")}</div></div>
+    ${x.allegati.length ? `<div class="card"><h2>Allegati</h2>${x.allegati.map(a => `<button class="scelta" data-pa="${a.i}"><b class="no-tr">📎 ${esc(a.nome)}</b></button>`).join("")}</div>` : ""}
+    <div class="card">${m.riscontroIl ? `<p class="ok">✅ ${esc(t("Riscontro dato"))}${m.riscontroNota ? ": " + esc(m.riscontroNota) : ""}</p>` : `<label>Nota del riscontro (facoltativa)</label><input id="peRn"><button class="big verde" id="peRisc">✔ <span>Riscontro dato</span></button>`}
+      <button class="big chiaro" id="peChiedi">✍ <span>Chiedi di rispondere</span></button></div>`, "pecDoc");
+  legaIndietro(pecVista);
+  document.querySelectorAll("[data-pa]").forEach(b => b.onclick = async () => { const a = x.allegati.find(z => z.i === +b.dataset.pa);
+    try { vista(`<div class="card centro"><h2>${esc(t("Scarico l'allegato…"))}</h2><div class="giro"></div></div>`); const r = await api("app_pec_allegato", { q: `&id=${id}&i=${a.i}`, tempo: 90000 });
+      apriFile({ nome: a.nome, mime: r.headers.get("Content-Type") || a.mime, blob: await r.blob() }, a, "pec-" + id + "-" + a.i, () => pecDocVista(id)) } catch (e) { pecErr(e); pecDocVista(id) } });
+  const on = (k, f) => { const b = $(k); if (b) b.onclick = f };
+  on("peRisc", async () => { try { await api("app_pec_riscontro", { body: { id, nota: $("peRn").value } }); aggiorna(); pecDocVista(id) } catch (e) { pecErr(e) } });
+  on("peChiedi", () => { vista(`<div class="card">${indietro(() => pecDocVista(id))}<h1>Chiedi di rispondere</h1><p class="nota">${esc(t("Scrivi la bozza: lo smistatore la controlla e invia la PEC."))}</p>
+      <textarea id="peBz" rows="8"></textarea><button class="big verde" id="peInv">Invia allo smistatore</button></div>`, "pecChiedi"); legaIndietro(() => pecDocVista(id));
+    $("peInv").onclick = async () => { const tx = $("peBz").value.trim(); if (!tx) { alert(t("Scrivi la bozza della risposta.")); return }
+      try { await api("app_pec_chiedi", { body: { id, testo: tx } }); alert(t("Richiesta inviata allo smistatore.")); pecDocVista(id) } catch (e) { pecErr(e) } } });
 }
 async function nsVista() {
   vista(`<div class="card centro"><div class="giro"></div></div>`, "ns");

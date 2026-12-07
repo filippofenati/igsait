@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v230 — 07/12/2026 — Registro PEC, parte 1 (gestionale e app 1.14.0)
+
+- **Nuova voce «PEC»** nel menu (Strade e Facility, una casella per azienda). Pagina come un programma di posta: cartelle a sinistra (da smistare, in entrata, in uscita, richieste di risposta, in attesa di lettura, da conservare, scartate, tutte; le mie PEC e quelle da riscontrare), elenco al centro con ricerca, PEC a destra. Frecce su e giù per passare da una PEC all'altra.
+- **Niente PEC sul server**: la casella si legge in IMAP senza cancellare nulla (resta usabile in Outlook). Il programma salva solo la scheda (busta, testo, elenco degli allegati con l'impronta); gli allegati si aprono leggendoli dalla casella in quel momento. Lettura automatica ogni 5 minuti mentre il programma è aperto, o subito con «Leggi la casella».
+- **Smistamento**: collegamenti (accordo quadro, attuativo, ODL, cantiere, documento, contratto, committente, fornitore, persona, mezzo, attrezzatura; più di uno), ufficio competente dall'organigramma aziendale, persone a cui mostrarla con «monitora lettura» e «riscontro entro». Il programma propone mittente (fornitore o committente), codici nell'oggetto, ufficio e persone dell'ultima PEC dello stesso mittente: si controlla e si smista, anche con «Smista e apri la successiva». La posta ordinaria o la pubblicità si scarta (si può ripristinare). Il numero di registro (E 2026/00001, U 2026/00001) si assegna allo smistamento o all'invio.
+- **Destinatari** (gestionale e app): vedono la PEC solo dopo lo smistamento, ricevono la notifica, la lettura è registrata; «Riscontro dato» con una nota; «Chiedi di rispondere» con la bozza della risposta per lo smistatore.
+- **Invio** dallo smistatore: nuova PEC (con collegamenti e ufficio obbligatori) o risposta (eredita collegamenti, ufficio e persone); la copia va nella cartella «Inviata» della casella. Le PEC inviate da Outlook si leggono dalla cartella «Inviata» e si smistano.
+- **Ricevute** sotto la PEC come albero (accettazione, consegna per destinatario, mancata consegna) e stato della consegna nell'elenco. Le risposte dei corrispondenti si collegano da sole alla nostra PEC.
+- **Conservazione**: le PEC smistate in entrata e quelle in uscita con l'esito della consegna diventano «da conservare»; l'invio a IX di Able Tech si collega appena arrivano le loro API (vedi docs/REGISTRO_PEC.md, con l'elenco delle cose da chiedere).
+- **Casella** (pulsante «Casella», per lo smistatore): indirizzo, password (salvata cifrata), server IMAP e SMTP del gestore, cartelle; «Salva e prova» riconosce la cartella della posta inviata.
+- Permesso «pec»: Modifica = smistatore (di base amministrazione), Sola lettura = vede tutte le PEC (di base titolare e direzione); gli altri vedono solo le PEC assegnate.
+- Schema 146. Nessun dato cancellato.
+
 ## v229 — 07/12/2026 — Permessi per ruolo a tutta larghezza
 
 - La tabella «Permessi per ruolo» usa tutta la larghezza della pagina, con colonne più strette (nomi dei ruoli su due righe se serve) e la scelta «Nessuno» al posto di «Nessun accesso»: con lo schermo largo tutti gli 11 ruoli delle Strade stanno senza scorrere in orizzontale. La colonna delle funzioni e l'intestazione restano ferme scorrendo.

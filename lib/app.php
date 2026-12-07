@@ -568,7 +568,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi'];
+    $post = ['app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -652,6 +652,28 @@ function app_api(string $a): void
             $f = ferie_azione((int)$f['id'], $azione, trim((string)($in['note'] ?? '')), $u['username'], (int)$d['utente_id'], false);
             registra('ferie_' . $azione, ferie_numero($f) . ' (app)');
             json_out(['ok' => true, 'stato' => $f['stato']]);
+        // v230: PEC assegnate a chi usa l'app (utente collegato): elenco, lettura (registrata), allegati letti dalla casella, riscontro, richiesta di risposta
+        case 'app_pec':
+            $u = app_pec_utente($d); $E = pec_elenco($az, $u, '', 'mie', trim((string)($_GET['q'] ?? '')), '', 0); json_out($E + ['conteggi' => pec_conteggi($az, $u, '')]);
+        case 'app_pec_doc':
+            $u = app_pec_utente($d); $id = (int)($_GET['id'] ?? 0); $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('PEC non trovata.', 404);
+            if (pec_ruolo($u, $m) !== 'destinatario') errore('Questa PEC non ti è stata assegnata.', 403); pec_segna_letta($id, $u); json_out(['pec' => pec_doc_json($m, $u, 'destinatario')]);
+        case 'app_pec_allegato':
+            $u = app_pec_utente($d); $id = (int)($_GET['id'] ?? 0); $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('PEC non trovata.', 404);
+            if (pec_ruolo($u, $m) !== 'destinatario') errore('Questa PEC non ti è stata assegnata.', 403);
+            $x = pec_allegato_da_raw(pec_raw($m), $m['tipo'], (int)($_GET['i'] ?? 0)) ?? errore('Allegato non trovato.', 404); pec_evento($id, $u['username'], 'allegato', 'dall\'app');
+            header('Content-Type: ' . (preg_match('#^[\w.+-]+/[\w.+-]+$#', $x[1]) ? $x[1] : 'application/octet-stream')); header('Content-Length: ' . strlen($x[2])); header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($x[0])); header('X-Content-Type-Options: nosniff'); echo $x[2]; exit;
+        case 'app_pec_riscontro':
+            $u = app_pec_utente($d); $in = input(); $id = (int)($in['id'] ?? 0); $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('PEC non trovata.', 404);
+            $st = db()->prepare('UPDATE pec_destinatari SET riscontro_il = UTC_TIMESTAMP(), riscontro_nota = ? WHERE pec_id = ? AND utente_id = ?'); $st->execute([mb_substr(trim((string)($in['nota'] ?? '')), 0, 500), $id, (int)$u['id']]);
+            if (!$st->rowCount()) errore('La PEC non è assegnata a te.', 403);
+            pec_evento($id, $u['username'], 'riscontro', 'dall\'app'); pec_notifica(pec_smistatori($az), $az, "#pec/$id", $u['nome'] . ' ha dato riscontro alla PEC ' . pec_num_txt($m) . ': «' . mb_substr($m['oggetto'], 0, 80) . '»', (int)$u['id']); json_out(['ok' => true]);
+        case 'app_pec_chiedi':
+            $u = app_pec_utente($d); $in = input(); $id = (int)($in['id'] ?? 0); $m = db()->query("SELECT * FROM pec_messaggi WHERE id = $id AND azienda_id = $az")->fetch() ?: errore('PEC non trovata.', 404);
+            if (pec_ruolo($u, $m) !== 'destinatario') errore('Questa PEC non ti è stata assegnata.', 403);
+            $t = trim((string)($in['testo'] ?? '')); if ($t === '') errore('Scrivi la bozza della risposta.');
+            db()->prepare('INSERT INTO pec_richieste (pec_id, utente_id, testo) VALUES (?, ?, ?)')->execute([$id, (int)$u['id'], mb_substr($t, 0, 20000)]);
+            pec_evento($id, $u['username'], 'richiesta_risposta', 'dall\'app'); pec_notifica(pec_smistatori($az), $az, "#pec/$id", $u['nome'] . ' chiede di rispondere alla PEC ' . pec_num_txt($m) . ': «' . mb_substr($m['oggetto'], 0, 80) . '»', (int)$u['id']); json_out(['ok' => true]);
         // v223: pernotti: le mie richieste e quelle da autorizzare (direzione), nuova richiesta, autorizzazione; ricerca di persone, lavori, corsi e visite
         case 'app_pernotti':
             app_richiedi($d, 'pernotti'); $u = al_utente_app($d); $t = rpn_tipo($az); $F = rpn_flusso($az);
@@ -771,6 +793,8 @@ function app_stato(array $d, array $disp): array
         'precompila' => ['3minuti' => ['societa' => nome_azienda($az), 'esecutrice' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto'], 'checklist' => ['impresa' => nome_azienda($az), 'ruolo' => 'Caposquadra / preposto']],
         'gps' => ['periodico' => (int)$cfg['gpsPeriodico'], 'ore' => (float)$cfg['gpsOre']], 'notte' => ['da' => $cfg['notteDa'], 'a' => $cfg['notteA']],
         'ferie' => in_array('ferie', $F, true) ? app_ferie_stato($d) : null,
+        'pecDaLeggere' => !empty($d['utente_id']) ? (int)db()->query('SELECT COUNT(*) FROM pec_destinatari x JOIN pec_messaggi m ON m.id = x.pec_id WHERE x.utente_id = ' . (int)$d['utente_id'] . " AND m.stato = 'smistata' AND x.letta_il IS NULL")->fetchColumn() : 0,
+        'pecTotale' => !empty($d['utente_id']) ? (int)db()->query('SELECT COUNT(*) FROM pec_destinatari WHERE utente_id = ' . (int)$d['utente_id'])->fetchColumn() : 0,
         'pernottiDa' => in_array('pernotti', $F, true) && !empty($d['utente_id']) ? al_da_autorizzare($d) : 0,
         'notificheNuove' => (int)db()->query('SELECT COUNT(*) FROM notifiche WHERE letta = 0 AND utente_id = ' . (int)$d['utente_id'])->fetchColumn()];
 }
@@ -868,4 +892,12 @@ function app_storico(array $d): array
         if ($righe || isset($C[$g1])) $out[] = ['data' => $g1, 'righe' => $righe, 'confermate' => $C[$g1] ?? []];
     }
     return ['giorni' => $out, 'notte' => ['da' => $cfg['notteDa'], 'a' => $cfg['notteA']]];
+}
+
+/** v230: utente del gestionale collegato al dipendente dell'app (per le PEC assegnate). */
+function app_pec_utente(array $d): array
+{
+    if (empty($d['utente_id'])) errore('Le PEC si vedono nell\'app solo se il tuo profilo è collegato a un utente del gestionale.', 403);
+    $u = db()->query('SELECT id, username, nome FROM utenti WHERE attivo = 1 AND id = ' . (int)$d['utente_id'])->fetch() ?: errore('Utente non trovato.', 403);
+    return ['id' => (int)$u['id'], 'username' => $u['username'], 'nome' => $u['nome'] ?: $u['username'], 'ruolo' => 'utente'];
 }
