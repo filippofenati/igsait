@@ -103,6 +103,14 @@ Si legge in sola lettura, copiando i file nell'ambiente di lavoro.
 4. **Corsa definitiva:** solo dopo le prove; ogni corsa è registrata (data, archivio, numeri) e una corsa di prova si può annullare.
 5. Verso Odoo stesso schema: ogni record inviato porta l'identificativo del programma (external id), prima su un database Odoo di prova. Collegamento con l'API JSON-2 e una chiave di un utente dedicato. L'accesso API richiede il piano Odoo «Custom».
 
+## Esportazione dei documenti verso Project: requisiti di Filippo (07/12/2026)
+
+Da rispettare quando arriverà il tracciato di importazione di Project («Da verificare»):
+- Testate e righe passate a Project portano il loro id del gestionale (`md_teste.id`, `md_righe.id`). Dalla v219 gli id delle righe restano gli stessi quando il documento si modifica. Servono per la **quadratura** gestionale ↔ Project e per trovare quello che è registrato in Project ma non nel gestionale.
+- Sulle testate e sulle righe ci sono tutti i dati che servono a Project per fatturare e registrare: cliente/fornitore, pagamento, banca, aliquota IVA, conto, VdS e centro di costo di Project, cantiere, competenza.
+- Project deve restituire numero fiscale e stato SDI e **le scadenze pagate e non pagate**, per avere incassi e pagamenti nel gestionale.
+- VdS e centri di costo di Project sono distinti da quelli dell'analitica del gestionale (`an_vds`, `an_cdc`, v218).
+
 ## Decisioni da prendere
 
 - Fornitori e articoli: tutti, o solo quelli usati negli ultimi N anni (11.390 articoli movimentati dal 2024 su 20.621)?

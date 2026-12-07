@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v219 — 07/12/2026 — Analitica: registrazioni dai documenti (schema 139)
+- `lib/analitica.php`: migrazione `analitica_registrazioni` (`an_teste`, `an_righe`, `an_mesi`, prima scrittura); `AN_LIVELLI`, `AN_DOC_LIVELLO`; `an_doc` (righe dei mesi aperti riscritte, rettifiche per i mesi chiusi, scarichi ricalcolati dopo i carichi), `an_doc_righe` (residuo non evaso, merce a magazzino esclusa, scarichi al costo medio), `an_riga_stock`, `an_riga_periodo`, `an_ripartisci`, `an_cmp` (costo medio ponderato continuo da `str_movimenti`), `an_chiuso_fino`, `an_ricostruisci`, `an_cdc_fonte`.
+- `lib/motore_doc.php`: `md_righe_scrivi` aggiorna le righe con id (id stabili); `an_doc` in `md_conferma`, `md_ricalcola`, `md_annulla`.
+- `api.php`: `an_movimenti`, `an_movimenti_righe`, `an_mesi`, `an_mese_chiudi`, `an_mese_riapri`, `an_ricostruisci`, `an_periodo_get` (parametri `dal`/`al`); `an_doc` dopo riapri/chiudi, RP (salva/azioni), spostamento righe di Contabilità; RP con centro di costo dalla persona o dal mezzo; `md_salva` passa l'id delle righe.
+- `assets/app.js`, `index.html`: schede «Movimenti» (`anaMov*`) e «Chiusura dei mesi» (`anaMesi*`) nella pagina Contabilità analitica; VERSIONE_WEB v219.
+
 ### v218 — 07/12/2026 — Analitica del gestionale (Strade): anagrafiche e campi sulle righe (schema 138)
 - Nuovo `lib/analitica.php`: migrazione `analitica_tabelle` (`an_cdc_tipi`, `an_vds`, `an_vds_tipi`, `an_cdc`, `articoli_divisioni.an_vds_id`, `md_righe.an_vds_id/an_cdc_id`, voce di menu accanto a `strtariffe` se il menu è personalizzato), piano iniziale `an_piano_base` da `lib/modelli/analitica_strade.json`; `an_div`, `an_div_doc`, `an_cdc_nome_sql`, `an_cdc_area_sql`, `an_fonte_cerca`, `an_cdc_di` (centro creato al primo uso), `an_cdc_cantiere`, `an_righe_completa` (default e controlli), `an_vds_elenco`, etichette.
 - `lib/motore_doc.php`: `md_righe_scrivi` completa e scrive voce e centro dell'analitica per tutti i generatori; `md_json` e `md_proposta` (anche da RdA) li riportano.
@@ -1492,6 +1498,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v216 | 06/12/2026 | 137 | api.php, assets/app.js, index.html, lib/core.php, lib/docaz_io.php, lib/fatture.php, lib/riorganizza.php |
 | v217 | 06/12/2026 | 137 | api.php, assets/app.js, index.html, lib/core.php, lib/funzdiv.php, lib/motore_doc.php |
 | v218 | 07/12/2026 | 138 | api.php, assets/app.css, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/funzdiv.php, lib/modelli/analitica_strade.json, lib/motore_doc.php, lib/riorganizza.php |
+| v219 | 07/12/2026 | 139 | api.php, assets/app.js, index.html, lib/analitica.php, lib/core.php, lib/motore_doc.php, lib/riorganizza.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

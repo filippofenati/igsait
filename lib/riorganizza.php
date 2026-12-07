@@ -183,6 +183,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 136) passivo_tabelle($pdo, $T);   // v215: contratti passivi (CP), rate calcolate, fatture del fornitore da rate e RP, pagamento sulla fattura; tolte le colonne di pagamento degli eventi
     if ($v < 137) fatture_tabelle($pdo, $T);   // v216: fatture FT del Facility da rate ed extra; numeri scritti a mano diventati fatture; tolte le colonne della fattura da rate e rapportini
     if ($v < 138) analitica_tabelle($pdo, $T);   // v218: analitica del gestionale (Strade): piano delle voci di spesa, tipi e centri di costo, voce sull'articolo, VdS e centro di costo sulle righe dei documenti
+    if ($v < 139) analitica_registrazioni($pdo, $T);   // v219: registrazioni di analitica (testate, righe, mesi chiusi) scritte dai documenti; id delle righe dei documenti stabili
 }
 
 /* ---------------- fase 3: testate dei documenti nel motore documenti ---------------- */

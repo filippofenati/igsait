@@ -9608,14 +9608,15 @@ $("cpaBox").addEventListener("click",async e=>{const C=S.cpa,tr=e.target.closest
       C.dati=await api("cpa_dati");await cpaApriCtr(r.id)}catch(err){toast(err.message,8000);b.disabled=false}}});
 
 /* ================= v218: Costi → Contabilità analitica (Strade): voci di spesa, tipi e centri di costo del gestionale ================= */
-async function anaApri(){try{const d=await api("an_dati");S.ana=Object.assign(S.ana||{tab:"vds",ed:null,tipoF:0,q:""},{dati:d});if(S.ana.tab==="cdc")await anaCdcCarica();else anaRender()}catch(err){toast(err.message,7000)}}
+async function anaApri(){try{const d=await api("an_dati");const y=new Date().getFullYear();S.ana=Object.assign(S.ana||{tab:"mov",ed:null,tipoF:0,q:"",mv:{da:y+"-01",a:y+"-12",natura:"",tipo:0,liv:{impegno:1,provvisorio:1,maturato:1,definitivo:1},ap:{}}},{dati:d});
+  if(S.ana.tab==="cdc")await anaCdcCarica();else if(S.ana.tab==="mov")await anaMovCarica();else if(S.ana.tab==="mesi")await anaMesiCarica();else anaRender()}catch(err){toast(err.message,7000)}}
 async function anaCdcCarica(){const C=S.ana;try{C.cdc=(await api("an_cdc_elenco",undefined,`&tipo=${C.tipoF||0}&q=${encodeURIComponent(C.q||"")}`)).cdc}catch(err){C.cdc=[];toast(err.message,6000)}anaRender()}
 const anaTipo=id=>(S.ana.dati.tipi.find(t=>t.id===id)||{});
 function anaRender(){const C=S.ana,D=C.dati,m=D.modifica;
-  const tabs=`<div class="seg" style="margin:10px 0">${[["vds","Voci di spesa"],["tipi","Tipi di centro di costo"],["cdc","Centri di costo"]].map(([k,l])=>`<button type="button" class="btn small ${C.tab===k?"primary":""}" data-anatab="${k}">${l}</button>`).join(" ")}</div>`;
+  const tabs=`<div class="seg" style="margin:10px 0">${[["mov","Movimenti"],["mesi","Chiusura dei mesi"],["vds","Voci di spesa"],["tipi","Tipi di centro di costo"],["cdc","Centri di costo"]].map(([k,l])=>`<button type="button" class="btn small ${C.tab===k?"primary":""}" data-anatab="${k}">${l}</button>`).join(" ")}</div>`;
   let h=`<div class="card" style="max-width:1200px"><h2 style="margin:0">Contabilità analitica</h2>${tabs}
    <p class="note">Piano dell'analitica del gestionale, distinto da voci di spesa e centri di costo di Project (che servono solo per passare i documenti a Project). Le righe dei documenti hanno la voce di spesa (proposta dall'articolo) e il centro di costo (proposto dal cantiere della riga; può essere anche un mezzo, una persona, una cisterna…).</p>`;
-  if(C.tab==="vds")h+=anaVds(); else if(C.tab==="tipi")h+=anaTipi(); else h+=anaCdc();
+  if(C.tab==="mov")h+=anaMov(); else if(C.tab==="mesi")h+=anaMesi(); else if(C.tab==="vds")h+=anaVds(); else if(C.tab==="tipi")h+=anaTipi(); else h+=anaCdc();
   $("anaBox").innerHTML=h+"</div>"}
 function anaBott(del){return `<div class="actions" style="justify-content:flex-start;gap:6px;margin-top:8px"><button class="btn primary" type="button" id="anaSalva">Salva</button><button class="btn" type="button" id="anaAnnulla">Annulla</button>${del?`<button class="btn danger" type="button" id="anaElimina">Elimina</button>`:""}</div>`}
 function anaVds(){const C=S.ana,D=C.dati,m=D.modifica,E=C.ed&&C.ed.k==="vds"?C.ed:null,G=D.vds.filter(v=>!v.padreId);let h="";
@@ -9661,8 +9662,15 @@ function anaLeggi(){const E=S.ana.ed;if(!E)return;const v=id=>$(id)?$(id).value:
   if($("anaCod"))E.codice=v("anaCod");if($("anaNome"))E.nome=v("anaNome");if($("anaNote"))E.note=v("anaNote");if($("anaAtt"))E.attivo=$("anaAtt").checked?1:0;if($("anaPad"))E.padreId=+v("anaPad");if($("anaNat"))E.natura=v("anaNat");
   if($("anaGest"))E.gestione=v("anaGest");if($("anaDrv"))E.driver=v("anaDrv");if($("anaFonte"))E.fonte=v("anaFonte");if($("anaOrd"))E.ordine=+v("anaOrd")||0;if($("anaArea")){E.areaId=+v("anaArea")||0;E.areaPropria=E.areaId?1:0}if($("anaCT"))E.tipoId=+v("anaCT")||0;
   if(E.k==="vds"&&(E.padreId||E.voce))E.tipi=[...document.querySelectorAll("[data-anatp]:checked")].map(x=>+x.dataset.anatp)}
-$("anaBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr[data-anavds],tr[data-anatipo],tr[data-anacdc]");if(!b||!S.ana)return;const C=S.ana,D=C.dati;
-  if(b.dataset.anatab){C.tab=b.dataset.anatab;C.ed=null;if(C.tab==="cdc")anaCdcCarica();else anaRender();return}
+$("anaBox").addEventListener("click",async e=>{if(e.target.closest("a[href]"))return;const b=e.target.closest("button,tr[data-anavds],tr[data-anatipo],tr[data-anacdc],tr[data-anamv]");if(!b||!S.ana)return;const C=S.ana,D=C.dati;
+  if(b.dataset.anatab){C.tab=b.dataset.anatab;C.ed=null;if(C.tab==="cdc")anaCdcCarica();else if(C.tab==="mov")anaMovCarica();else if(C.tab==="mesi")anaMesiCarica();else anaRender();return}
+  if(b.dataset.anamv!==undefined){const k=b.dataset.anamv,M=C.mv;if(M.ap[k]){delete M.ap[k];anaRender();return}M.ap[k]="…";anaRender();const g=M.righe.find(x=>anaMvK(x)===k);
+    try{M.ap[k]=(await api("an_movimenti_righe",undefined,`&dal=${M.da}&al=${M.a}&cdc=${g.cdcId}&vds=${g.vdsId}&natura=${g.natura}`)).righe}catch(err){M.ap[k]=[];toast(err.message,6000)}anaRender();return}
+  if(b.dataset.anariga!==undefined){const x=b.closest("tr").nextElementSibling;if(x&&x.classList.contains("anadoc"))x.hidden=!x.hidden;return}
+  if(b.id==="anaMeseChiudi"||b.id==="anaMeseRiapri"){const M=C.mesi,ch=b.id==="anaMeseChiudi";let ym=M.chiusoFino+1;if(ch&&M.chiusoFino<0){const v=$("anaMeseIn").value;if(!v){toast("Scegli il mese");return}const[y,m]=v.split("-").map(Number);ym=y*12+m-1}
+    const lab=ch?anaYm(ym):anaYm(M.chiusoFino);if(!(await ask(ch?`Chiudere ${M.chiusoFino<0?"i mesi fino a ":"il mese "}${lab}? Le righe di analitica restano com'erano: se un documento cambia, la differenza va in rettifica nel primo mese aperto.`:`Riaprire ${lab}? Le sue righe si ricalcolano dai documenti.`,ch?"Chiudi":"Riapri")))return;
+    try{await api(ch?"an_mese_chiudi":"an_mese_riapri",{ym});toast("Fatto");anaMesiCarica()}catch(err){toast(err.message,7000)}return}
+  if(b.id==="anaRicostr"){if(!(await ask("Riscrivere l'analitica di tutti i documenti? Nei mesi chiusi le differenze vanno in rettifica.","Riscrivi")))return;try{const r=await api("an_ricostruisci",{});toast(`Riscritta l'analitica di ${r.documenti} documenti`);anaMesiCarica()}catch(err){toast(err.message,7000)}return}
   if(!D.modifica)return;
   if(b.dataset.anavds){const v=D.vds.find(x=>x.id===+b.dataset.anavds);C.ed={...clone(v),k:"vds"};anaRender();scrollTo(0,0);return}
   if(b.dataset.anatipo){C.ed={...clone(anaTipo(+b.dataset.anatipo)),k:"tipo"};anaRender();scrollTo(0,0);return}
@@ -9678,9 +9686,51 @@ $("anaBox").addEventListener("click",async e=>{const b=e.target.closest("button,
       toast("Salvato");C.ed=null;anaApri()}catch(err){toast(err.message,7000)}return}
   if(b.id==="anaElimina"){const E=C.ed;if(!(await ask("Eliminare?","Elimina")))return;try{await api({vds:"an_vds_elimina",tipo:"an_tipo_elimina",cdc:"an_cdc_elimina"}[E.k],{id:E.id});toast("Eliminato");C.ed=null;anaApri()}catch(err){toast(err.message,7000)}}});
 $("anaBox").addEventListener("change",e=>{const t=e.target,C=S.ana;if(!C)return;
+  if(t.dataset.anaf){const M=C.mv,f=t.dataset.anaf;if(f==="liv")M.liv[t.value]=t.checked?1:0;else M[f]=f==="tipo"?+t.value:t.value;M.ap={};if(f==="liv")anaRender();else anaMovCarica();return}
   if(t.id==="anaTF"){C.tipoF=+t.value;anaCdcCarica();return}
   if(t.id==="anaGest"||t.id==="anaCT"){anaLeggi();if(t.id==="anaCT"){C.ed.refId=0;C.ed.etichetta=""}anaRender()}});
 $("anaBox").addEventListener("input",e=>{const t=e.target,C=S.ana;if(!C)return;
   if(t.id==="anaQ"){C.q=t.value;clearTimeout(C.t);C.t=setTimeout(async()=>{await anaCdcCarica();const x=$("anaQ");if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},350);return}
   if(t.id==="anaRefQ"){const q=t.value.trim();clearTimeout(C.tr);C.tr=setTimeout(async()=>{const box=$("anaRefR");if(!box)return;if(q.length<2){box.innerHTML="";return}
     try{const L=(await api("an_cdc_cerca",undefined,`&q=${encodeURIComponent(q)}&tipo=${+C.ed.tipoId}`)).cdc;box.innerHTML=L.map(c=>c.id?`<span class="note">${esc(c.nome)} (c'è già)</span>`:`<button class="btn small" type="button" data-anaref="${c.refId}" data-n="${esc(c.nome)}">${esc(c.nome)}</button>`).join(" ")||'<span class="note">nessun risultato</span>'}catch(err){box.textContent=err.message}},300)}});
+
+/* v219: movimenti di analitica per centro di costo e voce, con i livelli; si aprono sulle righe di analitica e sulle righe dei documenti di origine */
+const anaYm=ym=>`${MESI[ym%12]} ${Math.floor(ym/12)}`;
+const anaMvK=x=>`${x.cdcId}|${x.vdsId}|${x.natura}`;
+async function anaMovCarica(){const M=S.ana.mv;try{const r=await api("an_movimenti",undefined,`&dal=${M.da}&al=${M.a}&natura=${M.natura}&tipo=${M.tipo||0}`);M.righe=r.righe;M.livelli=r.livelli;M.chiusoFino=r.chiusoFino}catch(err){M.righe=[];toast(err.message,6000)}anaRender()}
+function anaMov(){const C=S.ana,D=C.dati,M=C.mv,L=M.righe||[],LV=Object.keys(M.livelli||{impegno:1,provvisorio:1,maturato:1,definitivo:1}).filter(k=>M.liv[k]),cons=["provvisorio","maturato","definitivo"].filter(k=>M.liv[k]);
+  const e=v=>v?nf.format(v):"",tot=x=>cons.reduce((a,k)=>a+x[k],0);
+  let h=`<div class="actions" style="justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:6px 0"><label>Dal <input type="month" data-anaf="da" value="${M.da}"></label><label>Al <input type="month" data-anaf="a" value="${M.a}"></label>
+    <label>Natura <select data-anaf="natura" data-nosearch="1"><option value="">costi e ricavi</option><option value="costo" ${M.natura==="costo"?"selected":""}>costi</option><option value="ricavo" ${M.natura==="ricavo"?"selected":""}>ricavi</option></select></label>
+    <label>Tipo di centro <select data-anaf="tipo" data-nosearch="1"><option value="0">tutti</option>${D.tipi.map(t=>`<option value="${t.id}" ${t.id===+M.tipo?"selected":""}>${esc(t.nome)}</option>`).join("")}</select></label>
+    ${Object.entries(M.livelli||{}).map(([k,l])=>`<label class="chk" style="flex-direction:row"><input type="checkbox" data-anaf="liv" value="${k}" ${M.liv[k]?"checked":""}> ${esc(l)}</label>`).join("")}</div>
+   <p class="note">Impegnato = ordini non ancora consegnati; provvisorio = DDT, contabilità dei cantieri, scarichi, RP non ancora fatturati; maturato = SAL non fatturati; definitivo = fatture e scarichi di magazzino al costo medio. Il <b>consuntivo</b> somma provvisorio, maturato e definitivo (l'impegnato è a parte). Ogni riga di documento conta una volta sola: quando un documento successivo la evade, passa al livello dopo. ${M.chiusoFino>=0?`Mesi chiusi fino a <b>${anaYm(M.chiusoFino)}</b>.`:""} Clic su una riga per vedere le registrazioni e i documenti.</p>`;
+  if(M.righe===undefined)return h+`<p class="note">Caricamento…</p>`;
+  const G=new Map();L.forEach(x=>{const k=x.cdcId;if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
+  const sg=(R,nat)=>R.filter(x=>x.natura===nat).reduce((a,x)=>a+tot(x),0);
+  const totR=sg(L,"ricavo"),totC=sg(L,"costo");
+  h+=`<div class="kv" style="max-width:900px"><div><small>Ricavi (consuntivo)</small><b>${nf.format(totR)} €</b></div><div><small>Costi (consuntivo)</small><b>${nf.format(totC)} €</b></div><div><small>Margine</small><b>${nf.format(totR-totC)} €</b></div>${M.liv.impegno?`<div><small>Costi impegnati</small><b>${nf.format(L.filter(x=>x.natura==="costo").reduce((a,x)=>a+x.impegno,0))} €</b></div>`:""}</div>
+   <table class="list"><thead><tr><th>Centro di costo · voce di spesa</th>${LV.map(k=>`<th class="num">${esc(M.livelli[k])}</th>`).join("")}<th class="num">Consuntivo</th></tr></thead><tbody>`;
+  for(const [k,R] of G){const r0=R[0],rr=sg(R,"ricavo"),cc=sg(R,"costo");
+    h+=`<tr class="grprow"><td colspan="${LV.length+2}"><b>${esc(r0.cdcTipo?r0.cdcTipo+": ":"")}${esc(r0.cdc)}</b>${r0.area?` <span class="note">· area ${esc(r0.area)}</span>`:""} <span class="note">· ricavi ${nf.format(rr)} € · costi ${nf.format(cc)} € · margine ${nf.format(rr-cc)} €</span></td></tr>`;
+    for(const x of R){const kk=anaMvK(x),ap=M.ap[kk];
+      h+=`<tr class="click" data-anamv="${esc(kk)}"><td style="padding-left:18px">${ap?"▾":"▸"} ${esc(x.vds)} <span class="pill ${x.natura==="ricavo"?"ok":"rule"}">${x.natura}</span></td>${LV.map(l=>`<td class="num">${e(x[l])}</td>`).join("")}<td class="num"><b>${e(tot(x))}</b></td></tr>`;
+      if(ap)h+=`<tr><td colspan="${LV.length+2}" style="background:#f7f9fb">${ap==="…"?'<span class="note">Caricamento…</span>':anaMovRighe(ap)}</td></tr>`}}
+  if(!G.size)h+=`<tr><td colspan="${LV.length+2}" class="empty">Nessun movimento nel periodo.</td></tr>`;
+  return h+`</tbody></table>`}
+function anaMovRighe(R){if(!R.length)return '<span class="note">Nessuna registrazione.</span>';
+  return `<table class="simple" style="width:100%"><thead><tr><th>Mese</th><th>Livello</th><th>Documento</th><th>Descrizione</th><th class="num">Quantità</th><th class="num">Importo €</th><th></th></tr></thead><tbody>${R.map(r=>`<tr>
+    <td>${MESI[r.mese-1].slice(0,3)} ${r.anno}${r.giorni?`<br><span class="note">${r.giorni} giorni</span>`:""}${r.rettifica?`<br><span class="pill warn" title="rettifica di un mese chiuso">rettifica ${esc(r.rettifica)}</span>`:""}</td>
+    <td>${esc(S.ana.mv.livelli[r.livello]||r.livello)}</td>
+    <td>${r.docId?`<a href="#strdoc/${r.docId}" target="_blank" rel="noopener" title="apre il documento in un'altra finestra">${esc(r.documento)} ↗</a>`:esc(r.documento)}<br><span class="note">${r.dataDoc?itDate(r.dataDoc):""} ${esc(r.intestatario||"")}</span></td>
+    <td>${esc(r.descrizione)}</td><td class="num">${r.quantita!=null?fmtQ(r.quantita)+" "+esc(r.um||""):""}</td><td class="num"><b>${nf.format(r.importo)}</b></td>
+    <td>${r.riga?`<button class="btn small" type="button" data-anariga="1">riga ▾</button>`:""}</td></tr>
+    ${r.riga?`<tr class="anadoc" hidden><td></td><td colspan="6" class="note">Riga ${r.riga.n} di ${esc(r.documento)}: ${esc(r.riga.articolo?r.riga.articolo+" · ":"")}${esc(r.riga.descrizione||"")} — ${fmtQ(r.riga.quantita)} ${esc(r.riga.um||"")}${r.riga.prezzo!=null?` × ${nf.format(r.riga.prezzo)} €${r.riga.sconto?` (sc. ${nf.format(r.riga.sconto)}%)`:""} = ${nf.format(r.riga.importo)} €`:""}${r.riga.evasa?` · evasa ${fmtQ(r.riga.evasa)}`:""}${r.riga.dal?` · periodo ${itDate(r.riga.dal)}–${itDate(r.riga.al||r.riga.dal)}`:""} · registrata il ${esc(itDateTime(r.creato))} da ${esc(r.creatoDa)}</td></tr>`:""}`).join("")}</tbody></table>`}
+async function anaMesiCarica(){try{S.ana.mesi=await api("an_mesi")}catch(err){S.ana.mesi={chiusi:[],chiusoFino:-1};toast(err.message,6000)}anaRender()}
+function anaMesi(){const M=S.ana.mesi;if(!M)return '<p class="note">Caricamento…</p>';const m=M.modifica,now=new Date(),ultimo=now.getFullYear()*12+now.getMonth()-1;
+  return `<p class="note">Un mese chiuso non cambia più: se dopo la chiusura cambia un documento di quel mese, la differenza va come rettifica nel primo mese aperto (con il riferimento al mese chiuso). Si chiude il mese dopo l'ultimo chiuso e si riapre solo l'ultimo chiuso.</p>
+   <p>${M.chiusoFino>=0?`Chiusi fino a <b>${anaYm(M.chiusoFino)}</b>.`:"Nessun mese chiuso."}${M.primo!=null?` <span class="note">Prima registrazione: ${anaYm(M.primo)}.</span>`:""}</p>
+   ${m?`<div class="actions" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">${M.chiusoFino<0?`<label>Chiudi fino a <input type="month" id="anaMeseIn"></label><button class="btn primary" type="button" id="anaMeseChiudi">Chiudi</button>`
+     :(M.chiusoFino<ultimo?`<button class="btn primary" type="button" id="anaMeseChiudi">Chiudi ${anaYm(M.chiusoFino+1)}</button>`:"")}${M.chiusoFino>=0?`<button class="btn" type="button" id="anaMeseRiapri">Riapri ${anaYm(M.chiusoFino)}</button>`:""}
+     <button class="btn" type="button" id="anaRicostr" title="riscrive le registrazioni da tutti i documenti">Riscrivi l'analitica dai documenti</button></div>`:""}
+   <table class="list" style="max-width:600px;margin-top:10px"><thead><tr><th>Mese</th><th>Chiuso il</th><th>Da</th></tr></thead><tbody>${M.chiusi.map(c=>`<tr><td>${MESI[c.mese-1]} ${c.anno}</td><td>${esc(itDateTime(c.il))}</td><td>${esc(c.da)}</td></tr>`).join("")||`<tr><td colspan="3" class="empty">—</td></tr>`}</tbody></table>`}

@@ -175,14 +175,24 @@ function md_righe_scrivi(int $id, array $R): void
     static $an = false; if (!$an) $an = colonna_esiste('md_righe', 'an_vds_id');
     if ($an && ($h = db()->query("SELECT h.azienda_id, h.divisione_id, t.ciclo FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $id")->fetch()))
         an_righe_completa((int)$h['azienda_id'], $h['divisione_id'] === null ? null : (int)$h['divisione_id'], (string)$h['ciclo'], $R, (string)(utente_corrente()['username'] ?? 'sistema'), false);
-    db()->prepare('DELETE FROM md_righe WHERE testa_id = ?')->execute([$id]);
-    $ins = db()->prepare('INSERT INTO md_righe (testa_id, ordine, articolo_id, descrizione, um, quantita, prezzo, sconto, iva, importo, cantiere_id, origine_riga_id, qta_disp, note, riservata, voce_id,
-        voce_spesa_id, centro_costo_id, pdc_id, data_inizio, data_fine, frequenza, anticipata' . ($an ? ', an_vds_id, an_cdc_id' : '') . ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?' . ($an ? ', ?, ?' : '') . ')');
+    // v219: le righe che arrivano con il loro id restano le stesse (id stabili per l'analitica e per la quadratura con Project); le altre si aggiungono, quelle non più presenti si tolgono
+    $C = ['ordine', 'articolo_id', 'descrizione', 'um', 'quantita', 'prezzo', 'sconto', 'iva', 'importo', 'cantiere_id', 'origine_riga_id', 'qta_disp', 'note', 'riservata', 'voce_id',
+        'voce_spesa_id', 'centro_costo_id', 'pdc_id', 'data_inizio', 'data_fine', 'frequenza', 'anticipata']; if ($an) array_push($C, 'an_vds_id', 'an_cdc_id');
+    $esist = array_map('intval', db()->query("SELECT id FROM md_righe WHERE testa_id = $id")->fetchAll(PDO::FETCH_COLUMN));
+    $tieni = array_values(array_intersect($esist, array_map(fn($r) => (int)($r['id'] ?? 0), $R)));
+    $via = array_diff($esist, $tieni); if ($via) db()->exec("DELETE FROM md_righe WHERE id IN (" . implode(',', $via) . ')');
+    $ins = db()->prepare('INSERT INTO md_righe (testa_id, ' . implode(', ', $C) . ') VALUES (?' . str_repeat(', ?', count($C)) . ')');
+    $upd = db()->prepare('UPDATE md_righe SET ' . implode(', ', array_map(fn($c) => "$c = ?", $C)) . ' WHERE id = ?');
+    $usati = [];
     foreach (array_values($R) as $i => $r) {
         $q = (float)$r['quantita']; $p = $r['prezzo'] ?? null; $imp = $p === null ? null : round($q * (float)$p * (1 - (float)($r['sconto'] ?? 0) / 100), 2);
-        $ins->execute(array_merge([$id, $i + 1, $r['articolo_id'] ?? null, mb_substr((string)($r['descrizione'] ?? ''), 0, 255), mb_substr((string)($r['um'] ?? ''), 0, 12), $q, $p, $r['sconto'] ?? null, $r['iva'] ?? null, $imp,
+        $v = [$i + 1, $r['articolo_id'] ?? null, mb_substr((string)($r['descrizione'] ?? ''), 0, 255), mb_substr((string)($r['um'] ?? ''), 0, 12), $q, $p, $r['sconto'] ?? null, $r['iva'] ?? null, $imp,
             $r['cantiere_id'] ?? null, $r['origine_riga_id'] ?? null, $r['qta_disp'] ?? null, mb_substr((string)($r['note'] ?? ''), 0, 255), empty($r['riservata']) ? 0 : 1, $r['voce_id'] ?? null,
-            $r['voce_spesa_id'] ?? null, $r['centro_costo_id'] ?? null, $r['pdc_id'] ?? null, $r['data_inizio'] ?? null, $r['data_fine'] ?? null, $r['frequenza'] ?? null, $r['anticipata'] ?? null], $an ? [$r['an_vds_id'] ?? null, $r['an_cdc_id'] ?? null] : []));
+            $r['voce_spesa_id'] ?? null, $r['centro_costo_id'] ?? null, $r['pdc_id'] ?? null, $r['data_inizio'] ?? null, $r['data_fine'] ?? null, $r['frequenza'] ?? null, $r['anticipata'] ?? null];
+        if ($an) array_push($v, $r['an_vds_id'] ?? null, $r['an_cdc_id'] ?? null);
+        $rid = (int)($r['id'] ?? 0);
+        if ($rid && in_array($rid, $tieni, true) && !isset($usati[$rid])) { $usati[$rid] = 1; $upd->execute(array_merge($v, [$rid])); }
+        else $ins->execute(array_merge([$id], $v));
     }
 }
 function md_totale(int $id): void { db()->exec("UPDATE md_teste SET totale = (SELECT SUM(importo) FROM md_righe WHERE testa_id = $id) WHERE id = $id"); }
@@ -218,6 +228,7 @@ function md_conferma(int $id, string $chi, bool $interno = false): void
     db()->prepare('UPDATE md_teste SET stato = ?, confermato_il = COALESCE(confermato_il, UTC_TIMESTAMP()), confermato_da = IF(confermato_da = \'\', ?, confermato_da) WHERE id = ?')->execute([$evadibile ? 'confermato' : 'evaso', $chi, $id]);
     md_movimenti($id, $chi);
     md_aggiorna_origini($id);
+    an_doc($id, $chi);   // v219: analitica del documento
 }
 /** Ricalcola l'evasione delle righe di origine (documenti, RdA comprese) collegate a questo documento. */
 function md_aggiorna_origini(int $id): void
@@ -231,10 +242,11 @@ function md_ricalcola(int $t): void
     db()->exec("UPDATE md_righe x SET qta_evasa = COALESCE((SELECT SUM(r.quantita) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE r.origine_riga_id = x.id AND h.stato NOT IN ('bozza', 'annullato')), 0)
         + COALESCE((SELECT SUM(e.quantita) FROM md_evasioni e JOIN md_righe r ON r.id = e.riga_id JOIN md_teste h ON h.id = r.testa_id WHERE e.origine_riga_id = x.id AND h.stato NOT IN ('bozza', 'annullato')), 0) WHERE x.testa_id = $t");
     $h = db()->query("SELECT stato FROM md_teste WHERE id = $t")->fetchColumn();
-    if (!in_array($h, ['confermato', 'parziale', 'evaso'], true)) return;
+    if (!in_array($h, ['confermato', 'parziale', 'evaso'], true)) { an_doc($t); return; }
     $r = db()->query("SELECT SUM(CASE WHEN chiusa = 0 AND qta_evasa < quantita - 0.0005 THEN 1 ELSE 0 END) aperte, SUM(CASE WHEN qta_evasa > 0 THEN 1 ELSE 0 END) toccate FROM md_righe WHERE testa_id = $t")->fetch();
     $s = (int)$r['aperte'] === 0 ? 'evaso' : ((int)$r['toccate'] > 0 ? 'parziale' : 'confermato');
     db()->prepare('UPDATE md_teste SET stato = ? WHERE id = ?')->execute([$s, $t]);
+    an_doc($t);   // v219: il residuo da evadere è cambiato
 }
 /** Annulla: tolgono i movimenti e l'evasione delle origini. Non si annulla se ha documenti successivi confermati. */
 function md_annulla(int $id, string $chi): void
@@ -245,6 +257,7 @@ function md_annulla(int $id, string $chi): void
     db()->prepare("UPDATE md_teste SET stato = 'annullato', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$chi, $id]);
     mag_movimenti((int)db()->query("SELECT azienda_id FROM md_teste WHERE id = $id")->fetchColumn(), 'md', $id, [], $chi);
     md_aggiorna_origini($id);
+    an_doc($id, $chi);
 }
 /** Documento completo per il browser. */
 function md_json(int $id): array

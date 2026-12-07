@@ -139,6 +139,12 @@ function an_cdc_cantiere(int $az, int $div, int $k, string $chi): ?int
     $t = (int)db()->query("SELECT id FROM an_cdc_tipi WHERE azienda_id = $az AND divisione_id = $div AND fonte = 'cantiere' AND attivo = 1 ORDER BY ordine LIMIT 1")->fetchColumn();
     return $t && db()->query("SELECT 1 FROM cantieri WHERE id = $k AND azienda_id = $az AND divisione_id = $div")->fetchColumn() ? an_cdc_di($az, $div, $t, $k, $chi) : null;
 }
+/** Centro di costo di un'anagrafica cercando il tipo attivo con quella fonte (dipendente, mezzo…); null se la divisione non ha il tipo. */
+function an_cdc_fonte(int $az, int $div, string $fonte, int $ref, string $chi): ?int
+{
+    $t = (int)db()->query("SELECT id FROM an_cdc_tipi WHERE azienda_id = $az AND divisione_id = $div AND fonte = " . db()->quote($fonte) . " AND attivo = 1 ORDER BY ordine LIMIT 1")->fetchColumn();
+    return $t && $ref && an_fonte_esiste($az, $fonte, $ref) ? an_cdc_di($az, $div, $t, $ref, $chi) : null;
+}
 /** Tipi ammessi dalla voce (vuoto = tutti). */
 function an_vds_tipi(int $vds): array { return array_map('intval', db()->query("SELECT tipo_id FROM an_vds_tipi WHERE vds_id = $vds")->fetchAll(PDO::FETCH_COLUMN)); }
 
@@ -164,7 +170,7 @@ function an_righe_completa(int $az, ?int $divDoc, string $ciclo, array &$R, stri
         $c = (int)($r['an_cdc_id'] ?? 0) ?: null; $amm = $v ? an_vds_tipi($v) : [];
         if ($c) { $x = db()->query("SELECT c.tipo_id, t.nome FROM an_cdc c JOIN an_cdc_tipi t ON t.id = c.tipo_id WHERE c.id = $c AND c.azienda_id = $az AND c.divisione_id = $div")->fetch();
             if (!$x) { if ($controlla) errore("$n: centro di costo analitico non valido."); $c = null; }
-            elseif ($controlla && $amm && !in_array((int)$x['tipo_id'], $amm, true)) errore("$n: la voce di spesa non ammette centri di tipo «{$x['nome']}».");
+            elseif ($amm && !in_array((int)$x['tipo_id'], $amm, true)) { if ($controlla) errore("$n: la voce di spesa non ammette centri di tipo «{$x['nome']}»."); $c = null; }
         }
         if (!$c && !empty($r['cantiere_id'])) { $kc = an_cdc_cantiere($az, $div, (int)$r['cantiere_id'], $chi);
             if ($kc && (!$amm || in_array((int)db()->query("SELECT tipo_id FROM an_cdc WHERE id = $kc")->fetchColumn(), $amm, true))) $c = $kc; }
@@ -187,4 +193,202 @@ function an_vds_elenco(): array
     return array_map(fn($v) => ['id' => (int)$v['id'], 'nome' => $v['codice'] . ' ' . $v['nome'], 'gruppo' => $v['g'], 'natura' => $v['natura'], 'attivo' => (int)($v['attivo'] && $v['ga']),
         'tipi' => array_map('intval', array_filter(explode(',', (string)$v['tp'])))],
         db()->query("SELECT v.id, v.codice, v.nome, v.natura, v.attivo, g.nome g, g.attivo ga, (SELECT GROUP_CONCAT(tipo_id) FROM an_vds_tipi x WHERE x.vds_id = v.id) tp FROM an_vds v JOIN an_vds g ON g.id = v.padre_id WHERE v.divisione_id = $div ORDER BY v.codice")->fetchAll());
+}
+
+/* ======================= v219: registrazioni di analitica scritte dai documenti ======================= */
+/*
+ * an_teste: una testata per documento (tipo «documento», md_testa_id) o per registrazione manuale/ribalto (in seguito).
+ * an_righe: righe con competenza mese/anno, livello (impegno → provvisorio → maturato → definitivo), natura, voce, centro di costo, quantità, importo,
+ *   giorni di competenza nel mese, md_riga_id (riga del documento di origine). rett_anno/rett_mese: rettifica di un mese chiuso, scritta nel primo mese aperto.
+ * an_mesi: mesi chiusi della divisione (in ordine: si chiude il mese dopo l'ultimo chiuso, si riapre l'ultimo chiuso).
+ * Le righe di un documento sono una funzione del documento: an_doc() le riscrive (mesi aperti) ogni volta che il documento o la sua evasione cambia.
+ * Ogni riga di documento scrive solo la quantità non ancora evasa da un documento successivo: l'evasione «converte» il livello (DDT provvisorio → fattura definitiva).
+ * Merce a magazzino: l'acquisto non è un costo; il costo nasce allo scarico al cantiere (o vendita), al costo medio ponderato.
+ */
+const AN_LIVELLI = ['impegno' => 'Impegnato', 'provvisorio' => 'Provvisorio', 'maturato' => 'Maturato (SAL)', 'definitivo' => 'Definitivo'];
+const AN_DOC_LIVELLO = ['OF' => 'impegno', 'DF' => 'provvisorio', 'RP' => 'provvisorio', 'FF' => 'definitivo', 'OC' => 'impegno', 'CON' => 'provvisorio', 'DDT' => 'provvisorio', 'SAL' => 'maturato', 'FT' => 'definitivo'];
+const AN_STATI_DOC = ['confermato', 'parziale', 'evaso', 'chiuso'];
+
+/** v219 (schema 139): testate, righe e mesi chiusi dell'analitica; prima scrittura dai documenti già confermati. */
+function analitica_registrazioni(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS an_teste (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, divisione_id INT NOT NULL, tipo ENUM('documento','manuale','ribalto') NOT NULL DEFAULT 'documento',
+        md_testa_id INT NULL, data_reg DATE NOT NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '',
+        creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+        UNIQUE KEY uk_ant_doc (md_testa_id), KEY k_ant_div (divisione_id, data_reg),
+        CONSTRAINT fk_ant_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_ant_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE,
+        CONSTRAINT fk_ant_doc FOREIGN KEY (md_testa_id) REFERENCES md_teste(id) ON DELETE SET NULL) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS an_righe (id INT AUTO_INCREMENT PRIMARY KEY, testa_id INT NOT NULL, md_riga_id INT NULL, data_reg DATE NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL,
+        livello ENUM('impegno','provvisorio','maturato','definitivo') NOT NULL, natura ENUM('costo','ricavo') NOT NULL, vds_id INT NULL, cdc_id INT NULL,
+        quantita DECIMAL(14,3) NULL, um VARCHAR(12) NOT NULL DEFAULT '', importo DECIMAL(14,2) NOT NULL, giorni SMALLINT NULL, rett_anno SMALLINT NULL, rett_mese TINYINT NULL,
+        descrizione VARCHAR(255) NOT NULL DEFAULT '', creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '',
+        KEY k_anr_t (testa_id), KEY k_anr_m (anno, mese), KEY k_anr_cdc (cdc_id, anno, mese), KEY k_anr_vds (vds_id), KEY k_anr_riga (md_riga_id),
+        CONSTRAINT fk_anr_t FOREIGN KEY (testa_id) REFERENCES an_teste(id) ON DELETE CASCADE, CONSTRAINT fk_anr_riga FOREIGN KEY (md_riga_id) REFERENCES md_righe(id) ON DELETE SET NULL,
+        CONSTRAINT fk_anr_vds FOREIGN KEY (vds_id) REFERENCES an_vds(id), CONSTRAINT fk_anr_cdc FOREIGN KEY (cdc_id) REFERENCES an_cdc(id),
+        CONSTRAINT ck_anr_mese CHECK (mese BETWEEN 1 AND 12), CONSTRAINT ck_anr_rett CHECK ((rett_anno IS NULL) = (rett_mese IS NULL))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS an_mesi (divisione_id INT NOT NULL, anno SMALLINT NOT NULL, mese TINYINT NOT NULL, chiuso_il DATETIME NOT NULL, chiuso_da VARCHAR(60) NOT NULL DEFAULT '',
+        PRIMARY KEY (divisione_id, anno, mese), CONSTRAINT fk_anm_div FOREIGN KEY (divisione_id) REFERENCES divisioni(id) ON DELETE CASCADE, CONSTRAINT ck_anm_mese CHECK (mese BETWEEN 1 AND 12)) $T");
+    foreach ($pdo->query("SELECT id, azienda_id FROM divisioni WHERE codice = 'strade'")->fetchAll() as $d) an_ricostruisci((int)$d['azienda_id'], (int)$d['id'], 'aggiornamento');
+}
+
+/** Ultimo mese chiuso della divisione come numero di mesi (anno*12 + mese - 1); -1 se nessuno. */
+function an_chiuso_fino(int $div): int
+{
+    $x = db()->query("SELECT MAX(anno * 12 + mese - 1) FROM an_mesi WHERE divisione_id = $div")->fetchColumn();
+    return $x === null || $x === false ? -1 : (int)$x;
+}
+
+/** Riscrive l'analitica di tutti i documenti della divisione (mesi aperti; nei mesi chiusi solo rettifiche). */
+function an_ricostruisci(int $az, int $div, string $chi): int
+{
+    $n = 0; $ids = db()->query("SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.azienda_id = $az AND (h.divisione_id IS NULL OR h.divisione_id = $div) AND t.genere = 'motore'
+        UNION SELECT md_testa_id FROM an_teste WHERE divisione_id = $div AND md_testa_id IS NOT NULL ORDER BY 1")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($ids as $id) { an_doc((int)$id, $chi, false); $n++; }
+    return $n;
+}
+
+/** Il documento scrive in analitica? Livello del tipo o scarico di magazzino (causale verso il cantiere o vendita). */
+function an_doc_livello(array $h): ?string
+{
+    if (isset(AN_DOC_LIVELLO[$h['tc']])) return AN_DOC_LIVELLO[$h['tc']];
+    if ($h['ciclo'] === 'magazzino' && in_array($h['da_tipo'] ?? '', ['magazzino', 'mezzo'], true) && (($h['a_tipo'] ?? '') === 'cantiere' || ($h['cc'] ?? '') === 'VEND_CLI')) return 'scarico';
+    return null;
+}
+/** Testata di documento con tipo, ciclo e causale. */
+function an_testa_doc(int $id): ?array
+{
+    $h = db()->query("SELECT h.*, t.codice tc, t.ciclo, c.codice cc, c.da_tipo, c.a_tipo FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id WHERE h.id = $id")->fetch();
+    return $h ?: null;
+}
+/** La riga è merce che entra a magazzino (non è un costo: lo diventa allo scarico)? Articolo che movimenta e destinazione magazzino o furgone. */
+function an_riga_stock(array $r, array $h, int $prof = 0): bool
+{
+    if (empty($r['articolo_id']) || $prof > 4) return false;
+    static $mov = []; $a = (int)$r['articolo_id']; $mov[$a] ??= (int)db()->query("SELECT movimenta FROM articoli WHERE id = $a")->fetchColumn();
+    if (!$mov[$a]) return false;
+    if ($h['tc'] === 'DF' || $h['tc'] === 'CM') return in_array($h['a_tipo'] ?? '', ['magazzino', 'mezzo'], true);
+    if ($h['tc'] === 'OF') return in_array($h['dest_tipo'], ['magazzino', 'mezzo'], true);
+    if ($h['tc'] === 'FF' && !empty($r['origine_riga_id'])) { $o = db()->query('SELECT * FROM md_righe WHERE id = ' . (int)$r['origine_riga_id'])->fetch(); $oh = $o ? an_testa_doc((int)$o['testa_id']) : null;
+        return $o && $oh && an_riga_stock($o, $oh, $prof + 1); }
+    return false;
+}
+/** Periodo di competenza della riga: il suo periodo; per la Contabilità il giorno del lavoro; per ordini la consegna; altrimenti risale ai documenti di origine non d'impegno (es. fattura → DDT). */
+function an_riga_periodo(array $r, array $h, int $prof = 0): array
+{
+    if (!empty($r['data_inizio'])) return [$r['data_inizio'], $r['data_fine'] ?: $r['data_inizio']];
+    if ($h['tc'] === 'CON' && ($d = db()->query('SELECT data FROM str_contabilita WHERE md_riga_id = ' . (int)$r['id'] . ' LIMIT 1')->fetchColumn())) return [$d, $d];
+    if (in_array($h['tc'], ['OF', 'OC'], true)) { $d = $h['data_consegna'] ?: $h['data']; return [$d, $d]; }
+    if ($prof < 5 && !empty($r['origine_riga_id'])) { $o = db()->query('SELECT * FROM md_righe WHERE id = ' . (int)$r['origine_riga_id'])->fetch(); $oh = $o ? an_testa_doc((int)$o['testa_id']) : null;
+        if ($o && $oh && in_array(AN_DOC_LIVELLO[$oh['tc']] ?? '', ['provvisorio', 'maturato'], true)) return an_riga_periodo($o, $oh, $prof + 1); }
+    return [$h['data'], $h['data']];
+}
+/** Ripartisce un importo (e la quantità) sui mesi del periodo in proporzione ai giorni; l'arrotondamento va all'ultimo mese. */
+function an_ripartisci(string $da, string $a, float $imp, ?float $q): array
+{
+    $d1 = new DateTime($da); $d2 = new DateTime(max($da, $a)); $tot = (int)$d1->diff($d2)->days + 1; $o = []; $cur = clone $d1;
+    while ($cur <= $d2) { $fine = (clone $cur)->modify('last day of this month'); if ($fine > $d2) $fine = clone $d2; $g = (int)$cur->diff($fine)->days + 1;
+        $o[] = ['anno' => (int)$cur->format('Y'), 'mese' => (int)$cur->format('n'), 'giorni' => $g]; $cur = (clone $fine)->modify('+1 day'); }
+    $ri = 0.0; $rq = 0.0; $n = count($o);
+    foreach ($o as $i => &$m) { if ($i === $n - 1) { $m['importo'] = round($imp - $ri, 2); $m['quantita'] = $q === null ? null : round($q - $rq, 3); }
+        else { $m['importo'] = round($imp * $m['giorni'] / $tot, 2); $m['quantita'] = $q === null ? null : round($q * $m['giorni'] / $tot, 3); $ri += $m['importo']; $rq += (float)$m['quantita']; }
+        if ($n === 1) $m['giorni'] = null; }
+    unset($m);
+    return $o;
+}
+/** Costo medio ponderato (continuo, sull'azienda) dell'articolo alla data: i carichi da fuori (al prezzo della fattura, se c'è, o del DDT) alzano la media, le uscite la lasciano invariata. */
+function an_cmp(int $az, int $art, string $data, bool $azzera = false): ?float
+{
+    static $C = [];
+    if ($azzera) { $C = []; return null; }
+    if (!isset($C[$az][$art])) {
+        $M = db()->query("SELECT m.data, m.quantita, m.da_tipo, m.doc_id FROM str_movimenti m WHERE m.azienda_id = $az AND m.articolo_id = $art AND m.doc_tipo = 'md'
+            AND ((m.da_tipo = 'esterno' AND m.a_tipo IN ('magazzino', 'mezzo')) OR (m.da_tipo IN ('magazzino', 'mezzo') AND m.a_tipo IN ('esterno', 'cantiere')))
+            ORDER BY m.data, m.da_tipo = 'esterno' DESC, m.id")->fetchAll();
+        $q = 0.0; $v = 0.0; $avg = null; $P = [];
+        foreach ($M as $m) { $x = (float)$m['quantita'];
+            if ($m['da_tipo'] === 'esterno') {   // carico da fuori: prezzo della fattura che evade la riga, altrimenti della riga
+                $pz = db()->query("SELECT COALESCE((SELECT f.importo / NULLIF(f.quantita, 0) FROM md_righe f JOIN md_teste fh ON fh.id = f.testa_id WHERE f.origine_riga_id = r.id AND fh.stato NOT IN ('bozza', 'annullato') ORDER BY f.id DESC LIMIT 1),
+                    r.importo / NULLIF(r.quantita, 0)) FROM md_righe r WHERE r.testa_id = " . (int)$m['doc_id'] . " AND r.articolo_id = $art ORDER BY r.id LIMIT 1")->fetchColumn();
+                $pz = $pz === false || $pz === null ? $avg : (float)$pz;
+                if ($q < 0) $q = 0.0; $v = ($q > 0 ? $v : 0.0) + $x * (float)$pz; $q += $x;
+            } else { $q -= $x; $v = $q > 0 && $avg !== null ? $q * $avg : 0.0; }
+            if ($q > 0) $avg = $v / $q;
+            $P[] = [$m['data'], $avg];
+        }
+        $C[$az][$art] = $P;
+    }
+    $c = null; foreach ($C[$az][$art] as [$d, $x]) { if ($d > $data) break; if ($x !== null) $c = $x; }
+    if ($c === null) { $u = db()->query("SELECT prezzo FROM articoli_ultimo_acquisto WHERE articolo_id = $art ORDER BY data DESC LIMIT 1")->fetchColumn(); $c = $u === false || $u === null ? null : (float)$u; }
+    return $c;
+}
+/** Righe di analitica volute per il documento (senza scriverle). */
+function an_doc_righe(array $h): array
+{
+    $lv = an_doc_livello($h); if (!$lv || !in_array($h['stato'], AN_STATI_DOC, true)) return [];
+    $nat0 = $h['ciclo'] === 'attivo' ? 'ricavo' : 'costo'; $num = $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero']; $o = [];
+    $NV = db()->query('SELECT id, natura FROM an_vds WHERE divisione_id = ' . (int)an_div_doc((int)$h['azienda_id'], $h['divisione_id'] === null ? null : (int)$h['divisione_id']))->fetchAll(PDO::FETCH_KEY_PAIR);
+    foreach (db()->query("SELECT * FROM md_righe WHERE testa_id = {$h['id']} ORDER BY ordine, id")->fetchAll() as $r) {
+        $q = (float)$r['quantita'];
+        if ($lv === 'scarico') { if (!$r['articolo_id']) continue; $cmp = an_cmp((int)$h['azienda_id'], (int)$r['articolo_id'], $h['data']); $imp = round($q * (float)$cmp, 2); $liv = 'definitivo';
+            $desc = mb_substr(($r['descrizione'] ?: '') . ' · scarico al costo medio ' . ($cmp === null ? 'non disponibile' : number_format($cmp, 4, ',', '.')), 0, 255); }
+        else {
+            if ($r['importo'] === null) continue;
+            if ($h['ciclo'] === 'passivo' && an_riga_stock($r, $h)) continue;
+            if ($lv !== 'definitivo') $q = (int)$r['chiusa'] || $h['stato'] === 'chiuso' ? 0.0 : round($q - (float)$r['qta_evasa'], 3);
+            if (abs($q) < 0.0005) continue;
+            $imp = (float)$r['quantita'] != 0.0 ? round((float)$r['importo'] * $q / (float)$r['quantita'], 2) : (float)$r['importo']; $liv = $lv; $desc = mb_substr((string)$r['descrizione'], 0, 255);
+        }
+        [$da, $a] = an_riga_periodo($r, $h);
+        $nat = $r['an_vds_id'] && isset($NV[(int)$r['an_vds_id']]) ? $NV[(int)$r['an_vds_id']] : $nat0;
+        foreach (an_ripartisci($da, $a, $imp, $q) as $m) $o[] = ['md_riga_id' => (int)$r['id'], 'data_reg' => $h['data'], 'anno' => $m['anno'], 'mese' => $m['mese'], 'livello' => $liv, 'natura' => $nat,
+            'vds_id' => $r['an_vds_id'] ? (int)$r['an_vds_id'] : null, 'cdc_id' => $r['an_cdc_id'] ? (int)$r['an_cdc_id'] : null, 'quantita' => $m['quantita'], 'um' => (string)$r['um'], 'importo' => $m['importo'], 'giorni' => $m['giorni'], 'descrizione' => $desc ?: $num];
+    }
+    return $o;
+}
+/**
+ * Scrive l'analitica del documento: via le righe dei mesi aperti, dentro quelle volute; nei mesi chiusi le righe restano e la differenza
+ * (voluto − già scritto, per riga, mese, livello, voce e centro) va come rettifica nel primo mese aperto. Dopo un carico di magazzino si riscrivono gli scarichi successivi (costo medio).
+ */
+function an_doc(int $id, string $chi = '', bool $scarichi = true): void
+{
+    static $ok = null, $giro = [];
+    if ($ok === null) $ok = tabella_esiste('an_righe'); if (!$ok || isset($giro[$id])) return;
+    $h = an_testa_doc($id); if (!$h) return;
+    $div = an_div_doc((int)$h['azienda_id'], $h['divisione_id'] === null ? null : (int)$h['divisione_id']); if (!$div) return;
+    $giro[$id] = 1; if ($scarichi) an_cmp(0, 0, '', true);
+    try {
+        $chi = $chi ?: (string)(utente_corrente()['username'] ?? 'sistema');
+        $D = an_doc_righe($h);
+        $tid = (int)db()->query("SELECT id FROM an_teste WHERE md_testa_id = $id")->fetchColumn();
+        if (!$tid && !$D) return;
+        $desc = $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero'];
+        if (!$tid) { db()->prepare("INSERT INTO an_teste (azienda_id, divisione_id, tipo, md_testa_id, data_reg, descrizione, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, 'documento', ?, ?, ?, ?, UTC_TIMESTAMP(), ?)")
+            ->execute([$h['azienda_id'], $div, $id, $h['data'], $desc, $chi, $chi]); $tid = (int)db()->lastInsertId(); }
+        else db()->prepare('UPDATE an_teste SET data_reg = ?, descrizione = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$h['data'], $desc, $chi, $tid]);
+        $lim = an_chiuso_fino($div);
+        db()->exec("DELETE FROM an_righe WHERE testa_id = $tid AND anno * 12 + mese - 1 > $lim");
+        $ins = db()->prepare('INSERT INTO an_righe (testa_id, md_riga_id, data_reg, anno, mese, livello, natura, vds_id, cdc_id, quantita, um, importo, giorni, rett_anno, rett_mese, descrizione, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $k = fn($r, $ym) => implode('|', [(int)$r['md_riga_id'], $ym, $r['livello'], $r['natura'], (int)$r['vds_id'], (int)$r['cdc_id']]);
+        $SC = [];   // già scritto nei mesi chiusi (righe e rettifiche congelate: dopo la cancellazione restano solo quelle), per mese di competenza
+        foreach (db()->query("SELECT *, COALESCE(rett_anno * 12 + rett_mese - 1, anno * 12 + mese - 1) ym FROM an_righe WHERE testa_id = $tid") as $r) { $kk = $k($r, (int)$r['ym']);
+            $SC[$kk] ??= ['r' => $r, 'i' => 0.0, 'q' => 0.0]; $SC[$kk]['i'] += (float)$r['importo']; $SC[$kk]['q'] += (float)$r['quantita']; }
+        $VC = [];   // voluto nei mesi chiusi
+        foreach ($D as $r) { $ym = $r['anno'] * 12 + $r['mese'] - 1;
+            if ($ym > $lim) $ins->execute([$tid, $r['md_riga_id'], $r['data_reg'], $r['anno'], $r['mese'], $r['livello'], $r['natura'], $r['vds_id'], $r['cdc_id'], $r['quantita'], $r['um'], $r['importo'], $r['giorni'], null, null, $r['descrizione'], $chi]);
+            else { $kk = $k($r, $ym); $VC[$kk] ??= ['r' => $r, 'i' => 0.0, 'q' => 0.0]; $VC[$kk]['i'] += $r['importo']; $VC[$kk]['q'] += (float)$r['quantita']; } }
+        if ($lim >= 0) {
+            $ap = $lim + 1; $an = intdiv($ap, 12); $me = $ap % 12 + 1;
+            foreach (array_unique(array_merge(array_keys($VC), array_keys($SC))) as $kk) {
+                $di = round(($VC[$kk]['i'] ?? 0) - ($SC[$kk]['i'] ?? 0), 2); if (abs($di) < 0.005) continue;
+                $r = ($VC[$kk] ?? $SC[$kk])['r']; $ym = (int)explode('|', $kk)[1];
+                $ins->execute([$tid, $r['md_riga_id'] ?: null, $h['data'], $an, $me, $r['livello'], $r['natura'], $r['vds_id'] ?: null, $r['cdc_id'] ?: null, round(($VC[$kk]['q'] ?? 0) - ($SC[$kk]['q'] ?? 0), 3), $r['um'], $di, null,
+                    intdiv($ym, 12), $ym % 12 + 1, mb_substr('Rettifica di ' . sprintf('%02d/%d', $ym % 12 + 1, intdiv($ym, 12)) . ' · ' . $r['descrizione'], 0, 255), $chi]);
+            }
+        }
+        if (!(int)db()->query("SELECT COUNT(*) FROM an_righe WHERE testa_id = $tid")->fetchColumn()) db()->exec("DELETE FROM an_teste WHERE id = $tid");
+        // carichi di magazzino: gli scarichi dalla data in poi cambiano costo medio
+        if ($scarichi) foreach (db()->query("SELECT DISTINCT s.doc_id FROM str_movimenti c JOIN str_movimenti s ON s.articolo_id = c.articolo_id AND s.azienda_id = c.azienda_id AND s.doc_tipo = 'md' AND s.data >= c.data
+            AND s.da_tipo IN ('magazzino', 'mezzo') AND s.a_tipo IN ('esterno', 'cantiere') WHERE c.doc_tipo = 'md' AND c.doc_id = $id AND c.da_tipo = 'esterno'")->fetchAll(PDO::FETCH_COLUMN) as $s) an_doc((int)$s, $chi, false);
+        if ($scarichi && $h['tc'] === 'FF') foreach (db()->query("SELECT DISTINCT o.testa_id FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id")->fetchAll(PDO::FETCH_COLUMN) as $o) an_doc((int)$o, $chi, true);
+    } finally { unset($giro[$id]); }
 }

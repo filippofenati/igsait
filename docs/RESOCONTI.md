@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v219 — 07/12/2026 — Contabilità analitica, parte 2: registrazioni dai documenti, livelli, competenza, chiusura dei mesi (Strade)
+
+- I documenti dello stradale scrivono l'analitica da soli: una testata per documento e righe per mese di competenza, ognuna legata alla riga del documento. Quando il documento o la sua evasione cambia, le righe si riscrivono.
+- Livelli: **impegnato** (ordini a fornitore e ordini cliente non ancora consegnati), **provvisorio** (DDT, contabilità dei cantieri, RP, DDT a cliente), **maturato** (SAL non fatturati), **definitivo** (fatture e scarichi di magazzino). Ogni riga conta una volta sola: la parte evasa da un documento successivo passa al livello dopo (es. DDT provvisorio → fattura definitiva, al prezzo della fattura).
+- Competenza: il periodo della riga se c'è (ripartito sui mesi in proporzione ai giorni, l'arrotondamento all'ultimo mese); per la contabilità il giorno del lavoro; per gli ordini la consegna prevista; per fatture e SAL il documento provvisorio di origine (es. la fattura che evade un DDT di novembre è di novembre).
+- Magazzino: la merce che entra a magazzino (articoli che movimentano) non è un costo quando si compra; diventa costo del cantiere allo scarico (al cantiere o in vendita), al **costo medio ponderato** continuo, calcolato con il prezzo della fattura del fornitore (o del DDT finché la fattura non c'è). Se arriva la fattura, gli scarichi successivi si ricalcolano.
+- RP di formazione, visite e mezzi: centro di costo proposto = la persona o il mezzo dell'evento.
+- Chiusura dei mesi (scheda «Chiusura dei mesi»): un mese chiuso non cambia più; se poi cambia un documento di quel mese, la differenza va come **rettifica** nel primo mese aperto, con il riferimento al mese chiuso. Si chiude in ordine e si riapre solo l'ultimo chiuso (le rettifiche tornano nel loro mese). Pulsante per riscrivere l'analitica da tutti i documenti.
+- Scheda «Movimenti»: per centro di costo e voce di spesa, colonne per livello e consuntivo, ricavi, costi e margine del centro; clic su una voce per vedere le registrazioni (mese, giorni, rettifica, documento) e sotto ogni registrazione la riga del documento; il documento si apre in un'altra finestra.
+- Gli id delle righe dei documenti ora restano gli stessi quando il documento si modifica: servono al legame con l'analitica e alla quadratura con Project.
+- Annotato per Project (docs/MIGRAZIONE_PROJECT.md): id di testate e righe nell'esportazione per la quadratura e per trovare in Project quello che manca nel gestionale; ritorno delle scadenze pagate e non pagate per incassi e pagamenti.
+- Schema 139. Nessun dato cancellato. In produzione non ci sono ancora documenti che scrivono l'analitica.
+
 ## v218 — 07/12/2026 — Contabilità analitica, parte 1: piano delle voci, centri di costo, analitica sulle righe (Strade)
 
 - In Controllo di gestione c'è la nuova pagina «Analitica: voci di spesa e centri di costo», con tre schede: Voci di spesa, Tipi di centro di costo, Centri di costo. Si gestisce con il nuovo permesso «str_analitica», che di base vale come i costi orari.
