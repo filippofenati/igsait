@@ -6,6 +6,9 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v228 — 07/12/2026 — Organigramma: nomine per area nello schema aziendale (schema 145)
+- `lib/organigramma.php`: `org_schema_json` nello schema aziendale include le nomine con ambito area, con il nome delle aree.
+
 ### v227 — 07/12/2026 — Ferie: passi dello stesso autorizzatore e prestazioni (schema 145, app 1.13.1)
 - `lib/ferie.php`: `ferie_azione` approva in catena i passi successivi che l'utente può autorizzare; `ferie_flusso` e `ferie_ruolo_utente` con cache per richiesta; `ferie_puo_autorizzare` usa `dip_utente` già letto; `ferie_giorni_carica` legge i giorni di più richieste in una query (elenchi e colleghi del dettaglio); `ferie_completa_stesso_autorizzatore` (migrazione v<145).
 - `app/app.js` 1.13.1: dopo la decisione si torna all'elenco.
@@ -1547,6 +1550,7 @@ Ogni numero di schema corrisponde a una migrazione automatica in `lib/core.php` 
 | v225 | 07/12/2026 | 144 | index.html, lib/core.php, lib/riorganizza.php |
 | v226 | 07/12/2026 | 144 | assets/app.js, index.html, lib/core.php |
 | v227 | 07/12/2026 | 145 | app/app.js, app/index.html, app/sw.js, index.html, lib/core.php, lib/ferie.php, lib/riorganizza.php |
+| v228 | 07/12/2026 | 145 | index.html, lib/core.php, lib/organigramma.php |
 | v189 | 05/12/2026 | 120 | aggiorna.php, api.php, assets/app.js, index.html, lib/app.php, lib/articoli.php, lib/core.php, lib/integrita.php, lib/prjimporta.php, lib/riorganizza.php, lib/stocont.php, lib/strade.php |
 | v188 | 05/12/2026 | 119 | api.php, app/*, assets/app.css, assets/app.js, index.html, lib/app.php, lib/backup_db.php, lib/core.php, lib/ferie.php, lib/riorganizza.php |
 | v187 | 05/12/2026 | 118 | api.php, app/*, assets/app.js, index.html, lib/app.php, lib/core.php, lib/doctipi.php, lib/mezzidoc.php, lib/riorganizza.php |

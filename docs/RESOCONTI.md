@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v228 — 07/12/2026 — Organigramma aziendale: nomine per area nelle caselle
+
+- La casella legata a un tipo di nomina (es. «Dirigente per la sicurezza») nell'organigramma aziendale mostrava solo le nomine valide per tutta l'azienda: la nomina di Luca Belotti è per l'area A14 e non compariva («nessuna nomina valida»). Ora compaiono anche le nomine per area, con le aree tra parentesi: «Belotti Luca (A14)». Vale anche per l'app e per la stampa del manuale.
+- Schema invariato (145).
+
 ## v227 — 07/12/2026 — Ferie: niente doppia autorizzazione, app più veloce (app 1.13.1)
 
 - **Ferie già autorizzate che tornavano da autorizzare**: il flusso ha due passi (direzione, poi ufficio personale). Chi può autorizzare anche il passo successivo (l'amministratore, o un ruolo presente in più passi) dopo il primo «Autorizza» si ritrovava la stessa richiesta da autorizzare. Ora con un solo «Autorizza» la richiesta passa tutti i passi che quella persona può autorizzare (nello storico: «stesso autorizzatore del passo precedente»); se il passo dopo è di altri, va a loro come prima.

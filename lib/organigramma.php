@@ -124,8 +124,10 @@ function org_schema_json(array $s, bool $conNomine = true): array
     $N = $conNomine ? nomine_elenco((int)$s['azienda_id'], $s['area_id'] ? [(int)$s['area_id']] : null, true) : [];
     $nodi = [];
     foreach (db()->query("SELECT n.*, t.nome tn FROM org_nodi n LEFT JOIN nomine_tipi t ON t.id = n.nomina_tipo_id WHERE n.schema_id = $sid ORDER BY n.padre_id IS NOT NULL, n.ordine, n.id") as $n) {
-        $dn = $n['nomina_tipo_id'] ? array_values(array_map(fn($x) => ['nome' => $x['persona'], 'esterno' => $x['esterno'], 'scadenza' => $x['scadenza'], 'stato' => $x['stato']],
-            array_filter($N, fn($x) => $x['tipoId'] === (int)$n['nomina_tipo_id'] && ($s['tipo'] === 'aziendale' ? $x['ambito'] === 'azienda' : true)))) : [];
+        // v228: nell'organigramma aziendale anche le nomine per area, con le aree tra parentesi (es. dirigente per la sicurezza di un'area)
+        $dn = $n['nomina_tipo_id'] ? array_values(array_map(fn($x) => ['nome' => $x['persona'] . ($s['tipo'] === 'aziendale' && $x['ambito'] === 'area' && $x['aree'] ? ' (' . implode(', ', array_column($x['aree'], 'nome')) . ')' : ''),
+                'esterno' => $x['esterno'], 'scadenza' => $x['scadenza'], 'stato' => $x['stato']],
+            array_filter($N, fn($x) => $x['tipoId'] === (int)$n['nomina_tipo_id']))) : [];
         $nodi[] = ['id' => (int)$n['id'], 'padreId' => (int)($n['padre_id'] ?? 0), 'tipo' => $n['tipo'], 'nome' => $n['nome'], 'descrizione' => $n['descrizione'], 'ordine' => (int)$n['ordine'],
             'nominaTipoId' => (int)($n['nomina_tipo_id'] ?? 0), 'nominaTipo' => $n['tn'] ?? '', 'persone' => $P[(int)$n['id']] ?? [], 'daNomine' => $dn];
     }
