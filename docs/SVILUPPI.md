@@ -18,8 +18,8 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
   - dati della pratica: `CD_SEL`/`cd_json` (protocollo, suffisso e termini calcolati), `cd_termini`, `cd_ccnl_proposto`, `cd_elenco` (visibilità per ruolo), `cd_scheda` (lettere, chat, eventi, precedenti, codice, documenti della scheda);
   - lettere: `cd_componi` (modello + segnaposto), `cd_lettera_parti`, `cd_html`, `cd_docx` (lettera_hr.docx);
   - IA: `cd_pseudo`, `cd_anonimizza`, `cd_ripristina`, `cd_solo_corpo`, `cd_ia_bozza`, `cd_ia_ccnl`;
-  - `cd_avvisi`, `cd_importa_storico`, `cd_api`, `cd_doc_pubblico`.
-- `lib/modelli/cd_storico.json`: archivio storico (registro Excel e cartelle) per l'importazione; i file si caricano con `dip_doc_upload` (import_file `all_tipo = cd_pratica`, `creato_da` usato come autore dell'allegato).
+  - `cd_avvisi`, `cd_api`, `cd_doc_pubblico`.
+- Archivio storico (registro Excel e cartelle) importato una volta in produzione con un file JSON temporaneo e i file caricati con `dip_doc_upload` (import_file `all_tipo = cd_pratica`, `creato_da` usato come autore dell'allegato); poi tolti dal programma il file e la funzione di importazione: i dati personali non stanno nel repository.
 - `lib/core.php`:
   - funzioni `str_disciplinari`, `str_disciplinari_richiesta`, `str_disciplinari_approva`, `str_disciplinari_paghe` con i permessi di base;
   - allegati `cd_richiesta`, `cd_pratica`.

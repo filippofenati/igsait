@@ -7,7 +7,7 @@
  * - Lettere (contestazione, provvedimento, chiusura senza provvedimento): modello aziendale, bozza con l'IA solo su pulsante (lib/ia.php), approvazione e firma del legale
  *   rappresentante, stampa/Word, invio (consegna a mano, raccomandata, PEC, WhatsApp come anticipo con link personale), ricezione certa con prova: da lì partono i termini.
  * - Termini dal CCNL (giustificazioni, termine per il provvedimento) con avvisi; multa e sospensione restano «da verificare in busta» finché le paghe confermano il mese.
- * - Archivio storico: registro Excel e cartelle dei dipendenti (lib/modelli/cd_storico.json), file caricati dopo con il codice di importazione.
+ * - Archivio storico (registro Excel e cartelle) importato una volta in produzione con la v236: i dati personali non stanno nel repository.
  */
 if (!defined('PREVISTO')) exit;
 
@@ -79,7 +79,6 @@ function cd_tabelle(PDO $pdo, string $T): void
         $pdo->prepare("INSERT INTO menu_cfg (azienda_id, divisione_id, chiave, etichetta, padre, ordine, nascosta, aggiornato, aggiornato_da) VALUES (?, ?, 'strdisc', '', ?, ?, 0, UTC_TIMESTAMP(), 'sistema')")
             ->execute([$a, $dv, $C['strferie']['padre'], (int)$C['strferie']['ordine'] + 3]);
     }
-    cd_importa_storico($pdo);
 }
 
 /* ---------------- configurazione e permessi ---------------- */
@@ -436,55 +435,6 @@ function cd_elenco_sistema(int $az): array
     $CC = []; foreach (db()->query('SELECT * FROM cd_ccnl') as $c) $CC[(int)$c['ccnl_id']] = $c;
     foreach ($P as $p) $O[] = cd_json($p, db()->query('SELECT * FROM cd_lettere WHERE pratica_id = ' . (int)$p['id'] . ' ORDER BY id')->fetchAll(), $CC[(int)($p['ccnl_id'] ?? 0)] ?? null);
     return $O;
-}
-
-/* ---------------- archivio storico ---------------- */
-/** Una volta: pratiche dal registro Excel e dalle cartelle dei dipendenti (lib/modelli/cd_storico.json); i file si caricano dopo con il codice di importazione (import_file). */
-function cd_importa_storico(PDO $pdo): void
-{
-    $f = __DIR__ . '/modelli/cd_storico.json'; if (!is_file($f) || impostazione('cd_import_storico', '') !== '') return;
-    $J = json_decode((string)file_get_contents($f), true); if (!is_array($J)) return;
-    $norm = fn(string $s) => preg_replace('/[^A-Z]/', '', strtoupper(iconv('UTF-8', 'ASCII//TRANSLIT', $s) ?: $s));
-    // azienda: quella con più dipendenti riconosciuti
-    $cnt = []; $D = [];
-    foreach ($pdo->query('SELECT id, azienda_id, cognome, nome FROM dipendenti') as $d) { $D[] = $d + ['k1' => $norm($d['cognome'] . $d['nome']), 'k2' => $norm($d['nome'] . $d['cognome']), 't' => array_map($norm, preg_split('/[\s\-]+/', trim($d['cognome'] . ' ' . $d['nome'])))]; }
-    $trova = function (array $nomi, ?int $az) use ($D, $norm): array {
-        foreach ($nomi as $n) { $k = $norm($n); if ($k === '') continue; $c = array_values(array_filter($D, fn($d) => ($az === null || (int)$d['azienda_id'] === $az) && ($d['k1'] === $k || $d['k2'] === $k))); if (count($c) === 1) return [(int)$c[0]['id'], (int)$c[0]['azienda_id'], 'nome'];
-            $t = array_values(array_filter(array_map($norm, preg_split('/[\s\-]+/', $n)))); if (count($t) < 2) continue;
-            $c = array_values(array_filter($D, fn($d) => ($az === null || (int)$d['azienda_id'] === $az) && !array_diff($t, $d['t']))); if (count($c) === 1) return [(int)$c[0]['id'], (int)$c[0]['azienda_id'], 'parte del nome'];
-            $c = array_values(array_filter($D, fn($d) => ($az === null || (int)$d['azienda_id'] === $az) && min(levenshtein($d['k1'], $k), levenshtein($d['k2'], $k)) <= 2));
-            if (count($c) === 1) return [(int)$c[0]['id'], (int)$c[0]['azienda_id'], 'nome quasi uguale (' . $c[0]['cognome'] . ' ' . $c[0]['nome'] . ')']; }
-        return [null, null, ''];
-    };
-    foreach ($J['pratiche'] as $p) { [, $a] = $trova($p['nomi'], null); if ($a) $cnt[$a] = ($cnt[$a] ?? 0) + 1; }
-    if (!$cnt) return; arsort($cnt); $az = (int)array_key_first($cnt);
-    $CC = []; foreach ($pdo->query("SELECT id, nome, variante FROM str_ccnl WHERE azienda_id = $az") as $c) $CC[$norm($c['nome'] . $c['variante'])] = (int)$c['id'];
-    $ccnl = function (string $s) use ($CC, $norm) { $s = $norm(str_replace(['Metelmeccanica', 'Edile', 'Agricolo'], ['Metalmeccanica', 'Edilizia', 'Agricoltura'], $s)); return $CC[$s] ?? null; };
-    $chi = 'importazione archivio storico'; $n = 0; $nf = 0; $nonAbb = []; $numeri = [];
-    $insR = $pdo->prepare('INSERT INTO cd_richieste (azienda_id, anno, numero, richiedente, data_evento, luogo, fatto, creato, creato_da) VALUES (?, ?, ?, \'\', ?, \'\', ?, ?, ?)');
-    $insP = $pdo->prepare('INSERT INTO cd_pratiche (richiesta_id, dipendente_id, nominativo, ccnl_id, fase, sosp_cautelativa, giust_tipo, giust_data, sanzione, multa_ore, sosp_giorni, note, storico, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)');
-    $insL = $pdo->prepare('INSERT INTO cd_lettere (pratica_id, tipo, stato, oggetto, testo, data_lettera, approvata_da, inviata_il, canali, ricevuta_il, ricevuta_modo, creato_da) VALUES (?, ?, \'inviata\', ?, ?, ?, \'\', ?, \'\', ?, ?, ?)');
-    $insF = $pdo->prepare('INSERT INTO import_file (k, azienda_id, doc_id, nome, dimensione, data_doc, percorso, creato, all_tipo, all_ref, creato_da) VALUES (?, ?, NULL, ?, ?, ?, ?, UTC_TIMESTAMP(), \'cd_pratica\', ?, ?) ON DUPLICATE KEY UPDATE all_ref = VALUES(all_ref)');
-    $gia = $pdo->prepare("SELECT 1 FROM allegati WHERE tipo = 'str_dipdoc' AND nome = ? AND dimensione = ? LIMIT 1"); $nGia = 0;
-    usort($J['pratiche'], fn($a, $b) => strcmp((string)$a['data'], (string)$b['data']));
-    $tx = !$pdo->inTransaction(); if ($tx) $pdo->beginTransaction();
-    foreach ($J['pratiche'] as $p) {
-        [$dip, , $come] = $trova($p['nomi'], $az); if (!$dip) $nonAbb[] = $p['persona'];
-        $anno = (int)substr((string)($p['data'] ?: '2026'), 0, 4); $numeri[$anno] = ($numeri[$anno] ?? 0) + 1;
-        $insR->execute([$az, $anno, $numeri[$anno], $p['data'] ?: null, $p['fatto'] ?: ($p['registro']['descr'] ?? ''), ($p['data'] ?: gmdate('Y-m-d')) . ' 00:00:00', $chi]); $rid = (int)$pdo->lastInsertId();
-        $note = trim('Pratica storica importata dall\'archivio (cartella «' . $p['persona'] . '»' . (!empty($p['registro']['prot']) ? ', n. ' . $p['registro']['prot'] . ' del registro Excel' : '') . ($come && $come !== 'nome' ? ', dipendente riconosciuto per ' . $come : '') . ').' . ($p['nota'] ? ' ' . $p['nota'] : ''));
-        $insP->execute([$rid, $dip, $dip ? '' : $p['persona'], $ccnl((string)($p['registro']['ccnl'] ?? '')) ?? ($dip ? cd_ccnl_proposto($dip, $p['data'] ?: gmdate('Y-m-d')) : null), $p['fase'], (int)$p['sospCautelativa'], (string)($p['giust'] ?? ''), $p['giustData'] ?? null,
-            (string)($p['sanzione']['tipo'] ?? ''), $p['sanzione']['ore'] ?? null, $p['sanzione']['giorni'] ?? null, $note, $chi]); $pid = (int)$pdo->lastInsertId();
-        if (!empty($p['contestazione'])) $insL->execute([$pid, 'contestazione', mb_substr($p['contestazione']['oggetto'] ?: CD_OGGETTI['contestazione'], 0, 255), $p['contestazione']['testo'], $p['contestazione']['data'], $p['contestazione']['data'] ? $p['contestazione']['data'] . ' 00:00:00' : null, $p['ricezione'], $p['ricezioneModo'] ?? '', $chi]);
-        foreach (['provvedimento', 'chiusura'] as $t) if (!empty($p[$t])) $insL->execute([$pid, $t, mb_substr((string)$p[$t]['oggetto'], 0, 255), $p[$t]['testo'], $p[$t]['data'], $p[$t]['data'] ? $p[$t]['data'] . ' 00:00:00' : null, $p[$t]['ricezione'] ?? null, '', $chi]);
-        cd_evento($rid, $pid, $chi, 'storico', 'Importata dall\'archivio delle contestazioni (' . count($p['file']) . ' file)');
-        foreach ($p['file'] as $x) { $gia->execute([$x['nome'], (int)$x['size']]); if ($gia->fetchColumn()) { $nGia++; continue; }   // già nella scheda del dipendente (archivio del personale): non si duplica
-            $insF->execute([$x['k'], $az, mb_substr($x['nome'], 0, 200), (int)$x['size'], $x['data'], mb_substr('Contestazioni disciplinari/' . $x['percorso'], 0, 400), $pid, $chi]); $nf++; }
-        $n++;
-    }
-    if ($tx) $pdo->commit();
-    $pdo->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('cd_import_storico', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([gmdate('Y-m-d H:i') . " azienda $az: $n pratiche, $nf file ($nGia già nelle schede del personale)"]);
-    $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES ('sistema', 'cd_import_storico', ?)")->execute([mb_substr("$n pratiche e $nf file dall'archivio storico; non in anagrafica: " . implode(', ', array_unique($nonAbb)), 0, 255)]);
 }
 
 /* ---------------- API ---------------- */
