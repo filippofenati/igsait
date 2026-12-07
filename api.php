@@ -10520,7 +10520,7 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
         if ($tipo === 'str_hr_rich') { $r = hr_richiesta_visibile($u, $ref); return hr_puo_gestire($u) || ($r['richiesto_da'] === $u['username'] && puo($u, 'str_selezione', 'M')) ? 'M' : 'L'; }
         if ($tipo === 'str_hr_modello') { della_azienda('str_hr_modelli', $ref, 'Modello'); return permesso($u, 'str_hr'); }
         if ($tipo === 'str_hr_lettera') { della_azienda('str_hr_lettere', $ref, 'Lettera'); return permesso($u, 'str_hr'); }
-        if ($tipo === 'str_hr_firma') { if ($ref !== (int)$u['id'] && $u['ruolo'] !== 'admin') return 'N'; return puo($u, 'str_hr_autorizza', 'M') || $u['ruolo'] === 'admin' ? 'M' : 'N'; }
+        if ($tipo === 'str_hr_firma') { if ($ref !== (int)$u['id'] && $u['ruolo'] !== 'admin') return 'N'; return puo($u, 'str_hr_autorizza', 'M') || puo($u, 'str_disciplinari_approva', 'M') || $u['ruolo'] === 'admin' ? 'M' : 'N'; }
         if ($tipo === 'str_ccnl') { della_azienda('str_ccnl', $ref, 'CCNL'); return permesso($u, 'str_personale'); }
         if ($tipo === 'str_prog') { if (puo($u, 'str_programma')) { sq_squadra($u, $ref); return permesso($u, 'str_programma'); } return sq_membro_squadra($u, $ref) ? 'L' : 'N'; }
         if ($tipo === 'str_anomalia') { $an = db()->query('SELECT * FROM str_anomalie WHERE id = ' . $ref . ' AND azienda_id = ' . AZ())->fetch(); if (!$an) errore('Segnalazione non trovata.', 404);

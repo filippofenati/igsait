@@ -10901,7 +10901,7 @@ function cdRender(){const X=S.cd,D=X.dati,R=D.ruolo,box=$("cdBox");if(!box)retur
   const attive=D.pratiche.filter(p=>!["chiusa","archiviata","ritirata"].includes(p.fase)),paghe=D.pratiche.filter(p=>p.fase==="paghe");
   const tabs=[["pratiche",`Pratiche in corso (${attive.length})`],["archivio","Archivio e registro"],...((R.paghe||R.gestisce)?[["paghe",`Busta paga${paghe.length?` (${paghe.length})`:""}`]]:[]),...(R.legge?[["codici","Codici disciplinari dei CCNL"]]:[]),...(R.gestisce?[["modelli","Modelli delle lettere"]]:[])];
   if(!tabs.some(t=>t[0]===X.tab))X.tab=tabs[0][0];
-  box.innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">⚖️ Contestazioni disciplinari</h2><div class="actions" style="margin:0">${R.richiede?`<button class="btn primary" type="button" data-cdnuova="1">+ Chiedi una contestazione</button>`:""}</div></div>
+  box.innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">⚖️ Contestazioni disciplinari</h2><div class="actions" style="margin:0">${R.approva?`<button class="btn" type="button" data-cdfirma="1" title="immagine della firma stampata sulle lettere che approvi">✍ La mia firma</button>`:""}${R.richiede?`<button class="btn primary" type="button" data-cdnuova="1">+ Chiedi una contestazione</button>`:""}</div></div>
     <p class="note">Procedura dell'art. 7 della Legge 300/1970: richiesta di chi ha visto il fatto → presa in carico dell'ufficio del personale → contestazione approvata e firmata dal legale rappresentante → ricezione certa → giustificazioni nel termine del CCNL → provvedimento (o chiusura) → verifica in busta paga di multe e sospensioni. Ogni passaggio resta nella cronologia della pratica.</p>
     <div class="seg" style="margin:10px 0;flex-wrap:wrap">${tabs.map(([k,v])=>`<button type="button" class="btn small ${X.tab===k?"primary":""}" data-cdtab="${k}">${esc(v)}</button>`).join("")}</div><div id="cdCorpo"></div></div>`;
   cdCorpo()}
@@ -11125,6 +11125,7 @@ function cdRegistro(){const D=S.cd.dati,L=[...D.pratiche].sort((a,b)=>(a.dataEve
 document.addEventListener("click",async e=>{if(!e.target.closest("#cdBox"))return;const b=e.target.closest("button,tr[data-cdp],a[data-cdp],tr[data-cdccnl]");if(!b)return;const X=S.cd,ds=b.dataset;
   if(ds.cdtab){X.tab=ds.cdtab;cdRender();return}
   if(ds.cdnuova){cdNuova();return}
+  if(ds.cdfirma){cdDlg(`<div class="rowflex"><h2 style="margin:0">La mia firma</h2><div class="actions" style="margin:0">${cdChiudi}</div></div><p class="note">Immagine (PNG o JPG, sfondo bianco o trasparente) della tua firma: si stampa sulle lettere disciplinari che approvi se sei il legale rappresentante indicato nei modelli (${esc(X.dati.cfg.legale)}), e sulle lettere di assunzione. Carica un nuovo file per sostituirla.</p>${allBoxHtml("str_hr_firma",S.user.id,"Firma")}`);return}
   if(ds.cdp){e.preventDefault();X.ed=null;cdScheda(+ds.cdp);return}
   if(ds.cdccnl){cdCcnl(+ds.cdccnl);return}
   if(ds.cdreg){cdRegistro();return}

@@ -35,7 +35,7 @@ Nuova voce Personale → Contestazioni disciplinari: la pratica va dalla richies
 - **Da completare a cura vostra**:
   - chiave API;
   - codice disciplinare di ogni CCNL (con il pulsante 🤖 dal PDF; mancano i PDF di Agricoltura TN, VCO, nazionale e Collaboratore);
-  - immagine della firma di Amadei;
+  - immagine della firma di Amadei (pulsante «✍ La mia firma» nella pagina, visibile a chi approva);
   - ruolo dell'ufficio paghe nella divisione Strade (oggi nessuno ha il ruolo amministrazione nella divisione Strade).
 
 ## v235 — 07/12/2026 — Visite di sicurezza in cantiere (verbale di sopralluogo) collegate alla programmazione
