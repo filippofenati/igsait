@@ -176,6 +176,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `str_prog_squadre.obiettivo_motivo`, `obiettivo_ok_il`, `obiettivo_ok_da`;
   - `str_prest_lavorazioni` (prestazione, voce, quantità eseguita, motivo, nota; cancellazione a cascata con la prestazione).
   L'obiettivo resta solo nella programmazione: la prestazione lo legge dalla squadra collegata.
+- v164 (`fp_tabelle`, lib/fornprezzi.php): `forn_prezzi_project` (articolo, fornitore, data, prezzo, um, quantità; chiave composta, cascata con articolo e fornitore): storico dei prezzi d'acquisto di Project. Vista `v_forn_prezzi`: storico prezzi per fornitore dai documenti del gestionale e da Project, letto dove sta (nessuna copia delle righe dei documenti).
 - v163 (`vs_persone_tabella`, lib/visite.php): `vs_persone` (visita, dipendente; chiave composta, cascata con la visita e con il dipendente): persone presenti alla visita in cantiere scelte dall'anagrafica oltre alla squadra.
 - v162 (`agei_tabelle`, lib/ageinfo.php): `str_tipi_lav_age` (tipo di lavorazione, livello del portale; chiave composta, cascata con il tipo), `str_prog_age` (una lettura per squadra: quando, chi, firma del tratto e delle scelte, dati JSON del portale; cascata con la squadra).
 - v161 (`coll_tabella`, lib/collegamenti.php): `coll_avvisi` (quando, collegamento, titolo, messaggio, chiave univoca, email inviata): registro degli avvisi dei collegamenti esterni.

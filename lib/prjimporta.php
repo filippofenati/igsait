@@ -354,7 +354,7 @@ function prji_articoli(int $az, bool $scrivi, string $chi, callable $riga): arra
     $afu = $pdo->prepare("INSERT INTO articoli_ultimo_acquisto (articolo_id, fornitore_id, prezzo, data, origine, aggiornato) VALUES (?, ?, ?, ?, 'project', UTC_TIMESTAMP())
         ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo), data = VALUES(data), aggiornato = VALUES(aggiornato)");
     $af = new class($afc, $afu) { public function __construct(private PDOStatement $c, private PDOStatement $u) {}
-        public function execute(array $p): void { [$art, $forn, $pz, $data] = $p; $this->c->execute([$art, $forn, $art]); $this->u->execute([$art, $forn, $pz, $data]); } };
+        public function execute(array $p): void { [$art, $forn, $pz, $data] = $p; $this->c->execute([$art, $forn, $art]); $this->u->execute([$art, $forn, $pz, $data]); fp_da_project((int)$art, (int)$forn, (float)$pz, $data ?: null); } };   // v256: anche nello storico dei prezzi
     foreach (prji_righe('magart') as $d) { $c = (string)($d['CODICE'] ?? ''); if ($c === '') continue; $g = $G[$c] ?? null;
         $ua = prji_data($d['UADATA'] ?? null); $uv = prji_data($d['UVDATA'] ?? null);
         if (!$g && !isset($usati[$c]) && max((string)$ua, (string)$uv) < PRJI_ART_DAL) continue;

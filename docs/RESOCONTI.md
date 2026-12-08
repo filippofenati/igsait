@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v256 — 08/12/2026 — Listini fornitori ricostruiti con lo storico dei prezzi
+
+- **Listini ufficiali**: c'erano già (Acquisti → Listini fornitori, con autorizzazione) e restano come prima; ora sono nella scheda «📒 Listini ufficiali».
+- **Listini ricostruiti** (scheda «🧩 Listini ricostruiti»): per ogni fornitore, gli articoli che non sono nel suo listino ufficiale con i prezzi trovati man mano:
+  - ordini, DDT, fatture e carichi del gestionale (non bozze, annullati o rifiutati; prezzo al netto dello sconto);
+  - ultimi prezzi d'acquisto di Project, aggiornati a ogni sincronizzazione.
+- **Storico**: ogni prezzo resta salvato con data, documento e quantità; cliccando un articolo si vede la sua storia, con ultimo prezzo, minimo e massimo. Si può esportare in Excel e confrontare con il listino ufficiale.
+- **Richiesta d'acquisto**: nel confronto delle offerte, per ogni fornitore si propone prima il prezzo del listino ufficiale in vigore («📒 listino») e, se l'articolo non c'è, l'ultimo prezzo del listino ricostruito («🧩 ricostruito», con documento e data). Aggiungendo un fornitore il prezzo si compila da solo; nell'elenco vengono prima i fornitori con prezzi noti.
+- Sono calcoli del programma, senza intelligenza artificiale: si propone solo un prezzo realmente trovato in un documento.
+
 ## v255 — 08/12/2026 — Il menu non si riduce più passando da una funzione all'altra
 
 - **Il difetto.** Alcune pagine aprivano un altro menu e per rivedere tutto il menu bisognava tornare alla pagina iniziale:

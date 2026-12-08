@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v256 — 08/12/2026 — Listini ricostruiti (schema 164)
+
+- lib/fornprezzi.php (nuovo):
+  - `fp_tabelle`: `forn_prezzi_project` (ultimi prezzi d'acquisto di Project per articolo e fornitore, storicizzati; primo riempimento da `articoli_ultimo_acquisto`);
+  - `fp_vista`: vista `v_forn_prezzi`, unione delle righe di OF/DF/FF/CM in `md_righe` (escluse bozze, annullati, rifiutati; prezzo netto dello sconto) e di `forn_prezzi_project`, senza copiare i dati;
+  - `fp_da_project` (chiamata dall'importazione degli articoli di Project in lib/prjimporta.php), `fp_storico`, `fp_ultimi`, `fp_ricostruito` (esclude gli articoli del listino ufficiale salvo `tutti`), `fp_prezzo`, `fp_fornitori`.
+- api.php: `rda` → `codiciFornitore` con `ricostruito` {data, rif, fonte, n} quando non c'è listino ufficiale; nuova `lf_ricostruiti` (GET: fornitore, tutti, articolo → storico).
+- assets/app.js: Listini fornitori a schede (`lfRenderRic`: riquadro informativo, fornitore, ricerca, confronto con l'ufficiale, storico, Excel); offerte della RdA con «📒 listino» / «🧩 ricostruito» e fornitori ordinati per prezzi noti.
+
 ### v255 — 08/12/2026 — Menu stabile
 
 - assets/app.js:

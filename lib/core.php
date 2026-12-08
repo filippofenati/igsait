@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 163;
+const SCHEMA_VERSIONE = 164;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v255';
+const VERSIONE_WEB = 'v256';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -2250,6 +2250,7 @@ require_once __DIR__ . '/gasolio.php';
 require_once __DIR__ . '/gastitano.php';
 require_once __DIR__ . '/collegamenti.php';
 require_once __DIR__ . '/ageinfo.php';
+require_once __DIR__ . '/fornprezzi.php';
 require_once __DIR__ . '/squadretipo.php';
 require_once __DIR__ . '/app.php';
 require_once __DIR__ . '/hr.php';
