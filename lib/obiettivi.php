@@ -120,7 +120,7 @@ function ob_ia_voci(array $u, int $sid): array
         . (isset($freq[$v['id']]) ? " | nello storico in {$freq[$v['id']]}% delle contabilità di questo tipo" : '') . (isset($usate[$v['id']]) ? " | già contabilizzata {$usate[$v['id']]} volte su questo cantiere" : ''), array_slice($V, 0, 250, true)));
     // v245: giornate storiche simili (stessi tipi di mezzo, numero di persone, lavori) e le voci contabilizzate quel giorno
     $gs = ''; $sim = [];
-    if (function_exists('stg_attive') && stg_attive()) {
+    if (function_exists('stg_proposta')) {
         $Pp = stg_profilo_squadra($s, $k); $sp = stg_proposta($k, $Pp, 8); $G = stg_giornate((int)$k['azienda_id']); $cod = [];
         foreach ($sp['simili'] as $x) $sim[] = $x['codice'];
         foreach (array_slice(array_keys(array_filter($G, fn($g) => in_array($g['codice'], $sim, true))), 0, 8) as $gid) {

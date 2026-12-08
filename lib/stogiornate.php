@@ -33,6 +33,7 @@ function stg_carica(int $az, array $L): array
     $D = $esiste('dipendenti', array_merge(...array_map(fn($r) => array_column(array_merge(...array_map(fn($g) => (array)$g['risorse'], (array)$r['giornate'])), 'dipendenteId'), $L)));
     $M = $esiste('mezzi', array_merge(...array_map(fn($r) => array_column(array_merge(...array_map(fn($g) => (array)$g['risorse'], (array)$r['giornate'])), 'mezzoId'), $L)));
     $A = $esiste('articoli', array_merge(...array_map(fn($r) => array_column(array_merge(...array_map(fn($g) => (array)$g['voci'], (array)$r['giornate'])), 'articoloId'), $L)));
+    $aC = $pdo->prepare('SELECT id FROM articoli WHERE azienda_id = ? AND codice = ? LIMIT 1'); $aCod = [];   // articolo dal codice quando non è indicato (moduli ANAS)
     $rS = $pdo->prepare('SELECT id FROM sto_cont_rapportini WHERE azienda_id = ? AND codice = ? ORDER BY id LIMIT 1');
     $gD = $pdo->prepare('DELETE FROM sto_cont_giornate WHERE rapportino_id = ?');
     $gI = $pdo->prepare('INSERT INTO sto_cont_giornate (rapportino_id, data, turno, squadra, descrizione, fonte, cantiere_project, percorso) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
@@ -51,6 +52,7 @@ function stg_carica(int $az, array $L): array
             $gI->execute([$rid, $d, $s($g['turno'] ?? '', 10), $s($g['squadra'] ?? '', 80), $s($g['descrizione'] ?? '', 1000), $f, $s($g['cantiereProject'] ?? '', 20), $s($g['percorso'] ?? '', 400)]);
             $gid = (int)$pdo->lastInsertId(); $n['giornate']++; $i = 0;
             foreach ((array)$g['voci'] as $v) { $q = $nr($v['quantita'] ?? null); if ($q === null || abs($q) > 1e9) continue; $a = (int)($v['articoloId'] ?? 0);
+                if (!$a && ($c = $s($v['codice'] ?? '', 30)) !== '') { if (!array_key_exists($c, $aCod)) { $aC->execute([$az, $c]); $aCod[$c] = (int)$aC->fetchColumn(); } $a = $aCod[$c]; if ($a) $A[$a] = 1; }
                 $vI->execute([$gid, ++$i, $s($v['codice'] ?? '', 30), isset($A[$a]) ? $a : null, $q, $nr($v['prezzo'] ?? null)]); $n['voci']++; }
             $i = 0;
             foreach ((array)$g['risorse'] as $x) { $o = $nr($x['ore'] ?? null); if ($o === null || abs($o) > 1e6) continue; $t = in_array($x['tipo'] ?? '', ['persona', 'mezzo', 'materiale'], true) ? $x['tipo'] : 'mezzo';
@@ -112,6 +114,19 @@ function stg_giornate(int $az): array
             WHERE r.azienda_id = $az AND v.articolo_id IS NOT NULL") as $v)
             if (isset($G[(int)$v['g']])) $G[(int)$v['g']]['voci'][] = [(int)$v['a'], (float)$v['q'], $v['p'] === null ? null : (float)$v['p']];
     }
+    // v247: anche le contabilità validate del gestionale (giorno del cantiere): pesano di più e, col tempo, sostituiscono la base provvisoria
+    foreach (db()->query("SELECT g.id, g.cantiere_id, g.data, k.codice, k.descrizione, k.autostrada_id, s.tipo_lavorazione_id tl, a.codice aut FROM str_cont_giorni g JOIN v_cantieri_strade k ON k.id = g.cantiere_id
+        LEFT JOIN cantieri_strade s ON s.cantiere_id = g.cantiere_id LEFT JOIN str_autostrade a ON a.id = k.autostrada_id WHERE g.azienda_id = $az") as $x) {
+        $gid = -(int)$x['id']; $kid = (int)$x['cantiere_id']; $d = db()->quote($x['data']);
+        $V = []; foreach (db()->query("SELECT voce_id, quantita, prezzo FROM str_contabilita WHERE cantiere_id = $kid AND data = $d") as $v) $V[] = [(int)$v['voce_id'], (float)$v['quantita'], (float)$v['prezzo']];
+        if (!$V) continue;
+        $Pg = stg_profilo_giorno(['id' => $kid, 'descrizione' => $x['descrizione']], $x['data']); $R = []; $segni = []; $mid = [];
+        foreach ($Pg['mezzi'] as $m) { $R[] = ['mezzo', $m['mid'], $m['segni'], (float)$m['ore']]; $segni += $m['segni']; if ($m['mid']) $mid[$m['mid']] = 1; }
+        if ($Pg['ore'] > 0) $R[] = ['persona', null, [], (float)$Pg['ore']];
+        $G[$gid] = ['id' => $gid, 'data' => $x['data'], 'squadra' => 'gestionale', 'codice' => 'cantiere ' . $x['codice'], 'aut' => sto_aut((string)$x['aut']), 'tl' => (int)$x['tl'], 'gestionale' => 1,
+            'parole' => $Pg['parole'], 'np' => $Pg['np'], 'ore' => $Pg['ore'], 'mezzi' => [], 'mid' => $mid, 'segni' => $segni, 'voci' => $V, 'risorse' => $R];
+    }
+    if (!stg_attive()) $G = array_filter($G, fn($g) => !empty($g['gestionale']));   // giornate provvisorie escluse: restano quelle del gestionale
     return $C[$az] = $G;
 }
 
@@ -202,7 +217,7 @@ function stg_proposta(array $k, array $P, int $max = 15): array
     $S = [];
     foreach ($G as $g) {
         $sc = ($tl && $g['tl'] === $tl ? 3 : 0) + ($aut !== '' && $g['aut'] === $aut ? 1 : 0) + 4 * stg_jac($segni, $g['segni']) + 2 * stg_jac($mid, $g['mid'])
-            + ($P['np'] || $g['np'] ? 1.5 * (1 - abs($P['np'] - $g['np']) / max($P['np'], $g['np'], 1)) : 0) + 3 * stg_jac($P['parole'], $g['parole']);
+            + ($P['np'] || $g['np'] ? 1.5 * (1 - abs($P['np'] - $g['np']) / max($P['np'], $g['np'], 1)) : 0) + 3 * stg_jac($P['parole'], $g['parole']) + (empty($g['gestionale']) ? 0 : 1);
         if ($sc >= 2) $S[$g['id']] = $sc;
     }
     arsort($S); $S = array_slice($S, 0, $max, true);

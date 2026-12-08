@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v247 — 08/12/2026 — Contabilizzazione, seconda versione; moduli ANAS e altri formati dello storico
+
+- **Operativo → Contabilizzazione, giorno del cantiere**, nuovi pulsanti:
+  - **«⏱ Proponi dai costi del giorno»**: le voci orarie con la quantità presa dalle ore di oggi di mezzi, tipi di mezzo e persone, solo dove lo storico ha una corrispondenza (presenza in almeno metà delle giornate con quella chiave, almeno 10 casi, di solito con le stesse ore). Se non ce ne sono, lo dice.
+  - **«🤖 Proponi con l'IA»** (cantieri con listino; riquadro «come funziona»; nuovo punto IA «Contabilità del giorno», Opus):
+    - l'IA riceve persone (numero e ore, senza nomi), mezzi e attrezzature con le ore, materiali, lavori della prestazione, lavorazioni eseguite dichiarate, produzioni attese, giornate storiche simili, voci del listino; nessun costo;
+    - propone solo voci del listino; la quantità solo se si ricava dai dati, con il calcolo scritto: **il programma rifà il calcolo e controlla che ogni numero sia nei dati del giorno**, altrimenti toglie la quantità e la voce resta «da misurare»;
+    - si aggiungono alla contabilità solo le voci spuntate e con la quantità; la scelta è registrata.
+- **Le contabilità validate nel gestionale** entrano nel confronto delle giornate simili e nelle corrispondenze, con più peso delle giornate provvisorie del server; se le provvisorie si escludono, restano quelle del gestionale.
+- **Nuova pagina Operativo → «Produzioni: obiettivo ed eseguito»**: per periodo e caposquadra, per ogni squadra le produzioni attese, le lavorazioni eseguite dichiarate, la percentuale, i motivi sotto l'obiettivo, se il preposto ha confermato di aver compreso; riepilogo per caposquadra e dei motivi; Excel.
+- **Storico del server, altri formati caricati**: contabilità di un solo giorno («R_ - Contabilità», «Buca a caldo»), contabilità con intestazione diversa: 26 rapportini in più con le giornate (in tutto 11.186 giornate di 3.151 rapportini).
+- **Moduli ANAS di pronto intervento** (cartella «Anas alta»): 253 moduli letti, **234 rapportini** nello storico del committente «ANAS S.P.A-Struttura Territoriale Emilia Romagna» con 241 giornate e le voci (data, turno, ubicazione, causa, azioni). Come per ogni importazione dello storico, i 36 codici di voce ANAS che non c'erano sono diventati articoli della tipologia «Articoli contabilità».
+- Note operative aggiornate (cosa manca ancora: contabilità mensili della segnaletica, rapportini giornalieri lavori, rapportini digitalizzati senza numero).
+
 ## v246 — 08/12/2026 — Produzioni attese senza listino, riquadro «come funziona» dello storico, note operative
 
 - **Correzione**: nelle produzioni attese di un cantiere senza listino il menu delle voci mostrava solo i titoli «A misura» e «In economia», vuoti. Ora senza listino non compaiono né il menu né «+ Voce»: c'è solo il motivo, che serve per validare la squadra. Nei menu non compaiono più gruppi vuoti.

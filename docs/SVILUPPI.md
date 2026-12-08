@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v247 — 08/12/2026 — Contabilizzazione v2 (schema 158)
+
+- lib/contia.php: `cont_ia_dati` (dati del giorno senza nomi né costi), `cont_calcola` (valutatore di calcoli + − × ÷ e parentesi), `cont_ia_voci` e `cont_ia_verifica` (voci del listino, calcolo rifatto, numeri nei dati, motivi), `cont_report_obiettivi` (squadre, prestazioni collegate con md_teste.squadra_id, lavorazioni, capi, motivi), `cont_menu` (voce `strobiettivi`), `cont_ia_api`.
+- lib/stogiornate.php: `stg_giornate` include le contabilità validate (`str_cont_giorni`, id negativi, +1 al punteggio) e filtra le provvisorie se escluse; `stg_carica` trova l'articolo dal codice quando manca l'id.
+- lib/ia.php: punto `cont_voci`. api.php: rotte `cont_ia_voci`, `cont_report_obiettivi`. lib/docaz_proc.php: PR-19 anche su str_costi.
+- assets/app.js: `coAggiungi`, `coIaProponi`, pulsanti `coCosti` e `coIa`, modo «costi» di `stoProponi`, vista `strobiettivi` (`obrApri`, `obrRender`, Excel).
+- /home/claude/cont: leggi.py (`leggi_singola` per «R_ - Contabilità» e «Buca a caldo», intestazione senza «Art»), anas.py e anas_prepara.py (moduli IT.MO.05.51); caricamento con /home/claude/deploy/carica_giornate2.py.
+
 ### v246 — 08/12/2026 — Produzioni attese senza listino, note operative
 
 - assets/app.js: `pgObHtml` senza tabella e «+ Voce» quando manca il listino, optgroup solo se non vuoti, salvataggio senza voci; `contNoteOp` (pulsanti `data-contnote`), `STO_INFO` nella finestra di `stoProponi`.

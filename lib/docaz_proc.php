@@ -379,7 +379,7 @@ const DOCAZ_PROCEDURE = [
     'registrazioni' => [['Registro dei trattamenti e misure', 'Documentazione aziendale, allegati B e C', 'Titolare', 'Permanente, con le revisioni'], ['Richieste degli interessati e risposte', 'Gestione documentale', 'Titolare', '5 anni'], ['Registro delle violazioni', 'Gestione documentale', 'Titolare', 'Permanente']],
     'indicatori' => 'docaz_ind_privacy'],
 
-'PR-19' => ['titolo' => 'Uso dell\'intelligenza artificiale', 'funzioni' => ['str_disciplinari', 'rda', 'app_rda', 'str_anagrafiche', 'alloggi', 'str_programma'],
+'PR-19' => ['titolo' => 'Uso dell\'intelligenza artificiale', 'funzioni' => ['str_disciplinari', 'rda', 'app_rda', 'str_anagrafiche', 'alloggi', 'str_programma', 'str_costi'],
     'input' => 'Richiesta dell\'utente in uno dei punti programmati (pulsante 🤖)', 'output' => 'Proposta (bozza, elenco di articoli, giudizio sui doppioni) che l\'utente accetta, corregge o scarta; registro delle chiamate',
     'scopo' => 'Definire come l\'azienda usa l\'intelligenza artificiale nel programma gestionale: solo come strumento di proposta, su richiesta dell\'utente, nei punti programmati uno per uno, con decisione sempre umana, dati minimi e tracciabilità.',
     'campo' => 'Tutti gli utenti del programma e dell\'app che usano i pulsanti 🤖 e chi amministra l\'intelligenza artificiale.',
