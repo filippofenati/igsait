@@ -2,6 +2,25 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v248 — 08/12/2026 — Collegamento con Titano (prelievo carburanti) in sola lettura, con tabella provvisoria
+
+- **Come arrivano i dati, senza rischi per la rete**:
+  - Titano scrive da sé ogni giorno il file Scarico_gg-mm-aaaa.txt nella sua cartella (\\gsarasrvapp\Titano).
+  - L'agente del collegamento Project (versione 1.4.0), che gira già in ufficio, apre quel file **in sola lettura** solo quando cambia e manda le righe dell'ultima settimana al programma, collegandosi solo in uscita (HTTPS, con il suo codice).
+  - Non si tocca il database di Titano, non servono sue credenziali, nella sua cartella non si scrive nulla, non si apre nessuna porta.
+- **Mezzi e logistica → Gasolio → nuova scheda «Da Titano»** (tabella provvisoria, come richiesto):
+  - le righe arrivano qui e **non entrano nel registro finché non si importano**;
+  - quelle già nel registro (importate dall'Excel: stesso giorno, litri, tipo e cisterna) si riconoscono da sole («Già nel registro», 8.215 delle righe 2026); reimportare l'Excel dopo non duplica quelle arrivate da Titano.
+- **Abbinamenti da confermare**:
+  - **pompe** Titano → cisterne. 04 Ravenna; le pompe nuove dal 30/11 sono proposte dagli operatori che le usano: 19 Alfonsine (74%, da confermare), 20 Fiesso, 21 Olgiate, 22 Romagnano, 24 Valsamoggia, 26 Verona. La pompa 01 (tracciato diverso, dal 02/12) non ha una proposta;
+  - **codici mezzo** di Titano → mezzi, attrezzature o cisterne mobili (travasi), con la proposta imparata da cosa c'era nel registro per quel codice e la percentuale dei casi;
+  - «Conferma le proposte sicure» (almeno 90% dei casi e almeno 3 casi). Riquadro «ⓘ Come funziona»: non è intelligenza artificiale.
+- **Importare**:
+  - si scelgono le righe («Seleziona le pronte»), anche senza mezzo se serve, si scartano le prove (segnate «prova?») e si possono rimettere;
+  - le righe di giorni che il registro ha già e che non vi corrispondono sono segnate «possibile doppione» (in Titano lo stesso carico a volte è registrato due volte) e non sono tra le pronte;
+  - nel registro: origine «software», con ora, operatore, km e controlli ricalcolati; i carichi arrivano senza fornitore e DAS, da completare.
+- Per attivarlo va aggiornato l'agente sul PC dell'ufficio (vedi istruzioni del rilascio).
+
 ## v247 — 08/12/2026 — Contabilizzazione, seconda versione; moduli ANAS e altri formati dello storico
 
 - **Operativo → Contabilizzazione, giorno del cantiere**, nuovi pulsanti:

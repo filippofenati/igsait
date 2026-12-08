@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v248 — 08/12/2026 — Collegamento con Titano (schema 159)
+
+- lib/gastitano.php (nuovo): `gas_tit_tabella` (`gas_titano`), `gas_tit_riga` (due tracciati del file Scarico, chiave sha1 senza contatore perché il file ripete blocchi di righe), `gas_tit_dal`, `gas_tit_ricevi` e `gas_tit_stato_salva` (blocchi sommati), `gas_tit_abbinamenti` (gas_alias con testi «TITANO P04», «TITANO 197», «TITANO M197»), `gas_tit_allinea` (righe già nel registro, ricollegamento se la pompa è abbinata a un'altra cisterna), `gas_tit_proposte` e `gas_tit_sicura`, `gas_tit_abbina`, `gas_tit_righe` (pronta, manca, prova, possibile doppione), `gas_tit_cosa`, `gas_tit_importa` (origine «software», badge mancanti creati, `gas_controlla`), `gas_tit_scarta`, `gas_tit_stato`.
+- lib/gasolio.php `gas_importa`: le righe dell'Excel uguali a movimenti arrivati da Titano (giorno, cisterna, litri, tipo) si contano come già presenti.
+- lib/prjsync.php: agente 1.4.0, `prj_ordine` restituisce `titanoDal`, riga `titano` nel prj_agente.ini del pacchetto (impostazione `titano_cartella`). api.php: fase `titano` di `prjc_sync`; rotte `gas_tit_dati`, `gas_tit_abbina`, `gas_tit_conferma`, `gas_tit_importa`, `gas_tit_scarta`. aggiorna.php: azione `titano_stato` (sola lettura).
+- lib/modelli/prj_agente.py 1.4.0: `titano()` a ogni controllo (15 minuti), ultimo Scarico_*.txt aperto in lettura, inviato solo se cambiato (stato/titano.json), righe dal giorno indicato dal programma, blocchi da 4.000; errore segnalato una volta; `--titano` per la prova a mano.
+- assets/app.js: scheda `titano` del gasolio (`gasTit`, `gasTitRender`, `GAS_TIT_INFO`, gestori `data-gt*`), «Importa» diventa «Importa Excel».
+
 ### v247 — 08/12/2026 — Contabilizzazione v2 (schema 158)
 
 - lib/contia.php: `cont_ia_dati` (dati del giorno senza nomi né costi), `cont_calcola` (valutatore di calcoli + − × ÷ e parentesi), `cont_ia_voci` e `cont_ia_verifica` (voci del listino, calcolo rifatto, numeri nei dati, motivi), `cont_report_obiettivi` (squadre, prestazioni collegate con md_teste.squadra_id, lavorazioni, capi, motivi), `cont_menu` (voce `strobiettivi`), `cont_ia_api`.

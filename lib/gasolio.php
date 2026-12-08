@@ -3,7 +3,7 @@
  * Registro gasolio (divisione Strade): cisterne (fisse, mobili, distributori esterni), movimenti (carichi, erogazioni ai mezzi, travasi
  * nelle cisterne mobili, cali), giacenze misurate, badge degli operatori; controllo dei consumi (anche con il GPS di Record) e adempimenti:
  * rimborso accise del gasolio commerciale (trimestrale), consuntivo annuale del deposito alle Dogane, comunicazione annuale dell'erogato
- * alla Provincia di Trento. I dati arrivano dall'Excel del software delle pompe (domani direttamente dal software: origine «software»).
+ * alla Provincia di Trento. I dati arrivano dall'Excel del software delle pompe o, dalla v248, direttamente da Titano (lib/gastitano.php, origine «software»).
  */
 if (!defined('PREVISTO')) exit;
 
@@ -131,6 +131,8 @@ function gas_importa(int $az, array $righe, bool $scrivi, string $chi): array
     $DIP = []; foreach ($pdo->query("SELECT id, nominativo_norm FROM dipendenti WHERE azienda_id = $az") as $r) $DIP[$r['nominativo_norm']][] = (int)$r['id'];
     $FO = []; foreach ($pdo->query("SELECT id, ragione_sociale FROM fornitori WHERE azienda_id = $az") as $r) $FO[] = [mb_strtoupper(preg_replace('/[^\p{L}\p{N} ]+/u', ' ', $r['ragione_sociale'])), (int)$r['id']];
     $chiavi = array_flip($pdo->query("SELECT chiave FROM gas_movimenti WHERE azienda_id = $az AND chiave IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN));
+    // v248: movimenti già arrivati da Titano (origine «software»): la stessa operazione nell'Excel non si importa una seconda volta
+    $SW = []; foreach ($pdo->query("SELECT data, cisterna_id, litri, tipo FROM gas_movimenti WHERE azienda_id = $az AND origine = 'software'") as $x) { $k = $x['data'] . '|' . $x['cisterna_id'] . '|' . number_format((float)$x['litri'], 2, '.', '') . '|' . ($x['tipo'] === 'carico' ? 'C' : 'R'); $SW[$k] = ($SW[$k] ?? 0) + 1; }
     $ins = $pdo->prepare('INSERT INTO gas_movimenti (azienda_id, cisterna_id, data, ora, tipo, litri, mezzo_id, attrezzatura_id, cisterna_dest_id, destinatario, badge_id, dipendente_id, km, fornitore_id, fornitore, das, documento, ordine, prezzo, note, origine, chiave, creato, creato_da)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
     $mis = $pdo->prepare('INSERT INTO gas_misure (cisterna_id, data, litri, note, creato, creato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE litri = VALUES(litri)');
@@ -150,6 +152,7 @@ function gas_importa(int $az, array $righe, bool $scrivi, string $chi): array
             $k = sha1(implode('|', [$data, $tipoX, gas_chiave_pompa($pompa), $dest, (string)($r['codice'] ?? ''), (string)($r['km'] ?? ''), $litri, $op]));
             $occ[$k] = ($occ[$k] ?? 0) + 1; $chiave = sha1($k . '#' . $occ[$k]);   // righe identiche nello stesso file: si tengono tutte
             if (isset($chiavi[$chiave])) { $n['gia']++; continue; }
+            $ks = $data . '|' . $ci . '|' . number_format($litri, 2, '.', '') . '|' . ($tipoX === 'carico' ? 'C' : 'R'); if (!empty($SW[$ks])) { $SW[$ks]--; $n['gia']++; continue; }
             // operatore e badge
             $badgeId = $dipId = null;
             if ($op !== '') { $nome = trim(preg_replace('/\(Badge\s*\d+\)/i', '', $op)); $dk = norm_nome($nome); $dipId = count($DIP[$dk] ?? []) === 1 ? $DIP[$dk][0] : null;

@@ -43,7 +43,7 @@ $a = (string)($_GET['a'] ?? '');
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['cont_report_obiettivi', 'odoo_dati', 'prog_obiettivi', 'prest_lavorazioni', 'al_soluzioni', 'ia_info', 'art_cerca', 'cd_dati', 'cd_scheda', 'cd_stampa', 'cd_word', 'cd_ccnl_dati', 'cd_registro', 'cd_doc', 'ia_dati', 'vs_dati', 'vs_elenco', 'vs_scheda', 'vs_squadre', 'vs_azioni', 'vs_copertura', 'vs_stampa', 'prog_cartelli_memoria', 'sol_dati', 'sol_scheda', 'sol_controlli', 'sol_azioni', 'sol_registro', 'sol_tipo_base', 'pec_dati', 'pec_elenco', 'pec_doc', 'pec_allegato', 'pec_cerca', 'al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['cont_report_obiettivi', 'odoo_dati', 'prog_obiettivi', 'prest_lavorazioni', 'al_soluzioni', 'ia_info', 'art_cerca', 'cd_dati', 'cd_scheda', 'cd_stampa', 'cd_word', 'cd_ccnl_dati', 'cd_registro', 'cd_doc', 'ia_dati', 'vs_dati', 'vs_elenco', 'vs_scheda', 'vs_squadre', 'vs_azioni', 'vs_copertura', 'vs_stampa', 'prog_cartelli_memoria', 'sol_dati', 'sol_scheda', 'sol_controlli', 'sol_azioni', 'sol_registro', 'sol_tipo_base', 'pec_dati', 'pec_elenco', 'pec_doc', 'pec_allegato', 'pec_cerca', 'al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_tit_dati', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -3970,6 +3970,7 @@ case 'prjc_sync':
     if ($fase === 'inventario') { if (!empty($in['cartella'])) db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('prj_cartella', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([mb_substr((string)$in['cartella'], 0, 255)]); json_out(prj_inventario($in)); }
     if ($fase === 'lotto') json_out(prj_lotto($in));
     if ($fase === 'fine') json_out(prj_fine($in));
+    if ($fase === 'titano') json_out(gas_tit_ricevi($in));   // v248: righe del file Scarico di Titano (sola lettura sul server di Titano)
     errore('Fase non valida.');
 
 case 'prjc_stato':
@@ -5313,6 +5314,37 @@ case 'gas_importa':
     if (!empty($in['scrivi']) && $r['nuovi']) { $d = array_filter(array_map(fn($x) => substr((string)($x['data'] ?? ''), 0, 10), $righe), fn($x) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $x));
         if ($d) $r['controlli'] = gas_controlla($az, min($d), max($d)); registra('gas_importa', $r['nuovi'] . ' movimenti'); }
     json_out(['ok' => true] + $r);
+
+case 'gas_tit_dati':
+    // v248: righe ricevute da Titano (tabella provvisoria), abbinamenti proposti e stato del collegamento
+    str_richiedi('str_gasolio'); $az = AZ(); gas_tit_allinea($az);
+    $dal = data_o_null($_GET['dal'] ?? '') ?? date('Y-m-d', strtotime('-30 days')); $al = data_o_null($_GET['al'] ?? '') ?? date('Y-m-d');
+    $stato = (string)($_GET['stato'] ?? 'nuova'); $punto = preg_replace('/\D/', '', (string)($_GET['punto'] ?? ''));
+    $P = gas_tit_proposte($az); $sic = count(array_filter($P['punti'], fn($p) => !$p['cisternaId'] && gas_tit_sicura($p))) + count(array_filter($P['mezzi'], fn($p) => gas_tit_sicura($p)));
+    json_out(['stati' => GAS_TIT_STATI, 'dal' => $dal, 'al' => $al, 'stato' => $stato, 'punto' => $punto, 'collegamento' => gas_tit_stato($az), 'proposte' => $P, 'sicure' => $sic] + gas_tit_righe($az, $stato, $dal, $al, $punto));
+
+case 'gas_tit_abbina':
+    str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); $tipo = ($in['tipo'] ?? '') === 'punto' ? 'punto' : 'mezzo';
+    $ci = (int)($in['cisternaId'] ?? 0) ?: null; $mz = (int)($in['mezzoId'] ?? 0) ?: null; $at = (int)($in['attrezzaturaId'] ?? 0) ?: null; $de = (int)($in['destId'] ?? 0) ?: null;
+    if ($ci) della_azienda('gas_cisterne', $ci, 'Cisterna'); if ($de) della_azienda('gas_cisterne', $de, 'Cisterna'); if ($mz) della_azienda('mezzi', $mz, 'Mezzo'); if ($at) della_azienda('attrezzature', $at, 'Attrezzatura');
+    gas_tit_abbina($az, $tipo, (string)($in['codice'] ?? ''), $ci, $mz, $at, $de); gas_tit_allinea($az);
+    registra('gas_tit_abbina', "$tipo " . ($in['codice'] ?? '')); json_out(['ok' => true]);
+
+case 'gas_tit_conferma':
+    // conferma in blocco delle sole proposte sicure (≥ 90% dei casi, almeno 3)
+    str_richiedi('str_gasolio', 'M'); $az = AZ(); $P = gas_tit_proposte($az); $n = 0;
+    foreach ($P['punti'] as $p) if (!$p['cisternaId'] && ($g = gas_tit_sicura($p))) { gas_tit_abbina($az, 'punto', $p['punto'], $g['cisternaId'], null, null, null); $n++; }
+    foreach ($P['mezzi'] as $p) if ($g = gas_tit_sicura($p)) { gas_tit_abbina($az, 'mezzo', $p['codice'], null, $g['mezzoId'], $g['attrezzaturaId'], $g['destId']); $n++; }
+    gas_tit_allinea($az); registra('gas_tit_conferma', "$n abbinamenti"); json_out(['ok' => true, 'confermati' => $n]);
+
+case 'gas_tit_importa':
+    $u = str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); @set_time_limit(300);
+    $r = gas_tit_importa($az, (array)($in['ids'] ?? []), !empty($in['senzaMezzo']), $u['username'] . ' (Titano)');
+    registra('gas_tit_importa', $r['importate'] . ' righe'); json_out(['ok' => true] + $r);
+
+case 'gas_tit_scarta':
+    $u = str_richiedi('str_gasolio', 'M'); $in = input(); $n = gas_tit_scarta(AZ(), (array)($in['ids'] ?? []), !empty($in['ripristina']), $u['username']);
+    registra('gas_tit_scarta', "$n righe"); json_out(['ok' => true, 'n' => $n]);
 
 case 'gas_controlla':
     str_richiedi('str_gasolio', 'M'); $in = input(); @set_time_limit(300);

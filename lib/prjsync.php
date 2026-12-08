@@ -7,7 +7,7 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.3.2';
+const PRJ_AGENTE_VERSIONE = '1.4.0';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
@@ -42,7 +42,8 @@ function prj_pacchetto(): string
     if ($z->open($f, ZipArchive::OVERWRITE) !== true) errore('Impossibile creare il pacchetto.', 500);
     $z->addFile("$M/prj_agente.py", 'prj_agente.py'); $z->addFile("$M/prj_installa.ps1", 'prj_installa.ps1');
     $d = new ZipArchive(); if ($d->open("$M/prj_dbfread.zip") === true) { for ($i = 0; $i < $d->numFiles; $i++) $z->addFromString($d->getNameIndex($i), $d->getFromIndex($i)); $d->close(); }
-    $z->addFromString('prj_agente.ini', "[agente]\r\nurl = " . url_app() . "api.php?a=prjc_sync\r\ncodice = " . prj_token() . "\r\ncartella = " . impostazione('prj_cartella', 'J:\\Ditte\\IGSA') . "\r\n");
+    $z->addFromString('prj_agente.ini', "[agente]\r\nurl = " . url_app() . "api.php?a=prjc_sync\r\ncodice = " . prj_token() . "\r\ncartella = " . impostazione('prj_cartella', 'J:\\Ditte\\IGSA') . "\r\n"
+        . "; v248: cartella di Titano (Prelievo carburanti), letta in sola lettura; vuoto = non si legge\r\ntitano = " . impostazione('titano_cartella', '\\\\gsarasrvapp\\Titano') . "\r\n");
     $z->addFromString('LEGGIMI.txt', "Agente del collegamento Project -> programma IGSA\r\n\r\n1. Estrai questa cartella sul PC o server dell'ufficio che resta acceso e vede la cartella di Project.\r\n2. Tasto destro su prj_installa.ps1 -> Esegui con PowerShell.\r\n3. Lo stato si vede nel programma: Amministrazione -> Collegamento Project.\r\n\r\nprj_agente.ini contiene il codice di accesso: non inviarlo per email e non copiarlo altrove.\r\n");
     $z->close();
     return $f;
@@ -111,6 +112,11 @@ function prj_contatto(string $agente): void
 function prj_ip_ok(): bool { $L = array_filter(array_map('trim', explode(',', impostazione('prj_ip', '')))); return !$L || in_array(ip_client(), $L, true); }
 /** L'agente controlla ogni 15 minuti se deve fare il giro: agli orari stabiliti (ora italiana) o quando lo si chiede dalla pagina. Risposta minima. */
 function prj_ordine(string $agente = ''): array
+{
+    $o = prj_ordine_giro($agente); $o['titanoDal'] = gas_tit_dal();   // v248: da che giorno mandare le righe di Titano (se l'agente ha la cartella di Titano)
+    return $o;
+}
+function prj_ordine_giro(string $agente): array
 {
     prj_contatto($agente); try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); }
     $tz = new DateTimeZone('Europe/Rome'); $ora = new DateTimeImmutable('now', $tz); $utc = new DateTimeZone('UTC');

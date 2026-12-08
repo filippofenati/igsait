@@ -317,6 +317,12 @@ case 'gas_importa':
     if (!empty($in['scrivi']) && $r['nuovi']) { $d = array_filter(array_map(fn($x) => substr((string)($x['data'] ?? ''), 0, 10), $R)); $r['controlli'] = gas_controlla($az, min($d), max($d)); }
     $log('gas_importa', $r['nuovi'] . ' movimenti'); esci(['ok' => true] + $r);
 
+case 'titano_stato':
+    // v248: collegamento con Titano (sola lettura): ultimi invii dell'agente e righe della tabella provvisoria per stato
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    $az = gas_tit_azienda();
+    esci(['ok' => true, 'collegamento' => gas_tit_stato($az), 'stati' => db()->query("SELECT stato, punto, COUNT(*) n, MIN(data) dal, MAX(data) al FROM gas_titano GROUP BY stato, punto")->fetchAll(PDO::FETCH_ASSOC)]);
+
 case 'rec_chiave':
     // chiave segreta delle API di Record Italia (GPS) salvata cifrata nelle impostazioni dell'azienda: non torna mai indietro
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/record.php';

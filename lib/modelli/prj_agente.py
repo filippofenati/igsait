@@ -1,16 +1,18 @@
 # Agente del collegamento Project -> programma IGSA (igsait.com)
 # Legge in sola lettura gli archivi .dbf di Project e manda al programma solo le differenze (record nuovi, cambiati, eliminati).
 # L'operazione pianificata lo avvia ogni 15 minuti: chiede al programma se è ora del giro (orari stabiliti o richiesta dalla pagina) e, se no, esce subito.
-# A mano: python prj_agente.py --subito [--tutto] [--tabella nome]
+# A mano: python prj_agente.py --subito [--tutto] [--tabella nome]   oppure   python prj_agente.py --titano (solo il file di Titano)
 # Più agenti (es. PC della control room e portatile): uno è il principale, gli altri fanno il giro solo se il principale non l'ha fatto entro 30 minuti.
 # Sicurezza: legge soltanto (file aperti in lettura), si collega solo in uscita a igsait.com (HTTPS), non apre porte e non riceve comandi.
-import sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
+# v1.4.0: se nel file .ini c'è la cartella di Titano (Prelievo carburanti), legge in sola lettura l'ultimo file Scarico_*.txt quando cambia e manda le righe recenti
+# (il database di Titano non si tocca e nella sua cartella non si scrive nulla).
+import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.3.2'
+VERSIONE = '1.4.0'
 LOTTO = 1500
 
 
@@ -36,6 +38,7 @@ cfg.read(os.path.join(QUI, 'prj_agente.ini'), encoding='utf-8-sig')  # utf-8-sig
 URL = cfg.get('agente', 'url', fallback='https://igsait.com/api.php?a=prjc_sync')
 CODICE = cfg.get('agente', 'codice', fallback='')
 CARTELLA = cfg.get('agente', 'cartella', fallback=r'J:\Ditte\IGSA')
+TITANO = cfg.get('agente', 'titano', fallback='').strip()
 
 
 def percorso_rete(c):
@@ -209,6 +212,58 @@ def sincronizza(run, t, forza):
     return n
 
 
+RIGA_TITANO = re.compile(r'^\d{2} (\d{2})/(\d{2})/(\d{4}) ')
+
+
+def titano(dal):
+    """Titano: l'ultimo file Scarico_gg-mm-aaaa.txt (lo scrive Titano ogni giorno), aperto in sola lettura; si manda solo se è cambiato, con le righe dal giorno indicato dal programma."""
+    if not TITANO or not dal:
+        return
+    sp = os.path.join(STATO, 'titano.json')
+    try:
+        prec = json.load(open(sp, encoding='utf-8'))
+    except Exception:
+        prec = {}
+    try:
+        cart = percorso_rete(TITANO)
+        if not os.path.isdir(cart):
+            raise RuntimeError('cartella di Titano non raggiungibile: %s' % cart)
+        files = glob.glob(os.path.join(cart, 'Scarico_*.txt'))
+        if not files:
+            raise RuntimeError('nella cartella %s non ci sono file Scarico_*.txt' % cart)
+        p = max(files, key=os.path.getmtime)
+        st = os.stat(p)
+        firma = [os.path.basename(p), st.st_mtime, st.st_size]
+        if prec.get('firma') == firma:
+            return  # nessun cambiamento dall'ultimo invio
+        with open(p, 'rb') as f:  # sola lettura
+            testo = f.read().decode('latin-1')
+        righe = []
+        for l in testo.splitlines():
+            m = RIGA_TITANO.match(l)
+            if m and '%s-%s-%s' % (m.group(3), m.group(2), m.group(1)) >= dal:
+                righe.append(l.rstrip())
+        nuove = 0
+        for i in range(0, max(1, len(righe)), 4000):
+            r = chiama('titano', {'agente': socket.gethostname(), 'file': os.path.basename(p), 'blocco': i // 4000, 'righe': righe[i:i + 4000]})
+            nuove += r.get('nuove', 0)
+        log('Titano: %s, %d righe dal %s, %d nuove' % (os.path.basename(p), len(righe), dal, nuove))
+        json.dump({'firma': firma, 'inviato': time.time()}, open(sp, 'w', encoding='utf-8'))
+    except Exception as e:
+        err = str(e)[:400]
+        if prec.get('errore') != err:  # lo stesso errore si segnala una volta sola
+            log('Titano: ERRORE %s' % err)
+            try:
+                chiama('titano', {'agente': socket.gethostname(), 'errore': err})
+            except Exception:
+                pass
+            prec['errore'] = err
+            try:
+                json.dump(prec, open(sp, 'w', encoding='utf-8'))
+            except Exception:
+                pass
+
+
 def main():
     if not CODICE:
         log('Manca il codice nel file prj_agente.ini')
@@ -216,12 +271,15 @@ def main():
     forza = '--tutto' in sys.argv
     solo = sys.argv[sys.argv.index('--tabella') + 1].lower() if '--tabella' in sys.argv else None
     origine = 'manuale'
+    try:
+        o = chiama('ordine', query='&agente=' + urllib.parse.quote(socket.gethostname()))
+    except Exception as e:
+        log('Programma non raggiungibile: %s' % e)
+        return 1
+    titano(o.get('titanoDal'))  # a ogni controllo (ogni 15 minuti), solo se il file di Titano è cambiato
+    if '--titano' in sys.argv:
+        return 0  # solo Titano (prova a mano: python prj_agente.py --titano)
     if not ('--subito' in sys.argv or forza or solo):
-        try:
-            o = chiama('ordine', query='&agente=' + urllib.parse.quote(socket.gethostname()))
-        except Exception as e:
-            log('Programma non raggiungibile: %s' % e)
-            return 1
         if not o.get('esegui'):
             return 0  # non è ora: nessun giro
         origine = o.get('origine', 'orario')
