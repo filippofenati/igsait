@@ -968,11 +968,15 @@ function app_rda_api(string $a, array $d): void
         case 'app_rda':   // le mie richieste e i cantieri
             $st = db()->prepare("SELECT r.*, (SELECT COUNT(*) FROM md_righe x WHERE x.testa_id = r.testa_id) n FROM v_rda r WHERE r.azienda_id = ? AND r.divisione_id = ? AND r.richiedente_id = ? ORDER BY r.anno DESC, r.numero DESC LIMIT 40");
             $st->execute([$az, (int)$GLOBALS['APP_CTX']['div']['id'], $u['id']]); $R = $st->fetchAll(); $cl = rda_cantieri_label($R);
-            $L = array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => rda_numero($r), 'oggetto' => $r['oggetto'], 'stato' => $r['stato'], 'cantiere' => $cl[(int)$r['cantiere_id']] ?? '', 'righe' => (int)$r['n'],
+            $L = array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => rda_numero($r), 'oggetto' => $r['oggetto'], 'stato' => $r['stato'], 'parziale' => (int)$r['parziale'], 'aggiornato' => $r['aggiornato'], 'dataPronto' => $r['data_pronto'], 'cantiere' => $cl[(int)$r['cantiere_id']] ?? '', 'righe' => (int)$r['n'],
                 'dataEsecuzione' => $r['data_esecuzione'], 'creato' => $r['creato']], $R);
             $det = null; if ($id = (int)($_GET['id'] ?? 0)) { $r = rda_visibile($u, $id); $det = rda_dettaglio($u, $r); $det = ['id' => $det['id'], 'numero' => $det['numero'], 'oggetto' => $det['oggetto'], 'stato' => $det['stato'],
                 'cantiereId' => $det['cantiereId'], 'dataEsecuzione' => $det['dataEsecuzione'], 'descrizione' => $det['descrizione'], 'righe' => array_map(fn($x) => ['id' => $x['id'], 'bloccata' => $x['bloccata'], 'articoloId' => $x['articoloId'], 'articolo' => $x['articolo'] ?? '', 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'qta' => $x['qta'], 'note' => $x['note']], $det['righe']),
                 'messaggi' => $det['messaggi'] ?? [], 'modifica' => in_array('salva', $det['azioni'], true) ? 1 : 0, 'modificaDopo' => in_array('modifica', $det['azioni'], true) ? 1 : 0,
+                'parziale' => $det['parziale'], 'dataPronto' => $det['dataPronto'], 'ritiratoIl' => $det['ritiratoIl'], 'creato' => $det['creato'], 'cantiere' => $det['cantiere'],
+                'eventi' => array_map(fn($e) => ['ts' => $e['ts'], 'utente' => $e['utente'], 'azione' => $e['azione'], 'a' => $e['a'], 'nota' => in_array($e['azione'], ['invia_autorizzazione', 'approva'], true) ? '' : $e['nota']], $det['eventi']),   // niente importi a chi non vede i prezzi   // v243: avanzamento
+                'disponibili' => array_map(fn($x) => $x['qtaDisp'], $det['righe']), 'documenti' => $det['documenti'],
+                'autorizzazione' => $det['autorizzazione'] ? ['passo' => $det['autorizzazione']['passo'], 'passi' => $det['autorizzazione']['passi'], 'daApprovare' => $det['autorizzazione']['daApprovare']] : null,
                 'modifiche' => array_map(fn($m) => ['ts' => $m['ts'], 'tipo' => $m['tipo'], 'oggetto' => $m['oggetto'], 'dettaglio' => $m['dettaglio'], 'vista' => $m['vistaIl'] !== '' ? 1 : 0], $det['modifiche'])]; }
             [$w, $p] = solo_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.codice, k.descrizione FROM v_cantieri_strade k WHERE k.azienda_id = ? AND k.attivo = 1 AND $w ORDER BY k.codice"); $st->execute(array_merge([$az], $p));
             $oggi = array_map('intval', array_column(sq_cantieri_programmati((int)$d['id'], pr_oggi()), 'id'));

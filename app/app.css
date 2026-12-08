@@ -56,3 +56,6 @@ label.opz input{width:22px;height:22px;flex:none;margin:0}
 .vse{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.vse button{min-height:56px;font-size:18px;font-weight:800;border:2px solid #c9d2d7;border-radius:12px;background:#fff;color:#16232b}
 .vse.vsg{grid-template-columns:repeat(3,1fr)}.vse.vsg button{min-height:46px;font-size:16px}
 .vsfirma{display:block;width:100%;height:170px;border:2px dashed #9aa8b0;border-radius:12px;background:#fff;touch-action:none}
+
+.tappe{margin:10px 0 4px}.tappa{display:flex;gap:10px;align-items:flex-start;padding:6px 0;color:#8a979e}.tappa b{font-weight:600}.tappa .pal{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid #c9d3d8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.tappa.ok{color:inherit}.tappa.ok .pal{background:#1d6b3f;border-color:#1d6b3f;color:#fff}.tappa.ora{color:inherit}.tappa.ora .pal{border-color:#9a5b00;color:#9a5b00}.tappa.ko{color:inherit}.tappa.ko .pal{background:#b3261e;border-color:#b3261e;color:#fff}.rdora{background:#f3f6f7;border-radius:10px;padding:10px}

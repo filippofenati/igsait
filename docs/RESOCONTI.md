@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v243 — 08/12/2026 — Avanzamento delle proprie richieste d'acquisto nell'app (app 1.20.0)
+
+- **Elenco «Richieste d'acquisto» nell'app**: per ogni richiesta lo stato colorato (arancio in corso, verde pronta o autorizzata, rosso annullata o rifiutata), «in parte pronta» se il magazzino ne ha già una parte, e la data dell'ultimo aggiornamento.
+- **Scheda della richiesta**:
+  - riquadro «a che punto è», in parole semplici: per esempio il magazzino sta verificando, il materiale è pronto dal … e va ritirato, l'ufficio acquisti chiede i prezzi, in autorizzazione in attesa di …, autorizzata e ordine fatto. Dice anche se una parte è già pronta in magazzino e mostra i documenti collegati (lista di prelievo, ordine);
+  - le tappe con ✓, data, ora e persona: inviata, verificata dal magazzino, presa in carico dagli acquisti, chiesta l'autorizzazione, autorizzata. Se il materiale è tutto in magazzino: pronta dal …, ritirata. Se la richiesta è annullata o rifiutata c'è una ✕, e il motivo compare nel riquadro;
+  - per ogni articolo, quanto è pronto in magazzino e quanto va acquistato;
+  - lo storico con le note di magazzino e acquisti.
+- Come nel gestionale, chi fa la richiesta non vede prezzi e importi: le note delle autorizzazioni, che possono contenerli, non sono nell'app.
+
 ## v242 — 08/12/2026 — Richieste d'acquisto modificabili fino alla richiesta di autorizzazione (app 1.19.0)
 
 - Il richiedente può **modificare la RdA già inserita** (pulsante «✏️ Modifica la richiesta», nel gestionale e nell'app) finché l'ufficio acquisti non chiede l'autorizzazione ai titolari. Dopo la prima richiesta di autorizzazione non si modifica più, nemmeno se la RdA viene rimandata agli acquisti.

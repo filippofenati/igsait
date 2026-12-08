@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.19.0";
+const VERSIONE = "1.20.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -1763,19 +1763,53 @@ async function rdaVista(id) {
   S.rdaD = D;
   if (id && D.rda) {
     if (D.rda.modifica) return rdaForm(JSON.parse(JSON.stringify(D.rda)));
-    const R = D.rda;
-    vista(`<div class="card">${indietro(() => rdaVista(), "◀ Richieste")}<h1>RdA ${esc(R.numero)}</h1><p><span class="pill">${esc(D.stati[R.stato] || R.stato)}</span></p><p><b>${esc(R.oggetto)}</b>${R.dataEsecuzione ? `<br><span class="nota">per il ${esc(solData(R.dataEsecuzione))}</span>` : ""}</p>
-      ${R.righe.map(x => `<div class="riga"><span>${esc(x.descrizione)}${x.articolo ? `<br><span class="nota">${esc(x.articolo)}</span>` : ""}</span><b>${esc(String(x.qta).replace(".", ","))} ${esc(x.um || "")}</b></div>`).join("")}
+    const R = D.rda, q = v => esc(String(Math.round(v * 1000) / 1000).replace(".", ","));
+    vista(`<div class="card">${indietro(() => rdaVista(), "◀ Richieste")}<h1>RdA ${esc(R.numero)}</h1><p><span class="pill ${rdaPill(R.stato)}">${esc(D.stati[R.stato] || R.stato)}</span></p><p><b>${esc(R.oggetto)}</b>${R.cantiere ? `<br><span class="nota">${esc(R.cantiere)}</span>` : ""}${R.dataEsecuzione ? `<br><span class="nota">per il ${esc(solData(R.dataEsecuzione))}</span>` : ""}</p>
+      <p class="rdora">${rdaOra(R)}</p>${rdaTappeApp(R)}
+      <h3>Articoli</h3>
+      ${R.righe.map((x, i) => { const dp = (R.disponibili || [])[i]; return `<div class="riga"><span>${esc(x.descrizione)}${x.articolo ? `<br><span class="nota">${esc(x.articolo)}</span>` : ""}${dp != null ? `<br><span class="nota">${dp > 0 ? `pronta in magazzino ${q(dp)}` : "non in magazzino"}${x.qta - dp > 0.0005 ? ` · da acquistare ${q(x.qta - dp)}` : ""}</span>` : ""}</span><b>${q(x.qta)} ${esc(x.um || "")}</b></div>` }).join("")}
       ${R.modificaDopo ? `<button class="big chiaro" id="rdM">✏️ Modifica la richiesta</button><p class="nota">Puoi modificarla finché l'ufficio acquisti non chiede l'autorizzazione: l'ufficio viene avvisato di ogni modifica.</p>` : ""}
       ${(R.modifiche || []).length ? `<h3>Modifiche</h3>${R.modifiche.map(m => `<p class="nota">${esc(solData(String(m.ts).slice(0, 10)))} · <b>${esc({ aggiunta: "Riga aggiunta", modificata: "Riga modificata", tolta: "Riga tolta", testata: "Cambiato" }[m.tipo] || m.tipo)}:</b> ${esc(m.oggetto)}${m.dettaglio ? " (" + esc(m.dettaglio) + ")" : ""} · ${m.vista ? "vista dall'ufficio" : "<b>non ancora vista</b>"}</p>`).join("")}` : ""}
-      ${(R.messaggi || []).length ? `<h3>Messaggi</h3>${R.messaggi.map(m => `<p><b>${esc(m.utente || "")}</b> ${esc(m.testo || "")}</p>`).join("")}` : ""}</div>`);
+      ${(R.messaggi || []).length ? `<h3>Messaggi</h3>${R.messaggi.map(m => `<p><b>${esc(m.utente || "")}</b> ${esc(m.testo || "")}</p>`).join("")}` : ""}
+      ${(R.eventi || []).length ? `<h3>Storico</h3>${R.eventi.slice().reverse().map(e => `<p class="nota"><b>${esc(rdaQuando(e.ts))}</b> · ${esc(RDA_EV_APP[e.azione] || e.azione)} · ${esc(e.utente)}${e.nota ? `<br>${esc(e.nota)}` : ""}</p>`).join("")}` : ""}</div>`);
     legaIndietro(() => rdaVista()); if ($("rdM")) $("rdM").onclick = () => rdaForm(JSON.parse(JSON.stringify(R))); return;
   }
   vista(`<div class="card">${indietro()}<h1>🛒 Richieste d'acquisto</h1>
     <button class="big" id="rdN">+ Nuova richiesta</button>
-    ${D.richieste.map(r => `<button class="scelta" data-rd="${r.id}"><b>${esc(r.numero)} · ${esc(r.oggetto)}</b><span class="nota">${esc(D.stati[r.stato] || r.stato)} · ${r.righe} righe${r.cantiere ? " · " + esc(r.cantiere) : ""}</span></button>`).join("") || `<p class="nota">Non hai ancora fatto richieste dall'app o dal gestionale.</p>`}</div>`);
+    ${D.richieste.map(r => `<button class="scelta" data-rd="${r.id}"><b>${esc(r.numero)} · ${esc(r.oggetto)}</b><span class="nota"><span class="pill ${rdaPill(r.stato)}">${esc(D.stati[r.stato] || r.stato)}${r.parziale && ["da_acquistare", "presa_in_carico", "in_autorizzazione", "autorizzata"].includes(r.stato) ? " · in parte pronta" : ""}</span> aggiornata il ${esc(rdaQuando(r.aggiornato))}</span><span class="nota">${r.righe} righe${r.cantiere ? " · " + esc(r.cantiere) : ""}</span></button>`).join("") || `<p class="nota">Non hai ancora fatto richieste dall'app o dal gestionale.</p>`}</div>`);
   legaIndietro(); $("rdN").onclick = () => rdaForm(null);
   document.querySelectorAll("[data-rd]").forEach(b => b.onclick = () => rdaVista(+b.dataset.rd));
+}
+/* avanzamento delle mie richieste d'acquisto (1.20.0) */
+const RDA_EV_APP = { creata: "Creata", inserisci: "Inviata", modifica: "Modificata da te", vedi_modifiche: "Modifiche viste dall'ufficio", verifica: "Verificata dal magazzino", rimanda_richiedente: "Rimandata a te da correggere",
+  annulla: "Annullata", conferma_ritiro: "Ritiro confermato", prendi_in_carico: "Presa in carico dall'ufficio acquisti", invia_autorizzazione: "Chiesta l'autorizzazione", approva: "Approvata",
+  rimanda_acquisti: "Rimandata all'ufficio acquisti", rifiuta: "Rifiutata", documenti: "Documenti" };
+const rdaPill = s => ["annullata", "rifiutata"].includes(s) ? "ko" : ["disponibile", "autorizzata", "chiusa"].includes(s) ? "" : "avv";
+function rdaQuando(ts) { if (!ts) return ""; const d = new Date(String(ts).replace(" ", "T") + (String(ts).length > 10 ? "Z" : "")); if (isNaN(d)) return String(ts);
+  return d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "2-digit" }) + (String(ts).length > 10 ? " " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "") }
+function rdaOra(R) {
+  const A = R.autorizzazione, pr = R.dataPronto ? ` dal ${solData(R.dataPronto)}` : "";
+  const t = { bozza: "Bozza: non è ancora stata inviata.", inserita: "Il magazzino sta verificando se il materiale c'è.",
+    disponibile: R.ritiratoIl ? "Materiale ritirato." : `Il materiale è pronto in magazzino${pr}: passa a ritirarlo.`,
+    da_acquistare: "Va acquistato: l'ufficio acquisti deve prenderla in carico.", presa_in_carico: "L'ufficio acquisti sta chiedendo i prezzi ai fornitori.",
+    in_autorizzazione: `In autorizzazione${A && A.passi > 1 ? ` (passo ${A.passo} di ${A.passi})` : ""}${A && A.daApprovare.length ? `: in attesa di ${A.daApprovare.join(", ")}` : ""}.`,
+    autorizzata: (R.documenti || []).length ? "Autorizzata: ordine al fornitore fatto." : "Autorizzata: l'ufficio acquisti fa l'ordine al fornitore.",
+    chiusa: "Chiusa.", annullata: "Annullata.", rifiutata: "Rifiutata." }[R.stato] || "";
+  const parte = R.parziale && R.stato !== "disponibile" && !["annullata", "rifiutata"].includes(R.stato) ? ` Una parte è già pronta in magazzino${pr}${R.ritiratoIl ? " (ritirata)" : ""}.` : "";
+  const ult = (R.eventi || []).filter(e => ["rimanda_richiedente", "annulla", "rifiuta", "rimanda_acquisti"].includes(e.azione) && e.nota).pop();
+  return `<b>${esc(t)}</b>${esc(parte)}${ult && ["bozza", "annullata", "rifiutata", "presa_in_carico"].includes(R.stato) ? `<br><span class="nota">${esc(RDA_EV_APP[ult.azione])}: ${esc(ult.nota)}</span>` : ""}
+    ${(R.documenti || []).length ? `<br><span class="nota">Documenti: ${R.documenti.map(d => esc(d.numero + " " + d.tipo + " (" + d.stato + ")")).join(" · ")}</span>` : ""}`;
+}
+function rdaTappeApp(R) {
+  const ev = R.eventi || [], last = f => { for (let i = ev.length - 1; i >= 0; i--) if (f(ev[i])) return ev[i]; return null };
+  const T = [["Inviata", last(e => e.azione === "inserisci")], ["Verificata dal magazzino", last(e => e.azione === "verifica")]];
+  if (R.stato === "disponibile" || (R.stato === "chiusa" && !last(e => e.azione === "prendi_in_carico"))) T.push([`Pronta in magazzino${R.dataPronto ? " dal " + solData(R.dataPronto) : ""}`, last(e => e.a === "disponibile")], ["Ritirata", last(e => e.azione === "conferma_ritiro")]);
+  else T.push(["Presa in carico dagli acquisti", last(e => e.azione === "prendi_in_carico")], ["Chiesta l'autorizzazione", last(e => e.azione === "invia_autorizzazione")], ["Autorizzata", last(e => e.a === "autorizzata")]);
+  const fin = { annullata: last(e => e.a === "annullata"), rifiutata: last(e => e.a === "rifiutata") }[R.stato];
+  if (fin) T.push([R.stato === "annullata" ? "Annullata" : "Rifiutata", fin]);
+  let fatto = true;
+  return `<div class="tappe">${T.map(([n, e], i) => { const ok = !!e, ora = !ok && fatto && !fin; if (!ok) fatto = false;
+    return `<div class="tappa ${ok ? (fin && i === T.length - 1 ? "ko" : "ok") : ora ? "ora" : ""}"><span class="pal">${ok ? (fin && i === T.length - 1 ? "✕" : "✓") : ora ? "…" : ""}</span><span><b>${esc(n)}</b>${e ? `<br><span class="nota">${esc(rdaQuando(e.ts))} · ${esc(e.utente)}</span>` : ora ? `<br><span class="nota">adesso</span>` : ""}</span></div>` }).join("")}</div>`;
 }
 function rdaForm(R) {
   const D = S.rdaD, oggi = D.cantieri.filter(k => k.oggi);

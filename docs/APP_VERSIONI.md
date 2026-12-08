@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.20.0 | v243 | 08/12/2026 | Richieste d'acquisto: avanzamento delle proprie richieste (stato a colori nell'elenco, «a che punto è», tappe con data e persona, quantità pronte in magazzino e da acquistare, storico con le note) |
 | 1.19.0 | v242 | 08/12/2026 | Richieste d'acquisto: «✏️ Modifica la richiesta» finché l'ufficio acquisti non chiede l'autorizzazione (l'ufficio viene avvisato), elenco delle modifiche con «vista / non ancora vista» |
 | 1.18.0 | v241 | 08/12/2026 | Produzioni attese nella squadra con «Ho compreso l'obiettivo» (obbligatorio prima della presa in carico); lavorazioni eseguite obbligatorie nella prestazione, con il motivo se sotto l'obiettivo |
 | 1.17.0 | v237 | 07/12/2026 | Richieste d'acquisto: cantieri di oggi per primi, articoli con ricerca, foto dell'etichetta e aiuto dell'IA solo su pulsante (riquadro «come funziona»), invio agli acquisti con lo stesso flusso del gestionale |

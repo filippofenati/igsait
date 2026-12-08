@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v243 — 08/12/2026 — Avanzamento delle RdA nell'app (app 1.20.0)
+
+- lib/app.php `app_rda`: elenco con `parziale`, `aggiornato`, `dataPronto`; dettaglio con `eventi` (senza la nota di `invia_autorizzazione` e `approva`, che può contenere importi), `disponibili` per riga, `documenti`, `autorizzazione` (passo, passi, in attesa di), `dataPronto`, `ritiratoIl`, `cantiere`.
+- app/app.js 1.20.0: `RDA_EV_APP`, `rdaPill`, `rdaQuando` (ora UTC del server → ora locale), `rdaOra`, `rdaTappeApp`; app.css: `.tappe`, `.tappa`, `.rdora`. sw.js: cache igsa-app-22 con app.js?v=22 e app.css?v=9 (prima la lista dei file del service worker era rimasta ad app.js?v=20).
+
 ### v242 — 08/12/2026 — Modifiche della RdA dopo l'inserimento (schema 156, app 1.19.0)
 
 - lib/rda_modifiche.php: `RDM_STATI` (inserita, da_acquistare, presa_in_carico); `rdm_tabella`; `rdm_info($r)` (richiesta di autorizzazione già fatta, modifiche non viste; usa `n_inv`/`n_mod` della riga se già calcolati in `rda_dati`); `rdm_modificabile`; `rdm_applica($u,$r,$c,$righe)` (confronto con le righe esistenti per id, controlli su `qta_disp` dopo la verifica, righe nuove con `qta_disp` 0 dopo la verifica e NULL prima, offerte cancellate per righe tolte o con articolo cambiato, `md_righe_scrivi` con gli id stabili, totale ricalcolato, evento `modifica` con la sintesi, righe in `rda_modifiche`); `rdm_notifica` (utenti correnti del flusso e chi ha preso in carico o verificato); `rdm_elenco`; `rdm_vista`.
