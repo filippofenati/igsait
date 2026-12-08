@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v246 — 08/12/2026 — Produzioni attese senza listino, riquadro «come funziona» dello storico, note operative
+
+- **Correzione**: nelle produzioni attese di un cantiere senza listino il menu delle voci mostrava solo i titoli «A misura» e «In economia», vuoti. Ora senza listino non compaiono né il menu né «+ Voce»: c'è solo il motivo, che serve per validare la squadra. Nei menu non compaiono più gruppi vuoti.
+- **«ⓘ Come funziona la proposta dallo storico»** nella finestra «Proponi da storico»: le due viste (tipo di lavorazione; giornate simili e ore di oggi), le regole delle «ore di oggi» e il fatto che non è intelligenza artificiale ma calcoli del programma. Accanto al pulsante 🤖 delle produzioni attese c'era già il riquadro dell'IA.
+- **«📝 Note operative»** nelle produzioni attese, nella contabilità del giorno e nella finestra «Proponi da storico»: listini da collegare, costi orari mancanti, codici da abbinare (Excel), tipo di lavorazione dei cantieri, controllo delle voci «ore di oggi», giornate provvisorie, cosa manca ancora.
+
 ## v245 — 08/12/2026 — Giornate storiche dalle contabilità del server, proposte da giornate simili
 
 - **Caricate le contabilità storiche del server (K:)**: 5.769 file letti (contabilità R‹numero› e rapportini digitalizzati di Project, cartelle CEBO 1–5, ADS, contratti).

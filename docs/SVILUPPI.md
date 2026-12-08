@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v246 — 08/12/2026 — Produzioni attese senza listino, note operative
+
+- assets/app.js: `pgObHtml` senza tabella e «+ Voce» quando manca il listino, optgroup solo se non vuoti, salvataggio senza voci; `contNoteOp` (pulsanti `data-contnote`), `STO_INFO` nella finestra di `stoProponi`.
+
 ### v245 — 08/12/2026 — Giornate storiche provvisorie (schema 157)
 
 - lib/stogiornate.php: tabelle `sto_cont_giornate`, `sto_cont_giornate_voci`, `sto_cont_risorse`; `stg_carica` (lotti, id controllati), `stg_svuota`, `stg_attive` (impostazione `sto_giornate_attive`), `stg_parole`, `stg_segni` (tipo/marca dei mezzi senza targa, sinonimi), `stg_giornate` (profili in memoria), `stg_ore_chiavi`, `stg_corrispondenze` (voce oraria ↔ chiave più specifica: presenza ≥ 50%, ≥ 10 casi, mediana del rapporto ore 0,9–1,1, lift ≥ 1,2), `stg_profilo_giorno` (prestazioni del giorno), `stg_profilo_squadra` (programmazione), `stg_proposta`, `stg_rapportino`.
