@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v244 — 08/12/2026 — Collegamento Odoo, parte 1
+
+- lib/odoo.php: `odoo_cfg` (impostazioni `odoo_url`, `odoo_db`, `odoo_utente`, `odoo_chiave` cifrata con `posta_cifra`, `odoo_aziende` JSON azienda→company), `odoo_rpc` (JSON-RPC `/jsonrpc`, servizi common/object), `odoo_uid` (authenticate con la chiave API), `odoo_exec` (execute_kw), `odoo_prova` (version, authenticate, res.company, search_count su res.partner, account.move, account.payment, account.analytic.account), `odoo_api` (solo amministratore: odoo_dati, odoo_salva, odoo_prova).
+- assets/app.js: vista `odoo` (`odooApri`, `odooRender`); index.html: voce di Amministrazione e sezione `v-odoo`.
+- Prova locale con un finto Odoo JSON-RPC (/home/claude/fakeodoo/srv.py, porta 8098).
+
 ### v243 — 08/12/2026 — Avanzamento delle RdA nell'app (app 1.20.0)
 
 - lib/app.php `app_rda`: elenco con `parziale`, `aggiornato`, `dataPronto`; dettaglio con `eventi` (senza la nota di `invia_autorizzazione` e `approva`, che può contenere importi), `disponibili` per riga, `documenti`, `autorizzazione` (passo, passi, in attesa di), `dataPronto`, `ritiratoIl`, `cantiere`.

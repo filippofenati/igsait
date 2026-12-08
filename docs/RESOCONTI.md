@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v244 — 08/12/2026 — Collegamento con Odoo, parte 1: impostazioni e prova
+
+- Nuova pagina **Amministrazione → Collegamento Odoo**, accanto a «Collegamento Project» (che resta): indirizzo di Odoo, database (su Odoo Online si ricava dall'indirizzo), utente e **chiave API**, salvata cifrata nelle impostazioni e mai mostrata.
+- Pulsante **«Prova il collegamento»**, solo lettura su Odoo. Controlla:
+  - che Odoo sia raggiungibile, e con quale versione;
+  - l'accesso con utente e chiave;
+  - le aziende presenti in Odoo;
+  - i permessi di lettura su contatti, fatture, pagamenti e conti analitici.
+
+  Mostra l'esito controllo per controllo, con l'errore di Odoo quando c'è.
+- Dopo la prova si abbina ogni azienda del gestionale alla sua azienda di Odoo.
+- Il gestionale parla con Odoo direttamente via internet (API esterna, disponibile nel piano Odoo «Custom»), senza agenti sui PC.
+- Parte 2, dopo la prova riuscita: invio di clienti, fornitori e fatture, e ritorno dello stato dei pagamenti, su un'azienda di prova in Odoo.
+
 ## v243 — 08/12/2026 — Avanzamento delle proprie richieste d'acquisto nell'app (app 1.20.0)
 
 - **Elenco «Richieste d'acquisto» nell'app**: per ogni richiesta lo stato colorato (arancio in corso, verde pronta o autorizzata, rosso annullata o rifiutata), «in parte pronta» se il magazzino ne ha già una parte, e la data dell'ultimo aggiornamento.
