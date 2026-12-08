@@ -176,6 +176,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `str_prog_squadre.obiettivo_motivo`, `obiettivo_ok_il`, `obiettivo_ok_da`;
   - `str_prest_lavorazioni` (prestazione, voce, quantità eseguita, motivo, nota; cancellazione a cascata con la prestazione).
   L'obiettivo resta solo nella programmazione: la prestazione lo legge dalla squadra collegata.
+- v157 (`stg_tabelle`, lib/stogiornate.php): `sto_cont_giornate` (rapportino, data, turno, squadra, descrizione, fonte contabilità/rapportino/entrambi, codice del cantiere di Project, percorso della cartella; cascata con il rapportino), `sto_cont_giornate_voci` (codice, articolo se trovato, quantità, prezzo), `sto_cont_risorse` (persona/mezzo/materiale, dipendente o mezzo se riconosciuti, descrizione solo per mezzi e materiali, ore, importo). Base provvisoria: si cancella con `stg_svuota`.
 - v156 (`rdm_tabella`, lib/rda_modifiche.php): `rda_modifiche` (RdA, evento, quando, chi, tipo aggiunta/modificata/tolta/testata con CHECK, riga, oggetto, dettaglio «prima → dopo», presa visione con data e utente; cancellazione a cascata con la RdA, utenti ed evento SET NULL).
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.

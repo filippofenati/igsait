@@ -179,6 +179,18 @@ case 'storico_cont':
         esci(['ok' => false, 'errore' => 'fase non valida'], 400);
     } catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); }
 
+case 'storico_giornate':
+    // v245: giornate storiche provvisorie a lotti (fase lotto: rapportini con le giornate; fase svuota: cancella tutto)
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    @set_time_limit(300);
+    try {
+        $f = (string)($in['fase'] ?? ''); $az = (int)($in['azienda_id'] ?? 1);
+        if ($f === 'lotto') { $r = stg_carica($az, (array)($in['rapportini'] ?? [])); $log('storico_giornate', $r['giornate'] . ' giornate'); esci(['ok' => true] + $r); }
+        if ($f === 'svuota') esci(['ok' => true, 'cancellate' => stg_svuota($az)]);
+        esci(['ok' => false, 'errore' => 'fase non valida'], 400);
+    } catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); esci(['ok' => false, 'errore' => mb_substr($e->getMessage(), 0, 400) . ' @' . basename($e->getFile()) . ':' . $e->getLine()], 500); }
+
 case 'importa_strade':
     // importazione dati della divisione Strade (elenco cantieri del gestionale o listino): stessa logica dell'importazione dal programma
     if (!defined('PREVISTO')) define('PREVISTO', 1);

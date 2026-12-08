@@ -118,9 +118,22 @@ function ob_ia_voci(array $u, int $sid): array
     $V = $L['voci']; uasort($V, fn($a, $b) => [-(int)$a['misura'], -($freq[$b['id']] ?? 0)] <=> [-(int)$b['misura'], -($freq[$a['id']] ?? 0)]);
     $el = implode("\n", array_map(fn($v) => "{$v['id']} | {$v['codice']} | " . mb_substr($v['estesa'] ?: $v['descrizione'], 0, 220) . " | {$v['um']} | " . ($v['misura'] ? 'a misura' : 'in economia')
         . (isset($freq[$v['id']]) ? " | nello storico in {$freq[$v['id']]}% delle contabilità di questo tipo" : '') . (isset($usate[$v['id']]) ? " | già contabilizzata {$usate[$v['id']]} volte su questo cantiere" : ''), array_slice($V, 0, 250, true)));
+    // v245: giornate storiche simili (stessi tipi di mezzo, numero di persone, lavori) e le voci contabilizzate quel giorno
+    $gs = ''; $sim = [];
+    if (function_exists('stg_attive') && stg_attive()) {
+        $Pp = stg_profilo_squadra($s, $k); $sp = stg_proposta($k, $Pp, 8); $G = stg_giornate((int)$k['azienda_id']); $cod = [];
+        foreach ($sp['simili'] as $x) $sim[] = $x['codice'];
+        foreach (array_slice(array_keys(array_filter($G, fn($g) => in_array($g['codice'], $sim, true))), 0, 8) as $gid) {
+            $g = $G[$gid]; $vv = [];
+            foreach ($g['voci'] as [$a, $q]) { $cod[$a] ??= (string)db()->query('SELECT codice FROM articoli WHERE id = ' . (int)$a)->fetchColumn(); $vv[] = $cod[$a] . ' ' . rtrim(rtrim(number_format($q, 3, '.', ''), '0'), '.'); }
+            $gs .= "- {$g['codice']}" . ($g['data'] ? ' del ' . date('d/m/Y', strtotime($g['data'])) : '') . ": {$g['np']} persone, mezzi: " . (implode(', ', array_slice(array_keys($g['segni']), 0, 8)) ?: 'nessuno') . ' → voci: ' . implode('; ', $vv) . "\n";
+        }
+        $gs = $gs ? "\nGIORNATE STORICHE SIMILI (rapportino, persone, tipi di mezzo, voci contabilizzate quel giorno):\n$gs" : '';
+        $gs = "\nSQUADRA PROGRAMMATA: {$Pp['np']} persone; mezzi e attrezzature: " . (implode(', ', array_map(fn($m) => $m['nome'], $Pp['mezzi'])) ?: 'nessuno') . $gs;
+    }
     $dati = "CANTIERE: {$k['codice']} – " . ($k['descrizione_lunga'] ?: $k['descrizione']) . "\nTIPO DI LAVORAZIONE: " . ($tipo ?: 'non indicato') . "\nLAVORI PROGRAMMATI PER LA SQUADRA: " . ($s['descrizione'] ?: 'non indicati') .
-        "\nTURNO: {$s['turno']}\n\nVOCI DEL LISTINO {$L['listino']['codice']} (id | codice | descrizione | unità | tipo | storico):\n$el";
-    $sys = "Sei un tecnico di contabilità dei lavori stradali e autostradali. Il capo cantiere sta programmando una squadra e deve indicare le voci a misura del listino che la squadra produrrà. Scegli SOLO tra le voci elencate (usa l'id), soprattutto quelle a misura, che corrispondono ai lavori descritti; usa lo storico come indizio. NON indicare quantità: le decide il capo cantiere. Rispondi SOLO con JSON: {\"voci\": [{\"id\": numero, \"motivo\": \"perché, in poche parole, citando la descrizione del cantiere o lo storico\"}] (al massimo 8, in ordine di importanza), \"nota\": \"se le informazioni non bastano, cosa manca\"}.";
+        "\nTURNO: {$s['turno']}$gs\n\nVOCI DEL LISTINO {$L['listino']['codice']} (id | codice | descrizione | unità | tipo | storico):\n$el";
+    $sys = "Sei un tecnico di contabilità dei lavori stradali e autostradali. Il capo cantiere sta programmando una squadra e deve indicare le voci a misura del listino che la squadra produrrà. Scegli SOLO tra le voci elencate (usa l'id), soprattutto quelle a misura, che corrispondono ai lavori descritti; usa lo storico e le giornate storiche simili come indizio (se una voce viene da una giornata simile, cita il rapportino e la data). NON indicare quantità: le decide il capo cantiere. Rispondi SOLO con JSON: {\"voci\": [{\"id\": numero, \"motivo\": \"perché, in poche parole, citando la descrizione del cantiere, lo storico o la giornata simile\"}] (al massimo 8, in ordine di importanza), \"nota\": \"se le informazioni non bastano, cosa manca\"}.";
     $r = ia_chiama($u, AZ(), 'prog_voci', 'squadra ' . $s['numero'] . ' ' . $s['data'], $sys, [['type' => 'text', 'text' => $dati]], false, 1500);
     $o = ia_json($r['testo']); if (!$o) errore('L\'intelligenza artificiale non ha risposto in modo leggibile: riprova o scegli dal listino.');
     $P = []; $tolte = 0;

@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v245 — 08/12/2026 — Giornate storiche provvisorie (schema 157)
+
+- lib/stogiornate.php: tabelle `sto_cont_giornate`, `sto_cont_giornate_voci`, `sto_cont_risorse`; `stg_carica` (lotti, id controllati), `stg_svuota`, `stg_attive` (impostazione `sto_giornate_attive`), `stg_parole`, `stg_segni` (tipo/marca dei mezzi senza targa, sinonimi), `stg_giornate` (profili in memoria), `stg_ore_chiavi`, `stg_corrispondenze` (voce oraria ↔ chiave più specifica: presenza ≥ 50%, ≥ 10 casi, mediana del rapporto ore 0,9–1,1, lift ≥ 1,2), `stg_profilo_giorno` (prestazioni del giorno), `stg_profilo_squadra` (programmazione), `stg_proposta`, `stg_rapportino`.
+- aggiorna.php: azione `storico_giornate` (fasi lotto, svuota). Caricamento da /home/claude/deploy/carica_giornate.py con i file preparati da /home/claude/cont (leggi.py, prepara.py).
+- api.php: `sto_proposta` con `data` restituisce anche `giornate`; `sto_rapportino` restituisce `giornate`; `sto_dati` il riepilogo; nuova `sto_giornate_cfg` (amministratore).
+- lib/obiettivi.php `ob_ia_voci`: squadra programmata e giornate simili nei dati per l'IA. lib/ia.php: dati del punto prog_voci.
+- assets/app.js: `stoProponi(kid, aggiungi, aut, data, modo)` con le due viste; giornate nel rapportino; riquadro delle giornate provvisorie nello storico.
+
 ### v244 — 08/12/2026 — Collegamento Odoo, parte 1
 
 - lib/odoo.php: `odoo_cfg` (impostazioni `odoo_url`, `odoo_db`, `odoo_utente`, `odoo_chiave` cifrata con `posta_cifra`, `odoo_aziende` JSON azienda→company), `odoo_rpc` (JSON-RPC `/jsonrpc`, servizi common/object), `odoo_uid` (authenticate con la chiave API), `odoo_exec` (execute_kw), `odoo_prova` (version, authenticate, res.company, search_count su res.partner, account.move, account.payment, account.analytic.account), `odoo_api` (solo amministratore: odoo_dati, odoo_salva, odoo_prova).

@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v245 — 08/12/2026 — Giornate storiche dalle contabilità del server, proposte da giornate simili
+
+- **Caricate le contabilità storiche del server (K:)**: 5.769 file letti (contabilità R‹numero› e rapportini digitalizzati di Project, cartelle CEBO 1–5, ADS, contratti).
+  - Nel gestionale: **11.143 giornate di 3.126 rapportini**, con 27.194 voci del giorno e 85.149 righe di persone, mezzi e materiali (ore e costo); 94 rapportini nuovi aggiunti allo storico ASPI.
+  - Base **provvisoria**: in Storico contabilità si escludono dalle proposte o si cancellano con un pulsante (solo amministratore).
+  - I nomi delle persone non riconosciute nell'anagrafica non si salvano: solo ore e costo. Nessun allegato: per ogni giornata solo il percorso della cartella sul server.
+  - Lasciati fuori per ora: moduli ANAS, contabilità mensili della segnaletica, file senza numero di rapportino.
+- **Storico contabilità → rapportino**: nuova sezione «Giornate» con le voci di ogni giorno, persone, mezzi, materiali, costo e cartella.
+- **«📊 Proponi da storico» nella contabilità del giorno e nella prestazione**: nuova vista «Giornate simili e ore di oggi».
+  - Confronta la giornata di oggi (persone, mezzi e attrezzature con le ore, descrizione dei lavori, tipo di lavorazione, autostrada) con le giornate storiche e propone le voci delle più simili, con la quantità tipica e i rapportini di esempio («perché?»).
+  - Per le voci orarie, la quantità presa **dalle ore di oggi** di quel mezzo o tipo di mezzo, solo dove nello storico quella voce compare in almeno metà delle giornate con quel mezzo e di solito con le stesse ore; il motivo dice quante giornate e in che percentuale.
+  - La vista di prima, «Tipo di lavorazione», resta.
+- **IA della programmazione («🤖 Proponi le voci»)**: riceve anche le persone e i mezzi programmati e le giornate storiche più simili con le voci contabilizzate quel giorno, da citare nel motivo. Elenco delle funzioni IA aggiornato.
+- **55 codici di voce non trovati tra gli articoli** (1.433 righe, per esempio MZ.040.01, EB.007): conservati con il codice originale e fuori dalle proposte; Excel «Codici_contabilita_da_abbinare» con i candidati, da completare.
+
 ## v244 — 08/12/2026 — Collegamento con Odoo, parte 1: impostazioni e prova
 
 - Nuova pagina **Amministrazione → Collegamento Odoo**, accanto a «Collegamento Project» (che resta): indirizzo di Odoo, database (su Odoo Online si ricava dall'indirizzo), utente e **chiave API**, salvata cifrata nelle impostazioni e mai mostrata.

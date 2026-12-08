@@ -8180,14 +8180,22 @@ case 'sto_dati':
         'importazioni' => $imp, 'collegamenti' => $rie, 'stati' => $stati, 'tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'nome' => $t['nome'], 'odl' => (int)$t['odl'], 'cantieri' => (int)$t['cantieri']], $tipi),
         'rapportini' => array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'odl' => $r['odl'], 'odlDescrizione' => $r['odl_desc'], 'autostrada' => $r['autostrada'], 'impresa' => $r['impresa'], 'stato' => $r['stato'],
             'tipo' => $r['tipo'] ?? '', 'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'cantiere' => $r['kcod'] ?? '', 'cantiereDescrizione' => $r['kdesc'] ?? '', 'collegamento' => $r['collegamento'] ?? '', 'importo' => (float)$r['importo'], 'righe' => (int)$r['n']], $st->fetchAll()),
-        'modifica' => puo($u, 'str_contratti', 'M'), 'importi' => puo($u, 'str_importi')]);
+        'modifica' => puo($u, 'str_contratti', 'M'), 'importi' => puo($u, 'str_importi'), 'admin' => $u['ruolo'] === 'admin',
+        'giornate' => ['attive' => stg_attive() ? 1 : 0] + db()->query("SELECT COUNT(DISTINCT g.rapportino_id) rapportini, COUNT(*) giornate FROM sto_cont_giornate g JOIN sto_cont_rapportini r ON r.id = g.rapportino_id WHERE r.azienda_id = $az")->fetch()]);
+case 'sto_giornate_cfg':
+    // v245: giornate storiche provvisorie: usarle o no nelle proposte, oppure cancellarle (solo amministratore)
+    $u = richiedi_amministratore(); $in = input();
+    if (array_key_exists('attive', $in)) { db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('sto_giornate_attive', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([!empty($in['attive']) ? '1' : '0']); registra('sto_giornate', !empty($in['attive']) ? 'usate nelle proposte' : 'escluse dalle proposte'); }
+    if (!empty($in['cancella'])) { $n = stg_svuota(AZ()); registra('sto_giornate', "cancellate $n giornate provvisorie"); }
+    json_out(['ok' => true]);
 case 'sto_rapportino':
     $u = str_richiedi('str_contratti', 'L'); $id = (int)($_GET['id'] ?? 0);
     $r = db()->query("SELECT r.*, o.codice odl, o.descrizione odl_desc, o.contratto, o.autostrada, o.centro FROM sto_cont_rapportini r JOIN sto_cont_odl o ON o.id = r.odl_id WHERE r.id = $id AND r.azienda_id = " . AZ())->fetch() ?: errore('Rapportino non trovato.', 404);
     $G = db()->query("SELECT g.*, a.codice, a.descrizione, o.codice odl FROM sto_cont_righe g JOIN articoli a ON a.id = g.articolo_id JOIN sto_cont_odl o ON o.id = g.odl_id WHERE g.rapportino_id = $id ORDER BY g.riga")->fetchAll();
     json_out(['rapportino' => ['id' => (int)$r['id'], 'codice' => $r['codice'], 'odl' => $r['odl'], 'odlDescrizione' => $r['odl_desc'], 'contratto' => $r['contratto'], 'autostrada' => $r['autostrada'], 'centro' => $r['centro'],
         'impresa' => $r['impresa'], 'stato' => $r['stato'], 'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'collegamento' => $r['collegamento'] ?? ''],
-        'righe' => array_map(fn($g) => ['codice' => $g['codice'], 'descrizione' => $g['descrizione'], 'odl' => $g['odl'], 'um' => $g['um'], 'prezzo' => (float)$g['prezzo'], 'quantita' => (float)$g['quantita'], 'importo' => round((float)$g['prezzo'] * (float)$g['quantita'], 2)], $G)]);
+        'righe' => array_map(fn($g) => ['codice' => $g['codice'], 'descrizione' => $g['descrizione'], 'odl' => $g['odl'], 'um' => $g['um'], 'prezzo' => (float)$g['prezzo'], 'quantita' => (float)$g['quantita'], 'importo' => round((float)$g['prezzo'] * (float)$g['quantita'], 2)], $G),
+        'giornate' => stg_rapportino($id)]);   // v245: giornate provvisorie (voci per giorno, persone, mezzi, costi)
 case 'sto_importa_inizio':
     $u = str_richiedi('str_contratti', 'M'); $in = input(); $cli = (int)($in['committenteId'] ?? 0); della_azienda('clienti', $cli, 'Committente');
     json_out(['ok' => true, 'id' => sto_importa_inizio(AZ(), $cli, (string)($in['file'] ?? ''), (string)($in['impronta'] ?? ''), $u['username'])]);
@@ -8212,7 +8220,10 @@ case 'sto_proposta':
     // articoli più usati nello storico per il tipo di lavorazione del cantiere (prestazione o contabilità del giorno)
     $u = richiedi(); if (!puo($u, 'str_prestazioni') && !puo($u, 'str_costi')) errore('Non hai accesso.', 403); str_richiedi();
     $k = str_cantiere_visibile($u, (int)($_GET['cantiere'] ?? 0));
-    json_out(sto_proposta($k, !empty($_GET['aut'])));
+    $out = sto_proposta($k, !empty($_GET['aut']));
+    $d = data_iso($_GET['data'] ?? '', 'data');   // v245: con il giorno, anche le giornate storiche simili e le corrispondenze con le ore di mezzi e persone
+    if ($d && stg_attive()) $out['giornate'] = stg_proposta($k, stg_profilo_giorno($k, $d));
+    json_out($out);
 case 'sto_proposta_applica':
     // aggiunge alla contabilità del cantiere nel giorno gli articoli scelti dalla proposta (prezzo del listino del cantiere, altrimenti quello dello storico)
     $u = richiedi(); if (!puo($u, 'str_prestazioni', 'M') && !puo($u, 'str_costi', 'M')) errore('Non hai i permessi per modificare la contabilità.', 403); str_richiedi();
