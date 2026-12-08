@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v260 — 09/12/2026 — Migrazione a Odoo, fase 3a: anagrafiche contabili create in Odoo di prova
+
+- **Prima nota 2026 di Project controllata**: 15.286 registrazioni e 58.663 righe. Coincidono al centesimo con i saldi ufficiali, conto per conto: apertura su 213 conti, movimenti mese per mese su 555 conti.
+- **Creato in Odoo di prova** con il pulsante «⬆️ Crea in Odoo di prova» della pagina Migrazione (rieseguibile: salta ciò che c'è già):
+  - **conti**: 837 con codici e descrizioni di Project; 3 conti di riepilogo non portati;
+  - **imposte**: 79 collegate, attivate o create. Le indetraibili (4%, 10%, 22% al 100%, 22% al 50% e al 60%) hanno la quota indetraibile fuori dalla liquidazione;
+  - **giornali**: 9 (vendite, acquisti, liquidazione e sezionali);
+  - **termini di pagamento**: 69; 6 condizioni nascoste o bloccate in Project non portate;
+  - **clienti e fornitori**: 1.489 codici, uniti per partita IVA o codice fiscale, con conto, pagamento, PEC, codice destinatario e IBAN. Alcuni esteri sono stati creati senza codice fiscale o partita IVA perché Odoo li ha rifiutati.
+- Il gestionale scrive solo nel database della migrazione: se coincide con quello del collegamento normale, rifiuta.
+
 ## v259 — 08/12/2026 — Migrazione a Odoo, fase 2: clienti e fornitori, quadrature, prima nota 2026
 
 - **Clienti e fornitori** (quinta tabella della migrazione). Sono 1.489: solo quelli usati nel 2025–2026 o con scadenze aperte (73 clienti, 1.416 fornitori).

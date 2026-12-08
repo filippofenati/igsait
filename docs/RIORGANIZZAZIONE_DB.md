@@ -176,6 +176,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `str_prog_squadre.obiettivo_motivo`, `obiettivo_ok_il`, `obiettivo_ok_da`;
   - `str_prest_lavorazioni` (prestazione, voce, quantità eseguita, motivo, nota; cancellazione a cascata con la prestazione).
   L'obiettivo resta solo nella programmazione: la prestazione lo legge dalla squadra collegata.
+- v168 (`om_168`, lib/odoomig.php): `odoo_mig_rif` (database Odoo, tipo, codice di Project → id in Odoo, aggiornato): corrispondenza di quanto creato dalla migrazione, per database (prova e reale hanno id diversi).
 - v167 (`om_167`, lib/odoomig.php): `odoo_mig_mappa.tipo` anche `soggetto` (clienti e fornitori); nella copia di Project `teste`, `righe` (dal 1/1/2026) e `scadenze` con i soli campi che servono alla migrazione.
 - v166 (`om_tabelle`, lib/odoomig.php): `odoo_mig_mappa` (azienda, tipo conto/iva/registro/pagamento, codice di Project; decisione JSON, stato confermata/da_decidere, nota; cascata con l'azienda): solo le decisioni dell'amministrazione sulla migrazione a Odoo, le proposte si ricalcolano.
 - v165 (`fp_165`, lib/fornprezzi.php): `forn_prezzi_project.prj_id` (riga docrig di Project, indice), `rif`, `um`, `quantita`; vista `v_forn_prezzi` con documento, unità di misura e quantità di Project. La copia di docrig in `prj_rec` contiene solo i campi e le righe dei fornitori che servono allo storico.

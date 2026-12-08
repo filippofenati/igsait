@@ -6951,7 +6951,7 @@ case 'ia_dati': case 'ia_salva':
     ia_api($a); break;
 case 'cont_ia_voci': case 'cont_report_obiettivi':   // v247: IA nella contabilità del giorno, report produzioni attese / eseguite
     cont_ia_api($a); break;
-case 'om_dati': case 'om_cfg': case 'om_salva':   // v258: migrazione a Odoo
+case 'om_dati': case 'om_cfg': case 'om_salva': case 'om_esegui':   // v258: migrazione a Odoo
     om_api($a); break;
 case 'odoo_dati': case 'odoo_salva': case 'odoo_prova':   // v244: collegamento con Odoo
     odoo_api($a); break;

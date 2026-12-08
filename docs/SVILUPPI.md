@@ -6,6 +6,19 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v260 — 09/12/2026 — Migrazione a Odoo, fase 3a (schema 168)
+
+- lib/odoomig.php:
+  - `om_168` (`odoo_mig_rif`: id di Odoo per database, tipo, codice) e `om_rif`, `om_rif_salva`;
+  - `om_db_scrittura`, che rifiuta il database del collegamento normale;
+  - `om_confermate` (con `OM_PROPOSTE` anche le proposte non toccate);
+  - `om_indetraibile`: ripartizione con la quota indetraibile senza conto e fuori dalla liquidazione, fatture e note di credito in una scrittura;
+  - `om_esegui`, con le fasi `conti`, `imposte` (usa, attiva o copia), `giornali`, `pagamenti`, `soggetti` (a gruppi di 40, ricollegamento per `ref`, ripiego senza codice fiscale o partita IVA, `OM_MAX` per giro);
+  - api `om_esegui`.
+- lib/odoo.php: nuovo tentativo su HTTP 429 (attesa crescente, fino a 6 volte).
+- aggiorna.php: `om_esegui` (anche `fase=riepilogo`, `max`).
+- assets/app.js: pulsante «Crea in Odoo di prova» ed esito dell'ultima esecuzione nella pagina Migrazione.
+
 ### v259 — 08/12/2026 — Migrazione a Odoo, fase 2 (schema 167)
 
 - lib/odoomig.php:

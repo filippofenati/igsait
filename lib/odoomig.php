@@ -268,6 +268,162 @@ function om_quadrature(): array
     return ['conti' => $O, 'totali' => array_map(fn($x) => round($x, 2), $tot), 'mesi' => array_map(fn($x) => ['dare' => round($x['dare'], 2), 'avere' => round($x['avere'], 2)], $M), 'archivi' => $prj];
 }
 
+/* ---------- fase 3: creazione nel database Odoo della migrazione (solo di prova) ---------- */
+/** v260 (schema 168): id di Odoo delle cose create, per database (prova o reale hanno id diversi). */
+function om_168(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS odoo_mig_rif (db VARCHAR(100) NOT NULL, tipo VARCHAR(16) NOT NULL, codice VARCHAR(40) NOT NULL, odoo_id INT NOT NULL, aggiornato DATETIME NOT NULL,
+        PRIMARY KEY (db, tipo, codice)) $T");
+}
+function om_rif(string $db, string $tipo): array
+{
+    $st = db()->prepare('SELECT codice, odoo_id FROM odoo_mig_rif WHERE db = ? AND tipo = ?'); $st->execute([$db, $tipo]);
+    return array_map('intval', $st->fetchAll(PDO::FETCH_KEY_PAIR));
+}
+function om_rif_salva(string $db, string $tipo, string $codice, int $id): void
+{
+    db()->prepare('INSERT INTO odoo_mig_rif (db, tipo, codice, odoo_id, aggiornato) VALUES (?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE odoo_id = VALUES(odoo_id), aggiornato = VALUES(aggiornato)')->execute([$db, $tipo, $codice, $id]);
+}
+/** Si scrive solo nel database della migrazione, mai in quello del collegamento normale. */
+function om_db_scrittura(): string
+{
+    $A = om_odoo();
+    if ($A['db'] === '' || $A['db'] === impostazione('odoo_db', '') || rtrim($A['url'], '/') === rtrim(impostazione('odoo_url', ''), '/')) throw new RuntimeException('Scrittura rifiutata: il database della migrazione coincide con quello del collegamento normale.');
+    return $A['db'];
+}
+/** Righe confermate di una tabella di corrispondenza (le proposte non viste e quelle da decidere restano fuori). */
+function om_confermate(int $az, string $tipo, array &$n): array
+{
+    $O = []; $pr = !empty($GLOBALS['OM_PROPOSTE']);   // v260: con il via dell'amministratore anche le proposte non toccate valgono come confermate
+    foreach (om_elenco($az, $tipo) as $r) { if ($r['stato'] === 'confermata' || ($pr && $r['stato'] === 'proposta')) $O[] = $r; else $n[$r['stato'] === 'da_decidere' ? 'da_decidere' : 'non_confermate']++; }
+    return $O;
+}
+/** IVA indetraibile al X%: la quota indetraibile senza conto (va a costo con la riga) e fuori dalla liquidazione. Rieseguibile: se c'è già non cambia nulla. */
+function om_indetraibile(int $id, string $desc, string $uso): void
+{
+    if ($uso !== 'purchase' || !preg_match('/indet\.?\s*(\d+)%/i', $desc, $m)) return; $x = (float)$m[1];
+    $t = odoo_exec('account.tax', 'read', [[$id]], ['fields' => ['invoice_repartition_line_ids', 'refund_repartition_line_ids']])[0]; $W = [];   // fatture e note di credito nella stessa scrittura (Odoo vuole lo stesso numero di righe)
+    foreach (['invoice' => 'invoice_repartition_line_ids', 'refund' => 'refund_repartition_line_ids'] as $dt => $fld) {
+        $L = odoo_exec('account.tax.repartition.line', 'read', [$t[$fld]], ['fields' => ['repartition_type', 'use_in_tax_closing', 'factor_percent']]);
+        $tax = array_values(array_filter($L, fn($l) => $l['repartition_type'] === 'tax'));
+        if (array_filter($tax, fn($l) => !$l['use_in_tax_closing'])) continue;   // già fatto
+        if (!$tax) continue;
+        $cmd = $x >= 100 ? [[1, $tax[0]['id'], ['factor_percent' => 100, 'account_id' => false, 'use_in_tax_closing' => false]]]
+            : [[1, $tax[0]['id'], ['factor_percent' => 100 - $x]], [0, 0, ['repartition_type' => 'tax', 'document_type' => $dt, 'factor_percent' => $x, 'use_in_tax_closing' => false]]];
+        $W[$fld] = $cmd;
+    }
+    if ($W) odoo_exec('account.tax', 'write', [[$id], $W]);
+}
+function om_esegui(int $az, string $fase, bool $conProposte = false): array
+{
+    $GLOBALS['OM_PROPOSTE'] = $conProposte; $GLOBALS['OM_MAX'] ??= 300;
+    @set_time_limit(900); $db = om_db_scrittura();
+    $n = ['creati' => 0, 'gia' => 0, 'aggiornati' => 0, 'da_decidere' => 0, 'non_confermate' => 0, 'non_portati' => 0, 'errori' => []];
+    $err = function (string $c, Throwable $e) use (&$n) { if (count($n['errori']) < 200) $n['errori'][] = $c . ': ' . mb_substr($e->getMessage(), 0, 300); };
+    switch ($fase) {
+    case 'conti':
+        $R = om_rif($db, 'conto'); $nuovi = [];
+        foreach (om_confermate($az, 'conto', $n) as $r) { $d = $r['decisione']; if (($d['azione'] ?? '') !== 'crea' || empty($d['tipo'])) { $n['non_portati']++; continue; }
+            if (isset($R[$r['codice']])) { $n['gia']++; continue; }
+            $nuovi[$r['codice']] = ['code' => $r['codice'], 'name' => mb_substr((string)$d['nome'], 0, 120), 'account_type' => $d['tipo'], 'reconcile' => !empty($d['riconciliabile'])]; }
+        $es = []; if ($nuovi) foreach (array_chunk(array_keys($nuovi), 200) as $ch) foreach (odoo_exec('account.account', 'search_read', [[['code', 'in', $ch]]], ['fields' => ['code']]) as $x) $es[$x['code']] = (int)$x['id'];
+        foreach ($es as $c => $id) { om_rif_salva($db, 'conto', $c, $id); unset($nuovi[$c]); $n['gia']++; }
+        foreach (array_chunk($nuovi, 100, true) as $ch) {
+            try { $ids = odoo_exec('account.account', 'create', [array_values($ch)]); foreach (array_keys($ch) as $i => $c) { om_rif_salva($db, 'conto', $c, (int)$ids[$i]); $n['creati']++; } }
+            catch (Throwable $e) { foreach ($ch as $c => $v) { try { om_rif_salva($db, 'conto', $c, (int)odoo_exec('account.account', 'create', [$v])); $n['creati']++; } catch (Throwable $e2) { $err($c, $e2); } } }
+        }
+        break;
+    case 'imposte':
+        db()->prepare("DELETE FROM odoo_mig_rif WHERE db = ? AND tipo = 'iva' AND odoo_id = 1")->execute([$db]);   // v260: id sbagliati del primo giro (copy restituisce un elenco); si ritrovano per nome
+        $R = om_rif($db, 'iva'); $T = om_imposte(); $base = function (string $uso, float $al) use ($T) {
+            foreach ($T as $t) if ($t['type_tax_use'] === $uso && abs((float)$t['amount'] - $al) < 0.001 && in_array($t['name'], $uso === 'sale' ? ["$al%", (int)$al . '%'] : [(int)$al . '% G'], true)) return (int)$t['id'];
+            foreach ($T as $t) if ($t['type_tax_use'] === $uso && (float)$t['amount'] == 0.0 && in_array($t['name'], $uso === 'sale' ? ['0%'] : ['0% G'], true)) return (int)$t['id'];
+            return 0; };
+        foreach (om_confermate($az, 'iva', $n) as $r) foreach (['vendita' => 'sale', 'acquisto' => 'purchase'] as $lato => $uso) {
+            $d = $r['decisione'][$lato] ?? null; if (!$d) continue; $k = $r['codice'] . ($lato === 'vendita' ? '|V' : '|A');
+            if (isset($R[$k])) { $n['gia']++; continue; }
+            try {
+                if ($d['azione'] === 'usa') { if (!empty($d['attivare'])) { odoo_exec('account.tax', 'write', [[(int)$d['id']], ['active' => true]]); $n['aggiornati']++; } else $n['gia']++; om_rif_salva($db, 'iva', $k, (int)$d['id']); continue; }
+                $al = (float)$r['aliquota']; $b = $base($uso, $al > 0 ? (float)(int)$al : 0.0); if (!$b) throw new RuntimeException('nessuna imposta di partenza da copiare');
+                $nome = mb_substr($r['codice'] . ' ' . $r['descrizione'], 0, 60);
+                $f = odoo_exec('account.tax', 'search_read', [[['name', '=', $nome], ['type_tax_use', '=', $uso]]], ['fields' => ['id'], 'context' => ['active_test' => false]]);
+                if ($f) { om_indetraibile((int)$f[0]['id'], $r['descrizione'], $uso); om_rif_salva($db, 'iva', $k, (int)$f[0]['id']); $n['gia']++; continue; }
+                $def = ['name' => $nome, 'amount' => $al, 'active' => true, 'description' => mb_substr((string)($d['come'] ?? ''), 0, 200)] + ($r['natura'] !== '' && $al == 0.0 ? ['l10n_it_exempt_reason' => $r['natura']] : []);
+                $c = odoo_exec('account.tax', 'copy', [$b], ['default' => $def]); $id = (int)(is_array($c) ? ($c[0] ?? 0) : $c);   // copy restituisce un elenco di id
+                if (!$id) throw new RuntimeException('Odoo non ha restituito la nuova imposta');
+                om_indetraibile($id, $r['descrizione'], $uso);
+                om_rif_salva($db, 'iva', $k, $id); $n['creati']++;
+            } catch (Throwable $e) { $err($k, $e); }
+        }
+        break;
+    case 'giornali':
+        $R = om_rif($db, 'giornale');
+        foreach (om_confermate($az, 'registro', $n) as $r) { $d = $r['decisione']; if (!in_array($d['azione'] ?? '', ['usa', 'crea'], true)) { $n['non_portati']++; continue; }
+            if (isset($R[$r['codice']])) { $n['gia']++; continue; }
+            try { $f = odoo_exec('account.journal', 'search_read', [[['code', '=', $d['giornale']]]], ['fields' => ['id']]);
+                if ($f) { om_rif_salva($db, 'giornale', $r['codice'], (int)$f[0]['id']); $n['gia']++; continue; }
+                if ($d['azione'] === 'usa') throw new RuntimeException("giornale {$d['giornale']} non trovato in Odoo");
+                om_rif_salva($db, 'giornale', $r['codice'], (int)odoo_exec('account.journal', 'create', [['name' => $d['nome'], 'code' => $d['giornale'], 'type' => $d['tipo']]])); $n['creati']++;
+            } catch (Throwable $e) { $err($r['codice'], $e); } }
+        break;
+    case 'pagamenti':
+        $R = om_rif($db, 'pagamento');
+        foreach (om_confermate($az, 'pagamento', $n) as $r) { $d = $r['decisione']; if (($d['azione'] ?? '') !== 'crea') { $n['non_portati']++; continue; }
+            if (isset($R[$r['codice']])) { $n['gia']++; continue; }
+            $L = array_map(fn($x) => [0, 0, ['value' => 'percent', 'value_amount' => (float)$x['percentuale'], 'nb_days' => (int)$x['giorni']]
+                + ($x['giorno'] ? ['delay_type' => 'days_end_of_month_on_the', 'days_next_month' => (string)$x['giorno']] : ['delay_type' => $x['fineMese'] ? 'days_after_end_of_month' : 'days_after'])], $d['righe']);
+            try { om_rif_salva($db, 'pagamento', $r['codice'], (int)odoo_exec('account.payment.term', 'create', [['name' => mb_substr($r['codice'] . ' ' . $d['nome'], 0, 120), 'line_ids' => $L]])); $n['creati']++; }
+            catch (Throwable $e) { $err($r['codice'], $e); } }
+        break;
+    case 'soggetti':
+        $R = om_rif($db, 'soggetto'); $C = om_rif($db, 'conto'); $P = om_rif($db, 'pagamento');
+        $pr = []; foreach (odoo_exec('res.country.state', 'search_read', [[['country_id.code', '=', 'IT']]], ['fields' => ['code']]) as $x) $pr[$x['code']] = (int)$x['id'];
+        $na = []; foreach (odoo_exec('res.country', 'search_read', [[]], ['fields' => ['code']]) as $x) $na[$x['code']] = (int)$x['id'];
+        $L = om_confermate($az, 'soggetto', $n); $grp = [];
+        foreach ($L as $r) $grp[$r['decisione']['in'] ?? $r['codice']][] = $r;
+        // contatti già in Odoo con lo stesso riferimento (un giro interrotto a metà): si ricollegano invece di crearli di nuovo
+        $refs = []; foreach ($grp as $princ => $G) if (!isset($R[$princ])) $refs[] = implode(', ', array_column($G, 'codice'));
+        foreach (array_chunk($refs, 300) as $ch) foreach (odoo_exec('res.partner', 'search_read', [[['ref', 'in', $ch]]], ['fields' => ['ref'], 'context' => ['active_test' => false]]) as $x)
+            foreach (array_map('trim', explode(',', (string)$x['ref'])) as $c) { if (!isset($R[$c])) { om_rif_salva($db, 'soggetto', $c, (int)$x['id']); $R[$c] = (int)$x['id']; } }
+        $coda = []; $fatti = 0; $max = (int)($GLOBALS['OM_MAX'] ?? 300);
+        $scrivi = function () use (&$coda, &$n, $db, $err) {   // a gruppi di 40 (Odoo Online limita le richieste); se il gruppo fallisce, uno per uno
+            if (!$coda) return; $V = array_column($coda, 'v');
+            try { $ids = odoo_exec('res.partner', 'create', [$V]); foreach ($coda as $i => $q) { foreach ($q['cod'] as $c) om_rif_salva($db, 'soggetto', $c, (int)$ids[$i]); $n['creati']++; } }
+            catch (Throwable $e) { foreach ($coda as $q) { try { $id = 0;
+                try { $id = (int)odoo_exec('res.partner', 'create', [$q['v']]); }
+                catch (Throwable $e1) { $m = $e1->getMessage(); $v = $q['v'];   // dato rifiutato da Odoo: si crea senza quel dato e lo si segnala
+                    if (preg_match('/fiscale/i', $m) && !empty($v['l10n_it_codice_fiscale'])) { unset($v['l10n_it_codice_fiscale']); $cosa = 'codice fiscale'; }
+                    elseif (preg_match('/vat|iva|partita/i', $m) && !empty($v['vat'])) { unset($v['vat']); $cosa = 'partita IVA'; }
+                    else throw $e1;
+                    try { $id = (int)odoo_exec('res.partner', 'create', [$v]); }
+                    catch (Throwable $e3) { if ($cosa === 'codice fiscale' && !empty($v['vat']) && preg_match('/vat|iva|partita/i', $e3->getMessage())) { unset($v['vat']); $id = (int)odoo_exec('res.partner', 'create', [$v]); $cosa .= ' e partita IVA'; } else throw $e3; }
+                    $err($q['cod'][0] . " (creato senza $cosa, rifiutato da Odoo)", $e1); }
+                foreach ($q['cod'] as $c) om_rif_salva($db, 'soggetto', $c, $id); $n['creati']++; } catch (Throwable $e2) { $err($q['cod'][0], $e2); } } }
+            $coda = []; };
+        foreach ($grp as $princ => $G) {
+            if (isset($R[$princ])) { $n['gia'] += count($G); continue; }
+            if ($fatti++ >= $max) { $n['restano'] = ($n['restano'] ?? 0) + 1; continue; }
+            $p = null; foreach ($G as $r) if ($r['codice'] === $princ) $p = $r['decisione']; $p ??= $G[0]['decisione'];
+            $cli = array_filter($G, fn($r) => $r['decisione']['ruolo'] === 'cliente'); $for = array_filter($G, fn($r) => $r['decisione']['ruolo'] === 'fornitore');
+            $v = ['name' => $p['nome'], 'ref' => implode(', ', array_column($G, 'codice')), 'is_company' => empty($p['personaFisica']), 'street' => $p['via'], 'zip' => $p['cap'], 'city' => $p['citta'],
+                'country_id' => $na[$p['nazione']] ?? ($na['IT'] ?? false), 'email' => $p['email'] ?: false, 'phone' => $p['telefono'] ?: false,
+                'l10n_it_codice_fiscale' => $p['cf'] ?: false, 'l10n_it_pec_email' => $p['pec'] ?: false, 'l10n_it_pa_index' => preg_match('/^[A-Z0-9]{6,7}$/', $p['sdi']) ? $p['sdi'] : false,
+                'customer_rank' => $cli ? 1 : 0, 'supplier_rank' => $for ? 1 : 0];
+            if ($p['nazione'] === 'IT' && isset($pr[$p['prov']])) $v['state_id'] = $pr[$p['prov']];
+            foreach ($cli as $r) { $d = $r['decisione']; if (isset($P[$d['pagamento']])) $v['property_payment_term_id'] = $P[$d['pagamento']]; if (isset($C[$d['conto']])) $v['property_account_receivable_id'] = $C[$d['conto']]; }
+            foreach ($for as $r) { $d = $r['decisione']; if (isset($P[$d['pagamento']])) $v['property_supplier_payment_term_id'] = $P[$d['pagamento']]; if (isset($C[$d['conto']])) $v['property_account_payable_id'] = $C[$d['conto']]; }
+            if (preg_match('/^IT\d{2}[A-Z]\d{10}[A-Z0-9]{12}$/', (string)$p['iban'])) $v['bank_ids'] = [[0, 0, ['account_number' => $p['iban']]]];
+            if ($p['piva']) $v['vat'] = $p['piva'];
+            $coda[] = ['v' => $v, 'cod' => array_column($G, 'codice')]; if (count($coda) >= 40) $scrivi();
+        }
+        $scrivi();
+        break;
+    default: errore('Fase non valida.');
+    }
+    $n['errori_n'] = count($n['errori']);
+    return $n;
+}
+
 /* ---------- decisioni ---------- */
 function om_decisioni(int $az, string $tipo): array
 {
@@ -315,7 +471,8 @@ function om_api(string $a): void
         case 'om_dati':
             $t = (string)($_GET['tipo'] ?? '');
             $cfg = ['url' => impostazione('odoo_mig_url', ''), 'db' => impostazione('odoo_mig_db', '')];
-            if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] ? om_riepilogo($az) : null]);
+            $creati = []; if ($cfg['db'] !== '' && tabella_esiste('odoo_mig_rif')) { $st = db()->prepare('SELECT tipo, COUNT(*) FROM odoo_mig_rif WHERE db = ? GROUP BY tipo'); $st->execute([$cfg['db']]); $creati = array_map('intval', $st->fetchAll(PDO::FETCH_KEY_PAIR)); }
+            if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] ? om_riepilogo($az) : null, 'creati' => (object)$creati]);
             if ($t === 'quadra') json_out(om_quadrature());
             if (!isset(OM_TIPI[$t])) errore('Tipo non valido.');
             try { json_out(['righe' => om_elenco($az, $t), 'imposte' => $t === 'iva' ? array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['name'] . ' (' . ($x['type_tax_use'] === 'sale' ? 'vendite' : ($x['type_tax_use'] === 'purchase' ? 'acquisti' : $x['type_tax_use'])) . ')' . ($x['active'] ? '' : ' · non attiva'), 'uso' => $x['type_tax_use']], om_imposte()) : null]); }
@@ -327,6 +484,9 @@ function om_api(string $a): void
             $set = db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)');
             $set->execute(['odoo_mig_url', $url]); $set->execute(['odoo_mig_db', $url === '' ? '' : strtolower(preg_replace('#^https://([a-z0-9\-]+)\..*$#i', '$1', $url))]);
             registra('om_cfg', $url); json_out(['ok' => true]);
+        case 'om_esegui':
+            $in = input(); $f = (string)($in['fase'] ?? ''); try { $r = om_esegui($az, $f, !empty($in['proposte'])); } catch (RuntimeException $e) { errore($e->getMessage()); }
+            registra('om_esegui', $f . ': ' . json_encode(array_diff_key($r, ['errori' => 1]))); json_out(['ok' => true, 'fase' => $f, 'esito' => $r]);
         case 'om_salva':
             $in = input(); $n = om_salva($az, (string)($in['tipo'] ?? ''), (array)($in['righe'] ?? []), $u['username']); registra('om_salva', ($in['tipo'] ?? '') . ": $n"); json_out(['ok' => true, 'salvate' => $n]);
     }

@@ -22,6 +22,8 @@ function odoo_rpc(string $servizio, string $metodo, array $args, int $timeout = 
         CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
         CURLOPT_POSTFIELDS => json_encode(['jsonrpc' => '2.0', 'method' => 'call', 'id' => random_int(1, 1 << 30), 'params' => ['service' => $servizio, 'method' => $metodo, 'args' => $args]])]);
     $r = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
+    static $attese = 0;   // v260: Odoo Online limita le richieste (HTTP 429): si aspetta e si riprova, fino a 6 volte
+    if ($code === 429 && $attese < 6) { $attese++; sleep(min(30, 2 ** $attese)); try { return odoo_rpc($servizio, $metodo, $args, $timeout); } finally { $attese--; } }
     if ($r === false) throw new RuntimeException('Odoo non raggiungibile: ' . $err);
     $j = json_decode((string)$r, true);
     if (!is_array($j)) throw new RuntimeException("Risposta non valida da Odoo (HTTP $code): " . mb_substr(strip_tags((string)$r), 0, 200));
