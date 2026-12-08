@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v249 — 08/12/2026 — Titano: una riga per operazione anche quando Titano la corregge
+
+- **Prima lettura completa.** L'agente 1.4.1 ha mandato tutti i file Scarico del 2026: 22.144 operazioni distinte.
+- **Cosa è emerso.** Titano scrive l'operazione nel file del giorno e, nei file dei giorni dopo, può correggerne il mezzo e i km. Per esempio il 05/01 «mezzo 164, km 0», poi nel file del 15/01 «mezzo 272, km 71.707». Così la stessa operazione risultava due volte, una come «già nel registro» e una come «da importare».
+- **Cosa cambia.**
+  - Un'operazione è riconosciuta da pompa, giorno, ora, operatore e litri.
+  - Le versioni successive aggiornano mezzo, km ed erogatore della stessa riga, tenendo sempre quella del file più recente.
+  - Se la riga era già importata nel registro, viene segnata «corretta in Titano dopo l'importazione», da controllare.
+  - Le righe già ricevute sono state unite (schema 160).
+- **Situazione dopo l'unione.** 18.446 operazioni già nel registro e 3.411 da importare:
+  - 2.506 delle pompe 01 e 02, che nel registro non ci sono;
+  - le altre sono degli ultimi giorni, più pochi casi vecchi da verificare.
+- Riquadro «ⓘ Come funziona» aggiornato.
+
 ## v248.1 — 08/12/2026 — Titano: tutti i file Scarico, non solo l'ultimo; agente più veloce
 
 - La prima prova ha mostrato che Titano non scrive un file cumulativo ogni giorno: scrive un file Scarico per ogni giorno di scarico, di solito con le sole righe nuove (a volte con tutto lo storico). L'agente 1.4.0 mandava solo l'ultimo file e, per trovarlo, elencava tutta la cartella di rete: circa 18 minuti.

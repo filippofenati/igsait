@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v249 — 08/12/2026 — Titano, chiave per operazione (schema 160)
+
+- lib/gastitano.php: `gas_tit_chiave` (pompa, giorno, ora, tipo, operatore, litri; senza mezzo e km), `gas_tit_160` (colonna `rettificata`, chiavi ricalcolate e versioni unite tenendo il file più recente e il collegamento al movimento), `gas_tit_ricevi` con INSERT … ON DUPLICATE KEY UPDATE che aggiorna mezzo, km, erogatore e file solo da un file più recente (`GAS_TIT_GIORNO_FILE`) e segna `rettificata` sulle righe già importate; conteggio `aggiornate`.
+- aggiorna.php `titano_stato`: campione di righe e movimenti di un giorno (sola lettura). assets/app.js: pill «corretta in Titano dopo l'importazione», riquadro aggiornato.
+
 ### v248.1 — 08/12/2026 — Agente 1.4.1 per Titano
 
 - lib/modelli/prj_agente.py 1.4.1: `titano()` cerca i file `Scarico_gg-mm-aaaa.txt` per nome con `os.stat` (prima volta dal giorno del programma, poi 10 giorni), stato `inviati` per file (mtime, dimensione) salvato a ogni file; niente elenco della cartella (lento su SMB).

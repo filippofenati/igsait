@@ -16,7 +16,7 @@ function gas_tit_tabella(PDO $pdo, string $T): void
 {
     $pdo->exec("CREATE TABLE IF NOT EXISTS gas_titano (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, chiave CHAR(40) NOT NULL, punto VARCHAR(4) NOT NULL, data DATE NOT NULL, ora TIME NULL,
         tipo CHAR(1) NOT NULL, operatore VARCHAR(12) NOT NULL DEFAULT '', mezzo VARCHAR(12) NOT NULL DEFAULT '', km INT UNSIGNED NULL, litri DECIMAL(10,2) NOT NULL, erogatore VARCHAR(40) NOT NULL DEFAULT '',
-        file VARCHAR(60) NOT NULL DEFAULT '', ricevuto DATETIME NOT NULL, stato ENUM('nuova','gia','importata','scartata') NOT NULL DEFAULT 'nuova', movimento_id INT NULL, deciso DATETIME NULL, deciso_da VARCHAR(60) NOT NULL DEFAULT '',
+        file VARCHAR(60) NOT NULL DEFAULT '', ricevuto DATETIME NOT NULL, stato ENUM('nuova','gia','importata','scartata') NOT NULL DEFAULT 'nuova', movimento_id INT NULL, rettificata TINYINT(1) NOT NULL DEFAULT 0, deciso DATETIME NULL, deciso_da VARCHAR(60) NOT NULL DEFAULT '',
         UNIQUE KEY u_gti (azienda_id, chiave), KEY k_gti (azienda_id, stato, data), KEY k_gti_mv (movimento_id),
         CONSTRAINT fk_gti_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_gti_mv FOREIGN KEY (movimento_id) REFERENCES gas_movimenti(id) ON DELETE SET NULL) $T");
 }
@@ -44,9 +44,41 @@ function gas_tit_riga(string $l): ?array
     } else return null;
     if (!checkdate((int)substr($r['data'], 5, 2), (int)substr($r['data'], 8, 2), (int)substr($r['data'], 0, 4)) || $r['litri'] <= 0) return null;
     if ($r['tipo'] === 'C') $r['mezzo'] = '';   // nei carichi il campo mezzo è vuoto (zeri)
-    // il file è cumulativo e a volte ripete blocchi di righe già scritte: righe identiche = stessa operazione
-    $r['chiave'] = sha1(implode('|', ['titano', $r['punto'], $r['data'], $r['ora'], $r['tipo'], $r['operatore'], $r['mezzo'], $r['km'], number_format($r['litri'], 2, '.', '')]));
+    $r['chiave'] = gas_tit_chiave($r['punto'], $r['data'], $r['ora'], $r['tipo'], $r['operatore'], $r['litri']);
     return $r;
+}
+
+/**
+ * Chiave dell'operazione: pompa, giorno, ora, tipo, operatore, litri. Mezzo e km NON ne fanno parte: Titano li corregge nei file dei giorni dopo
+ * (es. il 05/01 «mezzo 164, km 0», nel file del 15/01 «mezzo 272, km 71.707»), e la stessa operazione deve restare una riga sola, aggiornata.
+ */
+function gas_tit_chiave(string $punto, string $data, string $ora, string $tipo, string $op, float $litri): string
+{
+    return sha1(implode('|', ['titano', $punto, $data, substr($ora, 0, 5), $tipo, $op, number_format($litri, 2, '.', '')]));
+}
+/** Giorno del file Scarico_gg-mm-aaaa.txt in SQL (per tenere la versione più recente di una riga). */
+const GAS_TIT_GIORNO_FILE = "STR_TO_DATE(SUBSTRING(%s, 9, 10), '%%d-%%m-%%Y')";
+
+/** v249 (schema 160): colonna «rettificata» e chiavi senza mezzo e km; le versioni della stessa operazione si uniscono tenendo quella del file più recente. */
+function gas_tit_160(PDO $pdo): void
+{
+    if (!colonna_esiste('gas_titano', 'rettificata')) $pdo->exec("ALTER TABLE gas_titano ADD rettificata TINYINT(1) NOT NULL DEFAULT 0 AFTER movimento_id");
+    $R = $pdo->query("SELECT id, azienda_id, punto, data, ora, tipo, operatore, litri, stato, movimento_id, STR_TO_DATE(SUBSTRING(file, 9, 10), '%d-%m-%Y') gf FROM gas_titano ORDER BY id")->fetchAll();
+    $G = []; foreach ($R as $r) $G[$r['azienda_id'] . '|' . gas_tit_chiave($r['punto'], $r['data'], (string)$r['ora'], $r['tipo'], $r['operatore'], (float)$r['litri'])][] = $r;
+    $pdo->beginTransaction();
+    try {
+        $pdo->exec("UPDATE gas_titano SET chiave = CONCAT('x', LPAD(id, 39, '0'))");   // libera le chiavi prima di riscriverle
+        $up = $pdo->prepare('UPDATE gas_titano SET chiave = ?, stato = ?, movimento_id = ?, deciso = IF(? = stato, deciso, UTC_TIMESTAMP()), deciso_da = IF(? = stato, deciso_da, ?) WHERE id = ?');
+        $del = $pdo->prepare('DELETE FROM gas_titano WHERE id = ?');
+        foreach ($G as $k => $L) {
+            usort($L, fn($a, $b) => strcmp((string)$b['gf'], (string)$a['gf']) ?: $b['id'] <=> $a['id']);   // file più recente per primo
+            $tieni = $L[0]; $st = $tieni['stato']; $mv = $tieni['movimento_id'];
+            foreach ($L as $x) if (in_array($x['stato'], ['importata', 'gia'], true) && $x['movimento_id']) { $st = $x['stato']; $mv = $x['movimento_id']; if ($x['stato'] === 'importata') break; }
+            $up->execute([explode('|', $k)[1], $st, $mv, $st, $st, $st === 'gia' ? 'già nel registro' : 'unione delle versioni', (int)$tieni['id']]);
+            foreach (array_slice($L, 1) as $x) $del->execute([(int)$x['id']]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
 
 /** Da che giorno l'agente manda le righe (v248.1: sempre dal primo giorno ricevibile; i file di Titano sono per giorno di scarico e le righe già ricevute si scartano qui). */
@@ -58,14 +90,18 @@ function gas_tit_ricevi(array $in): array
     $pdo = db(); $az = gas_tit_azienda(); $file = mb_substr(basename((string)($in['file'] ?? '')), 0, 60);
     $stato = ['ora' => gmdate('c'), 'file' => $file, 'agente' => mb_substr((string)($in['agente'] ?? ''), 0, 80), 'errore' => mb_substr((string)($in['errore'] ?? ''), 0, 500)];
     if ($stato['errore'] !== '') { gas_tit_stato_salva($stato + ['righe' => 0, 'nuove' => 0]); return ['ok' => true]; }
-    $min = impostazione('titano_dal', GAS_TIT_DAL); $n = ['righe' => 0, 'nuove' => 0, 'scartate' => 0];
-    $ins = $pdo->prepare('INSERT IGNORE INTO gas_titano (azienda_id, chiave, punto, data, ora, tipo, operatore, mezzo, km, litri, erogatore, file, ricevuto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())');
+    $min = impostazione('titano_dal', GAS_TIT_DAL); $n = ['righe' => 0, 'nuove' => 0, 'aggiornate' => 0, 'scartate' => 0];
+    // la stessa operazione in un file più recente aggiorna mezzo, km ed erogatore (Titano li corregge); se era già importata nel registro si segna «rettificata»
+    $piu = sprintf(GAS_TIT_GIORNO_FILE, 'VALUES(file)') . ' >= ' . sprintf(GAS_TIT_GIORNO_FILE, 'file');
+    $ins = $pdo->prepare("INSERT INTO gas_titano (azienda_id, chiave, punto, data, ora, tipo, operatore, mezzo, km, litri, erogatore, file, ricevuto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())
+        ON DUPLICATE KEY UPDATE rettificata = IF($piu AND stato = 'importata' AND (mezzo <> VALUES(mezzo) OR NOT (km <=> VALUES(km))), 1, rettificata),
+        mezzo = IF($piu, VALUES(mezzo), mezzo), km = IF($piu, VALUES(km), km), erogatore = IF($piu, VALUES(erogatore), erogatore), file = IF($piu, VALUES(file), file)");
     $pdo->beginTransaction();
     foreach ((array)($in['righe'] ?? []) as $l) {
         $n['righe']++; $r = gas_tit_riga((string)$l);
         if (!$r || $r['data'] < $min) { $n['scartate']++; continue; }
         $ins->execute([$az, $r['chiave'], $r['punto'], $r['data'], $r['ora'], $r['tipo'], mb_substr($r['operatore'], 0, 12), mb_substr($r['mezzo'], 0, 12), $r['km'] ?: null, $r['litri'], $r['erogatore'], $file]);
-        $n['nuove'] += $ins->rowCount();
+        $c = $ins->rowCount(); if ($c === 1) $n['nuove']++; elseif ($c === 2) $n['aggiornate']++;
     }
     $pdo->commit();
     $n['giaNelRegistro'] = gas_tit_allinea($az);
@@ -76,7 +112,7 @@ function gas_tit_ricevi(array $in): array
 function gas_tit_stato_salva(array $s, bool $somma = false): void
 {
     $L = json_decode(impostazione('titano_stato', '[]'), true) ?: [];
-    if ($somma && $L && ($L[0]['file'] ?? '') === $s['file']) { foreach (['righe', 'nuove', 'scartate', 'giaNelRegistro'] as $k) $L[0][$k] = ($L[0][$k] ?? 0) + ($s[$k] ?? 0); $L[0]['ora'] = $s['ora']; }
+    if ($somma && $L && ($L[0]['file'] ?? '') === $s['file']) { foreach (['righe', 'nuove', 'aggiornate', 'scartate', 'giaNelRegistro'] as $k) $L[0][$k] = ($L[0][$k] ?? 0) + ($s[$k] ?? 0); $L[0]['ora'] = $s['ora']; }
     else array_unshift($L, $s);
     db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('titano_stato', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode(array_slice($L, 0, 60), JSON_UNESCAPED_UNICODE)]);
 }
@@ -196,7 +232,7 @@ function gas_tit_righe(int $az, string $stato, string $dal, string $al, string $
         if ($r['tipo'] === 'R' && !$v['mezzo'] && !$v['attr'] && !$v['dest']) $manca[] = 'mezzo Titano ' . ($r['mezzo'] ?: '—') . ' non abbinato';
         $verifica = $r['stato'] === 'nuova' && $v['cisterna'] && isset($XL[$v['cisterna']]) && $r['data'] <= $XL[$v['cisterna']];
         $out[] = ['id' => (int)$r['id'], 'punto' => $r['punto'], 'data' => $r['data'], 'ora' => substr((string)$r['ora'], 0, 5), 'tipoTitano' => $r['tipo'], 'operatore' => $r['operatore'], 'operatoreNome' => $BD[$r['operatore']] ?? '',
-            'mezzoTitano' => $r['mezzo'], 'km' => $r['km'] !== null ? (int)$r['km'] : null, 'litri' => (float)$r['litri'], 'erogatore' => $r['erogatore'], 'stato' => $r['stato'], 'movimentoId' => $r['movimento_id'] ? (int)$r['movimento_id'] : null,
+            'mezzoTitano' => $r['mezzo'], 'km' => $r['km'] !== null ? (int)$r['km'] : null, 'litri' => (float)$r['litri'], 'erogatore' => $r['erogatore'], 'stato' => $r['stato'], 'movimentoId' => $r['movimento_id'] ? (int)$r['movimento_id'] : null, 'rettificata' => (int)$r['rettificata'],
             'deciso' => $r['deciso'], 'decisoDa' => $r['deciso_da'], 'cisterna' => $v['cisterna'] ? ($CI[$v['cisterna']] ?? '') : '', 'tipo' => $v['tipo'],
             'verso' => $v['mezzo'] ? ($MZ[$v['mezzo']] ?? '') : ($v['attr'] ? ($AT[$v['attr']] ?? '') : ($v['dest'] ? 'cisterna ' . ($CI[$v['dest']] ?? '') : '')),
             'manca' => $manca, 'verifica' => $verifica, 'pronta' => $r['stato'] === 'nuova' && !$manca && !$verifica, 'prova' => (float)$r['litri'] < 1 || ($r['mezzo'] !== '' && $r['mezzo'] === $r['operatore'])];

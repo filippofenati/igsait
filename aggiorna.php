@@ -321,7 +321,11 @@ case 'titano_stato':
     // v248: collegamento con Titano (sola lettura): ultimi invii dell'agente e righe della tabella provvisoria per stato
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     $az = gas_tit_azienda();
-    esci(['ok' => true, 'collegamento' => gas_tit_stato($az), 'stati' => db()->query("SELECT stato, punto, COUNT(*) n, MIN(data) dal, MAX(data) al FROM gas_titano GROUP BY stato, punto")->fetchAll(PDO::FETCH_ASSOC)]);
+    if (!empty($in['campione'])) { $st = db()->prepare("SELECT id, punto, data, ora, tipo, operatore, mezzo, km, litri, stato, movimento_id, file FROM gas_titano WHERE punto = ? AND stato = ? AND data BETWEEN ? AND ? ORDER BY data, ora LIMIT 200");
+        $st->execute([(string)($in['punto'] ?? '04'), (string)($in['stato'] ?? 'nuova'), (string)($in['dal'] ?? '2026-01-01'), (string)($in['al'] ?? '2026-12-31')]); $R['campione'] = $st->fetchAll(PDO::FETCH_ASSOC); }
+    if (!empty($in['movimenti'])) { $st = db()->prepare("SELECT m.id, m.data, m.ora, m.tipo, m.litri, m.km, c.codice cis, m.origine, m.destinatario FROM gas_movimenti m JOIN gas_cisterne c ON c.id = m.cisterna_id WHERE m.data = ? ORDER BY c.codice, m.litri");
+        $st->execute([(string)$in['movimenti']]); $R['movimenti'] = $st->fetchAll(PDO::FETCH_ASSOC); }
+    esci(['ok' => true] + ($R ?? []) + ['collegamento' => gas_tit_stato($az), 'stati' => db()->query("SELECT stato, punto, COUNT(*) n, MIN(data) dal, MAX(data) al FROM gas_titano GROUP BY stato, punto")->fetchAll(PDO::FETCH_ASSOC)]);
 
 case 'rec_chiave':
     // chiave segreta delle API di Record Italia (GPS) salvata cifrata nelle impostazioni dell'azienda: non torna mai indietro
