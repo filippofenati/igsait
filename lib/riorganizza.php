@@ -201,6 +201,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 155) ob_tabelle($pdo, $T);   // v241: voci a misura (articoli.a_misura), obiettivi della squadra, conferma del caposquadra, lavorazioni eseguite della prestazione   // v238: punto della zona (latitudine e longitudine) nelle richieste di pernotto   // v237: parole imparate nella ricerca degli articoli (art_sinonimi), scelta dell'utente accanto alle chiamate all'IA   // v236: contestazioni disciplinari (richiesta, chat, lettere, termini del CCNL, paghe, archivio storico) e registro delle chiamate all'intelligenza artificiale   // v235: visite di sicurezza in cantiere (verbale collegato alla programmazione, checklist del cantiere e dei mezzi, azioni correttive e anomalie)
     if ($v < 156) rdm_tabella($pdo, $T);
     if ($v < 157) stg_tabelle($pdo, $T);
+    if ($v < 162) agei_tabelle($pdo, $T);   // v252: dati del portale Autostrade per tipo di lavorazione e copia per squadra
     if ($v < 161) coll_tabella($pdo, $T);   // v251: avvisi dei collegamenti esterni (notifica + email agli amministratori)
     if ($v < 160 && tabella_esiste('gas_titano')) gas_tit_160($pdo);   // v249: righe di Titano unite per operazione (Titano corregge mezzo e km nei file dei giorni dopo)
     if ($v < 159) gas_tit_tabella($pdo, $T);   // v248: righe ricevute da Titano «Prelievo carburanti» (tabella provvisoria prima del registro gasolio)

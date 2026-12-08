@@ -6,6 +6,20 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v252 — 08/12/2026 — Schede della squadra, dati del portale per tipo di lavorazione (schema 162)
+
+- lib/ageinfo.php (nuovo):
+  - costanti `AGEI_LIVELLI`, `AGEI_TIPI`, `AGEI_NOMI`, `AGEI_CAMPI`, `AGEI_BARRIERE`, `AGEI_PROPOSTA`;
+  - `agei_tabelle` (`str_tipi_lav_age`, `str_prog_age`, proposta iniziale per nome);
+  - `agei_livelli_tipo`, `agei_squadra`, `agei_tratto` (km min/max di testata, lavoro e fine, almeno 200 m, firma), `agei_dati`, `agei_aggiorna`;
+  - `agei_leggi`:
+    - punti ogni 400 m (max 12) con `age_km_coord`;
+    - `lanciaSearchGeneraleByCoords` entro 250 m, con deduplica per campi;
+    - `lanciaRecuperaListaBarriereGeom` nel rettangolo del tratto, filtrate per carreggiata (C_PER) o spartitraffico e km;
+  - `agei_tabella`, `agei_tabella_salva`.
+- api.php: `prog_age`, `prog_age_aggiorna`, `sqt_tipo_age_salva`; `ageTabella` in `sqt_dati`. lib/squadre.php: `agePortale`, `ageCopia`. aggiorna.php: `age_info_prova` (sola lettura, non salva).
+- assets/app.js: `PG_TABS`, `pgTab`, `pgTabsHtml`, `pgTabApri`, pannelli `pg-pane` (luogo e squadra nascosti, non rimossi, per i campi letti dal DOM), `pgAgeCarica`, `pgAgeHtml`, `pgAgeBarriere`, `AGE_INFO`, `sqtAgeDlg`; assets/app.css: `.pg-tabs`, `.pg-tab`, `.pg-pane`.
+
 ### v251 — 08/12/2026 — Riallineamento di Titano, avvisi dei collegamenti (schema 161)
 
 - lib/collegamenti.php (nuovo): `coll_tabella` (`coll_avvisi`), `coll_avviso` (chiave univoca, notifica a tutti gli amministratori con link, email al massimo ogni 12 ore per collegamento e titolo), `coll_avvisi`, `coll_controlli` (Titano fermo da 4 giorni, chiamata da `prj_controlli`).

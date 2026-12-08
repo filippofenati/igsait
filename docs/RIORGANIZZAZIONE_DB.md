@@ -176,6 +176,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `str_prog_squadre.obiettivo_motivo`, `obiettivo_ok_il`, `obiettivo_ok_da`;
   - `str_prest_lavorazioni` (prestazione, voce, quantità eseguita, motivo, nota; cancellazione a cascata con la prestazione).
   L'obiettivo resta solo nella programmazione: la prestazione lo legge dalla squadra collegata.
+- v162 (`agei_tabelle`, lib/ageinfo.php): `str_tipi_lav_age` (tipo di lavorazione, livello del portale; chiave composta, cascata con il tipo), `str_prog_age` (una lettura per squadra: quando, chi, firma del tratto e delle scelte, dati JSON del portale; cascata con la squadra).
 - v161 (`coll_tabella`, lib/collegamenti.php): `coll_avvisi` (quando, collegamento, titolo, messaggio, chiave univoca, email inviata): registro degli avvisi dei collegamenti esterni.
 - v160 (`gas_tit_160`, lib/gastitano.php): `gas_titano.rettificata` (operazione corretta in Titano dopo l'importazione nel registro); chiave per operazione senza mezzo e km, versioni della stessa operazione unite in una riga.
 - v159 (`gas_tit_tabella`, lib/gastitano.php): `gas_titano`, tabella provvisoria delle righe di Titano (pompa, giorno, ora, tipo R/C, operatore, codice mezzo di Titano, km, litri, erogatore, file, stato nuova/già nel registro/importata/scartata, movimento collegato SET NULL, chi ha deciso; chiave univoca per azienda). Gli abbinamenti non hanno una tabella nuova: stanno in `gas_alias` con testi «TITANO …». Quanto diventa ogni riga nel registro si calcola dagli abbinamenti, non si salva due volte.

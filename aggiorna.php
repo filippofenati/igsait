@@ -317,6 +317,15 @@ case 'gas_importa':
     if (!empty($in['scrivi']) && $r['nuovi']) { $d = array_filter(array_map(fn($x) => substr((string)($x['data'] ?? ''), 0, 10), $R)); $r['controlli'] = gas_controlla($az, min($d), max($d)); }
     $log('gas_importa', $r['nuovi'] . ' movimenti'); esci(['ok' => true] + $r);
 
+case 'age_info_prova':
+    // v252: prova della lettura dei dati del portale su un tratto (sola lettura, non salva nulla): autostrada, carreggiata, km, livelli
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    $s = ['aut' => (string)($in['autostrada'] ?? ''), 'autostrada_id' => (int)($in['autostradaId'] ?? 0), 'carreggiata' => (string)($in['carreggiata'] ?? ''), 'pkm_da' => $in['da'] ?? null, 'pkm_lavoro' => null, 'pkm_a' => $in['a'] ?? null,
+        'latitudine' => null, 'longitudine' => null, 'lat_lavoro' => null, 'lon_lavoro' => null, 'latitudine_fine' => null, 'longitudine_fine' => null];
+    $liv = array_values(array_intersect(array_keys(AGEI_LIVELLI), (array)($in['livelli'] ?? array_keys(AGEI_LIVELLI)))); $t0 = microtime(true);
+    try { $r = agei_leggi(agei_tratto($s, $liv), $liv); } catch (Throwable $e) { esci(['ok' => false, 'errore' => $e->getMessage()]); }
+    esci(['ok' => true, 'secondi' => round(microtime(true) - $t0, 1), 'dati' => $r]);
+
 case 'titano_stato':
     // v248: collegamento con Titano (sola lettura): ultimi invii dell'agente e righe della tabella provvisoria per stato
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();

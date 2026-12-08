@@ -2,6 +2,33 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v252 — 08/12/2026 — Programmazione a schede e informazioni dal portale Autostrade per tipo di lavorazione
+
+- **Programmazione più ordinata.** Ogni squadra ha ora le sue **schede**, ciascuna con un riepilogo nel titolo (numeri, ⚠, !):
+  - 👥 **Squadra**: persone e mezzi, descrizione, turno;
+  - 📍 **Luogo**: posizione, orari, segnaletica;
+  - 🎯 **Produzioni**;
+  - 📦 **Materiale**;
+  - 📎 **Documenti**;
+  - 🛣️ **Portale**.
+
+  Nel titolo della squadra restano lo stato, gli errori e i pulsanti di validazione; i pulsanti 🎯 📦 📎 sono diventati schede.
+- **Scheda «🛣️ Portale»** (committenti con il portale Autostrade attivo): i dati del portale che servono al tipo di lavorazione, sul tratto del cantiere.
+  - **Barriere di sicurezza** della carreggiata e spartitraffico, con i km dentro il tratto: tipologico, funzione, classe, materiale, continuità, norma o catalogo, produttore, lunghezza, ultima ispezione, note del catalogo; i tratti senza barriera sono evidenziati.
+  - **Elementi entro 250 m dal tratto**: opere d'arte, opere idrauliche e geotecniche, aree verdi, rilievo fitostatico, recinzioni, interferenze (es. linea aerea 132 kV), intersezioni, rischio idraulico, antirumore, impianti, piazzole, curve e dossi, cantieri SIV, piani nazionali.
+  - Ogni elemento riporta il km del punto più vicino e la distanza.
+  - Solo campi del portale, nulla di dedotto.
+  - La lettura si salva con data e autore e si rilegge con «⟳ Leggi dal portale»; se la posizione o le scelte cambiano, la scheda segnala «da rileggere».
+  - Riquadro «ⓘ Come funziona».
+- **Tabella di conversione** in Squadre tipo → **🛣️ Dati dal portale**: per ogni tipo di lavorazione si scelgono i dati da mostrare. È già compilata, per esempio:
+  - **Ripristino barriere**: barriere, opere, SIV, piani, interferenze, intersezioni;
+  - **Disgaggio**: opere, presidi geotecnici e rocciosi, SIV, interferenze, rischio idraulico;
+  - **Sfalcio**: aree verdi, opere, barriere, impianti, recinzioni, interferenze, piazzole;
+  - **Potature**: rilievo fitostatico, aree verdi, linee aeree.
+
+  Non sono compilati: Pulizia rete, Pulizia meccanizzata, Bonifica, Noleggio cassoni, Assistenza e guardiania.
+- Prova sul portale: A14 km 7+200–7+800, carreggiata crescente, 14 barriere e 6 gruppi di elementi, in circa 30–40 secondi.
+
 ## v251 — 08/12/2026 — «Riallinea adesso» per Titano e avvisi (notifica + email) sui cambiamenti dei programmi collegati
 
 - **Gasolio → Da Titano → «⟳ Riallinea adesso»**: l'agente rimanda tutti i file di Titano dal 1° gennaio al controllo successivo (entro 15 minuti); la scheda mostra quando è stato chiesto, da chi e quando l'agente l'ha eseguito, e la versione dell'agente. Serve l'agente 1.4.2.

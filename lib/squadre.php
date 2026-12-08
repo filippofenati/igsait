@@ -381,6 +381,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
     $SG = []; foreach (db()->query("SELECT p.squadra_id, r.id, r.codice, r.descrizione, r.chiuse, r.intervento, d.titolo FROM str_prog_segn p JOIN str_segn_righe r ON r.id = p.riga_id JOIN str_segn_doc d ON d.id = r.doc_id WHERE p.squadra_id IN ($ids) ORDER BY p.ordine, r.ordine") as $g)
         $SG[(int)$g['squadra_id']][] = ['id' => (int)$g['id'], 'codice' => $g['codice'], 'descrizione' => $g['descrizione'], 'documento' => $g['titolo'], 'chiuse' => array_values(array_filter(explode(',', (string)$g['chiuse']))), 'intervento' => (string)$g['intervento']];
     $IMG = sg_immagini(array_merge([], ...array_map(fn($L) => array_column($L, 'id'), array_values($SG))));
+    $AGC = []; if (tabella_esiste('str_prog_age')) foreach (db()->query("SELECT squadra_id, quando FROM str_prog_age WHERE squadra_id IN ($ids)") as $x) $AGC[(int)$x['squadra_id']] = $x['quando'];   // v252: lettura dal portale salvata
     $VS = []; if (tabella_esiste('vs_visite')) foreach (db()->query("SELECT squadra_id, COUNT(*) n FROM vs_visite WHERE squadra_id IN ($ids) GROUP BY squadra_id") as $x) $VS[(int)$x['squadra_id']] = (int)$x['n'];
     $maxF = max(array_map(fn($s) => (string)($s['fine_data'] ?? '') ?: $data, $S)); $IMP = sq_impegni($az, $data, min($maxF > $data ? $maxF : $data, date('Y-m-d', strtotime("$data +14 days"))));
     $out = [];
@@ -421,7 +422,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             'fineData' => $s['fine_data'] ?? '', 'fineOra' => isset($s['fine_ora']) ? substr((string)$s['fine_ora'], 0, 5) : '',
             'geo' => sg_geo_json($s) + ['lat' => $s['latitudine'] === null ? null : (float)$s['latitudine'], 'lon' => $s['longitudine'] === null ? null : (float)$s['longitudine']],
             'verificaIl' => $s['verifica_il'] ?? null, 'verifica' => $s['verifica'] ? json_decode($s['verifica'], true) : null,
-            'pos' => sq_posizionamento_json($s), 'cartelli' => !empty($s['cartelli']) ? json_decode($s['cartelli'], true) : null,
+            'pos' => sq_posizionamento_json($s), 'agePortale' => $s['cantiere_id'] && function_exists('comm_age') ? comm_age((int)$s['kcom']) : false, 'ageCopia' => $AGC[$sid] ?? null, 'cartelli' => !empty($s['cartelli']) ? json_decode($s['cartelli'], true) : null,
             'misure' => sg_misure(['data' => $s['data'], 'inizioData' => $s['inizio_data'] ?? null, 'fineData' => $s['fine_data'] ?? null, 'inizioOra' => isset($s['inizio_ora']) ? substr((string)$s['inizio_ora'], 0, 5) : '', 'fineOra' => isset($s['fine_ora']) ? substr((string)$s['fine_ora'], 0, 5) : ''], $SG[$sid] ?? []),
             'siv' => (string)($s['siv'] ?? ''), 'sivRichiestaIl' => $s['siv_richiesta_il'] ?? null, 'sivRichiestaDa' => $s['siv_richiesta_da'] ?? '', 'provIl' => $s['prov_il'] ?? null, 'provDa' => $s['prov_da'] ?? '',
             'visite' => $VS[$sid] ?? 0, 'segnaletica' => array_map(fn($g) => $g + ['immagine' => $IMG[$g['id']] ?? 0], $SG[$sid] ?? []),
