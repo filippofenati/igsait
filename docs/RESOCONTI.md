@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v242 — 08/12/2026 — Richieste d'acquisto modificabili fino alla richiesta di autorizzazione (app 1.19.0)
+
+- Il richiedente può **modificare la RdA già inserita** (pulsante «✏️ Modifica la richiesta», nel gestionale e nell'app) finché l'ufficio acquisti non chiede l'autorizzazione ai titolari. Dopo la prima richiesta di autorizzazione non si modifica più, nemmeno se la RdA viene rimandata agli acquisti.
+- Si possono cambiare righe (aggiungere, togliere, quantità, articolo, note), oggetto, descrizione, data di esecuzione e fornitore proposto. **Il cantiere non si cambia** (si annulla e si rifà).
+- Se il magazzino ha già messo a disposizione una parte di una riga, quella riga non si toglie, l'articolo non si cambia e la quantità non scende sotto quella pronta (🔒 sulla riga).
+- **Ogni modifica è registrata riga per riga**: riga aggiunta, tolta o modificata con il dettaglio «prima → dopo» (es. «quantità 10 → 15»), chi e quando. Le offerte delle righe tolte o con un altro articolo si cancellano; il totale si ricalcola.
+- **Avviso all'ufficio**: notifica ed email a chi sta lavorando la RdA (magazzino se è ancora da verificare, ufficio acquisti dopo) e a chi l'ha presa in carico, con l'elenco delle modifiche.
+- **Visibile nella RdA**: riquadro arancione «✏️ Modifiche del richiedente» con l'elenco e lo stato «da vedere / visto da … il …»; sulla riga l'etichetta «modificata» o «riga nuova»; nell'elenco delle RdA l'etichetta «✏️ modificata».
+- **Presa visione**: l'ufficio acquisti preme «👁 Ho visto le modifiche»; **finché non lo fa non può chiedere l'autorizzazione**. Il magazzino, completando la verifica, prende visione da sé.
+- Procedura PR-05 aggiornata.
+
 ## v241 — 08/12/2026 — Produzioni attese in programmazione, analisi costi-ricavi, lavorazioni eseguite (app 1.18.0)
 
 Prima delle due versioni sulla contabilizzazione: l'obiettivo nasce in programmazione, il caposquadra lo conferma e lo rendiconta.

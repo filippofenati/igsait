@@ -176,6 +176,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `str_prog_squadre.obiettivo_motivo`, `obiettivo_ok_il`, `obiettivo_ok_da`;
   - `str_prest_lavorazioni` (prestazione, voce, quantità eseguita, motivo, nota; cancellazione a cascata con la prestazione).
   L'obiettivo resta solo nella programmazione: la prestazione lo legge dalla squadra collegata.
+- v156 (`rdm_tabella`, lib/rda_modifiche.php): `rda_modifiche` (RdA, evento, quando, chi, tipo aggiunta/modificata/tolta/testata con CHECK, riga, oggetto, dettaglio «prima → dopo», presa visione con data e utente; cancellazione a cascata con la RdA, utenti ed evento SET NULL).
 - v110 (`sg_dir_tabelle`): `str_autostrade.dir_crescente` (direzione dei km crescenti: N, S, E, O) per chiamare le carreggiate Nord/Sud/Est/Ovest.
 - v109 (`gas_tabelle`): registro gasolio: `gas_cisterne`, `gas_alias`, `gas_badge`, `gas_movimenti` (una tabella per tutti i movimenti, chiave univoca dell'importazione), `gas_misure`, `mezzi_gasolio` (estensione dei mezzi, chiave = id), `gas_dichiarazioni`.
 - v108 (`prji_tabelle_5`): `mezzi_classi`, `mezzi_amm`, `attrezzature_amm`, `dipendenti_amm` (una riga per risorsa, chiave = id, FK con cancellazione a cascata); struttura di mezzi, attrezzature e dipendenti invariata.

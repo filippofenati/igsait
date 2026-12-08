@@ -8099,7 +8099,8 @@ case 'rda_dati':
     $u = richiedi_perm('rda', 'L');
     $d = divisione_corrente(); $F = rda_flusso((int)$d['id']); $prezzi = rda_vede_prezzi($u, $F);
     [$w, $p] = rda_filtro($u);
-    $st = db()->prepare("SELECT r.*, u.nome un, u.username uu, (SELECT COUNT(*) FROM md_righe x WHERE x.testa_id = r.testa_id) n_righe, (SELECT COUNT(*) FROM rda_messaggi m WHERE m.rda_id = r.id) n_msg
+    $st = db()->prepare("SELECT r.*, u.nome un, u.username uu, (SELECT COUNT(*) FROM md_righe x WHERE x.testa_id = r.testa_id) n_righe, (SELECT COUNT(*) FROM rda_messaggi m WHERE m.rda_id = r.id) n_msg,
+        (SELECT COUNT(*) FROM rda_modifiche m WHERE m.rda_id = r.id AND m.vista_il IS NULL) n_mod, (SELECT COUNT(*) FROM rda_eventi e WHERE e.rda_id = r.id AND e.azione = 'invia_autorizzazione') n_inv
         FROM v_rda r JOIN utenti u ON u.id = r.richiedente_id WHERE r.azienda_id = ? AND r.divisione_id = ? AND $w ORDER BY r.anno DESC, r.numero DESC");
     $st->execute(array_merge([AZ(), $d['id']], $p));
     $R = $st->fetchAll();
@@ -8109,8 +8110,8 @@ case 'rda_dati':
     $cl = rda_cantieri_label($R);
     $out = array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => rda_numero($r), 'oggetto' => $r['oggetto'], 'richiedente' => $r['un'] ?: $r['uu'], 'richiedenteId' => (int)$r['richiedente_id'],
         'cantiere' => $cl[(int)$r['cantiere_id']] ?? '', 'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'dataEsecuzione' => $r['data_esecuzione'] ?? '', 'stato' => $r['stato'], 'parziale' => (int)$r['parziale'],
-        'dataPronto' => $r['data_pronto'] ?? '', 'creato' => $r['creato'], 'aggiornato' => $r['aggiornato'], 'nRighe' => (int)$r['n_righe'], 'nMsg' => (int)$r['n_msg'], 'date' => $date[(int)$r['id']] ?? (object)[],
-        'tocca' => (bool)array_diff(rda_azioni($u, $r, $F), ['salva', 'annulla', 'messaggio', 'conferma_ritiro'])] + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []), $R);
+        'dataPronto' => $r['data_pronto'] ?? '', 'creato' => $r['creato'], 'aggiornato' => $r['aggiornato'], 'nRighe' => (int)$r['n_righe'], 'nMsg' => (int)$r['n_msg'], 'modNonViste' => (int)$r['n_mod'], 'date' => $date[(int)$r['id']] ?? (object)[],
+        'tocca' => (bool)array_diff(rda_azioni($u, $r, $F), ['salva', 'modifica', 'annulla', 'messaggio', 'conferma_ritiro'])] + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []), $R);
     // per la compilazione: cantieri, articoli, fornitori
     $cant = [];
     if ($d['codice'] === 'strade') { [$w2, $p2] = solo_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.attivo FROM v_cantieri_strade k WHERE k.azienda_id = ? AND $w2 ORDER BY k.codice"); $st->execute(array_merge([AZ()], $p2));
@@ -10439,7 +10440,8 @@ function rda_salva_dati(array $u, array $in): int
     $id = (int)($in['id'] ?? 0);
     $d = divisione_corrente();
     $r = $id ? rda_visibile($u, $id) : null;
-    if ($r && !in_array('salva', rda_azioni($u, $r, rda_flusso((int)$d['id'])), true)) errore('La richiesta non è più in bozza: non si modifica (usa la chat per le precisazioni).', 409);
+    $AZ = $r ? rda_azioni($u, $r, rda_flusso((int)$d['id'])) : []; $dopo = $r && in_array('modifica', $AZ, true);   // v242: modifica dopo l'inserimento
+    if ($r && !$dopo && !in_array('salva', $AZ, true)) errore('La richiesta non si modifica più: l\'ufficio acquisti ha già chiesto l\'autorizzazione (usa la chat per le precisazioni).', 409);
     $cid = (int)($in['cantiereId'] ?? 0) ?: null; $area = $u['area_id'] === null ? null : (int)$u['area_id'];
     if ($cid) {
         if ($d['codice'] === 'strade') $area = str_cantiere_visibile($u, $cid)['area_id'];
@@ -10459,10 +10461,11 @@ function rda_salva_dati(array $u, array $in): int
             if ($desc === '') $desc = $a['descrizione']; if ($um === '') $um = $a['um']; }
         if ($desc === '') errore('Ogni riga deve avere un articolo o una descrizione.');
         if (!is_numeric($q) || (float)$q <= 0 || (float)$q > 99999999) errore("Quantità non valida nella riga \"$desc\".");
-        $righe[] = [$aid, $desc, $um, round((float)$q, 3), testo($x['note'] ?? '', 255, false, 'Note della riga')];
+        $righe[] = [(int)($x['id'] ?? 0), $aid, $desc, $um, round((float)$q, 3), testo($x['note'] ?? '', 255, false, 'Note della riga')];
     }
     if (count($righe) > 300) errore('Troppe righe.');
     $pdo = db(); $pdo->beginTransaction();
+    if ($dopo) { $es = rdm_applica($u, $r, $c, $righe); $pdo->commit(); rdm_notifica($u, $r, $es); registra('rda_modifica', "RdA $id"); return $id; }
     if ($id) {
         gen_scrivi('rda', $id, $c + ['aggiornato' => gmdate('Y-m-d H:i:s')], $u['username']);
     } else {
@@ -10471,7 +10474,7 @@ function rda_salva_dati(array $u, array $in): int
         $id = gen_scrivi('rda', 0, $c + ['azienda_id' => AZ(), 'divisione_id' => (int)$d['id'], 'anno' => $anno, 'numero' => $num, 'richiedente_id' => $u['id'], 'stato' => 'bozza'], $u['username']);
         rda_evento(['id' => $id], $u, 'creata', '', 'bozza');
     }
-    md_righe_scrivi(rda_testa($id), array_map(fn($x) => ['articolo_id' => $x[0], 'descrizione' => $x[1], 'um' => $x[2], 'quantita' => $x[3], 'note' => $x[4]], $righe));   // v212: righe del motore dei documenti
+    md_righe_scrivi(rda_testa($id), array_map(fn($x) => ['articolo_id' => $x[1], 'descrizione' => $x[2], 'um' => $x[3], 'quantita' => $x[4], 'note' => $x[5]], $righe));   // v212: righe del motore dei documenti
     $pdo->commit();
     registra('rda_salva', "RdA $id");
     return $id;
@@ -10524,6 +10527,7 @@ function rda_azione_esegui(array $u, string $a, array $in): array
             $dp = data_iso($in['dataPronto'] ?? '', 'data di pronto');
             $pdo->prepare('UPDATE rda SET data_pronto = ?, note_magazzino = ? WHERE id = ?')->execute([$dp, testo($in['noteMagazzino'] ?? '', 4000, false, 'Note del magazzino'), $r['id']]);
             if ($az === 'verifica') {
+                rdm_vista($u, $r);   // v242: verificando, il magazzino ha visto anche le modifiche del richiedente
                 if ($qualcosa && !$dp) errore('Indica la data in cui il materiale disponibile è pronto.');
                 if ($qualcosa && ($d['codice'] ?? '') === 'strade') { md_inizializza((int)$r['azienda_id'], $u['username']);   // lista di prelievo nel magazzino centrale
                     $P = md_proposta((int)$r['azienda_id'], 'LP', [], (int)$r['id'], true);
@@ -10548,7 +10552,11 @@ function rda_azione_esegui(array $u, string $a, array $in): array
         case 'salva_offerte':
             rda_offerte_salva($r, $in);
             break;
+        case 'vedi_modifiche':
+            if (!rdm_vista($u, $r)) errore('Non ci sono modifiche da vedere.');
+            break;
         case 'invia_autorizzazione':
+            if (rdm_info($r)[1]) errore('Il richiedente ha modificato la richiesta: prima prendi visione delle modifiche («Ho visto le modifiche»).');
             if (isset($in['fornitori'])) rda_offerte_salva($r, $in);
             $tot = rda_totale((int)$r['id'], true);
             $P = rda_passi_aut($F, $tot);
@@ -10694,6 +10702,8 @@ function rda_azioni(array $u, array $r, array $F): array
     $A = ['messaggio'];
     if ($s === 'bozza' && ($mio || $adm)) array_push($A, 'salva', 'inserisci', 'annulla');
     if (in_array($s, ['inserita', 'disponibile', 'da_acquistare'], true) && ($mio || $adm)) $A[] = 'annulla';
+    if (($mio || $adm) && in_array($s, RDM_STATI, true) && rdm_modificabile($r)) $A[] = 'modifica';   // v242: finché gli acquisti non chiedono l'autorizzazione
+    if (in_array($s, RDM_STATI, true) && rdm_info($r)[1] && ($adm || rda_ha_ruolo($u, $s === 'inserita' ? $rv : $rp))) $A[] = 'vedi_modifiche';
     if ($s === 'inserita' && rda_ha_ruolo($u, $rv)) array_push($A, 'salva_magazzino', 'verifica', 'rimanda_richiedente');
     if ($r['data_pronto'] && !$r['ritirato_il'] && in_array($s, ['disponibile', 'da_acquistare', 'presa_in_carico', 'in_autorizzazione', 'autorizzata'], true) && ($mio || $adm || rda_ha_ruolo($u, $rv))) $A[] = 'conferma_ritiro';
     if ($s === 'da_acquistare' && rda_ha_ruolo($u, $rp)) $A[] = 'prendi_in_carico';
@@ -10795,9 +10805,10 @@ function rda_dettaglio(array $u, array $r): array
         'dataPronto' => $r['data_pronto'] ?? '', 'ritiratoIl' => $r['ritirato_il'] ?? '', 'noteMagazzino' => $r['note_magazzino'] ?? '', 'creato' => $r['creato'], 'aggiornato' => $r['aggiornato'],
         'righe' => array_map(fn($x) => ['id' => (int)$x['id'], 'articoloId' => (int)($x['articolo_id'] ?? 0), 'articolo' => $x['acod'] ?? '', 'dpi' => (int)($x['dpi'] ?? 0), 'descrizione' => $x['descrizione'], 'um' => $x['um'],
             'qta' => (float)$x['qta'], 'qtaDisp' => $x['qta_disp'] === null ? null : (float)$x['qta_disp'], 'note' => $x['note'], 'evasa' => (float)($x['qta_evasa'] ?? 0),
+            'bloccata' => $r['stato'] !== 'inserita' && (float)$x['qta_disp'] > 0 ? 1 : 0,
             'giacenzaCentrale' => $strade && $x['articolo_id'] ? ($GC[(int)$x['articolo_id']] ?? 0) : null]
             + ($prezzi ? ['offerte' => $off[(int)$x['id']] ?? [], 'codiciFornitore' => (object)($codF[(int)$x['articolo_id']] ?? [])] : []), $righe),
-        'fornitori' => $forn, 'eventi' => $ev, 'messaggi' => $msg, 'allegati' => $all, 'azioni' => rda_azioni($u, $r, $F), 'prezzi' => $prezzi, 'autorizzazione' => $aut]
+        'fornitori' => $forn, 'eventi' => $ev, 'messaggi' => $msg, 'allegati' => $all, 'azioni' => rda_azioni($u, $r, $F), 'modifiche' => rdm_elenco((int)$r['id']), 'prezzi' => $prezzi, 'autorizzazione' => $aut]
         + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []);
 }
 

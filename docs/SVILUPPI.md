@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v242 — 08/12/2026 — Modifiche della RdA dopo l'inserimento (schema 156, app 1.19.0)
+
+- lib/rda_modifiche.php: `RDM_STATI` (inserita, da_acquistare, presa_in_carico); `rdm_tabella`; `rdm_info($r)` (richiesta di autorizzazione già fatta, modifiche non viste; usa `n_inv`/`n_mod` della riga se già calcolati in `rda_dati`); `rdm_modificabile`; `rdm_applica($u,$r,$c,$righe)` (confronto con le righe esistenti per id, controlli su `qta_disp` dopo la verifica, righe nuove con `qta_disp` 0 dopo la verifica e NULL prima, offerte cancellate per righe tolte o con articolo cambiato, `md_righe_scrivi` con gli id stabili, totale ricalcolato, evento `modifica` con la sintesi, righe in `rda_modifiche`); `rdm_notifica` (utenti correnti del flusso e chi ha preso in carico o verificato); `rdm_elenco`; `rdm_vista`.
+- api.php: `rda_azioni` aggiunge `modifica` (richiedente o admin) e `vedi_modifiche` (ruoli del passo corrente); `rda_salva_dati` legge l'id della riga e, se `modifica`, passa da `rdm_applica`; `invia_autorizzazione` bloccata con modifiche non viste; `verifica` segna le modifiche viste; `rda_dati` restituisce `modNonViste`; `rda_dettaglio` restituisce `modifiche` e `bloccata` per riga.
+- assets/app.js: `S.rdaMod` (modalità modifica), `rdaModPill`, `rdaModHtml`, `RDM_TIPI`; lib/app.php e app/app.js 1.19.0: `modificaDopo`, `modifiche`, id e `bloccata` delle righe, salvataggio senza invio.
+
 ### v241 — 08/12/2026 — Produzioni attese e lavorazioni eseguite (schema 155, app 1.18.0)
 - `lib/obiettivi.php` (nuovo):
   - costanti `OB_MOTIVI`, `OB_ECONOMIA_UM`, `OB_SOGLIE`;

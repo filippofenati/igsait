@@ -199,6 +199,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 153) art_ia_tabelle($pdo, $T);
     if ($v < 154) al_ia_tabelle($pdo, $T);
     if ($v < 155) ob_tabelle($pdo, $T);   // v241: voci a misura (articoli.a_misura), obiettivi della squadra, conferma del caposquadra, lavorazioni eseguite della prestazione   // v238: punto della zona (latitudine e longitudine) nelle richieste di pernotto   // v237: parole imparate nella ricerca degli articoli (art_sinonimi), scelta dell'utente accanto alle chiamate all'IA   // v236: contestazioni disciplinari (richiesta, chat, lettere, termini del CCNL, paghe, archivio storico) e registro delle chiamate all'intelligenza artificiale   // v235: visite di sicurezza in cantiere (verbale collegato alla programmazione, checklist del cantiere e dei mezzi, azioni correttive e anomalie)
+    if ($v < 156) rdm_tabella($pdo, $T);   // v242: modifiche del richiedente alla RdA inserita, con la presa visione dell'ufficio
     if ($v < 144) {   // v225: la vecchia voce di menu «Alloggi» (tabella del personale, tolta in v223) diventa «Alloggi e pernotti» nella stessa posizione del menu personalizzato
         $pdo->exec("UPDATE menu_cfg m SET m.chiave = 'stralloggi', m.etichetta = IF(m.etichetta IN ('', 'Alloggi'), '', m.etichetta) WHERE m.chiave = 'strpersconf#alloggi'
             AND NOT EXISTS (SELECT 1 FROM (SELECT azienda_id, divisione_id FROM menu_cfg WHERE chiave = 'stralloggi') x WHERE x.azienda_id = m.azienda_id AND x.divisione_id = m.divisione_id)");

@@ -6041,9 +6041,9 @@ function xlsArt(){
 
 /* ---------- richieste d'acquisto (RdA) ---------- */
 const RDA_AZ={salva:"Salva bozza",inserisci:"Inserisci la richiesta",annulla:"Annulla la RdA",rimanda_richiedente:"Rimanda al richiedente",salva_magazzino:"Salva",verifica:"Verifica completata",
-  conferma_ritiro:"Conferma ritiro dal magazzino",prendi_in_carico:"Prendi in carico",salva_offerte:"Salva offerte",invia_autorizzazione:"Chiedi autorizzazione",approva:"Approva",rimanda_acquisti:"Rimanda ad acquisti",rifiuta:"Rifiuta"};
+  conferma_ritiro:"Conferma ritiro dal magazzino",prendi_in_carico:"Prendi in carico",salva_offerte:"Salva offerte",invia_autorizzazione:"Chiedi autorizzazione",approva:"Approva",rimanda_acquisti:"Rimanda ad acquisti",rifiuta:"Rifiuta",modifica:"Modifica la richiesta",vedi_modifiche:"👁 Ho visto le modifiche"};
 const RDA_EV={creata:"Creata",inserisci:"Inserita",verifica:"Verifica del magazzino",rimanda_richiedente:"Rimandata al richiedente",annulla:"Annullata",conferma_ritiro:"Ritiro confermato",prendi_in_carico:"Presa in carico",
-  invia_autorizzazione:"Inviata in autorizzazione",approva:"Approvata",rimanda_acquisti:"Rimandata ad acquisti",rifiuta:"Rifiutata",documenti:"Documenti"};
+  invia_autorizzazione:"Inviata in autorizzazione",approva:"Approvata",rimanda_acquisti:"Rimandata ad acquisti",rifiuta:"Rifiutata",documenti:"Documenti",modifica:"Modificata dal richiedente",vedi_modifiche:"Modifiche viste"};
 const RDA_NOTA={annulla:"Motivo dell'annullamento",rimanda_richiedente:"Cosa deve correggere il richiedente",rimanda_acquisti:"Cosa deve rivedere l'ufficio acquisti",rifiuta:"Motivo del rifiuto"};
 const RDA_NOTA_OPZ={approva:"Nota (facoltativa)",invia_autorizzazione:"Nota per chi autorizza (facoltativa)",prendi_in_carico:"Nota (facoltativa)",verifica:"Nota (facoltativa)",inserisci:"Nota (facoltativa)",conferma_ritiro:"Nota (facoltativa)"};
 const rdaStPill=(s,parz)=>`<span class="pill rdas-${s}">${esc((S.rd?.stati||{})[s]||s)}${parz&&s!=="disponibile"&&!["annullata","rifiutata","chiusa"].includes(s)?" · in parte pronto":""}</span>`;
@@ -6071,7 +6071,7 @@ function renderRdaLista(){
      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="rdMie" ${F.mie?"checked":""}> solo mie</label></div></div>
    <div class="cardwide"><table class="list"><thead><tr><th>Numero</th><th>Oggetto</th><th>Richiedente</th><th>Cantiere</th><th>Esecuzione</th><th>Stato</th><th>Inserita</th><th>Verificata</th><th>Presa in carico</th><th>Autorizzata</th><th>Pronto dal</th>${D.prezzi?`<th class="num">Totale</th>`:""}<th></th></tr></thead><tbody>
    ${L.map(r=>`<tr class="click" data-rdid="${r.id}"><td><b>${esc(r.numero)}</b><span class="note" style="display:block">${itDate(String(r.creato).slice(0,10))}</span></td><td>${esc(r.oggetto)}</td><td>${esc(r.richiedente)}</td><td class="note">${esc(r.cantiere)}</td><td>${itDate(r.dataEsecuzione)}</td>
-     <td>${rdaStPill(r.stato,r.parziale)}${r.tocca?` <span class="pill tocca">tocca a te</span>`:""}</td><td class="note">${dt(r,"inserita")}</td><td class="note">${dt(r,"disponibile")||dt(r,"da_acquistare")}</td><td class="note">${dt(r,"presa_in_carico")}</td><td class="note">${dt(r,"autorizzata")}</td><td class="note">${itDate(r.dataPronto)}</td>
+     <td>${rdaStPill(r.stato,r.parziale)}${r.tocca?` <span class="pill tocca">tocca a te</span>`:""}${r.modNonViste?` <span class="pill warn" title="Modifiche del richiedente non ancora viste">✏️ modificata</span>`:""}</td><td class="note">${dt(r,"inserita")}</td><td class="note">${dt(r,"disponibile")||dt(r,"da_acquistare")}</td><td class="note">${dt(r,"presa_in_carico")}</td><td class="note">${dt(r,"autorizzata")}</td><td class="note">${itDate(r.dataPronto)}</td>
      ${D.prezzi?`<td class="num">${r.totale!=null?strEur(r.totale):""}</td>`:""}<td class="note">${r.nMsg?`💬 ${r.nMsg}`:""}</td></tr>`).join("")||`<tr><td colspan="${D.prezzi?13:12}" class="empty">Nessuna richiesta.</td></tr>`}</tbody></table></div></div>`;
 }
 $("rdaBox").addEventListener("input",e=>{if(e.target.id==="rdQ"){S.rdF={...(S.rdF||{aperte:true}),q:e.target.value};renderRdaLista();const q=$("rdQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
@@ -6093,16 +6093,16 @@ function rdaTappe(R){
     ${fin?`<div class="rdtap ko"><b>${esc(S.rd.stati[R.stato])}</b><span>${esc(itDateTime(fin.ts))}</span><span>${esc(fin.utente)}</span></div>`:""}</div>`;
 }
 function renderRdaDett(){
-  const R=S.rdaDett,A=R.azioni,ed=A.includes("salva"),mg=A.includes("salva_magazzino"),of=A.includes("salva_offerte");
+  const R=S.rdaDett,A=R.azioni,dopo=A.includes("modifica")&&S.rdaMod===R.id,ed=A.includes("salva")||dopo,mg=A.includes("salva_magazzino"),of=A.includes("salva_offerte");
   const verif=R.righe.some(x=>x.qtaDisp!==null)||mg;
   const daAcq=x=>Math.max(0,x.qta-(x.qtaDisp||0));
   const artOpt=sel=>`<option value="0">— descrizione libera —</option>`+S.rd.articoli.filter(a=>a.attivo||a.id===sel).map(a=>`<option value="${a.id}" ${a.id===sel?"selected":""}>${esc(a.codice)} · ${esc(a.descrizione)}${a.dpi?" (DPI)":""}</option>`).join("");
   const righe=ed?`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo</th><th>Descrizione</th><th>UM</th><th>Quantità</th><th>Note</th><th></th></tr>
      ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td><div style="display:flex;gap:4px;align-items:center"><select data-rr="articoloId">${artOpt(x.articoloId)}</select><button class="btn small" type="button" data-rdtrova="${i}" title="Trova l'articolo: ricerca con parole tue e aiuto dell'IA">🔎</button></div></td><td><input data-rr="descrizione" value="${esc(x.descrizione)}" maxlength="255"></td><td><input data-rr="um" value="${esc(x.um)}" style="width:60px" maxlength="10"></td>
-       <td><input data-rr="qta" inputmode="decimal" value="${esc(typeof x.qta==="number"?qf(x.qta):x.qta)}" style="width:80px"></td><td><input data-rr="note" value="${esc(x.note)}"></td><td><button class="btn small danger" type="button" data-rrdel="${i}" aria-label="Togli riga">✕</button></td></tr>`).join("")}</table>
+       <td><input data-rr="qta" inputmode="decimal" value="${esc(typeof x.qta==="number"?qf(x.qta):x.qta)}" style="width:80px"></td><td><input data-rr="note" value="${esc(x.note)}"></td><td>${x.bloccata?`<span class="note" title="Il magazzino ha già messo a disposizione ${qf(x.qtaDisp)}: la quantità non scende sotto e la riga non si toglie">🔒</span>`:`<button class="btn small danger" type="button" data-rrdel="${i}" aria-label="Togli riga">✕</button>`}</td></tr>`).join("")}</table>
      <button class="btn small" type="button" id="rdAddR" style="margin-top:6px">+ Riga</button>`
     :`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo / descrizione</th><th>UM</th><th class="num">Richiesta</th>${R.strade&&(mg||verif)?`<th class="num">Giacenza nel centrale</th>`:""}${verif?`<th class="num">Disponibile in magazzino</th><th class="num">Da acquistare</th>`:""}${R.strade&&R.righe.some(x=>x.evasa)?`<th class="num">Evasa</th>`:""}<th>Note</th></tr>
-     ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td>${x.articolo?`<b>${esc(x.articolo)}</b> `:""}${esc(x.descrizione)}${x.dpi?` <span class="pill warn">DPI</span>`:""}</td><td>${esc(x.um)}</td><td class="num">${qf(x.qta)}</td>${R.strade&&(mg||verif)?`<td class="num ${x.giacenzaCentrale!=null&&x.giacenzaCentrale<x.qta?"over":""}">${x.giacenzaCentrale!=null?qf(x.giacenzaCentrale):"—"}</td>`:""}
+     ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td>${x.articolo?`<b>${esc(x.articolo)}</b> `:""}${esc(x.descrizione)}${x.dpi?` <span class="pill warn">DPI</span>`:""}${rdaModPill(R,x.id)}</td><td>${esc(x.um)}</td><td class="num">${qf(x.qta)}</td>${R.strade&&(mg||verif)?`<td class="num ${x.giacenzaCentrale!=null&&x.giacenzaCentrale<x.qta?"over":""}">${x.giacenzaCentrale!=null?qf(x.giacenzaCentrale):"—"}</td>`:""}
        ${verif?`<td class="num">${mg?`<input data-rd="qtaDisp" inputmode="decimal" value="${x.qtaDisp===null?"":esc(qf(x.qtaDisp))}" style="width:80px;text-align:right" aria-label="Quantità disponibile">`:qf(x.qtaDisp)}</td><td class="num">${x.qtaDisp===null&&!mg?"":qf(daAcq(x))}</td>`:""}${R.strade&&R.righe.some(y=>y.evasa)?`<td class="num">${x.evasa?qf(x.evasa):""}</td>`:""}<td class="note">${esc(x.note)}</td></tr>`).join("")}</table>
      ${R.strade&&R.documenti&&R.documenti.length?`<p class="note" style="margin-top:6px">Documenti: ${R.documenti.map(d=>`<a href="#" data-rdmd="${d.id}">${esc(d.numero)}</a> ${esc(d.tipo)} (${esc(d.stato)})`).join(" · ")}</p>`:""}
      ${["autorizzata"].includes(R.stato)&&R.righe.some(x=>daAcq(x)>0&&x.qta-(x.evasa||0)>0.0005)?`<button class="btn small primary" type="button" id="rdGenOF" style="margin-top:6px">📄 Genera ordine al fornitore</button>`:""}`;
@@ -6114,16 +6114,18 @@ function renderRdaDett(){
     ${rdaTappe(R)}
     ${R.autorizzazione?`<div class="rdaut"><b>Autorizzazione ${R.autorizzazione.passi>1?`(passo ${R.autorizzazione.passo} di ${R.autorizzazione.passi}: ${esc(R.autorizzazione.nome)})`:""}</b> · ${esc(R.autorizzazione.ruoli.join(R.autorizzazione.approvatori==="tutti"?" + ":" / "))} · ${R.autorizzazione.approvatori==="tutti"?"devono approvare tutti":"basta uno"}
       ${R.autorizzazione.approvatoDa.length?` · approvato da ${esc(R.autorizzazione.approvatoDa.join(", "))}`:""}${R.autorizzazione.daApprovare.length?` · in attesa di ${esc(R.autorizzazione.daApprovare.join(", "))}`:""}</div>`:""}
-    <div class="actions" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px">${A.filter(a=>!["messaggio","salva","salva_magazzino","salva_offerte"].includes(a)).map(a=>`<button class="btn ${["annulla","rifiuta"].includes(a)?"danger":["inserisci","verifica","prendi_in_carico","invia_autorizzazione","approva"].includes(a)?"primary":""}" type="button" data-rdaz="${a}">${RDA_AZ[a]}</button>`).join("")}</div></div>
-   <div class="card rdsez"><div class="rowflex"><h3 style="margin:0">Richiesta</h3>${ed?`<button class="btn" type="button" data-rdsave="1">Salva bozza</button>`:""}</div>
+    <div class="actions" style="justify-content:flex-start;flex-wrap:wrap;margin-top:8px">${A.includes("modifica")&&!dopo?`<button class="btn" type="button" id="rdModOn" title="Finché l'ufficio acquisti non chiede l'autorizzazione; l'ufficio viene avvisato">✏️ Modifica la richiesta</button>`:""}${A.filter(a=>!["messaggio","salva","salva_magazzino","salva_offerte","modifica","vedi_modifiche"].includes(a)).map(a=>`<button class="btn ${["annulla","rifiuta"].includes(a)?"danger":["inserisci","verifica","prendi_in_carico","invia_autorizzazione","approva","vedi_modifiche"].includes(a)?"primary":""}" type="button" data-rdaz="${a}">${RDA_AZ[a]}</button>`).join("")}</div></div>
+   <div class="card rdsez"><div class="rowflex"><h3 style="margin:0">Richiesta</h3>${ed?`<span class="actions">${dopo?`<button class="btn" type="button" id="rdModOff">Annulla le modifiche</button>`:""}<button class="btn ${dopo?"primary":""}" type="button" data-rdsave="1">${dopo?"Salva le modifiche":"Salva bozza"}</button></span>`:""}</div>
+    ${dopo?`<p class="note">Stai modificando una richiesta già inserita: chi la sta lavorando viene avvisato e vede riga per riga cosa è cambiato.</p>`:""}
     <div class="frm">${ed?`<label class="wide">Oggetto<input id="rdOgg" value="${esc(R.oggetto)}" maxlength="200" required placeholder="es. Materiale per rifacimento segnaletica km 12"></label>
-      <label>Cantiere<select id="rdCantSel"><option value="0">— nessuno (uso generale) —</option>${S.rd.cantieri.filter(k=>k.attivo||k.id===R.cantiereId).map(k=>`<option value="${k.id}" ${k.id===R.cantiereId?"selected":""}>${esc(k.nome)}</option>`).join("")}</select></label>
+      <label>Cantiere<select id="rdCantSel" ${dopo?"disabled title=\"Il cantiere non si cambia dopo l'inserimento\"":""}><option value="0">— nessuno (uso generale) —</option>${S.rd.cantieri.filter(k=>k.attivo||k.id===R.cantiereId).map(k=>`<option value="${k.id}" ${k.id===R.cantiereId?"selected":""}>${esc(k.nome)}</option>`).join("")}</select></label>
       <label>Data di esecuzione della lavorazione<input type="date" id="rdEsec" value="${esc(R.dataEsecuzione)}"></label>
       <label>Fornitore proposto<select id="rdFpSel"><option value="0">— nessuno / scrivo il nome —</option>${S.rd.fornitori.filter(f=>f.attivo||f.id===R.fornitorePropId).map(f=>`<option value="${f.id}" ${f.id===R.fornitorePropId?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>
       ${R.fornitorePropId?"":`<label>…oppure nome del fornitore<input id="rdFpTxt" value="${esc(R.fornitoreProp)}" maxlength="200"></label>`}
       <label class="wide">Descrizione e precisazioni<textarea id="rdDesc" rows="3">${esc(R.descrizione)}</textarea></label>`
       :`<p class="wide" style="white-space:pre-wrap;margin:0">${esc(R.descrizione)||`<span class="note">Nessuna descrizione.</span>`}</p>`}</div>
     <h3 style="margin:12px 0 4px">Righe</h3>${righe}</div>
+   ${rdaModHtml(R)}
    ${magBox}
    ${R.prezzi&&(of||R.fornitori.length)?rdaOfferteHtml(R,of):""}
    ${R.prezzi&&R.totale!=null&&!of?`<div class="card rdsez"><b>Totale della scelta: ${strEur(R.totale)}</b></div>`:""}
@@ -6138,6 +6140,16 @@ function renderRdaDett(){
     ${R.eventi.map(e=>`<tr><td class="note" style="white-space:nowrap">${esc(itDateTime(e.ts))}</td><td>${esc(e.utente)}</td><td>${esc(RDA_EV[e.azione]||e.azione)}</td><td class="note">${e.a?`${esc(S.rd.stati[e.da]||e.da)} → <b>${esc(S.rd.stati[e.a]||e.a)}</b>`:""}</td><td class="note" style="white-space:pre-wrap">${esc(e.nota)}</td></tr>`).join("")}</table></div>`;
 }
 /* confronto offerte: righe da acquistare × fornitori interpellati */
+/* v242: modifiche del richiedente dopo l'inserimento */
+const RDM_TIPI={aggiunta:"Riga aggiunta",modificata:"Riga modificata",tolta:"Riga tolta",testata:"Cambiato"};
+function rdaModPill(R,id){const M=(R.modifiche||[]).filter(m=>m.rigaId===id&&m.tipo!=="tolta");if(!M.length)return "";const nv=M.some(m=>!m.vistaIl);
+  return ` <span class="pill ${nv?"warn":""}" title="${esc(M.map(m=>itDateTime(m.ts)+" "+m.utente+": "+(m.dettaglio||RDM_TIPI[m.tipo])).join("\n"))}">${M.some(m=>m.tipo==="aggiunta")?"✏️ riga nuova":"✏️ modificata"}${nv?" · da vedere":""}</span>`}
+function rdaModHtml(R){const M=R.modifiche||[];if(!M.length)return "";const nv=M.filter(m=>!m.vistaIl).length;
+  return `<div class="card rdsez" ${nv?`style="border-left:4px solid var(--warn,#d97706)"`:""}><div class="rowflex"><h3 style="margin:0">✏️ Modifiche del richiedente dopo l'inserimento${nv?` <span class="pill warn">${nv} da vedere</span>`:""}</h3>${R.azioni.includes("vedi_modifiche")?`<button class="btn primary" type="button" data-rdaz="vedi_modifiche">${RDA_AZ.vedi_modifiche}</button>`:""}</div>
+   ${nv&&R.azioni.includes("vedi_modifiche")?`<p class="note">Controlla le modifiche (offerte, disponibilità): finché non premi «Ho visto le modifiche» non si chiede l'autorizzazione.</p>`:""}
+   <table class="simple"><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Riga o campo</th><th>Dettaglio</th><th>Presa visione</th></tr>
+   ${M.slice().reverse().map(m=>`<tr><td class="note" style="white-space:nowrap">${esc(itDateTime(m.ts))}</td><td>${esc(m.utente)}</td><td>${esc(RDM_TIPI[m.tipo]||m.tipo)}</td><td>${esc(m.oggetto)}</td><td class="note">${esc(m.dettaglio)}</td>
+     <td>${m.vistaIl?`<span class="note">${esc(m.vistaDa)} ${esc(itDateTime(m.vistaIl))}</span>`:`<span class="pill warn">da vedere</span>`}</td></tr>`).join("")}</table></div>`}
 function rdaOfferteHtml(R,of){
   const righe=R.righe.filter(x=>x.qta-(x.qtaDisp||0)>0),F=R.fornitori;
   const prezzo=(x,fid)=>(x.offerte.find(o=>o.fornitoreId===fid)||{}).prezzo;
@@ -6168,7 +6180,7 @@ function rdaBodyOfferte(){const R=S.rdaDett,off=[],sc={};
   R.righe.forEach(x=>(x.offerte||[]).forEach(o=>{if(isNaN(o.prezzo))throw new Error("Prezzo non valido nella riga "+x.descrizione);off.push({rigaId:x.id,fornitoreId:o.fornitoreId,prezzo:o.prezzo});if(o.scelta)sc[x.id]=o.fornitoreId}));
   return {fornitori:R.fornitori.map(f=>({fornitoreId:f.fornitoreId,consegna:f.consegna,note:f.note})),offerte:off,scelte:sc}}
 function rdaBodySalva(){const R=S.rdaDett;return {id:R.id,oggetto:R.oggetto,cantiereId:R.cantiereId,dataEsecuzione:R.dataEsecuzione,fornitorePropId:R.fornitorePropId,fornitoreProp:R.fornitoreProp,descrizione:R.descrizione,
-  righe:R.righe.map(x=>({articoloId:x.articoloId||0,descrizione:x.descrizione,um:x.um,qta:String(x.qta).replace(",","."),note:x.note}))}}
+  righe:R.righe.map(x=>({id:x.id||0,articoloId:x.articoloId||0,descrizione:x.descrizione,um:x.um,qta:String(x.qta).replace(",","."),note:x.note}))}}
 function rdaChiediNota(az){
   return new Promise(res=>{let d=$("rdNotaDlg");if(!d){d=document.createElement("dialog");d.id="rdNotaDlg";d.className="dlg";document.body.appendChild(d)}
     const obb=!!RDA_NOTA[az];
@@ -6185,12 +6197,14 @@ $("rdaBox").addEventListener("click",async e=>{
     stato:"bozza",parziale:0,dataPronto:"",ritiratoIl:"",noteMagazzino:"",righe:[{articoloId:0,descrizione:"",um:"",qta:"",note:""}],fornitori:[],eventi:[],messaggi:[],allegati:[],azioni:["salva","inserisci"],prezzi:false};renderRdaDett();scrollTo(0,0);return}
   if(b.id==="rdXls"){rdaXls();return}
   if(!R)return;
-  if(b.id==="rdBack"){if(S.rdaDirty&&!(await ask("Ci sono modifiche non salvate: uscire comunque?","Esci")))return;S.rdaDett=null;history.replaceState(null,"","#rda");rdaApri();return}
+  if(b.id==="rdBack"){if(S.rdaDirty&&!(await ask("Ci sono modifiche non salvate: uscire comunque?","Esci")))return;S.rdaMod=0;S.rdaDett=null;history.replaceState(null,"","#rda");rdaApri();return}
   if(b.id==="rdRic"){rdaApriDett(R.id);return}
   if(b.id==="rdAddR"){rdaLeggi();R.righe.push({articoloId:0,descrizione:"",um:"",qta:"",note:""});renderRdaDett();return}
   if(b.dataset.rdtrova!==undefined){rdaLeggi();artTrova(+b.dataset.rdtrova);return}
   if(b.dataset.rrdel!==undefined){rdaLeggi();R.righe.splice(+b.dataset.rrdel,1);if(!R.righe.length)R.righe.push({articoloId:0,descrizione:"",um:"",qta:"",note:""});renderRdaDett();return}
-  if(b.dataset.rdsave){rdaLeggi();try{const r=await api("rda_salva",rdaBodySalva());toast("Bozza salvata");await rdaApriDett(r.id);S.rd=await api("rda_dati")}catch(err){toast(err.message,8000)}return}
+  if(b.id==="rdModOn"){S.rdaMod=R.id;renderRdaDett();return}
+  if(b.id==="rdModOff"){if(S.rdaDirty&&!(await ask("Lasciare le modifiche senza salvarle?","Lascia")))return;S.rdaMod=0;rdaApriDett(R.id);return}
+  if(b.dataset.rdsave){rdaLeggi();const dopo=S.rdaMod===R.id;if(dopo&&!(await ask("Salvare le modifiche? Chi lavora la richiesta viene avvisato.","Salva")))return;try{const r=await api("rda_salva",rdaBodySalva());S.rdaMod=0;toast(dopo?"Modifiche salvate: l'ufficio è stato avvisato":"Bozza salvata");await rdaApriDett(r.id);S.rd=await api("rda_dati")}catch(err){toast(err.message,8000)}return}
   if(b.id==="rdTutto"){rdaLeggi();R.righe.forEach(x=>x.qtaDisp=x.qta);renderRdaDett();return}
   if(b.id==="rdGiac"){rdaLeggi();R.righe.forEach(x=>x.qtaDisp=x.giacenzaCentrale==null?0:Math.max(0,Math.min(x.qta,x.giacenzaCentrale)));renderRdaDett();toast("Proposta dalla giacenza del magazzino centrale: controlla e verifica");return}
   if(b.id==="rdGenOF"){S.md=S.md||{F:{stato:"aperti"},ed:null};S.md.apri={proposta:{tipo:"OF",rdaId:R.id}};showView(mdVista());return}
@@ -6208,7 +6222,7 @@ $("rdaBox").addEventListener("click",async e=>{
       if(az==="inserisci"){const r=await api("rda_salva",rdaBodySalva());if(!R.id){R.id=r.id}}
       if(az==="verifica")await api("rda_magazzino_salva",{id:R.id,righe:R.righe.map(x=>({id:x.id,qtaDisp:x.qtaDisp})),dataPronto:R.dataPronto,noteMagazzino:R.noteMagazzino});
     }catch(err){toast(err.message,8000);return}
-    const nota=await rdaChiediNota(az);if(nota===null){if(az==="inserisci"||az==="verifica")rdaApriDett(R.id);return}
+    const nota=az==="vedi_modifiche"?"":await rdaChiediNota(az);if(nota===null){if(az==="inserisci"||az==="verifica")rdaApriDett(R.id);return}
     const body={id:R.id,azione:az,nota};
     if(az==="verifica")Object.assign(body,{righe:R.righe.map(x=>({id:x.id,qtaDisp:x.qtaDisp})),dataPronto:R.dataPronto,noteMagazzino:R.noteMagazzino});
     if(az==="invia_autorizzazione"&&document.querySelector(".rdoff [data-rdp]")){try{Object.assign(body,rdaBodyOfferte())}catch(err){toast(err.message);return}}

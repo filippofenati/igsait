@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.18.0";
+const VERSIONE = "1.19.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -1766,8 +1766,10 @@ async function rdaVista(id) {
     const R = D.rda;
     vista(`<div class="card">${indietro(() => rdaVista(), "◀ Richieste")}<h1>RdA ${esc(R.numero)}</h1><p><span class="pill">${esc(D.stati[R.stato] || R.stato)}</span></p><p><b>${esc(R.oggetto)}</b>${R.dataEsecuzione ? `<br><span class="nota">per il ${esc(solData(R.dataEsecuzione))}</span>` : ""}</p>
       ${R.righe.map(x => `<div class="riga"><span>${esc(x.descrizione)}${x.articolo ? `<br><span class="nota">${esc(x.articolo)}</span>` : ""}</span><b>${esc(String(x.qta).replace(".", ","))} ${esc(x.um || "")}</b></div>`).join("")}
+      ${R.modificaDopo ? `<button class="big chiaro" id="rdM">✏️ Modifica la richiesta</button><p class="nota">Puoi modificarla finché l'ufficio acquisti non chiede l'autorizzazione: l'ufficio viene avvisato di ogni modifica.</p>` : ""}
+      ${(R.modifiche || []).length ? `<h3>Modifiche</h3>${R.modifiche.map(m => `<p class="nota">${esc(solData(String(m.ts).slice(0, 10)))} · <b>${esc({ aggiunta: "Riga aggiunta", modificata: "Riga modificata", tolta: "Riga tolta", testata: "Cambiato" }[m.tipo] || m.tipo)}:</b> ${esc(m.oggetto)}${m.dettaglio ? " (" + esc(m.dettaglio) + ")" : ""} · ${m.vista ? "vista dall'ufficio" : "<b>non ancora vista</b>"}</p>`).join("")}` : ""}
       ${(R.messaggi || []).length ? `<h3>Messaggi</h3>${R.messaggi.map(m => `<p><b>${esc(m.utente || "")}</b> ${esc(m.testo || "")}</p>`).join("")}` : ""}</div>`);
-    legaIndietro(() => rdaVista()); return;
+    legaIndietro(() => rdaVista()); if ($("rdM")) $("rdM").onclick = () => rdaForm(JSON.parse(JSON.stringify(R))); return;
   }
   vista(`<div class="card">${indietro()}<h1>🛒 Richieste d'acquisto</h1>
     <button class="big" id="rdN">+ Nuova richiesta</button>
@@ -1778,18 +1780,19 @@ async function rdaVista(id) {
 function rdaForm(R) {
   const D = S.rdaD, oggi = D.cantieri.filter(k => k.oggi);
   S.rdaF = R || S.rdaF && !S.rdaF.id && S.rdaF._nuova ? (R || S.rdaF) : { id: 0, _nuova: 1, oggetto: "", cantiereId: (oggi[0] || {}).id || 0, dataEsecuzione: oggiIso(), descrizione: "", righe: [] };
-  const F = S.rdaF, opt = k => `<option value="${k.id}" ${k.id === F.cantiereId ? "selected" : ""}>${k.oggi ? "⭐ " : ""}${esc(k.nome)}</option>`;
+  const F = S.rdaF, dopo = !!F.modificaDopo, opt = k => `<option value="${k.id}" ${k.id === F.cantiereId ? "selected" : ""}>${k.oggi ? "⭐ " : ""}${esc(k.nome)}</option>`;
   vista(`<div class="card">${indietro(() => rdaVista(), "◀ Richieste")}<h1>${F.id ? "RdA " + esc(F.numero) : "Nuova richiesta d'acquisto"}</h1>
-    <label>Cantiere</label><select id="rfK"><option value="0">—</option>${oggi.map(opt).join("")}${D.cantieri.filter(k => !k.oggi).map(opt).join("")}</select>
+    <label>Cantiere</label><select id="rfK" ${dopo ? "disabled" : ""}><option value="0">—</option>${oggi.map(opt).join("")}${D.cantieri.filter(k => !k.oggi).map(opt).join("")}</select>
     <label>Cosa serve (in breve)</label><input id="rfO" value="${esc(F.oggetto)}" maxlength="200" placeholder="es. materiale per ripristino barriera">
     <label>Serve entro il</label><input id="rfD" type="date" value="${esc(F.dataEsecuzione || "")}">
     <h3>Articoli</h3>
     ${F.righe.map((x, i) => `<div class="riga" style="flex-wrap:wrap;gap:6px"><span style="flex:1 1 100%">${esc(x.descrizione)}${x.articoloId ? "" : ` <span class="pill">da creare</span>`}</span>
       <input data-rq="${i}" inputmode="decimal" value="${esc(String(x.qta ?? "").replace(".", ","))}" style="width:90px"> <span>${esc(x.um || "")}</span>
-      <button class="btn chiaro piccolo" data-rc="${i}">Cambia</button><button class="btn chiaro piccolo" data-rx="${i}">✕</button></div>`).join("") || `<p class="nota">Nessun articolo: aggiungilo con il pulsante sotto.</p>`}
+      ${x.bloccata ? `<span class="nota" style="flex:1 1 100%">Una parte è già pronta in magazzino: la quantità non scende sotto e la riga non si toglie.</span>` : `<button class="btn chiaro piccolo" data-rc="${i}">Cambia</button><button class="btn chiaro piccolo" data-rx="${i}">✕</button>`}</div>`).join("") || `<p class="nota">Nessun articolo: aggiungilo con il pulsante sotto.</p>`}
     <button class="big chiaro" id="rfA">+ Aggiungi articolo</button>
     <label>Note per l'ufficio acquisti</label><textarea id="rfN" rows="3">${esc(F.descrizione || "")}</textarea>
-    <button class="btn" id="rfI" style="margin-top:12px">📨 Invia agli acquisti</button><button class="btn chiaro" id="rfS" style="margin-top:8px">Salva come bozza</button></div>`);
+    ${dopo ? `<button class="btn" id="rfS" style="margin-top:12px">💾 Salva le modifiche</button><p class="nota">L'ufficio viene avvisato e vede riga per riga cosa hai cambiato.</p>`
+      : `<button class="btn" id="rfI" style="margin-top:12px">📨 Invia agli acquisti</button><button class="btn chiaro" id="rfS" style="margin-top:8px">Salva come bozza</button>`}</div>`);
   const leggi = () => { F.cantiereId = +$("rfK").value; F.oggetto = $("rfO").value.trim(); F.dataEsecuzione = $("rfD").value; F.descrizione = $("rfN").value; document.querySelectorAll("[data-rq]").forEach(q => F.righe[+q.dataset.rq].qta = q.value.replace(",", ".")) };
   legaIndietro(() => rdaVista());
   $("rfA").onclick = () => { leggi(); rdaTrova(-1) };
@@ -1797,12 +1800,13 @@ function rdaForm(R) {
   document.querySelectorAll("[data-rx]").forEach(b => b.onclick = () => { leggi(); F.righe.splice(+b.dataset.rx, 1); rdaForm(F) });
   const salva = async invia => {
     leggi(); if (!F.oggetto) return alert("Scrivi in breve cosa serve."); if (invia && !F.righe.length) return alert("Aggiungi almeno un articolo."); if (invia && !F.dataEsecuzione) return alert("Indica entro quando serve.");
-    if (invia && !confirm("Inviare la richiesta all'ufficio acquisti? Dopo non si modifica più.")) return;
+    if (invia && !confirm("Inviare la richiesta all'ufficio acquisti? Potrai modificarla finché l'ufficio non chiede l'autorizzazione.")) return;
+    if (dopo && !confirm("Salvare le modifiche? L'ufficio viene avvisato.")) return;
     try { const r = await api("app_rda_salva", { body: { id: F.id, oggetto: F.oggetto, cantiereId: F.cantiereId, dataEsecuzione: F.dataEsecuzione, descrizione: F.descrizione, invia: invia ? 1 : 0,
-      righe: F.righe.map(x => ({ articoloId: x.articoloId || 0, descrizione: x.descrizione, um: x.um || "", qta: String(x.qta || "").replace(",", "."), note: x.note || "" })) } });
-      S.rdaF = null; alert(invia ? "Richiesta inviata agli acquisti." : "Bozza salvata."); rdaVista(invia ? 0 : r.id) } catch (e) { alert(e.message) }
+      righe: F.righe.map(x => ({ id: x.id || 0, articoloId: x.articoloId || 0, descrizione: x.descrizione, um: x.um || "", qta: String(x.qta || "").replace(",", "."), note: x.note || "" })) } });
+      S.rdaF = null; alert(invia ? "Richiesta inviata agli acquisti." : dopo ? "Modifiche salvate: l'ufficio è stato avvisato." : "Bozza salvata."); rdaVista(invia ? 0 : r.id) } catch (e) { alert(e.message) }
   };
-  $("rfI").onclick = () => salva(true); $("rfS").onclick = () => salva(false);
+  if ($("rfI")) $("rfI").onclick = () => salva(true); $("rfS").onclick = () => salva(false);
 }
 function rdaTrova(i) {
   const F = S.rdaF; S.tr = S.tr && S.tr.i === i ? S.tr : { i, testo: i >= 0 ? F.righe[i].descrizione : "", ris: null, ia: null, risposte: [], foto: null };
