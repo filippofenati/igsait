@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v254 — 08/12/2026 — Persone della visita dall'anagrafica (schema 163)
+
+- lib/visite.php: `vs_persone_tabella` (`vs_persone`); `vs_salva` separa le persone della squadra (assenti) da quelle aggiunte (presenti, fuori dalla squadra o visita libera, controllate sull'azienda) e le riscrive in `vs_persone`; `vs_scheda` le aggiunge alle persone con `aggiunta`; `vs_app_dati` restituisce `dipendenti`.
+- assets/app.js: select `vsPeAdd` nella scheda della visita. app/app.js 1.22.0: `vsPersonaScegli` (persone e preposto), pulsanti `vpadd`, `vppsc`, `vppx`, `data-vpx`; sw `igsa-app-24`.
+
 ### v253 — 08/12/2026 — Documenti dei tipologici, scheda portale nell'app
 
 - lib/ageinfo.php:

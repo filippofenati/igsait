@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.22.0 | v254 | 08/12/2026 | Visite in cantiere: persone presenti scelte dall'anagrafica (anche più di una, con ✕ per toglierle), preposto della visita senza programmazione dall'anagrafica; testo solo per chi non è in anagrafica |
 | 1.21.0 | v253 | 08/12/2026 | Squadra: «🛣️ Dal portale Autostrade» con i dati del portale sul tratto (barriere con tipologico, classe, materiale, norma, produttore; opere, interferenze, SIV…) e i documenti dei tipologici delle barriere (scheda, manuale di installazione, disegno) salvati sul telefono quando si aprono; lettura e rilettura dal portale |
 | 1.20.0 | v243 | 08/12/2026 | Richieste d'acquisto: avanzamento delle proprie richieste (stato a colori nell'elenco, «a che punto è», tappe con data e persona, quantità pronte in magazzino e da acquistare, storico con le note) |
 | 1.19.0 | v242 | 08/12/2026 | Richieste d'acquisto: «✏️ Modifica la richiesta» finché l'ufficio acquisti non chiede l'autorizzazione (l'ufficio viene avvisato), elenco delle modifiche con «vista / non ancora vista» |

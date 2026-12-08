@@ -57,6 +57,12 @@ const VS_VOCI_BASE = [
 ];
 
 /** v235: tabelle delle visite, voci di base, azioni correttive e allegati delle visite, menu. */
+/** v254: persone presenti alla visita scelte dall'anagrafica, oltre alla squadra programmata (o in una visita senza programmazione). */
+function vs_persone_tabella(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS vs_persone (visita_id INT NOT NULL, dipendente_id INT NOT NULL, PRIMARY KEY (visita_id, dipendente_id),
+        CONSTRAINT fk_vsp_vis FOREIGN KEY (visita_id) REFERENCES vs_visite(id) ON DELETE CASCADE, CONSTRAINT fk_vsp_dip FOREIGN KEY (dipendente_id) REFERENCES dipendenti(id) ON DELETE CASCADE) $T");
+}
 function vs_tabelle(PDO $pdo, string $T): void
 {
     $chi = "creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT ''";
@@ -171,6 +177,8 @@ function vs_scheda(int $az, int $id): array
     $v['fotoGen'] = array_map('intval', db()->query("SELECT id FROM allegati WHERE tipo = 'vs_visita' AND ref_id = $id ORDER BY ordine, id")->fetchAll(PDO::FETCH_COLUMN));
     $v['persone'] = $v['squadraId'] ? array_map(fn($m) => ['id' => (int)$m['dipendente_id'], 'nome' => $m['nome'], 'presente' => in_array((int)$m['dipendente_id'], $v['assenti'], true) ? 0 : 1],
         db()->query("SELECT m.dipendente_id, CONCAT(d.cognome, ' ', d.nome) nome FROM str_prog_membri m JOIN dipendenti d ON d.id = m.dipendente_id WHERE m.squadra_id = {$v['squadraId']} ORDER BY m.ordine, m.id")->fetchAll()) : [];
+    if (tabella_esiste('vs_persone')) foreach (db()->query("SELECT p.dipendente_id, CONCAT(d.cognome, ' ', d.nome) nome FROM vs_persone p JOIN dipendenti d ON d.id = p.dipendente_id WHERE p.visita_id = $id ORDER BY d.cognome, d.nome") as $x)
+        $v['persone'][] = ['id' => (int)$x['dipendente_id'], 'nome' => $x['nome'], 'presente' => 1, 'aggiunta' => 1];   // v254: persone aggiunte dall'anagrafica
     $v['azioni'] = vs_azioni($az, "r.visita_id = $id");
     $v['firme'] = db()->query("SELECT id, nome FROM allegati WHERE tipo = 'vs_firma' AND ref_id = $id ORDER BY ordine")->fetchAll();
     return $v;
@@ -250,7 +258,10 @@ function vs_salva(int $az, array $in, array $FILES, string $chi, string $fonte, 
     [$isp, $ispT, $ispN] = $dipIsp ? [(int)$dipIsp['id'], '', trim($dipIsp['cognome'] . ' ' . $dipIsp['nome'])] : $persona($in['ispettoreId'] ?? null, $in['ispettore'] ?? '', 'Ispettore');
     if ($ispN === '') errore('Indica chi fa la visita (ispettore).');
     [$pp, $ppT, $ppN] = $persona($in['prepostoId'] ?? null, $in['preposto'] ?? '', 'Preposto');
-    $assenti = []; foreach ((array)($in['persone'] ?? []) as $p) { $i = (int)($p['id'] ?? 0); if ($i && in_array($i, $membri, true) && empty($p['presente'])) $assenti[] = $i; }
+    $assenti = []; $altre = [];   // v254: le persone fuori dalla squadra (o di una visita libera) si scelgono dall'anagrafica
+    foreach ((array)($in['persone'] ?? []) as $p) { $i = (int)($p['id'] ?? 0); if (!$i) continue;
+        if (in_array($i, $membri, true)) { if (empty($p['presente'])) $assenti[] = $i; }
+        elseif (!empty($p['presente']) && !in_array($i, $altre, true)) { if (!db()->query("SELECT 1 FROM dipendenti WHERE id = $i AND azienda_id = $az")->fetchColumn()) errore('Persona non trovata.'); $altre[] = $i; } }
     $sosp = !empty($in['sospensione']) ? 1 : 0;
     // righe: voci dell'azienda (anche disattivate, se la visita le aveva già), mezzi dell'azienda
     $VOCI = []; foreach ($pdo->query("SELECT * FROM vs_voci WHERE azienda_id = $az") as $v) $VOCI[(int)$v['id']] = $v;
@@ -287,6 +298,7 @@ function vs_salva(int $az, array $in, array $FILES, string $chi, string $fonte, 
         $id = (int)$pdo->lastInsertId();
     }
     $rif = "VS $anno/$num";
+    $pdo->exec("DELETE FROM vs_persone WHERE visita_id = $id"); $ip = $pdo->prepare('INSERT INTO vs_persone (visita_id, dipendente_id) VALUES (?, ?)'); foreach ($altre as $i) $ip->execute([$id, $i]);
     // righe aggiornate sul posto (foto e azioni restano legate); tolte quelle non più presenti
     $E = []; foreach ($pdo->query("SELECT * FROM vs_righe WHERE visita_id = $id") as $x) $E[($x['mezzo_id'] ? "m{$x['mezzo_id']}_" : 'v') . $x['voce_id']] = $x;
     $IDR = [];
@@ -553,5 +565,6 @@ function vs_app_dati(array $d, string $data): array
     return ['il' => gmdate('c'), 'data' => $data, 'cfg' => vs_cfg($az), 'voci' => array_values(array_map(fn($v) => array_intersect_key($v, array_flip(['id', 'ambito', 'gruppo', 'testo', 'guida', 'gravita', 'auto'])), vs_voci($az, false))),
         'squadre' => vs_squadre($az, $data), 'ispettore' => trim($d['cognome'] . ' ' . $d['nome']),
         'mezzi' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => trim($m['t'] . ' · ' . mb_substr((string)$m['descrizione'], 0, 40), ' ·')], db()->query("SELECT id, COALESCE(NULLIF(targa, ''), codice) t, descrizione FROM mezzi WHERE azienda_id = $az AND COALESCE(stato, '') <> 'non_in_forza' ORDER BY t")->fetchAll()),
+        'dipendenti' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['n']], db()->query("SELECT id, CONCAT(cognome, ' ', nome) n FROM dipendenti WHERE azienda_id = $az AND stato IN ('in_forza','assunzione_programmata') ORDER BY cognome, nome")->fetchAll()),   // v254: persone dall'anagrafica
         'recenti' => array_map(fn($v) => array_intersect_key($v, array_flip(['id', 'rif', 'data', 'ora', 'luogo', 'preposto', 'esito', 'nNc', 'squadraId'])), vs_elenco($az, 'v.ispettore_id = ?', [(int)$d['id']], 15))];
 }

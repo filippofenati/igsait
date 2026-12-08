@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v254 — 08/12/2026 — Visita in cantiere: persone dall'anagrafica, anche più di una (app 1.22.0)
+
+- **App, Visite in cantiere → Dati della visita**:
+  - «➕ Aggiungi persone dall'anagrafica»: si cerca per cognome o nome e si toccano le persone presenti, anche più di una di seguito; ognuna si può togliere con ✕ o segnare assente come quelle della squadra.
+  - Nella visita senza programmazione il preposto si sceglie dall'anagrafica («🔍 Scegli il preposto»); il nome scritto resta solo per chi non è in anagrafica.
+  - Il campo di testo resta solo per le persone non in anagrafica (altre imprese, committente).
+- **Gestionale, scheda della visita**: «+ aggiungi una persona dall'anagrafica» con lo stesso funzionamento.
+- Le persone aggiunte si salvano con il loro riferimento all'anagrafica (non come testo) e compaiono nella scheda e nella stampa del verbale con quelle della squadra.
+
 ## v253 — 08/12/2026 — Documenti delle barriere dal portale e scheda «Portale» nell'app (app 1.21.0)
 
 - **Perché nella v252 non c'erano i PDF.**

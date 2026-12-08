@@ -7657,7 +7657,8 @@ function vsForm(){const E=S.vs.ed,D=S.vs.dati,sq=E.sq,H=(sq&&sq.suggerimenti)||{
       :`<label style="grid-column:span 2">Cantiere (se c'è)<select name="cantiereId"><option value="0">—</option>${(D.cantieri||[]).map(k=>`<option value="${k.id}" ${E.cantiereId===k.id?"selected":""}>${esc(k.codice+" · "+k.descrizione)}</option>`).join("")}</select></label>`}
     <label style="grid-column:span 2">Luogo preciso (km, carreggiata, piazzola…)<input name="luogo" value="${esc(E.luogo)}" maxlength="200"></label>
     <label>Preposto<select name="prepostoId"><option value="0">non in anagrafica…</option>${D.dipendenti.map(d=>`<option value="${d.id}" ${E.prepostoId===d.id?"selected":""}>${esc(d.nome)}</option>`).join("")}</select>${E.prepostoId?"":`<input name="preposto" value="${esc(E.preposto)}" placeholder="nome e cognome">`}</label>
-    ${E.persone.length?`<div style="grid-column:span 3"><span class="note">Persone della squadra (togli la spunta a chi non c'è)</span><div style="display:flex;flex-wrap:wrap;gap:4px 14px">${E.persone.map(p=>`<label class="chk" style="flex-direction:row;margin:0"><input type="checkbox" data-vsp="${p.id}" ${p.presente?"checked":""}> ${esc(p.nome)}</label>`).join("")}</div></div>`:""}
+    <div style="grid-column:span 4"><select id="vsPeAdd"><option value="">+ aggiungi una persona dall'anagrafica…</option>${D.dipendenti.filter(d=>!E.persone.some(p=>p.id===d.id)).map(d=>`<option value="${d.id}">${esc(d.nome)}</option>`).join("")}</select></div>
+    ${E.persone.length?`<div style="grid-column:span 3"><span class="note">Persone presenti (togli la spunta a chi non c'è)</span><div style="display:flex;flex-wrap:wrap;gap:4px 14px">${E.persone.map(p=>`<label class="chk" style="flex-direction:row;margin:0"><input type="checkbox" data-vsp="${p.id}" ${p.presente?"checked":""}> ${esc(p.nome)}</label>`).join("")}</div></div>`:""}
     <label style="grid-column:span ${E.persone.length?4:3}">Altre persone presenti (altre imprese, committente…)<input name="altriPresenti" value="${esc(E.altriPresenti)}" maxlength="400"></label></form>
   ${gruppi.map(g=>`<div class="card" style="margin:10px 0;padding:8px 12px"><div class="rowflex"><h3 style="margin:0">${esc(g.n)}</h3><button class="btn small" type="button" data-vstutti="${esc(g.n)}">Tutto ${esc(D.cfg.esiti.c[1])}</button></div>
     ${g.v.map(v=>vsRigaHtml("v"+v.id,v,v.auto&&v.auto!=="mezzo"?H[v.auto]:null)).join("")}</div>`).join("")}
@@ -7738,6 +7739,7 @@ async function vsClick(e){const b=e.target.closest("button,a,[data-vsaz],[data-v
 async function vsApriDati(){try{S.vs.dati=await api("vs_dati")}catch(err){strErr(err);return}vsRender()}
 function vsChange(e){const t=e.target,E=S.vs.ed;
   if(t.dataset.vsf!==undefined){const k=t.closest("[data-vsk]").dataset.vsk;E.files[k]=[...(E.files[k]||[]),...t.files];vsRidisegna();return}
+  if(t.id==="vsPeAdd"&&t.value){vsLeggi();const d=S.vs.dati.dipendenti.find(x=>x.id===+t.value);if(d)E.persone.push({id:d.id,nome:d.nome,presente:1,aggiunta:1});vsRidisegna();return}
   if(t.id==="vsMzAdd"&&t.value){vsLeggi();const m=S.vs.dati.mezzi.find(x=>x.id===+t.value);if(m)E.mezzi.push({id:m.id,nome:m.nome,avvisi:[]});vsRidisegna();return}
   if(t.name==="ispettoreId"||t.name==="prepostoId"){vsRidisegna();return}}
 function vsInput(){}

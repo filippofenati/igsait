@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.21.0";
+const VERSIONE = "1.22.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -1316,14 +1316,31 @@ function vsDatiVista() {
   vista(`<div class="card">${indietro(vsHub)}<h1>Dati della visita</h1>
     <label>Tipo di visita</label><select id="vt">${Object.entries(D.cfg.tipiVisita).map(([k, v]) => `<option value="${k}" ${F.tipo === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
     <label>Luogo preciso (km, carreggiata, piazzola…)</label><input id="vl" value="${esc(F.luogo)}" maxlength="200">
-    ${F.sq ? `<h3>Preposto</h3><p><b>${esc(F.sq.preposto ? F.sq.preposto.nome : "non indicato nella programmazione")}</b></p>` : `<label>Preposto (nome e cognome)</label><input id="vpp" value="${esc(F.preposto)}" maxlength="120">`}
-    ${F.persone.length ? `<h3>Chi c'è in cantiere?</h3><p class="nota">Tocca chi non c'è.</p>${F.persone.map(p => `<button class="scelta ${p.presente ? "sel" : ""}" data-vpe="${p.id}">${p.presente ? "✔" : "✕ <s>"} ${esc(p.nome)}${p.presente ? "" : "</s> <span class='ko'>assente</span>"}</button>`).join("")}` : ""}
-    <label>Altre persone presenti (altre imprese, committente…)</label><input id="va" value="${esc(F.altri)}" maxlength="400">
+    ${F.sq ? `<h3>Preposto</h3><p><b>${esc(F.sq.preposto ? F.sq.preposto.nome : "non indicato nella programmazione")}</b></p>` : `<h3>Preposto</h3>${F.prepostoId ? `<button class="scelta sel" id="vppx"><b>👷 ${esc(((D.dipendenti || []).find(x => x.id === F.prepostoId) || {}).nome || "")}</b><span class="nota">${esc(t("tocca per cambiarlo"))}</span></button>` : `<button class="btn chiaro" id="vppsc">🔍 ${esc(t("Scegli il preposto dall'anagrafica"))}</button><label>${esc(t("oppure scrivi nome e cognome (se non è in anagrafica)"))}</label><input id="vpp" value="${esc(F.preposto)}" maxlength="120">`}`}
+    <h3>Chi c'è in cantiere?</h3>${F.persone.length ? `<p class="nota">Tocca chi non c'è.</p>${F.persone.map(p => `<div style="display:flex;gap:6px;align-items:stretch"><button class="scelta ${p.presente ? "sel" : ""}" style="flex:1 1 auto;min-width:0;width:auto" data-vpe="${p.id}">${p.presente ? "✔" : "✕ <s>"} ${esc(p.nome)}${p.presente ? "" : "</s> <span class='ko'>assente</span>"}</button>${p.aggiunta ? `<button class="btn chiaro piccolo" style="flex:0 0 auto;width:auto;margin:6px 0;padding:0 14px" data-vpx="${p.id}" title="togli">✕</button>` : ""}</div>`).join("")}` : `<p class="nota">${esc(t("Nessuna persona: aggiungile dall'anagrafica."))}</p>`}
+    <button class="btn chiaro" id="vpadd">➕ ${esc(t("Aggiungi persone dall'anagrafica"))}</button>
+    <label>Altre persone presenti non in anagrafica (altre imprese, committente…)</label><input id="va" value="${esc(F.altri)}" maxlength="400">
     <button class="big" id="ok">Fatto ✔</button></div>`);
   const leggi = () => { F.tipo = $("vt").value; F.luogo = $("vl").value.trim(); F.altri = $("va").value.trim(); if ($("vpp")) F.preposto = $("vpp").value.trim(); vsBozzaSalva() };
   legaIndietro(() => { leggi(); vsHub() });
   document.querySelectorAll("[data-vpe]").forEach(b => b.onclick = () => { leggi(); const p = F.persone.find(x => x.id === +b.dataset.vpe); p.presente = p.presente ? 0 : 1; vsDatiVista() });
+  document.querySelectorAll("[data-vpx]").forEach(b => b.onclick = async () => { leggi(); F.persone = F.persone.filter(x => x.id !== +b.dataset.vpx); await vsBozzaSalva(); vsDatiVista() });
+  $("vpadd").onclick = () => { leggi(); vsPersonaScegli(false) };
+  if ($("vppsc")) $("vppsc").onclick = () => { leggi(); vsPersonaScegli(true) };
+  if ($("vppx")) $("vppx").onclick = async () => { leggi(); F.prepostoId = 0; await vsBozzaSalva(); vsDatiVista() };
   $("ok").onclick = () => { leggi(); vsHub() };
+}
+/* v1.22.0: persone della visita (e preposto della visita libera) dall'anagrafica, anche più di una */
+function vsPersonaScegli(preposto) {
+  const F = S.vsF, D = S.vsD, L = (D.dipendenti || []).filter(d => preposto || !F.persone.some(p => p.id === d.id)); let n = 0;
+  vista(`<div class="card">${indietro(vsDatiVista)}<h1>${esc(t(preposto ? "Scegli il preposto" : "Aggiungi persone"))}</h1><p class="nota">${esc(t(preposto ? "Cerca per cognome o nome." : "Cerca per cognome o nome e tocca le persone presenti: puoi aggiungerne più di una."))}</p>
+    <p id="pagg" class="ok"></p><input id="pq" placeholder="${esc(t("cognome o nome"))}" autocomplete="off"><div id="pl"></div>${preposto ? "" : `<button class="big" id="pfatto">Fatto ✔</button>`}</div>`);
+  legaIndietro(vsDatiVista);
+  const dis = () => { const q = $("pq").value.toLowerCase().trim(); $("pl").innerHTML = L.filter(d => q.length >= 2 && d.nome.toLowerCase().includes(q) && (preposto || !F.persone.some(p => p.id === d.id))).slice(0, 30).map(d => `<button class="scelta" data-pp="${d.id}"><b>${esc(d.nome)}</b></button>`).join("") || `<p class="nota">${esc(t("Scrivi almeno 2 lettere."))}</p>`;
+    document.querySelectorAll("[data-pp]").forEach(b => b.onclick = async () => { const d = L.find(x => x.id === +b.dataset.pp);
+      if (preposto) { F.prepostoId = d.id; F.preposto = ""; if (!F.persone.some(p => p.id === d.id)) F.persone.push({ id: d.id, nome: d.nome, presente: 1, aggiunta: 1 }); await vsBozzaSalva(); return vsDatiVista() }
+      F.persone.push({ id: d.id, nome: d.nome, presente: 1, aggiunta: 1 }); n++; await vsBozzaSalva(); $("pagg").innerHTML = `✔ ${esc(t("Aggiunti"))}: ${F.persone.filter(p => p.aggiunta).map(p => esc(p.nome)).join(", ")}`; $("pq").value = ""; $("pq").focus(); dis() }) };
+  $("pq").oninput = dis; dis(); $("pq").focus(); if ($("pfatto")) $("pfatto").onclick = vsDatiVista;
 }
 function vsMezzoAggiungi() {
   const F = S.vsF, D = S.vsD, L = D.mezzi.filter(m => !F.mezzi.some(x => x.id === m.id));

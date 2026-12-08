@@ -1,5 +1,5 @@
 /* IGSA app: copia locale dei file dell'app, per aprirla anche senza rete. I dati (timbrature, squadra, documenti) li tiene l'app nel telefono. */
-const CACHE = "igsa-app-23";
+const CACHE = "igsa-app-24";
 const FILE = ["./", "index.html", "app.js?v=22", "jsqr.js", "app.css?v=9", "config.js", "manifest.json", "icona-192.png", "icona-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
