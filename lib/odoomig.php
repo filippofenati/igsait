@@ -10,7 +10,16 @@
  */
 if (!defined('PREVISTO')) exit;
 
-const OM_TIPI = ['conto' => 'Piano dei conti', 'iva' => 'Codici IVA', 'registro' => 'Registri IVA', 'pagamento' => 'Pagamenti'];
+const OM_TIPI = ['conto' => 'Piano dei conti', 'iva' => 'Codici IVA', 'registro' => 'Registri IVA', 'pagamento' => 'Pagamenti', 'soggetto' => 'Clienti e fornitori'];
+/** v258 (fase 2): archivi di Project per la migrazione, mandati dall'agente 1.5.1 solo con i campi e le righe che servono (prima nota dal 2026, scadenze tutte). */
+const OM_DAL = '2026-01-01';
+const OM_PRJ = [
+    'teste' => ['min' => '1.5.1', 'campi' => ['ID', 'ID_DOC', 'ESERCIZIO', 'NUMMOV', 'DATAREG', 'DATACOMP', 'DATACOMIVA', 'DATARIF', 'NUMRIF', 'TIPODOC', 'PROTOCOLLO', 'DESCRIZION', 'CAUSALE', 'TIPOCAU',
+        'CODREGIVA', 'CODPAG', 'CODICECF', 'IMPORTOLIT', 'IMPONIBILE', 'TOTIVA', 'TOTINDED', 'PROVVISOR', 'CANTIERE', 'ID_FE', 'CODVALUTA'], 'filtro' => [['DATAREG', 'da', OM_DAL]]],
+    'righe' => ['min' => '1.5.1', 'campi' => ['ID', 'ID_TESTA', 'NUMRIGA', 'TIPORIGA', 'CODCONTO', 'CODICECF', 'DAREFLAG', 'IMPORTOLIT', 'CODREG', 'PARTANNO', 'PARTNUM', 'IDSCAD', 'CODIVA',
+        'IMPONIBILE', 'SOLOIVA', 'CAUSALE', 'TIPOCAU', 'DATAREG', 'ESREG', 'DATACOMP', 'DATACOMIVA', 'PROVVISOR', 'CANTIERE'], 'filtro' => [['DATAREG', 'da', OM_DAL]]],
+    'scadenze' => ['min' => '1.5.1', 'campi' => ['ID', 'ID_PNOTA', 'ID_RIGAPN', 'CODPAG', 'DATAFATT', 'NUMFATT', 'DATASCAD', 'CODCF', 'TIPO', 'PAGATO', 'GIAPAGATA', 'INSOLUTO', 'IMPEFF', 'IMPTOTFATT',
+        'IMPORTOPAG', 'DATAPAG', 'PARTANNO', 'PARTNUM', 'CODBANCA', 'CANTIERE'], 'filtro' => []]];
 const OM_TIPI_CONTO = ['asset_receivable' => 'Crediti v/clienti (partitario)', 'asset_cash' => 'Banca e cassa', 'asset_current' => 'Attivo circolante', 'asset_non_current' => 'Immobilizzazioni (non correnti)',
     'asset_prepayments' => 'Ratei e risconti attivi', 'asset_fixed' => 'Immobilizzazioni materiali', 'liability_payable' => 'Debiti v/fornitori (partitario)', 'liability_credit_card' => 'Carta di credito',
     'liability_current' => 'Passività correnti', 'liability_non_current' => 'Passività non correnti', 'equity' => 'Patrimonio netto', 'equity_unaffected' => 'Utile dell\'esercizio in corso',
@@ -21,8 +30,15 @@ function om_tabelle(PDO $pdo, string $T): void
 {
     $pdo->exec("CREATE TABLE IF NOT EXISTS odoo_mig_mappa (azienda_id INT NOT NULL, tipo VARCHAR(12) NOT NULL, codice VARCHAR(30) NOT NULL, decisione TEXT NULL, stato VARCHAR(12) NOT NULL DEFAULT 'confermata',
         nota VARCHAR(500) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(120) NOT NULL DEFAULT '', PRIMARY KEY (azienda_id, tipo, codice),
-        CONSTRAINT fk_om_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE CASCADE, CONSTRAINT ck_om_tipo CHECK (tipo IN ('conto', 'iva', 'registro', 'pagamento')),
+        CONSTRAINT fk_om_az FOREIGN KEY (azienda_id) REFERENCES aziende(id) ON DELETE CASCADE, CONSTRAINT ck_om_tipo CHECK (tipo IN ('conto', 'iva', 'registro', 'pagamento', 'soggetto')),
         CONSTRAINT ck_om_stato CHECK (stato IN ('confermata', 'da_decidere'))) $T");
+}
+/** v258 fase 2 (schema 167): clienti e fornitori nelle decisioni; prima nota 2026 e scadenze di Project nella copia (agente 1.5.1). */
+function om_167(PDO $pdo): void
+{
+    if (tabella_esiste('odoo_mig_mappa')) { try { $pdo->exec('ALTER TABLE odoo_mig_mappa DROP CONSTRAINT ck_om_tipo'); } catch (Throwable $e) {}
+        $pdo->exec("ALTER TABLE odoo_mig_mappa ADD CONSTRAINT ck_om_tipo CHECK (tipo IN ('conto', 'iva', 'registro', 'pagamento', 'soggetto'))"); }
+    $pdo->exec("UPDATE prj_sync_tab SET attiva = 1, chiave = 'ID' WHERE tabella IN ('teste', 'righe', 'scadenze')");
 }
 /** Database Odoo della migrazione (di prova): le chiamate di questo file vanno lì. */
 function om_odoo(): array
@@ -187,6 +203,71 @@ function om_pagamenti(int $az): array
     return $O;
 }
 
+/* ---------- clienti e fornitori ---------- */
+/** Saldi di Project (archivio saldi: esercizio, mese 0 = apertura, 1-12, 13 = chiusura; dare/avere per conto e per cliente o fornitore). */
+function om_saldi(): array { static $S = null; return $S ??= om_righe('saldi'); }
+function om_piva_ok(string $p): bool
+{
+    if (!preg_match('/^\d{11}$/', $p)) return false; $s = 0;
+    for ($i = 0; $i < 11; $i++) { $c = (int)$p[$i]; if ($i % 2) { $c *= 2; if ($c > 9) $c -= 9; } $s += $c; }
+    return $s % 10 === 0;
+}
+function om_soggetti(int $az): array
+{
+    $D = om_decisioni($az, 'soggetto'); $U = []; $AP = [];
+    foreach (om_saldi() as $x) { $cf = (string)($x['CLIFOR'] ?? ''); if ($cf === '' || !in_array((string)($x['ESERCIZIO'] ?? ''), ['2025', '2026'], true)) continue; $U[$cf] = 1;
+        if ($x['ESERCIZIO'] === '2026' && (int)$x['MESE'] === 0) $AP[$cf] = ($AP[$cf] ?? 0) + (float)$x['DARER'] - (float)$x['AVERER']; }
+    foreach (om_righe('scadenze') as $x) if (empty($x['PAGATO']) && !empty($x['CODCF'])) $U[(string)$x['CODCF']] = 1;
+    $PAG = []; foreach (om_righe('pagament') as $p) $PAG[(string)$p['CODICE']] = (string)$p['DESCRIZION'];
+    $IB = []; foreach (om_righe('banclist') as $b) if (!empty($b['CODICECF']) && !isset($IB[$b['CODICECF']])) $IB[$b['CODICECF']] = trim(($b['ISO'] ?? 'IT') . ($b['CIN_UE'] ?? '') . ($b['CIN'] ?? '') . ($b['ABICAB'] ?? '') . ($b['CONTOCORR'] ?? ''));
+    $A = []; foreach (om_righe('anagrafe') as $d) if (isset($U[(string)$d['CODICE']])) $A[(string)$d['CODICE']] = $d;
+    $chiave = fn($d) => ($p = preg_replace('/^IT/i', '', preg_replace('/\s+/', '', (string)($d['PARTIVA'] ?? '')))) !== '' ? 'p' . $p : (($c = strtoupper(trim((string)($d['CODFISCALE'] ?? '')))) !== '' ? 'c' . $c : 'k' . $d['CODICE']);
+    $G = []; foreach ($A as $c => $d) $G[$chiave($d)][] = $c;
+    $O = [];
+    foreach ($A as $c => $d) {
+        $iso = strtoupper((string)($d['ISOSTATO'] ?? $d['CODICEISO'] ?? 'IT')) ?: 'IT'; $it = $iso === 'IT';
+        $piva = preg_replace('/^IT/i', '', preg_replace('/\s+/', '', (string)($d['PARTIVA'] ?? ''))); $cfisc = strtoupper(trim((string)($d['CODFISCALE'] ?? '')));
+        $cli = $c[0] === 'C'; $sdi = strtoupper(trim((string)($d['PA_UFFICIO'] ?? ''))); $pec = trim((string)($d['EMAILPEC'] ?? ''));
+        $gr = $G[$chiave($d)]; $princ = $gr[0];
+        $prob = [];
+        if (!$piva && !$cfisc) $prob[] = 'senza partita IVA né codice fiscale';
+        if ($piva && $it && !om_piva_ok($piva)) $prob[] = "partita IVA $piva non valida (cifra di controllo)";
+        if ($cfisc && $it && !preg_match('/^([A-Z0-9]{16}|\d{11})$/', $cfisc)) $prob[] = "codice fiscale $cfisc non valido";
+        if ($cli && $it && $sdi === '' && $pec === '') $prob[] = 'cliente senza codice destinatario né PEC per la fattura elettronica';
+        if (trim((string)($d['INDIRIZZO'] ?? '')) === '' || trim((string)($d['LOCALITA'] ?? '')) === '') $prob[] = 'indirizzo incompleto';
+        if (!empty($d['PAG']) && !isset($PAG[$d['PAG']])) $prob[] = "pagamento {$d['PAG']} non trovato tra i pagamenti";
+        $nome = trim(trim((string)$d['DESCRIZION']) . ' ' . trim((string)($d['SUPRAGSOC'] ?? '')));
+        $p = ['azione' => $princ === $c ? 'crea' : 'unisci', 'in' => $princ, 'nome' => $nome, 'piva' => $piva ? ($it ? 'IT' : '') . $piva : '', 'cf' => $cfisc, 'personaFisica' => !empty($d['PERSFIS']) ? 1 : 0,
+            'via' => trim((string)($d['INDIRIZZO'] ?? '')), 'cap' => (string)($d['CAP'] ?? ''), 'citta' => trim((string)($d['LOCALITA'] ?? '')), 'prov' => (string)($d['PROV'] ?? ''), 'nazione' => $iso,
+            'email' => trim((string)($d['EMAIL'] ?? '')), 'pec' => $pec, 'sdi' => $sdi, 'telefono' => trim((string)($d['TELEFONO'] ?? '')), 'pagamento' => (string)($d['PAG'] ?? ''),
+            'conto' => (string)($d['CONTRPART'] ?? ''), 'iban' => $IB[$c] ?? '', 'ruolo' => $cli ? 'cliente' : 'fornitore'];
+        $perche = ($princ !== $c ? "stessa partita IVA o codice fiscale di $princ: in Odoo un solo contatto, cliente e fornitore insieme" . ($prob ? '; ' : '') : '') . ($prob ? implode('; ', $prob) : ($princ === $c ? 'dati completi' : ''));
+        $O[] = ['codice' => $c, 'descrizione' => $nome, 'ruolo' => $p['ruolo'], 'piva' => $piva, 'cf' => $cfisc, 'fe' => $sdi !== '' ? "codice $sdi" : ($pec !== '' ? 'PEC' : ''), 'pagamento' => $p['pagamento'] ? $p['pagamento'] . ' ' . ($PAG[$p['pagamento']] ?? '') : '',
+            'apertura' => round($AP[$c] ?? 0, 2), 'proposta' => $p, 'perche' => $perche, 'dubbio' => $prob ? 1 : 0] + om_stato($D[$c] ?? null, $p, $prob ? 1 : 0);
+    }
+    usort($O, fn($a, $b) => strcmp($a['codice'], $b['codice']));
+    return $O;
+}
+/* ---------- quadrature: situazione di partenza di Project ---------- */
+/** Saldi di apertura 2026 e movimenti 2026 per conto (dall'archivio saldi di Project): il riferimento che Odoo dovrà ritrovare. */
+function om_quadrature(): array
+{
+    $N = []; foreach (om_righe('conti') as $d) $N[(string)$d['CODICE']] = trim((string)$d['DESCRIZION']);
+    $C = []; $M = array_fill(0, 13, ['dare' => 0.0, 'avere' => 0.0]); $P = [];
+    foreach (om_saldi() as $x) { if (($x['ESERCIZIO'] ?? '') !== '2026') continue; $k = (string)$x['CODCONTO']; $m = (int)$x['MESE']; if ($m < 0 || $m > 12) continue;
+        $C[$k] ??= ['apertura' => 0.0, 'dare' => 0.0, 'avere' => 0.0, 'partner' => []];
+        $d = (float)$x['DARER']; $a = (float)$x['AVERER'];
+        if ($m === 0) $C[$k]['apertura'] += $d - $a; else { $C[$k]['dare'] += $d; $C[$k]['avere'] += $a; }
+        $M[$m]['dare'] += $d; $M[$m]['avere'] += $a;
+        if (!empty($x['CLIFOR'])) $C[$k]['partner'][$x['CLIFOR']] = 1; }
+    ksort($C); $O = []; $tot = ['apertura' => 0.0, 'dare' => 0.0, 'avere' => 0.0];
+    foreach ($C as $k => $v) { $O[] = ['conto' => $k, 'descrizione' => $N[$k] ?? '', 'apertura' => round($v['apertura'], 2), 'dare' => round($v['dare'], 2), 'avere' => round($v['avere'], 2),
+        'saldo' => round($v['apertura'] + $v['dare'] - $v['avere'], 2), 'partner' => count($v['partner'])];
+        $tot['apertura'] += $v['apertura']; $tot['dare'] += $v['dare']; $tot['avere'] += $v['avere']; }
+    $prj = []; foreach (['teste', 'righe', 'scadenze'] as $t) { $st = db()->prepare("SELECT righe, sincronizzato FROM prj_sync_tab WHERE tabella = ?"); $st->execute([$t]); $prj[$t] = $st->fetch() ?: null; }
+    return ['conti' => $O, 'totali' => array_map(fn($x) => round($x, 2), $tot), 'mesi' => array_map(fn($x) => ['dare' => round($x['dare'], 2), 'avere' => round($x['avere'], 2)], $M), 'archivi' => $prj];
+}
+
 /* ---------- decisioni ---------- */
 function om_decisioni(int $az, string $tipo): array
 {
@@ -201,7 +282,7 @@ function om_stato(?array $d, array $p, int $dubbio): array
 }
 function om_elenco(int $az, string $tipo): array
 {
-    return ['conto' => 'om_conti', 'iva' => 'om_iva', 'registro' => 'om_registri', 'pagamento' => 'om_pagamenti'][$tipo]($az);
+    return ['conto' => 'om_conti', 'iva' => 'om_iva', 'registro' => 'om_registri', 'pagamento' => 'om_pagamenti', 'soggetto' => 'om_soggetti'][$tipo]($az);
 }
 /** Salva decisioni: [{codice, decisione (null = la proposta), stato, nota}]. */
 function om_salva(int $az, string $tipo, array $righe, string $chi): int
@@ -235,6 +316,7 @@ function om_api(string $a): void
             $t = (string)($_GET['tipo'] ?? '');
             $cfg = ['url' => impostazione('odoo_mig_url', ''), 'db' => impostazione('odoo_mig_db', '')];
             if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] ? om_riepilogo($az) : null]);
+            if ($t === 'quadra') json_out(om_quadrature());
             if (!isset(OM_TIPI[$t])) errore('Tipo non valido.');
             try { json_out(['righe' => om_elenco($az, $t), 'imposte' => $t === 'iva' ? array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['name'] . ' (' . ($x['type_tax_use'] === 'sale' ? 'vendite' : ($x['type_tax_use'] === 'purchase' ? 'acquisti' : $x['type_tax_use'])) . ')' . ($x['active'] ? '' : ' · non attiva'), 'uso' => $x['type_tax_use']], om_imposte()) : null]); }
             catch (RuntimeException $e) { errore($e->getMessage()); }

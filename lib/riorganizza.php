@@ -204,6 +204,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 164) fp_tabelle($pdo, $T);   // v256: storico dei prezzi d'acquisto (vista v_forn_prezzi) e listini ricostruiti dei fornitori
     if ($v < 165) fp_165($pdo);   // v257: storico completo degli acquisti di Project (docrig) con documento, quantità e unità di misura
     if ($v < 166) om_tabelle($pdo, $T);   // v258: decisioni della migrazione a Odoo (tabelle di corrispondenza)
+    if ($v < 167) om_167($pdo);   // v259: clienti e fornitori nella migrazione; prima nota 2026 e scadenze di Project (agente 1.5.1)
     if ($v < 163 && tabella_esiste('vs_visite')) vs_persone_tabella($pdo, $T);   // v254: persone della visita in cantiere scelte dall'anagrafica
     if ($v < 162) agei_tabelle($pdo, $T);   // v252: dati del portale Autostrade per tipo di lavorazione e copia per squadra
     if ($v < 161) coll_tabella($pdo, $T);   // v251: avvisi dei collegamenti esterni (notifica + email agli amministratori)

@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v259 — 08/12/2026 — Migrazione a Odoo, fase 2 (schema 167)
+
+- lib/odoomig.php:
+  - `OM_PRJ` (campi e filtri di teste, righe, scadenze, agente minimo 1.5.1) e `om_167` (tipo `soggetto` nel vincolo, archivi attivi con chiave ID);
+  - `om_saldi`, `om_piva_ok`, `om_soggetti` (raggruppamento per partita IVA o codice fiscale, controlli, saldo di apertura del partitario);
+  - `om_quadrature` (apertura e movimenti 2026 per conto dall'archivio saldi, stato degli archivi); `om_dati` con `tipo=quadra`.
+- lib/prjsync.php: `prj_proiezioni()` con la versione minima per tabella (`min`). lib/modelli/prj_agente.py 1.5.1: filtro `da`.
+- assets/app.js:
+  - scheda «Clienti e fornitori» e scheda «📊 Quadrature» (`omQuadraHtml`), Excel delle due schede;
+  - testi informativi.
+
 ### v258 — 08/12/2026 — Migrazione a Odoo: tabelle di corrispondenza (schema 166)
 
 - lib/odoomig.php (nuovo):

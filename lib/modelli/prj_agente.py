@@ -8,13 +8,14 @@
 # (il database di Titano non si tocca e nella sua cartella non si scrive nulla).
 # v1.5.0: per le tabelle grandi indicate dal programma (righe dei documenti, docrig) manda solo i campi e le righe che servono (documenti dei fornitori con l'articolo),
 # per lo storico dei prezzi d'acquisto; il file si legge sempre in sola lettura.
+# v1.5.1: filtro «da» (dal valore indicato in poi, per esempio le registrazioni dal 2026) per prima nota e scadenze della migrazione a Odoo.
 import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.5.0'
+VERSIONE = '1.5.1'
 LOTTO = 1500
 
 
@@ -127,6 +128,8 @@ def tenere(r, filtro):
         if op == 'inizia' and not x.upper().startswith(str(val).upper()):
             return False
         if op == 'pieno' and x == '':
+            return False
+        if op == 'da' and (x == '' or x < str(val)):
             return False
     return True
 

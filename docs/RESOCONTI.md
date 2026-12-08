@@ -2,6 +2,22 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v259 — 08/12/2026 — Migrazione a Odoo, fase 2: clienti e fornitori, quadrature, prima nota 2026
+
+- **Clienti e fornitori** (quinta tabella della migrazione). Sono 1.489: solo quelli usati nel 2025–2026 o con scadenze aperte (73 clienti, 1.416 fornitori).
+  - Chi ha la stessa partita IVA o lo stesso codice fiscale diventa un solo contatto in Odoo, cliente e fornitore insieme: 36 codici vengono uniti.
+  - Il programma controlla:
+    - partita IVA (cifra di controllo) e codice fiscale;
+    - indirizzo;
+    - per i clienti, codice destinatario o PEC;
+    - condizione di pagamento esistente.
+  - 32 sono da decidere. Ci sono 20 codici di pagamento che non esistono in Project (B00D, PAG), 9 soggetti senza partita IVA né codice fiscale e 3 clienti senza codice destinatario né PEC.
+- **Quadrature**: è il riferimento dai saldi ufficiali di Project.
+  - Apertura al 1/1/2026: quadra (dare − avere = 0).
+  - Movimenti 2026: 264,6 milioni in dare e in avere, su 588 conti.
+  - Dopo l'importazione, accanto comparirà la colonna di Odoo con le differenze.
+- **Agente 1.5.1**: manda prima nota dal 1/1/2026 (testate e righe) e scadenze, solo con i campi che servono. Il filtro nuovo è «da», cioè dal valore indicato in poi. Gli agenti più vecchi saltano questi archivi. Lo script di aggiornamento è in Documenti\AgenteProject151.
+
 ## v258 — 08/12/2026 — Migrazione a Odoo, passo 1: tabelle di corrispondenza (prova)
 
 - **Database Odoo di prova** (igsa-srl-prova, Odoo 20 Enterprise con la localizzazione italiana: piano dei conti, fattura elettronica, Ri.Ba., CBI). È separato dal collegamento normale; in questo passo su Odoo si legge soltanto.

@@ -7,15 +7,15 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.5.0';
+const PRJ_AGENTE_VERSIONE = '1.5.1';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
 const PRJ_SEMPRE = ['anagrafe', 'destinaz', 'conti', 'canvds', 'cdcedili', 'magart', 'mezzi', 'dipendenti', 'costi', 'pagament', 'aliquote', 'banclist', 'banche'];
 /** Chiavi note (le altre le sceglie l'agente: ID o CODICE se unici). */
-const PRJ_CHIAVI = ['destinaz' => 'CODICECF,CODICEDES', 'docrig' => 'ID'];
+const PRJ_CHIAVI = ['destinaz' => 'CODICECF,CODICEDES', 'docrig' => 'ID', 'teste' => 'ID', 'righe' => 'ID', 'scadenze' => 'ID'];
 /** v257: tabelle grandi di cui l'agente (dalla 1.5.0) manda solo alcuni campi e alcune righe; gli agenti più vecchi le saltano. */
-function prj_proiezioni(): array { return ['docrig' => FP_DOCRIG]; }
+function prj_proiezioni(): array { return ['docrig' => FP_DOCRIG + ['min' => '1.5.0']] + OM_PRJ; }   // v258: prima nota e scadenze per la migrazione a Odoo (dalla 1.5.1)
 const PRJ_LIMITE_AUTO = 5000000;   // byte: sotto questa dimensione una tabella nuova è attiva da sola
 
 function prj_tabelle(PDO $pdo, string $T): void
@@ -172,8 +172,8 @@ function prj_inventario(array $in): array
         prj_anomalia('tabella_sparita', "La tabella $t non c'è più nella cartella di Project: la copia resta com'era.", 'avviso', ['run' => $run, 'tabella' => $t, 'chiave' => 'spar' . $t]); $sparite[] = $t; }
     if ($sparite) coll_avviso('project', 'Tabelle non più presenti in Project', count($sparite) . ' tabelle non ci sono più nella cartella di Project (' . implode(', ', array_slice($sparite, 0, 15)) . (count($sparite) > 15 ? '…' : '') . '): la copia resta com\'era. Se sono tante insieme, di solito l\'agente non ha visto tutta la cartella (rete o permessi).', 'spar' . md5(implode(',', $sparite)));
     $q = $pdo->prepare("SELECT tabella, file, chiave, righe FROM prj_sync_tab WHERE attiva = 1 AND visto = ? AND errore NOT LIKE 'file illeggibile%' ORDER BY dimensione"); $q->execute([$ora]);   // solo i file presenti in questo inventario
-    $PJ = prj_proiezioni(); $nuovo = version_compare((string)($in['versione'] ?? '0'), '1.5.0', '>=');
-    foreach ($q as $r) { $p = $PJ[$r['tabella']] ?? null; if ($p && !$nuovo) continue;   // l'agente vecchio manderebbe tutta la tabella
+    $PJ = prj_proiezioni(); $ver = (string)($in['versione'] ?? '0');
+    foreach ($q as $r) { $p = $PJ[$r['tabella']] ?? null; if ($p && version_compare($ver, $p['min'], '<')) continue;   // l'agente vecchio manderebbe tutta la tabella
         $out[] = ['tabella' => $r['tabella'], 'file' => $r['file'], 'chiave' => $r['chiave'], 'righeServer' => (int)$r['righe']] + ($p ? ['campi' => $p['campi'], 'filtro' => $p['filtro']] : []); }
     return ['ok' => true, 'run' => $run, 'tabelle' => $out];
 }
