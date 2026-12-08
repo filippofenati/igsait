@@ -322,6 +322,8 @@ case 'age_info_prova':
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     $s = ['aut' => (string)($in['autostrada'] ?? ''), 'autostrada_id' => (int)($in['autostradaId'] ?? 0), 'carreggiata' => (string)($in['carreggiata'] ?? ''), 'pkm_da' => $in['da'] ?? null, 'pkm_lavoro' => null, 'pkm_a' => $in['a'] ?? null,
         'latitudine' => null, 'longitudine' => null, 'lat_lavoro' => null, 'lon_lavoro' => null, 'latitudine_fine' => null, 'longitudine_fine' => null];
+    if (!empty($in['doc'])) { $t0 = microtime(true); try { [$m, $c] = agei_doc_scarica((string)($in['cat'] ?? ''), (string)$in['doc'], !empty($in['pdf'])); } catch (Throwable $e) { esci(['ok' => false, 'errore' => $e->getMessage()]); }
+        esci(['ok' => true, 'mime' => $m, 'byte' => strlen($c), 'inizio' => base64_encode(substr($c, 0, 8)), 'secondi' => round(microtime(true) - $t0, 1)]); }
     $liv = array_values(array_intersect(array_keys(AGEI_LIVELLI), (array)($in['livelli'] ?? array_keys(AGEI_LIVELLI)))); $t0 = microtime(true);
     try { $r = agei_leggi(agei_tratto($s, $liv), $liv); } catch (Throwable $e) { esci(['ok' => false, 'errore' => $e->getMessage()]); }
     esci(['ok' => true, 'secondi' => round(microtime(true) - $t0, 1), 'dati' => $r]);
@@ -381,6 +383,7 @@ case 'age_esplora':
         $post = isset($p['post']) ? array_map(fn($v) => strtr((string)$v, ['{UTENTE}' => $cr['utente'], '{PASSWORD}' => $cr['password']]), (array)$p['post']) : null;
         try { $r = age_http((string)$p['url'], $post, (array)($p['intestazioni'] ?? [])); } catch (Throwable $e) { $out[] = ['url' => $p['url'], 'errore' => $e->getMessage()]; continue; }
         $x = age_riassunto($r, (int)($p['testo'] ?? 3000));
+        if (!empty($p['b64'])) $x['b64'] = base64_encode(substr($r['corpo'], 0, 2000000));   // v253: file binari (PDF) per la prova
         if (!empty($p['grezzo'])) $x['grezzo'] = str_replace([$cr['password'], htmlspecialchars($cr['password'])], '***', substr($r['corpo'], (int)($p['da'] ?? 0), min(200000, (int)$p['grezzo'])));
         $out[] = $x;
     }

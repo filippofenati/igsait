@@ -2,6 +2,26 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v253 — 08/12/2026 — Documenti delle barriere dal portale e scheda «Portale» nell'app (app 1.21.0)
+
+- **Perché nella v252 non c'erano i PDF.**
+  - La «scheda PDF» di ogni barriera del portale contiene solo gli stessi campi già mostrati (codice, km, tipologico, materiale, norma, produttore…).
+  - I documenti utili sono quelli del **tipologico**: li ho trovati sul portale in questa versione.
+- **Documenti dei tipologici delle barriere**, sotto ogni barriera nella scheda «🛣️ Portale»:
+  - 🖼️ **Scheda del tipologico** (immagine della sezione tipo);
+  - 📘 **Manuale di installazione**;
+  - 📐 **Disegno**, quando il portale li ha.
+
+  Per esempio H3BL-MARC2013 (Marcegaglia, classe H3) ha scheda, manuale di installazione e disegno.
+  - Si prendono dal portale al momento dell'apertura (meno di un secondo), passando dal gestionale: non si salvano sul server e non occupano spazio su Hostinger.
+  - Si aprono solo i documenti dei tipologici presenti nella lettura salvata della squadra.
+- **App del caposquadra 1.21.0**: nella squadra c'è il pulsante «🛣️ Dal portale Autostrade».
+  - Mostra la lettura salvata, con le barriere, gli altri elementi e i pulsanti Scheda, Manuale di installazione e Disegno.
+  - I documenti aperti restano sul telefono.
+  - Se l'ufficio non l'ha ancora letta, il caposquadra può premere «Leggi dal portale»; c'è anche «Rileggi».
+  - L'ultima lettura resta sul telefono e si vede anche senza rete.
+- Riquadri «ⓘ Come funziona» aggiornati.
+
 ## v252 — 08/12/2026 — Programmazione a schede e informazioni dal portale Autostrade per tipo di lavorazione
 
 - **Programmazione più ordinata.** Ogni squadra ha ora le sue **schede**, ciascuna con un riepilogo nel titolo (numeri, ⚠, !):

@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v253 — 08/12/2026 — Documenti dei tipologici, scheda portale nell'app
+
+- lib/ageinfo.php:
+  - `agei_leggi` salva per le barriere il tipologico (`cat`) e in `documenti` quelli disponibili (`lanciaRecuperaDocExist.php`: TIF/PDF → scheda, MI_ → manuale, DIS_ → disegno);
+  - `AGEI_DOC`;
+  - `agei_doc` (solo tipologici e documenti della lettura salvata della squadra);
+  - `agei_doc_scarica` (`/AGE/barriere_tif/<cat>.png|.pdf`, `/AGE/barriere_tif/MANUALI/MI_|DIS_<cat>.pdf`, nuovo accesso se la sessione è scaduta), con lo streaming senza salvataggio.
+- api.php: `prog_age_doc`. lib/app.php: `app_portale` (GET lettura salvata, POST lettura dal portale), `app_allegato` tipo `portale`, `portale` in `app_prog`.
+- aggiorna.php: `age_info_prova` con `doc`/`cat` (prova di scaricamento: tipo e dimensione), `age_esplora` con `b64`.
+- assets/app.js: `AGE_DOC`, `pgAgeDocLink`. app/app.js 1.21.0: `portaleVista`, `AGE_DOC_APP`, pulsante `portale` in `sqVista`; sw `igsa-app-23`.
+
 ### v252 — 08/12/2026 — Schede della squadra, dati del portale per tipo di lavorazione (schema 162)
 
 - lib/ageinfo.php (nuovo):

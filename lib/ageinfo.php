@@ -182,9 +182,18 @@ function agei_leggi(array $t, array $liv): array
             if ($t['da'] !== null && (max($k1, $k2) < $t['da'] - 0.05 || min($k1, $k2) > $t['a'] + 0.05)) continue;   // fuori dal tratto
             $campi = []; foreach (AGEI_BARRIERE as $c => $et) { $v = $b[$c] ?? null; if (is_scalar($v) && trim((string)$v) !== '' && trim((string)$v) !== '-') $campi[$et] = trim((string)$v); }
             if (($b['C_CAT_1'] ?? '') === 'assenza') $campi = ['Tipologico' => 'tratto senza barriera'] + array_intersect_key($campi, ['km (da / a)' => 1, 'Lunghezza (m)' => 1, 'Codice barriera' => 1]);
-            $out['livelli']['barriere'][] = ['tipo' => 'BARRIERE', 'nome' => 'Barriera di sicurezza', 'km' => min($k1, $k2), 'campi' => $campi];
+            $cat = str_replace(' ', '', (string)($b['C_CAT'] ?? $b['C_CAT_1'] ?? ''));
+            $out['livelli']['barriere'][] = ['tipo' => 'BARRIERE', 'nome' => 'Barriera di sicurezza', 'km' => min($k1, $k2), 'cat' => $cat, 'campi' => $campi];
         }
         usort($out['livelli']['barriere'], fn($a, $b) => $a['km'] <=> $b['km']);
+        // v253: documenti del tipologico sul portale (scheda, manuale di installazione, disegno): si scaricano solo quando si aprono
+        $out['documenti'] = [];
+        foreach (array_unique(array_column($out['livelli']['barriere'], 'cat')) as $cat) {
+            if (!preg_match('/^[A-Za-z0-9._\-]{1,40}$/', $cat) || in_array(strtolower($cat), ['assenza', 'muro', 'varco', 'assorbitore'], true)) continue;
+            try { $e = (array)age_json('lanciaRecuperaDocExist.php', ['C_CAT' => $cat], false); } catch (Throwable $x) { continue; }
+            $dc = array_filter(['scheda' => !empty($e['PDF']) || !empty($e['TIF']), 'manuale' => !empty($e['MI_']), 'disegno' => !empty($e['DIS_'])]);
+            if ($dc) $out['documenti'][$cat] = ['doc' => array_keys($dc), 'pdf' => !empty($e['PDF'])];
+        }
     }
     return $out;
 }
@@ -200,4 +209,34 @@ function agei_tabella_salva(int $tipo, array $livelli): void
     $pdo = db(); $pdo->prepare('DELETE FROM str_tipi_lav_age WHERE tipo_lavorazione_id = ?')->execute([$tipo]);
     $ins = $pdo->prepare('INSERT INTO str_tipi_lav_age (tipo_lavorazione_id, livello) VALUES (?, ?)');
     foreach (array_unique($livelli) as $l) if (isset(AGEI_LIVELLI[$l])) $ins->execute([$tipo, $l]);
+}
+
+/** Nomi dei documenti del tipologico. */
+const AGEI_DOC = ['scheda' => 'Scheda del tipologico', 'manuale' => 'Manuale di installazione', 'disegno' => 'Disegno'];
+/**
+ * v253: documento del tipologico di una barriera del tratto, preso dal portale al momento e passato al browser o all'app (non si salva sul server).
+ * Solo per i tipologici e i documenti che il portale ha indicato nella lettura salvata della squadra.
+ */
+function agei_doc(int $sid, string $cat, string $doc): void
+{
+    $c = db()->query("SELECT dati FROM str_prog_age WHERE squadra_id = $sid")->fetchColumn(); $D = $c ? json_decode($c, true) : null;
+    $dc = $D['documenti'][$cat] ?? null; if (!$dc || !isset(AGEI_DOC[$doc]) || !in_array($doc, (array)($dc['doc'] ?? []), true)) errore('Documento non disponibile per questa squadra.', 404);
+    [$mime, $corpo] = agei_doc_scarica($cat, $doc, !empty($dc['pdf']));
+    $nome = AGEI_DOC[$doc] . ' ' . $cat . ($mime === 'image/png' ? '.png' : '.pdf');
+    header('Content-Type: ' . $mime); header('Content-Length: ' . strlen($corpo)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($nome));
+    header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, max-age=3600'); echo $corpo; exit;
+}
+/** Scarica dal portale il documento di un tipologico: [mime, contenuto]. */
+function agei_doc_scarica(string $cat, string $doc, bool $pdf): array
+{
+    if (!preg_match('/^[A-Za-z0-9._\-]{1,40}$/', $cat) || !isset(AGEI_DOC[$doc])) errore('Documento non valido.');
+    $url = $doc === 'scheda' ? '/AGE/barriere_tif/' . $cat . ($pdf ? '.pdf' : '.png') : '/AGE/barriere_tif/MANUALI/' . ($doc === 'manuale' ? 'MI_' : 'DIS_') . $cat . '.pdf';
+    @set_time_limit(180);
+    for ($i = 0; $i < 2; $i++) {
+        $r = age_http($url);
+        if ($r['codice'] === 200 && !str_contains($r['tipo'], 'html')) break;
+        if ($i === 0) age_accedi();   // sessione scaduta: nuovo accesso e riprova
+    }
+    if ($r['codice'] !== 200 || str_contains($r['tipo'], 'html')) errore('Il portale Autostrade non ha restituito il documento.', 502);
+    return [str_contains($r['tipo'], 'png') ? 'image/png' : (str_contains($r['tipo'], 'pdf') ? 'application/pdf' : 'application/octet-stream'), $r['corpo']];
 }

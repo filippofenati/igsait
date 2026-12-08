@@ -367,7 +367,7 @@ function app_prog(array $d, string $data): array
             'sonoPreposto' => $pre, 'puoPrestazione' => $pre || $capo,
             'membri' => array_map(fn($m) => ['dipendenteId' => $m['dipendenteId'], 'nome' => $m['nome'], 'ruoli' => array_values($m['ruoli']), 'telefono' => $m['telefono']], $s['membri']),
             'risorse' => array_map(fn($r) => ['genere' => $r['genere'], 'refId' => $r['refId'], 'targa' => $r['targa'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'dipendenteId' => $r['dipendenteId']], $s['risorse']),
-            'documenti' => $doc, 'prestazione' => $prest, 'oreProposte' => (object)$ore, 'documento' => $s['documento'] ?? '',
+            'portale' => !empty($s['agePortale']), 'documenti' => $doc, 'prestazione' => $prest, 'oreProposte' => (object)$ore, 'documento' => $s['documento'] ?? '',
             'cambiata' => prog_cambiata_dopo_presa($s['id'], $s['stato']),
             'fotoPre' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query("SELECT id, nome FROM allegati WHERE tipo = 'str_prog' AND ref_id = {$s['id']} AND categoria_id = " . (int)prg_foto_tipo((int)$d['azienda_id'], 'pre') . ' ORDER BY id')->fetchAll()),
             'materiali' => ($pre || $capo) && !$prest ? app_materiali_proposti((int)$d['azienda_id'], $dip, $s['id']) : null,
@@ -656,10 +656,15 @@ function app_api(string $a): void
             app_richiedi($d, 'programmazione');
             $data = data_iso($_GET['data'] ?? '', 'data') ?: pr_oggi();
             json_out(['data' => $data, 'squadre' => app_prog($d, $data)]);
+        case 'app_portale':   // v253: dati del portale Autostrade sul tratto della squadra (lettura salvata); con POST si legge dal portale
+            app_richiedi($d, 'programmazione'); $sid = (int)($_GET['sid'] ?? 0); app_squadra($dip, $sid);
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') { try { $r = agei_aggiorna($sid, app_contesto($d)['u']['username'] . ' (app)'); } catch (RuntimeException $e) { errore('Portale Autostrade: ' . $e->getMessage()); } json_out($r); }
+            json_out(agei_dati($sid));
         case 'app_allegato':
             // documento di una squadra di cui il dipendente fa parte (allegato o immagine dello schema segnaletico): scaricarlo non vale come apertura
             $id = (int)($_GET['id'] ?? 0); $sid = (int)($_GET['sid'] ?? 0); $tipo = (string)($_GET['tipo'] ?? 'allegato');
             if ($tipo === 'foglio') { app_squadra($dip, $sid); $html = sg_foglio_html($sid); header('Content-Type: text/html; charset=utf-8'); header('Content-Length: ' . strlen($html)); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); echo $html; exit; }
+            if ($tipo === 'portale') { app_richiedi($d, 'programmazione'); app_squadra($dip, $sid); agei_doc($sid, (string)($_GET['cat'] ?? ''), (string)($_GET['doc'] ?? '')); }   // v253: documento del tipologico di una barriera dal portale
             if ($tipo === 'schema') { app_squadra($dip, $sid); if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto.', 404);
                 $img = sg_immagini([$id])[$id] ?? 0; $x = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null; }
             elseif ($tipo === 'mezzo') { app_richiedi($d, 'mezzi'); $x = app_mezzo_file($d, ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm', $sid, $id); }   // manuale o documento del mezzo (sid = id del mezzo)

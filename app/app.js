@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.20.0";
+const VERSIONE = "1.21.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -534,6 +534,7 @@ async function sqVista(sid) {
     <button class="big chiaro" id="mem">👷 Squadra e mezzi<small>${esc(t("{p} persone · {m} mezzi", { p: s.membri.length, m: s.risorse.length }))}</small></button>
     <button class="big chiaro" id="fpre">📷 ${esc(t("Foto prima dei lavori"))}<small>${nFotoPre}</small></button>
     ${(s.obiettivi && (s.obiettivi.voci.length || s.obiettivi.motivo)) ? `<button class="big ${s.obiettivi.voci.length && !s.obiettivi.okIl && !inCoda("obiettivo", sid).length && s.sonoPreposto ? "" : "chiaro"}" id="obv">🎯 ${esc(t("Produzioni attese"))}<small>${s.obiettivi.voci.length ? (s.obiettivi.okIl || inCoda("obiettivo", sid).length ? "✔ " + esc(t("compreso")) : esc(t("da confermare"))) : esc(t("nessuna a misura"))}</small></button>` : ""}`;
+  if (s.portale) h += `<button class="big chiaro" id="portale">🛣️ ${esc(t("Dal portale Autostrade"))}<small>${esc(t("barriere, opere, interferenze e altro sul tratto"))}</small></button>`;
   if (s.sonoPreposto) h += s.stato === "presa" ? `<button class="big verde" disabled>✔ Presa in carico<small>${esc(s.presaIl)}</small></button>`
     : presaInv ? `<button class="big verde" disabled>✔ Presa in carico<small>in attesa di rete</small></button>`
     : `<button class="big verde" id="presa">✅ Prendo in carico<small>${tutti ? "hai aperto tutti i documenti" : "prima apri tutti i documenti"}</small></button>`;
@@ -541,7 +542,7 @@ async function sqVista(sid) {
     : B ? `<button class="big ${B.stato === "provvisoria" ? "" : "chiaro"}" id="pnuova">📝 ${esc(t("Prestazione"))}<small>${esc(t(B.stato === "provvisoria" ? "provvisoria · continua" : B.stato === "inviata" ? "inviata" : "in attesa di rete"))}</small></button>` : `<button class="big" id="pnuova">📝 Genera la prestazione</button>`;
   vista(h, "sq"); legaIndietro(() => progVista());
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
-  on("doc", () => docVista(sid)); on("mem", () => membriVista(sid)); on("fpre", () => fotoPreVista(sid)); on("pnuova", () => prestFlusso(sid)); on("pvedi", () => prestVedi(sid)); on("obv", () => obiettiviVista(sid));
+  on("doc", () => docVista(sid)); on("mem", () => membriVista(sid)); on("fpre", () => fotoPreVista(sid)); on("pnuova", () => prestFlusso(sid)); on("pvedi", () => prestVedi(sid)); on("obv", () => obiettiviVista(sid)); on("portale", () => portaleVista(sid));
   on("presa", async () => {
     if (!tutti) return docVista(sid, "Per prendere in carico apri prima tutti i documenti.");
     if (s.obiettivi && s.obiettivi.voci.length && !s.obiettivi.okIl && !inCoda("obiettivo", sid).length) { alert(t("Prima conferma di aver compreso le produzioni attese.")); return obiettiviVista(sid) }
@@ -583,6 +584,54 @@ async function apriDocumento(s, x) {
   if (!f) { try { vista(`<div class="card centro"><h2>Scarico il documento…</h2><div class="giro"></div></div>`); f = await scaricaFile(s.id, x) } catch (e) { alert(e instanceof ErrRete ? "Senza rete questo documento non si può scaricare." : e.message); return docVista(s.id) } }
   await segnaAperto(s, x);
   return apriFile(f, x, chiaveDoc(s.id, x), () => docVista(s.id));
+}
+/* v1.21.0: dati del portale Autostrade sul tratto della squadra (letti dall'ufficio o da qui), con i documenti dei tipologici delle barriere */
+const AGE_DOC_APP = { scheda: "🖼️ Scheda", manuale: "📘 Manuale di installazione", disegno: "📐 Disegno" };
+async function portaleVista(sid, leggi) {
+  const k = "portale-" + sid; let D = await kv(k);
+  vista(`<div class="card centro"><h2>${esc(t(leggi ? "Leggo dal portale Autostrade (fino a un minuto)…" : "Carico…"))}</h2><div class="giro"></div></div>`);
+  try { D = await api("app_portale", leggi ? { q: `&sid=${sid}`, body: {}, tempo: 180000 } : { q: `&sid=${sid}`, tempo: 30000 }); await kv(k, D) }
+  catch (e) { if (!D || leggi) { alert(e instanceof ErrRete ? t("Senza rete: i dati del portale non sono sul telefono.") : e.message); if (!D) return sqVista(sid) } }
+  const kmT = x => x == null ? "" : `${Math.floor(x + 1e-9)}+${String(Math.round((x - Math.floor(x + 1e-9)) * 1000)).padStart(3, "0")}`;
+  let h = `<div class="card">${indietro(() => sqVista(sid))}<h1>🛣️ ${esc(t("Dal portale Autostrade"))}</h1>`;
+  const msg = !D.portale ? "Per questo committente il portale Autostrade non si usa." : !D.tipoId ? "Il cantiere non ha il tipo di lavorazione: chiedi all'ufficio." : !D.livelli.length ? "Per questo tipo di lavorazione non sono scelti dati del portale." : !D.posizione ? "Manca la posizione del cantiere: chiedi all'ufficio." : "";
+  if (msg) { vista(h + `<p>${esc(t(msg))}</p></div>`, "portale"); legaIndietro(() => sqVista(sid)); return }
+  const C = D.copia, Q = C && C.dati;
+  h += `<p><b>${esc(D.tipo)}</b></p><p class="nota">${esc(t("Dati del portale Autostrade sul tratto del cantiere: solo quello che il portale ha, nulla di dedotto. Se un elemento non c'è qui, non vuol dire che sul posto non ci sia."))}</p>`;
+  if (!Q) { vista(h + `<button class="big" id="pleggi">🛣️ ${esc(t("Leggi dal portale"))}<small>${esc(t("fino a un minuto"))}</small></button></div>`, "portale"); legaIndietro(() => sqVista(sid)); $("pleggi").onclick = () => portaleVista(sid, true); return }
+  const tr = Q.tratto;
+  h += `<p class="nota">${esc(t("Letto il {quando}", { quando: new Date(C.quando.replace(" ", "T") + "Z").toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }))}${C.superata ? " · " + esc(t("da rileggere: la posizione o le scelte sono cambiate")) : ""}</p>
+    <p class="nota">${esc(tr.autostrada || "")} ${tr.da != null ? `km ${kmT(tr.da)} – ${kmT(tr.a)}` : ""}${tr.verso ? " · " + esc(tr.verso) : ""}</p><button class="btn chiaro piccolo" id="prileggi">⟳ ${esc(t("Rileggi dal portale"))}</button></div>`;
+  for (const l of D.livelli) {
+    const L = (Q.livelli || {})[l.codice] || [];
+    h += `<div class="card"><h2>${esc(t(l.nome))} <span class="nota">(${L.length})</span></h2>`;
+    if (!L.length) h += `<p class="nota">${esc(t("Nessun elemento nel tratto secondo il portale."))}</p>`;
+    for (const x of L) {
+      const c = x.campi || {};
+      if (l.codice === "barriere") {
+        const sb = c["Tipologico"] === "tratto senza barriera", dc = ((Q.documenti || {})[x.cat] || {}).doc || [];
+        h += `<div style="border-left:5px solid ${sb ? "#b3261e" : "#7a8590"};padding:6px 10px;margin:8px 0;background:${sb ? "#fdeeee" : "#f6f7f8"};border-radius:8px">
+          <b>km ${esc(c["km (da / a)"] || "")}</b><br>${esc(c["Funzione"] || "")} · <b>${esc(c["Tipologico"] || "")}</b> ${esc(c["Tipo"] || "")}
+          <div class="nota">${["Classe", "Materiale", "Tipologia", "Continuità", "Posata su", "Norma o catalogo", "Produttore", "Lunghezza (m)", "Ultima ispezione"].filter(z => c[z]).map(z => `${esc(t(z))}: <b>${esc(c[z])}</b>`).join(" · ")}</div>
+          ${c["Note del catalogo"] ? `<div class="nota">${esc(c["Note del catalogo"])}</div>` : ""}
+          ${dc.map(d => `<button class="btn chiaro piccolo" style="margin:4px 4px 0 0" data-pd="${esc(x.cat)}|${d}">${AGE_DOC_APP[d]}</button>`).join("")}</div>`;
+      } else {
+        const tit = c["Denominazione"] || c["Nome"] || c["Descrizione"] || c["Lavori"] || c["Andamento"] || "";
+        const resto = Object.entries(c).filter(([a, v]) => v !== tit);
+        h += `<p style="margin:8px 0"><span class="nota">${esc(t(x.nome || ""))}</span><br><b>${esc(tit)}</b>${x.km != null ? `<br><span class="nota">${esc(t("vicino al km {km}, a {m} m", { km: kmT(x.km), m: x.distanza }))}</span>` : ""}${resto.length ? `<br><span class="nota">${resto.map(([a, v]) => `${esc(t(a))}: ${esc(v)}`).join(" · ")}</span>` : ""}</p>`;
+      }
+    }
+    h += `</div>`;
+  }
+  vista(h, "portale"); legaIndietro(() => sqVista(sid));
+  $("prileggi").onclick = () => portaleVista(sid, true);
+  document.querySelectorAll("[data-pd]").forEach(b => b.onclick = async () => {
+    const [cat, doc] = b.dataset.pd.split("|"), key = `portale-${sid}-${cat}-${doc}`; let f = await DB.get("file", key);
+    if (!f) { try { vista(`<div class="card centro"><h2>${esc(t("Scarico il documento dal portale…"))}</h2><div class="giro"></div></div>`); const r = await api("app_allegato", { q: `&tipo=portale&sid=${sid}&cat=${encodeURIComponent(cat)}&doc=${doc}`, tempo: 180000 });
+        const mime = r.headers.get("Content-Type") || ""; f = { nome: `${doc} ${cat}${mime.includes("png") ? ".png" : ".pdf"}`, mime, blob: await r.blob() }; await DB.put("file", f, key) }
+      catch (e) { alert(e instanceof ErrRete ? t("Senza rete questo documento non si può scaricare.") : e.message); return portaleVista(sid) } }
+    return apriFile(f, { nome: AGE_DOC_APP[doc] + " " + cat }, key, () => portaleVista(sid));
+  });
 }
 /* mostra un file salvato sul telefono: foglio HTML e immagini dentro l'app, PDF e altri con l'app del telefono */
 async function apriFile(f, x, chiave, torna) {
