@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v250 — 08/12/2026 — «ⓘ Come funziona» per ogni collegamento esterno
+
+- In ogni sezione di un collegamento esterno c'è un riquadro «ⓘ Come funziona il collegamento con …» con lo stesso schema: come funziona, cosa si aggiorna da solo, sicurezza, cosa devi fare tu, se non va.
+  - **Project** (Amministrazione → Collegamento Project): agente sul PC GSABANB003 ogni 15 minuti, giri alle 06:30 e 13:30 o con «Allinea adesso», copia automatica. Le anagrafiche del gestionale si aggiornano invece con le Importazioni, decise da un amministratore.
+  - **Titano** (Gasolio → Da Titano): stesso agente, file Scarico controllati ogni 15 minuti, tabella provvisoria e importazione a mano.
+  - **Intelligenza artificiale**, **Odoo** e **GPS Record** (impostazioni di Record nel controllo giornaliero).
+  - **Portale Autostrade (AGE)**: nella scheda del committente, accanto alla casella «Usa il portale Autostrade».
+
 ## v249 — 08/12/2026 — Titano: una riga per operazione anche quando Titano la corregge
 
 - **Prima lettura completa.** L'agente 1.4.1 ha mandato tutti i file Scarico del 2026: 22.144 operazioni distinte.

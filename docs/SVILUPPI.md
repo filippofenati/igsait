@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v250 — 08/12/2026 — Spiegazioni dei collegamenti
+
+- assets/app.js: `COLL_INFO` (project, titano, ia, age, odoo, record) e `collInfo(k)`, inseriti in `renderPrjs`, `iaApri`, `odooRender`, `crRecHtml`, scheda del committente (portale AGE); `GAS_TIT_INFO = collInfo("titano")`.
+
 ### v249 — 08/12/2026 — Titano, chiave per operazione (schema 160)
 
 - lib/gastitano.php: `gas_tit_chiave` (pompa, giorno, ora, tipo, operatore, litri; senza mezzo e km), `gas_tit_160` (colonna `rettificata`, chiavi ricalcolate e versioni unite tenendo il file più recente e il collegamento al movimento), `gas_tit_ricevi` con INSERT … ON DUPLICATE KEY UPDATE che aggiorna mezzo, km, erogatore e file solo da un file più recente (`GAS_TIT_GIORNO_FILE`) e segna `rettificata` sulle righe già importate; conteggio `aggiornate`.
