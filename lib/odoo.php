@@ -7,6 +7,7 @@
 function odoo_cfg(): array
 {
     $az = json_decode(impostazione('odoo_aziende', '{}'), true);
+    if (!empty($GLOBALS['ODOO_ALT'])) { $A = $GLOBALS['ODOO_ALT']; return ['url' => $A['url'], 'db' => $A['db'], 'utente' => impostazione('odoo_utente', ''), 'chiave' => impostazione('odoo_chiave', '') !== '', 'aziende' => is_array($az) ? $az : []]; }   // v258: database di prova (solo dalle esplorazioni)
     return ['url' => rtrim(impostazione('odoo_url', ''), '/'), 'db' => impostazione('odoo_db', ''), 'utente' => impostazione('odoo_utente', ''),
         'chiave' => impostazione('odoo_chiave', '') !== '', 'aziende' => is_array($az) ? $az : []];
 }

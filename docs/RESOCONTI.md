@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v258 — 08/12/2026 — Migrazione a Odoo, passo 1: tabelle di corrispondenza (prova)
+
+- **Database Odoo di prova** (igsa-srl-prova, Odoo 20 Enterprise con la localizzazione italiana: piano dei conti, fattura elettronica, Ri.Ba., CBI). È separato dal collegamento normale; in questo passo su Odoo si legge soltanto.
+- **Amministrazione → Odoo → «Migrazione da Project a Odoo»**: quattro tabelle di corrispondenza. Il programma propone con regole fisse (non intelligenza artificiale), l'amministrazione conferma, corregge o rimanda («da decidere»), con nota ed Excel da far girare:
+  - **Piano dei conti** (840 conti movimentabili): in Odoo si tengono codici e descrizioni di Project, così i controlli si fanno conto per conto; il tipo di conto di Odoo viene dal mastro; i conti clienti e fornitori diventano partitari. 34 sono da decidere: fondi di ammortamento, mutui, utile d'esercizio, rimanenze, conti «da assegnare».
+  - **Codici IVA** (64): per ogni codice, l'imposta di vendita e quella d'acquisto di Odoo (stessa aliquota e natura della fattura elettronica). Le particolari (indetraibili, in deroga, leasing, beni strumentali, nature mancanti) vanno create.
+  - **Registri IVA** (9): vendite, acquisti e liquidazione sui giornali di Odoo; i sezionali (CEE, inversione contabile, estero, ricevute) solo se la commercialista li vuole.
+  - **Pagamenti** (75): rate e giorni dai dati di Project. Per 20 condizioni la descrizione non coincide con i dati (per esempio «15 gg» con 30 giorni impostati) o manca la percentuale dell'acconto: sono da decidere.
+- **Storico acquisti di Project** (agente 1.5.0 installato): 163.143 righe dei documenti dei fornitori (2024–2026), 83.118 prezzi nello storico. 30.307 righe hanno articoli che non sono nell'anagrafica del gestionale e 19.202 righe non hanno prezzo.
+
 ## v257 — 08/12/2026 — Un altro fornitore vende a meno: avviso, cambio fornitore, ordine spacchettato; storico completo degli acquisti di Project
 
 - **Avviso forte** (riquadro rosso) nella richiesta d'acquisto e nell'ordine al fornitore quando, per un articolo, un altro fornitore ha un prezzo più basso di quello scelto:

@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v258 — 08/12/2026 — Migrazione a Odoo: tabelle di corrispondenza (schema 166)
+
+- lib/odoomig.php (nuovo):
+  - `om_tabelle` (`odoo_mig_mappa`: decisioni dell'amministrazione; le proposte si ricalcolano dalla copia di Project e da Odoo, nessuna copia);
+  - `om_odoo` (database della migrazione: `odoo_mig_url`/`odoo_mig_db`, `$GLOBALS['ODOO_ALT']`);
+  - `om_tipo_conto`, `om_conti`, `om_iva_proposta`, `om_iva`, `om_registri`, `om_pagamento_proposta` (controllo descrizione/dati), `om_pagamenti`, `om_stato`, `om_salva`, `om_riepilogo`, `om_api` (`om_dati`, `om_cfg`, `om_salva`).
+- lib/odoo.php: `odoo_cfg` usa `ODOO_ALT` se impostato. aggiorna.php: `odoo_esplora` (solo metodi di lettura, url facoltativo *.odoo.com).
+- assets/app.js: riquadro `omBox` nella pagina Odoo (`omApri`, `omCarica`, `omRender`, `omImpSel`, `omDescProp`, Excel).
+
 ### v257 — 08/12/2026 — Fornitore più conveniente e storico acquisti di Project (schema 165)
 
 - lib/fornprezzi.php:

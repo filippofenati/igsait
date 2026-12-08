@@ -389,6 +389,20 @@ case 'age_esplora':
     }
     esci(['ok' => true, 'passi' => $out]);
 
+case 'odoo_esplora':
+    // v258: lettura di Odoo dal server per preparare la migrazione (solo metodi di lettura); url/db facoltativi per il database di prova *.odoo.com
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/odoo.php';
+    if (!empty($in['url'])) { $u0 = rtrim((string)$in['url'], '/'); if (!preg_match('#^https://[a-z0-9\-]+\.odoo\.com$#i', $u0)) agg_errore('Indirizzo di Odoo non ammesso.');
+        $GLOBALS['ODOO_ALT'] = ['url' => $u0, 'db' => (string)($in['db'] ?? '') ?: strtolower(preg_replace('#^https://([a-z0-9\-]+)\..*$#i', '$1', $u0))]; }
+    $LET = ['search_read', 'search_count', 'read', 'fields_get', 'read_group', 'name_search', 'check_access_rights', 'search'];
+    $out = [];
+    foreach ((array)($in['passi'] ?? []) as $p) { try {
+        if (($p['metodo'] ?? '') === 'version') { $out[] = ['ok' => 1, 'r' => odoo_rpc('common', 'version', [])]; continue; }
+        if (!in_array($p['metodo'] ?? '', $LET, true)) { $out[] = ['ok' => 0, 'errore' => 'metodo non di sola lettura']; continue; }
+        $out[] = ['ok' => 1, 'r' => odoo_exec((string)$p['modello'], (string)$p['metodo'], (array)($p['args'] ?? []), (array)($p['kw'] ?? []))];
+    } catch (Throwable $e) { $out[] = ['ok' => 0, 'errore' => $e->getMessage()]; } }
+    esci(['ok' => true, 'db' => odoo_cfg()['db'], 'passi' => $out]);
+
 case 'struttura':
     // solo la struttura delle tabelle (nessun dato): per la documentazione del database
     $T = [];
