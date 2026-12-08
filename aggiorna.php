@@ -407,6 +407,7 @@ case 'om_esegui':
     // v260: fasi della migrazione a Odoo (solo nel database di prova della migrazione) e riepilogo delle decisioni
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     $az = (int)($in['azienda'] ?? 1); $f = (string)($in['fase'] ?? ''); if (!empty($in['max'])) $GLOBALS['OM_MAX'] = max(10, min(500, (int)$in['max']));
+    if ($f === 'quadra') { $Q = om_quadrature(); esci(['ok' => true, 'odoo' => $Q['odoo'], 'totali' => $Q['totali'], 'diversi' => array_values(array_filter($Q['conti'], fn($c) => abs($c['diff'] ?? 0) > 0.005))]); }
     if ($f === 'riepilogo') esci(['ok' => true, 'riepilogo' => om_riepilogo($az), 'db' => impostazione('odoo_mig_db', '')]);
     try { esci(['ok' => true, 'esito' => om_esegui($az, $f, !empty($in['proposte']))]); } catch (Throwable $e) { agg_errore($e->getMessage()); }
 

@@ -264,8 +264,21 @@ function om_quadrature(): array
     foreach ($C as $k => $v) { $O[] = ['conto' => $k, 'descrizione' => $N[$k] ?? '', 'apertura' => round($v['apertura'], 2), 'dare' => round($v['dare'], 2), 'avere' => round($v['avere'], 2),
         'saldo' => round($v['apertura'] + $v['dare'] - $v['avere'], 2), 'partner' => count($v['partner'])];
         $tot['apertura'] += $v['apertura']; $tot['dare'] += $v['dare']; $tot['avere'] += $v['avere']; }
+    $od = null;   // v260: stessi totali letti da Odoo di prova (giornale APE = apertura), per conto
+    try { $db = impostazione('odoo_mig_db', ''); $RC = $db !== '' && tabella_esiste('odoo_mig_rif') ? array_flip(om_rif($db, 'conto')) : [];
+        if ($RC && om_rif($db, 'mov')) { om_odoo(); $od = [];
+            foreach (['=' => true, '!=' => false] as $op => $ape)   // Odoo 20: read_group(dominio, raggruppamento, aggregati) → [chiave, dare, avere]
+                foreach (odoo_exec('account.move.line', 'read_group', [[['parent_state', '=', 'posted'], ['date', '>=', '2026-01-01'], ['date', '<=', '2026-12-31'], ['journal_id.code', $op, 'APE']], ['account_id'], ['debit:sum', 'credit:sum']]) as $g) {
+                    $aid = is_array($g[0]) ? (int)$g[0][0] : (int)$g[0]; $k = $RC[$aid] ?? ('odoo ' . $aid);
+                    $od[$k] ??= ['apertura' => 0.0, 'dare' => 0.0, 'avere' => 0.0];
+                    if ($ape) $od[$k]['apertura'] += (float)$g[1] - (float)$g[2]; else { $od[$k]['dare'] += (float)$g[1]; $od[$k]['avere'] += (float)$g[2]; } } } }
+    catch (Throwable $e) { $od = ['_errore' => $e->getMessage()]; }
+    if (is_array($od) && !isset($od['_errore'])) { $vis = array_column($O, null, 'conto');
+        foreach ($O as &$c) { $x = $od[$c['conto']] ?? ['apertura' => 0.0, 'dare' => 0.0, 'avere' => 0.0]; $c['odoo'] = ['apertura' => round($x['apertura'], 2), 'dare' => round($x['dare'], 2), 'avere' => round($x['avere'], 2), 'saldo' => round($x['apertura'] + $x['dare'] - $x['avere'], 2)]; $c['diff'] = round($c['odoo']['saldo'] - $c['saldo'], 2); } unset($c);
+        foreach ($od as $k => $x) if (!isset($vis[$k]) && (abs($x['apertura']) > 0.005 || abs($x['dare']) > 0.005 || abs($x['avere']) > 0.005)) $O[] = ['conto' => $k, 'descrizione' => 'solo in Odoo', 'apertura' => 0, 'dare' => 0, 'avere' => 0, 'saldo' => 0, 'partner' => 0,
+            'odoo' => ['apertura' => round($x['apertura'], 2), 'dare' => round($x['dare'], 2), 'avere' => round($x['avere'], 2), 'saldo' => round($x['apertura'] + $x['dare'] - $x['avere'], 2)], 'diff' => round($x['apertura'] + $x['dare'] - $x['avere'], 2)]; }
     $prj = []; foreach (['teste', 'righe', 'scadenze'] as $t) { $st = db()->prepare("SELECT righe, sincronizzato FROM prj_sync_tab WHERE tabella = ?"); $st->execute([$t]); $prj[$t] = $st->fetch() ?: null; }
-    return ['conti' => $O, 'totali' => array_map(fn($x) => round($x, 2), $tot), 'mesi' => array_map(fn($x) => ['dare' => round($x['dare'], 2), 'avere' => round($x['avere'], 2)], $M), 'archivi' => $prj];
+    return ['odoo' => is_array($od) ? (isset($od['_errore']) ? ['errore' => $od['_errore']] : ['ok' => 1, 'diversi' => count(array_filter($O, fn($c) => abs($c['diff'] ?? 0) > 0.005))]) : null, 'conti' => $O, 'totali' => array_map(fn($x) => round($x, 2), $tot), 'mesi' => array_map(fn($x) => ['dare' => round($x['dare'], 2), 'avere' => round($x['avere'], 2)], $M), 'archivi' => $prj];
 }
 
 /* ---------- fase 3: creazione nel database Odoo della migrazione (solo di prova) ---------- */
@@ -415,6 +428,56 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
             if (preg_match('/^IT\d{2}[A-Z]\d{10}[A-Z0-9]{12}$/', (string)$p['iban'])) $v['bank_ids'] = [[0, 0, ['account_number' => $p['iban']]]];
             if ($p['piva']) $v['vat'] = $p['piva'];
             $coda[] = ['v' => $v, 'cod' => array_column($G, 'codice')]; if (count($coda) >= 40) $scrivi();
+        }
+        $scrivi();
+        break;
+    case 'movimenti':
+        // registrazioni di prima nota 2026 di Project come scritture contabili in Odoo, una per registrazione, riga per riga (conto, cliente o fornitore, dare, avere);
+        // l'apertura (causale BA) nel giornale APE senza i conti di riepilogo 05 (in Odoo non servono: le righe patrimoniali quadrano da sole)
+        $C = om_rif($db, 'conto'); $S = om_rif($db, 'soggetto'); $R = om_rif($db, 'mov'); $max = (int)($GLOBALS['OM_MAX'] ?? 300);
+        $gj = function (string $code, string $nome) use ($db) { $f = odoo_exec('account.journal', 'search_read', [[['code', '=', $code]]], ['fields' => ['id']]);
+            if ($f) return (int)$f[0]['id']; return (int)odoo_exec('account.journal', 'create', [['name' => $nome, 'code' => $code, 'type' => 'general']]); };
+        $jM = $gj('MISC', 'Operazioni varie'); $jA = $gj('APE', 'Apertura dei conti');
+        $T = []; foreach (om_righe('teste') as $t) $T[(int)$t['ID']] = $t;
+        $RG = []; foreach (om_righe('righe') as $r) $RG[(int)$r['ID_TESTA']][] = $r;
+        uksort($T, fn($a, $b) => strcmp(($T[$a]['DATAREG'] ?? '') . sprintf('%012d', $a), ($T[$b]['DATAREG'] ?? '') . sprintf('%012d', $b)));
+        $coda = []; $fatti = 0;
+        $righeOdoo = function (array $t, array $RR, bool $ape, array &$man) use ($C, $S) { $L = [];
+            foreach ($RR as $r) {
+                $imp = round((float)($r['IMPORTOLIT'] ?? 0), 2); if ($imp == 0.0) continue; $cod = (string)$r['CODCONTO'];
+                if (!isset($C[$cod])) { if ($ape && str_starts_with($cod, '05')) continue; $man[] = $cod; continue; }
+                $dare = ($r['DAREFLAG'] ?? '') === 'D'; if ($imp < 0) { $imp = -$imp; $dare = !$dare; }
+                $L[] = [0, 0, ['account_id' => $C[$cod], 'partner_id' => !empty($r['CODICECF']) && isset($S[$r['CODICECF']]) ? $S[$r['CODICECF']] : false,
+                    'name' => mb_substr(trim((string)($t['DESCRIZION'] ?? '')) ?: ('Project ' . ($t['CAUSALE'] ?? '')), 0, 250), 'debit' => $dare ? $imp : 0, 'credit' => $dare ? 0 : $imp]];
+            }
+            return $L; };
+        // apertura: in Project sono più registrazioni BA, ognuna contro il conto di riepilogo 05; senza quel conto quadrano solo insieme → una sola scrittura di apertura
+        $BA = array_keys(array_filter($T, fn($t) => ($t['CAUSALE'] ?? '') === 'BA'));
+        if ($BA && !array_filter($BA, fn($i) => isset($R[(string)$i]))) { $man = []; $L = [];
+            foreach ($BA as $i) $L = array_merge($L, $righeOdoo($T[$i], $RG[$i] ?? [], true, $man));
+            if ($man) $err('apertura', new RuntimeException('conti non creati in Odoo: ' . implode(', ', array_unique($man))));
+            else { try { $mid = (int)odoo_exec('account.move', 'create', [['move_type' => 'entry', 'journal_id' => $jA, 'date' => '2026-01-01', 'ref' => 'Apertura dei conti 2026 (Project, ' . count($BA) . ' registrazioni BA)', 'line_ids' => $L]]);
+                odoo_exec('account.move', 'action_post', [[$mid]]); foreach ($BA as $i) { om_rif_salva($db, 'mov', (string)$i, $mid); $R[(string)$i] = $mid; } $n['creati']++; } catch (Throwable $e) { $err('apertura', $e); } } }
+        $scrivi = function () use (&$coda, &$n, $db, $err) {
+            if (!$coda) return;
+            try { $ids = odoo_exec('account.move', 'create', [array_column($coda, 'v')]); odoo_exec('account.move', 'action_post', [$ids]);
+                foreach ($coda as $i => $q) { om_rif_salva($db, 'mov', $q['k'], (int)$ids[$i]); $n['creati']++; } }
+            catch (Throwable $e) { foreach ($coda as $q) { try { $id = (int)odoo_exec('account.move', 'create', [$q['v']]); odoo_exec('account.move', 'action_post', [[$id]]); om_rif_salva($db, 'mov', $q['k'], $id); $n['creati']++; }
+                catch (Throwable $e2) { $err('registrazione ' . $q['k'], $e2); } } }
+            $coda = []; };
+        foreach ($T as $id => $t) {
+            if (isset($R[(string)$id])) { $n['gia']++; continue; }
+            if (empty($RG[$id])) { $n['non_portati']++; continue; }
+            if ($fatti >= $max) { $n['restano'] = ($n['restano'] ?? 0) + 1; continue; }
+            $ape = ($t['CAUSALE'] ?? '') === 'BA'; if ($ape) { $n['errori'][] = "registrazione $id: apertura non creata (vedi sopra)"; continue; }
+            $man = []; $L = $righeOdoo($t, $RG[$id], false, $man);
+            if ($man) { $err("registrazione $id", new RuntimeException('conti non creati in Odoo: ' . implode(', ', array_unique($man)))); continue; }
+            if (!$L) { $n['non_portati']++; continue; }
+            $fatti++;
+            $coda[] = ['k' => (string)$id, 'v' => ['move_type' => 'entry', 'journal_id' => $ape ? $jA : $jM, 'date' => substr((string)$t['DATAREG'], 0, 10),
+                'ref' => mb_substr(trim('Project ' . ($t['CAUSALE'] ?? '') . ' n. ' . ($t['NUMMOV'] ?? '') . (!empty($t['NUMRIF']) ? ' doc. ' . $t['NUMRIF'] : '') . (!empty($t['PROTOCOLLO']) ? ' prot. ' . $t['PROTOCOLLO'] : '')), 0, 120),
+                'line_ids' => $L]];
+            if (count($coda) >= 25) $scrivi();
         }
         $scrivi();
         break;

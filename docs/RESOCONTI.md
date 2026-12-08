@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v261 — 09/12/2026 — Migrazione a Odoo, fase 3b: contabilità 2026 in Odoo di prova, quadra conto per conto
+
+- **Apertura al 1/1/2026**: una sola scrittura nel giornale «Apertura dei conti» (APE), che unisce le 3 registrazioni BA di Project senza i conti di riepilogo 05 (in Odoo non servono). Le righe di clienti e fornitori portano il loro partitario.
+- **Registrazioni 2026**: 15.254 scritture in Odoo, una per registrazione di Project, riga per riga (conto, cliente o fornitore, dare, avere), con riferimento alla causale e al numero di Project. Non ci sono le 32 registrazioni con tutti gli importi a zero.
+- **Quadrature**: la colonna «Saldo in Odoo» confronta Odoo con i saldi ufficiali di Project. Coincidono tutti i conti: apertura e movimenti 2026, nessuna differenza.
+- **Restano da fare** per la gestione corrente:
+  - fatture come veri documenti di Odoo, con le imposte, per i registri IVA e la liquidazione;
+  - abbinamento di fatture e pagamenti (partite aperte);
+  - passaggio continuo di anagrafiche e documenti dal gestionale a Odoo.
+
 ## v260 — 09/12/2026 — Migrazione a Odoo, fase 3a: anagrafiche contabili create in Odoo di prova
 
 - **Prima nota 2026 di Project controllata**: 15.286 registrazioni e 58.663 righe. Coincidono al centesimo con i saldi ufficiali, conto per conto: apertura su 213 conti, movimenti mese per mese su 555 conti.

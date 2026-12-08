@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v261 — 09/12/2026 — Migrazione a Odoo, fase 3b
+
+- lib/odoomig.php:
+  - fase `movimenti`: scritture `entry` dalla copia di prima nota (`teste` e `righe`), a gruppi di 25 con `action_post` e ripiego una per una, `OM_MAX` testate per giro, corrispondenza in `odoo_mig_rif` tipo `mov`;
+  - apertura unica dalle registrazioni BA nel giornale APE, senza conti 05;
+  - `om_quadrature` legge i totali di Odoo con `read_group` di Odoo 20 (dominio, raggruppamento, aggregati) e aggiunge `odoo`, `diff` per conto.
+- aggiorna.php: `om_esegui` con `fase=quadra`. assets/app.js: colonna «Saldo in Odoo» e stato delle quadrature.
+
 ### v260 — 09/12/2026 — Migrazione a Odoo, fase 3a (schema 168)
 
 - lib/odoomig.php:
