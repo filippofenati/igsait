@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v257 — 08/12/2026 — Un altro fornitore vende a meno: avviso, cambio fornitore, ordine spacchettato; storico completo degli acquisti di Project
+
+- **Avviso forte** (riquadro rosso) nella richiesta d'acquisto e nell'ordine al fornitore quando, per un articolo, un altro fornitore ha un prezzo più basso di quello scelto:
+  - prezzi confrontati: listino ufficiale in vigore, ultimo prezzo del listino ricostruito degli ultimi 24 mesi, altre offerte della richiesta d'acquisto;
+  - solo alla stessa unità di misura e al netto dello sconto;
+  - per ogni riga: fornitore più conveniente, prezzo, documento e data, risparmio in euro e in percentuale.
+- **Cosa si può fare**:
+  - **Cambia fornitore**: tutte le righe al fornitore indicato (proposto solo se ha un prezzo per tutte le righe e il totale è più basso);
+  - **Spacchetta**: ogni riga al fornitore più conveniente. Nella richiesta d'acquisto, dopo l'autorizzazione, c'è un pulsante «📄 Ordine a …» per ogni fornitore. Nell'ordine, le righe più convenienti altrove passano in nuovi ordini in bozza, uno per fornitore;
+  - **Mantieni la scelta**: all'invio in autorizzazione e alla conferma dell'ordine serve il motivo, che resta nello storico della richiesta d'acquisto e lo vede chi autorizza.
+- Nell'ordine al fornitore è ammesso anche il prezzo più basso di un altro fornitore (offerta, listino o storico), purché non superi quello autorizzato nella richiesta d'acquisto.
+- **Storico completo degli acquisti di Project**: l'agente 1.5.0 manda le righe dei documenti dei fornitori (solo documento, data, fornitore, articolo, unità di misura, quantità, prezzo e sconti). Il gestionale le mette da solo nei listini ricostruiti a ogni giro. Per attivarlo va aggiornato l'agente con lo script in Documenti\AgenteProject150.
+- Calcoli del programma, senza intelligenza artificiale: si propone solo un prezzo trovato davvero.
+
 ## v256 — 08/12/2026 — Listini fornitori ricostruiti con lo storico dei prezzi
 
 - **Listini ufficiali**: c'erano già (Acquisti → Listini fornitori, con autorizzazione) e restano come prima; ora sono nella scheda «📒 Listini ufficiali».

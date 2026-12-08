@@ -202,6 +202,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 156) rdm_tabella($pdo, $T);
     if ($v < 157) stg_tabelle($pdo, $T);
     if ($v < 164) fp_tabelle($pdo, $T);   // v256: storico dei prezzi d'acquisto (vista v_forn_prezzi) e listini ricostruiti dei fornitori
+    if ($v < 165) fp_165($pdo);   // v257: storico completo degli acquisti di Project (docrig) con documento, quantità e unità di misura
     if ($v < 163 && tabella_esiste('vs_visite')) vs_persone_tabella($pdo, $T);   // v254: persone della visita in cantiere scelte dall'anagrafica
     if ($v < 162) agei_tabelle($pdo, $T);   // v252: dati del portale Autostrade per tipo di lavorazione e copia per squadra
     if ($v < 161) coll_tabella($pdo, $T);   // v251: avvisi dei collegamenti esterni (notifica + email agli amministratori)

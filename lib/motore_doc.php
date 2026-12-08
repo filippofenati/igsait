@@ -308,7 +308,7 @@ function md_json(int $id): array
  * Proposta di evasione: nuovo documento del tipo $tipo con le righe residue dei documenti $ids (o delle righe di una RdA).
  * Ritorna la bozza (non salvata) per il browser.
  */
-function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuotaOk = false): array
+function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuotaOk = false, int $soloForn = 0): array
 {
     $t = md_tipo($az, $tipo); $ammessi = array_filter(explode(',', $t['evadibile_da']));
     $D = ['id' => 0, 'tipo' => $tipo, 'tipoNome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'valorizzato' => (int)$t['valorizzato'], 'causaliAmmesse' => array_values(array_filter(explode(',', $t['causali']))),
@@ -330,6 +330,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
             $gia = (float)db()->query("SELECT COALESCE(SUM(r.quantita), 0) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE r.origine_riga_id = {$x['id']} AND h.stato <> 'annullato' AND t.codice = " . db()->quote($tipo))->fetchColumn();
             $disp = $x['qta_disp'] === null ? 0.0 : (float)$x['qta_disp'];
             $q = ($tipo === 'LP' ? $disp : max(0, (float)$x['quantita'] - $disp)) - $gia; if ($q <= 0.0005) continue;
+            if ($soloForn && (int)$x['fo'] !== $soloForn) continue;   // v257: ordine spacchettato, solo le righe scelte per questo fornitore
             if ($x['fo']) $forn[(int)$x['fo']] = true;
             $D['righe'][] = ['articoloId' => (int)($x['articolo_id'] ?? 0), 'articolo' => $x['ac'] ? $x['ac'] . ' · ' . $x['ad'] : '', 'descrizione' => $x['ac'] ? '' : $x['descrizione'], 'um' => $x['um'] ?: ($x['aum'] ?? ''), 'quantita' => round($q, 3),
                 'prezzo' => $tipo === 'OF' && $x['po'] !== null ? (float)$x['po'] : null, 'origineRigaId' => (int)$x['id'], 'note' => $x['note'] ?? '', 'riservata' => $r['cantiere_id'] && !$fac ? 1 : 0, 'anVdsId' => (int)($x['an_vds_id'] ?? 0), 'anCdcId' => (int)($x['an_cdc_id'] ?? 0), 'anVds' => an_vds_etichetta((int)($x['an_vds_id'] ?? 0)), 'anCdc' => an_cdc_etichetta((int)($x['an_cdc_id'] ?? 0))];

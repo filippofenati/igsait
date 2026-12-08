@@ -6592,7 +6592,12 @@ case 'md':
 case 'md_proposta':
     $u = md_accesso('M'); $in = input(); if (!md_fac()) md_inizializza(AZ(), $u['username']);
     $ids = array_map('intval', (array)($in['ids'] ?? [])); foreach ($ids as $i) della_azienda('md_teste', $i, 'Documento');
-    json_out(['documento' => md_proposta(AZ(), (string)($in['tipo'] ?? ''), $ids, (int)($in['rdaId'] ?? 0))]);
+    json_out(['documento' => md_proposta(AZ(), (string)($in['tipo'] ?? ''), $ids, (int)($in['rdaId'] ?? 0), false, (int)($in['fornitoreId'] ?? 0))]);
+
+case 'fp_confronto':
+    // v257: righe di un ordine al fornitore: prezzi più bassi presso altri fornitori (listino in vigore, storico recente, altre offerte della RdA)
+    md_accesso(); $in = input(); $for = (int)($in['fornitoreId'] ?? 0); if ($for) della_azienda('fornitori', $for, 'Fornitore');
+    json_out(['righe' => (object)md_of_piu_bassi(AZ(), $for, (array)($in['righe'] ?? [])), 'noti' => (object)md_of_noti(AZ(), (array)($in['righe'] ?? [])), 'mesi' => fp_mesi()]);
 
 case 'md_cantieri':
     // v217: cantieri della divisione per i documenti (ricerca per codice o descrizione)
@@ -6639,6 +6644,11 @@ case 'md_salva':
     }
     if (!$R) errore('Aggiungi almeno una riga.');
     an_righe_completa($az, $fac ? (int)divisione_corrente()['id'] : ($id ? ($old['divisione_id'] === null ? null : (int)$old['divisione_id']) : null), (string)$t['ciclo'], $R, $u['username']);
+    $fpAvv = null;
+    if ($t['codice'] === 'OF' && !empty($in['conferma']) && $for && ($alt = md_of_piu_bassi($az, $for, $R))) {   // v257: un altro fornitore vende a meno
+        $mot = testo($in['motivoPrezzo'] ?? '', 1000, false, 'Motivo');
+        if ($mot === '') errore('Per ' . count($alt) . (count($alt) === 1 ? ' riga' : ' righe') . ' un altro fornitore vende a meno: cambia fornitore, spacchetta l\'ordine o scrivi il motivo della scelta.', 409);
+        $fpAvv = "Ordine al fornitore confermato con prezzi più alti. Motivo: $mot\n" . fp_avviso_testo($alt, array_map(fn($r) => $r['descrizione'] !== '' ? $r['descrizione'] : (string)db()->query('SELECT CONCAT(codice, \' \', descrizione) FROM articoli WHERE id = ' . (int)$r['articolo_id'])->fetchColumn(), $R)); }
     if ($t['codice'] === 'OF') md_of_controlla($R, $for, $data, $id);   // v212: l'ordine al fornitore nasce solo dalla RdA autorizzata, con quantità e prezzo controllati
     // ciclo attivo: documenti collegati al cantiere (cliente = committente del cantiere, se non indicato)
     // SAL e fatture da SAL: numero SAL, accordo quadro e attuativo (le righe possono essere di più cantieri)
@@ -6654,6 +6664,7 @@ case 'md_salva':
     if ($id) { $sets = implode(', ', array_map(fn($x) => "$x = ?", array_keys($h))); $pdo->prepare("UPDATE md_teste SET $sets, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute(array_merge(array_values($h), [$u['username'], $id])); md_righe_scrivi($id, $R); md_totale($id); }
     else $id = md_crea($az, $t['codice'], $h, $R, $u['username']);
     if (!empty($in['conferma'])) md_conferma($id, $u['username']);
+    if ($fpAvv !== null && $rda && ($rr = db()->query("SELECT * FROM rda WHERE id = $rda")->fetch())) rda_evento($rr, $u, 'prezzo_piu_alto', '', '', md_json($id)['numero'] . ': ' . $fpAvv);
     $pdo->commit(); registra('md_salva', $t['codice'] . " $id" . (!empty($in['conferma']) ? ' confermato' : '')); json_out(['ok' => true, 'id' => $id, 'documento' => md_json($id)]);
 
 case 'md_pagamento':
@@ -10154,6 +10165,25 @@ function cp_evento(array $u, int $id): array
  * v212: righe dell'ordine al fornitore: ognuna evade una riga di una RdA autorizzata, senza superare la quantità da acquistare
  * (richiesta meno disponibile in magazzino meno gli altri ordini); il prezzo è quello dell'offerta scelta nella RdA o del listino autorizzato del fornitore alla data.
  */
+/** v257: righe dell'ordine (indice => articoloId, prezzo, sconto, um, origineRigaId) con i prezzi più bassi di altri fornitori; anche le altre offerte della RdA. */
+function md_of_righe(array $righe): array
+{
+    $R = [];
+    foreach ($righe as $i => $r) { $a = (int)($r['articoloId'] ?? $r['articolo_id'] ?? 0); $p = $r['prezzo'] ?? null; if (!$a || $p === null || $p === '') continue;
+        $p = (float)str_replace(',', '.', (string)$p) * (1 - (float)str_replace(',', '.', (string)($r['sconto'] ?? 0)) / 100); $or = (int)($r['origineRigaId'] ?? $r['origine_riga_id'] ?? 0); $altri = [];
+        if ($or) foreach (db()->query("SELECT o.fornitore_id, o.prezzo, f.ragione_sociale FROM rda_offerte o JOIN fornitori f ON f.id = o.fornitore_id WHERE o.riga_id = $or") as $y)
+            $altri[] = ['fornitoreId' => (int)$y['fornitore_id'], 'nome' => $y['ragione_sociale'], 'prezzo' => (float)$y['prezzo'], 'um' => '', 'origine' => 'offerta', 'listino' => '', 'data' => '', 'rif' => '', 'fonteNome' => 'Offerta nella RdA'];
+        $R[] = [$i, $a, 0, round($p, 4), (string)($r['um'] ?? ''), $altri]; }
+    return $R;
+}
+function md_of_piu_bassi(int $az, int $for, array $righe): array { $R = md_of_righe($righe); foreach ($R as &$x) $x[2] = $for; unset($x); return $for ? fp_piu_bassi($az, $R) : []; }
+/** Prezzi noti di ogni riga presso tutti i fornitori (per «cambia fornitore»: chi ha un prezzo per tutte le righe). */
+function md_of_noti(int $az, array $righe): array
+{
+    $R = md_of_righe($righe); $N = fp_noti($az, array_column($R, 1)); $O = [];
+    foreach ($R as [$i, $a, , , $um, $altri]) { $L = []; foreach (array_merge(array_values($N[$a] ?? []), $altri) as $c) if (fp_um_ok((string)$c['um'], $um) && (!isset($L[$c['fornitoreId']]) || $c['prezzo'] < $L[$c['fornitoreId']]['prezzo'])) $L[$c['fornitoreId']] = $c; $O[$i] = array_values($L); }
+    return $O;
+}
 function md_of_controlla(array $R, ?int $for, string $data, int $id): void
 {
     foreach ($R as $i => $r) {
@@ -10168,8 +10198,13 @@ function md_of_controlla(array $R, ?int $for, string $data, int $id): void
         $ok = [];
         if ($for) { $st = db()->prepare('SELECT prezzo FROM rda_offerte WHERE riga_id = ? AND fornitore_id = ? AND scelta = 1'); $st->execute([$o['id'], $for]); if (($p = $st->fetchColumn()) !== false) $ok[] = (float)$p;
             if ($r['articolo_id'] && ($lp = listino_fornitore_prezzo((int)$r['articolo_id'], $for, $data))) $ok[] = (float)$lp['prezzo']; }
+        if ($for && !array_filter($ok, fn($p) => abs($p - (float)$r['prezzo']) < 0.00005)) {   // v257: fornitore cambiato o ordine spacchettato verso un prezzo più basso di quello autorizzato
+            $aut = db()->query('SELECT prezzo FROM rda_offerte WHERE riga_id = ' . (int)$o['id'] . ' AND scelta = 1 LIMIT 1')->fetchColumn();
+            $st = db()->prepare('SELECT prezzo FROM rda_offerte WHERE riga_id = ? AND fornitore_id = ?'); $st->execute([$o['id'], $for]); $alt = $st->fetchAll(PDO::FETCH_COLUMN);
+            if ($r['articolo_id'] && ($u = fp_noti((int)db()->query("SELECT azienda_id FROM md_teste WHERE id = " . (int)$o['testa_id'])->fetchColumn(), [(int)$r['articolo_id']])[(int)$r['articolo_id']][$for] ?? null)) $alt[] = $u['prezzo'];
+            if ($aut !== false && array_filter($alt, fn($p) => abs((float)$p - (float)$r['prezzo']) < 0.00005 && (float)$p <= (float)$aut + 0.00005)) $ok[] = (float)$r['prezzo']; }
         if (!array_filter($ok, fn($p) => abs($p - (float)$r['prezzo']) < 0.00005))
-            errore("$n: il prezzo deve essere quello dell'offerta scelta nella RdA per questo fornitore o del suo listino autorizzato" . ($ok ? ' (' . implode(' o ', array_map(fn($p) => number_format($p, 4, ',', '.'), array_unique($ok))) . ' €)' : ': non ce ne sono') . '.');
+            errore("$n: il prezzo deve essere quello dell'offerta scelta nella RdA per questo fornitore o del suo listino autorizzato, oppure un prezzo noto più basso di un altro fornitore" . ($ok ? ' (' . implode(' o ', array_map(fn($p) => number_format($p, 4, ',', '.'), array_unique($ok))) . ' €)' : ': non ce ne sono') . '.');
     }
 }
 /** v217: documenti del motore nello stradale (documenti o magazzino) e nel Facility (permesso «documenti_cicli»). */
@@ -10625,6 +10660,7 @@ function rda_azione_esegui(array $u, string $a, array $in): array
         case 'invia_autorizzazione':
             if (rdm_info($r)[1]) errore('Il richiedente ha modificato la richiesta: prima prendi visione delle modifiche («Ho visto le modifiche»).');
             if (isset($in['fornitori'])) rda_offerte_salva($r, $in);
+            rda_prezzi_controlla($r, $u, $in, $da);   // v257: un altro fornitore vende a meno → cambia, spacchetta o motivo
             $tot = rda_totale((int)$r['id'], true);
             $P = rda_passi_aut($F, $tot);
             $pdo->prepare('UPDATE rda SET totale = ?, passo_aut = 0 WHERE id = ?')->execute([$tot, $r['id']]);
@@ -10824,12 +10860,33 @@ function rda_offerte_salva(array $r, array $in): void
     }
     $pdo->prepare('UPDATE rda SET totale = ? WHERE id = ?')->execute([rda_totale((int)$r['id']), $r['id']]);
 }
+/** v257: righe della RdA il cui fornitore scelto ha un prezzo più alto di quello di un altro fornitore (listino, storico o altra offerta della RdA). [riga => alternative] */
+function rda_piu_bassi(array $r): array
+{
+    $R = []; $nomi = [];
+    $st = db()->prepare('SELECT x.id, x.articolo_id, x.um, x.descrizione, a.codice FROM md_righe x LEFT JOIN articoli a ON a.id = x.articolo_id WHERE x.testa_id = ? AND x.articolo_id IS NOT NULL'); $st->execute([$r['testa_id']]);
+    foreach ($st as $x) {
+        $o = db()->query('SELECT o.fornitore_id, o.prezzo, o.scelta, f.ragione_sociale FROM rda_offerte o JOIN fornitori f ON f.id = o.fornitore_id WHERE o.riga_id = ' . (int)$x['id'])->fetchAll();
+        $sc = array_values(array_filter($o, fn($y) => (int)$y['scelta'])); if (!$sc) continue;
+        $altri = array_map(fn($y) => ['fornitoreId' => (int)$y['fornitore_id'], 'nome' => $y['ragione_sociale'], 'prezzo' => (float)$y['prezzo'], 'um' => '', 'origine' => 'offerta', 'listino' => '', 'data' => '', 'rif' => '', 'fonteNome' => 'Offerta nella RdA'], $o);
+        $R[] = [(int)$x['id'], (int)$x['articolo_id'], (int)$sc[0]['fornitore_id'], (float)$sc[0]['prezzo'], (string)$x['um'], $altri]; $nomi[(int)$x['id']] = trim(($x['codice'] ?? '') . ' ' . $x['descrizione']);
+    }
+    return [fp_piu_bassi((int)$r['azienda_id'], $R), $nomi];
+}
+/** v257: all'invio in autorizzazione, se un altro fornitore vende a meno serve il motivo (resta nello storico della RdA e lo vede chi autorizza). */
+function rda_prezzi_controlla(array $r, array $u, array $in, string $da): void
+{
+    [$alt, $nomi] = rda_piu_bassi($r); if (!$alt) return;
+    $mot = testo($in['motivoPrezzo'] ?? '', 1000, false, 'Motivo');
+    if ($mot === '') errore('Per ' . count($alt) . (count($alt) === 1 ? ' riga' : ' righe') . ' un altro fornitore vende a meno: scegli il fornitore più conveniente, spacchetta tra più fornitori o scrivi il motivo della scelta.', 409);
+    rda_evento($r, $u, 'prezzo_piu_alto', '', '', "Motivo: $mot\n" . fp_avviso_testo($alt, $nomi));
+}
 function rda_dettaglio(array $u, array $r): array
 {
     $F = rda_flusso((int)$r['divisione_id']); $prezzi = rda_vede_prezzi($u, $F);
     $st = db()->prepare('SELECT x.*, x.quantita qta, a.codice acod, t.codice = \'DPI\' dpi FROM md_righe x LEFT JOIN articoli a ON a.id = x.articolo_id LEFT JOIN articoli_tipi t ON t.id = a.tipo_id WHERE x.testa_id = ? ORDER BY x.ordine, x.id'); $st->execute([$r['testa_id']]);
     $righe = $st->fetchAll();
-    $off = []; $codF = [];
+    $off = []; $codF = []; $NOTI = [];
     if ($prezzi && $righe) {
         $ids = implode(',', array_map(fn($x) => (int)$x['id'], $righe));
         foreach (db()->query("SELECT * FROM rda_offerte WHERE riga_id IN ($ids)") as $o) $off[(int)$o['riga_id']][] = ['fornitoreId' => (int)$o['fornitore_id'], 'prezzo' => (float)$o['prezzo'], 'scelta' => (int)$o['scelta']];
@@ -10838,6 +10895,7 @@ function rda_dettaglio(array $u, array $r): array
             $lp = listino_fornitore_prezzo((int)$x['articolo_id'], (int)$x['fornitore_id']);   // prezzo del listino del fornitore in vigore oggi
             $codF[(int)$x['articolo_id']][(int)$x['fornitore_id']] = ['codice' => $x['codice'], 'prezzo' => $lp['prezzo'] ?? null, 'listino' => $lp['listino'] ?? ''];
         }
+        $NOTI = fp_noti((int)$r['azienda_id'], $aids);   // v257: prezzi noti presso tutti i fornitori, per l'avviso «un altro fornitore vende a meno»
         // v256: senza listino ufficiale, l'ultimo prezzo del listino ricostruito (ordini, DDT, fatture, carichi, Project) con data e documento; anche per i fornitori senza codifica
         if ($aids) foreach (fp_ultimi((int)$r['azienda_id'], $aids) as $art => $FF) foreach ($FF as $f => $u) {
             $c = $codF[$art][$f] ?? ['codice' => '', 'prezzo' => null, 'listino' => ''];
@@ -10881,8 +10939,9 @@ function rda_dettaglio(array $u, array $r): array
             'qta' => (float)$x['qta'], 'qtaDisp' => $x['qta_disp'] === null ? null : (float)$x['qta_disp'], 'note' => $x['note'], 'evasa' => (float)($x['qta_evasa'] ?? 0),
             'bloccata' => $r['stato'] !== 'inserita' && (float)$x['qta_disp'] > 0 ? 1 : 0,
             'giacenzaCentrale' => $strade && $x['articolo_id'] ? ($GC[(int)$x['articolo_id']] ?? 0) : null]
-            + ($prezzi ? ['offerte' => $off[(int)$x['id']] ?? [], 'codiciFornitore' => (object)($codF[(int)$x['articolo_id']] ?? [])] : []), $righe),
-        'fornitori' => $forn, 'eventi' => $ev, 'messaggi' => $msg, 'allegati' => $all, 'azioni' => rda_azioni($u, $r, $F), 'modifiche' => rdm_elenco((int)$r['id']), 'prezzi' => $prezzi, 'autorizzazione' => $aut]
+            + ($prezzi ? ['offerte' => $off[(int)$x['id']] ?? [], 'codiciFornitore' => (object)($codF[(int)$x['articolo_id']] ?? []),
+                'prezziNoti' => array_values(array_filter($NOTI[(int)$x['articolo_id']] ?? [], fn($c) => fp_um_ok((string)$c['um'], (string)$x['um'])))] : []), $righe),
+        'fornitori' => $forn, 'motivoPrezzo' => ($mp = array_values(array_filter($ev, fn($e) => $e['azione'] === 'prezzo_piu_alto'))) ? end($mp) : null, 'mesiConfronto' => fp_mesi(), 'eventi' => $ev, 'messaggi' => $msg, 'allegati' => $all, 'azioni' => rda_azioni($u, $r, $F), 'modifiche' => rdm_elenco((int)$r['id']), 'prezzi' => $prezzi, 'autorizzazione' => $aut]
         + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []);
 }
 

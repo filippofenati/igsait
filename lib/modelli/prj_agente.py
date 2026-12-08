@@ -6,13 +6,15 @@
 # Sicurezza: legge soltanto (file aperti in lettura), si collega solo in uscita a igsait.com (HTTPS), non apre porte e non riceve comandi.
 # v1.4.2: se nel file .ini c'è la cartella di Titano (Prelievo carburanti), legge in sola lettura i file Scarico_gg-mm-aaaa.txt nuovi o cambiati e manda le righe; «Riallinea adesso» dal gestionale li rimanda tutti
 # (il database di Titano non si tocca e nella sua cartella non si scrive nulla).
+# v1.5.0: per le tabelle grandi indicate dal programma (righe dei documenti, docrig) manda solo i campi e le righe che servono (documenti dei fornitori con l'articolo),
+# per lo storico dei prezzi d'acquisto; il file si legge sempre in sola lettura.
 import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.4.2'
+VERSIONE = '1.5.0'
 LOTTO = 1500
 
 
@@ -117,11 +119,27 @@ def valore(v):
     return v
 
 
-def leggi(p):
+def tenere(r, filtro):
+    """Filtro chiesto dal programma: [campo, 'inizia', testo] o [campo, 'pieno', '']."""
+    for campo, op, val in filtro or []:
+        x = r.get(campo)
+        x = '' if x is None else str(x).strip()
+        if op == 'inizia' and not x.upper().startswith(str(val).upper()):
+            return False
+        if op == 'pieno' and x == '':
+            return False
+    return True
+
+
+def leggi(p, campi=None, filtro=None):
     t = DBF(p, encoding='cp1252', char_decode_errors='replace', ignore_missing_memofile=True, load=False)
     for r in t:
+        if filtro and not tenere(r, filtro):
+            continue
         d = {}
         for k, v in r.items():
+            if campi and k not in campi:
+                continue
             x = valore(v)
             if x is not None and x != '':
                 d[k] = x
@@ -178,9 +196,11 @@ def sincronizza(run, t, forza):
     p = os.path.join(CARTELLA, file)
     st = os.stat(p)
     prec = stato_carica(tab)
-    if not forza and prec and prec.get('mtime') == st.st_mtime and prec.get('size') == st.st_size and len(prec.get('hash', {})) == t['righeServer'] and prec.get('chiaveRichiesta', '') == t['chiave']:
+    proiezione = json.dumps([t.get('campi') or [], t.get('filtro') or []])  # campi e righe chiesti dal programma: se cambiano si rimanda tutto
+    if not forza and prec and prec.get('mtime') == st.st_mtime and prec.get('size') == st.st_size and len(prec.get('hash', {})) == t['righeServer'] and prec.get('chiaveRichiesta', '') == t['chiave'] and prec.get('proiezione', '[[], []]') == proiezione:
         return None  # file non cambiato
-    righe = [r for r in leggi(p)]
+    campi = set(t['campi']) if t.get('campi') else None
+    righe = [r for r in leggi(p, campi, t.get('filtro'))]
     chiave = scegli_chiave(righe, t['chiave'])
     nuovo, visti = {}, {}
     dati = {}
@@ -208,7 +228,7 @@ def sincronizza(run, t, forza):
                              'letti': len(nuovo), 'durata': round(time.time() - inizio, 1)})
         for x in n:
             n[x] += r.get(x, 0)
-    stato_salva(tab, {'mtime': st.st_mtime, 'size': st.st_size, 'chiave': chiave, 'chiaveRichiesta': t['chiave'], 'hash': nuovo})
+    stato_salva(tab, {'mtime': st.st_mtime, 'size': st.st_size, 'chiave': chiave, 'chiaveRichiesta': t['chiave'], 'proiezione': proiezione, 'hash': nuovo})
     return n
 
 

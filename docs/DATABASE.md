@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 164** (257 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 165** (257 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -3595,6 +3595,10 @@ Relazioni: `divisione_id` → `divisioni` (vincolo FK, alla cancellazione: casca
 | `fornitore_id` | int(11) |  | \\N | **PK** → `fornitori.id` |
 | `data` | date |  | \\N | **PK** |
 | `prezzo` | decimal(12,4) |  | \\N | **PK** |
+| `prj_id` | bigint(20) | sì | NULL |  |
+| `rif` | varchar(40) | sì | NULL |  |
+| `um` | varchar(12) | sì | NULL |  |
+| `quantita` | decimal(14,3) | sì | NULL |  |
 | `letto` | datetime |  | current_timestamp() |  |
 
 Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: cascade); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: cascade)

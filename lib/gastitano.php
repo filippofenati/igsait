@@ -314,7 +314,7 @@ function gas_tit_stato(int $az): array
     $r = impostazione('titano_richiesta', '');
     return ['invii' => json_decode(impostazione('titano_stato', '[]'), true) ?: [], 'dal' => impostazione('titano_dal', GAS_TIT_DAL), 'prossimoDal' => gas_tit_dal(),
         'richiesta' => $r !== '' ? ['il' => impostazione('titano_richiesta_il', ''), 'da' => impostazione('titano_richiesta_da', ''), 'fatta' => json_decode(impostazione('titano_richiesta_fatta', 'null'), true)] : null,
-        'versioneMinima' => PRJ_AGENTE_VERSIONE];
+        'versioneMinima' => '1.4.2'];
 }
 /** «Riallinea adesso»: un codice nuovo che l'agente vede al controllo successivo (entro 15 minuti); rimanda tutti i file dal primo giorno ricevibile. */
 function gas_tit_richiedi(string $chi): void

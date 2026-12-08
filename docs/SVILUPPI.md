@@ -6,6 +6,28 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v257 — 08/12/2026 — Fornitore più conveniente e storico acquisti di Project (schema 165)
+
+- lib/fornprezzi.php:
+  - `FP_DOCRIG` (campi e filtro di docrig per l'agente), `fp_165` (colonne `prj_id`, `rif`, `um`, `quantita` di `forn_prezzi_project`, docrig attiva con chiave ID);
+  - `fp_prj_netto` (sconti in cascata, solo euro), `fp_da_docrig` (incrementale da `prj_rec.aggiornato`, impostazione `fp_docrig_fatto`, righe cambiate riscritte ed eliminate tolte);
+  - `fp_noti` (listino in vigore, altrimenti ultimo ricostruito entro `fp_mesi()`, impostazione `fp_mesi_confronto`, 24 di base), `fp_um_ok`, `fp_piu_bassi`, `fp_avviso_testo`.
+- lib/prjsync.php: `prj_proiezioni()`. L'inventario manda `campi`/`filtro` solo agli agenti dalla 1.5.0, che li applicano; i più vecchi saltano docrig. A fine docrig si chiama `fp_da_docrig`.
+- lib/modelli/prj_agente.py 1.5.0: `tenere`, `leggi(p, campi, filtro)`; la `proiezione` è salvata nello stato e, se cambia, si rimanda tutto.
+- api.php:
+  - `rda`: `prezziNoti` per riga, più `motivoPrezzo` e `mesiConfronto`;
+  - `rda_piu_bassi`, e `rda_prezzi_controlla` su `invia_autorizzazione` (409 senza `motivoPrezzo`, evento `prezzo_piu_alto`);
+  - `fp_confronto` (`md_of_righe`, `md_of_piu_bassi`, `md_of_noti`);
+  - `md_salva` OF con conferma: motivo obbligatorio se ci sono prezzi più bassi, evento nella RdA;
+  - `md_of_controlla` accetta un prezzo noto più basso di un altro fornitore entro quello autorizzato.
+- lib/motore_doc.php: `md_proposta(..., $soloForn)` (ordine per fornitore dalla RdA).
+- assets/app.js:
+  - `fpAlt`, `fpAvvHtml`, `fpInfoHtml`, `fpDlg`;
+  - `rdaFp`, `rdaFpScegli`, `rdaFpApplica`, `rdaFpBanner`, pulsanti `data-fpsc`, `data-fpap`, `data-rdgof`;
+  - `mdFpCalc`, `mdFpAgg`, `mdFpApplica` (riquadro `mdFpBox`, `data-mdfp`), `mdSalva` con motivo;
+  - testi informativi di Project e dei listini ricostruiti.
+- lib/gastitano.php: versione minima per Titano fissa a 1.4.2.
+
 ### v256 — 08/12/2026 — Listini ricostruiti (schema 164)
 
 - lib/fornprezzi.php (nuovo):
