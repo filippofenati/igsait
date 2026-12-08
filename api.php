@@ -5321,7 +5321,7 @@ case 'gas_tit_dati':
     $dal = data_o_null($_GET['dal'] ?? '') ?? date('Y-m-d', strtotime('-30 days')); $al = data_o_null($_GET['al'] ?? '') ?? date('Y-m-d');
     $stato = (string)($_GET['stato'] ?? 'nuova'); $punto = preg_replace('/\D/', '', (string)($_GET['punto'] ?? ''));
     $P = gas_tit_proposte($az); $sic = count(array_filter($P['punti'], fn($p) => !$p['cisternaId'] && gas_tit_sicura($p))) + count(array_filter($P['mezzi'], fn($p) => gas_tit_sicura($p)));
-    json_out(['stati' => GAS_TIT_STATI, 'dal' => $dal, 'al' => $al, 'stato' => $stato, 'punto' => $punto, 'collegamento' => gas_tit_stato($az), 'proposte' => $P, 'sicure' => $sic] + gas_tit_righe($az, $stato, $dal, $al, $punto));
+    json_out(['stati' => GAS_TIT_STATI, 'dal' => $dal, 'al' => $al, 'stato' => $stato, 'punto' => $punto, 'collegamento' => gas_tit_stato($az), 'avvisi' => coll_avvisi('titano', 5), 'proposte' => $P, 'sicure' => $sic] + gas_tit_righe($az, $stato, $dal, $al, $punto));
 
 case 'gas_tit_abbina':
     str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); $tipo = ($in['tipo'] ?? '') === 'punto' ? 'punto' : 'mezzo';
@@ -5341,6 +5341,9 @@ case 'gas_tit_importa':
     $u = str_richiedi('str_gasolio', 'M'); $in = input(); $az = AZ(); @set_time_limit(300);
     $r = gas_tit_importa($az, (array)($in['ids'] ?? []), !empty($in['senzaMezzo']), $u['username'] . ' (Titano)');
     registra('gas_tit_importa', $r['importate'] . ' righe'); json_out(['ok' => true] + $r);
+
+case 'gas_tit_richiesta':
+    $u = str_richiedi('str_gasolio', 'M'); gas_tit_richiedi($u['username']); registra('gas_tit_richiesta', 'riallineamento Titano'); json_out(['ok' => true]);
 
 case 'gas_tit_scarta':
     $u = str_richiedi('str_gasolio', 'M'); $in = input(); $n = gas_tit_scarta(AZ(), (array)($in['ids'] ?? []), !empty($in['ripristina']), $u['username']);

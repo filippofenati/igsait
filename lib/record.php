@@ -196,7 +196,8 @@ function rec_automatico(bool $forza = false): array
         @set_time_limit(300);
         foreach (db()->query("SELECT chiave FROM impostazioni WHERE chiave REGEXP '^str_record_[0-9]+$'")->fetchAll() as $r) {
             $az = (int)substr($r['chiave'], 11); if ($az <= 0 || !rec_v2_attivo($az) || !tabella_esiste('rec_mezzi')) continue;
-            try { $out["v2_$az"] = rec_giro($az, 28); } catch (Throwable $e) { $out["v2_$az"] = ['errore' => $e->getMessage()]; error_log('[record v2] ' . $e->getMessage()); }
+            try { $out["v2_$az"] = rec_giro($az, 28); } catch (Throwable $e) { $out["v2_$az"] = ['errore' => $e->getMessage()]; error_log('[record v2] ' . $e->getMessage());
+                coll_avviso('record', 'Scaricamento automatico non riuscito', $e->getMessage(), 'v2' . $az . gmdate('Ymd') . md5($e->getMessage()), $az); }
         }
     }
     $ult = impostazione('str_record_giro', '');
@@ -206,7 +207,8 @@ function rec_automatico(bool $forza = false): array
         $az = (int)substr($r['chiave'], 11); if ($az <= 0) continue;
         $c = rec_cfg($az); if (!$c['attivo'] || trim($c['url']) === '') continue;
         $oggi = pr_oggi(); $dal = date('Y-m-d', strtotime($oggi . ' -' . max(0, min(7, (int)$c['giorni'])) . ' days'));
-        try { $out[$az] = rec_sincronizza($az, $dal, $oggi, 'automatico'); } catch (Throwable $e) { $out[$az] = ['ok' => false, 'errore' => $e->getMessage()]; error_log('[record] ' . $e->getMessage()); }
+        try { $out[$az] = rec_sincronizza($az, $dal, $oggi, 'automatico'); } catch (Throwable $e) { $out[$az] = ['ok' => false, 'errore' => $e->getMessage()]; error_log('[record] ' . $e->getMessage());
+            coll_avviso('record', 'Scaricamento automatico non riuscito', $e->getMessage(), 'err' . $az . gmdate('Ymd') . md5($e->getMessage()), $az); }
     }
     return $out;
 }

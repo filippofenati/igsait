@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v251 — 08/12/2026 — «Riallinea adesso» per Titano e avvisi (notifica + email) sui cambiamenti dei programmi collegati
+
+- **Gasolio → Da Titano → «⟳ Riallinea adesso»**: l'agente rimanda tutti i file di Titano dal 1° gennaio al controllo successivo (entro 15 minuti); la scheda mostra quando è stato chiesto, da chi e quando l'agente l'ha eseguito, e la versione dell'agente. Serve l'agente 1.4.2.
+- **Avvisi dei collegamenti esterni**: quando cambia qualcosa nel funzionamento o nella base dati di un programma collegato, gli amministratori ricevono una **notifica e un'email**:
+  - **Project**:
+    - struttura di una tabella cambiata (campi aggiunti, tolti o diversi), tabella nuova, tabelle sparite (un solo avviso per giro);
+    - accesso rifiutato, giri mancati o interrotti, agente assente, conteggi diversi, molte eliminazioni;
+  - **Titano**: righe dei file con un tracciato diverso, pompa nuova, agente che non legge la cartella, nessuna riga nuova da 4 giorni;
+  - **Portale Autostrade**: accesso non riuscito, servizio che non restituisce più dati;
+  - **Intelligenza artificiale**: chiave non accettata, modello non disponibile;
+  - **GPS Record**: scaricamento automatico non riuscito.
+- Lo stesso fatto non si ripete; le email dello stesso tipo partono al massimo una volta ogni 12 ore. Registro degli avvisi (schema 161); gli ultimi avvisi di Titano sono nella sua scheda.
+- I riquadri «ⓘ Come funziona» dicono, per ogni collegamento, quali avvisi arrivano. Quelli di Project e Titano dicono anche dove sono i file dell'agente sul PC, quando funziona, cosa si può cancellare e come reinstallarlo.
+
 ## v250 — 08/12/2026 — «ⓘ Come funziona» per ogni collegamento esterno
 
 - In ogni sezione di un collegamento esterno c'è un riquadro «ⓘ Come funziona il collegamento con …» con lo stesso schema: come funziona, cosa si aggiorna da solo, sicurezza, cosa devi fare tu, se non va.

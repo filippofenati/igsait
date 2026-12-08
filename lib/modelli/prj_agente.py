@@ -4,7 +4,7 @@
 # A mano: python prj_agente.py --subito [--tutto] [--tabella nome]   oppure   python prj_agente.py --titano (solo il file di Titano)
 # Più agenti (es. PC della control room e portatile): uno è il principale, gli altri fanno il giro solo se il principale non l'ha fatto entro 30 minuti.
 # Sicurezza: legge soltanto (file aperti in lettura), si collega solo in uscita a igsait.com (HTTPS), non apre porte e non riceve comandi.
-# v1.4.1: se nel file .ini c'è la cartella di Titano (Prelievo carburanti), legge in sola lettura i file Scarico_gg-mm-aaaa.txt nuovi o cambiati e manda le righe
+# v1.4.2: se nel file .ini c'è la cartella di Titano (Prelievo carburanti), legge in sola lettura i file Scarico_gg-mm-aaaa.txt nuovi o cambiati e manda le righe; «Riallinea adesso» dal gestionale li rimanda tutti
 # (il database di Titano non si tocca e nella sua cartella non si scrive nulla).
 import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
 
@@ -12,7 +12,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.4.1'
+VERSIONE = '1.4.2'
 LOTTO = 1500
 
 
@@ -215,26 +215,31 @@ def sincronizza(run, t, forza):
 RIGA_TITANO = re.compile(r'^\d{2} (\d{2})/(\d{2})/(\d{4}) ')
 
 
-def titano(dal):
+def titano(dal, forza=''):
     """Titano scrive i file Scarico_gg-mm-aaaa.txt (uno per giorno di scarico, a volte con tutto lo storico). Per non elencare la cartella (lenta in rete)
     si cercano direttamente i nomi dei giorni: la prima volta dal giorno indicato dal programma, poi gli ultimi 10 giorni. Ogni file nuovo o cambiato
-    si apre in sola lettura e si mandano le righe dal giorno indicato; il programma scarta quelle già ricevute."""
+    si apre in sola lettura e si mandano le righe dal giorno indicato; il programma scarta quelle già ricevute.
+    forza: richiesta «Riallinea adesso» dal gestionale (un codice nuovo a ogni richiesta): si rimandano tutti i file dal giorno indicato e si conferma la fine."""
     if not TITANO or not dal:
         return
     sp = os.path.join(STATO, 'titano.json')
     try:
-        prec = json.load(open(sp, encoding='utf-8'))
+        stato = json.load(open(sp, encoding='utf-8'))
     except Exception:
-        prec = {}
-    inviati = prec.get('inviati', {})
+        stato = {}
+    stato.setdefault('inviati', {})
+    salva = lambda: json.dump(stato, open(sp, 'w', encoding='utf-8'))
+    forzato = bool(forza) and stato.get('forza') != forza
     try:
         cart = percorso_rete(TITANO)
         if not os.path.isdir(cart):
             raise RuntimeError('cartella di Titano non raggiungibile: %s' % cart)
         oggi = datetime.date.today()
         g = datetime.date.fromisoformat(dal)
-        if inviati:
+        if stato['inviati'] and not forzato:
             g = max(g, oggi - datetime.timedelta(days=10))
+        if forzato:
+            log('Titano: riallineamento richiesto dal gestionale, rimando i file dal %s' % dal)
         mandati = 0
         while g <= oggi:
             nome = 'Scarico_%02d-%02d-%04d.txt' % (g.day, g.month, g.year)
@@ -244,7 +249,7 @@ def titano(dal):
             except OSError:
                 continue  # quel giorno Titano non ha scritto il file
             firma = [st.st_mtime, st.st_size]
-            if inviati.get(nome) == firma:
+            if not forzato and stato['inviati'].get(nome) == firma:
                 continue
             with open(os.path.join(cart, nome), 'rb') as f:  # sola lettura
                 testo = f.read().decode('latin-1')
@@ -255,26 +260,31 @@ def titano(dal):
                     righe.append(l.rstrip())
             nuove = 0
             for i in range(0, max(1, len(righe)), 4000):
-                r = chiama('titano', {'agente': socket.gethostname(), 'file': nome, 'blocco': i // 4000, 'righe': righe[i:i + 4000]})
+                r = chiama('titano', {'agente': socket.gethostname(), 'versione': VERSIONE, 'file': nome, 'blocco': i // 4000, 'righe': righe[i:i + 4000]})
                 nuove += r.get('nuove', 0)
             log('Titano: %s, %d righe, %d nuove' % (nome, len(righe), nuove))
-            inviati[nome] = firma
+            stato['inviati'][nome] = firma
             mandati += 1
-            json.dump({'inviati': inviati}, open(sp, 'w', encoding='utf-8'))  # a ogni file: se si interrompe, riparte da qui
-        if mandati == 0 and '--titano' in sys.argv:
+            salva()  # a ogni file: se si interrompe, riparte da qui
+        if forzato:
+            chiama('titano', {'agente': socket.gethostname(), 'versione': VERSIONE, 'fine': 1, 'richiesta': forza, 'file': '', 'righe': [], 'mandati': mandati})
+            stato['forza'] = forza
+            log('Titano: riallineamento finito, %d file' % mandati)
+        elif mandati == 0 and '--titano' in sys.argv:
             log('Titano: nessun file nuovo o cambiato')
-        if prec.get('errore'):
-            json.dump({'inviati': inviati}, open(sp, 'w', encoding='utf-8'))
+        stato.pop('errore', None)
+        salva()
     except Exception as e:
         err = str(e)[:400]
-        if prec.get('errore') != err:  # lo stesso errore si segnala una volta sola
+        if stato.get('errore') != err:  # lo stesso errore si segnala una volta sola
             log('Titano: ERRORE %s' % err)
             try:
-                chiama('titano', {'agente': socket.gethostname(), 'errore': err})
+                chiama('titano', {'agente': socket.gethostname(), 'versione': VERSIONE, 'errore': err})
             except Exception:
                 pass
+            stato['errore'] = err
             try:
-                json.dump({'inviati': inviati, 'errore': err}, open(sp, 'w', encoding='utf-8'))
+                salva()
             except Exception:
                 pass
 
@@ -291,7 +301,7 @@ def main():
     except Exception as e:
         log('Programma non raggiungibile: %s' % e)
         return 1
-    titano(o.get('titanoDal'))  # a ogni controllo (ogni 15 minuti), solo se il file di Titano è cambiato
+    titano(o.get('titanoDal'), o.get('titanoForza', ''))  # a ogni controllo (ogni 15 minuti), solo se il file di Titano è cambiato
     if '--titano' in sys.argv:
         return 0  # solo Titano (prova a mano: python prj_agente.py --titano)
     if not ('--subito' in sys.argv or forza or solo):

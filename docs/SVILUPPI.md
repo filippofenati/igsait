@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v251 — 08/12/2026 — Riallineamento di Titano, avvisi dei collegamenti (schema 161)
+
+- lib/collegamenti.php (nuovo): `coll_tabella` (`coll_avvisi`), `coll_avviso` (chiave univoca, notifica a tutti gli amministratori con link, email al massimo ogni 12 ore per collegamento e titolo), `coll_avvisi`, `coll_controlli` (Titano fermo da 4 giorni, chiamata da `prj_controlli`).
+- lib/prjsync.php: `PRJ_CAMBI`, anomalie `struttura` e `tabella_nuova` in `prj_inventario` (confronto dei campi), tabelle sparite in un solo avviso; `prj_anomalia` usa `coll_avviso`; `prj_ordine` restituisce `titanoForza`; agente 1.4.2.
+- lib/gastitano.php: `gas_tit_riga` distingue 0 litri da tracciato sconosciuto; avvisi per righe illeggibili, pompe nuove, errori dell'agente; `gas_tit_richiedi`, fine del riallineamento (`titano_richiesta_fatta`), versione dell'agente negli invii. api.php: `gas_tit_richiesta`, `avvisi` in `gas_tit_dati`.
+- lib/age.php (accesso, servizi senza dati), lib/ia.php (HTTP 401/403/404), lib/record.php (scaricamenti automatici): `coll_avviso`.
+- lib/modelli/prj_agente.py 1.4.2: `titano(dal, forza)` con riallineamento completo e conferma `fine`.
+- assets/app.js: `gasTitRichHtml`, pulsante `data-gtrich`, avvisi nella scheda Titano, testi di `COLL_INFO` con avvisi e indicazioni sull'agente.
+
 ### v250 — 08/12/2026 — Spiegazioni dei collegamenti
 
 - assets/app.js: `COLL_INFO` (project, titano, ia, age, odoo, record) e `collInfo(k)`, inseriti in `renderPrjs`, `iaApri`, `odooRender`, `crRecHtml`, scheda del committente (portale AGE); `GAS_TIT_INFO = collInfo("titano")`.

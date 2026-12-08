@@ -135,6 +135,8 @@ function ia_chiama(array $u, ?int $az, string $punto, string $rif, string $syste
     db()->prepare('INSERT INTO ia_chiamate (azienda_id, punto, rif, utente, modello, token_in, token_out, ricerche, costo, durata_ms, esito, errore) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$az, $punto, mb_substr($rif, 0, 40), mb_substr($u['username'], 0, 60), $modello, $in, $out, $ric, $costo, (int)((microtime(true) - $t0) * 1000), $err === '' ? 'ok' : 'errore', mb_substr($err, 0, 255)]);
     $cid = (int)db()->lastInsertId();
+    if ($err !== '' && in_array($code ?? 0, [401, 403, 404], true))   // v251: chiave revocata, modello ritirato o richiesta non più accettata
+        coll_avviso('ia', in_array($code, [401, 403], true) ? 'Chiave non accettata' : 'Modello non disponibile', "Punto «" . (IA_PUNTI[$punto]['nome'] ?? $punto) . "», modello $modello: $err", 'http' . $code . $modello . gmdate('Ymd'));
     if ($err !== '') errore('L\'intelligenza artificiale non ha risposto: ' . $err);
     return ['testo' => $testo, 'citati' => $citati, 'fonti' => array_map(fn($u, $t) => ['url' => $u, 'titolo' => $t], array_keys($fonti), $fonti), 'uso' => ['id' => $cid, 'in' => $in, 'out' => $out, 'ricerche' => $ric, 'costo' => $costo, 'modello' => $modello]];
 }

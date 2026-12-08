@@ -7,7 +7,7 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.4.1';
+const PRJ_AGENTE_VERSIONE = '1.4.2';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
@@ -64,20 +64,21 @@ function prj_tabelle_3(PDO $pdo, string $T): void
 }
 const PRJ_ANOMALIE = ['errore' => 'Errore in una tabella', 'giro_mancato' => 'Giro non eseguito all\'orario', 'giro_interrotto' => 'Giro interrotto', 'richiesta_non_eseguita' => 'Richiesta non eseguita',
     'agente_assente' => 'Agente non raggiungibile', 'conteggio' => 'Righe della copia diverse da quelle lette', 'eliminazioni' => 'Molte righe eliminate in un giro', 'accesso_negato' => 'Accesso rifiutato (codice o indirizzo)',
-    'tabella_sparita' => 'Tabella non più presente in Project', 'richiesta' => 'Giro richiesto a mano'];
+    'tabella_sparita' => 'Tabella non più presente in Project', 'richiesta' => 'Giro richiesto a mano', 'struttura' => 'Struttura di una tabella cambiata in Project', 'tabella_nuova' => 'Nuova tabella in Project'];
+/** v251: anomalie che sono cambiamenti di Project (avviso con notifica ed email anche se non sono errori). */
+const PRJ_CAMBI = ['struttura', 'tabella_nuova', 'accesso_negato'];   // le tabelle sparite si avvisano tutte insieme, una volta per giro (prj_inventario)
 /** Registra un'anomalia (o un evento): con $chiave non si ripete la stessa; per gli errori avvisa gli amministratori nelle notifiche. */
 function prj_anomalia(string $tipo, string $msg, string $livello = 'avviso', array $x = []): void
 {
     $st = db()->prepare('INSERT IGNORE INTO prj_sync_anomalie (quando, tipo, livello, run_id, agente, tabella, messaggio, chiave) VALUES (UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?, ?)');
     $st->execute([$tipo, $livello, $x['run'] ?? null, mb_substr((string)($x['agente'] ?? ''), 0, 80), mb_substr((string)($x['tabella'] ?? ''), 0, 60), mb_substr($msg, 0, 1000), $x['chiave'] ?? null]);
-    if ($st->rowCount() && $livello === 'errore') {
-        $n = db()->prepare('INSERT INTO notifiche (utente_id, ts, testo) VALUES (?, UTC_TIMESTAMP(), ?)');
-        foreach (db()->query("SELECT id FROM utenti WHERE ruolo = 'admin' AND attivo = 1")->fetchAll(PDO::FETCH_COLUMN) as $u) $n->execute([$u, mb_substr('Collegamento Project: ' . (PRJ_ANOMALIE[$tipo] ?? $tipo) . ' — ' . $msg, 0, 500)]);
-    }
+    if ($st->rowCount() && ($livello === 'errore' || in_array($tipo, PRJ_CAMBI, true)))   // v251: notifica ed email agli amministratori
+        coll_avviso('project', PRJ_ANOMALIE[$tipo] ?? $tipo, $msg, (string)($x['chiave'] ?? md5($tipo . $msg)));
 }
 /** Controlli periodici (cron, richieste al programma, contatti dell'agente): giri mancati o interrotti, richieste non eseguite, agente assente. */
 function prj_controlli(): array
 {
+    coll_controlli();   // v251: controlli degli altri collegamenti (Titano fermo)
     if (!tabella_esiste('prj_sync_anomalie') || impostazione('prj_sync_token', '') === '') return [];
     $pdo = db(); $tz = new DateTimeZone('Europe/Rome'); $utc = new DateTimeZone('UTC'); $ora = new DateTimeImmutable('now', $tz); $n = 0;
     foreach ($pdo->query("SELECT id, agente, inizio FROM prj_sync_log WHERE fine IS NULL AND inizio < UTC_TIMESTAMP() - INTERVAL 3 HOUR")->fetchAll() as $g) {
@@ -113,7 +114,7 @@ function prj_ip_ok(): bool { $L = array_filter(array_map('trim', explode(',', im
 /** L'agente controlla ogni 15 minuti se deve fare il giro: agli orari stabiliti (ora italiana) o quando lo si chiede dalla pagina. Risposta minima. */
 function prj_ordine(string $agente = ''): array
 {
-    $o = prj_ordine_giro($agente); $o['titanoDal'] = gas_tit_dal();   // v248: da che giorno mandare le righe di Titano (se l'agente ha la cartella di Titano)
+    $o = prj_ordine_giro($agente); $o['titanoDal'] = gas_tit_dal(); $o['titanoForza'] = impostazione('titano_richiesta', '');   // v248: da che giorno mandare le righe di Titano (se l'agente ha la cartella di Titano)
     return $o;
 }
 function prj_ordine_giro(string $agente): array
@@ -152,12 +153,22 @@ function prj_inventario(array $in): array
             $pdo->prepare('UPDATE prj_sync_tab SET visto = ?, errore = ? WHERE tabella = ?')->execute([$ora, mb_substr('file illeggibile: ' . $t['errore'], 0, 500), $n]);
             prj_anomalia('errore', "Tabella $n: il file non si riesce a leggere (" . mb_substr((string)$t['errore'], 0, 300) . '). La copia resta com\'era.', 'errore', ['run' => $run, 'tabella' => $n, 'chiave' => "inv$run$n"]); continue; }
         $dim = (int)($t['dimensione'] ?? 0);
+        // v251: struttura cambiata (campi aggiunti, tolti o di tipo/lunghezza diversa) o tabella nuova: avviso agli amministratori
+        $prec = $pdo->prepare('SELECT campi FROM prj_sync_tab WHERE tabella = ?'); $prec->execute([$n]); $vec = $prec->fetchColumn(); $nuovi = (array)($t['campi'] ?? []);
+        if ($vec === false) { if ($pdo->query('SELECT COUNT(*) FROM prj_sync_tab')->fetchColumn()) prj_anomalia('tabella_nuova', "In Project è comparsa la tabella $n (" . count($nuovi) . ' campi, ' . (int)($t['righe'] ?? 0) . ' righe). Resta fuori dalle importazioni finché non la si usa.', 'avviso', ['run' => $run, 'tabella' => $n, 'chiave' => 'nuova' . $n]); }
+        elseif (($V = json_decode((string)$vec, true)) && $nuovi && json_encode($V) !== json_encode($nuovi)) {
+            $a = []; foreach ($V as $c) $a[$c[0]] = implode(' ', array_slice($c, 1)); $b = []; foreach ($nuovi as $c) $b[$c[0]] = implode(' ', array_slice($c, 1));
+            $agg = array_keys(array_diff_key($b, $a)); $tol = array_keys(array_diff_key($a, $b)); $cam = array_keys(array_filter(array_intersect_key($b, $a), fn($v, $k) => $a[$k] !== $v, ARRAY_FILTER_USE_BOTH));
+            if ($agg || $tol || $cam) prj_anomalia('struttura', "Tabella $n: " . implode('; ', array_filter([$agg ? 'campi aggiunti ' . implode(', ', $agg) : '', $tol ? 'campi tolti ' . implode(', ', $tol) : '', $cam ? 'campi cambiati ' . implode(', ', array_map(fn($k) => "$k ({$a[$k]} → {$b[$k]})", $cam)) : ''])) . '. La copia segue Project; se un campo usato dalle importazioni è tolto o cambiato, le importazioni vanno controllate.', 'avviso', ['run' => $run, 'tabella' => $n, 'chiave' => 'str' . $n . md5(json_encode($nuovi))]);
+        }
         $ins->execute([$n, mb_substr((string)$t['file'], 0, 80), in_array($n, PRJ_SEMPRE, true) || $dim < PRJ_LIMITE_AUTO ? 1 : 0, $dim, !empty($t['modificato']) ? gmdate('Y-m-d H:i:s', (int)$t['modificato']) : null,
             (int)($t['righe'] ?? 0), json_encode($t['campi'] ?? [], JSON_UNESCAPED_UNICODE), $ora, PRJ_CHIAVI[$n] ?? '']);
     }
     $out = [];
-    if (!empty($in['tabelle'])) foreach ($pdo->query("SELECT tabella FROM prj_sync_tab WHERE attiva = 1 AND righe > 0 AND (visto IS NULL OR visto < " . $pdo->quote($ora) . ")")->fetchAll(PDO::FETCH_COLUMN) as $t)   // con l'inventario vuoto (cartella non raggiungibile) l'errore è già del giro
-        prj_anomalia('tabella_sparita', "La tabella $t non c'è più nella cartella di Project: la copia resta com'era.", 'avviso', ['run' => $run, 'tabella' => $t, 'chiave' => 'spar' . $t]);
+    $sparite = [];
+    if (!empty($in['tabelle'])) foreach ($pdo->query("SELECT tabella FROM prj_sync_tab WHERE attiva = 1 AND righe > 0 AND (visto IS NULL OR visto < " . $pdo->quote($ora) . ")")->fetchAll(PDO::FETCH_COLUMN) as $t) {   // con l'inventario vuoto (cartella non raggiungibile) l'errore è già del giro
+        prj_anomalia('tabella_sparita', "La tabella $t non c'è più nella cartella di Project: la copia resta com'era.", 'avviso', ['run' => $run, 'tabella' => $t, 'chiave' => 'spar' . $t]); $sparite[] = $t; }
+    if ($sparite) coll_avviso('project', 'Tabelle non più presenti in Project', count($sparite) . ' tabelle non ci sono più nella cartella di Project (' . implode(', ', array_slice($sparite, 0, 15)) . (count($sparite) > 15 ? '…' : '') . '): la copia resta com\'era. Se sono tante insieme, di solito l\'agente non ha visto tutta la cartella (rete o permessi).', 'spar' . md5(implode(',', $sparite)));
     $q = $pdo->prepare("SELECT tabella, file, chiave, righe FROM prj_sync_tab WHERE attiva = 1 AND visto = ? AND errore NOT LIKE 'file illeggibile%' ORDER BY dimensione"); $q->execute([$ora]);   // solo i file presenti in questo inventario
     foreach ($q as $r) $out[] = ['tabella' => $r['tabella'], 'file' => $r['file'], 'chiave' => $r['chiave'], 'righeServer' => (int)$r['righe']];
     return ['ok' => true, 'run' => $run, 'tabelle' => $out];

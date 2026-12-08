@@ -81,7 +81,9 @@ function age_accedi(): void
     $c = age_credenziali(); if ($c['utente'] === '' || $c['password'] === '') throw new RuntimeException('Credenziali del portale Autostrade non impostate.');
     @unlink(age_cookie_file());
     $r = age_http('/pkmslogin.form', ['username' => $c['utente'], 'password' => $c['password'], 'login-form-type' => 'pwd']);
-    if (stripos($r['corpo'], 'pkmslogin.form') !== false && stripos($r['corpo'], 'jsonMenuGEE') === false) throw new RuntimeException('Accesso al portale Autostrade non riuscito: controlla utente e password nelle impostazioni.');
+    if (stripos($r['corpo'], 'pkmslogin.form') !== false && stripos($r['corpo'], 'jsonMenuGEE') === false) {
+        coll_avviso('age', 'Accesso al portale non riuscito', 'Il portale Autostrade non accetta più l\'accesso con l\'utenza salvata (password cambiata o scaduta, utenza bloccata o pagina di accesso cambiata). Finché non si sistema, il calcolo dei punti dal portale non funziona.', 'login' . gmdate('Ymd'));
+        throw new RuntimeException('Accesso al portale Autostrade non riuscito: controlla utente e password nelle impostazioni.'); }
     age_http('/AGE/', null);   // la pagina dell'applicazione prepara la sessione (società dell'utente): senza, i servizi rispondono vuoti
 }
 /** Dati JSON da un servizio del portale (/AGE/php/...): rientra da solo se la sessione è scaduta. */
@@ -96,6 +98,7 @@ function age_json(string $servizio, array $par = [], bool $post = true)
             if ($j !== null) return $j; }
         if ($i === 0) age_accedi();   // pagina di accesso o risposta non valida: nuova sessione e riprova
     }
+    coll_avviso('age', 'Il portale non restituisce i dati', "Il servizio $servizio del portale Autostrade non ha restituito dati validi anche dopo un nuovo accesso: il portale potrebbe essere cambiato o non disponibile.", 'json' . $servizio . gmdate('Ymd'));
     throw new RuntimeException('Il portale Autostrade non ha restituito dati (' . $servizio . ').');
 }
 /** Rami (autostrade, raccordi, complanari) dei tronchi ASPI, in memoria per un giorno. */
