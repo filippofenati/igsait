@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v248.1 — 08/12/2026 — Agente 1.4.1 per Titano
+
+- lib/modelli/prj_agente.py 1.4.1: `titano()` cerca i file `Scarico_gg-mm-aaaa.txt` per nome con `os.stat` (prima volta dal giorno del programma, poi 10 giorni), stato `inviati` per file (mtime, dimensione) salvato a ogni file; niente elenco della cartella (lento su SMB).
+- lib/gastitano.php: `gas_tit_dal` restituisce sempre `titano_dal`; registro degli invii fino a 60 voci. lib/prjsync.php: versione dell'agente 1.4.1.
+
 ### v248 — 08/12/2026 — Collegamento con Titano (schema 159)
 
 - lib/gastitano.php (nuovo): `gas_tit_tabella` (`gas_titano`), `gas_tit_riga` (due tracciati del file Scarico, chiave sha1 senza contatore perché il file ripete blocchi di righe), `gas_tit_dal`, `gas_tit_ricevi` e `gas_tit_stato_salva` (blocchi sommati), `gas_tit_abbinamenti` (gas_alias con testi «TITANO P04», «TITANO 197», «TITANO M197»), `gas_tit_allinea` (righe già nel registro, ricollegamento se la pompa è abbinata a un'altra cisterna), `gas_tit_proposte` e `gas_tit_sicura`, `gas_tit_abbina`, `gas_tit_righe` (pronta, manca, prova, possibile doppione), `gas_tit_cosa`, `gas_tit_importa` (origine «software», badge mancanti creati, `gas_controlla`), `gas_tit_scarta`, `gas_tit_stato`.

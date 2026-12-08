@@ -4,7 +4,7 @@
 # A mano: python prj_agente.py --subito [--tutto] [--tabella nome]   oppure   python prj_agente.py --titano (solo il file di Titano)
 # Più agenti (es. PC della control room e portatile): uno è il principale, gli altri fanno il giro solo se il principale non l'ha fatto entro 30 minuti.
 # Sicurezza: legge soltanto (file aperti in lettura), si collega solo in uscita a igsait.com (HTTPS), non apre porte e non riceve comandi.
-# v1.4.0: se nel file .ini c'è la cartella di Titano (Prelievo carburanti), legge in sola lettura l'ultimo file Scarico_*.txt quando cambia e manda le righe recenti
+# v1.4.1: se nel file .ini c'è la cartella di Titano (Prelievo carburanti), legge in sola lettura i file Scarico_gg-mm-aaaa.txt nuovi o cambiati e manda le righe
 # (il database di Titano non si tocca e nella sua cartella non si scrive nulla).
 import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
 
@@ -12,7 +12,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.4.0'
+VERSIONE = '1.4.1'
 LOTTO = 1500
 
 
@@ -216,7 +216,9 @@ RIGA_TITANO = re.compile(r'^\d{2} (\d{2})/(\d{2})/(\d{4}) ')
 
 
 def titano(dal):
-    """Titano: l'ultimo file Scarico_gg-mm-aaaa.txt (lo scrive Titano ogni giorno), aperto in sola lettura; si manda solo se è cambiato, con le righe dal giorno indicato dal programma."""
+    """Titano scrive i file Scarico_gg-mm-aaaa.txt (uno per giorno di scarico, a volte con tutto lo storico). Per non elencare la cartella (lenta in rete)
+    si cercano direttamente i nomi dei giorni: la prima volta dal giorno indicato dal programma, poi gli ultimi 10 giorni. Ogni file nuovo o cambiato
+    si apre in sola lettura e si mandano le righe dal giorno indicato; il programma scarta quelle già ricevute."""
     if not TITANO or not dal:
         return
     sp = os.path.join(STATO, 'titano.json')
@@ -224,31 +226,45 @@ def titano(dal):
         prec = json.load(open(sp, encoding='utf-8'))
     except Exception:
         prec = {}
+    inviati = prec.get('inviati', {})
     try:
         cart = percorso_rete(TITANO)
         if not os.path.isdir(cart):
             raise RuntimeError('cartella di Titano non raggiungibile: %s' % cart)
-        files = glob.glob(os.path.join(cart, 'Scarico_*.txt'))
-        if not files:
-            raise RuntimeError('nella cartella %s non ci sono file Scarico_*.txt' % cart)
-        p = max(files, key=os.path.getmtime)
-        st = os.stat(p)
-        firma = [os.path.basename(p), st.st_mtime, st.st_size]
-        if prec.get('firma') == firma:
-            return  # nessun cambiamento dall'ultimo invio
-        with open(p, 'rb') as f:  # sola lettura
-            testo = f.read().decode('latin-1')
-        righe = []
-        for l in testo.splitlines():
-            m = RIGA_TITANO.match(l)
-            if m and '%s-%s-%s' % (m.group(3), m.group(2), m.group(1)) >= dal:
-                righe.append(l.rstrip())
-        nuove = 0
-        for i in range(0, max(1, len(righe)), 4000):
-            r = chiama('titano', {'agente': socket.gethostname(), 'file': os.path.basename(p), 'blocco': i // 4000, 'righe': righe[i:i + 4000]})
-            nuove += r.get('nuove', 0)
-        log('Titano: %s, %d righe dal %s, %d nuove' % (os.path.basename(p), len(righe), dal, nuove))
-        json.dump({'firma': firma, 'inviato': time.time()}, open(sp, 'w', encoding='utf-8'))
+        oggi = datetime.date.today()
+        g = datetime.date.fromisoformat(dal)
+        if inviati:
+            g = max(g, oggi - datetime.timedelta(days=10))
+        mandati = 0
+        while g <= oggi:
+            nome = 'Scarico_%02d-%02d-%04d.txt' % (g.day, g.month, g.year)
+            g += datetime.timedelta(days=1)
+            try:
+                st = os.stat(os.path.join(cart, nome))
+            except OSError:
+                continue  # quel giorno Titano non ha scritto il file
+            firma = [st.st_mtime, st.st_size]
+            if inviati.get(nome) == firma:
+                continue
+            with open(os.path.join(cart, nome), 'rb') as f:  # sola lettura
+                testo = f.read().decode('latin-1')
+            righe = []
+            for l in testo.splitlines():
+                m = RIGA_TITANO.match(l)
+                if m and '%s-%s-%s' % (m.group(3), m.group(2), m.group(1)) >= dal:
+                    righe.append(l.rstrip())
+            nuove = 0
+            for i in range(0, max(1, len(righe)), 4000):
+                r = chiama('titano', {'agente': socket.gethostname(), 'file': nome, 'blocco': i // 4000, 'righe': righe[i:i + 4000]})
+                nuove += r.get('nuove', 0)
+            log('Titano: %s, %d righe, %d nuove' % (nome, len(righe), nuove))
+            inviati[nome] = firma
+            mandati += 1
+            json.dump({'inviati': inviati}, open(sp, 'w', encoding='utf-8'))  # a ogni file: se si interrompe, riparte da qui
+        if mandati == 0 and '--titano' in sys.argv:
+            log('Titano: nessun file nuovo o cambiato')
+        if prec.get('errore'):
+            json.dump({'inviati': inviati}, open(sp, 'w', encoding='utf-8'))
     except Exception as e:
         err = str(e)[:400]
         if prec.get('errore') != err:  # lo stesso errore si segnala una volta sola
@@ -257,9 +273,8 @@ def titano(dal):
                 chiama('titano', {'agente': socket.gethostname(), 'errore': err})
             except Exception:
                 pass
-            prec['errore'] = err
             try:
-                json.dump(prec, open(sp, 'w', encoding='utf-8'))
+                json.dump({'inviati': inviati, 'errore': err}, open(sp, 'w', encoding='utf-8'))
             except Exception:
                 pass
 

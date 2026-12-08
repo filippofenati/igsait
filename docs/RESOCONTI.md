@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v248.1 — 08/12/2026 — Titano: tutti i file Scarico, non solo l'ultimo; agente più veloce
+
+- La prima prova ha mostrato che Titano non scrive un file cumulativo ogni giorno: scrive un file Scarico per ogni giorno di scarico, di solito con le sole righe nuove (a volte con tutto lo storico). L'agente 1.4.0 mandava solo l'ultimo file e, per trovarlo, elencava tutta la cartella di rete: circa 18 minuti.
+- Agente 1.4.1: cerca direttamente i file per nome del giorno (la prima volta dal 1° gennaio 2026, poi gli ultimi 10 giorni), senza elencare la cartella. Manda ogni file nuovo o cambiato, sempre in sola lettura, e ricorda quelli già mandati. Il programma scarta le righe già ricevute.
+- Da aggiornare sul PC con lo stesso script di prima.
+
 ## v248 — 08/12/2026 — Collegamento con Titano (prelievo carburanti) in sola lettura, con tabella provvisoria
 
 - **Come arrivano i dati, senza rischi per la rete**:

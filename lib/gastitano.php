@@ -49,13 +49,8 @@ function gas_tit_riga(string $l): ?array
     return $r;
 }
 
-/** Da che giorno l'agente deve mandare le righe: una settimana prima dell'ultima ricevuta (Titano può completare i giorni dopo), non prima di GAS_TIT_DAL. */
-function gas_tit_dal(): string
-{
-    $u = tabella_esiste('gas_titano') ? db()->query('SELECT MAX(data) FROM gas_titano')->fetchColumn() : null;
-    $d = $u ? date('Y-m-d', strtotime("$u -7 days")) : GAS_TIT_DAL; $min = impostazione('titano_dal', GAS_TIT_DAL);
-    return $d < $min ? $min : $d;
-}
+/** Da che giorno l'agente manda le righe (v248.1: sempre dal primo giorno ricevibile; i file di Titano sono per giorno di scarico e le righe già ricevute si scartano qui). */
+function gas_tit_dal(): string { return impostazione('titano_dal', GAS_TIT_DAL); }
 
 /** Righe mandate dall'agente (fase «titano» del collegamento): si salvano le nuove, poi si cercano quelle già nel registro. */
 function gas_tit_ricevi(array $in): array
@@ -77,13 +72,13 @@ function gas_tit_ricevi(array $in): array
     gas_tit_stato_salva($stato + $n, (int)($in['blocco'] ?? 0) > 0);
     return ['ok' => true] + $n;
 }
-/** Registro degli invii (ultimi 20); i blocchi successivi dello stesso invio si sommano al primo. */
+/** Registro degli invii (ultimi 60, uno per file); i blocchi successivi dello stesso invio si sommano al primo. */
 function gas_tit_stato_salva(array $s, bool $somma = false): void
 {
     $L = json_decode(impostazione('titano_stato', '[]'), true) ?: [];
     if ($somma && $L && ($L[0]['file'] ?? '') === $s['file']) { foreach (['righe', 'nuove', 'scartate', 'giaNelRegistro'] as $k) $L[0][$k] = ($L[0][$k] ?? 0) + ($s[$k] ?? 0); $L[0]['ora'] = $s['ora']; }
     else array_unshift($L, $s);
-    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('titano_stato', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode(array_slice($L, 0, 20), JSON_UNESCAPED_UNICODE)]);
+    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('titano_stato', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode(array_slice($L, 0, 60), JSON_UNESCAPED_UNICODE)]);
 }
 
 /** Abbinamenti salvati: pompa → cisterna, codice mezzo → mezzo / attrezzatura / cisterna mobile. */
