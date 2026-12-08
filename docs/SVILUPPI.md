@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v255 — 08/12/2026 — Menu stabile
+
+- assets/app.js:
+  - `progVista(v)` sceglie il programma del menu tra quelli che hanno la voce: prima la divisione corrente, poi il programma attuale, poi l'amministrazione;
+  - `menuProg()`: nelle pagine di amministrazione resta il menu della divisione;
+  - `aggiornaMenu` mostra anche il gruppo dell'amministrazione a chi può amministrare.
+
+  `progDi` resta per i permessi.
+- index.html: pulsanti di amministrazione nel gruppo `grp amm` «🔐 Amministrazione ▾».
+
 ### v254 — 08/12/2026 — Persone della visita dall'anagrafica (schema 163)
 
 - lib/visite.php: `vs_persone_tabella` (`vs_persone`); `vs_salva` separa le persone della squadra (assenti) da quelle aggiunte (presenti, fuori dalla squadra o visita libera, controllate sull'azienda) e le riscrive in `vs_persone`; `vs_scheda` le aggiunge alle persone con `aggiunta`; `vs_app_dati` restituisce `dipendenti`.

@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v255 — 08/12/2026 — Il menu non si riduce più passando da una funzione all'altra
+
+- **Il difetto.** Alcune pagine aprivano un altro menu e per rivedere tutto il menu bisognava tornare alla pagina iniziale:
+  - pagine presenti in più divisioni o senza il prefisso dello stradale: Fornitori, Richieste d'acquisto, PEC, Tabelle da Project, Documentazione aziendale;
+  - pagine di amministrazione: Collegamento Project, Intelligenza artificiale, Utenti.
+- **Ora** il menu resta quello della divisione in cui si lavora, qualunque pagina si apra.
+- Le funzioni di amministrazione sono raccolte nel menu **«🔐 Amministrazione ▾»**, sempre visibile a chi può amministrare: si aprono senza perdere il menu della divisione.
+
 ## v254 — 08/12/2026 — Visita in cantiere: persone dall'anagrafica, anche più di una (app 1.22.0)
 
 - **App, Visite in cantiere → Dati della visita**:

@@ -276,12 +276,16 @@ function menuApplica(){const p=S.user&&S.user.divisione,Cat=menuCatalogo()[p];if
       altri.forEach(a=>gm.appendChild(a));nav.insertBefore(g.el,fine)}
     else{const v=x.v;v.el.textContent=v.nomeV;v.el.dataset.mcHide=v.hide?"1":"";nav.insertBefore(v.el,fine)}})}
 /* menu: solo le voci del programma corrente che il ruolo può vedere (e non nascoste dal menu configurato) */
-function aggiornaMenu(){
-  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.hidden=b.dataset.prog!==S.prog||!vedeVista(b.dataset.view)||b.dataset.mcHide==="1");
-  document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=g.dataset.prog!==S.prog||g.dataset.mcHide==="1"||![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
+/* v255: il menu resta quello della divisione anche nelle pagine di amministrazione o condivise; l'amministrazione è un menu a parte («🔐 Amministrazione»), sempre visibile a chi può amministrare */
+const menuProg=()=>S.prog==="admin"&&S.user&&S.user.divisione?S.user.divisione:S.prog;
+function progVista(v){if(v==="home")return null;const C=[...document.querySelectorAll(`nav.tabs button[data-view="${v}"]`)].map(b=>b.dataset.prog),div=S.user&&S.user.divisione;
+  if(div&&C.includes(div))return div;if(S.prog&&S.prog!=="admin"&&C.includes(S.prog))return S.prog;if(C.includes("admin"))return "admin";if(C.length)return C[0];return div||progDi(v)}
+function aggiornaMenu(){const mp=menuProg(),vede=p=>p===mp||(p==="admin"&&puoAmm());
+  document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.hidden=!vede(b.dataset.prog)||!vedeVista(b.dataset.view)||b.dataset.mcHide==="1");
+  document.querySelectorAll("nav.tabs .grp").forEach(g=>g.hidden=!vede(g.dataset.prog)||g.dataset.mcHide==="1"||![...g.querySelectorAll("button[data-view]")].some(b=>!b.hidden));
   // titoletti dentro i menu: visibili solo se sotto c'è almeno una voce visibile
   document.querySelectorAll("nav.tabs .gsep").forEach(sep=>{let n=sep.nextElementSibling,vis=false;while(n&&!n.classList.contains("gsep")){if(n.matches("button[data-view]")&&!n.hidden){vis=true;break}n=n.nextElementSibling}sep.hidden=!vis});
-  const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=S.prog==="admin"?"Amministrazione":S.user&&S.user.divisioneNome?S.user.divisioneNome+" ▾":S.user&&S.user.aziendaId?"Scegli la divisione":p?p.nome:"Pagina iniziale";
+  const p=PROGRAMMI[S.prog];$("progBtn").hidden=!S.user;$("progNome").textContent=menuProg()==="admin"?"Amministrazione":S.user&&S.user.divisioneNome?S.user.divisioneNome+" ▾":S.user&&S.user.aziendaId?"Scegli la divisione":p?p.nome:"Pagina iniziale";
 }
 function primaVista(p){return p==="admin"?"utenti":p==="strade"?(["strcosti","strcantieri","strcontratti","rda","strcommittenti","fornitori"].find(vedeVista)||"strade"):(["previsto","richieste","rapportini","cantieri","rate","analitica","paghe"].find(vedeVista)||VIEWS.find(v=>progDi(v)==="facility"&&vedeVista(v))||"home")}
 function apriHome(){
@@ -2181,7 +2185,7 @@ const VIEWS_AMM=["rapportini","listini","rate","analitica","conti"];
 function showView(v){if(modificheAperte()&&!confirm("Ci sono modifiche non salvate in questa pagina. Uscire senza salvare?"))return;modSporco=null;
   if(!vedeVista(v))v="home";
   if($("editor").parentNode!==EDITOR_CASA.p){S.draft=null;S.dirty=false;S.sel=null;rimettiEditor();renderEditor()}
-  S.prog=progDi(v);aggiornaMenu();
+  S.prog=progVista(v);aggiornaMenu();
   if(v==="home")apriHome();if(v==="prjimport")apriPrj();if(v==="prjdati")apriPrjMov();if(v==="prjcdc")apriPrjCdc();if(v==="prjvds")apriPrjVds();if(v==="costipers")apriCostiPers();if(v==="confronto")apriConfronto();if(v==="preventivi")apriPreventivi();if(v==="ctrlcant")renderCtrlCant();if(v==="segnalazioni")apriSegnalazioni();if(v==="documenti")apriDocumenti();if(v==="contratti")apriContratti();if(v==="contrmodello")apriModelloCtr();if(v==="prevmodello")apriModelloPrev();
   if(v!=="previsto"&&S.selMode){S.selMode=null;aggiornaSelBar()}
   document.querySelectorAll("nav.tabs button[data-view]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v&&(!b.dataset.pcsub||b.dataset.pcsub.split(":")[0]===(S.pcTab||"tipi")))));
