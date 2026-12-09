@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v273 — 09/12/2026 — Tolte IO-02.1 e IO-02.2
+
+- lib/docaz_io.php: tolte le voci IO-02.1, IO-02.2 e le funzioni `docaz_ind_io021`/`docaz_ind_io022`. Nessuna riga in docaz_testi/docaz_revisioni da togliere.
+
 ### v272 — 09/12/2026 — Note operative dei contratti
 
 - `ctr_note($az)` in lib/flusso.php, endpoint GET `ctr_note` (permesso str_contratti): conteggi da arc_posizioni/arc_giri, `arc_da_collegare`, `anac_dati`, str_appalto (autorizzazione_fatturare sugli AQ Autostrade), contatti str_aq, flu_modelli non approvati, impostazione flu_destinatari, contratti in corso senza flu_eventi, `flu_scadenze`.

@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v273 — 09/12/2026 — Tolte le istruzioni IO-02.1 e IO-02.2
+
+- Su richiesta di Filippo, tolte dalla documentazione aziendale le istruzioni IO-02.1 e IO-02.2 (aggiunte nella v270). Cosa resta da fare sui contratti è nelle «📝 Note operative» delle pagine (v272).
+
 ## v272 — 09/12/2026 — Note operative dei contratti
 
 - Pulsante **📝 Note operative** nelle pagine Archivio della cartella 150, Dati ANAC dei contratti, Scadenze dei contratti e nel riquadro «Dati del contratto» della scheda dell'accordo quadro e dell'attuativo.
