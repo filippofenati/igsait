@@ -142,3 +142,57 @@ function sgm_righe_input(int $az, array $R, bool $zero): array
         $q = numero_o_null($x['quantita'] ?? null, 'Quantità', 9999); if ($q === null || $q < 0 || (!$zero && $q == 0)) continue; $L[$aid] = ($L[$aid] ?? 0) + $q; }
     return $L;
 }
+
+/* ================= voci di sicurezza (apprestamenti) degli schemi (v299) =================
+ * Per ogni schema e listino, le voci che il committente paga per l'installazione (scelte a mano dall'elenco prezzi, l'IA non c'entra):
+ * quantità per installazione oppure per ora di lavoro della squadra. Nella prestazione «🚧 Voci segnaletica» le propone fra le lavorazioni
+ * eseguite, solo se sono nel listino del cantiere. */
+function sgv_tabelle(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_segn_voci (id INT AUTO_INCREMENT PRIMARY KEY, riga_id INT NOT NULL, listino_id INT NOT NULL, articolo_id INT NOT NULL, quantita DECIMAL(10,3) NOT NULL DEFAULT 1,
+        per_ore TINYINT(1) NOT NULL DEFAULT 0, ordine SMALLINT NOT NULL DEFAULT 0, UNIQUE KEY uk_sgv (riga_id, listino_id, articolo_id), KEY k_sgv_l (listino_id), KEY k_sgv_a (articolo_id),
+        CONSTRAINT fk_sgv_r FOREIGN KEY (riga_id) REFERENCES str_segn_righe(id) ON DELETE CASCADE, CONSTRAINT fk_sgv_l FOREIGN KEY (listino_id) REFERENCES listini(id) ON DELETE CASCADE,
+        CONSTRAINT fk_sgv_a FOREIGN KEY (articolo_id) REFERENCES articoli(id), CONSTRAINT ck_sgv_q CHECK (quantita > 0)) $T");
+}
+function sgv_api(string $a): void
+{
+    $az = AZ();
+    switch ($a) {
+        case 'sgv_dati':   // schema: listini, voci scelte per il listino, voci del listino
+            $u = str_richiedi(); if (!puo($u, 'str_segnaletica')) errore('Non hai accesso.', 403); $r = sgm_riga((int)($_GET['riga'] ?? 0)); $rid = (int)$r['id'];
+            $L = db()->query("SELECT l.id, l.codice, l.nome, (SELECT COUNT(*) FROM str_segn_voci v WHERE v.listino_id = l.id AND v.riga_id = $rid) n FROM listini l WHERE l.azienda_id = $az AND l.attivo = 1
+                AND EXISTS (SELECT 1 FROM listino_righe x WHERE x.listino_id = l.id) ORDER BY l.codice IS NULL, l.codice")->fetchAll();
+            $lid = (int)($_GET['listino'] ?? 0); if (!$lid) foreach ($L as $l) if ((int)$l['n']) { $lid = (int)$l['id']; break; }
+            $out = ['riga' => ['id' => $rid, 'codice' => $r['codice'], 'descrizione' => $r['descrizione']], 'listini' => array_map(fn($l) => ['id' => (int)$l['id'], 'nome' => trim(($l['codice'] ?? '') . ' · ' . $l['nome'], ' ·'), 'n' => (int)$l['n']], $L),
+                'listinoId' => $lid, 'scelte' => [], 'voci' => [], 'modifica' => puo($u, 'str_segnaletica', 'M') ? 1 : 0];
+            if ($lid) {
+                $out['scelte'] = array_map(fn($v) => ['articoloId' => (int)$v['articolo_id'], 'quantita' => (float)$v['quantita'], 'perOre' => (int)$v['per_ore']],
+                    db()->query("SELECT * FROM str_segn_voci WHERE riga_id = $rid AND listino_id = $lid ORDER BY ordine, id")->fetchAll());
+                $out['voci'] = array_map(fn($v) => ['id' => (int)$v['id'], 'codice' => $v['codice'], 'descrizione' => $v['descrizione'], 'um' => $v['um'], 'prezzo' => (float)$v['prezzo']],
+                    db()->query("SELECT a.id, a.codice, a.descrizione, COALESCE(NULLIF(x.um, ''), a.um) um, x.prezzo FROM listino_righe x JOIN articoli a ON a.id = x.articolo_id WHERE x.listino_id = $lid ORDER BY a.codice")->fetchAll());
+            }
+            json_out($out);
+        case 'sgv_salva':
+            $u = str_richiedi('str_segnaletica', 'M'); $in = input(); $r = sgm_riga((int)($in['rigaId'] ?? 0)); $rid = (int)$r['id']; $lid = (int)($in['listinoId'] ?? 0); della_azienda('listini', $lid, 'Listino');
+            $ok = db()->prepare('SELECT 1 FROM listino_righe WHERE listino_id = ? AND articolo_id = ?'); $R = [];
+            foreach ((array)($in['righe'] ?? []) as $x) { $aid = (int)($x['articoloId'] ?? 0); if (!$aid) continue; $ok->execute([$lid, $aid]); if (!$ok->fetchColumn()) errore('Una voce non è nel listino scelto.');
+                $q = numero_o_null($x['quantita'] ?? 1, 'Quantità', 99999) ?? 1; if ($q <= 0) errore('Indica una quantità maggiore di zero.'); $R[$aid] = [$q, empty($x['perOre']) ? 0 : 1]; }
+            $pdo = db(); $pdo->beginTransaction(); $pdo->exec("DELETE FROM str_segn_voci WHERE riga_id = $rid AND listino_id = $lid");
+            $ins = $pdo->prepare('INSERT INTO str_segn_voci (riga_id, listino_id, articolo_id, quantita, per_ore, ordine) VALUES (?, ?, ?, ?, ?, ?)'); $i = 0;
+            foreach ($R as $aid => [$q, $o]) $ins->execute([$rid, $lid, $aid, $q, $o, $i++]);
+            $pdo->commit(); registra('sgv_salva', "schema {$r['codice']} listino $lid: " . count($R) . ' voci'); json_out(['ok' => true]);
+        case 'prest_voci_segn':   // proposta per le lavorazioni eseguite della prestazione: voci degli schemi della squadra nel listino del cantiere
+            $u = str_richiedi('str_prestazioni'); $p = str_prestazione_visibile($u, (int)($_GET['id'] ?? 0));
+            $h = db()->query('SELECT h.squadra_id FROM str_prestazioni p JOIN md_teste h ON h.id = p.testa_id WHERE p.id = ' . (int)$p['id'])->fetch(); $sid = (int)($h['squadra_id'] ?? 0);
+            if (!$sid) errore('La prestazione non è collegata a una squadra della programmazione: non ci sono schemi da cui partire.');
+            $LI = ob_listino((int)$p['cantiere_id']); if (!$LI['listino']) errore('Il cantiere non ha un listino (accordo quadro, attuativo o ODL).');
+            $lid = (int)$LI['listino']['id']; $s = db()->query("SELECT * FROM v_str_prog_squadre WHERE id = $sid")->fetch(); [$ore, $oreNota] = ob_ore($s);
+            $S = db()->query("SELECT r.id, r.codice FROM str_prog_segn g JOIN str_segn_righe r ON r.id = g.riga_id WHERE g.squadra_id = $sid ORDER BY g.ordine")->fetchAll();
+            if (!$S) errore('La squadra non ha schemi di segnaletica.');
+            $Q = []; $senza = [];
+            foreach ($S as $r) { $V = db()->query("SELECT * FROM str_segn_voci WHERE riga_id = {$r['id']} AND listino_id = $lid ORDER BY ordine")->fetchAll(); if (!$V) { $senza[] = $r['codice']; continue; }
+                foreach ($V as $v) if (isset($LI['voci'][(int)$v['articolo_id']])) $Q[(int)$v['articolo_id']] = ($Q[(int)$v['articolo_id']] ?? 0) + (float)$v['quantita'] * ((int)$v['per_ore'] ? $ore : 1); }
+            json_out(['voci' => array_map(fn($aid, $q) => ['voceId' => $aid, 'codice' => $LI['voci'][$aid]['codice'], 'descrizione' => $LI['voci'][$aid]['descrizione'], 'um' => $LI['voci'][$aid]['um'], 'quantita' => round($q, 3)], array_keys($Q), $Q),
+                'schemi' => array_column($S, 'codice'), 'senzaVoci' => $senza, 'listino' => $LI['listino']['codice'] ?: $LI['listino']['nome'], 'ore' => $ore, 'oreNota' => $oreNota]);
+    }
+}

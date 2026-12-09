@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v299 — 10/12/2026 — Voci di sicurezza degli schemi
+
+- **Segnaletica, scheda dello schema: «💶 Voci sicurezza».**
+  - Per ogni listino scegli le voci dell'elenco prezzi che il committente paga per l'installazione dello schema, cercandole per codice o descrizione.
+  - Per ogni voce indichi la quantità per installazione, oppure per ogni ora di lavoro della squadra.
+  - Nessuna proposta automatica: le voci le sceglie chi compila.
+- **Prestazione, lavorazioni eseguite: «🚧 Voci segnaletica».**
+  - Aggiunge le voci degli schemi della squadra che sono nel listino del cantiere; quelle per ora sono moltiplicate per le ore dall'orario della squadra.
+  - Dice quali schemi non hanno voci per quel listino. Le quantità restano da controllare prima di salvare.
+
 ## v298 — 10/12/2026 — Parametri generali, timbratura vicino al cantiere, soste dei mezzi
 
 - **Amministrazione › Parametri generali**: per divisione, gli interruttori e i valori delle funzioni attivabili. Le due funzioni nuove partono spente.
