@@ -2,6 +2,22 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v266 — 09/12/2026 — Dati ANAC dei contratti: SOA e CPV proposti dai dati ufficiali
+
+- **Vocabolario CPV caricato**: 9.453 codici con descrizione italiana dal file ufficiale CPV 2008. Uno solo (03117140-7) non ha la descrizione italiana nel file e non è stato caricato.
+- Nuova pagina **Dati ANAC dei contratti** (Strade e autostrade → Anagrafiche), con il riquadro informativo.
+  - Si caricano i file pubblici di ANAC scaricati dal browser da dati.anticorruzione.it, in CSV o in zip: categorie delle opere, CIG per anno, aggiudicatari.
+  - Il sito di ANAC non accetta letture automatiche, quindi non c'è un collegamento diretto.
+  - Il file si legge nel browser, anche se è di qualche GB; al gestionale arrivano solo le righe dei nostri CIG (208 CIG validi).
+- **Proposte per ogni accordo quadro e attuativo**: categorie SOA (prevalente e scorporabili) e CPV di ANAC, confrontati con quelli del contratto. Ogni contratto risulta «da applicare», «uguale», «uguale all'accordo quadro» o «diverso».
+  - «Applica» o «Applica tutte le proposte» aggiungono le righe solo dove il contratto non ne ha. Quello scritto a mano non si tocca.
+  - L'attuativo uguale al suo accordo quadro non riceve righe: vale quello dell'accordo quadro.
+- **Da verificare**:
+  - contratti in cui IGSA non è tra gli aggiudicatari (probabile subappalto: le categorie sono dell'appalto principale);
+  - attuativi per cui ANAC indica un accordo quadro diverso da quello del gestionale;
+  - categorie che ANAC scrive in un modo non riconosciuto.
+- Senza CIG valido restano 65 contratti, da compilare a mano. Classifica e importo per categoria ANAC non li dà.
+
 ## v265 — 09/12/2026 — Cartella 150: agente dedicato sul PC della control room
 
 - **Agente dedicato alla sola cartella 150_Cantieri**, da installare su un PC sempre acceso (la control room). Si scarica da Archivio cartella 150 → Scansione → «⬇ Scarica l'agente per la cartella 150».

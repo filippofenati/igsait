@@ -150,6 +150,12 @@ case 'app_diagnosi':
         'utentiApp' => $pdo->query("SELECT u.username, u.attivo, u.ultimo_accesso, a.ruolo, (SELECT GROUP_CONCAT(x.ruolo) FROM utenti_accessi x WHERE x.utente_id = u.id) tutti FROM utenti u JOIN utenti_accessi a ON a.utente_id = u.id WHERE a.ruolo IN ('caposquadra', 'operaio')")->fetchAll(),
         'squadre' => $pdo->query("SELECT s.id, s.data, s.stato, m.dipendente_id, m.ruoli FROM v_str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id WHERE m.dipendente_id IN (SELECT dipendente_id FROM app_dispositivi) AND s.data >= CURDATE() - INTERVAL 3 DAY ORDER BY s.data")->fetchAll()]);
 
+case 'cpv_importa':
+    // v265: vocabolario CPV 2008 (dati pubblici del regolamento CE 213/2008), righe [codice, descrizione in italiano]; aggiunge o aggiorna, non cancella
+    $st = $pdo->prepare('INSERT INTO cpv (codice, descrizione) VALUES (?, ?) ON DUPLICATE KEY UPDATE descrizione = VALUES(descrizione)'); $n = 0;
+    $pdo->beginTransaction(); foreach ((array)($in['righe'] ?? []) as $r) { $c = trim((string)($r[0] ?? '')); $d = trim((string)($r[1] ?? '')); if (!preg_match('/^\d{8}-\d$/', $c) || $d === '') continue; $st->execute([$c, mb_substr($d, 0, 400)]); $n++; } $pdo->commit();
+    $log('cpv_importa', "$n codici"); esci(['ok' => true, 'caricati' => $n, 'totale' => (int)$pdo->query('SELECT COUNT(*) FROM cpv')->fetchColumn()]);
+
 case 'archivio_stato':
     // v263: stato dell'indice della cartella 150_Cantieri (solo conteggi e registro delle scansioni, nessun nome di file)
     if (!$pdo->query("SHOW TABLES LIKE 'arc_giri'")->fetchColumn()) esci(['ok' => true, 'attivo' => false]);

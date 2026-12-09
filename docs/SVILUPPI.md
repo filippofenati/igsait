@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v266 — 09/12/2026 — Dati aperti di ANAC per i CIG dei contratti (schema 171)
+
+- lib/anac.php (nuovo):
+  - `anac_tabelle`: `anac_cig`, `anac_categorie`, `anac_aggiudicatari` (solo i nostri CIG), registro `anac_file`; voce di menu `stranac`;
+  - `anac_carica` (sostituisce per CIG), `anac_dati` (normalizzazione delle categorie con `anac_soa`, ruolo da P/S o PREVALENTE/SCORPORABILE, CPV per le prime 8 cifre; stato per SOA e CPV rispetto alle righe proprie o a quelle dell'accordo quadro);
+  - `anac_applica` (prima gli accordi quadro, poi gli attuativi ricalcolati; solo dove mancano righe proprie).
+- api.php: `anac_dati`, `anac_cig`, `anac_carica`, `anac_applica`.
+- assets/app.js: pagina `stranac`, `COLL_INFO.anac`; lettore CSV a flusso nel browser (`anacLeggi`: separatore dalla prima riga, virgolette anche a cavallo dei pezzi, tipo di file dalle intestazioni). Zip letto senza estrarlo (`anacFlusso`: dimensione dall'intestazione o dalla directory centrale, `DecompressionStream`). Prova: 300.000 righe in circa un secondo.
+- aggiorna.php: azione `cpv_importa` (vocabolario CPV caricato dal file ufficiale).
+
 ### v265 — 09/12/2026 — Agente dedicato alla cartella 150_Cantieri (agente 1.6.1)
 
 - lib/modelli/prj_agente.py 1.6.1: voce `project = no` (`PROJECT`): ordine con `&arc=solo`, niente Project né Titano; `arc_inizio` con `solo`.
