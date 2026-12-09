@@ -271,7 +271,11 @@ function menuApplica(){const p=S.user&&S.user.divisione,Cat=menuCatalogo()[p];if
   top.forEach(x=>{if(x.t==="g"){const g=x.g,gm=g.el.querySelector(".gmenu");g.el.querySelector(".gbtn").textContent=g.nomeV+" ▾";g.el.dataset.mcHide=g.hide?"1":"";
       // voci del menu: in ordine, con i titoletti del menu di base (solo per le voci rimaste nel loro menu)
       const altri=[...gm.children].filter(c=>c.matches("button[data-view]")&&c.dataset.prog!==p);gm.innerHTML="";let sez=null;
-      V.filter(v=>v.padreV===g.k).sort((a,b)=>a.ord-b.ord).forEach(v=>{const s=v.padre===g.k?v.sez:"";if(s&&s!==sez){const d=document.createElement("div");d.className="gsep";d.textContent=s;gm.appendChild(d)}sez=s||sez;
+      const sep=t=>{const d=document.createElement("div");d.className="gsep";d.textContent=t;gm.appendChild(d)};
+      // v288: titoli dei gruppi scelti dall'amministratore (chiavi «t:…» con il menu e la posizione); senza, quelli del menu di base
+      const T=Object.entries(M).filter(([k,c])=>k.startsWith("t:")&&c[1]===g.k&&!c[3]&&c[0]).map(([k,c])=>({t:c[0],ord:c[2]??0}));
+      if(T.length)[...V.filter(v=>v.padreV===g.k),...T].sort((a,b)=>a.ord-b.ord).forEach(v=>{if(v.t){sep(v.t);return}v.el.textContent=v.nomeV;v.el.dataset.mcHide=v.hide?"1":"";gm.appendChild(v.el)});
+      else V.filter(v=>v.padreV===g.k).sort((a,b)=>a.ord-b.ord).forEach(v=>{const s=v.padre===g.k?v.sez:"";if(s&&s!==sez)sep(s);sez=s||sez;
         v.el.textContent=v.nomeV;v.el.dataset.mcHide=v.hide?"1":"";gm.appendChild(v.el)});
       altri.forEach(a=>gm.appendChild(a));nav.insertBefore(g.el,fine)}
     else{const v=x.v;v.el.textContent=v.nomeV;v.el.dataset.mcHide=v.hide?"1":"";nav.insertBefore(v.el,fine)}})}
@@ -7248,29 +7252,36 @@ function mceCarica(did){const X=S.mcfg,d=X.divisioni.find(x=>x.id===did);if(!d){
   // barra: menu e voci dirette in ordine
   const bar=[...G.filter(g=>!g.via).map(g=>({k:g.k,o:g.ord})),...Object.values(V).filter(v=>v.pos==="").map(v=>({k:v.k,o:v.ord}))].sort((a,b)=>a.o-b.o).map(x=>x.k);
   const liste={};G.forEach(g=>liste[g.k]=Object.values(V).filter(v=>v.pos===g.k).sort((a,b)=>a.ord-b.ord).map(v=>v.k));liste["#nasc"]=Object.values(V).filter(v=>v.pos==="#nasc").map(v=>v.k);
-  S.mce={did,codice:d.codice,G,V,bar,liste,mod:false};mceRender()}
+  // v288: titoli dei gruppi dentro i menu: quelli salvati (t:…) o, se il menu non ne ha, quelli del menu di base dove cambia la sezione
+  const T={},tit=Object.entries(X.cfg[did]||{}).filter(([k])=>k.startsWith("t:")),baseP=Object.fromEntries(C.voci.map(v=>[v.k,v.padre]));
+  G.forEach(g=>{const L=liste[g.k],mie=tit.filter(([,c])=>c.padre===g.k&&!c.nascosta);
+    if(mie.length){liste[g.k]=[...L.map(k=>({k,o:V[k].ord})),...mie.map(([k,c])=>{T[k]={k,nome:c.etichetta||"",grp:g.k};return {k,o:c.ordine??0}})].sort((a,b)=>a.o-b.o).map(x=>x.k);return}
+    const out=[];let sez=null;L.forEach(k=>{const s=baseP[k]===g.k?V[k].sez:"";if(s&&s!==sez){const tk=mceTitNuovo();T[tk]={k:tk,nome:s,grp:g.k};out.push(tk)}sez=s||sez;out.push(k)});liste[g.k]=out});
+  S.mce={did,codice:d.codice,G,V,T,bar,liste,mod:false};mceRender()}
+let mceTitN=0;const mceTitNuovo=()=>"t:"+Date.now().toString(36)+(mceTitN++).toString(36);
 function mceRender(){const X=S.mcfg,E=S.mce,G=E.G.filter(g=>!g.via).sort((a,b)=>E.bar.indexOf(a.k)-E.bar.indexOf(b.k)),V=E.V,gn=k=>(E.G.find(g=>g.k===k)||{}).nome||"";
-  const chip=k=>{const v=V[k],nasc=v.pos==="#nasc";return `<div class="mce-v" draggable="true" data-mcev="${esc(k)}"><span class="mce-h" title="trascina">⠿</span><input data-mcen="${esc(k)}" value="${esc(v.nome)}" placeholder="${esc(v.base)}" title="nome con cui compare (vuoto = ${esc(v.base)})">${v.nome&&v.nome!==v.base?`<span class="note" title="nome di base">${esc(v.base)}</span>`:""}${nasc?"":`<button class="btn small danger" type="button" data-mcevia="${esc(k)}" title="togli dal menu (va tra le nascoste)">✕</button>`}</div>`};
+  const chip=k=>{if(E.T[k])return `<div class="mce-v mce-t" draggable="true" data-mcev="${esc(k)}"><span class="mce-h" title="trascina">⠿</span><span class="note">titolo</span><input data-mcet="${esc(k)}" value="${esc(E.T[k].nome)}" placeholder="titolo del gruppo (es. Selezione)" title="titolo in grigio che raggruppa le funzioni sotto"><button class="btn small danger" type="button" data-mcetx="${esc(k)}" title="togli il titolo">✕</button></div>`;
+    const v=V[k],nasc=v.pos==="#nasc";return `<div class="mce-v" draggable="true" data-mcev="${esc(k)}"><span class="mce-h" title="trascina">⠿</span><input data-mcen="${esc(k)}" value="${esc(v.nome)}" placeholder="${esc(v.base)}" title="nome con cui compare (vuoto = ${esc(v.base)})">${v.nome&&v.nome!==v.base?`<span class="note" title="nome di base">${esc(v.base)}</span>`:""}${nasc?"":`<button class="btn small danger" type="button" data-mcevia="${esc(k)}" title="togli dal menu (va tra le nascoste)">✕</button>`}</div>`};
   const col=(k,tit,cls)=>`<div class="mce-col ${cls||""}" data-mcecol="${esc(k)}">${tit}<div class="mce-list" data-mcedrop="${esc(k)}">${(E.liste[k]||[]).map(chip).join("")||`<p class="note mce-vuota">trascina qui le funzioni</p>`}</div></div>`;
   const dirette=E.bar.filter(k=>V[k]);
   $("mcfgBox").innerHTML=`<div class="card" style="max-width:none"><div class="rowflex"><h2 style="margin:0">Menu e nomi delle funzioni</h2><span class="actions">
      <select id="mceDiv" data-nosearch="1">${X.divisioni.map(d=>`<option value="${d.id}" ${d.id===E.did?"selected":""}>${esc(d.azienda)} · ${esc(d.nome)}</option>`).join("")}</select>
      <button class="btn" type="button" id="mceBase">Menu di base</button><button class="btn primary" type="button" id="mceSalva">Salva${E.mod?" *":""}</button></span></div>
-   <p class="note">Trascina le funzioni da un menu all'altro (o nelle «voci dirette» della barra, o tra le nascoste) e nell'ordine voluto; scrivi il nuovo nome direttamente nella funzione (vuoto = nome di base). Nella barra in alto trascina menu e voci dirette per cambiarne l'ordine. «+ Nuovo menu» aggiunge un menu principale, ✕ lo toglie (le sue funzioni passano tra le nascoste); ✕ su una funzione la toglie dal menu (va tra le nascoste, da dove si rimette trascinandola). I permessi non cambiano; le modifiche valgono ricaricando la pagina.</p>
+   <p class="note">Trascina le funzioni da un menu all'altro (o nelle «voci dirette» della barra, o tra le nascoste) e nell'ordine voluto; scrivi il nuovo nome direttamente nella funzione (vuoto = nome di base). Nella barra in alto trascina menu e voci dirette per cambiarne l'ordine. I <b>titoli</b> in grigio raggruppano le funzioni dentro un menu: «+ Titolo» ne aggiunge uno, si scrive il testo e si trascina sopra le funzioni del gruppo; ✕ lo toglie. «+ Nuovo menu» aggiunge un menu principale, ✕ lo toglie (le sue funzioni passano tra le nascoste); ✕ su una funzione la toglie dal menu (va tra le nascoste, da dove si rimette trascinandola). I permessi non cambiano; le modifiche valgono ricaricando la pagina.</p>
    <div class="mce-bar" data-mcedrop="#bar">${E.bar.map(k=>{const g=E.G.find(x=>x.k===k);return `<span class="mce-b ${g?"g":""}" draggable="true" data-mceb="${esc(k)}">${g?esc(g.nome)+" ▾":esc(V[k].nome||V[k].base)}</span>`}).join("")}<button class="btn small" type="button" id="mceNuovo">+ Nuovo menu</button></div>
-   <div class="mce-board">${G.map(g=>col(g.k,`<div class="mce-tit"><input data-mceg="${esc(g.k)}" value="${esc(g.nome)}" title="nome del menu principale${g.base?` (di base: ${esc(g.base)})`:""}"><button class="btn small danger" type="button" data-mcetogli="${esc(g.k)}" title="togli il menu">✕</button></div>`)).join("")}
+   <div class="mce-board">${G.map(g=>col(g.k,`<div class="mce-tit"><input data-mceg="${esc(g.k)}" value="${esc(g.nome)}" title="nome del menu principale${g.base?` (di base: ${esc(g.base)})`:""}"><button class="btn small" type="button" data-mcetnuovo="${esc(g.k)}" title="aggiungi un titolo in grigio per raggruppare le funzioni (poi trascinalo sopra le funzioni del gruppo)">+ Titolo</button><button class="btn small danger" type="button" data-mcetogli="${esc(g.k)}" title="togli il menu">✕</button></div>`)).join("")}
      ${`<div class="mce-col dir" data-mcecol=""><div class="mce-tit"><b>Voci dirette nella barra</b></div><div class="mce-list" data-mcedrop="">${dirette.map(chip).join("")||`<p class="note mce-vuota">trascina qui le funzioni da mettere direttamente nella barra</p>`}</div></div>`}
      ${col("#nasc",`<div class="mce-tit"><b>Nascoste</b></div>`,"nasc")}</div></div>`}
-function mceLeggi(){const E=S.mce;document.querySelectorAll("[data-mcen]").forEach(i=>{E.V[i.dataset.mcen].nome=i.value.trim()});document.querySelectorAll("[data-mceg]").forEach(i=>{const g=E.G.find(x=>x.k===i.dataset.mceg);if(g)g.nome=i.value.trim()||g.base||"Menu"})}
+function mceLeggi(){const E=S.mce;document.querySelectorAll("[data-mcen]").forEach(i=>{E.V[i.dataset.mcen].nome=i.value.trim()});document.querySelectorAll("[data-mcet]").forEach(i=>{if(E.T[i.dataset.mcet])E.T[i.dataset.mcet].nome=i.value.trim()});document.querySelectorAll("[data-mceg]").forEach(i=>{const g=E.G.find(x=>x.k===i.dataset.mceg);if(g)g.nome=i.value.trim()||g.base||"Menu"})}
 function mceTogliDa(k){const E=S.mce;Object.keys(E.liste).forEach(l=>{E.liste[l]=E.liste[l].filter(x=>x!==k)});E.bar=E.bar.filter(x=>x!==k)}
 /* sposta la funzione k nella lista dest («» = voce diretta) prima di «prima» (o in fondo) */
-function mceSposta(k,dest,prima){const E=S.mce;mceTogliDa(k);E.V[k].pos=dest;
+function mceSposta(k,dest,prima){const E=S.mce;if(E.T[k]&&(dest===""||dest==="#nasc"))return;mceTogliDa(k);if(E.T[k])E.T[k].grp=dest;else E.V[k].pos=dest;
   if(dest===""){const i=prima&&E.bar.includes(prima)?E.bar.indexOf(prima):E.bar.length;E.bar.splice(i,0,k)}
   else{const L=E.liste[dest]=E.liste[dest]||[];const i=prima&&L.includes(prima)?L.indexOf(prima):L.length;L.splice(i,0,k)}E.mod=true}
 function mceVoci(){const E=S.mce,out=[];
   E.bar.forEach((k,i)=>{const g=E.G.find(x=>x.k===k);if(g)out.push({chiave:k,etichetta:g.nuovo||g.nome!==g.base?g.nome:"",padre:null,ordine:(i+1)*10,nascosta:0});else{const v=E.V[k];out.push({chiave:k,etichetta:v.nome,padre:"",ordine:(i+1)*10,nascosta:0})}});
   E.G.filter(g=>g.via&&!g.nuovo).forEach(g=>out.push({chiave:g.k,etichetta:g.nome!==g.base?g.nome:"",padre:null,ordine:null,nascosta:1}));
-  Object.entries(E.liste).forEach(([l,L])=>L.forEach((k,i)=>{const v=E.V[k];out.push({chiave:k,etichetta:v.nome,padre:l==="#nasc"?(v.pos==="#nasc"?null:v.pos):l,ordine:(i+1)*10,nascosta:l==="#nasc"?1:0})}));
+  Object.entries(E.liste).forEach(([l,L])=>L.forEach((k,i)=>{if(E.T[k]){if(E.T[k].nome&&l!=="#nasc"&&l!=="")out.push({chiave:k,etichetta:E.T[k].nome.slice(0,120),padre:l,ordine:(i+1)*10,nascosta:0});return}const v=E.V[k];out.push({chiave:k,etichetta:v.nome,padre:l==="#nasc"?(v.pos==="#nasc"?null:v.pos):l,ordine:(i+1)*10,nascosta:l==="#nasc"?1:0})}));
   return out}
 $("mcfgBox").addEventListener("dragstart",e=>{const v=e.target.closest("[data-mcev],[data-mceb]");if(!v)return;S.mceDrag=v.dataset.mcev?{t:"v",k:v.dataset.mcev}:{t:"b",k:v.dataset.mceb};e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",S.mceDrag.k);v.classList.add("drag")});
 $("mcfgBox").addEventListener("dragend",e=>{document.querySelectorAll("#mcfgBox .drag,#mcfgBox .over").forEach(x=>x.classList.remove("drag","over"))});
@@ -7279,14 +7290,16 @@ $("mcfgBox").addEventListener("drop",e=>{const d=S.mceDrag;S.mceDrag=null;if(!d)
   if(d.t==="v"){const z=e.target.closest("[data-mcedrop]");if(!z)return;let dest=z.dataset.mcedrop;if(dest==="#bar")dest="";const p=e.target.closest("[data-mcev],[data-mceb]");const prima=p?(p.dataset.mcev||p.dataset.mceb):null;if(prima===d.k)return;mceSposta(d.k,dest,prima)}
   else{const p=e.target.closest("[data-mceb]");E.bar=E.bar.filter(x=>x!==d.k);const i=p&&p.dataset.mceb!==d.k?E.bar.indexOf(p.dataset.mceb):E.bar.length;E.bar.splice(i,0,d.k);E.mod=true}
   mceRender()});
-$("mcfgBox").addEventListener("input",e=>{if(e.target.dataset.mcen!==undefined||e.target.dataset.mceg!==undefined){S.mce.mod=true;const b=$("mceSalva");if(b&&!b.textContent.endsWith("*"))b.textContent="Salva *"}});
+$("mcfgBox").addEventListener("input",e=>{if(e.target.dataset.mcen!==undefined||e.target.dataset.mceg!==undefined||e.target.dataset.mcet!==undefined){S.mce.mod=true;const b=$("mceSalva");if(b&&!b.textContent.endsWith("*"))b.textContent="Salva *"}});
 $("mcfgBox").addEventListener("change",e=>{if(e.target.id==="mceDiv"){if(S.mce.mod&&!confirm("Ci sono modifiche non salvate: cambiare divisione e perderle?")){e.target.value=S.mce.did;return}mceCarica(+e.target.value)}
   if(e.target.dataset.mceg!==undefined){mceLeggi();const k=e.target.dataset.mceg,c=document.querySelector(`[data-mceb="${CSS.escape(k)}"]`),g=S.mce.G.find(x=>x.k===k);if(c&&g)c.textContent=g.nome+" ▾"}});
 $("mcfgBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!S.mce)return;const E=S.mce;
   if(b.id==="mceNuovo"){mceLeggi();const k="n:"+Date.now().toString(36);E.G.push({k,base:"",nome:"Nuovo menu",ord:0,via:false,nuovo:1});E.liste[k]=[];E.bar.push(k);E.mod=true;mceRender();const i=document.querySelector(`[data-mceg="${k}"]`);if(i){i.focus();i.select()}return}
+  if(b.dataset.mcetnuovo){mceLeggi();const g=b.dataset.mcetnuovo,k=mceTitNuovo();E.T[k]={k,nome:"",grp:g};(E.liste[g]=E.liste[g]||[]).unshift(k);E.mod=true;mceRender();const i=document.querySelector(`[data-mcet="${k}"]`);if(i)i.focus();return}
+  if(b.dataset.mcetx){mceLeggi();const k=b.dataset.mcetx;mceTogliDa(k);delete E.T[k];E.mod=true;mceRender();return}
   if(b.dataset.mcevia){const k=b.dataset.mcevia,v=E.V[k];mceLeggi();mceSposta(k,"#nasc");mceRender();toast(`«${v.nome||v.base}» tolta dal menu: è tra le nascoste (si rimette trascinandola). Salva per confermare.`,6000);return}
   if(b.dataset.mcetogli){const k=b.dataset.mcetogli,g=E.G.find(x=>x.k===k);if(!(await ask(`Togliere il menu «${g.nome}»? Le sue funzioni passano tra le nascoste (poi puoi trascinarle altrove).`,"Togli")))return;mceLeggi();
-    (E.liste[k]||[]).slice().forEach(v=>mceSposta(v,"#nasc"));delete E.liste[k];E.bar=E.bar.filter(x=>x!==k);if(g.nuovo)E.G=E.G.filter(x=>x.k!==k);else g.via=true;E.mod=true;mceRender();return}
+    (E.liste[k]||[]).slice().forEach(v=>{if(E.T[v])delete E.T[v];else mceSposta(v,"#nasc")});delete E.liste[k];E.bar=E.bar.filter(x=>x!==k);if(g.nuovo)E.G=E.G.filter(x=>x.k!==k);else g.via=true;E.mod=true;mceRender();return}
   if(b.id==="mceSalva"){mceLeggi();const voci=mceVoci();try{await api("menu_cfg_salva",{divisioneId:E.did,voci});toast("Menu salvato: vale ricaricando la pagina",5000);
       if(S.user.divisioneId===E.did){const M={};voci.forEach(v=>M[v.chiave]=[v.etichetta,v.padre,v.ordine,v.nascosta]);S.user.menu=M}const did=E.did;S.mcfg=await api("menu_cfg");mceCarica(did)}catch(err){toast(err.message,6000)}return}
   if(b.id==="mceBase"){if(!(await ask("Tornare al menu di base per questa azienda e divisione (nomi, posizioni, menu aggiunti e voci nascoste)?","Menu di base")))return;

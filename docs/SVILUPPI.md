@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v288 — 09/12/2026 — Titoli dei gruppi nei menu configurabili
+
+- `menu_cfg` con chiavi `t:<id>`: etichetta = titolo, padre = menu, ordine = posizione tra le voci (nessuna colonna nuova).
+- `menuApplica`: se il menu ha titoli `t:` li usa al posto delle sezioni del menu di base.
+- Editor (`mceCarica`/`mceRender`/`mceVoci`): titoli come elementi trascinabili (`E.T`), «+ Titolo», ✕. Al primo caricamento genera i titoli di base dove cambia la sezione. Non vanno nelle voci dirette né tra le nascoste.
+
 ### v287 — 09/12/2026 — Preposto segnaletica bloccante
 
 - `prog_valida`: errore se manca un membro con `preposto_segnaletica` (quando il ruolo è richiesto in `sq_ruoli`). `sq_squadre_json`: «manca: preposto segnaletica» con livello errore.

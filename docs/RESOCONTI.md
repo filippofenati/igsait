@@ -2,7 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
-## v287 — 09/12/2026 — Il preposto segnaletica è obbligatorio per validare
+## v288 — 09/12/2026 — Titoli dei gruppi nei menu
+
+- In Amministrazione → «Menu e nomi delle funzioni» ogni menu ha «+ Titolo»: si scrive il titolo in grigio (es. «Selezione», «Presenze») e lo si trascina sopra le funzioni che deve raggruppare. Con ✕ si toglie.
+- All'apertura l'editor mostra i titoli che si vedono oggi (anche quelli ripetuti, come i due «Selezione» del menu Personale), così si possono correggere. Dopo il salvataggio valgono i titoli scelti.
+- Un titolo resta nascosto se sotto non c'è nessuna funzione che l'utente può vedere.
+
+ — Il preposto segnaletica è obbligatorio per validare
 
 - Una squadra senza preposto segnaletica non si valida, come succede per il preposto. Nella squadra compare l'errore «manca: preposto segnaletica».
 

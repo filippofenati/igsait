@@ -932,3 +932,6 @@ table.perm select{font-size:12px;padding:2px 3px;width:100%;min-width:92px}
 .pg-urgl{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;margin:0 0 4px;color:var(--muted,#667)}.pg-urgl span{display:inline-flex;align-items:center;gap:3px}.pg-urgl i{display:inline-block;width:9px;height:9px;border-radius:2px}.pg-urgl i.u-r{background:#b3261e}.pg-urgl i.u-a{background:#e07b00}
 .pg-fz{font-size:11px;padding:0 2px;border-radius:4px;border:1px solid var(--line);max-width:175px}.pg-fz.on{background:#0f4c5c;color:#fff;border-color:#0f4c5c}
 .pg-mz{display:inline-block;font-size:10.5px;border-radius:4px;padding:0 4px;margin-left:3px;background:#eef2f5;color:#334}.pg-mz.ko{background:#fdecea;color:#b3261e}
+
+/* v288: titoli dei gruppi nell'editor dei menu */
+.mce-v.mce-t{background:#eef2f5;border-style:dashed}.mce-v.mce-t input{font-weight:600;color:#556}
