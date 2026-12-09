@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v271 — 09/12/2026 — Correzione: pagine caricate due volte e scheda del dipendente che non si apriva
+
+- **Causa.** Dalla v263 alla v270 l'indirizzo del programma nella pagina (app.js?v=…) era rimasto alla v262, mentre il server dichiarava la versione nuova.
+  - Ogni pagina nuova (anche ogni scheda aperta in un'altra finestra) vedeva la differenza e si ricaricava da sola. Tutto veniva caricato due volte, compreso il personale (circa 8 MB di dati).
+  - Il ricaricamento perdeva l'indirizzo della scheda (#strdip/…), quindi si apriva la tabella invece del dipendente.
+  - Chi aveva in memoria il programma della v262 poteva non vedere le funzioni nuove.
+- **Correzione.** Indirizzo aggiornato alla v271; ora la pagina si carica una volta e la scheda del dipendente si apre nella nuova finestra.
+- **Prevenzione.** La pubblicazione ora si ferma se la versione della pagina non coincide con quella del server.
+
 ## v270 — 09/12/2026 — Istruzioni operative dei contratti Strade e dati ANAC completati
 
 - **Documentazione aziendale**, sotto la PR-02 Contratti, due nuove istruzioni operative, con matrice, passi, registrazioni e indicatori calcolati:
