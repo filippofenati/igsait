@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v268 — 09/12/2026 — Primi dati di ANAC caricati
+
+- Caricati i file di ANAC mandati da Filippo:
+  - categorie delle opere: 12,2 milioni di righe lette, 172 dei nostri 208 CIG trovati;
+  - CIG pubblicati nel 2020 (12 file mensili): 4 dei nostri CIG.
+- Le categorie che non sono SOA (FS servizi, FB forniture, 999 non definita, AA qualificazione propria) ora compaiono come «parte non SOA», non più come non riconosciute. Molti contratti sono di servizi con lavori scorporabili.
+- Dal file dei CIG si prende il CPV segnato come prevalente.
+- Le proposte non sono state applicate: le applica Filippo dalla pagina.
+
 ## v267 — 09/12/2026 — Collegamento automatico ad ANAC: prova dal server e strade ufficiali
 
 - Nella pagina Dati ANAC dei contratti c'è il pulsante **«Prova il collegamento ad ANAC»** (solo amministratore).

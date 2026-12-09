@@ -419,6 +419,15 @@ case 'odoo_esplora':
     } catch (Throwable $e) { $out[] = ['ok' => 0, 'errore' => $e->getMessage()]; } }
     esci(['ok' => true, 'db' => odoo_cfg()['db'], 'passi' => $out]);
 
+case 'anac_carica':
+    // v268: righe dei nostri CIG estratte dai file pubblici di ANAC (stesso caricamento della pagina Dati ANAC dei contratti)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    try { esci(['ok' => true] + anac_carica((string)($in['tipo'] ?? ''), (string)($in['nome'] ?? ''), (array)($in['righe'] ?? []), (int)($in['lette'] ?? 0), (string)($in['chi'] ?? 'aggiornamento'))); } catch (Throwable $e) { agg_errore($e->getMessage()); }
+case 'anac_stato':
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    $D = anac_dati((int)($in['azienda'] ?? 1)); $c = []; foreach ($D['contratti'] as $x) { $c['esito'][$x['esito']] = ($c['esito'][$x['esito']] ?? 0) + 1; if ($x['esito'] === 'dati') { $c['soa'][$x['statoSoa']] = ($c['soa'][$x['statoSoa']] ?? 0) + 1; $c['cpv'][$x['statoCpv']] = ($c['cpv'][$x['statoCpv']] ?? 0) + 1; } }
+    esci(['ok' => true, 'conteggi' => $D['conteggi'], 'riepilogo' => $c, 'file' => $D['file']]);
+
 case 'om_esegui':
     // v260: fasi della migrazione a Odoo (solo nel database di prova della migrazione) e riepilogo delle decisioni
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();

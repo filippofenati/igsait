@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v268 — 09/12/2026 — Dati ANAC: natura non SOA, CPV prevalente, caricamento dal server
+
+- lib/anac.php: `ANAC_NON_SOA` e campo `natura` in `anac_dati`; per il tipo `cig` riga con `flag_prevalente`. assets/app.js: colonna `flag_prevalente` letta, «parte non SOA» in pagina.
+- aggiorna.php: azioni `anac_carica` (stessa funzione della pagina) e `anac_stato` (conteggi delle proposte).
+
 ### v267 — 09/12/2026 — Prova del collegamento ad ANAC
 
 - lib/anac.php: `anac_prova` (cURL con nome del programma dichiarato, due URL pubblici di dati.anticorruzione.it, riconosce il rifiuto «Request Rejected» ed elenca le risorse se il catalogo risponde in JSON; nessun salvataggio, solo `registro`). api.php: `anac_prova` (admin). assets/app.js: riquadro «Collegamento automatico» nella pagina `stranac`.

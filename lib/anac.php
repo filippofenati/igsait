@@ -8,6 +8,8 @@
  */
 if (!defined('PREVISTO')) exit;
 
+/** Codici delle categorie di ANAC che non sono categorie SOA: indicano la natura della parte (per esempio un contratto di servizi con lavori scorporabili). */
+const ANAC_NON_SOA = ['FS' => 'servizi', 'FB' => 'forniture di beni', '999' => 'categoria non definita', 'AA' => 'qualificazione propria della stazione appaltante'];
 const ANAC_TIPI_FILE = ['categorie' => 'Categorie delle opere', 'cig' => 'CIG (bandi)', 'aggiudicatari' => 'Aggiudicatari'];
 
 function anac_tabelle(PDO $pdo, string $T): void
@@ -53,7 +55,8 @@ function anac_carica(string $tipo, string $nome, array $righe, int $lette, strin
             foreach ($R as $r) { $cf = mb_substr(strtoupper(trim((string)($r['codice_fiscale'] ?? ''))), 0, 16); if ($cf === '') continue;
                 $st->execute([$cig, $cf, mb_substr(trim((string)($r['denominazione'] ?? '')), 0, 255), mb_substr(trim((string)($r['ruolo'] ?? '')), 0, 80)]); $n++; }
         } else {
-            $r = end($R); $imp = trim((string)($r['importo'] ?? '')); $imp = $imp === '' ? null : (float)str_replace(',', '.', $imp);
+            $pv = array_values(array_filter($R, fn($x) => in_array(strtoupper(trim((string)($x['flag_prevalente'] ?? ''))), ['1', 'S', 'SI', 'TRUE'], true)));   // il CPV prevalente, se il file lo indica
+            $r = $pv ? $pv[0] : end($R); $imp = trim((string)($r['importo'] ?? '')); $imp = $imp === '' ? null : (float)str_replace(',', '.', $imp);
             $pdo->prepare('INSERT INTO anac_cig (cig, cpv, cpv_descrizione, oggetto, importo, cig_aq, stazione, aggiornato) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())
                 ON DUPLICATE KEY UPDATE cpv = VALUES(cpv), cpv_descrizione = VALUES(cpv_descrizione), oggetto = VALUES(oggetto), importo = VALUES(importo), cig_aq = VALUES(cig_aq), stazione = VALUES(stazione), aggiornato = VALUES(aggiornato)')
                 ->execute([$cig, mb_substr(trim((string)($r['cpv'] ?? '')), 0, 12) ?: null, mb_substr(trim((string)($r['cpv_descrizione'] ?? '')), 0, 400) ?: null, mb_substr(trim((string)($r['oggetto'] ?? '')), 0, 1000) ?: null,
@@ -97,7 +100,9 @@ function anac_dati(int $az): array
         $cats = $CAT[$cig] ?? []; $c = $CIG[$cig] ?? null;
         if (!$cats && !$c) { $out[] = $x + ['esito' => 'nessun_dato']; continue; }
         $soa = []; $nonRic = [];
-        foreach ($cats as $r) { $s = anac_soa($r['categoria']); $ru = anac_ruolo($r['tipo']); if ($s && $ru) $soa[] = [$s, $ru]; else $nonRic[] = $r['categoria'] . ($r['tipo'] !== '' ? ' (' . $r['tipo'] . ')' : ''); }
+        $natura = [];
+        foreach ($cats as $r) { $s = anac_soa($r['categoria']); $ru = anac_ruolo($r['tipo']); $ns = ANAC_NON_SOA[strtoupper(trim($r['categoria']))] ?? null;
+            if ($s && $ru) $soa[] = [$s, $ru]; elseif ($ns) $natura[] = $ns . ($ru ? ' ' . $ru : ''); else $nonRic[] = $r['categoria'] . ($r['tipo'] !== '' ? ' (' . $r['tipo'] . ')' : ''); }
         $cpv = $c ? anac_cpv($c['cpv']) : null; $cpvL = $cpv ? [[$cpv, 'principale']] : [];
         $propri = $Q[$key] ?? []; $ered = ($k['t'] === 'att' && $k['aq_id']) ? ($Q['aq:' . $k['aq_id']] ?? []) : [];
         $val = fn(string $tp) => $propri[$tp] ?? ($ered[$tp] ?? []);   // righe che valgono oggi
@@ -106,7 +111,7 @@ function anac_dati(int $az): array
             if (!$V) return 'da_applicare'; if ($firma($V) === $firma($A)) return isset($propri[$tp]) ? 'uguale' : 'uguale_aq';
             return isset($propri[$tp]) ? 'diverso' : 'diverso_aq'; };
         $ag = $AGG[$cig] ?? [];
-        $out[] = $x + ['esito' => 'dati', 'soa' => $soa, 'soaNonRiconosciute' => $nonRic, 'statoSoa' => $stato('soa', $soa), 'cpv' => $cpvL, 'cpvAnac' => $c['cpv'] ?? '', 'cpvDescrizione' => $c['cpv_descrizione'] ?? '',
+        $out[] = $x + ['esito' => 'dati', 'soa' => $soa, 'soaNonRiconosciute' => $nonRic, 'natura' => $natura, 'statoSoa' => $stato('soa', $soa), 'cpv' => $cpvL, 'cpvAnac' => $c['cpv'] ?? '', 'cpvDescrizione' => $c['cpv_descrizione'] ?? '',
             'statoCpv' => $stato('cpv', $cpvL), 'attuali' => ['soa' => $val('soa'), 'cpv' => $val('cpv')], 'daAq' => !isset($propri['soa']) && $k['t'] === 'att',
             'oggetto' => $c['oggetto'] ?? '', 'importo' => $c && $c['importo'] !== null ? (float)$c['importo'] : null, 'stazione' => $c['stazione'] ?? '',
             'cigAq' => $c['cig_aq'] ?? '', 'cigAqNostro' => $k['t'] === 'att' && $k['aq_id'] ? ($AQc[(int)$k['aq_id']] ?? '') : '',
