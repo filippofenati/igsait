@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v265 — 09/12/2026 — Agente dedicato alla cartella 150_Cantieri (agente 1.6.1)
+
+- lib/modelli/prj_agente.py 1.6.1: voce `project = no` (`PROJECT`): ordine con `&arc=solo`, niente Project né Titano; `arc_inizio` con `solo`.
+- lib/archivio.php: `arc_ordine($agente, $solo)`. L'agente dedicato si registra in `impostazioni.arc_agente` e gli altri ricevono `esegui=false`. Origine `continua` finché l'ultima scansione ha `da_leggere > 0`, è di un altro agente o c'è l'elenco completo. `arc_inizio` rifiuta gli altri agenti (409). `arc_fine` non chiede il riallineamento durante un elenco completo non finito. `arc_impostazioni`: `liberaAgente`.
+- lib/prjsync.php: `prj_ordine($agente, $soloArchivio)`; `prj_pacchetto($soloArchivio)` con il .ini dedicato e l'installatore con cartella e nome dell'operazione propri. lib/modelli/prj_installa.ps1: parametro `$Nome`, prova `--archivio --ore 0.1` e controllo della cartella per l'agente dedicato.
+- api.php: `prjc_agente_scarica&solo=archivio`. assets/app.js: riquadro «PC che fa la scansione» nella scheda Scansione; spiegazione nel riquadro informativo.
+
 ### v264 — 09/12/2026 — Dati del contratto d'appalto, SOA e CPV (schema 170)
 
 - lib/appalto.php (nuovo, prefisso `apl_`):

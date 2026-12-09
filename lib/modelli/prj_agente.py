@@ -9,6 +9,8 @@
 # v1.5.0: per le tabelle grandi indicate dal programma (righe dei documenti, docrig) manda solo i campi e le righe che servono (documenti dei fornitori con l'articolo),
 # per lo storico dei prezzi d'acquisto; il file si legge sempre in sola lettura.
 # v1.5.1: filtro «da» (dal valore indicato in poi, per esempio le registrazioni dal 2026) per prima nota e scadenze della migrazione a Odoo.
+# v1.6.1: voce «project = no» nel file .ini: agente dedicato alla sola cartella 150_Cantieri (per esempio sul PC della control room, sempre acceso),
+# che non tocca Project né Titano e fa la prima lettura anche di giorno, una scansione dopo l'altra.
 # v1.6.0: indice della cartella 150_Cantieri (voce «archivio» nel file .ini). La sera (o quando lo si chiede dalla pagina) percorre la cartella in sola lettura,
 # calcola l'impronta SHA-256 dei file nuovi o cambiati e manda al programma solo nome, cartella, data, dimensione e impronta (mai il contenuto dei file);
 # degli zip manda anche l'elenco del contenuto, senza estrarlo. A mano: python prj_agente.py --archivio [--ore 0.5]
@@ -18,7 +20,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.6.0'
+VERSIONE = '1.6.1'
 LOTTO = 1500
 
 
@@ -46,6 +48,7 @@ CODICE = cfg.get('agente', 'codice', fallback='')
 CARTELLA = cfg.get('agente', 'cartella', fallback=r'J:\Ditte\IGSA')
 TITANO = cfg.get('agente', 'titano', fallback='').strip()
 ARCHIVIO = cfg.get('agente', 'archivio', fallback='').strip()
+PROJECT = cfg.get('agente', 'project', fallback='si').strip().lower() not in ('no', '0', 'false')  # no = agente della sola cartella 150_Cantieri
 
 
 def percorso_rete(c):
@@ -362,7 +365,7 @@ def archivio(a, ore=None):
     if not radice or not os.path.isdir(radice):
         err = 'cartella 150_Cantieri non impostata in prj_agente.ini (voce archivio)' if not radice else 'cartella non raggiungibile da %s: %s' % (socket.gethostname(), radice)
         log('Archivio: ERRORE ' + err)
-        chiama('arc_inizio', dict(base, errore=err))
+        chiama('arc_inizio', dict(base, errore=err, solo=0 if PROJECT else 1))
         return 1
     open(blocco, 'w').close()
     try:
@@ -377,7 +380,7 @@ def archivio(a, ore=None):
         if not F:
             a = dict(a, tutto=True)  # stato locale assente (prima volta o agente reinstallato): l'elenco si manda completo  # percorso relativo -> [byte, data, impronta]
         tutto = bool(a.get('tutto'))
-        r = chiama('arc_inizio', dict(base, cartella=radice, tutto=1 if tutto else 0))
+        r = chiama('arc_inizio', dict(base, cartella=radice, tutto=1 if tutto else 0, solo=0 if PROJECT else 1))
         run = r['run']
         salta = set(r.get('salta') or [])
         inizio = time.time()
@@ -510,13 +513,13 @@ def giro():
     solo = sys.argv[sys.argv.index('--tabella') + 1].lower() if '--tabella' in sys.argv else None
     origine = 'manuale'
     try:
-        o = chiama('ordine', query='&agente=' + urllib.parse.quote(socket.gethostname()))
+        o = chiama('ordine', query='&agente=' + urllib.parse.quote(socket.gethostname()) + ('' if PROJECT else '&arc=solo'))
     except Exception as e:
         log('Programma non raggiungibile: %s' % e)
         return 1
     ARC_ORDINE.update(o.get('archivio') or {})
-    if '--archivio' in sys.argv:
-        return 0  # solo la scansione della cartella 150_Cantieri
+    if '--archivio' in sys.argv or not PROJECT:
+        return 0  # solo la scansione della cartella 150_Cantieri (Project e Titano non si toccano)
     titano(o.get('titanoDal'), o.get('titanoForza', ''))  # a ogni controllo (ogni 15 minuti), solo se il file di Titano è cambiato
     if '--titano' in sys.argv:
         return 0  # solo Titano (prova a mano: python prj_agente.py --titano)

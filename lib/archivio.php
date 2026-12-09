@@ -44,11 +44,15 @@ function arc_set(string $k, string $v): void { db()->prepare('INSERT INTO impost
 
 /* ---------------- agente ---------------- */
 
-/** Risposta all'agente (dentro l'ordine dei 15 minuti): se fare la scansione, se rimandare tutto, quante ore leggere al massimo. */
-function arc_ordine(): array
+/** Risposta all'agente (dentro l'ordine dei 15 minuti): se fare la scansione, se rimandare tutto, quante ore leggere al massimo.
+ *  v265: un agente dedicato alla sola cartella (voce «project = no», per esempio sul PC della control room) diventa quello che fa le scansioni;
+ *  gli altri agenti non le fanno più. Finché la prima lettura non è finita, l'agente dedicato fa una scansione dopo l'altra, anche di giorno. */
+function arc_ordine(string $agente = '', bool $solo = false): array
 {
     if (!arc_attivo()) return ['esegui' => false, 'attivo' => false];
     $pdo = db();
+    if ($solo && $agente !== '' && impostazione('arc_agente', '') !== $agente) arc_set('arc_agente', $agente);
+    if (!$solo && impostazione('arc_agente', '') !== '') return ['esegui' => false, 'tutto' => false, 'oreMax' => ARC_ORE_RICHIESTA, 'motivo' => 'la scansione la fa ' . impostazione('arc_agente', '')];
     foreach ($pdo->query("SELECT id, inizio FROM arc_giri WHERE fine IS NULL AND inizio < UTC_TIMESTAMP() - INTERVAL 4 HOUR")->fetchAll() as $g) {
         $pdo->prepare("UPDATE arc_giri SET fine = UTC_TIMESTAMP(), esito = 'interrotto' WHERE id = ?")->execute([$g['id']]);
         coll_avviso('archivio', 'Scansione interrotta', 'La scansione ' . $g['id'] . ' iniziata il ' . $g['inizio'] . ' UTC non si è conclusa (PC spento o rete caduta). Riprende da sola alla scansione successiva.', 'int' . $g['id']); }
@@ -56,7 +60,10 @@ function arc_ordine(): array
     if ((int)$pdo->query("SELECT COUNT(*) FROM arc_giri WHERE fine IS NULL")->fetchColumn()) return $no;
     $ult = (string)$pdo->query("SELECT MAX(inizio) FROM arc_giri")->fetchColumn();
     $rich = impostazione('arc_richiesta', '');
-    if ($rich !== '' && ($ult === '' || $rich > $ult)) return ['esegui' => true, 'origine' => 'richiesta', 'tutto' => $tutto, 'oreMax' => ARC_ORE_RICHIESTA];
+    if ($rich !== '' && ($ult === '' || $rich > $ult)) return ['esegui' => true, 'origine' => 'richiesta', 'tutto' => $tutto, 'oreMax' => $solo ? ARC_ORE_SERA : ARC_ORE_RICHIESTA];
+    if ($solo) {   // agente dedicato: prima lettura (o cambio di PC, o elenco completo) di continuo
+        $g = $pdo->query('SELECT agente, da_leggere FROM arc_giri ORDER BY id DESC LIMIT 1')->fetch();
+        if (!$g || $g['agente'] !== $agente || (int)$g['da_leggere'] > 0 || $tutto) return ['esegui' => true, 'origine' => 'continua', 'tutto' => $tutto, 'oreMax' => ARC_ORE_SERA]; }
     $tz = new DateTimeZone('Europe/Rome'); $ora = new DateTimeImmutable('now', $tz); $slot = null;
     foreach (explode(',', impostazione('arc_orario', ARC_ORARIO)) as $o) { if (!preg_match('/^(\d\d):(\d\d)$/', trim($o), $m)) continue;   // l'orario passato più vicino
         $x = $ora->setTime((int)$m[1], (int)$m[2]); if ($x > $ora) $x = $x->modify('-1 day'); if (!$slot || $x > $slot) $slot = $x; }
@@ -68,7 +75,8 @@ function arc_ordine(): array
 /** Inizio della scansione: un giro alla volta. */
 function arc_inizio(array $in): array
 {
-    $pdo = db(); $ag = mb_substr((string)($in['agente'] ?? ''), 0, 80);
+    $pdo = db(); $ag = mb_substr((string)($in['agente'] ?? ''), 0, 80); $ded = impostazione('arc_agente', '');
+    if ($ded !== '' && $ded !== $ag) errore("La scansione della cartella 150 la fa l'agente di $ded.", 409);
     // lo stesso PC non fa due scansioni insieme (blocco dell'agente): una sua scansione rimasta aperta si è interrotta
     $pdo->prepare("UPDATE arc_giri SET fine = UTC_TIMESTAMP(), esito = 'interrotto' WHERE fine IS NULL AND agente = ?")->execute([$ag]);
     if ((int)$pdo->query("SELECT COUNT(*) FROM arc_giri WHERE fine IS NULL")->fetchColumn()) errore('Un\'altra scansione è in corso.', 409);
@@ -146,13 +154,13 @@ function arc_fine(array $in): array
         $V = $pdo->query('SELECT c.id FROM arc_cartelle c LEFT JOIN arc_posizioni p ON p.cartella_id = c.id LEFT JOIN arc_cartelle f ON f.padre_id = c.id WHERE p.id IS NULL AND f.id IS NULL AND c.manuale = 0')->fetchAll(PDO::FETCH_COLUMN);
         if (!$V) break; $pdo->exec('DELETE FROM arc_cartelle WHERE id IN (' . implode(',', array_map('intval', $V)) . ')'); }
     $tot = (int)$pdo->query('SELECT COUNT(*) FROM arc_posizioni')->fetchColumn(); $att = (int)($in['totale'] ?? -1); $msg = $err;
-    if ($att >= 0 && $att !== $tot) { arc_set('arc_riallinea', '1'); $msg[] = "l'agente ha $att file già mandati, nell'indice ce ne sono $tot: alla prossima scansione rimanda l'elenco completo (senza rileggere i file)";
+    if ($att >= 0 && $att !== $tot && !($g['tutto'] && empty($in['completo']))) { arc_set('arc_riallinea', '1');   // durante un elenco completo non finito i conti non tornano per forza $msg[] = "l'agente ha $att file già mandati, nell'indice ce ne sono $tot: alla prossima scansione rimanda l'elenco completo (senza rileggere i file)";
         coll_avviso('archivio', 'Indice diverso dalla cartella', "L'agente ha $att file già mandati, nell'indice ce ne sono $tot. Alla prossima scansione l'agente rimanda l'elenco completo (senza rileggere i file).", 'cnt' . $run); }
     elseif ($g['tutto'] && !empty($in['completo'])) arc_set('arc_riallinea', '');
     if ($err) coll_avviso('archivio', 'Errori nella lettura della cartella 150', count($err) . ' cartelle o file non letti, per esempio: ' . implode('; ', array_slice($err, 0, 3)) . '. Quello che non si è letto resta com\'era nell\'indice.', 'err' . $run);
     $col = arc_regole();
     $pdo->prepare("UPDATE arc_giri SET fine = UTC_TIMESTAMP(), file = ?, da_leggere = ?, byte_letti = ?, esito = ?, messaggio = ? WHERE id = ?")->execute([$tot, max(0, (int)($in['daLeggere'] ?? 0)), max(0, (int)($in['byte'] ?? 0)),
-        $err ? 'con errori' : ($att >= 0 && $att !== $tot ? 'da riallineare' : 'ok'), mb_substr(implode("\n", $msg), 0, 8000) ?: null, $run]);
+        $err ? 'con errori' : ($att >= 0 && $att !== $tot && !($g['tutto'] && empty($in['completo'])) ? 'da riallineare' : 'ok'), mb_substr(implode("\n", $msg), 0, 8000) ?: null, $run]);
     return ['ok' => true, 'file' => $tot, 'collegate' => $col];
 }
 
@@ -234,7 +242,7 @@ function arc_dati(array $u): array
     return ['giri' => $G, 'file' => (int)$t['n'], 'byte' => (int)$t['b'], 'unici' => (int)$t['u'], 'cartelle' => (int)$pdo->query('SELECT COUNT(*) FROM arc_cartelle')->fetchColumn(),
         'doppioniByte' => (int)$d['b'], 'doppioniGruppi' => (int)$d['g'], 'radice' => impostazione('arc_radice', ''), 'orario' => impostazione('arc_orario', ARC_ORARIO), 'richiesta' => impostazione('arc_richiesta', ''),
         'riallinea' => impostazione('arc_riallinea', '') === '1', 'sezioni' => array_map(fn($r) => ['lettera' => $r['lettera'], 'nome' => $r['nome'], 'aq' => (int)$r['attesa_aq'], 'att' => (int)$r['attesa_att']], $pdo->query('SELECT * FROM arc_sezioni ORDER BY lettera')->fetchAll()),
-        'admin' => $adm, 'versioneAgente' => PRJ_AGENTE_VERSIONE, 'contratti' => arc_contratti_collegati()];
+        'admin' => $adm, 'versioneAgente' => PRJ_AGENTE_VERSIONE, 'agente' => impostazione('arc_agente', ''), 'contratti' => arc_contratti_collegati()];
 }
 /** Ricerca: parole nel nome del file o nelle cartelle del percorso, sezione, contratto, tipo di file, periodo. */
 function arc_cerca(array $q): array
@@ -350,7 +358,8 @@ function arc_impostazioni(array $in, string $chi): void
         if (!$O) errore('Indica almeno un orario.'); arc_set('arc_orario', implode(',', array_unique($O))); }
     if (!empty($in['subito'])) arc_set('arc_richiesta', gmdate('Y-m-d H:i:s'));
     if (!empty($in['riallinea'])) arc_set('arc_riallinea', '1');
+    if (!empty($in['liberaAgente'])) arc_set('arc_agente', '');   // il PC dedicato non c'è più: la scansione torna agli agenti con la cartella nel .ini
     if (isset($in['sezioni']) && is_array($in['sezioni'])) { $st = db()->prepare('UPDATE arc_sezioni SET attesa_aq = ?, attesa_att = ? WHERE lettera = ?');
         foreach ($in['sezioni'] as $s) $st->execute([empty($s['aq']) ? 0 : 1, empty($s['att']) ? 0 : 1, substr((string)($s['lettera'] ?? ''), 0, 1)]); }
-    registra('arc_impostazioni', $chi . ' ' . json_encode(array_intersect_key($in, ['orario' => 1, 'subito' => 1, 'riallinea' => 1, 'sezioni' => 1]), JSON_UNESCAPED_UNICODE));
+    registra('arc_impostazioni', $chi . ' ' . json_encode(array_intersect_key($in, ['orario' => 1, 'subito' => 1, 'riallinea' => 1, 'sezioni' => 1, 'liberaAgente' => 1]), JSON_UNESCAPED_UNICODE));
 }

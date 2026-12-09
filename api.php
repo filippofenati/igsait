@@ -3968,7 +3968,7 @@ case 'prjc_sync':
         errore($perche === 'indirizzo non abilitato' ? 'Indirizzo non abilitato.' : 'Codice non valido.', 403); }
     @set_time_limit(300);
     $fase = (string)($_GET['fase'] ?? '');
-    if ($fase === 'ordine') json_out(prj_ordine(mb_substr((string)($_GET['agente'] ?? ''), 0, 80)));
+    if ($fase === 'ordine') json_out(prj_ordine(mb_substr((string)($_GET['agente'] ?? ''), 0, 80), ($_GET['arc'] ?? '') === 'solo'));
     if ($fase === 'chiavi') json_out(['chiavi' => prj_chiavi((string)($_GET['tabella'] ?? ''), (int)($_GET['da'] ?? 0), 50000)]);
     $raw = file_get_contents('php://input') ?: '';
     if (stripos((string)($_SERVER['HTTP_CONTENT_ENCODING'] ?? ''), 'gzip') !== false) { $raw = @gzdecode($raw); if ($raw === false) errore('Dati compressi non validi.'); }
@@ -4092,8 +4092,8 @@ case 'prjc_codice_nuovo':
     $u = richiedi(['admin']); prj_token_nuovo(); registra('prj_codice_nuovo', 'agente Project'); json_out(['ok' => true]);
 
 case 'prjc_agente_scarica':
-    $u = richiedi(['admin']); $f = prj_pacchetto(); registra('prj_agente_scarica', 'pacchetto agente Project');
-    header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="IGSA_agente_Project.zip"'); header('Content-Length: ' . filesize($f)); readfile($f); @unlink($f); exit;
+    $u = richiedi(['admin']); $solo = ($_GET['solo'] ?? '') === 'archivio'; $f = prj_pacchetto($solo); registra('prj_agente_scarica', $solo ? 'pacchetto agente cartella 150_Cantieri' : 'pacchetto agente Project');
+    header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="' . ($solo ? 'IGSA_agente_Archivio150.zip' : 'IGSA_agente_Project.zip') . '"'); header('Content-Length: ' . filesize($f)); readfile($f); @unlink($f); exit;
 
 case 'prjc_dati':
     // copia di Project: righe di una tabella con ricerca (solo amministratore)

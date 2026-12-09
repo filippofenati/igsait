@@ -7,7 +7,7 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.6.0';
+const PRJ_AGENTE_VERSIONE = '1.6.1';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
@@ -38,16 +38,24 @@ function prj_token_nuovo(): string
 }
 function prj_token(): string { $c = impostazione('prj_sync_token_c', ''); return $c !== '' ? posta_decifra($c) : prj_token_nuovo(); }
 /** Pacchetto dell'agente (zip): agente, libreria dbfread, installazione e impostazioni con il codice. */
-function prj_pacchetto(): string
+function prj_pacchetto(bool $soloArchivio = false): string
 {
     $M = __DIR__ . '/modelli'; $f = tempnam(sys_get_temp_dir(), 'prj'); $z = new ZipArchive();
     if ($z->open($f, ZipArchive::OVERWRITE) !== true) errore('Impossibile creare il pacchetto.', 500);
-    $z->addFile("$M/prj_agente.py", 'prj_agente.py'); $z->addFile("$M/prj_installa.ps1", 'prj_installa.ps1');
+    $z->addFile("$M/prj_agente.py", 'prj_agente.py');
+    $inst = (string)file_get_contents("$M/prj_installa.ps1");
+    if ($soloArchivio) $inst = str_replace(['[string]$Destinazione = "C:\\IGSA\\AgenteProject"', '[string]$Nome = "IGSA Agente Project"'], ['[string]$Destinazione = "C:\\IGSA\\AgenteArchivio150"', '[string]$Nome = "IGSA Agente Archivio 150"'], $inst);
+    $z->addFromString('prj_installa.ps1', $inst);
     $d = new ZipArchive(); if ($d->open("$M/prj_dbfread.zip") === true) { for ($i = 0; $i < $d->numFiles; $i++) $z->addFromString($d->getNameIndex($i), $d->getFromIndex($i)); $d->close(); }
-    $z->addFromString('prj_agente.ini', "[agente]\r\nurl = " . url_app() . "api.php?a=prjc_sync\r\ncodice = " . prj_token() . "\r\ncartella = " . impostazione('prj_cartella', 'J:\\Ditte\\IGSA') . "\r\n"
+    $arc = impostazione('arc_radice', '\\\\10.70.1.3\\igsa\\150_Cantieri');
+    if ($soloArchivio) $z->addFromString('prj_agente.ini', "[agente]\r\nurl = " . url_app() . "api.php?a=prjc_sync\r\ncodice = " . prj_token() . "\r\n"
+        . "; v265: agente della sola cartella 150_Cantieri: non legge Project né Titano\r\nproject = no\r\ncartella =\r\ntitano =\r\narchivio = $arc\r\n");
+    else $z->addFromString('prj_agente.ini', "[agente]\r\nurl = " . url_app() . "api.php?a=prjc_sync\r\ncodice = " . prj_token() . "\r\ncartella = " . impostazione('prj_cartella', 'J:\\Ditte\\IGSA') . "\r\n"
         . "; v248: cartella di Titano (Prelievo carburanti), letta in sola lettura; vuoto = non si legge\r\ntitano = " . impostazione('titano_cartella', '\\\\gsarasrvapp\\Titano') . "\r\n"
-        . "; v263: cartella 150_Cantieri, letta in sola lettura per l'indice dei documenti; vuoto = non si legge\r\narchivio = " . impostazione('arc_radice', '\\\\10.70.1.3\\igsa\\150_Cantieri') . "\r\n");
-    $z->addFromString('LEGGIMI.txt', "Agente del collegamento Project -> programma IGSA\r\n\r\n1. Estrai questa cartella sul PC o server dell'ufficio che resta acceso e vede la cartella di Project.\r\n2. Tasto destro su prj_installa.ps1 -> Esegui con PowerShell.\r\n3. Lo stato si vede nel programma: Amministrazione -> Collegamento Project.\r\n\r\nprj_agente.ini contiene il codice di accesso: non inviarlo per email e non copiarlo altrove.\r\n");
+        . "; v263: cartella 150_Cantieri, letta in sola lettura per l'indice dei documenti; vuoto = non si legge\r\narchivio = $arc\r\n");
+    $z->addFromString('LEGGIMI.txt', $soloArchivio
+        ? "Agente IGSA per l'indice della cartella 150_Cantieri\r\n\r\n1. Estrai questa cartella sul PC dell'ufficio che resta sempre acceso e vede la cartella $arc.\r\n2. Tasto destro su prj_installa.ps1 -> Esegui con PowerShell (si installa in C:\\IGSA\\AgenteArchivio150; un agente di Project eventualmente gia' presente non viene toccato).\r\n3. Quando lo chiede, inserisci utente e password di Windows di chi vede la cartella 150_Cantieri.\r\n4. Lo stato si vede nel programma: Strade e autostrade -> Archivio cartella 150 -> Scansione.\r\n\r\nprj_agente.ini contiene il codice di accesso: non inviarlo per email e non copiarlo altrove.\r\n"
+        : "Agente del collegamento Project -> programma IGSA\r\n\r\n1. Estrai questa cartella sul PC o server dell'ufficio che resta acceso e vede la cartella di Project.\r\n2. Tasto destro su prj_installa.ps1 -> Esegui con PowerShell.\r\n3. Lo stato si vede nel programma: Amministrazione -> Collegamento Project.\r\n\r\nprj_agente.ini contiene il codice di accesso: non inviarlo per email e non copiarlo altrove.\r\n");
     $z->close();
     return $f;
 }
@@ -115,9 +123,10 @@ function prj_contatto(string $agente): void
 /** Indirizzi da cui l'agente può collegarsi (vuoto = qualsiasi, con il solo codice). */
 function prj_ip_ok(): bool { $L = array_filter(array_map('trim', explode(',', impostazione('prj_ip', '')))); return !$L || in_array(ip_client(), $L, true); }
 /** L'agente controlla ogni 15 minuti se deve fare il giro: agli orari stabiliti (ora italiana) o quando lo si chiede dalla pagina. Risposta minima. */
-function prj_ordine(string $agente = ''): array
+function prj_ordine(string $agente = '', bool $soloArchivio = false): array
 {
-    $o = prj_ordine_giro($agente); $o['titanoDal'] = gas_tit_dal(); $o['titanoForza'] = impostazione('titano_richiesta', ''); $o['archivio'] = arc_ordine();   // v263: scansione della cartella 150_Cantieri (agente 1.6.0)   // v248: da che giorno mandare le righe di Titano (se l'agente ha la cartella di Titano)
+    if ($soloArchivio) { prj_contatto($agente); return ['esegui' => false, 'archivio' => arc_ordine($agente, true)]; }   // v265: agente della sola cartella 150_Cantieri
+    $o = prj_ordine_giro($agente); $o['titanoDal'] = gas_tit_dal(); $o['titanoForza'] = impostazione('titano_richiesta', ''); $o['archivio'] = arc_ordine($agente, false);   // v263: scansione della cartella 150_Cantieri (agente 1.6.0)   // v248: da che giorno mandare le righe di Titano (se l'agente ha la cartella di Titano)
     return $o;
 }
 function prj_ordine_giro(string $agente): array

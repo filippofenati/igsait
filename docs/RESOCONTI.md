@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v265 — 09/12/2026 — Cartella 150: agente dedicato sul PC della control room
+
+- **Agente dedicato alla sola cartella 150_Cantieri**, da installare su un PC sempre acceso (la control room). Si scarica da Archivio cartella 150 → Scansione → «⬇ Scarica l'agente per la cartella 150».
+  - Si installa a parte, in C:\IGSA\AgenteArchivio150, con l'operazione pianificata «IGSA Agente Archivio 150». Un agente di Project già presente su quel PC non viene toccato.
+  - Non legge Project né Titano.
+  - L'installazione controlla che il PC veda la cartella e fa una prova di 6 minuti.
+- **Un solo PC fa le scansioni**: dal primo contatto dell'agente dedicato, gli altri agenti (per esempio GSABANB003) non leggono più la cartella. Nella scheda Scansione si vede quale PC è e si può togliere.
+- **Prima lettura di continuo, anche di giorno**: l'agente dedicato fa una scansione dopo l'altra (2 ore e mezza ciascuna) finché non ha letto tutti i file, poi solo agli orari della notte per i file nuovi o cambiati. La prima volta rimanda l'elenco completo e sostituisce quello del PC di prima.
+
 ## v264 — 09/12/2026 — Dati del contratto d'appalto, SOA e CPV (fase 2 di gare, contratti, SAL e riserve)
 
 - Nella scheda di ogni **accordo quadro** e **attuativo** c'è un nuovo riquadro «Dati del contratto d'appalto, SOA e CPV».
