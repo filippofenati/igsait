@@ -7132,7 +7132,7 @@ case 'cd_doc':   // pagina della lettera dal link personale (WhatsApp), senza ac
 case 'cd_dati': case 'cd_scheda': case 'cd_richiesta': case 'cd_messaggio': case 'cd_salva': case 'cd_paghe': case 'cd_lettera_salva': case 'cd_lettera_stato': case 'cd_invio': case 'cd_ricevuta':
 case 'cd_stampa': case 'cd_word': case 'cd_ia': case 'cd_ccnl_salva': case 'cd_ccnl_dati': case 'cd_ccnl_ia': case 'cd_cfg_salva': case 'cd_registro':
     cd_api($a); break;
-case 'ia_dati': case 'ia_salva':
+case 'ia_dati': case 'ia_salva': case 'ia_prova':
     ia_api($a); break;
 case 'cont_ia_voci': case 'cont_report_obiettivi':   // v247: IA nella contabilità del giorno, report produzioni attese / eseguite
     cont_ia_api($a); break;

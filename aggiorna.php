@@ -166,6 +166,14 @@ case 'archivio_stato':
         'impostazioni' => $pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'arc\\_%'")->fetchAll(PDO::FETCH_KEY_PAIR),
         'contatti' => json_decode((string)$pdo->query("SELECT valore FROM impostazioni WHERE chiave = 'prj_contatti'")->fetchColumn(), true)]);
 
+case 'ia_diagnosi':
+    // v279: diagnosi dell'IA senza segreti: ultime chiamate con l'errore, modelli impostati e modelli che la chiave può usare (elenco gratuito /v1/models)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    $R = ['chiave' => impostazione('ia_chiave', '') !== '', 'config' => array_diff_key(ia_cfg(), ['chiave' => 1]), 'ultime' => $pdo->query('SELECT creato, punto, modello, esito, errore, durata_ms FROM ia_chiamate ORDER BY id DESC LIMIT 10')->fetchAll()];
+    if ($R['chiave']) { $ch = curl_init('https://api.anthropic.com/v1/models?limit=100'); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['x-api-key: ' . posta_decifra(impostazione('ia_chiave', '')), 'anthropic-version: 2023-06-01']]);
+        $r = curl_exec($ch); $R['modelliHttp'] = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $R['modelliErrore'] = curl_error($ch); curl_close($ch); $j = is_string($r) ? json_decode($r, true) : null;
+        $R['modelli'] = is_array($j['data'] ?? null) ? array_column($j['data'], 'id') : mb_substr((string)$r, 0, 300); }
+    esci(['ok' => true] + $R);
 case 'diagnosi':
     // stato di funzioni del programma, senza dati personali né segreti
     $R = [];

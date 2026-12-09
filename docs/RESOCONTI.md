@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v279 — 09/12/2026 — IA: la chiave richiede l'ID del workspace
+
+- **Causa dell'errore** (chiamata di «Trovare l'articolo giusto» del 09/12): la chiave API inserita non è legata a un workspace di Anthropic. Anthropic la rifiuta se la richiesta non indica l'ID del workspace. Il problema riguarda tutti i pulsanti 🤖.
+- **Correzione**: in Amministrazione → Intelligenza artificiale c'è il campo «ID del workspace» (wrkspc_…), che il gestionale manda con ogni richiesta. In alternativa si può usare una chiave creata dentro un workspace.
+- **Nuovo pulsante «🔌 Prova il collegamento»**: controlla chiave, workspace e modelli disponibili senza costi, e dice se uno dei modelli impostati non è disponibile per la chiave. L'errore del workspace ora è spiegato in italiano sui pulsanti 🤖.
+- aggiorna.php: azione `ia_diagnosi` (ultime chiamate e modelli, senza segreti).
+
 ## v278 — 09/12/2026 — Simulazione dell'aumento SOA e bozze di riserva dagli eventi
 
 - **Qualificazione SOA e CEL → «Simulazione dell'aumento».** Per ogni categoria somma i lavori certificati dai CEL nel periodo (15 anni prima della data del contratto con la SOA, scelta nella pagina). Controlla il 90% della classifica e i lavori di punta (un lavoro ≥ 40%, due ≥ 55%, tre ≥ 65%). Dice la classifica raggiungibile e quanto manca alla successiva, più la cifra d'affari minima.

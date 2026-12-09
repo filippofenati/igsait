@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v279 — 09/12/2026 — IA: workspace e prova del collegamento
+
+- lib/ia.php: `ia_intestazioni($k, $json)` (aggiunge `anthropic-workspace-id` se c'è l'impostazione `ia_workspace`), usata da `ia_chiama`; `ia_prova()` (GET /v1/models, confronto con i modelli impostati); `ia_salva` accetta `workspace` (wrkspc_…); `ia_dati` restituisce `workspace`. API POST `ia_prova` (amministratore). aggiorna.php `ia_diagnosi`.
+- JS: campo «ID del workspace», pulsante «🔌 Prova il collegamento», riquadro informativo del collegamento IA aggiornato.
+
 ### v278 — 09/12/2026 — Simulazione SOA (fase 5 passo 4) e riserve passo 3
 
 - lib/qualifica.php: `QUA_REGOLE` (anni 15, 90%, 40/55/65%, cifra 100%, VIII convenzionale 20.658.000; impostazione `qua_regole`), `qua_simulazione($az, $rif)` (righe dei CEL nel periodo, pro rata per i lavori iniziati prima, classifica raggiungibile, successiva con quanto manca, cifra d'affari minima). API GET qua_simulazione, POST qua_regole_salva (admin).
