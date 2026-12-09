@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v280 — 09/12/2026 — 📎 apribile nelle righe dei documenti
+
+- JS: pulsante `data-allvedi="tipo|id"` nelle righe dei documenti del personale (str_dipdoc) e dei mezzi (str_mezzodoc); gestore unico: `all_elenco`, un file si apre con `urlAll`, più file in un dialog con `listaAllegati` (sola lettura). Permessi invariati (quelli di all_elenco).
+
 ### v279 — 09/12/2026 — IA: workspace e prova del collegamento
 
 - lib/ia.php: `ia_intestazioni($k, $json)` (aggiunge `anthropic-workspace-id` se c'è l'impostazione `ia_workspace`), usata da `ia_chiama`; `ia_prova()` (GET /v1/models, confronto con i modelli impostati); `ia_salva` accetta `workspace` (wrkspc_…); `ia_dati` restituisce `workspace`. API POST `ia_prova` (amministratore). aggiorna.php `ia_diagnosi`.

@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v280 — 09/12/2026 — Allegati dei documenti apribili dall'elenco
+
+- Nei documenti del personale e dei mezzi, il segno «📎 n» è un pulsante: un allegato solo si apre subito, più di uno compare in un elenco. Non serve più entrare in «Modifica».
+
 ## v279 — 09/12/2026 — IA: la chiave richiede l'ID del workspace
 
 - **Causa dell'errore** (chiamata di «Trovare l'articolo giusto» del 09/12): la chiave API inserita non è legata a un workspace di Anthropic. Anthropic la rifiuta se la richiesta non indica l'ID del workspace. Il problema riguarda tutti i pulsanti 🤖.
