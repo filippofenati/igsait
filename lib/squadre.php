@@ -452,7 +452,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
         // ruoli richiesti mancanti
         foreach ($ruoliCfg as $rc) {
             $n = count(array_filter($membri, fn($m) => in_array($rc['codice'], $m['ruoli'], true)));
-            if ($rc['richiesto'] && !$n && $membri) $avS[] = ['livello' => $rc['codice'] === 'preposto' ? 'errore' : 'avviso', 'testo' => 'manca: ' . mb_strtolower($rc['nome'])];
+            if ($rc['richiesto'] && !$n && $membri) $avS[] = ['livello' => in_array($rc['codice'], ['preposto', 'preposto_segnaletica'], true) ? 'errore' : 'avviso', 'testo' => 'manca: ' . mb_strtolower($rc['nome'])];   // v287: anche il preposto segnaletica blocca la validazione
             if (!empty($rc['unico']) && $n > 1) $avS[] = ['livello' => 'avviso', 'testo' => 'più di un ' . mb_strtolower($rc['nome'])];
         }
         $out[] = ['id' => $sid, 'data' => $s['data'], 'numero' => (int)$s['numero'], 'documento' => isset($s['doc_numero']) ? 'PRG ' . $s['doc_anno'] . '/' . $s['doc_numero'] : '', 'cantiereId' => (int)($s['cantiere_id'] ?? 0), 'cantiere' => $s['cantiere_id'] ? ['codice' => $s['kc'], 'descrizione' => $s['kd'], 'committenteId' => (int)$s['kcom'], 'tipoLavorazioneId' => (int)($s['ktl'] ?? 0), 'odl' => $s['odl'] ?: $s['kcc'], 'lat' => $ki['lat'] ?? null, 'lon' => $ki['lon'] ?? null] : null,

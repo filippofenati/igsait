@@ -7403,6 +7403,9 @@ case 'prog_valida':
             foreach (db()->query("SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.codice = 'RM' AND h.squadra_id = $sid AND h.stato = 'confermato' AND NOT EXISTS (SELECT 1 FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = h.id AND x.stato <> 'annullato')")->fetchAll(PDO::FETCH_COLUMN) as $rm) md_annulla((int)$rm, $u['username']);
             $n++; continue; }
         if (!(int)db()->query("SELECT COUNT(*) FROM str_prog_membri WHERE squadra_id = $sid AND FIND_IN_SET('preposto', ruoli) > 0")->fetchColumn()) errore("Squadra {$s['numero']}: indica il preposto prima di validare.");
+        // v287: anche il preposto segnaletica è obbligatorio per validare (se il ruolo è tra quelli richiesti)
+        if (in_array('preposto_segnaletica', array_column(array_filter(sq_ruoli(AZ()), fn($r) => !empty($r['richiesto'])), 'codice'), true)
+            && !(int)db()->query("SELECT COUNT(*) FROM str_prog_membri WHERE squadra_id = $sid AND FIND_IN_SET('preposto_segnaletica', ruoli) > 0")->fetchColumn()) errore("Squadra {$s['numero']}: indica il preposto segnaletica prima di validare.");
         if ($s['stato'] !== 'provvisoria') ob_controlla_validazione($sid, (int)$s['numero']);   // v241: produzioni attese o motivo
         // v209: nessuno impegnato nel calendario in quei giorni
         foreach (db()->query("SELECT CONCAT('d', dipendente_id) k FROM str_prog_membri WHERE squadra_id = $sid UNION ALL SELECT CONCAT(IF(genere = 'mezzo', 'm', 'a'), ref_id) FROM str_prog_risorse WHERE squadra_id = $sid")->fetchAll(PDO::FETCH_COLUMN) as $k)

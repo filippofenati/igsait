@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v287 — 09/12/2026 — Il preposto segnaletica è obbligatorio per validare
+
+- Una squadra senza preposto segnaletica non si valida, come succede per il preposto. Nella squadra compare l'errore «manca: preposto segnaletica».
+
 ## v286 — 09/12/2026 — Visite, programmazione e mezzi: sette modifiche
 
 - **Visite in cantiere: più bozze.**

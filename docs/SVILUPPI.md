@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v287 — 09/12/2026 — Preposto segnaletica bloccante
+
+- `prog_valida`: errore se manca un membro con `preposto_segnaletica` (quando il ruolo è richiesto in `sq_ruoli`). `sq_squadre_json`: «manca: preposto segnaletica» con livello errore.
+
 ### v286 — 09/12/2026 — Bozze delle visite, urgenza dei rapportini, funzione dei mezzi (schema 177, app 1.23.0)
 
 - Visite: `vs_salva` con `bozza`.
