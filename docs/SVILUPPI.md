@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v297 — 10/12/2026 — Articoli della segnaletica
+
+- aggiorna.php `segn_articoli_crea`:
+  - articoli nella famiglia 10.32 (tipologia e divisioni dell'articolo di riferimento), immagine come allegato `art_tecnica`;
+  - abbinamenti e distinte (`sgm_proposta`) degli schemi senza distinta.
+- strumenti/segnaletica_cartelli: immagini ritagliate e script di carico.
+- `sgm_proposta`: gli abbinamenti dello schema si sommano a quelli generali.
+
 ### v296 — 10/12/2026 — Segnaletica nel materiale (schema 181)
 
 - lib/segn_materiale.php (nuovo):

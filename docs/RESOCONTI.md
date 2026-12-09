@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v297 — 10/12/2026 — Articoli della segnaletica creati
+
+- In produzione ho creato 25 articoli di segnaletica (10.32.01065 … 10.32.01089). Ognuno ha come immagine la figura ritagliata dalle tavole del Disciplinare ASPI rev. 03/2025: cartelli, pannelli di preavviso, barriera, frecce della testata, delineatore flessibile, lampeggiante giallo, lampada rossa e pannelli di distanza 100 m e 350 m.
+- Il cono è l'articolo esistente 10.32.00030, segnato come segnaletica.
+- 32 abbinamenti elemento → articolo. Esempi: un limite = cartello + lampeggiante; un divieto di sorpasso «60» = limite 60 + divieto + 2 lampeggianti; il pannello di preavviso dipende dallo schema; testata = 4 frecce con lampeggiante, come nella tavola F.2.
+- Distinte proposte e salvate per gli schemi con la catena: F.2, F.3, F.4, F.12, F.14, F.15, F.16, F.18, F.36. Sono modificabili.
+- Coni e delineatori della zona di lavoro e del raccordo non sono in distinta, perché dipendono dalla lunghezza e dalla durata: si aggiungono per squadra. I pannelli di preavviso di F.4 (deviazione) vanno scelti a mano nella distinta.
+- Gli abbinamenti di uno schema si aggiungono a quelli generali (prima li sostituivano).
+
 ## v296 — 10/12/2026 — Segnaletica nel materiale della squadra
 
 - **Anagrafica articoli**: nuovo campo «🚧 Segnaletica di cantiere».

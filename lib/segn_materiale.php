@@ -2,7 +2,7 @@
 /* ================= segnaletica nel materiale della squadra (v296) =================
  * - articoli.segnaletica: l'articolo è un cartello o un dispositivo di cantiere (si separa nel materiale e nella lista di prelievo).
  * - str_segn_distinta: cartelli e dispositivi di ogni schema (riga del documento Segnaletica), modificabile; si può proporre dalla catena dello
- *   schema con gli abbinamenti elemento → articolo (str_segn_elem_art: elemento, valore, schema facoltativo, articolo, quantità).
+ *   schema con gli abbinamenti elemento → articolo (str_segn_elem_art: elemento, valore, schema facoltativo: si aggiunge ai generali, articolo, quantità).
  * - str_prog_segn_var: correzioni della singola squadra (differenza rispetto agli schemi scelti), non una copia.
  * - Alla validazione entrano nella richiesta al magazzino (RM) con la nota «Segnaletica»; il magazziniere può segnare «già sul furgone»
  *   (riga chiusa). Non c'è scarico al cantiere né costo (scelta A): restano sul furgone e non vanno nella lista di rientro.
@@ -41,7 +41,7 @@ function sgm_proposta(int $az, array $riga): array
     $cod = (string)$riga['codice']; $out = [];
     foreach ($C as $x) {
         $e = (string)($x['e'] ?? ''); $v = trim((string)($x['v'] ?? '')); $n = ($x['lato'] ?? '') === 'ent' ? 2 : 1;
-        foreach (array_unique([$v, '']) as $vv) { $L = $M[$e][$vv][$cod] ?? $M[$e][$vv][''] ?? []; foreach ($L as $m) $out[(int)$m['articolo_id']] = ($out[(int)$m['articolo_id']] ?? 0) + $n * (float)$m['quantita']; }
+        foreach (array_unique([$v, '']) as $vv) { $L = array_merge($M[$e][$vv][$cod] ?? [], $M[$e][$vv][''] ?? []); /* quelli dello schema si aggiungono ai generali */ foreach ($L as $m) $out[(int)$m['articolo_id']] = ($out[(int)$m['articolo_id']] ?? 0) + $n * (float)$m['quantita']; }
     }
     return $out;
 }

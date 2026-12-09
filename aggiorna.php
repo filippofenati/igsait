@@ -185,6 +185,42 @@ case 'segn_doc_leggi':
     if (!$x) { $L = $pdo->query("SELECT id, ref_id, nome, dimensione FROM allegati WHERE tipo = 'str_segn' ORDER BY id")->fetchAll(); esci(['ok' => true, 'elenco' => $L]); }
     $f = cartella_allegati() . '/' . $x['file']; if (!is_file($f)) agg_errore('File non trovato.');
     esci(['ok' => true, 'nome' => $x['nome'], 'base64' => base64_encode((string)file_get_contents($f))]);
+case 'segn_articoli_crea':
+    // v297: articoli della segnaletica (immagini dalle tavole del Disciplinare ASPI), abbinamenti e distinte degli schemi base; controllati da Filippo il 10/12/2026
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    try {
+        $az = (int)($in['azienda'] ?? 1); $chi = (string)($in['chi'] ?? 'aggiornamento'); $GLOBALS['APP_CTX'] = ['az' => $az, 'u' => ['username' => $chi]]; $pdo = db();   // stessa connessione delle funzioni del programma
+        $ref = $pdo->prepare('SELECT * FROM articoli WHERE azienda_id = ? AND codice = ?'); $ref->execute([$az, (string)($in['riferimento'] ?? '')]); $R = $ref->fetch(); if (!$R) agg_errore('Articolo di riferimento non trovato.');
+        $div = array_map('intval', $pdo->query('SELECT divisione_id FROM articoli_divisioni WHERE articolo_id = ' . (int)$R['id'])->fetchAll(PDO::FETCH_COLUMN));
+        $num = (int)$pdo->query("SELECT MAX(CAST(SUBSTRING(codice, 7) AS UNSIGNED)) FROM articoli WHERE azienda_id = $az AND codice REGEXP '^10\\.32\\.[0-9]{5}$'")->fetchColumn();
+        $pdo->beginTransaction(); $ID = []; $creati = []; $esist = [];
+        foreach ((array)($in['articoli'] ?? []) as $a) {
+            $k = (string)$a['chiave'];
+            if (!empty($a['codice'])) { $st = $pdo->prepare('SELECT id FROM articoli WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $a['codice']]); $id = (int)$st->fetchColumn(); if (!$id) agg_errore("Articolo {$a['codice']} non trovato.");
+                $pdo->prepare('UPDATE articoli SET segnaletica = 1 WHERE id = ?')->execute([$id]); $ID[$k] = $id; $esist[] = $a['codice']; continue; }
+            $st = $pdo->prepare('SELECT id, codice FROM articoli WHERE azienda_id = ? AND descrizione = ? AND segnaletica = 1'); $st->execute([$az, $a['descrizione']]);
+            if ($x = $st->fetch()) { $ID[$k] = (int)$x['id']; $esist[] = $x['codice']; continue; }
+            $cod = sprintf('10.32.%05d', ++$num);
+            $pdo->prepare('INSERT INTO articoli (azienda_id, codice, descrizione, um, note, attivo, tipo_id, movimenta, segnaletica, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, 1, ?, ?, 1, UTC_TIMESTAMP(), ?)')
+                ->execute([$az, $cod, $a['descrizione'], $a['um'] ?? 'n', (string)($a['note'] ?? ''), $R['tipo_id'], $R['movimenta'], $chi]);
+            $id = (int)$pdo->lastInsertId(); $ID[$k] = $id; $creati[] = "$cod {$a['descrizione']}";
+            foreach ($div as $d) $pdo->prepare('INSERT IGNORE INTO articoli_divisioni (articolo_id, divisione_id) VALUES (?, ?)')->execute([$id, $d]);
+            if (!empty($a['png'])) { $bin = base64_decode((string)$a['png'], true); if ($bin === false || substr($bin, 0, 8) !== "\x89PNG\r\n\x1a\n") agg_errore("Immagine non valida: $k");
+                $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0750, true); file_put_contents(cartella_allegati() . '/' . $f, $bin);
+                $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('art_tecnica', ?, ?, ?, 'image/png', ?, ?, 0, ?, ?)")
+                    ->execute(array_merge([$id, $cod . ' - figura dal Disciplinare ASPI rev. 03-2025.png', $f, strlen($bin), $chi], all_ctx('art_tecnica', $az))); }
+        }
+        $ins = $pdo->prepare('INSERT IGNORE INTO str_segn_elem_art (azienda_id, elemento, valore, schema_codice, articolo_id, quantita) VALUES (?, ?, ?, ?, ?, ?)'); $nab = 0;
+        foreach ((array)($in['abbinamenti'] ?? []) as $m) { $aid = $ID[$m['articolo']] ?? 0; if (!$aid) agg_errore('Abbinamento senza articolo: ' . $m['articolo']);
+            $ins->execute([$az, $m['elemento'], $m['valore'] ?? '', $m['schema'] ?? '', $aid, $m['quantita'] ?? 1]); $nab += $ins->rowCount(); }
+        $D = [];
+        foreach ($pdo->query("SELECT r.* FROM str_segn_righe r JOIN str_segn_doc d ON d.id = r.doc_id WHERE d.azienda_id = $az AND r.catena IS NOT NULL AND NOT EXISTS (SELECT 1 FROM str_segn_distinta x WHERE x.riga_id = r.id)")->fetchAll() as $r) {
+            $P = sgm_proposta($az, $r); if (!$P) continue; $o = 0;
+            foreach ($P as $aid => $q) $pdo->prepare('INSERT INTO str_segn_distinta (riga_id, articolo_id, quantita, ordine) VALUES (?, ?, ?, ?)')->execute([$r['id'], $aid, $q, $o++]);
+            $D[] = $r['codice'] . ' (' . count($P) . ' articoli)'; }
+        $pdo->commit();
+        esci(['ok' => true, 'creati' => $creati, 'esistenti' => $esist, 'abbinamenti' => $nab, 'distinte' => $D]);
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); agg_errore($e->getMessage()); }
 case 'ep_carica':
     // v284: listino di un contratto dalle voci lette dagli elenchi prezzi della cartella 150 (stessa funzione dell'importazione dalla scheda); chiesto da Filippo il 09/12/2026
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
