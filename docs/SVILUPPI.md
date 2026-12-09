@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v264 — 09/12/2026 — Dati del contratto d'appalto, SOA e CPV (schema 170)
+
+- lib/appalto.php (nuovo, prefisso `apl_`):
+  - `apl_tabelle`: `soa_categorie` (52 categorie, `APL_SOA`), `soa_classifiche` (`APL_CLASSIFICHE`, importi dell'art. 2 c. 4 dell'allegato II.12), `cpv` (codice «NNNNNNNN-N», descrizione italiana);
+  - `contratto_qualifiche` (AQ o attuativo, SOA o CPV, ruolo, importo, classifica; CHECK su contratto e tipo; FK a cascata con il contratto);
+  - `str_appalto` (un record per AQ o attuativo, colonne da `APL_CAMPI`, FK a cascata, capo cantiere con FK SET NULL).
+  - `apl_dati` (per l'attuativo anche valori, qualifiche e contatti dell'accordo quadro), `apl_salva` (validazione per tipo di campo, una prevalente e un principale, SAL a importo o a periodo, poi una transazione), `apl_cpv_cerca`, `apl_cpv_importa` (a blocchi, solo aggiunte e aggiornamenti).
+  - Figure nella tabella `contatti` (tipo `str_aq` / `str_att`), cancellate con il contratto in `str_contratto_elimina`.
+- api.php: `apl_dati`, `apl_salva` (`str_contratti` M), `cpv_cerca`, `cpv_importa` (admin). assets/app.js: riquadro `aplScheda`/`aplRender` nella scheda AQ/attuativo; lettura del file CPV con SheetJS (colonne CODE e IT).
+- lib/archivio.php: `ARC_ORARIO` con più orari (`20:30,23:30,02:30`); `arc_ordine` sceglie l'orario passato più vicino. aggiorna.php: azione `archivio_stato` (solo conteggi e registro delle scansioni).
+
 ### v263 — 09/12/2026 — Indice della cartella 150_Cantieri (schema 169, agente 1.6.0)
 
 - lib/archivio.php (nuovo):

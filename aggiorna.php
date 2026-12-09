@@ -150,6 +150,16 @@ case 'app_diagnosi':
         'utentiApp' => $pdo->query("SELECT u.username, u.attivo, u.ultimo_accesso, a.ruolo, (SELECT GROUP_CONCAT(x.ruolo) FROM utenti_accessi x WHERE x.utente_id = u.id) tutti FROM utenti u JOIN utenti_accessi a ON a.utente_id = u.id WHERE a.ruolo IN ('caposquadra', 'operaio')")->fetchAll(),
         'squadre' => $pdo->query("SELECT s.id, s.data, s.stato, m.dipendente_id, m.ruoli FROM v_str_prog_squadre s JOIN str_prog_membri m ON m.squadra_id = s.id WHERE m.dipendente_id IN (SELECT dipendente_id FROM app_dispositivi) AND s.data >= CURDATE() - INTERVAL 3 DAY ORDER BY s.data")->fetchAll()]);
 
+case 'archivio_stato':
+    // v263: stato dell'indice della cartella 150_Cantieri (solo conteggi e registro delle scansioni, nessun nome di file)
+    if (!$pdo->query("SHOW TABLES LIKE 'arc_giri'")->fetchColumn()) esci(['ok' => true, 'attivo' => false]);
+    esci(['ok' => true, 'giri' => $pdo->query('SELECT id, inizio, fine, agente, versione, origine, tutto, ricevuti, eliminati, file, da_leggere, byte_letti, esito, LEFT(messaggio, 600) messaggio FROM arc_giri ORDER BY id DESC LIMIT 10')->fetchAll(),
+        'file' => (int)$pdo->query('SELECT COUNT(*) FROM arc_posizioni')->fetchColumn(), 'impronte' => (int)$pdo->query('SELECT COUNT(*) FROM arc_file')->fetchColumn(),
+        'cartelle' => (int)$pdo->query('SELECT COUNT(*) FROM arc_cartelle')->fetchColumn(), 'collegate' => (int)$pdo->query('SELECT COUNT(*) FROM arc_cartelle WHERE aq_id IS NOT NULL OR att_id IS NOT NULL')->fetchColumn(),
+        'byte' => (int)$pdo->query('SELECT COALESCE(SUM(f.dimensione), 0) FROM arc_posizioni p JOIN arc_file f ON f.id = p.file_id')->fetchColumn(),
+        'impostazioni' => $pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'arc\\_%'")->fetchAll(PDO::FETCH_KEY_PAIR),
+        'contatti' => json_decode((string)$pdo->query("SELECT valore FROM impostazioni WHERE chiave = 'prj_contatti'")->fetchColumn(), true)]);
+
 case 'diagnosi':
     // stato di funzioni del programma, senza dati personali né segreti
     $R = [];

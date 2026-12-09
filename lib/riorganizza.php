@@ -204,6 +204,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 164) fp_tabelle($pdo, $T);   // v256: storico dei prezzi d'acquisto (vista v_forn_prezzi) e listini ricostruiti dei fornitori
     if ($v < 165) fp_165($pdo);   // v257: storico completo degli acquisti di Project (docrig) con documento, quantità e unità di misura
     if ($v < 166) om_tabelle($pdo, $T);   // v258: decisioni della migrazione a Odoo (tabelle di corrispondenza)
+    if ($v < 170) apl_tabelle($pdo, $T);   // v264: categorie SOA, classifiche, vocabolario CPV, SOA/CPV dei contratti, dati del contratto d'appalto
     if ($v < 169) arc_tabelle($pdo, $T);   // v263: indice della cartella 150_Cantieri (cartelle, file per impronta, posizioni, sezioni, scansioni dell'agente 1.6.0)
     if ($v < 168) om_168($pdo, $T);   // v260: id di Odoo delle cose create dalla migrazione, per database
     if ($v < 167) om_167($pdo);   // v259: clienti e fornitori nella migrazione; prima nota 2026 e scadenze di Project (agente 1.5.1)

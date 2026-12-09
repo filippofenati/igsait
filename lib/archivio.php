@@ -9,7 +9,7 @@
  */
 if (!defined('PREVISTO')) exit;
 
-const ARC_ORARIO = '20:30';      // scansione serale di base (ora italiana)
+const ARC_ORARIO = '20:30,23:30,02:30';   // scansioni della sera e della notte (ora italiana): 2 ore e mezza ciascuna, finite prima del giro di Project delle 06:30
 const ARC_ORE_SERA = 2.5;        // ore massime di lettura della scansione serale (l'operazione pianificata di Windows ferma l'agente dopo 3 ore)
 const ARC_ORE_RICHIESTA = 1.0;   // ore massime di una scansione chiesta dalla pagina (per non ritardare i giri di Project)
 const ARC_VOCI_ZIP = 2000;       // voci di uno zip tenute nell'indice (il totale resta sul file)
@@ -57,9 +57,10 @@ function arc_ordine(): array
     $ult = (string)$pdo->query("SELECT MAX(inizio) FROM arc_giri")->fetchColumn();
     $rich = impostazione('arc_richiesta', '');
     if ($rich !== '' && ($ult === '' || $rich > $ult)) return ['esegui' => true, 'origine' => 'richiesta', 'tutto' => $tutto, 'oreMax' => ARC_ORE_RICHIESTA];
-    $tz = new DateTimeZone('Europe/Rome'); $ora = new DateTimeImmutable('now', $tz);
-    if (!preg_match('/^(\d\d):(\d\d)$/', impostazione('arc_orario', ARC_ORARIO), $m)) return $no;
-    $slot = $ora->setTime((int)$m[1], (int)$m[2]); if ($slot > $ora) $slot = $slot->modify('-1 day');
+    $tz = new DateTimeZone('Europe/Rome'); $ora = new DateTimeImmutable('now', $tz); $slot = null;
+    foreach (explode(',', impostazione('arc_orario', ARC_ORARIO)) as $o) { if (!preg_match('/^(\d\d):(\d\d)$/', trim($o), $m)) continue;   // l'orario passato più vicino
+        $x = $ora->setTime((int)$m[1], (int)$m[2]); if ($x > $ora) $x = $x->modify('-1 day'); if (!$slot || $x > $slot) $slot = $x; }
+    if (!$slot) return $no;
     if ($ora->getTimestamp() - $slot->getTimestamp() > 6 * 3600) return $no;   // la scansione serale si fa entro 6 ore dall'orario, non di giorno
     $su = $slot->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
     return ['esegui' => $ult === '' || $ult < $su, 'origine' => 'orario', 'tutto' => $tutto, 'oreMax' => ARC_ORE_SERA];
@@ -344,7 +345,9 @@ function arc_doppioni(): array
 }
 function arc_impostazioni(array $in, string $chi): void
 {
-    if (array_key_exists('orario', $in)) { if (!preg_match('/^([01]?\d|2[0-3])[:.]([0-5]\d)$/', trim((string)$in['orario']), $m)) errore('Orario non valido (es. 20:30).'); arc_set('arc_orario', sprintf('%02d:%02d', $m[1], $m[2])); }
+    if (array_key_exists('orario', $in)) { $O = [];
+        foreach (preg_split('/[\s,;]+/', trim((string)$in['orario']), -1, PREG_SPLIT_NO_EMPTY) as $o) { if (!preg_match('/^([01]?\d|2[0-3])[:.]([0-5]\d)$/', $o, $m)) errore("Orario non valido: $o (es. 20:30)."); $O[] = sprintf('%02d:%02d', $m[1], $m[2]); }
+        if (!$O) errore('Indica almeno un orario.'); arc_set('arc_orario', implode(',', array_unique($O))); }
     if (!empty($in['subito'])) arc_set('arc_richiesta', gmdate('Y-m-d H:i:s'));
     if (!empty($in['riallinea'])) arc_set('arc_riallinea', '1');
     if (isset($in['sezioni']) && is_array($in['sezioni'])) { $st = db()->prepare('UPDATE arc_sezioni SET attesa_aq = ?, attesa_att = ? WHERE lettera = ?');

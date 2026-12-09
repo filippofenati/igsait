@@ -2,6 +2,22 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v264 — 09/12/2026 — Dati del contratto d'appalto, SOA e CPV (fase 2 di gare, contratti, SAL e riserve)
+
+- Nella scheda di ogni **accordo quadro** e **attuativo** c'è un nuovo riquadro «Dati del contratto d'appalto, SOA e CPV».
+  - **Categorie SOA**: più righe per contratto, ognuna con categoria, ruolo (prevalente, scorporabile, subappaltabile), classifica richiesta e importo. Le 52 categorie OG e OS e le classifiche da I a VIII sono quelle del codice (allegato II.12).
+  - **Codici CPV**: più righe, con ruolo principale o secondario, e ricerca per codice o per parole. Il vocabolario CPV si carica una volta dal file ufficiale europeo con il pulsante del riquadro (amministratore).
+  - **Dati del contratto**:
+    - identificazione: repertorio, PEC della stazione appaltante, codice univoco ufficio;
+    - economici: importo a base, ribasso, oneri della sicurezza, importo massimo dell'accordo quadro, anticipazione;
+    - pagamenti: termine, SAL a importo o a periodo, split payment;
+    - tempi: consegna, durata, penali;
+    - garanzie e polizze; revisione prezzi; collaudo o CRE.
+  - **Figure**: RUP, direttore dei lavori, coordinatore della sicurezza, collaudatore della stazione appaltante, con email o PEC, e il nostro capo cantiere.
+- **Attuativo senza ricopiare**: un campo vuoto vale quello dell'accordo quadro, scritto in grigio. Categorie, CPV e figure valgono quelle dell'accordo quadro finché l'attuativo non ne ha di proprie (pulsante «Imposta … proprie dell'attuativo»).
+- **Controlli al salvataggio**: una sola categoria prevalente e un solo CPV principale; il SAL è a importo o a periodo, non entrambi; codice ufficio di 6 caratteri; percentuali tra 0 e 100.
+- **Archivio cartella 150**: tre scansioni per notte (20:30, 23:30, 02:30, 2 ore e mezza ciascuna) invece di una. Alla prova di stamattina la lettura andava a circa 8 MB al secondo: con una scansione per sera la prima lettura dei 512 GB avrebbe richiesto una settimana, così circa tre notti.
+
 ## v263 — 09/12/2026 — Indice della cartella 150_Cantieri (fase 1 di gare, contratti, SAL e riserve)
 
 - **Archivio cartella 150** (Strade e autostrade → Anagrafiche): l'indice dei 334.798 file della cartella 150_Cantieri. I file restano sul server dell'ufficio; nel gestionale ci sono cartelle, nomi, date, dimensioni e l'impronta di ogni file. Circa 80 MB di database.
