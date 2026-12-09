@@ -11521,9 +11521,9 @@ async function iaApri(){let r;try{r=await api("ia_dati")}catch(err){strErr(err);
       <li>I dati personali sono ridotti al minimo: nomi, codice fiscale e indirizzi non si inviano (il lavoratore diventa [LAVORATORE]). Con l'API di Anthropic i dati non sono usati per addestrare i modelli.</li>
       <li>Ogni chiamata è registrata (chi, quando, dove, costo) e c'è un limite di spesa mensile oltre il quale i pulsanti si fermano.</li></ul></div>
     <div class="frm" style="grid-template-columns:2fr 1fr;gap:8px 14px">
-      <label>Chiave API di Anthropic ${c.chiave?'<span class="pill ok">impostata</span>':'<span class="pill bad">manca</span>'}<input type="password" id="iaK" placeholder="${c.chiave?"lascia vuoto per non cambiarla":"sk-ant-…"}" autocomplete="off"></label>
+      <label>Chiave API di Anthropic ${c.chiave?'<span class="pill ok">impostata</span>':'<span class="pill bad">manca</span>'}<input type="password" id="iaK" placeholder="${c.chiave?"lascia vuoto per non cambiarla":"sk-ant-…"}" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true"></label>
       <label>Limite di spesa al mese (USD)<input type="number" min="0" step="5" id="iaL" value="${c.limiteMese}"></label>
-      <label>ID del workspace di Anthropic <span class="note">(solo se la chiave non è legata a un workspace: Console → Settings → Workspaces, inizia con «wrkspc_»)</span><input id="iaW" value="${esc(r.workspace||"")}" placeholder="wrkspc_…" autocomplete="off"></label>
+      <label>ID del workspace di Anthropic <span class="note">(solo se la chiave non è legata a un workspace: Console → Settings → Workspaces, inizia con «wrkspc_»)</span><input id="iaW" value="${esc(r.workspace||"")}" placeholder="wrkspc_…" autocomplete="off" data-lpignore="true"></label>
       <div style="align-self:end"><button class="btn" type="button" id="iaProva">🔌 Prova il collegamento</button></div></div>
     <div id="iaProvaEsito"></div>
     <p>Speso questo mese: <b>${usd(r.spesoMese)}</b> su ${usd(c.limiteMese)}</p>
