@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v277 — 09/12/2026 — Lettura dei documenti della cartella 150 (con OCR) e pulsante «Da fare»
+
+- **Agente 1.7 per il PC della control room.** Va reinstallato con il pacchetto di Archivio cartella 150 → Scansione.
+  - Oltre all'indice, legge il testo dei documenti che il gestionale gli chiede, in sola lettura.
+  - Legge solo le sezioni D_Contratto, L_Verbali-Certificati e F_Contabilità (e I_ se è dei verbali) delle cartelle collegate ai contratti.
+  - Formati: PDF, PDF firmati .p7m (anche con più firme), Word .docx, Excel .xlsx. I .doc e .xls vecchi no.
+  - Le scansioni senza testo passano dal riconoscimento del testo (OCR) già presente in Windows: nessun programma da installare, il riconoscimento avviene sul PC.
+  - Il testo va solo al gestionale, in HTTPS. Prima i file più recenti; 40 minuti a ogni giro, 20 se c'è anche la scansione dell'indice.
+- **Proposte nella scheda del contratto**, riquadro «Dati letti dai documenti».
+  - Con regole fisse: tipo di documento e data (consegna, sospensione, ripresa, ultimazione, SAL, certificato di pagamento, conto finale, collaudo o CRE, CEL), numero e importo del SAL, righe del CEL per categoria, CIG e CUP se il contratto non li ha, ribasso, oneri, giorni di consegna e durata, penale, repertorio, riserve.
+  - Ogni proposta ha la frase del documento e il file. «Usa» apre l'evento già compilato, oppure scrive CIG, CUP o il campo solo se è vuoto, oppure registra la riga del CEL (e il CEL, se manca) con la quota nostra. «Scarta» la toglie.
+- **IA su pulsante** «🤖 Proponi con l'IA» per un file (nuovo punto «Dati dai documenti del contratto» nell'elenco delle funzioni IA). Ogni valore deve avere le parole esatte del documento, che il programma ritrova nel testo; altrimenti lo scarta.
+- Il testo resta compresso 45 giorni, poi si cancella; l'esito resta. Pagina Archivio cartella 150 → «Lettura dei documenti»: avanzamento e impostazioni (sezioni, OCR, lettura attiva).
+- Il pulsante «📝 Note operative» ora si chiama **«📝 Da fare»**, ovunque.
+
 ## v276 — 09/12/2026 — Qualificazione SOA e CEL (fase 5, passi 1–3)
 
 - **Pagina «Qualificazione SOA e CEL»** (menu Lavori).

@@ -14,13 +14,17 @@
 # v1.6.0: indice della cartella 150_Cantieri (voce «archivio» nel file .ini). La sera (o quando lo si chiede dalla pagina) percorre la cartella in sola lettura,
 # calcola l'impronta SHA-256 dei file nuovi o cambiati e manda al programma solo nome, cartella, data, dimensione e impronta (mai il contenuto dei file);
 # degli zip manda anche l'elenco del contenuto, senza estrarlo. A mano: python prj_agente.py --archivio [--ore 0.5]
-import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
+# v1.7.0: lettura del testo dei documenti della cartella 150 che il programma chiede (solo le sezioni scelte dei contratti collegati: contratto, verbali, contabilità).
+# PDF (libreria pypdf, MIT/BSD, nella stessa cartella), PDF firmati .p7m (si toglie la busta della firma), Word .docx, Excel .xlsx, testo; le scansioni senza testo
+# con il riconoscimento del testo di Windows (prj_ocr.ps1: motore OCR di Windows, nessun programma installato, nulla esce dal PC tranne il testo mandato al programma).
+# I file si aprono sempre in sola lettura; per l'OCR una copia temporanea va nella cartella stato e si cancella subito. Il testo va solo a igsait.com (HTTPS).
+import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket, io, zipfile, html, subprocess
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.6.1'
+VERSIONE = '1.7.0'
 LOTTO = 1500
 
 
@@ -489,8 +493,237 @@ def archivio(a, ore=None):
             pass
 
 
+# ---------------- v1.7.0: testo dei documenti ----------------
+
+def der_contenuto(b):
+    """Contenuto di una busta di firma .p7m (CMS, DER): la stringa di ottetti più lunga, ricomposta se è a pezzi. Senza librerie esterne."""
+    migliore = [b'']
+    def leggi_tl(i):
+        t = b[i]; i += 1
+        if t & 0x1f == 0x1f:
+            while b[i] & 0x80:
+                i += 1
+            i += 1
+        l = b[i]; i += 1
+        if l == 0x80:
+            return t, None, i
+        if l & 0x80:
+            n = l & 0x7f
+            l = int.from_bytes(b[i:i + n], 'big'); i += n
+        return t, l, i
+    def giro_der(i, fine, prof):
+        pezzi = []
+        while i < fine and prof < 40:
+            if i + 1 < len(b) and b[i] == 0 and b[i + 1] == 0:
+                return pezzi, i + 2
+            t, l, j = leggi_tl(i)
+            costruito = bool(t & 0x20)
+            if l is None:  # lunghezza indefinita
+                sotto, k = giro_der(j, fine, prof + 1)
+                if (t & 0x1f) == 4:
+                    pezzi.append(b''.join(sotto))
+                i = k
+                continue
+            if costruito:
+                sotto, _ = giro_der(j, j + l, prof + 1)
+                if (t & 0x1f) == 4:
+                    pezzi.append(b''.join(sotto))
+            elif (t & 0x1f) == 4:
+                pezzi.append(b[j:j + l])
+                if l > len(migliore[0]):
+                    migliore[0] = b[j:j + l]
+            i = j + l
+        for p in pezzi:
+            if len(p) > len(migliore[0]):
+                migliore[0] = p
+        return pezzi, i
+    try:
+        giro_der(0, len(b), 0)
+    except Exception:
+        pass
+    return migliore[0]
+
+
+def apri_p7m(b, nome):
+    """Toglie una o più buste di firma (.p7m.p7m): ritorna il contenuto e il nome senza .p7m."""
+    n = 0
+    while nome.lower().endswith('.p7m') and n < 5:
+        if b[:4] == b'%PDF' or b[:2] == b'PK':
+            break
+        if b[:5] in (b'-----', b'MIIZ', b'MIAG') or re.match(rb'^[A-Za-z0-9+/=\r\n]+$', b[:200] or b'x'):
+            try:
+                import base64
+                b = base64.b64decode(re.sub(rb'-----[^-]+-----', b'', b))
+            except Exception:
+                pass
+        c = der_contenuto(b)
+        if not c:
+            i = b.find(b'%PDF')
+            c = b[i:b.rfind(b'%%EOF') + 5] if i >= 0 else b''
+        if not c:
+            break
+        b, nome, n = c, nome[:-4], n + 1
+    while nome.lower().endswith('.p7m'):
+        nome = nome[:-4]
+    return b, nome
+
+
+def testo_docx(b):
+    z = zipfile.ZipFile(io.BytesIO(b))
+    x = z.read('word/document.xml').decode('utf-8', 'replace')
+    x = re.sub(r'</w:p>|<w:br/>|<w:tab/>', lambda m: '\n' if m.group(0) != '<w:tab/>' else '\t', x)
+    return html.unescape(re.sub(r'<[^>]+>', '', x))
+
+
+def testo_xlsx(b, max_car):
+    z = zipfile.ZipFile(io.BytesIO(b))
+    ss = []
+    if 'xl/sharedStrings.xml' in z.namelist():
+        x = z.read('xl/sharedStrings.xml').decode('utf-8', 'replace')
+        ss = [html.unescape(re.sub(r'<[^>]+>', '', si)) for si in re.findall(r'<si>(.*?)</si>', x, re.S)]
+    out, tot = [], 0
+    for n in sorted(k for k in z.namelist() if re.match(r'xl/worksheets/sheet\d+\.xml$', k)):
+        x = z.read(n).decode('utf-8', 'replace')
+        out.append('=== foglio %s ===' % n.rsplit('/', 1)[-1][5:-4])
+        for riga in re.findall(r'<row[^>]*>(.*?)</row>', x, re.S):
+            celle = []
+            for attr, corpo in re.findall(r'<c([^>]*)>(.*?)</c>', riga, re.S):
+                v = re.search(r'<v>(.*?)</v>', corpo, re.S)
+                if 't="s"' in attr and v:
+                    try:
+                        celle.append(ss[int(v.group(1))])
+                    except Exception:
+                        pass
+                elif 't="inlineStr"' in attr:
+                    celle.append(html.unescape(re.sub(r'<[^>]+>', '', corpo)))
+                elif v:
+                    celle.append(html.unescape(v.group(1)))
+            if any(c.strip() for c in celle):
+                r = '\t'.join(celle)
+                out.append(r); tot += len(r)
+            if tot > max_car:
+                return '\n'.join(out)
+    return '\n'.join(out)
+
+
+def testo_pdf(b, max_pag):
+    import pypdf  # nella cartella dell'agente
+    r = pypdf.PdfReader(io.BytesIO(b), strict=False)
+    if r.is_encrypted:
+        try:
+            r.decrypt('')
+        except Exception:
+            raise RuntimeError('PDF protetto')
+    n = len(r.pages)
+    pezzi = []
+    for i in range(min(n, max_pag)):
+        try:
+            pezzi.append('=== pagina %d ===\n%s' % (i + 1, r.pages[i].extract_text() or ''))
+        except Exception as e:
+            pezzi.append('=== pagina %d === (non leggibile: %s)' % (i + 1, str(e)[:80]))
+    return '\n'.join(pezzi), n
+
+
+def ocr(b, est, max_pag):
+    """Riconoscimento del testo con il motore di Windows (prj_ocr.ps1) su una copia temporanea nella cartella stato."""
+    if os.name != 'nt':
+        raise RuntimeError('OCR disponibile solo su Windows')
+    tmp = os.path.join(STATO, 'ocr_temporaneo' + est)
+    with open(tmp, 'wb') as f:
+        f.write(b)
+    try:
+        r = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(QUI, 'prj_ocr.ps1'), '-File', tmp, '-MaxPagine', str(max_pag)],
+                           capture_output=True, timeout=900, creationflags=0x08000000)
+        out = r.stdout.decode('utf-8', 'replace')
+        if r.returncode != 0 and not out.strip():
+            raise RuntimeError('OCR: ' + r.stderr.decode('utf-8', 'replace').strip()[:250])
+        m = re.match(r'#PAGINE (\d+)', out)
+        return re.sub(r'^#PAGINE \d+\s*', '', out), int(m.group(1)) if m else None
+    finally:
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
+
+
+def leggi_testo(p, nome, o):
+    """Testo di un file (sola lettura): {'stato', 'metodo', 'pagine', 'testo', 'errore'}."""
+    max_pag, max_car = int(o.get('maxPagine', 20)), int(o.get('maxCaratteri', 400000))
+    with open(p, 'rb') as f:
+        b = f.read()
+    b, nome = apri_p7m(b, nome)
+    e = os.path.splitext(nome.lower())[1]
+    if e == '.pdf' or b[:4] == b'%PDF':
+        t, n = testo_pdf(b, max_pag)
+        pulito = re.sub(r'=== pagina \d+ ===|\s', '', t)
+        if len(pulito) >= 40 * min(n or 1, max_pag) or not o.get('ocr'):
+            return {'stato': 'letto' if len(pulito) >= 30 else 'vuoto', 'metodo': 'pdf', 'pagine': n, 'testo': t[:max_car]}
+        t2, n2 = ocr(b, '.pdf', max_pag)
+        return {'stato': 'ocr', 'metodo': 'ocr', 'pagine': n2 or n, 'testo': t2[:max_car]}
+    if e in ('.docx', '.docm') or (b[:2] == b'PK' and e not in ('.xlsx', '.xlsm')):
+        return {'stato': 'letto', 'metodo': 'docx', 'testo': testo_docx(b)[:max_car]}
+    if e in ('.xlsx', '.xlsm'):
+        return {'stato': 'letto', 'metodo': 'xlsx', 'testo': testo_xlsx(b, max_car)[:max_car]}
+    if e == '.txt':
+        return {'stato': 'letto', 'metodo': 'txt', 'testo': b.decode('utf-8', 'replace')[:max_car]}
+    if e in ('.jpg', '.jpeg', '.png', '.tif', '.tiff') and o.get('ocr'):
+        t2, _ = ocr(b, e, max_pag)
+        return {'stato': 'ocr', 'metodo': 'ocr', 'pagine': 1, 'testo': t2[:max_car]}
+    return {'stato': 'non_leggibile', 'metodo': e[1:5], 'errore': 'formato %s non leggibile (Word o Excel vecchio: salvarlo come .docx/.xlsx o PDF)' % e}
+
+
+def testi(o, minuti):
+    """Legge i file che il programma chiede, a lotti, per al massimo «minuti» minuti."""
+    blocco = os.path.join(QUI, 'testi.lock')
+    if os.path.exists(blocco) and time.time() - os.path.getmtime(blocco) < 2 * 3600:
+        log('Testi: un\'altra lettura è in corso: esco.')
+        return 0
+    radice = percorso_rete(ARCHIVIO) if ARCHIVIO else ''
+    if not radice or not os.path.isdir(radice):
+        log('Testi: cartella 150_Cantieri non raggiungibile: %s' % radice)
+        return 1
+    open(blocco, 'w').close()
+    os.makedirs(STATO, exist_ok=True)
+    fine, letti, err = time.time() + 60 * minuti, 0, 0
+    try:
+        while time.time() < fine:
+            r = chiama('txt_ordine', {'agente': socket.gethostname(), 'versione': VERSIONE, 'max': 60})
+            L = r.get('file') or []
+            if not L:
+                break
+            lotto, peso = [], 0
+            for x in L:
+                if time.time() > fine:
+                    break
+                p = os.path.join(radice, *x['percorso'].split('\\'))
+                try:
+                    v = leggi_testo(p, x['percorso'].rsplit('\\', 1)[-1], r)
+                except Exception as e:
+                    v = {'stato': 'errore', 'errore': str(e)[:280]}
+                    err += 1
+                v['id'] = x['id']
+                lotto.append(v); peso += len(v.get('testo') or '')
+                letti += 1
+                if peso > 3_000_000 or len(lotto) >= 25:
+                    chiama('txt_lotto', {'file': lotto}); lotto, peso = [], 0
+            if lotto:
+                rr = chiama('txt_lotto', {'file': lotto})
+                log('Testi: %d file letti finora, ne restano %s' % (letti, rr.get('restano')))
+        log('Testi: fine (%d file letti, %d errori, %.0f min)' % (letti, err, (time.time() - (fine - 60 * minuti)) / 60))
+        return 0
+    except Exception as e:
+        log('Testi: ERRORE %s\n%s' % (e, traceback.format_exc()))
+        return 1
+    finally:
+        try:
+            os.remove(blocco)
+        except Exception:
+            pass
+
+
 def main():
     rc = giro()
+    arc = bool(ARC_ORDINE.get('esegui'))
     if ARC_ORDINE.get('esegui') or '--archivio' in sys.argv:
         if '--archivio' in sys.argv:
             ARC_ORDINE.setdefault('origine', 'manuale')
@@ -501,10 +734,17 @@ def main():
         except Exception as e:
             log('Archivio: ERRORE %s' % e)
             rc = 1
+    if (TXT_ORDINE.get('esegui') and '--archivio' not in sys.argv) or '--testi' in sys.argv:  # v1.7.0: dopo la scansione (20 minuti) o da sola (40 minuti)
+        try:
+            rc = testi(TXT_ORDINE, float(sys.argv[sys.argv.index('--minuti') + 1]) if '--minuti' in sys.argv else (20 if arc else 40)) or rc
+        except Exception as e:
+            log('Testi: ERRORE %s' % e)
+            rc = 1
     return rc
 
 
 ARC_ORDINE = {}
+TXT_ORDINE = {}
 
 
 def giro():
@@ -520,6 +760,7 @@ def giro():
         log('Programma non raggiungibile: %s' % e)
         return 1
     ARC_ORDINE.update(o.get('archivio') or {})
+    TXT_ORDINE.update(o.get('testi') or {})
     if '--archivio' in sys.argv or not PROJECT:
         return 0  # solo la scansione della cartella 150_Cantieri (Project e Titano non si toccano)
     titano(o.get('titanoDal'), o.get('titanoForza', ''))  # a ogni controllo (ogni 15 minuti), solo se il file di Titano è cambiato

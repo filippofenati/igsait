@@ -210,6 +210,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 169) arc_tabelle($pdo, $T);   // v263: indice della cartella 150_Cantieri (cartelle, file per impronta, posizioni, sezioni, scansioni dell'agente 1.6.0)
     if ($v < 173) ris_tabelle($pdo, $T);   // v274: riserve dei contratti (riserve, iscrizioni, categorie)   // dopo flu_eventi e arc_posizioni (chiavi esterne)
     if ($v < 174) qua_tabelle($pdo, $T);   // v276: attestazioni SOA con categorie, righe dei CEL (dopo flu_eventi e soa_categorie)
+    if ($v < 175) txt_tabelle($pdo, $T);   // v277: testi letti dall'agente (arc_testi) e proposte estratte (arc_estratti)
     if ($v < 168) om_168($pdo, $T);   // v260: id di Odoo delle cose create dalla migrazione, per database
     if ($v < 167) om_167($pdo);   // v259: clienti e fornitori nella migrazione; prima nota 2026 e scadenze di Project (agente 1.5.1)
     if ($v < 163 && tabella_esiste('vs_visite')) vs_persone_tabella($pdo, $T);   // v254: persone della visita in cantiere scelte dall'anagrafica

@@ -51,7 +51,7 @@ const SOL_TIPI_BASE = [   // codice => [nome, famiglia, norma]
     'BT' => ['Braca in tessuto', 'tessuto', 'UNI EN 1492-1 / 1492-2'], 'BC' => ['Braca di catena', 'catena', 'UNI EN 818-4 / 818-6'], 'BF' => ['Braca di fune', 'fune', 'UNI EN 13414-1 / 13414-2'],
     'GA' => ['Gancio', 'gancio', 'UNI EN 1677-2'], 'GR' => ['Grillo', 'grillo', 'UNI EN 13889'], 'MG' => ['Maglia di giunzione o campanella', 'grillo', 'UNI EN 1677-1 / 1677-4'],
 ];
-/** Testo delle note operative per le targhette (pulsante «Note operative»). */
+/** Testo delle note operative per le targhette (pulsante «📝 Da fare»). */
 const SOL_NOTE_OPERATIVE = [
     'Targhette a basso costo da fare internamente' => [
         '**Supporto:** targhette in alluminio anodizzato nero (centesimi l\'una, già forate).',

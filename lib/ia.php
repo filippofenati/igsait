@@ -52,6 +52,11 @@ const IA_PUNTI = [
         'come' => 'Il programma cerca da solo gli articoli simili (misure, codici del produttore e dei fornitori, parole); Claude li giudica uno per uno con il motivo. Non blocca il salvataggio e non cambia nulla: puoi aprire l\'articolo esistente, accettare la descrizione proposta campo per campo o salvare comunque.',
         'dati' => 'Descrizione, codice, unità di misura, tipo e codici dei fornitori dell\'articolo e degli articoli simili. Nessun dato di persone.',
         'web' => 0, 'modello' => 'sonnet', 'costo' => '0,01–0,03 USD'],
+    'doc_dati' => ['nome' => 'Dati dai documenti del contratto', 'dove' => 'Accordo quadro o attuativo → «Dati letti dai documenti» → file → «🤖 Proponi con l\'IA»',
+        'cosa' => 'Legge il testo di un documento della cartella 150 (contratto, verbale, SAL, certificato, CEL, riserva) e propone date, numeri, importi, CIG e CUP, campi del contratto, righe del CEL e riserve, ognuno con la frase del documento.',
+        'come' => 'Prima il programma estrae da solo, con regole fisse, quello che si riconosce con certezza. Il pulsante manda a Claude il testo di quel solo documento: ogni valore deve avere le parole esatte del documento, che il programma ritrova nel testo, altrimenti lo scarta. Le proposte compaiono accanto alle altre: niente si scrive finché non premi «Usa».',
+        'dati' => 'Il testo del documento (letto dall\'agente della cartella 150, anche con il riconoscimento del testo di Windows) e il nome del file. Nessun altro dato del gestionale.',
+        'web' => 0, 'modello' => 'sonnet', 'costo' => '0,01–0,10 USD'],
 ];
 /** Regola che il programma mette in testa a OGNI richiesta all'IA, in ogni punto (politica PR-19: «non inventare nulla»). */
 const IA_NON_INVENTARE = "REGOLA ASSOLUTA, PRIMA DI OGNI ALTRA: NON INVENTARE NULLA. Usa solo i dati che ti sono forniti in questo messaggio e, se hai la ricerca web, solo quello che trovi davvero nelle pagine che leggi. Non aggiungere fatti, persone, date, orari, luoghi, numeri, misure, prezzi, codici, marche, articoli di legge o di contratto, sentenze o fonti che non siano nei dati o nelle pagine trovate. Se un'informazione serve ma manca, non supporla: scrivi che manca (nel campo previsto per avvertenze o note). Se non sei sicuro, dillo. È meglio una risposta incompleta che una risposta inventata.";

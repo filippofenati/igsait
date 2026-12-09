@@ -47,6 +47,8 @@ function prj_pacchetto(bool $soloArchivio = false): string
     if ($soloArchivio) $inst = str_replace(['[string]$Destinazione = "C:\\IGSA\\AgenteProject"', '[string]$Nome = "IGSA Agente Project"'], ['[string]$Destinazione = "C:\\IGSA\\AgenteArchivio150"', '[string]$Nome = "IGSA Agente Archivio 150"'], $inst);
     $z->addFromString('prj_installa.ps1', $inst);
     $d = new ZipArchive(); if ($d->open("$M/prj_dbfread.zip") === true) { for ($i = 0; $i < $d->numFiles; $i++) $z->addFromString($d->getNameIndex($i), $d->getFromIndex($i)); $d->close(); }
+    if ($soloArchivio) { $d = new ZipArchive(); if ($d->open("$M/prj_pypdf.zip") === true) { for ($i = 0; $i < $d->numFiles; $i++) $z->addFromString($d->getNameIndex($i), $d->getFromIndex($i)); $d->close(); }   // v277: lettura dei PDF (pypdf, licenza BSD)
+        $z->addFile("$M/prj_ocr.ps1", 'prj_ocr.ps1'); }   // v277: riconoscimento del testo con il motore di Windows
     $arc = impostazione('arc_radice', '\\\\10.70.1.3\\igsa\\150_Cantieri');
     if ($soloArchivio) $z->addFromString('prj_agente.ini', "[agente]\r\nurl = " . url_app() . "api.php?a=prjc_sync\r\ncodice = " . prj_token() . "\r\n"
         . "; v265: agente della sola cartella 150_Cantieri: non legge Project né Titano\r\nproject = no\r\ncartella =\r\ntitano =\r\narchivio = $arc\r\n");
@@ -125,7 +127,7 @@ function prj_ip_ok(): bool { $L = array_filter(array_map('trim', explode(',', im
 /** L'agente controlla ogni 15 minuti se deve fare il giro: agli orari stabiliti (ora italiana) o quando lo si chiede dalla pagina. Risposta minima. */
 function prj_ordine(string $agente = '', bool $soloArchivio = false): array
 {
-    if ($soloArchivio) { prj_contatto($agente); return ['esegui' => false, 'archivio' => arc_ordine($agente, true)]; }   // v265: agente della sola cartella 150_Cantieri
+    if ($soloArchivio) { prj_contatto($agente); return ['esegui' => false, 'archivio' => arc_ordine($agente, true), 'testi' => ['esegui' => function_exists('txt_attivo') && txt_attivo() && impostazione('txt_attivo', '1') === '1' && txt_da_leggere() > 0, 'ocr' => impostazione('txt_ocr', '1') === '1']]; }   // v277: lettura dei testi   // v265: agente della sola cartella 150_Cantieri
     $o = prj_ordine_giro($agente); $o['titanoDal'] = gas_tit_dal(); $o['titanoForza'] = impostazione('titano_richiesta', ''); $o['archivio'] = arc_ordine($agente, false);   // v263: scansione della cartella 150_Cantieri (agente 1.6.0)   // v248: da che giorno mandare le righe di Titano (se l'agente ha la cartella di Titano)
     return $o;
 }

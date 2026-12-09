@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v277 — 09/12/2026 — Lettura dei documenti (fase 3b, passi 2–3)
+
+- lib/testi.php (schema 175, `txt_tabelle` dopo qua_tabelle): `arc_testi` (PK file_id → arc_file, stato CHECK, testo MEDIUMBLOB gzcompress, svuotato dopo TXT_GIORNI=45), `arc_estratti` (chiave unica hash, file_id, posizione_id, aq_id/att_id XOR, tipo, valore, dati JSON, frase, origine regole|ia, stato proposta|usata|scartata).
+- `txt_contratto_cartella` (contratto risalendo l'albero), `txt_cartella_da_leggere` (impostazione `txt_sezioni`, di base D,L,F; I_ con «verbal»), `txt_ordine` (un file per impronta, ≤ 60 MB, contratti collegati, i più recenti), `txt_lotto` (salva ed estrae), `txt_estrai` (TXT_DOC, TXT_CAMPI, date numeriche e in lettere, CEL per riga), `txt_estrai_file` (per ogni contratto; CIG/CUP solo se il contratto non li ha), `txt_decidi` (applica: CIG/CUP vuoti, campi str_appalto vuoti, riga del CEL con evento creato se manca; eventi e riserve dalla finestra), `txt_ia` (punto IA `doc_dati`, frase verificata nel testo), `txt_rileggi`, `txt_stato`.
+- prjc_sync: fasi `txt_ordine`, `txt_lotto`; `prj_ordine` per l'agente dedicato con `testi` (esegui, ocr). API: GET txt_contratto, txt_stato; POST txt_decidi, txt_ia, txt_rileggi, txt_impostazioni (admin). `ctr_note` con `testi`.
+- Agente 1.7.0: `apri_p7m` (DER senza librerie), `testo_pdf` (pypdf 5.1.0 in prj_pypdf.zip), `testo_docx`, `testo_xlsx`, `ocr` (prj_ocr.ps1: Windows.Data.Pdf + Windows.Media.Ocr, copia temporanea in stato\), `testi()` con lock e tempo massimo. Pacchetto dell'agente dedicato con pypdf e prj_ocr.ps1.
+- JS: `txtLettura` (tab dell'archivio), `txtScheda` (#stTxt), `TXT_INFO`. Rinominato il pulsante «Note operative» in «Da fare».
+
 ### v276 — 09/12/2026 — Qualificazione SOA (fase 5)
 
 - lib/qualifica.php (schema 174, `qua_tabelle` dopo ris_tabelle): `soa_attestazioni` (unique azienda+numero), `soa_att_categorie` (PK attestazione+soa, FK soa_categorie/soa_classifiche), `cel_righe` (FK flu_eventi CASCADE, quota CHECK 0–100). Corrente = ultima per rilascio. `qua_scadenze` (parametri `qua_parametri`: verifica_anticipo, rinnovo_anticipo), `qua_promemoria` da `flu_promemoria` (flu_invii passo 'soa'). `qua_cel` (CEL = flu_eventi 'cel'; senzaCel: AQ senza attuativi e attuativi conclusi/scaduti senza CEL proprio o collegato). `qua_riepilogo`: cert per anno di fine; cont dai SAL con importo, ripartito per contratto_qualifiche.importo (attuativo eredita dall'AQ), altrimenti alla prevalente.
