@@ -121,6 +121,52 @@ function sq_177(PDO $pdo): void
     }
 }
 
+/**
+ * v291: limitazioni in vigore alla data (dato sanitario: solo il testo, mai il documento).
+ * Vale l'ultima visita medica valida alla data; gli ordini di servizio (ODS) con limitazioni contano se non sono precedenti a quella visita.
+ * Ritorna [dipendente => ['testo' => ..., 'fonti' => ['visita del …', 'ODS del …']]].
+ */
+function sq_limitazioni(array $ids, string $data): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids)))); if (!$ids) return [];
+    $V = []; $O = [];
+    $st = db()->prepare("SELECT d.dipendente_id, t.speciale, d.data, d.scadenza, d.giudizio, d.limitazioni FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id
+        WHERE d.dipendente_id IN (" . implode(',', $ids) . ") AND t.speciale IN ('visita', 'ods') AND (d.data IS NULL OR d.data <= ?) AND (d.scadenza IS NULL OR d.scadenza >= ?)
+        AND d.stato NOT IN ('ritirata', 'da convertire', 'da fare', 'sospesa') ORDER BY COALESCE(d.data, '1900-01-01') DESC, d.id DESC");
+    $st->execute([$data, $data]);
+    foreach ($st as $x) { $i = (int)$x['dipendente_id'];
+        if ($x['speciale'] === 'visita') { if (!isset($V[$i])) $V[$i] = $x; }
+        else $O[$i][] = $x; }
+    $R = [];
+    foreach ($ids as $i) {
+        $T = []; $F = [];
+        if (isset($V[$i]) && trim((string)$V[$i]['limitazioni']) !== '') { $T[] = trim((string)$V[$i]['limitazioni']); $F[] = 'visita' . ($V[$i]['data'] ? ' del ' . sq_dmy($V[$i]['data']) : ''); }
+        foreach ($O[$i] ?? [] as $o) { if (trim((string)$o['limitazioni']) === '' || (isset($V[$i]) && $V[$i]['data'] && $o['data'] && $o['data'] < $V[$i]['data'])) continue; $T[] = trim((string)$o['limitazioni']); $F[] = 'ODS' . ($o['data'] ? ' del ' . sq_dmy($o['data']) : ''); }
+        if ($T) $R[$i] = ['testo' => implode(' · ', array_unique($T)), 'fonti' => $F];
+    }
+    return $R;
+}
+/** v291: riepilogo per il preposto dei compagni di squadra: visita (in vigore, scadenza, giudizio e limitazioni), ODS con limitazioni, formazione e abilitazioni in vigore. Nessun file. */
+function sq_compagni(array $membri, int $io, string $data): array
+{
+    $ids = array_values(array_filter(array_map(fn($m) => (int)$m['dipendenteId'], $membri), fn($i) => $i !== $io)); if (!$ids) return [];
+    $LIM = sq_limitazioni($ids, $data); $out = [];
+    foreach ($membri as $m) { $i = (int)$m['dipendenteId']; if ($i === $io) continue;
+        $D = sq_doc_dip($i, $data); $vis = null; $doc = [];
+        foreach ($D as $d) {
+            if ((string)$d['speciale'] === 'visita') continue;   // la visita: l'ultima per data (sotto), non quella con la scadenza più lontana
+            if (!in_array((string)$d['gruppo'], ['Formazione', 'Abilitazioni', 'Guida', 'Permessi a manovre'], true) || (int)$d['sensibile']) continue;
+            $doc[] = ['nome' => $d['tnome'], 'scadenza' => $d['scadenza'], 'inVigore' => !$d['scadenza'] || $d['scadenza'] >= $data];
+        }
+        $v = db()->prepare("SELECT d.data, d.scadenza, d.giudizio FROM v_str_dip_doc d JOIN str_doc_tipi t ON t.id = d.tipo_id WHERE d.dipendente_id = ? AND t.speciale = 'visita' AND (d.data IS NULL OR d.data <= ?)
+            AND d.stato NOT IN ('ritirata', 'da convertire', 'da fare', 'sospesa') ORDER BY COALESCE(d.data, '1900-01-01') DESC, d.id DESC LIMIT 1"); $v->execute([$i, $data]);
+        if ($x = $v->fetch()) $vis = ['data' => $x['data'], 'scadenza' => $x['scadenza'], 'inVigore' => !$x['scadenza'] || $x['scadenza'] >= $data, 'giudizio' => (string)($x['giudizio'] ?? '')];
+        usort($doc, fn($a, $b) => ($a['inVigore'] <=> $b['inVigore']) ?: strcmp($a['nome'], $b['nome']));
+        $out[] = ['dipendenteId' => $i, 'nome' => $m['nome'], 'ruoli' => array_values($m['ruoli']), 'visita' => $vis, 'limitazioni' => $LIM[$i]['testo'] ?? '', 'fonti' => $LIM[$i]['fonti'] ?? [], 'documenti' => $doc];
+    }
+    return $out;
+}
+
 /* v286: urgenza dei rapportini in programmazione: livello del tipo di lavorazione (1 alta … 4 bassa) e fine prevista del cantiere */
 function pg_urg_giorni(int $az): int { $g = impostazione("pg_urg_giorni_$az", ''); return $g === '' ? 7 : max(0, min(90, (int)$g)); }
 function pg_urg_tipi(int $az): array
@@ -395,8 +441,8 @@ function sq_impegni_squadra(array $I, array $s, string $k): array
 }
 function sq_squadre_json(int $az, string $data, string $where, array $par, bool $avvisi = true): array
 {
-    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, k.tipo_lavorazione_id ktl, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome
-        FROM v_str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN v_dipendenti_strade pd ON pd.id = s.presa_da
+    $st = db()->prepare("SELECT s.*, k.codice kc, k.descrizione kd, k.codice_committente kcc, k.committente_id kcom, k.tipo_lavorazione_id ktl, o.codice_committente odl, a.nome area, CONCAT(pd.cognome, ' ', pd.nome) presa_nome, ce.codice ce_cod
+        FROM v_str_prog_squadre s LEFT JOIN v_cantieri_strade k ON k.id = s.cantiere_id LEFT JOIN str_centri ce ON ce.id = k.centro_id LEFT JOIN str_odl o ON o.id = k.odl_id LEFT JOIN aree a ON a.id = s.area_id LEFT JOIN v_dipendenti_strade pd ON pd.id = s.presa_da
         WHERE s.azienda_id = ? AND s.data = ? AND $where ORDER BY s.numero, s.id");
     $st->execute(array_merge([$az, $data], $par)); $S = $st->fetchAll(); if (!$S) return [];
     $ids = implode(',', array_map(fn($s) => (int)$s['id'], $S));
@@ -465,6 +511,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             'pos' => sq_posizionamento_json($s), 'agePortale' => $s['cantiere_id'] && function_exists('comm_age') ? comm_age((int)$s['kcom']) : false, 'ageCopia' => $AGC[$sid] ?? null, 'cartelli' => !empty($s['cartelli']) ? json_decode($s['cartelli'], true) : null,
             'misure' => sg_misure(['data' => $s['data'], 'inizioData' => $s['inizio_data'] ?? null, 'fineData' => $s['fine_data'] ?? null, 'inizioOra' => isset($s['inizio_ora']) ? substr((string)$s['inizio_ora'], 0, 5) : '', 'fineOra' => isset($s['fine_ora']) ? substr((string)$s['fine_ora'], 0, 5) : ''], $SG[$sid] ?? []),
             'siv' => (string)($s['siv'] ?? ''), 'sivRichiestaIl' => $s['siv_richiesta_il'] ?? null, 'sivRichiestaDa' => $s['siv_richiesta_da'] ?? '', 'provIl' => $s['prov_il'] ?? null, 'provDa' => $s['prov_da'] ?? '',
+            'centro' => (string)($s['ce_cod'] ?? ''), 'senzaSiv' => (int)($s['senza_siv'] ?? 0),   // v291
             'visite' => $VS[$sid] ?? 0, 'segnaletica' => array_map(fn($g) => $g + ['immagine' => $IMG[$g['id']] ?? 0], $SG[$sid] ?? []),
             'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0, 'materiali' => $MAT[$sid] ?? [], 'obiettivi' => $OB[$sid] ?? ['voci' => [], 'motivo' => '', 'okIl' => null, 'okDa' => ''], 'rmag' => $RM[$sid] ?? null,
             'nErrori' => count(array_filter(array_merge($avS, ...array_map(fn($m) => $m['avvisi'], $membri), ...array_map(fn($r) => $r['avvisi'], $ris)), fn($a) => $a['livello'] === 'errore'))];

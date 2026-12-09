@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.23.0";
+const VERSIONE = "1.24.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -223,7 +223,7 @@ function pinVista(modo, nome, primo) {
   });
   const d = $("dim"); if (d) d.onclick = async () => { if (await conferma("Per un nuovo PIN entra di nuovo con utente e password. Le azioni non ancora inviate verranno perse. Continuare?")) disattivato("Entra con utente e password, poi scegli un nuovo PIN.") };
 }
-async function sbloccato() { S.sbloccato = true; S.token = await kv("token"); S.stato = await kv("stato") || null; S.coda = await DB.tutti("coda"); if (!S.token) return disattivato(); home(); aggiorna() }
+async function sbloccato() { S.sbloccato = true; S.token = await kv("token"); await compagniPulisci(); S.stato = await kv("stato") || null; S.coda = await DB.tutti("coda"); if (!S.token) return disattivato(); home(); aggiorna() }
 async function disattivato(msg) {
   S.token = null; S.stato = null; S.coda = []; S.sbloccato = false; S.daVecchio = false; CIFRA.dk = null; CIFRA.raw = null; gpsFerma();
   for (const st of ["kv", "coda", "file"]) try { await DB.svuota(st) } catch (x) { }
@@ -531,7 +531,7 @@ async function sqVista(sid) {
     ${s.luogo ? `<p>🛣️ ${esc(s.luogo)}</p>` : ""}${s.lat != null ? `<a class="btn chiaro piccolo" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}" target="_blank" rel="noopener">📍 Apri la mappa</a>` : ""}
     ${s.siv ? `<p><b>SIV ${esc(s.siv)}</b></p>` : ""}${s.descrizione ? `<p style="white-space:pre-wrap">${esc(s.descrizione)}</p>` : ""}${s.note ? `<p class="nota" style="white-space:pre-wrap">${esc(s.note)}</p>` : ""}</div>
     <button class="big ${tutti ? "chiaro" : ""}" id="doc">📄 Documenti<small>${esc(s.documenti.length ? t("{a} di {n} aperti", { a: ap, n: s.documenti.length }) : t("nessun documento"))}</small></button>
-    <button class="big chiaro" id="mem">👷 Squadra e mezzi<small>${esc(t("{p} persone · {m} mezzi", { p: s.membri.length, m: s.risorse.length }))}</small></button>
+    <button class="big chiaro" id="mem">👷 Squadra e mezzi<small>${esc(t("{p} persone · {m} mezzi", { p: s.membri.length, m: s.risorse.length }))}${compagniOk(s) ? " · 🩺 " + esc(t("idoneità dei compagni")) + (s.compagni.some(c => c.limitazioni) ? " ⚕" : "") : ""}</small></button>
     <button class="big chiaro" id="fpre">📷 ${esc(t("Foto prima dei lavori"))}<small>${nFotoPre}</small></button>
     ${(s.obiettivi && (s.obiettivi.voci.length || s.obiettivi.motivo)) ? `<button class="big ${s.obiettivi.voci.length && !s.obiettivi.okIl && !inCoda("obiettivo", sid).length && s.sonoPreposto ? "" : "chiaro"}" id="obv">🎯 ${esc(t("Produzioni attese"))}<small>${s.obiettivi.voci.length ? (s.obiettivi.okIl || inCoda("obiettivo", sid).length ? "✔ " + esc(t("compreso")) : esc(t("da confermare"))) : esc(t("nessuna a misura"))}</small></button>` : ""}`;
   if (s.portale) h += `<button class="big chiaro" id="portale">🛣️ ${esc(t("Dal portale Autostrade"))}<small>${esc(t("barriere, opere, interferenze e altro sul tratto"))}</small></button>`;
@@ -847,9 +847,30 @@ function fiRefMateriale(r, torna) {
   document.querySelectorAll("[data-frm]").forEach(b => b.onclick = () => { const m = r.materiali.find(x => x.id === +b.dataset.frm); if (m) fiApriMateriale(m, () => fiRefMateriale(r, torna)) });
 }
 const RUOLI = { preposto: "preposto", primo_soccorso: "primo soccorso", antincendio: "antincendio", preposto_segnaletica: "preposto segnaletica" };
+/* 1.24.0: per il preposto, idoneità, limitazioni e formazione dei compagni di squadra: solo nei giorni della lavorazione e finché la prestazione non è inviata, poi si cancellano dal telefono */
+const compagniOk = s => !!(s && s.compagni && oggiIso() >= s.compagniDal && oggiIso() <= s.compagniFino);
+function compagniHtml(s) {
+  if (!compagniOk(s)) return "";
+  const dt = d => d ? new Date(d + "T12:00:00").toLocaleDateString("it-IT") : "";
+  return `<div class="card"><h2>🩺 Idoneità e formazione dei compagni</h2><p class="nota">${esc(t("Solo per oggi, per il tuo ruolo di preposto: dopo la lavorazione queste informazioni spariscono dal telefono."))}</p>
+    ${s.compagni.map(c => `<div style="border-top:1px solid #e3e8ec;padding:8px 0"><b>${esc(c.nome)}</b>${c.ruoli.length ? ` <span class="nota">${c.ruoli.map(r => esc(t(RUOLI[r] || r.replace(/_/g, " ")))).join(", ")}</span>` : ""}
+      <div>${c.visita ? (c.visita.inVigore ? `✅ ${esc(t("Visita medica in vigore"))}${c.visita.scadenza ? " " + esc(t("fino al")) + " " + dt(c.visita.scadenza) : ""}` : `<b class="ko">⛔ ${esc(t("Visita medica scaduta il"))} ${dt(c.visita.scadenza)}</b>`) : `<b class="ko">⛔ ${esc(t("Visita medica non registrata"))}</b>`}</div>
+      ${c.limitazioni ? `<div class="avv" style="margin:4px 0;padding:6px 8px;border-radius:8px;background:#fde7f3;color:#8a1458"><b>⚕ ${esc(t("Limitazioni"))}:</b> ${esc(c.limitazioni)} <span class="nota">(${esc(c.fonti.join(", "))})</span></div>` : ""}
+      ${c.documenti.length ? `<div class="nota">${c.documenti.map(d => `${d.inVigore ? "✅" : "⛔"} ${esc(d.nome)}${d.scadenza ? " (" + (d.inVigore ? esc(t("fino al")) + " " : esc(t("scaduto il")) + " ") + dt(d.scadenza) + ")" : ""}`).join("<br>")}</div>` : `<div class="nota">${esc(t("Nessuna formazione o abilitazione registrata"))}</div>`}</div>`).join("") || `<p class="nota">${esc(t("Nessun compagno in squadra."))}</p>`}</div>`;
+}
+/* toglie dal telefono i riepiloghi dei compagni scaduti (programmazioni salvate e stato) */
+async function compagniPulisci() {
+  const o = oggiIso(), pulisci = L => { let n = 0; (L || []).forEach(x => { if (x && x.compagni && !(o >= x.compagniDal && o <= x.compagniFino)) { delete x.compagni; n++ } }); return n };
+  try {
+    for (const k of (await DB.chiavi("kv")).filter(k => String(k).startsWith("prog:"))) { const L = await kv(k); if (pulisci(L)) await kv(k, L) }
+    const st = await kv("stato"); if (st && st.programmazione) { let n = 0; Object.values(st.programmazione).forEach(L => n += pulisci(L)); if (n) await kv("stato", st) }
+    if (S.stato && S.stato.programmazione) Object.values(S.stato.programmazione).forEach(pulisci);
+  } catch (e) { }
+}
 async function membriVista(sid) {
   const s = await sqCorrente(sid); if (!s) return progVista(); const nome = id => (s.membri.find(m => m.dipendenteId === id) || {}).nome || "";
   vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>Squadra</h1>${s.membri.map(m => `<div class="riga"><span><b>${esc(m.nome)}</b>${m.ruoli.length ? `<br><span class="nota">${m.ruoli.map(r => esc(t(RUOLI[r] || r.replace(/_/g, " ")))).join(", ")}</span>` : ""}</span>${m.telefono ? `<a class="btn chiaro piccolo" style="width:auto;margin:0" href="tel:${esc(m.telefono)}">📞</a>` : ""}</div>`).join("")}</div>
+    ${compagniHtml(s)}
     <div class="card"><h2>Mezzi e attrezzature</h2>${s.risorse.map(r => `<div class="riga"><span><b>${esc(r.targa || r.codice)}</b> ${esc(r.tipo || r.descrizione || "")}</span><span class="nota">${r.dipendenteId ? "guida " + esc(nome(r.dipendenteId)) : ""}</span></div>`).join("") || `<p class="nota">Nessun mezzo.</p>`}</div>`, "mem");
   legaIndietro(() => sqVista(sid));
 }

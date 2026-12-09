@@ -212,7 +212,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 174) qua_tabelle($pdo, $T);   // v276: attestazioni SOA con categorie, righe dei CEL (dopo flu_eventi e soa_categorie)
     if ($v < 175) txt_tabelle($pdo, $T);   // v277: testi letti dall'agente (arc_testi) e proposte estratte (arc_estratti)
     if ($v < 176) ris_scarti_tabella($pdo, $T);   // v278: bozze di riserva scartate (riserve passo 3)
-    if ($v < 177) { vs_177($pdo); sq_177($pdo); }   // v286: bozze delle visite, funzione dei mezzi in squadra, gancio di traino, urgenza dei tipi di lavorazione, preposto segnaletica
+    if ($v < 177) { vs_177($pdo); sq_177($pdo); }
+    if ($v < 178) { ce_tabelle($pdo, $T); riorg_viste_cantieri($pdo); riorg_vista_genere($pdo, 'programmazione'); }   // v291: centri di esercizio, «senza SIV» della squadra   // v286: bozze delle visite, funzione dei mezzi in squadra, gancio di traino, urgenza dei tipi di lavorazione, preposto segnaletica
     if ($v < 168) om_168($pdo, $T);   // v260: id di Odoo delle cose create dalla migrazione, per database
     if ($v < 167) om_167($pdo);   // v259: clienti e fornitori nella migrazione; prima nota 2026 e scadenze di Project (agente 1.5.1)
     if ($v < 163 && tabella_esiste('vs_visite')) vs_persone_tabella($pdo, $T);   // v254: persone della visita in cantiere scelte dall'anagrafica
@@ -688,7 +689,7 @@ const CANT_BASE = ['codice', 'codice_project', 'codice_committente', 'descrizion
     'autostrada_id', 'carreggiata', 'corsia', 'pkm_lavoro', 'lat_lavoro', 'lon_lavoro', 'pkm_lavori', 'lat_lavori', 'lon_lavori', 'pkm_rientro', 'lat_rientro', 'lon_rientro',
     'pkm_integrativo', 'lat_integrativo', 'lon_integrativo', 'pkm_da', 'pkm_a', 'prev_inizio', 'prev_fine', 'prog_inizio', 'prog_fine', 'eff_inizio', 'eff_fine', 'note', 'attivo', 'azienda_id'];
 const CANT_EXT = ['facility' => ['id_riga', 'tipologia', 'servizio_id', 'gestione_festivi', 'ore', 'canone_mensile', 'frequenza_id', 'fatturazione', 'conto_ricavo_id', 'cdc_project'],
-    'strade' => ['aq_id', 'att_id', 'odl_id', 'importo_stimato', 'tipo_lavorazione_id']];
+    'strade' => ['aq_id', 'att_id', 'odl_id', 'importo_stimato', 'tipo_lavorazione_id', 'centro_id']];   // v291: centro di esercizio
 /** Nomi usati finora dal programma => colonna della tabella unica. */
 const CANT_ALIAS = ['nome' => 'descrizione', 'inizio' => 'eff_inizio', 'fine' => 'eff_fine', 'committente_id' => 'cliente_id'];
 
@@ -750,7 +751,7 @@ function riorg_1d(PDO $pdo, string $T): void
 function riorg_viste_cantieri(PDO $pdo): void
 {
     // unica definizione della vista (il tipo di lavorazione c'è dalla v111, squadre tipo)
-    $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_strade AS SELECT k.*, k.cliente_id AS committente_id, s.aq_id, s.att_id, s.odl_id, s.importo_stimato" . (colonna_esiste('cantieri_strade', 'tipo_lavorazione_id') ? ', s.tipo_lavorazione_id' : '') . " FROM cantieri k JOIN cantieri_strade s ON s.cantiere_id = k.id");
+    $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_strade AS SELECT k.*, k.cliente_id AS committente_id, s.aq_id, s.att_id, s.odl_id, s.importo_stimato" . (colonna_esiste('cantieri_strade', 'tipo_lavorazione_id') ? ', s.tipo_lavorazione_id' : '') . (colonna_esiste('cantieri_strade', 'centro_id') ? ', s.centro_id' : '') . " FROM cantieri k JOIN cantieri_strade s ON s.cantiere_id = k.id");
     $pdo->exec("CREATE OR REPLACE VIEW v_cantieri_facility AS SELECT k.*, k.descrizione AS nome, k.eff_inizio AS inizio, k.eff_fine AS fine, f.id_riga, f.tipologia, f.servizio_id, f.gestione_festivi, f.ore, f.canone_mensile,
         f.frequenza_id, f.fatturazione, f.conto_ricavo_id, f.cdc_project FROM cantieri k JOIN cantieri_facility f ON f.cantiere_id = k.id");
 }

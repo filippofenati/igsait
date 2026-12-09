@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.24.0 | v291 | 09/12/2026 | Preposto: idoneità, limitazioni e formazione dei compagni di squadra solo nei giorni della lavorazione (poi cancellate dal telefono) |
 | 1.23.0 | v286 | 09/12/2026 | Visite in cantiere: più visite in corso sul telefono (riprendi o elimina ciascuna), «Invia come bozza» da completare dal programma; ruolo «preposto segnaletica»; orario SIV nella squadra |
 | 1.22.0 | v254 | 08/12/2026 | Visite in cantiere: persone presenti scelte dall'anagrafica (anche più di una, con ✕ per toglierle), preposto della visita senza programmazione dall'anagrafica; testo solo per chi non è in anagrafica |
 | 1.21.0 | v253 | 08/12/2026 | Squadra: «🛣️ Dal portale Autostrade» con i dati del portale sul tratto (barriere con tipologico, classe, materiale, norma, produttore; opere, interferenze, SIV…) e i documenti dei tipologici delle barriere (scheda, manuale di installazione, disegno) salvati sul telefono quando si aprono; lettura e rilettura dal portale |

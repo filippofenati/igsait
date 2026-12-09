@@ -340,6 +340,8 @@ function app_prog(array $d, string $data): array
     foreach ($S as $s) {
         $me = current(array_filter($s['membri'], fn($m) => $m['dipendenteId'] === $dip)) ?: ['ruoli' => []];
         $pre = in_array('preposto', $me['ruoli'], true);
+        // v291: riepilogo dei compagni per il preposto (e il preposto segnaletica): solo nei giorni della lavorazione (dal giorno prima, nascosto fino al giorno) e finché la prestazione non è inviata
+        $dal = $s['inizioData'] ?: $s['data']; $fino = max($s['fineData'] ?: $dal, $s['data']); $oggi = pr_oggi();
         $st = db()->prepare('SELECT id, anno, numero, descrizione, versione FROM v_str_prestazioni WHERE azienda_id = ? AND data = ? AND cantiere_id = ? AND caposquadra_id = ? ORDER BY id DESC LIMIT 1');
         $st->execute([$d['azienda_id'], $data, $s['cantiereId'], $dip]); $p = $st->fetch();
         $prest = null;
@@ -365,6 +367,8 @@ function app_prog(array $d, string $data): array
             'fine' => trim(($s['fineData'] && $s['fineData'] !== ($s['inizioData'] ?: $s['data']) ? date('d/m', strtotime($s['fineData'])) . ' ' : '') . $s['fineOra']), 'luogo' => sg_geo_testo($s['geo']),
             'lat' => $s['geo']['lat'] ?? null, 'lon' => $s['geo']['lon'] ?? null, 'siv' => $s['siv'], 'descrizione' => $s['descrizione'], 'note' => $s['note'], 'stato' => $s['stato'], 'presaIl' => $s['presaIl'] ? pr_locale($s['presaIl'], 'd/m H:i') : '', 'presaDa' => $s['presaDa'],
             'sonoPreposto' => $pre, 'puoPrestazione' => $pre || $capo,
+            'compagni' => ($pre || in_array('preposto_segnaletica', $me['ruoli'], true)) && !$prest && $oggi >= date('Y-m-d', strtotime("$dal -1 day")) && $oggi <= $fino ? sq_compagni($s['membri'], $dip, min(max($oggi, $dal), $fino)) : null,
+            'compagniDal' => $dal, 'compagniFino' => $fino,
             'membri' => array_map(fn($m) => ['dipendenteId' => $m['dipendenteId'], 'nome' => $m['nome'], 'ruoli' => array_values($m['ruoli']), 'telefono' => $m['telefono']], $s['membri']),
             'risorse' => array_map(fn($r) => ['genere' => $r['genere'], 'refId' => $r['refId'], 'targa' => $r['targa'], 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'tipo' => $r['tipo'], 'dipendenteId' => $r['dipendenteId']], $s['risorse']),
             'portale' => !empty($s['agePortale']), 'documenti' => $doc, 'prestazione' => $prest, 'oreProposte' => (object)$ore, 'documento' => $s['documento'] ?? '',

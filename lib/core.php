@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 177;
+const SCHEMA_VERSIONE = 178;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v290';
+const VERSIONE_WEB = 'v291';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -419,7 +419,7 @@ const STATI_RDA = ['bozza' => 'Bozza', 'inserita' => 'Inserita', 'disponibile' =
 const TIPI_FORNITORE_BASE = ['Subappaltatore', 'Fornitore di materiali', 'Fornitore di servizi', 'Noleggio mezzi e attrezzature', 'Trasportatore', 'Professionista / consulente'];   // allegati della divisione stradale => funzione
 const LIVELLI_STR = ['aq' => 'Accordo quadro', 'att' => 'Attuativo', 'odl' => 'ODL'];
 const STATI_STR_CONTRATTO = ['attivo' => 'Attivo', 'sospeso' => 'Sospeso', 'concluso' => 'Concluso'];
-const SCOPI_CONTATTO = ['ordini' => 'Ordini', 'preventivi' => 'Preventivi / offerte', 'amministrazione' => 'Amministrazione', 'alert' => 'Avvisi (alert)', 'pec' => 'PEC', 'tecnico' => 'Tecnico / cantiere'];
+const SCOPI_CONTATTO = ['ordini' => 'Ordini', 'preventivi' => 'Preventivi / offerte', 'amministrazione' => 'Amministrazione', 'alert' => 'Avvisi (alert)', 'pec' => 'PEC', 'tecnico' => 'Tecnico / cantiere', 'programmazione' => 'Programmazione e SIV'];
 
 
 /* ================= programmi (Facility Management, Dati Project, ...) =================
@@ -2244,6 +2244,7 @@ require_once __DIR__ . '/anac.php';
 require_once __DIR__ . '/riserve.php';   // v274: riserve dei contratti (fase 4)
 require_once __DIR__ . '/qualifica.php';   // v276: attestazione SOA, CEL, riepilogo per categoria (fase 5)
 require_once __DIR__ . '/testi.php';
+require_once __DIR__ . '/centri.php';   // v291: centri di esercizio e invio della programmazione per centro
 require_once __DIR__ . '/elenchi.php';   // v283: elenchi prezzi sugli accordi quadro e sugli attuativi   // v277: lettura dei documenti della cartella 150 (testo, OCR, proposte)
 require_once __DIR__ . '/flusso.php';   // v269: flusso esecutivo dei contratti (eventi, scadenze, solleciti, modelli di lettera)   // v266: dati aperti di ANAC per i CIG dei contratti (file caricati a mano)   // v264: dati del contratto d'appalto, SOA e CPV su accordo quadro e attuativo
 require_once __DIR__ . '/archivio.php';   // v263: indice della cartella 150_Cantieri (file sul server dell'ufficio)

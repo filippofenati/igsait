@@ -6,6 +6,23 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v291 — 09/12/2026 — Compagni per il preposto, limitazioni, centri di esercizio, invio per centro, squadre compatte (schema 178, app 1.24.0)
+
+- lib/centri.php (nuovo).
+  - `str_centri`, `cantieri_strade.centro_id` (anche in `v_cantieri_strade`, `CANT_EXT`), `str_prog_squadre.senza_siv` (vista rigenerata). Contatti `tipo = 'centro'`; nuovo scopo `programmazione` in `SCOPI_CONTATTO`.
+  - `ce_storico` / `ce_storico_applica`: DT dall'accordo quadro (`ce_dt`) e numero dal `sto_cont_odl.centro`.
+  - `ce_invio_gruppi` e `prog_ce_invio` (anteprima e invio, segna `siv_richiesta_il`, `sg_log`); `ce_non_programmati` (calendario `sq_impegni` e ferie `pers_ferie_giorni`); `prog_senza_siv`.
+- `prog_valida`: `senza_siv` salta la provvisoria.
+- lib/squadre.php.
+  - `sq_limitazioni`: ultima visita valida e ODS non precedenti, solo testo.
+  - `sq_compagni`: visita per data, documenti dei gruppi Formazione, Abilitazioni, Guida e Permessi a manovre, non sensibili.
+  - Squadra con `centro` e `senzaSiv`.
+- `prog_dati`: `limitazioni` su dipendenti e membri; il testo solo con `str_programma` M, altrimenti «1».
+- lib/app.php: `compagni`, `compagniDal`, `compagniFino` solo per preposto o preposto segnaletica, dal giorno prima alla fine, senza prestazione. App: `compagniHtml`, `compagniPulisci` (allo sblocco, su `prog:*` e `stato`).
+- JS.
+  - `pgEspansa` / `pgSqCompatta` (`P.esp`; la squadra nuova si apre), `pgLimTit`, `pgCeApri`, `pgNonProgTesto`, conferma su `data-pgrit`.
+  - Anagrafica `strcentri` (`ceApri`, `ceRender`, contatti, creazione dallo storico); campo centro nella scheda del cantiere (`ce_lista`).
+
 ### v290 — 09/12/2026 — Cerchietti degli schemi modificabili
 
 - JS: `czPosMk` (cerchietto con `data-czposm`, ✕ sul selezionato), `czPosSet`, `czPosRidisegna`; trascinamento con pointerdown/move/up (sotto 5 px = scelta) e «Togli tutti i punti» (`data-czposall`, con conferma). Il clic sul cerchietto non piazza più un punto nuovo.

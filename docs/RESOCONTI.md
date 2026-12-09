@@ -2,6 +2,31 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v291 — 09/12/2026 — Preposto e limitazioni, invio ai centri di esercizio, squadre compatte
+
+- **App 1.24.0: compagni di squadra per il preposto** (e il preposto segnaletica).
+  - In «Squadra e mezzi» il preposto vede, per ogni compagno: visita medica in vigore o scaduta, limitazioni (dalla visita e dagli ODS), formazione e abilitazioni in vigore con le scadenze. Nessun PDF.
+  - Si vede solo nei giorni della lavorazione e finché la prestazione non è inviata.
+  - Arriva sul telefono dalla sera prima ma resta nascosto fino al giorno. Poi il server non lo manda più e l'app lo cancella anche dalle programmazioni salvate.
+- **Limitazioni in programmazione.**
+  - Le persone con limitazioni in vigore hanno ⚕ e sono colorate, sia nell'elenco delle persone sia nelle squadre.
+  - Passando con il mouse si legge il testo della limitazione, con la fonte («visita del…», «ODS del…»). Chi consulta la programmazione in sola lettura vede solo «con limitazioni».
+  - Vale l'ultima visita medica; un ODS conta se non è precedente a quella visita.
+- **Centri di esercizio** (Anagrafiche → Centri di esercizio).
+  - Ogni centro ha codice (es. CEBO1), nome, committente e contatti. Chi ha «Programmazione e SIV» riceve l'invio.
+  - Il centro sta sul cantiere (nuovo campo nella scheda del cantiere) e la squadra lo mostra.
+  - «Crea dai dati dello storico contabilità»: per ogni direzione di tronco si indica la sigla (DT3 → BO). Si creano CEBO1…CEBO5 dai numeri di centro degli ODL e si assegnano ai cantieri senza centro: nella prova circa 2.800 cantieri.
+- **Invio della programmazione ai centri.**
+  - Il pulsante «📧 Invia ai centri» sostituisce «Richiedi SIV» sulla singola squadra.
+  - Manda una email per centro con tutte le squadre in validazione provvisoria del giorno (strada, carreggiata, corsia da chiudere, km dei punti, orario SIV, schemi, lavori, preposto). Testo e destinatari si possono modificare prima dell'invio. Senza centro, l'email va all'indirizzo SIV del committente.
+  - Come prima, il numero SIV si scrive su ogni squadra e si valida in definitivo.
+- **«Senza SIV»** sulla squadra: si valida subito in definitivo e non entra nell'invio.
+- **«Ritira» chiede conferma**, con il numero e il cantiere della squadra.
+- **Non programmati.**
+  - In «Invia ai centri» e in «Valida tutte» compare l'elenco di persone e mezzi dell'area non inseriti in nessuna squadra, esclusi impegni del calendario e ferie.
+  - Per chi vede tutte le aree contano le aree delle squadre del giorno.
+- **Squadre compatte.** Una squadra non scelta mostra solo una riga: cantiere, stato, centro, persone (il preposto evidenziato) e mezzi. Si apre per esteso quando la scegli o la crei, oppure con la freccia ▸ / ▾; c'è anche «Apri tutte / Compatta tutte».
+
 ## v290 — 09/12/2026 — Punti degli schemi segnaletici: scegli, sposta, togli
 
 - In Tabelle → Schemi segnaletici, nella posizione dei cartelli sullo schema:
