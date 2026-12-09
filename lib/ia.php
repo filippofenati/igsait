@@ -98,23 +98,24 @@ function ia_scelta(int $id, array $u, string $scelta): void
     if ($id) db()->prepare('UPDATE ia_chiamate SET scelta = ? WHERE id = ? AND utente = ?')->execute([mb_substr($scelta, 0, 160), $id, mb_substr($u['username'], 0, 60)]);
 }
 /** v279: intestazioni delle richieste ad Anthropic; con una chiave non legata a un workspace serve l'ID del workspace (impostazione ia_workspace, non segreto). */
-function ia_intestazioni(string $k, bool $json = false): array
+function ia_intestazioni(string $k, bool $json = false, ?string $ws = null): array
 {
     $h = ['x-api-key: ' . $k, 'anthropic-version: 2023-06-01']; if ($json) $h[] = 'content-type: application/json';
-    $w = trim(impostazione('ia_workspace', '')); if ($w !== '') $h[] = 'anthropic-workspace-id: ' . $w; return $h;
+    $w = trim($ws ?? impostazione('ia_workspace', '')); if ($w !== '') $h[] = 'anthropic-workspace-id: ' . $w; return $h;
 }
 /** v279: «Prova il collegamento»: elenco dei modelli che la chiave può usare (richiesta gratuita), confrontato con i modelli impostati. */
-function ia_prova(): array
+function ia_prova(?string $ws = null): array
 {
+    if ($ws !== null) { $ws = trim($ws); if ($ws !== '' && !preg_match('/^wrkspc_[A-Za-z0-9]{6,60}$/', $ws)) return ['ok' => false, 'messaggio' => 'L\'ID del workspace inizia con «wrkspc_».']; }
     if (impostazione('ia_chiave', '') === '') return ['ok' => false, 'messaggio' => 'Nessuna chiave inserita.'];
-    $ch = curl_init('https://api.anthropic.com/v1/models?limit=100'); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_HTTPHEADER => ia_intestazioni(posta_decifra(impostazione('ia_chiave', '')))]);
+    $ch = curl_init('https://api.anthropic.com/v1/models?limit=100'); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_HTTPHEADER => ia_intestazioni(posta_decifra(impostazione('ia_chiave', '')), false, $ws)]);
     $r = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $ce = curl_error($ch); curl_close($ch); $j = is_string($r) ? json_decode($r, true) : null;
     if ($r === false || $code !== 200) { $m = $ce ?: (string)($j['error']['message'] ?? ('HTTP ' . $code));
         $spiega = str_contains($m, 'workspace') ? 'La chiave non è legata a un workspace: inserite l\'ID del workspace qui sotto (Console di Anthropic → Settings → Workspaces, inizia con «wrkspc_»), oppure create una chiave dentro un workspace.'
             : ($code === 401 ? 'Chiave non valida o revocata: inseritene una nuova.' : ($code === 403 ? 'La chiave non ha il permesso: controllate il workspace e i limiti nella Console di Anthropic.' : 'Il server non raggiunge Anthropic o la richiesta è stata rifiutata.'));
         registra('ia_prova', "errore $code: " . mb_substr($m, 0, 200)); return ['ok' => false, 'messaggio' => $spiega, 'dettaglio' => mb_substr($m, 0, 300)]; }
     $ids = array_column($j['data'] ?? [], 'id'); $C = ia_cfg(); $mancano = array_values(array_unique(array_filter($C['modelli'], fn($m) => !in_array($m, $ids, true))));
-    registra('ia_prova', 'ok, ' . count($ids) . ' modelli'); return ['ok' => true, 'messaggio' => 'Collegamento riuscito: la chiave funziona.' . ($mancano ? ' Attenzione: questi modelli impostati non sono disponibili per la chiave: ' . implode(', ', $mancano) . '.' : ''), 'modelli' => $ids, 'mancano' => $mancano];
+    registra('ia_prova', 'ok, ' . count($ids) . ' modelli'); return ['ok' => true, 'messaggio' => 'Collegamento riuscito: la chiave funziona.' . ($ws !== null && $ws !== impostazione('ia_workspace', '') ? ' Ora premete «Salva» per usare questo workspace.' : '') . ($mancano ? ' Attenzione: questi modelli impostati non sono disponibili per la chiave: ' . implode(', ', $mancano) . '.' : ''), 'modelli' => $ids, 'mancano' => $mancano];
 }
 function ia_attivo(string $punto): bool { $c = ia_cfg(); return $c['chiave'] && !empty($c['punti'][$punto]); }
 function ia_costo(string $modello, int $in, int $out, int $ric, array $P): float
@@ -215,7 +216,7 @@ function ia_api(string $a): void
                 'mesi' => db()->query("SELECT DATE_FORMAT(creato, '%Y-%m') mese, COUNT(*) n, SUM(costo) costo, SUM(ricerche) ricerche FROM ia_chiamate GROUP BY mese ORDER BY mese DESC LIMIT 12")->fetchAll(),
                 'ultime' => db()->query('SELECT creato, punto, rif, utente, modello, token_in, token_out, ricerche, costo, durata_ms, esito, errore, scelta FROM ia_chiamate ORDER BY id DESC LIMIT 100')->fetchAll()]);
         case 'ia_prova':
-            json_out(ia_prova());
+            json_out(ia_prova(isset(input()['workspace']) ? (string)input()['workspace'] : null));
         case 'ia_salva':
             $in = input();
             if (array_key_exists('chiave', $in) && trim((string)$in['chiave']) !== '') {

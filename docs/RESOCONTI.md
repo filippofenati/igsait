@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v282 — 09/12/2026 — «Prova il collegamento» usa l'ID del workspace scritto nel campo
+
+- La prova usa l'ID del workspace scritto nel campo anche prima di salvarlo. Se funziona, ricorda di premere «Salva».
+
 ## v281 — 09/12/2026 — Campo della chiave IA senza compilazione automatica
 
 - Il browser riempiva da solo il campo «Chiave API di Anthropic» con una password salvata. Ora il campo è segnato come «nuova password» e i gestori di password lo ignorano.
