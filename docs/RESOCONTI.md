@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v289 — 09/12/2026 — «Ultima freccia della testata» al posto di «inizio del cantiere»
+
+- Nella finestra Segnaletica, la riga del tratto dal portale ora dice «ultima freccia della testata al km …», per non confonderla con l'orario SIV. Lo stesso nome compare nel messaggio dopo l'analisi e nell'avviso di anticipo per gli ostacoli («ultima freccia della testata anticipata di … m»).
+
 ## v288 — 09/12/2026 — Titoli dei gruppi nei menu
 
 - In Amministrazione → «Menu e nomi delle funzioni» ogni menu ha «+ Titolo»: si scrive il titolo in grigio (es. «Selezione», «Presenze») e lo si trascina sopra le funzioni che deve raggruppare. Con ✕ si toglie.

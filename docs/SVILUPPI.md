@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v289 — 09/12/2026 — Testi della testata
+
+- JS: `czPropHtml`, messaggio di `sg_punti` e note dei punti: «ultima freccia della testata» al posto di «inizio del cantiere (testata)». Solo testi.
+
 ### v288 — 09/12/2026 — Titoli dei gruppi nei menu configurabili
 
 - `menu_cfg` con chiavi `t:<id>`: etichetta = titolo, padre = menu, ordine = posizione tra le voci (nessuna colonna nuova).
