@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v292 — 09/12/2026 — Centri dallo storico in produzione
+
+- lib/centri.php: `ce_storico_esegui` (usata dall'anagrafica e da aggiorna.php `ce_storico`). Dati: 5 centri, 2.814 cantieri.
+
 ### v291 — 09/12/2026 — Compagni per il preposto, limitazioni, centri di esercizio, invio per centro, squadre compatte (schema 178, app 1.24.0)
 
 - lib/centri.php (nuovo).

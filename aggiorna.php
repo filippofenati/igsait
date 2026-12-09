@@ -174,6 +174,10 @@ case 'ep_elenco':
         $F = ep_file($t, (int)$k['id']); if (!$F) continue; $out[] = ['tipo' => $t, 'id' => (int)$k['id'], 'codice' => $k['codice'], 'cc' => $k['codice_committente'], 'descrizione' => $k['descrizione'], 'stato' => $k['stato'], 'listino' => (int)$k['listino_id'], 'aq' => (int)$k['aq_id'],
             'file' => array_map(fn($f) => ['fileId' => $f['fileId'], 'file' => $f['file'], 'byte' => $f['byte'], 'modificato' => $f['modificato']], $F)]; }
     esci(['ok' => true, 'radice' => impostazione('arc_radice', ''), 'contratti' => $out]);
+case 'ce_storico':
+    // v292: centri di esercizio dallo storico contabilità (sigla per direzione di tronco) e assegnazione ai cantieri senza centro; chiesto da Filippo il 09/12/2026
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    try { esci(['ok' => true] + ce_storico_esegui((int)($in['azienda'] ?? 1), (array)($in['sigle'] ?? []), (string)($in['chi'] ?? 'aggiornamento'))); } catch (Throwable $e) { agg_errore($e->getMessage()); }
 case 'ep_carica':
     // v284: listino di un contratto dalle voci lette dagli elenchi prezzi della cartella 150 (stessa funzione dell'importazione dalla scheda); chiesto da Filippo il 09/12/2026
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();

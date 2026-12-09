@@ -134,6 +134,31 @@ function ce_non_programmati(array $u, string $data): array
     return ['persone' => $P, 'mezzi' => $M, 'aree' => array_values(array_map(fn($a) => (string)db()->query("SELECT nome FROM aree WHERE id = $a")->fetchColumn(), $aree))];
 }
 
+/** Crea i centri «CE + sigla + numero» per le direzioni di tronco indicate e li assegna ai cantieri senza centro (dagli ODL dello storico contabilità). */
+function ce_storico_esegui(int $az, array $sigle, string $chi): array
+{
+    $sig = [];
+    foreach ($sigle as $dt => $s) { $s = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)$s)); if ($s !== '' && preg_match('/^DT\d{1,2}$/', (string)$dt)) $sig[$dt] = mb_substr($s, 0, 8); }
+    if (!$sig) errore('Indica la sigla di almeno una direzione di tronco.');
+    $pdo = db(); $pdo->beginTransaction(); $nC = 0; $nK = 0;
+    $q = $pdo->query("SELECT s.cantiere_id, q.descrizione qd, q.committente_id qc, o.centro FROM cantieri_strade s JOIN v_cantieri_strade k ON k.id = s.cantiere_id JOIN str_accordi_quadro q ON q.id = s.aq_id
+        JOIN sto_cont_odl o ON o.odl_id = s.odl_id WHERE k.azienda_id = $az AND s.centro_id IS NULL AND o.centro REGEXP '^[0-9]+$'")->fetchAll();
+    $trova = $pdo->prepare('SELECT id FROM str_centri WHERE azienda_id = ? AND codice = ?');
+    $crea = $pdo->prepare("INSERT INTO str_centri (azienda_id, committente_id, codice, nome, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?)");
+    $up = $pdo->prepare('UPDATE cantieri_strade SET centro_id = ? WHERE cantiere_id = ? AND centro_id IS NULL'); $cache = [];
+    foreach ($q as $x) {
+        $dt = ce_dt((string)$x['qd']); if (!isset($sig[$dt])) continue;
+        $cod = 'CE' . $sig[$dt] . (int)$x['centro'];
+        if (!isset($cache[$cod])) { $trova->execute([$az, $cod]); $cid = (int)$trova->fetchColumn();
+            if (!$cid) { $crea->execute([$az, (int)$x['qc'] ?: null, $cod, "Centro di esercizio {$x['centro']} – $dt", $chi]); $cid = (int)$pdo->lastInsertId(); $nC++; }
+            $cache[$cod] = $cid; }
+        $up->execute([$cache[$cod], (int)$x['cantiere_id']]); $nK += $up->rowCount();
+    }
+    $pdo->commit();
+    db()->prepare('INSERT INTO registro (utente, azione, dettaglio) VALUES (?, ?, ?)')->execute([mb_substr($chi, 0, 60), 'ce_storico', mb_substr("$nC centri creati, $nK cantieri assegnati (" . implode(', ', array_map(fn($d, $s) => "$d=$s", array_keys($sig), $sig)) . ')', 0, 255)]);
+    return ['centri' => $nC, 'cantieri' => $nK];
+}
+
 function ce_api(string $a): void
 {
     $az = AZ();
@@ -160,25 +185,7 @@ function ce_api(string $a): void
             $pdo->commit(); registra('ce_salva', $cod); json_out(['ok' => true, 'id' => $id]);
         case 'ce_storico_applica':
             // crea i centri «CE + sigla + numero» per le direzioni di tronco indicate e li assegna ai cantieri senza centro (dagli ODL dello storico contabilità)
-            $u = str_richiedi('str_anagrafiche', 'M'); $in = input(); $sig = [];
-            foreach ((array)($in['sigle'] ?? []) as $dt => $s) { $s = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)$s)); if ($s !== '' && preg_match('/^DT\d{1,2}$/', (string)$dt)) $sig[$dt] = mb_substr($s, 0, 8); }
-            if (!$sig) errore('Indica la sigla di almeno una direzione di tronco.');
-            $pdo = db(); $pdo->beginTransaction(); $nC = 0; $nK = 0;
-            $q = $pdo->query("SELECT s.cantiere_id, q.descrizione qd, q.committente_id qc, o.centro FROM cantieri_strade s JOIN v_cantieri_strade k ON k.id = s.cantiere_id JOIN str_accordi_quadro q ON q.id = s.aq_id
-                JOIN sto_cont_odl o ON o.odl_id = s.odl_id WHERE k.azienda_id = $az AND s.centro_id IS NULL AND o.centro REGEXP '^[0-9]+$'")->fetchAll();
-            $trova = $pdo->prepare('SELECT id FROM str_centri WHERE azienda_id = ? AND codice = ?');
-            $crea = $pdo->prepare("INSERT INTO str_centri (azienda_id, committente_id, codice, nome, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), ?)");
-            $up = $pdo->prepare('UPDATE cantieri_strade SET centro_id = ? WHERE cantiere_id = ? AND centro_id IS NULL'); $cache = [];
-            foreach ($q as $x) {
-                $dt = ce_dt((string)$x['qd']); if (!isset($sig[$dt])) continue;
-                $cod = 'CE' . $sig[$dt] . (int)$x['centro'];
-                if (!isset($cache[$cod])) { $trova->execute([$az, $cod]); $cid = (int)$trova->fetchColumn();
-                    if (!$cid) { $crea->execute([$az, (int)$x['qc'] ?: null, $cod, "Centro di esercizio {$x['centro']} – $dt", $u['username']]); $cid = (int)$pdo->lastInsertId(); $nC++; }
-                    $cache[$cod] = $cid; }
-                $up->execute([$cache[$cod], (int)$x['cantiere_id']]); $nK += $up->rowCount();
-            }
-            $pdo->commit(); registra('ce_storico', "$nC centri creati, $nK cantieri assegnati (" . implode(', ', array_map(fn($d, $s) => "$d=$s", array_keys($sig), $sig)) . ')');
-            json_out(['ok' => true, 'centri' => $nC, 'cantieri' => $nK]);
+            $u = str_richiedi('str_anagrafiche', 'M'); json_out(['ok' => true] + ce_storico_esegui($az, (array)(input()['sigle'] ?? []), $u['username']));
         case 'prog_ce_invio':
             // fine programmazione: anteprima (senza «invia») o invio delle email ai centri di esercizio, una per centro
             $u = str_richiedi('str_programma', 'M'); $in = input(); $data = data_iso($in['data'] ?? '', 'data') ?: pr_oggi();

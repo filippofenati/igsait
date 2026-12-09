@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v292 — 09/12/2026 — Centri CEBO1–CEBO5 creati
+
+- In produzione ho creato i centri di esercizio CEBO1…CEBO5 (direzione DT3, sigla BO) dallo storico contabilità e li ho assegnati a 2.814 cantieri che non avevano un centro.
+- Mancano i contatti dei centri: senza contatti, l'invio va all'indirizzo SIV del committente.
+- aggiorna.php: azione `ce_storico`.
+
 ## v291 — 09/12/2026 — Preposto e limitazioni, invio ai centri di esercizio, squadre compatte
 
 - **App 1.24.0: compagni di squadra per il preposto** (e il preposto segnaletica).
