@@ -188,6 +188,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 - v181 (`sgm_tabelle`, lib/segn_materiale.php):
 - v182 (`param_tabelle`, lib/parametri.php): `str_soste_poi`, cache delle letture OpenStreetMap per posizione arrotondata e raggio. I parametri generali stanno in `impostazioni` (`param_div_<id>`, JSON), senza tabella nuova.
 - v183 (`sgv_tabelle`): `str_segn_voci` (schema × listino × voce, quantità, per ora). Le voci sono gli articoli del listino, senza copie di descrizioni o prezzi.
+- v184 (`viste_tabelle`, lib/viste.php): `viste` (query per divisione, posizione e parametri) e `viste_ruoli`. Nessuna vista vera nel database: le migrazioni non dipendono da quelle scritte a mano.
   - `articoli.segnaletica`;
   - `str_segn_distinta` (schema → articoli e quantità);
   - `str_segn_elem_art` (abbinamenti elemento della catena → articolo, solo per proporre);

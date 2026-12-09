@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v300 — 10/12/2026 — Viste personalizzate (schema 184)
+
+- lib/viste.php (nuovo):
+  - `viste_tabelle` (`viste`, `viste_ruoli`); `vista_controlla` (`VISTE_VIETATE`, segnaposti), `vista_esegui` (valori messi dal server, `dbs_esegui`), `viste_catalogo` (information_schema e ricerca nel codice);
+  - API `viste_admin`, `vista_salva`, `vista_elimina`, `vista_prova`, `viste_mie`, `vista_apri`.
+- JS: pagina `viste`, `vistaBtn` (cantiere, prestazione, fornitore), scheda «Viste» in Database.
+
 ### v299 — 10/12/2026 — Voci di sicurezza degli schemi (schema 183)
 
 - lib/segn_materiale.php: `sgv_tabelle` (`str_segn_voci`: schema, listino, voce, quantità, per ora); API `sgv_dati`, `sgv_salva`, `prest_voci_segn` (`ob_listino`, `ob_ore`).

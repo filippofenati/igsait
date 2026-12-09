@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v300 — 10/12/2026 — Viste personalizzate e catalogo delle viste
+
+- **Amministrazione › Database › Viste** (solo l'amministratore generale), per la divisione in cui sei.
+  - **Viste personalizzate:**
+    - query di sola lettura con nome, sezione, descrizione e ruoli che le vedono;
+    - posizione: la pagina «📊 Viste» e/o un pulsante nella scheda del cantiere, della prestazione o del fornitore;
+    - possono chiedere un giorno o un periodo;
+    - «Prova» mostra il risultato prima di salvare.
+  - **Segnaposti:** `{{azienda}}`, `{{divisione}}`, `{{utente}}`, `{{oggi}}`, `{{id}}` (della scheda), `{{data}}`, `{{dal}}`, `{{al}}`.
+  - **Limiti:** gli stessi delle query (sola lettura, 20 secondi, 5.000 righe). In più non si leggono le tabelle con dati sensibili: documenti dei dipendenti, ODS, disciplinari, selezione, paghe, PEC e posta.
+  - **Catalogo:** le 28 viste del database, con le colonne e i punti del codice che le usano. Si ricava dal codice ogni volta, quindi è sempre aggiornato.
+- **Pagina «📊 Viste»** nel menu, accanto a Documenti: compare solo a chi ha almeno una vista. Ogni vista si apre in tabella con ricerca, si scarica in Excel e si stampa. Nessun invio automatico.
+
 ## v299 — 10/12/2026 — Voci di sicurezza degli schemi
 
 - **Segnaletica, scheda dello schema: «💶 Voci sicurezza».**
