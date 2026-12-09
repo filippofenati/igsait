@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v267 — 09/12/2026 — Prova del collegamento ad ANAC
+
+- lib/anac.php: `anac_prova` (cURL con nome del programma dichiarato, due URL pubblici di dati.anticorruzione.it, riconosce il rifiuto «Request Rejected» ed elenca le risorse se il catalogo risponde in JSON; nessun salvataggio, solo `registro`). api.php: `anac_prova` (admin). assets/app.js: riquadro «Collegamento automatico» nella pagina `stranac`.
+
 ### v266 — 09/12/2026 — Dati aperti di ANAC per i CIG dei contratti (schema 171)
 
 - lib/anac.php (nuovo):

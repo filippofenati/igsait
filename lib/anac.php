@@ -117,6 +117,24 @@ function anac_dati(int $az): array
         'conteggi' => ['categorie' => (int)$pdo->query('SELECT COUNT(DISTINCT cig) FROM anac_categorie')->fetchColumn(), 'cig' => (int)$pdo->query('SELECT COUNT(*) FROM anac_cig')->fetchColumn(),
             'aggiudicatari' => (int)$pdo->query('SELECT COUNT(DISTINCT cig) FROM anac_aggiudicatari')->fetchColumn()]];
 }
+/** v267: prova del collegamento dal server ai dati aperti di ANAC, premuta da un amministratore. Due letture pubbliche, senza credenziali e con un nome
+ *  del programma dichiarato: la pagina del dataset delle categorie e l'interfaccia del catalogo (per sapere se si può scaricare in automatico). Nessun dato viene salvato. */
+function anac_prova(string $chi): array
+{
+    $out = [];
+    foreach (['Pagina del dataset' => 'https://dati.anticorruzione.it/opendata/dataset/categorie-opera', 'Interfaccia del catalogo (API)' => 'https://dati.anticorruzione.it/opendata/api/3/action/package_show?id=categorie-opera'] as $nome => $url) {
+        $c = curl_init($url);
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_USERAGENT => 'IGSA-gestionale/1.0 (+https://igsait.com; dati aperti ANAC per i CIG dei propri contratti)', CURLOPT_HTTPHEADER => ['Accept: application/json, text/html']]);
+        $b = (string)curl_exec($c); $i = curl_getinfo($c); $e = curl_error($c); curl_close($c);
+        $rif = stripos($b, 'Request Rejected') !== false; $j = json_decode($b, true); $ris = [];
+        if (is_array($j) && !empty($j['result']['resources'])) foreach (array_slice($j['result']['resources'], 0, 40) as $r) $ris[] = ['nome' => (string)($r['name'] ?? ''), 'formato' => (string)($r['format'] ?? ''), 'url' => (string)($r['url'] ?? ''), 'byte' => (int)($r['size'] ?? 0)];
+        $out[] = ['prova' => $nome, 'url' => $url, 'http' => (int)($i['http_code'] ?? 0), 'tipo' => (string)($i['content_type'] ?? ''), 'byte' => strlen($b), 'errore' => $e,
+            'esito' => $e !== '' ? 'non raggiungibile' : ($rif ? 'rifiutato dal filtro di ANAC' : (($i['http_code'] ?? 0) === 200 ? (is_array($j) ? 'risponde (dati leggibili)' : 'risponde') : 'risposta ' . ($i['http_code'] ?? 0))), 'risorse' => $ris];
+    }
+    registra('anac_prova', $chi . ': ' . implode('; ', array_map(fn($x) => $x['prova'] . ' ' . $x['esito'], $out)));
+    return ['prove' => $out, 'quando' => gmdate('Y-m-d H:i:s')];
+}
 /** Applica le proposte: solo ai contratti che per quel tipo (SOA o CPV) non hanno righe proprie e la cui situazione è «da applicare» o «diversa dall'accordo quadro». */
 function anac_applica(array $chiavi, array $tipi, int $az, string $chi): array
 {

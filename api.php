@@ -3989,6 +3989,9 @@ case 'anac_cig':
     str_richiedi('str_contratti', 'M'); json_out(['cig' => anac_cig_nostri()]);
 case 'anac_carica':
     $u = str_richiedi('str_contratti', 'M'); $in = input(); json_out(['ok' => true] + anac_carica((string)($in['tipo'] ?? ''), (string)($in['nome'] ?? ''), (array)($in['righe'] ?? []), (int)($in['lette'] ?? 0), $u['username']));
+case 'anac_prova':
+    // v267: prova del collegamento dal server ai dati aperti di ANAC (solo amministratore, premuta a mano)
+    $u = richiedi(['admin']); json_out(['ok' => true] + anac_prova($u['username']));
 case 'anac_applica':
     $u = str_richiedi('str_contratti', 'M'); $in = input(); json_out(['ok' => true] + anac_applica((array)($in['chiavi'] ?? []), array_values(array_intersect(['soa', 'cpv'], (array)($in['tipi'] ?? []))), AZ(), $u['username']));
 

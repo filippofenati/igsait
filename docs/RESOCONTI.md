@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v267 — 09/12/2026 — Collegamento automatico ad ANAC: prova dal server e strade ufficiali
+
+- Nella pagina Dati ANAC dei contratti c'è il pulsante **«Prova il collegamento ad ANAC»** (solo amministratore).
+  - Il server del gestionale fa due letture pubbliche di ANAC, senza credenziali e dichiarandosi come programma IGSA: la pagina del dataset delle categorie e l'interfaccia del catalogo.
+  - Mostra se ANAC risponde o rifiuta; non salva dati.
+  - Se risponde, il passo successivo è lo scaricamento mensile automatico.
+- Strade per il collegamento automatico, in parallelo:
+  - adesione di IGSA alla PDND e richiesta del servizio «Consultazione BDNCP» di ANAC;
+  - richiesta ad ANAC di poter scaricare i dati aperti in automatico.
+- Riquadro informativo aggiornato.
+
 ## v266 — 09/12/2026 — Dati ANAC dei contratti: SOA e CPV proposti dai dati ufficiali
 
 - **Vocabolario CPV caricato**: 9.453 codici con descrizione italiana dal file ufficiale CPV 2008. Uno solo (03117140-7) non ha la descrizione italiana nel file e non è stato caricato.
