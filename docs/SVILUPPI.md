@@ -10,6 +10,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 - JS: pulsante `data-allvedi="tipo|id"` nelle righe dei documenti del personale (str_dipdoc) e dei mezzi (str_mezzodoc); gestore unico: `all_elenco`, un file si apre con `urlAll`, più file in un dialog con `listaAllegati` (sola lettura). Permessi invariati (quelli di all_elenco).
 
+### v283 — 09/12/2026 — Elenchi prezzi (anticipo fase 6) e prestazioni
+
+- lib/elenchi.php: `ep_analizza` (righe a celle → voci: codice `ep_codice`, prezzo `ep_num` dall'ultima cella numerica con decimali o €, U.M. `EP_UM`, capitoli senza prezzo premessi alle sottovoci, righe di continuazione), `ep_righe_testo` (testo dell'agente: tabulazioni o 2+ spazi), `ep_file` (file con EP_NOME nella cartella del contratto, con stato e voci), `ep_da_leggere` (priorità in `txt_ordine`, maxPagine 200 e 1,5 M caratteri), `ep_contratto`, `ep_anteprima`, `ep_importa` (`str_importa_listino` con `mantieniDescrizioni` e collegamento per id). API GET ep_contratto, POST ep_anteprima, ep_importa. JS `epScheda` (#stEp).
+- lib/strade.php `str_importa_listino`: `mantieniDescrizioni`, `collega` anche per id.
+- api.php `str_dati`: firma (conteggi e ultime modifiche di cantieri, contratti, clienti, fornitori, contatti, allegati, listini, registro, storico) → `invariato`; compattazione dei valori vuoti con `defCantieri`/`defContratti` rimessi da `strCarica`.
+- lib/testi.php: `txt_contratto_cartella` con memoria ricorsiva; agente 1.7.1 (`testo_xlsx` con celle vuote `<c .../>` e spazi normalizzati; maxPagine/maxCaratteri per file).
+
 ### v279 — 09/12/2026 — IA: workspace e prova del collegamento
 
 - lib/ia.php: `ia_intestazioni($k, $json)` (aggiunge `anthropic-workspace-id` se c'è l'impostazione `ia_workspace`), usata da `ia_chiama`; `ia_prova()` (GET /v1/models, confronto con i modelli impostati); `ia_salva` accetta `workspace` (wrkspc_…); `ia_dati` restituisce `workspace`. API POST `ia_prova` (amministratore). aggiorna.php `ia_diagnosi`.

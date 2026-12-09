@@ -12,7 +12,7 @@ const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
 const SCHEMA_VERSIONE = 176;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v282';
+const VERSIONE_WEB = 'v283';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -2243,7 +2243,8 @@ require_once __DIR__ . '/appalto.php';   // v264
 require_once __DIR__ . '/anac.php';
 require_once __DIR__ . '/riserve.php';   // v274: riserve dei contratti (fase 4)
 require_once __DIR__ . '/qualifica.php';   // v276: attestazione SOA, CEL, riepilogo per categoria (fase 5)
-require_once __DIR__ . '/testi.php';   // v277: lettura dei documenti della cartella 150 (testo, OCR, proposte)
+require_once __DIR__ . '/testi.php';
+require_once __DIR__ . '/elenchi.php';   // v283: elenchi prezzi sugli accordi quadro e sugli attuativi   // v277: lettura dei documenti della cartella 150 (testo, OCR, proposte)
 require_once __DIR__ . '/flusso.php';   // v269: flusso esecutivo dei contratti (eventi, scadenze, solleciti, modelli di lettera)   // v266: dati aperti di ANAC per i CIG dei contratti (file caricati a mano)   // v264: dati del contratto d'appalto, SOA e CPV su accordo quadro e attuativo
 require_once __DIR__ . '/archivio.php';   // v263: indice della cartella 150_Cantieri (file sul server dell'ufficio)
 require_once __DIR__ . '/odoomig.php';   // v258: migrazione della contabilità a Odoo (prova)

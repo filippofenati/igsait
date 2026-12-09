@@ -166,6 +166,22 @@ case 'archivio_stato':
         'impostazioni' => $pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'arc\\_%'")->fetchAll(PDO::FETCH_KEY_PAIR),
         'contatti' => json_decode((string)$pdo->query("SELECT valore FROM impostazioni WHERE chiave = 'prj_contatti'")->fetchColumn(), true)]);
 
+case 'prestazioni':
+    // v283: diagnosi delle prestazioni (senza dati personali): carico del server, query in corso, tempi, tabelle più grandi, richieste recenti più lente
+    $R = ['ora' => gmdate('c'), 'load' => function_exists('sys_getloadavg') ? sys_getloadavg() : null, 'php' => PHP_VERSION, 'memoria' => memory_get_usage(true)];
+    $t = microtime(true); $pdo->query('SELECT 1')->fetchColumn(); $R['sql_ms'] = round((microtime(true) - $t) * 1000, 1);
+    try { $R['processi'] = array_map(fn($r) => ['id' => $r['Id'], 'cmd' => $r['Command'], 'tempo' => (int)$r['Time'], 'stato' => $r['State'], 'sql' => mb_substr(preg_replace('/\s+/', ' ', (string)$r['Info']), 0, 220)],
+        array_values(array_filter($pdo->query('SHOW FULL PROCESSLIST')->fetchAll(), fn($r) => $r['Command'] !== 'Sleep'))); } catch (Throwable $e) { $R['processi'] = $e->getMessage(); }
+    try { $R['tabelle'] = $pdo->query("SELECT table_name t, table_rows r, ROUND((data_length + index_length) / 1048576, 1) mb FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY data_length + index_length DESC LIMIT 15")->fetchAll(); } catch (Throwable $e) {}
+    try { foreach (['Threads_connected', 'Threads_running', 'Slow_queries', 'Questions', 'Uptime', 'Innodb_row_lock_waits', 'Innodb_row_lock_time_avg', 'Created_tmp_disk_tables'] as $v) { $x = $pdo->query("SHOW GLOBAL STATUS LIKE '$v'")->fetch(); $R['stato'][$v] = $x['Value'] ?? null; } } catch (Throwable $e) {}
+    try { $R['marcatori'] = $pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave IN ('str_eventi_giro', 'str_record_giro2', 'str_dip_stati_giorno', 'org_avvisi_giorno', 'sol_avvisi_giorno', 'cd_avvisi_giorno', 'flu_promemoria_giorno', 'arc_agente', 'prj_contatti')")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $R['registro_ora'] = $pdo->query("SELECT azione, COUNT(*) n FROM registro WHERE ts > UTC_TIMESTAMP() - INTERVAL 1 HOUR GROUP BY azione ORDER BY n DESC LIMIT 15")->fetchAll();
+        $R['arc_ultima_ora'] = $pdo->query("SELECT COUNT(*) FROM arc_posizioni WHERE id > (SELECT MAX(id) - 100000 FROM arc_posizioni)")->fetchColumn(); } catch (Throwable $e) { $R['errDiag'] = $e->getMessage(); }
+    $t = microtime(true); $x = 0; for ($i = 0; $i < 2000000; $i++) $x += $i % 7; $R['bench_ms'] = round((microtime(true) - $t) * 1000);   // prova di velocità della CPU (2 milioni di operazioni)
+    $t = microtime(true); $j = json_encode(array_fill(0, 20000, ['a' => 'testo di prova', 'b' => 123.45, 'c' => null])); $R['json_ms'] = round((microtime(true) - $t) * 1000);
+    $t = microtime(true); $pdo->query('SELECT COUNT(*) FROM arc_posizioni')->fetchColumn(); $R['sql_count_ms'] = round((microtime(true) - $t) * 1000);
+    try { $R['cpu'] = @file_get_contents('/proc/loadavg') ?: null; $R['nproc'] = (int)@shell_exec('nproc 2>/dev/null') ?: null; } catch (Throwable $e) {}
+    esci(['ok' => true] + $R);
 case 'ia_diagnosi':
     // v279: diagnosi dell'IA senza segreti: ultime chiamate con l'errore, modelli impostati e modelli che la chiave può usare (elenco gratuito /v1/models)
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();

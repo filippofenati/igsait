@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v283 — 09/12/2026 — Elenchi prezzi sui contratti e prestazioni
+
+- **Elenco prezzi nella scheda dell'accordo quadro e dell'attuativo** (nuovo riquadro «Elenco prezzi»).
+  - «📄 Importa da un file Excel»: il programma riconosce da solo codice, descrizione, unità di misura e prezzo, anche in Excel non ordinati come quelli di ASPI. Riconosce i capitoli con le sottovoci, le descrizioni su più righe e i prezzi scritti «€ 7,21».
+  - Prima mostra l'anteprima (voci riconosciute, esempi, voci senza unità di misura), poi crea o aggiorna il listino del contratto e lo collega.
+  - Le voci con un codice già esistente tengono la loro descrizione: cambia solo il prezzo del listino.
+  - Prova sull'elenco MOR 2021–2024 dell'App. 026: 1.392 voci riconosciute.
+  - L'elenco mostra anche i file della cartella 150 che dal nome sembrano elenchi prezzi (40 per l'App. 026). L'agente 1.7.1 li legge per primi e per intero (fino a 200 pagine); quando sono letti si importano con «Anteprima e importa».
+- **Agente 1.7.1**: lettura degli Excel corretta (celle vuote e testi su più righe) ed elenchi prezzi letti per intero.
+- **Prestazioni.**
+  - I dati delle anagrafiche Strade (cantieri, contratti, committenti, 15 MB) non si riscaricano più a ogni apertura di pagina se non sono cambiati: il server risponde «invariato» in pochi millisecondi. Quando servono, arrivano senza i valori vuoti ripetuti (da 15 a 6,6 MB).
+  - Calcolo delle cartelle da leggere da 1,8 s a 0,04 s.
+  - aggiorna.php: azione `prestazioni` (carico, query in corso, tabelle più grandi, prova della CPU).
+
 ## v282 — 09/12/2026 — «Prova il collegamento» usa l'ID del workspace scritto nel campo
 
 - La prova usa l'ID del workspace scritto nel campo anche prima di salvarlo. Se funziona, ricorda di premere «Salva».

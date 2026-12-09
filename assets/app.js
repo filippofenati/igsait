@@ -4538,7 +4538,11 @@ async function apriStrade(){
 /* ================= Divisione Strade e autostrade: committenti, fornitori, accordi quadro / attuativi / ODL, cantieri ================= */
 const STR_TIPI={aq:"Accordo quadro",att:"Attuativo",odl:"ODL"},STR_SIGLE={aq:"AQ",att:"ATT",odl:"ODL"},STR_ORD=["aq","att","odl"];
 async function strCarica(){
-  S.st=await api("str_dati");
+  // v283: se i dati non sono cambiati il server risponde «invariato» e si tengono quelli già caricati; i valori vuoti tolti dal server si rimettono dai valori di base
+  const d=await api("str_dati",undefined,S.st&&S.st.firma?"&firma="+encodeURIComponent(S.st.firma):"");
+  if(d.invariato&&S.st)return S.st;
+  const base=(L,def)=>{if(def&&Object.keys(def).length)for(let i=0;i<L.length;i++){const x=L[i];for(const k in def)if(!(k in x))x[k]=def[k]&&typeof def[k]==="object"?JSON.parse(JSON.stringify(def[k])):def[k]}};
+  base(d.cantieri||[],d.defCantieri);base(d.contratti||[],d.defContratti);S.st=d;
   S.stComm=new Map(S.st.committenti.map(c=>[c.id,c]));S.st.contratti.forEach(n=>n.key=`${n.tipo}:${n.id}`);S.stNodi=new Map(S.st.contratti.map(n=>[n.key,n]));
   return S.st;
 }
@@ -4726,11 +4730,11 @@ function renderStrNodoEd(){
     ${E.id&&imp?`<div class="wide stsum"><span>Importo <b>${strEur(E.importo)||"—"}</b></span><span>Cantieri (${E.nCantieri}) <b>${strEur(E.stimato)||"—"}</b></span>${E.importo!=null?`<span>Residuo <b class="${E.importo-E.stimato<0?"neg":""}">${strEur(E.importo-E.stimato)}</b></span>`:""}</div>`:""}
     ${cant.length?`<div class="wide"><b style="font-size:13px">Cantieri collegati</b><div class="flchk">${cant.map(k=>`<a href="#strcantieri" data-kgo="${k.id}">${esc(k.codice)} · ${esc(k.descrizione)}</a>`).join("")}</div></div>`:""}
     ${E.id?`<div class="wide" id="stAll"></div>`:`<p class="note wide">Salva per caricare i documenti (contratto, verbali, ODL in PDF…).</p>`}
-    ${E.id&&E.tipo!=="odl"?`<div class="wide" id="stApp"></div><div class="wide" id="stFlu"></div><div class="wide" id="stTxt"></div><div class="wide" id="stRis"></div><div class="wide" id="stArc"></div>`:""}
+    ${E.id&&E.tipo!=="odl"?`<div class="wide" id="stApp"></div><div class="wide" id="stFlu"></div><div class="wide" id="stEp"></div><div class="wide" id="stTxt"></div><div class="wide" id="stRis"></div><div class="wide" id="stArc"></div>`:""}
     <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="ndDel">Elimina</button>`:""}${E.id&&strM("cantieri")?`<button class="btn" type="button" data-ndcant="${E.tipo}:${E.id}">+ Crea cantiere</button>`:""}<button class="btn back" type="button" data-stback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
    </form></div>`;
   if(E.id)strAllegati("str_"+E.tipo,E.id);
-  if(E.id&&E.tipo!=="odl"){aplScheda(E.tipo,E.id);fluScheda(E.tipo,E.id);txtScheda(E.tipo,E.id);if(perm("str_riserve")!=="N")risScheda(E.tipo,E.id);arcScheda(E.tipo,E.id)}   // v264: dati del contratto d'appalto, SOA e CPV; v263: sezioni nella cartella 150_Cantieri
+  if(E.id&&E.tipo!=="odl"){aplScheda(E.tipo,E.id);fluScheda(E.tipo,E.id);epScheda(E.tipo,E.id);txtScheda(E.tipo,E.id);if(perm("str_riserve")!=="N")risScheda(E.tipo,E.id);arcScheda(E.tipo,E.id)}   // v264: dati del contratto d'appalto, SOA e CPV; v263: sezioni nella cartella 150_Cantieri
 }
 /* nuovo cantiere dall'accordo quadro, dall'attuativo o dall'ODL: si riportano anche i livelli superiori */
 function strNuovoCantDa(n){if(!n)return;const E={k:"cant",id:0,attivo:1,committenteId:n.committenteId,areaId:S.st.areaUtente||0,descrizione:n.tipo==="odl"?n.descrizione:"",codiceCommittente:""};
@@ -12486,3 +12490,30 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
   if(!L.length){toast("Nessun allegato");return}if(L.length===1){window.open(urlAll(L[0].id),"_blank","noopener");return}
   let dl=$("allVediDlg");if(!dl){dl=document.createElement("dialog");dl.id="allVediDlg";dl.className="evdlg";dl.style.maxWidth="720px";document.body.appendChild(dl);dl.addEventListener("click",ev=>{if(ev.target===dl||ev.target.closest("[data-avchiudi]"))dl.close()})}
   dl.innerHTML=`<div class="rowflex"><h3 style="margin:0">Allegati (${L.length})</h3><button class="btn small" type="button" data-avchiudi="1">Chiudi</button></div>${listaAllegati(L,false,false)}`;dl.showModal()},true);
+
+/* v283: elenco prezzi del contratto: listino collegato, elenchi trovati nella cartella 150 (letti dall'agente), importazione da Excel con anteprima */
+async function epScheda(tipo,id){const box=$("stEp");if(!box)return;let r;try{r=await api("ep_contratto",undefined,`&tipo=${tipo}&id=${id}`)}catch(err){box.innerHTML="";return}if(!$("stEp"))return;const M=strM("contratti");
+  box.innerHTML=`<details style="border:1px solid #d6e3cf;border-radius:6px;padding:6px 10px;background:#fbfdf9" ${S.epAperto?"open":""}><summary style="cursor:pointer"><b>Elenco prezzi</b> <span class="note">${r.listino?`listino ${esc(r.listino.codice)} · ${r.listino.voci} voci`:r.eredita?`usa quello dell'accordo quadro (${esc(r.eredita)})`:"nessun listino collegato"} · ${r.file.length} file nella cartella 150</span></summary>
+   <details class="iainfo" style="margin:6px 0;background:#f3f8fa;border:1px solid #cfe0e6;border-radius:6px;padding:4px 10px;font-size:13px"><summary style="cursor:pointer;color:#0f4c5c"><b>ⓘ Come funziona</b></summary>
+    <p>L'elenco prezzi diventa il listino del contratto (codice, descrizione, unità di misura, prezzo per ogni voce), usato dalla contabilità; gli attuativi senza listino proprio usano quello dell'accordo quadro. Il ribasso d'asta resta sul listino.</p>
+    <p>Due modi: <b>dal file Excel</b> (anche non ordinato: il programma riconosce da solo codice, descrizione, unità di misura e prezzo, compresi i capitoli con le sottovoci), oppure <b>dai file della cartella 150</b> che dal nome sembrano elenchi prezzi: l'agente della control room li legge per primi (anche i PDF; le scansioni con l'OCR). Prima si vede l'anteprima, poi si importa. Le voci con un codice già esistente tengono la loro descrizione: cambia solo il prezzo nel listino. Nessuna intelligenza artificiale.</p></details>
+   ${r.listino?`<p>Listino collegato: <b>${esc(r.listino.codice)}</b> ${esc(r.listino.nome)} · ${r.listino.voci} voci · ribasso ${r.listino.ribasso.toLocaleString("it-IT")} % <span class="note">(si apre in Contabilità → Elenchi prezzi)</span></p>`:""}
+   ${r.file.length?`<table class="list"><thead><tr><th>File nella cartella 150</th><th>Lettura</th><th></th></tr></thead><tbody>${r.file.map(f=>`<tr><td class="note" style="word-break:break-word">${esc(f.file)} <button class="btn small" type="button" data-arcpc2="${esc(f.file)}">Copia percorso</button></td>
+     <td class="note">${f.stato?(f.voci?`<b>${f.voci}</b> voci riconosciute`:"letto: nessuna voce riconosciuta"):"da leggere (l'agente lo legge per primo)"}</td><td>${M&&f.voci?`<button class="btn small primary" type="button" data-epf="${f.fileId}" data-epn="${esc(f.nome)}">Anteprima e importa</button>`:""}</td></tr>`).join("")}</tbody></table>`:`<p class="note">Nessun file con «elenco prezzi», «EP», «listino» o «prezzi» nel nome nella cartella del contratto.</p>`}
+   ${M?`<label class="btn small" style="cursor:pointer;margin-top:6px">📄 Importa da un file Excel<input type="file" id="epX" accept=".xlsx,.xls,.xlsm,.csv" hidden></label>`:""}</details>`;
+  box.querySelector("details").ontoggle=e=>{if(e.target===box.querySelector("details"))S.epAperto=e.target.open};
+  const anteprima=async(fonte,nome)=>{let a;try{a=await api("ep_anteprima",fonte)}catch(err){toast(err.message,8000);return}
+    if(!a.voci){toast("Nessuna voce riconosciuta: servono righe con codice, descrizione e prezzo.",8000);return}
+    const L=r.listino,d=fluDlg(`<form method="dialog" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0">Anteprima: ${esc(nome)}</h3>
+      <p><b>${a.voci}</b> voci riconosciute su ${a.lette} righe lette${a.capitoli?`, ${a.capitoli} capitoli usati come titolo delle sottovoci`:""}${a.senzaUm?`; <span class="neg">${a.senzaUm} senza unità di misura</span>`:""}. Controllate gli esempi: prime voci e ultime.</p>
+      <div style="max-height:40vh;overflow:auto"><table class="list"><thead><tr><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="num">Prezzo</th></tr></thead><tbody>${a.esempi.map(v=>`<tr><td>${esc(v.codice)}</td><td class="note">${esc(v.descrizione.length>180?v.descrizione.slice(0,180)+"…":v.descrizione)}</td><td>${esc(v.um)}</td><td class="num">${v.prezzo.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:4})}</td></tr>`).join("")}</tbody></table></div>
+      <div class="frm"><label>Codice del listino<input id="epC" value="${esc(L?L.codice:r.codiceProposto)}"></label><label class="wide">Nome<input id="epN" value="${esc(L?L.nome:r.nomeProposto)}"></label><label>Ribasso d'asta (%)<input id="epR" value="${L?esc(String(L.ribasso).replace(".",",")):""}" placeholder="0"></label></div>
+      ${L?`<p class="note">Il listino collegato ${esc(L.codice)} si aggiorna: i prezzi delle voci di questo file si sostituiscono, le altre voci restano.</p>`:""}
+      <div class="actions"><button class="btn" value="no">Annulla</button><button class="btn primary" type="button" id="epOk">Importa ${a.voci} voci</button></div></form>`);
+    $("epOk").onclick=async()=>{$("epOk").disabled=true;try{const x=await api("ep_importa",{...fonte,tipo,contrattoId:id,codice:$("epC").value,nome:$("epN").value,ribasso:$("epR").value||0,origine:nome});d.close();
+      toast(`Listino importato: ${x.prezzi} prezzi, ${x.voci_nuove} voci nuove, ${x.voci_aggiornate} già esistenti.`,9000);S.epAperto=true;S.st=null;epScheda(tipo,id)}catch(err){toast(err.message,9000);$("epOk").disabled=false}}};
+  box.onclick=async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.arcpc2){arcCopia((((S.arc&&S.arc.d)||{}).radice?S.arc.d.radice+"\\":"")+b.dataset.arcpc2);return}
+    if(b.dataset.epf)anteprima({fileId:+b.dataset.epf},b.dataset.epn)};
+  const fx=$("epX");if(fx)fx.onchange=async()=>{const f=fx.files[0];fx.value="";if(!f)return;if(typeof XLSX==="undefined"){toast("Libreria Excel non ancora caricata: riprova tra un attimo.");return}
+    let righe=[];try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});wb.SheetNames.forEach(n=>{righe=righe.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""}))})}catch(err){toast("File non leggibile: "+err.message,7000);return}
+    anteprima({righe:righe.slice(0,30000).map(r=>r.map(c=>typeof c==="string"?c.slice(0,2000):c))},f.name)}}

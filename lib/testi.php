@@ -48,15 +48,14 @@ function txt_tabelle(PDO $pdo, string $T): void
 /** Contratto di una cartella (la cartella collegata più vicina risalendo) e se la cartella è in una sezione da leggere. */
 function txt_contratto_cartella(int $cid): ?array
 {
-    static $M = []; if (array_key_exists($cid, $M)) return $M[$cid]; $A = arc_albero(); $c = $cid; $n = 0;
-    while ($c && isset($A[$c]) && $n++ < 40) { [$p, , $aq, $att] = $A[$c]; if ($aq) return $M[$cid] = ['aq', (int)$aq]; if ($att) return $M[$cid] = ['att', (int)$att]; $c = (int)$p; }
-    return $M[$cid] = null;
+    static $M = []; if (array_key_exists($cid, $M)) return $M[$cid]; $A = arc_albero(); if (!$cid || !isset($A[$cid])) return $M[$cid] = null;
+    [$p, , $aq, $att] = $A[$cid]; if ($aq) return $M[$cid] = ['aq', (int)$aq]; if ($att) return $M[$cid] = ['att', (int)$att];
+    return $M[$cid] = $p ? txt_contratto_cartella((int)$p) : null;   // v283: memoria anche delle cartelle intermedie (prima si risaliva l'albero per ogni cartella)
 }
 function txt_cartella_da_leggere(int $cid): bool
 {
-    static $M = []; if (isset($M[$cid])) return $M[$cid];
-    $S = array_filter(array_map('trim', explode(',', impostazione('txt_sezioni', TXT_SEZIONI)))); $s = arc_sez($cid); if ($s === '') return $M[$cid] = false;
-    if (in_array($s, $S, true)) return $M[$cid] = true;
+    static $M = [], $S = null; if (isset($M[$cid])) return $M[$cid]; $S ??= array_filter(array_map('trim', explode(',', impostazione('txt_sezioni', TXT_SEZIONI))));
+    $s = arc_sez($cid); if ($s === '') return $M[$cid] = false; if (in_array($s, $S, true)) return $M[$cid] = true;
     if ($s === 'I') { $A = arc_albero(); $c = $cid; $n = 0; while ($c && isset($A[$c]) && $n++ < 40) { if (preg_match('/^I_/', $A[$c][1])) return $M[$cid] = (bool)preg_match('/verbal/i', $A[$c][1]); $c = (int)$A[$c][0]; } }
     return $M[$cid] = false;
 }
@@ -71,12 +70,14 @@ function txt_ordine(int $max = 120): array
 {
     if (!txt_attivo() || impostazione('txt_attivo', '1') !== '1') return ['file' => []];
     $C = txt_cartelle(); if (!$C) return ['file' => []];
-    $pdo = db(); $out = [];
+    $pdo = db(); $out = []; $P = $pdo->prepare('SELECT cartella_id, nome FROM arc_posizioni WHERE id = ?');
+    foreach (function_exists('ep_da_leggere') ? ep_da_leggere(min(40, $max)) : [] as [$fid, $pid]) { $P->execute([$pid]); $p = $P->fetch(); if ($p) $out[] = ['id' => $fid, 'percorso' => ltrim(arc_percorso((int)$p['cartella_id']) . '\\' . $p['nome'], '\\'), 'maxPagine' => 200, 'maxCaratteri' => 1500000]; }   // v283: prima gli elenchi prezzi, per intero
+    if (count($out) >= $max) return ['file' => $out, 'ocr' => impostazione('txt_ocr', '1') === '1', 'maxPagine' => 20, 'maxCaratteri' => 400000];
     $st = $pdo->query('SELECT p.file_id, MIN(p.id) pid FROM arc_posizioni p JOIN arc_file f ON f.id = p.file_id LEFT JOIN arc_testi t ON t.file_id = p.file_id
         WHERE t.file_id IS NULL AND f.dimensione BETWEEN 1 AND 60000000 AND p.cartella_id IN (' . implode(',', $C) . ") AND p.nome REGEXP '\\\\.(pdf|p7m|docx|xlsx|xlsm|txt|doc|xls)$'
-        GROUP BY p.file_id ORDER BY MAX(p.modificato) DESC LIMIT " . (int)$max);
-    $P = $pdo->prepare('SELECT cartella_id, nome FROM arc_posizioni WHERE id = ?');
-    foreach ($st as $r) { $P->execute([$r['pid']]); $p = $P->fetch(); if (!$p) continue; $out[] = ['id' => (int)$r['file_id'], 'percorso' => ltrim(arc_percorso((int)$p['cartella_id']) . '\\' . $p['nome'], '\\')]; }
+        GROUP BY p.file_id ORDER BY MAX(p.modificato) DESC LIMIT " . (int)($max - count($out)));
+    $gia = array_flip(array_column($out, 'id'));
+    foreach ($st as $r) { if (isset($gia[(int)$r['file_id']])) continue; $P->execute([$r['pid']]); $p = $P->fetch(); if (!$p) continue; $out[] = ['id' => (int)$r['file_id'], 'percorso' => ltrim(arc_percorso((int)$p['cartella_id']) . '\\' . $p['nome'], '\\')]; }
     return ['file' => $out, 'ocr' => impostazione('txt_ocr', '1') === '1', 'maxPagine' => 20, 'maxCaratteri' => 400000];
 }
 function txt_da_leggere(): int
@@ -95,7 +96,7 @@ function txt_lotto(array $in): array
     foreach ((array)($in['file'] ?? []) as $f) {
         $id = (int)($f['id'] ?? 0); if (!$id || !$pdo->query("SELECT 1 FROM arc_file WHERE id = $id")->fetchColumn()) continue;
         $s = (string)($f['stato'] ?? 'errore'); if (!isset(TXT_STATI[$s])) $s = 'errore';
-        $t = mb_substr((string)($f['testo'] ?? ''), 0, 400000); $t = trim(str_replace("\r", '', $t));
+        $t = mb_substr((string)($f['testo'] ?? ''), 0, 1500000); $t = trim(str_replace("\r", '', $t));
         if (in_array($s, ['letto', 'ocr'], true) && mb_strlen($t) < 30) $s = 'vuoto';
         $ins->execute([$id, $s, mb_substr((string)($f['metodo'] ?? ''), 0, 8), isset($f['pagine']) ? min(32000, (int)$f['pagine']) : null, mb_strlen($t), $t !== '' ? gzcompress($t, 6) : null, mb_substr((string)($f['errore'] ?? ''), 0, 300)]);
         $n++; if ($t !== '' && in_array($s, ['letto', 'ocr'], true)) $prop += txt_estrai_file($id, $t);

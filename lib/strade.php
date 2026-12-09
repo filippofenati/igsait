@@ -113,13 +113,15 @@ function str_importa_listino(int $az, array $d, string $chi): array
         $ds = trim((string)($r[1] ?? '')); $um = mb_substr(strtoupper(trim((string)($r[2] ?? ''))), 0, 12);
         $pz = $r[3] ?? null; $pz = is_numeric($pz) ? (float)$pz : (is_string($pz) && $pz !== '' ? (float)str_replace(['.', ',', "'"], ['', '.', ''], $pz) : null);
         $sv->execute([$az, $vc]); $vid = (int)$sv->fetchColumn();
-        if ($vid) { [$b, $e] = $ds !== '' ? art_descrizioni($ds) : ['', null]; $uv->execute([$b, $b, $ds, $e, $um, mb_substr($um, 0, 10), $ora, $chi, $vid]); $n['voci_aggiornate']++; }
+        if ($vid && !empty($d['mantieniDescrizioni'])) $n['voci_aggiornate']++;   // v283: elenco di un contratto: la voce esistente tiene descrizione e unità, cambia solo il prezzo del listino
+        elseif ($vid) { [$b, $e] = $ds !== '' ? art_descrizioni($ds) : ['', null]; $uv->execute([$b, $b, $ds, $e, $um, mb_substr($um, 0, 10), $ora, $chi, $vid]); $n['voci_aggiornate']++; }
         else { $vid = art_voce_crea($az, $vc, $ds !== '' ? $ds : $vc, $um, $chi); $n['voci_nuove']++; }
         if ($pz !== null) { $ir->execute([$lid, round($pz, 4), $vid]); $n['prezzi']++; }
     }
     foreach ((array)($d['collega'] ?? []) as $c) {
         $tp = (string)($c['tipo'] ?? ''); if (!isset(STR_TABELLE[$tp])) continue;
-        $st = $pdo->prepare('UPDATE ' . STR_TABELLE[$tp] . ' SET listino_id = ? WHERE azienda_id = ? AND codice = ?'); $st->execute([$lid, $az, (string)$c['codice']]);
+        if (!empty($c['id'])) { $st = $pdo->prepare('UPDATE ' . STR_TABELLE[$tp] . ' SET listino_id = ? WHERE azienda_id = ? AND id = ?'); $st->execute([$lid, $az, (int)$c['id']]); }   // v283: per id
+        else { $st = $pdo->prepare('UPDATE ' . STR_TABELLE[$tp] . ' SET listino_id = ? WHERE azienda_id = ? AND codice = ?'); $st->execute([$lid, $az, (string)$c['codice']]); }
         $n['collegati'] += $st->rowCount();
     }
     $pdo->commit();

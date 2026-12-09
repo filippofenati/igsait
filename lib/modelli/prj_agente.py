@@ -24,7 +24,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.7.0'
+VERSIONE = '1.7.1'
 LOTTO = 1500
 
 
@@ -587,7 +587,7 @@ def testo_xlsx(b, max_car):
         out.append('=== foglio %s ===' % n.rsplit('/', 1)[-1][5:-4])
         for riga in re.findall(r'<row[^>]*>(.*?)</row>', x, re.S):
             celle = []
-            for attr, corpo in re.findall(r'<c([^>]*)>(.*?)</c>', riga, re.S):
+            for attr, corpo in re.findall(r'<c\b([^>]*?)(?:/>|>(.*?)</c>)', riga, re.S):  # 1.7.1: anche le celle vuote <c .../>
                 v = re.search(r'<v>(.*?)</v>', corpo, re.S)
                 if 't="s"' in attr and v:
                     try:
@@ -599,7 +599,7 @@ def testo_xlsx(b, max_car):
                 elif v:
                     celle.append(html.unescape(v.group(1)))
             if any(c.strip() for c in celle):
-                r = '\t'.join(celle)
+                r = '\t'.join(re.sub(r'\s+', ' ', c) for c in celle)  # 1.7.1: a capo e tabulazioni dentro una cella non spezzano la riga
                 out.append(r); tot += len(r)
             if tot > max_car:
                 return '\n'.join(out)
@@ -697,7 +697,7 @@ def testi(o, minuti):
                     break
                 p = os.path.join(radice, *x['percorso'].split('\\'))
                 try:
-                    v = leggi_testo(p, x['percorso'].rsplit('\\', 1)[-1], r)
+                    v = leggi_testo(p, x['percorso'].rsplit('\\', 1)[-1], dict(r, **{k: x[k] for k in ('maxPagine', 'maxCaratteri') if k in x}))  # 1.7.1: elenchi prezzi letti per intero
                 except Exception as e:
                     v = {'stato': 'errore', 'errore': str(e)[:280]}
                     err += 1
