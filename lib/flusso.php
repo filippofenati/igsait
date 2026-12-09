@@ -181,7 +181,7 @@ function flu_promemoria(bool $forza = false): array
         $testo = ($s['tipo'] === 'aq' ? 'AQ ' : 'Att. ') . $s['codice'] . ': ' . $s['passoNome'] . ($s['numero'] ? ' (n. ' . $s['numero'] . ')' : '') . ($s['mancano'] < 0 ? ' scaduto il ' : ' scade il ') . date('d/m/Y', strtotime($s['scadenza']));
         if ($U) pec_notifica($U, (int)$az, '#strscadctr', $testo); $n++;
     }
-    $r = 0; if (function_exists('ris_promemoria')) foreach (db()->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) $r += ris_promemoria((int)$az, $ins);   // v274: termini delle riserve
+    $r = 0; if (function_exists('ris_promemoria')) foreach (db()->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) { $r += ris_promemoria((int)$az, $ins); if (function_exists('qua_promemoria')) $r += qua_promemoria((int)$az, $ins); }   // v274: termini delle riserve; v276: scadenze dell'attestazione SOA
     return ['promemoria' => $n, 'riserve' => $r];
 }
 
@@ -271,6 +271,8 @@ function ctr_note(int $az): array
         $N['scadenze'] = ['modelli' => $n("SELECT COUNT(*) FROM flu_modelli WHERE azienda_id = $az AND approvato_il IS NULL"), 'destinatari' => !empty($cfg['contratti']) && !empty($cfg['amministrazione']),
             'senzaEventi' => $n("SELECT (SELECT COUNT(*) FROM str_accordi_quadro a WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND NOT EXISTS (SELECT 1 FROM flu_eventi e WHERE e.aq_id = a.id)) + (SELECT COUNT(*) FROM str_attuativi a WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND NOT EXISTS (SELECT 1 FROM flu_eventi e WHERE e.att_id = a.id))"),
             'scaduti' => count(array_filter($S, fn($s) => $s['mancano'] < 0)), 'daPreparare' => count(array_filter($S, fn($s) => (bool)array_filter($s['livelli'], fn($l) => $l['livello'] > 1 && $l['dovuto'] && !$l['fatto'])))]; }
+    if (function_exists('qua_attivo') && qua_attivo()) { $Cq = qua_cel($az); $N['soa'] = ['attestazione' => (bool)qua_attestazioni($az), 'scadenze' => count(array_filter(qua_scadenze($az), fn($x) => $x['dovuto'])),
+        'celSenzaRighe' => count(array_filter($Cq['cel'], fn($c) => !$c['righe'])), 'conclusiSenzaCel' => count($Cq['senzaCel'])]; }
     if (function_exists('ris_attivo') && ris_attivo()) { $S = ris_scadenze($az); $E = ris_elenco($az);
         $N['riserve'] = ['aperte' => count(array_filter($E['riserve'], fn($r) => $r['aperta'])), 'bozze' => count(array_filter($E['riserve'], fn($r) => $r['stato'] === 'bozza')),
             'termini' => count(array_filter($S, fn($x) => $x['mancano'] <= 7)), 'bonario' => count(array_filter($E['contratti'], fn($c) => $c['bonario']['raggiunta']))]; }

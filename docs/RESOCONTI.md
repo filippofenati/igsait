@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v276 — 09/12/2026 — Qualificazione SOA e CEL (fase 5, passi 1–3)
+
+- **Pagina «Qualificazione SOA e CEL»** (menu Lavori).
+  - **Attestazione**: caricata la n. 58776/17/00 del 27/03/2025 (La Soatech) dai PDF di Filippo. Categorie OG 1 II, OG 3 V, OG 8 IV, OG 9 II, OG 13 III-bis, OS 12-A VI, OS 24 III-bis, OS 34 II. Scadenza triennale 30/06/2027, quinquennale 30/06/2029, certificazione SICI fino al 21/06/2027. La 56443AL/17/00 resta come storico. Il riquadro «Documenti» serve per allegare i PDF.
+  - **Promemoria** all'ufficio contratti 90 giorni prima della verifica triennale, del rinnovo e della certificazione. I giorni si cambiano; vanno verificati sul testo vigente.
+  - **CEL**: il CEL si registra come evento del contratto. Qui si scrivono le sue righe: categoria, classifica, importo eseguito, quota nostra (raggruppamento o consorziata esecutrice), periodo.
+  - **Conclusi senza CEL**: i contratti conclusi o scaduti senza CEL registrato, da recuperare.
+  - **Per anno e categoria**: «certificato» dai CEL e «contabilizzato» dai SAL. Il contabilizzato è ripartito tra le categorie del contratto in proporzione agli importi del bando, come deciso; senza importi va tutto alla prevalente. C'è l'Excel e il dettaglio per ogni importo.
+- **Consorzio Stabile 3 Emme** aggiunto tra le società del gruppo nei dati ANAC: IGSA ne fa parte come consorziata esecutrice.
+- **Categorie delle riserve** modificabili dall'amministratore (Riserve dei contratti → Giorni e soglie).
+
 ## v275 — 09/12/2026 — Società del gruppo nei dati ANAC
 
 - Un appalto aggiudicato a una società del gruppo (IGSA, GSA - Gestione Servizi Ambientali, Intergeos), anche come mandante, ora conta come nostro. Prima veniva segnalato «da verificare» come probabile subappalto. Nella riga si vede quale società del gruppo è aggiudicataria e con che ruolo.

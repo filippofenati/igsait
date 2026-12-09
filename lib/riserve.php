@@ -188,3 +188,14 @@ function ris_promemoria(int $az, PDOStatement $ins): int
         if ($U) pec_notifica($U, $az, '#strriserve', ($s['tipo'] === 'aq' ? 'AQ ' : 'Att. ') . $s['codice'] . ', riserva n. ' . $s['numero'] . ': ' . $s['testo'] . ($s['mancano'] < 0 ? ' (scaduto il ' : ' (entro il ') . date('d/m/Y', strtotime($s['scadenza'])) . ')'); $n++; }
     return $n;
 }
+/** v276: categorie delle riserve modificabili dall'amministratore (nuove, nome, attiva). Il codice di una categoria usata non cambia. */
+function ris_categorie_salva(array $L, string $chi): void
+{
+    $pdo = db(); $ord = 0;
+    foreach ($L as $c) { $nome = mb_substr(trim((string)($c['nome'] ?? '')), 0, 120); $cod = (string)($c['codice'] ?? ''); $att = !empty($c['attiva']) ? 1 : 0; $ord += 10; if ($nome === '') continue;
+        if ($cod === '') { $cod = substr(trim(preg_replace('/[^a-z0-9]+/', '_', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $nome) ?: 'categoria')), '_'), 0, 16) ?: 'categoria'; $b = $cod; $i = 2;
+            while ($pdo->query('SELECT 1 FROM ris_categorie WHERE codice = ' . $pdo->quote($cod))->fetchColumn()) $cod = substr($b, 0, 14) . $i++;
+            $pdo->prepare('INSERT INTO ris_categorie (codice, nome, ordine, attiva) VALUES (?, ?, ?, ?)')->execute([$cod, $nome, $ord, $att]); }
+        else $pdo->prepare('UPDATE ris_categorie SET nome = ?, ordine = ?, attiva = ? WHERE codice = ?')->execute([$nome, $ord, $att, $cod]); }
+    registra('ris_categorie', "$chi: " . implode(', ', array_map(fn($c) => (string)($c['nome'] ?? ''), $L)));
+}

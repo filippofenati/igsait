@@ -86,7 +86,7 @@ function anac_cpv(?string $c): ?string
 }
 /** Proposte per ogni contratto: categorie e CPV di ANAC confrontati con le righe del contratto (o, per l'attuativo, con quelle che eredita). */
 /** v275: società del gruppo (codice fiscale e nome), per riconoscere gli appalti aggiudicati a noi. Modificabili dall'amministratore nella pagina Dati ANAC. */
-const ANAC_GRUPPO_BASE = [['02760110391', 'IGSA S.R.L.'], ['02198630390', 'GSA - Gestione Servizi Ambientali S.R.L.'], ['00553830399', 'Intergeos S.R.L.']];
+const ANAC_GRUPPO_BASE = [['02760110391', 'IGSA S.R.L.'], ['02198630390', 'GSA - Gestione Servizi Ambientali S.R.L.'], ['00553830399', 'Intergeos S.R.L.'], ['06934780963', 'Consorzio Stabile 3 Emme (consorzio di cui IGSA fa parte: consorziata esecutrice)']];
 function anac_gruppo(): array { $g = json_decode(impostazione('anac_gruppo', ''), true); return is_array($g) ? $g : ANAC_GRUPPO_BASE; }
 function anac_del_gruppo(array $r): bool
 {

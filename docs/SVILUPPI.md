@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v276 — 09/12/2026 — Qualificazione SOA (fase 5)
+
+- lib/qualifica.php (schema 174, `qua_tabelle` dopo ris_tabelle): `soa_attestazioni` (unique azienda+numero), `soa_att_categorie` (PK attestazione+soa, FK soa_categorie/soa_classifiche), `cel_righe` (FK flu_eventi CASCADE, quota CHECK 0–100). Corrente = ultima per rilascio. `qua_scadenze` (parametri `qua_parametri`: verifica_anticipo, rinnovo_anticipo), `qua_promemoria` da `flu_promemoria` (flu_invii passo 'soa'). `qua_cel` (CEL = flu_eventi 'cel'; senzaCel: AQ senza attuativi e attuativi conclusi/scaduti senza CEL proprio o collegato). `qua_riepilogo`: cert per anno di fine; cont dai SAL con importo, ripartito per contratto_qualifiche.importo (attuativo eredita dall'AQ), altrimenti alla prevalente.
+- API: GET qua_dati; POST qua_attestazione_salva, qua_cel_riga_salva, qua_cel_riga_elimina, qua_parametri_salva (admin), ris_categorie_salva (admin). Allegati `soa_att` (STR_ALLEGATI). aggiorna.php: `soa_carica`.
+- `ANAC_GRUPPO_BASE` + Consorzio Stabile 3 Emme (06934780963). `ctr_note` con `soa`.
+- JS: `quaApri/quaRender/quaAttDlg/quaRigaDlg` (#strsoa); categorie riserve nel tab parametri.
+- Dati: attestazioni 56443AL/17/00 e 58776/17/00 caricate con `soa_carica`.
+
 ### v275 — 09/12/2026 — Società del gruppo (ANAC)
 
 - lib/anac.php: `ANAC_GRUPPO_BASE`, `anac_gruppo()` (impostazione `anac_gruppo`, JSON [cf, nome]), `anac_del_gruppo()` (codice fiscale o nome con «IGSA»), `anac_gruppo_salva()`; `anac_dati` restituisce `gruppoSocieta` e per contratto `gruppo` (denominazione e ruolo). API POST `anac_gruppo_salva` (admin).

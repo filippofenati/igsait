@@ -423,6 +423,12 @@ case 'anac_carica':
     // v268: righe dei nostri CIG estratte dai file pubblici di ANAC (stesso caricamento della pagina Dati ANAC dei contratti)
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     try { esci(['ok' => true] + anac_carica((string)($in['tipo'] ?? ''), (string)($in['nome'] ?? ''), (array)($in['righe'] ?? []), (int)($in['lette'] ?? 0), (string)($in['chi'] ?? 'aggiornamento'))); } catch (Throwable $e) { agg_errore($e->getMessage()); }
+case 'soa_carica':
+    // v276: attestazioni SOA lette dai PDF inviati da Filippo (stessa funzione della pagina Qualificazione SOA)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    try { $ids = []; foreach ((array)($in['attestazioni'] ?? []) as $a) { $x = db()->prepare('SELECT id FROM soa_attestazioni WHERE azienda_id = ? AND numero = ?'); $x->execute([(int)($in['azienda'] ?? 1), (string)($a['numero'] ?? '')]);
+            $ids[] = qua_attestazione_salva((int)($in['azienda'] ?? 1), ['id' => (int)$x->fetchColumn()] + $a, (string)($in['chi'] ?? 'aggiornamento')); }
+        esci(['ok' => true, 'id' => $ids, 'dati' => qua_attestazioni((int)($in['azienda'] ?? 1))]); } catch (Throwable $e) { agg_errore($e->getMessage()); }
 case 'anac_stato':
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     $D = anac_dati((int)($in['azienda'] ?? 1)); $c = []; foreach ($D['contratti'] as $x) { $c['esito'][$x['esito']] = ($c['esito'][$x['esito']] ?? 0) + 1; if ($x['esito'] === 'dati') { $c['soa'][$x['statoSoa']] = ($c['soa'][$x['statoSoa']] ?? 0) + 1; $c['cpv'][$x['statoCpv']] = ($c['cpv'][$x['statoCpv']] ?? 0) + 1; } }
