@@ -14,6 +14,12 @@ const SQ_RUOLI_BASE = [
     ['codice' => 'preposto', 'nome' => 'Preposto', 'tipi' => ['preposto'], 'richiesto' => 1, 'unico' => 1],
     ['codice' => 'primo_soccorso', 'nome' => 'Primo soccorso', 'tipi' => ['primo_soccorso'], 'richiesto' => 1, 'unico' => 0],
     ['codice' => 'antincendio', 'nome' => 'Antincendio', 'tipi' => ['antincendio'], 'richiesto' => 1, 'unico' => 0],
+    ['codice' => 'preposto_segnaletica', 'nome' => 'Preposto segnaletica', 'tipi' => ['segnaletica_di_preposto'], 'richiesto' => 1, 'unico' => 1],   // v286
+];
+/** v286: funzione del mezzo nella squadra: [nome, simbolo]. «attenuatore» chiede il gancio di traino in anagrafica. */
+const SQ_FUNZIONI_MEZZO = [
+    'protezione' => ['Mezzo di protezione', '🛡'], 'attenuatore' => ['Traino dell\'attenuatore d\'urto', '🛡🔗'], 'segnaletica' => ['Integrativo segnaletica', '⚠'],
+    'posa' => ['Posa e rimozione della segnaletica', '🚧'], 'operativo' => ['Operativo (lavorazione)', '🛠'], 'trasporto' => ['Trasporto di persone e materiali', '🚐'],
 ];
 
 /**
@@ -23,7 +29,7 @@ const SQ_RUOLI_BASE = [
 const SQ_CAMPI_MEZZO = [
     'marca_modello' => ['Marca / modello', 't', 150, 'Dati tecnici'], 'cespite' => ['Cespite', 't', 30, 'Dati tecnici'], 'matricola_int' => ['Matricola interna', 't', 30, 'Dati tecnici'],
     'allegato' => ['Allegato (MQ)', 't', 255, 'Dati tecnici'], 'uso' => ['Uso', 't', 120, 'Dati tecnici'], 'accessori' => ['Descrizione / accessori', 'x', 4000, 'Dati tecnici'],
-    'portata' => ['Portata', 't', 60, 'Dati tecnici'], 'posti' => ['Posti', 't', 10, 'Dati tecnici'], 'euro' => ['Classe euro', 't', 10, 'Dati tecnici'], 'anno_imm' => ['Anno di immatricolazione', 'i', null, 'Dati tecnici'],
+    'portata' => ['Portata', 't', 60, 'Dati tecnici'], 'gancio_traino' => ['Gancio di traino (campana)', 'b', null, 'Dati tecnici'], 'massa_rimorchiabile' => ['Massa rimorchiabile (kg, dal libretto)', 'n', null, 'Dati tecnici'], 'posti' => ['Posti', 't', 10, 'Dati tecnici'], 'euro' => ['Classe euro', 't', 10, 'Dati tecnici'], 'anno_imm' => ['Anno di immatricolazione', 'i', null, 'Dati tecnici'],
     'telaio' => ['Telaio', 't', 60, 'Dati tecnici'], 'matricola' => ['Matricola / n° di fabbrica', 't', 60, 'Dati tecnici'], 'immatricolazione' => ['Immatricolazione', 't', 40, 'Dati tecnici'],
     'classe' => ['Classe emissioni', 't', 80, 'Dati tecnici'], 'potenza' => ['Potenza', 't', 80, 'Dati tecnici'], 'retrocamere' => ['Retrocamere', 't', 60, 'Dati tecnici'], 'pmv' => ['PMV', 't', 60, 'Dati tecnici'],
     'uso_manut' => ['Uso e manutenzione', 't', 20, 'Dati tecnici'], 'ce' => ['CE', 't', 20, 'Dati tecnici'],
@@ -100,6 +106,35 @@ function sq_tabelle_crea(PDO $pdo, string $T): void
       CONSTRAINT fk_sqr_dip FOREIGN KEY (dipendente_id) REFERENCES str_dipendenti(id) ON DELETE SET NULL) $T");
 }
 
+/** v286: funzione dei mezzi nella squadra, gancio di traino e massa rimorchiabile in anagrafica, ruolo «preposto segnaletica» anche nei ruoli già personalizzati. */
+function sq_177(PDO $pdo): void
+{
+    if (tabella_esiste('str_prog_risorse') && !colonna_esiste('str_prog_risorse', 'funzione')) $pdo->exec("ALTER TABLE str_prog_risorse ADD funzione VARCHAR(12) NOT NULL DEFAULT '' AFTER dipendente_id");
+    if (tabella_esiste('mezzi') && !colonna_esiste('mezzi', 'gancio_traino')) $pdo->exec('ALTER TABLE mezzi ADD gancio_traino TINYINT(1) NULL AFTER portata, ADD massa_rimorchiabile DECIMAL(10,0) NULL AFTER gancio_traino,
+        ADD CONSTRAINT ck_b_mezzi_gancio_traino CHECK (gancio_traino IN (0, 1))');
+    if (tabella_esiste('str_tipi_lavorazione') && !colonna_esiste('str_tipi_lavorazione', 'urgenza')) $pdo->exec('ALTER TABLE str_tipi_lavorazione ADD urgenza TINYINT NOT NULL DEFAULT 3 AFTER ordine,
+        ADD CONSTRAINT ck_stl_urgenza CHECK (urgenza BETWEEN 1 AND 4)');
+    $nuovo = SQ_RUOLI_BASE[3];
+    foreach ($pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'str\\_prog\\_ruoli\\_%'")->fetchAll() as $x) {
+        $R = json_decode((string)$x['valore'], true); if (!is_array($R) || in_array($nuovo['codice'], array_column($R, 'codice'), true)) continue;
+        $R[] = $nuovo; $pdo->prepare('UPDATE impostazioni SET valore = ? WHERE chiave = ?')->execute([json_encode($R, JSON_UNESCAPED_UNICODE), $x['chiave']]);
+    }
+}
+
+/* v286: urgenza dei rapportini in programmazione: livello del tipo di lavorazione (1 alta … 4 bassa) e fine prevista del cantiere */
+function pg_urg_giorni(int $az): int { $g = impostazione("pg_urg_giorni_$az", ''); return $g === '' ? 7 : max(0, min(90, (int)$g)); }
+function pg_urg_tipi(int $az): array
+{
+    if (!tabella_esiste('str_tipi_lavorazione')) return [];
+    $c = colonna_esiste('str_tipi_lavorazione', 'urgenza') ? 'urgenza' : '3';
+    return array_map(fn($t) => ['id' => (int)$t['id'], 'nome' => $t['nome'], 'urgenza' => (int)$t['u']], db()->query("SELECT id, nome, $c u FROM str_tipi_lavorazione WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll());
+}
+function pg_cantiere_json(array $k): array
+{
+    return ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr((string)$k['descrizione'], 0, 120), 'odl' => $k['odl'] ?? '', 'tipoId' => (int)($k['tl'] ?? 0),
+        'prevInizio' => $k['prev_inizio'] ?? null, 'prevFine' => $k['prev_fine'] ?? null, 'iniziato' => !empty($k['eff_inizio']) ? 1 : 0];
+}
+
 /* ================= anagrafica di mezzi e attrezzature ================= */
 function sq_campi(string $genere): array { return $genere === 'mezzo' ? SQ_CAMPI_MEZZO : SQ_CAMPI_ATTR; }
 /** Valore di un campo dall'input (validato secondo il tipo). */
@@ -108,6 +143,7 @@ function sq_valore(array $def, $v)
     [$lab, $tp, $len] = $def;
     if ($tp === 'd') return data_iso((string)($v ?? ''), $lab) ?: null;
     if ($tp === 'n') return numero_o_null($v, $lab, 999999999);
+    if ($tp === 'b') { $v = trim((string)($v ?? '')); return $v === '' ? null : (in_array(mb_strtolower($v), ['1', 'si', 'sì', 's', 'x', 'true'], true) ? 1 : 0); }   // v286: sì / no / non indicato
     if ($tp === 'i') { $v = trim((string)($v ?? '')); if ($v === '') return null; if (!preg_match('/^\d{1,4}$/', $v)) errore("$lab: numero non valido."); return (int)$v; }
     return mb_substr(trim((string)($v ?? '')), 0, (int)$len);
 }
@@ -173,7 +209,7 @@ function sq_risorse_importa(int $az, array $D, string $chi): array
         $c['attivo'] = $c['stato'] === 'in_forza' ? 1 : 0;
         if ($genere === 'mezzo') { $c['targa'] = mb_substr(strtoupper((string)($r['targa'] ?? '')), 0, 20); $c['padre_id'] = $padre; $c['portate'] = isset($r['portate']) ? json_encode($r['portate']) : null; }
         else $c['matricola'] = mb_substr((string)($r['matricola'] ?? ''), 0, 60);
-        foreach (sq_campi($genere) as $k => $def) if (array_key_exists($k, $r)) { $v = $r[$k]; $c[$k] = $def[1] === 'd' ? ($v ?: null) : ($def[1] === 'n' || $def[1] === 'i' ? ($v === '' || $v === null ? null : $v) : mb_substr((string)$v, 0, (int)$def[2])); }
+        foreach (sq_campi($genere) as $k => $def) if (array_key_exists($k, $r)) { $v = $r[$k]; $c[$k] = $def[1] === 'd' ? ($v ?: null) : ($def[1] === 'b' ? sq_valore($def, $v) : ($def[1] === 'n' || $def[1] === 'i' ? ($v === '' || $v === null ? null : $v) : mb_substr((string)$v, 0, (int)$def[2]))); }
         $note = trim((string)($r['note'] ?? ''));
         if ($id) {
             $c = array_filter($c, fn($v) => $v !== null && $v !== '');   // si completa: i valori vuoti del file non cancellano quelli del programma
@@ -382,7 +418,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
         $SG[(int)$g['squadra_id']][] = ['id' => (int)$g['id'], 'codice' => $g['codice'], 'descrizione' => $g['descrizione'], 'documento' => $g['titolo'], 'chiuse' => array_values(array_filter(explode(',', (string)$g['chiuse']))), 'intervento' => (string)$g['intervento']];
     $IMG = sg_immagini(array_merge([], ...array_map(fn($L) => array_column($L, 'id'), array_values($SG))));
     $AGC = []; if (tabella_esiste('str_prog_age')) foreach (db()->query("SELECT squadra_id, quando FROM str_prog_age WHERE squadra_id IN ($ids)") as $x) $AGC[(int)$x['squadra_id']] = $x['quando'];   // v252: lettura dal portale salvata
-    $VS = []; if (tabella_esiste('vs_visite')) foreach (db()->query("SELECT squadra_id, COUNT(*) n FROM vs_visite WHERE squadra_id IN ($ids) GROUP BY squadra_id") as $x) $VS[(int)$x['squadra_id']] = (int)$x['n'];
+    $VS = []; if (tabella_esiste('vs_visite')) foreach (db()->query("SELECT squadra_id, COUNT(*) n FROM vs_visite WHERE squadra_id IN ($ids) AND bozza = 0 GROUP BY squadra_id") as $x) $VS[(int)$x['squadra_id']] = (int)$x['n'];
     $maxF = max(array_map(fn($s) => (string)($s['fine_data'] ?? '') ?: $data, $S)); $IMP = sq_impegni($az, $data, min($maxF > $data ? $maxF : $data, date('Y-m-d', strtotime("$data +14 days"))));
     $out = [];
     foreach ($S as $s) {
@@ -405,9 +441,13 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             if (count($occR[$r['genere'] . $r['ref_id']] ?? []) > 1) $av[] = ['livello' => 'avviso', 'testo' => 'programmato anche in un\'altra squadra'];
             if ($avvisi) $av = array_merge($av, sq_impegni_squadra($IMP, $s, ($r['genere'] === 'mezzo' ? 'm' : 'a') . $r['ref_id']));
             if ($avvisi && $r['genere'] === 'mezzo' && !$r['dipendente_id'] && !$r['padre_id']) $av[] = ['livello' => 'avviso', 'testo' => 'manca chi lo guida'];
+            $fz = (string)($r['funzione'] ?? '');   // v286: funzione del mezzo nella squadra
+            if ($avvisi && $fz === 'attenuatore' && $x && (int)($x['gancio_traino'] ?? 0) !== 1) $av[] = ['livello' => 'avviso', 'testo' => ($x['gancio_traino'] === null ? 'gancio di traino non indicato in anagrafica' : 'senza gancio di traino in anagrafica') . ': può trainare l\'attenuatore?'];
             $gps = $r['genere'] === 'mezzo' ? sq_gps_mezzo($s, (int)$r['ref_id'], $r['dipendente_id'] ? (int)$r['dipendente_id'] : null, $av) : null;
             $ris[] = ['id' => (int)$r['id'], 'genere' => $r['genere'], 'refId' => (int)$r['ref_id'], 'codice' => $r['codice'] ?? '', 'descrizione' => $r['descrizione'] ?? '', 'targa' => $r['targa'] ?? '', 'tipo' => $r['tipo'] ?? '',
-                'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'avvisi' => $av, 'gps' => $gps];
+                'dipendenteId' => (int)($r['dipendente_id'] ?? 0), 'avvisi' => $av, 'gps' => $gps, 'funzione' => $fz,
+                'portata' => $r['genere'] === 'mezzo' && $x ? (string)($x['portata'] ?? '') : '', 'gancio' => $r['genere'] === 'mezzo' && $x && $x['gancio_traino'] !== null ? (int)$x['gancio_traino'] : null,
+                'massaRim' => $r['genere'] === 'mezzo' && $x && $x['massa_rimorchiabile'] !== null ? (float)$x['massa_rimorchiabile'] : null];
         }
         // ruoli richiesti mancanti
         foreach ($ruoliCfg as $rc) {

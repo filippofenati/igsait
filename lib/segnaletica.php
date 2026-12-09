@@ -13,7 +13,7 @@ const SG_GRUPPI = [
     'tipologia' => ['Tipo di cantiere', ['fisso' => 'Fisso', 'mobile' => 'Mobile', 'generale' => 'Tavola generale']],
     'sede' => ['Sede', ['carreggiata' => 'Carreggiata', 'svincolo' => 'Rami di svincolo e pertinenze', 'stazione' => 'Stazione / piazzale', 'area_servizio' => 'Area di servizio', 'galleria' => 'Galleria']],
     'corsie' => ['Corsie della carreggiata', ['2' => '2 corsie', '3' => '3 corsie', '4' => '4 corsie', '5' => '5 corsie']],
-    'chiuse' => ['Corsie interessate', ['emergenza' => 'Emergenza', 'marcia' => 'Marcia', 'centrale' => 'Centrale', 'sorpasso' => 'Sorpasso', 'carreggiata' => 'Intera carreggiata', 'ramo' => 'Ramo di svincolo', 'piazzale' => 'Piazzale', 'pista' => 'Pista di esazione']],
+    'chiuse' => ['Corsie da chiudere', ['emergenza' => 'Emergenza', 'marcia' => 'Marcia', 'centrale' => 'Centrale', 'sorpasso' => 'Sorpasso', 'carreggiata' => 'Intera carreggiata', 'ramo' => 'Ramo di svincolo', 'piazzale' => 'Piazzale', 'pista' => 'Pista di esazione']],
     'intervento' => ['Tipo di intervento', ['chiusura_corsia' => 'Chiusura di corsia', 'chiusura_carreggiata' => 'Chiusura della carreggiata', 'flesso' => 'Flesso', 'deviazione' => 'Deviazione (scambio di carreggiata)',
         'deviazione_parziale' => 'Deviazione parziale', 'entrata' => 'Entrata (svincolo)', 'uscita' => 'Uscita (svincolo)', 'cuspide' => 'Cuspide in uscita', 'limitazione_piazzale' => 'Limitazione del piazzale',
         'veicoli_operativi' => 'Veicoli operativi fermi o in avanzamento', 'lento_movimento' => 'Lento movimento', 'protezione_veicoli' => 'Protezione di veicoli speciali (rapida esecuzione)', 'avanzamento' => 'Cantiere in avanzamento']],
@@ -236,7 +236,7 @@ function sg_geo_input(array $in): array
     if (($da !== null || $a !== null) && !$aut) errore('Indica l\'autostrada delle progressive.');
     $r = ['autostrada_id' => $aut, 'carreggiata' => $car];
     if (array_key_exists('pkmDa', $in)) $r['pkm_da'] = $da; if (array_key_exists('pkmA', $in)) $r['pkm_a'] = $a;
-    if (array_key_exists('corsia', $in)) { $co = (string)$in['corsia']; if ($co !== '' && !isset(SG_GRUPPI['chiuse'][1][$co])) errore('Corsia interessata non valida.'); $r['corsia'] = $co; }
+    if (array_key_exists('corsia', $in)) { $co = (string)$in['corsia']; if ($co !== '' && !isset(SG_GRUPPI['chiuse'][1][$co])) errore('Corsia da chiudere non valida.'); $r['corsia'] = $co; }
     // punti del cantiere: {lavoro: {km: "13+200", coord: "44.53, 11.34"}, …}; si scrivono solo quelli indicati
     foreach ((array)($in['punti'] ?? []) as $p => $v) { if (!isset(GEO_PUNTI[$p])) continue; [$nome, $ck, $cla, $clo] = GEO_PUNTI[$p]; $v = (array)$v;
         if (array_key_exists('km', $v)) { $r[$ck] = sg_pkm(is_string($v['km']) ? trim($v['km']) : $v['km'], "$nome: km non validi, scrivili come 13+050."); if ($r[$ck] !== null && !$aut) errore('Indica l\'autostrada delle progressive.'); }

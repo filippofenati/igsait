@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 176** (288 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 177** (288 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -4474,6 +4474,8 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `allegato` | varchar(255) |  | '' |  |
 | `accessori` | text | sì | NULL |  |
 | `portata` | varchar(60) |  | '' |  |
+| `gancio_traino` | tinyint(1) | sì | NULL |  |
+| `massa_rimorchiabile` | decimal(10,0) | sì | NULL |  |
 | `posti` | varchar(10) |  | '' |  |
 | `euro` | varchar(10) |  | '' |  |
 | `anno_imm` | smallint(6) | sì | NULL |  |
@@ -6346,6 +6348,7 @@ Relazioni: `squadra_id` → `str_prog_squadre` (vincolo FK, alla cancellazione: 
 | `genere` | enum('mezzo','attrezzatura') |  | \\N |  |
 | `ref_id` | int(11) |  | \\N |  |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
+| `funzione` | varchar(12) |  | '' |  |
 | `ordine` | smallint(6) |  | 0 |  |
 
 Univoci: `(squadra_id, genere, ref_id)`
@@ -6670,6 +6673,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `nome` | varchar(120) |  | \\N |  |
 | `ordine` | smallint(6) |  | 0 |  |
+| `urgenza` | tinyint(4) |  | 3 |  |
 | `attivo` | tinyint(1) |  | 1 |  |
 | `creato` | datetime | sì | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
@@ -6749,7 +6753,7 @@ Relazioni: `anomalia_id` → `str_anomalie` (vincolo FK, alla cancellazione: set
 | `id` | int(11) |  | \\N | **PK** auto |
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `anno` | smallint(6) |  | \\N |  |
-| `numero` | int(11) |  | \\N |  |
+| `numero` | int(11) | sì | NULL |  |
 | `data` | date |  | \\N |  |
 | `ora` | time | sì | NULL |  |
 | `tipo` | varchar(14) |  | 'programmata' |  |
@@ -6764,6 +6768,7 @@ Relazioni: `anomalia_id` → `str_anomalie` (vincolo FK, alla cancellazione: set
 | `altri_presenti` | varchar(400) |  | '' |  |
 | `note` | text | sì | NULL |  |
 | `sospensione` | tinyint(1) |  | 0 |  |
+| `bozza` | tinyint(1) |  | 0 |  |
 | `lat` | decimal(10,7) | sì | NULL |  |
 | `lon` | decimal(10,7) | sì | NULL |  |
 | `fonte` | varchar(10) |  | 'gestionale' |  |

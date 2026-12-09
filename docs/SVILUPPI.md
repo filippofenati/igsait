@@ -6,6 +6,25 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v286 — 09/12/2026 — Bozze delle visite, urgenza dei rapportini, funzione dei mezzi (schema 177, app 1.23.0)
+
+- Visite: `vs_salva` con `bozza`.
+  - In bozza niente controlli di completezza, niente numero (`numero` NULL, `vs_rif` → «Bozza id»), niente azioni, anomalie o avvisi.
+  - Diventando definitiva prende il numero dell'anno. Una visita definitiva non torna bozza.
+  - Statistiche, copertura e conteggio delle visite in squadra solo sulle definitive.
+- App 1.23.0: bozze locali `vsBozza:<bid>` (migrazione della vecchia `vsBozza`), elenco con riprendi/elimina, «Invia come bozza» (`bozza: 1` nella coda).
+- Programmazione.
+  - `pg_cantiere_json` (tipo, fine prevista) e `pg_urg_giorni` / `pg_urg_tipi`; `pg_urgenza_salva`.
+  - `prog_dati` propone anche i rapportini con `prev_fine` entro i giorni.
+  - JS `pgUrg` / `pgUrgOrd`: colore, ordine e filtro.
+- Ruoli: `preposto_segnaletica` in `SQ_RUOLI_BASE` (documento `segnaletica_di_preposto`, richiesto, unico); `sq_177` lo aggiunge ai ruoli salvati.
+- Mezzi in squadra.
+  - `str_prog_risorse.funzione` (`SQ_FUNZIONI_MEZZO`), `prog_risorsa_funzione`, copiata con la squadra.
+  - Nella risorsa: `funzione`, `portata`, `gancio`, `massaRim`; avviso per l'attenuatore senza gancio.
+  - Anagrafica: tipo di campo `b` (sì/no/non indicato) per `gancio_traino`; `massa_rimorchiabile` numerico.
+- Luogo: `pgGeoDentro` considera interno l'elenco con ricerca aperto da un campo del luogo (focusout e salvataggio ritardato).
+- Etichette: orario SIV, corsia da chiudere (anche `SG_GRUPPI['chiuse']`).
+
 ### v285 — 09/12/2026 — Scheda dei contratti senza «Cantieri collegati»
 
 - JS `renderStrNodoEd`: tolti il blocco «Cantieri collegati» (fino a 200 link `data-kgo`) e il calcolo `cant`. Resta il riepilogo con `nCantieri` e `stimato`.

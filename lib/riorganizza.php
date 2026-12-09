@@ -212,6 +212,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 174) qua_tabelle($pdo, $T);   // v276: attestazioni SOA con categorie, righe dei CEL (dopo flu_eventi e soa_categorie)
     if ($v < 175) txt_tabelle($pdo, $T);   // v277: testi letti dall'agente (arc_testi) e proposte estratte (arc_estratti)
     if ($v < 176) ris_scarti_tabella($pdo, $T);   // v278: bozze di riserva scartate (riserve passo 3)
+    if ($v < 177) { vs_177($pdo); sq_177($pdo); }   // v286: bozze delle visite, funzione dei mezzi in squadra, gancio di traino, urgenza dei tipi di lavorazione, preposto segnaletica
     if ($v < 168) om_168($pdo, $T);   // v260: id di Odoo delle cose create dalla migrazione, per database
     if ($v < 167) om_167($pdo);   // v259: clienti e fornitori nella migrazione; prima nota 2026 e scadenze di Project (agente 1.5.1)
     if ($v < 163 && tabella_esiste('vs_visite')) vs_persone_tabella($pdo, $T);   // v254: persone della visita in cantiere scelte dall'anagrafica

@@ -93,6 +93,12 @@ function vs_tabelle(PDO $pdo, string $T): void
     foreach ($pdo->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) if (divisione_di((int)$az, 'strade')) vs_semina($pdo, (int)$az);
     vs_menu($pdo);
 }
+/** v286: bozze delle visite (più bozze, dal programma e dall'app): senza numero finché non diventano definitive. */
+function vs_177(PDO $pdo): void
+{
+    if (!tabella_esiste('vs_visite')) return;
+    if (!colonna_esiste('vs_visite', 'bozza')) $pdo->exec('ALTER TABLE vs_visite ADD bozza TINYINT(1) NOT NULL DEFAULT 0 AFTER sospensione, MODIFY numero INT NULL, ADD CONSTRAINT ck_b_vs_visite_bozza CHECK (bozza IN (0, 1))');
+}
 /** Voci di base dell'azienda (solo se non ne ha). */
 function vs_semina(PDO $pdo, int $az): void
 {
@@ -128,7 +134,7 @@ function vs_voci(int $az, bool $tutte = true): array
         'ordine' => (int)$v['ordine'], 'attivo' => (int)$v['attivo'], 'usata' => (int)($v['n'] ?? 0)],
         db()->query("SELECT v.*, (SELECT COUNT(*) FROM vs_righe r WHERE r.voce_id = v.id) n FROM vs_voci v WHERE v.azienda_id = $az" . ($tutte ? '' : ' AND v.attivo = 1') . ' ORDER BY v.ambito, v.ordine, v.id')->fetchAll());
 }
-function vs_rif(array $v): string { return 'VS ' . $v['anno'] . '/' . $v['numero']; }
+function vs_rif(array $v): string { return ($v['numero'] ?? null) === null ? 'Bozza ' . (int)($v['id'] ?? 0) : 'VS ' . $v['anno'] . '/' . $v['numero']; }   // v286: le bozze non hanno numero
 /** Esito della visita dai conteggi: sospesa, non conforme (almeno un NC), con suggerimenti (almeno un C/Cs) o conforme. */
 function vs_esito(array $n, bool $sosp): string { return $sosp ? 'sospesa' : ($n['nc'] ? 'nc' : ($n['cs'] ? 'cs' : 'c')); }
 /** Visita con i dati presi da anagrafiche e programmazione (nomi, cantiere, area, lavoro) e l'esito calcolato dalle righe. */
@@ -150,7 +156,7 @@ function vs_json(array $v): array
         'assenti' => array_values(array_filter(array_map('intval', explode(',', (string)$v['assenti'])))), 'altriPresenti' => $v['altri_presenti'], 'note' => (string)$v['note'],
         'esito' => vs_esito($n, (bool)$v['sospensione']), 'sospensione' => (int)$v['sospensione'], 'nC' => $n['c'], 'nCs' => $n['cs'], 'nNc' => $n['nc'], 'indice' => $t ? (int)round(($n['c'] + $n['cs']) / $t * 100) : null,
         'lat' => $v['lat'] !== null ? (float)$v['lat'] : null, 'lon' => $v['lon'] !== null ? (float)$v['lon'] : null, 'fonte' => $v['fonte'],
-        'azioniAperte' => (int)($v['naz'] ?? 0), 'nFoto' => (int)($v['nf'] ?? 0), 'creato' => $v['creato'], 'creatoDa' => $v['creato_da'], 'aggiornato' => $v['aggiornato'], 'aggiornatoDa' => $v['aggiornato_da']];
+        'bozza' => (int)($v['bozza'] ?? 0), 'azioniAperte' => (int)($v['naz'] ?? 0), 'nFoto' => (int)($v['nf'] ?? 0), 'creato' => $v['creato'], 'creatoDa' => $v['creato_da'], 'aggiornato' => $v['aggiornato'], 'aggiornatoDa' => $v['aggiornato_da']];
 }
 function vs_elenco(int $az, string $w = '1=1', array $p = [], int $lim = 3000): array
 {
@@ -241,6 +247,8 @@ function vs_salva(int $az, array $in, array $FILES, string $chi, string $fonte, 
     if ($uuid) { $st = db()->prepare('SELECT id, anno, numero FROM vs_visite WHERE uuid = ?'); $st->execute([$uuid]); if ($x = $st->fetch()) return ['id' => (int)$x['id'], 'rif' => vs_rif($x), 'esito' => vs_elenco($az, 'v.id = ?', [(int)$x['id']])[0]['esito'], 'doppia' => 1]; }
     $C = vs_cfg($az); $id = (int)($in['id'] ?? 0); $pdo = db();
     $old = null; if ($id) { $old = $pdo->query("SELECT * FROM vs_visite WHERE id = $id AND azienda_id = $az")->fetch(); if (!$old) errore('Visita non trovata.', 404); }
+    // v286: bozza (più bozze, anche dall'app): niente controlli di completezza, niente numero, azioni correttive, anomalie e avvisi finché non diventa definitiva; una visita definitiva non torna bozza
+    $bozza = !empty($in['bozza']) && (!$old || (int)$old['bozza']) ? 1 : 0; $daBozza = $old && (int)$old['bozza'];
     $data = data_iso($in['data'] ?? '', 'Data') ?: pr_oggi(); if ($data > date('Y-m-d', strtotime(pr_oggi() . ' +1 day'))) errore('La data della visita non può essere futura.');
     $ora = preg_match('/^\d{2}:\d{2}$/', (string)($in['ora'] ?? '')) ? $in['ora'] . ':00' : null;
     $tipo = isset($C['tipiVisita'][$in['tipo'] ?? '']) ? $in['tipo'] : (string)array_key_first($C['tipiVisita']);
@@ -272,32 +280,36 @@ function vs_salva(int $az, array $in, array $FILES, string $chi, string $fonte, 
         if ($mz && !isset($MZ[$mz])) { $x = $pdo->query("SELECT id, targa, codice, descrizione FROM mezzi WHERE id = $mz AND azienda_id = $az")->fetch(); if (!$x) errore('Mezzo non trovato.'); $MZ[$mz] = $x; }
         $e = in_array($r['e'] ?? '', VS_ESITI, true) ? $r['e'] : 'nv'; $g = in_array($r['g'] ?? '', VS_GRAVITA, true) ? $r['g'] : $v['gravita'];
         $nota = testo($r['nota'] ?? '', 2000, false, 'Nota'); $mn = $mz ? ($MZ[$mz]['targa'] ?: $MZ[$mz]['codice']) : '';
-        if ($e === 'nc' && $nota === '') errore('Per ogni non conformità scrivi cosa hai trovato: «' . $v['testo'] . ($mz ? ' · ' . $mn : '') . '».');
+        if ($e === 'nc' && $nota === '' && !$bozza) errore('Per ogni non conformità scrivi cosa hai trovato: «' . $v['testo'] . ($mz ? ' · ' . $mn : '') . '».');
         if ($e === 'nv') continue;   // le voci non verificate non si registrano
         $n[$e]++;
         $R[($mz ? "m{$mz}_" : 'v') . $vid] = ['voce_id' => $vid, 'mezzo_id' => $mz, 'testo' => $v['testo'], 'mezzo' => $mn, 'esito' => $e, 'gravita' => $e === 'nc' ? $g : '', 'nota' => $nota];
     }
-    if (!$R) errore('Verifica almeno una voce: sono tutte «' . $C['esiti']['nv'][0] . '».');
+    if (!$R && !$bozza) errore('Verifica almeno una voce: sono tutte «' . $C['esiti']['nv'][0] . '».');
     $note = testo($in['note'] ?? '', 4000, false, 'Note');
-    if ($sosp && $note === '') errore('Con i lavori sospesi scrivi nelle note il motivo e cosa serve per riprendere.');
+    if ($sosp && $note === '' && !$bozza) errore('Con i lavori sospesi scrivi nelle note il motivo e cosa serve per riprendere.');
     $foto = $FILES['foto'] ?? null; $fk = array_values((array)($in['fotoChiavi'] ?? []));
     $haFirmaP = !empty($FILES['firmaP']['tmp_name']) && ($FILES['firmaP']['error'] ?? 1) === UPLOAD_ERR_OK; $senza = testo($in['senzaFirma'] ?? '', 300, false, 'Motivo');
-    if ($fonte === 'app' && $C['firmaPreposto'] && !$haFirmaP && $senza === '') errore('Manca la firma del preposto: falla firmare o scrivi perché non ha firmato.');
+    if ($fonte === 'app' && $C['firmaPreposto'] && !$haFirmaP && $senza === '' && !$bozza) errore('Manca la firma del preposto: falla firmare o scrivi perché non ha firmato.');
     $V = ['data' => $data, 'ora' => $ora, 'tipo' => $tipo, 'squadra_id' => $sid, 'cantiere_id' => $k, 'luogo' => testo($in['luogo'] ?? '', 200, false, 'Luogo'),
         'ispettore_id' => $isp, 'ispettore' => $ispT, 'preposto_id' => $pp, 'preposto' => $ppT, 'assenti' => implode(',', $assenti), 'altri_presenti' => testo($in['altriPresenti'] ?? '', 400, false, 'Altri presenti'),
-        'note' => trim($note . ($senza !== '' && !$haFirmaP ? "\nIl preposto non ha firmato: $senza" : '')), 'sospensione' => $sosp,
+        'note' => trim($note . ($senza !== '' && !$haFirmaP && !$bozza ? "\nIl preposto non ha firmato: $senza" : '')), 'sospensione' => $sosp, 'bozza' => $bozza,
         'lat' => is_numeric($in['lat'] ?? null) ? round((float)$in['lat'], 7) : ($old['lat'] ?? null), 'lon' => is_numeric($in['lon'] ?? null) ? round((float)$in['lon'], 7) : ($old['lon'] ?? null)];
     $pdo->beginTransaction();
     if ($id) {
         $pdo->prepare('UPDATE vs_visite SET ' . implode(', ', array_map(fn($c) => "$c = ?", array_keys($V))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute(array_merge(array_values($V), [mb_substr($chi, 0, 60), $id]));
-        $anno = (int)$old['anno']; $num = (int)$old['numero'];
+        $anno = (int)$old['anno']; $num = $old['numero'] === null ? null : (int)$old['numero'];
+        if ($num === null && !$bozza) {   // la bozza diventa definitiva: prende il numero dell'anno della visita
+            $anno = (int)substr($data, 0, 4); $num = (int)$pdo->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM vs_visite WHERE azienda_id = $az AND anno = $anno FOR UPDATE")->fetchColumn();
+            $pdo->prepare('UPDATE vs_visite SET anno = ?, numero = ? WHERE id = ?')->execute([$anno, $num, $id]);
+        }
     } else {
-        $anno = (int)substr($data, 0, 4); $num = (int)$pdo->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM vs_visite WHERE azienda_id = $az AND anno = $anno FOR UPDATE")->fetchColumn();
+        $anno = (int)substr($data, 0, 4); $num = $bozza ? null : (int)$pdo->query("SELECT COALESCE(MAX(numero), 0) + 1 FROM vs_visite WHERE azienda_id = $az AND anno = $anno FOR UPDATE")->fetchColumn();
         $V += ['azienda_id' => $az, 'anno' => $anno, 'numero' => $num, 'fonte' => $fonte, 'uuid' => $uuid, 'creato_da' => mb_substr($chi, 0, 60)];
         $pdo->prepare('INSERT INTO vs_visite (' . implode(', ', array_keys($V)) . ') VALUES (' . implode(', ', array_fill(0, count($V), '?')) . ')')->execute(array_values($V));
         $id = (int)$pdo->lastInsertId();
     }
-    $rif = "VS $anno/$num";
+    $rif = vs_rif(['id' => $id, 'anno' => $anno, 'numero' => $num]);
     $pdo->exec("DELETE FROM vs_persone WHERE visita_id = $id"); $ip = $pdo->prepare('INSERT INTO vs_persone (visita_id, dipendente_id) VALUES (?, ?)'); foreach ($altre as $i) $ip->execute([$id, $i]);
     // righe aggiornate sul posto (foto e azioni restano legate); tolte quelle non più presenti
     $E = []; foreach ($pdo->query("SELECT * FROM vs_righe WHERE visita_id = $id") as $x) $E[($x['mezzo_id'] ? "m{$x['mezzo_id']}_" : 'v') . $x['voce_id']] = $x;
@@ -310,7 +322,7 @@ function vs_salva(int $az, array $in, array $FILES, string $chi, string $fonte, 
     // non conformità: azione correttiva (cantiere) o anomalia del mezzo, una volta sola per riga
     $nAz = 0; $nAn = 0; $kk = $k ?? $kS;
     foreach ($R as $key => $r) {
-        if ($r['esito'] !== 'nc') continue; $rid = $IDR[$key];
+        if ($r['esito'] !== 'nc' || $bozza) continue; $rid = $IDR[$key];
         if ($r['mezzo_id']) {
             if ($pdo->query("SELECT anomalia_id FROM vs_righe WHERE id = $rid")->fetchColumn()) continue;
             $pdo->prepare("INSERT INTO str_anomalie (azienda_id, mezzo_id, targa, descrizione, fermo, cantiere_id, dipendente_id, segnalato_da, creato, stato, fonte, rif, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), 'aperta', 'visita', ?, ?)")
@@ -345,17 +357,18 @@ function vs_salva(int $az, array $in, array $FILES, string $chi, string $fonte, 
     }
     $pdo->commit();
     $esito = vs_esito($n, (bool)$sosp);
-    registra('vs_salva', "$rif $esito ($fonte)" . ($nAz ? ", $nAz azioni" : '') . ($nAn ? ", $nAn anomalie" : ''));
+    registra('vs_salva', "$rif " . ($bozza ? 'bozza' : $esito) . " ($fonte)" . ($nAz ? ", $nAz azioni" : '') . ($nAn ? ", $nAn anomalie" : ''));
     // avvisi: sicurezza (non conformità gravi, lavori sospesi) e preposto (esito)
     $grav = array_filter($R, fn($r) => $r['esito'] === 'nc' && $r['gravita'] === 'grave');
-    if (!$old && ($sosp || $grav)) vs_avvisa($az, "Visita di sicurezza $rif ($ppN" . ($V['luogo'] ? ', ' . $V['luogo'] : '') . '): ' . ($sosp ? 'LAVORI SOSPESI. ' . $note . ' ' : '')
+    $nuova = !$bozza && (!$old || $daBozza);   // gli avvisi partono quando la visita diventa definitiva
+    if ($nuova && ($sosp || $grav)) vs_avvisa($az, "Visita di sicurezza $rif ($ppN" . ($V['luogo'] ? ', ' . $V['luogo'] : '') . '): ' . ($sosp ? 'LAVORI SOSPESI. ' . $note . ' ' : '')
         . ($grav ? count($grav) . ' non conformità gravi: ' . implode('; ', array_map(fn($r) => $r['testo'] . ($r['mezzo'] ? ' (' . $r['mezzo'] . ')' : ''), $grav)) . '.' : ''), "#strvisite/$id");
-    if (!$old && $C['avvisoPreposto'] && $pp) {
+    if ($nuova && $C['avvisoPreposto'] && $pp) {
         $u = (int)$pdo->query("SELECT utente_id FROM dipendenti WHERE id = $pp")->fetchColumn();
         if ($u) $pdo->prepare('INSERT INTO notifiche (utente_id, ts, azienda_id, divisione_id, link, testo) VALUES (?, UTC_TIMESTAMP(), ?, ?, ?, ?)')->execute([$u, $az, $div, "#strvisite/$id",
             mb_substr("Visita di sicurezza $rif del " . date('d/m/Y', strtotime($data)) . " di $ispN: " . ($sosp ? 'lavori sospesi' : mb_strtolower($C['esiti'][$esito][0])) . ($n['nc'] ? ", {$n['nc']} non conformità da sistemare" : '') . '.', 0, 500)]);
     }
-    return ['id' => $id, 'rif' => $rif, 'esito' => $esito, 'azioni' => $nAz, 'anomalie' => $nAn, 'foto' => $nf];
+    return ['id' => $id, 'rif' => $rif, 'esito' => $esito, 'bozza' => $bozza, 'azioni' => $nAz, 'anomalie' => $nAn, 'foto' => $nf];
 }
 /** Toglie un allegato (file e riga). */
 function elimina_allegato_id(int $id): void
@@ -397,9 +410,9 @@ function vs_avvisi(): void
 function vs_copertura(int $az, string $dal, string $al): array
 {
     $st = db()->prepare("SELECT m.dipendente_id id, CONCAT(d.cognome, ' ', d.nome) nome, COUNT(DISTINCT s.id) squadre,
-        (SELECT COUNT(*) FROM vs_visite v WHERE v.azienda_id = ? AND v.preposto_id = m.dipendente_id AND v.data BETWEEN ? AND ?) visite,
-        (SELECT MAX(v.data) FROM vs_visite v WHERE v.azienda_id = ? AND v.preposto_id = m.dipendente_id) ultima,
-        (SELECT ROUND(SUM(r.esito IN ('c', 'cs')) / NULLIF(COUNT(r.id), 0) * 100) FROM vs_visite v JOIN vs_righe r ON r.visita_id = v.id WHERE v.azienda_id = ? AND v.preposto_id = m.dipendente_id AND v.data BETWEEN ? AND ?) indice
+        (SELECT COUNT(*) FROM vs_visite v WHERE v.azienda_id = ? AND v.bozza = 0 AND v.preposto_id = m.dipendente_id AND v.data BETWEEN ? AND ?) visite,
+        (SELECT MAX(v.data) FROM vs_visite v WHERE v.azienda_id = ? AND v.bozza = 0 AND v.preposto_id = m.dipendente_id) ultima,
+        (SELECT ROUND(SUM(r.esito IN ('c', 'cs')) / NULLIF(COUNT(r.id), 0) * 100) FROM vs_visite v JOIN vs_righe r ON r.visita_id = v.id WHERE v.azienda_id = ? AND v.bozza = 0 AND v.preposto_id = m.dipendente_id AND v.data BETWEEN ? AND ?) indice
         FROM str_prog_membri m JOIN v_str_prog_squadre s ON s.id = m.squadra_id JOIN dipendenti d ON d.id = m.dipendente_id
         WHERE s.azienda_id = ? AND s.data BETWEEN ? AND ? AND FIND_IN_SET('preposto', m.ruoli) > 0 AND s.stato IN ('validata', 'presa', 'provvisoria')
         GROUP BY m.dipendente_id, d.cognome, d.nome ORDER BY ultima IS NOT NULL, ultima, nome");
@@ -413,11 +426,11 @@ function vs_statistiche(int $az, string $dal, string $al): array
     $q = function (string $sql) use ($p) { $st = db()->prepare($sql); $st->execute($p); return $st->fetchAll(); };
     return [
         'voci' => array_map(fn($r) => ['testo' => $r['testo'], 'gruppo' => $r['ambito'] === 'mezzo' ? 'Mezzi' : $r['gruppo'], 'verificate' => (int)$r['n'], 'nc' => (int)$r['nc'], 'cs' => (int)$r['cs']],
-            $q("SELECT o.testo, o.gruppo, o.ambito, COUNT(r.id) n, SUM(r.esito = 'nc') nc, SUM(r.esito = 'cs') cs FROM vs_visite v JOIN vs_righe r ON r.visita_id = v.id JOIN vs_voci o ON o.id = r.voce_id WHERE v.azienda_id = ? AND v.data BETWEEN ? AND ? GROUP BY o.id HAVING nc + cs > 0 ORDER BY nc DESC, cs DESC LIMIT 30")),
+            $q("SELECT o.testo, o.gruppo, o.ambito, COUNT(r.id) n, SUM(r.esito = 'nc') nc, SUM(r.esito = 'cs') cs FROM vs_visite v JOIN vs_righe r ON r.visita_id = v.id JOIN vs_voci o ON o.id = r.voce_id WHERE v.azienda_id = ? AND v.bozza = 0 AND v.data BETWEEN ? AND ? GROUP BY o.id HAVING nc + cs > 0 ORDER BY nc DESC, cs DESC LIMIT 30")),
         'mesi' => array_map(fn($r) => ['mese' => $r['m'], 'visite' => (int)$r['n'], 'nc' => (int)$r['nc'], 'sospese' => (int)$r['so'], 'indice' => $r['ind'] !== null ? (int)$r['ind'] : null],
-            $q("SELECT DATE_FORMAT(v.data, '%Y-%m') m, COUNT(DISTINCT v.id) n, SUM(r.esito = 'nc') nc, COUNT(DISTINCT IF(v.sospensione = 1, v.id, NULL)) so, ROUND(SUM(r.esito IN ('c', 'cs')) / NULLIF(COUNT(r.id), 0) * 100) ind FROM vs_visite v LEFT JOIN vs_righe r ON r.visita_id = v.id WHERE v.azienda_id = ? AND v.data BETWEEN ? AND ? GROUP BY m ORDER BY m")),
+            $q("SELECT DATE_FORMAT(v.data, '%Y-%m') m, COUNT(DISTINCT v.id) n, SUM(r.esito = 'nc') nc, COUNT(DISTINCT IF(v.sospensione = 1, v.id, NULL)) so, ROUND(SUM(r.esito IN ('c', 'cs')) / NULLIF(COUNT(r.id), 0) * 100) ind FROM vs_visite v LEFT JOIN vs_righe r ON r.visita_id = v.id WHERE v.azienda_id = ? AND v.bozza = 0 AND v.data BETWEEN ? AND ? GROUP BY m ORDER BY m")),
         'ispettori' => array_map(fn($r) => ['nome' => $r['nome'], 'visite' => (int)$r['n'], 'nc' => (int)$r['nc']],
-            $q("SELECT COALESCE(CONCAT(d.cognome, ' ', d.nome), v.ispettore) nome, COUNT(DISTINCT v.id) n, SUM(r.esito = 'nc') nc FROM vs_visite v LEFT JOIN dipendenti d ON d.id = v.ispettore_id LEFT JOIN vs_righe r ON r.visita_id = v.id WHERE v.azienda_id = ? AND v.data BETWEEN ? AND ? GROUP BY nome ORDER BY n DESC")),
+            $q("SELECT COALESCE(CONCAT(d.cognome, ' ', d.nome), v.ispettore) nome, COUNT(DISTINCT v.id) n, SUM(r.esito = 'nc') nc FROM vs_visite v LEFT JOIN dipendenti d ON d.id = v.ispettore_id LEFT JOIN vs_righe r ON r.visita_id = v.id WHERE v.azienda_id = ? AND v.bozza = 0 AND v.data BETWEEN ? AND ? GROUP BY nome ORDER BY n DESC")),
     ];
 }
 

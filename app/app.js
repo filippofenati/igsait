@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.22.0";
+const VERSIONE = "1.23.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -846,7 +846,7 @@ function fiRefMateriale(r, torna) {
   document.querySelectorAll("[data-frl]").forEach(b => b.onclick = () => { S.fiLingua = b.dataset.frl; fiRefMateriale(r, torna) });
   document.querySelectorAll("[data-frm]").forEach(b => b.onclick = () => { const m = r.materiali.find(x => x.id === +b.dataset.frm); if (m) fiApriMateriale(m, () => fiRefMateriale(r, torna)) });
 }
-const RUOLI = { preposto: "preposto", primo_soccorso: "primo soccorso", antincendio: "antincendio" };
+const RUOLI = { preposto: "preposto", primo_soccorso: "primo soccorso", antincendio: "antincendio", preposto_segnaletica: "preposto segnaletica" };
 async function membriVista(sid) {
   const s = await sqCorrente(sid); if (!s) return progVista(); const nome = id => (s.membri.find(m => m.dipendenteId === id) || {}).nome || "";
   vista(`<div class="card">${indietro(() => sqVista(sid))}<h1>Squadra</h1>${s.membri.map(m => `<div class="riga"><span><b>${esc(m.nome)}</b>${m.ruoli.length ? `<br><span class="nota">${m.ruoli.map(r => esc(t(RUOLI[r] || r.replace(/_/g, " ")))).join(", ")}</span>` : ""}</span>${m.telefono ? `<a class="btn chiaro piccolo" style="width:auto;margin:0" href="tel:${esc(m.telefono)}">📞</a>` : ""}</div>`).join("")}</div>
@@ -1261,13 +1261,19 @@ async function vsDati(data, forza) {
   if (S.online && (forza || !D || Date.now() - (D.preso || 0) > 10 * 60000)) try { D = await api("app_vs", { q: "&data=" + data, tempo: 60000 }); D.preso = Date.now(); await kv(k, D) } catch (x) { if (!D) throw x }
   return D;
 }
-const vsBozzaSalva = () => kv("vsBozza", S.vsF);
+/* 1.23.0: più visite in corso sul telefono, una per chiave «vsBozza:<id>» (la vecchia bozza unica «vsBozza» diventa una di queste) */
+const vsBozzaSalva = () => S.vsF ? kv("vsBozza:" + S.vsF.bid, S.vsF) : null;
+async function vsBozze() {
+  const vecchia = await kv("vsBozza"); if (vecchia) { vecchia.bid = vecchia.bid || uuid(); await kv("vsBozza:" + vecchia.bid, vecchia); await DB.del("kv", "vsBozza") }
+  const L = []; for (const k of (await DB.chiavi("kv")).filter(k => String(k).startsWith("vsBozza:"))) { const B = await kv(k); if (B) L.push(B) }
+  return L.sort((a, b) => String(b.aggiornata || "").localeCompare(String(a.aggiornata || "")));
+}
 async function visiteVista(data) {
-  data = data || oggiIso(); const B = await kv("vsBozza");
+  data = data || oggiIso(); const BB = await vsBozze();
   let D; try { vista(`<div class="card centro"><div class="giro"></div></div>`); D = await vsDati(data) } catch (e) { vista(`<div class="card">${indietro()}<p class="ko">${esc(e.message)}</p></div>`); legaIndietro(); return }
   const g = n => { const d = new Date(data + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }, inCoda = (S.coda || []).filter(x => x.tipo === "visita");
   vista(`<div class="card">${indietro()}<h1>🦺 Visite in cantiere</h1>
-    ${B ? `<button class="big" id="vsRip" style="background:#9a5b00">▶ Riprendi la visita in corso<small>${esc(B.titolo)}</small></button>` : ""}
+    ${BB.length ? `<h3>Visite in corso sul telefono</h3>${BB.map(B => `<div style="display:flex;gap:6px;align-items:stretch"><button class="big" data-vsrip="${B.bid}" style="background:#9a5b00;flex:1 1 auto">▶ ${esc(B.titolo)}<small>${esc(solData(B.data))} ${esc(B.ora || "")}${B.aggiornata ? " · modificata " + esc(new Date(B.aggiornata).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })) : ""}</small></button><button class="btn chiaro" data-vsdel="${B.bid}" title="Elimina dal telefono">✕</button></div>`).join("")}` : ""}
     ${inCoda.length ? `<p class="avv"><b>${inCoda.length} visite da inviare</b>: partono appena c'è rete.</p>` : ""}
     <div class="fnav"><button class="btn chiaro" id="vsP">◀</button><b>${esc(dataTesto(data))}</b><button class="btn chiaro" id="vsN">▶</button></div>
     <h3>Squadre programmate</h3>
@@ -1278,9 +1284,10 @@ async function visiteVista(data) {
     ${D.recenti.length ? `<h3>Le mie ultime visite</h3>${D.recenti.map(v => `<div class="riga"><span><b>${esc(v.rif)}</b> ${esc(solData(v.data))}<br><span class="nota">${esc(v.preposto || v.luogo || "")}</span></span><span class="pill" style="background:${VS_C[v.esito]};color:#fff">${esc(v.esito === "sospesa" ? "sospesa" : D.cfg.esiti[v.esito][1])}</span></div>`).join("")}` : ""}</div>`);
   legaIndietro();
   $("vsP").onclick = () => visiteVista(g(-1)); $("vsN").onclick = () => visiteVista(g(1));
-  if ($("vsRip")) $("vsRip").onclick = async () => { S.vsF = B; S.vsD = await vsDati(B.dataDati); vsHub() };
-  const nuova = async sq => { if (B && !confirm("C'è una visita in corso non inviata: la sostituisci con una nuova?")) return;
-    S.vsD = D; S.vsF = { uuid: null, dataDati: data, data: new Date().toLocaleDateString("sv-SE"), ora: new Date().toTimeString().slice(0, 5), tipo: Object.keys(D.cfg.tipiVisita)[0], squadraId: sq ? sq.id : 0,
+  document.querySelectorAll("[data-vsrip]").forEach(b => b.onclick = async () => { const B = BB.find(x => x.bid === b.dataset.vsrip); S.vsF = B; S.vsD = await vsDati(B.dataDati); vsHub() });
+  document.querySelectorAll("[data-vsdel]").forEach(b => b.onclick = async () => { const B = BB.find(x => x.bid === b.dataset.vsdel); if (!confirm(`Eliminare dal telefono la visita in corso «${B.titolo}»? Quello che hai compilato si perde.`)) return; await DB.del("kv", "vsBozza:" + B.bid); visiteVista(data) });
+  const nuova = async sq => {
+    S.vsD = D; S.vsF = { bid: uuid(), uuid: null, dataDati: data, data: new Date().toLocaleDateString("sv-SE"), ora: new Date().toTimeString().slice(0, 5), tipo: Object.keys(D.cfg.tipiVisita)[0], squadraId: sq ? sq.id : 0,
       titolo: sq ? (sq.cantiere || "Squadra " + sq.numero) : "Visita senza programmazione", luogo: "", sq, persone: sq ? sq.persone.map(p => ({ ...p, presente: 1 })) : [], prepostoId: sq && sq.preposto ? sq.preposto.id : 0, preposto: "",
       altri: "", mezzi: sq ? sq.mezzi.map(m => ({ ...m })) : [], R: {}, foto: {}, note: "", sosp: 0, firmaP: null, firmaI: null, senzaFirma: "" };
     await vsBozzaSalva(); vsHub();
@@ -1309,7 +1316,7 @@ function vsHub() {
   $("vsDati").onclick = vsDatiVista; $("vsNote").onclick = vsNoteVista; $("vsFirme").onclick = vsFirmeVista;
   document.querySelectorAll("[data-vsz]").forEach(b => b.onclick = () => vsSezione(b.dataset.vsz));
   $("vsMz").onclick = vsMezzoAggiungi;
-  $("vsAnn").onclick = async () => { if (!confirm("Annullare la visita? Quello che hai compilato si perde.")) return; await DB.del("kv", "vsBozza"); S.vsF = null; visiteVista(F.dataDati) };
+  $("vsAnn").onclick = async () => { if (!confirm("Annullare la visita? Quello che hai compilato si perde.")) return; await DB.del("kv", "vsBozza:" + F.bid); S.vsF = null; visiteVista(F.dataDati) };
 }
 function vsDatiVista() {
   const F = S.vsF, D = S.vsD;
@@ -1417,28 +1424,31 @@ function vsFirmeVista() {
     <canvas id="fP" class="vsfirma"></canvas><button class="btn chiaro piccolo" id="xP">Cancella</button>
     ${D.cfg.firmaPreposto ? `<label>Se il preposto non firma, scrivi perché</label><input id="sf" value="${esc(F.senzaFirma)}" maxlength="300">` : ""}
     <h3>Firma dell'ispettore: ${esc(D.ispettore)}</h3><canvas id="fI" class="vsfirma"></canvas><button class="btn chiaro piccolo" id="xI">Cancella</button>
-    <button class="big verde" id="inv" ${err ? "disabled" : ""}>Invia la visita</button></div>`);
+    <button class="big verde" id="inv" ${err ? "disabled" : ""}>Invia la visita</button>
+    <button class="big chiaro" id="invB">✎ Invia come bozza<small>da completare dal programma (niente numero, azioni o avvisi finché non diventa definitiva)</small></button></div>`);
   legaIndietro(vsHub);
   const img = (id, b) => { if (!b) return; const c = $(id), u = URL.createObjectURL(b), x = new Image(); x.onload = () => { c.getContext("2d").drawImage(x, 0, 0, c.width, c.height); c.dataset.firmato = "1" }; x.src = u };
   for (const [id, k] of [["fP", "firmaP"], ["fI", "firmaI"]]) { const c = $(id); vsPadApp(c, () => c.toBlob(b => { F[k] = b; vsBozzaSalva() }, "image/png")); img(id, F[k]);
     $("x" + id.slice(1)).onclick = () => { c.getContext("2d").clearRect(0, 0, c.width, c.height); delete c.dataset.firmato; F[k] = null; vsBozzaSalva() } }
-  $("inv").onclick = async () => {
+  const invia = async bozza => {
     if ($("sf")) F.senzaFirma = $("sf").value.trim();
-    if (D.cfg.firmaPreposto && !F.firmaP && !F.senzaFirma) { alert("Fai firmare il preposto o scrivi perché non firma."); return }
-    $("inv").disabled = true;
+    if (!bozza && D.cfg.firmaPreposto && !F.firmaP && !F.senzaFirma) { alert("Fai firmare il preposto o scrivi perché non firma."); return }
+    if (bozza && !confirm("Inviare la visita come bozza? La completi e la rendi definitiva dal programma; dal telefono non si riprende più.")) return;
+    $("inv").disabled = true; $("invB").disabled = true;
     const righe = Object.entries(F.R).filter(([, r]) => r.e && r.e !== "nv").map(([k, r]) => { const m = k.match(/^m(\d+)_(\d+)$/); return { voceId: m ? +m[2] : +k.slice(1), mezzoId: m ? +m[1] : 0, e: r.e, g: r.g, nota: r.nota || "" } });
     const foto = []; for (const [k, L] of Object.entries(F.foto)) for (const b of L || []) foto.push({ k, b });
     const ev = await accoda({ tipo: "visita", quando: new Date().toISOString(), dati: { data: F.data, ora: F.ora, tipo: F.tipo, squadraId: F.squadraId, luogo: F.luogo, prepostoId: F.prepostoId, preposto: F.preposto,
-      persone: F.persone.map(p => ({ id: p.id, presente: p.presente })), altriPresenti: F.altri, note: F.note, sospensione: F.sosp, senzaFirma: F.senzaFirma, lat: F.lat, lon: F.lon, righe, fotoChiavi: foto.map(x => x.k) },
+      persone: F.persone.map(p => ({ id: p.id, presente: p.presente })), altriPresenti: F.altri, note: F.note, sospensione: F.sosp, senzaFirma: F.senzaFirma, lat: F.lat, lon: F.lon, righe, fotoChiavi: foto.map(x => x.k), bozza: bozza ? 1 : 0 },
       foto: foto.map(x => x.b), firmaP: F.firmaP, firmaI: F.firmaI, titolo: F.titolo });
-    await DB.del("kv", "vsBozza"); S.vsF = null;
+    await DB.del("kv", "vsBozza:" + F.bid); S.vsF = null;
     vista(`<div class="card centro"><h2>Invio…</h2><div class="giro"></div></div>`); await sincronizza();
     const e = S.esiti[ev.uuid];
-    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ${e.esito === "c" ? "ok" : e.esito === "cs" ? "avv" : "ko"}">${e.esito === "sospesa" ? "⛔" : "✔"}</div><h1>Visita ${esc(e.rif)} inviata</h1>
+    vista(`<div class="card centro">${e && e.ok && e.bozza ? `<div class="fatto avv">✎</div><h1>Bozza inviata</h1><p>La trovi nel programma, in «Visite in cantiere», tra le bozze da completare.</p>` : e && e.ok ? `<div class="fatto ${e.esito === "c" ? "ok" : e.esito === "cs" ? "avv" : "ko"}">${e.esito === "sospesa" ? "⛔" : "✔"}</div><h1>Visita ${esc(e.rif)} inviata</h1>
         <p><b>${esc(e.esito === "sospesa" ? "Lavori sospesi" : D.cfg.esiti[e.esito][0])}</b></p>${e.azioni ? `<p>${e.azioni} azioni correttive aperte</p>` : ""}${e.anomalie ? `<p>${e.anomalie} anomalie dei mezzi aperte</p>` : ""}`
       : e ? `<div class="fatto ko">✖</div><h1>Non inviata</h1><p class="ko">${esc(e.errore)}</p><p class="nota">La trovi in home tra gli invii non riusciti.</p>` : `<div class="fatto avv">✔</div><h1>Salvata sul telefono</h1><p class="avv">Verrà inviata da sola appena c'è rete.</p>`}<button class="big" id="ok">OK</button></div>`);
     $("ok").onclick = () => { DB.del("kv", "vs:" + ev.dati.data); visiteVista() };
   };
+  $("inv").onclick = () => invia(false); $("invB").onclick = () => invia(true);
 }
 
 /* ---------------- storico delle timbrature ---------------- */

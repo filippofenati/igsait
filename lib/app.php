@@ -400,9 +400,9 @@ function sg_foglio_html(int $sid): string
     $png = ['assets/segnale_favorire_rientro.png' => app_data_uri(__DIR__ . '/../assets/segnale_favorire_rientro.png', 'image/png'), 'assets/segnale_lavori_in_corso.png' => app_data_uri(__DIR__ . '/../assets/segnale_lavori_in_corso.png', 'image/png')];
     $sim = fn($k, $px) => strtr(geo_simbolo($k, $corsia, $px), $png);
     $dir = $g['autostradaId'] ? (string)db()->query('SELECT dir_crescente FROM str_autostrade WHERE id = ' . (int)$g['autostradaId'])->fetchColumn() : '';
-    $testa = array_filter([$g['autostrada'] ?? '', $g['carreggiata'] ? sg_carr_nome($dir, $g['carreggiata']) : '', $corsia ? 'corsia interessata: ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$corsia] ?? $corsia) : '']);
+    $testa = array_filter([$g['autostrada'] ?? '', $g['carreggiata'] ? sg_carr_nome($dir, $g['carreggiata']) : '', $corsia ? 'corsia da chiudere: ' . mb_strtolower(SG_GRUPPI['chiuse'][1][$corsia] ?? $corsia) : '']);
     $o = (!empty($s['cartelli']['titolo']) ? '<p style="font-size:17px;font-weight:700;margin:0 0 4px">' . $h($s['cartelli']['titolo']) . '</p>' : '') . '<h1>Segnaletica · squadra ' . $s['numero'] . '</h1><p><b>' . $h($s['cantiere'] ? $s['cantiere']['codice'] . ' ' . $s['cantiere']['descrizione'] : '') . '</b><br>' . $h(date('d/m/Y', strtotime($s['data'])))
-        . ($s['inizioOra'] ? ' · inizio ' . $h($s['inizioOra']) : '') . ($s['fineOra'] ? ' · fine ' . $h($s['fineOra']) : '') . ($s['siv'] !== '' ? ' · <b>SIV ' . $h($s['siv']) . '</b>' : '') . ($testa ? '<br>' . $h(implode(' · ', $testa)) : '') . '</p>';
+        . ($s['inizioOra'] || $s['fineOra'] ? ' · orario SIV ' . $h(trim($s['inizioOra'] . ($s['fineOra'] ? '–' . $s['fineOra'] : ''))) : '') . ($s['siv'] !== '' ? ' · <b>SIV ' . $h($s['siv']) . '</b>' : '') . ($testa ? '<br>' . $h(implode(' · ', $testa)) : '') . '</p>';
     // schemi con i punti segnati sopra
     $pos = []; $ids = array_column($s['segnaletica'], 'id');
     if ($ids) foreach (db()->query('SELECT id, posizioni FROM str_segn_righe WHERE id IN (' . implode(',', array_map('intval', $ids)) . ')') as $r) $pos[(int)$r['id']] = json_decode((string)$r['posizioni'], true) ?: [];

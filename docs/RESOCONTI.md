@@ -2,6 +2,27 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v286 — 09/12/2026 — Visite, programmazione e mezzi: sette modifiche
+
+- **Visite in cantiere: più bozze.**
+  - Nel programma, «Salva bozza» accanto a «Salva la visita». Le bozze stanno nell'elenco con «✎ bozza»; il filtro «Bozze da completare» le mostra tutte. Si riprendono con «Riprendi e completa».
+  - Una bozza non ha numero, non apre azioni correttive o anomalie dei mezzi, non manda avvisi e non conta nelle statistiche. Il numero arriva quando diventa definitiva.
+  - App 1.23.0: più visite in corso sul telefono, ognuna con «▶» per riprenderla e «✕» per eliminarla. Una nuova visita non sostituisce più quella in corso.
+  - Dall'app c'è anche «Invia come bozza», per completarla dal programma.
+- **Rapportini urgenti in programmazione.**
+  - Ogni tipo di lavorazione ha un'urgenza (alta, media, normale, bassa) e c'è un numero di giorni di anticipo (7). Si impostano in «Squadre tipo» con «⚡ Urgenza».
+  - Nell'elenco dei cantieri vengono prima quelli con la fine prevista scaduta o entro i giorni impostati (rosso), poi per urgenza del tipo (arancio alta, giallo media) e, a parità di tipo, per fine prevista. Il filtro è «solo urgenti».
+  - L'elenco ora propone anche i rapportini non ancora iniziati con la fine prevista vicina.
+  - Attenzione: oggi nessun cantiere ha la fine prevista compilata, quindi il rosso comparirà solo quando la si compila in anagrafica.
+- **Preposto segnaletica**: nuovo ruolo della squadra (sigla PSg). Il programma controlla il corso «D.I. 22/01/2019 preposto segnaletica» e avvisa se manca o se ce n'è più di uno. Può essere la stessa persona del preposto.
+- **Funzione dei mezzi nella squadra.**
+  - Accanto a ogni mezzo si sceglie la funzione: mezzo di protezione, traino dell'attenuatore d'urto, integrativo segnaletica, posa e rimozione della segnaletica, operativo, trasporto. Il simbolo compare sul mezzo.
+  - Accanto al mezzo si vedono anche la portata e il gancio di traino, con la massa rimorchiabile.
+  - Se il mezzo che traina l'attenuatore non ha il gancio in anagrafica, compare un avviso.
+  - In anagrafica mezzi ci sono due campi nuovi: «Gancio di traino (campana)» (sì/no) e «Massa rimorchiabile (kg, dal libretto)», da compilare a mano dal libretto.
+- **Campo autostrada.** Aprire l'elenco con ricerca della strada non conta più come uscire dal riquadro del luogo. Prima il salvataggio poteva ridisegnare la squadra mentre si sceglieva, e la scelta andava persa.
+- **Etichette**: «Inizio (orario SIV)» e «Fine (orario SIV)» nel luogo della squadra; «Corsia da chiudere» al posto di «Corsia interessata» in programmazione, anagrafica, stampe, app e richiesta SIV.
+
 ## v285 — 09/12/2026 — Tolto l'elenco «Cantieri collegati» dalla scheda dei contratti
 
 - Nella scheda dell'accordo quadro e dell'attuativo non compare più l'elenco dei cantieri collegati, che poteva arrivare a centinaia di link. Resta il riepilogo «Cantieri (n)» con la somma degli importi.
