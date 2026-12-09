@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v285 — 09/12/2026 — Tolto l'elenco «Cantieri collegati» dalla scheda dei contratti
+
+- Nella scheda dell'accordo quadro e dell'attuativo non compare più l'elenco dei cantieri collegati, che poteva arrivare a centinaia di link. Resta il riepilogo «Cantieri (n)» con la somma degli importi.
+
 ## v284 — 09/12/2026 — Elenchi prezzi della cartella 150 caricati sugli accordi quadro
 
 - **Caricati 33 elenchi prezzi di accordi quadro e 7 di attuativi**, per un totale di circa 29.800 prezzi. Ogni contratto ha il suo listino «EP-codice» collegato, con i file di origine scritti nelle note.

@@ -4708,7 +4708,6 @@ function renderStrContr(){
 }
 function renderStrNodoEd(){
   const E=S.stEd,ro=!strM("contratti"),imp=strImp(),c=S.stComm.get(+E.committenteId);
-  const cant=E.id?S.st.cantieri.filter(k=>k[E.tipo+"Id"]===E.id).slice(0,200):[];
   $("sctBox").innerHTML=`<div class="card" style="max-width:1150px"><div class="rowflex"><h2 style="margin:0">${E.id?`${STR_TIPI[E.tipo]} ${esc(E.codice)}`:`Nuovo ${STR_TIPI[E.tipo]}`}</h2><button class="btn back" type="button" data-stback="1">← Elenco</button></div>
    ${E.id&&E.aggiornato?`<p class="note">Ultima modifica ${esc(itDateTime(E.aggiornato))} ${esc(E.aggiornatoDa)}</p>`:""}
    <form id="ndForm" class="frm" autocomplete="off">
@@ -4728,7 +4727,6 @@ function renderStrNodoEd(){
     <label>Listino (elenco prezzi)<select data-sf="listinoId" data-nosearch="1" ${ro?"disabled":""}><option value="">— nessuno${E.tipo!=="aq"?" (vale quello del livello superiore)":""} —</option>${(S.st.listini||[]).filter(l=>l.attivo||l.id===+E.listinoId).map(l=>`<option value="${l.id}" ${l.id===+E.listinoId?"selected":""}>${esc(l.codice)} · ${esc(l.nome)}${l.ribasso?` · ribasso ${nf.format(l.ribasso)}%`:""}</option>`).join("")}</select></label>
     <label class="wide">Note<textarea data-sf="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
     ${E.id&&imp?`<div class="wide stsum"><span>Importo <b>${strEur(E.importo)||"—"}</b></span><span>Cantieri (${E.nCantieri}) <b>${strEur(E.stimato)||"—"}</b></span>${E.importo!=null?`<span>Residuo <b class="${E.importo-E.stimato<0?"neg":""}">${strEur(E.importo-E.stimato)}</b></span>`:""}</div>`:""}
-    ${cant.length?`<div class="wide"><b style="font-size:13px">Cantieri collegati</b><div class="flchk">${cant.map(k=>`<a href="#strcantieri" data-kgo="${k.id}">${esc(k.codice)} · ${esc(k.descrizione)}</a>`).join("")}</div></div>`:""}
     ${E.id?`<div class="wide" id="stAll"></div>`:`<p class="note wide">Salva per caricare i documenti (contratto, verbali, ODL in PDF…).</p>`}
     ${E.id&&E.tipo!=="odl"?`<div class="wide" id="stApp"></div><div class="wide" id="stFlu"></div><div class="wide" id="stEp"></div><div class="wide" id="stTxt"></div><div class="wide" id="stRis"></div><div class="wide" id="stArc"></div>`:""}
     <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="ndDel">Elimina</button>`:""}${E.id&&strM("cantieri")?`<button class="btn" type="button" data-ndcant="${E.tipo}:${E.id}">+ Crea cantiere</button>`:""}<button class="btn back" type="button" data-stback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>

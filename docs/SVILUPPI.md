@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v285 — 09/12/2026 — Scheda dei contratti senza «Cantieri collegati»
+
+- JS `renderStrNodoEd`: tolti il blocco «Cantieri collegati» (fino a 200 link `data-kgo`) e il calcolo `cant`. Resta il riepilogo con `nCantieri` e `stimato`.
+
 ### v284 — 09/12/2026 — Elenchi prezzi della cartella 150 sugli accordi quadro
 
 - aggiorna.php: `ep_elenco` (per ogni AQ e attuativo, i file di `ep_file` con percorso, dimensione e data) ed `ep_carica` (`str_importa_listino` con `mantieniDescrizioni` e collegamento per id; scrive nel registro).
