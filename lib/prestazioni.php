@@ -128,3 +128,204 @@ function pr_stampa(array $u, int $id, bool $costi): void
     echo '<p class="sub" style="margin-top:24px;font-size:12px">Stampato il ' . date('d/m/Y H:i') . ' da ' . $h($u['nome'] ?? $u['username']) . '</p></body></html>';
     exit;
 }
+
+/* ================= spostamento dei costi tra prestazioni (v294) =================
+ * Righe di costo (ore di persone, mezzi, attrezzature; materiali e noleggi) spostate in tutto o in parte su un'altra prestazione, anche di un altro giorno
+ * o cantiere. Storico in str_prest_spostamenti con la fotografia delle righe delle due prestazioni prima dello spostamento: l'annullamento la ripristina
+ * (stessi id di riga), solo se nessuna delle due prestazioni è cambiata dopo (versione). Dopo spostamento e annullamento si rifanno i documenti di
+ * magazzino (scarichi dal mezzo al cantiere → analitica) e i ribalti già eseguiti nei mesi interessati (driver ore e km).
+ * Bloccato se il mese di analitica è chiuso, se la contabilità del giorno è validata (SAL, fattura) o se resterebbe contabilizzato più di quanto c'è. */
+function pr_tabelle(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prest_spostamenti (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, da_id INT NULL, a_id INT NULL,
+        creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', nota VARCHAR(255) NOT NULL DEFAULT '', righe TEXT NOT NULL, prima MEDIUMTEXT NOT NULL,
+        da_versione INT NOT NULL, a_versione INT NOT NULL, annullato_il DATETIME NULL, annullato_da VARCHAR(60) NOT NULL DEFAULT '',
+        KEY k_psp_da (da_id), KEY k_psp_a (a_id), KEY k_psp_az (azienda_id, creato),
+        CONSTRAINT fk_psp_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
+        CONSTRAINT fk_psp_da FOREIGN KEY (da_id) REFERENCES str_prestazioni(id) ON DELETE SET NULL,
+        CONSTRAINT fk_psp_a FOREIGN KEY (a_id) REFERENCES str_prestazioni(id) ON DELETE SET NULL) $T");
+}
+const PR_TIPI_REF = ['personale' => 'dipendente_id', 'mezzo' => 'mezzo_id', 'attrezzatura' => 'attrezzatura_id'];
+
+/** Si può toccare la prestazione? Mese di analitica aperto e contabilità del giorno non validata. */
+function pr_sposta_ammessa(array $p): void
+{
+    $n = str_prest_numero($p); $ym = (int)substr($p['data'], 0, 4) * 12 + (int)substr($p['data'], 5, 2) - 1;
+    if ($p['divisione_id'] && $ym <= an_chiuso_fino((int)$p['divisione_id'])) errore("$n: il mese " . substr($p['data'], 5, 2) . '/' . substr($p['data'], 0, 4) . ' è chiuso in analitica.');
+    $st = db()->prepare('SELECT sal_numero FROM str_cont_giorni WHERE cantiere_id = ? AND data = ?'); $st->execute([$p['cantiere_id'], $p['data']]);
+    if (($s = $st->fetchColumn()) !== false) errore("$n: la contabilità del " . date('d/m/Y', strtotime($p['data'])) . " su questo cantiere è validata (SAL $s): i costi non si spostano più.");
+}
+/** Contabilizzato non superiore a quanto resta, per cantiere e giorno (chiavi delle righe di costo come in str_costi_cantiere). */
+function pr_cont_coerente(int $kid, string $data): void
+{
+    $C = db()->prepare('SELECT chiave, SUM(quantita) q FROM str_cont_costi WHERE cantiere_id = ? AND costo_data = ? GROUP BY chiave'); $C->execute([$kid, $data]); $C = $C->fetchAll(PDO::FETCH_KEY_PAIR);
+    if (!$C) return;
+    $Q = []; $st = db()->prepare("SELECT r.id, r.tipo, r.dipendente_id, r.mezzo_id, r.attrezzatura_id, r.quantita FROM v_str_prest_righe r JOIN v_str_prestazioni p ON p.id = r.prestazione_id WHERE p.cantiere_id = ? AND p.data = ?");
+    $st->execute([$kid, $data]);
+    foreach ($st as $r) { $k = isset(PR_TIPI_REF[$r['tipo']]) ? $r['tipo'] . '|' . (int)$r[PR_TIPI_REF[$r['tipo']]] . '|' . $data : 'riga|' . $r['id']; $Q[$k] = ($Q[$k] ?? 0) + (float)$r['quantita']; }
+    $sc = db()->prepare('SELECT dipendente_id, SUM(ore) FROM str_ore_scelte WHERE cantiere_id = ? AND data = ? GROUP BY dipendente_id'); $sc->execute([$kid, $data]);
+    foreach ($sc->fetchAll(PDO::FETCH_KEY_PAIR) as $d => $o) $Q["personale|$d|$data"] = (float)$o;
+    foreach ($C as $k => $q) if ((float)$q > ($Q[$k] ?? 0) + 0.0005)
+        errore('Resterebbe contabilizzato più di quanto c\'è (' . rtrim(rtrim(number_format((float)$q, 3, ',', '.'), '0'), ',') . ' su ' . rtrim(rtrim(number_format($Q[$k] ?? 0, 3, ',', '.'), '0'), ',')
+            . ' il ' . date('d/m/Y', strtotime($data)) . '): togli prima la riga dalla contabilità.');
+}
+/** Righe delle prestazioni con le ore del registro (fotografia per l'annullamento). */
+function pr_fotografia(array $pids): array
+{
+    $in = implode(',', array_map('intval', $pids));
+    return ['righe' => db()->query("SELECT * FROM str_prest_righe WHERE prestazione_id IN ($in) ORDER BY id")->fetchAll(),
+        'ore' => db()->query("SELECT o.* FROM ore_registro o JOIN str_prest_righe r ON r.id = o.prest_riga_id WHERE r.prestazione_id IN ($in) ORDER BY o.id")->fetchAll()];
+}
+/** Testo della riga per lo storico e il dialogo. */
+function pr_riga_nome(array $r): string
+{
+    $q = fn($sql) => (string)db()->query($sql)->fetchColumn();
+    return match ($r['tipo']) {
+        'personale' => $q("SELECT CONCAT(cognome, ' ', nome) FROM dipendenti WHERE id = " . (int)$r['dipendente_id']),
+        'mezzo' => $q("SELECT CONCAT_WS(' · ', codice, descrizione, NULLIF(targa, '')) FROM mezzi WHERE id = " . (int)$r['mezzo_id']),
+        'attrezzatura' => $q("SELECT CONCAT_WS(' · ', codice, descrizione) FROM attrezzature WHERE id = " . (int)$r['attrezzatura_id']),
+        default => $r['articolo_id'] ? $q("SELECT CONCAT(codice, ' · ', descrizione) FROM articoli WHERE id = " . (int)$r['articolo_id']) : (string)$r['descrizione'],
+    };
+}
+/** Imposta la quantità della riga: per il personale le ore stanno nel registro unico. */
+function pr_quantita(array $r, float $q, array $p, string $chi): void
+{
+    if ($r['tipo'] === 'personale') {
+        $o = db()->query('SELECT id FROM ore_registro WHERE prest_riga_id = ' . (int)$r['id'])->fetchColumn();
+        if ($o) db()->prepare('UPDATE ore_registro SET ore = ?, cantiere_id = ?, data = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$q, $p['cantiere_id'], $p['data'], $chi, $o]);
+        else db()->prepare("INSERT INTO ore_registro (azienda_id, divisione_id, dipendente_id, cantiere_id, data, ore, origine, prest_riga_id, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, 'prestazione', ?, UTC_TIMESTAMP(), ?)")
+            ->execute([$p['azienda_id'], $p['divisione_id'], $r['dipendente_id'], $p['cantiere_id'], $p['data'], $q, $r['id'], $chi]);
+        db()->exec('UPDATE str_prest_righe SET quantita = NULL WHERE id = ' . (int)$r['id']);
+    } else db()->prepare('UPDATE str_prest_righe SET quantita = ? WHERE id = ?')->execute([$q, $r['id']]);
+}
+/** Mezzi e attrezzature che prendono le ore di un dipendente: ricalcolate; scollegate se il dipendente non c'è più. */
+function pr_ore_da_dip(array $p): array
+{
+    $pid = (int)$p['id']; $avv = [];
+    foreach (db()->query("SELECT * FROM str_prest_righe WHERE prestazione_id = $pid AND ore_da_dip = 1")->fetchAll() as $r) {
+        $o = db()->query("SELECT SUM(quantita) FROM v_str_prest_righe WHERE prestazione_id = $pid AND tipo = 'personale' AND dipendente_id = " . (int)$r['operatore_id'])->fetchColumn();
+        if ($o === null || $o === false) db()->exec('UPDATE str_prest_righe SET ore_da_dip = 0 WHERE id = ' . (int)$r['id']);
+        elseif (abs(min(24, (float)$o) - (float)$r['quantita']) > 0.0005) { db()->prepare('UPDATE str_prest_righe SET quantita = ? WHERE id = ?')->execute([min(24, (float)$o), $r['id']]);
+            $avv[] = str_prest_numero($p) . ': ' . pr_riga_nome($r) . ' segue le ore del dipendente collegato, ora ' . rtrim(rtrim(number_format(min(24, (float)$o), 2, ',', ''), '0'), ',') . ' h.'; }
+    }
+    return $avv;
+}
+/** Dopo lo spostamento o l'annullamento: documenti di magazzino, ribalti già eseguiti dei mesi, controllo della contabilità. */
+function pr_dopo(array $P, string $chi): array
+{
+    $avv = []; md_inizializza(AZ(), $chi);
+    foreach ($P as $p) { $avv = array_merge($avv, pr_ore_da_dip($p)); db()->exec('UPDATE str_prestazioni SET versione = versione + 1 WHERE id = ' . (int)$p['id']);
+        $avv = array_merge($avv, md_prestazione_documenti(AZ(), (int)$p['id'], $chi)); }
+    foreach ($P as $p) pr_cont_coerente((int)$p['cantiere_id'], $p['data']);
+    $M = []; foreach ($P as $p) if ($p['divisione_id']) $M[(int)$p['divisione_id'] . '|' . substr($p['data'], 0, 7)] = [(int)$p['divisione_id'], (int)substr($p['data'], 0, 4), (int)substr($p['data'], 5, 2)];
+    foreach ($M as [$div, $an, $me]) foreach (db()->query("SELECT t.* FROM an_cdc_tipi t WHERE t.divisione_id = $div AND t.gestione = 'ribalto' AND EXISTS (SELECT 1 FROM an_teste x WHERE x.divisione_id = $div AND x.tipo = 'ribalto' AND x.anno = $an AND x.mese = $me AND x.cdc_tipo_id = t.id) ORDER BY t.ordine")->fetchAll() as $t) {
+        an_ribalto_esegui(AZ(), $div, $t, $an, $me, $chi); $avv[] = sprintf('Ribalto «%s» di %02d/%d rifatto con le nuove ore.', $t['nome'], $me, $an); }
+    return $avv;
+}
+
+/** Dati per il dialogo: righe spostabili della prestazione e storico degli spostamenti. */
+function pr_sposta_dati(array $u, int $id): array
+{
+    $p = str_prestazione_visibile($u, $id);
+    $R = db()->query("SELECT * FROM v_str_prest_righe WHERE prestazione_id = $id ORDER BY FIELD(tipo, 'personale', 'mezzo', 'attrezzatura', 'materiale', 'noleggio'), ordine, id")->fetchAll();
+    $H = db()->query("SELECT s.*, (SELECT versione FROM str_prestazioni WHERE id = s.da_id) vda, (SELECT versione FROM str_prestazioni WHERE id = s.a_id) va FROM str_prest_spostamenti s WHERE s.azienda_id = " . AZ() . " AND (s.da_id = $id OR s.a_id = $id) ORDER BY s.id DESC LIMIT 50")->fetchAll();
+    $num = function ($pid) { if (!$pid) return '(eliminata)'; $x = db()->query("SELECT p.anno, p.numero, p.data, k.codice FROM v_str_prestazioni p JOIN v_cantieri_strade k ON k.id = p.cantiere_id WHERE p.id = " . (int)$pid)->fetch();
+        return $x ? str_prest_numero($x) . ' · ' . date('d/m/Y', strtotime($x['data'])) . ' · ' . $x['codice'] : '(eliminata)'; };
+    return ['id' => $id, 'numero' => str_prest_numero($p), 'versione' => (int)$p['versione'], 'data' => $p['data'], 'cantiereId' => (int)$p['cantiere_id'],
+        'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'tipo' => $r['tipo'], 'nome' => pr_riga_nome($r), 'quantita' => (float)$r['quantita'], 'um' => $r['um'] ?: ($r['tipo'] === 'personale' ? 'H' : ''),
+            'origine' => $r['origine'], 'km' => isset($r['km']) && $r['km'] !== null ? (float)$r['km'] : null], $R),
+        'storico' => array_map(fn($s) => ['id' => (int)$s['id'], 'il' => $s['creato'], 'da' => $s['creato_da'], 'verso' => (int)$s['da_id'] === $id ? 'uscita' : 'entrata', 'altra' => $num((int)$s['da_id'] === $id ? $s['a_id'] : $s['da_id']),
+            'nota' => $s['nota'], 'righe' => json_decode($s['righe'], true) ?: [], 'annullato' => $s['annullato_il'] ? ['il' => $s['annullato_il'], 'da' => $s['annullato_da']] : null,
+            'annullabile' => !$s['annullato_il'] && $s['da_id'] && $s['a_id'] && (int)$s['vda'] === (int)$s['da_versione'] && (int)$s['va'] === (int)$s['a_versione'] ? 1 : 0], $H)];
+}
+/** Prestazioni di destinazione: stesso cantiere per primo, poi per testo (cantiere, numero) e giorno. */
+function pr_sposta_dest(array $u, int $id, string $q, ?string $data): array
+{
+    $p = str_prestazione_visibile($u, $id); [$w, $par] = solo_area($u, 'k');
+    $W = ['p.azienda_id = ?', 'p.id <> ?', $w]; $P = array_merge([AZ(), $id], $par);
+    if ($data) { $W[] = 'p.data = ?'; $P[] = $data; }
+    if ($q !== '') { $W[] = "(k.codice LIKE ? OR k.descrizione LIKE ? OR CONCAT('P', p.anno, '/', LPAD(p.numero, 4, '0')) LIKE ?)"; array_push($P, "%$q%", "%$q%", "%$q%"); }
+    elseif (!$data) { $W[] = 'p.cantiere_id = ?'; $P[] = $p['cantiere_id']; }
+    $st = db()->prepare('SELECT p.id, p.anno, p.numero, p.data, p.descrizione, p.versione, k.codice, k.descrizione kd FROM v_str_prestazioni p JOIN v_cantieri_strade k ON k.id = p.cantiere_id WHERE ' . implode(' AND ', $W)
+        . ' ORDER BY p.cantiere_id = ' . (int)$p['cantiere_id'] . ' DESC, ABS(DATEDIFF(p.data, ' . db()->quote($p['data']) . ')), p.id DESC LIMIT 40'); $st->execute($P);
+    return array_map(fn($x) => ['id' => (int)$x['id'], 'numero' => str_prest_numero($x), 'data' => $x['data'], 'cantiere' => $x['codice'] . ' · ' . mb_substr((string)$x['kd'], 0, 70), 'descrizione' => $x['descrizione'], 'versione' => (int)$x['versione']], $st->fetchAll());
+}
+/** Sposta le righe indicate (id => quantità) dalla prestazione $in['da'] alla $in['a']. */
+function pr_sposta(array $u, array $in): array
+{
+    $da = (int)($in['da'] ?? 0); $a = (int)($in['a'] ?? 0); if (!$da || !$a || $da === $a) errore('Scegli la prestazione di destinazione.');
+    $pa = str_prestazione_visibile($u, $da); $pb = str_prestazione_visibile($u, $a);
+    if ((int)$pa['versione'] !== (int)($in['versioneDa'] ?? -1) || (int)$pb['versione'] !== (int)($in['versioneA'] ?? -1)) errore('Una delle due prestazioni è stata modificata nel frattempo: ricarica e riprova.', 409);
+    pr_sposta_ammessa($pa); pr_sposta_ammessa($pb);
+    $SEL = []; foreach ((array)($in['righe'] ?? []) as $x) { $q = numero_o_null($x['quantita'] ?? null, 'Quantità', 999999); if ($q !== null && $q > 0) $SEL[(int)($x['id'] ?? 0)] = $q; }
+    if (!$SEL) errore('Scegli almeno una riga e la quantità da spostare.');
+    $nota = testo($in['nota'] ?? '', 255, false, 'Motivo'); $chi = $u['username'];
+    $pdo = db(); $pdo->beginTransaction();
+    try {
+        $pdo->query("SELECT id FROM str_prestazioni WHERE id IN ($da, $a) FOR UPDATE")->fetchAll();
+        $foto = pr_fotografia([$da, $a]); $SUM = [];
+        foreach ($SEL as $rid => $q) {
+            $r = $pdo->query("SELECT * FROM v_str_prest_righe WHERE id = $rid AND prestazione_id = $da")->fetch(); if (!$r) errore('Una riga non è più nella prestazione: ricarica.', 409);
+            $tot = (float)$r['quantita']; $q = round($q, 3); if ($q > $tot + 0.0005) errore('Non puoi spostare più di quanto c\'è (' . pr_riga_nome($r) . ').'); $tutto = abs($q - $tot) < 0.0005; if ($tutto) $q = $tot;
+            if ($r['tipo'] === 'personale') {
+                $sc = $pdo->prepare('SELECT 1 FROM str_ore_scelte WHERE dipendente_id = ? AND ((data = ? AND cantiere_id = ?) OR (data = ? AND cantiere_id = ?)) LIMIT 1');
+                $sc->execute([$r['dipendente_id'], $pa['data'], $pa['cantiere_id'], $pb['data'], $pb['cantiere_id']]);
+                if ($sc->fetchColumn()) errore(pr_riga_nome($r) . ': le ore di quel giorno sono state scelte dalla control room, che prevale sui documenti prestazione. Correggi lì.'); }
+            if (in_array($r['tipo'], ['materiale', 'noleggio'], true) && in_array($r['origine'], ['ordine', 'ddt'], true) && (int)$pa['cantiere_id'] !== (int)$pb['cantiere_id'])
+                errore(pr_riga_nome($r) . ': il costo viene da un documento d\'acquisto (' . $r['origine'] . ') intestato al cantiere; spostalo solo su una prestazione dello stesso cantiere o cambia il centro di costo nel documento.');
+            // riga di destinazione: la stessa persona, lo stesso mezzo o attrezzatura, lo stesso articolo alle stesse condizioni; altrimenti una riga nuova
+            if (isset(PR_TIPI_REF[$r['tipo']])) { $c = PR_TIPI_REF[$r['tipo']]; $t = $pdo->query("SELECT * FROM v_str_prest_righe WHERE prestazione_id = $a AND tipo = '{$r['tipo']}' AND $c = " . (int)$r[$c] . ' ORDER BY id LIMIT 1')->fetch(); }
+            else { $t = $pdo->prepare('SELECT * FROM v_str_prest_righe WHERE prestazione_id = ? AND tipo = ? AND articolo_id <=> ? AND origine = ? AND mezzo_id <=> ? AND fornitore_id <=> ? AND costo_unitario <=> ? AND um = ? AND descrizione = ? ORDER BY id LIMIT 1');
+                $t->execute([$a, $r['tipo'], $r['articolo_id'], $r['origine'], $r['mezzo_id'], $r['fornitore_id'], $r['costo_unitario'], $r['um'], $r['descrizione']]); $t = $t->fetch(); }
+            $kmQ = isset($r['km']) && $r['km'] !== null && $tot > 0 ? round((float)$r['km'] * $q / $tot, 1) : null;
+            if ($t) { $nq = (float)$t['quantita'] + $q; if (isset(PR_TIPI_REF[$r['tipo']]) && $nq > 24.0005) errore(pr_riga_nome($r) . ': nella prestazione di destinazione supererebbe 24 ore.');
+                pr_quantita($t, $nq, $pb, $chi);
+                if ($kmQ !== null) $pdo->prepare('UPDATE str_prest_righe SET km = COALESCE(km, 0) + ?, km_gps = km_gps AND ? WHERE id = ?')->execute([$kmQ, (int)$r['km_gps'], $t['id']]);
+                if ($t['ore_da_dip'] ?? 0) $pdo->exec('UPDATE str_prest_righe SET ore_da_dip = 0 WHERE id = ' . (int)$t['id']); }
+            else { $x = $pdo->query("SELECT * FROM str_prest_righe WHERE id = $rid")->fetch(); unset($x['id']); $x['prestazione_id'] = $a; $x['ore_da_dip'] = 0; $x['quantita'] = $r['tipo'] === 'personale' ? null : $q;
+                $x['ordine'] = (int)$pdo->query("SELECT COALESCE(MAX(ordine), 0) + 1 FROM str_prest_righe WHERE prestazione_id = $a")->fetchColumn(); if (array_key_exists('km', $x)) $x['km'] = $kmQ;
+                if ($r['tipo'] === 'personale') $x['avvisi'] = mb_substr(implode('; ', str_verifica_persona((int)$r['dipendente_id'], $pb['data'])), 0, 500);
+                elseif (isset(PR_TIPI_REF[$r['tipo']]) && $x['operatore_id']) $x['avvisi'] = mb_substr(implode('; ', str_verifica_abilitazioni((int)$x['operatore_id'], $r['tipo'], (int)$r[PR_TIPI_REF[$r['tipo']]], $pb['data'])), 0, 500);
+                $pdo->prepare('INSERT INTO str_prest_righe (' . implode(', ', array_keys($x)) . ') VALUES (' . implode(', ', array_fill(0, count($x), '?')) . ')')->execute(array_values($x));
+                $nid = (int)$pdo->lastInsertId(); if ($r['tipo'] === 'personale') pr_quantita(['id' => $nid, 'tipo' => 'personale', 'dipendente_id' => $r['dipendente_id']], $q, $pb, $chi); }
+            if ($tutto) $pdo->exec("DELETE FROM str_prest_righe WHERE id = $rid");
+            else { pr_quantita($r, round($tot - $q, 3), $pa, $chi); if ($kmQ !== null) $pdo->prepare('UPDATE str_prest_righe SET km = GREATEST(0, km - ?) WHERE id = ?')->execute([$kmQ, $rid]); }
+            $SUM[] = ['tipo' => $r['tipo'], 'nome' => pr_riga_nome($r), 'quantita' => $q, 'um' => $r['um'] ?: 'H', 'tutto' => $tutto ? 1 : 0];
+        }
+        $avv = pr_dopo([$pa, $pb], $chi);
+        $v = $pdo->query("SELECT id, versione FROM str_prestazioni WHERE id IN ($da, $a)")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $pdo->prepare('INSERT INTO str_prest_spostamenti (azienda_id, da_id, a_id, creato, creato_da, nota, righe, prima, da_versione, a_versione) VALUES (?, ?, ?, UTC_TIMESTAMP(), ?, ?, ?, ?, ?, ?)')
+            ->execute([AZ(), $da, $a, $chi, $nota, json_encode($SUM, JSON_UNESCAPED_UNICODE), json_encode($foto, JSON_UNESCAPED_UNICODE), $v[$da], $v[$a]]);
+        $sid = (int)$pdo->lastInsertId();
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    registra('pr_sposta', "spostamento $sid: " . str_prest_numero($pa) . ' → ' . str_prest_numero($pb) . ' (' . count($SUM) . ' righe)');
+    return ['ok' => true, 'id' => $sid, 'avvisi' => $avv];
+}
+/** Annulla lo spostamento: le righe delle due prestazioni tornano come prima (stessi id), se nessuna delle due è cambiata dopo. */
+function pr_sposta_annulla(array $u, int $sid): array
+{
+    $pdo = db(); $pdo->beginTransaction();
+    try {
+        $s = $pdo->query("SELECT * FROM str_prest_spostamenti WHERE id = $sid AND azienda_id = " . AZ() . ' FOR UPDATE')->fetch(); if (!$s) errore('Spostamento non trovato.', 404);
+        if ($s['annullato_il']) errore('Lo spostamento è già stato annullato.');
+        if (!$s['da_id'] || !$s['a_id']) errore('Una delle due prestazioni è stata eliminata: lo spostamento non si può annullare.');
+        $pa = str_prestazione_visibile($u, (int)$s['da_id']); $pb = str_prestazione_visibile($u, (int)$s['a_id']);
+        if ((int)$pa['versione'] !== (int)$s['da_versione'] || (int)$pb['versione'] !== (int)$s['a_versione'])
+            errore('Dopo lo spostamento una delle due prestazioni è stata modificata (o sono state fatte altre operazioni): l\'annullamento automatico non è più sicuro. Correggi a mano o fai uno spostamento inverso.');
+        pr_sposta_ammessa($pa); pr_sposta_ammessa($pb);
+        $F = json_decode($s['prima'], true); if (!is_array($F) || !isset($F['righe'], $F['ore'])) errore('Fotografia dello spostamento non leggibile.', 500);
+        $pdo->exec("DELETE FROM str_prest_righe WHERE prestazione_id IN ({$s['da_id']}, {$s['a_id']})");   // le ore del registro collegate vanno via con le righe
+        foreach ($F['righe'] as $x) $pdo->prepare('INSERT INTO str_prest_righe (' . implode(', ', array_keys($x)) . ') VALUES (' . implode(', ', array_fill(0, count($x), '?')) . ')')->execute(array_values($x));
+        foreach ($F['ore'] as $x) { $pdo->prepare('INSERT INTO ore_registro (' . implode(', ', array_keys($x)) . ') VALUES (' . implode(', ', array_fill(0, count($x), '?')) . ')')->execute(array_values($x)); }
+        $avv = pr_dopo([$pa, $pb], $u['username']);
+        $pdo->prepare('UPDATE str_prest_spostamenti SET annullato_il = UTC_TIMESTAMP(), annullato_da = ? WHERE id = ?')->execute([$u['username'], $sid]);
+        // le due prestazioni sono tornate com'erano prima di questo spostamento: gli spostamenti precedenti che le avevano lasciate così tornano annullabili
+        $V = $pdo->query("SELECT id, versione FROM str_prestazioni WHERE id IN ({$s['da_id']}, {$s['a_id']})")->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach ([(int)$s['da_id'] => (int)$s['da_versione'] - 1, (int)$s['a_id'] => (int)$s['a_versione'] - 1] as $pid => $pre) foreach (['da', 'a'] as $c)
+            $pdo->prepare("UPDATE str_prest_spostamenti SET {$c}_versione = ? WHERE azienda_id = ? AND id < ? AND annullato_il IS NULL AND {$c}_id = ? AND {$c}_versione = ?")->execute([$V[$pid], AZ(), $sid, $pid, $pre]);
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    registra('pr_sposta_annulla', "spostamento $sid annullato");
+    return ['ok' => true, 'avvisi' => $avv];
+}

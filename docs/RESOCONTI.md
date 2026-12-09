@@ -2,6 +2,29 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v294 — 09/12/2026 — Spostamento dei costi tra prestazioni
+
+- Nel documento prestazione c'è il pulsante **«⇄ Sposta costi»**.
+  - Si spuntano le righe (ore di persone, mezzi, attrezzature; materiali; noleggi) e si indica quanto spostare: tutto o una parte.
+  - Si sceglie la prestazione di destinazione: prima quelle dello stesso cantiere, poi per cantiere, numero o giorno (anche un altro giorno).
+  - Se nella destinazione c'è già la stessa persona, lo stesso mezzo o lo stesso articolo alle stesse condizioni, la quantità si somma; altrimenti si crea la riga. I km del mezzo si dividono in proporzione alle ore.
+- Cosa si aggiorna da solo:
+  - le ore del personale nel registro unico, con cantiere e giorno della destinazione;
+  - i mezzi collegati a un dipendente seguono le sue ore (lo dice un avviso);
+  - gli scarichi di materiale dal mezzo al cantiere, quindi magazzino e analitica;
+  - i ribalti già eseguiti nei mesi interessati (ore e km sono i loro driver).
+- **Blocchi**, per non rompere i dati:
+  - mese chiuso in analitica;
+  - contabilità del giorno validata (quindi in SAL o in fattura);
+  - quantità già contabilizzata più grande di quella che resterebbe;
+  - ore del personale scelte dalla control room (prevalgono sui documenti);
+  - materiali o noleggi da ordine o DDT verso un altro cantiere (il costo sta nel documento d'acquisto);
+  - più di 24 ore su una riga;
+  - prestazione modificata da un altro utente nel frattempo.
+  Tutto avviene insieme o niente.
+- **Storico e annullamento.** Ogni spostamento resta nello storico (quando, chi, verso o da quale prestazione, righe, motivo). «↶ Annulla» rimette le righe delle due prestazioni esattamente com'erano. Si può finché nessuna delle due prestazioni viene modificata dopo; annullando l'ultimo spostamento torna annullabile quello prima.
+- Prova sulla copia: spostamento parziale e totale, unione con righe esistenti, ogni blocco, ribalto rifatto, scarichi di magazzino ricalcolati; dopo l'annullamento le righe e le ore sono identiche a prima (stessi id).
+
 ## v293 — 09/12/2026 — Stampa della prestazione
 
 - Nel documento prestazione c'è il pulsante **«🖨 Stampa»**: apre una pagina da stampare (A4) con caratteri grandi e tabelle leggibili.

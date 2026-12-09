@@ -946,3 +946,6 @@ table.perm select{font-size:12px;padding:2px 3px;width:100%;min-width:92px}
 .pg-sqcl{display:flex;flex-wrap:wrap;gap:3px 6px;margin:3px 0 0 52px;font-size:12px;align-items:center}
 .pg-cm{background:#f1f4f6;border-radius:5px;padding:0 6px}.pg-cm.pp{font-weight:700;background:#fff3c4}.pg-cm.mz{background:#e8f0f7}.pg-cm.lim,.pg-chip.lim{background:#fde7f3;color:#8a1458}.pg-sep{color:#99a}
 .pg-limn{color:#8a1458}.pg-sqst .pg-ssiv{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:4px;margin:0;font-size:12px;width:auto!important;border:1px solid var(--line);border-radius:12px;padding:1px 8px}.pg-ssiv input{width:auto!important;margin:0}
+
+/* v294: spostamento dei costi */
+.pssp-l{max-height:220px;overflow:auto;border:1px solid var(--line,#ccd);border-radius:6px;padding:4px;margin-top:6px}.pssp-d{display:block;padding:4px 6px;border-radius:4px;cursor:pointer}.pssp-d:hover{background:#f1f5fa}.pssp-d.on{background:#e3eefb}

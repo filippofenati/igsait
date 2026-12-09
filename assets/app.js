@@ -5194,7 +5194,7 @@ function renderPsDoc(){
       h=`<table class="simple"><tr>${tp==="materiale"?"<th>Provenienza</th><th>Articolo / descrizione</th>":"<th colspan=2>Descrizione</th>"}<th class="num">Quantità</th><th>U.M.</th><th class="num">Costo unit.</th><th>Fornitore / documento</th><th class="num">Importo</th><th></th></tr>${h}<tr><td colspan="6" class="num"><b>Totale</b></td><td class="num"><b>${eurP(Math.round(tot*100)/100)}</b></td><td></td></tr></table>`;
     }
     return `<div class="wide" style="margin-top:6px"><div class="rowflex"><b style="font-size:13px">${PS_TIPI[tp]}</b>${ro?"":`<button class="btn small" type="button" data-psadd="${tp}">+ ${tp==="personale"?"Dipendente":tp==="mezzo"?"Mezzo":tp==="attrezzatura"?"Attrezzatura":tp==="materiale"?"Materiale":"Noleggio"}</button>`}</div>${R.length?h:`<p class="note" style="margin:2px 0">Nessuna riga.</p>`}</div>`};
-  $("sprsBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">${D.id?`Documento prestazione ${esc(D.numero)}`:"Nuovo documento prestazione"}</h2><span class="actions">${D.id?`<a class="btn" href="api.php?a=str_prest_stampa&id=${D.id}" target="_blank" rel="noopener" title="Pagina stampabile con tutte le informazioni e le foto in sequenza">🖨 Stampa</a>`:""}<button class="btn back" type="button" id="psBack">← Elenco</button></span></div>
+  $("sprsBox").innerHTML=`<div class="card" style="max-width:1200px"><div class="rowflex"><h2 style="margin:0">${D.id?`Documento prestazione ${esc(D.numero)}`:"Nuovo documento prestazione"}</h2><span class="actions">${D.id&&D.modifica?`<button class="btn" type="button" id="psSposta" title="Sposta ore di persone, mezzi e attrezzature, materiali o noleggi su un'altra prestazione (anche di un altro giorno), con lo storico e l'annullamento">⇄ Sposta costi</button>`:""}${D.id?`<a class="btn" href="api.php?a=str_prest_stampa&id=${D.id}" target="_blank" rel="noopener" title="Pagina stampabile con tutte le informazioni e le foto in sequenza">🖨 Stampa</a>`:""}<button class="btn back" type="button" id="psBack">← Elenco</button></span></div>
    ${D.id?`<p class="note">Creato da ${esc(D.creatoDa)} il ${esc(itDateTime(D.creato))}${D.aggiornato?` · ultima modifica ${esc(itDateTime(D.aggiornato))} ${esc(D.aggiornatoDa)}`:""}</p>`:""}
    <form id="psForm" class="frm" autocomplete="off">
     <label class="wide">Cantiere ${k?`<small class="note">${esc(strLivK(k).map(n=>strNodoLbl(n)+(n.codiceCommittente?" ("+n.codiceCommittente+")":"")).join(" · "))}</small>`:""}
@@ -5252,11 +5252,45 @@ function psPersMezziHtml(D,T,ro,opt){const CP=psCoppie(D),R=D.righe.map((r,i)=>[
   return `<div class="wide" style="margin-top:6px"><div class="rowflex"><b style="font-size:13px">Personale e mezzi</b>${ro?"":`<button class="btn small" type="button" data-psadd="personale">+ Dipendente</button>`}</div>
     ${R.length?`<table class="simple ps-pm"><tr><th>Dipendente</th><th class="num">Ore</th><th>Mezzo usato</th><th class="num">Ore mezzo</th><th class="num" title="km percorsi dal mezzo per questa prestazione (costo del gasolio); vuoto = dal GPS di Record">Km mezzo</th><th>Note</th><th></th></tr>${righe}<tr><td class="num"><b>Totale</b></td><td class="num"><b>${fmtQ(oreP)}</b></td><td></td><td class="num"><b>${fmtQ(oreM)}</b></td><td class="num"><b>${fmtQ(sum([...CP.pair.values()].map(j=>+D.righe[j].km||0)))}</b></td><td colspan="2"></td></tr></table>
     <p class="note" style="margin:2px 0">Il mezzo prende le ore della persona; se le scrivi a mano restano quelle.</p>`:`<p class="note" style="margin:2px 0">Nessuna riga.</p>`}</div>`}
+/* v294: spostamento dei costi tra prestazioni, con storico e annullamento */
+const PS_SP_TIPI={personale:"Personale",mezzo:"Mezzi",attrezzatura:"Attrezzature",materiale:"Materiali",noleggio:"Noleggi"};
+async function psSposta(id){let d=$("psSpDlg");if(!d){d=document.createElement("dialog");d.id="psSpDlg";d.className="evdlg";d.style.width="min(980px,97vw)";document.body.appendChild(d)}
+  let X;try{X=await api("pr_sposta_dati",undefined,`&id=${id}`)}catch(err){strErr(err);return}
+  const st={X,dest:null,lista:[]},fq=v=>String(Math.round(v*1000)/1000).replace(".",",");
+  const lista=async()=>{try{st.lista=(await api("pr_sposta_dest",undefined,`&id=${id}&q=${encodeURIComponent($("psSpQ").value.trim())}&data=${$("psSpG").value}`)).prestazioni}catch(err){strErr(err);st.lista=[]}
+    $("psSpL").innerHTML=st.lista.length?st.lista.map(p=>`<label class="pssp-d${st.dest&&st.dest.id===p.id?" on":""}"><input type="radio" name="psSpDest" value="${p.id}"${st.dest&&st.dest.id===p.id?" checked":""}> <b>${esc(p.numero)}</b> · ${itDate(p.data)} · ${esc(p.cantiere)}${p.descrizione?` <span class="note">${esc(p.descrizione)}</span>`:""}</label>`).join(""):`<p class="note">Nessuna prestazione trovata: cerca per cantiere, numero o giorno.</p>`};
+  const render=()=>{const R=X.righe,H=X.storico;
+    d.innerHTML=`<div class="rowflex"><h2 style="margin:0">⇄ Sposta costi da ${esc(X.numero)}</h2><button class="btn small" type="button" data-x="1">Chiudi</button></div>
+    <p class="note">Spunta le righe e indica quanto spostare (tutto o una parte). Le righe vanno sulla prestazione scelta, anche di un altro giorno o cantiere; se lì c'è già la stessa persona, lo stesso mezzo o lo stesso articolo alle stesse condizioni, la quantità si somma. Si aggiornano le ore del registro, gli scarichi di magazzino e i ribalti già fatti; i mezzi collegati a un dipendente seguono le sue ore. Non si può spostare se il mese è chiuso in analitica o la contabilità del giorno è validata. Ogni spostamento resta nello storico e si può annullare finché nessuna delle due prestazioni viene modificata.</p>
+    ${R.length?`<table class="simple"><tr><th></th><th>Riga</th><th class="num">Quantità</th><th class="num">Da spostare</th></tr>${R.map(r=>`<tr><td><input type="checkbox" data-spk="${r.id}"></td><td><span class="note">${PS_SP_TIPI[r.tipo]||r.tipo}</span> ${esc(r.nome)}${r.km!=null?` <span class="note">(${fq(r.km)} km)</span>`:""}</td><td class="num">${fq(r.quantita)} ${esc(r.um)}</td><td class="num"><input type="number" step="0.01" min="0" max="${r.quantita}" value="${r.quantita}" data-spq="${r.id}" style="width:90px"></td></tr>`).join("")}</table>`:`<p class="note">La prestazione non ha righe.</p>`}
+    <h3 style="margin:12px 0 4px">Prestazione di destinazione</h3>
+    <div class="rowflex" style="gap:8px;flex-wrap:wrap"><input id="psSpQ" placeholder="Cantiere o numero (vuoto: stesso cantiere)" style="min-width:280px"><input type="date" id="psSpG"><button class="btn small" type="button" data-cerca="1">Cerca</button></div>
+    <div id="psSpL" class="pssp-l"></div>
+    <label style="display:block;margin-top:8px">Motivo (facoltativo)<input id="psSpN" maxlength="255" style="width:100%"></label>
+    <div class="actions"><button class="btn primary" type="button" data-sposta="1"${R.length?"":" disabled"}>Sposta</button></div>
+    <h3 style="margin:14px 0 4px">Storico degli spostamenti</h3>
+    ${H.length?`<table class="simple"><tr><th>Quando</th><th></th><th>Altra prestazione</th><th>Righe</th><th></th></tr>${H.map(h=>`<tr${h.annullato?' style="opacity:.6"':""}><td>${itDateTime(h.il)}<br><span class="note">${esc(h.da)}</span></td><td>${h.verso==="uscita"?"→ verso":"← da"}</td><td>${esc(h.altra)}${h.nota?`<br><span class="note">${esc(h.nota)}</span>`:""}</td>
+      <td>${h.righe.map(r=>`${esc(r.nome)}: ${fq(r.quantita)} ${esc(r.um)}${r.tutto?"":" (parte)"}`).join("<br>")}</td><td>${h.annullato?`<span class="note">annullato il ${itDateTime(h.annullato.il)} da ${esc(h.annullato.da)}</span>`:h.annullabile?`<button class="btn small" type="button" data-spann="${h.id}">↶ Annulla</button>`:`<span class="note" title="Una delle due prestazioni è cambiata dopo lo spostamento">non annullabile</span>`}</td></tr>`).join("")}</table>`:`<p class="note">Nessuno spostamento.</p>`}`;
+    lista()};
+  d.onclick=async e=>{const b=e.target.closest("button,input[type=radio]");if(!b)return;
+    if(b.dataset.x){d.close();return}
+    if(b.name==="psSpDest"){st.dest=st.lista.find(p=>p.id===+b.value)||null;d.querySelectorAll(".pssp-d").forEach(l=>l.classList.toggle("on",l.contains(b)));return}
+    if(b.dataset.cerca){lista();return}
+    if(b.dataset.spann){if(!await ask("Annullare lo spostamento? Le righe delle due prestazioni tornano com'erano prima.","Annulla lo spostamento"))return;
+      try{const r=await api("pr_sposta_annulla",{id:+b.dataset.spann});toast("Spostamento annullato");if(r.avvisi&&r.avvisi.length)await ask(r.avvisi.join("\n"),"OK",true);d.close();psApriDoc(id)}catch(err){strErr(err)}return}
+    if(b.dataset.sposta){const righe=[...d.querySelectorAll("[data-spk]:checked")].map(c=>({id:+c.dataset.spk,quantita:+d.querySelector(`[data-spq="${c.dataset.spk}"]`).value||0})).filter(x=>x.quantita>0);
+      if(!righe.length){toast("Spunta almeno una riga con una quantità");return}if(!st.dest){toast("Scegli la prestazione di destinazione");return}
+      if(!await ask(`Spostare ${righe.length} ${righe.length===1?"riga":"righe"} su ${st.dest.numero} (${itDate(st.dest.data)})? Le modifiche non salvate di questa prestazione andranno perse.`,"Sposta"))return;
+      try{const r=await api("pr_sposta",{da:id,a:st.dest.id,versioneDa:X.versione,versioneA:st.dest.versione,righe,nota:$("psSpN").value});toast("Costi spostati");if(r.avvisi&&r.avvisi.length)await ask(r.avvisi.join("\n"),"OK",true);d.close();psApriDoc(id)}catch(err){strErr(err)}}};
+  d.onkeydown=e=>{if(e.key==="Enter"&&(e.target.id==="psSpQ")){e.preventDefault();lista()}};
+  d.onchange=e=>{if(e.target.id==="psSpG")lista();if(e.target.dataset.spq){const c=d.querySelector(`[data-spk="${e.target.dataset.spq}"]`);if(c&&+e.target.value>0)c.checked=true}};
+  render();if(!d.open)d.showModal()}
 /* mezzi e attrezzature collegati: stesse ore del dipendente */
 function psSyncOre(){const D=S.psDoc;if(!D)return;const ore={};D.righe.forEach(r=>{if(r.tipo==="personale"&&+r.dipendenteId)ore[+r.dipendenteId]=(ore[+r.dipendenteId]||0)+(+r.quantita||0)});
   D.righe.forEach(r=>{if(r.tipo!=="personale"&&r.oreDaDip){if(ore[+r.operatoreId]!=null)r.quantita=Math.min(24,ore[+r.operatoreId]);else r.oreDaDip=0}})}
 async function psClick(e,b){const D=S.psDoc;if(!D)return;
   if(b.id==="psBack"||b.id==="psBack2"){S.psDoc=null;psApri();return}
+  if(b.id==="psSposta"){psSposta(D.id);return}
   if(b.dataset.psadd){psLeggi();const tp=b.dataset.psadd;D.righe.push({tipo:tp,quantita:["personale","mezzo","attrezzatura"].includes(tp)?8:null,um:tp==="noleggio"?"GG":"",origine:tp==="materiale"?"magazzino":tp==="noleggio"?"noleggio":"",costoUnitario:null});renderPsDoc();return}
   if(b.dataset.psmd){e.preventDefault();S.md=S.md||{F:{stato:"aperti"},ed:null};S.md.apri={id:+b.dataset.psmd};showView(mdVista());return}
   if(b.dataset.psscoll!==undefined){e.preventDefault();psLeggi();const r=D.righe[+b.dataset.psscoll];if(r)r.oreDaDip=0;renderPsDoc();return}

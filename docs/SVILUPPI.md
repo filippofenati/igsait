@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v294 — 09/12/2026 — Spostamento dei costi tra prestazioni (schema 179)
+
+- lib/prestazioni.php.
+  - `pr_tabelle`: `str_prest_spostamenti`.
+  - `pr_sposta`: transazione con `FOR UPDATE` sulle due prestazioni, controllo delle versioni; unione per riferimento (persona, mezzo, attrezzatura) o per articolo, origine, mezzo, fornitore, costo, U.M. e descrizione; ore del personale in `ore_registro` (`pr_quantita`); avvisi della persona e abilitazioni con la data della destinazione.
+  - `pr_dopo`: `pr_ore_da_dip`, versione +1, `md_prestazione_documenti` (SF e LR → `an_doc`), `pr_cont_coerente` (chiavi di `str_cont_costi` come in `str_costi_cantiere`, con `str_ore_scelte`), `an_ribalto_esegui` per i tipi già ribaltati nei mesi.
+  - `pr_sposta_ammessa`: `an_chiuso_fino` e `str_cont_giorni`.
+  - `pr_sposta_annulla`: ripristina la fotografia (righe e `ore_registro` con gli stessi id), poi `pr_dopo`; riallinea le versioni degli spostamenti precedenti rimasti validi.
+- api.php: `pr_sposta_dati`, `pr_sposta_dest` (GET), `pr_sposta`, `pr_sposta_annulla` (permesso `str_prestazioni` M). JS: `psSposta`.
+
 ### v293 — 09/12/2026 — Stampa della prestazione
 
 - lib/prestazioni.php (nuovo): `pr_stampa` (pagina HTML, `?costi=1` per prezzi e importi), `pr_allegati` (allegati `str_prest` più le foto «pre» `str_prog` della squadra collegata da `md_teste.squadra_id`), `pr_foto` (serve una foto solo se appartiene alla prestazione visibile).
