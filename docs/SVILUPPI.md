@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v262 — 09/12/2026 — Migrazione a Odoo, fase 3c
+
+- lib/odoomig.php:
+  - fasi `imposte_conti` (`om_conti_iva`: conti IVA e di integrazione di Project per codice e lato; ripartizioni delle imposte su quei conti);
+  - `fatture` (`om_fattura`: tipo di fattura dalla causale, aliquote abbinate alle righe anche con più codici IVA; `om_confronta_righe`; gruppi di 25, `invoice_origin` = «Project <id>» per riprendere i giri interrotti, a tempo entro 35 secondi, ripiego una per una);
+  - `apertura_partite` (righe `[Panno/num]` dallo scadenzario solo se il totale coincide al centesimo con il saldo);
+  - `abbinamenti` (`reconcile` per soggetto, conto e partita);
+  - `pulizia` (fatture senza corrispondenza, registrazioni non riconosciute, scritture da ricreare).
+
 ### v261 — 09/12/2026 — Migrazione a Odoo, fase 3b
 
 - lib/odoomig.php:

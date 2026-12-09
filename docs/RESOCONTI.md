@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v262 — 09/12/2026 — Migrazione a Odoo, fase 3c: fatture con IVA e partite abbinate in Odoo di prova
+
+- **Fatture con IVA**: 6.816 registrazioni di fatture 2026 sono ora fatture di Odoo con le loro imposte (6.420 d'acquisto, 220 note di credito fornitori, 162 di vendita, 14 note di credito clienti), quindi entrano nei registri IVA di Odoo.
+  - Una fattura sostituisce la scrittura solo se Odoo dà gli stessi importi di Project conto per conto; le imposte registrano sugli stessi conti IVA di Project.
+  - 614 restano scritture contabili, con il motivo: più aliquote non abbinabili con certezza alle righe, split payment (Project lo gira a parte), totali negativi.
+- **Apertura per fattura**: per 270 clienti e fornitori il saldo al 1/1/2026 è diviso nelle fatture aperte dello scadenzario di Project, con la scadenza. Per 89 lo scadenzario di Project non dà lo stesso saldo della contabilità: in Odoo resta il saldo unico e sono nell'elenco da verificare.
+- **Abbinamenti**: circa 9.100 partite (stesso cliente o fornitore, stesso anno e numero di partita di Project) abbinate tra fatture, note di credito e pagamenti.
+  - Resta aperto ciò che è aperto in contabilità: clienti 6.607.451,01 € (139 righe), fornitori 17.076.245,71 € (2.460 righe).
+  - Lo scadenzario di Project dà invece clienti 6.834.393,74 € e fornitori 17.959.851,14 €: la differenza è nello scadenzario di Project.
+- **Quadrature**: dopo tutto questo, ancora nessuna differenza conto per conto.
+- Elenco per l'amministrazione: Documenti\Migrazione_Odoo_da_verificare.xlsx (partitari da verificare, registrazioni rimaste scritture).
+
 ## v261 — 09/12/2026 — Migrazione a Odoo, fase 3b: contabilità 2026 in Odoo di prova, quadra conto per conto
 
 - **Apertura al 1/1/2026**: una sola scrittura nel giornale «Apertura dei conti» (APE), che unisce le 3 registrazioni BA di Project senza i conti di riepilogo 05 (in Odoo non servono). Le righe di clienti e fornitori portano il loro partitario.

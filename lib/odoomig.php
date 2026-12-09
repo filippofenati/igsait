@@ -327,6 +327,64 @@ function om_indetraibile(int $id, string $desc, string $uso): void
     }
     if ($W) odoo_exec('account.tax', 'write', [[$id], $W]);
 }
+/** Conti IVA usati da Project nel 2026 per codice IVA e lato (V vendite, A acquisti) e, per l'inversione contabile, il conto dell'integrazione. */
+function om_conti_iva(): array
+{
+    $T = []; foreach (om_righe('teste') as $t) if (in_array((string)($t['TIPOCAU'] ?? ''), ['1', '2', '3', '4'], true)) $T[(int)$t['ID']] = in_array((string)$t['TIPOCAU'], ['1', '2'], true) ? 'V' : 'A';
+    $A = []; $X = []; $byT = [];
+    foreach (om_righe('righe') as $r) { $id = (int)$r['ID_TESTA']; if (!isset($T[$id])) continue; $tr = (string)($r['TIPORIGA'] ?? '');
+        if ($tr === '2' && !empty($r['CODIVA'])) { $k = $r['CODIVA'] . '|' . $T[$id]; $A[$k][$r['CODCONTO']] = ($A[$k][$r['CODCONTO']] ?? 0) + 1; $byT[$id][] = $k; }
+        if ($tr === '4') $byT4[$id][] = (string)$r['CODCONTO']; }
+    foreach ($byT4 ?? [] as $id => $cc) foreach (array_unique($byT[$id] ?? []) as $k) foreach ($cc as $c) $X[$k][$c] = ($X[$k][$c] ?? 0) + 1;
+    $top = fn($m) => array_map(fn($v) => (string)array_search(max($v), $v, true), $m);
+    return [$top($A), $top($X)];
+}
+/** Fattura di Odoo da una registrazione di Project, o il motivo per cui non si può (si lascia la scrittura). */
+function om_fattura(array $t, array $R, array $C, array $S, array $I, array $G): array|string
+{
+    $tc = (string)$t['TIPOCAU']; $vend = in_array($tc, ['1', '2'], true); $nc = in_array($tc, ['2', '4'], true);
+    $tipo = $vend ? ($nc ? 'out_refund' : 'out_invoice') : ($nc ? 'in_refund' : 'in_invoice');
+    $p = $S[(string)($t['CODICECF'] ?? '')] ?? 0; if (!$p) return 'cliente o fornitore non in Odoo';
+    $j = $G[(string)($t['CODREGIVA'] ?? '')] ?? 0; if (!$j) return 'registro IVA ' . ($t['CODREGIVA'] ?? '?') . ' senza giornale';
+    $righe = array_values(array_filter($R, fn($r) => ($r['TIPORIGA'] ?? '') === '1' && round((float)$r['IMPORTOLIT'], 2) != 0.0));
+    $iva = array_values(array_filter($R, fn($r) => ($r['TIPORIGA'] ?? '') === '2'));
+    if (!$righe || !$iva) return 'senza righe di costo o ricavo o senza IVA';
+    if (array_filter($R, fn($r) => !in_array((string)($r['TIPORIGA'] ?? ''), ['0', '1', '2', '4'], true))) return 'righe di tipo particolare (ritenute o altro)';
+    $lato = $vend ? 'V' : 'A'; $codici = array_values(array_unique(array_column($iva, 'CODIVA')));
+    foreach ($codici as $c) if (empty($I["$c|$lato"])) return "codice IVA $c non collegato a un'imposta di Odoo";
+    // verso normale della riga: costi in dare sulle fatture d'acquisto, ricavi in avere su quelle di vendita (rovesciato per le note di credito)
+    $norm = ($vend xor $nc) ? 'A' : 'D';
+    $imp = fn($r) => round((float)$r['IMPORTOLIT'], 2) * (($r['DAREFLAG'] ?? '') === $norm ? 1 : -1);
+    $tassa = [];   // riga → codice IVA
+    if (count($codici) === 1) foreach ($righe as $i => $r) $tassa[$i] = $codici[0];
+    else {   // più aliquote: ogni gruppo di righe deve fare esattamente l'imponibile di un codice (al massimo 14 righe)
+        if (count($righe) > 14) return 'più aliquote IVA su troppe righe per abbinarle con certezza';
+        $basi = []; foreach ($iva as $v) $basi[$v['CODIVA']] = round(($basi[$v['CODIVA']] ?? 0) + (float)$v['IMPONIBILE'], 2);
+        $libere = array_keys($righe);
+        foreach ($basi as $cod => $b) { $trov = null; $n = count($libere);
+            for ($m = 1; $m < (1 << $n) && $trov === null; $m++) { $sum = 0.0; $sel = []; for ($k = 0; $k < $n; $k++) if ($m & (1 << $k)) { $sum += $imp($righe[$libere[$k]]); $sel[] = $libere[$k]; } if (abs(abs($sum) - abs($b)) < 0.005) $trov = $sel; }
+            if ($trov === null) return 'più aliquote IVA: le righe non si abbinano con certezza agli imponibili';
+            foreach ($trov as $i) $tassa[$i] = $cod; $libere = array_values(array_diff($libere, $trov)); }
+        if ($libere) return 'più aliquote IVA: restano righe senza aliquota';
+    }
+    $L = [];
+    foreach ($righe as $i => $r) { if (!isset($C[$r['CODCONTO']])) return "conto {$r['CODCONTO']} non in Odoo";
+        $L[] = [0, 0, ['name' => mb_substr(trim((string)($t['DESCRIZION'] ?? '')) ?: 'riga', 0, 250), 'account_id' => $C[$r['CODCONTO']], 'quantity' => 1, 'price_unit' => $imp($r), 'tax_ids' => [[6, 0, [$I[$tassa[$i] . "|$lato"]]]]]]; }
+    $atteso = [];   // dare - avere per conto, come in Project (tutte le righe, IVA e integrazione comprese)
+    foreach ($R as $r) { $v = round((float)$r['IMPORTOLIT'], 2); if ($v == 0.0) continue; if (!isset($C[$r['CODCONTO']])) return "conto {$r['CODCONTO']} non in Odoo";
+        $atteso[$C[$r['CODCONTO']]] = round(($atteso[$C[$r['CODCONTO']]] ?? 0) + $v * (($r['DAREFLAG'] ?? '') === 'D' ? 1 : -1), 2); }
+    $rif = trim((string)($t['NUMRIF'] ?? ''));
+    return ['v' => ['move_type' => $tipo, 'journal_id' => $j, 'partner_id' => $p, 'invoice_date' => substr((string)($t['DATARIF'] ?: $t['DATAREG']), 0, 10), 'date' => substr((string)$t['DATAREG'], 0, 10),
+        'ref' => mb_substr(($vend ? 'Project ' . ($t['CAUSALE'] ?? '') . ' n. ' : '') . $rif, 0, 120), 'payment_reference' => mb_substr($rif, 0, 120), 'invoice_origin' => 'Project ' . (int)$t['ID'], 'invoice_line_ids' => $L, 'invoice_payment_term_id' => false], 'atteso' => $atteso];
+}
+/** Confronto conto per conto tra la fattura in bozza di Odoo e la registrazione di Project: '' se coincidono, altrimenti la prima differenza. */
+function om_confronta_righe(int $mid, array $atteso): string
+{
+    $got = [];
+    foreach (odoo_exec('account.move.line', 'search_read', [[['move_id', '=', $mid]]], ['fields' => ['account_id', 'debit', 'credit']]) as $l) { $a = (int)$l['account_id'][0]; $got[$a] = round(($got[$a] ?? 0) + (float)$l['debit'] - (float)$l['credit'], 2); }
+    foreach ($atteso + $got as $a => $_) { $d = round(($got[$a] ?? 0) - ($atteso[$a] ?? 0), 2); if (abs($d) > 0.005) return "importi diversi sul conto (id Odoo $a): Odoo " . number_format($got[$a] ?? 0, 2, ',', '.') . ', Project ' . number_format($atteso[$a] ?? 0, 2, ',', '.'); }
+    return '';
+}
 function om_esegui(int $az, string $fase, bool $conProposte = false): array
 {
     $GLOBALS['OM_PROPOSTE'] = $conProposte; $GLOBALS['OM_MAX'] ??= 300;
@@ -480,6 +538,149 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
             if (count($coda) >= 25) $scrivi();
         }
         $scrivi();
+        break;
+    case 'pulizia':
+        // dopo un giro interrotto: fatture in Odoo senza corrispondenza (da rifare) e scritture registrate ma non più in Odoo (da ricreare con la fase movimenti)
+        $F = array_flip(array_filter(om_rif($db, 'fat'))); $M = om_rif($db, 'mov');
+        foreach (odoo_exec('account.move', 'search_read', [[['move_type', '!=', 'entry'], ['invoice_origin', '=', false]]], ['fields' => ['state']]) as $y) if (!isset($F[(int)$y['id']])) {
+            try { if ($y['state'] === 'posted') odoo_exec('account.move', 'button_draft', [[(int)$y['id']]]); odoo_exec('account.move', 'unlink', [[(int)$y['id']]]); $n['aggiornati']++; } catch (Throwable $e) { $err('fattura ' . $y['id'], $e); } }
+        // registrazioni registrate in Odoo che il gestionale non riconosce (doppioni lasciati da un giro interrotto): si tolgono
+        $noti = array_flip(array_values($M)); $tutte = odoo_exec('account.move', 'search', [[['state', '=', 'posted']]]);
+        $extra = array_values(array_filter(array_map('intval', $tutte), fn($i) => !isset($noti[$i])));
+        foreach (array_chunk($extra, 50) as $ch) { try { odoo_exec('account.move', 'button_draft', [$ch]); odoo_exec('account.move', 'unlink', [$ch]); $n['aggiornati'] += count($ch); }
+            catch (Throwable $e) { foreach ($ch as $o) { try { odoo_exec('account.move', 'button_draft', [[$o]]); odoo_exec('account.move', 'unlink', [[$o]]); $n['aggiornati']++; } catch (Throwable $e2) { try { odoo_exec('account.move', 'button_cancel', [[$o]]); $n['aggiornati']++; } catch (Throwable $e3) { $err("registrazione Odoo $o", $e3); } } } } }
+        $vive = []; foreach (array_chunk(array_values(array_unique($M)), 2000) as $ch) foreach (odoo_exec('account.move', 'search_read', [[['id', 'in', $ch], ['state', '=', 'posted']]], ['fields' => ['id']]) as $y) $vive[(int)$y['id']] = 1;
+        $del = db()->prepare("DELETE FROM odoo_mig_rif WHERE db = ? AND tipo IN ('mov', 'fat') AND codice = ?");
+        foreach ($M as $c => $mid) if (!isset($vive[$mid])) { $del->execute([$db, $c]); $n['non_portati']++; }
+        break;
+    case 'apertura_partite':
+        // il saldo di apertura di ogni cliente e fornitore diventa una riga per fattura aperta al 1/1/2026 (dallo scadenzario di Project),
+        // solo se lo scadenzario dà esattamente lo stesso saldo; altrimenti resta il saldo unico e il soggetto va nell'elenco da verificare
+        $C = om_rif($db, 'conto'); $S = om_rif($db, 'soggetto'); $M = om_rif($db, 'mov');
+        $ba = []; $mid = 0; foreach (om_righe('teste') as $t) if (($t['CAUSALE'] ?? '') === 'BA') $mid = $M[(string)$t['ID']] ?? $mid; if (!$mid) errore('Apertura non trovata in Odoo.');
+        $baId = []; foreach (om_righe('teste') as $t) if (($t['CAUSALE'] ?? '') === 'BA') $baId[(int)$t['ID']] = 1;
+        foreach (om_righe('righe') as $r) if (isset($baId[(int)$r['ID_TESTA']]) && !empty($r['CODICECF'])) { $k = $r['CODCONTO'] . '|' . $r['CODICECF']; $ba[$k] = round(($ba[$k] ?? 0) + (float)$r['IMPORTOLIT'] * (($r['DAREFLAG'] ?? '') === 'D' ? 1 : -1), 2); }
+        $sc = []; $tot = [];   // partite aperte al 1/1/2026 per soggetto
+        foreach (om_righe('scadenze') as $x) { if (substr((string)($x['DATAFATT'] ?? '9999'), 0, 10) >= '2026-01-01') continue; $dp = substr((string)($x['DATAPAG'] ?? ''), 0, 10);
+            if (!empty($x['PAGATO']) && $dp !== '' && $dp < '2026-01-01') continue; $cf = (string)($x['CODCF'] ?? ''); if ($cf === '') continue;
+            $v = round((float)($x['IMPEFF'] ?? 0), 2) * ($cf[0] === 'C' ? 1 : -1); $pk = ($x['PARTANNO'] ?? '') . '/' . trim((string)($x['PARTNUM'] ?? ''));
+            $sc[$cf][$pk] ??= ['v' => 0.0, 'num' => trim((string)($x['NUMFATT'] ?? '')), 'data' => substr((string)($x['DATAFATT'] ?? ''), 0, 10), 'scad' => substr((string)($x['DATASCAD'] ?? ''), 0, 10)];
+            $sc[$cf][$pk]['v'] = round($sc[$cf][$pk]['v'] + $v, 2); $sc[$cf][$pk]['scad'] = min($sc[$cf][$pk]['scad'] ?: '9999', substr((string)($x['DATASCAD'] ?? ''), 0, 10) ?: '9999'); $tot[$cf] = round(($tot[$cf] ?? 0) + $v, 2); }
+        $lines = odoo_exec('account.move.line', 'search_read', [[['move_id', '=', $mid], ['partner_id', '!=', false]]], ['fields' => ['account_id', 'partner_id', 'debit', 'credit', 'name']]);
+        if (array_filter($lines, fn($l) => str_starts_with((string)$l['name'], '[P'))) { $n['gia'] = count($lines); break; }   // già fatto
+        $SR = []; foreach ($S as $cod => $pid) $SR[$pid][] = $cod; $CR = array_flip($C); $cmd = []; $n['verificare'] = [];
+        foreach ($lines as $l) { $acc = $CR[(int)$l['account_id'][0]] ?? ''; $pid = (int)$l['partner_id'][0]; $bal = round((float)$l['debit'] - (float)$l['credit'], 2);
+            $cods = array_values(array_filter($SR[$pid] ?? [], fn($c) => isset($ba["$acc|$c"])));
+            if (count($cods) !== 1) { $n['non_portati']++; continue; } $cf = $cods[0];
+            if (abs(($tot[$cf] ?? 0) - $bal) > 0.004) { if (count($n['verificare']) < 400) $n['verificare'][] = "$cf: saldo " . number_format($bal, 2, ',', '.') . ', scadenzario ' . number_format($tot[$cf] ?? 0, 2, ',', '.'); $n['non_confermate']++; continue; }
+            $somma = round(array_sum(array_map(fn($it) => abs($it['v']) < 0.005 ? 0 : $it['v'], $sc[$cf])), 2);
+            if (abs($somma - $bal) > 0.004) { $n['non_confermate']++; if (count($n['verificare']) < 400) $n['verificare'][] = "$cf: arrotondamenti dello scadenzario"; continue; }
+            $cmd[] = [2, $l['id']];
+            foreach ($sc[$cf] as $pk => $it) { if (abs($it['v']) < 0.005) continue;
+                $cmd[] = [0, 0, ['account_id' => $l['account_id'][0], 'partner_id' => $pid, 'name' => mb_substr("[P$pk] Fattura {$it['num']} del " . ($it['data'] ? date('d/m/Y', strtotime($it['data'])) : '?'), 0, 250), 'debit' => $it['v'] > 0 ? $it['v'] : 0, 'credit' => $it['v'] < 0 ? -$it['v'] : 0]
+                    + ($it['scad'] && $it['scad'] !== '9999' ? ['date_maturity' => $it['scad']] : [])]; }
+            $n['creati']++; }
+        if ($cmd) { odoo_exec('account.move', 'button_draft', [[$mid]]); try { odoo_exec('account.move', 'write', [[$mid], ['line_ids' => $cmd]]); } finally { odoo_exec('account.move', 'action_post', [[$mid]]); } }
+        break;
+    case 'abbinamenti':
+        // pagamenti e fatture della stessa partita (anno/numero di Project) dello stesso cliente o fornitore si abbinano in Odoo; resta aperto solo ciò che è aperto in Project
+        $C = om_rif($db, 'conto'); $S = om_rif($db, 'soggetto'); $M = om_rif($db, 'mov'); $t0 = microtime(true);
+        $cfC = []; foreach (om_righe('conti') as $d) if (in_array((string)($d['TIPOCONTO'] ?? ''), ['C', 'F'], true) && isset($C[$d['CODICE']])) $cfC[$d['CODICE']] = $C[$d['CODICE']];
+        $MT = []; foreach ($M as $tid => $m) $MT[$m][] = (int)$tid;
+        $att = [];   // per registrazione di Odoo: righe di Project sui conti clienti/fornitori con la loro partita
+        foreach (om_righe('righe') as $r) { if (!isset($cfC[$r['CODCONTO']]) || ($r['CAUSALE'] ?? '') === 'BA') continue; $v = round((float)$r['IMPORTOLIT'], 2); if ($v == 0.0) continue;
+            $m = $M[(string)$r['ID_TESTA']] ?? 0; if (!$m) continue;
+            $att[$m][] = ['a' => $cfC[$r['CODCONTO']], 'p' => $S[$r['CODICECF'] ?? ''] ?? 0, 'v' => $v * (($r['DAREFLAG'] ?? '') === 'D' ? 1 : -1), 'k' => ($r['PARTANNO'] ?? '') . '/' . trim((string)($r['PARTNUM'] ?? ''))]; }
+        $G = []; $off = 0;
+        do { $L = odoo_exec('account.move.line', 'search_read', [[['account_id', 'in', array_values($cfC)], ['parent_state', '=', 'posted']]], ['fields' => ['move_id', 'account_id', 'partner_id', 'balance', 'name', 'reconciled'], 'limit' => 5000, 'offset' => $off, 'order' => 'id']);
+            foreach ($L as $l) { $m = (int)$l['move_id'][0]; $a = (int)$l['account_id'][0]; $p = (int)($l['partner_id'][0] ?? 0); $b = round((float)$l['balance'], 2); $k = null;
+                if (preg_match('/^\[P([^\]]*)\]/', (string)$l['name'], $mm)) $k = $mm[1];
+                elseif (!empty($att[$m])) foreach ($att[$m] as $i => $x) if ($x['a'] === $a && $x['p'] === $p && abs($x['v'] - $b) < 0.005) { $k = $x['k']; unset($att[$m][$i]); break; }
+                if ($k === null || $k === '/' || $k === '0/' || !$p) continue;
+                $G["$p|$a|$k"][] = ['id' => (int)$l['id'], 'b' => $b, 'r' => !empty($l['reconciled'])]; }
+            $off += 5000; } while (count($L) === 5000);
+        foreach ($G as $key => $L) {
+            $aperte = array_values(array_filter($L, fn($x) => !$x['r'])); if (count($aperte) < 2) { $n['gia']++; continue; }
+            if (!array_filter($aperte, fn($x) => $x['b'] > 0) || !array_filter($aperte, fn($x) => $x['b'] < 0)) { $n['non_portati']++; continue; }
+            if (microtime(true) - $t0 > 35) { $n['restano'] = ($n['restano'] ?? 0) + 1; continue; }
+            try { odoo_exec('account.move.line', 'reconcile', [array_column($aperte, 'id')]); $n['creati']++; } catch (Throwable $e) { $err("partita $key", $e); }
+        }
+        break;
+    case 'imposte_conti':
+        // le imposte di Odoo registrano sui conti IVA di Project (quelli usati nel 2026 per ogni codice IVA e lato): così i saldi restano uguali
+        $C = om_rif($db, 'conto'); $I = om_rif($db, 'iva'); [$acc, $integr] = om_conti_iva();
+        $perTassa = [];
+        foreach ($I as $k => $tid) { [$cod, $lato] = explode('|', $k); $m = $acc["$cod|$lato"] ?? null; if (!$m) continue;
+            $perTassa[$tid][] = ['k' => $k, 'iva' => $m, 'int' => $integr["$cod|$lato"] ?? null]; }
+        foreach ($perTassa as $tid => $U) {
+            $iv = array_unique(array_column($U, 'iva')); $in = array_unique(array_filter(array_column($U, 'int')));
+            if (count($iv) > 1 || count($in) > 1) { $err('imposta ' . implode(', ', array_column($U, 'k')), new RuntimeException('codici IVA di Project con conti diversi sulla stessa imposta di Odoo: ' . implode(', ', array_merge($iv, $in)))); continue; }
+            if (!isset($C[$iv[0]]) || ($in && !isset($C[$in[0]]))) { $err('imposta ' . $U[0]['k'], new RuntimeException('conto IVA non creato in Odoo')); continue; }
+            try { $t = odoo_exec('account.tax', 'read', [[$tid]], ['fields' => ['invoice_repartition_line_ids', 'refund_repartition_line_ids']])[0]; $W = [];
+                foreach (['invoice_repartition_line_ids', 'refund_repartition_line_ids'] as $fld) { $cmd = [];
+                    foreach (odoo_exec('account.tax.repartition.line', 'read', [$t[$fld]], ['fields' => ['repartition_type', 'factor_percent', 'use_in_tax_closing', 'account_id']]) as $l) {
+                        if ($l['repartition_type'] !== 'tax' || !$l['use_in_tax_closing']) continue;
+                        $dest = (float)$l['factor_percent'] < 0 ? ($in ? $C[$in[0]] : null) : $C[$iv[0]]; if ($dest && (int)($l['account_id'][0] ?? 0) !== $dest) $cmd[] = [1, $l['id'], ['account_id' => $dest]]; }
+                    if ($cmd) $W[$fld] = $cmd; }
+                if ($W) { odoo_exec('account.tax', 'write', [[$tid], $W]); $n['aggiornati']++; } else $n['gia']++;
+            } catch (Throwable $e) { $err("imposta $tid", $e); }
+        }
+        break;
+    case 'fatture':
+        // le registrazioni di fatture (causali di tipo 1-4) diventano fatture di Odoo con le imposte; la fattura sostituisce la scrittura solo se Odoo
+        // produce gli stessi importi conto per conto di Project, altrimenti resta la scrittura e la registrazione va nell'elenco da vedere
+        $C = om_rif($db, 'conto'); $S = om_rif($db, 'soggetto'); $I = om_rif($db, 'iva'); $G = om_rif($db, 'giornale'); $M = om_rif($db, 'mov'); $F = om_rif($db, 'fat');
+        $max = (int)($GLOBALS['OM_MAX'] ?? 150); $fatti = 0; $n['diversi'] = 0;
+        static $giro = false; if (!$giro) { $giro = true; try { odoo_exec('res.company', 'write', [[1], ['tax_calculation_rounding_method' => 'round_globally']]); } catch (Throwable $e) {} }   // IVA calcolata sul totale per aliquota, come Project
+        $T = []; foreach (om_righe('teste') as $t) if (in_array((string)($t['TIPOCAU'] ?? ''), ['1', '2', '3', '4'], true)) $T[(int)$t['ID']] = $t;
+        $RG = []; foreach (om_righe('righe') as $r) if (isset($T[(int)$r['ID_TESTA']])) $RG[(int)$r['ID_TESTA']][] = $r;
+        $coda = [];
+        // a gruppi di 25: una chiamata per creare, una per leggere le righe, una per registrare, una per togliere le scritture sostituite
+        $lotto = function () use (&$coda, &$n, &$M, $db, $err, $T, $RG, $C, $S, $I, $G) {
+            if (!$coda) return; $ids = $coda; $coda = [];
+            $orig = array_map(fn($i) => "Project $i", $ids); $gia = [];
+            foreach (odoo_exec('account.move', 'search_read', [[['invoice_origin', 'in', $orig]]], ['fields' => ['state', 'invoice_origin']]) as $y) $gia[(int)substr($y['invoice_origin'], 8)][] = $y;
+            $nuove = []; $vecchie = [];
+            foreach ($ids as $id) {
+                $post = array_values(array_filter($gia[$id] ?? [], fn($y) => $y['state'] === 'posted'));
+                if ($post) { $vecchie[] = [$id, $M[(string)$id], (int)$post[0]['id']]; continue; }   // giro interrotto a metà: la fattura c'è già
+                if (!empty($gia[$id])) odoo_exec('account.move', 'unlink', [array_map(fn($y) => (int)$y['id'], $gia[$id])]);
+                $x = om_fattura($T[$id], $RG[$id] ?? [], $C, $S, $I, $G);
+                if (is_string($x)) { $n['diversi']++; if (count($n['errori']) < 200) $n['errori'][] = "registrazione $id ({$T[$id]['CAUSALE']} {$T[$id]['NUMRIF']}): resta scrittura — $x"; om_rif_salva($db, 'fat', (string)$id, 0); continue; }
+                $nuove[$id] = $x;
+            }
+            if ($nuove) {
+                try { $nid = odoo_exec('account.move', 'create', [array_column(array_values($nuove), 'v')]); $map = array_combine(array_keys($nuove), array_map('intval', $nid)); }
+                catch (Throwable $e) { $map = []; foreach ($nuove as $id => $x) { try { $map[$id] = (int)odoo_exec('account.move', 'create', [$x['v']]); } catch (Throwable $e2) { $err("registrazione $id", $e2); om_rif_salva($db, 'fat', (string)$id, 0); } } }
+                if (!$map) return;
+                $got = []; foreach (odoo_exec('account.move.line', 'search_read', [[['move_id', 'in', array_values($map)]]], ['fields' => ['move_id', 'account_id', 'debit', 'credit']]) as $l) { $m = (int)$l['move_id'][0]; $a = (int)$l['account_id'][0]; $got[$m][$a] = round(($got[$m][$a] ?? 0) + (float)$l['debit'] - (float)$l['credit'], 2); }
+                $ok = []; $no = [];
+                foreach ($map as $id => $mid) { $diff = ''; $at = $nuove[$id]['atteso']; $g = $got[$mid] ?? [];
+                    foreach ($at + $g as $a => $_) { $d = round(($g[$a] ?? 0) - ($at[$a] ?? 0), 2); if (abs($d) > 0.005) { $diff = "importi diversi sul conto (id Odoo $a): Odoo " . number_format($g[$a] ?? 0, 2, ',', '.') . ', Project ' . number_format($at[$a] ?? 0, 2, ',', '.'); break; } }
+                    if ($diff === '') $ok[$id] = $mid; else { $no[] = $mid; $n['diversi']++; if (count($n['errori']) < 200) $n['errori'][] = "registrazione $id ({$T[$id]['CAUSALE']} {$T[$id]['NUMRIF']}): resta scrittura — $diff"; om_rif_salva($db, 'fat', (string)$id, 0); } }
+                if ($no) odoo_exec('account.move', 'unlink', [$no]);
+                if ($ok) { try { odoo_exec('account.move', 'action_post', [array_values($ok)]); }
+                    catch (Throwable $e) { foreach ($ok as $id => $mid) { try { odoo_exec('account.move', 'action_post', [[$mid]]); }   // una non si registra (es. totale negativo): resta la scrittura per quella
+                        catch (Throwable $e2) { odoo_exec('account.move', 'unlink', [[$mid]]); unset($ok[$id]); $n['diversi']++; if (count($n['errori']) < 200) $n['errori'][] = "registrazione $id ({$T[$id]['CAUSALE']} {$T[$id]['NUMRIF']}): resta scrittura — " . mb_substr($e2->getMessage(), 0, 160); om_rif_salva($db, 'fat', (string)$id, 0); } } }
+                    foreach ($ok as $id => $mid) $vecchie[] = [$id, $M[(string)$id], $mid]; }
+            }
+            if (!$vecchie) return;
+            $old = array_values(array_unique(array_filter(array_map(fn($v) => $v[1] !== $v[2] ? $v[1] : 0, $vecchie))));
+            if ($old) { $vive = array_map(fn($y) => (int)$y['id'], odoo_exec('account.move', 'search_read', [[['id', 'in', $old]]], ['fields' => ['id']]));
+                if ($vive) { try { odoo_exec('account.move', 'button_draft', [$vive]); odoo_exec('account.move', 'unlink', [$vive]); }
+                    catch (Throwable $e) { foreach ($vive as $o) { try { odoo_exec('account.move', 'button_draft', [[$o]]); odoo_exec('account.move', 'unlink', [[$o]]); } catch (Throwable $e2) { try { odoo_exec('account.move', 'button_cancel', [[$o]]); } catch (Throwable $e3) { $err("scrittura $o", $e3); } } } } } }
+            foreach ($vecchie as [$id, , $mid]) { om_rif_salva($db, 'mov', (string)$id, $mid); om_rif_salva($db, 'fat', (string)$id, $mid); $M[(string)$id] = $mid; $n['creati']++; }
+        };
+        ksort($T); $t0 = microtime(true);
+        foreach ($T as $id => $t) {
+            if (isset($F[(string)$id])) { $n['gia']++; continue; }
+            if (!isset($M[(string)$id])) { $n['non_portati']++; continue; }
+            if ($fatti >= $max || microtime(true) - $t0 > 35) { $n['restano'] = ($n['restano'] ?? 0) + 1; continue; }   // il server chiude le richieste lunghe: si lavora a tempo
+            $fatti++;
+            $coda[] = $id;
+            if (count($coda) >= 25) $lotto();
+        }
+        $lotto();
         break;
     default: errore('Fase non valida.');
     }
