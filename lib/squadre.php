@@ -457,6 +457,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
     $OB = ob_squadre(array_map('intval', explode(',', $ids)));   // v241: produzioni attese
     $MAT = []; foreach (db()->query("SELECT p.*, a.codice ac, a.descrizione ad FROM str_prog_materiali p LEFT JOIN articoli a ON a.id = p.articolo_id WHERE p.squadra_id IN ($ids) ORDER BY p.ordine, p.id") as $m)
         $MAT[(int)$m['squadra_id']][] = ['articoloId' => (int)($m['articolo_id'] ?? 0), 'articolo' => $m['ac'] ? $m['ac'] . ' · ' . $m['ad'] : '', 'descrizione' => $m['descrizione'], 'um' => $m['um'], 'quantita' => (float)$m['quantita'], 'note' => $m['note']];
+    $SGM = sgm_squadre(array_map('intval', explode(',', $ids)));   // v296: segnaletica dagli schemi
     $RM = []; foreach (db()->query("SELECT h.id, h.squadra_id, h.anno, h.numero, h.stato, (SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste x ON x.id = f.testa_id WHERE r.testa_id = h.id AND x.stato <> 'annullato') nf
         FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE t.codice = 'RM' AND h.squadra_id IN ($ids) AND h.stato <> 'annullato' ORDER BY h.id") as $r)
         $RM[(int)$r['squadra_id']] = ['id' => (int)$r['id'], 'numero' => 'RM ' . $r['anno'] . '/' . $r['numero'], 'stato' => $r['stato'] === 'confermato' && (int)$r['nf'] ? 'parziale' : $r['stato'], 'statoNome' => (int)$r['nf'] && $r['stato'] === 'confermato' ? 'in prelievo' : mb_strtolower(MD_STATI[$r['stato']])];
@@ -513,7 +514,7 @@ function sq_squadre_json(int $az, string $data, string $where, array $par, bool 
             'siv' => (string)($s['siv'] ?? ''), 'sivRichiestaIl' => $s['siv_richiesta_il'] ?? null, 'sivRichiestaDa' => $s['siv_richiesta_da'] ?? '', 'provIl' => $s['prov_il'] ?? null, 'provDa' => $s['prov_da'] ?? '',
             'centro' => (string)($s['ce_cod'] ?? ''), 'senzaSiv' => (int)($s['senza_siv'] ?? 0),   // v291
             'visite' => $VS[$sid] ?? 0, 'segnaletica' => array_map(fn($g) => $g + ['immagine' => $IMG[$g['id']] ?? 0], $SG[$sid] ?? []),
-            'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0, 'materiali' => $MAT[$sid] ?? [], 'obiettivi' => $OB[$sid] ?? ['voci' => [], 'motivo' => '', 'okIl' => null, 'okDa' => ''], 'rmag' => $RM[$sid] ?? null,
+            'membri' => $membri, 'risorse' => $ris, 'avvisi' => $avS, 'nAllegati' => $all[$sid] ?? 0, 'materiali' => $MAT[$sid] ?? [], 'segnMat' => $SGM[$sid] ?? [], 'obiettivi' => $OB[$sid] ?? ['voci' => [], 'motivo' => '', 'okIl' => null, 'okDa' => ''], 'rmag' => $RM[$sid] ?? null,
             'nErrori' => count(array_filter(array_merge($avS, ...array_map(fn($m) => $m['avvisi'], $membri), ...array_map(fn($r) => $r['avvisi'], $ris)), fn($a) => $a['livello'] === 'errore'))];
     }
     return $out;
@@ -707,17 +708,21 @@ function sq_rmag_genera(int $sid, string $chi): string
         $succ = (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = {$old['id']} AND h.stato <> 'annullato'")->fetchColumn();
         if ($succ) return "squadra {$s['numero']}: la richiesta al magazzino RM {$old['anno']}/{$old['numero']} è già in lavorazione: il materiale cambiato va comunicato al magazzino";
     }
-    if (!$M) { if ($old) md_annulla((int)$old['id'], $chi); return ''; }
+    $SG = sgm_attivo() ? sgm_righe_rm($sid, $s['cantiere_id'] ? (int)$s['cantiere_id'] : null) : [];   // v296: segnaletica degli schemi
+    if (!$M && !$SG) { if ($old) md_annulla((int)$old['id'], $chi); return ''; }
     $pre = db()->query("SELECT dipendente_id FROM str_prog_membri WHERE squadra_id = $sid AND FIND_IN_SET('preposto', ruoli) > 0 LIMIT 1")->fetchColumn(); $pre = $pre ? (int)$pre : null;
     $area = $s['karea'] ? (int)$s['karea'] : ($s['area_id'] ? (int)$s['area_id'] : null);
     $h = ['data' => $s['data'], 'orig_tipo' => 'magazzino', 'orig_id' => md_magazzino_area($az, $area), 'dest_tipo' => 'mezzo', 'dest_id' => sq_furgone($sid, $pre),
         'cantiere_id' => $s['cantiere_id'], 'caposquadra_id' => $pre, 'squadra_id' => $sid, 'area_id' => $area, 'causale_id' => null, 'note' => 'Materiale della squadra ' . $s['numero'] . ' del ' . date('d/m/Y', strtotime($s['data']))];
     $R = array_map(fn($m) => ['articolo_id' => $m['articolo_id'] ? (int)$m['articolo_id'] : null, 'descrizione' => $m['descrizione'], 'um' => $m['um'], 'quantita' => (float)$m['quantita'], 'cantiere_id' => $s['cantiere_id'], 'note' => $m['note']], $M);
+    if ($SG && $old) foreach (db()->query("SELECT articolo_id FROM md_righe WHERE testa_id = {$old['id']} AND note = '" . SGM_FURGONE . "'")->fetchAll(PDO::FETCH_COLUMN) as $af) foreach ($SG as &$g) if ($g['articolo_id'] === (int)$af) $g['note'] = SGM_FURGONE; unset($g);
+    $R = array_merge($R, $SG);
     if ($old) {
         $id = (int)$old['id'];
         db()->prepare('UPDATE md_teste SET data = ?, orig_id = COALESCE(orig_id, ?), dest_id = COALESCE(dest_id, ?), cantiere_id = ?, caposquadra_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')
             ->execute([$h['data'], $h['orig_id'], $h['dest_id'], $h['cantiere_id'], $pre, $chi, $id]);
         md_righe_scrivi($id, $R);
+        if ($SG) { db()->exec("UPDATE md_righe SET chiusa = 1 WHERE testa_id = $id AND note = '" . SGM_FURGONE . "'"); md_ricalcola($id); }   // v296: resta «già sul furgone»
     } else md_crea($az, 'RM', $h + ['stato' => 'confermato'], $R, $chi);
     return '';
 }

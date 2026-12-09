@@ -2,6 +2,23 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v296 — 10/12/2026 — Segnaletica nel materiale della squadra
+
+- **Anagrafica articoli**: nuovo campo «🚧 Segnaletica di cantiere».
+- **Segnaletica, scheda dello schema**:
+  - «🚧 Distinta cartelli»: i cartelli e i dispositivi di una installazione, modificabili;
+  - «Proponi dalla catena»: calcola la distinta dagli elementi della catena (a destra e sinistra = 2);
+  - «🚧 Abbinamenti cartelli»: quali articoli corrispondono a ogni elemento, con o senza valore, anche solo per uno schema.
+- **Programmazione, tab Materiale**:
+  - la sezione arancione «🚧 Segnaletica» arriva da sola dagli schemi scelti nel tab Luogo, anche per le programmazioni già fatte;
+  - «Modifica per questa squadra» salva solo la differenza rispetto agli schemi.
+- **Magazzino**:
+  - alla validazione la segnaletica entra nella richiesta al magazzino, con la nota «Segnaletica» e su fondo arancione;
+  - sulle righe di segnaletica il magazziniere ha «🚚 già sul furgone»: la riga si chiude e non va nella lista di prelievo, e resta così anche quando la squadra cambia;
+  - nella stampa della lista di prelievo la segnaletica è in una sezione a parte;
+  - niente scarico al cantiere e niente costo (scelta A); la segnaletica resta sul furgone e non entra nella lista di rientro.
+- Gli articoli dei cartelli si creano dopo il tuo controllo delle immagini, ricavate dalle tavole del Disciplinare ASPI rev. 03/2025.
+
 ## v295 — 10/12/2026 — Programma giornaliero per i referenti dei centri
 
 - In programmazione c'è il pulsante **«📊 Programma giornaliero»**. Crea l'Excel uguale al vostro foglio, con un solo foglio:

@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v296 — 10/12/2026 — Segnaletica nel materiale (schema 181)
+
+- lib/segn_materiale.php (nuovo):
+  - `sgm_tabelle`: `articoli.segnaletica`, `str_segn_distinta`, `str_segn_elem_art`, `str_prog_segn_var`;
+  - `sgm_proposta` dalla catena; `sgm_squadre` (distinta degli schemi più le differenze della squadra); `sgm_righe_rm`;
+  - API `sgm_dati`, `sgm_distinta_salva`, `sgm_abbinamenti_salva`, `prog_segn_var_salva`, `md_riga_furgone` (riga chiusa con nota «Già sul furgone»).
+- `sq_rmag_genera`: righe di segnaletica nella RM; le righe «già sul furgone» restano chiuse quando la RM si riscrive. `sq_squadre_json`: `segnMat`.
+- `md_prestazione_documenti`: la lista di rientro esclude la segnaletica. `md_json`: `segnaletica` sulle righe. `md_stampa`: sezione a parte.
+- aggiorna.php: `segn_doc_leggi` (solo allegati `str_segn`), per ricavare le figure dal Disciplinare.
+
 ### v295 — 10/12/2026 — Programma giornaliero (schema 180)
 
 - lib/giornaliero.php (nuovo):

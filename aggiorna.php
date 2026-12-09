@@ -178,6 +178,13 @@ case 'ce_storico':
     // v292: centri di esercizio dallo storico contabilità (sigla per direzione di tronco) e assegnazione ai cantieri senza centro; chiesto da Filippo il 09/12/2026
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     try { esci(['ok' => true] + ce_storico_esegui((int)($in['azienda'] ?? 1), (array)($in['sigle'] ?? []), (string)($in['chi'] ?? 'aggiornamento'))); } catch (Throwable $e) { agg_errore($e->getMessage()); }
+case 'segn_doc_leggi':
+    // v296: documento del Disciplinare segnaletica (allegati str_segn, solo questi) per ricavare le figure dei cartelli
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    $st = $pdo->prepare("SELECT nome, file FROM allegati WHERE id = ? AND tipo = 'str_segn'"); $st->execute([(int)($in['id'] ?? 0)]); $x = $st->fetch();
+    if (!$x) { $L = $pdo->query("SELECT id, ref_id, nome, dimensione FROM allegati WHERE tipo = 'str_segn' ORDER BY id")->fetchAll(); esci(['ok' => true, 'elenco' => $L]); }
+    $f = cartella_allegati() . '/' . $x['file']; if (!is_file($f)) agg_errore('File non trovato.');
+    esci(['ok' => true, 'nome' => $x['nome'], 'base64' => base64_encode((string)file_get_contents($f))]);
 case 'ep_carica':
     // v284: listino di un contratto dalle voci lette dagli elenchi prezzi della cartella 150 (stessa funzione dell'importazione dalla scheda); chiesto da Filippo il 09/12/2026
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();

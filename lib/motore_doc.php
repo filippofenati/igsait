@@ -266,7 +266,7 @@ function md_json(int $id): array
         CONCAT(d.cognome, ' ', d.nome) cs, rd.anno rda_a, rd.numero rda_n, aq.codice aq_c, aq.codice_committente aq_cc, att.codice att_c, att.codice_committente att_cc FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
         LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id LEFT JOIN str_accordi_quadro aq ON aq.id = h.aq_id LEFT JOIN str_attuativi att ON att.id = h.att_id WHERE h.id = $id")->fetch();
     if (!$h) errore('Documento non trovato.', 404);
-    $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, o.testa_id ot, kk.codice rkc, CONCAT(vs.codice, ' ', vs.descrizione) vds, CONCAT(cc.codice, ' ', cc.descrizione) cdc,
+    $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, " . (sgm_attivo() ? 'a.segnaletica' : '0') . " sg, o.testa_id ot, kk.codice rkc, CONCAT(vs.codice, ' ', vs.descrizione) vds, CONCAT(cc.codice, ' ', cc.descrizione) cdc,
         CONCAT(av.codice, ' ', av.nome) anv, act.nome anct, act.id anctid, " . an_cdc_nome_sql('ac', 'act') . " anc FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id LEFT JOIN cantieri kk ON kk.id = r.cantiere_id
         LEFT JOIN voci_spesa vs ON vs.id = r.voce_spesa_id LEFT JOIN centri_costo cc ON cc.id = r.centro_costo_id LEFT JOIN an_vds av ON av.id = r.an_vds_id LEFT JOIN an_cdc ac ON ac.id = r.an_cdc_id LEFT JOIN an_cdc_tipi act ON act.id = ac.tipo_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
     // evasione libera (SAL → fattura): righe di origine di ogni riga creata e righe create da ogni riga di origine
@@ -294,7 +294,7 @@ function md_json(int $id): array
         'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'pagRichiesto' => $h['pag_richiesto'] ?? null, 'pagRichiestoDa' => $h['pag_richiesto_da'] ?? '', 'pagatoIl' => $h['pagato_il'] ?? null, 'pagatoDa' => $h['pagato_da'] ?? '', 'creato' => $h['creato'], 'creatoDa' => $h['creato_da'], 'confermatoIl' => $h['confermato_il'], 'confermatoDa' => $h['confermato_da'],
         'origini' => $orig, 'successivi' => $figli,
         'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'articolo' => $r['ac'] ? $r['ac'] . ' · ' . $r['ad'] : '', 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'],
-            'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
+            'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'segnaletica' => (int)($r['sg'] ?? 0), 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
             'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'qtaDisp' => $r['qta_disp'] === null ? null : (float)$r['qta_disp'], 'note' => $r['note'],
             'giacenza' => $r['articolo_id'] && $G !== [] ? ($G[(int)$r['articolo_id']] ?? 0) : ($r['articolo_id'] && $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? 0 : null),
             'libera' => $libera((int)$r['articolo_id']), 'riservata' => (int)$r['riservata'], 'voceId' => (int)($r['voce_id'] ?? 0),
@@ -483,6 +483,7 @@ function md_prestazione_documenti(int $az, int $pid, string $chi): array
     $lr = $esist('LR');
     if ($lr && $succ((int)$lr['id'])) return ['Il rientro dal furgone di ' . 'LR ' . $lr['anno'] . '/' . $lr['numero'] . ' è già stato registrato dal magazzino: la lista non si aggiorna.'];
     $G = $furg ? array_filter(mag_giacenze($az, 'mezzo', $furg), fn($q) => $q > 0.0005) : [];
+    if ($G && function_exists('sgm_attivo') && sgm_attivo()) foreach (db()->query('SELECT id FROM articoli WHERE segnaletica = 1 AND id IN (' . implode(',', array_map('intval', array_keys($G))) . ')')->fetchAll(PDO::FETCH_COLUMN) as $x) unset($G[(int)$x]);   // v296: la segnaletica resta sul furgone
     if (!$G) { if ($lr) md_annulla((int)$lr['id'], $chi); return $avv; }
     // magazzino di rientro: quello da cui il furgone è stato caricato l'ultima volta, altrimenti quello dell'area, altrimenti il centrale
     $mag = db()->query("SELECT h.orig_id FROM md_teste h JOIN md_causali c ON c.id = h.causale_id WHERE h.azienda_id = $az AND h.dest_tipo = 'mezzo' AND h.dest_id = $furg AND h.orig_tipo = 'magazzino' AND c.da_tipo = 'magazzino' AND h.stato <> 'annullato' ORDER BY h.data DESC, h.id DESC LIMIT 1")->fetchColumn();

@@ -949,3 +949,6 @@ table.perm select{font-size:12px;padding:2px 3px;width:100%;min-width:92px}
 
 /* v294: spostamento dei costi */
 .pssp-l{max-height:220px;overflow:auto;border:1px solid var(--line,#ccd);border-radius:6px;padding:4px;margin-top:6px}.pssp-d{display:block;padding:4px 6px;border-radius:4px;cursor:pointer}.pssp-d:hover{background:#f1f5fa}.pssp-d.on{background:#e3eefb}
+
+/* v296: segnaletica nel materiale della squadra */
+.pg-seg{margin-top:8px;padding:6px 8px;border:2px solid #f0a030;border-radius:10px;background:#fff8ec}.pg-sgi{display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:6px;background:#fde9c8;font-size:12.5px}
