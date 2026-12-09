@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v275 — 09/12/2026 — Società del gruppo (ANAC)
+
+- lib/anac.php: `ANAC_GRUPPO_BASE`, `anac_gruppo()` (impostazione `anac_gruppo`, JSON [cf, nome]), `anac_del_gruppo()` (codice fiscale o nome con «IGSA»), `anac_gruppo_salva()`; `anac_dati` restituisce `gruppoSocieta` e per contratto `gruppo` (denominazione e ruolo). API POST `anac_gruppo_salva` (admin).
+
 ### v274 — 09/12/2026 — Riserve (fase 4) e proposte di eventi dai nomi dei file (fase 3b passo 1)
 
 - lib/riserve.php (schema 173, `ris_tabelle` in riorganizza dopo arc/flu): `ris_categorie` (codice PK), `ris_riserve` (aq_id/att_id XOR, numero, categoria FK, fatto, evento_id FK flu_eventi SET NULL, esito CHECK, importo_riconosciuto), `ris_iscrizioni` (riserva FK CASCADE, data, atto CHECK, evento_id, importo, da_esplicare/esplicata_il, arc_posizione_id). Stato e importo attuale derivati (`ris_carica`), non salvati.

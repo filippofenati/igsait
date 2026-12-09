@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v275 — 09/12/2026 — Società del gruppo nei dati ANAC
+
+- Un appalto aggiudicato a una società del gruppo (IGSA, GSA - Gestione Servizi Ambientali, Intergeos), anche come mandante, ora conta come nostro. Prima veniva segnalato «da verificare» come probabile subappalto. Nella riga si vede quale società del gruppo è aggiudicataria e con che ruolo.
+- Elenco delle società del gruppo (codice fiscale e nome) nella pagina Dati ANAC, modificabile dall'amministratore.
+- Casi da verificare: da 68 a 43 contratti. Restano quelli aggiudicati ad altri, cioè i probabili subappalti (Consorzio 3 Emme, AVR, De Zottis, Bigalli e altri).
+
 ## v274 — 09/12/2026 — Riserve dei contratti, eventi proposti dai nomi dei file, aggiudicatari ANAC
 
 - **Riserve dei contratti** (fase 4, passi 1 e 2), con il nuovo permesso «Riserve dei contratti» (di base al titolare; agli altri lo date da Amministrazione → Permessi).

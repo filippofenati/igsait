@@ -4060,6 +4060,9 @@ case 'flu_modello_salva':
     else { db()->prepare('INSERT INTO flu_modelli (azienda_id, passo, livello, nome, oggetto, testo, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)')->execute([$az, $p, $l, $nome, $ogg, $txt, $u['username']]); $mid = (int)db()->lastInsertId(); }
     registra('flu_modello', "salvato $mid (da approvare)"); json_out(['ok' => true, 'id' => $mid]);
 
+case 'anac_gruppo_salva':
+    // v275: società del gruppo per riconoscere gli appalti nostri tra gli aggiudicatari ANAC
+    $u = str_richiedi('str_contratti', 'M'); if ($u['ruolo'] !== 'admin') errore('Le società del gruppo le cambia l\'amministratore.'); anac_gruppo_salva((array)(input()['gruppo'] ?? []), $u['username']); json_out(['ok' => true]);
 case 'anac_dati':
     // v266: dati di ANAC per i CIG di accordi quadro e attuativi, con le proposte di SOA e CPV
     str_richiedi('str_contratti'); json_out(anac_dati(AZ()));

@@ -85,6 +85,21 @@ function anac_cpv(?string $c): ?string
     if (!$c || !preg_match('/(\d{8})/', $c, $m)) return null; $st = db()->prepare('SELECT codice FROM cpv WHERE codice LIKE ?'); $st->execute([$m[1] . '-%']); return $st->fetchColumn() ?: null;
 }
 /** Proposte per ogni contratto: categorie e CPV di ANAC confrontati con le righe del contratto (o, per l'attuativo, con quelle che eredita). */
+/** v275: società del gruppo (codice fiscale e nome), per riconoscere gli appalti aggiudicati a noi. Modificabili dall'amministratore nella pagina Dati ANAC. */
+const ANAC_GRUPPO_BASE = [['02760110391', 'IGSA S.R.L.'], ['02198630390', 'GSA - Gestione Servizi Ambientali S.R.L.'], ['00553830399', 'Intergeos S.R.L.']];
+function anac_gruppo(): array { $g = json_decode(impostazione('anac_gruppo', ''), true); return is_array($g) ? $g : ANAC_GRUPPO_BASE; }
+function anac_del_gruppo(array $r): bool
+{
+    static $cf = null; $cf ??= array_flip(array_map(fn($g) => strtoupper(trim((string)$g[0])), anac_gruppo()));
+    return isset($cf[strtoupper(trim((string)$r['codice_fiscale']))]) || stripos((string)$r['denominazione'], 'IGSA') !== false;
+}
+function anac_gruppo_salva(array $L, string $chi): void
+{
+    $out = []; foreach ($L as $g) { $cf = strtoupper(preg_replace('/\s+/', '', (string)($g['cf'] ?? ''))); $n = mb_substr(trim((string)($g['nome'] ?? '')), 0, 160); if ($cf === '' && $n === '') continue;
+        if (!preg_match('/^([0-9]{11}|[A-Z0-9]{16})$/', $cf)) errore("Codice fiscale non valido: $cf."); $out[] = [$cf, $n]; }
+    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('anac_gruppo', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode($out, JSON_UNESCAPED_UNICODE)]);
+    registra('anac_gruppo', $chi . ': ' . implode(', ', array_map(fn($g) => $g[1] . ' ' . $g[0], $out)));
+}
 function anac_dati(int $az): array
 {
     $pdo = db(); $K = anac_contratti($az);
@@ -116,9 +131,10 @@ function anac_dati(int $az): array
             'oggetto' => $c['oggetto'] ?? '', 'importo' => $c && $c['importo'] !== null ? (float)$c['importo'] : null, 'stazione' => $c['stazione'] ?? '',
             'cigAq' => $c['cig_aq'] ?? '', 'cigAqNostro' => $k['t'] === 'att' && $k['aq_id'] ? ($AQc[(int)$k['aq_id']] ?? '') : '',
             'aggiudicatari' => array_map(fn($r) => ['cf' => $r['codice_fiscale'], 'nome' => $r['denominazione'], 'ruolo' => $r['ruolo']], $ag),
-            'igsaAggiudicataria' => $ag ? (bool)array_filter($ag, fn($r) => stripos($r['denominazione'], 'IGSA') !== false) : null];
+            'igsaAggiudicataria' => $ag ? (bool)($nostre = array_values(array_filter($ag, fn($r) => anac_del_gruppo($r)))) : null,   // v275: una società del gruppo (IGSA, GSA, Intergeos…)
+            'gruppo' => $ag ? array_map(fn($r) => trim($r['denominazione'] . ($r['ruolo'] !== '' ? ' (' . mb_strtolower($r['ruolo']) . ')' : '')), $nostre ?? []) : []];
     }
-    return ['contratti' => $out, 'file' => $pdo->query('SELECT * FROM anac_file ORDER BY id DESC LIMIT 30')->fetchAll(), 'cigNostri' => count(anac_cig_nostri()),
+    return ['gruppoSocieta' => anac_gruppo(), 'contratti' => $out, 'file' => $pdo->query('SELECT * FROM anac_file ORDER BY id DESC LIMIT 30')->fetchAll(), 'cigNostri' => count(anac_cig_nostri()),
         'conteggi' => ['categorie' => (int)$pdo->query('SELECT COUNT(DISTINCT cig) FROM anac_categorie')->fetchColumn(), 'cig' => (int)$pdo->query('SELECT COUNT(*) FROM anac_cig')->fetchColumn(),
             'aggiudicatari' => (int)$pdo->query('SELECT COUNT(DISTINCT cig) FROM anac_aggiudicatari')->fetchColumn()]];
 }
