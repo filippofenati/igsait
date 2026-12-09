@@ -8,8 +8,8 @@
  */
 if (!defined('PREVISTO')) exit;
 
-const COLL_NOMI = ['project' => 'Project', 'titano' => 'Titano (prelievo carburanti)', 'age' => 'Portale Autostrade (AGE)', 'ia' => 'Intelligenza artificiale', 'record' => 'GPS Record', 'odoo' => 'Odoo'];
-const COLL_LINK = ['project' => '#prjsync', 'titano' => '#strgasolio', 'age' => '#strcommittenti', 'ia' => '#ammia', 'record' => '#strcontrol', 'odoo' => '#odoo'];
+const COLL_NOMI = ['project' => 'Project', 'titano' => 'Titano (prelievo carburanti)', 'age' => 'Portale Autostrade (AGE)', 'ia' => 'Intelligenza artificiale', 'record' => 'GPS Record', 'odoo' => 'Odoo', 'archivio' => 'Cartella 150_Cantieri'];
+const COLL_LINK = ['project' => '#prjsync', 'titano' => '#strgasolio', 'age' => '#strcommittenti', 'ia' => '#ammia', 'record' => '#strcontrol', 'odoo' => '#odoo', 'archivio' => '#strarchivio'];
 
 function coll_tabella(PDO $pdo, string $T): void
 {

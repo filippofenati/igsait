@@ -9,13 +9,16 @@
 # v1.5.0: per le tabelle grandi indicate dal programma (righe dei documenti, docrig) manda solo i campi e le righe che servono (documenti dei fornitori con l'articolo),
 # per lo storico dei prezzi d'acquisto; il file si legge sempre in sola lettura.
 # v1.5.1: filtro «da» (dal valore indicato in poi, per esempio le registrazioni dal 2026) per prima nota e scadenze della migrazione a Odoo.
+# v1.6.0: indice della cartella 150_Cantieri (voce «archivio» nel file .ini). La sera (o quando lo si chiede dalla pagina) percorre la cartella in sola lettura,
+# calcola l'impronta SHA-256 dei file nuovi o cambiati e manda al programma solo nome, cartella, data, dimensione e impronta (mai il contenuto dei file);
+# degli zip manda anche l'elenco del contenuto, senza estrarlo. A mano: python prj_agente.py --archivio [--ore 0.5]
 import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.5.1'
+VERSIONE = '1.6.0'
 LOTTO = 1500
 
 
@@ -42,6 +45,7 @@ URL = cfg.get('agente', 'url', fallback='https://igsait.com/api.php?a=prjc_sync'
 CODICE = cfg.get('agente', 'codice', fallback='')
 CARTELLA = cfg.get('agente', 'cartella', fallback=r'J:\Ditte\IGSA')
 TITANO = cfg.get('agente', 'titano', fallback='').strip()
+ARCHIVIO = cfg.get('agente', 'archivio', fallback='').strip()
 
 
 def percorso_rete(c):
@@ -312,7 +316,193 @@ def titano(dal, forza=''):
                 pass
 
 
+ARC_LOTTO = 500
+ARC_ZIP = 2000
+
+
+def arc_salta(nome, salta):
+    n = nome.lower()
+    return n in salta or n.startswith('~$')
+
+
+def arc_impronta(p, conta):
+    h = hashlib.sha256()
+    with open(p, 'rb') as f:  # sola lettura
+        while True:
+            b = f.read(1 << 20)
+            if not b:
+                break
+            h.update(b)
+            conta[0] += len(b)
+    return h.hexdigest()
+
+
+def arc_zip(p):
+    try:
+        import zipfile
+        with zipfile.ZipFile(p) as z:  # solo l'elenco: niente viene estratto
+            info = z.infolist()
+            return {'n': len(info), 'voci': [[i.filename, i.file_size] for i in info[:ARC_ZIP]]}
+    except Exception:
+        return None
+
+
+def archivio(a, ore=None):
+    """Indice della cartella 150_Cantieri: elenco dei file, impronta dei nuovi o cambiati, invio delle differenze. Lo stato locale (stato\\archivio.json)
+    ricorda per ogni file dimensione, data e impronta già mandate: i file non cambiati non si rileggono; un file spostato (stesso nome, dimensione e data)
+    non si rilegge. Le cartelle che non si riescono a leggere non contano come cancellate. Si ferma dopo le ore indicate e riprende alla scansione dopo."""
+    blocco = os.path.join(QUI, 'archivio.lock')
+    if os.path.exists(blocco) and time.time() - os.path.getmtime(blocco) < 4 * 3600:
+        log('Archivio: un\'altra scansione è in corso: esco.')
+        return 0
+    base = {'agente': socket.gethostname(), 'versione': VERSIONE, 'origine': a.get('origine', 'manuale')}
+    radice = percorso_rete(ARCHIVIO) if ARCHIVIO else ''
+    if not radice and '--archivio' not in sys.argv:
+        return 0  # questo PC non ha la cartella 150_Cantieri nel file .ini (per esempio un agente di riserva): la scansione la fa il PC che ce l'ha
+    if not radice or not os.path.isdir(radice):
+        err = 'cartella 150_Cantieri non impostata in prj_agente.ini (voce archivio)' if not radice else 'cartella non raggiungibile da %s: %s' % (socket.gethostname(), radice)
+        log('Archivio: ERRORE ' + err)
+        chiama('arc_inizio', dict(base, errore=err))
+        return 1
+    open(blocco, 'w').close()
+    try:
+        sp = os.path.join(STATO, 'archivio.json')
+        try:
+            stato = json.load(open(sp, encoding='utf-8'))
+            if stato.get('radice') != radice:
+                stato = {}
+        except Exception:
+            stato = {}
+        F = stato.get('f', {})
+        if not F:
+            a = dict(a, tutto=True)  # stato locale assente (prima volta o agente reinstallato): l'elenco si manda completo  # percorso relativo -> [byte, data, impronta]
+        tutto = bool(a.get('tutto'))
+        r = chiama('arc_inizio', dict(base, cartella=radice, tutto=1 if tutto else 0))
+        run = r['run']
+        salta = set(r.get('salta') or [])
+        inizio = time.time()
+        limite = inizio + 3600 * float(ore if ore is not None else a.get('oreMax', 2.5))
+        log('Archivio: scansione %s di %s%s' % (run, radice, ' (elenco completo)' if tutto else ''))
+        # 1. elenco dei file (solo nomi, dimensioni e date)
+        visti, errori, non_letti = {}, [], []
+        pila = ['']
+        while pila:
+            rel = pila.pop()
+            try:
+                with os.scandir(os.path.join(radice, *rel.split('\\')) if rel else radice) as it:
+                    for e in it:
+                        r2 = (rel + '\\' + e.name) if rel else e.name
+                        try:
+                            if e.is_dir(follow_symlinks=False):
+                                pila.append(r2)
+                            elif e.is_file(follow_symlinks=False) and not arc_salta(e.name, salta):
+                                st = e.stat()
+                                visti[r2] = [st.st_size, int(st.st_mtime)]
+                        except OSError as x:
+                            errori.append('%s: %s' % (r2, x))
+            except OSError as x:
+                errori.append('%s: %s' % (rel or radice, x))
+                non_letti.append(rel + '\\')
+        log('Archivio: %d file elencati in %.0f s, %d errori di lettura' % (len(visti), time.time() - inizio, len(errori)))
+        # sicurezza: se si vede molto meno di prima (rete o permessi), non si cancella nulla
+        dentro = lambda k: any(k.startswith(n) for n in non_letti)
+        via = [k for k in F if k not in visti and not dentro(k)]
+        if F and len(visti) < 0.5 * len(F):
+            errori.append('visti %d file contro %d della scansione precedente: nessuna cancellazione (controllare rete e permessi)' % (len(visti), len(F)))
+            via = []
+        # file spostati: stesso nome, dimensione e data di uno sparito -> stessa impronta, non si rileggono
+        sparito = {}
+        for k in via:
+            sparito.setdefault((k.rsplit('\\', 1)[-1].lower(), F[k][0], F[k][1]), F[k][2])
+        nuovi = [k for k, v in visti.items() if k not in F or F[k][0] != v[0] or F[k][1] != v[1]]
+        nuovi.sort()
+        letti = [0]
+        coda, spediti, da_leggere = [], 0, 0
+        salvato = [time.time()]
+        def salva(forza=False):
+            if forza or time.time() - salvato[0] > 300:  # lo stato si salva ogni 5 minuti (se si interrompe, il programma se ne accorge e chiede l'elenco completo)
+                with open(sp + '.tmp', 'w', encoding='utf-8') as f:
+                    json.dump({'radice': radice, 'f': F}, f)
+                os.replace(sp + '.tmp', sp)
+                salvato[0] = time.time()
+        def manda(fine_elimina=None):
+            nonlocal coda, spediti
+            if not coda and not fine_elimina:
+                return
+            chiama('arc_lotto', {'run': run, 'voci': coda, 'elimina': fine_elimina or []})
+            for v in coda:
+                F[v[0]] = [v[1], v[2], v[3]]
+            for k in fine_elimina or []:
+                F.pop(k, None)
+            spediti += len(coda)
+            coda = []
+            salva()
+        # 2. elenco completo chiesto dal programma: si rimandano i file già noti e non cambiati (senza rileggerli)
+        if tutto:
+            noti = [[k, v[0], v[1], F[k][2], None] for k, v in visti.items() if k in F and F[k][0] == v[0] and F[k][1] == v[1]]
+            for i in range(0, len(noti), ARC_LOTTO * 4):
+                coda = noti[i:i + ARC_LOTTO * 4]
+                manda()
+        # 3. impronta dei file nuovi o cambiati, a lotti
+        ultimo = time.time()
+        for i, k in enumerate(nuovi):
+            if time.time() > limite:
+                da_leggere = len(nuovi) - i
+                log('Archivio: tempo finito, %d file da leggere alla prossima scansione' % da_leggere)
+                break
+            s, m = visti[k]
+            h = sparito.get((k.rsplit('\\', 1)[-1].lower(), s, m))
+            z = None
+            try:
+                if not h:
+                    p = os.path.join(radice, *k.split('\\'))
+                    h = arc_impronta(p, letti)
+                    if k.lower().endswith('.zip'):
+                        z = arc_zip(p)
+            except OSError as x:
+                errori.append('%s: %s' % (k, x))
+                continue
+            coda.append([k, s, m, h, z])
+            if len(coda) >= ARC_LOTTO or time.time() - ultimo > 60:
+                manda()
+                ultimo = time.time()
+        manda()
+        for i in range(0, len(via), 5000):
+            manda(via[i:i + 5000])
+        salva(True)
+        completo = da_leggere == 0 and not non_letti
+        r = chiama('arc_fine', {'run': run, 'totale': len(F), 'daLeggere': da_leggere, 'byte': letti[0], 'errori': errori[:50], 'completo': 1 if completo else 0})
+        log('Archivio: fine scansione %s: %d mandati, %d tolti, %.1f GB letti, %d nell\'indice, %d errori (%.0f min)' % (run, spediti, len(via), letti[0] / 1e9, r.get('file', 0), len(errori), (time.time() - inizio) / 60))
+        return 1 if errori else 0
+    except Exception as e:
+        log('Archivio: ERRORE %s\n%s' % (e, traceback.format_exc()))
+        return 1
+    finally:
+        try:
+            os.remove(blocco)
+        except Exception:
+            pass
+
+
 def main():
+    rc = giro()
+    if ARC_ORDINE.get('esegui') or '--archivio' in sys.argv:
+        if '--archivio' in sys.argv:
+            ARC_ORDINE.setdefault('origine', 'manuale')
+            ARC_ORDINE.setdefault('tutto', False)
+        ore = float(sys.argv[sys.argv.index('--ore') + 1]) if '--ore' in sys.argv else None
+        try:
+            rc = archivio(ARC_ORDINE, ore) or rc
+        except Exception as e:
+            log('Archivio: ERRORE %s' % e)
+            rc = 1
+    return rc
+
+
+ARC_ORDINE = {}
+
+
+def giro():
     if not CODICE:
         log('Manca il codice nel file prj_agente.ini')
         return 2
@@ -324,6 +514,9 @@ def main():
     except Exception as e:
         log('Programma non raggiungibile: %s' % e)
         return 1
+    ARC_ORDINE.update(o.get('archivio') or {})
+    if '--archivio' in sys.argv:
+        return 0  # solo la scansione della cartella 150_Cantieri
     titano(o.get('titanoDal'), o.get('titanoForza', ''))  # a ogni controllo (ogni 15 minuti), solo se il file di Titano è cambiato
     if '--titano' in sys.argv:
         return 0  # solo Titano (prova a mano: python prj_agente.py --titano)

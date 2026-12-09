@@ -7,7 +7,7 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.5.1';
+const PRJ_AGENTE_VERSIONE = '1.6.0';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
@@ -45,7 +45,8 @@ function prj_pacchetto(): string
     $z->addFile("$M/prj_agente.py", 'prj_agente.py'); $z->addFile("$M/prj_installa.ps1", 'prj_installa.ps1');
     $d = new ZipArchive(); if ($d->open("$M/prj_dbfread.zip") === true) { for ($i = 0; $i < $d->numFiles; $i++) $z->addFromString($d->getNameIndex($i), $d->getFromIndex($i)); $d->close(); }
     $z->addFromString('prj_agente.ini', "[agente]\r\nurl = " . url_app() . "api.php?a=prjc_sync\r\ncodice = " . prj_token() . "\r\ncartella = " . impostazione('prj_cartella', 'J:\\Ditte\\IGSA') . "\r\n"
-        . "; v248: cartella di Titano (Prelievo carburanti), letta in sola lettura; vuoto = non si legge\r\ntitano = " . impostazione('titano_cartella', '\\\\gsarasrvapp\\Titano') . "\r\n");
+        . "; v248: cartella di Titano (Prelievo carburanti), letta in sola lettura; vuoto = non si legge\r\ntitano = " . impostazione('titano_cartella', '\\\\gsarasrvapp\\Titano') . "\r\n"
+        . "; v263: cartella 150_Cantieri, letta in sola lettura per l'indice dei documenti; vuoto = non si legge\r\narchivio = " . impostazione('arc_radice', '\\\\10.70.1.3\\igsa\\150_Cantieri') . "\r\n");
     $z->addFromString('LEGGIMI.txt', "Agente del collegamento Project -> programma IGSA\r\n\r\n1. Estrai questa cartella sul PC o server dell'ufficio che resta acceso e vede la cartella di Project.\r\n2. Tasto destro su prj_installa.ps1 -> Esegui con PowerShell.\r\n3. Lo stato si vede nel programma: Amministrazione -> Collegamento Project.\r\n\r\nprj_agente.ini contiene il codice di accesso: non inviarlo per email e non copiarlo altrove.\r\n");
     $z->close();
     return $f;
@@ -116,7 +117,7 @@ function prj_ip_ok(): bool { $L = array_filter(array_map('trim', explode(',', im
 /** L'agente controlla ogni 15 minuti se deve fare il giro: agli orari stabiliti (ora italiana) o quando lo si chiede dalla pagina. Risposta minima. */
 function prj_ordine(string $agente = ''): array
 {
-    $o = prj_ordine_giro($agente); $o['titanoDal'] = gas_tit_dal(); $o['titanoForza'] = impostazione('titano_richiesta', '');   // v248: da che giorno mandare le righe di Titano (se l'agente ha la cartella di Titano)
+    $o = prj_ordine_giro($agente); $o['titanoDal'] = gas_tit_dal(); $o['titanoForza'] = impostazione('titano_richiesta', ''); $o['archivio'] = arc_ordine();   // v263: scansione della cartella 150_Cantieri (agente 1.6.0)   // v248: da che giorno mandare le righe di Titano (se l'agente ha la cartella di Titano)
     return $o;
 }
 function prj_ordine_giro(string $agente): array

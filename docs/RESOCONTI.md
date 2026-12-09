@@ -2,6 +2,22 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v263 — 09/12/2026 — Indice della cartella 150_Cantieri (fase 1 di gare, contratti, SAL e riserve)
+
+- **Archivio cartella 150** (Strade e autostrade → Anagrafiche): l'indice dei 334.798 file della cartella 150_Cantieri. I file restano sul server dell'ufficio; nel gestionale ci sono cartelle, nomi, date, dimensioni e l'impronta di ogni file. Circa 80 MB di database.
+  - **Cerca**: per parole del nome del file o delle cartelle, sezione (A_Gara, D_Contratto…), accordo quadro o attuativo, tipo di file, periodo. «Copia percorso» per aprire il file in ufficio da Esplora risorse. Degli zip si vede il contenuto senza estrarli.
+  - **Documenti mancanti**: per ogni accordo quadro e attuativo, le sezioni trovate (con il numero di file) e quelle attese che mancano. Quali sezioni sono attese si sceglie nella scheda «Scansione». Proposta iniziale, da confermare:
+    - accordi quadro: Gara, Aggiudicazione, Contratto;
+    - attuativi: Contratto, Contabilità, Verbali-Certificati.
+  - **Cartelle da collegare**: le cartelle con il codice nel nome (es. 063.001_…) si collegano da sole all'attuativo o all'accordo quadro, e nella prova sono 313. Le altre si collegano a mano, con proposte da CIG o codice del committente scritti nel percorso. La proposta è una regola fissa, non intelligenza artificiale.
+  - **Doppioni**: file identici al byte in più cartelle, con lo spazio che occupano. Il gestionale non cancella nulla.
+  - Nella scheda dell'accordo quadro e dell'attuativo: cartella collegata, sezioni presenti e mancanti, ricerca dei suoi file.
+- **Agente 1.6.0**: lo stesso agente di Project, la sera alle 20:30, percorre la cartella in sola lettura e manda solo le differenze.
+  - La prima volta legge tutti i file per l'impronta: circa 512 GB in più sere, al massimo 2 ore e mezza per sera. Poi legge solo i file nuovi o cambiati; un file spostato non si rilegge.
+  - Se non riesce a leggere una cartella, i suoi file non contano come cancellati.
+  - Avvisi agli amministratori (notifica ed email) se la cartella non si vede, se ci sono errori di lettura, se una scansione si interrompe o se l'indice non torna.
+- Da fare in ufficio: lanciare Documenti\AgenteProject160\aggiorna_agente.ps1 come amministratore. Lo script aggiorna l'agente, scrive la cartella nel file .ini (chiede il percorso se non la vede) e fa una prova di 15 minuti.
+
 ## v262 — 09/12/2026 — Migrazione a Odoo, fase 3c: fatture con IVA e partite abbinate in Odoo di prova
 
 - **Fatture con IVA**: 6.816 registrazioni di fatture 2026 sono ora fatture di Odoo con le loro imposte (6.420 d'acquisto, 220 note di credito fornitori, 162 di vendita, 14 note di credito clienti), quindi entrano nei registri IVA di Odoo.

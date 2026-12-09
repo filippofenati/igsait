@@ -6,6 +6,19 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v263 — 09/12/2026 — Indice della cartella 150_Cantieri (schema 169, agente 1.6.0)
+
+- lib/archivio.php (nuovo):
+  - `arc_tabelle` (schema 169): `arc_cartelle` (albero, nome binario, `aq_id`/`att_id` con FK SET NULL, `manuale`), `arc_file` (impronta SHA-256 BINARY(32) unica, dimensione, `voci_zip`), `arc_posizioni` (cartella, nome, file, data, `giro`), `arc_zip` (al massimo 2000 voci per zip), `arc_sezioni` (lettera, nome, attesa su AQ e attuativo), `arc_giri`; voce di menu `strarchivio` nei menu personalizzati dopo `strcontratti`.
+  - Agente: `arc_ordine` (dentro `prj_ordine`: scansione alle 20:30 entro 6 ore o su richiesta; `tutto` se `arc_riallinea`; `oreMax` 2,5 la sera, 1 su richiesta; chiude le scansioni aperte da più di 4 ore), `arc_inizio` (chiude la scansione rimasta aperta dello stesso agente), `arc_lotto` (upsert per impronta e posizione, elimina), `arc_fine` (con `tutto` completo toglie le posizioni non viste; pulisce file e cartelle vuote; confronta il conteggio con l'agente e chiede l'elenco completo se diverso; `arc_regole`).
+  - `arc_regole`: cartella «NNN.MMM…» → attuativo NNNMMM000000, «NNN.000…» → accordo quadro, solo se il codice è unico; le cartelle `manuale` non si toccano.
+  - Calcoli in memoria sull'albero (`arc_albero`, `arc_percorso`, `arc_coll`, `arc_sez`, `arc_sotto`): collegamento e sezione ereditati, niente colonne derivate.
+  - Pagina: `arc_dati`, `arc_cerca` (parole su nome del file o cartelle, sezione, contratto, tipo, periodo; 500 righe), `arc_mancanti`, `arc_contratto`, `arc_da_collegare` (proposte da CIG e codice del committente nel percorso), `arc_collega`, `arc_doppioni`, `arc_zip_voci`, `arc_impostazioni`.
+- api.php: `prjc_sync` fasi `arc_inizio`, `arc_lotto`, `arc_fine`; `arc_*` con `str_contratti` (L, collegamento M; impostazioni solo admin).
+- lib/modelli/prj_agente.py 1.6.0: `archivio()` (voce `archivio` nel .ini, `--archivio [--ore N]`, stato in `stato\archivio.json` salvato ogni 5 minuti, spostamenti riconosciuti da nome, dimensione e data, nessuna cancellazione sotto le cartelle non lette o se vede meno della metà dei file, elenco dello zip con `zipfile`). Il PC senza la voce `archivio` non fa la scansione. `prj_pacchetto` scrive la voce nel .ini.
+- lib/collegamenti.php: collegamento `archivio` (avvisi). assets/app.js: pagina `strarchivio` (`arcApri`, schede Cerca, Documenti mancanti, Cartelle da collegare, Doppioni, Scansione), `COLL_INFO.archivio`, riquadro nella scheda AQ/attuativo (`arcScheda`).
+- Prova locale sull'elenco reale: 326.886 file in 41.799 cartelle (i file di sistema esclusi), invio in 48 secondi, 313 cartelle collegate dalla regola, risposte della pagina sotto 0,6 secondi.
+
 ### v262 — 09/12/2026 — Migrazione a Odoo, fase 3c
 
 - lib/odoomig.php:
