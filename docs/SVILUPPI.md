@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v270 — 09/12/2026 — Istruzioni operative IO-02.1 e IO-02.2
+
+- lib/docaz_io.php: `IO-02.1` e `IO-02.2` sotto `PR-02`, indicatori `docaz_ind_io021` (file nell'indice, contratti con SOA, senza CIG) e `docaz_ind_io022` (passi aperti e scaduti, modelli da approvare, solleciti inviati).
+
 ### v269 — 09/12/2026 — Flusso esecutivo (schema 172)
 
 - lib/flusso.php (nuovo, `flu_`):

@@ -7,6 +7,42 @@
 declare(strict_types=1);
 
 const DOCAZ_ISTRUZIONI = [
+// v270: contratti della divisione Strade (archivio della cartella 150, dati del contratto, SOA e CPV, dati ANAC, flusso esecutivo)
+'IO-02.1' => ['padre' => 'PR-02', 'titolo' => 'Strade: archivio della cartella 150, dati del contratto, SOA, CPV e dati ANAC', 'funzioni' => ['str_contratti', 'str_importi'],
+    'input' => 'Cartella 150_Cantieri sul server dell\'ufficio, contratti e bandi, dati aperti di ANAC (categorie delle opere, CIG, aggiudicatari)', 'output' => 'Indice dei documenti per contratto, documenti mancanti, dati del contratto d\'appalto, categorie SOA e CPV di accordi quadro e attuativi',
+    'scopo' => 'Avere per ogni accordo quadro e attuativo i dati che servono a controlli, termini e qualificazione (SOA, CPV, importi, pagamenti, tempi, garanzie, figure) e sapere dove sono i suoi documenti, senza ricopiare i file nel gestionale.',
+    'campo' => 'Accordi quadro e attuativi della divisione Strade e autostrade.',
+    'rif' => ['PR-02', 'IO-02.2 Eventi, scadenze e solleciti dei contratti', 'D.Lgs. 36/2023 allegato II.12 (categorie e classifiche SOA)', 'Regolamento CE 213/2008 (vocabolario CPV)'],
+    'modalita' => [
+        ['Archivio della cartella 150', ['L\'agente dedicato sul PC della control room legge la cartella 150_Cantieri in sola lettura e manda al gestionale solo l\'indice (cartelle, nomi, date, impronte): i file restano sul server. Prima lettura di continuo, poi di notte per i file nuovi o cambiati (Strade e autostrade → Anagrafiche → Archivio cartella 150).',
+            'Le cartelle con il codice del contratto nel nome (es. 063.001_…) si collegano da sole; le altre si collegano a mano in «Cartelle da collegare», con le proposte da CIG o codice del committente.',
+            '«Cerca» trova i file per parole, sezione, contratto, tipo e periodo; «Copia percorso» apre il file in ufficio da Esplora risorse. «Documenti mancanti» elenca per contratto le sezioni attese senza file; le sezioni attese le sceglie l\'amministratore in «Scansione». «Doppioni» mostra i file identici: la pulizia sul server si decide a parte, il gestionale non cancella nulla.']],
+        ['Dati del contratto d\'appalto', ['Nella scheda dell\'accordo quadro e dell\'attuativo (Accordi quadro, attuativi e ODL) il riquadro «Dati del contratto d\'appalto, SOA e CPV» raccoglie identificazione, importi, pagamenti (anche l\'autorizzazione a fatturare, per esempio Autostrade per l\'Italia), tempi e penali, garanzie, revisione prezzi, chiusura, figure della stazione appaltante (RUP, direttore dei lavori, coordinatore della sicurezza, collaudatore) e il nostro capo cantiere.',
+            'L\'attuativo non ricopia l\'accordo quadro: un campo vuoto vale quello dell\'accordo quadro (scritto in grigio); categorie, CPV e figure valgono quelle dell\'accordo quadro finché l\'attuativo non ne ha di proprie.',
+            'Categorie SOA: una sola prevalente, le altre scorporabili o subappaltabili, con classifica richiesta e importo. CPV: uno principale, gli altri secondari, cercati nel vocabolario ufficiale.']],
+        ['Dati di ANAC', ['Il sito di ANAC non accetta letture automatiche: i file pubblici si scaricano dal browser da dati.anticorruzione.it/opendata e si caricano in Strade e autostrade → Anagrafiche → Dati ANAC dei contratti → «Carica file di ANAC» (anche zip, anche più file insieme). Il file si legge nel browser; al gestionale arrivano solo le righe dei nostri CIG.',
+            'File: «categorie-opera» completo (categorie SOA per CIG: il più importante); CIG mensili degli anni dei contratti (CPV, oggetto, importo, CIG dell\'accordo quadro); «aggiudicatari» (per riconoscere i subappalti). Poi, quando ci sono contratti nuovi, gli aggiornamenti mensili.',
+            'Con la spunta «solo da applicare, diversi o da verificare» si vedono i contratti che richiedono attenzione. «Applica» o «Applica tutte le proposte» aggiungono categorie e CPV solo dove il contratto non ne ha: quello scritto a mano non si tocca. Classifica e importo per categoria si completano a mano dal bando.',
+            'Da verificare a mano: contratti in cui IGSA non risulta aggiudicataria (subappalti: le categorie sono dell\'appalto principale), attuativi per cui ANAC indica un accordo quadro diverso, righe «diverso da quello scritto», contratti senza CIG valido.']]],
+    'registrazioni' => [['Indice della cartella 150 e scansioni', 'Archivio cartella 150', 'Sistema (agente)', 'Finché il file esiste'], ['Dati del contratto, SOA, CPV, figure', 'Scheda del contratto', 'Ufficio contratti', 'Permanente'],
+        ['Dati ANAC dei nostri CIG e file caricati', 'Dati ANAC dei contratti', 'Ufficio contratti', 'Fino al caricamento successivo']],
+    'indicatori' => 'docaz_ind_io021'],
+'IO-02.2' => ['padre' => 'PR-02', 'titolo' => 'Strade: eventi, scadenze e solleciti dei contratti', 'funzioni' => ['str_contratti', 'pec'],
+    'input' => 'Eventi del contratto (consegna, SAL, certificati, ultimazione, collaudo o CRE, CEL…) con i documenti, dati del contratto d\'appalto', 'output' => 'Scadenze calcolate, promemoria interni, solleciti formali e messe in mora inviati per PEC',
+    'scopo' => 'Non perdere nessun termine del contratto: ogni passo dal contratto al CEL ha la sua scadenza, un promemoria interno e, se serve, il sollecito alla stazione appaltante preparato da un modello approvato.',
+    'campo' => 'Accordi quadro e attuativi non conclusi della divisione Strade e autostrade.',
+    'rif' => ['PR-02', 'IO-02.1', 'D.Lgs. 36/2023 artt. 115, 116, 117, 125, 126 e allegato II.14 (da verificare sul testo vigente)', 'Modulo PEC'],
+    'modalita' => [
+        ['Eventi', ['Nella scheda del contratto, riquadro «Eventi del contratto e scadenze» → «+ Evento»: tipo, data, numero, importo e, per certificato, autorizzazione a fatturare, fattura e incasso, il SAL a cui si riferiscono; il documento si collega cercandolo per nome tra i file della cartella 150 del contratto.',
+            'Per i contratti già in corso si registrano subito gli ultimi eventi (consegna, SAL non ancora pagati, ultimazione), così i termini partono.']],
+        ['Scadenze', ['Strade e autostrade → Anagrafiche → Scadenze dei contratti: ogni passo aperto con la scadenza (giorni del contratto, altrimenti quelli di base), i giorni mancanti o di ritardo e lo stato dei solleciti. Quando arriva il documento atteso, «Registra la chiusura».',
+            'Giorni e regole dei solleciti si cambiano in «Giorni e solleciti» (amministratore), senza toccare il programma.']],
+        ['Promemoria e solleciti', ['Livello 1, promemoria interno: parte da solo una volta al giorno come notifica al capo cantiere (dai dati del contratto, se ha un utente), all\'ufficio contratti e all\'amministrazione scelti in «Destinatari interni».',
+            'Livelli 2 e 3, sollecito formale e messa in mora: «Prepara» compila il modello approvato con i dati del contratto e lo apre nel modulo PEC, già collegato al contratto; si controlla, si completa e si invia. Il sollecito risulta inviato quando parte la PEC. Nessun invio automatico verso la stazione appaltante.']],
+        ['Modelli di lettera', ['In «Modelli di lettera» le bozze con i segnaposto; chi gestisce i contratti le modifica, l\'amministratore delegato (utente amministratore) le approva. Ogni modifica toglie l\'approvazione; un modello non approvato non si usa.']]],
+    'registrazioni' => [['Eventi del contratto con i documenti', 'Scheda del contratto', 'Ufficio contratti', 'Permanente'], ['Promemoria e solleciti (preparati e inviati)', 'Scadenze dei contratti', 'Sistema / ufficio contratti', 'Permanente'],
+        ['PEC inviate', 'Modulo PEC', 'Ufficio contratti', 'Conservazione PEC'], ['Modelli con approvazione', 'Modelli di lettera', 'Amministratore delegato', 'Permanente']],
+    'indicatori' => 'docaz_ind_io022'],
 'IO-03.1' => ['padre' => 'PR-03', 'titolo' => 'Facility: contratti, canoni, budget ore e rate', 'funzioni' => ['contratti', 'anagrafiche', 'canoni_importi', 'rate'],
     'input' => 'Contratto firmato con il cliente', 'output' => 'Cantieri con canoni, budget ore, personale previsto e rate da fatturare',
     'scopo' => 'Descrivere come si traduce un contratto della Facility in dati che governano il lavoro e la fatturazione: cantieri, canoni, budget ore, personale previsto, budget dei materiali e rate. Sono il «previsto» con cui si confrontano ore e costi effettivi.',
@@ -169,6 +205,23 @@ const DOCAZ_ISTRUZIONI = [
 ];
 
 /* ---------- indicatori delle istruzioni ---------- */
+function docaz_ind_io021(int $az): array
+{
+    if (!tabella_esiste('contratto_qualifiche')) return [];
+    $ctr = "(SELECT id FROM str_accordi_quadro WHERE azienda_id = $az)"; $att = "(SELECT id FROM str_attuativi WHERE azienda_id = $az)";
+    return [['File nell\'indice della cartella 150', tabella_esiste('arc_posizioni') ? docaz_fmt(docaz_n('SELECT COUNT(*) FROM arc_posizioni')) : '—'],
+        ['Accordi quadro con categorie SOA', docaz_fmt(docaz_n("SELECT COUNT(DISTINCT aq_id) FROM contratto_qualifiche WHERE soa IS NOT NULL AND aq_id IN $ctr"))],
+        ['Attuativi con categorie SOA proprie', docaz_fmt(docaz_n("SELECT COUNT(DISTINCT att_id) FROM contratto_qualifiche WHERE soa IS NOT NULL AND att_id IN $att"))],
+        ['Accordi quadro e attuativi senza CIG valido', docaz_fmt(docaz_n("SELECT (SELECT COUNT(*) FROM str_accordi_quadro WHERE azienda_id = $az AND NOT UPPER(TRIM(cig)) REGEXP '^[A-Z0-9]{10}$') + (SELECT COUNT(*) FROM str_attuativi WHERE azienda_id = $az AND NOT UPPER(TRIM(cig)) REGEXP '^[A-Z0-9]{10}$')"))]];
+}
+function docaz_ind_io022(int $az): array
+{
+    if (!tabella_esiste('flu_eventi')) return [];
+    $S = flu_scadenze($az); $sc = count(array_filter($S, fn($s) => $s['mancano'] < 0));
+    return [['Passi aperti sui contratti non conclusi', docaz_fmt(count($S))], ['Di cui con la scadenza superata', docaz_fmt($sc)],
+        ['Modelli di lettera da approvare', docaz_fmt(docaz_n("SELECT COUNT(*) FROM flu_modelli WHERE azienda_id = $az AND approvato_il IS NULL"))],
+        ['Solleciti inviati per PEC negli ultimi 12 mesi', docaz_fmt(docaz_n("SELECT COUNT(*) FROM flu_invii WHERE stato = 'inviato' AND livello > 1 AND quando > UTC_TIMESTAMP() - INTERVAL 12 MONTH"))]];
+}
 function docaz_ind_io031(int $az): array
 {
     $R = []; foreach (docaz_righe("SELECT tipologia, COUNT(DISTINCT id) n FROM v_cantieri_facility WHERE azienda_id = $az GROUP BY tipologia") as $r) $R[] = $r['tipologia'] . ' ' . $r['n'];

@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v270 — 09/12/2026 — Istruzioni operative dei contratti Strade e dati ANAC completati
+
+- **Documentazione aziendale**, sotto la PR-02 Contratti, due nuove istruzioni operative, con matrice, passi, registrazioni e indicatori calcolati:
+  - **IO-02.1** Strade: archivio della cartella 150, dati del contratto, SOA, CPV e dati ANAC;
+  - **IO-02.2** Strade: eventi, scadenze e solleciti dei contratti.
+- **CIG mensili 2021–2025** presi dalla cartella Download di Filippo (60 file, 4,3 milioni di righe) e caricati con quelli del 2020: dati del bando per 160 dei 208 CIG. Proposte di CPV su 215 contratti.
+- Mancano ancora i CIG del 2026, quelli del 2018–2019 e il file degli aggiudicatari.
+
 ## v269 — 09/12/2026 — Flusso esecutivo dei contratti: eventi, scadenze, solleciti (fase 3)
 
 - **Eventi del contratto**, nella scheda di ogni accordo quadro e attuativo, con data, numero, importo, il SAL di riferimento e il documento (anche un file della cartella 150, cercato per nome).
