@@ -166,6 +166,23 @@ case 'archivio_stato':
         'impostazioni' => $pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave LIKE 'arc\\_%'")->fetchAll(PDO::FETCH_KEY_PAIR),
         'contatti' => json_decode((string)$pdo->query("SELECT valore FROM impostazioni WHERE chiave = 'prj_contatti'")->fetchColumn(), true)]);
 
+case 'ep_elenco':
+    // v284: file della cartella 150 che sembrano elenchi prezzi, per accordo quadro e attuativo collegati (solo nomi, percorsi e dimensioni)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    $az = (int)($in['azienda'] ?? 1); $out = [];
+    foreach (['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi'] as $t => $tab) foreach ($pdo->query("SELECT id, codice, codice_committente, descrizione, stato, listino_id" . ($t === 'att' ? ', aq_id' : ', NULL aq_id') . " FROM $tab WHERE azienda_id = $az")->fetchAll() as $k) {
+        $F = ep_file($t, (int)$k['id']); if (!$F) continue; $out[] = ['tipo' => $t, 'id' => (int)$k['id'], 'codice' => $k['codice'], 'cc' => $k['codice_committente'], 'descrizione' => $k['descrizione'], 'stato' => $k['stato'], 'listino' => (int)$k['listino_id'], 'aq' => (int)$k['aq_id'],
+            'file' => array_map(fn($f) => ['fileId' => $f['fileId'], 'file' => $f['file'], 'byte' => $f['byte'], 'modificato' => $f['modificato']], $F)]; }
+    esci(['ok' => true, 'radice' => impostazione('arc_radice', ''), 'contratti' => $out]);
+case 'ep_carica':
+    // v284: listino di un contratto dalle voci lette dagli elenchi prezzi della cartella 150 (stessa funzione dell'importazione dalla scheda); chiesto da Filippo il 09/12/2026
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    try { $az = (int)($in['azienda'] ?? 1); $t = (string)($in['tipo'] ?? ''); $id = (int)($in['id'] ?? 0); if (!isset(STR_TABELLE[$t])) agg_errore('Tipo non valido.');
+        $k = $pdo->query('SELECT id, committente_id FROM ' . STR_TABELLE[$t] . " WHERE id = $id AND azienda_id = $az")->fetch(); if (!$k) agg_errore('Contratto non trovato.');
+        $r = str_importa_listino($az, ['codice' => (string)$in['codice'], 'nome' => (string)$in['nome'], 'committenteId' => (int)$k['committente_id'], 'ribasso' => (float)($in['ribasso'] ?? 0), 'note' => mb_substr((string)($in['note'] ?? ''), 0, 4000),
+            'righe' => (array)($in['righe'] ?? []), 'collega' => [['tipo' => $t, 'id' => $id]], 'mantieniDescrizioni' => 1], (string)($in['chi'] ?? 'aggiornamento'));
+        $pdo->prepare('INSERT INTO registro (utente, azione, dettaglio) VALUES (?, ?, ?)')->execute([(string)($in['chi'] ?? 'aggiornamento'), 'ep_importa', mb_substr("$t $id, listino {$in['codice']}: {$r['prezzi']} prezzi, {$r['voci_nuove']} voci nuove", 0, 255)]);
+        esci(['ok' => true] + $r); } catch (Throwable $e) { agg_errore($e->getMessage()); }
 case 'prestazioni':
     // v283: diagnosi delle prestazioni (senza dati personali): carico del server, query in corso, tempi, tabelle più grandi, richieste recenti più lente
     $R = ['ora' => gmdate('c'), 'load' => function_exists('sys_getloadavg') ? sys_getloadavg() : null, 'php' => PHP_VERSION, 'memoria' => memory_get_usage(true)];

@@ -2,6 +2,24 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v284 — 09/12/2026 — Elenchi prezzi della cartella 150 caricati sugli accordi quadro
+
+- **Caricati 33 elenchi prezzi di accordi quadro e 7 di attuativi**, per un totale di circa 29.800 prezzi. Ogni contratto ha il suo listino «EP-codice» collegato, con i file di origine scritti nelle note.
+  - Letti 190 file della cartella 150 (PDF, p7m firmati, Excel), in sola lettura. Prima i file del contratto (D_Contratto, F_Contabilità), poi quelli di gara solo se il contratto non ne aveva.
+  - Dove lo stesso codice compare in più file, vale il file più recente.
+  - Le voci con un codice già esistente tengono la loro descrizione: cambia solo il prezzo del listino.
+  - Il ribasso dei listini è 0: i prezzi sono quelli degli elenchi.
+- **Gli elenchi di progetto degli attuativi** (PI0393, PI0394, PI0395) sono caricati sull'attuativo, non sull'accordo quadro: gli attuativi 014.1 e 014.2, 015.1 e 015.2, 063.1, 083.1 e 083.2.
+- **Non caricati**, perché la lettura non era affidabile e il programma non deve inventare abbinamenti:
+  - 017: l'elenco è una scansione.
+  - 033 Serenissima: codici e descrizioni spezzati.
+  - 038, 119 e 120 Regione Marche: le descrizioni sono stampate prima del codice.
+  - 042 Cesena: le voci sono NP e rimandi al Prezzario ER.
+  - 112 e 113 Verde FC: i codici sono spezzati su due righe.
+  - 063: ha già il listino EPU-L9-ATT2.
+  - Gli elenchi «servizi a corpo», che hanno codici come X.004 ripetuti in ogni lotto con significati diversi.
+- aggiorna.php: azioni `ep_elenco` (file della cartella 150 che sembrano elenchi prezzi, per contratto) ed `ep_carica` (crea il listino di un contratto dalle voci lette).
+
 ## v283 — 09/12/2026 — Elenchi prezzi sui contratti e prestazioni
 
 - **Elenco prezzi nella scheda dell'accordo quadro e dell'attuativo** (nuovo riquadro «Elenco prezzi»).

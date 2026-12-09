@@ -73,7 +73,7 @@ function ep_file(string $t, int $id): array
         $n = null; if ($p['testo'] !== null) { $a = ep_analizza(ep_righe_testo(gzuncompress($p['testo']))); $n = count($a['voci']); }
         $out[] = ['fileId' => (int)$p['file_id'], 'arcId' => (int)$p['id'], 'nome' => $p['nome'], 'file' => ltrim(arc_percorso((int)$p['cartella_id']) . '\\' . $p['nome'], '\\'), 'modificato' => $p['modificato'],
             'byte' => (int)$p['dimensione'], 'stato' => $p['stato'], 'voci' => $n];
-        if (count($out) >= 40) break; }
+        if (count($out) >= 200) break; }
     return $out;
 }
 /** Id dei file di elenchi prezzi ancora da leggere (per la lettura dell'agente: vengono prima degli altri). */

@@ -6,6 +6,18 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v284 — 09/12/2026 — Elenchi prezzi della cartella 150 sugli accordi quadro
+
+- aggiorna.php: `ep_elenco` (per ogni AQ e attuativo, i file di `ep_file` con percorso, dimensione e data) ed `ep_carica` (`str_importa_listino` con `mantieniDescrizioni` e collegamento per id; scrive nel registro).
+- lib/elenchi.php: `ep_file` fino a 200 file per contratto (prima 40).
+- strumenti/elenchi_cartella150: lettura fuori dal programma.
+  - `estrai.py`: estrae il testo dei p7m (anche doppi, riconosciuti dal contenuto) con `pdftotext -layout`, e degli xlsx con openpyxl.
+  - `an.php`: applica `ep_analizza`.
+  - `p2.py`: lettore per gli impaginati ANAS/ASPI (codice, descrizione su più righe, riga «U.M. prezzo»), per OS10 con sottovoci a) b) c), per le tabelle CER (codice prestazione + CER) e per i prezzi «€. 60.819.=».
+  - `agg.py`: sceglie per ogni file il lettore con più voci valide. Scarta i codici di sei cifre senza CER (abbinamento sbagliato di `ep_analizza` nelle tabelle CER) e i codici corti.
+  - `fin.py`: unisce per contratto (il file più recente vince), separa gli EPU di progetto PI0xxx sugli attuativi ed esclude i formati non affidabili.
+- Dati: listini 4–43 (33 AQ, 7 attuativi), circa 29.800 righe di listino. Integrità: 105 controlli tutti superati.
+
 ### v280 — 09/12/2026 — 📎 apribile nelle righe dei documenti
 
 - JS: pulsante `data-allvedi="tipo|id"` nelle righe dei documenti del personale (str_dipdoc) e dei mezzi (str_mezzodoc); gestore unico: `all_elenco`, un file si apre con `urlAll`, più file in un dialog con `listaAllegati` (sola lettura). Permessi invariati (quelli di all_elenco).
