@@ -897,6 +897,7 @@ function app_sync(array $d, array $disp): array
             if ($tt === 'inizio' && $sic && (empty($sch['3minuti']) || empty($sch['checklist']))) errore('Il caposquadra deve compilare le schede «3 minuti per la sicurezza» e la checklist prima di iniziare.');
             $lat = app_num($e['lat'] ?? null); $lon = app_num($e['lon'] ?? null);
             $nota = $corretta ? 'ora del telefono non attendibile: usata l\'ora di ricezione' : (strtotime($q . ' UTC') < time() - 600 ? 'inviata dopo, senza rete al momento' : '');
+            param_tb_controlla($d, $kid, $lat, $lon, isset($e['prec']) && is_numeric($e['prec']) ? (int)$e['prec'] : null, $q, $corretta || strtotime($q . ' UTC') < time() - 600);   // v298: solo vicino al cantiere
             $pdo = db(); $pdo->beginTransaction();
             $t = tb_registra($d, $kid, $tt, $lat, $lon, isset($e['prec']) && is_numeric($e['prec']) ? (int)$e['prec'] : null, 'app', $chi, $nota, $q, $uuid, (int)$disp['id'], $qd);
             if ($tt === 'inizio' && $sic) foreach (['3minuti', 'checklist'] as $mod) sic_salva($d, $kid, (int)$t['id'], $mod, (array)$sch[$mod], (string)($sch['firma'] ?? ''), $q);

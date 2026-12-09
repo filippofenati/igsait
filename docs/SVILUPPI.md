@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v298 — 10/12/2026 — Parametri generali (schema 182)
+
+- lib/parametri.php (nuovo):
+  - `PARAMETRI` e `param_tutti`/`param`/`param_strade` (impostazione `param_div_<id>`);
+  - `param_tb_punto`, `param_tb_controlla` (chiamata dall'app prima di `tb_registra`);
+  - `soste_giorno` (vuoti fra i viaggi di `str_gps` dello stesso mezzo), `soste_poi` (una richiesta Overpass per i punti nuovi, cache `str_soste_poi`);
+  - API `param_dati`, `param_salva` (amministratore), `cr_soste` (control room).
+- `cr_verifica`: `soste` (parametro attivo). JS: pagina Parametri generali, `crSoste`.
+
 ### v297 — 10/12/2026 — Articoli della segnaletica
 
 - aggiorna.php `segn_articoli_crea`:

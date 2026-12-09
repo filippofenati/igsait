@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 181;
+const SCHEMA_VERSIONE = 182;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v297';
+const VERSIONE_WEB = 'v298';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -2247,7 +2247,8 @@ require_once __DIR__ . '/testi.php';
 require_once __DIR__ . '/centri.php';
 require_once __DIR__ . '/prestazioni.php';
 require_once __DIR__ . '/giornaliero.php';
-require_once __DIR__ . '/segn_materiale.php';   // v296: segnaletica nel materiale della squadra   // v295: programma giornaliero per i referenti dei centri   // v293: stampa della prestazione e spostamento dei costi   // v291: centri di esercizio e invio della programmazione per centro
+require_once __DIR__ . '/segn_materiale.php';
+require_once __DIR__ . '/parametri.php';   // v298: parametri generali, timbratura vicino al cantiere, soste dei mezzi   // v296: segnaletica nel materiale della squadra   // v295: programma giornaliero per i referenti dei centri   // v293: stampa della prestazione e spostamento dei costi   // v291: centri di esercizio e invio della programmazione per centro
 require_once __DIR__ . '/elenchi.php';   // v283: elenchi prezzi sugli accordi quadro e sugli attuativi   // v277: lettura dei documenti della cartella 150 (testo, OCR, proposte)
 require_once __DIR__ . '/flusso.php';   // v269: flusso esecutivo dei contratti (eventi, scadenze, solleciti, modelli di lettera)   // v266: dati aperti di ANAC per i CIG dei contratti (file caricati a mano)   // v264: dati del contratto d'appalto, SOA e CPV su accordo quadro e attuativo
 require_once __DIR__ . '/archivio.php';   // v263: indice della cartella 150_Cantieri (file sul server dell'ufficio)

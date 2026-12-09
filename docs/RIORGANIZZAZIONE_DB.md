@@ -186,6 +186,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 - v179 (`pr_tabelle`, lib/prestazioni.php): `str_prest_spostamenti` (storico degli spostamenti di costi tra prestazioni: da, a, chi, motivo, riepilogo delle righe, fotografia delle righe e delle ore del registro prima dello spostamento, versioni delle due prestazioni dopo). Nessun campo nuovo sulle righe: la fotografia serve solo all'annullamento, che è ammesso solo se le versioni coincidono.
 - v180 (`pgg_tabelle`, lib/giornaliero.php): `str_attuativi.tipologia` (lavori/servizi). Vale per ODL e cantieri dell'attuativo, senza copie; il N° contratto SAP è il `codice_committente` dell'attuativo.
 - v181 (`sgm_tabelle`, lib/segn_materiale.php):
+- v182 (`param_tabelle`, lib/parametri.php): `str_soste_poi`, cache delle letture OpenStreetMap per posizione arrotondata e raggio. I parametri generali stanno in `impostazioni` (`param_div_<id>`, JSON), senza tabella nuova.
   - `articoli.segnaletica`;
   - `str_segn_distinta` (schema → articoli e quantità);
   - `str_segn_elem_art` (abbinamenti elemento della catena → articolo, solo per proporre);

@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v298 — 10/12/2026 — Parametri generali, timbratura vicino al cantiere, soste dei mezzi
+
+- **Amministrazione › Parametri generali**: per divisione, gli interruttori e i valori delle funzioni attivabili. Le due funzioni nuove partono spente.
+- **Timbratura solo vicino al cantiere** (inizio e fine):
+  - punto di riferimento: il punto del mezzo integrativo della segnaletica della squadra; se manca, punto di lavoro, poi inizio lavori, poi inizio del tratto, poi cantiere;
+  - raggio 500 m, modificabile; fuori raggio l'app non accetta la timbratura e dice a quanti metri si è;
+  - senza GPS, con precisione peggiore di 100 m (modificabile) o con timbratura inviata dopo per mancanza di rete: si registra con la segnalazione all'ufficio, come oggi;
+  - chi timbra da luogo fisso è escluso.
+- **Soste dei mezzi nella control room**: nella colonna GPS c'è «📍 soste»:
+  - fermate fra due viaggi GPS di almeno 10 minuti, modificabile, con ora, durata e link alla mappa;
+  - esercizi commerciali entro 200 m, modificabile, da OpenStreetMap: bar, caffè, ristoranti, fast food, pub, supermercati, alimentari, tabacchi, aree di servizio, distributori;
+  - le letture si conservano per non ripeterle;
+  - è un'indicazione, non una prova; prima di attivarla serve la verifica con consulente del lavoro o DPO (art. 4 Statuto dei lavoratori, informativa).
+
 ## v297 — 10/12/2026 — Articoli della segnaletica creati
 
 - In produzione ho creato 25 articoli di segnaletica (10.32.01065 … 10.32.01089). Ognuno ha come immagine la figura ritagliata dalle tavole del Disciplinare ASPI rev. 03/2025: cartelli, pannelli di preavviso, barriera, frecce della testata, delineatore flessibile, lampeggiante giallo, lampada rossa e pannelli di distanza 100 m e 350 m.

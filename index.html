@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=v297">
+<link rel="stylesheet" href="assets/app.css?v=v298">
 <script src="assets/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -61,7 +61,7 @@
     <button data-prog="facility" data-view="documenti">Documenti</button><button data-prog="facility" data-view="pec">PEC</button>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Impostazioni ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="festivi">Festivi</button><button data-prog="facility" data-view="prjtabelle">Centri di costo, conti, pagamenti, IVA (da Project)</button><button data-prog="facility" data-view="importa">Importa da Excel</button><button data-prog="facility" data-view="tabelle">Tabelle e parametri</button><button data-prog="facility" data-view="doccategorie">Tipi e categorie dei documenti</button><button data-prog="facility" data-view="strpersconf" data-pcsub="tipi">Personale: tipi di documento, CCNL e tabelle</button><button data-prog="facility" data-view="docaz">Documentazione aziendale (qualità)</button><button data-prog="facility" data-view="azzera">Azzera dati di prova</button></div></div>
-      <div data-prog="admin" class="grp amm"><button class="gbtn" aria-haspopup="true" aria-expanded="false" title="Funzioni di amministrazione: si aprono senza lasciare il menu della divisione">🔐 Amministrazione ▾</button><div class="gmenu"><button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="funzdiv">Funzioni delle divisioni</button><button data-prog="admin" data-view="ammia">Intelligenza artificiale</button><button data-prog="admin" data-view="apputenti">Utenti dell'app</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="menucfg">Menu e nomi delle funzioni</button><button data-prog="admin" data-view="prjsync">Collegamento Project</button><button data-prog="admin" data-view="odoo">Collegamento Odoo</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="dbstudio">Database</button><button data-prog="admin" data-view="storico">Storico modifiche</button><button data-prog="admin" data-view="postaemail">Richieste da email</button></div></div>
+      <div data-prog="admin" class="grp amm"><button class="gbtn" aria-haspopup="true" aria-expanded="false" title="Funzioni di amministrazione: si aprono senza lasciare il menu della divisione">🔐 Amministrazione ▾</button><div class="gmenu"><button data-prog="admin" data-view="utenti">Utenti e accessi</button><button data-prog="admin" data-view="permessi">Ruoli e permessi</button><button data-prog="admin" data-view="funzdiv">Funzioni delle divisioni</button><button data-prog="admin" data-view="parametri">Parametri generali</button><button data-prog="admin" data-view="ammia">Intelligenza artificiale</button><button data-prog="admin" data-view="apputenti">Utenti dell'app</button><button data-prog="admin" data-view="aree">Aree</button><button data-prog="admin" data-view="flussi">Flussi autorizzativi</button><button data-prog="admin" data-view="aziende">Aziende e divisioni</button><button data-prog="admin" data-view="menucfg">Menu e nomi delle funzioni</button><button data-prog="admin" data-view="prjsync">Collegamento Project</button><button data-prog="admin" data-view="odoo">Collegamento Odoo</button><button data-prog="admin" data-view="integrita">Controllo integrità</button><button data-prog="admin" data-view="dbstudio">Database</button><button data-prog="admin" data-view="storico">Storico modifiche</button><button data-prog="admin" data-view="postaemail">Richieste da email</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Anagrafiche ▾</button><div class="gmenu">
       <button data-prog="strade" data-view="strcommittenti">Committenti</button><button data-prog="strade" data-view="strcentri">Centri di esercizio</button><button data-prog="strade" data-view="fornitori">Fornitori</button><button data-prog="strade" data-view="articoli">Articoli</button><button data-prog="strade" data-view="strrisorse">Mezzi e attrezzature</button><button data-prog="strade" data-view="strcalmezzi">Calendario mezzi e attrezzature</button><button data-prog="strade" data-view="strcostimezzi">Costi mezzi e attrezzature</button>
       <div class="gsep">Lavori</div><button data-prog="strade" data-view="strcontratti">Accordi quadro, attuativi e ODL</button><button data-prog="strade" data-view="strscadctr">Scadenze dei contratti</button><button data-prog="strade" data-view="strriserve">Riserve dei contratti</button><button data-prog="strade" data-view="strsoa">Qualificazione SOA e CEL</button><button data-prog="strade" data-view="strarchivio">Archivio cartella 150</button><button data-prog="strade" data-view="stranac">Dati ANAC dei contratti</button><button data-prog="strade" data-view="strcantieri">Cantieri</button><button data-prog="strade" data-view="strprezzi">Elenco prezzi e listini</button><button data-prog="strade" data-view="strstorico">Storico contabilità del committente</button></div></div>
@@ -496,6 +496,7 @@
   <section class="view" id="v-notespese"><div class="page"><div id="nsgBox"></div></div></section>
   <section class="view" id="v-stranalitica"><div class="page"><div id="anaBox"></div></div></section>
   <section class="view" id="v-strcontrpass"><div class="page"><div id="cpaBox"></div></div></section>
+  <section class="view" id="v-parametri"><div class="page" style="max-width:1000px"><div id="parBox"></div></div></section>
   <section class="view" id="v-funzdiv"><div class="page"><div id="fdBox"></div></div></section>
   <section class="view" id="v-menucfg"><div class="page"><div id="mcfgBox"></div></div></section>
   <section class="view" id="v-integrita"><div class="page"><div id="intBox"></div></div></section>
@@ -847,6 +848,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v297"></script>
+<script src="assets/app.js?v=v298"></script>
 </body>
 </html>
