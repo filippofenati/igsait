@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v274 — 09/12/2026 — Riserve dei contratti, eventi proposti dai nomi dei file, aggiudicatari ANAC
+
+- **Riserve dei contratti** (fase 4, passi 1 e 2), con il nuovo permesso «Riserve dei contratti» (di base al titolare; agli altri lo date da Amministrazione → Permessi).
+  - Riquadro «Riserve» nella scheda dell'accordo quadro e dell'attuativo: numero, categoria, fatto che la origina (anche un evento già registrato, come la sospensione), esito e importo riconosciuto.
+  - Per ogni riserva le iscrizioni: verbale, ordine di servizio, registro di contabilità, SAL o conto finale, con l'importo di quel momento, «da esplicare» e il file della cartella 150. L'importo attuale è quello dell'ultima iscrizione; lo stato (bozza, iscritta, confermata nel conto finale) si ricava.
+  - Pagina «Riserve dei contratti» (menu Lavori): elenco con filtri, termini, totali per contratto con la soglia dell'accordo bonario, giorni e soglie modificabili dall'amministratore.
+  - Termini: iscrivere sul primo atto utile, esplicare entro 15 giorni, riportare nel SAL successivo, confermare entro 30 giorni dal conto finale. Compaiono anche in Scadenze dei contratti; promemoria all'ufficio contratti 3 giorni prima. Giorni e riferimenti da verificare sul testo vigente.
+  - Nella scheda, i file della cartella del contratto con «riserv» nel nome, da collegare.
+  - Nessuna intelligenza artificiale.
+- **Eventi proposti dai nomi dei file** (fase 3b, passo 1). Nel riquadro «Eventi del contratto e scadenze», i file della cartella 150 che dal nome sembrano verbali di consegna, sospensione, ripresa e ultimazione, conto finale, CRE o collaudo, CEL, certificati di pagamento o SAL n. X. La data si prende dal nome; «Registra…» apre l'evento già compilato con il file. Il contenuto dei file non si legge.
+- **Aggiudicatari ANAC**: dal file aggiudicatari (5,4 milioni di righe) caricate le 183 righe dei nostri 106 CIG.
+
 ## v273 — 09/12/2026 — Tolte le istruzioni IO-02.1 e IO-02.2
 
 - Su richiesta di Filippo, tolte dalla documentazione aziendale le istruzioni IO-02.1 e IO-02.2 (aggiunte nella v270). Cosa resta da fare sui contratti è nelle «📝 Note operative» delle pagine (v272).

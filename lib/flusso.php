@@ -181,7 +181,8 @@ function flu_promemoria(bool $forza = false): array
         $testo = ($s['tipo'] === 'aq' ? 'AQ ' : 'Att. ') . $s['codice'] . ': ' . $s['passoNome'] . ($s['numero'] ? ' (n. ' . $s['numero'] . ')' : '') . ($s['mancano'] < 0 ? ' scaduto il ' : ' scade il ') . date('d/m/Y', strtotime($s['scadenza']));
         if ($U) pec_notifica($U, (int)$az, '#strscadctr', $testo); $n++;
     }
-    return ['promemoria' => $n];
+    $r = 0; if (function_exists('ris_promemoria')) foreach (db()->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) $r += ris_promemoria((int)$az, $ins);   // v274: termini delle riserve
+    return ['promemoria' => $n, 'riserve' => $r];
 }
 
 /* ---------------- lettere ---------------- */
@@ -270,5 +271,41 @@ function ctr_note(int $az): array
         $N['scadenze'] = ['modelli' => $n("SELECT COUNT(*) FROM flu_modelli WHERE azienda_id = $az AND approvato_il IS NULL"), 'destinatari' => !empty($cfg['contratti']) && !empty($cfg['amministrazione']),
             'senzaEventi' => $n("SELECT (SELECT COUNT(*) FROM str_accordi_quadro a WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND NOT EXISTS (SELECT 1 FROM flu_eventi e WHERE e.aq_id = a.id)) + (SELECT COUNT(*) FROM str_attuativi a WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND NOT EXISTS (SELECT 1 FROM flu_eventi e WHERE e.att_id = a.id))"),
             'scaduti' => count(array_filter($S, fn($s) => $s['mancano'] < 0)), 'daPreparare' => count(array_filter($S, fn($s) => (bool)array_filter($s['livelli'], fn($l) => $l['livello'] > 1 && $l['dovuto'] && !$l['fatto'])))]; }
+    if (function_exists('ris_attivo') && ris_attivo()) { $S = ris_scadenze($az); $E = ris_elenco($az);
+        $N['riserve'] = ['aperte' => count(array_filter($E['riserve'], fn($r) => $r['aperta'])), 'bozze' => count(array_filter($E['riserve'], fn($r) => $r['stato'] === 'bozza')),
+            'termini' => count(array_filter($S, fn($x) => $x['mancano'] <= 7)), 'bonario' => count(array_filter($E['contratti'], fn($c) => $c['bonario']['raggiunta']))]; }
     return $N;
+}
+
+/** v274 (fase 3b, passo 1): eventi proposti dai nomi dei file della cartella del contratto, senza leggere il contenuto. Solo proposte: si registrano a mano con il file collegato. */
+const FLU_DA_NOME = [
+    ['consegna', '/verbale\W*(di\W*)?consegna|consegna\W*(dei\W*)?lavori/i'], ['sospensione', '/verbale\W*(di\W*)?sospensione|sospensione\W*(dei\W*)?lavori/i'], ['ripresa', '/verbale\W*(di\W*)?ripresa|ripresa\W*(dei\W*)?lavori/i'],
+    ['ultimazione', '/ultimazione/i'], ['conto_finale', '/conto\W*finale/i'], ['cel', '/\bC\.?E\.?L\b|certificat\w*\W*(di\W*)?esecuzione\W*(dei\W*)?lavori/i'],
+    ['collaudo', '/\bcollaudo\b|\bC\.?R\.?E\b|regolare\W*esecuzione/i'], ['certificato', '/certificat\w*\W*(di\W*)?pagamento|\bC\.?D\.?P\b/i'], ['sal', '/(?:^|[\s_\-.(])S\.?A\.?L\.?\s*(?:n\.?|nr\.?|n°|num\.?)?\s*_?(\d{1,3})(?!\d)/i']];
+function flu_proposte_file(string $t, int $id): array
+{
+    $ids = []; foreach (arc_albero() as $cid => [, , $aq, $att]) if (($t === 'aq' ? $aq : $att) === $id) $ids[] = $cid; if (!$ids) return [];
+    $C = arc_sotto($ids); $col = $t === 'aq' ? 'aq_id' : 'att_id'; $pdo = db();
+    $usati = array_flip($pdo->query("SELECT arc_posizione_id FROM flu_eventi WHERE arc_posizione_id IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN));
+    $ev = $pdo->query("SELECT evento, data, numero FROM flu_eventi WHERE $col = $id")->fetchAll(); $yy = (int)gmdate('y') + 1; $out = []; $visti = [];
+    foreach ($pdo->query('SELECT id, cartella_id, nome, modificato FROM arc_posizioni WHERE cartella_id IN (' . implode(',', $C) . ') ORDER BY nome') as $p) {
+        if (isset($usati[$p['id']]) || !preg_match('/\.(pdf|p7m|docx?|xlsx?|tiff?)$/i', $p['nome'])) continue;
+        $n = $p['nome']; $perc = arc_percorso((int)$p['cartella_id']); $sez = arc_sez((int)$p['cartella_id']);
+        if (in_array($sez, ['A', 'B', 'H', 'N'], true) || preg_match('/subappalt|liberatoria|manleva|dichiarazion|richiest|bozza|fac\W?simile|modello|registro|ricevut|trasmission|comunicazion|riserv|libretto|fattur|\bFT\b|nota\W*(di\W*)?credito/i', $n . ' ' . (arc_albero()[(int)$p['cartella_id']][1] ?? ''))) continue;
+        $tipo = null; $num = ''; foreach (FLU_DA_NOME as [$e, $re]) if (preg_match($re, $n, $m)) { $tipo = $e; $num = $e === 'sal' ? (string)(int)$m[1] : ''; break; }
+        if (!$tipo) continue;
+        if ($tipo === 'certificato' && preg_match('/(?:n\.?|nr\.?|n°|SAL)\s*_?(\d{1,3})(?!\d)/i', $n, $m)) $num = (string)(int)$m[1];
+        $data = null; $b = preg_replace('/(\.(pdf|p7m|docx?|xlsx?|tiff?))+$/i', '', $n); $D = [];   // l'ultima data del nome (per un SAL «dal … al …» è la fine del periodo)
+        preg_match_all('/(?<!\d)(20\d\d)([._\-])(\d{1,2})\2(\d{1,2})(?!\d)/', $b, $M, PREG_SET_ORDER | PREG_OFFSET_CAPTURE); foreach ($M as $m) $D[$m[0][1]] = [$m[1][0], $m[3][0], $m[4][0]];
+        preg_match_all('/(?<!\d)(\d{1,2})([._\-])(\d{1,2})\2(20\d\d)(?!\d)/', $b, $M, PREG_SET_ORDER | PREG_OFFSET_CAPTURE); foreach ($M as $m) $D[$m[0][1]] = [$m[4][0], $m[3][0], $m[1][0]];
+        if (!$D && preg_match_all('/(?<!\d)(\d\d)([._\-])(\d\d)\2(\d\d)(?!\d)/', $b, $M, PREG_SET_ORDER)) { $m = end($M);   // anno a due cifre: con i punti giorno.mese.anno, altrimenti anno-mese-giorno (es. 26-02-04) se plausibile
+            $data = $m[2] === '.' ? ((int)$m[4] >= 15 && (int)$m[4] <= $yy ? ['20' . $m[4], $m[3], $m[1]] : null) : ((int)$m[1] >= 15 && (int)$m[1] <= $yy ? ['20' . $m[1], $m[3], $m[4]] : ((int)$m[4] >= 15 && (int)$m[4] <= $yy ? ['20' . $m[4], $m[3], $m[1]] : null)); }
+        if ($D) { ksort($D); $data = end($D); }
+        $data = $data && checkdate((int)$data[1], (int)$data[2], (int)$data[0]) ? sprintf('%04d-%02d-%02d', ...array_map('intval', $data)) : null;
+        $gia = array_filter($ev, fn($e) => $e['evento'] === $tipo && ($num !== '' ? $e['numero'] === $num : ($data === null || $e['data'] === $data)));
+        if ($gia) continue; $k = $tipo . '|' . $num . '|' . $data; if (isset($visti[$k])) continue; $visti[$k] = 1;
+        $out[] = ['evento' => $tipo, 'numero' => $num, 'data' => $data, 'arcId' => (int)$p['id'], 'file' => ltrim($perc . '\\' . $n, '\\'), 'nome' => $n, 'modificato' => $p['modificato']];
+        if (count($out) >= 100) break;
+    }
+    usort($out, fn($a, $b) => strcmp($a['data'] ?? '9', $b['data'] ?? '9')); return $out;
 }

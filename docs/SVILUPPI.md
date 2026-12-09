@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v274 — 09/12/2026 — Riserve (fase 4) e proposte di eventi dai nomi dei file (fase 3b passo 1)
+
+- lib/riserve.php (schema 173, `ris_tabelle` in riorganizza dopo arc/flu): `ris_categorie` (codice PK), `ris_riserve` (aq_id/att_id XOR, numero, categoria FK, fatto, evento_id FK flu_eventi SET NULL, esito CHECK, importo_riconosciuto), `ris_iscrizioni` (riserva FK CASCADE, data, atto CHECK, evento_id, importo, da_esplicare/esplicata_il, arc_posizione_id). Stato e importo attuale derivati (`ris_carica`), non salvati.
+- `ris_scadenze`: iscrivere (bozza), esplicare (iscrizione da_esplicare senza esplicata_il + `esplicazione_giorni`), sal (ultimo SAL dopo l'ultima iscrizione non collegato), conto_finale (+`conto_finale_giorni`). `ris_bonario`: somma delle aperte / importo del contratto vs soglie. Parametri in impostazioni `ris_parametri`.
+- `ris_promemoria` chiamata da `flu_promemoria` (flu_invii, passo 'riserva', chiave `ris|…`), notifica a «contratti» quando mancano ≤ 3 giorni.
+- Permesso `str_riserve` (sezione, area Contratti; titolare M). API: GET ris_elenco, ris_contratto; POST ris_salva, ris_iscrizione_salva, ris_elimina, ris_parametri_salva (admin). flu_scadenze restituisce anche `riserve`; ctr_note anche `riserve`.
+- `flu_proposte_file($t,$id)` (FLU_DA_NOME): file della cartella del contratto, esclusi sezioni A/B/H/N e nomi con subappalto, liberatoria, registro, fattura, riserva…; data = ultima data del nome (stesso separatore; anno a 2 cifre: con i punti g.m.a, altrimenti a-m-g se plausibile); scarta eventi già registrati e file già collegati. In flu_eventi come `proposte`.
+- JS: `risApri/risRender` (#strriserve), `risScheda` (#stRis), `risDlg`, `risIscrDlg`, `RIS_TERMINI`; proposte in `fluScheda` (`data-flupf`).
+- Dati: aggiudicatari ANAC caricati con anac_carica (183 righe, 106 CIG).
+
 ### v273 — 09/12/2026 — Tolte IO-02.1 e IO-02.2
 
 - lib/docaz_io.php: tolte le voci IO-02.1, IO-02.2 e le funzioni `docaz_ind_io021`/`docaz_ind_io022`. Nessuna riga in docaz_testi/docaz_revisioni da togliere.

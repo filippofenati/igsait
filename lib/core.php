@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 172;
+const SCHEMA_VERSIONE = 173;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v273';
+const VERSIONE_WEB = 'v274';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -331,6 +331,7 @@ const PERMESSI_DEFAULT = [
 const FUNZIONI_STRADE = [
     'str_anagrafiche' => ['Anagrafiche: committenti, fornitori e articoli (con contatti e documenti)', 'sezione'],
     'str_contratti'   => ['Accordi quadro, attuativi e ODL', 'sezione'],
+    'str_riserve'     => ['Riserve dei contratti (fatti, iscrizioni, importi, esiti, termini)', 'sezione'],
     'str_cantieri'    => ['Cantieri stradali', 'sezione'],
     'str_prestazioni' => ['Documenti prestazione dei cantieri (personale, mezzi, attrezzature, materiali, meteo)', 'sezione'],
     'str_costi'       => ['Costi e contabilità dei cantieri (vista del capo cantiere: costi per giorno, voci di elenco prezzi, costi/ricavi)', 'sezione'],
@@ -396,7 +397,7 @@ const FUNZIONI_STRADE = [
 const APP_PERMESSI_BASE = ['caposquadra' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_ferie', 'app_formazione'],
     'operaio' => ['app_timbratura', 'app_programmazione', 'app_anomalie', 'app_documenti', 'app_ferie', 'app_formazione']];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_formazione' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M', 'str_ferie' => 'M', 'app_ferie' => 'M'],
+    'titolare'      => ['str_riserve' => 'M', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_formazione' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M', 'str_ferie' => 'M', 'app_ferie' => 'M'],
     'acquisti'      => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'M', 'str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'capo_cantiere' => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'L', 'str_segnaletica' => 'L', 'str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // caposquadra: dal telefono vede la programmazione della sua squadra, timbra, compila il documento prestazione, vede i documenti allegati e segnala anomalie dei mezzi
@@ -2240,7 +2241,8 @@ require_once __DIR__ . '/rda_modifiche.php';
 require_once __DIR__ . '/odoo.php';
 require_once __DIR__ . '/appalto.php';   // v264
 require_once __DIR__ . '/anac.php';
-require_once __DIR__ . '/flusso.php';   // v269: flusso esecutivo dei contratti (eventi, scadenze, solleciti, modelli di lettera)   // v266: dati aperti di ANAC per i CIG dei contratti (file caricati a mano)   // v264: dati del contratto d'appalto, SOA e CPV su accordo quadro e attuativo
+require_once __DIR__ . '/flusso.php';
+require_once __DIR__ . '/riserve.php';   // v274: riserve dei contratti (fase 4)   // v269: flusso esecutivo dei contratti (eventi, scadenze, solleciti, modelli di lettera)   // v266: dati aperti di ANAC per i CIG dei contratti (file caricati a mano)   // v264: dati del contratto d'appalto, SOA e CPV su accordo quadro e attuativo
 require_once __DIR__ . '/archivio.php';   // v263: indice della cartella 150_Cantieri (file sul server dell'ufficio)
 require_once __DIR__ . '/odoomig.php';   // v258: migrazione della contabilità a Odoo (prova)
 require_once __DIR__ . '/stogiornate.php';
