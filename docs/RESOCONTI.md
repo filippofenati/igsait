@@ -2,6 +2,23 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v269 — 09/12/2026 — Flusso esecutivo dei contratti: eventi, scadenze, solleciti (fase 3)
+
+- **Eventi del contratto**, nella scheda di ogni accordo quadro e attuativo, con data, numero, importo, il SAL di riferimento e il documento (anche un file della cartella 150, cercato per nome).
+  - Eventi: consegna, sospensione e ripresa, SAL adottato, certificato di pagamento, autorizzazione a fatturare, fattura, incasso, ultimazione, conto finale, collaudo o CRE, rata di saldo, svincolo, CEL.
+- Nuova pagina **Scadenze dei contratti** (Strade e autostrade → Anagrafiche), con quattro schede:
+  - **Scadenze**: per ogni passo aperto la scadenza calcolata (giorni del contratto, altrimenti quelli di base) e lo stato di promemoria e solleciti; si registra la chiusura del passo.
+  - **Giorni e solleciti**: si cambiano giorni e regole senza toccare il programma.
+  - **Modelli di lettera**: bozze parametrizzate con segnaposto (contratto, CIG, RUP, SAL, importi, scadenze, riferimenti); l'amministratore le approva e ogni modifica toglie l'approvazione.
+  - **Destinatari interni**: chi riceve i promemoria per l'ufficio contratti e per l'amministrazione.
+- Decisioni applicate, come nel documento:
+  - tre livelli: promemoria interno (notifica, parte da solo ogni giorno), sollecito formale, messa in mora;
+  - il gestionale prepara la PEC dal modello approvato e la apre nel modulo PEC collegata al contratto; la manda sempre una persona;
+  - un solo sollecito per regola e scadenza.
+- **Autorizzazione a fatturare** (per esempio Autostrade per l'Italia): nuovo campo dei dati del contratto. Se c'è, tra SAL e fattura compare il passo «autorizzazione a fatturare».
+- La consegna di un accordo quadro che ha attuativi si segue sugli attuativi.
+- Giorni e riferimenti di legge sono la proposta del documento: vanno verificati prima di usare le lettere. Gli 11 modelli sono da approvare.
+
 ## v268 — 09/12/2026 — Primi dati di ANAC caricati
 
 - Caricati i file di ANAC mandati da Filippo:

@@ -47,6 +47,7 @@ const APL_CAMPI = [
     'sal_importo' => ['SAL al raggiungimento di (€)', 'euro', 'Pagamenti', 0, ''],
     'sal_mesi' => ['SAL ogni (mesi)', 'int', 'Pagamenti', 0, ''],
     'split_payment' => ['Split payment', 'si_no', 'Pagamenti', 0, ''],
+    'autorizzazione_fatturare' => ['Serve l\'autorizzazione a fatturare del committente (per esempio Autostrade per l\'Italia)', 'si_no', 'Pagamenti', 0, ''],
     'consegna_giorni' => ['Consegna dei lavori entro (giorni dalla stipula)', 'int', 'Tempi', 0, 'allegato II.14, art. 3'],
     'durata_giorni' => ['Durata dei lavori (giorni)', 'int', 'Tempi', 0, ''],
     'penale_permille' => ['Penale giornaliera (‰ dell\'importo)', 'dec', 'Tempi', 0, 'art. 126'],

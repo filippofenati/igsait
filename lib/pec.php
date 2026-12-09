@@ -349,6 +349,7 @@ function pec_invia(int $az, array $u, array $in, array $files): int
     if ($rq = (int)($in['richiestaId'] ?? 0)) { $pdo->prepare("UPDATE pec_richieste SET stato = 'evasa', risposta_id = ?, evasa_il = UTC_TIMESTAMP() WHERE id = ? AND stato = 'aperta'")->execute([$id, $rq]);
         $r = db()->query("SELECT * FROM pec_richieste WHERE id = $rq")->fetch(); if ($r) pec_notifica([(int)$r['utente_id']], $az, '#pec/' . $id, "Risposta inviata: PEC U $anno/$num «" . mb_substr($ogg, 0, 80) . '»'); }
     if ($orig) pec_evento((int)$orig['id'], $u['username'], 'risposta', "PEC U $anno/$num");
+    if (($fi = (int)($in['fluInvio'] ?? 0)) && tabella_esiste('flu_invii')) $pdo->prepare("UPDATE flu_invii SET stato = 'inviato', pec_id = ?, quando = UTC_TIMESTAMP(), chi = ? WHERE id = ?")->execute([$id, $u['username'], $fi]);   // v269: sollecito del flusso dei contratti
     $pdo->commit();
     if ($c['cartella_out'] !== '') { try { $im = pec_imap($c); $im->aggiungi($c['cartella_out'], $raw); $im->chiudi(); } catch (Throwable $e) { registra('pec_copia_inviata', "PEC $id: " . mb_substr($e->getMessage(), 0, 200)); } }
     registra('pec_inviata', "U $anno/$num");

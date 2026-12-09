@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v269 — 09/12/2026 — Flusso esecutivo (schema 172)
+
+- lib/flusso.php (nuovo, `flu_`):
+  - tabelle `flu_passi`, `flu_regole`, `flu_modelli` (per azienda, approvazione), `flu_eventi` (contratto, evento, data, numero, importo, `sal_id`, allegato, posizione della cartella 150, documento del motore), `flu_invii` (`chiave` unica per regola e scadenza, collegamento alla PEC);
+  - `str_appalto.autorizzazione_fatturare` (anche in `APL_CAMPI`);
+  - `flu_scadenze` (calcolo con eredità dall'accordo quadro), `flu_promemoria` (una volta al giorno: cron e richiesta `notifiche`), `flu_lettera` (segnaposto, solo modelli approvati), `flu_prepara`, `flu_evento_salva`, `flu_file_contratto`.
+- lib/pec.php: `pec_invia` con `fluInvio` segna il sollecito inviato. lib/cron.php: `flu_promemoria(true)`.
+- api.php: `flu_scadenze`, `flu_eventi`, `flu_file`, `flu_evento_salva`, `flu_evento_elimina`, `flu_lettera`, `flu_config`, `flu_config_salva` (admin), `flu_modello_salva` (approvazione e cancellazione solo admin).
+- assets/app.js: pagina `strscadctr` (`fluApri`), riquadro `fluScheda` nella scheda AQ/attuativo, bozza della PEC aperta in `pecApri` (`S.pecBozza`).
+
 ### v268 — 09/12/2026 — Dati ANAC: natura non SOA, CPV prevalente, caricamento dal server
 
 - lib/anac.php: `ANAC_NON_SOA` e campo `natura` in `anac_dati`; per il tipo `cig` riga con `flag_prevalente`. assets/app.js: colonna `flag_prevalente` letta, «parte non SOA» in pagina.
