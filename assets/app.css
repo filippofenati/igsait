@@ -935,3 +935,7 @@ table.perm select{font-size:12px;padding:2px 3px;width:100%;min-width:92px}
 
 /* v288: titoli dei gruppi nell'editor dei menu */
 .mce-v.mce-t{background:#eef2f5;border-style:dashed}.mce-v.mce-t input{font-weight:600;color:#556}
+
+/* v290: cerchietti dello schema modificabili */
+.cz-pos-ed .cz-skm .cz-skp{cursor:grab;width:20px;height:20px;left:-10px;top:-10px;background:rgba(255,255,255,.35)}.cz-pos-ed .cz-skm.sel .cz-skp{border-color:#0f4c5c;box-shadow:0 0 0 3px #ffd400}.cz-pos-ed .cz-skm.sel .cz-skl{background:#0f4c5c}
+.cz-skdel{position:absolute;left:10px;top:-24px;width:20px;height:20px;padding:0;border-radius:50%;border:0;background:#b3261e;color:#fff;font-size:12px;line-height:20px;cursor:pointer}

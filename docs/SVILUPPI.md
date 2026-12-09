@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v290 — 09/12/2026 — Cerchietti degli schemi modificabili
+
+- JS: `czPosMk` (cerchietto con `data-czposm`, ✕ sul selezionato), `czPosSet`, `czPosRidisegna`; trascinamento con pointerdown/move/up (sotto 5 px = scelta) e «Togli tutti i punti» (`data-czposall`, con conferma). Il clic sul cerchietto non piazza più un punto nuovo.
+
 ### v289 — 09/12/2026 — Testi della testata
 
 - JS: `czPropHtml`, messaggio di `sg_punti` e note dei punti: «ultima freccia della testata» al posto di «inizio del cantiere (testata)». Solo testi.

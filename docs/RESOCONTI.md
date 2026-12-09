@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v290 — 09/12/2026 — Punti degli schemi segnaletici: scegli, sposta, togli
+
+- In Tabelle → Schemi segnaletici, nella posizione dei cartelli sullo schema:
+  - un clic sul cerchietto lo sceglie (si evidenzia in giallo);
+  - trascinandolo si sposta;
+  - la ✕ rossa accanto al cerchietto scelto lo toglie;
+  - «Togli tutti i punti», con conferma, svuota lo schema per rifarlo da capo.
+- Come prima, i punti valgono quando si salva lo schema; un clic sull'immagine mette l'elemento scelto in quel punto.
+
 ## v289 — 09/12/2026 — «Ultima freccia della testata» al posto di «inizio del cantiere»
 
 - Nella finestra Segnaletica, la riga del tratto dal portale ora dice «ultima freccia della testata al km …», per non confonderla con l'orario SIV. Lo stesso nome compare nel messaggio dopo l'analisi e nell'avviso di anticipo per gli ostacoli («ultima freccia della testata anticipata di … m»).

@@ -8486,16 +8486,32 @@ function czPosEdHtml(r){const P=r.posizioni||(r.posizioni={verso:"sx"}),a=S.czPo
     return `<b style="font-size:13px">Posizione dei cartelli sullo schema</b> <span class="note">scegli l'elemento e fai clic sull'immagine dove si trova: nella programmazione ci vengono scritti i km</span>
      <div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0">${C.map((x,i)=>`<button type="button" class="btn small ${ci===i?"primary":""}" data-czposk="c${i}">${i+1}. ${esc((E[x.e]||[x.e])[0])}${x.v?" "+esc(x.v):""}${x.x!=null?" ✓":""}</button>`).join("")}
       <label style="flex-direction:row;gap:4px;align-items:center">Verso del traffico nel disegno<select id="czPosV" data-nosearch="1"><option value="sx">verso sinistra ←</option><option value="dx" ${P.verso==="dx"?"selected":""}>verso destra →</option></select></label>
-      ${q&&q.x!=null?`<button type="button" class="btn small" data-czposx="c${ci}">Togli la posizione</button>`:""}</div>
-     <div class="cz-pos-ed cz-skb" id="czPosImg">${czImg(r.immagine,"cz-big")}${C.map((x,i)=>x.x==null?"":`<div class="cz-sk" style="left:${x.x*100}%;top:${x.y*100}%"><div class="cz-skp"></div><div class="cz-skl" style="${x.y>0.5?"bottom":"top"}:14px">${i+1}</div></div>`).join("")}</div>`}
+      ${q&&q.x!=null?`<button type="button" class="btn small" data-czposx="c${ci}">Togli la posizione</button>`:""}${C.some(x=>x.x!=null)?`<button type="button" class="btn small danger" data-czposall="1">Togli tutti i punti</button>`:""}</div>
+     <p class="note" style="margin:2px 0">Clic sul cerchietto per sceglierlo, trascinalo per spostarlo, ✕ per toglierlo.</p>
+     <div class="cz-pos-ed cz-skb" id="czPosImg">${czImg(r.immagine,"cz-big")}${C.map((x,i)=>x.x==null?"":czPosMk("c"+i,x.x,x.y,String(i+1),ci===i)).join("")}</div>`}
   return `<b style="font-size:13px">Posizione dei punti sullo schema</b> <span class="note">scegli il punto e fai clic sull'immagine dove va (il cartello o la freccia); nella programmazione ci vengono scritti i km</span>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${CZ_POS_K.map(([k,n])=>`<button type="button" class="btn small ${a===k?"primary":""}" data-czposk="${k}">${esc(n)}${P[k]?" ✓":""}</button>`).join("")}
     <label style="flex-direction:row;gap:4px;align-items:center">Verso del traffico nel disegno<select id="czPosV" data-nosearch="1"><option value="sx">verso sinistra ←</option><option value="dx" ${P.verso==="dx"?"selected":""}>verso destra →</option></select></label>
-    ${P[a]?`<button type="button" class="btn small" data-czposx="${a}">Togli ${esc(CZ_POS_K.find(x=>x[0]===a)[1].toLowerCase())}</button>`:""}</div>
-   <div class="cz-pos-ed cz-skb" id="czPosImg">${czImg(r.immagine,"cz-big")}${CZ_POS_K.filter(([k])=>P[k]).map(([k,n])=>`<div class="cz-sk" style="left:${P[k][0]*100}%;top:${P[k][1]*100}%"><div class="cz-skp"></div><div class="cz-skl" style="${P[k][1]>0.5?"bottom":"top"}:14px">${esc(n)}</div></div>`).join("")}</div>`}
+    ${P[a]?`<button type="button" class="btn small" data-czposx="${a}">Togli ${esc(CZ_POS_K.find(x=>x[0]===a)[1].toLowerCase())}</button>`:""}${CZ_POS_K.some(([k])=>P[k])?`<button type="button" class="btn small danger" data-czposall="1">Togli tutti i punti</button>`:""}</div>
+   <p class="note" style="margin:2px 0">Clic sul cerchietto per sceglierlo, trascinalo per spostarlo, ✕ per toglierlo.</p>
+   <div class="cz-pos-ed cz-skb" id="czPosImg">${czImg(r.immagine,"cz-big")}${CZ_POS_K.filter(([k])=>P[k]).map(([k,n])=>czPosMk(k,P[k][0],P[k][1],n,a===k)).join("")}</div>`}
+/* v290: cerchietti dello schema: si scelgono con un clic, si spostano trascinandoli, ✕ li toglie */
+function czPosMk(k,x,y,txt,sel){return `<div class="cz-sk cz-skm ${sel?"sel":""}" data-czposm="${esc(k)}" style="left:${x*100}%;top:${y*100}%"><div class="cz-skp"></div><div class="cz-skl" style="${y>0.5?"bottom":"top"}:14px">${esc(txt)}</div>${sel?`<button type="button" class="cz-skdel" data-czposx="${esc(k)}" title="togli questo punto">✕</button>`:""}</div>`}
+function czPosSet(R,k,xy){if(/^c\d+$/.test(k)){const q=R.catena[+k.slice(1)];if(!q)return;if(xy){q.x=xy[0];q.y=xy[1]}else{delete q.x;delete q.y}}else{if(xy)R.posizioni[k]=xy;else delete R.posizioni[k]}}
+function czPosRidisegna(R){if((R.catena||[]).length)czCatRidisegna();else $("czPosEd").innerHTML=czPosEdHtml(R)}
+document.addEventListener("pointerdown",e=>{const m=e.target.closest&&e.target.closest("#czPosImg [data-czposm]");const R=S.czSeg&&S.czSeg.rigaEd;if(!m||!R||e.target.closest("[data-czposx]"))return;
+  e.preventDefault();if((R.catena||[]).length)czCatLeggi();const img=$("czPosImg").querySelector("img"),b=img.getBoundingClientRect(),k=m.dataset.czposm,x0=e.clientX,y0=e.clientY;let mosso=false;
+  const xy=ev=>[+Math.min(1,Math.max(0,(ev.clientX-b.left)/b.width)).toFixed(4),+Math.min(1,Math.max(0,(ev.clientY-b.top)/b.height)).toFixed(4)];
+  const mv=ev=>{if(!mosso&&Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)<5)return;mosso=true;const [x,y]=xy(ev);m.style.left=x*100+"%";m.style.top=y*100+"%"};
+  const up=ev=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);S.czPosNoClick=Date.now();
+    if(mosso)czPosSet(R,k,xy(ev));S.czPosK=k;czPosRidisegna(R)};
+  document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up)});
+document.addEventListener("click",async e=>{const R=S.czSeg&&S.czSeg.rigaEd;if(!R||!$("czPosEd")||!e.target.closest("[data-czposall]"))return;e.stopImmediatePropagation();
+  if(!(await ask("Togliere tutti i punti segnati su questo schema? Vale quando salvi lo schema.","Togli tutti")))return;if((R.catena||[]).length){czCatLeggi();R.catena.forEach(q=>{delete q.x;delete q.y});S.czPosK="c0"}else{R.posizioni={verso:(R.posizioni||{}).verso||"sx"};S.czPosK="lavori"}czPosRidisegna(R)},true);
 document.addEventListener("click",e=>{const Z=S.czSeg,R=Z&&Z.rigaEd;if(!R||!$("czPosEd"))return;
   const k=e.target.closest("[data-czposk]");if(k){S.czPosK=k.dataset.czposk;$("czPosEd").innerHTML=czPosEdHtml(R);return}
-  const x=e.target.closest("[data-czposx]");if(x){const k=x.dataset.czposx;if(/^c\d+$/.test(k)){const q=R.catena[+k.slice(1)];delete q.x;delete q.y}else delete R.posizioni[k];$("czPosEd").innerHTML=czPosEdHtml(R);return}
+  const x=e.target.closest("[data-czposx]");if(x){const k=x.dataset.czposx;if((R.catena||[]).length)czCatLeggi();czPosSet(R,k,null);czPosRidisegna(R);return}
+  if(e.target.closest("[data-czposm]")||(S.czPosNoClick&&Date.now()-S.czPosNoClick<350))return;   // v290: clic sul cerchietto = scelta o trascinamento
   const im=e.target.closest("#czPosImg");if(im&&(R.catena||[]).length){czCatLeggi();const b=im.querySelector("img").getBoundingClientRect(),ci=/^c\d+$/.test(S.czPosK||"")?+S.czPosK.slice(1):0,q=R.catena[ci];
     q.x=+((e.clientX-b.left)/b.width).toFixed(4);q.y=+((e.clientY-b.top)/b.height).toFixed(4);S.czPosK="c"+Math.min(ci+1,R.catena.length-1);czCatRidisegna();return}
   if(im){const b=im.querySelector("img").getBoundingClientRect();R.posizioni[S.czPosK||"lavori"]=[+((e.clientX-b.left)/b.width).toFixed(4),+((e.clientY-b.top)/b.height).toFixed(4)];
