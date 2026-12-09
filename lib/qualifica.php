@@ -151,3 +151,40 @@ function qua_promemoria(int $az, PDOStatement $ins): int
         if ($U) pec_notifica($U, $az, '#strsoa', $s['testo'] . ': scadenza ' . date('d/m/Y', strtotime($s['scadenza']))); $n++; }
     return $n;
 }
+
+/* ---------------- v278: passo 4, simulazione dell'aumento di classifica ---------------- */
+/** Regole dell'allegato II.12 (D.Lgs. 36/2023, testo con il correttivo D.Lgs. 209/2024), modificabili: art. 21 c. 1 (periodo), art. 18 c. 9 lett. b) e c) (90% e lavori di punta),
+ *  art. 18 c. 6 lett. b) (cifra d'affari), art. 2 c. 5 (importo convenzionale della classifica VIII). Da far controllare a chi segue la qualificazione. */
+const QUA_REGOLE = ['anni' => 15, 'pct_categoria' => 90, 'punta1' => 40, 'punta2' => 55, 'punta3' => 65, 'cifra_pct' => 100, 'viii' => 20658000];
+const QUA_REGOLE_RIF = ['anni' => 'allegato II.12 art. 21 c. 1: lavori realizzati nei quindici anni prima del contratto con la SOA (iniziati e ultimati nel periodo, o la parte eseguita nel periodo)',
+    'pct_categoria' => 'art. 18 c. 9 lett. b): lavori nella categoria non inferiori al 90% della classifica richiesta',
+    'punta' => 'art. 18 c. 9 lett. c): un lavoro ≥ 40% della classifica, oppure due ≥ 55% insieme, oppure tre ≥ 65% insieme',
+    'cifra' => 'art. 18 c. 6 lett. b): cifra d\'affari in lavori ≥ 100% della somma delle classifiche richieste (dai bilanci: non è nel gestionale)',
+    'altri' => 'art. 18 c. 12 e 14: attrezzatura ≥ 2% della cifra d\'affari (media annua degli ultimi 15 anni) e costo del personale ≥ 15% (di cui 40% operai) oppure ≥ 10% (di cui 80% tecnici): da verificare con la contabilità'];
+function qua_regole(): array { $p = json_decode(impostazione('qua_regole', '{}'), true) ?: []; return array_map('floatval', array_merge(QUA_REGOLE, array_intersect_key($p, QUA_REGOLE))); }
+/** Per ogni categoria: lavori certificati nel periodo (righe dei CEL, quota nostra, pro rata se iniziati prima), classifica che permettono, classifica posseduta, quanto manca alla successiva. */
+function qua_simulazione(int $az, ?string $rif = null): array
+{
+    $R = qua_regole(); $rif = $rif && preg_match('/^\d{4}-\d\d-\d\d$/', $rif) ? $rif : qua_oggi(); $da = date('Y-m-d', strtotime($rif . ' -' . (int)$R['anni'] . ' years'));
+    $CL = []; foreach (db()->query('SELECT classifica, importo_max FROM soa_classifiche ORDER BY ordine') as $c) $CL[$c['classifica']] = $c['importo_max'] === null ? (float)$R['viii'] : (float)$c['importo_max'];
+    $A = qua_attestazioni($az); $pos = []; foreach ($A ? $A[0]['categorie'] : [] as $c) $pos[$c['soa']] = $c['classifica'];
+    $lav = []; $fuori = 0;
+    foreach (qua_cel($az)['cel'] as $c) foreach ($c['righe'] as $r) {
+        $fine = $r['fine'] ?: $c['data']; $ini = $r['inizio'] ?: $fine; if ($fine < $da || $ini > $rif) { $fuori++; continue; }
+        $v = $r['nostro']; if ($ini < $da && $fine > $ini) $v = round($v * ris_giorni($da, $fine) / max(1, ris_giorni($ini, $fine)), 2);   // solo la parte eseguita nel periodo
+        $lav[$r['soa']][] = ['importo' => $v, 'contratto' => $c['codice'], 'cel' => $c['data'], 'fine' => $fine]; }
+    $punta = function (array $L, float $imp) use ($R): bool { $v = array_column($L, 'importo'); rsort($v);
+        return ($v[0] ?? 0) >= $imp * $R['punta1'] / 100 || (($v[0] ?? 0) + ($v[1] ?? 0)) >= $imp * $R['punta2'] / 100 && count($v) >= 2 || (($v[0] ?? 0) + ($v[1] ?? 0) + ($v[2] ?? 0)) >= $imp * $R['punta3'] / 100 && count($v) >= 3; };
+    $out = []; $cats = array_unique(array_merge(array_keys($pos), array_keys($lav))); sort($cats);
+    foreach ($cats as $s) { $L = $lav[$s] ?? []; usort($L, fn($a, $b) => $b['importo'] <=> $a['importo']); $tot = array_sum(array_column($L, 'importo')); $max = null;
+        foreach ($CL as $k => $imp) if ($tot >= $imp * $R['pct_categoria'] / 100 && $punta($L, $imp)) $max = $k;
+        $ord = array_keys($CL); $base = $pos[$s] ?? null; $iBase = $base !== null ? array_search(strtolower($base), array_map('strtolower', $ord)) : -1; $iMax = $max !== null ? array_search($max, $ord) : -1;
+        $iSucc = max($iBase, $iMax) + 1; $succ = $ord[$iSucc] ?? null; $man = null;
+        if ($succ) { $imp = $CL[$succ]; $v = array_column($L, 'importo'); rsort($v);
+            $man = ['classifica' => $succ, 'importo' => $imp, 'serveTotale' => round($imp * $R['pct_categoria'] / 100, 2), 'mancaTotale' => round(max(0, $imp * $R['pct_categoria'] / 100 - $tot), 2),
+                'serveUno' => round($imp * $R['punta1'] / 100, 2), 'mancaUno' => round(max(0, $imp * $R['punta1'] / 100 - ($v[0] ?? 0)), 2), 'puntaOk' => $punta($L, $imp)]; }
+        $out[] = ['soa' => $s, 'nome' => APL_SOA[$s] ?? '', 'posseduta' => $base, 'certificato' => round($tot, 2), 'lavori' => array_slice($L, 0, 5), 'nLavori' => count($L), 'raggiungibile' => $max,
+            'stato' => $base === null ? ($max ? 'nuova' : 'no') : ($iMax > $iBase ? 'aumento' : ($iMax === $iBase ? 'uguale' : 'sotto')), 'successiva' => $man]; }
+    $somma = 0; foreach ($out as $o) { $k = $o['raggiungibile'] && ($o['posseduta'] === null || array_search($o['raggiungibile'], array_keys($CL)) > array_search($o['posseduta'], array_keys($CL))) ? $o['raggiungibile'] : $o['posseduta']; if ($k !== null) foreach ($CL as $kk => $v) if (strtolower($kk) === strtolower($k)) $somma += $v; }
+    return ['riferimento' => $rif, 'dal' => $da, 'regole' => $R, 'rif' => QUA_REGOLE_RIF, 'categorie' => $out, 'fuoriPeriodo' => $fuori, 'cifraAffariMinima' => round($somma * $R['cifra_pct'] / 100, 2), 'classifiche' => $CL];
+}

@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v278 — 09/12/2026 — Simulazione SOA (fase 5 passo 4) e riserve passo 3
+
+- lib/qualifica.php: `QUA_REGOLE` (anni 15, 90%, 40/55/65%, cifra 100%, VIII convenzionale 20.658.000; impostazione `qua_regole`), `qua_simulazione($az, $rif)` (righe dei CEL nel periodo, pro rata per i lavori iniziati prima, classifica raggiungibile, successiva con quanto manca, cifra d'affari minima). API GET qua_simulazione, POST qua_regole_salva (admin).
+- lib/riserve.php (schema 176, `ris_scarti`): `RIS_CALCOLO` (impostazione `ris_calcolo`), `ris_proposte` (sospensioni con ripresa o in corso, soglie art. 121 c. 5, calcolo a/b/c; consegna oltre `consegna_giorni` o 45), `ris_consistenza` (ultimo giorno con documenti prestazione dei cantieri del contratto, `str_costi_cantiere`), `ris_proposta_decidi` (bozza con `ris_salva` e calcolo nelle note, o scarto). API GET ris_proposte, POST ris_proposta_decidi, ris_calcolo_salva (admin). RIS_RIF['esplicare'] corretto.
+- JS: `quaSimula`, `risProposte`; parametri del calcolo nel tab «Giorni e soglie»; voci in «Da fare».
+
 ### v277 — 09/12/2026 — Lettura dei documenti (fase 3b, passi 2–3)
 
 - lib/testi.php (schema 175, `txt_tabelle` dopo qua_tabelle): `arc_testi` (PK file_id → arc_file, stato CHECK, testo MEDIUMBLOB gzcompress, svuotato dopo TXT_GIORNI=45), `arc_estratti` (chiave unica hash, file_id, posizione_id, aq_id/att_id XOR, tipo, valore, dati JSON, frase, origine regole|ia, stato proposta|usata|scartata).

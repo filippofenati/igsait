@@ -19,7 +19,7 @@ const RIS_ESITI = ['accordo_bonario' => 'In accordo bonario', 'riconosciuta' => 
 const RIS_STATI = ['bozza' => 'Bozza (non ancora iscritta)', 'iscritta' => 'Iscritta', 'confermata' => 'Confermata nel conto finale'] + RIS_ESITI;
 /** Parametri di base (modificabili dall'amministratore): da verificare sul testo vigente prima dell'uso. */
 const RIS_PARAMETRI = ['esplicazione_giorni' => 15, 'conto_finale_giorni' => 30, 'soglia_min' => 5, 'soglia_max' => 15];
-const RIS_RIF = ['iscrivere' => 'D.Lgs. 36/2023 art. 115 c. 2; allegato II.14 art. 7 (primo atto idoneo)', 'esplicare' => 'allegato II.14 art. 7 (esplicazione e quantificazione)',
+const RIS_RIF = ['iscrivere' => 'D.Lgs. 36/2023 art. 115 c. 2; allegato II.14 art. 7 (primo atto idoneo)', 'esplicare' => 'contratti con il codice 2016: 15 giorni per esplicare la riserva firmata (DPR 207/2010 art. 190; DM 49/2018 art. 9). Con il D.Lgs. 36/2023 (allegato II.14 art. 7 c. 2) la riserva va quantificata già quando si iscrive',
     'sal' => 'allegato II.14 art. 7 (riserve riportate nel registro di contabilità)', 'conto_finale' => 'allegato II.14 art. 7 c. 3 (conferma alla firma del conto finale)', 'bonario' => 'D.Lgs. 36/2023 art. 210 (accordo bonario)'];
 
 function ris_attivo(): bool { return tabella_esiste('ris_iscrizioni'); }
@@ -198,4 +198,81 @@ function ris_categorie_salva(array $L, string $chi): void
             $pdo->prepare('INSERT INTO ris_categorie (codice, nome, ordine, attiva) VALUES (?, ?, ?, ?)')->execute([$cod, $nome, $ord, $att]); }
         else $pdo->prepare('UPDATE ris_categorie SET nome = ?, ordine = ?, attiva = ? WHERE codice = ?')->execute([$nome, $ord, $att, $cod]); }
     registra('ris_categorie', "$chi: " . implode(', ', array_map(fn($c) => (string)($c['nome'] ?? ''), $L)));
+}
+
+/* ---------------- v278: passo 3, bozze proposte dagli eventi ---------------- */
+/** Parametri del calcolo (modificabili): utile e spese generali tolti dall'importo, aliquota delle spese generali infruttifere, tasso degli interessi di mora (vuoto = non calcolato), ore al giorno. */
+const RIS_CALCOLO = ['utile' => 10, 'spese_generali' => 15, 'aliquota' => 6.5, 'tasso_mora' => null, 'ore_giorno' => 8, 'giorni_minimi' => 1];
+function ris_calcolo_par(): array { $p = json_decode(impostazione('ris_calcolo', '{}'), true) ?: []; return array_merge(RIS_CALCOLO, array_intersect_key($p, RIS_CALCOLO)); }
+function ris_scarti_tabella(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS ris_scarti (evento_id INT NOT NULL PRIMARY KEY, motivo VARCHAR(300) NOT NULL DEFAULT '', chi VARCHAR(60) NOT NULL DEFAULT '', quando DATETIME NOT NULL,
+        CONSTRAINT fk_riss_ev FOREIGN KEY (evento_id) REFERENCES flu_eventi(id) ON DELETE CASCADE) $T");
+}
+function ris_giorni(string $a, string $b): int { return max(0, (int)(new DateTimeImmutable($a))->diff(new DateTimeImmutable($b))->format('%r%a')); }
+function ris_lavorativi(string $a, string $b): int { $n = 0; for ($d = new DateTimeImmutable($a); $d->format('Y-m-d') < $b; $d = $d->modify('+1 day')) if ((int)$d->format('N') <= 5) $n++; return $n; }
+/** Durata contrattuale in giorni: dati del contratto (con l'eredità dall'accordo quadro), altrimenti dalle date di inizio e scadenza. */
+function ris_durata(string $t, int $id, array $k): ?int
+{
+    $g = flu_parametri($t, $id)['valori']['durata_giorni'] ?? null; if ($g) return (int)$g;
+    return $k['data_inizio'] && $k['data_scadenza'] ? max(1, ris_giorni($k['data_inizio'], $k['data_scadenza'])) : null;
+}
+/** Persone e mezzi sul cantiere nell'ultimo giorno lavorato prima della sospensione (documenti prestazione con i costi orari): costo di un giorno. */
+function ris_consistenza(string $t, int $id, string $prima): array
+{
+    $pdo = db(); $K = $pdo->query('SELECT cantiere_id FROM cantieri_strade WHERE ' . ($t === 'aq' ? 'aq_id' : 'att_id') . " = $id")->fetchAll(PDO::FETCH_COLUMN);
+    if (!$K) return ['giorno' => null, 'persone' => 0, 'mezzi' => 0, 'costoPersone' => 0.0, 'costoMezzi' => 0.0, 'nota' => 'nessun cantiere collegato al contratto'];
+    $st = $pdo->prepare('SELECT MAX(data) FROM v_str_prestazioni WHERE cantiere_id IN (' . implode(',', array_map('intval', $K)) . ') AND data < ? AND data >= ? - INTERVAL 30 DAY'); $st->execute([$prima, $prima]); $g = $st->fetchColumn();
+    if (!$g) return ['giorno' => null, 'persone' => 0, 'mezzi' => 0, 'costoPersone' => 0.0, 'costoMezzi' => 0.0, 'nota' => 'nessun documento prestazione nei 30 giorni prima'];
+    $P = 0; $M = 0; $sc = 0; $cp = 0.0; $cm = 0.0; $ore = (float)ris_calcolo_par()['ore_giorno'];
+    foreach ($K as $kid) { $c = str_costi_cantiere((int)$kid, $g);
+        foreach ($c['costi']['personale']['righe'] ?? [] as $x) { $P++; if (!$x['costoUnitario']) $sc++; $cp += ($x['costoUnitario'] ?? 0) * $ore; }
+        foreach (array_merge($c['costi']['mezzo']['righe'] ?? [], $c['costi']['attrezzatura']['righe'] ?? []) as $x) { $M++; if (!$x['costoUnitario']) $sc++; $cm += ($x['costoUnitario'] ?? 0) * $ore; } }
+    return ['giorno' => $g, 'persone' => $P, 'mezzi' => $M, 'costoPersone' => round($cp, 2), 'costoMezzi' => round($cm, 2), 'nota' => $sc ? "$sc tra persone e mezzi senza costo orario del mese (Costi orari): il valore è incompleto" : ''];
+}
+/** Bozze proposte: sospensioni (con il calcolo dell'allegato II.14 art. 8 c. 2 e le soglie dell'art. 121 c. 5) e consegna oltre il termine. Escluse quelle già collegate a una riserva o scartate. */
+function ris_proposte(int $az): array
+{
+    $pdo = db(); $P = ris_calcolo_par(); $oggi = (new DateTimeImmutable('now', new DateTimeZone('Europe/Rome')))->format('Y-m-d'); $out = [];
+    $usati = array_flip(array_merge($pdo->query('SELECT evento_id FROM ris_riserve WHERE evento_id IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN), tabella_esiste('ris_scarti') ? $pdo->query('SELECT evento_id FROM ris_scarti')->fetchAll(PDO::FETCH_COLUMN) : []));
+    $K = []; foreach ($pdo->query("SELECT 'aq' t, id, codice, descrizione, importo, data_stipula, data_inizio, data_scadenza FROM str_accordi_quadro WHERE azienda_id = $az AND stato <> 'concluso'
+        UNION ALL SELECT 'att', id, codice, descrizione, importo, data_stipula, data_inizio, data_scadenza FROM str_attuativi WHERE azienda_id = $az AND stato <> 'concluso'") as $k) $K[$k['t'] . ':' . $k['id']] = $k;
+    $E = []; foreach ($pdo->query("SELECT id, aq_id, att_id, evento, data, numero FROM flu_eventi WHERE evento IN ('sospensione', 'ripresa', 'consegna') ORDER BY data, id") as $e) $E[$e['aq_id'] ? 'aq:' . $e['aq_id'] : 'att:' . $e['att_id']][] = $e;
+    foreach ($E as $key => $L) { $k = $K[$key] ?? null; if (!$k) continue; [$t, $id] = explode(':', $key); $id = (int)$id; $imp = (float)$k['importo']; $dur = null; $tot = 0;
+        $sosp = array_values(array_filter($L, fn($e) => $e['evento'] === 'sospensione')); $rip = array_values(array_filter($L, fn($e) => $e['evento'] === 'ripresa'));
+        $periodi = []; foreach ($sosp as $s) { $r = null; foreach ($rip as $x) if ($x['data'] >= $s['data']) { $r = $x; break; } $fine = $r ? $r['data'] : $oggi; $g = ris_giorni($s['data'], $fine); $tot += $g; $periodi[] = [$s, $r, $fine, $g]; }
+        foreach ($periodi as [$s, $r, $fine, $g]) { if (isset($usati[$s['id']]) || $g < (int)$P['giorni_minimi']) continue;
+            $dur ??= ris_durata($t, $id, $k); $soglia = $dur ? ($tot > $dur / 4 || $tot > 180) : $tot > 180;
+            $cal = []; $somma = 0.0;
+            if ($imp > 0 && $dur) { $base = $imp / ((1 + $P['utile'] / 100) * (1 + $P['spese_generali'] / 100)); $a = round($base * $P['aliquota'] / 100 / $dur * $g, 2); $somma += $a;
+                $cal[] = ['voce' => 'a) spese generali infruttifere', 'calcolo' => sprintf('importo %s / (1 + %s%% utile) / (1 + %s%% spese generali) = %s; × %s%% / %d giorni contrattuali × %d giorni di sospensione', flu_eur($imp), $P['utile'], $P['spese_generali'], flu_eur($base), $P['aliquota'], $dur, $g), 'importo' => $a]; }
+            else $cal[] = ['voce' => 'a) spese generali infruttifere', 'calcolo' => 'manca ' . (!$imp ? 'l\'importo del contratto' : 'la durata del contratto (dati del contratto o date di inizio e scadenza)'), 'importo' => null];
+            if ($imp > 0 && $P['tasso_mora'] !== null && $P['tasso_mora'] !== '') { $ut = $imp - $imp / (1 + $P['utile'] / 100); $b = round($ut * (float)$P['tasso_mora'] / 100 * $g / 365, 2); $somma += $b;
+                $cal[] = ['voce' => 'b) lesione dell\'utile', 'calcolo' => sprintf('utile %s%% = %s × interessi di mora %s%% × %d/365', $P['utile'], flu_eur($ut), $P['tasso_mora'], $g), 'importo' => $b]; }
+            else $cal[] = ['voce' => 'b) lesione dell\'utile', 'calcolo' => 'indicate il tasso degli interessi legali di mora del semestre (Riserve dei contratti → Giorni e soglie)', 'importo' => null];
+            $cs = ris_consistenza($t, $id, $s['data']); $gl = ris_lavorativi($s['data'], $fine);
+            if ($cs['giorno']) { $c = round(($cs['costoPersone'] + $cs['costoMezzi']) * $gl, 2); $somma += $c;
+                $cal[] = ['voce' => 'c) retribuzioni e mezzi fermi', 'calcolo' => sprintf('il %s sul cantiere %d persone (%s al giorno) e %d mezzi e attrezzature (%s al giorno, costo orario × %s ore) × %d giorni lavorativi. Valore indicativo: va confrontato con la consistenza scritta nel verbale di sospensione e, per i mezzi, con l\'ammortamento fiscale',
+                    date('d/m/Y', strtotime($cs['giorno'])), $cs['persone'], flu_eur($cs['costoPersone']), $cs['mezzi'], flu_eur($cs['costoMezzi']), $P['ore_giorno'], $gl) . ($cs['nota'] ? '. Attenzione: ' . $cs['nota'] : ''), 'importo' => $c]; }
+            else $cal[] = ['voce' => 'c) retribuzioni e mezzi fermi', 'calcolo' => $cs['nota'] . ': da scrivere dalla consistenza del verbale di sospensione', 'importo' => null];
+            $out[] = ['eventoId' => (int)$s['id'], 'tipo' => $t, 'contrattoId' => $id, 'codice' => $k['codice'], 'descrizione' => $k['descrizione'], 'categoria' => 'sospensione', 'fattoData' => $s['data'],
+                'fatto' => 'Sospensione dei lavori dal ' . date('d/m/Y', strtotime($s['data'])) . ($r ? ' al ' . date('d/m/Y', strtotime($r['data'])) . " ($g giorni)" : " ancora in corso ($g giorni a oggi)") . ($soglia ? '; le sospensioni del contratto (' . $tot . ' giorni in tutto) superano ' . ($dur && $tot > $dur / 4 ? 'un quarto della durata contrattuale' : 'sei mesi') . ' (art. 121 c. 5)' : '') . '.',
+                'motivo' => $soglia ? 'oltre la soglia dell\'art. 121 c. 5: l\'esecutore può chiedere la risoluzione; se la stazione appaltante si oppone, rifusione dei maggiori oneri' : 'sospensione da verificare: se disposta fuori dai casi dell\'art. 121 c. 1, 2 e 6, risarcimento con i criteri dell\'allegato II.14 art. 8 c. 2',
+                'calcolo' => $cal, 'totale' => round($somma, 2), 'riferimento' => 'D.Lgs. 36/2023 art. 121; allegato II.14 art. 8 c. 2 (criteri di calcolo, da verificare con chi segue il contenzioso)']; }
+        foreach (array_filter($L, fn($e) => $e['evento'] === 'consegna') as $c) { if (isset($usati[$c['id']]) || !$k['data_stipula']) continue;
+            $gg = (int)(flu_parametri($t, $id)['valori']['consegna_giorni'] ?? 0) ?: 45; $lim = date('Y-m-d', strtotime($k['data_stipula'] . " +$gg days")); if ($c['data'] <= $lim) continue; $rit = ris_giorni($lim, $c['data']);
+            $out[] = ['eventoId' => (int)$c['id'], 'tipo' => $t, 'contrattoId' => $id, 'codice' => $k['codice'], 'descrizione' => $k['descrizione'], 'categoria' => 'consegna', 'fattoData' => $c['data'],
+                'fatto' => 'Consegna dei lavori avvenuta il ' . date('d/m/Y', strtotime($c['data'])) . ", $rit giorni dopo il termine di $gg giorni dalla stipula del " . date('d/m/Y', strtotime($k['data_stipula'])) . '.',
+                'motivo' => 'ritardata consegna per fatto della stazione appaltante: da valutare (recesso o rimborso delle spese, allegato II.14 art. 3)', 'calcolo' => [['voce' => 'importo', 'calcolo' => 'da quantificare con chi segue il contenzioso', 'importo' => null]], 'totale' => 0.0,
+                'riferimento' => 'allegato II.14 art. 3 (consegna dei lavori)']; } }
+    usort($out, fn($a, $b) => strcmp($b['fattoData'], $a['fattoData'])); return $out;
+}
+/** «Crea la bozza» da una proposta (riserva in bozza con il calcolo nelle note) o «Scarta». */
+function ris_proposta_decidi(int $az, array $in, string $chi): array
+{
+    $ev = (int)($in['eventoId'] ?? 0); $P = array_values(array_filter(ris_proposte($az), fn($p) => $p['eventoId'] === $ev)); if (!$P) errore('Proposta non trovata (forse già usata o scartata).'); $p = $P[0];
+    if (($in['azione'] ?? '') === 'scarta') { db()->prepare('INSERT INTO ris_scarti (evento_id, motivo, chi, quando) VALUES (?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE motivo = VALUES(motivo)')->execute([$ev, mb_substr((string)($in['motivo'] ?? ''), 0, 300), $chi]); registra('ris_proposta_scarta', "$chi: evento $ev"); return ['ok' => true]; }
+    $note = 'Proposta dal programma: ' . $p['motivo'] . '. Calcolo: ' . implode('; ', array_map(fn($c) => $c['voce'] . ' ' . ($c['importo'] !== null ? flu_eur($c['importo']) : '—') . ' (' . $c['calcolo'] . ')', $p['calcolo'])) . '. Rif.: ' . $p['riferimento'];
+    $id = ris_salva($az, ['tipo' => $p['tipo'], 'contrattoId' => $p['contrattoId'], 'categoria' => $p['categoria'], 'fattoData' => $p['fattoData'], 'eventoId' => $ev, 'fatto' => $p['fatto'], 'note' => mb_substr($note, 0, 1000)], $chi);
+    return ['ok' => true, 'id' => $id, 'totale' => $p['totale']];
 }

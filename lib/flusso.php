@@ -277,7 +277,8 @@ function ctr_note(int $az): array
         'celSenzaRighe' => count(array_filter($Cq['cel'], fn($c) => !$c['righe'])), 'conclusiSenzaCel' => count($Cq['senzaCel'])]; }
     if (function_exists('ris_attivo') && ris_attivo()) { $S = ris_scadenze($az); $E = ris_elenco($az);
         $N['riserve'] = ['aperte' => count(array_filter($E['riserve'], fn($r) => $r['aperta'])), 'bozze' => count(array_filter($E['riserve'], fn($r) => $r['stato'] === 'bozza')),
-            'termini' => count(array_filter($S, fn($x) => $x['mancano'] <= 7)), 'bonario' => count(array_filter($E['contratti'], fn($c) => $c['bonario']['raggiunta']))]; }
+            'termini' => count(array_filter($S, fn($x) => $x['mancano'] <= 7)), 'bonario' => count(array_filter($E['contratti'], fn($c) => $c['bonario']['raggiunta'])),
+            'proposte' => tabella_esiste('ris_scarti') ? count(ris_proposte($az)) : 0, 'tasso' => ris_calcolo_par()['tasso_mora'] !== null]; }
     return $N;
 }
 

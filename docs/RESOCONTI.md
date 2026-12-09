@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v278 — 09/12/2026 — Simulazione dell'aumento SOA e bozze di riserva dagli eventi
+
+- **Qualificazione SOA e CEL → «Simulazione dell'aumento».** Per ogni categoria somma i lavori certificati dai CEL nel periodo (15 anni prima della data del contratto con la SOA, scelta nella pagina). Controlla il 90% della classifica e i lavori di punta (un lavoro ≥ 40%, due ≥ 55%, tre ≥ 65%). Dice la classifica raggiungibile e quanto manca alla successiva, più la cifra d'affari minima.
+  - Regole dell'allegato II.12 (art. 18 e 21, testo con il correttivo 2024) verificate sul testo e modificabili dall'amministratore; da far controllare a chi segue la qualificazione.
+  - Finché i CEL non sono tutti registrati, i risultati sono parziali.
+- **Riserve dei contratti → «Bozze proposte».** Dalle sospensioni registrate, anche quelle lette dai documenti, il programma propone la bozza di riserva con il fatto e il calcolo dell'allegato II.14 art. 8 c. 2:
+  - spese generali infruttifere;
+  - lesione dell'utile, con il tasso di mora che si indica ogni semestre;
+  - persone e mezzi fermi, dai documenti prestazione del cantiere e dai costi orari.
+
+  Segnala le sospensioni oltre un quarto della durata o sei mesi (art. 121 c. 5) e propone anche la consegna oltre il termine. «Crea la bozza» la crea con il calcolo nelle note; «Scarta» non la ripropone più.
+- **Correzione**: il termine di 15 giorni per esplicare la riserva vale per i contratti con il codice 2016 (DPR 207/2010, DM 49/2018). Con il D.Lgs. 36/2023 la riserva va quantificata già all'iscrizione: il riferimento ora lo dice.
+
 ## v277 — 09/12/2026 — Lettura dei documenti della cartella 150 (con OCR) e pulsante «Da fare»
 
 - **Agente 1.7 per il PC della control room.** Va reinstallato con il pacchetto di Archivio cartella 150 → Scansione.
