@@ -401,6 +401,8 @@ def archivio(a, ore=None):
                             elif e.is_file(follow_symlinks=False) and not arc_salta(e.name, salta):
                                 st = e.stat()
                                 visti[r2] = [st.st_size, int(st.st_mtime)]
+                                if len(visti) % 25000 == 0:
+                                    log('Archivio: %d file elencati finora...' % len(visti))
                         except OSError as x:
                             errori.append('%s: %s' % (r2, x))
             except OSError as x:

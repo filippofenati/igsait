@@ -44,6 +44,7 @@ Write-Host "Prima prova (la prima volta può durare diversi minuti)..." -Foregro
 if ($soloArchivio) {
   $arc = ([regex]::Match((Get-Content -LiteralPath $ini -Raw -Encoding UTF8), "(?m)^\s*archivio\s*=\s*(.+)$")).Groups[1].Value.Trim()
   if (-not (Test-Path -LiteralPath $arc)) { throw "Da questo PC non vedo la cartella $arc (controlla rete e permessi, poi rilancia)." }
+  Write-Host "Prima leggo l'elenco dei file della cartella (oltre 300.000): qualche minuto, ogni 25.000 file compare una riga. Poi chiedo utente e password." -ForegroundColor Cyan
   & $py (Join-Path $Destinazione "prj_agente.py") --archivio --ore 0.1
 } else { & $py (Join-Path $Destinazione "prj_agente.py") --subito }
 Write-Host "Esito della prova: $LASTEXITCODE (0 = tutto bene; vedi prj_agente.log)"
