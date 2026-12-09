@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v293 — 09/12/2026 — Stampa della prestazione
+
+- lib/prestazioni.php (nuovo): `pr_stampa` (pagina HTML, `?costi=1` per prezzi e importi), `pr_allegati` (allegati `str_prest` più le foto «pre» `str_prog` della squadra collegata da `md_teste.squadra_id`), `pr_foto` (serve una foto solo se appartiene alla prestazione visibile).
+- api.php: `str_prest_stampa`, `str_prest_foto` (permesso `str_prestazioni`). JS: pulsante nella scheda della prestazione.
+
 ### v292 — 09/12/2026 — Centri dallo storico in produzione
 
 - lib/centri.php: `ce_storico_esegui` (usata dall'anagrafica e da aggiorna.php `ce_storico`). Dati: 5 centri, 2.814 cantieri.

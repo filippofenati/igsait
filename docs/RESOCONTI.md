@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v293 — 09/12/2026 — Stampa della prestazione
+
+- Nel documento prestazione c'è il pulsante **«🖨 Stampa»**: apre una pagina da stampare (A4) con caratteri grandi e tabelle leggibili.
+  - Testata: cantiere, committente, lavoro eseguito, caposquadra, furgone, posizione in autostrada, SIV.
+  - Meteo del giorno (con il grafico, se scaricato).
+  - Personale con le ore e il totale; mezzi con operatore, ore e km; attrezzature; materiali e noleggi.
+  - Lavorazioni eseguite con eseguito e previsto, motivo e nota.
+  - Note, schede di sicurezza del giorno, documenti di magazzino, altri allegati.
+  - Foto in sequenza, due per riga, numerate e con didascalia: prima dei lavori (anche quelle fatte sulla programmazione della squadra), dopo i lavori, altre.
+- I costi non compaiono; il link «Con i costi» li aggiunge su materiali e noleggi.
+
 ## v292 — 09/12/2026 — Centri CEBO1–CEBO5 creati
 
 - In produzione ho creato i centri di esercizio CEBO1…CEBO5 (direzione DT3, sigla BO) dallo storico contabilità e li ho assegnati a 2.814 cantieri che non avevano un centro.
