@@ -250,3 +250,25 @@ function flu_file_contratto(string $t, int $id, string $q): array
     $st = db()->prepare("SELECT p.id, p.cartella_id, p.nome, p.modificato FROM arc_posizioni p WHERE $W ORDER BY p.modificato DESC LIMIT 200"); $st->execute($P);
     return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'cartella' => arc_percorso((int)$r['cartella_id']), 'sezione' => arc_sez((int)$r['cartella_id']), 'modificato' => $r['modificato']], $st->fetchAll());
 }
+
+/** v272: note operative dei contratti Strade: cosa resta da fare, con i numeri di oggi (archivio, dati ANAC, dati del contratto, scadenze). */
+function ctr_note(int $az): array
+{
+    $pdo = db(); $n = fn(string $q) => (int)$pdo->query($q)->fetchColumn(); $N = [];
+    if (arc_attivo()) { $g = $pdo->query('SELECT * FROM arc_giri ORDER BY id DESC LIMIT 1')->fetch() ?: [];
+        $N['archivio'] = ['file' => $n('SELECT COUNT(*) FROM arc_posizioni'), 'daLeggere' => (int)($g['da_leggere'] ?? 0), 'inCorso' => ($g && $g['fine'] === null), 'agente' => impostazione('arc_agente', ''),
+            'daCollegare' => count(arc_da_collegare($az)['cartelle'])]; }
+    if (tabella_esiste('anac_cig')) { $c = ['soa' => 0, 'cpv' => 0, 'verifica' => 0, 'nonValido' => 0, 'nonTrovati' => 0];
+        foreach (anac_dati($az)['contratti'] as $x) { if ($x['esito'] === 'cig_non_valido') { $c['nonValido']++; continue; } if ($x['esito'] === 'nessun_dato') { $c['nonTrovati']++; continue; }
+            if (in_array($x['statoSoa'], ['da_applicare', 'diverso_aq'], true)) $c['soa']++; if (in_array($x['statoCpv'], ['da_applicare', 'diverso_aq'], true)) $c['cpv']++;
+            if ($x['statoSoa'] === 'diverso' || $x['statoCpv'] === 'diverso' || $x['igsaAggiudicataria'] === false || ($x['cigAq'] && $x['cigAqNostro'] && $x['cigAq'] !== $x['cigAqNostro'])) $c['verifica']++; }
+        $c['aggiudicatari'] = $n('SELECT COUNT(*) FROM anac_aggiudicatari'); $N['anac'] = $c; }
+    $N['contratti'] = ['aqAspiSenzaAut' => $n("SELECT COUNT(*) FROM str_accordi_quadro a JOIN clienti c ON c.id = a.committente_id LEFT JOIN str_appalto p ON p.aq_id = a.id WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND c.ragione_sociale LIKE '%autostrade per l%' AND p.autorizzazione_fatturare IS NULL"),
+        'senzaDati' => $n("SELECT COUNT(*) FROM str_accordi_quadro a WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND NOT EXISTS (SELECT 1 FROM str_appalto p WHERE p.aq_id = a.id)"),
+        'senzaFigure' => $n("SELECT COUNT(*) FROM str_accordi_quadro a WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND NOT EXISTS (SELECT 1 FROM contatti x WHERE x.tipo = 'str_aq' AND x.ref_id = a.id)")];
+    if (flu_attivo()) { $cfg = json_decode(impostazione('flu_destinatari', '{}'), true) ?: []; $S = flu_scadenze($az);
+        $N['scadenze'] = ['modelli' => $n("SELECT COUNT(*) FROM flu_modelli WHERE azienda_id = $az AND approvato_il IS NULL"), 'destinatari' => !empty($cfg['contratti']) && !empty($cfg['amministrazione']),
+            'senzaEventi' => $n("SELECT (SELECT COUNT(*) FROM str_accordi_quadro a WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND NOT EXISTS (SELECT 1 FROM flu_eventi e WHERE e.aq_id = a.id)) + (SELECT COUNT(*) FROM str_attuativi a WHERE a.azienda_id = $az AND a.stato <> 'concluso' AND NOT EXISTS (SELECT 1 FROM flu_eventi e WHERE e.att_id = a.id))"),
+            'scaduti' => count(array_filter($S, fn($s) => $s['mancano'] < 0)), 'daPreparare' => count(array_filter($S, fn($s) => (bool)array_filter($s['livelli'], fn($l) => $l['livello'] > 1 && $l['dovuto'] && !$l['fatto'])))]; }
+    return $N;
+}

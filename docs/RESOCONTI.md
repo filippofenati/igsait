@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v272 — 09/12/2026 — Note operative dei contratti
+
+- Pulsante **📝 Note operative** nelle pagine Archivio della cartella 150, Dati ANAC dei contratti, Scadenze dei contratti e nel riquadro «Dati del contratto» della scheda dell'accordo quadro e dell'attuativo.
+- Dentro c'è cosa resta da fare, con i numeri di oggi: proposte ANAC da applicare, CIG non validi, destinatari dei promemoria, modelli da approvare, contratti senza eventi, autorizzazione a fatturare per Autostrade, figure della stazione appaltante, cartelle da collegare. Le voci fatte diventano verdi.
+- Sotto, «Mancano ancora»: lettura dell'archivio, classifiche SOA dal bando, file ANAC mancanti, collegamento PDND, domande della Fase 3b.
+
 ## v271 — 09/12/2026 — Correzione: pagine caricate due volte e scheda del dipendente che non si apriva
 
 - **Causa.** Dalla v263 alla v270 l'indirizzo del programma nella pagina (app.js?v=…) era rimasto alla v262, mentre il server dichiarava la versione nuova.

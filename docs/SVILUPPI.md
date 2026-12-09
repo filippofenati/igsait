@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v272 — 09/12/2026 — Note operative dei contratti
+
+- `ctr_note($az)` in lib/flusso.php, endpoint GET `ctr_note` (permesso str_contratti): conteggi da arc_posizioni/arc_giri, `arc_da_collegare`, `anac_dati`, str_appalto (autorizzazione_fatturare sugli AQ Autostrade), contatti str_aq, flu_modelli non approvati, impostazione flu_destinatari, contratti in corso senza flu_eventi, `flu_scadenze`.
+- JS `ctrNoteOp()` (dialog #ctrNoteDlg, apertura con `data-ctrnote`), stesso schema di `contNoteOp`. Nessuna modifica allo schema.
+
 ### v271 — 09/12/2026 — Versione di app.js nella pagina
 
 - index.html: `assets/app.js?v=v271` (era fermo a v262 dalla v263: `versioneControlla` ricaricava ogni pagina nuova una volta e la ricarica perdeva `#strdip/…`). deploy/pubblica.py: `scrivi` si ferma se `VERSIONE_WEB` e `?v=` di index.html non coincidono.
