@@ -214,6 +214,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 176) ris_scarti_tabella($pdo, $T);   // v278: bozze di riserva scartate (riserve passo 3)
     if ($v < 177) { vs_177($pdo); sq_177($pdo); }
     if ($v < 178) { ce_tabelle($pdo, $T); riorg_viste_cantieri($pdo); riorg_vista_genere($pdo, 'programmazione'); }   // v291: centri di esercizio, «senza SIV» della squadra   // v286: bozze delle visite, funzione dei mezzi in squadra, gancio di traino, urgenza dei tipi di lavorazione, preposto segnaletica
+    if ($v < 180) pgg_tabelle($pdo);   // v295: tipologia lavori/servizi dell'attuativo
     if ($v < 179) pr_tabelle($pdo, $T);   // v294: storico degli spostamenti di costi tra prestazioni
     if ($v < 168) om_168($pdo, $T);   // v260: id di Odoo delle cose create dalla migrazione, per database
     if ($v < 167) om_167($pdo);   // v259: clienti e fornitori nella migrazione; prima nota 2026 e scadenze di Project (agente 1.5.1)

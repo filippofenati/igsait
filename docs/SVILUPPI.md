@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v295 — 10/12/2026 — Programma giornaliero (schema 180)
+
+- lib/giornaliero.php (nuovo):
+  - `pgg_tabelle`: `str_attuativi.tipologia`;
+  - `pgg_righe` da `sq_squadre_json`, con stati provvisoria, validata e presa e il filtro `sq_prog_filtro`;
+  - `pgg_giorno_prima`, `pgg_referenti`;
+  - `pgg_xlsx` dal modello lib/modelli/programma_giornaliero.xlsx: righe del modello ricomposte, celle unite, convalide, tabelle `Programmate` ed `Eseguite`, totali con formula e valore;
+  - `pgg_api`: `prog_giornaliero` (GET), `prog_giornaliero_xlsx`, `prog_giornaliero_invia`.
+- api.php: `tipologia` in `str_contratto_salva` (solo attuativi) e nell'elenco dei contratti. JS: `pgGgApri`, campo Tipologia nell'attuativo.
+
 ### v294 — 09/12/2026 — Spostamento dei costi tra prestazioni (schema 179)
 
 - lib/prestazioni.php.

@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 179** (290 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 180** (290 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -1622,6 +1622,7 @@ Strade: attuativi del committente; aq_id = accordo quadro richiamato; listino_id
 | `aq_id` | int(11) | sì | NULL | → `str_accordi_quadro.id` |
 | `codice` | varchar(60) |  | \\N |  |
 | `codice_committente` | varchar(80) |  | '' |  |
+| `tipologia` | enum('lavori','servizi') | sì | NULL |  |
 | `descrizione` | varchar(255) |  | \\N |  |
 | `cig` | varchar(20) |  | '' |  |
 | `cup` | varchar(20) |  | '' |  |

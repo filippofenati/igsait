@@ -2,6 +2,22 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v295 — 10/12/2026 — Programma giornaliero per i referenti dei centri
+
+- In programmazione c'è il pulsante **«📊 Programma giornaliero»**. Crea l'Excel uguale al vostro foglio, con un solo foglio:
+  - tabella blu con le attività programmate del giorno aperto;
+  - tabella verde con le attività eseguite del giorno precedente con squadre;
+  - stessi colori, liste a tendina, totale uomini e dichiarazione finale.
+- Entrano solo le squadre validate della tua area.
+- Da dove vengono i dati:
+  - centro esercizio: CE più il numero (CEBO3 → CE3);
+  - tipologia LAVORI/SERVIZI e N° contratto SAP: dall'attuativo, e valgono per i suoi ODL e rapportini;
+  - ODL, rapportino, attività, autostrada, carreggiata, ubicazione, diurno/notturno, SIV, schema di cantierizzazione, preposto, telefono, targhe con portata e operai: dalla squadra e dal cantiere;
+  - eseguito: Sì se la squadra è uscita o c'è la prestazione; terminato: Sì se c'è la prestazione;
+  - note per la DL: dai motivi delle lavorazioni non eseguite, correggibili nell'anteprima (valgono solo per quell'invio).
+- Anteprima, «Scarica Excel» con tutte le righe e «Invia»: una email per referente, con le righe dei suoi centri. I referenti sono i contatti dei centri (scopo «Programmazione e SIV»).
+- Attuativo: nuovo campo **Tipologia attività** (Lavori / Servizi). Il «Codice del committente» dell'attuativo è il N° contratto SAP.
+
 ## v294 — 09/12/2026 — Spostamento dei costi tra prestazioni
 
 - Nel documento prestazione c'è il pulsante **«⇄ Sposta costi»**.
