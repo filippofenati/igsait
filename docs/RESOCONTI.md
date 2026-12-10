@@ -9,6 +9,7 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
 - Nel registro resta «filippo.fenati>dipendente». In produzione non esiste: lì l'app si usa solo con la propria password.
 - Un'app alla volta per browser. Per due dipendenti insieme serve un'altra finestra in incognito o un altro browser.
 - Il banco di prova con più utenti affiancati arriva nella prossima versione.
+- **Correzione:** «🤖 Proponi le voci» nelle produzioni attese dava «Errore interno del server (stogiornate.php:197)». L'errore era nel calcolo delle ore della squadra per le giornate storiche simili, prima della chiamata all'IA: il collegamento con l'IA non c'entrava.
 
 ## v308 — 10/12/2026 — Ambiente di prova, posta di prova, «Vedi come» e «Agisci come»
 

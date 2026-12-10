@@ -12,6 +12,7 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 - lib/app.php `app_accedi`: con `come` valido (solo in prova) niente password, registro «amministratore>utente», `cambioPassword` 0.
 - app/app.js 1.27.1: `?come=` all'avvio → `app_accedi` con il biglietto, poi scelta del PIN.
 - JS gestionale: pulsante «📱 App» nella finestra di «Agisci come» (`window.open` 420×860).
+- lib/stogiornate.php `stg_profilo_squadra`: `ob_ore` restituisce `[ore, fonte]` (dalla v29x), usato come numero → TypeError «int * array»; ora `(float)ob_ore($s)[0]`.
 
 ### v308 — 10/12/2026 — Ambiente di prova, posta di prova, Vedi/Agisci come (schema 190)
 

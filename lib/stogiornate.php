@@ -192,7 +192,7 @@ function stg_profilo_giorno(array $k, string $data): array
 /** Profilo di una squadra programmata: persone, mezzi e attrezzature con le ore dell'orario, lavori programmati. */
 function stg_profilo_squadra(array $s, array $k): array
 {
-    $ore = function_exists('ob_ore') ? ob_ore($s) : 8.0; $sid = (int)$s['id'];
+    $ore = function_exists('ob_ore') ? (float)ob_ore($s)[0] : 8.0; $sid = (int)$s['id'];   // v309: ob_ore restituisce [ore, fonte]
     $np = (int)db()->query("SELECT COUNT(*) FROM str_prog_membri WHERE squadra_id = $sid")->fetchColumn();
     $P = ['np' => $np, 'ore' => $np * $ore, 'mezzi' => [], 'parole' => stg_parole(($s['descrizione'] ?? '') . ' ' . ($k['descrizione_lunga'] ?? '') . ' ' . ($k['descrizione'] ?? ''))];
     foreach (db()->query("SELECT x.genere, x.ref_id, mz.tipo mt, mz.descrizione md, mz.targa, at.tipo att, at.descrizione atd FROM str_prog_risorse x LEFT JOIN mezzi mz ON x.genere = 'mezzo' AND mz.id = x.ref_id
