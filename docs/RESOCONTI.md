@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v319 — 10/12/2026 — Righe dei documenti: la tabella resta dentro la scheda
+
+- Con articoli o voci dal nome lungo la riga del documento si allargava oltre la scheda e spingeva fuori Descrizione, quantità e prezzi.
+- Ora articolo e voce di elenco prezzi hanno una larghezza massima: il nome intero si vede passando sopra con il mouse e nell'elenco a discesa. Se le colonne non ci stanno, la tabella scorre in orizzontale dentro la scheda.
+
 ## v318 — 10/12/2026 — Collegamento operativo con Odoo (demo) e agente 1.8.0 per la lettura dei documenti
 
 - **Collegamento operativo con Odoo, in prova.** L'ambiente di prova del gestionale è collegato solo al database Odoo dimostrativo `igsa-srl-demo`, copia neutralizzata di `igsa-srl-prova`, con una chiave API propria. Il programma rifiuta l'Odoo vero e in produzione il collegamento resta spento.

@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v319 — 10/12/2026 — Grafica delle righe dei documenti (schema 195)
+
+- assets/app.css: `#mdForm td .ss` / `.ss-btn` / `select` con max-width 380px; assets/app.js: contenitore della tabella delle righe con overflow-x:auto.
+
 ### v318 — 10/12/2026 — Collegamento operativo con Odoo e agente 1.8.0 (schema 195)
 
 - lib/odoolink.php (nuovo): `ol_tabelle` (ol_doc, ol_righe, ol_scadenze, ol_pagamenti, ol_orfani, ol_partner; tutte con la colonna db per separare demo e vero); `ol_target` (in prova solo `config()['odoo_demo']`, rifiuta l'url/db del collegamento vero; in produzione solo con `ol_attivo`); `ol_prepara` (campi x_gest_testa_id, x_gest_rif, x_gest_proforma_id, x_gest_riga_id e vista ereditata della fattura); `ol_partner`, `ol_tassa`, `ol_termini`, `ol_conto`; `ol_invia` (bozza out_invoice/in_invoice, righe con x_gest_riga_id); `ol_passive` (evasione e proposta dell'abbinamento); `ol_sincronizza` (stato, SDI, scadenze dalle righe crediti/debiti, pagamenti da account.partial.reconcile, orfani dalla data di partenza); `ol_automatico` dalle notifiche ogni 15 minuti.

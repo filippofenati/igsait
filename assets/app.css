@@ -971,3 +971,5 @@ body.amb-prova [data-view="prova"],body:not(.amb-prova) [data-view="postaprova"]
 #guidaOv.on{display:block;box-shadow:0 0 0 4px #ffb703,0 0 0 9999px rgba(0,0,0,.38);transition:all .25s}
 #guidaBub{position:fixed;z-index:3001;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px 14px;border-top:5px solid #ffb703}
 #guidaBub p{margin:6px 0}
+/* v318: righe dei documenti: articoli e voci con nomi lunghi non allargano la tabella oltre la scheda (il nome intero resta nel suggerimento) */
+#mdForm td .ss{display:block;width:100%;max-width:380px}#mdForm td .ss-btn{max-width:380px}#mdForm td>select{max-width:380px}
