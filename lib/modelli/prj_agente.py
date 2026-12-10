@@ -18,13 +18,13 @@
 # PDF (libreria pypdf, MIT/BSD, nella stessa cartella), PDF firmati .p7m (si toglie la busta della firma), Word .docx, Excel .xlsx, testo; le scansioni senza testo
 # con il riconoscimento del testo di Windows (prj_ocr.ps1: motore OCR di Windows, nessun programma installato, nulla esce dal PC tranne il testo mandato al programma).
 # I file si aprono sempre in sola lettura; per l'OCR una copia temporanea va nella cartella stato e si cancella subito. Il testo va solo a igsait.com (HTTPS).
-import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket, io, zipfile, html, subprocess
+import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket, io, zipfile, html, subprocess, threading
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.7.1'
+VERSIONE = '1.7.2'
 LOTTO = 1500
 
 
@@ -672,6 +672,24 @@ def leggi_testo(p, nome, o):
     return {'stato': 'non_leggibile', 'metodo': e[1:5], 'errore': 'formato %s non leggibile (Word o Excel vecchio: salvarlo come .docx/.xlsx o PDF)' % e}
 
 
+LIMITE_FILE = 20 * 60  # 1.7.2: tempo massimo per un file (l'OCR ha già il suo limite di 15 minuti)
+
+
+def leggi_con_limite(p, nome, o):
+    """Legge un file in un thread a parte: se non finisce entro LIMITE_FILE secondi restituisce None (il thread bloccato si chiude con il programma)."""
+    esito = {}
+
+    def lavoro():
+        try:
+            esito['v'] = leggi_testo(p, nome, o)
+        except Exception as e:
+            esito['v'] = {'stato': 'errore', 'errore': str(e)[:280]}
+    t = threading.Thread(target=lavoro, daemon=True)
+    t.start()
+    t.join(LIMITE_FILE)
+    return None if t.is_alive() else esito.get('v', {'stato': 'errore', 'errore': 'lettura non completata'})
+
+
 def testi(o, minuti):
     """Legge i file che il programma chiede, a lotti, per al massimo «minuti» minuti."""
     blocco = os.path.join(QUI, 'testi.lock')
@@ -684,7 +702,7 @@ def testi(o, minuti):
         return 1
     open(blocco, 'w').close()
     os.makedirs(STATO, exist_ok=True)
-    fine, letti, err = time.time() + 60 * minuti, 0, 0
+    fine, letti, err, bloccato = time.time() + 60 * minuti, 0, 0, False
     try:
         while time.time() < fine:
             r = chiama('txt_ordine', {'agente': socket.gethostname(), 'versione': VERSIONE, 'max': 60})
@@ -696,19 +714,25 @@ def testi(o, minuti):
                 if time.time() > fine:
                     break
                 p = os.path.join(radice, *x['percorso'].split('\\'))
-                try:
-                    v = leggi_testo(p, x['percorso'].rsplit('\\', 1)[-1], dict(r, **{k: x[k] for k in ('maxPagine', 'maxCaratteri') if k in x}))  # 1.7.1: elenchi prezzi letti per intero
-                except Exception as e:
-                    v = {'stato': 'errore', 'errore': str(e)[:280]}
+                v = leggi_con_limite(p, x['percorso'].rsplit('\\', 1)[-1], dict(r, **{k: x[k] for k in ('maxPagine', 'maxCaratteri') if k in x}))  # 1.7.1: elenchi prezzi letti per intero
+                if v is None:  # 1.7.2: lettura bloccata su questo file: si segna errore, si manda quanto letto e ci si ferma (il prossimo giro riparte dal file dopo)
+                    log('Testi: lettura bloccata oltre %d minuti su %s: file saltato' % (LIMITE_FILE // 60, x['percorso']))
+                    v = {'stato': 'errore', 'errore': 'lettura bloccata oltre %d minuti: file saltato' % (LIMITE_FILE // 60)}
+                    bloccato = True
+                if v.get('stato') == 'errore':
                     err += 1
                 v['id'] = x['id']
                 lotto.append(v); peso += len(v.get('testo') or '')
                 letti += 1
                 if peso > 3_000_000 or len(lotto) >= 25:
                     chiama('txt_lotto', {'file': lotto}); lotto, peso = [], 0
+                if bloccato:
+                    break
             if lotto:
                 rr = chiama('txt_lotto', {'file': lotto})
                 log('Testi: %d file letti finora, ne restano %s' % (letti, rr.get('restano')))
+            if bloccato:
+                break
         log('Testi: fine (%d file letti, %d errori, %.0f min)' % (letti, err, (time.time() - (fine - 60 * minuti)) / 60))
         return 0
     except Exception as e:

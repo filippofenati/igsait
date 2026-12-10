@@ -78,6 +78,7 @@ function txt_ordine(int $max = 120): array
         GROUP BY p.file_id ORDER BY MAX(p.modificato) DESC LIMIT " . (int)($max - count($out)));
     $gia = array_flip(array_column($out, 'id'));
     foreach ($st as $r) { if (isset($gia[(int)$r['file_id']])) continue; $P->execute([$r['pid']]); $p = $P->fetch(); if (!$p) continue; $out[] = ['id' => (int)$r['file_id'], 'percorso' => ltrim(arc_percorso((int)$p['cartella_id']) . '\\' . $p['nome'], '\\')]; }
+    $out = txt_bloccati($out);
     return ['file' => $out, 'ocr' => impostazione('txt_ocr', '1') === '1', 'maxPagine' => 20, 'maxCaratteri' => 400000];
 }
 function txt_da_leggere(): int
@@ -90,7 +91,7 @@ function txt_da_leggere(): int
 /** Testi mandati dall'agente: si salvano (compressi, per TXT_GIORNI giorni) e si estraggono le proposte per ogni contratto in cui il file compare. */
 function txt_lotto(array $in): array
 {
-    $pdo = db(); $n = 0; $prop = 0;
+    $pdo = db(); $n = 0; $prop = 0; txt_segna('txt_ultimo_lotto', gmdate('Y-m-d H:i:s') . ' · ' . count((array)($in['file'] ?? [])) . ' file');
     $ins = $pdo->prepare('INSERT INTO arc_testi (file_id, stato, metodo, pagine, caratteri, testo, letto, errore) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
         ON DUPLICATE KEY UPDATE stato = VALUES(stato), metodo = VALUES(metodo), pagine = VALUES(pagine), caratteri = VALUES(caratteri), testo = VALUES(testo), letto = VALUES(letto), errore = VALUES(errore)');
     foreach ((array)($in['file'] ?? []) as $f) {
@@ -260,4 +261,32 @@ function txt_stato(): array
     $P = []; foreach ($pdo->query('SELECT tipo, stato, COUNT(*) n FROM arc_estratti GROUP BY tipo, stato') as $r) $P[$r['tipo']][$r['stato']] = (int)$r['n'];
     return ['stati' => $S, 'nomi' => TXT_STATI, 'daLeggere' => txt_da_leggere(), 'proposte' => $P, 'sezioni' => impostazione('txt_sezioni', TXT_SEZIONI), 'ocr' => impostazione('txt_ocr', '1') === '1',
         'attivo' => impostazione('txt_attivo', '1') === '1', 'ultimo' => (string)$pdo->query('SELECT MAX(letto) FROM arc_testi')->fetchColumn(), 'giorni' => TXT_GIORNI];
+}
+
+/* v300: file che bloccano la lettura (l'agente li riceve ma il risultato non arriva mai, per esempio un OCR che non finisce):
+ * si contano le consegne senza risultato (il conto resta finché il file non è letto). v307: il primo file non letto consegnato già due volte
+ * si manda da solo; se nemmeno da solo arriva per due volte, è lui che blocca: si segna «errore» e si salta, così la coda va avanti.
+ * Gli altri file non vengono mai saltati per colpa sua. Diagnosi in txt_ultimo_ordine. */
+function txt_segna(string $k, string $v): void { db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute([$k, $v]); }
+function txt_bloccati(array $out): array
+{
+    $C = json_decode(impostazione('txt_consegne', ''), true) ?: []; $ids = array_values(array_unique(array_merge(array_map('intval', array_column($out, 'id')), array_map('intval', array_keys($C)))));
+    $fatti = $ids ? array_map('intval', db()->query('SELECT file_id FROM arc_testi WHERE file_id IN (' . implode(',', $ids) . ')')->fetchAll(PDO::FETCH_COLUMN)) : [];
+    foreach ($C as $id => $n) if (in_array((int)$id, $fatti, true)) unset($C[$id]);   // letti: si tolgono dal conto
+    $nota = ''; $ins = db()->prepare("INSERT IGNORE INTO arc_testi (file_id, stato, metodo, caratteri, letto, errore) VALUES (?, 'errore', '', 0, UTC_TIMESTAMP(), 'la lettura si è bloccata su questo file (consegnato da solo due volte senza risultato): saltato')");
+    while (true) {
+        $primo = null; foreach ($out as $x) if (!in_array((int)$x['id'], $fatti, true)) { $primo = (int)$x['id']; break; }
+        if ($primo === null || (int)($C[$primo] ?? 0) < 2) break;
+        if ((int)$C[$primo] >= 4) {   // consegnato da solo due volte e mai letto: è lui che blocca
+            $ins->execute([$primo]); unset($C[$primo]); $nota .= ' · saltato ' . $primo;
+            $out = array_values(array_filter($out, fn($x) => (int)$x['id'] !== $primo)); continue;
+        }
+        $out = array_values(array_filter($out, fn($x) => (int)$x['id'] === $primo)); $nota .= ' · solo ' . $primo;   // consegnato due volte senza risultato: ora da solo
+        break;
+    }
+    foreach ($out as $x) { $id = (int)$x['id']; if (!in_array($id, $fatti, true)) $C[$id] = (int)($C[$id] ?? 0) + 1; }
+    if (count($C) > 2000) $C = array_slice($C, -2000, null, true);
+    txt_segna('txt_consegne', json_encode((object)$C));
+    txt_segna('txt_ultimo_ordine', gmdate('Y-m-d H:i:s') . ' · ' . count($out) . ' file' . $nota);
+    return $out;
 }

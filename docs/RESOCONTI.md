@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v307 — 10/12/2026 — «Da fare» generale in Amministrazione, lettura OCR che non si blocca più su un file
+
+- **Amministrazione › 📝 Da fare:** promemoria generali che non stanno nei «Da fare» delle singole pagine, divisi per area, con il collegamento alla pagina.
+  - Si spunta «fatto» con una nota facoltativa, si riapre, si modifica, si elimina, si aggiunge.
+  - Restano chi l'ha scritto e chi l'ha fatto, con la data.
+  - Già inserite le 12 annotazioni aperte (OCR, inventario iniziale, etichette QR, prove dell'app e del DDT, permessi, contatti CEBO, attuativi, Imeva, schema F.4). Lo storico delle barriere, i codici incidente e Gabaglio / Edil San Felice restano nel «Da fare» dei codici punzonati.
+- **Lettura OCR della cartella 150, file che bloccano:**
+  - **programma:** un file mandato all'agente due volte senza risultato viene poi mandato da solo; se nemmeno da solo arriva per due volte, è lui che blocca: si segna «errore» e la lettura va avanti. Gli altri file non vengono mai saltati per colpa sua;
+  - **agente 1.7.2:** ogni file ha al massimo 20 minuti; oltre, si segna «errore», si manda quanto letto e il giro si chiude. Si aggiorna sostituendo prj_agente.py con quello del pacchetto.
+
 ## v306 — 10/12/2026 — Magazzino dal telefono, lettura di QR e codici a barre, etichette QR, mancanze
 
 - **App 1.27.0, «📷 Leggi il codice»** con la fotocamera dal vivo: su Android legge QR e codici a barre (EAN, Code 128, Code 39…); in alternativa si scrive il codice. C'è in:

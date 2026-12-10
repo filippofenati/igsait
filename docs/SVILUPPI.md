@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v307 — 10/12/2026 — «Da fare» generale, OCR che non si blocca (schema 190, agente 1.7.2)
+
+- lib/dafare.php (nuovo): `dafare_tabelle` (tabella `dafare`, 12 voci iniziali solo se vuota), `DAFARE_AREE`, API `dafare_elenco`, `dafare_salva`, `dafare_fatto` (anche `riapri`), `dafare_elimina` (solo amministratore).
+- JS: vista `dafare` (Amministrazione), `dfApri`, `dfRender`.
+- lib/testi.php: `txt_bloccati` riscritta. Conto delle consegne senza risultato per file (tolto quando il file è letto); il primo non letto con 2 consegne va da solo; a 4 (due da solo) `arc_testi` stato `errore`. Diagnosi in `txt_ultimo_ordine` («solo», «saltato»).
+- lib/modelli/prj_agente.py 1.7.2: `leggi_con_limite` (thread, `LIMITE_FILE` 20 minuti); file bloccato segnato errore, lotto inviato, giro chiuso. `PRJ_AGENTE_VERSIONE` 1.7.2.
+
 ### v306 — 10/12/2026 — Magazzino dal telefono e codici (schema 189, app 1.27.0)
 
 - lib/magapp.php (nuovo):
