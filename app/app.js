@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.27.0";
+const VERSIONE = "1.27.1";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -144,6 +144,16 @@ async function avvio() {
   setInterval(() => { if (!document.hidden && S.sbloccato) aggiorna() }, 120000);
   setInterval(() => { if (S.sbloccato) gpsControlla() }, 60000);
   testa();
+  const comeB = new URLSearchParams(location.search).get("come");   // ambiente di prova: app aperta dall'amministratore «come» un dipendente
+  if (comeB) {
+    history.replaceState(null, "", location.pathname);
+    for (const st of ["kv", "coda", "file"]) try { await DB.svuota(st) } catch (x) { }
+    try {
+      const r = await api("app_accedi", { body: { come: comeB, nome: "prova: app come dipendente", piattaforma: "web", versione: VERSIONE } });
+      await chiaveNuova(); S.token = r.token; await kv("token", r.token); await kv("nome", r.nome); await kv("lingue", r.lingue || null);
+      return pinVista("nuovo", r.nome);
+    } catch (x) { return attivaVista(x.message) }
+  }
   const P = await kv("pin");
   if (P && P.v === 2) return pinVista("sblocca");
   if (P && P.h && await DB.rget("kv", "token")) return pinVista("vecchio");   // app 1.7: PIN di 4 cifre e dati in chiaro

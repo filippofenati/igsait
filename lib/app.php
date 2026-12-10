@@ -829,15 +829,17 @@ function app_accedi(): void
     // tentativi sbagliati contati a parte (ip vuoto): non bloccano l'accesso al gestionale dallo stesso indirizzo
     $st = db()->prepare("SELECT COUNT(*) FROM login_tentativi WHERE ip = '' AND (username = ? OR username = ?) AND ts > (UTC_TIMESTAMP() - INTERVAL 15 MINUTE)"); $st->execute([$chiave, 'app:' . mb_strtolower($user)]);
     if ((int)$st->fetchColumn() >= 10) errore('Troppi tentativi: riprova tra 15 minuti.', 429);
-    $st = db()->prepare('SELECT * FROM utenti WHERE username = ?'); $st->execute([$user]); $u = $st->fetch();
-    if (!$u || !password_verify($pass, $u['password_hash']) || (int)$u['attivo'] !== 1) {
+    $come = come_app_biglietto((string)($in['come'] ?? ''));   // v308: in prova, app aperta dall'amministratore «come» il dipendente
+    if ($come) { $st = db()->prepare("SELECT * FROM utenti WHERE id = ? AND ruolo <> 'admin'"); $st->execute([(int)$come['uid']]); $u = $st->fetch(); if ($u) { $user = $u['username']; $pass = ''; } }
+    else { $st = db()->prepare('SELECT * FROM utenti WHERE username = ?'); $st->execute([$user]); $u = $st->fetch(); }
+    if (!$u || (!$come && !password_verify($pass, $u['password_hash'])) || (int)$u['attivo'] !== 1) {
         $ins = db()->prepare("INSERT INTO login_tentativi (ip, username, ts) VALUES ('', ?, UTC_TIMESTAMP())"); $ins->execute([$chiave]); $ins->execute(['app:' . mb_substr(mb_strtolower($user), 0, 50)]);
         usleep(400000); errore('Nome utente o password non corretti.');
     }
     $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE utente_id = ? AND stato = 'in_forza' ORDER BY id LIMIT 1"); $st->execute([$u['id']]); $d = $st->fetch();
     if (!$d) errore('Il tuo utente non è collegato a un dipendente in forza: rivolgiti all\'ufficio.');
     if (!app_funzioni($d)) errore('Il tuo ruolo non prevede l\'app: rivolgiti all\'ufficio.');
-    if (password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) db()->prepare('UPDATE utenti SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
+    if (!$come && password_needs_rehash($u['password_hash'], PASSWORD_DEFAULT)) db()->prepare('UPDATE utenti SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
     $tok = bin2hex(random_bytes(32)); $pdo = db(); $pdo->beginTransaction();
     $pdo->prepare("UPDATE app_dispositivi SET revocato = UTC_TIMESTAMP(), revocato_da = 'entrato da un altro telefono' WHERE dipendente_id = ? AND revocato IS NULL")->execute([$d['id']]);
     $pdo->prepare('SET @igsa_utente = ?')->execute([mb_substr((string)$u['username'], 0, 60)]);   // il telefono lo attiva l'utente stesso
@@ -846,9 +848,9 @@ function app_accedi(): void
             mb_substr(preg_replace('/[^\w.\-]/', '', (string)($in['versione'] ?? '')), 0, 20), $ip]);
     $did = (int)$pdo->lastInsertId();
     $pdo->prepare('UPDATE utenti SET ultimo_accesso = UTC_TIMESTAMP() WHERE id = ?')->execute([$u['id']]);
-    $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES (?, 'app_accesso', ?)")->execute([$u['username'], mb_substr("dispositivo $did di " . $d['cognome'] . ' ' . $d['nome'], 0, 255)]);
+    $pdo->prepare("INSERT INTO registro (utente, azione, dettaglio) VALUES (?, 'app_accesso', ?)")->execute([mb_substr(($come ? $come['da'] . '>' : '') . $u['username'], 0, 60), mb_substr("dispositivo $did di " . $d['cognome'] . ' ' . $d['nome'], 0, 255)]);
     $pdo->commit();
-    json_out(['ok' => true, 'token' => $tok, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'azienda' => nome_azienda((int)$d['azienda_id']), 'lingue' => app_lingue_dip($d), 'cambioPassword' => (int)$u['cambio_password']]);
+    json_out(['ok' => true, 'token' => $tok, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'azienda' => nome_azienda((int)$d['azienda_id']), 'lingue' => app_lingue_dip($d), 'cambioPassword' => $come ? 0 : (int)$u['cambio_password']]);
 }
 
 /** Tutto quello che serve all'app (anche per lavorare senza rete): profilo, timbratura aperta, oggi, squadre e documenti, cantieri, schede di sicurezza, parametri. */

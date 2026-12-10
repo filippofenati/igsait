@@ -136,10 +136,15 @@ async function comeDlg(){let d;try{d=await api("come_utenti")}catch(err){toast(e
     g.innerHTML=`<div class="rowflex"><h2 style="margin:0">${d.scrive?"👤 Agisci come…":"👁 Vedi come…"}</h2><button class="btn small" type="button" data-x="1">Chiudi</button></div>
      <p class="note">${d.scrive?"Nell'ambiente di prova lavori davvero come la persona scelta: menu, permessi e flussi sono i suoi; nel registro resta che eri tu.":"In produzione guardi il programma come lo vede la persona scelta (menu, permessi, dati) in sola visione: il database non accetta modifiche e non parte niente. Per provare a salvare usa l'ambiente di prova."} Gli amministratori generali non si possono scegliere.</p>
      <input id="comeQ" placeholder="Cerca per nome, ruolo, divisione…" value="${esc(q)}" style="width:100%;margin:6px 0">
-     <div style="max-height:60vh;overflow:auto">${L.map(u=>`<button type="button" class="comeU" data-come="${u.id}" style="display:block;width:100%;text-align:left;padding:8px;border:0;border-bottom:1px solid var(--line);background:${u.id===d.attuale?"#fff4d6":"none"};cursor:pointer"><b>${esc(u.nome)}</b> <span class="note">${esc(u.username)}</span><br><span class="note">${esc(u.accessi.join(" · "))}</span></button>`).join("")||'<p class="note">Nessuno.</p>'}</div>`;
+     ${d.scrive?`<p class="note">📱 <b>App</b>: apre l'app del telefono come quel dipendente in una finestra a parte, senza la sua password (si sceglie un PIN qualsiasi). Un'app alla volta per browser: per due dipendenti insieme usa un'altra finestra in incognito o un altro browser.</p>`:""}
+     <div style="max-height:60vh;overflow:auto">${L.map(u=>`<div style="display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);background:${u.id===d.attuale?"#fff4d6":"none"}">
+       ${u.accessi.length?`<button type="button" class="comeU" data-come="${u.id}" style="flex:1;text-align:left;padding:8px;border:0;background:none;cursor:pointer"><b>${esc(u.nome)}</b> <span class="note">${esc(u.username)}</span><br><span class="note">${esc(u.accessi.join(" · "))}</span></button>`
+        :`<div style="flex:1;padding:8px"><b>${esc(u.nome)}</b> <span class="note">${esc(u.username)} · solo app</span></div>`}
+       ${u.app?`<button type="button" class="btn small" data-comeapp="${u.id}" title="Funzioni dell'app: ${esc(u.app.join(", "))}">📱 App</button>`:""}</div>`).join("")||'<p class="note">Nessuno.</p>'}</div>`;
     const i=g.querySelector("#comeQ");i.oninput=()=>{q=i.value;const pos=i.selectionStart;render();const j=g.querySelector("#comeQ");j.focus();j.setSelectionRange(pos,pos)}};
   g.onclick=async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.x){g.close();return}
-    if(b.dataset.come){try{await api("come_inizia",{utenteId:+b.dataset.come});location.hash="";location.reload()}catch(err){toast(err.message)}}};
+    if(b.dataset.come){try{await api("come_inizia",{utenteId:+b.dataset.come});location.hash="";location.reload()}catch(err){toast(err.message)}}
+    if(b.dataset.comeapp){const w=window.open("about:blank","igsaapp","width=420,height=860");try{const r=await api("come_app_ticket",{utenteId:+b.dataset.comeapp});if(w)w.location.href=r.url;else location.href=r.url}catch(err){if(w)w.close();toast(err.message)}}};
   render();g.showModal();g.querySelector("#comeQ").focus()}
 function setSync(state,txt){$("syncDot").className="dot "+state;$("syncDot").title=txt;$("syncTxt").textContent=txt}
 const oraBreve=()=>new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});

@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v309 — 10/12/2026 — App del telefono «come» un dipendente, nell'ambiente di prova (app 1.27.1)
+
+- In prova, menu utente › 👤 Agisci come…: accanto a chi ha l'app c'è **📱 App**. Si apre l'app del telefono come quel dipendente, in una finestra a forma di telefono, senza la sua password: si sceglie un PIN qualsiasi.
+- Compaiono anche gli utenti «solo app» (operai e capisquadra), che prima non c'erano perché non entrano nel gestionale.
+- Nel registro resta «filippo.fenati>dipendente». In produzione non esiste: lì l'app si usa solo con la propria password.
+- Un'app alla volta per browser. Per due dipendenti insieme serve un'altra finestra in incognito o un altro browser.
+- Il banco di prova con più utenti affiancati arriva nella prossima versione.
+
 ## v308 — 10/12/2026 — Ambiente di prova, posta di prova, «Vedi come» e «Agisci come»
 
 - **🧪 Ambiente di prova** (Amministrazione › 🧪 Ambiente di prova, solo amministratore generale): una copia completa del programma con cartella e database propri.

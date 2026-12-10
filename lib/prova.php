@@ -94,11 +94,20 @@ function come_api(string $a): void
         case 'come_utenti':
             come_vero_admin(); $o = [];
             foreach (db()->query("SELECT * FROM utenti WHERE attivo = 1 AND ruolo <> 'admin' ORDER BY nome, username")->fetchAll() as $r) {
-                if (utente_solo_app($r)) continue;
-                $acc = come_accessi((int)$r['id']); if (!$acc) continue;
-                $o[] = ['id' => (int)$r['id'], 'nome' => $r['nome'] ?: $r['username'], 'username' => $r['username'], 'accessi' => $acc];
+                $acc = utente_solo_app($r) ? [] : come_accessi((int)$r['id']);
+                $app = amb_prova() ? come_app_dip((int)$r['id']) : null;   // l'app «come» solo in prova
+                if (!$acc && !$app) continue;
+                $o[] = ['id' => (int)$r['id'], 'nome' => $r['nome'] ?: $r['username'], 'username' => $r['username'], 'accessi' => $acc, 'app' => $app ? array_values(array_map(fn($f) => (string)$f, array_keys(app_funzioni($app)))) : null];
             }
             json_out(['utenti' => $o, 'scrive' => amb_prova(), 'attuale' => (int)(come_attivo()['uid'] ?? 0)]);
+        case 'come_app_ticket':   // v308: in prova, l'app del telefono aperta come un dipendente senza la sua password (biglietto monouso, 2 minuti)
+            $v = come_vero_admin(); if (!amb_prova()) errore('L\'app «come» si usa solo nell\'ambiente di prova.', 403);
+            $id = (int)(input()['utenteId'] ?? 0); $st = db()->prepare("SELECT * FROM utenti WHERE id = ? AND attivo = 1 AND ruolo <> 'admin'"); $st->execute([$id]); $t = $st->fetch();
+            if (!$t || !come_app_dip($id)) errore('Questo utente non ha l\'app (serve un dipendente in forza con un ruolo che prevede l\'app).');
+            $b = bin2hex(random_bytes(24));
+            prova_imposta('come_app_biglietto', json_encode(['h' => hash('sha256', $b), 'uid' => $id, 'da' => $v['username'], 'scade' => time() + 120]));
+            registra('come_app', ($t['nome'] ?: $t['username']) . ' (' . $t['username'] . ')');
+            json_out(['url' => 'app/?come=' . $b]);
         case 'come_inizia':
             $v = come_vero_admin(); $id = (int)(input()['utenteId'] ?? 0);
             $st = db()->prepare('SELECT * FROM utenti WHERE id = ? AND attivo = 1'); $st->execute([$id]); $t = $st->fetch();
@@ -121,6 +130,21 @@ function come_api(string $a): void
             registra('come_fine', 'durata ' . max(1, (int)round((time() - (int)$c['dal']) / 60)) . ' min');
             json_out(['ok' => true]);
     }
+}
+/** Dipendente in forza collegato all'utente, con almeno una funzione dell'app (null se l'app non gli spetta). */
+function come_app_dip(int $uid): ?array
+{
+    $st = db()->prepare("SELECT * FROM v_dipendenti_strade WHERE utente_id = ? AND stato = 'in_forza' ORDER BY id LIMIT 1"); $st->execute([$uid]); $d = $st->fetch();
+    return $d && app_funzioni($d) ? $d : null;
+}
+/** Biglietto dell'app «come» (solo in prova): utente e amministratore, se valido; si usa una volta sola. */
+function come_app_biglietto(string $b): ?array
+{
+    if (!amb_prova() || $b === '') return null;
+    $x = json_decode(impostazione('come_app_biglietto', ''), true);
+    if (!$x || !hash_equals((string)$x['h'], hash('sha256', $b)) || time() > (int)$x['scade']) return null;
+    db()->exec("DELETE FROM impostazioni WHERE chiave = 'come_app_biglietto'");
+    return $x;
 }
 /** Dati del «come» per l'interfaccia (null se non attivo). */
 function come_pubblico(?array $u): ?array

@@ -7217,7 +7217,7 @@ case 'vs_dati': case 'vs_elenco': case 'vs_scheda': case 'vs_squadre': case 'vs_
     vs_api($a); break;
 case 'dafare_elenco': case 'dafare_salva': case 'dafare_fatto': case 'dafare_elimina':   // v307
     dafare_api($a); break;
-case 'come_utenti': case 'come_inizia': case 'come_fine':   // v308
+case 'come_utenti': case 'come_inizia': case 'come_fine': case 'come_app_ticket':   // v308
     come_api($a); break;
 case 'prova_stato': case 'prova_cfg_salva': case 'prova_verifica': case 'prova_passo': case 'prova_codice':
     prova_api($a); break;

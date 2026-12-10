@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v309 — 10/12/2026 — App «come» in prova (schema 190, app 1.27.1)
+
+- lib/prova.php: in `come_utenti`, in prova anche gli utenti «solo app» con `come_app_dip` (dipendente in forza con `app_funzioni`) e il campo `app`; `come_app_ticket` (biglietto monouso di 2 minuti in impostazione `come_app_biglietto`, hash sha256); `come_app_biglietto`.
+- lib/app.php `app_accedi`: con `come` valido (solo in prova) niente password, registro «amministratore>utente», `cambioPassword` 0.
+- app/app.js 1.27.1: `?come=` all'avvio → `app_accedi` con il biglietto, poi scelta del PIN.
+- JS gestionale: pulsante «📱 App» nella finestra di «Agisci come» (`window.open` 420×860).
+
 ### v308 — 10/12/2026 — Ambiente di prova, posta di prova, Vedi/Agisci come (schema 190)
 
 - lib/prova.php (nuovo):
