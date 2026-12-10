@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v324 — 10/12/2026 — Transcodifica dei conti Project → Odoo (schema 195)
+
+- lib/odoomig.php: `om_dati` tipo conto restituisce `odooId` (da odoo_mig_rif) per riga e `contiOdoo` (account.account del database della migrazione); `om_salva` accetta per i conti la decisione `{azione: 'usa', odooId, odooCodice}`; `om_esegui` fase conti registra l'abbinamento senza creare il conto.
+- assets/app.js: colonna «Conto in Odoo» (`coCella`, menu leggero `omCo`), tipo disabilitato per i conti abbinati, `omCarica` tiene `contiOdoo`.
+
 ### v323 — 10/12/2026 — Elenchi leggeri e ricerche ritardate (schema 195)
 
 - assets/app.js: `SS_LISTE`/`SS_MAPPE`, `ssLst`, `ssSel` (menu con la sola voce scelta e `data-lista`); `ssPotenzia` attiva anche i menu leggeri; `ssApri` legge le voci dall'elenco, ne disegna al massimo 300 e aggiunge al menu la voce scelta. Usati in mdEdRender, mdFlRender, rcRender, renderPsDoc, mgFormHtml, sgmSel, materiale della programmazione, renderRdaDett, renderRdaLista, cdNuova (tolta la cache di v322 in renderRdaDett).

@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v324 — 10/12/2026 — Migrazione a Odoo: il piano dei conti diventa una vera tabella di transcodifica
+
+- Nella tabella «Piano dei conti» della migrazione c'è la colonna **«Conto in Odoo»**:
+  - **oggi**: il conto di Odoo a cui è abbinato il conto di Project (codice e nome letti da Odoo), con l'avviso se codice, nome o tipo sono diversi da quelli decisi;
+  - **scelta**: lasciarlo «creato con il codice di Project», oppure **abbinarlo a un conto che c'è già in Odoo** (ricerca tra tutti i conti di Odoo, compresi quelli del piano standard della localizzazione).
+- Con l'abbinamento il conto non si crea: «⬆️ Crea in Odoo di prova» registra solo la corrispondenza, e da lì la usano clienti, fornitori e registrazioni.
+- Le intestazioni ora dicono da dove viene ogni dato: codice Project, mastro Project, conto in Odoo, tipo in Odoo.
+- Attenzione: cambiare l'abbinamento dopo aver portato le registrazioni vale per quelle portate dopo; le registrazioni già in Odoo restano sul conto di prima.
+
 ## v323 — 10/12/2026 — Controllo dei rallentamenti in tutto il programma
 
 Dopo la richiesta d'acquisto, controllate le altre pagine con molte voci, misurando i tempi su una copia con i dati veri.

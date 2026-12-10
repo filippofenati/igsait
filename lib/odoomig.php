@@ -394,7 +394,12 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
     switch ($fase) {
     case 'conti':
         $R = om_rif($db, 'conto'); $nuovi = [];
-        foreach (om_confermate($az, 'conto', $n) as $r) { $d = $r['decisione']; if (($d['azione'] ?? '') !== 'crea' || empty($d['tipo'])) { $n['non_portati']++; continue; }
+        foreach (om_confermate($az, 'conto', $n) as $r) { $d = $r['decisione'];
+            if (($d['azione'] ?? '') === 'usa' && (int)($d['odooId'] ?? 0)) {   // v324: conto di Project abbinato a un conto di Odoo esistente
+                if (!odoo_exec('account.account', 'search_count', [[['id', '=', (int)$d['odooId']]]])) { $err($r['codice'], new RuntimeException('il conto di Odoo scelto non esiste più')); continue; }
+                if (($R[$r['codice']] ?? 0) !== (int)$d['odooId']) { om_rif_salva($db, 'conto', $r['codice'], (int)$d['odooId']); $n['abbinati'] = ($n['abbinati'] ?? 0) + 1; } else $n['gia']++;
+                continue; }
+            if (($d['azione'] ?? '') !== 'crea' || empty($d['tipo'])) { $n['non_portati']++; continue; }
             if (isset($R[$r['codice']])) { $n['gia']++; continue; }
             $nuovi[$r['codice']] = ['code' => $r['codice'], 'name' => mb_substr((string)$d['nome'], 0, 120), 'account_type' => $d['tipo'], 'reconcile' => !empty($d['riconciliabile'])]; }
         $es = []; if ($nuovi) foreach (array_chunk(array_keys($nuovi), 200) as $ch) foreach (odoo_exec('account.account', 'search_read', [[['code', 'in', $ch]]], ['fields' => ['code']]) as $x) $es[$x['code']] = (int)$x['id'];
@@ -715,7 +720,9 @@ function om_salva(int $az, string $tipo, array $righe, string $chi): int
         $c = (string)($r['codice'] ?? ''); if (!isset($ok[$c])) continue;
         $stato = ($r['stato'] ?? '') === 'da_decidere' ? 'da_decidere' : 'confermata';
         $dec = $r['decisione'] ?? null;
-        if ($tipo === 'conto' && is_array($dec)) { $t = (string)($dec['tipo'] ?? ''); if ($t !== '' && !isset(OM_TIPI_CONTO[$t])) errore("Tipo di conto non valido per $c.");
+        if ($tipo === 'conto' && is_array($dec) && (int)($dec['odooId'] ?? 0) > 0)   // v324: abbinato a un conto che c'è già in Odoo (non si crea)
+            $dec = ['azione' => 'usa', 'codice' => $c, 'odooId' => (int)$dec['odooId'], 'odooCodice' => mb_substr((string)($dec['odooCodice'] ?? ''), 0, 40), 'nome' => mb_substr(trim((string)($dec['nome'] ?? $ok[$c]['descrizione'])), 0, 120), 'tipo' => null];
+        elseif ($tipo === 'conto' && is_array($dec)) { $t = (string)($dec['tipo'] ?? ''); if ($t !== '' && !isset(OM_TIPI_CONTO[$t])) errore("Tipo di conto non valido per $c.");
             $dec = ['azione' => $t === '' ? 'ignora' : 'crea', 'codice' => $c, 'nome' => mb_substr(trim((string)($dec['nome'] ?? $ok[$c]['descrizione'])), 0, 120) ?: $ok[$c]['descrizione'], 'tipo' => $t ?: null,
                 'riconciliabile' => in_array($t, ['asset_receivable', 'liability_payable'], true) || !empty($dec['riconciliabile']) ? 1 : 0]; }
         $st->execute([$az, $tipo, $c, $dec === null ? null : json_encode($dec, JSON_UNESCAPED_UNICODE), $stato, mb_substr(trim((string)($r['nota'] ?? '')), 0, 500), $chi]); $n++;
@@ -739,6 +746,13 @@ function om_api(string $a): void
             if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] ? om_riepilogo($az) : null, 'creati' => (object)$creati]);
             if ($t === 'quadra') json_out(om_quadrature());
             if (!isset(OM_TIPI[$t])) errore('Tipo non valido.');
+            if ($t === 'conto') {   // v324: tabella di transcodifica: per ogni conto di Project il conto abbinato in Odoo e l'elenco dei conti di Odoo
+                $R = om_elenco($az, 'conto'); $rif = $cfg['db'] !== '' ? om_rif($cfg['db'], 'conto') : []; $CO = [];
+                try { om_odoo(); foreach (odoo_exec('account.account', 'search_read', [[]], ['fields' => ['code', 'name', 'account_type'], 'order' => 'code']) as $x) $CO[] = ['id' => (int)$x['id'], 'codice' => (string)$x['code'], 'nome' => (string)$x['name'], 'tipo' => (string)$x['account_type']]; }
+                catch (Throwable $e) { $CO = null; }
+                foreach ($R as &$r) $r['odooId'] = $rif[$r['codice']] ?? null; unset($r);
+                json_out(['righe' => $R, 'contiOdoo' => $CO]);
+            }
             try { json_out(['righe' => om_elenco($az, $t), 'imposte' => $t === 'iva' ? array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['name'] . ' (' . ($x['type_tax_use'] === 'sale' ? 'vendite' : ($x['type_tax_use'] === 'purchase' ? 'acquisti' : $x['type_tax_use'])) . ')' . ($x['active'] ? '' : ' · non attiva'), 'uso' => $x['type_tax_use']], om_imposte()) : null]); }
             catch (RuntimeException $e) { errore($e->getMessage()); }
         case 'om_cfg':
