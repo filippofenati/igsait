@@ -2,6 +2,45 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v304 — 10/12/2026 — Non conformità dei fornitori (P05) e valutazione dei fornitori
+
+- **Acquisti › Non conformità e valutazione fornitori.**
+- **Da dove nascono le NC (NC anno/numero):**
+  - da sole, quando un DDT ricevuto è registrato con riserva o respinto, collegate al DDT, alle foto e all'anomalia;
+  - a mano, «+ Non conformità»: fornitore, tipo (merce, servizio, ritardo, documenti, fattura, altro), documento collegato facoltativo e descrizione. Gli acquisti ricevono la notifica.
+- **1. Caso della P05**, lo scelgono gli acquisti:
+  - **l'anomalia non sussiste:** notifica al back office e all'amministrazione (DDT e fattura accettabili); la NC si chiude e anche la riserva del DDT;
+  - **riconosciuta dal fornitore:** si comunica con la PEC che formalizza l'accordo e le misure;
+  - **non riconosciuta (contestata):** PEC di contestazione con richiesta di reso e nota di credito. Notifica anche allo SGI e all'amministrazione. Nella fattura del fornitore collegata al DDT compare l'avviso «la fattura relativa va respinta».
+- **2. Misure:** reso, sostituzione, nota di credito, sconto, altro.
+  - Stanno nella tabella unica delle azioni correttive, la stessa di sollevamento e visite.
+  - «Crea il reso» fa il nuovo documento «Reso a fornitore» (RF): scarica dal magazzino o dal cantiere verso il fornitore, anche per codice punzonato.
+  - Ogni misura si chiude con il riscontro.
+- **3. Comunicazione al fornitore:**
+  - la PEC si prepara «dal modello» oppure con «🤖 Prepara la bozza con l'IA» (nuova voce dell'elenco IA, «PEC per le non conformità dei fornitori»);
+  - nella bozza dell'IA il programma segnala numeri e date che non sono nei dati della NC;
+  - si correggono destinatario, ufficio, oggetto e testo; parte solo con «📨 Invia la PEC» dalla casella aziendale, ed è collegata a fornitore e DDT nel registro PEC;
+  - se è già stata comunicata in altro modo: «Comunicata in altro modo», con la nota.
+- **Chiusura:** possibile solo dopo la comunicazione e con tutte le misure fatte. Gli avvisati ricevono la notifica e la riserva del DDT si chiude.
+- **Valutazione dei fornitori:** punteggio su 100 dai dati del periodo, nessuna IA:
+  - non conformità per consegna (quelle «non sussiste» non contano);
+  - consegne arrivate dopo la data prevista dell'ordine (più la tolleranza);
+  - consegne per cui è stato chiesto il documento di tracciabilità mancante.
+- **Parametri della valutazione** in Amministrazione › Parametri generali › Valutazione dei fornitori:
+  - periodo: 12 mesi;
+  - consegne minime per avere la classe: 3;
+  - pesi: NC 40, ritardi 30, tracciabilità 30;
+  - tolleranza sui ritardi: 2 giorni;
+  - classe A da 85 punti, B da 70, sotto è C.
+- **Qualifica:** la decide l'ufficio acquisti (qualificato, sotto osservazione, non qualificato), con il motivo e lo storico.
+  - Nell'ordine la qualifica si vede accanto al fornitore.
+  - Con «non qualificato» l'ordine si conferma solo scrivendo il motivo, che resta nelle note dell'ordine.
+- **Nuovi permessi:**
+  - «Qualità (SGI): avvisi sulle non conformità dei fornitori contestate e valutazione dei fornitori»: di base ruolo «sicurezza» e titolare;
+  - «Amministrazione: avvisi sulle non conformità dei fornitori»: di base ruolo «amministrazione» e titolare.
+  - La NC la gestisce chi ha «Acquisti: anomalie del ricevimento merce e non conformità dei fornitori».
+  - Il back office riceve gli avvisi tramite «Documenti» in modifica.
+
 ## v303 — 10/12/2026 — Ricevimento della merce (DDT volante, controlli della P05, registrazione)
 
 - **Magazzino › Ricevimento merce (DDT):** chiunque può caricare la foto o il PDF del DDT con «📦 DDT ricevuto», dicendo dove è arrivata la merce (magazzino o cantiere). Chi non gestisce il magazzino vede solo i DDT caricati da lui.

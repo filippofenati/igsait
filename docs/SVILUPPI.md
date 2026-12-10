@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v304 — 10/12/2026 — Non conformità dei fornitori e valutazione (schema 187)
+
+- lib/nc.php (nuovo):
+  - `nc_tabelle` (`nc_fornitori`, `azioni_correttive.nc_id`/`md_id`, `forn_qualifiche`);
+  - `nc_crea` (anche da `ric_registra` per riserva o respinta), `nc_dati_testo`, `nc_pec_modello`, `nc_ia` (punto IA `nc_pec`, `ia_non_nei_dati`), `nc_avvisa` (`str_documenti`, `amm_nc`, `sgi_nc`), `nc_reso` (documento RF con causali `RESO_FORN`/`RESO_FORN_K`), `nc_avviso_fattura` (`md_json` `ncAvviso` per le FF);
+  - `forn_valutazione` (parametri `val_*`), `forn_qualifica`;
+  - API `nc_elenco`, `nc_dati`, `nc_documenti`, `nc_nuova`, `nc_caso`, `nc_pec_bozza`, `nc_pec_invia` (`pec_invia` con collegamenti fornitore e DDT), `nc_comunicata`, `nc_misura_salva`, `nc_misura_chiudi`, `nc_misura_elimina`, `nc_reso`, `nc_chiudi`, `forn_valutazione`, `forn_qualifica`.
+- lib/motore_doc.php: tipo RF e causali del reso al fornitore. api.php: `md_config` fornitori con `qualifica`; `md_salva` OF con fornitore non qualificato chiede `motivoQualifica` (409) e lo scrive nelle note.
+- lib/ricevimento.php: la riserva si chiude dalla NC (`ric_json` `nc`).
+- JS: pagina `strnc` (`ncApri`, `ncSchedaRender`, `ncValHtml`), link `#strnc/ID`, qualifica nell'editor dell'ordine, avviso NC nella fattura.
+
 ### v303 — 10/12/2026 — Ricevimento della merce (schema 186, app 1.25.0)
 
 - lib/ricevimento.php (nuovo):

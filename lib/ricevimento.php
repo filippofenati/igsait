@@ -174,7 +174,8 @@ function ric_json(array $u, array $a): array
         'puoVisto' => $a['stato'] === 'da_registrare' && ric_bo($az) && ric_puo($u, 'visto', $az) ? 1 : 0,
         'puoRegistrare' => (ric_bo($az) ? $a['stato'] === 'vistato' : in_array($a['stato'], ['da_registrare', 'vistato'], true)) && ric_puo($u, 'registra', $az) ? 1 : 0,
         'puoScartare' => in_array($a['stato'], ['da_registrare', 'vistato'], true) && (puo($u, 'str_magazzino', 'M') || ($a['caricato_da'] === $u['username'] && $a['stato'] === 'da_registrare')) ? 1 : 0,
-        'puoChiudereRiserva' => $a['esito'] === 'riserva' && !$a['riserva_chiusa_il'] && $a['stato'] === 'registrato' && puo($u, 'acq_ricevimento', 'M') ? 1 : 0,
+        'nc' => ($nc = function_exists('nc_attivo') && nc_attivo() ? db()->query("SELECT * FROM nc_fornitori WHERE arrivo_id = $id")->fetch() : null) ? ['id' => (int)$nc['id'], 'numero' => nc_numero($nc), 'stato' => $nc['stato']] : null,
+        'puoChiudereRiserva' => !$nc && $a['esito'] === 'riserva' && !$a['riserva_chiusa_il'] && $a['stato'] === 'registrato' && puo($u, 'acq_ricevimento', 'M') ? 1 : 0,
         'iaAttiva' => ia_attivo('ddt_leggi') ? 1 : 0];
 }
 /** Salva i dati di lavoro (prima della registrazione). */
@@ -239,10 +240,14 @@ function ric_registra(array $u, array $a): array
         fornitore_id = IF(? IS NULL, fornitore_id, NULL), numero = IF(? IS NULL, numero, ''), data = IF(? IS NULL, data, NULL), righe = IF(? IS NULL, righe, NULL) WHERE id = ?")
         ->execute([$a['esito'] === 'respinta' ? 'respinto' : 'registrato', $mdId, $u['username'], $u['username'], $mdId, $mdId, $mdId, $mdId, $id]);   // registrato: i dati del DDT stanno nel documento
     $fn = (string)db()->query('SELECT ragione_sociale FROM fornitori WHERE id = ' . (int)$a['fornitore_id'])->fetchColumn(); $rif = "DDT {$a['numero']} del " . date('d/m/Y', strtotime($a['data'])) . " di $fn";
-    if (in_array($a['esito'], ['riserva', 'respinta'], true)) $avv[] = ric_notifica($az, 'acq_ricevimento', ($a['esito'] === 'riserva' ? 'Merce accettata con riserva: ' : 'Merce respinta: ') . "$rif. Anomalia: {$a['esito_nota']}", "#strricevimento/$id");
+    $nc = null;
+    if (in_array($a['esito'], ['riserva', 'respinta'], true)) {   // v304: la non conformità nasce dal ricevimento
+        if (function_exists('nc_attivo') && nc_attivo()) { $nc = nc_crea($az, $u['username'], ['fornitore_id' => (int)$a['fornitore_id'], 'origine' => 'ricevimento', 'arrivo_id' => $id, 'md_id' => null, 'tipo' => 'merce',
+            'data' => pr_locale($a['caricato_il'], 'Y-m-d'), 'descrizione' => ($a['esito'] === 'respinta' ? 'Merce respinta al ricevimento. ' : 'Merce accettata con riserva. ') . $a['esito_nota']]); }
+        $avv[] = ric_notifica($az, 'acq_ricevimento', ($nc ? nc_numero(nc_get($nc)) . ' — ' : '') . ($a['esito'] === 'riserva' ? 'Merce accettata con riserva: ' : 'Merce respinta: ') . "$rif. Anomalia: {$a['esito_nota']}", $nc ? "#strnc/$nc" : "#strricevimento/$id"); }
     if (!$a['of_id'] && $a['esito'] !== 'respinta') $avv[] = ric_notifica($az, 'acq_ricevimento', "DDT senza ordine: $rif. Verifica l'acquisto (buono d'acquisto o ordine da emettere).", "#strricevimento/$id");
     registra('ric_registra', "arrivo $id " . ($mdId ? "DF $mdId" : 'respinto'));
-    return ['mdId' => $mdId, 'notifiche' => array_sum($avv)];
+    return ['mdId' => $mdId, 'ncId' => $nc, 'notifiche' => array_sum($avv)];
 }
 
 /** Lettura del DDT con l'IA (solo su pulsante): proposte per fornitore, numero, data, ordine e righe; niente si salva da solo. */
@@ -369,6 +374,7 @@ function ric_api(string $a): void
             registra('ric_scarta', "arrivo {$x['id']}: $m"); json_out(['ok' => true]);
         case 'ric_riserva_chiudi':
             $u = str_richiedi('acq_ricevimento', 'M'); $in = input(); $x = ric_arrivo($u, (int)($in['id'] ?? 0)); if ($x['esito'] !== 'riserva' || $x['riserva_chiusa_il']) errore('Non c\'è una riserva aperta.');
+            if (function_exists('nc_attivo') && nc_attivo() && db()->query('SELECT 1 FROM nc_fornitori WHERE arrivo_id = ' . (int)$x['id'])->fetchColumn()) errore('La riserva si chiude con la sua non conformità.');
             db()->prepare('UPDATE mag_arrivi SET riserva_chiusa_il = UTC_TIMESTAMP(), riserva_chiusa_da = ?, riserva_nota = ? WHERE id = ?')->execute([$u['username'], testo($in['nota'] ?? '', 1000, true, 'Come si è chiusa'), $x['id']]);
             registra('ric_riserva_chiudi', "arrivo {$x['id']}"); json_out(['ok' => true, 'arrivo' => ric_json($u, ric_arrivo($u, (int)$x['id']))]);
         case 'ric_regole_salva':

@@ -201,6 +201,10 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 - v186 (`ric_tabelle`, lib/ricevimento.php): ricevimento della merce.
   - `mag_arrivi`: il DDT ricevuto (foto o PDF come allegati `mag_arrivo`), luogo (magazzino o cantiere), controlli ed esito, visto e registrazione, riserva e sua chiusura. Fornitore, numero, data e righe sono dati di lavoro: alla registrazione passano al DDT del fornitore (`md_id`) e nell'arrivo si svuotano, così non ci sono copie.
   - `mag_doc_richiesti`: documenti da controllare per ambito (tutti, tipologia, articoli tracciati, articoli con scheda di sicurezza).
+- v187 (`nc_tabelle`, lib/nc.php): non conformità dei fornitori.
+  - `nc_fornitori`: NC con origine (ricevimento con `arrivo_id` unico, o manuale con documento facoltativo), caso della P05, PEC (`pec_id` nel registro PEC), chiusura. Fornitore, DDT, righe e misure si leggono dalle tabelle collegate, senza copie.
+  - Le misure sono righe della tabella unica `azioni_correttive` (origine «fornitore», `nc_id`, `md_id` del reso).
+  - `forn_qualifiche`: storico delle qualifiche decise (con punteggio e classe del momento); la qualifica attuale è l'ultima riga. Il punteggio si calcola sempre dai dati.
 
   La segnaletica della squadra si calcola; nella RM entra come righe del documento, che è il suo posto.
 - v171 (`anac_tabelle`, lib/anac.php): `anac_cig`, `anac_categorie`, `anac_aggiudicatari` (copia dei dati aperti di ANAC solo per i nostri CIG, sostituita a ogni caricamento), `anac_file` (registro dei caricamenti). Le proposte non si salvano: si calcolano dal confronto con `contratto_qualifiche`; applicate, diventano righe di `contratto_qualifiche`.

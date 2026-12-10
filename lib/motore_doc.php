@@ -34,6 +34,8 @@ const MD_CAUSALI_BASE = [
     ['RETT_MENO', 'Rettifica inventario in diminuzione', 'magazzino', 'esterno'],
     ['CAR_MAG', 'Carico di magazzino (altro)', 'esterno', 'magazzino'],
     ['USO_CANT', 'Scarico del furgone al cantiere (materiale usato)', 'mezzo', 'cantiere'],
+    ['RESO_FORN', 'Reso al fornitore dal magazzino', 'magazzino', 'esterno'],   // v304: non conformità
+    ['RESO_FORN_K', 'Reso al fornitore dal cantiere', 'cantiere', 'esterno'],
 ];
 /** Tipi di base: [codice, nome, ciclo, intestatario, causali ammesse (la prima è la proposta), valorizzato, evadibile da, ordine, destinazione proposta] */
 const MD_TIPI_BASE = [
@@ -44,6 +46,7 @@ const MD_TIPI_BASE = [
     ['FT', 'Fattura a cliente', 'attivo', 'cliente', '', 1, 'OC,DDT,SAL', 30, ''],
     ['OF', 'Ordine a fornitore', 'passivo', 'fornitore', '', 1, 'RDA', 40, 'magazzino'],
     ['DF', 'DDT di fornitore', 'passivo', 'fornitore', 'CAR_FORN,CONS_CANT', 1, 'OF', 50, ''],
+    ['RF', 'Reso a fornitore', 'passivo', 'fornitore', 'RESO_FORN,RESO_FORN_K', 0, '', 55, ''],
     ['FF', 'Fattura di fornitore', 'passivo', 'fornitore', '', 1, 'OF,DF', 60, ''],
     ['RM', 'Richiesta al magazzino', 'interno', '', '', 0, '', 70, 'mezzo'],
     ['LP', 'Lista di prelievo', 'magazzino', '', '', 0, 'RM,RDA', 80, 'mezzo'],
@@ -296,7 +299,7 @@ function md_json(int $id): array
         'cantiereId' => (int)($h['cantiere_id'] ?? 0), 'cantiere' => $h['kc'] ? $h['kc'] . ' · ' . $h['kd'] : '', 'caposquadraId' => (int)($h['caposquadra_id'] ?? 0), 'caposquadra' => $h['cs'] ?? '', 'squadraId' => (int)($h['squadra_id'] ?? 0),
         'rdaId' => (int)($h['rda_id'] ?? 0), 'rda' => $h['rda_a'] ? 'RdA ' . $h['rda_a'] . '/' . $h['rda_n'] : '', 'riferimento' => $h['riferimento'], 'dataRif' => $h['data_rif'], 'dataConsegna' => $h['data_consegna'], 'note' => $h['note'] ?? '',
         'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'pagRichiesto' => $h['pag_richiesto'] ?? null, 'pagRichiestoDa' => $h['pag_richiesto_da'] ?? '', 'pagatoIl' => $h['pagato_il'] ?? null, 'pagatoDa' => $h['pagato_da'] ?? '', 'creato' => $h['creato'], 'creatoDa' => $h['creato_da'], 'confermatoIl' => $h['confermato_il'], 'confermatoDa' => $h['confermato_da'],
-        'origini' => $orig, 'successivi' => $figli, 'arrivoId' => $ARR,
+        'origini' => $orig, 'successivi' => $figli, 'arrivoId' => $ARR, 'ncAvviso' => $h['tc'] === 'FF' && function_exists('nc_avviso_fattura') ? nc_avviso_fattura(array_column($orig, 'id')) : '',
         'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'articolo' => $r['ac'] ? $r['ac'] . ' · ' . $r['ad'] : '', 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'],
             'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'segnaletica' => (int)($r['sg'] ?? 0), 'riserva' => $r['articolo_id'] ? ($RSV[(int)$r['articolo_id']] ?? '') : '', 'tracciato' => (int)($r['tr'] ?? 0), 'lottoId' => (int)($r['lotto_id'] ?? 0), 'lottoCodice' => (string)($r['lc'] ?? ''), 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
             'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'qtaDisp' => $r['qta_disp'] === null ? null : (float)$r['qta_disp'], 'note' => $r['note'],

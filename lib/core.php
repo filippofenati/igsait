@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 186;
+const SCHEMA_VERSIONE = 187;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v303';
+const VERSIONE_WEB = 'v304';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -352,7 +352,9 @@ const FUNZIONI_STRADE = [
     'str_hr'          => ['Personale: selezione e assunzioni (richieste, candidati, proposte, lettere di assunzione, modelli e moduli)', 'sezione'],
     'str_hr_autorizza' => ['Personale: autorizzare proposte e assunzioni come datore di lavoro (con la propria firma)', 'azione'],
     'str_magazzino'   => ['Magazzini: BT (magazzino → mezzo), carichi, resi e giacenze', 'sezione'],
-    'acq_ricevimento' => ['Acquisti: anomalie del ricevimento merce (merce con riserva o respinta, DDT senza ordine): avviso e chiusura della riserva', 'azione'],
+    'acq_ricevimento' => ['Acquisti: anomalie del ricevimento merce e non conformità dei fornitori (caso della P05, PEC, misure, chiusura) e qualifica dei fornitori', 'azione'],
+    'sgi_nc' => ['Qualità (SGI): avvisi sulle non conformità dei fornitori contestate e valutazione dei fornitori', 'azione'],
+    'amm_nc' => ['Amministrazione: avvisi sulle non conformità dei fornitori (DDT e fatture da accettare o da respingere)', 'azione'],
     'acq_tracciabilita' => ['Acquisti: richieste di tracciabilità ai fornitori (avviso quando ai codici punzonati arrivati manca il documento; caricamento del documento)', 'azione'],
     'str_controlroom' => ['Control room: verifica delle ore (prestazioni, timbrature, GPS dei mezzi) e ore scelte', 'sezione'],
     'str_presenze'    => ['Rilevazione presenze (ore scelte) per le paghe', 'sezione'],
@@ -399,13 +401,15 @@ const FUNZIONI_STRADE = [
 const APP_PERMESSI_BASE = ['caposquadra' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_ferie', 'app_formazione'],
     'operaio' => ['app_timbratura', 'app_programmazione', 'app_anomalie', 'app_documenti', 'app_ferie', 'app_formazione']];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_riserve' => 'M', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_formazione' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M', 'str_ferie' => 'M', 'app_ferie' => 'M'],
+    'titolare'      => ['sgi_nc' => 'M', 'amm_nc' => 'M', 'acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_riserve' => 'M', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_formazione' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M', 'str_ferie' => 'M', 'app_ferie' => 'M'],
     'acquisti'      => ['acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_gasolio' => 'L', 'str_mezzi_doc' => 'M', 'str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'capo_cantiere' => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'L', 'str_segnaletica' => 'L', 'str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // caposquadra: dal telefono vede la programmazione della sua squadra, timbra, compila il documento prestazione, vede i documenti allegati e segnala anomalie dei mezzi
     'caposquadra'   => ['str_prestazioni' => 'M', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_programmazione' => 'M', 'app_prestazione' => 'M', 'app_sicurezza' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M', 'app_ferie' => 'M', 'app_formazione' => 'M'],
     // operaio: timbra, vede la squadra del giorno e i documenti allegati, segnala anomalie dei mezzi
     'operaio'       => ['str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_programmazione' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M', 'app_ferie' => 'M', 'app_formazione' => 'M'],
+    'sicurezza'     => ['sgi_nc' => 'M'],   // v304: lo SGI riceve gli avvisi delle NC contestate
+    'amministrazione' => ['amm_nc' => 'M'],
     'magazzino'     => ['acq_tracciabilita' => 'L', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
@@ -2252,7 +2256,8 @@ require_once __DIR__ . '/giornaliero.php';
 require_once __DIR__ . '/segn_materiale.php';
 require_once __DIR__ . '/parametri.php';
 require_once __DIR__ . '/barriere.php';
-require_once __DIR__ . '/ricevimento.php';   // v303: ricevimento della merce (DDT volante, controlli P05, registrazione)   // v301: barriere, codici punzonati e tracciabilità
+require_once __DIR__ . '/ricevimento.php';
+require_once __DIR__ . '/nc.php';   // v304: non conformità dei fornitori e valutazione   // v303: ricevimento della merce (DDT volante, controlli P05, registrazione)   // v301: barriere, codici punzonati e tracciabilità
 require_once __DIR__ . '/viste.php';   // v300: viste personalizzate e catalogo delle viste   // v298: parametri generali, timbratura vicino al cantiere, soste dei mezzi   // v296: segnaletica nel materiale della squadra   // v295: programma giornaliero per i referenti dei centri   // v293: stampa della prestazione e spostamento dei costi   // v291: centri di esercizio e invio della programmazione per centro
 require_once __DIR__ . '/elenchi.php';   // v283: elenchi prezzi sugli accordi quadro e sugli attuativi   // v277: lettura dei documenti della cartella 150 (testo, OCR, proposte)
 require_once __DIR__ . '/flusso.php';   // v269: flusso esecutivo dei contratti (eventi, scadenze, solleciti, modelli di lettera)   // v266: dati aperti di ANAC per i CIG dei contratti (file caricati a mano)   // v264: dati del contratto d'appalto, SOA e CPV su accordo quadro e attuativo
